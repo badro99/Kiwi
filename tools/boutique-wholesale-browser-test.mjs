@@ -131,7 +131,7 @@ try {
     check(!(await page.evaluate(() => document.getElementById('bq-inv-veil').classList.contains('is-open'))), 'the movement window closes', await page.evaluate(() => [...document.querySelectorAll('.bq-toast, [class*=toast]')].map((x) => x.textContent).join(' | ')));
     const lines = await page.evaluate(() => window.__bq.state.ticket.lines.map((l) => l.size + ':' + l.qty + '@' + (l.agreed || 'public')).join(' '));
     check(lines === 'S:3@210 M:4@210 L:1@250.5', 'the ticket holds the lines at wholesale prices (prix convenu)', lines);
-    check(await page.evaluate(() => window.__bq.state.view) === 'ventes', 'the till is back on Ventes, ready to charge');
+    check(await page.evaluate(() => window.__bq.state.view === 'vente' && !!document.querySelector('.bq-view.is-on[data-bq-panel="vente"]')), 'the till is back on the Vente screen, ready to charge');
     const left = await page.evaluate((pid) => { const t = window.__bq.state.ticket; const c = t.lines[0].color; return ['S', 'M', 'L'].map((s) => window.__bq.availableStock(pid, s, c, t)).join(','); }, pid);
     check(left === '2,1,0', 'what is left to sell counts the ticket like any sale: 2, 1, 0', left);
     check(await page.evaluate(() => { const r = window.__bq.ticketTotals(window.__bq.state.ticket); return Math.round((r.total ?? r.ttc ?? r.net) * 100) / 100; }) === 1720.5, 'the ticket total is 1 720,5 MAD');

@@ -1,7 +1,7 @@
-import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=334';
-import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=251';
-import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=334';
-import { intake, invUnseen, renderInventaire } from './pos-boutique/inventory.js?v=334';
+import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=335';
+import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=252';
+import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=335';
+import { intake, invUnseen, renderInventaire } from './pos-boutique/inventory.js?v=335';
 import { ticketOwner } from './pos-boutique/ticket-owner.js?v=10'; import { isOddPid, oddInject, mountOddBox } from './pos-boutique/odd-box.js?v=5';
 import { tillNow, tillDate } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=6';
@@ -617,7 +617,18 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
   }
   /* Les ventes du JOUR — la seule base admise pour un chiffre d'affaires. Les
      ventes sorties des livres n'en sont plus (voir reconcileVoids). */
-  const salesToday = () => SALES.filter((s) => s && !s.voided && isToday(s.at));
+  /* LA CLÔTURE EST ABSOLUE (Mabs, 28 nov. 2026). « Fermer la caisse » puis
+     rouvrir le même jour d'activité recomptait toute la journée : la recette,
+     l'écran de clôture et le Z repartaient avec l'argent déjà clôturé. Le
+     moment de la dernière clôture de CETTE caisse est gardé (bqMarkClosed) et
+     tout chiffre de caisse part de là ; le rapport journalier du tableau de
+     bord additionne ensuite les services du jour (day-report.js ›
+     laterDisjointService). Le lendemain repart de zéro comme avant. */
+  const BQ_CLOSED_KEY = 'kiwi:bqClosedAt';
+  const bqClosedFloor = () => { try { const c = JSON.parse(localStorage.getItem(BQ_CLOSED_KEY) || 'null'); return c && c.slug === merchantSlug() && +c.at > 0 && isToday(+c.at) ? +c.at : 0; } catch (_) { return 0; } };
+  const bqMarkClosed = (at) => { try { localStorage.setItem(BQ_CLOSED_KEY, JSON.stringify({ slug: merchantSlug(), at: +new Date(at) || Date.now() })); return true; } catch (_) { return false; } };
+  const inService = (at) => isToday(at) && +new Date(at) > bqClosedFloor();
+  const salesToday = () => SALES.filter((s) => s && !s.voided && inService(s.at));
 
   /* Quand une vente a-t-elle eu lieu ? Le journal couvrant maintenant la semaine,
      un libellé « auj. » écrit en dur mentirait sur une vente de mardi. Sur sept
@@ -2244,7 +2255,7 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
        dette qu'il vient d'éteindre en marchandise). Les additionner serait un
        contresens ; les taire l'était aussi. */
     if (only !== 'delivery') AVOIRS.forEach((a) => {
-      if (!a || !a.at || !isToday(a.at)) return;
+      if (!a || !a.at || !inService(a.at)) return;
       const v = +a.amount || 0;
       if (v > 0) { t.avoirIssued += v; t.avoirIssuedN++; }
     });
@@ -2301,6 +2312,7 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
     const t = bqDayTotals(only);
     return {
       openedAt: zServiceStart(bqShift, salesToday(), isToday, tillNow()),   /* le service du jour, pas un poste resté ouvert depuis des jours */
+      sessionId: bqSessionId(),   /* sans lui, un deuxième service du jour REMPLAÇAIT le Z déjà clôturé au lieu de s'y ajouter (day-report.js › laterDisjointService) */
       openedBy: bqShift ? bqShift.openedBy : '',
       closedBy: (STAFF.caissiere && STAFF.caissiere.name) || '',
       openingFloat: only !== 'delivery' && bqShift ? bqShift.float : 0,
@@ -2814,6 +2826,7 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
     });
     document.dispatchEvent(new CustomEvent('kiwi:till-closed', { detail: { slug: merchantSlug(), day: report && report.day, closedAt: report && report.closedAt, expectedCents: bqCents(bqCloExpected), countedCents: bqCents(countedCash), gapCents: bqCents(countedCash) - bqCents(bqCloExpected), by: (STAFF.caissiere && STAFF.caissiere.name) || '' } }));   /* l'écart attend l'ouverture suivante (22 nov. 2026) */
     bqZQueue(true); const pair = zPair(bqBuildReport, counted, report.closedAt, report);   /* les deux tickets du Z, avant d'effacer le poste */
+    bqMarkClosed(report.closedAt || tillNow());   /* après le Z, avant tout le reste : rouvrir repart de zéro */
     bqShift = null;
     bqShiftPersist();
     if (report) bqShowPostClose(report, pair); else bqFinishClose();
