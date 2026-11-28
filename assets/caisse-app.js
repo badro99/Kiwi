@@ -2016,7 +2016,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
       if (!r) { toast(tr('Rapport indisponible')); return; }
       doPrintDayReport(r, 'AVANT CLÔTURE');
     });
-    $('#clo-close').addEventListener('click', () => { window.KiwiAuthAct?.({ kind: 'close_till', key: 'act.close_till' }); requireTillOperator('Fermeture de caisse', closeRegister); });
+    $('#clo-close').addEventListener('click', (e) => { const btn = e.currentTarget; if (btn.dataset.wait) return; btn.dataset.wait = '1'; window.KiwiAuthAct?.({ kind: 'close_till', key: 'act.close_till' }); const go = () => requireTillOperator('Fermeture de caisse', closeRegister); import('./close-hours.js?v=2').then((m) => m.closeInHours({ go, stay: () => $('#cloture-modal').classList.remove('is-open') }), go).finally(() => { delete btn.dataset.wait; }); });   /* pendant les horaires du tableau de bord : « Fermer quand même ? » (close-hours.js), jamais un verrou */
     $('#clo-continue').addEventListener('click', () => $('#cloture-modal').classList.remove('is-open'));
     /* ---- L'écran d'après-clôture : imprimer · réimprimer · continuer ---- */
     (function wirePostClose() {

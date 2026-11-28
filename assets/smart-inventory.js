@@ -91,6 +91,7 @@ export function mountSmartInventory(el, o) {
   const catIn = el && el.querySelector('[data-bqx-cat]');
   if (!cat || !nameIn || !catIn || catIn.__kiwiSmartCat) return null;   // la fenêtre est réutilisée : l'état vit sur le select de cette fiche
   const t = T[o.lang] || T.fr;
+  const tr = (k) => t[k];   /* la langue de la caisse (T, FR/EN/AR), lue par clé */
   const nameF = nameIn.closest('.bqx-pf-f'), catF = catIn.closest('.bqx-pf-f');
   /* La catégorie d'abord, par l'ordre visuel seulement : le brouillon de la
      fiche (boutique-drafts.js) retrouve ses champs par leur rang dans le DOM. */
@@ -153,9 +154,9 @@ export function mountSmartInventory(el, o) {
     if (nx && (!typed || typed === auto)) { auto = nx.ref; setName(nx.ref); }
     else if (!nx && typed && typed === auto) { auto = ''; setName(''); }
     hint.textContent = nx ? t.hint(nx.ref) : '';
-    nameIn.placeholder = parent ? nameIn.getAttribute('data-si-ph') || nameIn.placeholder : t.first;
+    nameIn.placeholder = parent ? nameIn.dataset.siPh || nameIn.placeholder : tr('first');
   };
-  nameIn.setAttribute('data-si-ph', nameIn.placeholder);
+  if (!nameIn.dataset.siPh) nameIn.dataset.siPh = nameIn.placeholder;   /* le texte d'origine, une fois : la fenêtre est réutilisée */
 
   catIn.addEventListener('change', () => { subPick = ''; paintSub(); proposeRef(); });
   sub.addEventListener('change', () => {
