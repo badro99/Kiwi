@@ -43,7 +43,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let checks = 0;
 const check = (yes, msg, why) => { assert.ok(yes, why ? msg + ' · ' + why : msg); checks++; console.log('  ✓ ' + msg); };
 const S = suite('boutique-close-reopen', { browser });
-const shop = { merchant: 'close-reopen-boutique', type: 'boutique', name: 'Close Reopen', location: 'Casablanca' };
+const TILLS = [
+  { id: 'boutique', p: 'bq', mod: /\/assets\/pos-boutique\.js\?/, nav: '.bq-nav-it[data-bq-view="vente"]' },
+  { id: 'maison', p: 'mz', mod: /\/assets\/pos-maison\.js\?/, nav: '[data-mz-view="vente"]' },
+];
 const NAME = 'TEST KIWI Veste clôture';
 const clickable = (page, sel) => page.waitForFunction((q) => { const b = document.querySelector(q); if (!b) return false; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect();
   const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!at && b.contains(at); }, { timeout: 15000, polling: 200 }, sel);
@@ -52,7 +55,8 @@ const text = (page, sel) => page.$eval(sel, (e) => e.innerText.replace(/\s+/g, '
 const nbsp = (s) => s.replace(/[  ]/g, ' ');
 
 try {
-  await S.run('close, reopen: a new service from zero; the day keeps both Z', async (t) => {
+  for (const T of TILLS) await S.run(T.id + ' · close, reopen: a new service from zero; the day keeps both Z', async (t) => {
+    const shop = { merchant: 'close-reopen-' + T.id, type: T.id, name: 'Close Reopen', location: 'Casablanca' };
     const ctx = await browser.createBrowserContext(); t.defer(() => ctx.close());
     const page = t.watch(await ctx.newPage());
     await page.setViewport({ width: 1180, height: 860 });
@@ -70,7 +74,7 @@ try {
 
     const openShift = async () => {
       await page.waitForFunction(() => window.KiwiPosDispatch, { timeout: 30000 });
-      await page.evaluate(() => window.KiwiPosDispatch.unlockById('boutique'));
+      await page.evaluate((id) => window.KiwiPosDispatch.unlockById(id), T.id);
       await page.waitForSelector('#bqci-chips .ci-float-chip[data-float="500"]', { visible: true, timeout: 15000 });
       await page.click('#bqci-chips .ci-float-chip[data-float="500"]');
       await page.waitForFunction(() => !document.getElementById('bqci-btn').disabled, { timeout: 5000 });
@@ -78,8 +82,8 @@ try {
       await sleep(900);
     };
     const sellOne = async () => {
-      await page.evaluate(async (nm) => {
-        const u = performance.getEntriesByType('resource').map((e) => e.name).find((x) => /\/assets\/pos-boutique\.js\?/.test(x));
+      await page.evaluate(async (nm, re) => {
+        const u = performance.getEntriesByType('resource').map((e) => e.name).find((x) => new RegExp(re).test(x));
         const m = await import(u); window.__bq = m;
         const cat = window.KiwiBoutiqueCatalog;
         if (!cat.listProducts({ q: nm }).some((x) => x.name === nm)) {
@@ -87,39 +91,39 @@ try {
           cat.addVariant({ productId: p.id, size: 'M', colorId: 'noir', colorLabel: 'Noir', stock: 20 });
         }
         m.rebuildCatalog();
-      }, NAME);
-      await click(page, '.bq-nav-it[data-bq-view="vente"]');
-      await page.waitForFunction((nm) => [...document.querySelectorAll('.bq-card')].some((c) => c.innerText.includes(nm.replace('TEST KIWI ', ''))), { timeout: 10000 }, NAME);
-      await page.evaluate((nm) => { const c = [...document.querySelectorAll('.bq-card')].find((x) => x.innerText.includes(nm.replace('TEST KIWI ', ''))); c.setAttribute('data-t-card', '1'); }, NAME);
+      }, NAME, T.mod.source);
+      await click(page, T.nav);
+      await page.waitForFunction((nm, p) => [...document.querySelectorAll('.' + p + '-card')].some((c) => c.innerText.includes(nm.replace('TEST KIWI ', ''))), { timeout: 10000 }, NAME, T.p);
+      await page.evaluate((nm, p) => { const c = [...document.querySelectorAll('.' + p + '-card')].find((x) => x.innerText.includes(nm.replace('TEST KIWI ', ''))); c.setAttribute('data-t-card', '1'); }, NAME, T.p);
       await click(page, '[data-t-card]');
-      await page.waitForSelector('#bq-sheet-add', { visible: true, timeout: 5000 });
+      await page.waitForSelector(`#${T.p}-sheet-add`, { visible: true, timeout: 5000 });
       await sleep(250);
-      await click(page, '#bq-sheet-add');
+      await click(page, `#${T.p}-sheet-add`);
       await sleep(400);
-      if (await page.$eval('#bq-sheet-veil', (v) => v.classList.contains('is-open'))) { await page.mouse.click(6, 6); await sleep(300); }
-      await page.waitForFunction(() => { const b = document.querySelector('#bq-validate'); return b && !b.disabled; }, { timeout: 5000 });
-      await click(page, '#bq-validate');
+      if (await page.$eval(`#${T.p}-sheet-veil`, (v) => v.classList.contains('is-open'))) { await page.mouse.click(6, 6); await sleep(300); }
+      await page.waitForFunction((p) => { const b = document.querySelector('#' + p + '-validate'); return b && !b.disabled; }, { timeout: 5000 }, T.p);
+      await click(page, `#${T.p}-validate`);
       await sleep(500);
       /* The same basket a few seconds after the first sale: the till's double-charge guard asks; a new customer, so charge again. */
       if (await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && /^Encaisser à nouveau$/.test(x.innerText.trim())); if (b) b.setAttribute('data-t-again', '1'); return !!b; })) await click(page, '[data-t-again]');
-      await page.waitForFunction(() => document.querySelector('#bq-pay-veil')?.classList.contains('is-open'), { timeout: 8000 });
-      await page.evaluate(() => { const b = [...document.querySelectorAll('#bq-paym button')].find((x) => /^Espèces/.test(x.innerText.trim())); b.setAttribute('data-t-cash', '1'); });
+      await page.waitForFunction((p) => document.querySelector('#' + p + '-pay-veil')?.classList.contains('is-open'), { timeout: 8000 }, T.p);
+      await page.evaluate((p) => { const b = [...document.querySelectorAll('#' + p + '-paym button')].find((x) => /^Espèces/.test(x.innerText.trim())); b.setAttribute('data-t-cash', '1'); }, T.p);
       await click(page, '[data-t-cash]');
-      await click(page, '#bq-cash-ok');
-      await page.waitForFunction(() => !document.querySelector('#bq-pay-veil')?.classList.contains('is-open'), { timeout: 10000 });
+      await click(page, `#${T.p}-cash-ok`);
+      await page.waitForFunction((p) => !document.querySelector('#' + p + '-pay-veil')?.classList.contains('is-open'), { timeout: 10000 }, T.p);
       await sleep(900);
-      await page.evaluate(() => { const r = document.querySelector('#bq-receipt-veil.is-open, .bq-receipt-veil.is-open'); if (r) r.classList.remove('is-open'); });
+      await page.evaluate((p) => { const r = document.querySelector('#' + p + '-receipt-veil.is-open, .' + p + '-receipt-veil.is-open'); if (r) r.classList.remove('is-open'); }, T.p);
     };
-    const head = () => text(page, '#bq-today').then(nbsp);
+    const head = () => text(page, `#${T.p}-today`).then(nbsp);
     const openClose = async () => {
-      await click(page, '#bq-close-day');
-      await page.waitForSelector('#bq-cloture.is-open #bqclo-count', { timeout: 15000 });
-      return nbsp(await text(page, '#bq-cloture'));
+      await click(page, `#${T.p}-close-day`);
+      await page.waitForSelector(`#${T.p}-cloture.is-open #bqclo-count`, { timeout: 15000 });
+      return nbsp(await text(page, `#${T.p}-cloture`));
     };
     const closeTill = async (how) => {
       const clo = await openClose();
       await page.click('#bqclo-close');
-      await page.waitForSelector('#bq-zsheet.is-open', { timeout: 15000 });
+      await page.waitForSelector(`#${T.p}-zsheet.is-open`, { timeout: 15000 });
       await click(page, how === 'print' ? '#bqzs-print' : '#bqzs-skip');
       if (how === 'print') { await sleep(1500); await click(page, '#bqzs-skip'); }
       await page.waitForNavigation({ waitUntil: 'load', timeout: 20000 });

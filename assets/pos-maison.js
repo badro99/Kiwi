@@ -1,9 +1,9 @@
-import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=201';
+import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=202';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=6';
 import { rewardDiscount as loyaltyRewardDiscount } from './loyalty-rules.js?v=18'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6';
 import { tillNow } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3';
-import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=201';
-import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=201';
+import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=202';
+import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=202';
 import { zIsDelivery, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals } from './pos-boutique/z-split.js?v=10'; import { mzLivraisons } from './pos-maison/delivery.js?v=29';
 import { mzKitRail, mzKitRailPaint, mzKitReady, mzKitFloat } from './pos-maison/kit-2027.js?v=16'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=7'; import { mzSettle } from './pos-maison/catalog-settle.js?v=1'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2';
 import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsideWindow } from './pos-boutique/return-window.js?v=11';
@@ -661,7 +661,13 @@ import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsid
   }
   /* Les ventes du JOUR — la seule base admise pour un chiffre d'affaires. Les
      ventes sorties des livres n'en sont plus (voir reconcileVoids). */
-  const salesToday = () => SALES.filter((s) => s && !s.voided && isToday(s.at));
+  /* LA CLÔTURE EST ABSOLUE (28 nov. 2026, même règle que pos-boutique.js) : rouvrir
+     le même jour repart de zéro ; tout chiffre de caisse part de la dernière clôture. */
+  const BQ_CLOSED_KEY = 'kiwi:mzClosedAt';
+  const bqClosedFloor = () => { try { const c = JSON.parse(localStorage.getItem(BQ_CLOSED_KEY) || 'null'); return c && c.slug === merchantSlug() && +c.at > 0 && isToday(+c.at) ? +c.at : 0; } catch (_) { return 0; } };
+  const bqMarkClosed = (at) => { try { localStorage.setItem(BQ_CLOSED_KEY, JSON.stringify({ slug: merchantSlug(), at: +new Date(at) || Date.now() })); return true; } catch (_) { return false; } };
+  const inService = (at) => isToday(at) && +new Date(at) > bqClosedFloor();
+  const salesToday = () => SALES.filter((s) => s && !s.voided && inService(s.at));
 
   /* Quand une vente a-t-elle eu lieu ? Le journal couvrant maintenant la semaine,
      un libellé « auj. » écrit en dur mentirait sur une vente de mardi. Sur sept
@@ -2329,7 +2335,7 @@ import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsid
        dette qu'il vient d'éteindre en marchandise). Les additionner serait un
        contresens ; les taire l'était aussi. */
     if (only !== 'delivery') AVOIRS.forEach((a) => {
-      if (!a || !a.at || !isToday(a.at)) return;
+      if (!a || !a.at || !inService(a.at)) return;
       const v = +a.amount || 0;
       if (v > 0) { t.avoirIssued += v; t.avoirIssuedN++; }
     });
@@ -2386,6 +2392,7 @@ import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsid
     const t = bqDayTotals(only);
     return {
       openedAt: bqShift ? bqShift.openedAt : 0,
+      sessionId: bqSessionId(),   /* sans lui, un deuxième service du jour remplaçait le Z déjà clôturé (day-report.js › laterDisjointService) */
       openedBy: bqShift ? bqShift.openedBy : '',
       closedBy: (STAFF.caissiere && STAFF.caissiere.name) || '',
       openingFloat: only !== 'delivery' && bqShift ? bqShift.float : 0,
@@ -2907,6 +2914,7 @@ import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsid
     });
     document.dispatchEvent(new CustomEvent('kiwi:till-closed', { detail: { slug: merchantSlug(), day: report && report.day, closedAt: report && report.closedAt, expectedCents: bqCents(bqCloExpected), countedCents: bqCents(countedCash), gapCents: bqCents(countedCash) - bqCents(bqCloExpected), by: (STAFF.caissiere && STAFF.caissiere.name) || '' } }));   /* l'écart attend l'ouverture suivante (22 nov. 2026) */
     bqZQueue(true); const pair = zPair(bqBuildReport, counted, report && report.closedAt, report);   /* les deux tickets du Z, avant d'effacer le poste */
+    bqMarkClosed((report && report.closedAt) || tillNow());   /* rouvrir repart de zéro */
     bqShift = null;
     bqShiftPersist();
     if (report) bqShowPostClose(report, pair); else bqFinishClose();
