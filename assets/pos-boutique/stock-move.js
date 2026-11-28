@@ -17,7 +17,12 @@
  *     reçoive et confirme. Vers un dépôt ou un atelier hors Kiwi : un
  *     « Transfert envoyé / reçu » au registre, avec le lieu en note.
  *
- * Le stock ne bouge qu'à « Enregistrer », et revient si le code est refusé. */
+ * Le stock ne bouge qu'à « Enregistrer », et revient si le code est refusé.
+ *
+ * Sortie › « Vente en gros » (Mabs, 28 nov. 2026) n'est pas un motif du
+ * registre : c'est une vente. Mêmes articles et quantités, un prix de gros par
+ * pièce, et « Mettre sur le ticket » les pose sur le ticket de la caisse
+ * (wholesale.js), qui encaisse, imprime et compte comme toute vente. */
 import { openMoves } from './inv-moves.js?v=8';
 import { shipChoices, startTransfer } from './transfers.js?v=8';
 
@@ -31,6 +36,8 @@ const TYPES = {
   move: ['transfert-out', 'transfert-in'],
 };
 const PLACE = { 'transfert-out': 1, 'transfert-in': 1 };
+const GROS = 'gros';   // la vente en gros : une vente, pas un type du registre
+const CUTS = [0, 20, 30, 40, 50];   // « Prix public », −20 %, … : le prix de gros de toutes les lignes en un geste
 /* Les motifs dans la langue de la CAISSE : le libellé du registre suit celle du
    tableau de bord (KiwiI18n), qu'une caisse en arabe ne règle pas. */
 const LABEL = {
@@ -105,6 +112,16 @@ const PHRASES = {
   "Registre des mouvements indisponible. Rechargez la caisse.": ["Movement register unavailable. Reload the till.", "سجل الحركات غير متاح. أعد تحميل الصندوق."],
   "Transferts indisponibles. Rechargez la caisse.": ["Transfers unavailable. Reload the till.", "التحويلات غير متاحة. أعد تحميل الصندوق."],
   "Fermer": ["Close", "إغلاق"],
+  "Vente en gros": ["Wholesale sale", "بيع بالجملة"],
+  "Prix de gros": ["Wholesale price", "سعر الجملة"],
+  "Prix public": ["Retail price", "سعر البيع"],
+  "Prix / pièce": ["Price / piece", "السعر / القطعة"],
+  "Toutes les tailles": ["All sizes", "كل المقاسات"],
+  "Mettre sur le ticket": ["Put on the ticket", "ضع على التذكرة"],
+  "{n} article(s) · {p} pièce(s) · {t}": ["{n} item(s) · {p} piece(s) · {t}", "{n} صنف · {p} قطعة · {t}"],
+  "Passe en caisse comme une vente : paiement, reçu et rapport Z.": ["Goes through the till like any sale: payment, receipt and Z report.", "تمر عبر الصندوق كأي بيع: الدفع والتذكرة وتقرير Z."],
+  "Le ticket en cours n’est pas vide : encaissez-le ou gardez-le ouvert d’abord.": ["The current ticket is not empty: charge it or keep it open first.", "التذكرة الحالية ليست فارغة: حصّلها أو احتفظ بها مفتوحة أولاً."],
+  "Vente en gros sur le ticket · {p} pièce(s) · {t}": ["Wholesale sale on the ticket · {p} piece(s) · {t}", "بيع بالجملة على التذكرة · {p} قطعة · {t}"],
 };
 const tr = (s, vars) => {
   const C = window.KiwiCaisseLang;
@@ -123,7 +140,15 @@ function reset() {
 }
 const typeOf = (id) => { const MZ = window.KiwiMaisonStock; return (MZ && MZ.typeById && MZ.typeById(id)) || null; };
 const shops = () => shipChoices().slice(1);
-const out = () => { const t = typeOf(st.type); return !!(t && t.dir < 0); };
+const out = () => { if (st.type === GROS) return true; const t = typeOf(st.type); return !!(t && t.dir < 0); };
+const gros = () => st.type === GROS;
+const mad = (n) => (Math.round(n * 100) / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 }).replace(/\u202f|\u00a0/g, ' ') + ' MAD';
+/* Le prix de gros d'une pièce : jamais au-dessus du prix public, jamais négatif,
+   au centime ; un champ illisible garde le prix public. wholesale.js le
+   recalcule sur le prix de la caisse (promotion comprise) au moment du ticket. */
+const grosUnit = (raw, base) => { const n = typeof raw === 'number' ? raw : parseFloat(String(raw == null ? '' : raw).replace(/\s/g, '').replace(',', '.')); return n >= 0 && Number.isFinite(n) ? Math.min(base, Math.round(n * 100) / 100) : base; };
+const unitOf = (l) => grosUnit(l.unit == null ? l.base : l.unit, l.base);
+const grosTotal = () => st.lines.reduce((s, l) => s + l.qty * unitOf(l), 0);
 const variantName = (v) => [v.size, v.colorLabel || v.colorFamily || ''].filter(Boolean).join(' · ');
 const pieces = () => st.lines.reduce((s, l) => s + l.qty, 0);
 
@@ -205,7 +230,14 @@ function css() {
     '#pos-boutique .bsm-foot b{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;}',
     '#pos-boutique .bsm-foot small{display:block;font-size:12px;color:var(--ink-3,#6F6C65);}',
     '#pos-boutique .bsm-acts{display:flex;gap:8px;}',
-    '@media (max-width:760px){#pos-boutique .bsm-cards{grid-template-columns:1fr;}#pos-boutique .bsm-card{min-height:0;}#pos-boutique .bsm-line{grid-template-columns:minmax(0,1fr) 120px 40px;}#pos-boutique .bsm-line>span:nth-child(2),#pos-boutique .bsm-after{display:none;}}',
+    '#pos-boutique .bsm-chip.is-gros{display:inline-flex;align-items:center;gap:6px;}',
+    '#pos-boutique .bsm-chip.is-gros svg,#pos-boutique .bsm-chip.is-gros i{width:17px;height:17px;}',
+    '#pos-boutique .bsm-line.is-gros{grid-template-columns:minmax(0,1fr) 132px 112px 110px 40px;}',
+    '#pos-boutique .bsm-price{display:flex;flex-direction:column;gap:2px;}',
+    '#pos-boutique .bsm-price small{font-size:11px;}',
+    '#pos-boutique .bsm-price input{width:100%;box-sizing:border-box;height:36px;padding:0 10px;border:1px solid var(--line,#E2DDD2);border-radius:10px;background:var(--paper-elev,#FFFDFA);font:inherit;font-size:14px;font-weight:600;text-align:end;font-variant-numeric:tabular-nums;color:inherit;}',
+    '#pos-boutique .bsm-hit.is-all{background:var(--mint-tint,#E6F6EE);}',
+    '@media (max-width:760px){#pos-boutique .bsm-cards{grid-template-columns:1fr;}#pos-boutique .bsm-card{min-height:0;}#pos-boutique .bsm-line{grid-template-columns:minmax(0,1fr) 120px 40px;}#pos-boutique .bsm-line>span:nth-child(2),#pos-boutique .bsm-after{display:none;}#pos-boutique .bsm-line.is-gros{grid-template-columns:minmax(0,1fr) 120px 96px 40px;}#pos-boutique .bsm-line.is-gros>span:nth-child(2){display:grid;}}',
   ].join('\n');
   document.head.appendChild(s);
 }
@@ -281,7 +313,8 @@ function paintWhy(el, d) {
   if (!box) return;
   const chip = (id) => { const t = typeOf(id); return t ? '<button type="button" class="bsm-chip" data-bsm-type="' + esc(id) + '" aria-pressed="' + (st.type === id) + '">' + esc(tr(LABEL[id] || t.label)) + '</button>' : ''; };
   if (st.kind !== KIND.move) {
-    box.innerHTML = '<div class="bsm-sec"><p class="bsm-lab">' + esc(tr('Motif')) + '</p><div class="bsm-chips">' + TYPES[st.kind].map(chip).join('') + '</div></div>';
+    const grosChip = st.kind === KIND.out ? '<button type="button" class="bsm-chip is-gros" data-bsm-type="' + GROS + '" aria-pressed="' + gros() + '"><i data-icon="sell"></i>' + esc(tr('Vente en gros')) + '</button>' : '';
+    box.innerHTML = '<div class="bsm-sec"><p class="bsm-lab">' + esc(tr('Motif')) + '</p><div class="bsm-chips">' + grosChip + TYPES[st.kind].map(chip).join('') + '</div></div>';
   } else {
     const list = shops();
     const dests = list.length
@@ -317,20 +350,23 @@ function paintPick(el, d) {
   if (!st.type) { box.innerHTML = ''; return; }
   const t = typeOf(st.type);
   const field = (id, label, ph, val) => '<label><span class="bsm-lab">' + esc(label) + '</span><input id="' + id + '" type="text" autocomplete="off" maxlength="120" value="' + esc(val) + '" placeholder="' + esc(ph) + '" /></label>';
+  const cuts = gros() ? '<div class="bsm-sec"><p class="bsm-lab">' + esc(tr('Prix de gros')) + '</p><div class="bsm-chips">'
+    + CUTS.map((c) => '<button type="button" class="bsm-chip" data-bsm-cut="' + c + '">' + esc(c ? '−' + c + ' %' : tr('Prix public')) + '</button>').join('') + '</div></div>' : '';
   box.innerHTML = '<div class="bsm-sec"><p class="bsm-lab">' + esc(tr('Articles')) + '</p>'
     + '<div class="bsm-find"><i data-icon="search"></i><input id="bsm-q" type="search" autocomplete="off" value="' + esc(st.q) + '" placeholder="' + esc(tr('Nom de l’article ou code-barres')) + '" /></div>'
     + '<div id="bsm-hits"></div>'
     + '<span class="bsm-hint">' + esc(tr('Ou scannez l’étiquette.')) + '</span>'
     + '<div id="bsm-lines"></div></div>'
-    + '<div class="bsm-fields">'
+    + cuts
+    + (gros() ? '' : '<div class="bsm-fields">'
     + (PLACE[st.type] ? field(FIELD.place, tr('Lieu'), tr('Dépôt, atelier, adresse…'), st.place) : '')
     + (t && t.supplier ? field(FIELD.sup, tr('Fournisseur'), tr('Facultatif'), st.supplier) : '')
     + field(FIELD.ref, tr('Référence'), tr('Bon de livraison, facture…'), st.ref)
     + field(FIELD.note, tr('Note'), tr('Facultatif'), st.note)
-    + '</div>'
-    + '<div class="bsm-foot"><div><b id="bsm-sum"></b><small>' + esc(tr('Le code d’un responsable est demandé à l’enregistrement.')) + '</small></div>'
+    + '</div>')
+    + '<div class="bsm-foot"><div><b id="bsm-sum"></b><small>' + esc(tr(gros() ? 'Passe en caisse comme une vente : paiement, reçu et rapport Z.' : 'Le code d’un responsable est demandé à l’enregistrement.')) + '</small></div>'
     + '<div class="bsm-acts"><button type="button" class="bq-btn secondary" data-bsm-back2>' + esc(tr('Annuler')) + '</button>'
-    + '<button type="button" class="bq-btn primary" id="bsm-save"><i data-icon="check"></i>' + esc(tr('Enregistrer')) + '</button></div></div>';
+    + '<button type="button" class="bq-btn primary" id="bsm-save"><i data-icon="' + (gros() ? 'point_of_sale' : 'check') + '"></i>' + esc(tr(gros() ? 'Mettre sur le ticket' : 'Enregistrer')) + '</button></div></div>';
   const q = box.querySelector('#bsm-q');
   q.addEventListener('input', () => { st.q = q.value; paintHits(el, d); });
   q.addEventListener('keydown', (e) => {
@@ -343,6 +379,11 @@ function paintPick(el, d) {
   bind(FIELD.place, 'place'); bind(FIELD.sup, 'supplier'); bind(FIELD.ref, 'ref'); bind(FIELD.note, 'note');
   box.querySelector('[data-bsm-back2]').addEventListener('click', () => { d.disarmScanCapture(); chooser(d); });
   box.querySelector('#bsm-save').addEventListener('click', () => save(el, d));
+  box.querySelectorAll('[data-bsm-cut]').forEach((b) => b.addEventListener('click', () => {
+    const c = +b.getAttribute('data-bsm-cut');
+    st.lines.forEach((l) => { l.unit = c ? Math.round(l.base * (100 - c)) / 100 : null; });
+    paintLines(el, d);
+  }));
   paintHits(el, d); paintLines(el, d);
   d.icons();
 }
@@ -369,12 +410,24 @@ function paintHits(el, d) {
   if (!q) { box.innerHTML = ''; return; }
   const hits = search(d, q);
   if (!hits.length) { box.innerHTML = '<div class="bsm-hits"><div class="bsm-empty">' + esc(tr('Aucun article trouvé')) + '</div></div>'; return; }
+  const seen = new Set();
   box.innerHTML = '<div class="bsm-hits">' + hits.map(({ p, v }) => {
+    const pid = p.id || v.productId;
+    const many = !seen.has(pid) && hits.filter((h) => (h.p.id || h.v.productId) === pid && (!out() || +h.v.stock > 0)).length > 1;
+    seen.add(pid);
+    const all = many ? '<button type="button" class="bsm-hit is-all" data-bsm-all="' + esc(pid) + '"><span><b>' + esc(p.name || '·') + '</b><small>' + esc(tr('Toutes les tailles')) + '</small></span><em></em><i data-icon="add_circle"></i></button>' : '';
     const stock = Math.max(0, +v.stock || 0);
     const off = out() && stock <= 0;
-    return '<button type="button" class="bsm-hit" data-bsm-add="' + esc(v.id) + '"' + (off ? ' disabled' : '') + '><span><b>' + esc(p.name || '·') + '</b><small>' + esc(variantName(v) || '·') + '</small></span>'
+    return all + '<button type="button" class="bsm-hit" data-bsm-add="' + esc(v.id) + '"' + (off ? ' disabled' : '') + '><span><b>' + esc(p.name || '·') + '</b><small>' + esc(variantName(v) || '·') + '</small></span>'
       + '<em>' + esc(tr('En stock')) + ' ' + stock + '</em><i data-icon="add_circle"></i></button>';
   }).join('') + '</div>';
+  box.querySelectorAll('[data-bsm-all]').forEach((b) => b.addEventListener('click', () => {
+    const pid = b.getAttribute('data-bsm-all');
+    hits.filter((h) => (h.p.id || h.v.productId) === pid && (!out() || +h.v.stock > 0)).forEach((h) => add(el, d, h.p, h.v));
+    st.q = '';
+    const i = el.querySelector('#bsm-q'); if (i) { i.value = ''; i.focus(); }
+    paintHits(el, d);
+  }));
   box.querySelectorAll('[data-bsm-add]').forEach((b) => b.addEventListener('click', () => {
     const hit = hits.find((h) => h.v.id === b.getAttribute('data-bsm-add'));
     if (hit && add(el, d, hit.p, hit.v)) {
@@ -393,7 +446,8 @@ function add(el, d, p, v) {
   if (line) line.qty += 1;
   else {
     if (st.lines.length >= MAX_LINES) { d.toast(tr('{n} lignes au plus par mouvement.', { n: MAX_LINES }), 3000, LEVEL.warn); return false; }
-    st.lines.push({ vid: v.id, pid: p.id || v.productId, name: p.name || '', variant: variantName(v), stock, qty: 1 });
+    const pid = p.id || v.productId;
+    st.lines.push({ vid: v.id, pid, name: p.name || '', variant: variantName(v), stock, qty: 1, size: v.size, colorId: v.colorId, colorFamily: v.colorFamily, base: Math.max(0, +p.priceMAD || +p.price || 0), unit: null });
   }
   paintLines(el, d);
   return true;
@@ -429,6 +483,13 @@ function paintLines(el, d) {
   } else {
     box.innerHTML = '<div class="bsm-lines">' + st.lines.map((l) => {
       const after = l.stock + dir * l.qty;
+      if (gros()) {
+        return '<div class="bsm-line is-gros" data-bsm-line="' + esc(l.vid) + '"><span><b>' + esc(l.name || '·') + '</b><small>' + esc(l.variant || '·') + ' · ' + esc(tr('En stock')) + ' ' + l.stock + '</small></span>'
+          + '<span class="bsm-step"><button type="button" data-bsm-dec aria-label="−">−</button><input type="number" inputmode="numeric" min="1" value="' + l.qty + '" aria-label="' + esc(l.name) + '" /><button type="button" data-bsm-inc aria-label="+">+</button></span>'
+          + '<label class="bsm-price"><small>' + esc(tr('Prix / pièce')) + '</small><input type="text" inputmode="decimal" data-bsm-unit value="' + esc(String(unitOf(l)).replace('.', ',')) + '" aria-label="' + esc(tr('Prix / pièce')) + ' · ' + esc(l.name) + '" /></label>'
+          + '<span class="bsm-after"><small>' + esc(mad(l.base)) + '</small>' + esc(mad(l.qty * unitOf(l))) + '</span>'
+          + '<button type="button" class="bsm-x" data-bsm-rm aria-label="' + esc(tr('Retirer')) + '"><i data-icon="delete"></i></button></div>';
+      }
       return '<div class="bsm-line" data-bsm-line="' + esc(l.vid) + '"><span><b>' + esc(l.name || '·') + '</b><small>' + esc(l.variant || '·') + '</small></span>'
         + '<span><small>' + esc(tr('En stock')) + '</small>' + l.stock + '</span>'
         + '<span class="bsm-step"><button type="button" data-bsm-dec aria-label="−">−</button><input type="number" inputmode="numeric" min="1" value="' + l.qty + '" aria-label="' + esc(l.name) + '" /><button type="button" data-bsm-inc aria-label="+">+</button></span>'
@@ -448,7 +509,9 @@ function paintLines(el, d) {
         paintLines(el, d);
       });
       row.querySelector('[data-bsm-rm]').addEventListener('click', () => { st.lines = st.lines.filter((x) => x !== l); paintLines(el, d); });
-      const inp = row.querySelector('input');
+      const price = row.querySelector('[data-bsm-unit]');
+      if (price) price.addEventListener('change', () => { l.unit = grosUnit(price.value, l.base); paintLines(el, d); });
+      const inp = row.querySelector('.bsm-step input');
       inp.addEventListener('change', () => {
         const n = Math.max(1, Math.trunc(+inp.value || 1));
         l.qty = cap(n); paintLines(el, d);
@@ -461,7 +524,7 @@ function paintLines(el, d) {
 
 function paintSum(el, d) {
   const sum = el.querySelector('#bsm-sum');
-  if (sum) sum.textContent = tr('{n} article(s) · {p} pièce(s)', { n: st.lines.length, p: pieces() });
+  if (sum) sum.textContent = gros() ? tr('{n} article(s) · {p} pièce(s) · {t}', { n: st.lines.length, p: pieces(), t: mad(grosTotal()) }) : tr('{n} article(s) · {p} pièce(s)', { n: st.lines.length, p: pieces() });
   const btn = el.querySelector('#bsm-save');
   if (btn) btn.disabled = st.busy || !st.lines.length || (!!PLACE[st.type] && !st.place.trim());
 }
@@ -478,7 +541,31 @@ function failText(res) {
   return tr('Le serveur a refusé le mouvement, rien n’a bougé ({why}).', { why: r || '?' });
 }
 
+function saveGros(el, d) {
+  if (!st.lines.length || st.busy) return;
+  st.busy = true; paintSum(el, d);
+  /* Chargé à la demande : wholesale.js lit le ticket de la caisse (pos-boutique.js), qui charge ce module-ci. */
+  import('./wholesale.js?v=2').then((m) => { st.busy = false; grosDone(el, d, m); }, () => { st.busy = false; paintSum(el, d); d.toast(tr('Article introuvable. Rechargez la caisse.'), 5000, LEVEL.warn); });
+}
+function grosDone(el, d, m) {
+  const res = m.grosToTicket(st.lines.map((l) => ({ pid: l.pid, size: l.size, colorId: l.colorId, colorFamily: l.colorFamily, qty: l.qty, unit: unitOf(l), name: l.name })));
+  if (!res.ok) {
+    const l = res.line || {};
+    d.toast(res.reason === 'ticket' ? tr('Le ticket en cours n’est pas vide : encaissez-le ou gardez-le ouvert d’abord.')
+      : res.reason === 'stock' ? tr('Stock insuffisant pour {item} ({n} en stock).', { item: [l.name, l.size].filter(Boolean).join(' · '), n: (st.lines.find((x) => x.pid === l.pid && x.size === l.size) || {}).stock || 0 })
+        : tr('Article introuvable. Rechargez la caisse.'), 5000, LEVEL.warn);
+    if (el.isConnected) paintSum(el, d);
+    return;
+  }
+  d.disarmScanCapture();
+  reset();
+  const x = el.querySelector('[data-inv-x]');
+  if (x) x.click();
+  d.toast(tr('Vente en gros sur le ticket · {p} pièce(s) · {t}', { p: res.pieces, t: mad(res.total) }), 4000, LEVEL.success);
+}
+
 function save(el, d) {
+  if (gros()) { saveGros(el, d); return; }
   const MZ = window.KiwiMaisonStock;
   if (!MZ || typeof MZ.requestManualBatch !== 'function') { d.toast(tr('Registre des mouvements indisponible. Rechargez la caisse.'), 4000, LEVEL.warn); return; }
   if (st.busy || !st.lines.length) return;

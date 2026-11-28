@@ -795,7 +795,7 @@
     if (cfg.msg.qr === 'web') return cfg.msg.web || '';
     if (cfg.msg.qr === 'whatsapp') return cfg.msg.whatsapp ? ('https://wa.me/' + cfg.msg.whatsapp.replace(/[^0-9]/g, '')) : '';
     return cfg.msg.qrText || '';
-  }
+  }   /* La ligne « réseaux » qui porte un @compte (« Instagram & TikTok @mabs.outfitters ») devient un petit encart : « Suivez-nous · Instagram & TikTok », puis le compte en grand (Mabs, 28 nov. 2026). Sans @, elle reste une ligne libre. */ var socialOf = function (s, T) { var m = String(s || '').match(/@[A-Za-z0-9._]{2,30}/); if (!m) return null; var rest = String(s).replace(m[0], ' ').replace(/\s+/g, ' ').replace(/^[\s:·|•,–-]+|[\s:·|•,–-]+$/g, '').trim(); return { handle: m[0].replace(/\.+$/, ''), label: (T.follow || 'Suivez-nous') + (rest ? ' · ' + rest : '') }; };
 
   var METHODS = {
     fr: { cash: 'Espèces', card: 'Carte bancaire', tap: 'Sans contact', qr: 'QR', wallet: 'Virement', avoir: 'Avoir', mixed: 'Mixte' },
@@ -817,9 +817,9 @@
 
   /* ═══════════════════ les mots ═══════════════════ */
   var DICT = {
-    fr: { __lang: 'fr', pager: 'BIPEUR', article: 'Article', receipt: 'REÇU', refund: 'REMBOURSEMENT', no: 'N°', date: 'Date', time: 'Heure', cashier: 'Caissier', terminal: 'Terminal', client: 'Client', owed: 'Total dû', points: 'Points', subtotal: 'Sous-total', discount: 'Remise', promo: 'Promotion', saved: 'Vous avez économisé', ht: 'Total HT', vat: 'TVA', total: 'TOTAL', totalRefund: 'TOTAL REMBOURSÉ', tip: 'Pourboire', paid: 'Payé', received: 'Reçu', change: 'Rendu', origin: 'Ticket d’origine', reason: 'Motif', thanks: 'Merci de votre visite', copy: 'DUPLICATA', report: 'RAPPORT DE VENTES', period: 'Période', count: 'Ventes', avg: 'Panier moyen', ref: 'Réf.', share: 'part', takeaway: 'À emporter', card: 'Votre carte fidélité : scannez' },
-    en: { __lang: 'en', pager: 'PAGER', article: 'Item', receipt: 'RECEIPT', refund: 'REFUND', no: 'No.', date: 'Date', time: 'Time', cashier: 'Cashier', terminal: 'Terminal', client: 'Customer', owed: 'Balance due', points: 'Points', subtotal: 'Subtotal', discount: 'Discount', promo: 'Promotion', saved: 'You saved', ht: 'Net', vat: 'VAT', total: 'TOTAL', totalRefund: 'TOTAL REFUNDED', tip: 'Tip', paid: 'Paid', received: 'Received', change: 'Change', origin: 'Original receipt', reason: 'Reason', thanks: 'Thank you for your visit', copy: 'DUPLICATE', report: 'SALES REPORT', period: 'Period', count: 'Sales', avg: 'Average basket', ref: 'Ref.', share: 'share', takeaway: 'Takeaway', card: 'Your loyalty card: scan me' },
-    ar: { __lang: 'ar', pager: 'جهاز النداء', article: 'منتج', receipt: 'وصل', refund: 'استرجاع', no: 'رقم', date: 'التاريخ', time: 'الساعة', cashier: 'الصندوق', terminal: 'الجهاز', client: 'الزبون', owed: 'المبلغ المستحق', points: 'نقاط', subtotal: 'المجموع الفرعي', discount: 'تخفيض', promo: 'عرض', saved: 'وفّرت', ht: 'المجموع دون ض.ق.م', vat: 'ض.ق.م', total: 'المجموع', totalRefund: 'المبلغ المسترجع', tip: 'إكرامية', paid: 'المدفوع', received: 'المستلم', change: 'الباقي', origin: 'الوصل الأصلي', reason: 'السبب', thanks: 'شكراً على زيارتكم', copy: 'نسخة', report: 'تقرير المبيعات', period: 'الفترة', count: 'عدد المبيعات', avg: 'معدل السلة', ref: 'مرجع', share: 'جزء', takeaway: 'للأخذ', card: 'بطاقة الوفاء ديالك: سكاني' },
+    fr: { __lang: 'fr', follow: 'Suivez-nous', pager: 'BIPEUR', article: 'Article', receipt: 'REÇU', refund: 'REMBOURSEMENT', no: 'N°', date: 'Date', time: 'Heure', cashier: 'Caissier', terminal: 'Terminal', client: 'Client', owed: 'Total dû', points: 'Points', subtotal: 'Sous-total', discount: 'Remise', promo: 'Promotion', saved: 'Vous avez économisé', ht: 'Total HT', vat: 'TVA', total: 'TOTAL', totalRefund: 'TOTAL REMBOURSÉ', tip: 'Pourboire', paid: 'Payé', received: 'Reçu', change: 'Rendu', origin: 'Ticket d’origine', reason: 'Motif', thanks: 'Merci de votre visite', copy: 'DUPLICATA', report: 'RAPPORT DE VENTES', period: 'Période', count: 'Ventes', avg: 'Panier moyen', ref: 'Réf.', share: 'part', takeaway: 'À emporter', card: 'Votre carte fidélité : scannez' },
+    en: { __lang: 'en', follow: 'Follow us', pager: 'PAGER', article: 'Item', receipt: 'RECEIPT', refund: 'REFUND', no: 'No.', date: 'Date', time: 'Time', cashier: 'Cashier', terminal: 'Terminal', client: 'Customer', owed: 'Balance due', points: 'Points', subtotal: 'Subtotal', discount: 'Discount', promo: 'Promotion', saved: 'You saved', ht: 'Net', vat: 'VAT', total: 'TOTAL', totalRefund: 'TOTAL REFUNDED', tip: 'Tip', paid: 'Paid', received: 'Received', change: 'Change', origin: 'Original receipt', reason: 'Reason', thanks: 'Thank you for your visit', copy: 'DUPLICATE', report: 'SALES REPORT', period: 'Period', count: 'Sales', avg: 'Average basket', ref: 'Ref.', share: 'share', takeaway: 'Takeaway', card: 'Your loyalty card: scan me' },
+    ar: { __lang: 'ar', follow: 'تابعونا', pager: 'جهاز النداء', article: 'منتج', receipt: 'وصل', refund: 'استرجاع', no: 'رقم', date: 'التاريخ', time: 'الساعة', cashier: 'الصندوق', terminal: 'الجهاز', client: 'الزبون', owed: 'المبلغ المستحق', points: 'نقاط', subtotal: 'المجموع الفرعي', discount: 'تخفيض', promo: 'عرض', saved: 'وفّرت', ht: 'المجموع دون ض.ق.م', vat: 'ض.ق.م', total: 'المجموع', totalRefund: 'المبلغ المسترجع', tip: 'إكرامية', paid: 'المدفوع', received: 'المستلم', change: 'الباقي', origin: 'الوصل الأصلي', reason: 'السبب', thanks: 'شكراً على زيارتكم', copy: 'نسخة', report: 'تقرير المبيعات', period: 'الفترة', count: 'عدد المبيعات', avg: 'معدل السلة', ref: 'مرجع', share: 'جزء', takeaway: 'للأخذ', card: 'بطاقة الوفاء ديالك: سكاني' },
   };
   function dict(l) { return DICT[l] || (ext.country && ext.country.dict(l)) || DICT.fr; }
 
@@ -1041,7 +1041,7 @@
     b.align('center').feed(1);
     b.line(doc.foot.thanks || T.thanks);
     if (doc.foot.policy) wrapText(doc.foot.policy, cols).forEach(function (l) { b.line(l); });
-    if (doc.foot.social) b.line(doc.foot.social);
+    var so = socialOf(doc.foot.social, T); if (so) { b.feed(1).line('· · · · · · · ·').line(so.label).size(so.handle.length * 2 <= cols ? 2 : 1, 2).line(so.handle).size(1, 1).line('· · · · · · · ·'); } else if (doc.foot.social) b.line(doc.foot.social);
     if (doc.foot.web) b.line(doc.foot.web);
     if (doc.foot.whatsapp) b.line('WhatsApp ' + doc.foot.whatsapp);
     if (doc.second) secondLanguage(b, doc, cols);
@@ -1211,7 +1211,7 @@
     out.push('<div class="kr-rule"></div>');
     P('kr-c kr-thanks', doc.foot.thanks || T.thanks);
     if (doc.foot.policy) P('kr-c kr-xs', doc.foot.policy);
-    if (doc.foot.social) P('kr-c kr-xs', doc.foot.social);
+    var so = socialOf(doc.foot.social, T); if (so) { P('kr-c kr-social', so.label); P('kr-c kr-handle', so.handle); } else if (doc.foot.social) P('kr-c kr-xs', doc.foot.social);
     if (doc.foot.web) P('kr-c kr-xs', doc.foot.web);
     if (doc.foot.whatsapp) P('kr-c kr-xs', 'WhatsApp ' + doc.foot.whatsapp);
     if (doc.qr) P('kr-c kr-xs kr-qr', doc.qr);
@@ -1263,7 +1263,7 @@
          retrouve aucune vente. */
       '.kr-code{unicode-bidi:isolate;direction:ltr;}',
       '.kr-total{font-weight:700;font-size:14px;margin:1.4mm 0;}',
-      '.kr-thanks{margin-top:1mm;}',
+      '.kr-thanks{margin-top:1mm;}.kr-social{margin-top:2.5mm;padding-top:2mm;border-top:1px dotted currentColor;font-size:10px;}.kr-handle{font-size:16px;font-weight:800;letter-spacing:.01em;line-height:1.25;padding-bottom:2mm;border-bottom:1px dotted currentColor;}',
       '.kr-qr{word-break:break-all;}.kr-card-qr svg{display:block;width:34mm;height:auto;margin:2mm auto 1mm;}',
       '.kr-kiwi{margin-top:3mm;letter-spacing:.14em;opacity:.6;}', '.kr-tcode{margin:2mm 0 0;}.kr-tcode svg{display:block;margin:0 auto;max-width:100%;height:auto;}',
     ].join('');
