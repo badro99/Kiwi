@@ -19,7 +19,7 @@
  *     et une charge déjà payée et saisie n'y compte plus. */
 
 export const CATEGORIES = ['meat', 'produce', 'grocery', 'drinks', 'hygiene', 'packaging', 'supplier', 'energy',
-  'rent', 'repairs', 'transport', 'staff', 'marketing', 'equipment', 'taxes', 'other'];
+  'rent', 'repairs', 'transport', 'staff', 'marketing', 'social', 'equipment', 'taxes', 'other'];
 export const METHODS = ['cash', 'card', 'transfer', 'cheque', 'other'];
 const MAX_CENTS = 1000000000;
 
@@ -48,7 +48,9 @@ const RULES = [
   ['repairs', /\b(reparations?|entretien|plombier|electricien|maintenance|ampoules?|depannage|technicien)\b|اصلاح/],
   ['transport', /\b(transport|taxi|livraisons?|livreurs?|livreuses?|livreure|carburant|essence|gasoil|parking)\b/],
   ['staff', /\b(avances?|salaires?|personnel|primes?|extras?|femme de menage|menage)\b|اجرة|تسبيق|موظف/],
-  ['marketing', /\b(pub|publicite|flyers?|instagram|sponsor\w*|logo|impression|affiches?)\b/],
+  /* Réseaux sociaux avant la publicité : « pub instagram » est une dépense de réseaux (Mabs, 28 nov. 2026). */
+  ['social', /\b(instagram|insta|tik ?tok|facebook|fb|meta|snapchat|snap|youtube|reels?|influence\w*|influenceu\w*|boost\w*|sponsoris\w*|community manager|ugc|whatsapp business|reseaux sociaux|social media)\b|مواقع التواصل|تواصل اجتماعي/],
+  ['marketing', /\b(pub|pubs|publicite|publicites|flyers?|sponsor\w*|logo|impression|affiches?|panneaux?|banderoles?|radio|google ads|adwords|catalogues?|cartes? de visite|depliants?)\b|اشهار|إشهار/],
   ['equipment', /\b(materiel|machines?|frigo|four|ustensiles?|poeles?|casseroles?|couteaux|piles?|duracell)\b/],
   ['taxes', /\b(impots?|taxes?|timbres?|patente|cnss|frais bancaires?)\b|ضريبة/],
   ['supplier', /\b(achats?|fournisseurs?|courses|marjane?|carrefour|carfour|bim|metro)\b|شراء|مورد/],

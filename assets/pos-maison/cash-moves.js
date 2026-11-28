@@ -13,7 +13,7 @@
  * comme côté restaurant. Le sens et les motifs sont ceux de la caisse
  * restaurant, mêmes mots, mêmes traductions (caisse-lang.js). */
 
-import { mountPicker } from '../till-categories.js?v=2';
+import { mountPicker } from '../till-categories.js?v=3';
 
 /* Une sortie se classe avec la grille de Dépenses (till-categories.js) : la
    catégorie part avec le mouvement, le détail tapé reste le motif. L'entrée

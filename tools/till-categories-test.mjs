@@ -3,7 +3,7 @@
  *
  *   · une seule liste : la grille de la caisse (assets/till-categories.js), le
  *     calcul de Dépenses (engine.js), la route (functions/api/_cash-category.js)
- *     et les libellés du tableau de bord ont les mêmes seize clés ;
+ *     et les libellés du tableau de bord ont les mêmes dix-sept clés ;
  *   · la caisse enregistre un motif lisible et la catégorie à part ; « Divers »
  *     sans détail est refusé, le dépôt en banque n'a pas de catégorie ;
  *   · une sortie classée à la caisse n'est plus « à compléter » ;

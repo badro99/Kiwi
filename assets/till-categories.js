@@ -4,7 +4,7 @@
  * à la main (« Khadar », « Gezar », « Saad »), et le patron devait les classer
  * une à une dans Dépenses. La caisse demande donc la catégorie au moment où
  * l'argent sort du tiroir, avec la même grille que la fiche du tableau de bord
- * (assets/expenses/sheet.js) : mêmes seize catégories, mêmes icônes Material.
+ * (assets/expenses/sheet.js) : mêmes dix-sept catégories, mêmes icônes Material.
  *
  * Partagé par la caisse restaurant (caisse-accounting/drawer.js, par import())
  * et la caisse maison (pos-maison/cash-moves.js). La catégorie part avec le
@@ -17,14 +17,14 @@
 /* Même ordre et mêmes clés qu'assets/expenses/engine.js › CATEGORIES
    (tools/till-categories-test.mjs le vérifie). */
 export const CATEGORIES = ['meat', 'produce', 'grocery', 'drinks', 'hygiene', 'packaging', 'supplier', 'energy',
-  'rent', 'repairs', 'transport', 'staff', 'marketing', 'equipment', 'taxes', 'other'];
+  'rent', 'repairs', 'transport', 'staff', 'marketing', 'social', 'equipment', 'taxes', 'other'];
 export const BANK = 'bank';
 
 export const ICON = {
   meat: 'kebab_dining', produce: 'eco', grocery: 'local_grocery_store', drinks: 'local_drink',
   hygiene: 'cleaning_services', packaging: 'inventory', supplier: 'local_shipping', energy: 'bolt',
   rent: 'storefront', repairs: 'handyman', transport: 'two_wheeler', staff: 'group',
-  marketing: 'campaign', equipment: 'skillet', taxes: 'gavel', other: 'more_horiz', bank: 'account_balance',
+  marketing: 'campaign', social: 'thumb_up', equipment: 'skillet', taxes: 'gavel', other: 'more_horiz', bank: 'account_balance',
 };
 
 /* [français, anglais, arabe]. Le français est aussi le motif enregistré quand
@@ -43,6 +43,7 @@ const WORDS = {
   transport: ['Transport et livraison', 'Transport and delivery', 'نقل وتوصيل'],
   staff: ['Personnel et avances', 'Staff and advances', 'الموظفون والتسبيقات'],
   marketing: ['Publicité', 'Advertising', 'إشهار'],
+  social: ['Réseaux sociaux', 'Social media', 'مواقع التواصل'],
   equipment: ['Matériel', 'Equipment', 'معدات'],
   taxes: ['Taxes', 'Taxes', 'ضرائب'],
   other: ['Divers', 'Other', 'متفرقات'],

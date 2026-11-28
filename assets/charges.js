@@ -46,10 +46,10 @@
   /* ─────────────────────────── vocabulaire ─────────────────────────── */
   const lang = () => (window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr';
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const CATS = ['rent', 'utilities', 'telecom', 'insurance', 'accounting', 'financing', 'software', 'maintenance', 'marketing', 'taxes', 'other'];
+  const CATS = ['rent', 'utilities', 'telecom', 'insurance', 'accounting', 'financing', 'software', 'maintenance', 'marketing', 'social', 'taxes', 'other'];
   const STR = {
     fr: {
-      cat: { rent: 'Loyer', utilities: 'Électricité et eau', telecom: 'Internet et téléphone', insurance: 'Assurance', accounting: 'Comptable', financing: 'Crédit ou leasing', software: 'Logiciels et abonnements', maintenance: 'Entretien', marketing: 'Publicité', taxes: 'Taxes locales', other: 'Autre charge' },
+      cat: { rent: 'Loyer', utilities: 'Électricité et eau', telecom: 'Internet et téléphone', insurance: 'Assurance', accounting: 'Comptable', financing: 'Crédit ou leasing', software: 'Logiciels et abonnements', maintenance: 'Entretien', marketing: 'Publicité', social: 'Réseaux sociaux', taxes: 'Taxes locales', other: 'Autre charge' },
       freq: { month: 'par mois', quarter: 'par trimestre', year: 'par an' },
       method: { card: 'Carte bancaire', tap: 'Sans contact', qr: 'Paiement QR', wallet: 'Portefeuille mobile', delivery: 'Paiement à la livraison', link: 'Lien de paiement' },
       drawerT: 'Charges et commissions',
@@ -119,7 +119,7 @@
       beNegative: 'Sur 30 jours, coût matière et commissions dépassent vos ventes : aucun volume ne couvre les charges à ces prix.',
     },
     en: {
-      cat: { rent: 'Rent', utilities: 'Electricity and water', telecom: 'Internet and phone', insurance: 'Insurance', accounting: 'Accountant', financing: 'Loan or lease', software: 'Software and subscriptions', maintenance: 'Maintenance', marketing: 'Advertising', taxes: 'Local taxes', other: 'Other cost' },
+      cat: { rent: 'Rent', utilities: 'Electricity and water', telecom: 'Internet and phone', insurance: 'Insurance', accounting: 'Accountant', financing: 'Loan or lease', software: 'Software and subscriptions', maintenance: 'Maintenance', marketing: 'Advertising', social: 'Social media', taxes: 'Local taxes', other: 'Other cost' },
       freq: { month: 'per month', quarter: 'per quarter', year: 'per year' },
       method: { card: 'Bank card', tap: 'Contactless', qr: 'QR payment', wallet: 'Mobile wallet', delivery: 'Cash on delivery', link: 'Payment link' },
       drawerT: 'Costs and fees',
@@ -185,7 +185,7 @@
       beNegative: 'Over 30 days, cost of goods and fees exceed your sales: no volume covers the costs at these prices.',
     },
     ar: {
-      cat: { rent: 'الإيجار', utilities: 'الكهرباء والماء', telecom: 'الإنترنت والهاتف', insurance: 'التأمين', accounting: 'المحاسب', financing: 'قرض أو إيجار تمويلي', software: 'البرامج والاشتراكات', maintenance: 'الصيانة', marketing: 'الإشهار', taxes: 'الضرائب المحلية', other: 'مصروف آخر' },
+      cat: { rent: 'الإيجار', utilities: 'الكهرباء والماء', telecom: 'الإنترنت والهاتف', insurance: 'التأمين', accounting: 'المحاسب', financing: 'قرض أو إيجار تمويلي', software: 'البرامج والاشتراكات', maintenance: 'الصيانة', marketing: 'الإشهار', social: 'مواقع التواصل', taxes: 'الضرائب المحلية', other: 'مصروف آخر' },
       freq: { month: 'شهريًا', quarter: 'كل ثلاثة أشهر', year: 'سنويًا' },
       method: { card: 'البطاقة البنكية', tap: 'الدفع اللاتلامسي', qr: 'الدفع بالرمز', wallet: 'المحفظة الإلكترونية', delivery: 'الدفع عند التسليم', link: 'رابط الدفع' },
       drawerT: 'المصاريف والعمولات',

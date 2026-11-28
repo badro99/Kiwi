@@ -18,10 +18,10 @@
  * Kiwi.handlers['nav-expenses'], rendu par Kiwi.appPage comme les autres
  * pages pleines. Logique pure dans engine.js, rendu dans view.js, fiche dans
  * sheet.js, mots dans strings.js, style dans style.js. */
-import * as E from './engine.js?v=7';
-import { tr } from './strings.js?v=4';
-import { pageHtml, emptyHtml, loadingHtml, listHtml } from './view.js?v=4';
-import { openSheet, shrinkPhoto } from './sheet.js?v=8';
+import * as E from './engine.js?v=8';
+import { tr } from './strings.js?v=5';
+import { pageHtml, emptyHtml, loadingHtml, listHtml } from './view.js?v=5';
+import { openSheet, shrinkPhoto } from './sheet.js?v=9';
 import { ensureStyle } from './style.js?v=2';
 
 const ZONE = 'Africa/Casablanca';
@@ -29,7 +29,7 @@ const CUTOFF_H = 5;
 /* Les charges de charges.js, ramenées aux catégories de dépenses. */
 const CHARGE_CAT = {
   rent: 'rent', utilities: 'energy', telecom: 'other', insurance: 'other', accounting: 'other',
-  financing: 'other', software: 'other', maintenance: 'repairs', marketing: 'marketing', taxes: 'taxes', other: 'other',
+  financing: 'other', software: 'other', maintenance: 'repairs', marketing: 'marketing', social: 'social', taxes: 'taxes', other: 'other',
 };
 
 const S = {

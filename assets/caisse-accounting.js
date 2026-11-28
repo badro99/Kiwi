@@ -2986,7 +2986,7 @@
       ).join('');
       updateCmCustomVisibility();
       /* Une sortie se classe à la caisse, même grille que Dépenses (assets/till-categories.js) ; sans le module (hors ligne, jamais chargé), les motifs d'avant. */
-      renderCmReasons.cats = null; if (cmType === 'out') (renderCmReasons.mod || (renderCmReasons.mod = import('./till-categories.js?v=2').catch(() => null))).then((m) => { if (m && cmType === 'out' && $('#cash-move-modal').classList.contains('is-open')) { renderCmReasons.cats = m.mountPicker($('#cm-reasons'), { idPrefix: 'cm' }); cmReason = ''; updateCmCustomVisibility(); } });
+      renderCmReasons.cats = null; if (cmType === 'out') (renderCmReasons.mod || (renderCmReasons.mod = import('./till-categories.js?v=3').catch(() => null))).then((m) => { if (m && cmType === 'out' && $('#cash-move-modal').classList.contains('is-open')) { renderCmReasons.cats = m.mountPicker($('#cm-reasons'), { idPrefix: 'cm' }); cmReason = ''; updateCmCustomVisibility(); } });
     }
     function renderCmList() {
       const list = $('#cm-list');

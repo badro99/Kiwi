@@ -3,13 +3,13 @@
  * stockage, aucun réseau. Tout texte du commerçant (fournisseur, note, motif de
  * caisse) passe par esc(). Les chiffres portent data-cents : la vérité du
  * montant, lisible par les tests et par un lecteur d'écran via aria-label. */
-import { tr, lang } from './strings.js?v=4';
+import { tr, lang } from './strings.js?v=5';
 
 export const CAT_ICON = {
   meat: 'kebab_dining', produce: 'eco', grocery: 'local_grocery_store', drinks: 'local_drink',
   hygiene: 'cleaning_services', packaging: 'inventory', supplier: 'local_shipping', energy: 'bolt',
   rent: 'storefront', repairs: 'handyman', transport: 'two_wheeler', staff: 'group',
-  marketing: 'campaign', equipment: 'skillet', taxes: 'gavel', other: 'more_horiz',
+  marketing: 'campaign', social: 'thumb_up', equipment: 'skillet', taxes: 'gavel', other: 'more_horiz',
 };
 
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -14,7 +14,7 @@ let n = 0;
 const ok = (name) => { n++; console.log('✓ ' + name); };
 
 /* classifies */
-assert.deepEqual(CATEGORIES, ['meat', 'produce', 'grocery', 'drinks', 'hygiene', 'packaging', 'supplier', 'energy', 'rent', 'repairs', 'transport', 'staff', 'marketing', 'equipment', 'taxes', 'other']);
+assert.deepEqual(CATEGORIES, ['meat', 'produce', 'grocery', 'drinks', 'hygiene', 'packaging', 'supplier', 'energy', 'rent', 'repairs', 'transport', 'staff', 'marketing', 'social', 'equipment', 'taxes', 'other']);
 const cases = {
   'Poulet et viande': 'meat', 'Fournisseur de beef': 'meat', 'Légumes et fruits': 'produce',
   'Légumes': 'produce', 'Khadar': 'produce', 'Achat de savon': 'hygiene', 'Sachet poubelle': 'hygiene',
@@ -25,7 +25,7 @@ const cases = {
   'Bayedat': 'grocery', 'Helib': 'grocery', 'Ziyet': 'grocery', '3atriya': 'grocery', 'Moutarde': 'grocery',
   'Vinaigre de pomme': 'grocery', 'Cacao': 'grocery', 'Basilic': 'produce', 'Orange 🍊': 'produce', 'Piment fort': 'produce',
   'Gas': 'energy', 'Femme de ménage': 'staff', 'Livreurs': 'transport', 'Livreure': 'transport',
-  'Technicien de projecteur': 'repairs', 'Logo': 'marketing', 'Marjan': 'supplier', 'Carfour': 'supplier',
+  'Technicien de projecteur': 'repairs', 'Logo': 'marketing', 'Flyers soldes': 'marketing', 'Pub radio': 'marketing', 'Sponsoring Instagram': 'social', 'Boost TikTok': 'social', 'Influenceuse': 'social', 'Pub Facebook': 'social', 'Community manager': 'social', 'Marjan': 'supplier', 'Carfour': 'supplier',
   'Duracell simply balance': 'equipment', 'Halfa selk': 'hygiene',
 };
 for (const [text, cat] of Object.entries(cases)) assert.equal(classifyReason(text), cat, text);

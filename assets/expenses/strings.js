@@ -94,7 +94,7 @@ const FR = {
   'cat.meat': 'Viande', 'cat.produce': 'Fruits et légumes', 'cat.grocery': 'Épicerie', 'cat.drinks': 'Boissons',
   'cat.hygiene': 'Hygiène et nettoyage', 'cat.packaging': 'Emballages', 'cat.supplier': 'Fournisseurs',
   'cat.energy': 'Énergie et gaz', 'cat.rent': 'Loyer', 'cat.repairs': 'Réparations',
-  'cat.transport': 'Transport et livraison', 'cat.staff': 'Personnel et avances', 'cat.marketing': 'Publicité',
+  'cat.transport': 'Transport et livraison', 'cat.staff': 'Personnel et avances', 'cat.marketing': 'Publicité', 'cat.social': 'Réseaux sociaux',
   'cat.equipment': 'Matériel', 'cat.taxes': 'Taxes', 'cat.other': 'Divers',
 };
 
@@ -189,7 +189,7 @@ const EN = {
   'cat.meat': 'Meat', 'cat.produce': 'Fruit and veg', 'cat.grocery': 'Groceries', 'cat.drinks': 'Drinks',
   'cat.hygiene': 'Cleaning and hygiene', 'cat.packaging': 'Packaging', 'cat.supplier': 'Suppliers',
   'cat.energy': 'Energy and gas', 'cat.rent': 'Rent', 'cat.repairs': 'Repairs',
-  'cat.transport': 'Transport and delivery', 'cat.staff': 'Staff and advances', 'cat.marketing': 'Advertising',
+  'cat.transport': 'Transport and delivery', 'cat.staff': 'Staff and advances', 'cat.marketing': 'Advertising', 'cat.social': 'Social media',
   'cat.equipment': 'Equipment', 'cat.taxes': 'Taxes', 'cat.other': 'Other',
 };
 
@@ -284,7 +284,7 @@ const AR = {
   'cat.meat': 'اللحم', 'cat.produce': 'الخضرة والفواكه', 'cat.grocery': 'البقالة', 'cat.drinks': 'المشروبات',
   'cat.hygiene': 'النظافة', 'cat.packaging': 'التغليف', 'cat.supplier': 'المورّدين',
   'cat.energy': 'الضو والبوطة', 'cat.rent': 'الكراء', 'cat.repairs': 'الإصلاحات',
-  'cat.transport': 'النقل والتوصيل', 'cat.staff': 'الخدّامة والتسبيقات', 'cat.marketing': 'الإشهار',
+  'cat.transport': 'النقل والتوصيل', 'cat.staff': 'الخدّامة والتسبيقات', 'cat.marketing': 'الإشهار', 'cat.social': 'مواقع التواصل',
   'cat.equipment': 'المعدات', 'cat.taxes': 'الضرائب', 'cat.other': 'متفرقات',
 };
 
