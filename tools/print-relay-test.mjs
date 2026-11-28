@@ -205,6 +205,28 @@ if (DatabaseSync) {
     ok(claim.status === 200 && claim.j.jobs.length === 1 && claim.j.jobs[0].kind === 'wake', 'A6bis · le pont réclame le job wake');
     await call(jobsRoute, 'POST', '/api/print/jobs', { bearer: token, body: { action: 'ack', id: wakeJob.j.id, ok: true, bytes: 0 } }, env);
   }
+  // A6ter · un seul dépôt réveille toutes les imprimantes de la commande (caisse, cuisine, bar)
+  {
+    const targets = [{ ip: '192.168.11.199' }, { ip: '192.168.11.100' }, { ip: '192.168.11.87', port: 9100 }, { ip: '192.168.11.199' }, { ip: 'pas une ip' }];
+    const many = await call(jobsRoute, 'POST', '/api/print/jobs?merchant=browse', { body: { target: targets[0], targets, kind: 'wake' }, cookie: till }, env);
+    ok(many.status === 200 && many.j.ok && many.j.count === 3, `A6ter · un dépôt "wake" à plusieurs cibles crée un réveil par imprimante, doublon et adresse invalide écartés (${JSON.stringify(many.j)})`);
+    const claim = await call(jobsRoute, 'GET', '/api/print/jobs', { bearer: token }, env);
+    const ips = (claim.j.jobs || []).filter((j) => j.kind === 'wake').map((j) => j.target.ip).sort();
+    ok(JSON.stringify(ips) === JSON.stringify(['192.168.11.100', '192.168.11.199', '192.168.11.87']), `A6ter · le pont réclame les trois réveils (${ips})`);
+    for (const j of claim.j.jobs || []) await call(jobsRoute, 'POST', '/api/print/jobs', { bearer: token, body: { action: 'ack', id: j.id, ok: true, bytes: 0 } }, env);
+    const ticket = await call(jobsRoute, 'POST', '/api/print/jobs?merchant=browse', { body: { target: { ip: '192.168.11.199' }, targets, dataB64: data, kind: 'kitchen' }, cookie: till }, env);
+    const one = await call(jobsRoute, 'GET', '/api/print/jobs', { bearer: token }, env);
+    ok(ticket.j.ok && one.j.jobs.length === 1 && one.j.jobs[0].target.ip === '192.168.11.199', 'A6ter · un vrai ticket ne part que vers sa cible : `targets` ne vaut que pour un réveil');
+    await call(jobsRoute, 'POST', '/api/print/jobs', { bearer: token, body: { action: 'ack', id: ticket.j.id, ok: true, bytes: 3 } }, env);
+    /* Un réveil que personne n'a réclamé expire au bout d'une minute : ce n'est
+       pas un ticket perdu, il n'a rien à faire dans « Tickets non imprimés ». */
+    const lost = await call(jobsRoute, 'POST', '/api/print/jobs?merchant=browse', { body: { target: targets[0], targets, kind: 'wake' }, cookie: till }, env);
+    db.prepare("UPDATE print_jobs SET expires_ts = ? WHERE kind = 'wake' AND status = 'queued'").run(Date.now() - 1000);
+    const list = await call(jobsRoute, 'GET', '/api/print/jobs?merchant=browse', { cookie: till }, env);
+    ok(list.status === 200 && !(list.j.jobs || []).some((j) => j.kind === 'wake'), `A6ter · un réveil expiré n'apparaît pas dans les tickets non imprimés (${JSON.stringify((list.j.jobs || []).map((j) => j.kind))})`);
+    const again = await call(jobsRoute, 'POST', '/api/print/jobs?merchant=browse', { body: { action: 'reprint-expired', id: lost.j.id }, cookie: till }, env);
+    ok(again.status === 404, `A6ter · et « Réimprimer » ne le relance pas (${again.status})`);
+  }
   // A7 · un échec est repris par le relais durable, sans bloquer la caisse
   {
     const r = await call(jobsRoute, 'POST', '/api/print/jobs?merchant=browse', { body: { target: { ip: '192.168.11.199' }, dataB64: data, kind: 'kitchen' }, cookie: till }, env);

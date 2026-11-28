@@ -87,6 +87,7 @@ const RECOVERABLE = "('expired', 'failed', 'uncertain')";
 const RETRY_DELAY_MS = 10000;
 const CLAIM_LEASE_MS = 30000;
 const ACTIVE_WINDOW_MS = 2 * 60 * 1000, ACTIVE_POLL_MS = 1000, IDLE_POLL_MS = 5000;
+const MAX_WAKE_TARGETS = 6;
 const UNCERTAIN_OUTPUT = 'output-unknown-ack-timeout';
 const PERMANENT_BRIDGE_ERRORS = new Set(['printer-target-not-local', 'printer-target-not-saved']);
 
@@ -211,9 +212,11 @@ export async function onRequestGet(context) {
     if (!id) {
       /* Not printed, for sure or maybe: expired, refused for good, or left
        * uncertain by a lost acknowledgement. Each is offered for 24 h with its
-       * state, so nothing ends silently (owner ruling, 26 October). */
+       * state, so nothing ends silently (owner ruling, 26 October).
+       * A wake or a probe prints nothing: one nobody claimed is not a lost
+       * ticket, so it is never listed and never reprinted (28 November). */
       const rows = await env.DB.prepare(`SELECT id, kind, status, created_ts, expires_ts, target FROM print_jobs
-        WHERE merchant = ? AND status IN ${RECOVERABLE} AND kind IS NOT 'probe' AND expires_ts > ? ORDER BY created_ts DESC`).bind(merchant, t - EXPIRED_RETENTION_MS).all();
+        WHERE merchant = ? AND status IN ${RECOVERABLE} AND COALESCE(kind, '') NOT IN ('probe', 'wake') AND expires_ts > ? ORDER BY created_ts DESC`).bind(merchant, t - EXPIRED_RETENTION_MS).all();
       // A recovery owns its own lifecycle. Hide its source even for recoveries
       // created before this filter existed; an expired replacement remains recoverable.
       // A copy that was itself copied again (a later attempt of the same source)
@@ -349,7 +352,7 @@ export async function onRequestPost(context) {
   if (body.action === 'reprint-expired') {
     const sourceId = String(body.id || '').slice(0, 40);
     try {
-      const source = await env.DB.prepare(`SELECT * FROM print_jobs WHERE id = ? AND merchant = ? AND kind IS NOT 'probe' AND expires_ts > ?
+      const source = await env.DB.prepare(`SELECT * FROM print_jobs WHERE id = ? AND merchant = ? AND COALESCE(kind, '') NOT IN ('probe', 'wake') AND expires_ts > ?
           AND ((status IN ('queued', 'expired') AND expires_ts <= ?) OR status IN ('failed', 'uncertain'))`).bind(sourceId, merchant, t - EXPIRED_RETENTION_MS, t).first();
       if (!source) return relayJson({ ok: false, error: 'not-found' }, 404, request);
       /* One copy per ATTEMPT. A second tap within the same attempt lands on the
@@ -429,6 +432,27 @@ export async function onRequestPost(context) {
       /* Un wake ou un probe sans pont n'est pas un ticket perdu : pas d'alerte. */
       if (kind !== 'wake' && kind !== 'probe') later(context, raisePrintIncident(env, merchant, 'offline', {}, t));
       return relayJson({ ok: false, error: 'relay-offline' }, 409, request);
+    }
+
+    /* UN DÉPÔT, TOUTES LES IMPRIMANTES DE LA COMMANDE (28 nov. 2026). La caisse
+     * réveille d'un coup celle du comptoir et chaque poste lié (cuisine, bar)
+     * dès que la commande commence (assets/printer/transports.js) : une ligne
+     * par imprimante, une seule requête et un seul contrôle du pont. `targets`
+     * ne vaut que pour un réveil ; un ticket part toujours vers sa seule cible. */
+    if (kind === 'wake' && Array.isArray(body.targets)) {
+      const seen = new Set(), list = [];
+      for (const raw of [body.target, ...body.targets.slice(0, MAX_WAKE_TARGETS)]) {
+        const one = cleanTarget(raw);
+        const key = one && (one.osPrinter ? 'os:' + one.osPrinter : one.ip + ':' + one.port);
+        if (!one || seen.has(key) || list.length >= MAX_WAKE_TARGETS) continue;
+        seen.add(key); list.push(one);
+      }
+      const ids = list.map(() => 'pj_' + randomHex(8));
+      await env.DB.batch(list.map((one, i) => env.DB.prepare(
+        `INSERT OR IGNORE INTO print_jobs (id, merchant, bridge_id, kind, target, data_b64, status, created_ts, expires_ts)
+         VALUES (?, ?, ?, 'wake', ?, ?, 'queued', ?, ?)`
+      ).bind(ids[i], merchant, bridgeId, JSON.stringify(bridgeId ? { ...one, _pin: bridgeId } : one), dataB64, t, t + ttl)));
+      return relayJson({ ok: true, id: ids[0], ids, count: ids.length, expires_ts: t + ttl }, 200, request);
     }
 
     const written = await env.DB.batch([

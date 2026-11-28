@@ -30,7 +30,6 @@
   /* /transport-part:0 */
   /* transport-part:1 */
   var lastTiming = null;
-  var lastWakeAt = 0;
   var nativeFailureCount = 0;
   var nativeDiscoveryPending = false;
   var nativeDiscoveryRunning = false;
@@ -473,6 +472,7 @@
       to.done();
       return r.json().then(function (j) {
         if (j && j.timing) lastTiming = j.timing;
+        if (r.ok && j && j.ok) notePrinterTouched(t);
         return (r.ok && j && j.ok) ? { ok: true, via: 'bridge', bytes: j.bytes, timing: j.timing } : { ok: false, reason: (j && j.error) || 'print-failed' };
       },
         function () { return { ok: false, reason: 'bad-response' }; });
@@ -706,6 +706,7 @@
         return { ok: false, reason: why };
       }
       var id = r.j.id;
+      notePrinterTouched(t);
       watchRelayJob(id, qs, bytes.length, t, bytes, kind);
       return { ok: true, via: 'relay', queued: true, id: id };
     });
@@ -727,59 +728,105 @@
     return 'other';
   }
 
+  /* LE RÉVEIL PART AVEC LA COMMANDE (28 nov. 2026). Le pont du comptoir
+   * interroge le relais toutes les 5 s au repos et toutes les secondes pendant
+   * 2 min après un travail (functions/api/print/jobs.js) ; une imprimante
+   * endormie met elle-même plusieurs secondes à rouvrir son port. Un réveil au
+   * moment de l'encaissement arrivait donc trop tard. Il part maintenant dès
+   * que la commande commence (premier article, table ouverte, fenêtre de
+   * paiement) et couvre TOUTES les imprimantes que la commande touchera : celle
+   * de la caisse et chaque poste lié (cuisine, bar), en UN seul dépôt. Chaque
+   * imprimante qui a imprimé ou a été réveillée depuis moins d'une minute est
+   * sautée : dix articles coûtent un appel, pas dix. L'appli iPad parle aux
+   * imprimantes en direct (prise native) : rien à réveiller. Un pont local
+   * reçoit ses réveils sur 127.0.0.1, sans passer par le serveur. */
+  var WAKE_MEMORY_MS = 60000;
+  var MAX_WAKE_TARGETS = 6;
+  var printerTouchedAt = {};
+  function printerKey(t) { return t && t.ip ? String(t.ip) + ':' + (Number(t.port) || 9100) : ''; }
+  function notePrinterTouched(t) { var k = printerKey(t); if (k) printerTouchedAt[k] = Date.now(); }
+  /* L'imprimante de la caisse, puis celles des postes LIÉS. Un profil que plus
+     aucun poste n'utilise reste dans les réglages mais ne se réveille pas. */
+  function orderPrinters() {
+    var out = [], seen = {};
+    function add(p) {
+      if (!p || !p.ip || out.length >= MAX_WAKE_TARGETS) return;
+      var t = { ip: String(p.ip), port: Number(p.port) || 9100 };
+      if (seen[printerKey(t)]) return;
+      seen[printerKey(t)] = 1; out.push(t);
+    }
+    add(getConfig());
+    try {
+      var sc = typeof getStationConfig === 'function' ? getStationConfig() : null;
+      var bindings = (sc && sc.bindings) || {}, bound = {};
+      Object.keys(bindings).forEach(function (station) { if (bindings[station]) bound[bindings[station]] = 1; });
+      ((sc && sc.profiles) || []).forEach(function (p) { if (p && bound[p.id]) add(p); });
+    } catch (_) {}
+    return out;
+  }
+
+  /* Plusieurs imprimantes, un seul dépôt : `targets`. `target` garde la
+     première, pour qu'un serveur plus ancien réveille au moins la caisse. */
   function wakeViaRelay(t) {
+    var list = Array.isArray(t) ? t : [t];
     var qs = relayMerchantQS();
     return relayFetch('/jobs' + qs, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ target: t, dataB64: 'EAE=', kind: 'wake' }),
+      body: JSON.stringify({ target: list[0], targets: list, dataB64: 'EAE=', kind: 'wake' }),
     }, 6000).then(function (r) {
-      return (r.j && r.j.ok) ? { ok: true, via: 'relay', id: r.j.id } : { ok: false, reason: (r.j && r.j.error) || 'relay-offline' };
+      return (r.j && r.j.ok) ? { ok: true, via: 'relay', id: r.j.id, count: list.length } : { ok: false, reason: (r.j && r.j.error) || 'relay-offline' };
     }).catch(function () { return { ok: false, reason: 'relay-unreachable' }; });
   }
 
-  function wakePrinter(target) {
-    var now = Date.now();
-    if (now - lastWakeAt < 10000) return Promise.resolve({ ok: true, throttled: true });
-    lastWakeAt = now;
-    var t = relayTargetOf(target);
-    if (!t || !t.ip) return Promise.resolve({ ok: false, reason: 'not-configured' });
-    if (bridgePort && bridgeMode === 'secure') {
-      return saveBridgeTarget(t).then(function (saved) {
-        if (!saved || !saved.ok) return { ok: false, reason: saved && saved.error || 'bridge-capability-required' };
-        return fetch(bridgeBase() + '/kiwi/wake', {
-          method: 'POST', headers: bridgeHeaders({ 'Content-Type': 'application/json' }),
-          body: JSON.stringify({ printerIp: t.ip, port: t.port || 9100 }),
-        });
+  function wakeLocal(t) {
+    return saveBridgeTarget(t).then(function (saved) {
+      if (!saved || !saved.ok) return { ok: false, reason: saved && saved.error || 'bridge-capability-required' };
+      return fetch(bridgeBase() + '/kiwi/wake', {
+        method: 'POST', headers: bridgeHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ printerIp: t.ip, port: t.port || 9100 }),
       }).then(function (r) {
-        if (!r || typeof r.json !== 'function') return r;
         return r.json().then(function (j) {
           if (j && j.timing) lastTiming = j.timing;
           return (j && j.ok) ? { ok: true, via: 'bridge', waking: true } : { ok: false, reason: (j && j.error) || 'wake-failed' };
-        }).catch(function () { return { ok: false, reason: 'bad-response' }; });
-      }).catch(function () {
-        bridgePort = 0;
-        return wakeViaRelay(t);
+        }, function () { return { ok: false, reason: 'bad-response' }; });
       });
-    }
-    return ping().then(function (j) {
-      if (j) {
-        return saveBridgeTarget(t).then(function (saved) {
-          if (!saved || !saved.ok) return { ok: false, reason: saved && saved.error || 'bridge-capability-required' };
-          return fetch(bridgeBase() + '/kiwi/wake', {
-            method: 'POST', headers: bridgeHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify({ printerIp: t.ip, port: t.port || 9100 }),
-          });
-        }).then(function (r) {
-          if (!r || typeof r.json !== 'function') return r;
-          return r.json().then(function (res) {
-            if (res && res.timing) lastTiming = res.timing;
-            return (res && res.ok) ? { ok: true, via: 'bridge', waking: true } : { ok: false, reason: (res && res.error) || 'wake-failed' };
-          }).catch(function () { return { ok: false, reason: 'bad-response' }; });
-        }).catch(function () { return wakeViaRelay(t); });
-      }
-      return wakeViaRelay(t);
+    }).catch(function () { bridgePort = 0; return { ok: false, reason: 'bridge-unreachable', unreachable: true }; });
+  }
+
+  /* Une imprimante après l'autre : le pont enregistre chaque cible avant de la
+     réveiller, et deux enregistrements simultanés n'ont rien à y gagner. Celles
+     que le pont local n'a pas pu joindre repartent par le relais. */
+  function wakeAllLocal(list) {
+    var results = [];
+    return list.reduce(function (chain, t) {
+      return chain.then(function () { return wakeLocal(t).then(function (r) { results.push(r); }); });
+    }, Promise.resolve()).then(function () {
+      var lost = list.filter(function (_, i) { return results[i] && results[i].unreachable; });
+      if (lost.length) return wakeViaRelay(lost);
+      var good = results.filter(function (r) { return r && r.ok; }).length;
+      return good ? { ok: true, via: 'bridge', waking: true, count: good } : (results[0] || { ok: false, reason: 'wake-failed' });
     });
   }
+
+  /* Sans cible : toutes les imprimantes de la commande. Avec une cible : elle seule. */
+  function wakePrinter(target) {
+    var list = (target ? [relayTargetOf(target)] : orderPrinters()).filter(function (t) { return t && t.ip; });
+    if (!list.length) return Promise.resolve({ ok: false, reason: 'not-configured' });
+    if (nativeSocket()) return Promise.resolve({ ok: true, skipped: 'socket' });
+    var now = Date.now();
+    var due = list.filter(function (t) { return now - (printerTouchedAt[printerKey(t)] || 0) >= WAKE_MEMORY_MS; });
+    if (!due.length) return Promise.resolve({ ok: true, throttled: true });
+    due.forEach(function (t) { printerTouchedAt[printerKey(t)] = now; });
+    if (bridgePort && bridgeMode === 'secure') return wakeAllLocal(due);
+    return ping().then(function (j) { return j ? wakeAllLocal(due) : wakeViaRelay(due); });
+  }
+  /* Les caisses boutique et maison annoncent le premier article par cet
+     événement plutôt que d'appeler l'imprimante elles-mêmes. */
+  try {
+    if (typeof window.addEventListener === 'function') {
+      window.addEventListener('kiwi:sale-activity', function () { try { wakePrinter(); } catch (_) {} });
+    }
+  } catch (_) {}
 
   /* /transport-part:2 */
   return {

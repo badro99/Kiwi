@@ -1076,6 +1076,8 @@
       // highlight already shows which bill is open, so there's no separate
       // "payment in progress" status.
       selectedId = id;
+      /* Une table ouverte, c'est une commande qui commence : les imprimantes (caisse, cuisine, bar) se réveillent maintenant. */
+      try { window.dispatchEvent(new CustomEvent('kiwi:sale-activity')); } catch (_) {}
       if (document.documentElement.classList.contains('kiwi-native')) renderMenu();
       refreshTableNode(id);
 
