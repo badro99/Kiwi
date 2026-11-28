@@ -93,6 +93,17 @@ ok(reply.status === 200 && reply.body.unchanged && events(code).length === 2, 'a
 reply = await post({ action: 'edit', id: 'edit:move:owner', code, customerId: 'client-other', customerName: 'Autre cliente' }, owner);
 ok(reply.status === 200 && reply.body.credit.customerId === 'client-other', 'the owner session may move a credit to another customer');
 
+reply = await post({ action: 'edit', id: 'edit:rename:1', code, customerId: 'client-other', customerName: 'Nom inventé' });
+ok(reply.status === 403 && reply.body.error === 'manager-required', 'renaming the holder of a named credit, same file, needs a manager');
+
+reply = await post({ action: 'issue', id: 'issue:exch:named-nofile', originalSaleId: 'sale-exch-1', amountCents: 1000,
+  customerName: 'Cliente sans fiche', reason: 'Retour', noExpiry: true }, owner);
+const namedCode = reply.body.credit.code;
+reply = await post({ action: 'edit', id: 'edit:named-nofile:1', code: namedCode, customerId: 'client-x', customerName: 'Quelqu’un' });
+ok(reply.status === 403 && reply.body.error === 'manager-required', 'a credit issued to a name without a file is not a bearer voucher');
+reply = await post({ action: 'edit', id: 'edit:named-nofile:2', code: namedCode, reason: 'Note de caisse' });
+ok(reply.status === 200 && reply.body.credit.customerName === 'Cliente sans fiche', 'its motif still changes from the till, holder untouched');
+
 reply = await post({ action: 'edit', id: 'edit:nocode', customerId: 'x' });
 ok(reply.status === 400 && reply.body.error === 'code-required', 'an edit names the credit it changes');
 
@@ -104,7 +115,9 @@ ok(reply.status === 409 && reply.body.error === 'credit-cancelled', 'a cancelled
 console.log('■ La règle côté caisse');
 ok(needsManager({ holderId: 'a' }, { holderId: 'b' }) && needsManager({ holderId: 'a' }, { holderId: null }),
   'the till warns before a move the server will refuse');
-ok(!needsManager({ holderId: null }, { holderId: 'b' }) && !needsManager({ holderId: 'a' }, { holderId: 'a' }),
+ok(needsManager({ holderId: null, holderName: 'Cliente sans fiche' }, { holderId: 'b', holderName: 'B' }),
+  'the till treats a credit named without a file as nominative too');
+ok(!needsManager({ holderId: null, holderName: BEARER }, { holderId: 'b', holderName: 'B' }) && !needsManager({ holderId: 'a', holderName: 'A' }, { holderId: 'a', holderName: 'A' }),
   'attaching a bearer credit or keeping the holder needs no manager');
 ok(/responsable/.test(editMessage('manager-required')) && /Rien n’a changé/.test(editMessage('http-503')),
   'refusals read as sentences, and a network failure says nothing changed');

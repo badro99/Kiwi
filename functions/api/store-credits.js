@@ -385,14 +385,19 @@ export async function onRequestPost({ request, env }) {
     const hasHolder = body && Object.prototype.hasOwnProperty.call(body, 'customerId');
     const askedId = hasHolder ? cleanId(body.customerId, 96) : before.customerId;
     const customerId = askedId ? await resolveClientId(env, merchant, askedId) : '';
-    const customerName = !customerId ? 'Porteur du bon'
+    const customerName = !hasHolder ? before.customerName : !customerId ? 'Porteur du bon'
       : clean(body && body.customerName, 120) || (customerId === before.customerId ? before.customerName : '') || 'Cliente';
     const reason = body && Object.prototype.hasOwnProperty.call(body, 'reason') ? clean(body.reason, 160) || before.reason : before.reason;
     const after = { customerId, customerName, reason };
     if (after.customerId === before.customerId && after.customerName === before.customerName && after.reason === before.reason) {
       return json({ ok: true, unchanged: true, credit: view(credit) });
     }
-    if (before.customerId && after.customerId !== before.customerId) {
+    /* « Nominatif » : une fiche, ou un nom autre que le porteur (un avoir émis
+       au nom d'une cliente sans fiche). Seul un vrai bon porteur se rattache
+       sans responsable ; changer la fiche OU le nom d'un avoir nominatif en
+       demande un. Le motif, lui, reste à la caisse. */
+    const named = !!before.customerId || (before.customerName && before.customerName !== 'Porteur du bon');
+    if (named && (after.customerId !== before.customerId || after.customerName !== before.customerName)) {
       if (!await mayCancelCredit(request, env, merchant)) return json({ error: 'manager-required' }, 403);
       const denied = await sessionGuard(request, env, merchant, 'customers.balance'); if (denied) return denied;
     }

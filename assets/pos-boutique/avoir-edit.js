@@ -16,7 +16,8 @@ export const BEARER = 'Porteur du bon';
 
 /* La règle que le serveur applique, pour le dire avant d'envoyer. */
 export function needsManager(before, after) {
-  return !!(before && before.holderId) && (after.holderId || null) !== before.holderId;
+  const named = !!(before && (before.holderId || (before.holderName && before.holderName !== BEARER)));
+  return named && ((after.holderId || null) !== (before.holderId || null) || (after.holderId ? after.holderName : BEARER) !== before.holderName);
 }
 
 export function editMessage(code) {
@@ -74,10 +75,13 @@ export function openAvoirEdit(av, d) {
       try {
         let next;
         if (d.IS_DEMO) {
-          next = { ...av, holderId: draft.holderId, holderName: draft.holderId ? draft.holderName : BEARER, motif };
+          const moved = (draft.holderId || null) !== (av.holderId || null);
+          next = { ...av, holderId: draft.holderId, holderName: !moved ? av.holderName : draft.holderId ? draft.holderName : BEARER, motif };
         } else {
-          const data = await d.creditRequest({ action: 'edit', id: d.creditIntent('credit-edit'), code: av.code,
-            customerId: draft.holderId || '', customerName: draft.holderId ? draft.holderName : '', reason: motif });
+          /* Le titulaire ne part que s'il change : un motif seul ne touche pas au nom. */
+          const holder = (draft.holderId || null) !== (av.holderId || null)
+            ? { customerId: draft.holderId || '', customerName: draft.holderId ? draft.holderName : '' } : {};
+          const data = await d.creditRequest({ action: 'edit', id: d.creditIntent('credit-edit'), code: av.code, ...holder, reason: motif });
           next = d.creditFromServer(data.credit);
         }
         const at = d.AVOIRS.findIndex((item) => item.code === av.code);
