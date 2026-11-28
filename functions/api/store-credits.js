@@ -212,10 +212,10 @@ export async function onRequestPost({ request, env }) {
   const requestId = cleanId(body && body.id, 96);
   const cents = amount(body && body.amountCents);
   const delta = signedAmount(body && body.deltaCents);
-  if (!requestId || !['issue', 'redeem', 'redeem-batch', 'cancel', 'adjust'].includes(action)) return json({ error: 'invalid-request' }, 400);
+  if (!requestId || !['issue', 'redeem', 'redeem-batch', 'cancel', 'adjust', 'edit'].includes(action)) return json({ error: 'invalid-request' }, 400);
   if ((action === 'cancel' || action === 'adjust') && !await mayCancelCredit(request, env, merchant)) return json({ error: 'manager-required' }, 403);
   if (action === 'cancel' || action === 'adjust') { const denied = await sessionGuard(request, env, merchant, 'customers.balance'); if (denied) return denied; } // droits par personne (_permissions.js)
-  if (action === 'adjust' ? !delta : (action !== 'cancel' && action !== 'redeem-batch' && !cents)) return json({ error: 'bad-amount' }, 400);
+  if (action === 'adjust' ? !delta : (action !== 'cancel' && action !== 'redeem-batch' && action !== 'edit' && !cents)) return json({ error: 'bad-amount' }, 400);
   const eventId = `${requestId}:${action}`;
   const at = now();
   const actor = await actorName(request, env, merchant);
@@ -373,7 +373,46 @@ export async function onRequestPost({ request, env }) {
   if (!code) return json({ error: 'code-required' }, 400);
   const credit = await env.DB.prepare('SELECT * FROM store_credits WHERE merchant = ? AND code = ?').bind(merchant, code).first();
   if (!credit) return json({ error: 'credit-not-found' }, 404);
-  if (action === 'redeem') {
+  if (action === 'edit') {
+    /* Modifier un avoir déjà émis : à qui il est inscrit, et son motif. Jamais
+       le montant (« adjust », responsable) ni l'échéance. Un bon « Porteur du
+       bon » rattaché à une fiche, c'est la caisse qui le fait : la cliente
+       revient, on l'inscrit à son nom. Passer un avoir d'une cliente à une
+       autre, c'est déplacer une dette : il faut un responsable. L'événement
+       garde l'avant et l'après, le solde ne bouge pas. */
+    if (credit.status !== 'active') return json({ error: `credit-${credit.status}` }, 409);
+    const before = { customerId: clean(credit.customer_id, 96), customerName: clean(credit.customer_name, 120), reason: clean(credit.reason, 160) };
+    const hasHolder = body && Object.prototype.hasOwnProperty.call(body, 'customerId');
+    const askedId = hasHolder ? cleanId(body.customerId, 96) : before.customerId;
+    const customerId = askedId ? await resolveClientId(env, merchant, askedId) : '';
+    const customerName = !customerId ? 'Porteur du bon'
+      : clean(body && body.customerName, 120) || (customerId === before.customerId ? before.customerName : '') || 'Cliente';
+    const reason = body && Object.prototype.hasOwnProperty.call(body, 'reason') ? clean(body.reason, 160) || before.reason : before.reason;
+    const after = { customerId, customerName, reason };
+    if (after.customerId === before.customerId && after.customerName === before.customerName && after.reason === before.reason) {
+      return json({ ok: true, unchanged: true, credit: view(credit) });
+    }
+    if (before.customerId && after.customerId !== before.customerId) {
+      if (!await mayCancelCredit(request, env, merchant)) return json({ error: 'manager-required' }, 403);
+      const denied = await sessionGuard(request, env, merchant, 'customers.balance'); if (denied) return denied;
+    }
+    await env.DB.batch([
+      env.DB.prepare(
+        /* Tient contre l'inscription lue plus haut : deux caisses qui modifient
+           le même bon en même temps, la seconde est refusée et relit. */
+        `UPDATE store_credits SET customer_id = ?, customer_name = ?, reason = ?, last_event_id = ?, updated_ts = ?
+          WHERE merchant = ? AND code = ? AND status = 'active' AND COALESCE(customer_id, '') = ? AND COALESCE(customer_name, '') = ? AND COALESCE(reason, '') = ?
+            AND NOT EXISTS (SELECT 1 FROM store_credit_events WHERE merchant = ? AND id = ?)`
+      ).bind(customerId, customerName, reason, eventId, at, merchant, code,
+        String(credit.customer_id || ''), String(credit.customer_name || ''), String(credit.reason || ''), merchant, eventId),
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO store_credit_events
+           (id, merchant, credit_id, code, action, amount_cents, balance_after_cents, ref_id, actor, detail, ts)
+         SELECT ?, ?, id, code, 'edit', 0, balance_cents, '', ?, ?, ?
+           FROM store_credits WHERE merchant = ? AND code = ? AND last_event_id = ?`
+      ).bind(eventId, merchant, actor, JSON.stringify({ before, after, note: clean(body && body.note, 500) }), at, merchant, code, eventId),
+    ]);
+  } else if (action === 'redeem') {
     const detail = clean(body && body.detail, 500);
     await env.DB.batch([
       env.DB.prepare(
@@ -443,12 +482,13 @@ export async function onRequestPost({ request, env }) {
   const event = await env.DB.prepare('SELECT * FROM store_credit_events WHERE merchant = ? AND id = ?').bind(merchant, eventId).first();
   const saved = await env.DB.prepare('SELECT * FROM store_credits WHERE merchant = ? AND code = ?').bind(merchant, code).first();
   if (!event || !saved) {
-    const reason = Number(credit.expires_ts) < at ? 'credit-expired'
+    const reason = action === 'edit' ? 'credit-changed'
+      : Number(credit.expires_ts) < at ? 'credit-expired'
       : credit.status !== 'active' ? `credit-${credit.status}`
       : saved && (saved.status !== credit.status || Number(saved.balance_cents) !== Number(credit.balance_cents)) ? 'credit-changed'
       : 'insufficient-balance';
     return json({ error: reason }, 409);
   }
-  try { await poke(env, merchant, action === 'redeem' ? 'store-credit-redeemed' : action === 'adjust' ? 'store-credit-adjusted' : 'store-credit-cancelled'); } catch (_) {}
+  try { await poke(env, merchant, action === 'redeem' ? 'store-credit-redeemed' : action === 'adjust' ? 'store-credit-adjusted' : action === 'edit' ? 'store-credit-edited' : 'store-credit-cancelled'); } catch (_) {}
   return json({ ok: true, credit: view(saved) });
 }

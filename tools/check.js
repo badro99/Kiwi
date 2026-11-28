@@ -644,7 +644,7 @@ for (const test of [
   'cloud-doc-order-loop-test.js', 'cloud-doc-settings-wins-test.js', // 2026-11-21 · un vieux cache ne réimpose plus un réglage (Amira, fidélité)
   'reservation-overlap-test.mjs',
   'booking-rules-shared-test.mjs',
-  'store-credit-sale-test.mjs',
+  'store-credit-sale-test.mjs', 'store-credit-edit-test.mjs',
   /* Une vente ne se rend qu'une fois : remboursement + avoir + annulation, et l'accord d'un responsable pour un avoir. */
   'sale-return-ledger-test.mjs',
   'return-client-guards-test.mjs',

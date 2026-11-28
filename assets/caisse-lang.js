@@ -327,7 +327,7 @@
       // Bon d'avoir imprimé sur la thermique (boutique, maison).
       "Impression de l’avoir…": "Printing the store credit…",
       "Avoir envoyé à l’imprimante": "Store credit sent to the printer",
-      "Avoir imprimé": "Store credit printed",
+      "Avoir imprimé": "Store credit printed", "Modifier l’avoir": "Edit store credit", "le montant ne change pas ici": "the amount does not change here", "Inscrit à": "Held by", "Choisir la cliente": "Choose the customer", "Porteur du bon": "Voucher holder", "Motif ou note": "Reason or note", "Ex. avance pour la robe bleue, taille M": "E.g. deposit on the blue dress, size M", "Avoir modifié": "Store credit updated", "Avoir non modifié": "Store credit not updated", "Changer la cliente d’un avoir déjà nominatif demande un responsable.": "Moving a named store credit to another customer needs a manager.", "Cet avoir vient de changer sur une autre caisse. Rouvrez-le et recommencez.": "This store credit just changed on another till. Reopen it and try again.", "Cet avoir n’est plus actif.": "This store credit is no longer active.", "Registre des avoirs injoignable. Rien n’a changé.": "Store credit register unreachable. Nothing changed.",
       "Avoir ouvert dans l’impression système": "Store credit opened in system printing",
       "Imprimante injoignable · avoir ouvert dans l’impression système": "Printer unreachable · store credit opened in system printing",
       "Impression échouée": "Printing failed",
@@ -991,7 +991,7 @@
       // Bon d'avoir imprimé sur la thermique (boutique, maison).
       "Impression de l’avoir…": "جارٍ طباعة سند الرصيد…",
       "Avoir envoyé à l’imprimante": "أُرسل سند الرصيد إلى الطابعة",
-      "Avoir imprimé": "طُبع سند الرصيد",
+      "Avoir imprimé": "طُبع سند الرصيد", "Modifier l’avoir": "تعديل سند الرصيد", "le montant ne change pas ici": "المبلغ لا يتغيّر من هنا", "Inscrit à": "باسم", "Choisir la cliente": "اختيار الزبونة", "Porteur du bon": "حامل السند", "Motif ou note": "السبب أو ملاحظة", "Ex. avance pour la robe bleue, taille M": "مثلاً: عربون للفستان الأزرق، مقاس M", "Avoir modifié": "تم تعديل سند الرصيد", "Avoir non modifié": "لم يتم تعديل سند الرصيد", "Changer la cliente d’un avoir déjà nominatif demande un responsable.": "تحويل سند مسجَّل باسم زبونة إلى زبونة أخرى يحتاج موافقة المسؤول.", "Cet avoir vient de changer sur une autre caisse. Rouvrez-le et recommencez.": "تغيّر هذا السند للتو في صندوق آخر. افتحه من جديد وأعد المحاولة.", "Cet avoir n’est plus actif.": "هذا السند لم يعد صالحاً.", "Registre des avoirs injoignable. Rien n’a changé.": "تعذّر الوصول إلى سجل الأرصدة. لم يتغيّر شيء.",
       "Avoir ouvert dans l’impression système": "فُتح سند الرصيد في طباعة النظام",
       "Imprimante injoignable · avoir ouvert dans l’impression système": "الطابعة غير متاحة · فُتح سند الرصيد في طباعة النظام",
       "Impression échouée": "فشلت الطباعة",
