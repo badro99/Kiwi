@@ -2403,13 +2403,17 @@
     "v": "3",
     "sha": "b74099b9bbefa01d"
   },
+  "assets/receipt-social.js": {
+    "v": "2",
+    "sha": "f2ff966ab690ee01"
+  },
   "assets/receipt-ui.js": {
     "v": "3",
     "sha": "1f4a2677c0859a8f"
   },
   "assets/receipt.js": {
-    "v": "47",
-    "sha": "80fad00b8f962630"
+    "v": "49",
+    "sha": "d56c4e1c1f776ce5"
   },
   "assets/reception-view.js": {
     "v": "3",
