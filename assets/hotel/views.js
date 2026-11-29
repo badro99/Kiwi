@@ -371,7 +371,7 @@ function cuReceptionJournal(stays, today) {
       <div class="hx-daily-list">${rows.map((b) => {
         const room = rooms.find((r) => r.id === b.resourceId);
         const who = b.customer?.name || tx('client');
-        return `<article class="hx-daily-row"><div class="hx-daily-room">${room ? tx('Ch. {n}', { n: esc(room.n) }) : tx('Non attribuée')}</div><div class="hx-daily-guest"><b>${esc(b.customer?.name || tx('Client'))}</b><span>${esc(b.code || '')} · ${esc(channels[b.hotel.channel] || tx('Autre'))} ${b.hotel.externalRef ? '· ' + esc(b.hotel.externalRef) : ''}</span><span>${esc(cuDay(b.hotel.checkIn))}${hxTo()}${esc(cuDay(b.hotel.checkOut))} · ${esc(txn(b.partySize || 1, 'personne'))} · ${esc(b.hotel.roomTypeName || '')}</span>${b.note ? `<span class="hx-daily-note">${esc(b.note)}</span>` : ''}</div><span class="hx-daily-status">${esc(labels[b.status] || b.status)}</span>${b.status === 'confirmed' && b.hotel.checkIn <= today ? `<button data-activation=write class="hx-btn atlas" data-action="hx-stay-checkin" data-arg="${esc(b.id)}" aria-label="${esc(tx('Enregistrer l’arrivée de {name}', { name: who }))}">${tx('Check-in')}</button>` : ''}${b.status === 'checked_in' ? `<button data-activation=write class="hx-btn ${b.hotel.checkOut <= today ? 'atlas' : 'ghost'}" data-action="hx-stay-checkout" data-arg="${esc(b.id)}" aria-label="${esc(tx('Enregistrer le départ de {name}', { name: who }))}">${tx('Check-out')}</button>` : ''}${b.status === 'completed' ? `<button class="hx-btn ghost" data-action="hx-stay-reopen" data-arg="${esc(b.id)}" aria-label="${esc(tx('Rouvrir le dossier de {name} pour corriger sa facturation', { name: who }))}">${tx('Rouvrir le dossier')}</button>` : ''}${b.status === 'checked_in' ? `<button data-activation=write class="hx-btn ghost" data-action="hx-stay-undo-checkin" data-arg="${esc(b.id)}" aria-label="${esc(tx('Annuler l’arrivée enregistrée pour {name}', { name: who }))}">${tx('Annuler l’arrivée')}</button>` : ''}${(b.status === 'confirmed' || b.status === 'requested') && b.hotel.checkIn <= today ? `<button class="hx-btn ghost" data-action="hx-stay-noshow" data-arg="${esc(b.id)}" aria-label="${esc(tx('Marquer {name} comme non présenté', { name: who }))}">${tx('Non présenté')}</button>` : ''}<button data-activation=write class="hx-btn ghost" data-action="hx-stay-edit" data-arg="${esc(b.id)}" aria-label="${esc(tx('Ouvrir le dossier {ref}', { ref: b.code || b.customer?.name || tx('client') }))}">${tx('Ouvrir le dossier')}</button></article>`;
+        return `<article class="hx-daily-row${Date.now() - (cuMoveStayStatus.at || 0) < 900 ? ' hx-arm' : ''}"><div class="hx-daily-room">${room ? tx('Ch. {n}', { n: esc(room.n) }) : tx('Non attribuée')}</div><div class="hx-daily-guest"><b>${esc(b.customer?.name || tx('Client'))}</b><span>${esc(b.code || '')} · ${esc(channels[b.hotel.channel] || tx('Autre'))} ${b.hotel.externalRef ? '· ' + esc(b.hotel.externalRef) : ''}</span><span>${esc(cuDay(b.hotel.checkIn))}${hxTo()}${esc(cuDay(b.hotel.checkOut))} · ${esc(txn(b.partySize || 1, 'personne'))} · ${esc(b.hotel.roomTypeName || '')}</span>${b.note ? `<span class="hx-daily-note">${esc(b.note)}</span>` : ''}</div><span class="hx-daily-status">${esc(labels[b.status] || b.status)}</span>${b.status === 'confirmed' && b.hotel.checkIn <= today ? `<button data-activation=write class="hx-btn atlas" data-action="hx-stay-checkin" data-arg="${esc(b.id)}" aria-label="${esc(tx('Enregistrer l’arrivée de {name}', { name: who }))}">${tx('Check-in')}</button>` : ''}${b.status === 'checked_in' ? `<button data-activation=write class="hx-btn ${b.hotel.checkOut <= today ? 'atlas' : 'ghost'}" data-action="hx-stay-checkout" data-arg="${esc(b.id)}" aria-label="${esc(tx('Enregistrer le départ de {name}', { name: who }))}">${tx('Check-out')}</button>` : ''}${b.status === 'completed' ? `<button class="hx-btn ghost" data-action="hx-stay-reopen" data-arg="${esc(b.id)}" aria-label="${esc(tx('Rouvrir le dossier de {name} pour corriger sa facturation', { name: who }))}">${tx('Rouvrir le dossier')}</button>` : ''}${b.status === 'checked_in' ? `<button data-activation=write class="hx-btn ghost" data-action="hx-stay-undo-checkin" data-arg="${esc(b.id)}" aria-label="${esc(tx('Annuler l’arrivée enregistrée pour {name}', { name: who }))}">${tx('Annuler l’arrivée')}</button>` : ''}${(b.status === 'confirmed' || b.status === 'requested') && b.hotel.checkIn <= today ? `<button class="hx-btn ghost" data-action="hx-stay-noshow" data-arg="${esc(b.id)}" aria-label="${esc(tx('Marquer {name} comme non présenté', { name: who }))}">${tx('Non présenté')}</button>` : ''}<button data-activation=write class="hx-btn ghost" data-action="hx-stay-edit" data-arg="${esc(b.id)}" aria-label="${esc(tx('Ouvrir le dossier {ref}', { ref: b.code || b.customer?.name || tx('client') }))}">${tx('Ouvrir le dossier')}</button></article>`;
       }).join('') || `<p class="hx-empty">${tx('Aucun dossier dans cette vue. Vérifiez la date, les filtres et l’état de l’actualisation.')}</p>`}</div>
       <p class="hx-daily-note">${tx('Les walk-ins encaissés séparément restent accessibles dans le plan des chambres et les folios. Cette liste présente les dossiers de réservation.')}</p>
     </section>`;
@@ -1031,20 +1031,23 @@ async function cuMoveStayStatus(id, next, button, reopen, force = false, pin = '
     const words = WORDING[next] || WORDING.completed;
     if (button) button.disabled = true;
     try {
-      const res = await (await import('./request.mjs').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest('/api/hotel/stays', {
+      const request = (await import('./request.mjs').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest;
+      const send = (extra) => request('/api/hotel/stays', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'status', merchant: slug, id, status: next, force, pin,
+        body: JSON.stringify({ action: 'status', merchant: slug, id, status: next, force, pin, ...extra,
           /* Réouverture d'un dossier clos : un geste explicite, jamais un
              effet de bord d'un changement de statut ordinaire. */
           ...(reopen ? { reopen: true } : {}) }),
       }, tx);
-      const body = await res.json().catch(() => ({}));
-      if (scope !== cuStayScope() || cuMerchantSlug() !== slug) return;
-      if (res.status === 409 && body.error === 'stay-unpaid' && !force) {
-        const code = await (await import('./checkout-proof.mjs')).checkoutProof(K(), tx, cuDraftMoney(body.owedCents));
-        if (code !== null && scope === cuStayScope() && cuMerchantSlug() === slug) return await cuMoveStayStatus(id, next, button, reopen, true, code);
-        return;
-      }
+      /* B32 · B33 · Un départ passe par la même boucle partout (checkout-proof.mjs) :
+         nuits en plus d'abord, puis le solde, encaissé sur la note, facturé au
+         compte ou confirmé par un code manager. */
+      const stayRoom = Object.values(R()).find((r) => r.id === cache.get(id)?.resourceId);
+      const out = next === 'completed' ? await (await import('./checkout-proof.mjs')).departure({ kit: K(), tx, money: cuDraftMoney, send, isCurrent: () => scope === cuStayScope() && cuMerchantSlug() === slug,
+        openFolio: stayRoom ? () => K().handlers?.['hx-folio']?.(null, String(stayRoom.n)) : null }) : await (async (r) => ({ res: r, body: await r.json().catch(() => ({})) }))(await send({}));
+      const { res, body } = out;
+      if (scope !== cuStayScope() || cuMerchantSlug() !== slug || out.cancelled || out.stale) return;
+      if (out.extra?.force) force = true;
       if (!res.ok || !body.booking) {
         toast(words.fail, {
           type: 'warn',
@@ -1068,7 +1071,14 @@ async function cuMoveStayStatus(id, next, button, reopen, force = false, pin = '
         const i = doc.bookings.findIndex((x) => x.id === body.booking.id);
         if (i >= 0) doc.bookings[i] = body.booking;
       }
-      toast(words.done, { type: 'success', desc: words.desc });
+      /* B33 · le message dit ce qui s'est passé : départ anticipé, nuits en plus facturées, solde au compte.
+         N30b · une arrivée dans une chambre pas encore remise à blanc le dit. N30c · les boutons
+         qui prennent la place de celui cliqué ignorent le second clic d'un double-clic (hx-arm). */
+      const co = next === 'completed' ? body.booking.checkout : null, dirtyIn = next === 'checked_in' && stayRoom && (stayRoom.hk === 'dirty' || stayRoom.status === 'sale');
+      cuMoveStayStatus.at = Date.now();
+      toast(words.done, { type: dirtyIn ? 'warn' : 'success', desc: dirtyIn ? tx('Chambre {n} pas encore remise à blanc : prévenez le ménage.', { n: stayRoom.n }) : !co ? words.desc : [tx('La chambre passe à nettoyer.'),
+        co.overstay?.policy === 'billed' ? tx('{n} nuit(s) en plus facturée(s).', { n: co.overstay.nights }) : co.actualDepartureDate && co.actualDepartureDate < body.booking.hotel?.checkOut ? tx('Départ anticipé : les nuits réservées restent dues. Aucun frais d’annulation supplémentaire.') : '',
+        co.settlement === 'account' ? tx('Solde facturé au compte {name}.', { name: co.billedTo?.accountName || '' }) : ''].filter(Boolean).join(' ') });
       rerender();
     } catch (_) {
       toast(tx('Confirmation non reçue'), { type: 'warn', desc: tx('Actualisez le journal pour vérifier si le mouvement a été enregistré.') });
@@ -1094,6 +1104,7 @@ function cuBirthIso(raw) {
 function cuCommercialError(code) {
     return tx(({ stale: txk('Le répertoire a changé sur un autre appareil. Actualisez avant de reprendre votre modification.'),
       'rate-gap': txk('Une ou plusieurs nuits n’ont aucun tarif. Complétez les dates du contrat.'),
+      'rate-occupancy': txk('Le contrat n’a pas de tarif pour ce nombre d’occupants sur ces dates. Ajustez les occupants ou ajoutez ce tarif au contrat.'),
       'rate-overlap': txk('Deux tarifs couvrent les mêmes dates pour ce compte, cette catégorie, cette occupation et cette formule.'),
       'mixed-tax-basis': txk('Le séjour mélange des tarifs HT et TTC. Harmonisez le contrat.'),
       'account-required': txk('Sélectionnez un compte commercial avant de simuler un contrat.'),

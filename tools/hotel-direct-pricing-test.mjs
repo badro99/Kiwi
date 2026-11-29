@@ -298,9 +298,9 @@ console.log('\n■ 5b. Edit lifecycle: preservation, explicit reprice, transitio
   // completed stay: note edit allowed, pricing frozen
   const doneId = r.body.booking.id;
   for (const st of ['checked_in', 'completed']) {
-    /* Pas de folio du tableau de bord lié : le serveur ne connaît pas les
-       paiements (la caisse hôtel garde les siens) et ne bloque pas le départ. */
-    const rs = await J(await post(editBody(await getById(doneId), { status: st })));
+    /* B32 · sans note, tout le prix est dû : le départ passe par la porte
+       « solde impayé » (ici le propriétaire confirme). */
+    const rs = await J(await post(editBody(await getById(doneId), { status: st, ...(st === 'completed' ? { force: true } : {}) })));
     assert.equal(rs.status, 200, `transition to ${st} works`);
   }
   r = await J(await post(editBody(await getById(doneId), { note: 'late checkout asked' })));

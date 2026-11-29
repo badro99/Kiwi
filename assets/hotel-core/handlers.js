@@ -66,7 +66,7 @@
       ? page('sejours', () => tx('Réservations & séjours'), () => vName() + ' · ' + tx('le tape chart se remplit avec vos réservations'), cuSejoursBody)
       : page('sejours', () => tx('Réservations & séjours'), 'Tape chart · chambres × dates · sources de réservation et ligne d\'occupation', tapeBody);
     handlers['nav-menage'] = () => cu()
-      ? page('menage', () => tx('Ménage'), () => tx('Remise à blanc · chaque départ encaissé pousse sa chambre ici'), cuMenageBody)
+      ? page('menage', () => tx('Ménage'), () => tx('Remise à blanc · chaque départ pousse sa chambre ici'), cuMenageBody)
       : page('menage', () => tx('Ménage'), 'File de remise à blanc · assignation · inspection gouvernante', menageBody);
     handlers['nav-tarifs'] = () => cu()
       ? page('tarifs', () => tx('Tarifs & occupation'), () => tx('Tarifs par type · occupation, ADR et RevPAR calculés sur vos séjours'), cuTarifsBody)
@@ -1340,7 +1340,8 @@
     handlers['hx-channel-delete'] = async (el,id) => { if(!confirm(tx('Retirer ce calendrier ? Les séjours déjà importés restent dans l’historique.')))return;el.disabled=true;try{const res=await fetch('/api/hotel/channels',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({merchant:cuChannelMerchant(),id:String(id)})}),body=await res.json();if(res.ok){cuChannelState.rows=body.channels||[];rerender();}}finally{el.disabled=false;} };
 
     /* — folio — */
-    handlers['hx-folio'] = (el, arg) => openFolio(parseInt(arg, 10));
+    handlers['hx-folio'] = (el, arg) => { const n = parseInt(arg, 10), st = cuState(), room = isCustomHotel() && !F()[n] && R()[n], b = room && [...cuAllStays().values()].find((x) => x && x.status === 'checked_in' && x.resourceId === room.id && x.hotel); /* B32 · une note s'ouvre pour tout séjour en maison : c'est là que le solde s'encaisse. */
+      if (b) { st.folios[n] = { room: n, guest: b.customer?.name || '', src: ['booking', 'expedia', 'airbnb', 'walkin'].includes(b.hotel.channel) ? b.hotel.channel : 'direct', pax: b.partySize || 1, nights: b.hotel.nights || 1, stayId: b.id, updatedAt: cuStamp(), lines: +b.hotel.total > 0 ? [{ t: nowLabel(), label: tx('Séjour'), qty: '×' + (b.hotel.nights || 1), amt: +b.hotel.total, src: 'room' }] : [] }; cuSave(); } openFolio(n); };
     handlers['hx-room'] = (el, arg) => {
       const n = parseInt(arg, 10);
       if (cuSelectionMode) {

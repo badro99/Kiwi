@@ -1,5 +1,5 @@
 {
-  "sha256": "749d439f738d1482ad460c9a9e4042856c432404a46b4ff41577150f24ad5998",
+  "sha256": "32e12995837b533d87df858e215470f4c74a35a75d31150d52f992fecdb6513c",
   "parts": [
     {
       "name": "arrivals",
@@ -24,15 +24,15 @@
         {
           "name": "cuStayStatus",
           "start": 66767,
-          "end": 68027,
+          "end": 68235,
           "offset": 2044,
-          "length": 1260
+          "length": 1468
         },
         {
           "name": "cuStayCancel",
-          "start": 68189,
-          "end": 69061,
-          "offset": 3306,
+          "start": 68397,
+          "end": 69269,
+          "offset": 3514,
           "length": 872
         }
       ]
@@ -80,8 +80,8 @@
         },
         {
           "name": "cuLinkConnectingRooms",
-          "start": 72646,
-          "end": 73440,
+          "start": 73352,
+          "end": 74146,
           "offset": 3963,
           "length": 794
         }
@@ -232,13 +232,13 @@
     },
     {
       "start": 66767,
-      "end": 68027,
-      "original": "async function cuStayStatus(id, status, force = false, pin = '') {\n    const slug = cuMerchantSlug();\n    if (!slug || !id) return false;\n    try {\n      const res = await (await import('./request.mjs').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest('/api/hotel/stays', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status', merchant: slug, id, status, force, pin }) }, tx);\n      const data = await res.json().catch(() => ({}));\n      if (cuMerchantSlug() !== slug) return false;\n      if (res.status === 409 && data.error === 'stay-unpaid' && !force) {\n        const code = await (await import('./checkout-proof.mjs')).checkoutProof(scope.K(), tx, cuDraftMoney(data.owedCents));\n        if (code !== null && cuMerchantSlug() === slug) return cuStayStatus(id, status, true, code);\n      }\n      if (!res.ok && force) scope.toast(tx('Code manager refusé ou vérification indisponible.'), { type: 'warn' });\n      if (res.ok && data.booking) { try { cuStayCache().set(data.booking.id, data.booking); } catch (_) {} cuStaysChanged(); return true; }\n    } catch (error) { scope.toast(error.message, { type: 'warn' }); }\n    return false;\n  }",
+      "end": 68235,
+      "original": "async function cuStayStatus(id, status, force = false, pin = '') {\n    const slug = cuMerchantSlug();\n    if (!slug || !id) return false;\n    try {\n      const request = (await import('./request.mjs').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest;\n      const send = (extra) => request('/api/hotel/stays', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status', merchant: slug, id, status, force, pin, ...extra }) }, tx);\n      // B32 · B33 · the folio's Départ runs the same departure loop (late nights first, then any balance).\n      const out = status === 'completed' ? await (await import('./checkout-proof.mjs')).departure({ kit: typeof K === 'function' ? K() : scope.K(), tx, money: cuDraftMoney, send, isCurrent: () => cuMerchantSlug() === slug })\n        : await (async (r) => ({ res: r, body: await r.json().catch(() => ({})) }))(await send({}));\n      const { res, body: data } = out;\n      if (cuMerchantSlug() !== slug || out.cancelled || out.stale) return false;\n      if (!res.ok && (force || out.extra?.force)) scope.toast(tx('Code manager refusé ou vérification indisponible.'), { type: 'warn' });\n      if (res.ok && data.booking) { try { cuStayCache().set(data.booking.id, data.booking); } catch (_) {} cuStaysChanged(); return true; }\n    } catch (error) { scope.toast(error.message, { type: 'warn' }); }\n    return false;\n  }",
       "replacement": "async function cuStayStatus() { return hotelSection('arrivals').cuStayStatus.apply(this, arguments); }"
     },
     {
-      "start": 68189,
-      "end": 69061,
+      "start": 68397,
+      "end": 69269,
       "original": "async function cuStayCancel(id) {\n    const slug = cuMerchantSlug();\n    if (!slug || !id) return false;\n    await cuStayStatus(id, 'confirmed');\n    if (cuMerchantSlug() !== slug) return false;\n    try {\n      const res = await (await import('./request.mjs').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest('/api/hotel/stays', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cancel', merchant: slug, id }) }, tx);\n      const data = await res.json().catch(() => ({}));\n      if (cuMerchantSlug() !== slug) return false;\n      if (res.ok && data.booking) { try { cuStayCache().set(data.booking.id, data.booking); } catch (_) {} cuStaysChanged(); return true; }\n    } catch (error) { scope.toast(error.message, { type: 'warn' }); }\n    return false;\n  }",
       "replacement": "async function cuStayCancel() { return hotelSection('arrivals').cuStayCancel.apply(this, arguments); }"
     },
@@ -267,8 +267,8 @@
       "replacement": "function cuRefreshFloorSelectors() { return hotelSection('roomBoard').cuRefreshFloorSelectors.apply(this, arguments); }"
     },
     {
-      "start": 72646,
-      "end": 73440,
+      "start": 73352,
+      "end": 74146,
       "original": "function cuLinkConnectingRooms(st, roomA, roomB) {\n    if (!roomA || !roomB || roomA.id === roomB.id) return;\n    const now = cuStamp();\n    if (!Array.isArray(roomA.connectingRoomIds)) roomA.connectingRoomIds = [];\n    if (!Array.isArray(roomB.connectingRoomIds)) roomB.connectingRoomIds = [];\n    if (!roomA.connectingRoomIds.includes(roomB.id)) roomA.connectingRoomIds.push(roomB.id);\n    if (!roomB.connectingRoomIds.includes(roomA.id)) roomB.connectingRoomIds.push(roomA.id);\n    roomA.connectingMeta = { ...(roomA.connectingMeta || {}) };\n    roomB.connectingMeta = { ...(roomB.connectingMeta || {}) };\n    roomA.connectingMeta[roomB.id] = { at: now, linked: true };\n    roomB.connectingMeta[roomA.id] = { at: now, linked: true };\n    roomA.updatedAt = now;\n    roomB.updatedAt = now;\n  }",
       "replacement": "function cuLinkConnectingRooms() { return hotelSection('roomBoard').cuLinkConnectingRooms.apply(this, arguments); }"
     },
@@ -405,8 +405,8 @@
       "replacement": "set hotelCloud(value) { hotelSection('receptionState').setCloud(value); }"
     },
     {
-      "start": 233616,
-      "end": 233650,
+      "start": 234313,
+      "end": 234347,
       "original": "CUSTOM_HX[stateId] = acknowledged;",
       "replacement": "hotelSection('receptionState').replaceState(stateId, acknowledged);"
     },
@@ -417,8 +417,8 @@
       "replacement": "hotelSection('receptionState').replaceState(id, cuHydrate(doc));"
     },
     {
-      "start": 264147,
-      "end": 264178,
+      "start": 265559,
+      "end": 265590,
       "original": "CUSTOM_HX[id] = cuHydrate(doc);",
       "replacement": "hotelSection('receptionState').replaceState(id, cuHydrate(doc));"
     },
@@ -429,14 +429,14 @@
       "replacement": "cuWriteLocal(hotelSection('receptionState').stateFor(id), id);"
     },
     {
-      "start": 264187,
-      "end": 264219,
+      "start": 265599,
+      "end": 265631,
       "original": "cuWriteLocal(CUSTOM_HX[id], id);",
       "replacement": "cuWriteLocal(hotelSection('receptionState').stateFor(id), id);"
     },
     {
-      "start": 264228,
-      "end": 264249,
+      "start": 265640,
+      "end": 265661,
       "original": "return CUSTOM_HX[id];",
       "replacement": "return hotelSection('receptionState').stateFor(id);"
     },
@@ -453,26 +453,26 @@
       "replacement": "    hotelSection('receptionState').setCloud(hotelCloud);\n"
     },
     {
-      "start": 232670,
-      "end": 232680,
+      "start": 233367,
+      "end": 233377,
       "original": "hotelCloud",
       "replacement": "hotelSection('receptionState').cloud()"
     },
     {
-      "start": 232704,
-      "end": 232714,
+      "start": 233401,
+      "end": 233411,
       "original": "hotelCloud",
       "replacement": "hotelSection('receptionState').cloud()"
     },
     {
-      "start": 233861,
-      "end": 233871,
+      "start": 234558,
+      "end": 234568,
       "original": "hotelCloud",
       "replacement": "hotelSection('receptionState').cloud()"
     },
     {
-      "start": 233879,
-      "end": 233889,
+      "start": 234576,
+      "end": 234586,
       "original": "hotelCloud",
       "replacement": "hotelSection('receptionState').cloud()"
     },

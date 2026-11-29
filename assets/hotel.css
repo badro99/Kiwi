@@ -1494,3 +1494,10 @@
 .hx-hotel-modal .hx-room-form label.hx-filter-check-label input[type="checkbox"],
 .hx-hotel-modal .hx-room-form label.hx-char-label input[type="checkbox"] { -webkit-appearance:checkbox; appearance:checkbox; width:17px; height:17px; min-height:0; margin:0; flex:none; accent-color:var(--atlas); }
 .hx-group-modal.is-submitting { pointer-events: none; opacity: 0.7; }
+/* B32 · B33 · the departure sheets (unpaid balance, late departure) */
+.hx-proof-form { grid-template-columns: 1fr; }
+.hx-proof-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.hx-proof-actions.hx-proof-stack { flex-direction: column; align-items: stretch; }
+/* N30c · a button that has just replaced the one clicked ignores the second click of a double-click */
+.hx-arm .hx-btn, .hx-btn.hx-arm { animation: hx-arm 0.9s steps(1, end); }
+@keyframes hx-arm { from { pointer-events: none; } to { pointer-events: auto; } }

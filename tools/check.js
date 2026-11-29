@@ -639,7 +639,7 @@ for (const test of [
   'booking-hotel-beyond-window-test.mjs', 'booking-overdue-stay-test.mjs', 'booking-manage-hotel-copy-test.mjs', 'hotel-room-move-test.mjs',
   'hotel-dossier-safety-test.mjs',
   'cloud-doc-quota-test.mjs',
-  'cloud-doc-retry-test.js', 'hotel-live-test.mjs', 'online-booking-survives-test.mjs', 'field-merge-observed-test.mjs', 'hotel-overdue-room-test.mjs',
+  'cloud-doc-retry-test.js', 'hotel-live-test.mjs', 'online-booking-survives-test.mjs', 'field-merge-observed-test.mjs', 'hotel-overdue-room-test.mjs', 'hotel-checkout-gate-test.mjs',
   /* 2026-11-08 · deux appareils, mêmes lignes, autre ordre : plus de ping-pong (Santos, returns). */
   'cloud-doc-order-loop-test.js', 'cloud-doc-settings-wins-test.js', // 2026-11-21 · un vieux cache ne réimpose plus un réglage (Amira, fidélité)
   'reservation-overlap-test.mjs',

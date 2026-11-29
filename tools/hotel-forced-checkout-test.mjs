@@ -57,7 +57,7 @@ for (const action of ['status', 'save']) {
   const roomDoc=JSON.parse(sql.prepare("SELECT data FROM store_docs WHERE merchant=? AND feature='rooms'").get(merchant).data);
   roomDoc.folios=[{stayId:a.id,room:1,lines:[]}];doc('rooms',roomDoc);
   const current=JSON.parse(rows()[0].raw_json);
-  const command=action==='status'?{action,id:a.id,status:'completed'}:{...payload(),id:a.id,expectedUpdatedAt:current.updatedAt,status:'completed'};
+  const command=action==='status'?{action,id:a.id,status:'completed',overstay:'correct'}:{...payload(),id:a.id,expectedUpdatedAt:current.updatedAt,status:'completed',overstay:'correct'};
   const before=snapshot();
   assert.equal((await call(stays,command,'till')).status,409,'unpaid is first response');
   const missing=await call(stays,{...command,force:true},'till');assert.equal(missing.status,403,'till needs proof');assert.equal(snapshot(),before);
@@ -71,13 +71,13 @@ for (const action of ['status', 'save']) {
   reset();const owned=await create();ok(await call(stays,{action:'status',id:owned.id,status:'checked_in'}));
   const rooms=JSON.parse(sql.prepare("SELECT data FROM store_docs WHERE merchant=? AND feature='rooms'").get(merchant).data);rooms.folios=[{stayId:owned.id,lines:[]}];doc('rooms',rooms);
   const ownedCurrent=JSON.parse(rows()[0].raw_json);
-  const ownerCommand=action==='status'?{action,id:owned.id,status:'completed',force:true}:{...payload(),id:owned.id,expectedUpdatedAt:ownedCurrent.updatedAt,status:'completed',force:true};
+  const ownerCommand=action==='status'?{action,id:owned.id,status:'completed',overstay:'correct',force:true}:{...payload(),id:owned.id,expectedUpdatedAt:ownedCurrent.updatedAt,status:'completed',overstay:'correct',force:true};
   const owner=await call(stays,ownerCommand);ok(owner);
   assert.ok(owner.body.booking.checkout.approvedBy?.role==='owner','owner session approval recorded');
 }
 reset();const operated=await create();ok(await call(stays,{action:'status',id:operated.id,status:'checked_in'}));
 const opRooms=JSON.parse(sql.prepare("SELECT data FROM store_docs WHERE merchant=? AND feature='rooms'").get(merchant).data);opRooms.folios=[{stayId:operated.id,lines:[]}];doc('rooms',opRooms);
-const operator=await call(stays,{action:'status',id:operated.id,status:'completed',force:true},'operator');ok(operator);
+const operator=await call(stays,{action:'status',id:operated.id,status:'completed',overstay:'correct',force:true},'operator');ok(operator);
 assert.ok(operator.body.booking.checkout.approvedBy?.id==='hotel-op' && operator.body.booking.checkout.approvedBy?.name==='Fixture Operator','named operator approval recorded');
 sql.close();
 console.log('✓ hotel forced checkout: both writers, first 409, missing/wrong proof, verified manager, owner, credential projection');

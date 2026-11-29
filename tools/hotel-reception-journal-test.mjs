@@ -98,8 +98,14 @@ function boot({ venue = 'scoped', merchant = 'journal-alpha' } = {}) {
   // Load the real shared transport into the same VM fetch fixture.
   vm.createContext(context);
   vm.runInContext(transportSource, context);
+  // The real departure loop (checkout-proof.mjs) with its two sheets answered by the fixture.
+  vm.runInContext(fs.readFileSync(new URL('../assets/hotel/checkout-proof.mjs', import.meta.url), 'utf8').replace(/^export /gm, '')
+    .replace('export function', 'function') + `
+    checkoutProof = async (kit, tx, amount, opts) => { window.__proofAsked = amount; window.__proofOpts = opts; return window.__proofCode ?? null; };
+    overstayChoice = async (kit, tx, money, late) => { window.__overstayAsked = late; return window.__overstayChoice ?? null; };
+    window.__proofModule = { departure, checkoutProof, overstayChoice };`, context);
   vm.runInContext(instrumented.replaceAll("import('./request.mjs')", 'Promise.resolve({ hotelRequest })')
-    .replaceAll("import('./checkout-proof.mjs')", 'Promise.resolve({ checkoutProof: async (kit, tx, amount) => { window.__proofAsked = amount; return window.__proofCode ?? null; } })'), context, { filename: 'assets/hotel.js', timeout: 5000 });
+    .replaceAll("import('./checkout-proof.mjs')", 'Promise.resolve(window.__proofModule)'), context, { filename: 'assets/hotel.js', timeout: 5000 });
   return {
     api: window.__journalTest, window, handlers, requests, modals, forms, data,
     tick(ms = 1) { now += ms; return now; },
@@ -921,4 +927,62 @@ test('B29 nits · a reservation\'s folio sits with its stay, the bell opens Réc
   f.handlers['nav-reception'](null, 'attention');
   assert.equal(f.api.cuReceptionSelection().view, 'attention', 'the « Départs en retard » reminder opens the late view');
   await new Promise((r) => setImmediate(r));
+});
+
+/* B36 · after a departure from Réception the rooms document still said libre/clean while Ménage listed the room. */
+test('B36 · a departure leaves its room to clean in the rooms document, unless someone is in it', () => {
+  const f = boot();
+  const st = f.api.cuState(), room = st.rooms[Object.keys(st.rooms)[0]];
+  Object.assign(room, { status: 'occ', hk: 'clean', updatedAt: 100 });
+  f.setDoc([stay('bk-out', 'completed', '2026-09-06', TODAY, { resourceId: room.id, updatedAt: 500, checkout: { at: 500 } })]);
+  f.api.cuStaysChanged();
+  assert.equal(room.status, 'sale'); assert.equal(room.hk, 'dirty', 'the plan, Ménage and the rooms document agree');
+  room.hk = 'clean'; room.status = 'libre';
+  f.api.cuStaysChanged();
+  assert.equal(room.hk, 'clean', 'cleaned since: the departure does not dirty it again');
+  const other = st.rooms[Object.keys(st.rooms)[1]];
+  Object.assign(other, { status: 'occ', hk: 'clean', updatedAt: 100 });
+  f.setDoc([stay('bk-old', 'completed', '2026-09-06', TODAY, { resourceId: other.id, updatedAt: 500, checkout: { at: 500 } }), stay('bk-new', 'checked_in', TODAY, '2026-09-10', { resourceId: other.id, updatedAt: 600 })]);
+  f.api.cuStaysChanged();
+  assert.equal(other.status, 'occ', 'a guest already in the room keeps it occupied');
+});
+
+/* B32 · H-8EE66854 (no folio) had nowhere to take its 1 000 MAD. */
+test('B32 · « Encaisser sur la note » opens a note for an in-house stay that had none', () => {
+  const f = boot();
+  const st = f.api.cuState(), room = st.rooms[Object.keys(st.rooms)[0]];
+  f.setDoc([stay('bk-nofolio', 'checked_in', '2026-09-07', '2026-09-10', { resourceId: room.id, updatedAt: 100, hotel: { total: 1000, nights: 3, channel: 'direct' } })]);
+  f.api.cuStaysChanged();
+  const html = journal(f, [stay('bk-nofolio', 'checked_in', '2026-09-07', '2026-09-10', { resourceId: room.id })], { view: 'inhouse' });
+  assert.ok(html.length > 0);
+  f.forms.push({ elements: {} });
+  f.handlers['hx-folio'](null, String(room.n));
+  const note = st.folios[room.n];
+  assert.equal(note?.stayId, 'bk-nofolio', 'the note belongs to the stay');
+  assert.equal(note.lines[0].amt, 1000, 'its price is on it, ready to be cashed');
+  assert.equal(note.lines[0].src, 'room');
+});
+
+/* B33 · H-7573BBEA left 19 nights late, billed the 2 booked nights. */
+test('B33 · a late departure is asked first, then billed to the agency account without a code', async () => {
+  const f = boot(), sent = [];
+  const late = { error: 'stay-overstay', nights: 3, nightlyCents: 40000, extraCents: 120000, bookedCheckOut: '2026-09-05', departureDate: TODAY };
+  const replies = [{ status: 409, body: late }, { status: 409, body: { error: 'stay-unpaid', owedCents: 200000, accountId: 'acc', accountName: 'Atlas Voyages' } }, { status: 200, body: { booking: {} } }];
+  f.window.__overstayChoice = 'bill'; f.window.__proofCode = { settle: 'account' };
+  const out = await f.window.__proofModule.departure({ kit: f.window.Kiwi, tx: (s) => s, money: (c) => String(c / 100),
+    send: async (extra) => { sent.push(extra); const r = replies.shift(); return { status: r.status, json: async () => r.body }; } });
+  assert.equal(out.res.status, 200);
+  assert.deepEqual(clone(sent), [{}, { overstay: 'bill' }, { overstay: 'bill', settle: 'account' }]);
+  assert.equal(f.window.__overstayAsked.nights, 3);
+  assert.equal(f.window.__proofOpts.account, 'Atlas Voyages', 'the sheet offers the agency account');
+  assert.equal(f.window.__proofOpts.folio, false, 'no note to open from the dossier');
+});
+
+/* B35 · an overdue in-house stay was missing from tonight's column. */
+test('B35 · an overdue stay still in house is drawn on tonight\'s column and counted as sold', () => {
+  const f = boot();
+  const st = f.api.cuState(); st.rooms = { 101: { id: 'room:101', n: 101, typeId: 'type:chambre', status: 'occ' } };
+  f.setDoc([stay('bk-overdue', 'checked_in', '2026-09-01', '2026-09-05', { resourceId: 'room:101' })]);
+  const html = f.api.cuSejoursBody();
+  assert.match(html, /data-action="hx-stay-edit" data-arg="bk-overdue"/, 'the bar reaches tonight');
 });

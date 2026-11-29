@@ -33,14 +33,14 @@ async function cuStayStatus(id, status, force = false, pin = '') {
     const slug = cuMerchantSlug();
     if (!slug || !id) return false;
     try {
-      const res = await (await import('./request.mjs').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest('/api/hotel/stays', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status', merchant: slug, id, status, force, pin }) }, tx);
-      const data = await res.json().catch(() => ({}));
-      if (cuMerchantSlug() !== slug) return false;
-      if (res.status === 409 && data.error === 'stay-unpaid' && !force) {
-        const code = await (await import('./checkout-proof.mjs')).checkoutProof(scope.K(), tx, cuDraftMoney(data.owedCents));
-        if (code !== null && cuMerchantSlug() === slug) return cuStayStatus(id, status, true, code);
-      }
-      if (!res.ok && force) scope.toast(tx('Code manager refusé ou vérification indisponible.'), { type: 'warn' });
+      const request = (await import('./request.mjs').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest;
+      const send = (extra) => request('/api/hotel/stays', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status', merchant: slug, id, status, force, pin, ...extra }) }, tx);
+      // B32 · B33 · the folio's Départ runs the same departure loop (late nights first, then any balance).
+      const out = status === 'completed' ? await (await import('./checkout-proof.mjs')).departure({ kit: typeof K === 'function' ? K() : scope.K(), tx, money: cuDraftMoney, send, isCurrent: () => cuMerchantSlug() === slug })
+        : await (async (r) => ({ res: r, body: await r.json().catch(() => ({})) }))(await send({}));
+      const { res, body: data } = out;
+      if (cuMerchantSlug() !== slug || out.cancelled || out.stale) return false;
+      if (!res.ok && (force || out.extra?.force)) scope.toast(tx('Code manager refusé ou vérification indisponible.'), { type: 'warn' });
       if (res.ok && data.booking) { try { cuStayCache().set(data.booking.id, data.booking); } catch (_) {} cuStaysChanged(); return true; }
     } catch (error) { scope.toast(error.message, { type: 'warn' }); }
     return false;

@@ -43,7 +43,7 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
           : dueCents > 0
             ? `<button class="hx-btn atlas" data-action="hx-checkout-pay" data-arg="${room}|cash|pay">${tx('Espèces · {amount}', { amount: money(dueCents / 100) })}</button>
              <button class="hx-btn atlas" data-action="hx-checkout-pay" data-arg="${room}|card|pay">${tx('Carte · {amount}', { amount: money(dueCents / 100) })}</button>`
-            : `<button data-activation=write class="hx-btn atlas" data-action="hx-checkout-pay" data-arg="${room}">${tx('Départ')}</button>`}
+            : `<button data-activation=write class="hx-btn atlas${highlightNew === false ? ' hx-arm' : ''}" data-action="hx-checkout-pay" data-arg="${room}">${tx('Départ')}</button>`}
       </div>`;
   }
 

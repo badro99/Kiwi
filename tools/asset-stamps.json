@@ -868,16 +868,16 @@
     "sha": "43c244b46e8787e2"
   },
   "assets/hotel-folio.js": {
-    "v": "7",
-    "sha": "87e714855039c0a2"
+    "v": "8",
+    "sha": "180da404570475b9"
   },
   "assets/hotel-housekeeping.js": {
-    "v": "1",
-    "sha": "f3c949a80d343db2"
+    "v": "2",
+    "sha": "07379916407b3d1d"
   },
   "assets/hotel-language.js": {
-    "v": "16",
-    "sha": "c2385f1ac9114bab"
+    "v": "17",
+    "sha": "a38ba3b736e3f602"
   },
   "assets/hotel-live.js": {
     "v": "6",
@@ -888,20 +888,20 @@
     "sha": "6e782771f525a365"
   },
   "assets/hotel.css": {
-    "v": "47",
-    "sha": "894b034541608ffa"
+    "v": "48",
+    "sha": "594bae807741a090"
   },
   "assets/hotel.js": {
-    "v": "102",
-    "sha": "5d0bf8b6164b3b22"
+    "v": "103",
+    "sha": "b1c54005bd65447d"
   },
   "assets/hotel/arrivals.js": {
-    "v": "12",
-    "sha": "00caf4e859f1f5c7"
+    "v": "13",
+    "sha": "666f291ef154924f"
   },
   "assets/hotel/editors.js": {
-    "v": "12",
-    "sha": "bc99679a8575bd1f"
+    "v": "13",
+    "sha": "52794ce15994d21f"
   },
   "assets/hotel/folio-actions.js": {
     "v": "4",
@@ -924,8 +924,8 @@
     "sha": "0cb4fcbbdb2035d8"
   },
   "assets/hotel/views.js": {
-    "v": "10",
-    "sha": "333d1abe3ec756fc"
+    "v": "11",
+    "sha": "4e977290343d1286"
   },
   "assets/hours-ui.js": {
     "v": "5",
@@ -1716,12 +1716,12 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "136",
-    "sha": "e038c37454907985"
+    "v": "137",
+    "sha": "47774afea10fc803"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "393",
-    "sha": "8d0e0215b790abb4"
+    "v": "394",
+    "sha": "1eab41e0ebec87ef"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

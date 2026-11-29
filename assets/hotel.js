@@ -995,10 +995,11 @@
    * le plan, mais ne passent pas par lui : une réservation prise, un départ
    * encaissé doivent les atteindre sans recharger la page. */
   function cuStaysChanged() {
-    // B30 · a guest moved while in house takes the folio along: till charges, the add-charge sheet and the folio's Départ follow the room.
+    // B30 · a guest moved while in house takes the folio along: till charges, the add-charge sheet and the folio's Départ follow the room. B36 · a departure from any path leaves its room to clean in the rooms document too.
     try { if (isCustomHotel()) { const st = cuState(), stays = cuAllStays(), rooms = Object.values(st.rooms || {}); let moved = false;
       for (const [n, f] of Object.entries(st.folios || {})) { const b = f && f.stayId ? stays.get(f.stayId) : null, to = b && b.status === 'checked_in' && rooms.find((r) => r.id === b.resourceId);
         if (to && String(to.n) !== n && !st.folios[to.n]) { st.folios[to.n] = { ...f, room: to.n, updatedAt: cuStamp() }; delete st.folios[n]; moved = true; } }
+      for (const b of stays.values()) { const r = b && b.status === 'completed' && +b.checkout?.at > 0 && rooms.find((x) => x.id === b.resourceId); if (r && +b.checkout.at > (+r.updatedAt || 0) && r.hk !== 'dirty' && ![...stays.values()].some((o) => o && o.status === 'checked_in' && o.resourceId === r.id)) { Object.assign(r, { status: 'sale', hk: 'dirty', guest: null, updatedAt: cuStamp() }); moved = true; } }
       if (moved) cuSave(st); } } catch (_) {}
     try { window.dispatchEvent(new CustomEvent('kiwi-hotel-stays-changed')); } catch (_) {}
   }
@@ -1876,7 +1877,7 @@
       ? page('sejours', () => tx('Réservations & séjours'), () => vName() + ' · ' + tx('le tape chart se remplit avec vos réservations'), cuSejoursBody)
       : page('sejours', () => tx('Réservations & séjours'), 'Tape chart · chambres × dates · sources de réservation et ligne d\'occupation', tapeBody);
     handlers['nav-menage'] = () => cu()
-      ? page('menage', () => tx('Ménage'), () => tx('Remise à blanc · chaque départ encaissé pousse sa chambre ici'), cuMenageBody)
+      ? page('menage', () => tx('Ménage'), () => tx('Remise à blanc · chaque départ pousse sa chambre ici'), cuMenageBody)
       : page('menage', () => tx('Ménage'), 'File de remise à blanc · assignation · inspection gouvernante', menageBody);
     handlers['nav-tarifs'] = () => cu()
       ? page('tarifs', () => tx('Tarifs & occupation'), () => tx('Tarifs par type · occupation, ADR et RevPAR calculés sur vos séjours'), cuTarifsBody)
@@ -3150,7 +3151,8 @@
     handlers['hx-channel-delete'] = async (el,id) => { if(!confirm(tx('Retirer ce calendrier ? Les séjours déjà importés restent dans l’historique.')))return;el.disabled=true;try{const res=await fetch('/api/hotel/channels',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({merchant:cuChannelMerchant(),id:String(id)})}),body=await res.json();if(res.ok){cuChannelState.rows=body.channels||[];rerender();}}finally{el.disabled=false;} };
 
     /* — folio — */
-    handlers['hx-folio'] = (el, arg) => openFolio(parseInt(arg, 10));
+    handlers['hx-folio'] = (el, arg) => { const n = parseInt(arg, 10), st = cuState(), room = isCustomHotel() && !F()[n] && R()[n], b = room && [...cuAllStays().values()].find((x) => x && x.status === 'checked_in' && x.resourceId === room.id && x.hotel); /* B32 · une note s'ouvre pour tout séjour en maison : c'est là que le solde s'encaisse. */
+      if (b) { st.folios[n] = { room: n, guest: b.customer?.name || '', src: ['booking', 'expedia', 'airbnb', 'walkin'].includes(b.hotel.channel) ? b.hotel.channel : 'direct', pax: b.partySize || 1, nights: b.hotel.nights || 1, stayId: b.id, updatedAt: cuStamp(), lines: +b.hotel.total > 0 ? [{ t: nowLabel(), label: tx('Séjour'), qty: '×' + (b.hotel.nights || 1), amt: +b.hotel.total, src: 'room' }] : [] }; cuSave(); } openFolio(n); };
     handlers['hx-room'] = (el, arg) => {
       const n = parseInt(arg, 10);
       if (cuSelectionMode) {

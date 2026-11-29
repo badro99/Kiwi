@@ -73,7 +73,7 @@ window.__kiwiHotelInternal.define('housekeeping', (scope) => {
         <button class="occupied"><span>${tx('Occupées')}</span><b>${occupied}</b><small>${tx('en maison')}</small></button>
         <button class="offline"><span>${tx('Hors-service')}</span><b>${offline}</b><small>${tx('maintenance')}</small></button>
       </div>
-      <div class="hx-h"><span class="t">${tx('File de remise à blanc')}</span><span class="s">${tx('chaque départ encaissé arrive ici automatiquement')}</span><button class="hx-btn ghost" data-action="nav-chambres">${tx('Voir le plan')}</button></div>
+      <div class="hx-h"><span class="t">${tx('File de remise à blanc')}</span><span class="s">${tx('chaque départ arrive ici automatiquement')}</span><button class="hx-btn ghost" data-action="nav-chambres">${tx('Voir le plan')}</button></div>
       <div class="block" style="padding:8px 14px;">
         ${dirty.length ? `<div class="hx-list">${rows}</div>` : cuStarter(
           tx('Tout est propre.'),

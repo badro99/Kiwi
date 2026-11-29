@@ -105,7 +105,8 @@ export function quote(doc, input) {
   for (let i = 0; i < count; i++) {
     const date = new Date(Date.parse(checkIn + 'T12:00:00Z') + i * 86400000).toISOString().slice(0, 10);
     const matches = doc.contracts.filter(r => !r.archived && r.accountId === accountId && r.roomTypeId === roomTypeId && r.occupancy === occupancy && r.board === board && r.from <= date && r.to >= date);
-    if (matches.length !== 1) problem(matches.length ? 'rate-overlap' : 'rate-gap');
+    // N30d · a contract that covers these dates for another occupancy is not a date gap: say which it is.
+    if (matches.length !== 1) problem(matches.length ? 'rate-overlap' : doc.contracts.some(r => !r.archived && r.accountId === accountId && r.roomTypeId === roomTypeId && r.board === board && r.from <= date && r.to >= date) ? 'rate-occupancy' : 'rate-gap');
     const r = matches[0];
     if (r.amountCents * (r.unit === 'person' ? occupancy : 1) > 100000000) problem('price-overflow');
     rows.push({ date, contractId: r.id, label: r.name, unit: r.unit, quantity: r.unit === 'person' ? occupancy : 1,

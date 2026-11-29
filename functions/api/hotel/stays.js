@@ -1,4 +1,4 @@
-import { checkoutBalance } from './_stay-balance.js';
+import { checkoutGate } from './_checkout-gate.js';
 import { DateTimeFormat } from '../_zone-law.js';
 import { merchantZone } from '../_business-day.js';
 import { bookingEpoch } from '../_booking-clock.js';
@@ -175,6 +175,7 @@ function safeRooms(raw) {
   const ids = new Set(types.map((x) => x.id));
   const rooms = (Array.isArray(d.rooms) ? d.rooms : []).slice(0, 1000).map((x) => ({
     id: str(x?.id, 64), n: num(x?.n, 1, 9999, 0), typeId: str(x?.typeId, 64), status: ['libre', 'sale', 'hs', 'occ', 'depart', 'arrivee'].includes(x?.status) ? x.status : 'libre', updatedAt: +x?.updatedAt || 0,
+    dirty: x?.status === 'sale' || x?.hk === 'dirty',
   })).filter((x) => x.id && x.n && ids.has(x.typeId));
   const folios = (Array.isArray(d.folios) ? d.folios : []).slice(0, 1000).map((x) => ({ room: num(x?.room, 1, 9999, 0), nights: num(x?.nights, 1, 365, 1), updatedAt: +x?.updatedAt || 0 })).filter((x) => x.room);
   return { baseRate: d.baseRate == null ? null : num(d.baseRate, 0, 1000000, null), types, rooms, folios };
@@ -618,16 +619,17 @@ export async function onRequestPost({ request, env }) {
           }
         } catch (_) { return json({ error: 'service-unavailable' }, 503); }
       }
-      let checkout = null, approvedBy = null;
-      if (next === 'completed') {
-        try { checkout = await checkoutBalance(env, merchant, old, rows.rooms?.data, hasResTable); }
-        catch (_) { return json({ error: 'stay-balance-unavailable' }, 503); }
-        if (checkout.linked && checkout.owedCents > 0 && b.force !== true) return json({ error: 'stay-unpaid', confirm: 'force', ...checkout }, 409);
-        // Leaving with an unpaid balance is the owner's call (or an operator's): an allow-list, so an unresolved actor fails closed.
-        if (checkout.linked && checkout.owedCents > 0) { const proof = await checkoutApprover(request, env, merchant, actor, b.pin); if (proof.response) return proof.response; approvedBy = proof.approvedBy; }
-      }
+      let checkout = null;
       const previous = { ...old, hotel: { ...old.hotel } };
-      if (checkout) old.checkout = { ...checkout, ...(approvedBy ? { approvedBy } : {}), forced: checkout.linked && checkout.owedCents > 0, actor, at: now, actualDepartureAt: now, actualDepartureDate: (() => { const d=dateParts(now,zone); return `${d.year}-${d.month}-${d.day}`; })(), billingPolicy: 'booked-nights-retained', cancellationFeeCents: 0 };
+      if (next === 'completed') {
+        // B32 · B33 · every departure, folio or not, late or not: see _checkout-gate.js.
+        // Leaving with an unpaid balance is the owner's call (or an operator's): an allow-list, so an unresolved actor fails closed.
+        const gate = await checkoutGate({ request, env, merchant, actor, stay: old, body: b, now, today: (() => { const d = dateParts(now, zone); return `${d.year}-${d.month}-${d.day}`; })(),
+          endAtFor: (date, time) => zonedEpoch(date, time, zone), roomsData: rows.rooms?.data, ledger: hasResTable, approver: checkoutApprover });
+        if (gate.response) return gate.response;
+        checkout = gate.checkout;
+        old.checkout = checkout;
+      }
       old.status = next; old.updatedAt = now;
       const indexInDoc = doc.bookings.findIndex((x) => x.id === old.id);
       if (indexInDoc >= 0) doc.bookings[indexInDoc] = old;
@@ -761,12 +763,13 @@ export async function onRequestPost({ request, env }) {
         }
         const candidates = hotel.rooms.filter((r) => r.typeId === typeId && !busyRooms.has(r.id) && currentRoomFree(hotel, r, startAt, endAt, zone) && roomFree(doc, hotel, r, startAt, endAt, existingId, zone));
         if (!candidates.length) return json({ error: 'room-unavailable' }, 409);
-        room = candidates[0];
+        // N30b · a clean room before one still waiting for housekeeping.
+        room = candidates.find((r) => !r.dirty) || candidates[0];
       }
     } else {
       const candidates = hotel.rooms.filter((r) => r.typeId === typeId && (!askedRoom || r.id === askedRoom) && roomFree(doc, hotel, r, startAt, endAt, existingId, zone));
       if (!candidates.length) return json({ error: 'room-unavailable' }, 409);
-      room = candidates[0];
+      room = candidates.find((r) => !r.dirty) || candidates[0];
     }
 
 
@@ -962,13 +965,12 @@ export async function onRequestPost({ request, env }) {
       },
       createdAt: old?.createdAt || now, updatedAt: now,
     };
-    let balance, approvedBy = null;
+    let balance;
     if (status === 'completed' && old?.status !== 'completed') {
-      try { balance = await checkoutBalance(env, merchant, rec, rows.rooms?.data, hasResTable); }
-      catch (_) { return json({ error: 'stay-balance-unavailable' }, 503); }
-      if (balance.linked && balance.owedCents > 0 && b.force !== true) return json({ error: 'stay-unpaid', confirm: 'force', ...balance }, 409);
-      if (balance.linked && balance.owedCents > 0) { const proof = await checkoutApprover(request, env, merchant, actor, b.pin); if (proof.response) return proof.response; approvedBy = proof.approvedBy; }
-      rec.checkout = { ...balance, ...(approvedBy ? { approvedBy } : {}), forced: balance.linked && balance.owedCents > 0, actor, at: now, actualDepartureAt: now, actualDepartureDate: (() => { const d=dateParts(now,zone); return `${d.year}-${d.month}-${d.day}`; })(), billingPolicy: 'booked-nights-retained', cancellationFeeCents: 0 };
+      const gate = await checkoutGate({ request, env, merchant, actor, stay: rec, body: b, now, today: (() => { const d = dateParts(now, zone); return `${d.year}-${d.month}-${d.day}`; })(),
+        endAtFor: (date, time) => zonedEpoch(date, time, zone), roomsData: rows.rooms?.data, ledger: hasResTable, approver: checkoutApprover });
+      if (gate.response) return gate.response;
+      rec.checkout = balance = gate.checkout;
     }
     rec.hotel.dossierId ||= rec.id;
     const index = old ? doc.bookings.findIndex((x) => x.id === old.id) : -1;

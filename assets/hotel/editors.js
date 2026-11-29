@@ -213,7 +213,7 @@ function cuStrip() {
       <div class="hx-kpi"><div class="l">${tx('Occupation ce soir')}</div><div class="v">${ltr(occ)}</div><div class="d">${occNote}</div></div>
       <div class="hx-kpi"><div class="l">${tx('Libres · propres')}</div><div class="v">${free}</div><div class="d">${tx('prêtes à vendre')}</div></div>
       <div class="hx-kpi"><div class="l">${tx('À remettre à blanc')}</div><div class="v">${c.toClean}</div><div class="d">${c.toClean ? tx('voir Ménage') : tx('tout est propre ✓')}</div></div>
-      <div class="hx-kpi"><div class="l">${tx('Tarif de base')}</div><div class="v">${cuState().baseRate == null ? '·' : ltr(fmt(cuState().baseRate) + ' <small>MAD</small>')}</div><div class="d">${tx('réglable dans Tarifs')}</div></div>
+      <div class="hx-kpi"><div class="l">${tx('Tarif de base')}</div><div class="v">${cuState().baseRate == null ? tx('À définir') : ltr(fmt(cuState().baseRate) + ' <small>MAD</small>')}</div><div class="d">${tx('réglable dans Tarifs')}</div></div>
     </div>`;
   }
 
@@ -546,7 +546,7 @@ function cuRackBody() {
           ${scope.cuSelectionMode ? '' : `<button data-activation=write class="hx-room-edit" type="button" data-action="hx-room-edit" data-arg="${r.n}" aria-label="${tx('Modifier la chambre {n}', { n: r.n })}" title="${tx('Modifier')}">✎</button>`}
           <div class="hx-room-top"><span class="no">${r.n}</span><span class="hx-room-state ${status.key}">${esc(status.label)}</span>${exChip}${connBadge}</div>
           <div class="ty" style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><span>${esc(type.name)}</span>${viewBadge}</div>
-          <div class="hx-room-bottom"><span class="gu">${esc(roomStay?.customer?.name || (status.key === 'sale' ? tx('Remise à blanc à faire') : r.guest || (status.key === 'libre' ? tx('Prête à vendre') : tx(r.meta) || status.label)))}</span><span class="hx-room-price">${type.base == null ? '·' : ltr(fmt(type.base) + '<small> MAD</small>')}</span></div>
+          <div class="hx-room-bottom"><span class="gu">${esc(roomStay?.customer?.name || (status.key === 'sale' ? tx('Remise à blanc à faire') : r.guest || (status.key === 'libre' ? tx('Prête à vendre') : tx(r.meta) || status.label)))}</span><span class="hx-room-price">${(() => { const b = Object.values(cuState().roomTypes?.[r.typeId]?.boardRates || {}).filter((v) => v != null && +v >= 0).map(Number), v = type.base != null ? type.base : b.length ? Math.min(...b) : null; return v == null ? tx('À définir') : ltr(fmt(v) + '<small> MAD</small>'); })()}</span></div>
         </div>`;
       }).join('');
 
@@ -850,7 +850,7 @@ function cuFoliosBody() {
         <span class="tm">${room ? tx('Ch. {n}', { n: esc(room.n) }) : tx('Sans chambre')}</span>
         <div class="who"><b>${esc(b.customer?.name || tx('Voyageur'))}</b><div class="sub">${esc(cuDay(b.hotel.checkIn))}${hxTo()}${esc(cuDay(b.hotel.checkOut))} · ${b.hotel.dayUse ? tx('day-use') : txn(nights, 'nuit')} · ${txn(b.partySize || 1, 'personne')}</div></div>
         <span style="font-family:var(--mono);font-weight:600;">${MAD(+b.hotel.total || 0)}</span>
-        ${(() => { const f = Object.values(F()).find((x) => x.stayId === b.id); return f ? `<button class="hx-btn atlas" data-action="hx-folio" data-arg="${f.room}">${tx('Ouvrir la note')}</button>` : ''; })()}<button class="hx-btn ghost" data-action="hx-dossier" data-arg="${esc(b.id)}">${tx('Ouvrir le dossier')}</button>
+        ${(() => { const f = Object.values(F()).find((x) => x.stayId === b.id), r = !f && b.status === 'checked_in' && Object.values(R()).find((x) => x.id === b.resourceId), n = f ? f.room : r ? r.n : null; return n != null ? `<button class="hx-btn atlas" data-action="hx-folio" data-arg="${n}">${f ? tx('Ouvrir la note') : tx('Encaisser sur la note')}</button>` : ''; })()}<button class="hx-btn ghost" data-action="hx-dossier" data-arg="${esc(b.id)}">${tx('Ouvrir le dossier')}</button>
       </div>`;
     }).join('');
     const rows = fl.map((f) => `
@@ -889,7 +889,8 @@ function cuSejoursBody() {
     const start = add(today, scope.cuTapeOffset);
     const end = add(start, 14);
     const dates = Array.from({ length: 14 }, (_, i) => add(start, i));
-    const real = Array.from(allStaysMap.values()).filter((b) => b.hotel && b.hotel.checkIn && b.hotel.checkOut && b.status !== 'cancelled' && b.status !== 'no_show');
+    const real = Array.from(allStaysMap.values()).filter((b) => b.hotel && b.hotel.checkIn && b.hotel.checkOut && b.status !== 'cancelled' && b.status !== 'no_show')
+      .map((b) => (b.status === 'checked_in' && b.hotel.checkOut < today ? { ...b, hotel: { ...b.hotel, checkOut: add(today, 1) } } : b)); // B35 · an overdue guest holds the room until checked out
 
     const matched = new Set(real.map((b) => b.resourceId));
     const walkins = Object.values(st.folios || {}).filter((f) => f && !matched.has(st.rooms?.[f.room]?.id)).map((f) => {
@@ -1365,14 +1366,13 @@ async function cuSubmitStay(form, booking, modal) {
     const stayScope = cuStayScope(), cache = cuStayCache();
     try {
       const send = async (extra) => await cuEditorRequest('/api/hotel/stays', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, ...extra }) });
-      let res = await send({}), body = await res.json().catch(() => ({}));
-      // B31 · « Terminée » with money owed asks the manager code here too, as on Réception and the folio.
-      const code = res.status === 409 && body.error === 'stay-unpaid' ? await (await import('./checkout-proof.mjs')).checkoutProof(K(), tx, cuDraftMoney(body.owedCents)) : null;
-      if (code !== null) { if (stayScope !== cuStayScope()) return; res = await send({ force: true, pin: code }); body = await res.json().catch(() => ({})); }
+      // B31 · B32 · B33 · « Terminée » runs the same departure loop as Réception and the folio: late nights, then the balance.
+      const out = payload.status === 'completed' && booking?.status !== 'completed' ? await (await import('./checkout-proof.mjs')).departure({ kit: K(), tx, money: cuDraftMoney, send, isCurrent: () => stayScope === cuStayScope() }) : { res: await send({}) };
+      const res = out.res; let body = out.body || await res.json().catch(() => ({})); if (out.stale || out.settling) return;
       if (!res.ok || !body.booking) {
         const messages = {
           'room-unavailable': tx('Cette chambre vient d’être prise sur ces dates. Choisissez-en une autre.'),
-          'room-overdue': tx('Le client {code} est toujours en chambre (départ dépassé). Enregistrez son départ avant d’y installer un autre séjour.', { code: body.code || '' }), 'stay-unpaid': tx('Départ non enregistré : il reste un solde à régler. Encaissez-le sur la note, ou confirmez avec un code manager.'),
+          'room-overdue': tx('Le client {code} est toujours en chambre (départ dépassé). Enregistrez son départ avant d’y installer un autre séjour.', { code: body.code || '' }), 'stay-unpaid': tx('Départ non enregistré : il reste un solde à régler. Encaissez-le sur la note, ou confirmez avec un code manager.'), 'stay-overstay': tx('Départ non enregistré : dites si les nuits après la date prévue sont facturées.'),
           ...Object.fromEntries(['owner-required', 'manager-required', 'forbidden-till', 'shift-expired'].map((k) => [k, tx('Code manager refusé ou vérification indisponible.')])),
           'room-type-not-found': tx('La catégorie choisie ne peut pas accueillir {n} personnes. Ajustez le nombre d’occupants ou changez de catégorie.', { n: partySize, c: txn(partySize, 'personne') }),
           'duplicate-reference': tx('Cette référence OTA existe déjà.'),

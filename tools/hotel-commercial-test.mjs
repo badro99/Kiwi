@@ -410,7 +410,9 @@ test('accepted quote and debtor snapshot survive contract edits, D1 pruning and 
     assert.equal((await f.stay({ id: b.id, status: 'checked_in', checkOut: '2027-07-03', commercial, acceptQuote: true, quoteRevision: 3 })).body.error, 'quote-required');
     const requote = await f.stay({ id: b.id, status: 'checked_in', checkOut: '2027-07-03', commercial, acceptQuote: true, quoteRevision: 5 });
     assert.equal(requote.body.booking.hotel.total, 2590.9);
-    await f.stay({ id: b.id, status: 'completed', checkOut: '2027-07-03', commercial });
+    // B32 · no folio: the whole price is owed, so the departure is an explicit choice (here: billed to the account).
+    assert.equal((await f.stay({ id: b.id, status: 'completed', checkOut: '2027-07-03', commercial })).body.error, 'stay-unpaid');
+    assert.equal((await f.stay({ id: b.id, status: 'completed', checkOut: '2027-07-03', commercial, settle: 'account' })).status, 200);
     const closed = await f.stay({ id: b.id, status: 'completed', checkOut: '2027-07-03', commercial, acceptQuote: true, quoteRevision: 5 });
     assert.equal(closed.body.error, 'closed-commercial');
   } finally { f.sql.close(); }

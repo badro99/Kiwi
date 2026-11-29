@@ -86,7 +86,7 @@ r = await call({ action: 'status', id: 'bk-second', status: 'checked_in' });
 assert.equal(r.status, 409, 'no second guest checked in to 102');
 assert.equal(r.body.error, 'room-overdue');
 assert.equal(r.body.code, 'H-716112F5');
-r = await call({ action: 'status', id: 'bk-over-doc', status: 'completed' });
+r = await call({ action: 'status', id: 'bk-over-doc', status: 'completed', overstay: 'correct', force: true });
 assert.equal(r.status, 200, 'the overdue guest is checked out');
 r = await call({ action: 'status', id: 'bk-second', status: 'checked_in' });
 assert.equal(r.status, 200, 'then 102 takes its next guest');

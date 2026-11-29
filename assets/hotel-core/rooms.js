@@ -131,10 +131,11 @@
    * le plan, mais ne passent pas par lui : une réservation prise, un départ
    * encaissé doivent les atteindre sans recharger la page. */
   function cuStaysChanged() {
-    // B30 · a guest moved while in house takes the folio along: till charges, the add-charge sheet and the folio's Départ follow the room.
+    // B30 · a guest moved while in house takes the folio along: till charges, the add-charge sheet and the folio's Départ follow the room. B36 · a departure from any path leaves its room to clean in the rooms document too.
     try { if (isCustomHotel()) { const st = cuState(), stays = cuAllStays(), rooms = Object.values(st.rooms || {}); let moved = false;
       for (const [n, f] of Object.entries(st.folios || {})) { const b = f && f.stayId ? stays.get(f.stayId) : null, to = b && b.status === 'checked_in' && rooms.find((r) => r.id === b.resourceId);
         if (to && String(to.n) !== n && !st.folios[to.n]) { st.folios[to.n] = { ...f, room: to.n, updatedAt: cuStamp() }; delete st.folios[n]; moved = true; } }
+      for (const b of stays.values()) { const r = b && b.status === 'completed' && +b.checkout?.at > 0 && rooms.find((x) => x.id === b.resourceId); if (r && +b.checkout.at > (+r.updatedAt || 0) && r.hk !== 'dirty' && ![...stays.values()].some((o) => o && o.status === 'checked_in' && o.resourceId === r.id)) { Object.assign(r, { status: 'sale', hk: 'dirty', guest: null, updatedAt: cuStamp() }); moved = true; } }
       if (moved) cuSave(st); } } catch (_) {}
     try { window.dispatchEvent(new CustomEvent('kiwi-hotel-stays-changed')); } catch (_) {}
   }
