@@ -150,6 +150,7 @@
           "declares": [
             "subscribe",
             "subscribeConfig",
+            "giftRules",
             "window.KiwiClients"
           ]
         }

@@ -4,7 +4,7 @@
   // dashboard configurator writes it and the caisse Carnet must re-read it live,
   // so a merchant who changes "10 cafés = 1 offert" on the laptop sees the till's
   // header update without a reload. Same-tab notify here; cross-tab via `storage`.
-  function subscribeConfig(fn) { return fidelityStore.subscribe(function (vid) { try { fn(vid); } catch (_) {} }); }
+  function subscribeConfig(fn) { return fidelityStore.subscribe(function (vid) { try { fn(vid); } catch (_) {} }); } var giftRules = null; // assets/loyalty-gift-steps.js s'y branche (attachGiftSteps)
 
   window.KiwiClients = {
     bookId: bookId,
@@ -16,12 +16,12 @@
     // fidelity config
     config: config, setConfig: setConfig, defaultModel: defaultModel, loyaltyOn: loyaltyOn,
     // analytics
-    segment: segment, segmentCounts: segmentCounts, progress: progress,
+    segment: segment, segmentCounts: segmentCounts, progress: progress, gifts: function (c, cfg) { return giftRules && c ? giftRules.giftsOf(cfg || config(), c, redemptionRead(bookId())) : null; },
     // helpers
     normPhone: normPhone, samePhone: samePhone, daysSince: daysSince,
     subscribe: subscribe, subscribeConfig: subscribeConfig,
     // backend sync (fail-soft — no-op until /api/clients + D1 are deployed)
-    attachOutboxVault: function (vault) { outboxRead.vault = vault; }, pull: pull, sync: startSync, syncable: function (b) { return syncable(b || bookId()); },
+    attachOutboxVault: function (vault) { outboxRead.vault = vault; }, attachGiftSteps: function (rules) { giftRules = rules; }, pull: pull, sync: startSync, syncable: function (b) { return syncable(b || bookId()); },
   };
 
   // Kick the sync loop, and (re)start it the moment a device goes live / pairs.

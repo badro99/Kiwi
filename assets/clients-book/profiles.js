@@ -273,7 +273,7 @@
       rows.map(function (c) {
         var s = KC.segment(c);
         var prog = Math.max(0, Math.min(1, Number(KC.progress(c, cfg)) || 0));
-        var ptsTxt = cfg.model === 'amount' ? (fmt(c.points) + '<small>pts</small>') : ((c.stamps || 0) + '<small>/ ' + target + '</small>');
+        var gs = KC.gifts ? KC.gifts(c, cfg) : null, ptsTxt = cfg.model === 'amount' ? (fmt(c.points) + '<small>pts</small>') : gs ? (gs.pos + '<small>/ ' + (gs.next ? gs.next.at : gs.cycle) + '</small>') : ((c.stamps || 0) + '<small>/ ' + target + '</small>');
         return '<div class="kcb-row" data-id="' + esc(c.id) + '" tabindex="0" role="button">' +
           '<div class="kcb-who"><div class="kcb-av">' + esc(initials(c.name)) + '</div>' +
             '<div style="min-width:0"><div class="kcb-nm" title="' + esc(c.name || '') + '">' + esc(c.name || 'Sans nom') +
@@ -471,7 +471,7 @@
       var unit = cfg.model === 'product' ? (cfg.product.item || 'achat') : 'visite';
       // L'unité dans son propre nœud : « visites » se traduit, « cafés » (mot du
       // commerçant) traverse — le balayage ne voit qu'un mot à la fois.
-      progTxt = (c.stamps || 0) + ' / ' + target + ' <span>' + esc(unit) + (target > 1 ? 's' : '') + '</span>';
+      var gifts = KC.gifts ? KC.gifts(c, cfg) : null; progTxt = gifts ? gifts.pos + ' / ' + (gifts.next ? gifts.next.at : gifts.cycle) + ' <span>' + esc(unit) + 's</span>' + (gifts.next ? ' · ' + esc(gifts.next.label) : '') : (c.stamps || 0) + ' / ' + target + ' <span>' + esc(unit) + (target > 1 ? 's' : '') + '</span>'; // carte à paliers : la place sur la carte et le cadeau qui vient
       recordBlock = '<div class="kcb-record">' + (cfg.model === 'product' ? '<select id="kcb-product" aria-label="' + esc(tr('Article')) + '"><option value="">' + esc(tr('Sélectionne un article')) + '</option>' + products.map(function (p, i) { return '<option value="' + i + '">' + esc(p.name) + (p.id ? ' · ' + esc(p.id) : '') + '</option>'; }).join('') + '</select>' : '') + '<div class="rl">Ajouter un tampon</div><div class="kcb-recrow">' +
         '<button class="kcb-big" id="kcb-rec" style="flex:1;justify-content:center">' + ICON.plus + '+ 1 <span>' + esc(unit) + '</span></button></div></div>';
     }
@@ -506,7 +506,7 @@
       : '';
     /* Ce que la carte donne, ce qu'elle COÛTE, et qui la donne · assets/pos-sale.js › rewardRead */
     var PS = window.KiwiPosSale, rw = PS && PS.rewardRead && rewardReady ? PS.rewardRead(c, cfg) : null;
-    var cost = !rw ? '' : '−' + (rw.points ? fmt(rw.points) + ' ' + tr('pts') : rw.stamps + ' ' + tr('tampons'));
+    var cost = !rw || rw.at ? '' : '−' + (rw.points ? fmt(rw.points) + ' ' + tr('pts') : rw.stamps + ' ' + tr('tampons'));
     var onSale = rw && PS.rewardOnSale ? PS.rewardOnSale(c.id) : null, ownedByTill = !!rw && !onSale && PS.rewardTillOwns(!!(target && target.pos === false));
     /* The note the team should read before serving: under the name, not in
        the list of details at the bottom, and written from here. */
@@ -551,7 +551,7 @@
         '<button class="kcb-x" id="kcb-d-close" aria-label="Fermer">' + ICON.close + '</button></div>' +
       /* La phrase fixe dans son propre nœud : la récompense qui suit est le texte
          du commerçant, elle doit traverser telle quelle. */
-      (rewardReady ? '<div class="kcb-reward">' + ICON.gift + '<span>Récompense prête</span> · ' + esc((rw && rw.label) || (cfg.model === 'amount' ? cfg.amount.reward : (cfg.model === 'product' ? cfg.product.reward : cfg.visit.reward)) || '1 offert') + (cost ? '<span class="cost">' + esc(cost) + '</span>' : '') + '</div>' : '') +
+      (rewardReady ? '<div class="kcb-reward">' + ICON.gift + '<span>Récompense prête</span> · ' + esc((rw && rw.label) || (cfg.model === 'amount' ? cfg.amount.reward : (cfg.model === 'product' ? cfg.product.reward : cfg.visit.reward)) || '1 offert') + (gifts && gifts.pending.length > 1 ? ' · +' + (gifts.pending.length - 1) : '') + (cost ? '<span class="cost">' + esc(cost) + '</span>' : '') + '</div>' : '') +
       attachBlock + '<div id="kcb-money"></div>' +   // l'argent en cours, chaque ligne mène où il se règle (client-money.js)
       noteBlock +
       '<div class="kcb-stat"><div class="kcb-progtxt">' + progTxt + '</div>' +

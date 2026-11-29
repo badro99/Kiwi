@@ -356,6 +356,20 @@
       if (mad) { out.kind = 'amount'; out.value = Number(mad[1].replace(',', '.')); }
       return out;
     }
+    /* Carte à paliers : le cadeau en attente le plus ancien, ou le prochain. */
+    var KC = window.KiwiClients, gs = KC && KC.gifts ? KC.gifts(c, cfg) : null;
+    if (gs) {
+      var step = gs.pending[0] || gs.steps.filter(function (s) { return gs.next && s.at === gs.next.at; })[0] || gs.steps[0];
+      out.ready = !!gs.pending[0]; out.label = step.label; out.at = step.at; out.names = step.names.slice();
+      if (step.kind === 'discount') {
+        var gp = out.label.match(/(\d+(?:[.,]\d+)?)\s*%/), gm = out.label.match(/(\d+(?:[.,]\d+)?)\s*(?:MAD|DH|dh|درهم)/);
+        if (gp) { out.kind = 'percent'; out.value = Number(gp[1].replace(',', '.')); }
+        else if (gm) { out.kind = 'amount'; out.value = Number(gm[1].replace(',', '.')); }
+        return out;
+      }
+      out.kind = 'free'; out.item = step.kind === 'item' ? String(step.names[0] || '') : '';
+      return out;
+    }
     var product = cfg.model === 'product';
     out.kind = 'free';
     out.stamps = n(product ? (cfg.product && cfg.product.target) : (cfg.visit && cfg.visit.target), 10);

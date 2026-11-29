@@ -1,6 +1,7 @@
 // Client purchase, refund and reward ledger. The route owns authorization.
 import { json } from '../../auth/_lib.js';
 import { loyaltyOn, pointsFor, stampsFor, refundFor } from '../_rules-loyalty.js';
+import { giftSteps, giftAt } from '../_rules-loyalty-gifts.js';
 import { refuseReward } from '../_client-audit.js';
 import { purchaseKey, purchaseKeySql } from '../_client-merge.js';
 import { SPEND_CENTS_SQL, toCents } from '../_spend-cents.js';
@@ -378,6 +379,8 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
     /* Sans programme ouvert, il n'y a rien à remettre : la caisse le refusait
      * déjà, l'API acceptait encore 100 points comme si un seuil existait. */
     if (!loyaltyOn(cfg)) return refuseReward(env, merchant, clientId, ref, 'loyalty-off');
+    const steps = giftSteps(cfg);
+    if (steps.length) return applyGift(env, merchant, clientId, ref, steps);
     let pointsDelta = 0;
     let stampsDelta = 0;
     if (cfg.model === 'amount') {
@@ -418,6 +421,38 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
       return json({ error: 'reward-write-failed' }, 503);
     }
     return json({ ok: true, pointsDelta, stampsDelta });
+  }
+
+  /* A gift step (_rules-loyalty.js › giftSteps): nothing is burnt. The ref names
+   * the visit (« gift-3-… »); a ref from a till on the previous version names
+   * none and pays the last step. The write happens only while this step has
+   * earned more gifts than its rows in client_reward_events, checked inside the
+   * same statement, and it moves the client row so every till pulls it. */
+  async function applyGift(env, merchant, clientId, ref, steps) {
+    // One spelling only: a « gift… » ref giftAt() cannot read is refused, and the count below
+    // uses case-sensitive GLOB patterns that match giftAt() exactly, so no ref escapes the count.
+    if (/^gift/i.test(ref) && !giftAt(ref)) return refuseReward(env, merchant, clientId, ref, 'reward-not-ready');
+    const cycle = steps[steps.length - 1].at, at = giftAt(ref) || cycle;
+    if (!steps.some((s) => s.at === at)) return refuseReward(env, merchant, clientId, ref, 'reward-not-ready');
+    if (!env.DB || typeof env.DB.batch !== 'function') return json({ error: 'atomic-write-required' }, 503);
+    const now = Date.now(), cursor = clientCursorSql();
+    const results = await env.DB.batch([
+      ...clientCursorStatements(env, merchant, now),
+      env.DB.prepare(`UPDATE clients SET updated_ts = ?, srv_ts = ${cursor}
+      WHERE merchant = ? AND id = ? AND deleted = 0 AND stamps >= ?
+        AND (SELECT COUNT(*) FROM client_reward_events WHERE merchant = ? AND client_id = ?
+              AND points_delta = 0 AND stamps_delta = 0
+              AND (ref GLOB ? OR (? = 1 AND NOT (ref GLOB 'gift-[1-9]-*' OR ref GLOB 'gift-[1-9][0-9]-*' OR ref GLOB 'gift-[1-9][0-9][0-9]-*')))) < (CAST(stamps AS INTEGER) - CAST(? AS INTEGER)) / CAST(? AS INTEGER) + 1
+        AND NOT EXISTS (SELECT 1 FROM client_reward_events WHERE merchant = ? AND ref = ?)`)
+        .bind(now, merchant, merchant, clientId, at, merchant, clientId, 'gift-' + at + '-*', at === cycle ? 1 : 0, at, cycle, merchant, ref),
+      env.DB.prepare(`INSERT OR IGNORE INTO client_reward_events
+      (merchant, ref, client_id, points_delta, stamps_delta, created_ts, srv_ts)
+      SELECT ?, ?, ?, 0, 0, ?, ${cursor} WHERE changes() > 0`)
+        .bind(merchant, ref, clientId, now, merchant),
+    ]);
+    if (!Number(results[2] && results[2].meta && results[2].meta.changes)) return refuseReward(env, merchant, clientId, ref, 'reward-not-ready');
+    if (!Number(results[3] && results[3].meta && results[3].meta.changes)) return json({ error: 'reward-write-failed' }, 503);
+    return json({ ok: true, pointsDelta: 0, stampsDelta: 0, gift: at });
   }
 
   return { applyPurchase, applyRefund, applyRedemption, voidSaleLoyalty, restoreSaleLoyalty };

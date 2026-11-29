@@ -272,8 +272,8 @@
     "sha": "e79b945d05dec595"
   },
   "assets/caisse-loyalty-reward.js": {
-    "v": "7",
-    "sha": "c6356a0e75018c0f"
+    "v": "8",
+    "sha": "f80bc021ab1fd393"
   },
   "assets/caisse-menu-availability.js": {
     "v": "12",
@@ -480,8 +480,8 @@
     "sha": "29bf77526a05513c"
   },
   "assets/clients-book.js": {
-    "v": "79",
-    "sha": "6f703b96e7674a1e"
+    "v": "80",
+    "sha": "fc22f094a4f66091"
   },
   "assets/clients-book/whatsapp-tab.js": {
     "v": "1",
@@ -492,12 +492,12 @@
     "sha": "3100ef34f8f68292"
   },
   "assets/clients-store-vault.js": {
-    "v": "31",
-    "sha": "90579b349b85d836"
+    "v": "32",
+    "sha": "d0392833691bddbc"
   },
   "assets/clients-store.js": {
-    "v": "71",
-    "sha": "39c89a495cc02fa9"
+    "v": "72",
+    "sha": "385cf585898efc4d"
   },
   "assets/close-hours.js": {
     "v": "2",
@@ -752,8 +752,8 @@
     "sha": "ae4da68187b9c4ef"
   },
   "assets/features.js": {
-    "v": "29",
-    "sha": "2f16532d334c95cd"
+    "v": "30",
+    "sha": "8289e906c2123dcd"
   },
   "assets/field-error.js": {
     "v": "2",
@@ -1370,6 +1370,10 @@
   "assets/lock-till.js": {
     "v": "3",
     "sha": "d2e9f5cca84486b3"
+  },
+  "assets/loyalty-gift-steps.js": {
+    "v": "1",
+    "sha": "39189a62efe14ac0"
   },
   "assets/loyalty-product-links.js": {
     "v": "15",
@@ -2252,8 +2256,8 @@
     "sha": "a46accc1fc4adb8b"
   },
   "assets/pos-sale.js": {
-    "v": "44",
-    "sha": "a5b3e1a11171169b"
+    "v": "45",
+    "sha": "096d2d002d6bd5e6"
   },
   "assets/pos-spa-cure-expiry.js": {
     "v": "3",

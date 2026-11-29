@@ -82,6 +82,19 @@
          la moins chère, comme une carte à tampons. */
       return { ready: ready, kind: 'free', label: txt, item: '' };
     }
+    /* Carte à paliers : le cadeau en attente le plus ancien (tiramisu à la 3e). */
+    var gs = null;
+    try { gs = kc.gifts ? kc.gifts(rec, cfg) : null; } catch (_) {}
+    if (gs) {
+      var g = gs.pending[0];
+      if (!g) return { ready: false, kind: 'free', label: '', item: '' };
+      if (g.kind === 'discount') {
+        var gp = g.label.match(/(\d+(?:[.,]\d+)?)\s*%/), gm = g.label.match(/(\d+(?:[.,]\d+)?)\s*(?:MAD|DH|dh|درهم)/);
+        if (gp) return { ready: true, kind: 'pct', value: Number(gp[1].replace(',', '.')), label: g.label };
+        if (gm) return { ready: true, kind: 'amount', value: Number(gm[1].replace(',', '.')), label: g.label };
+      }
+      return { ready: true, kind: 'free', label: g.label, item: '', names: g.kind === 'discount' ? [] : g.names };
+    }
     var product = cfg.model === 'product';
     var label = String((product ? (cfg.product && cfg.product.reward) : (cfg.visit && cfg.visit.reward)) || '1 offert');
     return { ready: ready, kind: 'free', label: label, item: product ? String((cfg.product && cfg.product.item) || '') : '' };
@@ -93,7 +106,12 @@
      else the cheapest dish on the note (a visit card names no product). */
   function freeUnit(rw, lines) {
     var pool = lines.filter(function (l) { return l.qty > 0 && l.unit > 0; });
-    if (rw.item) {
+    /* Un cadeau choisi dans la carte : un de ces articles, rien d'autre. */
+    if (rw.names && rw.names.length) {
+      var wanted = rw.names.map(fold);
+      pool = pool.filter(function (l) { var n = fold(l.name); return n && wanted.some(function (w) { return w && (n === w || n.indexOf(w) === 0); }); });
+      if (!pool.length) return { missing: rw.label };
+    } else if (rw.item) {
       var want = fold(rw.item);
       pool = pool.filter(function (l) { var n = fold(l.name); return n && (n === want || n.indexOf(want) !== -1); });
       if (!pool.length) return { missing: rw.item };

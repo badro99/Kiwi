@@ -1039,21 +1039,33 @@
   };
 
   /* ═══════════════════ LOYALTY ═══════════════════ */
+  /* The gift editor + stepped-card rule (assets/loyalty-gifts.js) load at run time like dashboard-extra.js's
+     report (script tags are pinned), early where a client book loads; the sheet waits for it if opened first. */
+  let giftsReady = null;
+  const loadGifts = () => giftsReady || (giftsReady = new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = new URL('assets/loyalty-gifts.js?v=1', document.baseURI).href;
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => { giftsReady = null; resolve(false); };
+    document.head.appendChild(script);
+  }));
+  if (document.querySelector('script[src*="clients-store"]')) loadGifts();
   const LOYALTY_STR = {
     fr: {
       tag: 'FIDÉLITÉ · KIWI LOYALTY',
-      title: 'Remplacez la carte de fidélité papier.',
-      desc: "Vos clients s'inscrivent avec leur numéro. 10 visites = 1 offert. Ou adaptez la mécanique à votre commerce.",
+      title: 'Votre carte de fidélité',
+      desc: 'Choisissez comment vos clients gagnent, puis ce que vous leur offrez.',
       previewProgram: 'PROGRAMME FIDÉLITÉ · CAFÉ ATLAS',
       previewReward: '10 cafés achetés = 1 offert',
       previewStats: '456 clients inscrits · 24 % reviennent dans la semaine · +18 % de fréquentation',
-      modelTitle: 'MODÈLE DE FIDÉLITÉ',
-      byVisit: 'Par visite',
-      byVisitDesc: 'X visites = Y offert · idéal café/salon',
-      byAmount: 'Par montant dépensé',
-      byAmountDesc: '1 point par MAD · conversion à 100 pts',
-      byProduct: 'Par produit',
-      byProductDesc: 'Stamp sur un item spécifique · idéal restaurant',
+      modelTitle: '1. COMMENT ILS GAGNENT', giftsTitle: '2. CE QU’ILS GAGNENT',
+      byVisit: 'À chaque visite',
+      byVisitDesc: 'Un tampon par passage en caisse',
+      byAmount: 'Selon le montant',
+      byAmountDesc: 'Des points pour chaque dirham dépensé',
+      byProduct: 'Un produit',
+      byProductDesc: 'Ex. 10 cafés achetés, 1 offert',
       close: 'Fermer',
       activate: 'Activer le programme →',
       toastTitle: 'Programme fidélité activé',
@@ -1069,18 +1081,18 @@
     },
     en: {
       tag: 'LOYALTY · KIWI LOYALTY',
-      title: 'Replace the paper loyalty card.',
-      desc: "Your customers sign up with their number. 10 visits = 1 free. Or adapt the mechanics to your business.",
+      title: 'Your loyalty card',
+      desc: 'Choose how your customers earn, then what you give them.',
       previewProgram: 'LOYALTY PROGRAM · CAFÉ ATLAS',
       previewReward: '10 coffees bought = 1 free',
       previewStats: '456 customers enrolled · 24% return within a week · +18% frequency',
-      modelTitle: 'LOYALTY MODEL',
-      byVisit: 'By visit',
-      byVisitDesc: 'X visits = Y free · ideal for cafés/salons',
+      modelTitle: '1. HOW THEY EARN', giftsTitle: '2. WHAT THEY GET',
+      byVisit: 'Every visit',
+      byVisitDesc: 'One stamp each time they pay',
       byAmount: 'By amount spent',
-      byAmountDesc: '1 point per MAD · conversion at 100 pts',
-      byProduct: 'By product',
-      byProductDesc: 'Stamp on a specific item · ideal for restaurants',
+      byAmountDesc: 'Points for every dirham spent',
+      byProduct: 'One product',
+      byProductDesc: 'E.g. 10 coffees bought, 1 free',
       close: 'Close',
       activate: 'Activate Program →',
       toastTitle: 'Loyalty program activated',
@@ -1096,18 +1108,18 @@
     },
     ar: {
       tag: 'الوفاء · KIWI LOYALTY',
-      title: 'استبدل بطاقة الوفاء الورقية.',
-      desc: 'يسجل عملاؤك برقمهم. 10 زيارات = 1 مجانًا. أو قم بتكييف الآلية مع تجارتك.',
+      title: 'بطاقة وفاء زبائنك',
+      desc: 'اختر كيف يجمع زبائنك، ثم بماذا تكافئهم.',
       previewProgram: 'برنامج الوفاء · مقهى أطلس',
       previewReward: '10 قهوات مشتراة = 1 مجانًا',
       previewStats: '456 عميلًا مسجلًا · 24% يعودون في غضون أسبوع · +18% تردد',
-      modelTitle: 'نموذج الوفاء',
-      byVisit: 'حسب الزيارة',
-      byVisitDesc: 'X زيارات = Y مجانًا · مثالي للمقاهي/الصالونات',
-      byAmount: 'حسب المبلغ المنفق',
-      byAmountDesc: 'نقطة واحدة لكل درهم · تحويل عند 100 نقطة',
-      byProduct: 'حسب المنتج',
-      byProductDesc: 'ختم على عنصر معين · مثالي للمطاعم',
+      modelTitle: '1. كيف يجمعون', giftsTitle: '2. بماذا يُكافَؤون',
+      byVisit: 'كل زيارة',
+      byVisitDesc: 'طابع في كل مرة يدفع فيها',
+      byAmount: 'حسب المبلغ',
+      byAmountDesc: 'نقاط على كل درهم يصرفه',
+      byProduct: 'منتج واحد',
+      byProductDesc: 'مثلًا: 10 قهوات = واحدة هدية',
       close: 'إغلاق',
       activate: 'تفعيل البرنامج →',
       toastTitle: 'تم تفعيل برنامج الوفاء',
@@ -1149,6 +1161,7 @@
     const optStyle = (v) => cfg.model === v ? 'border:1px solid var(--atlas); background: var(--mint-soft);' : 'border:1px solid var(--n-200); background: transparent;';
     const lineFor = (c) => c.model === 'amount' ? `${c.amount.perMad} pt / MAD → ${c.amount.reward} à ${c.amount.threshold} pts`
       : c.model === 'product' ? `${c.product.target} ${c.product.item} = ${c.product.reward}`
+      : c.visit.steps && c.visit.steps.length ? c.visit.steps.map((st) => `${st.at} → ${st.label}`).join(' · ')
       : `${c.visit.target} visites = ${c.visit.reward}`;
     const m = modal({
       tag: T.tag,
@@ -1172,7 +1185,9 @@
           <label data-mopt="product" style="display:flex; gap:12px; padding:12px 14px; ${optStyle('product')} border-radius: 10px; cursor:pointer;"><input type="radio" name="m" value="product" ${cfg.model === 'product' ? 'checked' : ''}/><div><b>${T.byProduct}</b><div style="font-size:12px; color:var(--n-500); margin-top:2px;">${T.byProductDesc}</div></div></label>
         </div>
         <div data-mgroup="visit" ${cfg.model === 'visit' ? '' : 'hidden'} style="margin-top:16px;">
-          <div class="kf-row">
+          <div style="font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--n-500); font-family:var(--mono); margin-bottom:10px;">${T.giftsTitle || ''}</div>
+          <div data-loy-gifts></div>
+          <div class="kf-row" data-loy-legacy>
             <div class="kf-group"><label class="kf-label">${C.visitTarget}</label><input aria-label="${C.visitTarget}" class="kf-input" data-loy="visit.target" type="number" min="1" inputmode="numeric" value="${escAttr(cfg.visit.target)}"></div>
             <div class="kf-group"><label class="kf-label">${C.reward}</label><input aria-label="${C.reward}" class="kf-input" data-loy="visit.reward" value="${escAttr(cfg.visit.reward)}" placeholder="1 offert"></div>
           </div>
@@ -1198,6 +1213,18 @@
         </div>
       `
     });
+    /* « Ce qu'ils gagnent » for a visit card: one gift or several, each at its
+       own visit, picked from the menu (assets/loyalty-gifts.js answers the
+       event). Without that file, the two plain fields stay. */
+    const giftsHost = m.el.querySelector('[data-loy-gifts]');
+    let gifts = null;
+    const mountGifts = () => {
+      if (gifts || !giftsHost || !giftsHost.isConnected) return;
+      const ask = { visit: cfg.visit, lang: trLang(), api: null };
+      giftsHost.dispatchEvent(new CustomEvent('kiwi:loyalty-gifts', { bubbles: true, detail: ask }));
+      gifts = ask.api;
+      if (gifts) { const legacy = m.el.querySelector('[data-loy-legacy]'); if (legacy) legacy.remove(); refreshPreview(); }
+    };
     /* The products the word names today, by id, so a later rename keeps them
        earning (note 13, loyalty#0; assets/loyalty-product-links.js reads the
        catalogues). Without it, the same word keeps its earlier links. */
@@ -1213,12 +1240,21 @@
       const picked = m.el.querySelector('input[name="m"]:checked');
       return {
         model: (picked && picked.value) || cfg.model,
-        visit:   { target: num('visit.target', 10), reward: read('visit.reward') || '1 offert' },
+        visit:   gifts ? gifts.read() : { target: num('visit.target', 10), reward: read('visit.reward') || '1 offert' },
         amount:  { perMad: num('amount.perMad', 1), threshold: num('amount.threshold', 100), reward: read('amount.reward') || '−10 %' },
         product: { item: read('product.item') || 'Café', target: num('product.target', 10), reward: read('product.reward') || '1 offert', ids: loyaltyLinkedIds(read('product.item') || 'Café', cfg.product) },
       };
     };
-    const refreshPreview = () => { const el = m.el.querySelector('[data-loy-preview]'); if (el) el.textContent = lineFor(readCfg()); };
+    const refreshPreview = () => {
+      const el = m.el.querySelector('[data-loy-preview]'); if (el) el.textContent = lineFor(readCfg());
+      /* The gift editor carries its own card preview: one preview, not two. */
+      const top = m.el.querySelector('.loy-preview'), picked = m.el.querySelector('input[name="m"]:checked');
+      if (top) top.hidden = !!(gifts && (picked ? picked.value : cfg.model) === 'visit');
+    };
+    m.el.addEventListener('kiwi:gifts-change', () => refreshPreview());
+    refreshPreview();
+    mountGifts();
+    if (!gifts) loadGifts().then(mountGifts);
     // Model switch → reveal that mechanic's fields, restyle the chosen card, refresh preview.
     m.el.addEventListener('change', (e) => {
       const r = e.target.closest('input[name="m"]'); if (!r) return;

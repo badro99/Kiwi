@@ -216,7 +216,7 @@
       }
     } catch (_) {}
   }
-  function redemptionRef(id, saleKey) { var k = String(saleKey == null ? '' : saleKey).replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 56); return (k ? 'redemption:' + id + ':s:' + k : 'redemption:' + id + ':' + now() + ':' + Math.abs(hash(String(Math.random()))).toString(36)).slice(0, 96); }
+  function redemptionRef(id, saleKey) { var k = String(saleKey == null ? '' : saleKey).replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 56), ref = (k ? 'redemption:' + id + ':s:' + k : 'redemption:' + id + ':' + now() + ':' + Math.abs(hash(String(Math.random()))).toString(36)).slice(0, 96); return giftRules ? giftRules.giftRef(giftRules.giftsOf(config(), get(id), redemptionRead(bookId())), ref) : ref; } // carte à paliers : « gift-3-… » nomme le cadeau payé
   function reserveRedemption(id, book, event) {
     book = book || bookId();
     event = event || { ref: redemptionRef(id), clientId: id };
@@ -346,7 +346,7 @@
       firstSeen: r.first_seen || 0, lastSeen: r.last_seen || 0, updated: r.updated_ts || 0,
       loyaltySales: r.loyalty_sales || {},
       purchaseRefs: Array.isArray(r.purchase_refs) ? r.purchase_refs.slice() : [],
-      rewardRefs: Array.isArray(r.reward_refs) ? r.reward_refs.slice() : [],
+      rewardRefs: Array.isArray(r.reward_refs) ? r.reward_refs.slice() : [], giftRefs: Array.isArray(r.gift_refs) ? r.gift_refs.slice() : [],
       history: (Array.isArray(r.purchase_history) ? r.purchase_history : []).map(function (row) {
         return { ref: row.saleRef || row.ref || '', ts: +row.createdAt || 0, amount: money(row.amount), method: String(row.method || ''), items: Array.isArray(row.items) ? row.items : [] };
       }),

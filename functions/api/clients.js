@@ -317,6 +317,10 @@ export async function onRequestGet(context) {
       const list = rewardRefsByClient.get(row.client_id) || [];
       list.push(row.ref); rewardRefsByClient.set(row.client_id, list);
     });
+    // Every gift taken on a stepped card, whatever the cursor (_rules-loyalty-gifts.js); burnt rewards carry a delta.
+    const giftRefsByClient = new Map(((rows.length ? await env.DB.prepare(`SELECT event.client_id, event.ref FROM client_reward_events AS event
+      JOIN (SELECT value AS client_id FROM json_each(?)) AS page ON page.client_id = event.client_id WHERE event.merchant = ? AND event.points_delta = 0 AND event.stamps_delta = 0`)
+      .bind(JSON.stringify(rows.map(row => String(row.id))), merchant).all() : null)?.results || []).reduce((m, row) => m.set(row.client_id, (m.get(row.client_id) || []).concat(row.ref)), new Map()));
 
     return json({
       merchant,
@@ -329,6 +333,7 @@ export async function onRequestGet(context) {
         tags: Object.hasOwn(row, 'tags') ? tagsList(row.tags) : undefined,
         purchase_refs: refsByClient.get(row.id) || [],
         reward_refs: rewardRefsByClient.get(row.id) || [],
+        gift_refs: giftRefsByClient.get(row.id) || [],
         purchase_history: historyByClient.get(row.id) || [],
         loyalty_sales: ledgerByClient.get(row.id) || {},
       })),

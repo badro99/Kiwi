@@ -98,7 +98,7 @@
       var target = (cfg.model === 'product' ? (cfg.product && cfg.product.target) : (cfg.visit && cfg.visit.target)) || 10;
       delta.stamps = KiwiLoyaltyRules.stampsFor(cfg, opts.items);
       rec.stamps = (rec.stamps || 0) + delta.stamps;
-      rewardReady = rec.stamps >= target;
+      var gs = giftRules && giftRules.giftsOf(cfg, rec, redemptionRead(book)); rewardReady = gs ? gs.pending.length > 0 : rec.stamps >= target; // carte à paliers : un cadeau attend
     }
     rec.updated = now();
     writeBook(d, book);
@@ -175,8 +175,8 @@
     var ref = (reservation && reservation.ref) || redemptionRef(id), seen = rec.rewardRefs || [];
     if (seen.indexOf(ref) !== -1 || redemptionRead(book).some(function (e) { return e.ref === ref; })) return rec;
     var cfg = config(book);
-    var pointsDelta = 0, stampsDelta = 0;
-    if (cfg.model === 'amount') {
+    var pointsDelta = 0, stampsDelta = 0, gs = giftRules && giftRules.giftsOf(cfg, rec, redemptionRead(book)), step = gs && gs.steps.filter(function (s) { return s.at === (giftRules.giftAt(ref) || gs.cycle); })[0];
+    if (gs) { if (!(reservation && reservation.accepted) && !(step && step.pending > 0)) return rec; rec.giftRefs = (rec.giftRefs || []).concat([ref]); } else if (cfg.model === 'amount') { // carte à paliers : rien ne brûle, le ref est le cadeau
       var thr = (cfg.amount && cfg.amount.threshold) || 100;
       if ((rec.points || 0) < thr) return rec;
       pointsDelta = thr;
@@ -230,7 +230,7 @@
       var thr = (cfg.amount && cfg.amount.threshold) || 100;
       return thr > 0 ? Math.min(1, (c.points || 0) / thr) : 0;
     }
-    var target = (cfg.model === 'product' ? (cfg.product && cfg.product.target) : (cfg.visit && cfg.visit.target)) || 10;
-    return target > 0 ? Math.min(1, (c.stamps || 0) / target) : 0;
+    var gs = giftRules && giftRules.giftsOf(cfg, c, redemptionRead(bookId())), target = (cfg.model === 'product' ? (cfg.product && cfg.product.target) : (cfg.visit && cfg.visit.target)) || 10;
+    return gs ? (gs.pending.length ? 1 : gs.next ? Math.min(1, gs.pos / gs.next.at) : 0) : target > 0 ? Math.min(1, (c.stamps || 0) / target) : 0;
   }
 

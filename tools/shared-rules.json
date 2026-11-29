@@ -69,6 +69,14 @@
       ]
     },
     {
+      "name": "KiwiLoyaltyGiftRules",
+      "source": "functions/api/_rules-loyalty-gifts.js",
+      "targets": [
+        "assets/loyalty-gift-steps.js",
+        "assets/loyalty-gifts.js"
+      ]
+    },
+    {
       "name": "KiwiPromotionPricing",
       "source": "functions/api/_rules-promotion-pricing.js",
       "targets": [

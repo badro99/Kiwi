@@ -46,7 +46,7 @@ async function open(t, surface, locale, viewport) {
       await page.evaluate(() => document.querySelector('[data-action="clients-directory"]').click());
       await click(page, '#cd-loyalty');
       await click(page, '[data-mopt="visit"]');
-      await page.waitForSelector('[data-mgroup="visit"]:not([hidden]) [data-loy="visit.reward"]', { visible: true, timeout: 5000 });
+      await page.waitForSelector('[data-mgroup="visit"]:not([hidden]) [data-gift-add]', { visible: true, timeout: 5000 });
       return { page, region: '.kiwi-backdrop .kiwi-modal' };
     }
     if (surface === 'economat') {

@@ -648,7 +648,7 @@
       var target = (cfg.model === 'product' ? (cfg.product && cfg.product.target) : (cfg.visit && cfg.visit.target)) || 10;
       delta.stamps = KiwiLoyaltyRules.stampsFor(cfg, opts.items);
       rec.stamps = (rec.stamps || 0) + delta.stamps;
-      rewardReady = rec.stamps >= target;
+      var gs = giftRules && giftRules.giftsOf(cfg, rec, redemptionRead(book)); rewardReady = gs ? gs.pending.length > 0 : rec.stamps >= target; // carte à paliers : un cadeau attend
     }
     rec.updated = now();
     writeBook(d, book);
@@ -725,8 +725,8 @@
     var ref = (reservation && reservation.ref) || redemptionRef(id), seen = rec.rewardRefs || [];
     if (seen.indexOf(ref) !== -1 || redemptionRead(book).some(function (e) { return e.ref === ref; })) return rec;
     var cfg = config(book);
-    var pointsDelta = 0, stampsDelta = 0;
-    if (cfg.model === 'amount') {
+    var pointsDelta = 0, stampsDelta = 0, gs = giftRules && giftRules.giftsOf(cfg, rec, redemptionRead(book)), step = gs && gs.steps.filter(function (s) { return s.at === (giftRules.giftAt(ref) || gs.cycle); })[0];
+    if (gs) { if (!(reservation && reservation.accepted) && !(step && step.pending > 0)) return rec; rec.giftRefs = (rec.giftRefs || []).concat([ref]); } else if (cfg.model === 'amount') { // carte à paliers : rien ne brûle, le ref est le cadeau
       var thr = (cfg.amount && cfg.amount.threshold) || 100;
       if ((rec.points || 0) < thr) return rec;
       pointsDelta = thr;
@@ -780,8 +780,8 @@
       var thr = (cfg.amount && cfg.amount.threshold) || 100;
       return thr > 0 ? Math.min(1, (c.points || 0) / thr) : 0;
     }
-    var target = (cfg.model === 'product' ? (cfg.product && cfg.product.target) : (cfg.visit && cfg.visit.target)) || 10;
-    return target > 0 ? Math.min(1, (c.stamps || 0) / target) : 0;
+    var gs = giftRules && giftRules.giftsOf(cfg, c, redemptionRead(bookId())), target = (cfg.model === 'product' ? (cfg.product && cfg.product.target) : (cfg.visit && cfg.visit.target)) || 10;
+    return gs ? (gs.pending.length ? 1 : gs.next ? Math.min(1, gs.pos / gs.next.at) : 0) : target > 0 ? Math.min(1, (c.stamps || 0) / target) : 0;
   }
 
   function hash(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) { h = (h << 5) - h + s.charCodeAt(i); h |= 0; } return h; }
@@ -1002,7 +1002,7 @@
       }
     } catch (_) {}
   }
-  function redemptionRef(id, saleKey) { var k = String(saleKey == null ? '' : saleKey).replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 56); return (k ? 'redemption:' + id + ':s:' + k : 'redemption:' + id + ':' + now() + ':' + Math.abs(hash(String(Math.random()))).toString(36)).slice(0, 96); }
+  function redemptionRef(id, saleKey) { var k = String(saleKey == null ? '' : saleKey).replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 56), ref = (k ? 'redemption:' + id + ':s:' + k : 'redemption:' + id + ':' + now() + ':' + Math.abs(hash(String(Math.random()))).toString(36)).slice(0, 96); return giftRules ? giftRules.giftRef(giftRules.giftsOf(config(), get(id), redemptionRead(bookId())), ref) : ref; } // carte à paliers : « gift-3-… » nomme le cadeau payé
   function reserveRedemption(id, book, event) {
     book = book || bookId();
     event = event || { ref: redemptionRef(id), clientId: id };
@@ -1132,7 +1132,7 @@
       firstSeen: r.first_seen || 0, lastSeen: r.last_seen || 0, updated: r.updated_ts || 0,
       loyaltySales: r.loyalty_sales || {},
       purchaseRefs: Array.isArray(r.purchase_refs) ? r.purchase_refs.slice() : [],
-      rewardRefs: Array.isArray(r.reward_refs) ? r.reward_refs.slice() : [],
+      rewardRefs: Array.isArray(r.reward_refs) ? r.reward_refs.slice() : [], giftRefs: Array.isArray(r.gift_refs) ? r.gift_refs.slice() : [],
       history: (Array.isArray(r.purchase_history) ? r.purchase_history : []).map(function (row) {
         return { ref: row.saleRef || row.ref || '', ts: +row.createdAt || 0, amount: money(row.amount), method: String(row.method || ''), items: Array.isArray(row.items) ? row.items : [] };
       }),
@@ -1281,7 +1281,7 @@
   // dashboard configurator writes it and the caisse Carnet must re-read it live,
   // so a merchant who changes "10 cafés = 1 offert" on the laptop sees the till's
   // header update without a reload. Same-tab notify here; cross-tab via `storage`.
-  function subscribeConfig(fn) { return fidelityStore.subscribe(function (vid) { try { fn(vid); } catch (_) {} }); }
+  function subscribeConfig(fn) { return fidelityStore.subscribe(function (vid) { try { fn(vid); } catch (_) {} }); } var giftRules = null; // assets/loyalty-gift-steps.js s'y branche (attachGiftSteps)
 
   window.KiwiClients = {
     bookId: bookId,
@@ -1293,12 +1293,12 @@
     // fidelity config
     config: config, setConfig: setConfig, defaultModel: defaultModel, loyaltyOn: loyaltyOn,
     // analytics
-    segment: segment, segmentCounts: segmentCounts, progress: progress,
+    segment: segment, segmentCounts: segmentCounts, progress: progress, gifts: function (c, cfg) { return giftRules && c ? giftRules.giftsOf(cfg || config(), c, redemptionRead(bookId())) : null; },
     // helpers
     normPhone: normPhone, samePhone: samePhone, daysSince: daysSince,
     subscribe: subscribe, subscribeConfig: subscribeConfig,
     // backend sync (fail-soft — no-op until /api/clients + D1 are deployed)
-    attachOutboxVault: function (vault) { outboxRead.vault = vault; }, pull: pull, sync: startSync, syncable: function (b) { return syncable(b || bookId()); },
+    attachOutboxVault: function (vault) { outboxRead.vault = vault; }, attachGiftSteps: function (rules) { giftRules = rules; }, pull: pull, sync: startSync, syncable: function (b) { return syncable(b || bookId()); },
   };
 
   // Kick the sync loop, and (re)start it the moment a device goes live / pairs.
