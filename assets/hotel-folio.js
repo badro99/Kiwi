@@ -108,7 +108,7 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
     f.lines.push({ t: nowLabel(), serviceAt: Date.now(), label, qty: '', amt, src, isNew: true });
     f.updatedAt = cuStamp();
     if (isCustomHotel()) cuSave();
-    if (!silent) K().toast(tx('{label} → folio Ch. {n}', { label, n: room }), { type: 'success', desc: (SRC_LBL[src] || '') + ' · ' + tx('{amount} postés sur la note de chambre.', { amount: MAD(amt) }) });
+    if (!silent) K().toast(tx('{label} → folio Ch. {n}', { label, n: room }), { type: 'success', desc: (SRC_LBL[src] || '') + ' · ' + tx('{amount} postés sur la note de chambre.', { amount: isCustomHotel() && Math.round(amt * 100) % 100 ? cuDraftMoney(Math.round(amt * 100)) + ' MAD' : MAD(amt) }) });
   }
 
   function foliosBody() {

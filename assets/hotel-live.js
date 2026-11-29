@@ -176,13 +176,13 @@
   }
   function deskHtml() {
     var c = L(), out = '';
-    var row = function (title, items, fmt) {
+    var row = function (title, items, fmt, view) {
       if (!items.length) return;
-      out += '<div class="notif unread"><div class="n-body"><div class="n-title">' + esc(title) + ' · ' + items.length + '</div><div class="n-desc">' +
+      out += '<div class="notif unread"' + (view ? ' data-action="nav-reception" data-arg="' + view + '" role="button" tabindex="0"' : '') + '><div class="n-body"><div class="n-title">' + esc(title) + ' · ' + items.length + '</div><div class="n-desc">' +
         esc(items.slice(0, 8).map(fmt).join(' · ') + (items.length > 8 ? ' …' : '')) + '</div></div></div>';
     };
-    row(c.late, desk.late, who);
-    row(c.due, desk.due, who);
+    row(c.late, desk.late, who, 'attention');
+    row(c.due, desk.due, who, 'departures');
     row(c.toClean, desk.toClean, function (x) { return roomLabel(x.b) + ' (' + c[x.when] + ')'; });
     row(c.noShow, desk.noShow, who);
     return out;

@@ -440,8 +440,10 @@ function cuRoomOccupancy() {
       if (['cancelled', 'no_show', 'completed'].includes(b.status)) return;
       const cin = b.hotel.checkIn, cout = b.hotel.checkOut;
       if (!cin || !cout) return;
-      if (b.status === 'checked_in' && cin <= today && today <= cout) {
-        map.set(b.resourceId, { kind: cout === today ? 'depart' : 'occ', stay: b });
+      // B29 · past the departure date and still checked in: the guest is in the room until checked out.
+      if (b.status === 'checked_in' && cin <= today) {
+        if (cout < today && map.has(b.resourceId) && map.get(b.resourceId).kind !== 'arrivee') return;
+        map.set(b.resourceId, { kind: cout < today ? 'overdue' : cout === today ? 'depart' : 'occ', stay: b });
         return;
       }
       // Une arrivée attendue ne masque jamais un client déjà présent.
@@ -459,6 +461,7 @@ function cuRoomStatus(room) {
     if (room.status === 'hs') return { key: 'hs', label: tx('Hors-service') };
     const live = cuRoomLive(room);
     if (live) {
+      if (live.kind === 'overdue') return { key: 'occ', label: tx('Départ dépassé') };
       if (live.kind === 'depart') return { key: 'occ', label: tx('Départ aujourd’hui') };
       if (live.kind === 'occ') return { key: 'occ', label: tx('Occupée') };
     }

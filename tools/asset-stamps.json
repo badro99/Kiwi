@@ -756,8 +756,8 @@
     "sha": "7b33cf838d68d36b"
   },
   "assets/field-merge.js": {
-    "v": "10",
-    "sha": "45d121cc3d7a2e7f"
+    "v": "11",
+    "sha": "e3fca83d46edb15c"
   },
   "assets/finance.js": {
     "v": "22",
@@ -868,20 +868,20 @@
     "sha": "43c244b46e8787e2"
   },
   "assets/hotel-folio.js": {
-    "v": "6",
-    "sha": "e3f4ceb5b15036b2"
+    "v": "7",
+    "sha": "87e714855039c0a2"
   },
   "assets/hotel-housekeeping.js": {
     "v": "1",
     "sha": "f3c949a80d343db2"
   },
   "assets/hotel-language.js": {
-    "v": "15",
-    "sha": "ead51a0bb40f9264"
+    "v": "16",
+    "sha": "c2385f1ac9114bab"
   },
   "assets/hotel-live.js": {
-    "v": "5",
-    "sha": "e53bbbe5d95cea49"
+    "v": "6",
+    "sha": "f5da7db3e0bb2219"
   },
   "assets/hotel-rates.js": {
     "v": "1",
@@ -892,16 +892,16 @@
     "sha": "894b034541608ffa"
   },
   "assets/hotel.js": {
-    "v": "101",
-    "sha": "fd57416292e2cc63"
+    "v": "102",
+    "sha": "5d0bf8b6164b3b22"
   },
   "assets/hotel/arrivals.js": {
     "v": "12",
     "sha": "00caf4e859f1f5c7"
   },
   "assets/hotel/editors.js": {
-    "v": "11",
-    "sha": "573578a0ef26f89b"
+    "v": "12",
+    "sha": "bc99679a8575bd1f"
   },
   "assets/hotel/folio-actions.js": {
     "v": "4",
@@ -912,8 +912,8 @@
     "sha": "c5eb893b5cd6326d"
   },
   "assets/hotel/model.js": {
-    "v": "11",
-    "sha": "aeca81f548b26f41"
+    "v": "12",
+    "sha": "8e7b8a9348e15cb4"
   },
   "assets/hotel/rate-actions.js": {
     "v": "6",
@@ -924,8 +924,8 @@
     "sha": "0cb4fcbbdb2035d8"
   },
   "assets/hotel/views.js": {
-    "v": "9",
-    "sha": "6aeb0a538db41f0f"
+    "v": "10",
+    "sha": "333d1abe3ec756fc"
   },
   "assets/hours-ui.js": {
     "v": "5",
@@ -1716,12 +1716,12 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "135",
-    "sha": "0ddff4a9b185fb7e"
+    "v": "136",
+    "sha": "e038c37454907985"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "392",
-    "sha": "f0ff73d3143349f0"
+    "v": "393",
+    "sha": "8d0e0215b790abb4"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2460,8 +2460,8 @@
     "sha": "4fd568c0b955146b"
   },
   "assets/reservations.js": {
-    "v": "47",
-    "sha": "bdf9775ffda14860"
+    "v": "48",
+    "sha": "ed36676e74c38fb5"
   },
   "assets/restaurant-menu-workspace.js": {
     "v": "151",

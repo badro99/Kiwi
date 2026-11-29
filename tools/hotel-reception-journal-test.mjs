@@ -19,7 +19,7 @@ const instrumented = source.replace(/\}\)\(\);\s*$/, `
     cuState, cuHydrate, cuDocument, cuMerge, nowLabel,
     cuCommercialState, cuCommercialBody, cuQuoteRows, cuStayQuoteSignature, cuWireStayCommercial, cuLoadCommercial,
     cuProductionState, cuProductionBody, cuLoadProduction,cuSejoursBody,
-    cuRoomStatus, cuRoomOccupancy, folioModalHtml
+    cuRoomStatus, cuRoomOccupancy, folioModalHtml, cuTonight, cuStaysChanged, cuFoliosBody, postCharge
   };
 })();`);
 const transportSource = fs.readFileSync('assets/request-deadline.mjs','utf8').replace('export ', '') + '\n' + fs.readFileSync('assets/hotel/request.mjs','utf8').replace(/^import .*;\n/gm,'').replace('export ', '');
@@ -98,7 +98,8 @@ function boot({ venue = 'scoped', merchant = 'journal-alpha' } = {}) {
   // Load the real shared transport into the same VM fetch fixture.
   vm.createContext(context);
   vm.runInContext(transportSource, context);
-  vm.runInContext(instrumented.replaceAll("import('./request.mjs')", 'Promise.resolve({ hotelRequest })'), context, { filename: 'assets/hotel.js', timeout: 5000 });
+  vm.runInContext(instrumented.replaceAll("import('./request.mjs')", 'Promise.resolve({ hotelRequest })')
+    .replaceAll("import('./checkout-proof.mjs')", 'Promise.resolve({ checkoutProof: async (kit, tx, amount) => { window.__proofAsked = amount; return window.__proofCode ?? null; } })'), context, { filename: 'assets/hotel.js', timeout: 5000 });
   return {
     api: window.__journalTest, window, handlers, requests, modals, forms, data,
     tick(ms = 1) { now += ms; return now; },
@@ -830,4 +831,94 @@ test('room status follows the stays, not only the housekeeping document', () => 
   assert.equal(f.api.cuRoomStatus(room).key, 'hs',
     'an out-of-service room is never presented as sellable or occupied');
   f.assertNetwork();
+});
+
+/* B29 · 20 stays still checked in days after their departure (yassine, 29 Nov): the plan said
+ * « Libre · propre · prête à vendre », Réception « Occupation ce soir 1/26 ». */
+test('B29 · a checked-in guest past the departure date keeps the room occupied, flagged « Départ dépassé »', () => {
+  const f = boot();
+  const rooms = f.api.cuState().rooms, [ka, kb] = Object.keys(rooms), room = rooms[ka], other = rooms[kb];
+  room.status = 'libre'; other.status = 'libre';
+  f.setDoc([stay('bk-overdue', 'checked_in', '2026-09-01', '2026-09-05', { resourceId: room.id, updatedAt: 200 })]);
+  assert.equal(f.api.cuRoomStatus(room).key, 'occ', 'not « prête à vendre »');
+  assert.equal(f.api.cuRoomStatus(room).label, 'Départ dépassé');
+  assert.equal(f.api.cuTonight().sold, 1, 'counted in « Occupation ce soir »');
+  assert.equal(f.api.cuRoomStatus(other).key, 'libre', 'the room next door is still free');
+  f.setDoc([stay('bk-overdue', 'checked_in', '2026-09-01', '2026-09-05', { resourceId: room.id, updatedAt: 200 }),
+    stay('bk-now', 'checked_in', TODAY, '2026-09-10', { resourceId: room.id, updatedAt: 300 })]);
+  assert.equal(f.api.cuRoomStatus(room).label, 'Occupée', 'a current in-house stay reads first');
+  f.setDoc([stay('bk-overdue', 'completed', '2026-09-01', '2026-09-05', { resourceId: room.id, updatedAt: 900 })]);
+  assert.notEqual(f.api.cuRoomStatus(room).label, 'Départ dépassé', 'checked out: the flag goes');
+  assert.equal(f.api.cuTonight().sold, 0);
+});
+
+/* B30 · H-A4C620E1 moved 102 → 101 in house: the folio stayed « Ch. 102 », its Départ dirtied 102. */
+test('B30 · a stay moved while in house takes its folio to the new room', () => {
+  const f = boot();
+  const st = f.api.cuState(), [ka, kb] = Object.keys(st.rooms), from = st.rooms[ka], to = st.rooms[kb];
+  st.folios[from.n] = { room: from.n, guest: 'Guest moved', stayId: 'bk-move', nights: 2, pax: 1, lines: [{ label: 'Séjour', amt: 600, src: 'room' }] };
+  f.setDoc([stay('bk-move', 'checked_in', TODAY, '2026-09-10', { resourceId: from.id, updatedAt: 100 })]);
+  f.api.cuStaysChanged();
+  assert.ok(st.folios[from.n], 'not moved yet: the folio stays');
+  f.api.cuStayCache().set('bk-move', stay('bk-move', 'checked_in', TODAY, '2026-09-10', { resourceId: to.id, updatedAt: 200 }));
+  f.api.cuStaysChanged();
+  assert.equal(st.folios[from.n], undefined, 'the old room has no folio left');
+  assert.equal(st.folios[to.n]?.room, to.n, 'the folio is the new room\'s: till charges and the Départ follow it');
+  assert.equal(st.folios[to.n].stayId, 'bk-move');
+  assert.equal(st.folios[to.n].lines[0].amt, 600, 'with its lines');
+  // A room that already has its own folio is never overwritten.
+  st.folios[from.n] = { room: from.n, guest: 'Walk-in', lines: [] };
+  f.api.cuStayCache().set('bk-move', stay('bk-move', 'checked_in', TODAY, '2026-09-10', { resourceId: from.id, updatedAt: 300 }));
+  f.api.cuStaysChanged();
+  assert.equal(st.folios[from.n].guest, 'Walk-in');
+  assert.equal(st.folios[to.n].stayId, 'bk-move');
+});
+
+/* B31 · « Terminée » in the dossier with 600 MAD unpaid: a 409, then « Enregistrement indisponible ». */
+test('B31 · closing a stay from its dossier with money owed asks the manager code, then sends it', async () => {
+  for (const code of ['1234', null]) {
+    const f = boot(), form = formFixture();
+    f.forms.push(form);
+    f.handlers['hx-stay-new']();
+    form.elements.status.value = 'completed';
+    f.window.__proofCode = code;
+    f.reply({ ok: false, status: 409, json: async () => ({ error: 'stay-unpaid', owedCents: 60000, linked: true }) });
+    if (code) f.reply({ ok: true, json: async () => ({ booking: stay('closed', 'completed') }) });
+    await f.api.cuSubmitStay(form, null, f.modals[0]);
+    const sent = f.requests.filter((r) => r.options.body).map((r) => JSON.parse(r.options.body));
+    assert.match(String(f.window.__proofAsked), /600/, 'the unpaid sheet shows what is owed');
+    if (code) {
+      assert.equal(sent.length, 2);
+      assert.equal(sent[1].force, true); assert.equal(sent[1].pin, '1234');
+      assert.equal(sent[1].clientRef, sent[0].clientRef, 'the same dossier is sent again');
+      assert.equal(f.modals[0].closed, 1, 'saved');
+    } else {
+      assert.equal(sent.length, 1, 'dismissed: nothing more is sent');
+      assert.match(form.error.textContent, /il reste un solde à régler/, 'and the reason is said, not « indisponible »');
+    }
+    f.assertNetwork();
+  }
+});
+
+test('B31 · Réception offers Check-out on every in-house row, early departures included', () => {
+  const f = boot();
+  const html = journal(f, [stay('early', 'checked_in', '2026-09-07', '2026-09-12')], { view: 'inhouse' });
+  assert.match(html, /data-action="hx-stay-checkout" data-arg="early"/);
+});
+
+test('B29 nits · a reservation\'s folio sits with its stay, the bell opens Réception\'s view, a charge toast keeps its centimes', async () => {
+  const f = boot();
+  const st = f.api.cuState(), room = st.rooms[Object.keys(st.rooms)[0]];
+  f.setDoc([stay('bk-in', 'checked_in', TODAY, '2026-09-10', { resourceId: room.id, updatedAt: 100, hotel: { total: 600 } })]);
+  st.folios[room.n] = { room: room.n, guest: 'Guest bk-in', stayId: 'bk-in', nights: 2, pax: 2, lines: [] };
+  const html = f.api.cuFoliosBody();
+  assert.doesNotMatch(html, /Ventes walk-in/, 'not listed as a walk-in sale');
+  assert.match(html, new RegExp('data-action="hx-folio" data-arg="' + room.n + '">Ouvrir la note'), 'its note opens from the stay row');
+  const toasts = []; f.window.Kiwi.toast = (m, o) => toasts.push(o && o.desc);
+  f.api.postCharge(room.n, 'Frais', 12.35, 'fee');
+  assert.match(toasts[0], /12,35 MAD postés/, '12,35 stays 12,35');
+  f.reply(response([]), response([]));
+  f.handlers['nav-reception'](null, 'attention');
+  assert.equal(f.api.cuReceptionSelection().view, 'attention', 'the « Départs en retard » reminder opens the late view');
+  await new Promise((r) => setImmediate(r));
 });

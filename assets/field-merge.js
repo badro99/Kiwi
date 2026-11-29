@@ -80,7 +80,11 @@
     const f = fields[k];
     return v || { at:f ? f.at : 0, id:identity(k, f ? f.at : 0, f && f.value), seen:[], deleted:!f };
   }
-  function stamp(next, previous, now) {
+  /* B3 · `observed(path)` names fields this device only copied from the server (a hotel stay
+     the server just wrote and answered with): they are recorded at the record's own time and
+     are not edits, so a later server change (the check-in 18 s after the booking, a departure)
+     merges without « Modifications simultanées » on the device that caused both. */
+  function stamp(next, previous, now, observed) {
     const out = copy(next || {}), prev = previous || {}, a = flatten(out), b = flatten(prev);
     const fields = copy(versions(out.fieldEdits ? out : prev)), previousVersions = versions(prev);
     let at = time(now) || Date.now();
@@ -90,8 +94,13 @@
         if (!fields[k]) fields[k] = copy(register(prev, b, k, previousVersions));
         continue;
       }
-      const old = register(prev, b, k, previousVersions);
-      fields[k] = { at, id:identity(k, at, [!!a[k], a[k] && a[k].value]), seen:[...new Set([...(old.seen || []), old.id])].sort(), deleted:!a[k], edited:true };
+      const old = register(prev, b, k, previousVersions), seen = [...new Set([...(old.seen || []), old.id])].sort();
+      if (observed && observed(JSON.parse(k))) {
+        const t = Math.max(a[k] ? a[k].at : 0, (+old.at || 0) + 1);
+        fields[k] = { at:t, id:identity(k, t, [!!a[k], a[k] && a[k].value]), seen, deleted:!a[k] };
+        continue;
+      }
+      fields[k] = { at, id:identity(k, at, [!!a[k], a[k] && a[k].value]), seen, deleted:!a[k], edited:true };
     }
     out.fieldEdits = { fields:pack(fields), conflicts:trimConflicts(copy((out.fieldEdits || prev.fieldEdits || {}).conflicts || [])) };
     return out;

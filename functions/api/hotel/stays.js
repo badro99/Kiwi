@@ -332,8 +332,32 @@ export function pruneReservationsDoc(doc, now = Date.now()) {
   return doc;
 }
 
+/* B29 · A guest checked in and past the departure date is still in the room until the
+ * front desk checks them out (H-716112F5, yassine, due out 9 Nov, still in house 29 Nov):
+ * staff saves, room moves and check-ins treat that room as taken for tonight and
+ * tomorrow night (until 11:00 two days from today, store time), like the public booking
+ * page since B26. The answer names the overdue stay so reception checks it out first. */
+export function overdueHold(now, zone = TZ) { const p = dateParts(now, zone); return zonedEpoch(addDays(`${p.year}-${p.month}-${p.day}`, 2), '11:00', zone); }
+function overdueInDoc(doc, roomId, startAt, endAt, ignoreId, now, zone = TZ) {
+  const hold = overdueHold(now, zone);
+  return doc.bookings.find((b) => b.id !== ignoreId && b.status === 'checked_in' && b.resourceId === roomId
+    && +b.endAt <= now && overlaps(startAt, endAt, b.startAt, Math.max(+b.endAt, hold))) || null;
+}
+async function overdueInRoom(env, merchant, doc, roomId, startAt, endAt, ignoreId, hasResTable, zone = TZ) {
+  const now = Date.now(), inDoc = overdueInDoc(doc, roomId, startAt, endAt, ignoreId, now, zone);
+  if (inDoc || !hasResTable) return inDoc ? { id: inDoc.id, code: inDoc.code || '' } : null;
+  const hold = overdueHold(now, zone);
+  const row = await env.DB.prepare(
+    "SELECT id, code FROM hotel_reservations WHERE merchant = ? AND room_id = ? AND status = 'checked_in' " +
+    "AND end_at <= ? AND start_at < ? AND ? > ? AND id != ? LIMIT 1"
+  ).bind(merchant, roomId, now, endAt, hold, startAt, ignoreId || '').first();
+  return row ? { id: row.id, code: row.code || '' } : null;
+}
+const overdueAnswer = (roomId, stay) => json({ error: 'room-overdue', roomId, stayId: stay.id, code: stay.code }, 409);
+
 function roomFree(doc, hotel, room, startAt, endAt, ignoreId, zone = TZ) {
   if (!currentRoomFree(hotel, room, startAt, endAt, zone)) return false;
+  if (overdueInDoc(doc, room.id, startAt, endAt, ignoreId, Date.now(), zone)) return false;
   return !doc.bookings.some((b) => b.id !== ignoreId && ACTIVE.has(b.status) && b.resourceId === room.id && overlaps(startAt, endAt, b.startAt, b.endAt));
 }
 
@@ -362,12 +386,13 @@ async function checkedInRoomConflict(env, merchant, doc, stay, hasResTable) {
   return !!row;
 }
 
-async function d1BusyRoomsForType(env, merchant, roomTypeId, startAt, endAt, ignoreId) {
+async function d1BusyRoomsForType(env, merchant, roomTypeId, startAt, endAt, ignoreId, zone = TZ) {
+  const now = Date.now();
   const stmt = env.DB.prepare(
     "SELECT DISTINCT room_id FROM hotel_reservations " +
-    "WHERE merchant = ? AND room_type_id = ? AND status IN ('requested','confirmed','checked_in') " +
-    "AND start_at < ? AND end_at > ? AND id != ?"
-  ).bind(merchant, roomTypeId, endAt, startAt, ignoreId || '');
+    "WHERE merchant = ? AND room_type_id = ? AND id != ? AND ((status IN ('requested','confirmed','checked_in') " +
+    "AND start_at < ? AND end_at > ?) OR (status = 'checked_in' AND end_at <= ? AND start_at < ? AND ? > ?))"
+  ).bind(merchant, roomTypeId, ignoreId || '', endAt, startAt, now, endAt, overdueHold(now, zone), startAt);
   const rows = typeof stmt.all === 'function' ? await stmt.all() : (typeof stmt.rows === 'function' ? await stmt.rows() : null);
   return new Set((rows?.results || []).map((r) => r.room_id));
 }
@@ -586,6 +611,8 @@ export async function onRequestPost({ request, env }) {
       }
       if (next === 'checked_in') {
         try {
+          const overdue = await overdueInRoom(env, merchant, doc, old.resourceId, old.startAt, old.endAt, old.id, hasResTable, zone);
+          if (overdue) return overdueAnswer(old.resourceId, overdue);
           if (await checkedInRoomConflict(env, merchant, doc, old, hasResTable)) {
             return json({ error: 'room-occupied', roomId: old.resourceId }, 409);
           }
@@ -706,6 +733,13 @@ export async function onRequestPost({ request, env }) {
     }
 
     let room = null;
+    // An asked room still held by an overdue in-house guest: say who, not just « taken ».
+    if (askedRoom && (!old || old.resourceId !== askedRoom || old.startAt !== startAt || old.endAt !== endAt)) {
+      let overdue = null;
+      try { overdue = await overdueInRoom(env, merchant, doc, askedRoom, startAt, endAt, existingId, hasResTable, zone); }
+      catch (_) { return json({ error: 'service-unavailable' }, 503); }
+      if (overdue) return overdueAnswer(askedRoom, overdue);
+    }
     if (hasResTable) {
       if (askedRoom) {
         const candidate = hotel.rooms.find((r) => r.id === askedRoom && r.typeId === typeId && currentRoomFree(hotel, r, startAt, endAt, zone) && roomFree(doc, hotel, r, startAt, endAt, existingId, zone));
@@ -721,7 +755,7 @@ export async function onRequestPost({ request, env }) {
       } else {
         let busyRooms = new Set();
         try {
-          busyRooms = await d1BusyRoomsForType(env, merchant, typeId, startAt, endAt, existingId);
+          busyRooms = await d1BusyRoomsForType(env, merchant, typeId, startAt, endAt, existingId, zone);
         } catch (_) {
           return json({ error: 'service-unavailable' }, 503);
         }

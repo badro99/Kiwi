@@ -122,7 +122,7 @@
     cuAllStays().forEach((b) => {
       const h = b && b.hotel;
       if (!h || h.dayUse === true || !['confirmed', 'checked_in'].includes(b.status)) return;
-      if (h.checkIn <= today && today < h.checkOut) { sold++; if (b.resourceId) covered.add(b.resourceId); }
+      if ((h.checkIn <= today && today < h.checkOut) || (b.status === 'checked_in' && h.checkOut < today && !covered.has(b.resourceId))) { sold++; if (b.resourceId) covered.add(b.resourceId); }
     });
     rooms.forEach((r) => { if (r.status === 'occ' && !covered.has(r.id)) sold++; });
     return { sold, total: rooms.length, known: cuStaysKnown() };
@@ -131,6 +131,11 @@
    * le plan, mais ne passent pas par lui : une réservation prise, un départ
    * encaissé doivent les atteindre sans recharger la page. */
   function cuStaysChanged() {
+    // B30 · a guest moved while in house takes the folio along: till charges, the add-charge sheet and the folio's Départ follow the room.
+    try { if (isCustomHotel()) { const st = cuState(), stays = cuAllStays(), rooms = Object.values(st.rooms || {}); let moved = false;
+      for (const [n, f] of Object.entries(st.folios || {})) { const b = f && f.stayId ? stays.get(f.stayId) : null, to = b && b.status === 'checked_in' && rooms.find((r) => r.id === b.resourceId);
+        if (to && String(to.n) !== n && !st.folios[to.n]) { st.folios[to.n] = { ...f, room: to.n, updatedAt: cuStamp() }; delete st.folios[n]; moved = true; } }
+      if (moved) cuSave(st); } } catch (_) {}
     try { window.dispatchEvent(new CustomEvent('kiwi-hotel-stays-changed')); } catch (_) {}
   }
   /* Ménage vu de l'Accueil : mêmes règles que le plan (cuRoomStatus), donc le

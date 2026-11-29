@@ -128,6 +128,7 @@ function boot({ type = 'hotel', read = true, stays = null, at = null, rooms = nu
   assert.equal(JSON.stringify(desk.toClean.map((x) => x.b.resourceId + ':' + x.when)), '["room:202:tomorrow"]', 'a dirty room with an arrival tomorrow is flagged');
   assert.equal(desk.noShow.length, 0, 'arrivals are not « missed » in the morning');
   assert.match(morning.window.KiwiHotelLive.bellHtml(), /Départs en retard · 1[\s\S]*Départs du jour · 1[\s\S]*À nettoyer avant une arrivée · 1[\s\S]*Ch\. 202 \(demain\)/, 'the bell lists the day');
+  assert.match(morning.window.KiwiHotelLive.bellHtml(), /data-action="nav-reception" data-arg="attention"[^>]*>[\s\S]*?Départs en retard/, 'the late reminder opens Réception on its late view');
   assert.equal(morning.toasts.length, 1, 'the late departure is announced once');
   assert.match(morning.toasts[0].desc, /Ch\. 206 Dupont/);
 

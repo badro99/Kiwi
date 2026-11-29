@@ -402,7 +402,10 @@
     doc = normalize(doc);
     if (window.KiwiFieldMerge) {
       var current = get();
-      doc = normalize(window.KiwiFieldMerge.merge(window.KiwiFieldMerge.stamp(doc, base || current), current));
+      // B3 · a hotel stay is written by /api/hotel/stays: the copy kept here is what the server answered, not an edit.
+      var stays = {}; doc.bookings.forEach(function (b) { if (b.hotel) stays[b.id] = 1; });
+      var observed = function (path) { return path[0] === 'bookings' && !!path[1] && stays[path[1].id] === 1; };
+      doc = normalize(window.KiwiFieldMerge.merge(window.KiwiFieldMerge.stamp(doc, base || current, 0, observed), current));
       window.KiwiFieldMerge.notice(doc);
     }
     if (S()) S().set(doc, venueId());
@@ -524,7 +527,7 @@
      relit le serveur toutes les 30 s ; ailleurs, rien. */
   /* B23 · la réception hôtel (toutes ses pages, pas seulement celle-ci) relit les réservations
      et annonce les réservations en ligne : assets/hotel-live.js, chargé sans balise de plus. */
-  try { import('/assets/hotel-live.js?v=5').catch(function () {}); } catch (_) {}
+  try { import('/assets/hotel-live.js?v=6').catch(function () {}); } catch (_) {}
   var pollTimer = null;
   function schedulePull() {
     clearTimeout(pollTimer);

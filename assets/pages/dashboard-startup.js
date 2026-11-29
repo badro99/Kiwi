@@ -76,10 +76,10 @@
     'assets/design-2026.js?v=2',
     'assets/design-vexel-layout.js?v=2104',
     'assets/liquid-glass.js?v=1',
-    'assets/hotel-language.js?v=15',
+    'assets/hotel-language.js?v=16',
     'assets/hotel-housekeeping.js?v=1',
-    'assets/hotel/model.js?v=11',
-    'assets/hotel.js?v=101',
+    'assets/hotel/model.js?v=12',
+    'assets/hotel.js?v=102',
     'assets/agent-doc-followup.js?v=2',
   ];
   if (document.readyState !== 'loading') throw new Error('Dashboard startup requires the HTML parser');

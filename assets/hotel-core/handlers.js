@@ -56,8 +56,8 @@
      * even before its venue type has caught up (KiwiEnv.isReal). Its seed
      * data stays French; every surface a real hotel sees reads tx(). */
     const cu = () => isCustomHotel() || !!window.KiwiEnv?.isReal?.();
-    handlers['nav-reception'] = () => cu()
-      ? (page('reception', () => tx('Réception'), () => vName() + ' · ' + tx('arrivées, départs et dossiers en maison'), cuReceptionBody), cuRefreshReception())
+    handlers['nav-reception'] = (el, arg) => cu()
+      ? ((['attention', 'departures'].includes(arg) && Object.assign(cuReceptionSelection(), { view: arg, date: '' })), page('reception', () => tx('Réception'), () => vName() + ' · ' + tx('arrivées, départs et dossiers en maison'), cuReceptionBody), cuRefreshReception())
       : page('reception', () => tx('Réception'), 'Riad Yasmina · Médina, Marrakech · arrivées, départs, walk-ins, en un geste', receptionBody);
     handlers['nav-chambres'] = () => cu()
       ? page('chambres', () => tx('Plan des chambres'), () => roomCountLabel() + ' · ' + tx('toucher une chambre libre la vend en walk-in'), cuRackBody)

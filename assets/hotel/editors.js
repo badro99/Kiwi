@@ -831,7 +831,7 @@ async function cuLoadPerformance(force) {
 
 function cuFoliosBody() {
     cuWarmStays();
-    const fl = Object.values(F());
+    const fl = Object.values(F()).filter((f) => !(f.stayId && cuAllStays().get(f.stayId)?.status === 'checked_in'));
     /* Les séjours en maison : leur note est le dossier (nuits, formule repas,
      * consommations postées sur la chambre depuis une caisse). La page ne
      * listait que les « folios » du document des chambres, c'est-à-dire les
@@ -850,7 +850,7 @@ function cuFoliosBody() {
         <span class="tm">${room ? tx('Ch. {n}', { n: esc(room.n) }) : tx('Sans chambre')}</span>
         <div class="who"><b>${esc(b.customer?.name || tx('Voyageur'))}</b><div class="sub">${esc(cuDay(b.hotel.checkIn))}${hxTo()}${esc(cuDay(b.hotel.checkOut))} · ${b.hotel.dayUse ? tx('day-use') : txn(nights, 'nuit')} · ${txn(b.partySize || 1, 'personne')}</div></div>
         <span style="font-family:var(--mono);font-weight:600;">${MAD(+b.hotel.total || 0)}</span>
-        <button class="hx-btn ghost" data-action="hx-dossier" data-arg="${esc(b.id)}">${tx('Ouvrir le dossier')}</button>
+        ${(() => { const f = Object.values(F()).find((x) => x.stayId === b.id); return f ? `<button class="hx-btn atlas" data-action="hx-folio" data-arg="${f.room}">${tx('Ouvrir la note')}</button>` : ''; })()}<button class="hx-btn ghost" data-action="hx-dossier" data-arg="${esc(b.id)}">${tx('Ouvrir le dossier')}</button>
       </div>`;
     }).join('');
     const rows = fl.map((f) => `
@@ -1364,11 +1364,16 @@ async function cuSubmitStay(form, booking, modal) {
     form.__hxSubmitting = true; submit.disabled = true; error.textContent = '';
     const stayScope = cuStayScope(), cache = cuStayCache();
     try {
-      const res = await cuEditorRequest('/api/hotel/stays', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      const body = await res.json().catch(() => ({}));
+      const send = async (extra) => await cuEditorRequest('/api/hotel/stays', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, ...extra }) });
+      let res = await send({}), body = await res.json().catch(() => ({}));
+      // B31 · « Terminée » with money owed asks the manager code here too, as on Réception and the folio.
+      const code = res.status === 409 && body.error === 'stay-unpaid' ? await (await import('./checkout-proof.mjs')).checkoutProof(K(), tx, cuDraftMoney(body.owedCents)) : null;
+      if (code !== null) { if (stayScope !== cuStayScope()) return; res = await send({ force: true, pin: code }); body = await res.json().catch(() => ({})); }
       if (!res.ok || !body.booking) {
         const messages = {
           'room-unavailable': tx('Cette chambre vient d’être prise sur ces dates. Choisissez-en une autre.'),
+          'room-overdue': tx('Le client {code} est toujours en chambre (départ dépassé). Enregistrez son départ avant d’y installer un autre séjour.', { code: body.code || '' }), 'stay-unpaid': tx('Départ non enregistré : il reste un solde à régler. Encaissez-le sur la note, ou confirmez avec un code manager.'),
+          ...Object.fromEntries(['owner-required', 'manager-required', 'forbidden-till', 'shift-expired'].map((k) => [k, tx('Code manager refusé ou vérification indisponible.')])),
           'room-type-not-found': tx('La catégorie choisie ne peut pas accueillir {n} personnes. Ajustez le nombre d’occupants ou changez de catégorie.', { n: partySize, c: txn(partySize, 'personne') }),
           'duplicate-reference': tx('Cette référence OTA existe déjà.'),
           'invalid-dates': tx('Les dates du séjour sont invalides.'),
