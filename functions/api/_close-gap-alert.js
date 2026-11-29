@@ -58,12 +58,10 @@ export function gapMessage(lang, ev) {
 
 async function ownerDevices(env, merchant) {
   const base = "FROM push_tokens WHERE merchant = ? AND role = 'dashboard' AND platform = 'ios'";
+  // push_tokens.lang is in prod since migration 0002: no column fallback.
   try {
     return (await env.DB.prepare(`SELECT token, lang ${base}`).bind(merchant).all()).results || [];
-  } catch (err) {
-    if (!/no such column/i.test(String(err && err.message))) return [];
-    try { return (await env.DB.prepare(`SELECT token ${base}`).bind(merchant).all()).results || []; } catch (_) { return []; }
-  }
+  } catch (_) { return []; }
 }
 
 /* L'adresse du propriétaire : le registre d'abord (merchant_config.account_id),

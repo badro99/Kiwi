@@ -150,6 +150,9 @@ const sessions = {
       await page.waitForFunction(() => window.KiwiClients?.refusedRedemptions?.().some((e) => e.clientId === 'matrix-client'), { timeout: 20000 });
       await nav(page, '[data-action="clients-directory"]');
       const row = await page.waitForSelector('tr[data-cd-id="matrix-client"]', { visible: true, timeout: 15000 });
+      // On a phone the Carnet / Fidélisation switch puts the first row under the
+      // bottom capsule bar: bring it to the middle first, as a person scrolls.
+      await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
       await row.click();
       const region = '[data-i18n="clients.rewardRefused"]';
       const refusal = await page.waitForSelector(region, { visible: true, timeout: 15000 });
