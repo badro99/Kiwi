@@ -202,12 +202,12 @@
     if (live && live.merchant === opts.merchant && live.root.isConnected && panel.contains(live.root)) return live.refresh(opts);
     const tr = text => (opts.tr ? opts.tr(text) : text);
     const name = id => (opts.customerName ? opts.customerName(id) : id) || id;
-    panel.innerHTML = `<div class="kiwi-retail-balances"><header class="krb-head">
+    panel.innerHTML = `<div class="kiwi-retail-balances"><header class="krb-head"><div class="krb-titles">
       <span class="krb-eyebrow">PAIEMENTS ÉCHELONNÉS</span><h1>Acomptes</h1>
       <p>Retrouvez une cliente et encaissez ce qu’elle doit. Chaque paiement compte le jour où il est reçu.</p>
-      </header><label class="krb-search"><span>Cliente ou numéro de ticket</span>
-        <input type="search" aria-label="Chercher une cliente ou un ticket"
-          placeholder="Chercher une cliente ou un ticket…"></label>
+      </div><div class="krb-total" data-krb-total hidden></div></header><label class="krb-search"><span>Cliente ou numéro de ticket</span>
+        <span class="krb-field"><i data-icon="search"></i><input type="search" aria-label="Chercher une cliente ou un ticket"
+          placeholder="Chercher une cliente ou un ticket…"></span></label>
       <div class="krb-list" data-retail-balance-list role="list"></div></div>`;
     const input = panel.querySelector('input');
     const target = panel.querySelector('[data-retail-balance-list]');
@@ -241,7 +241,21 @@
         || group.rows.some(row => String(row.ticketRef).toLowerCase().includes(needle)));
       target.replaceChildren();
       if (status && status !== 'ok') target.appendChild(note('krb-empty krb-stale', 'Notes du serveur indisponibles : seules les notes de cet appareil sont affichées.'));
-      if (!shown.length) target.appendChild(note('krb-empty', 'Aucune note ouverte pour cette recherche.'));
+      const total = panel.querySelector('[data-krb-total]');
+      if (total) {
+        total.hidden = !groups.length;
+        const sum = groups.reduce((acc, group) => acc + group.dueCents, 0);
+        total.replaceChildren(el('span', '', tr('Reste à encaisser')), el('b', '', mad(sum) + ' MAD'),
+          el('small', '', tr(groups.length > 1 ? `${groups.length} clientes` : `${groups.length} cliente`)));
+      }
+      if (search) search.hidden = !groups.length && !needle;
+      if (!groups.length) {
+        const empty = note('krb-empty krb-none', '');
+        const mark = el('span', 'krb-none-mark'); const glyph = el('i'); glyph.dataset.icon = 'payments'; mark.appendChild(glyph);
+        empty.append(mark, el('strong', '', tr('Aucune note ouverte')),
+          el('span', '', tr('Quand une cliente laisse un reste à payer à la caisse, sa note s’ouvre ici.')));
+        target.appendChild(empty);
+      } else if (!shown.length) target.appendChild(note('krb-empty', 'Aucune note ouverte pour cette recherche.'));
       for (const group of shown) {
         const button = el('button', 'krb-card'); button.type = 'button';
         const count = group.rows.length;
