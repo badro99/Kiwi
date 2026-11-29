@@ -275,7 +275,7 @@
           kind: l.kind || '', formulaUid: l.formulaUid || '', slotLabel: l.slotLabel || '', formulaName: l.formulaName || '',
           formulaExtra: l.kind === 'formula-part' ? Math.max(0, +l.formulaExtra || 0) : 0,
           note: [formulaNote, ownVisuals.length ? '' : l.options, l.note].filter(Boolean).join(' · '),
-          visuals: ownVisuals.slice(),
+          visuals: ownVisuals.slice(), cmt: String(l.note || '').trim(),
           /* Le poste porté PAR LA LIGNE gagne (figé à l'envoi par kitchen-relay.js) ; le repli
              par nom reste pour le téléphone, qui n'a jamais porté de poste. */
           stations: [(l.station && kdsStations().some(s => s.id === l.station))

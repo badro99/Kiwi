@@ -33,7 +33,7 @@
           : '';
         const ownVisuals = optVisuals(l.opts);
         return {
-          q: l.qty, n: l.name, p: l.price,
+          q: l.qty, n: l.name, p: l.price, cmt: (l.note || '').trim(),
           note: [formulaTag, (l.note || '').trim()].filter(Boolean).join(' · '),
           paperNote: parent ? [formulaTag, kitchenNote(l)].filter(Boolean).join(' · ') : kitchenNote(l),
           visuals: ownVisuals, kind: l.kind || '',
@@ -1231,8 +1231,8 @@
       const visualText = (it) => (Array.isArray(it.visuals) ? it.visuals : [])
         .map(v => v && (v.name || v.label || v.cn)).filter(Boolean).join(' · ');
       const withoutFormulaTag = (value) => String(value || '')
-        .replace(/^\s*\[[^\]]*\]\s*(?:·\s*)?/, '').trim();
-
+        .replace(/^\s*\[[^\]]*\]\s*(?:·\s*)?/, '').trim(); /* le commentaire libre du plat, entre guillemets : la cuisine ne le prend pas pour une option */
+      const quoted = (text, it) => { const c = String((it && it.cmt) || '').trim(), i = c ? text.lastIndexOf(c) : -1; return i < 0 ? text : text.slice(0, i) + '"' + c + '"' + text.slice(i + c.length); };
       /* A formula parent is sometimes the actual dish while its components
          are optional, or routed to another station. It must remain printable
          on its own station; otherwise it exists on the final receipt but no
@@ -1247,8 +1247,8 @@
         out.push({
           qty: parent.q,
           name: parent.formulaName || parent.n,
-          note: [parentVisual, parentVisual ? parent.note : (parent.paperNote || parent.note)]
-            .filter(Boolean).join(' · '),
+          note: quoted([parentVisual, parentVisual ? parent.note : (parent.paperNote || parent.note)]
+            .filter(Boolean).join(' · '), parent),
         });
       });
 
@@ -1269,7 +1269,7 @@
               qty: (parent && parent.q) || it.q || 1,
               name: (parent && (parent.formulaName || parent.n))
                 || it.formulaName || 'Formule',
-              note: parent ? String((parentVisual ? parent.note : (parent.paperNote || parent.note)) || '').trim() : '',
+              note: parent ? quoted(String((parentVisual ? parent.note : (parent.paperNote || parent.note)) || '').trim(), parent) : '',
               formulaChoices: parentVisual ? parentVisual.split(' · ').map(name => ({ name, note: '' })) : [],
             };
             grouped.set(it.formulaUid, formula);
@@ -1278,12 +1278,12 @@
           const choiceVisual = visualText(it);
           const rawDetail = withoutFormulaTag(choiceVisual ? it.note : (it.paperNote || it.note));
           const detail = [choiceVisual, rawDetail].filter(Boolean).join(' · ');
-          if (it.n) formula.formulaChoices.push({ name: it.n, note: detail });
+          if (it.n) formula.formulaChoices.push({ name: it.n, note: quoted(detail, it) });
           return;
         }
         const visualNote = visualText(it);
         out.push({ qty: it.q, name: it.n,
-          note: [visualNote, visualNote ? it.note : (it.paperNote || it.note)].filter(Boolean).join(' · ') });
+          note: quoted([visualNote, visualNote ? it.note : (it.paperNote || it.note)].filter(Boolean).join(' · '), it) });
       });
       return out;
     }
@@ -2454,7 +2454,7 @@
           kind: l.kind || '', formulaUid: l.formulaUid || '', slotLabel: l.slotLabel || '', formulaName: l.formulaName || '',
           formulaExtra: l.kind === 'formula-part' ? Math.max(0, +l.formulaExtra || 0) : 0,
           note: [formulaNote, ownVisuals.length ? '' : l.options, l.note].filter(Boolean).join(' · '),
-          visuals: ownVisuals.slice(),
+          visuals: ownVisuals.slice(), cmt: String(l.note || '').trim(),
           /* Le poste porté PAR LA LIGNE gagne (figé à l'envoi par kitchen-relay.js) ; le repli
              par nom reste pour le téléphone, qui n'a jamais porté de poste. */
           stations: [(l.station && kdsStations().some(s => s.id === l.station))

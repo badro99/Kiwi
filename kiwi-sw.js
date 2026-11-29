@@ -174,7 +174,7 @@ var SHELL = [
   '/assets/caisse/table-settlement.js?v=3',
   '/assets/caisse-accounting.js?v=56',
   '/assets/caisse-floor.js?v=32',
-  '/assets/caisse-kitchen.js?v=57',
+  '/assets/caisse-kitchen.js?v=58',
   '/assets/caisse/receipts.js?v=10',
   '/assets/caisse/closing.js?v=2',
   '/assets/caisse/delivery.js?v=20', '/assets/caisse/counter-flow.js?v=8', '/assets/caisse/courses.js?v=4', '/assets/kitchen-table-void.js?v=1', '/assets/caisse-cash-recovery.js?v=1', '/assets/caisse-cash-refund.js?v=2',

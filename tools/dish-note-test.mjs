@@ -64,6 +64,19 @@ ok('the kitchen ticket prints each comment under its own dish', () => {
   assert.ok(at('sans oignon') > at('Tajine') && at('sans oignon') < at('Burger'), 'sans oignon sits under the first tajine');
   assert.ok(at('bien cuit') > at('Burger'), 'bien cuit sits under the burger');
 });
+ok('the paper ticket puts the free comment in quotes, options stay bare', () => {
+  const src = read('assets/caisse-kitchen/kitchen-paper.js'), start = src.indexOf('function kitchenPaperItems(');
+  let depth = 0, end = src.indexOf('{', start);
+  for (; end < src.length; end++) { if (src[end] === '{') depth++; if (src[end] === '}' && --depth === 0) break; }
+  const paper = new Function('return (' + src.slice(start, end + 1) + ');')();
+  const out = paper([
+    { q: 1, n: 'Harira', note: 'sans coriandre', paperNote: 'sans coriandre', cmt: 'sans coriandre' },
+    { q: 1, n: 'Burger', note: 'sans sel', paperNote: 'Bien cuit · sans sel', visuals: [{ name: 'Bien cuit' }], cmt: 'sans sel' },
+    { q: 1, n: 'Café', note: 'Lait végétal', visuals: [], cmt: '' },
+    { q: 1, n: 'Thé', note: 'Menthe · bien chaud', cmt: 'bien chaud' }], 'k', 'k');
+  assert.deepEqual(out.map((i) => i.note), ['"sans coriandre"', 'Bien cuit · "sans sel"', 'Lait végétal', 'Menthe · "bien chaud"']);
+  for (const f of ['send-from-floor', 'orderpro-ingest']) assert.match(read('assets/caisse-kitchen/' + f + '.js'), /cmt: /, f + ' carries the free comment');
+});
 ok('the 2027 bill offers « Commentaire du plat » on a dish not yet sent', () => {
   const frame = read('assets/caisse/till-frame.js'), kit = read('assets/kit/till.js');
   assert.match(frame, /comment: sent \|\| l\.kind === 'formula-part' \? null : \{ label:/);
