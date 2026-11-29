@@ -260,8 +260,8 @@
     "sha": "690e7d77e134c697"
   },
   "assets/caisse-kitchen.js": {
-    "v": "53",
-    "sha": "37b88d1f086fc008"
+    "v": "55",
+    "sha": "f0e09f1157bd2eda"
   },
   "assets/caisse-lang.js": {
     "v": "203",
@@ -410,6 +410,10 @@
   "assets/caisse/table-settlement.js": {
     "v": "3",
     "sha": "13157a739a91bf8b"
+  },
+  "assets/caisse/table-void.js": {
+    "v": "1",
+    "sha": "407d6102a9d63085"
   },
   "assets/caisse/till-frame.js": {
     "v": "38",

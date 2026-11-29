@@ -97,6 +97,59 @@ console.log('\n■ Seulement quand l’annulation est faite');
   ok(at('const voidRequestId = line.cancelRequestId;') > 0 && at('const voidRequestId = line.cancelRequestId;') < at('currentOrder().patchLine(line, {}, ["cancelRequestId"]);\n          toast(`${line.name} annulé en cuisine`)'), 'keyed by the request id, read before it is cleared');
 }
 
+console.log('\n■ Une table entière annulée');
+/* Pasta Corner, 29 nov. 2026 : deux tables annulées à la caisse (tickets #130,
+ * #131). Le serveur a bien rejeté les tickets et la caisse a dit « cuisine
+ * prévenue », mais la cuisine au papier n'a rien reçu : seul l'écran était
+ * prévenu. On joue le vrai cancelSentTable avec la caisse autour. */
+{
+  const src = 'async ' + extractFunction(caisse, 'cancelSentTable');
+  const make = ({ refuse = false } = {}) => {
+    const posts = [];
+    const table = {
+      6: [
+        { id: 'it_26', uid: 'ln1', name: 'Prépare ton Plat', qty: 1, price: 81, kind: 'formula', formulaUid: 'f6', formulaName: 'Prépare ton Plat', sent: true, station: 'kitchen' },
+        { id: 'it_8', uid: 'ln2', name: 'Pappardelle', qty: 1, price: 0, kind: 'formula-part', formulaUid: 'f6', formulaName: 'Prépare ton Plat', slotLabel: 'Pâtes', sent: true, station: 'kitchen' },
+        { id: 'coca', uid: 'ln3', name: 'Coca-Cola', qty: 1, price: 15, sent: true, station: 'bar' },
+        { id: 'tira', uid: 'ln4', name: 'Tiramisu', qty: 1, price: 30, station: 'kitchen' },
+      ],
+    };
+    Object.assign(ctx, {
+      tableOrders: table, kdsOrders: [], tables: { 6: { id: 6 } }, orders: { 6: {} }, tableSplits: new Map(), opTickets: new Map(),
+      selectedId: null, kdsEl: { classList: { contains: () => false } },
+      phoneSessionOf: () => 'ses-table6', tableSentCount: (id) => (table[id] || []).reduce((s, l) => s + (l.sent ? l.qty : 0), 0),
+      canonicalOrdersForTable: () => [], cancelOpenTable: () => {}, currentMerchantSlug: () => 'pasta-corner',
+      postCaisseCancellation: async (body) => { posts.push(body); if (refuse) throw new Error('table-operation-conflict'); return { ok: true }; },
+      retireRejectedKitchenTicket: () => {}, updateKdsCount: () => {}, kdsPaint: () => {},
+      currentOrder: () => ({ removeTable: (id) => { delete table[id]; } }),
+      tableSettlement: () => ({ project: () => {} }), resetTableTimer: () => {}, releasePhoneTable: () => {},
+      persistShift: () => {}, publishServiceFloor: () => {}, refreshTableNode: () => {}, backToSalle: () => {},
+      courseMenuOn: () => false,
+    });
+    vm.runInContext(src, ctx);
+    vm.runInContext(extractFunction(fs.readFileSync(path.join(ROOT, 'assets/caisse/table-void.js'), 'utf8'), 'printTableVoid'), ctx);
+    return posts;
+  };
+  jobs.length = 0;
+  const posts = make();
+  await ctx.cancelSentTable('6', { actorProof: 'proof' });
+  ok(posts.length === 1 && posts[0].cancelTable.expectedSession === 'ses-table6', 'the table is cancelled on the server first');
+  const byStation = Object.fromEntries((jobs[0]?.plan || []).map((j) => [j.station, j]));
+  ok(jobs.length === 1 && byStation.kitchen && byStation.bar, 'one ANNULÉ slip per station that received the table');
+  ok(byStation.kitchen.payload.title === 'ANNULÉ · CUISINE' && byStation.kitchen.payload.table === 'Table 6', 'the kitchen slip says ANNULÉ and the table');
+  ok(byStation.kitchen.payload.items.map((i) => i.name).join() === 'Prépare ton Plat'
+    && byStation.kitchen.payload.items[0].formulaChoices.map((c) => c.name).join() === 'Pappardelle', 'the plate with its choices, so the cook finds the right ticket');
+  ok(byStation.bar.payload.items.map((i) => i.name).join() === 'Coca-Cola', 'the bar is told about its drink');
+  ok(!JSON.stringify(jobs[0].plan).includes('Tiramisu'), 'what never left for the kitchen is not printed');
+  ok(byStation.kitchen.id === 'void-table-ses-table6:kitchen' && jobs[0].opts.force === false, 'keyed by the visit: a replay prints once');
+
+  jobs.length = 0;
+  make({ refuse: true });
+  let threw = false;
+  try { await ctx.cancelSentTable('6', { actorProof: 'proof' }); } catch (_) { threw = true; }
+  ok(threw && jobs.length === 0, 'a cancellation the server refused prints nothing');
+}
+
 console.log('\n■ Sur le papier');
 {
   const w = {};
