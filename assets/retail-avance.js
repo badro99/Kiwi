@@ -265,7 +265,7 @@ function injectCss() {
   const css = document.createElement('style');
   css.textContent = `
 .kav-veil{position:fixed;inset:0;z-index:2147483000;background:rgba(10,15,13,.42);display:flex;align-items:center;justify-content:center;padding:16px}
-.kav-sheet{background:var(--paper,#F7F5F0);color:var(--ink,#0A0F0D);border-radius:18px;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px;box-shadow:0 18px 48px rgba(0,0,0,.22);font:inherit}
+.kav-sheet{background:var(--k-bg,var(--paper,#F7F5F0));color:var(--k-ink-1,var(--ink,#0A0F0D));border-radius:var(--k-r-4,24px);width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:28px;box-shadow:0 18px 48px rgba(0,0,0,.22);font:inherit}
 .kav-sheet h3{margin:0 0 4px;font-size:19px;font-weight:600}
 .kav-sub{margin:0 0 14px;font-size:13px;opacity:.72;line-height:1.45}
 .kav-card{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;border:1px solid rgba(10,15,13,.12);background:transparent;color:inherit;border-radius:12px;padding:12px 14px;margin:0 0 8px;font:inherit;cursor:pointer}
@@ -281,8 +281,7 @@ function injectCss() {
 .kav-btn{border:0;border-radius:999px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer;background:rgba(10,15,13,.07);color:inherit}
 .kav-btn.primary{background:var(--atlas,#0B6E4F);color:var(--paper,#F7F5F0)}
 .kav-btn:disabled{opacity:.45;cursor:not-allowed}
-.kav-empty{padding:18px 4px;opacity:.7;font-size:14px}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .kav-sheet{background:#141a17;color:#EDEBE6}}
+.kav-empty{margin:0;padding:28px 16px;border-radius:16px;background:var(--k-surface-1,rgba(10,15,13,.04));text-align:center;opacity:.8;font-size:14px}
 :root[data-theme="dark"] .kav-sheet{background:#141a17;color:#EDEBE6}
 `;
   document.head.appendChild(css);
@@ -306,8 +305,10 @@ export async function openAvanceRestock(d) {
   (d.root || document.body).appendChild(veil);
   let scanFn = null;
   const stopScan = () => { if (scanFn && d.disarmScan) d.disarmScan(scanFn); scanFn = null; };
-  const close = () => { stopScan(); veil.remove(); if (d.refresh) d.refresh(); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  const close = () => { stopScan(); document.removeEventListener('keydown', onKey); veil.remove(); if (d.refresh) d.refresh(); };
   veil.addEventListener('click', (e) => { if (e.target === veil) close(); });
+  document.addEventListener('keydown', onKey);
 
   /* D'abord, finir une remise en stock interrompue (réponse perdue, caisse rechargée). */
   async function resume() {

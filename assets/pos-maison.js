@@ -1,9 +1,9 @@
-import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=219';
-import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=6';
+import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=224';
+import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=7';
 import { rewardDiscount as loyaltyRewardDiscount } from './loyalty-rules.js?v=18'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6';
 import { tillNow } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3';
-import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=219';
-import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=219';
+import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=224';
+import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=224';
 import { zIsDelivery, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals } from './pos-boutique/z-split.js?v=10'; import { mzLivraisons } from './pos-maison/delivery.js?v=29'; import { relancesView } from './pos-boutique/relances.js?v=15';
 import { mzKitRail, mzKitRailPaint, mzKitReady, mzKitFloat } from './pos-maison/kit-2027.js?v=17'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=8'; import { mzSettle } from './pos-maison/catalog-settle.js?v=1'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2';
 import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsideWindow } from './pos-boutique/return-window.js?v=11';
@@ -307,21 +307,21 @@ import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsid
   /* ───────────────────────── ventes du jour (seed, mi-journée) ──────────── */
   const NOW = Date.now();
   const mkLine = (pid, size, color, qty, remise) => {
-    const p = P[pid];
+    const p = P[pid] || { diffuseur_oranger: { name: 'Diffuseur Fleur d’Oranger Tanger', price: 480 }, coupes_dessert: { name: 'Coupes à dessert dorées', price: 75 }, fes_bleu_service: { name: 'Service 18 pièces Fès Bleu', price: 1450 }, verres_beldi_set: { name: 'Verres soufflés Beldi (Set de 6)', price: 140 }, vase_majorelle: { name: 'Vase céramique émaillée 35cm', price: 650 }, carafe_beldi: { name: 'Carafe soufflée Beldi 1.5L', price: 120 }, plateau_martcle: { name: 'Plateau laiton martelé main', price: 420 } }[pid.slice(3)];
     const rem = remise || 0;
-    return { pid, size, color, qty, remise: rem, unit: shelf(p.price * (100 - rem) / 100), returned: false, note: '' };
+    return { pid, name: p.name, size, color, qty, remise: rem, unit: shelf(p.price * (100 - rem) / 100), returned: false, note: '' };
   };
   const SALES = IS_DEMO ? [
     { id: '1207', at: new Date(NOW - 24 * MIN),  clientId: 'c4', by: 'Rania', kind: 'vente', methods: 'espèces',
-      lines: [mkLine('caftan_ete', 'S', 'ivoire', 1), mkLine('broche_perles', 'TU', 'argent', 1)] },
+      lines: [mkLine('mz_diffuseur_oranger', 'TU', 'unique', 1), mkLine('mz_coupes_dessert', 'TU', 'unique', 2)] },
     { id: '1206', at: new Date(NOW - 57 * MIN),  clientId: 'c3', by: 'Aicha', kind: 'vente', methods: 'carte',
-      lines: [mkLine('takchita_sultane', 'M', 'dore', 1, 10)] },
+      lines: [mkLine('mz_fes_bleu_service', 'TU', 'unique', 1, 10)] },
     { id: '1205', at: new Date(NOW - 96 * MIN),  clientId: null, by: 'Aicha', kind: 'vente', methods: 'espèces',
-      lines: [mkLine('cabas_berbere', 'TU', 'terracotta', 1)] },
+      lines: [mkLine('mz_verres_beldi_set', 'TU', 'unique', 1)] },
     { id: '1204', at: new Date(NOW - 135 * MIN), clientId: 'c2', by: 'Salma', kind: 'vente', methods: 'carte',
-      lines: [mkLine('babouche_brodee', '38', 'rose', 1), mkLine('foulard_soie', 'TU', 'safran', 1)] },
+      lines: [mkLine('mz_vase_majorelle', 'TU', 'unique', 1), mkLine('mz_carafe_beldi', 'TU', 'unique', 1)] },
     { id: '1203', at: new Date(NOW - 170 * MIN), clientId: null, by: 'Rania', kind: 'vente', methods: 'espèces',
-      lines: [mkLine('babouche_homme', '42', 'camel', 1)] },
+      lines: [mkLine('mz_plateau_martcle', 'TU', 'unique', 1)] },
   ] : [];
   SALES.forEach((s) => { s.total = s.lines.reduce((t, l) => t + l.unit * l.qty, 0); });
   /* Jamais une vente sortie des livres : elle a disparu des écrans, mais un

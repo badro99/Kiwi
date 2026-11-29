@@ -212,7 +212,7 @@
          de « lundi 27 juillet 2026 » écrit juste avant. On garde le champ (c'est
          lui qui ouvre le calendrier du système) mais on le réduit à son icône :
          la date lisible est déjà là, deux fois c'était une de trop. */
-      '.kdr-spacer{flex:1;min-width:8px}',
+      '.kdr-spacer{flex:1;min-width:8px}.kdr-nav>.kmr-month-btn:last-child{margin-inline-start:auto}',
       '.kdr-chip{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:5px 11px;border-radius:999px;white-space:nowrap}',
       '.kdr-chip.is-closed{background:color-mix(in srgb,var(--atlas) 13%,transparent);color:var(--atlas)}',
       '.kdr-chip.is-live{background:color-mix(in srgb,var(--mint) 30%,transparent);color:var(--riad)}',

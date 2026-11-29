@@ -48,7 +48,7 @@
     'assets/month-report.js?v=18',
     'assets/day-report-export.js?v=31',
     'assets/day-report-conflicts.js?v=2',
-    'assets/day-report-dash.js?v=55',
+    'assets/day-report-dash.js?v=56',
     'assets/day-report-refused.js?v=2',
     'assets/stock/strings.js?v=28',
     'assets/stock/state.js?v=13',

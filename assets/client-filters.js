@@ -133,7 +133,7 @@ const CSS = `.kcf-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;ma
 .kcf-chip.on{opacity:1;background:var(--surface,var(--paper,#F7F5F0));box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .kcf-chip:focus-visible{outline:2px solid var(--atlas,#0B6E4F);outline-offset:1px}
 .kcf-sort{display:flex;gap:6px;align-items:center;font-size:13px;flex:none}
-.kcf-sort span{opacity:.7}
+.kcf-sort>span:not(.kiwi-select){opacity:.7}
 .kcf-sort select{font:inherit;font-size:13px;padding:8px 10px;border-radius:10px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:transparent;color:inherit;min-height:40px}
 .kcf-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;font-variant-numeric:tabular-nums}
 .kcf-badge.owes{background:color-mix(in srgb,#C0492F 14%,transparent);color:color-mix(in srgb,#C0492F 85%,currentColor)}

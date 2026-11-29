@@ -610,3 +610,41 @@ html[data-skin-2027="till"] #pos-boutique #bq-kit-tkacts k-button { width: 100%;
    défile au doigt sans barre visible. */
 html[data-skin-2027="till"] #pos-boutique .bq-invm { scrollbar-width: none; }
 html[data-skin-2027="till"] #pos-boutique .bq-invm::-webkit-scrollbar { display: none; }
+
+/* La boîte de scan porte déjà son cadre vert : l'anneau de focus du champ
+   dessinait un second cadre dedans. Le focus se montre sur la boîte. */
+html[data-skin-2027="till"] #pos-boutique .bqx-scanbox input:focus-visible { outline: none; }
+html[data-skin-2027="till"] #pos-boutique .bqx-scanbox:has(input:focus-visible) { box-shadow: 0 0 0 4px var(--k-accent-tint); }
+html[data-skin-2027="till"] #pos-boutique .bqx-head { padding-inline-end: 64px; }
+
+/* Fiche article en lecture (prix et tailles gérés au tableau de bord) :
+   le × se posait sur « Modifier dans le tableau de bord », « 8 en stock »
+   répétait le sous-titre dans une boîte seule, et chaque ligne laissait sa
+   moitié droite vide (la colonne des boutons n'existe qu'en modification). */
+html[data-skin-2027="till"] #pos-boutique .bqi-modh { padding-inline-end: 64px; }
+html[data-skin-2027="till"] #pos-boutique .kbs-top:has(> span:only-child) { display: none; }
+html[data-skin-2027="till"] #pos-boutique .kbs-row:has(> span:last-child:empty) { grid-template-columns: 64px minmax(0, 1fr); }
+html[data-skin-2027="till"] #pos-boutique .kbs-row:has(> span:last-child:empty) > span:last-child { display: none; }
+html[data-skin-2027="till"] #pos-boutique .kbs-row:has(> span:last-child:empty) .kbs-mid { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+html[data-skin-2027="till"] #pos-boutique .kbs-row:has(> span:last-child:empty) .kbs-have { font-size: 13px; font-weight: 600; color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-boutique .kbs-row:has(> span:last-child:empty) .kbs-have.is-out { color: var(--k-danger); }
+html[data-skin-2027="till"] #pos-boutique .kbs:has(> .kbs-top > span:only-child) .kbs-colhead { margin-top: 12px; }
+
+/* Échanges & avoirs : l'en-tête court sur toute la page, les tickets
+   tenaient dans une colonne de 720 px au milieu ; rien n'était aligné. Sur
+   un grand écran les tickets passent sur deux colonnes, au bord de la page. */
+@media (min-width: 1100px) {
+  html[data-skin-2027="till"] #pos-boutique .bq-ret-inner {
+    width: auto; max-width: none; margin: 0;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px;
+  }
+  html[data-skin-2027="till"] #pos-boutique .bq-ret-inner > * { margin: 0; }
+  html[data-skin-2027="till"] #pos-boutique .bq-ret-inner > :not(.bq-sale) { grid-column: 1 / -1; }
+}
+
+/* Vendus : la bande de chiffres touchait la carte du dessous, et la période
+   choisie se peignait en noir d'encre, seule pastille noire de la caisse. */
+html[data-skin-2027="till"] #pos-boutique .ksold .ksold-kpi3 { margin-bottom: 16px; }
+html[data-skin-2027="till"] #pos-boutique .ksold .ksold-days button.on {
+  background-color: var(--k-accent); border-color: var(--k-accent); color: var(--k-on-accent);
+}

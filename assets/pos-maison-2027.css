@@ -592,6 +592,44 @@ html[data-skin-2027="till"] #pos-maison #mz-kit-tkacts k-button { width: 100%; }
 html[data-skin-2027="till"] #pos-maison .mz-invm { scrollbar-width: none; }
 html[data-skin-2027="till"] #pos-maison .mz-invm::-webkit-scrollbar { display: none; }
 
+/* La boîte de scan porte déjà son cadre vert : l'anneau de focus du champ
+   dessinait un second cadre dedans. Le focus se montre sur la boîte. */
+html[data-skin-2027="till"] #pos-maison .bqx-scanbox input:focus-visible { outline: none; }
+html[data-skin-2027="till"] #pos-maison .bqx-scanbox:has(input:focus-visible) { box-shadow: 0 0 0 4px var(--k-accent-tint); }
+html[data-skin-2027="till"] #pos-maison .bqx-head { padding-inline-end: 64px; }
+
+/* Fiche article en lecture (prix et tailles gérés au tableau de bord) :
+   le × se posait sur « Modifier dans le tableau de bord », « 8 en stock »
+   répétait le sous-titre dans une boîte seule, et chaque ligne laissait sa
+   moitié droite vide (la colonne des boutons n'existe qu'en modification). */
+html[data-skin-2027="till"] #pos-maison .bqi-modh { padding-inline-end: 64px; }
+html[data-skin-2027="till"] #pos-maison .kbs-top:has(> span:only-child) { display: none; }
+html[data-skin-2027="till"] #pos-maison .kbs-row:has(> span:last-child:empty) { grid-template-columns: 64px minmax(0, 1fr); }
+html[data-skin-2027="till"] #pos-maison .kbs-row:has(> span:last-child:empty) > span:last-child { display: none; }
+html[data-skin-2027="till"] #pos-maison .kbs-row:has(> span:last-child:empty) .kbs-mid { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+html[data-skin-2027="till"] #pos-maison .kbs-row:has(> span:last-child:empty) .kbs-have { font-size: 13px; font-weight: 600; color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-maison .kbs-row:has(> span:last-child:empty) .kbs-have.is-out { color: var(--k-danger); }
+html[data-skin-2027="till"] #pos-maison .kbs:has(> .kbs-top > span:only-child) .kbs-colhead { margin-top: 12px; }
+
+/* Échanges & avoirs : l'en-tête court sur toute la page, les tickets
+   tenaient dans une colonne de 720 px au milieu ; rien n'était aligné. Sur
+   un grand écran les tickets passent sur deux colonnes, au bord de la page. */
+@media (min-width: 1100px) {
+  html[data-skin-2027="till"] #pos-maison .mz-ret-inner {
+    width: auto; max-width: none; margin: 0;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px;
+  }
+  html[data-skin-2027="till"] #pos-maison .mz-ret-inner > * { margin: 0; }
+  html[data-skin-2027="till"] #pos-maison .mz-ret-inner > :not(.mz-sale) { grid-column: 1 / -1; }
+}
+
+/* Vendus : la bande de chiffres touchait la carte du dessous, et la période
+   choisie se peignait en noir d'encre, seule pastille noire de la caisse. */
+html[data-skin-2027="till"] #pos-maison .ksold .ksold-kpi3 { margin-bottom: 16px; }
+html[data-skin-2027="till"] #pos-maison .ksold .ksold-days button.on {
+  background-color: var(--k-accent); border-color: var(--k-accent); color: var(--k-on-accent);
+}
+
 /* ═══════════════ LA MAISON EN PLUS ═══════════════
    Ce que la boutique n'a pas, ou dessine ailleurs. */
 
@@ -871,3 +909,34 @@ html[data-skin-2027="till"] #pos-maison .mzm-empty svg {
   border-radius: 50%; background: var(--k-surface-2); color: var(--k-ink-2);
 }
 html[data-skin-2027="till"] #pos-maison .mzm-empty b { font-size: var(--k-fs-body); color: var(--k-ink-1); }
+/* ═══════════════ LES PIÈCES VIDES ═══════════════
+   Fournisseurs, Commandes, Casse : un message gris dans une boîte en
+   pointillés, parfois dans une seconde boîte. Même dessin que le registre
+   des mouvements vide : une pastille et son icône, le texte dessous. */
+html[data-skin-2027="till"] #pos-maison .mz-section-surface > .mz-empty:only-child { border: 0; background: transparent; }
+html[data-skin-2027="till"] #pos-maison :is(.mz-empty-room, .mz-section-surface > .mz-empty:only-child) {
+  flex-direction: column; gap: 0; text-align: center; line-height: 1.5;
+  border-style: solid; border-color: var(--k-line); background: var(--k-surface-1);
+}
+html[data-skin-2027="till"] #pos-maison .mz-section-surface > .mz-empty:only-child { border-color: transparent; background: transparent; }
+html[data-skin-2027="till"] #pos-maison :is(.mz-empty-room, .mz-section-surface > .mz-empty:only-child)::before {
+  content: ""; order: -2; width: 60px; height: 60px; border-radius: 50%; background: var(--k-surface-2);
+}
+html[data-skin-2027="till"] #pos-maison :is(.mz-empty-room, .mz-section-surface > .mz-empty:only-child)::after {
+  content: ""; order: -1; width: 28px; height: 28px; margin: -44px 0 28px; background: var(--k-ink-2);
+  -webkit-mask: url("icons/material/inbox.svg") center / contain no-repeat; mask: url("icons/material/inbox.svg") center / contain no-repeat;
+}
+
+/* Fiche article : « géré dans le tableau de bord » est une remarque, pas un
+   bouton grisé qu'on essaie de toucher. Une légende à gauche, l'action à
+   droite, sur une ligne. */
+html[data-skin-2027="till"] #pos-maison .mzi-dashboard-only {
+  display: inline; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent;
+  color: var(--k-ink-3); font-size: 12px; font-weight: 500; line-height: 1.4;
+}
+html[data-skin-2027="till"] #pos-maison .mz-invm .mzi-modh > .mzi-dashboard-only { align-self: center; text-align: end; max-width: 140px; }
+html[data-skin-2027="till"] #pos-maison .mz-invm .mzi-modfoot:has(> .mzi-dashboard-only) {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 16px;
+}
+html[data-skin-2027="till"] #pos-maison .mz-invm .mzi-modfoot > .mzi-dashboard-only { grid-column: 1; }
+html[data-skin-2027="till"] #pos-maison .mz-invm .mzi-modfoot:has(> .mzi-dashboard-only) > .mz-btn { grid-column: 2; grid-row: 1 / span 2; }

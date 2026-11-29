@@ -9,7 +9,10 @@
  *   · Acomptes sans note : une page vide qui explique, pas une recherche
  *     devant une boîte vide ;
  *   · Livraisons en démo : la carte au centre de la page ;
- *   · sur un téléphone, la page casse ne déborde pas.
+ *   · sur un téléphone, la page casse ne déborde pas ;
+ *   · seconde passe : Échanges vend des articles de la maison, Fournisseurs
+ *     vides avec icône, Vendus aéré, Clientes sans « taille TU », fiche
+ *     article aux légendes discrètes.
  *   node tools/till-pages-2027-browser-test.mjs */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -132,6 +135,69 @@ await S.run('maison · pages hors vente', async (t) => {
     return { off: Math.round(Math.abs((c.left + c.right) / 2 - (panel.left + panel.right) / 2)), w: Math.round(c.width) };
   });
   assert(card.off <= 4 && card.w >= 400, `the demo delivery card sits centred on the page (${JSON.stringify(card)})`);
+
+  t.step('Échanges, la démo vend des articles de la maison');
+  await view(page, 'echanges');
+  const ex = await page.evaluate(() => {
+    const p = document.querySelector('[data-mz-panel="echanges"]');
+    return { gone: (p.innerText.match(/Article retiré du catalogue/g) || []).length,
+      lines: p.querySelectorAll('.mz-sline').length, dots: p.querySelectorAll('.mz-line-sub .kc-sw').length };
+  });
+  assert(ex.lines >= 5 && ex.gone === 0, `every demo sale line names a real Maison product (${JSON.stringify(ex)})`);
+  assert(ex.dots === 0, 'a line with no colour shows no grey "Gris" dot');
+
+  t.step('Fournisseurs vides');
+  await view(page, 'fournisseurs');
+  const sup = await page.evaluate(() => {
+    const p = document.querySelector('[data-mz-panel="fournisseurs"]');
+    const room = p.querySelector('.mz-empty-room');
+    const inner = p.querySelector('.mz-section-surface > .mz-empty:only-child');
+    return { icon: getComputedStyle(room, '::after').webkitMaskImage || getComputedStyle(room, '::after').maskImage,
+      boxInBox: inner ? getComputedStyle(inner).borderTopColor : 'none' };
+  });
+  assert(/inbox\.svg/.test(sup.icon), 'the empty supplier book carries an icon, like the empty movements register');
+  assert(sup.boxInBox === 'none' || /rgba\(0, 0, 0, 0\)|transparent/.test(sup.boxInBox), `no empty box drawn inside another box (${sup.boxInBox})`);
+
+  t.step('Vendus');
+  await view(page, 'vendus');
+  const sold = await page.evaluate(() => {
+    const p = document.querySelector('[data-mz-panel="vendus"]');
+    const strip = p.querySelector('.ksold-kpi3').getBoundingClientRect();
+    const next = p.querySelector('.ksold-kpi3').nextElementSibling.getBoundingClientRect();
+    return { gap: Math.round(next.top - strip.bottom), on: getComputedStyle(p.querySelector('.ksold-days button.on')).backgroundColor };
+  });
+  assert(sold.gap >= 12, `the sold figures do not touch the card under them (gap ${sold.gap})`);
+  assert(sold.on !== 'rgb(10, 15, 13)', `the chosen period is painted in Kiwi green, not ink (${sold.on})`);
+
+  t.step('Clientes');
+  await view(page, 'clientes');
+  const cl = await page.evaluate(() => {
+    const p = document.querySelector('[data-mz-panel="clientes"]');
+    const sel = [...p.querySelectorAll('.kcf-sort .kiwi-select')].find((e) => e.offsetParent);
+    return { tu: /taille TU/.test(p.innerText), sortOpacity: sel ? getComputedStyle(sel).opacity : '1' };
+  });
+  assert(!cl.tu, 'a client card no longer reads "taille TU" in a home-goods shop');
+  assert(cl.sortOpacity === '1', 'the sort menu is not dimmed like a disabled control');
+
+  t.step('Fiche article');
+  await view(page, 'inventaire');
+  await page.evaluate(() => document.querySelector('[data-mz-panel="inventaire"] [data-inv-open]').click());
+  await page.waitForSelector('.mz-invm .mzi-modfoot', { visible: true, timeout: 6000 });
+  await sleep(300);
+  const fiche = await page.evaluate(() => {
+    const foot = document.querySelector('.mz-invm .mzi-modfoot');
+    const notes = [...foot.querySelectorAll('.mzi-dashboard-only')];
+    const btn = foot.querySelector('.mz-btn').getBoundingClientRect();
+    const tops = notes.map((n) => n.getBoundingClientRect());
+    return { n: notes.length, bordered: notes.some((n) => getComputedStyle(n).borderTopStyle !== 'none' && getComputedStyle(n).borderTopWidth !== '0px'),
+      besideBtn: tops.every((r) => r.right <= btn.left + 1 && r.top >= btn.top - 8 && r.bottom <= btn.bottom + 8), btn: [btn.left, btn.top, btn.bottom].map(Math.round), caps: tops.map((r) => [r.right, r.top, r.bottom].map(Math.round)) };
+  });
+  if (fiche.n) {
+    assert(!fiche.bordered, 'a "managed in the dashboard" note reads as a caption, not a dead button');
+    assert(fiche.besideBtn, `the captions sit left of the print action, on its row (${JSON.stringify(fiche)})`);
+  }
+  await page.keyboard.press('Escape');
+  await sleep(300);
 
   t.step('phone');
   await page.setViewport({ width: 390, height: 844 });

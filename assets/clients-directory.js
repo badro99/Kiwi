@@ -162,8 +162,8 @@
     '.cd-segs::-webkit-scrollbar{display:none;}',
     /* Puces et tri sur une seule ligne : sur téléphone, une ligne de plus poussait la première fiche sous la barre du bas. */
     '.cd-segrow{display:flex;align-items:center;gap:10px;width:100%;min-width:0;}.cd-segrow .cd-segs{flex:1 1 auto;min-width:0;}.cd-segrow .cd-sort{flex:none;}@media (max-width:600px){.cd-sort>span{display:none;}}',
-    '.cd-seg{flex:none;border:0;background:transparent;color:var(--n-600);font:inherit;font-size:13px;font-weight:500;padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color .2s;}',
-    '.cd-seg em{font-style:normal;color:var(--n-500);margin-inline-start:6px;font-variant-numeric:tabular-nums;}',
+    '.cd-seg{flex:none;border:0;background:transparent;color:var(--n-600);font:inherit;font-size:13px;font-weight:500;padding:7px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color .2s;}',
+    '.cd-seg em{font-style:normal;color:var(--n-500);margin-inline-start:5px;font-variant-numeric:tabular-nums;}',
     '.cd-sort{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--n-600);}.cd-sort select{font:inherit;font-size:13px;padding:7px 10px;border-radius:10px;border:1px solid var(--n-200);background:var(--surface);color:var(--ink);min-height:36px;}',
     '.cd-tag.owes{background:color-mix(in srgb,#C0492F 14%,transparent);color:color-mix(in srgb,#C0492F 85%,var(--ink));}.cd-tag.avoir{background:color-mix(in srgb,var(--atlas) 14%,transparent);color:var(--atlas);}',
     '.cd-seg.on{color:var(--ink);}',
@@ -455,7 +455,7 @@
     q.addEventListener('input', function () { state.q = q.value; rerenderTable(); });
     root.querySelector('#cd-sort').addEventListener('change', function (e) { state.sort = e.target.value; rerenderTable(); });
     var bookMerchant = data.real && window.KiwiClients && KiwiClients.bookId ? KiwiClients.bookId() : '';
-    import('./client-filters.js?v=1').then(function (lib) {
+    import('./client-filters.js?v=2').then(function (lib) {
       filtersLib = lib;
       return bookMerchant ? lib.loadClientMoney(bookMerchant) : null;
     }).then(function (m) {

@@ -2830,7 +2830,11 @@ html[lang="ar"] body.design-vexel .vexel-bottom-row [data-mix-block] .block-head
 
 body.design-vexel[data-vexel-mode] #kw-main {
   background: var(--vx-page);
+  display: flex; flex-direction: column;
 }
+/* A short page (an empty state, a disabled module) left the status bar in
+ * the middle of the screen with a blank band under it. */
+body.design-vexel[data-vexel-mode] #kw-main > .container { flex: 1 0 auto; }
 
 /* Seamless application header: the landing mockup's quiet dark rail, with an
  * unboxed search field and identity at the far edge. */
