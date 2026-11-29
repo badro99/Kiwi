@@ -459,23 +459,17 @@ const dupVoidCount = await C.reverseVoid({
 check('Duplicate reverseVoid call is idempotent (0 new rows)', dupVoidCount === 0 || I.history('patty-beef').filter(r => r.id === voidMovements[0].id).length === 1);
 check('Stock balance remains 19 without double-restocking', I.balance('patty-beef') === 19);
 
-// 6g. Remote device derivation without local original sale movement
+// 6g. A void with no recorded sale restores nothing. The server voids only an
+// UNPAID order (paid_ts IS NULL) and a restaurant consumes its stock at
+// payment, so a void never has a consumption to undo: the old recipe
+// estimate put back ingredients that had never left (stock inflated).
+const before6g = I.balance('patty-beef');
 const remoteVoidCount = await C.reverseVoid({
   voidId: 'voi-remote-888', orderId: 'ord-remote-999', itemId: 'item-burger', qty: 1, isWaste: 0, lineIndex: 0,
 });
-check('Remote device derives recipe reversal with deterministic ID', remoteVoidCount === 1);
-const remoteMv = I.history('patty-beef').find(r => r.meta && r.meta.voidId === 'voi-remote-888');
-check('Remote void movement created with correct item and qty', remoteMv && remoteMv.itemId === 'patty-beef' && remoteMv.qty === 1);
-check('Remote estimate records costSource recipe-estimate and null reversalOf',
-  remoteMv && remoteMv.meta && remoteMv.meta.costSource === 'recipe-estimate' && !remoteMv.reversalOf);
-
-function fnv1a(s) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return (h >>> 0).toString(36);
-}
-const expectedRemoteId = 'inv-void-' + fnv1a([MERCHANT, 'voi-remote-888', 'patty-beef', 0].join('|'));
-check('Remote void movement ID is deterministic and matches formula', remoteMv && remoteMv.id === expectedRemoteId);
+check('A void with no recorded sale writes no stock movement', remoteVoidCount === 0);
+check('and the balance does not move', I.balance('patty-beef') === before6g
+  && !I.history('patty-beef').some(r => r.meta && r.meta.voidId === 'voi-remote-888'));
 
 // 7. Multi-device ID agreement and remote D1 cost fetch (Constraints A, B, C)
 function makeIsolatedEnv(fetchStub) {
@@ -542,8 +536,8 @@ await envRemote.C.reverseVoid({
 });
 const remoteVoidIds = envRemote.I.history().filter(r => r.refType === 'kitchen-void').map(r => r.id).sort();
 
-check('Control A: Local and remote empty ledger produce exactly identical void IDs',
-  localVoidIds.length === 2 && remoteVoidIds.length === 2 && localVoidIds.join(',') === remoteVoidIds.join(','));
+check('Control A: the device that recorded the sale reverses both parts; an empty ledger invents nothing',
+  localVoidIds.length === 2 && remoteVoidIds.length === 0);
 
 // 7b. Control B: Remote path fetches frozen cost from D1 before estimating
 const d1StubFetch = async (url) => {
@@ -573,15 +567,14 @@ const d1VoidMv = envD1.I.history('patty-beef').find(r => r.refType === 'kitchen-
 check('Control B: D1 remote fetch gets frozen cost (92 MAD) instead of recipe rate (110 MAD)',
   d1VoidMv && d1VoidMv.unitCost === 92 && (!d1VoidMv.meta || d1VoidMv.meta.costSource !== 'recipe-estimate'));
 
-// 7c. Control B fallback: Broken fetch falls back to recipe estimate and stamps meta.costSource
+// 7c. Control B, ledger unreachable: no estimate, no stock put back.
 const brokenFetch = () => Promise.reject(new Error('D1 offline'));
 const envFallback = makeIsolatedEnv(brokenFetch);
-await envFallback.C.reverseVoid({
+const fbCount = await envFallback.C.reverseVoid({
   voidId: 'voi-fb-001', orderId: 'ord-offline-sale', itemId: 'patty-beef', qty: 1, isWaste: 0,
 });
-const fbVoidMv = envFallback.I.history('patty-beef').find(r => r.refType === 'kitchen-void');
-check('Control B fallback: Offline fetch stamps costSource recipe-estimate @ 110 MAD',
-  fbVoidMv && fbVoidMv.unitCost === 110 && fbVoidMv.meta && fbVoidMv.meta.costSource === 'recipe-estimate');
+check('Control B fallback: an unreachable ledger writes no guessed reversal',
+  fbCount === 0 && !envFallback.I.history('patty-beef').some(r => r.refType === 'kitchen-void'));
 
 // 8. Restaurant workflow with NO OrderPro: two staff tickets on one table.
 const secondVisit = newSessionId();

@@ -754,49 +754,12 @@
       return reverseSaleRows(remoteRows, voidRecord, note);
     }
 
-    // 3. Fallback to recipe estimation (offline or unrecorded original sale)
-    var d = doc();
-    var ingredients = itemId ? recipeLines(itemId, voidQty, d, 0, []) : null;
-    if (!itemId && voidRecord.name) {
-      var alias = recipeByName(voidRecord.name, d);
-      ingredients = alias ? recipeLines(alias, voidQty, d, 0, []) : null;
-      if (alias) itemId = alias;
-    }
-    var targets = ingredients || (itemId ? [{ itemId: itemId, qty: voidQty, direct: true }] : []);
-    var written = 0;
-    targets.forEach(function (x, part) {
-      var voidMvId = 'inv-void-' + hash([merchant, voidId, x.itemId, part || 0].join('|'));
-      var baseCost = null;
-      if (x.direct) {
-        if (voidRecord.unitCost != null) {
-          baseCost = n(voidRecord.unitCost);
-        } else {
-          var known = (d.ingredients || []).find(function (ing) {
-            return String(ing.id) === x.itemId || String(ing.stockId) === x.itemId || String(ing.id) === ('stock:' + x.itemId);
-          });
-          if (known && known.useCost != null) baseCost = n(known.useCost);
-        }
-      } else {
-        baseCost = x.unitCost != null ? n(x.unitCost) : null;
-      }
-      var m = I.add({
-        id: voidMvId,
-        itemId: x.itemId,
-        variantId: '',
-        locationId: String(voidRecord.locationId || I.locationId?.() || 'principal').slice(0, 80),
-        qty: x.qty,
-        reason: 'sale-reversal',
-        refType: 'kitchen-void',
-        refId: orderId,
-        unitCost: voidRecord.unitCost != null ? n(voidRecord.unitCost) : baseCost,
-        occurredTs: Date.now(),
-        note: note || (voidRecord.reason ? `Annulation cuisine · ${voidRecord.reason}` : 'Annulation cuisine'),
-        reversalOf: '', // Do not invent lineIndex link
-        meta: { unitId: I.unitId?.() || '', sourceItemId: itemId, recipe: x.recipe || '', voidId: voidId, part: part || 0, costSource: 'recipe-estimate' },
-      });
-      if (m) written++;
-    });
-    return written;
+    /* 3. No recorded sale: nothing to put back. The server voids only an
+       UNPAID order and a restaurant consumes its stock at payment
+       (record-sale.js), so a void has no consumption to undo. The recipe
+       estimate that stood here added ingredients that had never left, and
+       the stock grew with every cancelled dish (29 Nov 2026). */
+    return 0;
   }
 
   window.KiwiInventoryConsumption = { record: record, reverse: reverse, reverseVoid: reverseVoid, recipeLines: recipeLines, deriveLots: deriveLots, allocateCost: allocateCost, expiring: expiring };
