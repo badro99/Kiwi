@@ -619,6 +619,12 @@
       b.line(row('  ' + (m.ts ? new Date(m.ts).toTimeString().slice(0, 5) + ' ' : '') + (m.reason || (m.type === 'in' ? 'Entrée' : 'Sortie')) + (m.who ? ' · ' + m.who : ''),
         (m.type === 'in' ? '+ ' : '- ') + money(m.amount), paper));
     });
+    /* Les espèces que la JOURNÉE doit laisser, fond d'ouverture à part :
+       ventes en espèces moins les sorties (frais, fournisseur), plus les
+       entrées. Demandé par un commerçant (29 nov.) : « 1 500 de ventes, 100 de
+       frais, il me faut 1 400 attendus ». Le fond, lui, reste dans le tiroir. */
+    var dayCash = Math.round(((+cash.expected || 0) - (+cash.opening || 0)) * 100) / 100;
+    b.bold(true).line(row(o.dayCashWord || 'ESPÈCES DU JOUR', (dayCash < 0 ? '- ' : '') + money(Math.abs(dayCash)), paper)).bold(false);
     b.bold(true).line(row('ATTENDU EN CAISSE', money(cash.expected), paper)).bold(false);
     if (cash.counted != null) {
       b.line(row('Compté', money(cash.counted), paper));

@@ -699,6 +699,9 @@
       R('  ' + (m.ts ? new Date(m.ts).toTimeString().slice(0, 5) + ' ' : '') + (m.reason || (m.type === 'in' ? 'Entrée' : 'Sortie')) + (m.who ? ' · ' + m.who : ''),
         (m.type === 'in' ? '+ ' : '- ') + money(m.amount));
     });
+    /* Même ligne que le Z thermique (escpos.js) : la journée sans le fond. */
+    var dayCash = Math.round(((+cash.expected || 0) - (+cash.opening || 0)) * 100) / 100;
+    R(o.dayCashWord || 'ESPÈCES DU JOUR', (dayCash < 0 ? '- ' : '') + money(Math.abs(dayCash)), 'kpr-b');
     R('ATTENDU EN CAISSE', money(cash.expected), 'kpr-b');
     if (cash.counted != null) {
       R('Compté', money(cash.counted));

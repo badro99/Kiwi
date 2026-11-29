@@ -36,4 +36,18 @@ const netText = Buffer.from(netBytes).toString('latin1');
 assert.match(netText, /TOTAL ENCAISS[^\n]*75 MAD/, 'printed Total encaissé is net of refund');
 assert.doesNotMatch(netText, /TOTAL ENCAISS[^\n]*80 MAD/, 'printed total never uses pre-refund gross');
 
-console.log('day-report-print-format-test: 5 controls passed');
+// Le cas du commerçant (29 nov. 2026) : 1 500 de ventes en espèces, 100 de
+// frais sortis du tiroir. « Espèces du jour » dit 1 400, le fond à part ; le
+// total du tiroir, lui, garde le fond.
+const dayBytes = context.window.KiwiEscPos.dayReport({ paper: '58', shop: 'Boutique fixture',
+  fmt: n => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(n),
+  report: { day: '2026-11-29', txns: 4, gross: 1500, net: 1500, methods: { cash: 1500 }, categories: [],
+    cash: { opening: 200, sales: 1500, expected: 1600, counted: 1600, ecart: 0,
+      movements: [{ type: 'out', amount: 100, reason: 'Frais' }] } } });
+const dayText = Buffer.from(dayBytes).toString('latin1');
+assert.match(dayText, /ESP.CES DU JOUR\s+1 400 MAD/, 'the day cash is cash sales minus expenses, without the float');
+assert.match(dayText, /ATTENDU EN CAISSE\s+1 600 MAD/, 'the drawer total still carries the float');
+assert.ok(dayText.indexOf('Frais') < dayText.search(/ESP.CES DU JOUR/) && dayText.search(/ESP.CES DU JOUR/) < dayText.indexOf('ATTENDU EN CAISSE'),
+  'the day cash sits after the expenses, before the drawer total');
+
+console.log('day-report-print-format-test: 8 controls passed');

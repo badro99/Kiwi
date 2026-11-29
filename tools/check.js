@@ -1588,7 +1588,7 @@ section('Whole-project regressions');
     'counter-sale-flow-test.mjs',
     'operating-day-inventory-cycle-test.mjs',
     'operating-day-split-session-test.mjs',
-    'cash-sessions-auth-test.mjs',
+    'cash-sessions-auth-test.mjs', 'close-gap-alert-test.mjs',
     /* Le tiroir : un attendu honnête n'est jamais retouché (remboursements,
        manquants signés au passage de caisse), un attendu trop bas l'est. */
     'cash-session-properties-test.mjs',

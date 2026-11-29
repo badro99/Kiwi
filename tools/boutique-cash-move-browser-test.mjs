@@ -113,6 +113,8 @@ try {
     await page.waitForSelector('#bq-cloture.is-open #bqclo-count', { timeout: 15000 });
     const clo = await page.$eval('#bq-cloture', (e) => e.innerText.replace(/\s+/g, ' '));
     check(/Sorties de caisse − 150 MAD/.test(clo) && new RegExp('Attendu en caisse ' + (float - 150) + ' MAD').test(clo), `the closing sheet shows the cash-out and expects float − 150 (« ${clo.slice(clo.indexOf('Fond'), clo.indexOf('Espèces comptées'))}»)`);
+    check(/Sorties de caisse − 150 MAD Espèces du jour [−-]\s?150 MAD Attendu en caisse/.test(clo), 'the closing sheet gives the day cash without the float (sales − cash-out), before the drawer total');
+    if (process.env.KIWI_SHOT) { await sleep(1500); await page.evaluate(() => { const el = [...document.querySelectorAll('#bq-cloture *')].find((e) => e.children.length === 0 && /Espèces du jour/.test(e.textContent)); if (el) el.scrollIntoView({ block: 'center' }); }); await sleep(400); await page.screenshot({ path: process.env.KIWI_SHOT }); }
     const expected = Math.round((float - 150) * 100) / 100;
     await page.$eval('#bqclo-count', (e, v) => { e.value = String(v); e.dispatchEvent(new Event('input', { bubbles: true })); }, expected);
     await page.click('#bqclo-close');

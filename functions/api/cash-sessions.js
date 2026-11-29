@@ -5,6 +5,7 @@ import {
 } from '../auth/_lib.js';
 import { flagUnauthorized, provenActor } from './_permissions.js';
 import { CASH_CATEGORIES } from './_cash-category.js';
+import { alertCloseGap, GAP_ALERT_MIN_CENTS } from './_close-gap-alert.js';
 
 const EVENT_TYPES = new Set(['open', 'movement', 'handover', 'close']);
 const MOVEMENT_KINDS = new Set(['in', 'out', 'no-sale']);
@@ -80,7 +81,7 @@ export async function onRequestGet({ request, env }) {
   }
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   if (!env.DB || !env.AUTH_SECRET) return json({ error: 'not-configured' }, 503);
   let body = {};
   try { body = (await request.json()) || {}; } catch (_) { return json({ error: 'invalid-json' }, 400); }
@@ -256,7 +257,7 @@ export async function onRequestPost({ request, env }) {
       counterpartyActorId || null, openedAt, occurredAt];
     if (reasonColumn) { columns.push('gap_reason'); eventBinds.push(gapReason); }
     if (categoryColumn) { columns.push('movement_category'); eventBinds.push(movementCategory); }
-    await env.DB.prepare(`INSERT OR IGNORE INTO cash_session_events (${columns.join(', ')})
+    const inserted = await env.DB.prepare(`INSERT OR IGNORE INTO cash_session_events (${columns.join(', ')})
       VALUES (${columns.map(() => '?').join(', ')})`)
       .bind(...eventBinds).run();
     /* Des espèces sorties ou entrées, le tiroir ouvert sans vente, la journée
@@ -265,11 +266,21 @@ export async function onRequestPost({ request, env }) {
        L'auteur jugé est celui de la preuve signée (`actProof` du geste, ou
        `sellerProof` de la personne en poste), jamais `actorId`, que la caisse
        déclare (functions/api/_permissions.js, _act-proof.js). */
+    let proven = null;
     if (eventType === 'movement' || eventType === 'close') {
-      const proven = await provenActor(env, merchant, { actProof: body.actProof, sellerProof: body.sellerProof },
+      proven = await provenActor(env, merchant, { actProof: body.actProof, sellerProof: body.sellerProof },
         { kind: eventType === 'close' ? 'close-day' : movementKind === 'no-sale' ? 'drawer' : 'cash', move: movementKind, amountCents: movementAmount, at: occurredAt, ref: id });
       await flagUnauthorized(env, merchant, proven, eventType === 'close' ? 'money.close-day' : movementKind === 'no-sale' ? 'sales.drawer' : 'money.cash', id,
         eventType === 'close' ? { claimed: actorId, gapCents: gapFinal } : { movementKind, amountCents: movementAmount, reason: movementReason, claimed: actorId });
+    }
+    /* Une clôture avec un écart prévient le patron (téléphone + courriel), une
+       seule fois : un renvoi de la même clôture n'écrit rien (INSERT OR IGNORE,
+       changes = 0) et ne prévient pas. Après la réponse, jamais avant. */
+    const fresh = !(inserted && inserted.meta && inserted.meta.changes === 0);
+    if (eventType === 'close' && fresh && gapFinal != null && Math.abs(gapFinal) >= GAP_ALERT_MIN_CENTS) {
+      const alert = alertCloseGap(env, merchant, { gapCents: gapFinal, expectedCents: expectedFinal, countedCents: counted,
+        by: (proven && proven.name) || '', reason: gapReason, terminalId, at: occurredAt, ref: id }).catch(() => null);
+      if (typeof waitUntil === 'function') waitUntil(alert); else await alert;
     }
     const response = json({ ok: true, id }, 201);
     if (bootstrapTerminal) {
