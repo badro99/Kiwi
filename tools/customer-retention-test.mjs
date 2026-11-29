@@ -107,8 +107,9 @@ ok('paired tills cannot read the send log nor write the document', () => {
   assert.match(store, /const REDACT = \{[^}]*retention: stripRetention/);
 });
 const dash = dashboardDependencies(read('dashboard.html'));
-ok('the sidebar opens the page, sold with the CRM', () => {
-  assert.match(dash, /data-action="customer-retention" data-feature="crm"/);
+ok('one Clients destination: no sidebar link of its own, the page loads with the dashboard', () => {
+  /* the switch itself is clicked through in native-owner-home-browser-test */
+  assert.doesNotMatch(dash, /<a [^>]*data-action="customer-retention"/);
   assert.match(dash, /assets\/customer-retention\.js\?v=\d+/);
 });
 const src = read('assets/customer-retention.js');

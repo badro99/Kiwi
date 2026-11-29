@@ -2,7 +2,7 @@
   "files": {
     "assets/stock.js": {
       "fixture": "tools/fixtures/stock-controller/stock.js.gz",
-      "sha256": "16d38e88673c68949a7bee23a194a71aeb5f061fa45f56a3b892433930f812a3",
+      "sha256": "b72afc15ec135e28abf36cdbaa66846b985a46dc1474ba4e3e6f9316a85affdc",
       "stamps": [
         "assets/stock/loss.js?v=1",
         "assets/stock/counts.js?v=3",
@@ -13,7 +13,7 @@
     },
     "assets/stock/intake.js": {
       "fixture": "tools/fixtures/stock-controller/intake.js.gz",
-      "sha256": "a79d75a1dcf3b6d450160fb2e6eb5b26ec9b604376a614fb3900b735bdb69410",
+      "sha256": "e72b516de937ed26f46b3865f70025929e27dffae13117c0234e226af859e2b6",
       "stamps": []
     },
     "assets/stock/catalog.js": {

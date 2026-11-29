@@ -2117,7 +2117,7 @@
       'Serveur trop lent': ['Server too slow', 'الخادم بطيء جدا'],
       'dernier essai {n}:{n}': ['last try {n}:{n}', 'آخر محاولة {n}:{n}'],
       'nouvel essai automatique': ['retrying automatically', 'إعادة المحاولة تلقائيا'],
-      'En attente': ['Waiting', 'قيد الانتظار'],
+      'En attente': ['Waiting', 'قيد الانتظار'], 'Demandé': ['Called', 'تم الطلب'],
       'toucher pour réessayer': ['tap to retry', 'المس لإعادة المحاولة'],
       'Journal caisse': ['Till journal', 'سجل الصندوق'],
       'synchronisation en attente': ['sync pending', 'المزامنة معلقة'],

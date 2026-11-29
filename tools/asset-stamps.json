@@ -32,8 +32,8 @@
     "sha": "fddb9eb286e8dc9a"
   },
   "assets/admin-legacy.js": {
-    "v": "24",
-    "sha": "b38fa9e31def7e5b"
+    "v": "25",
+    "sha": "0d3fa18a9f8b3b48"
   },
   "assets/admin-origin-devices.js": {
     "v": "1",
@@ -264,8 +264,8 @@
     "sha": "37b88d1f086fc008"
   },
   "assets/caisse-lang.js": {
-    "v": "202",
-    "sha": "1765d52d7d1a9297"
+    "v": "203",
+    "sha": "d15361f6c9933815"
   },
   "assets/caisse-link.js": {
     "v": "23",
@@ -484,8 +484,8 @@
     "sha": "c6df1bbb6cc0cd58"
   },
   "assets/clients-directory.js": {
-    "v": "54",
-    "sha": "9291a256cb8eec33"
+    "v": "56",
+    "sha": "3100ef34f8f68292"
   },
   "assets/clients-store-vault.js": {
     "v": "31",
@@ -528,8 +528,8 @@
     "sha": "1f0f711b328b2cce"
   },
   "assets/customer-retention.js": {
-    "v": "22",
-    "sha": "905bae7982075716"
+    "v": "23",
+    "sha": "11574534964db2d6"
   },
   "assets/dark-fixes.js": {
     "v": "6",

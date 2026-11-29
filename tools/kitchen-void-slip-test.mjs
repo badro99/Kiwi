@@ -45,6 +45,7 @@ const ctx = {
   menuLineFind: () => null,
   optVisuals: () => [],
   kitchenNote: (l) => (l.note || '').trim(),
+  courseMenuOn: () => false,   /* service par plats, éteint par défaut */
   pad2HO: (n) => String(n).padStart(2, '0'),
   toast: () => {},
 };

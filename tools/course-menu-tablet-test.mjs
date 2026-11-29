@@ -83,7 +83,12 @@ await ok('without crs nothing changes: no course blocks, the old À suivre stays
   assert.equal(api.has(legacy), false);
   assert.deepEqual(plain(api.waiting(legacy)), []);
   assert.match(page, /else if \(following\.length && kind !== 'pass' && o\.mode === 'table'\) \{/);
-  assert.match(page, /if \(!following\.length \|\| kind === 'pass' \|\| o\.mode !== 'table' \|\| courseHas\(o\)\) return '';/);
+  /* the page's real guard, run: the old « À suivre » strip steps aside only for course blocks */
+  const guard = page.match(/if \(!following\.length \|\| kind === 'pass' \|\| o\.mode !== 'table' \|\| courseHas\(o\)\) return '';/)[0];
+  const strip = new Function('following', 'kind', 'o', 'courseHas', guard + " return 'a-suivre';");
+  const courseHas = (o) => api.has(o);
+  assert.equal(strip(legacy.following, 'cook', legacy, courseHas), 'a-suivre');
+  assert.equal(strip(entrees.following, 'cook', entrees, courseHas), '');
 });
 
 await ok('Lancer posts fireCourse and marks it requested at once', async () => {
@@ -132,8 +137,10 @@ await ok('the three languages name the three courses', () => {
   const ar = harness({ [entrees.id]: entrees }, undefined, 'ar').api.waiting(entrees);
   assert.equal(ar[0].label, 'بانتظار · الأطباق الرئيسية');
   assert.equal(ar[0].fire, 'أطلق الأطباق الرئيسية');
-  assert.ok(mod.includes("requested: 'تم الطلب'") && mod.includes("requested: 'Requested'"));
-  assert.ok(mod.includes("recall: 'Recall · {c}'"));
+  const fired = { ...entrees, following: entrees.following.map((f) => (f.crs === 2 ? { ...f, fire: 123 } : f)) };
+  assert.deepEqual(['en', 'ar'].map((l) => harness({ [fired.id]: fired }, undefined, l).api.waiting(fired)[0].fire), ['Requested', 'تم الطلب']);
+  const recall = { id: 'ord-r', mode: 'table', table: '7', lines: [{ name: 'Tajine', qty: 2, crs: 2, course: 'suite' }] };
+  assert.deepEqual(['en', 'ar'].map((l) => harness({ [recall.id]: recall }, undefined, l).api.recallChip(recall)), ['Recall · Mains', 'استدعاء · الأطباق الرئيسية']);
   const css = page.slice(page.indexOf('.tk-course {'), page.indexOf('.tk-course-fire:disabled'));
   assert.ok(!/italic|font-weight:\s*(700|800|900)|—/.test(css + mod), 'no italics, heavy weights or em dashes');
 });

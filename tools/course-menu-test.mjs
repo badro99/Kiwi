@@ -196,7 +196,13 @@ await ok('the KDS card shows each waiting course with its « Lancer », the réc
   assert.match(html, /En attente · Plats · 1× &lt;b&gt;Tajine&lt;\/b&gt;<\/span><button type="button" data-kit-fire="7" data-kit-crs="2">Lancer les plats<\/button>/);
   assert.match(html, /En attente · Desserts · 1× Pastilla<\/span><span>Demandé<\/span>/, 'asked: no second button');
   assert.equal(till(false).run('courseKdsLegacy')({ num: 7, following: [{ q: 1, n: 'x', crs: 2 }] }), '', 'off: the old « À suivre » line');
-  assert.match(read('assets/caisse-kitchen/kds-model.js'), /courseKdsLegacy\(o, dispatchTableUnsentToKitchen\) \|\| /);
+  /* the legacy card's real slot, run: the course blocks first, the old « À suivre » line otherwise */
+  const model = read('assets/caisse-kitchen/kds-model.js'), slot = model.split('\n').find(l => l.includes('courseKdsLegacy(o, dispatchTableUnsentToKitchen) || '));
+  const cardSlot = new Function('isReady', 'o', 'courseKdsLegacy', 'dispatchTableUnsentToKitchen', 'kdsEsc', 'return ' + slot.slice(slot.indexOf('!isReady ?'), slot.lastIndexOf('}')) + ';');
+  const legacyOrder = { following: [{ q: 1, n: 'Tajine' }] };
+  assert.equal(cardSlot(false, legacyOrder, () => '<b>blocks</b>', null, String), '<b>blocks</b>');
+  assert.equal(cardSlot(false, legacyOrder, () => '', null, String), '<div class="kit-following">À suivre · 1× Tajine</div>');
+  assert.equal(cardSlot(true, legacyOrder, () => '<b>blocks</b>', null, String), '', 'nothing once the ticket is ready');
 });
 
 await ok('the 2027 bill groups by course, names the next réclame and counts only what « Envoyer » sends', () => {
@@ -211,10 +217,12 @@ await ok('the 2027 bill groups by course, names the next réclame and counts onl
   assert.deepEqual(plain(after.courses).map(c => c.fire), ['', 'Réclamer les plats', ''], 'only the next waiting course has the button');
   const kit = read('assets/kit/till.js');
   assert.match(kit, /data-w="course-fire" data-n="/);
-  assert.match(kit, /var nSend = b\.sendCount != null \? b\.sendCount : unsent\.length;/);
+  const nSend = new Function('b', 'unsent', kit.match(/var nSend = b\.sendCount != null \? b\.sendCount : unsent\.length;/)[0] + ' return nSend;');
+  assert.deepEqual([nSend({ sendCount: 1 }, [1, 2, 3]), nSend({ sendCount: 0 }, [1, 2]), nSend({}, [1, 2])], [1, 0, 2], '« Envoyer » counts what it sends (the course), or every unsent line when off');
   const frame = read('assets/caisse/till-frame.js');
   assert.match(frame, /case 'course-fire':/);
-  assert.match(frame, /courseDecorate\(bill, selectedId\)/);
+  const decorate = new Function('bill', 'selectedId', 'courseDecorate', frame.match(/return typeof courseDecorate === 'function' \? courseDecorate\(bill, selectedId\) : bill;/)[0]);
+  assert.deepEqual([decorate({ a: 1 }, 'T1', (b, id) => ({ ...b, id })), decorate({ a: 1 }, 'T1', undefined)], [{ a: 1, id: 'T1' }, { a: 1 }], 'the 2027 bill goes through courseDecorate when it is loaded');
 });
 
 await ok('the paper: a RÉCLAME title, the waiting courses under « EN ATTENTE · PLATS »', () => {
@@ -230,18 +238,40 @@ await ok('the paper: a RÉCLAME title, the waiting courses under « EN ATTENTE �
   const legacy = Buffer.from(win.KiwiEscPos.kitchenTicket({ title: 'CUISINE', items: [{ qty: 1, name: 'A' }], following: [{ qty: 1, name: 'B' }] })).toString('latin1');
   assert.ok(legacy.includes('SUIVRE'), 'without courses the old « À SUIVRE »');
   const kp = read('assets/caisse-kitchen/kitchen-paper.js');
-  assert.match(kp, /courseTicketPrefix\(order\)\) \|\| 'SUITE · '/);
-  assert.match(kp, /courseFollowingPaper\(order\.following, sid, fallback, kitchenPaperItems\)/);
+  /* the real title line, run: a course réclame names itself, a plain suite keeps « SUITE · » */
+  const titleOf = new Function('options', 'order', 'names', 'sid', 'courseTicketPrefix', 'return ({' + kp.match(/title: \(\(options && options\.voided\)[^\n]*/)[0] + '}).title;');
+  assert.deepEqual([titleOf(null, { course: 'suite' }, { k: 'Cuisine' }, 'k', () => 'RÉCLAME · PLATS · '), titleOf(null, { course: 'suite' }, { k: 'Cuisine' }, 'k', () => ''), titleOf(null, {}, {}, 'k', () => 'X')],
+    ['RÉCLAME · PLATS · CUISINE', 'SUITE · CUISINE', 'CUISINE']);
+  /* the real `following:` field, run: course groups when caisse/courses.js is loaded, the plain list otherwise */
+  const followingField = kp.match(/following: \(!\(options && options\.voided\)[\s\S]*?: undefined,/)[0];
+  const paperFollowing = new Function('options', 'order', 'sid', 'fallback', 'kitchenPaperItems', 'courseFollowingPaper', 'return ({' + followingField + '}).following;');
+  const items = (list) => list.map(i => ({ qty: i.qty, name: i.name, extra: 1 }));
+  const order = { following: [{ qty: 1, name: 'Tajine', crs: 2 }] };
+  assert.deepEqual(paperFollowing(null, order, 'k', 'k', items, (f) => f.map(i => ({ ...i, course: 'PLATS' }))), [{ qty: 1, name: 'Tajine', crs: 2, course: 'PLATS' }]);
+  assert.deepEqual(paperFollowing(null, order, 'k', 'k', items, undefined), [{ qty: 1, name: 'Tajine' }]);
+  assert.equal(paperFollowing({ voided: true }, order, 'k', 'k', items, undefined), undefined, 'a void slip announces nothing');
 });
 
 await ok('the server keeps crs on lines and on the announcement, and fireCourse marks it', async () => {
   const q = await import('../functions/api/order/_queue-courses.js');
   assert.equal(q.cleanCrs('2'), 2); assert.equal(q.cleanCrs(7), 0); assert.equal(q.cleanCrs(null), 0);
   const create = read('functions/api/order/_queue-create.js');
-  assert.match(create, /if \(crs >= 1 && crs <= 3\) line\.crs = crs;/);
-  assert.match(create, /if \(crs >= 1 && crs <= 3\) item\.crs = crs;/);
-  assert.match(create, /\(!course \|\| lines\.some\(\(l\) => l\.crs\)\) \? cleanFollowing\(c\.following\)/, 'a réclame still announces what is left');
-  assert.match(create, /if \(\(floorSuite \|\| floorFollowing\.length\) && mode === 'table'\) await clearFollowing\(/, 'the waiter app réclame clears older announcements');
+  /* the real lines of _queue-create.js, run */
+  const lineCrs = new Function('l', 'line', create.match(/\{ const crs = Math\.round\(Number\(l\.crs\)\); if \(crs >= 1 && crs <= 3\) line\.crs = crs; \}/)[0] + ' return line;');
+  assert.deepEqual([lineCrs({ crs: '2' }, {}).crs, lineCrs({ crs: 7 }, {}).crs, lineCrs({}, {}).crs], [2, undefined, undefined], 'a line keeps crs 1 to 3 only');
+  const itemCrs = new Function('it', 'item', create.match(/\{ const crs = Math\.round\(Number\(it\.crs\)\); if \(crs >= 1 && crs <= 3\) item\.crs = crs; \}/)[0] + ' return item;');
+  assert.deepEqual([itemCrs({ crs: 3 }, {}).crs, itemCrs({ crs: 0 }, {}).crs], [3, undefined], 'an announced item keeps crs 1 to 3 only');
+  const followingOf = new Function('mode', 'course', 'lines', 'c', 'cleanFollowing', create.match(/let following = mode === 'table' && \(!course \|\| lines\.some\(\(l\) => l\.crs\)\) \? cleanFollowing\(c\.following\) : \[\];/)[0] + ' return following;');
+  const keep = (f) => f || [];
+  assert.deepEqual([followingOf('table', 'suite', [{ crs: 2 }], { following: [1] }, keep), followingOf('table', 'suite', [{}], { following: [1] }, keep), followingOf('table', '', [], { following: [1] }, keep)],
+    [[1], [], [1]], 'a réclame still announces what is left (only with courses)');
+  const clears = [];
+  const clearIf = new Function('floorSuite', 'floorFollowing', 'mode', 'clearFollowing', 'env', 'merchant', 'table', 'id', 'now',
+    'return (async () => { ' + create.match(/if \(\(floorSuite \|\| floorFollowing\.length\) && mode === 'table'\) await clearFollowing\(env, merchant, table, id, now\);/)[0] + ' })();');
+  const clear = async (...a) => { clears.push(a[2]); };
+  await clearIf(true, [], 'table', clear, {}, 'm', 'T1', 'o', 1); await clearIf(false, [{}], 'table', clear, {}, 'm', 'T2', 'o', 1);
+  await clearIf(false, [], 'table', clear, {}, 'm', 'T3', 'o', 1); await clearIf(true, [], 'counter', clear, {}, 'm', 'T4', 'o', 1);
+  assert.deepEqual(clears, ['T1', 'T2'], 'the waiter app réclame clears older announcements');
   let stored = JSON.stringify([{ name: 'Tajine', qty: 1, crs: 2 }, { name: 'Pastilla', qty: 1, crs: 3 }]);
   const writes = [];
   const env = { DB: { prepare(sql) { return { bind(...a) { return {
@@ -257,7 +287,9 @@ await ok('the server keeps crs on lines and on the announcement, and fireCourse 
 });
 
 await ok('God mode offers « Course menu », off by default; the till loads its file', () => {
-  assert.match(read('kiwi-admin.html'), /\{ key:'courseMenu', label:'Course menu', off:true,/);
+  const admin = read('kiwi-admin.html'), at = admin.indexOf("{ key:'courseMenu'");
+  const entry = new Function('return ' + admin.slice(at, admin.indexOf("' },", at) + 3))();
+  assert.ok(entry.label === 'Course menu' && entry.off === true && /Éteint par défaut/.test(entry.hint), 'God mode entry, off by default');
   assert.match(read('kiwi-caisse.html'), /href="assets\/caisse\/courses\.js\?v=\d+" data-caisse-script/);
   assert.match(read('kiwi-sw.js'), /'\/assets\/caisse\/courses\.js\?v=\d+'/);
 });

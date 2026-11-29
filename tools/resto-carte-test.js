@@ -586,7 +586,7 @@ ok(/missing\.length \? 'disabled' : ''/.test(caisseSrc),
   'tant qu\'un groupe obligatoire est sans réponse, « Ajouter » ne répond pas');
 ok(/c\.optSig \|\| ''\) === sig/.test(caisseSrc),
   'deux cafés aux laits différents font deux lignes — les empiler en enverrait un seul en cuisine');
-ok(/function kitchenItemsFromLines\(lines\)/.test(caisseSrc)
+ok(/function kitchenItemsFromLines\(lines(?:, all)?\)/.test(caisseSrc)
   && /paperNote: parent \? \[formulaTag, kitchenNote\(l\)\]/.test(caisseSrc)
   && /visuals: ownVisuals/.test(caisseSrc),
   'les choix partent en texte sur le papier et en repères visuels structurés sur le KDS');
@@ -697,7 +697,8 @@ eq(noPrinter, 0, 'sans imprimante jointe, aucun bon n\'est tenté — et rien ne
 /* La salle part en cuisine, elle aussi — et n'y renvoie pas deux fois. */
 ok(/function sendTableToKitchen\(tableId, opts\)/.test(caisse),
   'une mesa validée a un chemin vers l\'écran cuisine');
-ok(/\.filter\(l => l && l\.qty > 0 && !l\.sent && !l\.orderProPending && \(fire \|\| !lineHeld\(l, all\)\)\)/.test(caisse),
+ok(/\.filter\(l => l && l\.qty > 0 && !l\.sent && !l\.orderProPending && (?:\(fire \|\| !lineHeld\(l, all\)\)|!stays\(l\))\)/.test(caisse)
+  && /stays = \(l\) => heldSet\.has\(l\) && \(!fire/.test(caisse),   /* service par plats (29 nov.) : `stays` = retenue et pas lancée */
   'seules les lignes JAMAIS envoyées repartent — rouvrir une mesa ne relance pas le repas');
 ok(/lines\.forEach\(\(l\) => \{ currentOrder\(\)\.patchLine\(l, \{ \["sent"\]: true \}\); currentOrder\(\)\.patchLine\(l, \{\}, \["hold"\]\); currentOrder\(\)\.patchLine\(l, \{\}, \["committed"\]\); \}\);/.test(caisse),
   'et elles sont marquées une fois parties');

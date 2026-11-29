@@ -73,6 +73,7 @@ const json = (status, body) => Promise.resolve(new Response(JSON.stringify(body)
   const timers = fakeTimers();
   const log = [];
   const ctx = vm.createContext({
+    svCourseAsk: () => undefined,   /* service par plats absent */
     SV_NET_TIMEOUT_MS: 12000, AbortController, Promise, Object, Error,
     setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout,
     fetch: hanging(log),
@@ -103,6 +104,7 @@ function carte({ fetch, hidden = false } = {}) {
   const paints = [];
   const store = new Map();
   const ctx = vm.createContext({
+    svCourseAsk: () => undefined,   /* service par plats absent */
     SV_DEMO: false, svSlug: () => ctx.slug, slug: 'test-resto',
     SV_CARTE_MIRROR: 'kiwi:carte:', menuItems: [],
     localStorage: { setItem: (k, v) => store.set(k, v), getItem: (k) => store.get(k) || null },
@@ -156,6 +158,7 @@ function carte({ fetch, hidden = false } = {}) {
 }
 {
   const ctx = vm.createContext({
+    svCourseAsk: () => undefined,   /* service par plats absent */
     SV_DEMO: false, svCarteState: 'loading', svKnownOffline: () => false,
     SV_ICON_OFFLINE: '<svg class="ms"></svg>', SV_ICON_SYNC: '<svg class="ms"></svg>',
     esc: (s) => String(s), employeeTranslation: (s) => s,
@@ -175,6 +178,7 @@ function header() {
   const classes = new Set();
   const repaints = [];
   const ctx = vm.createContext({
+    svCourseAsk: () => undefined,   /* service par plats absent */
     SV_DEMO: false, shiftStart: new Date(), liveEmployeeState: { merchant: 'test-resto' },
     currentTab: 'tables', offline: false,
     SERVICE_SYNC_FAST: 6000, SERVICE_SYNC_LIVE: 20000,
@@ -233,6 +237,7 @@ ok('l’en-tête porte la zone de statut', /<span class="tb-sync" id="tb-sync" r
 /* ══ 4 · Le plan de salle avant sa première synchro ══════════════════════ */
 {
   const ctx = vm.createContext({
+    svCourseAsk: () => undefined,   /* service par plats absent */
     SV_DEMO: false, shiftStart: new Date(), liveEmployeeState: { floor: null }, serviceCanonicalReady: false,
     activeRole: {}, tables: {}, svSync: { failing: false }, offline: false,
     esc: (s) => String(s), employeeTranslation: (s) => s,
@@ -273,7 +278,7 @@ function sender({ fetch, online = true }) {
     svSlug: () => 'test-resto', tableOrders, activeRole: { fullName: 'Test Waiter' },
     serviceTableSessions: new Map([['T1', 'visit-1']]), serviceTableSessionRevisions: new Map(),
     serviceStateVersion: new Map(), serviceBillAwaiting: new Map(), tables: { T1: {} },
-    serviceCanonicalOrders: new Map(), fetch, svBrowseMode: () => false,
+    serviceCanonicalOrders: new Map(), fetch, svBrowseMode: () => false, svCourseAsk: () => undefined,
   };
   ctx.window = ctx;
   vm.runInNewContext(slice('    const svPendingRef = new Map();', '    /* ---------- Generated orders for occupied tables ---------- */'), ctx);
@@ -306,6 +311,7 @@ function payer({ fetch, offline = false }) {
   const toasts = [];
   const t = { status: 'ka-tkhdam', covers: 2 };
   const ctx = vm.createContext({
+    svCourseAsk: () => undefined,   /* service par plats absent */
     tables: { 3: t }, employeePaymentsInFlight: new Set(), tableOrders: { 3: [{ id: 'd', name: 'Dish', qty: 1, sentQty: 1, price: 90 }] },
     dirtyOrders: new Set(), getTableTotal: () => 90, tableClients: new Map(), menuItems: [], catLabels: {},
     employeePaymentId: (k) => k + '-emp', serviceTableOrderRef: () => 'T-3',
@@ -351,6 +357,7 @@ function payer({ fetch, offline = false }) {
   const toasts = [];
   let fetched = 0;
   const ctx = vm.createContext({
+    svCourseAsk: () => undefined,   /* service par plats absent */
     splitState: { tableId: '3', flow: { parts: [{ amount: 35, paid: false }, { amount: 55, paid: false }], paidCount: 0 } },
     tables: { 3: { status: 'ka-tkhdam' } }, employeePaymentsInFlight: new Set(),
     liveEmployeeState: { merchant: 'test-resto' }, svSlug: () => '', serviceCanonicalOrders: new Map(),

@@ -89,7 +89,7 @@ async function setup() {
     renderSalle: noop, persistShift: noop, publishServiceFloor: noop, updateKdsCount: noop, printKitchenTickets: noop,
     closeRightPanel: () => { c.selectedId = null; }, renderMenu: noop,
     backToSalle: keep => { c.mode = 'salle'; c.selectedId = keep || null; },
-    storeIsReal: () => true, menuLineFind: () => null, optVisuals: () => [], kitchenNote: l => (l.note || ''),
+    storeIsReal: () => true, menuLineFind: () => null, optVisuals: () => [], kitchenNote: l => (l.note || ''), courseMenuOn: () => false,
     kdsStations: () => [], kdsStationFor: () => 'kitchen', kdsStationForName: () => 'kitchen', reconcileReceiptOrderNumber: noop,
     serverNameFor: () => '', kdsPaint: noop, retireRejectedKitchenTicket: noop, rememberArchivedTakeaway: noop,
     archivedTakeawaySet: () => new Set(), newLineUid: () => 'uid-' + Math.random().toString(36).slice(2),

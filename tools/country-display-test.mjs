@@ -72,7 +72,7 @@ ok(rw('MAD MAX') === 'MAD MAX', 'un nom en capitales qui commence par MAD reste 
 ok(rw('Kiwi Wallet') === 'PayPal / Bizum' && rw('QR / Wallet') === 'PayPal / Bizum' && rw('65 % en QR / Wallet') === '65 % en PayPal / Bizum' && rw('sont en QR / wallet.') === 'sont en PayPal / Bizum.', 'en Espagne le portefeuille se nomme PayPal / Bizum', [rw('Kiwi Wallet'), rw('QR / Wallet')]);
 ok(rw('Carte bancaire') === 'Carte bancaire' && rw('Wallet') === 'Wallet', 'les autres moyens ne bougent pas', [rw('Carte bancaire'), rw('Wallet')]);
 ok(!Countries.profile('MA').walletLabel && Countries.profile('ES').walletLabel === 'PayPal / Bizum', 'le Maroc garde ses libellés, l’Espagne porte le sien');
-ok(es.appended.length === 0 || es.appended.every((u) => /receipt-country\.js/.test(u)), 'kiwi-country.js ne charge que le ticket du pays', es.appended);
+ok(es.appended.length === 0 || es.appended.every((u) => /receipt-(?:country|social)\.js/.test(u)), 'kiwi-country.js ne charge que le ticket du pays (receipt.js charge lui-même ses logos de réseaux, receipt-social.js)', es.appended);
 
 console.log('■ le ticket');
 let txt = es.R.text(es.R.build(sale));

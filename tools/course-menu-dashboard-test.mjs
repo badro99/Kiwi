@@ -24,21 +24,34 @@ for (const [name, want] of Object.entries(cases)) ok(courseGuess(name) === want,
 // 2. The select sits in the category's station modal, hidden until the switch is on.
 ok(/data-feature="courseMenu" hidden/.test(catalog), 'the Service row is a courseMenu feature node, hidden by default');
 ok(/\[-1, 1, 2, 3, 0\]\.map/.test(catalog), 'options: Automatique, Entrées, Plats, Desserts, Sans service');
-ok(/if \(v >= 0 && v <= 3\) c\.course = v; else delete c\.course;/.test(catalog), 'Automatique deletes cat.course, others save a number');
+{ /* the real save line, run: Automatique (-1) deletes cat.course, a service saves its number */
+  const line = catalog.match(/if \(v >= 0 && v <= 3\) c\.course = v; else delete c\.course;/);
+  const save = new Function('c', 'v', line[0] + ' return c;');
+  ok(!('course' in save({ course: 2 }, -1)) && save({}, 3).course === 3 && save({}, 0).course === 0, 'Automatique deletes cat.course, others save a number');
+}
 ok(/\$\{courseRow\(current\)\}/.test(catalog), 'the row is drawn under the stations');
 ok(/dispatchEvent\(new CustomEvent\('kiwi-feature-nodes'\)\)/.test(catalog), 'the modal asks merchant-config to apply its feature node');
-for (const key of ['crsLbl', 'crsAuto', 'crs0', 'crs1', 'crs2', 'crs3', 'crsHint']) {
-  ok(new RegExp(key + ": \\{ fr: '[^']+', en: '[^']+', ar: '[^']+' \\}").test(catalog), key + ' has FR, EN and AR');
+{ /* the real copy block, evaluated: every key in three languages, no em dash */
+  const block = catalog.match(/crsLbl:[\s\S]*?crsHint: \{[^\n]*\},?/)[0].replace(/,\s*$/, '');
+  const T = new Function('return ({' + block + '});')();
+  const keys = ['crsLbl', 'crsAuto', 'crs0', 'crs1', 'crs2', 'crs3', 'crsHint'];
+  ok(keys.every((k) => T[k] && ['fr', 'en', 'ar'].every((l) => typeof T[k][l] === 'string' && T[k][l].trim() && !T[k][l].includes('\u2014'))), 'every Service label has FR, EN and AR, with no em dash');
+  ok(T.crsHint.fr === 'Au premier envoi, la cuisine reçoit les entrées. Les plats et les desserts attendent que le serveur ou le chef les réclame.', 'hint copy');
 }
-ok(catalog.includes("Au premier envoi, la cuisine reçoit les entrées. Les plats et les desserts attendent que le serveur ou le chef les réclame."), 'hint copy');
-ok(!/—/.test(catalog.match(/crsLbl[\s\S]*?crsHint[^\n]*/)[0]), 'no em dash in the new copy');
 
 // 3. merchant-config shows the node only when God mode turns the switch on.
-ok(/if \(key === 'courseMenu'\) return !\(cfg\.features && cfg\.features\.courseMenu === true\);/.test(config), 'courseMenu is opt-in (off by default)');
+{ /* the real hide rule, run: hidden unless God mode turned it on */
+  const rule = config.match(/if \(key === 'courseMenu'\) return !\(cfg\.features && cfg\.features\.courseMenu === true\);/);
+  const hides = new Function('key', 'cfg', rule[0] + ' return null;');
+  ok(hides('courseMenu', {}) === true && hides('courseMenu', { features: { courseMenu: false } }) === true && hides('courseMenu', { features: { courseMenu: true } }) === false, 'courseMenu is opt-in (off by default)');
+}
 ok(/addEventListener\('kiwi-feature-nodes', function \(\) \{ applyFeatures\(\); \}\)/.test(config), 'late modal nodes get applied on request');
 
 // 4. The merge between devices keeps it, like the station.
-ok(/const mkCat = \(c\) => \(\{[^\n]*\.\.\.\(Number\.isInteger\(c\.course\) \? \{ course: c\.course \} : \{\}\)/.test(state), 'mkCat keeps course');
+{ /* the real mkCat, run: a service survives the copy, a missing one stays missing */
+  const mk = new Function(state.match(/const mkCat = \(c\) => \(\{[^\n]*?\}\);/)[0] + ' return mkCat;')();
+  ok(mk({ id: 'c', name: 'Plats', course: 2 }).course === 2 && mk({ id: 'b', name: 'Boissons', course: 0 }).course === 0 && !('course' in mk({ id: 'x', name: 'X' })), 'mkCat keeps course');
+}
 ok(/if \(!\('course' in byId\[c\.id\]\) && Number\.isInteger\(c\.course\)\) byId\[c\.id\]\.course = c\.course;/.test(state), 'the other device fills a missing course');
 
 // 5. /api/menu keeps it (allowlist), clamped to 0..3.

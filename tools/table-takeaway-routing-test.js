@@ -59,8 +59,8 @@ ok("resumeTableOrder clears cart before order mode",
   /currentOrder\(\)\.replaceCart\(\[\]\);\s*setMode\(.order.\);/.test(resumeTableOrderFn));
 
 // 7. sendToKitchen never dispatches tableOrders as takeaway
-const sendToKitchenIdx = CAISSE.indexOf("function sendToKitchen()");
-const sendToKitchenFn = sendToKitchenIdx !== -1 ? CAISSE.slice(sendToKitchenIdx, sendToKitchenIdx + 2500) : "";
+const sendToKitchenIdx = CAISSE.indexOf("function sendToKitchen(");   // sendToKitchen(course) depuis le service par plats (29 nov.)
+const sendToKitchenFn = sendToKitchenIdx !== -1 ? CAISSE.slice(sendToKitchenIdx, sendToKitchenIdx + 3200) : "";
 ok("sendToKitchen exists", !!sendToKitchenFn);
 ok("sendToKitchen never copies tableOrders into takeaway list",
   !/tableOrders\[selectedId\]/.test(sendToKitchenFn));

@@ -147,7 +147,7 @@ check('caisse repairs legacy OrderPro component-only payloads before billing and
     && caisseHtml.includes('opRepairFormulaParents(o);')
     && caisseHtml.includes("kind: 'formula', formulaUid, formulaName: item.name"));
 check('caisse local tickets print the composed-menu parent and its components',
-    caisseHtml.includes('function kitchenItemsFromLines(lines)')
+    caisseHtml.includes('function kitchenItemsFromLines(lines, all)')
     && caisseHtml.includes('source.filter(Boolean).map((l) =>')
     && caisseHtml.includes('visuals: ownVisuals'));
 check('caisse takeout billing uses priced formula parents, never zero-price kitchen components',
@@ -156,9 +156,9 @@ check('caisse takeout billing uses priced formula parents, never zero-price kitc
     && caisseHtml.includes('currentOrder().replaceCart(vrapFinancialItems(o).map(i =>')
     && caisseHtml.includes('saveVrapBillItems(o, vrapCartItems(o))'));
 check('caisse relay preserves formula and canonical option metadata',
-  caisseHtml.includes('function relayLinesFromCaisse(lines)')
+  caisseHtml.includes('function relayLinesFromCaisse(lines, all)')
     && caisseHtml.includes("['kind', 'formulaUid', 'formulaName', 'slotLabel', 'formulaSlotId', 'lineId']")
-    && caisseHtml.includes('relayLines: relayLinesFromCaisse(lines)')
+    && caisseHtml.includes('relayLines: relayLinesFromCaisse(lines, all)')
     && caisseHtml.includes('relayLines: relayLinesFromCaisse(source)'));
 check('kiwi-caisse.html migrates tableSplits on confirmCaisseTransfer',
   caisseHtml.includes('tableSplits.set(to, tableSplits.get(from))'));

@@ -40,8 +40,16 @@ function stockSource(base = root) {
   core = core.replace(loose(map.glue + '\n'), '').replace(loose(map.handlerGlue), '');
   for (const m of functions(base)) {
     const stub = `function ${m.name}(...args) { return stockParts.${m.group}.${m.name}.apply(this, args); }`;
-    if (!core.includes(stub)) throw new Error('Relais stock absent : ' + m.name);
-    core = core.replace(stub, m.body);
+    if (core.includes(stub)) { core = core.replace(stub, m.body); continue; }
+    /* A relay that grew into a wrapper (renderSuppliers, 29 Nov 2026: the ledger
+       paints in Stock › Fournisseurs, the part only when the module is off) keeps
+       calling the part by `stockParts.<group>.<name>`: inline the part's body under
+       its own name and point those calls at it. */
+    const ref = `stockParts.${m.group}.${m.name}`, own = `__stockPart_${m.name}`;
+    if (!core.includes(ref)) throw new Error('Relais stock absent : ' + m.name);
+    const at = core.indexOf(`function ${m.name}(`);
+    if (at < 0) throw new Error('Relais stock absent : ' + m.name);
+    core = (core.slice(0, at) + m.body.replace(`function ${m.name}(`, `function ${own}(`) + '\n\n  ' + core.slice(at)).replaceAll(ref, own);
   }
   return core;
 }

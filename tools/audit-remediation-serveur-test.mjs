@@ -40,6 +40,7 @@ const context = {
   serviceTableSessions: new Map([['T1', 'tsx-audit-session']]),
   serviceTableSessionRevisions: new Map([['T1', 7]]),
   svBrowseMode: () => false,
+  svCourseAsk: () => undefined,   /* service par plats (serveur-courses.js) absent : la réponse est undefined */
   serviceStateVersion: new Map(),
   serviceBillAwaiting: new Map(),
   tables: { T1: {} },

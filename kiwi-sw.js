@@ -480,7 +480,7 @@ var SHELL = [
   '/assets/boutique-promos-dashboard.js?v=39',
   /* La langue du comptoir. Dans la coquille : une caissière arabophone hors
      ligne ne doit pas retrouver son écran en français au premier creux réseau. */
-  '/assets/caisse-lang.js?v=202',
+  '/assets/caisse-lang.js?v=203',
   '/assets/venue-store.js?v=7',
   '/assets/discount-policy.js?v=7',
   '/assets/till-policy-settings.js?v=3',
@@ -519,9 +519,9 @@ var SHELL = [
   '/assets/charges.js?v=6',
   '/assets/clients-store.js?v=71',
   '/assets/clients-book.js?v=78',
-  '/assets/clients-directory.js?v=54',
+  '/assets/clients-directory.js?v=56',
   '/assets/client-filters.js?v=2',
-  '/assets/customer-retention.js?v=22',
+  '/assets/customer-retention.js?v=23',
   '/assets/price-lists.js?v=6',
   '/assets/client-cheques.js?v=1',
   '/assets/menu-catalog.js?v=46',

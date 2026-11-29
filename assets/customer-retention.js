@@ -50,7 +50,7 @@
 
   var STR = {
     fr: {
-      title: 'Fidélisation clients', sub: 'Activité · groupes · offres · suggestions · résultats',
+      title: 'Fidélisation clients', swBook: 'Carnet', swRetention: 'Fidélisation', sub: 'Activité · groupes · offres · suggestions · résultats',
       tabs: { activity: 'Activité', groups: 'Groupes et offres', suggest: 'Suggestions', results: 'Résultats' },
       off: 'La fidélisation est désactivée', offText: 'Activez-la pour classer vos clients en groupes, choisir une offre par groupe et préparer les messages. Rien n’est envoyé sans votre accord.',
       enable: 'Activer la fidélisation', enabled: 'Fidélisation activée', disable: 'Désactiver',
@@ -90,7 +90,7 @@
       demo: 'Données de démonstration',
     },
     en: {
-      title: 'Customer retention', sub: 'Activity · groups · offers · suggestions · results',
+      title: 'Customer retention', swBook: 'Book', swRetention: 'Retention', sub: 'Activity · groups · offers · suggestions · results',
       tabs: { activity: 'Activity', groups: 'Groups and offers', suggest: 'Suggestions', results: 'Results' },
       off: 'Customer retention is off', offText: 'Turn it on to sort your customers into groups, pick an offer per group and prepare messages. Nothing is sent without your approval.',
       enable: 'Turn on customer retention', enabled: 'Customer retention is on', disable: 'Turn off',
@@ -130,7 +130,7 @@
       demo: 'Demo data',
     },
     ar: {
-      title: 'الاحتفاظ بالعملاء', sub: 'النشاط · الفئات · العروض · الاقتراحات · النتائج',
+      title: 'الاحتفاظ بالعملاء', swBook: 'الدفتر', swRetention: 'الاحتفاظ', sub: 'النشاط · الفئات · العروض · الاقتراحات · النتائج',
       tabs: { activity: 'النشاط', groups: 'الفئات والعروض', suggest: 'الاقتراحات', results: 'النتائج' },
       off: 'الاحتفاظ بالعملاء متوقف', offText: 'فعّله لتصنيف عملائك في فئات، واختيار عرض لكل فئة، وتحضير الرسائل. لا يُرسل شيء دون موافقتك.',
       enable: 'تفعيل الاحتفاظ بالعملاء', enabled: 'الاحتفاظ بالعملاء مفعّل', disable: 'إيقاف',
@@ -715,12 +715,19 @@
         '<div data-cr-panel>' + panel + '</div>';
     }
 
+    /* One Clients destination (owner, 29 Nov 2026): the same « Carnet · Fidélisation »
+       switch as clients-directory.js, whose stylesheet carries .cx-switch. */
+    function switchHtml() {
+      return '<div class="cx-switch" data-lens-demo role="tablist" aria-label="' + esc(T.title) + '">' +
+        '<button type="button" role="tab" class="cx-sw" data-lens-item aria-selected="false" data-action="clients-directory">' + esc(T.swBook) + '</button>' +
+        '<button type="button" role="tab" class="cx-sw on" data-lens-item aria-selected="true">' + esc(T.swRetention) + '</button></div>';
+    }
     var page = Kiwi.appPage
-      ? Kiwi.appPage('retention', { title: T.title, subtitle: shopName() + ' · ' + T.sub, body: '<div class="cr" data-cr-root>' + bodyHtml() + '</div>' })
+      ? Kiwi.appPage('retention', { title: T.title, subtitle: shopName() + ' · ' + T.sub, body: switchHtml() + '<div class="cr" data-cr-root>' + bodyHtml() + '</div>' })
       : Kiwi.drawer({ title: T.title, subtitle: T.sub, fullpage: true, body: '<div class="cr" data-cr-root>' + bodyHtml() + '</div>' });
     try {
       document.querySelectorAll('.sidebar nav a').forEach(function (a) { a.classList.remove('active'); });
-      document.querySelectorAll('.sidebar nav a[data-action="customer-retention"]').forEach(function (a) { a.classList.add('active'); });
+      document.querySelectorAll('.sidebar nav a[data-action="clients-directory"]').forEach(function (a) { a.classList.add('active'); });
     } catch (_) {}
     var root = page.el.querySelector('[data-cr-root]');
     /* What the page shows, published for a reader. The 2027 dashboard's

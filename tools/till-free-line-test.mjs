@@ -24,6 +24,7 @@ const ctx = vm.createContext({
   kdsStationFor: (m) => (m && m.station) || 'cuisine',
   menuLineFind: (pred) => [{ id: 'cafe', station: 'bar' }, { id: 'tajine' }].find(pred),
   optVisuals: () => [], kitchenNote: (l) => l.note || '',
+  courseMenuOn: () => false,   /* service par plats (caisse/courses.js), éteint par défaut */
 });
 vm.runInContext(`${kitchen.slice(fs0, fs1)}\nthis.f = kitchenItemsFromLines;`, ctx);
 const st = (line) => JSON.stringify(ctx.f([line])[0].stations);

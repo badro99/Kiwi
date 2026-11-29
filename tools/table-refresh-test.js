@@ -29,7 +29,7 @@ for (const name of ['sendTableToKitchen', 'createTakeawayKitchenOrder']) {
   let saved = null;
   const lines = [{ qty: 1, price: 35, sent: false }];
   const ctx = {
-    tableOrders: { 1: lines }, tables: { 1: {} }, kdsOrders: [], kdsOrderSeq: 0,
+    tableOrders: { 1: lines }, tables: { 1: {} }, kdsOrders: [], kdsOrderSeq: 0, courseMenuOn: () => false,
     kitchenItemsFromLines: (items) => items, relayLinesFromCaisse: (items) => items,
     serverNameFor: () => 'Synthetic', ticketNo: (order) => order.num,
     updateKdsCount() {}, kdsEl: { classList: { contains: () => false } },

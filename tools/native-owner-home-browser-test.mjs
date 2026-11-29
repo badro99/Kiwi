@@ -241,6 +241,20 @@ try {
     });
     check(retentionHost.selected === 'clients', 'Customer retention keeps the Customers tab selected');
     check(retentionHead.title === '' && retentionHead.head, 'retention keeps its own heading instead of another page’s title');
+    /* #0165 · one Clients destination (29 Nov 2026): no sidebar link of its own,
+       the « Carnet · Fidélisation » switch at the top of both pages. */
+    const merged = await page.evaluate(() => ({
+      link: !!document.querySelector('a[data-action="customer-retention"]'),
+      on: document.querySelector('.cx-sw.on')?.textContent || '',
+      active: !!document.querySelector('a[data-action="clients-directory"].active'),
+    }));
+    check(!merged.link && merged.on === 'Fidélisation' && merged.active, 'retention has no sidebar link: the switch says Fidélisation and Clients stays the active entry');
+    await page.evaluate(() => document.querySelector('.cx-sw[data-action="clients-directory"]')?.click());
+    await sleep(1000);
+    const back = await page.evaluate(() => ({ hash: location.hash, on: document.querySelector('.cx-sw.on')?.textContent || '', book: !!document.querySelector('#cd-retention') }));
+    check(/^#\/crm/.test(back.hash) && back.on === 'Carnet' && back.book, 'Carnet goes back to the client book, with the same switch');
+    await page.evaluate(() => document.querySelector('#cd-retention')?.click());
+    await sleep(1200);
     await page.evaluate(() => [...document.querySelectorAll('[data-cr-root] button')].find((b) => /activer|turn on/i.test(b.textContent))?.click());
     await sleep(1200);
     const retention = await page.evaluate(() => {

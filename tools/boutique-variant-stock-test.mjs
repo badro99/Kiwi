@@ -89,8 +89,8 @@ ok(pos.includes('availableStock(pid, cfg.size, cfg.color, state.ticket)'),
 /* Vendre hors stock (2026-11-23) : la pièce au comptoir prouve que le compte est faux. */
 ok(!pos.includes('ticketStockIssue') && pos.includes("sale.id, 'vente', true)"),
   'le paiement ne refuse plus une vente sur un compte faux ; la vente sort même sous zéro');
-ok(pos.includes('const st = availableStock(p.id, s, sheet.color);'),
-  'les nombres du modal suivent la couleur sélectionnée');
+ok(pos.includes('const st = availableStock(p.id, s, sheet.color, sheet.tk);'),
+  'les nombres du modal suivent la couleur sélectionnée (sans les pièces de la ligne rouverte, sheet.tk)');
 ok(!pos.includes('const st = p.sizes[s];'),
   'le modal n’affiche plus le total toutes couleurs');
 ok(/function commitEan\(raw\) \{\s*if \(state\.checkoutBusy/.test(pos),

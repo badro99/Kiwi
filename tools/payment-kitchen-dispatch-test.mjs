@@ -154,9 +154,9 @@ assert.match(source, /async function finalizeTender\(method\)\s*\{[\s\S]{0,900}?
   'every confirmed tender dispatches and resolves its canonical number before sale settlement');
 assert.match(source, /tableKitchenPending[\s\S]{0,220}?kitchenBtn\.hidden = !tableKitchenPending/,
   'the table bill exposes a kitchen button while anything is pending');
-assert.match(source, /mode === 'salle' && selectedId[\s\S]{0,600}?dispatchTableUnsentToKitchen\(selectedId, false, suite\)/,
+assert.match(source, /mode === 'salle'[\s\S]{0,40}?&& selectedId[\s\S]{0,900}?dispatchTableUnsentToKitchen\(selectedId, false, (?:next \|\| )?suite\)/,
   'the table kitchen button uses the shared dispatch path');
-assert.match(source, /function dispatchTableUnsentToKitchen\(tableId, paid, fire\)[\s\S]{0,400}?sendTableToKitchen\(tableId, \(paid === true \|\| fire === true\) \? \{ fire: true \} : null\)/,
+assert.match(source, /function dispatchTableUnsentToKitchen\(tableId, paid, fire\)[\s\S]{0,400}?sendTableToKitchen\(tableId, \(paid === true \|\| fire === true\) \? \{ fire: true \} : (?:null|\(Number\(fire\) > 0 \? \{ fire: true, upTo: Number\(fire\) \} : null\))\)/,
   'a paid table sends every dish, including those held « à suivre »');
 assert.match(source, /confirmAccepted\(order\)[\s\S]{0,500}?opIngest\(Object\.assign/,
   'successful OrderPro acceptance returns through the idempotent ingestion bridge');
