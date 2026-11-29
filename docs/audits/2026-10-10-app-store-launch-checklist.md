@@ -258,6 +258,15 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
     find what re-sent a past day (the outbox or the `kiwi:z-manifest` copy)
     before closing A4.
 
+- **Build 66 uploaded and submitted, version 1.0.5** (`001d23950`, 29 Nov 2026, main with the
+  gate fixes and « Clients » merged into one dashboard entry). 1.0.4 (build 64) was already Ready
+  for Distribution, so its train was closed: MARKETING_VERSION moved to 1.0.5. The full gate
+  passed inside `tools/app-archive.sh` (17 warnings, flaky browser suites that passed alone),
+  export with upload succeeded at about 19:47 UTC, build 66 attached to 1.0.5 and submitted at
+  about 19:55 UTC (Waiting for Review; What's New in French, Arabic and English, automatic
+  release). Not in this build: the kitchen « ANNULÉ » slip for a whole cancelled table, the
+  stock fix for dishes cancelled before payment, and Clients · WhatsApp as one till screen. They
+  are live on the web till; the next build carries them in its bundle.
 - **Build 64 replaces 63 in review, version 1.0.4** (`43d184856`, 27 Nov 2026, main with the
   Wallet loyalty card). Owner asked to ship the card and Browse's owner approvals in this release.
   1.0.4 was removed from review (Developer Rejected), build 64 attached, a loyalty card line added
