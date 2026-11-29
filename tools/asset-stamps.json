@@ -264,8 +264,8 @@
     "sha": "cb4db1dd175877dd"
   },
   "assets/caisse-lang.js": {
-    "v": "203",
-    "sha": "d15361f6c9933815"
+    "v": "204",
+    "sha": "34e72627c2ecd39d"
   },
   "assets/caisse-link.js": {
     "v": "23",
@@ -340,8 +340,8 @@
     "sha": "d359ea22da75b2f0"
   },
   "assets/caisse/counter-flow.js": {
-    "v": "7",
-    "sha": "dead629b7f43ab3b"
+    "v": "8",
+    "sha": "7b45f27ba31f2645"
   },
   "assets/caisse/courses.js": {
     "v": "4",
@@ -412,8 +412,8 @@
     "sha": "13157a739a91bf8b"
   },
   "assets/caisse/till-frame.js": {
-    "v": "38",
-    "sha": "998f702145e4230f"
+    "v": "39",
+    "sha": "26762bd18352ff87"
   },
   "assets/caisse/workflows-loader.js": {
     "v": "3",
@@ -1248,8 +1248,8 @@
     "sha": "3338c6a559c9d86c"
   },
   "assets/kit/till.js": {
-    "v": "49",
-    "sha": "56704615e8726e91"
+    "v": "50",
+    "sha": "c0959e4e7e483862"
   },
   "assets/kit/tokens-2027.css": {
     "v": "2",

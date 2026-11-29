@@ -245,6 +245,8 @@
                  (.offer {on, label, tag, was}) ; l'article reste une ligne de
                  vente à 0, le stock et le journal suivent côté page. */
               (b.plain || !l.offer ? '' : C.button.render({ label: l.offer.label || '', size: 'S', id: 'of-' + l.id, attrs: ' data-w="offer" aria-pressed="' + (l.offer.on ? 'true' : 'false') + '"' })) +
+              /* Le commentaire d'un plat (.comment {label}, mots de la page) : imprimé sous ce plat sur le bon (29 nov. 2026). */
+              (b.plain || !l.comment ? '' : C.button.render({ label: l.comment.label || '', icon: 'chat', size: 'S', id: 'nt-' + l.id, attrs: ' data-w="line-note"' })) +
               /* Service par plats: the page gives .course {n, choices:[{n, label}]}
                  on a line not yet sent; a tap emits k.bill.course (anchor data-n). */
               (b.plain || !l.course ? '' : (l.course.choices || []).map(function (c) {

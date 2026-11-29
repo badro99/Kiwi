@@ -158,11 +158,33 @@ function counterCommentSet(text) {
 }
 /* The bill's comment row (classic panel and the 2027 bill). */
 function counterCommentView() {
-  return { label: counterTr('Commentaire pour la cuisine'), text: counterCommentGet(),
-    add: counterTr('Ajouter un commentaire'), edit: counterTr('Modifier le commentaire') };
+  return { label: counterTr('Commentaire pour toute la commande'), text: counterCommentGet(),
+    add: counterTr('Commentaire pour toute la commande'), edit: counterTr('Modifier le commentaire') };
 }
-function counterCommentEdit() {
-  const old = counterCommentGet();
+/* A dish's own comment (« sans oignon », « bien cuit ») lives on its line,
+   `l.note`: the kitchen ticket prints it under that dish, the kitchen screen
+   too (owner, 29 Nov 2026: one order comment for every dish printed at the top,
+   the cooks could not tell which dish each request was for). On a line of
+   several, the comment takes one unit, like « Offrir » (discounts.js). */
+function counterLineFind(uid) {
+  const list = mode === 'vrap' ? cart : (selectedId ? (tableOrders[selectedId] || []) : []);
+  return list.find((l) => l && String(l.uid) === String(uid) && !l.sent && l.kind !== 'formula-part') || null;
+}
+function counterLineNoteSet(uid, text) {
+  const line = counterLineFind(uid);
+  if (!line) return;
+  const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (clean && +line.qty > 1 && !(line.note || '').trim() && !line.formulaUid && !line.kind) {
+    const one = Object.assign(JSON.parse(JSON.stringify(line)), { uid: newLineUid(), qty: 1, note: clean });
+    currentOrder().patchLine(line, { qty: +line.qty - 1 });
+    currentOrder().append(mode === 'vrap' ? cart : tableOrders[selectedId], one);
+  } else currentOrder().patchLine(line, { note: clean });
+  try { persistShift(); } catch (_) {}
+}
+function counterCommentEdit(uid) {
+  const line = uid != null ? counterLineFind(uid) : null;
+  if (uid != null && !line) return;
+  const old = line ? String(line.note || '') : counterCommentGet();
   const veil = document.createElement('div');
   counterStyle();
   veil.className = 'cf-veil';
@@ -171,11 +193,12 @@ function counterCommentEdit() {
   veil.innerHTML = '<div class="cf-sheet"><h3 class="cf-title"></h3><p class="cf-sub"></p>'
     + '<textarea class="cf-text" rows="3" maxlength="200"></textarea>'
     + '<div class="cf-acts"><button type="button" class="cf-btn" data-cf="cancel"></button><button type="button" class="cf-btn primary" data-cf="ok"></button></div></div>';
-  veil.querySelector('.cf-title').textContent = counterTr('Commentaire pour la cuisine');
-  veil.querySelector('.cf-sub').textContent = counterTr('Allergies, demandes spéciales. Imprimé sur le bon et affiché sur l\'écran cuisine.');
+  veil.querySelector('.cf-title').textContent = line ? counterTr('Commentaire pour ce plat') + ' · ' + (line.name || '') : counterTr('Commentaire pour toute la commande');
+  veil.querySelector('.cf-sub').textContent = line ? counterTr('Imprimé sous ce plat sur le bon de cuisine et affiché sur l\'écran cuisine.') : counterTr('Allergies, demandes pour toute la commande. Pour un seul plat, touchez le plat sur l\'addition.');
   const area = veil.querySelector('.cf-text');
   area.value = old;
-  area.setAttribute('aria-label', counterTr('Commentaire pour la cuisine'));
+  area.maxLength = line ? 120 : 200;
+  area.setAttribute('aria-label', veil.querySelector('.cf-title').textContent);
   veil.querySelector('[data-cf="cancel"]').textContent = counterTr('Annuler');
   veil.querySelector('[data-cf="ok"]').textContent = counterTr('Enregistrer');
   const close = () => { veil.remove(); };
@@ -183,7 +206,7 @@ function counterCommentEdit() {
     const b = e.target.closest('[data-cf]');
     if (e.target === veil || (b && b.dataset.cf === 'cancel')) { close(); return; }
     if (!b || b.dataset.cf !== 'ok') return;
-    counterCommentSet(area.value);
+    if (line) counterLineNoteSet(uid, area.value); else counterCommentSet(area.value);
     close();
     counterRepaint();
   });

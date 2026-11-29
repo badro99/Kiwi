@@ -112,7 +112,8 @@
       const sent = !!l.sent;
       return { id: String(l.uid || 'l' + i), qty: l.qty, name: lineName(l), mods,
         price: l.total != null ? l.total : l.price * l.qty, sent, sentAt: '', sentQty: sent ? l.qty : 0,
-        editOptions: !sent && tillKitCanEditOptions(l), offer: tillKitOffer(l) };
+        editOptions: !sent && tillKitCanEditOptions(l), offer: tillKitOffer(l),
+        comment: sent || l.kind === 'formula-part' ? null : { label: (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr((l.note || '').trim() ? 'Modifier le commentaire' : 'Commentaire du plat') } };   /* imprimé sous ce plat (counter-flow.js) */
     }
     /* « Offert » sur la ligne (caisse/discounts.js, toggleLineOffer) : les mots
        viennent d'ici, comme le commentaire de commande. */
@@ -1116,6 +1117,7 @@
           return;
         case 'add-items': click('#rp-add-items'); return;
         case 'comment': counterCommentEdit(); return;   /* commentaire cuisine de la commande (counter-flow.js) */
+        case 'line-note': if (line && !line.sent) counterCommentEdit(line.uid); return;   /* commentaire d'un plat, sous ce plat sur le bon */
         case 'client': { const b = $('#rp-client'); if (b && !b.hidden) b.click(); return; }
         case 'reward': { const b = $('#rp-reward'); if (b && !b.hidden) b.click(); return; }
         /* wallet-till.js owns the card: the scanner, and the card QR for the customer on the note. */

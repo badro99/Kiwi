@@ -164,7 +164,7 @@ try {
 
     tr.step('comment for the kitchen');
     await page.waitForSelector('#rp-comment [data-cf-edit]', { visible: true });
-    check(/Ajouter un commentaire/.test(await page.$eval('#rp-comment [data-cf-edit]', (e) => e.textContent)), 'the bill offers « Ajouter un commentaire »');
+    check(/Commentaire pour toute la commande/.test(await page.$eval('#rp-comment [data-cf-edit]', (e) => e.textContent)), 'the bill offers « Commentaire pour toute la commande »');
     await page.click('#rp-comment [data-cf-edit]');
     await page.waitForSelector('.cf-veil .cf-text', { visible: true });
     await page.type('.cf-veil .cf-text', 'Sans gluten, allergie arachides');
