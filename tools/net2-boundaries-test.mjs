@@ -34,7 +34,7 @@ await test('17/18/50 hotel owner bounds every route and body, rejects unknown wr
 await test('17 reception status and cancellation bound hung transport and body in real actions', async () => {
   for(const body of [false,true]) {
     const fetch=async()=>body?{ok:true,json:hung}:hung(), apiTransport=transport('assets/hotel/request.mjs',fetch),window={},notices=[];
-    const source=read('assets/hotel/arrivals.js').replace(/import\('\.\/request.mjs'\)/g,'loadRequest()');
+    const source=read('assets/hotel/arrivals.js').replace(/import\('\.\/request\.mjs(?:\?v=\d+)?'\)/g,'loadRequest()');
     vm.runInNewContext(source,{window,fetch,loadRequest:async()=>apiTransport});
     const api=window.__kiwiHotelSections.arrivals({cuMerchantSlug:()=> 'm',cuStayCache:()=>new Map(),cuStaysChanged(){assert.fail('unknown write cannot refresh cache');},tx:s=>'translated:'+s,toast:s=>notices.push(s)});
     assert.equal(await api.cuStayStatus('s','checked_in'),false);
@@ -44,7 +44,7 @@ await test('17 reception status and cancellation bound hung transport and body i
 await test('17 cancellation ignores a response from the previous merchant', async () => {
   let merchant='a', changed=0;
   const window={};
-  const source=read('assets/hotel/arrivals.js').replace(/import\('\.\/request.mjs'\)/g,'loadRequest()');
+  const source=read('assets/hotel/arrivals.js').replace(/import\('\.\/request\.mjs(?:\?v=\d+)?'\)/g,'loadRequest()');
   vm.runInNewContext(source,{window,fetch:async()=>{merchant='b';return {ok:true,json:async()=>({booking:{id:'s'}})};},loadRequest:async()=>({hotelRequest:async()=>{merchant='b';return {ok:true,json:async()=>({booking:{id:'s'}})};}})});
   const api=window.__kiwiHotelSections.arrivals({cuMerchantSlug:()=>merchant,cuStayCache:()=>new Map(),cuStaysChanged(){changed++;},tx:s=>s,toast(){}});
   assert.equal(await api.cuStayCancel('s'),false);assert.equal(changed,0);

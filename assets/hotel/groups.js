@@ -736,7 +736,7 @@ async function cuGroupReservationModal(options = {}) {
         for (const room of selected) {
           const roomGuests = travelers.filter(t => t.roomId === room.id);
           const occupancy = Math.max(1, roomGuests.length);
-          const res = await (await import('./request.mjs').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest('/api/hotel/commercial', {
+          const res = await (await import('./request.mjs?v=1').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest('/api/hotel/commercial', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1284,7 +1284,7 @@ async function cuGroupReservationModal(options = {}) {
           return;
         }
         try {
-          const revRes = await (await import('./request.mjs').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest('/api/hotel/commercial?merchant=' + encodeURIComponent(initialMerchant), { cache: 'no-store' }, tx);
+          const revRes = await (await import('./request.mjs?v=1').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest('/api/hotel/commercial?merchant=' + encodeURIComponent(initialMerchant), { cache: 'no-store' }, tx);
           const revBody = await revRes.json().catch(() => ({}));
           if (revRes.ok && Number.isSafeInteger(revBody.rev) && revBody.rev !== quoteRevision) {
             invalidateQuote();
@@ -1515,7 +1515,7 @@ async function cuGroupReservationModal(options = {}) {
           let existingBooking = null;
           let checkOk = false;
           try {
-            const checkRes = await (await import('./request.mjs').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest('/api/hotel/stays?merchant=' + encodeURIComponent(initialMerchant) + '&clientRef=' + encodeURIComponent(clientRef) + '&includeCancelled=1', { cache: 'no-store' }, tx);
+            const checkRes = await (await import('./request.mjs?v=1').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest('/api/hotel/stays?merchant=' + encodeURIComponent(initialMerchant) + '&clientRef=' + encodeURIComponent(clientRef) + '&includeCancelled=1', { cache: 'no-store' }, tx);
             if (checkRes.ok) {
               const checkData = await checkRes.json().catch(() => null);
               const stays = (checkData && Array.isArray(checkData.stays)) ? checkData.stays : null;
@@ -1586,7 +1586,7 @@ async function cuGroupReservationModal(options = {}) {
           // clientRef reconciliation adopt it on retry instead of guessing.
           let res;
           try {
-            res = await (await import('./request.mjs').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest('/api/hotel/stays', {
+            res = await (await import('./request.mjs?v=1').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest('/api/hotel/stays', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(payload),

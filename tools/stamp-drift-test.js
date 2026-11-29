@@ -124,6 +124,18 @@ for (const imp of S.serveurImports()) {
   }
 }
 
+/* 5 · même règle pour les modules de l'hôtel : un import local nu d'une
+   section de la réception (ou d'un .mjs, ou du paquet assets/hotel.js) est
+   servi depuis le cache sous l'URL nue. Le 29 nov. 2026, views.js?v=13
+   appelait departure() d'un checkout-proof.mjs périmé : le départ et le
+   no-show cassés jusqu'au rechargement de l'onglet. */
+for (const imp of S.hotelImports()) {
+  ok(`${imp.file} importe ${imp.written} avec une estampille`, !!imp.stamp);
+  if (!imp.stamp) {
+    failed[failed.length - 1] = `${imp.file} importe '${imp.written}' sans ?v= — un changement de ${imp.asset} ne serait jamais vu · \`node tools/bump-stamp.js --precache ${imp.asset}\``;
+  }
+}
+
 if (failed.length) {
   failed.forEach((l) => console.error('  ✗ ' + l));
   process.exit(1);

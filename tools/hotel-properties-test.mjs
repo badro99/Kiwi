@@ -166,7 +166,7 @@ await strict('dashboard checkout displays cents and sends force only after confi
   vm.runInContext(fs.readFileSync('assets/request-deadline.mjs','utf8').replace('export ', '') + '\n' + fs.readFileSync('assets/hotel/request.mjs','utf8').replace(/^import .*;\n/gm,'').replace('export ', ''),ui);
   // The real departure loop; only its sheet is answered by the property.
   const stub=ui.checkoutProof;vm.runInContext(fs.readFileSync('assets/hotel/checkout-proof.mjs','utf8').replace(/^export /gm,''),ui);ui.checkoutProof=stub;ui.R=()=>({});
-  vm.runInContext(declaration(src.slice(src.indexOf('async function cuMoveStayStatus(')),'cuMoveStayStatus').replace("await import('./checkout-proof.mjs')",'({ departure, noShow })').replace("import('./request.mjs')", 'Promise.resolve({ hotelRequest })'),ui);
+  vm.runInContext(declaration(src.slice(src.indexOf('async function cuMoveStayStatus(')),'cuMoveStayStatus').replace(/await import\('\.\/checkout-proof\.mjs(?:\?v=\d+)?'\)/,'({ departure, noShow })').replace(/import\('\.\/request\.mjs(?:\?v=\d+)?'\)/, 'Promise.resolve({ hotelRequest })'),ui);
   await ui.cuMoveStayStatus('ui-stay','completed',button);
   assert.equal(prompts.length,1);assert.ok(prompts[0].includes((owed/100).toFixed(2)));
   assert.equal(requests.length,approved?2:1);assert.equal(requests[0].force,false);

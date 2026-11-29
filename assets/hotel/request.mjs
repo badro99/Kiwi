@@ -1,5 +1,5 @@
 /* Reception and commercial requests: bounded reads, no automatic write retry. */
-import { deadlineFetch } from '../request-deadline.mjs';
+import { deadlineFetch } from '../request-deadline.mjs?v=1';
 const uncertain = new Set();
 export async function hotelRequest(url, options = {}, tx = value => value) {
   const write = !['GET', 'HEAD'].includes(String(options.method || 'GET').toUpperCase());

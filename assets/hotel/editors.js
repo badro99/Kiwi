@@ -1175,7 +1175,7 @@ async function cuOpenDossier(booking) {
         throw new Error(tx('Préfacturation indisponible. Aucune donnée comptable n’a été modifiée.'));
       }
       host.innerHTML=cuBillingBody(data); host.removeAttribute('role');
-      try{const gs=await import('./group-settle.mjs');if(stayScope===cuStayScope()&&!data.billingError)gs.mountPanel({host,data,kit:K(),tx,lang:hxLang,money:cuDraftMoney,merchant,dossierId:id,today:cuToday(),request:cuEditorRequest,cache:cuStayCache(),changed:cuStaysChanged,isCurrent:()=>stayScope===cuStayScope(),reopen:()=>{if(stayScope===cuStayScope())cuOpenDossier(booking);}});}catch(_){} // B34 · départ du groupe, règlements de l'agence
+      try{const gs=await import('./group-settle.mjs?v=1');if(stayScope===cuStayScope()&&!data.billingError)gs.mountPanel({host,data,kit:K(),tx,lang:hxLang,money:cuDraftMoney,merchant,dossierId:id,today:cuToday(),request:cuEditorRequest,cache:cuStayCache(),changed:cuStaysChanged,isCurrent:()=>stayScope===cuStayScope(),reopen:()=>{if(stayScope===cuStayScope())cuOpenDossier(booking);}});}catch(_){} // B34 · départ du groupe, règlements de l'agence
       const error=host.querySelector('[data-hx-billing-error],[data-hx-dossier-error]');
       host.querySelectorAll('[data-hx-open-stay]').forEach(button=>button.onclick=async()=>{
         if(stayScope!==cuStayScope()){m.close();return;}
@@ -1370,7 +1370,7 @@ async function cuSubmitStay(form, booking, modal) {
     try {
       const send = async (extra) => await cuEditorRequest('/api/hotel/stays', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, ...extra }) });
       // B31 · B32 · B33 · « Terminée » runs the same departure loop as Réception and the folio: late nights, then the balance.
-      const out = payload.status === 'completed' && booking?.status !== 'completed' ? await (await import('./checkout-proof.mjs')).departure({ kit: K(), tx, money: cuDraftMoney, send, isCurrent: () => stayScope === cuStayScope() }) : { res: await send({}) };
+      const out = payload.status === 'completed' && booking?.status !== 'completed' ? await (await import('./checkout-proof.mjs?v=1')).departure({ kit: K(), tx, money: cuDraftMoney, send, isCurrent: () => stayScope === cuStayScope() }) : { res: await send({}) };
       const res = out.res; let body = out.body || await res.json().catch(() => ({})); if (out.stale || out.settling) return;
       if (!res.ok || !body.booking) {
         const messages = {

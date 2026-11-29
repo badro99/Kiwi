@@ -896,40 +896,56 @@
     "sha": "94115594a448cf21"
   },
   "assets/hotel.js": {
-    "v": "103",
-    "sha": "b1c54005bd65447d"
+    "v": "104",
+    "sha": "529e388f69646e0c"
   },
   "assets/hotel/arrivals.js": {
-    "v": "13",
-    "sha": "666f291ef154924f"
+    "v": "14",
+    "sha": "059c639c25299f04"
+  },
+  "assets/hotel/checkout-proof.mjs": {
+    "v": "1",
+    "sha": "8f3a68af5b8a12e1"
   },
   "assets/hotel/editors.js": {
-    "v": "16",
-    "sha": "159ac5bebd1fcb7a"
+    "v": "17",
+    "sha": "2ffcef9359ce94c4"
   },
   "assets/hotel/folio-actions.js": {
     "v": "4",
     "sha": "a4323bb95802d658"
   },
+  "assets/hotel/group-settle.mjs": {
+    "v": "1",
+    "sha": "c76df6fd7f4d73fc"
+  },
   "assets/hotel/groups.js": {
-    "v": "10",
-    "sha": "2cc216eb6711a98d"
+    "v": "11",
+    "sha": "9d7217586f83afcc"
   },
   "assets/hotel/model.js": {
-    "v": "12",
-    "sha": "8e7b8a9348e15cb4"
+    "v": "13",
+    "sha": "4d4e008b2fa8fd19"
   },
   "assets/hotel/rate-actions.js": {
     "v": "6",
     "sha": "60f92ce20360e8ca"
+  },
+  "assets/hotel/request.mjs": {
+    "v": "1",
+    "sha": "9258f7d85d2e7b8d"
+  },
+  "assets/hotel/review-proof.mjs": {
+    "v": "1",
+    "sha": "3312533ae1967b26"
   },
   "assets/hotel/room-board.js": {
     "v": "6",
     "sha": "0cb4fcbbdb2035d8"
   },
   "assets/hotel/views.js": {
-    "v": "13",
-    "sha": "a3aa5d972ae24369"
+    "v": "14",
+    "sha": "25a893c9e92ffdd9"
   },
   "assets/hours-ui.js": {
     "v": "5",
@@ -1728,12 +1744,12 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "142",
-    "sha": "15c644243b7b7f64"
+    "v": "143",
+    "sha": "5d846ad1cc65ebd5"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "397",
-    "sha": "ab650d916d4156b1"
+    "v": "399",
+    "sha": "2dbbe3a514955a91"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

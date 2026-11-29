@@ -33,10 +33,10 @@ async function cuStayStatus(id, status, force = false, pin = '') {
     const slug = cuMerchantSlug();
     if (!slug || !id) return false;
     try {
-      const request = (await import('./request.mjs').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest;
+      const request = (await import('./request.mjs?v=1').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest;
       const send = (extra) => request('/api/hotel/stays', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status', merchant: slug, id, status, force, pin, ...extra }) }, tx);
       // B32 · B33 · the folio's Départ runs the same departure loop (late nights first, then any balance).
-      const out = status === 'completed' ? await (await import('./checkout-proof.mjs')).departure({ kit: typeof K === 'function' ? K() : scope.K(), tx, money: cuDraftMoney, send, isCurrent: () => cuMerchantSlug() === slug })
+      const out = status === 'completed' ? await (await import('./checkout-proof.mjs?v=1')).departure({ kit: typeof K === 'function' ? K() : scope.K(), tx, money: cuDraftMoney, send, isCurrent: () => cuMerchantSlug() === slug })
         : await (async (r) => ({ res: r, body: await r.json().catch(() => ({})) }))(await send({}));
       const { res, body: data } = out;
       if (cuMerchantSlug() !== slug || out.cancelled || out.stale) return false;
@@ -52,7 +52,7 @@ async function cuStayCancel(id) {
     await cuStayStatus(id, 'confirmed');
     if (cuMerchantSlug() !== slug) return false;
     try {
-      const res = await (await import('./request.mjs').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest('/api/hotel/stays', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cancel', merchant: slug, id }) }, tx);
+      const res = await (await import('./request.mjs?v=1').catch(() => { throw new Error(tx('Chargement impossible. Réessayez.')); })).hotelRequest('/api/hotel/stays', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'cancel', merchant: slug, id }) }, tx);
       const data = await res.json().catch(() => ({}));
       if (cuMerchantSlug() !== slug) return false;
       if (res.ok && data.booking) { try { cuStayCache().set(data.booking.id, data.booking); } catch (_) {} cuStaysChanged(); return true; }

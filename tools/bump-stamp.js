@@ -76,6 +76,16 @@ function replaceIn(rel, asset, next, origin = rel) {
       hits++; return open + written + '?v=' + next + close;
     });
   }
+  /* Les modules de l'hôtel (tools/stamps.js › hotelImports) : chaque import
+     local d'une section ou d'un .mjs de assets/hotel/, et ceux du paquet
+     assets/hotel.js, estampillés ou pas encore (première estampille). Les
+     parties de assets/hotel-core/ se résolvent depuis le paquet livré. */
+  if (S.hotelImporters().includes(origin)) {
+    after = after.replace(/((?:\bfrom\s+|\bimport\s+|\bimport\s*\(\s*)')(\.\.?\/[^'?]+\.m?js)(?:\?v=[0-9]+)?(')/g, (all, open, written, close) => {
+      if (path.posix.normalize(path.posix.join(path.posix.dirname(origin), written)) !== asset) return all;
+      hits++; return open + written + '?v=' + next + close;
+    });
+  }
   if (after === before) return 0;
   write(rel, after);
   touched.add(rel);
@@ -91,6 +101,12 @@ function replaceIn(rel, asset, next, origin = rel) {
       if (r.status !== 0) throw new Error('reseal-serveur-split a échoué : ' + (r.stderr || r.stdout));
       touched.add('tools/fixtures/serveur/split.json'); touched.add('tools/fixtures/serveur/original.js.gz');
     }
+  }
+  /* assets/hotel.js = cat assets/hotel-core/*.js : ses parties portent les
+     mêmes import() et doivent rester sa concaténation exacte
+     (hotel-core-split-test). */
+  if (rel === S.HOTEL_BUNDLE && origin === rel) {
+    for (const part of S.hotelBundleParts()) if (S.exists(part)) replaceIn(part, asset, next, rel);
   }
   // Concatenated parts resolve imports from the delivered bundle's directory.
   if (rel === 'assets/live-link.js') {

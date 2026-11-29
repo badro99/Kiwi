@@ -189,6 +189,48 @@ function serveurImports() {
   }));
 }
 
+/* LES MODULES DE L'HÔTEL chargés à la demande (checkout-proof.mjs,
+   request.mjs, group-settle.mjs, review-proof.mjs, ../request-deadline.mjs).
+   Les sections de la réception (assets/hotel/*.js) sont des scripts classiques,
+   et leur import('./x.mjs') se résout contre leur propre URL. Une URL nue y
+   était servie par kiwi-sw.js en stale-while-revalidate : le 29 nov. 2026, sur
+   Yassine, views.js?v=13 appelait departure() d'un checkout-proof.mjs encore en
+   cache qui ne l'exportait pas — TypeError, « Confirmation non reçue », aucun
+   POST, et la carte des modules de l'onglet gardait la vieille copie jusqu'au
+   rechargement. Chaque import() de ces fichiers (et chaque `import … from` des
+   .mjs) est donc un site d'estampille : un module changé change d'URL, et la
+   section qui l'appelle change avec lui. assets/hotel.js est la concaténation
+   de assets/hotel-core/*.js (tools/fixtures/hotel-core/split.json) : le paquet
+   est le site, ses parties suivent, résolues depuis assets/. */
+const HOTEL_BUNDLE = 'assets/hotel.js';
+const LOCAL_IMPORT_RE = () => /(?:\bfrom\s+|\bimport\s+|\bimport\s*\(\s*)'(\.\.?\/[^'?]+\.m?js)(?:\?v=([0-9]+))?'/g;
+function hotelBundleParts() {
+  const map = 'tools/fixtures/hotel-core/split.json';
+  if (!exists(map)) return [];
+  try { return JSON.parse(read(map)).bundles[0].parts.map((p) => p.file); } catch (_) { return []; }
+}
+/* Les fichiers servis dont les imports locaux sont des sites : le paquet de
+   l'hôtel, puis chaque section et module de assets/hotel/. */
+function hotelImporters() {
+  const out = exists(HOTEL_BUNDLE) ? [HOTEL_BUNDLE] : [];
+  if (exists('assets/hotel')) {
+    for (const f of fs.readdirSync(path.join(ROOT, 'assets/hotel')).sort()) {
+      if (/\.m?js$/.test(f) && !STALE_COPY.test(f)) out.push('assets/hotel/' + f);
+    }
+  }
+  return out;
+}
+/* → [{ file, asset, written, stamp|null }] pour chaque import local d'un importeur. */
+function hotelImports() {
+  const out = [];
+  for (const file of hotelImporters()) {
+    for (const m of read(file).matchAll(LOCAL_IMPORT_RE())) {
+      out.push({ file, asset: path.posix.normalize(path.posix.join(path.posix.dirname(file), m[1])), written: m[1], stamp: m[2] || null });
+    }
+  }
+  return out;
+}
+
 /* Toutes les estampilles trouvables, indexées par chemin d'asset.
    → { 'assets/venues.js': { stamps: Set('7'), sites: [{file, stamp}], rev } } */
 function scan() {
@@ -310,6 +352,10 @@ function scan() {
     if (imp.stamp) note(imp.asset, imp.stamp, { file: SERVEUR_BUNDLE, kind: 'module', stamp: imp.stamp });
   }
 
+  for (const imp of hotelImports()) {
+    if (imp.stamp) note(imp.asset, imp.stamp, { file: imp.file, kind: 'module', stamp: imp.stamp });
+  }
+
   const revs = dispatchRevs();
   for (const [base, rev] of Object.entries(revs)) {
     for (const ext of ['js', 'css']) {
@@ -347,6 +393,7 @@ function referenceFiles(asset) {
   if (exists('assets/pressing-ops.js') && read('assets/pressing-ops.js').includes(asset + '?v=')) files.push('assets/pressing-ops.js');
   if (exists('assets/service-requests.js') && read('assets/service-requests.js').includes(asset + '?v=')) files.push('assets/service-requests.js');
   if (serveurImports().some((imp) => imp.asset === asset)) files.push(SERVEUR_BUNDLE);
+  for (const file of new Set(hotelImports().filter((imp) => imp.asset === asset).map((imp) => imp.file))) files.push(file);
   if (exists(SW) && read(SW).includes(`/${asset}`)) files.push(SW);
   return files;
 }
@@ -380,4 +427,4 @@ function writeManifest(m) {
   fs.writeFileSync(manifestPath(), JSON.stringify(m, null, 2) + '\n');
 }
 
-module.exports = { ROOT, SW, DISPATCH, MANIFEST, BUNDLE, SERVEUR_BUNDLE, serveurBundleParts, serveurImports, read, exists, sha, shellDocs, fontPages, resetFontPages, cssFiles, cssRefs, cssReferences, dispatchRevs, scan, referenceFiles, readManifest, buildManifest, writeManifest };
+module.exports = { ROOT, SW, DISPATCH, MANIFEST, BUNDLE, SERVEUR_BUNDLE, serveurBundleParts, serveurImports, HOTEL_BUNDLE, hotelBundleParts, hotelImporters, hotelImports, read, exists, sha, shellDocs, fontPages, resetFontPages, cssFiles, cssRefs, cssReferences, dispatchRevs, scan, referenceFiles, readManifest, buildManifest, writeManifest };

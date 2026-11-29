@@ -2187,7 +2187,7 @@
         monthInput?.addEventListener('change', (e) => load(e.target.value));
 
         const finalizeBtn = container.querySelector('.hx-close-finalize');
-        const askReview = (opts) => import('./hotel/review-proof.mjs').then((mod) => mod.reviewProof(K(), tx, opts));
+        const askReview = (opts) => import('./hotel/review-proof.mjs?v=1').then((mod) => mod.reviewProof(K(), tx, opts));
         finalizeBtn?.addEventListener('click', () => postReview('finalize', finalizeBtn, askReview));
 
         const rectifyBtn = container.querySelector('.hx-close-rectify');

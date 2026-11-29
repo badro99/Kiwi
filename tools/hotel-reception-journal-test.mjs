@@ -105,8 +105,8 @@ function boot({ venue = 'scoped', merchant = 'journal-alpha' } = {}) {
     overstayChoice = async (kit, tx, money, late) => { window.__overstayAsked = late; return window.__overstayChoice ?? null; };
     noShowChoice = async (kit, tx, money, stay) => { window.__noShowAsked = stay; return window.__noShowChoice ?? null; };
     window.__proofModule = { departure, checkoutProof, overstayChoice, noShow };`, context);
-  vm.runInContext(instrumented.replaceAll("import('./request.mjs')", 'Promise.resolve({ hotelRequest })')
-    .replaceAll("import('./checkout-proof.mjs')", 'Promise.resolve(window.__proofModule)'), context, { filename: 'assets/hotel.js', timeout: 5000 });
+  vm.runInContext(instrumented.replace(/import\('\.\/request\.mjs(?:\?v=\d+)?'\)/g, 'Promise.resolve({ hotelRequest })')
+    .replace(/import\('\.\/checkout-proof\.mjs(?:\?v=\d+)?'\)/g, 'Promise.resolve(window.__proofModule)'), context, { filename: 'assets/hotel.js', timeout: 5000 });
   return {
     api: window.__journalTest, window, handlers, requests, modals, forms, data,
     tick(ms = 1) { now += ms; return now; },

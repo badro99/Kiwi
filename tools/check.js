@@ -1857,7 +1857,7 @@ section('Whole-project regressions');
     'stamp-drift-test.js',
     /* --sw de bump-stamp (génération SW en quatre fichiers + estampilles des
        bootstraps) et le garde-fou pre-commit, sur un arbre jetable. */
-    'bump-stamp-test.mjs',
+    'bump-stamp-test.mjs', 'hotel-module-stamp-test.mjs',
     'pos-registry-sync-test.mjs',
     'pos-maison-test.mjs',
     'pos-maison-split-test.mjs',

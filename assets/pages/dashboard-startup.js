@@ -78,8 +78,8 @@
     'assets/liquid-glass.js?v=1',
     'assets/hotel-language.js?v=20',
     'assets/hotel-housekeeping.js?v=2',
-    'assets/hotel/model.js?v=12',
-    'assets/hotel.js?v=103',
+    'assets/hotel/model.js?v=13',
+    'assets/hotel.js?v=104',
     'assets/agent-doc-followup.js?v=2',
   ];
   if (document.readyState !== 'loading') throw new Error('Dashboard startup requires the HTML parser');
