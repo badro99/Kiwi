@@ -504,8 +504,13 @@ async function cuGroupReservationModal(options = {}) {
         return;
       }
 
+      const ci = form.elements.checkIn?.value || '', co = form.elements.checkOut?.value || '', busy = new Map();
+      const today = new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      for (const b of (ci && co && scope.cuAllStays ? scope.cuAllStays().values() : [])) { const h = b && b.hotel; if (!h || !b.resourceId || busy.has(b.resourceId) || (h.dossierId && h.dossierId === groupDossierId)) continue;
+        if (b.status === 'checked_in' && h.checkOut < today && h.checkOut <= ci) busy.set(b.resourceId, tx('Départ dépassé · {code}', { code: b.code || '' }));
+        else if (['requested', 'confirmed', 'checked_in'].includes(b.status) && h.checkIn < co && h.checkOut > ci) busy.set(b.resourceId, tx('Occupée · {code}', { code: b.code || '' })); }
       roomsGrid.innerHTML = filtered.map(r => {
-        const type = roomTypeOf(r.n);
+        const type = roomTypeOf(r.n), why = busy.get(r.id), dirty = ci === today && (r.hk === 'dirty' || r.status === 'sale');
         const isChecked = selectedRoomIds.has(r.id);
         const isSaved = !!savedRooms[r.id];
         const isFailed = !!failedRooms[r.id];
@@ -518,11 +523,15 @@ async function cuGroupReservationModal(options = {}) {
           badge = `<span class="hx-badge-saved">${tx('Chambre enregistrée')}</span>`;
         } else if (isFailed) {
           badge = '<span class="hx-badge-dup" style="font-size:11px;">' + tx('Échec : {reason}', { reason: esc(failedRooms[r.id]) }) + '</span>';
+        } else if (why) {
+          badge = `<span class="hx-badge-dup" style="font-size:11px;">${esc(why)}</span>`;
+        } else if (dirty) {
+          badge = `<span class="hx-badge-hk">${tx('À nettoyer')}</span>`;
         }
 
         return `
           <label class="hx-group-room-card ${isChecked ? 'is-selected' : ''} ${isSaved ? 'is-saved' : ''}" data-room-card-id="${esc(r.id)}">
-            <input type="checkbox" data-hx-group-cb value="${esc(r.id)}" ${isChecked ? 'checked' : ''} ${isSaved ? 'disabled' : ''}>
+            <input type="checkbox" data-hx-group-cb value="${esc(r.id)}" ${isChecked ? 'checked' : ''} ${isSaved || (why && !isChecked) ? 'disabled' : ''}>
             <div class="hx-group-room-details">
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span class="hx-group-room-title">${tx('Chambre {n}', { n: r.n })}</span>
@@ -896,12 +905,13 @@ async function cuGroupReservationModal(options = {}) {
       syncTravelersFromDom();
       const selected = allRooms.filter(r => selectedRoomIds.has(r.id));
       const roomAssignedCounts = new Map();
-      const names = [];
+      const names = [], docs = [];
       let unassignedCount = 0;
 
       travelers.forEach(t => {
         const name = String(t.name || '').trim();
         if (name) names.push(cuNormalizeText(name));
+        const doc = String(t.idDocNumber || '').replace(/\s+/g, '').toUpperCase(); if (doc) docs.push(doc);
         if (t.roomId) {
           roomAssignedCounts.set(t.roomId, (roomAssignedCounts.get(t.roomId) || 0) + 1);
         } else {
@@ -929,6 +939,8 @@ async function cuGroupReservationModal(options = {}) {
         alerts.push(`<p class="hx-warn-note" style="color:var(--warn-ink);background:var(--warn-soft);padding:6px 10px;border-radius:6px;font-size:11.5px;margin:3px 0;">${tx('Noms en double détectés dans la liste des voyageurs. Vérifiez les homonymes.')}</p>`);
       }
 
+      const dupDocs = [...new Set(docs.filter((d, i) => docs.indexOf(d) !== i))];
+      if (dupDocs.length) alerts.push(`<p class="hx-warn-note" style="color:var(--danger,#b91c1c);background:rgba(201,74,58,0.08);padding:6px 10px;border-radius:6px;font-size:11.5px;margin:3px 0;">${tx('Même numéro de document pour deux voyageurs : {list}. Corrigez avant d’enregistrer.', { list: esc(dupDocs.join(', ')) })}</p>`);
       capacityAlerts.innerHTML = alerts.join('');
     };
 
@@ -983,8 +995,8 @@ async function cuGroupReservationModal(options = {}) {
       }
     });
 
-    form.elements.checkIn?.addEventListener('change', () => { invalidateQuote(); updateRoomsSummary(); persistStaged(); });
-    form.elements.checkOut?.addEventListener('change', () => { invalidateQuote(); updateRoomsSummary(); persistStaged(); });
+    form.elements.checkIn?.addEventListener('change', () => { invalidateQuote(); renderRooms(); updateRoomsSummary(); persistStaged(); });
+    form.elements.checkOut?.addEventListener('change', () => { invalidateQuote(); renderRooms(); updateRoomsSummary(); persistStaged(); });
     form.elements.board?.addEventListener('change', () => { invalidateQuote(); updateRoomsSummary(); persistStaged(); });
     form.elements.accountId?.addEventListener('change', () => { invalidateQuote(); updateRoomsSummary(); persistStaged(); });
 
@@ -1061,9 +1073,10 @@ async function cuGroupReservationModal(options = {}) {
         if (parsed.length) {
           syncTravelersFromDom();
           const selected = allRooms.filter(r => selectedRoomIds.has(r.id));
-          let rIndex = 0;
+          const filled = new Map(); travelers.forEach(t => { if (t.roomId) filled.set(t.roomId, (filled.get(t.roomId) || 0) + 1); }); // B38 · chaque chambre se remplit jusqu'à sa capacité, dans l'ordre : un couple reste ensemble.
           parsed.forEach(p => {
-            const assignedRoom = selected.length ? selected[rIndex % selected.length].id : '';
+            const room = selected.find(r => (filled.get(r.id) || 0) < (roomTypeOf(r.n).maxGuests || 2)), assignedRoom = room ? room.id : '';
+            if (room) filled.set(room.id, (filled.get(room.id) || 0) + 1);
             travelers.push({
               id: 'gst_' + crypto.randomUUID().slice(0, 12),
               name: p.name,
@@ -1075,7 +1088,6 @@ async function cuGroupReservationModal(options = {}) {
               idDocNumber: p.doc,
               roomId: assignedRoom,
             });
-            if (selected.length) rIndex++;
           });
           if (travelers.length > 1 && !travelers[0].name) {
             travelers.shift();
@@ -1202,6 +1214,8 @@ async function cuGroupReservationModal(options = {}) {
       if (!checkIn || !checkOut || checkOut <= checkIn) { errorEl.textContent = tx('Vérifiez les dates d’arrivée et de départ.'); return; }
       if (selectedRoomIds.size === 0) { errorEl.textContent = tx('Sélectionnez au moins une chambre pour le groupe.'); return; }
 
+      const docOf = (t) => String(t.idDocNumber || '').replace(/\s+/g, '').toUpperCase(), twin = travelers.find((t, i) => docOf(t) && travelers.findIndex(o => docOf(o) === docOf(t)) !== i);
+      if (twin) { errorEl.textContent = tx('Même numéro de document pour deux voyageurs : {list}. Corrigez avant d’enregistrer.', { list: docOf(twin) }); return; }
       // Check unassigned travelers
       const unassigned = travelers.filter(t => !t.roomId);
       if (unassigned.length > 0) {
@@ -1590,7 +1604,7 @@ async function cuGroupReservationModal(options = {}) {
           }
 
           if (!res.ok || !body.booking) {
-            const errMsg = cuCommercialError(body.error) || body.error || tx('chambre indisponible');
+            const errMsg = (body.error === 'room-overdue' && body.code ? tx('le client {code} est toujours dans la chambre (départ dépassé)', { code: body.code }) : '') || cuCommercialError(body.error) || body.error || tx('chambre indisponible');
             failedRooms[room.id] = errMsg;
             persistStaged();
             renderRooms();

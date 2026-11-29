@@ -17,6 +17,8 @@ export function draftSource(stays, accounts = [], roomCharges = [], folios = nul
     addStayPayers(payers, b);
     const payer=payerFor(payers, b);
     rooms.push(roomCard(b));
+    // B41 · a no-show billed its first night keeps that one line on the pre-invoice.
+    if (b.status==='no_show' && cents(b.noShow?.feeCents) && b.noShow.feeCents>0) lines.push({id:'noshow:'+b.id,stayId:b.id,date:h.checkIn,roomId:b.resourceId,occupants:0,label:'Non-présentation',board:b.commercial?.board||'room_only',quantity:1,amountCents:b.noShow.feeCents,kind:'no_show',payer});
     if (['cancelled','no_show','requested'].includes(b.status)) continue;
     if (!['confirmed','checked_in','completed'].includes(b.status)) problem('billing-bad-status');
     const nights=(Date.parse(h.checkOut+'T12:00:00Z')-Date.parse(h.checkIn+'T12:00:00Z'))/86400000;

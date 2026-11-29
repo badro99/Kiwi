@@ -19,7 +19,7 @@ const instrumented = source.replace(/\}\)\(\);\s*$/, `
     cuState, cuHydrate, cuDocument, cuMerge, nowLabel,
     cuCommercialState, cuCommercialBody, cuQuoteRows, cuStayQuoteSignature, cuWireStayCommercial, cuLoadCommercial,
     cuProductionState, cuProductionBody, cuLoadProduction,cuSejoursBody,
-    cuRoomStatus, cuRoomOccupancy, folioModalHtml, cuTonight, cuStaysChanged, cuFoliosBody, postCharge
+    cuRoomStatus, cuRoomOccupancy, folioModalHtml, cuTonight, cuStaysChanged, cuFoliosBody, postCharge, cuParseDelimitedLine
   };
 })();`);
 const transportSource = fs.readFileSync('assets/request-deadline.mjs','utf8').replace('export ', '') + '\n' + fs.readFileSync('assets/hotel/request.mjs','utf8').replace(/^import .*;\n/gm,'').replace('export ', '');
@@ -103,7 +103,8 @@ function boot({ venue = 'scoped', merchant = 'journal-alpha' } = {}) {
     .replace('export function', 'function') + `
     checkoutProof = async (kit, tx, amount, opts) => { window.__proofAsked = amount; window.__proofOpts = opts; return window.__proofCode ?? null; };
     overstayChoice = async (kit, tx, money, late) => { window.__overstayAsked = late; return window.__overstayChoice ?? null; };
-    window.__proofModule = { departure, checkoutProof, overstayChoice };`, context);
+    noShowChoice = async (kit, tx, money, stay) => { window.__noShowAsked = stay; return window.__noShowChoice ?? null; };
+    window.__proofModule = { departure, checkoutProof, overstayChoice, noShow };`, context);
   vm.runInContext(instrumented.replaceAll("import('./request.mjs')", 'Promise.resolve({ hotelRequest })')
     .replaceAll("import('./checkout-proof.mjs')", 'Promise.resolve(window.__proofModule)'), context, { filename: 'assets/hotel.js', timeout: 5000 });
   return {
@@ -985,4 +986,32 @@ test('B35 · an overdue stay still in house is drawn on tonight\'s column and co
   f.setDoc([stay('bk-overdue', 'checked_in', '2026-09-01', '2026-09-05', { resourceId: 'room:101' })]);
   const html = f.api.cuSejoursBody();
   assert.match(html, /data-action="hx-stay-edit" data-arg="bk-overdue"/, 'the bar reaches tonight');
+});
+
+/* B37 · a rooming list pasted from Excel: « TESTKIWI Lefèvre, Amélie » became name / nationality / document. */
+test('B37 · an Excel (tab) line splits on tabs only; a CSV line still splits on commas', () => {
+  const f = boot();
+  assert.deepEqual(clone(f.api.cuParseDelimitedLine('TESTKIWI Lefèvre, Amélie\tFR\t18FV12345')), ['TESTKIWI Lefèvre, Amélie', 'FR', '18FV12345']);
+  assert.deepEqual(clone(f.api.cuParseDelimitedLine('"Rossi, Marco",IT,YA1234567')), ['Rossi, Marco', 'IT', 'YA1234567']);
+  assert.deepEqual(clone(f.api.cuParseDelimitedLine('Smith;GB;123')), ['Smith', 'GB', '123']);
+});
+
+/* N31b · B19 · group rooms read « · Direct » in the journal. */
+test('N31b · the journal names the group and the agency of a group room', () => {
+  const f = boot();
+  const html = journal(f, [stay('grp-room', 'confirmed', TODAY, '2026-09-10', { hotel: { groupName: 'Circuit Nord', channel: 'direct' }, commercial: { billTo: { name: 'Sahara Tours' } } })]);
+  assert.match(html, /Circuit Nord · Sahara Tours/);
+  assert.doesNotMatch(html, /· Direct/);
+});
+
+/* B41 · « Non présenté » was one click at 17:00, free, with no reason. */
+test('B41 · a no-show asks its reason and fee before anything is sent', async () => {
+  const f = boot(), sent = [];
+  const out = await f.window.__proofModule.noShow({ kit: f.window.Kiwi, tx: (s) => s, money: (c) => String(c / 100), stay: {}, send: async (x) => { sent.push(x); return { status: 200, json: async () => ({}) }; } });
+  assert.equal(out.cancelled, true, 'dismissed: nothing sent');
+  assert.equal(sent.length, 0);
+  f.window.__noShowChoice = { reason: 'aucune nouvelle', noShowFee: 'first-night' };
+  const done = await f.window.__proofModule.noShow({ kit: f.window.Kiwi, tx: (s) => s, money: (c) => String(c / 100), stay: { id: 'x' }, send: async (x) => { sent.push(x); return { status: 200, json: async () => ({ booking: {} }) }; } });
+  assert.equal(done.res.status, 200);
+  assert.deepEqual(clone(sent), [{ reason: 'aucune nouvelle', noShowFee: 'first-night' }], 'the reason and the fee travel with the no-show');
 });

@@ -103,3 +103,20 @@ export async function checkoutGate({ request, env, merchant, actor, stay, body, 
   Object.defineProperty(checkout, 'guard', { value: balance.guard });
   return { checkout };
 }
+
+// B41 · A no-show is declared after the evening cut-off of the arrival day,
+// with its reason, and with or without the first night as its fee. A stay
+// sold to an account bills it through the pre-invoice like any other line.
+export const NO_SHOW_CUTOFF = '20:00';
+export function firstNightCents(stay) {
+  const q = stay?.commercial?.quoted && stay.commercial.quote?.rows, p = stay?.pricing?.rows, h = stay?.hotel || {};
+  const n = Math.max(1, Number(h.nights) || 1), v = q?.length ? q[0].amountCents : p?.length ? p[0].amountCents : Math.round(Number(h.total) * 100 / n);
+  return Number.isSafeInteger(v) && v > 0 ? v : 0;
+}
+export function noShowGate({ stay, body, now, actor, cutoffAt }) {
+  const reason = String(body?.reason || '').trim().slice(0, 300);
+  if (reason.length < 3) return { response: json({ error: 'no-show-reason-required' }, 400) };
+  if (Number.isFinite(cutoffAt) && now < cutoffAt) return { response: json({ error: 'no-show-too-early', notBefore: cutoffAt }, 409) };
+  const feeCents = body?.noShowFee === 'first-night' ? firstNightCents(stay) : 0;
+  return { noShow: { reason, policy: feeCents ? 'first-night' : 'none', feeCents, at: now, actor } };
+}

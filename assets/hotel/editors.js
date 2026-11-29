@@ -532,7 +532,8 @@ function cuRackBody() {
         const today = new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
         const roomStay = cuRoomLive(r)?.stay || null;
         const roomErrs = roomStay ? cuEvaluateStayExceptions(roomStay, today) : [];
-        const exChip = roomErrs.length ? `<span class="hx-exc-chip" title="${esc(roomErrs.map((e) => e.label).join(' · '))}">${tx('Incomplet')}</span>` : '';
+        const exKinds = [...new Set(roomErrs.map((e) => e.code))], exShort = { missing_identity: tx('Pièce d’identité'), missing_nationality: tx('Nationalité'), missing_residence: tx('Pays de résidence'), missing_manifest: tx('Fiche voyageurs'), unconfirmed_arrival: tx('Fiche en attente'), stale_checkout: tx('Départ à clôturer') };
+        const exChip = roomErrs.length ? `<span class="hx-exc-chip" title="${esc(roomErrs.map((e) => e.label).join(' · '))}">${esc(exKinds.length === 1 ? exShort[exKinds[0]] || tx('À compléter') : tx('{n} infos à compléter', { n: exKinds.length }))}</span>` : '';
         const isSelected = cuSelectedRooms.has(String(r.id));
 
         const viewName = r.view ? tx('Vue {v}', { v: esc(cuViewLabel(r.view)) }) : '';
@@ -1068,7 +1069,7 @@ function cuStayEditor(booking, linked = null) {
     form.__hxLinkedStayId = linked?.id || '';
     if (linked) {
       ['checkIn','checkOut'].forEach(k => { form.elements[k].value = linked.hotel[k]; });
-      ['name','phone','email'].forEach(k => { form.elements[k].value = linked.customer?.[k] || ''; });
+      ['phone','email'].forEach(k => { form.elements[k].value = linked.customer?.[k] || ''; });
       if (linked.hotel.dayUse) form.elements.stayMode.value = 'day_use';
     }
     const submitBtn = form.querySelector('[type="submit"]');
@@ -1149,7 +1150,8 @@ function cuStayEditor(booking, linked = null) {
       }
     });
     form.addEventListener('submit', (e) => { e.preventDefault(); cuSubmitStay(form, booking, m); });
-    cuWireStayCommercial(form, booking).then(() => { toggleDayUse(); if (typeof Event === 'function' && typeof form.dispatchEvent === 'function') form.dispatchEvent(new Event('hx-refresh-direct')); });
+    cuWireStayCommercial(form, booking).then(() => { const lc = !booking && linked && form.__commercialReady ? { ...(linked.commercial || {}), board: linked.commercial?.board || linked.pricing?.board } : null, fire = (el) => typeof Event === 'function' && el?.dispatchEvent?.(new Event('change', { bubbles: true }));
+      if (lc) { for (const k of ['accountId', 'board', 'booker', 'voucher']) if (lc[k] && form.elements[k]) { form.elements[k].value = lc[k]; fire(form.elements[k]); } if (lc.quoted && form.elements.priceMode) { form.elements.priceMode.value = 'contract'; fire(form.elements.priceMode); } } toggleDayUse(); if (typeof Event === 'function' && typeof form.dispatchEvent === 'function') form.dispatchEvent(new Event('hx-refresh-direct')); });
     cuWireNationalitySelectors(form);
     scope.openModal = { el: m.el, close: m.close };
   }
@@ -1185,7 +1187,7 @@ async function cuOpenDossier(booking) {
       const form=host.querySelector('[data-hx-billing-form]');
       if(form){
       const formError=form.querySelector('[data-hx-billing-error]');
-      let extras=data.stale?[]:(data.saved?.input?.extras||[]),pending=null,dirty=false;
+      let extras=data.stale?(data.carried?.extras||[]):(data.saved?.input?.extras||[]),pending=null,dirty=false;
       const dirtyNow=()=>{dirty=true;pending=null;form.querySelector('[data-hx-print-draft]').disabled=true;};
       const summary=()=>{
         try{
@@ -1201,7 +1203,7 @@ async function cuOpenDossier(booking) {
       form.querySelector('[data-hx-add-extra]').onclick=()=>{
         const raw=form.elements.extraPrice.value.trim().replace(',','.'),quantity=Number(form.elements.extraQuantity.value),label=form.elements.extraLabel.value.trim(),date=form.elements.extraDate.value;
         if(!label||!date||!/^\d{1,7}(\.\d{1,2})?$/.test(raw)||!Number.isInteger(quantity)||quantity<1||quantity>10000){error.textContent=tx('Complétez la date, le libellé, la quantité et le prix du supplément.');return;}
-        const e={id:'ex-'+crypto.randomUUID(),date,label,quantity,unitCents:Math.round(Number(raw)*100),payer:data.source.payers.find(p=>p.kind==='individual')?.id||data.source.payers[0]?.id};
+        const e={id:'ex-'+crypto.randomUUID(),date,label,quantity,unitCents:Math.round(Number(raw)*100),payer:data.source.lines.find(l=>String(l.payer).startsWith('account:'))?.payer||data.source.payers.find(p=>p.kind==='individual')?.id||data.source.payers[0]?.id};
         extras.push(e);const wrap=document.createElement('div');wrap.innerHTML=cuBillingLine({...e,id:'extra:'+e.id,kind:'extra',amountCents:e.unitCents*quantity},data.source.payers);
         form.querySelector('[data-hx-billing-lines]').appendChild(wrap.firstElementChild);dirtyNow();summary();form.elements.extraLabel.value='';
       };

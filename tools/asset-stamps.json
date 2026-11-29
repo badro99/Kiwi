@@ -868,16 +868,16 @@
     "sha": "43c244b46e8787e2"
   },
   "assets/hotel-folio.js": {
-    "v": "8",
-    "sha": "180da404570475b9"
+    "v": "9",
+    "sha": "d73440daf7886f7c"
   },
   "assets/hotel-housekeeping.js": {
     "v": "2",
     "sha": "07379916407b3d1d"
   },
   "assets/hotel-language.js": {
-    "v": "17",
-    "sha": "a38ba3b736e3f602"
+    "v": "18",
+    "sha": "4c27896fb4383d9a"
   },
   "assets/hotel-live.js": {
     "v": "6",
@@ -888,8 +888,8 @@
     "sha": "6e782771f525a365"
   },
   "assets/hotel.css": {
-    "v": "48",
-    "sha": "594bae807741a090"
+    "v": "49",
+    "sha": "94115594a448cf21"
   },
   "assets/hotel.js": {
     "v": "103",
@@ -900,16 +900,16 @@
     "sha": "666f291ef154924f"
   },
   "assets/hotel/editors.js": {
-    "v": "13",
-    "sha": "52794ce15994d21f"
+    "v": "14",
+    "sha": "55e36a9a95fc1915"
   },
   "assets/hotel/folio-actions.js": {
     "v": "4",
     "sha": "a4323bb95802d658"
   },
   "assets/hotel/groups.js": {
-    "v": "7",
-    "sha": "c5eb893b5cd6326d"
+    "v": "8",
+    "sha": "2a9eb5cdd3ecb3e2"
   },
   "assets/hotel/model.js": {
     "v": "12",
@@ -924,8 +924,8 @@
     "sha": "0cb4fcbbdb2035d8"
   },
   "assets/hotel/views.js": {
-    "v": "11",
-    "sha": "4e977290343d1286"
+    "v": "12",
+    "sha": "3fad3a6481d20b01"
   },
   "assets/hours-ui.js": {
     "v": "5",
@@ -1716,12 +1716,12 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "137",
-    "sha": "47774afea10fc803"
+    "v": "138",
+    "sha": "b87e5a84114ac367"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "394",
-    "sha": "1eab41e0ebec87ef"
+    "v": "395",
+    "sha": "18fd852050de8a4d"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

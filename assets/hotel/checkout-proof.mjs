@@ -73,3 +73,27 @@ export async function departure({ kit, tx, money, send, openFolio, isCurrent = (
   }
   return { cancelled: true, extra };
 }
+
+/* B41 · A no-show is declared with its reason, and with or without its fee:
+ * the first night by default for a stay sold to an account. */
+export function firstNightCents(stay) {
+  const q = stay?.commercial?.quoted && stay.commercial.quote?.rows, p = stay?.pricing?.rows, h = stay?.hotel || {};
+  const n = Math.max(1, Number(h.nights) || 1), v = q?.length ? q[0].amountCents : p?.length ? p[0].amountCents : Math.round(Number(h.total) * 100 / n);
+  return Number.isSafeInteger(v) && v > 0 ? v : 0;
+}
+export function noShowChoice(kit, tx, money, stay) {
+  const fee = firstNightCents(stay), billed = !!stay?.commercial?.accountId && fee > 0;
+  return sheet(kit, tx('Client non présenté'), tx('Le séjour sera clos et la chambre libérée. Ce geste est définitif.'),
+    `<form class="hx-room-form hx-proof-form"><label>${tx('Motif *')}<input name="reason" maxlength="300" required placeholder="${tx('Ex. aucune nouvelle, agence prévenue')}"></label>
+      ${fee ? `<label class="hx-check-row"><input type="checkbox" name="fee" ${billed ? 'checked' : ''}> <span>${tx('Facturer la première nuit · {amount} MAD', { amount: money(fee) })}</span></label>` : ''}
+      <div class="hx-proof-actions"><button type="submit" class="hx-btn warn">${tx('Confirmer la non-présentation')}</button></div></form>`,
+    (form, finish) => {
+      form.onsubmit = event => { event.preventDefault(); const reason = String(form.elements.reason.value || '').trim(); if (reason.length < 3) { form.elements.reason.focus?.(); return; } finish({ reason, noShowFee: form.elements.fee?.checked ? 'first-night' : 'none' }); };
+    });
+}
+export async function noShow({ kit, tx, money, send, stay, isCurrent = () => true }) {
+  const choice = await noShowChoice(kit, tx, money, stay);
+  if (!choice || !isCurrent()) return { cancelled: true };
+  const res = await send(choice), body = await res.json().catch(() => ({}));
+  return isCurrent() ? { res, body, extra: choice } : { stale: true, res, body };
+}

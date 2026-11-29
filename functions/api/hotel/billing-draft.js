@@ -67,20 +67,34 @@ async function load(env,merchant,id){
   catch(e) { source=draftRooms(stays,directory.accounts); billingError=billingError||e.code||'billing-source-invalid'; }
   return {raw,chargeRaw,ledger,source,feature,rev:stored?Number(stored.rev):0,saved,savedWarning,sourceDigest:await digest(raw+'\n'+chargeRaw),directoryRev:directory.rev,billingError};
 }
+export function carryInput(input, source) {
+  const payers=new Set(source.payers.map(p=>p.id)), lines=new Map(source.lines.map(l=>[l.id,l.amountCents]));
+  const ex=Array.isArray(input?.extras)?input.extras:[], al=Array.isArray(input?.allocations)?input.allocations:[];
+  const extras=ex.filter(e=>e&&payers.has(e.payer));
+  for (const e of extras) lines.set('extra:'+e.id,e.unitCents*e.quantity);
+  const allocations=al.filter(a=>a&&lines.has(a.lineId)&&Array.isArray(a.parts)&&a.parts.every(p=>payers.has(p?.payer))&&a.parts.reduce((s,p)=>s+p.amountCents,0)===lines.get(a.lineId));
+  return {extras,allocations,note:typeof input?.note==='string'?input.note:'',dropped:ex.length-extras.length+al.length-allocations.length};
+}
 export async function onRequestGet({request,env}){
   try{
     const u=new URL(request.url),merchant=await authorize(request,env,u.searchParams.get('merchant')),id=u.searchParams.get('dossierId');
     if(!merchant)return reply({error:'unauthorized'},401);
     if(!draftIdOK(id))return reply({error:'invalid-dossier'},400);
     const d=await load(env,merchant,id);
-    let preview=null, billingError=d.billingError;
+    let preview=null, billingError=d.billingError, carried=null;
     if (!billingError) {
       try { preview=buildDraft(d.source,{extras:[],allocations:[]}); }
       catch(e) { billingError=e.code||'billing-build-failed'; }
     }
+    // B40 · a changed dossier keeps the supplements and splits that still name its live rooms and payers.
+    const stale=!!d.saved&&(d.saved.sourceDigest!==d.sourceDigest||d.saved.directoryRev!==d.directoryRev);
+    if (preview && stale && d.saved?.input) {
+      carried=carryInput(d.saved.input,d.source);
+      try { preview=buildDraft(d.source,carried); } catch(_) { carried=null; }
+    }
     if (billingError) d.source={...d.source,lines:[]};
     return reply({ok:true,dossierId:id,rev:d.rev,sourceDigest:d.sourceDigest,directoryRev:d.directoryRev,source:d.source,
-      saved:d.saved,savedWarning:d.savedWarning,stale:!!d.saved&&(d.saved.sourceDigest!==d.sourceDigest||d.saved.directoryRev!==d.directoryRev),preview,billingError});
+      saved:d.saved,savedWarning:d.savedWarning,stale,preview,billingError,carried});
   }catch(e){return reply({error:e.code||'billing-unavailable'},e.code==='dossier-not-found'?404:503);}
 }
 export async function onRequestPost({request,env}){

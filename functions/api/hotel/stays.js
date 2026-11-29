@@ -1,4 +1,4 @@
-import { checkoutGate } from './_checkout-gate.js';
+import { checkoutGate, noShowGate, NO_SHOW_CUTOFF } from './_checkout-gate.js';
 import { DateTimeFormat } from '../_zone-law.js';
 import { merchantZone } from '../_business-day.js';
 import { bookingEpoch } from '../_booking-clock.js';
@@ -629,6 +629,12 @@ export async function onRequestPost({ request, env }) {
         if (gate.response) return gate.response;
         checkout = gate.checkout;
         old.checkout = checkout;
+      }
+      if (next === 'no_show') {
+        // B41 · not before the evening cut-off of the arrival day, with a reason, and with or without its first night.
+        const ns = noShowGate({ stay: old, body: b, now, actor, cutoffAt: zonedEpoch(old.hotel.checkIn, old.hotel.dayUse ? old.hotel.departureTime : NO_SHOW_CUTOFF, zone) });
+        if (ns.response) return ns.response;
+        old.noShow = ns.noShow;
       }
       old.status = next; old.updatedAt = now;
       const indexInDoc = doc.bookings.findIndex((x) => x.id === old.id);

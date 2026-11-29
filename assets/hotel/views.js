@@ -371,7 +371,7 @@ function cuReceptionJournal(stays, today) {
       <div class="hx-daily-list">${rows.map((b) => {
         const room = rooms.find((r) => r.id === b.resourceId);
         const who = b.customer?.name || tx('client');
-        return `<article class="hx-daily-row${Date.now() - (cuMoveStayStatus.at || 0) < 900 ? ' hx-arm' : ''}"><div class="hx-daily-room">${room ? tx('Ch. {n}', { n: esc(room.n) }) : tx('Non attribuée')}</div><div class="hx-daily-guest"><b>${esc(b.customer?.name || tx('Client'))}</b><span>${esc(b.code || '')} · ${esc(channels[b.hotel.channel] || tx('Autre'))} ${b.hotel.externalRef ? '· ' + esc(b.hotel.externalRef) : ''}</span><span>${esc(cuDay(b.hotel.checkIn))}${hxTo()}${esc(cuDay(b.hotel.checkOut))} · ${esc(txn(b.partySize || 1, 'personne'))} · ${esc(b.hotel.roomTypeName || '')}</span>${b.note ? `<span class="hx-daily-note">${esc(b.note)}</span>` : ''}</div><span class="hx-daily-status">${esc(labels[b.status] || b.status)}</span>${b.status === 'confirmed' && b.hotel.checkIn <= today ? `<button data-activation=write class="hx-btn atlas" data-action="hx-stay-checkin" data-arg="${esc(b.id)}" aria-label="${esc(tx('Enregistrer l’arrivée de {name}', { name: who }))}">${tx('Check-in')}</button>` : ''}${b.status === 'checked_in' ? `<button data-activation=write class="hx-btn ${b.hotel.checkOut <= today ? 'atlas' : 'ghost'}" data-action="hx-stay-checkout" data-arg="${esc(b.id)}" aria-label="${esc(tx('Enregistrer le départ de {name}', { name: who }))}">${tx('Check-out')}</button>` : ''}${b.status === 'completed' ? `<button class="hx-btn ghost" data-action="hx-stay-reopen" data-arg="${esc(b.id)}" aria-label="${esc(tx('Rouvrir le dossier de {name} pour corriger sa facturation', { name: who }))}">${tx('Rouvrir le dossier')}</button>` : ''}${b.status === 'checked_in' ? `<button data-activation=write class="hx-btn ghost" data-action="hx-stay-undo-checkin" data-arg="${esc(b.id)}" aria-label="${esc(tx('Annuler l’arrivée enregistrée pour {name}', { name: who }))}">${tx('Annuler l’arrivée')}</button>` : ''}${(b.status === 'confirmed' || b.status === 'requested') && b.hotel.checkIn <= today ? `<button class="hx-btn ghost" data-action="hx-stay-noshow" data-arg="${esc(b.id)}" aria-label="${esc(tx('Marquer {name} comme non présenté', { name: who }))}">${tx('Non présenté')}</button>` : ''}<button data-activation=write class="hx-btn ghost" data-action="hx-stay-edit" data-arg="${esc(b.id)}" aria-label="${esc(tx('Ouvrir le dossier {ref}', { ref: b.code || b.customer?.name || tx('client') }))}">${tx('Ouvrir le dossier')}</button></article>`;
+        return `<article class="hx-daily-row${Date.now() - (cuMoveStayStatus.at || 0) < 900 ? ' hx-arm' : ''}"><div class="hx-daily-room">${room ? tx('Ch. {n}', { n: esc(room.n) }) : tx('Non attribuée')}</div><div class="hx-daily-guest"><b>${esc(b.customer?.name || tx('Client'))}</b><span>${esc(b.code || '')} · ${b.hotel.groupName ? esc(b.hotel.groupName) + ' · ' : ''}${esc(b.commercial?.billTo?.name || channels[b.hotel.channel] || tx('Autre'))} ${b.hotel.externalRef ? '· ' + esc(b.hotel.externalRef) : ''}</span><span>${esc(cuDay(b.hotel.checkIn))}${hxTo()}${esc(cuDay(b.hotel.checkOut))} · ${esc(txn(b.partySize || 1, 'personne'))} · ${esc(b.hotel.roomTypeName || '')}</span>${b.note ? `<span class="hx-daily-note">${esc(b.note)}</span>` : ''}</div><span class="hx-daily-status">${esc(labels[b.status] || b.status)}</span>${b.status === 'confirmed' && b.hotel.checkIn <= today ? `<button data-activation=write class="hx-btn atlas" data-action="hx-stay-checkin" data-arg="${esc(b.id)}" aria-label="${esc(tx('Enregistrer l’arrivée de {name}', { name: who }))}">${tx('Check-in')}</button>` : ''}${b.status === 'checked_in' ? `<button data-activation=write class="hx-btn ${b.hotel.checkOut <= today ? 'atlas' : 'ghost'}" data-action="hx-stay-checkout" data-arg="${esc(b.id)}" aria-label="${esc(tx('Enregistrer le départ de {name}', { name: who }))}">${tx('Check-out')}</button>` : ''}${b.status === 'completed' ? `<button class="hx-btn ghost" data-action="hx-stay-reopen" data-arg="${esc(b.id)}" aria-label="${esc(tx('Rouvrir le dossier de {name} pour corriger sa facturation', { name: who }))}">${tx('Rouvrir le dossier')}</button>` : ''}${b.status === 'checked_in' ? `<button data-activation=write class="hx-btn ghost" data-action="hx-stay-undo-checkin" data-arg="${esc(b.id)}" aria-label="${esc(tx('Annuler l’arrivée enregistrée pour {name}', { name: who }))}">${tx('Annuler l’arrivée')}</button>` : ''}${(b.status === 'confirmed' || b.status === 'requested') && b.hotel.checkIn <= today ? `<button class="hx-btn ghost" data-action="hx-stay-noshow" data-arg="${esc(b.id)}" aria-label="${esc(tx('Marquer {name} comme non présenté', { name: who }))}">${tx('Non présenté')}</button>` : ''}<button data-activation=write class="hx-btn ghost" data-action="hx-stay-edit" data-arg="${esc(b.id)}" aria-label="${esc(tx('Ouvrir le dossier {ref}', { ref: b.code || b.customer?.name || tx('client') }))}">${tx('Ouvrir le dossier')}</button></article>`;
       }).join('') || `<p class="hx-empty">${tx('Aucun dossier dans cette vue. Vérifiez la date, les filtres et l’état de l’actualisation.')}</p>`}</div>
       <p class="hx-daily-note">${tx('Les walk-ins encaissés séparément restent accessibles dans le plan des chambres et les folios. Cette liste présente les dossiers de réservation.')}</p>
     </section>`;
@@ -960,7 +960,7 @@ function cuParseDelimitedLine(line) {
     let current = '';
     let inQuotes = false;
     let i = 0;
-    const len = line.length;
+    const len = line.length, tabbed = line.includes('\t'); // B37 · Excel colle du TSV : « Nom, Prénom » garde sa virgule.
     while (i < len) {
       const c = line[i];
       if (inQuotes) {
@@ -982,7 +982,7 @@ function cuParseDelimitedLine(line) {
         if (c === '"') {
           inQuotes = true;
           i++;
-        } else if (c === ',' || c === '\t' || c === ';') {
+        } else if (tabbed ? c === '\t' : (c === ',' || c === ';')) {
           parts.push(current.trim());
           current = '';
           i++;
@@ -1043,7 +1043,8 @@ async function cuMoveStayStatus(id, next, button, reopen, force = false, pin = '
          nuits en plus d'abord, puis le solde, encaissé sur la note, facturé au
          compte ou confirmé par un code manager. */
       const stayRoom = Object.values(R()).find((r) => r.id === cache.get(id)?.resourceId);
-      const out = next === 'completed' ? await (await import('./checkout-proof.mjs')).departure({ kit: K(), tx, money: cuDraftMoney, send, isCurrent: () => scope === cuStayScope() && cuMerchantSlug() === slug,
+      const proof = next === 'completed' || next === 'no_show' ? await import('./checkout-proof.mjs') : null;
+      const out = next === 'no_show' ? await proof.noShow({ kit: K(), tx, money: cuDraftMoney, send, stay: cache.get(id), isCurrent: () => scope === cuStayScope() && cuMerchantSlug() === slug }) : next === 'completed' ? await proof.departure({ kit: K(), tx, money: cuDraftMoney, send, isCurrent: () => scope === cuStayScope() && cuMerchantSlug() === slug,
         openFolio: stayRoom ? () => K().handlers?.['hx-folio']?.(null, String(stayRoom.n)) : null }) : await (async (r) => ({ res: r, body: await r.json().catch(() => ({})) }))(await send({}));
       const { res, body } = out;
       if (scope !== cuStayScope() || cuMerchantSlug() !== slug || out.cancelled || out.stale) return;
@@ -1059,6 +1060,7 @@ async function cuMoveStayStatus(id, next, button, reopen, force = false, pin = '
               ? tx('Le client {code} est toujours en chambre (départ dépassé). Enregistrez son départ avant d’y installer un autre séjour.', { code: body.code || '' })
             : body.error === 'room-occupied'
               ? tx('Cette chambre est déjà occupée par un autre séjour. Vérifiez le plan et attribuez une autre chambre.')
+            : /^no-show-/.test(body.error || '') ? cuCommercialError(body.error)
               : (force ? tx('Code manager refusé ou vérification indisponible.') : body.error || tx('Réessayez.')),
         });
         return;
@@ -1076,7 +1078,7 @@ async function cuMoveStayStatus(id, next, button, reopen, force = false, pin = '
          qui prennent la place de celui cliqué ignorent le second clic d'un double-clic (hx-arm). */
       const co = next === 'completed' ? body.booking.checkout : null, dirtyIn = next === 'checked_in' && stayRoom && (stayRoom.hk === 'dirty' || stayRoom.status === 'sale');
       cuMoveStayStatus.at = Date.now();
-      toast(words.done, { type: dirtyIn ? 'warn' : 'success', desc: dirtyIn ? tx('Chambre {n} pas encore remise à blanc : prévenez le ménage.', { n: stayRoom.n }) : !co ? words.desc : [tx('La chambre passe à nettoyer.'),
+      toast(words.done, { type: dirtyIn ? 'warn' : 'success', desc: dirtyIn ? tx('Chambre {n} pas encore remise à blanc : prévenez le ménage.', { n: stayRoom.n }) : next === 'no_show' ? (+body.booking.noShow?.feeCents > 0 ? tx('Séjour clos. Non-présentation facturée : {amount} MAD (préfacture).', { amount: cuDraftMoney(body.booking.noShow.feeCents) }) : tx('Séjour clos sans frais. La chambre est libérée.')) : !co ? words.desc : [tx('La chambre passe à nettoyer.'),
         co.overstay?.policy === 'billed' ? tx('{n} nuit(s) en plus facturée(s).', { n: co.overstay.nights }) : co.actualDepartureDate && co.actualDepartureDate < body.booking.hotel?.checkOut ? tx('Départ anticipé : les nuits réservées restent dues. Aucun frais d’annulation supplémentaire.') : '',
         co.settlement === 'account' ? tx('Solde facturé au compte {name}.', { name: co.billedTo?.accountName || '' }) : ''].filter(Boolean).join(' ') });
       rerender();
@@ -1113,6 +1115,10 @@ function cuCommercialError(code) {
       'account-unavailable': txk('Le compte commercial est absent ou archivé.'),
       'room-type-not-found': txk('La catégorie choisie ne peut pas accueillir ce nombre d’occupants ou est introuvable.'),
       'room-unavailable': txk('Cette chambre vient d’être prise sur ces dates. Choisissez-en une autre.'),
+      'room-occupied': txk('Chambre déjà occupée sur ces dates par un autre séjour. Choisissez-en une autre.'),
+      'room-overdue': txk('Un client est encore dans cette chambre (départ dépassé). Enregistrez son départ ou choisissez une autre chambre.'),
+      'no-show-reason-required': txk('Indiquez le motif de la non-présentation.'),
+      'no-show-too-early': txk('Trop tôt : un client non présenté se déclare à partir de 20 h le jour de l’arrivée. Il peut encore arriver.'),
       'invalid-price': txk('Saisissez un montant positif ou nul, avec deux décimales maximum.'),
       'quote-required': txk('Simulez puis acceptez le tarif pour les dates et voyageurs sélectionnés.'),
       'reprice-required': txk('Les dates, la chambre, la formule ou le compte ont changé : vérifiez le nouveau tarif affiché puis confirmez.'),
