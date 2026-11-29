@@ -26,7 +26,7 @@
       'assets/hotel-folio.js?v=9',
       'assets/hotel-channels.js?v=4',
       'assets/hotel/views.js?v=13',
-      'assets/hotel/editors.js?v=15',
+      'assets/hotel/editors.js?v=16',
     ] },
     groups: { dependencies: ['hotel'], scripts: ['assets/hotel/groups.js?v=9'] },
     economat: { dependencies: ['hotel'], scripts: ['assets/hotel-economat.js?v=65'] },

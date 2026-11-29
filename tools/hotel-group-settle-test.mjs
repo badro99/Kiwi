@@ -16,7 +16,7 @@ import { makeSession, sessionCookie } from '../functions/auth/_lib.js';
 import { onRequestPost as staysPost } from '../functions/api/hotel/stays.js';
 import { onRequestGet as draftGet, onRequestPost as draftPost } from '../functions/api/hotel/billing-draft.js';
 import { resetTableStateCacheForTests } from '../functions/api/hotel/_stay-events.js';
-import { accountBalances, inHouseRooms } from '../assets/hotel/group-settle.mjs';
+import { accountBalances, inHouseRooms, T } from '../assets/hotel/group-settle.mjs';
 
 const sql = new DatabaseSync(':memory:');
 sql.exec(fs.readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
@@ -117,4 +117,12 @@ const views = fs.readFileSync(new URL('../assets/hotel/views.js', import.meta.ur
 assert.match(editors, /arrivee: all\.filter\(\(r\) => \{ const k = cuRoomStatus\(r\)\.key; return k === 'arrivee' \|\| \(k === 'sale' && cuRoomLive\(r\)\?\.kind === 'arrivee'\); \}\)/);
 assert.match(views, /dirtyArrival = k === 'sale' && cuRackFilter\.status === 'arrivee' && cuRoomLive\(r\)\?\.kind === 'arrivee'/);
 ok('the plan counts and filters a dirty room with an arrival as an arrival');
+// Its own words: every tx('…') of the module has English and Arabic with the same {variables}, and no em dash.
+const mod = fs.readFileSync(new URL('../assets/hotel/group-settle.mjs', import.meta.url), 'utf8');
+const keys = [...new Set([...mod.matchAll(/\btx\('((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]))];
+const vars = (x) => [...String(x).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
+const lang = fs.readFileSync(new URL('../assets/hotel-language.js', import.meta.url), 'utf8');
+for (const k of keys) { if (!T[k]) { assert.ok(lang.includes(JSON.stringify(k) + ': { en: '), 'missing EN/AR: ' + k); continue; } assert.ok(T[k].en && T[k].ar, 'missing EN/AR: ' + k); assert.equal(vars(T[k].en), vars(k), k); assert.equal(vars(T[k].ar), vars(k), k); }
+assert.ok(!/\u2014/.test(mod), 'no em dash in the module');
+ok(keys.length + ' strings of the group panel read in English and Arabic');
 console.log(`hotel-group-settle-test: ${checks} checks green`);

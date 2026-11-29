@@ -876,8 +876,8 @@
     "sha": "07379916407b3d1d"
   },
   "assets/hotel-language.js": {
-    "v": "19",
-    "sha": "8d948ff8c79cb16c"
+    "v": "20",
+    "sha": "4c27896fb4383d9a"
   },
   "assets/hotel-live.js": {
     "v": "6",
@@ -900,8 +900,8 @@
     "sha": "666f291ef154924f"
   },
   "assets/hotel/editors.js": {
-    "v": "15",
-    "sha": "f1874f8f15f1d0b2"
+    "v": "16",
+    "sha": "159ac5bebd1fcb7a"
   },
   "assets/hotel/folio-actions.js": {
     "v": "4",
@@ -1716,12 +1716,12 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "140",
-    "sha": "eee5c7a32f89213a"
+    "v": "141",
+    "sha": "bde89421f2c3e654"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "396",
-    "sha": "4f24cf849856c330"
+    "v": "397",
+    "sha": "ab650d916d4156b1"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

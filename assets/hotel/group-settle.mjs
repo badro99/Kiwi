@@ -10,6 +10,47 @@
  *    edited or deleted, only voided with a reason. */
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const METHODS = ['transfer', 'cheque', 'cash', 'card'];
+/* Its own words, English and Arabic: hotel-language.js is at its size pin. */
+export const T = {
+  "Annuler ce règlement": { en: "Void this payment", ar: "إلغاء هذه الدفعة" },
+  "Aucun règlement de l’agence enregistré.": { en: "No agency payment recorded.", ar: "لم تُسجَّل أي دفعة من الوكالة." },
+  "Carte": { en: "Card", ar: "بطاقة" },
+  "Ce montant dépasse ce que le compte doit encore sur ce dossier.": { en: "This amount is more than the account still owes on this file.", ar: "هذا المبلغ يتجاوز ما تبقى على الحساب في هذا الملف." },
+  "Ce que l’agence doit sur ce dossier.": { en: "What the agency owes on this file.", ar: "ما تدين به الوكالة في هذا الملف." },
+  "Chèque": { en: "Cheque", ar: "شيك" },
+  "Compte": { en: "Account", ar: "الحساب" },
+  "Confirmer le départ du groupe": { en: "Confirm the group check-out", ar: "تأكيد مغادرة المجموعة" },
+  "Corriger : le groupe est parti à la date prévue": { en: "Correct: the group left on the booked date", ar: "تصحيح: غادرت المجموعة في التاريخ المحجوز" },
+  "Date de réception": { en: "Date received", ar: "تاريخ الاستلام" },
+  "Date invalide.": { en: "Invalid date.", ar: "تاريخ غير صالح." },
+  "Départ du groupe": { en: "Group check-out", ar: "مغادرة المجموعة" },
+  "Enregistrer le départ du groupe · {n} chambre(s)": { en: "Check out the group · {n} room(s)", ar: "تسجيل مغادرة المجموعة · {n} غرفة" },
+  "Enregistrer le règlement": { en: "Record the payment", ar: "تسجيل الدفعة" },
+  "Espèces": { en: "Cash", ar: "نقدًا" },
+  "Facturer les nuits en plus aux chambres parties après la date prévue": { en: "Bill the extra nights to rooms leaving after the booked date", ar: "فوترة الليالي الإضافية للغرف المغادرة بعد التاريخ المحجوز" },
+  "Indiquez le motif de l’annulation.": { en: "Give the reason for voiding.", ar: "اذكر سبب الإلغاء." },
+  "Le règlement reste au dossier, barré, et sort des totaux.": { en: "The payment stays on the file, struck out, and leaves the totals.", ar: "تبقى الدفعة في الملف مشطوبة وتخرج من المجاميع." },
+  "Montant invalide.": { en: "Invalid amount.", ar: "مبلغ غير صالح." },
+  "Montant reçu · MAD": { en: "Amount received · MAD", ar: "المبلغ المستلم · درهم" },
+  "Moyen": { en: "Method", ar: "الوسيلة" },
+  "Non enregistrés, réessayez : {list}.": { en: "Not recorded, try again: {list}.", ar: "لم تُسجَّل، أعد المحاولة: {list}." },
+  "Restent en maison, solde à régler sur leur note : {list}.": { en: "Still in house, balance to settle on their folio: {list}.", ar: "ما زالوا في الفندق، الرصيد يُسوّى على فاتورتهم: {list}." },
+  "RÈGLEMENTS DE L’AGENCE": { en: "AGENCY PAYMENTS", ar: "دفعات الوكالة" },
+  "Règlement enregistré": { en: "Payment recorded", ar: "تم تسجيل الدفعة" },
+  "Référence (n° de virement, de chèque)": { en: "Reference (transfer or cheque no.)", ar: "المرجع (رقم التحويل أو الشيك)" },
+  "Un autre appareil a enregistré un règlement. Rouvrez le dossier.": { en: "Another device recorded a payment. Reopen the file.", ar: "سجّل جهاز آخر دفعة. أعد فتح الملف." },
+  "Un virement, un chèque ou des espèces de l’agence se saisissent ici, pour tout le groupe.": { en: "Record the agency's transfer, cheque or cash here, for the whole group.", ar: "سجّل هنا تحويل الوكالة أو شيكها أو نقدها، للمجموعة كلها." },
+  "Virement": { en: "Bank transfer", ar: "تحويل بنكي" },
+  "dû": { en: "due", ar: "مستحق" },
+  "reste": { en: "left", ar: "المتبقي" },
+  "reçu": { en: "received", ar: "مستلم" },
+  "{amount} MAD reçus de l’agence.": { en: "{amount} MAD received from the agency.", ar: "تم استلام {amount} درهم من الوكالة." },
+  "{n} chambre(s) après la date prévue : vous choisirez une fois pour tout le groupe.": { en: "{n} room(s) past the booked date: you will choose once for the whole group.", ar: "{n} غرفة بعد التاريخ المحجوز: ستختار مرة واحدة للمجموعة كلها." },
+  "{n} chambre(s) encore en maison. Les chambres vendues à l’agence sont facturées à son compte, sans code.": { en: "{n} room(s) still in house. Rooms sold to the agency are billed to its account, no code needed.", ar: "{n} غرفة ما زالت في الفندق. الغرف المبيعة للوكالة تُفوتر على حسابها، دون رمز." },
+  "{n} chambre(s) quittent l’hôtel. Chaque chambre passe à nettoyer.": { en: "{n} room(s) are leaving. Each room goes to housekeeping.", ar: "{n} غرفة تغادر الفندق. تنتقل كل غرفة إلى التنظيف." },
+  "{n} départ(s) enregistré(s).": { en: "{n} check-out(s) recorded.", ar: "تم تسجيل {n} مغادرة." },
+};
+const words = (hx, lang) => (fr, vars) => hx((lang && lang() !== 'fr' && T[fr] && T[fr][lang()]) || fr, vars);
 
 function methodLabel(tx, m) {
   return { transfer: tx('Virement'), cheque: tx('Chèque'), cash: tx('Espèces'), card: tx('Carte') }[m] || m;
@@ -40,7 +81,8 @@ export function accountBalances(draft, payments) {
     .map(p => ({ id: p.id, name: p.name, dueCents: p.amountCents, paidCents: paid.get(p.id) || 0, leftCents: Math.max(0, p.amountCents - (paid.get(p.id) || 0)) }));
 }
 
-export function panelHtml({ data, tx, money, today }) {
+export function panelHtml({ data, tx: hx, lang, money, today }) {
+  const tx = words(hx, lang);
   const rooms = inHouseRooms(data), draft = data.stale ? data.preview : (data.saved?.draft || data.preview);
   const balances = draft ? accountBalances(draft, data.payments) : [];
   const late = rooms.filter(r => r.checkOut && r.checkOut < today).length;
@@ -78,7 +120,8 @@ function payError(tx, code) {
 /* Wires both blocks. `request(url, opts)` is the editor's authenticated fetch;
  * `onBooking(booking)` keeps the reception cache current; `reopen()` repaints
  * the dossier from the server. */
-export function wirePanel({ host, data, kit, tx, money, merchant, dossierId, request, onBooking, reopen, today, isCurrent = () => true }) {
+export function wirePanel({ host, data, kit, tx: hx, lang, money, merchant, dossierId, request, onBooking, reopen, today, isCurrent = () => true }) {
+  const tx = words(hx, lang);
   const say = (sel, msg) => { const el = host.querySelector(sel); if (el) el.textContent = msg; };
   const departBtn = host.querySelector('[data-hx-group-depart]');
   if (departBtn) departBtn.onclick = async () => {
@@ -154,4 +197,17 @@ export function wirePanel({ host, data, kit, tx, money, merchant, dossierId, req
       finally { button.disabled = false; }
     };
   });
+}
+
+/* The dossier's one call: paint both blocks under the pre-invoice and wire them.
+ * `cache` and `changed` keep the reception list current after each departure. */
+export function mountPanel(o) {
+  const box = document.createElement('div');
+  box.innerHTML = panelHtml(o); o.host.appendChild(box);
+  wirePanel({ ...o, host: box, onBooking: (b) => {
+    o.cache.set(b.id, b);
+    const doc = window.KiwiReservations?.get?.();
+    if (doc && Array.isArray(doc.bookings)) { const i = doc.bookings.findIndex((x) => x.id === b.id); if (i >= 0) doc.bookings[i] = b; }
+    o.changed();
+  } });
 }
