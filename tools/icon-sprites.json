@@ -96,7 +96,7 @@
         "info",
         "inventory_2",
         "key",
-        "local_shipping",
+        "local_shipping", "chat",
         "lock",
         "logout",
         "menu_book",

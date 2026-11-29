@@ -178,7 +178,7 @@ const FEATURES = {
   /* Customer retention (#0165): the owner's group thresholds, the offer for
    * each group and the log of messages the owner approved. The log names
    * customers, so it is redacted for paired tills and only the owner writes. */
-  retention:     { keys: ['settings', 'offers', 'sends'],             max: 400000 },
+  retention:     { keys: ['settings', 'offers', 'sends'],             max: 400000 }, outreach: { keys: ['sent', 'offer'], max: 300000 }, // relances WhatsApp de la caisse (pos-boutique/relances.js) : ids de fiche seulement, la caisse appairée lit et écrit
   /* Les trois destinations « starter » qui n'avaient pas encore de case ici.
    * Le starter (pages-pro.js) range une simple LISTE de lignes saisies à la
    * main, d'où la forme `{ list: [...] }` — la même que `suppliers` ou

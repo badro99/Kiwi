@@ -1,11 +1,11 @@
-import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=205';
+import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=208';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=6';
 import { rewardDiscount as loyaltyRewardDiscount } from './loyalty-rules.js?v=18'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6';
 import { tillNow } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3';
-import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=205';
-import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=205';
-import { zIsDelivery, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals } from './pos-boutique/z-split.js?v=10'; import { mzLivraisons } from './pos-maison/delivery.js?v=29';
-import { mzKitRail, mzKitRailPaint, mzKitReady, mzKitFloat } from './pos-maison/kit-2027.js?v=16'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=8'; import { mzSettle } from './pos-maison/catalog-settle.js?v=1'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2';
+import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=208';
+import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=208';
+import { zIsDelivery, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals } from './pos-boutique/z-split.js?v=10'; import { mzLivraisons } from './pos-maison/delivery.js?v=29'; import { relancesView } from './pos-boutique/relances.js?v=5';
+import { mzKitRail, mzKitRailPaint, mzKitReady, mzKitFloat } from './pos-maison/kit-2027.js?v=17'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=8'; import { mzSettle } from './pos-maison/catalog-settle.js?v=1'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2';
 import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsideWindow } from './pos-boutique/return-window.js?v=11';
 // ticket cadeau, à l'encaissement et dans Réimprimer (God mode › giftReceipt)
 
@@ -1532,7 +1532,7 @@ import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsid
           <button class="mz-nav-it" data-mz-view="echanges"><i data-lucide="arrow-left-right"></i><span>Échanges &amp; avoirs</span><b class="mz-nav-badge" id="mz-badge-ret"></b></button>
           <button class="mz-nav-it" data-mz-view="vendus"><i data-lucide="chart-no-axes-column-increasing"></i><span>Vendus</span></button>
           <button class="mz-nav-it" data-mz-view="clientes"><i data-lucide="users"></i><span>Clients</span><b class="mz-nav-badge" id="mz-badge-cl"></b></button>
-          <button class="mz-nav-it" data-mz-view="acomptes"><i data-icon="payments"></i><span>Acomptes</span></button><button class="mz-nav-it" data-mz-view="livraisons"><i data-icon="local_shipping"></i><span>Livraisons</span></button>
+          <button class="mz-nav-it" data-mz-view="acomptes"><i data-icon="payments"></i><span>Acomptes</span></button><button class="mz-nav-it" data-mz-view="livraisons"><i data-icon="local_shipping"></i><span>Livraisons</span></button><button class="mz-nav-it" data-mz-view="whatsapp"><i data-icon="chat"></i><span>WhatsApp</span></button>
         </nav>
         <div class="mz-rail-foot">
           <button class="mz-lock" data-action="printer-connect" title="Configurer les imprimantes"><i data-lucide="printer"></i><span>Imprimantes</span></button>
@@ -1577,7 +1577,7 @@ import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsid
         <section class="mz-view" data-mz-panel="echanges"></section>
         <section class="mz-view" data-mz-panel="vendus"></section>
         <section class="mz-view" data-mz-panel="clientes"></section>
-        <section class="mz-view" data-mz-panel="acomptes"></section><section class="mz-view" data-mz-panel="livraisons"></section>
+        <section class="mz-view" data-mz-panel="acomptes"></section><section class="mz-view" data-mz-panel="livraisons"></section><section class="mz-view" data-mz-panel="whatsapp"></section>
       </main>
       <div class="modal-veil" id="mz-sheet-veil"><div class="modal mz-sheet mz-rel" id="mz-sheetm"></div></div>
       <div class="modal-veil" id="mz-approve-veil"><div class="modal mz-approve mz-rel" id="mz-approvem"></div></div>
@@ -1837,7 +1837,7 @@ import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsid
       else panel.innerHTML = '<div class="mz-empty" style="margin:40px;">Analyse des ventes indisponible.</div>';
     }
     if (view === 'clientes') renderClientes();
-    if (view === 'acomptes') renderAcomptes(); if (view === 'livraisons') mzLivraisons($('[data-mz-panel="livraisons"]', root), { esc, icons, toast, fmtMAD, persistStock: (pid, size, color, delta, ref, why) => persistStock(pid, size, color, delta, { ref, why }), slug: merchantSlug, demo: IS_DEMO });
+    if (view === 'acomptes') renderAcomptes(); if (view === 'whatsapp') relancesView($('[data-mz-panel="whatsapp"]', root), { esc, icons, toast, slug: merchantSlug, demo: IS_DEMO, avoirs: activeAvoirs, clients: () => (useKiwiCl() ? window.KiwiClients.list() : CLIENTES), shop: () => (pvPaired() || {}).name || (($('.mz-venue-name', root) || {}).textContent || '').trim() }); if (view === 'livraisons') mzLivraisons($('[data-mz-panel="livraisons"]', root), { esc, icons, toast, fmtMAD, persistStock: (pid, size, color, delta, ref, why) => persistStock(pid, size, color, delta, { ref, why }), slug: merchantSlug, demo: IS_DEMO });
   }
   function renderBadges() {
     const items = state.ticket ? ticketCount(state.ticket) : 0;

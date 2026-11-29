@@ -1,14 +1,14 @@
-import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=339';
-import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=256';
-import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=339';
-import { intake, invUnseen, renderInventaire } from './pos-boutique/inventory.js?v=339';
+import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=343';
+import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=260';
+import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=343';
+import { intake, invUnseen, renderInventaire } from './pos-boutique/inventory.js?v=343';
 import { ticketOwner } from './pos-boutique/ticket-owner.js?v=10'; import { isOddPid, oddInject, mountOddBox } from './pos-boutique/odd-box.js?v=5';
 import { tillNow, tillDate } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=6';
 import { readDayRows } from './pos-boutique/old-sales.js?v=2'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=8'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3';
 import { prepareNumber, releaseNumber } from './pos-boutique/ticket-number.js?v=9'; import { tillPriceList as tpl } from './pos-boutique/price-list.js?v=3';
-import { bqKitRail, bqKitRailPaint, bqKitOpenSheet } from './pos-boutique/kit-2027.js?v=28'; import { mountSellerDay } from './pos-boutique/seller-day.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2'; import { mountSellerPick, sellerPickOn } from './pos-boutique/seller-pick.js?v=2'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6'; import { payOffered, OFFERED_PART } from './pos-boutique/offered.js?v=2';
-import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zDrawerCash, zDrawerMoves, zDrawerRows, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals, zHoldsStock } from './pos-boutique/z-split.js?v=10'; import { bqLivraisons } from './pos-boutique/livraisons.js?v=24'; import { retainDays, outsideWindow } from './pos-boutique/return-window.js?v=11'; import { bqTransfers } from './pos-boutique/transfers.js?v=8';
+import { bqKitRail, bqKitRailPaint, bqKitOpenSheet } from './pos-boutique/kit-2027.js?v=29'; import { mountSellerDay } from './pos-boutique/seller-day.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2'; import { mountSellerPick, sellerPickOn } from './pos-boutique/seller-pick.js?v=2'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6'; import { payOffered, OFFERED_PART } from './pos-boutique/offered.js?v=2';
+import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zDrawerCash, zDrawerMoves, zDrawerRows, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals, zHoldsStock } from './pos-boutique/z-split.js?v=10'; import { bqLivraisons } from './pos-boutique/livraisons.js?v=24'; import { relancesView } from './pos-boutique/relances.js?v=5'; import { retainDays, outsideWindow } from './pos-boutique/return-window.js?v=11'; import { bqTransfers } from './pos-boutique/transfers.js?v=8';
 
   'use strict';
 
@@ -1419,7 +1419,7 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
           <button class="bq-nav-it" data-bq-view="echanges"><i data-lucide="arrow-left-right"></i><span>Échanges &amp; avoirs</span><b class="bq-nav-badge" id="bq-badge-ret"></b></button>
           <button class="bq-nav-it" data-bq-view="vendus"><i data-lucide="chart-no-axes-column-increasing"></i><span>Vendus</span></button>
           <button class="bq-nav-it" data-bq-view="clientes"><i data-lucide="users"></i><span>Clients</span><b class="bq-nav-badge" id="bq-badge-cl"></b></button>
-          <button class="bq-nav-it" data-bq-view="acomptes"><i data-lucide="hand-coins"></i><span>Acomptes</span></button><button class="bq-nav-it" data-bq-view="livraisons"><i data-lucide="local_shipping"></i><span>Livraisons</span></button>
+          <button class="bq-nav-it" data-bq-view="acomptes"><i data-lucide="hand-coins"></i><span>Acomptes</span></button><button class="bq-nav-it" data-bq-view="livraisons"><i data-lucide="local_shipping"></i><span>Livraisons</span></button><button class="bq-nav-it" data-bq-view="whatsapp"><i data-icon="chat"></i><span>WhatsApp</span></button>
         </nav>
         <div class="bq-rail-foot">
           <button class="bq-lock" data-action="printer-connect" title="Configurer les imprimantes"><i data-lucide="printer"></i><span>Imprimantes</span></button>
@@ -1460,7 +1460,7 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
         <section class="bq-view" data-bq-panel="echanges"></section>
         <section class="bq-view" data-bq-panel="vendus"></section>
         <section class="bq-view" data-bq-panel="clientes"></section>
-        <section class="bq-view" data-bq-panel="acomptes"></section><section class="bq-view" data-bq-panel="livraisons"></section>
+        <section class="bq-view" data-bq-panel="acomptes"></section><section class="bq-view" data-bq-panel="livraisons"></section><section class="bq-view" data-bq-panel="whatsapp"></section>
       </main>
       <div class="modal-veil" data-veil-owner="boutique" id="bq-sheet-veil"><div class="modal bq-sheet bq-rel" id="bq-sheetm"></div></div>
       <div class="modal-veil" data-veil-owner="boutique" id="bq-approve-veil"><div class="modal bq-approve bq-rel" id="bq-approvem"></div></div>
@@ -1740,7 +1740,7 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
       else panel.innerHTML = '<div class="bq-empty" style="margin:40px;">Analyse des ventes indisponible.</div>';
     }
     if (view === 'clientes') renderClientes();
-    if (view === 'acomptes') renderAcomptes(); if (view === 'livraisons') bqLivraisons($('[data-bq-panel="livraisons"]', root), { esc, icons, toast, fmtMAD, persistStock, slug: merchantSlug, demo: IS_DEMO, products: () => P, variantStock, colorLabel });
+    if (view === 'acomptes') renderAcomptes(); if (view === 'whatsapp') relancesView($('[data-bq-panel="whatsapp"]', root), { esc, icons, toast, slug: merchantSlug, demo: IS_DEMO, avoirs: activeAvoirs, clients: () => (useKiwiCl() ? window.KiwiClients.list() : CLIENTES), shop: () => (pvPaired() || {}).name || (($('.bq-venue-name', root) || {}).textContent || '').trim() }); if (view === 'livraisons') bqLivraisons($('[data-bq-panel="livraisons"]', root), { esc, icons, toast, fmtMAD, persistStock, slug: merchantSlug, demo: IS_DEMO, products: () => P, variantStock, colorLabel });
   }
   function renderBadges() {
     const items = state.ticket ? ticketCount(state.ticket) : 0;

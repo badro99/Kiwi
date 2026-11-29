@@ -93,6 +93,7 @@ const MZ_MORE_VIEWS = [
   ['vendus', 'receipt_long'],
   ['acomptes', 'account_balance_wallet'],
   ['livraisons', 'local_shipping'],
+  ['whatsapp', 'chat'],
   /* La vue propre à la maison, après celles de la boutique. */
   ['fournisseurs', 'storefront'],
 ];

@@ -74,6 +74,7 @@ const BQ_MORE_VIEWS = [
   ['vendus', 'receipt_long'],
   ['acomptes', 'account_balance_wallet'],
   ['livraisons', 'local_shipping'],
+  ['whatsapp', 'chat'],
 ];
 /* Les commandes du tiroir, reconnues sur le bouton LIVRÉ : son identifiant,
    sa classe ou son action. Inconnue, elle garde « more_horiz » et sa place —

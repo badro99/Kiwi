@@ -1,0 +1,129 @@
+#!/usr/bin/env node
+/* ═══════════════════════════════════════════════════════════════════════════
+ * Kiwi · RELANCES WHATSAPP DEPUIS LA TABLETTE      (assets/pos-boutique/relances.js)
+ * ---------------------------------------------------------------------------
+ * Les règles qui décident qui reçoit quoi, et ce que dit le message :
+ *   · un avoir qui expire bientôt se rappelle à son porteur, même sans
+ *     consentement marketing (c'est son argent), jamais un avoir sans date,
+ *     déjà expiré, vide ou d'un client sans numéro ;
+ *   · une offre (anniversaire, retour, fidèle, nouveau) ne va qu'à un client
+ *     qui a accepté WhatsApp, et seulement quand une remise est choisie ;
+ *   · ce qui est parti ne repart pas : un rappel par avoir et par date, une
+ *     offre par offre, un anniversaire par an ;
+ *   · le lien est un wa.me au bon indicatif, le texte au prénom, en français,
+ *     en anglais ou en darija, sans espace orphelin.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+globalThis.window = { KiwiPhone: null };
+const R = await import(pathToFileURL(path.join(root, 'assets/pos-boutique/relances.js')).href);
+let n = 0;
+const ok = (c, m) => { assert.ok(c, m); n++; };
+const DAY = 86400000;
+const NOW = new Date(2026, 10, 28, 15, 0).getTime();
+const iso = (ts) => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+const clients = [
+  { id: 'c1', name: 'Lalla Khadija El Fassi', phone: '0661421830', consent: true, visits: 9, spend: 12400, firstSeen: NOW - 200 * DAY, lastSeen: NOW - 3 * DAY, birthday: iso(NOW + 3 * DAY).replace(/^\d{4}/, '1985') },
+  { id: 'c2', name: 'Salma Bennani', phone: '06 62 33 44 55', consent: false, visits: 4, spend: 2200, firstSeen: NOW - 60 * DAY, lastSeen: NOW - 8 * DAY },
+  { id: 'c3', name: 'Imane Alaoui', phone: '0655778899', consent: true, visits: 1, spend: 850, firstSeen: NOW - 6 * DAY, lastSeen: NOW - 6 * DAY },
+  { id: 'c4', name: 'Nawal Idrissi', phone: '+33 6 12 34 56 78', consent: true, visits: 6, spend: 5400, firstSeen: NOW - 300 * DAY, lastSeen: NOW - 75 * DAY },
+  { id: 'c5', name: 'Karim Sans Numéro', phone: '', consent: true, visits: 3, firstSeen: NOW - 90 * DAY, lastSeen: NOW - 90 * DAY },
+  { id: 'c7', name: 'Omar Refus', phone: '0677889900', consent: false, visits: 5, spend: 15000, firstSeen: NOW - 10 * DAY, lastSeen: NOW - 80 * DAY, birthday: iso(NOW + 2 * DAY) },
+  { id: 'c8', name: 'Yasmina Alaoui', phone: '0667315508', consent: 1, visits: 14, spend: 31200, firstSeen: NOW - 500 * DAY, lastSeen: NOW - 6 * DAY },
+  { id: 'c6', name: 'Effacée', phone: '0612345678', consent: true, deleted: true, lastSeen: NOW - 100 * DAY },
+];
+const avoirs = [
+  { code: 'AV-101', balance: 250, holderId: 'c2', until: new Date(NOW + 5 * DAY), status: 'active' },     // sans consentement : rappelé quand même
+  { code: 'AV-102', balanceCents: 18000, customerId: 'c1', expiresAt: NOW + 2 * DAY, status: 'active' },   // forme serveur
+  { code: 'AV-103', balance: 90, holderId: 'c3', until: new Date(NOW + 40 * DAY) },                         // trop loin
+  { code: 'AV-104', balance: 60, holderId: 'c4', until: new Date(Date.UTC(2999, 11, 31)) },                  // sans limite
+  { code: 'AV-105', balance: 0, holderId: 'c4', until: new Date(NOW + 3 * DAY) },                            // vide
+  { code: 'AV-106', balance: 70, holderId: 'c4', until: new Date(NOW - DAY) },                               // expiré
+  { code: 'AV-107', balance: 70, holderId: 'c5', until: new Date(NOW + 3 * DAY) },                           // pas de numéro
+  { code: 'AV-108', balance: 70, holderId: 'c4', until: new Date(NOW + 3 * DAY), status: 'cancelled' },      // annulé
+];
+const segment = (c) => ((c.spend || 0) >= 10000 ? 'vip' : 'reg');
+const offer = { id: 'o1', pct: 15, until: NOW + 7 * DAY, at: NOW };
+
+// 1 · Avoirs
+{
+  const q = R.buildQueues({ clients, avoirs, offer, now: NOW, avoirDays: 14, segment });
+  ok(JSON.stringify(q.avoir.map((x) => x.code)) === JSON.stringify(['AV-102', 'AV-101']), `only reachable, dated, live credits within 14 days, soonest first → ${q.avoir.map((x) => x.code)}`);
+  ok(q.avoir[0].amount === 180, 'the server shape (balanceCents) reads as 180 MAD');
+  const wide = R.buildQueues({ clients, avoirs, offer, now: NOW, avoirDays: 60, segment });
+  ok(wide.avoir.some((x) => x.code === 'AV-103'), 'widening the window to 60 days brings the later credit in');
+  const none = R.buildQueues({ clients, avoirs, offer, now: NOW, avoirDays: 1, segment });
+  ok(none.avoir.length === 0, 'a 1-day window keeps nothing (soonest is 2 days away)');
+}
+// 2 · Offres : consentement et remise obligatoires
+{
+  const q = R.buildQueues({ clients, avoirs, offer, now: NOW, segment });
+  ok(JSON.stringify(q.winback.map((x) => x.client.id)) === JSON.stringify(['c4']), `win back: consented, unseen for 60+ days, with a number → ${q.winback.map((x) => x.client.id)}`);
+  ok(JSON.stringify(q.vip.map((x) => x.client.id)) === JSON.stringify(['c8']), `loyal: the consented VIP; the VIP with a birthday this week gets the birthday offer only → ${q.vip.map((x) => x.client.id)}`);
+  ok(JSON.stringify(q.fresh.map((x) => x.client.id)) === JSON.stringify(['c3']), 'new: first visit within 30 days, two visits at most');
+  ok(JSON.stringify(q.birthday.map((x) => x.client.id)) === JSON.stringify(['c1']), 'birthday within 7 days');
+  const all = [...q.winback, ...q.vip, ...q.fresh, ...q.birthday].map((x) => x.client.id);
+  ok(!all.includes('c2') && !all.includes('c7'), 'no offer to a customer who did not accept WhatsApp, even one who would qualify for all four');
+  ok(!all.includes('c5') && !all.includes('c6'), 'no offer without a number, none to a deleted record');
+  const noOffer = R.buildQueues({ clients, avoirs, offer: null, now: NOW, segment });
+  ok(!noOffer.winback.length && !noOffer.vip.length && !noOffer.fresh.length && !noOffer.birthday.length, 'without a chosen discount, no offer is prepared');
+  ok(noOffer.avoir.length === 2, 'and credit reminders still are');
+}
+// 3 · Ce qui est parti ne repart pas
+{
+  const first = R.buildQueues({ clients, avoirs, offer, now: NOW, segment });
+  const sent = {};
+  [first.avoir[0], first.winback[0], first.birthday[0]].forEach((it) => { sent[it.key] = NOW; });
+  const again = R.buildQueues({ clients, avoirs, offer, sent, now: NOW + 60000, segment });
+  ok(again.avoir.length === 1 && again.avoir[0].code === 'AV-101', 'a reminded credit leaves the queue');
+  ok(!again.winback.length && !again.birthday.length, 'an offered customer leaves the queue, a wished birthday too');
+  const newOffer = R.buildQueues({ clients, avoirs, offer: { ...offer, id: 'o2', pct: 20 }, sent, now: NOW + DAY, segment });
+  ok(newOffer.winback.length === 1, 'a new offer can go to the same customer again');
+  ok(!newOffer.birthday.length, 'but a birthday is wished once a year');
+  const vipSent = { [first.vip[0].key]: NOW };
+  const cross = R.buildQueues({ clients: clients.map((c) => (c.id === 'c8' ? { ...c, lastSeen: NOW - 70 * DAY } : c)), avoirs, offer, sent: vipSent, now: NOW, segment });
+  ok(!cross.winback.some((x) => x.client.id === 'c8'), 'an offer sent under one moment is not sent again under another');
+  const moved = avoirs.map((a) => (a.code === 'AV-102' ? { ...a, expiresAt: NOW + 10 * DAY } : a));
+  ok(R.buildQueues({ clients, avoirs: moved, offer, sent, now: NOW, segment }).avoir.some((x) => x.code === 'AV-102'), 'a credit whose date was extended can be reminded again');
+}
+// 4 · Messages
+{
+  const q = R.buildQueues({ clients, avoirs, offer, now: NOW, segment });
+  const fr = R.messageOf(q.avoir[0], { lang: 'fr', shop: 'Elham Brand', offer });
+  ok(/^Bonjour Lalla Khadija, c’est Elham Brand\./.test(fr), `French credit reminder, first name kept with « Lalla » → ${fr}`);
+  ok(/AV-102 de 180 MAD expire le \d{1,2} (novembre|décembre)/.test(fr), `names the code, the amount and the date → ${fr}`);
+  const ar = R.messageOf(q.avoir[0], { lang: 'ar', shop: 'Elham Brand', offer });
+  ok(/^السلام Lalla Khadija/.test(ar) && /180 درهم/.test(ar) && /غادي يسالي/.test(ar), `Darija credit reminder → ${ar}`);
+  const en = R.messageOf(q.winback[0], { lang: 'en', shop: 'Elham Brand', offer });
+  ok(/^Hello Nawal, we miss you at Elham Brand! .*15% off until \d{1,2} December/.test(en), `English win-back with the discount and its end → ${en}`);
+  const noShop = R.messageOf(q.vip[0], { lang: 'fr', shop: '', offer });
+  ok(!/\s[,.!]/.test(noShop) && !/\s{2}/.test(noShop), `no orphan space when the shop name is unknown → ${noShop}`);
+  for (const lang of ['fr', 'en', 'ar']) for (const kind of R.__test.ORDER) {
+    const text = R.__test.MESSAGES[lang][kind];
+    ok(typeof text === 'string' && text.length > 40 && !/—/.test(text), `${lang}/${kind}: written, no em dash`);
+  }
+}
+// 5 · Liens
+{
+  ok(R.waLink('0661421830', 'Salut') === 'https://wa.me/212661421830?text=Salut', 'Moroccan 06 → 2126…');
+  ok(R.waLink('+33 6 12 34 56 78', 'a b').startsWith('https://wa.me/33612345678?text=a%20b'), 'a foreign number keeps its country code');
+  ok(R.waLink('', 'x') === '' && R.waLink('12', 'x') === '', 'no link without a usable number');
+  globalThis.window.KiwiPhone = { whatsapp: () => '212700000000' };
+  ok(R.waLink('anything', 'x').startsWith('https://wa.me/212700000000'), 'the shared phone rule (assets/phone.js) wins when loaded');
+  globalThis.window.KiwiPhone = null;
+}
+// 6 · Journal partagé
+{
+  const merged = R.mergeOutreach({ sent: { a: NOW - DAY, b: NOW }, offer: { id: 'o1', pct: 10, at: NOW - DAY } }, { sent: { a: NOW, c: NOW }, offer: { id: 'o2', pct: 20, at: NOW } });
+  ok(merged.sent.a === NOW && merged.sent.b === NOW && merged.sent.c === NOW, 'two tablets merge their logs, keeping the latest send');
+  ok(merged.offer.id === 'o2', 'the latest offer wins');
+  const old = R.pruneSent({ x: NOW - 200 * DAY, y: NOW }, NOW);
+  ok(!old.x && old.y, 'sends older than six months are dropped');
+  ok(Object.keys(R.__test.MESSAGES.fr).every((k) => Object.keys(R.__test.MESSAGES).every((l) => R.__test.MESSAGES[l][k])), 'every message exists in every language');
+  ok(Object.values(R.__test.PHRASES).every((p) => Array.isArray(p) && p.length === 2 && p.every((s) => s && !/—/.test(s))), 'every screen phrase has English and Arabic, no em dash');
+}
+console.log(`✓ whatsapp relances: ${n} checks (credit reminders, consented offers, sent once, wa.me links, three languages)`);
