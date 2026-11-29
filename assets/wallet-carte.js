@@ -16,7 +16,7 @@
       receiptOkPts: 'Ce ticket ajoute ses points à votre carte.', creditedPts: 'Points ajoutés. Votre carte se met à jour toute seule.',
       consentReq: 'Cochez la case pour recevoir votre carte.', claimLimit: 'Ce numéro a déjà ajouté deux tickets aujourd’hui. Revenez demain.',
       wa: 'Recevoir le lien sur WhatsApp', waText: 'Ma carte fidélité {shop} : ', mine: 'Votre carte', notMe: 'Ce n’est pas moi',
-      first: 'Prénom', phone: 'Téléphone', consent: "J'accepte que {shop} garde mon prénom et mon numéro pour ma carte fidélité.",
+      first: 'Prénom (facultatif)', phone: 'Téléphone', consent: "J'accepte que {shop} garde mon prénom et mon numéro pour ma carte fidélité.",
       cta: 'Recevoir ma carte', apple: 'Ajouter à Apple Wallet', google: 'Ajouter à Google Wallet', web: 'Garder ma carte ici', open: 'Ouvrir ma carte',
       ready: 'Votre carte est prête', readyP: 'Ajoutez-la à votre téléphone : vos tampons arriveront dessus après chaque passage.',
       exists: 'Ce numéro a déjà une carte chez {shop}. Demandez-la en caisse : on vous la montre en un instant.',
@@ -37,7 +37,7 @@
       receiptOkPts: 'This receipt adds its points to your card.', creditedPts: 'Points added. Your card updates itself.',
       consentReq: 'Tick the box to get your card.', claimLimit: 'This number already added two receipts today. Come back tomorrow.',
       wa: 'Send me the link on WhatsApp', waText: 'My {shop} loyalty card: ', mine: 'Your card', notMe: 'Not me',
-      first: 'First name', phone: 'Phone', consent: 'I agree that {shop} keeps my first name and number for my loyalty card.',
+      first: 'First name (optional)', phone: 'Phone', consent: 'I agree that {shop} keeps my first name and number for my loyalty card.',
       cta: 'Get my card', apple: 'Add to Apple Wallet', google: 'Add to Google Wallet', web: 'Keep my card here', open: 'Open my card',
       ready: 'Your card is ready', readyP: 'Add it to your phone: your stamps land on it after every visit.',
       exists: 'This number already has a card at {shop}. Ask at the till and they will show it to you.',
@@ -58,7 +58,7 @@
       receiptOkPts: 'هاد التيكي كيزيد النقاط ديالو فالبطاقة ديالك.', creditedPts: 'تزادو النقاط. البطاقة ديالك كتتجدد بوحدها.',
       consentReq: 'علّم على الخانة باش تاخد البطاقة ديالك.', claimLimit: 'هاد الرقم زاد جوج تيكيات اليوم. رجع غدا.',
       wa: 'صيفط ليا الرابط فواتساب', waText: 'بطاقة الوفاء ديالي عند {shop}: ', mine: 'البطاقة ديالك', notMe: 'ماشي أنا',
-      first: 'الاسم', phone: 'رقم الهاتف', consent: 'كنوافق باش {shop} يحتافظ باسمي ورقمي من أجل بطاقة الوفاء.',
+      first: 'الاسم (اختياري)', phone: 'رقم الهاتف', consent: 'كنوافق باش {shop} يحتافظ باسمي ورقمي من أجل بطاقة الوفاء.',
       cta: 'خذ البطاقة ديالي', apple: 'زيدها لـ Apple Wallet', google: 'زيدها لـ Google Wallet', web: 'خلّي البطاقة هنا', open: 'حلّ البطاقة ديالي',
       ready: 'البطاقة ديالك واجدة', readyP: 'زيدها لتيليفونك: الأختام غادي توصلها مع كل زيارة.',
       exists: 'هاد الرقم عندو بطاقة من قبل عند {shop}. طلبها فالكاشة، يوريوها ليك فلحظة.',
@@ -265,7 +265,7 @@
     else if (receipt === 'used') note(p, t('receiptUsed'), true);
     else if (receipt === 'unusable') note(p, t('receiptBad'), true);
     var f = el('form'); f.className = 'wc-panel'; f.style.animation = 'none'; f.noValidate = true;
-    var name = el('input'); name.autocomplete = 'given-name'; name.required = true; name.maxLength = 60;
+    var name = el('input'); name.autocomplete = 'given-name'; name.maxLength = 60;   /* facultatif : un numéro suffit (propriétaire, 29 nov. 2026) */
     var phone = el('input'); phone.type = 'tel'; phone.inputMode = 'tel'; phone.autocomplete = 'tel'; phone.placeholder = '06 12 34 56 78'; phone.maxLength = 20;
     var l1 = el('label', 'wc-field'); l1.appendChild(el('span', '', t('first'))); l1.appendChild(name);
     var l2 = el('label', 'wc-field'); l2.appendChild(el('span', '', t('phone'))); l2.appendChild(phone);

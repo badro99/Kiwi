@@ -42,6 +42,27 @@ await ok('a new phone gets a client record and a web card', async () => {
   assert.equal(rows.length, 1); assert.equal(rows[0].name, 'Salma Idrissi'); assert.equal(rows[0].source, 'wallet');
 });
 
+await ok('the first name is optional: a number alone gets a card and a record without a name', async () => {
+  const w = world();
+  for (const name of [undefined, '', '   ']) {
+    const phone = '06' + String(10000000 + Math.floor(Math.random() * 89999999));
+    const r = await post(w, { merchant: 'pasta-corner', ...(name === undefined ? {} : { name }), phone, consent: true });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.ok(r.body.offers && r.body.offers.web, JSON.stringify(r.body));
+  }
+  const rows = clientRows(w);
+  assert.equal(rows.length, 3);
+  assert.ok(rows.every((row) => row.name === ''), JSON.stringify(rows));   // not « Client », which the card would print as a first name
+});
+
+await ok('a receipt sign-up without a name stores no stand-in name either', async () => {
+  const w = world();
+  addSale(w, 'sale-ref-0a1b2c3d-856f-e05a-4a18-ae36-d2d316c27700');
+  const r = await post(w, { merchant: 'pasta-corner', phone: '0655500011', consent: true, r: 'sale-ref-0a1b2c3d-856f-e05a-4a18-ae36-d2d316c27700' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(clientRows(w)[0].name, '');
+});
+
 await ok('a phone already in the book reveals nothing and gets no card', async () => {
   const w = world();
   await post(w, { merchant: 'pasta-corner', name: 'Salma Idrissi', phone: '0612345678', consent: true });

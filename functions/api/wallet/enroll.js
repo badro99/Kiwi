@@ -135,9 +135,10 @@ export async function onRequestPost(context) {
   if (!body.r) {
     /* The counter-stand path answers "this number already has a card" for a
        known number, so a known and a new number must look the same until the
-       lookup: the name is checked first, and every attempt spends the same
-       sign-up budget (30 an hour per address and shop) before the number is read. */
-    if (!name) return json({ error: 'name-required' }, 400);
+       lookup: every attempt spends the same sign-up budget (30 an hour per
+       address and shop) before the number is read. The first name is optional
+       (owner, 29 Nov 2026): a number alone gets a card, and the till shows
+       « Sans nom » until someone fills it in. */
     const signup = await spendBudget(env, 'ip:' + ip + '@' + m.slug, 'wallet-signup', 30, 3600_000, now);
     if (!signup.ok) return json({ error: 'rate-limited' }, 429, { 'Retry-After': String(signup.retryAfter) });
   }
@@ -147,7 +148,7 @@ export async function onRequestPost(context) {
     const u = await usableSale(env, m.slug, str(body.r, 120), now);
     if (u.error) return json({ error: u.error }, 410);
     if (u.already) return json({ ok: true, already: true });
-    const clientId = twin ? twin.id : await createClient(env, m.slug, { name: name || 'Client', phone, consent: true, now });
+    const clientId = twin ? twin.id : await createClient(env, m.slug, { name, phone, consent: true, now });
     const result = await creditSale(env, m.slug, u.sale, clientId, now);
     if (result === 'taken') return twin ? json({ ok: true, already: true }) : issue(clientId);
     if (result === 'limit') return json({ error: 'claim-limit' }, 429);
