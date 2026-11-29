@@ -54,7 +54,7 @@ class El {
   addEventListener(t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); }
   dispatchEvent(ev) { ev.target = ev.target || this; let e = this; while (e) { (e.listeners[ev.type] || []).forEach((fn) => fn(ev)); e = ev.bubbles ? e.parentNode : null; } return true; }
 }
-function page({ answer, cfg, approve = true }) {
+function page({ answer, cfg, approve = true, noManager = false }) {
   const doc = new El('#document');
   const head = doc.appendChild(new El('head')), body = doc.appendChild(new El('body'));
   doc.head = head; doc.body = body;
@@ -85,6 +85,7 @@ function page({ answer, cfg, approve = true }) {
     KiwiEnv: { isReal: () => true },
     KiwiCaisseCarte: { list: () => [{ id: 'm1', name: 'Tiramisu', price: 35, cat: 'dess', catName: 'Desserts' }, { id: 'm2', name: 'Pastilla', price: 90, cat: 'plats', catName: 'Plats' }, { id: 'm3', name: 'Panna cotta', price: 30, cat: 'dess', catName: 'Desserts' }] },
   };
+  if (noManager) delete ctx.requireManager;
   ctx.window = ctx;
   vm.createContext(ctx);
   /* import() n'existe pas dans un script vm : on le remplace par un appel
@@ -191,6 +192,14 @@ await (async () => {
   assert.equal(p.managerAsked.length, 1);
   assert.equal(p.saved.length, 0);
   passed++; console.log('  ✓ sans code manager, rien n’est enregistré');
+})();
+
+await (async () => {
+  const p = page({ answer: true, noManager: true });
+  p.open(); p.pick('fidelite'); await loaded(p);
+  click(button(p));
+  assert.equal(p.saved.length, 0);
+  passed++; console.log('  ✓ sans le pavé manager (caisse-app.js absent), rien n’est enregistré non plus : la porte reste fermée');
 })();
 
 await (async () => {

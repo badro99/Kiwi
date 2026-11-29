@@ -175,8 +175,9 @@
         try { next = KC.setConfig({ model: 'visit', visit: visit }); } catch (_) {}
         toast(next ? S.saved : S.failed);
       };
+      /* Porte fermée : sans le pavé manager, on n'enregistre pas. */
       if (typeof window.requireManager === 'function') window.requireManager(S.auth, save);
-      else save();
+      else toast(S.hint);
     });
   }
 
