@@ -123,7 +123,7 @@
         return;
       }
       await postCaisseCancellation({ merchant: currentMerchantSlug(),
-        cancelTable: { table: id, expectedSession }, actorProof: (who && who.actorProof) || '' }); if (typeof printTableVoid === 'function') printTableVoid(id, expectedSession);   /* bon ANNULÉ (caisse/table-void.js) */
+        cancelTable: { table: id, expectedSession }, actorProof: (who && who.actorProof) || '' }); if (typeof printTableVoid === 'function') printTableVoid(id, expectedSession);   /* bon ANNULÉ (kitchen-table-void.js) */
       canonicalOrdersForTable(id).forEach(entry => {
         entry.order.status = 'rejected'; entry.order.paid = false;
         const kitchenTicket = kdsOrders.find(order => order && String(order.opId || '') === entry.id);

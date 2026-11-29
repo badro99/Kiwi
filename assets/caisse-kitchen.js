@@ -374,7 +374,7 @@
         return;
       }
       await postCaisseCancellation({ merchant: currentMerchantSlug(),
-        cancelTable: { table: id, expectedSession }, actorProof: (who && who.actorProof) || '' }); if (typeof printTableVoid === 'function') printTableVoid(id, expectedSession);   /* bon ANNULÉ (caisse/table-void.js) */
+        cancelTable: { table: id, expectedSession }, actorProof: (who && who.actorProof) || '' }); if (typeof printTableVoid === 'function') printTableVoid(id, expectedSession);   /* bon ANNULÉ (kitchen-table-void.js) */
       canonicalOrdersForTable(id).forEach(entry => {
         entry.order.status = 'rejected'; entry.order.paid = false;
         const kitchenTicket = kdsOrders.find(order => order && String(order.opId || '') === entry.id);
@@ -2565,7 +2565,7 @@
          l'affiche, l'écran cuisine l'ignore (kdsGroup ne connaît que
          new/cooking/ready), et le paiement le promeut. */
       if (o.status === 'rejected') {
-        if (known) { if (typeof printRemoteVoid === 'function') printRemoteVoid(known, o); retireRejectedKitchenTicket(known); }   /* bon ANNULÉ (caisse/table-void.js) */
+        if (known) { if (typeof printRemoteVoid === 'function') printRemoteVoid(known, o); retireRejectedKitchenTicket(known); }   /* bon ANNULÉ (kitchen-table-void.js) */
         opTickets.delete(o.id);
         return;
       }

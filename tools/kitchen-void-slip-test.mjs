@@ -127,7 +127,7 @@ console.log('\n■ Une table entière annulée');
       courseMenuOn: () => false,
     });
     vm.runInContext(src, ctx);
-    vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/caisse/table-void.js'), 'utf8'), ctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/kitchen-table-void.js'), 'utf8'), ctx);
     return posts;
   };
   jobs.length = 0;
@@ -155,7 +155,7 @@ console.log('\n■ Une table annulée ailleurs (application serveur, autre caiss
  * retirait de l'écran sans rien imprimer. Le poste qui imprime (le hub)
  * imprime maintenant ANNULÉ, comme il imprime les commandes à distance. */
 {
-  const voidSrc = fs.readFileSync(path.join(ROOT, 'assets/caisse/table-void.js'), 'utf8');
+  const voidSrc = fs.readFileSync(path.join(ROOT, 'assets/kitchen-table-void.js'), 'utf8');
   const fresh = () => { const c = vm.createContext({ ...ctx }); vm.runInContext(voidSrc, c); return c; };
   const ticket = (over = {}) => ({ opId: 'ord-131', opNum: 131, type: 'dineIn', table: '6', session: 'ses-t6', status: 'new', sentAt: new Date(),
     items: [{ q: 1, n: 'Prépare ton Plat', kind: 'formula', formulaUid: 'f', stations: ['kitchen'] },

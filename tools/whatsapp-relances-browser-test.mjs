@@ -50,15 +50,18 @@ async function openTill(page, vertical) {
   await page.evaluate((v) => window.KiwiPosDispatch.unlockById(v), vertical);
   await page.waitForFunction((p) => document.querySelector(p === 'bq' ? '.bq-card' : '.mz-card, [data-mz-view]'), { timeout: 20000 }, vertical === 'boutique' ? 'bq' : 'mz');
   await sleep(800);
-  /* Comme la vendeuse : le tiroir « Plus », puis « WhatsApp ». */
-  /* Le rail 2027 vit dans une racine fantôme : on le trouve par son nom
-     accessible, comme un lecteur d'écran. */
-  const mb = await page.waitForSelector('::-p-aria([name="Plus"][role="button"])', { visible: true, timeout: 8000 }).catch(() => null);
-  assert(!!mb, `${vertical}: the side menu has « Plus »`);
+  /* Comme la vendeuse. Boutique : « Clients » sur le rail, puis l'onglet
+     « WhatsApp » de l'écran (propriétaire, 29 nov. : un seul écran ;
+     clients-book/whatsapp-tab.js). Maison : le tiroir « Plus », puis
+     « WhatsApp ». Le rail 2027 vit dans une racine fantôme : on le trouve
+     par son nom accessible, comme un lecteur d'écran. */
+  const entry = vertical === 'boutique' ? 'Clients' : 'Plus';
+  const mb = await page.waitForSelector(`::-p-aria([name="${entry}"][role="button"])`, { visible: true, timeout: 8000 }).catch(() => null);
+  assert(!!mb, `${vertical}: the side menu has « ${entry} »`);
   let box = await mb.boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  const el = await page.waitForSelector('::-p-aria(WhatsApp)', { visible: true, timeout: 6000 }).catch(() => null);
-  assert(!!el, `${vertical}: « WhatsApp » is in the till's menu`);
+  const el = await page.waitForSelector(vertical === 'boutique' ? '::-p-aria([name="WhatsApp"][role="radio"])' : '::-p-aria(WhatsApp)', { visible: true, timeout: 6000 }).catch(() => null);
+  assert(!!el, vertical === 'boutique' ? 'boutique: Clients has a « WhatsApp » tab' : `${vertical}: « WhatsApp » is in the till's menu`);
   box = await el.boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForSelector('[data-wr-pick]', { visible: true, timeout: 6000 });
@@ -94,7 +97,7 @@ async function scenario(t, vertical, shop) {
 
   /* L'écran respire (propriétaire, 29 nov. : « feel very stuffed ») et le
      bouton vert porte un texte clair (il héritait de l'encre). */
-  const room = await page.$eval('.wr', (w) => { const r = w.getBoundingClientRect(); const rail = document.querySelector('.bq-side, .mz-side, k-rail, [class*="rail"]'); return { pad: parseFloat(getComputedStyle(w).paddingLeft), gap: parseFloat(getComputedStyle(w).rowGap) }; });
+  const room = await page.$eval('.wr', (w) => { const r = w.getBoundingClientRect(); const rail = document.querySelector('.bq-side, .mz-side, k-rail, [class*="rail"]'); const page = w.closest('.kcb-page'); return { pad: parseFloat(getComputedStyle(w).paddingLeft) + (page ? parseFloat(getComputedStyle(page).paddingLeft) : 0), gap: parseFloat(getComputedStyle(w).rowGap) }; });
   assert(room.pad >= 24 && room.gap >= 20, `${vertical}: the screen keeps room from the rail and between blocks (${room.pad}px, ${room.gap}px)`);
   const ink = await page.$eval('[data-wr-preview] .wr-cta', (b) => getComputedStyle(b).color);
   assert(ink === 'rgb(247, 245, 240)', `${vertical}: the green button's text is light (${ink})`);

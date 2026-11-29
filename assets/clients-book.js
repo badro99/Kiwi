@@ -585,7 +585,7 @@
           '<div class="kx-tabs" id="kcb-segs" role="tablist" aria-label="Profils"></div></div>' +
         '<div class="kcb-list" id="kcb-list"></div>' +
       '</div></div>';
-    renderList();
+    renderList(); root.dispatchEvent(new CustomEvent('kcb:open', { bubbles: true }));   /* onglets Clients · WhatsApp : clients-book/whatsapp-tab.js */
     if (KC.pull) KC.pull(function (ch) { if (ch) { renderList(); ensureChip(); } }); // cross-device refresh
     root.querySelector('#kcb-add').onclick = function () { openForm(null); };
     root.querySelector('#kcb-back').onclick = close;

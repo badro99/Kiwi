@@ -477,7 +477,7 @@ function untilOf(o) { return (o && o.until) || st.until || (Date.now() + OFFER_D
 function model(d) {
   const q = queues(d, true);   // sans remise choisie, les moments comptent quand même qui attend
   const o = offer();
-  const rows = ORDER.map((kind) => ({ kind, list: q[kind], n: q[kind].length, ready: q[kind].length > 0 && !(needsOffer(kind) && !o) }));
+  const rows = ORDER.filter((kind) => kind !== KIND.avoir || !d.noAvoirs).map((kind) => ({   /* noAvoirs : un restaurant n'émet pas d'avoir */ kind, list: q[kind], n: q[kind].length, ready: q[kind].length > 0 && !(needsOffer(kind) && !o) }));
   const ready = rows.reduce((s, r) => s + (r.ready ? r.n : 0), 0);
   if (!st.pick || !rows.some((r) => r.kind === st.pick)) {
     const best = rows.find((r) => r.ready) || rows.find((r) => r.n) || rows[0];
