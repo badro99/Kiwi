@@ -203,6 +203,9 @@ try {
   if (process.env.KIWI_TEST_DEBUG) console.log(JSON.stringify({ itemProjection, seeded }, null, 2));
   ok(itemProjection?.name === 'Vase Atlas' && itemProjection.stock === 7 && itemProjection.supplierId === seeded.supplierId, 'stock page projects the exact shared product, stock and supplier link');
   await click('[data-action="stock-tab"][data-tab="suppliers"]');
+  /* One suppliers destination (29 Nov 2026): the tab opens the ledger; the directory is its « Fiches et prix » tab. */
+  await page.waitForSelector('.st-tab-body [data-action="sup-tab"][data-arg="dir"]');
+  await click('.st-tab-body [data-action="sup-tab"][data-arg="dir"]');
   await page.waitForFunction(() => /Atelier Amira/.test(document.querySelector('.st-tab-body')?.textContent || ''));
   const supplierText = await page.$eval('.st-tab-body', (el) => el.textContent.replace(/\s+/g, ' ').trim());
   ok(/Atelier Amira/.test(supplierText) && !/Boucherie|Marché Central/i.test(supplierText), 'supplier tab uses the current Maison procurement register');

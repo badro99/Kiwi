@@ -131,7 +131,7 @@ await s.run('the gallery, reported', async (t) => {
     return [...seen];
   });
   const bytes = zlib.gzipSync(sheets.join('\n'), { level: 9 }).length;
-  check(sheets.length >= 30 && bytes <= 18 * 1024, `kit CSS inside the roots: ${sheets.length} sheets, ${(bytes / 1024).toFixed(1)} KB gzip, budget 18 KB`);
+  check(sheets.length >= 30 && bytes <= 18 * 1024, `kit CSS inside the roots: ${sheets.length} sheets, ${bytes} B gzip, budget 18 432 B`);
 });
 
 await s.run('200-tile menu render, Chromium 4× CPU proxy', async (t) => {

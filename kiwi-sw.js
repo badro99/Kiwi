@@ -620,7 +620,7 @@ var SHELL = [
   '/assets/kit/strings/kds.en.js?v=3',
   '/assets/kit/strings/kds.ar.js?v=3',
   '/assets/kit/controls/button.js?v=1',
-  '/assets/kit/kds.js?v=11',
+  '/assets/kit/kds.js?v=12',
   '/assets/kit/kds-board.js?v=2',
   /* and the till's menu and bill on the kit, behind kiwiSkin2027:till (stage 4). */
   '/assets/kit/controls/chip.js?v=1',
@@ -630,7 +630,7 @@ var SHELL = [
   '/assets/kit/elements.js?v=4',
   '/assets/kit/layout.js?v=1',
   '/assets/kit/nav.js?v=10',
-  '/assets/kit/till.js?v=48',
+  '/assets/kit/till.js?v=49',
   '/assets/kit/till-frame.js?v=17',
   '/assets/kit/till-attendance.js?v=1',
   '/assets/kit/till-online.js?v=6',

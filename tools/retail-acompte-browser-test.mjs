@@ -45,7 +45,7 @@ let checks = 0;
 try {
   for (const [scenario, customer, due, baseline] of [
     ['boutique', /Lalla Khadija/, '5600', '5 550'],
-    ['maison', /Lalla Kenza/, '1235', '5 550'],
+    ['maison', /Lalla Kenza/, '1235', '3 265'],   // la démo maison vend des articles de la maison depuis 17eb21c47
   ]) {
     let screen = text(await call('start_retail_fixture', { scenario }));
     assert.ok(screen.includes(baseline + ' MAD aujourd\'hui'), 'fixture baseline'); checks++;
@@ -61,7 +61,7 @@ try {
     /* Read the header line itself: the screen summary is cut short, and the toasts of
        the payment (rest due, printer, drawer) now come before it. */
     const takings = text(await call('ui_assert', { selector: '#bq-today, #mz-today', condition: 'text_contains',
-      expected: '6 ventes · 5 850 MAD', description: `${scenario}: only the 300 received is added to day takings`, timeoutMs: 15000 }));
+      expected: '6 ventes · ' + String(Number(baseline.replace(/\s/g, '')) + 300).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' MAD',   /* the baseline plus the 300 received */ description: `${scenario}: only the 300 received is added to day takings`, timeoutMs: 15000 }));
     assert.ok(takings.startsWith('PASS:'), `${scenario}: only 300 received is added to day takings: ${takings}`); checks++;
     screen = await click(screen, /button Acomptes$/);
     assert.ok(screen.includes(`Reste ${due}.00 MAD`), 'visible outstanding amount'); checks++;

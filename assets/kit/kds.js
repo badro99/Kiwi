@@ -120,8 +120,8 @@
          calls the next course. asked (or requested, its word in fire): the
          button gives way to that word. */
       var wait = (tk.waiting || []).map(function (w) {
-        return '<div class="wt"><p class="k-callout wl">' + esc(w.label) + '</p><p class="k-callout k-ink2 wi">' + esc(w.items) + '</p>' +
-          (w.asked || w.requested ? '<p class="k-foot k-ink2 wa">' + icon('timer', 20) + esc(w.asked || w.fire) + '</p>'
+        return '<div class="wt"><p class="k-callout-s k-ink2">' + esc(w.label) + '</p><p class="k-callout k-ink2">' + esc(w.items) + '</p>' +
+          (w.asked || w.requested ? '<p class="k-foot us">' + icon('timer', 20) + esc(w.asked || w.fire) + '</p>'
             : C.button.render({ variant: 'secondary', size: 'K', full: true, label: w.fire, id: 'fc-' + tk.id + '-' + w.crs, attrs: ' data-w="fire" data-i="' + esc(w.crs) + '"' })) + '</div>';
       }).join('');
       var va = tk.voidAlert;
@@ -254,11 +254,11 @@
       '.q{flex:none;width:48px;height:48px;border-radius:var(--k-r-1);background-color:var(--k-surface-3);display:flex;align-items:center;justify-content:center}' +
       '.nm{display:flex;flex-direction:column;min-width:0}.n{font-weight:var(--k-fw-body-strong);overflow-wrap:anywhere}' +
       '.ln{font-weight:var(--k-fw-callout-strong);color:var(--k-ink-1)}.tg{font-weight:var(--k-fw-callout-strong)}' +
-      '.off{opacity:1}.off .n,.off .q{color:var(--k-ink-3)}' +
+      '.off .n,.off .q{color:var(--k-ink-3)}' +
       '.vd .n{text-decoration:line-through;color:var(--k-ink-3)}.vw{color:var(--k-danger)}' +
       '.nt,.vt{display:flex;gap:8px;align-items:flex-start;margin:0 12px 8px;padding:8px;border-radius:var(--k-r-1);background-color:var(--k-warning-tint);color:var(--k-ink-1);font-weight:var(--k-fw-body-strong)}' +
       '.fl{margin:0 12px 8px;color:var(--k-ink-2)}' +
-      '.wt{margin:0 12px 8px;padding:8px;border-radius:var(--k-r-1);background-color:var(--k-surface-2);display:flex;flex-direction:column;gap:4px}.wl{margin:0;font-weight:var(--k-fw-callout-strong);color:var(--k-ink-2)}.wi{margin:0 0 4px;overflow-wrap:anywhere}.wa{display:flex;align-items:center;gap:6px;margin:0}' +
+      '.wt{margin:0 12px 8px;padding:8px;border-radius:var(--k-r-1);background-color:var(--k-surface-2);display:flex;flex-direction:column;gap:4px}.wt p{margin:0;overflow-wrap:anywhere}' +
       '.va{margin:0 12px 8px;padding:0 0 8px;border-radius:var(--k-r-2);box-shadow:inset 0 0 0 2px var(--k-danger-solid)}.va .vt{margin:0 0 8px;background-color:var(--k-danger-tint)}.vb{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 8px}' +
       '.us{display:flex;align-items:center;gap:6px;margin:8px 12px 0;color:var(--k-ink-2)}' +
       '.cmp{margin:0;padding:4px 12px}.tf{display:flex;flex-direction:column;gap:4px;padding:12px}.tf>.k-btnw:not(.k-btnw--full){align-self:center}.er{margin:0 0 8px;color:var(--k-danger)}' +
@@ -270,6 +270,6 @@
       /* A held ticket (see fit): header and action fixed, the lines scroll,
          a soft edge says there is more below. */
       '.tk.cl{display:flex;flex-direction:column}.tk.cl>*{flex:none}.tk.cl>.its{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(to bottom,var(--k-ink-1) calc(100% - 24px),transparent);mask-image:linear-gradient(to bottom,var(--k-ink-1) calc(100% - 24px),transparent)}' +
-      '.rcp{display:inline-flex;align-items:flex-start;gap:6px;min-height:44px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}.rcp .k-ic{flex:none;margin-block-start:4px;color:var(--k-ink-2)}'
+      '.rcp{display:inline-flex;align-items:flex-start;gap:6px;min-height:44px;text-align:start}.rcp .k-ic{flex:none;margin-block-start:4px;color:var(--k-ink-2)}'
   });
 })(typeof window !== 'undefined' ? window : globalThis);
