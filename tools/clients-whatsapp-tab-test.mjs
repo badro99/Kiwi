@@ -54,7 +54,7 @@ class El {
   addEventListener(t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); }
   dispatchEvent(ev) { ev.target = ev.target || this; let e = this; while (e) { (e.listeners[ev.type] || []).forEach((fn) => fn(ev)); e = ev.bubbles ? e.parentNode : null; } return true; }
 }
-function page({ answer }) {
+function page({ answer, cfg, approve = true }) {
   const doc = new El('#document');
   const head = doc.appendChild(new El('head')), body = doc.appendChild(new El('body'));
   doc.head = head; doc.body = body;
@@ -69,7 +69,9 @@ function page({ answer }) {
   const pg = book('kcb-page', [top, strip, book('kcb-tools'), list]);
   const root = body.appendChild(book('kcb-scroll', [pg]));
   const kcb = new El('div'); kcb.id = 'kcb-root'; kcb.appendChild(root); body.appendChild(kcb);
-  const asked = [], imported = [];
+  const asked = [], imported = [], saved = [], managerAsked = [], editorAsked = [];
+  /* L'éditeur des cadeaux (assets/loyalty-gifts.js) répond sur document, comme en vrai. */
+  doc.addEventListener('kiwi:loyalty-gifts', (e) => { editorAsked.push(e.detail); e.detail.api = { read: () => ({ target: 10, reward: 'Plat offert', steps: [{ at: 3, label: 'Tiramisu offert' }, { at: 10, label: 'Plat offert' }] }) }; });
   if (answer) doc.addEventListener('kiwi:relances', (e) => { e.detail.handled = true; asked.push(e.detail.el); });
   class CustomEvent { constructor(type, init = {}) { this.type = type; this.detail = init.detail; this.bubbles = !!init.bubbles; } }
   const relancesView = (el, d) => imported.push({ el, d });
@@ -77,8 +79,11 @@ function page({ answer }) {
     document: doc, CustomEvent, URL, console, setTimeout,
     localStorage: { getItem: (k) => (k === 'kiwiPairedVenue' ? JSON.stringify({ merchant: 'pasta-corner', name: 'Pasta Corner' }) : null) },
     customElements: { get: (n) => n === 'k-segmented' },
-    KiwiClients: { list: () => [{ id: 'c1', name: 'Kaoutar' }] },
+    KiwiClients: { list: () => [{ id: 'c1', name: 'Kaoutar' }], config: () => cfg || { model: 'visit', visit: { target: 10, reward: '1 offert' } },
+      setConfig: (patch) => { saved.push(patch); return patch; } },
+    requireManager: (label, fn) => { managerAsked.push(label); if (approve) fn({ role: 'manager' }); },
     KiwiEnv: { isReal: () => true },
+    KiwiCaisseCarte: { list: () => [{ id: 'm1', name: 'Tiramisu', price: 35, cat: 'dess', catName: 'Desserts' }, { id: 'm2', name: 'Pastilla', price: 90, cat: 'plats', catName: 'Plats' }, { id: 'm3', name: 'Panna cotta', price: 30, cat: 'dess', catName: 'Desserts' }] },
   };
   ctx.window = ctx;
   vm.createContext(ctx);
@@ -91,7 +96,8 @@ function page({ answer }) {
   const open = () => kcb.dispatchEvent(new CustomEvent('kcb:open', { bubbles: true }));
   const seg = () => kcb.querySelector('.kcb-tabs k-segmented');
   const pick = (v) => seg().dispatchEvent({ type: 'kiwi:action', detail: { action: 'k.segmented.select', value: { value: v } } });
-  return { doc, kcb, top, add, open, seg, pick, asked, imported, urls: ctx.__urls };
+  const scripts = () => head.children.filter((c) => c.localName === 'script');
+  return { doc, kcb, top, add, open, seg, pick, asked, imported, urls: ctx.__urls, saved, managerAsked, editorAsked, scripts };
 }
 
 console.log('Clients · WhatsApp, un seul écran');
@@ -102,9 +108,11 @@ ok('ouvrir le carnet pose Clients · WhatsApp avant « Nouveau client », une se
   const tabs = p.kcb.querySelectorAll('.kcb-tabs');
   assert.equal(tabs.length, 1);
   assert.equal(p.top.children.indexOf(tabs[0]) + 1, p.top.children.indexOf(p.add));
-  assert.deepEqual([...p.seg().options].map((o) => o.value), ['clients', 'whatsapp']);   // tableau du vm : recopié ici
+  assert.deepEqual([...p.seg().options].map((o) => o.value), ['clients', 'fidelite', 'whatsapp']);   // tableau du vm : recopié ici
+  assert.deepEqual([...p.seg().options].map((o) => o.label), ['Clients', 'Fidélité', 'WhatsApp']);
   assert.equal(p.kcb.getAttribute('data-kcb-tab'), 'clients');
   assert.equal(p.kcb.querySelectorAll('.kcb-wa').length, 1);
+  assert.equal(p.kcb.querySelectorAll('.kcb-loy').length, 1);
 });
 
 ok('WhatsApp : la boutique répond avec ses relances, rien n’est importé ; retour à Clients', () => {
@@ -138,5 +146,61 @@ ok('WhatsApp au restaurant : relances.js importé à l’URL de la boutique, car
 ok('la caisse boutique n’a plus d’entrée WhatsApp à part sur son rail', () => {
   assert.doesNotMatch(read('assets/pos-boutique.js'), /data-bq-view="whatsapp"/);
 });
+
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const loaded = async (p) => { p.scripts()[0].onload(); await tick(); };
+const button = (p) => p.kcb.querySelector('.kcb-loy-save');
+const click = (b) => b.dispatchEvent({ type: 'click' });
+
+console.log('\nFidélité dans le même écran');
+
+await (async () => {
+  const p = page({ answer: true });
+  p.open(); p.pick('fidelite');
+  assert.equal(p.kcb.getAttribute('data-kcb-tab'), 'fidelite');
+  const stamp = /loyalty-gifts\.js\?v=(\d+)/.exec(read('assets/features.js'))[1];
+  assert.equal(p.scripts().length, 1);
+  assert.equal(p.scripts()[0].src, 'https://kiwi-os.com/assets/loyalty-gifts.js?v=' + stamp);
+  assert.equal(button(p).disabled, true);
+  await loaded(p);
+  assert.equal(p.editorAsked.length, 1);
+  assert.deepEqual({ ...p.editorAsked[0].visit }, { target: 10, reward: '1 offert' });
+  assert.deepEqual(JSON.parse(JSON.stringify(p.editorAsked[0].groups)), [
+    { id: 'dess', name: 'Desserts', items: [{ id: 'm1', name: 'Tiramisu', price: 35 }, { id: 'm3', name: 'Panna cotta', price: 30 }] },
+    { id: 'plats', name: 'Plats', items: [{ id: 'm2', name: 'Pastilla', price: 90 }] }]);
+  assert.equal(button(p).disabled, false);
+  passed++; console.log('  ✓ Fidélité charge l’éditeur du tableau de bord à la même URL que features.js et lui passe la carte actuelle et les plats de la caisse, par catégorie');
+
+  click(button(p));
+  assert.deepEqual(p.managerAsked, ['Modifier la carte de fidélité']);
+  assert.equal(p.saved.length, 1);
+  assert.equal(p.saved[0].model, 'visit');
+  assert.deepEqual(p.saved[0].visit.steps.map((s) => s.at), [3, 10]);
+  passed++; console.log('  ✓ enregistrer passe par le code manager, puis écrit la carte de visites et ses cadeaux');
+
+  p.pick('clients'); p.pick('fidelite');
+  assert.equal(p.scripts().length, 1);
+  assert.equal(p.editorAsked.length, 1);
+  passed++; console.log('  ✓ revenir sur Fidélité garde l’éditeur ouvert, sans le recharger ni perdre la saisie');
+})();
+
+await (async () => {
+  const p = page({ answer: true, approve: false });
+  p.open(); p.pick('fidelite'); await loaded(p);
+  click(button(p));
+  assert.equal(p.managerAsked.length, 1);
+  assert.equal(p.saved.length, 0);
+  passed++; console.log('  ✓ sans code manager, rien n’est enregistré');
+})();
+
+await (async () => {
+  const p = page({ answer: true, cfg: { model: 'amount', amount: { perMad: 1, threshold: 100 }, visit: { target: 10, reward: '1 offert' } } });
+  p.open(); p.pick('fidelite');
+  assert.equal(p.kcb.querySelectorAll('.kcb-loy-note').length, 1);
+  const q = page({ answer: true, cfg: { model: 'amount', auto: true, visit: {} } });
+  q.open(); q.pick('fidelite');
+  assert.equal(q.kcb.querySelectorAll('.kcb-loy-note').length, 0);
+  passed++; console.log('  ✓ un programme à points choisi est signalé avant d’être remplacé ; un défaut déduit, non');
+})();
 
 console.log(`\nclients-whatsapp-tab: ${passed} passed`);

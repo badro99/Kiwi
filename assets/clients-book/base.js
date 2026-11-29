@@ -337,7 +337,7 @@
     var c = KC.config();
     if (c.model === 'amount') return (c.amount.perMad || 1) + ' pt / MAD · palier ' + (c.amount.threshold || 100);
     if (c.model === 'product') return (c.product.target || 10) + ' ' + (c.product.item || 'achats') + ' = ' + (c.product.reward || '1 offert');
-    return (c.visit.target || 10) + ' visites = ' + (c.visit.reward || '1 offert');
+    var st = (c.visit.steps || []).filter(function (s) { return s && s.at && s.label; }); if (st.length > 1) return st.map(function (s) { return (s.at === 1 ? '1re' : s.at + 'e') + ' visite : ' + s.label; }).join(' · '); return (c.visit.target || 10) + ' visites = ' + (c.visit.reward || '1 offert');
   }
   function initials(name) {
     var p = String(name || '?').trim().split(/\s+/);

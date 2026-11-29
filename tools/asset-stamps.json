@@ -228,8 +228,8 @@
     "sha": "a6b17a2c17280429"
   },
   "assets/caisse-app.js": {
-    "v": "64",
-    "sha": "e5fead35156828e0"
+    "v": "65",
+    "sha": "7a877efd2f908b74"
   },
   "assets/caisse-cash-recovery.js": {
     "v": "1",
@@ -480,12 +480,12 @@
     "sha": "29bf77526a05513c"
   },
   "assets/clients-book.js": {
-    "v": "80",
-    "sha": "fc22f094a4f66091"
+    "v": "81",
+    "sha": "043ef63593dbdef1"
   },
   "assets/clients-book/whatsapp-tab.js": {
-    "v": "1",
-    "sha": "5383abaf3c38dac2"
+    "v": "3",
+    "sha": "9821a4cae8199207"
   },
   "assets/clients-directory.js": {
     "v": "56",
@@ -752,8 +752,8 @@
     "sha": "ae4da68187b9c4ef"
   },
   "assets/features.js": {
-    "v": "30",
-    "sha": "8289e906c2123dcd"
+    "v": "31",
+    "sha": "e575c7e3cf3d3a38"
   },
   "assets/field-error.js": {
     "v": "2",

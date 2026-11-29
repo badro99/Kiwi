@@ -542,7 +542,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     ['pointerup', 'pointercancel'].forEach((kind) => document.addEventListener(kind, () => {
       setTimeout(() => { _carteFingerDown = false; }, 0);
     }, true));/* « Rafraîchir » au comptoir doit ramener la carte comme il ramène le reste. */
-    window.KiwiCaisseCarte = { fetch: () => fetchCarte(true), rebuild: rebuildCarte, itemCount: () => menuItems.length };
+    window.KiwiCaisseCarte = { fetch: () => fetchCarte(true), rebuild: rebuildCarte, itemCount: () => menuItems.length, list: () => menuItems.map((m) => ({ id: String(m.id), name: String(m.name || ''), price: Number(m.price) || 0, cat: String(m.cat || ''), catName: String((typeof catLabelL === 'function' && catLabelL(m.cat)) || m.cat || '') })) }; // list : les cadeaux de la carte de fidélité (clients-book/whatsapp-tab.js)
     /* Les relances sont posées au bootstrap du menu, plus bas : rebuildCarte()
        touche `activeCat` et `cart`, déclarés après ce bloc · les appeler ici
        lèverait une ReferenceError que le try/catch avalerait en silence, et la

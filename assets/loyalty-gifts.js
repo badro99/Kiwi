@@ -10,7 +10,8 @@
  * not taken waits, the card starts again after the last step.
  *
  * The sheet dispatches « kiwi:loyalty-gifts » on its host with detail
- * { visit, lang }; this file mounts there and sets detail.api = { read, summary }.
+ * { visit, lang, groups? }; this file mounts there and sets detail.api = { read, summary }.
+ * The till passes its own menu as `groups` (it has no KiwiMenuStore).
  * read() gives the visit block to save: { target, reward, steps }.
  */
 (function () {
@@ -181,14 +182,14 @@
     return groups.filter(function (g) { return g.items.length; });
   }
 
-  function mount(el, visit, lang) {
+  function mount(el, visit, lang, given) {
     var T = STR[lang] || STR.fr;
     injectCss();
     visit = visit || {};
     var steps = (Array.isArray(visit.steps) && visit.steps.length ? visit.steps : [{ at: Number(visit.target) || 10, kind: 'item', label: String(visit.reward || ''), names: [], ids: [] }])
       .map(function (s) { return { at: Math.round(Number(s.at)) || 1, kind: s.kind || 'item', label: String(s.label || ''), names: (s.names || []).slice(), ids: (s.ids || []).slice(), value: Number(s.value) || 0, unit: s.unit === 'MAD' ? 'MAD' : '%', cat: s.cat || '' }; });
     var open = -1, chip = '', query = '', discOpen = false, discUnit = '%';
-    var groups = catalogue();
+    var groups = Array.isArray(given) && given.length ? given : catalogue(); // la caisse donne sa propre carte (clients-book/whatsapp-tab.js)
 
     function subOf(s) {
       if (s.kind === 'category') return T.sub.category + (s.names.length ? ' · ' + fill(T.items, 'n', s.names.length) : '');
@@ -319,6 +320,6 @@
      its host, so neither file reads the other's globals. */
   document.addEventListener('kiwi:loyalty-gifts', function (e) {
     var d = e.detail;
-    if (d && !d.api && e.target && e.target.nodeType === 1) d.api = mount(e.target, d.visit, d.lang);
+    if (d && !d.api && e.target && e.target.nodeType === 1) d.api = mount(e.target, d.visit, d.lang, d.groups);
   });
 })();
