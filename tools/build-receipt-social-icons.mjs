@@ -57,11 +57,40 @@ const out = await page.evaluate((paths, S) => {
   }
   return res;
 }, paths, SIZE);
+/* The footer contact icons (WhatsApp, phone): one 24-dot band, each in its own viewBox. */
+const contact = {};
+for (const m of src.matchAll(/^\s*(whatsapp|phone): \{ box: '([^']+)', d: '(M[^']+)' \}/gm)) contact[m[1]] = { box: m[2].split(' ').map(Number), d: m[3] };
+if (Object.keys(contact).length !== 2) { console.error('contact paths not found in receipt-social.js'); process.exit(1); }
+const CSIZE = 24;
+const cout = await page.evaluate((icons, S) => {
+  const res = {};
+  for (const [k, { box, d }] of Object.entries(icons)) {
+    const c = document.createElement('canvas'); c.width = S; c.height = S;
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, S, S);
+    x.scale(S / box[2], S / box[3]); x.translate(-box[0], -box[1]); x.fillStyle = '#000'; x.fill(new Path2D(d));
+    const px = x.getImageData(0, 0, S, S).data;
+    const bytes = [];
+    for (let col = 0; col < S; col++) {
+      for (let slice = 0; slice < 3; slice++) {
+        let bits = 0;
+        for (let bit = 0; bit < 8; bit++) { const y = slice * 8 + bit; if (px[(y * S + col) * 4] < 128) bits |= 0x80 >> bit; }
+        bytes.push(bits);
+      }
+    }
+    res[k] = bytes.map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  return res;
+}, contact, CSIZE);
 await browser.close();
 
 const block = '  /* BITMAPS (tools/build-receipt-social-icons.mjs) */\n  var SIZE = ' + SIZE + ';\n  var BITS = {\n' +
   Object.keys(paths).map(k => "    " + k + ": '" + out[k] + "',").join('\n') + '\n  };\n  /* /BITMAPS */';
 const next = src.replace(/  \/\* BITMAPS[\s\S]*?\/\* \/BITMAPS \*\//, block);
 if (next === src && !src.includes(block)) { console.error('BITMAPS markers not found'); process.exit(1); }
-fs.writeFileSync(FILE, next);
-console.log('receipt-social.js: ' + Object.keys(out).join(', ') + ' at ' + SIZE + ' dots');
+const cblock = '  /* CONTACT_BITMAPS (tools/build-receipt-social-icons.mjs) */\n  var CSIZE = ' + CSIZE + ';\n  var CBITS = {\n' +
+  Object.keys(contact).map(k => "    " + k + ": '" + cout[k] + "',").join('\n') + '\n  };\n  /* /CONTACT_BITMAPS */';
+const final = next.replace(/  \/\* CONTACT_BITMAPS[\s\S]*?\/\* \/CONTACT_BITMAPS \*\//, cblock);
+if (!final.includes(cblock)) { console.error('CONTACT_BITMAPS markers not found'); process.exit(1); }
+fs.writeFileSync(FILE, final);
+console.log('receipt-social.js: ' + Object.keys(out).join(', ') + ' at ' + SIZE + ' dots; ' + Object.keys(cout).join(', ') + ' at ' + CSIZE + ' dots');

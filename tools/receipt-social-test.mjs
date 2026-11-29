@@ -121,6 +121,55 @@ ok('logos: the on-screen ticket shows the three marks as SVG between label and a
   assert.ok(/kr-social[^>]*>Suivez-nous</.test(html));
 });
 
+// — WhatsApp and phone (Mabs, 29 Nov 2026): each number on its own line, its icon in front —
+const docC = (foot) => { const d = L.build(SALE, { ticketCode: true }); Object.assign(d.foot, foot); return d; };
+
+ok('contact: the settings keep the phone beside WhatsApp', () => {
+  const cfg = L.normalizeConfig({ msg: { whatsapp: '06 06 53 78 88', phone: '05 39 93 20 82' } });
+  assert.equal(cfg.msg.phone, '05 39 93 20 82');
+  assert.equal(cfg.msg.whatsapp, '06 06 53 78 88');
+});
+
+ok('contact: printed as icon + bold number on one line each, WhatsApp first, under the networks', () => {
+  const bytes = Array.from(L.escpos(docC({ social: 'Instagram, TikTok & Facebook @mabs.outfitters', whatsapp: '06 06 53 78 88', phone: '05 39 93 20 82' })));
+  const s = latin(bytes);
+  const wa = s.indexOf('06 06 53 78 88'), tel = s.indexOf('05 39 93 20 82'), handle = s.indexOf('@mabs.outfitters');
+  assert.ok(handle > 0 && wa > handle && tel > wa, 'account, then WhatsApp, then phone');
+  assert.ok(tel < s.indexOf('Powered by kiwi-os.com'), 'above the Kiwi credit');
+  assert.ok(!s.includes('WhatsApp 06'), 'no « WhatsApp » word once it is an icon');
+  for (const at of [wa, tel]) {
+    const lineStart = s.lastIndexOf('\n', at);
+    const icon = bands(bytes).filter((x) => x.i > lineStart && x.i < at);
+    assert.equal(icon.length, 1, 'one ESC * 33 icon on the same line as the number');
+    assert.equal(icon[0].w, 24, 'a 24-dot icon');
+    assert.ok(bytes.slice(icon[0].i + 5, icon[0].i + 5 + 72).filter(Boolean).length > 10, 'the icon carries ink');
+    assert.equal(s.slice(at - 3, at), '\x1BE\x01', 'the number is bold');
+  }
+  assert.ok(s.indexOf('\x1B2', tel) > tel, 'ESC 2 restores line spacing after the rows');
+});
+
+ok('contact: the on-screen ticket shows the WhatsApp mark and the phone icon before each number', () => {
+  const html = L.html(docC({ whatsapp: '06 06 53 78 88', phone: '05 39 93 20 82' }));
+  const rows = [...html.matchAll(/kr-contact[^>]*>(<svg[^>]*aria-label="([^"]+)"[\s\S]*?<\/svg>)<span>([^<]+)<\/span>/g)].map((m) => [m[2], m[3]]);
+  assert.deepEqual(rows, [['WhatsApp', '06 06 53 78 88'], ['Téléphone', '05 39 93 20 82']]);
+});
+
+ok('contact: one number alone prints alone; without receipt-social.js the words come back as text', () => {
+  const only = latin(Array.from(L.escpos(docC({ phone: '05 39 93 20 82' }))));
+  assert.ok(only.includes('05 39 93 20 82') && !only.includes('06 06'));
+  const plain = R.build(SALE, {}); Object.assign(plain.foot, { whatsapp: '06 06 53 78 88', phone: '05 39 93 20 82' });
+  const t = latin(Array.from(R.escpos(plain)));
+  assert.ok(t.includes('WhatsApp 06 06 53 78 88') && t.includes('Tel 05 39 93 20 82'));
+});
+
+ok('contact: a local WhatsApp number still makes a working wa.me QR (212, no leading 0)', () => {
+  const src = read('assets/receipt.js');
+  const line = src.split('\n').find((l) => l.includes("cfg.msg.qr === 'whatsapp'"));
+  const fn = new Function('cfg', line.trim().replace(/^if \(/, 'if (') + "\nreturn null;");
+  assert.equal(fn({ msg: { qr: 'whatsapp', whatsapp: '06 06 53 78 88' } }), 'https://wa.me/212606537888');
+  assert.equal(fn({ msg: { qr: 'whatsapp', whatsapp: '+212 606-537888' } }), 'https://wa.me/212606537888');
+});
+
 ok('receipt.js loads receipt-social.js itself, at the stamp the service worker precaches', () => {
   const inReceipt = read('assets/receipt.js').match(/assets\/receipt-social\.js\?v=(\d+)/);
   const inSw = read('kiwi-sw.js').match(/\/assets\/receipt-social\.js\?v=(\d+)/);

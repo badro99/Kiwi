@@ -72,7 +72,7 @@
       thanks: 'Message de fin', thanksPh: 'Ex. Merci et à bientôt',
       policy: 'Retours & échanges', policyPh: 'Ex. Échange sous 7 jours avec le ticket',
       social: 'Réseaux sociaux', socialPh: 'Ex. @amiraboutique',
-      web: 'Site web', webPh: 'amiraboutique.ma', whatsapp: 'WhatsApp', whatsappPh: '+212 6 12 34 56 78',
+      web: 'Site web', webPh: 'amiraboutique.ma', whatsapp: 'WhatsApp', whatsappPh: '06 12 34 56 78', phone: 'Téléphone', phonePh: '05 39 12 34 56',
       qr: 'QR code', qrNone: 'Aucun', qrWeb: 'Site web', qrWa: 'WhatsApp', qrCustom: 'Contenu libre',
       qrTextPh: 'Adresse ou texte du QR',
       paper: 'Largeur du rouleau', decimals: 'Centimes',
@@ -114,7 +114,7 @@
       thanks: 'Closing message', thanksPh: 'e.g. Thank you, see you soon',
       policy: 'Returns & exchanges', policyPh: 'e.g. Exchange within 7 days with the receipt',
       social: 'Social media', socialPh: 'e.g. @amiraboutique',
-      web: 'Website', webPh: 'amiraboutique.ma', whatsapp: 'WhatsApp', whatsappPh: '+212 6 12 34 56 78',
+      web: 'Website', webPh: 'amiraboutique.ma', whatsapp: 'WhatsApp', whatsappPh: '06 12 34 56 78', phone: 'Phone', phonePh: '05 39 12 34 56',
       qr: 'QR code', qrNone: 'None', qrWeb: 'Website', qrWa: 'WhatsApp', qrCustom: 'Custom text',
       qrTextPh: 'QR address or text',
       paper: 'Roll width', decimals: 'Decimals',
@@ -156,7 +156,7 @@
       thanks: 'رسالة الختام', thanksPh: 'مثال: شكراً وإلى اللقاء',
       policy: 'الإرجاع والتبديل', policyPh: 'مثال: التبديل خلال 7 أيام بالوصل',
       social: 'شبكات التواصل', socialPh: 'مثال: @amiraboutique',
-      web: 'الموقع', webPh: 'amiraboutique.ma', whatsapp: 'واتساب', whatsappPh: '+212 6 12 34 56 78',
+      web: 'الموقع', webPh: 'amiraboutique.ma', whatsapp: 'واتساب', whatsappPh: '06 12 34 56 78', phone: 'الهاتف', phonePh: '05 39 12 34 56',
       qr: 'رمز QR', qrNone: 'بدون', qrWeb: 'الموقع', qrWa: 'واتساب', qrCustom: 'نص حر',
       qrTextPh: 'عنوان أو نص الرمز',
       paper: 'عرض الورق', decimals: 'السنتيمات',
@@ -372,7 +372,8 @@
         '<div class="kr-2">' + field(L.social, 'msg.social', cfg.msg.social, L.socialPh) +
         field(L.web, 'msg.web', cfg.msg.web, L.webPh) + '</div>' +
         '<div class="kr-2">' + field(L.whatsapp, 'msg.whatsapp', cfg.msg.whatsapp, L.whatsappPh) +
-        select(L.qr, 'msg.qr', cfg.msg.qr, [['none', L.qrNone], ['web', L.qrWeb], ['whatsapp', L.qrWa], ['custom', L.qrCustom]]) + '</div>' +
+        field(L.phone, 'msg.phone', cfg.msg.phone, L.phonePh) + '</div>' +
+        select(L.qr, 'msg.qr', cfg.msg.qr, [['none', L.qrNone], ['web', L.qrWeb], ['whatsapp', L.qrWa], ['custom', L.qrCustom]]) +
         (cfg.msg.qr === 'custom' ? field(' ', 'msg.qrText', cfg.msg.qrText, L.qrTextPh) : '') +
         '</div></div>';
 

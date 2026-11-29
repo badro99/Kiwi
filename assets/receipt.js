@@ -85,7 +85,7 @@
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function clone(o) { try { return JSON.parse(JSON.stringify(o)); } catch (_) { return o; } }
   function str(v, max) { return String(v == null ? '' : v).trim().slice(0, max || 120); }
-  function num(v) { var n = +v; return isFinite(n) ? n : 0; }  var ext = {};  try { if (document.head) { var rs = document.createElement('script'); rs.src = 'assets/receipt-social.js?v=2'; rs.async = true; document.head.appendChild(rs); } } catch (_) {}   // les logos des réseaux (receipt-social.js), chargés ici : les pages sont à leur plafond de balises. KiwiReceipt.ext : rendus posés par un autre fichier (doc.gift → receipt-gift.js, doc.prebill → receipt-prebill.js, ce fichier étant à son plafond)
+  function num(v) { var n = +v; return isFinite(n) ? n : 0; }  var ext = {};  try { if (document.head) { var rs = document.createElement('script'); rs.src = 'assets/receipt-social.js?v=3'; rs.async = true; document.head.appendChild(rs); } } catch (_) {}   // les logos des réseaux (receipt-social.js), chargés ici : les pages sont à leur plafond de balises. KiwiReceipt.ext : rendus posés par un autre fichier (doc.gift → receipt-gift.js, doc.prebill → receipt-prebill.js, ce fichier étant à son plafond)
   var QR_SVG = /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="\d{1,4}" height="\d{1,4}" viewBox="0 0 \d{1,3} \d{1,3}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="\d{1,3}" height="\d{1,3}" fill="#[0-9a-fA-F]{3,8}"\/><path fill="#[0-9a-fA-F]{3,8}" d="[Mhvz0-9,\-]*"\/><\/svg>$/;   /* le seul dessin admis sur le ticket : celui de qrcode.js, rien d'autre */ function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -199,7 +199,7 @@
         policy: '',          /* retours & échanges */
         social: '',          /* @instagram, page, … une ligne libre */
         web: '',
-        whatsapp: '',
+        whatsapp: '', phone: '',   /* téléphone du pied, à côté du WhatsApp (Mabs, 29 nov. 2026) */
         qr: 'none',          /* none | web | whatsapp | custom */
         qrText: '',
       },
@@ -247,7 +247,7 @@
     o.msg.policy = str(M.policy, 240);
     o.msg.social = str(M.social, 120);
     o.msg.web = str(M.web, 120);
-    o.msg.whatsapp = str(M.whatsapp, 40);
+    o.msg.whatsapp = str(M.whatsapp, 40); o.msg.phone = str(M.phone, 30);
     o.msg.qr = ['none', 'web', 'whatsapp', 'custom'].indexOf(M.qr) >= 0 ? M.qr : 'none';
     o.msg.qrText = str(M.qrText, 160);
 
@@ -613,7 +613,7 @@
         policy: cfg.msg.policy,
         social: cfg.msg.social,
         web: cfg.msg.web,
-        whatsapp: cfg.msg.whatsapp,
+        whatsapp: cfg.msg.whatsapp, phone: cfg.msg.phone,
       },
       qr: qrFor(cfg),
       ticketCode: (!refund && opts.ticketCode && str(sale.ref, 40)) || '', cardUrl: (!refund && str(opts.cardUrl, 300)) || '', cardSvg: (!refund && opts.cardUrl && QR_SVG.test(String(opts.cardSvg || '').slice(0, 60000)) && opts.cardSvg) || '', /* N° en Code 128 pour les retours (boutique) ; QR de la carte fidélité Wallet (assets/wallet-till.js › cardUrl) */
@@ -709,7 +709,7 @@
       customer: null,
       refund: null,
       foot: {
-        thanks: '', policy: '', social: '', web: cfg.msg.web, whatsapp: '',
+        thanks: '', policy: '', social: '', web: cfg.msg.web, whatsapp: '', phone: '',
       },
       qr: '',
       copy: '',
@@ -793,7 +793,7 @@
   function qrFor(cfg) {
     if (cfg.msg.qr === 'none') return '';
     if (cfg.msg.qr === 'web') return cfg.msg.web || '';
-    if (cfg.msg.qr === 'whatsapp') return cfg.msg.whatsapp ? ('https://wa.me/' + cfg.msg.whatsapp.replace(/[^0-9]/g, '')) : '';
+    if (cfg.msg.qr === 'whatsapp') return cfg.msg.whatsapp ? ('https://wa.me/' + cfg.msg.whatsapp.replace(/[^0-9]/g, '').replace(/^00/, '').replace(/^0(?=[5-7])/, '212')) : '';   /* « 06 06 … » local : wa.me veut 212 */
     return cfg.msg.qrText || '';
   }   /* La ligne « réseaux » qui porte un @compte (« Instagram & TikTok @mabs.outfitters ») devient un petit encart : « Suivez-nous · Instagram & TikTok », puis le compte en grand (Mabs, 28 nov. 2026). Sans @, elle reste une ligne libre. */ var socialOf = function (s, T) { var m = String(s || '').match(/@[A-Za-z0-9._]{2,30}/); if (!m) return null; var rest = String(s).replace(m[0], ' ').replace(/\s+/g, ' ').replace(/^[\s:·|•,–-]+|[\s:·|•,–-]+$/g, '').trim(); var p = ext.social ? ext.social.parse(rest) : { names: [], left: rest }; return { handle: m[0].replace(/\.+$/, ''), names: p.names, label: (T.follow || 'Suivez-nous') + (p.left ? ' · ' + p.left : '') }; };   /* logos Facebook/Instagram/TikTok : receipt-social.js */
 
@@ -1043,7 +1043,7 @@
     if (doc.foot.policy) wrapText(doc.foot.policy, cols).forEach(function (l) { b.line(l); });
     var so = socialOf(doc.foot.social, T); if (so) { b.feed(1).line('· · · · · · · ·').line(so.label).raw(so.names.length ? ext.social.escpos(so.names) : []).size(so.handle.length * 2 <= cols ? 2 : 1, 2).line(so.handle).size(1, 1).line('· · · · · · · ·'); } else if (doc.foot.social) b.line(doc.foot.social);
     if (doc.foot.web) b.line(doc.foot.web);
-    if (doc.foot.whatsapp) b.line('WhatsApp ' + doc.foot.whatsapp);
+    var ct = ext.social && ext.social.contact; if (ct && (doc.foot.whatsapp || doc.foot.phone)) b.raw(ct.escpos(doc.foot)); else { if (doc.foot.whatsapp) b.line('WhatsApp ' + doc.foot.whatsapp); if (doc.foot.phone) b.line('Tel ' + doc.foot.phone); }
     if (doc.second) secondLanguage(b, doc, cols);
     b.feed(1).line(PLATFORM_CREDIT);
     b.feed(2).cut();
@@ -1213,7 +1213,7 @@
     if (doc.foot.policy) P('kr-c kr-xs', doc.foot.policy);
     var so = socialOf(doc.foot.social, T); if (so) { P('kr-c kr-social', so.label); if (so.names.length) out.push(ext.social.html(so.names)); P('kr-c kr-handle', so.handle); } else if (doc.foot.social) P('kr-c kr-xs', doc.foot.social);
     if (doc.foot.web) P('kr-c kr-xs', doc.foot.web);
-    if (doc.foot.whatsapp) P('kr-c kr-xs', 'WhatsApp ' + doc.foot.whatsapp);
+    var ct = ext.social && ext.social.contact; if (ct && (doc.foot.whatsapp || doc.foot.phone)) out.push(ct.html(doc.foot)); else { if (doc.foot.whatsapp) P('kr-c kr-xs', 'WhatsApp ' + doc.foot.whatsapp); if (doc.foot.phone) P('kr-c kr-xs', 'Tél ' + doc.foot.phone); }
     if (doc.qr) P('kr-c kr-xs kr-qr', doc.qr);
     if (doc.second) {
       var T2 = dict(doc.second);

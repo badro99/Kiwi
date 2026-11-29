@@ -2416,16 +2416,16 @@
     "sha": "b74099b9bbefa01d"
   },
   "assets/receipt-social.js": {
-    "v": "2",
-    "sha": "f2ff966ab690ee01"
+    "v": "3",
+    "sha": "e54b08236a98c06c"
   },
   "assets/receipt-ui.js": {
-    "v": "3",
-    "sha": "1f4a2677c0859a8f"
+    "v": "4",
+    "sha": "e34df5409fdbc6de"
   },
   "assets/receipt.js": {
-    "v": "49",
-    "sha": "d56c4e1c1f776ce5"
+    "v": "50",
+    "sha": "78be987555b7d9db"
   },
   "assets/reception-view.js": {
     "v": "3",
