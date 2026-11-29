@@ -2432,16 +2432,16 @@
     "sha": "b74099b9bbefa01d"
   },
   "assets/receipt-social.js": {
-    "v": "3",
-    "sha": "e54b08236a98c06c"
+    "v": "4",
+    "sha": "6b8a40e738b1d1d3"
   },
   "assets/receipt-ui.js": {
-    "v": "4",
-    "sha": "e34df5409fdbc6de"
+    "v": "5",
+    "sha": "8a42e986e4b737d7"
   },
   "assets/receipt.js": {
-    "v": "50",
-    "sha": "78be987555b7d9db"
+    "v": "51",
+    "sha": "2421c11cb81e5ee8"
   },
   "assets/reception-view.js": {
     "v": "3",

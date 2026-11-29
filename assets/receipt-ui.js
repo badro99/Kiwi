@@ -72,6 +72,7 @@
       thanks: 'Message de fin', thanksPh: 'Ex. Merci et à bientôt',
       policy: 'Retours & échanges', policyPh: 'Ex. Échange sous 7 jours avec le ticket',
       social: 'Réseaux sociaux', socialPh: 'Ex. @amiraboutique',
+      icons: 'Logos sur le ticket', iconsNote: 'Les logos choisis s’impriment au-dessus de votre @compte. Aucun choisi : pas de logo.',
       web: 'Site web', webPh: 'amiraboutique.ma', whatsapp: 'WhatsApp', whatsappPh: '06 12 34 56 78', phone: 'Téléphone', phonePh: '05 39 12 34 56',
       qr: 'QR code', qrNone: 'Aucun', qrWeb: 'Site web', qrWa: 'WhatsApp', qrCustom: 'Contenu libre',
       qrTextPh: 'Adresse ou texte du QR',
@@ -114,6 +115,7 @@
       thanks: 'Closing message', thanksPh: 'e.g. Thank you, see you soon',
       policy: 'Returns & exchanges', policyPh: 'e.g. Exchange within 7 days with the receipt',
       social: 'Social media', socialPh: 'e.g. @amiraboutique',
+      icons: 'Logos on the receipt', iconsNote: 'The chosen logos print above your @account. None chosen: no logo.',
       web: 'Website', webPh: 'amiraboutique.ma', whatsapp: 'WhatsApp', whatsappPh: '06 12 34 56 78', phone: 'Phone', phonePh: '05 39 12 34 56',
       qr: 'QR code', qrNone: 'None', qrWeb: 'Website', qrWa: 'WhatsApp', qrCustom: 'Custom text',
       qrTextPh: 'QR address or text',
@@ -156,6 +158,7 @@
       thanks: 'رسالة الختام', thanksPh: 'مثال: شكراً وإلى اللقاء',
       policy: 'الإرجاع والتبديل', policyPh: 'مثال: التبديل خلال 7 أيام بالوصل',
       social: 'شبكات التواصل', socialPh: 'مثال: @amiraboutique',
+      icons: 'الشعارات على الوصل', iconsNote: 'تُطبع الشعارات المختارة فوق حسابكم @. بدون اختيار: لا شعار.',
       web: 'الموقع', webPh: 'amiraboutique.ma', whatsapp: 'واتساب', whatsappPh: '06 12 34 56 78', phone: 'الهاتف', phonePh: '05 39 12 34 56',
       qr: 'رمز QR', qrNone: 'بدون', qrWeb: 'الموقع', qrWa: 'واتساب', qrCustom: 'نص حر',
       qrTextPh: 'عنوان أو نص الرمز',
@@ -218,6 +221,11 @@
     '.kr-stage{background:var(--paper-soft,#f2f0ea);border-radius:13px;padding:16px 8px;overflow:auto;max-height:52vh;}',
     '.kr-stage .kr-ticket{box-shadow:0 10px 28px -14px rgba(10,15,13,.4);}',
     '.kr-logo-box{display:flex;align-items:center;gap:12px;}',
+    '.kr-nets{display:flex;flex-wrap:wrap;gap:8px;}',
+    '.kr-net{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 13px;border:1px solid var(--n-200);border-radius:999px;background:var(--surface);color:var(--n-600);font-family:var(--sans);font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color 150ms,background 150ms,color 150ms;}',
+    '.kr-net svg{width:16px;height:16px;flex-shrink:0;}',
+    '.kr-net:hover{border-color:var(--atlas);}',
+    '.kr-net[aria-pressed="true"]{background:var(--atlas);border-color:var(--atlas);color:#fff;}',
     '.kr-logo-prev{width:56px;height:56px;border:1px solid var(--n-200);border-radius:10px;display:grid;place-items:center;background:var(--paper-soft,#f2f0ea);overflow:hidden;flex-shrink:0;}',
     '.kr-logo-prev img{max-width:100%;max-height:100%;object-fit:contain;}',
   ].join('');
@@ -321,6 +329,26 @@
       return h + '</div></div>';
     }
 
+    /* ── les logos des réseaux · cfg.msg.icons : '' = ceux nommés sur la ligne
+     * (le comportement d'avant ce choix), 'none' = aucun, 'instagram,tiktok' =
+     * ceux cochés ici. Le premier clic fige ce qu'on voit en choix explicite. */
+    function nets() { var S = K.ext && K.ext.social; return S && S.keys ? S : null; }
+    function netsOn() {
+      var S = nets(), ic = String(cfg.msg.icons || '');
+      if (ic === 'none' || !S) return [];
+      if (ic) return ic.split(',').filter(Boolean);
+      return S.parse(String(cfg.msg.social || '').replace(/@[A-Za-z0-9._]{2,30}/, ' ')).names;
+    }
+    function netsRow() {
+      var S = nets(); if (!S) return '';
+      var on = netsOn();
+      return '<span class="kr-l">' + esc(L.icons) + '</span><div class="kr-nets">' + S.keys().map(function (k) {
+        return '<button class="kr-net" type="button" data-net="' + esc(k) + '" aria-pressed="' + (on.indexOf(k) >= 0 ? 'true' : 'false') + '">' +
+          S.icon(k) + '<span>' + esc(S.names(k)) + '</span></button>';
+      }).join('') + '</div><p class="kr-note">' + esc(L.iconsNote) + '</p>';
+    }
+    function paintNets() { var box = form.querySelector('#kru-icons'); if (box) box.innerHTML = netsRow(); }
+
     /* ── le formulaire ── */
     function render() {
       var h = identityGroup();
@@ -371,6 +399,7 @@
         field(L.policy, 'msg.policy', cfg.msg.policy, L.policyPh, true) +
         '<div class="kr-2">' + field(L.social, 'msg.social', cfg.msg.social, L.socialPh) +
         field(L.web, 'msg.web', cfg.msg.web, L.webPh) + '</div>' +
+        '<div class="kr-f" id="kru-icons">' + netsRow() + '</div>' +
         '<div class="kr-2">' + field(L.whatsapp, 'msg.whatsapp', cfg.msg.whatsapp, L.whatsappPh) +
         field(L.phone, 'msg.phone', cfg.msg.phone, L.phonePh) + '</div>' +
         select(L.qr, 'msg.qr', cfg.msg.qr, [['none', L.qrNone], ['web', L.qrWeb], ['whatsapp', L.qrWa], ['custom', L.qrCustom]]) +
@@ -434,6 +463,7 @@
       var el = e.target.closest('[data-k]');
       if (!el || el.tagName === 'SELECT') return;
       put(el.dataset.k, el.value);
+      if (el.dataset.k === 'msg.social' && !cfg.msg.icons) paintNets();
       paint();
     });
     form.addEventListener('change', function (e) {
@@ -447,6 +477,14 @@
       if (STRUCTURAL[k]) render(); else paint();
     });
     form.addEventListener('click', function (e) {
+      var net = e.target.closest('.kr-net');
+      if (net) {
+        var S = nets(), cur = netsOn(), k = net.dataset.net;
+        cur = cur.indexOf(k) >= 0 ? cur.filter(function (x) { return x !== k; }) : cur.concat(k);
+        cfg.msg.icons = cur.length ? S.keys().filter(function (x) { return cur.indexOf(x) >= 0; }).join(',') : 'none';
+        paintNets(); paint();
+        return;
+      }
       var sw = e.target.closest('.kr-sw');
       if (sw) {
         var on = sw.getAttribute('aria-checked') !== 'true';

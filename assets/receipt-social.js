@@ -88,6 +88,9 @@
       }).join('') + '</div>';
     },
     names: function (k) { return NAMES[k] || k; },
+    /* L'éditeur du reçu (receipt-ui.js) : les réseaux qu'on peut cocher, et leur logo seul. */
+    keys: function () { return Object.keys(PATHS); },
+    icon: function (k) { return PATHS[k] ? '<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="' + PATHS[k] + '"/></svg>' : ''; },
     /* WhatsApp puis téléphone : une icône de 24 points (ESC * 33, une bande)
        suivie du numéro en gras sur la MÊME ligne, centrée par l'alignement du pied. */
     contact: {

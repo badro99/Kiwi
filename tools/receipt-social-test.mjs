@@ -121,6 +121,55 @@ ok('logos: the on-screen ticket shows the three marks as SVG between label and a
   assert.ok(/kr-social[^>]*>Suivez-nous</.test(html));
 });
 
+// — the logos chosen in the editor (Réglages › Reçu › « Logos sur le ticket », 29 Nov 2026) —
+const docI = (social, icons) => { const d = L.build(SALE, { ticketCode: true }); d.foot.social = social; d.foot.icons = icons; return d; };
+const iconLabels = (html) => [...html.slice(html.indexOf('kr-icons'), html.indexOf('kr-handle')).matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]);
+
+ok('chosen logos: the settings keep a clean list, « none » and auto', () => {
+  assert.equal(L.normalizeConfig({ msg: { icons: 'Instagram,TikTok<script>' } }).msg.icons, 'instagram,tiktokscript');
+  assert.equal(L.normalizeConfig({ msg: { icons: 'none' } }).msg.icons, 'none');
+  assert.equal(L.normalizeConfig({ msg: {} }).msg.icons, '', 'an older fiche stays on auto');
+  const d = L.build(SALE, { config: { msg: { social: '@amira', icons: 'facebook' } } });
+  assert.equal(d.foot.icons, 'facebook', 'the choice rides on the receipt document');
+});
+
+ok('chosen logos win over the names typed on the line, in the editor order', () => {
+  assert.deepEqual(iconLabels(L.html(docI('@mabs.outfitters', 'instagram,tiktok'))), ['Instagram', 'TikTok']);
+  const b = bands(Array.from(L.escpos(docI('Facebook @mabs.outfitters', 'tiktok'))));
+  assert.equal(b.length, 2); assert.equal(b[0].w, 48, 'one logo, the chosen one');
+});
+
+ok('« none » prints no logo and keeps the typed names as words', () => {
+  const bytes = Array.from(L.escpos(docI('Instagram & TikTok @mabs.outfitters', 'none')));
+  assert.equal(bands(bytes).length, 0);
+  assert.ok(latin(bytes).includes('Suivez-nous · Instagram & TikTok'));
+});
+
+ok('chosen logos without an @account: « Suivez-nous », the logos, no empty big line', () => {
+  const bytes = Array.from(L.escpos(docI('', 'instagram')));
+  const s = latin(bytes);
+  assert.ok(s.includes('Suivez-nous') && bands(bytes).length === 2);
+  const i = s.indexOf('\x1D!\x11') >= 0 ? s.indexOf('\x1D!\x11') : s.indexOf('\x1D!\x01');
+  assert.equal(s.slice(i + 3, i + 4), '\x1D', 'the double-size switch is followed straight by the reset, nothing printed');
+  assert.ok(!L.html(docI('', '')).includes('Suivez-nous'), 'no line, no choice: nothing');
+});
+
+ok('a reprint keeps the choice, including « none »', () => {
+  const d = L.build(SALE, { config: { msg: { social: 'Instagram @amira', icons: 'none' } } });
+  const back = L.fromSnapshot(L.snapshot(d));
+  assert.equal(back.foot.icons, 'none');
+  assert.equal(bands(Array.from(L.escpos(back))).filter((x) => x.w === 48).length, 0);
+});
+
+ok('the editor offers a chip per network, with its logo, and stores the choice', () => {
+  const ui = read('assets/receipt-ui.js');
+  assert.ok(ui.includes('data-net=') && ui.includes("'none'") && ui.includes('S.icon(k)'));
+  assert.ok(/cfg\.msg\.icons = cur\.length \?/.test(ui));
+  const S = L.ext.social;
+  assert.deepEqual([...S.keys()], ['facebook', 'instagram', 'tiktok']);
+  assert.ok(S.icon('instagram').startsWith('<svg') && S.icon('nope') === '');
+});
+
 // — WhatsApp and phone (Mabs, 29 Nov 2026): each number on its own line, its icon in front —
 const docC = (foot) => { const d = L.build(SALE, { ticketCode: true }); Object.assign(d.foot, foot); return d; };
 
