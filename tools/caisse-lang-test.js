@@ -377,7 +377,7 @@ for (const [lang, kept, taken, unreadable] of [
 {
   const rb = fs.readFileSync(path.join(__dirname, '..', 'assets', 'retail-balances.js'), 'utf8');
   const frLines = new Set();
-  const node = () => ({ className: '', type: '', set textContent(v) { frLines.add(String(v)); }, appendChild() {}, append() {}, addEventListener() {}, replaceChildren() {}, querySelector: () => input });
+  const node = () => ({ className: '', type: '', dataset: {}, set textContent(v) { frLines.add(String(v)); }, appendChild() {}, append() {}, addEventListener() {}, replaceChildren() {}, querySelector: () => input });
   const input = { value: '', addEventListener() {}, set innerHTML(v) {} };
   const panel = { isConnected: true, set innerHTML(html) { (String(html).match(/>([^<>]+)</g) || []).forEach(t => frLines.add(t.slice(1, -1).trim())); (String(html).match(/(?:aria-label|placeholder)="([^"]+)"/g) || []).forEach(t => frLines.add(t.replace(/^[^"]+"|"$/g, ''))); }, querySelector: (sel) => (sel === 'input' ? input : { replaceChildren() {}, appendChild(n) {} }) };
   const sandbox = { window: {}, localStorage: { getItem: () => '[]', setItem() {} }, navigator: { onLine: false }, document: { createElement: node }, console, JSON, Math, Number, String, Array, Map, encodeURIComponent, fetch: undefined };
