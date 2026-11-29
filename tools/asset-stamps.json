@@ -908,8 +908,8 @@
     "sha": "a4323bb95802d658"
   },
   "assets/hotel/groups.js": {
-    "v": "9",
-    "sha": "b2e5254d2bc2d4d2"
+    "v": "10",
+    "sha": "2cc216eb6711a98d"
   },
   "assets/hotel/model.js": {
     "v": "12",
@@ -1716,8 +1716,8 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "141",
-    "sha": "bde89421f2c3e654"
+    "v": "142",
+    "sha": "15c644243b7b7f64"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "397",

@@ -506,8 +506,9 @@ async function cuGroupReservationModal(options = {}) {
 
       const ci = form.elements.checkIn?.value || '', co = form.elements.checkOut?.value || '', busy = new Map();
       const today = new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-      for (const b of (ci && co ? [...cuStayCache().values(), ...(window.KiwiReservations?.get?.()?.bookings || [])] : [])) { const h = b && b.hotel; if (!h || !b.resourceId || busy.has(b.resourceId) || (h.dossierId && h.dossierId === groupDossierId)) continue;
-        if (b.status === 'checked_in' && h.checkOut < today && h.checkOut <= ci) busy.set(b.resourceId, tx('Départ dépassé · {code}', { code: b.code || '' }));
+      const served = new Set([...cuStayCache().values()].map((x) => x && x.id)); /* une copie par séjour, celle du serveur l'emporte ; « départ dépassé » seulement d'après le serveur (le serveur refuse lui-même une chambre occupée) */
+      for (const b of (ci && co ? new Map([...(window.KiwiReservations?.get?.()?.bookings || []), ...cuStayCache().values()].filter((x) => x && x.id).map((x) => [x.id, x])).values() : [])) { const h = b && b.hotel; if (!h || !b.resourceId || busy.has(b.resourceId) || (h.dossierId && h.dossierId === groupDossierId)) continue;
+        if (b.status === 'checked_in' && h.checkOut < today && h.checkOut <= ci) { if (served.has(b.id)) busy.set(b.resourceId, tx('Départ dépassé · {code}', { code: b.code || '' })); }
         else if (['requested', 'confirmed', 'checked_in'].includes(b.status) && h.checkIn < co && h.checkOut > ci) busy.set(b.resourceId, tx('Occupée · {code}', { code: b.code || '' })); }
       roomsGrid.innerHTML = filtered.map(r => {
         const type = roomTypeOf(r.n), why = busy.get(r.id), dirty = ci === today && (r.hk === 'dirty' || r.status === 'sale');
