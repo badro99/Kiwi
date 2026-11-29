@@ -649,8 +649,17 @@
         id: 'split-' + (window.crypto && window.crypto.randomUUID
           ? window.crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) };
       if (!splitState.isVrap && splitState.tableId) {
-        tableSettlement().bill(splitState.tableId, { totalCents: minor(splitState.total), lines: splitState.sourceLines });
-        tableSettlement().allocateSplit(splitState.tableId, { id: splitState.flow.id, parts: parts.map(part => minor(part.base)) });
+        try {
+          tableSettlement().bill(splitState.tableId, { totalCents: minor(splitState.total), lines: splitState.sourceLines });
+          tableSettlement().allocateSplit(splitState.tableId, { id: splitState.flow.id, parts: parts.map(part => minor(part.base)) });
+        } catch (err) {
+          /* Une partie déjà réglée sur cette addition : un bouton qui ne répond
+             plus laissait la table bloquée sans un mot. */
+          splitState.flow = null;
+          toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Une partie de cette addition est déjà réglée · partage refusé, prévenez le responsable'));
+          Promise.reject(err);   /* remonte à /api/error (err-reporter.js) */
+          return;
+        }
       }
       $('#split-setup').hidden = true;
       $('#split-flow').hidden = false;

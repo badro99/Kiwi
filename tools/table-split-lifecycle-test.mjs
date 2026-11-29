@@ -68,7 +68,7 @@ if (source.includes('    function liveTableSplit(id) {')) {
     splitPaidCount: saved => saved.parts.filter(part => part.paid).length,
     persistShift() { persists++; }, String, Array,
   });
-  vm.runInContext(caisseTestSource.withSettlement(section('    function liveTableSplit(id) {', '    function splitRemainingTotal(saved) {')), context);
+  vm.runInContext(caisseTestSource.withSettlement(section(source.includes('    /* Les paiements encore valables') ? '    /* Les paiements encore valables' : '    function liveTableSplit(id) {', '    function splitRemainingTotal(saved) {')), context);
   check(context.liveTableSplit('1') === null && !splits.has('1') && persists === 1,
     'an old completed split is rejected when a waiter or phone opens a new visit');
   splits.set('1', { session: 'new-visit', parts: [{ paid: true }, { paid: false }] });

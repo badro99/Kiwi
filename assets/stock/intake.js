@@ -726,13 +726,15 @@ window.KiwiStockInternal.install('intake', (S) => {
       `;
 
       if (isPdf) {
+        // Hors du try : le repli manuel du catch le lit aussi (un PDF illisible
+        // levait « intakeDocId is not defined » et la saisie ne s'ouvrait pas).
+        let intakeDocId = '';
         try {
           const text = await extractPdfText(file);
           if (!text) { await readPhoto(await S.stockPhoto.stPhotoDataUrl(await S.stockPhoto.stPdfPageCanvas(file, await loadPdfJs()))); return; } // PDF scanné : aucune couche texte
 
           // Guichet unique (fanion stIntakeEnabled) : le texte est déjà là,
           // donc le pré-filtre identité ne coûte aucun appel et précède tout.
-          let intakeDocId = '';
           if (stIntakeEnabled()) {
             if (stIntakeIdHint(text) || stIntakeMrzZone(text)) {
               stage.innerHTML = stRenderIntakeStop(t('mScanIdTitle'), t('mScanIdBody'));

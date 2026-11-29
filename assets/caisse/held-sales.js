@@ -12,8 +12,46 @@
       return saved.parts.filter((part) => part && part.paid === true).length;
     }
 
+    /* Les paiements encore valables du journal de la table (table-settlement.js). */
+    function settledShares(id) {
+      const a = tables[id] && tables[id].settlement;
+      if (!a || a.closed || !Array.isArray(a.entries)) return null;
+      const refunded = new Set(a.entries.filter(e => e && e.kind === 'refund').map(e => String(e.paymentId)));
+      const ids = new Set(a.entries.filter(e => e && e.kind === 'payment' && !refunded.has(String(e.id))).map(e => String(e.id)));
+      return ids.size ? { a, ids } : null;
+    }
+    /* Le partage enregistré peut se perdre (rechargement, visite relue) alors que
+       le journal de la table garde les parts payées et la répartition. Browse,
+       28 nov. 2026 : 5 parts sur 6 payées, la caisse repartait sur l'addition
+       entière, refusait le partage (« Répartition différente du solde ») puis le
+       déplacement de table. On le reconstruit avec les ventes de la caisse. */
+    function recoverTableSplit(id) {
+      const held = settledShares(id), cuts = held && held.a.allocations;
+      if (!Array.isArray(cuts) || cuts.length < 2 || typeof journal === 'undefined' || !Array.isArray(journal)) return null;
+      const visit = String(phoneSessionOf(id) || ''), bill = String(tables[id].timerSession || '');
+      const rows = journal.filter(r => r && !r.voided && r.split && held.ids.has(String(r.id))
+        && (!visit || !r.session || String(r.session) === visit || String(r.session) === bill));
+      const flowId = rows.length ? String(rows[0].split.flowId || '') : '';
+      if (!flowId || rows.some(r => String(r.split.flowId || '') !== flowId || !(Number(r.split.index) >= 0 && Number(r.split.index) < cuts.length))) return null;
+      const even = cuts.every(c => Math.abs(c - cuts[0]) <= 1);
+      const parts = cuts.map((c, i) => {
+        const row = rows.find(r => Number(r.split.index) === i), base = money(c / 100), tip = row ? money(Number(row.tip) || 0) : 0;
+        return { base, tip, amount: money(base + tip), label: even ? 'Part égale' : 'Part équilibrée', lines: [], paid: !!row,
+          payMethod: row ? (row.method === 'card' ? 'carte' : 'cash') : null, saleId: row ? row.id : null };
+      });
+      const paidCount = splitPaidCount({ parts });
+      if (paidCount === parts.length) return null;
+      const lines = typeof generateOrder === 'function' && tables[id] ? generateOrder(id, tables[id]) : [];
+      const saved = { id: flowId, session: visit || String(rows[0].session || ''), mode: even ? 'egal' : 'montant',
+        total: money(cuts.reduce((sum, c) => sum + c, 0) / 100), sourceLines: lines.slice(0, 40).map(l => ({ ...l })),
+        sourceLabel: typeof settledOrderLabel === 'function' ? settledOrderLabel(id) : String(id), parts, paidCount };
+      tableSplits.set(id, saved);
+      try { persistShift(); } catch (_) {}
+      return saved;
+    }
+
     function liveTableSplit(id) {
-      const saved = tableSplits.get(id);
+      const saved = tableSplits.get(id) || recoverTableSplit(id);
       if (!saved) return null;
       const visit = String(phoneSessionOf(id) || tables[id]?.timerSession || '');
       /* A legacy till may have persisted a completed split before markPaid()
@@ -27,12 +65,19 @@
       const local = /^flow-/.test(String(saved.session || ''));
       if (!Array.isArray(saved.parts) || !saved.parts.length
         || splitPaidCount(saved) === saved.parts.length
-        || (saved.session && !local && visit && String(saved.session) !== visit)) {
+        || (saved.session && !local && visit && String(saved.session) !== visit && !paidOnThisBill(saved, id))) {
         tableSplits.delete(id);
         try { persistShift(); } catch (_) {}
         return null;
       }
       return saved;
+    }
+
+    /* Une part payée que le journal de CETTE addition compte encore : la visite
+       a seulement changé de nom, ce n'est pas le partage d'un autre groupe. */
+    function paidOnThisBill(saved, id) {
+      const held = settledShares(id);
+      return !!held && saved.parts.some(p => p && p.paid && p.saleId && held.ids.has(String(p.saleId)));
     }
 
     /* True when the table carries a split with a part still due (the same test

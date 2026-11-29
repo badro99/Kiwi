@@ -155,8 +155,12 @@ function createTableSettlement(tables = {}, tableLines = {}, readBill = null, li
     if (seen(a, input.id) || seen(b, input.id)) return snapshot(to);
     if (readBill) {
       const sourceBill = readBill(from), targetBill = merge ? readBill(to) : null;
-      if (sourceBill) bill(from, sourceBill);
-      if (targetBill) bill(to, targetBill);
+      /* Le serveur a déjà déplacé la table : une addition relue plus basse que
+         ce qui est payé garde le total du journal au lieu de bloquer la caisse
+         sur l'ancienne table (Browse, 28 nov. 2026). */
+      const refresh = (ref, input) => { try { bill(ref, input); } catch (err) { if (!err || err.message !== 'bill-below-payments') throw err; } };
+      if (sourceBill) refresh(from, sourceBill);
+      if (targetBill) refresh(to, targetBill);
       a = account(from); b = account(to);
     }
     if (!merge && balance(b) !== 0) throw new Error('Table cible occupée');

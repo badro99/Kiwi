@@ -76,7 +76,7 @@ function fn(name, src = caisse) {
   const tableSplits = new Map();
   const tables = { T1: {} };
   const ctx = vm.createContext({ tableSplits, tables, phoneSessionOf: () => '', persistShift() {} });
-  vm.runInContext([fn('splitPaidCount'), fn('liveTableSplit'), fn('tableHasOpenSplit')].join('\n'), ctx);
+  vm.runInContext([fn('splitPaidCount'), fn('settledShares'), fn('recoverTableSplit'), fn('paidOnThisBill'), fn('liveTableSplit'), fn('tableHasOpenSplit')].join('\n'), ctx);
   ok(ctx.tableHasOpenSplit('T1') === false, 'no split: the whole-bill button stays');
   tableSplits.set('T1', { parts: [{ paid: true, amount: 35 }, { paid: false, amount: 25 }] });
   ok(ctx.tableHasOpenSplit('T1') === true, 'a split with a part still due hides the whole-bill button');

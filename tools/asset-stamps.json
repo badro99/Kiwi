@@ -264,8 +264,8 @@
     "sha": "1f8dad84ee51fcdd"
   },
   "assets/caisse-lang.js": {
-    "v": "199",
-    "sha": "57b495fbd14d404a"
+    "v": "200",
+    "sha": "8cb72c9e03d144cf"
   },
   "assets/caisse-link.js": {
     "v": "23",
@@ -360,8 +360,8 @@
     "sha": "3e2c47482cefc62f"
   },
   "assets/caisse/held-sales.js": {
-    "v": "7",
-    "sha": "d7ce6b68b5c7ff77"
+    "v": "8",
+    "sha": "00b8ec9f771bd970"
   },
   "assets/caisse/inventory.js": {
     "v": "10",
@@ -400,12 +400,12 @@
     "sha": "fad23dd15f196021"
   },
   "assets/caisse/split-tender.js": {
-    "v": "11",
-    "sha": "69f8181b0c993e48"
+    "v": "12",
+    "sha": "9f2435226fb1c641"
   },
   "assets/caisse/table-settlement.js": {
-    "v": "2",
-    "sha": "a935ac48b8068563"
+    "v": "3",
+    "sha": "13157a739a91bf8b"
   },
   "assets/caisse/till-frame.js": {
     "v": "37",
@@ -1712,8 +1712,8 @@
     "sha": "0ddff4a9b185fb7e"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "388",
-    "sha": "efbdd49225e7122d"
+    "v": "389",
+    "sha": "260d2d0a3de4ecda"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2608,8 +2608,8 @@
     "sha": "59ef0045dad2ecd9"
   },
   "assets/stock.js": {
-    "v": "157",
-    "sha": "87e160a518743020"
+    "v": "158",
+    "sha": "82de83807f32f6cf"
   },
   "assets/stock/alerts.js": {
     "v": "7",
@@ -2628,8 +2628,8 @@
     "sha": "1b0ed68f8cfb2ce9"
   },
   "assets/stock/intake.js": {
-    "v": "23",
-    "sha": "78f5cead650ee8ac"
+    "v": "24",
+    "sha": "b8a38ca1a9f8c9aa"
   },
   "assets/stock/loss.js": {
     "v": "5",

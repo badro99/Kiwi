@@ -2468,7 +2468,7 @@
     'assets/stock/loss.js?v=5',
     'assets/stock/counts.js?v=12',
     'assets/stock/purchasing.js?v=13',
-    'assets/stock/intake.js?v=23',
+    'assets/stock/intake.js?v=24',
     'assets/stock/photo.js?v=2',
     'assets/stock/sourcing.js?v=9',
     'assets/stock/catalog.js?v=14',

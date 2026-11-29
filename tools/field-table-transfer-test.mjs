@@ -77,7 +77,7 @@ function context() {
     'currentTotal', 'tableSentCount', 'cancelOpenTable', 'attachOrderProTable', 'opRepairFormulaParents',
     'opIngest', 'canRecoverCaisseTable', 'retireRejectedKitchenTicket', 'sameMap', 'serverNameFor',
     'staleQueuedServerTicket', 'kdsEsc', 'kdsPaint', 'openVrapOrder', 'vrapFinancialItems',
-    'savedTakeawaySplitFor', 'vrapSplitKey', 'currentVrapSplit', 'liveTableSplit', 'splitPaidCount', 'splitRemainingTotal', 'loadSplitFlow', 'openSplitModal',
+    'savedTakeawaySplitFor', 'vrapSplitKey', 'currentVrapSplit', 'settledShares', 'recoverTableSplit', 'paidOnThisBill', 'liveTableSplit', 'splitPaidCount', 'splitRemainingTotal', 'loadSplitFlow', 'openSplitModal',
     'vrapHandoverTimestamp', 'vrapHandoverTime', 'ticketNo', 'orderServerInitials'];
   vm.runInContext(deadlineVmSource(caisseTestSource.withSettlement(names.map(n => fn(n)).join('\n') + '\n' + bridgeSource)), c);
   const moneySource = source.match(/^    const money = .*;$/m);

@@ -704,7 +704,7 @@ for (const test of [
   'restaurant-reopen-ui-test.mjs',
   'restaurant-reopen-browser-test.mjs',
   'restaurant-reopen-resume-test.mjs',
-  'table-split-lifecycle-test.mjs',
+  'table-split-lifecycle-test.mjs', 'split-recovery-test.mjs', 'stock-intake-pdf-fallback-test.mjs',
   /* Un ticket n°1 de demain n'a pas l'identifiant du ticket n°1 d'hier, et
      « Encaisser » / la fusion / un split à emporter / un scan maison ne
      rouvrent ni ne perdent une addition déjà payée en partie. */
