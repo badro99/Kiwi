@@ -23,6 +23,7 @@ const instrumented = source.replace(/\}\)\(\);\s*$/, `
   };
 })();`);
 const transportSource = fs.readFileSync('assets/request-deadline.mjs','utf8').replace('export ', '') + '\n' + fs.readFileSync('assets/hotel/request.mjs','utf8').replace(/^import .*;\n/gm,'').replace('export ', '');
+const proofSource = fs.readFileSync('assets/hotel/checkout-proof.mjs', 'utf8').replace(/^export /gm, '');
 const TODAY = '2026-09-08';
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const ids = (rows) => Array.from(rows, (row) => row.id).sort();
@@ -99,8 +100,7 @@ function boot({ venue = 'scoped', merchant = 'journal-alpha' } = {}) {
   vm.createContext(context);
   vm.runInContext(transportSource, context);
   // The real departure loop (checkout-proof.mjs) with its two sheets answered by the fixture.
-  vm.runInContext(fs.readFileSync(new URL('../assets/hotel/checkout-proof.mjs', import.meta.url), 'utf8').replace(/^export /gm, '')
-    .replace('export function', 'function') + `
+  vm.runInContext(proofSource + `
     checkoutProof = async (kit, tx, amount, opts) => { window.__proofAsked = amount; window.__proofOpts = opts; return window.__proofCode ?? null; };
     overstayChoice = async (kit, tx, money, late) => { window.__overstayAsked = late; return window.__overstayChoice ?? null; };
     noShowChoice = async (kit, tx, money, stay) => { window.__noShowAsked = stay; return window.__noShowChoice ?? null; };
