@@ -2565,7 +2565,7 @@
          l'affiche, l'écran cuisine l'ignore (kdsGroup ne connaît que
          new/cooking/ready), et le paiement le promeut. */
       if (o.status === 'rejected') {
-        if (known) retireRejectedKitchenTicket(known);
+        if (known) { if (typeof printRemoteVoid === 'function') printRemoteVoid(known, o); retireRejectedKitchenTicket(known); }   /* bon ANNULÉ (caisse/table-void.js) */
         opTickets.delete(o.id);
         return;
       }

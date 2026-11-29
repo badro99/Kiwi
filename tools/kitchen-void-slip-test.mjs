@@ -127,7 +127,7 @@ console.log('\n■ Une table entière annulée');
       courseMenuOn: () => false,
     });
     vm.runInContext(src, ctx);
-    vm.runInContext(extractFunction(fs.readFileSync(path.join(ROOT, 'assets/caisse/table-void.js'), 'utf8'), 'printTableVoid'), ctx);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/caisse/table-void.js'), 'utf8'), ctx);
     return posts;
   };
   jobs.length = 0;
@@ -148,6 +148,53 @@ console.log('\n■ Une table entière annulée');
   let threw = false;
   try { await ctx.cancelSentTable('6', { actorProof: 'proof' }); } catch (_) { threw = true; }
   ok(threw && jobs.length === 0, 'a cancellation the server refused prints nothing');
+}
+
+console.log('\n■ Une table annulée ailleurs (application serveur, autre caisse)');
+/* La caisse l'apprend par sa file : le ticket passe « rejected ». Elle le
+ * retirait de l'écran sans rien imprimer. Le poste qui imprime (le hub)
+ * imprime maintenant ANNULÉ, comme il imprime les commandes à distance. */
+{
+  const voidSrc = fs.readFileSync(path.join(ROOT, 'assets/caisse/table-void.js'), 'utf8');
+  const fresh = () => { const c = vm.createContext({ ...ctx }); vm.runInContext(voidSrc, c); return c; };
+  const ticket = (over = {}) => ({ opId: 'ord-131', opNum: 131, type: 'dineIn', table: '6', session: 'ses-t6', status: 'new', sentAt: new Date(),
+    items: [{ q: 1, n: 'Prépare ton Plat', kind: 'formula', formulaUid: 'f', stations: ['kitchen'] },
+      { q: 1, n: 'Pappardelle', kind: 'formula-part', formulaUid: 'f', stations: ['kitchen'] }, { q: 1, n: 'Coca-Cola', stations: ['bar'] }], ...over });
+
+  jobs.length = 0;
+  let c = fresh();
+  c.printRemoteVoid(ticket(), { id: 'ord-131', status: 'rejected' });
+  const st = Object.fromEntries((jobs[0]?.plan || []).map((j) => [j.station, j]));
+  ok(jobs.length === 1 && st.kitchen && st.bar, 'a ticket cancelled elsewhere prints ANNULÉ at every station it reached');
+  ok(st.kitchen.payload.title === 'ANNULÉ · CUISINE' && st.kitchen.payload.table === 'Table 6' && st.kitchen.payload.order === '#131', 'with the table and the ticket number the kitchen holds');
+  ok(st.kitchen.payload.items[0].formulaChoices.map((x) => x.name).join() === 'Pappardelle', 'and the plate with its choices');
+  ok(jobs[0].opts.remote === true && st.kitchen.id === 'void-ord-131:kitchen', 'printed by the print hub only, once per ticket');
+  ok(Date.now() - st.kitchen.createdAt < 5000, 'dated at the cancellation, so a hub switched on after the order still prints it');
+
+  jobs.length = 0;
+  c = fresh();
+  c.printRemoteVoid(ticket({ status: 'held' }), { id: 'ord-131' });
+  c.printRemoteVoid(ticket({ paid: true }), { id: 'ord-131' });
+  c.printRemoteVoid(ticket({ pickedUp: true }), { id: 'ord-131' });
+  ok(jobs.length === 0, 'nothing for a ticket the kitchen never received, or one already paid or handed over');
+
+  /* La même caisse annule la table : son propre bon suffit, dans un sens ou dans l'autre. */
+  jobs.length = 0;
+  c = fresh();
+  c.tableOrders = { 6: [{ id: 'coca', name: 'Coca-Cola', qty: 1, price: 15, sent: true, station: 'bar' }] };
+  c.printTableVoid('6', 'ses-t6');
+  c.printRemoteVoid(ticket(), { id: 'ord-131' });
+  ok(jobs.length === 1 && jobs[0].plan[0].id.startsWith('void-table-'), 'the till that cancelled prints once; its own echo from the queue adds nothing');
+  jobs.length = 0;
+  c = fresh();
+  c.tableOrders = { 6: [{ id: 'coca', name: 'Coca-Cola', qty: 1, price: 15, sent: true, station: 'bar' }] };
+  c.printRemoteVoid(ticket(), { id: 'ord-131' });
+  c.printTableVoid('6', 'ses-t6');
+  ok(jobs.length === 1 && jobs[0].plan[0].id.startsWith('void-ord-'), 'and when the queue answered first, the till does not print a second slip');
+
+  const ingest = fs.readFileSync(path.join(ROOT, 'assets/caisse-kitchen/orderpro-ingest.js'), 'utf8');
+  ok(/if \(o\.status === 'rejected'\) \{\s*if \(known\) \{ if \(typeof printRemoteVoid === 'function'\) printRemoteVoid\(known, o\); retireRejectedKitchenTicket\(known\); \}/.test(ingest),
+    'the queue poll prints before it retires a rejected ticket');
 }
 
 console.log('\n■ Sur le papier');
