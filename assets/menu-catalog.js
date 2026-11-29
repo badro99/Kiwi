@@ -392,6 +392,11 @@
        « aucun » qui laisserait croire que le plat ne part nulle part. */
     catStationL:{ fr: 'Part vers', en: 'Goes to', ar: 'كيمشي ل' },
     catStationD:{ fr: 'par défaut', en: 'default', ar: 'افتراضي' },
+    /* Service par plats (God mode › courseMenu) : réglé sur la catégorie, comme le poste. */
+    crsLbl: { fr: 'Service', en: 'Course', ar: 'الطبق' }, crsAuto: { fr: 'Automatique ({x})', en: 'Automatic ({x})', ar: 'تلقائي ({x})' },
+    crs1: { fr: 'Entrées', en: 'Starters', ar: 'المقبلات' }, crs2: { fr: 'Plats', en: 'Mains', ar: 'الأطباق الرئيسية' }, crs3: { fr: 'Desserts', en: 'Desserts', ar: 'التحلية' },
+    crs0: { fr: 'Sans service, part tout de suite', en: 'No course, sent right away', ar: 'بلا طبق، يُرسل فوراً' },
+    crsHint: { fr: 'Au premier envoi, la cuisine reçoit les entrées. Les plats et les desserts attendent que le serveur ou le chef les réclame.', en: 'The first send gives the kitchen the starters. Mains and desserts wait until the waiter or the chef calls them.', ar: 'في أول إرسال يصل المطبخ المقبلات. الأطباق الرئيسية والتحلية تنتظر أن يطلبها النادل أو الطاهي.' },
     formulaIs:      { fr: 'C\'est une formule (menu composé)', en: 'This is a set menu / combo', ar: 'هذه وجبة مركبة (قائمة محددة)' },
     formulaHint:    { fr: 'Composez les étapes de la formule (ex. Pain, Boisson, Dessert). Chaque choix correspond à un produit existant de la carte.',
                       en: 'Build the combo steps (e.g. Bread, Drink, Dessert). Each choice points to an existing menu item.',
@@ -679,6 +684,19 @@
       foot: `<button class="kb ghost" type="button" data-cst-close style="flex:1;justify-content:center;">${esc(tr(T.close))}</button>`,
     });
     const body = m.el.querySelector('[data-cst-body]');
+    /* Le service de la catégorie (courseMenu, éteint par défaut) : caché tant que merchant-config ne l'allume pas (data-feature). */
+    const courseGuess = (name) => { const s = String(name || '').toLowerCase();
+      if (/dessert|sucr[ée]|p[âa]tisser|glace|douceur|gourmandise|sweet/.test(s)) return 3;
+      if (/entr[ée]e|starter|appeti[sz]er|hors[ -]d|mezz[eé]|soupe|tapas|antipast/.test(s)) return 1;
+      if (/\bplats?\b|\bmains?\b|principa|tajine|couscous|grillade|viande|poisson|p[âa]tes|pasta|pizza|burger|sp[ée]cialit/.test(s)) return 2;
+      return 0; };
+    const courseRow = (c) => { const own = Number.isInteger(c && c.course) ? c.course : -1, word = (v) => tr(T['crs' + v]);
+      return `<label class="mx-crs" data-feature="courseMenu" hidden style="display:flex;flex-direction:column;gap:6px;margin-top:14px"><span>${esc(tr(T.crsLbl))}</span><select data-cst-crs>${[-1, 1, 2, 3, 0].map((v) => `<option value="${v}"${v === own ? ' selected' : ''}>${esc(v < 0 ? tr(T.crsAuto).replace('{x}', word(courseGuess(c && c.name))) : word(v))}</option>`).join('')}</select><small>${esc(tr(T.crsHint))}</small></label>`; };
+    body.addEventListener('change', (e) => {
+      const sel = e.target.closest('[data-cst-crs]'); if (!sel) return;
+      const v = Number(sel.value);
+      store.update((d) => { const c = catById(d, catId); if (c) { if (v >= 0 && v <= 3) c.course = v; else delete c.course; } return d; });
+    });
 
     function paint() {
       const d = store.get();
@@ -695,7 +713,8 @@
         <div class="mx-st-new">
           <input type="text" data-cst-name placeholder="${esc(tr(T.stationEx))}" aria-label="${esc(tr(T.stationNm))}" />
           <button data-activation=write class="kb" type="button" data-cst-add>${esc(tr(T.stationAdd))}</button>
-        </div>`;
+        </div>${courseRow(current)}`;
+      try { document.dispatchEvent(new CustomEvent('kiwi-feature-nodes')); } catch (_) {}
     }
 
     body.addEventListener('click', (e) => {

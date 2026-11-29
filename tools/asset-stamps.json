@@ -252,16 +252,16 @@
     "sha": "20476101ff223f1f"
   },
   "assets/caisse-floor.js": {
-    "v": "30",
-    "sha": "b5da123e46e8054a"
+    "v": "32",
+    "sha": "ad4a5ce7b28a3ab5"
   },
   "assets/caisse-hardware.js": {
     "v": "16",
     "sha": "690e7d77e134c697"
   },
   "assets/caisse-kitchen.js": {
-    "v": "50",
-    "sha": "1f8dad84ee51fcdd"
+    "v": "53",
+    "sha": "37b88d1f086fc008"
   },
   "assets/caisse-lang.js": {
     "v": "201",
@@ -316,8 +316,8 @@
     "sha": "7e2a2bfc5f39c345"
   },
   "assets/caisse-shell.css": {
-    "v": "35",
-    "sha": "47acd5dee270843f"
+    "v": "36",
+    "sha": "743318e42df4a7fb"
   },
   "assets/caisse-skin.css": {
     "v": "5",
@@ -342,6 +342,10 @@
   "assets/caisse/counter-flow.js": {
     "v": "7",
     "sha": "dead629b7f43ab3b"
+  },
+  "assets/caisse/courses.js": {
+    "v": "4",
+    "sha": "b30c6981602a7367"
   },
   "assets/caisse/delivery.js": {
     "v": "20",
@@ -408,8 +412,8 @@
     "sha": "13157a739a91bf8b"
   },
   "assets/caisse/till-frame.js": {
-    "v": "37",
-    "sha": "41cf659683d33261"
+    "v": "38",
+    "sha": "998f702145e4230f"
   },
   "assets/caisse/workflows-loader.js": {
     "v": "3",
@@ -518,6 +522,10 @@
   "assets/credit-history-page.js": {
     "v": "3",
     "sha": "2d7b6732612470e0"
+  },
+  "assets/cuisine-courses.js": {
+    "v": "1",
+    "sha": "1f0f711b328b2cce"
   },
   "assets/customer-retention.js": {
     "v": "22",
@@ -708,8 +716,8 @@
     "sha": "43d0c87422fc61c2"
   },
   "assets/escpos.js": {
-    "v": "29",
-    "sha": "86197b2123437105"
+    "v": "30",
+    "sha": "4608ed116e6bb514"
   },
   "assets/exchange-queue.js": {
     "v": "1",
@@ -1084,8 +1092,8 @@
     "sha": "ea6043cb8cb287db"
   },
   "assets/kit/kds.js": {
-    "v": "10",
-    "sha": "702be17d909a4dd6"
+    "v": "11",
+    "sha": "97764bb827799a78"
   },
   "assets/kit/kit.css": {
     "v": "71",
@@ -1236,8 +1244,8 @@
     "sha": "3338c6a559c9d86c"
   },
   "assets/kit/till.js": {
-    "v": "47",
-    "sha": "6da34349edaa6107"
+    "v": "48",
+    "sha": "0664aea5305afb0f"
   },
   "assets/kit/tokens-2027.css": {
     "v": "2",
@@ -1380,8 +1388,8 @@
     "sha": "fdb4997420955c12"
   },
   "assets/menu-catalog.js": {
-    "v": "45",
-    "sha": "1ecf9b0d4c7e8593"
+    "v": "46",
+    "sha": "b9a27d7bbeaae984"
   },
   "assets/menu-catalog/availability.js": {
     "v": "3",
@@ -1408,8 +1416,8 @@
     "sha": "fc8039fed1c46b46"
   },
   "assets/menu-catalog/state.js": {
-    "v": "23",
-    "sha": "2366dcd253205880"
+    "v": "24",
+    "sha": "b74775b05439b464"
   },
   "assets/menu-i18n.js": {
     "v": "10",
@@ -1440,8 +1448,8 @@
     "sha": "723108537bee278a"
   },
   "assets/merchant-config.js": {
-    "v": "302",
-    "sha": "d2fc084f27cc6f36"
+    "v": "303",
+    "sha": "cab67241ff8968e0"
   },
   "assets/merchant-health.css": {
     "v": "3",
@@ -1712,8 +1720,8 @@
     "sha": "0ddff4a9b185fb7e"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "391",
-    "sha": "991b44a628fcffb1"
+    "v": "392",
+    "sha": "f0ff73d3143349f0"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2540,12 +2548,16 @@
     "sha": "f5b140fee5f04dc7"
   },
   "assets/serveur-app.js": {
-    "v": "40",
-    "sha": "ed558d8d40cb29bd"
+    "v": "41",
+    "sha": "348324aa61251bfd"
+  },
+  "assets/serveur-courses.js": {
+    "v": "1",
+    "sha": "557630f38b3e26c5"
   },
   "assets/serveur-lang.js": {
-    "v": "19",
-    "sha": "eabb02d6c61a8bea"
+    "v": "20",
+    "sha": "c7aa077c43dafa92"
   },
   "assets/serveur-shell.css": {
     "v": "12",
@@ -2560,8 +2572,8 @@
     "sha": "5911048d786d702a"
   },
   "assets/serveur/service.js": {
-    "v": "62",
-    "sha": "7b3cc9b0eb9c9e0f"
+    "v": "63",
+    "sha": "c4a9e3912aaf1338"
   },
   "assets/service-requests.js": {
     "v": "6",

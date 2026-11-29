@@ -378,6 +378,11 @@
       ,"Vitesse moyenne / table":"Average time per table"
       ,"Réglé · Carte":"Paid · Card"
       ,"Réglé · Espèces":"Paid · Cash"
+      /* Service par plats (serveur-courses.js) */
+      ,"Entrées":"Starters","Plats":"Mains","Desserts":"Desserts","Sans service":"No course"
+      ,"Entrée":"Starter","Plat":"Main","Dessert":"Dessert","Direct":"Now"
+      ,"En attente":"Waiting","À envoyer":"To send","Envoyé":"Sent","Service":"Course"
+      ,"Réclamer les entrées":"Call the starters","Réclamer les plats":"Call the mains","Réclamer les desserts":"Call the desserts"
     },
     ar: {
       'Téléphone complet': 'رقم الهاتف الكامل',
@@ -702,6 +707,10 @@
       ,"Vitesse moyenne / table":"متوسط الوقت لكل طاولة"
       ,"Réglé · Carte":"مدفوع · بطاقة"
       ,"Réglé · Espèces":"مدفوع · نقداً"
+      ,"Entrées":"المقبلات","Plats":"الأطباق الرئيسية","Desserts":"الحلويات","Sans service":"بدون وجبة"
+      ,"Entrée":"مقبلات","Plat":"طبق رئيسي","Dessert":"حلوى","Direct":"فوراً"
+      ,"En attente":"في الانتظار","À envoyer":"للإرسال","Envoyé":"أُرسل","Service":"الوجبة"
+      ,"Réclamer les entrées":"اطلب المقبلات","Réclamer les plats":"اطلب الأطباق الرئيسية","Réclamer les desserts":"اطلب الحلويات"
     }
   };
   const EMPLOYEE_PATTERNS = [
@@ -787,6 +796,12 @@
     [/^Cuisinier · (.+)$/, 'Kitchen · $1', 'طاقم المطبخ · $1'],
     [/^Plongeur · (.+)$/, 'Dishwasher · $1', 'عامل نظافة الأواني · $1'],
     [/^Manager · (.+)$/, 'Manager · $1', 'مدير · $1'],
+    [/^Table (.+?) · Entrées réclamées$/, 'Table $1 · starters called', 'الطاولة $1 · طُلبت المقبلات'],
+    [/^Table (.+?) · Plats réclamés$/, 'Table $1 · mains called', 'الطاولة $1 · طُلبت الأطباق الرئيسية'],
+    [/^Table (.+?) · Desserts réclamés$/, 'Table $1 · desserts called', 'الطاولة $1 · طُلبت الحلويات'],
+    [/^Table (.+?) · Entrées lancées par la cuisine$/, 'Table $1 · starters fired by the kitchen', 'الطاولة $1 · أطلق المطبخ المقبلات'],
+    [/^Table (.+?) · Plats lancés par la cuisine$/, 'Table $1 · mains fired by the kitchen', 'الطاولة $1 · أطلق المطبخ الأطباق الرئيسية'],
+    [/^Table (.+?) · Desserts lancés par la cuisine$/, 'Table $1 · desserts fired by the kitchen', 'الطاولة $1 · أطلق المطبخ الحلويات'],
   ];
   EMPLOYEE_TRANSLATIONS.word = (lang, key) => KiwiOrderWords.word(lang, key, 'waiter');
   window.KiwiServeurLang = { translations: EMPLOYEE_TRANSLATIONS, patterns: EMPLOYEE_PATTERNS, word: EMPLOYEE_TRANSLATIONS.word };

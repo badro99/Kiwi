@@ -219,7 +219,7 @@
         if (order.mode === 'table' && table) {
           if (order.status === 'rejected' || order.paid) serviceCanonicalOrders.delete(order.id);
           else {
-            serviceCanonicalOrders.set(order.id, { ...order, table });
+            serviceCanonicalOrders.set(order.id, { ...order, table }); svCourseAsk('fire-request', { order, table });   /* le chef a lancé un service */
             if (tables[table] && !tables[table].orderNo) tables[table].orderNo = serviceOrderRef(order);
           }
         }
@@ -259,7 +259,7 @@
           formulaName: line.formulaName || '',
           slotLabel: line.slotLabel || '',
           formulaSlotId: line.formulaSlotId || '',
-          lineId: line.lineId || '',
+          lineId: line.lineId || '', ...(line.crs ? { crs: line.crs } : {}),
           opts: Array.isArray(line.visuals) ? line.visuals.map((visual) => ({
             group: visual.group || '', label: visual.label || '',
             p: Math.max(0, Number(visual.price) || 0), emoji: visual.emoji || '',
@@ -1418,8 +1418,8 @@
       }
 
       // Footer buttons depend on status
-      const footer = $('#td-footer');
-      const lancerHTML = isDirty ? `
+      const footer = $('#td-footer'); if (order.length) svCourseAsk('decorate', { tableId: id, body: $('#td-body'), all: order });   /* entrées, plats, desserts */
+      const lancerHTML = isDirty && !svCourseAsk('nothing-fresh', { tableId: id, all: order }) ? `
         <button class="td-btn primary lancer-btn" data-action="lancer">
           <i data-lucide="send-horizontal"></i> Lancer la commande
         </button>` : '';

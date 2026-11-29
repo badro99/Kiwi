@@ -56,6 +56,7 @@ import { cancelTable, transferTable, mergeTables } from './_queue-tables.js';
 import { createFloorTicket, createTicket, serveurValidationOn } from './_queue-create.js';
 import { voidLine, editLine, ackVoid, recallTicket, stationCooking, stationReady } from './_queue-kitchen.js';
 import { closeVisit } from './_queue-payments.js';
+import { fireCourse } from './_queue-courses.js';
 import { OWNER_ACTOR_ID, releaseApproval, voidRef, ownerGate, lineCents, tableVisitCents } from '../_owner-approvals.js';
 import { archiveTakeout, advanceOrder } from './_queue-status.js';
 
@@ -340,7 +341,8 @@ export async function onRequestPost(context) {
     || await voidLine(ctx)                  // b.voidLine
     || await editLine(ctx)                  // b.editLine
     || await ackVoid(ctx)                   // b.ackVoid
-    || await closeVisit(ctx);               // b.closeSession / b.closeTable
+    || await closeVisit(ctx)                // b.closeSession / b.closeTable
+    || await fireCourse(ctx);               // b.fireCourse (le chef lance un service)
   if (handled) return settle(handled);
 
   /* ── Déposer un bon venu de la caisse ─────────────────────────────────────

@@ -1,5 +1,5 @@
 {
-  "sha256": "a2dac05e764df2e32edeaa1d587723b97afa8901ffe07f0848fe6a21450003ce",
+  "sha256": "5408ca040b30dbd4198c2c8e88e68af156005ee4877e9c7467fbe5acb947706b",
   "bind": "  const editor = window.KiwiMenuCatalogParts.item_editor({ store, tr, T, esc, catById, itemById, optsOf, optById, cleanFormula, fmt, fmtPct, venueName, promptText, render, addCategory, renameCategory, deleteCategory, addSubcategory, deleteItem, addItem, updateItem, confirmThen, categoryStationModal, stationsModal, optsModal, PLUS, TRASH, PICKER_SEARCH, PICKER_CHEVRON });\n",
   "parts": [
     {
@@ -9,24 +9,24 @@
       "suffix": "    const { saveFormulaTemplate, deleteFormulaTemplate } = createFormulas({ store, cleanFormula, nid });\n    return { store, catById, itemById, itemsIn, stationsOf, stationById, cleanFormula, kitchenIdOf, ensureKitchen, optsOf, optById, OPT_EMOJIS, cleanOptEmoji, saveFormulaTemplate, deleteFormulaTemplate, addStation, renameStation, cycleStationColor, moveStation, deleteStation, setCategoryStation, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, setItemOpts, moveOptGroup, orderOptChoices, addCategory, renameCategory, moveCategory, orderItems, deleteCategory, addSubcategory, renameSubcategory, deleteSubcategory, addItem, updateItem, setI18n, setI18nEntry, clearI18n, setLanguages, MI, promosOf, savePromo, deletePromo, deleteItem, publish, boot };\n  };\n})(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});\n",
       "fragments": [
         {
-          "start": 33699,
-          "end": 37686,
+          "start": 34594,
+          "end": 38581,
           "offset": 979,
           "length": 3987,
           "replacement": "  const { store, catById, itemById, itemsIn, stationsOf, stationById, cleanFormula, kitchenIdOf, ensureKitchen, optsOf, optById, OPT_EMOJIS, cleanOptEmoji, saveFormulaTemplate, deleteFormulaTemplate, addStation, renameStation, cycleStationColor, moveStation, deleteStation, setCategoryStation, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, setItemOpts, moveOptGroup, orderOptChoices, addCategory, renameCategory, moveCategory, orderItems, deleteCategory, addSubcategory, renameSubcategory, deleteSubcategory, addItem, updateItem, setI18n, setI18nEntry, clearI18n, setLanguages, MI, promosOf, savePromo, deletePromo, deleteItem, publish, boot } = window.KiwiMenuCatalogParts.state({ rules, tr, T, STATION_COLORS, render: (...args) => render(...args), registerHandlers: () => registerHandlers(), createFormulas: window.KiwiMenuCatalogParts.formulas });\n"
         },
         {
-          "start": 38469,
-          "end": 56829,
+          "start": 39364,
+          "end": 57724,
           "offset": 4968,
           "length": 18360,
           "replacement": "  /* menu-state: edits owned by state. */\n"
         },
         {
-          "start": 157758,
-          "end": 199006,
+          "start": 160197,
+          "end": 201655,
           "offset": 23330,
-          "length": 41248,
+          "length": 41458,
           "replacement": "  /* menu-state: lifecycle owned by state. */\n"
         }
       ],
@@ -110,8 +110,8 @@
       "suffix": "    return { optsModal };\n  };\n})(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});\n",
       "fragments": [
         {
-          "start": 113948,
-          "end": 122443,
+          "start": 116387,
+          "end": 124882,
           "offset": 607,
           "length": 8495,
           "replacement": "  function optsModal() { return window.KiwiMenuCatalogParts.modifiers({ store, optsOf, optById, tr, T, esc, venueName, PLUS, TRASH, OPT_EMOJIS, cleanOptEmoji, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, confirmThen, render }).optsModal(); }"
@@ -153,8 +153,8 @@
       "suffix": "    return { injectCss };\n  };\n})(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});\n",
       "fragments": [
         {
-          "start": 56829,
-          "end": 88454,
+          "start": 57724,
+          "end": 89349,
           "offset": 201,
           "length": 31625,
           "replacement": "  function injectCss() { return window.KiwiMenuCatalogParts.media({  }).injectCss(); }"
@@ -175,22 +175,22 @@
       "suffix": "    const selection = () => ({ activeCat, activeSub });\n    const setSelection = (next) => { activeCat = next.activeCat; activeSub = next.activeSub; };\n    return { itemModal, registerHandlers, selection, setSelection };\n  };\n})(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});\n",
       "fragments": [
         {
-          "start": 92052,
-          "end": 92143,
+          "start": 92947,
+          "end": 93038,
           "offset": 876,
           "length": 91,
           "replacement": "  /* menu-editor: selection owned by editor. */\n"
         },
         {
-          "start": 122445,
-          "end": 153706,
+          "start": 124884,
+          "end": 156145,
           "offset": 969,
           "length": 31261,
           "replacement": "  function itemModal(existing) { return editor.itemModal(existing); }"
         },
         {
-          "start": 153761,
-          "end": 157045,
+          "start": 156200,
+          "end": 159484,
           "offset": 32232,
           "length": 3284,
           "replacement": "  function registerHandlers() { return editor.registerHandlers(); }"
@@ -249,15 +249,15 @@
       "suffix": "    return { renderEmpty, renderLegacy, selection: () => ({ activeCat, activeSub }) };\n  };\n})(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});\n",
       "fragments": [
         {
-          "start": 100704,
-          "end": 102359,
+          "start": 101599,
+          "end": 103254,
           "offset": 501,
           "length": 1655,
           "replacement": "  function renderEmpty() { return window.KiwiMenuCatalogParts.item_list({ injectCss, tr, T, esc, venueName, SPARK, PLUS, orderProOn }).renderEmpty(); }"
         },
         {
-          "start": 92981,
-          "end": 100291,
+          "start": 93876,
+          "end": 101186,
           "offset": 2158,
           "length": 7310,
           "replacement": "  function renderLegacy() {\n    const view = window.KiwiMenuCatalogParts.item_list({ injectCss, tr, T, esc, venueName, SPARK, PLUS, orderProOn, store, catById, itemsIn, optById, stationById, kitchenIdOf, fmt, fmtPct, EDIT, TRASH, LIST, BELL, DOWNLOAD, ...editor.selection() });\n    try { return view.renderLegacy(); }\n    finally { editor.setSelection(view.selection()); }\n  }"
@@ -306,15 +306,15 @@
       "suffix": "    return { saveFormulaTemplate, deleteFormulaTemplate };\n  };\n})(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});\n",
       "fragments": [
         {
-          "start": 37686,
-          "end": 38298,
+          "start": 38581,
+          "end": 39193,
           "offset": 288,
           "length": 612,
           "replacement": "  /* menu-formulas: saveFormulaTemplate owned by formulas. */"
         },
         {
-          "start": 38299,
-          "end": 38469,
+          "start": 39194,
+          "end": 39364,
           "offset": 902,
           "length": 170,
           "replacement": "  /* menu-formulas: deleteFormulaTemplate owned by formulas. */"
@@ -340,8 +340,8 @@
       "suffix": "\n    return { toggleAvailable };\n  };\n})(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});\n",
       "fragments": [
         {
-          "start": 201917,
-          "end": 202059,
+          "start": 204566,
+          "end": 204708,
           "offset": 185,
           "length": 147,
           "replacement": "    toggleAvailable: window.KiwiMenuCatalogParts.availability({ store, updateItem, itemById }).toggleAvailable,",

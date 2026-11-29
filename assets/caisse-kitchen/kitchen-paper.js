@@ -132,13 +132,13 @@
           createdAt: jobAt.getTime(),
           station: sid,
           payload: {
-            title: ((options && options.voided) ? 'ANNULÉ · ' : order.course === 'suite' ? 'SUITE · ' : '') + String(names[sid] || 'Cuisine').toUpperCase(),
+            title: ((options && options.voided) ? 'ANNULÉ · ' : order.course === 'suite' ? ((typeof courseTicketPrefix === 'function' && courseTicketPrefix(order)) || 'SUITE · ') : '') + String(names[sid] || 'Cuisine').toUpperCase(),
             station: sid,
             table: (typeof dlvTicketHead === 'function' && dlvTicketHead(order)) || tableLabel,
             order: order.opNum != null ? '#' + order.opNum : order.num != null ? '#' + order.num : '', time: time,
             items: byStation.get(sid), ...(typeof counterTicketFields === 'function' ? counterTicketFields(order) : {}),
             following: (!(options && options.voided) && Array.isArray(order.following) && order.following.length)
-              ? kitchenPaperItems(order.following, sid, fallback).map(i => ({ qty: i.qty, name: i.name }))
+              ? (typeof courseFollowingPaper === 'function' ? courseFollowingPaper(order.following, sid, fallback, kitchenPaperItems) : kitchenPaperItems(order.following, sid, fallback).map(i => ({ qty: i.qty, name: i.name })))
               : undefined,
           },
         }));
@@ -199,19 +199,19 @@
       return order;
     }
 
-    function sendToKitchen() {
-      if (mode === 'order' && selectedId) {
+    function sendToKitchen(course) {   /* course : un service à réclamer (addition 2027, caisse/courses.js) ; un clic passe un événement */
+      if (mode === 'order' && selectedId && typeof course !== 'number') {
         validateOrder(selectedId);
         return;
       }
-      if (mode === 'salle' && selectedId) {
+      if ((mode === 'salle' || typeof course === 'number') && selectedId) {
         /* Rien de neuf, mais une suite qui attend : ce bouton s'appelle alors
            « Envoyer la suite » et c'est elle qu'il lance. */
-        const suite = tableSuiteOnly(selectedId);
+        const suite = typeof course === 'number' || tableSuiteOnly(selectedId);
         const held = suite ? tableHeldQty(selectedId) : 0;
-        const sent = dispatchTableUnsentToKitchen(selectedId, false, suite);
+        const next = typeof course === 'number' ? course : suite && courseMenuOn() ? courseNextWaiting(selectedId) : 0, sent = dispatchTableUnsentToKitchen(selectedId, false, next || suite);   /* service par plats (caisse/courses.js) : le prochain service seulement */
         const count = sent.remote + (sent.local ? 1 : 0);
-        if (suite && sent.local) toast(`Suite envoyée en cuisine · table ${selectedId} · ${held} article${held > 1 ? 's' : ''}`);
+        if (next && sent.local) toast(courseTr(`Table ${selectedId} · ${courseName(next).toLowerCase()} réclamé${next === 1 ? 'es' : 's'} en cuisine · ${courseSentQty(sent, held)} article${courseSentQty(sent, held) > 1 ? 's' : ''}`)); else if (suite && sent.local) toast(`Suite envoyée en cuisine · table ${selectedId} · ${held} article${held > 1 ? 's' : ''}`);
         else if (count) toast(`${count} commande${count > 1 ? 's' : ''} envoyée${count > 1 ? 's' : ''} en cuisine`);
         else toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Rien de neuf à envoyer'));
         renderRightPanel(selectedId);

@@ -132,7 +132,7 @@
          est acceptée, pour qu'elle reste vraie même si la table change de main
          ensuite. */
       const sv = o.server ? ` <span class="kit-server">· ${kdsEsc(o.server)}</span>` : '';
-      return `<span class="kit-type dineIn">Table ${kdsEsc(o.table)}${o.course === 'suite' ? ' · ' + kkt('order.suite') : ''}${sv}</span>`;
+      return `<span class="kit-type dineIn">Table ${kdsEsc(o.table)}${o.course === 'suite' ? ' · ' + (courseKdsChip(o) || kkt('order.suite')) : ''}${sv}</span>`;
     }
 
     function kdsOrderInner(o, withEye) {
@@ -173,7 +173,7 @@
           <span class="kit-status">${isReady ? kkt(o.pickedUp ? 'order.served' : 'order.ready') : kkt(isNew ? 'order.new' : 'order.preparing')}</span>
         </div>
         ${o.service ? `<div class="kit-following">${o.service === 'surplace' ? 'Sur place' : 'À emporter'}</div>` : ''}<ul class="kit-items">${items}</ul>${o.comment ? `<div class="kit-item kit-comment"><span class="kit-inote">${KDS_SVG.note}<span>${kdsEsc(o.comment)}</span></span></div>` : ''}
-        ${Array.isArray(o.following) && o.following.length && !isReady ? `<div class="kit-following">À suivre · ${o.following.map(i => `${i.q}× ${kdsEsc(i.n)}`).join(', ')}</div>` : ''}
+        ${!isReady ? (courseKdsLegacy(o, dispatchTableUnsentToKitchen) || (Array.isArray(o.following) && o.following.length ? `<div class="kit-following">À suivre · ${o.following.map(i => `${i.q}× ${kdsEsc(i.n)}`).join(', ')}</div>` : '')) : ''}
         ${act}`;
     }
 

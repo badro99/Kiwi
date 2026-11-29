@@ -103,12 +103,12 @@
       else if (o.type === 'takeaway') source = { kind: 'takeaway', label: kkt('kds.source.takeaway') };
       else {
         source = { kind: 'table', label: kkt('kds.source.table', { table: String(o.table == null ? '' : o.table) }) };
-        if (o.course === 'suite') chips.push(kkt('kds.suite'));
+        if (o.course === 'suite') chips.push((typeof courseKdsChip === 'function' && courseKdsChip(o)) || kkt('kds.suite'));
         if (o.server) chips.push(String(o.server));
       } if (o.service) { const svc = o.service === 'surplace' ? 'Sur place' : 'À emporter'; if (source.kind === 'takeaway') source.label = svc; else chips.unshift(svc); }   /* la réponse donnée au paiement remplace « À emporter » au lieu de s'y ajouter */ if (o.pager && typeof mallPagerLabel === 'function') chips.unshift(mallPagerLabel(o.pager)); /* demandé à l'encaissement, bipeur (counter-flow.js) */
-      const tk = { id: String(o.num), number: ticketNo(o), minutes: Math.floor(kdsElapsed(o) / 60), source, chips, items }; if (o.comment) tk.note = String(o.comment); /* allergies, demandes */
+      const tk = { id: String(o.num), number: ticketNo(o), minutes: Math.floor(kdsElapsed(o) / 60), source, chips, items }; if (o.comment) tk.note = String(o.comment); /* allergies, demandes */ if (typeof courseKdsWaiting === 'function') tk.waiting = courseKdsWaiting(o); /* service par plats : « Lancer les plats », aussi sur un bon prêt */
       if (lane === 'pass') { tk.doneAt = o.readyAt || ''; tk.serve = false; tk.recall = !o.pickedUp; }
-      else if (Array.isArray(o.following) && o.following.length) {
+      else if (Array.isArray(o.following) && o.following.length && !tk.waiting) {
         tk.following = kkt('kds.following', { items: o.following.map(i => `${i.q}× ${i.n}`).join(', ') });
       }
       return tk;
@@ -126,7 +126,7 @@
       const num = Number(id);
       if (action === 'start') kdsAccept(num);
       else if (action === 'ready') kdsReady(num);
-      else if (action === 'recall') kdsRecall(num);
+      else if (action === 'recall') kdsRecall(num); else if (action === 'fire') kdsFireCourse(kdsOrders.find(x => x.num === num), value && value.item, dispatchTableUnsentToKitchen);
       else if (action === 'recipe') {
         const o = kdsOrders.find(x => x.num === num);
         const item = o && value && value.item != null ? kdsEnsureFormulaParents(o)[value.item] : null;

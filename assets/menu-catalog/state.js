@@ -666,7 +666,7 @@
      * rechargement depuis un autre appareil — une panne silencieuse, découverte
      * au coup de feu. Cet appareil gagne ; l'autre comble un trou, jamais plus. */
     const byId = Object.create(null);
-    const mkCat = (c) => ({ id: c.id, name: c.name, station: c.station || '', sub: (c.sub || []).slice() });
+    const mkCat = (c) => ({ id: c.id, name: c.name, station: c.station || '', ...(Number.isInteger(c.course) ? { course: c.course } : {}), sub: (c.sub || []).slice() });   /* le service (courseMenu) suit comme le poste */
     ((mine && mine.cats) || []).forEach((c) => {
       if (!c || !c.id || byId[c.id]) return;
       byId[c.id] = mkCat(c);
@@ -676,6 +676,7 @@
       if (!c || !c.id) return;
       if (!byId[c.id]) { byId[c.id] = mkCat(c); out.cats.push(byId[c.id]); return; }
       if (!byId[c.id].station && c.station) byId[c.id].station = c.station;
+      if (!('course' in byId[c.id]) && Number.isInteger(c.course)) byId[c.id].course = c.course;
       const have = Object.create(null);
       byId[c.id].sub.forEach((s) => { if (s && s.id) have[s.id] = 1; });
       (c.sub || []).forEach((s) => { if (s && s.id && !have[s.id]) byId[c.id].sub.push(s); });

@@ -21,11 +21,11 @@
      * mesa pour ajouter deux cafés doit envoyer deux cafés, pas relancer tout
      * le repas. Le drapeau vit sur la ligne, donc il survit au rechargement
      * avec le reste du service (persistShift). */
-    function kitchenItemsFromLines(lines) {
-      const source = Array.isArray(lines) ? lines : [];
+    function kitchenItemsFromLines(lines, all) {   /* `all` : l'addition entière, où une partie de formule réclamée plus tard retrouve sa formule (service par plats) */
+      const source = Array.isArray(lines) ? lines : [], pool = Array.isArray(all) ? all : source, courses = courseMenuOn();
       return source.filter(Boolean).map((l) => {
         const parent = l.kind === 'formula-part' && l.formulaUid
-          ? source.find(p => p && p.kind === 'formula' && p.formulaUid === l.formulaUid)
+          ? pool.find(p => p && p.kind === 'formula' && p.formulaUid === l.formulaUid)
           : null;
         const m = menuLineFind(x => x.id === l.id);
         const formulaTag = parent
@@ -38,12 +38,12 @@
           paperNote: parent ? [formulaTag, kitchenNote(l)].filter(Boolean).join(' · ') : kitchenNote(l),
           visuals: ownVisuals, kind: l.kind || '',
           formulaUid: l.formulaUid || '', formulaName: l.formulaName || '', slotLabel: l.slotLabel || '',
-          stations: l.id === 'libre' ? kdsStations().map(s => s.id) : [(l.station && kdsStations().some(s => s.id === l.station)) ? l.station : kdsStationFor(m)], // article libre : chaque poste (Browse, 25 nov. 2026)
+          stations: l.id === 'libre' ? kdsStations().map(s => s.id) : [(l.station && kdsStations().some(s => s.id === l.station)) ? l.station : kdsStationFor(m)], ...(courses && lineCourse(l, pool) ? { crs: lineCourse(l, pool) } : {}), // article libre : chaque poste (Browse, 25 nov. 2026) ; crs : service par plats
         };
       });
     }
 
-    function relayLinesFromCaisse(lines) {
+    function relayLinesFromCaisse(lines, all) { const courses = courseMenuOn();
       return (Array.isArray(lines) ? lines : []).filter(Boolean).map((l) => {
         const optionChoices = (Array.isArray(l.opts) ? l.opts : []).map(o => ({
           group: o.g || o.group || '', label: o.cn || o.label || o.name || '',
@@ -57,7 +57,7 @@
         };
         ['kind', 'formulaUid', 'formulaName', 'slotLabel', 'formulaSlotId', 'lineId'].forEach(key => {
           if (l[key]) line[key] = l[key];
-        });
+        }); if (courses && lineCourse(l, all || lines)) line.crs = lineCourse(l, all || lines);
         if (l.kind === 'formula-part') line.formulaExtra = Math.max(0, +l.formulaExtra || 0);
         return line;
       });
@@ -76,7 +76,7 @@
      * bon titré SUITE. Encaisser lance tout : un plat payé ne reste jamais
      * en attente. Une partie de formule suit sa formule. */
     function lineHeld(l, all) {
-      if (!l || l.sent) return false;
+      if (!l || l.sent) return false; if (courseMenuOn()) return !l.orderProPending && lineCourse(l, all) > courseLimit(all);
       if (l.kind === 'formula-part' && l.formulaUid) {
         const parent = (all || []).find(p => p && p.kind === 'formula' && p.formulaUid === l.formulaUid);
         return !!(parent && parent.hold);
@@ -99,7 +99,7 @@
     }
     function toggleLineHold(tableId, uid) {
       const line = (tableOrders[tableId] || []).find(l => l && l.uid === uid);
-      if (!line || line.sent || line.kind === 'formula-part') return;
+      if (!line || line.sent || line.kind === 'formula-part') return; if (courseMenuOn()) { setLineCourse(tableId, uid, [1, 2, 3, 0][([1, 2, 3, 0].indexOf(lineCourse(line, tableOrders[tableId])) + 1) % 4]); renderOrderPanel(tableId); return; }   /* service par plats : le bouton fait tourner le service */
       if (line.hold) currentOrder().patchLine(line, {}, ["hold"]);
       else currentOrder().patchLine(line, { ["hold"]: true });
       renderOrderPanel(tableId);
@@ -108,32 +108,32 @@
 
     function sendTableToKitchen(tableId, opts) {
       const fire = !!(opts && opts.fire);
-      const all = tableOrders[tableId] || [];
+      const all = tableOrders[tableId] || [], courses = courseMenuOn(), upTo = courses && fire && +opts.upTo > 0 ? +opts.upTo : 0, heldSet = new Set(all.filter(l => l && lineHeld(l, all))), stays = (l) => heldSet.has(l) && (!fire || (upTo && lineCourse(l, all) > upTo));   /* figé AVANT de marquer : confirmer une ligne retenue déplace la limite des services ; « Réclamer les plats » lance jusqu'aux plats (`upTo`) */
       /* Ce qui reste « à suivre » après cet envoi est confirmé : il fait
          désormais partie du repas, plus d'un ajout qu'on peut annuler. */
-      if (!fire) all.forEach((l) => { if (l && lineHeld(l, all)) currentOrder().patchLine(l, { ["committed"]: true }); });
+      if (!fire) all.forEach((l) => { if (l && heldSet.has(l)) currentOrder().patchLine(l, { ["committed"]: true }); });
       /* Les lignes OrderPro pending ont leur propre identifiant canonique et
          doivent être acceptées comme leur commande d'origine, pas fusionnées
          dans un nouveau bon caisse. */
-      const lines = all.filter(l => l && l.qty > 0 && !l.sent && !l.orderProPending && (fire || !lineHeld(l, all)));
+      const lines = all.filter(l => l && l.qty > 0 && !l.sent && !l.orderProPending && !stays(l));
       if (!lines.length) return null;
-      const firing = fire && lines.some(l => lineHeld(l, all));
-      const following = fire ? [] : all.filter(l => l && l.qty > 0 && lineHeld(l, all));
-      const items = kitchenItemsFromLines(lines);
+      const firing = fire && lines.some(l => heldSet.has(l));
+      const following = all.filter(l => l && l.qty > 0 && !l.sent && stays(l));
+      const items = kitchenItemsFromLines(lines, all);
       const order = {
         num: ++kdsOrderSeq, type: 'dineIn', table: tableId, code: null, status: 'new',
         // Qui suit cette table. Le bon sortait avec le numéro et rien d'autre,
         // ce qui obligeait à demander « c'est pour qui, la 7 ? » à voix haute.
         server: serverNameFor(tableId),
-        readyAt: null, items: items, relayLines: relayLinesFromCaisse(lines), sentAt: new Date(),
+        readyAt: null, items: items, relayLines: relayLinesFromCaisse(lines, all), sentAt: new Date(),
         paid: false, pickedUp: false, pickedUpAt: null,
         total: lines.reduce((s, l) => s + l.price * l.qty, 0),
       };
-      if (firing) order.course = 'suite';
-      if (following.length) order.following = kitchenItemsFromLines(following); if (typeof counterStampOrder === 'function') counterStampOrder(order); /* commentaire de la table */
+      if (firing) order.course = 'suite'; if (courses) order.crs = upTo || Math.max(0, ...lines.map(l => lineCourse(l, all)));   /* le service lancé : « RÉCLAME PLATS » */
+      if (following.length) order.following = kitchenItemsFromLines(following, all); if (typeof counterStampOrder === 'function') counterStampOrder(order); /* commentaire de la table */
       /* La suite est partie : l'annonce « à suivre » des bons précédents de
          cette table n'a plus rien à annoncer. */
-      if (firing) kdsOrders.forEach((o) => { if (o && o.following && String(o.table) === String(tableId)) delete o.following; });
+      if (firing || (courses && following.length)) kdsOrders.forEach((o) => { if (o && o.following && String(o.table) === String(tableId)) delete o.following; });   /* service par plats : la nouvelle annonce remplace l'ancienne */
       kdsOrders.push(order);
       if (tables[tableId] && !tables[tableId].orderNo) tableSettlement().project(tables[tableId], { orderNo: ticketNo(order) });
       lines.forEach((l) => { currentOrder().patchLine(l, { ["sent"]: true }); currentOrder().patchLine(l, {}, ["hold"]); currentOrder().patchLine(l, {}, ["committed"]); });
@@ -195,7 +195,7 @@
           server: order.server || '', delivery: order.delivery || undefined,
           course: order.course === 'suite' ? 'suite' : undefined,
           following: Array.isArray(order.following)
-            ? order.following.map(i => ({ name: i.n, qty: i.q })) : undefined,
+            ? order.following.map(i => (i.crs ? { name: i.n, qty: i.q, crs: i.crs, station: (i.stations && i.stations[0]) || undefined } : { name: i.n, qty: i.q })) : undefined,
           lines: (order.relayLines || (order.items || []).map(i => ({
             /* Le relais doit porter la phrase d'options, pas seulement les
                emojis. Une tablette KDS distante doit encore lire « Tomates ·

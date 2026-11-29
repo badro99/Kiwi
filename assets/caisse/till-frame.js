@@ -178,7 +178,8 @@
       }
       if (mode === 'order' && selectedId) {
         const order = tableOrders[selectedId] || [];
-        return { title, meta, lines: order.map(tillKitLine), total: order.reduce((s, l) => s + l.price * l.qty, 0), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), ...loyalty };
+        const bill = { title, meta, lines: order.map(tillKitLine), total: order.reduce((s, l) => s + l.price * l.qty, 0), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), ...loyalty };
+        return typeof courseDecorate === 'function' ? courseDecorate(bill, selectedId) : bill;   /* service par plats (caisse/courses.js) */
       }
       if (selectedId && tables[selectedId]) {
         const lines = generateOrder(selectedId, tables[selectedId]);
@@ -189,8 +190,9 @@
           .filter((o) => o && String(o.table) === String(selectedId) && o.sentAt).map((o) => +new Date(o.sentAt)).filter(Boolean);
         const first = at.length ? new Date(Math.min(...at)) : null;
         const sentAt = first ? String(first.getHours()).padStart(2, '0') + ':' + String(first.getMinutes()).padStart(2, '0') : '';
-        return tillKitSplitRest({ title, meta, lines: lines.map((l, i) => Object.assign(tillKitLine(l, i), l.sent ? { sentAt } : {})), discount: tillKitDiscount(tables[selectedId].discount, disc),
+        const bill = tillKitSplitRest({ title, meta, lines: lines.map((l, i) => Object.assign(tillKitLine(l, i), l.sent ? { sentAt } : {})), discount: tillKitDiscount(tables[selectedId].discount, disc),
           total: Math.max(0, gross - disc), sendOnPay: true, sendLabel: tillKitShippedSend(), addLabel: tillKitShippedLabel('#rp-add-items'), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), ...loyalty });
+        return typeof courseDecorate === 'function' ? courseDecorate(bill, selectedId) : bill;
       }
       return empty;
     }
@@ -1124,6 +1126,13 @@
         case 'print': click('[data-action="print-bill"]'); return;
         case 'overflow': tillKitOpenOverflow(value && value.anchor); return;
         case 'offer': if (line) toggleLineOffer(line.uid); return;
+        /* Service par plats (caisse/courses.js) : changer le service d'une ligne, réclamer un service. */
+        case 'course':
+          if (line && selectedId && value && value.anchor) { setLineCourse(selectedId, line.uid, value.anchor.getAttribute('data-n')); mode === 'order' ? renderOrderPanel(selectedId) : renderRightPanel(selectedId); tillKitPaint(); }
+          return;
+        case 'course-fire':
+          if (selectedId && value && value.anchor) { sendToKitchen(Number(value.anchor.getAttribute('data-n'))); tillKitPaint(); }
+          return;
         case 'edit-options': {
           /* Le bouton du kit n'avait pas de destination : rien ne s'ouvrait. La
              feuille revient sur les choix de la ligne, et Valider réécrit cette

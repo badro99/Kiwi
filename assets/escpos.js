@@ -379,9 +379,13 @@
     /* Ce que la table a commandé pour plus tard (« À suivre ») : la cuisine
      * le sait sans le lancer. Taille normale, après un trait : rien ici ne doit
      * pouvoir se lire comme un plat à faire maintenant. */
+    /* Service par plats (caisse/courses.js) : chaque service qui attend a son
+     * titre, « EN ATTENTE · PLATS », dans l'ordre du repas. */
     if (o.following && o.following.length) {
-      b.line(rule(paper)).line(fit('À SUIVRE', paper));
-      o.following.forEach(function (it) {
+      var head = '';
+      o.following.forEach(function (it, i) {
+        var title = it.course ? 'EN ATTENTE · ' + it.course : 'À SUIVRE';
+        if (!i || title !== head) { b.line(rule(paper)).line(fit(title, paper)); head = title; }
         wrap((it.qty ? it.qty + '× ' : '') + (it.name || ''), paper, 1, '   ').forEach(function (l) { b.line(l); });
       });
     }

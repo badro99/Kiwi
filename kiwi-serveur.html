@@ -935,7 +935,7 @@
 <link rel="modulepreload" href="assets/live-link/queue-store.js?v=33">
 <script type="module" src="assets/live-link.js?v=142" defer></script>
   <!-- Operator feature flags + managed PINs. Fail-safe: no backend ⇒ no change. -->
-  <script src="assets/merchant-config.js?v=302" defer></script>
+  <script src="assets/merchant-config.js?v=303" defer></script>
   <!-- The staff-role catalogue the operator console files PINs against — it says
        which roles work the floor and which only clock in. Missing ⇒ old rule. -->
   <script src="assets/staff-roles.js?v=4" defer></script>
@@ -960,12 +960,23 @@
   <!-- Auth guard: redirects to the auth page the moment the server signals
        the account has been deleted / suspended (see assets/auth-guard.js). -->
   <script src="assets/auth-guard.js?v=2" defer></script>
-  <script src="assets/serveur-lang.js?v=19"></script>
+  <script src="assets/serveur-lang.js?v=20"></script>
 
   <script src="assets/serveur/payment-support.js?v=13"></script>
   <!-- Bundle exact : serveur/service-runtime.js, payments.js et shift-report.js. -->
-  <script src="assets/serveur/service.js?v=62"></script>
-  <script src="assets/serveur-app.js?v=40"></script>
+  <script src="assets/serveur/service.js?v=63"></script>
+  <script src="assets/serveur-app.js?v=41"></script>
+  <!-- Service par plats (God mode › courseMenu) : entrées, plats, desserts. Chargé à la demande, la page est à son plafond de scripts ; éteint, il ne fait rien. -->
+  <script>(function () { var s = document.createElement('script'); s.src = 'assets/serveur-courses.js?v=1'; document.head.appendChild(s); })();</script>
+  <style>
+    .td-course-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 10px 2px 0; font-size: 12.5px; font-weight: 600; color: var(--ink-2); letter-spacing: .02em; }
+    .td-course-head:first-child { margin-top: 0; }
+    .td-course-state { font-weight: 500; color: var(--ink-4); }
+    .td-course-head.is-waiting .td-course-state { color: var(--forest-ink); }
+    .td-item--waiting { opacity: .72; }
+    .td-crs { flex: 0 0 auto; min-height: 36px; margin-top: 4px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink-2); font: inherit; font-size: 12.5px; }
+    .td-course-fire { margin-top: 2px; }
+  </style>
   <script src="assets/employee-pwa.js?v=6" defer></script>
   <script src="assets/service-requests.js?v=6" defer></script>
 </body>

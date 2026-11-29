@@ -21,11 +21,11 @@
      * mesa pour ajouter deux cafés doit envoyer deux cafés, pas relancer tout
      * le repas. Le drapeau vit sur la ligne, donc il survit au rechargement
      * avec le reste du service (persistShift). */
-    function kitchenItemsFromLines(lines) {
-      const source = Array.isArray(lines) ? lines : [];
+    function kitchenItemsFromLines(lines, all) {   /* `all` : l'addition entière, où une partie de formule réclamée plus tard retrouve sa formule (service par plats) */
+      const source = Array.isArray(lines) ? lines : [], pool = Array.isArray(all) ? all : source, courses = courseMenuOn();
       return source.filter(Boolean).map((l) => {
         const parent = l.kind === 'formula-part' && l.formulaUid
-          ? source.find(p => p && p.kind === 'formula' && p.formulaUid === l.formulaUid)
+          ? pool.find(p => p && p.kind === 'formula' && p.formulaUid === l.formulaUid)
           : null;
         const m = menuLineFind(x => x.id === l.id);
         const formulaTag = parent
@@ -38,12 +38,12 @@
           paperNote: parent ? [formulaTag, kitchenNote(l)].filter(Boolean).join(' · ') : kitchenNote(l),
           visuals: ownVisuals, kind: l.kind || '',
           formulaUid: l.formulaUid || '', formulaName: l.formulaName || '', slotLabel: l.slotLabel || '',
-          stations: l.id === 'libre' ? kdsStations().map(s => s.id) : [(l.station && kdsStations().some(s => s.id === l.station)) ? l.station : kdsStationFor(m)], // article libre : chaque poste (Browse, 25 nov. 2026)
+          stations: l.id === 'libre' ? kdsStations().map(s => s.id) : [(l.station && kdsStations().some(s => s.id === l.station)) ? l.station : kdsStationFor(m)], ...(courses && lineCourse(l, pool) ? { crs: lineCourse(l, pool) } : {}), // article libre : chaque poste (Browse, 25 nov. 2026) ; crs : service par plats
         };
       });
     }
 
-    function relayLinesFromCaisse(lines) {
+    function relayLinesFromCaisse(lines, all) { const courses = courseMenuOn();
       return (Array.isArray(lines) ? lines : []).filter(Boolean).map((l) => {
         const optionChoices = (Array.isArray(l.opts) ? l.opts : []).map(o => ({
           group: o.g || o.group || '', label: o.cn || o.label || o.name || '',
@@ -57,7 +57,7 @@
         };
         ['kind', 'formulaUid', 'formulaName', 'slotLabel', 'formulaSlotId', 'lineId'].forEach(key => {
           if (l[key]) line[key] = l[key];
-        });
+        }); if (courses && lineCourse(l, all || lines)) line.crs = lineCourse(l, all || lines);
         if (l.kind === 'formula-part') line.formulaExtra = Math.max(0, +l.formulaExtra || 0);
         return line;
       });
@@ -76,7 +76,7 @@
      * bon titré SUITE. Encaisser lance tout : un plat payé ne reste jamais
      * en attente. Une partie de formule suit sa formule. */
     function lineHeld(l, all) {
-      if (!l || l.sent) return false;
+      if (!l || l.sent) return false; if (courseMenuOn()) return !l.orderProPending && lineCourse(l, all) > courseLimit(all);
       if (l.kind === 'formula-part' && l.formulaUid) {
         const parent = (all || []).find(p => p && p.kind === 'formula' && p.formulaUid === l.formulaUid);
         return !!(parent && parent.hold);
@@ -99,7 +99,7 @@
     }
     function toggleLineHold(tableId, uid) {
       const line = (tableOrders[tableId] || []).find(l => l && l.uid === uid);
-      if (!line || line.sent || line.kind === 'formula-part') return;
+      if (!line || line.sent || line.kind === 'formula-part') return; if (courseMenuOn()) { setLineCourse(tableId, uid, [1, 2, 3, 0][([1, 2, 3, 0].indexOf(lineCourse(line, tableOrders[tableId])) + 1) % 4]); renderOrderPanel(tableId); return; }   /* service par plats : le bouton fait tourner le service */
       if (line.hold) currentOrder().patchLine(line, {}, ["hold"]);
       else currentOrder().patchLine(line, { ["hold"]: true });
       renderOrderPanel(tableId);
@@ -108,32 +108,32 @@
 
     function sendTableToKitchen(tableId, opts) {
       const fire = !!(opts && opts.fire);
-      const all = tableOrders[tableId] || [];
+      const all = tableOrders[tableId] || [], courses = courseMenuOn(), upTo = courses && fire && +opts.upTo > 0 ? +opts.upTo : 0, heldSet = new Set(all.filter(l => l && lineHeld(l, all))), stays = (l) => heldSet.has(l) && (!fire || (upTo && lineCourse(l, all) > upTo));   /* figé AVANT de marquer : confirmer une ligne retenue déplace la limite des services ; « Réclamer les plats » lance jusqu'aux plats (`upTo`) */
       /* Ce qui reste « à suivre » après cet envoi est confirmé : il fait
          désormais partie du repas, plus d'un ajout qu'on peut annuler. */
-      if (!fire) all.forEach((l) => { if (l && lineHeld(l, all)) currentOrder().patchLine(l, { ["committed"]: true }); });
+      if (!fire) all.forEach((l) => { if (l && heldSet.has(l)) currentOrder().patchLine(l, { ["committed"]: true }); });
       /* Les lignes OrderPro pending ont leur propre identifiant canonique et
          doivent être acceptées comme leur commande d'origine, pas fusionnées
          dans un nouveau bon caisse. */
-      const lines = all.filter(l => l && l.qty > 0 && !l.sent && !l.orderProPending && (fire || !lineHeld(l, all)));
+      const lines = all.filter(l => l && l.qty > 0 && !l.sent && !l.orderProPending && !stays(l));
       if (!lines.length) return null;
-      const firing = fire && lines.some(l => lineHeld(l, all));
-      const following = fire ? [] : all.filter(l => l && l.qty > 0 && lineHeld(l, all));
-      const items = kitchenItemsFromLines(lines);
+      const firing = fire && lines.some(l => heldSet.has(l));
+      const following = all.filter(l => l && l.qty > 0 && !l.sent && stays(l));
+      const items = kitchenItemsFromLines(lines, all);
       const order = {
         num: ++kdsOrderSeq, type: 'dineIn', table: tableId, code: null, status: 'new',
         // Qui suit cette table. Le bon sortait avec le numéro et rien d'autre,
         // ce qui obligeait à demander « c'est pour qui, la 7 ? » à voix haute.
         server: serverNameFor(tableId),
-        readyAt: null, items: items, relayLines: relayLinesFromCaisse(lines), sentAt: new Date(),
+        readyAt: null, items: items, relayLines: relayLinesFromCaisse(lines, all), sentAt: new Date(),
         paid: false, pickedUp: false, pickedUpAt: null,
         total: lines.reduce((s, l) => s + l.price * l.qty, 0),
       };
-      if (firing) order.course = 'suite';
-      if (following.length) order.following = kitchenItemsFromLines(following); if (typeof counterStampOrder === 'function') counterStampOrder(order); /* commentaire de la table */
+      if (firing) order.course = 'suite'; if (courses) order.crs = upTo || Math.max(0, ...lines.map(l => lineCourse(l, all)));   /* le service lancé : « RÉCLAME PLATS » */
+      if (following.length) order.following = kitchenItemsFromLines(following, all); if (typeof counterStampOrder === 'function') counterStampOrder(order); /* commentaire de la table */
       /* La suite est partie : l'annonce « à suivre » des bons précédents de
          cette table n'a plus rien à annoncer. */
-      if (firing) kdsOrders.forEach((o) => { if (o && o.following && String(o.table) === String(tableId)) delete o.following; });
+      if (firing || (courses && following.length)) kdsOrders.forEach((o) => { if (o && o.following && String(o.table) === String(tableId)) delete o.following; });   /* service par plats : la nouvelle annonce remplace l'ancienne */
       kdsOrders.push(order);
       if (tables[tableId] && !tables[tableId].orderNo) tableSettlement().project(tables[tableId], { orderNo: ticketNo(order) });
       lines.forEach((l) => { currentOrder().patchLine(l, { ["sent"]: true }); currentOrder().patchLine(l, {}, ["hold"]); currentOrder().patchLine(l, {}, ["committed"]); });
@@ -195,7 +195,7 @@
           server: order.server || '', delivery: order.delivery || undefined,
           course: order.course === 'suite' ? 'suite' : undefined,
           following: Array.isArray(order.following)
-            ? order.following.map(i => ({ name: i.n, qty: i.q })) : undefined,
+            ? order.following.map(i => (i.crs ? { name: i.n, qty: i.q, crs: i.crs, station: (i.stations && i.stations[0]) || undefined } : { name: i.n, qty: i.q })) : undefined,
           lines: (order.relayLines || (order.items || []).map(i => ({
             /* Le relais doit porter la phrase d'options, pas seulement les
                emojis. Une tablette KDS distante doit encore lire « Tomates ·
@@ -724,7 +724,7 @@
          est acceptée, pour qu'elle reste vraie même si la table change de main
          ensuite. */
       const sv = o.server ? ` <span class="kit-server">· ${kdsEsc(o.server)}</span>` : '';
-      return `<span class="kit-type dineIn">Table ${kdsEsc(o.table)}${o.course === 'suite' ? ' · ' + kkt('order.suite') : ''}${sv}</span>`;
+      return `<span class="kit-type dineIn">Table ${kdsEsc(o.table)}${o.course === 'suite' ? ' · ' + (courseKdsChip(o) || kkt('order.suite')) : ''}${sv}</span>`;
     }
 
     function kdsOrderInner(o, withEye) {
@@ -765,7 +765,7 @@
           <span class="kit-status">${isReady ? kkt(o.pickedUp ? 'order.served' : 'order.ready') : kkt(isNew ? 'order.new' : 'order.preparing')}</span>
         </div>
         ${o.service ? `<div class="kit-following">${o.service === 'surplace' ? 'Sur place' : 'À emporter'}</div>` : ''}<ul class="kit-items">${items}</ul>${o.comment ? `<div class="kit-item kit-comment"><span class="kit-inote">${KDS_SVG.note}<span>${kdsEsc(o.comment)}</span></span></div>` : ''}
-        ${Array.isArray(o.following) && o.following.length && !isReady ? `<div class="kit-following">À suivre · ${o.following.map(i => `${i.q}× ${kdsEsc(i.n)}`).join(', ')}</div>` : ''}
+        ${!isReady ? (courseKdsLegacy(o, dispatchTableUnsentToKitchen) || (Array.isArray(o.following) && o.following.length ? `<div class="kit-following">À suivre · ${o.following.map(i => `${i.q}× ${kdsEsc(i.n)}`).join(', ')}</div>` : '')) : ''}
         ${act}`;
     }
 
@@ -947,12 +947,12 @@
       else if (o.type === 'takeaway') source = { kind: 'takeaway', label: kkt('kds.source.takeaway') };
       else {
         source = { kind: 'table', label: kkt('kds.source.table', { table: String(o.table == null ? '' : o.table) }) };
-        if (o.course === 'suite') chips.push(kkt('kds.suite'));
+        if (o.course === 'suite') chips.push((typeof courseKdsChip === 'function' && courseKdsChip(o)) || kkt('kds.suite'));
         if (o.server) chips.push(String(o.server));
       } if (o.service) { const svc = o.service === 'surplace' ? 'Sur place' : 'À emporter'; if (source.kind === 'takeaway') source.label = svc; else chips.unshift(svc); }   /* la réponse donnée au paiement remplace « À emporter » au lieu de s'y ajouter */ if (o.pager && typeof mallPagerLabel === 'function') chips.unshift(mallPagerLabel(o.pager)); /* demandé à l'encaissement, bipeur (counter-flow.js) */
-      const tk = { id: String(o.num), number: ticketNo(o), minutes: Math.floor(kdsElapsed(o) / 60), source, chips, items }; if (o.comment) tk.note = String(o.comment); /* allergies, demandes */
+      const tk = { id: String(o.num), number: ticketNo(o), minutes: Math.floor(kdsElapsed(o) / 60), source, chips, items }; if (o.comment) tk.note = String(o.comment); /* allergies, demandes */ if (typeof courseKdsWaiting === 'function') tk.waiting = courseKdsWaiting(o); /* service par plats : « Lancer les plats », aussi sur un bon prêt */
       if (lane === 'pass') { tk.doneAt = o.readyAt || ''; tk.serve = false; tk.recall = !o.pickedUp; }
-      else if (Array.isArray(o.following) && o.following.length) {
+      else if (Array.isArray(o.following) && o.following.length && !tk.waiting) {
         tk.following = kkt('kds.following', { items: o.following.map(i => `${i.q}× ${i.n}`).join(', ') });
       }
       return tk;
@@ -970,7 +970,7 @@
       const num = Number(id);
       if (action === 'start') kdsAccept(num);
       else if (action === 'ready') kdsReady(num);
-      else if (action === 'recall') kdsRecall(num);
+      else if (action === 'recall') kdsRecall(num); else if (action === 'fire') kdsFireCourse(kdsOrders.find(x => x.num === num), value && value.item, dispatchTableUnsentToKitchen);
       else if (action === 'recipe') {
         const o = kdsOrders.find(x => x.num === num);
         const item = o && value && value.item != null ? kdsEnsureFormulaParents(o)[value.item] : null;
@@ -1324,13 +1324,13 @@
           createdAt: jobAt.getTime(),
           station: sid,
           payload: {
-            title: ((options && options.voided) ? 'ANNULÉ · ' : order.course === 'suite' ? 'SUITE · ' : '') + String(names[sid] || 'Cuisine').toUpperCase(),
+            title: ((options && options.voided) ? 'ANNULÉ · ' : order.course === 'suite' ? ((typeof courseTicketPrefix === 'function' && courseTicketPrefix(order)) || 'SUITE · ') : '') + String(names[sid] || 'Cuisine').toUpperCase(),
             station: sid,
             table: (typeof dlvTicketHead === 'function' && dlvTicketHead(order)) || tableLabel,
             order: order.opNum != null ? '#' + order.opNum : order.num != null ? '#' + order.num : '', time: time,
             items: byStation.get(sid), ...(typeof counterTicketFields === 'function' ? counterTicketFields(order) : {}),
             following: (!(options && options.voided) && Array.isArray(order.following) && order.following.length)
-              ? kitchenPaperItems(order.following, sid, fallback).map(i => ({ qty: i.qty, name: i.name }))
+              ? (typeof courseFollowingPaper === 'function' ? courseFollowingPaper(order.following, sid, fallback, kitchenPaperItems) : kitchenPaperItems(order.following, sid, fallback).map(i => ({ qty: i.qty, name: i.name })))
               : undefined,
           },
         }));
@@ -1391,19 +1391,19 @@
       return order;
     }
 
-    function sendToKitchen() {
-      if (mode === 'order' && selectedId) {
+    function sendToKitchen(course) {   /* course : un service à réclamer (addition 2027, caisse/courses.js) ; un clic passe un événement */
+      if (mode === 'order' && selectedId && typeof course !== 'number') {
         validateOrder(selectedId);
         return;
       }
-      if (mode === 'salle' && selectedId) {
+      if ((mode === 'salle' || typeof course === 'number') && selectedId) {
         /* Rien de neuf, mais une suite qui attend : ce bouton s'appelle alors
            « Envoyer la suite » et c'est elle qu'il lance. */
-        const suite = tableSuiteOnly(selectedId);
+        const suite = typeof course === 'number' || tableSuiteOnly(selectedId);
         const held = suite ? tableHeldQty(selectedId) : 0;
-        const sent = dispatchTableUnsentToKitchen(selectedId, false, suite);
+        const next = typeof course === 'number' ? course : suite && courseMenuOn() ? courseNextWaiting(selectedId) : 0, sent = dispatchTableUnsentToKitchen(selectedId, false, next || suite);   /* service par plats (caisse/courses.js) : le prochain service seulement */
         const count = sent.remote + (sent.local ? 1 : 0);
-        if (suite && sent.local) toast(`Suite envoyée en cuisine · table ${selectedId} · ${held} article${held > 1 ? 's' : ''}`);
+        if (next && sent.local) toast(courseTr(`Table ${selectedId} · ${courseName(next).toLowerCase()} réclamé${next === 1 ? 'es' : 's'} en cuisine · ${courseSentQty(sent, held)} article${courseSentQty(sent, held) > 1 ? 's' : ''}`)); else if (suite && sent.local) toast(`Suite envoyée en cuisine · table ${selectedId} · ${held} article${held > 1 ? 's' : ''}`);
         else if (count) toast(`${count} commande${count > 1 ? 's' : ''} envoyée${count > 1 ? 's' : ''} en cuisine`);
         else toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Rien de neuf à envoyer'));
         renderRightPanel(selectedId);
@@ -2106,7 +2106,7 @@
       const remote = dispatchPendingOrderProAtTable(tableId, paid);
       /* Payé : tout part, y compris « à suivre ». Un plat encaissé ne doit
          jamais rester sur une addition sans bon de cuisine. */
-      const local = sendTableToKitchen(tableId, (paid === true || fire === true) ? { fire: true } : null);
+      const local = sendTableToKitchen(tableId, (paid === true || fire === true) ? { fire: true } : (Number(fire) > 0 ? { fire: true, upTo: Number(fire) } : null));   /* service par plats : `fire` peut nommer le service réclamé (2 = les plats) */
       return { remote, local };
     }
 
@@ -2444,7 +2444,7 @@
     }
 
     function opIngest(o) {
-      if (!o || !o.id) return;
+      if (!o || !o.id) return; if (typeof courseFireRequests === 'function') courseFireRequests(o, dispatchTableUnsentToKitchen);   /* le chef a lancé un service (caisse/courses.js) */
       const opKdsItem = (l) => {
         const formulaTag = l.kind === 'formula-part' ? (l.formulaName ? `${l.formulaName}${l.slotLabel ? ' · ' + l.slotLabel : ''}` : (l.slotLabel || 'Formule')) : '';
         const formulaNote = formulaTag ? `[${formulaTag}]` : '';
@@ -2622,7 +2622,7 @@
           pickedUpAt: o.status === 'served' ? vrapHandoverTime(vrapHandoverTimestamp(o.served_ts)) : null,
           total: o.total || 0,
         };
-        if (typeof counterFromQueue === 'function') counterFromQueue(t, o.lines); kdsOrders.push(t); /* commentaire et service d'un autre écran */
+        if (typeof counterFromQueue === 'function') counterFromQueue(t, o.lines); if (typeof courseFromQueue === 'function') courseFromQueue(t, o, kdsStationForName); kdsOrders.push(t); /* commentaire et service d'un autre écran */
         opTickets.set(o.id, t);
         /* Un seul poste, choisi comme hub d'impression, reçoit les bons saisis
            sur le téléphone serveur, une autre caisse ou OrderPro. Les bons en
@@ -2642,7 +2642,7 @@
         /* Après un rechargement, un ancien instantané peut ne pas avoir gardé
            la provenance. La file serveur la rend : on restaure donc le préfixe
            exact sans recréer le ticket. */
-        known.opChannel = o.channel || known.opChannel || 'kiwi';
+        known.opChannel = o.channel || known.opChannel || 'kiwi'; if (typeof courseFromQueue === 'function' && known.opChannel !== 'caisse') courseFromQueue(known, o, kdsStationForName);   /* son annonce suit la file */
         /* Recovery is as important as the first POST response. A reload,
            transient network failure or queued retry can make the poll the
            first place this till learns the permanent number. Never leave the

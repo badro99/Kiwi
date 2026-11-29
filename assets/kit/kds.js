@@ -114,6 +114,16 @@
         }).join('') + '</ul>' + (tk.note ? '<p class="nt k-body">' + icon('warning', 32) + '<span>' + esc(tk.note) + '</span></p>' : '') +
           (tk.following ? '<p class="k-callout fl">' + esc(tk.following) + '</p>' : '');
       }
+      /* Service par plats (tk.waiting, page side): each course still waiting
+         behind this ticket, greyed, with the chef's « Lancer » (emits fire,
+         item = the course). Shown on a ready ticket too: that is when the chef
+         calls the next course. asked (or requested, its word in fire): the
+         button gives way to that word. */
+      var wait = (tk.waiting || []).map(function (w) {
+        return '<div class="wt"><p class="k-callout wl">' + esc(w.label) + '</p><p class="k-callout k-ink2 wi">' + esc(w.items) + '</p>' +
+          (w.asked || w.requested ? '<p class="k-foot k-ink2 wa">' + icon('timer', 20) + esc(w.asked || w.fire) + '</p>'
+            : C.button.render({ variant: 'secondary', size: 'K', full: true, label: w.fire, id: 'fc-' + tk.id + '-' + w.crs, attrs: ' data-w="fire" data-i="' + esc(w.crs) + '"' })) + '</div>';
+      }).join('');
       var va = tk.voidAlert;
       var voidBlock = va ? '<div class="va" role="alert"><p class="k-body vt">' + icon('warning', 32) + '<span>' + esc(va.text) + '</span></p><div class="vb">' +
         C.button.render({ variant: 'danger', size: 'K', full: true, label: t('kds.void.accept'), id: 'va-' + tk.id, attrs: ' data-w="void-accept"', loading: !!va.busy }) +
@@ -135,7 +145,7 @@
       return '<article class="tk ' + tone + (tk.recalled ? ' rc' : '') + (ready ? ' rd' : '') + (compressed ? ' cp' : '') + '" data-t="' + esc(tk.id) + '" aria-label="' + esc(t('kds.announce', { n: tk.number, source: src.label || '' })) + '">' +
         '<header class="th"><div class="r1"><span class="' + (ready ? 'k-title' : 'k-display') + ' k-num no">' + esc(tk.number) + '</span>' + clock + '</div>' +
         '<div class="r2"><span class="src k-callout">' + srcIcon + esc(src.label || '') + '</span>' + chips + done + '<span class="swp">' + this.stateWord(tone) + '</span></div></header>' +
-        sync + body + voidBlock + '<footer class="tf">' + foot + '</footer></article>';
+        sync + body + wait + voidBlock + '<footer class="tf">' + foot + '</footer></article>';
     },
     render: function () {
       var list = this.tickets || [];
@@ -248,6 +258,7 @@
       '.vd .n{text-decoration:line-through;color:var(--k-ink-3)}.vw{color:var(--k-danger)}' +
       '.nt,.vt{display:flex;gap:8px;align-items:flex-start;margin:0 12px 8px;padding:8px;border-radius:var(--k-r-1);background-color:var(--k-warning-tint);color:var(--k-ink-1);font-weight:var(--k-fw-body-strong)}' +
       '.fl{margin:0 12px 8px;color:var(--k-ink-2)}' +
+      '.wt{margin:0 12px 8px;padding:8px;border-radius:var(--k-r-1);background-color:var(--k-surface-2);display:flex;flex-direction:column;gap:4px}.wl{margin:0;font-weight:var(--k-fw-callout-strong);color:var(--k-ink-2)}.wi{margin:0 0 4px;overflow-wrap:anywhere}.wa{display:flex;align-items:center;gap:6px;margin:0}' +
       '.va{margin:0 12px 8px;padding:0 0 8px;border-radius:var(--k-r-2);box-shadow:inset 0 0 0 2px var(--k-danger-solid)}.va .vt{margin:0 0 8px;background-color:var(--k-danger-tint)}.vb{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 8px}' +
       '.us{display:flex;align-items:center;gap:6px;margin:8px 12px 0;color:var(--k-ink-2)}' +
       '.cmp{margin:0;padding:4px 12px}.tf{display:flex;flex-direction:column;gap:4px;padding:12px}.tf>.k-btnw:not(.k-btnw--full){align-self:center}.er{margin:0 0 8px;color:var(--k-danger)}' +

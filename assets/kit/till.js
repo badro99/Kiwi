@@ -245,6 +245,11 @@
                  (.offer {on, label, tag, was}) ; l'article reste une ligne de
                  vente à 0, le stock et le journal suivent côté page. */
               (b.plain || !l.offer ? '' : C.button.render({ label: l.offer.label || '', size: 'S', id: 'of-' + l.id, attrs: ' data-w="offer" aria-pressed="' + (l.offer.on ? 'true' : 'false') + '"' })) +
+              /* Service par plats: the page gives .course {n, choices:[{n, label}]}
+                 on a line not yet sent; a tap emits k.bill.course (anchor data-n). */
+              (b.plain || !l.course ? '' : (l.course.choices || []).map(function (c) {
+                return C.button.render({ label: c.label, size: 'S', id: 'cr-' + l.id + '-' + c.n, attrs: ' data-w="course" data-n="' + esc(c.n) + '" aria-pressed="' + (c.n === l.course.n ? 'true' : 'false') + '"' });
+              }).join('')) +
               C.button.render({ label: t(l.sent ? 'bill.void' : 'bill.remove'), variant: 'tonal-danger', size: 'S', id: 'rm-' + l.id, attrs: ' data-w="' + (l.sent ? 'void' : 'remove') + '"' }) +
               '</div></div>';
           }
@@ -263,7 +268,15 @@
               ? '<span class="k-body k-num pr of" data-k-part><s>' + numHtml(money(l.offer.was || 0)) + '</s> ' + esc(l.offer.tag || '') + '</span>'
               : '<span class="k-body k-num pr" data-k-part>' + numHtml(money(l.price)) + '</span>') + '</div>' + ex + '</li>';
         };
-        body = b.plain ? '<ul class="ls">' + lines.map(row).join('') + '</ul>' : (unsent.length ? '<p class="k-foot gh ns">' + th('bill.not_sent', { n: unsent.length }) + '</p><ul class="ls">' + unsent.map(row).join('') + '</ul>' : '') +
+        /* Service par plats (b.courses from the page: [{n, label, state, uids, fire}]):
+           the lines grouped by course, each with its state, and the next
+           waiting course's « Réclamer » (k.bill.course-fire, anchor data-n). */
+        var byCourse = !b.plain && Array.isArray(b.courses) && b.courses.length ? b.courses.map(function (c) {
+          var mine = lines.filter(function (l) { return (c.uids || []).indexOf(l.id) >= 0; });
+          return mine.length ? '<p class="k-foot gh' + (c.state && c.fire ? ' ns' : '') + '">' + esc(c.label) + (c.state ? ' · ' + esc(c.state) : '') + '</p><ul class="ls">' + mine.map(row).join('') + '</ul>' +
+            (c.fire ? '<div class="cf">' + C.button.render({ label: c.fire, icon: 'send', size: 'S', id: 'cf-' + c.n, attrs: ' data-w="course-fire" data-n="' + esc(c.n) + '"', disabled: paying }) + '</div>' : '') : '';
+        }).join('') : '';
+        body = byCourse ? byCourse : b.plain ? '<ul class="ls">' + lines.map(row).join('') + '</ul>' : (unsent.length ? '<p class="k-foot gh ns">' + th('bill.not_sent', { n: unsent.length }) + '</p><ul class="ls">' + unsent.map(row).join('') + '</ul>' : '') +
           (sent.length ? '<p class="k-foot k-ink2 gh">' + th('bill.sent_at', { time: (sent[0] && sent[0].sentAt) || '' }) + '</p><ul class="ls">' + sent.map(row).join('') + '</ul>' : '');
       }
       /* The host's order comment for the kitchen (allergies, special requests),
@@ -275,9 +288,11 @@
           C.button.render({ label: cmt.text ? (cmt.edit || '') : (cmt.add || ''), size: 'S', id: 'cm', attrs: ' data-w="comment"', disabled: paying }) + '</div>';
       }
       var part = function (p) { return p && cents(p.amount) ? '<div class="pt k-body" data-k-part><span class="k-ink2">' + esc(p.label) + '</span><span class="k-num">' + numHtml(K.fmt() ? K.fmt().signedMoney(p.amount, 2) : p.amount) + '</span></div>' : ''; };
-      var sendFirst = unsent.length && !b.sendOnPay && !b.plain;
+      /* sendCount: what « Envoyer » really sends when the page holds courses back. */
+      var nSend = b.sendCount != null ? b.sendCount : unsent.length;
+      var sendFirst = nSend && !b.sendOnPay && !b.plain;
       var primary = sendFirst
-        ? C.button.render({ variant: 'primary', size: 'L', full: true, label: t('bill.send', { n: unsent.length }), id: 'pri', attrs: ' data-w="send"', disabled: paying })
+        ? C.button.render({ variant: 'primary', size: 'L', full: true, label: t('bill.send', { n: nSend }), id: 'pri', attrs: ' data-w="send"', disabled: paying })
         : C.button.render({ variant: 'primary', size: 'L', full: true, label: t('bill.take_payment', { amount: money(b.total || 0) }), id: 'pri', attrs: ' data-w="pay"', disabled: !lines.length || paying });
       /* client.act: the loyalty card's own gesture beside the row, 'scan' (read
          the customer's card with the camera) or 'card' (give the attached
@@ -316,7 +331,7 @@
       '.hd{display:flex;align-items:flex-start;gap:8px;padding:24px 24px 8px}.ht{flex:1;min-width:0}.ti,.mt{margin:0}' +
       '.bd{flex:1;overflow-y:auto;padding-inline:24px}' +
       '.gh{margin:16px 0 4px;font-weight:var(--k-fw-footnote-strong)}.gh.ns{color:var(--k-accent-ink)}' +
-      '.ls{list-style:none;margin:0;padding:0}' +
+      '.ls{list-style:none;margin:0;padding:0}.cf{margin:8px 0 4px}' +
       '.cm{margin:12px 0 16px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}.cml,.cmt{margin:0}.cmt{font-weight:var(--k-fw-callout-strong);white-space:pre-wrap;overflow-wrap:anywhere}' +
       '.ln{min-height:56px;padding-block:8px;display:flex;flex-direction:column;justify-content:center;box-shadow:inset 0 -1px 0 var(--k-line);border-radius:var(--k-r-1)}' +
       '.ln.on{background-color:var(--k-select)}' +

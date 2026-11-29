@@ -159,6 +159,7 @@
      qu'un opérateur n'a pas écrit expenses: true pour ce commerçant. */
   function optInOff(key) {
     if (key === 'expenses') return !(cfg.features && cfg.features.expenses === true);
+    if (key === 'courseMenu') return !(cfg.features && cfg.features.courseMenu === true);   /* service par plats, God mode, éteint par défaut */
     return key === 'weborders' && !(cfg.features && cfg.features.commerce === true);
   }
   /* « Chèques et effets » tient le portefeuille marocain (LCN, banques du
@@ -538,6 +539,8 @@
    * background tab paints no frames, and the module would be back on screen the
    * moment the merchant looked at it. */
   var mo = null, moQueued = false;
+  /* A modal drawn after boot (the Menu category's « Service », courseMenu) asks for its data-feature nodes to be applied now. */
+  document.addEventListener('kiwi-feature-nodes', function () { applyFeatures(); });
   function watchLateNodes() {
     if (!appliedOff.length) {
       if (mo) { mo.disconnect(); mo = null; }

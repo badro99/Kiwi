@@ -5139,7 +5139,7 @@
       margin: 0 15px 12px; padding: 6px 9px; border-radius: 8px;
       border: 1px dashed var(--line); color: var(--ink-2);
       font-size: 12px; font-weight: 600; line-height: 1.4;
-    }
+    } .kit-course-wait { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .kit-course-wait button { flex: none; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--forest); background: transparent; color: var(--forest); font: inherit; cursor: pointer; } .kit-course-wait button:disabled { opacity: .5; } /* service par plats, caisse/courses.js */
     /* Client & fidélité sur la note · une seule ligne, discrète tant qu'elle est
        vide, marquée à l'atlas dès qu'un client est attaché. */
     .rp-client { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1.5px dashed var(--line); background: transparent; color: var(--ink-2); font-family: var(--sans); font-size: 13px; font-weight: 500; cursor: pointer; text-align: start; transition: background 140ms, border-color 140ms, color 140ms; }

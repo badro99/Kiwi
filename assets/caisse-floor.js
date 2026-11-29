@@ -1062,7 +1062,7 @@
       const heldQty = tableHeldQty(id);
       if (kitchenBtnLabel) kitchenBtnLabel.textContent = (tableOrders[id] || []).some(l => l && l.orderProPending)
         ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Accepter · envoyer en cuisine')
-        : tableSuiteOnly(id) ? `Envoyer la suite · ${heldQty}` : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Envoyer en cuisine');
+        : tableSuiteOnly(id) ? tableSuiteLabel(id, heldQty) : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Envoyer en cuisine');
       /* La seule porte de retour vers le menu depuis une addition ouverte. Elle
          n'existe qu'en salle, et pas sur une table déjà encaissée · on ne
          rouvre pas une note soldée, on rouvre une mesa. */
@@ -2056,7 +2056,7 @@
       const heldQty = order.filter(l => l.kind !== 'formula-part' && lineHeld(l, order)).reduce((s, l) => s + l.qty, 0);
       const fresh = order.filter(l => !l.sent && !lineHeld(l, order)).reduce((s, l) => s + l.qty, 0);
       const sentQty = order.filter(l => l.sent).reduce((s, l) => s + l.qty, 0);
-      const heldTxt = heldQty > 0 ? ` · ${heldQty} à suivre` : '';
+      const heldTxt = heldQty > 0 ? ` · ${heldQty} ${courseMenuOn() ? 'en attente' : 'à suivre'}` : '';
       const orderProPendingQty = order.filter(l => l.orderProPending).reduce((s, l) => s + l.qty, 0);
       const sub = $('#rp-substatus');
       sub.dataset.flag = 'ka-yaklo';
@@ -2100,7 +2100,7 @@
                 value="${kdsEsc(l.note || '')}" placeholder="Note cuisine, ex. bien chaud, sans oignon"
                 aria-label="Note cuisine, ${kdsEsc(l.name)}" />
               ${l.kind === 'formula-part' ? (lineHeld(l, order) ? '<span class="rp-hold-mark">À suivre</span>' : '') : `<button type="button" class="rp-hold${l.hold ? ' is-on' : ''}" data-hold-uid="${l.uid}"
-                aria-pressed="${l.hold ? 'true' : 'false'}" title="Garder ce plat pour la suite : il part en cuisine au prochain « Envoyer la suite »">À suivre</button>`}
+                aria-pressed="${l.hold ? 'true' : 'false'}" title="${courseMenuOn() ? 'Service : touchez pour passer aux entrées, plats, desserts ou sans service' : 'Garder ce plat pour la suite : il part en cuisine au prochain « Envoyer la suite »'}">${courseMenuOn() ? courseName(lineCourse(l, order)) : 'À suivre'}</button>`}
             </div>
           </div>`).join('') + pairSuggestHtml(order, 'table:' + tableId);
       }

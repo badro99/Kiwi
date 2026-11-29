@@ -265,7 +265,7 @@
     }
 
     function opIngest(o) {
-      if (!o || !o.id) return;
+      if (!o || !o.id) return; if (typeof courseFireRequests === 'function') courseFireRequests(o, dispatchTableUnsentToKitchen);   /* le chef a lancé un service (caisse/courses.js) */
       const opKdsItem = (l) => {
         const formulaTag = l.kind === 'formula-part' ? (l.formulaName ? `${l.formulaName}${l.slotLabel ? ' · ' + l.slotLabel : ''}` : (l.slotLabel || 'Formule')) : '';
         const formulaNote = formulaTag ? `[${formulaTag}]` : '';
@@ -443,7 +443,7 @@
           pickedUpAt: o.status === 'served' ? vrapHandoverTime(vrapHandoverTimestamp(o.served_ts)) : null,
           total: o.total || 0,
         };
-        if (typeof counterFromQueue === 'function') counterFromQueue(t, o.lines); kdsOrders.push(t); /* commentaire et service d'un autre écran */
+        if (typeof counterFromQueue === 'function') counterFromQueue(t, o.lines); if (typeof courseFromQueue === 'function') courseFromQueue(t, o, kdsStationForName); kdsOrders.push(t); /* commentaire et service d'un autre écran */
         opTickets.set(o.id, t);
         /* Un seul poste, choisi comme hub d'impression, reçoit les bons saisis
            sur le téléphone serveur, une autre caisse ou OrderPro. Les bons en
@@ -463,7 +463,7 @@
         /* Après un rechargement, un ancien instantané peut ne pas avoir gardé
            la provenance. La file serveur la rend : on restaure donc le préfixe
            exact sans recréer le ticket. */
-        known.opChannel = o.channel || known.opChannel || 'kiwi';
+        known.opChannel = o.channel || known.opChannel || 'kiwi'; if (typeof courseFromQueue === 'function' && known.opChannel !== 'caisse') courseFromQueue(known, o, kdsStationForName);   /* son annonce suit la file */
         /* Recovery is as important as the first POST response. A reload,
            transient network failure or queued retry can make the poll the
            first place this till learns the permanent number. Never leave the

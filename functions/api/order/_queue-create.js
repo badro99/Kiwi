@@ -6,6 +6,7 @@
 import { json, isTillFor } from '../../auth/_lib.js';
 import { startOfDay, nextOrderNumber, normTable, priceOrder, SESSION_ID } from './_lib.js';
 import { recordOrderCourse } from './_course.js';
+import { cleanCrs, announceFollowing, clearFollowing } from './_queue-courses.js';
 import { merchantZone } from '../_business-day.js';
 import { deferCourse, ORDER_ID, storedOrderLines, MAX_LINES, ensureServiceTableSession } from './_queue-shared.js';
 
@@ -95,6 +96,19 @@ export async function createFloorTicket(ctx) {
       }, 409);
     }
     if (!priced.lines.length) return json({ error: 'empty-order' }, 400);
+    /* Service par plats (courseMenu) : le téléphone du serveur dit le service
+       de chaque ligne, et une réclame (« suite ») le dit du bon entier. La
+       carte fixe le prix, pas le service : on le recopie de la saisie. */
+    const floorSuite = b.course === 'suite';
+    priced.lines.forEach((line, i) => {
+      const raw = rawLines.find((r) => r && line.uid && String(r.uid || '') === String(line.uid))
+        || rawLines.find((r) => r && String(r.id || '') === String(line.id || '') && String(r.lineId || '') === String(line.lineId || ''))
+        || null;
+      const crs = cleanCrs(raw && raw.crs);
+      if (crs) line.crs = crs;
+      if (floorSuite) line.course = 'suite';
+    });
+    const floorFollowing = mode === 'table' ? cleanFollowing(b.following) : [];
     const total = priced.total;
     if (total <= 0 || total > MAX_TOTAL) return json({ error: 'bad-total' }, 400);
 
@@ -148,6 +162,7 @@ export async function createFloorTicket(ctx) {
      * « Lancer ». Sans clé, la cuisine sortait deux fois le même plat. */
     const id = 'ord-' + now.toString(36) + '-' + crypto.randomUUID().slice(0, 8);
     const linesJson = JSON.stringify(priced.lines);
+    await announceFollowing(env, merchant, table, id, floorFollowing, now);
     const status = (await serveurValidationOn(env, merchant)) ? 'pending' : 'accepted';   // jamais une saisie : deux valeurs fixes
     let orderNumber;
     try { orderNumber = await nextOrderNumber(env, merchant, now); }
@@ -205,6 +220,7 @@ export async function createFloorTicket(ctx) {
     }
 
     if (!row) return json({ error: 'stale-table-visit', retry: true }, 409);
+    if ((floorSuite || floorFollowing.length) && mode === 'table') await clearFollowing(env, merchant, table, id, now);
     if (status === 'accepted') deferCourse(context, recordOrderCourse(env, {
       merchant, orderId: id, orderNumber: (row && row.number) || 1,
       acceptedAt: now, sentAt: now,
@@ -267,6 +283,7 @@ function cleanLines(raw) {
     if (l.uid) line.uid = String(l.uid).slice(0, 60);
     if (l.id) line.id = String(l.id).slice(0, 60);
     if (l.course === 'suite') line.course = 'suite';
+    { const crs = Math.round(Number(l.crs)); if (crs >= 1 && crs <= 3) line.crs = crs; }   /* service par plats : 1 entrées, 2 plats, 3 desserts (même borne que cleanCrs, recopiée : cette fonction se teste seule) */
     /* Le commentaire de la commande et « sur place / à emporter » voyagent sur
        sa première ligne (assets/caisse/counter-flow.js) : sans nouvelle colonne. */
     if (l.orderNote) line.orderNote = String(l.orderNote).slice(0, 200);
@@ -295,7 +312,12 @@ function cleanFollowing(raw) {
   for (const it of raw.slice(0, MAX_FOLLOWING)) {
     const name = String((it && it.name) || '').trim().slice(0, 80);
     if (!name) continue;
-    out.push({ name, qty: Math.min(MAX_QTY, Math.max(1, Math.round(Number(it.qty) || 1))) });
+    const item = { name, qty: Math.min(MAX_QTY, Math.max(1, Math.round(Number(it.qty) || 1))) };
+    /* Service par plats : le service annoncé et son poste (le bon papier d'un
+       autre comptoir range l'annonce par poste). */
+    { const crs = Math.round(Number(it.crs)); if (crs >= 1 && crs <= 3) item.crs = crs; }
+    if (it.station) item.station = String(it.station).slice(0, 40);
+    out.push(item);
   }
   return out;
 }
@@ -420,7 +442,9 @@ export async function createTicket(context, env, merchant, c, now) {
   /* L'annonce s'écrit AVANT le bon : la cuisine sonde par `updated_ts`, et un
    * bon lu avant son annonce ne serait jamais relu. Une annonce dont le bon
    * échoue ensuite reste orpheline, sans effet : rien ne la lit sans son bon. */
-  let following = mode === 'table' && !course ? cleanFollowing(c.following) : [];
+  /* Une réclame (« suite ») du service par plats annonce encore ce qui reste
+   * (les desserts derrière les plats) ; la suite d'avant n'envoyait rien. */
+  let following = mode === 'table' && (!course || lines.some((l) => l.crs)) ? cleanFollowing(c.following) : [];
   /* Un bon d'entrée rejoué APRÈS sa suite (le relais de secours rejoue dans le
    * désordre) ne doit pas écrire une annonce que plus rien n'éteindra. */
   if (following.length && await suiteAlreadySent(env, merchant, table, id, now)) following = [];
@@ -499,7 +523,9 @@ export async function createTicket(context, env, merchant, c, now) {
 
   if (!row) return json({ error: 'stale-table-visit', retry: true }, 409);
   /* La suite est partie : les annonces de cette table n'ont plus rien à dire. */
-  if (course && table) {
+  /* Service par plats : une nouvelle annonce remplace aussi les précédentes
+   * (deux envois du premier service ne montrent pas deux fois les plats). */
+  if ((course || (following.length && lines.some((l) => l.crs))) && table) {
     try {
       await env.DB.prepare(
         `UPDATE order_following SET cleared_ts = ?

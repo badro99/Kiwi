@@ -182,7 +182,7 @@
       const heldQty = tableHeldQty(id);
       if (kitchenBtnLabel) kitchenBtnLabel.textContent = (tableOrders[id] || []).some(l => l && l.orderProPending)
         ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Accepter · envoyer en cuisine')
-        : tableSuiteOnly(id) ? `Envoyer la suite · ${heldQty}` : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Envoyer en cuisine');
+        : tableSuiteOnly(id) ? tableSuiteLabel(id, heldQty) : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Envoyer en cuisine');
       /* La seule porte de retour vers le menu depuis une addition ouverte. Elle
          n'existe qu'en salle, et pas sur une table déjà encaissée · on ne
          rouvre pas une note soldée, on rouvre une mesa. */

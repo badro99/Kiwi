@@ -92,7 +92,7 @@
       const remote = dispatchPendingOrderProAtTable(tableId, paid);
       /* Payé : tout part, y compris « à suivre ». Un plat encaissé ne doit
          jamais rester sur une addition sans bon de cuisine. */
-      const local = sendTableToKitchen(tableId, (paid === true || fire === true) ? { fire: true } : null);
+      const local = sendTableToKitchen(tableId, (paid === true || fire === true) ? { fire: true } : (Number(fire) > 0 ? { fire: true, upTo: Number(fire) } : null));   /* service par plats : `fire` peut nommer le service réclamé (2 = les plats) */
       return { remote, local };
     }
 

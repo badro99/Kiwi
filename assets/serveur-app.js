@@ -939,7 +939,7 @@
       order.forEach((l) => { if (Math.max(0, (+l.qty || 0) - (+l.sentQty || 0)) > 0) awaiting++; });
       order.forEach((l, lineIndex) => {
         const dq = Math.max(0, (+l.qty || 0) - (+l.sentQty || 0));
-        if (!dq) return;
+        if (!dq || svCourseAsk('held', { tableId, l, all: order })) return;   /* service par plats : un plat d'un service plus tardif attend (serveur-courses.js) */
         /* Une ligne sans `id` ne peut pas être tarifée par le serveur (le prix
          * vient de la carte publiée, jamais de la tablette) : elle était
          * SILENCIEUSEMENT sautée. Elle ne partait pas en cuisine, et le lot
@@ -976,7 +976,7 @@
         if (l.slotLabel) linePayload.slotLabel = l.slotLabel;
         if (l.formulaSlotId) linePayload.formulaSlotId = l.formulaSlotId;
         if (l.lineId) linePayload.lineId = l.lineId;
-        delta.push(linePayload);
+        svCourseAsk('line', { payload: linePayload, l, all: order }); delta.push(linePayload);
       });
       if (!pending && delta.length) {
         pending = {
@@ -984,7 +984,7 @@
           lines: delta.map((line) => ({ ...line })),
           baseSentQty: Object.fromEntries(delta.map((line) => [line.uid, Math.max(0, Number(
             (order.find((local) => local && local.uid === line.uid) || {}).sentQty || 0))])),
-          createdAt: Date.now(),
+          createdAt: Date.now(), ...(svCourseAsk('pending', { tableId }) || {}),
         };
         svWritePending(tableId, pending);
       }
@@ -1019,7 +1019,7 @@
         credentials: 'same-origin',
         body: JSON.stringify({
           merchant: slug, create: true, mode: 'table', table: tableId,
-          lines: pending.lines, ref: pending.ref, server: activeRole.fullName || activeRole.name || '',
+          lines: pending.lines, ref: pending.ref, server: activeRole.fullName || activeRole.name || '', ...(pending.course ? { course: pending.course } : {}), ...(pending.following ? { following: pending.following } : {}),
           expectedSession: serviceTableSessions.get(tableId) || '',
           // Appending an independent ticket depends on the visit identity,
           // not seen_ts: every guest phone refreshes that heartbeat.
@@ -1070,7 +1070,7 @@
               }),
               replayed: !!j.replayed, awaitingTill: j.status === 'pending',   // la caisse valide d'abord (features.serveurValidation)
             };
-            const remaining = currentOrder.some((line) => Math.max(0, (+line.qty || 0) - (+line.sentQty || 0)) > 0);
+            const remaining = currentOrder.some((line) => Math.max(0, (+line.qty || 0) - (+line.sentQty || 0)) > 0 && !svCourseAsk('held', { tableId, l: line, all: currentOrder }));
             if (!remaining) return result;
             return svSendOrderBatch(tableId).then((nextResult) => nextResult.ok ? result : nextResult);
           }
@@ -1127,7 +1127,7 @@
     /* tableOrders is the editable store — populated lazily on first open */
     const tableOrders = {};
     /* Tables with unsent changes (need "Lancer la commande" to send to terminals) */
-    const dirtyOrders = new Set();
+    const dirtyOrders = new Set(); /* Service par plats (assets/serveur-courses.js, chargé à la demande) : on lui demande par un événement synchrone, sans global partagé. Absent ou éteint, la réponse est undefined et rien ne change. */ const svCourseAsk = (op, d) => { const ev = new CustomEvent('kiwi-serveur-course', { detail: { op, ...d } }); try { document.dispatchEvent(ev); } catch (_) {} return ev.detail.out; };
     const serviceDraftTimers = new Map();
     function markDirty(tableId) {
       if (!tableId) return;
@@ -2158,12 +2158,12 @@
           return;
         }
         const pending = (tableOrders[activeTableId] || []).some((line) =>
-          Math.max(0, Number(line.qty) || 0) > Math.max(0, Number(line.sentQty) || 0));
+          Math.max(0, Number(line.qty) || 0) > Math.max(0, Number(line.sentQty) || 0) && !svCourseAsk('held', { tableId: activeTableId, l: line, all: tableOrders[activeTableId] }));
         if (pending || dirtyOrders.has(activeTableId)) {
           toast(employeePick(`Table ${activeTableId} · envoyez d'abord la commande en cuisine`, `Table ${activeTableId} · send the order to the kitchen first`, `الطاولة ${activeTableId} · أرسل الطلب إلى المطبخ أولاً`), 4800);
           return;
         }
-        openPayChoice(activeTableId);
+        if (svCourseAsk('fire-all', { tableId: activeTableId, action: 'pay' })) return; openPayChoice(activeTableId);   /* encaisser lance d'abord ce qui attend */
       } else if (action === 'print-bill') {
         /* Le téléphone n'a pas d'imprimante : il demande à la caisse hub
            d'impression de sortir l'addition de cette table. Ce bouton
@@ -2171,8 +2171,8 @@
         const id = activeTableId;
         if (SV_DEMO) { toast(employeePick(`Table ${id} · addition envoyée à la caisse`, `Table ${id} · bill sent to the till`, `الطاولة ${id} · أُرسل الحساب إلى الصندوق`)); return; }
         const unsent = (tableOrders[id] || []).some((line) =>
-          Math.max(0, Number(line.qty) || 0) > Math.max(0, Number(line.sentQty) || 0));
-        if (unsent || dirtyOrders.has(id)) {
+          Math.max(0, Number(line.qty) || 0) > Math.max(0, Number(line.sentQty) || 0) && !svCourseAsk('held', { tableId: id, l: line, all: tableOrders[id] }));
+        if (!unsent && !dirtyOrders.has(id) && svCourseAsk('fire-all', { tableId: id, action: 'print-bill' })) return; if (unsent || dirtyOrders.has(id)) {
           toast(employeePick(`Table ${id} · envoyez d'abord la commande en cuisine`, `Table ${id} · send the order to the kitchen first`, `الطاولة ${id} · أرسل الطلب إلى المطبخ أولاً`), 4800);
           return;
         }
