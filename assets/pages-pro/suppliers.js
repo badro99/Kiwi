@@ -2,7 +2,13 @@
  * mérite la prochaine commande (Inyad « took / gave », en mieux). Chargé à la
  * première ouverture (LAZY_SECTIONS, assets/pages-pro.js).
  *
- * Trois onglets (lentille liquide) :
+ * Depuis le 29 nov. 2026, plus de page à part dans la barre latérale : tout se
+ * peint dans l'onglet Fournisseurs du stock (conteneur data-sp-host, monté par
+ * assets/stock.js › sup-mount). L'annuaire du stock (achats, prix, appels,
+ * fiches) y devient l'onglet « Fiches et prix ». Sans ce conteneur (tests,
+ * stock absent), l'ancienne page générique sert encore de repli.
+ *
+ * Trois onglets (lentille liquide), quatre dans le stock :
  *   · Ce que je dois : soldes, ancienneté par échéance (délai de paiement de
  *     chaque fiche : pas encore échu / en retard), recherche et tri ;
  *   · Classement : le tableau de assets/stock/suppliers.js, monté ici
@@ -118,7 +124,8 @@
     style.textContent = `
 .sp-i{width:18px;height:18px;flex:none}
 [dir="rtl"] .sp-i.flip{transform:scaleX(-1)}
-.sp-wrap{display:grid;gap:14px}
+.sp-wrap{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.sp-host{min-width:0}
 .sp-card{border:1px solid var(--n-200,rgba(10,15,13,.12));border-radius:var(--r-xl,18px);background:var(--paper-elev,var(--paper,#F7F5F0));padding:18px;min-width:0}
 .sp-kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
 .sp-kpi .k{font-size:12px;color:var(--n-500,#667);letter-spacing:.02em}
@@ -332,7 +339,21 @@
     }[code]) || L('Impossible pour le moment. Réessayez.', 'Not possible right now. Try again.', 'ما تقدرش دابا. عاود من بعد.');
   }
 
-  const S = { list: null, tab: 'owe', sort: 'owe', q: '', view: 'list', id: '', detail: null, cash: null };
+  const S = { list: null, tab: 'owe', sort: 'owe', q: '', view: 'list', id: '', detail: null, cash: null, retail: false, at: 0 };
+  /* Le conteneur de l'onglet Fournisseurs du stock ; les onglets qu'il montre
+     dépendent du rôle : le grand livre au patron, le classement au commerce. */
+  const host = () => document.querySelector('[data-sp-host]');
+  function tabKeys() {
+    if (!host()) return ['owe', 'rank', 'inbox'];
+    const own = ledgerOk() && !(S.list && S.list.denied);
+    return [own && 'owe', 'dir', rankOk() && S.retail && 'rank', own && 'inbox'].filter(Boolean);
+  }
+  /* L'annuaire vient du stock (assets/stock/purchasing.js), déjà chargé quand le conteneur existe. */
+  function dirTab() {
+    let h = '';
+    try { h = handlers['st-sup-directory'] ? handlers['st-sup-directory']() : ''; } catch (_) { h = ''; }
+    return typeof h === 'string' ? h : '';
+  }
 
   /* ── Liste ─────────────────────────────────────────────────────────── */
   function ageBar(ageing) {
@@ -371,8 +392,9 @@
     const t = (S.list && S.list.totals) || {};
     const waiting = (t.pending || 0) + (t.unlinked || 0);
     const tab = (k, label, extra) => `<button type="button" class="${S.tab === k ? 'on' : ''}" data-lens-item data-action="sup-tab" data-arg="${k}" role="tab" aria-selected="${S.tab === k}">${esc(label)}${extra || ''}</button>`;
+    const label = { owe: L('Ce que je dois', 'What I owe', 'شنو عليا'), dir: L('Fiches et prix', 'Cards and prices', 'البطاقات والأثمنة'), rank: L('Classement', 'Ranking', 'الترتيب'), inbox: L('À approuver', 'To approve', 'للموافقة') };
     return `<div class="sp-tabs" data-lens-demo role="tablist" aria-label="${esc(L('Fournisseurs', 'Suppliers', 'الموردون'))}">
-      ${tab('owe', L('Ce que je dois', 'What I owe', 'شنو عليا'))}${tab('rank', L('Classement', 'Ranking', 'الترتيب'))}${tab('inbox', L('À approuver', 'To approve', 'للموافقة'), waiting ? ` <span class="n">${esc(String(waiting))}</span>` : '')}</div>`;
+      ${tabKeys().map((k) => tab(k, label[k], k === 'inbox' && waiting ? ` <span class="n">${esc(String(waiting))}</span>` : '')).join('')}</div>`;
   }
 
   function oweTab(d) {
@@ -435,14 +457,17 @@
   }
 
   function listBody() {
-    const d = S.list;
+    const d = S.list, keys = tabKeys();
+    if (host() && !keys.includes(S.tab)) S.tab = keys[0];
+    /* Un rôle sans grand livre ni classement garde l'annuaire du stock, sans rangée d'onglets. */
+    if (host() && keys.length === 1) return `<div class="sp-wrap">${dirTab()}</div>`;
     if (d && d.denied && !rankOk()) return `<div class="sp-wrap">${closedCard()}</div>`;
-    if (d && d.denied) return `<div class="sp-wrap">${tabsHtml()}${S.tab === 'rank' ? rankTab() : ownerOnlyCard()}</div>`;
+    if (d && d.denied) return `<div class="sp-wrap">${tabsHtml()}${S.tab === 'rank' ? rankTab() : S.tab === 'dir' ? dirTab() : ownerOnlyCard()}</div>`;
     if (!d) return `<div class="sp-card sp-empty">${esc(L('Chargement des fournisseurs…', 'Loading suppliers…', 'كنجيبو الموردين…'))}</div>`;
-    if (d.migrated === false) return `<div class="sp-wrap">${tabsHtml()}${S.tab === 'rank' ? rankTab() : `<div class="sp-card sp-empty">${icon('sync')}<p><b style="font-weight:600">${esc(L('Mise à jour en cours', 'Update in progress', 'التحديث جاري'))}</b></p><p class="sp-hint">${esc(L('Les soldes fournisseurs arrivent sur ce compte. Vos bons de commande et réceptions continuent de marcher comme avant.', 'Supplier balances are coming to this account. Purchase orders and receipts keep working as before.', 'حسابات الموردين غادي توصل لهاد الحساب قريب. أوامر الشراء والاستلام خدامين بحال ديما.'))}</p></div>`}</div>`;
+    if (d.migrated === false) return `<div class="sp-wrap">${tabsHtml()}${S.tab === 'rank' ? rankTab() : S.tab === 'dir' ? dirTab() : `<div class="sp-card sp-empty">${icon('sync')}<p><b style="font-weight:600">${esc(L('Mise à jour en cours', 'Update in progress', 'التحديث جاري'))}</b></p><p class="sp-hint">${esc(L('Les soldes fournisseurs arrivent sur ce compte. Vos bons de commande et réceptions continuent de marcher comme avant.', 'Supplier balances are coming to this account. Purchase orders and receipts keep working as before.', 'حسابات الموردين غادي توصل لهاد الحساب قريب. أوامر الشراء والاستلام خدامين بحال ديما.'))}</p></div>`}</div>`;
     const t = d.totals || {};
     const a = t.ageing || {};
-    const body = S.tab === 'rank' ? rankTab() : S.tab === 'inbox' ? inboxTab(d) : oweTab(d);
+    const body = S.tab === 'rank' ? rankTab() : S.tab === 'inbox' ? inboxTab(d) : S.tab === 'dir' ? dirTab() : oweTab(d);
     return `<div class="sp-wrap">
       <div class="sp-card"><div class="sp-kpis">
         <div class="sp-kpi"><div class="k">${esc(L('Vous devez à vos fournisseurs', 'You owe your suppliers', 'عليك للموردين'))}</div><div class="v ${t.weOweCents ? 'owe' : 'ok'}">${esc(mad(t.weOweCents))}</div></div>
@@ -463,8 +488,10 @@
     else if (!ledgerOk()) { body = listBody(); sub = rankOk() ? L('Qui mérite la prochaine commande', 'Who deserves the next order', 'شكون يستاهل الطلبية الجاية') : ''; }
     else { body = listBody(); sub = L('Ce que vous devez, à qui, depuis quand, et qui mérite la prochaine commande', 'What you owe, to whom, since when, and who deserves the next order', 'شنو عليك، لمن، من إمتى، وشكون يستاهل الطلبية الجاية'); }
     if (!isReal()) sub = (sub ? sub + ' · ' : '') + L('démo', 'demo', 'تجريبي');
-    const r = K.appPage('fournisseurs', { title, subtitle: sub, body });
-    const root = r && r.el ? r.el : document.querySelector('.dash-genpage');
+    const h = host();
+    let root = h;
+    if (h) h.innerHTML = body;
+    else { const r = K.appPage('fournisseurs', { title, subtitle: sub, body }); root = r && r.el ? r.el : document.querySelector('.dash-genpage'); }
     const q = root && root.querySelector && root.querySelector('[data-sp-q]');
     if (q) q.addEventListener('input', () => {
       S.q = q.value;
@@ -484,6 +511,7 @@
   }
 
   async function loadList() {
+    S.at = Date.now();
     if (!ledgerOk()) { S.list = { denied: true }; return; }
     if (!isReal()) { S.list = DEMO.list(); return; }
     try { S.list = await api('/api/suppliers'); }
@@ -562,6 +590,7 @@
         <div class="sp-acts">${acts}
           <button type="button" class="kb ghost sp-btn" data-action="sup-statement" data-arg="${esc(s.id)}">${icon('print')}${esc(L('Relevé : imprimer, WhatsApp, CSV', 'Statement: print, WhatsApp, CSV', 'الكشف: طبع، واتساب، CSV'))}</button>
           <button type="button" class="kb ghost sp-btn" data-action="sup-edit" data-arg="${esc(s.id)}">${icon('edit')}${esc(L('Modifier', 'Edit', 'تعديل'))}</button>
+          ${host() && handlers['st-sup-has'] && handlers['st-sup-has'](s.id) ? `<button type="button" class="kb ghost sp-btn" data-action="stock-supplier-detail" data-supplier-id="${esc(s.id)}">${icon('truck')}${esc(L('Prix et commande rapide', 'Prices and quick order', 'الأثمنة والطلب السريع'))}</button>` : ''}
           ${s.archived ? '' : `<button type="button" class="kb ghost sp-btn" data-action="sup-archive" data-arg="${esc(s.id)}">${icon('archive')}${esc(L('Archiver', 'Archive', 'أرشفة'))}</button>`}
         </div></div>
       ${pendHtml}
@@ -922,18 +951,39 @@ ${st.openingCents ? `<tr><td></td><td>${esc(LX(lg, 'Solde reporté', 'Brought fo
   }
 
   /* ── Handlers (enregistrés d'un coup : LAZY_SECTIONS les compte) ───── */
-  handlers['nav-fournisseurs'] = (_el, tab) => { S.list = null; showList(typeof tab === 'string' ? tab : ledgerOk() ? S.tab : 'rank'); };
+  /* L'ancienne page de la barre latérale : chaque lien (Dépenses, Outils du
+     stock, anciens favoris) ouvre maintenant Stock › Fournisseurs. */
+  handlers['nav-fournisseurs'] = (_el, tab) => {
+    if (handlers['nav-stock'] && handlers['stock-tab'] && document.querySelector('[data-stock-root]')) {
+      S.view = 'list'; S.id = ''; S.detail = null; S.at = 0;
+      if (typeof tab === 'string') S.tab = tab;
+      /* Un stock déjà sur cet onglet ne repeint pas un HTML identique : on peint nous-mêmes. */
+      return Promise.resolve(handlers['nav-stock']()).then(() => handlers['stock-tab']({ dataset: { tab: 'suppliers' } }))
+        .then(() => { const h = host(); if (h) { h.dataset.spReady = ''; handlers['sup-mount'](h); } });
+    }
+    S.list = null;
+    showList(typeof tab === 'string' ? tab : ledgerOk() ? S.tab : 'rank');
+  };
+  /* Le stock repeint son onglet souvent : chaque nouveau conteneur est repeint
+     depuis l'état gardé ici ; la liste se relit si elle a plus de 30 s. */
+  handlers['sup-mount'] = (el) => {
+    if (!el || !el.dataset || el.dataset.spReady) return;
+    el.dataset.spReady = '1';
+    S.retail = el.dataset.spRetail === '1';
+    paint();
+    if (S.view === 'list' && (!S.list || Date.now() - S.at > 30000)) loadList().then(() => { if (S.view === 'list' && host()) paint(); });
+  };
   handlers['sup-open'] = (_el, id) => denied() || openSupplier(String(id || ''));
   handlers['sup-back'] = () => showList();
   handlers['sup-tab'] = (_el, k) => {
-    S.tab = ['owe', 'rank', 'inbox'].includes(k) ? k : 'owe';
+    S.tab = ['owe', 'dir', 'rank', 'inbox'].includes(k) ? k : 'owe';
     paint();
   };
   handlers['sup-sort'] = (_el, k) => {
     S.sort = ['owe', 'late', 'recent', 'name'].includes(k) ? k : 'owe';
     /* Basculer .on suffit : la lentille liquide fait glisser la pastille. */
     document.querySelectorAll('[data-action="sup-sort"]').forEach((b) => b.classList.toggle('on', b.dataset.arg === S.sort));
-    const card = document.querySelector('.dash-genpage .sp-list');
+    const card = document.querySelector('[data-sp-host] .sp-list, .dash-genpage .sp-list');
     if (card) card.innerHTML = sorted((S.list && S.list.suppliers) || []).map(rowHtml).join('');
   };
   handlers['sup-new'] = () => denied() || supplierModal(null);

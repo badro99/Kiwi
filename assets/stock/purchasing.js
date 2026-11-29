@@ -99,15 +99,15 @@ window.KiwiStockInternal.install('purchasing', (S) => {
     }).join('');
   }
 
-  function renderSuppliers() {
+  /* `bare` : l'onglet « Fiches et prix » du grand livre, sans le classement
+     (il a son propre onglet). Sinon, module Fournisseurs coupé : le classement
+     d'un commerce se monte ici même (assets/stock/suppliers.js). */
+  function renderSuppliers(bare) {
     const sup = getSup();
     const totalSpend = sup.reduce((s, x) => s + x.monthlySpend, 0);
     const weightedPrice = sup.reduce((s, x) => s + (x.priceChangeLast30d * x.monthlySpend), 0) / (totalSpend || 1);
     const trendCls = weightedPrice > 1 ? 'up' : weightedPrice < -1 ? 'down' : '';
-    /* Commerce : le classement vit dans la page Fournisseurs (onglet
-       Classement, à côté des soldes) ; l'onglet du stock y mène. */
-    return `${isRetailStock() ? `<div class="st-section"><div class="st-section-head" style="justify-content:space-between; flex-wrap:wrap; gap:10px;"><div><h3>${esc(t('supRankT'))}</h3><span class="st-section-sub">${esc(t('supRankS'))}</span></div>
-        <button class="st-btn primary" type="button" data-action="nav-fournisseurs" data-arg="rank">${esc(t('supRankCta'))}</button></div></div>` : ''}
+    return `${isRetailStock() && bare !== true ? '<div class="st-section sr-board" data-sr-board></div>' : ''}
       <div class="st-section">
         <div class="st-section-head" style="justify-content:space-between; flex-wrap:wrap; gap:10px;">
           <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">

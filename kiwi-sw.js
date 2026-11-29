@@ -158,7 +158,7 @@ var SHELL = [
   '/assets/channel-glovo.js?v=1',
   '/assets/marketing-suite-tease.js?v=1',
   '/assets/reception-view.js?v=3',
-  '/assets/pages-pro.js?v=2260',
+  '/assets/pages-pro.js?v=2261',
   '/assets/pages-pro-spa-starter.js?v=14',
   '/assets/cash-sessions.js?v=19',
   '/assets/simple-food-cost.js?v=29',
@@ -261,7 +261,7 @@ var SHELL = [
   '/assets/z-reconciliation.js?v=34',
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2104',
-  '/assets/pages/dashboard-startup.js?v=389',
+  '/assets/pages/dashboard-startup.js?v=390',
   '/assets/pages/dashboard-loader.js?v=135',
   '/assets/hotel/model.js?v=11',
   '/assets/hotel/views.js?v=9',
@@ -317,7 +317,7 @@ var SHELL = [
      entrée pré-cachée sans estampille ne répondrait jamais à la requête de la
      page (donc pas de hors-ligne), tandis qu'une estampille périmée ici
      re-servirait l'ancien fichier. Voir le commentaire dans dashboard.html. */
-  '/assets/venues/data.js?v=8',
+  '/assets/venues/data.js?v=9',
   '/assets/venues/helpers.js?v=11',
   '/assets/venues.js?v=81',
   '/assets/phone.js?v=1',
@@ -499,15 +499,15 @@ var SHELL = [
   '/assets/caisse-stock-sync.js?v=10',
   '/assets/pos-inventory-count.js?v=23',
   '/assets/stock/strings.js?v=28',
-  '/assets/stock.js?v=158',
+  '/assets/stock.js?v=159',
   '/assets/stock/loss.js?v=5',
   '/assets/stock/counts.js?v=12',
-  '/assets/stock/purchasing.js?v=13',
+  '/assets/stock/purchasing.js?v=14',
   '/assets/stock/intake.js?v=24',
   '/assets/stock/photo.js?v=2',
   '/assets/stock/catalog.js?v=14',
   '/assets/stock/import.js?v=3',
-  '/assets/stock/suppliers.js?v=6',
+  '/assets/stock/suppliers.js?v=7',
   /* Le coût de revient. Dans la coquille parce que les tuiles Marge brute,
      Bénéfice brut et Coût matière du tableau de bord passent toutes par lui :
      sans lui hors ligne, elles retomberaient sur un tiret alors que le

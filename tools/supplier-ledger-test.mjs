@@ -682,5 +682,55 @@ const opsPost = async (cookie, id, action, payload, extra) => {
   ok('page by role: owner gets the ledger, manager the ranking and an owner-only notice, staff and reception one closed card; the ranking route refuses a staff session');
 }
 
+/* ── 19 · plus de page à part : tout se peint dans Stock › Fournisseurs (29 nov. 2026) ── */
+{
+  const vm = await import('node:vm');
+  const { readFileSync } = await import('node:fs');
+  const page = readFileSync(path.join(ROOT, 'assets/pages-pro/suppliers.js'), 'utf8');
+  const run = async (role, retail, answer) => {
+    const H = {}, pages = [], stock = [];
+    const node = () => ({ innerHTML: '', dataset: {}, style: {}, classList: { toggle() {} }, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, closest: () => null });
+    const host = { ...node(), dataset: { spRetail: retail ? '1' : '0' } };
+    H['nav-stock'] = () => stock.push('nav-stock');
+    H['stock-tab'] = (el) => stock.push('tab:' + el.dataset.tab);
+    H['st-sup-directory'] = () => '<section data-test-dir>annuaire du stock</section>';
+    H['st-sup-has'] = (id) => id === 's1';
+    vm.runInNewContext(page, {
+      window: { __kiwiRole: role, KiwiEnv: { isReal: () => true }, KiwiStore: { slugFor: () => SHOP }, KiwiI18n: { getLang: () => 'fr' },
+        Kiwi: { handlers: H, appPage: (_n, o) => { pages.push(o.body); return { el: node() }; }, modal: () => ({ el: node(), close() {} }), toast() {} } },
+      fetch: async () => ({ ok: answer.status === 200, status: answer.status, json: async () => answer.body }),
+      document: { body: { classList: { contains: () => false } }, getElementById: () => null, querySelector: (sel) => (sel === '[data-sp-host]' ? host : sel === '[data-stock-root]' ? node() : null), querySelectorAll: () => [], createElement: () => node(), head: { appendChild() {} } },
+      setTimeout() {}, Date, Math, JSON, Promise, encodeURIComponent,
+    });
+    const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
+    await H['nav-fournisseurs'](); await settle();
+    const tabs = () => [...host.innerHTML.matchAll(/data-action="sup-tab" data-arg="(\w+)"/g)].map((m) => m[1]);
+    const first = { html: host.innerHTML, tabs: tabs() };
+    H['sup-tab'](null, 'dir');
+    return { first, dir: host.innerHTML, pages, stock, H, host, tabs };
+  };
+  const list = { status: 200, body: { ok: true, migrated: true, suppliers: [{ id: 's1', name: 'Atelier Fès', balanceCents: 70000, ageing: {} }], inbox: [], unlinked: [], totals: { weOweCents: 70000, ageing: {} } } };
+  const owner = await run('owner', true, list);
+  assert.deepEqual(owner.stock, ['nav-stock', 'tab:suppliers'], 'the old sidebar route opens Stock on its Fournisseurs tab');
+  assert.equal(owner.pages.length, 0, 'no standalone page is drawn any more');
+  assert.deepEqual(owner.first.tabs, ['owe', 'dir', 'rank', 'inbox'], 'a shop owner: ledger, directory, ranking, approvals');
+  assert.ok(owner.first.html.includes('Atelier Fès') && owner.first.html.includes('Vous devez à vos fournisseurs'), 'the owner lands on what they owe');
+  assert.ok(owner.dir.includes('data-test-dir') && owner.dir.includes('Vous devez à vos fournisseurs'), 'the directory tab is the stock directory, under the same balances');
+  const resto = await run('owner', false, list);
+  assert.deepEqual(resto.first.tabs, ['owe', 'dir', 'inbox'], 'a restaurant has no till-sales ranking tab');
+  const manager = await run('manager', true, list);
+  assert.deepEqual(manager.first.tabs, ['dir', 'rank'], 'a manager sees the directory and the ranking, no owner-only tab');
+  assert.ok(manager.first.html.includes('data-test-dir') && !manager.first.html.includes('Vous devez'), 'a manager lands on the directory, never on balances');
+  for (const closed of ['staff', 'reception']) {
+    const desk = await run(closed, true, list);
+    assert.ok(desk.first.html.includes('data-test-dir') && !desk.first.html.includes('sp-tabs') && !desk.first.html.includes('réservé'), closed + ': the stock directory alone, no tab row, no closed card');
+  }
+  /* Un repeint du stock pose un nouveau conteneur : il est repeint depuis l'état gardé, sans nouvel appel. */
+  owner.host.dataset.spReady = ''; owner.host.innerHTML = '';
+  owner.H['sup-mount'](owner.host);
+  assert.ok(owner.host.innerHTML.includes('data-test-dir'), 'a fresh container repaints the tab the merchant was on');
+  ok('one suppliers destination: Stock › Fournisseurs hosts ledger, directory, ranking and approvals by role; no standalone page');
+}
+
 if (process.exitCode) process.exit(process.exitCode);
 console.log(`  ✓ supplier ledger (${n} groups)`);

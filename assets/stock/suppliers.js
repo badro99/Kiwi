@@ -771,9 +771,8 @@ window.KiwiStockInternal.install('suppliers', (S) => {
     new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(scan); } }).observe(document.body, { childList: true, subtree: true });
   }
 
-  /* Une seule destination : la page Fournisseurs, onglet Classement (le
-     tableau y est monté par ce module). Le menu Outils et l'onglet du stock y
-     mènent. */
+  /* Une seule destination : Stock › Fournisseurs, onglet Classement (le
+     tableau y est monté par ce module ; nav-fournisseurs y mène). */
   async function open() {
     const H = window.Kiwi && window.Kiwi.handlers;
     if (H && H['nav-fournisseurs']) return H['nav-fournisseurs'](null, 'rank');

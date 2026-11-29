@@ -901,6 +901,8 @@
         el.style.width = `${Math.min(100, pct)}%`;
       });
     });
+    const spHost = document.querySelector('[data-sp-host]:not([data-sp-ready])');
+    if (spHost) window.Kiwi?.handlers?.['sup-mount']?.(spHost);
     // Wire up search input
     const sorter=document.querySelector('[data-stock-mobile-sort]');
     if(sorter)sorter.onchange=()=>{stSortBy=sorter.value;rerenderTabBody();};
@@ -1670,7 +1672,13 @@
 
   function renderRealSupplierPriceChanges(...args) { return stockParts.purchasing.renderRealSupplierPriceChanges.apply(this, args); }
 
-  function renderSuppliers(...args) { return stockParts.purchasing.renderSuppliers.apply(this, args); }
+  /* Une seule destination fournisseurs (29 nov. 2026) : le grand livre
+     (assets/pages-pro/suppliers.js) se peint ici et l'annuaire devient son
+     onglet « Fiches et prix ». Module coupé par l'opérateur : l'annuaire seul. */
+  function renderSuppliers(...args) {
+    if (window.KiwiConfig?.features?.fournisseurs === false) return stockParts.purchasing.renderSuppliers.apply(this, args);
+    return `<div class="sp-host" data-sp-host data-sp-retail="${isRetailStock() ? 1 : 0}"></div>`;
+  }
 
   function supplierDate(...args) { return stockParts.purchasing.supplierDate.apply(this, args); }
   function supplierHistory(...args) { return stockParts.purchasing.supplierHistory.apply(this, args); }
@@ -2195,6 +2203,8 @@
       m.el.querySelectorAll('[data-catalog-stock]').forEach(button=>button.onclick=()=>{m.close();H[button.dataset.catalogStock]?.(button);});
     };
     H['stock-tab'] = (el) => { stCurrentTab = el.dataset.tab; render(); };
+    H['st-sup-directory'] = () => stockParts.purchasing.renderSuppliers(true);
+    H['st-sup-has'] = (id) => getSup().some((x) => String(x.id) === String(id));
     H['stock-subview'] = (el) => { stItemSubView = el.dataset.subview; render(); };
     H['stock-waste-range'] = (el) => { stWasteDateRange = el.dataset.range; rerenderTabBody(); };
     H['stock-waste-reason'] = (el) => { stWasteFilterReason = el.dataset.reason; rerenderTabBody(); };
@@ -2467,12 +2477,12 @@
     'assets/stock/alerts.js?v=7',
     'assets/stock/loss.js?v=5',
     'assets/stock/counts.js?v=12',
-    'assets/stock/purchasing.js?v=13',
+    'assets/stock/purchasing.js?v=14',
     'assets/stock/intake.js?v=24',
     'assets/stock/photo.js?v=2',
     'assets/stock/sourcing.js?v=9',
     'assets/stock/catalog.js?v=14',
-    'assets/stock/suppliers.js?v=6',
+    'assets/stock/suppliers.js?v=7',
   ];
   const stockLoads = new Map();
   function loadStockParts() {

@@ -93,7 +93,7 @@ for (const real of [false, true]) {
   assert.deepEqual(after.calls, before.calls, 'démarrage et inscriptions inchangés');
   assert.deepEqual(Object.keys(after.context).filter(k => k !== 'KiwiStockInternal').sort(), Object.keys(before.context).sort(), 'un seul namespace global ajouté');
   /* Handlers added after the split, each reviewed with its own suite: the split itself added none. */
-  const LATER = new Set(['stock-supplier-ranking', 'stock-import-list']);   // b0559b9f0, tools/supplier-ranking-test.mjs ; import d'une liste, tools/past-sales-stock-import-test.mjs
+  const LATER = new Set(['stock-supplier-ranking', 'stock-import-list', 'st-sup-directory', 'st-sup-has']);   // st-sup-* : l'onglet Fournisseurs héberge le grand livre, tools/supplier-ledger-test.mjs §19   // b0559b9f0, tools/supplier-ranking-test.mjs ; import d'une liste, tools/past-sales-stock-import-test.mjs
   assert.deepEqual(Object.keys(after.context.Kiwi.handlers).filter(k => !LATER.has(k)), Object.keys(before.context.Kiwi.handlers));
   assert.equal(JSON.stringify(after.context.KiwiRestaurantStock.rows()), JSON.stringify(before.context.KiwiRestaurantStock.rows()), 'pont recettes disponible avant les parties');
   /* Les huit parties de la découpe, plus photo.js (16d43fe1c, scan photo d'un BL), suppliers.js (b0559b9f0, classement des fournisseurs) et sourcing.js (qualités et fournisseurs en concurrence, tools/stock-sourcing-test.mjs), et import.js (liste d'articles importée, tools/past-sales-stock-import-test.mjs). */
@@ -113,8 +113,12 @@ for (const real of [false, true]) {
   assert.equal(scope.stCurrentTab, 'suppliers', 'les deux intentions sont transmises dans leur ordre');
   assert.equal(after.context.Kiwi.handlers['stock-tab']({ dataset: { tab: 'overview' } }), undefined, 'après chargement, retour synchrone conservé');
   for (const name of ['renderSuppliers', 'renderOrders', 'renderWasteJournal', 'renderCountsHistory', 'renderScanStage1']) {
-    assert.equal(scope[name](), before.context.__scope[name](), name + ' : rendu identique');
+    /* 29 nov. 2026 : l'onglet Fournisseurs héberge le grand livre (data-sp-host) ; l'annuaire
+       d'avant, intact, est son onglet « Fiches et prix » (tools/supplier-ledger-test.mjs §19). */
+    const got = name === 'renderSuppliers' ? after.context.Kiwi.handlers['st-sup-directory']() : scope[name]();
+    assert.equal(got, before.context.__scope[name](), name + ' : rendu identique');
   }
+  assert.match(scope.renderSuppliers(), /data-sp-host/, 'l’onglet Fournisseurs pose le conteneur du grand livre');
   assert.equal(scope.normalizeMatchStr(' Café  Atlas '), before.context.__scope.normalizeMatchStr(' Café  Atlas '));
   // Une date lue sur une facture (PDF, modèle) ne sort jamais de son attribut.
   const hostile = scope.renderRealReceiptReview({ parsed: { date: '"><img src=x onerror=alert(1)>', lines: [{ name: 'x', qty: '1"><b>', unitCost: '2"><i>' }] } });

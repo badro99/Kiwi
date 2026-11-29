@@ -299,6 +299,7 @@
       i18nHeader: 'sidebar.section.boutique',
       items: [
         { nav: 'inventory',  label: 'Inventaire produits', i18n: 'sidebar.boutique.inventory',  tag: 'LIVE', icon: ICONS.inventory },
+        { nav: 'stock',      label: 'Stock & approvisionnement', i18n: 'sidebar.restaurant.stock', icon: ICONS.stock },
         { nav: 'categories', label: 'Catégories',          i18n: 'sidebar.boutique.categories',              icon: ICONS.categories },
         { nav: 'promos',     label: 'Promotions',          i18n: 'sidebar.boutique.promos',                  icon: ICONS.promos },
         { nav: 'returns',    label: 'Retours & échanges',  i18n: 'sidebar.boutique.returns',                 icon: ICONS.returns },
@@ -411,6 +412,7 @@
       header: { fr: 'Mon activité', en: 'My business', ar: 'نشاطي' },
       items: [
         { nav: 'inventory', tag: 'LIVE', label: { fr: 'Catalogue & inventaire', en: 'Catalogue & inventory', ar: 'الكتالوج والمخزون' } },
+        { nav: 'stock', label: { fr: 'Stock & approvisionnement', en: 'Stock & procurement', ar: 'المخزون والتموين' } },
         { nav: 'categories', label: { fr: 'Catégories', en: 'Categories', ar: 'الفئات' } },
         { nav: 'promos', label: { fr: 'Offres', en: 'Offers', ar: 'العروض' } },
         { nav: 'workflows', icon: ICONS.operations, label: { fr: 'Suivi d’activité', en: 'Work tracking', ar: 'تتبع النشاط' } },
@@ -659,6 +661,7 @@
       header: { fr: 'Épicerie', en: 'Grocery', ar: 'البقالة' },
       items: [
         { nav: 'inventory',  tag: 'LIVE', label: { fr: 'Inventaire & rayons', en: 'Inventory & aisles', ar: 'المخزون والأرفف' } },
+        { nav: 'stock', label: { fr: 'Stock & approvisionnement', en: 'Stock & procurement', ar: 'المخزون والتموين' } },
         { nav: 'categories', label: { fr: 'Rayons & familles', en: 'Aisles & families', ar: 'الأرفف والعائلات' } },
         { nav: 'promos',     label: { fr: 'Promotions & paniers', en: 'Promos & bundles', ar: 'العروض والسلال' } },
         { nav: 'returns',    label: { fr: 'Retours & casse', en: 'Returns & breakage', ar: 'المرتجعات والتالف' } },
@@ -691,6 +694,7 @@
     pressing: { base: 'boutique',
       header: { fr: 'Pressing', en: 'Dry cleaning', ar: 'المصبنة' },
       items: [
+        { nav: 'stock', label: { fr: 'Stock & approvisionnement', en: 'Stock & procurement', ar: 'المخزون والتموين' } },
         { nav: 'pressing-orders',   tag: 'LIVE', icon: MATERIAL_PRESSING.orders,   material: true, label: { fr: 'Dépôts & commandes', en: 'Drop-offs & orders', ar: 'الإيداعات والطلبات' } },
         { nav: 'pressing-workshop', icon: MATERIAL_PRESSING.workshop,               material: true, label: { fr: 'Atelier & flux', en: 'Workshop & workflow', ar: 'الورشة وسير العمل' } },
         { nav: 'pressing-pickup',   icon: MATERIAL_PRESSING.pickup,                 material: true, label: { fr: 'Retraits & rack', en: 'Pick-up & rack', ar: 'الاستلام والتعليق' } },
@@ -723,6 +727,7 @@
       header: { fr: 'Pharmacie', en: 'Pharmacy', ar: 'الصيدلية' },
       items: [
         { nav: 'inventory',  tag: 'LIVE', label: { fr: 'Stock & péremptions', en: 'Stock & expiries', ar: 'المخزون والصلاحيات' } },
+        { nav: 'stock', label: { fr: 'Stock & approvisionnement', en: 'Stock & procurement', ar: 'المخزون والتموين' } },
         { nav: 'categories', label: { fr: 'Familles & ordonnances', en: 'Families & prescriptions', ar: 'العائلات والوصفات' } },
         { nav: 'promos',     label: { fr: 'Parapharmacie & offres', en: 'Parapharmacy & offers', ar: 'الباراصيدلية والعروض' } },
         { nav: 'returns',    label: { fr: 'Retours laboratoires', en: 'Lab returns', ar: 'مرتجعات المختبرات' } },
@@ -764,6 +769,7 @@
       header: { fr: 'Librairie', en: 'Bookshop', ar: 'المكتبة' },
       items: [
         { nav: 'inventory',  tag: 'LIVE', label: { fr: 'Inventaire & rayonnages', en: 'Inventory & shelves', ar: 'المخزون والرفوف' } },
+        { nav: 'stock', label: { fr: 'Stock & approvisionnement', en: 'Stock & procurement', ar: 'المخزون والتموين' } },
         { nav: 'categories', label: { fr: 'Rayons & collections', en: 'Sections & collections', ar: 'الأقسام والمجموعات' } },
         { nav: 'promos',     label: { fr: 'Rentrée & sélections', en: 'Back-to-school & picks', ar: 'الدخول المدرسي والمختارات' } },
         { nav: 'returns',    label: { fr: 'Retours éditeurs', en: 'Publisher returns', ar: 'مرتجعات الناشرين' } },
@@ -798,6 +804,7 @@
       header: { fr: 'Fleuriste', en: 'Florist', ar: 'محل الأزهار' },
       items: [
         { nav: 'inventory',  tag: 'LIVE', label: { fr: 'Stock frais & arrivages', en: 'Fresh stock & arrivals', ar: 'المخزون الطازج والوارد' } },
+        { nav: 'stock', label: { fr: 'Stock & approvisionnement', en: 'Stock & procurement', ar: 'المخزون والتموين' } },
         { nav: 'categories', label: { fr: 'Compositions & gammes', en: 'Arrangements & ranges', ar: 'التنسيقات والفئات' } },
         { nav: 'promos',     label: { fr: 'Occasions & fêtes', en: 'Occasions & holidays', ar: 'المناسبات والأعياد' } },
         { nav: 'returns',    label: { fr: 'Pertes & invendus', en: 'Waste & unsold', ar: 'الفاقد وغير المباع' } },
