@@ -2,7 +2,8 @@ import { json } from '../../auth/_lib.js';
 import { authorize } from './commercial.js';
 import { readCommercial } from './_commercial.js';
 import { hotelReservationsTableExists, hydrateReservation, resolveStayActor } from './_stay-events.js';
-import { draftIdOK, digest, draftSource, draftRooms, buildDraft } from './_billing-draft.js';
+import { draftIdOK, digest, draftSource, draftRooms, buildDraft, PAYMENT_METHODS, paidByPayer } from './_billing-draft.js';
+import { dateOK, text } from './_commercial.js';
 const reply=(b,s=200)=>json(b,s,{'Cache-Control':'no-store'});
 // The identical ordered snapshot is compared inside the single CAS write.
 // An added room, cancellation or changed price cannot race a saved draft.
@@ -62,10 +63,15 @@ async function load(env,merchant,id){
     const roomsDoc=roomsRow?.data ? JSON.parse(roomsRow.data) : {};
     folios=Array.isArray(roomsDoc?.folios) ? roomsDoc.folios : (roomsDoc?.folios == null ? [] : null);
   } catch(_) { folios=null; }
+  // B34 · the agency's payments against this dossier (own document, own CAS).
+  const payFeature='hotel-account-payments:'+id;
+  const payRow=await env.DB.prepare('SELECT data,rev FROM store_docs WHERE merchant=? AND feature=?').bind(merchant,payFeature).first();
+  let payments=[];
+  if (payRow) { try { const p=JSON.parse(payRow.data); if(!Array.isArray(p?.payments)) throw new Error(); payments=p.payments; } catch(_) { throw new Error('unavailable'); } }
   let source, billingError=directoryError;
-  try { source=draftSource(stays,directory.accounts,roomCharges,folios); }
+  try { source=draftSource(stays,directory.accounts,roomCharges,folios,payments); }
   catch(e) { source=draftRooms(stays,directory.accounts); billingError=billingError||e.code||'billing-source-invalid'; }
-  return {raw,chargeRaw,ledger,source,feature,rev:stored?Number(stored.rev):0,saved,savedWarning,sourceDigest:await digest(raw+'\n'+chargeRaw),directoryRev:directory.rev,billingError};
+  return {raw,chargeRaw,ledger,source,feature,payFeature,payments,payRev:payRow?Number(payRow.rev):0,stays,rev:stored?Number(stored.rev):0,saved,savedWarning,sourceDigest:await digest(raw+'\n'+chargeRaw),directoryRev:directory.rev,billingError};
 }
 export function carryInput(input, source) {
   const payers=new Set(source.payers.map(p=>p.id)), lines=new Map(source.lines.map(l=>[l.id,l.amountCents]));
@@ -94,7 +100,7 @@ export async function onRequestGet({request,env}){
     }
     if (billingError) d.source={...d.source,lines:[]};
     return reply({ok:true,dossierId:id,rev:d.rev,sourceDigest:d.sourceDigest,directoryRev:d.directoryRev,source:d.source,
-      saved:d.saved,savedWarning:d.savedWarning,stale,preview,billingError,carried});
+      payments:d.payments,payRev:d.payRev,saved:d.saved,savedWarning:d.savedWarning,stale,preview,billingError,carried});
   }catch(e){return reply({error:e.code||'billing-unavailable'},e.code==='dossier-not-found'?404:503);}
 }
 export async function onRequestPost({request,env}){
@@ -102,6 +108,7 @@ export async function onRequestPost({request,env}){
   try{
     const merchant=await authorize(request,env,b?.merchant);
     if(!merchant)return reply({error:'unauthorized'},401);
+    if(b.action==='record-payment'||b.action==='void-payment')return await accountPayment(request,env,merchant,b);
     if(b.action!=='save-draft')return reply({error:'final-invoicing-not-enabled'},409);
     if(!draftIdOK(b.dossierId)||!draftIdOK(b.commandId))return reply({error:'invalid-dossier'},400);
     const d=await load(env,merchant,b.dossierId);
@@ -126,4 +133,46 @@ export async function onRequestPost({request,env}){
     if(Number(result.meta?.changes)!==1)return reply({error:'draft-stale'},409);
     return reply({ok:true,rev:d.rev+1,saved});
   }catch(e){return reply({error:e.code||'billing-unavailable'},e.code?400:503);}
+}
+
+/* B34 · A group sold to an agency is settled by the agency, in one payment or
+ * several, against the dossier. Each entry names its payer (the account), its
+ * method and reference; it may be voided (kept, out of the totals), never
+ * edited or deleted. A payment above what the account still owes is refused:
+ * a typo must not turn into a credit nobody asked for. */
+async function accountPayment(request,env,merchant,b){
+  if(!draftIdOK(b.dossierId)||!draftIdOK(b.commandId))return reply({error:'invalid-dossier'},400);
+  const d=await load(env,merchant,b.dossierId);
+  if(d.billingError)return reply({error:d.billingError},409);
+  const list=d.payments.slice();
+  // A lost answer replays: the same command never records twice.
+  if(list.some(p=>p.commandId===b.commandId||p.voidCommandId===b.commandId))return reply({ok:true,replayed:true,payRev:d.payRev,payments:list});
+  if(!Number.isSafeInteger(b.payRev)||b.payRev!==d.payRev)return reply({error:'payments-stale',payRev:d.payRev},409);
+  const actor=await resolveStayActor(request,env,merchant), now=Date.now();
+  if(b.action==='void-payment'){
+    const i=list.findIndex(p=>p.id===b.paymentId);
+    if(i<0)return reply({error:'payment-not-found'},404);
+    if(list[i].voidedAt)return reply({ok:true,payRev:d.payRev,payments:list});
+    const reason=text(b.reason,300); if(reason.length<3)return reply({error:'void-reason-required'},400);
+    list[i]={...list[i],voidedAt:now,voidedBy:actor,voidReason:reason,voidCommandId:b.commandId};
+  }else{
+    const payer=String(b.payer||''), amountCents=b.amountCents;
+    if(!/^account:/.test(payer)||!d.source.payers.some(p=>p.id===payer))return reply({error:'payment-payer-invalid'},400);
+    if(!Number.isSafeInteger(amountCents)||amountCents<1||amountCents>10000000000)return reply({error:'payment-amount-invalid'},400);
+    if(!PAYMENT_METHODS.includes(b.method))return reply({error:'payment-method-invalid'},400);
+    if(!dateOK(b.date))return reply({error:'payment-date-invalid'},400);
+    // What the account owes: the saved pre-invoice when it is current, else the live preview.
+    const stale=!d.saved||d.saved.sourceDigest!==d.sourceDigest||d.saved.directoryRev!==d.directoryRev;
+    let draft; try{ draft=stale?buildDraft(d.source,{extras:[],allocations:[]}):d.saved.draft; }catch(e){ return reply({error:e.code||'billing-build-failed'},409); }
+    const due=draft.payers.find(p=>p.id===payer)?.amountCents||0, paid=paidByPayer(list).get(payer)||0;
+    if(amountCents>due-paid)return reply({error:'payment-exceeds-balance',owedCents:Math.max(0,due-paid)},409);
+    list.push({id:'pay-'+crypto.randomUUID(),commandId:b.commandId,payer,amountCents,method:b.method,reference:text(b.reference,120),date:b.date,note:text(b.note,300),at:now,actor});
+  }
+  if(list.length>500)return reply({error:'billing-limit'},400);
+  const data=JSON.stringify({v:1,payments:list});
+  const result=d.payRev===0
+    ? await env.DB.prepare('INSERT INTO store_docs(merchant,feature,data,rev,updated_ts) VALUES (?,?,?,1,?) ON CONFLICT(merchant,feature) DO NOTHING').bind(merchant,d.payFeature,data,now).run()
+    : await env.DB.prepare('UPDATE store_docs SET data=?,rev=rev+1,updated_ts=? WHERE merchant=? AND feature=? AND rev=?').bind(data,now,merchant,d.payFeature,d.payRev).run();
+  if(Number(result.meta?.changes)!==1)return reply({error:'payments-stale'},409);
+  return reply({ok:true,payRev:d.payRev+1,payments:list});
 }

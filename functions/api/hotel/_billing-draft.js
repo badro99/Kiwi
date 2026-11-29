@@ -9,7 +9,7 @@ const cents = v => Number.isSafeInteger(v) && v >= 0 && v <= 10000000000;
 export async function digest(value) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 }
-export function draftSource(stays, accounts = [], roomCharges = [], folios = null) {
+export function draftSource(stays, accounts = [], roomCharges = [], folios = null, accountPayments = []) {
   const lines = [], payers = basePayers(accounts), rooms = [];
   for (const b of stays) {
     const h=b.hotel, total=Math.round(Number(h?.total)*100);
@@ -48,21 +48,33 @@ export function draftSource(stays, accounts = [], roomCharges = [], folios = nul
       label:text(c.label, 120)||'Consommation chambre', quantity:1, amountCents:amount, kind:'room_charge', payer });
   }
   if(lines.length>2000) problem('billing-limit');
-  return {lines,payers:[...payers.values()],rooms,payments:paymentFacts(stays,folios)};
+  return {lines,payers:[...payers.values()],rooms,payments:paymentFacts(stays,folios,accountPayments),accountPayments:livePayments(accountPayments)};
+}
+/* B34 · What an agency or company paid against the dossier (bank transfer,
+ * cheque, cash at the desk). Recorded on the dossier, never on a folio: the
+ * agency pays the whole group in one go. A voided entry stays listed, out
+ * of every total. */
+export const PAYMENT_METHODS = ['transfer','cheque','cash','card'];
+export function livePayments(list) {
+  return (Array.isArray(list)?list:[]).filter(p=>p && !p.voidedAt && cents(p.amountCents) && p.amountCents>0 && /^account:/.test(p.payer||''));
+}
+export function paidByPayer(list) {
+  const m=new Map(); for (const p of livePayments(list)) m.set(p.payer,(m.get(p.payer)||0)+p.amountCents); return m;
 }
 /* What the server itself knows was paid for these stays. Only a dashboard
  * folio explicitly linked by stayId counts (same rule as stayBalance): a room
  * number alone can name a later guest, and the hotel till journals its
  * payments as day sales that carry no stay. Anything the server cannot see
  * is listed as an issue, never guessed as paid or as owed. */
-function paymentFacts(stays, folios) {
+function paymentFacts(stays, folios, accountPayments = []) {
   if (!Array.isArray(folios)) return {paidCents:0,issues:[{stayId:null,issue:'folios-unavailable'}]};
-  let paidCents=0; const issues=[];
+  // B34 · the agency's own payments count; a room sold to an account needs no folio.
+  let paidCents=livePayments(accountPayments).reduce((a,p)=>a+p.amountCents,0); const issues=[];
   const money=v=>{const n=Math.round(Number(v)*100);return Number.isSafeInteger(n)?n:null;};
   for (const b of stays) {
     if (!['confirmed','checked_in','completed'].includes(b.status)) continue;
     const own=folios.filter(f=>f && f.stayId===b.id);
-    if (!own.length) { issues.push({stayId:b.id,issue:'no-linked-folio'}); continue; }
+    if (!own.length) { if (!b.commercial?.billTo) issues.push({stayId:b.id,issue:'no-linked-folio'}); continue; }
     let outside=0, outsideLines=0, unconfirmed=0, unreadable=false;
     for (const f of own) {
       for (const l of Array.isArray(f.lines)?f.lines:[]) {

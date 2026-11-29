@@ -477,7 +477,8 @@ function cuRackBody() {
       all: all.length,
       libre: all.filter((r) => cuRoomStatus(r).key === 'libre').length,
       occ: all.filter((r) => cuRoomStatus(r).key === 'occ').length,
-      arrivee: all.filter((r) => cuRoomStatus(r).key === 'arrivee').length,
+      // Une chambre à nettoyer qui attend son client ce soir est aussi une arrivée.
+      arrivee: all.filter((r) => { const k = cuRoomStatus(r).key; return k === 'arrivee' || (k === 'sale' && cuRoomLive(r)?.kind === 'arrivee'); }).length,
       sale: all.filter((r) => cuRoomStatus(r).key === 'sale').length,
       hs: all.filter((r) => cuRoomStatus(r).key === 'hs').length,
     };
@@ -1175,6 +1176,16 @@ async function cuOpenDossier(booking) {
         throw new Error(tx('Préfacturation indisponible. Aucune donnée comptable n’a été modifiée.'));
       }
       host.innerHTML=cuBillingBody(data); host.removeAttribute('role');
+      /* B34 · départ du groupe et règlements de l'agence, sous la préfacture. */
+      try{
+        const gs=await import('./group-settle.mjs');
+        if(stayScope===cuStayScope()&&m.el.isConnected!==false&&!data.billingError){
+          const box=document.createElement('div');box.innerHTML=gs.panelHtml({data,tx,money:cuDraftMoney,today:cuToday()});host.appendChild(box);
+          gs.wirePanel({host:box,data,kit:K(),tx,money:cuDraftMoney,merchant,dossierId:id,today:cuToday(),request:cuEditorRequest,
+            isCurrent:()=>stayScope===cuStayScope(),reopen:()=>{if(stayScope===cuStayScope())cuOpenDossier(booking);},
+            onBooking:(b)=>{cuStayCache().set(b.id,b);const doc=window.KiwiReservations?.get?.();if(doc&&Array.isArray(doc.bookings)){const i=doc.bookings.findIndex(x=>x.id===b.id);if(i>=0)doc.bookings[i]=b;}cuStaysChanged();}});
+        }
+      }catch(_){}
       const error=host.querySelector('[data-hx-billing-error],[data-hx-dossier-error]');
       host.querySelectorAll('[data-hx-open-stay]').forEach(button=>button.onclick=async()=>{
         if(stayScope!==cuStayScope()){m.close();return;}

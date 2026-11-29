@@ -593,7 +593,9 @@ function cuRoomMatchesFilter(r) {
       if (!cuRackFilter.categories.has(r.typeId)) return false;
     }
     if (cuRackFilter.status !== 'all') {
-      if (cuRoomStatus(r).key !== cuRackFilter.status) return false;
+      const k = cuRoomStatus(r).key;
+      const dirtyArrival = k === 'sale' && cuRackFilter.status === 'arrivee' && cuRoomLive(r)?.kind === 'arrivee';
+      if (k !== cuRackFilter.status && !dirtyArrival) return false;
     }
     if (cuRackFilter.hasView) {
       if (!r.view) return false;
