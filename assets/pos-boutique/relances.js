@@ -83,6 +83,21 @@ const PHRASES = {
   'Choisissez une remise pour préparer cette offre.': ['Pick a discount to prepare this offer.', 'ختار التخفيض باش توجد هاد العرض.'],
   'Retour': ['Back', 'رجوع'],
   'Choisissez une remise': ['Pick a discount', 'ختار التخفيض'],
+  'message prêt': ['message ready', 'ميساج واجد'],
+  'messages prêts': ['messages ready', 'ميساجات واجدين'],
+  'Valable jusqu’au': ['Valid until', 'صالح حتى'],
+  'Aperçu du message': ['Message preview', 'شوف الميساج قبل'],
+  'Attend une remise': ['Waiting for a discount', 'كيتسنى التخفيض'],
+  'Rien aujourd’hui': ['Nothing today', 'والو اليوم'],
+  'Personne à relancer ici aujourd’hui.': ['Nobody to message here today.', 'حتى زبون ما خاصو ميساج هنا اليوم.'],
+  'Préparer 1 message': ['Prepare 1 message', 'وجّد ميساج واحد'],
+  'Préparer {n} messages': ['Prepare {n} messages', 'وجّد {n} ميساجات'],
+  'Choisissez d’abord une remise': ['Pick a discount first', 'ختار التخفيض قبل'],
+  'et 1 autre client, chacun à son prénom': ['and 1 more customer, each by first name', 'وزبون آخر، كل واحد بسميتو'],
+  'et {n} autres clients, chacun à son prénom': ['and {n} more customers, each by first name', 'و{n} زبناء آخرين، كل واحد بسميتو'],
+  '1 message préparé': ['1 message prepared', 'ميساج واحد توجد'],
+  '{n} messages préparés': ['{n} messages prepared', '{n} ميساجات توجدو'],
+  'Message': ['Message', 'الميساج'],
 };
 const tr = (s, vars) => {
   const C = typeof window !== 'undefined' ? window.KiwiCaisseLang : null;
@@ -116,9 +131,9 @@ const MESSAGES = {
   ar: {
     avoir: 'السلام {first}، معاك {shop}. البون ديالك {code} ديال {amount} غادي يسالي نهار {date}. دوز عندنا قبل هاد النهار باش تستافد منو. مرحبا بيك ديما!',
     birthday: 'عيد ميلاد سعيد {first}! الفريق ديال {shop} كيهديك {pct}% ديال التخفيض حتى {until}. غير وري هاد الميساج فالكاسة.',
-    winback: 'السلام {first}، توحشناك ف{shop}! باش ترجع عندنا، عندك {pct}% ديال التخفيض حتى {until}. غير وري هاد الميساج فالكاسة.',
-    vip: 'السلام {first}، شكرا على الثقة ديالك. ف{shop} عندك {pct}% ديال التخفيض حتى {until}. غير وري هاد الميساج فالكاسة.',
-    fresh: 'السلام {first}، شكرا على أول زيارة ليك ل{shop}! فالشرية الجاية عندك {pct}% ديال التخفيض حتى {until}. غير وري هاد الميساج فالكاسة.',
+    winback: 'السلام {first}، معاك {shop}. توحشناك بزاف! باش ترجع عندنا، عندك {pct}% ديال التخفيض حتى {until}. غير وري هاد الميساج فالكاسة.',
+    vip: 'السلام {first}، معاك {shop}. شكرا على الثقة ديالك! عندك {pct}% ديال التخفيض حتى {until}. غير وري هاد الميساج فالكاسة.',
+    fresh: 'السلام {first}، معاك {shop}. شكرا على أول زيارة ليك عندنا! فالشرية الجاية عندك {pct}% ديال التخفيض حتى {until}. غير وري هاد الميساج فالكاسة.',
   },
 };
 const MONTHS = {
@@ -147,7 +162,9 @@ export function firstName(name) {
 export function messageFor(kind, lang, vars) {
   const set = MESSAGES[lang] || MESSAGES.fr;
   const text = set[kind] || '';
-  return text.replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null && vars[k] !== '' ? String(vars[k]) : '')).replace(/\s+([,.!])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  const out = text.replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null && vars[k] !== '' ? String(vars[k]) : '')).replace(/\s+([,.])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  /* Le français met une espace fine insécable avant « ! », l'anglais et le darija aucune. */
+  return lang === 'fr' ? out.replace(/\s*!/g, '\u202F!') : out.replace(/\s+!/g, '!');
 }
 
 /* Le numéro tel que WhatsApp l'attend : indicatif pays, sans + ni espaces.
@@ -260,7 +277,7 @@ export function mergeOutreach(a, b) {
 }
 
 /* ── L'écran ──────────────────────────────────────────────────────────────── */
-const st = { attached: false, doc: { sent: {}, offer: null }, slug: '', cloud: null, avoirDays: 14, lang: '', queue: null, pos: 0, kind: '', lastKey: '' };
+const st = { attached: false, doc: { sent: {}, offer: null }, slug: '', cloud: null, avoirDays: 14, lang: '', queue: null, pos: 0, kind: '', lastKey: '', pick: '', until: 0, sentNow: 0 };
 
 function localKey() { return LOCAL + (st.slug || 'local'); }
 function readLocal() { try { const d = JSON.parse(localStorage.getItem(localKey()) || 'null'); return d && typeof d === 'object' ? { sent: d.sent || {}, offer: d.offer || null } : { sent: {}, offer: null }; } catch (_) { return { sent: {}, offer: null }; } }
@@ -328,33 +345,98 @@ const MOMENT = {
   fresh: { icon: 'person_add', title: 'Nouveaux clients', sub: 'Première visite ce mois-ci' },
 };
 const needsOffer = (kind) => kind !== KIND.avoir;
+const PCT_SLOT = '⁣PCT⁣';   // la place de la remise dans l'aperçu, tant qu'aucune n'est choisie
 
+/* L'écran est peint sur les jetons Design 2027 (assets/kit/tokens-2027.css),
+   avec leur valeur claire en secours : la même page en clair et en sombre, et
+   sur une caisse qui n'a pas encore la peau 2027. Les rangées de pastilles sont
+   des pistes de la lentille (data-lens-demo) : l'élément actif garde son propre
+   fond tant que la lentille ne l'a pas pris. */
 function css() {
   if (document.getElementById('wr-css')) return;
   const s = document.createElement('style'); s.id = 'wr-css';
-  s.textContent = '.wr{display:grid;gap:16px;padding:4px 2px 24px;max-width:980px;flex:1 1 auto;width:100%;box-sizing:border-box;align-content:start}'
-    + '.wr-head h3{margin:0;font-size:20px;font-weight:650;color:var(--ink,#0A0F0D)}.wr-head p{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--n-600,#5b625f)}'
-    + '.wr-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 14px;border:1px solid var(--n-200,#e3e1dc);border-radius:16px;background:var(--surface,#F7F5F0)}'
-    + '.wr-bar label{font-size:12px;font-weight:600;color:var(--n-600,#5b625f)}.wr-chips{display:inline-flex;gap:6px;flex-wrap:wrap;justify-self:start;align-self:start}'
-    + '.wr-chip{border:1px solid var(--n-200,#e3e1dc);background:var(--paper,#F7F5F0);color:var(--ink,#0A0F0D);border-radius:999px;padding:7px 12px;font:600 13px inherit;min-height:36px;cursor:pointer}'
-    + '.wr-chip[aria-pressed="true"]{background:var(--atlas,#0B6E4F);border-color:var(--atlas,#0B6E4F);color:#F7F5F0}'
-    + '.wr-bar input[type="date"]{border:1px solid var(--n-200,#e3e1dc);border-radius:10px;padding:7px 10px;font:500 13px inherit;background:var(--paper,#F7F5F0);color:var(--ink,#0A0F0D);min-height:36px}'
-    + '.wr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}'
-    + '.wr-card{display:grid;gap:10px;align-content:start;border:1px solid var(--n-200,#e3e1dc);border-radius:18px;padding:16px;background:var(--surface,#F7F5F0)}'
-    + '.wr-card.is-ready{border-color:rgba(11,110,79,.35);box-shadow:0 14px 30px -26px rgba(11,110,79,.5)}'
-    + '.wr-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.wr-card-top svg,.wr-card-top i{width:22px;height:22px;color:var(--atlas,#0B6E4F)}'
-    + '.wr-count{font:700 26px/1 var(--mono,inherit);color:var(--ink,#0A0F0D)}.wr-card h4{margin:0;font-size:15px;font-weight:650}.wr-card p{margin:0;font-size:12px;color:var(--n-600,#5b625f);line-height:1.4}'
-    + '.wr-go{border:0;border-radius:12px;background:var(--atlas,#0B6E4F);color:#F7F5F0;font:650 14px inherit;padding:11px 14px;min-height:44px;cursor:pointer}.wr-go:disabled{background:var(--n-200,#e3e1dc);color:var(--n-500,#7b827f);cursor:default}'
-    + '.wr-q{display:grid;gap:14px;align-content:start;max-width:640px;border:1px solid var(--n-200,#e3e1dc);border-radius:20px;padding:18px;background:var(--surface,#F7F5F0)}'
-    + '.wr-q-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--n-600,#5b625f)}'
-    + '.wr-prog{height:6px;border-radius:3px;background:var(--n-200,#e3e1dc);overflow:hidden}.wr-prog b{display:block;height:100%;background:var(--atlas,#0B6E4F);transition:width .31s cubic-bezier(0.34,1.45,0.5,1)}'
-    + '.wr-who{display:grid;gap:3px}.wr-who strong{font-size:18px;font-weight:650;color:var(--ink,#0A0F0D)}.wr-who span{font:500 13px var(--mono,inherit);color:var(--n-600,#5b625f)}.wr-why{font-size:13px;color:var(--atlas,#0B6E4F);font-weight:600}'
-    + '.wr-q textarea{width:100%;box-sizing:border-box;min-height:120px;border:1px solid var(--n-200,#e3e1dc);border-radius:14px;padding:12px;font:400 15px/1.5 inherit;background:var(--paper,#F7F5F0);color:var(--ink,#0A0F0D);resize:vertical}'
-    + '.wr-q textarea[dir="rtl"]{font-family:"IBM Plex Sans Arabic",inherit}'
-    + '.wr-acts{display:flex;flex-wrap:wrap;gap:10px}.wr-acts .wr-go{flex:1 1 220px;display:inline-flex;align-items:center;justify-content:center;gap:8px}.wr-acts .wr-go i,.wr-acts .wr-go svg{width:18px;height:18px}'
-    + '.wr-sec{border:1px solid var(--n-200,#e3e1dc);border-radius:12px;background:var(--paper,#F7F5F0);color:var(--ink,#0A0F0D);font:600 14px inherit;padding:11px 14px;min-height:44px;cursor:pointer}'
-    + '.wr-log h4{margin:0 0 8px;font-size:13px;font-weight:650;color:var(--n-600,#5b625f)}.wr-log ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}.wr-log li{display:flex;justify-content:space-between;gap:10px;font-size:13px}.wr-log time{font:500 12px var(--mono,inherit);color:var(--n-500,#7b827f)}'
-    + '.wr-note{font-size:12px;line-height:1.5;color:var(--n-500,#7b827f)}.wr-done{text-align:center;padding:24px;font-size:15px;font-weight:600;color:var(--atlas,#0B6E4F)}';
+  const surf = 'background:var(--k-surface-1,#FFFDFA);border-radius:var(--k-r-3,20px);box-shadow:0 0 0 1px var(--k-line,#E2DDD2),0 18px 40px -34px rgba(10,15,13,.45)';
+  s.textContent = ''
+    + '.wr{display:grid;gap:var(--k-space-6,24px);width:100%;max-width:1180px;margin-inline:auto;flex:1 1 auto;box-sizing:border-box;align-content:start;padding:var(--k-space-8,32px) var(--k-space-8,32px) var(--k-space-12,48px);color:var(--k-ink-1,#0A0F0D);font-family:var(--k-font,inherit)}'
+    + '.wr *{box-sizing:border-box}:where(.wr) button{font:inherit;color:inherit}.wr section,.wr header,.wr nav,.wr aside{margin:0}.wr .wr-log{padding:0}'   /* tokens.css donne 96 px à toute <section> ; pos-mobile.css vise les classes en -main, -grid et -head : seule .wr-head (le libellé à côté du bouton menu) en porte une */
+    + '.wr svg[data-material-symbol],.wr i[data-icon]{flex:none}'
+    /* En-tête */
+    + '.wr-head{display:flex;align-items:center;margin-bottom:-14px}.wr-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-bottom:4px}'
+    + '.wr-eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:var(--k-fs-footnote,13px);font-weight:600;color:var(--k-accent-ink,#0B6E4F)}.wr-eyebrow svg,.wr-eyebrow i{width:16px;height:16px}'
+    + '.wr-intro h2{margin:0;font-size:var(--k-fs-title,28px);line-height:var(--k-lh-title,1.15);letter-spacing:var(--k-track-title,-.01em);font-weight:var(--k-fw-title,600)}'
+    + '.wr-intro p{margin:10px 0 0;max-width:58ch;font-size:var(--k-fs-callout,15px);line-height:1.45;color:var(--k-ink-2,#454B47)}'
+    + '.wr-tally{display:inline-flex;align-items:baseline;gap:8px;padding:10px 18px;border-radius:999px;background:var(--k-accent-tint,#E2EFE8);color:var(--k-accent-ink,#0B6E4F)}'
+    + '.wr-tally b{font-size:24px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}.wr-tally span{font-size:var(--k-fs-footnote,13px);font-weight:600}'
+    + '.wr-tally.is-zero{background:var(--k-surface-2,#EFECE5);color:var(--k-ink-2,#454B47)}'
+    /* L'offre */
+    + '.wr-offer{display:flex;flex-wrap:wrap;gap:20px 44px;align-items:flex-end;padding:22px 26px;' + surf + '}'
+    + '.wr-field{display:grid;gap:10px;justify-items:start}.wr-lab{font-size:var(--k-fs-footnote,13px);font-weight:600;color:var(--k-ink-3,#666B65)}'
+    + '.wr-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--k-surface-2,#EFECE5)}'
+    + '.wr-seg-i{border:0;background:transparent;border-radius:999px;padding:0 14px;min-height:40px;min-width:52px;font-size:var(--k-fs-callout,15px);font-weight:600;color:var(--k-ink-2,#454B47);cursor:pointer;font-variant-numeric:tabular-nums;transition:color var(--k-dur-2,160ms) ease}'
+    + '.wr-seg-i.on{background:var(--k-accent,#0B6E4F);color:#F7F5F0}.wr-seg[data-kw-lens] .wr-seg-i.on{background:transparent}'
+    + '.wr-seg-i:focus-visible,.wr-row:focus-visible,.wr-cta:focus-visible,.wr-link:focus-visible,.wr-back:focus-visible,.wr-date:focus-within{outline:var(--k-focus-w,2px) solid var(--k-accent,#0B6E4F);outline-offset:2px}'
+    + '.wr-ar{font-family:"IBM Plex Sans Arabic",var(--k-font,inherit)}'
+    + '.wr-seg.is-small .wr-seg-i{min-height:32px;min-width:0;padding:0 12px;font-size:var(--k-fs-footnote,13px)}'
+    + '.wr-seg.is-calling{animation:wr-call .9s ease 2}@keyframes wr-call{50%{box-shadow:0 0 0 4px var(--k-accent-tint,#E2EFE8)}}'
+    + '.wr-date{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 16px 0 12px;border-radius:999px;background:var(--k-surface-2,#EFECE5);font-size:var(--k-fs-callout,15px);font-weight:600;cursor:pointer}'
+    + '.wr-date svg,.wr-date i{width:18px;height:18px;color:var(--k-ink-3,#666B65)}.wr-date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0}'
+    /* Les moments et l'aperçu */
+    + '.wr-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:stretch}'
+    + '.wr-moments{display:grid;gap:4px;align-content:start;padding:10px;' + surf + '}'
+    + '.wr-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto 36px;align-items:center;gap:12px;width:100%;text-align:start;border:0;background:transparent;border-radius:14px;padding:12px 14px;min-height:72px;cursor:pointer;transition:background var(--k-dur-2,160ms) ease}'
+    + '.wr-row:hover{background:var(--k-surface-2,#EFECE5)}.wr-row.on{background:var(--k-accent-tint,#E2EFE8)}'
+    + '.wr-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:var(--k-surface-2,#EFECE5);color:var(--k-accent-ink,#0B6E4F)}.wr-ic svg,.wr-ic i{width:22px;height:22px}'
+    + '.wr-row.on .wr-ic{background:var(--k-surface-1,#FFFDFA)}.wr-ic.is-urgent{background:var(--k-warning-tint,#FBEBCB);color:var(--k-warning,#8A5300)}'
+    + '.wr-row-t{display:grid;gap:2px;min-width:0}.wr-row-t b{font-size:var(--k-fs-body,17px);font-weight:600;line-height:1.25}'
+    + '.wr-row-t small{font-size:var(--k-fs-footnote,13px);color:var(--k-ink-3,#666B65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.wr-row-t small.is-wait{color:var(--k-warning,#8A5300);font-weight:600}'
+    + '.wr-faces{display:flex;align-items:center}.wr-faces .wr-av+.wr-av{margin-inline-start:-8px}'
+    + '.wr-av{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--k-surface-3,#E4E0D6);color:var(--k-ink-2,#454B47);font-size:11px;font-weight:600;box-shadow:0 0 0 2px var(--k-surface-1,#FFFDFA)}'
+    + '.wr-row.on .wr-av{box-shadow:0 0 0 2px var(--k-accent-tint,#E2EFE8)}'
+    + '.wr-n{text-align:end;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.wr-row.is-empty .wr-n,.wr-row.is-empty .wr-row-t b{color:var(--k-ink-3,#666B65)}'
+    + '.wr-group{margin:14px 14px 4px;font-size:12px;font-weight:600;color:var(--k-ink-3,#666B65)}'
+    + '.wr-preview{display:grid;grid-template-rows:auto 1fr auto;gap:18px;padding:24px;' + surf + '}.wr-preview>.wr-empty{grid-row:span 2;align-content:center}'
+    + '.wr-prev-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.wr-prev-head b{display:block;font-size:var(--k-fs-heading,20px);font-weight:600}.wr-prev-head small{font-size:var(--k-fs-footnote,13px);color:var(--k-ink-3,#666B65)}'
+    + '.wr-chat{display:grid;gap:14px;align-content:start;padding:20px;border-radius:16px;background-color:var(--k-surface-2,#EFECE5);background-image:radial-gradient(rgba(10,15,13,.05) 1px,transparent 1px);background-size:14px 14px}'
+    + '.wr-to{display:flex;align-items:center;gap:10px;min-width:0}.wr-to .wr-av{width:36px;height:36px;font-size:13px;box-shadow:none;background:var(--k-surface-1,#FFFDFA)}.wr-to b{display:block;font-size:15px;font-weight:600}.wr-to small{font-size:12px;color:var(--k-ink-3,#666B65)}'
+    + '.wr-bubble{justify-self:end;max-width:94%;padding:10px 14px;border-radius:16px 16px 4px 16px;background:var(--k-accent-tint,#E2EFE8);color:var(--k-ink-1,#0A0F0D);font-size:var(--k-fs-callout,15px);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 1px rgba(10,15,13,.06)}'
+    + '.wr-bubble mark{background:var(--k-warning-tint,#FBEBCB);color:var(--k-warning,#8A5300);border-radius:6px;padding:0 6px;font-weight:600}'
+    + '.wr-more{font-size:var(--k-fs-footnote,13px);color:var(--k-ink-3,#666B65);text-align:center}'
+    + '.wr-cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;border:0;border-radius:14px;background:var(--k-accent,#0B6E4F);color:#F7F5F0;font-size:var(--k-fs-body,17px);font-weight:600;cursor:pointer;transition:background var(--k-dur-2,160ms) ease,transform var(--k-dur-1,90ms) ease}'
+    + '.wr-cta:active{transform:scale(.985);background:var(--k-accent-pressed,#08573E)}.wr-cta svg,.wr-cta i{width:20px;height:20px}'
+    + '.wr-cta.is-hint{background:var(--k-surface-2,#EFECE5);color:var(--k-ink-1,#0A0F0D)}'
+    + '.wr-empty{display:grid;justify-items:center;gap:10px;padding:32px 16px;text-align:center;color:var(--k-ink-3,#666B65);font-size:var(--k-fs-callout,15px)}'
+    + '.wr-empty span{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--k-surface-2,#EFECE5);color:var(--k-ink-3,#666B65)}.wr-empty svg,.wr-empty i{width:26px;height:26px}'
+    /* Le journal */
+    + '.wr-log{display:grid;gap:12px;margin-top:8px}.wr-log h4{margin:0;font-size:var(--k-fs-callout,15px);font-weight:600}'
+    + '.wr-log ul{list-style:none;margin:0;padding:8px;display:grid;gap:2px;' + surf + '}'
+    + '.wr-log li{display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:10px 14px;font-size:var(--k-fs-callout,15px)}'
+    + '.wr-log li .wr-av{width:32px;height:32px;box-shadow:none}.wr-log li b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.wr-pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--k-surface-2,#EFECE5);color:var(--k-ink-2,#454B47);white-space:nowrap}'
+    + '.wr-log time{font-size:12px;color:var(--k-ink-3,#666B65);font-variant-numeric:tabular-nums;white-space:nowrap}'
+    + '.wr-log-empty{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:var(--k-r-3,20px);border:1px dashed var(--k-line,#E2DDD2);color:var(--k-ink-3,#666B65);font-size:var(--k-fs-callout,15px)}.wr-log-empty svg,.wr-log-empty i{width:20px;height:20px}'
+    + '.wr-note{display:flex;gap:8px;align-items:flex-start;margin:0;max-width:80ch;font-size:var(--k-fs-footnote,13px);line-height:1.5;color:var(--k-ink-3,#666B65)}.wr-note svg,.wr-note i{width:16px;height:16px;margin-top:2px}'
+    /* La file d'envoi */
+    + '.wr-q-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}'
+    + '.wr-back{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--k-surface-2,#EFECE5);border-radius:999px;min-height:44px;padding:0 16px 0 12px;font-size:var(--k-fs-callout,15px);font-weight:600;cursor:pointer}.wr-back svg,.wr-back i{width:18px;height:18px}'
+    + '.wr-q-t{display:grid;gap:2px}.wr-q-t b{font-size:var(--k-fs-heading,20px);font-weight:600}.wr-q-t small{font-size:var(--k-fs-footnote,13px);color:var(--k-ink-3,#666B65);font-variant-numeric:tabular-nums}'
+    + '.wr-steps{margin-inline-start:auto;display:flex;gap:4px;flex-wrap:wrap;max-width:50%}.wr-steps i{display:block;width:22px;height:6px;border-radius:3px;background:var(--k-surface-3,#E4E0D6)}.wr-steps i.is-done{background:var(--k-accent,#0B6E4F)}.wr-steps i.is-now{background:var(--k-accent,#0B6E4F);opacity:.4}'
+    + '.wr-bar{margin-inline-start:auto;width:200px;height:6px;border-radius:3px;background:var(--k-surface-3,#E4E0D6);overflow:hidden}.wr-bar b{display:block;height:100%;background:var(--k-accent,#0B6E4F)}'
+    + '.wr-q-cols{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:24px;align-items:stretch}.wr-person{align-content:center}'
+    + '.wr-person{display:grid;justify-items:center;text-align:center;gap:12px;padding:32px 22px;' + surf + '}'
+    + '.wr-person .wr-av{width:76px;height:76px;font-size:26px;background:var(--k-accent-tint,#E2EFE8);color:var(--k-accent-ink,#0B6E4F);box-shadow:none}'
+    + '.wr-person b{font-size:var(--k-fs-heading,20px);font-weight:600}.wr-phone{font-family:var(--mono,"JetBrains Mono",ui-monospace,monospace);font-size:14px;color:var(--k-ink-2,#454B47)}'
+    + '.wr-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--k-surface-2,#EFECE5);font-size:var(--k-fs-footnote,13px);font-weight:600;color:var(--k-ink-2,#454B47)}.wr-tag svg,.wr-tag i{width:16px;height:16px;color:var(--k-accent-ink,#0B6E4F)}'
+    + '.wr-compose{display:grid;gap:16px;padding:22px;' + surf + '}.wr-compose .wr-c-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}'
+    + '.wr-bubble.is-edit{justify-self:stretch;max-width:none;padding:12px 14px;transition:box-shadow var(--k-dur-2,160ms) ease}.wr-bubble.is-edit:focus-within{box-shadow:0 0 0 2px var(--k-accent,#0B6E4F)}'
+    + '.wr-edit{display:block;width:100%;min-height:150px;resize:vertical;border:0;outline:none;background:transparent;font:inherit;font-size:16px;line-height:1.5;color:inherit;padding:0}'
+    + '.wr-q-more{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}'
+    + '.wr-link{border:0;background:transparent;min-height:44px;padding:0 16px;border-radius:12px;font-size:var(--k-fs-callout,15px);font-weight:600;color:var(--k-ink-2,#454B47);cursor:pointer}.wr-link:hover{background:var(--k-surface-2,#EFECE5)}'
+    + '.wr-done{display:grid;justify-items:center;gap:10px;width:100%;max-width:560px;justify-self:center;margin-top:24px;padding:44px 28px;text-align:center;' + surf + '}.wr-done .wr-cta{max-width:380px}'
+    + '.wr-done-ic{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:var(--k-accent-tint,#E2EFE8);color:var(--k-accent-ink,#0B6E4F)}.wr-done-ic svg,.wr-done-ic i{width:34px;height:34px}'
+    + '.wr-done b{font-size:var(--k-fs-title,28px);font-weight:600;letter-spacing:var(--k-track-title,-.01em)}.wr-done small{font-size:var(--k-fs-callout,15px);color:var(--k-ink-2,#454B47)}'
+    + '@media (max-width:860px){.wr{padding:12px 16px 40px;gap:20px}.wr-offer{padding:18px;gap:16px 24px}.wr-preview{padding:18px}.wr-moments{padding:6px}.wr-split,.wr-q-cols{grid-template-columns:1fr}.wr-person{grid-template-columns:auto minmax(0,1fr);justify-items:start;text-align:start;padding:16px;align-items:center}.wr-person .wr-av{width:56px;height:56px;font-size:20px;grid-row:span 3}.wr-steps,.wr-bar{max-width:100%;margin-inline-start:0;width:100%}}'
+    + '@media (prefers-reduced-motion:reduce){.wr-seg.is-calling{animation:none}.wr-cta{transition:none}}';
   document.head.appendChild(s);
 }
 
@@ -371,66 +453,165 @@ function phoneText(phone) {
   return String(phone || '');
 }
 const isoDay = (ts) => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+/* Les initiales d'un nom, pour les pastilles : « Salma Bennis » → « SB ». */
+export function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '·';
+  const pick = parts.length > 1 && /^(lalla|si|sidi|moulay|mme|mr|m\.)$/i.test(parts[0]) ? parts.slice(1) : parts;
+  return pick.slice(0, 2).map((p) => Array.from(p)[0]).join('').toUpperCase();
+}
+const LANG_LABEL = { fr: 'FR', ar: 'عربي', en: 'EN' };
+/* Attributs et variantes des rangées de pastilles : des clés, jamais du texte lu. */
+const SEG = { pct: 'data-wr-pct', days: 'data-wr-days', lang: 'data-wr-lang', small: 'is-small' };
+function segHtml(esc, attr, items, cls) {
+  return '<div class="wr-seg' + (cls ? ' ' + cls : '') + '" data-lens-demo role="group">' + items.map((it) => '<button type="button" class="wr-seg-i' + (it.on ? ' on' : '') + (it.ar ? ' wr-ar' : '') + '" data-lens-item ' + attr + '="' + esc(String(it.value)) + '" aria-pressed="' + !!it.on + '">' + esc(it.label) + '</button>').join('') + '</div>';
+}
+function langSeg(esc, lang, cls) { return segHtml(esc, SEG.lang, LANGS.map((l) => ({ value: l, label: LANG_LABEL[l], on: lang === l, ar: l === 'ar' })), cls); }
+function faces(esc, list) {
+  const shown = list.slice(0, 3).map((it) => '<span class="wr-av" aria-hidden="true">' + esc(initials(it.client.name)) + '</span>').join('');
+  return '<span class="wr-faces">' + shown + '</span>';
+}
+function untilOf(o) { return (o && o.until) || st.until || (Date.now() + OFFER_DAYS * DAY); }
+
+/* Ce que la caisse peut envoyer maintenant, moment par moment. */
+function model(d) {
+  const q = queues(d, true);   // sans remise choisie, les moments comptent quand même qui attend
+  const o = offer();
+  const rows = ORDER.map((kind) => ({ kind, list: q[kind], n: q[kind].length, ready: q[kind].length > 0 && !(needsOffer(kind) && !o) }));
+  const ready = rows.reduce((s, r) => s + (r.ready ? r.n : 0), 0);
+  if (!st.pick || !rows.some((r) => r.kind === st.pick)) {
+    const best = rows.find((r) => r.ready) || rows.find((r) => r.n) || rows[0];
+    st.pick = best.kind;
+  }
+  return { rows, ready, o };
+}
+
+function tallyHtml(esc, m) {
+  return '<div class="wr-tally' + (m.ready ? '' : ' is-zero') + '" data-wr-tally><b>' + m.ready + '</b><span>' + esc(tr(m.ready === 1 ? 'message prêt' : 'messages prêts')) + '</span></div>';
+}
+function rowsHtml(esc, m, lang) {
+  const row = (r) => {
+    const mo = MOMENT[r.kind];
+    const sub = r.kind === KIND.avoir && r.n ? tr(mo.sub) + ' · ' + moneyText(r.list.reduce((s, it) => s + it.amount, 0), lang)
+      : r.n && !r.ready ? tr('Attend une remise') : tr(mo.sub);
+    return '<button type="button" class="wr-row' + (st.pick === r.kind ? ' on' : '') + (r.n ? '' : ' is-empty') + '" data-wr-pick="' + r.kind + '" data-wr-ready="' + (r.ready ? 1 : 0) + '" aria-pressed="' + (st.pick === r.kind) + '">'
+      + '<span class="wr-ic' + (r.kind === KIND.avoir && r.n ? ' is-urgent' : '') + '"><i data-icon="' + mo.icon + '"></i></span>'
+      + '<span class="wr-row-t"><b>' + esc(tr(mo.title)) + '</b><small' + (r.n && !r.ready ? ' class="is-wait"' : '') + '>' + esc(sub) + '</small></span>'
+      + (r.n ? faces(esc, r.list) : '<span></span>')
+      + '<span class="wr-n">' + r.n + '</span></button>';
+  };
+  const full = m.rows.filter((r) => r.n), empty = m.rows.filter((r) => !r.n);
+  return full.map(row).join('') + (empty.length ? '<div class="wr-group">' + esc(tr('Rien aujourd’hui')) + '</div>' + empty.map(row).join('') : '');
+}
+function previewHtml(esc, m, d, lang) {
+  const r = m.rows.find((x) => x.kind === st.pick) || m.rows[0];
+  const mo = MOMENT[r.kind];
+  const head = '<div class="wr-prev-head"><div><b>' + esc(tr(mo.title)) + '</b><small>' + esc(tr('Aperçu du message')) + '</small></div>'
+    + (r.kind === KIND.avoir ? segHtml(esc, SEG.days, [7, 14, 30].map((n) => ({ value: n, label: tr('sous {n} j', { n }), on: st.avoirDays === n })), SEG.small) : '')
+    + '</div>';
+  if (!r.n) {
+    return head + '<div class="wr-empty"><span><i data-icon="' + mo.icon + '"></i></span>' + esc(tr('Personne à relancer ici aujourd’hui.')) + '</div>';
+  }
+  const item = r.list[0];
+  const o = m.o || { id: 'preview', pct: PCT_SLOT, until: untilOf(null) };
+  const text = messageOf(item, { lang, shop: shopName(d), offer: o });
+  const body = esc(text).split(esc(PCT_SLOT)).join('<mark>…</mark>');
+  const others = r.n - 1;
+  const cta = r.ready
+    ? '<button type="button" class="wr-cta" data-wr-start="' + r.kind + '"><i data-icon="send"></i><span>' + esc(r.n === 1 ? tr('Préparer 1 message') : tr('Préparer {n} messages', { n: r.n })) + '</span></button>'
+    : '<button type="button" class="wr-cta is-hint" data-wr-call-pct><span>' + esc(tr('Choisissez d’abord une remise')) + '</span></button>';
+  return head
+    + '<div class="wr-chat"><div class="wr-to"><span class="wr-av">' + esc(initials(item.client.name)) + '</span><div><b>' + esc(item.client.name || '') + '</b><small dir="ltr">' + esc(phoneText(item.client.phone)) + '</small></div></div>'
+    + '<div class="wr-bubble' + (lang === 'ar' ? ' wr-ar' : '') + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' + body + '</div>'
+    + (others > 0 ? '<div class="wr-more">' + esc(others === 1 ? tr('et 1 autre client, chacun à son prénom') : tr('et {n} autres clients, chacun à son prénom', { n: others })) + '</div>' : '')
+    + '</div>' + cta;
+}
+function logHtml(esc, d, lang) {
+  const recent = Object.entries(st.doc.sent || {}).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const head = '<h4>' + esc(tr('Envoyés récemment')) + '</h4>';
+  if (!recent.length) return head + '<div class="wr-log-empty"><i data-icon="schedule"></i><span>' + esc(tr('Aucun envoi pour l’instant.')) + '</span></div>';
+  const names = new Map(clientsOf(d).map((c) => [String(c.id), c.name]));
+  return head + '<ul>' + recent.map(([key, ts]) => {
+    const [kind, id] = key.split(':');
+    const name = names.get(id) || '·';
+    return '<li><span class="wr-av" aria-hidden="true">' + esc(initials(name)) + '</span><b>' + esc(name) + '</b><span class="wr-pill">' + esc(tr((MOMENT[kind] || {}).title || '')) + '</span><time>' + esc(new Date(ts).toLocaleString(lang === 'en' ? 'en-GB' : 'fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</time></li>';
+  }).join('') + '</ul>';
+}
 
 function paint(panel, d) {
-  const esc = d.esc;
   if (st.queue) return paintQueue(panel, d);
-  const q = queues(d, true);   // sans remise choisie, les cartes comptent quand même qui attend
-  const o = offer();
+  const esc = d.esc;
+  const m = model(d);
   const lang = st.lang || tillLang();
-  const pctChips = [5, 10, 15, 20].map((p) => '<button type="button" class="wr-chip" data-wr-pct="' + p + '" aria-pressed="' + (o && o.pct === p) + '">' + p + ' %</button>').join('');
-  const dayChips = [7, 14, 30].map((n) => '<button type="button" class="wr-chip" data-wr-days="' + n + '" aria-pressed="' + (st.avoirDays === n) + '">' + esc(tr('sous {n} j', { n })) + '</button>').join('');
-  const langChips = LANGS.map((l) => '<button type="button" class="wr-chip" data-wr-lang="' + l + '" aria-pressed="' + (lang === l) + '">' + (l === 'fr' ? 'FR' : l === 'en' ? 'EN' : 'عربي') + '</button>').join('');
-  const cards = ORDER.map((kind) => {
-    const m = MOMENT[kind], n = q[kind].length, blocked = needsOffer(kind) && !o;
-    const extra = kind === KIND.avoir && n ? ' · ' + esc(moneyText(q[kind].reduce((s, it) => s + it.amount, 0), lang)) : '';
-    return '<div class="wr-card' + (n && !blocked ? ' is-ready' : '') + '" data-wr-card="' + kind + '">'
-      + '<div class="wr-card-top"><i data-icon="' + m.icon + '"></i><span class="wr-count">' + n + '</span></div>'
-      + '<h4>' + esc(tr(m.title)) + '</h4><p>' + esc(tr(m.sub)) + extra + '</p>'
-      + (blocked && n ? '<p>' + esc(tr('Choisissez une remise pour préparer cette offre.')) + '</p>' : '')
-      + '<button type="button" class="wr-go" data-wr-start="' + kind + '"' + (n && !blocked ? '' : ' disabled') + '>' + esc(!n ? tr('Rien à envoyer') : blocked ? tr('Choisissez une remise') : tr('Préparer')) + '</button></div>';
-  }).join('');
-  const recent = Object.entries(st.doc.sent || {}).sort((a, b) => b[1] - a[1]).slice(0, 8);
-  const names = new Map(clientsOf(d).map((c) => [String(c.id), c.name]));
-  const log = recent.length ? '<ul>' + recent.map(([key, ts]) => {
-    const [kind, id] = key.split(':');
-    return '<li><span>' + esc((names.get(id) || '·') + ' · ' + tr((MOMENT[kind] || {}).title || '')) + '</span><time>' + esc(new Date(ts).toLocaleString(lang === 'en' ? 'en-GB' : 'fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</time></li>';
-  }).join('') + '</ul>' : '<p class="wr-note">' + esc(tr('Aucun envoi pour l’instant.')) + '</p>';
+  const ui = tillLang();
+  const until = untilOf(m.o);
   panel.innerHTML = '<div class="wr">'
-    + '<div class="wr-head"><h3>' + esc(tr('Relances WhatsApp')) + '</h3><p>' + esc(tr('Des messages prêts, envoyés depuis cette tablette. « Ouvrir WhatsApp » écrit le texte, vous appuyez sur Envoyer.')) + '</p></div>'
-    + '<div class="wr-bar"><label>' + esc(tr('Remise offerte')) + '</label><span class="wr-chips">' + pctChips + '</span>'
-    + '<label for="wr-until">' + esc(tr('jusqu’au')) + '</label><input id="wr-until" type="date" data-wr-until value="' + (o ? isoDay(o.until) : isoDay(Date.now() + OFFER_DAYS * DAY)) + '" min="' + isoDay(Date.now()) + '">'
-    + '<label>' + esc(tr('Langue du message')) + '</label><span class="wr-chips">' + langChips + '</span></div>'
-    + '<div class="wr-bar"><label>' + esc(tr('Avoirs qui expirent')) + '</label><span class="wr-chips">' + dayChips + '</span></div>'
-    + '<div class="wr-grid">' + cards + '</div>'
-    + '<div class="wr-log"><h4>' + esc(tr('Envoyés récemment')) + '</h4>' + log + '</div>'
-    + '<p class="wr-note">' + esc(tr('Les offres ne partent qu’aux clients qui ont accepté WhatsApp sur leur fiche. Un rappel d’avoir concerne l’argent du client : il part à tout client qui a laissé son numéro.')) + '</p>'
+    + '<div class="wr-head"><span class="wr-eyebrow"><i data-icon="chat"></i>' + esc(tr('WhatsApp')) + '</span></div>'
+    + '<header class="wr-intro"><div><h2>' + esc(tr('Relances WhatsApp')) + '</h2>'
+    + '<p>' + esc(tr('Des messages prêts, envoyés depuis cette tablette. « Ouvrir WhatsApp » écrit le texte, vous appuyez sur Envoyer.')) + '</p></div>' + tallyHtml(esc, m) + '</header>'
+    + '<section class="wr-offer">'
+    + '<div class="wr-field"><span class="wr-lab">' + esc(tr('Remise offerte')) + '</span>' + segHtml(esc, SEG.pct, [5, 10, 15, 20].map((p) => ({ value: p, label: p + ' %', on: !!(m.o && m.o.pct === p) })), '') + '</div>'
+    + '<div class="wr-field"><span class="wr-lab">' + esc(tr('Valable jusqu’au')) + '</span><label class="wr-date" data-wr-date><i data-icon="schedule"></i><span data-wr-until-text>' + esc(dayText(until, ui)) + '</span>'
+    + '<input type="date" data-wr-until value="' + isoDay(until) + '" min="' + isoDay(Date.now()) + '" aria-label="' + esc(tr('Valable jusqu’au')) + '"></label></div>'
+    + '<div class="wr-field"><span class="wr-lab">' + esc(tr('Langue du message')) + '</span>' + langSeg(esc, lang, '') + '</div>'
+    + '</section>'
+    + '<div class="wr-split"><nav class="wr-moments" aria-label="' + esc(tr('Relances WhatsApp')) + '" data-wr-rows>' + rowsHtml(esc, m, ui) + '</nav>'
+    + '<section class="wr-preview" data-wr-preview>' + previewHtml(esc, m, d, lang) + '</section></div>'
+    + '<section class="wr-log" data-wr-log>' + logHtml(esc, d, ui) + '</section>'
+    + '<p class="wr-note"><i data-icon="info"></i><span>' + esc(tr('Les offres ne partent qu’aux clients qui ont accepté WhatsApp sur leur fiche. Un rappel d’avoir concerne l’argent du client : il part à tout client qui a laissé son numéro.')) + '</span></p>'
     + '</div>';
   d.icons();
+}
+/* Repeint ce qui dépend du choix, sans toucher aux rangées de pastilles : la
+   lentille garde sa piste et glisse vers la nouvelle valeur. */
+function refresh(panel, d) {
+  const esc = d.esc;
+  const m = model(d);
+  const lang = st.lang || tillLang();
+  const ui = tillLang();
+  const put = (sel, html, outer) => { const el = panel.querySelector(sel); if (el) { if (outer) el.outerHTML = html; else el.innerHTML = html; } };
+  put('[data-wr-tally]', tallyHtml(esc, m), true);
+  put('[data-wr-rows]', rowsHtml(esc, m, ui));
+  put('[data-wr-preview]', previewHtml(esc, m, d, lang));
+  put('[data-wr-log]', logHtml(esc, d, ui));
+  d.icons();
+}
+function pressIn(seg, btn) {
+  if (!seg) return;
+  seg.querySelectorAll('.wr-seg-i').forEach((b) => { const on = b === btn; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
 }
 
 function paintQueue(panel, d) {
   const esc = d.esc;
   const list = st.queue, item = list[st.pos];
   const lang = st.lang || tillLang();
+  const mo = MOMENT[st.kind] || MOMENT.avoir;
   if (!item) {
-    panel.innerHTML = '<div class="wr"><div class="wr-q"><div class="wr-done">' + esc(tr('Tout est envoyé. Bravo.')) + '</div>'
-      + '<div class="wr-acts"><button type="button" class="wr-go" data-wr-close>' + esc(tr('Terminer')) + '</button>'
-      + (st.lastKey ? '<button type="button" class="wr-sec" data-wr-undo>' + esc(tr('Annuler le dernier')) + '</button>' : '') + '</div></div></div>';
+    const sent = st.sentNow || 0;
+    panel.innerHTML = '<div class="wr"><div class="wr-done"><span class="wr-done-ic"><i data-icon="task_alt"></i></span>'
+      + '<b>' + esc(tr('Tout est envoyé. Bravo.')) + '</b>'
+      + '<small>' + esc(sent === 1 ? tr('1 message préparé') : tr('{n} messages préparés', { n: sent })) + '</small>'
+      + '<button type="button" class="wr-cta" data-wr-close>' + esc(tr('Terminer')) + '</button>'
+      + (st.lastKey ? '<button type="button" class="wr-link" data-wr-undo>' + esc(tr('Annuler le dernier')) + '</button>' : '') + '</div></div>';
     d.icons(); return;
   }
   const text = messageOf(item, { lang, shop: shopName(d), offer: offer() });
-  panel.innerHTML = '<div class="wr"><div class="wr-q">'
-    + '<div class="wr-q-top"><span>' + esc(tr((MOMENT[item.kind] || {}).title || '')) + '</span><span>' + esc(tr('{n} sur {total}', { n: st.pos + 1, total: list.length })) + '</span></div>'
-    + '<div class="wr-prog"><b style="width:' + Math.round((st.pos / list.length) * 100) + '%"></b></div>'
-    + '<div class="wr-who"><strong>' + esc(item.client.name || '') + '</strong><span dir="ltr">' + esc(phoneText(item.client.phone)) + '</span><span class="wr-why">' + esc(whyOf(item, tillLang())) + '</span></div>'
-    + '<span class="wr-chips">' + LANGS.map((l) => '<button type="button" class="wr-chip" data-wr-lang="' + l + '" aria-pressed="' + (lang === l) + '">' + (l === 'fr' ? 'FR' : l === 'en' ? 'EN' : 'عربي') + '</button>').join('') + '</span>'
-    + '<textarea data-wr-text dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '" aria-label="' + esc(tr('Relances WhatsApp')) + '">' + esc(text) + '</textarea>'
-    + '<div class="wr-acts"><button type="button" class="wr-go" data-wr-send><i data-icon="send"></i><span>' + esc(tr('Ouvrir WhatsApp')) + '</span></button>'
-    + '<button type="button" class="wr-sec" data-wr-skip>' + esc(tr('Passer')) + '</button>'
-    + (st.lastKey ? '<button type="button" class="wr-sec" data-wr-undo>' + esc(tr('Annuler le dernier')) + '</button>' : '')
-    + '<button type="button" class="wr-sec" data-wr-close>' + esc(tr('Retour')) + '</button></div>'
-    + '</div></div>';
+  const track = list.length <= 12
+    ? '<div class="wr-steps" aria-hidden="true">' + list.map((_, i) => '<i class="' + (i < st.pos ? 'is-done' : i === st.pos ? 'is-now' : '') + '"></i>').join('') + '</div>'
+    : '<div class="wr-bar" aria-hidden="true"><b style="width:' + Math.round((st.pos / list.length) * 100) + '%"></b></div>';
+  panel.innerHTML = '<div class="wr">'
+    + '<header class="wr-q-head"><button type="button" class="wr-back" data-wr-close><i data-icon="arrow_back"></i><span>' + esc(tr('Retour')) + '</span></button>'
+    + '<div class="wr-q-t"><b>' + esc(tr(mo.title)) + '</b><small>' + esc(tr('{n} sur {total}', { n: st.pos + 1, total: list.length })) + '</small></div>' + track + '</header>'
+    + '<div class="wr-q-cols">'
+    + '<aside class="wr-person"><span class="wr-av">' + esc(initials(item.client.name)) + '</span><b>' + esc(item.client.name || '') + '</b>'
+    + '<span class="wr-phone" dir="ltr">' + esc(phoneText(item.client.phone)) + '</span>'
+    + '<span class="wr-tag"><i data-icon="' + mo.icon + '"></i>' + esc(whyOf(item, tillLang())) + '</span></aside>'
+    + '<section class="wr-compose"><div class="wr-c-head"><span class="wr-lab">' + esc(tr('Langue du message')) + '</span>' + langSeg(esc, lang, SEG.small) + '</div>'
+    + '<div class="wr-chat"><div class="wr-bubble is-edit' + (lang === 'ar' ? ' wr-ar' : '') + '"><textarea class="wr-edit' + (lang === 'ar' ? ' wr-ar' : '') + '" data-wr-text dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '" aria-label="' + esc(tr('Message')) + '">' + esc(text) + '</textarea></div></div>'
+    + '<button type="button" class="wr-cta" data-wr-send><i data-icon="send"></i><span>' + esc(tr('Ouvrir WhatsApp')) + '</span></button>'
+    + '<div class="wr-q-more"><button type="button" class="wr-link" data-wr-skip>' + esc(tr('Passer')) + '</button>'
+    + (st.lastKey ? '<button type="button" class="wr-link" data-wr-undo>' + esc(tr('Annuler le dernier')) + '</button>' : '') + '</div>'
+    + '</section></div></div>';
   d.icons();
 }
 
@@ -453,18 +634,36 @@ export function relancesView(panel, d) {
     panel.addEventListener('click', (e) => {
       const t = (sel) => e.target.closest(sel);
       let b;
-      if ((b = t('[data-wr-pct]'))) { const until = Date.parse((panel.querySelector('[data-wr-until]') || {}).value || '') || 0; setOffer(Number(b.dataset.wrPct), until ? until + 20 * 3600000 : 0); paint(panel, d); return; }
-      if ((b = t('[data-wr-days]'))) { st.avoirDays = Number(b.dataset.wrDays) || 14; paint(panel, d); return; }
-      if ((b = t('[data-wr-lang]'))) { st.lang = b.dataset.wrLang; paint(panel, d); return; }
+      if ((b = t('[data-wr-pct]'))) {
+        setOffer(Number(b.dataset.wrPct), untilOf(offer()));
+        pressIn(b.closest('.wr-seg'), b); refresh(panel, d); return;
+      }
+      if ((b = t('[data-wr-days]'))) { st.avoirDays = Number(b.dataset.wrDays) || 14; refresh(panel, d); return; }
+      if ((b = t('[data-wr-lang]'))) {
+        st.lang = b.dataset.wrLang;
+        if (st.queue) { paint(panel, d); return; }
+        pressIn(b.closest('.wr-seg'), b); refresh(panel, d); return;
+      }
+      if ((b = t('[data-wr-pick]'))) { st.pick = b.dataset.wrPick; refresh(panel, d); return; }
+      if (t('[data-wr-call-pct]')) {
+        const seg = panel.querySelector('[data-wr-pct]') && panel.querySelector('[data-wr-pct]').closest('.wr-seg');
+        if (seg) { seg.classList.remove('is-calling'); void seg.offsetWidth; seg.classList.add('is-calling'); try { seg.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {} const first = seg.querySelector('button'); if (first) first.focus({ preventScroll: true }); }
+        return;
+      }
+      if ((b = t('[data-wr-date]')) && !t('input')) {
+        const input = b.querySelector('input');
+        try { if (input && input.showPicker) { input.showPicker(); e.preventDefault(); } } catch (_) {}
+        return;
+      }
       if ((b = t('[data-wr-start]'))) {
         const kind = b.dataset.wrStart;
-        st.queue = (queues(d)[kind] || []).slice(); st.pos = 0; st.kind = kind; st.lastKey = '';
+        st.queue = (queues(d)[kind] || []).slice(); st.pos = 0; st.kind = kind; st.lastKey = ''; st.sentNow = 0;
         paint(panel, d); return;
       }
       if (t('[data-wr-close]')) { st.queue = null; st.pos = 0; paint(panel, d); return; }
       if (t('[data-wr-skip]')) { st.pos++; paint(panel, d); return; }
       if (t('[data-wr-undo]')) {
-        if (st.lastKey) { delete st.doc.sent[st.lastKey]; save(); st.lastKey = ''; st.pos = Math.max(0, st.pos - 1); }
+        if (st.lastKey) { delete st.doc.sent[st.lastKey]; save(); st.lastKey = ''; st.pos = Math.max(0, st.pos - 1); st.sentNow = Math.max(0, (st.sentNow || 0) - 1); }
         paint(panel, d); return;
       }
       if (t('[data-wr-send]')) {
@@ -473,16 +672,22 @@ export function relancesView(panel, d) {
         const text = ((panel.querySelector('[data-wr-text]') || {}).value || '').trim();
         const url = waLink(item.client.phone, text);
         if (!url || !openWhatsApp(url)) { d.toast(tr('Impossible d’ouvrir WhatsApp sur cet appareil.'), 4000, LEVEL.warn); return; }
-        st.doc.sent[item.key] = Date.now(); st.lastKey = item.key; save();
+        st.doc.sent[item.key] = Date.now(); st.lastKey = item.key; st.sentNow = (st.sentNow || 0) + 1; save();
         d.toast(tr('Message prêt dans WhatsApp, appuyez sur Envoyer.'), 3500, LEVEL.success);
         st.pos++; paint(panel, d);
       }
     });
     panel.addEventListener('change', (e) => {
       if (e.target && e.target.matches && e.target.matches('[data-wr-until]')) {
-        const until = Date.parse(e.target.value || '');
+        const day = Date.parse(e.target.value || '');
+        if (!day) return;
+        const until = day + 20 * 3600000;   // la remise vaut jusqu'au soir du jour choisi
+        st.until = until;
         const o = offer();
-        if (until && o) { setOffer(o.pct, until + 20 * 3600000); paint(panel, d); }
+        if (o) setOffer(o.pct, until);
+        const label = panel.querySelector('[data-wr-until-text]');
+        if (label) label.textContent = dayText(until, tillLang());
+        refresh(panel, d);
       }
     });
   }
@@ -507,4 +712,4 @@ export function demoWorld(clients, avoirs, now = Date.now()) {
   const credits = (avoirs || []).map((a, i) => Object.assign({}, a, { until: new Date(now + (4 + i * 3) * DAY), status: 'active' }));
   return { clients: people, avoirs: credits };
 }
-export const __test = { st, KIND, ORDER, PHRASES, MESSAGES };
+export const __test = { st, KIND, ORDER, PHRASES, MESSAGES, initials };

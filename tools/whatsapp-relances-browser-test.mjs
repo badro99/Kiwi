@@ -61,9 +61,9 @@ async function openTill(page, vertical) {
   assert(!!el, `${vertical}: « WhatsApp » is in the till's menu`);
   box = await el.boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await page.waitForSelector('.wr-card', { visible: true, timeout: 6000 });
+  await page.waitForSelector('[data-wr-pick]', { visible: true, timeout: 6000 });
 }
-const counts = (page) => page.$$eval('.wr-card', (cs) => Object.fromEntries(cs.map((c) => [c.dataset.wrCard, { n: Number(c.querySelector('.wr-count').textContent), go: !c.querySelector('[data-wr-start]').disabled }])));
+const counts = (page) => page.$$eval('[data-wr-pick]', (rs) => Object.fromEntries(rs.map((r) => [r.dataset.wrPick, { n: Number(r.querySelector('.wr-n').textContent), go: r.dataset.wrReady === '1' }])));
 
 async function scenario(t, vertical, shop) {
   const ctx = await browser.createBrowserContext();
@@ -92,12 +92,24 @@ async function scenario(t, vertical, shop) {
   assert(c.avoir.n >= 1 && c.avoir.go, `${vertical}: the expiring credit is ready without a discount (${c.avoir.n})`);
   assert(['birthday', 'winback', 'vip', 'fresh'].every((k) => !c[k].go) && ['winback', 'vip', 'fresh'].some((k) => c[k].n > 0), `${vertical}: offers already count their customers but wait for a discount`);
 
+  /* L'écran respire (propriétaire, 29 nov. : « feel very stuffed ») et le
+     bouton vert porte un texte clair (il héritait de l'encre). */
+  const room = await page.$eval('.wr', (w) => { const r = w.getBoundingClientRect(); const rail = document.querySelector('.bq-side, .mz-side, k-rail, [class*="rail"]'); return { pad: parseFloat(getComputedStyle(w).paddingLeft), gap: parseFloat(getComputedStyle(w).rowGap) }; });
+  assert(room.pad >= 24 && room.gap >= 20, `${vertical}: the screen keeps room from the rail and between blocks (${room.pad}px, ${room.gap}px)`);
+  const ink = await page.$eval('[data-wr-preview] .wr-cta', (b) => getComputedStyle(b).color);
+  assert(ink === 'rgb(247, 245, 240)', `${vertical}: the green button's text is light (${ink})`);
+
   t.step(vertical + ' · choose 15 %');
   await click(page, '[data-wr-pct="15"]');
   c = await counts(page);
   assert(['winback', 'vip', 'fresh'].some((k) => c[k].go), `${vertical}: with 15 % the offers can be prepared`);
 
   t.step(vertical + ' · send the credit reminder');
+  /* Un moment qui attend sa remise montre déjà le message, la remise en blanc. */
+  await click(page, '[data-wr-pick="vip"]');
+  const waiting = await page.$eval('[data-wr-preview]', (e) => !!e.querySelector('.wr-bubble') && !!e.querySelector('[data-wr-start="vip"]'));
+  assert(waiting, `${vertical}: picking « Clients fidèles » previews the message and offers to prepare it`);
+  await click(page, '[data-wr-pick="avoir"]');
   await click(page, '[data-wr-start="avoir"]');
   await page.waitForSelector('[data-wr-text]', { visible: true });
   const fr = await page.$eval('[data-wr-text]', (e) => e.value);
@@ -118,6 +130,14 @@ async function scenario(t, vertical, shop) {
   assert(after.avoir.n === queued - 1, `${vertical}: the reminded credit does not come back (${queued} → ${after.avoir.n})`);
   const pressed = await page.$eval('[data-wr-pct="15"]', (b) => b.getAttribute('aria-pressed'));
   assert(pressed === 'true', `${vertical}: the 15 % offer is remembered`);
+
+  t.step(vertical + ' · phone');
+  await page.setViewport({ width: 390, height: 844 });
+  await sleep(500);
+  const phone = await page.evaluate(() => { const i = document.querySelector('.wr-intro'); const sp = document.querySelector('.wr-split'); return { sw: document.documentElement.scrollWidth, clipped: i.scrollHeight > i.offsetHeight + 1, cols: getComputedStyle(sp).gridTemplateColumns.split(' ').length, preview: document.querySelector('[data-wr-preview]').offsetHeight }; });
+  assert(phone.sw <= 390 && !phone.clipped && phone.cols === 1 && phone.preview > 100, `${vertical}: on a phone nothing overflows, the header is whole and the preview stacks under the list (${JSON.stringify(phone)})`);
+  await page.setViewport({ width: 1024, height: 768 });
+  await sleep(300);
   const log = await page.$$eval('.wr-log li', (li) => li.map((x) => x.textContent));
   assert(log.length === 1 && /Avoirs qui expirent/.test(log[0]), `${vertical}: « Envoyés récemment » lists the reminder (${log[0] || ''})`);
 }

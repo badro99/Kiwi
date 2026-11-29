@@ -101,7 +101,20 @@ const offer = { id: 'o1', pct: 15, until: NOW + 7 * DAY, at: NOW };
   const en = R.messageOf(q.winback[0], { lang: 'en', shop: 'Elham Brand', offer });
   ok(/^Hello Nawal, we miss you at Elham Brand! .*15% off until \d{1,2} December/.test(en), `English win-back with the discount and its end → ${en}`);
   const noShop = R.messageOf(q.vip[0], { lang: 'fr', shop: '', offer });
-  ok(!/\s[,.!]/.test(noShop) && !/\s{2}/.test(noShop), `no orphan space when the shop name is unknown → ${noShop}`);
+  ok(!/[ \t\n][,.!]/.test(noShop) && !/\s{2}/.test(noShop), `no orphan space when the shop name is unknown → ${noShop}`);
+  /* Le français met une espace fine insécable avant « ! » (capture du 29 nov. :
+     « chez Maison Mansour! »). */
+  const frWin = R.messageOf(q.winback[0], { lang: 'fr', shop: 'Elham Brand', offer });
+  ok(/chez Elham Brand\u202F! Pour/.test(frWin), `French keeps a narrow no-break space before « ! » → ${frWin}`);
+  ok(/À très vite\u202F!$/.test(fr), `and at the end of the credit reminder → ${fr}`);
+  ok(!/\s!/.test(R.messageOf(q.winback[0], { lang: 'en', shop: 'Elham Brand', offer }).replace(/\u202F/g, 'X')), 'English never puts a space before « ! »');
+  /* Le darija ne colle jamais une lettre arabe à un nom latin (« فMaison Mansour »). */
+  for (const kind of R.__test.ORDER) {
+    const item = q[kind] && q[kind][0];
+    if (!item) continue;
+    const text = R.messageOf(item, { lang: 'ar', shop: 'Maison Mansour', offer });
+    ok(!/[\u0621-\u064A][A-Za-z]|[A-Za-z][\u0621-\u064A]/.test(text), `ar/${kind}: no Arabic letter glued to the shop name → ${text}`);
+  }
   for (const lang of ['fr', 'en', 'ar']) for (const kind of R.__test.ORDER) {
     const text = R.__test.MESSAGES[lang][kind];
     ok(typeof text === 'string' && text.length > 40 && !/—/.test(text), `${lang}/${kind}: written, no em dash`);
