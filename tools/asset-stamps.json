@@ -923,6 +923,10 @@
     "v": "11",
     "sha": "9d7217586f83afcc"
   },
+  "assets/hotel/journal-list.js": {
+    "v": "1",
+    "sha": "4717e886caa34b25"
+  },
   "assets/hotel/model.js": {
     "v": "13",
     "sha": "4d4e008b2fa8fd19"
@@ -1748,8 +1752,8 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "144",
-    "sha": "14814dace0257a8b"
+    "v": "145",
+    "sha": "9830c3dc0df94653"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "399",

@@ -28,6 +28,7 @@
       'assets/hotel/views.js?v=14',
       'assets/hotel/editors.js?v=17',
       'assets/hotel/rack-sheet.js?v=1',
+      'assets/hotel/journal-list.js?v=1',
     ] },
     groups: { dependencies: ['hotel'], scripts: ['assets/hotel/groups.js?v=11'] },
     economat: { dependencies: ['hotel'], scripts: ['assets/hotel-economat.js?v=65'] },
