@@ -103,10 +103,20 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
     const vt = teamKey(window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' });
     const period = buildPeriod(root.periodKind || 'week');
     const shifts = root.shiftsByVenue[vt] || {};
-    Object.keys(shifts).forEach((mid) => { period.days.forEach((d) => { delete shifts[mid][d]; }); });
+    /* One tap wiped a whole period with no way back (Fable, 30 Nov 2026). The
+     * removed shifts are kept for ten seconds behind « Annuler », and put back
+     * only where the cell is still empty: a shift typed since then wins. */
+    const removed = [];
+    Object.keys(shifts).forEach((mid) => { period.days.forEach((d) => { if (shifts[mid][d] !== undefined) { removed.push([mid, d, shifts[mid][d]]); delete shifts[mid][d]; } }); });
     saveCustomTeams();
     render();
-    Kiwi.toast(t().plCleared, { type: 'info' });
+    const undoLabel = ({ fr: 'Annuler', en: 'Undo', ar: 'تراجع' })[trLang()] || 'Annuler';
+    Kiwi.toast(t().plCleared, { type: 'info', duration: 10000, action: removed.length ? { label: undoLabel, onClick: () => {
+      const back = memberState.current().shiftsByVenue[vt] || (memberState.current().shiftsByVenue[vt] = {});
+      removed.forEach(([mid, d, v]) => { const row = back[mid] || (back[mid] = {}); if (row[d] === undefined) row[d] = v; });
+      saveCustomTeams();
+      render();
+    } } : null });
   };
 
   function planningContext() {

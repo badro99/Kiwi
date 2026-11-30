@@ -58,12 +58,12 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   };
-  /* The currency word on screen. The shipped report writes MAD in every
-     language; with the 2027 dashboard on, Arabic reads درهم, as the kit's Home
-     does. The CSV export keeps MAD, which a spreadsheet expects. */
+  /* The currency word on screen: درهم in Arabic, MAD otherwise, in every
+     skin, as the home (dateRange.js › curUnit) says it. It was tied to the
+     2027 flag, which production never sets. The CSV export keeps MAD, which a
+     spreadsheet expects. */
   function CUR() {
-    var de = typeof document !== 'undefined' && document.documentElement;
-    return LANG() === 'ar' && de && de.getAttribute('data-skin-2027') === 'dashboard' ? 'درهم' : 'MAD';
+    return LANG() === 'ar' ? 'درهم' : 'MAD';
   }
   function money(n) {
     var v = Math.round((+n || 0) * 100) / 100;
