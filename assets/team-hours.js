@@ -99,7 +99,7 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
   /* planning-part:payroll-view:1 */
   handlers['kt-plan-clear'] = async () => {
     /* Lazy: the vm harnesses rebuild this file from a fixed import list. */
-    const clearUndo = await import('./planning/clear-undo.js?v=1');
+    const clearUndo = await import('./planning/clear-undo.js?v=2');
     const root = memberState.current();
     if (root.periodLocked) return;
     const vt = teamKey(window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' });
@@ -116,7 +116,7 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
     Kiwi.toast(t().plCleared, { type: 'info', duration: 10000, action: removed.length ? { label: undoLabel, onClick: () => {
       const now = where();
       const r = clearUndo.restoreCleared({ removed, scope, now, shiftsOf: () => now.root.shiftsByVenue[vt] || (now.root.shiftsByVenue[vt] = {}) });
-      if (r.refused) { Kiwi.toast(({ fr: 'Planning d’un autre établissement ouvert, rien n’a été remis.', en: 'Another establishment is open, nothing was put back.', ar: 'مؤسسة أخرى مفتوحة، لم يُسترجع شيء.' })[trLang()] || 'Planning d’un autre établissement ouvert, rien n’a été remis.', { type: 'info' }); return; }
+      if (r.refused) { Kiwi.toast(clearUndo.refusedText(trLang()), { type: 'info' }); return; }
       saveCustomTeams();
       render();
     } } : null });

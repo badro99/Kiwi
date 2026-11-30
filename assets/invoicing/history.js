@@ -54,9 +54,10 @@ function paintNotices() {
     const legacy = legacyDocs();
     if (legacy.length) {
       // A document the server set aside says which one and why, so the owner can redo it (importSkip, stored by actImportLegacy).
+      // Every reason depends on the document alone: when all are held, no button offers a retry that can only fail again.
       const held = legacy.filter((d) => d.importSkip), why = (d) => tpl({'unsupported-tax-rate': t.whyRate, 'too-many-lines': t.whyMany, 'invalid-lines': t.whyLines, 'no-lines': t.whyEmpty}[d.importSkip] || t.whyOther, {r: String(d.taxRate ?? '')});
       const all = held.length === legacy.length, list = held.length ? `<div class="inv-legacy-held" data-inv-legacy-why><p class="inv-legacy-held-h">${esc(tpl(t.legacyHeld, {n: held.length}))}</p><ul>${held.map((d) => `<li><span class="inv-legacy-ref">${esc(String(d.id).trim())}</span><span class="inv-legacy-who">${esc(String(d.customer || ''))}</span><span class="inv-legacy-reason">${esc(why(d))}</span></li>`).join('')}</ul></div>` : '';
-      parts.push(`<div class="inv-banner${held.length ? ' has-held' : ''}" data-inv-legacy><div class="inv-banner-copy"><strong>${esc(legacy.length === 1 ? t.legacyOne : tpl(t.legacyBanner, {n: legacy.length}))}</strong><span>${esc(all ? t.legacyFix : t.legacyHint)}</span></div><button data-activation=write class="inv-btn small${all ? '' : ' primary'}" type="button" data-inv-act="import-legacy">${esc(all ? t.legacyRetry : t.legacyImport)}</button>${list}</div>`);
+      parts.push(`<div class="inv-banner${held.length ? ' has-held' : ''}" data-inv-legacy><div class="inv-banner-copy"><strong>${esc(legacy.length === 1 ? t.legacyOne : tpl(t.legacyBanner, {n: legacy.length}))}</strong><span>${esc(all ? t.legacyFix : t.legacyHint)}</span></div>${all ? '' : `<button data-activation=write class="inv-btn small primary" type="button" data-inv-act="import-legacy">${esc(t.legacyImport)}</button>`}${list}</div>`);
     }
     if (authBlocked) parts.push(`<div class="inv-banner warn" role="status" data-inv-auth>${esc(t.authError)}</div>`);
     else if (offline) parts.push(`<div class="inv-banner warn" role="status" data-inv-offline>${esc(t.offline)}</div>`);

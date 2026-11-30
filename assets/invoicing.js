@@ -19,7 +19,7 @@
   const ready = Promise.all([
   import('./invoicing/transport.js?v=16'),
   import('./invoicing/composer.js?v=11'),
-  import('./invoicing/history.js?v=13'),
+  import('./invoicing/history.js?v=14'),
   import('./invoicing/print.js?v=9'),
 ]).then(([transportModule, composerModule, historyModule, printModule]) => {
   // invoicing:entry-body

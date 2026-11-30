@@ -452,8 +452,8 @@
     "sha": "144dc5d7370517f7"
   },
   "assets/channel-activity.js": {
-    "v": "2",
-    "sha": "7770e5a9ca2ab979"
+    "v": "3",
+    "sha": "f4ecab66cccf2cc9"
   },
   "assets/channel-glovo.js": {
     "v": "1",
@@ -464,8 +464,8 @@
     "sha": "5d0ac3b27d347a62"
   },
   "assets/channel-link.js": {
-    "v": "202608272333",
-    "sha": "ef3a8d9902de63da"
+    "v": "202608272334",
+    "sha": "c0c1302d93f51e16"
   },
   "assets/channel-sales.js": {
     "v": "11",
@@ -1068,16 +1068,16 @@
     "sha": "c7febcfd87697fb2"
   },
   "assets/invoicing.js": {
-    "v": "70",
-    "sha": "8bb25063f3c376f8"
+    "v": "71",
+    "sha": "a54cb8093a6b17f9"
   },
   "assets/invoicing/composer.js": {
     "v": "11",
     "sha": "91d1ae34ba6dd677"
   },
   "assets/invoicing/history.js": {
-    "v": "13",
-    "sha": "613be746a653ce69"
+    "v": "14",
+    "sha": "4e8b6760e5b9d9b7"
   },
   "assets/invoicing/print.js": {
     "v": "9",
@@ -1792,8 +1792,8 @@
     "sha": "0381ad36024a0270"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "435",
-    "sha": "444bc4b87342ecd9"
+    "v": "436",
+    "sha": "2b4695649eb531d2"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -1844,8 +1844,8 @@
     "sha": "ac9a61bc31cae7f8"
   },
   "assets/planning/clear-undo.js": {
-    "v": "1",
-    "sha": "21fec7fe585e38cf"
+    "v": "2",
+    "sha": "825ef39c82bc477b"
   },
   "assets/planning/corrections.js": {
     "v": "3",
@@ -2764,8 +2764,8 @@
     "sha": "3cb977732d0c9fb3"
   },
   "assets/team-hours.js": {
-    "v": "46",
-    "sha": "68085198bc7e0c77"
+    "v": "47",
+    "sha": "a6f3271be617f283"
   },
   "assets/team.js": {
     "v": "368",

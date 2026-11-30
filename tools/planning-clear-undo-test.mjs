@@ -10,7 +10,7 @@
  *   · autre compte, autre établissement, ou équipe rechargée : refusé, et
  *     rien n'est écrit nulle part. */
 import assert from 'node:assert/strict';
-import { clearPeriod, scopeOf, restoreCleared } from '../assets/planning/clear-undo.js';
+import { clearPeriod, scopeOf, restoreCleared, refusedText } from '../assets/planning/clear-undo.js';
 
 let n = 0;
 const ok = (label, fn) => { fn(); n++; console.log('  ✓ ' + label); };
@@ -67,5 +67,12 @@ ok('the demo (no account) still undoes in its own team', () => {
   const removed = clearPeriod(root.shiftsByVenue.restaurant, DAYS);
   assert.equal(restoreCleared({ removed, scope, now: scopeOf(where(root, '')), shiftsOf: () => root.shiftsByVenue.restaurant }).restored, 3);
 });
+
+/* The refusal is said in the screen's language, from this module, never as copy typed in team-hours.js (dynamic-i18n). */
+for (const [lang, re] of [['fr', /rien n’a été remis/], ['en', /nothing was put back/], ['ar', /لم يُسترجع/]]) {
+  assert.match(refusedText(lang), re, lang); n++;
+}
+assert.equal(refusedText('xx'), refusedText('fr'), 'an unknown language falls back to French'); n++;
+assert.ok(!/—/.test(['fr', 'en', 'ar'].map(refusedText).join(' ')), 'no em dash'); n++;
 
 console.log(`✓ planning-clear-undo · ${n} checks`);

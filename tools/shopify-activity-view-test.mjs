@@ -12,7 +12,7 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
 let LANG = 'fr';
 globalThis.window = { KiwiI18n: { getLang: () => LANG } };
 globalThis.localStorage = { getItem: () => null };
-const { describe, when, paintActivity } = await import('../assets/channel-activity.js');
+const { describe, when, fullTime, paintActivity } = await import('../assets/channel-activity.js');
 
 const ITEMS = [
   { kind: 'order', state: 'done', ref: '#1047' }, { kind: 'order', state: 'pending', ref: '#1048' },
@@ -42,6 +42,8 @@ ok(/^hier$/i.test(when(now - 26 * 3600e3, 'fr', now)), 'fr: yesterday reads « h
 ok(/nov/.test(when(now - 9 * 86400e3, 'fr', now)), 'fr: beyond a week, a short date: ' + when(now - 9 * 86400e3, 'fr', now));
 const ar = when(now - 9 * 86400e3, 'ar', now) + when(now - 3 * 3600e3, 'ar', now);
 ok(/\d/.test(ar) && !/[٠-٩]/.test(ar), 'ar: Latin digits: ' + ar);
+const full = fullTime(now, 'ar') + ' ' + fullTime(now, 'fr');
+ok(/2026/.test(full) && !/[٠-٩]/.test(full), 'the hover title gives the exact moment, Latin digits in Arabic: ' + full);
 
 /* paintActivity against a tiny DOM double: structure, tone attribute, empty state. */
 const el = (tag) => ({ tag, children: [], attrs: {}, textContent: '', className: '', set dateTime(v) { this.attrs.datetime = v; },

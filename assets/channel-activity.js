@@ -89,6 +89,11 @@ export function when(ts, l = lang(), now = Date.now()) {
   } catch (_) { return new Date(Number(ts)).toLocaleDateString(); }
 }
 
+/** The exact moment, for the hover title: day, month, year and time, Latin digits in Arabic. */
+export function fullTime(ts, l = lang()) {
+  try { return new Intl.DateTimeFormat(l === 'ar' ? 'ar-MA-u-nu-latn' : l, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(Number(ts))); } catch (_) { return new Date(Number(ts)).toISOString(); }
+}
+
 /** Paints the activity card into `slot` (emptied first). */
 export function paintActivity(slot, items, now = Date.now()) {
   if (!slot) return;
@@ -109,7 +114,7 @@ export function paintActivity(slot, items, now = Date.now()) {
       const dot = doc.createElement('i'); dot.setAttribute('aria-hidden', 'true');
       const span = doc.createElement('span'); span.textContent = d.text;
       const time = doc.createElement('time'); time.dateTime = new Date(Number(x.ts)).toISOString(); time.textContent = when(x.ts, l, now);
-      time.title = new Date(Number(x.ts)).toLocaleString(l === 'ar' ? 'ar-MA-u-nu-latn' : l);
+      time.title = fullTime(x.ts, l);
       li.append(dot, span, time); ol.appendChild(li);
     }
     card.appendChild(ol);

@@ -638,7 +638,7 @@
     root.appendChild(where);
     var retryIssue = { label: s.retry, run: function () { return shopApi('retry').then(reload); } };
     var openMapping = { label: s.refresh, run: function () { if (previewSlot.scrollIntoView) previewSlot.scrollIntoView({ block: 'nearest' }); mapButton.click(); return Promise.resolve(); } };
-    if (connection.status === 'active') import('./channel-activity.js?v=2').then(({ paintActivity, when }) => {
+    if (connection.status === 'active') import('./channel-activity.js?v=3').then(({ paintActivity, when }) => {
       paintActivity(activitySlot, status.activity || []);
       if (syncLine && connection.lastSyncTs) syncLine.textContent = s.lastSync.charAt(0).toUpperCase() + s.lastSync.slice(1) + ' · ' + when(connection.lastSyncTs);
     }).catch(function () {});

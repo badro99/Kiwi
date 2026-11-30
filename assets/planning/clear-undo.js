@@ -41,3 +41,14 @@ export function restoreCleared({ removed, scope, now, shiftsOf }) {
   });
   return { restored, refused: false };
 }
+
+/* Ce que dit le toast quand l'endroit a changé (FR, EN, AR) : la copie vit
+ * ici, pas tapée dans team-hours.js (garde i18n dynamique). */
+const REFUSED = {
+  fr: 'Planning d’un autre établissement ouvert, rien n’a été remis.',
+  en: 'Another establishment is open, nothing was put back.',
+  ar: 'مؤسسة أخرى مفتوحة، لم يُسترجع شيء.',
+};
+export function refusedText(lang) {
+  return REFUSED[lang] || REFUSED.fr;
+}

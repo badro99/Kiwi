@@ -78,8 +78,10 @@ for (const lang of ['fr', 'en', 'ar']) {
   const t = dict(lang), html = paint(lang, held);
   ok(/data-inv-legacy-why/.test(html) && (html.match(/<li>/g) || []).length === 5, `${lang}: one line per document set aside`);
   ok(/<li><span class="inv-legacy-ref">F-12<\/span><span class="inv-legacy-who">Atlas SARL<\/span>/.test(html) && html.includes('13') && html.includes(t.whyRate.split('{r}')[0].trim()), `${lang}: the VAT line names the invoice, the customer and the rate refused`);
-  for (const k of ['whyMany', 'whyLines', 'whyEmpty', 'whyOther', 'legacyFix', 'legacyRetry']) ok(t[k] && html.includes(t[k].replace(/&/g, '&#38;')), `${lang}: ${k} is said`);
-  ok(!html.includes(t.legacyHint) && !/inv-btn small primary/.test(html) && html.includes(t.legacyHeld.replace('{n}', '5')), `${lang}: when every document is held, the hint says to redo them, and the button is a plain retry`);
+  for (const k of ['whyMany', 'whyLines', 'whyEmpty', 'whyOther', 'legacyFix']) ok(t[k] && html.includes(t[k].replace(/&/g, '&#38;')), `${lang}: ${k} is said`);
+  /* Re-notation Fable du 30 nov. : every reason the server gives depends only on the document
+     (functions/api/invoices/_legacy.js), so sending the same ones again can only fail again. */
+  ok(!html.includes(t.legacyHint) && !/data-inv-act="import-legacy"/.test(html) && html.includes(t.legacyHeld.replace('{n}', '5')), `${lang}: when every document is held, the hint says to redo them, and no retry button promises otherwise`);
 }
 const mixed = paint('fr', [held[0], { id: 'F-20', items: [{}] }]);
 ok(mixed.includes(dict('fr').legacyHint) && mixed.includes(dict('fr').legacyImport) && /inv-btn small primary/.test(mixed) && (mixed.match(/<li>/g) || []).length === 1, 'fr: a fresh document keeps the import hint, and only the held one is listed');
