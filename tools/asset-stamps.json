@@ -752,8 +752,8 @@
     "sha": "a0cc3c71d6b9afb1"
   },
   "assets/features.js": {
-    "v": "31",
-    "sha": "e575c7e3cf3d3a38"
+    "v": "32",
+    "sha": "6d93cfa286ae2f5c"
   },
   "assets/field-error.js": {
     "v": "2",
@@ -1760,8 +1760,8 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "153",
-    "sha": "705fea831aedaccc"
+    "v": "154",
+    "sha": "8d4d0847694a2405"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "409",
@@ -2912,8 +2912,8 @@
     "sha": "6af2e7f05f421685"
   },
   "assets/wallet-dashboard.js": {
-    "v": "13",
-    "sha": "8b48c69c05e13016"
+    "v": "14",
+    "sha": "bfa9981404ad6ac2"
   },
   "assets/wallet-link.js": {
     "v": "1",

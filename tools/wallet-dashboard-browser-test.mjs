@@ -98,6 +98,14 @@ try {
     assert.equal(pass.nfc, 'https://kiwi-os.com/carte/' + merchant);
     assert.equal(pass.copy, false, 'the card is on, the link can be copied');
 
+    t.step('the card follows the programme as the owner sets it, before saving: points, then back to visits');
+    await page.$eval('.kiwi-modal input[name="m"][value="amount"]', (r) => { r.scrollIntoView({ block: 'center' }); });
+    await page.click('.kiwi-modal input[name="m"][value="amount"]');
+    await page.waitForFunction(() => !!document.querySelector('.kiwi-modal .kw-wd-card .kw-wd-bar'), { timeout: 5000 });
+    assert.match(await page.$eval('.kiwi-modal .kw-wd-card', (c) => c.textContent), /Points sur/i);
+    await page.click('.kiwi-modal input[name="m"][value="visit"]');
+    await page.waitForFunction(() => document.querySelectorAll('.kiwi-modal .kw-wd-card .kw-wd-dots i').length === 8, { timeout: 5000 });
+
     t.step('the count line reads the stats');
     await page.waitForFunction(() => /5/.test(document.querySelector('.kiwi-modal .kw-wd-stats')?.textContent || ''));
     const stats = await page.$eval('.kiwi-modal .kw-wd-stats', (e) => e.textContent);

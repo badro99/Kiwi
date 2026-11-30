@@ -60,7 +60,16 @@
   }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function merchant() { try { return (window.KiwiClients && window.KiwiClients.bookId && window.KiwiClients.bookId()) || ''; } catch (_) { return ''; } }
-  function program() { try { return (window.KiwiClients && window.KiwiClients.config && window.KiwiClients.config()) || {}; } catch (_) { return {}; } }
+  /* The programme as the owner is setting it in the sheet above (assets/features.js
+     answers « kiwi:loyalty-read »), else as saved: the card follows the form live. */
+  function program() {
+    try {
+      var host = document.querySelector('.kiwi-modal .loy-preview'), ask = { cfg: null };
+      if (host) host.dispatchEvent(new CustomEvent('kiwi:loyalty-read', { bubbles: true, detail: ask }));
+      if (ask.cfg && ask.cfg.model) return ask.cfg;
+    } catch (_) {}
+    try { return (window.KiwiClients && window.KiwiClients.config && window.KiwiClients.config()) || {}; } catch (_) { return {}; }
+  }
   var HEX = /^#[0-9a-fA-F]{6}$/;
   /* The reward, in a line, in one language: what the stand and the panel sell. */
   function offer(cfg, in_lang) {
@@ -270,7 +279,8 @@
     };
     [on, name, address].forEach(function (n) { n.addEventListener('input', paint); n.addEventListener('change', paint); });
     /* La fenêtre suit le programme choisi au-dessus : l'aperçu aussi. */
-    prev.closest('.kiwi-modal').addEventListener('change', function (e) { if (!box.contains(e.target)) setTimeout(paint, 0); });
+    var sheet = prev.closest('.kiwi-modal'), later = function (e) { if (!box.contains(e.target)) setTimeout(paint, 0); };
+    ['change', 'input', 'kiwi:gifts-change'].forEach(function (ev) { sheet.addEventListener(ev, later); });
     locate.onclick = function () {
       if (!navigator.geolocation) { whereSay.textContent = t('noLocate'); return; }
       navigator.geolocation.getCurrentPosition(function (p) {

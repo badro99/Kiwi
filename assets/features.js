@@ -1251,7 +1251,7 @@
       const top = m.el.querySelector('.loy-preview'), picked = m.el.querySelector('input[name="m"]:checked');
       if (top) top.hidden = !!(gifts && (picked ? picked.value : cfg.model) === 'visit');
     };
-    m.el.addEventListener('kiwi:gifts-change', () => refreshPreview());
+    m.el.addEventListener('kiwi:gifts-change', () => refreshPreview()); m.el.addEventListener('kiwi:loyalty-read', (e) => { if (e.detail) e.detail.cfg = readCfg(); });   // the Wallet card preview (assets/wallet-dashboard.js) asks for the programme as typed, not as saved
     refreshPreview();
     mountGifts();
     if (!gifts) loadGifts().then(mountGifts);
