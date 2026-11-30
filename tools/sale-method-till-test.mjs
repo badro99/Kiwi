@@ -124,4 +124,15 @@ const check = (yes, msg) => { assert.ok(yes, msg); checks++; console.log('  ✓ 
   check(!/methodLabel\(entry\.method\)/.test(rp) && !/methodLabel\(e\.method\)/.test(rp), 'the ticket and the list name the boutique method instead of « mode inconnu »');
 }
 
+/* 6 · Chaque ticket une seule fois (Mabs, 30 nov.) : la réimpression prend un
+ * numéro de 1 à 4 chiffres pour une table et refuse d'y apparier la copie
+ * serveur. Sans id, le journal de la boutique et le serveur montraient donc
+ * chaque vente deux fois. Les deux caisses passent leur id serveur. */
+for (const file of ['assets/pos-boutique.js', 'assets/pos-maison.js']) {
+  const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+  const block = src.slice(src.indexOf('const salesWeek = () =>'), src.indexOf('lines: lines,', src.indexOf('const salesWeek = () =>')));
+  check(/ref: s\.id, saleId: reprintSaleId\(s\)/.test(block) && /const reprintSaleId = \(s\) =>/.test(block) && /saleIdFor\(\{ id: s\.syncId \}/.test(block),
+    file + ' hands the reprint panel each sale with its server id, so the server copy merges instead of doubling');
+}
+
 console.log(`\nsale-method-till-test · ${checks} checks passed`);
