@@ -381,7 +381,8 @@ ok('Shopify import browser preserves the 100-product write limit', ui.includes('
 ok('Shopify modal includes an in-product connection and feature guide', ui.includes('guideSteps:') && ui.includes('features:') && ui.includes('shopGuide(root, s)'));
 ok('post-import pricing uses a dedicated server action', ui.includes("shopApi('configure-imports', { products: rows })"));
 ok('inventory alignment requires explicit acknowledgement', ui.includes("ack.type = 'checkbox'") && ui.includes('activate.disabled = true'));
-ok('manual reconciliation asks before replacing Shopify quantities', ui.includes('window.confirm(s.reconcileConfirm)'));
+/* The ask is a Kiwi sheet since 30 Nov 2026; tools/shopify-reconcile-confirm-browser-test.mjs clicks it. */
+ok('manual reconciliation asks before replacing Shopify quantities', ui.includes('askReconcile(s, linkedCount') && ui.includes('if (yes) return shopApi(\'reconcile\')') && ui.includes('no: s.reconcileNo'));
 ok('connector health shows linked count and last completed sync', ui.includes('s.linkedVariants') && ui.includes('connection.lastSyncTs'));
 ok('known setup errors are translated instead of exposing internal codes', ui.includes("code === 'no-linked-variants'") && ui.includes("code === 'setup-required'"));
 

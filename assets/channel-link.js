@@ -148,7 +148,7 @@
       active: 'Synchronisation active', pending: 'en attente', failed: 'en erreur', drift: 'écarts détectés', missing: 'introuvables sur Shopify',
       replay: 'Rattraper les commandes en ligne', replayNone: 'Aucune commande en ligne à rattraper.',
       replayAsk: 'Commandes en ligne depuis la connexion : {o}. Kiwi retirera {p} pièce(s) de son stock ({l} ligne(s)). Déjà comptées à l’inventaire : {c}. Sans correspondance : {u}. Déficit enregistré au journal : {s} pièce(s). Le stock vendable reste à zéro. Faites un comptage physique pour résoudre l’écart. Appliquer ?',
-      replayDone: '{p} pièce(s) retirée(s) du stock Kiwi. Réconciliez ensuite pour aligner Shopify.',
+      replayDone: '{p} pièce(s) retirée(s) du stock Kiwi. Réconciliez ensuite pour aligner Shopify.', replayRows: { o: 'Commandes en ligne depuis la connexion', p: 'Pièces à retirer du stock Kiwi', l: 'Lignes de commande', c: 'Déjà comptées à l’inventaire', u: 'Sans correspondance', s: 'Déficit enregistré au journal (pièces)' }, replayNote: 'Le stock vendable reste à zéro. Faites un comptage physique pour résoudre l’écart.', replayOk: 'Retirer du stock Kiwi', replayGot: 'Compris',
       reconcile: 'Réconcilier maintenant', retry: 'Réessayer', refresh: 'Actualiser les correspondances',
       working: 'Connexion en cours…', error: 'Connexion Shopify impossible', timeout: 'Shopify ne répond pas. Réessayez dans un instant.', invalid: 'Vérifiez le domaine et réessayez.',
       oauthFail: 'Shopify n’a pas terminé l’autorisation. Réessayez depuis Kiwi.', done: 'Shopify est connecté. Choisissez maintenant l’emplacement à synchroniser.',
@@ -182,7 +182,7 @@
       active: 'Sync active', pending: 'pending', failed: 'failed', drift: 'drift detected', missing: 'no longer on Shopify',
       replay: 'Catch up online orders', replayNone: 'No online order to catch up.',
       replayAsk: 'Online orders since connection: {o}. Kiwi will remove {p} piece(s) from its stock ({l} line(s)). Already counted in a stock count: {c}. Without a match: {u}. Deficit recorded in the ledger: {s} piece(s). Sellable stock stays at zero. Perform a physical count to resolve the difference. Apply?',
-      replayDone: '{p} piece(s) removed from Kiwi stock. Reconcile next to align Shopify.',
+      replayDone: '{p} piece(s) removed from Kiwi stock. Reconcile next to align Shopify.', replayRows: { o: 'Online orders since connection', p: 'Pieces to remove from Kiwi stock', l: 'Order lines', c: 'Already counted in a stock count', u: 'Without a match', s: 'Deficit recorded in the ledger (pieces)' }, replayNote: 'Sellable stock stays at zero. Perform a physical count to resolve the difference.', replayOk: 'Remove from Kiwi stock', replayGot: 'Got it',
       reconcile: 'Reconcile now', retry: 'Retry', refresh: 'Refresh matches',
       working: 'Connecting…', error: 'Could not connect Shopify', timeout: 'Shopify is not responding. Try again in a moment.', invalid: 'Check the store domain and try again.',
       oauthFail: 'Shopify did not complete authorization. Try again from Kiwi.', done: 'Shopify is connected. Now choose the location to synchronize.',
@@ -216,7 +216,7 @@
       active: 'المزامنة نشطة', pending: 'قيد الانتظار', failed: 'أخطاء', drift: 'اختلافات مكتشفة', missing: 'غير موجودة على Shopify',
       replay: 'استدراك الطلبات الإلكترونية', replayNone: 'لا توجد طلبات إلكترونية لاستدراكها.',
       replayAsk: 'الطلبات الإلكترونية منذ الربط: {o}. سيخصم Kiwi {p} قطعة من مخزونه ({l} سطر). محسوبة سابقًا في جرد: {c}. بلا مطابقة: {u}. العجز المسجل في السجل: {s} قطعة. يبقى المخزون القابل للبيع صفراً. قم بجرد فعلي لتسوية الفرق. هل تريد التطبيق؟',
-      replayDone: 'تم خصم {p} قطعة من مخزون Kiwi. قم بالمطابقة بعد ذلك لمواءمة Shopify.',
+      replayDone: 'تم خصم {p} قطعة من مخزون Kiwi. قم بالمطابقة بعد ذلك لمواءمة Shopify.', replayRows: { o: 'الطلبات الإلكترونية منذ الربط', p: 'القطع التي ستُخصم من مخزون Kiwi', l: 'أسطر الطلبات', c: 'محسوبة سابقًا في جرد', u: 'بلا مطابقة', s: 'العجز المسجل في السجل (قطع)' }, replayNote: 'يبقى المخزون القابل للبيع صفراً. قم بجرد فعلي لتسوية الفرق.', replayOk: 'الخصم من مخزون Kiwi', replayGot: 'فهمت',
       reconcile: 'مطابقة الآن', retry: 'إعادة المحاولة', refresh: 'تحديث المطابقات',
       working: 'جارٍ الربط…', error: 'تعذر ربط Shopify', timeout: 'Shopify لا يستجيب. حاول مجددًا بعد لحظة.', invalid: 'تحقق من عنوان المتجر وحاول مجددًا.',
       oauthFail: 'لم تكتمل موافقة Shopify. حاول مجددًا من Kiwi.', done: 'تم ربط Shopify. اختر الآن الموقع المراد مزامنته.',
@@ -312,27 +312,52 @@
     return b;
   }
 
-  /* « Réconcilier » écrase les quantités Shopify liées : une feuille Kiwi dit
-     combien changent avant, au lieu du window.confirm du navigateur (note
-     Fable du 30 nov. 2026). Sans Kiwi.modal, le confirm reste le repli. */
-  function askReconcile(s, linked, drift) {
+  /* Les gestes lourds du panneau Shopify (réconcilier, rattraper les
+     commandes, déconnecter) demandent et répondent dans une feuille Kiwi,
+     traduite, au lieu des boîtes confirm/alert du navigateur (note Fable du
+     30 nov. 2026). o : { title, text, rows: [[libellé, valeur]], note, ok, no,
+     fallback } ; sans `no`, une seule touche (information). Fermer vaut non.
+     Sans Kiwi.modal (page réduite), confirm/alert restent le repli. */
+  function sheet(o) {
     var K = window.Kiwi;
-    if (!K || typeof K.modal !== 'function') return Promise.resolve(window.confirm(s.reconcileConfirm));
+    if (!K || typeof K.modal !== 'function') {
+      if (o.no) return Promise.resolve(window.confirm(o.fallback || o.text || o.title));
+      window.alert(o.fallback || o.text || o.title); return Promise.resolve(true);
+    }
     return new Promise(function (done) {
-      var m = K.modal({ title: s.reconcileConfirm, width: 460, body: '',
-        foot: '<button type="button" class="kb ghost" data-rc-no></button><button type="button" class="kb atlas" data-rc-ok></button>' });
+      var m = K.modal({ title: o.title, width: 480, body: '',
+        foot: (o.no ? '<button type="button" class="kb ghost" data-sheet-no></button>' : '') + '<button type="button" class="kb atlas" data-sheet-ok></button>' });
       var body = m.el.querySelector('.kiwi-modal-body'), settled = false;
       var finish = function (yes) { if (settled) return; settled = true; try { m.close(); } catch (_) {} done(yes); };
-      if (body) { var para = document.createElement('p'); para.style.cssText = 'margin:0;font-size:14px;line-height:1.55;'; para.textContent = s.reconcileBody.replace('{n}', linked).replace('{d}', drift); body.appendChild(para); }
-      m.el.querySelector('[data-rc-no]').textContent = s.reconcileNo;
-      m.el.querySelector('[data-rc-ok]').textContent = s.reconcileOk;
+      var para = function (text, muted) { var x = document.createElement('p'); x.style.cssText = 'margin:0 0 10px;font-size:14px;line-height:1.55;' + (muted ? 'color:var(--n-600);font-size:13px;' : ''); x.textContent = text; return x; };
+      if (body) {
+        if (o.text) body.appendChild(para(o.text));
+        if (o.rows) {
+          var list = document.createElement('div'); list.setAttribute('data-sheet-rows', '');
+          list.style.cssText = 'display:grid;margin:0 0 12px;border-top:1px solid var(--n-200);';
+          o.rows.forEach(function (r) {
+            var row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--n-200);font-size:14px;';
+            var k = document.createElement('span'); k.textContent = r[0]; k.style.color = 'var(--n-600)';
+            var v = document.createElement('strong'); v.textContent = String(r[1]); v.style.fontVariantNumeric = 'tabular-nums';
+            row.appendChild(k); row.appendChild(v); list.appendChild(row);
+          });
+          body.appendChild(list);
+        }
+        if (o.note) body.appendChild(para(o.note, true));
+      }
+      if (o.no) m.el.querySelector('[data-sheet-no]').textContent = o.no;
+      m.el.querySelector('[data-sheet-ok]').textContent = o.ok;
       m.el.addEventListener('click', function (e) {
-        if (e.target.closest('[data-rc-ok]')) finish(true);
-        else if (e.target.closest('[data-rc-no]')) finish(false);
+        if (e.target.closest('[data-sheet-ok]')) finish(true);
+        else if (e.target.closest('[data-sheet-no]')) finish(false);
       });
       var gone = new MutationObserver(function () { if (!m.el.isConnected) { gone.disconnect(); finish(false); } });
       gone.observe(document.body, { childList: true, subtree: true });
     });
+  }
+  function askReconcile(s, linked, drift) {
+    return sheet({ title: s.reconcileConfirm, text: s.reconcileBody.replace('{n}', linked).replace('{d}', drift),
+      ok: s.reconcileOk, no: s.reconcileNo, fallback: s.reconcileConfirm });
   }
 
   function shopMetric(value, label) {
@@ -519,8 +544,11 @@
     store.appendChild(storeLabel); store.appendChild(storeName); root.appendChild(store);
     root.appendChild(shopButton(s.reauthorize, function () { return authorizeShopify(connection.shop); }, true));
     root.appendChild(shopButton(s.disconnect, function () {   // la boutique redevient libre pour un autre commerce (status.js › disconnect)
-      if (!window.confirm(s.confirmOff.replace(/\{shop\}/, connection.shop))) return null;
-      return shopApi('disconnect').then(function () { toast(s.off, { type: 'success' }); return loadShopify(root); });
+      var ask = s.confirmOff.replace(/\{shop\}/, connection.shop);
+      return sheet({ title: s.disconnect, text: ask, ok: s.disconnect, no: s.reconcileNo, fallback: ask }).then(function (yes) {
+        if (!yes) return null;
+        return shopApi('disconnect').then(function () { toast(s.off, { type: 'success' }); return loadShopify(root); });
+      });
     }, true));
 
     var select = document.createElement('select'); select.className = 'chl-f-v chl-in shp-select';
@@ -572,14 +600,19 @@
             if (!r.lines) {
               if (r.more && ++rounds < 40) return shopApi('replay-orders').then(step);
               if (applied) return reload();
-              window.alert(s.replayNone); return;
+              return sheet({ title: s.replay, text: s.replayNone, ok: s.replayGot });
             }
-            if (!window.confirm(fill(s.replayAsk, r))) return applied ? reload() : undefined;
-            return shopApi('replay-orders').then(function (done) {
-              applied = true;
-              window.alert(fill(s.replayDone, done.result || r));
-              if (done.result && done.result.more && ++rounds < 40) return step();
-              return reload();
+            var L = s.replayRows;
+            return sheet({ title: s.replay, rows: [[L.o, r.orders], [L.p, r.pieces], [L.l, r.lines], [L.c, r.counted], [L.u, r.unmatched], [L.s, r.short || 0]],
+              note: s.replayNote, ok: s.replayOk, no: s.reconcileNo, fallback: fill(s.replayAsk, r) }).then(function (yes) {
+              if (!yes) return applied ? reload() : undefined;
+              return shopApi('replay-orders').then(function (done) {
+                applied = true;
+                return sheet({ title: s.replay, text: fill(s.replayDone, done.result || r), ok: s.replayGot }).then(function () {
+                  if (done.result && done.result.more && ++rounds < 40) return step();
+                  return reload();
+                });
+              });
             });
           });
         };
