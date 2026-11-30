@@ -492,7 +492,7 @@ var SHELL = [
   '/assets/boutique-promos-dashboard.js?v=39',
   /* La langue du comptoir. Dans la coquille : une caissière arabophone hors
      ligne ne doit pas retrouver son écran en français au premier creux réseau. */
-  '/assets/caisse-lang.js?v=205',
+  '/assets/caisse-lang.js?v=206',
   '/assets/venue-store.js?v=7',
   '/assets/discount-policy.js?v=7',
   '/assets/till-policy-settings.js?v=3',
@@ -749,7 +749,7 @@ var SHELL = [
      de panne : le rouleau bourre, le réseau est tombé, et c'est précisément là
      qu'il faut pouvoir ressortir le ticket. Un bouton de secours qui a besoin du
      réseau n'est pas un secours. */
-  '/assets/pos-reprint.js?v=29',
+  '/assets/pos-reprint.js?v=30',
   '/assets/pressing-caisse.js?v=135',
   '/assets/pressing-caisse.css?v=135',
   '/assets/material-icons.js?v=8',

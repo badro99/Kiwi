@@ -796,6 +796,7 @@
           : err && err.code === 'sale-has-refunds' ? 'Cette vente a déjà un retour ou un avoir : son paiement ne se corrige plus.'
           : err && err.code === 'already-cancelled' ? 'Cette vente est déjà annulée.'
           : err && err.code === 'sale-changed' ? 'La vente vient de changer. Rouvrez-la et réessayez.'
+          : err && err.code === 'owner-approval-required' ? 'Le patron valide lui-même ce montant : il corrige depuis son tableau de bord.'
           : 'Correction impossible. Vérifiez la connexion et réessayez.');
       });
     }

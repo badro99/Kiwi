@@ -27,6 +27,7 @@ import { businessDate, merchantCutoff, merchantZone } from '../_business-day.js'
 import { creditsIssuedCents, refundsIssuedCents } from '../_store-credit-ledger.js';
 import { ensureCollectionSchema } from '../receivables.js';
 import { decide, sessionMay, permissionDenied } from '../_permissions.js';
+import { codeMayAct } from '../_owner-approvals.js';
 
 /* Les seuls modes qu'on échange l'un contre l'autre sans toucher à un autre
  * livre : l'argent est entré, seule sa forme était fausse. */
@@ -125,6 +126,15 @@ export async function onRequestPost(ctx) {
     return json({ error: 'sale-not-current-business-day' }, 409);
   }
   if (source === 'dashboard' && now - saleTs > DASHBOARD_DAYS * 86400000) return json({ error: 'sale-too-old' }, 409);
+  /* Le patron qui veut accepter lui-même chaque annulation depuis son téléphone
+     (functions/api/_owner-approvals.js) n'a pas à voir des espèces passer en
+     carte sur un simple code manager : même règle, même montant. Sans accord
+     possible ici, la caisse le renvoie au tableau de bord, où lui corrige. */
+  if (source === 'cashier') {
+    const may = await codeMayAct(env, merchant, 'cancel-sale', part.cents);
+    if (may === null) return json({ error: 'approval-unavailable' }, 503);
+    if (!may) return json({ error: 'owner-approval-required' }, 403);
+  }
 
   await ensureCollectionSchema(env.DB);
   const collected = await env.DB.prepare('SELECT 1 FROM delivery_collections WHERE merchant = ? AND sale_id = ? LIMIT 1').bind(merchant, id).first();

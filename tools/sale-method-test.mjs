@@ -39,10 +39,12 @@ function world({ batch = true } = {}) {
   const cfg = sql.prepare('INSERT INTO merchant_config (merchant, features, plan, type, account_id, name, updated_ts) VALUES (?,?,?,?,?,?,?)');
   cfg.run(SHOP, '{}', 'plus', 'boutique', 'acc-banc', 'Boutique Banc', now);
   cfg.run(OTHER, '{}', 'plus', 'boutique', 'acc-voisin', 'Voisin', now);
+  cfg.run('browse', '{}', 'plus', 'boutique', 'acc-banc', 'Browse Banc', now);   // seule boutique où les accords du patron sont ouverts
   const pin = sql.prepare('INSERT INTO staff_pins (id, merchant, pin, name, role, created_ts) VALUES (?,?,?,?,?,?)');
   pin.run('pin-ikram', SHOP, CODES.manager, 'Ikram', 'Manager', now);
   pin.run('pin-sami', SHOP, CODES.caisse, 'Sami', 'Caisse', now);
   pin.run('pin-leila', OTHER, CODES.voisin, 'Leila', 'Manager', now);
+  pin.run('pin-nour', 'browse', CODES.manager, 'Nour', 'Manager', now);
   const sale = sql.prepare(`INSERT INTO sales (id, merchant, amount, amount_cents, method, payment_parts, label, ref, ts, lines) VALUES (?,?,?,?,?,?,?,?,?,?)`);
   const line = '[{"n":"Jean","q":1,"t":230}]';
   sale.run('s-card', SHOP, 230, 23000, 'card', '[{"method":"card","amountCents":23000}]', 'Jean', '2089', now - 60000, line);
@@ -54,6 +56,8 @@ function world({ batch = true } = {}) {
   sale.run('s-old', SHOP, 120, 12000, 'card', null, 'Jean', '1990', now - 3 * 24 * H, line);
   sale.run('s-ancient', SHOP, 120, 12000, 'card', null, 'Jean', '1001', now - 40 * 24 * H, line);
   sale.run('s-voisin', OTHER, 300, 30000, 'card', null, 'Robe', 'B-7', now - 60000, line);
+  sale.run('s-browse', 'browse', 230, 23000, 'cash', null, 'Robe', 'BR-1', now - 60000, line);
+  sql.prepare('INSERT INTO owner_approval_settings (merchant, cash_out, cancel, manager_fallback, min_cents, updated_ts) VALUES (?,?,?,?,?,?)').run('browse', 0, 1, 0, 0, now);
   sql.prepare('UPDATE sales SET void_ts = ? WHERE id = ?').run(now - 1000, 's-void');
   sql.prepare(`INSERT INTO sale_audit (merchant, sale_id, action, reason, note, actor, actor_id, amount, amount_cents, method, ref, sale_ts, impact, ts)
                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(SHOP, 's-refund', 'refund', 'retour', 'r-1', 'Ikram', 'staff:pin-ikram', 50, 5000, 'card', '2094', now - 10000, '{}', now - 5000);
@@ -159,6 +163,17 @@ check(singlePart({ method: 'cash', amount_cents: 100, payment_parts: '[{"method"
   const ancient = await fix(w, { merchant: SHOP, id: 's-ancient', method: 'cash', source: 'dashboard' }, await owner('acc-banc'));
   check(ancient.status === 409 && (await ancient.json()).error === 'sale-too-old' && w.row('s-ancient').method === 'card', 'not one older than 31 days');
   check(dashBody.actor === 'propriétaire' && w.audits('s-old')[0].actor === 'propriétaire', 'the answer and the audit name the owner, not « equipe »');
+}
+
+/* 3b · Le patron qui accepte lui-même chaque annulation garde la main ici aussi */
+{
+  const w = world();
+  const browseTill = await till('browse');
+  const r = await fix(w, { merchant: 'browse', id: 's-browse', method: 'card', pin: CODES.manager }, browseTill);
+  check(r.status === 403 && (await r.json()).error === 'owner-approval-required' && w.row('s-browse').method === 'cash' && w.audits('s-browse').length === 0,
+    'where the owner approves cancellations himself, a manager code cannot move cash to card at the till');
+  const d = await fix(w, { merchant: 'browse', id: 's-browse', method: 'card', source: 'dashboard' }, await owner('acc-banc'));
+  check(d.status === 200 && w.row('s-browse').method === 'card', 'the owner still corrects it from the dashboard');
 }
 
 /* 4 · La course : deux corrections lues avant qu'aucune n'écrive */
