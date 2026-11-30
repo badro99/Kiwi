@@ -121,14 +121,17 @@
     /* L'emballage (MAD) : par commande sur un canal, par article quand il sort
      * du commerce. 0 se garde (« sur place : rien ») ; hors bornes, écarté. */
     const pk = d.packaging && typeof d.packaging === 'object' ? d.packaging : {};
-    [['channels', 24, (k) => k.toLowerCase()], ['items', 80, (k) => k]].forEach(([k, len, key]) => {
+    /** @param {'channels'|'items'} k @param {number} len @param {(id: string) => string} key */
+    const packInto = (k, len, key) => {
       const src = pk[k];
       if (src && typeof src === 'object') Object.keys(src).forEach((id) => {
         const v = src[id];
         if (v == null || v === '' || typeof v === 'boolean' || !(num(v) >= 0 && num(v) <= MAX_PACK) || !Number.isFinite(Number(v))) return;
         out.packaging[k][key(String(id)).slice(0, len)] = r2(num(v));
       });
-    });
+    };
+    packInto('channels', 24, (id) => id.toLowerCase());
+    packInto('items', 80, (id) => id);
     return out;
   }
 
@@ -150,7 +153,7 @@
   function monthlyOf(line, month) {
     if (!line || line.deleted || !Array.isArray(line.versions) || !isMonth(month)) return 0;
     if (line.until && month > line.until) return 0;
-    let v = null;
+    /** @type {any} */ let v = null;
     line.versions.forEach((x) => { if (x && x.from <= month && (!v || x.from >= v.from)) v = x; });
     if (!v) return 0;
     return Math.max(0, num(v.amount)) / (FREQ_MONTHS[line.freq] || 1);
@@ -473,4 +476,4 @@
   };
   root.KiwiChargesEngine = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-})(typeof window !== 'undefined' ? window : globalThis);
+})(globalThis); /* = window in a browser, the global in node and in a Worker */

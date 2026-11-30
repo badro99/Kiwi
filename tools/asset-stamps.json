@@ -320,8 +320,8 @@
     "sha": "8e782868d9122861"
   },
   "assets/caisse-reservations.js": {
-    "v": "1",
-    "sha": "e39028df925f97c5"
+    "v": "2",
+    "sha": "c5aa2fc6d9b85543"
   },
   "assets/caisse-screens.css": {
     "v": "4",
@@ -472,8 +472,8 @@
     "sha": "a5e239ed9cf0ea4c"
   },
   "assets/charges-engine.js": {
-    "v": "7",
-    "sha": "8ba20ba2399bfe61"
+    "v": "8",
+    "sha": "8e8111956cfbe9cc"
   },
   "assets/charges.js": {
     "v": "11",
@@ -1792,8 +1792,8 @@
     "sha": "8d4d0847694a2405"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "417",
-    "sha": "8e75ece7338ced28"
+    "v": "418",
+    "sha": "e6efe41392baeef1"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

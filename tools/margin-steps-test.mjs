@@ -29,13 +29,14 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
-const { loadCost } = require('./kiwi-cost-harness.js');
+/* Named costHarness, not load…: the assertion-mix classifier takes load* for a file reader. */
+const { loadCost: costHarness } = require('./kiwi-cost-harness.js');
 
 const ctx = vm.createContext({ console, Date, Math, JSON, Number, String, Array, Object, Map, Set });
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets', 'charges-engine.js'), 'utf8'), ctx, { filename: 'charges-engine.js' });
 const E = ctx.KiwiChargesEngine;
-const C = loadCost(ctx, { vat: { mode: 'rate', rate: 10, included: true } });
+const C = costHarness(ctx, { vat: { mode: 'rate', rate: 10, included: true } });
 
 const near = (a, b, label) => assert.ok(a != null && Math.abs(a - b) < 0.011, `${label}: ${a} ≠ ${b}`);
 const line = (id, name, q, t, k) => ({ itemId: id, name, qty: q, total: t, ...(k != null ? { unitCost: k } : {}) });

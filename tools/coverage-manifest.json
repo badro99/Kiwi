@@ -51,23 +51,6 @@
       "state": "entry"
     },
     {
-      "id": "dashboard-conformite",
-      "shells": [
-        "dashboard.html"
-      ],
-      "locales": [
-        "fr",
-        "en",
-        "ar"
-      ],
-      "viewports": [
-        "desktop",
-        "tablet",
-        "phone"
-      ],
-      "state": "data-nav=conformite"
-    },
-    {
       "id": "dashboard-equipe",
       "shells": [
         "dashboard.html"
@@ -134,23 +117,6 @@
         "phone"
       ],
       "state": "data-nav=reservations"
-    },
-    {
-      "id": "dashboard-terminaux",
-      "shells": [
-        "dashboard.html"
-      ],
-      "locales": [
-        "fr",
-        "en",
-        "ar"
-      ],
-      "viewports": [
-        "desktop",
-        "tablet",
-        "phone"
-      ],
-      "state": "data-nav=terminaux"
     },
     {
       "id": "dashboard-transactions",

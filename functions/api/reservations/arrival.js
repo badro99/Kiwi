@@ -31,7 +31,8 @@ export async function onRequestPost({ request, env }) {
   const merchant = await tenantFor(request, env, asked, { strict: true });
   if (!merchant || merchant !== asked) return json({ error: 'forbidden' }, 403);
 
-  let refusal = null, result = null;
+  /** @type {[number, string] | null} */ let refusal = null;
+  /** @type {any} */ let result = null;
   const now = Date.now();
   const next = await mutateDoc(env, merchant, 'reservations', null, (doc) => {
     refusal = null; result = null;

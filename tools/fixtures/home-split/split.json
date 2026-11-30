@@ -1,6 +1,6 @@
 {
   "file": "assets/daterange/renderers.js",
-  "sha256": "ddc02891f15afde9bfeb121bb78625eab527d299506d5f4d54e79b010a7a58d8",
+  "sha256": "b84001f5028508be07404e440ddee044241c7537d1c185834b0ca07e415ffe03",
   "parts": [
     {
       "name": "hero",
@@ -99,7 +99,7 @@
         },
         {
           "name": "heroDataByVenue",
-          "start": 240959,
+          "start": 241664,
           "length": 2609,
           "offset": 22191
         }
@@ -192,50 +192,50 @@
         {
           "name": "renderKpiBand",
           "start": 21399,
-          "length": 33366,
+          "length": 34071,
           "offset": 1429
         },
         {
           "name": "hotelPerfEntry",
-          "start": 181418,
+          "start": 182123,
           "length": 1717,
-          "offset": 34795
+          "offset": 35500
         },
         {
           "name": "hotelTilesFrom",
-          "start": 183135,
+          "start": 183840,
           "length": 1364,
-          "offset": 36510
+          "offset": 37215
         },
         {
           "name": "tableTimeEntry",
-          "start": 184499,
+          "start": 185204,
           "length": 1617,
-          "offset": 37874
+          "offset": 38579
         },
         {
           "name": "openKpiCustomizer",
-          "start": 186116,
+          "start": 186821,
           "length": 5541,
-          "offset": 39491
+          "offset": 40196
         },
         {
           "name": "dutyBand",
-          "start": 213871,
+          "start": 214576,
           "length": 2830,
-          "offset": 45032
+          "offset": 45737
         },
         {
           "name": "retailBand",
-          "start": 216701,
+          "start": 217406,
           "length": 2025,
-          "offset": 47862
+          "offset": 48567
         },
         {
           "name": "kpiByVenue",
-          "start": 243568,
+          "start": 244273,
           "length": 10257,
-          "offset": 49887
+          "offset": 50592
         }
       ],
       "bridges": [
@@ -308,31 +308,31 @@
       "fragments": [
         {
           "name": "renderRevChart",
-          "start": 54765,
+          "start": 55470,
           "length": 38663,
           "offset": 1189
         },
         {
           "name": "hourlyCumul",
-          "start": 170196,
+          "start": 170901,
           "length": 503,
           "offset": 39852
         },
         {
           "name": "dailyTotals",
-          "start": 170699,
+          "start": 171404,
           "length": 520,
           "offset": 40355
         },
         {
           "name": "realRevSeries",
-          "start": 171219,
+          "start": 171924,
           "length": 4778,
           "offset": 40875
         },
         {
           "name": "revChartByVenue",
-          "start": 253825,
+          "start": 254530,
           "length": 9857,
           "offset": 45653
         }
@@ -389,25 +389,25 @@
       "fragments": [
         {
           "name": "renderFeed",
-          "start": 102103,
+          "start": 102808,
           "length": 10162,
           "offset": 817
         },
         {
           "name": "buildOrder",
-          "start": 193435,
+          "start": 194140,
           "length": 5590,
           "offset": 10979
         },
         {
           "name": "buildLiveFeed",
-          "start": 199025,
+          "start": 199730,
           "length": 1375,
           "offset": 16569
         },
         {
           "name": "buildCustomFeed",
-          "start": 200400,
+          "start": 201105,
           "length": 6229,
           "offset": 17944
         }
@@ -480,55 +480,55 @@
       "fragments": [
         {
           "name": "setDateRange",
-          "start": 148712,
+          "start": 149417,
           "length": 456,
           "offset": 1033
         },
         {
           "name": "commitCustomRange",
-          "start": 149168,
+          "start": 149873,
           "length": 380,
           "offset": 1489
         },
         {
           "name": "setShowComparison",
-          "start": 149548,
+          "start": 150253,
           "length": 418,
           "offset": 1869
         },
         {
           "name": "revealDayPill",
-          "start": 153361,
+          "start": 154066,
           "length": 500,
           "offset": 2287
         },
         {
           "name": "fmtHumanRange",
-          "start": 219559,
+          "start": 220264,
           "length": 708,
           "offset": 2787
         },
         {
           "name": "closeCustomPicker",
-          "start": 220267,
+          "start": 220972,
           "length": 1011,
           "offset": 3495
         },
         {
           "name": "openCustomPicker",
-          "start": 221278,
+          "start": 221983,
           "length": 14403,
           "offset": 4506
         },
         {
           "name": "mountDaySelector",
-          "start": 235681,
+          "start": 236386,
           "length": 2406,
           "offset": 18909
         },
         {
           "name": "registerHandler",
-          "start": 238087,
+          "start": 238792,
           "length": 1551,
           "offset": 21315
         }
@@ -680,109 +680,109 @@
       "fragments": [
         {
           "name": "renderMix",
-          "start": 93428,
+          "start": 94133,
           "length": 7041,
           "offset": 2177
         },
         {
           "name": "renderMixPlan",
-          "start": 100469,
+          "start": 101174,
           "length": 1634,
           "offset": 9218
         },
         {
           "name": "renderSettle",
-          "start": 112265,
+          "start": 112970,
           "length": 1030,
           "offset": 10852
         },
         {
           "name": "renderPairs",
-          "start": 113295,
+          "start": 114000,
           "length": 1198,
           "offset": 11882
         },
         {
           "name": "renderInteg",
-          "start": 114493,
+          "start": 115198,
           "length": 1529,
           "offset": 13080
         },
         {
           "name": "renderNotifBadge",
-          "start": 116022,
+          "start": 116727,
           "length": 169,
           "offset": 14609
         },
         {
           "name": "renderEvening",
-          "start": 116191,
+          "start": 116896,
           "length": 5873,
           "offset": 14778
         },
         {
           "name": "renderStock",
-          "start": 122064,
+          "start": 122769,
           "length": 3987,
           "offset": 20651
         },
         {
           "name": "renderTimeline",
-          "start": 126051,
+          "start": 126756,
           "length": 935,
           "offset": 24638
         },
         {
           "name": "renderHealth",
-          "start": 126986,
+          "start": 127691,
           "length": 1714,
           "offset": 25573
         },
         {
           "name": "renderBench",
-          "start": 128700,
+          "start": 129405,
           "length": 3558,
           "offset": 27287
         },
         {
           "name": "renderProducts",
-          "start": 132258,
+          "start": 132963,
           "length": 2917,
           "offset": 30845
         },
         {
           "name": "renderStaff",
-          "start": 135175,
+          "start": 135880,
           "length": 3126,
           "offset": 33762
         },
         {
           "name": "realMixRows",
-          "start": 191657,
+          "start": 192362,
           "length": 1778,
           "offset": 36888
         },
         {
           "name": "realLowStock",
-          "start": 206629,
+          "start": 207334,
           "length": 1849,
           "offset": 38666
         },
         {
           "name": "realTopProducts",
-          "start": 208478,
+          "start": 209183,
           "length": 2050,
           "offset": 40515
         },
         {
           "name": "realPairs",
-          "start": 210528,
+          "start": 211233,
           "length": 2697,
           "offset": 42565
         },
         {
           "name": "growBars",
-          "start": 213225,
+          "start": 213930,
           "length": 646,
           "offset": 45262
         }
@@ -881,151 +881,151 @@
       "fragments": [
         {
           "name": "aggFusion",
-          "start": 138301,
+          "start": 139006,
           "length": 1630,
           "offset": 1402
         },
         {
           "name": "zeroClone",
-          "start": 139931,
+          "start": 140636,
           "length": 312,
           "offset": 3032
         },
         {
           "name": "vData",
-          "start": 140243,
+          "start": 140948,
           "length": 1761,
           "offset": 3344
         },
         {
           "name": "priorLedgerRows",
-          "start": 142004,
+          "start": 142709,
           "length": 541,
           "offset": 5105
         },
         {
           "name": "demoLedgerProjection",
-          "start": 142545,
+          "start": 143250,
           "length": 4761,
           "offset": 5646
         },
         {
           "name": "demoPreviousAt",
-          "start": 147306,
+          "start": 148011,
           "length": 728,
           "offset": 10407
         },
         {
           "name": "demoRole",
-          "start": 148034,
+          "start": 148739,
           "length": 678,
           "offset": 11135
         },
         {
           "name": "merchantTimeZone",
-          "start": 153861,
+          "start": 154566,
           "length": 654,
           "offset": 11813
         },
         {
           "name": "merchantParts",
-          "start": 154515,
+          "start": 155220,
           "length": 448,
           "offset": 12467
         },
         {
           "name": "merchantBoundary",
-          "start": 154963,
+          "start": 155668,
           "length": 475,
           "offset": 12915
         },
         {
           "name": "merchantDayKey",
-          "start": 155438,
+          "start": 156143,
           "length": 342,
           "offset": 13390
         },
         {
           "name": "calendarStartKey",
-          "start": 155780,
+          "start": 156485,
           "length": 415,
           "offset": 13732
         },
         {
           "name": "calendarBounds",
-          "start": 156195,
+          "start": 156900,
           "length": 628,
           "offset": 14147
         },
         {
           "name": "rangeBounds",
-          "start": 156823,
+          "start": 157528,
           "length": 1292,
           "offset": 14775
         },
         {
           "name": "realInsightSummary",
-          "start": 158115,
+          "start": 158820,
           "length": 2273,
           "offset": 16067
         },
         {
           "name": "buildRealHeroRec",
-          "start": 160388,
+          "start": 161093,
           "length": 2026,
           "offset": 18340
         },
         {
           "name": "buildRealHeatmapRec",
-          "start": 162414,
+          "start": 163119,
           "length": 1000,
           "offset": 20366
         },
         {
           "name": "screenBook",
-          "start": 163414,
+          "start": 164119,
           "length": 471,
           "offset": 21366
         },
         {
           "name": "realClosedTips",
-          "start": 163885,
+          "start": 164590,
           "length": 2230,
           "offset": 21837
         },
         {
           "name": "realClientMix",
-          "start": 166115,
+          "start": 166820,
           "length": 1209,
           "offset": 24067
         },
         {
           "name": "openDays",
-          "start": 167324,
+          "start": 168029,
           "length": 345,
           "offset": 25276
         },
         {
           "name": "realDeltaPct",
-          "start": 167669,
+          "start": 168374,
           "length": 2091,
           "offset": 25621
         },
         {
           "name": "deltaTenths",
-          "start": 169760,
+          "start": 170465,
           "length": 436,
           "offset": 27712
         },
         {
           "name": "operatorLedgerPending",
-          "start": 175997,
+          "start": 176702,
           "length": 1493,
           "offset": 28148
         },
         {
           "name": "buildHeatmap",
-          "start": 177490,
+          "start": 178195,
           "length": 3928,
           "offset": 29641
         }
@@ -1086,37 +1086,37 @@
       "fragments": [
         {
           "name": "homeSet",
-          "start": 149966,
+          "start": 150671,
           "length": 276,
           "offset": 957
         },
         {
           "name": "paintNumber",
-          "start": 150242,
+          "start": 150947,
           "length": 867,
           "offset": 1233
         },
         {
           "name": "animateNumber",
-          "start": 151109,
+          "start": 151814,
           "length": 1232,
           "offset": 2100
         },
         {
           "name": "fitHeroAmount",
-          "start": 152341,
+          "start": 153046,
           "length": 1020,
           "offset": 3332
         },
         {
           "name": "hookI18n",
-          "start": 218726,
+          "start": 219431,
           "length": 833,
           "offset": 4352
         },
         {
           "name": "tickLiveRevenue",
-          "start": 239638,
+          "start": 240343,
           "length": 1321,
           "offset": 5185
         }

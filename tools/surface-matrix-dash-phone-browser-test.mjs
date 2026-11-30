@@ -9,6 +9,7 @@ import { harness, dashboardWalker, verify } from './surface-matrix-lib.mjs';
 const h = await harness('surface-matrix-dash-phone');
 const nav = dashboardWalker(h);
 try {
+  /* Terminaux and Conformité left the sidebar (owner, 30 Nov 2026): no link, no cell. */
   for (const locale of forLocales(['fr', 'en', 'ar'])) {
     await h.S.run(`dashboard-transactions · ${locale} · phone`, async (t) => {
       // coverage: surface=dashboard-transactions locale=fr viewport=phone
@@ -23,20 +24,6 @@ try {
       // coverage: surface=dashboard-rapport locale=ar viewport=phone
       const cell = await nav.open(t, 'dashboard-rapport', locale, 'phone');
       await verify(h, t, cell, `matrix-dashboard-rapport-${locale}-phone`, locale);
-    });
-    await h.S.run(`dashboard-terminaux · ${locale} · phone`, async (t) => {
-      // coverage: surface=dashboard-terminaux locale=fr viewport=phone
-      // coverage: surface=dashboard-terminaux locale=en viewport=phone
-      // coverage: surface=dashboard-terminaux locale=ar viewport=phone
-      const cell = await nav.open(t, 'dashboard-terminaux', locale, 'phone');
-      await verify(h, t, cell, `matrix-dashboard-terminaux-${locale}-phone`, locale);
-    });
-    await h.S.run(`dashboard-conformite · ${locale} · phone`, async (t) => {
-      // coverage: surface=dashboard-conformite locale=fr viewport=phone
-      // coverage: surface=dashboard-conformite locale=en viewport=phone
-      // coverage: surface=dashboard-conformite locale=ar viewport=phone
-      const cell = await nav.open(t, 'dashboard-conformite', locale, 'phone');
-      await verify(h, t, cell, `matrix-dashboard-conformite-${locale}-phone`, locale);
     });
     await h.S.run(`dashboard-equipe · ${locale} · phone`, async (t) => {
       // coverage: surface=dashboard-equipe locale=fr viewport=phone

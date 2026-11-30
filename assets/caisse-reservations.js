@@ -26,15 +26,15 @@
   if (window.KiwiTillReservations) return;
 
   var STR = {
-    fr: { title: 'Réservations du jour', arrived: 'Arrivé', noShow: 'Absent', undo: 'Annuler', waiting: 'Attendue', request: 'À confirmer',
+    fr: { title: 'Réservations du jour', arrived: 'Arrivé', absent: 'Absent', undo: 'Annuler', waiting: 'Attendue', request: 'À confirmer',
       person: 'personne', people: 'personnes', table: 'Table', none: 'Aucune réservation aujourd’hui.', tomorrow: 'Demain', later: 'Plus tard',
       booking: 'réservation', bookings: 'réservations', reserved: 'Réservée', badge: 'Réservée · {h}', aria: ', réservée {h}, {n}', offline: 'Pas de réseau. Réessayez dans un instant.',
       refused: 'Cette réservation a été modifiée ailleurs. Réessayez.', markedIn: '{n} est arrivé', markedOut: '{n} marqué absent', back: '{n} : retour à « attendue »' },
-    en: { title: 'Today’s bookings', arrived: 'Arrived', noShow: 'No-show', undo: 'Undo', waiting: 'Expected', request: 'To confirm',
+    en: { title: 'Today’s bookings', arrived: 'Arrived', absent: 'No-show', undo: 'Undo', waiting: 'Expected', request: 'To confirm',
       person: 'person', people: 'people', table: 'Table', none: 'No bookings today.', tomorrow: 'Tomorrow', later: 'Later',
       booking: 'booking', bookings: 'bookings', reserved: 'Reserved', badge: 'Reserved · {h}', aria: ', reserved {h}, {n}', offline: 'No connection. Try again in a moment.',
       refused: 'This booking was changed elsewhere. Try again.', markedIn: '{n} has arrived', markedOut: '{n} marked as no-show', back: '{n}: back to expected' },
-    ar: { title: 'حجوزات اليوم', arrived: 'وصل', noShow: 'لم يحضر', undo: 'تراجع', waiting: 'منتظَر', request: 'بانتظار التأكيد',
+    ar: { title: 'حجوزات اليوم', arrived: 'وصل', absent: 'لم يحضر', undo: 'تراجع', waiting: 'منتظَر', request: 'بانتظار التأكيد',
       person: 'شخص', people: 'أشخاص', table: 'طاولة', none: 'لا حجوزات اليوم.', tomorrow: 'غداً', later: 'لاحقاً',
       booking: 'حجز', bookings: 'حجوزات', reserved: 'محجوزة', badge: 'محجوزة · {h}', aria: '، محجوزة {h}، {n}', offline: 'لا يوجد اتصال. أعد المحاولة بعد قليل.',
       refused: 'تغيّر هذا الحجز من جهاز آخر. أعد المحاولة.', markedIn: 'وصل {n}', markedOut: '{n} لم يحضر', back: '{n}: عاد إلى منتظَر' },
@@ -90,13 +90,13 @@
     var tb = tableOf(b), people = +b.partySize || 1;
     var meta = '<span class="wl-size"><b>' + people + '</b> ' + esc(t(people > 1 ? 'people' : 'person')) + '</span>'
       + (tb && tb.label ? '<span class="wl-pref">' + esc(tb.label) + '</span>' : '');
-    var state = b.status === 'checked_in' ? 'arrived' : b.status === 'no_show' ? 'noShow' : b.status === 'requested' ? 'request' : 'waiting';
+    var state = b.status === 'checked_in' ? 'arrived' : b.status === 'no_show' ? 'absent' : b.status === 'requested' ? 'request' : 'waiting';
     var acts;
     if (b.status === 'checked_in' || b.status === 'no_show') {
       acts = '<button type="button" class="wl-act remove" data-resa-status="confirmed">' + esc(t('undo')) + '</button>';
     } else {
       acts = '<button type="button" class="wl-act seat" data-resa-status="checked_in">' + esc(t('arrived')) + '</button>'
-        + (now >= b.startAt ? '<button type="button" class="wl-act remove" data-resa-status="no_show">' + esc(t('noShow')) + '</button>' : '');
+        + (now >= b.startAt ? '<button type="button" class="wl-act remove" data-resa-status="no_show">' + esc(t('absent')) + '</button>' : '');
     }
     return '<article class="wl-card resa-card is-' + state + '" data-resa-id="' + esc(b.id) + '">'
       + '<div class="wl-main"><div class="resa-top"><span class="resa-time">' + esc(hm(b.startAt)) + '</span><span class="resa-state">' + esc(t(state)) + '</span></div>'
@@ -209,7 +209,7 @@
     + '.resa-time{font:600 14px/1 var(--mono, monospace);color:var(--ink)}'
     + '.resa-state{font-size:11px;font-weight:600;color:var(--ink-3)}'
     + '.resa-card.is-arrived .resa-state{color:var(--forest)}'
-    + '.resa-card.is-noShow{opacity:.6}'
+    + '.resa-card.is-absent{opacity:.6}'
     + '.resa-note{margin-top:6px;font-size:12px;color:var(--ink-3);overflow-wrap:anywhere}'
     + '.resa-card .wl-act{min-height:38px}'
     + '.resa-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-inline-start:6px;border-radius:999px;background:var(--forest);color:var(--paper);font-size:11px;font-weight:600}'
