@@ -271,7 +271,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2106',
   '/assets/kpi-picker.js?v=3',
-  '/assets/pages/dashboard-startup.js?v=414',
+  '/assets/pages/dashboard-startup.js?v=415',
   '/assets/pages/dashboard-loader.js?v=154',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=14',
@@ -314,7 +314,7 @@ var SHELL = [
   '/assets/trades.js?v=10',
   '/assets/plan-catalog.js?v=1',
   '/assets/interactive/helpers.js?v=3',
-  '/assets/interactive/handlers.js?v=14',
+  '/assets/interactive/handlers.js?v=15',
   '/assets/interactive.js?v=74',
   '/assets/view-link.js?v=2',
   '/assets/loyalty-product-links.js?v=15',
@@ -387,6 +387,7 @@ var SHELL = [
   '/assets/help-centre.js?v=7',
   '/assets/account.js?v=34',
   '/assets/account-actions.js?v=1',
+  '/assets/data-export.js?v=1',
   '/assets/production-action-guard.js?v=9',
   // Shared floor-plan vocabulary · the dashboard designer AND the caisse both
   // read it, so leaving it out of the shell meant the till could come up

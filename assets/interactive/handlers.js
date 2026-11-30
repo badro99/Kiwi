@@ -274,7 +274,6 @@
       const I18 = window.KiwiI18n;
       const lang = (I18 && I18.getLang && I18.getLang()) || 'fr';
       const LANGNAME = { fr: 'Français', en: 'English', ar: 'العربية' };
-      const setOn = (k) => { try { return localStorage.getItem('kiwiSet:' + k) !== '0'; } catch (_) { return true; } };
       const KV = window.KiwiVenue;
       const cv = !!(KV && KV.isCustom && KV.isCustom());
       const vd = (KV && KV.getCurrentVenueData && KV.getCurrentVenueData()) || {};
@@ -529,7 +528,6 @@
                 ${(document.documentElement.getAttribute('data-theme') === 'dark')
                   ? settingsRow('dark_mode', tr({ fr: 'Mode sombre', en: 'Dark mode', ar: 'الوضع الداكن' }), tr({ fr: 'Activé · Kiwi Ultra', en: 'On · Kiwi Ultra', ar: 'مفعّل · Kiwi Ultra' }), { badge: '✓' })
                   : settingsRow('dark_mode', tr({ fr: 'Mode sombre', en: 'Dark mode', ar: 'الوضع الداكن' }), tr({ fr: 'Interface nuit · confort du soir', en: 'Night interface · easy on the eyes', ar: 'واجهة ليلية · مريحة للعين' }), { action: 'settings-dark-ultra', badge: 'ULTRA' })}
-                ${settingsRow('notifications', tr({ fr: 'Notifications WhatsApp', en: 'WhatsApp notifications', ar: 'إشعارات واتساب' }), tr({ fr: 'Résumé quotidien 19h', en: 'Daily summary 7pm', ar: 'ملخص يومي 19:00' }), { toggle: true, on: setOn('waNotif'), action: 'settings-toggle', arg: 'waNotif' })}
                 ${settingsRow('notifications', tr({ fr: 'Le point du matin', en: 'Morning briefing', ar: 'ملخص الصباح' }), tr({ fr: 'Le total d\'hier à l\'ouverture · cet appareil', en: 'Yesterday\'s total at opening · this device', ar: 'مجموع الأمس عند الافتتاح · هذا الجهاز' }), { toggle: true, on: morningPush.isOn(), action: 'settings-morning' })}
               </div>
             </div>
@@ -549,13 +547,9 @@
                 ${(cv || window.KiwiEnv?.isReal?.()) ? settingsRow('receipt_long', tr({ fr: 'Espace comptable', en: 'Accountant access', ar: 'فضاء المحاسب' }), tr({ fr: 'Lecture seule pour votre expert-comptable', en: 'Read-only for your accountant', ar: 'وصول للقراءة فقط لمحاسبك' }), { action: 'settings-accountant' }) : ''}
                 ${(cv || window.KiwiEnv?.isReal?.()) ? settingsRow('storefront', tr({ fr: 'Annuaire Kiwi', en: 'Kiwi directory', ar: 'دليل Kiwi' }), tr({ fr: 'Votre fiche publique, gratuite, en tête de votre ville', en: 'Your free public listing, top of your city', ar: 'بطاقتك العامة المجانية في مقدمة مدينتك' }), { action: 'settings-directory' }) : ''}
                 ${document.documentElement.classList.contains('kiwi-native') ? '' : settingsRow('shield_lock', tr({ fr: 'Chiffrement des données', en: 'Data encryption', ar: 'تشفير البيانات' }), tr({ fr: 'En transit (TLS 1.3) et au repos', en: 'In transit (TLS 1.3) and at rest', ar: 'أثناء النقل وفي التخزين' }), { badge: tr({ fr: 'Certifié', en: 'Certified', ar: 'معتمد' }) })}
-                ${settingsRow('file_upload', tr({ fr: 'Exporter mes données', en: 'Export my data', ar: 'تصدير بياناتي' }), tr({ fr: 'Ventes, produits, équipe · Fichier CSV', en: 'Sales, products, team · CSV file', ar: 'المبيعات والمنتجات والفريق · CSV' }), { action: 'export-csv' })}
+                ${settingsRow('file_upload', tr({ fr: 'Exporter mes données', en: 'Export my data', ar: 'تصدير بياناتي' }), tr({ fr: 'Ventes, articles, clients, TVA · 12 mois en CSV', en: 'Sales, items, customers, VAT · 12 months as CSV', ar: 'المبيعات والمنتجات والزبناء والضريبة · 12 شهراً CSV' }), { action: 'export-my-data' })}
                 ${settingsRow('person_remove', tr({ fr: 'Supprimer mon compte', en: 'Delete my account', ar: 'حذف حسابي' }), tr({ fr: 'Demande traitée sous 30 jours', en: 'Handled within 30 days', ar: 'تُعالج خلال 30 يوماً' }), { action: 'settings-delete-account' })}
-                ${cv ? settingsRow('local_shipping', tr({ fr: 'Canaux de livraison', en: 'Delivery channels', ar: 'قنوات التوصيل' }), tr({ fr: 'Connectez Glovo, Yassir et votre compta', en: 'Connect Glovo, Yassir and accounting', ar: 'اربط Glovo وYassir ومحاسبتك' }), { action: 'add-integration' }) : `
-                ${document.documentElement.classList.contains('kiwi-native') ? '' : settingsRow('glovo', 'Glovo Delivery', tr({ fr: 'Connecté · Commandes en direct', en: 'Connected · Live orders', ar: 'متصل · طلبات مباشرة' }), { toggle: true, on: setOn('glovo'), action: 'settings-toggle', arg: 'glovo' })}
-                ${document.documentElement.classList.contains('kiwi-native') ? '' : settingsRow('yassir', 'Yassir Express', tr({ fr: 'Connecté · 24 commandes', en: 'Connected · 24 orders', ar: 'متصل · 24 طلبًا' }), { toggle: true, on: setOn('yassir'), action: 'settings-toggle', arg: 'yassir' })}
-                ${settingsRow('accounting', tr({ fr: 'Comptabilité OCP', en: 'Accounting export', ar: 'المحاسبة' }), tr({ fr: 'Export automatique quotidien', en: 'Daily automatic export', ar: 'تصدير تلقائي يومي' }), { toggle: true, on: setOn('compta'), action: 'settings-toggle', arg: 'compta' })}
-                `}
+                ${settingsRow('local_shipping', tr({ fr: 'Canaux de livraison', en: 'Delivery channels', ar: 'قنوات التوصيل' }), tr({ fr: 'Connectez Glovo, Yassir et votre compta', en: 'Connect Glovo, Yassir and accounting', ar: 'اربط Glovo وYassir ومحاسبتك' }), { action: 'add-integration' })}
               </div>
             </div>
           </div>
@@ -849,14 +843,6 @@
         { label: 'English',  active: cur === 'en', onClick: () => pick('en') },
         { label: 'العربية',  active: cur === 'ar', onClick: () => pick('ar') },
       ]);
-    },
-
-    'settings-toggle': (el, arg) => {
-      const tg = el && el.querySelector('[data-kset-toggle]');
-      if (!tg) return;
-      const on = !tg.classList.contains('on');
-      tg.classList.toggle('on', on);
-      if (arg) { try { localStorage.setItem('kiwiSet:' + arg, on ? '1' : '0'); } catch (_) {} }
     },
 
     /* « Le point du matin » : un push à l'ouverture avec le total d'hier. Par
