@@ -32,7 +32,7 @@
   };
 
   const state = { loaded: false, error: '', data: null, tab: 'team', q: '', expanded: '', open: '', drafts: {}, presetDrafts: {},
-    busy: false, choices: {}, pct: null, confirmOff: false, filter: 'all', legacy: null, legacyAccept: {}, reviewOpen: false };
+    busy: false, choices: {}, pct: null, confirmOff: false, filter: 'all', person: '', legacy: null, legacyAccept: {}, reviewOpen: false };
 
   function css() {
     if (document.getElementById('pm-css')) return;
@@ -68,6 +68,8 @@
 .pm-tog[aria-pressed="true"]{background:var(--atlas,#0B6E4F);border-color:var(--atlas,#0B6E4F)}
 .pm-tog[aria-pressed="true"]::after{inset-inline-start:14px;background:var(--paper,#F7F5F0)}
 .pm-tog:disabled{opacity:.45;cursor:not-allowed}
+.pm-who{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--n-600,#4B4944)}
+.pm-who .pm-sel{min-height:36px}
 .pm-sel{min-width:132px;max-width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--n-200,#E8E6E0);background:var(--surface,#FFFDFA);font:inherit;font-size:12.5px;color:inherit}
 .pm-num{width:72px;min-width:0}
 .pm-dirty td{background:rgba(11,110,79,.05)}
@@ -379,10 +381,20 @@
     const d = state.data;
     if (ro()) return `<p class="pm-note">${esc(L('Le journal des droits est réservé au propriétaire.', 'The permissions log is for the owner only.', 'الجورنال ديال الحقوق غير لمول المحل.'))}</p>`;
     const all = d.audit || [];
-    const list = state.filter === 'unauthorized' ? all.filter((a) => a.change && a.change.kind === 'unauthorized') : all;
+    /* Une personne : chaque fiche présente au journal, une fois, sous son nom le
+       plus récent (le journal arrive du plus récent au plus ancien). */
+    const people = new Map();
+    all.forEach((a) => { const k = String(a.subject || ''); if (k.startsWith('staff:') && !people.has(k)) people.set(k, k === 'staff:unproven' ? L('Auteur non prouvé', 'Author not proven', 'ما معروفش شكون') : (a.subjectLabel || k.slice(6))); });
+    if (state.person && !people.has(state.person)) state.person = '';
+    const mine = state.person ? all.filter((a) => a.subject === state.person) : all;
+    const list = state.filter === 'unauthorized' ? mine.filter((a) => a.change && a.change.kind === 'unauthorized') : mine;
+    const named = state.person ? people.get(state.person) : '';
+    const pick = people.size > 1 ? `<label class="pm-who"><span>${esc(L('Personne', 'Person', 'الشخص'))}</span><select class="pm-sel" data-pm-person><option value="">${esc(L('Toute l’équipe', 'The whole team', 'الفريق كامل'))}</option>${[...people].sort((x, y) => x[1].localeCompare(y[1], lang())).map(([k, n]) => `<option value="${esc(k)}" ${state.person === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : '';
     const filt = (k, text) => `<button type="button" data-lens-item class="${state.filter === k ? 'on' : ''}" data-action="pm-filter" data-arg="${k}" aria-pressed="${state.filter === k}">${text}</button>`;
-    const bar = `<div class="pm-bar"><div class="pm-tabs" data-lens-demo>${filt('all', esc(L('Tout', 'All', 'كلشي')))}${filt('unauthorized', esc(L('Fait sans le droit', 'Done without the right', 'تدار بلا الحق')) + (d.unauthorizedWeek ? `<span class="pm-count">${esc(d.unauthorizedWeek)} ${esc(L('cette semaine', 'this week', 'هاد السيمانة'))}</span>` : ''))}</div></div>`;
-    if (!list.length) return bar + `<p class="pm-note">${esc(state.filter === 'unauthorized' ? L('Rien n’a été fait sans le droit.', 'Nothing was done without the right.', 'والو ما تدار بلا الحق.') : L('Aucun changement pour l’instant.', 'No change yet.', 'حتى تبديل مازال.'))}</p>`;
+    const bar = `<div class="pm-bar"><div class="pm-tabs" data-lens-demo>${filt('all', esc(L('Tout', 'All', 'كلشي')))}${filt('unauthorized', esc(L('Fait sans le droit', 'Done without the right', 'تدار بلا الحق')) + (d.unauthorizedWeek ? `<span class="pm-count">${esc(d.unauthorizedWeek)} ${esc(L('cette semaine', 'this week', 'هاد السيمانة'))}</span>` : ''))}</div>${pick}</div>`;
+    if (!list.length) return bar + `<p class="pm-note">${esc(state.filter === 'unauthorized'
+      ? (named ? L(`Rien n’a été fait sans le droit par ${named}.`, `Nothing was done without the right by ${named}.`, `والو ما دار ${named} بلا الحق.`) : L('Rien n’a été fait sans le droit.', 'Nothing was done without the right.', 'والو ما تدار بلا الحق.'))
+      : (named ? L(`Aucun changement pour ${named}.`, `No change for ${named}.`, `حتى تبديل لـ${named}.`) : L('Aucun changement pour l’instant.', 'No change yet.', 'حتى تبديل مازال.')))}</p>`;
     const line = (a) => {
       const c = a.change || {}, who = esc(a.subjectLabel || a.subject);
       if (c.kind === 'unauthorized') {
@@ -466,6 +478,8 @@
     page.querySelectorAll('[data-pm-choice]').forEach((sel) => sel.addEventListener('change', () => {
       state.choices[sel.getAttribute('data-pm-choice')] = sel.value; render();
     }));
+    const who = page.querySelector('[data-pm-person]');
+    if (who) who.addEventListener('change', () => { state.person = who.value; render(); const again = document.querySelector('[data-pm-person]'); if (again) again.focus(); });
     const pct = page.querySelector('[data-pm-pct]');
     if (pct) pct.addEventListener('change', () => { state.pct = pct.value; });
     page.querySelectorAll('[data-pm-legacy]').forEach((box) => box.addEventListener('change', () => {
