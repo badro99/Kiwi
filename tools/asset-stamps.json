@@ -1,7 +1,11 @@
 {
+  "assets/account-actions.js": {
+    "v": "1",
+    "sha": "16d85563fac68f8a"
+  },
   "assets/account.js": {
-    "v": "33",
-    "sha": "62b35a284f951645"
+    "v": "34",
+    "sha": "4ec8aca8a8d9aed0"
   },
   "assets/accounting.js": {
     "v": "5",
@@ -1776,8 +1780,8 @@
     "sha": "8d4d0847694a2405"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "413",
-    "sha": "6bfff96a98b5301f"
+    "v": "414",
+    "sha": "b5133ea2233b6c63"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

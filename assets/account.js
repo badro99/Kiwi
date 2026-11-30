@@ -257,6 +257,9 @@
     ultimate: { name: 'Kiwi Ultimate', price: '·' },
   };
   const curPlan = () => getSet('plan', 'pro');
+  /* The plan the server holds (KiwiVenue.getPlan reads KiwiConfig), never a local setting.
+   Its actions (password, change, cancel) live in assets/account-actions.js. */
+  const realPlan = () => { const raw = String(window.KiwiVenue?.getPlan?.() || '').toLowerCase(); return PLAN_LADDER.find((id) => raw.includes(id)) || ''; };
 
   /* ── Businesses (multi-établissement). Defaults + per-field localStorage
    *    overrides (kiwiSet:biz:<id>:<field>) + user-added extras (kiwiBizExtra). ── */
@@ -647,8 +650,6 @@
       phone: pick({ fr: 'Téléphone', en: 'Phone', ar: 'الهاتف' }),
       language: pick({ fr: 'Langue', en: 'Language', ar: 'اللغة' }),
       security: pick({ fr: 'Sécurité', en: 'Security', ar: 'الأمان' }),
-      twofa: pick({ fr: 'Authentification 2FA', en: 'Two-factor auth', ar: 'المصادقة الثنائية' }),
-      smsOn: pick({ fr: 'SMS activé', en: 'SMS on', ar: 'الرسائل مُفعّلة' }),
       lastLogin: pick({ fr: 'Dernière connexion', en: 'Last sign-in', ar: 'آخر دخول' }),
       today: pick({ fr: "Aujourd'hui · 08:12", en: 'Today · 08:12', ar: 'اليوم · 08:12' }),
       password: pick({ fr: 'Mot de passe', en: 'Password', ar: 'كلمة المرور' }),
@@ -667,7 +668,6 @@
       cancel: pick({ fr: 'Résilier', en: 'Cancel plan', ar: 'إلغاء الاشتراك' }),
       planMeta: pick({ fr: 'Facturé mensuellement · sans engagement', en: 'Billed monthly · no commitment', ar: 'فوترة شهرية · دون التزام' }),
       perMo: pick({ fr: '/mois', en: '/mo', ar: '/شهر' }),
-      pwToast: pick({ fr: 'Lien de changement de mot de passe envoyé par SMS.', en: 'Password-change link sent by SMS.', ar: 'تم إرسال رابط تغيير كلمة المرور عبر SMS.' }),
     };
     const plan = PLAN_INFO[curPlan()] || PLAN_INFO.pro;
     const planPrice = curPlan() === 'ultimate' ? pick({ fr: 'Sur devis', en: 'Custom', ar: 'حسب الطلب' }) : plan.price;
@@ -714,7 +714,8 @@
     const subscriptionBlock = document.documentElement.classList.contains('kiwi-native')
       ? `<div class="acc-card span2"><div class="acc-eyebrow">Kiwi Pro</div><p>${esc(pick({fr:'Votre espace de travail Kiwi.', en:'Your Kiwi workspace.', ar:'مساحة عملك في Kiwi.'}))}</p></div>`
       : isReal()
-      ? `<div class="acc-card span2"><div class="acc-eyebrow">${esc(T.subscription)}</div><div class="acc-row"><span>${esc(T.curPlanLabel)}</span><b>·</b></div><div style="font-size:12.5px;color:var(--n-500);margin-top:8px;">${esc(pick({ fr: 'Données d’abonnement indisponibles.', en: 'Subscription data is unavailable.', ar: 'بيانات الاشتراك غير متاحة.' }))}</div></div>`
+      ? `<div class="acc-card span2"><div class="acc-eyebrow">${esc(T.subscription)}</div><div class="acc-row"><span>${esc(T.curPlanLabel)}</span><b>${esc(realPlan() ? PLAN_INFO[realPlan()].name : '·')}</b></div>
+          <div class="acc-plan-btns"><button class="acc-cta ghost" data-action="upgrade-pro">${esc(pick({ fr: 'Changer de formule', en: 'Change plan', ar: 'تغيير الباقة' }))}</button><button class="acc-danger" data-action="account-plan-cancel">${esc(T.cancel)}</button></div></div>`
       : `<div class="acc-plan">
           <div>
             <div class="acc-plan-name">${esc(T.curPlanLabel)}</div>
@@ -748,9 +749,6 @@
           </div>
           <div class="acc-card">
             <div class="acc-eyebrow">${esc(T.security)}</div>
-            ${row(T.twofa, '', isReal()
-              ? `<b>${esc(pick({ fr: 'Non configurée', en: 'Not set up', ar: 'غير مُفعّلة' }))}</b>`
-              : `<b class="ok">${esc(T.smsOn)}</b>`)}
             ${isReal() ? '' : row(T.lastLogin, esc(T.today))}
             ${row(T.password, '', `<a data-action="account-change-pw">${esc(T.change)}</a>`)}
           </div>
@@ -761,7 +759,6 @@
         <div class="acc-section-head"><h3>${esc(T.subscription)}</h3></div>
         ${subscriptionBlock}`,
     });
-    handlers['account-change-pw'] = () => Kiwi.toast(T.pwToast, { type: 'success', force: true });
     handlers['account-edit-business'] = (el, arg) => editBusinessModal(arg || (el && el.dataset.arg));
     handlers['account-hours'] = (el, arg) => {
       const vid = arg || (el && el.dataset.arg) || null;
@@ -786,8 +783,6 @@
       });
     };
     handlers['account-add-business'] = () => addBusinessModal();
-    handlers['account-plan-downgrade'] = () => planChangeModal('down');
-    handlers['account-plan-cancel'] = () => planChangeModal('down');
     if (!handlers['account-help-mail']) handlers['account-help-mail'] = () => window.KiwiHelp && window.KiwiHelp.openContact('email');
     if (!handlers['account-help-phone']) handlers['account-help-phone'] = () => window.KiwiHelp && window.KiwiHelp.openContact('whatsapp');
   }
@@ -971,28 +966,6 @@
     });
   }
 
-  /* ── Subscription change / cancel ── */
-  function planChangeModal() {
-    const idx = PLAN_LADDER.indexOf(curPlan());
-    const target = PLAN_LADDER[Math.max(0, idx - 1)];
-    const ti = PLAN_INFO[target];
-    const m = Kiwi.modal({
-      tag: pick({ fr: 'CHANGEMENT DE FORMULE', en: 'PLAN CHANGE', ar: 'تغيير الباقة' }),
-      title: pick({ fr: `Passer à ${ti.name} ?`, en: `Switch to ${ti.name}?`, ar: `الانتقال إلى ${ti.name}؟` }), width: 460,
-      body: `<p style="font-size:14px; color:var(--n-600); line-height:1.6; margin:0;">${esc(pick({
-        fr: `Vous passerez à ${ti.name} (${ti.price}/mois). Le changement prend effet à votre prochaine échéance, vous gardez vos fonctionnalités actuelles jusque-là.`,
-        en: `You'll move to ${ti.name} (${ti.price}/mo). The change applies at your next billing date, you keep your current features until then.`,
-        ar: `ستنتقل إلى ${ti.name} (${ti.price}/شهر). يسري التغيير في تاريخ الفوترة القادم, تحتفظ بميزاتك حتى ذلك الحين.` }))}</p>`,
-      foot: `<button class="kb ghost" data-cancel type="button" style="flex:1;justify-content:center;">${esc(pick({ fr: 'Annuler', en: 'Cancel', ar: 'إلغاء' }))}</button><button class="kb atlas" data-confirm type="button" style="flex:1;justify-content:center;">${esc(pick({ fr: 'Confirmer', en: 'Confirm', ar: 'تأكيد' }))}</button>`,
-    });
-    m.el.addEventListener('click', (e) => {
-      if (e.target.closest('[data-cancel]')) { m.close(); return; }
-      if (!e.target.closest('[data-confirm]')) return;
-      try { localStorage.setItem('kiwiSet:plan', target); } catch (_) {}
-      m.close(); setTimeout(openProfile, 80);
-      Kiwi.toast(pick({ fr: `Demande enregistrée, ${ti.name} au prochain cycle.`, en: `Saved, ${ti.name} from next cycle.`, ar: `تم الحفظ، ${ti.name} من الدورة القادمة.` }), { type: 'success', force: true });
-    });
-  }
   function openBilling() {
 
     const venueBiz = window.KiwiVenue?.isCustom?.()
