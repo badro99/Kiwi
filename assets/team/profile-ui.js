@@ -1327,7 +1327,16 @@
        can open: show the public link employees actually use. */
     const origin = (window.KiwiApiBase && window.KiwiApiBase.native && window.KiwiApiBase.base) || location.origin;
     const url = `${origin}/kiwi-serveur.html?merchant=${encodeURIComponent(slug)}`;
-    window.open(url, '_blank', 'noopener');
+    /* QR, lien et un WhatsApp par personne (team/invite.js, chargé au clic) ;
+       nom, téléphone et e-mail seulement, jamais un code. */
+    const venue = window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' };
+    const members = (getMembers(teamKey(venue)) || []).filter((m) => m && !m.archived).map((m) => ({ name: memberFullName(m), phone: m.phone || '', email: m.email || '' })).filter((m) => m.name !== '·');
+    const shop = venue.name || 'Kiwi';
+    const show = () => handlers['kt-invite-open']({ url, shop, members, toast });
+    if (handlers['kt-invite-open']) { show(); return; }
+    const sc = document.createElement('script'); sc.src = 'assets/team/invite.js?v=1';
+    sc.onload = show; sc.onerror = () => window.open(url, '_blank', 'noopener');
+    document.head.appendChild(sc);
   };
   handlers['kt-edit-member'] = (_el, id) => {
     if (window.__kiwiTeamProfileDrawer) {

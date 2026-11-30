@@ -58,7 +58,7 @@
     'assets/planning-core.js?v=15',
     'assets/team/catalog.js?v=2',
     'assets/team.js?v=369',
-    'assets/team/profile-ui.js?v=27',
+    'assets/team/profile-ui.js?v=30',
     'assets/team-hours.js?v=48',
     'assets/cancellation-history.js?v=3',
     'assets/cash-sessions.js?v=19',
