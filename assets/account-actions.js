@@ -59,12 +59,12 @@
     const ti = PLAN_INFO[PLAN_LADDER[Math.max(0, PLAN_LADDER.indexOf(curPlan()) - 1)]];
     const m = Kiwi.modal({
       tag: pick(cancel ? { fr: 'RÉSILIATION', en: 'CANCELLATION', ar: 'إلغاء الاشتراك' } : { fr: 'CHANGEMENT DE FORMULE', en: 'PLAN CHANGE', ar: 'تغيير الباقة' }),
-      title: cancel ? pick({ fr: 'Résilier votre abonnement ?', en: 'Cancel your subscription?', ar: 'إلغاء اشتراكك؟' }) : pick({ fr: `Passer à ${ti.name} ?`, en: `Switch to ${ti.name}?`, ar: `الانتقال إلى ${ti.name}؟` }), width: 460,
+      title: cancel ? pick({ fr: 'Résilier votre abonnement\u202f?', en: 'Cancel your subscription?', ar: 'إلغاء اشتراكك؟' }) : pick({ fr: `Passer à ${ti.name}\u202f?`, en: `Switch to ${ti.name}?`, ar: `الانتقال إلى ${ti.name}؟` }), width: 460,
       body: `<p style="font-size:14px; color:var(--n-600); line-height:1.6; margin:0;">${esc(pick({
         fr: 'Votre demande part à l’équipe Kiwi, qui vous répond par e-mail pour la confirmer. Rien ne s’arrête ni ne change avant cette réponse : vos caisses et vos données restent ouvertes.',
         en: 'Your request goes to the Kiwi team, who reply by e-mail to confirm it. Nothing stops or changes before that reply: your tills and data stay open.',
         ar: 'يصل طلبك إلى فريق Kiwi الذي يرد عليك بالبريد الإلكتروني لتأكيده. لا شيء يتوقف أو يتغير قبل هذا الرد: صناديقك وبياناتك تبقى مفتوحة.' }))}</p>`,
-      foot: `<button class="kb ghost" data-cancel type="button" style="flex:1;justify-content:center;">${esc(pick({ fr: 'Annuler', en: 'Back', ar: 'رجوع' }))}</button><button class="kb atlas" data-confirm type="button" style="flex:1;justify-content:center;">${esc(pick({ fr: 'Envoyer la demande', en: 'Send the request', ar: 'إرسال الطلب' }))}</button>`,
+      foot: `<button class="kb ghost" data-cancel type="button" style="flex:1;justify-content:center;">${esc(cancel ? pick({ fr: 'Garder mon abonnement', en: 'Keep my plan', ar: 'الاحتفاظ باشتراكي' }) : pick({ fr: 'Retour', en: 'Back', ar: 'رجوع' }))}</button><button class="kb atlas" data-confirm type="button" style="flex:1;justify-content:center;">${esc(pick({ fr: 'Envoyer la demande', en: 'Send the request', ar: 'إرسال الطلب' }))}</button>`,
     });
     m.el.addEventListener('click', async (e) => {
       if (e.target.closest('[data-cancel]')) { m.close(); return; }

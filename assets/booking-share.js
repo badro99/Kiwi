@@ -52,7 +52,7 @@
         <div style="display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--n-200);">
           <span style="font-size:13px;font-weight:600;color:var(--ink);">${esc(T.site)}</span>
           <span style="font-size:12.5px;color:var(--n-600);">${esc(T.siteHint)}</span>
-          <textarea readonly data-bs-snippet rows="3" dir="ltr" style="width:100%;box-sizing:border-box;font:500 11.5px/1.5 var(--mono);padding:10px;border:1px solid var(--n-200);border-radius:10px;background:var(--paper-soft);color:var(--ink);resize:none;">${esc(snippet)}</textarea>
+          <textarea readonly data-bs-snippet rows="4" dir="ltr" style="width:100%;box-sizing:border-box;font:500 11.5px/1.5 var(--mono);padding:10px;border:1px solid var(--n-200);border-radius:10px;background:var(--paper-soft);color:var(--ink);resize:none;">${esc(snippet)}</textarea>
           <div style="display:flex;justify-content:flex-end;"><button type="button" class="kr-btn ghost" data-bs-sitecopy>${esc(T.siteCopy)}</button></div>
         </div>
       </div>`,
