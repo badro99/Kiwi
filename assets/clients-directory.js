@@ -35,7 +35,7 @@
       sortBy: 'Trier', sorts: { spend: 'Plus dépensé', recent: 'Passage récent', visits: 'Plus d’achats', owes: 'Plus gros solde dû', name: 'Nom A → Z', birthday: 'Prochain anniversaire' }, owesTag: 'doit', avoirTag: 'avoir', owesRow: 'Reste à régler', avoirRow: 'Avoir en cours',
       th: { name: 'Client', phone: 'Téléphone', email: 'Email', city: 'Ville', visits: 'Visites', spend: 'Dépensé', points: 'Points', seg: 'Segment', last: 'Dernière visite' },
       tag: { reg: 'Régulier', vip: 'VIP', new: 'Nouveau', win: 'Dormant' }, none: '·', empty: 'Aucun client · créez la première fiche avec « Nouveau client ».',
-      ago: function (d) { return d == null ? '·' : d === 0 ? "aujourd'hui" : 'il y a ' + d + ' j'; }, close: 'Fermer',
+      ago: function (d) { return d == null ? '·' : d === 0 ? "aujourd'hui" : 'il y a ' + d + ' j'; }, never: 'Jamais venu à la caisse', close: 'Fermer',
       detail: 'Fiche client', call: 'Appeler', whatsapp: 'WhatsApp', mail: 'E-mail', birthday: 'Anniversaire', gender: 'Genre', address: 'Adresse', notes: 'Notes', consent: 'Consentement', consentWa: 'WhatsApp / SMS', consentEmail: 'Email', firstSeen: 'Client depuis',
       previousPage: 'Page précédente', nextPage: 'Page suivante', audit: 'Télécharger le journal complet', auditError: 'Journal indisponible. Réessayez.', history: 'Historique des achats', noHistory: 'Aucun détail d’achat enregistré.', noHistorySub: 'Les prochains tickets attachés à ce client apparaîtront ici.', ticket: 'Ticket', unknownDate: 'Date inconnue', unknownPayment: 'Mode non renseigné', purchase: 'Achat enregistré',
       newShort: 'Nouveau client', loyalty: 'Fidélité', emptyTitle: 'Votre carnet est encore vide', emptyText: 'Ajoutez une fiche ici, ou enregistrez un client sur la caisse : il apparaîtra automatiquement.', noMatch: 'Aucun client ne correspond', noMatchText: 'Essayez un autre nom, numéro ou segment.', clear: 'Tout afficher', noneYet: 'Aucun pour l’instant', ofBook: 'du carnet', shared: 'Partagé avec la caisse', currency: 'MAD',
@@ -48,7 +48,7 @@
       sortBy: 'Sort', sorts: { spend: 'Top spend', recent: 'Most recent', visits: 'Most purchases', owes: 'Largest balance due', name: 'Name A → Z', birthday: 'Next birthday' }, owesTag: 'owes', avoirTag: 'credit', owesRow: 'Balance due', avoirRow: 'Store credit',
       th: { name: 'Customer', phone: 'Phone', email: 'Email', city: 'City', visits: 'Visits', spend: 'Spent', points: 'Points', seg: 'Segment', last: 'Last visit' },
       tag: { reg: 'Regular', vip: 'VIP', new: 'New', win: 'Dormant' }, none: '·', empty: 'No customers yet · create the first record with “New customer”.',
-      ago: function (d) { return d == null ? '·' : d === 0 ? 'today' : d + 'd ago'; }, close: 'Close',
+      ago: function (d) { return d == null ? '·' : d === 0 ? 'today' : d + 'd ago'; }, never: 'Never seen at the till', close: 'Close',
       detail: 'Customer', call: 'Call', whatsapp: 'WhatsApp', mail: 'Email', birthday: 'Birthday', gender: 'Gender', address: 'Address', notes: 'Notes', consent: 'Consent', consentWa: 'WhatsApp / SMS', consentEmail: 'Email', firstSeen: 'Customer since',
       previousPage: 'Previous page', nextPage: 'Next page', audit: 'Download complete audit history', auditError: 'History unavailable. Please retry.', history: 'Purchase history', noHistory: 'No purchase details recorded.', noHistorySub: 'Future tickets attached to this customer will appear here.', ticket: 'Ticket', unknownDate: 'Unknown date', unknownPayment: 'Payment method unavailable', purchase: 'Recorded purchase',
       newShort: 'New customer', loyalty: 'Loyalty', emptyTitle: 'Your book is still empty', emptyText: 'Add a record here, or save a customer on the till: it shows up here automatically.', noMatch: 'No customer matches', noMatchText: 'Try another name, number or segment.', clear: 'Show all', noneYet: 'None yet', ofBook: 'of the book', shared: 'Shared with the till', currency: 'MAD',
@@ -61,7 +61,7 @@
       sortBy: 'ترتيب', sorts: { spend: 'الأكثر إنفاقًا', recent: 'آخر زيارة', visits: 'الأكثر شراءً', owes: 'أكبر باقٍ مستحق', name: 'الاسم أ → ي', birthday: 'أقرب عيد ميلاد' }, owesTag: 'عليه', avoirTag: 'رصيد', owesRow: 'باقٍ مستحق', avoirRow: 'رصيد متاح',
       th: { name: 'العميل', phone: 'الهاتف', email: 'البريد', city: 'المدينة', visits: 'الزيارات', spend: 'الإنفاق', points: 'النقاط', seg: 'الفئة', last: 'آخر زيارة' },
       tag: { reg: 'دائم', vip: 'كبير', new: 'جديد', win: 'خامل' }, none: '·', empty: 'لا يوجد عملاء بعد · أنشئ أول بطاقة بزر «عميل جديد».',
-      ago: function (d) { return d == null ? '·' : d === 0 ? 'اليوم' : 'منذ ' + d + ' ي'; }, close: 'إغلاق',
+      ago: function (d) { return d == null ? '·' : d === 0 ? 'اليوم' : 'منذ ' + d + ' ي'; }, never: 'لم يأتِ إلى الصندوق بعد', close: 'إغلاق',
       detail: 'بطاقة العميل', call: 'اتصال', whatsapp: 'واتساب', mail: 'بريد', birthday: 'الميلاد', gender: 'الجنس', address: 'العنوان', notes: 'ملاحظات', consent: 'الموافقة', consentWa: 'واتساب / SMS', consentEmail: 'بريد', firstSeen: 'عميل منذ',
       previousPage: 'الصفحة السابقة', nextPage: 'الصفحة التالية', audit: 'تنزيل السجل الكامل', auditError: 'السجل غير متاح. حاول مجدداً.', history: 'سجل المشتريات', noHistory: 'لا توجد تفاصيل مشتريات مسجلة.', noHistorySub: 'ستظهر هنا التذاكر القادمة المرتبطة بهذا العميل.', ticket: 'التذكرة', unknownDate: 'تاريخ غير معروف', unknownPayment: 'طريقة الدفع غير مسجلة', purchase: 'عملية شراء مسجلة',
       newShort: 'عميل جديد', loyalty: 'الوفاء', emptyTitle: 'دفترك ما زال فارغاً', emptyText: 'أضف بطاقة هنا، أو سجّل عميلاً على الصندوق وسيظهر هنا تلقائياً.', noMatch: 'لا يوجد عميل مطابق', noMatchText: 'جرّب اسماً أو رقماً أو فئة أخرى.', clear: 'عرض الكل', noneYet: 'لا أحد بعد', ofBook: 'من الدفتر', shared: 'مشترك مع الصندوق', currency: 'درهم',
@@ -337,6 +337,8 @@
       });
     }
 
+    /* Un client jamais vu à la caisse : le point se dit au survol et au lecteur d'écran. */
+    function lastCell(d) { return d == null ? '<span title="' + esc(T.never) + '" aria-label="' + esc(T.never) + '">·</span>' : T.ago(d); }
     function initials(name) {
       var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
       return esc(((parts[0] || '·').charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : '')).toUpperCase());
@@ -367,7 +369,7 @@
           '<td class="' + (h.allergies ? '' : 'cd-muted') + '">' + esc(h.allergies || T.none) + '</td>' +
           '<td class="num">' + (c.visits || 0) + '</td>' +
           '<td class="num">' + fmt(c.spend) + ' ' + T.currency + '</td>' +
-          '<td class="cd-muted">' + T.ago(c.last) + '</td></tr>';
+          '<td class="cd-muted">' + lastCell(c.last) + '</td></tr>';
       }
       return trOpen(c) +
         whoCell(c, c.city) +
@@ -377,7 +379,7 @@
         '<td class="num">' + fmt(c.spend) + ' ' + T.currency + '</td>' +
         '<td class="num">' + fmt(c.points) + '</td>' +
         '<td><span class="cd-tag ' + c.seg + '">' + SEG_LBL(T, c.seg) + '</span>' + moneyTags(c) + '</td>' +
-        '<td class="cd-muted">' + T.ago(c.last) + '</td></tr>';
+        '<td class="cd-muted">' + lastCell(c.last) + '</td></tr>';
     }
     function tableHtml() {
       var rows = sorted(filtered());

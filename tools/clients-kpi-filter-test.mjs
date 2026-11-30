@@ -26,4 +26,6 @@ ok(/csvExport\(filtered\(\), T\)/.test(src), 'the CSV export follows the active 
 ok(/role="button" tabindex="0" aria-pressed="' \+ on \+ '"/.test(src) && /\(e\.key === 'Enter' \|\| e\.key === ' '\) && e\.target\.closest && e\.target\.closest\('\[data-cd-kpi\]'\)/.test(src), 'each tile is a keyboard button with aria-pressed');
 const sel = /body \.cd \.cd-kpis \.cd-kpi\.cd-stat\.on\{([^}]*)\}/.exec(src);
 ok(sel && /outline:2px solid var\(--atlas\)/.test(sel[1]) && !/!important/.test(sel[1]), 'the chosen tile is outlined in atlas, outranking Vexel by cascade, no !important');
+ok(/function lastCell\(d\) \{ return d == null \? '<span title="' \+ esc\(T\.never\) \+ '" aria-label="' \+ esc\(T\.never\) \+ '">·<\/span>' : T\.ago\(d\); \}/.test(src) && (src.match(/lastCell\(c\.last\)/g) || []).length === 2, 'a client never seen at the till: the dot says « jamais venu » on hover and to a screen reader, in both table layouts');
+ok(/never: 'Jamais venu à la caisse'/.test(src) && /never: 'Never seen at the till'/.test(src) && /never: 'لم يأتِ إلى الصندوق بعد'/.test(src), 'FR, EN and AR words for it');
 console.log(`clients-kpi-filter: ${n} passed`);
