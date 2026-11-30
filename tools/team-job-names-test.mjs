@@ -29,7 +29,7 @@ function grabConst(name) {
   }
   throw new Error('unbalanced ' + name);
 }
-const ctx = vm.createContext({ LANG: 'fr' });
+const ctx = vm.createContext({ LANG: 'fr', window: {} });
 vm.runInContext(['const trLang = () => LANG;', grabConst('JOB_FN'), grabConst('JOB_DEPT'), grabConst('jobName'),
   'this.api = { JOB_FN, JOB_DEPT, jobName };'].join('\n'), ctx);
 const { JOB_FN, JOB_DEPT, jobName } = ctx.api;
@@ -63,5 +63,31 @@ check(/role: m\.function \? jobName\(m\.function\) : jobName\(m\.department \|\|
 check(/\$\{role===selected\?' selected':''\}>\$\{esc\(jobName\(role\)\)\}<\/option>/.test(src), 'the planning role filter reads');
 check(/\$\{jobName\(m\.function\)\} \$\{jobName\(m\.department, 'dept'\)\}/.test(src), 'search finds a member by the read name too');
 check(/function: data\.function,/.test(src) && /role: m\.function \|\| m\.department \|\| m\.role \|\| '',/.test(src), 'what is saved, and what reports and the assistant read, stays the French key');
+
+/* Postes maison (30 nov. 2026) : le propriétaire donne l'anglais et l'arabe
+ * d'un intitulé hors liste ; jobName le lit, l'enregistrement garde la clé. */
+const JL = (await import('node:module')).createRequire(import.meta.url)('../assets/team/job-labels.js');
+const shop = { boutique: [
+  { id: 'a', function: 'Responsable vitrine', department: 'Vitrine', jobLabels: { function: { en: 'Window display lead', ar: 'مسؤول الواجهة', at: 5 }, department: { en: 'Window display', ar: 'الواجهة', at: 5 } } },
+  { id: 'b', function: 'Responsable vitrine', department: 'Vitrine' },
+  { id: 'c', function: 'Caissier', department: 'Caisse' },
+] };
+ctx.window.KiwiTeamJobLabels = { lookup: (v, k, l) => JL.lookup(v, k, l, shop.boutique ? shop : {}) };
+check(read('en', 'Responsable vitrine') === 'Window display lead' && read('ar', 'Responsable vitrine') === 'مسؤول الواجهة' && read('fr', 'Responsable vitrine') === 'Responsable vitrine', 'a title of the shop\'s own reads in the name the owner gave it, for every member who holds it, and French stays as stored');
+check(read('ar', 'Vitrine', 'dept') === 'الواجهة' && read('en', 'Caissier') === 'Cashier', 'its department reads too, and a Kiwi title still reads from the Kiwi list');
+check(read('ar', 'Chef pâtissier maison') === 'Chef pâtissier maison', 'a title nobody named stays as written');
+const newer = { boutique: shop.boutique.concat([{ id: 'd', function: 'Responsable vitrine', jobLabels: { function: { en: 'Visual merchandiser', at: 9 } } }]) };
+check(JL.lookup('Responsable vitrine', '', 'en', newer) === 'Visual merchandiser' && JL.lookup('Responsable vitrine', '', 'ar', newer) === 'مسؤول الواجهة', 'the latest name wins, language by language');
+const form = { function: 'Responsable vitrine', department: 'Vitrine', fnLabelsFor: 'Responsable vitrine', fnEN: '  Window   lead ', fnAR: 'مسؤول الواجهة', deptLabelsFor: 'Vitrine', deptEN: '', deptAR: '' };
+const built = JL.fromForm(form, null, 42);
+check(built.function.en === 'Window lead' && built.function.ar === 'مسؤول الواجهة' && built.function.at === 42 && !built.department, 'the form saves the two names trimmed, stamps them, and an empty pair saves nothing');
+const prev = { function: 'Responsable vitrine', jobLabels: { function: { en: 'Window lead', at: 7 } } };
+check(JL.fromForm({ function: 'Responsable vitrine' }, prev).function.at === 7 && JL.fromForm({ function: 'Caissier' }, prev) === null, 'a form without the fields keeps the names while the title is unchanged, and drops them when the title changes');
+check(JL.fromForm({ ...form, fnLabelsFor: 'Ancien poste' }, null) === null && JSON.stringify(JL.member({ function: 'Caissier' }, null)) === '{}', 'names typed for a title the select then moved away from are not pinned on the new one, and a plain member keeps its shape');
+const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const html = JL.fields({ m: shop.boutique[0], lang: 'ar', esc, labels: { function: 'الوظيفة', department: 'القسم' }, known: (v) => !!JOB_FN[v] });
+check(/name="fnEN"[^>]*dir="ltr"[^>]*value="Window display lead"/.test(html) && /name="fnAR"[^>]*dir="rtl"/.test(html) && /name="fnLabelsFor" value="Responsable vitrine"/.test(html) && /⁨Responsable vitrine⁩/.test(html), 'the editor offers both names for a shop title, each input in its own direction, the French title isolated inside Arabic');
+check(JL.fields({ m: shop.boutique[2], lang: 'fr', esc, labels: {}, known: (v) => !!(JOB_FN[v] || JOB_DEPT[v]) }) === '', 'a Kiwi title gets no extra fields');
+check(/jobName\(member\.function\) : '', day,/.test(fs.readFileSync(path.join(root, 'assets/team-hours.js'), 'utf8')) && /function cRole\(v\) \{[^}]*KiwiTeam\.jobName/.test(fs.readFileSync(path.join(root, 'assets/day-report-export.js'), 'utf8')), 'the hours export and the day report print the read name');
 
 console.log(`\nteam-job-names: ${checks} passed, 0 failed`);

@@ -41,6 +41,7 @@
   }
   function buildMember(data, st, code, prev, members, venueType, deps) {
     const { makeCode, memberCode, credentialRules, teamSlug, AVATAR_TONES, Date, Math } = deps;
+    const jobLabels = deps.jobLabels || (typeof window !== 'undefined' ? window.KiwiTeamJobLabels : null);
 /* member:start */
     const savedCode = code || credentialRules.canonicalCode(prev) || (prev && prev.hasCode ? '' : makeCode(members));
     const member = {
@@ -89,6 +90,9 @@
       createdAt: st.origCreatedAt || Date.now(),
     };
 /* member:end */
+    /* Noms anglais et arabe d'un poste maison (team/job-labels.js). */
+    if (jobLabels) Object.assign(member, jobLabels.member(data, prev));
+    else if (prev && prev.jobLabels && prev.function === member.function) member.jobLabels = prev.jobLabels;
     return member;
   }
   return Object.freeze({ validate, buildMember });

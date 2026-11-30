@@ -475,14 +475,14 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
         totalHours += value;
         own += value;
         rows.push([
-          period.start, period.end, member.id, memberFullName(member), member.function || '', day,
+          period.start, period.end, member.id, memberFullName(member), member.function ? jobName(member.function) : '', day,
           value.toFixed(2), (+member.hourlyRate || 0).toFixed(2),
           split ? '' : (value * (+member.hourlyRate || 0)).toFixed(2), (+member.baseSalary || 0).toFixed(2),
         ]);
       });
       if (split) {
         rows.push([
-          period.start, period.end, member.id, memberFullName(member), member.function || '',
+          period.start, period.end, member.id, memberFullName(member), member.function ? jobName(member.function) : '',
           L.total(contractWeekHours(member)),
           own.toFixed(2), (+member.hourlyRate || 0).toFixed(2),
           hourlyPayFor(member, own, period.days).toFixed(2), (+member.baseSalary || 0).toFixed(2),

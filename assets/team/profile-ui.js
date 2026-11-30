@@ -797,7 +797,7 @@
     const lang = trLang();
     if (!key || lang === 'fr') return key;
     const row = (kind === 'dept' ? JOB_DEPT[key] || JOB_FN[key] : JOB_FN[key] || JOB_DEPT[key]);
-    return (row && row[lang]) || key;
+    return (row && row[lang]) || (window.KiwiTeamJobLabels ? window.KiwiTeamJobLabels.lookup(key, kind, lang) : '') || key;
   };
 
   /* /team-part:locale */
@@ -1092,6 +1092,7 @@
     .kiwi-backdrop.kt-ed-modal .kt-ed .kiwi-select.is-invalid .kiwi-select-trigger,
     .kt-ed-in[aria-invalid="true"] { border-color: var(--danger, #cb5238); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger, #cb5238) 14%, transparent); }
     .kt-ed-hint { font-size: 11.5px; line-height: 1.4; color: var(--n-500); }
+    .kt-ed-joblabels { margin-top: 14px; padding: 12px 14px 2px; border: 1px dashed var(--n-200); border-radius: 12px; } .kt-ed-joblabels > .kt-ed-hint { margin: 0 0 10px; }
     .kt-ed-err { font-size: 11.5px; font-weight: 600; line-height: 1.35; color: var(--danger, #cb5238); }
     .kt-ed-err[hidden], .kt-ed [data-kt-end-wrap][hidden] { display: none; }
     .kt-ed-suffix { position: relative; display: block; }
@@ -1230,6 +1231,7 @@
                 ${edField(T, 'function', T.function, `<select class="kt-ed-in" name="function" required data-kt-function data-depts="${esc(JSON.stringify(cat.departments))}">${editing ? '' : `<option value=""${m.function ? '' : ' selected'}>${esc(T.edChooseFn)}</option>`}${fnOpts}</select>`, { req: true })}
                 ${edField(T, 'department', T.department, `<select class="kt-ed-in" name="department">${editing ? '' : `<option value=""${m.department ? '' : ' selected'}>${esc(T.edChooseDept)}</option>`}${deptOpts}</select>`)}
               </div>
+              ${window.KiwiTeamJobLabels ? window.KiwiTeamJobLabels.fields({ m, lang: trLang(), esc, labels: { function: T.function, department: T.department }, known: (v) => !!(JOB_FN[v] || JOB_DEPT[v]) }) : ''}
               ${window.KiwiConfig?.features?.caisseInventoryAdmin === true ? `<label class="kt-ed-check"><input type="hidden" name="tillInventoryShown" value="1"><input type="checkbox" name="tillInventory" value="1"${m.tillInventory === true ? ' checked' : ''}><span><b>${esc(T.edTillInv)}</b><small>${esc(T.edTillInvHint)}</small></span></label>` : ''}
             </section>
 

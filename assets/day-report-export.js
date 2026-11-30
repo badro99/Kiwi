@@ -199,7 +199,8 @@
   function c(fr) { var d = CSV_T[uiLang()]; return (d && d[fr]) || fr; }
   var PLACEHOLDERS = { 'Non classé': 1, 'Article': 1 }, ROLE_TOKENS = { 'Ouverture': 1, 'Clôture': 1, 'Passation': 1, 'Encaissement': 1 };
   function cDefault(v) { return PLACEHOLDERS[v] === 1 ? c(v) : v; }
-  function cRole(v) { return ROLE_TOKENS[v] === 1 ? c(v) : v; }
+  /* Un poste de l'équipe se lit dans la langue de l'écran (KiwiTeam.jobName : liste Kiwi, puis le nom que le propriétaire a donné à un poste maison). */
+  function cRole(v) { if (ROLE_TOKENS[v] === 1) return c(v); var j = window.KiwiTeam && window.KiwiTeam.jobName; return v && typeof j === 'function' ? j(v) : v; }
   function cMotif(k) { return MOTIF[k] ? c(MOTIF[k]) : (k || ''); }
   function cRefType(k) { return REF_TYPE[k] ? c(REF_TYPE[k]) : (k || ''); }
   function cBooking(kind, v) {
@@ -453,7 +454,7 @@
       var known=0,total=0,marginRows=ctx.products.map(function(p){total+=p.revenue;var net=p.revenue;try{if(window.KiwiCost&&window.KiwiCost.netOf)net=window.KiwiCost.netOf(p.revenue,window.KiwiCost.basis&&window.KiwiCost.basis());}catch(_){}var profit=p.costKnown?r2(net-p.cost):null,pct=p.costKnown&&net>0?r2(profit/net*100):null;if(p.costKnown)known+=p.revenue;return[p.name,raw(p.qty),money(p.revenue),money(net),p.costKnown?money(p.cost):'Non chiffré',profit==null?'Non chiffré':money(profit),pct==null?'Non chiffré':raw(pct)+' %'];});
       sectionHtml('Marges par article','RENTABILITÉ','<div class="kr-coverage"><span>CA couvert par un coût fiable</span><b>'+(total?Math.round(known/total*100)+' %':'Non mesurable')+'</b></div>'+table(['Article','Qté','CA brut','CA net HT','Coût','Marge','Taux'],marginRows));
     }
-    if(chosen.team)sectionHtml('Équipe & heures','COLLABORATEURS',table(['Collaborateur','Fonction','Planning','Heures prévues','Heures réalisées','CA encaissé','Tickets'],ctx.team.unavailable ? [[unavailableSection()]] : ctx.team.map(function(p){return[p.name,p.role||'·',[p.plannedStart,p.plannedEnd].filter(Boolean).join('–')||'·',raw(p.plannedHours)+' h',raw(p.workedHours)+' h',money(p.sales),String(p.txns||0)];})));
+    if(chosen.team)sectionHtml('Équipe & heures','COLLABORATEURS',table(['Collaborateur','Fonction','Planning','Heures prévues','Heures réalisées','CA encaissé','Tickets'],ctx.team.unavailable ? [[unavailableSection()]] : ctx.team.map(function(p){return[p.name,cRole(p.role)||'·',[p.plannedStart,p.plannedEnd].filter(Boolean).join('–')||'·',raw(p.plannedHours)+' h',raw(p.workedHours)+' h',money(p.sales),String(p.txns||0)];})));
     if(chosen.stock)sectionHtml('Mouvements de stock','STOCK',table(['Heure','Article','Quantité','Motif','Coût unitaire','Référence','Acteur'],ctx.stock.unavailable ? [[unavailableSection()]] : ctx.stock.map(function(m){return[hm(m.occurredTs, report),m.itemId,raw(m.qty),motif(m.reason)||'·',m.unitCost==null?'Non renseigné':money(m.unitCost),[refType(m.refType),m.refId].filter(Boolean).join(' · ')||'·',m.actor||'·'];})));
     if(chosen.reservations)sectionHtml('Réservations','SERVICE CLIENT',table(['Heure','Client','Couverts','Service','Ressource','Statut','Source'],ctx.reservations.unavailable ? [[unavailableSection()]] : ctx.reservations.map(function(x){return[x.time,x.customer||'·',String(x.party),x.service||'·',x.resource||'·',x.status||'·',x.source||'·'];})));
     if(chosen.adjustments){

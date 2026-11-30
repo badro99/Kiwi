@@ -2258,7 +2258,7 @@ section('Whole-project regressions');
     'dashboard-truth-test.mjs', 'dashboard-goal-suggestion-test.mjs', 'hero-suggested-goal-memo-test.mjs',
     'team-truth-test.mjs',
     'team-member-editor-test.mjs',
-    'team-editor-keyboard-browser-test.mjs',
+    'team-editor-keyboard-browser-test.mjs', 'team-job-labels-browser-test.mjs',
     'team-form-type-browser-test.mjs',
     'menu-option-group-editor-test.mjs',
     'menu-option-group-editor-run-test.mjs',
