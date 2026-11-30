@@ -66,6 +66,8 @@ function world(vertical) {
   const moduleSource=f=>fs.readFileSync(path.join(ROOT,f),'utf8').replace(/^export /gm,'');
   vm.runInContext(moduleSource('assets/pos-boutique/paid-share.js')+'\nObject.assign(globalThis,{paidCents,lineBudgets});',c);
   vm.runInContext(moduleSource('assets/pos-boutique/till-clock.js')+'\nObject.assign(globalThis,{tillNow,tillDate});',c);
+  // « Corriger le paiement » relu à chaque lecture du serveur (pos-boutique/method-fix.js, tools/sale-method-till-test.mjs): the real one.
+  vm.runInContext(moduleSource('assets/pos-boutique/method-fix.js')+'\nObject.assign(globalThis,{applySaleMethods});',c);
   c.readDayRows=async()=>null;
   // The maison credit sheet (pos-maison/avoir-sheet.js) is a browser edge like the delivery card: its real
   // refusal rule and code cleaning run here, and a valid code reaches the real ctx.lookup → ctx.apply of checkout.js.

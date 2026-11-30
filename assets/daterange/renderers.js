@@ -5,11 +5,11 @@
 (function () {
   'use strict';
   const scripts = [
-    'assets/daterange/hero.js?v=18',
-    'assets/daterange/kpi.js?v=31',
+    'assets/daterange/hero.js?v=19',
+    'assets/daterange/kpi.js?v=32',
     'assets/daterange/revenue.js?v=7',
     'assets/daterange/activity.js?v=9',
-    'assets/daterange/date-picker.js?v=6',
+    'assets/daterange/date-picker.js?v=7',
     'assets/daterange/cards.js?v=10',
     'assets/daterange/ledger.js?v=12',
     'assets/daterange/presentation.js?v=6',

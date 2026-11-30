@@ -148,6 +148,15 @@ ok('bénéfice brut sur une marge partiellement chiffrée : la tuile dit sur que
   assert.equal(derive(load({ own: true }), 'profit', REAL, CTX).note, '', 'démo et marge sans couverture : pas de mention');
 });
 
+ok('chez un vrai commerçant, bénéfice et coût matière sont ceux de la marge pas à pas (HT, emballages et commissions déduits), jamais CA TTC × marge', () => {
+  /* assets/daterange/kpi.js les pose depuis KiwiChargesEngine.steps (tools/margin-steps-test.mjs). */
+  const d = { ...REAL, marge: { value: 46.35, costedPct: 90.9 }, profit: { value: 199.3, unit: 'MAD', fmt: 'int', delta: 3 }, cogs: { value: 147, unit: 'MAD', fmt: 'int', delta: -2 } };
+  const cat = load({ own: true });
+  assert.equal(derive(cat, 'profit', d, CTX).value, 199.3);
+  assert.equal(derive(cat, 'cogs', d, CTX).value, 147);
+  assert.equal(derive(cat, 'profit', d, CTX).delta, 3);
+});
+
 ok('la bande par défaut d\'une boutique montre ventes nettes et bénéfice brut', () => {
   // Le vrai registre des profils (assets/venues/data.js), exécuté dans un bac à sable.
   const window = {};

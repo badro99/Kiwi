@@ -161,7 +161,7 @@ try {
     ['stock', { fr: 'Stock & approvisionnement', en: 'Stock & procurement', ar: 'المخزون والتموين' }],
     ['equipe', { fr: 'Équipe', en: 'Team', ar: 'الفريق' }],
     ['payroll', { fr: 'Planning', en: 'Planning', ar: 'التخطيط' }],
-    ['conformite', { fr: 'Conformité & registres', en: 'Compliance & records', ar: 'الامتثال والسجلات' }],
+    /* Conformité left the sidebar (owner, 30 Nov 2026): no link to click any more. */
     ['finance', { fr: 'Analyse du menu', en: 'Menu analysis', ar: 'تحليل القائمة' }],
     ['menu', { fr: 'Menu & modificateurs', en: 'Menu & modifiers', ar: 'القائمة والإضافات' }],
     ['reservations', { fr: 'Réservations', en: 'Bookings', ar: 'الحجوزات' }],

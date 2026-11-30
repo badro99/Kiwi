@@ -216,3 +216,24 @@ export function vatSentence(d) {
     }[lang] + unknown;
   });
 }
+
+/* La phrase d'ouverture du rapport Marge, dans les trois langues. */
+export function marginSentence(steps, showCost) {
+  const out = {};
+  for (const lang of ['fr', 'en', 'ar']) {
+    if (!showCost) out[lang] = { fr: 'Les coûts et la marge sont réservés au patron.', en: 'Costs and margin are for the owner only.', ar: 'التكاليف والهامش خاصة بالمالك.' }[lang];
+    else if (!steps || !(Number(steps.salesTTC) > 0)) out[lang] = { fr: 'Aucune vente sur cette période.', en: 'No sales in this period.', ar: 'لا توجد مبيعات في هذه الفترة.' }[lang];
+    else if (steps.margin == null) {
+      const p = pct(Number(steps.costedPct) || 0, lang);
+      out[lang] = { fr: `Le coût d’achat n’est connu que sur ${p} des ventes : la marge attend les coûts des articles.`,
+        en: `Purchase cost is known on only ${p} of sales: the margin needs your item costs.`,
+        ar: `تكلفة الشراء معروفة فقط في ${p} من المبيعات: الهامش ينتظر تكاليف المنتجات.` }[lang];
+    } else {
+      const m = money(steps.margin * 100, lang), p = pct(Number(steps.pct) || 0, lang);
+      out[lang] = { fr: `Marge réelle : ${m}, soit ${p} des ventes HT, marchandises, emballages et commissions déduits.`,
+        en: `Real margin: ${m}, ${p} of sales excl. VAT, after goods, packaging and commissions.`,
+        ar: `الهامش الحقيقي: ${m}، أي ${p} من المبيعات دون ضريبة، بعد خصم البضائع والتغليف والعمولات.` }[lang];
+    }
+  }
+  return out;
+}

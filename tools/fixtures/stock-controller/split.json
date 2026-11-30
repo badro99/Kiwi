@@ -426,6 +426,30 @@
     {
       "before": "  const stockUrls = [",
       "after": "  const stockUrls = [\n    'assets/stock/import.js?v=1',"
+    },
+    {
+      "before": "  }\n  function getInv() {",
+      "after": "  }\n  /* Une passe de rendu lit le catalogue, chaque solde et les usages une fois, pas une fois par ligne (N × N : 3,8 s sous 600 articles, 30 nov. 2026). */\n  let stPass = null;\n  const inPass = (fn) => { if (stPass) return fn(); stPass = { inv: null, stock: new WeakMap(), usage: null }; try { return fn(); } finally { stPass = null; } };\n  function getInv() {"
+    },
+    {
+      "before": "  function getInv() {\n    const C = retailCatalog();",
+      "after": "  function getInv() {\n    if (stPass) { const p = stPass; if (!p.inv) { stPass = null; try { p.inv = getInv(); } finally { stPass = p; } } return p.inv.slice(); }\n    const C = retailCatalog();"
+    },
+    {
+      "before": "  function ledgerOpeningFor(...args) { return stockState.ledgerOpeningFor.apply(this, args); }\n  const currentStockFor = (it) => ledgerOpeningFor(it);\n  /* Read-only projection for the morning briefing. \"Tracked\" means both an",
+      "after": "  function ledgerOpeningFor(...args) { return stockState.ledgerOpeningFor.apply(this, args); }\n  const currentStockFor = (it) => { if (!stPass || !it || typeof it !== 'object') return ledgerOpeningFor(it); if (!stPass.stock.has(it)) stPass.stock.set(it, ledgerOpeningFor(it)); return stPass.stock.get(it); };\n  /* Read-only projection for the morning briefing. \"Tracked\" means both an"
+    },
+    {
+      "before": "      stTheoUsageBusy = true;\n      const measured = window.KiwiRestaurantRecipes?.theoreticalUsage?.(it.id, currentVenueId(), 7);\n      if (stShowReal()) return Number(measured) || 0;",
+      "after": "      stTheoUsageBusy = true;\n      const R = window.KiwiRestaurantRecipes, map = stPass && R?.theoreticalUsageMap ? (stPass.usage || (stPass.usage = R.theoreticalUsageMap(currentVenueId(), 7) || {})) : null;\n      const measured = map ? (+map[String(it.id)] || 0) : R?.theoreticalUsage?.(it.id, currentVenueId(), 7);\n      if (stShowReal()) return Number(measured) || 0;"
+    },
+    {
+      "before": "   * ═══════════════════════════════════════════════════════════════════════ */\n  function render() {\n    const root = document.querySelector('[data-stock-root]');",
+      "after": "   * ═══════════════════════════════════════════════════════════════════════ */\n  function render() { if (!stPass) return inPass(render);\n    const root = document.querySelector('[data-stock-root]');"
+    },
+    {
+      "before": "\n  function rerenderTabBody() {\n    const body = document.querySelector('.st-tab-body');",
+      "after": "\n  function rerenderTabBody() { if (!stPass) return inPass(rerenderTabBody);\n    const body = document.querySelector('.st-tab-body');"
     }
   ],
   "legacyBoundaries": {

@@ -73,6 +73,59 @@ try {
     assert.deepEqual(await running('#in2 .row'), ['X']);
   });
 
+  /* Stock & approvisionnement, 30 nov. 2026 : 600 lignes animées, et le calme
+     demandait ses animations au navigateur une fois par ligne ajoutée. Chrome
+     répond à chaque appel en parcourant toutes les animations du document :
+     600 × 600 par repeint, 1,9 s à l'ouverture et 60 ms par lettre tapée. */
+  await h.S.run('a long list redrawn: animations are read once per repaint, not once per row', async (t) => {
+    const ctx = await h.browser.createBrowserContext(); t.defer(() => ctx.close());
+    const page = await ctx.newPage(); t.watch(page);
+    await page.emulateMediaFeatures(MOTION);
+    await page.setContent(`<!doctype html><style>
+      @keyframes enter { from { opacity: 0; } to { opacity: 1; } }
+      .row { animation: enter 900ms ease both; }
+    </style><table><tbody id="list"></tbody></table>`);
+    await page.addScriptTag({ path: 'assets/kit/haptics.js' });
+    await page.addScriptTag({ path: 'assets/kit/calm-repaint.js' });
+    const html = Array.from({ length: 400 }, (_, i) => `<tr class="row"><td>Article ${i}</td></tr>`).join('');
+    await page.evaluate((h) => { document.getElementById('list').innerHTML = h; }, html);
+    await sleep(1000);
+    const reads = await page.evaluate((h) => new Promise((ok) => {
+      let n = 0;
+      const el = Element.prototype.getAnimations, doc = Document.prototype.getAnimations;
+      Element.prototype.getAnimations = function (...a) { n++; return el.apply(this, a); };
+      Document.prototype.getAnimations = function (...a) { n++; return doc.apply(this, a); };
+      document.getElementById('list').innerHTML = h;
+      setTimeout(() => { Element.prototype.getAnimations = el; Document.prototype.getAnimations = doc; ok(n); }, 0);
+    }), html);
+    assert.ok(reads <= 2, `400 rows redrawn read the animations ${reads} time(s); once per row is quadratic`);
+    assert.deepEqual(await running('#list .row'), [], 'and the identical rows still stay put');
+    const running2 = await page.evaluate((h) => { document.getElementById('list').innerHTML = '<tr class="row"><td>Nouveau</td></tr>' + h; },
+      html).then(() => page.evaluate(`(${RUNNING})("#list .row")`));
+    assert.deepEqual(running2, ['Nouveau'], 'a new row among them still fades in');
+    async function running(sel) { return page.evaluate(`(${RUNNING})(${JSON.stringify(sel)})`); }
+
+    t.step('400 buttons each swapping their icon in one batch, under 400 pulsing cells: one walk, not one per button');
+    await page.evaluate(() => {
+      const css = document.createElement('style');
+      css.textContent = '@keyframes pulse { 50% { opacity: .4; } } .crit { animation: pulse 1.3s infinite; }';
+      document.head.appendChild(css);
+      document.getElementById('list').innerHTML = Array.from({ length: 400 }, (_, i) =>
+        `<tr><td class="crit">${i}</td><td><button class="ib"><i>e</i></button></td></tr>`).join('');
+    });
+    await sleep(100);
+    /* Retirer puis remettre : le calme doit regarder ces 400 conteneurs. */
+    await page.evaluate(() => document.querySelectorAll('.ib').forEach((b) => b.firstChild.replaceWith(document.createElement('i'))));
+    const steps = await page.evaluate(() => new Promise((ok) => {
+      const d = Object.getOwnPropertyDescriptor(Node.prototype, 'parentNode');
+      let n = 0;
+      Object.defineProperty(Node.prototype, 'parentNode', { configurable: true, get() { n++; return d.get.call(this); } });
+      document.querySelectorAll('.ib').forEach((b) => b.firstChild.replaceWith(document.createElementNS('http://www.w3.org/2000/svg', 'svg')));
+      setTimeout(() => { Object.defineProperty(Node.prototype, 'parentNode', d); ok(n); }, 0);
+    }));
+    assert.ok(steps < 20000, `the walk took ${steps} parent steps; one walk per button is 400 × 400 × depth`);
+  });
+
   for (const viewport of ['tablet', 'phone']) await h.S.run(`boutique till · Échanges does not flash on redraw · fr · ${viewport}`, async (t) => {
     const { page } = await openTill(h, t, 'caisse-boutique', 'fr', viewport);
     await page.emulateMediaFeatures(MOTION);

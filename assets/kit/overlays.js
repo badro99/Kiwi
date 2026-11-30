@@ -241,7 +241,10 @@
       '.hd{display:flex;align-items:center;gap:8px;min-height:56px;padding-inline:20px 8px;touch-action:none}' +
       '.ti{flex:1;margin:0}' +
       '.x{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:var(--k-ink-1)}.x:active{background-color:var(--k-surface-2)}' +
-      '.bd{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-inline:20px;padding-block-end:16px;-webkit-overflow-scrolling:touch}' +
+      '.bd{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-inline:20px;padding-block-end:24px;-webkit-overflow-scrolling:touch}' +
+      /* Over a foot, what scrolls fades out over 24 instead of being sliced
+         at the foot's line (kds.js's ticket fade, 2026-11-30). */
+      '.bd:has(+ .ft:not([hidden])){-webkit-mask-image:linear-gradient(to bottom,var(--k-ink-1) calc(100% - 24px),transparent);mask-image:linear-gradient(to bottom,var(--k-ink-1) calc(100% - 24px),transparent)}' +
       '.ft{padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:inset 0 1px 0 var(--k-line)}' +
       '.ft[hidden]{display:none}' +
       '@media (min-width:700px){.panel{inset:auto;top:50%;left:50%;width:540px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 48px);' +

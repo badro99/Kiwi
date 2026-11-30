@@ -686,20 +686,20 @@ import {} from './live-link/sale-identity.js?v=4';
           .then(function (d) {
             if (stopped || merchant() !== tenant) return;
             if (!d || d.error || d.merchant !== tenant || !Array.isArray(d.changes)) throw new Error('changes');
-            var pos = after, touched = false;
+            var pos = after, touched = false, moved = [], FIX = /^(cash|card|transfer)$/;   // moved : « Corriger le paiement » (functions/api/sale/method.js)
             d.changes.forEach(function (c) {
               if (c && Number.isSafeInteger(c.seq) && c.seq > pos) pos = c.seq;
-              if (!c || c.deleted || c.voided || !(c.tipCents > 0)) return;
+              if (!c || c.deleted || c.voided) return; if (c.id && FIX.test(c.method || '')) moved.push({ id: c.id, ref: c.ref, ts: c.ts, method: c.method });
               var cur = Number(c.cursor) || 0;
               if (!cur || !feedSeen[tenant + '#' + cur]) return;       // inconnue ici : le curseur la servira
               feedSales.forEach(function (row) {
-                if (row && row.tenant === tenant && row.s && Number(row.s.cursor) === cur && !(Number(row.s.tipCents) >= c.tipCents)) {
-                  row.s.tipCents = c.tipCents; touched = true;
-                }
+                if (!(row && row.tenant === tenant && row.s && Number(row.s.cursor) === cur)) return;
+                if (c.tipCents > 0 && !(Number(row.s.tipCents) >= c.tipCents)) { row.s.tipCents = c.tipCents; touched = true; }
+                if (FIX.test(c.method || '') && FIX.test(row.s.method || '') && row.s.method !== c.method) { row.s.method = c.method; touched = true; }
               });
             });
             changeSeen = Math.max(Number(changeSeen) || 0, pos);
-            if (touched) bridgeToStore();
+            if (touched) bridgeToStore(); if (moved.length) try { document.dispatchEvent(new CustomEvent('kiwi-sale-method', { detail: { rows: moved, merchant: tenant, source: 'live-link' } })); } catch (_) {}
             if (!d.complete && pos > after) return page(pos);
           });
       }
@@ -1099,7 +1099,7 @@ import {} from './live-link/sale-identity.js?v=4';
         var patch = {
           ref: s.orderRef || s.ref || '', receiptRef: s.receiptRef || s.ref || '',
           origin: s.origin || '', server: s.server || '', seller: s.seller || '', channel: s.channel || '',
-          saleId: s.id || s.saleId || '',
+          saleId: s.id || s.saleId || '', method: s.method || '',
           paymentParts: s.paymentParts || null,
           tipCents: Number(s.tipCents) > 0 ? Math.round(Number(s.tipCents)) : 0,
         };

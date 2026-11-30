@@ -104,18 +104,20 @@ const PAD = [KEY(5), KEY(5), KEY(5), KEY(5), KEY(5, true), KEY(5, true)];
    shipped menu itself on a tablet, a sheet with its own wording on a phone
    (the sheet row presses the same shipped control). */
 const MENU = (label, sheet) => ({ off: [S(label)], on: [S('^Plus$'), { alt: [S(label), S(sheet)] }] });
-const T = (id) => ({ sel: `.cplan-tbl[data-table="${id}"]` });
-const DINE_OPEN = [S('^Salle$'), { sel: '.cplan-tbl[data-table="T7"]' }, S('^2$'), S('^Ouvrir la table$')];
+/* A table: the drawn plan, or on a phone in 2027 its table card (caisse-phone.js,
+   2026-11-30), which presses the same plan table. */
+const T = (id, optional) => ({ alt: [{ sel: `.cplan-tbl[data-table="${id}"]` }, { sel: `.kq-table[data-for="${id}"]` }], optional });
+const DINE_OPEN = [S('^Salle$'), T('T7'), S('^2$'), S('^Ouvrir la table$')];
 const FLOWS = [
   { name: 'dine-in · open a table, order two dishes, send to the kitchen',
     steps: [...DINE_OPEN, S('Harira'), S('Zaalouk'), S('^Envoyer')] },
   { name: 'dine-in · order, send, then pay cash',
-    steps: [...DINE_OPEN, S('Harira'), S('^Envoyer'), { sel: '.cplan-tbl[data-table="T7"]', optional: true }, CASH] },
+    steps: [...DINE_OPEN, S('Harira'), S('^Envoyer'), T('T7', true), CASH] },
   { name: 'dine-in · order, send, add a dish, send again',
-    steps: [...DINE_OPEN, S('Harira'), S('^Envoyer'), { sel: '.cplan-tbl[data-table="T7"]', optional: true },
+    steps: [...DINE_OPEN, S('Harira'), S('^Envoyer'), T('T7', true),
       { off: [S('^Ajouter des articles')], on: [S('^Ajouter(?! un commentaire)|^Plus d.articles')] }, S('Taktouka'), S('^Envoyer')] },
   { name: 'dine-in · send two dishes, then take one back (kitchen told)',
-    steps: [...DINE_OPEN, S('Harira'), S('Zaalouk'), S('^Envoyer'), { sel: '.cplan-tbl[data-table="T7"]', optional: true },
+    steps: [...DINE_OPEN, S('Harira'), S('Zaalouk'), S('^Envoyer'), T('T7', true),
       { off: [{ sel: '[data-table-void]' }], on: [{ sel: 'li[data-line]' }, S('^−$|^-$|Retirer|Moins|Annuler')] }] },
   { name: 'takeaway · two dishes, send to the kitchen before paying',
     steps: [S('^À emporter$'), S('Harira'), S('Zaalouk'), S('^Envoyer en cuisine|^Envoyer')] },

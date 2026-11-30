@@ -98,7 +98,7 @@ const BQ_MORE_ICONS = [
   ['[data-bq-act="logout"]', 'logout'],
 ];
 let bqRail = null, bqMore = null, bqRoot = null, bqQ = null, bqWho = '';
-let bqSide = null;
+let bqSide = null, bqMeMenu = null, bqWhoName = () => bqWho;
 
 /* Repeint le rail depuis le DOM livré : libellés et pastilles sont lus sur
    les boutons d'origine, donc rien à tenir en double. */
@@ -201,7 +201,8 @@ function bqKitMorePaint() {
     const n = bad ? parseInt(String(bad.textContent).replace(/[^\d]/g, ''), 10) : 0;
     views.push({ id: view, icon: ic, label: label(b), badge: n > 0 ? n : 0 });
   }
-  views.push({ id: 'more', icon: 'close', label: tr('Moins') });
+  const phone = !!(bqRail && bqMeMenu && !bqRail.getBoundingClientRect().width);
+  views.push({ id: 'more', icon: 'close', label: phone ? tr('Fermer') : tr('Moins') });
   /* Rangées triées en deux groupes, comme le Plus du restaurant
      : Service, puis Cet appareil. L'id reste
      l'index LIVRÉ, donc chaque rangée clique toujours son propre bouton. */
@@ -210,7 +211,11 @@ function bqKitMorePaint() {
   const strip = (r) => ({ id: r.id, icon: r.icon, label: r.label });
   const shift = acts.filter((r) => r.at < 10).map(strip);
   const device = acts.filter((r) => r.at >= 10).map(strip);
-  bqSide.sections = [{ items: views }]
+  /* Sur le téléphone le rail (et sa pastille du caissier) est effacé : le
+     caissier passe en tête du tiroir, pour changer de caissier, de langue ou
+     se déconnecter. */
+  const me = phone ? [{ label: bqWhoName() || bqKitT('till.me.title', tr('Caissier')), items: [{ id: 'me', icon: 'person', label: bqKitT('till.me.switch', tr('Changer de caissier')) + ' · ' + bqKitT('till.me.language', tr('Langue')) }] }] : [];
+  bqSide.sections = me.concat([{ items: views }])
     .concat(shift.length ? [{ label: bqKitT('till.more.shift', tr('Service')), items: shift }] : [])
     .concat(device.length ? [{ label: bqKitT('till.more.device', tr('Cet appareil')), items: device }] : []);
   const cur = bqQ('#bq-nav .bq-nav-it.on', bqRoot);
@@ -298,6 +303,7 @@ function bqKitRail(root, $, icons, on, who, staff) {
       e.stopPropagation();
       const id = d.id == null ? '' : String(d.id);
       if (id === 'more') { more.hidden = true; bqKitRailPaint(); icons(); return; }
+      if (id === 'me') { more.hidden = true; bqKitRailPaint(); if (bqMeMenu) bqMeMenu.open(root.querySelector('.vx-burger')); return; }
       /* Le bouton livré, pas une copie : son écouteur, sa logique. */
       const el = bqMoreTarget(id);
       if (el) el.click();
@@ -332,6 +338,8 @@ function bqKitRail(root, $, icons, on, who, staff) {
     repaint: () => { bqKitRailPaint(); icons(); },
     anchor: () => (bqRail && bqRail.shadowRoot && bqRail.shadowRoot.querySelector('[data-r="cashier"]')) || null,
   });
+  bqMeMenu = meMenu;
+  bqWhoName = () => { const c = typeof staff === 'function' ? staff() : null; return (c && c.name) || bqWho; };
   bqRail.addEventListener('kiwi:action', (e) => {
     const d = e.detail || {};
     if (d.action === 'k.rail.cashier') { e.stopPropagation(); if (meMenu) meMenu.open(d.value && d.value.anchor); return; }

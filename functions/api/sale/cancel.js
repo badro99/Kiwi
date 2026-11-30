@@ -312,11 +312,17 @@ export async function onRequestPost(ctx) {
     const may = await sessionMay(request, env, merchant, 'sales.cancel', true);
     if (may.unavailable) return json({ error: 'permissions-unavailable' }, 503);
     if (!may.ok) return permissionDenied('sales.cancel');
+    /* Le patron, c'est un opérateur nommé (op.id) ou une session sans palier
+       de personnel (sessionMay ne pose `tier` que sur un gérant ou un
+       employé). operatorActor() rend toujours un objet, même pour un simple
+       compte : le tester tel quel dispensait AUSSI le gérant déverrouillé par
+       son code de la règle d'accord du patron (codeMayAct, plus bas). */
     const op = await operatorActor(request, env);
-    actor = String((op && op.label) || 'propriétaire').slice(0, 80);
-    dashboardOwner = !!may.owner || !!op;
+    const isOp = !!(op && op.id);
+    dashboardOwner = isOp || (!!may.ok && may.tier == null && !may.staff);
+    actor = String(isOp ? op.label : (may.staff && may.staff.name) || (dashboardOwner ? 'propriétaire' : 'gérant')).slice(0, 80);
     actorId = await dashboardActorId(request, env);
-    actorRole = 'dashboard-owner';
+    actorRole = dashboardOwner ? 'dashboard-owner' : 'dashboard-manager';
     reason = 'dashboard-cancel';
   } else if (body.ownerApproval) {
     /* Le patron a accepté CETTE annulation depuis son téléphone

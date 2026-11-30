@@ -125,7 +125,7 @@ const MZ_MORE_ICONS = [
   ['[data-mz-act="logout"]', 'logout'],
 ];
 let mzRail = null, mzMore = null, mzRoot = null, mzQ = null, mzWho = '';
-let mzSide = null;
+let mzSide = null, mzMeMenu = null, mzWhoName = () => mzWho;
 
 /* Repeint le rail depuis le DOM livré : libellés et pastilles sont lus sur
    les boutons d'origine, donc rien à tenir en double. */
@@ -228,7 +228,8 @@ function mzKitMorePaint() {
     const n = bad ? parseInt(String(bad.textContent).replace(/[^\d]/g, ''), 10) : 0;
     views.push({ id: view, icon: ic, label: label(b), badge: n > 0 ? n : 0 });
   }
-  views.push({ id: 'more', icon: 'close', label: tr('Moins') });
+  const phone = !!(mzRail && mzMeMenu && !mzRail.getBoundingClientRect().width);
+  views.push({ id: 'more', icon: 'close', label: phone ? tr('Fermer') : tr('Moins') });
   /* Rangées triées en deux groupes, comme le Plus du restaurant
      : Service, puis Cet appareil. L'id reste
      l'index LIVRÉ, donc chaque rangée clique toujours son propre bouton. */
@@ -237,7 +238,11 @@ function mzKitMorePaint() {
   const strip = (r) => ({ id: r.id, icon: r.icon, label: r.label });
   const shift = acts.filter((r) => r.at < 10).map(strip);
   const device = acts.filter((r) => r.at >= 10).map(strip);
-  mzSide.sections = [{ items: views }]
+  /* Sur le téléphone le rail (et sa pastille du caissier) est effacé : le
+     caissier passe en tête du tiroir, pour changer de caissier, de langue ou
+     se déconnecter. */
+  const me = phone ? [{ label: mzWhoName() || mzKitT('till.me.title', tr('Caissier')), items: [{ id: 'me', icon: 'person', label: mzKitT('till.me.switch', tr('Changer de caissier')) + ' · ' + mzKitT('till.me.language', tr('Langue')) }] }] : [];
+  mzSide.sections = me.concat([{ items: views }])
     .concat(shift.length ? [{ label: mzKitT('till.more.shift', tr('Service')), items: shift }] : [])
     .concat(device.length ? [{ label: mzKitT('till.more.device', tr('Cet appareil')), items: device }] : []);
   const cur = mzQ('#mz-nav .mz-nav-it.on', mzRoot);
@@ -325,6 +330,7 @@ function mzKitRail(root, $, icons, on, who, staff) {
       e.stopPropagation();
       const id = d.id == null ? '' : String(d.id);
       if (id === 'more') { more.hidden = true; mzKitRailPaint(); icons(); return; }
+      if (id === 'me') { more.hidden = true; mzKitRailPaint(); if (mzMeMenu) mzMeMenu.open(root.querySelector('.vx-burger')); return; }
       /* Le bouton livré, pas une copie : son écouteur, sa logique. */
       const el = mzMoreTarget(id);
       if (el) el.click();
@@ -359,6 +365,8 @@ function mzKitRail(root, $, icons, on, who, staff) {
     repaint: () => { mzKitRailPaint(); icons(); },
     anchor: () => (mzRail && mzRail.shadowRoot && mzRail.shadowRoot.querySelector('[data-r="cashier"]')) || null,
   });
+  mzMeMenu = meMenu;
+  mzWhoName = () => { const c = typeof staff === 'function' ? staff() : null; return (c && c.name) || mzWho; };
   mzRail.addEventListener('kiwi:action', (e) => {
     const d = e.detail || {};
     if (d.action === 'k.rail.cashier') { e.stopPropagation(); if (meMenu) meMenu.open(d.value && d.value.anchor); return; }

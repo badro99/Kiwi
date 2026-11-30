@@ -31,9 +31,10 @@ import { baseCte, Q, run } from './_reports-sql.js';
 import { buildSummary, buildRanking, buildStaff, buildPayments, buildChannels, buildHeatmap, buildVat, buildCustomers, buildSites, vatFor } from './_reports-build.js';
 import { reportCsv } from './_reports-csv.js';
 import { memberName } from './_commissions.js';
+import { MQ, chargesDocs, marginFor, marginKpis, marginSentence } from './_reports-margin.js';
 import { weekdayName } from './_reports-words.js';
 
-export const REPORTS = ['summary', 'products', 'categories', 'staff', 'payments', 'heatmap', 'channels', 'vat', 'customers', 'sites'];
+export const REPORTS = ['summary', 'margin', 'products', 'categories', 'staff', 'payments', 'heatmap', 'channels', 'vat', 'customers', 'sites'];
 export const MAX_SITES = 12;
 export const CSV_ROWS = 20000;
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -162,6 +163,18 @@ async function sellerNames(env, sites) {
   return names;
 }
 
+/* La marge réelle de chaque boutique, période en cours (c) et comparée (p) :
+   ses emballages et commissions, sa TVA. */
+async function marginOf(env, ctx, vatRows, rows) {
+  const docs = await chargesDocs(env, ctx.sites);
+  const out = {};
+  for (const pd of ['c', 'p']) {
+    const vat = ctx.sites.map((_, i) => vatFor(ctx, vatRows.map((list) => list.filter((r) => Number(r.site) === i)), pd).totals);
+    out[pd] = marginFor(rows, docs, vat, pd, ctx.sites.length);
+  }
+  return out;
+}
+
 export async function buildReport(env, request, url) {
   const q = (k, n) => String(url.searchParams.get(k) || '').slice(0, n || 64);
   const report = q('report', 24) || 'summary';
@@ -218,17 +231,36 @@ export async function buildReport(env, request, url) {
   const base = baseCte({ sites: scoped });
   let data;
   try {
-    if (report === 'summary' || report === 'vat') {
+    if (report === 'summary' || report === 'vat' || report === 'margin') {
       ctx.vatConfig = await vatConfigs(env, scoped);
       ctx.vatSegs = vatSegments(ctx.vatConfig, scoped, period.toDay);
     }
     if (report === 'summary') {
       const segs = ctx.vatSegs.map((x) => x.ms);
-      const [hours, lineTotals, drivers, vl, vr] = await run(env, base,
-        [Q.hours(), Q.lineTotals(), Q.drivers('name'), Q.vatLines(segs), Q.vatRest(segs)]);
+      const [hours, lineTotals, drivers, vl, vr, ms, mp, mlines] = await run(env, base,
+        [Q.hours(), Q.lineTotals(), Q.drivers('name'), Q.vatLines(segs), Q.vatRest(segs)].concat(showCost ? [MQ.sales(), MQ.parts(), MQ.lines()] : []));
       const vc = vatFor(ctx, [vl, vr], 'c').totals, vp = vatFor(ctx, [vl, vr], 'p').totals;
       ctx.vat = { cur: vc, prev: vp };
       data = buildSummary(ctx, [hours, lineTotals, drivers]);
+      /* Coût et marge du résumé : la marge réelle (HT, emballages et
+         commissions déduits), le même calcul que le rapport Marge. */
+      if (showCost && ms && !ms.failed) {
+        const m = await marginOf(env, ctx, [vl, vr], [ms, mp, mlines]);
+        for (const pd of ['c', 'p']) {
+          const key = pd === 'c' ? 'cur' : 'prev';
+          Object.assign(data.totals[key], marginKpis(m[pd].total) || { cogs: null, costCoverage: null, margin: null, marginPct: null });
+          data.perSite.forEach((x, i) => Object.assign(x[key], marginKpis(m[pd].perSite[i]) || { cogs: null, costCoverage: null, margin: null, marginPct: null }));
+        }
+      }
+    } else if (report === 'margin') {
+      if (!showCost) data = { steps: null, prevSteps: null, perSite: [], headline: marginSentence(null, false) };
+      else {
+        const segs = ctx.vatSegs.map((x) => x.ms);
+        const [vl, vr, ms, mp, mlines] = await run(env, base, [Q.vatLines(segs), Q.vatRest(segs), MQ.sales(), MQ.parts(), MQ.lines()]);
+        const m = await marginOf(env, ctx, [vl, vr], [ms, mp, mlines]);
+        data = { steps: m.c.total, prevSteps: m.p.total, perSite: scoped.map((s, i) => ({ merchant: s.merchant, name: s.name, steps: m.c.perSite[i] })),
+          headline: marginSentence(m.c.total, true) };
+      }
     } else if (report === 'products' || report === 'categories') {
       const key = report === 'products' ? 'name' : 'cat';
       data = buildRanking(ctx, report, await run(env, base, [Q.ranking(key, ctx.page), Q.lineTotals(), Q.hours()]));

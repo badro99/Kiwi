@@ -89,6 +89,7 @@ const deltaOf = (a, b) => (b > 0 ? ((a - b) / b) * 100 : null);
    moyens de paiement et des canaux. */
 export function reportCsv(name, data, lang, labels) {
   const h = H[lang] || H.fr;
+  if (name === 'margin') return marginCsv(data, lang, labels);
   if (name === 'summary') {
     const head = [h.metric, h.value, h.prevValue, h.change];
     const series = data.series.map((s) => [s.day, mad(s.net), s.prevDay, mad(s.prevNet), pc(deltaOf(s.net, s.prevNet))]);
@@ -152,4 +153,39 @@ export function reportCsv(name, data, lang, labels) {
     return toCsv(head, rows);
   }
   return toCsv([h.name], []);
+}
+
+/* L'export CSV du rapport Marge : chaque étape, puis par canal et par produit. */
+const CSV_WORDS = {
+  fr: { step: 'Étape', amount: 'Montant (MAD)', share: '% des ventes HT', ttc: 'Ventes TTC', vat: '− TVA', ht: '= Ventes HT', measured: '− Marchandises mesurées',
+    estimated: '− Marchandises estimées', returned: '+ Marchandises revenues (retours)', packOrder: '− Emballages par commande', packItems: '− Emballages par article',
+    comMethods: '− Commissions de paiement', comChannels: '− Commissions des plateformes', margin: '= Marge réelle', costed: 'Ventes au coût connu (%)',
+    channel: 'Canal', sales: 'Ventes HT (MAD)', goods: 'Marchandises (MAD)', packaging: 'Emballages (MAD)', commissions: 'Commissions (MAD)', count: 'Ventes',
+    product: 'Produit', qty: 'Quantité', unknown: 'coût inconnu' },
+  en: { step: 'Step', amount: 'Amount (MAD)', share: '% of sales excl. VAT', ttc: 'Sales incl. VAT', vat: '− VAT', ht: '= Sales excl. VAT', measured: '− Goods measured',
+    estimated: '− Goods estimated', returned: '+ Goods back (refunds)', packOrder: '− Packaging per order', packItems: '− Packaging per item',
+    comMethods: '− Payment commissions', comChannels: '− Platform commissions', margin: '= Real margin', costed: 'Sales with known cost (%)',
+    channel: 'Channel', sales: 'Sales excl. VAT (MAD)', goods: 'Goods (MAD)', packaging: 'Packaging (MAD)', commissions: 'Commissions (MAD)', count: 'Sales',
+    product: 'Product', qty: 'Quantity', unknown: 'cost unknown' },
+  ar: { step: 'المرحلة', amount: 'المبلغ (درهم)', share: '% من المبيعات دون ضريبة', ttc: 'المبيعات مع الضريبة', vat: '− الضريبة', ht: '= المبيعات دون ضريبة', measured: '− البضائع المقيسة',
+    estimated: '− البضائع المقدّرة', returned: '+ البضائع المرجعة', packOrder: '− التغليف لكل طلب', packItems: '− التغليف لكل منتج',
+    comMethods: '− عمولات الأداء', comChannels: '− عمولات المنصات', margin: '= الهامش الحقيقي', costed: 'مبيعات بتكلفة معروفة (%)',
+    channel: 'القناة', sales: 'المبيعات دون ضريبة (درهم)', goods: 'البضائع (درهم)', packaging: 'التغليف (درهم)', commissions: 'العمولات (درهم)', count: 'المبيعات',
+    product: 'المنتج', qty: 'الكمية', unknown: 'تكلفة غير معروفة' },
+};
+function marginCsv(data, lang, labels) {
+  const w = CSV_WORDS[lang] || CSV_WORDS.fr, s = data.steps;
+  if (!s) return toCsv([w.step, w.amount], []);
+  const c = (mad0) => mad(mad0 == null ? null : mad0 * 100);
+  const share = (v) => pc(v == null || !(s.salesHT > 0) ? null : (v / s.salesHT) * 100);
+  const rows = [[w.ttc, c(s.salesTTC)], [w.vat, c(-(s.salesTTC - s.salesHT))], [w.ht, c(s.salesHT), pc(100)],
+    [w.measured, c(-s.goods.measured), share(s.goods.measured)], [w.estimated, c(-s.goods.estimated), share(s.goods.estimated)],
+    [w.returned, c(s.goods.returned), share(s.goods.returned)], [w.packOrder, c(-s.packaging.order), share(s.packaging.order)],
+    [w.packItems, c(-s.packaging.items), share(s.packaging.items)], [w.comMethods, c(-s.commissions.methods), share(s.commissions.methods)],
+    [w.comChannels, c(-s.commissions.channels), share(s.commissions.channels)], [w.margin, c(s.margin), share(s.margin)], [w.costed, pc(s.costedPct)], [],
+    [w.channel, w.count, w.sales, w.goods, w.packaging, w.commissions, w.amount, w.share]];
+  for (const x of s.byChannel || []) rows.push([labels.channel(x.channel), { n: String(x.n) }, c(x.salesHT), c(x.goods), c(x.packaging), c(x.commissions), c(x.margin), pc(x.pct)]);
+  rows.push([], [w.product, w.qty, w.sales, w.goods, w.packaging, w.amount, w.share]);
+  for (const x of s.byProduct || []) rows.push([x.name, { n: String(x.qty).replace('.', ',') }, c(x.salesHT), x.goods == null ? w.unknown : c(x.goods), c(x.packaging), c(x.margin), pc(x.pct)]);
+  return toCsv([w.step, w.amount, w.share], rows);
 }

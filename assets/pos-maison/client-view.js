@@ -4,7 +4,7 @@
  * ../client-filters.js (les mêmes que le tableau de bord) ; ici, l'état de
  * la page et l'argent : les notes ouvertes viennent du journal de la caisse
  * (KiwiRetailBalances, qui survit hors ligne), les avoirs de la caisse elle-même. */
-import { filterClients, clientCounts, clientFilterBar, moneyMaps, loadClientMoney, ensureClientFilterStyles, filterLabel } from '../client-filters.js?v=3';
+import { filterClients, clientCounts, clientFilterBar, moneyMaps, loadClientMoney, ensureClientFilterStyles, filterLabel } from '../client-filters.js?v=4';
 
 const view = { filter: 'all', sort: 'recent', list: [], ctx: moneyMaps({ loaded: false }), merchant: null, at: 0, loading: false };
 const lang = () => (globalThis.window?.KiwiCaisseLang?.get?.() || globalThis.document?.documentElement?.lang || 'fr').slice(0, 2);

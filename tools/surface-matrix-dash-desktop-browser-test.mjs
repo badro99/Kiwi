@@ -9,6 +9,7 @@ import { harness, dashboardWalker, verify } from './surface-matrix-lib.mjs';
 const h = await harness('surface-matrix-dash-desktop');
 const nav = dashboardWalker(h);
 try {
+  /* Terminaux and Conformité left the sidebar (owner, 30 Nov 2026): no link, no cell. */
   for (const locale of forLocales(['fr', 'en', 'ar'])) {
     await h.S.run(`dashboard-transactions · ${locale} · desktop`, async (t) => {
       // coverage: surface=dashboard-transactions locale=fr viewport=desktop
@@ -23,20 +24,6 @@ try {
       // coverage: surface=dashboard-rapport locale=ar viewport=desktop
       const cell = await nav.open(t, 'dashboard-rapport', locale, 'desktop');
       await verify(h, t, cell, `matrix-dashboard-rapport-${locale}-desktop`, locale);
-    });
-    await h.S.run(`dashboard-terminaux · ${locale} · desktop`, async (t) => {
-      // coverage: surface=dashboard-terminaux locale=fr viewport=desktop
-      // coverage: surface=dashboard-terminaux locale=en viewport=desktop
-      // coverage: surface=dashboard-terminaux locale=ar viewport=desktop
-      const cell = await nav.open(t, 'dashboard-terminaux', locale, 'desktop');
-      await verify(h, t, cell, `matrix-dashboard-terminaux-${locale}-desktop`, locale);
-    });
-    await h.S.run(`dashboard-conformite · ${locale} · desktop`, async (t) => {
-      // coverage: surface=dashboard-conformite locale=fr viewport=desktop
-      // coverage: surface=dashboard-conformite locale=en viewport=desktop
-      // coverage: surface=dashboard-conformite locale=ar viewport=desktop
-      const cell = await nav.open(t, 'dashboard-conformite', locale, 'desktop');
-      await verify(h, t, cell, `matrix-dashboard-conformite-${locale}-desktop`, locale);
     });
     await h.S.run(`dashboard-equipe · ${locale} · desktop`, async (t) => {
       // coverage: surface=dashboard-equipe locale=fr viewport=desktop

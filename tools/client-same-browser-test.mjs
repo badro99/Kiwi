@@ -82,7 +82,8 @@ try {
       localStorage.setItem('kiwiOnboarded', '1');
       localStorage.setItem('kiwi:clients:v1:' + venue.slug, JSON.stringify({ list: [till, qr, other], seq: 3 }));
     });
-    // coverage: surface=dashboard locale=fr viewport=desktop,phone
+    // coverage: surface=dashboard locale=fr viewport=desktop
+    // coverage: surface=dashboard locale=fr viewport=phone
     await page.goto(`http://127.0.0.1:${server.address().port}/dashboard.html`, { waitUntil: 'load', timeout: 30000 });
     await page.waitForFunction(() => window.Kiwi?.handlers?.['clients-directory'] && window.KiwiClients?.count?.() === 3);
     await page.evaluate(() => { if (window.__kiwiLock?.hide) window.__kiwiLock.hide(); document.querySelector('.app')?.classList.remove('kw-app-hidden'); window.Kiwi.handlers['clients-directory'](); }); // the page a user sees once the lock clears: it scrolls

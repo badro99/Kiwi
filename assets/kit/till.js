@@ -169,6 +169,16 @@
       /* A phone on its side has room for one row of tiles, not one row of
          photos: below 500 tall the tile keeps its name and price only. */
       '@media (max-height:500px){.ph{display:none}}' +
+      /* A phone in the hand (below 768): the photo beside the name, so a 390
+         screen shows six or seven rows of dishes instead of one and a half
+         (phone audit, 2026-11-30). */
+      '@media (max-width:767.98px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}' +
+      '.tile{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-areas:"ph nm" "ph pr";column-gap:10px;row-gap:2px;align-items:center;min-height:68px;padding:10px 12px}' +
+      '.tile:not(:has(.ph)){grid-template-columns:minmax(0,1fr);grid-template-areas:"nm" "pr"}' +
+      '.ph{grid-area:ph;width:44px;height:44px}.nm{grid-area:nm}.pr{grid-area:pr}.q{bottom:8px;inset-inline-end:8px}.op{bottom:10px;inset-inline-end:10px}}' +
+      /* Both (a small phone on its side): the photo is hidden, so its column
+         goes too; kept, it cut « marocaine » in two beside an empty strip. */
+      '@media (max-width:767.98px) and (max-height:500px){.tile:has(.ph){grid-template-columns:minmax(0,1fr);grid-template-areas:"nm" "pr"}}' +
       '.pr{color:var(--k-ink-2)}.tile:has(.q) .pr{padding-inline-end:36px}.op{position:absolute;inset-inline-end:16px;bottom:16px;color:var(--k-ink-2)}' +
       '.q{position:absolute;inset-inline-end:12px;bottom:12px;min-width:28px;height:28px;padding-inline:6px;border-radius:14px;display:flex;align-items:center;justify-content:center;' +
       'background-color:var(--k-accent);color:var(--k-on-accent)}' +
@@ -328,10 +338,13 @@
   });
   K.define('k-bill', KBill, {
     attrs: ['state'], props: ['bill'],
-    css: C.button.css + C.stepper.css + ':host{display:block;height:100%}' +
+    css: C.button.css + C.stepper.css + ':host{display:block;height:100%;container-type:inline-size}' +
       '.bill{display:flex;flex-direction:column;height:100%;background-color:var(--k-surface-1)}' +
       '.hd{display:flex;align-items:flex-start;gap:8px;padding:24px 24px 8px}.ht{flex:1;min-width:0}.ti,.mt{margin:0}' +
-      '.bd{flex:1;overflow-y:auto;padding-inline:24px}' +
+      '.bd{flex:1;overflow-y:auto;padding-inline:24px;padding-block-end:24px;-webkit-mask-image:linear-gradient(to bottom,var(--k-ink-1) calc(100% - 24px),transparent);mask-image:linear-gradient(to bottom,var(--k-ink-1) calc(100% - 24px),transparent)}' +
+      /* What scrolls under the foot fades out over 24 (the kitchen ticket's
+         fade, kds.js) instead of being sliced at the foot's line; the 24 of
+         padding keeps the last line clear once scrolled to the end (2026-11-30). */
       '.gh{margin:16px 0 4px;font-weight:var(--k-fw-footnote-strong)}.gh.ns{color:var(--k-accent-ink)}' +
       '.ls{list-style:none;margin:0;padding:0}' +
       '.cm{margin:12px 0 16px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}.cml,.cmt{margin:0}.cmt{font-weight:var(--k-fw-callout-strong);white-space:pre-wrap;overflow-wrap:anywhere}' +
@@ -367,11 +380,22 @@
       '@media (orientation:landscape) and (max-width:1024px) and (max-height:600px) and (max-device-width:500px),(orientation:landscape) and (max-width:1024px) and (max-height:600px) and (max-device-height:500px){' +
         '.hd{padding:12px 24px 4px;align-items:center}.ti{font-size:var(--k-fs-heading,20px);line-height:1.2}' +
         '.gh{margin-block-start:8px}' +
-        '.ft{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px;row-gap:4px;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px))}' +
+        '.ft{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;column-gap:12px;row-gap:4px;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px))}' +
         '.ft>.pt,.ft>.cl,.clw{grid-column:1/-1}' +
         '.ft>.tot{display:none}' +
-        '.ft>.k-btnw{grid-column:2}' +
-        '.ft:not(:has(>.sec2))>.k-btnw{grid-column:1/-1}' +
+        /* Split / discount beside the pay button only where the bill is wide;
+           as the upright-phone-wide column of caisse-phone.css (2026-11-30)
+           that squeezed the button into a circle, so a narrow bill stacks. */
+        '@container (min-width:600px){.ft{grid-template-columns:auto minmax(0,1fr)}.ft>.k-btnw{grid-column:2}.ft:not(:has(>.sec2))>.k-btnw{grid-column:1/-1}}' +
+        /* In that narrow column on a small phone (667 × 375) the split /
+           discount / send buttons took two rows and left room for one line:
+           they become one row that scrolls sideways, like a chip row, and the
+           title and its count share a line. */
+        '@container (max-width:599px){' +
+          '.ht{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}' +
+          '.sec2{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin-inline:-24px;padding-inline:24px;scroll-padding-inline:24px}' +
+          '.sec2::-webkit-scrollbar{display:none}.sec2>*{flex:none}.sec2 .k-btn{width:auto}' +
+        '}' +
       '}'
   });
 
@@ -612,6 +636,12 @@
       /* Its ground runs down over the pane's own bottom padding (kit.css
          --k-pane-pad-end), so no key shows through under the hint line. */
       '.pay:not(.cmp) .pri:not(:empty){position:sticky;bottom:calc(-1 * var(--k-pane-pad-end,0px));z-index:1;margin-block:-12px calc(-1 * var(--k-pane-pad-end,0px));padding-block:12px var(--k-pane-pad-end,0px);background-color:var(--k-bg)}' +
+      /* Its top edge was a hard cut: a method card scrolled under it read as
+         broken, its border sliced flat (2026-11-30). The ground now fades in
+         over 20 above the button, and the 8 more before it keep the last
+         key clear of the fade at the end of the scroll. */
+      '.pay:not(.cmp) .pri:not(:empty){margin-block-start:8px}' +
+      '.pay:not(.cmp) .pri:not(:empty)::before{content:"";position:absolute;inset-inline:0;bottom:100%;height:20px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--k-bg))}' +
       /* and what scrolls into view (a focused key, a chip) stops above it:
          the button, its hint line and the pane's 24 below (2026-10-25) */
       ':host(:not([layout])){scroll-padding-block-end:calc(96px + var(--k-pane-pad-end,0px))}' +
@@ -815,6 +845,10 @@
     css: C.button.css + C.chip.css + C.keypad.css + ':host{display:block}' +
       '.cc{display:grid;grid-template-columns:minmax(0,360px) 288px;gap:24px}' +
       '@media (max-width:719px){.cc{grid-template-columns:minmax(0,1fr)}}' +
+      /* A small phone on its side (667 × 375, 2026-11-30): stacked, the
+         keypad and its button ran 200px under the screen. Side by side the
+         whole count fits its 375. */
+      '@media (max-width:719px) and (orientation:landscape) and (max-height:500px){.cc{grid-template-columns:minmax(0,1fr) 248px;gap:16px}}' +
       '.ti{margin:0 0 8px}.fig{display:flex;flex-direction:column;margin-block-end:12px}' +
       '.hd{display:flex;align-items:center;gap:4px;margin-inline-start:-12px}.hd .ti{margin:0}.rs{margin-block-end:12px}.rq{margin:0 0 8px}' +
       '.fig[data-tone="warning"] .k-display{color:var(--k-warning)}.fig[data-tone="danger"] .k-display{color:var(--k-danger)}' +

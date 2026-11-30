@@ -37,6 +37,7 @@
 
   /* Material Symbols, Outlined 400 (assets/icons/material/). */
   const P = {
+    calculate: 'M320-240h60v-80h80v-60h-80v-80h-60v80h-80v60h80v80Zm200-30h200v-60H520v60Zm0-100h200v-60H520v60Zm44-152 56-56 56 56 42-42-56-58 56-56-42-42-56 56-56-56-42 42 56 56-56 58 42 42Zm-314-70h200v-60H250v60Zm-50 472q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm0-560v560-560Z',
     bar_chart: 'M640-160v-280h160v280H640Zm-240 0v-640h160v640H400Zm-240 0v-440h160v440H160Z',
     inventory_2: 'M200-80q-33 0-56.5-23.5T120-160v-451q-18-11-29-28.5T80-680v-120q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v120q0 23-11 40.5T840-611v451q0 33-23.5 56.5T760-80H200Zm0-520v440h560v-440H200Zm-40-80h640v-120H160v120Zm200 280h240v-80H360v80Zm120 20Z',
     category: 'm260-520 220-360 220 360H260ZM700-80q-75 0-127.5-52.5T520-260q0-75 52.5-127.5T700-440q75 0 127.5 52.5T880-260q0 75-52.5 127.5T700-80Zm-580-20v-320h320v320H120Zm580-60q42 0 71-29t29-71q0-42-29-71t-71-29q-42 0-71 29t-29 71q0 42 29 71t71 29Zm-500-20h160v-160H200v160Zm202-420h156l-78-126-78 126Zm78 0ZM360-340Zm340 80Z',
@@ -266,6 +267,18 @@
       ${withLink ? `<button type="button" class="kb ghost rp-act" data-action="rp-open" data-arg="z">${ic('receipt_long')}${esc(L('Ouvrir le rapport journalier (Z)', 'Open the daily report (Z)', 'فتح التقرير اليومي (Z)'))}</button>` : ''}</section>`;
   }
 
+  /* Rapports › Marge réelle : le calcul pas à pas du tiroir du tableau de
+     bord (assets/margin-steps-view.js), sur les chiffres du serveur. */
+  function margin(d) {
+    const M = window.KiwiMarginSteps;
+    if (!d.showCost || !d.steps || !M) return '';
+    if (M.style) M.style();
+    const sites = (d.perSite || []).filter((x) => x.steps);
+    const bySite = sites.length > 1 ? `<section class="rp-card"><h3>${esc(L('Par établissement', 'By location', 'حسب المؤسسة'))}</h3><table class="ms-table"><thead><tr><th>${esc(L('Établissement', 'Location', 'المؤسسة'))}</th><th>${esc(L('Ventes HT', 'Sales excl. VAT', 'المبيعات دون ضريبة'))}</th><th>${esc(L('Marge', 'Margin', 'الهامش'))}</th></tr></thead><tbody>`
+      + sites.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(mad0(x.steps.salesHT * 100))}</td><td>${x.steps.margin == null ? '·' : esc(mad0(x.steps.margin * 100))}<small>${x.steps.pct == null ? '' : esc(pctTxt(x.steps.pct))}</small></td></tr>`).join('') + '</tbody></table></section>' : '';
+    return `<section class="rp-card">${M.body(d.steps)}</section>${bySite}`;
+  }
+
   function summary(d) {
     const c = d.totals.cur, p = d.totals.prev;
     const costNote = c.costCoverage != null && c.costCoverage < 99.5
@@ -276,8 +289,8 @@
       kpiTile(L('Remises', 'Discounts', 'التخفيضات'), c.discounts, p.discounts, true, { invert: true }),
       kpiTile(L('Remboursements', 'Refunds', 'المرجوعات'), c.refunds, p.refunds, true, { invert: true, note: c.refundCount ? String(c.refundCount) + ' ' + L('tickets', 'tickets', 'تذاكر') : '' }),
       kpiTile(L('TVA collectée', 'VAT collected', 'الضريبة المحصّلة'), c.vat ? c.vat.vat : null, p.vat ? p.vat.vat : null, true),
-      d.showCost ? kpiTile(L('Coût des ventes', 'Cost of goods', 'تكلفة المبيعات'), c.cogs, p.cogs, true, { invert: true }) : '',
-      d.showCost ? kpiTile(L('Marge brute', 'Gross margin', 'الهامش الإجمالي'), c.margin, p.margin, true, { note: c.marginPct != null ? pctTxt(c.marginPct) + (costNote ? ' ' + costNote : '') : '' }) : '',
+      d.showCost ? kpiTile(L('Marchandises (HT)', 'Goods (excl. VAT)', 'البضائع (دون ضريبة)'), c.cogs, p.cogs, true, { invert: true }) : '',
+      d.showCost ? kpiTile(L('Marge réelle', 'Real margin', 'الهامش الحقيقي'), c.margin, p.margin, true, { note: c.marginPct != null ? L(`${pctTxt(c.marginPct)} des ventes HT`, `${pctTxt(c.marginPct)} of sales excl. VAT`, `${pctTxt(c.marginPct)} من المبيعات دون ضريبة`) + (costNote ? ' ' + costNote : '') : '' }) : '',
       kpiTile(L('Tickets', 'Tickets', 'التذاكر'), c.tickets, p.tickets, false),
       kpiTile(L('Panier moyen', 'Average basket', 'متوسط السلة'), c.basket, p.basket, true),
       kpiTile(L('Articles par ticket', 'Items per ticket', 'منتجات في كل تذكرة'), c.itemsPerTicket, p.itemsPerTicket, false, { dec: 1 }),
@@ -459,6 +472,6 @@ ${body}
   const methodTri = tri(METHOD), channelTri = tri(CHANNEL);
   const methodLabel = (m) => pick(methodTri(m)), channelLabel = (c) => pick(channelTri(c));
 
-  window.KiwiReportViews = { css, ic, esc, L, lang, mad, mad0, pctTxt, dayTxt, rangeTxt, lede, summary, ranking, staff, bars, heatmap, vat, customers, sites, printable, delta,
+  window.KiwiReportViews = { css, ic, esc, L, lang, mad, mad0, pctTxt, dayTxt, rangeTxt, lede, summary, margin, ranking, staff, bars, heatmap, vat, customers, sites, printable, delta,
     methodTri, channelTri, methodLabel, channelLabel };
 })();

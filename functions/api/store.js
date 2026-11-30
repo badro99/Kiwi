@@ -167,7 +167,7 @@ const FEATURES = {
    * pour la caisse appairée et l'employé connecté, écrit par le seul
    * propriétaire (REDACT ci-dessous). Les salaires n'y sont pas, ils restent
    * dans `team` (assets/charges.js). */
-  charges:       { keys: ['lines', 'social', 'commissions'],          max: 200000 },
+  charges:       { keys: ['lines', 'social', 'commissions', 'packaging'], max: 200000 },
   /* Assistant approvals and their version trail. Protected from paired tills
    * below because summaries can contain customer and operational identifiers. */
   agentactions:  { keys: ['items', 'versions'],                      max: 250000 },
@@ -478,7 +478,7 @@ function stripTeamCodes(doc) {
 function stripAgentActions() { return { items: [], versions: [] }; }
 function stripBriefing() { return { days: [] }; }
 function stripRetention() { return { settings: null, offers: null, sends: [] }; }
-function stripCharges() { return { lines: [], social: { rate: null }, commissions: { methods: {}, channels: {}, fees: {} } }; }
+function stripCharges() { return { lines: [], social: { rate: null }, commissions: { methods: {}, channels: {}, fees: {} }, packaging: { channels: {}, items: {} } }; }
 /* Les fiches techniques du tableau de bord (assets/restaurant-recipes.js) :
  * grammages et rendements, le savoir-faire de la maison. Seul dashboard.html
  * charge ce module ; la caisse chiffre ses ventes par `costs` (KiwiCost.of),

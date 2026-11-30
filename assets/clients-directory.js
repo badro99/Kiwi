@@ -496,7 +496,7 @@
     q.addEventListener('input', function () { state.q = q.value; rerenderTable(); });
     root.querySelector('#cd-sort').addEventListener('change', function (e) { state.sort = e.target.value; rerenderTable(); });
     var bookMerchant = data.real && window.KiwiClients && KiwiClients.bookId ? KiwiClients.bookId() : '';
-    import('./client-filters.js?v=3').then(function (lib) {
+    import('./client-filters.js?v=4').then(function (lib) {
       filtersLib = lib;
       return bookMerchant ? lib.loadClientMoney(bookMerchant) : null;
     }).then(function (m) {
@@ -654,7 +654,7 @@
     const live = () => KiwiClients.bookId() === book && modal.el.isConnected;
     const stopped = () => { if (part.n > 1 && KiwiClients.bookId() === book) Kiwi.toast?.(T.auditPartial.replace('{n}', part.n - 1)); };
     try {
-      const lib = await import('./clients-audit.js?v=9');
+      const lib = await import('./clients-audit.js?v=10');
       for (;;) {
         const n = part.n, from = part.from;
         const result = await lib.exportAudit({ book, clientId: c.id, controller, from, current: live,
@@ -776,7 +776,7 @@
       var cqHost = m.el.querySelector('.cd-drow') && m.el.querySelector('.cd-drow').parentNode;
       import('./client-cheques.js?v=1').then(function (lib) { return lib.mountClientCheques(cqHost, { merchant: KiwiClients.bookId(), clientId: c.id, lang: lang(), close: m.close }); }).catch(function () {});
       /* Ses derniers événements, lisibles sur la fiche (le fichier complet reste au bouton). */
-      import('./clients-audit.js?v=9').then(function (lib) { return lib.mountRecentAudit(cqHost, { merchant: KiwiClients.bookId(), clientId: c.id, lang: lang() }); }).catch(function () {});
+      import('./clients-audit.js?v=10').then(function (lib) { return lib.mountRecentAudit(cqHost, { merchant: KiwiClients.bookId(), clientId: c.id, lang: lang() }); }).catch(function () {});
     }
     m.el.addEventListener('click', function (e) { if (e.target.closest('[data-client-audit]')) { downloadAudit(c, T); return; } if (e.target.closest('[data-client-merge]')) { m.close(); openMerge(c, T); return; } if (e.target.closest('[data-close]')) m.close(); });
   }

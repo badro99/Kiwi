@@ -3,7 +3,7 @@
 <head>
   <script>(function(){if(location.hostname!=='kiwi-maroc.pages.dev')return;var s=document.createElement('script');s.src='/assets/origin-move.js?r=3';s.async=false;try{s.dataset.hadState=String(Object.keys(localStorage).some(function(k){return /^kiwi/i.test(k);}));}catch(_){}document.head.appendChild(s);})();</script>
 <meta charset="utf-8" /><script>/* kiwi-browser-floor · Kiwi needs Chrome/Edge 80+, Safari 13.1+ (optional chaining). Below it (old Edge, Santos PC, 18 Nov 2026) the page stayed on its mock-up behind a half-drawn code screen: hide it all, say what to open. ES5, same copy in dashboard.html and kiwi-caisse.html, tools/browser-floor-test.mjs */(function(){var ok=false;try{ok=new Function('var o={a:{b:2}};return o.a?.b??0')()===2;}catch(e){}if(ok)return;var d=document;var st=d.createElement('style');st.appendChild(d.createTextNode('body>*:not(.kiwi-too-old-msg){display:none!important}body{margin:0;background:#F7F5F0}.kiwi-too-old-msg{display:block!important;max-width:520px;margin:12vh auto 0;padding:32px;font:16px/1.5 Segoe UI,Arial,sans-serif;color:#0A0F0D;text-align:center}.kiwi-too-old-msg h1{font-size:24px;font-weight:600;margin:0 0 12px}.kiwi-too-old-msg a{display:inline-block;margin-top:20px;padding:12px 22px;border-radius:12px;background:#0B6E4F;color:#F7F5F0;text-decoration:none;font-weight:600}'));(d.head||d.documentElement).appendChild(st);function show(){if(d.querySelector('.kiwi-too-old-msg'))return;var l='fr';try{l=localStorage.getItem('kiwiLang')||'fr';}catch(e){}var T={fr:['Ce navigateur est trop ancien pour Kiwi','Ouvrez Kiwi dans Google Chrome ou dans le nouveau Microsoft Edge. Rien n’est affiché ici tant que le navigateur n’est pas à jour.','Installer Google Chrome'],en:['This browser is too old for Kiwi','Open Kiwi in Google Chrome or the new Microsoft Edge. Nothing is shown here until the browser is up to date.','Install Google Chrome'],ar:['هذا المتصفح قديم ولا يشغّل Kiwi','افتح Kiwi في Google Chrome أو في Microsoft Edge الجديد. لن يظهر هنا أي شيء قبل تحديث المتصفح.','تثبيت Google Chrome']};var t=T[l]||T.fr;var m=d.createElement('div');m.className='kiwi-too-old-msg';m.setAttribute('role','alert');if(l==='ar')m.dir='rtl';m.innerHTML='<h1>'+t[0]+'</h1><p>'+t[1]+'</p><a href="https://www.google.com/chrome/">'+t[2]+'</a>';d.body.appendChild(m);}if(d.body)show();else d.addEventListener('DOMContentLoaded',show);})();</script>
-<script src="assets/kit/haptics.js?v=16"></script>
+<script src="assets/kit/haptics.js?v=17"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Kiwi · Tableau de bord commerçant</title>
 <script>
@@ -43,7 +43,11 @@
       var isLocal = location.protocol === 'file:' || h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' || h === '' || /\.local$/.test(h);
       var forced = null;
       try { var f = localStorage.getItem('kiwiDemos'); if (f === '1') forced = true; else if (f === '0') forced = false; } catch(_) {}
-      var demosAllowed = isLocal && (forced !== false);
+      /* Capacitor serves the app from localhost: a signed-in app is a real
+         merchant, never a demo (assets/kiwi-env.js holds the same rule). */
+      var nativeReal = false;
+      try { nativeReal = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) && !!(localStorage.getItem('kiwiAccountKey') || localStorage.getItem('kiwiNativeMerchant') === '1'); } catch (_) {}
+      var demosAllowed = isLocal && (forced !== false) && !nativeReal;
       if (!demosAllowed) {
         document.documentElement.classList.add('kiwi-hosted');
       } else {
@@ -90,19 +94,19 @@
      Inert unless body.design-vexel. ON by default for every merchant since the
      v2 design migration · ?skin=off or KiwiDesignVexel.disable() opts out.
      Loads LAST of the three skins so it wins where they overlap. -->
-<link rel="stylesheet" href="assets/design-vexel.css?v=2137" />
+<link rel="stylesheet" href="assets/design-vexel.css?v=2138" />
 <link rel="stylesheet" href="assets/merchant-health.css?v=3" />
 <!-- Pressing owner workspace · exact-trade layer, inert for every other venue. -->
 <link rel="stylesheet" href="assets/pressing-catalog.css?v=6" />
 <link rel="stylesheet" href="assets/pressing-dashboard.css?v=13" />
 <link rel="stylesheet" href="assets/trade-workspaces.css?v=6" />
-<link rel="stylesheet" href="assets/reservations.css?v=11" />
+<link rel="stylesheet" href="assets/reservations.css?v=12" />
 <!-- Home edge lighting · writes the cursor position that Layer G's glow
      follows. Deferred: it is decorative, and the CSS falls back to a top-edge
      glow if this never loads. -->
 <script src="assets/vexel-neon.js?v=2049" defer></script>
 <!-- Facturation · loaded after skins so its dialog cannot inherit page-section spacing. -->
-<link rel="stylesheet" href="assets/invoicing.css?v=20" />
+<link rel="stylesheet" href="assets/invoicing.css?v=21" />
 <!-- Read the persisted Vexel climate while the document is still in <head>.
      The first line after <body> applies it before any visible markup exists. -->
 <script src="assets/dashboard-startup-gate.js?v=2"></script>
@@ -301,18 +305,10 @@
       </a>
       <!-- #0165 · Fidélisation clients lives inside Clients (owner, 29 Nov 2026):
            the « Carnet · Fidélisation » switch at the top of both pages. -->
-      <a href="#" data-nav="terminaux" data-feature="terminaux">
-        <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M80-160v-80h400v80H80Zm120-120q-33 0-56.5-23.5T120-360v-360q0-33 23.5-56.5T200-800h560q33 0 56.5 23.5T840-720H200v360h280v80H200Zm600 40v-320H640v320h160Zm-180 80q-25 0-42.5-17.5T560-220v-360q0-25 17.5-42.5T620-640h200q25 0 42.5 17.5T880-580v360q0 25-17.5 42.5T820-160H620Z"/></svg>
-        <span data-i18n="dash.sidebar.terminals">Terminaux</span>
-        <span class="count">4</span>
-      </a>
       <!-- Règlements removed in Kiwi 1.0 (no payment-processing license yet).
-           Handler code preserved in pages-pro.js · see KIWI_2.0_ROADMAP.md to re-enable. -->
-      <a href="#" data-nav="conformite" data-feature="conformite">
-        <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="m438-338 226-226-57-57-169 169-84-84-57 57 141 141Zm42 258q-139-35-229.5-159.5T160-516v-244l320-120 320 120v244q0 152-90.5 276.5T480-80Zm0-84q104-33 172-132t68-220v-189l-240-90-240 90v189q0 121 68 220t172 132Z"/></svg>
-        <span data-i18n="dash.sidebar.compliance">Conformité</span>
-        <span class="tag">AAA</span>
-      </a>
+           Handler code preserved in pages-pro.js · see KIWI_2.0_ROADMAP.md to re-enable.
+           Terminaux and Conformité removed from the sidebar (owner, 30 Nov 2026: « they serve
+           0 purpose »). Their pages and handlers stay; nothing links to them from here. -->
       <a href="#" data-nav="equipe" data-feature="equipe">
         <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M367-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47ZM160-160v-112q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v112H160Zm80-80h480v-32q0-11-5.5-20T700-306q-54-27-109-40.5T480-360q-56 0-111 13.5T260-306q-9 5-14.5 14t-5.5 20v32Z"/></svg>
         <span data-i18n="dash.sidebar.team">Équipe</span>
@@ -1064,8 +1060,8 @@
 <!-- Client error reporter & observability (fail-soft telemetry) -->
 <script src="assets/err-reporter.js?v=2" defer></script>
 <!-- Env gate (demos local-only) · must run before venues.js and the app. -->
-<script src="assets/kiwi-env.js?v=12" defer></script>
-<script src="assets/i18n.js?v=65" defer></script>
+<script src="assets/kiwi-env.js?v=13" defer></script>
+<script src="assets/i18n.js?v=66" defer></script>
 <!-- Les milliers en arabe (assets/rtl-numbers.js). Une espace ordinaire entre
      deux nombres prend la direction du paragraphe : « 31 500 » s'affichait
      « 500 31 » en RTL. Ne s'exécute que sur dir="rtl" · le français et
@@ -1078,15 +1074,15 @@
 <script src="assets/material-icons.js?v=8" defer></script>
 <script src="assets/plan-catalog.js?v=1" defer></script>
 <script src="assets/interactive/helpers.js?v=3" defer></script>
-<script src="assets/interactive/handlers.js?v=15" defer></script>
-<script src="assets/interactive.js?v=74" defer></script>
+<script src="assets/interactive/handlers.js?v=16" defer></script>
+<script src="assets/interactive.js?v=75" defer></script>
 <script src="assets/view-link.js?v=2" defer></script>
 <script src="assets/loyalty-product-links.js?v=15" defer></script>
 <script src="assets/features.js?v=32" defer></script>
 
 
 <script src="assets/invoice.js?v=29" defer></script>
-<script src="assets/invoicing.js?v=71" defer></script>
+<script src="assets/invoicing.js?v=72" defer></script>
 <script src="assets/depenses.js?v=11" defer></script>
 <script src="assets/oppo-cards.js?v=14" defer></script>
 <script src="assets/merchant-health.js?v=5" defer></script>
@@ -1103,8 +1099,8 @@
 <script src="assets/polish.js?v=4" defer></script>
 
 <link rel="preload" href="assets/report.js?v=11" as="script">
-<script src="assets/channel-link.js?v=202608272334" defer></script>
-<script src="assets/dashboard-extra.js?v=23" defer></script>
+<script src="assets/channel-link.js?v=202608272335" defer></script>
+<script src="assets/dashboard-extra.js?v=24" defer></script>
 <script src="assets/simple.js?v=12" defer></script>
 <script src="assets/ux.js?v=1" defer></script>
 <!-- venues.js et dateRange.js portent un ?v= depuis la migration v2. Sans lui,
@@ -1116,8 +1112,8 @@
      à CHAQUE modification de ces deux fichiers, et à recopier à l'identique
      dans la liste de pré-cache de kiwi-sw.js. -->
 <script src="assets/venues/data.js?v=9" defer></script>
-<script src="assets/venues/helpers.js?v=11" defer></script>
-<script src="assets/venues.js?v=82" defer></script>
+<script src="assets/venues/helpers.js?v=12" defer></script>
+<script src="assets/venues.js?v=83" defer></script>
 <!-- The pressing till and dashboard share a tenant-scoped operational snapshot
      and the garment product art (both in pressing-ops.js). -->
 <script src="assets/pressing-ops.js?v=40" defer></script>
@@ -1126,11 +1122,11 @@
 <script src="assets/pressing-dashboard.js?v=33" defer></script>
 <script src="assets/demoClock.js?v=5" defer></script>
 <script src="assets/sales-history.js?v=20" defer></script>
-<script src="assets/daterange/renderers.js?v=62"></script>
-<script src="assets/dateRange.js?v=166" defer></script>
+<script src="assets/daterange/renderers.js?v=63"></script>
+<script src="assets/dateRange.js?v=167" defer></script>
 <script src="assets/mobile-nav.js?v=9" defer></script>
 <script defer src="assets/pwa-update.js?v=368"></script>
-<script defer src="assets/dashboard-pwa.js?v=621"></script>
+<script defer src="assets/dashboard-pwa.js?v=622"></script>
 <script defer src="assets/dashboard-native.js?v=5"></script>
 <!-- Same durable outbox as the tills. It also lets this surface report the
      real device sync state instead of inferring it from navigator.onLine. -->
@@ -1145,7 +1141,7 @@
 <script defer src="assets/dashboard-pin-vault.js?v=7"></script>
 <script defer src="assets/identity.js?v=13"></script>
 <link rel="modulepreload" href="assets/live-link/queue-store.js?v=33">
-<script type="module" defer src="assets/live-link.js?v=142"></script>
+<script type="module" defer src="assets/live-link.js?v=143"></script>
 <script defer src="assets/channel-sales.js?v=11"></script>
 <!-- Operator feature flags · hides modules the operator toggled off for this
      merchant. Fail-safe: no backend ⇒ nothing changes. See ADMIN.md. -->
@@ -1185,8 +1181,8 @@
      are resolved lazily at question time. -->
 <script src="assets/agent-truth.js?v=10" defer fetchpriority="low"></script>
 
-<script src="assets/agent/ui.js?v=24" defer></script>
-<script src="assets/agent.js?v=71" defer fetchpriority="low"></script>
+<script src="assets/agent/ui.js?v=25" defer></script>
+<script src="assets/agent.js?v=72" defer fetchpriority="low"></script>
 <script src="assets/agent-voice.js?v=22" defer fetchpriority="low"></script>
 <script src="assets/accounting.js?v=5" defer fetchpriority="low"></script>
 <script src="assets/pages.js?v=16" defer fetchpriority="low"></script>
@@ -1257,12 +1253,12 @@
      de l'établissement) ; AVANT menu-catalog.js, qui saisit les coûts, et lu au
      rendu par dateRange.js pour les tuiles Marge brute / Bénéfice / Coût matière. -->
 <script src="assets/receipt-ui.js?v=5" defer fetchpriority="low"></script>
-<script src="assets/cost.js?v=21" defer fetchpriority="low"></script>
+<script src="assets/cost.js?v=22" defer fetchpriority="low"></script>
 <!-- Charges fixes, commissions et résultat net (assets/charges.js) : le calcul
      pur d'abord, puis le document `charges` et son éditeur. APRÈS cost.js, dont
      ils lisent le registre ; AVANT finance.js, qui affiche le résultat. -->
-<script src="assets/charges-engine.js?v=4" defer fetchpriority="low"></script>
-<script src="assets/charges.js?v=10" defer fetchpriority="low"></script>
+<script src="assets/charges-engine.js?v=8" defer fetchpriority="low"></script>
+<script src="assets/charges.js?v=11" defer fetchpriority="low"></script>
 <script src="assets/inventory-consumption.js?v=23" defer fetchpriority="low"></script>
 <script src="assets/procurement.js?v=7" defer fetchpriority="low"></script>
 <!-- Fidélité · client book read live into the Clients & Marketing surface (growth-crm.js). -->
@@ -1271,9 +1267,9 @@
 <!-- Clients · the owner's directory (contacts, fidélité, consent) · sidebar « Clients ». -->
 
 
-<script src="assets/clients-directory.js?v=62" defer fetchpriority="low"></script>
+<script src="assets/clients-directory.js?v=63" defer fetchpriority="low"></script>
 <script src="assets/customer-retention.js?v=23" defer fetchpriority="low"></script>
-<script src="assets/pages/dashboard-startup.js?v=436" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=437" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1300,14 +1296,14 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=436"></script>
-<link rel="stylesheet" href="assets/planning-ui.css?v=18">
+<script src="assets/pages/dashboard-startup.js?v=437"></script>
+<link rel="stylesheet" href="assets/planning-ui.css?v=20">
 <link rel="stylesheet" href="assets/help-centre.css?v=5">
-<script src="assets/pages/dashboard-loader.js?v=155" defer fetchpriority="low"></script>
+<script src="assets/pages/dashboard-loader.js?v=156" defer fetchpriority="low"></script>
 <script src="assets/trade-workspace-schema.js?v=14" defer fetchpriority="low"></script>
 <script src="assets/trade-workspaces.js?v=24" defer fetchpriority="low"></script>
 <script src="assets/delivery-receivables.js?v=4" defer fetchpriority="low"></script>
-<script src="assets/reservations.js?v=49" defer fetchpriority="low"></script>
+<script src="assets/reservations.js?v=50" defer fetchpriority="low"></script>
 <script src="assets/operations.js?v=18" defer fetchpriority="low"></script>
 <script src="assets/operations-ui.js?v=38" defer fetchpriority="low"></script>
 <script src="assets/marketing-suite-tease.js?v=1" defer fetchpriority="low"></script>
@@ -1948,6 +1944,20 @@
    * lets a repeat viewer collapse it without sitting through it again. */
   let unlocked = false; /* the PIN-success choreography has started */
   let done = false;     /* the intro is resolved · normal end or Skip */
+  /* The tap that lifts the lock must not land on the card the lock was
+   * covering: iOS delivered it to « Panier moyen » in the app (audit 30 nov.).
+   * For a moment after the door opens, a click outside the lock is dropped. */
+  let lastPtrType = ''; window.addEventListener('pointerdown', (e) => { lastPtrType = e.pointerType || ''; }, { capture: true, passive: true });
+  function swallowTapThrough() {
+    const until = performance.now() + 450;
+    const drop = (e) => {
+      if (performance.now() > until) { window.removeEventListener('click', drop, true); return; }
+      if (!e.detail || lastPtrType === 'mouse' || (e.target && e.target.closest && e.target.closest('[data-kiwi-lock],[data-kiwi-greet]'))) return; /* touch taps only */
+      e.preventDefault(); e.stopImmediatePropagation();
+    };
+    window.addEventListener('click', drop, true);
+    setTimeout(() => window.removeEventListener('click', drop, true), 500);
+  }
 
   /* Prevent the page from scrolling while the lock is up. */
   document.documentElement.style.overflow = 'hidden';
@@ -2193,7 +2203,7 @@
    * brand-new merchant) and open the onboarding wizard once the app is in. */
   function unlockOnboard() {
     cells.forEach((c, i) => setTimeout(() => c.classList.add('is-success'), i * 70));
-    setTimeout(() => { lock.classList.add('is-unlocking'); }, 440);
+    setTimeout(() => { lock.classList.add('is-unlocking'); swallowTapThrough(); }, 440);
     setTimeout(() => {
       if (lock.parentNode) lock.remove();
       document.documentElement.style.overflow = '';
@@ -2245,6 +2255,7 @@
     setTimeout(() => {
       renderGreeting();
       lock.classList.add('is-unlocking');
+      swallowTapThrough();
       greet.classList.add('is-visible');
       greet.setAttribute('aria-hidden', 'false');
       if (reduceMotion && emClip) emClip.classList.add('is-revealed');
@@ -2284,6 +2295,7 @@
     done = true;
     setTimeout(() => {
       lock.classList.add('is-unlocking');
+      swallowTapThrough();
       document.documentElement.style.overflow = '';
       showApp();
     }, 200);
@@ -2339,6 +2351,7 @@
     announceDashboardReady();
     if (lock && lock.parentNode) {
       lock.classList.add('is-unlocking');
+      swallowTapThrough();
       setTimeout(() => { if (lock.parentNode) lock.remove(); }, 280);
     }
     if (greet && greet.parentNode) {
@@ -2352,8 +2365,14 @@
    * time (KiwiEnv is guaranteed ready by then) AND hide the button once the
    * deferred env has loaded. Note: skipToApp() itself stays reachable via the
    * programmatic reveal() API · the authorised operator/God-mode flow uses it. */
-  if (skipBtn) skipBtn.addEventListener('click', () => { if (demosOn()) skipToApp(); });
-  function hideDemoBypass() { if (!demosOn() && skipBtn) skipBtn.style.display = 'none'; }
+  function demoSkipOn() {
+    if (!demosOn()) return false;
+    /* In the app, /api/me can confirm a real account after this page booted. */
+    try { if (document.documentElement.classList.contains('kiwi-native') && window.KiwiEnv && window.KiwiEnv.isReal()) return false; } catch (_) {}
+    return true;
+  }
+  if (skipBtn) skipBtn.addEventListener('click', () => { if (demoSkipOn()) skipToApp(); else hideDemoBypass(); });
+  function hideDemoBypass() { if (!demoSkipOn() && skipBtn) skipBtn.style.display = 'none'; }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hideDemoBypass);
   else hideDemoBypass();
   /* Once the greeting is on screen, a click anywhere on it skips ahead. */
@@ -2394,25 +2413,16 @@
   /* Visible analyses only: not a card a skin has hidden, not the integrations utility. */
   const n = [].filter.call(more.querySelectorAll('.block'), (b) => !b.hidden && !('integCard' in b.dataset)).length;
   if (chip && n) { chip.textContent = n; chip.hidden = false; }
-  /* The fold remembers, per device, whether it was left open
-   * (dashboard-more-fold-memory-browser-test). */
+  /* The fold remembers, per device, whether it was left open (dashboard-more-fold-memory-browser-test).
+   * Layout-measured charts recompute AFTER the unfold settles · firing during it starves the transition. */
   const KEY = 'kiwiDashMore';
   const setOpen = (open) => {
-    clip.classList.toggle('open', open);
-    btn.setAttribute('aria-expanded', String(open));
-    if (open) {
-      more.removeAttribute('inert');
-      /* Layout-measured charts in the revealed blocks recompute AFTER the
-       * unfold settles · firing during it starves the transition (jank). */
-      setTimeout(() => window.dispatchEvent(new Event('resize')), 560);
-    } else {
-      more.setAttribute('inert', '');
-    }
+    clip.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open));
+    if (open) { more.removeAttribute('inert'); setTimeout(() => window.dispatchEvent(new Event('resize')), 560); } else more.setAttribute('inert', '');
   };
   try { if (localStorage.getItem(KEY) === '1') setOpen(true); } catch (_) {}
   btn.addEventListener('click', (e) => {
-    /* stop the click reaching the global delegation fallback toast */
-    e.stopPropagation();
+    e.stopPropagation(); /* stop the click reaching the global delegation fallback toast */
     const open = !clip.classList.contains('open');
     setOpen(open);
     try { localStorage.setItem(KEY, open ? '1' : '0'); } catch (_) {}

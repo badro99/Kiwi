@@ -1,0 +1,310 @@
+/* Kiwi · assets/caisse-phone.css · the till held in one hand (Design 2027).
+ *
+ * Loaded last by the 2027 block of kiwi-caisse.html, so it speaks after the
+ * shipped sheets and the kit. One width line, the one the tab capsule uses
+ * (assets/kit/till-frame.js watchCapsule): below 768, or a phone on its side.
+ * It only rearranges what is already there for a 390-wide screen; every
+ * colour, radius and duration is a kit token.
+ *
+ * Phone audit, 30 Nov 2026 (restaurant + boutique, iPhone 390 x 844):
+ *  · toasts stacked four high over Encaisser and the change due;
+ *  · dialogs opened under the floating tab capsule, their button cut off;
+ *  · four rows of category chips pushed the first dish below half the screen;
+ *  · the service journal was a 520-wide drawer squeezed into 330. */
+/* The cards exist on every till (caisse-phone.js keeps them current) but
+   show on a phone only. */
+.kq-tables { display: none; }
+
+@media (max-width: 767.98px),
+       (orientation: landscape) and (max-width: 1024px) and (max-height: 600px) and (max-device-width: 500px),
+       (orientation: landscape) and (max-width: 1024px) and (max-height: 600px) and (max-device-height: 500px) {
+
+  /* ── Toasts: one at a time, at the top, clear of the sheet's buttons ── */
+  #toast-stack {
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    width: calc(100vw - 24px);
+  }
+  #toast-stack > .toast:not(:last-child) { display: none; }
+  k-toast {
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    align-items: flex-start;
+  }
+
+  /* ── Dialogs: a sheet from the bottom edge, over the tab capsule ─────── */
+  html body .modal-veil {
+    z-index: 1100;
+    align-items: flex-end;
+    padding: env(safe-area-inset-top, 0px) 0 0;
+  }
+  html body .modal-veil .modal {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 12px - env(safe-area-inset-top, 0px));
+    margin: 0;
+    border-radius: var(--k-r-4, 24px) var(--k-r-4, 24px) 0 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    animation: kq-sheet-up var(--k-dur-5, 350ms) var(--k-glide, cubic-bezier(0.32, 0.72, 0, 1)) both;
+  }
+  body:has(.modal-veil.is-open) #kit-tabbar { display: none; }
+
+  /* ── Typing: the bars step aside for the keyboard ───────────────────── */
+  /* With the keyboard up (Android resizes the page), « Montant libre »'s
+     required note and its « Ajouter » button sat behind the Addition bar
+     and the tab capsule. While a field outside the bill has focus, both
+     bars leave; caisse-phone.js scrolls the field into view. */
+  html[data-k-tabs] body:not(.ticket-open):has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):focus) :is(#kit-tabbar, .rightpanel) { visibility: hidden; }
+
+  /* ── Restaurant menu: the categories are one swipeable line ─────────── */
+  html[data-k-till] :is(#cat-pills, #subcat-pills) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    padding-block: 2px 10px;
+  }
+  html[data-k-till] :is(#cat-pills, #subcat-pills)::-webkit-scrollbar { display: none; }
+  html[data-k-till] :is(#cat-pills, #subcat-pills) > .cat-pill { flex: 0 0 auto; scroll-snap-align: start; }
+
+  /* ── Paying: the bill sheet takes the whole screen ───────────────────
+     On a phone the payment opens inside the bill (till-frame.js place():
+     the capsule keeps it 'regular'); at 82dvh the menu showed above it and
+     the cash keypad sat under Valider. */
+  html[data-k-tabs] body.ticket-open .rightpanel:has(k-pay:not([hidden])) {
+    height: 100dvh;
+    max-height: none;
+    padding-top: env(safe-area-inset-top, 0px);
+    border-radius: 0;
+  }
+
+  /* ── Salle: the tables as cards, the room stays on tablets ───────────
+     caisse-phone.js paints .kq-tables from the plan; the plan itself, its
+     floor switch and its legend step aside (each card says its state). */
+  html[data-skin-2027] .view-salle { overflow-x: hidden; }
+  html[data-skin-2027] .view-salle > .plan-canvas.is-active,
+  html[data-skin-2027] .view-salle > .plan-canvas { display: none; }
+  html[data-skin-2027] .main-head[data-mode-section="salle"] :is(.floor-toggle, .legend) { display: none; }
+  .kq-tables { display: block; padding: 4px 16px 16px; }
+  .kq-tables-h {
+    margin: 16px 0 8px;
+    font-size: var(--k-fs-footnote, 13px);
+    font-weight: var(--k-fw-footnote-strong, 600);
+    color: var(--k-ink-2);
+    text-transform: none;
+  }
+  .kq-tables-h:first-child { margin-top: 4px; }
+  .kq-tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .kq-table {
+    position: relative;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    min-height: 84px; padding: 10px 12px;
+    border-radius: var(--k-r-3, 16px);
+    border: 1px solid var(--k-line);
+    background-color: var(--k-surface-1);
+    color: var(--k-ink-1);
+    text-align: start;
+    font: inherit;
+    transition: transform var(--k-dur-1, 90ms) var(--k-glide, ease);
+  }
+  .kq-table:active { transform: scale(.97); }
+  .kq-table-num { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .kq-table-st { font-size: 13px; font-weight: 600; }
+  .kq-table-meta { font-size: 12px; color: var(--k-ink-3); }
+  .kq-table.is-free .kq-table-st { color: var(--k-ink-3); }
+  .kq-table.is-order { background-color: var(--k-warning-tint); border-color: transparent; }
+  .kq-table.is-order .kq-table-st { color: var(--k-warning); }
+  .kq-table.is-busy { background-color: var(--k-accent-tint); border-color: transparent; }
+  .kq-table.is-busy .kq-table-st { color: var(--k-accent-ink); }
+  .kq-table.is-bill { background-color: var(--k-danger-tint); border-color: transparent; }
+  .kq-table.is-bill .kq-table-st { color: var(--k-danger); }
+  .kq-table.is-done { border-style: dashed; }
+  .kq-table.is-done .kq-table-st { color: var(--k-ink-3); }
+  .kq-table.has-call::after {
+    content: ''; position: absolute; top: 10px; inset-inline-end: 10px;
+    width: 10px; height: 10px; border-radius: 50%; background-color: var(--k-danger-solid);
+  }
+
+  /* ── Service journal: the whole screen, rows that keep their amount ──── */
+  #journal-drawer .drawer { width: 100vw; max-width: 100vw; }
+  #journal-drawer .jr-entry { gap: 10px; padding-inline: 8px; }
+  #journal-drawer .jr-entry-main { flex: 1 1 0; min-width: 0; }
+  #journal-drawer .jr-entry-meta { white-space: normal; }
+
+  /* ── Boutique and Maison (the .vx-root phone layer, pos-mobile.css) ──── */
+  /* The same full-width sheet as the restaurant: pos-mobile's 12px veil
+     padding left a floating card with the price picker squeezed in it. */
+  html body .vx-root .modal-veil { padding: env(safe-area-inset-top, 0px) 0 0; }
+  /* ── Native feel in a phone's browser (owner 2026-11-30: « make sure it
+     feels phone native »). The app gets this from app/src/native-feel.js;
+     the browser till got none of it. No grey flash on a tap, no copy
+     callout or text selection when a finger rests on a button, and no
+     pull-to-refresh: dragging down at the top reloaded the till mid-sale. */
+  html { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+  html body { overscroll-behavior-y: none; }
+  html body :is(button, [role="button"], [data-action], .kq-table, .cat-pill, .pin-key) {
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  }
+  /* Every dialog is a sheet with its grabber; caisse-phone.js lets a finger
+     pull it down to close, through the same path as a tap on the backdrop. */
+  html body .modal-veil .modal::before {
+    content: ''; display: block; flex: none; width: 36px; height: 5px; border-radius: 3px;
+    margin: -14px auto 12px; background-color: currentColor; opacity: .18;
+  }
+  html body .modal-veil .modal.kq-dragging { animation: none; transition: none; }
+  html body .modal-veil .modal.kq-settle { transition: transform .32s cubic-bezier(0.32, 0.72, 0, 1); }
+
+  /* A sheet's actions stay at its foot. Sideways (390 tall), « Ajouter au
+     ticket » waited below the fold under the size, colour and quantity
+     rows. The avoir sheet already pinned its foot (pos-boutique.css,
+     .bq-avoirm); every boutique and Maison sheet does on a phone, and what
+     scrolls under it fades instead of being cut at its edge. */
+  html body .modal-veil .modal > :is(.bq-sheet-foot, .mz-sheet-foot) {
+    position: sticky; z-index: 2;
+    bottom: calc(-20px - env(safe-area-inset-bottom, 0px));
+    margin: 12px -24px calc(-20px - env(safe-area-inset-bottom, 0px));
+    padding: 12px 24px calc(20px + env(safe-area-inset-bottom, 0px));
+    background: inherit;
+  }
+  html body .modal-veil .modal > :is(.bq-sheet-foot, .mz-sheet-foot)::before {
+    content: ''; position: absolute; inset-inline: 0; bottom: 100%; height: 20px; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--k-surface-1, #FDFCF8));
+  }
+  /* Touch targets reach 44 (audit 2026-11-30 listed 11 below it). Controls
+     with room grow; tight ones (a sheet's close, chips, segments, Vider, a
+     line's Remise) keep their look and get the kit's invisible hit area
+     (assets/kit/till.js .qb::after). */
+  html body :is(#vrap-back-board, #mlibre-toggle) { min-height: 44px; }
+  html body :is(#bq-sell-odd, #mz-sell-odd, #bq-qty-minus, #bq-qty-plus, #mz-qty-minus, #mz-qty-plus) { min-height: 44px; min-width: 44px; }
+  html body :is(#bq-sell-ean, #mz-sell-ean) { min-height: 44px; }
+  /* (the close stays absolute: it is already positioned, the hit area anchors to it) */
+  html body :is(.bq-seg-it, .mz-seg-it, .bq-chip, .mz-chip, .bq-tk-reset, .mz-tk-reset, .bq-line-remb, .mz-line-remb) { position: relative; }
+  html body :is(.bq-modal-x, .mz-modal-x, .bq-tk-reset, .mz-tk-reset)::after { content: ''; position: absolute; inset: -6px; }
+  html body :is(.bq-seg-it, .mz-seg-it, .bq-chip, .mz-chip, .bq-line-remb, .mz-line-remb)::after { content: ''; position: absolute; inset: -7px 0; }
+  /* Quantité beside Remise gave each 152px: one under the other. */
+  :is(#pos-boutique .bq-row-2, #pos-maison .mz-row-2) { flex-direction: column; gap: 0; }
+  /* pos-mobile clears the menu button by pushing the whole header 68px in,
+     so the actions and sub-lines ran in a narrow column. Only the title
+     block clears it now; what follows uses the full width. Its rule is
+     !important (an inline padding on the inventory header), so is this. */
+  html body .vx-root .vx-view > * > [class*="-head"]:first-child,
+  html body .vx-root .vx-main > [class*="-head"]:first-child { padding-inline-start: 16px !important; }
+  html body .vx-root .vx-view > * > [class*="-head"]:first-child > :first-child,
+  html body .vx-root .vx-main > [class*="-head"]:first-child > :first-child { margin-inline-start: 52px; min-height: 44px; }
+  /* Vendus: three counts on one line, not two plus an empty cell. */
+  html body .ksold .kx-kpi-strip.ksold-kpi3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html body .ksold .ksold-kpi3 > .kx-kpi { padding: 12px; min-width: 0; }
+  html body .ksold .ksold-kpi3 .l { font-size: 10px; letter-spacing: .04em; }
+  html body .ksold .ksold-kpi3 .v { font-size: 24px; }
+  /* Inventaire: the search field, then the tools as one row of tiles,
+     instead of four full-width buttons before the first article. */
+  html body #pos-boutique .bqi-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+  html body #pos-boutique .bqi-tools > .bqi-scan { flex: 1 1 100%; min-width: 0; }
+  html body #pos-boutique .bqi-tools > .bq-btn {
+    flex: 1 1 0; flex-direction: column; justify-content: center; gap: 4px; min-width: 0;
+    padding: 10px 6px; min-height: 64px; font-size: 11.5px; line-height: 1.2; white-space: normal; text-align: center;
+  }
+  html body #pos-boutique .bqi-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  html body #pos-boutique .bqi-kpis > * { padding: 10px 12px; min-width: 0; }
+}
+
+/* ── Lists that scroll under a foot fade out, every screen size ─────────
+   The boutique and Maison ticket lines ended at the foot's edge, slicing a
+   line's card flat so it read as broken (owner, 2026-11-30: « fix it
+   wherever u find it »). Same 24 fade as the kit's bill, pay and sheets
+   (assets/kit/till.js, overlays.js), padded so the last line ends clear. */
+html body .vx-root :is(#bq-tk-lines, #mz-tk-lines)[id],
+html[data-skin-2027] :is(#bq-tk-lines, #mz-tk-lines)[id] {
+  padding-bottom: 24px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+}
+
+/* ── A phone held sideways (844 × 390, owner 2026-11-30) ────────────────
+   The bill bar and the tab capsule stacked took 112 of the 390, the menu's
+   controls took four rows, and the first dish started at y 255. Sideways,
+   the bill is a column at the end the width of an upright phone: its bar
+   sits beside the capsule on one row, opened it fills the height there and
+   the menu stays usable beside it. Paying inside it gets the portrait
+   layout it was drawn for. */
+@media (orientation: landscape) and (max-width: 1024px) and (max-height: 600px) and (max-device-width: 500px),
+       (orientation: landscape) and (max-width: 1024px) and (max-height: 600px) and (max-device-height: 500px) {
+  :root { --kq-bill-w: min(390px, max(46vw, 340px)); }
+  html[data-k-tabs] { --k-peek-h: 52px; }
+  html[data-k-tabs] body.is-unlocked:not(.is-pos) #kit-tabbar {
+    inset-inline-end: calc(var(--kq-bill-w) + var(--k-grid-margin, 16px));
+  }
+  html[data-k-tabs] body .rightpanel {
+    inset-inline-start: auto; inset-inline-end: 0;
+    width: var(--kq-bill-w); max-width: var(--kq-bill-w);
+    transform: translateY(calc(100% - var(--rp-peek-h) - var(--k-tab-bottom)));
+    border-radius: var(--k-r-4, 24px) 0 0 0;
+  }
+  html[data-k-tabs] body.ticket-open .rightpanel { transform: translateY(0); }
+  html[data-k-tabs] body .main { padding-bottom: calc(var(--k-tab-zone) + 8px); }
+  /* Opened, the menu steps aside rather than hiding under it: dishes keep
+     landing in the bill while it is in view. */
+  html[data-k-tabs] body.ticket-open .main { padding-inline-end: var(--kq-bill-w); }
+
+  /* The order builder's controls on one row: back, categories, Montant libre. */
+  html[data-k-till] #vrap-builder:not([hidden]) { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 8px; }
+  html[data-k-till] #vrap-builder > * { flex: 1 1 100%; min-width: 0; }
+  html[data-k-till] #vrap-builder > :is(.vrap-back-btn, .mlibre-bar) { flex: 0 0 auto; margin: 0; }
+  html[data-k-till] #vrap-builder > #cat-pills { flex: 1 1 0; min-width: 0; margin-block: 0; }
+  /* The back button keeps its name for screen readers, shows its arrow. */
+  html[data-k-till] #vrap-builder > .vrap-back-btn > span,
+  html[data-k-till] #vrap-builder .mlibre-toggle > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  html[data-k-till] #vrap-builder > :is(.vrap-back-btn, .mlibre-bar) :is(button, .mlibre-toggle),
+  html[data-k-till] #vrap-builder > .vrap-back-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+
+  /* Boutique and Maison: the same column. Their ticket sat at the start,
+     82 % tall, its lines given 24 px under a 268 px foot; closed, its bar
+     floated over the articles. The bar already carries the total, so the
+     foot's Total row goes, as the restaurant bill's does sideways. */
+  html body .vx-root :is(#bq-ticket, #mz-ticket).vx-ticket {
+    --vx-peek-h: 52px;
+    inset-inline-start: auto; inset-inline-end: 0;
+    width: var(--kq-bill-w); max-width: var(--kq-bill-w); flex: none;
+    height: 100dvh; max-height: 100dvh;
+    display: flex; flex-direction: column; overflow: hidden;
+    border-radius: var(--k-r-4, 24px) 0 0 0;
+    transform: translateY(calc(100% - var(--vx-peek-h)));
+  }
+  html body .vx-root.vx-ticket-open :is(#bq-ticket, #mz-ticket).vx-ticket { transform: none; }
+  html body .vx-root :is(#bq-ticket, #mz-ticket) > * { flex: none; }
+  html body .vx-root :is(#bq-tk-lines, #mz-tk-lines) { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  html body .vx-root :is(.bq-tk-foot, .mz-tk-foot) { padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+  html body .vx-root :is(.bq-tk-foot, .mz-tk-foot) > :is(.bq-tk-total, .mz-tk-total) { display: none; }
+  /* [id] outranks the skin's two-id rule (pos-boutique-2027.css, 2 + 1). */
+  html body :is(#pos-boutique, #pos-maison) :is(#bq-kit-tkacts, #mz-kit-tkacts)[id] { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 6fr); gap: 8px; }
+  /* « Garder ouvert » carries an inline grid-column: 1 / -1 from its script;
+     only !important outranks an inline style. */
+  html body :is(#pos-boutique, #pos-maison) :is(#bq-kit-tkacts, #mz-kit-tkacts)[id] > * { grid-column: auto !important; min-width: 0; }
+  html body .vx-root .vx-main { padding-bottom: calc(52px + 12px); }
+  html body .vx-root.vx-ticket-open .vx-main { padding-inline-end: var(--kq-bill-w); padding-bottom: 12px; }
+}
+
+@keyframes kq-sheet-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .modal-veil .modal { animation: none; }
+}
+
+/* The paid moment on a phone's browser (caisse-phone.js), drawn like the
+   app's (app/src/native-runtime.css): a check, the amount, « Encaissé ». */
+.kiwi-paid{position:fixed;left:50%;top:42%;z-index:2147483002;display:flex;flex-direction:column;align-items:center;gap:10px;min-width:180px;padding:22px 30px 20px;box-sizing:border-box;border-radius:28px;background:#053B2C;color:#F7F5F0;box-shadow:0 18px 50px rgba(5,59,44,.35);pointer-events:none;opacity:0;transform:translate(-50%,-50%) scale(.92);transition:opacity .18s ease,transform .32s cubic-bezier(.34,1.45,.5,1)}
+.kiwi-paid.is-in{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.kiwi-paid.is-out{opacity:0;transform:translate(-50%,-50%) scale(.98);transition:opacity .22s ease,transform .22s ease}
+.kiwi-paid-check{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#7DF2B0}
+.kiwi-paid-check i{display:block;width:34px;height:34px;background:#053B2C;-webkit-mask:url("icons/material/check.svg") center/contain no-repeat;mask:url("icons/material/check.svg") center/contain no-repeat}
+.kiwi-paid.is-in .kiwi-paid-check i{animation:kiwi-paid-tick .36s cubic-bezier(.34,1.45,.5,1) .06s both}
+@keyframes kiwi-paid-tick{from{opacity:0;transform:scale(.3)}}
+.kiwi-paid-amount{font:600 28px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kiwi-paid-label{font:500 14px/1.2 "Inter Tight",sans-serif;color:rgba(247,245,240,.72)}
+html[dir="rtl"] .kiwi-paid-label{font-family:"IBM Plex Sans Arabic","Inter Tight",sans-serif}
+@media(prefers-reduced-motion:reduce){.kiwi-paid,.kiwi-paid.is-in,.kiwi-paid.is-out{transform:translate(-50%,-50%);transition:opacity .2s ease}.kiwi-paid.is-in .kiwi-paid-check i{animation:none}}

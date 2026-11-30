@@ -1835,7 +1835,7 @@ section('Whole-project regressions');
        ligne, annuler une table avec visite ou ticket envoyé) ne prennent aucun
        code hors ligne : « connexion requise · rien n'a changé », sans rejeu. */
     'till-approval-server-writes-test.mjs',
-    'cashier-cancel-test.mjs',
+    'cashier-cancel-test.mjs', 'sale-method-test.mjs', 'sale-method-till-test.mjs',   // « Corriger le paiement » : route, puis caisse et tableau de bord
     'order-controls-test.mjs',
     /* Les écarts de SURFACE : jetons recopiés, gris froids inventés, palette
        étrangère collée, sélecteur d'élément nu qui fuit dans une page qui ne
@@ -2248,7 +2248,7 @@ section('Whole-project regressions');
     'menu-promos-test.mjs', 'delivery-platforms-test.mjs',
     'menu-promos-server-test.mjs',
     'menu-promos-browser-test.mjs',
-    'menu-promos-properties-test.mjs', 'formula-extra-drink-browser-test.mjs', 'jon-requests-browser-test.mjs', 'jon-feedback-browser-test.mjs', 'split-bill-browser-test.mjs', 'waiter-orders-off-inbox-test.mjs', 'empty-visit-release-test.mjs', 'empty-visit-till-browser-test.mjs', 'outbox-stale-lock-test.mjs', 'till-verify-hiccup-test.mjs', 'stuck-guard-test.mjs', 'vision-size-run-test.mjs', 'agent-size-run-test.mjs', 'agent-size-run-browser-test.mjs', 'agent-bidi-browser-test.mjs', 'agent-doc-error-browser-test.mjs', 'ai-retired-model-test.mjs', 'inventory-scan-browser-test.mjs', 'calm-rerender-browser-test.mjs', 'till-salle-taps-browser-test.mjs', 'serveur-toast-tap-browser-test.mjs', 'serveur-tap-under-poll-browser-test.mjs', 'serveur-stale-visit-payment-test.mjs', 'serveur-sent-line-edit-test.mjs', 'serveur-install-button-browser-test.mjs', 'serveur-hung-request-browser-test.mjs', 'serveur-notice-language-browser-test.mjs', 'serveur-move-pending-browser-test.mjs', 'serveur-reopened-payment-browser-test.mjs', 'serveur-merge-pending-browser-test.mjs', 'serveur-service-continuity-browser-test.mjs', 'serveur-demo-pay-sheets-browser-test.mjs', 'serveur-accepted-edit-retry-browser-test.mjs',
+    'menu-promos-properties-test.mjs', 'formula-extra-drink-browser-test.mjs', 'jon-requests-browser-test.mjs', 'jon-feedback-browser-test.mjs', 'split-bill-browser-test.mjs', 'waiter-orders-off-inbox-test.mjs', 'empty-visit-release-test.mjs', 'empty-visit-till-browser-test.mjs', 'outbox-stale-lock-test.mjs', 'till-verify-hiccup-test.mjs', 'stuck-guard-test.mjs', 'vision-size-run-test.mjs', 'agent-size-run-test.mjs', 'agent-size-run-browser-test.mjs', 'agent-bidi-browser-test.mjs', 'agent-doc-error-browser-test.mjs', 'ai-retired-model-test.mjs', 'inventory-scan-browser-test.mjs', 'calm-rerender-browser-test.mjs', 'stock-render-pass-browser-test.mjs', 'till-reservation-arrival-test.mjs', 'till-reservations-browser-test.mjs', 'margin-steps-test.mjs', 'margin-steps-view-test.mjs', 'margin-packaging-browser-test.mjs', 'reports-margin-test.mjs', 'till-salle-taps-browser-test.mjs', 'serveur-toast-tap-browser-test.mjs', 'serveur-tap-under-poll-browser-test.mjs', 'serveur-stale-visit-payment-test.mjs', 'serveur-sent-line-edit-test.mjs', 'serveur-install-button-browser-test.mjs', 'serveur-hung-request-browser-test.mjs', 'serveur-notice-language-browser-test.mjs', 'serveur-move-pending-browser-test.mjs', 'serveur-reopened-payment-browser-test.mjs', 'serveur-merge-pending-browser-test.mjs', 'serveur-service-continuity-browser-test.mjs', 'serveur-demo-pay-sheets-browser-test.mjs', 'serveur-accepted-edit-retry-browser-test.mjs',
     'caisse-pay-subtitle-test.mjs',
     /* Le fil d'Ariane du tableau de bord : une seule peinture (Kiwi.breadcrumb),
        « Home » / « الرئيسية » sur chaque page, et un changement de langue page
@@ -2535,7 +2535,7 @@ section('Whole-project regressions');
     'ipad-touch-browser-test.mjs',
     /* 2026-10-19 · livraisons à encaisser : le livreur rapporte l'argent au
        comptoir, encaissé une fois, compté le jour où il est reçu. */
-    'delivery-collect-browser-test.mjs', 'acomptes-client-browser-test.mjs',
+    'delivery-collect-browser-test.mjs', 'acomptes-client-browser-test.mjs', 'caisse-phone-browser-test.mjs',
     /* 2026-10-19 · le grand livre de la synchro : ventes réelles sur une caisse
        restaurant et une caisse boutique (espèces, carte, partage, remboursement,
        annulation, hors ligne, la bascule de 05:00), et le tableau de bord qui

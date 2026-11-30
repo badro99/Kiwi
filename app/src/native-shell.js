@@ -225,6 +225,7 @@
   });
 
   function showLogin(err) {
+    try { localStorage.removeItem('kiwiNativeMerchant'); } catch (_) {}
     state.account = 'signedout'; state.accountLabel = ''; state.stores = []; state.selectedStore = null;
     login.hidden = false; acctState.hidden = true; acctUnknown.hidden = true; $('#access-alt').hidden = false;
     loginErr.hidden = !err; loginErr.textContent = err || '';
@@ -232,6 +233,9 @@
   }
   function showAccount(me) {
     state.account = 'connected';
+    /* A signed-in device is a real merchant: kiwi-env reads this before /api/me
+       answers, so the dashboard lock offers no demo bypass (audit 30 nov.). */
+    setLs('kiwiNativeMerchant', '1');
     state.accountLabel = (me && (me.business || me.name || me.email)) || tr('merchant');
     state.stores = Array.isArray(me && me.stores) ? me.stores.map(function (item) {
       return { merchant:String((item && item.merchant) || ''), name:String((item && item.name) || (item && item.merchant) || state.accountLabel), type:String((item && item.type) || '') };

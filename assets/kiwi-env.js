@@ -40,7 +40,11 @@
   // pitching tenant. A real paired till is also real before /api/me resolves.
   var native = false;
   try { native = !!(window.KiwiApiBase?.native || window.Capacitor?.isNativePlatform?.()); } catch (_) {}
-  var demosAllowed = local && (forced !== false);
+  /* A signed-in app is a real merchant: no demo bypass, no demo codes on its
+   * lock (audit 30 nov.: « Entrer dans la démo » skipped the account code). */
+  var nativeReal = false;
+  try { nativeReal = native && !!(localStorage.getItem('kiwiAccountKey') || localStorage.getItem('kiwiNativeMerchant') === '1'); } catch (_) {}
+  var demosAllowed = local && (forced !== false) && !nativeReal;
   function paired() {
     try { return localStorage.getItem('kiwiPaired') === '1'
       && !!JSON.parse(localStorage.getItem('kiwiPairedVenue') || 'null')?.merchant; } catch (_) { return false; }

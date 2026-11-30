@@ -401,6 +401,15 @@
       '.kx-rp-pin select { box-sizing:border-box;width:100%;padding:12px 14px;border:1px solid rgba(128,128,128,.3);',
       '  border-radius:11px;background:var(--surface,#fff);color:inherit;font:inherit; }',
       '.kx-rp-error { min-height:18px;margin:8px 0 0;color:#b53b31;font-size:12px; }',
+      '.kx-rp-methods { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px; }',
+      '.kx-rp-mchip { min-height:56px;border-radius:12px;border:1px solid var(--kx-rp-line);background:transparent;',
+      '  font:inherit;font-size:15px;font-weight:600;color:var(--kx-rp-ink);cursor:pointer; }',
+      '.kx-rp-mchip[aria-pressed="true"] { border-color:var(--kx-rp-accent);color:var(--kx-rp-accent);',
+      '  background:color-mix(in srgb, var(--kx-rp-accent) 10%, transparent);box-shadow:inset 0 0 0 1px var(--kx-rp-accent); }',
+      '.kx-rp-mchip:disabled { opacity:.42;cursor:default; }',
+      '.kx-rp-label { margin:0 0 8px;font-size:13px;font-weight:600;color:var(--kx-rp-ink-3); }',
+      '.kx-rp-ticket-actions .kx-rp-go-fix { background:var(--kx-rp-accent);color:var(--k-on-accent, #fff); }',
+      '.kx-rp-ticket-actions [data-kx-rp-method] { flex:1 1 100%;order:9; }',
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -549,14 +558,15 @@
     var cancelBtn = canCancel(vertical) ? '<button type="button" class="ma-btn kx-rp-cancel" data-kx-rp-cancel>' + tr('Annuler la vente') + '</button>' : '';
     /* Annuler une vente : l'annulation mène, on ne propose ni réimpression ni
        facture. Réimprimer : l'ordre d'origine, l'annulation en dernier. */
+    var methodBtn = canFixMethod(entry) ? '<button type="button" class="ma-btn" data-kx-rp-method>' + tr('Corriger le paiement') + '</button>' : '';
     var actions = cancelling
       ? '<button type="button" class="ma-btn" data-kx-rp-back>' + tr('Retour') + '</button>' + cancelBtn + reopenBtn
       : '<button type="button" class="ma-btn" data-kx-rp-back>' + tr('Retour') + '</button>'
         + '<button type="button" class="ma-btn" data-kx-rp-print>' + tr('Réimprimer') + '</button>'
         + (giftOk(vertical) ? '<button type="button" class="ma-btn" data-kx-rp-gift>' + tr('Ticket cadeau') + '</button>' : '')
-        + '<button type="button" class="ma-btn" data-kx-rp-invoice>' + tr('Facture PDF') + '</button>' + cancelBtn + reopenBtn;
+        + '<button type="button" class="ma-btn" data-kx-rp-invoice>' + tr('Facture PDF') + '</button>' + methodBtn + cancelBtn + reopenBtn;
     box.innerHTML = '<div class="kx-rp-head"><h3>' + esc(entry.label || entry.ref || tr('Ticket')) + '</h3>'
-      + '<p>' + esc(dayLabel(entry.ts) + ' · ' + hm(entry.ts) + ' · ' + methodLabel(entry.method))
+      + '<p>' + esc(dayLabel(entry.ts) + ' · ' + hm(entry.ts) + ' · ' + methodLabel(entry.method || entry.raw))
       + ' · ' + esc(mad(entry.total)) + '</p><p>' + tr('Ticket') + ' ' + esc(ticketNo(entry) || tr('identifiant indisponible')) + '</p></div>'
       + '<div class="kx-rp-ticket"><div class="kx-rp-ticket-lines">' + (lines || '<div class="kx-rp-ticket-line">' + tr('Détail indisponible') + '</div>') + '</div>'
       + '<div class="kx-rp-ticket-actions">' + actions + '</div></div>';
@@ -582,12 +592,14 @@
           ts: entry.ts || Date.now(),
           amount: entry.total || 0,
           total: entry.total || 0,
-          method: entry.method || 'cash',
+          method: entry.method || entry.raw || 'cash',
           lines: entry.lines || [],
         };
         window.KiwiInvoice.generate(saleObj, 'pdf');
       });
     }
+    var fixBtn = box.querySelector('[data-kx-rp-method]');
+    if (fixBtn) fixBtn.addEventListener('click', function () { showMethod(vertical, entry); });
     var cancel = box.querySelector('[data-kx-rp-cancel]');
     if (!cancel) { /* boutique : pas d'annulation */ }
     else if (!entry.saleId) {
@@ -605,7 +617,7 @@
      téléphone accepte l'annulation ; sinon, ou sans réponse, le code manager. */
   function askOwner(vertical, entry, reopening) {
     var ask = { kind: 'cancel-sale', ref: String(entry.saleId || ''), handled: false,
-      label: (entry.label || entry.ref || tr('Ticket')) + ' · ' + methodLabel(entry.method),
+      label: (entry.label || entry.ref || tr('Ticket')) + ' · ' + methodLabel(entry.method || entry.raw),
       amountCents: Math.round((Number(entry.total) || 0) * 100),
       onApproved: function (grant) { showPin(vertical, entry, reopening, grant); },
       onFallback: function () { showPin(vertical, entry, reopening); },
@@ -633,7 +645,7 @@
         + '>' + esc(tr('Table ' + table + (occupied ? ' · occupée / reprise existante' : ''))) + '</option>';
     }).join('');
     box.innerHTML = '<div class="kx-rp-head"><h3>' + tr(reopening ? 'Annuler et rouvrir la note' : 'Confirmer l’annulation') + '</h3>'
-      + '<p>' + esc((entry.label || entry.ref || tr('Ticket')) + ' · ' + methodLabel(entry.method) + ' · ' + mad(entry.total))
+      + '<p>' + esc((entry.label || entry.ref || tr('Ticket')) + ' · ' + methodLabel(entry.method || entry.raw) + ' · ' + mad(entry.total))
       + '<br>' + tr('Ticket') + ' ' + esc(entry.saleId ? ticketNo(entry) : tr('identifiant indisponible'))
       + '<br>' + (grant ? esc(tr('Accepté par {x}. Confirmez l’annulation.').replace('{x}', (grant.actor && grant.actor.name) || tr('le patron')))
         : shift.code ? esc(tr('Validé par {x}, responsable en poste. Confirmez l’annulation.').replace('{x}', shift.name || tr('le responsable')))
@@ -699,6 +711,102 @@
     setTimeout(function () { try { (input || confirm).focus(); } catch (_) {} }, 0);
   }
 
+  /* ── CORRIGER LE PAIEMENT ─────────────────────────────────────────────────
+   * Un ticket encaissé « carte » que la cliente a payé en espèces (ou
+   * l'inverse) : même numéro, mêmes articles, même montant, seul le mode
+   * change, au serveur (functions/api/sale/method.js, journalisé avec le nom du
+   * responsable) puis dans le journal de cette caisse, pour que le tiroir et le
+   * Z disent la même chose que le tableau de bord. Ventes du jour, paiement
+   * unique en espèces, carte ou virement ; jamais un chèque, un crédit, une
+   * livraison ni un paiement partagé. Le code manager est demandé comme pour
+   * une annulation : passer des espèces en carte, c'est vider un tiroir. */
+  var FIXABLE = { cash: 'Espèces', card: 'Carte', transfer: 'Virement' };
+  var TO_SERVER = { cash: 'cash', 'espèces': 'cash', especes: 'cash', card: 'card', carte: 'card', transfer: 'transfer', virement: 'transfer' };
+  /* Le restaurant passe `method` (cash, card…) ; la boutique et la Maison passent
+     le mot de leur journal dans `raw` (« carte », « espèces »). */
+  function fixMethodOf(entry) { return TO_SERVER[String((entry && (entry.method || entry.raw)) || '').trim().toLowerCase()] || ''; }
+  function canFixMethod(entry) {
+    if (!real() || !entry || !entry.saleId || !fixMethodOf(entry)) return false;
+    if (Array.isArray(entry.parts) && entry.parts.filter(function (p) { return p && +(p.amount != null ? p.amount : p.amountCents) > 0; }).length > 1) return false;
+    return sameBusinessDay(+entry.ts || 0, Date.now()) && (+entry.total || 0) > 0;
+  }
+  function postMethod(entry, method, pin) {
+    return fetch('/api/sale/method', {
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ merchant: merchant(), id: entry.saleId, method: method, pin: pin || '', source: 'cashier' }),
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok || !j.ok) { var err = new Error((j && j.error) || 'method-failed'); err.code = j && j.error; throw err; }
+        return j;
+      });
+    });
+  }
+  function showMethod(vertical, entry, noShift) {
+    var box = veil && veil.querySelector('.modal');
+    var from = fixMethodOf(entry);
+    if (!box || !from) return;
+    var shift = { code: '', name: '' };
+    if (!noShift) try { document.dispatchEvent(new CustomEvent('kiwi-shift-code', { detail: shift })); } catch (_) {}
+    var picked = '';
+    var chips = Object.keys(FIXABLE).map(function (m) {
+      return '<button type="button" class="kx-rp-mchip" data-kx-rp-m="' + m + '" aria-pressed="false"' + (m === from ? ' disabled' : '') + '>'
+        + esc(tr(FIXABLE[m])) + '</button>';
+    }).join('');
+    box.innerHTML = '<div class="kx-rp-head"><h3>' + tr('Corriger le paiement') + '</h3>'
+      + '<p>' + esc((entry.label || entry.ref || tr('Ticket')) + ' · ' + mad(entry.total) + ' · ' + tr('encaissé') + ' ' + methodLabel(from))
+      + '<br>' + tr('Ticket') + ' ' + esc(ticketNo(entry)) + ' · ' + tr('le numéro et le montant ne changent pas.') + '</p></div>'
+      + '<div class="kx-rp-pin"><p class="kx-rp-label">' + tr('Payé en réalité') + '</p><div class="kx-rp-methods" role="group">' + chips + '</div>'
+      + (shift.code ? '<p class="kx-rp-label">' + esc(tr('Validé par {x}, responsable en poste.').replace('{x}', shift.name || tr('le responsable'))) + '</p>'
+        : '<p class="kx-rp-label">' + tr('Code manager') + '</p><input data-kx-rp-pin inputmode="numeric" maxlength="4" autocomplete="off" type="password">')
+      + '<div class="kx-rp-error" data-kx-rp-error></div><div class="kx-rp-ticket-actions">'
+      + '<button type="button" class="ma-btn" data-kx-rp-back>' + tr('Retour') + '</button>'
+      + '<button type="button" class="ma-btn kx-rp-go-fix" data-kx-rp-confirm disabled>' + tr('Corriger') + '</button></div></div>';
+    var input = box.querySelector('[data-kx-rp-pin]');
+    if (input) input.setAttribute('aria-label', tr('Code manager à 4 chiffres'));
+    var error = box.querySelector('[data-kx-rp-error]');
+    var confirm = box.querySelector('[data-kx-rp-confirm]');
+    box.querySelector('[data-kx-rp-back]').addEventListener('click', function () { showTicket(vertical, entry); });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-kx-rp-m]'), function (chip) {
+      chip.addEventListener('click', function () {
+        picked = chip.getAttribute('data-kx-rp-m');
+        Array.prototype.forEach.call(box.querySelectorAll('[data-kx-rp-m]'), function (c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
+        confirm.disabled = false;
+        confirm.textContent = tr('Corriger en') + ' ' + tr(FIXABLE[picked]).toLowerCase();
+        error.textContent = '';
+        if (input) try { input.focus(); } catch (_) {}
+      });
+    });
+    function submit() {
+      if (!picked) { error.textContent = tr('Choisissez comment la vente a été payée.'); return; }
+      if (!shift.code && !/^\d{4}$/.test(input.value)) { error.textContent = tr('Entrez le code manager à 4 chiffres.'); return; }
+      confirm.disabled = true; error.textContent = '';
+      postMethod(entry, picked, shift.code || input.value).then(function (result) {
+        entry.method = picked; entry.raw = picked;
+        (serverDay[String(vertical)] || []).forEach(function (e) { if (e && e.saleId === entry.saleId) e.method = picked; });
+        try { if (window.KiwiPosSale && window.KiwiPosSale.setMethod) window.KiwiPosSale.setMethod(vertical, entry.saleId, entry.ref, picked); } catch (_) {}
+        try { document.dispatchEvent(new CustomEvent('kiwi-sale-method', { detail: { rows: [{ id: entry.saleId, ref: entry.ref || '', ts: entry.ts, method: picked }], merchant: merchant() } })); } catch (_) {}
+        close();
+        toast(tr('Paiement corrigé') + ' · ' + (ticketNo(entry) || '') + ' · ' + tr(FIXABLE[picked]) + ' · ' + mad(entry.total));
+        return result;
+      }).catch(function (err) {
+        confirm.disabled = false;
+        if (shift.code && err && /^(shift-expired|bad-pin|manager-required|forbidden-till|permission-denied)$/.test(err.code || '')) { showMethod(vertical, entry, true); return; }
+        error.textContent = tr(err && err.code === 'bad-pin' ? 'Code manager incorrect.'
+          : err && (err.code === 'manager-required' || err.code === 'permission-denied') ? 'Code manager requis. Un manager doit valider la correction.'
+          : err && err.code === 'sale-not-current-business-day' ? 'Seules les ventes du jour se corrigent à la caisse.'
+          : err && err.code === 'split-payment' ? 'Un paiement partagé ne se corrige pas ici.'
+          : err && err.code === 'sale-has-refunds' ? 'Cette vente a déjà un retour ou un avoir : son paiement ne se corrige plus.'
+          : err && err.code === 'already-cancelled' ? 'Cette vente est déjà annulée.'
+          : err && err.code === 'sale-changed' ? 'La vente vient de changer. Rouvrez-la et réessayez.'
+          : err && err.code === 'owner-approval-required' ? 'Le patron valide lui-même ce montant : il corrige depuis son tableau de bord.'
+          : 'Correction impossible. Vérifiez la connexion et réessayez.');
+      });
+    }
+    confirm.addEventListener('click', submit);
+    if (input) input.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+    setTimeout(function () { try { (box.querySelector('[data-kx-rp-m]:not([disabled])') || confirm).focus(); } catch (_) {} }, 0);
+  }
+
   function open(vertical, opts) {
     /* Un redessin interne ({ noFetch }) garde le mode en cours ; toute
        ouverture venue d'un bouton le fixe : « cancel » ou, par défaut, « reprint ». */
@@ -732,7 +840,7 @@
         /* Comme Remboursement (owner, 2026-11-10) : le moyen de paiement en
            pastille, une ligne de détail, le montant, un chevron. */
         var m = String(e.method || '').toLowerCase(), kind = m === 'cash' || m === 'espèces' || m === 'especes' ? 'cash' : m === 'card' || m === 'carte' ? 'card' : 'other';
-        var meta = hm(e.ts) + ' · ' + methodLabel(e.method) + ' · ' + (ticketNo(e) || 'sans numéro');
+        var meta = hm(e.ts) + ' · ' + methodLabel(e.method || e.raw) + ' · ' + (ticketNo(e) || 'sans numéro');
         body += '<button type="button" class="kx-rp-row" data-kx-rp="' + i + '" data-kx-rp-q="' + esc(((e.label || '') + ' ' + meta + ' ' + mad(e.total)).toLowerCase()) + '">'
           + '<span class="kx-rp-ic kx-rp-ic--' + kind + '"><i data-icon="' + (kind === 'cash' ? 'payments' : kind === 'card' ? 'credit_card' : 'account_balance_wallet') + '"></i></span>'
           + '<span class="kx-rp-m"><span class="kx-rp-l">' + esc(e.label || 'Vente') + '</span>'

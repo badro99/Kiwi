@@ -1,0 +1,283 @@
+#!/usr/bin/env node
+/* La caisse au téléphone (Design 2027), au toucher sur un iPhone 390 x 844.
+ *   node tools/caisse-phone-browser-test.mjs
+ *
+ * Audit du 30 nov. 2026 (« absolument pas fonctionnel » en démo client) :
+ * quatre rangées de catégories avant le premier plat, deux plats par écran,
+ * le paiement à 82 % de hauteur avec le pavé sous « Valider », rien pour dire
+ * qu'une vente est passée, aucun moyen de changer de caissier, et une salle de
+ * 640 px à faire glisser dans un écran de 390. assets/caisse-phone.{css,js}
+ * et la tête de Plus (assets/caisse/till-frame.js) y répondent ; ce test les
+ * tient. Une tablette garde le plan : vérifié à la fin. */
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { suite } from './browser-trace.mjs';
+
+const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let puppeteer;
+try { puppeteer = createRequire(path.join(root, 'app/package.json'))('puppeteer-core'); }
+catch { console.log('○ skip: puppeteer-core unavailable'); process.exit(process.env.CI ? 1 : 0); }
+const bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
+if (!bin) { console.log('○ skip: Chromium unavailable'); process.exit(process.env.CI ? 1 : 0); }
+
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
+const server = http.createServer((rq, res) => {
+  const p = path.resolve(root, '.' + decodeURIComponent(new URL(rq.url, 'http://local').pathname));
+  if (!p.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }
+  fs.readFile(p, (err, data) => { res.writeHead(err ? 404 : 200, { 'Content-Type': mime[path.extname(p)] || 'application/octet-stream' }); res.end(err ? '' : data); });
+});
+server.keepAliveTimeout = 30000;
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}`;
+const browser = await puppeteer.launch({ executablePath: bin, headless: true, args: ['--no-sandbox', '--lang=fr-FR', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
+const S = suite('caisse-phone', { browser });
+const IPHONE = { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* A tap on the last visible element (light or shadow DOM) whose text matches. */
+async function tapText(page, re, scope = 'button,[role=button],[data-action],k-button,[data-id]') {
+  const h = await page.evaluateHandle((s, r) => {
+    const rx = new RegExp(r), out = [];
+    const walk = (node) => node.querySelectorAll('*').forEach((e) => {
+      if (e.matches(s) && rx.test((e.textContent || '').trim() + ' ' + (e.getAttribute('aria-label') || ''))) {
+        const b = e.getBoundingClientRect();
+        if (b.width && b.height && b.bottom > 0 && b.top < innerHeight) out.push(e);
+      }
+      if (e.shadowRoot) walk(e.shadowRoot);
+    });
+    walk(document);
+    return out[out.length - 1] || null;
+  }, scope, re);
+  const el = h.asElement();
+  assert.ok(el, `nothing to tap for /${re}/`);
+  await el.tap();
+  await wait(600);
+}
+
+async function openTill(t, viewport) {
+  const ctx = await browser.createBrowserContext();
+  t.defer(() => ctx.close());
+  const page = t.watch(await ctx.newPage());
+  await page.emulate({ viewport, userAgent: UA });
+  await page.goto(base + '/kiwi-caisse.html?skin=2027', { waitUntil: 'networkidle2' });
+  await page.waitForFunction(() => window.KiwiTillFrame && customElements.get('k-bill'));
+  await tapText(page, 'Ouvrir la caisse');
+  await page.keyboard.type('500');
+  await tapText(page, 'Ouvrir la caisse');
+  await wait(1200);
+  return page;
+}
+
+await S.run('a takeaway sale on an iPhone, start to paid', async (t) => {
+  const page = await openTill(t, IPHONE);
+
+  t.step('the categories are one line and the dishes start high');
+  const cats = await page.$eval('#cat-pills', (e) => ({ h: e.getBoundingClientRect().height, wrap: getComputedStyle(e).flexWrap, sw: e.scrollWidth, cw: e.clientWidth }));
+  assert.equal(cats.wrap, 'nowrap', 'the category chips do not wrap');
+  assert.ok(cats.h < 70, `one row of chips (${cats.h}px)`);
+  assert.ok(cats.sw > cats.cw, 'the rest of the chips scroll sideways');
+  const tiles = await page.evaluate(() => {
+    const g = document.querySelector('k-menu-grid');
+    return [...g.shadowRoot.querySelectorAll('.tile')].filter((e) => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }).length;
+  });
+  assert.ok(tiles >= 6, `at least six dishes on the first screen (${tiles})`);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, 'no sideways page scroll');
+
+  t.step('typing a Montant libre note: the bars step aside for the keyboard');
+  await tapText(page, 'Montant libre', '#mlibre-toggle');
+  await page.tap('#mlibre-note');
+  await wait(300);
+  const typing = await page.evaluate(() => ['#kit-tabbar', '.rightpanel'].map((s) => getComputedStyle(document.querySelector(s)).visibility));
+  assert.deepEqual(typing, ['hidden', 'hidden'], 'the tab capsule and the Addition bar leave while typing');
+  await page.evaluate(() => document.activeElement.blur());
+  await tapText(page, 'Montant libre', '#mlibre-toggle');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#kit-tabbar')).visibility), 'visible', 'they come back after');
+
+  t.step('two dishes, the bill, cash: the payment fills the screen');
+  await tapText(page, 'Salade marocaine');
+  await tapText(page, 'Harira');
+  await tapText(page, 'Addition|MAD', '#rp-peek');
+  await tapText(page, 'Encaisser');
+  await tapText(page, 'Espèces');
+  const rp = await page.$eval('.rightpanel', (e) => e.getBoundingClientRect().height);
+  assert.ok(rp >= 840, `the paying sheet takes the screen (${rp}px)`);
+
+  t.step('Valider: the paid moment shows the amount, the sheet folds back');
+  await page.evaluate(() => { window.__paid = 0; new MutationObserver(() => { const b = document.querySelector('.kiwi-paid.is-in'); if (b) window.__paid = b.textContent; }).observe(document.body, { subtree: true, attributes: true, childList: true }); });
+  await tapText(page, 'Valider');
+  await page.waitForFunction(() => window.__paid, { timeout: 5000 });
+  assert.match(await page.evaluate(() => window.__paid), /80,00\s*MAD.*Encaissé/);
+  await wait(800);
+  assert.equal(await page.evaluate(() => document.body.classList.contains('ticket-open')), false, 'the empty bill does not stay open');
+
+  t.step('a toast shows at the top, one at a time');
+  const toasts = await page.$$eval('#toast-stack > .toast', (els) => els.filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.getBoundingClientRect().top));
+  assert.ok(toasts.length <= 1, `at most one toast (${toasts.length})`);
+  if (toasts.length) assert.ok(toasts[0] < 120, `the toast sits at the top (${toasts[0]})`);
+});
+
+await S.run('Plus on a phone: the cashier, then the tables as cards', async (t) => {
+  const page = await openTill(t, IPHONE);
+
+  t.step('Plus starts with the cashier: change cashier, language and sign out');
+  await tapText(page, 'Plus|More', '[data-id]');
+  await page.waitForFunction(() => document.querySelector('k-sheet[open]'));
+  const rows = await page.evaluate(() => [...document.querySelectorAll('k-sheet[open] k-list')].map((l) => (l.rows || []).map((r) => r.id)).flat());
+  assert.deepEqual(rows.slice(0, 2), ['me.switch', 'me'], `the cashier rows come first (${rows.slice(0, 4).join(', ')})`);
+  await tapText(page, '^Langue');
+  await page.waitForFunction(() => document.querySelector('k-popover[open]'));
+  const pop = await page.evaluate(() => document.querySelector('k-popover[open]').textContent + [...document.querySelectorAll('k-popover[open] *')].map((e) => e.shadowRoot ? e.shadowRoot.textContent : '').join(' '));
+  assert.match(pop, /Changer de caissier/);
+  assert.match(pop, /Se déconnecter/);
+  await page.keyboard.press('Escape');
+  await wait(500);
+
+  t.step('Salle: every table is a card, grouped by room, the plan steps aside');
+  await tapText(page, 'Salle', '[data-id]');
+  await page.waitForSelector('.kq-table');
+  const salle = await page.evaluate(() => ({
+    cards: document.querySelectorAll('.kq-table').length,
+    tables: new Set([...document.querySelectorAll('.view-salle [data-table]:not(.kq-table)')].map((e) => e.dataset.table)).size,
+    heads: [...document.querySelectorAll('.kq-tables-h')].map((h) => h.textContent),
+    plan: [...document.querySelectorAll('.view-salle > .plan-canvas')].some((c) => c.getBoundingClientRect().height > 0),
+    sw: document.documentElement.scrollWidth,
+  }));
+  assert.equal(salle.cards, salle.tables, 'one card per table of the plan');
+  assert.ok(salle.heads.length >= 2 && salle.heads.every((h) => /\S/.test(h) && !/^[a-z]/.test(h)), `rooms named from the plan (${salle.heads.join(' | ')})`);
+  assert.equal(salle.plan, false, 'the drawn room is not shown on a phone');
+  assert.equal(salle.sw, 390, 'no sideways scroll in Salle');
+
+  t.step('a card opens its table exactly like the plan');
+  const free = await page.$eval('.kq-table.is-free', (e) => e.getAttribute('data-for'));
+  await page.tap(`.kq-table[data-for="${free}"]`);
+  await wait(800);
+  assert.match(await page.evaluate(() => document.body.innerText), new RegExp('Ouvrir la table ' + free));
+});
+
+await S.run('a phone held sideways: the till opens, the bill is a column', async (t) => {
+  const page = await openTill(t, { width: 844, height: 390, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+
+  t.step('the opening float could be confirmed (keypad keys fit a 390 screen)');
+  assert.equal(await page.evaluate(() => !document.querySelector('k-cash-count')?.isConnected || !document.querySelector('k-sheet[open]')), true, 'the opening sheet closed');
+
+  t.step('dishes show under one row of controls');
+  const tiles = await page.evaluate(() => [...document.querySelector('k-menu-grid').shadowRoot.querySelectorAll('.tile')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && b.top >= 0 && b.bottom <= innerHeight; }).length);
+  assert.ok(tiles >= 4, `at least four dishes in view (${tiles})`);
+
+  t.step('the bill bar sits beside the capsule, the bill opens as a column at the end');
+  const closed = await page.evaluate(() => ({ tab: document.querySelector('#kit-tabbar').getBoundingClientRect().toJSON(), rp: document.querySelector('.rightpanel').getBoundingClientRect().toJSON() }));
+  assert.ok(closed.tab.right <= closed.rp.left, 'capsule and bill bar share the bottom row');
+  await tapText(page, 'Harira');
+  await tapText(page, 'Addition|MAD', '#rp-peek');
+  const open = await page.evaluate(() => {
+    const rp = document.querySelector('.rightpanel').getBoundingClientRect();
+    const pri = document.querySelector('k-bill').shadowRoot.querySelector('#pri');
+    return { left: rp.left, width: rp.width, top: rp.top, pay: pri ? pri.getBoundingClientRect().width : 0, padEnd: parseFloat(getComputedStyle(document.querySelector('.main')).paddingInlineEnd) };
+  });
+  assert.ok(open.width <= 400 && open.left > 400 && open.top < 2, `the bill is an upright-phone column at the end (${Math.round(open.left)} + ${Math.round(open.width)})`);
+  assert.ok(open.pay > 250, `Encaisser keeps its width (${Math.round(open.pay)})`);
+  assert.ok(open.padEnd >= open.width - 1, 'the menu steps aside for the open bill');
+});
+
+await S.run('the boutique sideways: the picker’s Add in reach, the ticket a column', async (t) => {
+  const ctx = await browser.createBrowserContext();
+  t.defer(() => ctx.close());
+  const page = t.watch(await ctx.newPage());
+  await page.emulate({ viewport: { width: 844, height: 390, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, userAgent: UA });
+  await page.goto(base + '/kiwi-caisse.html?skin=2027', { waitUntil: 'networkidle2' });
+  await page.waitForFunction(() => window.KiwiPosDispatch && window.KiwiBoutiqueCatalog, { timeout: 20000 });
+  await page.evaluate(() => window.KiwiPosDispatch.unlockById('boutique'));
+  await page.waitForFunction(() => document.querySelector('.bq-card'), { timeout: 20000 });
+  await wait(800);
+
+  t.step('the size picker keeps « Ajouter au ticket » on screen');
+  await page.tap('.bq-card');
+  await page.waitForSelector('#bq-sheet-add', { visible: true });
+  await wait(500);
+  const add = await page.$eval('#bq-sheet-add', (e) => e.getBoundingClientRect().bottom);
+  assert.ok(add <= 390, `Add sits inside the screen (${Math.round(add)})`);
+  await page.tap('#bq-sheet-add');
+  await wait(800);
+
+  t.step('the ticket opens as a column at the end, its lines readable, Encaisser in view');
+  await page.evaluate(() => document.querySelector('.vx-root:not(.vx-ticket-open) .vx-peek')?.click());
+  await wait(800);
+  const tk = await page.evaluate(() => {
+    const box = document.querySelector('#bq-ticket').getBoundingClientRect();
+    const lines = document.querySelector('#bq-tk-lines').getBoundingClientRect();
+    const pay = [...document.querySelectorAll('#bq-ticket k-button')].pop().getBoundingClientRect();
+    return { left: box.left, lines: lines.height, pay: pay.bottom, mask: getComputedStyle(document.querySelector('#bq-tk-lines')).maskImage || getComputedStyle(document.querySelector('#bq-tk-lines')).webkitMaskImage };
+  });
+  assert.ok(tk.left > 400, `the ticket sits at the end (${Math.round(tk.left)})`);
+  assert.ok(tk.lines >= 90, `at least one line shows (${Math.round(tk.lines)} px)`);
+  assert.ok(tk.pay <= 390, `Encaisser is on screen (${Math.round(tk.pay)})`);
+  assert.match(tk.mask, /gradient/, 'the lines fade under the foot instead of being cut');
+});
+
+await S.run('native feel: press, pull a sheet down, flick the bill', async (t) => {
+  const page = await openTill(t, IPHONE);
+
+  t.step('a control answers the touch-down, and no :hover stays behind');
+  const feel = await page.evaluate(async () => {
+    const b = document.querySelector('#mlibre-toggle'), r = b.getBoundingClientRect();
+    b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', clientX: r.left + 4, clientY: r.top + 4 }));
+    await new Promise((res) => setTimeout(res, 150));
+    const scale = getComputedStyle(b).scale;
+    b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }));
+    return { scale, overscroll: getComputedStyle(document.documentElement).overscrollBehaviorY };
+  });
+  assert.equal(feel.scale, '0.97', 'pressed controls scale down');
+  assert.equal(feel.overscroll, 'none', 'no pull-to-refresh over the till');
+
+  t.step('the bill bar flicked up opens the bill, flicked down closes it');
+  await tapText(page, 'Harira');
+  const flick = async (dy) => {
+    const b = await page.$eval('#rp-peek', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.touchscreen.touchStart(b.x, b.y);
+    for (let i = 1; i <= 6; i++) { await page.touchscreen.touchMove(b.x, b.y + (dy * i) / 6); await wait(16); }
+    await page.touchscreen.touchEnd();
+    await wait(600);
+    return page.evaluate(() => document.body.classList.contains('ticket-open'));
+  };
+  assert.equal(await flick(-120), true, 'flick up opens');
+  assert.equal(await flick(160), false, 'flick down closes');
+
+  t.step('a dialog pulled down by its top closes; a nudge springs back');
+  await tapText(page, 'Plus|More', '[data-id]');
+  await page.waitForFunction(() => document.querySelector('k-sheet[open]'));
+  await tapText(page, "Entrée ou sortie d'espèces");
+  await wait(600);
+  const veil = await page.evaluate(() => !!document.querySelector('.modal-veil.is-open .modal'));
+  assert.ok(veil, 'a dialog is open');
+  const pull = async (dist) => {
+    const b = await page.evaluate(() => { const r = document.querySelector('.modal-veil.is-open .modal').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 24 }; });
+    await page.touchscreen.touchStart(b.x, b.y);
+    for (let i = 1; i <= 8; i++) { await page.touchscreen.touchMove(b.x, b.y + (dist * i) / 8); await wait(30); }
+    await page.touchscreen.touchEnd();
+    await wait(700);
+    return page.evaluate(() => !!document.querySelector('.modal-veil.is-open'));
+  };
+  assert.equal(await pull(30), true, 'a short pull springs back');
+  assert.equal(await pull(320), false, 'a long pull closes');
+});
+
+await S.run('a tablet keeps the drawn room', async (t) => {
+  const page = await openTill(t, { width: 1024, height: 768, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+  await tapText(page, 'Salle', '[data-id]');
+  await wait(800);
+  const tab = await page.evaluate(() => ({
+    cards: [...document.querySelectorAll('.kq-tables')].some((e) => e.getBoundingClientRect().height > 0),
+    plan: [...document.querySelectorAll('.view-salle > .plan-canvas')].some((c) => c.getBoundingClientRect().height > 0),
+  }));
+  assert.equal(tab.cards, false, 'no table cards on a tablet');
+  assert.equal(tab.plan, true, 'the plan is drawn on a tablet');
+});
+
+await S.finish();
+await browser.close();
+server.close();

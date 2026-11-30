@@ -1,11 +1,11 @@
-import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=227';
+import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=231';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=7';
 import { rewardDiscount as loyaltyRewardDiscount } from './loyalty-rules.js?v=18'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6';
 import { tillNow } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3';
-import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=227';
-import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=227';
+import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=231';
+import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=231';
 import { zIsDelivery, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals } from './pos-boutique/z-split.js?v=10'; import { mzLivraisons } from './pos-maison/delivery.js?v=29'; import { relancesView } from './pos-boutique/relances.js?v=16';
-import { mzKitRail, mzKitRailPaint, mzKitReady, mzKitFloat } from './pos-maison/kit-2027.js?v=17'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=9'; import { mzSettle } from './pos-maison/catalog-settle.js?v=1'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2';
+import { mzKitRail, mzKitRailPaint, mzKitReady, mzKitFloat } from './pos-maison/kit-2027.js?v=18'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=9'; import { mzSettle } from './pos-maison/catalog-settle.js?v=1'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2';
 import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsideWindow } from './pos-boutique/return-window.js?v=11';
 // ticket cadeau, à l'encaissement et dans Réimprimer (God mode › giftReceipt)
 
@@ -522,7 +522,7 @@ import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsid
       itemId: line.pid || '', variantId: line.variantId || [line.pid || '', line.size || '', line.color || ''].join(':'),
       name: line.name || (P[line.pid] && P[line.pid].name) || 'Article retiré du catalogue',
       qty: Math.max(1, Number(line.qty) || 1), total: lineTotals[i],
-      cat: line.category || rayonOf(line.pid) || '', unit: 'piece', kind: 'product', supplierId: (P[line.pid] && P[line.pid].supplierId) || '',
+      cat: line.category || rayonOf(line.pid) || '', unit: 'piece', kind: 'product', supplierId: (P[line.pid] && P[line.pid].supplierId) || '', ...(P[line.pid] && +P[line.pid].cost > 0 ? { unitCost: Math.round(+P[line.pid].cost * 100) / 100 } : {}), 
     })));
     const payload = {
       id: sale.serverId || sale.syncId || sale.id,
@@ -2090,7 +2090,7 @@ import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsid
               total: lineTotals[i],
               cat: rayonOf(ln.pid) || '',
               unit: 'piece',
-              kind: 'product', supplierId: (P[ln.pid] && P[ln.pid].supplierId) || '',
+              kind: 'product', supplierId: (P[ln.pid] && P[ln.pid].supplierId) || '', ...(P[ln.pid] && +P[ln.pid].cost > 0 ? { unitCost: Math.round(+P[ln.pid].cost * 100) / 100 } : {}), 
             })));
             /* Réglée entièrement en avoir : aucun argent n'entre, mais la
                marchandise sort. On le DIT, avec le montant d'avoir consommé,
@@ -2994,7 +2994,7 @@ import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsid
          C'est pos-reprint.js qui tranche ensuite : au-delà du jour, il n'accepte
          que les ventes portant ce ticket figé. Lui passer la fenêtre entière
          évite de refaire ici un filtre qui vit là-bas. */
-      const salesWeek = () => SALES.filter((s) => s && !s.voided && withinRetention(s.at));
+      const salesWeek = () => SALES.filter((s) => s && !s.voided && withinRetention(s.at)); const reprintSaleId = (s) => { try { return s.serverId ? String(s.serverId) : (s.syncId && window.KiwiLive && window.KiwiLive.saleIdFor ? String(window.KiwiLive.saleIdFor({ id: s.syncId }, merchantSlug()) || '') : ''); } catch (_) { return ''; } };   // le même id que le Z (bqZJournal)
       /* Ticket #0026 · registered under our own vertical id: the dispatcher
        * mounts with id='maison', so 'boutique' here starved our journal AND
        * clobbered the boutique provider on last-mounted-wins. */
@@ -3009,7 +3009,7 @@ import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsid
         return {
           ts: (s.at instanceof Date ? s.at : new Date(s.at)).getTime(),
           total: s.total,
-          ref: s.id,
+          ref: s.id, saleId: reprintSaleId(s),   // l'id serveur : pos-reprint.js fusionne sur lui, jamais sur un numéro court qu'il prendrait pour une table
           label: !head ? 'Vente'
             : (lines.length > 1 ? head.name + ' +' + (pieces - head.qty) + ' art.' : head.name),
           raw: s.methods,

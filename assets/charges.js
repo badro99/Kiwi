@@ -30,7 +30,8 @@
   const isEmptyDoc = (d) => {
     const n = E.normalize(d);
     return !n.lines.length && n.social.rate == null
-      && !Object.keys(n.commissions.methods).length && !Object.keys(n.commissions.channels).length;
+      && !Object.keys(n.commissions.methods).length && !Object.keys(n.commissions.channels).length
+      && !Object.keys(n.packaging.channels).length && !Object.keys(n.packaging.items).length;
   };
   const store = window.KiwiStore.define('charges', {
     cloud: 'charges',
@@ -82,6 +83,11 @@
        * chiffre pré-rempli : le taux du commerçant est celui de son relevé. */
       commCap: "Repère : depuis le 1er octobre 2026, Bank Al-Maghrib plafonne l'interchange des cartes marocaines à 0,50 % HT, et à 0,15 % pour le commerce de proximité. Votre taux total l'inclut, plus la marge de votre banque : reprenez celui de votre relevé.",
       commChannels: 'Plateformes de vente',
+      packT: 'Emballages',
+      packHelp: 'Ce que coûte l’emballage quand la commande sort : par commande (sac, carton de livraison) et par article (boîte à pizza, gobelet). Sur place : rien. Déduit tout seul de la marge.',
+      packOrder: 'Par commande', packItems: 'Par article qui sort', packNoItems: 'Les articles vendus à emporter ou en livraison apparaîtront ici.',
+      errPack: 'Entre 0 et 1 000 MAD.',
+      chan: { takeaway: 'À emporter', emporter: 'À emporter', delivery: 'Livraison', livraison: 'Livraison maison', counter: 'Comptoir', '': 'Sans canal' },
       save: 'Enregistrer',
       cancel: 'Annuler',
       saved: 'Charges enregistrées',
@@ -160,6 +166,11 @@
       commMethods: 'Payment methods',
       commCap: "For reference: since 1 October 2026, Bank Al-Maghrib caps interchange on Moroccan cards at 0.50 % excl. tax, and 0.15 % for local shops. Your total rate includes it plus your bank's margin: use the one on your statement.",
       commChannels: 'Sales platforms',
+      packT: 'Packaging',
+      packHelp: 'What packaging costs when the order leaves: per order (bag, delivery box) and per item (pizza box, cup). Dine-in: nothing. Taken off the margin automatically.',
+      packOrder: 'Per order', packItems: 'Per item that leaves', packNoItems: 'Items sold for takeaway or delivery will show here.',
+      errPack: 'Between 0 and 1,000 MAD.',
+      chan: { takeaway: 'Takeaway', emporter: 'Takeaway', delivery: 'Delivery', livraison: 'Own delivery', counter: 'Counter', '': 'No channel' },
       save: 'Save',
       cancel: 'Cancel',
       saved: 'Costs saved',
@@ -237,6 +248,11 @@
       commMethods: 'وسائل الدفع',
       commCap: 'للعلم: منذ 1 أكتوبر 2026، يحدد بنك المغرب سقف عمولة التبادل للبطاقات المغربية في 0,50 % دون احتساب الرسوم، و0,15 % لتجارة القرب. يشمل سعرك الإجمالي هذه العمولة وهامش بنكك: استعمل السعر المذكور في كشف حسابك.',
       commChannels: 'منصات البيع',
+      packT: 'التغليف',
+      packHelp: 'تكلفة التغليف حين يخرج الطلب: لكل طلب (كيس، علبة توصيل) ولكل منتج (علبة بيتزا، كوب). في المحل: لا شيء. تُخصم تلقائياً من الهامش.',
+      packOrder: 'لكل طلب', packItems: 'لكل منتج يخرج', packNoItems: 'ستظهر هنا المنتجات المبيعة للأخذ أو للتوصيل.',
+      errPack: 'بين 0 و1000 درهم.',
+      chan: { takeaway: 'للأخذ', emporter: 'للأخذ', delivery: 'التوصيل', livraison: 'التوصيل الخاص', counter: 'الكونطوار', '': 'دون قناة' },
       save: 'حفظ',
       cancel: 'إلغاء',
       saved: 'تم حفظ المصاريف',
@@ -527,7 +543,7 @@
       '.chg-rate label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
       '.chg-suf{position:relative;display:block;}',
       '.chg-suf i{position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);font-size:12.5px;color:var(--n-500);pointer-events:none;}',
-      '.chg-ed .chg-suf .kf-input{min-height:38px;text-align:end;padding-inline-end:28px;font-variant-numeric:tabular-nums;font-weight:600;}',
+      '.chg-ed .chg-suf .kf-input{min-height:38px;text-align:end;padding-inline-end:28px;font-variant-numeric:tabular-nums;font-weight:600;}.chg-ed .chg-suf-w .kf-input{padding-inline-end:46px;}',
       '.chg-sub-h{font-size:10.5px;font-family:var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--n-500);margin:4px 0 -4px;}',
       '.chg-ed .chg-cap{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--chg-tint2);}',
       '.chg-ed .chg-cap svg{width:16px;height:16px;fill:currentColor;color:var(--atlas);flex:none;margin-top:1px;}',
@@ -851,9 +867,19 @@
     /* Une nouvelle charge vaut depuis la première vente que Kiwi connaît :
      * le loyer ne date pas du jour où le patron l'a saisi. Il peut changer. */
     const startNew = firstSaleMonth(sales) || cur;
-    const seen = E.seenKeys((function () {
-      try { const C = window.KiwiCost; return C && C.ledger ? C.ledger(sales, {}).sales : []; } catch (_) { return []; }
-    })());
+    const L0 = (function () { try { const C = window.KiwiCost; return C && C.ledger ? C.ledger(sales, {}) : { sales: [], lines: [] }; } catch (_) { return { sales: [], lines: [] }; } })();
+    const seen = E.seenKeys(L0.sales);
+    /* Emballages : les canaux qui font sortir la commande, vus dans les ventes
+     * ou déjà réglés ; les articles partis par ces canaux, les plus vendus
+     * d'abord, et ceux déjà réglés. */
+    const packChannels = Array.from(new Set(L0.sales.map((x) => String(x.channel || '').toLowerCase()).filter((k) => E.leavesShop(k)).concat(Object.keys(d.packaging.channels))));
+    const packItems = (() => {
+      const by = new Map();
+      L0.sales.forEach((x) => { if (!E.leavesShop(x.channel)) return; L0.lines.slice(x.l0, x.l0 + x.ln).forEach((r) => { if (!r.itemId) return; const m = by.get(r.itemId) || { id: r.itemId, name: r.name || r.itemId, qty: 0 }; m.qty += Number(r.qty) || 0; by.set(r.itemId, m); }); });
+      Object.keys(d.packaging.items).forEach((id) => { if (!by.has(id)) by.set(id, { id, name: (L0.lines.find((r) => r.itemId === id) || {}).name || id, qty: -1 }); });
+      return Array.from(by.values()).sort((a, b) => b.qty - a.qty).slice(0, 40);
+    })();
+    const chanName = (k) => (Object.prototype.hasOwnProperty.call(c.chan, k) ? c.chan[k] : channelLabel(k));
     const methods = Array.from(new Set(['card'].concat(seen.methods, Object.keys(d.commissions.methods))));
     const channels = Array.from(new Set(seen.channels.concat(Object.keys(d.commissions.channels))));
 
@@ -901,6 +927,8 @@
     const rateVal = (map, k) => (map[k] == null ? '' : String(map[k]).replace('.', lang() === 'en' ? '.' : ','));
     const rateRow = (kind, key, label, val) => `<div class="chg-rate"><span class="chg-tile">${icon(kind === 'methods' ? (PAY_ICON[key] || 'payments') : 'storefront', 17)}</span><label for="chg-r-${kind}-${esc(key)}">${esc(label)}</label>
       <span class="chg-suf"><input class="kf-input" id="chg-r-${kind}-${esc(key)}" data-rate="${kind}" data-key="${esc(key)}" inputmode="decimal" value="${esc(val)}" placeholder="0" aria-describedby="chg-comm-help"><i aria-hidden="true">%</i></span></div>`;
+    const packRow = (kind, key, label, val, ico) => `<div class="chg-rate"><span class="chg-tile">${icon(ico, 17)}</span><label for="chg-p-${kind}-${esc(key)}">${esc(label)}</label>
+      <span class="chg-suf chg-suf-w"><input class="kf-input" id="chg-p-${kind}-${esc(key)}" data-pack="${kind}" data-key="${esc(key)}" inputmode="decimal" value="${esc(val == null ? '' : rateVal({ v: val }, 'v'))}" placeholder="0" aria-describedby="chg-pack-help"><i aria-hidden="true">MAD</i></span></div>`;
     const secHead = (ico, title, help, helpId) => `<div class="chg-sec-h"><span class="chg-tile">${icon(ico, 20)}</span><div><h4>${esc(title)}</h4>${help ? `<div class="kf-help"${helpId ? ` id="${helpId}"` : ''}>${esc(help)}</div>` : ''}</div></div>`;
     const body = `<div class="chg-ed" data-charges-editor>
       <div class="chg-sum" data-surface="inverse" aria-live="polite">
@@ -927,8 +955,15 @@
         <div class="chg-sub-h">${esc(c.commMethods)}</div>
         <div class="chg-rates">${methods.map((m) => rateRow('methods', m, methodLabel(m), rateVal(d.commissions.methods, m))).join('')}</div>
         <div class="kf-help chg-cap" data-chg-cap>${icon('info', 16)}<span>${esc(c.commCap)}</span></div>
-        ${channels.length ? `<div class="chg-sub-h">${esc(c.commChannels)}</div><div class="chg-rates">${channels.map((ch) => rateRow('channels', ch, channelLabel(ch), rateVal(d.commissions.channels, ch))).join('')}</div>` : ''}
+        ${channels.length ? `<div class="chg-sub-h">${esc(c.commChannels)}</div><div class="chg-rates">${channels.map((ch) => rateRow('channels', ch, chanName(ch), rateVal(d.commissions.channels, ch))).join('')}</div>` : ''}
         <div class="chg-err" data-err-rates hidden></div>
+      </section>
+      <section class="chg-sec" data-pack-sec>
+        ${secHead('inventory_2', c.packT, c.packHelp, 'chg-pack-help')}
+        ${packChannels.length ? `<div class="chg-sub-h">${esc(c.packOrder)}</div><div class="chg-rates">${packChannels.map((k) => packRow('channels', k, chanName(k), d.packaging.channels[k], 'local_shipping')).join('')}</div>` : ''}
+        <div class="chg-sub-h">${esc(c.packItems)}</div>
+        ${packItems.length ? `<div class="chg-rates">${packItems.map((it) => packRow('items', it.id, it.name, d.packaging.items[it.id], 'lunch_dining')).join('')}</div>` : `<div class="kf-help">${esc(c.packNoItems)}</div>`}
+        <div class="chg-err" data-err-pack hidden></div>
       </section>
     </div>`;
     const foot = `<button class="kb ghost" type="button" data-dismiss>${esc(c.cancel)}</button><button data-activation=write class="kb atlas" type="button" data-chg="save">${esc(c.save)}</button>`;
@@ -1000,12 +1035,13 @@
       }
     });
 
+    if (o.focus === 'packaging') { const sec = root.querySelector('[data-pack-sec]'); if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: 'start' }); }
     if (o.add && CATS.indexOf(o.add) >= 0) { const q = root.querySelector(`[data-chg="add"][data-cat="${o.add}"]`); if (q) q.click(); }
 
     function save() {
       capture();
       let bad = false;
-      root.querySelectorAll('[data-err],[data-err-social],[data-err-rates]').forEach((x) => { x.hidden = true; x.textContent = ''; });
+      root.querySelectorAll('[data-err],[data-err-social],[data-err-rates],[data-err-pack]').forEach((x) => { x.hidden = true; x.textContent = ''; });
       root.querySelectorAll('[aria-invalid]').forEach((x) => x.removeAttribute('aria-invalid'));
       const now = Date.now();
       const next = E.normalize(store.get());
@@ -1067,12 +1103,25 @@
         }
         commissions[kind][key] = Math.round(v * 100) / 100;
       });
+      /* Les emballages : un champ vidé retire le réglage, 0 le garde (« rien »). */
+      const packaging = { channels: Object.assign({}, next.packaging.channels), items: Object.assign({}, next.packaging.items) };
+      root.querySelectorAll('[data-pack]').forEach((el) => {
+        const kind = el.getAttribute('data-pack'), key = el.getAttribute('data-key');
+        const v = parseNum(el.value);
+        if (v == null) { delete packaging[kind][key]; return; }
+        if (isNaN(v) || v < 0 || v > E.MAX_PACK) {
+          bad = true; el.setAttribute('aria-invalid', 'true');
+          const box = root.querySelector('[data-err-pack]'); box.textContent = c.errPack; box.hidden = false;
+          return;
+        }
+        packaging[kind][key] = Math.round(v * 100) / 100;
+      });
       if (bad) {
         const first = root.querySelector('[aria-invalid="true"]');
         if (first) first.focus();
         return;
       }
-      const out = { v: 1, lines: Array.from(byId.values()), social: { rate: social == null ? null : Math.round(social * 100) / 100 }, commissions, updatedAt: now };
+      const out = { v: 1, lines: Array.from(byId.values()), social: { rate: social == null ? null : Math.round(social * 100) / 100 }, commissions, packaging, updatedAt: now };
       store.set(E.normalize(out));
       dr.close();
       try { window.Kiwi.toast(c.saved, { type: 'success', desc: c.savedDesc }); } catch (_) {}
@@ -1088,6 +1137,9 @@
   }
   if (!bind()) document.addEventListener('DOMContentLoaded', bind, { once: true });
 
+  /* La marge pas à pas des tuiles et du tiroir « Marge réelle » : le registre
+   * de KiwiCost, ce document (commissions, emballages), la TVA du commerce. */
+  try { window.KiwiCost.useCharges && window.KiwiCost.useCharges({ steps: (L) => E.steps(doc(), { L, netOf: (x) => window.KiwiCost.netOf(x) }) }); } catch (_) {}
   window.KiwiCharges = {
     doc, store, open, result, breakEven, monthly, configured, card, breakEvenCard, panel, daysFor, today, channelLabel,
     text: (k) => { const v = S()[k]; return typeof v === 'string' ? v : ''; },

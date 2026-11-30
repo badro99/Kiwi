@@ -42,6 +42,7 @@
 
   const REPORTS = [
     { id: 'summary', icon: 'bar_chart', t: () => L('Résumé', 'Summary', 'الملخص'), d: () => L('Brut, remises, remboursements, net, TVA, coût et marge', 'Gross, discounts, refunds, net, VAT, cost and margin', 'الإجمالي، التخفيضات، المرجوعات، الصافي، الضريبة، التكلفة والهامش') },
+    { id: 'margin', icon: 'calculate', t: () => L('Marge réelle', 'Real margin', 'الهامش الحقيقي'), d: () => L('Ventes HT, marchandises, emballages, commissions : le calcul pas à pas', 'Sales excl. VAT, goods, packaging, commissions: the calculation step by step', 'المبيعات دون ضريبة، البضائع، التغليف، العمولات: الحساب خطوة بخطوة') },
     { id: 'products', icon: 'inventory_2', t: () => L('Produits', 'Products', 'المنتجات'), d: () => L('Ce qui se vend, ce qui recule, la marge de chacun', 'What sells, what slips, each one’s margin', 'ما يُباع، ما يتراجع، وهامش كل منتج') },
     { id: 'categories', icon: 'category', t: () => L('Rayons', 'Categories', 'الأقسام'), d: () => L('Le poids de chaque rayon dans les ventes', 'Each category’s weight in sales', 'وزن كل قسم في المبيعات') },
     { id: 'staff', icon: 'groups', t: () => L('Équipe', 'Team', 'الفريق'), d: () => L('Ventes, panier, remises, remboursements, pourboires par vendeur', 'Sales, basket, discounts, refunds, tips per seller', 'المبيعات، السلة، التخفيضات، المرجوعات والبقشيش لكل بائع') },
@@ -127,6 +128,7 @@
     const W = V();
     switch (d.report) {
       case 'summary': return W.summary(d);
+      case 'margin': return W.margin(d);
       case 'products': return W.ranking(d, 'products');
       case 'categories': return W.ranking(d, 'categories');
       case 'staff': return W.staff(d);

@@ -27,6 +27,11 @@
     '.k-kp--flush .k-kp__k{height:64px;border-radius:0;background-color:transparent;box-shadow:inset -1px -1px 0 var(--k-line)}',
     '.k-kp--flush .k-kp__k:nth-child(3n){box-shadow:inset 0 -1px 0 var(--k-line)}',
     '.k-kp--short .k-kp__k{height:56px}',
+    /* A phone held sideways (390 tall, 2026-11-30): four rows of 72 and the
+       button under them ran past the screen, so the opening float could not
+       be confirmed. Keys stay a full 44 touch target there. A short desktop
+       window (1280 × 500) keeps its 56 (tools/pay-height-test.mjs). */
+    '@media (orientation:landscape) and (max-height:500px) and (max-device-width:500px),(orientation:landscape) and (max-height:500px) and (max-device-height:500px){.k-kp{row-gap:6px}.k-kp__k,.k-kp--flush .k-kp__k,.k-kp--short .k-kp__k{height:44px}}',
     '.k-kp__next{display:inline-flex;align-items:center;gap:4px;color:var(--k-accent-ink);font-weight:var(--k-fw-body-strong)}'
   ].join('\n');
 

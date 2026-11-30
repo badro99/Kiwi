@@ -1,0 +1,362 @@
+/* Kiwi · assets/caisse-phone.js · the till held in one hand (Design 2027).
+ *
+ * What a phone needs and a tablet does not (phone audit, 2026-11-30,
+ * restaurant and boutique on a 390 x 844 iPhone): the paid moment (1), the
+ * bill folding back (2), the tables as cards (3), the browser's native feel
+ * (4: press response, sheets pulled down, the bill bar flicked, no sticky
+ * hover) and the typed field kept above the keyboard. The first two:
+ *
+ *  1. The paid moment. After « Valider » the sale vanished under four toasts
+ *     (restaurant) or without a word (boutique): nothing said it was done.
+ *     The native app already draws a check, the amount and « Encaissé » on
+ *     kiwi:sale-paid (app/src/native-feel.js §5); the browser on a phone now
+ *     draws the same one. In the app this stays silent, the app draws it.
+ *
+ *  2. The bill sheet folds back. On a phone the bill is a sheet over the
+ *     menu. Once the sale is paid, or the order it showed has closed (sent
+ *     to the kitchen from a table, another mode chosen), it stayed open and
+ *     empty over the floor plan, with nothing to close it but its own bar.
+ *
+ * Reads only: the phone line (the tab capsule's, assets/kit/till-frame.js),
+ * body.ticket-open, body[data-mode], #rp-active[hidden], kiwi:sale-paid. It
+ * records nothing, prints nothing and calls no server. */
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || !window.document) return;
+  var doc = window.document;
+  var Q = '(max-width: 767.98px), (orientation: landscape) and (max-width: 1024px) and (max-height: 600px) and (max-device-width: 500px), (orientation: landscape) and (max-width: 1024px) and (max-height: 600px) and (max-device-height: 500px)';
+  var mq = null;
+  try { mq = window.matchMedia ? window.matchMedia(Q) : null; } catch (_) { mq = null; }
+  function phone() { return !!(mq && mq.matches); }
+  function inApp() {
+    try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (_) { return false; }
+  }
+
+  /* 1 · The paid moment (same box and classes as the app's). */
+  var paidTimer = null;
+  function paidLabel() {
+    var lang = String(doc.documentElement.lang || 'fr');
+    return lang.indexOf('ar') === 0 ? 'تم الدفع' : lang.indexOf('en') === 0 ? 'Paid' : 'Encaissé';
+  }
+  function paidMoment(total) {
+    var box = doc.querySelector('.kiwi-paid');
+    if (!box) {
+      box = doc.createElement('div');
+      box.className = 'kiwi-paid';
+      box.setAttribute('role', 'status');
+      box.setAttribute('aria-live', 'polite');
+      box.innerHTML = '<span class="kiwi-paid-check" aria-hidden="true"><i></i></span><b class="kiwi-paid-amount"></b><span class="kiwi-paid-label"></span>';
+      doc.body.appendChild(box);
+    }
+    var amount;
+    try { amount = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(total); }
+    catch (_) { amount = total.toFixed(2); }
+    box.querySelector('.kiwi-paid-amount').textContent = amount + ' MAD';
+    box.querySelector('.kiwi-paid-label').textContent = paidLabel();
+    box.classList.remove('is-in', 'is-out');
+    void box.offsetWidth;
+    box.classList.add('is-in');
+    clearTimeout(paidTimer);
+    paidTimer = setTimeout(function () { box.classList.remove('is-in'); box.classList.add('is-out'); }, 1100);
+  }
+
+  /* 2 · The bill sheet folds back. */
+  function foldSheet() {
+    if (phone() && doc.body && doc.body.classList.contains('ticket-open')) doc.body.classList.remove('ticket-open');
+  }
+
+  window.addEventListener('kiwi:sale-paid', function (event) {
+    if (!phone()) return;
+    var detail = (event && event.detail) || {};
+    var total = Number(detail.total);
+    if (total > 0 && doc.body && !inApp()) paidMoment(total);
+    setTimeout(foldSheet, 250);
+  });
+
+  function watch() {
+    if (!doc.body || typeof MutationObserver === 'undefined') return;
+    var mode = doc.body.getAttribute('data-mode');
+    new MutationObserver(function () {
+      var now = doc.body.getAttribute('data-mode');
+      if (now !== mode) { mode = now; foldSheet(); }
+    }).observe(doc.body, { attributes: true, attributeFilter: ['data-mode'] });
+    var active = doc.getElementById('rp-active');
+    if (active) {
+      new MutationObserver(function () { if (active.hidden) foldSheet(); })
+        .observe(active, { attributes: true, attributeFilter: ['hidden'] });
+    }
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', watch); else watch();
+
+  /* The field being typed in stays above the keyboard. Android resizes the
+     page once the keyboard is up, after the focus; bring the field back
+     into view then (caisse-phone.css hides the bars meanwhile). */
+  doc.addEventListener('focusin', function (event) {
+    var el = event.target;
+    if (!phone() || !el || !el.matches || !el.matches('input, textarea') || el.closest('.rightpanel, .modal')) return;
+    setTimeout(function () {
+      if (doc.activeElement === el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 350);
+  });
+
+  /* 4 · Native feel in the browser (owner 2026-11-30: « make sure it feels
+     phone native »). The app layer (app/src/native-feel.js) only runs in
+     the iOS/Android app; a phone's browser got neither of these:
+       · touch-down response: a control answers the instant a finger lands
+         (scale .97, .985 on large ones) and springs back, through the Web
+         Animations API on `scale`, so no element's own transform is touched;
+       · a dialog pulled down by its top closes, as a native sheet does. It
+         goes through a tap on the backdrop, the till's own dismiss path, so
+         a dialog that refuses that (data-veil-owner) springs back instead. */
+  if (!inApp()) {
+    var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var EASE = 'cubic-bezier(.2,.8,.2,1)';
+    var PRESSABLE = 'button,[role="button"],[role="tab"],[data-action],a[href],summary,label[for]';
+    var held = null, px = 0, py = 0;
+    var pressOut = function () {
+      if (!held) return;
+      var h = held; held = null;
+      var from = h.s;
+      try { var now = parseFloat(getComputedStyle(h.el).scale); if (now > 0) from = now; } catch (_) {}
+      h.anim.cancel();
+      if (from < 1) h.el.animate([{ scale: String(from) }, { scale: '1' }], { duration: reduce && reduce.matches ? 120 : 220, easing: EASE });
+    };
+    doc.addEventListener('pointerdown', function (event) {
+      if (!phone() || event.pointerType === 'mouse') return;
+      var el = event.target && event.target.closest ? event.target.closest(PRESSABLE) : null;
+      if (!el || typeof el.animate !== 'function' || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+      var r = el.getBoundingClientRect(), area = r.width * r.height;
+      if (!area || area > window.innerWidth * window.innerHeight * 0.4) return;
+      var s = r.height > 96 || r.width > window.innerWidth * 0.7 ? 0.985 : 0.97;
+      px = event.clientX; py = event.clientY;
+      held = { el: el, s: s, anim: el.animate([{ scale: '1' }, { scale: String(s) }], { duration: 90, easing: EASE, fill: 'forwards' }) };
+    }, { passive: true, capture: true });
+    doc.addEventListener('pointermove', function (event) {
+      if (held && Math.abs(event.clientX - px) + Math.abs(event.clientY - py) > 10) pressOut();
+    }, { passive: true, capture: true });
+    ['pointerup', 'pointercancel', 'dragstart'].forEach(function (type) { doc.addEventListener(type, pressOut, { passive: true, capture: true }); });
+
+    var drag = null;
+    doc.addEventListener('touchstart', function (event) {
+      if (!phone() || event.touches.length !== 1) return;
+      var t = event.target, modal = t && t.closest ? t.closest('.modal-veil.is-open .modal') : null;
+      if (!modal || modal.scrollTop > 0 || t.closest('input, textarea, select, [contenteditable="true"], .k-kp, [data-k-pad]')) return;
+      drag = { modal: modal, veil: modal.closest('.modal-veil'), y: event.touches[0].clientY, x: event.touches[0].clientX, t: Date.now(), dy: 0, live: false };
+    }, { passive: true });
+    doc.addEventListener('touchmove', function (event) {
+      if (!drag) return;
+      var dy = event.touches[0].clientY - drag.y, dx = event.touches[0].clientX - drag.x;
+      if (!drag.live) {
+        if (Math.abs(dx) > Math.abs(dy) || dy < 8 || drag.modal.scrollTop > 0) { if (dy < -8 || Math.abs(dx) > 8) drag = null; return; }
+        drag.live = true;
+        drag.modal.classList.add('kq-dragging');
+      }
+      drag.dy = Math.max(0, dy);
+      drag.modal.style.transform = 'translateY(' + drag.dy + 'px)';
+      if (event.cancelable) event.preventDefault();
+    }, { passive: false });
+    doc.addEventListener('touchend', function () {
+      if (!drag) return;
+      var d = drag; drag = null;
+      if (!d.live) return;
+      var m = d.modal, fast = d.dy > 40 && d.dy / Math.max(1, Date.now() - d.t) > 0.5;
+      m.classList.remove('kq-dragging');
+      m.classList.add('kq-settle');
+      var settle = function () { m.style.transform = ''; setTimeout(function () { m.classList.remove('kq-settle'); }, 340); };
+      if (d.dy > Math.min(140, m.offsetHeight * 0.3) || fast) {
+        m.style.transform = 'translateY(' + m.offsetHeight + 'px)';
+        setTimeout(function () {
+          try { d.veil.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); } catch (_) {}
+          setTimeout(function () { if (d.veil.classList.contains('is-open')) settle(); else { m.style.transform = ''; m.classList.remove('kq-settle'); } }, 60);
+        }, 200);
+      } else settle();
+    }, { passive: true });
+
+    /* The bill's bar follows a flick like a native sheet: up opens the bill
+       (restaurant #rp-peek, boutique and Maison .vx-peek), down closes it.
+       It goes through the bar's own tap, so nothing else changes. */
+    var flick = null;
+    doc.addEventListener('touchstart', function (event) {
+      var bar = event.target && event.target.closest ? event.target.closest('#rp-peek, .vx-peek') : null;
+      flick = phone() && bar && event.touches.length === 1 ? { bar: bar, y: event.touches[0].clientY, x: event.touches[0].clientX } : null;
+    }, { passive: true });
+    doc.addEventListener('touchend', function (event) {
+      if (!flick) return;
+      var f = flick; flick = null;
+      var t = event.changedTouches && event.changedTouches[0];
+      if (!t) return;
+      var dy = t.clientY - f.y, dx = t.clientX - f.x;
+      if (Math.abs(dy) < 40 || Math.abs(dx) > Math.abs(dy)) return;
+      var root = f.bar.closest('.vx-root');
+      var open = root ? root.classList.contains('vx-ticket-open') : doc.body.classList.contains('ticket-open');
+      if ((dy < 0 && !open) || (dy > 0 && open)) f.bar.click();
+    }, { passive: true });
+
+    /* Sticky hover: iOS keeps :hover on whatever was tapped last, so a
+       button stays lit after the finger has gone. On a touch-only phone the
+       :hover selectors leave every stylesheet, injected ones included (the
+       app does the same, app/src/native-feel.js §2). */
+    var touchOnly = !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
+    if (touchOnly && phone()) {
+      var seen = typeof WeakSet === 'function' ? new WeakSet() : null;
+      var split = function (text) {
+        var out = [], depth = 0, start = 0;
+        for (var i = 0; i < text.length; i++) {
+          var c = text.charAt(i);
+          if (c === '(' || c === '[') depth++; else if (c === ')' || c === ']') depth--;
+          else if (c === ',' && depth === 0) { out.push(text.slice(start, i)); start = i + 1; }
+        }
+        out.push(text.slice(start));
+        return out;
+      };
+      var strip = function (list) {
+        var rules;
+        try { rules = list.cssRules; } catch (_) { return; }
+        if (!rules) return;
+        for (var i = rules.length - 1; i >= 0; i--) {
+          var rule = rules[i];
+          if (rule.media && /hover\s*:\s*hover|pointer\s*:\s*fine/.test(rule.media.mediaText || '')) continue;
+          if (typeof rule.selectorText === 'string' && rule.selectorText.indexOf(':hover') >= 0) {
+            var keep = split(rule.selectorText.replace(/:not\(\s*:hover\s*\)/g, '')).filter(function (sel) { return sel.indexOf(':hover') < 0 && sel.trim(); });
+            try { if (!keep.length) { list.deleteRule(i); continue; } rule.selectorText = keep.join(','); } catch (_) {}
+          }
+          if (rule.cssRules && rule.cssRules.length) strip(rule);
+        }
+      };
+      var stripAll = function () {
+        for (var i = 0; i < doc.styleSheets.length; i++) {
+          var sheet = doc.styleSheets[i];
+          if (seen) { if (seen.has(sheet)) continue; seen.add(sheet); }
+          strip(sheet);
+        }
+      };
+      var queued = false, count = -1;
+      var queue = function () { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; stripAll(); }); };
+      new MutationObserver(function () { if (doc.styleSheets.length !== count) { count = doc.styleSheets.length; queue(); } })
+        .observe(doc.documentElement, { childList: true, subtree: true });
+      doc.addEventListener('load', function (event) {
+        var n = event.target;
+        if (n && n.nodeName === 'LINK' && seen && n.sheet) seen.delete(n.sheet);
+        queue();
+      }, true);
+      if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', stripAll); else stripAll();
+      window.addEventListener('load', stripAll);
+    }
+  }
+
+  /* 3 · The tables as cards (owner, 2026-11-30: « plan de salle might have
+     to retire on the phone »). A 640-wide room in a 390-wide screen meant
+     panning to find a table, with numbers and status lights too small to
+     read in a rush. On a phone the room gives way to a grid of cards, every
+     floor and zone in one scroll. The plan stays the source: each card reads
+     its table's number, status and covers from the plan the till painted
+     (.cplan-tbl / .tbl-cell, caisse-app.js TBL_SEL), and a tap clicks that
+     very table, so opening a table, the server sections and every guard run
+     exactly as on the plan. Tablets keep the plan. */
+  var STATUS = {
+    'khawya': ['free', 'Libre'], 'a-commander': ['order', 'À commander'], 'ka-yaklo': ['busy', 'En cours'],
+    'bgha-ykhlass': ['bill', 'Addition'], 'khlass': ['done', 'Réglée']
+  };
+  var TBL = '.cplan-tbl[data-table], .tbl-cell[data-table]';
+  function tr(s) { try { return window.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s; } catch (_) { return s; } }
+  function zoneTitle(layer) {
+    /* The room's own caption (« Café Atlas · salle »), a child of the room
+       box beside the drawn plan, never a fixture label inside it. */
+    var room = layer.closest('.plan-room, .plan-zone-terrasse');
+    var cap = room && [].find.call(room.children, function (c) {
+      return !c.matches('[data-zone], .cplan-room') && !c.querySelector('[data-zone], [data-table]') && /\S/.test(c.textContent || '');
+    });
+    var text = ((cap && cap.textContent) || '').replace(/\s+/g, ' ').trim();
+    if (!text) { text = layer.getAttribute('data-zone') || ''; text = text.charAt(0).toUpperCase() + text.slice(1); }
+    return text;
+  }
+  function tableSig(view) {
+    return [].map.call(view.querySelectorAll(TBL), function (t) {
+      var stEl = t.hasAttribute('data-status') ? t : t.querySelector('[data-status]');
+      var st = stEl ? stEl.getAttribute('data-status') : '';
+      return t.dataset.table + ':' + st + ':' + (t.getAttribute('aria-label') || '') + ':' + (t.textContent || '').replace(/\s+/g, '');
+    }).join('|');
+  }
+  var lastSig = '';
+  function paintTables() {
+    var view = doc.querySelector('.view-salle');
+    if (!view) return;
+    var box = view.querySelector(':scope > .kq-tables');
+    if (!box) {
+      box = doc.createElement('div');
+      box.className = 'kq-tables';
+      view.insertBefore(box, view.firstChild);
+      box.addEventListener('click', function (e) {
+        var card = e.target.closest && e.target.closest('.kq-table');
+        if (!card) return;
+        var id = card.getAttribute('data-for');
+        var real = [].find.call(view.querySelectorAll(TBL), function (t) { return t.dataset.table === id; });
+        if (real) real.click();
+      });
+    }
+    var sig = tableSig(view);
+    if (sig === lastSig && box.childNodes.length) return;
+    lastSig = sig;
+    var groups = [], seen = {};
+    [].forEach.call(view.querySelectorAll('.plan-canvas'), function (canvas) {
+      var layers = canvas.querySelectorAll('[data-zone]');
+      var parts = layers.length ? [].slice.call(layers) : [canvas];
+      parts.forEach(function (layer) {
+        var cells = [].filter.call(layer.querySelectorAll(TBL), function (t) { return !seen[t.dataset.table]; });
+        if (!cells.length) return;
+        cells.forEach(function (t) { seen[t.dataset.table] = 1; });
+        groups.push({ title: layer === canvas ? '' : zoneTitle(layer), cells: cells });
+      });
+    });
+    box.textContent = '';
+    groups.forEach(function (g) {
+      if (g.title) {
+        var h = doc.createElement('h3');
+        h.className = 'kq-tables-h';
+        h.textContent = g.title;
+        box.appendChild(h);
+      }
+      var grid = doc.createElement('div');
+      grid.className = 'kq-tables-grid';
+      g.cells.forEach(function (t) {
+        var stEl = t.hasAttribute('data-status') ? t : t.querySelector('[data-status]');
+        var st = STATUS[(stEl && stEl.getAttribute('data-status')) || 'khawya'] || STATUS.khawya;
+        var aria = t.getAttribute('aria-label') || '';
+        var covers = (aria.match(/(\d+)\s*\S*$/) || (t.textContent || '').match(/(\d+)\s*p\b/) || [])[1] || '';
+        var server = t.querySelector('.tbl-server, [class*="server"]');
+        var card = doc.createElement('button');
+        card.type = 'button';
+        card.className = 'kq-table is-' + st[0];
+        card.setAttribute('data-for', t.dataset.table);
+        card.setAttribute('aria-label', aria || (tr('Table') + ' ' + t.dataset.table));
+        var num = doc.createElement('span'); num.className = 'kq-table-num'; num.textContent = t.dataset.table;
+        var stx = doc.createElement('span'); stx.className = 'kq-table-st'; stx.textContent = tr(st[1]);
+        var meta = doc.createElement('span'); meta.className = 'kq-table-meta';
+        meta.textContent = (covers ? covers + 'p' : '') + (server && server.textContent.trim() ? ' · ' + server.textContent.trim() : '');
+        card.append(num, stx, meta);
+        if (t.querySelector('.urgent-dot, .cplan-order')) card.classList.add('has-call');
+        grid.appendChild(card);
+      });
+      box.appendChild(grid);
+    });
+  }
+  var paintQueued = false;
+  function queuePaint() {
+    if (paintQueued) return;
+    paintQueued = true;
+    requestAnimationFrame(function () { paintQueued = false; if (phone()) paintTables(); });
+  }
+  function watchTables() {
+    var view = doc.querySelector('.view-salle');
+    if (!view || typeof MutationObserver === 'undefined') return;
+    new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        var n = muts[i].target;
+        if (!(n.closest && n.closest('.kq-tables'))) { queuePaint(); return; }
+      }
+    }).observe(view, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-status', 'aria-label', 'class'] });
+    if (mq && mq.addEventListener) mq.addEventListener('change', queuePaint);
+    queuePaint();
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', watchTables); else watchTables();
+})();

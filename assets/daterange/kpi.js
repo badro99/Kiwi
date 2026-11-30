@@ -222,8 +222,14 @@ function renderKpiBand() {
         return { rev: s.revenue / Math.max(1, days.size), tx: s.count / Math.max(1, days.size) };
       };
       data.deltaOverride = { revPerDay: __state.realDeltaPct(rng, (s) => s.rev, undefined, perDay), txPerDay: __state.realDeltaPct(rng, (s) => s.tx, undefined, perDay) };
-      const gp = w.revenue > 0 ? __state.realGrossProfit(wFrom, wTo) : null;
-      if (gp && gp.marginPct != null && gp.revenueCosted > 0) {
+      /* La marge réelle (le patron, 30 nov. 2026) : ventes HT − marchandises −
+       * emballages − commissions, KiwiChargesEngine.steps, le même calcul que
+       * le tiroir « Marge réelle » qui la détaille. Bénéfice brut en est le
+       * montant, Coût matière la marchandise : HT tous les trois. Avant, le
+       * bénéfice était le CA TTC × la marge HT, TVA comprise. */
+      const steps = (f, to) => __state.realGrossProfit(f, to);
+      const st = w.revenue > 0 ? steps(wFrom, wTo) : null;
+      if (st && st.pct != null) {
         /* Les comparaisons des tuiles qui DÉRIVENT de la marge et du CA (30 nov.
          * 2026). Elles n'en avaient aucune : « Bénéfice brut » restait sans ligne
          * sous des voisines qui en avaient une, et le sélecteur l'écrivait
@@ -231,11 +237,13 @@ function renderKpiBand() {
          * CA de la fenêtre × SA marge mesurée ; la marge, en points. CA/jour et
          * ventes/jour se comparent par jour d'ouverture (une semaine de trois
          * jours ouverts contre une de six ne se lit pas sur le total). */
-        const margin = (f, to) => { const g = __state.realGrossProfit(f, to); return g && g.revenueCosted > 0 && g.marginPct != null ? g.marginPct : null; };
-        const book = (f, to) => { const m = margin(f, to), s = __state.realWindowStats(f, to); return { m, profit: m == null ? 0 : s.revenue * m / 100, cogs: m == null ? 0 : s.revenue * (1 - m / 100) }; };
+        const book = (f, to) => { const x = steps(f, to), ok = x && x.pct != null; return { m: ok ? x.pct : null, profit: ok ? x.margin : 0, cogs: ok ? x.goods.total : 0 }; };
         data.deltaOverride.profit = __state.realDeltaPct(rng, (s) => s.profit, undefined, book);
         data.deltaOverride.cogs = __state.realDeltaPct(rng, (s) => s.cogs, undefined, book);
-        data.marge = { value: gp.marginPct, unit: '%', fmt: 'pct1', delta: __state.realDeltaPct(rng, (s) => s.m, undefined, book, true), costedPct: gp.pctCosted };
+        const note = st.estimated ? ({ en: `Estimate · cost known on ${Math.round(st.costedPct)} % of sales`, ar: `تقدير · التكلفة معروفة لـ ${Math.round(st.costedPct)} % من المبيعات` }[__state.getLang()] || `Estimation · coût connu sur ${Math.round(st.costedPct)} % des ventes`) : '';
+        data.marge = { value: st.pct, unit: '%', fmt: 'pct1', delta: __state.realDeltaPct(rng, (s) => s.m, undefined, book, true), costedPct: st.costedPct };
+        data.profit = { value: st.margin, unit: 'MAD', fmt: 'int', delta: data.deltaOverride.profit, note };
+        data.cogs = { value: st.goods.total, unit: 'MAD', fmt: 'int', delta: data.deltaOverride.cogs, note };
       } else {
         /* Rien de chiffré ⇒ le tiret, sur les TROIS tuiles. Un zéro se lirait
          * « vous ne gagnez rien », ce qui est une affirmation, et fausse. Le
