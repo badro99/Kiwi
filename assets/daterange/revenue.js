@@ -771,7 +771,13 @@ function realRevSeries(range) {
       const days = Math.max(1, Math.round((Date.parse(endDay + 'T00:00:00Z') - Date.parse(startDay + 'T00:00:00Z')) / 864e5) + 1);
       rev = dailyTotals(list, start, days);
       const previousStart = __state.merchantDayBounds(__state.addMerchantDays(startDay, -days), __state.activeMerchantSlug()).from;
-      prev = dailyTotals(list, previousStart, days);
+      /* Une plage vivante (« 7 jours » jusqu'à maintenant) se compare à la
+       * période d'avant arrêtée au MÊME point, comme les tuiles et la carte
+       * Objectif (realDeltaPct). Le 30 nov. 2026 à 12 h, le badge disait
+       * « −73 % » (semaine d'avant entière, 5 008 MAD) et les tuiles « −71,9 % »
+       * (arrêtée au dimanche 12 h, 4 808 MAD) : deux réponses à une question. */
+      const cut = end >= Date.now() ? previousStart + (end - start) : Infinity;
+      prev = dailyTotals(cut === Infinity ? list : list.filter((e) => (+e.ts || 0) < cut), previousStart, days);
       dayKeys = [];
       for (let i = 0; i < days; i++) { dayKeys.push(__state.addMerchantDays(startDay, i)); const d = new Date(Date.parse(dayKeys[i] + 'T12:00:00Z')); xLabels.push(__state.DAY_ABBR[d.getUTCDay()] + ' ' + d.getUTCDate()); }
       const step = Math.max(1, Math.round(days / 6));

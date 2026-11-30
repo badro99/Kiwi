@@ -254,7 +254,7 @@
     openKpiCustomizer: { get: () => openKpiCustomizer },
   }));
   let partFunctions = null, partLoading = null;
-  const partUrl = 'assets/daterange/renderers.js?v=55';
+  const partUrl = 'assets/daterange/renderers.js?v=58';
   function installPart() {
     if (!partFunctions && window.__kiwiDateRangeParts) partFunctions = window.__kiwiDateRangeParts(partState);
     return partFunctions;
@@ -492,41 +492,41 @@
 
   const DELTA_LABELS = {
     fr: {
-      aujourdhui:   { hier: 'VS HIER', semaine: 'VS SEMAINE', mois: 'VS MOIS DERNIER' },
-      hier:         { hier: 'VS AVANT-HIER', semaine: 'VS SEMAINE', mois: 'VS MOIS' },
-      septJours:    { semaine: 'VS 7 JOURS PRÉCÉDENTS', mois: 'VS MOIS' },
+      aujourdhui:   { hier: 'VS HIER', semaine: 'VS SEMAINE', mois: 'VS IL Y A 4 SEMAINES' }, // `mois` : la même fenêtre 28 jours plus tôt (hero.js), pas le mois
+      hier:         { hier: 'VS AVANT-HIER', semaine: 'VS SEMAINE', mois: 'VS IL Y A 4 SEMAINES' },
+      septJours:    { semaine: 'VS 7 JOURS PRÉCÉDENTS', mois: 'VS IL Y A 4 SEMAINES' },
       trenteJours:  { mois: 'VS 30 JOURS PRÉCÉDENTS' },
       moisDernier:  { mois: 'VS MOIS PRÉC.' },
       trimestre:    { mois: 'VS TRIMESTRE PRÉC.' },
       annee:        { mois: 'VS ANNÉE PRÉC.' },
-      personnalise: { hier: 'VS HIER', semaine: 'VS SEMAINE', mois: 'VS MOIS DERNIER' },
+      personnalise: { hier: 'VS PÉRIODE PRÉC.', semaine: 'VS SEMAINE', mois: 'VS IL Y A 4 SEMAINES' },
     },
     en: {
-      aujourdhui:   { hier: 'VS YESTERDAY', semaine: 'VS WEEK', mois: 'VS LAST MONTH' },
-      hier:         { hier: 'VS DAY BEFORE', semaine: 'VS WEEK', mois: 'VS MONTH' },
-      septJours:    { semaine: 'VS PREVIOUS 7 DAYS', mois: 'VS MONTH' },
+      aujourdhui:   { hier: 'VS YESTERDAY', semaine: 'VS WEEK', mois: 'VS 4 WEEKS AGO' },
+      hier:         { hier: 'VS DAY BEFORE', semaine: 'VS WEEK', mois: 'VS 4 WEEKS AGO' },
+      septJours:    { semaine: 'VS PREVIOUS 7 DAYS', mois: 'VS 4 WEEKS AGO' },
       trenteJours:  { mois: 'VS PREVIOUS 30 DAYS' },
       moisDernier:  { mois: 'VS PREV. MONTH' },
       trimestre:    { mois: 'VS PREV. QUARTER' },
       annee:        { mois: 'VS PREV. YEAR' },
-      personnalise: { hier: 'VS YESTERDAY', semaine: 'VS WEEK', mois: 'VS LAST MONTH' },
+      personnalise: { hier: 'VS PREV. PERIOD', semaine: 'VS WEEK', mois: 'VS 4 WEEKS AGO' },
     },
     ar: {
-      aujourdhui:   { hier: 'مقابل أمس', semaine: 'مقابل الأسبوع', mois: 'مقابل الشهر الماضي' },
-      hier:         { hier: 'مقابل أول أمس', semaine: 'مقابل الأسبوع', mois: 'مقابل الشهر' },
-      septJours:    { semaine: 'مقابل 7 أيام السابقة', mois: 'مقابل الشهر' },
+      aujourdhui:   { hier: 'مقابل أمس', semaine: 'مقابل الأسبوع', mois: 'مقابل قبل 4 أسابيع' },
+      hier:         { hier: 'مقابل أول أمس', semaine: 'مقابل الأسبوع', mois: 'مقابل قبل 4 أسابيع' },
+      septJours:    { semaine: 'مقابل 7 أيام السابقة', mois: 'مقابل قبل 4 أسابيع' },
       trenteJours:  { mois: 'مقابل 30 يومًا السابقة' },
       moisDernier:  { mois: 'مقابل الشهر السابق' },
       trimestre:    { mois: 'مقابل الربع السابق' },
       annee:        { mois: 'مقابل السنة السابقة' },
-      personnalise: { hier: 'مقابل أمس', semaine: 'مقابل الأسبوع', mois: 'مقابل الشهر الماضي' },
+      personnalise: { hier: 'مقابل الفترة السابقة', semaine: 'مقابل الأسبوع', mois: 'مقابل قبل 4 أسابيع' },
     },
   };
 
   const KPI_DELTA_SUFFIX = {
-    fr: { aujourdhui: 'vs hier', hier: 'vs avant-hier', septJours: 'vs 7 jours préc.', trenteJours: 'vs 30 jours préc.', moisDernier: 'vs mois préc.', trimestre: 'vs trimestre préc.', annee: 'vs année préc.', personnalise: 'vs hier' },
+    fr: { aujourdhui: 'vs hier', hier: 'vs avant-hier', septJours: 'vs 7 jours préc.', trenteJours: 'vs 30 jours préc.', moisDernier: 'vs mois préc.', trimestre: 'vs trimestre préc.', annee: 'vs année préc.', personnalise: 'vs période préc.' },
     en: { aujourdhui: 'vs yesterday', hier: 'vs day before', septJours: 'vs previous 7 days', trenteJours: 'vs previous 30 days', moisDernier: 'vs previous month', trimestre: 'vs previous quarter', annee: 'vs previous year', personnalise: 'vs previous period' },
-    ar: { aujourdhui: 'مقابل أمس', hier: 'مقابل أول أمس', septJours: 'مقابل 7 أيام السابقة', trenteJours: 'مقابل 30 يومًا السابقة', moisDernier: 'مقابل الشهر السابق', trimestre: 'مقابل الربع السابق', annee: 'مقابل السنة السابقة', personnalise: 'مقابل أمس' },
+    ar: { aujourdhui: 'مقابل أمس', hier: 'مقابل أول أمس', septJours: 'مقابل 7 أيام السابقة', trenteJours: 'مقابل 30 يومًا السابقة', moisDernier: 'مقابل الشهر السابق', trimestre: 'مقابل الربع السابق', annee: 'مقابل السنة السابقة', personnalise: 'مقابل الفترة السابقة' },
   };
 
   // Caption shown under the chart title when "Comparer" is on, by selected range.

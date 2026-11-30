@@ -153,8 +153,11 @@ ok('les journées décalées ne soustraient plus 24 heures',
 ok('« tauxRetour » = (remboursé + crédité en avoir) ÷ vendu sur la période, en valeur',
   /const returned = w\.refunds \+ creditStats\(wFrom, wTo\)\.credited;/.test(SRC)
   && /tauxRetour: data\.tauxRetour \? \((?:creditStale \? [^\n]*?: )?!Number\.isFinite\(returned\) \? [^\n]+ : w\.gross > 0\s*\?[^\n]*value: Math\.round\(\(returned \/ w\.gross\) \* 1000\) \/ 10, unit: '%'/.test(SRC));
-ok('« tauxRetour » compare le même taux à la période précédente',
-  /realDeltaPct\(rng, \(s\) => \(s\.gross \? \(\(s\.refunds \+ s\.credited\) \/ s\.gross\) \* 100 : 0\), undefined, creditStats\)/.test(SRC));
+/* Un taux se compare en POINTS (30 nov. 2026 : « +487,1 % » sur un taux de
+   retour passé de 9,6 % à 56,3 % ; il fallait lire « +46,7 pts »). Une période
+   précédente sans vente n'a pas de taux : null, pas une base à 0. */
+ok('« tauxRetour » compare le même taux à la période précédente, en points',
+  /realDeltaPct\(rng, \(s\) => \(s\.gross \? \(\(s\.refunds \+ s\.credited\) \/ s\.gross\) \* 100 : null\), undefined, creditStats, true\)/.test(SRC));
 {
   /* La bande efface toute variation qu'elle n'a pas recalculée depuis les
      ventes réelles (REAL_DELTAS). Une tuile qui calcule la sienne doit y

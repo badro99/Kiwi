@@ -306,7 +306,7 @@ const load = (w, orders) => w.sb.KiwiPressingOps.replace(orders, { customer: (o)
 
   const dr = read('assets/dateRange.js');
   ok(/KiwiPressingOps/.test(dr) && /dropoffStats/.test(dr) && /realDeltaPct\(rng, \(s\) => s\.count, undefined, pressingStats\)/.test(dr), 'Accueil Dépôts / Bon moyen read the tickets dropped, with their own delta');
-  ok(/function realDeltaPct\(range, pick, backDays, stats = realWindowStats\)/.test(dr), 'the delta takes its window source');
+  ok(/function realDeltaPct\(range, pick, backDays, stats = realWindowStats(?:, pts = false)?\)/.test(dr), 'the delta takes its window source');
   ok(/addEventListener\('kiwi:pressing-ops'/.test(dr), 'the tiles refresh when the tickets arrive');
 
   const ven = read('assets/venues.js');

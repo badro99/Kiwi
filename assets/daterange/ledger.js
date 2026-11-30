@@ -471,7 +471,12 @@ function openDays(range) {
     return Math.max(1, days.size);
   }
 
-function realDeltaPct(range, pick, backDays, stats = __state.realWindowStats) {
+function realDeltaPct(range, pick, backDays, stats = __state.realWindowStats, pts = false) {
+    /* `pts` (30 nov. 2026) : un TAUX se compare en points, pas en pourcentage
+       de lui-même. « Taux retour 56,3 % · +487,1 % » disait que le taux avait
+       été multiplié par six ; « +46,7 pts » dit qu'il est passé de 9,6 % à
+       56,3 %. En points, une base à 0 est une vraie base (aucun retour la
+       semaine d'avant) ; `pick` rend null quand la fenêtre n'a rien à mesurer. */
     const [from, to] = __state.closedBounds(range);
     const startDay = merchantDayKey(from + 1, __state.activeMerchantSlug());
     const endDay = merchantDayKey(to - 1, __state.activeMerchantSlug());
@@ -489,6 +494,10 @@ function realDeltaPct(range, pick, backDays, stats = __state.realWindowStats) {
       baseBounds[1] = Math.min(baseBounds[1], baseBounds[0] + (to - from));
     }
     const base = pick(stats(baseBounds[0], baseBounds[1]));
+    if (pts) {
+      const cur = base == null || !Number.isFinite(+base) ? null : pick(stats(from, to));
+      return cur == null || !Number.isFinite(+cur) ? null : Math.round((cur - base) * 10) / 10;
+    }
     if (!base) return null;
     const cur = pick(stats(from, to));
     return deltaTenths(cur, base);

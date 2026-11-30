@@ -13,7 +13,15 @@ assert.match(baseline, /display:\s*flex/);
 assert.match(baseline, /flex-wrap:\s*wrap/, 'large comparisons must wrap instead of overlaying revenue');
 assert.match(value, /flex:\s*0\s+0\s+auto/, 'the financial value must remain indivisible');
 assert.match(value, /max-width:\s*100%/, 'the financial value stays bounded by its card');
-assert.match(delta, /margin-inline-start:\s*auto/, 'a wrapped comparison remains aligned to the trailing edge');
+/* 30 nov. 2026 : la variation se rangeait à côté de la valeur quand elle tenait
+   (« 6   −80 % ») et dessous sinon, deux mises en page dans la même bande. Elle
+   vit maintenant sur la ligne de légende, sous la valeur, sur chaque tuile. */
+const row = css.match(/body\.design-vexel \.vexel-kpi-comparison\s*\{([^}]+)\}/)?.[1] || '';
+const layout = fs.readFileSync(new URL('../assets/design-vexel-layout.js', import.meta.url), 'utf8');
+assert.doesNotMatch(delta, /margin-inline-start:\s*auto/, 'the change never jumps beside the value when it happens to fit');
+assert.match(row, /display:\s*flex/, 'the change and its caption share one line under the value');
+assert.match(row, /min-height:/, 'a tile without comparison keeps that line, so the six tiles stay aligned');
+assert.match(layout, /row\.appendChild\(source\);\s*row\.appendChild\(caption\);/, 'splitDelta puts the change on the caption line, not beside the value');
 assert.match(delta, /white-space:\s*nowrap/, 'the sign, number and percentage unit stay together');
 /* Des planchers, pas des épingles — voir sales-day-contrast-test.mjs. */
 const skin = +(dashboard.match(/assets\/design-vexel\.css\?v=(\d+)/) || [])[1];
@@ -21,4 +29,4 @@ assert.ok(Number.isFinite(skin) && skin >= 2085, `the dashboard loads the correc
 const swCache = +(sw.match(/var CACHE = 'kiwi-app-v(\d+)'/) || [])[1];
 assert.ok(Number.isFinite(swCache) && swCache >= 409, `the cache was invalidated (v${swCache} ≥ v409)`);
 
-console.log('kpi-card-layout-test: 8 controls passed');
+console.log('kpi-card-layout-test: 11 controls passed');

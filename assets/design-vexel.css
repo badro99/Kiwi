@@ -764,14 +764,16 @@ body.design-vexel .vexel-compose .kpi-m .v .u {
   font-weight: 500;
   letter-spacing: 0;
 }
+/* Valeur, puis une ligne « −80 % vs 7 jours préc. », sur chaque tuile
+ * (design-vexel-layout.js › splitDelta, 30 nov. 2026). La ligne garde sa
+ * hauteur vide : six tuiles alignées, avec ou sans comparaison. */
 body.design-vexel .vexel-kpi-delta {
   display: inline-flex;
   align-items: center;
-  margin-inline-start: auto;
-  margin-top: 0;
+  margin: 0;
   flex: none;
   color: var(--vx-accent);
-  font-size: 15px;
+  font-size: 13.5px;
   line-height: 1;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -779,14 +781,19 @@ body.design-vexel .vexel-kpi-delta {
 }
 body.design-vexel .vexel-kpi-delta.down { color: var(--danger); }
 body.design-vexel .vexel-kpi-comparison {
-  margin-top: 9px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 1.2em;
+  margin-top: 12px;
   overflow: hidden;
   color: var(--vx-text-ghost);
   font-size: 13px;
   line-height: 1.2;
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
+body.design-vexel .vexel-kpi-cmp { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+body.design-vexel .vexel-client-foot > b:empty { display: none; }
 
 /* Revenue row */
 body.design-vexel .vexel-revenue-row {

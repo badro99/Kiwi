@@ -578,12 +578,13 @@
   /* Selected · brand-green fill */
   .kpi-pick.sel { background: linear-gradient(155deg, var(--atlas), var(--riad)); border-color: var(--riad); }
   .kpi-pick.sel:hover { border-color: var(--riad); }
-  .kpi-pick.sel:focus-visible { outline-color: var(--mint); }
+  /* Le vert menthe de la marque, écrit en clair : la peau Vexel claire redéfinit --mint en vert atlas, et la ligne « +40,4 % » se peignait vert sur vert (30 nov. 2026). */
+  .kpi-pick.sel:focus-visible { outline-color: #7DF2B0; }
   .kpi-pick.sel .l { color: rgba(255,255,255,0.6); }
-  .kpi-pick.sel .ico { background: rgba(255,255,255,0.15); color: var(--mint); }
+  .kpi-pick.sel .ico { background: rgba(255,255,255,0.15); color: #7DF2B0; }
   .kpi-pick.sel .v { color: #fff; }
   .kpi-pick.sel .v .u { color: rgba(255,255,255,0.6); }
-  .kpi-pick.sel .d { color: var(--mint); }
+  .kpi-pick.sel .d { color: #7DF2B0; }
   .kpi-pick.sel .d.dn { color: #F2B5AD; }
   .kpi-pick.sel .d.neutral { color: rgba(255,255,255,0.6); }
   .kpi-pick.sel .sp path { stroke: var(--fs-bahia); }

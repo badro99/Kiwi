@@ -853,48 +853,51 @@
     return true;
   }
 
+  /* Une tuile, deux lignes, toujours les mêmes (30 nov. 2026) : la valeur, puis
+   * « −80 % vs 7 jours préc. ». Le chiffre se rangeait À CÔTÉ de la valeur quand
+   * il tenait (« 6   −80 % »), DESSOUS sinon : six tuiles, deux mises en page.
+   * dateRange.js pose le chiffre et la légende en données (data-delta,
+   * data-cmp) ; sans elles, l'ancien découpage du texte reste le repli. */
   function splitDelta(card) {
-    var source = card.querySelector(':scope > .d');
+    var source = card.querySelector(':scope > .d') || card.querySelector('.vexel-kpi-delta');
     if (!source) return;
-    var baseline = card.querySelector('.vexel-kpi-baseline');
-    /* The range selector owns the comparison period. A Vexel-decorated tile
-     * can outlive a range repaint, so refresh its caption even when the
-     * value/delta have already been moved into the baseline wrapper. */
     var selectedComparison = window.KiwiDateRange?.kpiComparisonLabel?.() || '';
-    if (baseline) {
-      var existingCaption = card.querySelector('.vexel-kpi-comparison');
-      setText(existingCaption, source.textContent.trim() ? selectedComparison : '');
+    var row = card.querySelector(':scope > .vexel-kpi-comparison');
+    if (card.querySelector('.vexel-kpi-baseline') && row) {
+      setText(row.querySelector('.vexel-kpi-cmp'), source.textContent.trim() && source.dataset.delta !== '' ? selectedComparison : '');
       return;
     }
-
     var text = (source.textContent || '').replace(/\s+/g, ' ').trim();
     var match = text.match(/^([^\s]+(?:\s*%)?|—)(?:\s+(.*))?$/);
-    var delta = match ? match[1] : text;
-    var comparison = match && match[2] ? match[2] : '';
+    var hasData = source.dataset && 'delta' in source.dataset;
+    var delta = hasData ? source.dataset.delta : (match ? match[1] : text);
+    var comparison = hasData ? source.dataset.cmp : (match && match[2] ? match[2] : '');
 
-    baseline = el('div', 'vexel-kpi-baseline');
+    var baseline = el('div', 'vexel-kpi-baseline');
     var value = card.querySelector(':scope > .v');
     source._vexelOriginalHTML = source.innerHTML;
     source._vexelOriginalClass = source.className;
     source.classList.add('vexel-kpi-delta');
-    setText(source, delta);
+    /* Sans comparaison, la ligne garde la note de la tuile (« Estimation… »). */
+    setText(source, delta || (hasData ? text : ''));
     if (value) baseline.appendChild(value);
-    baseline.appendChild(source);
     card.insertBefore(baseline, card.querySelector(':scope > .sp'));
 
-    var compareNode = el('div', 'vexel-kpi-comparison');
-    /* Delta vide = aucune période de comparaison (dateRange.js laisse la ligne
-     * blanche). La légende par défaut annoncerait alors une comparaison qui n'a
-     * pas eu lieu, sous une valeur absente. */
-    setText(compareNode, text ? (selectedComparison || comparison || 'par rapport à la période précédente') : '');
-    card.insertBefore(compareNode, card.querySelector(':scope > .sp'));
+    row = el('div', 'vexel-kpi-comparison');
+    var caption = el('span', 'vexel-kpi-cmp');
+    /* Delta vide = aucune période de comparaison : pas de légende qui
+     * annoncerait une comparaison qui n'a pas eu lieu. */
+    setText(caption, delta ? (selectedComparison || comparison || 'par rapport à la période précédente') : '');
+    row.appendChild(source);
+    row.appendChild(caption);
+    card.insertBefore(row, card.querySelector(':scope > .sp'));
   }
 
   function cleanDecorations() {
     document.querySelectorAll('[data-kpi-band] .vexel-kpi-baseline').forEach(function (baseline) {
       var card = baseline.closest('.kpi-m');
       var value = baseline.querySelector(':scope > .v');
-      var source = baseline.querySelector(':scope > .vexel-kpi-delta');
+      var source = card && card.querySelector('.vexel-kpi-delta');
       if (card && value) card.insertBefore(value, baseline);
       if (card && source) {
         card.insertBefore(source, baseline);
@@ -1005,7 +1008,8 @@
     var pctTarget = document.querySelector('[data-vexel-goal-pct]');
     var fillTarget = document.querySelector('[data-vexel-goal-fill]');
     var restTarget = document.querySelector('[data-vexel-goal-rest]');
-    var amountText = amountSource ? amountSource.textContent.replace(/MAD/i, '').trim() : '·';
+    /* « 1 350,00 » au-dessus d'une bande qui écrit « 1 350 » : les centimes ronds tombent (30 nov. 2026). */
+    var amountText = amountSource ? amountSource.textContent.replace(/MAD/i, '').trim().replace(/[,.]00$/, '') : '·';
     var targetText = goalLabel ? (goalLabel.dataset.goalAmount || goalLabel.textContent.split('·').pop().trim()) : '';
     var pctText = goalPct ? goalPct.textContent.trim() : '·';
     /* Aucun objectif saisi : la source pose le drapeau et écrit « à définir »

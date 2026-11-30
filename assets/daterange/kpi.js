@@ -1,6 +1,6 @@
 /* Owner: dashboard kpi. Exports: renderKpiBand, hotelPerfEntry, hotelTilesFrom, tableTimeEntry, openKpiCustomizer, dutyBand, retailBand, kpiByVenue.
  * Sibling calls via live owner: openDays, vData.
- * Reads live owner: BAND_NAV, HOTEL_PERF_TTL, KC_STR, KPI_CATALOG, KPI_DELTA_SUFFIX, KPI_MATERIAL_ICONS, KPI_MAX, KPI_SPARKS, RANGE_DAYS, TABLE_TIME_TTL, animateNumber, arrowSvg, basketCents, closedBounds, curUnit, currentRange, defaultKpiKeys, effRange, escTxt, fmtKpiVal, fmtPct, frInt, getCurrentVenue, getKpiLayout, getLang, getSim, guardOperatorFigures, homeSet, hotelBandTiles, hotelDelta, hotelMerchant, hotelPerf, isLiveDemo, kpiByVenue, kpiLabel, lastBand, openDays, operatorLedgerPending, operatorUnavailableText, ownData, parseAmountFromEl, realClientMix, realDeltaPct, realGrossProfit, realSalesTotals, realWindowStats, renderKpiBand, resetKpiLayout, saveKpiLayout, tableTime, tableTimeTile, vData.
+ * Reads live owner: BAND_NAV, HOTEL_PERF_TTL, KC_STR, KPI_CATALOG, KPI_DELTA_SUFFIX, KPI_MATERIAL_ICONS, KPI_MAX, KPI_SPARKS, RANGE_DAYS, TABLE_TIME_TTL, animateNumber, arrowSvg, basketCents, closedBounds, curUnit, currentRange, defaultKpiKeys, effRange, escTxt, fmtKpiVal, fmtPct, frInt, getCurrentVenue, getKpiLayout, getLang, getSim, guardOperatorFigures, homeSet, hotelBandTiles, hotelDelta, hotelMerchant, hotelPerf, isLiveDemo, kpiByVenue, kpiLabel, lastBand, openDays, operatorLedgerPending, operatorUnavailableText, ownData, parseAmountFromEl, realClientMix, realDeltaPct, realGrossProfit, realSalesList, realSalesTotals, realWindowStats, renderKpiBand, resetKpiLayout, saveKpiLayout, tableTime, tableTimeTile, vData.
  * Reads globalThis: KiwiZoneLaw.
  * Reads window: Kiwi, KiwiHotelRooms, KiwiI18n, KiwiPressingOps, KiwiSales, KiwiTradeSchema, KiwiTradeWorkspaces, KiwiVenue. No state is copied. */
 (function () {
@@ -10,6 +10,25 @@
   function openDays(...args) { return __state.openDays.apply(this, args); }
   function vData(...args) { return __state.vData.apply(this, args); }
 function renderKpiBand() {
+    /* ── Une comparaison lisible, la même partout (30 nov. 2026) ────────────
+     * Le propriétaire, devant la bande : « full of bugs ». Trois règles, tenues
+     * ici et, à l'identique, dans openKpiCustomizer (chaque fonction du découpage
+     * reste autonome, voir tools/home-split-test.mjs) :
+     *   · un TAUX se compare en points (« Taux retour 56,3 % · +46,7 pts »),
+     *     jamais en pourcentage de lui-même (« +487,1 % ») ;
+     *   · la couleur dit si c'est une bonne nouvelle : plus de retours, de coût
+     *     matière ou de créances est rouge ; la part carte / espèces reste grise ;
+     *   · pas de comparaison = pas de ligne, jamais « ↑ 0 % ».
+     * Bénéfice brut, coût matière, CA/jour et ventes/jour reçoivent leur
+     * comparaison réelle de la bande (data.deltaOverride, voir deriveTile). */
+    const deltaView = (k, tile, lg) => {
+      const d = tile && tile.delta;
+      if (d == null || !Number.isFinite(+d)) return null;
+      const pts = __state.ownData() && ['tauxRetour', 'ratio', 'retention', 'marge'].includes(k);
+      const text = pts ? __state.fmtPct(d).replace(/\s?%$/, ' ' + (lg === 'ar' ? 'نقطة' : Math.abs(d) === 1 ? 'pt' : 'pts')) : __state.fmtPct(d);
+      const bad = ['tauxRetour', 'cogs', 'receivable'].includes(k) ? d > 0 : d < 0;
+      return { text, up: d >= 0, cls: d === 0 || k === 'ratio' ? ' neutral' : bad ? ' dn' : '' };
+    };
     if (__state.guardOperatorFigures('[data-kpi-band]', 'served')) {
       const wrap = document.querySelector('[data-kpi-band]');
       if (wrap) wrap.textContent = __state.operatorUnavailableText();
@@ -131,7 +150,8 @@ function renderKpiBand() {
         revenue: { value: t.revenue, unit: 'MAD', fmt: 'int', delta: __state.realDeltaPct(rng, (s) => s.revenue) },
         collected: { value: t.collected, unit: 'MAD', fmt: 'int', delta: __state.realDeltaPct(rng, (s) => s.collected) },
         receivable: { value: t.receivable, unit: 'MAD', fmt: 'int', delta: __state.realDeltaPct(rng, (s) => s.receivable) },
-        ratio:    data.ratio    ? { ...data.ratio,    text: tender ? `${cardPct} / ${100 - cardPct}` : '·', unit: tender ? '%' : '', delta: __state.realDeltaPct(rng, (s) => (s.card + s.cash ? (s.card / (s.card + s.cash)) * 100 : 0)) } : data.ratio,
+        /* Une part se compare en points (voir realDeltaPct, `pts`). */
+        ratio:    data.ratio    ? { ...data.ratio,    text: tender ? `${cardPct} / ${100 - cardPct}` : '·', unit: tender ? '%' : '', delta: tender ? __state.realDeltaPct(rng, (s) => (s.card + s.cash ? (s.card / (s.card + s.cash)) * 100 : null), undefined, undefined, true) : null } : data.ratio,
         /* « Réguliers », « Fidélité » et « Nouveaux clients » se lisent au
          * carnet clients (realClientMix) : les clients identifiés à la caisse
          * qui sont venus sur la période, déjà vus avant ou non. Ils valaient
@@ -143,7 +163,7 @@ function renderKpiBand() {
          * pas l'un par l'autre. */
         clientMix: mix.visitors ? { ...mix,
           deltaNew: __state.realDeltaPct(rng, (s) => s.newcomers, undefined, __state.realClientMix),
-          deltaRate: __state.realDeltaPct(rng, (s) => (s.visitors ? (s.regulars / s.visitors) * 100 : 0), undefined, __state.realClientMix) } : null,
+          deltaRate: __state.realDeltaPct(rng, (s) => (s.visitors ? (s.regulars / s.visitors) * 100 : null), undefined, __state.realClientMix, true) } : null,
         regulars: data.regulars ? (mix.visitors
           ? { ...data.regulars, text: undefined, value: mix.regulars, unit: `/ ${mix.visitors}`, fmt: 'int', delta: __state.realDeltaPct(rng, (s) => s.regulars, undefined, __state.realClientMix) }
           : { ...data.regulars, text: '·', value: 0, unit: '', delta: null }) : data.regulars,
@@ -178,7 +198,7 @@ function renderKpiBand() {
          * ancienne compte le jour où il est fait, comme dans le CA. */
         tauxRetour: data.tauxRetour ? (creditStale ? { ...data.tauxRetour, text: '·', unit: '', delta: null, note: ({ fr: 'Chiffre non actualisé', en: 'Figure not current', ar: 'الرقم غير محدّث' }[__state.getLang()] || 'Chiffre non actualisé') } : !Number.isFinite(returned) ? { ...data.tauxRetour, text: '·', unit: '', delta: null } : w.gross > 0
           ? { ...data.tauxRetour, text: undefined, value: Math.round((returned / w.gross) * 1000) / 10, unit: '%', fmt: 'pct1',
-              delta: __state.realDeltaPct(rng, (s) => (s.gross ? ((s.refunds + s.credited) / s.gross) * 100 : 0), undefined, creditStats) }
+              delta: __state.realDeltaPct(rng, (s) => (s.gross ? ((s.refunds + s.credited) / s.gross) * 100 : null), undefined, creditStats, true) }
           : { ...data.tauxRetour, text: '·', unit: '', delta: null }) : data.tauxRetour,
       };
 
@@ -196,9 +216,26 @@ function renderKpiBand() {
        * pourcentage inventé ici est celui sur lequel le patron changerait ses
        * prix. `costedPct` accompagne la valeur pour que l'écran puisse dire sur
        * quelle part des ventes elle porte. */
+      const perDay = (f, to) => {
+        const s = __state.realWindowStats(f, to), days = new Set();
+        __state.realSalesList().forEach((e) => { const ts = +e.ts || 0; if (ts >= f && ts < to) days.add(Math.floor((ts - f) / 864e5)); });
+        return { rev: s.revenue / Math.max(1, days.size), tx: s.count / Math.max(1, days.size) };
+      };
+      data.deltaOverride = { revPerDay: __state.realDeltaPct(rng, (s) => s.rev, undefined, perDay), txPerDay: __state.realDeltaPct(rng, (s) => s.tx, undefined, perDay) };
       const gp = w.revenue > 0 ? __state.realGrossProfit(wFrom, wTo) : null;
       if (gp && gp.marginPct != null && gp.revenueCosted > 0) {
-        data.marge = { value: gp.marginPct, unit: '%', fmt: 'pct1', delta: null, costedPct: gp.pctCosted };
+        /* Les comparaisons des tuiles qui DÉRIVENT de la marge et du CA (30 nov.
+         * 2026). Elles n'en avaient aucune : « Bénéfice brut » restait sans ligne
+         * sous des voisines qui en avaient une, et le sélecteur l'écrivait
+         * « ↑ 0 % ». Chaque fenêtre est mesurée comme la période affichée : le
+         * CA de la fenêtre × SA marge mesurée ; la marge, en points. CA/jour et
+         * ventes/jour se comparent par jour d'ouverture (une semaine de trois
+         * jours ouverts contre une de six ne se lit pas sur le total). */
+        const margin = (f, to) => { const g = __state.realGrossProfit(f, to); return g && g.revenueCosted > 0 && g.marginPct != null ? g.marginPct : null; };
+        const book = (f, to) => { const m = margin(f, to), s = __state.realWindowStats(f, to); return { m, profit: m == null ? 0 : s.revenue * m / 100, cogs: m == null ? 0 : s.revenue * (1 - m / 100) }; };
+        data.deltaOverride.profit = __state.realDeltaPct(rng, (s) => s.profit, undefined, book);
+        data.deltaOverride.cogs = __state.realDeltaPct(rng, (s) => s.cogs, undefined, book);
+        data.marge = { value: gp.marginPct, unit: '%', fmt: 'pct1', delta: __state.realDeltaPct(rng, (s) => s.m, undefined, book, true), costedPct: gp.pctCosted };
       } else {
         /* Rien de chiffré ⇒ le tiret, sur les TROIS tuiles. Un zéro se lirait
          * « vous ne gagnez rien », ce qui est une affirmation, et fausse. Le
@@ -243,7 +280,7 @@ function renderKpiBand() {
        * la comparaison partout où elle n'a PAS été recalculée depuis les ventes
        * réelles, plutôt que d'énumérer les tuiles une à une — une tuile ajoutée
        * demain est couverte sans y penser. */
-      const REAL_DELTAS = new Set(['tx', 'panier', 'ratio', 'revenue', 'collected', 'receivable', 'regulars', 'tauxRetour', 'tempsTable', 'occupation', 'adr', 'revpar']);
+      const REAL_DELTAS = new Set(['tx', 'panier', 'ratio', 'revenue', 'collected', 'receivable', 'regulars', 'tauxRetour', 'tempsTable', 'occupation', 'adr', 'revpar', 'marge']);
       Object.keys(data).forEach((k) => {
         const tile = data[k];
         if (tile && typeof tile === 'object' && 'delta' in tile && !REAL_DELTAS.has(k)) {
@@ -265,8 +302,11 @@ function renderKpiBand() {
     const ctx = { venueType, range: __state.effRange(), nbDays: (__state.ownData() && window.KiwiSales) ? __state.openDays(__state.effRange()) : (__state.RANGE_DAYS[__state.effRange()] || 1) };
     const deriveTile = (k) => {
       const c = __state.KPI_CATALOG[k];
-      try { return c ? c.derive(data, ctx) : (data[k] || null); }
+      let t;
+      try { t = c ? c.derive(data, ctx) : (data[k] || null); }
       catch (_) { return {text: '·', unit: '', delta: null}; }
+      const o = data.deltaOverride;
+      return t && t.text == null && o && Object.hasOwn(o, k) ? { ...t, delta: o[k] } : t;
     };
     const derived = {};
     layout.forEach((k) => {
@@ -419,22 +459,25 @@ function renderKpiBand() {
         if (tileSpec.text != null || isVenueSwitch) fitKpiValue(valEl);
       }
       if (deltaEl) {
-        const d = tileSpec.delta;
         /* Pas de période précédente = pas de comparaison. Ni « 0 % » (qui
          * affirmerait que rien n'a bougé au premier jour du commerçant), ni
          * flèche (elle pointerait dans une direction inventée) — et pas non
          * plus « — vs hier », qui n'apprend rien et fait lire la tuile comme
          * une panne. On laisse la ligne vide ; le CSS en réserve la hauteur
          * (.kpi-m .d:empty) pour que les tuiles restent alignées. */
-        if (d == null) {
+        const dv = deltaView(s.key, tileSpec, lang);
+        /* La peau Vexel range le chiffre et la légende sur deux lignes : elle les
+           lit ici plutôt que de redécouper le texte (« +46,7 pts vs … »). */
+        if (deltaEl.dataset) { deltaEl.dataset.delta = dv ? dv.text : ''; deltaEl.dataset.cmp = dv ? suffix : ''; }
+        if (!dv) {
           deltaEl.className = 'd neutral';
           /* Une tuile partielle (pourboires d'une plage qui touche l'historique
              ancien) le dit ici, dans la langue de l'écran. */
           const note = tileSpec.note ? ((window.KiwiI18n?.T?.[lang] || {})[tileSpec.noteKey] || tileSpec.note) : '';
           deltaEl.textContent = note;
         } else {
-          deltaEl.className = `d${d < 0 ? ' dn' : d === 0 ? ' neutral' : ''}`;
-          deltaEl.innerHTML = `${__state.arrowSvg(d >= 0)}${__state.fmtPct(d)} ${suffix}`;
+          deltaEl.className = `d${dv.cls}`;
+          deltaEl.innerHTML = `${__state.arrowSvg(dv.up)}${dv.text} ${suffix}`;
         }
       }
     });
@@ -445,7 +488,7 @@ function renderKpiBand() {
         const unit = tl.unit ? String(tl.unit === 'MAD' ? __state.curUnit() : tl.unit).replace(/d{4,}/g, n => __state.frInt(Number(n))) : '';
         const value = __state.fmtKpiVal({ ...tl, unit: '' }, tl.text != null ? 0 : tl.value);
         return { key: sp.key, label: T[sp.i18n] || sp.label, value: String(value).replace(/<[^>]*>/g, ''), unit, dash: tl.text != null && String(tl.text).replace(/s/g, '') === '·',
-          delta: tl.delta == null ? null : tl.delta, deltaText: tl.delta == null ? '' : __state.fmtPct(tl.delta) };
+          delta: tl.delta == null ? null : tl.delta, deltaText: (deltaView(sp.key, tl, lang) || { text: '' }).text };
       }) });
     }
     /* Un grand chiffre (« 3 916,50 MAD », « 125 400 MAD ») sortait de sa tuile et
@@ -604,25 +647,44 @@ function openKpiCustomizer() {
       .filter((k) => available.includes(k)).slice(0, maxKpis);
 
     const deltaSuffix = __state.KPI_DELTA_SUFFIX[lang]?.[__state.currentRange] || __state.KPI_DELTA_SUFFIX.fr[__state.currentRange];
+    /* Les mêmes règles que la bande (renderKpiBand, en tête) : la tuile du
+       sélecteur est l'aperçu fidèle de celle de l'accueil. */
+    const deriveKpi = (k, d, c) => {
+      let t;
+      try { const cat = __state.KPI_CATALOG[k]; t = cat ? cat.derive(d, c) : (d[k] || null); }
+      catch (_) { return { text: '·', unit: '', delta: null }; }
+      const o = d && d.deltaOverride;
+      return t && t.text == null && o && Object.hasOwn(o, k) ? { ...t, delta: o[k] } : t;
+    };
+    const deltaView = (k, tile, lg) => {
+      const d = tile && tile.delta;
+      if (d == null || !Number.isFinite(+d)) return null;
+      const pts = __state.ownData() && ['tauxRetour', 'ratio', 'retention', 'marge'].includes(k);
+      const text = pts ? __state.fmtPct(d).replace(/\s?%$/, ' ' + (lg === 'ar' ? 'نقطة' : Math.abs(d) === 1 ? 'pt' : 'pts')) : __state.fmtPct(d);
+      const bad = ['tauxRetour', 'cogs', 'receivable'].includes(k) ? d > 0 : d < 0;
+      return { text, up: d >= 0, cls: d === 0 || k === 'ratio' ? ' neutral' : bad ? ' dn' : '' };
+    };
     // Each picker tile is a faithful preview of the dashboard KPI card —
     // label + icon, the period value, its delta and a sparkline.
     const cardHtml = (k) => {
       const c = __state.KPI_CATALOG[k];
       const iconName = __state.KPI_MATERIAL_ICONS[k] || 'credit-card';
       const sparkPath = __state.KPI_SPARKS[k] || __state.KPI_SPARKS.tx;
-      let tile = null;
-      try { tile = c.derive(data, ctx); } catch (_) { tile = null; }
-      tile = tile || { value: 0, delta: 0 };
+      const tile = deriveKpi(k, data, ctx) || { text: '·', unit: '', delta: null };
       const valHtml = tile.text != null ? __state.fmtKpiVal(tile, 0) : __state.fmtKpiVal(tile, tile.value || 0);
-      const dv = tile.delta || 0;
-      const dCls = dv < 0 ? ' dn' : dv === 0 ? ' neutral' : '';
+      /* Même lecture que la bande (deltaView) : sans période de comparaison, la
+         tuile écrivait « ↑ 0 % » ; un taux, en points ; la couleur suit le sens. */
+      const dv = deltaView(k, tile, lang);
+      /* Chez un vrai commerçant, pas de courbe de démonstration : la tuile
+         affichait le dessin de Café Atlas sous ses propres chiffres. */
+      const spark = __state.ownData() ? '' : `<svg class="sp" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="${sparkPath}" stroke="#0B6E4F" stroke-width="4" stroke-opacity="0.16" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${sparkPath}" stroke="#0B6E4F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       return `
         <button class="kpi-pick" data-kc="${k}" type="button" aria-pressed="false">
           <span class="kc-badge"></span>
           <span class="l"><span>${__state.kpiLabel(k, venueType, lang)}</span><span class="ico"><i data-lucide="${iconName}" style="width:13px;height:13px" aria-hidden="true"></i></span></span>
           <span class="v">${valHtml}</span>
-          <span class="d${dCls}">${__state.arrowSvg(dv >= 0)}${__state.fmtPct(dv)} ${deltaSuffix}</span>
-          <svg class="sp" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="${sparkPath}" stroke="#0B6E4F" stroke-width="4" stroke-opacity="0.16" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${sparkPath}" stroke="#0B6E4F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="d${dv ? dv.cls : ' neutral'}">${dv ? `${__state.arrowSvg(dv.up)}${dv.text} ${deltaSuffix}` : (tile.note || '')}</span>
+          ${spark}
         </button>`;
     };
 
