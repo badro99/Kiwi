@@ -116,6 +116,46 @@ await T.run('paie · les lignes de la caisse se lisent au toucher, et l’écart
   assert.deepEqual(errors, []);
 });
 
+await T.run('paie · une impression interrompue laisse un tableau : qui est émis, qui ne l’est pas, et « Relancer les manquants »', async (t) => {
+  const ctx = await browser.createBrowserContext();
+  t.defer(() => ctx.close());
+  const p = t.watch(await ctx.newPage());
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle0' });
+  await p.waitForFunction(() => window.ready);
+  await p.evaluate(() => {
+    localStorage.clear();
+    window.core.payrollFigures = () => ({ baseDue: 1000, variablePay: 0, rated: false, salaried: true, totalHours: 10 });
+    window.core.fmtHours = (h) => String(h);
+    /* Saad already has a statement with other amounts: printing asks for a correction, sent after the new ones. */
+    window.archive.forPeriod = async () => ({ advances: {}, tillAdvances: {}, statements: [{ id: 'st-1', memberId: 'mem-saad', memberName: 'Saad Bennani', number: 'RP-OLD', grossCents: 1, advanceCents: 0, netCents: 1, rated: 0, snapshot: {} }] });
+    window.calls = [];
+    window.failFix = true;
+    window.archive.issue = async (period, items, opts) => {
+      window.calls.push(opts.replacesId || 'fresh');
+      if (opts.replacesId && window.failFix) throw Object.assign(new Error('offline'), { code: 'offline' });
+      return { statements: items.map((it, i) => ({ id: 'n-' + it.memberId, memberId: it.memberId, memberName: it.memberName, number: 'RP-' + i, grossCents: it.grossCents, advanceCents: it.advanceCents, netCents: it.netCents, rated: it.rated, snapshot: { hours: it.hours, rateCents: it.rateCents, baseCents: it.baseCents } })) };
+    };
+    window.openIt();
+  });
+  await p.waitForSelector('[data-pay-print]');
+  await p.waitForFunction(() => document.querySelector('[data-pay-issued] li'));
+  await p.click('[data-pay-print]');
+  await p.waitForSelector('[data-pay-batch]');
+  const rows = await p.$$eval('[data-pay-batch] li', (l) => Array.from(l).map((x) => [x.getAttribute('data-state'), x.textContent]));
+  assert.equal(rows.length, 4, 'one line per person');
+  assert.deepEqual(rows.filter((r) => r[0] === 'pending').map((r) => /Saad/.test(r[1])), [true], 'Saad is the one not issued');
+  assert.equal(rows.filter((r) => r[0] === 'done').length, 3, 'the three others are issued');
+  await new Promise((r) => setTimeout(r, 400));
+  assert.ok(await p.$('[data-pay-batch]'), 'the summary stays on screen');
+  await p.evaluate(() => { window.failFix = false; });
+  await p.click('[data-pay-batch-retry]');
+  await p.waitForFunction(() => !document.querySelector('[data-pay-batch]'));
+  assert.deepEqual(await p.evaluate(() => window.calls), ['fresh', 'st-1', 'st-1'], 'the retry sends only the missing correction');
+  assert.deepEqual(errors, []);
+});
+
 await browser.close();
 server.close();
 await T.finish();
