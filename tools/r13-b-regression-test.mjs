@@ -43,10 +43,11 @@ test('planning#0 every applied assignment is visible in review', () => {
   const handlers={}, result={assignments:Array.from({length:45},(_,i)=>({memberId:'m'+i,day:'2026-10-28',start:'09:00',end:'17:00'})),unresolved:[],shifts:{}};
   let shown;
   const win={KiwiPlanningCore:{optimize:()=>result},__kiwiTeamV2:{shiftsByVenue:{}}};
-  loadFactory('assets/planning/optimiser.js','createOptimiser',{window:win})({handlers,esc:String,memberFullName:m=>m.id,modal:o=>(shown=o,{el:{addEventListener(){}},close(){}}),planningContext:()=>({period:{days:[]},members:[],key:'venue'}),planningCopy:()=>({}),planningHoursKey:()=> 'venue',planningHolidaysByDay:()=>({}),trLang:()=> 'en',t:()=>({}),saveCustomTeams(){},render(){},toast(){}});
+  loadFactory('assets/planning/optimiser.js','createOptimiser',{window:win})({handlers,esc:String,memberFullName:m=>m.id,modal:o=>(shown=o,{el:{addEventListener(){},querySelectorAll:()=>result.assignments.map((_,i)=>({getAttribute:()=>String(i)}))},close(){}}),planningContext:()=>({period:{days:[]},members:[],key:'venue'}),planningCopy:()=>({}),planningHoursKey:()=> 'venue',planningHolidaysByDay:()=>({}),trLang:()=> 'en',t:()=>({}),saveCustomTeams(){},render(){},toast(){}});
   handlers['kt-plan-optimize']();
   assert.equal((shown.body.match(/class="kt-opt-row"/g)||[]).length,45);
-  handlers['kt-plan-optimize-confirm'](); assert.equal(win.__kiwiTeamV2.shiftsByVenue.venue,result.shifts);
+  /* Every row ticked: every assignment lands (rows are picked one by one since 30 Nov 2026, tools/planning-optimiser-pick-test.mjs). */
+  handlers['kt-plan-optimize-confirm'](); assert.equal(Object.keys(win.__kiwiTeamV2.shiftsByVenue.venue).length,45); assert.equal(win.__kiwiTeamV2.shiftsByVenue.venue.m44['2026-10-28'].start,'09:00');
 });
 function payroll(locale) {
   const win={__kiwiTeamV2:{}};
