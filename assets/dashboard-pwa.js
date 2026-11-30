@@ -117,6 +117,51 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindVenue);
   else bindVenue();
 
+  /* La croix de la carte : le patron qui ne veut pas installer la ferme, et
+     elle reste fermée sur cet appareil (kiwiInstallCardOff). Deux fichiers
+     dessinent la carte (ici et venues.js) : un observateur remet la croix
+     après chaque rendu, une classe sur <html> la cache. */
+  var OFF_KEY = 'kiwiInstallCardOff';
+  var CLOSE = { fr: 'Masquer', en: 'Hide', ar: 'إخفاء' };
+  function cardOff() { try { return localStorage.getItem(OFF_KEY) === '1'; } catch (_) { return false; } }
+  function applyOff() { if (cardOff()) document.documentElement.classList.add('kiwi-install-off'); }
+  function addClose() {
+    var wrap = document.querySelector('[data-upsell]');
+    if (!wrap || !wrap.classList.contains('kiwi-app-install-card') || wrap.querySelector('[data-pwa-dismiss]')) return;
+    var label = CLOSE[language()] || CLOSE.fr;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'kiwi-install-x';
+    b.setAttribute('data-pwa-dismiss', '');
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    b.innerHTML = '<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/></svg>';
+    wrap.appendChild(b);
+  }
+  (function closeStyle() {
+    var st = document.createElement('style');
+    st.textContent = 'html.kiwi-install-off .kiwi-app-install-card{display:none!important;}' +
+      'body .sidebar .upsell.kiwi-app-install-card button.kiwi-install-x{position:absolute;z-index:2;top:12px;inset-inline-end:12px;width:28px;height:28px;min-height:0;margin:0;padding:0;display:grid;place-items:center;border:0;border-radius:999px;background:transparent;color:rgba(247,250,248,.55);cursor:pointer;box-shadow:none;}' +
+      'body .sidebar .upsell.kiwi-app-install-card button.kiwi-install-x:hover{background:rgba(247,250,248,.1);color:var(--paper,#F7F5F0);}' +
+      'body .sidebar .upsell.kiwi-app-install-card button.kiwi-install-x:focus-visible{outline:2px solid var(--mint,#7DF2B0);outline-offset:1px;}' +
+      'body .sidebar .upsell.kiwi-app-install-card button.kiwi-install-x svg{width:16px;height:16px;fill:currentColor;stroke:none;}';
+    (document.head || document.documentElement).appendChild(st);
+  })();
+  applyOff();
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-pwa-dismiss]')) return;
+    try { localStorage.setItem(OFF_KEY, '1'); } catch (_) {}
+    document.documentElement.classList.add('kiwi-install-off');
+  });
+  function watchCard() {
+    var wrap = document.querySelector('[data-upsell]');
+    if (!wrap) return;
+    addClose();
+    try { new MutationObserver(addClose).observe(wrap, { childList: true, attributes: true, attributeFilter: ['class'] }); } catch (_) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchCard);
+  else watchCard();
+
   window.KiwiPWAInstall = { install: install, render: renderInstallCard, isStandalone: isStandalone };
 
   // Offline banner — honest "showing last-cached data" reflection (styled in
