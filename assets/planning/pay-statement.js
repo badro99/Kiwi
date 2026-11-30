@@ -54,10 +54,10 @@ export function statementRows(core, venue, period, members, advances = {}) {
 
 export function statementHtml(core, venue, period, rows) {
   const c = copy(core), esc = core.esc, lang = core.trLang();
-  const money = n => esc(core.fmtPay(n / 100)) + ' MAD';
+  const money = n => esc(core.fmtPay(n / 100)) + (lang === 'ar' ? ' درهم' : ' MAD');
   const ice = /\d/.test(String(venue.ice || '')) ? String(venue.ice) : '';
   const field = (label, value) => `<tr><th>${esc(label)}</th><td>${value}</td></tr>`;
-  return `<!doctype html><html lang="${esc(lang)}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><meta charset="utf-8"><title>${esc(c.title)}</title><link rel="stylesheet" href="/assets/tokens.css"><style>body{background:var(--paper);color:var(--ink);font-family:var(--sans);margin:24px}article{break-after:page}article:last-child{break-after:auto}table{width:100%;border-collapse:collapse}th,td{padding:10px;text-align:start;border-bottom:1px solid var(--line)}td{text-align:end}p{line-height:1.6}h2,p,th,td{overflow-wrap:anywhere}@page{size:A4;margin:18mm}</style><body>${rows.map(r => `<article><h1>${esc(c.title)}</h1><p>${esc(c.notice)}</p><h2>${esc(venue.name || '')} · ${esc(r.name)}</h2><p>${esc(c.ref)} : ${esc(r.ref || '')}${r.replaces ? ' · ' + esc(c.replaces) + ' ' + esc(r.replaces) : ''}${ice ? ' · ' + esc(c.ice) + ' : ' + esc(ice) : ''}</p><p>${esc(c.period)} : ${esc(period.days[0])} · ${esc(period.days.at(-1))}</p><table>${field(c.hours, esc(core.fmtHours(r.hours)))}${field(c.rate, r.rate === null ? esc(c.missing) : money(r.rate))}${field(c.base, money(r.base))}${field(c.gross, r.rated ? money(r.gross) : esc(c.missing))}${field(c.advances, money(r.advance))}${field(c.net, r.rated ? money(r.net) : esc(c.missing))}</table><p>${esc(c.accountant)}</p></article>`).join('')}</body></html>`;
+  return `<!doctype html><html lang="${esc(lang)}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><meta charset="utf-8"><title>${esc(c.title)}</title><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1"><style>body{background:var(--paper);color:var(--ink);font-family:var(--sans);margin:24px}article{break-after:page}article:last-child{break-after:auto}table{width:100%;border-collapse:collapse}th,td{padding:10px;text-align:start;border-bottom:1px solid var(--line)}td{text-align:end}p{line-height:1.6}h2,p,th,td{overflow-wrap:anywhere}@page{size:A4;margin:18mm}</style><body>${rows.map(r => `<article><h1>${esc(c.title)}</h1><p>${esc(c.notice)}</p><h2>${esc(venue.name || '')} · ${esc(r.name)}</h2><p>${esc(c.ref)} : ${esc(r.ref || '')}${r.replaces ? ' · ' + esc(c.replaces) + ' ' + esc(r.replaces) : ''}${ice ? ' · ' + esc(c.ice) + ' : ' + esc(ice) : ''}</p><p>${esc(c.period)} : ${esc(period.days[0])} · ${esc(period.days.at(-1))}</p><table>${field(c.hours, esc(core.fmtHours(r.hours)))}${field(c.rate, r.rate === null ? esc(c.missing) : money(r.rate))}${field(c.base, money(r.base))}${field(c.gross, r.rated ? money(r.gross) : esc(c.missing))}${field(c.advances, money(r.advance))}${field(c.net, r.rated ? money(r.net) : esc(c.missing))}</table><p>${esc(c.accountant)}</p></article>`).join('')}</body></html>`;
 }
 
 export function openPayStatement(core, selected, archiveOverride) {
@@ -92,12 +92,14 @@ export function openPayStatement(core, selected, archiveOverride) {
      * a toast that fades leaves the owner guessing who still has no statement. */
     if (!(batch && batch.done.length && batch.pending.length)) return;
     let box = q('[data-pay-batch]');
+    const anchor = q('[data-pay-issued]') || q('[data-pay-member]');
+    if (!box && typeof anchor?.insertAdjacentElement !== 'function') return; // the toast above already said it
     if (!box) {
       box = document.createElement('div');
       box.setAttribute('data-pay-batch', '');
       box.setAttribute('role', 'status');
       box.style.cssText = 'margin:12px 0;padding:12px 14px;border-radius:12px;border:1px solid var(--n-200,#e4e1da);background:var(--surface,#fbfaf7)';
-      (q('[data-pay-issued]') || q('[data-pay-member]')).insertAdjacentElement('beforebegin', box);
+      anchor.insertAdjacentElement('beforebegin', box);
     }
     const chip = (state, text) => `<span style="display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:12px;${state === 'done' ? 'background:color-mix(in srgb,var(--atlas,#0b6e4f) 14%,transparent);color:var(--riad,#053b2c)' : 'background:var(--warn-soft,#fff4dd);color:var(--warn-ink,#8a6210)'}">${esc(text)}</span>`;
     box.innerHTML = `<b>${esc(c.batchTitle)}</b><p style="margin:4px 0 8px">${esc(reason)}</p><ul style="margin:0 0 10px;padding-inline-start:18px">`
