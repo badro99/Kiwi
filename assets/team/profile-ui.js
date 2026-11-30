@@ -218,7 +218,7 @@
       tAddedDesc:(e) => `Se connecte à l'app employé avec ${e} et son code personnel, sur sa fiche`,
       tUpdated:  (n) => `${n} · profil mis à jour`,
       tDeleted:  (n) => `${n} a été retiré·e de l'équipe`,
-      tPwdCopied:'Code caisse copié', tPwdCopyFailed:'Copie impossible. Réessayez.',
+      tPwdCopied:'Code personnel copié', tPwdCopyFailed:'Copie impossible. Réessayez.',
       tPwdGen:   'Nouveau code caisse généré',
       // Hours pane
       hPeriodWeek: 'Semaine',
@@ -418,7 +418,7 @@
       tAddedDesc:(e) => `Signs in to the employee app with ${e} and the personal code on their profile`,
       tUpdated:  (n) => `${n} · profile updated`,
       tDeleted:  (n) => `${n} has been removed from the team`,
-      tPwdCopied:'Till code copied', tPwdCopyFailed:'Copy failed. Please retry.',
+      tPwdCopied:'Personal code copied', tPwdCopyFailed:'Copy failed. Please retry.',
       tPwdGen:   'New till code generated',
       hPeriodWeek: 'Week',
       hPeriodFort: 'Fortnight',
@@ -617,7 +617,7 @@
       tAddedDesc:(e) => `يدخل إلى تطبيق الموظف بـ \u2068${e}\u2069 والرمز الشخصي المعروض في ملفه`,
       tUpdated:  (n) => `${n} · تم تحديث الملف`,
       tDeleted:  (n) => `تمت إزالة ${n} من الفريق`,
-      tPwdCopied:'تم نسخ رمز الصندوق', tPwdCopyFailed:'تعذر النسخ. حاول مرة أخرى.',
+      tPwdCopied:'تم نسخ الرمز الشخصي', tPwdCopyFailed:'تعذر النسخ. حاول مرة أخرى.',
       tPwdGen:   'تم إنشاء رمز صندوق جديد',
       hPeriodWeek: 'أسبوع',
       hPeriodFort: 'نصف شهر',
@@ -1562,16 +1562,29 @@
       `,
     });
     profileM.el.classList.add('kt-ed-modal');
+    /* The personal code shows for 20 s at most (team-code-reveal-test). */
+    let pvTimer = 0;
+    const reveal = (on) => {
+      const btn = profileM.el.querySelector('[data-kt-pv-reveal]'), out = profileM.el.querySelector('[data-kt-pv-code]');
+      if (!btn || !out || !code) return;
+      clearTimeout(pvTimer);
+      btn.setAttribute('aria-pressed', String(on));
+      out.textContent = on ? code : '••••';
+      const lbl = btn.querySelector('span');
+      if (lbl) lbl.textContent = on ? T.pvHide : T.pvShow;
+      if (on) pvTimer = setTimeout(() => reveal(false), 20000);
+    };
     profileM.el.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-kt-pv-reveal]');
-      if (!btn || !code) return;
-      const shown = btn.getAttribute('aria-pressed') !== 'true';
-      btn.setAttribute('aria-pressed', String(shown));
-      const out = profileM.el.querySelector('[data-kt-pv-code]');
-      if (out) out.textContent = shown ? code : '••••';
-      const lbl = btn.querySelector('span');
-      if (lbl) lbl.textContent = shown ? T.pvHide : T.pvShow;
+      if (btn) reveal(btn.getAttribute('aria-pressed') !== 'true');
     });
+    /* Tablet set down, app switched: the code does not stay on screen. */
+    const hideCode = () => {
+      if (!profileM.el.isConnected) { window.removeEventListener('blur', hideCode); document.removeEventListener('visibilitychange', hideCode); return; }
+      reveal(false);
+    };
+    window.addEventListener('blur', hideCode);
+    document.addEventListener('visibilitychange', hideCode);
     window.__kiwiTeamProfileDrawer = profileM;
   };
 

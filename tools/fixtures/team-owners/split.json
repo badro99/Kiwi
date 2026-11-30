@@ -987,6 +987,26 @@
       "file": "assets/team/profile-ui.js",
       "original": "toast('Enregistrez d\\'abord cet établissement', { type: 'pend' })",
       "replacement": "toast(t().tSaveVenue, { type: 'pend' })"
+    },
+    {
+      "file": "assets/team/profile-ui.js",
+      "original": "      tDeleted:  (n) => `${n} a été retiré·e de l'équipe`,\n      tPwdCopied:'Code caisse copié', tPwdCopyFailed:'Copie impossible. Réessayez.',\n",
+      "replacement": "      tDeleted:  (n) => `${n} a été retiré·e de l'équipe`,\n      tPwdCopied:'Code personnel copié', tPwdCopyFailed:'Copie impossible. Réessayez.',\n"
+    },
+    {
+      "file": "assets/team/profile-ui.js",
+      "original": "      tDeleted:  (n) => `${n} has been removed from the team`,\n      tPwdCopied:'Till code copied', tPwdCopyFailed:'Copy failed. Please retry.',\n",
+      "replacement": "      tDeleted:  (n) => `${n} has been removed from the team`,\n      tPwdCopied:'Personal code copied', tPwdCopyFailed:'Copy failed. Please retry.',\n"
+    },
+    {
+      "file": "assets/team/profile-ui.js",
+      "original": "      tDeleted:  (n) => `تمت إزالة ${n} من الفريق`,\n      tPwdCopied:'تم نسخ رمز الصندوق', tPwdCopyFailed:'تعذر النسخ. حاول مرة أخرى.',\n",
+      "replacement": "      tDeleted:  (n) => `تمت إزالة ${n} من الفريق`,\n      tPwdCopied:'تم نسخ الرمز الشخصي', tPwdCopyFailed:'تعذر النسخ. حاول مرة أخرى.',\n"
+    },
+    {
+      "file": "assets/team/profile-ui.js",
+      "original": "    profileM.el.classList.add('kt-ed-modal');\n    profileM.el.addEventListener('click', (e) => {\n      const btn = e.target.closest('[data-kt-pv-reveal]');\n      if (!btn || !code) return;\n      const shown = btn.getAttribute('aria-pressed') !== 'true';\n      btn.setAttribute('aria-pressed', String(shown));\n      const out = profileM.el.querySelector('[data-kt-pv-code]');\n      if (out) out.textContent = shown ? code : '••••';\n      const lbl = btn.querySelector('span');\n      if (lbl) lbl.textContent = shown ? T.pvHide : T.pvShow;\n    });\n",
+      "replacement": "    profileM.el.classList.add('kt-ed-modal');\n    /* The personal code shows for 20 s at most (team-code-reveal-test). */\n    let pvTimer = 0;\n    const reveal = (on) => {\n      const btn = profileM.el.querySelector('[data-kt-pv-reveal]'), out = profileM.el.querySelector('[data-kt-pv-code]');\n      if (!btn || !out || !code) return;\n      clearTimeout(pvTimer);\n      btn.setAttribute('aria-pressed', String(on));\n      out.textContent = on ? code : '••••';\n      const lbl = btn.querySelector('span');\n      if (lbl) lbl.textContent = on ? T.pvHide : T.pvShow;\n      if (on) pvTimer = setTimeout(() => reveal(false), 20000);\n    };\n    profileM.el.addEventListener('click', (e) => {\n      const btn = e.target.closest('[data-kt-pv-reveal]');\n      if (btn) reveal(btn.getAttribute('aria-pressed') !== 'true');\n    });\n    /* Tablet set down, app switched: the code does not stay on screen. */\n    const hideCode = () => {\n      if (!profileM.el.isConnected) { window.removeEventListener('blur', hideCode); document.removeEventListener('visibilitychange', hideCode); return; }\n      reveal(false);\n    };\n    window.addEventListener('blur', hideCode);\n    document.addEventListener('visibilitychange', hideCode);\n"
     }
   ],
   "scriptsBefore": {
