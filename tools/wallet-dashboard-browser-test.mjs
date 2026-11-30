@@ -90,6 +90,14 @@ try {
     assert.match(card.text, /Matrix Café/);
     assert.equal(card.dots, 8, 'one dot per stamp of « 8 visites »');
 
+    t.step('the preview is the Apple Wallet pass (strip, fields, QR) and the NFC link is the /carte address');
+    const pass = await page.evaluate(() => ({ strip: document.querySelector('.kiwi-modal .kw-wd-strip img')?.getAttribute('src') || '', qr: !!document.querySelector('.kiwi-modal .kw-wd-qr svg'),
+      nfc: document.querySelector('.kiwi-modal .kw-wd-nfc input')?.value, copy: document.querySelector('.kiwi-modal .kw-wd-nfc button')?.disabled }));
+    assert.ok(/\/api\/wallet\/strip\/c3-8-7df2b0-031a13@2\.png$/.test(pass.strip) || pass.strip === '', pass.strip);
+    assert.equal(pass.qr, true, 'the pass carries its QR');
+    assert.equal(pass.nfc, 'https://kiwi-os.com/carte/' + merchant);
+    assert.equal(pass.copy, false, 'the card is on, the link can be copied');
+
     t.step('the count line reads the stats');
     await page.waitForFunction(() => /5/.test(document.querySelector('.kiwi-modal .kw-wd-stats')?.textContent || ''));
     const stats = await page.$eval('.kiwi-modal .kw-wd-stats', (e) => e.textContent);

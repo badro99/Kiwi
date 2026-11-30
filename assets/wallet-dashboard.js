@@ -23,6 +23,8 @@
       stand: 'Imprimer le présentoir du comptoir', count: '{n} clients ont la carte', apple: 'iPhone', inWallet: 'dans Wallet', google: 'Android', web: 'web',
       none: 'Aucun client ne l’a encore.', standLine: 'Votre carte fidélité dans votre téléphone', standSub: 'Scannez avec l’appareil photo.',
       stamps: 'Tampons', reward: 'Récompense', points: 'Points', client: 'Client', you: 'Salma',
+      pointsOn: 'Points sur {n}', left: 'Il reste', leftN: '{n} points', cap: 'Aperçu dans Apple Wallet', qrAlt: 'Carte fidélité',
+      nfc: 'Lien pour un sticker NFC', copy: 'Copier le lien', copied: 'Lien copié', nfcHow: 'Écrivez ce lien sur un sticker NFC (application NFC Tools › Écrire › Lien/URL), posé sur le comptoir. Le client approche son téléphone et sa carte s’ouvre, comme avec le QR.',
     },
     en: {
       title: 'Wallet card', intro: 'Customers keep the card in Apple Wallet or Google Wallet. Every purchase updates it by itself.',
@@ -34,6 +36,8 @@
       stand: 'Print the counter stand', count: '{n} customers have the card', apple: 'iPhone', inWallet: 'in Wallet', google: 'Android', web: 'web',
       none: 'No customer has it yet.', standLine: 'Your loyalty card on your phone', standSub: 'Scan with the camera.',
       stamps: 'Stamps', reward: 'Reward', points: 'Points', client: 'Customer', you: 'Salma',
+      pointsOn: 'Points of {n}', left: 'To go', leftN: '{n} points', cap: 'Preview in Apple Wallet', qrAlt: 'Loyalty card',
+      nfc: 'Link for an NFC sticker', copy: 'Copy the link', copied: 'Link copied', nfcHow: 'Write this link on an NFC sticker (NFC Tools app › Write › Link/URL) and put it on the counter. The customer taps it with their phone and the card opens, just like the QR.',
     },
     ar: {
       title: 'بطاقة Wallet', intro: 'الزبناء كيخليو البطاقة في Apple Wallet ولا Google Wallet. كل شرية كتجددها بوحدها.',
@@ -45,6 +49,8 @@
       stand: 'طبع اللوحة ديال الكاشة', count: '{n} زبون عندهم البطاقة', apple: 'iPhone', inWallet: 'في Wallet', google: 'Android', web: 'ويب',
       none: 'حتى زبون ما عندو البطاقة باقي.', standLine: 'بطاقة الوفاء ديالك في التيليفون', standSub: 'سكاني بالكاميرا.',
       stamps: 'الأختام', reward: 'الهدية', points: 'النقاط', client: 'الزبون', you: 'سلمى',
+      pointsOn: 'النقاط من {n}', left: 'باقي', leftN: '{n} نقطة', cap: 'معاينة في Apple Wallet', qrAlt: 'بطاقة الوفاء',
+      nfc: 'رابط لستيكر NFC', copy: 'نسخ الرابط', copied: 'تنسخ الرابط', nfcHow: 'كتب هاد الرابط على ستيكر NFC (تطبيق NFC Tools › Write › URL) وحطو فالكاشة. الزبون كيقرب التيليفون ديالو وكتحل البطاقة، بحال QR.',
     },
   };
   var lang = 'fr';
@@ -77,45 +83,65 @@
       '.kw-wd label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--n-500,#5B635F)}',
       '.kw-wd input[type=text]{height:40px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.14));padding:0 12px;font:inherit;font-size:14px;background:var(--paper,#F7F5F0);color:inherit}',
       '.kw-wd input[type=color]{width:100%;height:40px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.14));padding:3px;background:transparent}',
-      '.kw-wd-card{border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 14px 30px -18px rgba(10,15,13,.55)}',
-      '.kw-wd-card .lk{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:600;font-size:15px}.kw-wd-card .lk>img{height:22px;width:auto}.kw-wd-card .lk .x{flex:none;width:1px;height:26px;background:linear-gradient(to bottom,transparent,rgba(125,242,176,.8) 50%,transparent)}.kw-wd-card .tile{position:relative;width:32px;height:32px;border-radius:10px;background:#F7F5F0;display:grid;place-items:center;overflow:hidden;flex:none}.kw-wd-card .tile b{color:#053B2C;font-size:14px}.kw-wd-card .lk.has-logo .tile{width:auto;height:auto;background:none;border-radius:0;overflow:visible}.kw-wd-card .lk.has-logo .tile img{display:block;height:24px;width:auto;max-width:120px}.kw-wd-card .lk.has-logo .n{display:none}.kw-wd-card .lk .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '.kw-wd-card .h{display:flex;justify-content:space-between;align-items:flex-start;font-weight:600;font-size:14px}.kw-wd-card .l{display:block;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}',
-      '.kw-wd-dots{display:grid;grid-template-columns:repeat(var(--n,5),1fr);gap:6px}.kw-wd-dots i{aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink-c);opacity:.35}.kw-wd-dots i.on{background:var(--ink-c);opacity:1;box-shadow:none}',
+      '.kw-wd-stage{border-radius:18px;padding:22px 16px 14px;background:radial-gradient(120% 80% at 50% 0%,#2A2F2D,#0E1110 70%);display:flex;flex-direction:column;align-items:center;gap:10px}',
+      '.kw-wd-cap{font-size:11.5px;font-weight:500;color:rgba(247,245,240,.62);letter-spacing:.01em}',
+      '.kw-wd-card{width:100%;max-width:340px;border-radius:14px;overflow:hidden;background:#031A13;color:#F7F5F0;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 22px 40px -18px rgba(0,0,0,.75),0 2px 6px rgba(0,0,0,.35);font-family:var(--sans,"Inter Tight",system-ui,sans-serif)}',
+      '.kw-wd-card .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px 10px}',
+      '.kw-wd-card .lk{display:flex;align-items:center;gap:9px;min-width:0;font-weight:600;font-size:14px}.kw-wd-card .lk>img{height:19px;width:auto}.kw-wd-card .lk .x{flex:none;width:1px;height:20px;background:linear-gradient(to bottom,transparent,rgba(125,242,176,.8) 50%,transparent)}.kw-wd-card .tile{position:relative;width:26px;height:26px;border-radius:8px;background:#F7F5F0;display:grid;place-items:center;overflow:hidden;flex:none}.kw-wd-card .tile b{color:#053B2C;font-size:12px}.kw-wd-card .lk.has-logo .tile{width:auto;height:auto;background:none;border-radius:0;overflow:visible}.kw-wd-card .lk.has-logo .tile img{display:block;height:22px;width:auto;max-width:96px}.kw-wd-card .lk.has-logo .n{display:none}.kw-wd-card .lk .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.kw-wd-card .f{display:flex;flex-direction:column;gap:2px;min-width:0}.kw-wd-card .f.r{text-align:end;align-items:flex-end}.kw-wd-card .l{font-size:9.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#7DF2B0}.kw-wd-card .v{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.kw-wd-strip{position:relative;aspect-ratio:375/144;background:#031A13;overflow:hidden}.kw-wd-strip>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.kw-wd-strip .p{position:absolute;top:10px;inset-inline-start:14px;z-index:1}.kw-wd-strip .p .v{font-size:34px;font-weight:300;line-height:1.05;letter-spacing:-.01em}',
+      '.kw-wd-dots{position:absolute;inset:14px 18px;display:grid;grid-template-columns:repeat(var(--n,5),1fr);gap:8px;align-content:center}.kw-wd-dots i{aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 2px #7DF2B0;opacity:.35}.kw-wd-dots i.on{background:#7DF2B0;opacity:1;box-shadow:none}.kw-wd-bar{position:absolute;inset-inline:14px;bottom:18px;height:10px;border-radius:10px;background:rgba(125,242,176,.18);overflow:hidden}.kw-wd-bar i{display:block;height:100%;width:60%;background:#7DF2B0;border-radius:inherit}',
+      '.kw-wd-strip.real .kw-wd-dots,.kw-wd-strip.real .kw-wd-bar{display:none}',
+      '.kw-wd-sec{display:flex;justify-content:space-between;gap:12px;padding:12px 14px 4px}',
+      '.kw-wd-qr{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0 16px}.kw-wd-qr .b{background:#fff;border-radius:8px;padding:8px;line-height:0}.kw-wd-qr .b svg{width:112px;height:112px}.kw-wd-qr .t{font-size:11px;color:rgba(247,245,240,.7)}',
       '.kw-wd-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}',
       '.kw-wd-btn{height:38px;border-radius:10px;border:0;padding:0 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;background:color-mix(in srgb,var(--atlas,#0B6E4F) 12%,transparent);color:var(--atlas,#0B6E4F)}',
       '.kw-wd-btn.main{background:var(--atlas,#0B6E4F);color:#F7F5F0}.kw-wd-btn[disabled]{opacity:.5;cursor:default}',
+      '.kw-wd-nfc{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--atlas,#0B6E4F) 6%,transparent)}.kw-wd-nfc .t{font-size:12px;font-weight:600;color:var(--n-500,#5B635F)}.kw-wd-nfc .kw-wd-row{flex-wrap:nowrap}.kw-wd-nfc input{flex:1;min-width:0;height:38px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.14));padding:0 10px;font-family:var(--mono,"JetBrains Mono",monospace);font-size:12.5px;background:var(--paper,#F7F5F0);color:inherit}.kw-wd-nfc p{font-size:12px;line-height:1.45}',
       '.kw-wd-say{font-size:13px;color:var(--n-500,#5B635F)}.kw-wd-say.bad{color:#B3261E}.kw-wd-stats{font-size:13px;font-weight:500}',
     ].join('');
     var st = el('style'); st.textContent = css; document.head.appendChild(st);
   }
 
+  /* L'aperçu est la carte telle qu'Apple Wallet la montre (functions/api/wallet/_card.js) :
+   * fond « Nuit » uni, logo Kiwi × boutique et CLIENT en tête, la bande du
+   * programme (la vraie image /api/wallet/strip, dessinée ici en attendant),
+   * la ligne de champs, puis le QR que la caisse scanne. */
   function preview(card, doc) {
-    var cfg = program(), model = cfg.model || 'visit';
-    var target = model === 'product' ? (cfg.product && cfg.product.target) : (cfg.visit && cfg.visit.target);
-    target = Math.max(2, Math.min(12, Number(target) || 10));
-    var reward = model === 'amount' ? (cfg.amount && cfg.amount.reward) : model === 'product' ? (cfg.product && cfg.product.reward) : (cfg.visit && cfg.visit.reward);
-    card.style.background = 'radial-gradient(70% 42% at 8% 0%,rgba(11,110,79,.7),transparent 60%),linear-gradient(168deg,#05271D,#02110C 58%,#010A07) #031A13'; card.style.color = '#F7F5F0'; card.style.setProperty('--ink-c', '#7DF2B0');
+    var cfg = program(), model = cfg.model || 'visit', points = model === 'amount';
+    var target = points ? Math.max(1, Number(cfg.amount && cfg.amount.threshold) || 100)
+      : Math.max(2, Math.min(24, Number(model === 'product' ? (cfg.product && cfg.product.target) : (cfg.visit && cfg.visit.target)) || 10));
+    var bal = points ? Math.round(target * 0.6) : Math.min(3, target - 1);
+    var reward = (points ? (cfg.amount && cfg.amount.reward) : model === 'product' ? (cfg.product && cfg.product.reward) : (cfg.visit && cfg.visit.reward)) || t('rewardAny');
+    var field = function (label, value, right) { var f = el('div', 'f' + (right ? ' r' : '')); f.appendChild(el('span', 'l', label)); f.appendChild(el('span', 'v', value)); return f; };
     card.textContent = '';
-    /* Kiwi × the shop, as on the customer's card: wordmark, mint cross, the shop's tile (logo, else its initial). */
-    var lock = el('div', 'lk'), brand = el('img'); brand.src = '/assets/kiwi-newlogo-inverse.svg'; brand.alt = 'Kiwi'; lock.appendChild(brand);
+    /* Kiwi × the shop, as on the pass logo: wordmark, mint cross, the shop's tile (logo, else its initial). */
+    var top = el('div', 'top'), lock = el('div', 'lk'), brand = el('img'); brand.src = '/assets/kiwi-newlogo-inverse.svg'; brand.alt = 'Kiwi'; lock.appendChild(brand);
     lock.appendChild(el('span', 'x'));
     var tile = el('span', 'tile'), mono = el('b', '', String(doc.name || '').trim().charAt(0).toUpperCase()); tile.appendChild(mono);
     var slug = merchant();
     if (slug) { var lg = el('img'); lg.alt = ''; lg.onload = function () { mono.remove(); lock.classList.add('has-logo'); }; lg.onerror = function () { lg.remove(); }; lg.src = '/api/wallet/strip/logo-' + encodeURIComponent(slug) + '.png'; tile.appendChild(lg); }
-    lock.appendChild(tile); lock.appendChild(el('span', 'n', doc.name || '')); card.appendChild(lock);
-    var h = el('div', 'h');
-    h.appendChild(el('span'));
-    var who = el('span'); who.appendChild(el('span', 'l', t('client'))); who.appendChild(document.createTextNode(t('you'))); h.appendChild(who);
-    card.appendChild(h);
-    if (model === 'amount') {
-      var p = el('div'); p.appendChild(el('span', 'l', t('points'))); p.appendChild(document.createTextNode('240')); card.appendChild(p);
-      var bar = el('div'); bar.style.cssText = 'height:10px;border-radius:10px;background:rgba(125,242,176,.18);overflow:hidden'; var fill = el('div'); fill.style.cssText = 'width:60%;height:100%;background:#7DF2B0;border-radius:inherit'; bar.appendChild(fill); card.appendChild(bar);
+    lock.appendChild(tile); lock.appendChild(el('span', 'n', doc.name || '')); top.appendChild(lock);
+    top.appendChild(field(t('client'), t('you'), true)); card.appendChild(top);
+    var strip = el('div', 'kw-wd-strip');
+    if (points) {
+      var bar = el('div', 'kw-wd-bar'); bar.appendChild(el('i')); strip.appendChild(bar);
+      var p = field(t('pointsOn', { n: target }), String(bal)); p.classList.add('p'); strip.appendChild(p);
     } else {
       var dots = el('div', 'kw-wd-dots'); dots.style.setProperty('--n', target <= 6 ? target : Math.ceil(target / 2));
-      for (var i = 0; i < target; i++) dots.appendChild(el('i', i < 3 ? 'on' : ''));
-      card.appendChild(dots);
+      for (var i = 0; i < target; i++) dots.appendChild(el('i', i < bal ? 'on' : ''));
+      strip.appendChild(dots);
     }
-    var r = el('div'); r.appendChild(el('span', 'l', t('reward'))); r.appendChild(document.createTextNode(reward || '')); card.appendChild(r);
+    var art = el('img'); art.alt = ''; art.onload = function () { strip.classList.add('real'); }; art.onerror = function () { art.remove(); };
+    art.src = '/api/wallet/strip/' + (points ? 'g' : 'c') + bal + '-' + target + '-7df2b0-031a13@2.png'; strip.insertBefore(art, strip.firstChild);
+    card.appendChild(strip);
+    var sec = el('div', 'kw-wd-sec');
+    if (points) { sec.appendChild(field(t('reward'), reward)); sec.appendChild(field(t('left'), t('leftN', { n: target - bal }), true)); }
+    else { sec.appendChild(field(t('stamps'), bal + ' / ' + target)); sec.appendChild(field(t('reward'), reward, true)); }
+    card.appendChild(sec);
+    var qr = el('div', 'kw-wd-qr'), b = el('div', 'b'), svg = window.KiwiQR ? window.KiwiQR.svg('KIWI-C:apercu', { size: 112, margin: 0, ecl: 'M', dark: '#0A0F0D', light: '#FFFFFF' }) : '';
+    if (svg) b.appendChild(document.importNode(new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, true));
+    qr.appendChild(b); qr.appendChild(el('span', 't', t('qrAlt'))); card.appendChild(qr);
   }
 
   function printStand(doc, slug) {
@@ -160,13 +186,24 @@
     var name = field(t('name'), el('input'), true); name.type = 'text'; name.maxLength = 40;
     var address = field(t('address'), el('input'), true); address.type = 'text'; address.maxLength = 120;
     box.appendChild(grid);
-    var card = el('div', 'kw-wd-card'); box.appendChild(card);
+    var stage = el('div', 'kw-wd-stage'), card = el('div', 'kw-wd-card'); stage.appendChild(card); stage.appendChild(el('span', 'kw-wd-cap', t('cap'))); box.appendChild(stage);
     var where = el('div', 'kw-wd-row'), locate = el('button', 'kw-wd-btn', t('locate')), whereSay = el('span', 'kw-wd-say');
     locate.type = 'button'; where.appendChild(el('span', 'kw-wd-say', t('where'))); where.appendChild(locate); where.appendChild(whereSay); box.appendChild(where);
     var stats = el('div', 'kw-wd-stats'); box.appendChild(stats);
     var row = el('div', 'kw-wd-row'), save = el('button', 'kw-wd-btn main', t('save')), stand = el('button', 'kw-wd-btn', t('stand')), say = el('span', 'kw-wd-say');
     save.type = 'button'; stand.type = 'button';
     row.appendChild(save); row.appendChild(stand); row.appendChild(say); box.appendChild(row);
+    /* Le lien du sticker NFC : la même adresse que le QR du présentoir, à écrire sur un tag. */
+    var nfcUrl = 'https://kiwi-os.com/carte/' + encodeURIComponent(slug);
+    var nfc = el('div', 'kw-wd-nfc'), nfcRow = el('div', 'kw-wd-row'), link = el('input'), copy = el('button', 'kw-wd-btn', t('copy'));
+    link.type = 'text'; link.readOnly = true; link.value = nfcUrl; link.setAttribute('aria-label', t('nfc')); copy.type = 'button';
+    nfc.appendChild(el('span', 't', t('nfc'))); nfcRow.appendChild(link); nfcRow.appendChild(copy); nfc.appendChild(nfcRow); nfc.appendChild(el('p', '', t('nfcHow'))); box.appendChild(nfc);
+    link.onfocus = function () { link.select(); };
+    copy.onclick = function () {
+      var done = function () { copy.textContent = t('copied'); setTimeout(function () { copy.textContent = t('copy'); }, 1800); };
+      var old = function () { link.focus(); link.select(); try { document.execCommand('copy'); done(); } catch (_) {} };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(nfcUrl).then(done, old); else old();
+    };
     body.appendChild(box);
 
     var S = { doc: {}, rev: 0 };
@@ -175,7 +212,7 @@
       d.on = on.checked; d.name = name.value.trim().slice(0, 40); d.address = address.value.trim().slice(0, 120);
       return d;
     };
-    var paint = function () { preview(card, read()); stand.disabled = !on.checked; };
+    var paint = function () { preview(card, read()); stand.disabled = copy.disabled = !on.checked; };
     var fill = function (d) {
       S.doc = d || {};
       on.checked = !!S.doc.on; name.value = S.doc.name || ''; address.value = S.doc.address || '';
