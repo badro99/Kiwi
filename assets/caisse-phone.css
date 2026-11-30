@@ -1,0 +1,149 @@
+/* Kiwi · assets/caisse-phone.css · the till held in one hand (Design 2027).
+ *
+ * Loaded last by the 2027 block of kiwi-caisse.html, so it speaks after the
+ * shipped sheets and the kit. One width line, the one the tab capsule uses
+ * (assets/kit/till-frame.js watchCapsule): below 768, or a phone on its side.
+ * It only rearranges what is already there for a 390-wide screen; every
+ * colour, radius and duration is a kit token.
+ *
+ * Phone audit, 30 Nov 2026 (restaurant + boutique, iPhone 390 x 844):
+ *  · toasts stacked four high over Encaisser and the change due;
+ *  · dialogs opened under the floating tab capsule, their button cut off;
+ *  · four rows of category chips pushed the first dish below half the screen;
+ *  · the service journal was a 520-wide drawer squeezed into 330. */
+/* The cards exist on every till (caisse-phone.js keeps them current) but
+   show on a phone only. */
+.kq-tables { display: none; }
+
+@media (max-width: 767.98px),
+       (orientation: landscape) and (max-width: 1024px) and (max-height: 600px) and (max-device-width: 500px),
+       (orientation: landscape) and (max-width: 1024px) and (max-height: 600px) and (max-device-height: 500px) {
+
+  /* ── Toasts: one at a time, at the top, clear of the sheet's buttons ── */
+  #toast-stack {
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    width: calc(100vw - 24px);
+  }
+  #toast-stack > .toast:not(:last-child) { display: none; }
+  k-toast {
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    align-items: flex-start;
+  }
+
+  /* ── Dialogs: a sheet from the bottom edge, over the tab capsule ─────── */
+  html body .modal-veil {
+    z-index: 1100;
+    align-items: flex-end;
+    padding: env(safe-area-inset-top, 0px) 0 0;
+  }
+  html body .modal-veil .modal {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 12px - env(safe-area-inset-top, 0px));
+    margin: 0;
+    border-radius: var(--k-r-4, 24px) var(--k-r-4, 24px) 0 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    animation: kq-sheet-up var(--k-dur-5, 350ms) var(--k-glide, cubic-bezier(0.32, 0.72, 0, 1)) both;
+  }
+  body:has(.modal-veil.is-open) #kit-tabbar { display: none; }
+
+  /* ── Restaurant menu: the categories are one swipeable line ─────────── */
+  html[data-k-till] :is(#cat-pills, #subcat-pills) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    padding-block: 2px 10px;
+  }
+  html[data-k-till] :is(#cat-pills, #subcat-pills)::-webkit-scrollbar { display: none; }
+  html[data-k-till] :is(#cat-pills, #subcat-pills) > .cat-pill { flex: 0 0 auto; scroll-snap-align: start; }
+
+  /* ── Paying: the bill sheet takes the whole screen ───────────────────
+     On a phone the payment opens inside the bill (till-frame.js place():
+     the capsule keeps it 'regular'); at 82dvh the menu showed above it and
+     the cash keypad sat under Valider. */
+  html[data-k-tabs] body.ticket-open .rightpanel:has(k-pay:not([hidden])) {
+    height: 100dvh;
+    max-height: none;
+    padding-top: env(safe-area-inset-top, 0px);
+    border-radius: 0;
+  }
+
+  /* ── Salle: the tables as cards, the room stays on tablets ───────────
+     caisse-phone.js paints .kq-tables from the plan; the plan itself, its
+     floor switch and its legend step aside (each card says its state). */
+  html[data-skin-2027] .view-salle { overflow-x: hidden; }
+  html[data-skin-2027] .view-salle > .plan-canvas.is-active,
+  html[data-skin-2027] .view-salle > .plan-canvas { display: none; }
+  html[data-skin-2027] .main-head[data-mode-section="salle"] :is(.floor-toggle, .legend) { display: none; }
+  .kq-tables { display: block; padding: 4px 16px 16px; }
+  .kq-tables-h {
+    margin: 16px 0 8px;
+    font-size: var(--k-fs-footnote, 13px);
+    font-weight: var(--k-fw-footnote-strong, 600);
+    color: var(--k-ink-2);
+    text-transform: none;
+  }
+  .kq-tables-h:first-child { margin-top: 4px; }
+  .kq-tables-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .kq-table {
+    position: relative;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    min-height: 84px; padding: 10px 12px;
+    border-radius: var(--k-r-3, 16px);
+    border: 1px solid var(--k-line);
+    background-color: var(--k-surface-1);
+    color: var(--k-ink-1);
+    text-align: start;
+    font: inherit;
+    transition: transform var(--k-dur-1, 90ms) var(--k-glide, ease);
+  }
+  .kq-table:active { transform: scale(.97); }
+  .kq-table-num { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .kq-table-st { font-size: 13px; font-weight: 600; }
+  .kq-table-meta { font-size: 12px; color: var(--k-ink-3); }
+  .kq-table.is-free .kq-table-st { color: var(--k-ink-3); }
+  .kq-table.is-order { background-color: var(--k-warning-tint); border-color: transparent; }
+  .kq-table.is-order .kq-table-st { color: var(--k-warning); }
+  .kq-table.is-busy { background-color: var(--k-accent-tint); border-color: transparent; }
+  .kq-table.is-busy .kq-table-st { color: var(--k-accent-ink); }
+  .kq-table.is-bill { background-color: var(--k-danger-tint); border-color: transparent; }
+  .kq-table.is-bill .kq-table-st { color: var(--k-danger); }
+  .kq-table.is-done { border-style: dashed; }
+  .kq-table.is-done .kq-table-st { color: var(--k-ink-3); }
+  .kq-table.has-call::after {
+    content: ''; position: absolute; top: 10px; inset-inline-end: 10px;
+    width: 10px; height: 10px; border-radius: 50%; background-color: var(--k-danger-solid);
+  }
+
+  /* ── Service journal: the whole screen, rows that keep their amount ──── */
+  #journal-drawer .drawer { width: 100vw; max-width: 100vw; }
+  #journal-drawer .jr-entry { gap: 10px; padding-inline: 8px; }
+  #journal-drawer .jr-entry-main { flex: 1 1 0; min-width: 0; }
+  #journal-drawer .jr-entry-meta { white-space: normal; }
+}
+
+@keyframes kq-sheet-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .modal-veil .modal { animation: none; }
+}
+
+/* The paid moment on a phone's browser (caisse-phone.js), drawn like the
+   app's (app/src/native-runtime.css): a check, the amount, « Encaissé ». */
+.kiwi-paid{position:fixed;left:50%;top:42%;z-index:2147483002;display:flex;flex-direction:column;align-items:center;gap:10px;min-width:180px;padding:22px 30px 20px;box-sizing:border-box;border-radius:28px;background:#053B2C;color:#F7F5F0;box-shadow:0 18px 50px rgba(5,59,44,.35);pointer-events:none;opacity:0;transform:translate(-50%,-50%) scale(.92);transition:opacity .18s ease,transform .32s cubic-bezier(.34,1.45,.5,1)}
+.kiwi-paid.is-in{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.kiwi-paid.is-out{opacity:0;transform:translate(-50%,-50%) scale(.98);transition:opacity .22s ease,transform .22s ease}
+.kiwi-paid-check{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#7DF2B0}
+.kiwi-paid-check i{display:block;width:34px;height:34px;background:#053B2C;-webkit-mask:url("icons/material/check.svg") center/contain no-repeat;mask:url("icons/material/check.svg") center/contain no-repeat}
+.kiwi-paid.is-in .kiwi-paid-check i{animation:kiwi-paid-tick .36s cubic-bezier(.34,1.45,.5,1) .06s both}
+@keyframes kiwi-paid-tick{from{opacity:0;transform:scale(.3)}}
+.kiwi-paid-amount{font:600 28px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kiwi-paid-label{font:500 14px/1.2 "Inter Tight",sans-serif;color:rgba(247,245,240,.72)}
+html[dir="rtl"] .kiwi-paid-label{font-family:"IBM Plex Sans Arabic","Inter Tight",sans-serif}
+@media(prefers-reduced-motion:reduce){.kiwi-paid,.kiwi-paid.is-in,.kiwi-paid.is-out{transform:translate(-50%,-50%);transition:opacity .2s ease}.kiwi-paid.is-in .kiwi-paid-check i{animation:none}}

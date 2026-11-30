@@ -169,6 +169,13 @@
       /* A phone on its side has room for one row of tiles, not one row of
          photos: below 500 tall the tile keeps its name and price only. */
       '@media (max-height:500px){.ph{display:none}}' +
+      /* A phone in the hand (below 768): the photo beside the name, so a 390
+         screen shows six or seven rows of dishes instead of one and a half
+         (phone audit, 2026-11-30). */
+      '@media (max-width:767.98px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}' +
+      '.tile{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-areas:"ph nm" "ph pr";column-gap:10px;row-gap:2px;align-items:center;min-height:68px;padding:10px 12px}' +
+      '.tile:not(:has(.ph)){grid-template-columns:minmax(0,1fr);grid-template-areas:"nm" "pr"}' +
+      '.ph{grid-area:ph;width:44px;height:44px}.nm{grid-area:nm}.pr{grid-area:pr}.q{bottom:8px;inset-inline-end:8px}.op{bottom:10px;inset-inline-end:10px}}' +
       '.pr{color:var(--k-ink-2)}.tile:has(.q) .pr{padding-inline-end:36px}.op{position:absolute;inset-inline-end:16px;bottom:16px;color:var(--k-ink-2)}' +
       '.q{position:absolute;inset-inline-end:12px;bottom:12px;min-width:28px;height:28px;padding-inline:6px;border-radius:14px;display:flex;align-items:center;justify-content:center;' +
       'background-color:var(--k-accent);color:var(--k-on-accent)}' +

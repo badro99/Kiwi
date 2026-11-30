@@ -807,6 +807,14 @@
         sections.unshift({ title: '', rows: [{ id: 'sync', icon: sync[0].icon, title: sync[0].text,
           subtitle: sync.slice(1).map((r) => r.text).join(' · ') }] });
       }
+      /* Le téléphone n'a pas la pastille du caissier (elle vit dans le rail) :
+         changer de caissier, la langue et la déconnexion passent en tête de Plus. */
+      if (window.KiwiTillFrame.capsule && window.KiwiTillFrame.capsule() && !tillKitLocked()) {
+        const who = tillKitMeWho();
+        sections.unshift({ title: who.name || kkt('till.me.title'), rows: [
+          { id: 'me.switch', icon: 'lock', title: kkt('till.me.switch') },
+          { id: 'me', icon: 'person', title: kkt('till.me.language'), subtitle: kkt('till.me.night') + ' · ' + kkt('till.me.logout') }] });
+      }
       window.KiwiTillFrame.openMore(sections, kkt('till.nav.more'));
     }
     /* Stock, Menu and the till check are full-screen pages over the till.
@@ -823,6 +831,12 @@
     }
     function tillKitMore(id) {
       if (id === 'reload') { location.reload(); return; }
+      if (id === 'me.switch') { tillKitLockCashier(); return; }
+      if (id === 'me') {
+        const tabs = window.KiwiTillFrame.tabs && window.KiwiTillFrame.tabs();
+        tillKitOpenMe(tabs && tabs.shadowRoot ? tabs.shadowRoot.querySelector('[data-id="more"]') : null);
+        return;
+      }
       if (id !== 'sync' && id !== 'fullscreen') closeSideScreens();
       if (id === 'sync') {
         const tabs = window.KiwiTillFrame.tabs && window.KiwiTillFrame.tabs();
