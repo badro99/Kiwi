@@ -1169,8 +1169,6 @@
     "Connecter un canal": { en: "Connect a channel", ar: "ربط قناة" },
     "Kiwi bloque les dates OTA dans la disponibilité directe": { en: "Kiwi blocks OTA dates in direct availability", ar: "يحجب Kiwi تواريخ وكالات السفر في التوفّر المباشر" },
     "Où trouver le lien ?": { en: "Where to find the link?", ar: "أين أجد الرابط؟" },
-    "Import iCal, pas de synchronisation bidirectionnelle.": { en: "iCal import, not two-way sync.", ar: "استيراد iCal، وليس مزامنة في الاتجاهين." },
-    "Les calendriers importent des périodes bloquées. Ils ne transmettent pas vos prix, vos stocks ou vos annulations de Kiwi vers les plateformes.": { en: "Calendars import blocked periods. They do not send your prices, inventory or cancellations from Kiwi to the platforms.", ar: "تستورد التقويمات الفترات المحجوبة. ولا ترسل أسعارك أو مخزونك أو إلغاءاتك من Kiwi إلى المنصات." },
     "Les détails clients, prestations et montants sont à vérifier sur la réservation d’origine": { en: "Guest details, services and amounts must be checked on the original booking", ar: "يجب التحقق من بيانات النزلاء والخدمات والمبالغ في الحجز الأصلي" },
     "JumboTours et centrales B2B sans iCal : saisie manuelle via + Réservation": { en: "JumboTours and B2B wholesalers without iCal: manual entry with + Booking", ar: "JumboTours ومنصات الحجز بين الشركات بلا iCal: إدخال يدوي عبر + حجز" },
     "Les commissions réelles ne sont pas fournies par ces calendriers": { en: "Actual commissions are not provided by these calendars", ar: "لا توفّر هذه التقويمات العمولات الفعلية" },

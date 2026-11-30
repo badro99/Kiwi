@@ -876,8 +876,8 @@
     "sha": "87c2a2b64a95bfb3"
   },
   "assets/hotel-channels.js": {
-    "v": "7",
-    "sha": "d484c15d0e5bc9e9"
+    "v": "10",
+    "sha": "67c4afdb951b5a69"
   },
   "assets/hotel-economat-api.js": {
     "v": "9",
@@ -916,8 +916,8 @@
     "sha": "07379916407b3d1d"
   },
   "assets/hotel-language.js": {
-    "v": "20",
-    "sha": "4c27896fb4383d9a"
+    "v": "21",
+    "sha": "f9c1b9d9db02cf4b"
   },
   "assets/hotel-live.js": {
     "v": "6",
@@ -1808,12 +1808,12 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "159",
-    "sha": "7dd0d2201c2c23dd"
+    "v": "162",
+    "sha": "bb613cac645fcade"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "441",
-    "sha": "b3eaee79d60ed36b"
+    "v": "442",
+    "sha": "3893375f149b0d31"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

@@ -82,7 +82,7 @@
     'assets/design-vexel-layout.js?v=2106',
     'assets/kpi-picker.js?v=3',
     'assets/liquid-glass.js?v=1',
-    'assets/hotel-language.js?v=20',
+    'assets/hotel-language.js?v=21',
     'assets/hotel-housekeeping.js?v=2',
     'assets/hotel/model.js?v=13',
     'assets/hotel.js?v=106',

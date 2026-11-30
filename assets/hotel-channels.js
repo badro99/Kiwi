@@ -1,14 +1,7 @@
 /* Hotel · calendriers OTA. Corps recopiés sans modification. */
 window.__kiwiHotelInternal.define('channels', (scope) => {
   'use strict';
-  const { CHANNELS, DIRECT_TREND, MAD, cuChannelState, cuMerchantSlug, cuStarter, cuState, donutCss, esc, hxLang, hxLocale, rerender, toast, tx, txk } = scope;
-  document.addEventListener('click', async (event) => {
-    const button = event.target.closest('[data-hx-channel-copy]');
-    if (!button) return;
-    const input = button.previousElementSibling;
-    try { await navigator.clipboard.writeText(input.value); toast(hxLang() === 'ar' ? 'تم النسخ' : hxLang() === 'en' ? 'Copied' : 'Lien copié', {type:'success'}); }
-    catch (_) { input.focus(); input.select(); }
-  });
+  const { CHANNELS, DIRECT_TREND, MAD, cuChannelState, cuMerchantSlug, cuStarter, cuState, donutCss, esc, hxLocale, rerender, toast, tx, txk } = scope;
   function canauxBody() {
     const totFee = CHANNELS.reduce((a, c) => a + c.fee, 0);
     const donutParts = CHANNELS.map((c) => ({ pct: c.pct, color: c.color }));
@@ -127,6 +120,17 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
     </div>`;
   }
 
+
+  /* after the moved bodies, so the split proof (tools/fixtures/hotel/split-2.json) keeps its offsets */
+  const { hxLang } = scope;
+  const COPIED = { fr: 'Lien copié', en: 'Copied', ar: 'تم النسخ' };
+  if (typeof document !== 'undefined') document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-hx-channel-copy]');
+    if (!button) return;
+    const input = button.previousElementSibling;
+    try { await navigator.clipboard.writeText(input.value); toast(COPIED[hxLang()] || COPIED.fr, {type:'success'}); }
+    catch (_) { input.focus(); input.select(); }
+  });
 
   return Object.freeze({ canauxBody, cuChannelMerchant, cuLoadChannels, cuChannelRoomLabel, cuDirectOpen, cuCanauxBody });
 });
