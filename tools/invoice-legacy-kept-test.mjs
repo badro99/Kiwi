@@ -77,11 +77,11 @@ const held = [{ id: 'F-12', customer: 'Atlas SARL', taxRate: 13, items: [{}], im
 for (const lang of ['fr', 'en', 'ar']) {
   const t = dict(lang), html = paint(lang, held);
   ok(/data-inv-legacy-why/.test(html) && (html.match(/<li>/g) || []).length === 5, `${lang}: one line per document set aside`);
-  ok(html.includes('F-12 · Atlas SARL') && html.includes('13') && html.includes(t.whyRate.split('{r}')[0].trim()), `${lang}: the VAT line names the invoice, the customer and the rate refused`);
-  for (const k of ['whyMany', 'whyLines', 'whyEmpty', 'whyOther', 'legacyFix']) ok(t[k] && html.includes(t[k].replace(/&/g, '&#38;')), `${lang}: ${k} is said`);
-  ok(!html.includes(t.legacyHint), `${lang}: when every document is held, the hint says to redo them, not to import`);
+  ok(/<li><span class="inv-legacy-ref">F-12<\/span><span class="inv-legacy-who">Atlas SARL<\/span>/.test(html) && html.includes('13') && html.includes(t.whyRate.split('{r}')[0].trim()), `${lang}: the VAT line names the invoice, the customer and the rate refused`);
+  for (const k of ['whyMany', 'whyLines', 'whyEmpty', 'whyOther', 'legacyFix', 'legacyRetry']) ok(t[k] && html.includes(t[k].replace(/&/g, '&#38;')), `${lang}: ${k} is said`);
+  ok(!html.includes(t.legacyHint) && !/inv-btn small primary/.test(html) && html.includes(t.legacyHeld.replace('{n}', '5')), `${lang}: when every document is held, the hint says to redo them, and the button is a plain retry`);
 }
 const mixed = paint('fr', [held[0], { id: 'F-20', items: [{}] }]);
-ok(mixed.includes(dict('fr').legacyHint) && (mixed.match(/<li>/g) || []).length === 1, 'fr: a fresh document keeps the import hint, and only the held one is listed');
+ok(mixed.includes(dict('fr').legacyHint) && mixed.includes(dict('fr').legacyImport) && /inv-btn small primary/.test(mixed) && (mixed.match(/<li>/g) || []).length === 1, 'fr: a fresh document keeps the import hint, and only the held one is listed');
 ok(!/data-inv-legacy-why/.test(paint('fr', [{ id: 'F-20', items: [{}] }])), 'fr: nothing held, no list');
 console.log(`✓ invoice-legacy-kept · ${checks} checks`);

@@ -1060,20 +1060,20 @@
     "sha": "be3aa5eefc4fe434"
   },
   "assets/invoicing.css": {
-    "v": "18",
-    "sha": "858887112e7b7f0c"
+    "v": "19",
+    "sha": "795bda4253ae51f0"
   },
   "assets/invoicing.js": {
-    "v": "69",
-    "sha": "7551e7a100524c8d"
+    "v": "70",
+    "sha": "8bb25063f3c376f8"
   },
   "assets/invoicing/composer.js": {
     "v": "11",
     "sha": "91d1ae34ba6dd677"
   },
   "assets/invoicing/history.js": {
-    "v": "12",
-    "sha": "b1dcb387312cbcbc"
+    "v": "13",
+    "sha": "613be746a653ce69"
   },
   "assets/invoicing/print.js": {
     "v": "9",
