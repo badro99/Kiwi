@@ -73,7 +73,13 @@ ok([countryImport, countryRead, countryFields].every((s) => routeNow.split(s).le
  * (account-slug-takeover-test runs it against the real route). */
 const blankGuard = "  if (!accSlug) return json({ error: 'business-required' }, 403);   // un compte sans nom ne réclame pas le magasin partagé 'client'\n";
 ok(routeNow.split(blankGuard).length === 2, 'the blank-business refusal sits once in the route');
-const routeBase = routeNow.replace(blankGuard, '').replace(countryImport, '').replace(countryRead, '').replace(countryFields, '').replace(tierImport, '').replace(tierGuard, '').replace(ownerGuard, '').replace(holdImport, '').replace(holdBefore, '').replace(holdAfter, '')
+/* A seventh (30 Nov, Mon Kiwi): the owner's subscription contract, read by the
+ * GET answer; nothing of it touches the moved publish code
+ * (subscription-contract-test runs it against the real route). */
+const contractImport = "import { subscriptionContract } from './_subscription-contract.js';\n";
+const contractRead = "  /* Le contrat d'abonnement (cycle, échéance, prix convenu) : au propriétaire seulement, jamais à une caisse (_subscription-contract.js). */\n"
+  + "  const contract = merchant && ((sessionMerchant && merchant === sessionMerchant) || ownsRequested || operator) ? await subscriptionContract(env, merchant) : null;\n";
+const routeBase = routeNow.replace(contractImport, '').replace(contractRead, '').replace('type, plan, contract, pollMode', 'type, plan, pollMode').replace(blankGuard, '').replace(countryImport, '').replace(countryRead, '').replace(countryFields, '').replace(tierImport, '').replace(tierGuard, '').replace(ownerGuard, '').replace(holdImport, '').replace(holdBefore, '').replace(holdAfter, '')
   .replace(ownerTierBefore, '').replace(redoAfter, '');
 
 /* The function body, moved two spaces left, with `result` its own local. */
