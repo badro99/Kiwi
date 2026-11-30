@@ -103,3 +103,32 @@ export function hotelPerformance(rows, window, inventory) {
     perDay: perDay.map((d) => ({ date: d.date, nights: d.nights, revenue: round(d.revenue, 2) })),
   };
 }
+
+/** Current bookings and a historical weekday reference. The ledger has no
+ * historical status snapshots, so it cannot reconstruct pickup at a lead time. */
+export function occupancyForecast(rows, inventory, today, days = 14) {
+  if (!dateOK(today) || !Number.isInteger(days) || days < 1 || days > MAX_DAYS) problem('bad-range');
+  const total = inventory?.total || 0, outOfService = inventory?.outOfService || 0;
+  const sellable = Math.max(0, total - outOfService);
+  const valid = [], seen = new Set();
+  for (const r of rows) {
+    if (![...SOLD, 'requested'].includes(r.status)) continue;
+    if (!r.id || seen.has(r.id) || !dateOK(r.check_in) || !dateOK(r.check_out) || r.check_out < r.check_in) problem('performance-data-invalid');
+    seen.add(r.id);
+    let raw;
+    try { raw = JSON.parse(r.raw_json || '{}') || {}; } catch (_) { problem('performance-data-invalid'); }
+    if (!raw.hotel?.dayUse && r.check_in !== r.check_out) valid.push(r);
+  }
+  const count = (date, statuses) => valid.filter(r => statuses.includes(r.status) && r.check_in <= date && r.check_out > date).length;
+  return { rooms: inventory, pickupAvailable: false, nights: Array.from({ length: days }, (_, i) => {
+    const date = addDays(today, i);
+    const onBooks = count(date, ['confirmed', 'checked_in', 'requested']);
+    let referenceNights = 0;
+    let prior = addDays(date, -7);
+    while (prior >= today) prior = addDays(prior, -7);
+    for (let j = 0; j < 4; j++, prior = addDays(prior, -7)) referenceNights += count(prior, SOLD);
+    return { date, onBooks, outOfService, sellable, freeRooms: Math.max(0, sellable - onBooks),
+      occupancyPct: sellable ? round(onBooks / sellable * 100, 1) : 0,
+      referencePct: sellable ? round(referenceNights / 4 / sellable * 100, 1) : 0 };
+  }) };
+}

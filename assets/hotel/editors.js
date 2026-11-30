@@ -816,17 +816,17 @@ async function cuLoadPerformance(force) {
     if (!slug || st.loading || (!force && Date.now() - st.at < 30000)) return;
     st.loading = true;
     const w = cuPerfWindows();
-    const read = async (win) => {
-      const res = await cuEditorRequest('/api/hotel/performance?' + new URLSearchParams({ merchant: slug, from: win.from, to: win.to }), { cache: 'no-store' });
+    const read = async (win, forecast = false) => {
+      const res = await cuEditorRequest('/api/hotel/performance?' + new URLSearchParams({ merchant: slug, from: win.from, to: win.to, ...(forecast ? { forecast: '1' } : {}) }), { cache: 'no-store' });
       const b = await res.json().catch(() => ({}));
       if (!res.ok || !b.ok) throw new Error(b.error || 'unavailable');
       return b;
     };
-    try { const [past, ahead] = await Promise.all([read(w.past), read(w.ahead)]); st.past = past; st.ahead = ahead; st.error = ''; }
+    try { const [past, ahead] = await Promise.all([read(w.past), read(w.ahead, true)]); st.past = past; st.ahead = ahead; st.error = ''; }
     catch (e) { st.error = e.message || 'unavailable'; }
     finally {
       st.loading = false; st.at = Date.now();
-      if (scope.openDrawer?.page === 'tarifs') rerender();
+      if (['tarifs', 'hotelintel'].includes(scope.openDrawer?.page)) rerender();
     }
   }
 
@@ -1521,7 +1521,7 @@ function cuCaptureEconomatDraft() {
   }
 
 function cuIntelBody() {
-    cuWarmStays();
+    cuWarmStays(); cuLoadPerformance(false);
     const st = cuState();
     const rooms = Object.values(st.rooms || {});
     const folios = Object.values(st.folios || {}).filter(Boolean);
@@ -1559,11 +1559,11 @@ function cuIntelBody() {
         <div class="hx-kpi"><div class="l">${tx('Folios ouverts')}</div><div class="v">${folios.length}</div><div class="d">${tx('{amount} à suivre', { amount: MAD(openBalance) })}</div></div>
         <div class="hx-kpi"><div class="l">${tx('Tarif moyen configuré')}</div><div class="v">${averageRate == null ? '·' : ltr(new Intl.NumberFormat(hxLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(averageRate) + ' <small>MAD</small>')}</div><div class="d">${tx('moyenne des tarifs de vos types')}</div></div>
       </div>
+      ${typeof scope === 'object' && window.__kiwiHotelSections.forecast ? window.__kiwiHotelSections.forecast(scope) : ''}
       <div class="hx-h"><span class="t">${tx('Décisions du jour')}</span><span class="s">${tx('calculées uniquement avec les données visibles de cet établissement')}</span></div>
       <div class="block" style="padding:8px 14px;">
         <div class="hx-list">${recommendations.map(([title, detail], index) => `<div class="hx-arr"><span class="tm">${String(index + 1).padStart(2, '0')}</span><div class="who"><b>${esc(title)}</b><div class="sub">${esc(detail)}</div></div><span class="hx-pill ${index ? 'neutral' : 'ok'}">${index ? tx('À SUIVRE') : tx('PRIORITÉ')}</span></div>`).join('')}</div>
       </div>
-      <div class="block" style="padding:16px 18px;margin-top:14px;"><div class="hx-h" style="margin:0;"><span class="t">${tx('Limite des données')}</span><span class="s">${tx('Kiwi n’affiche pas de prévision 12 mois ni de risque no-show : il faudrait un historique quotidien que Kiwi ne tient pas encore. L’occupation à venir (Tarifs &amp; occupation) compte vos réservations, elle ne prédit rien.')}</span></div></div>
       ${cuEconomatBody()}
     </div>`;
   }

@@ -127,6 +127,7 @@
       "KiwiReservations.get",
       "KiwiReservations.set",
       "__kiwiHotelSections",
+      "__kiwiHotelSections.forecast",
       "scrollTo",
       "scrollX",
       "scrollY"

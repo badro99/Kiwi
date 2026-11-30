@@ -1286,8 +1286,6 @@
     "calculées uniquement avec les données visibles de cet établissement": { en: "calculated only from this property's visible data", ar: "محسوبة فقط من البيانات الظاهرة لهذه المؤسسة" },
     "À SUIVRE": { en: "TO FOLLOW", ar: "للمتابعة" },
     "PRIORITÉ": { en: "PRIORITY", ar: "أولوية" },
-    "Limite des données": { en: "Data limits", ar: "حدود البيانات" },
-    "Kiwi n’affiche pas de prévision 12 mois ni de risque no-show : il faudrait un historique quotidien que Kiwi ne tient pas encore. L’occupation à venir (Tarifs &amp; occupation) compte vos réservations, elle ne prédit rien.": { en: "Kiwi shows no 12-month forecast and no no-show risk: that would need a daily history Kiwi does not keep yet. Upcoming occupancy (Rates &amp; occupancy) counts your bookings, it predicts nothing.", ar: "لا يعرض Kiwi توقعات لاثني عشر شهرًا ولا خطر عدم الحضور: فذلك يتطلّب سجلًا يوميًا لا يحتفظ به Kiwi بعد. الإشغال القادم (الأسعار والإشغال) يحصي حجوزاتك، ولا يتنبأ بشيء." },
     "Réception": { en: "Front desk", ar: "الاستقبال" },
     "arrivées, départs et dossiers en maison": { en: "arrivals, departures and in-house bookings", ar: "الوصولات والمغادرات والملفات الجارية" },
     "Plan des chambres": { en: "Room plan", ar: "مخطط الغرف" },

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { occupancyForecast } from '../functions/api/hotel/_performance.js';
+const row = (id, check_in, check_out, status = 'confirmed') => ({ id, check_in, check_out, status, raw_json: '{}' });
+const rows = [row('a', '2027-03-01', '2027-03-03'), row('b', '2027-03-02', '2027-03-04', 'requested'), row('c', '2027-03-01', '2027-03-02', 'cancelled'), row('d', '2027-03-01', '2027-03-02', 'no_show'), ...['2027-02-01', '2027-02-08', '2027-02-15', '2027-02-22'].map((d, i) => row('h' + i, d, new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10), 'completed'))];
+const f = occupancyForecast(rows, { total: 5, outOfService: 1 }, '2027-03-01', 4);
+assert.deepEqual(f.nights.map(n => n.onBooks), [1, 2, 1, 0]);
+assert.equal(f.nights[0].sellable, 4);
+assert.equal(f.nights[0].outOfService, 1);
+assert.equal(f.nights[0].occupancyPct, 25);
+assert.equal(f.nights[0].referencePct, 25);
+assert.equal(f.pickupAvailable, false);
+assert.equal(occupancyForecast([], { total: 0, outOfService: 0 }, '2027-03-01').nights[0].occupancyPct, 0);
+assert.equal(occupancyForecast([], null, '2027-03-01').nights[0].referencePct, 0);
+console.log('Hotel occupancy forecast: passed');

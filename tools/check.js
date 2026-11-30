@@ -2336,7 +2336,7 @@ section('Whole-project regressions');
     'kds-data-states-test.mjs',
     'serveur-data-states-test.mjs',
     'retail-truth-test.mjs',
-    'hotel-truth-test.mjs',
+    'hotel-truth-test.mjs', 'hotel-occupancy-forecast-test.mjs',
     /* L'hôtel d'un vrai marchand se lit en anglais et en arabe : aucun
        français visible, montants isolés, la page ouverte suit la langue. */
     'hotel-i18n-test.mjs',
