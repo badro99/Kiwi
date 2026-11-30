@@ -325,7 +325,7 @@
       localKey: () => 'kiwi:hotel-pos-rooms:v1:' + (window.KiwiCloudDoc.currentSlug() || 'unpaired'),
       read: () => ROOM_DOC, write: applyRoomDocument, merge: mergeRoomDocuments,
       isEmpty: (d) => !d || !Array.isArray(d.rooms) || !d.rooms.some((r) => r && !r.deletedAt),
-      onPulled: () => { if (root) refreshOps(); },
+      onPulled: () => { if (root) { refreshOps(); document.dispatchEvent(new CustomEvent('kiwi-hotel-board-refresh', { detail: { demo: DEMO_HOTEL, arrivals: ARRIVALS, departures: DEPARTURES, rooms: ROOMS, onChange: () => { if (root) refreshOps(); } } })); } },
     });
     roomCloud.bind();
     return roomCloud;
@@ -578,10 +578,11 @@
     state.queued = roomChargeRows().length;
     bindNet();
     renderAll();
+    document.dispatchEvent(new CustomEvent('kiwi-hotel-board-refresh', { detail: { demo: DEMO_HOTEL, arrivals: ARRIVALS, departures: DEPARTURES, rooms: ROOMS, onChange: () => { if (root) refreshOps(); } } }));
     flushRoomCharges();
   }
 
-  function onShow() { roomCloud?.pull?.(false); state.queued = roomChargeRows().length; syncNet(); renderAll(); flushRoomCharges(); }
+  function onShow() { roomCloud?.pull?.(false); state.queued = roomChargeRows().length; syncNet(); renderAll(); document.dispatchEvent(new CustomEvent('kiwi-hotel-board-refresh', { detail: { demo: DEMO_HOTEL, arrivals: ARRIVALS, departures: DEPARTURES, rooms: ROOMS, onChange: () => { if (root) refreshOps(); } } })); flushRoomCharges(); }
 
   function openVeil(id) { const v = $(id, root); v.classList.add('is-open'); return v; }
   function closeVeil(v) { (typeof v === 'string' ? $(v, root) : v).classList.remove('is-open'); }
@@ -628,7 +629,7 @@
 
   function arrivalRow(a, i) {
     const r = ROOMS[a.room];
-    const blocked = r.status !== 'libre';
+    const blocked = !r || r.status !== 'libre';
     return `<div class="ht-arr ${a.done ? 'is-done' : ''}" style="--i:${i}">
       <div class="ht-arr-time"><b>${a.t}</b><span>${a.done ? 'arrivé' : 'ETA'}</span></div>
       <div class="ht-arr-mid">
@@ -636,27 +637,27 @@
           ${a.repeat ? '<span class="ht-pill mint"><i data-icon="favorite"></i>fidèle</span>' : ''}
         </div>
         <div class="ht-arr-meta">
-          <span class="ht-pill dark">Ch. ${a.room}</span>
-          <span class="ht-pill">${esc(roomName(a.room))}</span>
-          ${srcPill(a.src)}
-          <span class="ht-pill"><i data-icon="calendar_month"></i>${a.nights} nuit${a.nights > 1 ? 's' : ''}</span>
-          <span class="ht-pill"><i data-icon="groups"></i>${a.pax}</span>
+          <span class="ht-pill dark">Ch. ${esc(a.room || '')}</span>
+          <span class="ht-pill">${a.room ? esc(roomName(a.room)) : ''}</span>
+          ${DEMO_HOTEL ? srcPill(a.src) : ''}
+          ${DEMO_HOTEL ? `<span class="ht-pill"><i data-icon="calendar_month"></i>${a.nights} nuit${a.nights > 1 ? 's' : ''}</span>` : ''}
+          ${DEMO_HOTEL ? `<span class="ht-pill"><i data-icon="groups"></i>${a.pax}</span>` : ''}
           ${a.acompte ? `<span class="ht-pill ok">acompte ${fmtMAD(a.acompte)}</span>` : ''}
         </div>
         ${a.note ? `<div class="ht-arr-note"><i data-icon="sticky_note_2"></i>${dataText(a.note)}</div>` : ''}
-        ${!a.done && blocked ? `<div class="ht-arr-note"><i data-icon="schedule"></i>${esc(blockReason(a.room))}</div>` : ''}
+        ${!a.done && blocked && r ? `<div class="ht-arr-note"><i data-icon="schedule"></i>${esc(blockReason(a.room))}</div>` : ''}
       </div>
       <div class="ht-arr-right">
         ${a.done
           ? `<span class="ht-done-chip"><i data-icon="check_circle"></i>En maison · ${a.doneAt || ''}</span>`
-          : `<button class="ht-cta ${blocked ? 'line' : ''}" data-ht-checkin="${a.id}"><i data-icon="how_to_reg"></i>Check-in</button>`}
+          : DEMO_HOTEL ? `<button class="ht-cta ${blocked ? 'line' : ''}" data-ht-checkin="${a.id}"><i data-icon="how_to_reg"></i>Check-in</button>` : ''}
       </div>
     </div>`;
   }
 
   function departureRow(d, i) {
     const st = STAYS[d.room];
-    const due = st ? stayTotals(st).due : 0;
+    const due = st ? stayTotals(st).due : (DEMO_HOTEL ? 0 : null);
     return `<div class="ht-arr ${d.done ? 'is-done' : ''}" style="--i:${i}">
       <div class="ht-arr-time"><b>${d.t}</b><span>${d.done ? 'parti' : 'départ'}</span></div>
       <div class="ht-arr-mid">
@@ -664,20 +665,20 @@
           ${!d.done && d.late ? '<span class="ht-pill due">en retard</span>' : ''}
         </div>
         <div class="ht-arr-meta">
-          <span class="ht-pill dark">Ch. ${d.room}</span>
+          <span class="ht-pill dark">Ch. ${esc(d.room || '')}</span>
           ${d.done
-            ? `<span class="ht-pill ok">folio réglé · ${fmtMAD(d.total)}</span>`
+            ? (DEMO_HOTEL ? `<span class="ht-pill ok">folio réglé · ${fmtMAD(d.total)}</span>` : '')
             : (due > 0
               ? `<span class="ht-pill due">solde ${fmtMAD(due)}</span>`
-              : '<span class="ht-pill ok">folio soldé</span>')}
+              : due === 0 ? '<span class="ht-pill ok">folio soldé</span>' : '')}
         </div>
         ${!d.done && arrivalForRoom(d.room) ? `<div class="ht-arr-note"><i data-icon="schedule"></i>${esc(arrivalForRoom(d.room).guest)} arrive ${arrivalForRoom(d.room).t} sur cette chambre</div>` : ''}
       </div>
       <div class="ht-arr-right">
         ${d.done
           ? `<span class="ht-done-chip"><i data-icon="check_circle"></i>Parti · ${d.doneAt || ''}</span>`
-          : `<button class="ht-cta ${due > 0 ? 'due' : ''}" data-ht-checkout="${d.room}"><i data-icon="payments"></i>Check-out${due > 0 ? ` · ${fmtMAD(due)}` : ''}</button>
-             <button class="ht-cta line" data-ht-folio="${d.room}"><i data-icon="assignment"></i>Folio</button>`}
+          : DEMO_HOTEL ? `<button class="ht-cta ${due > 0 ? 'due' : ''}" data-ht-checkout="${d.room}"><i data-icon="payments"></i>Check-out${due > 0 ? ` · ${fmtMAD(due)}` : ''}</button>
+             <button class="ht-cta line" data-ht-folio="${d.room}"><i data-icon="assignment"></i>Folio</button>` : ''}
       </div>
     </div>`;
   }
@@ -920,7 +921,7 @@
         <span class="ava">${esc(initialsOf(a.guest))}</span>
         <span class="mid">
           <span class="nm">${dataText(a.guest)} ${a.repeat ? '<span class="ht-pill mint"><i data-icon="favorite"></i>fidèle ×2</span>' : ''}</span>
-          <span class="sb">Ch. ${a.room} · ${esc(roomName(a.room))} · ${a.nights} nuit${a.nights > 1 ? 's' : ''} · ${a.pax} pers. · ${SRC[a.src].label}${a.acompte ? ` · acompte ${fmtMAD(a.acompte)} réglé` : ''}</span>
+          <span class="sb">Ch. ${a.room} · ${a.room ? esc(roomName(a.room)) : ''} · ${a.nights} nuit${a.nights > 1 ? 's' : ''} · ${a.pax} pers. · ${SRC[a.src].label}${a.acompte ? ` · acompte ${fmtMAD(a.acompte)} réglé` : ''}</span>
         </span>
       </div>`;
 

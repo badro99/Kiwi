@@ -5,6 +5,8 @@ import { bookingEpoch } from '../_booking-clock.js';
 // Authenticated hotel stay writer. Manual, direct and OTA stays are committed
 // into the same revisioned reservations document used by /api/booking, so a
 // room accepted here disappears from public availability in the same write.
+// GET accepts a paired till for its merchant, with a minimal board projection;
+// owner and operator sessions retain the full dashboard response.
 import { json, entitledMerchant, operatorActor } from '../../auth/_lib.js';
 import { verifyStaffCredential } from '../../auth/_till-shift.js';
 import { commercialSnapshot, readCommercial, quote, BOARDS, problem, directKey } from './_commercial.js';
@@ -414,6 +416,8 @@ export async function onRequestGet({ request, env }) {
   const merchantParam = str(u.searchParams.get('merchant'), 64);
   const merchant = await tenantFor(request, env, merchantParam, { strict: true });
   if (!merchant) return json({ error: 'unauthorized' }, 401);
+  const tillOnly = (await entitledMerchant(request, env, merchant)) !== merchant;
+  const project = (s) => tillOnly ? { id: s.id, resourceId: s.resourceId, startAt: s.startAt, endAt: s.endAt, status: s.status, customer: { name: s.customer?.name || '' }, hotel: { checkIn: s.hotel?.checkIn, checkOut: s.hotel?.checkOut } } : s;
   const zone = await merchantZone(env, merchant);
 
   const fromParam = str(u.searchParams.get('from'), 32);
@@ -488,7 +492,7 @@ export async function onRequestGet({ request, env }) {
       const stmt = env.DB.prepare(query).bind(...params);
       const rows = typeof stmt.all === 'function' ? await stmt.all() : (typeof stmt.rows === 'function' ? await stmt.rows() : null);
       const stays = (rows?.results || []).map(hydrateReservation).filter(Boolean);
-      return json({ ok: true, stays, coverage: 'ledger', capped: stays.length === 1000 }, 200, { 'Cache-Control': 'no-store' });
+      return json({ ok: true, stays: stays.map(project), coverage: 'ledger', capped: stays.length === 1000 }, 200, { 'Cache-Control': 'no-store' });
 
     } catch (_) {
       return json({ error: 'service-unavailable' }, 503);
@@ -508,7 +512,7 @@ export async function onRequestGet({ request, env }) {
       if (statusParam && b.status !== statusParam) return false;
       return stayId || overlaps(fromEpoch, toEpoch, b.startAt, b.endAt);
     });
-      return json({ ok: true, stays, coverage: 'document' }, 200, { 'Cache-Control': 'no-store' });
+      return json({ ok: true, stays: stays.map(project), coverage: 'document' }, 200, { 'Cache-Control': 'no-store' });
   } catch (_) {
     return json({ error: 'service-unavailable' }, 503);
   }

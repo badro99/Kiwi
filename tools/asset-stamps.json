@@ -2156,8 +2156,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "623",
-    "sha": "58b350b92d8699ef"
+    "v": "628",
+    "sha": "f785d25fa724d9b8"
   },
   "assets/pos-epicerie.css": {
     "v": "47",
@@ -2204,12 +2204,16 @@
     "sha": "ee71c79f081df6b8"
   },
   "assets/pos-hotel.css": {
-    "v": "33",
+    "v": "38",
     "sha": "8495613e7555777a"
   },
   "assets/pos-hotel.js": {
-    "v": "33",
-    "sha": "3e9211dbb2d94908"
+    "v": "38",
+    "sha": "8fbfcd72ea58696e"
+  },
+  "assets/pos-hotel/stays-board.js": {
+    "v": "4",
+    "sha": "36ba7da2b3810545"
   },
   "assets/pos-inventory-count.js": {
     "v": "23",
