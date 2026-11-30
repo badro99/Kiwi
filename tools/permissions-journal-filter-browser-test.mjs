@@ -41,7 +41,7 @@ const AUDIT = [
 ];
 const PAYLOAD = { ok: true, configured: true, readOnly: false, freeDiscountPct: 10, presets: {}, staff: [], audit: AUDIT, unauthorizedWeek: 2, heldCount: 0 };
 
-const page = (lang) => `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+const page = (lang, extra = '') => `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;background:#F7F5F0"><main id="app"></main>
 <script>
   window.KiwiI18n = { getLang: () => ${JSON.stringify(lang)} };
@@ -53,13 +53,15 @@ const page = (lang) => `<!doctype html><html lang="${lang}" dir="${lang === 'ar'
     const fn = window.Kiwi.handlers[el.getAttribute('data-action')]; if (fn) fn(el.getAttribute('data-arg') || el, el.getAttribute('data-arg'));
   });
 </script>
-<script src="/assets/permissions-catalog.js"></script>
+${extra}<script src="/assets/permissions-catalog.js"></script>
 <script src="/assets/pages-pro/staff-permissions.js"></script>
 </body></html>`;
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname.startsWith('/api/permissions')) { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(PAYLOAD)); return; }
+  /* A waiter filed as « Serveur »: the card shows the title through the team page's translator. */
+  if (url.pathname === '/en-staff' || url.pathname === '/en-bare') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(page('en', `<script>const P = ${JSON.stringify({ ...PAYLOAD, audit: [], staff: [{ key: 'staff:omar', name: 'Omar Idrissi', role: 'Serveur', preset: 'server', perms: [] }] })}; window.fetch = async () => new Response(JSON.stringify(P), { headers: { 'content-type': 'application/json' } });${url.pathname === '/en-staff' ? "window.KiwiTeam = { jobName: (r) => ({ Serveur: 'Waiter' })[r] || r };" : ''}</script>`)); return; }
   if (url.pathname === '/fr' || url.pathname === '/ar') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(page(url.pathname.slice(1))); return; }
   const rel = url.pathname.slice(1), file = path.join(ROOT, rel);
   if (rel.startsWith('assets/') && !rel.includes('..') && fs.existsSync(file)) { res.writeHead(200, { 'content-type': 'text/javascript' }); res.end(fs.readFileSync(file)); return; }
@@ -130,6 +132,20 @@ await S.run('en arabe sur téléphone · libellés arabes, rien ne déborde', as
   const sel = await p.$eval('select[data-pm-person]', (s) => { const r = s.getBoundingClientRect(); return { l: r.left, r: r.right, h: r.height }; });
   assert.ok(sel.l >= 0 && sel.r <= 375 && sel.h >= 32, 'the picker fits the screen and is big enough to touch');
   assert.deepEqual(errors, []);
+});
+
+await S.run('in English, a job title stored in French reads in English (Fable, 30 Nov 2026)', async (t) => {
+  for (const [route, want] of [['/en-staff', 'Waiter'], ['/en-bare', 'Serveur']]) {
+    const ctx = await browser.createBrowserContext(); t.defer(() => ctx.close());
+    const p = t.watch(await ctx.newPage()); const errors = []; p.on('pageerror', (e) => errors.push(e.message));
+    await p.goto(base + route, { waitUntil: 'load' });
+    await p.evaluate(() => window.Kiwi.handlers['nav-permissions']());
+    await p.waitForFunction(() => /Omar Idrissi/.test(document.getElementById('app').innerText), { timeout: 10000 });
+    const text = await p.$eval('#app', (e) => e.innerText);
+    assert.match(text, new RegExp('Omar Idrissi[\\s\\S]{0,40}' + want), route + ': the role reads « ' + want + ' »');
+    if (want === 'Waiter') assert.doesNotMatch(text, /Serveur/, 'no French title left beside the name');
+    assert.deepEqual(errors, []);
+  }
 });
 
 await browser.close();

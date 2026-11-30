@@ -26,6 +26,8 @@
   const C = () => window.KiwiPermCatalog;
   const slug = () => { try { return window.KiwiCloudDoc?.currentSlug?.() || ''; } catch (_) { return ''; } };
   const fold = (s) => { let t = String(s || '').toLowerCase(); try { t = t.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch (_) {} return t; };
+  /* A job title is stored in French (« Serveur »); the team page's translation shows it in the reader's language (Fable, 30 Nov 2026). */
+  const roleText = (r) => { const s = String(r || ''); try { return (window.KiwiTeam && window.KiwiTeam.jobName && window.KiwiTeam.jobName(s)) || s; } catch (_) { return s; } };
   const when = (ts) => {
     try { return new Date(ts).toLocaleString(document.documentElement.lang || 'fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
     catch (_) { return ''; }
@@ -236,7 +238,7 @@
       const delta = dd.added.length || dd.removed.length
         ? `<span class="pm-muted">${esc(L('Avec le rôle proposé : ', 'With the proposed role: ', 'بالدور المقترح: '))}${changes(dd.added, dd.removed)}</span>`
         : `<span class="pm-muted">${esc(L('Le rôle proposé ne change rien pour cette personne.', 'The proposed role changes nothing for this person.', 'الدور المقترح ما كيبدّل والو لهاد الشخص.'))}</span>`;
-      if (s.ownerAccess) return `<div class="pm-card"><div class="pm-head"><div><strong>${esc(s.name)}</strong><span class="pm-muted">${esc(s.role || '')}</span></div>${ownerBadge()}</div><p class="pm-note">${esc(ownerAccessNote())}</p></div>`;
+      if (s.ownerAccess) return `<div class="pm-card"><div class="pm-head"><div><strong>${esc(s.name)}</strong><span class="pm-muted">${esc(roleText(s.role))}</span></div>${ownerBadge()}</div><p class="pm-note">${esc(ownerAccessNote())}</p></div>`;
       const plain = dd.added.length || dd.removed.length ? `<p class="pm-sum">${esc([
         L(`Avec le rôle ${presetLabel(s.defaultPreset)}, ${s.name}`, `With the ${presetLabel(s.defaultPreset)} role, ${s.name}`, `بالدور ${presetLabel(s.defaultPreset)}، ${s.name}`),
         dd.added.length ? L(` pourrait en plus ${cans(dd.added)}`, ` could also ${cans(dd.added)}`, ` يقدر حتى ${cans(dd.added)}`) : '',
@@ -244,7 +246,7 @@
         dd.removed.length ? L(` ne pourrait plus ${cans(dd.removed)}`, ` could no longer ${cans(dd.removed)}`, ` ما بقاش يقدر ${cans(dd.removed)}`) : '',
         L('. Garder ses droits d’aujourd’hui ne change rien.', '. Keeping today’s permissions changes nothing.', '. إلا خلّيتي الحقوق ديال اليوم، والو ما كيتبدّل.'),
       ].join(''))}</p>` : '';
-      return `<div class="pm-card"><div class="pm-head"><div><strong>${esc(s.name)}</strong><span class="pm-muted">${esc(s.role || '')}</span>${redoTag(s)}</div></div>
+      return `<div class="pm-card"><div class="pm-head"><div><strong>${esc(s.name)}</strong><span class="pm-muted">${esc(roleText(s.role))}</span>${redoTag(s)}</div></div>
         <p class="pm-sum">${esc(Cat.summary(today, s.name, lang()))}</p>${partial}${plain}${delta}
         <div class="pm-line"><select class="pm-sel" data-pm-choice="${esc(s.key)}" aria-label="${esc(s.name)}">${opts}</select></div></div>`;
     }).join('');
@@ -276,7 +278,7 @@
   function teamTab() {
     const d = state.data, Cat = C();
     const q = fold(state.q);
-    const rows = d.staff.filter((s) => !q || fold(s.name + ' ' + (s.role || '') + ' ' + presetLabel(s.preset)).includes(q));
+    const rows = d.staff.filter((s) => !q || fold(s.name + ' ' + (s.role || '') + ' ' + roleText(s.role) + ' ' + presetLabel(s.preset)).includes(q));
     const head = Cat.GROUPS.map((g) => {
       const open = state.expanded === g.id;
       const b = `<button type="button" class="pm-colbtn" data-action="pm-expand" data-arg="${g.id}" aria-expanded="${open}">${esc(g[lang()])}</button>`;
@@ -292,7 +294,7 @@
         const n = g.perms.filter((p) => dr.perms.includes(p.id)).length;
         return `<td><button type="button" class="pm-cell ${n === g.perms.length ? 'full' : n ? 'part' : ''}" data-action="pm-expand" data-arg="${g.id}" title="${esc(g[lang()])}">${n}/${g.perms.length}</button></td>`;
       }).join('');
-      return `<tr class="${dirty(s) ? 'pm-dirty' : ''}${state.open === s.key ? ' on' : ''}"><td class="pm-who"><button type="button" class="pm-name" data-action="pm-open" data-arg="${esc(s.key)}" aria-expanded="${state.open === s.key}">${esc(s.name)}</button><span class="pm-muted">${esc(s.role || '')}</span>${s.held ? `<span class="pm-chk">${esc(L('À revoir', 'To review', 'خاصو مراجعة'))}</span>` : ''}${redoTag(s)}</td><td>${s.ownerAccess ? ownerBadge() : presetSelect(s, dr)}</td>${cells}<td>${saveActs(s)}</td></tr>`;
+      return `<tr class="${dirty(s) ? 'pm-dirty' : ''}${state.open === s.key ? ' on' : ''}"><td class="pm-who"><button type="button" class="pm-name" data-action="pm-open" data-arg="${esc(s.key)}" aria-expanded="${state.open === s.key}">${esc(s.name)}</button><span class="pm-muted">${esc(roleText(s.role))}</span>${s.held ? `<span class="pm-chk">${esc(L('À revoir', 'To review', 'خاصو مراجعة'))}</span>` : ''}${redoTag(s)}</td><td>${s.ownerAccess ? ownerBadge() : presetSelect(s, dr)}</td>${cells}<td>${saveActs(s)}</td></tr>`;
     }).join('');
     const none = esc(L('Personne ne correspond.', 'Nobody matches.', 'حتى واحد ما كيطابق.'));
     const table = `<div class="pm-scroll"><table class="pm-grid"><thead><tr><th class="pm-who">${esc(L('Personne', 'Person', 'الشخص'))}</th><th>${esc(L('Rôle', 'Role', 'الدور'))}</th>${head}<th></th></tr>${sub}</thead>
@@ -300,7 +302,7 @@
     /* Téléphone : une carte par personne, la phrase en clair d'abord. */
     const cards = `<div class="pm-cards">${rows.map((s) => {
       const dr = draftOf(s);
-      return `<div class="pm-card"><div class="pm-head"><div><strong>${esc(s.name)}</strong><span class="pm-muted">${esc(s.role || '')}</span>${redoTag(s)}</div></div>
+      return `<div class="pm-card"><div class="pm-head"><div><strong>${esc(s.name)}</strong><span class="pm-muted">${esc(roleText(s.role))}</span>${redoTag(s)}</div></div>
         <p class="pm-sum">${esc(Cat.summary(dr.perms, s.name, lang()))}</p>${state.open === s.key ? '' : personNote(s)}<div class="pm-line">${s.ownerAccess ? ownerBadge() : presetSelect(s, dr)}</div>
         <div class="pm-line">${btn('pm-open', s.key, state.open === s.key ? L('Fermer le détail', 'Hide details', 'سدّ التفاصيل') : L('Droit par droit', 'Permission by permission', 'حق بحق'), true, ` aria-expanded="${state.open === s.key}"`)}${saveActs(s)}</div>
         ${state.open === s.key ? personDetail(s) : ''}</div>`;
@@ -323,7 +325,7 @@
       out += `<div class="pm-card pm-alert"><div class="pm-head"><h3>${esc(L('Code à refaire', 'Code to redo', 'الكود خاصو يتعاود'))}<span class="pm-count">${redo.length}</span></h3></div>${redo.map((s) => `<p class="pm-sum">${esc(redoNote(s))}</p>`).join('')}</div>`;
     }
     if (owners.length > 1) {
-      const line = (o) => `<div class="pm-line"><span><strong>${esc(o.name)}</strong> <span class="pm-muted">${esc(o.role)}</span></span>${o.self
+      const line = (o) => `<div class="pm-line"><span><strong>${esc(o.name)}</strong> <span class="pm-muted">${esc(roleText(o.role))}</span></span>${o.self
         ? `<span class="pm-muted">${esc(L('Ce code a ouvert cette session.', 'This code opened this session.', 'هاد الكود هو اللي حلّ هاد الجلسة.'))}</span>`
         : btn('pm-owner-remove', o.id, state.confirmOwner === o.id ? L('Confirmer : retirer ce code', 'Confirm: remove this code', 'أكّد: حيّد هاد الكود') : L('Retirer ce code', 'Remove this code', 'حيّد هاد الكود'), state.confirmOwner !== o.id)}</div>`;
       out += `<div class="pm-card"><div class="pm-head"><h3>${esc(L('Codes propriétaire', 'Owner codes', 'الكودات ديال مول المحل'))}</h3></div><p class="pm-sum">${esc(L('Plusieurs codes ouvrent la caisse comme propriétaire. Retirez celui qui ne sert plus : un ancien nom, un code qui a circulé.', 'Several codes open the till as owner. Remove the one no longer in use: an old name, a code that got around.', 'بزاف ديال الكودات كيحلّو الكاشة بحال مول المحل. حيّد اللي ما بقاش خدام: سمية قديمة ولا كود اللي ولّا معروف.'))}</p>${owners.map(line).join('')}</div>`;
@@ -344,7 +346,7 @@
       const base = C().presetPerms(s.preset, presetsOf()), got = s.heldPerms || [];
       const d = diff(base, got);
       const line = `${esc(L('Rôle', 'Role', 'الدور') + ' ' + presetLabel(s.preset))}${d.added.length || d.removed.length ? ' · ' + changes(d.added, d.removed) : ' · ' + esc(L('sans écart', 'no difference', 'بلا فرق'))}`;
-      return `<div class="pm-row"><span><strong>${esc(s.name)}</strong><span class="pm-muted">${esc((s.role || '') + ' · ' + heldWhy(s))}</span><span class="pm-muted">${line}</span><span class="pm-muted">${esc(C().summary(got, s.name, lang()))}</span></span></div>`;
+      return `<div class="pm-row"><span><strong>${esc(s.name)}</strong><span class="pm-muted">${esc(roleText(s.role) + ' · ' + heldWhy(s))}</span><span class="pm-muted">${line}</span><span class="pm-muted">${esc(C().summary(got, s.name, lang()))}</span></span></div>`;
     }).join('');
     return `<div class="pm-card pm-alert">${head}<p class="pm-sum">${esc(L('Chacune retrouve les droits ci-dessous. Pour en changer, fermez et réglez la personne.', 'Each person gets the permissions below. To change them, close and set the person.', 'كل واحد كيرجع ليه الحقوق اللي لتحت. باش تبدّلها، سدّ وعدّل الشخص.'))}</p>
       <div class="pm-list">${rows}</div><div class="pm-line">${btn('pm-review', null, L('Confirmer la revue', 'Confirm the review', 'أكّد المراجعة'))}${btn('pm-review-open', 'close', L('Fermer', 'Close', 'سدّ'), true)}</div></div>`;

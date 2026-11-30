@@ -64,7 +64,9 @@ for (const lang of ['fr', 'en', 'ar']) {
   const before = realm(original + '\n' + hours, lang);
   const after = realm(catalog + '\n' + runtime, lang);
   assert.ok(Object.isFrozen(after.context.Kiwi.__teamProfileCore));
-  assert.deepEqual(Object.keys(after.context.KiwiTeam).sort(), Object.keys(before.context.KiwiTeam).sort());
+  /* jobName joined KiwiTeam on purpose (30 Nov 2026): the permissions page shows job titles in the reader's language. */
+  assert.deepEqual(Object.keys(after.context.KiwiTeam).filter((k) => k !== 'jobName').sort(), Object.keys(before.context.KiwiTeam).sort());
+  assert.equal(typeof after.context.KiwiTeam.jobName, 'function');
   assert.deepEqual(Object.keys(after.context.Kiwi.handlers).sort(), Object.keys(before.context.Kiwi.handlers).sort());
   assert.deepEqual(after.events.filter(name => name !== 'kiwi:request-wake').sort(), [...before.events].sort());
   assert.equal(after.events.filter(name => name === 'kiwi:request-wake').length, 1, 'one push wake listener added by request pacing');

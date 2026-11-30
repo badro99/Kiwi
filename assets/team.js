@@ -1104,7 +1104,7 @@ import {} from './team/roster-list.js?v=9';
    * null quand personne n'a ni salaire ni taux horaire : « pas de personnel
    * connu » n'est pas « personnel gratuit ». */
   function labour(...args) { return rosterList.labour(...args); }
-  window.KiwiTeam = Object.assign(window.KiwiTeam || {}, { importMembers, roster, daySnapshot, planningDay, bookingCoverage, labour });
+  window.KiwiTeam = Object.assign(window.KiwiTeam || {}, { importMembers, roster, daySnapshot, planningDay, bookingCoverage, labour, jobName });
 
   /* ═══════════════ PONT VERS assets/team-hours.js ═══════════════
    * Ce que la paie et le planning lisent de ce module, mêmes fonctions, mêmes
