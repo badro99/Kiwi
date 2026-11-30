@@ -240,6 +240,19 @@
        colour or the scrolled cells show through the name. */
     '@media(max-width:760px){.cd-tbl th:first-child,.cd-tbl td:first-child{position:sticky;inset-inline-start:0;z-index:1;background:linear-gradient(var(--surface),var(--surface)),var(--kno-bg,var(--paper));box-shadow:inset -1px 0 0 var(--n-200);}',
     '  .cd-seg{min-height:44px;}.cd-field input,.cd-field select,.cd-f-grid input,.cd-f-grid select,.cd-f-grid textarea{font-size:16px;}}',
+    /* Phone, the client book (not the hotel register): one card per client
+       instead of a table that still scrolled sideways for the phone and the
+       spend (Fable, 30 Nov 2026; Square and Loyverse do cards). Name and spend
+       on the first line, phone and last visit under them, then the tags.
+       E-mail, visits and points stay on the client's sheet. Columns stay in
+       the DOM: a tap still opens the client, the sort still applies. */
+    '@media(max-width:760px){.cd-tbl.cd-cards,.cd-tbl.cd-cards tbody{display:block;width:100%;min-width:0;}.cd-tbl.cd-cards thead{display:none;}',
+    '  .cd-tbl.cd-cards tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--n-200);}',
+    '  .cd-tbl.cd-cards td,.cd-tbl.cd-cards td:first-child{display:block;position:static;padding:0;border:0;background:none;box-shadow:none;min-width:0;white-space:normal;}',
+    '  .cd-tbl.cd-cards td:nth-child(1){grid-area:1/1;}.cd-tbl.cd-cards td:nth-child(5){grid-area:1/2;text-align:end;font-weight:600;}',
+    '  .cd-tbl.cd-cards td:nth-child(2){grid-area:2/1;color:var(--n-600);}.cd-tbl.cd-cards td:nth-child(8){grid-area:2/2;text-align:end;}',
+    '  .cd-tbl.cd-cards td:nth-child(7){grid-column:1/-1;grid-row:3;}.cd-tbl.cd-cards td:nth-child(7):empty{display:none;}',
+    '  .cd-tbl.cd-cards td:nth-child(3),.cd-tbl.cd-cards td:nth-child(4),.cd-tbl.cd-cards td:nth-child(6){display:none;}.cd-tbl.cd-cards tr.cd-picked{background:color-mix(in srgb,var(--atlas) 9%,transparent);}.cd-tbl.cd-cards tr.cd-picked td{background:none;}}',
   ].join('');
   /* Carnet · Fidélisation : one Clients destination, two pages (owner, 29 Nov 2026).
      customer-retention.js paints the same switch; the style lives here, loaded at boot. */
@@ -379,7 +392,7 @@
       if (hotel) return '<div class="cd-tblwrap" tabindex="0" role="region" aria-label="' + esc(T.title) + '"><table class="cd-tbl"><thead><tr>' +
         [T.th.name, T.th.phone, H.nationality, H.identity, H.room, H.allergies, H.stays, T.th.spend, T.th.last].map(function (label, i) { return '<th' + (i === 6 || i === 7 ? ' class="num"' : '') + '>' + esc(label) + '</th>'; }).join('') +
         '</tr></thead><tbody>' + rows.map(rowHtml).join('') + '</tbody></table></div>';
-      return '<div class="cd-tblwrap" tabindex="0" role="region" aria-label="' + esc(T.title) + '"><table class="cd-tbl"><thead><tr>' +
+      return '<div class="cd-tblwrap" tabindex="0" role="region" aria-label="' + esc(T.title) + '"><table class="cd-tbl cd-cards"><thead><tr>' +
         ['name', 'phone', 'email', 'visits', 'spend', 'points', 'seg', 'last'].map(function (k) { return '<th' + (k === 'visits' || k === 'spend' || k === 'points' ? ' class="num"' : '') + '>' + T.th[k] + '</th>'; }).join('') +
         '</tr></thead><tbody>' + rows.map(rowHtml).join('') + '</tbody></table></div>';
     }

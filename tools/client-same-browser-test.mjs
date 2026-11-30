@@ -61,6 +61,11 @@ try {
     posts.length = 0;
     const page = await browser.newPage();
     await page.setViewport(viewport);
+    /* A finger scrolls a row up before tapping it; puppeteer does not when a
+       single pixel of the row already shows (a phone card can sit right on the
+       fold), so the tap scrolls it in first, at once: the page scrolls smoothly and a
+       tap during the glide lands on whatever slid under it. */
+    const tapRow = async (id) => { await page.$eval(`[data-cd-id="${id}"]`, (r) => r.scrollIntoView({ block: 'center', behavior: 'instant' })); await page.click(`[data-cd-id="${id}"]`); };
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.evaluateOnNewDocument(() => {
@@ -79,13 +84,19 @@ try {
     // coverage: surface=dashboard locale=fr viewport=desktop,phone
     await page.goto(`http://127.0.0.1:${server.address().port}/dashboard.html`, { waitUntil: 'load', timeout: 30000 });
     await page.waitForFunction(() => window.Kiwi?.handlers?.['clients-directory'] && window.KiwiClients?.count?.() === 3);
-    await page.evaluate(() => { if (window.__kiwiLock?.hide) window.__kiwiLock.hide(); window.Kiwi.handlers['clients-directory'](); });
+    await page.evaluate(() => { if (window.__kiwiLock?.hide) window.__kiwiLock.hide(); document.querySelector('.app')?.classList.remove('kw-app-hidden'); window.Kiwi.handlers['clients-directory'](); }); // the page a user sees once the lock clears: it scrolls
     await page.waitForSelector('#cd-same');
+    if (label === 'phone') {
+      /* Phone: one card per client, inside the screen, name and spend side by side (Fable, 30 Nov 2026). */
+      const card = await page.$eval('[data-cd-id="till-zak"]', (r) => { const b = r.getBoundingClientRect(), n = r.children[0].getBoundingClientRect(), s = r.children[4].getBoundingClientRect(); return { right: b.right, vw: innerWidth, sameLine: Math.abs((n.top + n.height / 2) - (s.top + s.height / 2)) < 6 && s.left > n.left, email: getComputedStyle(r.children[2]).display, head: getComputedStyle(r.closest('table').tHead).display }; });
+      ok(card.right <= card.vw && card.head === 'none', `${label}: the client list is cards inside the screen, no sideways scroll`);
+      ok(card.sameLine && card.email === 'none', `${label}: a card shows the name and the spend on one line, the e-mail stays on the fiche`);
+    }
     await page.click('#cd-same');
     await page.waitForSelector('.cd-pickbar');
     ok(await page.$eval('[data-cd-pick-go]', (b) => b.disabled), `${label}: « Comparer » waits for two profiles`);
-    await page.click('[data-cd-id="till-zak"]');
-    await page.click('[data-cd-id="qr-zak"]');
+    await tapRow('till-zak');
+    await tapRow('qr-zak');
     ok(!(await page.$('.cd-history-row')) && !(await page.$('.kiwi-modal')), `${label}: ticking a row selects it instead of opening the fiche`);
     ok(await page.$eval('.cd-pickbar b', (b) => b.textContent === '2/2'), `${label}: the bar counts 2/2`);
     ok((await page.$$('tr.cd-picked')).length === 2, `${label}: both rows show as ticked`);
