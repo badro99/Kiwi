@@ -62,14 +62,14 @@
     max-width: 72ch;
   }
   .legal p { margin-top: var(--s-3); }
-  .legal ul { margin-top: var(--s-3); padding-left: 22px; }
+  .legal ul { margin-top: var(--s-3); padding-inline-start: 22px; }
   .legal li { margin-top: 6px; }
   .legal b { color: var(--ink); font-weight: var(--w-medium); }
   /* Précision de second plan : ce que Kiwi ne fait PAS. Utile au lecteur, mais
      ne doit pas peser autant que l'engagement qu'elle nuance. */
   .legal p.note {
     color: var(--n-600); font-size: 0.94em;
-    border-left: 2px solid var(--n-200); padding-left: 12px;
+    border-inline-start: 2px solid var(--n-200); padding-inline-start: 12px;
   }
   .legal a { color: var(--atlas); border-bottom: 1px solid currentColor; }
   .legal a:hover { color: var(--atlas-700); }
@@ -81,23 +81,51 @@
     transition: color var(--d-quick) var(--ease-glide);
   }
   .legal-back:hover { color: var(--atlas); }
+  /* Trois langues, une adresse : sans script, le français et l'ancre ouverte ;
+     avec script, la langue choisie (html[data-sup]). */
+  [data-sup-lang] { display: none; }
+  #sup-fr, [data-sup-lang]:target { display: block; }
+  main:has([data-sup-lang]:target) #sup-fr:not(:target) { display: none; }
+  html[data-sup] main #sup-fr, html[data-sup] main #sup-en, html[data-sup] main #sup-ar { display: none; }
+  html[data-sup="fr"] main #sup-fr, html[data-sup="en"] main #sup-en, html[data-sup="ar"] main #sup-ar { display: block; }
+  .sup-langs { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 var(--s-6);
+    font-size: 14px; color: var(--n-500); }
+  .legal .sup-langs a { border-bottom: 0; color: var(--n-600); }
+  .legal .sup-langs a[aria-current] { color: var(--ink); font-weight: var(--w-medium); }
+  .legal .sup-wa { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; margin-top: var(--s-6); }
+  .legal .sup-wa a.btn { border-bottom: 0; color: var(--paper); }
+  .legal .sup-wa span { font-size: 14px; color: var(--n-600); flex: 1 1 220px; }
+  #sup-ar, #sup-ar h1, #sup-ar h2, #sup-ar h3, .sup-langs [lang="ar"] { font-family: var(--font-arabic); letter-spacing: 0; }
+  #sup-ar p, #sup-ar li { line-height: 1.85; }
 </style>
 </head>
 <body>
-
 <!-- Minimal nav -->
 <nav class="nav" aria-label="Navigation principale">
   <div class="nav-inner">
     <a href="/" class="nav-logo"><img src="assets/kiwi-newlogo-inverse.svg" alt="Kiwi" /></a>
     <div class="nav-actions">
-      <a class="btn btn-ghost btn-sm" href="/">Retour au site</a>
+      <a class="btn btn-ghost btn-sm" href="/" data-sup-back>Retour au site</a>
     </div>
   </div>
 </nav>
 
 <section class="slab-paper legal">
   <main class="wrap-narrow" id="main">
-    <a href="/" class="legal-back">← Retour à kiwi-os.com</a>
+    <!-- Une seule adresse (/support, celle qu'Apple et Google lisent), trois
+         langues. Le script choisit : ancre, ?lang=, langue choisie dans Kiwi,
+         langue du navigateur. Sans script, le français s'affiche et les liens
+         ci-dessous ouvrent l'autre langue par leur ancre (:target). -->
+    <p class="sup-langs" aria-label="Langue · Language · اللغة">
+      <a href="?lang=fr#sup-fr" lang="fr" data-sup-pick="fr">Français</a>
+      <span aria-hidden="true">·</span>
+      <a href="?lang=en#sup-en" lang="en" data-sup-pick="en">English</a>
+      <span aria-hidden="true">·</span>
+      <a href="?lang=ar#sup-ar" lang="ar" dir="rtl" data-sup-pick="ar">العربية</a>
+    </p>
+
+    <article id="sup-fr" data-sup-lang="fr" lang="fr">
+    <a href="/fr/" class="legal-back">← Retour à kiwi-os.com</a>
     <span class="pill pill-paper pill-dot">Assistance · site et application Kiwi</span>
 
     <h1 style="margin-top: var(--s-4);">Besoin d'aide ?</h1>
@@ -118,6 +146,8 @@
       (iPad, tablette Android, ordinateur) et ce que vous voyez à l'écran ; une photo
       ou une capture d'écran aide toujours.
     </p>
+    <p class="sup-wa"><a class="btn btn-primary" href="https://wa.me/212624495159?text=Bonjour%20Kiwi%2C%20j'ai%20besoin%20d'aide.%0A%C3%89tablissement%20%3A%20%0AAppareil%20(iPad%2C%20tablette%20Android%2C%20ordinateur)%20%3A%20%0ACe%20que%20je%20vois%20%C3%A0%20l'%C3%A9cran%20%3A%20" target="_blank" rel="noopener">Écrire sur WhatsApp</a>
+      <span>Le message est prêt : complétez les trois lignes et joignez une photo de l'écran.</span></p>
     <p class="note">
       Ne nous envoyez jamais votre mot de passe ni vos codes d'accès. Personne chez
       Kiwi ne vous les demandera.
@@ -163,8 +193,164 @@
       <li><a href="mentions-legales.html">Mentions légales</a></li>
       <li><a href="cookies.html">Politique cookies</a></li>
     </ul>
+    </article>
+
+    <article id="sup-en" data-sup-lang="en" lang="en">
+    <a href="/en/" class="legal-back">← Back to kiwi-os.com</a>
+    <span class="pill pill-paper pill-dot">Support · Kiwi website and app</span>
+
+    <h1 style="margin-top: var(--s-4);">Need help?</h1>
+    <p class="lede">
+      A question, a problem at the counter, a receipt that will not print: the Kiwi
+      team answers you directly, in English, French and Arabic (Darija or Modern Standard).
+    </p>
+    <div class="meta">
+      <span><b>Email</b>: <a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a></span>
+      <span><b>Phone · WhatsApp</b>: <a href="tel:+212624495159">+212 6 24 49 51 59</a></span>
+    </div>
+
+    <h2>1. Reach us</h2>
+    <p>
+      Write to <a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a> or
+      call <a href="tel:+212624495159">+212 6 24 49 51 59</a> (WhatsApp too).
+      To get help faster, tell us your business name, the device involved
+      (iPad, Android tablet, computer) and what you see on the screen. A photo or a
+      screenshot always helps.
+    </p>
+    <p class="sup-wa"><a class="btn btn-primary" href="https://wa.me/212624495159?text=Hello%20Kiwi%2C%20I%20need%20help.%0ABusiness%20name%3A%20%0ADevice%20(iPad%2C%20Android%20tablet%2C%20computer)%3A%20%0AWhat%20I%20see%20on%20the%20screen%3A%20" target="_blank" rel="noopener">Message us on WhatsApp</a>
+      <span>The message is ready: fill in the three lines and attach a photo of the screen.</span></p>
+    <p class="note">
+      Never send us your password or your access codes. Nobody at Kiwi will ever
+      ask you for them.
+    </p>
+
+    <h2>2. The most common problems</h2>
+    <h3>2.1 The printer no longer prints receipts</h3>
+    <ul>
+      <li>Check that the printer is switched on and on the same Wi-Fi network as the till.</li>
+      <li>In the till, open <b>Imprimante</b> (Printer), then <b>Tester</b> (Test). If the test fails, <b>Rechercher sur le réseau</b> (Search the network) finds a printer whose address changed after the router restarted.</li>
+      <li>On iPad, if Kiwi Pro is not allowed on the local network: <b>Settings › Kiwi Pro › Local Network</b>, then go back to the app.</li>
+      <li>Waiting receipts are not lost: they print by themselves as soon as the printer answers, with no duplicates.</li>
+    </ul>
+    <h3>2.2 The till no longer connects to the dashboard</h3>
+    <ul>
+      <li>From the dashboard, create a six-digit pairing code and enter it on the till or the kitchen screen. The code expires quickly: make a new one if it is refused.</li>
+      <li>A paired device stays paired after a restart. If it does not, pair it again: the sales saved on the device are kept.</li>
+    </ul>
+    <h3 id="forgot-password">2.3 Forgotten password</h3>
+    <p>
+      On the sign-in screen, tap “Forgot password?” and enter the account's email
+      address: a reset link is sent there, and only there. If the email does not
+      arrive, write to us or call us and we will send it for you. The link is valid
+      for one hour and works once. Nobody at Kiwi sees or chooses your password.
+    </p>
+
+    <h2>3. The Kiwi Pro app</h2>
+    <p>
+      The app is called “Kiwi Pro” on the App Store. It is free to download and works
+      with every plan (Basic, Plus, Pro, Ultra); its name does not mean the Kiwi Pro
+      plan. Kiwi Pro (iPad, iPhone, Android) holds the till, the dashboard, the team
+      app and the kitchen screen, and signs in with the same account as the website.
+      It sells nothing and has no in-app purchase: the subscription is settled
+      between Kiwi and the merchant. To delete an account or export its data, write
+      to <a href="mailto:dpo@kiwi-os.com">dpo@kiwi-os.com</a>.
+    </p>
+
+    <h2>4. Useful documents (in French)</h2>
+    <ul>
+      <li><a href="privacy.html" hreflang="fr">Privacy policy</a></li>
+      <li><a href="terms.html" hreflang="fr">Terms and conditions</a></li>
+      <li><a href="mentions-legales.html" hreflang="fr">Legal notice</a></li>
+      <li><a href="cookies.html" hreflang="fr">Cookie policy</a></li>
+    </ul>
+    </article>
+
+    <article id="sup-ar" data-sup-lang="ar" lang="ar" dir="rtl">
+    <a href="/ar/" class="legal-back">→ العودة إلى kiwi-os.com</a>
+    <span class="pill pill-paper pill-dot">المساعدة · موقع Kiwi وتطبيقه</span>
+
+    <h1 style="margin-top: var(--s-4);">تحتاج مساعدة؟</h1>
+    <p class="lede">
+      سؤال، عطل عند الصندوق، تذكرة لا تخرج من الطابعة: فريق Kiwi يجيبك مباشرة،
+      بالدارجة أو بالعربية الفصحى، وبالفرنسية والإنجليزية.
+    </p>
+    <div class="meta">
+      <span><b>البريد الإلكتروني</b>: <a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a></span>
+      <span><b>الهاتف · واتساب</b>: <a href="tel:+212624495159" dir="ltr">+212 6 24 49 51 59</a></span>
+    </div>
+
+    <h2>1. تواصل معنا</h2>
+    <p>
+      راسلنا على <a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a> أو اتصل
+      بالرقم <a href="tel:+212624495159" dir="ltr">+212 6 24 49 51 59</a> (عبر واتساب أيضا).
+      لنساعدك بسرعة، اذكر اسم محلك، والجهاز المعني (آيباد، لوحة أندرويد، حاسوب)،
+      وما يظهر لك على الشاشة. صورة أو لقطة شاشة تفيد دائما.
+    </p>
+    <p class="sup-wa"><a class="btn btn-primary" href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%20Kiwi%D8%8C%20%D8%A3%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9.%0A%D8%A7%D8%B3%D9%85%20%D8%A7%D9%84%D9%85%D8%AD%D9%84%3A%20%0A%D8%A7%D9%84%D8%AC%D9%87%D8%A7%D8%B2%20(%D8%A2%D9%8A%D8%A8%D8%A7%D8%AF%D8%8C%20%D9%84%D9%88%D8%AD%D8%A9%20%D8%A3%D9%86%D8%AF%D8%B1%D9%88%D9%8A%D8%AF%D8%8C%20%D8%AD%D8%A7%D8%B3%D9%88%D8%A8)%3A%20%0A%D9%85%D8%A7%20%D9%8A%D8%B8%D9%87%D8%B1%20%D8%B9%D9%84%D9%89%20%D8%A7%D9%84%D8%B4%D8%A7%D8%B4%D8%A9%3A%20" target="_blank" rel="noopener">راسلنا على واتساب</a>
+      <span>الرسالة جاهزة: أكمل الأسطر الثلاثة وأرفق صورة للشاشة.</span></p>
+    <p class="note">
+      لا ترسل لنا أبدا كلمة المرور أو رموز الدخول. لن يطلبها منك أحد في Kiwi.
+    </p>
+
+    <h2>2. الأعطال الأكثر شيوعا</h2>
+    <h3>2.1 الطابعة لم تعد تطبع التذاكر</h3>
+    <ul>
+      <li>تأكد أن الطابعة مشغّلة ومتصلة بشبكة الواي فاي نفسها التي يتصل بها الصندوق.</li>
+      <li>في الصندوق، افتح <b>Imprimante</b> (الطابعة) ثم <b>Tester</b> (تجربة). إذا فشلت التجربة، فزر <b>Rechercher sur le réseau</b> (البحث في الشبكة) يعثر على الطابعة التي تغيّر عنوانها بعد إعادة تشغيل الراوتر.</li>
+      <li>على الآيباد، إذا لم يكن لتطبيق Kiwi Pro إذن الوصول إلى الشبكة المحلية: <b>الإعدادات › Kiwi Pro › الشبكة المحلية</b>، ثم ارجع إلى التطبيق.</li>
+      <li>التذاكر المنتظرة لا تضيع: تُطبع وحدها بمجرد أن تستجيب الطابعة، ومن دون تكرار.</li>
+    </ul>
+    <h3>2.2 الصندوق لم يعد متصلا بلوحة التحكم</h3>
+    <ul>
+      <li>من لوحة التحكم، أنشئ رمز ربط من ستة أرقام وأدخله في الصندوق أو في شاشة المطبخ. الرمز تنتهي صلاحيته بسرعة، فأنشئ رمزا جديدا إذا رُفض.</li>
+      <li>الجهاز المربوط يبقى مربوطا بعد إعادة التشغيل. إذا لم يعد كذلك، فاربطه من جديد، ومبيعاتك المحفوظة على الجهاز لا تضيع.</li>
+    </ul>
+    <h3 id="ar-forgot-password">2.3 نسيت كلمة المرور</h3>
+    <p>
+      في شاشة الدخول، اضغط على «نسيت كلمة المرور؟» وأدخل البريد الإلكتروني للحساب:
+      يصله رابط لإعادة التعيين، ولا يُرسل إلى أي عنوان آخر. إذا لم تصل الرسالة،
+      راسلنا أو اتصل بنا ونرسلها لك. الرابط صالح لساعة واحدة ويُستعمل مرة واحدة.
+      لا أحد في Kiwi يرى كلمة مرورك أو يختارها.
+    </p>
+
+    <h2>3. تطبيق Kiwi Pro</h2>
+    <p>
+      اسم التطبيق على App Store هو «Kiwi Pro». تحميله مجاني ويعمل مع كل الباقات
+      (Basic وPlus وPro وUltra)، واسمه لا يعني باقة Kiwi Pro. يجمع Kiwi Pro
+      (آيباد، آيفون، أندرويد) الصندوق ولوحة التحكم وتطبيق الفريق وشاشة المطبخ،
+      ويدخل بالحساب نفسه الذي تستعمله على الموقع. لا يبيع شيئا ولا يحتوي على أي
+      شراء داخل التطبيق: الاشتراك يُسوّى مباشرة بين Kiwi والتاجر. لحذف حساب أو
+      تصدير بياناته، راسل <a href="mailto:dpo@kiwi-os.com">dpo@kiwi-os.com</a>.
+    </p>
+
+    <h2>4. وثائق مفيدة (بالفرنسية)</h2>
+    <ul>
+      <li><a href="privacy.html" hreflang="fr">سياسة الخصوصية</a></li>
+      <li><a href="terms.html" hreflang="fr">الشروط العامة</a></li>
+      <li><a href="mentions-legales.html" hreflang="fr">البيانات القانونية</a></li>
+      <li><a href="cookies.html" hreflang="fr">سياسة ملفات تعريف الارتباط</a></li>
+    </ul>
+    </article>
   </main>
 </section>
 
+<script>
+/* Pick the language: the anchor (#sup-en), then ?lang=, then the language
+   chosen in Kiwi, then the browser's. Only the picked block paints. */
+(function () {
+  var L = ['fr', 'en', 'ar'], d = document, h = d.documentElement, pick = null;
+  var m = /^#sup-(fr|en|ar)$/.exec(location.hash); if (m) pick = m[1];
+  if (!pick) { try { var q = new URLSearchParams(location.search).get('lang'); if (L.indexOf(q) >= 0) pick = q; } catch (_) {} }
+  if (!pick) { try { var s = localStorage.getItem('kiwiLang'); if (L.indexOf(s) >= 0) pick = s; } catch (_) {} }
+  if (!pick) { var n = String(navigator.language || '').slice(0, 2).toLowerCase(); pick = L.indexOf(n) >= 0 ? n : 'fr'; }
+  var BACK = { fr: ['Retour au site', '/fr/'], en: ['Back to the site', '/en/'], ar: ['العودة إلى الموقع', '/ar/'] };
+  var TITLE = { fr: 'Assistance · Kiwi', en: 'Support · Kiwi', ar: 'المساعدة · Kiwi' };
+  h.setAttribute('data-sup', pick); h.lang = pick; h.dir = pick === 'ar' ? 'rtl' : 'ltr'; d.title = TITLE[pick];
+  var back = d.querySelector('[data-sup-back]'); back.textContent = BACK[pick][0]; back.setAttribute('href', BACK[pick][1]);
+  [].forEach.call(d.querySelectorAll('[data-sup-pick]'), function (a) {
+    if (a.getAttribute('data-sup-pick') === pick) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+})();
+</script>
 </body>
 </html>
