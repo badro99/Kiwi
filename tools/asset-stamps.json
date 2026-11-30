@@ -1447,6 +1447,10 @@
     "v": "1",
     "sha": "39189a62efe14ac0"
   },
+  "assets/loyalty-performance.js": {
+    "v": "1",
+    "sha": "9c7c60768a223206"
+  },
   "assets/loyalty-product-links.js": {
     "v": "15",
     "sha": "a859e67cdf18c8cc"
@@ -1804,8 +1808,8 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "156",
-    "sha": "925f0ac4b0f7b0b1"
+    "v": "157",
+    "sha": "abf77847e17dceb2"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "438",

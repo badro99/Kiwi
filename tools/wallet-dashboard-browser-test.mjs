@@ -60,6 +60,9 @@ try {
         return { status: 200, body: { ok: true, rev: rev + 1 } };
       },
       'GET /api/wallet/stats': { ok: true, clients: 5, apple: 3, appleInWallet: 2, google: 1, web: 1 },
+      'GET /api/loyalty-stats': { ok: true, members: 42, newMembers30: 7, activeMembers30: 19, memberVisits30: 31, memberSpendCents30: 1234500,
+        takingsCents30: 4115000, memberShare30: 0.3, rewards30: 4, rewardPoints30: 0, rewardStamps30: 32, returnBase: 20, returnRate: 0.55,
+        newMembersByWeek: [0, 1, 2, 0, 1, 1, 0, 2] },
     };
     const { ctx, page } = await realPage(h, 'fr', 'desktop', routes, { ['kiwi:fidelity:v1:' + merchant]: JSON.stringify(program) });
     t.defer(() => ctx.close()); t.watch(page);
@@ -105,6 +108,13 @@ try {
     assert.match(await page.$eval('.kiwi-modal .kw-wd-card', (c) => c.textContent), /Points sur/i);
     await page.click('.kiwi-modal input[name="m"][value="visit"]');
     await page.waitForFunction(() => document.querySelectorAll('.kiwi-modal .kw-wd-card .kw-wd-dots i').length === 8, { timeout: 5000 });
+
+    t.step('the programme results read /api/loyalty-stats: members, share of takings, return rate, weekly bars');
+    await page.waitForSelector('.kiwi-modal .kw-lp .kw-lp-tile', { visible: true, timeout: 10000 });
+    const lp = await page.$eval('.kiwi-modal .kw-lp', (b) => ({ text: b.textContent.replace(/\s+/g, ' '), tiles: b.querySelectorAll('.kw-lp-tile').length, bars: b.querySelectorAll('.kw-lp-bars i').length }));
+    assert.equal(lp.tiles, 5); assert.equal(lp.bars, 8);
+    assert.match(lp.text, /Membres\s*42/); assert.match(lp.text, /\+7 ce mois/); assert.match(lp.text, /30 %/); assert.match(lp.text, /55 %/);
+    assert.match(lp.text, /12[\s\u202f\u00a0]345 MAD/);
 
     t.step('the count line reads the stats');
     await page.waitForFunction(() => /5/.test(document.querySelector('.kiwi-modal .kw-wd-stats')?.textContent || ''));
