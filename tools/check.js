@@ -1634,7 +1634,7 @@ section('Whole-project regressions');
     'shop-publish-order-test.mjs',
     'admin-crm-layout-test.mjs',
     'maison-client-history-test.mjs',
-    'client-history-browser-test.mjs',
+    'client-history-browser-test.mjs', 'client-same-browser-test.mjs',
     'clients-campaign-flag-test.mjs',
     'dashboard-unoffered-actions-test.mjs',
     'support-system-test.mjs',

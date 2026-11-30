@@ -52,9 +52,17 @@ export async function mergeClients(env, merchant, raw, helpers) {
       for (const field of Object.keys(subtract)) subtract[field] += Number(event[field] || 0);
     }
     const set = {};
-    for (const key of ['name','phone','email','birthday','gender','city','address']) set[key] = target[key] || source[key];
+    // The kept profile wins a field unless the owner picked the other one (dashboard « Même client »: prefer).
+    const prefer = Array.isArray(raw.prefer) ? raw.prefer.filter(k => ['name', 'phone', 'email'].includes(k)) : [];
+    for (const key of ['name','phone','email','birthday','gender','city','address']) set[key] = prefer.includes(key) ? source[key] || target[key] : target[key] || source[key];
+    // A second phone or e-mail is written into the notes, never dropped: a QR sign-up often carries a newer number.
+    const same = (k, a, b) => k === 'phone' ? String(a).replace(/\D/g, '').slice(-9) === String(b).replace(/\D/g, '').slice(-9) : String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+    const dropped = [['phone', 'Autre téléphone'], ['email', 'Autre e-mail']].map(([k, label]) => {
+      const lost = set[k] === target[k] ? source[k] : target[k];
+      return set[k] && lost && !same(k, set[k], lost) ? label + ' : ' + lost : '';
+    });
     // Preserve both profiles without dropping notes or tags.
-    set.notes = [target.notes, source.notes].filter(Boolean).join('\n');
+    set.notes = [target.notes, source.notes, ...dropped].filter(Boolean).join('\n');
     if (Object.hasOwn(target, 'tags')) set.tags = JSON.stringify([...new Set([...list(target.tags), ...list(source.tags)])]);
     const parse = value => { try { return JSON.parse(value || '{}'); } catch (_) { return {}; } };
     const hospitality = parse(target.hospitality);

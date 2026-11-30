@@ -19,6 +19,8 @@
   var fmt = function (n) { return window.KiwiClientNumbers.money(n, lang()); };
   var esc = function (x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
   var ICON = { search: 'M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z', download: 'M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z', redeem: 'M160-280v80h640v-80H160Zm0-440h88q-5-9-6.5-19t-1.5-21q0-50 35-85t85-35q30 0 55.5 15.5T460-826l20 26 20-26q18-24 44-39t56-15q50 0 85 35t35 85q0 11-1.5 21t-6.5 19h88q33 0 56.5 23.5T880-640v440q0 33-23.5 56.5T800-120H160q-33 0-56.5-23.5T80-200v-440q0-33 23.5-56.5T160-720Zm0 320h640v-240H596l84 114-64 46-136-184-136 184-64-46 82-114H160v240Zm228.5-331.5Q400-743 400-760t-11.5-28.5Q377-800 360-800t-28.5 11.5Q320-777 320-760t11.5 28.5Q343-720 360-720t28.5-11.5ZM600-720q17 0 28.5-11.5T640-760q0-17-11.5-28.5T600-800q-17 0-28.5 11.5T560-760q0 17 11.5 28.5T600-720Z', personAdd: 'M720-400v-120H600v-80h120v-120h80v120h120v80H800v120h-80ZM247-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47ZM40-160v-112q0-34 17.5-62.5T104-378q62-31 126-46.5T360-440q66 0 130 15.5T616-378q29 15 46.5 43.5T680-272v112H40Zm80-80h480v-32q0-11-5.5-20T580-306q-54-27-109-40.5T360-360q-56 0-111 13.5T140-306q-9 5-14.5 14t-5.5 20v32Zm296.5-343.5Q440-607 440-640t-23.5-56.5Q393-720 360-720t-56.5 23.5Q280-673 280-640t23.5 56.5Q327-560 360-560t56.5-23.5ZM360-640Zm0 400Z', group: 'M40-160v-112q0-34 17.5-62.5T104-378q62-31 126-46.5T360-440q66 0 130 15.5T616-378q29 15 46.5 43.5T680-272v112H40Zm720 0v-120q0-44-24.5-84.5T666-434q51 6 96 20.5t84 35.5q36 20 55 44.5t19 53.5v120H760ZM247-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47Zm466 0q-47 47-113 47-11 0-28-2.5t-28-5.5q27-32 41.5-71t14.5-81q0-42-14.5-81T544-792q14-5 28-6.5t28-1.5q66 0 113 47t47 113q0 66-47 113ZM120-240h480v-32q0-11-5.5-20T580-306q-54-27-109-40.5T360-360q-56 0-111 13.5T140-306q-9 5-14.5 14t-5.5 20v32Zm296.5-343.5Q440-607 440-640t-23.5-56.5Q393-720 360-720t-56.5 23.5Q280-673 280-640t23.5 56.5Q327-560 360-560t56.5-23.5ZM360-240Zm0-400Z', campaign: 'M720-440v-80h160v80H720Zm48 280-128-96 48-64 128 96-48 64Zm-80-480-48-64 128-96 48 64-128 96ZM200-200v-160h-40q-33 0-56.5-23.5T80-440v-80q0-33 23.5-56.5T160-600h160l200-120v480L320-360h-40v160h-80Zm240-182v-196l-98 58H160v80h182l98 58Zm120 36v-268q27 24 43.5 58.5T620-480q0 41-16.5 75.5T560-346ZM300-480Z' };
+  ICON.merge = 'm256-120-56-56 193-194q23-23 35-52t12-61v-204l-64 63-56-56 160-160 160 160-56 56-64-63v204q0 32 12 61t35 52l193 194-56 56-224-224-224 224Z';
+  ICON.check = 'M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z';
   var ico = function (k) { return '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="' + ICON[k] + '"/></svg>'; };
   // Campaign delivery is not offered to regular stores. Preserve the composer
   // for a future Ultra rollout, but opt in explicitly rather than guessing
@@ -26,7 +28,7 @@
   var campaignsEnabled = function () { return window.KiwiConfig?.features?.ultraCampaigns === true; };
 
   var STR = {
-    fr: { auditCancel: 'Annuler', auditProgress: 'Événements chargés', auditLimit: 'Journal trop volumineux. Contactez votre responsable pour un export complet.', auditPartial: 'Export partiel enregistré ({n} événements). Relancez l’export pour obtenir la suite.', mergeUncertain: 'Résultat de fusion non confirmé. Actualisez les fiches avant de réessayer.', merge: 'Fusionner', mergePick: 'Fiche à fusionner dans celle-ci', mergeConfirm: 'Confirmer la fusion', mergeExplain: 'Les visites et dépenses seront additionnées, sans compter deux fois un achat identifié. Points et tampons seront réunis, notes concaténées, étiquettes réunies. Cette fiche conserve ses coordonnées, sauf les champs vides. Les avoirs seront rattachés à cette fiche sans modifier leurs soldes ni leurs échéances. L’ancien identifiant continuera de fonctionner. Cette opération ne peut pas être annulée.', mergeError: 'Fusion impossible. Vérifiez vos droits propriétaire ou responsable et réessayez.', mergeDone: 'Fiches fusionnées', title: 'Clients', sub: 'Le carnet complet · coordonnées, fidélité et consentement.',
+    fr: { same: 'Même client', samePick: 'Touchez les 2 fiches de la même personne', sameGo: 'Comparer', sameCancel: 'Annuler', auditCancel: 'Annuler', auditProgress: 'Événements chargés', auditLimit: 'Journal trop volumineux. Contactez votre responsable pour un export complet.', auditPartial: 'Export partiel enregistré ({n} événements). Relancez l’export pour obtenir la suite.', mergeUncertain: 'Résultat de fusion non confirmé. Actualisez les fiches avant de réessayer.', merge: 'Fusionner', mergePick: 'Fiche à fusionner dans celle-ci', mergeConfirm: 'Confirmer la fusion', mergeExplain: 'Les visites et dépenses seront additionnées, sans compter deux fois un achat identifié. Points et tampons seront réunis, notes concaténées, étiquettes réunies. Cette fiche conserve ses coordonnées, sauf les champs vides. Les avoirs seront rattachés à cette fiche sans modifier leurs soldes ni leurs échéances. L’ancien identifiant continuera de fonctionner. Cette opération ne peut pas être annulée.', mergeError: 'Fusion impossible. Vérifiez vos droits propriétaire ou responsable et réessayez.', mergeDone: 'Fiches fusionnées', title: 'Clients', sub: 'Le carnet complet · coordonnées, fidélité et consentement.',
       search: 'Rechercher un nom, téléphone ou email…', export: 'Exporter (CSV)', campaign: 'Campagne', program: 'Programme de fidélité', retention: 'Fidélisation', book: 'Carnet', newClient: '+ Nouveau client',
       total: 'clients', withEmail: 'avec email', withPhone: 'avec téléphone', consented: 'contactables',
       seg: { all: 'Tous', owes: 'Doivent un solde', avoir: 'Avoir en cours', once: '1 seul achat', reg: 'Réguliers', vip: 'VIP', new: 'Nouveaux', win: 'Dormants' },
@@ -40,7 +42,7 @@
       form: { title: 'Nouveau client', sub: 'La fiche rejoint le carnet partagé, avec ou sans caisse.', save: 'Ajouter', cancel: 'Annuler',
         needNameOrPhone: 'Renseignez au moins un nom ou un numéro.', badPhone: 'Numéro invalide · pour l’étranger, ajoutez + et l’indicatif pays.',
         consentHint: 'Facultatif · cochez uniquement les canaux acceptés par le client pour les communications marketing.', alreadyExists: 'Client déjà enregistré', added: 'Client ajouté' } },
-    en: { auditCancel: 'Cancel', auditProgress: 'Events loaded', auditLimit: 'History too large. Contact your manager for a complete export.', auditPartial: 'Partial export saved ({n} events). Export again to get the rest.', mergeUncertain: 'Merge result unconfirmed. Refresh the profiles before retrying.', merge: 'Merge', mergePick: 'Profile to merge into this one', mergeConfirm: 'Confirm merge', mergeExplain: 'Visits and spend will be added, counting each identified purchase once. Points and stamps will be combined, notes concatenated and tags united. This profile keeps its contact details unless empty. Credit instruments will move to this profile with their balances and expiry dates preserved. The old ID will keep working. This operation cannot be undone.', mergeError: 'Merge unavailable. Check your owner or manager access and retry.', mergeDone: 'Profiles merged', title: 'Customers', sub: 'The full book · contacts, loyalty and consent.',
+    en: { same: 'Same customer', samePick: 'Tap the 2 profiles of the same person', sameGo: 'Compare', sameCancel: 'Cancel', auditCancel: 'Cancel', auditProgress: 'Events loaded', auditLimit: 'History too large. Contact your manager for a complete export.', auditPartial: 'Partial export saved ({n} events). Export again to get the rest.', mergeUncertain: 'Merge result unconfirmed. Refresh the profiles before retrying.', merge: 'Merge', mergePick: 'Profile to merge into this one', mergeConfirm: 'Confirm merge', mergeExplain: 'Visits and spend will be added, counting each identified purchase once. Points and stamps will be combined, notes concatenated and tags united. This profile keeps its contact details unless empty. Credit instruments will move to this profile with their balances and expiry dates preserved. The old ID will keep working. This operation cannot be undone.', mergeError: 'Merge unavailable. Check your owner or manager access and retry.', mergeDone: 'Profiles merged', title: 'Customers', sub: 'The full book · contacts, loyalty and consent.',
       search: 'Search name, phone or email…', export: 'Export (CSV)', campaign: 'Campaign', program: 'Loyalty program', retention: 'Retention', book: 'Book', newClient: '+ New customer', total: 'customers', withEmail: 'with email', withPhone: 'with phone', consented: 'contactable',
       seg: { all: 'All', owes: 'Owe a balance', avoir: 'Store credit', once: 'One purchase', reg: 'Regulars', vip: 'VIP', new: 'New', win: 'Dormant' },
       sortBy: 'Sort', sorts: { spend: 'Top spend', recent: 'Most recent', visits: 'Most purchases', owes: 'Largest balance due', name: 'Name A → Z' }, owesTag: 'owes', avoirTag: 'credit', owesRow: 'Balance due', avoirRow: 'Store credit',
@@ -53,7 +55,7 @@
       form: { title: 'New customer', sub: 'The record joins the shared book, with or without a till.', save: 'Add', cancel: 'Cancel',
         needNameOrPhone: 'Enter at least a name or a phone number.', badPhone: 'Invalid number · abroad, add + and the country code.',
         consentHint: 'Optional · select only the channels the customer has agreed to for marketing messages.', alreadyExists: 'Customer already on file', added: 'Customer added' } },
-    ar: { auditCancel: 'إلغاء', auditProgress: 'الأحداث المحملة', auditLimit: 'السجل كبير جداً. اتصل بالمسؤول للحصول على تصدير كامل.', auditPartial: 'تم حفظ تصدير جزئي ({n} حدثاً). أعد التصدير للحصول على الباقي.', mergeUncertain: 'نتيجة الدمج غير مؤكدة. حدّث الملفات قبل إعادة المحاولة.', merge: 'دمج', mergePick: 'الملف المراد دمجه في هذا الملف', mergeConfirm: 'تأكيد الدمج', mergeExplain: 'ستجمع الزيارات والمبالغ مع احتساب كل عملية شراء محددة مرة واحدة. ستجمع النقاط والأختام والملاحظات والوسوم. يحتفظ هذا الملف ببيانات الاتصال إلا إذا كانت فارغة. ستنقل قسائم الرصيد إلى هذا الملف مع الاحتفاظ بأرصدتها وتواريخ صلاحيتها. سيستمر المعرف القديم في العمل. لا يمكن التراجع عن هذه العملية.', mergeError: 'تعذر الدمج. تحقق من صلاحيات المالك أو المدير وأعد المحاولة.', mergeDone: 'تم دمج الملفين', title: 'العملاء', sub: 'الدفتر الكامل · جهات الاتصال والوفاء والموافقة.',
+    ar: { same: 'نفس العميل', samePick: 'اختر ملفي نفس الشخص', sameGo: 'قارن', sameCancel: 'إلغاء', auditCancel: 'إلغاء', auditProgress: 'الأحداث المحملة', auditLimit: 'السجل كبير جداً. اتصل بالمسؤول للحصول على تصدير كامل.', auditPartial: 'تم حفظ تصدير جزئي ({n} حدثاً). أعد التصدير للحصول على الباقي.', mergeUncertain: 'نتيجة الدمج غير مؤكدة. حدّث الملفات قبل إعادة المحاولة.', merge: 'دمج', mergePick: 'الملف المراد دمجه في هذا الملف', mergeConfirm: 'تأكيد الدمج', mergeExplain: 'ستجمع الزيارات والمبالغ مع احتساب كل عملية شراء محددة مرة واحدة. ستجمع النقاط والأختام والملاحظات والوسوم. يحتفظ هذا الملف ببيانات الاتصال إلا إذا كانت فارغة. ستنقل قسائم الرصيد إلى هذا الملف مع الاحتفاظ بأرصدتها وتواريخ صلاحيتها. سيستمر المعرف القديم في العمل. لا يمكن التراجع عن هذه العملية.', mergeError: 'تعذر الدمج. تحقق من صلاحيات المالك أو المدير وأعد المحاولة.', mergeDone: 'تم دمج الملفين', title: 'العملاء', sub: 'الدفتر الكامل · جهات الاتصال والوفاء والموافقة.',
       search: 'ابحث بالاسم أو الهاتف أو البريد…', export: 'تصدير (CSV)', campaign: 'حملة', program: 'برنامج الوفاء', retention: 'الاحتفاظ', book: 'الدفتر', newClient: '+ عميل جديد', total: 'عميل', withEmail: 'ببريد', withPhone: 'بهاتف', consented: 'قابلون للتواصل',
       seg: { all: 'الكل', owes: 'عليهم باقي', avoir: 'لديهم رصيد', once: 'شراء واحد', reg: 'دائمون', vip: 'كبار', new: 'جدد', win: 'خاملون' },
       sortBy: 'ترتيب', sorts: { spend: 'الأكثر إنفاقًا', recent: 'آخر زيارة', visits: 'الأكثر شراءً', owes: 'أكبر باقٍ مستحق', name: 'الاسم أ → ي' }, owesTag: 'عليه', avoirTag: 'رصيد', owesRow: 'باقٍ مستحق', avoirRow: 'رصيد متاح',
@@ -246,6 +248,10 @@
     + '.cx-sw.on{color:var(--ink);}.cx-sw:not([data-kw-lens] *).on{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08);}'
     + '.genpage-body .cx-switch .kw-lens{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.4);}'
     + '.cx-sw:focus-visible{outline:2px solid var(--atlas);outline-offset:1px;}';
+  CSS += '.cd-pickbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 10px 16px;border:1px solid color-mix(in srgb,var(--atlas) 35%,var(--n-200));border-radius:16px;background:color-mix(in srgb,var(--atlas) 6%,var(--surface));font-size:13.5px;color:var(--ink);}'
+    + '.cd-pickbar b{font-variant-numeric:tabular-nums;color:var(--atlas);}.cd-pickbtns{display:flex;gap:8px;}.cd-pickbtns button[disabled]{opacity:.45;cursor:not-allowed;}'
+    + '.cd-tbl tbody tr.cd-picked td{background:color-mix(in srgb,var(--atlas) 9%,transparent);}.cd-tbl tr.cd-picked .cd-av{background:var(--atlas);color:var(--paper);}.cd-av svg{width:18px;height:18px;}'
+    + '#cd-pickbar:empty{display:none;}';
   var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
 
   function csvExport(rows, T) {
@@ -289,7 +295,7 @@
     if (hotel) T = Object.assign({}, T, { title: H.title, sub: H.sub, empty: H.empty });
     var data = load();
     var all = data.rows.slice().sort(function (a, b) { return (b.spend || 0) - (a.spend || 0); });
-    var state = { q: '', seg: 'all', sort: 'spend' };
+    var state = { q: '', seg: 'all', sort: 'spend', pick: null };
     /* Qui doit un solde (notes ouvertes) et qui porte un avoir : lus sur le
        serveur, règles partagées avec la caisse (assets/client-filters.js). Tant
        qu'ils ne sont pas arrivés, ces deux puces comptent zéro, jamais un faux. */
@@ -325,14 +331,23 @@
       return esc(((parts[0] || '·').charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : '')).toUpperCase());
     }
     function whoCell(c, sub) {
-      return '<td><div class="cd-who"><span class="cd-av" aria-hidden="true">' + initials(c.name || c.phone) + '</span><span class="cd-nm">' +
+      return '<td><div class="cd-who"><span class="cd-av" aria-hidden="true">' + (picked(c) ? ico('check') : initials(c.name || c.phone)) + '</span><span class="cd-nm">' +
         esc(c.name || T.none) + (sub ? '<span class="cd-sub">' + esc(sub) + '</span>' : '') + '</span></div></td>';
+    }
+    /* « Même client » : tant que le patron choisit, la ligne se coche au lieu d'ouvrir la fiche. */
+    function picked(c) { return !!state.pick && state.pick.indexOf(c.id) >= 0; }
+    function trOpen(c) { return '<tr data-cd-id="' + esc(c.id) + '"' + (state.pick ? ' class="' + (picked(c) ? 'cd-picked' : 'cd-pickable') + '" aria-selected="' + picked(c) + '"' : '') + '>'; }
+    function pickBar() {
+      if (!state.pick) return '';
+      return '<div class="cd-pickbar" role="status"><span>' + esc(T.samePick) + ' · <b>' + state.pick.length + '/2</b></span>' +
+        '<span class="cd-pickbtns"><button type="button" class="cd-exp" data-cd-pick-cancel>' + esc(T.sameCancel) + '</button>' +
+        '<button type="button" class="cd-exp cd-new" data-cd-pick-go' + (state.pick.length === 2 ? '' : ' disabled') + '>' + ico('merge') + '<span>' + esc(T.sameGo) + '</span></button></span></div>';
     }
     function rowHtml(c) {
       if (hotel) {
         var h = c.hospitality || {};
         var identity = [h.documentType, h.documentNumber].filter(Boolean).join(' · ') || T.none;
-        return '<tr data-cd-id="' + esc(c.id) + '">' +
+        return trOpen(c) +
           whoCell(c, h.preferredLanguage) +
           '<td class="mono">' + esc(c.phone || T.none) + '</td>' +
           '<td>' + esc(h.nationality || T.none) + '</td>' +
@@ -343,7 +358,7 @@
           '<td class="num">' + fmt(c.spend) + ' ' + T.currency + '</td>' +
           '<td class="cd-muted">' + T.ago(c.last) + '</td></tr>';
       }
-      return '<tr data-cd-id="' + esc(c.id) + '">' +
+      return trOpen(c) +
         whoCell(c, c.city) +
         '<td class="mono">' + esc(c.phone || T.none) + '</td>' +
         '<td class="' + (c.email ? '' : 'cd-muted') + '">' + esc(c.email || T.none) + '</td>' +
@@ -409,11 +424,12 @@
           '<button data-activation=money type="button" class="cd-exp" id="cd-exp" title="' + esc(T.export) + '">' + ico('download') + '<span>' + T.export + '</span></button>' +
           '<button type="button" class="cd-exp" id="cd-loyalty" data-feature="loyalty" title="' + esc(T.program) + '">' + ico('redeem') + '<span>' + T.loyalty + '</span></button>' +
           (campaignsEnabled() ? '<button type="button" class="cd-exp cd-camp" id="cd-campaign" aria-label="' + esc(T.campaign) + '">' + ico('campaign') + '<span>' + T.campaign + '</span></button>' : '') +
+          (data.real && window.KiwiClients && KiwiClients.bookId ? '<button type="button" class="cd-exp" id="cd-same" title="' + esc(T.same) + '" aria-label="' + esc(T.same) + '">' + ico('merge') + '<span>' + esc(T.same) + '</span></button>' : '') +
           '<button type="button" class="cd-exp cd-new" id="cd-new">' + ico('personAdd') + '<span>' + esc(T.newShort) + '</span></button>' +
         '</div>' +
         '<div class="cd-segrow"><div class="cd-segs" id="cd-segs" data-lens-demo role="group" aria-label="' + esc(T.th.seg) + '">' + segChips() + '</div>' + sortSelect() + '</div>' +
       '</div>' +
-      '<div id="cd-table">' + tableHtml() + '</div></div>';
+      '<div id="cd-pickbar">' + pickBar() + '</div><div id="cd-table">' + tableHtml() + '</div></div>';
 
     // Render IN-FLOW like every other sidebar destination (Terminaux, Équipe…) —
     // the dashboard shell + sidebar stay visible instead of a full-viewport takeover.
@@ -451,7 +467,14 @@
       try { window.dispatchEvent(new CustomEvent('kiwi:customers-model')); } catch (_) {}
     }
     window.KiwiClientsPage = { model: function () { return kitModel; }, page: function () { return root; } };
-    function rerenderTable() { root.querySelector('#cd-table').innerHTML = tableHtml(); kitPublish(); }
+    function rerenderTable() { root.querySelector('#cd-pickbar').innerHTML = pickBar(); root.querySelector('#cd-table').innerHTML = tableHtml(); kitPublish(); }
+    function sameClient(ids) {
+      var book = KiwiClients.bookId();
+      import('./client-merge.js?v=1').then(function (lib) {
+        lib.openSameClient({ Kiwi: Kiwi, clients: KiwiClients, book: book, lang: lang(), ids: ids, fmt: fmt, currency: T.currency,
+          done: function () { state.pick = null; refreshData(); } });
+      });
+    }
     function rerenderSegs() {
       root.querySelectorAll('[data-cd-seg]').forEach(function (b) {
         var id = b.getAttribute('data-cd-seg'), on = state.seg === id;
@@ -477,6 +500,9 @@
     root.addEventListener('click', function (e) {
       var sg = e.target.closest('[data-cd-seg]');
       if (sg) { state.seg = sg.getAttribute('data-cd-seg'); rerenderSegs(); rerenderTable(); return; }
+      if (e.target.closest('#cd-same')) { state.pick = state.pick ? null : []; rerenderTable(); return; }
+      if (e.target.closest('[data-cd-pick-cancel]')) { state.pick = null; rerenderTable(); return; }
+      if (e.target.closest('[data-cd-pick-go]')) { if (state.pick && state.pick.length === 2) sameClient(state.pick.slice()); return; }
       if (e.target.closest('#cd-new,[data-cd-new]')) { openNewClient(); return; }
       if (e.target.closest('[data-cd-clear]')) { state.seg = 'all'; state.q = ''; q.value = ''; rerenderSegs(); rerenderTable(); return; }
       if (e.target.closest('#cd-exp')) { csvExport(filtered(), T); Kiwi.toast && Kiwi.toast(T.export, { type: 'success', desc: fmt(filtered().length) + ' ' + T.total }); return; }
@@ -485,6 +511,11 @@
       // (calling it would flash the home page in between).
       if (e.target.closest('#cd-campaign')) { if (campaignsEnabled() && window.Kiwi.handlers && Kiwi.handlers['growth-crm']) Kiwi.handlers['growth-crm'](); return; }
       var tr = e.target.closest('[data-cd-id]');
+      if (tr && state.pick) {
+        var id = tr.getAttribute('data-cd-id'), at = state.pick.indexOf(id);
+        if (at >= 0) state.pick.splice(at, 1); else { state.pick.push(id); if (state.pick.length > 2) state.pick.shift(); }
+        rerenderTable(); return;
+      }
       if (tr) { openDetail(all.filter(function (c) { return c.id === tr.getAttribute('data-cd-id'); })[0], T, moneyOf); }
     });
 
@@ -564,41 +595,13 @@
     kitPublish();
   };
 
+  /* La fiche ouvre le même écran « Même client » que la sélection du carnet (assets/client-merge.js) :
+     on y cherche l'autre fiche, puis les deux sont comparées côte à côte avant la fusion. */
   function openMerge(c, T) {
     var book = window.KiwiClients && KiwiClients.bookId();
     if (!book) return;
-    var candidates = KiwiClients.list(book).filter(function (row) { return row.id !== c.id; });
-    var m = Kiwi.modal({ title: T.merge, width: 460, body:
-      '<p>' + esc(T.mergePick) + ': <b>' + esc(c.name || c.id) + '</b></p>' +
-      '<label class="cd-f"><span>' + esc(T.mergePick) + '</span><select>' + candidates.map(function (row) {
-        return '<option value="' + esc(row.id) + '">' + esc((row.name || row.id) + (row.phone ? ' · ' + row.phone : '')) + '</option>';
-      }).join('') + '</select></label><p>' + esc(T.mergeExplain) + '</p>' +
-      '<button type="button" class="kb"' + (candidates.length ? '' : ' disabled') + '>' + esc(T.merge) + '</button>' });
-    var select = m.el.querySelector('select'), button = m.el.querySelector('button');
-    button.addEventListener('click', function () {
-      var from = select.value;
-      if (!from || from === c.id) return;
-      var source = candidates.filter(function (row) { return row.id === from; })[0];
-      if (!source) return;
-      var confirm = Kiwi.modal({ title: T.mergeConfirm, width: 460, body:
-        '<p>' + esc(source.name || from) + ' → <b>' + esc(c.name || c.id) + '</b></p><p>' + esc(T.mergeExplain) + '</p>' +
-        '<button type="button" class="kb">' + esc(T.mergeConfirm) + '</button>' });
-      var submit = confirm.el.querySelector('button');
-      submit.addEventListener('click', async function () {
-        if (submit.disabled) return;
-        submit.disabled = true;
-        try {
-          var response = await (await import('./request-deadline.mjs')).deadlineFetch('/api/clients', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ merchant: book, merge: { from: from, to: c.id } }) });
-          if (!response.ok) throw new Error('merge-refused');
-          const result = await response.json();
-          if (!result || result.ok !== true) throw new Error('merge-unconfirmed');
-          if (KiwiClients.bookId() !== book) return;
-          confirm.close(); m.close();
-          KiwiClients.pull(function () {});
-          if (Kiwi.toast) Kiwi.toast(T.mergeDone);
-        } catch (_) { if (KiwiClients.bookId() !== book) return; submit.disabled = false; if (Kiwi.toast) Kiwi.toast(response && !response.ok ? T.mergeError : T.mergeUncertain, { type: 'error' }); }
-      });
+    import('./client-merge.js?v=1').then(function (lib) {
+      lib.openSameClient({ Kiwi: Kiwi, clients: KiwiClients, book: book, lang: lang(), ids: [c.id], fmt: fmt, currency: T.currency });
     });
   }
 

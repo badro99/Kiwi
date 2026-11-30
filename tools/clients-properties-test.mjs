@@ -197,14 +197,33 @@ await strict('CL-2 repeated syncs preserve every merged note and tag beyond form
  const survivor=ok(await request(get,{},'owner','GET')).clients.find(c=>c.id==='survivor');
  assert.equal(survivor.notes,'Tail\n'+row.notes);assert.deepEqual(survivor.tags,['tail',...row.tags]);
 }));
-await strict('CL-2 directory confirmation names the survivor in FR EN AR and sends only after confirmation',fc.asyncProperty(fc.constantFrom('fr','en','ar'),async language=>{
- const modals=[],calls=[],buttons={};let click;
- const selected={value:'duplicate'},button={disabled:false,addEventListener(_,fn){click=fn;}};
- const window={Kiwi:{handlers:{},modal(options){modals.push(options);return {el:{querySelector(selector){return selector==='select'?selected:button;}},close(){}};},toast(){}},KiwiClients:{bookId:()=>f.merchant,list:()=>[{id:'duplicate',name:'Duplicate',phone:''}],pull(cb){cb();}},KiwiI18n:{getLang:()=>language}};
- const context=vm.createContext({window,KiwiClients:window.KiwiClients,KiwiI18n:window.KiwiI18n,document:{createElement:()=>({}),head:{appendChild(){}}},fetch:async(url,options)=>{calls.push(JSON.parse(options.body));return {ok:true};},console});
- const source=fs.readFileSync(path.join(ROOT,'assets/clients-directory.js'),'utf8').replace(/\}\)\(\);\s*$/, 'window.testMerge = openMerge; window.testStrings = STR;})();');
- vm.runInContext(deadlineVmSource(source),deadlineVmContext(context));assert.equal(typeof window.testMerge,'function');
- window.testMerge({id:'client-fixture',name:'Survivor'},window.testStrings[language]);assert.equal(calls.length,0);assert.ok(modals[0].body.includes('Survivor'));await click();assert.equal(calls.length,0);await click();assert.equal(calls.length,1);assert.equal(calls[0].merge.to,'client-fixture');assert.equal(calls[0].merge.from,'duplicate');
+/* « Même client » (assets/client-merge.js, 30 nov. 2026) : une fiche de caisse et une inscription QR de la même
+ * personne. Les deux s'affichent côte à côte, la fiche de caisse est gardée par défaut, le patron peut garder le
+ * numéro du QR, rien ne part avant la confirmation, et l'autre numéro reste lisible dans les notes. */
+await strict('CL-2 « Même client » shows both profiles, keeps the till one, sends only after confirmation and keeps the other phone',fc.asyncProperty(fc.constantFrom('fr','en','ar'),async language=>{
+ await reset();
+ ok(await request(post,{id:'duplicate',name:'Duplicate',phone:'0677080009'},'owner'));
+ f.sql.prepare("UPDATE clients SET phone='0612343355', name='Survivor', source='caisse', first_seen=1 WHERE merchant=? AND id='client-fixture'").run(f.merchant);
+ f.sql.prepare("UPDATE clients SET source='wallet', first_seen=2 WHERE merchant=? AND id='duplicate'").run(f.merchant);
+ const lib=await import('../assets/client-merge.js'),T=lib.sameClientLabels(language);
+ const modals=[],calls=[],go={disabled:false},root={innerHTML:'',addEventListener(type,fn){if(type==='click')root.click=fn;},querySelector(){return null;}};
+ const saved={document:globalThis.document,fetch:globalThis.fetch};
+ globalThis.document={getElementById:()=>null,createElement:()=>({}),head:{appendChild(){}}};
+ globalThis.fetch=async(url,options)=>{const body=JSON.parse(options.body);calls.push(body);const r=await request(post,body,'owner');return {ok:r.status===200,status:r.status,json:async()=>r.body};};
+ try{
+  const rows=[{id:'client-fixture',name:'Survivor',phone:'0612343355',source:'caisse',firstSeen:1,visits:2,spend:10,points:4},{id:'duplicate',name:'Duplicate',phone:'0677080009',source:'wallet',firstSeen:2,visits:1,spend:5,points:1}];
+  lib.openSameClient({Kiwi:{modal(o){modals.push(o);return {el:{querySelector:()=>root},close(){}};},toast(){}},clients:{bookId:()=>f.merchant,list:()=>rows,pull(cb){cb();}},book:f.merchant,lang:language,ids:['duplicate','client-fixture'],fmt:String,currency:'MAD'});
+  const body=modals[0].body;
+  assert.ok(body.includes('Survivor')&&body.includes('Duplicate')&&body.includes(T.wallet)&&body.includes(T.keep));
+  assert.match(body,/sm-card on" data-sm-card="client-fixture"/,'the till profile is kept by default, not the QR sign-up');
+  await root.click({target:{closest:sel=>sel==='[data-sm-field]'?{getAttribute:a=>a==='data-sm-field'?'phone':'duplicate'}:null}});
+  const tapGo=()=>root.click({target:{closest:sel=>sel==='[data-sm-go]'?go:null}});
+  await tapGo();assert.equal(calls.length,0);assert.ok(root.innerHTML.includes(T.confirm));
+  await tapGo();assert.equal(calls.length,1);
+  assert.deepEqual(calls[0].merge,{from:'duplicate',to:'client-fixture',prefer:['phone']});
+  const row=f.rowClient();assert.equal(row.name,'Survivor');assert.equal(row.phone,'0677080009');assert.match(row.notes,/Autre téléphone : 0612343355/);
+  assert.equal(f.sql.prepare("SELECT source FROM clients WHERE id='duplicate'").get().source,'merged:client-fixture');
+ }finally{globalThis.document=saved.document;globalThis.fetch=saved.fetch;}
 }));
 await strict('CL-3 tags persist on the server, reach a second device and survive pulls',fc.asyncProperty(fc.array(fc.constantFrom('vip','grossiste','famille','Riad 3'),{minLength:1,maxLength:3}),async tags=>{await reset();ok(await request(post,{id:'client-fixture',tags}));const want=[...new Set(tags)];assert.deepEqual(ok(await request(get,{},'till','GET')).clients[0].tags,want);
  const a=syncDevice(0),b=syncDevice(0);await a.pull();await b.pull();assert.deepEqual(a.book.get('client-fixture',f.merchant).tags,want);

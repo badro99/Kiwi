@@ -85,20 +85,27 @@ console.log('✓ admin uncertainty and deadlines; persistence tier warnings; not
   }
  }finally{globalThis.fetch=original;}
 }
-// Execute merge's real modal callbacks, including shared fetch/body deadlines.
-for(const mode of ['fetch','body','malformed','scope','ok']){
- const timers=new Map(),modals=[],toasts=[];let id=0,book='a',calls=0,signal;
- const modal=()=>{const button={addEventListener(_,f){this.click=f;}},select={value:'from'};
-  const m={el:{querySelector:sel=>sel==='select'?select:button},close(){this.closed=true;},button};modals.push(m);return m;};
- const clients={bookId:()=>book,list:()=>[{id:'from'}],pull(){calls++;}};
- const c=vm.createContext({window:{KiwiClients:clients},KiwiClients:clients,Kiwi:{modal,toast:s=>toasts.push(s)},esc:String,AbortController,
-  setTimeout(f){timers.set(++id,f);return id;},clearTimeout(i){timers.delete(i);},
-  fetch:async(_,o)=>{signal=o.signal;if(mode==='fetch')return new Promise(()=>{});return {ok:true,json:async()=>{if(mode==='scope')book='b';if(mode==='body')return new Promise(()=>{});if(mode==='malformed')throw Error('json');return {ok:true};}};}});
- vm.runInContext(deadlineVmSource(fn('assets/clients-directory.js','openMerge')),c);
- c.openMerge({id:'to'},{merge:'merge',mergeConfirm:'confirm',mergeExplain:'explain',mergePick:'pick',mergeError:'error',mergeUncertain:'uncertain',mergeDone:'done'});
- modals[0].button.click();let settled=false;const p=modals[1].button.click().then(()=>{settled=true;});await flush();for(const f of [...timers.values()])f();await flush();assert.ok(settled,'merge settles after its deadline');await p;
- assert.equal(calls,mode==='ok'?1:0);if(['fetch','body','malformed'].includes(mode)){assert.equal(modals[1].button.disabled,false);assert.equal(toasts.at(-1),'uncertain');}
- if(mode==='fetch'||mode==='body')assert.equal(signal.aborted,true);
+// Execute « Même client »'s real confirm flow (assets/client-merge.js), including shared fetch/body deadlines.
+{
+ const lib=await import('../assets/client-merge.js'),L=lib.sameClientLabels('fr');
+ const saved={document:globalThis.document,fetch:globalThis.fetch,setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout};
+ try{
+  for(const mode of ['fetch','body','malformed','scope','ok']){
+   const timers=new Map(),toasts=[];let id=0,book='a',calls=0,closed=false,signal;
+   globalThis.document={getElementById:()=>({}),createElement:()=>({}),head:{appendChild(){}}};
+   globalThis.setTimeout=f=>{timers.set(++id,f);return id;};globalThis.clearTimeout=i=>{timers.delete(i);};
+   globalThis.fetch=async(_,o)=>{signal=o.signal;if(mode==='fetch')return new Promise(()=>{});return {ok:true,status:200,json:async()=>{if(mode==='scope')book='b';if(mode==='body')return new Promise(()=>{});if(mode==='malformed')throw Error('json');return {ok:true};}};};
+   const root={innerHTML:'',addEventListener(t,f){if(t==='click')root.click=f;},querySelector(){return null;}};
+   const clients={bookId:()=>book,list:()=>[{id:'to',name:'A'},{id:'from',name:'B'}],pull(){calls++;}};
+   lib.openSameClient({Kiwi:{modal:()=>({el:{querySelector:()=>root},close(){closed=true;}}),toast:s=>toasts.push(s)},clients,book:'a',lang:'fr',ids:['to','from'],fmt:String,currency:'MAD'});
+   const go={disabled:false},tap=()=>root.click({target:{closest:s=>s==='[data-sm-go]'?go:null}});
+   await tap();let settled=false;const p=tap().then(()=>{settled=true;});await flush();for(const f of [...timers.values()])f();await flush();
+   assert.ok(settled,'« Même client » settles after its deadline');await p;
+   assert.equal(calls,mode==='ok'?1:0);assert.equal(closed,mode==='ok');
+   if(['fetch','body','malformed'].includes(mode)){assert.ok(root.innerHTML.includes(L.go),'the merge button is offered again');assert.equal(toasts.at(-1),L.uncertain);}
+   if(mode==='fetch'||mode==='body')assert.equal(signal.aborted,true);
+  }
+ }finally{Object.assign(globalThis,saved);}
 }
 console.log('✓ audit progress, bound, cancellation and scope; merge deadlines, malformed writes and stale merchant');
 // Drive the real audit UI into its size limit, through the real pagination owner.
