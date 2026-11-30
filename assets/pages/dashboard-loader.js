@@ -47,6 +47,8 @@
     wallet: { dependencies: [], scripts: ['assets/wallet-dashboard.js?v=14', 'assets/loyalty-performance.js?v=1'] },
     /* « Ajouter Karim ? » : les noms tapés à la caisse, proposés au patron après le chargement (le module attend et se tait hors d'une vraie session). */
     tillNewcomers: { dependencies: [], scripts: ['assets/till-newcomers.js?v=3'] },
+    /* « G » puis une lettre, et la section « Aller à » de l'aide « ? ». */
+    goto: { dependencies: [], scripts: ['assets/shortcuts-goto.js?v=3'] },
   });
   const pending = new Map(), scripts = new Map(), ready = new Set();
   function script(url, module) {
@@ -82,7 +84,7 @@
      first waits for it, then plays again (lock-till.js takes it from there,
      or leaves the plain link on the demo). */
   if (document.querySelector?.('.kiwi-lock-caisse')) load('lock').catch(() => {});
-  window.addEventListener('load', () => load('tillNewcomers').catch(() => {}), { once: true });
+  window.addEventListener('load', () => { load('tillNewcomers').catch(() => {}); load('goto').catch(() => {}); }, { once: true });
   window.addEventListener('click', event => {
     if (ready.has('lock')) return;
     const a = event.target.closest?.('.kiwi-lock-caisse');

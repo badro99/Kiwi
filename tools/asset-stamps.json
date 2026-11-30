@@ -1812,8 +1812,8 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "165",
-    "sha": "bff187a93f17f924"
+    "v": "167",
+    "sha": "9588c0a01661238f"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "449",
@@ -2695,6 +2695,10 @@
     "v": "1",
     "sha": "aad5291c679e2cc0"
   },
+  "assets/shortcuts-goto.js": {
+    "v": "3",
+    "sha": "da87e02e1ce14492"
+  },
   "assets/simple-food-cost.js": {
     "v": "29",
     "sha": "69bf05a5d34583ee"
@@ -2928,8 +2932,8 @@
     "sha": "3f0b370d3f60047e"
   },
   "assets/ux.css": {
-    "v": "1",
-    "sha": "15cfc4e0e51ee3b2"
+    "v": "2",
+    "sha": "fc5f1037774e0309"
   },
   "assets/ux.js": {
     "v": "1",
