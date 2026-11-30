@@ -659,6 +659,10 @@
     "v": "2",
     "sha": "8e57c57850d5aadf"
   },
+  "assets/day-report-share.js": {
+    "v": "1",
+    "sha": "c249baa4e29df239"
+  },
   "assets/day-report.js": {
     "v": "63",
     "sha": "520fea7aa6bd5713"
@@ -1820,8 +1824,8 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "171",
-    "sha": "59de9e6f737c5fc6"
+    "v": "172",
+    "sha": "cc02f2f0a8a9c281"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "450",
