@@ -304,9 +304,17 @@
     notificationHtml: notificationHtml,
   };
   var dashboardUnlocked = false;
+  /* La cloche suit aussi les dernières 24 heures d'un vrai commerce
+     (notifications-feed.js, chargé une fois, quelques secondes après l'ouverture). */
+  function notifFeedSoon() {
+    setTimeout(function () {
+      if (document.querySelector('script[data-notif-feed]')) return;   /* the feed itself stays quiet on the demo */
+      var sc = document.createElement('script'); sc.src = 'assets/notifications-feed.js?v=1'; sc.setAttribute('data-notif-feed', ''); document.head.appendChild(sc);
+    }, 4000);
+  }
   function start() {
     if (location.pathname.indexOf('dashboard') >= 0) {
-      function unlocked() { dashboardUnlocked = true; showDashboard(); }
+      function unlocked() { dashboardUnlocked = true; showDashboard(); notifFeedSoon(); }
       window.addEventListener('kiwi:dashboard-unlocked', unlocked);
       if (window.KiwiDashboardBoot && KiwiDashboardBoot.whenUnlocked) KiwiDashboardBoot.whenUnlocked(unlocked);
       if (window.KiwiDateRange && KiwiDateRange.subscribe) KiwiDateRange.subscribe(showDashboard);

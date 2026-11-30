@@ -189,16 +189,22 @@
       const featOff = (k) => { try { return !!window.KiwiConfig?.off?.(k); } catch (_) { return false; } };
       const NOTIF_EMPTY = {
         fr: { head: 'Aucune notification', tail: 'apparaîtront ici.', and: ' et ',
-              src: [[null, 'Les écarts entre vos clôtures de caisse et le serveur']] },
+              src: [[null, 'Les tickets non imprimés, les commandes à confirmer, les nouvelles réservations, les annulations'], [null, 'les écarts entre vos clôtures de caisse et le serveur']] },
         en: { head: 'No notifications', tail: 'will appear here.', and: ' and ',
-              src: [[null, 'Mismatches between your till closures and the server']] },
+              src: [[null, 'Unprinted tickets, orders to confirm, new bookings, cancellations'], [null, 'mismatches between your till closures and the server']] },
         ar: { head: 'لا إشعارات', tail: 'ستظهر هنا.', and: ' و',
-              src: [[null, 'الفروق بين إغلاقات الصندوق والخادم']] },
+              src: [[null, 'التذاكر غير المطبوعة، الطلبات التي تنتظر التأكيد، الحجوزات الجديدة، الإلغاءات'], [null, 'الفروق بين إغلاقات الصندوق والخادم']] },
       };
       // Real notifications first: a Z report that doesn't match the server.
       const zNotif = (() => { try { return window.KiwiZReconciliation?.notificationHtml?.() || ''; } catch (_) { return ''; } })();
+      /* the last 24 hours (notifications-feed.js › GET /api/notifications) land in [data-notif-feed] */
+      const feedIn = () => {
+        const go = () => { try { handlers['notif-feed-fill']?.(document.querySelector('.kiwi-drawer [data-notif-feed]')); } catch (_) {} };
+        if (handlers['notif-feed-fill']) return go();
+        const sc = document.createElement('script'); sc.src = 'assets/notifications-feed.js?v=1'; sc.onload = go; document.head.appendChild(sc);
+      };
       if (window.KiwiVenue?.isCustom?.() && zNotif) {
-        return drawer({ title: s.title, subtitle: '', body: zNotif });
+        drawer({ title: s.title, subtitle: '', body: '<div data-notif-feed></div>' + zNotif }); return feedIn();
       }
       if (window.KiwiVenue?.isCustom?.()) {
         const b = NOTIF_EMPTY[kiwiLang()] || NOTIF_EMPTY.fr;
@@ -210,14 +216,15 @@
           ? parts.slice(0, -1).join(', ') + b.and + parts[parts.length - 1]
           : parts.join('');
         const e = { head: b.head, msg: list + ' ' + b.tail };
-        return drawer({
+        drawer({
           title: s.title,
           subtitle: '',
-          body: `<div style="text-align:center;padding:52px 16px;">` +
+          body: `<div data-notif-feed></div><div data-notif-empty style="text-align:center;padding:52px 16px;">` +
             `<div style="font-size:14px;font-weight:600;color:var(--ink);">${e.head}</div>` +
             `<div style="font-size:12.5px;color:var(--n-500);margin-top:6px;line-height:1.5;">${e.msg}</div>` +
             `</div>`,
         });
+        return feedIn();
       }
       drawer({
       title: s.title,

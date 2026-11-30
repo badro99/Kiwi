@@ -321,6 +321,7 @@ export async function sessionGuard(request, env, merchant, perm, legacy = true) 
 const ROUTE_PERMS = [
   ['/api/sales-summary', 'GET', 'reports.revenue'],
   ['/api/loyalty-stats', 'GET', 'reports.revenue'],
+  ['/api/notifications', 'GET', 'reports.revenue'],
   ['/api/foodcost', '*', 'reports.margins'],
   ['/api/commissions', '*', 'team.payroll'],
   ['/api/pay-statements', '*', 'team.payroll'],
