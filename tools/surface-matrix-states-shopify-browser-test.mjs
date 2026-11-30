@@ -155,13 +155,21 @@ try {
         assert.equal(calls.filter((c) => c.action === 'retry').length, 1);
         await check(t, cell, 'retry-recovered', locale, viewport);
 
-        t.step('replay online orders safely and read the empty replay result');
-        const dialogResult = new Promise((resolve, reject) => page.once('dialog', async (dialog) => {
-          const message = dialog.message();
-          try { await dialog.accept(); resolve(message); } catch (error) { reject(error); }
-        }));
+        /* The empty result is a Kiwi sheet since 30 Nov 2026 (assets/channel-link.js
+           sheet()), no longer a native alert: read it there, close it with its
+           one button, and make sure no browser dialog opened. */
+        t.step('replay online orders safely and read the empty replay result in its sheet');
+        const native = [];
+        const onDialog = (dialog) => { native.push(dialog.message()); dialog.dismiss().catch(() => {}); };
+        page.on('dialog', onDialog);
         await button(page, s.replay);
-        assert.equal(await dialogResult, s.none);
+        await page.waitForSelector('.kiwi-modal [data-sheet-ok]', wait);
+        assert.equal(await page.$eval('.kiwi-modal [data-sheet-ok]', (b) => b.closest('.kiwi-modal').querySelector('.kiwi-modal-body').innerText.trim()), s.none);
+        assert.equal(await page.$('.kiwi-modal [data-sheet-no]'), null, 'an information has one button');
+        await page.click('.kiwi-modal [data-sheet-ok]');
+        await page.waitForFunction(() => !document.querySelector('[data-sheet-ok]'), { timeout: 5000 });
+        page.off('dialog', onDialog);
+        assert.deepEqual(native, [], 'no native alert or confirm');
         assert.deepEqual(calls.filter((c) => c.action === 'replay-orders'), [{ action: 'replay-orders', dryRun: true }]);
         await check(t, cell, 'replay-empty', locale, viewport);
       });
