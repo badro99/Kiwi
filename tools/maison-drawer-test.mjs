@@ -67,4 +67,19 @@ mzOpenDrawerNoSale({ real: () => true, record: (m) => w.records.push(m), toast: 
 eq([w.kicks.length, w.toasts], [0, ['Ouverture manuelle du tiroir désactivée pour cet établissement']], 'the operator switch keeps the manual opening off');
 delete globalThis.window;
 
+/* La caisse boutique a le même tiroir sur la même imprimante, et elle ne
+   l'ouvrait pas non plus (Mabs, 30 nov. 2026 : vente en espèces, tiroir
+   fermé). Elle prend le même geste, au même endroit : une fois la vente
+   écrite (un refus ne l'ouvre pas), avant le ticket. */
+const bqCheckout = fs.readFileSync(path.join(ROOT, 'assets/pos-boutique/checkout.js'), 'utf8');
+eq(/import \{ mzKickForCash \} from '\.\.\/pos-maison\/drawer\.js\?v=\d+'/.test(bqCheckout), true, 'the boutique checkout imports the Maison cash kick');
+const paidAt = bqCheckout.indexOf('const res = opts.onPaid(parts');
+const refusedAt = bqCheckout.indexOf('if (res.error) { committed = false; stepMethods(); return; }', paidAt);
+const kickAt = bqCheckout.indexOf('mzKickForCash(parts, toast);', paidAt);
+const printAt = bqCheckout.indexOf('printReceiptNow(opts, parts, { auto: true })', paidAt);
+eq([paidAt > 0, refusedAt > paidAt, kickAt > refusedAt, printAt > kickAt], [true, true, true, true],
+  'the boutique kicks after the sale is written and a refusal has returned, before the ticket prints');
+const mzStamp = (fs.readFileSync(path.join(ROOT, 'assets/pos-maison.js'), 'utf8').match(/\.\/pos-maison\/drawer\.js\?v=(\d+)/) || [])[1];
+eq((bqCheckout.match(/\.\.\/pos-maison\/drawer\.js\?v=(\d+)/) || [])[1], mzStamp, 'both tills load the drawer module under the same stamp, so it runs once');
+
 console.log(`✓ maison drawer · ${passed} checks`);
