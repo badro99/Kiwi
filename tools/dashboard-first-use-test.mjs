@@ -28,7 +28,9 @@ const startupTags = [...emitted.matchAll(/<script (?:type="module" )?src="([^"]+
 // then the owner approvals (owner-approvals.js: Réglages › Accords du patron and the Accepter / Refuser cards), 25 Nov.
 // then the option-to-stock link in the menu's Options window (menu-option-stock.js, 747c78c6b), 27 Nov.
 // then the recipe's printable sheet (restaurant-menu/fiche.js, dc4fac945) and the KPI picker (kpi-picker.js), 30 Nov.
-assert.equal(startupTags.length, 64, 'startup providers retain one ordered deferred execution each');
+// then Mon profil's real password change and cancellation (account-actions.js), « Exporter mes données » (data-export.js)
+// and the booking link's QR / WhatsApp / site button (booking-share.js), 30 Nov.
+assert.equal(startupTags.length, 67, 'startup providers retain one ordered deferred execution each');
 assert.match(emitted, /<script type="module" src="assets\/team\.js\?/, 'team entry imports its pieces as a parser-ordered module');
 for (const [, url, attributes] of startupTags) {
   assert.match(attributes, /\bdefer\b/);
