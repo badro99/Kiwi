@@ -514,6 +514,14 @@
      * enregistré) : une vente déjà copiée le reçoit ici, jamais à la baisse. */
     const tip = Math.round(Number(meta && meta.tipCents));
     if (Number.isSafeInteger(tip) && tip > (Number(entry.tipCents) || 0)) { entry.tipCents = tip; changed = true; }
+    /* « Corriger le paiement » (functions/api/sale/method.js) : carte, espèces
+     * ou virement, d'un mode à l'autre, avec sa part unique. Rien d'autre ne
+     * change de mode après coup. */
+    const FIX = /^(cash|card|transfer)$/;
+    if (meta && FIX.test(meta.method || '') && FIX.test(entry.method || '') && entry.method !== meta.method) {
+      entry.method = meta.method; changed = true;
+      if (Array.isArray(entry.paymentParts) && entry.paymentParts.length === 1) entry.paymentParts = [{ method: meta.method, amountCents: entry.paymentParts[0].amountCents }];
+    }
     return changed ? entry : null;
   }
 /* <</split:entries>> */

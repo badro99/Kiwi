@@ -151,6 +151,24 @@
   function write(vertical, rows) {
     try { localStorage.setItem(key(vertical), JSON.stringify(rows.slice(-MAX_ROWS))); return true; } catch (_) { return false; }
   }
+  /* « Corriger le paiement » (assets/pos-reprint.js → /api/sale/method) : la
+     vente garde son ticket, seul son mode change, ici aussi, pour que le tiroir
+     et le Z de cette caisse suivent le serveur. Paiement unique seulement. */
+  function setMethod(vertical, saleId, ref, method) {
+    var to = normMethod(method), all, n = 0, who = tenant();
+    try { all = JSON.parse(localStorage.getItem(key(vertical)) || '[]'); } catch (_) { return 0; }
+    if (!Array.isArray(all) || !/^(cash|card|transfer)$/.test(to)) return 0;
+    all.forEach(function (s) {
+      if (!s || (s.m && s.m !== who) || !/^(cash|card|transfer)$/.test(s.method) || s.method === to) return;
+      if (!((saleId && (s.saleId === saleId || s.serverSaleId === saleId)) || (!s.saleId && ref && s.ref === ref && isToday(s.ts)))) return;
+      var parts = Array.isArray(s.parts) ? s.parts.filter(function (p) { return p && +p.amount > 0; }) : [];
+      if (parts.length > 1) return;
+      if (parts.length) parts[0].method = to;
+      s.method = to; s.raw = to; n++;
+    });
+    if (n) write(vertical, all);
+    return n;
+  }
 
   /* Les métiers parlent français ('especes', 'carte', 'virement'…), le serveur
      parle le vocabulaire des terminaux (cash|card|wallet). Traduire ici plutôt
@@ -1039,7 +1057,7 @@
 
   window.KiwiPosSale = {
     feedDay: feedDay, foldLines: foldLines, snapshotLine: snapshotLine,
-    record: record, businessDayKey: businessDayKey, today: today, totals: totals, nextSeq: nextSeq,
+    record: record, businessDayKey: businessDayKey, today: today, totals: totals, nextSeq: nextSeq, setMethod: setMethod,
     hasRef: function (vertical, ref) { try { return !!ref && read(vertical, true).some(function (s) { return s && s.ref === ref; }); } catch (_) { return false; } },
     isReal: isReal, tenant: tenant, deviceTag: deviceTag, useOffer: useOffer,
     get offer() { return offerApi; }, stamp: stamp, dropRefs: dropRefs,

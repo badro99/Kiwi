@@ -18,12 +18,13 @@
 'use strict';
 var CACHE = 'kiwi-app-v674';
 var SHELL = [
+  '/assets/pos-boutique/method-fix.js?v=2',
   '/assets/hotel/review-proof.mjs?v=1',
   '/assets/hotel/group-settle.mjs?v=1',
   '/assets/hotel/checkout-proof.mjs?v=1',
   '/assets/hotel/request.mjs?v=1',
   '/assets/pos-boutique/relances.js?v=16',
-  '/assets/pos-boutique/stock-move.js?v=32',
+  '/assets/pos-boutique/stock-move.js?v=34',
   '/assets/pos-boutique/odd-box.js?v=5',
   '/assets/pos-boutique/exch-cut.js?v=7',
   '/assets/boutique-drafts.js?v=3',
@@ -36,7 +37,7 @@ var SHELL = [
   '/assets/till-newcomers.js?v=1',
   '/assets/retail-bestsellers.js?v=2',
   '/assets/pos-maison/avance-restock.js?v=83',
-  '/assets/pos-boutique/avance-restock.js?v=118',
+  '/assets/pos-boutique/avance-restock.js?v=120',
   '/assets/retail-avance.js?v=7',
   '/assets/retail-open-tickets.js?v=3',
   '/assets/request-deadline.mjs?v=1',
@@ -79,7 +80,7 @@ var SHELL = [
   '/assets/team/styles.js?v=6',
   '/assets/team/access-rules.js?v=8',
   '/assets/hotel-economat-transport.js?v=30',
-  '/assets/pos-boutique/drawer.js?v=276',
+  '/assets/pos-boutique/drawer.js?v=278',
   '/assets/till-inventory-access.js?v=1',
   '/assets/credit-history-page.js?v=3',
   '/assets/librairie-loyalty.js?v=26',
@@ -328,7 +329,7 @@ var SHELL = [
      page (donc pas de hors-ligne), tandis qu'une estampille périmée ici
      re-servirait l'ancien fichier. Voir le commentaire dans dashboard.html. */
   '/assets/venues/data.js?v=9',
-  '/assets/venues/helpers.js?v=11',
+  '/assets/venues/helpers.js?v=12',
   '/assets/venues.js?v=81',
   '/assets/phone.js?v=1',
   '/assets/trade-workspace-schema.js?v=14',
@@ -414,7 +415,7 @@ var SHELL = [
   '/assets/operations-ui.js?v=38',
   '/assets/live-link/queue-store.js?v=33',
   '/assets/live-link/sale-identity.js?v=4',
-  '/assets/live-link.js?v=142',
+  '/assets/live-link.js?v=143',
   '/assets/expenses/index.js?v=16',
   '/assets/expenses/engine.js?v=8',
   '/assets/expenses/strings.js?v=5',
@@ -491,7 +492,7 @@ var SHELL = [
   '/assets/boutique-promos-dashboard.js?v=39',
   /* La langue du comptoir. Dans la coquille : une caissière arabophone hors
      ligne ne doit pas retrouver son écran en français au premier creux réseau. */
-  '/assets/caisse-lang.js?v=204',
+  '/assets/caisse-lang.js?v=205',
   '/assets/venue-store.js?v=7',
   '/assets/discount-policy.js?v=7',
   '/assets/till-policy-settings.js?v=3',
@@ -585,8 +586,8 @@ var SHELL = [
      cuisine à l'écran sans jamais sortir sur la thermique. */
   '/assets/kitchen-print-queue.js?v=46',
   '/assets/food-production-print.js?v=2',
-  '/assets/pos-sale.js?v=45',
-  '/assets/pos-dispatch.js?v=615',
+  '/assets/pos-sale.js?v=46',
+  '/assets/pos-dispatch.js?v=617',
   '/assets/retail-scan.css?v=11',
   '/assets/retail-balances.css?v=8',
   '/assets/vendor/zxing-browser.min.js?v=1',
@@ -661,11 +662,11 @@ var SHELL = [
   /* La boutique est chargée après le code employé. La garder dans la coquille
      versionnée évite qu'une ancienne mise en page reste centrée/coupée après
      une mise à jour de la caisse. */
-  '/assets/pos-boutique.css?v=465',
-  '/assets/pos-boutique/sales.js?v=359',
+  '/assets/pos-boutique.css?v=467',
+  '/assets/pos-boutique/sales.js?v=361',
   '/assets/retail-photos.js?v=8',
   '/assets/retail-icon-picker.js?v=10', '/assets/smart-inventory.js?v=2',
-  '/assets/pos-boutique/ticket-owner.js?v=10', '/assets/pos-boutique/line-gestures.js?v=2', '/assets/pos-boutique/wholesale.js?v=30',
+  '/assets/pos-boutique/ticket-owner.js?v=10', '/assets/pos-boutique/line-gestures.js?v=2', '/assets/pos-boutique/wholesale.js?v=32',
   '/assets/pos-boutique/ticket-scan.js?v=1',
   '/assets/pos-boutique/avoir-edit.js?v=2',
   '/assets/wallet-link.js?v=1',
@@ -674,7 +675,7 @@ var SHELL = [
   '/assets/pos-boutique/till-clock.js?v=2',
   '/assets/pos-boutique/old-sales.js?v=2',
   '/assets/pos-boutique/paid-share.js?v=2',
-  '/assets/pos-boutique/exch-combined.js?v=121',
+  '/assets/pos-boutique/exch-combined.js?v=123',
   '/assets/exchange-queue.js?v=1',
   '/assets/pos-boutique/ticket-number.js?v=9',
   '/assets/pos-boutique/receipt-doc.js?v=5',
@@ -695,10 +696,10 @@ var SHELL = [
   '/assets/pos-boutique/card-check.js?v=2',
   '/assets/pos-boutique/seller-pick.js?v=2', '/assets/pos-boutique/gift-ticket.js?v=6',
   '/assets/pos-boutique/calm-typing.js?v=1',
-  '/assets/pos-boutique/checkout.js?v=359',
-  '/assets/pos-boutique/inventory.js?v=359',
+  '/assets/pos-boutique/checkout.js?v=361',
+  '/assets/pos-boutique/inventory.js?v=361',
   '/assets/pos-boutique/sister-stock.js?v=1',
-  '/assets/pos-boutique.js?v=465',
+  '/assets/pos-boutique.js?v=467',
   /* pos-dispatch lazy-loads these verticals only after a PIN is entered. If
      they are not pre-cached, an installed till that loses Wi-Fi before a
      particular métier has ever been opened cannot unlock that métier at all. */
@@ -748,7 +749,7 @@ var SHELL = [
      de panne : le rouleau bourre, le réseau est tombé, et c'est précisément là
      qu'il faut pouvoir ressortir le ticket. Un bouton de secours qui a besoin du
      réseau n'est pas un secours. */
-  '/assets/pos-reprint.js?v=28',
+  '/assets/pos-reprint.js?v=29',
   '/assets/pressing-caisse.js?v=135',
   '/assets/pressing-caisse.css?v=135',
   '/assets/material-icons.js?v=8',

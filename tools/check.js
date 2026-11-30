@@ -1835,7 +1835,7 @@ section('Whole-project regressions');
        ligne, annuler une table avec visite ou ticket envoyé) ne prennent aucun
        code hors ligne : « connexion requise · rien n'a changé », sans rejeu. */
     'till-approval-server-writes-test.mjs',
-    'cashier-cancel-test.mjs',
+    'cashier-cancel-test.mjs', 'sale-method-test.mjs', 'sale-method-till-test.mjs',   // « Corriger le paiement » : route, puis caisse et tableau de bord
     'order-controls-test.mjs',
     /* Les écarts de SURFACE : jetons recopiés, gris froids inventés, palette
        étrangère collée, sélecteur d'élément nu qui fuit dans une page qui ne
