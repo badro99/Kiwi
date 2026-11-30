@@ -28,7 +28,7 @@
   var campaignsEnabled = function () { return window.KiwiConfig?.features?.ultraCampaigns === true; };
 
   var STR = {
-    fr: { same: 'Même client', samePick: 'Touchez les 2 fiches de la même personne', sameGo: 'Comparer', sameCancel: 'Annuler', auditCancel: 'Annuler', auditProgress: 'Événements chargés', auditLimit: 'Journal trop volumineux. Contactez votre responsable pour un export complet.', auditPartial: 'Export partiel enregistré ({n} événements). Relancez l’export pour obtenir la suite.', mergeUncertain: 'Résultat de fusion non confirmé. Actualisez les fiches avant de réessayer.', merge: 'Fusionner', mergePick: 'Fiche à fusionner dans celle-ci', mergeConfirm: 'Confirmer la fusion', mergeExplain: 'Les visites et dépenses seront additionnées, sans compter deux fois un achat identifié. Points et tampons seront réunis, notes concaténées, étiquettes réunies. Cette fiche conserve ses coordonnées, sauf les champs vides. Les avoirs seront rattachés à cette fiche sans modifier leurs soldes ni leurs échéances. L’ancien identifiant continuera de fonctionner. Cette opération ne peut pas être annulée.', mergeError: 'Fusion impossible. Vérifiez vos droits propriétaire ou responsable et réessayez.', mergeDone: 'Fiches fusionnées', title: 'Clients', sub: 'Le carnet complet · coordonnées, fidélité et consentement.',
+    fr: { same: 'Même client', samePick: 'Touchez les 2 fiches de la même personne', sameGo: 'Comparer', sameCancel: 'Annuler', auditCancel: 'Annuler', auditProgress: 'Événements chargés', auditLimit: 'Journal trop volumineux. Contactez votre responsable pour un export complet.', auditPartial: 'Export interrompu après {n} fichier(s) enregistré(s). Relancez l’export pour reprendre à la suite.', auditPart: 'Partie {n}', auditDone: 'Export terminé en {n} fichiers.', mergeUncertain: 'Résultat de fusion non confirmé. Actualisez les fiches avant de réessayer.', merge: 'Fusionner', mergePick: 'Fiche à fusionner dans celle-ci', mergeConfirm: 'Confirmer la fusion', mergeExplain: 'Les visites et dépenses seront additionnées, sans compter deux fois un achat identifié. Points et tampons seront réunis, notes concaténées, étiquettes réunies. Cette fiche conserve ses coordonnées, sauf les champs vides. Les avoirs seront rattachés à cette fiche sans modifier leurs soldes ni leurs échéances. L’ancien identifiant continuera de fonctionner. Cette opération ne peut pas être annulée.', mergeError: 'Fusion impossible. Vérifiez vos droits propriétaire ou responsable et réessayez.', mergeDone: 'Fiches fusionnées', title: 'Clients', sub: 'Le carnet complet · coordonnées, fidélité et consentement.',
       search: 'Rechercher un nom, téléphone ou email…', export: 'Exporter (CSV)', campaign: 'Campagne', program: 'Programme de fidélité', retention: 'Fidélisation', book: 'Carnet', newClient: '+ Nouveau client',
       total: 'clients', withEmail: 'avec email', withPhone: 'avec téléphone', consented: 'contactables',
       seg: { all: 'Tous', owes: 'Doivent un solde', avoir: 'Avoir en cours', once: '1 seul achat', reg: 'Réguliers', vip: 'VIP', new: 'Nouveaux', win: 'Dormants' },
@@ -42,7 +42,7 @@
       form: { title: 'Nouveau client', sub: 'La fiche rejoint le carnet partagé, avec ou sans caisse.', save: 'Ajouter', cancel: 'Annuler',
         needNameOrPhone: 'Renseignez au moins un nom ou un numéro.', badPhone: 'Numéro invalide · pour l’étranger, ajoutez + et l’indicatif pays.',
         consentHint: 'Facultatif · cochez uniquement les canaux acceptés par le client pour les communications marketing.', alreadyExists: 'Client déjà enregistré', added: 'Client ajouté' } },
-    en: { same: 'Same customer', samePick: 'Tap the 2 profiles of the same person', sameGo: 'Compare', sameCancel: 'Cancel', auditCancel: 'Cancel', auditProgress: 'Events loaded', auditLimit: 'History too large. Contact your manager for a complete export.', auditPartial: 'Partial export saved ({n} events). Export again to get the rest.', mergeUncertain: 'Merge result unconfirmed. Refresh the profiles before retrying.', merge: 'Merge', mergePick: 'Profile to merge into this one', mergeConfirm: 'Confirm merge', mergeExplain: 'Visits and spend will be added, counting each identified purchase once. Points and stamps will be combined, notes concatenated and tags united. This profile keeps its contact details unless empty. Credit instruments will move to this profile with their balances and expiry dates preserved. The old ID will keep working. This operation cannot be undone.', mergeError: 'Merge unavailable. Check your owner or manager access and retry.', mergeDone: 'Profiles merged', title: 'Customers', sub: 'The full book · contacts, loyalty and consent.',
+    en: { same: 'Same customer', samePick: 'Tap the 2 profiles of the same person', sameGo: 'Compare', sameCancel: 'Cancel', auditCancel: 'Cancel', auditProgress: 'Events loaded', auditLimit: 'History too large. Contact your manager for a complete export.', auditPartial: 'Export stopped after {n} saved file(s). Export again to continue where it stopped.', auditPart: 'Part {n}', auditDone: 'Export finished in {n} files.', mergeUncertain: 'Merge result unconfirmed. Refresh the profiles before retrying.', merge: 'Merge', mergePick: 'Profile to merge into this one', mergeConfirm: 'Confirm merge', mergeExplain: 'Visits and spend will be added, counting each identified purchase once. Points and stamps will be combined, notes concatenated and tags united. This profile keeps its contact details unless empty. Credit instruments will move to this profile with their balances and expiry dates preserved. The old ID will keep working. This operation cannot be undone.', mergeError: 'Merge unavailable. Check your owner or manager access and retry.', mergeDone: 'Profiles merged', title: 'Customers', sub: 'The full book · contacts, loyalty and consent.',
       search: 'Search name, phone or email…', export: 'Export (CSV)', campaign: 'Campaign', program: 'Loyalty program', retention: 'Retention', book: 'Book', newClient: '+ New customer', total: 'customers', withEmail: 'with email', withPhone: 'with phone', consented: 'contactable',
       seg: { all: 'All', owes: 'Owe a balance', avoir: 'Store credit', once: 'One purchase', reg: 'Regulars', vip: 'VIP', new: 'New', win: 'Dormant' },
       sortBy: 'Sort', sorts: { spend: 'Top spend', recent: 'Most recent', visits: 'Most purchases', owes: 'Largest balance due', name: 'Name A → Z', birthday: 'Next birthday' }, owesTag: 'owes', avoirTag: 'credit', owesRow: 'Balance due', avoirRow: 'Store credit',
@@ -55,7 +55,7 @@
       form: { title: 'New customer', sub: 'The record joins the shared book, with or without a till.', save: 'Add', cancel: 'Cancel',
         needNameOrPhone: 'Enter at least a name or a phone number.', badPhone: 'Invalid number · abroad, add + and the country code.',
         consentHint: 'Optional · select only the channels the customer has agreed to for marketing messages.', alreadyExists: 'Customer already on file', added: 'Customer added' } },
-    ar: { same: 'نفس العميل', samePick: 'اختر ملفي نفس الشخص', sameGo: 'قارن', sameCancel: 'إلغاء', auditCancel: 'إلغاء', auditProgress: 'الأحداث المحملة', auditLimit: 'السجل كبير جداً. اتصل بالمسؤول للحصول على تصدير كامل.', auditPartial: 'تم حفظ تصدير جزئي ({n} حدثاً). أعد التصدير للحصول على الباقي.', mergeUncertain: 'نتيجة الدمج غير مؤكدة. حدّث الملفات قبل إعادة المحاولة.', merge: 'دمج', mergePick: 'الملف المراد دمجه في هذا الملف', mergeConfirm: 'تأكيد الدمج', mergeExplain: 'ستجمع الزيارات والمبالغ مع احتساب كل عملية شراء محددة مرة واحدة. ستجمع النقاط والأختام والملاحظات والوسوم. يحتفظ هذا الملف ببيانات الاتصال إلا إذا كانت فارغة. ستنقل قسائم الرصيد إلى هذا الملف مع الاحتفاظ بأرصدتها وتواريخ صلاحيتها. سيستمر المعرف القديم في العمل. لا يمكن التراجع عن هذه العملية.', mergeError: 'تعذر الدمج. تحقق من صلاحيات المالك أو المدير وأعد المحاولة.', mergeDone: 'تم دمج الملفين', title: 'العملاء', sub: 'الدفتر الكامل · جهات الاتصال والوفاء والموافقة.',
+    ar: { same: 'نفس العميل', samePick: 'اختر ملفي نفس الشخص', sameGo: 'قارن', sameCancel: 'إلغاء', auditCancel: 'إلغاء', auditProgress: 'الأحداث المحملة', auditLimit: 'السجل كبير جداً. اتصل بالمسؤول للحصول على تصدير كامل.', auditPartial: 'توقف التصدير بعد حفظ ملفات عددها {n}. أعد التصدير للمتابعة من حيث توقف.', auditPart: 'الجزء {n}', auditDone: 'اكتمل التصدير. عدد الملفات: {n}.', mergeUncertain: 'نتيجة الدمج غير مؤكدة. حدّث الملفات قبل إعادة المحاولة.', merge: 'دمج', mergePick: 'الملف المراد دمجه في هذا الملف', mergeConfirm: 'تأكيد الدمج', mergeExplain: 'ستجمع الزيارات والمبالغ مع احتساب كل عملية شراء محددة مرة واحدة. ستجمع النقاط والأختام والملاحظات والوسوم. يحتفظ هذا الملف ببيانات الاتصال إلا إذا كانت فارغة. ستنقل قسائم الرصيد إلى هذا الملف مع الاحتفاظ بأرصدتها وتواريخ صلاحيتها. سيستمر المعرف القديم في العمل. لا يمكن التراجع عن هذه العملية.', mergeError: 'تعذر الدمج. تحقق من صلاحيات المالك أو المدير وأعد المحاولة.', mergeDone: 'تم دمج الملفين', title: 'العملاء', sub: 'الدفتر الكامل · جهات الاتصال والوفاء والموافقة.',
       search: 'ابحث بالاسم أو الهاتف أو البريد…', export: 'تصدير (CSV)', campaign: 'حملة', program: 'برنامج الوفاء', retention: 'الاحتفاظ', book: 'الدفتر', newClient: '+ عميل جديد', total: 'عميل', withEmail: 'ببريد', withPhone: 'بهاتف', consented: 'قابلون للتواصل',
       seg: { all: 'الكل', owes: 'عليهم باقي', avoir: 'لديهم رصيد', once: 'شراء واحد', reg: 'دائمون', vip: 'كبار', new: 'جدد', win: 'خاملون' },
       sortBy: 'ترتيب', sorts: { spend: 'الأكثر إنفاقًا', recent: 'آخر زيارة', visits: 'الأكثر شراءً', owes: 'أكبر باقٍ مستحق', name: 'الاسم أ → ي', birthday: 'أقرب عيد ميلاد' }, owesTag: 'عليه', avoirTag: 'رصيد', owesRow: 'باقٍ مستحق', avoirRow: 'رصيد متاح',
@@ -618,25 +618,43 @@
     });
   }
 
+  /* A journal longer than one file's bound (exportAudit's limit) goes out in
+     numbered parts, one after the other while the window stays open, instead
+     of asking for a click per part (Fable, 30 Nov 2026). A cancel or a failure
+     keeps the place: the next click resumes at the part that did not finish. */
   async function downloadAudit(c, T) {
     const auditParts = downloadAudit.parts || (downloadAudit.parts = new Map());
-    const partKey = KiwiClients.bookId() + ':' + c.id, part = auditParts.get(partKey) || { n: 1, from: null };
+    const partKey = KiwiClients.bookId() + ':' + c.id;
+    let part = auditParts.get(partKey) || { n: 1, from: null };
     const copy = [T.auditCancel, T.auditProgress, T.auditLimit];
     const controller = new AbortController(), book = KiwiClients.bookId();
     const modal = Kiwi.modal({ title: T.audit, body: '<p role="status"></p><button type="button" class="kb">' + esc(copy[0]) + '</button>' });
     modal.el.querySelector('button').onclick = () => { controller.abort(); modal.close(); };
+    const live = () => KiwiClients.bookId() === book && modal.el.isConnected;
+    const stopped = () => { if (part.n > 1 && KiwiClients.bookId() === book) Kiwi.toast?.(T.auditPartial.replace('{n}', part.n - 1)); };
     try {
-      const result = await (await import('./clients-audit.js?v=9')).exportAudit({ book, clientId: c.id, controller, from: part.from,
-        current: () => KiwiClients.bookId() === book && modal.el.isConnected,
-        progress: count => { modal.el.querySelector('[role=status]').textContent = copy[1] + ': ' + count; },
-        download: blob => {
-          const href = URL.createObjectURL(blob), a = document.createElement('a');
-          a.href = href; a.download = 'client-audit-' + c.id + (part.n > 1 || part.from ? '-part' + part.n : '') + '.json'; a.click();
-          setTimeout(() => URL.revokeObjectURL(href), 1500);
-        } });
-      if (result && result.partial) { auditParts.set(partKey, { n: part.n + 1, from: result.continuation }); Kiwi.toast?.(T.auditPartial.replace('{n}', result.count)); }
-      else if (result) auditParts.delete(partKey);
-    } catch (error) { if (!controller.signal.aborted && KiwiClients.bookId() === book && modal.el.isConnected) Kiwi.toast?.(error.message === 'audit-limit' ? copy[2] : T.auditError, { type: 'error' }); }
+      const lib = await import('./clients-audit.js?v=9');
+      for (;;) {
+        const n = part.n, from = part.from;
+        const result = await lib.exportAudit({ book, clientId: c.id, controller, from, current: live,
+          progress: count => { modal.el.querySelector('[role=status]').textContent = (n > 1 ? T.auditPart.replace('{n}', n) + ' · ' : '') + copy[1] + ': ' + count; },
+          download: blob => {
+            const href = URL.createObjectURL(blob), a = document.createElement('a');
+            a.href = href; a.download = 'client-audit-' + c.id + (n > 1 ? '-part' + n : '') + '.json';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(href), 1500);
+          } });
+        if (!result) { stopped(); return; }
+        if (!result.partial) { auditParts.delete(partKey); if (n > 1) Kiwi.toast?.(T.auditDone.replace('{n}', n)); return; }
+        if (result.continuation === from) throw new Error('audit-cursor');
+        part = { n: n + 1, from: result.continuation };
+        auditParts.set(partKey, part);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted && live()) {
+        if (part.n > 1) stopped(); else Kiwi.toast?.(error.message === 'audit-limit' ? copy[2] : T.auditError, { type: 'error' });
+      }
+    }
     finally { modal.close(); }
   }
 

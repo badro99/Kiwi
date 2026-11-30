@@ -121,8 +121,9 @@ console.log('✓ audit progress, bound, cancellation and scope; merge deadlines,
  globalThis.fetch=fetch;
  try{
    const source=fn('assets/clients-directory.js','downloadAudit').replace(/import\('\.\/clients-audit.js\?v=\d+'\)/g,'Promise.resolve(auditModule)');
-   vm.runInContext(source,c);await c.downloadAudit({id:'one'},{audit:'audit',auditError:'error',auditLimit:'limit',auditPartial:'partial {n}',auditCancel:'cancel',auditProgress:'progress'});
-   assert.equal(downloaded,1,'oversized audit is exported in a bounded first part');assert.match(String(notices.at(-1)),/partial/);assert.equal(progress,100);assert.equal(count,101);
+   vm.runInContext(source,c);await c.downloadAudit({id:'one'},{audit:'audit',auditError:'error',auditLimit:'limit',auditPartial:'partial {n}',auditPart:'part {n}',auditDone:'done {n}',auditCancel:'cancel',auditProgress:'progress'});
+   // 102 pages of 100: a bounded first part of 100 pages, then the rest follows on its own (tools/client-audit-auto-continue-test.mjs).
+   assert.equal(downloaded,2,'oversized audit is exported in bounded parts, the second without a new click');assert.match(String(notices.at(-1)),/done 2/);assert.equal(progress,101);assert.equal(count,102);
  }finally{globalThis.fetch=original;}
 }
-console.log('✓ real audit UI exports oversized histories in a bounded part after bounded progress');
+console.log('✓ real audit UI exports oversized histories in bounded parts, one after the other');
