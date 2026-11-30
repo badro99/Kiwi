@@ -21,7 +21,7 @@ assert.match(team, /pending\.length\+opportunityClaims \? `<button[^`]*kt-plan-r
 assert.match(team, /<details class="kt-plan-tools">/, 'secondary controls live in a collapsed, labelled tools area');
 assert.match(team, /data-action="kt-plan-clear"[\s\S]*data-action="kt-plan-apply"/, 'period maintenance remains available but is demoted');
 assert.match(team, /handlers\['kt-plan-clear'\][\s\S]{0,1400}duration: 10000, action: removed\.length \? \{ label: undoLabel, onClick/, 'clearing a period offers « Annuler » for ten seconds');
-assert.match(team, /if \(row\[d\] === undefined\) row\[d\] = v/, 'undo never overwrites a shift typed since');
+assert.match(fs.readFileSync(new URL('../assets/planning/clear-undo.js', import.meta.url), 'utf8'), /if \(row\[d\] === undefined\) \{ row\[d\] = v;/, 'undo never overwrites a shift typed since (tools/planning-clear-undo-test.mjs runs it)');
 assert.match(team, /KiwiHours\.periodsOn|KH\.periodsOn/, 'fair scheduler reads shared venue opening hours');
 assert.match(team, /KiwiMoroccoCalendar/, 'planning reads the shared Morocco holiday calendar');
 assert.match(team, /kt-calendar-bridge/, 'planning exposes opening hours and special days in one compact bridge');

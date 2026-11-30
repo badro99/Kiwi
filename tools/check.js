@@ -674,7 +674,7 @@ for (const test of [
   /* Notices au-delà du plafond de 200 : archivées, relues page par page. */
   'planning-notices-archive-test.mjs',
   'wave-p-merge-test.mjs',
-  'planning-layout-test.mjs',
+  'planning-layout-test.mjs', 'planning-clear-undo-test.mjs',
   /* Le planning sur un téléphone (390 × 844) : un jour à la fois, une ligne
      par personne, rien ne défile de côté, ajout et modification au vrai
      toucher ; et à 1280 le tableau de la semaine tel qu'il était. */

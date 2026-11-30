@@ -1788,8 +1788,8 @@
     "sha": "0381ad36024a0270"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "427",
-    "sha": "eca1674257385fd6"
+    "v": "428",
+    "sha": "9f1f57f13b60c6b1"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -1838,6 +1838,10 @@
   "assets/planning-ui.css": {
     "v": "17",
     "sha": "5ad8410777d15548"
+  },
+  "assets/planning/clear-undo.js": {
+    "v": "1",
+    "sha": "21fec7fe585e38cf"
   },
   "assets/planning/corrections.js": {
     "v": "3",
@@ -2756,8 +2760,8 @@
     "sha": "3cb977732d0c9fb3"
   },
   "assets/team-hours.js": {
-    "v": "43",
-    "sha": "153c81650d528ca0"
+    "v": "44",
+    "sha": "095b80212f0d8c09"
   },
   "assets/team.js": {
     "v": "367",

@@ -97,23 +97,26 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
   /* planning-part:corrections:0 */
   /* ═══════════════ HOURS PANE ═══════════════ */
   /* planning-part:payroll-view:1 */
-  handlers['kt-plan-clear'] = () => {
+  handlers['kt-plan-clear'] = async () => {
+    /* Lazy: the vm harnesses rebuild this file from a fixed import list. */
+    const clearUndo = await import('./planning/clear-undo.js?v=1');
     const root = memberState.current();
     if (root.periodLocked) return;
     const vt = teamKey(window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' });
     const period = buildPeriod(root.periodKind || 'week');
     const shifts = root.shiftsByVenue[vt] || {};
-    /* One tap wiped a whole period with no way back (Fable, 30 Nov 2026). The
-     * removed shifts are kept for ten seconds behind « Annuler », and put back
-     * only where the cell is still empty: a shift typed since then wins. */
-    const removed = [];
-    Object.keys(shifts).forEach((mid) => { period.days.forEach((d) => { if (shifts[mid][d] !== undefined) { removed.push([mid, d, shifts[mid][d]]); delete shifts[mid][d]; } }); });
+    /* « Annuler » for ten seconds, only into empty cells, and only where it was
+     * cleared (same account, establishment, team): assets/planning/clear-undo.js. */
+    const where = () => { const v = window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' }; const r = memberState.current(); return clearUndo.scopeOf({ account: memberState.teamAccount?.() || '', root: r, venueKey: teamKey(v), venueId: v.id || v.slug || '' }); };
+    const scope = where();
+    const removed = clearUndo.clearPeriod(shifts, period.days);
     saveCustomTeams();
     render();
     const undoLabel = ({ fr: 'Annuler', en: 'Undo', ar: 'تراجع' })[trLang()] || 'Annuler';
     Kiwi.toast(t().plCleared, { type: 'info', duration: 10000, action: removed.length ? { label: undoLabel, onClick: () => {
-      const back = memberState.current().shiftsByVenue[vt] || (memberState.current().shiftsByVenue[vt] = {});
-      removed.forEach(([mid, d, v]) => { const row = back[mid] || (back[mid] = {}); if (row[d] === undefined) row[d] = v; });
+      const now = where();
+      const r = clearUndo.restoreCleared({ removed, scope, now, shiftsOf: () => now.root.shiftsByVenue[vt] || (now.root.shiftsByVenue[vt] = {}) });
+      if (r.refused) { Kiwi.toast(({ fr: 'Planning d’un autre établissement ouvert, rien n’a été remis.', en: 'Another establishment is open, nothing was put back.', ar: 'مؤسسة أخرى مفتوحة، لم يُسترجع شيء.' })[trLang()] || 'Planning d’un autre établissement ouvert, rien n’a été remis.', { type: 'info' }); return; }
       saveCustomTeams();
       render();
     } } : null });
