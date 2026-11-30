@@ -221,7 +221,13 @@ console.log('■ Codes du roster : publication interrompue, du navigateur à la 
   net.cut = 'before'; b.ms.saveCustomTeams(); await flush(b); net.cut = null;
   assert.ok(b.syncs.length > published && b.syncs[b.syncs.length - 1].some((p) => p.code === '9753'), 'the till code publication went out');
   assert.equal((await serverCodes()).m6, undefined, 'while the profile document never reached the server');
-  assert.equal(b.toasts.length, 1, 'the owner is told once, not left believing the team is saved');
+  /* 30 nov. 2026 : un raté réseau se retente seul ; le patron voyait ce message pour une remontée
+     réussie quelques secondes plus tard. Il ne le voit qu'une fois les reprises épuisées : cloud-doc
+     le dit par `kiwi:doc-unsaved` (tools/cloud-doc-retry-test.js tient ce signal). */
+  assert.equal(b.toasts.length, 0, 'a network failure that will be retried does not alarm the owner');
+  const giveUp = () => b.window.dispatchEvent({ type: 'kiwi:doc-unsaved', detail: { feature: 'team', unsaved: true, error: 'offline' } });
+  giveUp(); giveUp();
+  assert.equal(b.toasts.length, 1, 'once the retries give up, the owner is told once, not left believing the team is saved');
   const t = b.toasts[0];
   assert.match(t.message, /fiche Équipe/); assert.ok(!t.message.includes('9753'), 'the notice carries no code');
   assert.equal(t.options.action.label, 'Réessayer');
@@ -229,7 +235,10 @@ console.log('■ Codes du roster : publication interrompue, du navigateur à la 
   assert.equal((await serverCodes()).m6, '9753', 'the retry saves the profile document');
   net.cut = 'before'; place(b, b.window.__kiwiTeamV2.byVenue.v1.concat([{ id: 'm7', firstName: 'Ali', pinCode: '8123', password: '8123', venueSlug: SHOP }]));
   b.ms.saveCustomTeams(); await flush(b); net.cut = null;
+  giveUp();
   assert.equal(b.toasts.length, 2, 'after a good save a new failure is announced again');
+  b.window.dispatchEvent({ type: 'kiwi:doc-push', detail: { feature: 'team', ok: false, status: 403, transient: false, error: 'forbidden' } });
+  assert.equal(b.toasts.length, 2, 'while one warning is up, a second failure does not stack another');
 }
 console.log('  ✓ codes du roster : réponse perdue, requête perdue et lecture en panne, du vrai navigateur à la vraie route, sans perte ni copie en clair');
 process.exit(0);

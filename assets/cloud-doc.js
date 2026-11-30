@@ -852,7 +852,9 @@
           /* Une remontée qui a ABOUTI ou ÉCHOUÉ pour de bon se dit (pas une pause voulue : held,
              busy, unread…) : l'écran du document peut alors prévenir le patron. */
           if (result && (result.ok === true || (result.ok === false && !/^(held|busy|unread|empty|disabled|tenant-switched|foreign-document)$/.test(String(result.error || ''))))) {
-            try { window.dispatchEvent(new CustomEvent('kiwi:doc-push', { detail: { feature: feature, ok: result.ok === true, error: result.ok ? '' : String(result.error || '').slice(0, 60) } })); } catch (_) {}
+            /* `transient` : un échec que settleRetry() retente tout seul (réseau, délai, 5xx,
+               conflit fusionné). L'écran ne prévient pas là-dessus, il attend `kiwi:doc-unsaved`. */
+            try { window.dispatchEvent(new CustomEvent('kiwi:doc-push', { detail: { feature: feature, ok: result.ok === true, status: result.status || 0, transient: result.ok !== true && passingFailure(result), error: result.ok ? '' : String(result.error || '').slice(0, 60) } })); } catch (_) {}
           }
           if (st.again) {
             st.again = false;
@@ -874,7 +876,7 @@
         return;
       }
       var r = result || {};
-      var passing = r.status === 0 || r.status === 408 || r.status >= 500 || (r.status === 409 && r.error === 'stale');
+      var passing = passingFailure(r);
       if (!passing || !dirtyToken(slug) || st.retryTimer) return;
       if (st.retryN >= UNSAVED_AFTER - 1 && !st.unsaved) { st.unsaved = true; announceUnsaved(true, r.error); }
       if (st.retryN >= RETRY_DELAYS.length) return;
@@ -886,6 +888,7 @@
         pushNow();
       }, delay);
     }
+    function passingFailure(r) { return r.status === 0 || r.status === 408 || r.status >= 500 || (r.status === 409 && r.error === 'stale'); }
     function announceUnsaved(unsaved, error) {
       try { window.dispatchEvent(new CustomEvent('kiwi:doc-unsaved', { detail: { feature: feature, unsaved: unsaved, error: String(error || '').slice(0, 60) } })); } catch (_) {}
     }

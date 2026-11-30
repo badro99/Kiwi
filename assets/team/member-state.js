@@ -509,13 +509,25 @@
       const d = event && event.detail;
       if (!d || d.feature !== 'team') return;
       if (d.ok) { saveFailureShown = false; return; }
-      if (saveFailureShown) return;
-      saveFailureShown = true;
-      const label = { fr: ['Les codes sont enregistrés pour la caisse, mais la fiche Équipe n’a pas pu être sauvegardée. Elle reste sur cet appareil.', 'Réessayer'], en: ['The codes are saved for the till, but the Team profiles could not be saved. They stay on this device.', 'Retry'], ar: ['حُفظت الرموز للصندوق، لكن تعذّر حفظ ملفات الفريق. تبقى على هذا الجهاز.', 'إعادة المحاولة'] };
-      const copy = label[trLang()] || label.fr;
-      toast(copy[0], { type: 'pend', duration: 12000, action: { label: copy[1], onClick: () => { saveFailureShown = false; teamCloudPush(); } } });
+      /* Un raté passager (réseau, délai, conflit fusionné) se retente seul et passe
+         presque toujours : le patron voyait ce message pour une remontée réussie
+         quelques secondes plus tard (30 nov. 2026). On ne prévient que d'un refus
+         net, ou quand les reprises échouent (`kiwi:doc-unsaved`, plus bas). */
+      if (d.transient) return;
+      warnTeamUnsaved();
+    });
+    window.addEventListener('kiwi:doc-unsaved', (event) => {
+      const d = event && event.detail;
+      if (d && d.feature === 'team' && d.unsaved) warnTeamUnsaved();
     });
   } catch (_) {}
+  function warnTeamUnsaved() {
+    if (saveFailureShown) return;
+    saveFailureShown = true;
+    const label = { fr: ['Les codes sont enregistrés pour la caisse, mais la fiche Équipe n’a pas pu être sauvegardée. Elle reste sur cet appareil.', 'Réessayer'], en: ['The codes are saved for the till, but the Team profiles could not be saved. They stay on this device.', 'Retry'], ar: ['حُفظت الرموز للصندوق، لكن تعذّر حفظ ملفات الفريق. تبقى على هذا الجهاز.', 'إعادة المحاولة'] };
+    const copy = label[trLang()] || label.fr;
+    toast(copy[0], { type: 'pend', duration: 12000, action: { label: copy[1], onClick: () => { saveFailureShown = false; teamCloudPush(); } } });
+  }
 
   return Object.freeze({ isCode, memberCode, codeUnresolved, rosterHasUnresolved, diskMembers, outboundMembers, fillCodes, applyServerCodes, reservedCode, publishPins, teamAccount, rosterWriteBlocked, loadCustomTeams, cleanRemoved, mergeRemoved, cleanLocks, mergeLocks, persistTeams, afterTeamChange, saveCustomTeams, mergeByDay, mergeTeamDoc, teamCloudInit, teamReadTimedOut, hydrateCodes, teamCloudBind, teamCloudPush, ensureVenueData, getMembers, getHours, getShifts, periodOffsets, current() { return window.__kiwiTeamV2; }, setPageActive(value) { pageActive = value; }, resetReadFailure() { teamReadFailed = false; } });
   } });

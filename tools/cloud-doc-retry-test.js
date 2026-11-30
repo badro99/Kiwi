@@ -69,7 +69,8 @@ function browser(store, fetchImpl, t) {
   load(window, document, localStorage, fetchImpl, t.setTimeout, t.clearTimeout);
   const fire = (type) => (listeners[type] || []).forEach((fn) => fn({ type }));
   const unsaved = () => events.filter((e) => e.type === 'kiwi:doc-unsaved').map((e) => e.detail.unsaved);
-  return { window, fire, unsaved };
+  const pushes = () => events.filter((e) => e.type === 'kiwi:doc-push').map((e) => e.detail);
+  return { window, fire, unsaved, pushes };
 }
 const reply = (status, body) => Promise.resolve({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) });
 const DIRTY = 'kiwiDocDirty:v1:rooms:hotel';
@@ -104,6 +105,21 @@ function setup(answer) {
     ok(!s.store.has(DIRTY), 'the dirty mark is cleared once the server accepts');
     ok(s.posts[1]?.baseRev === 69, 'the retry still carries its base revision');
     ok(s.b.unsaved().length === 0, 'a single failure does not alarm the page');
+    const told = s.b.pushes();
+    ok(told.length === 2 && told[0].ok === false && told[0].transient === true && told[1].ok === true,
+      'the 503 is announced as transient (the Team screen stays quiet), then the success (' + JSON.stringify(told) + ')');
+  }
+
+  /* 1b · a clear refusal is not transient: the page may warn at once, and it is not retried. */
+  {
+    const s = setup(() => reply(403, { error: 'forbidden' }));
+    await s.h.pull(true);
+    s.set({ rooms: [{ id: 'r110', status: 'sale' }] });
+    s.h.push(0);
+    await s.t.advance(5 * 60 * 1000);
+    const told = s.b.pushes();
+    ok(s.posts.length === 1 && told.length === 1 && told[0].transient === false && told[0].status === 403,
+      'a 403 is announced once as a real refusal and never retried (' + JSON.stringify(told) + ')');
   }
 
   /* 2 · it keeps failing: bounded retries, the page is told, « Réessayer » and recovery. */

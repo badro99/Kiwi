@@ -504,8 +504,8 @@
     "sha": "a6ea25434bc8b8d6"
   },
   "assets/cloud-doc.js": {
-    "v": "21",
-    "sha": "be5bf342f8cf138b"
+    "v": "22",
+    "sha": "896aa24dc70d41b9"
   },
   "assets/color-palette.js": {
     "v": "9",
@@ -1764,8 +1764,8 @@
     "sha": "557aa43d71374499"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "399",
-    "sha": "2dbbe3a514955a91"
+    "v": "400",
+    "sha": "bdfa7f6c46d95d3b"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2732,8 +2732,8 @@
     "sha": "11ea9255b0cd5455"
   },
   "assets/team.js": {
-    "v": "366",
-    "sha": "e64e95243974f8a3"
+    "v": "367",
+    "sha": "75e77ebfd0e06d10"
   },
   "assets/team/access-rules.js": {
     "v": "8",
@@ -2748,8 +2748,8 @@
     "sha": "8d76057433b0d907"
   },
   "assets/team/member-state.js": {
-    "v": "16",
-    "sha": "7427aef86d55a348"
+    "v": "17",
+    "sha": "291cb3058f0fe7a9"
   },
   "assets/team/merge.js": {
     "v": "2",
