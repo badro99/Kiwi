@@ -21,6 +21,7 @@
 import { entitledMerchant, namedOperatorId, activeAccountSession } from '../auth/_lib.js';
 import { merchantZone } from './_business-day.js';
 import { sessionGuard } from './_permissions.js';
+import { tillAdvances as tillAdvancesFor } from './_till-payee.js';
 
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
   status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -126,7 +127,10 @@ export async function onRequestGet({ request, env }) {
       const page = (await env.DB.prepare(`SELECT ${COLUMNS} FROM pay_statements WHERE merchant = ? AND period_start = ? AND period_end = ?${cur ? ' AND (issued_ts, year, seq) > (?, ?, ?)' : ''} ORDER BY issued_ts, year, seq LIMIT ${PAGE + 1}`)
         .bind(merchant, start, end, ...(cur ? [Number(cur[1]), Number(cur[2]), Number(cur[3])] : [])).all()).results || [];
       const rows = page.slice(0, PAGE);
-      return json({ advances: Object.fromEntries(adv.map((r) => [r.member_id, Number(r.advance_cents)])), statements: await withReplacements(env.DB, merchant, rows), nextCursor: page.length > PAGE ? cursorOf(rows[rows.length - 1]) : null });
+      /* Advances handed out at the till in the period (./_till-payee.js), per
+         member: the statement offers them as the deduction. */
+      const tillAdvances = cur ? undefined : await tillAdvancesFor(env, merchant, start, end);
+      return json({ advances: Object.fromEntries(adv.map((r) => [r.member_id, Number(r.advance_cents)])), ...(tillAdvances ? { tillAdvances } : {}), statements: await withReplacements(env.DB, merchant, rows), nextCursor: page.length > PAGE ? cursorOf(rows[rows.length - 1]) : null });
     }
     const before = url.searchParams.get('before') ? CURSOR.exec(url.searchParams.get('before')) : null;
     if (url.searchParams.get('before') && !before) return json({ error: 'bad-cursor' }, 400);

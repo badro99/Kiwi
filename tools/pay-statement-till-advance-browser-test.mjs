@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+/* Relevé de paie · les avances données à la caisse (assets/planning/pay-statement.js).
+ * Vrai Chromium, vrai module, vraie feuille. Amira Cafe, 30 nov. 2026 : une
+ * avance nommée à la caisse (« Personnel et avances » › Saad) doit se retrouver
+ * déduite quand vient la paie.
+ *
+ * Tenu ici : une avance vide prend le total de la caisse ; un montant déjà
+ * enregistré par le patron reste le sien, et la caisse le propose d'un clic ;
+ * quelqu'un qui n'a rien pris n'a pas de ligne. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { suite } from './browser-trace.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let puppeteer;
+try { puppeteer = createRequire(path.join(ROOT, 'app/package.json'))('puppeteer-core'); }
+catch { console.log('○ skip: puppeteer-core unavailable — browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
+const bin = process.env.KIWI_CHROMIUM_BIN || process.env.CHROME_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
+if (!bin) { console.log('○ skip: Chromium unavailable — browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
+
+const page = `<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body>
+<script>
+  window.KiwiVenue = { getCurrentVenueData: () => ({ slug: 'amira-test', name: 'TEST KIWI' }) };
+  window.__kiwiTeamV2 = { periodKind: 'month' };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  window.core = {
+    hours: { payrollAccess: () => 'full' }, teamKey: () => 'team-amira', trLang: () => 'fr', esc,
+    getMembers: () => [{ id: 'mem-saad', name: 'Saad Bennani' }, { id: 'mem-aya', name: 'Aya Idrissi' }, { id: 'mem-nora', name: 'Nora' }, { id: 'mem-k', name: 'Karim' }],
+    buildPeriod: () => ({ days: Array.from({ length: 30 }, (_, i) => '2026-11-' + String(i + 1).padStart(2, '0')) }),
+    memberFullName: (m) => m.name, toast: () => {},
+    payCents: (v) => Math.round((parseFloat(String(v).replace(',', '.')) || 0) * 100), fmtPay: (n) => n.toFixed(2),
+    modal: ({ body, foot }) => {
+      const el = document.createElement('div');
+      el.className = 'kiwi-modal';
+      el.innerHTML = '<div class="kiwi-modal-body">' + body + '</div><div>' + foot + '</div>';
+      document.body.appendChild(el);
+      return { el, close() { el.remove(); } };
+    },
+  };
+  window.archive = {
+    forPeriod: async () => ({ advances: { 'mem-aya': 5000 }, statements: [],
+      tillAdvances: { 'mem-saad': { cents: 40000, count: 2, lines: [] }, 'mem-aya': { cents: 12000, count: 1, lines: [] }, 'name:karim': { cents: 25000, count: 2, lines: [] } } }),
+    saveAdvances: async () => ({ ok: true }), issue: async () => ({ ok: true }),
+  };
+</script>
+<script type="module">
+  import { openPayStatement } from '/assets/planning/pay-statement.js';
+  window.openIt = () => openPayStatement(window.core, '*', window.archive);
+  window.ready = true;
+</script></body></html>`;
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/') { res.writeHead(200, { 'content-type': 'text/html' }); res.end(page); return; }
+  const rel = url.pathname.slice(1);
+  if (rel.startsWith('assets/') && !rel.includes('..') && fs.existsSync(path.join(ROOT, rel))) { res.writeHead(200, { 'content-type': 'text/javascript' }); res.end(fs.readFileSync(path.join(ROOT, rel))); return; }
+  res.writeHead(404); res.end();
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const port = server.address().port;
+const browser = await puppeteer.launch({ executablePath: bin, headless: true, args: ['--no-sandbox'] });
+const T = suite('pay-statement-till-advance', { browser });
+
+await T.run('paie · l’avance de la caisse est proposée en déduction', async (t) => {
+  const ctx = await browser.createBrowserContext();
+  t.defer(() => ctx.close());
+  const p = t.watch(await ctx.newPage());
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle0' });
+  await p.waitForFunction(() => window.ready);
+  await p.evaluate(() => { localStorage.clear(); window.openIt(); });
+  await p.waitForSelector('[data-pay-till="mem-saad"]');
+  const value = (id) => p.$eval(`[data-pay-advance="${id}"]`, (i) => i.value);
+  assert.equal(await value('mem-saad'), '400.00', 'an empty advance takes the till total');
+  assert.match(await p.$eval('[data-pay-till="mem-saad"]', (n) => n.textContent), /Avances données à la caisse : 400\.00 MAD · 2 fois/);
+  assert.equal(await p.$('[data-pay-till="mem-saad"] button'), null, 'nothing to offer when it already matches');
+  assert.equal(await value('mem-aya'), '50.00', 'an advance the owner saved stays theirs');
+  await p.click('[data-pay-till="mem-aya"] button');
+  assert.equal(await value('mem-aya'), '120.00', 'one tap takes the till amount');
+  assert.equal(await p.$('[data-pay-till="mem-nora"]'), null, 'no line for someone who took nothing');
+  assert.equal(await value('mem-k'), '0', 'a name typed at the till is never filled in on its own');
+  await p.click('[data-pay-till="mem-k"] button');
+  assert.equal(await value('mem-k'), '250.00', 'the owner takes it with one tap');
+  assert.deepEqual(errors, []);
+});
+
+await browser.close();
+server.close();
+await T.finish();

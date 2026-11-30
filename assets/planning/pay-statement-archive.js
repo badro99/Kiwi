@@ -42,7 +42,7 @@ export function createArchive(merchant, transport = deadlineFetch) {
       for (let pages = 1; data.nextCursor && pages < 100; pages++) {
         const next = await read(period(p) + '&after=' + encodeURIComponent(data.nextCursor));
         statements = statements.concat(next.statements || []);
-        data = { ...next, advances: data.advances };
+        data = { ...next, advances: data.advances, tillAdvances: data.tillAdvances };
       }
       return { ...data, statements, nextCursor: null };
     },

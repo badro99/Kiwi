@@ -7,11 +7,11 @@
  * issuing. The device copy of the advances is only a cache for when the server
  * is unreachable: nothing can be issued or printed then. No tax, contribution
  * or payment is posted here. */
-import { createArchive, requestIdFor, rowFromStatement } from './pay-statement-archive.js?v=5';
+import { createArchive, requestIdFor, rowFromStatement } from './pay-statement-archive.js?v=6';
 const COPY = {
-  fr: { partial:'Relevés émis : {done}. Pas encore émis : {pending}. Relancez l’impression : les relevés déjà émis ne sont pas refaits.', title:'Relevé de paie', notice:'Relevé de paie · document interne, ne remplace pas le bulletin de paie officiel', accountant:'CNSS, AMO et IR : à établir par le comptable. Net avant ces retenues.', period:'Période', hours:'Heures réalisées', rate:'Taux horaire', base:'Salaire de base proratisé', gross:'Brut calculé', advances:'Avances', net:'Net à payer avant retenues', input:'Avances pour cette période, enregistrées sur le serveur (MAD).', print:'Imprimer / PDF', close:'Fermer', missing:'Taux non renseigné', unavailable:'Les données de paie ne sont pas disponibles.', all:'Tous les salariés', ref:'Référence', ice:'ICE employeur', tooHigh:'Les avances de {} dépassent le brut calculé : corrigez avant d\'imprimer.', issued:'Relevés déjà émis pour cette période', reprint:'Réimprimer', replaces:'Remplace le relevé', corrected:'corrigé par', save:'Enregistrer les avances', saved:'Avances enregistrées.', noServer:'Le serveur ne répond pas : rien n\'est émis ni imprimé. Réessayez.', uncertain:'Réponse du serveur illisible : vérifiez la liste des relevés émis avant de réessayer.', refused:'Relevé refusé par le serveur ({}).', cached:'Avances affichées depuis cet appareil, le serveur ne répond pas.' },
-  en: { partial:'Statements issued: {done}. Not issued yet: {pending}. Print again: statements already issued are not redone.', title:'Pay statement', notice:'Pay statement · internal document, does not replace the official payslip', accountant:'CNSS, AMO and IR: to be prepared by the accountant. Net before these deductions.', period:'Period', hours:'Hours worked', rate:'Hourly rate', base:'Prorated base salary', gross:'Calculated gross', advances:'Advances', net:'Net to pay before deductions', input:'Advances for this period, stored on the server (MAD).', print:'Print / PDF', close:'Close', missing:'Rate not entered', unavailable:'Payroll data is unavailable.', all:'All employees', ref:'Reference', ice:'Employer ICE', tooHigh:'Advances for {} exceed the calculated gross: correct them before printing.', issued:'Statements already issued for this period', reprint:'Reprint', replaces:'Replaces statement', corrected:'corrected by', save:'Save advances', saved:'Advances saved.', noServer:'The server is not responding: nothing is issued or printed. Try again.', uncertain:'The server reply was unreadable: check the list of issued statements before trying again.', refused:'Statement refused by the server ({}).', cached:'Advances shown from this device, the server is not responding.' },
-  ar: { partial:'الكشوف الصادرة: {done}. لم تصدر بعد: {pending}. أعد الطباعة: الكشوف الصادرة لا تُعاد.', title:'كشف الأجر', notice:'كشف الأجر · وثيقة داخلية لا تعوض بيان الأجر الرسمي', accountant:'CNSS وAMO وIR: يعدها المحاسب. الصافي قبل هذه الاقتطاعات.', period:'الفترة', hours:'ساعات العمل الفعلية', rate:'أجر الساعة', base:'الأجر الأساسي النسبي', gross:'الإجمالي المحسوب', advances:'التسبيقات', net:'الصافي للدفع قبل الاقتطاعات', input:'تسبيقات هذه الفترة، محفوظة على الخادم (درهم).', print:'طباعة / PDF', close:'إغلاق', missing:'أجر الساعة غير محدد', unavailable:'بيانات الأجور غير متاحة.', all:'جميع الموظفين', ref:'المرجع', ice:'ICE المشغل', tooHigh:'تسبيقات {} تتجاوز الإجمالي المحسوب: صححها قبل الطباعة.', issued:'الكشوف الصادرة لهذه الفترة', reprint:'إعادة الطباعة', replaces:'يحل محل الكشف', corrected:'صُحح بواسطة', save:'حفظ التسبيقات', saved:'تم حفظ التسبيقات.', noServer:'الخادم لا يستجيب: لم يصدر أو يطبع شيء. حاول مرة أخرى.', uncertain:'رد الخادم غير مقروء: تحقق من قائمة الكشوف الصادرة قبل المحاولة مجددا.', refused:'رفض الخادم الكشف ({}).', cached:'التسبيقات معروضة من هذا الجهاز، الخادم لا يستجيب.' }
+  fr: { partial:'Relevés émis : {done}. Pas encore émis : {pending}. Relancez l’impression : les relevés déjà émis ne sont pas refaits.', tillNote:'Avances données à la caisse : {a} MAD · {n} fois', tillUse:'Déduire ce montant', title:'Relevé de paie', notice:'Relevé de paie · document interne, ne remplace pas le bulletin de paie officiel', accountant:'CNSS, AMO et IR : à établir par le comptable. Net avant ces retenues.', period:'Période', hours:'Heures réalisées', rate:'Taux horaire', base:'Salaire de base proratisé', gross:'Brut calculé', advances:'Avances', net:'Net à payer avant retenues', input:'Avances pour cette période, enregistrées sur le serveur (MAD).', print:'Imprimer / PDF', close:'Fermer', missing:'Taux non renseigné', unavailable:'Les données de paie ne sont pas disponibles.', all:'Tous les salariés', ref:'Référence', ice:'ICE employeur', tooHigh:'Les avances de {} dépassent le brut calculé : corrigez avant d\'imprimer.', issued:'Relevés déjà émis pour cette période', reprint:'Réimprimer', replaces:'Remplace le relevé', corrected:'corrigé par', save:'Enregistrer les avances', saved:'Avances enregistrées.', noServer:'Le serveur ne répond pas : rien n\'est émis ni imprimé. Réessayez.', uncertain:'Réponse du serveur illisible : vérifiez la liste des relevés émis avant de réessayer.', refused:'Relevé refusé par le serveur ({}).', cached:'Avances affichées depuis cet appareil, le serveur ne répond pas.' },
+  en: { partial:'Statements issued: {done}. Not issued yet: {pending}. Print again: statements already issued are not redone.', tillNote:'Advances given at the till: {a} MAD · {n} times', tillUse:'Deduct this amount', title:'Pay statement', notice:'Pay statement · internal document, does not replace the official payslip', accountant:'CNSS, AMO and IR: to be prepared by the accountant. Net before these deductions.', period:'Period', hours:'Hours worked', rate:'Hourly rate', base:'Prorated base salary', gross:'Calculated gross', advances:'Advances', net:'Net to pay before deductions', input:'Advances for this period, stored on the server (MAD).', print:'Print / PDF', close:'Close', missing:'Rate not entered', unavailable:'Payroll data is unavailable.', all:'All employees', ref:'Reference', ice:'Employer ICE', tooHigh:'Advances for {} exceed the calculated gross: correct them before printing.', issued:'Statements already issued for this period', reprint:'Reprint', replaces:'Replaces statement', corrected:'corrected by', save:'Save advances', saved:'Advances saved.', noServer:'The server is not responding: nothing is issued or printed. Try again.', uncertain:'The server reply was unreadable: check the list of issued statements before trying again.', refused:'Statement refused by the server ({}).', cached:'Advances shown from this device, the server is not responding.' },
+  ar: { partial:'الكشوف الصادرة: {done}. لم تصدر بعد: {pending}. أعد الطباعة: الكشوف الصادرة لا تُعاد.', tillNote:'تسبيقات من الصندوق: {a} درهم · {n} مرات', tillUse:'اخصم هذا المبلغ', title:'كشف الأجر', notice:'كشف الأجر · وثيقة داخلية لا تعوض بيان الأجر الرسمي', accountant:'CNSS وAMO وIR: يعدها المحاسب. الصافي قبل هذه الاقتطاعات.', period:'الفترة', hours:'ساعات العمل الفعلية', rate:'أجر الساعة', base:'الأجر الأساسي النسبي', gross:'الإجمالي المحسوب', advances:'التسبيقات', net:'الصافي للدفع قبل الاقتطاعات', input:'تسبيقات هذه الفترة، محفوظة على الخادم (درهم).', print:'طباعة / PDF', close:'إغلاق', missing:'أجر الساعة غير محدد', unavailable:'بيانات الأجور غير متاحة.', all:'جميع الموظفين', ref:'المرجع', ice:'ICE المشغل', tooHigh:'تسبيقات {} تتجاوز الإجمالي المحسوب: صححها قبل الطباعة.', issued:'الكشوف الصادرة لهذه الفترة', reprint:'إعادة الطباعة', replaces:'يحل محل الكشف', corrected:'صُحح بواسطة', save:'حفظ التسبيقات', saved:'تم حفظ التسبيقات.', noServer:'الخادم لا يستجيب: لم يصدر أو يطبع شيء. حاول مرة أخرى.', uncertain:'رد الخادم غير مقروء: تحقق من قائمة الكشوف الصادرة قبل المحاولة مجددا.', refused:'رفض الخادم الكشف ({}).', cached:'التسبيقات معروضة من هذا الجهاز، الخادم لا يستجيب.' }
 };
 const copy = core => COPY[core?.trLang()] || COPY.fr;
 
@@ -97,9 +97,42 @@ export function openPayStatement(core, selected, archiveOverride) {
       if (Number.isSafeInteger(data.advances?.[id])) { stored[id] = data.advances[id]; if (input.value === typed.get(input)) input.value = data.advances[id] ? (data.advances[id] / 100).toFixed(2) : '0'; }
     }
     saveAdvances(core, venue, period, mergeAdvances(cached, stored));
+    tillAdvances(data.tillAdvances, stored);
     renderIssued();
   }).catch(() => { if (Object.keys(cached).length) core.toast(c.cached, { type:'info' }); });
 
+  /* Advances handed out at the till this period (Personnel et avances, the
+   * cashier named the person): an empty or zero advance takes their total; a
+   * different amount typed or saved here keeps it and offers the till's. */
+  const tillAdvances = (till, stored) => {
+    for (const input of mdl.el.querySelectorAll('[data-pay-advance]')) {
+      const id = input.getAttribute('data-pay-advance');
+      /* A name typed at the till before the person had a card (« Pas dans la
+         liste ») is filed under that name: the same name here finds it. */
+      const member = members.find(m => m.id === id);
+      const key = String(member ? core.memberFullName(member) : '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+      const byName = !(till && till[id]);
+      const t = till && (till[id] || (key && till['name:' + key]));
+      input.parentElement?.querySelector('[data-pay-till]')?.remove();
+      if (!t || !Number.isSafeInteger(t.cents) || t.cents <= 0) continue;
+      /* Chosen from the list at the till: filled in. Matched only by a typed
+         name: offered, never filled, the owner decides it is the same person. */
+      if (!byName && !stored[id] && !core.payCents(input.value)) input.value = (t.cents / 100).toFixed(2);
+      const note = document.createElement('small');
+      note.setAttribute('data-pay-till', id);
+      note.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;color:var(--atlas)';
+      note.textContent = c.tillNote.replace('{a}', core.fmtPay(t.cents / 100)).replace('{n}', String(t.count || 1));
+      if (core.payCents(input.value) !== t.cents) {
+        const use = document.createElement('button');
+        use.type = 'button';
+        use.className = 'kb ghost';
+        use.textContent = c.tillUse;
+        use.onclick = () => { input.value = (t.cents / 100).toFixed(2); use.remove(); };
+        note.appendChild(use);
+      }
+      input.insertAdjacentElement('afterend', note);
+    }
+  };
   const show = (rows, forVenue) => {
     const frame = document.createElement('iframe');
     frame.title = c.title;

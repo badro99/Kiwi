@@ -13,7 +13,7 @@
  * comme côté restaurant. Le sens et les motifs sont ceux de la caisse
  * restaurant, mêmes mots, mêmes traductions (caisse-lang.js). */
 
-import { mountPicker } from '../till-categories.js?v=3';
+import { mountPicker } from '../till-categories.js?v=4';
 
 /* Une sortie se classe avec la grille de Dépenses (till-categories.js) : la
    catégorie part avec le mouvement, le détail tapé reste le motif. L'entrée
@@ -96,7 +96,7 @@ export function openMzCashMove(ctx) {
       </div>`;
     veil.querySelectorAll('[data-mzcm-type]').forEach((b) => b.classList.toggle('is-active', b.dataset.mzcmType === type));
     veil.querySelectorAll('[data-mzcm-reason]').forEach((b) => b.classList.toggle('is-active', b.dataset.mzcmReason === reason));
-    picker = type === 'out' ? mountPicker(veil.querySelector('.cm-reasons'), { idPrefix: 'mzcm' }) : null;
+    picker = type === 'out' ? mountPicker(veil.querySelector('.cm-reasons'), { idPrefix: 'mzcm', amountInput: veil.querySelector('#mzcm-amount') }) : null;
     const wrap = veil.querySelector('.cm-custom-wrap'); if (wrap) wrap.hidden = !!picker || reason !== 'Autre';
   };
   const close = () => veil.classList.remove('is-open');
@@ -122,9 +122,11 @@ export function openMzCashMove(ctx) {
       if (!s) { close(); return; }
       const move = { id: 'mzcm-' + Date.now(), ts: Date.now(), type, amount, reason: said, by: String((who && who.name) || ctx.actor() || '').slice(0, 80) };
       if (category) move.category = category;
+      const payee = picked && picked.counterpartyActorId ? picked.counterpartyActorId : '';
+      if (payee) move.payee = payee;
       s.moves = mzMoves(s).concat([move]);
       ctx.save();
-      try { ctx.emit(type, cents(amount), move.reason, who, category); } catch (_) {}
+      try { ctx.emit(type, cents(amount), move.reason, who, category, payee); } catch (_) {}
       ctx.toast(`${tr(type === 'in' ? 'Entrée' : 'Sortie')} · ${ctx.fmt(amount)} · ${move.reason}`);
       close();
     });
@@ -173,7 +175,7 @@ export function mzCashMoveFor(t) {
       window.requireManager(label, go);
       return true;
     },
-    emit: (kind, amountCents, reason, who, category) => t.emit('movement', Object.assign({ movementKind: kind, movementAmountCents: amountCents, movementReason: reason, expectedCents: Math.round(expected() * 100) },
-      who && who.id ? { actorId: String(who.id).slice(0, 96) } : {}, category ? { movementCategory: category } : {})),
+    emit: (kind, amountCents, reason, who, category, payee) => t.emit('movement', Object.assign({ movementKind: kind, movementAmountCents: amountCents, movementReason: reason, expectedCents: Math.round(expected() * 100) },
+      who && who.id ? { actorId: String(who.id).slice(0, 96) } : {}, category ? { movementCategory: category } : {}, payee ? { counterpartyActorId: payee } : {})),
   });
 }

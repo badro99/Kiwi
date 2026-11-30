@@ -5,6 +5,7 @@ import {
 } from '../auth/_lib.js';
 import { flagUnauthorized, provenActor } from './_permissions.js';
 import { CASH_CATEGORIES } from './_cash-category.js';
+import { readPayee, postSupplierCash } from './_till-payee.js';
 import { alertCloseGap, GAP_ALERT_MIN_CENTS } from './_close-gap-alert.js';
 
 const EVENT_TYPES = new Set(['open', 'movement', 'handover', 'close']);
@@ -140,7 +141,11 @@ export async function onRequestPost({ request, env, waitUntil }) {
     : !!(movementKind || movementAmount != null || movementReason);
   const badGapReason = !!gapReason && (eventType !== 'close' || !GAP_REASONS.has(gapReason));
   const badCategory = !!movementCategory && (eventType !== 'movement' || movementKind !== 'out' || !CASH_CATEGORIES.has(movementCategory));
-  if (!id || !EVENT_TYPES.has(eventType) || !actorId || badMoney || badGap || badMovement || badGapReason || badCategory
+  /* Who got the money of a staff or supplier sortie (./_till-payee.js): it
+     rides in counterparty_actor_id, « staff:<id> » or « supplier:<id> ». */
+  const payee = eventType === 'handover' ? null : readPayee(body.counterpartyActorId, { eventType, movementKind, movementCategory });
+  const badPayee = !!(payee && payee.error);
+  if (!id || !EVENT_TYPES.has(eventType) || !actorId || badMoney || badGap || badMovement || badGapReason || badCategory || badPayee
       || (eventType === 'handover' && !counterpartyActorId)
       || (eventType === 'close' && (expected == null || counted == null || gap == null))
       || !Number.isInteger(openedAt) || !Number.isInteger(occurredAt)
@@ -277,6 +282,25 @@ export async function onRequestPost({ request, env, waitUntil }) {
        seule fois : un renvoi de la même clôture n'écrit rien (INSERT OR IGNORE,
        changes = 0) et ne prévient pas. Après la réponse, jamais avant. */
     const fresh = !(inserted && inserted.meta && inserted.meta.changes === 0);
+    /* A supplier paid from the drawer: a pending cash payment on that
+       supplier's statement, for the owner to approve. Keyed on the sortie, so a
+       replay writes nothing twice; it never decides the sortie's fate. */
+    if (payee && payee.kind === 'supplier') {
+      /* From the row as STORED, never from this request: a replay that reuses
+         an id with another supplier or amount was ignored by the insert and
+         must not reach the supplier's statement either. */
+      let stored = null;
+      try {
+        stored = await env.DB.prepare(
+          `SELECT counterparty_actor_id AS payee, movement_amount_cents AS cents, movement_reason AS reason, occurred_ts AS at
+             FROM cash_session_events WHERE merchant = ? AND terminal_id = ? AND id = ?`
+        ).bind(merchant, terminalId, id).first();
+      } catch (_) { stored = null; }
+      if (stored && stored.payee === 'supplier:' + payee.id) {
+        await postSupplierCash(env, merchant, { eventId: id, supplierId: payee.id, amountCents: Number(stored.cents) || 0,
+          reason: stored.reason, occurredAt: Number(stored.at) || occurredAt, by: (proven && proven.name) || '' });
+      }
+    }
     if (eventType === 'close' && fresh && gapFinal != null && Math.abs(gapFinal) >= GAP_ALERT_MIN_CENTS) {
       const alert = alertCloseGap(env, merchant, { gapCents: gapFinal, expectedCents: expectedFinal, countedCents: counted,
         by: (proven && proven.name) || '', reason: gapReason, terminalId, at: occurredAt, ref: id }).catch(() => null);

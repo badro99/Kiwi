@@ -44,6 +44,8 @@
     glovo: { dependencies: [], scripts: ['assets/channel-glovo.js?v=1'] },
     /* Programme de fidélité → « Carte Wallet » : la section se pose dans la fenêtre ouverte. */
     wallet: { dependencies: [], scripts: ['assets/wallet-dashboard.js?v=13'] },
+    /* « Ajouter Karim ? » : les noms tapés à la caisse, proposés au patron après le chargement (le module attend et se tait hors d'une vraie session). */
+    tillNewcomers: { dependencies: [], scripts: ['assets/till-newcomers.js?v=1'] },
   });
   const pending = new Map(), scripts = new Map(), ready = new Set();
   function script(url, module) {
@@ -79,6 +81,7 @@
      first waits for it, then plays again (lock-till.js takes it from there,
      or leaves the plain link on the demo). */
   if (document.querySelector?.('.kiwi-lock-caisse')) load('lock').catch(() => {});
+  window.addEventListener('load', () => load('tillNewcomers').catch(() => {}), { once: true });
   window.addEventListener('click', event => {
     if (ready.has('lock')) return;
     const a = event.target.closest?.('.kiwi-lock-caisse');

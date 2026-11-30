@@ -201,21 +201,22 @@ import * as r195 from './api/table-time.js';
 import * as r196 from './api/team/live.js';
 import * as r197 from './api/ticket-sequence.js';
 import * as r198 from './api/tickets/index.js';
-import * as r199 from './api/timezone.js';
-import * as r200 from './api/wallet/card.js';
-import * as r201 from './api/wallet/enroll.js';
-import * as r202 from './api/wallet/stats.js';
-import * as r203 from './api/wallet/till-token.js';
-import * as r204 from './api/weather.js';
-import * as r205 from './api/z-reconciliation.js';
-import * as r206 from './auth/forgot.js';
-import * as r207 from './auth/login.js';
-import * as r208 from './auth/logout.js';
-import * as r209 from './auth/operator.js';
-import * as r210 from './auth/reset.js';
-import * as r211 from './auth/signup.js';
-import * as r212 from './order/basic.js';
-import * as r213 from './sitemap-annuaire.xml.js';
+import * as r199 from './api/till-payees.js';
+import * as r200 from './api/timezone.js';
+import * as r201 from './api/wallet/card.js';
+import * as r202 from './api/wallet/enroll.js';
+import * as r203 from './api/wallet/stats.js';
+import * as r204 from './api/wallet/till-token.js';
+import * as r205 from './api/weather.js';
+import * as r206 from './api/z-reconciliation.js';
+import * as r207 from './auth/forgot.js';
+import * as r208 from './auth/login.js';
+import * as r209 from './auth/logout.js';
+import * as r210 from './auth/operator.js';
+import * as r211 from './auth/reset.js';
+import * as r212 from './auth/signup.js';
+import * as r213 from './order/basic.js';
+import * as r214 from './sitemap-annuaire.xml.js';
 
 // Nested middlewares, outermost first, with the path each one covers.
 export const FAST_MIDDLEWARES = [
@@ -423,19 +424,20 @@ export const FAST_ROUTES = new Map(/** @type {Array<[string, Record<string, any>
   ["/api/team/live", r196],
   ["/api/ticket-sequence", r197],
   ["/api/tickets", r198],
-  ["/api/timezone", r199],
-  ["/api/wallet/card", r200],
-  ["/api/wallet/enroll", r201],
-  ["/api/wallet/stats", r202],
-  ["/api/wallet/till-token", r203],
-  ["/api/weather", r204],
-  ["/api/z-reconciliation", r205],
-  ["/auth/forgot", r206],
-  ["/auth/login", r207],
-  ["/auth/logout", r208],
-  ["/auth/operator", r209],
-  ["/auth/reset", r210],
-  ["/auth/signup", r211],
-  ["/order/basic", r212],
-  ["/sitemap-annuaire.xml", r213],
+  ["/api/till-payees", r199],
+  ["/api/timezone", r200],
+  ["/api/wallet/card", r201],
+  ["/api/wallet/enroll", r202],
+  ["/api/wallet/stats", r203],
+  ["/api/wallet/till-token", r204],
+  ["/api/weather", r205],
+  ["/api/z-reconciliation", r206],
+  ["/auth/forgot", r207],
+  ["/auth/login", r208],
+  ["/auth/logout", r209],
+  ["/auth/operator", r210],
+  ["/auth/reset", r211],
+  ["/auth/signup", r212],
+  ["/order/basic", r213],
+  ["/sitemap-annuaire.xml", r214],
 ]));
