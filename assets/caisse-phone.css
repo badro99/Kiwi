@@ -49,6 +49,13 @@
   }
   body:has(.modal-veil.is-open) #kit-tabbar { display: none; }
 
+  /* ── Typing: the bars step aside for the keyboard ───────────────────── */
+  /* With the keyboard up (Android resizes the page), « Montant libre »'s
+     required note and its « Ajouter » button sat behind the Addition bar
+     and the tab capsule. While a field outside the bill has focus, both
+     bars leave; caisse-phone.js scrolls the field into view. */
+  html[data-k-tabs] body:not(.ticket-open):has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):focus) :is(#kit-tabbar, .rightpanel) { visibility: hidden; }
+
   /* ── Restaurant menu: the categories are one swipeable line ─────────── */
   html[data-k-till] :is(#cat-pills, #subcat-pills) {
     flex-wrap: nowrap;
@@ -124,6 +131,36 @@
   #journal-drawer .jr-entry { gap: 10px; padding-inline: 8px; }
   #journal-drawer .jr-entry-main { flex: 1 1 0; min-width: 0; }
   #journal-drawer .jr-entry-meta { white-space: normal; }
+
+  /* ── Boutique and Maison (the .vx-root phone layer, pos-mobile.css) ──── */
+  /* The same full-width sheet as the restaurant: pos-mobile's 12px veil
+     padding left a floating card with the price picker squeezed in it. */
+  html body .vx-root .modal-veil { padding: env(safe-area-inset-top, 0px) 0 0; }
+  /* Quantité beside Remise gave each 152px: one under the other. */
+  :is(#pos-boutique .bq-row-2, #pos-maison .mz-row-2) { flex-direction: column; gap: 0; }
+  /* pos-mobile clears the menu button by pushing the whole header 68px in,
+     so the actions and sub-lines ran in a narrow column. Only the title
+     block clears it now; what follows uses the full width. Its rule is
+     !important (an inline padding on the inventory header), so is this. */
+  html body .vx-root .vx-view > * > [class*="-head"]:first-child,
+  html body .vx-root .vx-main > [class*="-head"]:first-child { padding-inline-start: 16px !important; }
+  html body .vx-root .vx-view > * > [class*="-head"]:first-child > :first-child,
+  html body .vx-root .vx-main > [class*="-head"]:first-child > :first-child { margin-inline-start: 52px; min-height: 44px; }
+  /* Vendus: three counts on one line, not two plus an empty cell. */
+  html body .ksold .kx-kpi-strip.ksold-kpi3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html body .ksold .ksold-kpi3 > .kx-kpi { padding: 12px; min-width: 0; }
+  html body .ksold .ksold-kpi3 .l { font-size: 10px; letter-spacing: .04em; }
+  html body .ksold .ksold-kpi3 .v { font-size: 24px; }
+  /* Inventaire: the search field, then the tools as one row of tiles,
+     instead of four full-width buttons before the first article. */
+  html body #pos-boutique .bqi-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+  html body #pos-boutique .bqi-tools > .bqi-scan { flex: 1 1 100%; min-width: 0; }
+  html body #pos-boutique .bqi-tools > .bq-btn {
+    flex: 1 1 0; flex-direction: column; justify-content: center; gap: 4px; min-width: 0;
+    padding: 10px 6px; min-height: 64px; font-size: 11.5px; line-height: 1.2; white-space: normal; text-align: center;
+  }
+  html body #pos-boutique .bqi-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  html body #pos-boutique .bqi-kpis > * { padding: 10px 12px; min-width: 0; }
 }
 
 @keyframes kq-sheet-up {

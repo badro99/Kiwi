@@ -85,6 +85,17 @@
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', watch); else watch();
 
+  /* The field being typed in stays above the keyboard. Android resizes the
+     page once the keyboard is up, after the focus; bring the field back
+     into view then (caisse-phone.css hides the bars meanwhile). */
+  doc.addEventListener('focusin', function (event) {
+    var el = event.target;
+    if (!phone() || !el || !el.matches || !el.matches('input, textarea') || el.closest('.rightpanel, .modal')) return;
+    setTimeout(function () {
+      if (doc.activeElement === el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 350);
+  });
+
   /* 3 · The tables as cards (owner, 2026-11-30: « plan de salle might have
      to retire on the phone »). A 640-wide room in a 390-wide screen meant
      panning to find a table, with numbers and status lights too small to

@@ -88,6 +88,16 @@ await S.run('a takeaway sale on an iPhone, start to paid', async (t) => {
   assert.ok(tiles >= 6, `at least six dishes on the first screen (${tiles})`);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, 'no sideways page scroll');
 
+  t.step('typing a Montant libre note: the bars step aside for the keyboard');
+  await tapText(page, 'Montant libre', '#mlibre-toggle');
+  await page.tap('#mlibre-note');
+  await wait(300);
+  const typing = await page.evaluate(() => ['#kit-tabbar', '.rightpanel'].map((s) => getComputedStyle(document.querySelector(s)).visibility));
+  assert.deepEqual(typing, ['hidden', 'hidden'], 'the tab capsule and the Addition bar leave while typing');
+  await page.evaluate(() => document.activeElement.blur());
+  await tapText(page, 'Montant libre', '#mlibre-toggle');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#kit-tabbar')).visibility), 'visible', 'they come back after');
+
   t.step('two dishes, the bill, cash: the payment fills the screen');
   await tapText(page, 'Salade marocaine');
   await tapText(page, 'Harira');
