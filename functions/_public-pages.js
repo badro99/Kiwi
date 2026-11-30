@@ -9,7 +9,8 @@
  * Vit hors de functions/_middleware.js, qui est épinglé à sa taille
  * (tools/file-size-ratchet-test.mjs). Test : tools/public-404-test.mjs. */
 
-const UTILITY_PATHS = new Set(['/status.html', '/status', '/404.html', '/404', '/404/']);
+/* /api/status : la mesure en direct que lit la page de statut (functions/api/status.js), sans donnée marchande. */
+const UTILITY_PATHS = new Set(['/status.html', '/status', '/api/status', '/404.html', '/404', '/404/']);
 
 export function isPublicUtilityPath(path) {
   return UTILITY_PATHS.has(path);

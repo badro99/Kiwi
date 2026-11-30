@@ -49,6 +49,10 @@
     animation: livePulse 2.4s var(--ease-counter) infinite;
     flex-shrink: 0;
   }
+  .status-hero.warn .status-hero-dot { background: var(--warning); box-shadow: 0 0 0 6px rgba(217, 154, 43, 0.20); }
+  .status-hero.down .status-hero-dot { background: var(--danger); box-shadow: 0 0 0 6px rgba(201, 74, 58, 0.20); }
+  .status-hero.warn .status-hero-dot, .status-hero.down .status-hero-dot { animation: none; }
+  .status-name .desc[data-status-note]:empty { display: none; }
   .status-hero-text {
     font-family: var(--font-display);
     font-size: 24px; font-weight: var(--w-medium);
@@ -162,7 +166,7 @@
   }
   @media (max-width: 720px) {
     .status-row { grid-template-columns: 24px 1fr auto; }
-    .status-tag { display: none; }
+    .status-tag { grid-column: 2; justify-self: start; }  /* l'état se lit en toutes lettres, pas seulement à la couleur du point */
     .status-hero { flex-wrap: wrap; }
     .status-hero-meta { margin-left: 0; flex-basis: 100%; }
   }
@@ -187,15 +191,15 @@
     <h1 style="margin-top: var(--s-4);">Statut opérationnel.</h1>
 
     <!-- Hero status banner -->
-    <div class="status-hero">
+    <div class="status-hero" data-status-hero aria-live="polite">
       <span class="status-hero-dot" aria-hidden="true"></span>
-      <span class="status-hero-text">Tous les services opérationnels.</span>
-      <span class="status-hero-meta">Dernière mise à jour : 9 novembre 2026, 23 h 45 · page tenue à jour manuellement par l&rsquo;équipe Kiwi</span>
+      <span class="status-hero-text" data-status-text>Vérification en cours&hellip;</span>
+      <span class="status-hero-meta" data-status-meta>Mesure en direct du serveur Kiwi et de sa base de données</span>
     </div>
 
     <!-- Service-by-service breakdown -->
     <div class="status-list">
-      <div class="status-row">
+      <div class="status-row" data-status-key="dashboard">
         <span class="status-dot" aria-hidden="true"></span>
         <div class="status-name">
           Tableau de bord
@@ -203,15 +207,16 @@
         </div>
         <span class="status-tag">Opérationnel</span>
       </div>
-      <div class="status-row">
+      <div class="status-row" data-status-key="caisse">
         <span class="status-dot" aria-hidden="true"></span>
         <div class="status-name">
           Caisse
           <span class="desc">Encaissement et tickets · fonctionne hors-ligne</span>
+          <span class="desc" data-status-note></span>
         </div>
         <span class="status-tag">Opérationnel</span>
       </div>
-      <div class="status-row">
+      <div class="status-row" data-status-key="serveur">
         <span class="status-dot" aria-hidden="true"></span>
         <div class="status-name">
           Prise de commande serveur
@@ -219,15 +224,16 @@
         </div>
         <span class="status-tag">Opérationnel</span>
       </div>
-      <div class="status-row">
+      <div class="status-row" data-status-key="livelink">
         <span class="status-dot" aria-hidden="true"></span>
         <div class="status-name">
           Synchronisation Live Link
           <span class="desc">Remontée des ventes caisse et serveur vers le tableau de bord</span>
+          <span class="desc" data-status-note></span>
         </div>
         <span class="status-tag">Opérationnel</span>
       </div>
-      <div class="status-row">
+      <div class="status-row" data-status-key="print">
         <span class="status-dot" aria-hidden="true"></span>
         <div class="status-name">
           Pont d&rsquo;impression
@@ -241,20 +247,20 @@
           Support
           <span class="desc">WhatsApp · français, arabe (darija ou arabe classique), anglais</span>
         </div>
-        <span class="status-tag">Opérationnel</span>
+        <span class="status-tag">Sur WhatsApp</span>
       </div>
     </div>
 
     <!-- Recent incidents -->
     <div class="status-incidents">
       <h2>Incidents</h2>
-      <div class="incident">
-        <div class="incident-body">
-          Aucun incident à signaler. Cette page est tenue à jour manuellement&nbsp;:
-          Kiwi ne publie pas encore de mesure de disponibilité automatisée, et nous
-          préférons ne rien afficher plutôt qu&rsquo;un chiffre que nous ne mesurons pas.
-          Si un service vous semble indisponible, écrivez-nous sur WhatsApp&nbsp;: nous
-          répondons pendant les heures de support.
+      <div data-status-incidents>
+        <div class="incident">
+          <div class="incident-body">
+            Les états ci-dessus sont mesurés en direct à chaque visite. Si un service
+            vous semble indisponible, écrivez-nous sur WhatsApp&nbsp;: nous répondons
+            pendant les heures de support.
+          </div>
         </div>
       </div>
     </div>
@@ -262,5 +268,6 @@
   </main>
 </section>
 
+<script src="assets/status-live.js?v=2" defer></script>
 </body>
 </html>

@@ -188,41 +188,42 @@ import * as r182 from './api/shopify/connect-direct.js';
 import * as r183 from './api/shopify/cron.js';
 import * as r184 from './api/shopify/status.js';
 import * as r185 from './api/sister-stock.js';
-import * as r186 from './api/stock-transfers.js';
-import * as r187 from './api/stock/lookup.js';
-import * as r188 from './api/store.js';
-import * as r189 from './api/store-credits.js';
-import * as r190 from './api/suppliers/index.js';
-import * as r191 from './api/suppliers/entry.js';
-import * as r192 from './api/suppliers/expense.js';
-import * as r193 from './api/suppliers/ranking.js';
-import * as r194 from './api/suppliers/scorecard.js';
-import * as r195 from './api/suppliers/statement.js';
-import * as r196 from './api/support/articles.js';
-import * as r197 from './api/support/attachments.js';
-import * as r198 from './api/support/inbound.js';
-import * as r199 from './api/support/tickets.js';
-import * as r200 from './api/table-time.js';
-import * as r201 from './api/team/live.js';
-import * as r202 from './api/ticket-sequence.js';
-import * as r203 from './api/tickets/index.js';
-import * as r204 from './api/till-payees.js';
-import * as r205 from './api/timezone.js';
-import * as r206 from './api/wallet/card.js';
-import * as r207 from './api/wallet/enroll.js';
-import * as r208 from './api/wallet/stats.js';
-import * as r209 from './api/wallet/till-token.js';
-import * as r210 from './api/weather.js';
-import * as r211 from './api/z-reconciliation.js';
-import * as r212 from './auth/forgot.js';
-import * as r213 from './auth/login.js';
-import * as r214 from './auth/logout.js';
-import * as r215 from './auth/operator.js';
-import * as r216 from './auth/password.js';
-import * as r217 from './auth/reset.js';
-import * as r218 from './auth/signup.js';
-import * as r219 from './order/basic.js';
-import * as r220 from './sitemap-annuaire.xml.js';
+import * as r186 from './api/status.js';
+import * as r187 from './api/stock-transfers.js';
+import * as r188 from './api/stock/lookup.js';
+import * as r189 from './api/store.js';
+import * as r190 from './api/store-credits.js';
+import * as r191 from './api/suppliers/index.js';
+import * as r192 from './api/suppliers/entry.js';
+import * as r193 from './api/suppliers/expense.js';
+import * as r194 from './api/suppliers/ranking.js';
+import * as r195 from './api/suppliers/scorecard.js';
+import * as r196 from './api/suppliers/statement.js';
+import * as r197 from './api/support/articles.js';
+import * as r198 from './api/support/attachments.js';
+import * as r199 from './api/support/inbound.js';
+import * as r200 from './api/support/tickets.js';
+import * as r201 from './api/table-time.js';
+import * as r202 from './api/team/live.js';
+import * as r203 from './api/ticket-sequence.js';
+import * as r204 from './api/tickets/index.js';
+import * as r205 from './api/till-payees.js';
+import * as r206 from './api/timezone.js';
+import * as r207 from './api/wallet/card.js';
+import * as r208 from './api/wallet/enroll.js';
+import * as r209 from './api/wallet/stats.js';
+import * as r210 from './api/wallet/till-token.js';
+import * as r211 from './api/weather.js';
+import * as r212 from './api/z-reconciliation.js';
+import * as r213 from './auth/forgot.js';
+import * as r214 from './auth/login.js';
+import * as r215 from './auth/logout.js';
+import * as r216 from './auth/operator.js';
+import * as r217 from './auth/password.js';
+import * as r218 from './auth/reset.js';
+import * as r219 from './auth/signup.js';
+import * as r220 from './order/basic.js';
+import * as r221 from './sitemap-annuaire.xml.js';
 
 // Nested middlewares, outermost first, with the path each one covers.
 export const FAST_MIDDLEWARES = [
@@ -417,39 +418,40 @@ export const FAST_ROUTES = new Map(/** @type {Array<[string, Record<string, any>
   ["/api/shopify/cron", r183],
   ["/api/shopify/status", r184],
   ["/api/sister-stock", r185],
-  ["/api/stock-transfers", r186],
-  ["/api/stock/lookup", r187],
-  ["/api/store", r188],
-  ["/api/store-credits", r189],
-  ["/api/suppliers", r190],
-  ["/api/suppliers/entry", r191],
-  ["/api/suppliers/expense", r192],
-  ["/api/suppliers/ranking", r193],
-  ["/api/suppliers/scorecard", r194],
-  ["/api/suppliers/statement", r195],
-  ["/api/support/articles", r196],
-  ["/api/support/attachments", r197],
-  ["/api/support/inbound", r198],
-  ["/api/support/tickets", r199],
-  ["/api/table-time", r200],
-  ["/api/team/live", r201],
-  ["/api/ticket-sequence", r202],
-  ["/api/tickets", r203],
-  ["/api/till-payees", r204],
-  ["/api/timezone", r205],
-  ["/api/wallet/card", r206],
-  ["/api/wallet/enroll", r207],
-  ["/api/wallet/stats", r208],
-  ["/api/wallet/till-token", r209],
-  ["/api/weather", r210],
-  ["/api/z-reconciliation", r211],
-  ["/auth/forgot", r212],
-  ["/auth/login", r213],
-  ["/auth/logout", r214],
-  ["/auth/operator", r215],
-  ["/auth/password", r216],
-  ["/auth/reset", r217],
-  ["/auth/signup", r218],
-  ["/order/basic", r219],
-  ["/sitemap-annuaire.xml", r220],
+  ["/api/status", r186],
+  ["/api/stock-transfers", r187],
+  ["/api/stock/lookup", r188],
+  ["/api/store", r189],
+  ["/api/store-credits", r190],
+  ["/api/suppliers", r191],
+  ["/api/suppliers/entry", r192],
+  ["/api/suppliers/expense", r193],
+  ["/api/suppliers/ranking", r194],
+  ["/api/suppliers/scorecard", r195],
+  ["/api/suppliers/statement", r196],
+  ["/api/support/articles", r197],
+  ["/api/support/attachments", r198],
+  ["/api/support/inbound", r199],
+  ["/api/support/tickets", r200],
+  ["/api/table-time", r201],
+  ["/api/team/live", r202],
+  ["/api/ticket-sequence", r203],
+  ["/api/tickets", r204],
+  ["/api/till-payees", r205],
+  ["/api/timezone", r206],
+  ["/api/wallet/card", r207],
+  ["/api/wallet/enroll", r208],
+  ["/api/wallet/stats", r209],
+  ["/api/wallet/till-token", r210],
+  ["/api/weather", r211],
+  ["/api/z-reconciliation", r212],
+  ["/auth/forgot", r213],
+  ["/auth/login", r214],
+  ["/auth/logout", r215],
+  ["/auth/operator", r216],
+  ["/auth/password", r217],
+  ["/auth/reset", r218],
+  ["/auth/signup", r219],
+  ["/order/basic", r220],
+  ["/sitemap-annuaire.xml", r221],
 ]));

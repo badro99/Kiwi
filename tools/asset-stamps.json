@@ -2735,6 +2735,10 @@
     "v": "1",
     "sha": "0c097c4e84861c5f"
   },
+  "assets/status-live.js": {
+    "v": "2",
+    "sha": "4090910102a4a612"
+  },
   "assets/stock-identity.js": {
     "v": "4",
     "sha": "59ef0045dad2ecd9"
