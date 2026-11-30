@@ -10,7 +10,9 @@
  *     l'écran d'accueil » puis « Ajouter », dans la langue du tableau de bord ;
  *   - un navigateur sans invite (hors iOS) : la consigne passe par une feuille
  *     Kiwi, jamais par window.alert ;
- *   - les icônes du bouton sont des Material Symbols (viewBox 0 -960 960 960). */
+ *   - les icônes du bouton sont des Material Symbols (viewBox 0 -960 960 960) ;
+ *   - dans Kiwi Pro ou l'app déjà installée, la carte ne prend plus de place :
+ *     elle ne disait que « Kiwi est installée » sur un bouton grisé. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -58,15 +60,16 @@ const port = server.address().port;
 const browser = await puppeteer.launch({ executablePath: bin, headless: true, args: ['--no-sandbox'] });
 const T = suite('dashboard-install-ios', { browser });
 
-async function open(t, lang, ua) {
+async function open(t, lang, ua, setup) {
   const ctx = await browser.createBrowserContext();
   t.defer(() => ctx.close());
   const p = t.watch(await ctx.newPage());
   if (ua) await p.setUserAgent(ua);
+  if (setup) await p.evaluateOnNewDocument(setup);
   p.errors = [];
   p.on('pageerror', (e) => p.errors.push(e.message));
   await p.goto(`http://127.0.0.1:${port}/${lang}`, { waitUntil: 'networkidle0' });
-  await p.waitForSelector('[data-pwa-install]');
+  if (!setup) await p.waitForSelector('[data-pwa-install]');
   return p;
 }
 
@@ -100,6 +103,18 @@ await T.run('navigateur sans invite · la consigne passe par une feuille Kiwi', 
   assert.match(await p.$eval('.kiwi-modal', (m) => m.innerText), /browser menu/);
   assert.deepEqual(await p.evaluate(() => window.alerts), []);
 });
+
+for (const [name, setup] of [
+  ['Kiwi Pro', () => { new MutationObserver((_, o) => { if (document.documentElement) { document.documentElement.classList.add('kiwi-native'); o.disconnect(); } }).observe(document, { childList: true }); }],
+  ['app installée', () => { const mm = window.matchMedia.bind(window); window.matchMedia = (q) => (/display-mode: standalone/.test(q) ? { matches: true, addEventListener() {}, removeEventListener() {} } : mm(q)); }],
+]) {
+  await T.run(`${name} · la carte « Installer Kiwi » ne s’affiche pas`, async (t) => {
+    const p = await open(t, 'fr', null, setup);
+    const v = await p.$eval('[data-upsell]', (w) => ({ shown: w.getClientRects().length > 0 && w.offsetHeight > 0, button: !!w.querySelector('[data-pwa-install]') }));
+    assert.deepEqual(v, { shown: false, button: false });
+    assert.deepEqual(p.errors, []);
+  });
+}
 
 await browser.close();
 server.close();

@@ -92,8 +92,13 @@
     var wrap = document.querySelector('[data-upsell]');
     if (!wrap) return;
     var c = COPY[language()] || COPY.fr;
-    var installed = isStandalone();
-    wrap.className = 'upsell kiwi-app-install-card' + (installed ? ' is-installed' : '');
+    // Already installed, or inside Kiwi Pro: the card only said so on a greyed
+    // button, so it gives its room back to the dashboard.
+    if (isStandalone() || document.documentElement.classList.contains('kiwi-native')) {
+      wrap.hidden = true; wrap.innerHTML = ''; return;
+    }
+    wrap.hidden = false;
+    wrap.className = 'upsell kiwi-app-install-card';
     wrap.innerHTML =
       '<div class="kiwi-install-head"><span class="kiwi-install-mark" aria-hidden="true">' +
         '<img src="assets/kiwi-favicon-new.svg" alt="" width="18" height="18">' +
@@ -101,9 +106,9 @@
       '<h4>' + c.title + '</h4>' +
       '<p>' + c.body + '</p>' +
       '<div class="kiwi-install-benefits"><span><i></i>' + c.quick + '</span><span><i></i>' + c.offline + '</span></div>' +
-      '<button type="button" data-pwa-install' + (installed ? ' disabled' : '') + '>' +
-        icon(installed ? ICON.check : ICON.download) +
-        '<span>' + (installed ? c.installed : c.install) + '</span>' +
+      '<button type="button" data-pwa-install>' +
+        icon(ICON.download) +
+        '<span>' + c.install + '</span>' +
       '</button>';
   }
 
