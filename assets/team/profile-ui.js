@@ -244,7 +244,7 @@
       tHourSaved: (n, h, d) => `${h} h enregistrées · ${n} · ${d}`,
       tExport:    'Export CSV généré',
       tExportDesc:'Fichier prêt à être envoyé à votre comptable.',
-      tImport:    'Import CSV',
+      tImport:    'Import CSV', tSaveVenue: 'Enregistrez d’abord cet établissement',
       tImportDesc:'Glissez votre fichier · vérification automatique des en-têtes.',
       tValidated: (start, end) => `Période validée · du ${start} au ${end}`,
       tValidatedDesc: 'Heures et planning figés sur tous vos appareils. Les pointages faits à la caisse sur ces dates continuent de s’ajouter.',
@@ -443,7 +443,7 @@
       tHourSaved: (n, h, d) => `${h} h logged · ${n} · ${d}`,
       tExport:    'CSV export generated',
       tExportDesc:'File ready to send to your accountant.',
-      tImport:    'CSV import',
+      tImport:    'CSV import', tSaveVenue: 'Save this business first',
       tImportDesc:'Drop your file · headers checked automatically.',
       tValidated: (start, end) => `Period validated · from ${start} to ${end}`,
       tValidatedDesc: 'Hours and planning are frozen on all your devices. Clock-outs made at the till on these dates still add up.',
@@ -642,7 +642,7 @@
       tHourSaved: (n, h, d) => `${h} ساعات مسجلة · ${n} · ${d}`,
       tExport:    'تم إنشاء تصدير CSV',
       tExportDesc:'الملف جاهز للإرسال إلى محاسبك.',
-      tImport:    'استيراد CSV',
+      tImport:    'استيراد CSV', tSaveVenue: 'احفظ هذا المحل أولاً',
       tImportDesc:'أفلت ملفك · يتم التحقق من الرؤوس تلقائيًا.',
       tValidated: (start, end) => `الفترة مقفلة · من ${start} إلى ${end}`,
       tValidatedDesc: 'الساعات والتخطيط مجمّدة على كل أجهزتك. تسجيلات الخروج في الصندوق لهذه التواريخ تستمر في الإضافة.',
@@ -1322,7 +1322,7 @@
   handlers['kt-employee-app'] = () => {
     let slug = '';
     try { slug = teamSlug() || window.KiwiConfig?.storeSlug?.() || ''; } catch (_) {}
-    if (!slug) { toast('Enregistrez d\'abord cet établissement', { type: 'pend' }); return; }
+    if (!slug) { toast(t().tSaveVenue, { type: 'pend' }); return; }
     /* In the app location.origin is capacitor://localhost, which no browser
        can open: show the public link employees actually use. */
     const origin = (window.KiwiApiBase && window.KiwiApiBase.native && window.KiwiApiBase.base) || location.origin;

@@ -23,13 +23,15 @@
     en: { title: 'Your booking link', body: 'Your customers book on this link, with the same availability as this dashboard.', copy: 'Copy link', copied: 'Link copied', open: 'Open', wa: 'Send on WhatsApp', waText: (n, l) => `Book at ${n} online: ${l}`, qr: 'Download the QR', qrHint: 'Print it for the window, the tables or the menu.', qrSaved: 'QR downloaded', site: 'Button for your website', siteHint: 'Paste this code on your website: it opens the same page.', siteCopy: 'Copy the code', siteCopied: 'Code copied', book: 'Book' },
     ar: { title: 'رابط الحجز الخاص بك', body: 'يحجز زبناؤك عبر هذا الرابط، بنفس المواعيد المتاحة في لوحة التحكم.', copy: 'نسخ الرابط', copied: 'تم نسخ الرابط', open: 'فتح', wa: 'إرسال عبر واتساب', waText: (n, l) => `احجز عند ${n} عبر الإنترنت: ${l}`, qr: 'تنزيل رمز QR', qrHint: 'اطبعه للواجهة أو الطاولات أو قائمة الطعام.', qrSaved: 'تم تنزيل رمز QR', site: 'زر لموقعك', siteHint: 'الصق هذا الرمز في موقعك: يفتح نفس الصفحة.', siteCopy: 'نسخ الرمز', siteCopied: 'تم نسخ الرمز', book: 'احجز' },
   };
-  const bizName = () => { try { const v = window.KiwiVenue?.getCurrentVenueData?.() || {}; return v.fullDisplay || v.name || ''; } catch (_) { return ''; } };
+  const bizName = () => { try { const v = window.KiwiVenue?.getCurrentVenueData?.() || {}; return v.fullDisplay || v.name || 'Kiwi'; } catch (_) { return 'Kiwi'; } };
   const copyText = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch (_) { return false; } };
 
+  /* The same QR at another size: only the SVG's width and height move. */
+  const sized = (svg, px) => String(svg).replace(/width="\d+" height="\d+"/, () => 'width="' + px + '" height="' + px + '"');
   function open(link) {
     const Kiwi = window.Kiwi;
     const T = C[lang()];
-    const name = bizName() || 'Kiwi';
+    const name = bizName();
     const qr = window.KiwiQR?.svg ? window.KiwiQR.svg(link, { size: 196, margin: 2, ecl: 'M', dark: '#0A0F0D', light: '#FFFFFF' }) : '';
     const snippet = `<a href="${esc(link)}" target="_blank" rel="noopener" style="display:inline-block;padding:12px 22px;border-radius:10px;background:#0B6E4F;color:#F7F5F0;font:600 15px/1 system-ui,sans-serif;text-decoration:none">${esc(T.book)} · ${esc(name)}</a>`;
     const wa = 'https://wa.me/?text=' + encodeURIComponent(T.waText(name, link));
@@ -43,7 +45,7 @@
           <a class="kr-btn primary" href="${esc(link)}" target="_blank" rel="noopener">${esc(T.open)}</a>
         </div>
         ${qr ? `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--n-200);">
-          <div data-bs-qr style="width:132px;height:132px;flex-shrink:0;border-radius:10px;overflow:hidden;background:#FFFFFF;">${qr.replace(/width="\d+" height="\d+"/, 'width="132" height="132"')}</div>
+          <div data-bs-qr style="width:132px;height:132px;flex-shrink:0;border-radius:10px;overflow:hidden;background:#FFFFFF;">${sized(qr, 132)}</div>
           <div style="flex:1;min-width:180px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;">
             <span style="font-size:13px;color:var(--n-600);line-height:1.5;">${esc(T.qrHint)}</span>
             <button type="button" class="kr-btn ghost" data-bs-qrsave>${esc(T.qr)}</button>
@@ -62,7 +64,7 @@
       if (e.target.closest('[data-bs-sitecopy]')) { if (await copyText(snippet)) Kiwi.toast(T.siteCopied, { type: 'success' }); return; }
       if (e.target.closest('[data-bs-qrsave]') && qr) {
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([qr.replace(/width="\d+" height="\d+"/, 'width="1024" height="1024"')], { type: 'image/svg+xml' }));
+        a.href = URL.createObjectURL(new Blob([sized(qr, 1024)], { type: 'image/svg+xml' }));
         a.download = 'qr-reservation.svg';
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);

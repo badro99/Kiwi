@@ -23,16 +23,21 @@
   const curPlan = () => { try { return localStorage.getItem('kiwiSet:plan') || 'pro'; } catch (_) { return 'pro'; } };
   const realPlan = () => { const raw = String(window.KiwiVenue?.getPlan?.() || '').toLowerCase(); return PLAN_LADDER.find((id) => raw.includes(id)) || ''; };
 
+  const PW_FIELDS = {
+    current: { k: 'current', ac: 'current-password', label: { fr: 'Mot de passe actuel', en: 'Current password', ar: 'كلمة المرور الحالية' } },
+    next: { k: 'next', ac: 'new-password', label: { fr: 'Nouveau mot de passe (10 caractères au moins)', en: 'New password (at least 10 characters)', ar: 'كلمة المرور الجديدة (10 أحرف على الأقل)' } },
+  };
+
   /* ── Mot de passe › Modifier, en connaissant l'actuel. ── */
   function changePassword() {
     if (!isReal()) { Kiwi.toast(pick({ fr: 'Démo : aucun mot de passe à changer.', en: 'Demo: no password to change.', ar: 'عرض تجريبي: لا توجد كلمة مرور لتغييرها.' }), { type: 'info', force: true }); return; }
     const fld = 'width:100%;padding:11px 13px;border:1px solid var(--n-200);border-radius:10px;font-family:var(--sans);font-size:14px;color:var(--ink);background:var(--surface);box-sizing:border-box;';
     const lbl = 'display:block;font-size:12px;font-weight:500;color:var(--n-600);margin:16px 0 6px;';
-    const inp = (k, ac, t) => `<label style="${lbl}" for="accpw-${k}">${esc(pick(t))}</label><input class="acc-f" id="accpw-${k}" data-pw="${k}" type="password" autocomplete="${ac}" maxlength="200" style="${fld}"/>`;
+    const inp = ({ k, ac, label: t }) => `<label style="${lbl}" for="accpw-${k}">${esc(pick(t))}</label><input class="acc-f" id="accpw-${k}" data-pw="${k}" type="password" autocomplete="${ac}" maxlength="200" style="${fld}"/>`;
     const m = Kiwi.modal({
       tag: pick({ fr: 'SÉCURITÉ', en: 'SECURITY', ar: 'الأمان' }), title: pick({ fr: 'Changer de mot de passe', en: 'Change password', ar: 'تغيير كلمة المرور' }), width: 460,
-      body: inp('current', 'current-password', { fr: 'Mot de passe actuel', en: 'Current password', ar: 'كلمة المرور الحالية' })
-        + inp('next', 'new-password', { fr: 'Nouveau mot de passe (10 caractères au moins)', en: 'New password (at least 10 characters)', ar: 'كلمة المرور الجديدة (10 أحرف على الأقل)' })
+      body: inp(PW_FIELDS.current)
+        + inp(PW_FIELDS.next)
         + `<label style="display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:13px;color:var(--n-600);line-height:1.45;"><input type="checkbox" data-pw-others style="margin-top:3px;"/><span>${esc(pick({ fr: 'Déconnecter aussi mes autres appareils. Une caisse ouverte avec ce compte devra se reconnecter.', en: 'Also sign out my other devices. A till open with this account will need to sign in again.', ar: 'تسجيل الخروج من أجهزتي الأخرى أيضاً. أي صندوق مفتوح بهذا الحساب سيحتاج إلى تسجيل الدخول من جديد.' }))}</span></label>`
         + '<p data-pw-err role="alert" style="color:var(--danger,#b42318);font-size:13px;margin:12px 0 0;min-height:18px;"></p>',
       foot: `<button class="kb atlas" data-pw-save type="button" style="width:100%;justify-content:center;padding:12px;font-size:15px;">${esc(pick({ fr: 'Changer le mot de passe', en: 'Change password', ar: 'تغيير كلمة المرور' }))}</button>`,

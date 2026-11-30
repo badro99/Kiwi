@@ -1,7 +1,7 @@
 {
   "assets/account-actions.js": {
-    "v": "2",
-    "sha": "1db741920f7f4e0a"
+    "v": "3",
+    "sha": "4d8636957a5ac7bb"
   },
   "assets/account.js": {
     "v": "34",
@@ -148,8 +148,8 @@
     "sha": "21f83d45179fc413"
   },
   "assets/booking-share.js": {
-    "v": "2",
-    "sha": "1d50f2171fef5e24"
+    "v": "3",
+    "sha": "8c5ef08dabfec600"
   },
   "assets/booking-submission.js": {
     "v": "24",
@@ -1788,8 +1788,8 @@
     "sha": "8d4d0847694a2405"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "420",
-    "sha": "6f545889db5443fa"
+    "v": "422",
+    "sha": "03f9ee7d93ce2726"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2784,8 +2784,8 @@
     "sha": "5fa184b6eea75f72"
   },
   "assets/team/profile-ui.js": {
-    "v": "24",
-    "sha": "819a83b8b4423e23"
+    "v": "25",
+    "sha": "527dd60d6702e767"
   },
   "assets/team/roster-list.js": {
     "v": "9",

@@ -967,6 +967,26 @@
       "file": "assets/team.js",
       "original": "        liveTeam = { merchant: '', members: [] }; noteProfileState(); liveTeamSignature = '';\n",
       "replacement": "        liveTeam = { merchant: '', members: [] }; noteProfileState(); liveTeamSignature = ''; liveTeamRoster = '';\n"
+    },
+    {
+      "file": "assets/team/profile-ui.js",
+      "original": "      tImport:    'Import CSV',",
+      "replacement": "      tImport:    'Import CSV', tSaveVenue: 'Enregistrez d’abord cet établissement',"
+    },
+    {
+      "file": "assets/team/profile-ui.js",
+      "original": "      tImport:    'CSV import',",
+      "replacement": "      tImport:    'CSV import', tSaveVenue: 'Save this business first',"
+    },
+    {
+      "file": "assets/team/profile-ui.js",
+      "original": "      tImport:    'استيراد CSV',",
+      "replacement": "      tImport:    'استيراد CSV', tSaveVenue: 'احفظ هذا المحل أولاً',"
+    },
+    {
+      "file": "assets/team/profile-ui.js",
+      "original": "toast('Enregistrez d\\'abord cet établissement', { type: 'pend' })",
+      "replacement": "toast(t().tSaveVenue, { type: 'pend' })"
     }
   ],
   "scriptsBefore": {
