@@ -53,7 +53,7 @@
     'assets/day-report-refused.js?v=2',
     'assets/stock/strings.js?v=28',
     'assets/stock/state.js?v=13',
-    'assets/stock.js?v=160',
+    'assets/stock.js?v=163',
     'assets/catalog-workspace.js?v=8',
     'assets/planning-core.js?v=15',
     'assets/team/catalog.js?v=2',

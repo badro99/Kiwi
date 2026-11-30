@@ -1808,8 +1808,8 @@
     "sha": "925f0ac4b0f7b0b1"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "437",
-    "sha": "d2d11a79579ba0a7"
+    "v": "438",
+    "sha": "a10c296204b2625d"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2720,8 +2720,8 @@
     "sha": "59ef0045dad2ecd9"
   },
   "assets/stock.js": {
-    "v": "160",
-    "sha": "2ecce6b6b445c0df"
+    "v": "163",
+    "sha": "b7395e3ac0ba6909"
   },
   "assets/stock/alerts.js": {
     "v": "7",
@@ -2734,6 +2734,10 @@
   "assets/stock/counts.js": {
     "v": "12",
     "sha": "802b0269cbd00e8c"
+  },
+  "assets/stock/forecast.js": {
+    "v": "2",
+    "sha": "d1d2ad889a602273"
   },
   "assets/stock/import.js": {
     "v": "3",

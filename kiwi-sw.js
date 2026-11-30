@@ -274,7 +274,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2106',
   '/assets/kpi-picker.js?v=3',
-  '/assets/pages/dashboard-startup.js?v=437',
+  '/assets/pages/dashboard-startup.js?v=438',
   '/assets/pages/dashboard-loader.js?v=156',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=14',
@@ -516,7 +516,7 @@ var SHELL = [
   '/assets/caisse-stock-sync.js?v=10',
   '/assets/pos-inventory-count.js?v=23',
   '/assets/stock/strings.js?v=28',
-  '/assets/stock.js?v=160',
+  '/assets/stock.js?v=163',
   '/assets/stock/loss.js?v=5',
   '/assets/stock/counts.js?v=12',
   '/assets/stock/purchasing.js?v=14',
@@ -525,6 +525,7 @@ var SHELL = [
   '/assets/stock/catalog.js?v=14',
   '/assets/stock/import.js?v=3',
   '/assets/stock/suppliers.js?v=7',
+  '/assets/stock/forecast.js?v=2',
   /* Le coût de revient. Dans la coquille parce que les tuiles Marge brute,
      Bénéfice brut et Coût matière du tableau de bord passent toutes par lui :
      sans lui hors ligne, elles retomberaient sur un tiret alors que le

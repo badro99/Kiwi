@@ -1724,19 +1724,11 @@
       `;
     }
 
-    // Unlocked but real → the demo forecast (chart, shortfalls, seasonality) is
-    // all Café Atlas data; show an honest empty state instead.
+    // Unlocked and real: the forecast computed from the store's own journal.
     if (stShowReal()) {
-      const c = ({
-        /* No forecast is built for a real store yet. The old copy promised that
-           « Kiwi AI anticipe vos ruptures » as soon as there was history. */
-        fr: { h: 'Pas encore de prévisions', p: 'Kiwi ne calcule pas encore de prévisions de stock. Les alertes de stock bas, elles, fonctionnent déjà : elles sont sur la vue d’ensemble, calculées sur vos niveaux de réappro.' },
-        en: { h: 'No forecasts yet', p: 'Kiwi does not compute stock forecasts yet. Low-stock alerts already work: they are on the overview, based on your reorder levels.' },
-        ar: { h: 'لا توجد توقعات بعد', p: 'لا يحسب Kiwi توقعات المخزون بعد. تنبيهات انخفاض المخزون تعمل بالفعل: تجدها في النظرة العامة، محسوبة على مستويات إعادة الطلب.' },
-      })[(window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr'] || { h: 'Your forecasts will show here', p: '' };
-      return `<div class="st-section"><div style="padding:44px 24px;text-align:center;max-width:520px;margin:0 auto;">
-        <div style="font-size:16px;font-weight:640;letter-spacing:-.01em;margin-bottom:8px;">${c.h}</div>
-        <div style="font-size:13.5px;color:var(--n-500);line-height:1.6;">${c.p}</div></div></div>`;
+      if (stockParts.forecast) return stockParts.forecast.renderReal();
+      loadStockParts().then(() => rerenderTabBody(), () => {});
+      return '<div class="st-section"></div>';
     }
 
     return `
@@ -2488,6 +2480,7 @@
     'assets/stock/sourcing.js?v=9',
     'assets/stock/catalog.js?v=14',
     'assets/stock/suppliers.js?v=7',
+    'assets/stock/forecast.js?v=2',
   ];
   const stockLoads = new Map();
   function loadStockParts() {
