@@ -1,4 +1,7 @@
-// Production minimum: migration 0040 (wallet_cards, wallet_devices,
+// Production minimum: migration 0041 (pairings.role: a device code that opens
+// only the kitchen screen or the waiter app; prod ledger checked 30 Nov 2026:
+// 0041_pairing_role.sql applied, pairings.role present).
+// Before it: migration 0040 (wallet_cards, wallet_devices,
 // wallet_claims, wallet_tokens: the customer's Wallet loyalty card; prod ledger
 // checked 27 Nov 2026: 0040_wallet_cards.sql applied, the four tables present).
 // Before it: migration 0039 (print_jobs.connect_ms, write_ms, reused:
@@ -15,7 +18,7 @@
 // 0027 (directory, session tiers, Glovo, catalog parts; prod ledger checked
 // 20 Nov 2026, 0027_catalog_parts.sql applied) must be
 // applied by the owner before this code deploys; below it every route answers 503.
-export const MINIMUM_SCHEMA_VERSION = 40;
+export const MINIMUM_SCHEMA_VERSION = 41;
 // The migrations whose columns and tables this code reads. They were applied by
 // hand, so the highest number alone proves nothing: a ledger that holds 0023 but
 // lacks 0021 still lacks sales.client_id. Every one of them must be recorded.
