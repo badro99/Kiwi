@@ -76,6 +76,7 @@
     'assets/account.js?v=34',
     'assets/account-actions.js?v=1',
     'assets/data-export.js?v=1',
+    'assets/booking-share.js?v=1',
     'assets/design-2026.js?v=2',
     'assets/design-vexel-layout.js?v=2106',
     'assets/kpi-picker.js?v=3',

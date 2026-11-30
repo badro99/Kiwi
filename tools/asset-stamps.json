@@ -147,6 +147,10 @@
     "v": "5",
     "sha": "21f83d45179fc413"
   },
+  "assets/booking-share.js": {
+    "v": "1",
+    "sha": "eec3d148d90011d1"
+  },
   "assets/booking-submission.js": {
     "v": "24",
     "sha": "58dfae0592b25e53"
@@ -1784,8 +1788,8 @@
     "sha": "8d4d0847694a2405"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "416",
-    "sha": "481e9348a5105dc9"
+    "v": "417",
+    "sha": "642ee8ef4e7b0d03"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2524,8 +2528,8 @@
     "sha": "4fd568c0b955146b"
   },
   "assets/reservations.js": {
-    "v": "48",
-    "sha": "ed36676e74c38fb5"
+    "v": "49",
+    "sha": "43dcdeece72e0f99"
   },
   "assets/restaurant-menu-workspace.js": {
     "v": "151",
