@@ -1,7 +1,14 @@
 /* Hotel · calendriers OTA. Corps recopiés sans modification. */
 window.__kiwiHotelInternal.define('channels', (scope) => {
   'use strict';
-  const { CHANNELS, DIRECT_TREND, MAD, cuChannelState, cuMerchantSlug, cuStarter, cuState, donutCss, esc, hxLocale, rerender, toast, tx, txk } = scope;
+  const { CHANNELS, DIRECT_TREND, MAD, cuChannelState, cuMerchantSlug, cuStarter, cuState, donutCss, esc, hxLang, hxLocale, rerender, toast, tx, txk } = scope;
+  document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-hx-channel-copy]');
+    if (!button) return;
+    const input = button.previousElementSibling;
+    try { await navigator.clipboard.writeText(input.value); toast(hxLang() === 'ar' ? 'تم النسخ' : hxLang() === 'en' ? 'Copied' : 'Lien copié', {type:'success'}); }
+    catch (_) { input.focus(); input.select(); }
+  });
   function canauxBody() {
     const totFee = CHANNELS.reduce((a, c) => a + c.fee, 0);
     const donutParts = CHANNELS.map((c) => ({ pct: c.pct, color: c.color }));
@@ -92,9 +99,11 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
   }
 
   function cuCanauxBody() {
+    const lang = hxLang();
+    const text = (fr, en, ar) => lang === 'ar' ? ar : lang === 'en' ? en : fr;
     const connected = cuChannelState.rows.map((c) => `<div class="hx-arr">
       <span class="tm ${c.lastError ? 'red' : ''}">${({ airbnb: 'AIRBNB', expedia: 'EXPEDIA', agoda: 'AGODA' })[c.channel] || 'BOOKING'}</span>
-      <div class="who"><b>${esc(c.label)}</b><div class="sub">${esc(cuChannelRoomLabel(c.roomId))} · ${c.lastError ? tx('erreur : {reason}', { reason: esc(c.lastError) }) : c.lastSyncAt ? tx('actualisé {when}', { when: new Date(c.lastSyncAt).toLocaleString(hxLocale()) }) : tx('première synchronisation en attente')}</div></div>
+      <div class="who"><b>${esc(c.label)}</b><div class="sub">${esc(cuChannelRoomLabel(c.roomId))} · ${c.lastError ? tx('erreur : {reason}', { reason: esc(c.lastError) }) : c.lastSyncAt ? tx('actualisé {when}', { when: new Date(c.lastSyncAt).toLocaleString(hxLocale()) }) : tx('première synchronisation en attente')}</div>${c.exportUrl ? `<div style="margin-top:8px"><b>${text('Exporter le calendrier Kiwi','Export the Kiwi calendar','تصدير تقويم Kiwi')}</b><div class="sub">${text('Collez ce lien dans Booking.com › Calendrier › Synchroniser','Paste this link into Booking.com › Calendar › Sync','الصق هذا الرابط في Booking.com › التقويم › المزامنة')}</div><input readonly dir="ltr" value="${esc(c.exportUrl)}" aria-label="${text('Lien du calendrier','Calendar link','رابط التقويم')}" style="max-width:100%;width:400px"><button class="hx-btn ghost" data-hx-channel-copy>${text('Copier','Copy','نسخ')}</button></div>` : ''}</div>
       <button data-activation=write class="hx-btn ghost" data-action="hx-channel-status" data-arg="${esc(c.id)}:${c.status === 'paused' ? 'active' : 'paused'}">${c.status === 'paused' ? tx('Réactiver') : tx('Pause')}</button>
       <button data-activation=write class="hx-btn ghost" data-action="hx-channel-delete" data-arg="${esc(c.id)}">${tx('Retirer')}</button>
     </div>`).join('');
@@ -110,8 +119,8 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
       <div class="block" style="padding:8px 14px;"><div class="hx-list">${choices}</div></div>
       <div class="block" style="padding:8px 14px;margin-top:14px;">
         ${cuStarter(
-          tx('Import iCal, pas de synchronisation bidirectionnelle.'),
-          tx('Les calendriers importent des périodes bloquées. Ils ne transmettent pas vos prix, vos stocks ou vos annulations de Kiwi vers les plateformes.'),
+          text('Import et export iCal par chambre.', 'iCal import and export per room.', 'استيراد وتصدير iCal لكل غرفة.'),
+          text('Ajoutez le lien d’export sur chaque plateforme. Les prix ne sont pas synchronisés et la mise à jour dépend de la plateforme.', 'Add the export link on each platform. Prices are not synced and updates depend on the platform.', 'أضف رابط التصدير في كل منصة. لا تتم مزامنة الأسعار ويعتمد التحديث على المنصة.'),
           [tx('Les détails clients, prestations et montants sont à vérifier sur la réservation d’origine'), tx('JumboTours et centrales B2B sans iCal : saisie manuelle via + Réservation'), tx('Les commissions réelles ne sont pas fournies par ces calendriers')]
         )}
       </div>

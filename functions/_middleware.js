@@ -574,6 +574,7 @@ async function routeRequest(context) {
    * une session Kiwi, mais le callback ne doit pas dépendre du cookie : son
    * propre état aléatoire, stocké sous forme de hash pendant dix minutes, lie
    * la boutique au commerçant. Chemin exact + GET/HEAD seulement. */
+  if (method === 'GET' && path === '/api/hotel/ical') return next();
   if (isRead && path === '/api/shopify/callback') return next();
   /* The minute Shopify retry worker has no merchant browser session. It owns a
    * single random bearer secret and can reach only this exact POST route; the

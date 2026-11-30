@@ -876,8 +876,8 @@
     "sha": "87c2a2b64a95bfb3"
   },
   "assets/hotel-channels.js": {
-    "v": "4",
-    "sha": "7a25a26319e794aa"
+    "v": "7",
+    "sha": "d484c15d0e5bc9e9"
   },
   "assets/hotel-economat-api.js": {
     "v": "9",
@@ -932,7 +932,7 @@
     "sha": "94115594a448cf21"
   },
   "assets/hotel.js": {
-    "v": "104",
+    "v": "106",
     "sha": "529e388f69646e0c"
   },
   "assets/hotel/arrivals.js": {
@@ -1808,12 +1808,12 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "157",
-    "sha": "abf77847e17dceb2"
+    "v": "159",
+    "sha": "7dd0d2201c2c23dd"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "438",
-    "sha": "a10c296204b2625d"
+    "v": "441",
+    "sha": "b3eaee79d60ed36b"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

@@ -24,7 +24,7 @@
       'assets/hotel/rate-actions.js?v=6',
       'assets/hotel-rates.js?v=1',
       'assets/hotel-folio.js?v=9',
-      'assets/hotel-channels.js?v=4',
+      'assets/hotel-channels.js?v=7',
       'assets/hotel/views.js?v=14',
       'assets/hotel/editors.js?v=17',
       'assets/hotel/rack-sheet.js?v=1',
