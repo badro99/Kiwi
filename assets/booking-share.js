@@ -26,14 +26,19 @@
   const bizName = () => { try { const v = window.KiwiVenue?.getCurrentVenueData?.() || {}; return v.fullDisplay || v.name || 'Kiwi'; } catch (_) { return 'Kiwi'; } };
   const copyText = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch (_) { return false; } };
 
+  /* The saved, printed QR and the button pasted on another site never follow our
+   * dark theme: they take the LIGHT brand tokens of assets/tokens.css (--ink,
+   * --paper, --atlas), never a pure white. tools/booking-share-browser-test.mjs
+   * holds them equal to tokens.css. */
+  const BRAND = Object.freeze({ ink: '#0A0F0D', paper: '#F7F5F0', atlas: '#0B6E4F' });
   /* The same QR at another size: only the SVG's width and height move. */
   const sized = (svg, px) => String(svg).replace(/width="\d+" height="\d+"/, () => 'width="' + px + '" height="' + px + '"');
   function open(link) {
     const Kiwi = window.Kiwi;
     const T = C[lang()];
     const name = bizName();
-    const qr = window.KiwiQR?.svg ? window.KiwiQR.svg(link, { size: 196, margin: 2, ecl: 'M', dark: '#0A0F0D', light: '#FFFFFF' }) : '';
-    const snippet = `<a href="${esc(link)}" target="_blank" rel="noopener" style="display:inline-block;padding:12px 22px;border-radius:10px;background:#0B6E4F;color:#F7F5F0;font:600 15px/1 system-ui,sans-serif;text-decoration:none">${esc(T.book)} · ${esc(name)}</a>`;
+    const qr = window.KiwiQR?.svg ? window.KiwiQR.svg(link, { size: 196, margin: 2, ecl: 'M', dark: BRAND.ink, light: BRAND.paper }) : '';
+    const snippet = `<a href="${esc(link)}" target="_blank" rel="noopener" style="display:inline-block;padding:12px 22px;border-radius:10px;background:${BRAND.atlas};color:${BRAND.paper};font:600 15px/1 system-ui,sans-serif;text-decoration:none">${esc(T.book)} · ${esc(name)}</a>`;
     const wa = 'https://wa.me/?text=' + encodeURIComponent(T.waText(name, link));
     const m = Kiwi.modal({
       title: T.title, desc: esc(T.body), width: 580,
@@ -45,7 +50,7 @@
           <a class="kr-btn primary" href="${esc(link)}" target="_blank" rel="noopener">${esc(T.open)}</a>
         </div>
         ${qr ? `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--n-200);">
-          <div data-bs-qr style="width:132px;height:132px;flex-shrink:0;border-radius:10px;overflow:hidden;background:#FFFFFF;">${sized(qr, 132)}</div>
+          <div data-bs-qr style="width:132px;height:132px;flex-shrink:0;border-radius:10px;overflow:hidden;background:${BRAND.paper};">${sized(qr, 132)}</div>
           <div style="flex:1;min-width:180px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;">
             <span style="font-size:13px;color:var(--n-600);line-height:1.5;">${esc(T.qrHint)}</span>
             <button type="button" class="kr-btn ghost" data-bs-qrsave>${esc(T.qr)}</button>

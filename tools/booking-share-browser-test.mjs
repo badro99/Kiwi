@@ -69,7 +69,7 @@ await T.run('partage · QR du lien, WhatsApp, bouton de site, copie', async (t) 
   await p.waitForSelector('[data-bshare] [data-bs-qr] svg');
   /* The QR on screen is the encoder's own drawing of the link, nothing else. */
   const same = await p.evaluate((l) => {
-    const want = (window.KiwiQR.svg(l, { size: 196, margin: 2, ecl: 'M', dark: '#0A0F0D', light: '#FFFFFF' }).match(/ d="([^"]+)"/) || [])[1];
+    const want = (window.KiwiQR.svg(l, { size: 196, margin: 2, ecl: 'M', dark: '#0A0F0D', light: '#F7F5F0' }).match(/ d="([^"]+)"/) || [])[1];
     const got = document.querySelector('[data-bs-qr] svg path').getAttribute('d');
     return !!want && got === want;
   }, LINK);
@@ -80,6 +80,11 @@ await T.run('partage · QR du lien, WhatsApp, bouton de site, copie', async (t) 
   const snippet = await p.$eval('[data-bs-snippet]', (x) => x.value);
   assert.match(snippet, new RegExp(`^<a href="${LINK.replace(/[?.]/g, '\\$&')}" target="_blank" rel="noopener"`));
   assert.match(snippet, /Réserver · TEST KIWI<\/a>$/);
+  /* The light brand tokens, read from tokens.css itself (audit GPT, 30 Nov 2026). */
+  const tok = (n) => (fs.readFileSync(new URL('../assets/tokens.css', import.meta.url), 'utf8').match(new RegExp('--' + n + ':\\s*(#[0-9A-Fa-f]{6})')) || [])[1];
+  assert.ok(snippet.includes(`background:${tok('atlas')};color:${tok('paper')};`), 'the site button wears --atlas on --paper');
+  const qrBox = await p.$eval('[data-bs-qr]', (x) => x.outerHTML);
+  assert.ok(qrBox.includes(tok('ink')) && qrBox.includes(tok('paper')) && !/#fff(fff)?\b/i.test(qrBox), 'the QR is --ink on --paper, never pure white');
   await p.click('[data-bs-copy]');
   await p.waitForFunction(() => window.toasts.length === 1);
   assert.equal(await p.evaluate(() => window.clip), LINK);
