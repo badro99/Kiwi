@@ -11,7 +11,8 @@
  *     elle répond ; revenir à Clients rend la liste ;
  *   · sans réponse (le restaurant), relances.js est importé à la même URL que
  *     celle de pos-boutique.js, avec le carnet partagé et sans avoirs ;
- *   · le rail de la boutique n'a plus d'entrée WhatsApp à part. */
+ *   · le rail de la boutique n'a plus d'entrée WhatsApp à part ;
+ *   · la carte de fidélité se règle au tableau de bord, pas ici (30 nov. 2026). */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -109,11 +110,11 @@ ok('ouvrir le carnet pose Clients · WhatsApp avant « Nouveau client », une se
   const tabs = p.kcb.querySelectorAll('.kcb-tabs');
   assert.equal(tabs.length, 1);
   assert.equal(p.top.children.indexOf(tabs[0]) + 1, p.top.children.indexOf(p.add));
-  assert.deepEqual([...p.seg().options].map((o) => o.value), ['clients', 'fidelite', 'whatsapp']);   // tableau du vm : recopié ici
-  assert.deepEqual([...p.seg().options].map((o) => o.label), ['Clients', 'Fidélité', 'WhatsApp']);
+  assert.deepEqual([...p.seg().options].map((o) => o.value), ['clients', 'whatsapp']);   // tableau du vm : recopié ici
+  assert.deepEqual([...p.seg().options].map((o) => o.label), ['Clients', 'WhatsApp']);
   assert.equal(p.kcb.getAttribute('data-kcb-tab'), 'clients');
   assert.equal(p.kcb.querySelectorAll('.kcb-wa').length, 1);
-  assert.equal(p.kcb.querySelectorAll('.kcb-loy').length, 1);
+  assert.equal(p.kcb.querySelectorAll('.kcb-loy').length, 0);
 });
 
 ok('WhatsApp : la boutique répond avec ses relances, rien n’est importé ; retour à Clients', () => {
@@ -148,68 +149,25 @@ ok('la caisse boutique n’a plus d’entrée WhatsApp à part sur son rail', ()
   assert.doesNotMatch(read('assets/pos-boutique.js'), /data-bq-view="whatsapp"/);
 });
 
-const tick = () => new Promise((r) => setTimeout(r, 0));
-const loaded = async (p) => { p.scripts()[0].onload(); await tick(); };
-const button = (p) => p.kcb.querySelector('.kcb-loy-save');
-const click = (b) => b.dispatchEvent({ type: 'click' });
+console.log('\nFidélité : au tableau de bord, plus à la caisse');
 
-console.log('\nFidélité dans le même écran');
-
-await (async () => {
+/* Le propriétaire, 30 nov. 2026, devant l'onglet Fidélité de la caisse :
+   « this needs to be in dashboard instead ». */
+ok('la caisse ne charge plus l’éditeur de la carte et n’écrit plus la carte', () => {
+  const src = read('assets/clients-book/whatsapp-tab.js');
+  assert.doesNotMatch(src, /loyalty-gifts\.js\?v=/);
+  assert.doesNotMatch(src, /setConfig|requireManager|kiwi:loyalty-gifts/);
   const p = page({ answer: true });
-  p.open(); p.pick('fidelite');
-  assert.equal(p.kcb.getAttribute('data-kcb-tab'), 'fidelite');
-  const stamp = /loyalty-gifts\.js\?v=(\d+)/.exec(read('assets/features.js'))[1];
-  assert.equal(p.scripts().length, 1);
-  assert.equal(p.scripts()[0].src, 'https://kiwi-os.com/assets/loyalty-gifts.js?v=' + stamp);
-  assert.equal(button(p).disabled, true);
-  await loaded(p);
-  assert.equal(p.editorAsked.length, 1);
-  assert.deepEqual({ ...p.editorAsked[0].visit }, { target: 10, reward: '1 offert' });
-  assert.deepEqual(JSON.parse(JSON.stringify(p.editorAsked[0].groups)), [
-    { id: 'dess', name: 'Desserts', items: [{ id: 'm1', name: 'Tiramisu', price: 35 }, { id: 'm3', name: 'Panna cotta', price: 30 }] },
-    { id: 'plats', name: 'Plats', items: [{ id: 'm2', name: 'Pastilla', price: 90 }] }]);
-  assert.equal(button(p).disabled, false);
-  passed++; console.log('  ✓ Fidélité charge l’éditeur du tableau de bord à la même URL que features.js et lui passe la carte actuelle et les plats de la caisse, par catégorie');
+  p.open();
+  assert.equal(p.scripts().length, 0);
+  assert.equal(p.editorAsked.length, 0);
+});
 
-  click(button(p));
-  assert.deepEqual(p.managerAsked, ['Modifier la carte de fidélité']);
-  assert.equal(p.saved.length, 1);
-  assert.equal(p.saved[0].model, 'visit');
-  assert.deepEqual(p.saved[0].visit.steps.map((s) => s.at), [3, 10]);
-  passed++; console.log('  ✓ enregistrer passe par le code manager, puis écrit la carte de visites et ses cadeaux');
-
-  p.pick('clients'); p.pick('fidelite');
-  assert.equal(p.scripts().length, 1);
-  assert.equal(p.editorAsked.length, 1);
-  passed++; console.log('  ✓ revenir sur Fidélité garde l’éditeur ouvert, sans le recharger ni perdre la saisie');
-})();
-
-await (async () => {
-  const p = page({ answer: true, approve: false });
-  p.open(); p.pick('fidelite'); await loaded(p);
-  click(button(p));
-  assert.equal(p.managerAsked.length, 1);
-  assert.equal(p.saved.length, 0);
-  passed++; console.log('  ✓ sans code manager, rien n’est enregistré');
-})();
-
-await (async () => {
-  const p = page({ answer: true, noManager: true });
-  p.open(); p.pick('fidelite'); await loaded(p);
-  click(button(p));
-  assert.equal(p.saved.length, 0);
-  passed++; console.log('  ✓ sans le pavé manager (caisse-app.js absent), rien n’est enregistré non plus : la porte reste fermée');
-})();
-
-await (async () => {
-  const p = page({ answer: true, cfg: { model: 'amount', amount: { perMad: 1, threshold: 100 }, visit: { target: 10, reward: '1 offert' } } });
-  p.open(); p.pick('fidelite');
-  assert.equal(p.kcb.querySelectorAll('.kcb-loy-note').length, 1);
-  const q = page({ answer: true, cfg: { model: 'amount', auto: true, visit: {} } });
-  q.open(); q.pick('fidelite');
-  assert.equal(q.kcb.querySelectorAll('.kcb-loy-note').length, 0);
-  passed++; console.log('  ✓ un programme à points choisi est signalé avant d’être remplacé ; un défaut déduit, non');
-})();
+ok('le tableau de bord garde la carte de fidélité et son éditeur de cadeaux', () => {
+  const f = read('assets/features.js');
+  assert.match(f, /assets\/loyalty-gifts\.js\?v=\d+/);
+  assert.match(f, /kiwi:loyalty-gifts/);
+  assert.match(f, /Votre carte de fidélité/);
+});
 
 console.log(`\nclients-whatsapp-tab: ${passed} passed`);
