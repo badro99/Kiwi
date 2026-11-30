@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+const require = createRequire(import.meta.url);
+const {threshold, message, change} = require('../assets/reservations-deposit.js');
+const b = {id:'b', startAt:Date.UTC(2026,5,1,19), partySize:8};
+const deposit = {amountCents:20000,method:'cash',at:123,by:'Staff'};
+assert.deepEqual(change(b,deposit,123).deposit,deposit);
+assert.equal(change(change(b,deposit,123),null,124).deposit,null);
+assert.equal(threshold(undefined,8),true);
+assert.equal(threshold(8,7),false);
+assert.equal(threshold('',50),false);
+for (const lang of ['fr','en','ar']) { const text=message(lang,b); assert(!text.includes('—')); assert(text.includes('OUI')); assert(text.includes('8')); }
+const server=readFileSync(new URL('../functions/api/booking.js',import.meta.url),'utf8');
+const publicRecord=server.match(/const rec=\{depositExpectation:[^\n]+/)[0];
+assert(!/\bconfirmed\s*:|\bdeposit\s*:/.test(publicRecord));
+assert(server.includes('x.confirmed = original?.confirmed === true'));
+assert(server.includes('x.deposit = original?.deposit'));
+console.log('reservation deposit checks passed');
+const { keepReservations } = await import('../functions/api/_reservations-view.js');
+const original = {bookings:[{id:'b',deposit,confirmed:true}]};
+const forged = keepReservations(original,{bookings:[{id:'b',deposit:null,confirmed:false},{id:'new',deposit,confirmed:true}]});
+assert.deepEqual(forged.bookings[0].deposit,deposit);
+assert.equal(forged.bookings[0].confirmed,true);
+assert.equal('deposit' in forged.bookings[1],false);
+assert.equal('confirmed' in forged.bookings[1],false);

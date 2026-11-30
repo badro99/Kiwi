@@ -2563,13 +2563,17 @@
     "v": "1",
     "sha": "d2157a1d393c41bc"
   },
+  "assets/reservations-deposit.js": {
+    "v": "6",
+    "sha": "732cdeed06081fbe"
+  },
   "assets/reservations.css": {
     "v": "12",
     "sha": "bd2c49d1ac11195f"
   },
   "assets/reservations.js": {
-    "v": "50",
-    "sha": "43dcdeece72e0f99"
+    "v": "51",
+    "sha": "3959b8ade4a57dbb"
   },
   "assets/restaurant-menu-workspace.js": {
     "v": "151",

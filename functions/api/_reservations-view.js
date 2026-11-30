@@ -65,6 +65,7 @@ export function keepReservations(prev, next) {
     if (!b || typeof b !== 'object') return b;
     const old = before.get(String(b.id || '')) || null;
     const out = { ...b };
+    ['deposit', 'confirmed'].forEach((k) => { if (old && k in old) out[k] = old[k]; else delete out[k]; });
     LINKS.forEach((k) => {
       const kept = old && typeof old[k] === 'string' ? old[k] : '';
       if (kept || k in out) out[k] = kept;

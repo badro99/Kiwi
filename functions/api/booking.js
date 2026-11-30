@@ -46,7 +46,8 @@ function safeDoc(raw) {
   if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { d = null; } }
   if (!d || typeof d !== 'object') return blank();
   const out = blank(), s = d.settings || {};
-  out.settings = { published: !!s.published, confirmation: s.confirmation === 'request' ? 'request' : 'instant', minNoticeMinutes: num(s.minNoticeMinutes, 0, 10080, 60), windowDays: num(s.windowDays, 1, 365, 60), cancellationHours: num(s.cancellationHours, 0, 720, 12), slotStep: [5,10,15,20,30,60].includes(+s.slotStep) ? +s.slotStep : 15, staffingEnabled: !!s.staffingEnabled, tablesPerStaff: num(s.tablesPerStaff, 1, 12, 4), updatedAt: +s.updatedAt || 0 };
+  if (d.fieldEdits && typeof d.fieldEdits === 'object') out.fieldEdits = d.fieldEdits;
+  out.settings = { published: !!s.published, confirmation: s.confirmation === 'request' ? 'request' : 'instant', minNoticeMinutes: num(s.minNoticeMinutes, 0, 10080, 60), windowDays: num(s.windowDays, 1, 365, 60), cancellationHours: num(s.cancellationHours, 0, 720, 12), slotStep: [5,10,15,20,30,60].includes(+s.slotStep) ? +s.slotStep : 15, staffingEnabled: !!s.staffingEnabled, tablesPerStaff: num(s.tablesPerStaff, 1, 12, 4), largePartyThreshold: s.largePartyThreshold === '' ? '' : num(s.largePartyThreshold == null ? 8 : s.largePartyThreshold, 1, 999, 8), updatedAt: +s.updatedAt || 0 };
   out.services = (Array.isArray(d.services) ? d.services : []).slice(0, 120).map((x) => ({ id: str(x?.id, 64), name: str(x?.name, 100), duration: num(x?.duration, 5, 1440, 30), price: num(x?.price, 0, 1000000, 0), deposit: num(x?.deposit, 0, 1000000, 0), capacity: num(x?.capacity, 1, 999, 1), resourceIds: (Array.isArray(x?.resourceIds) ? x.resourceIds : []).slice(0, 60).map((z) => str(z, 64)).filter(Boolean), active: x?.active !== false, updatedAt: +x?.updatedAt || 0 })).filter((x) => x.id && x.name);
   out.services.forEach(x => { x.price = Math.round(x.price * 100) / 100; x.deposit = Math.min(x.price, Math.round(x.deposit * 100) / 100); });
   out.resources = (Array.isArray(d.resources) ? d.resources : []).slice(0, 120).map((x) => ({ id: str(x?.id, 64), name: str(x?.name, 100), kind: ['person','room','table'].includes(x?.kind) ? x.kind : 'person', capacity: num(x?.capacity, 1, 999, 1), active: x?.active !== false, week: x?.week && typeof x.week === 'object' ? x.week : null, updatedAt: +x?.updatedAt || 0 })).filter((x) => x.id && x.name);
@@ -55,6 +56,7 @@ function safeDoc(raw) {
   const originals = new Map((Array.isArray(d.bookings) ? d.bookings : []).map(x => [x?.id, x]));
   out.bookings.forEach(x => {
     const original = originals.get(x.id);
+    x.deposit = original?.deposit && ['cash','terminal','transfer','other'].includes(original.deposit.method) ? {amountCents:num(original.deposit.amountCents,1,100000000,1),method:original.deposit.method,at:+original.deposit.at||0,by:str(original.deposit.by,100)} : null; x.confirmed = original?.confirmed === true;
     if (original?.depositExpectation) x.depositExpectation = { amountCents:num(original.depositExpectation.amountCents,0,100000000,0),status:'not-collected',policy:'arrange-with-venue' };
     x.commercial = commercialSnapshot(original?.commercial);
     if (original?.checkout) x.checkout = original.checkout;

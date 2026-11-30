@@ -642,7 +642,7 @@ for (const test of [
   'cloud-doc-retry-test.js', 'hotel-live-test.mjs', 'online-booking-survives-test.mjs', 'field-merge-observed-test.mjs', 'hotel-overdue-room-test.mjs', 'hotel-checkout-gate-test.mjs', 'hotel-group-settle-test.mjs',
   /* 2026-11-08 · deux appareils, mêmes lignes, autre ordre : plus de ping-pong (Santos, returns). */
   'cloud-doc-order-loop-test.js', 'cloud-doc-settings-wins-test.js', // 2026-11-21 · un vieux cache ne réimpose plus un réglage (Amira, fidélité)
-  'reservation-overlap-test.mjs',
+  'reservation-overlap-test.mjs', 'reservation-deposit-test.mjs',
   'booking-rules-shared-test.mjs',
   'store-credit-sale-test.mjs', 'store-credit-edit-test.mjs',
   /* Une vente ne se rend qu'une fois : remboursement + avoir + annulation, et l'accord d'un responsable pour un avoir. */
