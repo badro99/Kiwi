@@ -1,0 +1,168 @@
+#!/usr/bin/env node
+/* Shopify › « Activité récente », l'historique des envois (note Fable du
+ * 30 nov. 2026 : « les envois réussis disparaissent : c'est un résumé d'état,
+ * pas un historique » ; « nommer les variantes d'un envoi échoué » ; « les
+ * commandes renvoient vers l'admin Shopify »).
+ *
+ * Sur une vraie base SQLite (schema.sql), la vraie file d'envoi
+ * (flushShopifyOutbox) et la vraie route GET /api/shopify/status :
+ *   - chaque envoi laisse une trace par heure : envoyé, échoué, écart, disparu ;
+ *     compté, jusqu'à cinq articles retenus pour les nommer, gardé 30 jours ;
+ *   - le fil lit cette trace, nomme les articles par le catalogue Kiwi
+ *     (produit · couleur taille) et les commandes par leur numéro Shopify
+ *     (« #1047 »), avec l'id qui sert au lien vers l'admin ;
+ *   - rangé dans store_docs, document serveur : aucune table neuve, rien que la
+ *     prod n'ait déjà (tools/schema-minimum-test.mjs), et ni la caisse ni le
+ *     navigateur ne peuvent le lire ou l'écrire par /api/store ;
+ *   - si l'écriture échoue, l'envoi du stock marche comme avant et le fil
+ *     retombe sur la file.
+ *   node tools/shopify-push-log-test.mjs */
+import fs from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { makeSession, SESS_COOKIE } from '../functions/auth/_lib.js';
+import { encryptToken, flushShopifyOutbox } from '../functions/api/shopify/_lib.js';
+import { logPushes, variantNames, PUSH_LOG } from '../functions/api/shopify/_push-log.js';
+import { activity } from '../functions/api/shopify/_activity.js';
+import { enqueueInboundStock } from '../functions/api/shopify/_inbound-stock.js';
+import { onRequestGet as statusGet } from '../functions/api/shopify/status.js';
+
+let n = 0, bad = 0;
+const ok = (c, m, d) => { if (c) { n++; console.log('  ✓ ' + m); } else { bad++; console.log('  ✗ ' + m + (d !== undefined ? ' · ' + JSON.stringify(d) : '')); } };
+console.log('■ Shopify · historique des envois (tools/shopify-push-log-test.mjs)');
+
+function database(withLog = true) {
+  const sql = new DatabaseSync(':memory:');
+  sql.exec(fs.readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
+  if (!withLog) sql.exec('DROP TABLE store_docs');
+  const DB = {
+    prepare(q) { let args = []; const st = { bind(...a) { args = a.map((v) => (v === undefined ? null : v)); return st; },
+      first() { const r = sql.prepare(q).get(...args); return r === undefined ? null : r; },
+      all() { return { results: sql.prepare(q).all(...args) }; },
+      run() { const r = sql.prepare(q).run(...args); return { success: true, meta: { changes: r.changes } }; } }; return st; },
+    async batch(stmts) { sql.exec('BEGIN'); try { const out = []; for (const s of stmts) out.push(await s.run()); sql.exec('COMMIT'); return out; } catch (e) { sql.exec('ROLLBACK'); throw e; } },
+  };
+  return { sql, DB };
+}
+
+const H = 3600e3, NOW = Date.UTC(2026, 10, 30, 21, 20);
+const doc = (sql, m) => { const r = sql.prepare('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?').get(m, PUSH_LOG); return r ? JSON.parse(r.data).rows : []; };
+const put = (sql, m, rows) => sql.prepare('INSERT INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES (?, ?, ?, 1, ?) ON CONFLICT (merchant, feature) DO UPDATE SET data = excluded.data, rev = rev + 1').run(m, PUSH_LOG, JSON.stringify({ v: 1, rows }), NOW);
+
+/* 1. The log itself. */
+{
+  const { sql, DB } = database();
+  await logPushes({ DB }, [
+    { merchant: 'atlas', outcome: 'pushed', id: 'v1' }, { merchant: 'atlas', outcome: 'pushed', id: 'v2' },
+    { merchant: 'atlas', outcome: 'pushed', id: 'v1' }, { merchant: 'atlas', outcome: 'failed', id: 'v3' },
+    { merchant: 'other', outcome: 'pushed', id: 'z1' },
+  ], NOW);
+  const rows = doc(sql, 'atlas');
+  ok(rows.length === 2 && doc(sql, 'other').length === 1, 'one line per outcome and hour, in each store\'s own document', rows);
+  const pushed = rows.find((r) => r.o === 'pushed');
+  ok(pushed.n === 3 && JSON.stringify(pushed.ids.slice().sort()) === '["v1","v2"]', 'every push is counted, each article kept once', pushed);
+  ok(pushed.h === Math.floor(NOW / H) * H && pushed.t === NOW, 'grouped on the hour');
+  await logPushes({ DB }, ['v4', 'v5', 'v6', 'v7', 'v2'].map((id) => ({ merchant: 'atlas', outcome: 'pushed', id })), NOW + 60e3);
+  const merged = doc(sql, 'atlas').find((r) => r.o === 'pushed');
+  ok(merged.n === 8 && merged.ids.length === 5 && new Set(merged.ids).size === 5, 'the same hour adds up; five articles at most, no repeats', merged);
+  put(sql, 'atlas', doc(sql, 'atlas').concat([{ h: NOW - 40 * 86400e3, o: 'pushed', n: 1, ids: [], t: NOW - 40 * 86400e3 }]));
+  await logPushes({ DB }, [{ merchant: 'atlas', outcome: 'failed', id: 'v3' }], NOW + 120e3);
+  ok(!doc(sql, 'atlas').some((r) => r.h < NOW - 31 * 86400e3), 'kept thirty days');
+  ok(doc(sql, 'other').length === 1, 'pruning one store leaves the others alone');
+  ok(!fs.readFileSync(new URL('../functions/api/store.js', import.meta.url), 'utf8').includes("'" + PUSH_LOG + "'"), 'a server document: not in /api/store, so no till or browser reads or writes it');
+  let threw = false;
+  try { await logPushes(database(false), [{ merchant: 'atlas', outcome: 'pushed', id: 'v1' }], NOW); } catch (_) { threw = true; }
+  ok(!threw, 'the log cannot be written: skipped, nothing throws');
+
+  sql.prepare('INSERT INTO catalogs (merchant, data, rev, updated_ts) VALUES (?, ?, 1, ?)').run('atlas', JSON.stringify({
+    products: [{ id: 'p1', name: 'Chemise lin' }, { id: 'p2', name: 'Jean droit' }],
+    variants: [{ id: 'v1', productId: 'p1', colorLabel: 'Blanc', size: 'M' }, { id: 'v2', productId: 'p2', colorLabel: 'Standard', size: '32' }, { id: 'v3', productId: 'p1', colorLabel: '', size: 'Unique' }],
+  }), NOW);
+  const names = await variantNames(DB, 'atlas', ['v1', 'v2', 'v3', 'ghost']);
+  ok(names.get('v1') === 'Chemise lin · Blanc M' && names.get('v2') === 'Jean droit · 32' && names.get('v3') === 'Chemise lin', 'articles are named from the Kiwi catalogue: product · colour size, without « Standard » or « Unique »', [...names]);
+  ok(!names.has('ghost') && (await variantNames(DB, 'nobody', ['v1'])).size === 0, 'an unknown article or store gives no name, and no error');
+  ok((await variantNames(database(false).DB, 'atlas', [])).size === 0, 'nothing asked, nothing read');
+}
+
+/* 2. The real queue writes the log, and a push still works without the table. */
+const KEY = 'push-log-test-encryption-key-with-32-bytes!';
+async function seeded(withLog) {
+  const db = database(withLog);
+  db.sql.prepare(`INSERT INTO shopify_connections (merchant, shop_domain, access_token_enc, token_expires_ts, scopes, location_id, location_name, channel_link_id, status, connected_ts, updated_ts)
+    VALUES ('atlas-test', 'atlas-test.myshopify.com', ?, ?, 'write_inventory', 'loc-1', 'Boutique', '', 'active', ?, ?)`).run(await encryptToken('jeton-factice', KEY), Date.now() + 86400e3, NOW - 48 * H, NOW);
+  for (const id of ['v1', 'v2', 'v3']) {
+    db.sql.prepare(`INSERT INTO shopify_variant_links (merchant, kiwi_variant_id, shopify_variant_id, inventory_item_id, location_id, match_method, last_shopify_quantity, status, updated_ts)
+      VALUES ('atlas-test', ?, ?, ?, 'loc-1', 'sku', 5, 'active', ?)`).run(id, 'sv-' + id, 'gid://shopify/InventoryItem/' + id.slice(1), NOW);
+    db.sql.prepare(`INSERT INTO shopify_sync_outbox (id, merchant, kiwi_variant_id, target_quantity, status, attempts, next_attempt_ts, created_ts, updated_ts)
+      VALUES (?, 'atlas-test', ?, 4, 'pending', 0, 0, ?, ?)`).run('o-' + id, id, NOW, NOW);
+  }
+  return db;
+}
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (_url, init) => {
+  const item = JSON.parse(init.body).variables.input.quantities[0].inventoryItemId;
+  const userErrors = item.endsWith('/2') ? [{ code: 'CHANGE_FROM_QUANTITY_STALE', message: 'stale' }] : item.endsWith('/3') ? [{ code: 'INVALID_QUANTITY_TOO_HIGH', message: 'too high' }] : [];
+  return new Response(JSON.stringify({ data: { inventorySetQuantities: { inventoryAdjustmentGroup: { changes: [] }, userErrors } } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+};
+const env = (DB) => ({ DB, SHOPIFY_TOKEN_KEY: KEY, SHOPIFY_CLIENT_ID: 'id', SHOPIFY_CLIENT_SECRET: 'secret', AUTH_SECRET: 'push-log-auth-secret-with-32-bytes!!' });
+{
+  const { sql, DB } = await seeded(true);
+  const out = await flushShopifyOutbox(env(DB), 'atlas-test', 10);
+  ok(out.processed === 1 && out.failed === 2, 'the queue runs as before: one sent, a drift and a passing failure', out);
+  const log = Object.fromEntries(doc(sql, 'atlas-test').map((r) => [r.o, r]));
+  ok(log.pushed?.n === 1 && log.pushed.ids.join() === 'v1', 'a successful push leaves a trace, with its article', log.pushed);
+  ok(log.drift?.ids.join() === 'v2' && log.failed?.ids.join() === 'v3', 'a drift and a failure are told apart, each with its article', log);
+}
+{
+  const { sql, DB } = await seeded(false);
+  const out = await flushShopifyOutbox(env(DB), 'atlas-test', 10);
+  ok(out.processed === 1 && out.failed === 2 && !sql.prepare("SELECT 1 FROM shopify_sync_outbox WHERE kiwi_variant_id = 'v1'").get(), 'when the log cannot be written, pushes still go through and leave the queue');
+}
+globalThis.fetch = realFetch;
+
+/* 3. The feed reads it. */
+{
+  const { sql, DB } = database();
+  const row = { shop_domain: 'atlas-test.myshopify.com', channel_link_id: '', connected_ts: NOW - 48 * H, last_sync_ts: NOW - H };
+  sql.prepare('INSERT INTO catalogs (merchant, data, rev, updated_ts) VALUES (?, ?, 1, ?)').run('atlas-test', JSON.stringify({
+    products: [{ id: 'p1', name: 'Chemise lin' }], variants: [{ id: 'v1', productId: 'p1', colorLabel: 'Blanc', size: 'M' }, { id: 'v3', productId: 'p1', colorLabel: 'Noir', size: 'L' }],
+  }), NOW);
+  put(sql, 'atlas-test', [{ h: NOW - 3 * H, o: 'pushed', n: 4, ids: ['v1'], t: NOW - 3 * H + 600e3 }, { h: NOW - 2 * H, o: 'failed', n: 2, ids: ['v3', 'v1'], t: NOW - 2 * H + 60e3 }, { h: NOW - 60 * H, o: 'pushed', n: 9, ids: [], t: NOW - 60 * H }]);
+  put(sql, 'other-test', [{ h: NOW - H, o: 'failed', n: 1, ids: ['v1'], t: NOW - H }]);
+  sql.prepare("INSERT INTO shopify_sync_outbox (id, merchant, kiwi_variant_id, target_quantity, status, attempts, created_ts, updated_ts) VALUES ('q1', 'atlas-test', 'v1', 3, 'failed', 2, ?, ?)").run(NOW - 2 * H, NOW - 2 * H);
+  await enqueueInboundStock({ DB }, 'atlas-test', { id: 5688123456789, name: '#1047', created_at: '2026-11-30T19:00:00Z', line_items: [] });
+  sql.prepare("UPDATE shopify_inbound_stock SET updated_ts = ? WHERE order_ref = '5688123456789'").run(NOW - 30 * 60e3);
+  sql.prepare("INSERT INTO shopify_inbound_stock (merchant, order_ref, payload, status, attempts, last_error, created_ts, updated_ts) VALUES ('atlas-test', '5688000000001', '{}', 'dead', 3, '', ?, ?)").run(NOW - 4 * H, NOW - 4 * H);
+  const a = await activity(DB, 'atlas-test', row, 30);
+  const pushed = a.find((x) => x.kind === 'push' && x.state === 'pushed'), failed = a.filter((x) => x.kind === 'push' && x.state === 'failed');
+  ok(pushed && pushed.n === 4 && pushed.ts === NOW - 3 * H + 600e3 && pushed.names.join() === 'Chemise lin · Blanc M', 'a successful push is in the feed, counted and named', pushed);
+  ok(failed.length === 1 && failed[0].n === 2 && failed[0].names.join(' | ') === 'Chemise lin · Noir L | Chemise lin · Blanc M', 'a failed push names its articles, and the queue does not repeat it', failed);
+  ok(!a.some((x) => x.ts < row.connected_ts), 'nothing from before this connection');
+  ok(!JSON.stringify(a).includes('other-test') && a.filter((x) => x.state === 'failed').length === 1, 'nothing from another store');
+  const order = a.find((x) => x.kind === 'order' && x.ref === '5688123456789');
+  ok(order && order.name === '#1047', 'an order reads by its Shopify number, and keeps its id for the admin link', order);
+  const old = a.find((x) => x.kind === 'order' && x.ref === '5688000000001');
+  ok(old && !old.name && old.state === 'dead', 'an order recorded before names were kept still shows, by its id');
+  ok(a.every((x) => Object.keys(x).every((k) => ['kind', 'ts', 'state', 'ref', 'n', 'topic', 'shop', 'names', 'name'].includes(k))), 'only display fields leave the server');
+
+  const noLog = database(true);
+  noLog.sql.prepare("INSERT INTO shopify_sync_outbox (id, merchant, kiwi_variant_id, target_quantity, status, attempts, created_ts, updated_ts) VALUES ('q1', 'atlas-test', 'v1', 3, 'failed', 2, ?, ?)").run(NOW - 2 * H, NOW - 2 * H);
+  const fallback = await activity(noLog.DB, 'atlas-test', row, 30);
+  ok(fallback.some((x) => x.kind === 'push' && x.state === 'failed' && x.n === 1), 'failures from before the log existed: the failing queue still shows', fallback);
+
+  /* The route asks for a longer list: the card shows the latest and opens the rest. */
+  sql.prepare("INSERT INTO accounts (id,email,name,business,salt,hash,created_ts) VALUES ('acc-a','a@t.ma','S','atlas-test','00','00',?)").run(NOW);
+  sql.prepare("INSERT INTO merchant_config (merchant,features,account_id,name,status,updated_ts) VALUES ('atlas-test','{}','acc-a','atlas-test','active',?)").run(NOW);
+  sql.prepare(`INSERT INTO shopify_connections (merchant, shop_domain, access_token_enc, token_expires_ts, scopes, location_id, location_name, channel_link_id, status, connected_ts, updated_ts, last_sync_ts)
+    VALUES ('atlas-test', 'atlas-test.myshopify.com', 'x', 0, '', 'loc-1', 'Boutique', '', 'active', ?, ?, ?)`).run(row.connected_ts, NOW, row.last_sync_ts);
+  for (let i = 0; i < 25; i++) sql.prepare("INSERT INTO shopify_inbound_stock (merchant, order_ref, payload, status, attempts, last_error, created_ts, updated_ts) VALUES ('atlas-test', ?, '{}', 'done', 0, '', ?, ?)").run('77' + i, NOW - 5 * H - i * 60e3, NOW - 5 * H - i * 60e3);
+  const e = env(DB);
+  const cookie = `${SESS_COOKIE}=${await makeSession('acc-a', e.AUTH_SECRET)}`;
+  globalThis.fetch = async () => new Response(JSON.stringify({ data: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  const res = await statusGet({ env: e, request: new Request('https://kiwi.test/api/shopify/status?merchant=atlas-test', { headers: { cookie } }), waitUntil() {} });
+  globalThis.fetch = realFetch;
+  const body = await res.json();
+  ok(Array.isArray(body.activity) && body.activity.length === 30 && body.activity.at(-1).kind === 'connected', 'the panel gets thirty lines, the connection still last', body.activity && body.activity.length);
+}
+
+console.log(bad ? `✗ shopify-push-log · ${bad} failed` : `✓ shopify-push-log · ${n} checks`);
+process.exit(bad ? 1 : 0);

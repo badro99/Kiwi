@@ -638,8 +638,9 @@
     root.appendChild(where);
     var retryIssue = { label: s.retry, run: function () { return shopApi('retry').then(reload); } };
     var openMapping = { label: s.refresh, run: function () { if (previewSlot.scrollIntoView) previewSlot.scrollIntoView({ block: 'nearest' }); mapButton.click(); return Promise.resolve(); } };
-    if (connection.status === 'active') import('./channel-activity.js?v=3').then(({ paintActivity, when }) => {
-      paintActivity(activitySlot, status.activity || []);
+    var reconcileIssue = { label: s.reconcile, run: function () { var linked = Number(status.mapping.active || 0) + Number(status.mapping.drift || 0); return askReconcile(s, linked, Number(status.mapping.drift || 0)).then(function (yes) { if (yes) return shopApi('reconcile').then(reload); }); } };
+    if (connection.status === 'active') import('./channel-activity.js?v=5').then(({ paintActivity, when }) => {
+      paintActivity(activitySlot, status.activity || [], Date.now(), { shop: connection.shop, actions: { 'push:failed': retryIssue, 'order:dead': retryIssue, 'push:drift': reconcileIssue } });
       if (syncLine && connection.lastSyncTs) syncLine.textContent = s.lastSync.charAt(0).toUpperCase() + s.lastSync.slice(1) + ' · ' + when(connection.lastSyncTs);
     }).catch(function () {});
     import('./channel-health.js?v=12').then(({ paintIssues }) => paintIssues(issuesSlot, status.orderIssues, connection, {

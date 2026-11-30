@@ -2,6 +2,7 @@
 // No token is ever returned to the browser: D1 stores AES-GCM ciphertext only.
 
 import { deadlineFetch } from '../../../assets/request-deadline.mjs';
+import { logPushes } from './_push-log.js';
 
 export const SHOPIFY_API_VERSION = '2026-07';
 export const SHOPIFY_SCOPES = 'read_products,read_inventory,write_inventory,read_orders,read_locations';
@@ -594,6 +595,8 @@ export async function flushShopifyOutbox(env, merchant, limit = 10) {
     return { processed: 0, failed: 0, error: 'outbox-read-failed' };
   }
   let processed = 0, failed = 0, unrecorded = 0;
+  /** @type {{ merchant: string, outcome: string, id: string }[]} */
+  const log = [];
   for (const row of rs.results || []) {
     const claimed = await env.DB.prepare(
       `UPDATE shopify_sync_outbox SET status = 'processing', updated_ts = ?
@@ -644,6 +647,7 @@ export async function flushShopifyOutbox(env, merchant, limit = 10) {
         if (outStatus === 'failed') writes.push(env.DB.prepare(`UPDATE shopify_connections SET last_error = ?, updated_ts = ? WHERE merchant = ?`)
           .bind(message, Date.now(), row.merchant));
         await env.DB.batch(writes);
+        log.push({ merchant: row.merchant, outcome: outStatus === 'drift' ? 'drift' : outStatus === 'cancelled' ? 'gone' : 'failed', id: row.kiwi_variant_id });
         failed++; continue;
       }
       await env.DB.batch([
@@ -653,6 +657,7 @@ export async function flushShopifyOutbox(env, merchant, limit = 10) {
         env.DB.prepare(`UPDATE shopify_connections SET last_sync_ts = ?, last_error = '', updated_ts = ? WHERE merchant = ?`)
           .bind(Date.now(), Date.now(), row.merchant),
       ]);
+      log.push({ merchant: row.merchant, outcome: 'pushed', id: row.kiwi_variant_id });
       processed++;
     } catch (e) {
       const message = small(e && e.message || e, 300);
@@ -665,8 +670,11 @@ export async function flushShopifyOutbox(env, merchant, limit = 10) {
       /* The failure itself could not be written: the row stays 'processing' until
          the five-minute recovery picks it up. Say so instead of hiding it. */
       if (!recorded) unrecorded++;
+      log.push({ merchant: row.merchant, outcome: 'failed', id: row.kiwi_variant_id });
       failed++;
     }
   }
+  /* The history the activity feed reads; after the queue, never part of it. */
+  await logPushes(env, log);
   return unrecorded ? { processed, failed, unrecorded } : { processed, failed };
 }

@@ -468,8 +468,8 @@
     "sha": "b3ca06557a5a22d4"
   },
   "assets/channel-activity.js": {
-    "v": "3",
-    "sha": "f4ecab66cccf2cc9"
+    "v": "5",
+    "sha": "3a5c02c3734830ff"
   },
   "assets/channel-glovo.js": {
     "v": "1",
@@ -480,8 +480,8 @@
     "sha": "5d0ac3b27d347a62"
   },
   "assets/channel-link.js": {
-    "v": "202608272335",
-    "sha": "c0c1302d93f51e16"
+    "v": "202608272336",
+    "sha": "df6177ce11638171"
   },
   "assets/channel-sales.js": {
     "v": "11",

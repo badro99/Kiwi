@@ -17,7 +17,8 @@ export async function enqueueInboundStock(env, merchant, order) {
   await ensure(env.DB);
   const ref = String(order.id || order.name || '').slice(0, 96);
   if (!ref) throw new Error('order-ref-required');
-  const payload = JSON.stringify({ id: ref, created_at: order.created_at, line_items: (order.line_items || []).map(line => ({
+  /* `name` (« #1047 ») is what the merchant knows the order by: the activity feed reads it. */
+  const payload = JSON.stringify({ id: ref, name: String(order.name || '').slice(0, 40), created_at: order.created_at, line_items: (order.line_items || []).map(line => ({
     id: String(line.id || line.variant_id || ''), variant_id: String(line.variant_id || ''), quantity: line.quantity,
   })) });
   await env.DB.prepare(`INSERT INTO shopify_inbound_stock

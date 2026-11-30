@@ -70,7 +70,7 @@ async function health(env, merchant) {
     shaped.lastError = orderIssues[0].code;
     shaped.lastErrorContext = orderIssues[0];
   }
-  return { connection: shaped, orderIssues, mapping, queue, legacyWebhookLinks: legacy, replay, activity: await activity(env.DB, merchant, connection) };
+  return { connection: shaped, orderIssues, mapping, queue, legacyWebhookLinks: legacy, replay, activity: await activity(env.DB, merchant, connection, 30) };
 }
 
 async function catalogue(env, merchant) {

@@ -96,7 +96,9 @@ ok(a.some((x) => key(x) === 'hook:inventory_levels/update::2') && a.some((x) => 
 ok(a.some((x) => key(x) === 'hook:refunds/create::1'), 'a refund received is shown');
 ok(!a.some((x) => x.topic === 'orders/create'), 'order webhooks are not repeated: the order line already says it');
 ok(!JSON.stringify(a).includes('9999'), 'nothing from another store');
-ok(a.length === 8 && a[0].kind === 'sync' && a.at(-1).kind === 'connected', 'eight lines at most, and the last sync and the connection always keep their place', a.map(key));
+ok(a.length === 12 && a[0].kind === 'sync' && a.at(-1).kind === 'connected', 'the route sends every line it has (up to thirty: the card shows the latest and opens the rest), sync first, connection last', a.map(key));
+const eight = await activity(DB, 'atlas-test', { shop_domain: 'atlas-test.myshopify.com', connected_ts: T0, last_sync_ts: T0 + 20 * H }, 8);
+ok(eight.length === 8 && eight[0].kind === 'sync' && eight.at(-1).kind === 'connected', 'with a limit of eight, the last sync and the connection still keep their place', eight.map(key));
 const all = await activity(DB, 'atlas-test', { shop_domain: 'atlas-test.myshopify.com', channel_link_id: linkId, connected_ts: T0, last_sync_ts: T0 + 20 * H }, 20);
 ok(all.some((x) => key(x) === 'order:cancelled:#1044:0'), 'a cancelled order reads as cancelled, not as stock taken');
 const refunds = all.filter((x) => x.topic === 'refunds/create');

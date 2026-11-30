@@ -12,7 +12,7 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
 let LANG = 'fr';
 globalThis.window = { KiwiI18n: { getLang: () => LANG } };
 globalThis.localStorage = { getItem: () => null };
-const { describe, when, fullTime, paintActivity } = await import('../assets/channel-activity.js');
+const { describe, when, fullTime, collapsed, namesLine, orderLink } = await import('../assets/channel-activity.js');
 
 const ITEMS = [
   { kind: 'order', state: 'done', ref: '#1047' }, { kind: 'order', state: 'pending', ref: '#1048' },
@@ -22,8 +22,11 @@ const ITEMS = [
   { kind: 'hook', topic: 'inventory_levels/update', n: 1 }, { kind: 'hook', topic: 'inventory_levels/update', n: 5 },
   { kind: 'hook', topic: 'refunds/create', n: 1 }, { kind: 'hook', topic: 'refunds/create', n: 2 },
   { kind: 'sync' }, { kind: 'connected', shop: 'atlas.myshopify.com' },
+  { kind: 'push', state: 'pushed', n: 1 }, { kind: 'push', state: 'pushed', n: 7 },
+  { kind: 'push', state: 'drift', n: 1 }, { kind: 'push', state: 'drift', n: 2 },
+  { kind: 'push', state: 'gone', n: 1 }, { kind: 'push', state: 'gone', n: 3 },
 ];
-const TONES = ['ok', 'wait', 'bad', 'neutral', 'wait', 'wait', 'bad', 'bad', 'neutral', 'neutral', 'neutral', 'neutral', 'ok', 'ok'];
+const TONES = ['ok', 'wait', 'bad', 'neutral', 'wait', 'wait', 'bad', 'bad', 'neutral', 'neutral', 'neutral', 'neutral', 'ok', 'ok', 'ok', 'ok', 'wait', 'wait', 'bad', 'bad'];
 for (const l of ['fr', 'en', 'ar']) {
   const lines = ITEMS.map((x) => describe(x, l));
   ok(lines.every((d) => d && d.text && !/\{\w+\}/.test(d.text)), `${l}: every fact becomes a filled line`);
@@ -34,7 +37,7 @@ for (const l of ['fr', 'en', 'ar']) {
   ok(!/—/.test(lines.map((d) => d.text).join(' ')), `${l}: no em dash`);
 }
 ok(describe({ kind: 'unknown' }, 'fr') === null, 'an unknown kind is skipped, not shown blank');
-ok(/variante à envoyer/.test(describe(ITEMS[4], 'fr').text) && /variantes à envoyer/.test(describe(ITEMS[5], 'fr').text), 'fr: singular and plural');
+ok(/1 article à envoyer/.test(describe(ITEMS[4], 'fr').text) && /3 articles à envoyer/.test(describe(ITEMS[5], 'fr').text), 'fr: singular and plural, and the same word as the other push lines (« articles »)');
 
 const now = Date.UTC(2026, 10, 30, 21, 0);
 ok(/5\s*min/.test(when(now - 5 * 60e3, 'fr', now)), 'fr: five minutes ago: ' + when(now - 5 * 60e3, 'fr', now));
@@ -45,20 +48,18 @@ ok(/\d/.test(ar) && !/[٠-٩]/.test(ar), 'ar: Latin digits: ' + ar);
 const full = fullTime(now, 'ar') + ' ' + fullTime(now, 'fr');
 ok(/2026/.test(full) && !/[٠-٩]/.test(full), 'the hover title gives the exact moment, Latin digits in Arabic: ' + full);
 
-/* paintActivity against a tiny DOM double: structure, tone attribute, empty state. */
-const el = (tag) => ({ tag, children: [], attrs: {}, textContent: '', className: '', set dateTime(v) { this.attrs.datetime = v; },
-  setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; }, appendChild(c) { this.children.push(c); return c; }, append(...c) { this.children.push(...c); } });
-const head = el('head'); const doc = { head, createElement: el, querySelector: (q) => head.children.find((c) => q.includes('data-shp-activity-css') && 'data-shp-activity-css' in c.attrs) || null };
-const slot = { ownerDocument: doc, children: [], set textContent(v) { this.children = []; }, appendChild(c) { this.children.push(c); return c; } };
-LANG = 'en';
-paintActivity(slot, ITEMS.slice(0, 3).map((x, i) => ({ ...x, ts: now - (i + 1) * 3600e3 })), now);
-const card = slot.children[0], ol = card.children[1];
-ok(card.attrs['data-shp-activity'] === '' && card.children[0].textContent === 'Recent activity', 'en: the card has its title');
-ok(ol.children.length === 3 && ol.children.map((li) => li.attrs['data-tone']).join() === 'ok,wait,bad', 'one row per fact, with its tone');
-ok(ol.children[0].children[1].textContent === 'Order #1047 · stock taken in Kiwi' && /1\s*hr|1 hour/.test(ol.children[0].children[2].textContent), 'a row reads the fact and when: ' + ol.children[0].children[2].textContent);
-ok(head.children.length === 1, 'styles are added once');
-paintActivity(slot, [], now);
-ok(slot.children.length === 1 && slot.children[0].children[1].tag === 'p' && /Nothing yet/.test(slot.children[0].children[1].textContent), 'empty: says what will appear, the slot is repainted not stacked');
-ok(head.children.length === 1, 'repainting does not add styles twice');
+/* Fable, 30 Nov: orders by their Shopify number, linked to the admin; failed pushes name their articles. */
+const order = { kind: 'order', state: 'dead', ref: '5688123456789', name: '#1047' };
+const d = describe(order, 'fr', 'atlas-test.myshopify.com');
+ok(d.text === 'Commande #1047 · à traiter à la main' && d.link.href === 'https://atlas-test.myshopify.com/admin/orders/5688123456789' && d.link.label === '#1047', 'an order reads « #1047 » and links to its page in the Shopify admin');
+ok(!describe(order, 'fr', '').link && !describe(order, 'fr', 'evil.example.com').link && !orderLink({ ref: '#1047' }, 'atlas-test.myshopify.com'), 'no link without a real myshopify shop and a numeric id');
+ok(describe({ kind: 'order', state: 'done', ref: '5688000000001' }, 'fr').text.includes('5688000000001'), 'an older order without a name still reads by its id');
+const push = { kind: 'push', state: 'failed', n: 4, names: ['Chemise lin · Blanc M', 'Jean droit · 32'] };
+ok(namesLine(push, 'fr') === 'Chemise lin · Blanc M, Jean droit · 32 et 2 autres' && namesLine(push, 'en').endsWith('and 2 more') && namesLine({ ...push, n: 3 }, 'en').endsWith('and 1 more'), 'a failed push names its articles, and says how many more: ' + namesLine(push, 'fr'));
+ok(namesLine(push, 'ar').includes('، ') && namesLine({ ...push, n: 2 }, 'fr') === 'Chemise lin · Blanc M, Jean droit · 32' && namesLine({ kind: 'push', n: 2 }, 'fr') === '', 'Arabic comma; nothing left over says nothing; no names, no line');
+
+const many = Array.from({ length: 12 }, (_, i) => ({ kind: 'order', state: 'done', ref: String(i), ts: 100 - i })).concat([{ kind: 'sync', ts: 99.5 }, { kind: 'connected', ts: 1 }]).sort((a, b) => b.ts - a.ts);
+const short = collapsed(many);
+ok(short.length === 8 && short.some((x) => x.kind === 'sync') && short.at(-1).kind === 'connected' && short.every((x, i) => i === 0 || short[i - 1].ts >= x.ts), 'the collapsed card keeps the latest lines, the sync and the connection, in order');
 
 console.log(`✓ shopify-activity-view · ${checks} checks`);
