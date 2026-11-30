@@ -2115,6 +2115,8 @@
         drawer({ title: authored.title, subtitle: authored.subtitle, width: 540, body: authored.body, foot: authored.foot });
         return;
       }
+      /* Un vrai commerce : le détail calculé sur ses ventes (assets/kpi-drill.js). */
+      if (real) { const live = handlers['kpi-drill'] && handlers['kpi-drill'](el, arg); if (live) return live; }
       // Generic detail view for personalised / derived KPIs — reads the
       // clicked tile\'s live value + delta so it\'s never an empty drawer.
       const label = el?.querySelector('.l span, .l, .lbl')?.textContent?.trim() || 'Indicateur';

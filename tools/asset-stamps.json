@@ -1064,8 +1064,8 @@
     "sha": "31e7ad6dc99f9d6e"
   },
   "assets/interactive/handlers.js": {
-    "v": "20",
-    "sha": "764b67ef34e6092f"
+    "v": "21",
+    "sha": "46094fbd6d02d915"
   },
   "assets/interactive/helpers.js": {
     "v": "3",
@@ -1382,6 +1382,10 @@
   "assets/kiwi-select.js": {
     "v": "4",
     "sha": "0c4de41ad1b5b1b6"
+  },
+  "assets/kpi-drill.js": {
+    "v": "1",
+    "sha": "bbc2d40b9152d371"
   },
   "assets/kpi-picker.js": {
     "v": "3",
@@ -1824,8 +1828,8 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "172",
-    "sha": "cc02f2f0a8a9c281"
+    "v": "173",
+    "sha": "8cc2250b73c2f794"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "450",

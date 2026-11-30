@@ -54,6 +54,7 @@
     reservationsDeposit: { dependencies: [], scripts: ['assets/reservations-deposit.js?v=6'] },
     kitchenLive: { dependencies: [], scripts: ['assets/kitchen-live.js?v=2'] },
     dayShare: { dependencies: [], scripts: ['assets/day-report-share.js?v=1'] },
+    kpiDrill: { dependencies: [], scripts: ['assets/kpi-drill.js?v=1'] },
   });
   const pending = new Map(), scripts = new Map(), ready = new Set();
   function script(url, module) {
@@ -89,7 +90,7 @@
      first waits for it, then plays again (lock-till.js takes it from there,
      or leaves the plain link on the demo). */
   if (document.querySelector?.('.kiwi-lock-caisse')) load('lock').catch(() => {});
-  window.addEventListener('load', () => { load('tillNewcomers').catch(() => {}); load('goto').catch(() => {}); load('kitchenLive').catch(() => {}); load('dayShare').catch(() => {}); load('reservationsDeposit').catch(() => {}); }, { once: true });
+  window.addEventListener('load', () => { load('tillNewcomers').catch(() => {}); load('goto').catch(() => {}); load('kitchenLive').catch(() => {}); load('dayShare').catch(() => {}); load('kpiDrill').catch(() => {}); load('reservationsDeposit').catch(() => {}); }, { once: true });
   window.addEventListener('click', event => {
     if (ready.has('lock')) return;
     const a = event.target.closest?.('.kiwi-lock-caisse');
