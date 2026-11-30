@@ -55,8 +55,11 @@ function paintNotices() {
     if (legacy.length) {
       // A document the server set aside says which one and why, so the owner can redo it (importSkip, stored by actImportLegacy).
       // Every reason depends on the document alone: when all are held, no button offers a retry that can only fail again.
-      const held = legacy.filter((d) => d.importSkip), why = (d) => tpl({'unsupported-tax-rate': t.whyRate, 'too-many-lines': t.whyMany, 'invalid-lines': t.whyLines, 'no-lines': t.whyEmpty}[d.importSkip] || t.whyOther, {r: String(d.taxRate ?? '')});
-      const all = held.length === legacy.length, list = held.length ? `<div class="inv-legacy-held" data-inv-legacy-why><p class="inv-legacy-held-h">${esc(tpl(t.legacyHeld, {n: held.length}))}</p><ul>${held.map((d) => `<li><span class="inv-legacy-ref">${esc(String(d.id).trim())}</span><span class="inv-legacy-who">${esc(String(d.customer || ''))}</span><span class="inv-legacy-reason">${esc(why(d))}</span></li>`).join('')}</ul></div>` : '';
+      // Each held row carries its own way out (heldAct): redo it in the composer, send it again at an accepted VAT rate, or delete the device copy.
+      const held = legacy.filter((d) => d.importSkip), bad = (d) => heldLine(d), why = (d) => bad(d) ? tpl(t.whyLineAt, {n: bad(d).n, d: bad(d).d, f: bad(d).f === 'qty' ? t.fieldQty : t.fieldPrice}) : tpl({'unsupported-tax-rate': t.whyRate, 'too-many-lines': t.whyMany, 'invalid-lines': t.whyLines, 'no-lines': t.whyEmpty}[d.importSkip] || t.whyOther, {r: String(d.taxRate ?? '')});
+      const rate = (d) => d.importSkip === 'unsupported-tax-rate' ? `<label class="inv-legacy-rate"><select data-inv-held-rate aria-label="${esc(t.heldRateLabel)}">${[20, 14, 10, 7, 0].map((r) => `<option value="${r}">${r} %</option>`).join('')}</select><button class="inv-btn small" type="button" data-activation=write data-inv-act="held-rate">${esc(t.heldRateBtn)}</button></label>` : '';
+      const acts = (d) => `<span class="inv-legacy-acts">${rate(d)}<button class="inv-btn small" type="button" data-inv-act="held-redo">${esc(t.heldRedo)}</button><button class="inv-btn small danger" type="button" data-inv-act="held-del">${esc(t.heldDelete)}</button></span>`;
+      const all = held.length === legacy.length, list = held.length ? `<div class="inv-legacy-held" data-inv-legacy-why><div class="inv-legacy-held-top"><p class="inv-legacy-held-h">${esc(tpl(t.legacyHeld, {n: held.length}))}</p><button class="inv-btn small" type="button" data-inv-act="held-csv">${esc(t.heldCsv)}</button></div><ul>${held.map((d) => `<li data-held="${esc(heldRef(d))}"><span class="inv-legacy-ref">${esc(String(d.id).trim())}</span><span class="inv-legacy-who">${esc(String(d.customer || ''))}</span><span class="inv-legacy-reason">${esc(why(d))}</span>${acts(d)}</li>`).join('')}</ul></div>` : '';
       parts.push(`<div class="inv-banner${held.length ? ' has-held' : ''}" data-inv-legacy><div class="inv-banner-copy"><strong>${esc(legacy.length === 1 ? t.legacyOne : tpl(t.legacyBanner, {n: legacy.length}))}</strong><span>${esc(all ? t.legacyFix : t.legacyHint)}</span></div>${all ? '' : `<button data-activation=write class="inv-btn small primary" type="button" data-inv-act="import-legacy">${esc(t.legacyImport)}</button>`}${list}</div>`);
     }
     if (authBlocked) parts.push(`<div class="inv-banner warn" role="status" data-inv-auth>${esc(t.authError)}</div>`);
@@ -222,3 +225,68 @@ return exportCsv.apply(self, args);
 }
 
 const filterExportRows = visibleRows;
+
+/* ── Held device invoices (note Fable du 30 nov. 2026) ───────────────────────
+ * The server keeps a refused device invoice aside with its reason (paintNotices
+ * lists it). Each one can now be redone in the composer, imported again at an
+ * accepted VAT rate, exported with the others, or deleted from the device.
+ * Keyed as the server keys it (control characters, spaces, 40 characters). */
+const HELD_LINES = 200;
+export function heldRef(d) { return String(d?.id ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, 40); }
+const finite = (v) => v !== '' && v != null && Number.isFinite(Number(v));
+/** The line the server could not read: its own answer (importLine, importField), else the first line with a price or quantity that is not a number at or above 0. */
+export function heldLine(d) {
+  if (!d || d.importSkip !== 'invalid-lines') return null;
+  const items = Array.isArray(d.items) ? d.items : [];
+  let n = Number(d.importLine) || 0, f = d.importField === 'qty' ? 'qty' : 'price';
+  if (!n) {
+    const i = items.findIndex((it) => it && typeof it === 'object' && (it.description || Number(it.price) > 0) && (!(finite(it.price) && Number(it.price) >= 0) || !(finite(it.qty) && Number(it.qty) >= 0)));
+    if (i < 0) return null;
+    n = i + 1; f = finite(items[i].price) && Number(items[i].price) >= 0 ? 'qty' : 'price';
+  }
+  return {n, f, d: String(items[n - 1]?.description || '·').replace(/\s+/g, ' ').trim().slice(0, 40) || '·'};
+}
+/** Removes one held invoice from the device copy, by its server key. */
+export function heldDrop({legacyDocs, lsSet, lsDel, venueId}, self, [ref]) {
+  const key = 'kiwi:invoices:v1:' + venueId(), rest = legacyDocs().filter((d) => heldRef(d) !== ref);
+  if (rest.length) lsSet(key, JSON.stringify(rest)); else lsDel(key);
+  return rest;
+}
+export function heldAct({T, esc, tpl, toast, today, overlay, legacyDocs, lsSet, lsDel, venueId, paintNotices, renderComposer, actImportLegacy, csvMoney}, el, [a]) {
+  const t = T(), docs = legacyDocs(), row = el.closest('[data-held]'), ref = row?.dataset.held, doc = docs.find((d) => heldRef(d) === ref);
+  if (a === 'held-csv') {
+    const rows = docs.filter((d) => d.importSkip).map((d) => {
+      const items = Array.isArray(d.items) ? d.items : [], line = heldLine(d);
+      const ht = items.reduce((s, it) => s + (finite(it?.price) && finite(it?.qty) ? Math.round(Number(it.price) * 100 * Number(it.qty)) : 0), 0);
+      const reason = line ? tpl(t.whyLineAt, {n: line.n, d: line.d, f: line.f === 'qty' ? t.fieldQty : t.fieldPrice}) : tpl({'unsupported-tax-rate': t.whyRate, 'too-many-lines': t.whyMany, 'invalid-lines': t.whyLines, 'no-lines': t.whyEmpty}[d.importSkip] || t.whyOther, {r: String(d.taxRate ?? '')});
+      return [heldRef(d), d.customer || '', reason, items.length, d.taxRate ?? '', csvMoney(ht)];
+    });
+    const cell = (v) => { let x = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
+    const csv = '\ufeff' + [[t.colNo, t.colCustomer, t.heldColReason, t.heldColLines, t.heldColRate, t.heldColHT]].concat(rows).map((r) => r.map(cell).join(';')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'})), link = document.createElement('a');
+    link.href = url; link.download = 'kiwi-factures-a-refaire-' + today() + '.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast(t.exported);
+    return csv;
+  }
+  if (!doc) return;
+  if (a === 'held-redo') {
+    const items = (Array.isArray(doc.items) ? doc.items : []).filter((it) => it && typeof it === 'object' && (it.description || Number(it.price) > 0)), contact = String(doc.contact || '').trim(), line = heldLine(doc);
+    const lines = items.slice(0, HELD_LINES).map((it) => ({description: String(it.description || '').slice(0, 300), qty: finite(it.qty) && Number(it.qty) >= 0 ? Number(it.qty) : 1, unitHT: finite(it.price) && Number(it.price) >= 0 ? Math.round(Number(it.price) * 100) : 0, discountPct: 0, vatRate: [20, 14, 10, 7, 0].includes(Number(doc.taxRate)) ? Number(doc.taxRate) : 20}));
+    renderComposer({type: 'invoice', status: 'draft', held: ref, customer: {name: String(doc.customer || '').slice(0, 120), email: contact.includes('@') ? contact : '', phone: contact && !contact.includes('@') ? contact.slice(0, 30) : ''}, lines, issueDate: today(), note: String(doc.note || '').slice(0, 1000)}, 'invoice');
+    toast([tpl(t.heldRedone, {ref}), line ? tpl(t.heldCheck, {n: line.n}) : '', items.length > HELD_LINES ? tpl(t.heldFirst, {n: HELD_LINES}) : ''].filter(Boolean).join(' '));
+    return;
+  }
+  if (a === 'held-rate') {
+    const rate = Number(row.querySelector('[data-inv-held-rate]')?.value);
+    if (![20, 14, 10, 7, 0].includes(rate)) return;
+    el.disabled = true; el.setAttribute('aria-busy', 'true');
+    return Promise.resolve(actImportLegacy([{...doc, taxRate: rate, importSkip: undefined}])).finally(() => { el.disabled = false; el.removeAttribute('aria-busy'); });
+  }
+  if (a === 'held-del') {
+    const box = row.querySelector('.inv-legacy-acts');
+    box.innerHTML = `<span class="inv-legacy-ask" role="alert">${esc(tpl(t.heldDeleteAsk, {ref}))}</span><button class="inv-btn small danger" type="button" data-inv-act="held-del-yes">${esc(t.heldDelete)}</button><button class="inv-btn small" type="button" data-inv-act="held-del-no">${esc(t.heldKeep)}</button>`;
+    box.querySelector('[data-inv-act="held-del-no"]')?.focus();
+    return;
+  }
+  if (a === 'held-del-no') return paintNotices();
+  if (a === 'held-del-yes') { heldDrop({legacyDocs, lsSet, lsDel, venueId}, null, [ref]); toast(tpl(t.heldDeleted, {ref})); return paintNotices(); }
+}

@@ -429,6 +429,9 @@ console.log('■ Import · les factures gardées sur l’appareil');
   r = await c.post({ action: 'import-legacy', docs: [{ id: 9301, customer: 'X', taxRate: 12, items: rows(1) }, { id: 9302, customer: 'X', taxRate: 14, items: rows(1) }, { id: 9303, customer: 'X', items: rows(1) }] });
   ok('taux 12 % (ni 10 ni 14) : écarté « unsupported-tax-rate », jamais arrondi', r.json.skipped.some((s) => s.legacyRef === '#9301' && s.reason === 'unsupported-tax-rate') && !db.prepare("SELECT 1 FROM invoice_docs WHERE legacy_ref = '#9301'").get());
   ok('…14 % supporté garde 14, taux absent garde 20', JSON.parse(db.prepare("SELECT lines FROM invoice_docs WHERE legacy_ref = '#9302'").get().lines)[0].vatRate === 14 && JSON.parse(db.prepare("SELECT lines FROM invoice_docs WHERE legacy_ref = '#9303'").get().lines)[0].vatRate === 20);
+  // Une ligne illisible est nommée : son rang (1 = première) et le champ, pour que l'écran dise laquelle corriger (note Fable du 30 nov. 2026).
+  r = await c.post({ action: 'import-legacy', docs: [{ id: 9401, customer: 'X', items: [{ description: 'Tapis', qty: 1, price: 10 }, { description: 'Coussin', qty: 2, price: 'abc' }] }, { id: 9402, customer: 'X', items: [{ description: 'A', qty: -1, price: 5 }] }] });
+  ok('ligne illisible : rang et champ renvoyés (2 · prix, 1 · quantité)', r.json.skipped.some((s) => s.legacyRef === '#9401' && s.reason === 'invalid-lines' && s.line === 2 && s.field === 'price') && r.json.skipped.some((s) => s.legacyRef === '#9402' && s.line === 1 && s.field === 'qty'), JSON.stringify(r.json.skipped));
   const many = Array.from({ length: 501 }, (_, i) => ({ id: 5000 + i, customer: 'X', items: [{ description: 'a', qty: 1, price: 1 }] }));
   r = await c.post({ action: 'import-legacy', docs: many });
   ok('au plus 500 documents par appel', r.status === 400 && r.json.error === 'invalid-docs');

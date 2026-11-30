@@ -28,14 +28,14 @@ function legacyDoc(raw, today) {
   // Au-delà du plafond, tronquer changerait le total sans que rien ne le dise.
   if (items.length > MAX_LINES) return { ref, skip: 'too-many-lines' };
   const lines = [];
-  for (const it of items) {
+  for (const [i, it] of items.entries()) {
     if (!it || typeof it !== 'object') continue;
     const price = Number(it.price);
     const qty = Number(it.qty);
     const description = str(it.description, 300);
     if (!description && !(price > 0)) continue;
-    if (!Number.isFinite(price) || price < 0 || price * 100 > MAX_UNIT_CENTS) return { ref, skip: 'invalid-lines' };
-    if (!Number.isFinite(qty) || qty < 0 || qty > MAX_QTY) return { ref, skip: 'invalid-lines' };
+    if (!Number.isFinite(price) || price < 0 || price * 100 > MAX_UNIT_CENTS) return { ref, skip: 'invalid-lines', line: i + 1, field: 'price' };
+    if (!Number.isFinite(qty) || qty < 0 || qty > MAX_QTY) return { ref, skip: 'invalid-lines', line: i + 1, field: 'qty' };
     // Les prix de l'ancienne version sont HT : c'est ce qu'on garde.
     lines.push({ description: description || 'Article', qty: Math.round(qty * 1000) / 1000, unitHT: Math.round(price * 100), discountPct: 0, vatRate: rate });
   }
@@ -73,7 +73,8 @@ async function importLegacy(ctx, body) {
   const queue = [];
   for (const raw of body.docs) {
     const doc = legacyDoc(raw, today);
-    if (doc.skip) { skipped.push({ legacyRef: doc.ref || null, reason: doc.skip }); continue; }
+    // A refused line is named (rank from 1, field) so the screen can say which one to fix.
+    if (doc.skip) { skipped.push({ legacyRef: doc.ref || null, reason: doc.skip, ...(doc.line ? { line: doc.line, field: doc.field } : {}) }); continue; }
     if (known.has(doc.ref)) { skipped.push({ legacyRef: doc.ref, reason: 'already-imported' }); continue; }
     known.add(doc.ref); // le même numéro deux fois dans l'appel ne passe qu'une fois
     queue.push(draftRow(ctx, doc.fields));

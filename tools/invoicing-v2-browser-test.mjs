@@ -202,14 +202,15 @@ function fakeServer() {
     if (a === 'duplicate') { const c = mk(d.type, { customer: d.customer, lines: d.lines }); c.totals = totals(c.lines); st.docs.push(c); return { status: 200, body: { ok: true, doc: full(c) } }; }
     if (a === 'delete-draft') { st.docs.splice(st.docs.indexOf(d), 1); return { status: 200, body: { ok: true } }; }
     if (a === 'import-legacy') {
-      let imported = 0;
+      let imported = 0; const skipped = [];
       for (const l of body.docs) {
         if (st.docs.some((x) => x.legacy_ref === '#' + l.id)) continue;
+        if (l.taxRate != null && ![0, 7, 10, 14, 20].includes(Number(l.taxRate))) { skipped.push({ legacyRef: '#' + l.id, reason: 'unsupported-tax-rate' }); continue; }
         const inv = mk('invoice', { legacy_ref: '#' + l.id, customer: { name: l.customer, address: '', ice: '', if: '', email: '', phone: l.contact || '', clientId: '' }, issue_date: l.issueDate, due_date: l.dueDate,
           lines: l.items.map((it) => ({ description: it.description, qty: it.qty, unitHT: Math.round(it.price * 100), discountPct: 0, vatRate: l.taxRate })) });
         inv.totals = totals(inv.lines); st.docs.push(inv); imported++;
       }
-      return { status: 200, body: { ok: true, imported } };
+      return { status: 200, body: { ok: true, imported, skipped } };
     }
     return err(400, 'invalid-action');
   }
@@ -337,6 +338,35 @@ try {
     check((await page.$$('[data-inv-table] tbody tr')).length === 2, 'elles arrivent en brouillons (filtre Brouillons : 2 lignes)');
     check(/Brouillon/.test(await text(page, '[data-inv-table] tbody tr:first-child .inv-no')), 'un brouillon n’a pas de numéro');
     await click(page, '[data-inv-act="filter"][data-v="all"]');
+
+    /* Factures retenues par le serveur (note Fable du 30 nov. 2026) : chaque ligne a sa sortie. */
+    tr.step('held invoices: name the line, send at an accepted rate, delete, redo');
+    const heldKey = 'kiwi:invoices:v1:' + venue;
+    await page.evaluate((key) => localStorage.setItem(key, JSON.stringify([
+      { id: 'H-1', customer: 'Dar Lina', items: [{ description: 'Tapis', qty: 1, price: 10 }, { description: 'Coussin', qty: 2, price: 'abc' }], importSkip: 'invalid-lines', importLine: 2, importField: 'price' },
+      { id: 'H-2', customer: 'Atlas SARL', taxRate: 13, items: [{ description: 'Salle', qty: 1, price: 300 }], importSkip: 'unsupported-tax-rate' },
+      { id: 'H-3', customer: 'Sans lignes', items: [], importSkip: 'no-lines' },
+    ])), heldKey);
+    await click(page, '[data-inv-act="close"]'); await openInvoicing(page);
+    check((await text(page, '[data-held="H-1"]')).includes('ligne 2 « Coussin » : prix illisible'), 'la ligne illisible est nommée');
+    await page.select('[data-held="H-2"] [data-inv-held-rate]', '14');
+    await click(page, '[data-held="H-2"] [data-inv-act="held-rate"]');
+    await page.waitForFunction(() => !document.querySelector('[data-held="H-2"]'), { timeout: 6000 });
+    check(fake.st.docs.some((d) => d.legacy_ref === '#H-2' && d.lines[0].vatRate === 14), '« Importer à ce taux » envoie H-2 à 14 % et la ligne disparaît');
+    await click(page, '[data-held="H-3"] [data-inv-act="held-del"]');
+    check(/Supprimer H-3 de cet appareil/.test(await text(page, '[data-held="H-3"]')) && await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).length === 2, heldKey), '« Supprimer » demande d’abord, rien ne part encore');
+    await click(page, '[data-held="H-3"] [data-inv-act="held-del-yes"]');
+    await page.waitForFunction(() => !document.querySelector('[data-held="H-3"]'), { timeout: 6000 });
+    check(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).map((d) => d.id).join() === 'H-1', heldKey), 'confirmé : seule H-3 quitte l’appareil');
+    await click(page, '[data-held="H-1"] [data-inv-act="held-redo"]');
+    await page.waitForSelector('[data-inv-compose]:not([hidden]) [data-f="name"]', { visible: true });
+    check(await page.$eval('[data-f="name"]', (n) => n.value) === 'Dar Lina' && (await page.$$('[data-inv-compose] .inv-line-row')).length === 2 && await page.$$eval('[data-inv-compose] [data-l="desc"]', (n) => n[1].value) === 'Coussin', '« Refaire » ouvre une nouvelle facture avec le client et les deux lignes');
+    check(/ligne 2/.test(await toastText(page)), 'le message dit quelle ligne corriger');
+    await page.$$eval('[data-inv-compose] [data-l="unit"]', (n) => { n[1].value = '25'; n[1].dispatchEvent(new Event('input', { bubbles: true })); });
+    await click(page, '[data-inv-act="save-draft"]');
+    await page.waitForFunction((key) => localStorage.getItem(key) === null, { timeout: 6000 }, heldKey);
+    check(fake.st.docs.some((d) => d.customer && d.customer.name === 'Dar Lina' && d.status === 'draft'), 'enregistrée en brouillon, la copie de l’appareil est retirée');
+    await click(page, '[data-inv-act="back"]'); await sleep(300);
 
     /* Nouvelle facture */
     tr.step('compose an invoice');

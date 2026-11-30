@@ -1088,20 +1088,20 @@
     "sha": "be3aa5eefc4fe434"
   },
   "assets/invoicing.css": {
-    "v": "21",
-    "sha": "c7febcfd87697fb2"
+    "v": "22",
+    "sha": "fffffefb070948c9"
   },
   "assets/invoicing.js": {
-    "v": "72",
-    "sha": "07f8e47e592a3a49"
+    "v": "73",
+    "sha": "c927f4400b974baa"
   },
   "assets/invoicing/composer.js": {
     "v": "11",
     "sha": "91d1ae34ba6dd677"
   },
   "assets/invoicing/history.js": {
-    "v": "15",
-    "sha": "4e8b6760e5b9d9b7"
+    "v": "16",
+    "sha": "46945cef3d26f332"
   },
   "assets/invoicing/print.js": {
     "v": "9",

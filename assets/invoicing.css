@@ -423,14 +423,23 @@ html[data-theme="dark"] .inv-overlay {
 .inv-legacy-held { flex: 1 1 100%; overflow: hidden; border: 1px solid var(--inv-line); border-radius: 12px; background: var(--inv-paper); }
 .inv-legacy-held-h { margin: 0; padding: 10px 16px; border-bottom: 1px solid var(--inv-line); color: var(--inv-muted); font-size: 11px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
 .inv-legacy-held ul { margin: 0; padding: 0; list-style: none; }
-.inv-legacy-held li { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 16rem) minmax(0, 1fr); gap: 24px; align-items: baseline; padding: 13px 16px; }
+.inv-legacy-held li { display: grid; grid-template-columns: minmax(80px, max-content) minmax(0, 13rem) minmax(0, 1fr) max-content; gap: 20px; align-items: center; padding: 12px 16px; }
+.inv-legacy-held-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 10px 6px 16px; border-bottom: 1px solid var(--inv-line); }
+.inv-legacy-held-top .inv-legacy-held-h { padding: 4px 0; border-bottom: 0; }
+.inv-legacy-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.inv-legacy-rate { display: inline-flex; align-items: center; gap: 6px; }
+/* The rate picker is painted by kiwi-select.js: its wrapper and trigger take the small button size of the row. */
+.inv-legacy-rate .kiwi-select { flex: 0 0 auto; width: auto; min-width: 84px; }
+.inv-legacy-rate .kiwi-select-trigger { min-height: 32px; padding: 4px 8px 4px 12px; border-radius: 9px; font-size: 12px; font-variant-numeric: tabular-nums; gap: 6px; }
+.inv-legacy-acts .inv-btn { white-space: nowrap; }
+.inv-legacy-ask { color: #8f2f23; font-size: 12.5px; font-weight: 600; }
 .inv-legacy-held li + li { border-top: 1px solid var(--inv-line); }
 .inv-legacy-ref { color: var(--inv-muted); font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .inv-legacy-who { overflow: hidden; color: var(--ink, #0d1512); font-size: 13.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .inv-legacy-reason { display: flex; gap: 8px; align-items: baseline; color: #8f2f23; font-size: 12.5px; line-height: 1.45; }
 .inv-legacy-reason::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #b43b2c; transform: translateY(-1px); }
 .inv-overlay[dir="rtl"] .inv-legacy-held-h { letter-spacing: 0; }
-html[data-theme="dark"] .inv-legacy-reason { color: #f0a89e; }
+html[data-theme="dark"] .inv-legacy-reason, html[data-theme="dark"] .inv-legacy-ask { color: #f0a89e; }
 .inv-banner.warn { justify-content: flex-start; border-color: color-mix(in srgb, #b43b2c 28%, var(--inv-line)); background: color-mix(in srgb, #b43b2c 6%, var(--inv-paper)); color: #8f2f23; }
 .inv-banner.warn[data-inv-seller-ice] { justify-content: space-between; font-weight: 600; }
 .inv-banner.warn[data-inv-seller-ice] .inv-btn { flex: none; }
@@ -485,6 +494,10 @@ html[data-theme="dark"] .inv-legacy-reason { color: #f0a89e; }
 .inv-overlay[dir="rtl"] .inv-stat-value small { margin-left: 0; margin-right: 3px; }
 .inv-overlay[dir="rtl"] .inv-preview.is-draft .inv-watermark { transform: rotate(16deg); }
 
+@media (max-width: 1100px) {
+  .inv-legacy-held li { grid-template-columns: minmax(80px, max-content) minmax(0, 13rem) minmax(0, 1fr); row-gap: 10px; }
+  .inv-legacy-acts { grid-column: 1 / -1; justify-content: flex-start; }
+}
 @media (max-width: 620px) {
   .inv-tabs { padding-inline: 10px; }
   .inv-overlay button, .inv-overlay .inv-btn.small, .inv-overlay input, .inv-overlay select, .inv-overlay .inv-line-row input, .inv-overlay .inv-line-row select { min-height: 44px; min-width: 44px; }
@@ -492,7 +505,9 @@ html[data-theme="dark"] .inv-legacy-reason { color: #f0a89e; }
   .inv-banner { flex-direction: column; align-items: stretch; }
   .inv-banner.has-held { padding: 14px; }
   .inv-banner.has-held .inv-banner-copy { flex: none; }
-  .inv-legacy-held li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who ref" "reason reason"; gap: 4px 12px; padding: 12px 14px; }
+  .inv-legacy-held li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who ref" "reason reason" "acts acts"; gap: 4px 12px; padding: 12px 14px; }
+  .inv-legacy-acts { grid-area: acts; justify-content: flex-start; margin-top: 8px; } .inv-legacy-ask { flex: 1 1 100%; }
+  .inv-legacy-rate { flex: 1 1 100%; } .inv-legacy-rate .kiwi-select-trigger { min-height: 44px; } .inv-legacy-rate .inv-btn { flex: 1; }
   .inv-legacy-who { grid-area: who; }
   .inv-legacy-ref { grid-area: ref; }
   .inv-legacy-reason { grid-area: reason; }
