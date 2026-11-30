@@ -23,7 +23,7 @@ assert.ok(a > 0 && b > a, 'actImportLegacy is found');
 const body = src.slice(a, b);
 const dict = (lang) => {
   const i = src.indexOf(`legacyDone: '`, lang === 'fr' ? 0 : lang === 'en' ? src.indexOf("legacyDone: '{n} invoices") - 1 : src.indexOf("legacyDone: 'تم"));
-  const line = src.slice(i, src.indexOf('\n', i));
+  const line = src.slice(src.lastIndexOf('legacyBanner:', i), src.indexOf('\n', i)); // the three lines of the device-import strings
   return Object.fromEntries([...line.matchAll(/(\w+): '([^']*)'/g)].map((m) => [m[1], m[2]]));
 };
 
@@ -62,4 +62,26 @@ for (const lang of ['en', 'ar']) {
   r = await run(lang, docs, reply);
   ok(r.toast.includes('·') && !/factures|appareil/.test(r.toast), `${lang}: the kept count is said in ${lang}: ${r.toast}`);
 }
+// Chaque facture restée dit pourquoi (note Fable : « aucune raison par document »).
+r = await run('fr', docs, reply);
+ok(r.left[0].importSkip === 'unsupported-tax-rate' && r.left[1].importSkip === 'invalid-lines', 'each kept document carries the reason the server gave');
+const history = await import('../assets/invoicing/history.js');
+const paint = (lang, legacy) => {
+  const box = { innerHTML: '' };
+  history.paintNotices({ T: () => dict(lang), authBlocked: false, offline: false, esc: (v) => String(v).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';'),
+    legacyDocs: () => legacy, overlay: { querySelector: () => box }, tpl: (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]) }, null, []);
+  return box.innerHTML;
+};
+const held = [{ id: 'F-12', customer: 'Atlas SARL', taxRate: 13, items: [{}], importSkip: 'unsupported-tax-rate' }, { id: 'F-13', items: [{}], importSkip: 'too-many-lines' },
+  { id: 'F-14', items: [{}], importSkip: 'invalid-lines' }, { id: 'F-15', items: [], importSkip: 'no-lines' }, { id: 'F-16', items: [{}], importSkip: 'missing-id' }];
+for (const lang of ['fr', 'en', 'ar']) {
+  const t = dict(lang), html = paint(lang, held);
+  ok(/data-inv-legacy-why/.test(html) && (html.match(/<li>/g) || []).length === 5, `${lang}: one line per document set aside`);
+  ok(html.includes('F-12 · Atlas SARL') && html.includes('13') && html.includes(t.whyRate.split('{r}')[0].trim()), `${lang}: the VAT line names the invoice, the customer and the rate refused`);
+  for (const k of ['whyMany', 'whyLines', 'whyEmpty', 'whyOther', 'legacyFix']) ok(t[k] && html.includes(t[k].replace(/&/g, '&#38;')), `${lang}: ${k} is said`);
+  ok(!html.includes(t.legacyHint), `${lang}: when every document is held, the hint says to redo them, not to import`);
+}
+const mixed = paint('fr', [held[0], { id: 'F-20', items: [{}] }]);
+ok(mixed.includes(dict('fr').legacyHint) && (mixed.match(/<li>/g) || []).length === 1, 'fr: a fresh document keeps the import hint, and only the held one is listed');
+ok(!/data-inv-legacy-why/.test(paint('fr', [{ id: 'F-20', items: [{}] }])), 'fr: nothing held, no list');
 console.log(`✓ invoice-legacy-kept · ${checks} checks`);

@@ -415,6 +415,9 @@ html[data-theme="dark"] .inv-overlay {
 }
 .inv-banner-copy { display: grid; gap: 3px; min-width: 0; }
 .inv-banner-copy span { color: var(--inv-muted); font-size: 11.5px; }
+.inv-legacy-why { display: grid; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.inv-legacy-why li { display: grid; gap: 1px; padding: 7px 10px; border: 1px solid var(--inv-line); border-radius: 10px; background: var(--inv-paper); }
+.inv-legacy-why li strong { font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }
 .inv-banner.warn { justify-content: flex-start; border-color: color-mix(in srgb, #b43b2c 28%, var(--inv-line)); background: color-mix(in srgb, #b43b2c 6%, var(--inv-paper)); color: #8f2f23; }
 .inv-banner.warn[data-inv-seller-ice] { justify-content: space-between; font-weight: 600; }
 .inv-banner.warn[data-inv-seller-ice] .inv-btn { flex: none; }

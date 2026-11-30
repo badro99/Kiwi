@@ -53,7 +53,10 @@ function paintNotices() {
     const t = T(), parts = [];
     const legacy = legacyDocs();
     if (legacy.length) {
-      parts.push(`<div class="inv-banner" data-inv-legacy><div class="inv-banner-copy"><strong>${esc(legacy.length === 1 ? t.legacyOne : tpl(t.legacyBanner, {n: legacy.length}))}</strong><span>${esc(t.legacyHint)}</span></div><button data-activation=write class="inv-btn small primary" type="button" data-inv-act="import-legacy">${esc(t.legacyImport)}</button></div>`);
+      // A document the server set aside says which one and why, so the owner can redo it (importSkip, stored by actImportLegacy).
+      const held = legacy.filter((d) => d.importSkip), why = (d) => tpl({'unsupported-tax-rate': t.whyRate, 'too-many-lines': t.whyMany, 'invalid-lines': t.whyLines, 'no-lines': t.whyEmpty}[d.importSkip] || t.whyOther, {r: String(d.taxRate ?? '')});
+      const list = held.length ? `<ul class="inv-legacy-why" data-inv-legacy-why>${held.map((d) => `<li><strong>${esc(String(d.id).trim())}${d.customer ? ' · ' + esc(String(d.customer)) : ''}</strong><span>${esc(why(d))}</span></li>`).join('')}</ul>` : '';
+      parts.push(`<div class="inv-banner" data-inv-legacy><div class="inv-banner-copy"><strong>${esc(legacy.length === 1 ? t.legacyOne : tpl(t.legacyBanner, {n: legacy.length}))}</strong><span>${esc(held.length === legacy.length ? t.legacyFix : t.legacyHint)}</span>${list}</div><button data-activation=write class="inv-btn small primary" type="button" data-inv-act="import-legacy">${esc(t.legacyImport)}</button></div>`);
     }
     if (authBlocked) parts.push(`<div class="inv-banner warn" role="status" data-inv-auth>${esc(t.authError)}</div>`);
     else if (offline) parts.push(`<div class="inv-banner warn" role="status" data-inv-offline>${esc(t.offline)}</div>`);
