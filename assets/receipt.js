@@ -785,7 +785,7 @@
     var o = { name: str(c.name, 60), phone: str(c.phone, 30), owed: num(c.owed) > 0 ? Math.round(num(c.owed) * 100) / 100 : 0 };   /* owed : tout ce que la cliente doit (boutique, maison), sous son nom */
     if (cfg.show.loyalty && (c.points != null || c.loyalty)) {
       o.loyalty = c.loyalty ? str(c.loyalty, 60) : null;
-      if (c.points != null) o.points = Math.round(num(c.points));
+      if (c.points != null) { o.points = Math.round(num(c.points)); if (num(c.earned) > 0) o.earned = Math.round(num(c.earned)); if (c.toGo != null && num(c.toGo) >= 0) o.toGo = Math.round(num(c.toGo)); }   /* ce ticket, et le reste jusqu'à la récompense */
     }
     return o;
   }
@@ -817,9 +817,9 @@
 
   /* ═══════════════════ les mots ═══════════════════ */
   var DICT = {
-    fr: { __lang: 'fr', follow: 'Suivez-nous', pager: 'BIPEUR', article: 'Article', receipt: 'REÇU', refund: 'REMBOURSEMENT', no: 'N°', date: 'Date', time: 'Heure', cashier: 'Caissier', terminal: 'Terminal', client: 'Client', owed: 'Total dû', points: 'Points', subtotal: 'Sous-total', discount: 'Remise', promo: 'Promotion', saved: 'Vous avez économisé', ht: 'Total HT', vat: 'TVA', total: 'TOTAL', totalRefund: 'TOTAL REMBOURSÉ', tip: 'Pourboire', paid: 'Payé', received: 'Reçu', change: 'Rendu', origin: 'Ticket d’origine', reason: 'Motif', thanks: 'Merci de votre visite', copy: 'DUPLICATA', report: 'RAPPORT DE VENTES', period: 'Période', count: 'Ventes', avg: 'Panier moyen', ref: 'Réf.', share: 'part', takeaway: 'À emporter', card: 'Votre carte fidélité : scannez' },
-    en: { __lang: 'en', follow: 'Follow us', pager: 'PAGER', article: 'Item', receipt: 'RECEIPT', refund: 'REFUND', no: 'No.', date: 'Date', time: 'Time', cashier: 'Cashier', terminal: 'Terminal', client: 'Customer', owed: 'Balance due', points: 'Points', subtotal: 'Subtotal', discount: 'Discount', promo: 'Promotion', saved: 'You saved', ht: 'Net', vat: 'VAT', total: 'TOTAL', totalRefund: 'TOTAL REFUNDED', tip: 'Tip', paid: 'Paid', received: 'Received', change: 'Change', origin: 'Original receipt', reason: 'Reason', thanks: 'Thank you for your visit', copy: 'DUPLICATE', report: 'SALES REPORT', period: 'Period', count: 'Sales', avg: 'Average basket', ref: 'Ref.', share: 'share', takeaway: 'Takeaway', card: 'Your loyalty card: scan me' },
-    ar: { __lang: 'ar', follow: 'تابعونا', pager: 'جهاز النداء', article: 'منتج', receipt: 'وصل', refund: 'استرجاع', no: 'رقم', date: 'التاريخ', time: 'الساعة', cashier: 'الصندوق', terminal: 'الجهاز', client: 'الزبون', owed: 'المبلغ المستحق', points: 'نقاط', subtotal: 'المجموع الفرعي', discount: 'تخفيض', promo: 'عرض', saved: 'وفّرت', ht: 'المجموع دون ض.ق.م', vat: 'ض.ق.م', total: 'المجموع', totalRefund: 'المبلغ المسترجع', tip: 'إكرامية', paid: 'المدفوع', received: 'المستلم', change: 'الباقي', origin: 'الوصل الأصلي', reason: 'السبب', thanks: 'شكراً على زيارتكم', copy: 'نسخة', report: 'تقرير المبيعات', period: 'الفترة', count: 'عدد المبيعات', avg: 'معدل السلة', ref: 'مرجع', share: 'جزء', takeaway: 'للأخذ', card: 'بطاقة الوفاء ديالك: سكاني' },
+    fr: { __lang: 'fr', follow: 'Suivez-nous', pager: 'BIPEUR', article: 'Article', receipt: 'REÇU', refund: 'REMBOURSEMENT', no: 'N°', date: 'Date', time: 'Heure', cashier: 'Caissier', terminal: 'Terminal', client: 'Client', owed: 'Total dû', points: 'Points', toGo: 'Encore {n} points pour la récompense', ready: 'Récompense prête pour la prochaine visite', subtotal: 'Sous-total', discount: 'Remise', promo: 'Promotion', saved: 'Vous avez économisé', ht: 'Total HT', vat: 'TVA', total: 'TOTAL', totalRefund: 'TOTAL REMBOURSÉ', tip: 'Pourboire', paid: 'Payé', received: 'Reçu', change: 'Rendu', origin: 'Ticket d’origine', reason: 'Motif', thanks: 'Merci de votre visite', copy: 'DUPLICATA', report: 'RAPPORT DE VENTES', period: 'Période', count: 'Ventes', avg: 'Panier moyen', ref: 'Réf.', share: 'part', takeaway: 'À emporter', card: 'Votre carte fidélité : scannez' },
+    en: { __lang: 'en', follow: 'Follow us', pager: 'PAGER', article: 'Item', receipt: 'RECEIPT', refund: 'REFUND', no: 'No.', date: 'Date', time: 'Time', cashier: 'Cashier', terminal: 'Terminal', client: 'Customer', owed: 'Balance due', points: 'Points', toGo: '{n} more points to your reward', ready: 'Reward ready for your next visit', subtotal: 'Subtotal', discount: 'Discount', promo: 'Promotion', saved: 'You saved', ht: 'Net', vat: 'VAT', total: 'TOTAL', totalRefund: 'TOTAL REFUNDED', tip: 'Tip', paid: 'Paid', received: 'Received', change: 'Change', origin: 'Original receipt', reason: 'Reason', thanks: 'Thank you for your visit', copy: 'DUPLICATE', report: 'SALES REPORT', period: 'Period', count: 'Sales', avg: 'Average basket', ref: 'Ref.', share: 'share', takeaway: 'Takeaway', card: 'Your loyalty card: scan me' },
+    ar: { __lang: 'ar', follow: 'تابعونا', pager: 'جهاز النداء', article: 'منتج', receipt: 'وصل', refund: 'استرجاع', no: 'رقم', date: 'التاريخ', time: 'الساعة', cashier: 'الصندوق', terminal: 'الجهاز', client: 'الزبون', owed: 'المبلغ المستحق', points: 'نقاط', toGo: 'تبقى {n} نقطة للمكافأة', ready: 'مكافأتكم جاهزة في الزيارة القادمة', subtotal: 'المجموع الفرعي', discount: 'تخفيض', promo: 'عرض', saved: 'وفّرت', ht: 'المجموع دون ض.ق.م', vat: 'ض.ق.م', total: 'المجموع', totalRefund: 'المبلغ المسترجع', tip: 'إكرامية', paid: 'المدفوع', received: 'المستلم', change: 'الباقي', origin: 'الوصل الأصلي', reason: 'السبب', thanks: 'شكراً على زيارتكم', copy: 'نسخة', report: 'تقرير المبيعات', period: 'الفترة', count: 'عدد المبيعات', avg: 'معدل السلة', ref: 'مرجع', share: 'جزء', takeaway: 'للأخذ', card: 'بطاقة الوفاء ديالك: سكاني' },
   };
   function dict(l) { return DICT[l] || (ext.country && ext.country.dict(l)) || DICT.fr; }
 
@@ -968,8 +968,8 @@
     if (doc.meta.terminal) row(T.terminal, doc.meta.terminal);
     if (doc.customer) {
       row(T.client, doc.customer.name || doc.customer.phone); if (doc.customer.owed > 0) row('  ' + T.owed, moneyMAD(doc.customer.owed, doc));
-      if (doc.customer.points != null) row('  ' + T.points, String(doc.customer.points));
-      if (doc.customer.loyalty) b.line('  ' + doc.customer.loyalty);
+      if (doc.customer.points != null) row('  ' + T.points, String(doc.customer.points) + (doc.customer.earned ? ' (+' + doc.customer.earned + ')' : ''));
+      if (doc.customer.loyalty) b.line('  ' + doc.customer.loyalty); if (doc.customer.toGo != null) b.line('  ' + (doc.customer.toGo > 0 ? T.toGo.replace('{n}', doc.customer.toGo) : T.ready));
     }
     if (doc.refund && doc.refund.of) row(T.origin, doc.refund.of);
     if (doc.refund && doc.refund.reason) row(T.reason, doc.refund.reason);
@@ -1145,8 +1145,8 @@
     if (doc.meta.terminal) R(T.terminal, doc.meta.terminal);
     if (doc.customer) {
       R(T.client, doc.customer.name || doc.customer.phone); if (doc.customer.owed > 0) R(T.owed, moneyMAD(doc.customer.owed, doc), 'kr-owed');
-      if (doc.customer.points != null) R(T.points, String(doc.customer.points));
-      if (doc.customer.loyalty) P('kr-sm', doc.customer.loyalty);
+      if (doc.customer.points != null) R(T.points, String(doc.customer.points) + (doc.customer.earned ? ' (+' + doc.customer.earned + ')' : ''));
+      if (doc.customer.loyalty) P('kr-sm', doc.customer.loyalty); if (doc.customer.toGo != null) P('kr-sm', doc.customer.toGo > 0 ? T.toGo.replace('{n}', doc.customer.toGo) : T.ready);
     }
     if (doc.refund && doc.refund.of) Rh(T.origin, code(doc.refund.of));
     if (doc.refund && doc.refund.reason) R(T.reason, doc.refund.reason);

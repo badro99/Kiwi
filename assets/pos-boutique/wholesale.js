@@ -12,9 +12,9 @@
  *
  * Le ticket en cours doit être vide : on ne mélange pas la cliente du comptoir
  * et un client en gros (« Garder ouvert » met le ticket en cours de côté). */
-import { P, state, stockAdd, availableStock, promoFor, switchView, renderBadges } from '../pos-boutique.js?v=471';
+import { P, state, stockAdd, availableStock, promoFor, switchView, renderBadges } from '../pos-boutique.js?v=472';
 import { ticketOwner } from './ticket-owner.js?v=10';
-import { renderTicket, renderGrid, icons } from './sales.js?v=365';
+import { renderTicket, renderGrid, icons } from './sales.js?v=366';
 
 /* Le prix public d'une pièce : la promotion du moment si elle est plus basse. */
 export function publicPrice(pid) {

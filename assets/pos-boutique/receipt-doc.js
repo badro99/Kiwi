@@ -30,7 +30,7 @@ function receiptDocInput(opts, parts, cashier, owed) {   /* owed : { merchant, c
     discount: opts.discount,
     total: opts.amount,
     acompte: opts.acompte || null,
-    customer: (owed && globalThis.window?.KiwiRetailBalances?.receiptCustomer?.(opts, owed)) || opts.customer || null,
+    customer: withLoyalty((owed && globalThis.window?.KiwiRetailBalances?.receiptCustomer?.(opts, owed)) || opts.customer || null, opts.rcLoyalty),
     pay: (parts || []).map((x) => ({ label: x.m === 'avoir' ? ('Avoir ' + (x.code || '')) : x.m, amount: x.amount })),
     /* Le « reçu » du ticket, c'est ce que la main du client a posé sur le
        comptoir — donc la PART espèces plus le rendu, pas le total de la
@@ -42,6 +42,22 @@ function receiptDocInput(opts, parts, cashier, owed) {   /* owed : { merchant, c
     })(),
     change: (parts || []).reduce((r, x) => r || x.rendu || 0, 0) || null,
   };
+}
+
+/* Ce que le ticket a rapporté (onPaid › loyalty : le solde APRÈS la vente et
+   les points de CE ticket) et ce qui manque pour la récompense, quand le
+   programme compte en points. Sans réponse du carnet, le reçu garde le solde
+   tel qu'il était : rien n'est deviné. Une récompense prise sur ce ticket
+   n'envoie rien (le solde vient d'être entamé ailleurs). */
+function withLoyalty(customer, l) {
+  if (!customer || !l || !Number.isFinite(+l.points)) return customer;
+  const out = Object.assign({}, customer, { points: +l.points, earned: Math.max(0, +l.earned || 0) });
+  try {
+    const K = globalThis.window?.KiwiClients, cfg = K && K.config ? K.config() : null;
+    const on = K && K.loyaltyOn ? K.loyaltyOn() : !!cfg;
+    if (on && cfg && cfg.model === 'amount') out.toGo = Math.max(0, ((cfg.amount && +cfg.amount.threshold) || 100) - out.points);
+  } catch (_) {}
+  return out;
 }
 
 /* Les lignes que le reçu WhatsApp place entre les articles et le TOTAL :
@@ -59,4 +75,4 @@ function waReceiptTotals(opts, fmt, tr) {
   return rows;
 }
 
-export { receiptPrinterReady, receiptDocInput, waReceiptTotals };
+export { receiptPrinterReady, receiptDocInput, waReceiptTotals, withLoyalty };

@@ -1,7 +1,7 @@
-import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=365';
-import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=282';
-import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=365';
-import { intake, invUnseen, renderInventaire } from './pos-boutique/inventory.js?v=365';
+import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=366';
+import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=283';
+import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=366';
+import { intake, invUnseen, renderInventaire } from './pos-boutique/inventory.js?v=366';
 import { ticketOwner } from './pos-boutique/ticket-owner.js?v=10'; import { isOddPid, oddInject, mountOddBox } from './pos-boutique/odd-box.js?v=5';
 import { tillNow, tillDate } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=7';
@@ -2047,7 +2047,7 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
             bqPost(sale, payload); { const pl = (typeof tpl === 'function' ? tpl() : null); if (pl) pl.reset(); }   // le ticket suivant repart au prix principal
           }
         } catch (_) {}
-        let ptsLine = '';
+        let ptsLine = '', rcLoyalty = null;   /* ce que CE ticket a crédité, pour le reçu (receipt-doc.js › withLoyalty) */
         if (c) {
           // Persist the purchase to the SHARED client book (spend + points + visit)
           // so the owner's dashboard client directory + loyalty reflect it — a real
@@ -2074,7 +2074,7 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
             const cfg = window.KiwiClients && window.KiwiClients.config ? window.KiwiClients.config() : null;
             pts = cfg && cfg.model === 'amount' ? Math.floor(receivedNow * ((cfg.amount && cfg.amount.perMad) || 1) + 1e-6) : 0;
           }
-          c.points = ptsBefore + pts;
+          c.points = ptsBefore + pts; if (!rewardUsed) rcLoyalty = { points: c.points, earned: pts };
           c.achats += 1;
           ptsLine = (pts ? ` · +${pts} pts pour ${firstName(c.name)}` : '') + (rewardUsed ? ` · récompense ${frozen.reward.label}` : '');
         }
@@ -2088,7 +2088,7 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
         const delivery = parts.some((x) => x.m === 'livraison');
         // The paid moment in the native app. A delivery is still to be collected.
         if (!delivery) { try { window.dispatchEvent(new CustomEvent('kiwi:sale-paid', { detail: { total: total, method: 'boutique' } })); } catch (_) {} }
-        return { ref: sale.id, sale, delivery, line: delivery
+        return { ref: sale.id, sale, delivery, loyalty: rcLoyalty, line: delivery
           ? `Vente ${sale.id} en livraison, ${fmtMAD(total)} à recevoir${ptsLine}`
           : `Vente ${sale.id} encaissée, ${fmtMAD(total)}${ptsLine}` };
       },
