@@ -14,7 +14,7 @@
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 32px 16px;
     background: var(--paper); color: var(--ink);
     font: 400 17px/1.55 "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { width: 100%; max-width: 34rem; }
+  main { width: 100%; max-width: 40rem; }
   .logo { display: inline-block; margin-bottom: 40px; }
   .logo img { height: 34px; width: auto; display: block; }
   .code { font: 600 13px/1 ui-monospace, "JetBrains Mono", monospace; letter-spacing: .12em; color: var(--atlas); margin: 0 0 14px; }
@@ -42,18 +42,36 @@
 <body>
 <main>
   <a class="logo" href="/fr/" aria-label="Kiwi · accueil"><picture><source media="(prefers-color-scheme: dark)" srcset="/images/kiwi-logo.svg"><img src="/images/kiwi-logo-ink.svg" alt="Kiwi" width="96" height="34"></picture></a>
-  <p class="code">ERREUR 404</p>
-  <h1>Cette page n’existe pas, ou plus.</h1>
-  <p>Le lien est peut-être incomplet ou la page a changé d’adresse. Tout le reste de Kiwi est toujours là.</p>
+  <p class="code" data-k="c">ERREUR 404</p>
+  <h1 data-k="h">Cette page n’existe pas, ou plus.</h1>
+  <p data-k="p">Le lien est peut-être incomplet ou la page a changé d’adresse. Tout le reste de Kiwi est toujours là.</p>
   <div class="actions">
-    <a class="btn btn-primary" href="/fr/">Retour à l’accueil</a>
-    <a class="btn btn-ghost" href="/fr/guides/">Les guides</a>
-    <a class="btn btn-ghost" href="/support">Assistance</a>
+    <a class="btn btn-primary" data-k="home" href="/fr/">Retour à l’accueil</a>
+    <a class="btn btn-ghost" data-k="login" href="/dashboard.html">Se connecter</a>
+    <a class="btn btn-ghost" data-k="demo" href="https://wa.me/212624495159?text=Bonjour%2C%20je%20voudrais%20une%20d%C3%A9mo%20de%20Kiwi%20pour%20mon%20commerce." target="_blank" rel="noopener">Demander une démo</a>
+    <a class="btn btn-ghost" data-k="help" href="/support">Assistance</a>
   </div>
   <div class="other">
-    <p lang="en">This page does not exist. <a href="/en/">Go to the Kiwi homepage</a></p>
-    <p lang="ar" dir="rtl">هذه الصفحة غير موجودة. <a href="/ar/">العودة إلى الصفحة الرئيسية</a></p>
+    <p lang="en" data-alt="en">This page does not exist. <a href="/en/">Go to the Kiwi homepage</a></p>
+    <p lang="ar" dir="rtl" data-alt="ar">هذه الصفحة غير موجودة. <a href="/ar/">العودة إلى الصفحة الرئيسية</a></p>
+    <p lang="fr" data-alt="fr" hidden>Cette page n’existe pas. <a href="/fr/">Aller à l’accueil de Kiwi</a></p>
   </div>
 </main>
+<script>
+/* A dead link under /en/, /ar/, /de/… gets this page in that language: same
+   buttons, the homepage of that language, the demo link of that homepage. */
+(function () {
+  var C = {"en":{"t":"Page not found · Kiwi","c":"ERROR 404","h":"This page does not exist, or no longer does.","p":"The link may be incomplete, or the page has moved. Everything else in Kiwi is still here.","home":"Back to the homepage","login":"Sign in","demo":"Book a demo","help":"Support","logo":"Kiwi · home","wa":"https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20Kiwi%20for%20my%20business."},"ar":{"t":"الصفحة غير موجودة · Kiwi","c":"خطأ 404","h":"هذه الصفحة غير موجودة، أو لم تعد موجودة.","p":"ربما الرابط ناقص، أو تغيّر عنوان الصفحة. باقي Kiwi كله في مكانه.","home":"العودة إلى الصفحة الرئيسية","login":"تسجيل الدخول","demo":"اطلب عرضا توضيحيا","help":"المساعدة","logo":"Kiwi · الصفحة الرئيسية","wa":"https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A."},"de":{"t":"Seite nicht gefunden · Kiwi","c":"FEHLER 404","h":"Diese Seite gibt es nicht, oder nicht mehr.","p":"Der Link ist vielleicht unvollständig, oder die Seite ist umgezogen. Alles andere bei Kiwi ist noch da.","home":"Zur Startseite","login":"Anmelden","demo":"Buchen Sie eine Demo","help":"Hilfe","logo":"Kiwi · Startseite","wa":"https://wa.me/212624495159?text=Hallo%2C%20ich%20m%C3%B6chte%20eine%20Demo%20von%20Kiwi%20f%C3%BCr%20mein%20Gesch%C3%A4ft."},"es":{"t":"Página no encontrada · Kiwi","c":"ERROR 404","h":"Esta página no existe, o ya no existe.","p":"Puede que el enlace esté incompleto o que la página haya cambiado de dirección. Todo lo demás de Kiwi sigue aquí.","home":"Volver al inicio","login":"Iniciar sesión","demo":"Solicitar una demo","help":"Ayuda","logo":"Kiwi · inicio","wa":"https://wa.me/212624495159?text=Hola%2C%20me%20gustar%C3%ADa%20una%20demostraci%C3%B3n%20de%20Kiwi%20para%20mi%20negocio."},"it":{"t":"Pagina non trovata · Kiwi","c":"ERRORE 404","h":"Questa pagina non esiste, o non esiste più.","p":"Il link potrebbe essere incompleto, o la pagina ha cambiato indirizzo. Tutto il resto di Kiwi è ancora qui.","home":"Torna alla home","login":"Accedi","demo":"Prenota una demo","help":"Assistenza","logo":"Kiwi · home","wa":"https://wa.me/212624495159?text=Buongiorno%2C%20vorrei%20una%20demo%20di%20Kiwi%20per%20la%20mia%20attivit%C3%A0."},"nl":{"t":"Pagina niet gevonden · Kiwi","c":"FOUT 404","h":"Deze pagina bestaat niet, of niet meer.","p":"De link is misschien onvolledig, of de pagina is verhuisd. De rest van Kiwi is er gewoon nog.","home":"Terug naar de homepage","login":"Log in","demo":"Boek een demo","help":"Hulp","logo":"Kiwi · home","wa":"https://wa.me/212624495159?text=Goedendag%2C%20ik%20wil%20graag%20een%20demo%20van%20Kiwi%20voor%20mijn%20zaak."}};
+  var m = /^\/(en|ar|de|es|it|nl)(\/|$)/.exec(location.pathname), l = m && m[1], k = l && C[l];
+  if (!k) return;
+  var d = document, h = d.documentElement;
+  h.lang = l; h.dir = l === 'ar' ? 'rtl' : 'ltr'; d.title = k.t;
+  [].forEach.call(d.querySelectorAll('[data-k]'), function (el) { el.textContent = k[el.getAttribute('data-k')]; });
+  d.querySelector('[data-k="home"]').setAttribute('href', '/' + l + '/');
+  d.querySelector('[data-k="demo"]').setAttribute('href', k.wa);
+  var logo = d.querySelector('.logo'); logo.setAttribute('href', '/' + l + '/'); logo.setAttribute('aria-label', k.logo);
+  [].forEach.call(d.querySelectorAll('[data-alt]'), function (el) { el.hidden = el.getAttribute('data-alt') === l; });
+})();
+</script>
 </body>
 </html>
