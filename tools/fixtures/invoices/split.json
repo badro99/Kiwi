@@ -1,5 +1,5 @@
 {
-  "sha256": "1f015e2ff39ed129fe0e0b360de30321b5abf4095a20763f39fed190a976880c",
+  "sha256": "03e1c493f9c8df742e7fbd7357446fd4f06e9ed69698091a6457a726408351dd",
   "prefix": "import { ensureInvoicingSchema } from './_invoice-series.js';\nimport { fail, failResponse, str, parseJson, validDay, DOC_TYPES, MAX_LIST, MAX_BODY, DAY_RE } from './invoices/_shared.js';\nimport { getRow, todayFor, presentFull, displayStatus, balanceOf } from './invoices/_documents.js';\nimport { save, issue, markSent } from './invoices/_lifecycle.js';\nimport { payment, deletePayment } from './invoices/_payments.js';\nimport { creditNote, quoteStatus, convertQuote, duplicate, deleteDraft } from './invoices/_adjustments.js';\nimport { importLegacy } from './invoices/_legacy.js';\nexport { VAT_RATES, PAYMENT_METHODS, DOC_TYPES } from './invoices/_shared.js';\nexport { computeTotals } from './invoices/_tax.js';\n",
   "removed": [
     "import { DateTimeFormat } from './_zone-law.js';\n",
@@ -59,7 +59,7 @@
     {
       "file": "functions/api/invoices/_legacy.js",
       "start": 51918,
-      "end": 56549,
+      "end": 56771,
       "header": "import { json } from '../../auth/_lib.js';\nimport { fail, str, validDay, addDays, changesOf, VAT_RATES, MAX_LINES, MAX_UNIT_CENTS, MAX_QTY, MAX_IMPORT, CHUNK } from './_shared.js';\nimport { computeTotals } from './_tax.js';\nimport { todayFor, draftRow, insertStatement } from './_documents.js';\n// Contrat interne : reçoit ctx authentifié et body parsé ; normalise les documents historiques et retourne la Response du bilan importé/ignoré. Aucun changement de numérotation ni de transaction.\n\n",
       "footer": "\nexport { importLegacy };\n",
       "marker": "/* Extraction privée : legacy */\n\n"

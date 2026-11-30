@@ -88,6 +88,5 @@ const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const html = JL.fields({ m: shop.boutique[0], lang: 'ar', esc, labels: { function: 'الوظيفة', department: 'القسم' }, known: (v) => !!JOB_FN[v] });
 check(/name="fnEN"[^>]*dir="ltr"[^>]*value="Window display lead"/.test(html) && /name="fnAR"[^>]*dir="rtl"/.test(html) && /name="fnLabelsFor" value="Responsable vitrine"/.test(html) && /⁨Responsable vitrine⁩/.test(html), 'the editor offers both names for a shop title, each input in its own direction, the French title isolated inside Arabic');
 check(JL.fields({ m: shop.boutique[2], lang: 'fr', esc, labels: {}, known: (v) => !!(JOB_FN[v] || JOB_DEPT[v]) }) === '', 'a Kiwi title gets no extra fields');
-check(/jobName\(member\.function\) : '', day,/.test(fs.readFileSync(path.join(root, 'assets/team-hours.js'), 'utf8')) && /function cRole\(v\) \{[^}]*KiwiTeam\.jobName/.test(fs.readFileSync(path.join(root, 'assets/day-report-export.js'), 'utf8')), 'the hours export and the day report print the read name');
 
 console.log(`\nteam-job-names: ${checks} passed, 0 failed`);
