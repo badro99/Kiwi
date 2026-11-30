@@ -141,7 +141,7 @@
       finishSetup: 'Terminez les prix MAD des produits importés avant d’activer la synchronisation.',
       noLinks: 'Aucun produit n’est lié. Importez un produit ou ajoutez le même code-barres/SKU dans Kiwi avant d’activer la synchronisation.',
       acknowledge: 'Je comprends que Kiwi remplacera les quantités Shopify des variantes liées.',
-      reconcileConfirm: 'Remplacer maintenant les quantités Shopify liées par les quantités Kiwi ?', connectedNoLinks: 'Shopify connecté · aucun produit lié',
+      reconcileConfirm: 'Remplacer maintenant les quantités Shopify liées par les quantités Kiwi ?', reconcileBody: '{n} variantes liées prendront la quantité de Kiwi dans Shopify, dont {d} modifiées dans Shopify depuis la dernière synchronisation. Les ventes en ligne ne bougent pas.', reconcileOk: 'Remplacer dans Shopify', reconcileNo: 'Annuler', connectedNoLinks: 'Shopify connecté · aucun produit lié',
       linkedVariants: 'variantes liées', lastSync: 'dernière synchro', neverSynced: 'aucune synchro terminée',
       missingIdentifier: 'Ajoutez un SKU ou un code-barres dans Shopify', duplicateIdentifier: 'SKU ou code-barres dupliqué', identifierUsed: 'Identifiant déjà utilisé dans Kiwi',
       activateWarn: 'Shopify prendra les quantités Kiwi pour les variantes liées. Les lignes sans correspondance ne seront pas modifiées.',
@@ -175,7 +175,7 @@
       finishSetup: 'Finish the MAD prices for imported products before activating synchronization.',
       noLinks: 'No product is linked. Import a product or add the same barcode/SKU in Kiwi before activating synchronization.',
       acknowledge: 'I understand that Kiwi will replace Shopify quantities for linked variants.',
-      reconcileConfirm: 'Replace linked Shopify quantities with Kiwi quantities now?', connectedNoLinks: 'Shopify connected · no products linked',
+      reconcileConfirm: 'Replace linked Shopify quantities with Kiwi quantities now?', reconcileBody: '{n} linked variants will take the Kiwi quantity in Shopify, {d} of them edited in Shopify since the last sync. Online sales are not touched.', reconcileOk: 'Replace in Shopify', reconcileNo: 'Cancel', connectedNoLinks: 'Shopify connected · no products linked',
       linkedVariants: 'linked variants', lastSync: 'last sync', neverSynced: 'no completed sync yet',
       missingIdentifier: 'Add a SKU or barcode in Shopify', duplicateIdentifier: 'Duplicate SKU or barcode', identifierUsed: 'Identifier already used in Kiwi',
       activateWarn: 'Shopify will use Kiwi quantities for linked variants. Unmatched rows will not be changed.',
@@ -209,7 +209,7 @@
       finishSetup: 'أكمل أسعار المنتجات المستوردة بالدرهم قبل تفعيل المزامنة.',
       noLinks: 'لا يوجد منتج مرتبط. استورد منتجاً أو أضف نفس الباركود/SKU في Kiwi قبل تفعيل المزامنة.',
       acknowledge: 'أفهم أن Kiwi سيستبدل كميات Shopify للمتغيرات المرتبطة.',
-      reconcileConfirm: 'هل تريد استبدال كميات Shopify المرتبطة بكميات Kiwi الآن؟', connectedNoLinks: 'Shopify متصل · لا توجد منتجات مرتبطة',
+      reconcileConfirm: 'هل تريد استبدال كميات Shopify المرتبطة بكميات Kiwi الآن؟', reconcileBody: 'ستأخذ {n} من المتغيرات المرتبطة كمية Kiwi في Shopify، منها {d} عُدّلت في Shopify منذ آخر مزامنة. المبيعات عبر الإنترنت لا تتغير.', reconcileOk: 'استبدال في Shopify', reconcileNo: 'إلغاء', connectedNoLinks: 'Shopify متصل · لا توجد منتجات مرتبطة',
       linkedVariants: 'متغيرات مرتبطة', lastSync: 'آخر مزامنة', neverSynced: 'لا توجد مزامنة مكتملة بعد',
       missingIdentifier: 'أضف SKU أو باركود في Shopify', duplicateIdentifier: 'SKU أو باركود مكرر', identifierUsed: 'المعرّف مستخدم بالفعل في Kiwi',
       activateWarn: 'ستستخدم Shopify كميات Kiwi للمتغيرات المرتبطة. لن تتغير الأسطر غير المتطابقة.',
@@ -310,6 +310,29 @@
       }).finally(function () { b.disabled = false; });
     });
     return b;
+  }
+
+  /* « Réconcilier » écrase les quantités Shopify liées : une feuille Kiwi dit
+     combien changent avant, au lieu du window.confirm du navigateur (note
+     Fable du 30 nov. 2026). Sans Kiwi.modal, le confirm reste le repli. */
+  function askReconcile(s, linked, drift) {
+    var K = window.Kiwi;
+    if (!K || typeof K.modal !== 'function') return Promise.resolve(window.confirm(s.reconcileConfirm));
+    return new Promise(function (done) {
+      var m = K.modal({ title: s.reconcileConfirm, width: 460, body: '',
+        foot: '<button type="button" class="kb ghost" data-rc-no></button><button type="button" class="kb atlas" data-rc-ok></button>' });
+      var body = m.el.querySelector('.kiwi-modal-body'), settled = false;
+      var finish = function (yes) { if (settled) return; settled = true; try { m.close(); } catch (_) {} done(yes); };
+      if (body) { var para = document.createElement('p'); para.style.cssText = 'margin:0;font-size:14px;line-height:1.55;'; para.textContent = s.reconcileBody.replace('{n}', linked).replace('{d}', drift); body.appendChild(para); }
+      m.el.querySelector('[data-rc-no]').textContent = s.reconcileNo;
+      m.el.querySelector('[data-rc-ok]').textContent = s.reconcileOk;
+      m.el.addEventListener('click', function (e) {
+        if (e.target.closest('[data-rc-ok]')) finish(true);
+        else if (e.target.closest('[data-rc-no]')) finish(false);
+      });
+      var gone = new MutationObserver(function () { if (!m.el.isConnected) { gone.disconnect(); finish(false); } });
+      gone.observe(document.body, { childList: true, subtree: true });
+    });
   }
 
   function shopMetric(value, label) {
@@ -529,7 +552,7 @@
       liveStats.textContent = linkedCount + ' ' + s.linkedVariants + ' · ' + (status.queue.pending || 0) + ' ' + s.pending + ' · ' + (status.queue.failed || 0) + ' ' + s.failed + ' · ' + (status.mapping.drift || 0) + ' ' + s.drift + (status.mapping.missing ? ' · ' + status.mapping.missing + ' ' + s.missing : '') + ' · ' + s.lastSync + ' ' + syncWhen;
       live.appendChild(liveStats); root.appendChild(live);
       var actions = document.createElement('div'); actions.className = 'shp-actions';
-      if (linkedCount) actions.appendChild(shopButton(s.reconcile, function () { if (!window.confirm(s.reconcileConfirm)) return; return shopApi('reconcile').then(reload); }));
+      if (linkedCount) actions.appendChild(shopButton(s.reconcile, function () { return askReconcile(s, linkedCount, Number(status.mapping.drift || 0)).then(function (yes) { if (yes) return shopApi('reconcile').then(reload); }); }));
       if (status.queue.failed || (status.orderIssues || []).some(function (i) { return i.code === 'stock-dead'; })) actions.appendChild(shopButton(s.retry, function () { return shopApi('retry').then(reload); }, true));
       /* Des commandes en ligne que Kiwi n'a jamais reçues (webhooks refusés) :
          on les relit chez Shopify, on montre ce qui serait retiré, puis on le

@@ -1536,7 +1536,7 @@ section('Whole-project regressions');
     'wave11-security-test.mjs',
     /* Console : réinitialisation, codes d'équipe et codes opérateur au niveau du handler. */
     'admin-console-handlers-test.mjs',
-    'forgot-password-test.mjs', 'account-password-change-test.mjs', 'account-plan-cancel-browser-test.mjs', 'data-export-browser-test.mjs', 'arabic-currency-word-test.mjs', 'boutique-fullscreen-icon-test.mjs', 'agent-rate-buttons-test.mjs', 'booking-share-browser-test.mjs', 'till-revenue-stats-browser-test.mjs',
+    'forgot-password-test.mjs', 'account-password-change-test.mjs', 'account-plan-cancel-browser-test.mjs', 'data-export-browser-test.mjs', 'arabic-currency-word-test.mjs', 'boutique-fullscreen-icon-test.mjs', 'agent-rate-buttons-test.mjs', 'booking-share-browser-test.mjs', 'till-revenue-stats-browser-test.mjs', 'shopify-reconcile-confirm-browser-test.mjs',
     'caisse-pairing-recovery-test.mjs',
     'caisse-handoff-demo-reload-test.mjs', 'caisse-handoff-server-type-test.mjs', 'browser-floor-test.mjs',
     'caisse-terminal-recovery-test.mjs',
