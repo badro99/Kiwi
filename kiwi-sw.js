@@ -439,7 +439,7 @@ var SHELL = [
      et un client qui repart sans reçu ne revient pas le chercher. */
   '/assets/receipt.js?v=51', '/assets/receipt-social.js?v=4', '/assets/close-hours.js?v=2', '/assets/receipt-country.js?v=2', '/assets/receipt-gift.js?v=4',
   '/assets/receipt-ui.js?v=5',
-  '/assets/invoice.js?v=28',
+  '/assets/invoice.js?v=29',
   '/assets/merchant-config.js?v=304', '/assets/kiwi-country.js?v=5',
   '/assets/entitlements.css?v=8',
   '/assets/entitlements-v2.js?v=6',

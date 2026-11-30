@@ -545,6 +545,7 @@
     .doc-title { font-size: 24px; font-weight: 800; color: #087653; margin: 0 0 4px; letter-spacing: -0.02em; }
     .doc-meta { color: #475569; font-size: 12px; line-height: 1.5; }
     .ice-alert { margin-top: 14px; padding: 10px 14px; background: #fef2f2; border: 1px solid #f87171; border-left: 4px solid #dc2626; color: #991b1b; font-size: 11.5px; border-radius: 4px; }
+    @media print { .ice-alert { display: none; } } /* rappel pour le commerçant, jamais sur la feuille du client */
     .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding: 22px 0 18px; border-bottom: 1px solid #e2e8f0; }
     .label { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #64748b; font-weight: 600; margin-bottom: 6px; }
     .party-body { font-size: 12px; color: #334155; line-height: 1.55; }

@@ -117,6 +117,7 @@ const docNoIce = KiwiInvoice.build(mockSale1, { seller: { name: 'Boutique Sans I
 ok(docNoIce.missingICE === true, 'missingICE flag set when seller has no ICE');
 const htmlNoIce = KiwiInvoice.html(docNoIce);
 ok(htmlNoIce.includes('Mention obligatoire manquante') && htmlNoIce.includes('ICE'), 'HTML contains visible ICE alert banner');
+ok(/@media print\s*\{[^}]*\.ice-alert\s*\{\s*display:\s*none/.test(htmlNoIce), 'the ICE reminder stays on screen but never prints: the hotel hands this page to its guest (Chellah, 30 Nov 2026)');
 
 const docWithIce = KiwiInvoice.build(mockSale1, { seller: { name: 'Boutique Conforme', ice: '001234567000089', logo: 'data:image/png;base64,mocklogo' } });
 ok(docWithIce.missingICE === false, 'missingICE is false when seller has valid ICE');
@@ -392,7 +393,7 @@ ok(posReprintSource.includes('data-kx-rp-invoice'), 'pos-reprint.js contains dat
 ok(posReprintSource.includes('KiwiInvoice.generate'), 'pos-reprint.js invokes KiwiInvoice.generate on invoice button click');
 
 // ── 7. Hard Count Pinning ───────────────────────────────────────────────────
-const EXPECTED_COUNT = 74;
+const EXPECTED_COUNT = 75;
 ok(passed + 1 === EXPECTED_COUNT, `exact control count verified (${passed + 1}/${EXPECTED_COUNT})`);
 
 
