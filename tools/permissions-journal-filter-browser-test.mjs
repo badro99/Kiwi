@@ -148,6 +148,26 @@ await S.run('in English, a job title stored in French reads in English (Fable, 3
   }
 });
 
+await S.run('the team grid keeps its table cells: the journal picker style stays on the picker (GPT audit, 30 Nov 2026)', async (t) => {
+  const ctx = await browser.createBrowserContext(); t.defer(() => ctx.close());
+  const p = t.watch(await ctx.newPage()); const errors = []; p.on('pageerror', (e) => errors.push(e.message));
+  await p.setViewport({ width: 1280, height: 900 });
+  await p.goto(base + '/fr', { waitUntil: 'load' });
+  await p.evaluate(() => window.Kiwi.handlers['nav-permissions']());
+  await p.waitForSelector('.pm-grid .pm-who');
+  const cells = await p.$$eval('.pm-grid .pm-who', (els) => els.map((e) => [e.tagName, getComputedStyle(e).display, getComputedStyle(e).position]));
+  assert.ok(cells.length >= 1, 'the grid has its person column');
+  for (const [tag, display, pos] of cells) {
+    assert.equal(display, 'table-cell', tag + ' stays a table cell');
+    assert.equal(pos, 'sticky', tag + ' stays pinned while the grid scrolls');
+  }
+  await p.click('[data-action="pm-tab"][data-arg="journal"]');
+  await p.waitForSelector('select[data-pm-person]');
+  const pick = await p.$eval('select[data-pm-person]', (s) => getComputedStyle(s.closest('label')).display);
+  assert.match(pick, /flex/, 'the journal picker keeps its own flex layout (a flex item reads « flex »)');
+  assert.deepEqual(errors, []);
+});
+
 await browser.close();
 server.close();
 await S.finish();

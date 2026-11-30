@@ -73,22 +73,38 @@ hook.run('atlas-test.myshopify.com', 'w3', 'inventory_levels/update', T0 + 9 * H
 hook.run('atlas-test.myshopify.com', 'w4', 'refunds/create', T0 + 8 * H);
 hook.run('atlas-test.myshopify.com', 'w5', 'orders/create', T0 + 8 * H);
 hook.run('elsewhere.myshopify.com', 'w6', 'refunds/create', T0 + 31 * H);
+/* GPT audit, 30 Nov: the same shop, earlier, under another merchant (it was
+   disconnected there and connected here at T0). Its history is not ours. */
+hook.run('atlas-test.myshopify.com', 'w7', 'refunds/create', T0 - 5 * H);
+hook.run('atlas-test.myshopify.com', 'w8', 'inventory_levels/update', T0 - 4 * H);
+/* Shopify signs webhooks with the shop's permanent domain, which can differ
+   from the one typed at connection (Maison 121, 21 Oct). The channel link
+   keeps it once known. */
+const linkId = sql.prepare("SELECT channel_link_id AS id FROM shopify_connections WHERE merchant = 'atlas-test'").get().id;
+sql.prepare("UPDATE channel_links SET config = json_set(COALESCE(config, '{}'), '$.myshopifyDomain', 'qtrh13-p1.myshopify.com') WHERE id = ?").run(linkId);
+hook.run('qtrh13-p1.myshopify.com', 'w9', 'refunds/create', T0 + 10 * H);
+hook.run('qtrh13-p1.myshopify.com', 'w10', 'refunds/create', T0 - 3 * H);
 
 body = await get('acc-a', 'atlas-test');
 const a = body.activity;
 const key = (x) => [x.kind, x.state || x.topic || '', x.ref || '', x.n || 0].join(':');
 ok(a.every((x, i) => i === 0 || a[i - 1].ts >= x.ts), 'newest first', a.map((x) => x.ts));
 ok(key(a[0]) === 'sync:::0' && a[0].ts === T0 + 20 * H, 'the last sync heads the list', a[0]);
-ok(a.some((x) => key(x) === 'order:cancelled:#1044:0'), 'a cancelled order reads as cancelled, not as stock taken');
 ok(a.some((x) => key(x) === 'push:pending::2' && x.ts === T0 + 5 * H + 60e3), 'pending and in-flight pushes count together, at the latest time');
 ok(a.some((x) => key(x) === 'push:failed::1'), 'a failed push is counted');
 ok(a.some((x) => key(x) === 'hook:inventory_levels/update::2') && a.some((x) => key(x) === 'hook:inventory_levels/update::1'), 'Shopify stock changes are grouped by the hour');
 ok(a.some((x) => key(x) === 'hook:refunds/create::1'), 'a refund received is shown');
 ok(!a.some((x) => x.topic === 'orders/create'), 'order webhooks are not repeated: the order line already says it');
-ok(!JSON.stringify(a).includes('9999') && a.filter((x) => x.topic === 'refunds/create').length === 1, 'nothing from another store or another shop');
-ok(a.length === 8 && key(a[7]) === 'order:dead:#1043:0' && !a.some((x) => x.kind === 'connected'), 'eight lines at most: the oldest fall off (two orders, the connection)', a.map(key));
-const all = await activity(DB, 'atlas-test', { shop_domain: 'atlas-test.myshopify.com', connected_ts: T0, last_sync_ts: T0 + 20 * H }, 20);
+ok(!JSON.stringify(a).includes('9999'), 'nothing from another store');
+ok(a.length === 8 && a[0].kind === 'sync' && a.at(-1).kind === 'connected', 'eight lines at most, and the last sync and the connection always keep their place', a.map(key));
+const all = await activity(DB, 'atlas-test', { shop_domain: 'atlas-test.myshopify.com', channel_link_id: linkId, connected_ts: T0, last_sync_ts: T0 + 20 * H }, 20);
+ok(all.some((x) => key(x) === 'order:cancelled:#1044:0'), 'a cancelled order reads as cancelled, not as stock taken');
+const refunds = all.filter((x) => x.topic === 'refunds/create');
+ok(refunds.length === 2 && refunds.every((x) => x.ts >= T0), 'refunds: ours under the typed domain and under the permanent one, none from before this connection', refunds);
+ok(!all.some((x) => x.ts < T0), 'a shop that changed merchant: nothing the previous owner received shows here', all.filter((x) => x.ts < T0));
+ok(all.some((x) => x.topic === 'refunds/create' && x.ts === T0 + 10 * H), 'a webhook signed with the permanent domain is in the feed');
 ok(all.some((x) => key(x) === 'order:done:#1041:0') && all.some((x) => key(x) === 'order:pending:#1042:0') && all.some((x) => key(x) === 'order:dead:#1043:0'), 'each order with its stock state');
+ok(!(await activity(DB, 'atlas-test', { shop_domain: 'atlas-test.myshopify.com', connected_ts: T0 }, 20)).some((x) => x.ts === T0 + 10 * H), 'without the channel link the permanent domain is not guessed');
 ok(all.at(-1).kind === 'connected' && all.at(-1).ts === T0 && all.at(-1).shop === 'atlas-test.myshopify.com', 'with room, the list ends on the connection, with the shop name');
 ok(Object.keys(all[0]).every((k) => ['kind', 'ts', 'state', 'ref', 'n', 'topic', 'shop'].includes(k)), 'only display fields leave the server (no payload, no error text)');
 ok((await activity(DB, 'atlas-test', null)).length === 0, 'no connection row: empty');

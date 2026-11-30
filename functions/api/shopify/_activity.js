@@ -5,6 +5,13 @@
 // dit), ce que Shopify a signalé (shopify_webhook_events, regroupé par heure),
 // la dernière synchro et la connexion. Seuls des champs d'affichage sortent :
 // jamais de payload ni de texte d'erreur. tools/shopify-activity-test.mjs le tient.
+//
+// Audit GPT du 30 nov. 2026 : shopify_webhook_events n'a pas de colonne
+// commerce, seulement le domaine. Une boutique déconnectée chez A puis reliée
+// chez B gardait l'historique de A ; on ne lit donc que depuis la connexion en
+// cours (la déconnexion efface la ligne, une nouvelle connexion repart de
+// zéro). Et Shopify signe ses webhooks du domaine permanent, que le lien de
+// canal garde une fois connu (samePermanentShop, api/channel/shopify/[link].js).
 
 const HOUR = 3600e3;
 // Les commandes se lisent déjà sur leur propre ligne ; une annulation aussi.
@@ -17,7 +24,7 @@ const num = (v) => Math.max(0, Number(v) || 0);
  * @typedef {{ kind: string, ts: number, state?: string, ref?: string, n?: number, topic?: string, shop?: string }} ActivityItem
  * @param {any} db D1 binding
  * @param {string} merchant
- * @param {{ shop_domain?: string, connected_ts?: number, last_sync_ts?: number } | null} row shopify_connections row
+ * @param {{ shop_domain?: string, channel_link_id?: string, connected_ts?: number, last_sync_ts?: number } | null} row shopify_connections row
  * @param {number} [limit]
  * @returns {Promise<ActivityItem[]>}
  */
@@ -40,16 +47,31 @@ export async function activity(db, merchant, row, limit = 8) {
          FROM shopify_sync_outbox WHERE merchant = ? AND status IN ('pending', 'processing', 'failed') GROUP BY state`
     ).bind(merchant).all();
     for (const p of pushes.results || []) items.push({ kind: 'push', ts: num(p.ts), state: p.state, n: num(p.n) });
-    if (row.shop_domain) {
+    const shops = [String(row.shop_domain || '').toLowerCase()];
+    if (row.channel_link_id) {
+      const link = await db.prepare(
+        `SELECT json_extract(config, '$.myshopifyDomain') AS permanent FROM channel_links
+          WHERE id = ? AND merchant = ? AND json_valid(config)`
+      ).bind(row.channel_link_id, merchant).first();
+      const permanent = String(link && link.permanent || '').toLowerCase().slice(0, 120);
+      if (permanent && !shops.includes(permanent)) shops.push(permanent);
+    }
+    if (shops[0] && num(row.connected_ts)) {
       const hooks = await db.prepare(
         `SELECT topic, COUNT(*) AS n, MAX(received_ts) AS ts FROM shopify_webhook_events
-          WHERE shop_domain = ? AND topic IN (${TOPICS.map(() => '?').join(', ')})
+          WHERE shop_domain IN (${shops.map(() => '?').join(', ')}) AND received_ts >= ?
+            AND topic IN (${TOPICS.map(() => '?').join(', ')})
           GROUP BY topic, received_ts / ${HOUR} ORDER BY ts DESC LIMIT ?`
-      ).bind(row.shop_domain, ...TOPICS, limit).all();
+      ).bind(...shops, num(row.connected_ts), ...TOPICS, limit).all();
       for (const h of hooks.results || []) items.push({ kind: 'hook', ts: num(h.ts), topic: h.topic, n: num(h.n) });
     }
   } catch (_) { /* a missing table on an old database leaves the rest of the panel intact */ }
-  if (num(row.last_sync_ts)) items.push({ kind: 'sync', ts: num(row.last_sync_ts) });
-  if (num(row.connected_ts)) items.push({ kind: 'connected', ts: num(row.connected_ts), shop: String(row.shop_domain || '') });
-  return items.filter((x) => x.ts > 0).sort((a, b) => b.ts - a.ts).slice(0, limit);
+  /* The last sync and the connection always keep their line (note Fable du
+     30 nov. : a busy day of orders pushed them out of the eight). */
+  /** @type {ActivityItem[]} */
+  const fixed = [];
+  if (num(row.last_sync_ts)) fixed.push({ kind: 'sync', ts: num(row.last_sync_ts) });
+  if (num(row.connected_ts)) fixed.push({ kind: 'connected', ts: num(row.connected_ts), shop: String(row.shop_domain || '') });
+  const rest = items.filter((x) => x.ts > 0).sort((a, b) => b.ts - a.ts).slice(0, Math.max(0, limit - fixed.length));
+  return rest.concat(fixed).sort((a, b) => b.ts - a.ts).slice(0, limit);
 }

@@ -70,8 +70,8 @@
 .pm-tog[aria-pressed="true"]{background:var(--atlas,#0B6E4F);border-color:var(--atlas,#0B6E4F)}
 .pm-tog[aria-pressed="true"]::after{inset-inline-start:14px;background:var(--paper,#F7F5F0)}
 .pm-tog:disabled{opacity:.45;cursor:not-allowed}
-.pm-who{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--n-600,#4B4944)}
-.pm-who .pm-sel{min-height:36px}
+.pm-pick{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--n-600,#4B4944)}
+.pm-pick .pm-sel{min-height:36px}
 .pm-sel{min-width:132px;max-width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--n-200,#E8E6E0);background:var(--surface,#FFFDFA);font:inherit;font-size:12.5px;color:inherit}
 .pm-num{width:72px;min-width:0}
 .pm-dirty td{background:rgba(11,110,79,.05)}
@@ -391,7 +391,7 @@
     const mine = state.person ? all.filter((a) => a.subject === state.person) : all;
     const list = state.filter === 'unauthorized' ? mine.filter((a) => a.change && a.change.kind === 'unauthorized') : mine;
     const named = state.person ? people.get(state.person) : '';
-    const pick = people.size > 1 ? `<label class="pm-who"><span>${esc(L('Personne', 'Person', 'الشخص'))}</span><select class="pm-sel" data-pm-person><option value="">${esc(L('Toute l’équipe', 'The whole team', 'الفريق كامل'))}</option>${[...people].sort((x, y) => x[1].localeCompare(y[1], lang())).map(([k, n]) => `<option value="${esc(k)}" ${state.person === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : '';
+    const pick = people.size > 1 ? `<label class="pm-pick"><span>${esc(L('Personne', 'Person', 'الشخص'))}</span><select class="pm-sel" data-pm-person><option value="">${esc(L('Toute l’équipe', 'The whole team', 'الفريق كامل'))}</option>${[...people].sort((x, y) => x[1].localeCompare(y[1], lang())).map(([k, n]) => `<option value="${esc(k)}" ${state.person === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : '';
     const filt = (k, text) => `<button type="button" data-lens-item class="${state.filter === k ? 'on' : ''}" data-action="pm-filter" data-arg="${k}" aria-pressed="${state.filter === k}">${text}</button>`;
     const bar = `<div class="pm-bar"><div class="pm-tabs" data-lens-demo>${filt('all', esc(L('Tout', 'All', 'كلشي')))}${filt('unauthorized', esc(L('Fait sans le droit', 'Done without the right', 'تدار بلا الحق')) + (d.unauthorizedWeek ? `<span class="pm-count">${esc(d.unauthorizedWeek)} ${esc(L('cette semaine', 'this week', 'هاد السيمانة'))}</span>` : ''))}</div>${pick}</div>`;
     if (!list.length) return bar + `<p class="pm-note">${esc(state.filter === 'unauthorized'
