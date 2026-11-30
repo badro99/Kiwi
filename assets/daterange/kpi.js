@@ -683,72 +683,32 @@ function openKpiCustomizer() {
           <span class="kc-badge"></span>
           <span class="l"><span>${__state.kpiLabel(k, venueType, lang)}</span><span class="ico"><i data-lucide="${iconName}" style="width:13px;height:13px" aria-hidden="true"></i></span></span>
           <span class="v">${valHtml}</span>
-          <span class="d${dv ? dv.cls : ' neutral'}">${dv ? `${__state.arrowSvg(dv.up)}${dv.text} ${deltaSuffix}` : (tile.note || '')}</span>
+          <span class="d${dv ? dv.cls : ' neutral'}"${!dv && !tile.note && tile.text === '·' ? ' data-kp-empty' : ''}>${dv ? `${__state.arrowSvg(dv.up)}${dv.text} ${deltaSuffix}` : (tile.note || '')}</span>
           ${spark}
         </button>`;
     };
 
-    const body = `
-      <div class="kc">
-        <p class="kc-intro">${kc.intro}</p>
-        <div class="kc-counter"><b data-kc-count>0 / ${maxKpis}</b> ${kc.counter}</div>
-        <div class="kc-grid">${available.map(cardHtml).join('')}</div>
-      </div>`;
-
-    const res = Kiwi.drawer({
-      title: kc.title,
-      subtitle: kc.subtitle,
-      width: 520,
-      body,
-      foot: `<button class="kb ghost" data-kc-reset type="button">${kc.reset}</button>
-             <button data-activation=write class="kb atlas" data-kc-save type="button" style="flex:1; justify-content:center;">${kc.save}</button>`,
-    });
-    const root = res.el;
-
-    function refresh() {
-      root.querySelectorAll('.kpi-pick').forEach((card) => {
-        const idx = selected.indexOf(card.getAttribute('data-kc'));
-        const badge = card.querySelector('.kc-badge');
-        card.setAttribute('aria-pressed', idx >= 0 ? 'true' : 'false');
-        if (idx >= 0) { card.classList.add('sel'); badge.textContent = String(idx + 1); }
-        else { card.classList.remove('sel'); badge.textContent = ''; }
-      });
-      const count = root.querySelector('[data-kc-count]');
-      if (count) count.textContent = `${selected.length} / ${maxKpis}`;
-      const cwrap = root.querySelector('.kc-counter');
-      if (cwrap) cwrap.classList.toggle('full', selected.length === maxKpis);
-      const save = root.querySelector('[data-kc-save]');
-      if (save) save.toggleAttribute('disabled', selected.length !== maxKpis);
-    }
-
-    root.addEventListener('click', (e) => {
-      const card = e.target.closest('.kpi-pick');
-      if (card) {
-        const k = card.getAttribute('data-kc');
-        const idx = selected.indexOf(k);
-        if (idx >= 0) selected.splice(idx, 1);
-        else if (selected.length < maxKpis) selected.push(k);
-        else { Kiwi.toast?.(kc.maxT, { type: 'info', desc: kc.maxD }); return; }
-        refresh();
-        return;
-      }
-      if (e.target.closest('[data-kc-save]')) {
-        if (selected.length !== maxKpis) return;
-        __state.saveKpiLayout(venueType, selected);
-        res.close();
+    /* L'interaction vit dans assets/kpi-picker.js (30 nov. 2026) : six
+       emplacements dans l'ordre de la bande, échange en deux gestes, ordre au
+       glisser, « Par défaut » sans enregistrer. Ici, les chiffres et les tuiles. */
+    const Picker = Kiwi.kpiPicker;
+    if (!Picker) return;
+    Picker.open({
+      Kiwi, lang, max: maxKpis, title: kc.title, subtitle: kc.subtitle, saveLabel: kc.save,
+      items: available.map((k) => ({ key: k, label: __state.kpiLabel(k, venueType, lang), html: cardHtml(k) })),
+      selected,
+      defaults: __state.defaultKpiKeys(venueType).filter((k) => available.includes(k)),
+      onSave: (keys) => {
+        __state.saveKpiLayout(venueType, keys);
         __state.renderKpiBand();
         Kiwi.toast?.(kc.savedT, { type: 'success', desc: kc.savedD });
-        return;
-      }
-      if (e.target.closest('[data-kc-reset]')) {
+      },
+      onDefaults: () => {
         __state.resetKpiLayout(venueType);
-        res.close();
         __state.renderKpiBand();
         Kiwi.toast?.(kc.resetT, { type: 'info', desc: kc.resetD });
-        return;
-      }
+      },
     });
-    refresh();
   }
 
 function dutyBand(lang, t) {

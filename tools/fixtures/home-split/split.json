@@ -1,6 +1,6 @@
 {
   "file": "assets/daterange/renderers.js",
-  "sha256": "f4db303562b538656d81982ad5b3652f13de009d6e27afe68fb22adaeb650a83",
+  "sha256": "ddc02891f15afde9bfeb121bb78625eab527d299506d5f4d54e79b010a7a58d8",
   "parts": [
     {
       "name": "hero",
@@ -99,7 +99,7 @@
         },
         {
           "name": "heroDataByVenue",
-          "start": 242392,
+          "start": 240959,
           "length": 2609,
           "offset": 22191
         }
@@ -216,26 +216,26 @@
         {
           "name": "openKpiCustomizer",
           "start": 186116,
-          "length": 6974,
+          "length": 5541,
           "offset": 39491
         },
         {
           "name": "dutyBand",
-          "start": 215304,
+          "start": 213871,
           "length": 2830,
-          "offset": 46465
+          "offset": 45032
         },
         {
           "name": "retailBand",
-          "start": 218134,
+          "start": 216701,
           "length": 2025,
-          "offset": 49295
+          "offset": 47862
         },
         {
           "name": "kpiByVenue",
-          "start": 245001,
+          "start": 243568,
           "length": 10257,
-          "offset": 51320
+          "offset": 49887
         }
       ],
       "bridges": [
@@ -332,7 +332,7 @@
         },
         {
           "name": "revChartByVenue",
-          "start": 255258,
+          "start": 253825,
           "length": 9857,
           "offset": 45653
         }
@@ -395,19 +395,19 @@
         },
         {
           "name": "buildOrder",
-          "start": 194868,
+          "start": 193435,
           "length": 5590,
           "offset": 10979
         },
         {
           "name": "buildLiveFeed",
-          "start": 200458,
+          "start": 199025,
           "length": 1375,
           "offset": 16569
         },
         {
           "name": "buildCustomFeed",
-          "start": 201833,
+          "start": 200400,
           "length": 6229,
           "offset": 17944
         }
@@ -504,31 +504,31 @@
         },
         {
           "name": "fmtHumanRange",
-          "start": 220992,
+          "start": 219559,
           "length": 708,
           "offset": 2787
         },
         {
           "name": "closeCustomPicker",
-          "start": 221700,
+          "start": 220267,
           "length": 1011,
           "offset": 3495
         },
         {
           "name": "openCustomPicker",
-          "start": 222711,
+          "start": 221278,
           "length": 14403,
           "offset": 4506
         },
         {
           "name": "mountDaySelector",
-          "start": 237114,
+          "start": 235681,
           "length": 2406,
           "offset": 18909
         },
         {
           "name": "registerHandler",
-          "start": 239520,
+          "start": 238087,
           "length": 1551,
           "offset": 21315
         }
@@ -758,31 +758,31 @@
         },
         {
           "name": "realMixRows",
-          "start": 193090,
+          "start": 191657,
           "length": 1778,
           "offset": 36888
         },
         {
           "name": "realLowStock",
-          "start": 208062,
+          "start": 206629,
           "length": 1849,
           "offset": 38666
         },
         {
           "name": "realTopProducts",
-          "start": 209911,
+          "start": 208478,
           "length": 2050,
           "offset": 40515
         },
         {
           "name": "realPairs",
-          "start": 211961,
+          "start": 210528,
           "length": 2697,
           "offset": 42565
         },
         {
           "name": "growBars",
-          "start": 214658,
+          "start": 213225,
           "length": 646,
           "offset": 45262
         }
@@ -1110,13 +1110,13 @@
         },
         {
           "name": "hookI18n",
-          "start": 220159,
+          "start": 218726,
           "length": 833,
           "offset": 4352
         },
         {
           "name": "tickLiveRevenue",
-          "start": 241071,
+          "start": 239638,
           "length": 1321,
           "offset": 5185
         }

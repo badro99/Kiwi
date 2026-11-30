@@ -572,8 +572,8 @@
     "sha": "37e7d396bdf155a8"
   },
   "assets/dateRange.js": {
-    "v": "162",
-    "sha": "2400cc256439ea19"
+    "v": "164",
+    "sha": "fb109b41aff2e3df"
   },
   "assets/daterange/activity.js": {
     "v": "9",
@@ -592,8 +592,8 @@
     "sha": "c3f989b51c219213"
   },
   "assets/daterange/kpi.js": {
-    "v": "29",
-    "sha": "f6b45c2684403d7f"
+    "v": "31",
+    "sha": "9765858fa883b848"
   },
   "assets/daterange/ledger.js": {
     "v": "12",
@@ -604,8 +604,8 @@
     "sha": "fed02e7171af24bd"
   },
   "assets/daterange/renderers.js": {
-    "v": "58",
-    "sha": "09b90dae92176bcb"
+    "v": "60",
+    "sha": "d44035bed6bc45c3"
   },
   "assets/daterange/revenue.js": {
     "v": "7",
@@ -1339,6 +1339,10 @@
     "v": "4",
     "sha": "0c4de41ad1b5b1b6"
   },
+  "assets/kpi-picker.js": {
+    "v": "3",
+    "sha": "e14e4ec12aa23baf"
+  },
   "assets/landing-clients.css": {
     "v": "1",
     "sha": "e189d519ad42f3a6"
@@ -1772,8 +1776,8 @@
     "sha": "8d4d0847694a2405"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "412",
-    "sha": "122b8d27c7dc5232"
+    "v": "413",
+    "sha": "6bfff96a98b5301f"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
