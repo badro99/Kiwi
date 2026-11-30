@@ -206,10 +206,12 @@ function renderHeatmapAi() {
       if (ctaEl)   { ctaEl.textContent = ''; ctaEl.hidden = true; ctaEl.style.display = 'none'; }
       return;
     }
-    if (ctaEl)   { ctaEl.hidden = false; ctaEl.style.display = ''; }
+    /* A computed line has no action (cta ''): hide the link with its text, or
+     * a nameless link stays in the tab order and leads to a demo toast. */
+    const hasCta = !!rec.cta;
+    if (ctaEl)   { ctaEl.hidden = !hasCta; ctaEl.style.display = hasCta ? '' : 'none'; ctaEl.textContent = rec.cta || ''; }
     if (titleEl) titleEl.textContent = rec.title;
     if (obsEl)   obsEl.textContent = rec.obs;
-    if (ctaEl)   ctaEl.textContent = rec.cta;
   }
 function renderGoal() {
     if (__state.guardOperatorFigures('[data-goal-label], [data-goal-pct]', 'served')) {

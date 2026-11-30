@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const scripts = [
-    'assets/daterange/hero.js?v=16',
+    'assets/daterange/hero.js?v=17',
     'assets/daterange/kpi.js?v=31',
     'assets/daterange/revenue.js?v=7',
     'assets/daterange/activity.js?v=9',
