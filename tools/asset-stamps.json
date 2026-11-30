@@ -488,8 +488,8 @@
     "sha": "6341e5b913c4a394"
   },
   "assets/clients-audit.js": {
-    "v": "8",
-    "sha": "29bf77526a05513c"
+    "v": "9",
+    "sha": "b9d2793d51d49420"
   },
   "assets/clients-book.js": {
     "v": "81",
@@ -500,8 +500,8 @@
     "sha": "dabe230f06c869ff"
   },
   "assets/clients-directory.js": {
-    "v": "59",
-    "sha": "b9dab8e68c6b4120"
+    "v": "60",
+    "sha": "793f0eafbc9e849e"
   },
   "assets/clients-store-vault.js": {
     "v": "32",
