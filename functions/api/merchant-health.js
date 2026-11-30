@@ -80,6 +80,16 @@ export async function gatherFacts(env, merchant, now = Date.now()) {
     (closes || []).forEach((r) => days.add(businessDate(Number(r.occurred_ts), cutoff, zone)));
     f.closedDays = days.size;
   }
+  /* « Mise en route »: ever, not this window. Each table its own try. */
+  const firstSale = await first(env, 'SELECT MIN(ts) AS t FROM sales WHERE merchant = ? AND void_ts IS NULL', merchant);
+  if (firstSale !== undefined) {
+    const t = Number(firstSale && firstSale.t) || 0;
+    f.everSold = t > 0;
+    if (t > 0) f.firstSaleAgeDays = Math.floor((now - t) / DAY);
+  }
+  const zEver = await count(env, 'SELECT COUNT(*) AS n FROM (SELECT 1 FROM z_reconciliations WHERE merchant = ? LIMIT 1)', merchant);
+  const closeEver = await count(env, "SELECT COUNT(*) AS n FROM (SELECT 1 FROM cash_session_events WHERE merchant = ? AND event_type = 'close' LIMIT 1)", merchant);
+  if (zEver !== undefined || closeEver !== undefined) f.everClosed = (zEver || 0) + (closeEver || 0) > 0;
 
   // ── the team (counted, never returned) ──
   const pins = await count(env, 'SELECT COUNT(*) AS n FROM staff_pins WHERE merchant = ?', merchant);

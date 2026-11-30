@@ -2206,7 +2206,7 @@ section('Whole-project regressions');
     /* Santé Kiwi : la route sur une vraie base (chiffres, « non mesuré » hors
        score, module coupé, propriétaire seul, aucun code), puis la carte dans
        le vrai dashboard.html en FR, EN et AR, clair et sombre, téléphone. */
-    'merchant-health-test.mjs',
+    'merchant-health-test.mjs', 'merchant-health-activation-test.mjs',
     'merchant-health-browser-test.mjs',
     /* Charges fixes : l'éditeur et la page Marges réelle, en vrais clics.
        Saisie, erreur au champ, résultat net égal au calcul, retrait au mois

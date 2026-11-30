@@ -291,6 +291,35 @@ function optional(f, base) {
   return out;
 }
 
+/* ── « Mise en route »: the first steps of a new business, in order ─────────
+ * Not scored and not windowed: each step is something that happened once,
+ * ever (a first sale, a first close). Shown while one is left, and only to a
+ * business whose first sale is under 60 days old (or that has none yet): an
+ * established store has the score above and does not need a beginner's list. */
+const CATALOGUE = { restaurant: ['menu', 'menuItems'], boutique: ['catalog', 'products'], pressing: ['pressing-prices', 'pressingServices'], spa: ['services', 'services'], hotel: ['rooms', 'rooms'] };
+export const ACTIVATION_DAYS = 60;
+function activation(f, base, listed) {
+  if (known(f.firstSaleAgeDays) && f.firstSaleAgeDays > ACTIVATION_DAYS) return null;
+  const by = (id) => listed.find((c) => c.id === id);
+  const steps = [];
+  const step = (id, done, nav) => { if (done !== undefined) steps.push({ id, done: !!done, ...(nav ? { nav } : {}) }); };
+  if (known(f.identity)) {
+    const parts = (f.identity.name ? 1 : 0) + (f.identity.logo ? 1 : 0) + (f.identity.legal ? 1 : 0);
+    step('identity', parts >= 2, { action: 'settings' });
+  }
+  const [catId, catKey] = CATALOGUE[base];
+  const cat = by(catId);
+  if (cat && known(f[catKey])) step(catId, f[catKey] > 0, cat.nav);
+  if (by('codes') && known(f.codeHolders)) step('codes', f.codeHolders >= 1, { feature: 'equipe' });
+  const till = { href: 'kiwi-caisse.html' };
+  if (base === 'hotel') step('first-stay', known(f.stays) || known(f.everSold) ? f.stays > 0 || !!f.everSold : undefined, by('stays') && by('stays').nav);
+  else step('first-sale', known(f.everSold) ? f.everSold : undefined, till);
+  if (base !== 'hotel') step('first-close', known(f.everClosed) ? f.everClosed : undefined, till);
+  if (steps.length < 2) return null;
+  const done = steps.filter((x) => x.done).length;
+  return done === steps.length ? null : { steps, done, total: steps.length };
+}
+
 export function computeHealth(facts) {
   const f = facts || {};
   const base = baseOf(f.type);
@@ -321,6 +350,7 @@ export function computeHealth(facts) {
     checks: listed,
     optional: optional(f, base),
     next,
+    activation: activation(f, base, listed),
     windowDays: f.windowDays || 30,
   };
 }

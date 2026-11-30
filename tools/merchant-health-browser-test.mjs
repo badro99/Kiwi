@@ -46,6 +46,8 @@ const FACTS = {
   invoices: 2, promotions: 0, employeeDevices: 0, reservations: 0, kdsStations: 0, purchaseOrders: 0,
 };
 const BODY = computeHealth(FACTS);
+/* a store opened last week: name set, no logo, menu entered, no sale yet */
+const NEW_BODY = computeHealth({ ...FACTS, saleCount: 0, saleDays: 0, closedDays: 0, codeHolders: 0, identity: { name: true, logo: false, legal: false }, everSold: false, everClosed: false });
 
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
 const server = http.createServer((req, res) => {
@@ -85,7 +87,7 @@ async function open({ api = 'ok', lang = 'fr', theme = 'light', width = 1366, st
       asked.push(m);
       if (api === 'down') return r.respond({ status: 503, contentType: 'application/json', body: '{"error":"no-db"}' });
       const merchant = api === 'other' ? 'un-autre-commerce' : m;
-      return r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ merchant, at: Date.now(), ...BODY }) });
+      return r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ merchant, at: Date.now(), ...(api === 'new' ? NEW_BODY : BODY) }) });
     }
     if (r.isNavigationRequest() && r.frame() === page.mainFrame()) {
       const st = ((r.initiator() || {}).stack || {}).callFrames || [];
@@ -264,6 +266,24 @@ try {
     check(!(await page.$('[data-merchant-health][aria-busy]')), 'and the tile is not left « loading » forever');
     await ctx.close();
   }
+  /* 4b · a new store: « Mise en route » leads the tile and the drawer */
+  {
+    // coverage: surface=dashboard locale=fr viewport=desktop
+    const { ctx, page, problems } = await open({ api: 'new' });
+    await page.waitForSelector('[data-merchant-health] .mhc-score[data-ready]', { visible: true, timeout: 15000 });
+    const c = await cardText(page);
+    const act = NEW_BODY.activation;
+    check(act && /Mise en route · 1 sur 5/i.test(c.text) && c.text.includes('Votre nom et votre logo sur le ticket'), `a new store's tile shows « Mise en route · ${act && act.done} sur ${act && act.total} » and its first step (${c.text.slice(0, 90)})`);
+    await page.click('[data-merchant-health] [data-action="merchant-health-open"]');
+    await page.waitForSelector('.kiwi-drawer .mhc-setup', { visible: true, timeout: 5000 });
+    const steps = await page.$$eval('.kiwi-drawer .mhc-setup [data-mhc-step]', (li) => li.filter((x) => x.tagName === 'LI').map((x) => x.getAttribute('data-mhc-step') + ':' + x.getAttribute('data-mhc-state')));
+    check(steps.join(',') === 'identity:todo,menu:done,codes:todo,first-sale:todo,first-close:todo', `the drawer opens on the five steps, in order (${steps.join(', ')})`);
+    const till = await page.$eval('.kiwi-drawer .mhc-setup button[data-mhc-go="first-sale"]', (b) => !!b).catch(() => false);
+    check(till, 'the first-sale step offers the till');
+    check(!problems.length, 'no page error on a new store: ' + problems.join(' | '));
+    await ctx.close();
+  }
+
   /* 5 · phone width */
   {
     // coverage: surface=dashboard locale=fr viewport=phone

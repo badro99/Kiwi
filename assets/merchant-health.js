@@ -54,6 +54,10 @@
     drawerSub: L('Score {score} sur 100 · 30 derniers jours', 'Score {score} out of 100 · last 30 days', 'النتيجة {score} من 100 · آخر 30 يومًا'),
     optional: L('En option, si cela vous sert', 'Optional, if it helps you', 'اختياري، إن كان يفيدكم'),
     optionalNote: L('Hors score : utile à certains commerces seulement.', 'Not scored: useful to some businesses only.', 'خارج النتيجة: مفيد لبعض المحلات فقط.'),
+    setup: L('Mise en route', 'Getting started', 'الانطلاق'),
+    setupLine: L('{done} étapes sur {total} faites. Le score suit.', '{done} of {total} steps done. The score follows.', '{done} من {total} خطوات منجزة. النتيجة تأتي بعدها.'),
+    setupShort: L('{done} sur {total}', '{done} of {total}', '{done} من {total}'),
+    setupNote: L('Les premiers pas, une seule fois chacun. La liste disparaît quand tout est fait.', 'The first steps, each done once. The list goes away when all are done.', 'الخطوات الأولى، كل واحدة مرة واحدة. تختفي القائمة عند إتمامها.'),
     unmeasuredNote: L('Non mesuré : Kiwi ne voit pas cette donnée, elle sort du score.', 'Not measured: Kiwi can’t see this, so it is left out of the score.', 'غير مقيس: كيوي لا يرى هذه المعطيات، فهي خارج النتيجة.'),
     state: {
       done: L('Fait', 'Done', 'منجز'),
@@ -175,6 +179,20 @@
   };
   const OPT_STATE = { done: L('En place', 'In place', 'مفعّل'), todo: L('Pas utilisé', 'Not used', 'غير مستعمل') };
 
+  /* « Mise en route » steps (functions/api/_merchant-health.js › activation) */
+  const STEP = {
+    identity: L('Votre nom et votre logo sur le ticket', 'Your name and logo on the receipt', 'اسمكم وشعاركم على التذكرة'),
+    menu: L('Saisir la carte', 'Enter your menu', 'إدخال قائمة الطعام'),
+    catalog: L('Saisir vos premiers articles', 'Add your first products', 'إضافة أولى منتجاتكم'),
+    'pressing-prices': L('Saisir vos tarifs', 'Enter your prices', 'إدخال أسعاركم'),
+    services: L('Saisir vos prestations', 'Add your services', 'إضافة خدماتكم'),
+    rooms: L('Saisir vos chambres', 'Add your rooms', 'إضافة غرفكم'),
+    codes: L('Créer les codes de l’équipe', 'Set up team codes', 'إنشاء رموز الفريق'),
+    'first-sale': L('Encaisser une première vente', 'Ring up a first sale', 'تسجيل أول عملية بيع'),
+    'first-stay': L('Enregistrer un premier séjour', 'Record a first stay', 'تسجيل أول إقامة'),
+    'first-close': L('Clôturer une première journée', 'Close a first day', 'إغلاق أول يوم'),
+  };
+  const stepTitle = (x) => pick(STEP[x.id]) || x.id;
   function title(c) { return pick((C[c.id] || {}).t) || c.id; }
   function evidence(c) {
     const d = C[c.id] || {};
@@ -196,6 +214,7 @@
       const link = document.querySelector(`.sidebar a[data-feature="${nav.feature}"]:not([hidden])`);
       return link && link.offsetParent !== null ? { link } : null;
     }
+    if (nav.href) return { href: nav.href };
     if (nav.action) {
       const h = window.Kiwi && window.Kiwi.handlers && window.Kiwi.handlers[nav.action];
       return typeof h === 'function' ? { handler: h, name: nav.action } : null;
@@ -206,6 +225,7 @@
     const t = target(c);
     if (!t) return false;
     document.querySelectorAll('.kiwi-drawer-backdrop').forEach((b) => (b.__kiwiClose ? b.__kiwiClose() : b.remove()));
+    if (t.href) { window.location.href = t.href; return true; }
     if (t.link) t.link.click();
     else t.handler(from || document.body, new Event('click'));
     return true;
@@ -343,7 +363,16 @@
     const line = d.score == null ? pick(S.noScore)
       : pick(S.headline).replace('{used}', num(d.used || 0)).replace('{measured}', num(d.measured || 0));
     let next = '';
-    if (first) {
+    const act = d.activation && Array.isArray(d.activation.steps) ? d.activation : null;
+    const step = act && act.steps.find((x) => !x.done);
+    if (step) {
+      const can = !!target(step);
+      const k = pick(S.setup) + ' · ' + pick(S.setupShort).replace('{done}', num(act.done)).replace('{total}', num(act.total));
+      const inner = `<span class="mhc-tile-next-k">${esc(k)}</span><span class="mhc-tile-next-t"><strong>${esc(stepTitle(step))}</strong>${can ? icon('chevron_right', 16) : ''}</span>`;
+      next = can
+        ? `<button type="button" class="mhc-tile-next" data-action="merchant-health-go" data-mhc-go="${esc(step.id)}" data-mhc-step aria-label="${esc(pick(S.open) + ' · ' + stepTitle(step))}">${inner}</button>`
+        : `<div class="mhc-tile-next">${inner}</div>`;
+    } else if (first) {
       const can = !!target(first);
       const inner = `<span class="mhc-tile-next-k">${esc(pick(S.next))}</span><span class="mhc-tile-next-t"><strong>${esc(title(first))}</strong>${can ? icon('chevron_right', 16) : ''}</span><span class="mhc-tile-next-e">${esc(evidence(first))}</span>`;
       next = can
@@ -366,8 +395,10 @@
     const opt = (d.optional || []).length
       ? `<section class="mhc-group mhc-optional"><h4>${icon('task_alt', 18)}${esc(pick(S.optional))}</h4><p class="mhc-note">${esc(pick(S.optionalNote))}</p><ul>${d.optional.map((c) => row(c)).join('')}</ul></section>`
       : '';
+    const act = d.activation && Array.isArray(d.activation.steps) ? d.activation : null;
+    const setup = act ? `<section class="mhc-group mhc-setup"><h4>${icon('flag', 18)}${esc(pick(S.setup))}</h4><p class="mhc-note">${esc(pick(S.setupLine).replace('{done}', num(act.done)).replace('{total}', num(act.total)))} ${esc(pick(S.setupNote))}</p><ol>${act.steps.map((x) => stepRow(x)).join('')}</ol></section>` : '';
     const unmeasured = (d.checks || []).some((c) => c.state === 'unmeasured') ? `<p class="mhc-note">${esc(pick(S.unmeasuredNote))}</p>` : '';
-    return `<div class="mhc-drawer" dir="${lang() === 'ar' ? 'rtl' : 'ltr'}">${groups}${opt}${unmeasured}</div>`;
+    return `<div class="mhc-drawer" dir="${lang() === 'ar' ? 'rtl' : 'ltr'}">${setup}${groups}${opt}${unmeasured}</div>`;
   }
   function row(c) {
     const can = c.state !== 'done' && !!target(c);
@@ -378,6 +409,17 @@
       <span class="mhc-row-text"><strong>${esc(title(c))}</strong><span>${esc(evidence(c))}</span></span>
       <span class="mhc-badge">${esc(badge)}</span>
       ${can ? `<button type="button" class="mhc-go" data-action="merchant-health-go" data-mhc-go="${esc(c.id)}" aria-label="${esc(pick(S.open) + ' · ' + title(c))}">${icon('chevron_right', 16)}</button>` : '<span class="mhc-go-gap" aria-hidden="true"></span>'}
+    </li>`;
+  }
+
+  function stepRow(x) {
+    const can = !x.done && !!target(x);
+    const st = x.done ? 'done' : 'todo';
+    return `<li class="mhc-row" data-mhc-state="${st}" data-mhc-step="${esc(x.id)}">
+      <span class="mhc-dot" aria-hidden="true"></span>
+      <span class="mhc-row-text"><strong>${esc(stepTitle(x))}</strong></span>
+      <span class="mhc-badge">${esc(pick(S.state[st]))}</span>
+      ${can ? `<button type="button" class="mhc-go" data-action="merchant-health-go" data-mhc-go="${esc(x.id)}" data-mhc-step aria-label="${esc(pick(S.open) + ' · ' + stepTitle(x))}">${icon('chevron_right', 16)}</button>` : '<span class="mhc-go-gap" aria-hidden="true"></span>'}
     </li>`;
   }
 
@@ -403,7 +445,8 @@
     window.Kiwi.handlers['merchant-health-retry'] = () => load(true);
     window.Kiwi.handlers['merchant-health-go'] = (el) => {
       const id = el && el.getAttribute && el.getAttribute('data-mhc-go');
-      const c = find(id);
+      const isStep = el && el.hasAttribute && el.hasAttribute('data-mhc-step');
+      const c = isStep ? ((data && data.activation && data.activation.steps) || []).find((x) => x.id === id) : find(id);
       if (c) go(c, el);
     };
   }
