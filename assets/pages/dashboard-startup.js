@@ -67,7 +67,7 @@
     'assets/briefing-persistence.js?v=23',
     'assets/briefing.js?v=54',
     'assets/simple-food-cost.js?v=29',
-    'assets/finance.js?v=22',
+    'assets/finance.js?v=25',
     'assets/delivery.js?v=17',
     'assets/conformite.js?v=8',
     'assets/production-action-guard.js?v=9',

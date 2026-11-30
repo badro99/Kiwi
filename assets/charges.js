@@ -85,7 +85,7 @@
       save: 'Enregistrer',
       cancel: 'Annuler',
       saved: 'Charges enregistrées',
-      savedDesc: 'Le résultat net de Marges en tient compte.',
+      savedDesc: 'Dépenses et Analyse du menu en tiennent compte.',
       errAmount: 'Un montant positif, en MAD.',
       errRate: 'Entre 0 et 60 %.',
       errLabel: 'Donnez-lui un nom.',
@@ -98,9 +98,20 @@
       cardTotal: 'À couvrir chaque mois',
       cardEdit: 'Modifier',
       cardEmptyH: 'Votre vrai résultat commence ici',
-      cardEmptyP: 'Loyer, électricité, abonnements, commissions de la carte : renseignez-les une fois et Marges affiche ce que le commerce gagne vraiment, après tout.',
+      cardEmptyP: 'Loyer, électricité, abonnements, commissions de la carte : renseignez-les une fois et Kiwi vous montre ce que le commerce gagne vraiment, après tout.',
       cardEmptyCta: 'Renseigner mes charges',
       cardComm: (n) => `${n} taux de commission réglé${n > 1 ? 's' : ''}`,
+      panSub: 'À couvrir chaque mois, que vous vendiez ou non.',
+      panUnit: 'MAD par mois',
+      panStaffHint: 'Lu dans Équipe',
+      panSpread: { quarter: 'Trimestriel, réparti sur 3 mois', year: 'Annuel, réparti sur 12 mois' },
+      panSocial: (p) => `Charges sociales ${p}`,
+      panMore: (n) => `${n} autre${n > 1 ? 's' : ''}`,
+      panAfter: 'Reste ce mois après charges',
+      panQuick: 'Ajouter une charge',
+      beReached: 'du seuil atteint',
+      beSoldShort: 'Vendu à ce jour',
+      bePaceShort: 'Au rythme actuel',
       beT: 'Seuil de rentabilité',
       beSub: (m) => `Mois de ${m}`,
       beNeed: 'Ventes à faire ce mois',
@@ -152,7 +163,7 @@
       save: 'Save',
       cancel: 'Cancel',
       saved: 'Costs saved',
-      savedDesc: 'The net result in Margins now includes them.',
+      savedDesc: 'Expenses and Menu analysis now include them.',
       errAmount: 'A positive amount, in MAD.',
       errRate: 'Between 0 and 60 %.',
       errLabel: 'Give it a name.',
@@ -164,9 +175,20 @@
       cardTotal: 'To cover each month',
       cardEdit: 'Edit',
       cardEmptyH: 'Your real result starts here',
-      cardEmptyP: 'Rent, electricity, subscriptions, card fees: enter them once and Margins shows what the business really earns, after everything.',
+      cardEmptyP: 'Rent, electricity, subscriptions, card fees: enter them once and Kiwi shows what the business really earns, after everything.',
       cardEmptyCta: 'Enter my costs',
       cardComm: (n) => `${n} fee rate${n > 1 ? 's' : ''} set`,
+      panSub: 'To cover each month, whether you sell or not.',
+      panUnit: 'MAD a month',
+      panStaffHint: 'Read from Team',
+      panSpread: { quarter: 'Quarterly, spread over 3 months', year: 'Yearly, spread over 12 months' },
+      panSocial: (p) => `Social charges ${p}`,
+      panMore: (n) => `${n} more`,
+      panAfter: 'Left this month after costs',
+      panQuick: 'Add a cost',
+      beReached: 'of break-even reached',
+      beSoldShort: 'Sold so far',
+      bePaceShort: 'At this pace',
       beT: 'Break-even',
       beSub: (m) => `${m}`,
       beNeed: 'Sales needed this month',
@@ -218,7 +240,7 @@
       save: 'حفظ',
       cancel: 'إلغاء',
       saved: 'تم حفظ المصاريف',
-      savedDesc: 'النتيجة الصافية في الهوامش تأخذها بعين الاعتبار.',
+      savedDesc: 'المصاريف وتحليل القائمة يأخذانها بعين الاعتبار.',
       errAmount: 'مبلغ موجب بالدرهم.',
       errRate: 'بين 0 و60 %.',
       errLabel: 'أعطه اسمًا.',
@@ -230,9 +252,20 @@
       cardTotal: 'ما يجب تغطيته كل شهر',
       cardEdit: 'تعديل',
       cardEmptyH: 'نتيجتك الحقيقية تبدأ هنا',
-      cardEmptyP: 'الإيجار، الكهرباء، الاشتراكات، عمولات البطاقة: أدخلها مرة واحدة وتعرض الهوامش ما يربحه المحل فعلًا بعد كل شيء.',
+      cardEmptyP: 'الإيجار، الكهرباء، الاشتراكات، عمولات البطاقة: أدخلها مرة واحدة ويعرض Kiwi ما يربحه المحل فعلًا بعد كل شيء.',
       cardEmptyCta: 'إدخال مصاريفي',
       cardComm: (n) => `${n} نسب عمولة محددة`,
+      panSub: 'تجب تغطيتها كل شهر، سواء بعتم أم لا.',
+      panUnit: 'درهم في الشهر',
+      panStaffHint: 'مأخوذة من الفريق',
+      panSpread: { quarter: 'فصلية، موزعة على 3 أشهر', year: 'سنوية، موزعة على 12 شهرًا' },
+      panSocial: (p) => `التكاليف الاجتماعية ${p}`,
+      panMore: (n) => `${n} أخرى`,
+      panAfter: 'المتبقي هذا الشهر بعد المصاريف',
+      panQuick: 'إضافة مصروف',
+      beReached: 'من العتبة',
+      beSoldShort: 'المبيع حتى الآن',
+      bePaceShort: 'بالوتيرة الحالية',
       beT: 'عتبة المردودية',
       beSub: (m) => `شهر ${m}`,
       beNeed: 'المبيعات اللازمة هذا الشهر',
@@ -548,6 +581,197 @@
     </div>`;
   }
 
+  /* ─────────────────────────── le panneau de Dépenses ───────────────────────────
+   * Les charges fixes et le seuil vivent dans Dépenses depuis le 30 nov. 2026 :
+   * c'est là que le patron regarde ce qui sort. Deux cartes côte à côte,
+   * mêmes jetons que la page (assets/expenses/style.js). `o.after` : ce qui
+   * reste ce mois une fois les charges payées, calculé par la page. */
+  const CAT_ICON = {
+    rent: 'storefront', utilities: 'bolt', telecom: 'call', insurance: 'shield', accounting: 'calculate', financing: 'account_balance',
+    software: 'language', maintenance: 'handyman', marketing: 'campaign', social: 'thumb_up', taxes: 'gavel', other: 'more_horiz', staff: 'group',
+  };
+  const QUICK = ['rent', 'utilities', 'telecom', 'insurance', 'software'];
+  const numOnly = (n) => round0(n).replace(/\s*MAD$/, '');
+  function panelCss() {
+    if (document.getElementById('kiwi-charges-panel-css')) return;
+    const st = document.createElement('style');
+    st.id = 'kiwi-charges-panel-css';
+    st.textContent = [
+      '.chg2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start;font-variant-numeric:tabular-nums;color:var(--ink);}',
+      '.chg2.solo{grid-template-columns:minmax(0,1fr);}',
+      '.chg2 *{font-style:normal;}',
+      '.chg2 button{font:inherit;color:inherit;cursor:pointer;}',
+      '.chg2-card{background:var(--surface);border:1px solid var(--n-200);border-radius:var(--r-xl,20px);padding:22px;display:flex;flex-direction:column;gap:16px;min-width:0;}',
+      '.chg2-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;}',
+      '.chg2-k{display:block;font-size:12px;font-weight:550;letter-spacing:.04em;text-transform:uppercase;color:var(--n-600);}',
+      '.chg2-tag{font-size:12.5px;color:var(--n-600);}',
+      '.chg2-big{display:block;font-size:clamp(30px,3.6vw,40px);font-weight:600;letter-spacing:-.025em;line-height:1.05;margin:8px 0 4px;}',
+      '.chg2-big small{font-size:13px;font-weight:550;letter-spacing:0;color:var(--n-600);margin-inline-start:6px;}',
+      '.chg2-sub{margin:0;font-size:13.5px;line-height:1.5;color:var(--n-600);}',
+      '.chg2-btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px;border-radius:999px;border:1px solid var(--n-200);background:var(--surface);font-size:13.5px;font-weight:550;white-space:nowrap;flex:none;transition:border-color .18s,background-color .18s;}',
+      '.chg2-btn:hover{border-color:var(--n-300,var(--n-200));background:var(--n-50,var(--n-100));}',
+      '.chg2-btn.primary{background:var(--atlas);border-color:var(--atlas);color:var(--paper);}',
+      '.chg2-btn.primary:hover{background:var(--atlas-700,var(--atlas));}',
+      '.chg2-btn svg{width:17px;height:17px;fill:currentColor;}',
+      '.chg2-btn:focus-visible,.chg2-chip:focus-visible{outline:2px solid var(--atlas);outline-offset:2px;}',
+      '.chg2-mix{display:flex;gap:3px;height:10px;border-radius:999px;overflow:hidden;background:var(--n-100);}',
+      '.chg2-mix i{display:block;width:var(--w);min-width:4px;background:var(--atlas);opacity:var(--o,1);}',
+      '.chg2-mix i.staff{background:var(--riad,var(--ink));opacity:1;}',
+      '.chg2-list{list-style:none;margin:0;padding:0;display:grid;}',
+      '.chg2-li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--n-200);}',
+      '.chg2-li:first-child{border-top:0;padding-top:2px;}',
+      '.chg2-ico{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--n-100);color:var(--atlas);}',
+      '.chg2-li.staff .chg2-ico{color:var(--riad,var(--ink));}',
+      '.chg2-ico svg{width:18px;height:18px;fill:currentColor;}',
+      '.chg2-name{min-width:0;display:grid;gap:1px;}',
+      '.chg2-name b{font-size:14px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+      '.chg2-name small{font-size:12px;color:var(--n-600);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+      '.chg2-amt{text-align:end;display:grid;gap:1px;}',
+      '.chg2-amt b{font-size:14px;font-weight:600;white-space:nowrap;}',
+      '.chg2-amt small{font-size:12px;color:var(--n-600);}',
+      '.chg2-meta{display:flex;flex-wrap:wrap;gap:6px;}',
+      '.chg2-pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:5px 10px;border-radius:999px;background:var(--n-100);color:var(--n-700,var(--ink));}',
+      '.chg2-pill svg{width:15px;height:15px;fill:currentColor;}',
+      '.chg2-after{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:auto;padding-top:14px;border-top:1px solid var(--n-200);font-size:14px;}',
+      '.chg2-after b{font-size:18px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;}',
+      '.chg2-after.neg b{color:var(--danger);}',
+      /* le seuil */
+      '.chg2-meter{display:grid;gap:8px;}',
+      '.chg2-track{position:relative;height:14px;border-radius:999px;background:var(--mint-soft,var(--n-100));overflow:hidden;}',
+      '.chg2-track i{position:absolute;inset-block:0;inset-inline-start:0;width:var(--w,0%);border-radius:inherit;background:var(--atlas);}',
+      '.chg2-track i.pace{background:transparent;border-radius:0;border-inline-end:2px dashed var(--ink);}',
+      '.chg2-meter-l{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--n-600);}',
+      '.chg2-meter-l b{color:var(--ink);font-weight:600;}',
+      '.chg2-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;}',
+      '.chg2-stat{border-radius:14px;background:var(--n-50,var(--n-100));padding:12px 14px;display:grid;gap:4px;}',
+      '.chg2-stat span{font-size:12px;color:var(--n-600);}',
+      '.chg2-stat b{font-size:17px;font-weight:600;letter-spacing:-.01em;}',
+      '.chg2-state{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:14px;font-size:13.5px;font-weight:550;line-height:1.4;}',
+      '.chg2-state svg{width:18px;height:18px;fill:currentColor;flex:none;}',
+      '.chg2-state.up{background:var(--mint-soft,var(--n-100));color:var(--atlas);}',
+      '.chg2-state.down{background:var(--warn-soft,var(--n-100));color:var(--warn-ink,var(--ink));}',
+      '.chg2-notes{display:grid;gap:4px;margin:0;padding:0;list-style:none;font-size:12px;line-height:1.5;color:var(--n-600);}',
+      '.chg2-why{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.5;color:var(--n-600);margin:0;}',
+      '.chg2-why svg{width:18px;height:18px;fill:currentColor;flex:none;margin-top:1px;color:var(--atlas);}',
+      /* vide */
+      '.chg2-empty{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 18px;align-items:start;}',
+      '.chg2-empty-ico{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--mint-soft,var(--n-100));color:var(--atlas);}',
+      '.chg2-empty-ico svg{width:24px;height:24px;fill:currentColor;}',
+      '.chg2-empty h3{margin:6px 0 6px;font-size:18px;font-weight:600;letter-spacing:-.015em;}',
+      '.chg2-empty p{margin:0;font-size:13.5px;line-height:1.55;color:var(--n-600);max-width:62ch;}',
+      '.chg2-quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center;}',
+      '.chg2-chip{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--n-200);background:var(--surface);font-size:13px;}',
+      '.chg2-chip:hover{border-color:var(--atlas);}',
+      '.chg2-chip svg{width:15px;height:15px;fill:currentColor;color:var(--atlas);}',
+      '@media (max-width:900px){.chg2{grid-template-columns:minmax(0,1fr);}}',
+      '@media (max-width:520px){.chg2-card{padding:18px;}.chg2-empty{grid-template-columns:minmax(0,1fr);}.chg2-head{flex-wrap:wrap;}}',
+    ].join('');
+    document.head.appendChild(st);
+  }
+
+  function fixedPanel(o) {
+    const c = S();
+    const d = doc();
+    const m = monthly();
+    const staff = m.staff && m.staff.total > 0 ? m.staff : null;
+    const rates = Object.keys(d.commissions.methods).length + Object.keys(d.commissions.channels).length;
+    const lines = d.lines.filter((l) => !l.deleted && E.monthlyOf(l, m.month) > 0)
+      .map((l) => ({ cat: l.cat, label: l.label || c.cat[l.cat] || c.cat.other, v: E.monthlyOf(l, m.month), hint: c.panSpread[l.freq] || c.cat[l.cat] || '' }))
+      .sort((a, b) => b.v - a.v);
+    if (!lines.length && !staff && !rates) {
+      return `<section class="chg2-card chg2-empty" data-charges-card>
+        <span class="chg2-empty-ico">${icon('receipt_long', 24)}</span>
+        <div>
+          <span class="chg2-k">${esc(c.cardT)}</span>
+          <h3>${esc(c.cardEmptyH)}</h3>
+          <p>${esc(c.cardEmptyP)}</p>
+          <div class="chg2-quick" role="group" aria-label="${esc(c.panQuick)}">
+            <button type="button" class="chg2-btn primary" data-action="charges-open">${icon('add', 17)}${esc(c.cardEmptyCta)}</button>
+            ${QUICK.map((k) => `<button type="button" class="chg2-chip" data-chg-quick="${k}">${icon('add', 15)}${esc(c.cat[k])}</button>`).join('')}
+          </div>
+        </div>
+      </section>`;
+    }
+    const total = m.fixed + (staff ? staff.total : 0);
+    const items = lines.slice(0, 6);
+    const rest = lines.slice(6);
+    if (rest.length) items.push({ cat: 'other', label: c.panMore(rest.length), v: rest.reduce((s, l) => s + l.v, 0), hint: rest.map((l) => l.label).slice(0, 3).join(', ') });
+    if (staff) items.push({ cat: 'staff', staff: true, label: staff.socialSet ? c.cardStaff : c.cardStaffNoSocial, v: staff.total, hint: c.panStaffHint });
+    const share = (v) => (total > 0 ? Math.round((v / total) * 100) : 0);
+    const mix = total > 0 ? `<div class="chg2-mix" aria-hidden="true">${items.map((it, i) => `<i class="${it.staff ? 'staff' : ''}" style="--w:${((it.v / total) * 100).toFixed(2)}%;--o:${Math.max(0.3, 1 - i * 0.13).toFixed(2)}"></i>`).join('')}</div>` : '';
+    const meta = [];
+    if (d.social.rate != null) meta.push(`<span class="chg2-pill">${icon('group', 15)}${esc(c.panSocial(pctTxt(d.social.rate)))}</span>`);
+    if (rates) meta.push(`<span class="chg2-pill">${icon('percent', 15)}${esc(c.cardComm(rates))}</span>`);
+    const after = o && o.after != null && isFinite(o.after) ? +o.after : null;
+    return `<section class="chg2-card" data-charges-card>
+      <div class="chg2-head">
+        <div>
+          <span class="chg2-k">${esc(c.cardT)}</span>
+          <b class="chg2-big" data-charges-total="${Math.round(total * 100) / 100}">${esc(numOnly(total))}<small>${esc(c.panUnit)}</small></b>
+          <p class="chg2-sub">${esc(c.panSub)}</p>
+        </div>
+        <button type="button" class="chg2-btn" data-action="charges-open">${icon('edit', 17)}${esc(c.cardEdit)}</button>
+      </div>
+      ${mix}
+      <ul class="chg2-list">${items.map((it) => `<li class="chg2-li${it.staff ? ' staff' : ''}">
+        <span class="chg2-ico">${icon(CAT_ICON[it.cat] || 'more_horiz', 18)}</span>
+        <span class="chg2-name"><b>${esc(it.label)}</b>${it.hint && it.hint !== it.label ? `<small>${esc(it.hint)}</small>` : ''}</span>
+        <span class="chg2-amt"><b>${esc(cash(it.v))}</b><small>${share(it.v)} %</small></span>
+      </li>`).join('')}</ul>
+      ${meta.length ? `<div class="chg2-meta">${meta.join('')}</div>` : ''}
+      ${after != null ? `<div class="chg2-after${after < 0 ? ' neg' : ''}"><span>${esc(c.panAfter)}</span><b data-xp="after-fixed" data-cents="${Math.round(after * 100)}">${esc(round0(after))}</b></div>` : ''}
+    </section>`;
+  }
+
+  function breakEvenPanel(ledgerFor) {
+    const c = S();
+    if (!configured() && !(monthly().staff)) return '';
+    const be = breakEven(ledgerFor);
+    const head = `<div class="chg2-head"><span class="chg2-k">${esc(c.beT)}</span><span class="chg2-tag">${esc(c.beSub(monthLabel(be.month)))}</span></div>`;
+    if (be.salesNeeded == null) {
+      const why = { 'no-costs': c.beNoCosts, 'too-few': c.beTooFew, 'no-sales': c.beNoSales, negative: c.beNegative }[be.reason] || c.beNoSales;
+      return `<section class="chg2-card" data-charges-breakeven data-reason="${esc(be.reason)}">${head}<p class="chg2-why">${icon('info', 18)}<span>${esc(why)}</span></p></section>`;
+    }
+    const need = be.salesNeeded;
+    const fill = Math.max(0, Math.min(100, (be.soldSoFar / need) * 100));
+    const pace = be.projection != null ? Math.max(0, Math.min(100, (be.projection / need) * 100)) : null;
+    const notes = [];
+    if (be.track) notes.push(`<li data-pace-track="${be.track.error}">${esc(c.beTrack(be.track.months, pctTxt(be.track.error)))}</li>`);
+    notes.push(`<li>${esc(c.beBasis(pctTxt(be.contribution * 100)))}</li>`);
+    if (!be.daysAreOpenDays) notes.push(`<li>${esc(c.beCivil)}</li>`);
+    const state = be.gap == null ? `<p class="chg2-why">${icon('schedule', 18)}<span>${esc(c.beNoPace)}</span></p>`
+      : `<div class="chg2-state ${be.gap >= 0 ? 'up' : 'down'}" data-gap="${be.gap}">${icon(be.gap >= 0 ? 'trending_up' : 'flag', 18)}<span>${esc(be.gap >= 0 ? c.beAhead(round0(be.gap)) : c.beBehind(round0(-be.gap)))}</span></div>`;
+    return `<section class="chg2-card" data-charges-breakeven data-need="${need}">
+      ${head}
+      <div>
+        <b class="chg2-big chg-be-v">${esc(numOnly(need))}<small>MAD</small></b>
+        <p class="chg2-sub">${esc(c.beNeed)} · ${esc(c.bePerDay(round0(be.perDay), be.daysAreOpenDays))}</p>
+      </div>
+      <div class="chg2-meter">
+        <div class="chg2-track" role="img" aria-label="${esc(`${c.beSold} · ${round0(be.soldSoFar)} / ${round0(need)}`)}"><i style="--w:${fill.toFixed(1)}%"></i>${pace != null ? `<i class="pace" style="--w:${pace.toFixed(1)}%"></i>` : ''}</div>
+        <div class="chg2-meter-l"><span><b>${Math.round(fill)} %</b> ${esc(c.beReached)}</span><span>${esc(round0(need))}</span></div>
+      </div>
+      <div class="chg2-stats">
+        <div class="chg2-stat"><span>${esc(c.beSoldShort)}</span><b>${esc(round0(be.soldSoFar))}</b></div>
+        ${be.projection != null ? `<div class="chg2-stat"><span>${esc(c.bePaceShort)}</span><b>${esc(round0(be.projection))}</b></div>` : ''}
+      </div>
+      ${state}
+      <ul class="chg2-notes">${notes.join('')}</ul>
+    </section>`;
+  }
+
+  function panel(o) {
+    panelCss();
+    const fixed = fixedPanel(o || {});
+    let be = '';
+    try { be = breakEvenPanel(o && o.ledgerFor); } catch (_) { be = ''; }
+    return `<div class="chg2${be ? '' : ' solo'}" data-charges-panel>${fixed}${be}</div>`;
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('[data-chg-quick]');
+    if (b) open({ add: b.getAttribute('data-chg-quick') });
+  });
+
   /* ─────────────────────────── l'éditeur ─────────────────────────── */
   function firstSaleMonth(sales) {
     let min = Infinity;
@@ -724,6 +948,8 @@
       }
     });
 
+    if (o.add && CATS.indexOf(o.add) >= 0) { const q = root.querySelector(`[data-chg="add"][data-cat="${o.add}"]`); if (q) q.click(); }
+
     function save() {
       capture();
       let bad = false;
@@ -811,7 +1037,7 @@
   if (!bind()) document.addEventListener('DOMContentLoaded', bind, { once: true });
 
   window.KiwiCharges = {
-    doc, store, open, result, breakEven, monthly, configured, card, breakEvenCard, daysFor, today, channelLabel,
+    doc, store, open, result, breakEven, monthly, configured, card, breakEvenCard, panel, daysFor, today, channelLabel,
     text: (k) => { const v = S()[k]; return typeof v === 'string' ? v : ''; },
     catLabel: (k) => S().cat[k] || S().cat.other,
     subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },

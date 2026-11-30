@@ -214,7 +214,11 @@ function renderMarges(o) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'assets', 'charges.js'), 'utf8'), fctx, { filename: 'charges.js' });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'assets', 'finance.js'), 'utf8'), fctx, { filename: 'finance.js' });
   win.KiwiFinance.render();
-  return { html: root.innerHTML, text: root.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), win, iso };
+  /* Les charges fixes et le seuil vivent dans Dépenses : le panneau que la page
+     Dépenses affiche (charges.js › panel), rendu sur les mêmes données. */
+  const pan = win.KiwiCharges.panel({ after: 1234 });
+  const flat = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  return { html: root.innerHTML, text: flat(root.innerHTML), pan, panText: flat(pan).replace(/ | /g, ' '), win, iso };
 }
 {
   const now = Date.now();
@@ -233,14 +237,19 @@ function renderMarges(o) {
   ok('…chaque retenue à sa ligne : commissions, personnel, charges fixes des 7 jours',
     /− Commissions 0,30 MAD/.test(r.text) && /− Personnel 840 MAD/.test(r.text) && /− Charges fixes · 7 jours/.test(r.text), r.text.slice(0, 600));
   ok('…et le résultat net affiché est celui du calcul, au centime', near(shown, expected, 0.001), { shown, expected });
-  ok('la carte Charges fixes dit ce qu’il faut couvrir chaque mois', /data-charges-card/.test(r.html) && /À couvrir chaque mois 6 700 MAD/.test(r.text.replace(/ | /g, ' ')), r.text.slice(-900));
-  const need = +((/data-need="([\d.]+)"/.exec(r.html) || [])[1]);
+  ok('Analyse du menu ne porte plus les cartes Charges fixes et Seuil, elle renvoie vers Dépenses',
+    !/data-charges-card|data-charges-breakeven/.test(r.html) && /data-action="nav-expenses"/.test(r.html), r.html.slice(-600));
+  ok('le panneau de Dépenses dit ce qu’il faut couvrir chaque mois, ligne par ligne',
+    /data-charges-card/.test(r.pan) && /data-charges-total="6700"/.test(r.pan) && /6 700 MAD par mois/.test(r.panText) && /Loyer 3 100 MAD/.test(r.panText) && /Personnel, charges comprises Lu dans Équipe 3 600 MAD/.test(r.panText), r.panText);
+  ok('…ce qui reste ce mois après charges, et le bouton Modifier', /data-xp="after-fixed" data-cents="123400"/.test(r.pan) && /data-action="charges-open"/.test(r.pan));
+  const need = +((/data-need="([\d.]+)"/.exec(r.pan) || [])[1]);
   ok('le seuil de rentabilité = (3 100 + 3 000 × 1,2) ÷ (8,70 ÷ 15)', near(need, 6700 / (8.7 / 15), 0.01), need);
   ok('une vraie page Marges n’a plus « Kiwi ne les connaît pas »', !/ne les connaît pas/.test(r.text));
 
   const blank = renderMarges({ menu, sales, costs });
   ok('rien de saisi : la page invite à renseigner les charges, sans chiffre inventé',
-    /data-action="charges-open"/.test(blank.html) && !/Résultat net|data-charges-breakeven|data-net=/.test(blank.html) && /Résultat matière/.test(blank.text), blank.text.slice(0, 400));
+    /data-action="nav-expenses"/.test(blank.html) && !/Résultat net|data-charges-breakeven|data-net=/.test(blank.html) && /Résultat matière/.test(blank.text), blank.text.slice(0, 400));
+  ok('…et Dépenses propose de les renseigner, sans seuil inventé', /data-action="charges-open"/.test(blank.pan) && /data-chg-quick="rent"/.test(blank.pan) && !/data-charges-breakeven/.test(blank.pan), blank.panText);
   ok('…et le gestionnaire du bouton existe', typeof blank.win.Kiwi.handlers['charges-open'] === 'function');
 
   const half = renderMarges({ menu, costs, charges, labour,
@@ -269,14 +278,14 @@ function renderMarges(o) {
   const all = E.days.monthDays(iso);
   const elapsed = all.filter((d) => d < iso).length;
   if (elapsed === 0) {
-    ok('le 1er du mois : pas de rythme, donc pas de fiabilité affichée', !/data-pace-track/.test(r.html));
+    ok('le 1er du mois : pas de rythme, donc pas de fiabilité affichée', !/data-pace-track/.test(r.pan));
   } else {
     const want = E.paceTrack(months.map((ds) => ({ days: ds.map((d, j) => ({ sold: 5 * (1 + j), open: null })) })), elapsed / all.length);
-    const shown = +((/data-pace-track="([\d.]+)"/.exec(r.html) || [])[1]);
-    ok('la carte dit la fiabilité du rythme sur les 3 mois passés, égale au calcul', want && shown === want.error && /Sur vos 3 derniers mois, ce rythme s’est trompé de [\d,]+\s?% en moyenne à ce stade du mois\./.test(r.text), { shown, want, t: r.text.slice(-700) });
+    const shown = +((/data-pace-track="([\d.]+)"/.exec(r.pan) || [])[1]);
+    ok('la carte dit la fiabilité du rythme sur les 3 mois passés, égale au calcul', want && shown === want.error && /Sur vos 3 derniers mois, ce rythme s’est trompé de [\d,]+\s?% en moyenne à ce stade du mois\./.test(r.panText), { shown, want, t: r.panText.slice(-700) });
   }
   const fresh = renderMarges({ menu, sales: sales.slice(-elapsed - 1), costs, charges });
-  ok('sans mois passés complets : la carte ne prétend aucune fiabilité', !/data-pace-track/.test(fresh.html));
+  ok('sans mois passés complets : la carte ne prétend aucune fiabilité', !/data-pace-track/.test(fresh.pan));
 }
 
 console.log(`\n${fails ? '\x1b[31m✗' : '\x1b[32m✓'} charges : ${n - fails}/${n}\x1b[0m`);

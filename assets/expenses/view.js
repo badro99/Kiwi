@@ -208,7 +208,7 @@ export function emptyHtml(m) {
         <button type="button" class="xp-btn" data-xp-act="add">${icon('add')}<span>${esc(tr('add'))}</span></button>
       </div>
       ${m.status === 'error' ? `<p class="xp-soft-note">${esc(tr('historyOff'))}</p>` : ''}
-    </section>${fileInput()}</div>`;
+    </section>${m.charges || ''}${fileInput()}</div>`;
 }
 
 export function pageHtml(m) {
@@ -222,8 +222,9 @@ export function pageHtml(m) {
     ${heroHtml(v)}
     ${calloutHtml(v.rows)}
     ${uncountedHtml(m.uncounted)}
+    ${m.charges || ''}
     <div class="xp-grid2">
-      <div style="display:grid;gap:18px;">${catsHtml(v, m.filter)}${daysHtml(v, m)}${fixedHtml(v.fixed)}</div>
+      <div style="display:grid;gap:18px;">${catsHtml(v, m.filter)}${daysHtml(v, m)}${m.charges ? '' : fixedHtml(v.fixed)}</div>
       <section class="xp-card">
         <div class="xp-h"><h2>${esc(tr('listH'))}</h2></div>
         <div class="xp-tools">

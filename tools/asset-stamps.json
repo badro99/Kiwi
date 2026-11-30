@@ -80,8 +80,8 @@
     "sha": "9f2e1a16520debe9"
   },
   "assets/agent-data.js": {
-    "v": "29",
-    "sha": "1091a95a9887ec34"
+    "v": "31",
+    "sha": "d024278caef45fa3"
   },
   "assets/agent-doc-followup.js": {
     "v": "2",
@@ -104,8 +104,8 @@
     "sha": "30c8de89f6b2d25b"
   },
   "assets/agent.js": {
-    "v": "68",
-    "sha": "8c9c81a31d764f9c"
+    "v": "70",
+    "sha": "72ed834e5854f64a"
   },
   "assets/agent/ui.js": {
     "v": "23",
@@ -464,8 +464,8 @@
     "sha": "c2c79988e041f906"
   },
   "assets/charges.js": {
-    "v": "6",
-    "sha": "15690e91e55a30ca"
+    "v": "9",
+    "sha": "3dd573d20fa3f9f7"
   },
   "assets/client-cheques.js": {
     "v": "1",
@@ -732,12 +732,12 @@
     "sha": "c8f7a00be2145d58"
   },
   "assets/expenses/index.js": {
-    "v": "13",
-    "sha": "5395de2aa6121581"
+    "v": "16",
+    "sha": "dcee45c20f69a326"
   },
   "assets/expenses/sheet.js": {
-    "v": "9",
-    "sha": "dd99d77f1f4194d8"
+    "v": "10",
+    "sha": "a3be72147be8b141"
   },
   "assets/expenses/strings.js": {
     "v": "5",
@@ -748,8 +748,8 @@
     "sha": "d9dc428cb918c588"
   },
   "assets/expenses/view.js": {
-    "v": "5",
-    "sha": "ae4da68187b9c4ef"
+    "v": "7",
+    "sha": "a0cc3c71d6b9afb1"
   },
   "assets/features.js": {
     "v": "31",
@@ -764,8 +764,8 @@
     "sha": "e3fca83d46edb15c"
   },
   "assets/finance.js": {
-    "v": "22",
-    "sha": "cbe3f7170fe20eff"
+    "v": "25",
+    "sha": "479c22c02654fa44"
   },
   "assets/find-bar.mjs": {
     "v": "1",
@@ -1760,12 +1760,12 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "150",
-    "sha": "b2e319067067edd4"
+    "v": "152",
+    "sha": "5fb0db0238af55a6"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "405",
-    "sha": "93eb8e6358f51785"
+    "v": "408",
+    "sha": "816f80e325082142"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

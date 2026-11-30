@@ -414,44 +414,6 @@
   /* ═══════════════════════════════════════════════════════════════════════
    * Section 3 · Break-even calculator
    * ═══════════════════════════════════════════════════════════════════════ */
-  function breakevenHtml() {
-    const v = currentVenueId();
-    const fc = FIXED_COSTS[v] || FIXED_COSTS.cafeAtlas;
-    const total = fc.rent + fc.salaries + fc.utilities + fc.other;
-    const fcPct = foodCostPct(v);
-    const lcPct = laborCostPct(v);
-    const contributionPct = Math.max(0.05, (100 - fcPct - lcPct) / 100);
-    /* Daily break-even revenue = fixed costs / (working days × contribution margin). */
-    const dailyBE = total / (WORKING_DAYS * contributionPct);
-    const todaysRev = todayRevenue(v);
-    const aboveBy = todaysRev >= dailyBE
-      ? Math.round((todaysRev / dailyBE - 1) * 100)
-      : Math.round((1 - todaysRev / dailyBE) * 100);
-    const verdictHtml = todaysRev >= dailyBE
-      ? `<div class="fin-bev-verdict fin-bev-verdict-ok">✓ ${t('bevAboveBy', aboveBy)}</div>`
-      : `<div class="fin-bev-verdict fin-bev-verdict-bad">▲ ${t('bevBelowBy', aboveBy)}</div>`;
-    return `
-      <div class="fin-bev fin-card">
-        <div class="fin-eyebrow"><span>${esc(t('bevTitle'))}</span><span class="fin-eyebrow-sub">${esc(t('bevSub'))}</span></div>
-        <div class="fin-bev-split">
-          <div class="fin-bev-fixed">
-            <div class="fin-bev-row"><span>${esc(t('bevRent'))}</span><span>${fmtMad(fc.rent)}</span></div>
-            <div class="fin-bev-row"><span>${esc(t('bevSalaries'))}</span><span>${fmtMad(fc.salaries)}</span></div>
-            <div class="fin-bev-row"><span>${esc(t('bevUtilities'))}</span><span>${fmtMad(fc.utilities)}</span></div>
-            <div class="fin-bev-row"><span>${esc(t('bevOther'))}</span><span>${fmtMad(fc.other)}</span></div>
-            <div class="fin-bev-row fin-bev-row-total"><span>${esc(t('bevTotal'))}</span><span>${fmtMad(total)}</span></div>
-          </div>
-          <div class="fin-bev-right">
-            <div class="fin-bev-daily">
-              <div class="fin-bev-daily-l">${esc(t('bevDaily'))}</div>
-              <div class="fin-bev-daily-v">${fmtMad(dailyBE)}</div>
-              <div class="fin-bev-daily-sub">${esc(t('bevDailySub', WORKING_DAYS))}</div>
-            </div>
-            ${verdictHtml}
-          </div>
-        </div>
-      </div>`;
-  }
 
   /* ═══════════════════════════════════════════════════════════════════════
    * Section 4 · Profitability per service
@@ -655,7 +617,8 @@
       noDetail: (p) => `${p} des ventes n’ont pas de détail article (montant libre, lien de paiement) : elles comptent dans les ventes, jamais dans la marge.`,
       full: 'Marge calculée sur toutes vos ventes de la période.',
       excl: 'Avant loyer, salaires et charges : renseignez-les pour voir votre vrai résultat.',
-      exclBtn: 'Renseigner mes charges',
+      exclBtn: 'Renseigner mes charges dans Dépenses',
+      chargesWhere: 'Voir dans Dépenses',
       pnlNet: 'Résultat de la période',
       marginAll: 'Marge brute, toutes ventes',
       estimated: 'estimée',
@@ -702,7 +665,8 @@
       noDetail: (p) => `${p} of sales carry no item detail (free amount, payment link): they count in sales, never in the margin.`,
       full: 'Margin computed on all of this period’s sales.',
       excl: 'Before rent, wages and overheads: enter them to see your real result.',
-      exclBtn: 'Enter my costs',
+      exclBtn: 'Enter my costs in Expenses',
+      chargesWhere: 'See in Expenses',
       pnlNet: 'Result for the period',
       marginAll: 'Gross margin, all sales',
       estimated: 'estimated',
@@ -749,7 +713,8 @@
       noDetail: (p) => `${p} من المبيعات بدون تفاصيل المنتجات (مبلغ حر، رابط دفع): تُحتسب في المبيعات، لا في الهامش.`,
       full: 'الهامش محسوب على كل مبيعات الفترة.',
       excl: 'قبل الإيجار والأجور والمصاريف: أدخلها لترى نتيجتك الحقيقية.',
-      exclBtn: 'إدخال مصاريفي',
+      exclBtn: 'إدخال مصاريفي في المصاريف',
+      chargesWhere: 'عرضها في المصاريف',
       pnlNet: 'نتيجة الفترة',
       marginAll: 'الهامش الإجمالي، كل المبيعات',
       estimated: 'تقديري',
@@ -853,6 +818,7 @@
       '.fin-real{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start;}',
       '.fin-real>.fin-products{grid-column:1/-1;}',
       '.fin-col{display:grid;gap:16px;align-content:start;min-width:0;}',
+      '.fin-real .chg-link{border:0;background:none;color:var(--atlas);font:inherit;font-weight:560;padding:0;cursor:pointer;}',
       '.fin-tabrow{margin:4px 0 18px;overflow-x:auto;}',
       '@media (max-width:980px){.fin-real{grid-template-columns:minmax(0,1fr);}}',
       '.fin-note-line{font-size:12.5px;color:var(--n-600);line-height:1.5;margin-top:10px;}',
@@ -920,7 +886,6 @@
     let net = null;
     try { net = K && K.result ? K.result({ range: finPeriod, cov, ledger: L }) : null; } catch (_) { net = null; }
     const showNet = !!(net && (net.configured || net.staff));
-    const ledgerFor = (f, t) => (A && A.ledger ? A.ledger({ from: f, to: t }) : C.ledger(sales, { from: f, to: t }));
     const netRows = () => {
       if (!showNet) return '';
       const row = (cls, label, v, p) => `<div class="fin-pnl-row ${cls}"><span class="fin-pnl-l">${label}</span><span class="fin-pnl-v">${v}</span><span class="fin-pnl-p">${p || ''}</span><span></span></div>`;
@@ -935,13 +900,12 @@
       return out.join('');
     };
     const netNotes = () => {
-      if (!showNet) return [`<div class="fin-note-line">${esc(c.excl)} <button class="chg-link" type="button" data-action="charges-open">${esc(c.exclBtn)}</button></div>`];
+      if (!showNet) return [`<div class="fin-note-line">${esc(c.excl)} <button class="chg-link" type="button" data-action="nav-expenses">${esc(c.exclBtn)}</button></div>`];
       const n = [];
       if (net.tooFew) n.push(c.netTooFew(pct(net.costedPct)));
       else if (net.estimated) n.push(c.netEst(pct(net.costedPct)));
       if (!net.staff) n.push(c.noStaff);
-      n.push(c.chargesBasis);
-      return n.map((x) => `<div class="fin-note-line">${esc(x)}</div>`);
+      return n.map((x) => `<div class="fin-note-line">${esc(x)}</div>`).concat(`<div class="fin-note-line">${esc(c.chargesBasis)} <button class="chg-link" type="button" data-action="nav-expenses">${esc(c.chargesWhere)}</button></div>`);
     };
 
     const seg = `<div class="fin-seg" data-lens-demo role="group" aria-label="${esc(c.periodAria)}">` +
@@ -1011,15 +975,9 @@
       </table></div>
     </div>`;
 
-    let charges = '', breakEven = '';
-    try { charges = K && K.card ? K.card() : ''; } catch (_) { charges = ''; }
-    try { breakEven = K && K.breakEvenCard ? K.breakEvenCard(ledgerFor) : ''; } catch (_) { breakEven = ''; }
-    /* Deux colonnes qui s'empilent chacune : le résultat et ce qu'il reste à
-       chiffrer à gauche, les charges et le seuil à droite. Une grille simple
-       laissait un trou sous la carte des charges, plus courte que le résultat. */
-    const body = (charges || breakEven)
-      ? `<div class="fin-real"><div class="fin-col">${pnl}${missing}</div><div class="fin-col">${charges}${breakEven}</div>${products}</div>`
-      : `<div class="fin-real">${pnl}${missing}${products}</div>`;
+    /* Les charges fixes et le seuil de rentabilité vivent dans Dépenses
+       (charges.js › panel) ; ici, le résultat du menu et ce qu'il reste à chiffrer. */
+    const body = `<div class="fin-real">${pnl}${missing}${products}</div>`;
     return { seg, body };
   }
   document.addEventListener('click', (e) => {
@@ -1104,7 +1062,7 @@
       if (parts.empty) body = parts.empty;
       else { seg = parts.seg; body = parts.body; }
     } else {
-      body = `<div class="fin-grid">${pnlHtml()}${budgetHtml()}${breakevenHtml()}${serviceHtml()}${priceHtml()}</div>
+      body = `<div class="fin-grid">${pnlHtml()}${budgetHtml()}${serviceHtml()}${priceHtml()}</div>
         <div class="fin-note">${esc(t('noteUpdatePolicy'))}</div>`;
     }
     if (finTab === 'overview' && !costOn()) body += varianceSlot;
@@ -1158,7 +1116,6 @@
         <div class="fin-grid">
           ${pnlHtml()}
           ${budgetHtml()}
-          ${breakevenHtml()}
           ${serviceHtml()}
           ${priceHtml()}
         </div>

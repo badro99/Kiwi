@@ -20,8 +20,8 @@
  * sheet.js, mots dans strings.js, style dans style.js. */
 import * as E from './engine.js?v=8';
 import { tr } from './strings.js?v=5';
-import { pageHtml, emptyHtml, loadingHtml, listHtml } from './view.js?v=5';
-import { openSheet, shrinkPhoto } from './sheet.js?v=9';
+import { pageHtml, emptyHtml, loadingHtml, listHtml } from './view.js?v=7';
+import { openSheet, shrinkPhoto } from './sheet.js?v=10';
 import { ensureStyle } from './style.js?v=2';
 
 const ZONE = 'Africa/Casablanca';
@@ -78,6 +78,18 @@ function fixedInputs() {
   } catch (_) { return {}; }
 }
 
+/* Les charges fixes et le seuil (charges.js) : leur panneau vit ici, sur le
+   mois en cours. Une charge enregistrée redessine la page. */
+let chargesBound = false;
+function chargesPanel(view) {
+  try {
+    const K = window.KiwiCharges;
+    if (!K || !K.panel) return '';
+    if (!chargesBound && K.subscribe) { K.subscribe(() => schedule()); chargesBound = true; }
+    return K.panel({ after: view && view.fixed ? view.fixed.afterFixedCents / 100 : null });
+  } catch (_) { return ''; }
+}
+
 async function loadSummary(month) {
   const slug = merchant();
   if (!slug) { S.summaries.set(month, { status: 'none', data: null }); return; }
@@ -125,6 +137,7 @@ function render(opts) {
   const m = {
     month: S.month, today, view, uncounted, status: sum.status, filter: S.filter,
     enter: !!(opts && opts.enter), canNext: S.month < today.slice(0, 7),
+    charges: S.month === today.slice(0, 7) ? chargesPanel(view) : '',
   };
   /* Un rafraîchissement (copie d'un autre appareil, caisse relue) ne doit
      pas arracher la recherche des doigts de celui qui tape. */
