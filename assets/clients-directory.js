@@ -159,6 +159,7 @@
     '.cd-kpi .v{font-size:32px;font-weight:600;line-height:1;letter-spacing:-.025em;margin-top:14px;font-variant-numeric:tabular-nums;color:var(--ink);}',
     '.cd-kpi .h{font-size:12px;color:var(--n-500);margin-top:8px;font-variant-numeric:tabular-nums;}',
     '.cd-kpi .h b{color:var(--atlas);font-weight:600;}',
+    '.cd-kpi[data-cd-kpi]{cursor:pointer;transition:border-color .18s ease,box-shadow .18s ease;}.cd-kpi[data-cd-kpi]:hover{border-color:var(--n-300);}.cd-kpi[data-cd-kpi]:focus-visible{outline:2px solid var(--atlas);outline-offset:2px;}body .cd .cd-kpis .cd-kpi.cd-stat.on{border-color:var(--atlas);outline:2px solid var(--atlas);outline-offset:-2px;}body .cd .cd-kpis .cd-kpi.cd-stat.on .l{color:var(--atlas);}',
     '.cd-bar{display:flex;flex-direction:column;align-items:flex-start;gap:12px;}',
     '.cd-segs{display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--n-100);border:1px solid var(--n-200);overflow-x:auto;scrollbar-width:none;max-width:100%;}',
     '.cd-segs::-webkit-scrollbar{display:none;}',
@@ -308,7 +309,7 @@
     if (hotel) T = Object.assign({}, T, { title: H.title, sub: H.sub, empty: H.empty });
     var data = load();
     var all = data.rows.slice().sort(function (a, b) { return (b.spend || 0) - (a.spend || 0); });
-    var state = { q: '', seg: 'all', sort: 'spend', pick: null };
+    var state = { q: '', seg: 'all', sort: 'spend', pick: null, has: '' };   /* has : la tuile choisie (téléphone, e-mail, contactables) filtre la liste */
     /* Qui doit un solde (notes ouvertes) et qui porte un avoir : lus sur le
        serveur, règles partagées avec la caisse (assets/client-filters.js). Tant
        qu'ils ne sont pas arrivés, ces deux puces comptent zéro, jamais un faux. */
@@ -329,6 +330,7 @@
       var q = state.q.trim();
       return all.filter(function (c) {
         if (state.seg !== 'all' && !segMatch(c, state.seg)) return false;
+        if ((state.has === 'phone' && !c.phone) || (state.has === 'email' && !c.email) || (state.has === 'ok' && !c.consent)) return false;
         if (!q) return true;
         var extra = [SEG_LBL(T, c.seg)].concat(hotel ? Object.keys(c.hospitality || {}).map(function (k) { return c.hospitality[k]; }) : []);
         return searchMatch(c, q, extra) || !!(window.KiwiPhone && window.KiwiPhone.same(c.phone, q));
@@ -415,7 +417,8 @@
     }
     function share(n) { return all.length ? Math.round(n / all.length * 100) + ' % ' + T.ofBook : T.noneYet; }
     function kpi(id, label, value, hint) {
-      return '<div class="cd-kpi cd-stat" data-cd-kpi="' + id + '"><div class="l"><i></i>' + esc(String(label).charAt(0).toUpperCase() + String(label).slice(1)) + '</div><div class="v">' + fmt(value) + '</div><div class="h">' + esc(hint) + '</div></div>';
+      var on = id === 'total' ? !state.has : state.has === id;
+      return '<div class="cd-kpi cd-stat' + (on && state.has ? ' on' : '') + '" data-cd-kpi="' + id + '" role="button" tabindex="0" aria-pressed="' + on + '"><div class="l"><i></i>' + esc(String(label).charAt(0).toUpperCase() + String(label).slice(1)) + '</div><div class="v">' + fmt(value) + '</div><div class="h">' + esc(hint) + '</div></div>';
     }
     function kpis() {
       return kpi('total', T.total, all.length, T.shared) + kpi('phone', T.withPhone, withPhone(), share(withPhone())) +
@@ -509,11 +512,13 @@
     root.addEventListener('click', function (e) {
       var sg = e.target.closest('[data-cd-seg]');
       if (sg) { state.seg = sg.getAttribute('data-cd-seg'); rerenderSegs(); rerenderTable(); return; }
+      var kp = e.target.closest('[data-cd-kpi]');
+      if (kp) { var kid = kp.getAttribute('data-cd-kpi'); state.has = kid === 'total' || state.has === kid ? '' : kid; rerenderStats(); rerenderTable(); return; }
       if (e.target.closest('#cd-same')) { state.pick = state.pick ? null : []; rerenderTable(); return; }
       if (e.target.closest('[data-cd-pick-cancel]')) { state.pick = null; rerenderTable(); return; }
       if (e.target.closest('[data-cd-pick-go]')) { if (state.pick && state.pick.length === 2) sameClient(state.pick.slice()); return; }
       if (e.target.closest('#cd-new,[data-cd-new]')) { openNewClient(); return; }
-      if (e.target.closest('[data-cd-clear]')) { state.seg = 'all'; state.q = ''; q.value = ''; rerenderSegs(); rerenderTable(); return; }
+      if (e.target.closest('[data-cd-clear]')) { state.seg = 'all'; state.q = ''; state.has = ''; q.value = ''; rerenderSegs(); rerenderStats(); rerenderTable(); return; }
       if (e.target.closest('#cd-exp')) { csvExport(filtered(), T); Kiwi.toast && Kiwi.toast(T.export, { type: 'success', desc: fmt(filtered().length) + ' ' + T.total }); return; }
       if (e.target.closest('#cd-loyalty')) { if (window.Kiwi.handlers && Kiwi.handlers['loyalty']) Kiwi.handlers['loyalty'](); return; }
       // In-flow: growth-crm's appPage replaces this page's host, so no close() needed
@@ -527,6 +532,8 @@
       }
       if (tr) { openDetail(all.filter(function (c) { return c.id === tr.getAttribute('data-cd-id'); })[0], T, moneyOf); }
     });
+
+    root.addEventListener('keydown', function (e) { var kp = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-cd-kpi]'); if (kp) { e.preventDefault(); kp.click(); } });
 
     // Ticket #0004 · dashboard-native creation: reception has no till, so the
     // directory creates fiches itself through the same shared book + server
