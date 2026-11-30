@@ -2125,7 +2125,9 @@
       // Generic detail view for personalised / derived KPIs — reads the
       // clicked tile\'s live value + delta so it\'s never an empty drawer.
       const label = el?.querySelector('.l span, .l, .lbl')?.textContent?.trim() || 'Indicateur';
-      const value = el?.querySelector('.v')?.textContent?.trim() || '·';
+      // Join the figure and its unit with a space: textContent glued them into « 0MAD ».
+      const vEl = el?.querySelector('.v');
+      const value = (vEl ? Array.from(vEl.childNodes).map((n) => (n.textContent || '').trim()).filter(Boolean).join(' ') : '') || '·';
       const delta = el?.querySelector('.d')?.textContent?.trim() || '';
       const desc = KPI_DESC[arg] || (CP_STR[kiwiLang()] || CP_STR.fr).kpiDefaultDesc;
       const long = KPI_LONG[arg] || (CP_STR[kiwiLang()] || CP_STR.fr).kpiDefaultLong;

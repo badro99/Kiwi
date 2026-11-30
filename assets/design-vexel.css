@@ -4520,7 +4520,8 @@ body.design-vexel[data-vexel-mode] .vexel-revenue-row .rev-hero-delta svg {
 
 body.design-vexel[data-vexel-mode] .vexel-revenue-row .rev-hero-delta .lbl {
   color: currentColor;
-  opacity: 0.86;
+  /* Full strength: at 0.86 « vs hier » fell to 3.7:1 on its light pill (audit 30 nov.). */
+  opacity: 1;
 }
 
 body.design-vexel[data-vexel-mode] .vexel-revenue-row [data-rev-sub] {

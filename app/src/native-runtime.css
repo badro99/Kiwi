@@ -1077,7 +1077,7 @@ html.kiwi-native body.kiwi-native-owner:not(#kno) .kiwi-lock :is(.kiwi-lock-help
   html.kiwi-native.kiwi-entry-v2 body.kiwi-native-owner:not(#kno) .kiwi-native-owner-keypad .kiwi-face-key{display:grid;place-items:center;color:var(--kno-ink)!important}
   html.kiwi-native.kiwi-entry-v2 body.kiwi-native-owner:not(#kno) .kiwi-face-key svg{width:30px;height:30px}
   /* Demo and account links: quiet text, not buttons competing with the keypad. */
-  html.kiwi-native.kiwi-entry-v2 body.kiwi-native-owner:not(#kno) .kiwi-lock .kiwi-lock-skip{margin-top:auto!important;width:auto!important;background:transparent!important;color:var(--mint,#7DF2B0)!important;font:600 15px/44px var(--sans,"Inter Tight",sans-serif)!important;padding:0 12px!important}
+  html.kiwi-native.kiwi-entry-v2 body.kiwi-native-owner:not(#kno) .kiwi-lock .kiwi-lock-skip{margin-top:auto!important;width:auto!important;background:transparent!important;color:#7DF2B0!important;font:600 15px/44px var(--sans,"Inter Tight",sans-serif)!important;padding:0 12px!important}
   html.kiwi-native.kiwi-entry-v2 body.kiwi-native-owner:not(#kno) .kiwi-lock .kiwi-lock-switch{font-size:14px!important;color:var(--kno-ink-2)!important}
   html.kiwi-native.kiwi-entry-v2 body.kiwi-native-owner:not(#kno) .kiwi-lock .kiwi-lock-switch svg{width:16px;height:16px}
   /* Entrance: the mark is the launch screen's, already in place, and stays
@@ -1269,3 +1269,18 @@ html.kiwi-native body.kiwi-native-owner:not(#kno) .view-link-btn{display:none}
    In the app that made the dashboard's figures and badges Arial next to Inter
    Tight; Inter Tight's zero is plain too, so the owner app uses it for both. */
 html.kiwi-native body.kiwi-native-owner{--mono:"Inter Tight",-apple-system,system-ui,sans-serif}
+
+/* Dashboard audit, 30 Nov 2026 (iPhone, light and dark).
+ * 1 · Dark accent: the web skin's neon #00ffae becomes the brand mint here, the
+ *     same mint as --kno-accent, so filled buttons and chips stop glaring.
+ * 2 · The selected payroll day keeps dark ink on the dark-mode green (white was 2.5:1).
+ * 3 · A page title focused for VoiceOver after navigation shows no ring box. */
+html.kiwi-native[data-vexel-mode="dark"],
+html.kiwi-native[data-vexel-mode="dark"] body[data-vexel-mode="dark"],
+html.kiwi-native[data-vexel-mode="dark"] body.design-vexel[data-vexel-mode="dark"]{
+  --mint:#7DF2B0;--mint-soft:rgba(125,242,176,.12);--atlas-600:#7DF2B0;--success:#7DF2B0;
+  --vx-accent:#7DF2B0;--vx-sidebar-accent:#7DF2B0;--vx-ring-1:#7DF2B0}
+html.kiwi-native:is([data-theme="dark"],[data-vexel-mode="dark"]) .kt-pd-day.on,
+html.kiwi-native:is([data-theme="dark"],[data-vexel-mode="dark"]) .kt-pd-day.on :is(small,i,b){color:#0A0F0D}
+html.kiwi-native :is(h1,h2)[tabindex="-1"]:focus{outline:none}
+

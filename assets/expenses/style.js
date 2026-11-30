@@ -144,7 +144,8 @@ const CSS = `
 @media (max-width:480px){
   .xp-card{padding:16px;}
   .xp-actions{width:100%;}
-  .xp-actions .xp-btn{flex:1;justify-content:center;}
+  /* A label stays on one line; a button that no longer fits takes the next row (audit 30 nov.: « Ajouter une dépense » ran to three lines). */
+  .xp-actions .xp-btn{flex:1 1 auto;justify-content:center;white-space:nowrap;min-height:44px;}
   .xp-pair{grid-template-columns:1fr 1fr;}
   .xp-picks{grid-template-columns:repeat(3,minmax(0,1fr));}
   .xp-days{height:96px;gap:2px;}

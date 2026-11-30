@@ -39,3 +39,5 @@ body.design-vexel[data-vexel-mode] .kr-step i{background:color-mix(in srgb,var(-
   .kr-step{box-sizing:border-box;min-height:44px;width:100%;border-radius:12px;padding:0 12px;line-height:1.3}
   .kr-step i{flex:none}
 }
+/* Phone: the two half-width actions keep their label on one line (audit 30 nov.: « Lien de réservation » wrapped). */
+@media(max-width:560px){.kr-command-actions .kr-btn{white-space:nowrap;padding-inline:10px;gap:6px;min-height:44px}}

@@ -43,7 +43,11 @@
       var isLocal = location.protocol === 'file:' || h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' || h === '' || /\.local$/.test(h);
       var forced = null;
       try { var f = localStorage.getItem('kiwiDemos'); if (f === '1') forced = true; else if (f === '0') forced = false; } catch(_) {}
-      var demosAllowed = isLocal && (forced !== false);
+      /* Capacitor serves the app from localhost: a signed-in app is a real
+         merchant, never a demo (assets/kiwi-env.js holds the same rule). */
+      var nativeReal = false;
+      try { nativeReal = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) && !!(localStorage.getItem('kiwiAccountKey') || localStorage.getItem('kiwiNativeMerchant') === '1'); } catch (_) {}
+      var demosAllowed = isLocal && (forced !== false) && !nativeReal;
       if (!demosAllowed) {
         document.documentElement.classList.add('kiwi-hosted');
       } else {
@@ -90,13 +94,13 @@
      Inert unless body.design-vexel. ON by default for every merchant since the
      v2 design migration · ?skin=off or KiwiDesignVexel.disable() opts out.
      Loads LAST of the three skins so it wins where they overlap. -->
-<link rel="stylesheet" href="assets/design-vexel.css?v=2137" />
+<link rel="stylesheet" href="assets/design-vexel.css?v=2138" />
 <link rel="stylesheet" href="assets/merchant-health.css?v=3" />
 <!-- Pressing owner workspace · exact-trade layer, inert for every other venue. -->
 <link rel="stylesheet" href="assets/pressing-catalog.css?v=6" />
 <link rel="stylesheet" href="assets/pressing-dashboard.css?v=13" />
 <link rel="stylesheet" href="assets/trade-workspaces.css?v=6" />
-<link rel="stylesheet" href="assets/reservations.css?v=11" />
+<link rel="stylesheet" href="assets/reservations.css?v=12" />
 <!-- Home edge lighting · writes the cursor position that Layer G's glow
      follows. Deferred: it is decorative, and the CSS falls back to a top-edge
      glow if this never loads. -->
@@ -1056,7 +1060,7 @@
 <!-- Client error reporter & observability (fail-soft telemetry) -->
 <script src="assets/err-reporter.js?v=2" defer></script>
 <!-- Env gate (demos local-only) · must run before venues.js and the app. -->
-<script src="assets/kiwi-env.js?v=12" defer></script>
+<script src="assets/kiwi-env.js?v=13" defer></script>
 <script src="assets/i18n.js?v=66" defer></script>
 <!-- Les milliers en arabe (assets/rtl-numbers.js). Une espace ordinaire entre
      deux nombres prend la direction du paragraphe : « 31 500 » s'affichait
@@ -1070,8 +1074,8 @@
 <script src="assets/material-icons.js?v=8" defer></script>
 <script src="assets/plan-catalog.js?v=1" defer></script>
 <script src="assets/interactive/helpers.js?v=3" defer></script>
-<script src="assets/interactive/handlers.js?v=14" defer></script>
-<script src="assets/interactive.js?v=74" defer></script>
+<script src="assets/interactive/handlers.js?v=15" defer></script>
+<script src="assets/interactive.js?v=75" defer></script>
 <script src="assets/view-link.js?v=2" defer></script>
 <script src="assets/loyalty-product-links.js?v=15" defer></script>
 <script src="assets/features.js?v=32" defer></script>
@@ -1265,7 +1269,7 @@
 
 <script src="assets/clients-directory.js?v=57" defer fetchpriority="low"></script>
 <script src="assets/customer-retention.js?v=23" defer fetchpriority="low"></script>
-<script src="assets/pages/dashboard-startup.js?v=418" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=420" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1292,10 +1296,10 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=418"></script>
-<link rel="stylesheet" href="assets/planning-ui.css?v=17">
+<script src="assets/pages/dashboard-startup.js?v=420"></script>
+<link rel="stylesheet" href="assets/planning-ui.css?v=19">
 <link rel="stylesheet" href="assets/help-centre.css?v=5">
-<script src="assets/pages/dashboard-loader.js?v=154" defer fetchpriority="low"></script>
+<script src="assets/pages/dashboard-loader.js?v=155" defer fetchpriority="low"></script>
 <script src="assets/trade-workspace-schema.js?v=14" defer fetchpriority="low"></script>
 <script src="assets/trade-workspaces.js?v=24" defer fetchpriority="low"></script>
 <script src="assets/delivery-receivables.js?v=4" defer fetchpriority="low"></script>
@@ -1940,6 +1944,20 @@
    * lets a repeat viewer collapse it without sitting through it again. */
   let unlocked = false; /* the PIN-success choreography has started */
   let done = false;     /* the intro is resolved · normal end or Skip */
+  /* The tap that lifts the lock must not land on the card the lock was
+   * covering: iOS delivered it to « Panier moyen » in the app (audit 30 nov.).
+   * For a moment after the door opens, a click outside the lock is dropped. */
+  let lastPtrType = ''; window.addEventListener('pointerdown', (e) => { lastPtrType = e.pointerType || ''; }, { capture: true, passive: true });
+  function swallowTapThrough() {
+    const until = performance.now() + 450;
+    const drop = (e) => {
+      if (performance.now() > until) { window.removeEventListener('click', drop, true); return; }
+      if (!e.detail || lastPtrType === 'mouse' || (e.target && e.target.closest && e.target.closest('[data-kiwi-lock],[data-kiwi-greet]'))) return; /* touch taps only */
+      e.preventDefault(); e.stopImmediatePropagation();
+    };
+    window.addEventListener('click', drop, true);
+    setTimeout(() => window.removeEventListener('click', drop, true), 500);
+  }
 
   /* Prevent the page from scrolling while the lock is up. */
   document.documentElement.style.overflow = 'hidden';
@@ -2185,7 +2203,7 @@
    * brand-new merchant) and open the onboarding wizard once the app is in. */
   function unlockOnboard() {
     cells.forEach((c, i) => setTimeout(() => c.classList.add('is-success'), i * 70));
-    setTimeout(() => { lock.classList.add('is-unlocking'); }, 440);
+    setTimeout(() => { lock.classList.add('is-unlocking'); swallowTapThrough(); }, 440);
     setTimeout(() => {
       if (lock.parentNode) lock.remove();
       document.documentElement.style.overflow = '';
@@ -2237,6 +2255,7 @@
     setTimeout(() => {
       renderGreeting();
       lock.classList.add('is-unlocking');
+      swallowTapThrough();
       greet.classList.add('is-visible');
       greet.setAttribute('aria-hidden', 'false');
       if (reduceMotion && emClip) emClip.classList.add('is-revealed');
@@ -2276,6 +2295,7 @@
     done = true;
     setTimeout(() => {
       lock.classList.add('is-unlocking');
+      swallowTapThrough();
       document.documentElement.style.overflow = '';
       showApp();
     }, 200);
@@ -2331,6 +2351,7 @@
     announceDashboardReady();
     if (lock && lock.parentNode) {
       lock.classList.add('is-unlocking');
+      swallowTapThrough();
       setTimeout(() => { if (lock.parentNode) lock.remove(); }, 280);
     }
     if (greet && greet.parentNode) {
@@ -2344,8 +2365,14 @@
    * time (KiwiEnv is guaranteed ready by then) AND hide the button once the
    * deferred env has loaded. Note: skipToApp() itself stays reachable via the
    * programmatic reveal() API · the authorised operator/God-mode flow uses it. */
-  if (skipBtn) skipBtn.addEventListener('click', () => { if (demosOn()) skipToApp(); });
-  function hideDemoBypass() { if (!demosOn() && skipBtn) skipBtn.style.display = 'none'; }
+  function demoSkipOn() {
+    if (!demosOn()) return false;
+    /* In the app, /api/me can confirm a real account after this page booted. */
+    try { if (document.documentElement.classList.contains('kiwi-native') && window.KiwiEnv && window.KiwiEnv.isReal()) return false; } catch (_) {}
+    return true;
+  }
+  if (skipBtn) skipBtn.addEventListener('click', () => { if (demoSkipOn()) skipToApp(); else hideDemoBypass(); });
+  function hideDemoBypass() { if (!demoSkipOn() && skipBtn) skipBtn.style.display = 'none'; }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hideDemoBypass);
   else hideDemoBypass();
   /* Once the greeting is on screen, a click anywhere on it skips ahead. */

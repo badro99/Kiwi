@@ -21,6 +21,7 @@
   .dash-genpage .eq-stat{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden}
   .dash-genpage .eq-stat-v{font-size:28px;overflow-wrap:anywhere}
   .dash-genpage .eq-stat-sub{white-space:normal;overflow-wrap:anywhere}
+  .eq-pay-docs{display:flex;flex-wrap:wrap;gap:8px}.eq-pay-docs .btn-slim{white-space:nowrap} /* own line: in the tab capsule they were one word per line on a phone (audit 30 nov.) */
   .dash-genpage .eq-pill-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:100%;min-width:0}
   .dash-genpage .eq-pill{min-width:0;white-space:normal;line-height:1.2;text-align:center}
   .dash-genpage .kt-hbar,.dash-genpage .kt-hbar-right{width:100%;min-width:0}

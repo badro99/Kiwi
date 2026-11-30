@@ -628,8 +628,8 @@
     "sha": "c280918a4865ae88"
   },
   "assets/day-report-dash.js": {
-    "v": "56",
-    "sha": "c544803774d0fe62"
+    "v": "58",
+    "sha": "4db2a25ad9511571"
   },
   "assets/day-report-export.js": {
     "v": "31",
@@ -680,8 +680,8 @@
     "sha": "812578d47ad521cc"
   },
   "assets/design-vexel.css": {
-    "v": "2137",
-    "sha": "45b6a817d0728b8c"
+    "v": "2138",
+    "sha": "ccb54c48d5083456"
   },
   "assets/design-vexel.js": {
     "v": "2078",
@@ -752,8 +752,8 @@
     "sha": "c8f7a00be2145d58"
   },
   "assets/expenses/index.js": {
-    "v": "16",
-    "sha": "dcee45c20f69a326"
+    "v": "17",
+    "sha": "63b840efff0d453f"
   },
   "assets/expenses/sheet.js": {
     "v": "10",
@@ -764,8 +764,8 @@
     "sha": "a1aa40b6d883faae"
   },
   "assets/expenses/style.js": {
-    "v": "2",
-    "sha": "d9dc428cb918c588"
+    "v": "3",
+    "sha": "f7b4abd50d55bde6"
   },
   "assets/expenses/view.js": {
     "v": "7",
@@ -1032,12 +1032,12 @@
     "sha": "5328fd29d491edb4"
   },
   "assets/interactive.js": {
-    "v": "74",
-    "sha": "9dc65de4388af6b0"
+    "v": "75",
+    "sha": "31e7ad6dc99f9d6e"
   },
   "assets/interactive/handlers.js": {
-    "v": "14",
-    "sha": "bc5db8c0859ab4b4"
+    "v": "15",
+    "sha": "b83480747ecdcd95"
   },
   "assets/interactive/helpers.js": {
     "v": "3",
@@ -1324,8 +1324,8 @@
     "sha": "11612511deeed35c"
   },
   "assets/kiwi-env.js": {
-    "v": "12",
-    "sha": "870f5b39a5dca663"
+    "v": "13",
+    "sha": "ca58e74beda3aca7"
   },
   "assets/kiwi-health.css": {
     "v": "2",
@@ -1684,16 +1684,16 @@
     "sha": "24d79ccfde927bf1"
   },
   "assets/pages-pro-spa-starter.js": {
-    "v": "15",
-    "sha": "7d9c55dd08b18113"
+    "v": "16",
+    "sha": "3735ac7df4d2ddb5"
   },
   "assets/pages-pro.css": {
     "v": "7",
     "sha": "8e6e3998cfb5cb02"
   },
   "assets/pages-pro.js": {
-    "v": "2264",
-    "sha": "e80e350299bc1b86"
+    "v": "2265",
+    "sha": "4935a96a3c3a8847"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "28",
@@ -1732,8 +1732,8 @@
     "sha": "298908cf6367b714"
   },
   "assets/pages-pro/cheques.js": {
-    "v": "4",
-    "sha": "0453d4924394642e"
+    "v": "5",
+    "sha": "2ae7c99a48f5d912"
   },
   "assets/pages-pro/cost-variance.js": {
     "v": "11",
@@ -1788,12 +1788,12 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "154",
-    "sha": "8d4d0847694a2405"
+    "v": "155",
+    "sha": "677f807f52168a00"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "418",
-    "sha": "e6efe41392baeef1"
+    "v": "420",
+    "sha": "102198f7364166ba"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -1840,8 +1840,8 @@
     "sha": "f34d094b4b65709b"
   },
   "assets/planning-ui.css": {
-    "v": "17",
-    "sha": "5ad8410777d15548"
+    "v": "19",
+    "sha": "faa9b4e075eb3d5f"
   },
   "assets/planning/corrections.js": {
     "v": "3",
@@ -1864,8 +1864,8 @@
     "sha": "142f7e4f964d9a1f"
   },
   "assets/planning/payroll-view.js": {
-    "v": "23",
-    "sha": "ddb2a639b625df36"
+    "v": "24",
+    "sha": "2a4834e3ee03c7f6"
   },
   "assets/planning/seller-commissions.js": {
     "v": "4",
@@ -2532,8 +2532,8 @@
     "sha": "d2157a1d393c41bc"
   },
   "assets/reservations.css": {
-    "v": "11",
-    "sha": "4fd568c0b955146b"
+    "v": "12",
+    "sha": "bd2c49d1ac11195f"
   },
   "assets/reservations.js": {
     "v": "48",
@@ -2764,8 +2764,8 @@
     "sha": "3cb977732d0c9fb3"
   },
   "assets/team-hours.js": {
-    "v": "41",
-    "sha": "11ea9255b0cd5455"
+    "v": "42",
+    "sha": "23a0c22650d9ecc8"
   },
   "assets/team.js": {
     "v": "367",

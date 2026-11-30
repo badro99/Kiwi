@@ -1258,7 +1258,7 @@
           </div>
           <div class="rtx-summary${receivable > 0 ? ' has4' : ''}">${[
             [T({ fr: 'Encaissements', en: 'Collected', ar: 'المقبوضات' }), collected, ''],
-            [T({ fr: 'Remboursements', en: 'Refunded', ar: 'المبالغ المستردة' }), -returned, 'is-refund'],
+            [T({ fr: 'Remboursements', en: 'Refunded', ar: 'المبالغ المستردة' }), -returned, returned ? 'is-refund' : ''], // red only when something was refunded
             [T({ fr: 'Net encaissé', en: 'Net collected', ar: 'صافي المقبوضات' }), total, ''], ...(receivable > 0 ? [[T({ fr: 'Livraisons · à recevoir', en: 'Deliveries · to collect', ar: 'التوصيلات · قيد التحصيل' }), receivable, 'is-due']] : []),
           ].map(([label, value, cls]) => `<div class="${cls}"><span>${escS(label)}</span><strong>${fmt(value)} <small>MAD</small></strong></div>`).join('')}</div>
           <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;"><div class="rtx-day-host" data-rtx-day-selector></div>${window.KiwiEnv?.isReal?.() ? `<button class="rtx-method" type="button" data-action="past-sales-open">${escS(T({ fr: 'Ventes antérieures', en: 'Past sales', ar: 'المبيعات السابقة' }))}</button>` : ''}</div>

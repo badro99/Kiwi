@@ -109,6 +109,7 @@
       if (window.KiwiNativePrivacy) window.KiwiNativePrivacy.reset();
       fetch('/auth/logout', { credentials:'include', redirect:'manual' }).then(function () {
         localStorage.removeItem('kiwiAppRole');
+        localStorage.removeItem('kiwiNativeMerchant');
         call(socket, 'secureRemove', { key:'app-role' }).then(function () { location.replace('index.html?setup=1'); });
       }).catch(function () { window.alert(root.lang === 'ar' ? 'يتطلب تسجيل الخروج اتصالاً بالشبكة.' : root.lang === 'en' ? 'Sign out needs a network connection.' : 'Déconnexion impossible hors ligne.'); });
       return true;

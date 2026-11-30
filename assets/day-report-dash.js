@@ -225,8 +225,8 @@
       '.kdr-strip{border:1px solid var(--n-200);border-radius:14px;padding:13px 15px 10px;margin-bottom:16px}',
       '.kdr-strip-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--n-500);margin-bottom:11px}',
       '.kdr-strip-h em{font-style:normal;font-family:var(--mono);color:var(--ink);text-transform:none;letter-spacing:0;font-size:12px}',
-      '.kdr-bars{display:flex;align-items:flex-end;gap:4px}',
-      '.kdr-sd{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:transparent;padding:0;cursor:pointer;font:inherit;border-radius:6px}',
+      '.kdr-bars{display:flex;align-items:flex-end;gap:0}', /* no gap: each day owns its column, a 23 pt tap instead of 19 (audit 30 nov.) */
+      '.kdr-sd{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:transparent;padding:0 2px;cursor:pointer;font:inherit;border-radius:6px}',
       '.kdr-sd-t{width:100%;height:52px;display:flex;align-items:flex-end}',
       '.kdr-sd-b{width:100%;min-height:2px;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--atlas) 34%,transparent);transition:background 140ms}',
       '.kdr-sd:hover .kdr-sd-b{background:color-mix(in srgb,var(--atlas) 62%,transparent)}',

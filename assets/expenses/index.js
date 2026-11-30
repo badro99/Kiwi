@@ -22,7 +22,7 @@ import * as E from './engine.js?v=8';
 import { tr } from './strings.js?v=5';
 import { pageHtml, emptyHtml, loadingHtml, listHtml } from './view.js?v=7';
 import { openSheet, shrinkPhoto } from './sheet.js?v=10';
-import { ensureStyle } from './style.js?v=2';
+import { ensureStyle } from './style.js?v=3';
 
 const ZONE = 'Africa/Casablanca';
 const CUTOFF_H = 5;
