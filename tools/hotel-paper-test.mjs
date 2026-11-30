@@ -90,4 +90,11 @@ ok('a dossier without an account leaves the right block empty', () => {
   assert.match(solo, /<section class="parties"><div><b>Luis Ramirez<\/b><\/div><div><\/div><\/section>/);
 });
 
+ok('with a logo, the header is the logo with phone and email under it, no second name', () => {
+  const withLogo = P.proforma({ saved: { draft }, data, seller: { ...seller, logo: 'data:image/png;base64,AAAA' } });
+  assert.match(withLogo, /<header class="hd logo"><img src="data:image\/png;base64,AAAA" alt="Chellah Hotel"><div class="ct">Tél : /);
+  assert.ok(!/class="nm"/.test(withLogo));
+  assert.match(html, /<header class="hd"><div class="nm">Chellah Hotel<\/div>/);
+});
+
 console.log(`✓ hotel-paper-test · ${n} checks, proforma A4 du dossier`);

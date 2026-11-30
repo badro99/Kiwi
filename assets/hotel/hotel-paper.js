@@ -38,9 +38,11 @@ html, body { margin:0; background:#fff; color:#000; }
 body { font:11px/1.4 Arial, Helvetica, sans-serif; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 .sheet { display:flex; flex-direction:column; min-height:269mm; }
 .hd { display:flex; align-items:flex-end; gap:14px; padding-bottom:8px; border-bottom:1.5px solid #000; }
-.hd img { max-height:20mm; max-width:60mm; object-fit:contain; filter:grayscale(1); }
+.hd img { max-height:22mm; max-width:70mm; object-fit:contain; filter:grayscale(1) brightness(.5) contrast(2); }
 .hd .nm { font-size:20px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; line-height:1.1; }
-.hd .ct { margin-top:3px; font-size:10.5px; }
+.hd { flex-wrap:wrap; }
+.hd .ct { margin-top:3px; font-size:10.5px; flex-basis:100%; }
+.hd.logo { flex-direction:column; align-items:flex-start; gap:4px; }
 .parties { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin:14px 0 18px; min-height:24mm; }
 .parties .to { padding:8px 10px; border:1px solid #000; }
 .parties b { font-size:12px; }
@@ -129,7 +131,7 @@ tr.pay td.lb { padding-left:16px; }
     const printed = now.toLocaleDateString('fr-FR', { timeZone: 'Africa/Casablanca' }) + ' ' + now.toLocaleTimeString('fr-FR', { timeZone: 'Africa/Casablanca', hour12: false });
 
     return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Facture proforma${codes.length ? ' ' + esc(codes.join(', ')) : ''}</title><style>${CSS}</style></head><body><div class="sheet">
-<header class="hd">${seller.logo ? `<img src="${esc(seller.logo)}" alt="">` : ''}<div><div class="nm">${esc(seller.name || seller.legalName || '')}</div>${contact ? `<div class="ct">${contact}</div>` : ''}</div></header>
+<header class="hd${seller.logo ? ' logo' : ''}">${seller.logo ? `<img src="${esc(seller.logo)}" alt="${esc(seller.name || seller.legalName || '')}">` : `<div class="nm">${esc(seller.name || seller.legalName || '')}</div>`}${contact ? `<div class="ct">${contact}</div>` : ''}</header>
 <section class="parties"><div><b>${esc(guest)}</b></div>${account ? `<div class="to"><b>${esc(account.name)}</b>${account.address ? `<br>${esc(account.address)}` : ''}${account.ice ? `<br>ICE ${esc(account.ice)}` : ''}</div>` : '<div></div>'}</section>
 <section class="ref"><div><div><span class="k">Résa n°</span> : ${esc(codes.join(', '))}</div><div><span class="k">Date</span> : ${esc(day(firstIn))}</div></div><h1>Facture <b>Proforma</b></h1><div></div></section>
 <section class="meta"><div><small>Client</small>${esc(account ? account.name : guest)}</div><div><small>Réf.</small>${esc(codes.join(', '))}</div><div><small>Date</small>${esc(now.toLocaleDateString('fr-FR', { timeZone: 'Africa/Casablanca' }))}</div><div><small>Observ. / Voucher</small>${esc(d.note || '')}</div></section>
