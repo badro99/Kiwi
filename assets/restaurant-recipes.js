@@ -84,9 +84,29 @@
    * fidélité, décision du 4 nov.). */
   const MAX_INGREDIENTS = 80;
   const MAX_STEPS = 40;
+  /* Une étape de la méthode : son texte reste dans `steps` (une chaîne, comme
+   * avant : un appareil plus ancien la lit toujours), le temps, le feu et la
+   * température vont à la même place dans `stepInfo`. Un appareil ancien qui
+   * réenregistre perd ces repères, jamais le texte. */
+  const HEATS = ['low', 'mid', 'high', 'oven', 'fry', 'grill', 'steam', 'cold'];
+  const stepText = (s) => clean(s && typeof s === 'object' ? s.text : s);
+  function normalizeStepInfo(v) {
+    const o = {}, m = number(v && v.min), t = v && v.temp !== '' && v.temp != null ? Number(v.temp) : NaN;
+    if (m > 0) o.min = Math.min(1440, Math.round(m * 10) / 10);
+    if (v && HEATS.includes(clean(v.heat))) o.heat = clean(v.heat);
+    if (Number.isFinite(t) && t >= -40 && t <= 400) o.temp = Math.round(t);
+    return Object.keys(o).length ? o : null;
+  }
+  function normalizeSteps(value) {
+    const info = Array.isArray(value.stepInfo) ? value.stepInfo : [];
+    const pairs = (Array.isArray(value.steps) ? value.steps : [])
+      .map((s, i) => [stepText(s), normalizeStepInfo(s && typeof s === 'object' ? s : info[i])])
+      .filter((p) => p[0]).slice(0, MAX_STEPS);
+    return { steps: pairs.map((p) => p[0]), ...(pairs.some((p) => p[1]) ? { stepInfo: pairs.map((p) => p[1] || {}) } : {}) };
+  }
   function tooLong(value) {
     const ing = (Array.isArray(value?.ingredients) ? value.ingredients : []).map(normalizeIngredient).filter((x) => x.name || x.stockId).length;
-    const steps = (Array.isArray(value?.steps) ? value.steps : []).map(clean).filter(Boolean).length;
+    const steps = (Array.isArray(value?.steps) ? value.steps : []).map(stepText).filter(Boolean).length;
     return ing > MAX_INGREDIENTS || steps > MAX_STEPS;
   }
   function normalizeRecipe(value, itemId) {
@@ -99,7 +119,7 @@
       portions: prep ? (number(value.portions || value.yield) || 1) : Math.max(1, number(value.portions || value.yield) || 1),
       prepMinutes: number(value.prepMinutes),
       ingredients: (Array.isArray(value.ingredients) ? value.ingredients : []).map(normalizeIngredient).filter((x) => x.name || x.stockId).slice(0, MAX_INGREDIENTS),
-      steps: (Array.isArray(value.steps) ? value.steps : []).map(clean).filter(Boolean).slice(0, MAX_STEPS),
+      ...normalizeSteps(value),
       note: clean(value.note || value.notes).slice(0, 4000),
       updatedAt: number(value.updatedAt) || Date.now(),
     };

@@ -1764,8 +1764,8 @@
     "sha": "557aa43d71374499"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "400",
-    "sha": "bdfa7f6c46d95d3b"
+    "v": "405",
+    "sha": "93eb8e6358f51785"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2511,9 +2511,13 @@
     "v": "151",
     "sha": "ebf44006a916edac"
   },
+  "assets/restaurant-menu/fiche.js": {
+    "v": "5",
+    "sha": "ac6e0981f20a4b25"
+  },
   "assets/restaurant-menu/recipes.js": {
-    "v": "22",
-    "sha": "18174a62f28e3cff"
+    "v": "24",
+    "sha": "9630a61a5b2c0a38"
   },
   "assets/restaurant-menu/strings.js": {
     "v": "39",
@@ -2524,8 +2528,8 @@
     "sha": "5a6e4fb09ea1840b"
   },
   "assets/restaurant-recipes.js": {
-    "v": "30",
-    "sha": "e47a928f7e2a9bd7"
+    "v": "31",
+    "sha": "450fd9fc9c318090"
   },
   "assets/restaurant-units.js": {
     "v": "2",
