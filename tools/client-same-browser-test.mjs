@@ -73,7 +73,8 @@ try {
       const day = 86400000, now = Date.now();
       const till = { id: 'till-zak', name: 'Zakariae', phone: '0612343355', email: '', city: 'Tanger', visits: 6, spend: 1840, points: 184, consent: true, consentEmail: false, source: 'caisse', firstSeen: now - 200 * day, lastSeen: now - 9 * day, updated: now, history: [] };
       const qr = { id: 'qr-zak', name: 'Zakariae', phone: '06 77 08 00 09', email: 'zak@example.test', city: '', visits: 1, spend: 120, points: 12, consent: true, consentEmail: true, source: 'wallet', firstSeen: now - 2 * day, lastSeen: now - 2 * day, updated: now, history: [] };
-      const other = { id: 'other-client', name: 'Imane', phone: '0655771144', email: '', city: '', visits: 2, spend: 300, points: 30, consent: false, consentEmail: false, source: 'caisse', firstSeen: now - 30 * day, lastSeen: now - 3 * day, updated: now, history: [] };
+      const soon = new Date(now + 3 * day), bday = '1991-' + String(soon.getMonth() + 1).padStart(2, '0') + '-' + String(soon.getDate()).padStart(2, '0');
+      const other = { id: 'other-client', name: 'Imane', birthday: bday, phone: '0655771144', email: '', city: '', visits: 2, spend: 300, points: 30, consent: false, consentEmail: false, source: 'caisse', firstSeen: now - 30 * day, lastSeen: now - 3 * day, updated: now, history: [] };
       localStorage.setItem('kiwiCustomVenues', JSON.stringify([venue]));
       localStorage.setItem('kiwiVenue', venue.id);
       localStorage.setItem('kiwiLiveMerchant', venue.slug);
@@ -86,6 +87,12 @@ try {
     await page.waitForFunction(() => window.Kiwi?.handlers?.['clients-directory'] && window.KiwiClients?.count?.() === 3);
     await page.evaluate(() => { if (window.__kiwiLock?.hide) window.__kiwiLock.hide(); document.querySelector('.app')?.classList.remove('kw-app-hidden'); window.Kiwi.handlers['clients-directory'](); }); // the page a user sees once the lock clears: it scrolls
     await page.waitForSelector('#cd-same');
+    /* « Prochain anniversaire » (Fable, 30 Nov 2026): the one whose birthday is in three days comes first. */
+    const order = () => page.$$eval('[data-cd-id]', (r) => Array.from(r).map((x) => x.getAttribute('data-cd-id')));
+    ok((await order())[0] === 'till-zak', `${label}: top spend first by default`);
+    await page.select('#cd-sort', 'birthday');
+    ok((await order())[0] === 'other-client', `${label}: « Prochain anniversaire » puts the nearest birthday first`);
+    await page.select('#cd-sort', 'spend');
     if (label === 'phone') {
       /* Phone: one card per client, inside the screen, name and spend side by side (Fable, 30 Nov 2026). */
       const card = await page.$eval('[data-cd-id="till-zak"]', (r) => { const b = r.getBoundingClientRect(), n = r.children[0].getBoundingClientRect(), s = r.children[4].getBoundingClientRect(); return { right: b.right, vw: innerWidth, sameLine: Math.abs((n.top + n.height / 2) - (s.top + s.height / 2)) < 6 && s.left > n.left, email: getComputedStyle(r.children[2]).display, head: getComputedStyle(r.closest('table').tHead).display }; });

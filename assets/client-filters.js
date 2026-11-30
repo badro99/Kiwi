@@ -72,11 +72,24 @@ export function clientCounts(list, ctx) {
 }
 
 const collator = typeof Intl !== 'undefined' ? new Intl.Collator('fr', { sensitivity: 'base' }) : null;
+/* Days from today to the next birthday (0 = today). A 29 February falls on
+   1 March in other years (Date.UTC rolls it). No date, or one the date field
+   could not have written: Infinity, so the sort puts it last. */
+function daysToBirthday(value, now) {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(value || '').trim());
+  if (!m) return Infinity;
+  const d = new Date(now), today = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  let next = Date.UTC(d.getFullYear(), +m[1] - 1, +m[2]);
+  if (next < today) next = Date.UTC(d.getFullYear() + 1, +m[1] - 1, +m[2]);
+  return Math.round((next - today) / 86400000);
+}
+
 export function sortClients(list, by, ctx) {
   const name = (a, b) => (collator ? collator.compare(String(a.name || ''), String(b.name || '')) : String(a.name || '').localeCompare(String(b.name || '')));
   const key = {
     recent: (c) => lastOf(c), spend: (c) => spendOf(c), visits: (c) => visitsOf(c),
     owes: (c) => ctx.owes.get(String(c.id)) || 0,
+    birthday: (c) => -daysToBirthday(c.birthday, ctx?.now ?? Date.now()),
   }[by];
   return (list || []).slice().sort((a, b) => (key ? key(b) - key(a) : 0) || name(a, b));
 }

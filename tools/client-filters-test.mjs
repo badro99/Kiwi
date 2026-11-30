@@ -43,6 +43,17 @@ assert.deepEqual(sortClients(book, 'spend', ctx).map((c) => c.id), ['c1', 'c5', 
 assert.deepEqual(sortClients(book, 'visits', ctx).map((c) => c.id), ['c1', 'c5', 'c3', 'c2', 'c4']);
 assert.deepEqual(sortClients(book, 'owes', ctx).map((c) => c.id)[0], 'c2');
 assert.deepEqual(sortClients(book, 'name', ctx).map((c) => c.name), ['Hatimi', 'Nezha', 'Oumaima', 'Samia', 'Wiam']);
+// Prochain anniversaire (note Fable du 30 nov. 2026) : le plus proche d'abord, aujourd'hui compris ;
+// celui d'hier revient dans un an ; une fiche sans date (ou une date illisible) passe en dernier.
+const bdays = [
+  { id: 'c1', name: 'Samia', birthday: '1988-11-25' }, { id: 'c2', name: 'Hatimi', birthday: '1990-11-20' },
+  { id: 'c3', name: 'Wiam', birthday: '1979-01-09' }, { id: 'c4', name: 'Oumaima', birthday: '' },
+  { id: 'c5', name: 'Nezha', birthday: '1995-11-19' }, { id: 'c6', name: 'Asmae', birthday: 'n/a' },
+];
+assert.deepEqual(sortClients(bdays, 'birthday', ctx).map((c) => c.id), ['c2', 'c1', 'c3', 'c5', 'c6', 'c4']);
+// Un 29 février se fête le 1er mars les autres années.
+const leap = moneyMaps({ now: Date.UTC(2027, 1, 28, 12) });
+assert.deepEqual(sortClients([{ id: 'x', name: 'B', birthday: '2004-02-29' }, { id: 'y', name: 'A', birthday: '2000-03-02' }], 'birthday', leap).map((c) => c.id), ['x', 'y']);
 // Un filtre inconnu ne vide pas le carnet ; le tri ne modifie pas la liste reçue.
 assert.equal(filterClients(book, { filter: 'nope' }, ctx).length, 5);
 const before = book.map((c) => c.id).join();
