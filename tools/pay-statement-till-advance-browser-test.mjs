@@ -76,9 +76,11 @@ await T.run('paie · l’avance de la caisse est proposée en déduction', async
   await p.evaluate(() => { localStorage.clear(); window.openIt(); });
   await p.waitForSelector('[data-pay-till="mem-saad"]');
   const value = (id) => p.$eval(`[data-pay-advance="${id}"]`, (i) => i.value);
-  assert.equal(await value('mem-saad'), '400.00', 'an empty advance takes the till total');
+  assert.equal(await value('mem-saad'), '0', 'a till advance is never filled in on its own');
   assert.match(await p.$eval('[data-pay-till="mem-saad"]', (n) => n.textContent), /Avances données à la caisse : 400\.00 MAD · 2 fois/);
-  assert.equal(await p.$('[data-pay-till="mem-saad"] button'), null, 'nothing to offer when it already matches');
+  await p.click('[data-pay-till="mem-saad"] button');
+  assert.equal(await value('mem-saad'), '400.00', 'the owner takes it with one tap');
+  assert.equal(await p.$('[data-pay-till="mem-saad"] button'), null, 'then nothing left to offer');
   assert.equal(await value('mem-aya'), '50.00', 'an advance the owner saved stays theirs');
   await p.click('[data-pay-till="mem-aya"] button');
   assert.equal(await value('mem-aya'), '120.00', 'one tap takes the till amount');

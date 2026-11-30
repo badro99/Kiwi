@@ -111,17 +111,17 @@ export function openPayStatement(core, selected, archiveOverride) {
          liste ») is filed under that name: the same name here finds it. */
       const member = members.find(m => m.id === id);
       const key = String(member ? core.memberFullName(member) : '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
-      const byName = !(till && till[id]);
       const t = till && (till[id] || (key && till['name:' + key]));
       input.parentElement?.querySelector('[data-pay-till]')?.remove();
       if (!t || !Number.isSafeInteger(t.cents) || t.cents <= 0) continue;
-      /* Chosen from the list at the till: filled in. Matched only by a typed
-         name: offered, never filled, the owner decides it is the same person. */
-      if (!byName && !stored[id] && !core.payCents(input.value)) input.value = (t.cents / 100).toFixed(2);
+      /* Always an offer, never filled in: a till entry is only checked after
+       * the fact (an unauthorised sortie is flagged to the owner), so the
+       * owner reads the lines and takes the amount with one tap. */
       const note = document.createElement('small');
       note.setAttribute('data-pay-till', id);
       note.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;color:var(--atlas)';
       note.textContent = c.tillNote.replace('{a}', core.fmtPay(t.cents / 100)).replace('{n}', String(t.count || 1));
+      note.title = (t.lines || []).map(x => new Date(x.at).toLocaleDateString('fr-FR') + ' · ' + core.fmtPay(x.amountCents / 100) + ' MAD · ' + x.reason).join('\n');
       if (core.payCents(input.value) !== t.cents) {
         const use = document.createElement('button');
         use.type = 'button';
