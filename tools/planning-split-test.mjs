@@ -48,7 +48,7 @@ for (const p of map.parts) {
 }
 // A bare global identifier must not bypass the window capability list.
 const program = ts.createProgram(map.parts.map(p => p.file), { allowJs: true, checkJs: true, noLib: true, noResolve: true });
-const ambient = new Set(['Math', 'Number', 'window', 'Array', 'Date', 'JSON', 'Error', 'Object', 'String', 'NaN', 'isNaN', 'setTimeout', 'parseFloat', 'matchMedia', 'Boolean', 'document', 'Map', 'Set']);
+const ambient = new Set(['Math', 'Number', 'window', 'Array', 'Date', 'JSON', 'Error', 'Object', 'String', 'NaN', 'isNaN', 'setTimeout', 'parseFloat', 'matchMedia', 'Boolean', 'document', 'Map', 'Set', 'Intl']);
 for (const d of ts.getPreEmitDiagnostics(program).filter(d => [2304, 2552, 2583, 2584].includes(d.code))) {
   const name = d.file.text.slice(d.start, d.start + d.length);
   assert.ok(ambient.has(name), d.file.fileName + ': undeclared ambient read ' + name);
