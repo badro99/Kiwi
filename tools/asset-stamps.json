@@ -568,8 +568,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "618",
-    "sha": "2a16acc6d6d21664"
+    "v": "620",
+    "sha": "176cdfcc57f33219"
   },
   "assets/dashboard-shell.css": {
     "v": "18",
@@ -2904,8 +2904,8 @@
     "sha": "224335f16ed46fe5"
   },
   "assets/venues.js": {
-    "v": "81",
-    "sha": "64b5267730ab5ac4"
+    "v": "82",
+    "sha": "b84277b682165a68"
   },
   "assets/venues/data.js": {
     "v": "9",

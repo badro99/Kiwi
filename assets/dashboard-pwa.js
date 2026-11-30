@@ -1,6 +1,6 @@
 /* Kiwi (owner app) — PWA registration, install affordance, offline banner,
  * standalone detection. Registers the shared root service worker (/kiwi-sw.js).
- * FR-only injected UI (matches caisse-pwa.js); no data-action / data-i18n. */
+ * Injected UI in FR/EN/AR (COPY below); no data-action / data-i18n. */
 (function () {
   'use strict';
   // App native (Capacitor) : pas de service worker ni de bouton « Installer » —
@@ -39,25 +39,53 @@
       eyebrow: 'APPLICATION KIWI', title: 'Kiwi, toujours à portée de main.',
       body: 'Installez votre tableau de bord pour un accès rapide, même avec une connexion instable.',
       quick: 'Accès rapide', offline: 'Prêt hors ligne', install: 'Installer Kiwi',
-      installed: 'Kiwi est installée', hint: 'Ouvrez le menu du navigateur puis choisissez « Installer Kiwi ».'
+      installed: 'Kiwi est installée', hint: 'Ouvrez le menu du navigateur puis choisissez « Installer Kiwi ».',
+      iosTitle: 'Ajouter Kiwi à l’écran d’accueil', ios: ['Touchez Partager, le carré avec une flèche vers le haut, en bas ou en haut de Safari.', 'Faites défiler puis choisissez « Sur l’écran d’accueil ».', 'Touchez « Ajouter » : Kiwi s’ouvre ensuite comme une app.'], ok: 'Compris'
     },
     en: {
       eyebrow: 'KIWI APP', title: 'Kiwi, always within reach.',
       body: 'Install your dashboard for faster access, even when your connection is unreliable.',
       quick: 'Quick access', offline: 'Offline ready', install: 'Install Kiwi',
-      installed: 'Kiwi is installed', hint: 'Open your browser menu and choose “Install Kiwi”.'
+      installed: 'Kiwi is installed', hint: 'Open your browser menu and choose “Install Kiwi”.',
+      iosTitle: 'Add Kiwi to your Home Screen', ios: ['Tap Share, the square with an arrow pointing up, at the bottom or top of Safari.', 'Scroll and choose “Add to Home Screen”.', 'Tap “Add”: Kiwi then opens like an app.'], ok: 'Got it'
     },
     ar: {
       eyebrow: 'تطبيق KIWI', title: 'Kiwi في متناول يدك دائماً.',
       body: 'ثبّت لوحة التحكم للوصول السريع حتى عندما يكون الاتصال غير مستقر.',
       quick: 'وصول سريع', offline: 'يعمل دون اتصال', install: 'تثبيت Kiwi',
-      installed: 'تم تثبيت Kiwi', hint: 'افتح قائمة المتصفح ثم اختر «تثبيت Kiwi».'
+      installed: 'تم تثبيت Kiwi', hint: 'افتح قائمة المتصفح ثم اختر «تثبيت Kiwi».',
+      iosTitle: 'أضف Kiwi إلى الشاشة الرئيسية', ios: ['المس «مشاركة»، المربع الذي فيه سهم إلى الأعلى، أسفل Safari أو أعلاه.', 'مرّر ثم اختر «إضافة إلى الشاشة الرئيسية».', 'المس «إضافة»: يُفتح Kiwi بعدها كتطبيق.'], ok: 'فهمت'
     }
   };
 
+  /* i18n.js pose <html lang> à chaque changement de langue : on lit la page,
+     sans dépendre du module (comme oppo-cards.js). */
   function language() {
-    var l = window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang();
+    var l = String(document.documentElement.lang || '').slice(0, 2);
     return l === 'en' || l === 'ar' ? l : 'fr';
+  }
+
+  /* Material Symbols (assets/icons/material/), jamais un trait dessiné à la main. */
+  var ICON = { download: 'M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z', check: 'M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z', addBox: 'M440-280h80v-160h160v-80H520v-160h-80v160H280v80h160v160ZM200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm0-560v560-560Z' };
+  function icon(d) { return '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="' + d + '"/></svg>'; }
+  /* iPhone et iPad (iPadOS se dit Mac, mais tactile) : Safari n'a pas d'invite
+     d'installation, le chemin passe par Partager (note Fable du 30 nov. 2026). */
+  function isIOS() {
+    var n = window.navigator || {};
+    return /iPad|iPhone|iPod/.test(n.userAgent || '') || (n.platform === 'MacIntel' && n.maxTouchPoints > 1);
+  }
+  /* Sans invite du navigateur, la consigne s'ouvre dans une feuille Kiwi. */
+  function showHow() {
+    var c = COPY[language()] || COPY.fr, K = window.Kiwi;
+    if (!K || typeof K.modal !== 'function') { window.alert(isIOS() ? c.ios.join('\n') : c.hint); return; }
+    var body = isIOS()
+      ? '<ol data-pwa-steps style="margin:0;padding-inline-start:20px;display:grid;gap:12px;font-size:14px;line-height:1.5;">' +
+          c.ios.map(function (step, i) { return '<li>' + step + (i === 1 ? ' <span style="display:inline-flex;vertical-align:-4px;width:18px;height:18px;color:var(--atlas,#0B6E4F);">' + icon(ICON.addBox) + '</span>' : '') + '</li>'; }).join('') +
+        '</ol>'
+      : '<p style="margin:0;font-size:14px;line-height:1.5;">' + c.hint + '</p>';
+    var m = K.modal({ title: isIOS() ? c.iosTitle : c.install, width: 440, body: body,
+      foot: '<button type="button" class="kb atlas" data-pwa-how-ok style="width:100%;justify-content:center;">' + c.ok + '</button>' });
+    if (m && m.el) m.el.addEventListener('click', function (e) { if (e.target.closest('[data-pwa-how-ok]')) m.close(); });
   }
 
   function renderInstallCard() {
@@ -74,19 +102,14 @@
       '<p>' + c.body + '</p>' +
       '<div class="kiwi-install-benefits"><span><i></i>' + c.quick + '</span><span><i></i>' + c.offline + '</span></div>' +
       '<button type="button" data-pwa-install' + (installed ? ' disabled' : '') + '>' +
-        (installed
-          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg>'
-          : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>') +
+        icon(installed ? ICON.check : ICON.download) +
         '<span>' + (installed ? c.installed : c.install) + '</span>' +
       '</button>';
   }
 
   function install() {
     if (isStandalone()) return;
-    if (!deferred) {
-      window.alert((COPY[language()] || COPY.fr).hint);
-      return;
-    }
+    if (!deferred) { showHow(); return; }
     deferred.prompt();
     deferred.userChoice.finally(function () {
       deferred = null;
@@ -144,7 +167,8 @@
       'body .sidebar .upsell.kiwi-app-install-card button.kiwi-install-x{position:absolute;z-index:2;top:12px;inset-inline-end:12px;width:28px;height:28px;min-height:0;margin:0;padding:0;display:grid;place-items:center;border:0;border-radius:999px;background:transparent;color:rgba(247,250,248,.55);cursor:pointer;box-shadow:none;}' +
       'body .sidebar .upsell.kiwi-app-install-card button.kiwi-install-x:hover{background:rgba(247,250,248,.1);color:var(--paper,#F7F5F0);}' +
       'body .sidebar .upsell.kiwi-app-install-card button.kiwi-install-x:focus-visible{outline:2px solid var(--mint,#7DF2B0);outline-offset:1px;}' +
-      'body .sidebar .upsell.kiwi-app-install-card button.kiwi-install-x svg{width:16px;height:16px;fill:currentColor;stroke:none;}';
+      'body .sidebar .upsell.kiwi-app-install-card button.kiwi-install-x svg{width:16px;height:16px;fill:currentColor;stroke:none;}' +
+      'body .sidebar .upsell.kiwi-app-install-card button[data-pwa-install] svg{fill:currentColor;stroke:none;}';
     (document.head || document.documentElement).appendChild(st);
   })();
   applyOff();

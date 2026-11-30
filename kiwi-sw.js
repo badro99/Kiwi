@@ -329,7 +329,7 @@ var SHELL = [
      re-servirait l'ancien fichier. Voir le commentaire dans dashboard.html. */
   '/assets/venues/data.js?v=9',
   '/assets/venues/helpers.js?v=11',
-  '/assets/venues.js?v=81',
+  '/assets/venues.js?v=82',
   '/assets/phone.js?v=1',
   '/assets/trade-workspace-schema.js?v=14',
   '/assets/trade-workspaces.js?v=24',
@@ -400,7 +400,7 @@ var SHELL = [
   '/assets/home-top-sellers.js?v=4',
   '/assets/merchant-health.js?v=5',
   '/assets/merchant-health.css?v=3',
-  '/assets/dashboard-pwa.js?v=618',
+  '/assets/dashboard-pwa.js?v=620',
   '/assets/dashboard-native.js?v=5',
   '/assets/pwa-update.js?v=368',
   '/assets/caisse-skin.css?v=5',
