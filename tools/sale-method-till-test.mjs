@@ -111,4 +111,17 @@ const check = (yes, msg) => { assert.ok(yes, msg); checks++; console.log('  ✓ 
   check(/moved\.push\(\{ id: c\.id/.test(ll) && /'kiwi-sale-method'/.test(ll) && /method: s\.method \|\| ''/.test(ll), 'live-link carries a corrected method from the change feed to this screen and to the till');
 }
 
+/* 5 · La boutique donne son mode dans `raw` (« carte »), pas dans `method`
+ * (30 nov. : ticket 2089 affiché « mode inconnu », sans le bouton). */
+{
+  const rp = fs.readFileSync(path.join(ROOT, 'assets/pos-reprint.js'), 'utf8');
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(rp.slice(rp.indexOf('  var TO_SERVER = {'), rp.indexOf('  function canFixMethod(entry) {')) + ';this.fixMethodOf = fixMethodOf;', ctx);
+  check(ctx.fixMethodOf({ raw: 'carte' }) === 'card' && ctx.fixMethodOf({ raw: 'espèces' }) === 'cash' && ctx.fixMethodOf({ method: 'card' }) === 'card',
+    'a boutique ticket (raw « carte ») and a restaurant ticket (method card) both offer the correction');
+  check(ctx.fixMethodOf({ raw: 'espèces + carte' }) === '' && ctx.fixMethodOf({ raw: 'avoir' }) === '' && ctx.fixMethodOf({ raw: 'livraison' }) === '', 'a split, a credit note or a delivery never do');
+  check(!/methodLabel\(entry\.method\)/.test(rp) && !/methodLabel\(e\.method\)/.test(rp), 'the ticket and the list name the boutique method instead of « mode inconnu »');
+}
+
 console.log(`\nsale-method-till-test · ${checks} checks passed`);

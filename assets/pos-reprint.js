@@ -566,7 +566,7 @@
         + (giftOk(vertical) ? '<button type="button" class="ma-btn" data-kx-rp-gift>' + tr('Ticket cadeau') + '</button>' : '')
         + '<button type="button" class="ma-btn" data-kx-rp-invoice>' + tr('Facture PDF') + '</button>' + methodBtn + cancelBtn + reopenBtn;
     box.innerHTML = '<div class="kx-rp-head"><h3>' + esc(entry.label || entry.ref || tr('Ticket')) + '</h3>'
-      + '<p>' + esc(dayLabel(entry.ts) + ' · ' + hm(entry.ts) + ' · ' + methodLabel(entry.method))
+      + '<p>' + esc(dayLabel(entry.ts) + ' · ' + hm(entry.ts) + ' · ' + methodLabel(entry.method || entry.raw))
       + ' · ' + esc(mad(entry.total)) + '</p><p>' + tr('Ticket') + ' ' + esc(ticketNo(entry) || tr('identifiant indisponible')) + '</p></div>'
       + '<div class="kx-rp-ticket"><div class="kx-rp-ticket-lines">' + (lines || '<div class="kx-rp-ticket-line">' + tr('Détail indisponible') + '</div>') + '</div>'
       + '<div class="kx-rp-ticket-actions">' + actions + '</div></div>';
@@ -592,7 +592,7 @@
           ts: entry.ts || Date.now(),
           amount: entry.total || 0,
           total: entry.total || 0,
-          method: entry.method || 'cash',
+          method: entry.method || entry.raw || 'cash',
           lines: entry.lines || [],
         };
         window.KiwiInvoice.generate(saleObj, 'pdf');
@@ -617,7 +617,7 @@
      téléphone accepte l'annulation ; sinon, ou sans réponse, le code manager. */
   function askOwner(vertical, entry, reopening) {
     var ask = { kind: 'cancel-sale', ref: String(entry.saleId || ''), handled: false,
-      label: (entry.label || entry.ref || tr('Ticket')) + ' · ' + methodLabel(entry.method),
+      label: (entry.label || entry.ref || tr('Ticket')) + ' · ' + methodLabel(entry.method || entry.raw),
       amountCents: Math.round((Number(entry.total) || 0) * 100),
       onApproved: function (grant) { showPin(vertical, entry, reopening, grant); },
       onFallback: function () { showPin(vertical, entry, reopening); },
@@ -645,7 +645,7 @@
         + '>' + esc(tr('Table ' + table + (occupied ? ' · occupée / reprise existante' : ''))) + '</option>';
     }).join('');
     box.innerHTML = '<div class="kx-rp-head"><h3>' + tr(reopening ? 'Annuler et rouvrir la note' : 'Confirmer l’annulation') + '</h3>'
-      + '<p>' + esc((entry.label || entry.ref || tr('Ticket')) + ' · ' + methodLabel(entry.method) + ' · ' + mad(entry.total))
+      + '<p>' + esc((entry.label || entry.ref || tr('Ticket')) + ' · ' + methodLabel(entry.method || entry.raw) + ' · ' + mad(entry.total))
       + '<br>' + tr('Ticket') + ' ' + esc(entry.saleId ? ticketNo(entry) : tr('identifiant indisponible'))
       + '<br>' + (grant ? esc(tr('Accepté par {x}. Confirmez l’annulation.').replace('{x}', (grant.actor && grant.actor.name) || tr('le patron')))
         : shift.code ? esc(tr('Validé par {x}, responsable en poste. Confirmez l’annulation.').replace('{x}', shift.name || tr('le responsable')))
@@ -722,7 +722,9 @@
    * une annulation : passer des espèces en carte, c'est vider un tiroir. */
   var FIXABLE = { cash: 'Espèces', card: 'Carte', transfer: 'Virement' };
   var TO_SERVER = { cash: 'cash', 'espèces': 'cash', especes: 'cash', card: 'card', carte: 'card', transfer: 'transfer', virement: 'transfer' };
-  function fixMethodOf(entry) { return TO_SERVER[String((entry && entry.method) || '').trim().toLowerCase()] || ''; }
+  /* Le restaurant passe `method` (cash, card…) ; la boutique et la Maison passent
+     le mot de leur journal dans `raw` (« carte », « espèces »). */
+  function fixMethodOf(entry) { return TO_SERVER[String((entry && (entry.method || entry.raw)) || '').trim().toLowerCase()] || ''; }
   function canFixMethod(entry) {
     if (!real() || !entry || !entry.saleId || !fixMethodOf(entry)) return false;
     if (Array.isArray(entry.parts) && entry.parts.filter(function (p) { return p && +(p.amount != null ? p.amount : p.amountCents) > 0; }).length > 1) return false;
@@ -779,7 +781,7 @@
       if (!shift.code && !/^\d{4}$/.test(input.value)) { error.textContent = tr('Entrez le code manager à 4 chiffres.'); return; }
       confirm.disabled = true; error.textContent = '';
       postMethod(entry, picked, shift.code || input.value).then(function (result) {
-        entry.method = picked;
+        entry.method = picked; entry.raw = picked;
         (serverDay[String(vertical)] || []).forEach(function (e) { if (e && e.saleId === entry.saleId) e.method = picked; });
         try { if (window.KiwiPosSale && window.KiwiPosSale.setMethod) window.KiwiPosSale.setMethod(vertical, entry.saleId, entry.ref, picked); } catch (_) {}
         try { document.dispatchEvent(new CustomEvent('kiwi-sale-method', { detail: { rows: [{ id: entry.saleId, ref: entry.ref || '', ts: entry.ts, method: picked }], merchant: merchant() } })); } catch (_) {}
@@ -838,7 +840,7 @@
         /* Comme Remboursement (owner, 2026-11-10) : le moyen de paiement en
            pastille, une ligne de détail, le montant, un chevron. */
         var m = String(e.method || '').toLowerCase(), kind = m === 'cash' || m === 'espèces' || m === 'especes' ? 'cash' : m === 'card' || m === 'carte' ? 'card' : 'other';
-        var meta = hm(e.ts) + ' · ' + methodLabel(e.method) + ' · ' + (ticketNo(e) || 'sans numéro');
+        var meta = hm(e.ts) + ' · ' + methodLabel(e.method || e.raw) + ' · ' + (ticketNo(e) || 'sans numéro');
         body += '<button type="button" class="kx-rp-row" data-kx-rp="' + i + '" data-kx-rp-q="' + esc(((e.label || '') + ' ' + meta + ' ' + mad(e.total)).toLowerCase()) + '">'
           + '<span class="kx-rp-ic kx-rp-ic--' + kind + '"><i data-icon="' + (kind === 'cash' ? 'payments' : kind === 'card' ? 'credit_card' : 'account_balance_wallet') + '"></i></span>'
           + '<span class="kx-rp-m"><span class="kx-rp-l">' + esc(e.label || 'Vente') + '</span>'

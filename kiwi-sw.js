@@ -749,7 +749,7 @@ var SHELL = [
      de panne : le rouleau bourre, le réseau est tombé, et c'est précisément là
      qu'il faut pouvoir ressortir le ticket. Un bouton de secours qui a besoin du
      réseau n'est pas un secours. */
-  '/assets/pos-reprint.js?v=30',
+  '/assets/pos-reprint.js?v=31',
   '/assets/pressing-caisse.js?v=135',
   '/assets/pressing-caisse.css?v=135',
   '/assets/material-icons.js?v=8',
