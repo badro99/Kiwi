@@ -584,8 +584,8 @@
     "sha": "66ffc0473aec4d93"
   },
   "assets/dateRange.js": {
-    "v": "165",
-    "sha": "8b9241c1a59e11f9"
+    "v": "166",
+    "sha": "5d86201046b8ab5b"
   },
   "assets/daterange/activity.js": {
     "v": "9",
@@ -596,12 +596,12 @@
     "sha": "fc1d23eca27fdc5f"
   },
   "assets/daterange/date-picker.js": {
-    "v": "5",
-    "sha": "56b7975f2e5e6c44"
+    "v": "6",
+    "sha": "c2acaf2c6ec11675"
   },
   "assets/daterange/hero.js": {
-    "v": "17",
-    "sha": "fe7d41c3acc9650c"
+    "v": "18",
+    "sha": "b2363f4809f39b3d"
   },
   "assets/daterange/kpi.js": {
     "v": "31",
@@ -616,8 +616,8 @@
     "sha": "fed02e7171af24bd"
   },
   "assets/daterange/renderers.js": {
-    "v": "61",
-    "sha": "155f181a533f6b54"
+    "v": "62",
+    "sha": "4081629a1baf7426"
   },
   "assets/daterange/revenue.js": {
     "v": "7",

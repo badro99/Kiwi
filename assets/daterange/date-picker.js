@@ -403,6 +403,30 @@ function mountDaySelector(host, options = {}) {
   }
 
 function registerHandler() {
+    /* The heatmap card's demo hint differs per demo venue (Glovo combo, Instagram,
+     * WhatsApp, three sites) and its button answered "Glovo" to all four. The
+     * card notes the venue on the link (hero.js); this picks that venue's toast. */
+    function hhSoonToast(venue, lang, glovo) {
+      const SOON = {
+        maisonMansour: {
+          fr: { t: 'Campagne Instagram · démo', d: "Conseil calculé sur les chiffres de démonstration. Kiwi ne publie pas sur Instagram à votre place." },
+          en: { t: 'Instagram campaign · demo', d: 'A tip computed from demo figures. Kiwi does not post to Instagram for you.' },
+          ar: { t: 'حملة Instagram · عرض تجريبي', d: 'نصيحة محسوبة من أرقام العرض التجريبي. لا ينشر Kiwi على Instagram نيابةً عنك.' },
+        },
+        spaBahia: {
+          fr: { t: 'Campagne WhatsApp · démo', d: "Conseil calculé sur les chiffres de démonstration. L'envoi groupé sur WhatsApp n'est pas encore disponible." },
+          en: { t: 'WhatsApp campaign · demo', d: 'A tip computed from demo figures. Bulk WhatsApp sending is not available yet.' },
+          ar: { t: 'حملة واتساب · عرض تجريبي', d: 'نصيحة محسوبة من أرقام العرض التجريبي. الإرسال الجماعي عبر واتساب غير متاح بعد.' },
+        },
+        fusion: {
+          fr: { t: 'Campagne multi-sites · démo', d: "Conseil calculé sur les chiffres de démonstration. Programmer une offre sur plusieurs caisses à la fois n'est pas encore disponible." },
+          en: { t: 'Multi-site campaign · demo', d: 'A tip computed from demo figures. Scheduling one offer on several sites at once is not available yet.' },
+          ar: { t: 'حملة متعددة المواقع · عرض تجريبي', d: 'نصيحة محسوبة من أرقام العرض التجريبي. جدولة عرض واحد على عدة مواقع في آن واحد غير متاحة بعد.' },
+        },
+      };
+      const set = SOON[venue] || glovo;
+      return set[lang] || set.fr;
+    }
     const tryReg = () => {
       if (window.Kiwi?.handlers) {
         window.Kiwi.handlers['date-range'] = __state.onAction;
@@ -426,7 +450,8 @@ function registerHandler() {
           }
         };
         window.Kiwi.handlers['hh-ai-glovo'] = () => {
-          const gl = __state.GLOVO_TOAST[__state.getLang()] || __state.GLOVO_TOAST.fr;
+          const venue = document.querySelector('.hh-ai-cta')?.dataset?.hhVenue || '';
+          const gl = hhSoonToast(venue, __state.getLang(), __state.GLOVO_TOAST);
           window.Kiwi?.toast?.(gl.t, { type: 'info', desc: gl.d });
         };
         return;

@@ -19,7 +19,7 @@ const b = src.indexOf('function renderGoal()', a);
 assert.ok(a > 0 && b > a, 'renderHeatmapAi is found');
 const body = src.slice(a, b);
 
-const el = () => ({ textContent: 'old', hidden: false, style: { display: '' } });
+const el = () => ({ textContent: 'old', hidden: false, style: { display: '' }, dataset: {} });
 function run(rec) {
   const dom = { '.hh-ai-title': el(), '.hh-ai-obs': el(), '.hh-ai-cta': el() };
   const __state = { ownData: () => true, buildRealHeatmapRec: () => rec, getLang: () => 'fr' };
