@@ -53,7 +53,9 @@ await test('#16 #17 real directory filter shares phone identities', () => {
   const window = {};
   vm.runInNewContext(read('assets/phone.js'), { window, document: { addEventListener() {} } });
   const state = { q: '', seg: 'all' }, all = [{ name: 'Salma', phone: '06 61 42 18 30' }, { name: 'Visitor', phone: '+33 6 61 42 18 30' }];
-  const filter = fn('assets/clients-directory.js', 'filtered', { window, state, all, hotel: false });
+  // filtered() calls searchMatch() and the row's segment label since the accent-folding search (30 Nov 2026).
+  const searchMatch = fn('assets/clients-directory.js', 'searchMatch');
+  const filter = fn('assets/clients-directory.js', 'filtered', { window, state, all, hotel: false, searchMatch, SEG_LBL: (_, id) => id || '', T: {} });
   for (const q of ['0661421830', '+212661421830', '00212 (661) 42-18-30', '06.61.42.18.30']) {
     state.q = q; assert.equal(filter().length, 1, q); assert.equal(filter()[0].name, 'Salma');
   }

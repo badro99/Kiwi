@@ -326,16 +326,12 @@
     function contactable() { return all.filter(function (c) { return c.consent; }).length; }
 
     function filtered() {
-      var q = state.q.trim().toLowerCase();
+      var q = state.q.trim();
       return all.filter(function (c) {
         if (state.seg !== 'all' && !segMatch(c, state.seg)) return false;
         if (!q) return true;
-        return (c.name || '').toLowerCase().indexOf(q) >= 0 ||
-          (window.KiwiPhone && window.KiwiPhone.same(c.phone, q)) ||
-          String(c.phone || '').replace(/\s/g, '').indexOf(q.replace(/\s/g, '')) >= 0 ||
-          (c.email || '').toLowerCase().indexOf(q) >= 0 ||
-          (c.city || '').toLowerCase().indexOf(q) >= 0 ||
-          (hotel && Object.keys(c.hospitality || {}).some(function (k) { return String(c.hospitality[k] || '').toLowerCase().indexOf(q) >= 0; }));
+        var extra = [SEG_LBL(T, c.seg)].concat(hotel ? Object.keys(c.hospitality || {}).map(function (k) { return c.hospitality[k]; }) : []);
+        return searchMatch(c, q, extra) || !!(window.KiwiPhone && window.KiwiPhone.same(c.phone, q));
       });
     }
 
@@ -616,6 +612,31 @@
     import('./client-merge.js?v=1').then(function (lib) {
       lib.openSameClient({ Kiwi: Kiwi, clients: KiwiClients, book: book, lang: lang(), ids: [c.id], fmt: fmt, currency: T.currency });
     });
+  }
+
+  /* The book's search (Fable, 30 Nov 2026). Accents, capitals and, in Arabic,
+     short vowels and the hamza on the alef are ignored (« helene » finds
+     Hélène, « احمد » finds « أحمد »). A number is found typed as 06…, +212 6…,
+     00212 6…, with spaces, dashes or dots, and in part from three digits on.
+     `extra` holds what else the row shows (its segment, hotel fields). */
+  function searchMatch(c, q, extra) {
+    var fold = function (s) {
+      var t = String(s == null ? '' : s).toLowerCase();
+      try { t = t.normalize('NFD').replace(/[̀-ًͯ-ٰٕ]/g, ''); } catch (_) {}
+      return t;
+    };
+    var national = function (s) {
+      var d = String(s == null ? '' : s).replace(/\D/g, '');
+      if (/^00/.test(d)) d = d.slice(2);
+      return /^212\d/.test(d) ? '0' + d.slice(3) : d;
+    };
+    var raw = String(q == null ? '' : q).trim(), f = fold(raw);
+    if (!f) return true;
+    var hay = [c.name, c.email, c.city].concat(extra || []).map(fold).join('\n');
+    if (hay.indexOf(f) >= 0) return true;
+    if (!/^[\d\s+().-]+$/.test(raw)) return false;
+    var qd = national(raw);
+    return qd.length >= 3 && national(c.phone).indexOf(qd) >= 0;
   }
 
   /* A journal longer than one file's bound (exportAudit's limit) goes out in
