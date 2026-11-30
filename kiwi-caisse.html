@@ -159,7 +159,7 @@
        stamped URLs: bump-stamp and the SW precache see them as in any tag. -->
   <script>
     (function () {
-      var on = false;
+      var keys = document.createElement("script"); keys.src = "assets/caisse-keys.js?v=4"; document.head.appendChild(keys); var on = false;
       try { on = document.documentElement.getAttribute('data-store-skin') === '2027' || /[?&]skin=2027(?:&|$)/.test(location.search) || localStorage.getItem('kiwiSkin2027:till') === '1'; } catch (_) { on = false; }
       if (!on) return;
       document.documentElement.setAttribute('data-skin-2027', 'till');
@@ -218,7 +218,7 @@
         js("assets/kit/elements.js?v=4") +
         js("assets/kit/layout.js?v=1") +
         js("assets/kit/nav.js?v=10") +
-        js("assets/kit/till.js?v=54") +
+        js("assets/kit/till.js?v=56") +
         js("assets/kit/till-frame.js?v=17") +
         js("assets/kit/till-attendance.js?v=1") +
         js("assets/kit/till-online.js?v=6") +

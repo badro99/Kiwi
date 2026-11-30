@@ -2145,7 +2145,7 @@ section('Whole-project regressions');
     'caisse-boot-restore-guard-test.mjs',
     'close-register-durability-test.mjs', 'close-followup-test.mjs', 'close-followup-browser-test.mjs', 'boutique-cash-move-browser-test.mjs', 'till-cross-tab-pairing-browser-test.mjs', 'boutique-close-reopen-browser-test.mjs', 'close-hours-browser-test.mjs', 'print-recovery-view-browser-test.mjs', 'boutique-stock-move-browser-test.mjs',
     'kitchen-ticket-wrap-test.mjs',
-    'escpos-arabic-browser-test.mjs',
+    'escpos-arabic-browser-test.mjs', 'caisse-keys-browser-test.mjs',
     'escpos-unsupported-test.mjs',
     'settled-table-reopen-test.mjs',
     'order-line-cap-test.mjs',

@@ -332,6 +332,7 @@
       var warn = st === 'error' ? '<p class="wn k-foot" role="status">' + icon('warning', 16) + th('bill.unsaved') + '</p>' : '';
       var prevLabel = this.__primary;
       this.shadowRoot.innerHTML = '<div class="bill' + (paying ? ' paying' : '') + '">' + head + warn + '<div class="bd">' + body + '</div>' + foot + '</div>';
+      var splitKey = this.shadowRoot.querySelector('[data-w=split]'); if (splitKey) splitKey.insertAdjacentHTML('beforeend', '<kbd class="keyhint" aria-hidden="true">F4</kbd>');
       this.__primary = sendFirst ? 'send' : 'pay';
       if (prevLabel && prevLabel !== this.__primary) fade(this.$('#pri .k-btn__l'));
     }
@@ -339,6 +340,7 @@
   K.define('k-bill', KBill, {
     attrs: ['state'], props: ['bill'],
     css: C.button.css + C.stepper.css + ':host{display:block;height:100%;container-type:inline-size}' +
+      '.keyhint{display:none}:host-context(html.kiwi-hw-keys) .keyhint{display:inline-flex;align-items:center;margin-inline-start:auto;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:inherit;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:6px;padding:3px 6px;opacity:.65;pointer-events:none}[data-w=split] .keyhint{margin-inline-start:10px}[data-w=confirm] .keyhint{position:absolute;inset-inline-end:18px;top:50%;transform:translateY(-50%);margin:0;font-size:13px;padding:2px 7px}[data-w=split]{position:relative}@media print,(max-width:599px){:host-context(html.kiwi-hw-keys) .keyhint{display:none}}' +
       '.bill{display:flex;flex-direction:column;height:100%;background-color:var(--k-surface-1)}' +
       '.hd{display:flex;align-items:flex-start;gap:8px;padding:24px 24px 8px}.ht{flex:1;min-width:0}.ti,.mt{margin:0}' +
       '.bd{flex:1;overflow-y:auto;padding-inline:24px;padding-block-end:24px;-webkit-mask-image:linear-gradient(to bottom,var(--k-ink-1) calc(100% - 24px),transparent);mask-image:linear-gradient(to bottom,var(--k-ink-1) calc(100% - 24px),transparent)}' +
@@ -565,6 +567,7 @@
       if (ch) ch.textContent = recv >= owed ? t('pay.change', { amount: money(fromCents(cents(recv) - cents(owed))) }) : '';
       if (ft) ft.innerHTML = C.button.render({ variant: 'primary', size: 'L', full: true, id: 'cf', attrs: ' data-w="confirm"', label: t('pay.cash.confirm'),
         disabled: recv < owed, reason: recv < owed ? t('pay.cash.short', { amount: money(owed) }) : '', error: this.str('state') === 'not-recorded' ? t('pay.not_recorded') : '' });
+      if (ft) { var cb = ft.querySelector('[data-w=confirm]'); if (cb) cb.insertAdjacentHTML('beforeend', '<kbd class="keyhint" aria-hidden="true">↵</kbd>'); }
     },
     render: function () {
       var p = this.p(), st = this.str('state'), form = this.str('form', 'caps');
@@ -577,7 +580,7 @@
       var methods = ['cash', 'card', 'other'].concat(p.offer ? ['offer'] : []).map(function (m) {
         var on = p.method === m;
         return '<button type="button" class="mt k-body" role="radio" aria-checked="' + on + '" tabindex="' + (on || (!p.method && m === 'cash') ? 0 : -1) + '" data-method="' + m + '">' +
-          icon(m === 'cash' ? 'payments' : m === 'card' ? 'credit_card' : m === 'offer' ? 'redeem' : 'account_balance_wallet', 24) + '<span>' + th('pay.' + m) + '</span></button>';
+          icon(m === 'cash' ? 'payments' : m === 'card' ? 'credit_card' : m === 'offer' ? 'redeem' : 'account_balance_wallet', 24) + '<span>' + th('pay.' + m) + '</span>' + (m === 'cash' || m === 'card' ? '<kbd class="keyhint" aria-hidden="true">' + (m === 'cash' ? 'F2' : 'F3') + '</kbd>' : '') + '</button>';
       }).join('');
       var lower = '';
       if (this.__tipEntry || p.method === 'cash') {
@@ -617,11 +620,13 @@
           '<div class="sum">' + summary + paid + '</div><div class="keys">' + lower + '</div></div>'
         : '<div class="pay' + (st === 'paid' ? ' done' : '') + '">' + summary + lower + paid + '</div>';
       this.paint();
+      [['[data-w=confirm]','↵']].forEach(function (x) { var b = this.shadowRoot.querySelector(x[0]); if (b && !b.querySelector('.keyhint')) b.insertAdjacentHTML('beforeend', '<kbd class="keyhint" aria-hidden="true">' + x[1] + '</kbd>'); }, this);
     }
   });
   K.define('k-pay', KPay, {
     attrs: ['form', 'state', 'layout'], props: ['pay'],
     css: C.button.css + C.chip.css + C.keypad.css + ':host{display:block}' +
+      '.keyhint{display:none}:host-context(html.kiwi-hw-keys) .keyhint{display:inline-flex;align-items:center;margin-inline-start:auto;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:inherit;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:6px;padding:3px 6px;opacity:.65;pointer-events:none}[data-w=split] .keyhint{margin-inline-start:10px}[data-w=confirm] .keyhint{position:absolute;inset-inline-end:18px;top:50%;transform:translateY(-50%);margin:0;font-size:13px;padding:2px 7px}.mt,[data-w=confirm],[data-w=leave]{position:relative}@media print,(max-width:599px){:host-context(html.kiwi-hw-keys) .keyhint{display:none}}' +
       '.pay{display:flex;flex-direction:column;gap:12px;min-height:100%}.ti{margin:0}.hd{display:flex;align-items:center;gap:4px;margin-inline-start:-12px}' +
       /* the primary pinned to the column's foot, as the bill's is (§18.3) */
       '.cash{flex:1}.pri{margin-block-start:auto}' +

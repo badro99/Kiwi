@@ -267,6 +267,10 @@
     "v": "16",
     "sha": "690e7d77e134c697"
   },
+  "assets/caisse-keys.js": {
+    "v": "4",
+    "sha": "45b717fedec02f1f"
+  },
   "assets/caisse-kitchen.js": {
     "v": "58",
     "sha": "d3fc31743315dbe6"
@@ -1320,8 +1324,8 @@
     "sha": "3338c6a559c9d86c"
   },
   "assets/kit/till.js": {
-    "v": "54",
-    "sha": "572c9e2abb092785"
+    "v": "56",
+    "sha": "85ad0a5150eb6fa6"
   },
   "assets/kit/tokens-2027.css": {
     "v": "2",
