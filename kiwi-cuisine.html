@@ -2589,9 +2589,11 @@
     applyLang();
     setInterval(tickTimers, 1000);
     start();
-    /* Le QR du tableau de bord ouvre kiwi-cuisine?pair=1&code=… : l'écran s'appaire seul. */
+    /* Le QR du tableau de bord ouvre kiwi-cuisine?pair=1&code=… : le code est posé
+       sur le clavier et attend « Valider ». Un lien reçu ne doit pas appairer
+       l'écran tout seul à un autre commerce. */
     var qr = (location.search.match(/[?&]code=(\d{6})(?:&|$)/) || [])[1];
-    if (qr && !paired()) { buf = qr; drawPad(); try { history.replaceState(null, '', location.pathname + '?pair=1'); } catch (_) {} setTimeout(redeem, 0); }
+    if (qr && !paired()) { buf = qr; drawPad(); try { history.replaceState(null, '', location.pathname + '?pair=1'); } catch (_) {} try { var okKey = $('pair-pad').querySelector('[data-k="ok"]'); if (okKey) okKey.focus(); } catch (_) {} }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
