@@ -22,5 +22,5 @@ for (const [mode, name] of [['enter', 'fullscreen'], ['exit', 'fullscreen_exit']
   const d = [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(d, [vendored(name)], `${mode}: the vendored ${name} path, unedited`);
 }
-assert.match(src, /function setupFullscreenBtn\(\) \{[\s\S]{0,400}kiwi-native[\s\S]{0,120}return;/, 'the native app hides the button');
+assert.match(src, /function setupFullscreenBtn\(\) \{[\s\S]{0,400}kiwi-native[\s\S]{0,500}b\.hidden = true;[^\n]*return;/, 'the native app hides the button (installed app and iPhone too: till-fullscreen-availability-browser-test)');
 console.log('✓ boutique fullscreen icon holds');
