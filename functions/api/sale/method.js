@@ -80,7 +80,7 @@ export async function onRequestPost(ctx) {
   if (!CORRECTABLE.has(method)) return json({ error: 'bad-method' }, 400);
   if (source !== 'dashboard' && source !== 'cashier') return json({ error: 'invalid-source' }, 400);
 
-  let actor, actorId, actorRole;
+  let actor, actorId, actorRole, ownerSide = false;
   if (source === 'dashboard') {
     if ((await entitledMerchant(request, env, merchant)) !== merchant) return json({ error: 'forbidden-dashboard' }, 403);
     const may = await sessionMay(request, env, merchant, 'sales.cancel', true);
@@ -89,9 +89,10 @@ export async function onRequestPost(ctx) {
     /* operatorActor() answers { id: '' } for a plain owner session: only an id names an operator. */
     const op = await operatorActor(request, env);
     const isOp = !!(op && op.id);
-    actor = String(isOp ? op.label : 'propriétaire').slice(0, 80);
+    ownerSide = isOp || (!!may.ok && may.tier == null && !may.staff);   // un gérant déverrouillé par son code porte un palier (sessionMay)
+    actor = String(isOp ? op.label : (may.staff && may.staff.name) || (ownerSide ? 'propriétaire' : 'gérant')).slice(0, 80);
     actorId = await dashboardActorId(request, env);
-    actorRole = isOp ? 'operator' : 'dashboard-owner';
+    actorRole = isOp ? 'operator' : ownerSide ? 'dashboard-owner' : 'dashboard-manager';
   } else {
     const verified = await verifyStaffCredential(request, env, merchant, String((body && body.pin) || ''), { requireTill: true });
     if (!verified.ok) return verified.response || json({ error: verified.error }, verified.status);
@@ -130,7 +131,7 @@ export async function onRequestPost(ctx) {
      (functions/api/_owner-approvals.js) n'a pas à voir des espèces passer en
      carte sur un simple code manager : même règle, même montant. Sans accord
      possible ici, la caisse le renvoie au tableau de bord, où lui corrige. */
-  if (source === 'cashier') {
+  if (!ownerSide) {
     const may = await codeMayAct(env, merchant, 'cancel-sale', part.cents);
     if (may === null) return json({ error: 'approval-unavailable' }, 503);
     if (!may) return json({ error: 'owner-approval-required' }, 403);

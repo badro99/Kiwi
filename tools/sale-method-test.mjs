@@ -18,6 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { onRequestPost, singlePart } = await import(pathToFileURL(path.join(ROOT, 'functions/api/sale/method.js')).href);
+const { onRequestPost: cancelPost } = await import(pathToFileURL(path.join(ROOT, 'functions/api/sale/cancel.js')).href);
 const { makeSession, SESS_COOKIE, TILL_COOKIE, tillToken } = await import(pathToFileURL(path.join(ROOT, 'functions/auth/_lib.js')).href);
 
 const SECRET = 'sale-method-bench-secret-0123456';
@@ -174,6 +175,34 @@ check(singlePart({ method: 'cash', amount_cents: 100, payment_parts: '[{"method"
     'where the owner approves cancellations himself, a manager code cannot move cash to card at the till');
   const d = await fix(w, { merchant: 'browse', id: 's-browse', method: 'card', source: 'dashboard' }, await owner('acc-banc'));
   check(d.status === 200 && w.row('s-browse').method === 'card', 'the owner still corrects it from the dashboard');
+}
+
+/* 3c · Un gérant qui a déverrouillé le tableau de bord avec son code n'est pas le
+ * patron. operatorActor() rend un objet même sans opérateur : l'annulation le
+ * prenait pour une preuve et dispensait ce gérant de l'accord du patron. */
+{
+  const w = world();
+  const managerAt = async (sid, staffId) => {
+    w.sql.prepare('INSERT INTO session_tiers (sid, account_id, tier, staff_id, updated_ts) VALUES (?,?,?,?,?)').run(sid, 'acc-banc', 'manager', staffId, Date.now());
+    return `${SESS_COOKIE}=${await makeSession('acc-banc', SECRET, 0, sid)}`;
+  };
+  const nour = await managerAt('a'.repeat(32), 'pin-nour');
+  const m = await fix(w, { merchant: 'browse', id: 's-browse', method: 'card', source: 'dashboard' }, nour);
+  check(m.status === 403 && (await m.json()).error === 'owner-approval-required' && w.row('s-browse').method === 'cash',
+    'a dashboard manager is held to the owner approval rule for a payment correction');
+  const c = await cancelPost({ env: w.env, request: new Request('https://kiwi.test/api/sale/cancel', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: nour }, body: JSON.stringify({ merchant: 'browse', id: 's-browse', source: 'dashboard' }) }) });
+  check(c.status === 403 && (await c.json()).error === 'owner-approval-required' && !w.row('s-browse').void_ts,
+    'and, the bug this closes, for a cancellation too: a manager code at the dashboard no longer skips the owner');
+  const oc = await cancelPost({ env: w.env, request: new Request('https://kiwi.test/api/sale/cancel', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: await owner('acc-banc') }, body: JSON.stringify({ merchant: 'browse', id: 's-browse', source: 'dashboard' }) }) });
+  const ocBody = await oc.json();
+  check(oc.status === 200 && ocBody.actor === 'propriétaire' && w.row('s-browse').void_ts, 'the owner still cancels it from the dashboard, logged as the owner, not « equipe »');
+  const ikram = await managerAt('b'.repeat(32), 'pin-ikram');
+  const elsewhere = await fix(w, { merchant: SHOP, id: 's-card', method: 'cash', source: 'dashboard' }, ikram);
+  const eb = await elsewhere.json();
+  check(elsewhere.status === 200 && eb.actor === 'Ikram' && w.audits('s-card')[0].actor === 'Ikram' && JSON.parse(w.audits('s-card')[0].impact).role === 'dashboard-manager',
+    'in a shop without that rule the manager corrects it, and the audit names him as a manager');
 }
 
 /* 4 · La course : deux corrections lues avant qu'aucune n'écrive */
