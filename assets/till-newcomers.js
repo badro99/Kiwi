@@ -49,7 +49,14 @@
   };
   const S = () => STR[lang()];
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const mad = (cents) => (Math.round(Number(cents) || 0) / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 }).replace(/ /g, ' ') + ' MAD';
+  /* The dashboard's own money formatter, then the unit in the reader's language. */
+  const mad = (cents) => {
+    const v = Math.round(Number(cents) || 0) / 100;
+    let n = '';
+    try { n = window.KiwiNumber?.amount?.(v) || ''; } catch (_) {}
+    if (!n) n = v.toLocaleString('fr-FR', { maximumFractionDigits: 2 }).replace(/ /g, ' ');
+    return n + (lang() === 'ar' ? ' درهم' : ' MAD');
+  };
   const fill = (t, o) => String(t).replace(/\{(\w)\}/g, (_, k) => (o[k] == null ? '' : o[k]));
   const toast = (msg, type) => { try { window.Kiwi?.toast?.(msg, { type: type || 'success' }); } catch (_) {} };
 
@@ -115,7 +122,26 @@
       + `<button type="button" data-nc="add">${esc(s.add)}</button></div>`;
     document.body.appendChild(el);
     try { window.lucide?.createIcons?.(); } catch (_) {}
-    const next = () => { el.remove(); if (rest.length) setTimeout(() => card(m, rest[0], rest.slice(1)), 400); };
+    /* On a phone, stop above the floating tab capsule instead of sitting on it. */
+    const cap = document.querySelector('.kw-tabbar .kw-capsule');
+    const capTop = cap && cap.getClientRects().length ? cap.getBoundingClientRect().top : 0;
+    if (capTop > 0 && capTop < innerHeight) el.style.bottom = Math.round(innerHeight - capTop + 12) + 'px';
+    /* Take the focus only when nobody is typing, and give it back on close. */
+    const prev = document.activeElement;
+    const idle = !prev || prev === document.body || prev === document.documentElement;
+    el.tabIndex = -1;
+    if (idle) { try { el.focus({ preventScroll: true }); } catch (_) {} }
+    const close = () => {
+      const had = el.contains(document.activeElement);
+      el.remove();
+      if (had && !idle && prev && prev.isConnected) { try { prev.focus({ preventScroll: true }); } catch (_) {} }
+    };
+    const next = () => { close(); if (rest.length) setTimeout(() => card(m, rest[0], rest.slice(1)), 400); };
+    el.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      remember('session', m, id); next();
+    });
     el.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-nc]');
       if (!b) return;

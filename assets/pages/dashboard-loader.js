@@ -45,7 +45,7 @@
     /* Programme de fidélité → « Carte Wallet » : la section se pose dans la fenêtre ouverte. */
     wallet: { dependencies: [], scripts: ['assets/wallet-dashboard.js?v=14'] },
     /* « Ajouter Karim ? » : les noms tapés à la caisse, proposés au patron après le chargement (le module attend et se tait hors d'une vraie session). */
-    tillNewcomers: { dependencies: [], scripts: ['assets/till-newcomers.js?v=1'] },
+    tillNewcomers: { dependencies: [], scripts: ['assets/till-newcomers.js?v=2'] },
   });
   const pending = new Map(), scripts = new Map(), ready = new Set();
   function script(url, module) {
