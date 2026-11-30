@@ -602,8 +602,12 @@
       if (k && seenKey.has(k)) { out.dupN++; out.dupAmt += amt; return; }
       if (k) seenKey.add(k);
       out.grossN++; out.gross += amt;
-      out.sales.push({ id, ts, amount: amt, method: String(e.method || ''), channel: String(e.channel || ''),
-        parts: Array.isArray(e.paymentParts) && e.paymentParts.length ? e.paymentParts : null });
+      /* l0/ln : ses lignes dans out.lines ; fee : ses frais de livraison. La
+       * marge pas à pas (KiwiChargesEngine.steps) y lit, vente par vente, la
+       * marchandise, l'emballage et le canal. */
+      const sale = { id, ts, amount: amt, method: String(e.method || ''), channel: String(e.channel || ''),
+        parts: Array.isArray(e.paymentParts) && e.paymentParts.length ? e.paymentParts : null, l0: out.lines.length, ln: 0, fee: 0 };
+      out.sales.push(sale);
       if (!rows.length) { out.unitemisedN++; out.unitemisedAmt += amt; return; }
       const ratio = sum > 0 ? Math.min(1, amt / sum) : 1;
       if (sum > amt) out.discounts += sum - amt;
@@ -614,7 +618,7 @@
          * n'est pas une marchandise : elle n'a pas de coût d'achat à saisir.
          * Elle rejoint les frais et services hors ligne au lieu d'apparaître
          * « à chiffrer » dans les marges. */
-        if (String((l && (l.kind != null ? l.kind : l.kd)) || '') === 'fee') { out.unitemisedAmt += collected; out.feeAmt += collected; return; }
+        if (String((l && (l.kind != null ? l.kind : l.kd)) || '') === 'fee') { out.unitemisedAmt += collected; out.feeAmt += collected; sale.fee += collected; return; }
         const itemId = lineIdOf(l), name = lineNameOf(l);
         out.listed += listed; out.collected += collected;
         const row = { ts, saleId: id, line: l, itemId, name, kind: (l && l.kind) || '', qty, listed, collected,
@@ -639,7 +643,7 @@
             row.cost = hit.mad * qty;
           }
         }
-        out.lines.push(row);
+        out.lines.push(row); sale.ln++;
       });
     });
     (o.refunds || []).forEach((e) => {
@@ -774,8 +778,15 @@
     return coverage(sales, from, to).missing;
   }
 
+  /* La marge pas à pas (ventes HT − marchandises − emballages − commissions)
+   * se calcule dans KiwiChargesEngine.steps, sur le registre d'ici. charges.js
+   * la branche par useCharges : KiwiCost ne lit pas le calcul des charges, et
+   * sans lui steps() rend null (la tuile dit « · », elle n'invente rien). */
+  let charges = null;
+  const steps = (sales, from, to) => (charges && typeof charges.steps === 'function' ? charges.steps(ledger(sales, { from, to })) : null);
   window.KiwiCost = {
-    of, coverage, ledger, summarize, marginOf, basis, netOf,
+    of, coverage, ledger, summarize, marginOf, basis, netOf, steps,
+    useCharges: (p) => { charges = p || null; notify(); },
     setItemCost, removeRecipe, itemCost, listMissing,
     doc: () => store.get(),
     store,

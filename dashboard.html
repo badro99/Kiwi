@@ -1104,7 +1104,7 @@
 
 <link rel="preload" href="assets/report.js?v=11" as="script">
 <script src="assets/channel-link.js?v=202608272330" defer></script>
-<script src="assets/dashboard-extra.js?v=23" defer></script>
+<script src="assets/dashboard-extra.js?v=24" defer></script>
 <script src="assets/simple.js?v=12" defer></script>
 <script src="assets/ux.js?v=1" defer></script>
 <!-- venues.js et dateRange.js portent un ?v= depuis la migration v2. Sans lui,
@@ -1126,8 +1126,8 @@
 <script src="assets/pressing-dashboard.js?v=33" defer></script>
 <script src="assets/demoClock.js?v=5" defer></script>
 <script src="assets/sales-history.js?v=20" defer></script>
-<script src="assets/daterange/renderers.js?v=60"></script>
-<script src="assets/dateRange.js?v=164" defer></script>
+<script src="assets/daterange/renderers.js?v=61"></script>
+<script src="assets/dateRange.js?v=165" defer></script>
 <script src="assets/mobile-nav.js?v=9" defer></script>
 <script defer src="assets/pwa-update.js?v=368"></script>
 <script defer src="assets/dashboard-pwa.js?v=618"></script>
@@ -1257,12 +1257,13 @@
      de l'établissement) ; AVANT menu-catalog.js, qui saisit les coûts, et lu au
      rendu par dateRange.js pour les tuiles Marge brute / Bénéfice / Coût matière. -->
 <script src="assets/receipt-ui.js?v=5" defer fetchpriority="low"></script>
-<script src="assets/cost.js?v=21" defer fetchpriority="low"></script>
+<script src="assets/cost.js?v=22" defer fetchpriority="low"></script>
 <!-- Charges fixes, commissions et résultat net (assets/charges.js) : le calcul
      pur d'abord, puis le document `charges` et son éditeur. APRÈS cost.js, dont
      ils lisent le registre ; AVANT finance.js, qui affiche le résultat. -->
-<script src="assets/charges-engine.js?v=4" defer fetchpriority="low"></script>
-<script src="assets/charges.js?v=10" defer fetchpriority="low"></script>
+<script src="assets/charges-engine.js?v=5" defer fetchpriority="low"></script>
+<script src="assets/charges.js?v=11" defer fetchpriority="low"></script>
+<script src="assets/margin-steps-view.js?v=1" defer fetchpriority="low"></script>
 <script src="assets/inventory-consumption.js?v=23" defer fetchpriority="low"></script>
 <script src="assets/procurement.js?v=7" defer fetchpriority="low"></script>
 <!-- Fidélité · client book read live into the Clients & Marketing surface (growth-crm.js). -->

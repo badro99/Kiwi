@@ -254,7 +254,7 @@
     openKpiCustomizer: { get: () => openKpiCustomizer },
   }));
   let partFunctions = null, partLoading = null;
-  const partUrl = 'assets/daterange/renderers.js?v=60';
+  const partUrl = 'assets/daterange/renderers.js?v=61';
   function installPart() {
     if (!partFunctions && window.__kiwiDateRangeParts) partFunctions = window.__kiwiDateRangeParts(partState);
     return partFunctions;
@@ -1665,7 +1665,7 @@
   function realGrossProfit(from, to) {
     const C = window.KiwiCost;
     if (!C || !C.coverage) return null;
-    try { return C.coverage(realSalesList(), from, to); } catch (_) { return null; }
+    try { return C.steps ? C.steps(realSalesList(), from, to) : null; } catch (_) { return null; } // la marge pas à pas (KiwiChargesEngine.steps)
   }
   /* rangeBounds leaves `to` open at Infinity for live ranges; a comparison
    * needs a closed window it can shift backwards, so pin the open end to now. */
@@ -1976,9 +1976,9 @@
     marge:      { labels: { default: 'Marge brute' }, i18n: 'dash.kpi.margin',
                   desc: 'Part du CA conservée après coût matière', derive: (d) => d.marge || null },
     profit:     { labels: { default: 'Bénéfice brut' }, i18n: 'dash.kpi.grossProfit',
-                  desc: 'Chiffre d’affaires moins le coût matière', derive: (d, ctx) => { const r = revOf(d), m = margeOf(d, ctx); return (r == null || m == null) ? null : { value: r * m / 100, unit: 'MAD', fmt: 'int', delta: withDelta([revDelta(d), d.marge ? d.marge.delta : 0], (a, b) => a + b), note: costedNote(d) }; } },
+                  desc: 'Chiffre d’affaires moins le coût matière', derive: (d, ctx) => { if (d.profit) return d.profit; const r = revOf(d), m = margeOf(d, ctx); return (r == null || m == null) ? null : { value: r * m / 100, unit: 'MAD', fmt: 'int', delta: withDelta([revDelta(d), d.marge ? d.marge.delta : 0], (a, b) => a + b), note: costedNote(d) }; } },
     cogs:       { labels: { default: 'Coût matière' }, i18n: 'dash.kpi.cogs',
-                  desc: 'Dépense en matières premières', derive: (d, ctx) => { const r = revOf(d), m = margeOf(d, ctx); return (r == null || m == null) ? null : { value: r * (1 - m / 100), unit: 'MAD', fmt: 'int', delta: withDelta([revDelta(d), d.marge ? d.marge.delta : 0], (a, b) => a - b) }; } },
+                  desc: 'Dépense en matières premières', derive: (d, ctx) => { if (d.cogs) return d.cogs; const r = revOf(d), m = margeOf(d, ctx); return (r == null || m == null) ? null : { value: r * (1 - m / 100), unit: 'MAD', fmt: 'int', delta: withDelta([revDelta(d), d.marge ? d.marge.delta : 0], (a, b) => a - b) }; } },
     /* Chez un vrai commerçant, les pourboires sont ceux que la caisse a
        DÉCLARÉS à la clôture des journées de la période (KiwiDayReport, synchro
        store_docs « dayreports »). Ils valaient jusqu'ici CA × 7,2 % : un
@@ -2819,6 +2819,7 @@
     /* Le carnet clients d'un vrai établissement sur la plage : { visitors, regulars,
        newcomers }. La carte « Clients réguliers » le lit ici, qu'il y ait ou non
        une tuile « réguliers » dans la bande (la boutique n'en a pas). */
+    marginSteps: (range) => { if (!ownData()) return null; const [from, to] = closedBounds(range == null ? currentRange : range); return realGrossProfit(from, to); },
     clientMix: (range) => {
       if (!ownData()) return null;
       const [from, to] = closedBounds(range == null ? currentRange : range);

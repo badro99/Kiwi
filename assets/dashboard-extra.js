@@ -294,6 +294,9 @@
      * (dateRange.js › realGrossProfit, via KiwiCost); say so, and say plainly
      * that the per-product table below is not built for real data yet. */
     if (window.KiwiVenue?.isCustom?.() || window.KiwiEnv?.isReal?.()) {
+      /* La marge réelle pas à pas (assets/margin-steps-view.js, 30 nov. 2026) ;
+       * le texte ci-dessous ne reste que si ce module n'a pas pu charger. */
+      const steps = handlers['margin-steps']; if (typeof steps === 'function') { steps(); return; }
       /* Un commerce de détail n'a ni « carte » ni tuile Marge brute dans sa bande
        * (elle n'est pas proposée par « Personnaliser » : la démo boutique n'en porte
        * pas). Pointer vers cette tuile renvoyait le commerçant nulle part ; on dit

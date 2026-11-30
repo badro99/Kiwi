@@ -32,6 +32,12 @@
   const MIN_COSTED_PCT = 50;
   /* Canaux du commerce lui-même : aucune plateforme ne prélève dessus. */
   const OWN_CHANNELS = { '': 1, surplace: 1, emporter: 1, counter: 1, walkin: 1, dashboard: 1, generic: 1, hotel: 1, salle: 1, comptoir: 1, caisse: 1, pos: 1, table: 1, qr: 1 };
+  /* Canaux où l'on mange (ou dort) sur place : l'emballage d'un article ne s'y
+   * paie pas. Tout autre canal (à emporter, livraison, Glovo, comptoir d'une
+   * boutique, Shopify…) fait sortir l'article du commerce. Un canal inconnu
+   * ('') reste sur place : on n'invente pas une boîte. */
+  const DINE_IN = { '': 1, dining: 1, surplace: 1, salle: 1, table: 1, qr: 1, hotel: 1, room: 1 };
+  const MAX_PACK = 1000;
 
   const num = (x) => { const n = Number(x); return Number.isFinite(n) ? n : 0; };
   const r2 = (n) => Math.round(n * 100) / 100;
@@ -59,7 +65,7 @@
     return out;
   }
 
-  function blank() { return { v: 1, lines: [], social: { rate: null }, commissions: { methods: {}, channels: {}, fees: {} }, updatedAt: 0 }; }
+  function blank() { return { v: 1, lines: [], social: { rate: null }, commissions: { methods: {}, channels: {}, fees: {} }, packaging: { channels: {}, items: {} }, updatedAt: 0 }; }
 
   /* Un document venu d'ailleurs (serveur, autre appareil, ancienne version)
    * ramené à sa forme : toute valeur hors bornes est écartée, jamais
@@ -110,6 +116,17 @@
       if (v == null || v === '' || !(num(v) >= 0 && num(v) <= 1000)) return;
       out.commissions.fees[String(key).toLowerCase().slice(0, 24)] = r2(num(v));
     });
+    /* L'emballage (MAD) : par commande sur un canal, par article quand il sort
+     * du commerce. 0 se garde (« sur place : rien ») ; hors bornes, écarté. */
+    const pk = d.packaging && typeof d.packaging === 'object' ? d.packaging : {};
+    [['channels', 24, (k) => k.toLowerCase()], ['items', 80, (k) => k]].forEach(([k, len, key]) => {
+      const src = pk[k];
+      if (src && typeof src === 'object') Object.keys(src).forEach((id) => {
+        const v = src[id];
+        if (v == null || v === '' || typeof v === 'boolean' || !(num(v) >= 0 && num(v) <= MAX_PACK) || !Number.isFinite(Number(v))) return;
+        out.packaging[k][key(String(id)).slice(0, len)] = r2(num(v));
+      });
+    });
     return out;
   }
 
@@ -124,7 +141,7 @@
       if (!have || l.updatedAt >= have.updatedAt) lines.set(l.id, l);
     });
     const newer = a.updatedAt >= b.updatedAt ? a : b;
-    return { v: 1, lines: Array.from(lines.values()), social: newer.social, commissions: newer.commissions, updatedAt: Math.max(a.updatedAt, b.updatedAt) };
+    return { v: 1, lines: Array.from(lines.values()), social: newer.social, commissions: newer.commissions, packaging: newer.packaging, updatedAt: Math.max(a.updatedAt, b.updatedAt) };
   }
 
   /* Le montant d'une ligne, ramené au mois, pour le mois `month`. */
@@ -189,6 +206,92 @@
     Object.keys(out.byKey).forEach((k) => { out.byKey[k] = r2(out.byKey[k]); });
     return out;
   }
+  const leavesShop = (channel) => !DINE_IN[channelKey(channel)];
+  /* L'emballage d'UNE vente : celui de la commande sur son canal, plus celui
+   * de chaque article quand il sort du commerce (rows : ses lignes du
+   * registre, KiwiCost.ledger › lines.slice(l0, l0 + ln)). */
+  function packagingOf(doc, sale, rows) {
+    const p = (doc && doc.packaging) || {};
+    const ch = channelKey(sale && sale.channel);
+    let items = 0;
+    if (leavesShop(ch)) (rows || []).forEach((r) => { const u = rateOf(p.items, String((r && r.itemId) || '')); if (u) items += u * Math.max(0, num(r.qty)); });
+    return { order: r2(rateOf(p.channels, ch)), items: r2(items) };
+  }
+
+  /* La marge réelle, pas à pas, d'une période (KPI « Marge » du tableau de
+   * bord et son tiroir) :
+   *   ventes HT − marchandises − emballages − commissions = marge.
+   *   L     : KiwiCost.ledger de la période (ventes gardées, lignes, frais)
+   *   netOf : TTC → HT selon la TVA du commerce (KiwiCost.netOf)
+   * Les marchandises sont MESURÉES sur les lignes au coût connu ; le reste des
+   * ventes (hors frais de livraison, qui ne sont pas une marchandise) est
+   * ESTIMÉ au ratio mesuré, et dit estimé. Sous MIN_COSTED_PCT de ventes
+   * chiffrées, pas de marge : emballages et commissions, eux, sont sus. Un
+   * remboursement rend sa vente HT et la marchandise d'une vente moyenne
+   * (la règle de result()). Par canal : avant remboursements. */
+  function steps(doc, a) {
+    const o = a || {}, L = o.L;
+    if (!L) return null;
+    const netOf = typeof o.netOf === 'function' ? o.netOf : (x) => x;
+    const chans = new Map(), prods = new Map();
+    let measured = 0, costedTTC = 0, feeTTC = 0, packOrder = 0, packItems = 0, comMethods = 0, comChannels = 0;
+    (L.sales || []).forEach((s) => {
+      const rows = (L.lines || []).slice(num(s.l0), num(s.l0) + num(s.ln));
+      const ch = channelKey(s.channel), out = leavesShop(ch);
+      const pk = packagingOf(doc, s, rows), cm = commissionOf(doc, s);
+      let goods = 0, costed = 0;
+      rows.forEach((r) => {
+        const key = String(r.itemId || '') || String(r.name || '').trim().toLowerCase() || '?';
+        const p = prods.get(key) || { key, name: r.name || key, qty: 0, salesTTC: 0, costedTTC: 0, goods: 0, uncosted: 0, packaging: 0 };
+        p.qty += num(r.qty); p.salesTTC += num(r.collected);
+        if (out) p.packaging += rateOf(doc && doc.packaging && doc.packaging.items, String(r.itemId || '')) * Math.max(0, num(r.qty));
+        if (num(r.collected) > 0 && r.cost != null) { goods += num(r.cost); costed += num(r.collected); p.goods += num(r.cost); p.costedTTC += num(r.collected); }
+        else if (num(r.collected) > 0) p.uncosted += num(r.collected);
+        prods.set(key, p);
+      });
+      const c = chans.get(ch) || { channel: ch, n: 0, salesTTC: 0, costedTTC: 0, feeTTC: 0, measured: 0, packaging: 0, commissions: 0 };
+      c.n++; c.salesTTC += num(s.amount); c.costedTTC += costed; c.feeTTC += num(s.fee); c.measured += goods;
+      c.packaging += pk.order + pk.items; c.commissions += cm.method + cm.channel;
+      chans.set(ch, c);
+      measured += goods; costedTTC += costed; feeTTC += num(s.fee);
+      packOrder += pk.order; packItems += pk.items; comMethods += cm.method; comChannels += cm.channel;
+    });
+    const gross = num(L.gross), refunds = num(L.refunds);
+    const costedHT = netOf(costedTTC);
+    const ratio = costedHT > 0 ? measured / costedHT : null;
+    const base = Math.max(0, gross - feeTTC);
+    const costedPct = base > 0 ? r2((costedTTC / base) * 100) : null;
+    const tooFew = !(gross > 0) ? false : !(costedPct != null && costedPct >= MIN_COSTED_PCT && ratio != null);
+    const estimateOf = (uncostedTTC) => (ratio == null ? 0 : netOf(Math.max(0, uncostedTTC)) * ratio);
+    const estimated = estimateOf(base - costedTTC);
+    const refundsHT = netOf(refunds), returned = ratio == null ? 0 : refundsHT * ratio;
+    const salesTTC = gross - refunds, salesHT = netOf(salesTTC);
+    const goodsTotal = measured + estimated - returned;
+    const packaging = { order: r2(packOrder), items: r2(packItems), total: r2(packOrder + packItems) };
+    const commissions = { methods: r2(comMethods), channels: r2(comChannels), total: r2(comMethods + comChannels) };
+    const margin = tooFew ? null : salesHT - goodsTotal - packaging.total - commissions.total;
+    const byChannel = Array.from(chans.values()).map((c) => {
+      const ht = netOf(c.salesTTC), goodsC = c.measured + (tooFew ? 0 : estimateOf(c.salesTTC - c.feeTTC - c.costedTTC));
+      const m = tooFew ? null : ht - goodsC - c.packaging - c.commissions;
+      return { channel: c.channel, n: c.n, salesTTC: r2(c.salesTTC), salesHT: r2(ht), goods: tooFew ? null : r2(goodsC), measured: r2(c.measured),
+        packaging: r2(c.packaging), commissions: r2(c.commissions), margin: m == null ? null : r2(m), pct: m == null || !(ht > 0) ? null : r2((m / ht) * 100) };
+    }).sort((x, y) => y.salesTTC - x.salesTTC);
+    const byProduct = Array.from(prods.values()).map((p) => {
+      const ht = netOf(p.salesTTC), known = p.uncosted < 0.005 && p.costedTTC > 0;
+      const m = known ? ht - p.goods - p.packaging : null;
+      return { key: p.key, name: p.name, qty: Math.round(p.qty * 1000) / 1000, salesTTC: r2(p.salesTTC), salesHT: r2(ht),
+        goods: known ? r2(p.goods) : null, partial: !known && p.costedTTC > 0, packaging: r2(p.packaging),
+        margin: m == null ? null : r2(m), pct: m == null || !(ht > 0) ? null : r2((m / ht) * 100) };
+    }).sort((x, y) => y.salesHT - x.salesHT);
+    return {
+      salesTTC: r2(salesTTC), salesHT: r2(salesHT), refundsTTC: r2(refunds), refundsHT: r2(refundsHT), feesHT: r2(netOf(feeTTC)),
+      goods: { measured: r2(measured), estimated: r2(estimated), returned: r2(returned), total: r2(goodsTotal), ratio },
+      costedPct, estimated: estimated >= 0.5, tooFew, packaging, commissions,
+      margin: margin == null ? null : r2(margin), pct: margin == null || !(salesHT > 0) ? null : r2((margin / salesHT) * 100),
+      byChannel, byProduct,
+    };
+  }
+
   /* Les moyens de paiement et canaux vus dans les ventes : ce que l'éditeur
    * propose de régler (un taux pour ce que le commerce n'utilise pas est du
    * bruit). */
@@ -357,8 +460,9 @@
   }
 
   const api = {
-    FREQ_MONTHS, MIN_COSTED_PCT, OWN_CHANNELS, MAX_AMOUNT, MAX_RATE,
+    FREQ_MONTHS, MIN_COSTED_PCT, OWN_CHANNELS, DINE_IN, MAX_AMOUNT, MAX_RATE, MAX_PACK,
     blank, normalize, merge, monthlyOf, monthlyTotal, fixedFor, commissionOf, commissionsFor, seenKeys,
+    leavesShop, packagingOf, steps,
     staffFor, result, breakEven, paceTrack, MIN_PACE_MONTHS, setAmount, stop, remove,
     days: { daysInMonth, addDays, lastDays, monthDays, monthOf },
   };
