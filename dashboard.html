@@ -2394,10 +2394,10 @@
   /* Visible analyses only: not a card a skin has hidden, not the integrations utility. */
   const n = [].filter.call(more.querySelectorAll('.block'), (b) => !b.hidden && !('integCard' in b.dataset)).length;
   if (chip && n) { chip.textContent = n; chip.hidden = false; }
-  btn.addEventListener('click', (e) => {
-    /* stop the click reaching the global delegation fallback toast */
-    e.stopPropagation();
-    const open = !clip.classList.contains('open');
+  /* The fold remembers, per device, whether it was left open
+   * (dashboard-more-fold-memory-browser-test). */
+  const KEY = 'kiwiDashMore';
+  const setOpen = (open) => {
     clip.classList.toggle('open', open);
     btn.setAttribute('aria-expanded', String(open));
     if (open) {
@@ -2408,6 +2408,14 @@
     } else {
       more.setAttribute('inert', '');
     }
+  };
+  try { if (localStorage.getItem(KEY) === '1') setOpen(true); } catch (_) {}
+  btn.addEventListener('click', (e) => {
+    /* stop the click reaching the global delegation fallback toast */
+    e.stopPropagation();
+    const open = !clip.classList.contains('open');
+    setOpen(open);
+    try { localStorage.setItem(KEY, open ? '1' : '0'); } catch (_) {}
   });
 })();
 </script>
