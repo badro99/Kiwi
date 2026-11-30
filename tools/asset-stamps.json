@@ -1760,8 +1760,8 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "149",
-    "sha": "efd6d0e83532e6b9"
+    "v": "150",
+    "sha": "b2e319067067edd4"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "405",
@@ -2900,16 +2900,16 @@
     "sha": "a4a72617d62b67fe"
   },
   "assets/wallet-carte.css": {
-    "v": "18",
-    "sha": "285c1fbd5a7e3c5f"
+    "v": "19",
+    "sha": "06722ca750180bd3"
   },
   "assets/wallet-carte.js": {
     "v": "15",
     "sha": "6af2e7f05f421685"
   },
   "assets/wallet-dashboard.js": {
-    "v": "12",
-    "sha": "e8f26916ec3be650"
+    "v": "13",
+    "sha": "8b48c69c05e13016"
   },
   "assets/wallet-link.js": {
     "v": "1",

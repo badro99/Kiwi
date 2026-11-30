@@ -73,7 +73,7 @@ ok('a points card keeps its number as the headline, read against the target', ()
   assert.equal(p.storeCard.primaryFields[0].label, 'POINTS SUR 300', 'no slash: its stroke runs into the label under Apple\'s big number');
 });
 
-ok('a shop with no logo is named plainly beside the Kiwi wordmark', () => {
+ok('a shop with no logo is named plainly at the top (Kiwi signs the strip)', () => {
   const v = cardView({ fidelity: PASTA, client: { stamps: 1 } });
   assert.equal(passJson({ view: v, card, merchant, env, baseUrl: 'https://kiwi-os.com' }).logoText, 'Pasta Corner');
 });
@@ -120,5 +120,5 @@ assert.equal(google.programLogo.sourceUri.uri, 'https://kiwi-os.com/assets/walle
 /* The strip was redrawn (27 Nov: 375 × 144, coins and glow): new URLs, since the old ones are cached as immutable for a year. */
 const { stripPath } = await import('../functions/api/wallet/_offers.js');
 const ptsView = cardView({ fidelity: { enabled: true, model: 'amount', amount: { perMad: 1, threshold: 300, reward: '−10 %' } }, client: { points: 240 } });
-assert.match(stripPath(ptsView, merchant, 2), /^\/api\/wallet\/strip\/g240-300-7df2b0-031a13@2\.png$/);
+assert.match(stripPath(ptsView, merchant, 2), /^\/api\/wallet\/strip\/g240-300-7df2b0-031a13-k@2\.png$/);
 console.log('wallet-card: points strip url ok');

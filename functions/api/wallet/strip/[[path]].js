@@ -1,5 +1,6 @@
 // GET /api/wallet/strip/c<n>-<target>-<ink>-<bg>@<scale>.png   the stamp strip
 // GET /api/wallet/strip/g<n>-<threshold>-<ink>-<bg>@<scale>.png  the points bar
+//   (…-<bg>-k@<scale>.png: today's name, the same drawing; every name draws today's strip)
 //   (older names, bare <n> and p<n>/b<n>, still answer with today's drawing)
 // GET /api/wallet/strip/logo-<shop>.png                         the shop's tile on the web card
 // The strip URL carries everything it draws, so it is stateless and immutable:
@@ -7,7 +8,7 @@
 import { stripPng, shopTile } from '../_images.js';
 import { loadMerchant } from '../_merchant.js';
 
-const RE = /^([pbgc]?)(\d{1,7})-(\d{1,7})-([0-9a-f]{6})-([0-9a-f]{6})@([123])\.png$/;
+const RE = /^([pbgc]?)(\d{1,7})-(\d{1,7})-([0-9a-f]{6})-([0-9a-f]{6})(?:-k)?@([123])\.png$/;   /* -k: the strip signed by Kiwi (30 Nov 2026), new URLs since the old ones are cached for a year */
 const png = (bytes, maxAge) => new Response(bytes, { headers: { 'Content-Type': 'image/png', 'Cache-Control': `public, max-age=${maxAge}${maxAge > 86400 ? ', immutable' : ''}` } });
 
 export async function onRequestGet(context) {

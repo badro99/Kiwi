@@ -95,4 +95,14 @@ await ok('points bar fills to the ratio, under the number, inset like the fields
   assert.ok(lum(img.px(3, y)) < 70, 'side margin');
 });
 
+await ok('Kiwi signs every strip bottom right, in the band the coins leave free, and nowhere bottom left', async () => {
+  for (const png of [await stampStrip({ filled: 3, target: 8, color: MINT, bg: NUIT, scale: 2 }), await pointsBar({ value: 180, threshold: 300, color: MINT, bg: NUIT, scale: 2 })]) {
+    const d = decode(png), bright = (x0, x1) => { let n = 0; for (let y = d.h - 34; y < d.h - 8; y++) for (let x = x0; x < x1; x++) if (lum(d.px(x, y)) > 150) n++; return n; };
+    assert.ok(bright(d.w - 110, d.w - 30) > 60, 'the wordmark ink, bottom right');
+    assert.equal(bright(30, 110), 0, 'nothing bottom left');
+  }
+  const L = stripLayout(8, 1);
+  assert.ok(Math.max(...L.discs.map((c) => c.cy + c.r)) <= 144 - 18 + 0.5, 'two rows of coins stay above the signature band');
+});
+
 console.log(`wallet-strip: ${pass} passed`);

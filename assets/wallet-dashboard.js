@@ -83,11 +83,12 @@
       '.kw-wd label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--n-500,#5B635F)}',
       '.kw-wd input[type=text]{height:40px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.14));padding:0 12px;font:inherit;font-size:14px;background:var(--paper,#F7F5F0);color:inherit}',
       '.kw-wd input[type=color]{width:100%;height:40px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.14));padding:3px;background:transparent}',
-      '.kw-wd-stage{border-radius:18px;padding:22px 16px 14px;background:radial-gradient(120% 80% at 50% 0%,#2A2F2D,#0E1110 70%);display:flex;flex-direction:column;align-items:center;gap:10px}',
-      '.kw-wd-cap{font-size:11.5px;font-weight:500;color:rgba(247,245,240,.62);letter-spacing:.01em}',
+      '.kw-wd-stage{border-radius:18px;padding:22px 16px 14px;background:var(--surface,#FBFAF7);border:1px solid var(--line,rgba(10,15,13,.08));display:flex;flex-direction:column;align-items:center;gap:10px}',
+      '.kw-wd-cap{font-size:11.5px;font-weight:500;color:var(--n-500,#5B635F);letter-spacing:.01em}',
       '.kw-wd-card{width:100%;max-width:340px;border-radius:14px;overflow:hidden;background:#031A13;color:#F7F5F0;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 22px 40px -18px rgba(0,0,0,.75),0 2px 6px rgba(0,0,0,.35);font-family:var(--sans,"Inter Tight",system-ui,sans-serif)}',
-      '.kw-wd-card .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px 10px}',
-      '.kw-wd-card .lk{display:flex;align-items:center;gap:9px;min-width:0;font-weight:600;font-size:14px}.kw-wd-card .lk>img{height:19px;width:auto}.kw-wd-card .lk .x{flex:none;width:1px;height:20px;background:linear-gradient(to bottom,transparent,rgba(125,242,176,.8) 50%,transparent)}.kw-wd-card .tile{position:relative;width:26px;height:26px;border-radius:8px;background:#F7F5F0;display:grid;place-items:center;overflow:hidden;flex:none}.kw-wd-card .tile b{color:#053B2C;font-size:12px}.kw-wd-card .lk.has-logo .tile{width:auto;height:auto;background:none;border-radius:0;overflow:visible}.kw-wd-card .lk.has-logo .tile img{display:block;height:22px;width:auto;max-width:96px}.kw-wd-card .lk.has-logo .n{display:none}.kw-wd-card .lk .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.kw-wd-card .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 14px 12px;min-height:44px}',
+      '.kw-wd-card .shop{min-width:0;display:flex;align-items:center}.kw-wd-card .shop img{display:block;height:42px;width:auto;max-width:170px;object-fit:contain;object-position:left center}.kw-wd-card .shop .n{font-size:18px;font-weight:600;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.kw-wd-strip .kw{position:absolute;right:4.3%;bottom:3.5%;height:7.6%;width:auto;opacity:.9}.kw-wd-strip.real .kw{display:none}',
       '.kw-wd-card .f{display:flex;flex-direction:column;gap:2px;min-width:0}.kw-wd-card .f.r{text-align:end;align-items:flex-end}.kw-wd-card .l{font-size:9.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#7DF2B0}.kw-wd-card .v{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.kw-wd-strip{position:relative;aspect-ratio:375/144;background:#031A13;overflow:hidden}.kw-wd-strip>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.kw-wd-strip .p{position:absolute;top:10px;inset-inline-start:14px;z-index:1}.kw-wd-strip .p .v{font-size:34px;font-weight:300;line-height:1.05;letter-spacing:-.01em}',
       '.kw-wd-dots{position:absolute;inset:14px 18px;display:grid;grid-template-columns:repeat(var(--n,5),1fr);gap:8px;align-content:center}.kw-wd-dots i{aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 2px #7DF2B0;opacity:.35}.kw-wd-dots i.on{background:#7DF2B0;opacity:1;box-shadow:none}.kw-wd-bar{position:absolute;inset-inline:14px;bottom:18px;height:10px;border-radius:10px;background:rgba(125,242,176,.18);overflow:hidden}.kw-wd-bar i{display:block;height:100%;width:60%;background:#7DF2B0;border-radius:inherit}',
@@ -107,7 +108,7 @@
    * fond « Nuit » uni, logo Kiwi × boutique et CLIENT en tête, la bande du
    * programme (la vraie image /api/wallet/strip, dessinée ici en attendant),
    * la ligne de champs, puis le QR que la caisse scanne. */
-  function preview(card, doc) {
+  function preview(card, doc, mark) {
     var cfg = program(), model = cfg.model || 'visit', points = model === 'amount';
     var target = points ? Math.max(1, Number(cfg.amount && cfg.amount.threshold) || 100)
       : Math.max(2, Math.min(24, Number(model === 'product' ? (cfg.product && cfg.product.target) : (cfg.visit && cfg.visit.target)) || 10));
@@ -115,14 +116,11 @@
     var reward = (points ? (cfg.amount && cfg.amount.reward) : model === 'product' ? (cfg.product && cfg.product.reward) : (cfg.visit && cfg.visit.reward)) || t('rewardAny');
     var field = function (label, value, right) { var f = el('div', 'f' + (right ? ' r' : '')); f.appendChild(el('span', 'l', label)); f.appendChild(el('span', 'v', value)); return f; };
     card.textContent = '';
-    /* Kiwi × the shop, as on the pass logo: wordmark, mint cross, the shop's tile (logo, else its initial). */
-    var top = el('div', 'top'), lock = el('div', 'lk'), brand = el('img'); brand.src = '/assets/kiwi-newlogo-inverse.svg'; brand.alt = 'Kiwi'; lock.appendChild(brand);
-    lock.appendChild(el('span', 'x'));
-    var tile = el('span', 'tile'), mono = el('b', '', String(doc.name || '').trim().charAt(0).toUpperCase()); tile.appendChild(mono);
-    var slug = merchant();
-    if (slug) { var lg = el('img'); lg.alt = ''; lg.onload = function () { mono.remove(); lock.classList.add('has-logo'); }; lg.onerror = function () { lg.remove(); }; lg.src = '/api/wallet/strip/logo-' + encodeURIComponent(slug) + '.png'; tile.appendChild(lg); }
-    lock.appendChild(tile); lock.appendChild(el('span', 'n', doc.name || '')); top.appendChild(lock);
-    top.appendChild(field(t('client'), t('you'), true)); card.appendChild(top);
+    /* The shop alone at the top, as on the pass logo: its mark in paper white, else its name. Kiwi signs the strip. */
+    var top = el('div', 'top'), shop = el('div', 'shop');
+    if (mark) { var lg = el('img'); lg.alt = doc.name || ''; lg.src = mark; shop.appendChild(lg); }
+    else shop.appendChild(el('span', 'n', doc.name || ''));
+    top.appendChild(shop); top.appendChild(field(t('client'), t('you'), true)); card.appendChild(top);
     var strip = el('div', 'kw-wd-strip');
     if (points) {
       var bar = el('div', 'kw-wd-bar'); bar.appendChild(el('i')); strip.appendChild(bar);
@@ -132,8 +130,9 @@
       for (var i = 0; i < target; i++) dots.appendChild(el('i', i < bal ? 'on' : ''));
       strip.appendChild(dots);
     }
+    var kw = el('img', 'kw'); kw.src = '/assets/kiwi-newlogo-inverse.svg'; kw.alt = 'Kiwi'; strip.appendChild(kw);
     var art = el('img'); art.alt = ''; art.onload = function () { strip.classList.add('real'); }; art.onerror = function () { art.remove(); };
-    art.src = '/api/wallet/strip/' + (points ? 'g' : 'c') + bal + '-' + target + '-7df2b0-031a13@2.png'; strip.insertBefore(art, strip.firstChild);
+    art.src = '/api/wallet/strip/' + (points ? 'g' : 'c') + bal + '-' + target + '-7df2b0-031a13-k@2.png'; strip.insertBefore(art, strip.firstChild);
     card.appendChild(strip);
     var sec = el('div', 'kw-wd-sec');
     if (points) { sec.appendChild(field(t('reward'), reward)); sec.appendChild(field(t('left'), t('leftN', { n: target - bal }), true)); }
@@ -167,6 +166,50 @@
     add('u', T.fr.standSub);
     add('u', url.replace('https://', ''));
     setTimeout(function () { try { w.focus(); w.print(); } catch (_) {} }, 250);
+  }
+
+  /* The shop's mark for the card, cut here the way the server cuts it
+   * (functions/api/wallet/_png-read.js trim + keyOut, then paper white), from its
+   * receipt logo, else its business logo. Done in the browser so every logo works,
+   * JPEG included (the server reads PNG only); saved with the card as `logo`. */
+  function cutMark(src, done) {
+    var im = new Image();
+    im.onload = function () {
+      try {
+        var k = Math.min(1, 960 / Math.max(im.naturalWidth, im.naturalHeight, 1)), w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h);
+        var px = x.getImageData(0, 0, w, h).data, bg = [px[0], px[1], px[2], px[3]], opaque = bg[3] > 240;
+        var dist = function (q) { return Math.max(Math.abs(px[q] - bg[0]), Math.abs(px[q + 1] - bg[1]), Math.abs(px[q + 2] - bg[2])); };
+        var x0 = w, y0 = h, x1 = -1, y1 = -1, D = 1, q, i, j;
+        for (j = 0; j < h; j++) for (i = 0; i < w; i++) {
+          q = (j * w + i) * 4;
+          if (px[q + 3] > 16 && (!opaque || Math.abs(px[q] - bg[0]) + Math.abs(px[q + 1] - bg[1]) + Math.abs(px[q + 2] - bg[2]) > 36)) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+          if (opaque) D = Math.max(D, dist(q));
+        }
+        if (x1 < 0) { done(''); return; }
+        var tw = x1 - x0 + 1, th = y1 - y0 + 1, s2 = Math.min(1, 480 / tw, 160 / th), ow = Math.max(1, Math.round(tw * s2)), oh = Math.max(1, Math.round(th * s2));
+        var cut = document.createElement('canvas'); cut.width = tw; cut.height = th;
+        var cx = cut.getContext('2d'), out = cx.createImageData(tw, th), o = out.data;
+        for (j = 0; j < th; j++) for (i = 0; i < tw; i++) {
+          q = ((j + y0) * w + i + x0) * 4; var p = (j * tw + i) * 4;
+          o[p] = 247; o[p + 1] = 245; o[p + 2] = 240; o[p + 3] = opaque ? Math.round(Math.min(1, dist(q) / D) * 255) : px[q + 3];
+        }
+        cx.putImageData(out, 0, 0);
+        var fin = document.createElement('canvas'); fin.width = ow; fin.height = oh;
+        fin.getContext('2d').drawImage(cut, 0, 0, ow, oh);
+        done(fin.toDataURL('image/png'));
+      } catch (_) { done(''); }
+    };
+    im.onerror = function () { done(''); };
+    im.src = src;
+  }
+  function shopLogoSource(slug) {
+    var get = function (f) { return fetch('/api/store?feature=' + f + '&merchant=' + encodeURIComponent(slug), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return (j && j.data) || {}; }, function () { return {}; }); };
+    return Promise.all([get('receipt'), get('business')]).then(function (d) {
+      var look = d[0].look || {};
+      return look.logoOn === false ? '' : String(look.logo || d[1].logo || '');
+    });
   }
 
   function mount(prev) {
@@ -206,13 +249,15 @@
     };
     body.appendChild(box);
 
-    var S = { doc: {}, rev: 0 };
+    var S = { doc: {}, rev: 0, mark: '' };
     var read = function () {
       var d = Object.assign({}, S.doc);
       d.on = on.checked; d.name = name.value.trim().slice(0, 40); d.address = address.value.trim().slice(0, 120);
+      var mk = S.cut ? S.mark : (S.doc.logo || '');   /* until the cut is done, keep the copy already saved */
+      if (mk && mk.length < 140000) d.logo = mk; else delete d.logo;   /* the card's own copy of the shop mark (functions/api/wallet/_merchant.js) */
       return d;
     };
-    var paint = function () { preview(card, read()); stand.disabled = copy.disabled = !on.checked; };
+    var paint = function () { preview(card, read(), S.mark || (!S.cut && S.doc.logo) || ''); stand.disabled = copy.disabled = !on.checked; };
     var fill = function (d) {
       S.doc = d || {};
       on.checked = !!S.doc.on; name.value = S.doc.name || ''; address.value = S.doc.address || '';
@@ -248,6 +293,7 @@
     };
     stand.onclick = function () { printStand(read(), slug); };
     load();
+    shopLogoSource(slug).then(function (src) { if (!src) { S.cut = true; paint(); return; } cutMark(src, function (m) { S.mark = m; S.cut = true; paint(); }); });
     fetch('/api/wallet/stats?merchant=' + encodeURIComponent(slug), { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (s) {

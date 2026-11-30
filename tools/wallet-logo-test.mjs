@@ -90,4 +90,13 @@ await ok('a logo whose data inflates past what its header allows is refused, nev
   assert.ok(process.memoryUsage().arrayBuffers - before < 32 * 1024 * 1024, 'inflate stopped early');
 });
 
+await ok('the mark the dashboard cut for the card wins over the receipt logo; a non-PNG copy is ignored', async () => {
+  const { loadMerchant } = await import('../functions/api/wallet/_merchant.js');
+  const db = (docs) => ({ prepare: () => ({ bind: () => ({ all: async () => ({ results: Object.entries(docs).map(([feature, d]) => ({ feature, data: JSON.stringify(d) })) }) }) }) });
+  const png = 'data:image/png;base64,iVBORw0KGgo=', jpg = 'data:image/jpeg;base64,/9j/4AAQ';
+  assert.equal((await loadMerchant(db({ wallet: { on: true, logo: png }, receipt: { look: { logo: jpg } } }), 'pasta-corner')).logoUrl, png);
+  assert.equal((await loadMerchant(db({ wallet: { on: true, logo: jpg }, receipt: { look: { logo: png } } }), 'pasta-corner')).logoUrl, png, 'falls back to the receipt logo');
+  assert.equal((await loadMerchant(db({ wallet: { on: true }, business: { logo: png } }), 'pasta-corner')).logoUrl, png, 'then the business logo');
+});
+
 console.log(`wallet-logo: ${pass} passed`);

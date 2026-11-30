@@ -7,8 +7,9 @@
 // CompressionStream does the deflate. Apple's storeCard strip is 375 × 144 points
 // (a 123-point strip is scaled to fill and loses its sides).
 import { crc32 } from './_zip.js';
-import { decodePng } from './_png-read.js';
+import { decodePng, trim } from './_png-read.js';
 import { masks } from './_strip-art.js';
+import { kiwiArt } from './_kiwi-art.js';
 
 const W = 375, H = 144;
 const RIAD = [0x05, 0x3B, 0x2C], ATLAS = [0x0B, 0x6E, 0x4F], PAPER = [0xF7, 0xF5, 0xF0], DEEP = [0x02, 0x11, 0x0C];
@@ -22,9 +23,9 @@ const mix = (a, b, t) => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * 
 
 export function stripLayout(target, scale = 1) {
   const n = Math.max(1, Math.min(24, Math.round(Number(target) || 1)));
-  const w = W * scale, h = H * scale, pad = 16 * scale, top = 6 * scale;
+  const w = W * scale, h = H * scale, pad = 16 * scale, top = 6 * scale, foot = 18 * scale;   /* foot: the band where Kiwi signs, bottom right */
   const rows = n <= 6 ? 1 : 2, perRow = Math.ceil(n / rows);
-  const slot = (w - 2 * pad) / perRow, rowH = (h - 2 * top) / rows;
+  const slot = (w - 2 * pad) / perRow, rowH = (h - top - foot) / rows;
   const r = Math.min(slot * 0.4, rowH * 0.4);
   const discs = [];
   for (let i = 0; i < n; i++) {
@@ -189,11 +190,29 @@ function coin(cv, d, kind, mint, k, art) {
   }
 }
 
+/* Kiwi signs the card: its wordmark (the pass logo art, trimmed), 11 pt tall,
+   bottom right of the strip; the shop's own logo has the top of the pass to itself. */
+let word = null;
+async function signKiwi(cv, scale) {
+  if (!word) word = trim(await decodePng(kiwiArt('logo@3x.png')));
+  const m = word, hh = 11 * scale, ww = m.w * hh / m.h, x0 = cv.w - 16 * scale - ww, y0 = cv.h - 5 * scale - hh;
+  for (let y = Math.floor(y0); y < Math.ceil(y0 + hh); y++) {
+    for (let x = Math.floor(x0); x < Math.ceil(x0 + ww); x++) {
+      const sx = Math.min(m.w - 1, Math.max(0, Math.floor((x + 0.5 - x0) / ww * m.w))), sy = Math.min(m.h - 1, Math.max(0, Math.floor((y + 0.5 - y0) / hh * m.h)));
+      const sx1 = Math.min(m.w, Math.max(sx + 1, Math.floor((x + 1.5 - x0) / ww * m.w))), sy1 = Math.min(m.h, Math.max(sy + 1, Math.floor((y + 1.5 - y0) / hh * m.h)));
+      let r = 0, g = 0, b = 0, a = 0, n = 0;
+      for (let yy = sy; yy < sy1; yy++) for (let xx = sx; xx < sx1; xx++) { const q = (yy * m.w + xx) * 4, al = m.rgba[q + 3]; r += m.rgba[q] * al; g += m.rgba[q + 1] * al; b += m.rgba[q + 2] * al; a += al; n++; }
+      if (a) cv.blend(x, y, [r / a, g / a, b / a], 0.9 * a / (255 * n));
+    }
+  }
+}
+
 export async function stampStrip({ filled = 0, target = 10, color, bg, scale = 1 }) {
   const L = stripLayout(target, scale), mint = rgb(color), art = await shapes();
   const cv = field(Math.round(L.w), Math.round(L.h), rgb(bg), { x: 0.08, y: 0.1, rx: 0.75, ry: 1.1, a: 0.5 });
   const got = Math.max(0, Math.min(L.discs.length, Math.round(Number(filled) || 0))), last = L.discs.length - 1;
   L.discs.forEach((d, i) => coin(cv, d, i === last ? (i < got ? 'ready' : 'reward') : (i < got ? 'on' : 'off'), mint, scale, art));
+  await signKiwi(cv, scale);
   return encodePng(cv.w, cv.h, cv.px);
 }
 
@@ -226,6 +245,7 @@ export async function pointsBar({ value = 0, threshold = 100, color, bg, scale =
       }
     }
   }
+  await signKiwi(cv, scale);
   return encodePng(cv.w, cv.h, cv.px);
 }
 

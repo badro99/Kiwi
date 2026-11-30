@@ -33,7 +33,8 @@ export async function loadMerchant(db, slug) {
     address: String(w.address || '').slice(0, 200),
     phone: String(w.phone || '').slice(0, 30),
     fidelity: docs.fidelity || null,
-    /* the receipt logo (the shop may switch it off there), else the business profile's */
-    logoUrl: look.logoOn === false ? '' : String(look.logo || (docs.business && docs.business.logo) || ''),
+    /* the mark the dashboard cut for the card (a white PNG, whatever the shop's logo format), else the
+       receipt logo (the shop may switch it off there), else the business profile's */
+    logoUrl: /^data:image\/png;base64,/.test(String(w.logo || '')) ? String(w.logo) : look.logoOn === false ? '' : String(look.logo || (docs.business && docs.business.logo) || ''),
   };
 }
