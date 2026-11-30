@@ -42,15 +42,17 @@
     var b = document.createElement('button');
     b.id = 'kiwi-install';
     b.type = 'button';
-    b.title = 'Installer la caisse sur cet appareil';
+    /* French only until 30 Nov 2026 (Fable review): the caisse dictionary
+       never had these two strings, so the walker left them in French. */
+    var lang = 'fr';
+    try { lang = (document.documentElement.getAttribute('lang') || localStorage.getItem('kiwiCaisseLang') || 'fr').slice(0, 2); } catch (_) {}
+    var L = { fr: ['Installer la caisse', 'Installer la caisse sur cet appareil'], en: ['Install the till', 'Install the till on this device'], ar: ['تثبيت الصندوق', 'تثبيت الصندوق على هذا الجهاز'] }[lang] || ['Installer la caisse', 'Installer la caisse sur cet appareil'];
+    b.title = L[1];
     if (foot) {
       b.className = 'qa-btn ghost';
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
-        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/>' +
-        '<line x1="12" y1="15" x2="12" y2="3"/></svg><span>Installer la caisse</span>';
+      b.innerHTML = '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z"/></svg><span>' + L[0] + '</span>';
     } else {
-      b.textContent = 'Installer la caisse';
+      b.textContent = L[0];
       b.style.cssText = 'position:fixed;right:18px;bottom:146px;z-index:9998;padding:12px 18px;' +
         'border:0;border-radius:12px;background:#0B6E4F;color:#F7F5F0;font:600 14px/1 "Inter Tight",system-ui;' +
         'box-shadow:0 8px 24px -8px rgba(11,110,79,.5);cursor:pointer';

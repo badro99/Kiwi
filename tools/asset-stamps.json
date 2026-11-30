@@ -108,12 +108,12 @@
     "sha": "30c8de89f6b2d25b"
   },
   "assets/agent.js": {
-    "v": "70",
-    "sha": "72ed834e5854f64a"
+    "v": "71",
+    "sha": "360da3367acc25aa"
   },
   "assets/agent/ui.js": {
-    "v": "23",
-    "sha": "cc60923372a0901a"
+    "v": "24",
+    "sha": "444ece42c4322282"
   },
   "assets/ai-image-import.js": {
     "v": "8",
@@ -308,8 +308,8 @@
     "sha": "98ed6d05e7ca22c7"
   },
   "assets/caisse-pwa.js": {
-    "v": "633",
-    "sha": "dbc961104ae7db82"
+    "v": "634",
+    "sha": "beedf80a95b6d6f9"
   },
   "assets/caisse-refresh.js": {
     "v": "10",

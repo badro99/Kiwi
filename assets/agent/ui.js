@@ -1054,8 +1054,8 @@ function open(prefill) {
         if (bubble && red.redacted !== -1) {
           const rate = document.createElement('div');
           rate.className = 'fa-follow';
-          rate.innerHTML = '<button type="button" class="fa-rate" data-fa-rate="up" aria-label="Utile"><i data-lucide="thumbs-up" width="17" height="17" aria-hidden="true"></i></button>'
-            + '<button type="button" class="fa-rate" data-fa-rate="down" aria-label="Pas utile"><i data-lucide="thumbs-down" width="17" height="17" aria-hidden="true"></i></button>';
+          const RL = { fr: ['Utile', 'Pas utile'], en: ['Helpful', 'Not helpful'], ar: ['مفيد', 'غير مفيد'] }[__state.getLang()] || ['Utile', 'Pas utile'], ico = (d) => '<svg viewBox="0 -960 960 960" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="' + d + '"/></svg>';
+          rate.innerHTML = '<button type="button" class="fa-rate" data-fa-rate="up" aria-label="' + RL[0] + '">' + ico('M720-120H280v-520l280-280 50 50q7 7 11.5 19t4.5 23v14l-44 174h258q32 0 56 24t24 56v80q0 7-2 15t-4 15L794-168q-9 20-30 34t-44 14Zm-360-80h360l120-280v-80H480l54-220-174 174v406Zm0-406v406-406Zm-80-34v80H160v360h120v80H80v-520h200Z') + '</button><button type="button" class="fa-rate" data-fa-rate="down" aria-label="' + RL[1] + '">' + ico('M240-840h440v520L400-40l-50-50q-7-7-11.5-19t-4.5-23v-14l44-174H120q-32 0-56-24t-24-56v-80q0-7 2-15t4-15l120-282q9-20 30-34t44-14Zm360 80H240L120-480v80h360l-54 220 174-174v-406Zm0 406v-406 406Zm80 34v-80h120v-360H680v-80h200v520H680Z') + '</button>';
           bubble.appendChild(rate);
         }
         scrollDown();
@@ -1188,7 +1188,7 @@ function open(prefill) {
       if (rateBtn) {
         try { window.KiwiAiTelemetry && window.KiwiAiTelemetry.rate(rateBtn.getAttribute('data-fa-rate')); } catch (_) {}
         const wrap = rateBtn.parentElement;
-        if (wrap) { wrap.textContent = rateBtn.getAttribute('data-fa-rate') === 'up' ? '👍' : '👎'; wrap.classList.add('fa-rated'); }
+        if (wrap) { wrap.textContent = ({ fr: 'Merci, c’est noté.', en: 'Thanks, noted.', ar: 'شكراً، تم التسجيل.' })[__state.getLang()] || 'Merci, c’est noté.'; wrap.classList.add('fa-rated'); }
         return;
       }
       if (e.target.closest('[data-fa-stop-llm]')) { __state.LLM.cancelled = true; return; }
