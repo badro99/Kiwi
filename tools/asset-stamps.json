@@ -404,16 +404,16 @@
     "sha": "fad23dd15f196021"
   },
   "assets/caisse/split-tender.js": {
-    "v": "12",
-    "sha": "9f2435226fb1c641"
+    "v": "13",
+    "sha": "4df4a3efed4559c2"
   },
   "assets/caisse/table-settlement.js": {
     "v": "3",
     "sha": "13157a739a91bf8b"
   },
   "assets/caisse/till-frame.js": {
-    "v": "39",
-    "sha": "26762bd18352ff87"
+    "v": "40",
+    "sha": "6752bef11574fb4a"
   },
   "assets/caisse/workflows-loader.js": {
     "v": "3",
@@ -1264,8 +1264,8 @@
     "sha": "3338c6a559c9d86c"
   },
   "assets/kit/till.js": {
-    "v": "50",
-    "sha": "c0959e4e7e483862"
+    "v": "51",
+    "sha": "72d20a47cf7e89c4"
   },
   "assets/kit/tokens-2027.css": {
     "v": "2",

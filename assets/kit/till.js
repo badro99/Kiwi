@@ -836,7 +836,7 @@
       '.alt .k-btnw{align-items:flex-start}'
   });
 
-  /* ── <k-split> .bill {total, lines:[{id, name, amount}]} .paidShares ────── */
+  /* ── <k-split> .bill {total, lines:[{id, name, amount, detail?}]} .paidShares ── detail: what comes with the line (a plate's pasta and sauce) */
   var KSplit = K.make({
     setup: function () {
       var self = this, R = this.shadowRoot;
@@ -931,7 +931,7 @@
         : '<ul class="items">' + (b.lines || []).map(function (l) {
           var opts = []; for (var i = 1; i <= self.__n; i++) opts.push({ value: String(i), label: String(i) });
           opts.push({ value: '+', label: '+', ariaLabel: t('split.shares') });
-          return '<li class="it" data-l="' + esc(l.id) + '"><span class="k-body">' + esc(l.name) + '</span><span class="k-body k-num k-ink2">' + numHtml(money(l.amount)) + '</span>' +
+          return '<li class="it" data-l="' + esc(l.id) + '"><span class="k-body nm">' + esc(l.name) + (l.detail ? '<span class="k-foot k-ink2">' + esc(l.detail) + '</span>' : '') + '</span><span class="k-body k-num k-ink2">' + numHtml(money(l.amount)) + '</span>' +
             C.chip.group({ options: opts, value: self.__assign[l.id] ? String(self.__assign[l.id]) : null, label: l.name }) + '</li>';
         }).join('') + '</ul>' + (unassigned ? '<p class="k-foot k-ink2">' + th('split.unassigned', { n: unassigned }) + '</p>' : '');
       var amtBad = amt && (this.__amts.some(function (x) { return x === '' || !(C.keypad.value(x) > 0); }) || rest <= 0);
@@ -958,7 +958,7 @@
       '.sl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding-block:8px}.sd{overflow-wrap:anywhere}' +
       '.srow{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;padding-inline:16px;border-radius:var(--k-r-2);background-color:var(--k-surface-1);text-align:start}' +
       '.srow[aria-checked="true"]{background-color:var(--k-select);box-shadow:inset 0 0 0 var(--k-select-edge-w) var(--k-accent)}.srow[aria-disabled="true"]{color:var(--k-ink-3)}' +
-      '.it{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding-block:8px;box-shadow:inset 0 -1px 0 var(--k-line)}.it .k-chips{grid-column:1/-1}'
+      '.it{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding-block:8px;box-shadow:inset 0 -1px 0 var(--k-line)}.it .nm{display:flex;flex-direction:column;gap:2px;min-width:0}.it .k-chips{grid-column:1/-1}'
   });
 
   /* ── <k-discount> .bill {total} .policy {configured, percentages} ──────── */

@@ -269,6 +269,45 @@ try {
     check(errors.length === 0, 'no page error', errors.join(' | '));
   });
 
+  await S.run('2027 · by item, a composed plate is one row: its pasta, sauce and topping follow it (Pasta Corner, 29 Nov 2026)', async (tr) => {
+    const { page, errors } = await till(tr, { kit: true });
+    tr.step('seat T8 with a harira, then two « Prépare ton Plat » at 85 MAD, each with its own pasta');
+    await seatKit(page, FREE, ['m-003']);
+    await page.evaluate((id) => {
+      const plate = (fu, pasta) => [
+        { uid: fu, id: 'f-plat', name: 'Prépare ton Plat', price: 85, basePrice: 49, qty: 1, kind: 'formula', formulaUid: fu, formulaName: 'Prépare ton Plat', opts: [], optSig: '', sent: true },
+        { uid: fu + '-p', id: 'p-' + pasta, name: pasta, price: 0, qty: 1, kind: 'formula-part', formulaUid: fu, formulaName: 'Prépare ton Plat', slotLabel: 'Pâtes', sent: true },
+        { uid: fu + '-s', id: 'p-tartufata', name: 'Salsa Tartufata', price: 0, qty: 1, kind: 'formula-part', formulaUid: fu, formulaName: 'Prépare ton Plat', slotLabel: 'Sauce', sent: true },
+        { uid: fu + '-g', id: 'p-poulet', name: 'Poulet', price: 0, qty: 1, kind: 'formula-part', formulaUid: fu, formulaName: 'Prépare ton Plat', slotLabel: 'Garniture', sent: true },
+      ];
+      currentOrder().replaceTable(id, (tableOrders[id] || []).concat(plate('fA', 'Tagliatelle'), plate('fB', 'Spaghetti')));
+      renderOrderPanel(id);
+    }, FREE);
+    await openTableKit(page, FREE);
+    check(/Encaisser 205,00/.test(await billText(page)), 'T8 asks 205,00 MAD (35 + 2 × 85)');
+    await tap(page, 'k-bill >>> [data-w="split"]');
+    await page.click('k-split >>> k-segmented >>> [data-value="item"]').catch(async () => {
+      await page.evaluate(() => { const s = document.querySelector('k-split'); s.__mode = 'item'; s.render(); });
+    });
+    await wait(250);
+    const rows = await page.$$eval('k-split >>> [data-l]', (els) => els.map((e) => ({ id: e.getAttribute('data-l'), text: e.textContent.replace(/\s+/g, ' ') })));
+    check(rows.length === 3, 'three rows to give out: two plates and the harira, no 0 MAD pasta, sauce or topping rows', rows.map((r) => r.id).join(' | '));
+    const plate1 = rows.find((r) => r.id === 'Prépare ton Plat#1'), plate2 = rows.find((r) => r.id === 'Prépare ton Plat#2');
+    check(!!plate1 && /Tagliatelle/.test(plate1.text) && /Salsa Tartufata/.test(plate1.text) && /Poulet/.test(plate1.text) && !/Spaghetti/.test(plate1.text), 'plate 1 says what is in it: Tagliatelle, Salsa Tartufata, Poulet', plate1 && plate1.text);
+    check(!!plate2 && /Spaghetti/.test(plate2.text) && !/Tagliatelle/.test(plate2.text), 'plate 2 says Spaghetti', plate2 && plate2.text);
+    for (const [row, sh] of [['Prépare ton Plat#1', 1], ['Prépare ton Plat#2', 2], ['Harira#0', 2]]) { await assignRow(page, row, sh); await wait(80); }
+    check(!/sans part/.test(await page.evaluate(() => document.querySelector('k-split').shadowRoot.textContent)), 'nothing is left without a share once the three rows are given');
+    const shares = await page.evaluate(() => document.querySelector('k-split').shares());
+    check(JSON.stringify(shares) === JSON.stringify([8500, 12000]), 'two shares: 85 · 120', JSON.stringify(shares));
+    await tap(page, 'k-split >>> [data-w="save"]');
+    const parts = await page.evaluate(() => splitState.flow && splitState.flow.parts.map((p) => ({ amount: Math.round(p.base * 100), lines: p.lines.map((l) => l.qty + '×' + l.name) })));
+    check(!!parts && parts.length === 2, 'the split is set up in two parts', JSON.stringify(parts));
+    const one = parts[0].lines.join(','), two = parts[1].lines.join(',');
+    check(/Tagliatelle/.test(one) && /Salsa Tartufata/.test(one) && /Poulet/.test(one) && !/Spaghetti/.test(one), 'part 1 carries its plate and that plate\'s pasta, sauce and topping', one);
+    check(/Spaghetti/.test(two) && /Harira/.test(two) && !/Tagliatelle/.test(two), 'part 2 carries the other plate with its spaghetti, and the harira', two);
+    check(!errors.length, 'no page error', errors.join(' | '));
+  });
+
   await S.run('classic till · a share paid, « Plus tard », another table, resumed and finished', async (tr) => {
     const { page, errors } = await till(tr, { kit: false });
     await page.evaluate((id) => openTable(id), T);

@@ -389,13 +389,42 @@
 
     
     /* By item, one row per unit: 4 × Tajine can go to four people, as on the
-       shipped window (a weighed line stays whole). Row id « name#k ». */
+       shipped window (a weighed line stays whole). Row id « name#k ».
+       A composed plate (a formula) is one row per plate: its pasta, sauce and
+       topping are not rows of their own to hand out one by one, they are named
+       under the plate and go with it to whoever takes it (Pasta Corner,
+       29 Nov 2026 : « this works so stupidly »). tillKitFollow[row] lists what
+       follows a row, for tillKitLaunchSplit. A part shares its group with a
+       dish sold on its own, or a plate whose parts do not split into whole
+       units per plate: those stay rows, as before. */
+    let tillKitFollow = {};
     function tillKitSplitBill() {
-      const lines = [];
+      const lines = [], src = splitState.sourceLines || [], keys = splitState.itemTotals.lineKeys || [];
+      const isPart = (l) => l.kind === 'formula-part' && !!l.formulaUid;
+      const plateQty = {}, loose = {};
+      src.forEach((l) => { if (l.kind === 'formula' && l.formulaUid) plateQty[l.formulaUid] = (plateQty[l.formulaUid] || 0) + (Number(l.qty) || 0); });
+      src.forEach((l) => { if (isPart(l)) { const q = plateQty[l.formulaUid]; if (!(q > 0) || !Number.isInteger((Number(l.qty) || 0) / q)) loose[l.formulaUid] = true; } });
+      const onlyParts = {};
+      src.forEach((l, i) => { const k = keys[i]; onlyParts[k] = onlyParts[k] !== false && isPart(l) && !loose[l.formulaUid]; });
+      const follows = (l, i) => isPart(l) && !loose[l.formulaUid] && onlyParts[keys[i]] === true;
+      /* Every plate unit, in bill order, with the parts that travel with it. */
+      const unitsOf = {};
+      src.forEach((l, i) => {
+        if (l.kind !== 'formula' || !l.formulaUid) return;
+        const q = Number(l.qty) || 0;
+        const parts = src.map((p, j) => (p.formulaUid === l.formulaUid && follows(p, j) ? { key: keys[j], qty: (Number(p.qty) || 0) / plateQty[l.formulaUid], name: p.name } : null)).filter(Boolean);
+        for (let u = 0; u < q; u++) (unitsOf[keys[i]] = unitsOf[keys[i]] || []).push(parts);
+      });
+      tillKitFollow = {};
       Object.entries(splitState.itemTotals).forEach(([name, info]) => {
-        const q = info.totalQty;
-        if (Number.isInteger(q) && q > 1 && q <= 40) for (let k = 1; k <= q; k++) lines.push({ id: name + '#' + k, name: name + ' · ' + k + '/' + q, amount: money(info.unitPrice) });
-        else lines.push({ id: name + '#0', name: q > 1 || !Number.isInteger(q) ? q + ' × ' + name : name, amount: money(q * info.unitPrice) });
+        if (onlyParts[name] === true) return;
+        const q = info.totalQty, units = unitsOf[name] || [];
+        const add = (id, label, amount, with_) => {
+          if (with_.length) tillKitFollow[id] = with_;
+          lines.push({ id, name: label, amount, detail: with_.map(p => p.name).join(' · ') });
+        };
+        if (Number.isInteger(q) && q > 1 && q <= 40) for (let k = 1; k <= q; k++) add(name + '#' + k, name + ' · ' + k + '/' + q, money(info.unitPrice), units[k - 1] || []);
+        else add(name + '#0', q > 1 || !Number.isInteger(q) ? q + ' × ' + name : name, money(q * info.unitPrice), [].concat.apply([], units));
       });
       return { total: splitState.total, lines };
     }
@@ -468,6 +497,7 @@
           if (!info || !s) return;
           const cart = (splitState.perConvive[s] = splitState.perConvive[s] || {});
           cart[name] = (cart[name] || 0) + (row.slice(cut + 1) === '0' || cut < 0 ? info.totalQty : 1);
+          (tillKitFollow[row] || []).forEach((f) => { cart[f.key] = (cart[f.key] || 0) + f.qty; });   /* the plate's pasta, sauce, topping */
         });
       }
       launchSplitFlow();

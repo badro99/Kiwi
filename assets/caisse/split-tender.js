@@ -60,7 +60,11 @@
        84 (Pasta Corner, 1er octobre). Un autre prix garde sa propre carte, et
        son nom de base pour que le classement des produits les compte ensemble. */
     function splitItemTotals(lines) {
-      const itemTotals = Object.create(null), groups = new Map();
+      const itemTotals = Object.create(null), groups = new Map(), lineKeys = [];
+      /* lineKeys[i] : la clé de la ligne i, hors énumération (les boucles sur
+         itemTotals ne la voient pas) ; le partage par article de la caisse 2027
+         s'en sert pour que les composants d'une formule suivent leur plat. */
+      Object.defineProperty(itemTotals, 'lineKeys', { value: lineKeys });
       (lines || []).forEach(l => {
         const unitPrice = l.qty > 0 ? (l.total / l.qty) : l.total;
         let key = l.name;
@@ -73,6 +77,7 @@
           itemTotals[key] = { totalQty: 0, unitPrice, itemId: l.itemId || l.id || '', baseName: l.baseName || (key !== l.name ? l.name : '') };
         }
         itemTotals[key].totalQty += l.qty;
+        lineKeys.push(key);
       });
       return itemTotals;
     }
@@ -92,7 +97,8 @@
       let lines, covers, sourceLabel;
       if (isVrap) {
         lines = cart.map(c => ({ name: lineLabel(c), baseName: c.baseName || c.name,
-          itemId: c.id || '', qty: c.qty, total: c.price * c.qty, promo: c.promo || null }));
+          itemId: c.id || '', qty: c.qty, total: c.price * c.qty, promo: c.promo || null,
+          kind: c.kind, formulaUid: c.formulaUid }));   /* une formule et ses composants restent liés au partage */
         covers = 2;
         sourceLabel = vrapEditingNum != null ? ('À emporter #' + vrapEditingNum) : 'À emporter';
       } else {
