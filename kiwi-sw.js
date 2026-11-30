@@ -18,6 +18,7 @@
 'use strict';
 var CACHE = 'kiwi-app-v674';
 var SHELL = [
+  '/assets/channel-activity.js?v=2',
   '/assets/hotel/review-proof.mjs?v=1',
   '/assets/hotel/group-settle.mjs?v=1',
   '/assets/hotel/checkout-proof.mjs?v=1',
@@ -164,7 +165,7 @@ var SHELL = [
   '/assets/growth-kit.js?v=2',
   '/assets/growth-crm.js?v=7',
   '/assets/channel-health.js?v=12',
-  '/assets/channel-link.js?v=202608272332',
+  '/assets/channel-link.js?v=202608272333',
   '/assets/channel-glovo.js?v=1',
   '/assets/marketing-suite-tease.js?v=1',
   '/assets/reception-view.js?v=3',

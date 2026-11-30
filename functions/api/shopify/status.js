@@ -7,6 +7,7 @@ import { __test as inboundStock } from '../channel/shopify/[link].js';
 import { json } from '../../auth/_lib.js';
 import { tenantFor, ownerMerchant } from '../_private.js';
 import { replayShopifyOrders, readReplayProgress } from './_replay-orders.js';
+import { activity } from './_activity.js';
 import {
   buildExactVariantMapping, connectionFor, enqueueStockChanges,
   flushShopifyOutbox, listLocations, listShopifyVariants, registerWebhooks, removeWebhooks,
@@ -69,7 +70,7 @@ async function health(env, merchant) {
     shaped.lastError = orderIssues[0].code;
     shaped.lastErrorContext = orderIssues[0];
   }
-  return { connection: shaped, orderIssues, mapping, queue, legacyWebhookLinks: legacy, replay };
+  return { connection: shaped, orderIssues, mapping, queue, legacyWebhookLinks: legacy, replay, activity: await activity(env.DB, merchant, connection) };
 }
 
 async function catalogue(env, merchant) {

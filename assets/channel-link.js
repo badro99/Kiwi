@@ -302,7 +302,7 @@
 
   function shopButton(label, fn, ghost) {
     var b = document.createElement('button');
-    b.type = 'button'; b.className = 'chl-copy shp-btn' + (ghost ? ' is-ghost' : ''); b.textContent = label;
+    b.type = 'button'; b.className = 'shp-btn' + (ghost ? ' is-ghost' : ' chl-copy'); b.textContent = label;
     b.addEventListener('click', function () {
       b.disabled = true;
       Promise.resolve(fn()).catch(function (e) {
@@ -541,15 +541,17 @@
     var store = document.createElement('div'); store.className = 'shp-store';
     var storeLabel = document.createElement('span'); storeLabel.textContent = s.connected;
     var storeName = document.createElement('strong'); storeName.textContent = connection.shop;
-    store.appendChild(storeLabel); store.appendChild(storeName); root.appendChild(store);
-    root.appendChild(shopButton(s.reauthorize, function () { return authorizeShopify(connection.shop); }, true));
-    root.appendChild(shopButton(s.disconnect, function () {   // la boutique redevient libre pour un autre commerce (status.js › disconnect)
+    var storeId = document.createElement('div'); storeId.className = 'shp-store-id';
+    storeId.appendChild(storeLabel); storeId.appendChild(storeName); store.appendChild(storeId);
+    var storeActs = document.createElement('div'); storeActs.className = 'shp-store-acts'; store.appendChild(storeActs); root.appendChild(store);
+    storeActs.appendChild(shopButton(s.reauthorize, function () { return authorizeShopify(connection.shop); }, true));
+    storeActs.appendChild(shopButton(s.disconnect, function () {   // la boutique redevient libre pour un autre commerce (status.js › disconnect)
       var ask = s.confirmOff.replace(/\{shop\}/, connection.shop);
       return sheet({ title: s.disconnect, text: ask, ok: s.disconnect, no: s.reconcileNo, fallback: ask }).then(function (yes) {
         if (!yes) return null;
         return shopApi('disconnect').then(function () { toast(s.off, { type: 'success' }); return loadShopify(root); });
       });
-    }, true));
+    }, true)).classList.add('is-danger');
 
     var select = document.createElement('select'); select.className = 'chl-f-v chl-in shp-select';
     select.setAttribute('aria-label', s.location);
@@ -559,7 +561,9 @@
       if (connection.location && connection.location.id === loc.id) option.selected = true;
       select.appendChild(option);
     });
-    root.appendChild(select);
+    var where = document.createElement('div'); where.className = 'shp-where';
+    var whereLabel = document.createElement('div'); whereLabel.className = 'chl-h'; whereLabel.textContent = s.location; where.appendChild(whereLabel);
+    var whereRow = document.createElement('div'); whereRow.className = 'shp-where-row'; whereRow.appendChild(select); where.appendChild(whereRow);
     var previewSlot = document.createElement('div'); previewSlot.className = 'shp-preview';
     var reload = function () { return loadShopify(root); };
     var mapButton = shopButton(connection.location ? s.refresh : s.inspect, function () {
@@ -568,17 +572,28 @@
       var action = sameLocation ? 'refresh-mapping' : 'select-location';
       var payload = sameLocation ? null : { locationId: select.value };
       return shopApi(action, payload).then(function (out) { shopPreview(previewSlot, out, reload); });
-    });
-    root.appendChild(mapButton);
+    }, connection.status === 'active');
+    whereRow.appendChild(mapButton);
+    var issuesSlot = document.createElement('div'); issuesSlot.className = 'shp-slot';
+    var activitySlot = document.createElement('div'); activitySlot.className = 'shp-slot';
+    var syncLine = null;
 
     if (connection.status === 'active') {
       var live = document.createElement('div'); live.className = 'shp-live';
       var linkedCount = Number(status.mapping.active || 0) + Number(status.mapping.drift || 0);
-      var liveTitle = document.createElement('strong'); liveTitle.textContent = linkedCount ? s.active : s.connectedNoLinks; live.appendChild(liveTitle);
-      var liveStats = document.createElement('span');
-      var syncWhen = connection.lastSyncTs ? new Date(connection.lastSyncTs).toLocaleString(document.documentElement.lang || undefined) : s.neverSynced;
-      liveStats.textContent = linkedCount + ' ' + s.linkedVariants + ' · ' + (status.queue.pending || 0) + ' ' + s.pending + ' · ' + (status.queue.failed || 0) + ' ' + s.failed + ' · ' + (status.mapping.drift || 0) + ' ' + s.drift + (status.mapping.missing ? ' · ' + status.mapping.missing + ' ' + s.missing : '') + ' · ' + s.lastSync + ' ' + syncWhen;
-      live.appendChild(liveStats); root.appendChild(live);
+      var liveHead = document.createElement('div'); liveHead.className = 'shp-live-head';
+      var liveTitle = document.createElement('strong'); liveTitle.textContent = linkedCount ? s.active : s.connectedNoLinks; liveHead.appendChild(liveTitle);
+      syncLine = document.createElement('span');
+      syncLine.textContent = s.lastSync.charAt(0).toUpperCase() + s.lastSync.slice(1) + ' · ' + (connection.lastSyncTs ? new Date(connection.lastSyncTs).toLocaleString(document.documentElement.lang || undefined) : s.neverSynced);
+      liveHead.appendChild(syncLine); live.appendChild(liveHead);
+      var tiles = document.createElement('div'); tiles.className = 'shp-metrics';
+      [[linkedCount, s.linkedVariants, ''], [status.queue.pending || 0, s.pending, 'wait'], [status.queue.failed || 0, s.failed, 'bad'], [status.mapping.drift || 0, s.drift, 'wait']]
+        .concat(status.mapping.missing ? [[status.mapping.missing, s.missing, 'bad']] : []).forEach(function (m) {
+          var tile = document.createElement('div'); tile.className = 'shp-metric'; if (m[0] && m[2]) tile.setAttribute('data-tone', m[2]);
+          var v = document.createElement('div'); v.className = 'shp-metric-v'; v.textContent = String(m[0]); var l = document.createElement('span'); l.textContent = m[1];
+          tile.appendChild(v); tile.appendChild(l); tiles.appendChild(tile);
+        });
+      live.appendChild(tiles); root.appendChild(live); root.appendChild(issuesSlot);
       var actions = document.createElement('div'); actions.className = 'shp-actions';
       if (linkedCount) actions.appendChild(shopButton(s.reconcile, function () { return askReconcile(s, linkedCount, Number(status.mapping.drift || 0)).then(function (yes) { if (yes) return shopApi('reconcile').then(reload); }); }));
       if (status.queue.failed || (status.orderIssues || []).some(function (i) { return i.code === 'stock-dead'; })) actions.appendChild(shopButton(s.retry, function () { return shopApi('retry').then(reload); }, true));
@@ -618,11 +633,16 @@
         };
         return step();
       }, true));
-      root.appendChild(actions);
-    }
+      root.appendChild(actions); root.appendChild(activitySlot);
+    } else root.appendChild(issuesSlot);
+    root.appendChild(where);
     var retryIssue = { label: s.retry, run: function () { return shopApi('retry').then(reload); } };
     var openMapping = { label: s.refresh, run: function () { if (previewSlot.scrollIntoView) previewSlot.scrollIntoView({ block: 'nearest' }); mapButton.click(); return Promise.resolve(); } };
-    import('./channel-health.js?v=12').then(({ paintIssues }) => paintIssues(root, status.orderIssues, connection, {
+    if (connection.status === 'active') import('./channel-activity.js?v=2').then(({ paintActivity, when }) => {
+      paintActivity(activitySlot, status.activity || []);
+      if (syncLine && connection.lastSyncTs) syncLine.textContent = s.lastSync.charAt(0).toUpperCase() + s.lastSync.slice(1) + ' · ' + when(connection.lastSyncTs);
+    }).catch(function () {});
+    import('./channel-health.js?v=12').then(({ paintIssues }) => paintIssues(issuesSlot, status.orderIssues, connection, {
       button: shopButton, actions: { 'stock-pending': retryIssue, 'stock-dead': retryIssue, 'stock-short': openMapping },
     }));
     root.appendChild(previewSlot);
@@ -998,9 +1018,33 @@
   .chl-steps { margin:0; padding-inline-start:18px; display:flex; flex-direction:column; gap:6px;\
                font-size:13px; line-height:1.55; color:var(--n-600); }\
   .shp.is-loading { opacity:.65; pointer-events:none; }\
-  .shp-btn { min-height:38px; align-self:flex-start; }\
-  .shp-btn.is-ghost { background:transparent; color:var(--atlas); border:1px solid var(--n-200); }\
+  .shp-btn { display:inline-flex; align-items:center; justify-content:center; min-height:38px; padding:0 14px; border:1px solid transparent; border-radius:9px; font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; align-self:flex-start; }\
+  .shp-btn.is-ghost { background:transparent; color:var(--atlas); border-color:var(--n-200); }\
+  .shp-btn.is-ghost:hover { border-color:var(--atlas); }\
+  .shp-btn.is-danger { color:#b43b2c; }\
+  .shp-btn.is-danger:hover { border-color:#b43b2c; }\
+  .shp-btn:disabled { opacity:.6; cursor:default; }\
   .shp-store,.shp-live { display:flex; flex-direction:column; gap:4px; padding:12px; border:1px solid var(--n-200); border-radius:11px; background:var(--paper-soft); }\
+  .shp-store { flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:14px; }\
+  .shp-store-id { display:flex; flex-direction:column; gap:3px; min-width:0; }\
+  .shp-store-acts { display:flex; flex-wrap:wrap; gap:8px; }\
+  .shp-live { gap:12px; padding:14px; }\
+  .shp-live-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 12px; }\
+  .shp-live-head strong { display:flex; align-items:center; gap:8px; }\
+  .shp-live-head strong::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--atlas); box-shadow:0 0 0 3px color-mix(in srgb, var(--atlas) 18%, transparent); }\
+  .shp-live .shp-metric { background:var(--surface, var(--paper)); }\
+  .shp-metric-v { color:var(--ink); font-size:20px; font-weight:600; line-height:1.2; font-variant-numeric:tabular-nums; }\
+  .shp-metric[data-tone="wait"] .shp-metric-v { color:#8A6210; }\
+  .shp-metric[data-tone="bad"] .shp-metric-v { color:#b43b2c; }\
+  html[data-theme="dark"] .shp-metric[data-tone="bad"] .shp-metric-v { color:#f0a89e; }\
+  html[data-theme="dark"] .shp-metric[data-tone="wait"] .shp-metric-v { color:#e3b65c; }\
+  .shp-slot { display:flex; flex-direction:column; gap:10px; }\
+  .shp-slot:empty { display:none; }\
+  .shp-where { display:flex; flex-direction:column; gap:8px; padding-top:4px; }\
+  .shp-where-row { display:flex; gap:8px; align-items:stretch; }\
+  .shp-where-row .shp-select { flex:1; min-width:0; }\
+  .shp-where-row .shp-btn { align-self:stretch; white-space:nowrap; }\
+  @media (max-width:560px) { .shp-where-row { flex-direction:column; } .shp-where-row .shp-btn,.shp-actions .shp-btn { width:100%; } .shp-store-acts { width:100%; flex-direction:column; } .shp-store-acts .shp-btn { width:100%; } }\
   .shp-store span,.shp-live span { color:var(--n-500); font-size:11.5px; }\
   .shp-store strong,.shp-live strong { color:var(--ink); font-size:14px; overflow-wrap:anywhere; }\
   .shp-select { width:100%; min-height:42px; }\
