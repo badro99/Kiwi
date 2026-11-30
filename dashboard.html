@@ -301,18 +301,10 @@
       </a>
       <!-- #0165 · Fidélisation clients lives inside Clients (owner, 29 Nov 2026):
            the « Carnet · Fidélisation » switch at the top of both pages. -->
-      <a href="#" data-nav="terminaux" data-feature="terminaux">
-        <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M80-160v-80h400v80H80Zm120-120q-33 0-56.5-23.5T120-360v-360q0-33 23.5-56.5T200-800h560q33 0 56.5 23.5T840-720H200v360h280v80H200Zm600 40v-320H640v320h160Zm-180 80q-25 0-42.5-17.5T560-220v-360q0-25 17.5-42.5T620-640h200q25 0 42.5 17.5T880-580v360q0 25-17.5 42.5T820-160H620Z"/></svg>
-        <span data-i18n="dash.sidebar.terminals">Terminaux</span>
-        <span class="count">4</span>
-      </a>
       <!-- Règlements removed in Kiwi 1.0 (no payment-processing license yet).
-           Handler code preserved in pages-pro.js · see KIWI_2.0_ROADMAP.md to re-enable. -->
-      <a href="#" data-nav="conformite" data-feature="conformite">
-        <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="m438-338 226-226-57-57-169 169-84-84-57 57 141 141Zm42 258q-139-35-229.5-159.5T160-516v-244l320-120 320 120v244q0 152-90.5 276.5T480-80Zm0-84q104-33 172-132t68-220v-189l-240-90-240 90v189q0 121 68 220t172 132Z"/></svg>
-        <span data-i18n="dash.sidebar.compliance">Conformité</span>
-        <span class="tag">AAA</span>
-      </a>
+           Handler code preserved in pages-pro.js · see KIWI_2.0_ROADMAP.md to re-enable.
+           Terminaux and Conformité removed from the sidebar (owner, 30 Nov 2026: « they serve
+           0 purpose »). Their pages and handlers stay; nothing links to them from here. -->
       <a href="#" data-nav="equipe" data-feature="equipe">
         <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M367-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47ZM160-160v-112q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v112H160Zm80-80h480v-32q0-11-5.5-20T700-306q-54-27-109-40.5T480-360q-56 0-111 13.5T260-306q-9 5-14.5 14t-5.5 20v32Z"/></svg>
         <span data-i18n="dash.sidebar.team">Équipe</span>
@@ -1261,9 +1253,9 @@
 <!-- Charges fixes, commissions et résultat net (assets/charges.js) : le calcul
      pur d'abord, puis le document `charges` et son éditeur. APRÈS cost.js, dont
      ils lisent le registre ; AVANT finance.js, qui affiche le résultat. -->
-<script src="assets/charges-engine.js?v=5" defer fetchpriority="low"></script>
+<script src="assets/charges-engine.js?v=7" defer fetchpriority="low"></script>
 <script src="assets/charges.js?v=11" defer fetchpriority="low"></script>
-<script src="assets/margin-steps-view.js?v=1" defer fetchpriority="low"></script>
+<script src="assets/margin-steps-view.js?v=5" defer fetchpriority="low"></script>
 <script src="assets/inventory-consumption.js?v=23" defer fetchpriority="low"></script>
 <script src="assets/procurement.js?v=7" defer fetchpriority="low"></script>
 <!-- Fidélité · client book read live into the Clients & Marketing surface (growth-crm.js). -->
@@ -1274,7 +1266,7 @@
 
 <script src="assets/clients-directory.js?v=57" defer fetchpriority="low"></script>
 <script src="assets/customer-retention.js?v=23" defer fetchpriority="low"></script>
-<script src="assets/pages/dashboard-startup.js?v=414" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=417" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1301,7 +1293,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=414"></script>
+<script src="assets/pages/dashboard-startup.js?v=417"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=17">
 <link rel="stylesheet" href="assets/help-centre.css?v=5">
 <script src="assets/pages/dashboard-loader.js?v=154" defer fetchpriority="low"></script>

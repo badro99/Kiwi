@@ -53,7 +53,7 @@ console.log('■ Tiroir « Marge réelle » (tools/margin-steps-view-test.mjs)')
 ok('each step carries its amount, the margin its share of sales excl. VAT', () => {
   const s = text(V.body(steps(SALES)));
   for (const re of [/Ventes TTC 473 MAD/, /− TVA 43 MAD/, /= Ventes HT 430 MAD/, /dont remboursements − 20 MAD/, /− Marchandises 147 MAD/,
-    /− Emballages 22 MAD/, /Par commande 8 MAD · par article qui sort 14 MAD/, /− Commissions 62 MAD/, /Paiements 2 MAD · plateformes 60 MAD/, /= Marge 199 MAD · 46,4 %/]) assert.match(s, re);
+    /− Emballages 22 MAD/, /Par commande 8 MAD · par article qui sort 14 MAD/, /− Commissions 62 MAD/, /Paiements 2 MAD · plateformes 60 MAD/, /= Marge 199 MAD · 46,3 %/]) assert.match(s, re);
   assert.match(s, /Mesurées sur 91 % des ventes/, 'an estimate says on what share');
 });
 

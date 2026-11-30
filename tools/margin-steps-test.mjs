@@ -127,4 +127,28 @@ ok('nothing configured: packaging and commissions are zero, the margin is the go
   near(s.margin, 430 - 147, 'goods margin only');
 });
 
+ok("pre-summed sales (the server reports) give the same steps as the sales one by one", () => {
+  /* Rapports (functions/api/_reports-margin.js) somme les ventes par canal dans
+   * D1 et passe orders = le nombre de ventes : l emballage par commande et le
+   * forfait Glovo comptent par commande, pas par groupe. */
+  const two = [
+    { id: "g1", ts: 1, amount: 110, method: "card", channel: "glovo", lines: [line("pizza", "Pizza", 1, 88, 30), line("cola", "Cola", 1, 22, 5)] },
+    { id: "g2", ts: 2, amount: 55, method: "cash", channel: "glovo", lines: [line("cola", "Cola", 1, 22, 5), line("salade", "Salade", 1, 33)] },
+  ];
+  const one = E.steps(DOC, { L: C.ledger(two, {}), netOf: (x) => C.netOf(x) });
+  const L = { gross: 165, refunds: 0, lines: [
+    { itemId: "pizza", name: "Pizza", qty: 1, collected: 88, cost: 30 },
+    { itemId: "cola", name: "Cola", qty: 2, collected: 44, cost: 10 },
+    { itemId: "salade", name: "Salade", qty: 1, collected: 33, cost: null },
+  ], sales: [{ channel: "glovo", amount: 165, orders: 2, fee: 0, l0: 0, ln: 3,
+    parts: [{ method: "card", amountCents: 11000 }, { method: "cash", amountCents: 5500 }] }] };
+  const sum = E.steps(DOC, { L, netOf: (x) => C.netOf(x) });
+  for (const k of ["salesHT", "margin", "pct", "costedPct"]) near(sum[k], one[k], k);
+  near(sum.packaging.order, 6, "3 MAD per Glovo order, two orders"); near(sum.packaging.order, one.packaging.order, "per order");
+  near(sum.commissions.channels, one.commissions.channels, "Glovo 25 % + 5 MAD per order");
+  near(sum.commissions.methods, one.commissions.methods, "card 2 %");
+  assert.equal(sum.byChannel[0].n, 2, "two orders");
+  near(sum.baseTTC, 165, "base of the costed share"); near(sum.costedTTC, 132, "costed sales");
+});
+
 console.log(`✓ margin-steps · ${n} checks`);

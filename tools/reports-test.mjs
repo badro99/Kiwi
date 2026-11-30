@@ -152,8 +152,12 @@ check(k.discounts === 2000 && k.gross === 20000, 'brut = encaissé + remises (20
 check(k.refunds === 2000 && k.refundCount === 1 && k.net === 16000, 'net = encaissé − remboursements = 160 MAD', k);
 check(k.basket === 6000, 'panier moyen 60 MAD (encaissé ÷ tickets)', k.basket);
 check(k.items === 5 && k.itemsPerTicket === 1.7, '5 articles, 1,7 par ticket détaillé', k);
-check(k.cogs === 5800 && k.margin === 7200 && k.marginPct === 55.4, 'coût 58 MAD (70 vendus, 12 revenus avec le tajine rendu), marge 72 MAD (55,4 %)', k);
-check(k.costCoverage === 81.3, 'le coût est connu pour 81,3 % des ventes nettes (le café n’a pas de coût)', k.costCoverage);
+/* La marge réelle (functions/api/_reports-margin.js, le calcul du tableau de bord) :
+   ventes HT 140,66 (160 × 14 066 / 16 000) − marchandises 74,67 (70 mesurées
+   sur 150 MAD chiffrés, le café de 30 MAD estimé au même ratio : 14, et le
+   retour de 20 MAD en rend 9,33) = 65,99 MAD, 46,9 % des ventes HT. */
+check(k.cogs === 7467 && k.margin === 6599 && k.marginPct === 46.9, 'marchandises 74,67 MAD (70 mesurées + 14 estimées − 9,33 revenues), marge réelle HT 65,99 MAD (46,9 %)', k);
+check(k.costCoverage === 83.33 && k.salesHT === 14066, 'le coût est connu sur 83,33 % des ventes (le café n’a pas de coût), ventes HT 140,66 MAD', k);
 check(k.tips === 500 && k.knownClients === 2, 'pourboires 5 MAD, 2 tickets rattachés à un client', k);
 check(k.vat && k.vat.ttc === 16000 && k.vat.vat === 1934 && k.vat.unknown === 0,
   'TVA : 10 % (taux du ticket) sur les plats et le remboursement, 20 % (rayon Boissons daté) : 19,34 MAD, TTC = net', k.vat);

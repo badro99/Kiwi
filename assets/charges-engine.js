@@ -41,6 +41,8 @@
 
   const num = (x) => { const n = Number(x); return Number.isFinite(n) ? n : 0; };
   const r2 = (n) => Math.round(n * 100) / 100;
+  /* Un taux garde quatre décimales : l’écran l’arrondit une seule fois (46,349 % → 46,3, jamais 46,35 → 46,4). */
+  const r4 = (n) => Math.round(n * 10000) / 10000;
   const isMonth = (s) => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
   const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
   const monthOf = (day) => String(day).slice(0, 7);
@@ -175,6 +177,9 @@
   }
 
   const channelKey = (c) => String(c || '').trim().toLowerCase();
+  /* Une vente, ou un groupe de ventes déjà sommé (Rapports : orders = combien) :
+   * le forfait par commande et l’emballage par commande comptent par vente. */
+  const ordersOf = (sale) => (sale && sale.orders != null ? Math.max(0, num(sale.orders)) : 1);
   function rateOf(map, key) {
     const r = map && map[key];
     return r == null ? 0 : Math.max(0, num(r));
@@ -190,7 +195,7 @@
     let method = 0;
     parts.forEach((p) => { method += p.amount * rateOf(c.methods, p.method) / 100; });
     const ch = channelKey(sale.channel);
-    const channel = OWN_CHANNELS[ch] ? 0 : amount * rateOf(c.channels, ch) / 100 + rateOf(c.fees, ch);
+    const channel = OWN_CHANNELS[ch] ? 0 : amount * rateOf(c.channels, ch) / 100 + rateOf(c.fees, ch) * ordersOf(sale);
     return { method, channel };
   }
   function commissionsFor(doc, sales) {
@@ -215,7 +220,7 @@
     const ch = channelKey(sale && sale.channel);
     let items = 0;
     if (leavesShop(ch)) (rows || []).forEach((r) => { const u = rateOf(p.items, String((r && r.itemId) || '')); if (u) items += u * Math.max(0, num(r.qty)); });
-    return { order: r2(rateOf(p.channels, ch)), items: r2(items) };
+    return { order: r2(rateOf(p.channels, ch) * ordersOf(sale)), items: r2(items) };
   }
 
   /* La marge réelle, pas à pas, d'une période (KPI « Marge » du tableau de
@@ -250,7 +255,7 @@
         prods.set(key, p);
       });
       const c = chans.get(ch) || { channel: ch, n: 0, salesTTC: 0, costedTTC: 0, feeTTC: 0, measured: 0, packaging: 0, commissions: 0 };
-      c.n++; c.salesTTC += num(s.amount); c.costedTTC += costed; c.feeTTC += num(s.fee); c.measured += goods;
+      c.n += ordersOf(s); c.salesTTC += num(s.amount); c.costedTTC += costed; c.feeTTC += num(s.fee); c.measured += goods;
       c.packaging += pk.order + pk.items; c.commissions += cm.method + cm.channel;
       chans.set(ch, c);
       measured += goods; costedTTC += costed; feeTTC += num(s.fee);
@@ -274,20 +279,20 @@
       const ht = netOf(c.salesTTC), goodsC = c.measured + (tooFew ? 0 : estimateOf(c.salesTTC - c.feeTTC - c.costedTTC));
       const m = tooFew ? null : ht - goodsC - c.packaging - c.commissions;
       return { channel: c.channel, n: c.n, salesTTC: r2(c.salesTTC), salesHT: r2(ht), goods: tooFew ? null : r2(goodsC), measured: r2(c.measured),
-        packaging: r2(c.packaging), commissions: r2(c.commissions), margin: m == null ? null : r2(m), pct: m == null || !(ht > 0) ? null : r2((m / ht) * 100) };
+        packaging: r2(c.packaging), commissions: r2(c.commissions), margin: m == null ? null : r2(m), pct: m == null || !(ht > 0) ? null : r4((m / ht) * 100) };
     }).sort((x, y) => y.salesTTC - x.salesTTC);
     const byProduct = Array.from(prods.values()).map((p) => {
       const ht = netOf(p.salesTTC), known = p.uncosted < 0.005 && p.costedTTC > 0;
       const m = known ? ht - p.goods - p.packaging : null;
       return { key: p.key, name: p.name, qty: Math.round(p.qty * 1000) / 1000, salesTTC: r2(p.salesTTC), salesHT: r2(ht),
         goods: known ? r2(p.goods) : null, partial: !known && p.costedTTC > 0, packaging: r2(p.packaging),
-        margin: m == null ? null : r2(m), pct: m == null || !(ht > 0) ? null : r2((m / ht) * 100) };
+        margin: m == null ? null : r2(m), pct: m == null || !(ht > 0) ? null : r4((m / ht) * 100) };
     }).sort((x, y) => y.salesHT - x.salesHT);
     return {
       salesTTC: r2(salesTTC), salesHT: r2(salesHT), refundsTTC: r2(refunds), refundsHT: r2(refundsHT), feesHT: r2(netOf(feeTTC)),
       goods: { measured: r2(measured), estimated: r2(estimated), returned: r2(returned), total: r2(goodsTotal), ratio },
-      costedPct, estimated: estimated >= 0.5, tooFew, packaging, commissions,
-      margin: margin == null ? null : r2(margin), pct: margin == null || !(salesHT > 0) ? null : r2((margin / salesHT) * 100),
+      costedPct, baseTTC: r2(base), costedTTC: r2(costedTTC), estimated: estimated >= 0.5, tooFew, packaging, commissions,
+      margin: margin == null ? null : r2(margin), pct: margin == null || !(salesHT > 0) ? null : r4((margin / salesHT) * 100),
       byChannel, byProduct,
     };
   }

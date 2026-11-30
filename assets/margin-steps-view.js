@@ -85,7 +85,7 @@
     + '.ms-warn{margin:0;padding:12px 14px;border-radius:12px;background:var(--paper-2,var(--paper));border:1px solid var(--line,var(--n-200));font-size:13px;line-height:1.5;color:var(--ink)}'
     + '.ms-sec h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--ink)}'
     + '.ms-table{width:100%;border-collapse:collapse;font-size:13px}.ms-table th{white-space:nowrap;font-weight:500;color:var(--n-500);text-align:start;padding:6px 4px;border-bottom:1px solid var(--line,var(--n-200))}'
-    + '.ms-table td{padding:8px 4px;border-bottom:1px solid var(--line,var(--n-200));font-variant-numeric:tabular-nums;color:var(--ink)}.ms-table td+td,.ms-table th+th{text-align:end}'
+    + '.ms-table td{padding:8px 4px;border-bottom:1px solid var(--line,var(--n-200));font-variant-numeric:tabular-nums;color:var(--ink)}.ms-table td+td,.ms-table th+th{text-align:end}.ms-table td+td{white-space:nowrap}.ms-step dd,.ms-table td+td,.ms-table td+td small{unicode-bidi:plaintext}'
     + '.ms-table small{display:block;color:var(--n-500);font-size:11.5px}'
     + '.ms-link{justify-self:start;padding:9px 14px;border-radius:999px;border:1px solid var(--line,var(--n-200));background:transparent;color:var(--atlas);font:inherit;font-size:13px;font-weight:500;cursor:pointer;min-height:40px}';
   const style = () => { if (document.getElementById('ms-style')) return; const s = document.createElement('style'); s.id = 'ms-style'; s.textContent = css; document.head.appendChild(s); };
@@ -119,7 +119,7 @@
       + prods.map((p) => `<tr><td>${esc(p.name)}<small>× ${esc(num(p.qty, p.qty % 1 ? 2 : 0))}${p.packaging > 0 ? ' · ' + esc(t('pack')) + ' ' + esc(mad(p.packaging)) : ''}</small></td><td>${esc(mad(p.salesHT))}</td><td>${p.margin == null ? `<small>${esc(t(p.partial ? 'partial' : 'unknown'))}</small>` : esc(mad(p.margin)) + `<small>${esc(pct(p.pct))}</small>`}</td></tr>`).join('')
       + `</tbody></table></div>` : '';
     return `<div class="ms-wrap">${hero}${steps}${byChannel}${byProduct}<p class="ms-note">${esc(t('how'))}</p>`
-      + `<button type="button" class="ms-link" data-ms-charges>${esc(t('setPack'))}</button></div>`;
+      + `<button type="button" class="ms-link" data-ms-charges data-action="margin-charges">${esc(t('setPack'))}</button></div>`;
   }
 
   function open() {
@@ -129,10 +129,13 @@
     const dr = window.Kiwi.drawer({ title: t('title'), subtitle: t('sub'), body: body(s), width: 560 });
     const root = dr && dr.el;
     const go = root && root.querySelector('[data-ms-charges]');
-    if (go) go.addEventListener('click', () => { try { dr.close && dr.close(); } catch (_) {} try { window.KiwiCharges && window.KiwiCharges.open && window.KiwiCharges.open({ focus: 'packaging' }); } catch (_) {} });
+    if (go) go.addEventListener('click', (e) => { e.stopPropagation(); try { dr.close && dr.close(); } catch (_) {} try { window.KiwiCharges && window.KiwiCharges.open && window.KiwiCharges.open({ focus: 'packaging' }); } catch (_) {} });
     return dr;
   }
 
+  /* Hors du tiroir (Rapports › Marge réelle) : le même bouton ouvre les emballages. */
+  const charges = () => { try { window.KiwiCharges && window.KiwiCharges.open && window.KiwiCharges.open({ focus: 'packaging' }); } catch (_) {} };
   window.Kiwi.handlers['margin-steps'] = open;
-  window.KiwiMarginSteps = { body, open };
+  window.Kiwi.handlers['margin-charges'] = charges;
+  window.KiwiMarginSteps = { body, open, style };
 })();

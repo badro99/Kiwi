@@ -218,6 +218,9 @@ ok('boutique basket keeps stable identity and variants',
 ok('till product map carries the supplier', /supplierId: p\.supplierId \|\| ''/.test(read('assets/boutique-catalog.js')));
 ok('boutique and maison lines stamp the supplier at sale time', ['boutique', 'maison'].every((v) => (read(`assets/pos-${v}.js`).match(/supplierId: \(P\[(ln|line)\.pid\] && P\[(ln|line)\.pid\]\.supplierId\) \|\| ''/g) || []).length === 2));
 ok('offline queue keeps the supplier, trimmed', queued.sp === 'sup_atlas');
+/* Rapports › Marge réelle (30 nov. 2026) : le serveur ne connaît le coût d’une ligne que si la caisse le fige à la vente (`k`).
+   Boutique et maison le prennent au prix d’achat du catalogue ; un article sans prix d’achat reste sans coût, jamais 0. */
+ok('boutique and maison lines freeze the catalogue purchase cost at sale time', ['boutique', 'maison'].every((v) => (read(`assets/pos-${v}.js`).match(/\.\.\.\(P\[(ln|line)\.pid\] && \+P\[(ln|line)\.pid\]\.cost > 0 \? \{ unitCost: Math\.round\(\+P\[(ln|line)\.pid\]\.cost \* 100\) \/ 100 \} : \{\}\)/g) || []).length === 2));
 ok('offline queue drops a blank supplier', !('sp' in queueLine({ name: 'X', qty: 1, total: 1, supplierId: '  ' })));
 ok('shared journal keeps the supplier', journalLine({ name: 'Caftan', qty: 1, total: 450, supplierId: 'sup_atlas' }).supplierId === 'sup_atlas'
   && journalLine({ name: 'X', qty: 1, total: 1, sp: 'sup_b' }).supplierId === 'sup_b');

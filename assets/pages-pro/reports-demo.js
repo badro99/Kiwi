@@ -238,7 +238,28 @@
         }[lang] + unknown;
       });
     }
-    return { money, pct, deltaPct, weekdayName, daypart, slotName, versus, frVersus, reconcileNote, summarySentence, rankingSentence, heatmapSentence, vatSentence };
+
+    /* La phrase d'ouverture du rapport Marge, dans les trois langues. */
+    function marginSentence(steps, showCost) {
+      const out = {};
+      for (const lang of ['fr', 'en', 'ar']) {
+        if (!showCost) out[lang] = { fr: 'Les coûts et la marge sont réservés au patron.', en: 'Costs and margin are for the owner only.', ar: 'التكاليف والهامش خاصة بالمالك.' }[lang];
+        else if (!steps || !(Number(steps.salesTTC) > 0)) out[lang] = { fr: 'Aucune vente sur cette période.', en: 'No sales in this period.', ar: 'لا توجد مبيعات في هذه الفترة.' }[lang];
+        else if (steps.margin == null) {
+          const p = pct(Number(steps.costedPct) || 0, lang);
+          out[lang] = { fr: `Le coût d’achat n’est connu que sur ${p} des ventes : la marge attend les coûts des articles.`,
+            en: `Purchase cost is known on only ${p} of sales: the margin needs your item costs.`,
+            ar: `تكلفة الشراء معروفة فقط في ${p} من المبيعات: الهامش ينتظر تكاليف المنتجات.` }[lang];
+        } else {
+          const m = money(steps.margin * 100, lang), p = pct(Number(steps.pct) || 0, lang);
+          out[lang] = { fr: `Marge réelle : ${m}, soit ${p} des ventes HT, marchandises, emballages et commissions déduits.`,
+            en: `Real margin: ${m}, ${p} of sales excl. VAT, after goods, packaging and commissions.`,
+            ar: `الهامش الحقيقي: ${m}، أي ${p} من المبيعات دون ضريبة، بعد خصم البضائع والتغليف والعمولات.` }[lang];
+        }
+      }
+      return out;
+    }
+    return { money, pct, deltaPct, weekdayName, daypart, slotName, versus, frVersus, reconcileNote, summarySentence, rankingSentence, heatmapSentence, vatSentence, marginSentence };
   })();
   /* GENERATED SHARED KiwiReportWords END */
   /* GENERATED SHARED KiwiReportCsv BEGIN */
@@ -335,6 +356,7 @@
        moyens de paiement et des canaux. */
     function reportCsv(name, data, lang, labels) {
       const h = H[lang] || H.fr;
+      if (name === 'margin') return marginCsv(data, lang, labels);
       if (name === 'summary') {
         const head = [h.metric, h.value, h.prevValue, h.change];
         const series = data.series.map((s) => [s.day, mad(s.net), s.prevDay, mad(s.prevNet), pc(deltaOf(s.net, s.prevNet))]);
@@ -398,6 +420,41 @@
         return toCsv(head, rows);
       }
       return toCsv([h.name], []);
+    }
+
+    /* L'export CSV du rapport Marge : chaque étape, puis par canal et par produit. */
+    const CSV_WORDS = {
+      fr: { step: 'Étape', amount: 'Montant (MAD)', share: '% des ventes HT', ttc: 'Ventes TTC', vat: '− TVA', ht: '= Ventes HT', measured: '− Marchandises mesurées',
+        estimated: '− Marchandises estimées', returned: '+ Marchandises revenues (retours)', packOrder: '− Emballages par commande', packItems: '− Emballages par article',
+        comMethods: '− Commissions de paiement', comChannels: '− Commissions des plateformes', margin: '= Marge réelle', costed: 'Ventes au coût connu (%)',
+        channel: 'Canal', sales: 'Ventes HT (MAD)', goods: 'Marchandises (MAD)', packaging: 'Emballages (MAD)', commissions: 'Commissions (MAD)', count: 'Ventes',
+        product: 'Produit', qty: 'Quantité', unknown: 'coût inconnu' },
+      en: { step: 'Step', amount: 'Amount (MAD)', share: '% of sales excl. VAT', ttc: 'Sales incl. VAT', vat: '− VAT', ht: '= Sales excl. VAT', measured: '− Goods measured',
+        estimated: '− Goods estimated', returned: '+ Goods back (refunds)', packOrder: '− Packaging per order', packItems: '− Packaging per item',
+        comMethods: '− Payment commissions', comChannels: '− Platform commissions', margin: '= Real margin', costed: 'Sales with known cost (%)',
+        channel: 'Channel', sales: 'Sales excl. VAT (MAD)', goods: 'Goods (MAD)', packaging: 'Packaging (MAD)', commissions: 'Commissions (MAD)', count: 'Sales',
+        product: 'Product', qty: 'Quantity', unknown: 'cost unknown' },
+      ar: { step: 'المرحلة', amount: 'المبلغ (درهم)', share: '% من المبيعات دون ضريبة', ttc: 'المبيعات مع الضريبة', vat: '− الضريبة', ht: '= المبيعات دون ضريبة', measured: '− البضائع المقيسة',
+        estimated: '− البضائع المقدّرة', returned: '+ البضائع المرجعة', packOrder: '− التغليف لكل طلب', packItems: '− التغليف لكل منتج',
+        comMethods: '− عمولات الأداء', comChannels: '− عمولات المنصات', margin: '= الهامش الحقيقي', costed: 'مبيعات بتكلفة معروفة (%)',
+        channel: 'القناة', sales: 'المبيعات دون ضريبة (درهم)', goods: 'البضائع (درهم)', packaging: 'التغليف (درهم)', commissions: 'العمولات (درهم)', count: 'المبيعات',
+        product: 'المنتج', qty: 'الكمية', unknown: 'تكلفة غير معروفة' },
+    };
+    function marginCsv(data, lang, labels) {
+      const w = CSV_WORDS[lang] || CSV_WORDS.fr, s = data.steps;
+      if (!s) return toCsv([w.step, w.amount], []);
+      const c = (mad0) => mad(mad0 == null ? null : mad0 * 100);
+      const share = (v) => pc(v == null || !(s.salesHT > 0) ? null : (v / s.salesHT) * 100);
+      const rows = [[w.ttc, c(s.salesTTC)], [w.vat, c(-(s.salesTTC - s.salesHT))], [w.ht, c(s.salesHT), pc(100)],
+        [w.measured, c(-s.goods.measured), share(s.goods.measured)], [w.estimated, c(-s.goods.estimated), share(s.goods.estimated)],
+        [w.returned, c(s.goods.returned), share(s.goods.returned)], [w.packOrder, c(-s.packaging.order), share(s.packaging.order)],
+        [w.packItems, c(-s.packaging.items), share(s.packaging.items)], [w.comMethods, c(-s.commissions.methods), share(s.commissions.methods)],
+        [w.comChannels, c(-s.commissions.channels), share(s.commissions.channels)], [w.margin, c(s.margin), share(s.margin)], [w.costed, pc(s.costedPct)], [],
+        [w.channel, w.count, w.sales, w.goods, w.packaging, w.commissions, w.amount, w.share]];
+      for (const x of s.byChannel || []) rows.push([labels.channel(x.channel), { n: String(x.n) }, c(x.salesHT), c(x.goods), c(x.packaging), c(x.commissions), c(x.margin), pc(x.pct)]);
+      rows.push([], [w.product, w.qty, w.sales, w.goods, w.packaging, w.amount, w.share]);
+      for (const x of s.byProduct || []) rows.push([x.name, { n: String(x.qty).replace('.', ',') }, c(x.salesHT), x.goods == null ? w.unknown : c(x.goods), c(x.packaging), c(x.margin), pc(x.pct)]);
+      return toCsv([w.step, w.amount, w.share], rows);
     }
     return { BOM, cell, mad, qty, pc, toCsv, reportCsv };
   })();
@@ -538,6 +595,10 @@
     });
   }
 
+  /* Les emballages et commissions de la démo : un sac à emporter, une boîte en
+     livraison, la commission Glovo et la carte. */
+  const DEMO_CHARGES = { commissions: { methods: { card: 1.5 }, channels: { glovo: 25 } },
+    packaging: { channels: { emporter: 1.5, glovo: 3, storefront: 12, whatsapp: 12 } } };
   function build(st, now) {
     const p = period(st, now);
     const anchor = SITES.find((s) => s.merchant === st.anchor) || SITES[0];
@@ -584,6 +645,26 @@
       const d = { period: p, cur, prev, drivers, slots: { up: slot(1), down: slot(-1) }, peakHour };
       data = { totals: { cur: strip(cur), prev: strip(prev), change: Words.deltaPct(cur.net, prev.net) }, series, hourly, peakHour, drivers, slots: d.slots,
         perSite: per.map((x) => ({ merchant: x.site.merchant, name: x.site.name, cur: strip(x.cur), prev: strip(x.prev) })), headline: Words.summarySentence(d) };
+    } else if (st.report === 'margin') {
+      /* La marge réelle de la démo : ses ventes, regroupées par canal, passées
+         au moteur du tableau de bord (assets/charges-engine.js), avec des
+         emballages et des commissions de démonstration. */
+      const E = window.KiwiChargesEngine;
+      const L = { gross: 0, refunds: cur.refunds / 100, sales: [], lines: [] };
+      for (const x of per) {
+        const sold = lines(x.site, x.cur, p.fromDay);
+        for (const [code, w] of Object.entries(x.site.ch)) {
+          const amount = (x.cur.sales * w) / 100;
+          const rows = x.site.products.map((pr, i) => { const q = (sold[i].sold * w) / (pr[2] * 100);
+            return { itemId: pr[0], name: pr[0], qty: Math.round(q), collected: (sold[i].sold * w) / 100, cost: q * pr[4] }; });
+          L.sales.push({ channel: code, amount, orders: r0(x.cur.tickets * w), fee: 0, l0: L.lines.length, ln: rows.length,
+            parts: Object.entries(x.site.pay).map(([m, pw]) => ({ method: m, amountCents: r0(amount * pw * 100) })) });
+          L.lines.push(...rows); L.gross += amount;
+        }
+      }
+      const share = cur.vat.ttc > 0 ? cur.vat.ht / cur.vat.ttc : 1;
+      const steps = E ? E.steps(E.normalize(DEMO_CHARGES), { L, netOf: (v) => v * share }) : null;
+      data = { steps, prevSteps: null, perSite: [], headline: Words.marginSentence(steps, true) };
     } else if (st.report === 'products' || st.report === 'categories') {
       const key = st.report === 'products' ? 'name' : 'category';
       const fold = (list) => { const m = new Map(); for (const l of list) { const g = m.get(l[key]) || { name: l[key], category: l.category, sold: 0, refunded: 0, net: 0, qty: 0, refundedQty: 0, cost: 0 };
