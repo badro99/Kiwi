@@ -260,6 +260,12 @@
         if (can(el.getAttribute('data-perm')) === false) el.setAttribute('data-perm-locked', '');
         else el.removeAttribute('data-perm-locked');
       });
+      /* Un chiffre réservé (data-perm-hide, ex. le ticket moyen et
+         reports.revenue) disparaît pour qui n'a pas le droit de le lire. */
+      document.querySelectorAll('[data-perm-hide]').forEach(function (el) {
+        if (can(el.getAttribute('data-perm-hide')) === false) el.setAttribute('data-perm-hidden', '');
+        else el.removeAttribute('data-perm-hidden');
+      });
     } catch (_) {}
   }
   function onClick(e) {
@@ -279,7 +285,8 @@
     var sheetStyle = document.createElement('style');
     sheetStyle.id = 'kiwi-perm-css';
     /* Material Symbols « lock » (assets/icons/material/lock.svg), en masque : la couleur suit le texte. */
-    sheetStyle.textContent = '[data-perm-locked]{position:relative;opacity:.62}' +
+    sheetStyle.textContent = '[data-perm-hide][data-perm-hidden]{display:none}.stat-row:has(>[data-perm-hidden])>*{grid-column:1/-1}' +
+      '[data-perm-locked]{position:relative;opacity:.62}' +
       '[data-perm-locked]::after{content:"";position:absolute;top:4px;inset-inline-end:4px;width:13px;height:13px;background:currentColor;' +
       '-webkit-mask:url(assets/icons/material/lock.svg) center/contain no-repeat;mask:url(assets/icons/material/lock.svg) center/contain no-repeat}';
     document.head.appendChild(sheetStyle);
