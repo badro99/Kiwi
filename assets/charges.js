@@ -480,35 +480,67 @@
       '.chg-be-state{font-size:13px;font-weight:560;margin-top:10px;}',
       '.chg-be-state.up{color:var(--atlas);}',
       '.chg-be-state.down{color:var(--ink);}',
-      /* l'éditeur */
-      '.chg-ed{display:grid;gap:26px;align-content:start;}',
-      '.chg-ed h4{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--ink);letter-spacing:-.005em;}',
-      '.chg-ed .kf-help{margin-top:0;margin-bottom:10px;}',
-      '.chg-line{display:grid;grid-template-columns:minmax(0,1fr) 120px 40px;gap:8px;align-items:end;padding:14px 0;border-top:1px solid var(--n-200);}',
-      '.chg-line:first-of-type{border-top:0;padding-top:4px;}',
+      /* l'éditeur : mêmes repères que le panneau de Dépenses (vert Atlas, tuiles d'icône, bandeau Riad) */
+      '.chg-ed{display:grid;gap:14px;align-content:start;font-variant-numeric:tabular-nums;--chg-tint:color-mix(in srgb,var(--atlas) 11%,transparent);--chg-tint2:color-mix(in srgb,var(--atlas) 6%,transparent);}',
+      '.chg-ed *{font-style:normal;}',
+      '.chg-sum{display:grid;gap:4px;padding:18px 20px;border-radius:18px;background:var(--inverse-surface,#053B2C);color:var(--inverse-ink,#F7F5F0);}',
+      /* les skins remappent --mint et la couleur des <b> : le bandeau fixe les siennes */
+      '.chg-ed .chg-sum .chg-sum-k{font-family:var(--mono);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#7DF2B0;}',
+      '.chg-ed .chg-sum .chg-sum-v{font-size:32px;font-weight:600;letter-spacing:-.025em;line-height:1.1;color:var(--inverse-ink,#F7F5F0);}',
+      '.chg-ed .chg-sum .chg-sum-v small,.chg-ed .chg-sum .chg-sum-s{color:var(--inverse-ink,#F7F5F0);}',
+      '.chg-sum-v small{font-size:13px;font-weight:500;letter-spacing:0;opacity:.7;margin-inline-start:6px;}',
+      '.chg-sum-s{font-size:12.5px;line-height:1.45;opacity:.72;}',
+      '.chg-sec{background:var(--surface);border:1px solid var(--n-200);border-radius:18px;padding:18px;display:grid;gap:12px;min-width:0;}',
+      '.chg-sec-h{display:grid;grid-template-columns:38px minmax(0,1fr);gap:12px;align-items:start;}',
+      '.chg-tile{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--chg-tint);color:var(--atlas);flex:none;}',
+      '.chg-tile svg{width:20px;height:20px;fill:currentColor;}',
+      '.chg-ed h4{margin:1px 0 3px;font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.01em;}',
+      '.chg-ed .kf-help{margin:0;font-size:12.5px;line-height:1.5;color:var(--n-600);}',
+      '.chg-ed [data-lines]{display:grid;gap:8px;}',
+      '.chg-ed [data-nolines]{padding:14px;border:1px dashed var(--n-300,var(--n-200));border-radius:14px;text-align:center;}',
+      '.chg-line{display:grid;grid-template-columns:minmax(0,1fr) 128px 40px;gap:8px;align-items:end;padding:12px;border-radius:14px;background:var(--chg-tint2);border:1px solid transparent;transition:border-color .18s;}',
+      '.chg-line:focus-within{border-color:color-mix(in srgb,var(--atlas) 35%,transparent);}',
       '.chg-line .kf-group{margin:0;}',
       '.chg-line .chg-sub{grid-column:1/3;display:grid;grid-template-columns:1fr 1fr;gap:8px;}',
-      '.chg-line .kf-label{font-size:11px;}',
-      '.chg-line .kf-input{min-height:40px;font-size:13.5px;}', '.chg-line .kiwi-select-trigger{min-height:40px;padding-block:6px;border-radius:10px;}', '.chg-line .kiwi-select-value{font-weight:inherit;}',
-      '.chg-line input[data-c="amount"]{font-variant-numeric:tabular-nums;text-align:end;}',
-      '.chg-x{align-self:end;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--n-200);background:transparent;color:var(--n-600);cursor:pointer;}',
-      '.chg-x:hover{color:var(--ink);border-color:var(--n-300,var(--n-200));}',
-      '.chg-x:focus-visible,.chg-chip:focus-visible{outline:2px solid var(--atlas);outline-offset:2px;}',
-      '.chg-line.gone{background:var(--n-100);border-radius:10px;padding-inline:12px;}',
+      '.chg-line .kf-label{font-size:11px;color:var(--n-600);}',
+      '.chg-line .kf-input{min-height:40px;font-size:13.5px;background:var(--surface);}', '.chg-line .kiwi-select-trigger{min-height:40px;padding-block:6px;border-radius:10px;background:var(--surface);}', '.chg-line .kiwi-select-value{font-weight:inherit;}',
+      '.chg-line input[data-c="amount"]{font-variant-numeric:tabular-nums;text-align:end;font-weight:600;}',
+      '.chg-x{align-self:end;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--n-200);background:var(--surface);color:var(--n-600);cursor:pointer;transition:color .18s,border-color .18s;}',
+      '.chg-x:hover{color:var(--danger,#B42318);border-color:currentColor;}',
+      '.chg-x svg{fill:currentColor;}',
+      '.chg-x:focus-visible,.chg-chip:focus-visible,.chg-link:focus-visible{outline:2px solid var(--atlas);outline-offset:2px;}',
+      '.chg-line.gone{background:var(--n-100);border:1px dashed var(--n-300,var(--n-200));}',
       '.chg-line.gone .chg-gone{grid-column:1/-1;font-size:12.5px;color:var(--n-600);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;}',
-      '.chg-line.gone .chg-gone b{color:var(--ink);font-weight:560;}',
+      '.chg-line.gone .chg-gone b{color:var(--ink);font-weight:560;text-decoration:line-through;text-decoration-color:var(--n-400,var(--n-300));}',
       '.chg-line.gone select{width:auto;min-height:36px;padding-block:4px;font-size:12.5px;}',
-      '.chg-line .chg-gone button{border:0;background:none;color:var(--atlas);font:inherit;font-weight:560;cursor:pointer;padding:0;}',
-      '.chg-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}',
-      '.chg-chip{border:1px solid var(--n-200);background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;padding:6px 11px;border-radius:999px;cursor:pointer;display:inline-flex;gap:4px;align-items:center;}',
-      '.chg-chip svg{width:15px;height:15px;color:var(--atlas);}',
-      '.chg-rate{display:grid;grid-template-columns:minmax(0,1fr) 92px 14px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--n-200);font-size:13px;}',
-      '.chg-rate:first-of-type{border-top:0;}',
-      '.chg-rate .kf-input{min-height:38px;text-align:end;font-variant-numeric:tabular-nums;}',
-      '.chg-sub-h{font-size:11px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--n-500);margin:12px 0 2px;}',
+      '.chg-line .chg-gone button{border:0;background:none;color:var(--atlas);font:inherit;font-weight:600;cursor:pointer;padding:0;}',
+      '.chg-chips{display:flex;flex-wrap:wrap;gap:6px;}',
+      '.chg-chip{border:1px solid var(--n-200);background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;font-weight:500;height:34px;padding:0 12px 0 9px;border-radius:999px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;transition:border-color .18s,background-color .18s;}',
+      '.chg-chip:hover{border-color:var(--atlas);background:var(--chg-tint2);}',
+      '.chg-chip svg{width:16px;height:16px;fill:currentColor;color:var(--atlas);}',
+      '.chg-chip.other{border-style:dashed;}',
+      '.chg-rates{border:1px solid var(--n-200);border-radius:14px;overflow:hidden;}',
+      '.chg-rate{display:grid;grid-template-columns:30px minmax(0,1fr) 104px;gap:10px;align-items:center;padding:8px 10px;border-top:1px solid var(--n-200);font-size:13.5px;}',
+      '.chg-rate:first-child{border-top:0;}',
+      '.chg-rate .chg-tile{width:30px;height:30px;border-radius:9px;}',
+      '.chg-rate .chg-tile svg{width:17px;height:17px;}',
+      '.chg-rate label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+      '.chg-suf{position:relative;display:block;}',
+      '.chg-suf i{position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);font-size:12.5px;color:var(--n-500);pointer-events:none;}',
+      '.chg-ed .chg-suf .kf-input{min-height:38px;text-align:end;padding-inline-end:28px;font-variant-numeric:tabular-nums;font-weight:600;}',
+      '.chg-sub-h{font-size:10.5px;font-family:var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--n-500);margin:4px 0 -4px;}',
+      '.chg-ed .chg-cap{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--chg-tint2);}',
+      '.chg-ed .chg-cap svg{width:16px;height:16px;fill:currentColor;color:var(--atlas);flex:none;margin-top:1px;}',
       '.chg-err{color:var(--danger,#B42318);font-size:11.5px;margin-top:3px;}',
-      '.chg-staff{font-size:13px;line-height:1.5;color:var(--ink);margin:0 0 10px;}',
-      '.chg-link{border:0;background:none;color:var(--atlas);font:inherit;font-size:13px;font-weight:560;padding:0;cursor:pointer;}',
+      '.chg-staff{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--chg-tint2);font-size:13px;line-height:1.5;color:var(--ink);margin:0;}',
+      '.chg-ed .chg-social{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:6px 12px;align-items:center;}',
+      '.chg-ed .chg-social .kf-label{margin:0;font-size:13px;color:var(--ink);font-weight:500;}',
+      '.chg-ed .chg-social .kf-help,.chg-ed .chg-social .chg-err{grid-column:1/-1;}',
+      '.chg-link{display:inline-flex;align-items:center;gap:6px;justify-self:start;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--n-200);background:var(--surface);color:var(--atlas);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .18s;}',
+      '.chg-link:hover{border-color:var(--atlas);}',
+      '.chg-link svg{width:16px;height:16px;fill:currentColor;}',
+      '[dir="rtl"] .chg-link svg{transform:scaleX(-1);}',
+      '@media (max-width:520px){.chg-sec{padding:14px;}.chg-line{grid-template-columns:minmax(0,1fr) 104px 40px;padding:10px;}.chg-sum-v{font-size:28px;}}',
     ].join('');
     document.head.appendChild(st);
   }
@@ -591,6 +623,7 @@
     software: 'language', maintenance: 'handyman', marketing: 'campaign', social: 'thumb_up', taxes: 'gavel', other: 'more_horiz', staff: 'group',
   };
   const QUICK = ['rent', 'utilities', 'telecom', 'insurance', 'software'];
+  const PAY_ICON = { card: 'credit_card', tap: 'contactless', qr: 'qr_code_2', wallet: 'account_balance_wallet', delivery: 'local_shipping', link: 'link', cash: 'payments' };
   const numOnly = (n) => round0(n).replace(/\s*MAD$/, '');
   function panelCss() {
     if (document.getElementById('kiwi-charges-panel-css')) return;
@@ -854,7 +887,7 @@
           <input class="kf-input" id="chg-l-${esc(r.id)}" data-c="label" maxlength="80" value="${esc(r.label)}" placeholder="${esc(c.cat[r.cat] || c.cat.other)}"></div>
         <div class="kf-group"><label class="kf-label" for="chg-a-${esc(r.id)}">${esc(c.amount)}</label>
           <input class="kf-input" id="chg-a-${esc(r.id)}" data-c="amount" inputmode="decimal" value="${r.amount == null ? '' : esc(r.amount)}" placeholder="0"></div>
-        <button type="button" class="chg-x" data-chg="remove" aria-label="${esc(c.removeAria(name))}" title="${esc(c.remove)}">${icon('trash-2', 18)}</button>
+        <button type="button" class="chg-x" data-chg="remove" aria-label="${esc(c.removeAria(name))}" title="${esc(c.remove)}">${icon('delete', 18)}</button>
         <div class="chg-sub">
           <div class="kf-group"><label class="kf-label" for="chg-f-${esc(r.id)}">${esc(c.every)}</label>
             <select class="kf-input" id="chg-f-${esc(r.id)}" data-c="freq">${['month', 'quarter', 'year'].map((f) => `<option value="${f}"${f === r.freq ? ' selected' : ''}>${esc(c.freq[f])}</option>`).join('')}</select></div>
@@ -866,33 +899,37 @@
     };
     const lab = labour(E.days.lastDays(today(), 30));
     const rateVal = (map, k) => (map[k] == null ? '' : String(map[k]).replace('.', lang() === 'en' ? '.' : ','));
-    const rateRow = (kind, key, label, val) => `<div class="chg-rate"><label for="chg-r-${kind}-${esc(key)}">${esc(label)}</label>
-      <input class="kf-input" id="chg-r-${kind}-${esc(key)}" data-rate="${kind}" data-key="${esc(key)}" inputmode="decimal" value="${esc(val)}" placeholder="0" aria-describedby="chg-comm-help"><span aria-hidden="true">%</span></div>`;
+    const rateRow = (kind, key, label, val) => `<div class="chg-rate"><span class="chg-tile">${icon(kind === 'methods' ? (PAY_ICON[key] || 'payments') : 'storefront', 17)}</span><label for="chg-r-${kind}-${esc(key)}">${esc(label)}</label>
+      <span class="chg-suf"><input class="kf-input" id="chg-r-${kind}-${esc(key)}" data-rate="${kind}" data-key="${esc(key)}" inputmode="decimal" value="${esc(val)}" placeholder="0" aria-describedby="chg-comm-help"><i aria-hidden="true">%</i></span></div>`;
+    const secHead = (ico, title, help, helpId) => `<div class="chg-sec-h"><span class="chg-tile">${icon(ico, 20)}</span><div><h4>${esc(title)}</h4>${help ? `<div class="kf-help"${helpId ? ` id="${helpId}"` : ''}>${esc(help)}</div>` : ''}</div></div>`;
     const body = `<div class="chg-ed" data-charges-editor>
-      <div class="chg-sec">
-        <h4>${esc(c.fixedT)}</h4>
-        <div class="kf-help">${esc(c.fixedHelp)}</div>
+      <div class="chg-sum" data-surface="inverse" aria-live="polite">
+        <span class="chg-sum-k">${esc(c.cardFixed)}</span>
+        <b class="chg-sum-v"><span data-chg-sum>0</span><small>${esc(c.panUnit)}</small></b>
+        <span class="chg-sum-s">${esc(c.panSub)}</span>
+      </div>
+      <section class="chg-sec">
+        ${secHead('receipt_long', c.fixedT, c.fixedHelp)}
         <div data-lines>${rows.length ? rows.map(lineHtml).join('') : `<div class="kf-help" data-nolines>${esc(c.noLines)}</div>`}</div>
-        <div class="chg-chips" role="group" aria-label="${esc(c.add)}">${CATS.map((k) => `<button data-activation=write type="button" class="chg-chip" data-chg="add" data-cat="${k}">${icon('add', 15)}${esc(c.cat[k])}</button>`).join('')}</div>
-        ${stopped ? `<div class="kf-help" style="margin-top:10px;">${esc(c.stoppedN(stopped))}</div>` : ''}
-      </div>
-      <div class="chg-sec">
-        <h4>${esc(c.staffT)}</h4>
+        <div class="chg-chips" role="group" aria-label="${esc(c.add)}">${CATS.map((k) => `<button data-activation=write type="button" class="chg-chip${k === 'other' ? ' other' : ''}" data-chg="add" data-cat="${k}">${icon(k === 'other' ? 'add' : CAT_ICON[k], 16)}${esc(c.cat[k])}</button>`).join('')}</div>
+        ${stopped ? `<div class="kf-help">${esc(c.stoppedN(stopped))}</div>` : ''}
+      </section>
+      <section class="chg-sec">
+        ${secHead('group', c.staffT, '')}
         <p class="chg-staff">${esc(lab ? c.staffFrom(cash(lab.baseMass), lab.salaried, lab.rated) : c.staffNone)}</p>
-        <div class="kf-group"><label class="kf-label" for="chg-social">${esc(c.social)}</label>
-          <input class="kf-input" id="chg-social" data-social inputmode="decimal" value="${esc(d.social.rate == null ? '' : rateVal({ r: d.social.rate }, 'r'))}" placeholder="21" style="max-width:120px;">
+        <div class="kf-group chg-social"><label class="kf-label" for="chg-social">${esc(c.social)}</label>
+          <span class="chg-suf"><input class="kf-input" id="chg-social" data-social inputmode="decimal" value="${esc(d.social.rate == null ? '' : rateVal({ r: d.social.rate }, 'r'))}" placeholder="21"><i aria-hidden="true">%</i></span>
           <div class="kf-help">${esc(c.socialHelp)}</div><div class="chg-err" data-err-social hidden></div></div>
-        <button type="button" class="chg-link" data-chg="team">${esc(c.staffOpen)}</button>
-      </div>
-      <div class="chg-sec">
-        <h4>${esc(c.commT)}</h4>
-        <div class="kf-help" id="chg-comm-help">${esc(c.commHelp)}</div>
+        <button type="button" class="chg-link" data-chg="team">${esc(c.staffOpen)}${icon('arrow_forward', 16)}</button>
+      </section>
+      <section class="chg-sec">
+        ${secHead('percent', c.commT, c.commHelp, 'chg-comm-help')}
         <div class="chg-sub-h">${esc(c.commMethods)}</div>
-        ${methods.map((m) => rateRow('methods', m, methodLabel(m), rateVal(d.commissions.methods, m))).join('')}
-        <div class="kf-help chg-cap" data-chg-cap>${esc(c.commCap)}</div>
-        ${channels.length ? `<div class="chg-sub-h">${esc(c.commChannels)}</div>${channels.map((ch) => rateRow('channels', ch, channelLabel(ch), rateVal(d.commissions.channels, ch))).join('')}` : ''}
+        <div class="chg-rates">${methods.map((m) => rateRow('methods', m, methodLabel(m), rateVal(d.commissions.methods, m))).join('')}</div>
+        <div class="kf-help chg-cap" data-chg-cap>${icon('info', 16)}<span>${esc(c.commCap)}</span></div>
+        ${channels.length ? `<div class="chg-sub-h">${esc(c.commChannels)}</div><div class="chg-rates">${channels.map((ch) => rateRow('channels', ch, channelLabel(ch), rateVal(d.commissions.channels, ch))).join('')}</div>` : ''}
         <div class="chg-err" data-err-rates hidden></div>
-      </div>
+      </section>
     </div>`;
     const foot = `<button class="kb ghost" type="button" data-dismiss>${esc(c.cancel)}</button><button data-activation=write class="kb atlas" type="button" data-chg="save">${esc(c.save)}</button>`;
     const dr = window.Kiwi.drawer({ title: c.drawerT, subtitle: c.drawerS, body, foot, width: 520 });
@@ -914,7 +951,22 @@
     };
     /* `fresh` : l'état vient d'être modifié après capture(), ne pas relire le
      * DOM d'avant par-dessus */
-    const redraw = (fresh) => { if (!fresh) capture(); host.innerHTML = rows.length ? rows.map((r) => lineHtml(Object.assign({}, r, { amount: r.amountRaw != null ? r.amountRaw : r.amount }))).join('') : `<div class="kf-help" data-nolines>${esc(c.noLines)}</div>`; };
+    /* le bandeau du haut suit la saisie : chaque ligne ramenée au mois */
+    const sumEl = root.querySelector('[data-chg-sum]');
+    const sum = () => {
+      if (!sumEl) return;
+      let t = 0;
+      host.querySelectorAll('[data-row]:not(.gone)').forEach((w) => {
+        const a = parseNum((w.querySelector('[data-c="amount"]') || {}).value);
+        const f = (w.querySelector('[data-c="freq"]') || {}).value || 'month';
+        if (a > 0 && a <= E.MAX_AMOUNT) t += a / (E.FREQ_MONTHS[f] || 1);
+      });
+      sumEl.textContent = numOnly(t);
+    };
+    host.addEventListener('input', sum);
+    host.addEventListener('change', sum);
+    const redraw = (fresh) => { if (!fresh) capture(); host.innerHTML = rows.length ? rows.map((r) => lineHtml(Object.assign({}, r, { amount: r.amountRaw != null ? r.amountRaw : r.amount }))).join('') : `<div class="kf-help" data-nolines>${esc(c.noLines)}</div>`; sum(); };
+    sum();
     root.addEventListener('click', (e) => {
       const b = e.target.closest && e.target.closest('[data-chg]');
       if (!b || !root.contains(b)) return;
