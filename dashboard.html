@@ -279,8 +279,8 @@
         <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M640-160v-280h160v280H640Zm-240 0v-640h160v640H400Zm-240 0v-440h160v440H160Z"/></svg>
         <span data-i18n="dash.sidebar.reports">Rapports</span>
       </a>
-      <!-- Dépenses · le registre du patron (assets/expenses/). Éteint pour tout
-           commerçant tant que l'opérateur n'a pas allumé `expenses` ; réservé
+      <!-- Dépenses · le registre du patron (assets/expenses/). Ouvert à tous
+           depuis le 30 nov. 2026 (un opérateur peut couper `expenses`) ; réservé
            au propriétaire, sur la page et au serveur. -->
       <a href="#" data-nav="expenses" data-feature="expenses">
         <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M200-200v-560 560Zm0 80q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v100h-80v-100H200v560h560v-100h80v100q0 33-23.5 56.5T760-120H200Zm320-160q-33 0-56.5-23.5T440-360v-240q0-33 23.5-56.5T520-680h280q33 0 56.5 23.5T880-600v240q0 33-23.5 56.5T800-280H520Zm280-80v-240H520v240h280Zm-117.5-77.5Q700-455 700-480t-17.5-42.5Q665-540 640-540t-42.5 17.5Q580-505 580-480t17.5 42.5Q615-420 640-420t42.5-17.5Z"/></svg>
@@ -1149,7 +1149,7 @@
 <script defer src="assets/channel-sales.js?v=11"></script>
 <!-- Operator feature flags · hides modules the operator toggled off for this
      merchant. Fail-safe: no backend ⇒ nothing changes. See ADMIN.md. -->
-<script defer src="assets/merchant-config.js?v=303"></script>
+<script defer src="assets/merchant-config.js?v=304"></script>
 <!-- Real logged-in identity · swaps the demo owner/business (Rachid · Café Atlas)
      for the account's own via /api/me. No-op for the local demo / staff / operator. -->
   <link rel="stylesheet" href="assets/entitlements.css?v=8">

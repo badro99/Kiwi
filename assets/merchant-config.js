@@ -155,10 +155,11 @@
 
   /* La boutique en ligne est un module payant, éteint tant qu'un opérateur
      n'a pas écrit commerce: true (comme Order Pro côté serveur). */
-  /* Dépenses (le registre du patron, assets/expenses/) : pareil, éteint tant
-     qu'un opérateur n'a pas écrit expenses: true pour ce commerçant. */
+  /* Dépenses (le registre du patron, assets/expenses/) : ouvert à tous les
+     propriétaires depuis le 30 nov. 2026 ; seul un opérateur qui écrit
+     expenses: false le coupe pour un commerçant. */
   function optInOff(key) {
-    if (key === 'expenses') return !(cfg.features && cfg.features.expenses === true);
+    if (key === 'expenses') return !!(cfg.features && cfg.features.expenses === false);
     if (key === 'courseMenu') return !(cfg.features && cfg.features.courseMenu === true);   /* service par plats, God mode, éteint par défaut */
     return key === 'weborders' && !(cfg.features && cfg.features.commerce === true);
   }

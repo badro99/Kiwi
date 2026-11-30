@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-/* Dépenses · l'interrupteur. Le module `expenses` est éteint pour tout le
- * monde tant qu'un opérateur n'a pas écrit features.expenses === true pour ce
- * commerçant (Pasta Corner d'abord, 17 nov. 2026). Une clé absente veut dire
- * ÉTEINT, contrairement aux modules historiques : sinon chaque ancien
- * commerçant le verrait apparaître sans l'avoir demandé.
+/* Dépenses · l'interrupteur. Le module `expenses` a d'abord été éteint pour
+ * tout le monde (Pasta Corner seul, 17 nov. 2026) ; depuis le 30 nov. 2026 il
+ * est ouvert à tous les propriétaires (le patron l'a demandé) : une clé absente
+ * veut dire ALLUMÉ, et seul features.expenses === false, écrit par un
+ * opérateur, le coupe pour un commerçant. Toujours réservé au propriétaire.
  *
  * Tient : la règle dans assets/merchant-config.js (extraite telle que livrée),
  * l'entrée de la console (off:true dans chaque liste de métier), l'entrée du
@@ -38,12 +38,12 @@ const ok = (name) => { n++; console.log('✓ ' + name); };
     grab(SRC, 'function featureOff('),
     'return featureOff;',
   ].join('\n'))({ features });
-  assert.equal(make({})('expenses'), true, 'absent = off');
-  assert.equal(make({ expenses: 'true' })('expenses'), true, 'only the boolean true turns it on');
-  assert.equal(make({ expenses: false })('expenses'), true);
-  assert.equal(make({ expenses: true })('expenses'), false, 'operator switched it on');
+  assert.equal(make({})('expenses'), false, 'absent = on for every merchant');
+  assert.equal(make({ expenses: true })('expenses'), false);
+  assert.equal(make({ expenses: 'false' })('expenses'), false, 'only the boolean false turns it off');
+  assert.equal(make({ expenses: false })('expenses'), true, 'operator switched it off');
   assert.equal(make({})('transactions'), false, 'historic modules keep absent = on');
-  ok('expenses is off unless features.expenses === true; other modules unchanged');
+  ok('expenses is on unless features.expenses === false; other modules unchanged');
 }
 
 /* La console opérateur. */
@@ -53,10 +53,10 @@ const ok = (name) => { n++; console.log('✓ ' + name); };
   const types = [...optin.matchAll(/^\s{4}([a-z_]+): \[/gm)].map((m) => m[1]);
   const missing = types.filter((t) => {
     const list = optin.slice(optin.indexOf(t + ': ['), optin.indexOf('\n    ],', optin.indexOf(t + ': [')));   // la fin de la liste, pas un « onFor:['maison'], » à l'intérieur
-    return !/key:'expenses', label:'Dépenses[^']*', off:true/.test(list);
+    return !/key:'expenses', label:'Dépenses[^']*',\s*\n?\s*hint:'Allumé par défaut/.test(list);
   });
   assert.ok(types.length >= 2 && missing.length === 0, 'opt-in entry missing for ' + missing.join(',') + ' of ' + types.join(','));
-  ok('console: a "Dépenses" switch, off by default, for every business type (' + types.join(', ') + ')');
+  ok('console: a "Dépenses" switch, on by default, for every business type (' + types.join(', ') + ')');
 }
 
 /* Le tableau de bord. */
