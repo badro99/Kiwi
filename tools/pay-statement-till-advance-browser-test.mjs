@@ -43,7 +43,7 @@ const page = `<!doctype html><html lang="fr"><head><meta charset="utf-8"></head>
   };
   window.archive = {
     forPeriod: async () => ({ advances: { 'mem-aya': 5000 }, statements: [],
-      tillAdvances: { 'mem-saad': { cents: 40000, count: 2, lines: [] }, 'mem-aya': { cents: 12000, count: 1, lines: [] }, 'name:karim': { cents: 25000, count: 2, lines: [] } } }),
+      tillAdvances: { 'mem-saad': { cents: 40000, count: 2, lines: [{ at: Date.UTC(2026, 10, 3, 10), amountCents: 15000, reason: 'Avance' }, { at: Date.UTC(2026, 10, 17, 10), amountCents: 25000, reason: 'Transport' }] }, 'mem-aya': { cents: 12000, count: 1, lines: [] }, 'name:karim': { cents: 25000, count: 2, lines: [] } } }),
     saveAdvances: async () => ({ ok: true }), issue: async () => ({ ok: true }),
   };
 </script>
@@ -88,6 +88,31 @@ await T.run('paie · l’avance de la caisse est proposée en déduction', async
   assert.equal(await value('mem-k'), '0', 'a name typed at the till is never filled in on its own');
   await p.click('[data-pay-till="mem-k"] button');
   assert.equal(await value('mem-k'), '250.00', 'the owner takes it with one tap');
+  assert.deepEqual(errors, []);
+});
+
+await T.run('paie · les lignes de la caisse se lisent au toucher, et l’écart avec l’avance enregistrée est nommé', async (t) => {
+  const ctx = await browser.createBrowserContext();
+  t.defer(() => ctx.close());
+  const p = t.watch(await ctx.newPage());
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle0' });
+  await p.waitForFunction(() => window.ready);
+  await p.evaluate(() => { localStorage.clear(); window.openIt(); });
+  await p.waitForSelector('[data-pay-till="mem-saad"]');
+  assert.equal(await p.$eval('[data-pay-till="mem-saad"]', (n) => n.hasAttribute('title')), false, 'no hover-only tooltip');
+  const shown = () => p.$$eval('[data-pay-till="mem-saad"] [data-pay-till-line]', (l) => Array.from(l).filter((x) => x.checkVisibility()).map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+  assert.deepEqual(await shown(), [], 'folded at first');
+  await p.click('[data-pay-till="mem-saad"] summary');
+  const lines = await shown();
+  assert.equal(lines.length, 2, 'a tap shows both till lines');
+  assert.match(lines[0], /3 nov\..*150\.00 MAD.*Avance/);
+  assert.match(lines[1], /17 nov\..*250\.00 MAD.*Transport/);
+  assert.match(await p.$eval('[data-pay-till="mem-aya"]', (n) => n.textContent), /Écart avec la caisse : 70\.00 MAD/, 'saved 50, till 120: the gap is named');
+  assert.doesNotMatch(await p.$eval('[data-pay-till="mem-saad"]', (n) => n.textContent), /Écart/, 'nothing saved yet: an offer, not a gap');
+  await p.click('[data-pay-till="mem-aya"] button');
+  assert.doesNotMatch(await p.$eval('[data-pay-till="mem-aya"]', (n) => n.textContent), /Écart/, 'taking the till amount clears the gap');
   assert.deepEqual(errors, []);
 });
 
