@@ -14,9 +14,8 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pick = (o) => (o && (o[lang()] != null ? o[lang()] : o.fr)) || '';
 
-  /* Account owner (demo). A real build would hydrate these from the session. */
+  /* The demo's owner, shown only outside a real session (isReal below reads the session). */
   const OWNER = { name: 'Rachid Benhima', initials: 'RB', email: 'rachid@cafeatlas.ma', phone: '+212 6 61 24 88 03' };
-  const PLAN = { name: 'Kiwi Pro', price: '399 MAD', cycle: pick({ fr: '/mois', en: '/mo', ar: '/شهر' }) };
 
   /* ── one-time styles (token-based → light/dark correct) ─────────────────── */
   (function injectCss() {
@@ -90,7 +89,7 @@
       .acc-biz-logo img { width:100%; height:100%; object-fit:contain; background:#fff; }
       .acc-biz-name { font-size:15.5px; font-weight:600; letter-spacing:-0.01em; }
       .acc-biz-meta { font-size:12px; color:var(--n-500); margin-top:2px; }
-      .acc-biz-badge { font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; background:var(--atlas); color:#fff; letter-spacing:0.06em; }
+      .acc-biz-badge { font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; background:var(--atlas); color:#fff; letter-spacing:0.06em; white-space:nowrap; }
       .acc-stat-row { display:flex; gap:10px; margin:15px 0; flex-wrap:wrap; }
       .acc-stat { flex:1; min-width:120px; background:var(--paper-soft); border-radius:12px; padding:11px 14px; }
       .acc-stat .v { font-size:18px; font-weight:600; font-family:var(--mono); letter-spacing:-0.02em; color:var(--ink); }
@@ -147,7 +146,7 @@
       
       .acc-hero-card { border:1px solid var(--n-200); border-radius:18px; padding:22px 24px; background:var(--surface); margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; }
       .acc-hero-left { display:flex; align-items:center; gap:16px; }
-      .acc-hero-avatar { width:52px; height:52px; border-radius:16px; background:linear-gradient(135deg,#0C6B4E,#04241A); color:var(--mint); font-weight:700; font-size:19px; display:grid; place-items:center; box-shadow:0 8px 24px -8px rgba(0,255,174,0.35); flex-shrink:0; }
+      .acc-hero-avatar { width:52px; height:52px; border-radius:16px; background:linear-gradient(135deg,#0C6B4E,#04241A); color:#7DF2B0; /* brand mint: the skins remap --mint to atlas, green on green */ font-weight:700; font-size:19px; display:grid; place-items:center; box-shadow:0 8px 24px -8px rgba(0,255,174,0.35); flex-shrink:0; }
       .acc-hero-biz { font-size:19px; font-weight:700; color:var(--ink); letter-spacing:-0.02em; }
       .acc-hero-meta { font-size:12.5px; color:var(--n-500); margin-top:3px; display:flex; align-items:center; gap:8px; }
       
@@ -221,10 +220,8 @@
         const pv = window.KiwiPlatform.pairedVenue();
         if (window.KiwiPlatform.isPaired() && pv?.merchant) return pv;
       }
-      const P = window.KiwiCaissePairing;
-      const pv = P?.pairedVenue?.();
-      if (P?.isPaired?.() && pv?.merchant) return pv;
     } catch (_) {}
+    /* Without the platform kernel: the till pairing's own record (KiwiCaissePairing reads these same two keys). */
     try {
       if (localStorage.getItem('kiwiPaired') !== '1') return null;
       const pv = JSON.parse(localStorage.getItem('kiwiPairedVenue') || 'null');
@@ -249,17 +246,19 @@
 
   /* ── Subscription ladder (mirrors the 4-tier model) ── */
   const PLAN_LADDER = ['basic', 'plus', 'pro', 'ultra', 'ultimate'];
-  const PLAN_INFO = {
-    basic: { name: 'Kiwi Basic', price: '150 MAD' },
-    plus: { name: 'Kiwi Plus', price: '300 MAD' },
-    pro: { name: 'Kiwi Pro', price: '399 MAD' },
-    ultra: { name: 'Kiwi Ultra', price: '1 499 MAD' },
-    ultimate: { name: 'Kiwi Ultimate', price: '·' },
+  /* Names and prices come from the plan catalogue (assets/plan-catalog.js), which
+     tools/plan-catalog-test.mjs keeps equal to the landing and to what Kiwi bills. */
+  const planInfo = (id) => {
+    const cat = window.KiwiPlanCatalog, tier = (cat && (cat[lang()] || cat.fr) || {}).tiers?.[id];
+    if (tier) return { name: 'Kiwi ' + tier.name, price: tier.price };
+    return PLAN_LADDER.includes(id) ? { name: 'Kiwi ' + id.charAt(0).toUpperCase() + id.slice(1), price: '' } : null;
   };
   const curPlan = () => getSet('plan', 'pro');
   /* The plan the server holds (KiwiVenue.getPlan reads KiwiConfig), never a local setting.
    Its actions (password, change, cancel) live in assets/account-actions.js. */
   const realPlan = () => { const raw = String(window.KiwiVenue?.getPlan?.() || '').toLowerCase(); return PLAN_LADDER.find((id) => raw.includes(id)) || ''; };
+  /* A real account shows the server's plan or none, never the device's demo choice. */
+  const activePlan = () => isReal() ? realPlan() : curPlan();
 
   /* ── Businesses (multi-établissement). Defaults + per-field localStorage
    *    overrides (kiwiSet:biz:<id>:<field>) + user-added extras (kiwiBizExtra). ── */
@@ -669,8 +668,8 @@
       planMeta: pick({ fr: 'Facturé mensuellement · sans engagement', en: 'Billed monthly · no commitment', ar: 'فوترة شهرية · دون التزام' }),
       perMo: pick({ fr: '/mois', en: '/mo', ar: '/شهر' }),
     };
-    const plan = PLAN_INFO[curPlan()] || PLAN_INFO.pro;
-    const planPrice = curPlan() === 'ultimate' ? pick({ fr: 'Sur devis', en: 'Custom', ar: 'حسب الطلب' }) : plan.price;
+    const plan = planInfo(curPlan()) || planInfo('pro');
+    const planPrice = plan.price;
     const isBasic = curPlan() === 'basic';
     const row = (k, v, raw) => `<div class="acc-row"><span>${esc(k)}</span>${raw || `<b>${v}</b>`}</div>`;
     const bizCard = (b) => {
@@ -712,9 +711,9 @@
     };
     const biz = allBiz();
     const subscriptionBlock = document.documentElement.classList.contains('kiwi-native')
-      ? `<div class="acc-card span2"><div class="acc-eyebrow">Kiwi Pro</div><p>${esc(pick({fr:'Votre espace de travail Kiwi.', en:'Your Kiwi workspace.', ar:'مساحة عملك في Kiwi.'}))}</p></div>`
+      ? `<div class="acc-card span2"><div class="acc-eyebrow">${esc(planInfo(realPlan())?.name || 'Kiwi')}</div><p>${esc(pick({fr:'Votre espace de travail Kiwi.', en:'Your Kiwi workspace.', ar:'مساحة عملك في Kiwi.'}))}</p></div>`
       : isReal()
-      ? `<div class="acc-card span2"><div class="acc-eyebrow">${esc(T.subscription)}</div><div class="acc-row"><span>${esc(T.curPlanLabel)}</span><b>${esc(realPlan() ? PLAN_INFO[realPlan()].name : '·')}</b></div>
+      ? `<div class="acc-card span2"><div class="acc-eyebrow">${esc(T.subscription)}</div><div class="acc-row"><span>${esc(T.curPlanLabel)}</span><b>${esc(planInfo(realPlan())?.name || '·')}</b></div>
           <div class="acc-plan-btns"><button class="acc-cta ghost" data-action="upgrade-pro">${esc(pick({ fr: 'Changer de formule', en: 'Change plan', ar: 'تغيير الباقة' }))}</button><button class="acc-danger" data-action="account-plan-cancel">${esc(T.cancel)}</button></div></div>`
       : `<div class="acc-plan">
           <div>
@@ -970,9 +969,9 @@
 
     const venueBiz = window.KiwiVenue?.isCustom?.()
       ? ((window.KiwiVenue.getCurrentVenueData?.() || {}).fullDisplay || "") : "";
-    const biz = venueBiz || meVal("business") || (pairedVenue() && pairedVenue().name) || "Amira Boutique";
-    const planKey = curPlan() || "pro";
-    const plan = PLAN_INFO[planKey] || PLAN;
+    const demoBiz = isReal() ? "" : ((window.KiwiVenue?.getCurrentVenueData?.() || {}).fullDisplay || "Amira Boutique");
+    const biz = venueBiz || meVal("business") || (pairedVenue() && pairedVenue().name) || demoBiz || ownerName() || meVal("email");
+    const plan = planInfo(activePlan());
 
 
     // ── Données réelles — lues dans les magasins qui existent VRAIMENT.
@@ -1104,7 +1103,7 @@
     };
 
     const T = {
-      title: document.documentElement.classList.contains('kiwi-native') ? pick({ fr: 'Mon Kiwi', en: 'My Kiwi', ar: 'Kiwi الخاص بي' }) : "My Kiwi",
+      title: pick({ fr: 'Mon Kiwi', en: 'My Kiwi', ar: 'Kiwi الخاص بي' }),
       sub: pick({
         fr: `Compte & exploitation · ${biz}`,
         en: `Account & operations · ${biz}`,
@@ -1255,7 +1254,7 @@
             <div>
               <div class="acc-hero-biz">${esc(biz)}</div>
               <div class="acc-hero-meta">
-                <span class="acc-biz-badge">${esc(plan.name.toUpperCase())}</span>
+                ${plan ? `<span class="acc-biz-badge">${esc(plan.name.toUpperCase())}</span>` : ""}
                 <span>${esc(T.accountStatus)}</span>
               </div>
             </div>

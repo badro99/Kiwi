@@ -4,8 +4,8 @@
     "sha": "4d8636957a5ac7bb"
   },
   "assets/account.js": {
-    "v": "34",
-    "sha": "4ec8aca8a8d9aed0"
+    "v": "36",
+    "sha": "45cc8f676e79e7ff"
   },
   "assets/accounting.js": {
     "v": "5",
@@ -1792,8 +1792,8 @@
     "sha": "0381ad36024a0270"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "431",
-    "sha": "27ce733205048dbb"
+    "v": "433",
+    "sha": "a8ed76f65d64dd9d"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

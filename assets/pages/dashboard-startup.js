@@ -73,7 +73,7 @@
     'assets/production-action-guard.js?v=9',
     'assets/staff-roles.js?v=4',
     'assets/help-centre.js?v=7',
-    'assets/account.js?v=34',
+    'assets/account.js?v=36',
     'assets/account-actions.js?v=3',
     'assets/data-export.js?v=1',
     'assets/booking-share.js?v=4',
