@@ -715,7 +715,7 @@ handlers['menu-publish'] = () => {
     { url: 'assets/pages-pro/credit-book.js?v=5', handlers: ["nav-credit", "credit-refresh", "credit-tab", "credit-sort", "credit-lang", "credit-wa", "credit-open", "credit-seed", "credit-row-add", "credit-row-del", "credit-save", "credit-limit-save", "credit-ledger", "credit-term-save"] },
     { url: 'assets/pages-pro/cheques.js?v=5', handlers: ["nav-cheques", "chq-filter", "chq-party", "chq-open", "chq-move", "chq-edit", "chq-new", "chq-slip", "chq-csv", "chq-reprint"] },
     { url: 'assets/pages-pro/staff-permissions.js?v=13', dependencies: ['assets/permissions-catalog.js?v=6'], handlers: ["nav-permissions", "pm-refresh", "pm-tab", "pm-expand", "pm-open", "pm-toggle", "pm-revert", "pm-save", "pm-copy", "pm-ptoggle", "pm-preset-save", "pm-preset-reset", "pm-limit-save", "pm-filter", "pm-activate", "pm-deactivate", "pm-legacy-import", "pm-legacy-dismiss", "pm-review-open", "pm-review", "pm-undo", "pm-owner-remove"] },
-    { url: 'assets/pages-pro/restaurant-stations.js?v=2', handlers: ["nav-menu", "nav-kds", "menu-stations-manage", "menu-station-create", "menu-cat-add", "menu-cat-edit", "menu-opt-add", "menu-promote", "menu-add", "menu-schedule", "menu-publish", "kds-bump", "kds-recall", "kds-86", "kds-fullscreen", "kds-reassign", "kds-print-summary"] },
+    { url: 'assets/pages-pro/restaurant-stations.js?v=3', handlers: ["nav-menu", "nav-kds", "menu-stations-manage", "menu-station-create", "menu-cat-add", "menu-cat-edit", "menu-opt-add", "menu-promote", "menu-add", "menu-schedule", "menu-publish", "kds-bump", "kds-recall", "kds-86", "kds-fullscreen", "kds-reassign", "kds-print-summary"] },
   ];
   LAZY_SECTIONS.forEach(entry => {
     let loading;

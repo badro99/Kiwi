@@ -49,6 +49,10 @@
     tillNewcomers: { dependencies: [], scripts: ['assets/till-newcomers.js?v=3'] },
     /* « G » puis une lettre, et la section « Aller à » de l'aide « ? ». */
     goto: { dependencies: [], scripts: ['assets/shortcuts-goto.js?v=3'] },
+    /* Cuisine › la vraie file en lecture seule pour un vrai restaurant (la démo garde son tableau). */
+    /* Réservations › acompte reçu et confirmation WhatsApp : attend la page et ne touche à rien avant. */
+    reservationsDeposit: { dependencies: [], scripts: ['assets/reservations-deposit.js?v=6'] },
+    kitchenLive: { dependencies: [], scripts: ['assets/kitchen-live.js?v=2'] },
   });
   const pending = new Map(), scripts = new Map(), ready = new Set();
   function script(url, module) {
@@ -84,7 +88,7 @@
      first waits for it, then plays again (lock-till.js takes it from there,
      or leaves the plain link on the demo). */
   if (document.querySelector?.('.kiwi-lock-caisse')) load('lock').catch(() => {});
-  window.addEventListener('load', () => { load('tillNewcomers').catch(() => {}); load('goto').catch(() => {}); }, { once: true });
+  window.addEventListener('load', () => { load('tillNewcomers').catch(() => {}); load('goto').catch(() => {}); load('kitchenLive').catch(() => {}); load('reservationsDeposit').catch(() => {}); }, { once: true });
   window.addEventListener('click', event => {
     if (ready.has('lock')) return;
     const a = event.target.closest?.('.kiwi-lock-caisse');

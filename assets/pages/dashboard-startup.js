@@ -20,7 +20,7 @@
   }
   const scripts = [
     'assets/pages-pro-office.js?v=36',
-    'assets/pages-pro.js?v=2266',
+    'assets/pages-pro.js?v=2267',
     'assets/pages-pro-boutique.js?v=79',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',

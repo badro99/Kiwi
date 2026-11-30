@@ -1144,6 +1144,7 @@
   }
 
   handlers['nav-kds'] = () => {
+    const live = handlers['kds-live'] && handlers['kds-live'](); if (live) return live;   /* vrai restaurant : la vraie file (kitchen-live.js) */
     const lang = (window.KiwiI18n && KiwiI18n.getLang && KiwiI18n.getLang()) || 'fr';
     const T = KDS_T[lang] || KDS_T.fr;
 
