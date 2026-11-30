@@ -19,13 +19,14 @@ function sheet(lang) {
   let body = '';
   createOptimiser({
     esc: (s) => String(s), handlers, memberFullName: () => 'Lina TEST', render() {}, saveCustomTeams() {}, toast() {},
-    modal: (o) => { body = o.body; return { el: { addEventListener() {} }, close() {} }; },
+    modal: (o) => { body = o.body; return { el: { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] }, close() {} }; },
     planningContext: () => ({ period: { days: ['2026-12-01', '2026-12-06'] }, planning: {}, shifts: {}, members: [{ id: 'm1' }], key: 'k' }),
     planningCopy: () => ({}), planningHolidaysByDay: () => ({}), planningHoursKey: () => 'h',
     t: () => ({ cancel: 'Annuler' }), trLang: () => lang,
   });
   handlers['kt-plan-optimize']();
-  return body;
+  /* What a reader sees: the ISO day stays only as a data-* key on the day section. */
+  return body.replace(/<[^>]*>/g, ' ');
 }
 
 const fr = sheet('fr');
