@@ -3,9 +3,13 @@
     "v": "3",
     "sha": "4d8636957a5ac7bb"
   },
+  "assets/account-plan.js": {
+    "v": "1",
+    "sha": "438b7c799bd3a84c"
+  },
   "assets/account.js": {
-    "v": "37",
-    "sha": "45cc8f676e79e7ff"
+    "v": "38",
+    "sha": "2127387ebdb4b5de"
   },
   "assets/accounting.js": {
     "v": "5",
@@ -1064,8 +1068,8 @@
     "sha": "31e7ad6dc99f9d6e"
   },
   "assets/interactive/handlers.js": {
-    "v": "23",
-    "sha": "065aaf27c533132d"
+    "v": "24",
+    "sha": "322905bd857adcad"
   },
   "assets/interactive/helpers.js": {
     "v": "3",
@@ -1564,8 +1568,8 @@
     "sha": "723108537bee278a"
   },
   "assets/merchant-config.js": {
-    "v": "304",
-    "sha": "01754e386f97cdc6"
+    "v": "306",
+    "sha": "83cf5ccfc9d70803"
   },
   "assets/merchant-health.css": {
     "v": "4",
@@ -1836,8 +1840,8 @@
     "sha": "d7a64e045e0a7a73"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "456",
-    "sha": "8b915f1320924220"
+    "v": "457",
+    "sha": "471355a6501c36ba"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

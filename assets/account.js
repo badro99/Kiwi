@@ -712,6 +712,8 @@
     const biz = allBiz();
     const subscriptionBlock = document.documentElement.classList.contains('kiwi-native')
       ? `<div class="acc-card span2"><div class="acc-eyebrow">${esc(planInfo(realPlan())?.name || 'Kiwi')}</div><p>${esc(pick({fr:'Votre espace de travail Kiwi.', en:'Your Kiwi workspace.', ar:'مساحة عملك في Kiwi.'}))}</p></div>`
+      : isReal() && Kiwi.accountPlan
+      ? Kiwi.accountPlan.card({ lang: lang(), esc, planName: planInfo(realPlan())?.name, tierPrice: planInfo(realPlan())?.price, acts: `<button class="acc-cta ghost" data-action="upgrade-pro">${esc(pick({ fr: 'Changer de formule', en: 'Change plan', ar: 'تغيير الباقة' }))}</button><button class="acc-cta ghost" data-action="account-billing">${esc(T.billing)}</button><button class="acc-danger" data-action="account-plan-cancel">${esc(T.cancel)}</button>` })
       : isReal()
       ? `<div class="acc-card span2"><div class="acc-eyebrow">${esc(T.subscription)}</div><div class="acc-row"><span>${esc(T.curPlanLabel)}</span><b>${esc(planInfo(realPlan())?.name || '·')}</b></div>
           <div class="acc-plan-btns"><button class="acc-cta ghost" data-action="upgrade-pro">${esc(pick({ fr: 'Changer de formule', en: 'Change plan', ar: 'تغيير الباقة' }))}</button><button class="acc-danger" data-action="account-plan-cancel">${esc(T.cancel)}</button></div></div>`
@@ -1287,6 +1289,8 @@
             <div class="sub">${esc(T.kpiVolumeSub)}</div>
           </div>
         </div>
+
+        ${isReal() && Kiwi.accountPlan ? Kiwi.accountPlan.schedule({ lang: lang(), esc, tierPrice: plan && plan.price }) : ''}
 
         <!-- ═══ REAL MODULES STATUS ═══ -->
         <div class="acc-section-head">

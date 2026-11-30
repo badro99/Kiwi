@@ -38,6 +38,7 @@ import { publishStaffCredentials, accountOwnerRole, codesToRedo } from './_staff
 import { sessionTierAtLeast } from '../auth/_session-tier.js';
 import { codeHolds } from './_permissions.js';
 import { Countries, merchantCountry } from './_country.js';   // pays d'exploitation (owner, 24/11/2026)
+import { subscriptionContract } from './_subscription-contract.js';
 
 /* ── Ce qu'un établissement TOUT NEUF reçoit ────────────────────────────────
  * Quatre modules qui ne servent qu'à une partie des clients : un snack de quartier
@@ -373,7 +374,9 @@ export async function onRequestGet(context) {
    * Africa/Casablanca, flagged as defaults. Additive: no existing field moves. */
   /* Le pays d'exploitation : devise, TVA/IVA, identifiant fiscal (assets/country-catalog.js). Maroc par défaut. */
   const country = await merchantCountry(env, merchant);
-  return json({ features, pins, pinGateConfigured, type, plan, pollMode: mayReadPins ? await pollMode(env, merchant) : "live", planExplicit, suspended, timezone, businessCutoff,
+  /* Le contrat d'abonnement (cycle, échéance, prix convenu) : au propriétaire seulement, jamais à une caisse (_subscription-contract.js). */
+  const contract = merchant && ((sessionMerchant && merchant === sessionMerchant) || ownsRequested || operator) ? await subscriptionContract(env, merchant) : null;
+  return json({ features, pins, pinGateConfigured, type, plan, contract, pollMode: mayReadPins ? await pollMode(env, merchant) : "live", planExplicit, suspended, timezone, businessCutoff,
     country, countryProfile: Countries.profile(country),
     businessDay: {
       cutoff: businessCutoff === null ? DEFAULT_CUTOFF : businessCutoff,

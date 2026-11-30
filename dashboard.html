@@ -246,8 +246,9 @@
           <span class="badge"><i></i><span data-i18n="dash.sidebar.inService">EN SERVICE</span></span>
           <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8a9187" stroke-width="2"><path d="M7 10l5 5 5-5"/></svg>
         </div>
-        <div class="name" data-loc-name>Café Atlas · Maarif</div>
-        <div class="meta" data-loc-meta>2 autres emplacements · Casa / Marrakech</div>
+        <!-- Rempli par venues.js (démo) ou identity.js (vrai compte) : aucun commerce de démo écrit en dur, il s'affichait dans un vrai compte avant le premier script. -->
+        <div class="name" data-loc-name>·</div>
+        <div class="meta" data-loc-meta></div>
         <div class="loc-ultra" data-loc-ultra hidden>✦ Kiwi Ultra</div>
       </div>
       <div class="venue-dropdown" id="venue-dropdown" data-venue-dropdown role="group" aria-label="Établissements" data-i18n-attr="aria-label:dash.sidebar.venues"></div>
@@ -1074,7 +1075,7 @@
 <script src="assets/material-icons.js?v=8" defer></script>
 <script src="assets/plan-catalog.js?v=1" defer></script>
 <script src="assets/interactive/helpers.js?v=3" defer></script>
-<script src="assets/interactive/handlers.js?v=23" defer></script>
+<script src="assets/interactive/handlers.js?v=24" defer></script>
 <script src="assets/interactive.js?v=75" defer></script>
 <script src="assets/view-link.js?v=2" defer></script>
 <script src="assets/loyalty-product-links.js?v=15" defer></script>
@@ -1145,7 +1146,7 @@
 <script defer src="assets/channel-sales.js?v=11"></script>
 <!-- Operator feature flags · hides modules the operator toggled off for this
      merchant. Fail-safe: no backend ⇒ nothing changes. See ADMIN.md. -->
-<script defer src="assets/merchant-config.js?v=304"></script>
+<script defer src="assets/merchant-config.js?v=306"></script>
 <!-- Real logged-in identity · swaps the demo owner/business (Rachid · Café Atlas)
      for the account's own via /api/me. No-op for the local demo / staff / operator. -->
   <link rel="stylesheet" href="assets/entitlements.css?v=8">
@@ -1269,7 +1270,7 @@
 
 <script src="assets/clients-directory.js?v=65" defer fetchpriority="low"></script>
 <script src="assets/customer-retention.js?v=24" defer fetchpriority="low"></script>
-<script src="assets/pages/dashboard-startup.js?v=456" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=457" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1296,7 +1297,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=456"></script>
+<script src="assets/pages/dashboard-startup.js?v=457"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=22">
 <link rel="stylesheet" href="assets/help-centre.css?v=5">
 <script src="assets/pages/dashboard-loader.js?v=176" defer fetchpriority="low"></script>

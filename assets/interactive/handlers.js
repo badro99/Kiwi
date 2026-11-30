@@ -1889,7 +1889,7 @@
           ${p.id === current ? `<div class="kup-badge">${h(C.badgeCurrent)}</div>` : (p.id === reco ? `<div class="kup-badge">${h(C.badgeReco)}</div>` : '')}
           <div class="kup-name">${h(p.name)}</div>
           <div class="kup-price">${h(p.price)}${p.unit ? `<span>${h(p.unit)}</span>` : ''}</div>
-          <div class="kup-tagline">${h(p.tagline)}</div>
+          <div class="kup-tagline">${h(p.tagline)}</div>${realAcct && current && Kiwi.accountPlan ? Kiwi.accountPlan.compare(C, current, p.id, h, lang) : ''}
           <ul class="kup-feats">${p.feats.map((f) => `<li>${h(f)}</li>`).join('')}</ul>
           <button class="kup-cta"${p.id === current ? ' disabled' : ` data-action="upgrade-plan" data-arg="${p.id}"`}>${h(p.cta)}</button>
         </div>`;

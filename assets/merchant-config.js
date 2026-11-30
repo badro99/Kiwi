@@ -706,6 +706,8 @@
           ? String(data.plan).toLowerCase()
           : '';
         cfg.planExplicit = data.planExplicit === true;
+        /* Le contrat d'abonnement, propriétaire seulement (functions/api/_subscription-contract.js) ; lu par account-plan.js. */
+        cfg.contract = data.contract && typeof data.contract === 'object' ? data.contract : null;
         cfg.subscription = (data.subscription && typeof data.subscription === 'object')
           ? { state: String(data.subscription.state || 'active'), active: data.subscription.active !== false }
           : { state: 'active', active: true };

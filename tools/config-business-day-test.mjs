@@ -80,7 +80,9 @@ const LEGACY = ['features', 'pins', 'pinGateConfigured', 'type', 'plan', 'planEx
     'and `businessDay` carries the resolved 5 and Africa/Casablanca, flagged as defaults');
   /* `country` and `countryProfile` joined on 24 Nov 2026 (the country of operations,
  * functions/api/_country.js): a Spanish store's screens and tickets read them. */
-ok(Object.keys(a).sort().join() === [...LEGACY, 'businessDay', 'pollMode', 'country', 'countryProfile'].sort().join(), 'the answer holds exactly the existing fields plus `businessDay`, `pollMode` and the country of operations');
+  /* `contract` joined on 30 Nov 2026 (functions/api/_subscription-contract.js):
+   * the owner's subscription terms for « Mon Kiwi », null for anyone else. */
+ok(Object.keys(a).sort().join() === [...LEGACY, 'businessDay', 'pollMode', 'country', 'countryProfile', 'contract'].sort().join() && a.contract === null, 'the answer holds exactly the existing fields plus `businessDay`, `pollMode`, the country of operations and `contract` (null for an anonymous caller)');
   ok(a.features && typeof a.features === 'object' && Array.isArray(a.pins) && a.pinGateConfigured === false && a.type === '' && a.suspended === false
     && a.subscription.state === 'active' && a.subscription.active === true, 'the other fields keep the values they had');
 }
