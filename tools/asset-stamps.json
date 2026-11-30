@@ -927,6 +927,10 @@
     "v": "13",
     "sha": "4d4e008b2fa8fd19"
   },
+  "assets/hotel/rack-sheet.js": {
+    "v": "1",
+    "sha": "6fb78abac1b9fbf5"
+  },
   "assets/hotel/rate-actions.js": {
     "v": "6",
     "sha": "60f92ce20360e8ca"
@@ -1744,8 +1748,8 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "143",
-    "sha": "5d846ad1cc65ebd5"
+    "v": "144",
+    "sha": "14814dace0257a8b"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "399",
