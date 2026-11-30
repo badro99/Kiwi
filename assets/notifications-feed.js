@@ -18,6 +18,7 @@
       bookings: ['{n} nouvelle réservation', '{n} nouvelles réservations', 'Arrivées ces dernières 24 heures.'],
       voids: ['{n} vente annulée', '{n} ventes annulées', '{amount} au total, sur 24 heures.'],
       refunds: ['{n} remboursement', '{n} remboursements', '{amount} rendus, sur 24 heures.'],
+      contracts: ['{n} contrat à suivre', '{n} contrats à suivre', 'Le plus proche se termine dans {days} jours (CDD ou stage) : renouvelez ou préparez le départ.', 'Un contrat est terminé depuis {days} jours et la personne est encore dans l’équipe.', 'Le plus proche se termine aujourd’hui (CDD ou stage).'],
       open: 'Voir', since: 'il y a {t}', min: '{n} min', h: '{n} h',
     },
     en: {
@@ -27,6 +28,7 @@
       bookings: ['{n} new booking', '{n} new bookings', 'Received in the last 24 hours.'],
       voids: ['{n} sale cancelled', '{n} sales cancelled', '{amount} in total, over 24 hours.'],
       refunds: ['{n} refund', '{n} refunds', '{amount} returned, over 24 hours.'],
+      contracts: ['{n} contract to follow up', '{n} contracts to follow up', 'The nearest ends in {days} days (fixed-term or internship): renew it or plan the departure.', 'A contract ended {days} days ago and the person is still on the team.', 'The nearest ends today (fixed-term or internship).'],
       open: 'View', since: '{t} ago', min: '{n} min', h: '{n} h',
     },
     ar: {
@@ -36,10 +38,11 @@
       bookings: ['{n} حجز جديد', '{n} حجوزات جديدة', 'وصلت خلال آخر 24 ساعة.'],
       voids: ['{n} عملية بيع ملغاة', '{n} عمليات بيع ملغاة', 'المجموع {amount} خلال 24 ساعة.'],
       refunds: ['{n} استرجاع', '{n} استرجاعات', 'تم إرجاع {amount} خلال 24 ساعة.'],
+      contracts: ['{n} عقد للمتابعة', '{n} عقود للمتابعة', 'أقرب عقد ينتهي قريبا، الأيام المتبقية: {days} (عقد محدد المدة أو تدريب). جدّده أو حضّر المغادرة.', 'انتهى عقد، والأيام التي مرّت على نهايته: {days}، وما زال الشخص ضمن الفريق.', 'أقرب عقد ينتهي اليوم (عقد محدد المدة أو تدريب).'],
       open: 'عرض', since: 'منذ {t}', min: '{n} د', h: '{n} س',
     },
   };
-  const ICON = { 'print-failed': 'print', 'web-orders': 'shopping_bag', 'orders-pending': 'receipt_long', bookings: 'event_available', voids: 'block', refunds: 'undo' };
+  const ICON = { 'print-failed': 'print', 'web-orders': 'shopping_bag', 'orders-pending': 'receipt_long', bookings: 'event_available', voids: 'block', refunds: 'undo', contracts: 'assignment' };
   const lang = () => { try { return (window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr'; } catch (_) { return 'fr'; } };
   const S = () => T[lang()] || T.fr;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -56,7 +59,8 @@
     const w = S()[it.kind];
     if (!w) return '';
     const title = fill(it.n === 1 ? w[0] : w[1], { n: it.n });
-    const desc = fill(w[2], { amount: money(it.cents || 0) });
+    const dd = Number(it.days), row = it.kind === 'contracts' ? (dd < 0 ? w[3] : dd === 0 ? w[4] : w[2]) : w[2];
+    const desc = fill(row, { amount: money(it.cents || 0), days: Number.isFinite(dd) ? Math.abs(dd) : '' });
     const when = ago(it.at, now);
     const go = it.nav && it.nav.action ? `<button type="button" class="kb ghost" style="margin-top:10px;min-height:44px" data-action="${esc(it.nav.action)}" data-notif-go="${esc(it.kind)}">${esc(S().open)}</button>` : '';
     return `<div class="notif unread" data-notif-kind="${esc(it.kind)}"><div class="n-ico" aria-hidden="true">${icon(ICON[it.kind] || 'notifications')}</div>`

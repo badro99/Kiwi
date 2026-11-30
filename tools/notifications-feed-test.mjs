@@ -82,4 +82,36 @@ await ok('the drawer says it in three languages, with the right plural and the w
   }
 });
 
+await ok('fixed-term contracts: ending within 30 days or ended in the last 14, counted on the Moroccan day, never a name', async () => {
+  const { contractsDue } = await import('../functions/api/notifications.js');
+  const at = Date.parse('2026-11-30T23:30:00Z');
+  const doc = { removed: [{ id: 'gone' }], members: [
+    { id: 'a', firstName: 'Salma', contract: 'CDD', endDate: '2026-12-10' },
+    { id: 'b', firstName: 'Youssef', contract: 'Stage', endDate: '2026-12-01' },
+    { id: 'c', firstName: 'Imane', contract: 'CDD', endDate: '2027-02-01' },
+    { id: 'd', firstName: 'Karim', contract: 'CDI', endDate: '2026-12-02' },
+    { id: 'gone', firstName: 'Old', contract: 'CDD', endDate: '2026-12-03' },
+    { id: 'e', firstName: 'Del', contract: 'CDD', endDate: '2026-12-04', deleted: true },
+    { id: 'f', firstName: 'Nora', contract: 'Stage', endDate: 'not-a-date' },
+  ] };
+  const due = contractsDue(JSON.stringify(doc), at);
+  assert.deepEqual({ kind: due.kind, n: due.n, days: due.days, nav: due.nav.action }, { kind: 'contracts', n: 2, days: 1, nav: 'nav-equipe' });
+  assert.ok(!JSON.stringify(due).includes('Salma') && !JSON.stringify(due).includes('Youssef'), 'a count and a day, no name');
+  const ended = contractsDue({ members: [{ id: 'x', contract: 'CDD', endDate: '2026-11-25' }, { id: 'y', contract: 'CDD', endDate: '2026-11-01' }] }, at);
+  assert.equal(ended.n, 1); assert.equal(ended.days, -5, 'ended 5 days ago still counts, over 14 days does not');
+  assert.equal(contractsDue('{bad json', at), null); assert.equal(contractsDue(JSON.stringify({ members: [doc.members[2], doc.members[3]] }), at), null);
+  assert.equal(contractsDue({ members: [{ id: 'z', contract: 'CDD', endDate: '2026-11-30' }] }, Date.parse('2026-11-30T23:59:00Z')).days, 0, 'still today until midnight in Casablanca');
+});
+await ok('the drawer words a contract notice by its nearest day', () => {
+  for (const [lang, soon, ended, today] of [['fr', 'dans 12 jours', 'depuis 5 jours', 'aujourd’hui'], ['en', 'in 12 days', '5 days ago', 'today'], ['ar', 'الأيام المتبقية: 12', 'مرّت على نهايته: 5', 'اليوم']]) {
+    const window = { KiwiI18n: { getLang: () => lang } };
+    vm.runInNewContext(fs.readFileSync('assets/notifications-feed.js', 'utf8'), { window, document: { hidden: true, querySelector: () => null }, setInterval: () => 0, fetch: async () => ({ ok: false }) });
+    const F = window.KiwiNotifFeed;
+    assert.ok(F.itemHtml({ kind: 'contracts', n: 2, days: 12, nav: { action: 'nav-equipe' } }, now).includes(soon), lang + ' soon');
+    assert.ok(F.itemHtml({ kind: 'contracts', n: 1, days: -5 }, now).includes(ended), lang + ' ended');
+    assert.ok(F.itemHtml({ kind: 'contracts', n: 1, days: 0 }, now).includes(today), lang + ' today');
+    assert.ok(F.itemHtml({ kind: 'contracts', n: 2, days: 12, nav: { action: 'nav-equipe' } }, now).includes('data-action="nav-equipe"'));
+  }
+});
+
 console.log(`notifications-feed: ${n} passed`);

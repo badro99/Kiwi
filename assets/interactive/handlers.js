@@ -201,7 +201,7 @@
       const feedIn = () => {
         const go = () => { try { handlers['notif-feed-fill']?.(document.querySelector('.kiwi-drawer [data-notif-feed]')); } catch (_) {} };
         if (handlers['notif-feed-fill']) return go();
-        const sc = document.createElement('script'); sc.src = 'assets/notifications-feed.js?v=1'; sc.onload = go; document.head.appendChild(sc);
+        const sc = document.createElement('script'); sc.src = 'assets/notifications-feed.js?v=2'; sc.onload = go; document.head.appendChild(sc);
       };
       if (window.KiwiVenue?.isCustom?.() && zNotif) {
         drawer({ title: s.title, subtitle: '', body: '<div data-notif-feed></div>' + zNotif }); return feedIn();

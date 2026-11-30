@@ -309,7 +309,7 @@
   function notifFeedSoon() {
     setTimeout(function () {
       if (document.querySelector('script[data-notif-feed]')) return;   /* the feed itself stays quiet on the demo */
-      var sc = document.createElement('script'); sc.src = 'assets/notifications-feed.js?v=1'; sc.setAttribute('data-notif-feed', ''); document.head.appendChild(sc);
+      var sc = document.createElement('script'); sc.src = 'assets/notifications-feed.js?v=2'; sc.setAttribute('data-notif-feed', ''); document.head.appendChild(sc);
     }, 4000);
   }
   function start() {
