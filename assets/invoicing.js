@@ -69,7 +69,7 @@
       authError: 'Accès réservé au propriétaire du compte. Reconnectez-vous pour voir vos documents.',
       legacyBanner: '{n} factures enregistrées sur cet appareil', legacyOne: '1 facture enregistrée sur cet appareil',
       legacyHint: 'Importez-les sur votre compte : elles arrivent en brouillons à vérifier avant émission.', legacyImport: 'Importer',
-      legacyDone: '{n} factures importées en brouillons',
+      legacyDone: '{n} factures importées en brouillons', legacyKept: '{k} restent sur cet appareil : taux de TVA non accepté ou lignes à corriger',
       demoNote: 'Données de démonstration, enregistrées sur cet appareil seulement.',
       serverNote: 'Les numéros sont attribués par le serveur, sans trou ni doublon.',
       /* composer */
@@ -150,7 +150,7 @@
       authError: 'Access is reserved to the account owner. Sign in again to see your documents.',
       legacyBanner: '{n} invoices saved on this device', legacyOne: '1 invoice saved on this device',
       legacyHint: 'Import them into your account: they arrive as drafts to check before issuing.', legacyImport: 'Import',
-      legacyDone: '{n} invoices imported as drafts',
+      legacyDone: '{n} invoices imported as drafts', legacyKept: '{k} stay on this device: VAT rate not accepted or lines to fix',
       demoNote: 'Demo data, saved on this device only.',
       serverNote: 'Numbers are assigned by the server, with no gaps or duplicates.',
       editDraft: 'Edit draft', editQuote: 'Edit quote', newCredit: 'Credit note on invoice {n}',
@@ -227,7 +227,7 @@
       authError: 'الدخول محجوز لمالك الحساب. سجّل الدخول مجدداً لرؤية مستنداتك.',
       legacyBanner: '{n} فواتير محفوظة على هذا الجهاز', legacyOne: 'فاتورة واحدة محفوظة على هذا الجهاز',
       legacyHint: 'استوردها إلى حسابك: تصل كمسودات للمراجعة قبل الإصدار.', legacyImport: 'استيراد',
-      legacyDone: 'تم استيراد {n} فواتير كمسودات',
+      legacyDone: 'تم استيراد {n} فواتير كمسودات', legacyKept: '{k} بقيت على هذا الجهاز: نسبة الضريبة غير مقبولة أو سطور تحتاج إلى تصحيح',
       demoNote: 'بيانات تجريبية محفوظة على هذا الجهاز فقط.',
       serverNote: 'يمنح الخادم الأرقام دون ثغرات أو تكرار.',
       editDraft: 'تعديل المسودة', editQuote: 'تعديل عرض السعر', newCredit: 'إشعار دائن على الفاتورة {n}',
@@ -968,10 +968,11 @@
     const btn = overlay.querySelector('[data-inv-act="import-legacy"]'); if (btn) btn.disabled = true;
     try {
       const res = await post({action: 'import-legacy', docs});
-      const key = 'kiwi:invoices:v1:' + venueId();
-      const rest = legacyDocs().slice(500);
+      const key = 'kiwi:invoices:v1:' + venueId(), off = new Set((res.skipped || []).filter((s) => s && s.reason !== 'already-imported').map((s) => s.legacyRef || '#'));
+      // What the server set aside (VAT rate, lines) was never imported: it stays here, keyed as the server keys it.
+      const kept = docs.filter((d) => off.has('#' + String(d?.id ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, 40))), rest = kept.concat(legacyDocs().slice(500));
       if (rest.length) lsSet(key, JSON.stringify(rest)); else lsDel(key);
-      toast(tpl(t.legacyDone, {n: res.importedCount ?? (Array.isArray(res.imported) ? res.imported.length : res.imported) ?? docs.length}));
+      toast(tpl(t.legacyDone, {n: res.importedCount ?? (Array.isArray(res.imported) ? res.imported.length : res.imported) ?? docs.length}) + (kept.length ? ' · ' + tpl(t.legacyKept, {k: kept.length}) : ''));
       await refreshAll(); paintNotices();
     } catch (err) { toast(errText(err)); if (btn) btn.disabled = false; }
   }

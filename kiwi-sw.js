@@ -320,7 +320,7 @@ var SHELL = [
   '/assets/loyalty-product-links.js?v=15',
   '/assets/features.js?v=32',
   '/assets/invoicing.css?v=17',
-  '/assets/invoicing.js?v=67',
+  '/assets/invoicing.js?v=68',
   '/assets/order-qr.js?v=6',
   /* Ces deux-là sont estampillées ?v= dans dashboard.html. La chaîne doit être
      RIGOUREUSEMENT identique : c'est l'URL qui sert de clé de cache, et une
