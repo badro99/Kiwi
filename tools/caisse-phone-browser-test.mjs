@@ -159,6 +159,113 @@ await S.run('Plus on a phone: the cashier, then the tables as cards', async (t) 
   assert.match(await page.evaluate(() => document.body.innerText), new RegExp('Ouvrir la table ' + free));
 });
 
+await S.run('a phone held sideways: the till opens, the bill is a column', async (t) => {
+  const page = await openTill(t, { width: 844, height: 390, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+
+  t.step('the opening float could be confirmed (keypad keys fit a 390 screen)');
+  assert.equal(await page.evaluate(() => !document.querySelector('k-cash-count')?.isConnected || !document.querySelector('k-sheet[open]')), true, 'the opening sheet closed');
+
+  t.step('dishes show under one row of controls');
+  const tiles = await page.evaluate(() => [...document.querySelector('k-menu-grid').shadowRoot.querySelectorAll('.tile')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && b.top >= 0 && b.bottom <= innerHeight; }).length);
+  assert.ok(tiles >= 4, `at least four dishes in view (${tiles})`);
+
+  t.step('the bill bar sits beside the capsule, the bill opens as a column at the end');
+  const closed = await page.evaluate(() => ({ tab: document.querySelector('#kit-tabbar').getBoundingClientRect().toJSON(), rp: document.querySelector('.rightpanel').getBoundingClientRect().toJSON() }));
+  assert.ok(closed.tab.right <= closed.rp.left, 'capsule and bill bar share the bottom row');
+  await tapText(page, 'Harira');
+  await tapText(page, 'Addition|MAD', '#rp-peek');
+  const open = await page.evaluate(() => {
+    const rp = document.querySelector('.rightpanel').getBoundingClientRect();
+    const pri = document.querySelector('k-bill').shadowRoot.querySelector('#pri');
+    return { left: rp.left, width: rp.width, top: rp.top, pay: pri ? pri.getBoundingClientRect().width : 0, padEnd: parseFloat(getComputedStyle(document.querySelector('.main')).paddingInlineEnd) };
+  });
+  assert.ok(open.width <= 400 && open.left > 400 && open.top < 2, `the bill is an upright-phone column at the end (${Math.round(open.left)} + ${Math.round(open.width)})`);
+  assert.ok(open.pay > 250, `Encaisser keeps its width (${Math.round(open.pay)})`);
+  assert.ok(open.padEnd >= open.width - 1, 'the menu steps aside for the open bill');
+});
+
+await S.run('the boutique sideways: the picker’s Add in reach, the ticket a column', async (t) => {
+  const ctx = await browser.createBrowserContext();
+  t.defer(() => ctx.close());
+  const page = t.watch(await ctx.newPage());
+  await page.emulate({ viewport: { width: 844, height: 390, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, userAgent: UA });
+  await page.goto(base + '/kiwi-caisse.html?skin=2027', { waitUntil: 'networkidle2' });
+  await page.waitForFunction(() => window.KiwiPosDispatch && window.KiwiBoutiqueCatalog, { timeout: 20000 });
+  await page.evaluate(() => window.KiwiPosDispatch.unlockById('boutique'));
+  await page.waitForFunction(() => document.querySelector('.bq-card'), { timeout: 20000 });
+  await wait(800);
+
+  t.step('the size picker keeps « Ajouter au ticket » on screen');
+  await page.tap('.bq-card');
+  await page.waitForSelector('#bq-sheet-add', { visible: true });
+  await wait(500);
+  const add = await page.$eval('#bq-sheet-add', (e) => e.getBoundingClientRect().bottom);
+  assert.ok(add <= 390, `Add sits inside the screen (${Math.round(add)})`);
+  await page.tap('#bq-sheet-add');
+  await wait(800);
+
+  t.step('the ticket opens as a column at the end, its lines readable, Encaisser in view');
+  await page.evaluate(() => document.querySelector('.vx-root:not(.vx-ticket-open) .vx-peek')?.click());
+  await wait(800);
+  const tk = await page.evaluate(() => {
+    const box = document.querySelector('#bq-ticket').getBoundingClientRect();
+    const lines = document.querySelector('#bq-tk-lines').getBoundingClientRect();
+    const pay = [...document.querySelectorAll('#bq-ticket k-button')].pop().getBoundingClientRect();
+    return { left: box.left, lines: lines.height, pay: pay.bottom, mask: getComputedStyle(document.querySelector('#bq-tk-lines')).maskImage || getComputedStyle(document.querySelector('#bq-tk-lines')).webkitMaskImage };
+  });
+  assert.ok(tk.left > 400, `the ticket sits at the end (${Math.round(tk.left)})`);
+  assert.ok(tk.lines >= 90, `at least one line shows (${Math.round(tk.lines)} px)`);
+  assert.ok(tk.pay <= 390, `Encaisser is on screen (${Math.round(tk.pay)})`);
+  assert.match(tk.mask, /gradient/, 'the lines fade under the foot instead of being cut');
+});
+
+await S.run('native feel: press, pull a sheet down, flick the bill', async (t) => {
+  const page = await openTill(t, IPHONE);
+
+  t.step('a control answers the touch-down, and no :hover stays behind');
+  const feel = await page.evaluate(async () => {
+    const b = document.querySelector('#mlibre-toggle'), r = b.getBoundingClientRect();
+    b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', clientX: r.left + 4, clientY: r.top + 4 }));
+    await new Promise((res) => setTimeout(res, 150));
+    const scale = getComputedStyle(b).scale;
+    b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }));
+    return { scale, overscroll: getComputedStyle(document.documentElement).overscrollBehaviorY };
+  });
+  assert.equal(feel.scale, '0.97', 'pressed controls scale down');
+  assert.equal(feel.overscroll, 'none', 'no pull-to-refresh over the till');
+
+  t.step('the bill bar flicked up opens the bill, flicked down closes it');
+  await tapText(page, 'Harira');
+  const flick = async (dy) => {
+    const b = await page.$eval('#rp-peek', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.touchscreen.touchStart(b.x, b.y);
+    for (let i = 1; i <= 6; i++) { await page.touchscreen.touchMove(b.x, b.y + (dy * i) / 6); await wait(16); }
+    await page.touchscreen.touchEnd();
+    await wait(600);
+    return page.evaluate(() => document.body.classList.contains('ticket-open'));
+  };
+  assert.equal(await flick(-120), true, 'flick up opens');
+  assert.equal(await flick(160), false, 'flick down closes');
+
+  t.step('a dialog pulled down by its top closes; a nudge springs back');
+  await tapText(page, 'Plus|More', '[data-id]');
+  await page.waitForFunction(() => document.querySelector('k-sheet[open]'));
+  await tapText(page, "Entrée ou sortie d'espèces");
+  await wait(600);
+  const veil = await page.evaluate(() => !!document.querySelector('.modal-veil.is-open .modal'));
+  assert.ok(veil, 'a dialog is open');
+  const pull = async (dist) => {
+    const b = await page.evaluate(() => { const r = document.querySelector('.modal-veil.is-open .modal').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 24 }; });
+    await page.touchscreen.touchStart(b.x, b.y);
+    for (let i = 1; i <= 8; i++) { await page.touchscreen.touchMove(b.x, b.y + (dist * i) / 8); await wait(30); }
+    await page.touchscreen.touchEnd();
+    await wait(700);
+    return page.evaluate(() => !!document.querySelector('.modal-veil.is-open'));
+  };
+  assert.equal(await pull(30), true, 'a short pull springs back');
+  assert.equal(await pull(320), false, 'a long pull closes');
+});
+
 await S.run('a tablet keeps the drawn room', async (t) => {
   const page = await openTill(t, { width: 1024, height: 768, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   await tapText(page, 'Salle', '[data-id]');

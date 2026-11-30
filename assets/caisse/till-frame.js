@@ -799,6 +799,15 @@
           id, title: id === 'fullscreen' && document.fullscreenElement ? kkt('till.more.exit_fullscreen') : kkt(key),
         })),
       }));
+      /* Le téléphone n'a pas la pastille du caissier (elle vit dans le rail) :
+         changer de caissier, la langue et la déconnexion passent en tête de Plus,
+         sous la ligne de synchronisation, qui reste la première. */
+      if (window.KiwiTillFrame.capsule && window.KiwiTillFrame.capsule() && !tillKitLocked()) {
+        const who = tillKitMeWho();
+        sections.unshift({ title: who.name || kkt('till.me.title'), rows: [
+          { id: 'me.switch', icon: 'lock', title: kkt('till.me.switch') },
+          { id: 'me', icon: 'person', title: kkt('till.me.language'), subtitle: kkt('till.me.night') + ' · ' + kkt('till.me.logout') }] });
+      }
       /* Le téléphone n'a pas le pied du rail : la synchronisation y est une
          ligne en tête de Plus (§10.26, point 3), qui ouvre le même détail. */
       const sync = window.KiwiTillFrame.capsule && window.KiwiTillFrame.capsule() && !tillKitLocked()
@@ -806,14 +815,6 @@
       if (sync.length) {
         sections.unshift({ title: '', rows: [{ id: 'sync', icon: sync[0].icon, title: sync[0].text,
           subtitle: sync.slice(1).map((r) => r.text).join(' · ') }] });
-      }
-      /* Le téléphone n'a pas la pastille du caissier (elle vit dans le rail) :
-         changer de caissier, la langue et la déconnexion passent en tête de Plus. */
-      if (window.KiwiTillFrame.capsule && window.KiwiTillFrame.capsule() && !tillKitLocked()) {
-        const who = tillKitMeWho();
-        sections.unshift({ title: who.name || kkt('till.me.title'), rows: [
-          { id: 'me.switch', icon: 'lock', title: kkt('till.me.switch') },
-          { id: 'me', icon: 'person', title: kkt('till.me.language'), subtitle: kkt('till.me.night') + ' · ' + kkt('till.me.logout') }] });
       }
       window.KiwiTillFrame.openMore(sections, kkt('till.nav.more'));
     }

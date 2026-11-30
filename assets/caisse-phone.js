@@ -1,7 +1,10 @@
 /* Kiwi · assets/caisse-phone.js · the till held in one hand (Design 2027).
  *
- * Two behaviours a phone needs and a tablet does not (phone audit,
- * 2026-11-30, restaurant and boutique on a 390 x 844 iPhone):
+ * What a phone needs and a tablet does not (phone audit, 2026-11-30,
+ * restaurant and boutique on a 390 x 844 iPhone): the paid moment (1), the
+ * bill folding back (2), the tables as cards (3), the browser's native feel
+ * (4: press response, sheets pulled down, the bill bar flicked, no sticky
+ * hover) and the typed field kept above the keyboard. The first two:
  *
  *  1. The paid moment. After « Valider » the sale vanished under four toasts
  *     (restaurant) or without a word (boutique): nothing said it was done.
@@ -95,6 +98,151 @@
       if (doc.activeElement === el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }, 350);
   });
+
+  /* 4 · Native feel in the browser (owner 2026-11-30: « make sure it feels
+     phone native »). The app layer (app/src/native-feel.js) only runs in
+     the iOS/Android app; a phone's browser got neither of these:
+       · touch-down response: a control answers the instant a finger lands
+         (scale .97, .985 on large ones) and springs back, through the Web
+         Animations API on `scale`, so no element's own transform is touched;
+       · a dialog pulled down by its top closes, as a native sheet does. It
+         goes through a tap on the backdrop, the till's own dismiss path, so
+         a dialog that refuses that (data-veil-owner) springs back instead. */
+  if (!inApp()) {
+    var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var EASE = 'cubic-bezier(.2,.8,.2,1)';
+    var PRESSABLE = 'button,[role="button"],[role="tab"],[data-action],a[href],summary,label[for]';
+    var held = null, px = 0, py = 0;
+    var pressOut = function () {
+      if (!held) return;
+      var h = held; held = null;
+      var from = h.s;
+      try { var now = parseFloat(getComputedStyle(h.el).scale); if (now > 0) from = now; } catch (_) {}
+      h.anim.cancel();
+      if (from < 1) h.el.animate([{ scale: String(from) }, { scale: '1' }], { duration: reduce && reduce.matches ? 120 : 220, easing: EASE });
+    };
+    doc.addEventListener('pointerdown', function (event) {
+      if (!phone() || event.pointerType === 'mouse') return;
+      var el = event.target && event.target.closest ? event.target.closest(PRESSABLE) : null;
+      if (!el || typeof el.animate !== 'function' || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+      var r = el.getBoundingClientRect(), area = r.width * r.height;
+      if (!area || area > window.innerWidth * window.innerHeight * 0.4) return;
+      var s = r.height > 96 || r.width > window.innerWidth * 0.7 ? 0.985 : 0.97;
+      px = event.clientX; py = event.clientY;
+      held = { el: el, s: s, anim: el.animate([{ scale: '1' }, { scale: String(s) }], { duration: 90, easing: EASE, fill: 'forwards' }) };
+    }, { passive: true, capture: true });
+    doc.addEventListener('pointermove', function (event) {
+      if (held && Math.abs(event.clientX - px) + Math.abs(event.clientY - py) > 10) pressOut();
+    }, { passive: true, capture: true });
+    ['pointerup', 'pointercancel', 'dragstart'].forEach(function (type) { doc.addEventListener(type, pressOut, { passive: true, capture: true }); });
+
+    var drag = null;
+    doc.addEventListener('touchstart', function (event) {
+      if (!phone() || event.touches.length !== 1) return;
+      var t = event.target, modal = t && t.closest ? t.closest('.modal-veil.is-open .modal') : null;
+      if (!modal || modal.scrollTop > 0 || t.closest('input, textarea, select, [contenteditable="true"], .k-kp, [data-k-pad]')) return;
+      drag = { modal: modal, veil: modal.closest('.modal-veil'), y: event.touches[0].clientY, x: event.touches[0].clientX, t: Date.now(), dy: 0, live: false };
+    }, { passive: true });
+    doc.addEventListener('touchmove', function (event) {
+      if (!drag) return;
+      var dy = event.touches[0].clientY - drag.y, dx = event.touches[0].clientX - drag.x;
+      if (!drag.live) {
+        if (Math.abs(dx) > Math.abs(dy) || dy < 8 || drag.modal.scrollTop > 0) { if (dy < -8 || Math.abs(dx) > 8) drag = null; return; }
+        drag.live = true;
+        drag.modal.classList.add('kq-dragging');
+      }
+      drag.dy = Math.max(0, dy);
+      drag.modal.style.transform = 'translateY(' + drag.dy + 'px)';
+      if (event.cancelable) event.preventDefault();
+    }, { passive: false });
+    doc.addEventListener('touchend', function () {
+      if (!drag) return;
+      var d = drag; drag = null;
+      if (!d.live) return;
+      var m = d.modal, fast = d.dy > 40 && d.dy / Math.max(1, Date.now() - d.t) > 0.5;
+      m.classList.remove('kq-dragging');
+      m.classList.add('kq-settle');
+      var settle = function () { m.style.transform = ''; setTimeout(function () { m.classList.remove('kq-settle'); }, 340); };
+      if (d.dy > Math.min(140, m.offsetHeight * 0.3) || fast) {
+        m.style.transform = 'translateY(' + m.offsetHeight + 'px)';
+        setTimeout(function () {
+          try { d.veil.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); } catch (_) {}
+          setTimeout(function () { if (d.veil.classList.contains('is-open')) settle(); else { m.style.transform = ''; m.classList.remove('kq-settle'); } }, 60);
+        }, 200);
+      } else settle();
+    }, { passive: true });
+
+    /* The bill's bar follows a flick like a native sheet: up opens the bill
+       (restaurant #rp-peek, boutique and Maison .vx-peek), down closes it.
+       It goes through the bar's own tap, so nothing else changes. */
+    var flick = null;
+    doc.addEventListener('touchstart', function (event) {
+      var bar = event.target && event.target.closest ? event.target.closest('#rp-peek, .vx-peek') : null;
+      flick = phone() && bar && event.touches.length === 1 ? { bar: bar, y: event.touches[0].clientY, x: event.touches[0].clientX } : null;
+    }, { passive: true });
+    doc.addEventListener('touchend', function (event) {
+      if (!flick) return;
+      var f = flick; flick = null;
+      var t = event.changedTouches && event.changedTouches[0];
+      if (!t) return;
+      var dy = t.clientY - f.y, dx = t.clientX - f.x;
+      if (Math.abs(dy) < 40 || Math.abs(dx) > Math.abs(dy)) return;
+      var root = f.bar.closest('.vx-root');
+      var open = root ? root.classList.contains('vx-ticket-open') : doc.body.classList.contains('ticket-open');
+      if ((dy < 0 && !open) || (dy > 0 && open)) f.bar.click();
+    }, { passive: true });
+
+    /* Sticky hover: iOS keeps :hover on whatever was tapped last, so a
+       button stays lit after the finger has gone. On a touch-only phone the
+       :hover selectors leave every stylesheet, injected ones included (the
+       app does the same, app/src/native-feel.js §2). */
+    var touchOnly = !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
+    if (touchOnly && phone()) {
+      var seen = typeof WeakSet === 'function' ? new WeakSet() : null;
+      var split = function (text) {
+        var out = [], depth = 0, start = 0;
+        for (var i = 0; i < text.length; i++) {
+          var c = text.charAt(i);
+          if (c === '(' || c === '[') depth++; else if (c === ')' || c === ']') depth--;
+          else if (c === ',' && depth === 0) { out.push(text.slice(start, i)); start = i + 1; }
+        }
+        out.push(text.slice(start));
+        return out;
+      };
+      var strip = function (list) {
+        var rules;
+        try { rules = list.cssRules; } catch (_) { return; }
+        if (!rules) return;
+        for (var i = rules.length - 1; i >= 0; i--) {
+          var rule = rules[i];
+          if (rule.media && /hover\s*:\s*hover|pointer\s*:\s*fine/.test(rule.media.mediaText || '')) continue;
+          if (typeof rule.selectorText === 'string' && rule.selectorText.indexOf(':hover') >= 0) {
+            var keep = split(rule.selectorText.replace(/:not\(\s*:hover\s*\)/g, '')).filter(function (sel) { return sel.indexOf(':hover') < 0 && sel.trim(); });
+            try { if (!keep.length) { list.deleteRule(i); continue; } rule.selectorText = keep.join(','); } catch (_) {}
+          }
+          if (rule.cssRules && rule.cssRules.length) strip(rule);
+        }
+      };
+      var stripAll = function () {
+        for (var i = 0; i < doc.styleSheets.length; i++) {
+          var sheet = doc.styleSheets[i];
+          if (seen) { if (seen.has(sheet)) continue; seen.add(sheet); }
+          strip(sheet);
+        }
+      };
+      var queued = false, count = -1;
+      var queue = function () { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; stripAll(); }); };
+      new MutationObserver(function () { if (doc.styleSheets.length !== count) { count = doc.styleSheets.length; queue(); } })
+        .observe(doc.documentElement, { childList: true, subtree: true });
+      doc.addEventListener('load', function (event) {
+        var n = event.target;
+        if (n && n.nodeName === 'LINK' && seen && n.sheet) seen.delete(n.sheet);
+        queue();
+      }, true);
+      if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', stripAll); else stripAll();
+      window.addEventListener('load', stripAll);
+    }
+  }
 
   /* 3 · The tables as cards (owner, 2026-11-30: « plan de salle might have
      to retire on the phone »). A 640-wide room in a 390-wide screen meant

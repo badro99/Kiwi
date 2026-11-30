@@ -134,7 +134,7 @@ function sheet(html) {
  * dans le même ordre. tokens-2027.css ne déclare que des --k-* : rien de la
  * caisse classique ne change. */
 const KIT_SCRIPTS = ['assets/kit/strings/kit.fr.js?v=2', 'assets/kit/strings/kit.en.js?v=2', 'assets/kit/strings/kit.ar.js?v=2',
-  'assets/kit/strings.js?v=2', 'assets/kit/format.js?v=3', 'assets/kit/core.js?v=2', 'assets/kit/overlays.js?v=3', 'assets/kit/pin.js?v=6'];
+  'assets/kit/strings.js?v=2', 'assets/kit/format.js?v=3', 'assets/kit/core.js?v=2', 'assets/kit/overlays.js?v=4', 'assets/kit/pin.js?v=6'];
 const KIT_TOKENS = 'assets/kit/tokens-2027.css?v=2';
 const KIT_SPRITE = 'assets/icons/material/sprite.till.svg?v=17';
 const kitReady = () => !!(window.customElements && customElements.get('k-pin-pad') && customElements.get('k-sheet'));
