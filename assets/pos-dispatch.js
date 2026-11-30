@@ -79,7 +79,7 @@
   const loading = {};    /* file → Promise */
   let current = null;    /* id of the open vertical */
   const pairingKey = (pairing) => String((pairing && (pairing.merchant || pairing.venueId || pairing.id)) || '');
-  let pairedMerchant = (() => {
+  const readPairedMerchant = () => {
     try {
       if (window.KiwiPlatform && typeof window.KiwiPlatform.pairedMerchant === 'function') {
         return window.KiwiPlatform.pairedMerchant();
@@ -87,7 +87,8 @@
       return pairingKey(JSON.parse(localStorage.getItem('kiwiPairedVenue') || 'null'));
     }
     catch (_) { return ''; }
-  })();
+  };
+  let pairedMerchant = readPairedMerchant();
 
   /* The active specialist till and the owner's dashboard read the same paid
      ledger. When pos-sale finishes a tenant-bound day reconciliation, let the
@@ -118,6 +119,15 @@
       return;
     }
     if (next) pairedMerchant = next;
+  });
+  /* Le même changement, fait dans un AUTRE onglet du navigateur : `kiwi-paired`
+     ne traverse pas les onglets, `storage` si. Le 28 oct. 2026, une caisse
+     boutique ouverte a vendu deux pièces d'Amira Boutique rangées chez Amira
+     Cafe : un autre onglet l'avait ré-appairée au café, elle lisait le commerce
+     dans le stockage partagé, le catalogue dans sa mémoire. */
+  window.addEventListener('storage', () => {
+    const next = readPairedMerchant();
+    if (pairedMerchant && next && pairedMerchant !== next) { try { window.location.reload(); } catch (_) {} }
   });
 
   /* ---------- base CSS (the shared screen shell only) ---------- */
