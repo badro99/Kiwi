@@ -459,6 +459,7 @@ private class KiwiChromeClient(
     var host by remember { mutableStateOf("") }
     var port by remember { mutableStateOf("9100") }
     var paper by remember { mutableStateOf("80") }
+    var accessCode by remember(context.kind) { mutableStateOf("") }
     val passwordFocus = remember { FocusRequester() }
     val portFocus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
@@ -473,6 +474,7 @@ private class KiwiChromeClient(
         when (action.id) {
             "login" -> { send(action.id, "", mapOf("email" to email, "password" to password)); password = "" }
             "printer-test" -> send(action.id, "", mapOf("host" to host, "port" to port, "paper" to paper))
+            "code-submit" -> send(action.id, "", mapOf("code" to accessCode))
             else -> send(action.id, "", emptyMap())
         }
     }
@@ -496,6 +498,13 @@ private class KiwiChromeClient(
                         KeyboardActions(onNext = { passwordFocus.requestFocus() }))
                     NativeField(context.fields.firstOrNull { it.id == "password" }?.label ?: "Password", password, { password = it }, true, KeyboardType.Password, ImeAction.Go,
                         KeyboardActions(onGo = { submit("login") }), Modifier.focusRequester(passwordFocus))
+                }
+                if (context.kind == "code") {
+                    // Six digits from the dashboard; the sixth one submits, like the web page.
+                    NativeField(context.fields.firstOrNull { it.id == "code" }?.label ?: "Code", accessCode, { value ->
+                        accessCode = value.filter { it in '0'..'9' }.take(6)
+                        if (accessCode.length == 6) send("code-submit", "", mapOf("code" to accessCode))
+                    }, false, KeyboardType.NumberPassword, ImeAction.Go, KeyboardActions(onGo = { submit("code-submit") }))
                 }
                 if (context.kind == "printer") {
                     NativeField(context.fields.firstOrNull { it.id == "host" }?.label ?: "IP", host, { host = it }, false, KeyboardType.Decimal, ImeAction.Next,

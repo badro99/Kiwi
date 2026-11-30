@@ -558,7 +558,9 @@ CREATE TABLE IF NOT EXISTS pairings (
   account_id  TEXT,
   created_ts  INTEGER NOT NULL,
   expires_ts  INTEGER NOT NULL,
-  used_ts     INTEGER
+  used_ts     INTEGER,
+  -- NULL = code de caisse ; 'cuisine' = écran cuisine seul ; 'serveur' = app serveur seule.
+  role        TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS pairings_code_live ON pairings(code) WHERE used_ts IS NULL;
 

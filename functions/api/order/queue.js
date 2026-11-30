@@ -47,6 +47,7 @@ export { reopenedFloorBills } from './_queue-reopened.js';
 //    sans un deuxième sondage, et sans une deuxième horloge à désynchroniser.
 
 import { json, entitledMerchant, activeServiceEmployee, isTillFor, readTillActorProof } from '../../auth/_lib.js';
+import { isKitchenFor, kitchenGesture } from '../../auth/_kitchen-proof.js';
 import { startOfDay, deskTouch, normTable, CURSOR_LAG_MS, pollCursor } from './_lib.js';
 import { deskAway } from './_guest-sessions.js';
 import { merchantZone } from '../_business-day.js';
@@ -112,9 +113,12 @@ export async function onRequestGet(context) {
    * donc forcée au périmètre « service » (tables de la salle seulement) et les
    * coordonnées du client sont retirées de ce qui lui revient. */
   const privileged = await entitledMerchant(request, env, asked, { allowTill: true });
-  const merchant = privileged || await entitledMerchant(request, env, asked, { allowEmployee: true });
+  /* L'écran cuisine appairé par son propre code lit la file en mode cuisine, et
+     seulement ainsi (auth/_kitchen-proof.js). */
+  const kitchen = !privileged && await isKitchenFor(request, env, asked) ? asked : '';
+  const merchant = privileged || kitchen || await entitledMerchant(request, env, asked, { allowEmployee: true });
   if (!merchant) return json({ error: 'forbidden-merchant' }, 403);
-  const staffOnly = !privileged;
+  const staffOnly = !privileged && !kitchen;
 
   // Le pointage du comptoir. Volontairement AVANT toute lecture qui peut
   // échouer : une base sans la table `orders` doit quand même compter comme
@@ -127,7 +131,7 @@ export async function onRequestGet(context) {
   // gardé la commande à distance ouverte toute la nuit, commerce fermé : la
   // protection « caisse éteinte ⇒ plus personne ne commande » se serait éteinte
   // avec elle, sans que personne ne s'en aperçoive.
-  const role = staffOnly ? 'service' : (url.searchParams.get('role') || '').trim().toLowerCase();
+  const role = kitchen ? 'kitchen' : staffOnly ? 'service' : (url.searchParams.get('role') || '').trim().toLowerCase();
   const service = role === 'service' ? await serviceScope(request, env, merchant) : null;
   if (role === 'service' && !service) return json({ error: 'on-shift-service-required' }, 403);
   if (role !== 'kitchen' && role !== 'service') await deskTouch(env, merchant);
@@ -147,7 +151,13 @@ export async function onRequestPost(context) {
 
   /* Same hole on the write side: accepting or rejecting another store's tickets
    * only ever required knowing its slug. */
-  const merchant = await entitledMerchant(request, env, asked, { allowTill: true, allowEmployee: true });
+  let merchant = await entitledMerchant(request, env, asked, { allowTill: true, allowEmployee: true });
+  /* L'écran cuisine n'envoie que les gestes du passe : prendre, prêt, rappel,
+     servi, lancer une suite, acquitter une annulation. Tout autre corps : 403. */
+  if (!merchant && await isKitchenFor(request, env, asked)) {
+    if (!kitchenGesture(b)) return json({ error: 'kitchen-gesture-only' }, 403);
+    merchant = asked;
+  }
   if (!merchant) return json({ error: 'forbidden-merchant' }, 403);
   const now = Date.now();
 

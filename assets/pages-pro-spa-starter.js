@@ -552,7 +552,7 @@
     menu:          { t: 'Menu',               d: 'Votre carte, vos prix et vos options.',
                      b: ['Produits, variantes et options', 'Prix modifiables en deux gestes', 'Disponibilité par créneau ou par jour'] },
     kds:           { t: 'Écran cuisine',      d: 'L\'écran cuisine s\'ouvre sur sa propre page, Kiwi Cuisine, sur la tablette de la cuisine.',
-                     b: ['Ouvrez Kiwi Cuisine sur l\'écran de la cuisine et appairez-le avec un code', 'Les commandes envoyées depuis la caisse y arrivent en direct', 'Le tableau de bord n\'affiche pas les tickets en cours'] },
+                     b: ['Appairez la tablette avec un code ou un QR, sans vos identifiants', 'Les commandes envoyées depuis la caisse y arrivent en direct', 'Le tableau de bord n\'affiche pas les tickets en cours'] },
     stock:         { t: 'Stock',              d: 'Vos quantités, suivies à chaque vente.',
                      b: ['Le stock décompte automatiquement à la vente', 'Seuils d\'alerte avant rupture', 'Commande fournisseur préparée en un geste'] },
     inventory:     { t: 'Inventaire',         d: 'Vos références, leurs prix et leurs quantités.',
@@ -642,7 +642,7 @@
     footAdd:   { fr: 'Ajoutez vos éléments maintenant, ou laissez-les se créer tout seuls dès la première vente.', en: 'Add your items now, or let them create themselves on the first sale.', ar: 'أضف عناصرك الآن، أو دعها تُنشأ تلقائياً عند أول عملية بيع.' },
     seeSales:  { fr: 'Voir mes ventes', en: 'View my sales', ar: 'عرض مبيعاتي' },
     footBuilt: { fr: 'Cette page se remplit automatiquement à mesure que vous encaissez.', en: 'This page fills itself as you keep taking payments.', ar: 'تمتلئ هذه الصفحة تلقائياً كلما واصلت البيع.' },
-    openKds:   { fr: 'Ouvrir Kiwi Cuisine', en: 'Open Kiwi Cuisine', ar: 'فتح Kiwi Cuisine' },
+    openKds:   { fr: 'Ouvrir Kiwi Cuisine', en: 'Open Kiwi Cuisine', ar: 'فتح Kiwi Cuisine' }, pairKds: { fr: 'Appairer un écran cuisine', en: 'Pair a kitchen screen', ar: 'ربط شاشة المطبخ' },
   };
   const FOOT = {
     reglements: { fr: 'Kiwi ne fait pas transiter vos paiements : il n\'y a rien à rapprocher ici pour l\'instant.', en: 'Kiwi does not move your money, so there is nothing to reconcile here yet.', ar: 'لا يمرّ مالك عبر Kiwi، لذا لا يوجد ما يُطابَق هنا حالياً.' },
@@ -1327,7 +1327,7 @@
            ${saleBtn}
          </div>`
       : nav === 'kds'
-        ? `<div class="gp-starter-actions"><a class="kb atlas" href="kiwi-cuisine.html" target="_blank" rel="noopener">${escS(T(UI.openKds))}</a>${saleBtn.replace('kb atlas', 'kb ghost')}</div>`
+        ? `<div class="gp-starter-actions"><button class="kb atlas" type="button" data-action="device-access" data-arg="cuisine">${escS(T(UI.pairKds))}</button><a class="kb ghost" href="kiwi-cuisine.html" target="_blank" rel="noopener">${escS(T(UI.openKds))}</a></div>`
         : `<div class="gp-starter-actions">${saleBtn}</div>`;
 
     const h3 = escS(hasItems ? T(UI.started) : T(UI.normal));

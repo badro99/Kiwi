@@ -248,6 +248,16 @@
       '.kcl-open:focus-visible{outline:3px solid var(--mint,#7DF2B0);outline-offset:3px;}' +
       '.kcl-hint{margin:14px 0 0;font-size:.8rem;line-height:1.5;color:var(--ink,#0A0F0D);opacity:.6;}' +
       '.kcl-under-operator .kiwi-drawer{top:var(--kcl-drawer-top,34px);}' +
+      '.kcl-staff{margin-top:22px;padding-top:16px;border-top:1px solid var(--n-200,#E8E6E0);}' +
+      '.kcl-staff h4{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--ink,#0A0F0D);}' +
+      '.kcl-staff p{margin:0 0 12px;font-size:.76rem;line-height:1.45;color:var(--n-500,#6F6C65);}' +
+      '.kcl-staff-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}' +
+      '.kcl-staff-row button{display:flex;align-items:center;gap:10px;min-height:64px;padding:12px;border-radius:14px;border:1px solid var(--n-200,#E8E6E0);background:var(--surface,#FFFDFA);color:var(--ink,#0A0F0D);font:inherit;text-align:start;cursor:pointer;}' +
+      '.kcl-staff-row button:hover{border-color:color-mix(in srgb,var(--atlas,#0B6E4F) 40%,var(--n-200,#E8E6E0));}' +
+      '.kcl-staff-row button:focus-visible{outline:3px solid var(--mint,#7DF2B0);outline-offset:2px;}' +
+      '.kcl-staff-row b{display:block;font-size:.84rem;font-weight:650;}.kcl-staff-row small{display:block;margin-top:2px;font-size:.72rem;color:var(--n-500,#6F6C65);}' +
+      '.kcl-si{flex:none;width:22px;height:22px;background:var(--atlas,#0B6E4F);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;}' +
+      '@media (max-width:420px){.kcl-staff-row{grid-template-columns:1fr}}' +
       '.kcl-devices{margin-top:22px;padding-top:16px;border-top:1px solid var(--n-200,#E8E6E0);}' +
       '.kcl-devices h4{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--ink,#0A0F0D);}' +
       '.kcl-devices p{margin:0 0 10px;font-size:.76rem;line-height:1.45;color:var(--n-500,#6F6C65);}' +
@@ -320,6 +330,12 @@
       '</section>' +
       '<button class="kcl-open" type="button" id="kcl-open">' + esc(dt('openHere')) + '</button>' +
       '<p class="kcl-hint">' + esc(dt('hintA')) + '<strong>' + esc(biz.name) + '</strong>' + esc(dt('hintB')) + '</p>' +
+      /* L'écran cuisine et l'app serveur s'ouvrent sans les identifiants du patron :
+         un code et son QR qui n'ouvrent que leur écran (assets/device-access.js). */
+      '<section class="kcl-staff"><h4>' + esc(dt('staffTitle')) + '</h4><p>' + esc(dt('staffLead')) + '</p><div class="kcl-staff-row">' +
+        '<button type="button" data-action="device-access" data-arg="cuisine"><span class="kcl-si" style="--i:url(&quot;assets/icons/material/restaurant.svg&quot;)"></span><span><b>' + esc(dt('kitchen')) + '</b><small>' + esc(dt('kitchenSub')) + '</small></span></button>' +
+        '<button type="button" data-action="device-access" data-arg="serveur"><span class="kcl-si" style="--i:url(&quot;assets/icons/material/room_service.svg&quot;)"></span><span><b>' + esc(dt('waiter')) + '</b><small>' + esc(dt('waiterSub')) + '</small></span></button>' +
+      '</div></section>' +
       '<section class="kcl-devices" id="kcl-devices" hidden></section>';
   }
 
@@ -330,7 +346,13 @@
    * qu'avec un nouveau code. Le retrait demande un second appui. */
   function devLang() { var l = ''; try { l = localStorage.getItem('kiwiLang') || document.documentElement.lang || 'fr'; } catch (_) { l = 'fr'; } return /^ar/.test(l) ? 'ar' : /^en/.test(l) ? 'en' : 'fr'; }
   var DEV_T = {
-    title: ['Caisses appairées', 'Paired tills', 'الصناديق المقترنة'],
+    title: ['Appareils appairés', 'Paired devices', 'الأجهزة المقترنة'],
+    staffTitle: ['Cuisine et salle, sans vos identifiants', 'Kitchen and floor, without your sign-in', 'المطبخ والصالة دون بيانات دخولك'],
+    staffLead: ['Un code ou un QR qui n’ouvre que son écran. Jamais la caisse, jamais ce tableau de bord.', 'A code or QR that opens only its own screen. Never the till, never this dashboard.', 'رمز أو QR يفتح شاشته فقط. لا الصندوق ولا لوحة التحكم.'],
+    kitchen: ['Écran cuisine', 'Kitchen screen', 'شاشة المطبخ'],
+    kitchenSub: ['Code ou QR pour la tablette', 'Code or QR for the tablet', 'رمز أو QR للوحة'],
+    waiter: ['App serveur', 'Waiter app', 'تطبيق النادل'],
+    waiterSub: ['QR pour les téléphones', 'QR for phones', 'QR للهواتف'],
     lead: ['Retirez un appareil perdu ou revendu : lui seul devra réappairer avec un nouveau code.', 'Remove a lost or sold device: only that one will need a new code to pair again.', 'أزل جهازًا مفقودًا أو مبيعًا: هو وحده سيحتاج إلى رمز جديد للاقتران.'],
     till: ['Caisse', 'Till', 'صندوق'],
     paired: ['appairée le', 'paired on', 'اقترن في'],
@@ -631,6 +653,32 @@
     /* assets/lock-till.js: « Ouvrir la caisse » on the dashboard lock. */
     currentBiz: currentBiz, handOff: handOff,
   };
+
+  /* « Écran cuisine » / « App serveur » : la feuille code + QR vit dans
+     assets/device-access.js, chargée au premier geste (dashboard.html ne prend
+     plus de balise <script>). Le module remplace ce relais par son handler. */
+  var accessReady = null;
+  function relayDeviceAccess(el, arg) {
+    if (!accessReady) accessReady = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = new URL('assets/device-access.js?v=1', document.baseURI).href;
+      s.async = true; s.onload = resolve; s.onerror = reject;
+      document.head.appendChild(s);
+    });
+    accessReady.then(function () {
+      var h = Kiwi.handlers['device-access'];
+      if (h && h !== relayDeviceAccess) h(el, arg); else throw new Error('device-access');
+    }).catch(function () {
+      accessReady = null;
+      try { Kiwi.toast && Kiwi.toast(dt('failed'), { type: 'warn' }); } catch (_) {}
+    });
+  }
+  function registerRelay() {
+    if (!window.Kiwi || !Kiwi.handlers) return false;
+    if (!Kiwi.handlers['device-access']) Kiwi.handlers['device-access'] = relayDeviceAccess;
+    return true;
+  }
+  if (!registerRelay()) document.addEventListener('DOMContentLoaded', registerRelay);
 
   function boot() {
     // The caisse tab flips a code to status:'connected' → reflect it here live.

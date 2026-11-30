@@ -62,9 +62,25 @@
         <p class="err" id="login-err" role="alert" hidden></p>
         <button type="submit" class="cta" id="login-btn" data-native-i18n="login">Se connecter</button>
       </form>
+      <div class="access-alt" id="access-alt" hidden>
+        <p class="access-or"><span data-native-i18n="altOr">ou</span></p>
+        <button type="button" class="alt-tile" id="team-access"><span class="ico" style="--ico:url(assets/icons/material/room_service.svg)" aria-hidden="true"></span><span class="alt-copy"><b data-native-i18n="teamAccess">Accès équipe</b><small data-native-i18n="teamAccessSub">Serveurs et employés · e-mail et code personnel</small></span><span class="tile-arrow" aria-hidden="true"></span></button>
+        <button type="button" class="alt-tile" id="code-access"><span class="ico" style="--ico:url(assets/icons/material/qr_code_scanner.svg)" aria-hidden="true"></span><span class="alt-copy"><b data-native-i18n="codeAccess">Cuisine ou serveur · code ou QR</b><small data-native-i18n="codeAccessSub">Le code à six chiffres du tableau de bord</small></span><span class="tile-arrow" aria-hidden="true"></span></button>
+      </div>
       <p class="acct-row muted" id="acct-unknown" hidden><span class="dot" aria-hidden="true"></span><span data-native-i18n="serverOffline">Serveur injoignable. Vous pourrez réessayer dans votre espace.</span></p>
     </div>
     <div class="actions"><button type="button" class="cta" id="account-next" data-native-i18n="continue" hidden>Continuer</button><button type="button" class="link" id="manual-mode" data-native-i18n="manual">Choisir un rôle sans assistant</button></div>
+  </section>
+
+  <section class="setup-step" id="step-code" data-step="code" hidden>
+    <div class="step-heading"><p class="eyebrow" data-native-i18n="codeEyebrow">Sans le compte du commerce</p><h1 data-native-i18n="codeTitle">Code ou QR</h1><p data-native-i18n="codeIntro">Créez le code dans le tableau de bord : Écran cuisine ou App serveur. Il n’ouvre que cet écran, jamais la caisse ni le tableau de bord.</p></div>
+    <form class="code-form" id="code-form" autocomplete="off" novalidate>
+      <label class="field code-field" for="access-code"><span data-native-i18n="codeLabel">Code à six chiffres</span><input id="access-code" name="code" type="text" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" enterkeyhint="go" dir="ltr" spellcheck="false" /></label>
+      <button type="submit" class="cta" id="code-submit" data-native-i18n="codeSubmit">Ouvrir</button>
+      <button type="button" class="secondary scan-btn" id="code-scan"><span class="ico" style="--ico:url(assets/icons/material/qr_code_scanner.svg)" aria-hidden="true"></span><span data-native-i18n="codeScan">Scanner le QR</span></button>
+      <p class="status" id="code-status" role="status" aria-live="polite"></p>
+    </form>
+    <div class="actions setup-actions"><button type="button" class="secondary" data-back="account" data-native-i18n="back">Retour</button></div>
   </section>
 
   <section class="setup-step" id="step-role" data-step="role" hidden>

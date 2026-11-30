@@ -1003,12 +1003,12 @@
       'app.name': 'Cuisine',
       'pair.aria': "Appairer l'écran cuisine",
       'pair.sub': document.documentElement.classList.contains('kiwi-native')
-        ? "Entrez le code d'appairage à six chiffres du tableau de bord pour relier cet appareil à votre cuisine."
-        : "Entre le code d'appairage à six chiffres généré depuis le tableau de bord pour lier cette tablette à ta cuisine.",
+        ? "Entrez le code d'appairage à six chiffres du tableau de bord (page Écran cuisine), ou scannez son QR."
+        : "Entre le code d'appairage à six chiffres du tableau de bord (page Écran cuisine), ou scanne son QR.",
       'pair.clear': 'Effacer',
       'pair.ok': 'Valider',
       'pair.err.attempts': document.documentElement.classList.contains('kiwi-native') ? 'Trop d’essais. Réessayez dans un quart d’heure.' : 'Trop d’essais. Réessaie dans un quart d’heure.',
-      'pair.err.code': 'Code invalide ou expiré.',
+      'pair.err.code': 'Code invalide ou expiré.', 'pair.err.caisse': 'Ce code ouvre une caisse. Pour cet écran, créez un code « Écran cuisine ».', 'pair.err.serveur': 'Ce code ouvre l’app serveur. Pour cet écran, créez un code « Écran cuisine ».',
       'pair.err.incomplete': document.documentElement.classList.contains('kiwi-native') ? 'Écran incomplet. Relancez l’application.' : 'Écran incomplet. Recharge la page.',
       'pair.err.commit': document.documentElement.classList.contains('kiwi-native') ? 'Appairage impossible. Relancez l’application.' : 'Appairage impossible. Recharge la page.',
       'pair.err.net': document.documentElement.classList.contains('kiwi-native') ? 'Connexion impossible. Vérifiez le Wi-Fi.' : 'Connexion impossible. Vérifie le wifi.',
@@ -1067,12 +1067,12 @@
       'app.name': 'Kitchen',
       'pair.aria': 'Pair the kitchen screen',
       'pair.sub': document.documentElement.classList.contains('kiwi-native')
-        ? 'Enter the six-digit pairing code from the dashboard to link this device to your kitchen.'
-        : 'Enter the six-digit pairing code generated from the dashboard to link this tablet to your kitchen.',
+        ? 'Enter the six-digit kitchen screen code, created on the dashboard, Kitchen screen page. You can also scan its QR.'
+        : 'Enter the six-digit kitchen screen code, created on the dashboard, Kitchen screen page. Or scan its QR with the camera.',
       'pair.clear': 'Clear',
       'pair.ok': 'Confirm',
       'pair.err.attempts': 'Too many tries. Come back in fifteen minutes.',
-      'pair.err.code': 'Invalid or expired code.',
+      'pair.err.code': 'Invalid or expired code.', 'pair.err.caisse': 'This code opens a till. For this screen, create a “Kitchen screen” code.', 'pair.err.serveur': 'This code opens the waiter app. For this screen, create a “Kitchen screen” code.',
       'pair.err.incomplete': 'Screen incomplete. Reload the page.',
       'pair.err.commit': 'Pairing failed. Reload the page.',
       'pair.err.net': 'No connection. Check the wifi.',
@@ -1130,11 +1130,11 @@
     ar: {
       'app.name': 'المطبخ',
       'pair.aria': 'اربط شاشة المطبخ',
-      'pair.sub': 'أدخل رمز الربط المكوّن من ستة أرقام من لوحة التحكم لربط هذا الجهاز بمطبخك.',
+      'pair.sub': 'أدخل رمز شاشة المطبخ المكوّن من ستة أرقام، تجده في لوحة التحكم بصفحة شاشة المطبخ، أو امسح رمز QR الخاص به.',
       'pair.clear': 'مسح',
       'pair.ok': 'تأكيد',
       'pair.err.attempts': 'محاولات كثيرة. أعد المحاولة بعد ربع ساعة.',
-      'pair.err.code': 'رمز غير صالح أو منتهٍ.',
+      'pair.err.code': 'رمز غير صالح أو منتهٍ.', 'pair.err.caisse': 'هذا الرمز خاص بالصندوق. لهذه الشاشة، أنشئ رمز «شاشة المطبخ».', 'pair.err.serveur': 'هذا الرمز خاص بتطبيق النادل. لهذه الشاشة، أنشئ رمز «شاشة المطبخ».',
       'pair.err.incomplete': 'الشاشة غير مكتملة. أعد تحميل الصفحة.',
       'pair.err.commit': 'تعذّر الربط. أعد تحميل الصفحة.',
       'pair.err.net': 'لا يوجد اتصال. تحقّق من الواي فاي.',
@@ -1315,13 +1315,13 @@
     $('pair-msg').textContent = '';
     fetch('/api/pair/redeem', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: code }),
+      body: JSON.stringify({ code: code, want: 'cuisine' }),
     }).then(function (r) { return r.json().catch(function () { return null; }); })
       .then(function (j) {
         if (!j || !j.ok || !j.merchant) {
-          padFail(j && j.error === 'too_many_attempts'
-            ? T('pair.err.attempts')
-            : T('pair.err.code'));
+          var e = j && j.error;
+          padFail(e === 'too_many_attempts' ? T('pair.err.attempts')
+            : e === 'code-for-caisse' || e === 'code-for-serveur' ? T('pair.err.' + e.slice(9)) : T('pair.err.code'));
           return;
         }
         /* Poser l'appairage passe par le geste PARTAGÉ avec la caisse
@@ -2589,6 +2589,9 @@
     applyLang();
     setInterval(tickTimers, 1000);
     start();
+    /* Le QR du tableau de bord ouvre kiwi-cuisine?pair=1&code=… : l'écran s'appaire seul. */
+    var qr = (location.search.match(/[?&]code=(\d{6})(?:&|$)/) || [])[1];
+    if (qr && !paired()) { buf = qr; drawPad(); try { history.replaceState(null, '', location.pathname + '?pair=1'); } catch (_) {} setTimeout(redeem, 0); }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

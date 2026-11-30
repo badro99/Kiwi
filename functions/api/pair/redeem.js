@@ -21,6 +21,7 @@
 import { json, tillToken, tillDeviceToken, recordTillDevice, tillCookie, terminalToken, terminalCookie, tillEpoch, tillStoreCookie,
 } from '../../auth/_lib.js';
 import { clientAddress, sourceKeys } from '../_net-source.js';
+import { kitchenToken, kitchenCookie, clearKitchenCookie, newKitchenDevice } from '../../auth/_kitchen-proof.js';
 import { reserveAttempt, settleSuccess } from '../_attempt-reserve.js';
 
 /* ── Brute-force cap ────────────────────────────────────────────────────────
@@ -60,6 +61,33 @@ function limiterKeys(request) {
           wide ? { key: WIDE_PREFIX + wide, max: WIDE_MAX_FAILS } : null].filter(Boolean);
 }
 
+function pendingRole(row) {
+  return row && (row.role === 'cuisine' || row.role === 'serveur') ? row.role : '';
+}
+function roleFits(role, want) {
+  if (!want) return !role;                       // la caisse n'accepte que des codes de caisse
+  if (want === 'staff') return !!role;           // l'app : cuisine ou serveur, jamais la caisse
+  return role === want;
+}
+const CLEAR_TILL = 'kiwi_till=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
+
+async function staffDevice(env, res, row, role, terminalId, epoch) {
+  /* Cet appareil devient un écran cuisine ou un poste serveur : s'il était une
+     caisse, il cesse de l'être. Un code ne donne jamais plus que son écran. */
+  res.headers.append('Set-Cookie', CLEAR_TILL);
+  if (role !== 'cuisine') { res.headers.append('Set-Cookie', clearKitchenCookie()); return res; }
+  if (!env.AUTH_SECRET) return res;
+  if (!Number.isFinite(epoch)) return json({ error: 'auth-unavailable' }, 503);
+  const deviceId = terminalId || newKitchenDevice();
+  const store = tillStoreCookie(row.merchant);
+  if (store) res.headers.append('Set-Cookie', store);
+  try {
+    res.headers.append('Set-Cookie', kitchenCookie(await kitchenToken(env.AUTH_SECRET, row.merchant, epoch, deviceId)));
+    await recordTillDevice(env, row.merchant, deviceId, { paired: true, label: 'Écran cuisine' });
+  } catch (_) { return json({ error: 'auth-unavailable' }, 503); }
+  return res;
+}
+
 function limiterUnavailable() { return json({ error: 'rate-limit-unavailable' }, 503); }
 
 export async function onRequestPost(context) {
@@ -71,6 +99,10 @@ export async function onRequestPost(context) {
   const code = String(body.code || '').replace(/\D/g, '').slice(0, 6);
   const terminalId = /^[A-Za-z0-9_-]{12,80}$/.test(String(body.terminalId || ''))
     ? String(body.terminalId) : '';
+  /* Ce que l'écran qui tape le code accepte d'ouvrir. Le pavé de l'écran
+     cuisine envoie 'cuisine', l'entrée « code ou QR » de l'app 'staff'
+     (cuisine ou serveur). Sans `want`, la caisse : un code de caisse. */
+  const want = ['cuisine', 'serveur', 'staff'].includes(body.want) ? body.want : '';
 
   const now = Date.now();
   const keys = limiterKeys(request);
@@ -95,10 +127,29 @@ export async function onRequestPost(context) {
   let pending = null;
   try {
     pending = await env.DB.prepare(
-      'SELECT merchant FROM pairings WHERE code = ? AND used_ts IS NULL AND expires_ts > ?'
+      'SELECT merchant, role, name FROM pairings WHERE code = ? AND used_ts IS NULL AND expires_ts > ?'
     ).bind(code, now).first();
   } catch (_) {
-    return json({ error: 'auth-verification-unavailable' }, 503);
+    /* Base pas encore migrée (0041) : pas de colonne `role`, donc que des codes de caisse. */
+    try {
+      pending = await env.DB.prepare(
+        'SELECT merchant FROM pairings WHERE code = ? AND used_ts IS NULL AND expires_ts > ?'
+      ).bind(code, now).first();
+    } catch (_) { return json({ error: 'auth-verification-unavailable' }, 503); }
+  }
+  /* Un code ne s'utilise que sur l'écran pour lequel il a été fait, et on le
+     dit sans le consommer : le patron qui a pris le mauvais code n'a qu'à
+     taper le bon. L'essai est déjà compté plus haut. */
+  const role = pending ? pendingRole(pending) : '';
+  if (pending && !roleFits(role, want)) return json({ error: 'code-for-' + (role || 'caisse') }, 422);
+  /* « App serveur » n'ouvre rien par lui-même (chaque serveur entre ensuite
+     avec son e-mail et son code) : il dit quel commerce, et plusieurs serveurs
+     le scannent pendant ses quinze minutes. Il n'est donc pas consommé. */
+  if (role === 'serveur') {
+    /* L'essai est seulement RENDU (−1), jamais effacé : un code réutilisable
+       qui remettrait le compteur à zéro offrirait des essais illimités. */
+    for (const k of keys) await settleSuccess(env, '', k.key);
+    return staffDevice(env, json({ ok: true, merchant: pending.merchant, name: pending.name || '', type: '', subtype: '', role }), pending, role, terminalId, 0);
   }
   /* Appairer, c'est inscrire la boutique au registre — et l'inscription est ce
    * qui rend le millésime LISIBLE. Sans ligne dans merchant_config, tillEpoch()
@@ -126,9 +177,9 @@ export async function onRequestPost(context) {
   try {
     row = await env.DB.prepare(
       `UPDATE pairings SET used_ts = ?
-        WHERE code = ? AND used_ts IS NULL AND expires_ts > ?
+        WHERE code = ? AND used_ts IS NULL AND expires_ts > ? AND merchant = ?
         RETURNING merchant, type, subtype, name`
-    ).bind(now, code, now).first();
+    ).bind(now, code, now, String((pending && pending.merchant) || '')).first();
   } catch (_) {
     // Table missing / db error → treat as a bad code, never 404 (which would
     // wrongly trip the client's "backend absent" localStorage fallback).
@@ -150,7 +201,13 @@ export async function onRequestPost(context) {
     type: row.type || '',
     subtype: row.subtype || '',
     name: row.name || '',
+    ...(role ? { role } : {}),
   });
+
+  /* Écran cuisine : sa propre preuve, jamais celle de la caisse (auth/_kitchen-proof.js).
+     App serveur : aucune preuve d'appareil ; chaque serveur entre avec son
+     e-mail et son code personnel, comme avant. */
+  if (role) return staffDevice(env, res, row, role, terminalId, currentEpoch);
 
   /* Hand the till proof of WHICH store it just became, so /api/config can answer
    * a session-less caisse without taking ?merchant= on the client's word. Set as

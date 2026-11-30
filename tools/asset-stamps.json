@@ -268,8 +268,8 @@
     "sha": "34e72627c2ecd39d"
   },
   "assets/caisse-link.js": {
-    "v": "23",
-    "sha": "e79b945d05dec595"
+    "v": "25",
+    "sha": "938a7f9a9c4b3e63"
   },
   "assets/caisse-loyalty-reward.js": {
     "v": "8",
@@ -682,6 +682,10 @@
   "assets/design-vitrine.js": {
     "v": "1",
     "sha": "5d6507bf65311b04"
+  },
+  "assets/device-access.js": {
+    "v": "1",
+    "sha": "bf635eaf5cd72d60"
   },
   "assets/directory-optin.js": {
     "v": "2",
@@ -1660,8 +1664,8 @@
     "sha": "24d79ccfde927bf1"
   },
   "assets/pages-pro-spa-starter.js": {
-    "v": "14",
-    "sha": "dec103e69a2ee804"
+    "v": "15",
+    "sha": "7d9c55dd08b18113"
   },
   "assets/pages-pro.css": {
     "v": "7",
@@ -1768,8 +1772,8 @@
     "sha": "8d4d0847694a2405"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "411",
-    "sha": "223e5b89ddad8b76"
+    "v": "412",
+    "sha": "122b8d27c7dc5232"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

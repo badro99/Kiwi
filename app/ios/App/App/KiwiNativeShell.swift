@@ -1,3 +1,4 @@
+import AVFoundation
 import Capacitor
 import SafariServices
 import SwiftUI
@@ -136,6 +137,25 @@ private final class KiwiNativeShellModel: ObservableObject {
             self.context = next
             self.revision += 1
             self.didChangeLayout?(next)
+        }
+    }
+
+    /// « Code ou QR » : le scanner natif de l'iPhone et de l'iPad. Le texte lu
+    /// repart vers la page (code-scanned), qui en tire le code et le fait
+    /// vérifier par le serveur ; rien n'est décidé ici.
+    func scanQR() {
+        DispatchQueue.main.async {
+            guard let presenter = self.bridge, presenter.presentedViewController == nil else { return }
+            let scanner = KiwiQRScannerController(locale: self.context.locale) { [weak self] result in
+                switch result {
+                case .found(let text): self?.send("code-scanned", values: ["qr": text])
+                case .denied: self?.send("code-scan-denied")
+                case .unavailable: self?.send("code-scan-unavailable")
+                case .cancelled: self?.send("code-scan-cancel")
+                }
+            }
+            scanner.modalPresentationStyle = .fullScreen
+            presenter.present(scanner, animated: true)
         }
     }
 
@@ -306,6 +326,10 @@ final class KiwiNativeShellCoordinator: NSObject, WKScriptMessageHandler {
         }
         if let body = message.body as? [String: Any], let id = body["sheetDismiss"] as? String {
             dismissNativeSheet(id)
+            return
+        }
+        if let body = message.body as? [String: Any], body["scanQR"] != nil {
+            model.scanQR()
             return
         }
         model.accept(message.body)
@@ -605,6 +629,7 @@ private struct KiwiNativeSetupRoot: View {
     @State private var host = ""
     @State private var port = "9100"
     @State private var paper = "80"
+    @State private var accessCode = ""
     @State private var passwordVisible = false
     @FocusState private var focusedField: String?
     @AccessibilityFocusState private var headingFocused: Bool
@@ -635,6 +660,7 @@ private struct KiwiNativeSetupRoot: View {
             focusedField = nil
             passwordVisible = false
             password = ""
+            accessCode = ""
             pendingChoice = nil
             headingFocused = true
         }
@@ -648,7 +674,7 @@ private struct KiwiNativeSetupRoot: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
-                if focusedField == "host" || focusedField == "port" {
+                if focusedField == "host" || focusedField == "port" || focusedField == "code" {
                     Spacer()
                     Button(copy("Terminé", "Done", "تم")) { focusedField = nil }
                 }
@@ -740,6 +766,14 @@ private struct KiwiNativeSetupRoot: View {
             nativeField(id: "email", label: field("email")?.label ?? "Email", placeholder: copy("nom@commerce.ma", "name@business.com", "name@business.com"), text: $email, secure: false, keyboard: .emailAddress, compact: compact)
             nativeField(id: "password", label: field("password")?.label ?? "Password", placeholder: "", text: $password, secure: true, keyboard: .default, compact: compact)
         }
+        if model.context.kind == "code" {
+            nativeField(id: "code", label: field("code")?.label ?? "Code", placeholder: "000000", text: $accessCode, secure: false, keyboard: .numberPad, compact: compact)
+                .onChange(of: accessCode) { value in
+                    let digits = String(value.filter { $0.isASCII && $0.isNumber }.prefix(6))
+                    if digits != value { accessCode = digits; return }
+                    if digits.count == 6 { focusedField = nil; model.send("code-submit", values: ["code": digits]) }
+                }
+        }
         if model.context.kind == "printer" {
             nativeField(id: "host", label: field("host")?.label ?? "IP", placeholder: "192.168.1.50", text: $host, secure: false, keyboard: .numbersAndPunctuation)
             nativeField(id: "port", label: field("port")?.label ?? "Port", placeholder: "9100", text: $port, secure: false, keyboard: .numberPad)
@@ -788,7 +822,7 @@ private struct KiwiNativeSetupRoot: View {
                 .foregroundStyle(kiwiPaper)
                 .tint(kiwiMint)
                 .focused($focusedField, equals: id)
-                .textContentType(id == "email" ? .username : (secure ? .password : nil))
+                .textContentType(id == "email" ? .username : (secure ? .password : (id == "code" ? .oneTimeCode : nil)))
                 .submitLabel(id == "email" || id == "host" ? .next : .go)
                 .onSubmit {
                     if id == "email" { focusedField = "password" }
@@ -897,6 +931,7 @@ private struct KiwiNativeSetupRoot: View {
         focusedField = nil
         if action.id == "login" { passwordVisible = false; model.send(action.id, values: ["email": email, "password": password]) }
         else if action.id == "printer-test" { model.send(action.id, values: ["host": host, "port": port, "paper": paper]) }
+        else if action.id == "code-submit" { model.send(action.id, values: ["code": accessCode]) }
         else { model.send(action.id) }
     }
 
@@ -1069,4 +1104,139 @@ private final class KiwiDialogDelegate: NSObject, WKUIDelegate {
         alert.addAction(UIAlertAction(title: ok, style: .default) { _ in completionHandler(alert.textFields?.first?.text ?? "") })
         present(alert, from: webView) { completionHandler(nil) }
     }
+}
+
+/// Le scanner de « Code ou QR ». AVFoundation (iOS 15.5 et plus), caméra
+/// arrière, QR seulement ; un premier QR lu ferme l'écran et rend son texte.
+/// Sans autorisation ou sans caméra, il rend la raison : la page dit alors de
+/// taper le code, qui reste toujours possible.
+final class KiwiQRScannerController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
+    enum Result { case found(String), denied, unavailable, cancelled }
+    private let session = AVCaptureSession()
+    private let locale: String
+    private let completion: (Result) -> Void
+    private var finished = false
+    private var preview: AVCaptureVideoPreviewLayer?
+
+    init(locale: String, completion: @escaping (Result) -> Void) {
+        self.locale = locale
+        self.completion = completion
+        super.init(nibName: nil, bundle: nil)
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    private func copy(_ fr: String, _ en: String, _ ar: String) -> String {
+        locale.hasPrefix("ar") ? ar : (locale.hasPrefix("en") ? en : fr)
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor(red: 10 / 255, green: 15 / 255, blue: 13 / 255, alpha: 1)
+        view.semanticContentAttribute = locale.hasPrefix("ar") ? .forceRightToLeft : .forceLeftToRight
+
+        let frame = UIView()
+        frame.translatesAutoresizingMaskIntoConstraints = false
+        frame.layer.borderColor = UIColor(red: 125 / 255, green: 242 / 255, blue: 176 / 255, alpha: 1).cgColor
+        frame.layer.borderWidth = 3
+        frame.layer.cornerRadius = 28
+        frame.isAccessibilityElement = false
+
+        let hint = UILabel()
+        hint.translatesAutoresizingMaskIntoConstraints = false
+        hint.text = copy("Placez le QR dans le cadre.", "Fit the QR inside the frame.", "ضع رمز QR داخل الإطار.")
+        hint.textColor = UIColor(red: 247 / 255, green: 245 / 255, blue: 240 / 255, alpha: 1)
+        hint.font = .preferredFont(forTextStyle: .headline)
+        hint.adjustsFontForContentSizeCategory = true
+        hint.textAlignment = .center
+        hint.numberOfLines = 0
+
+        var config = UIButton.Configuration.filled()
+        config.title = copy("Fermer", "Close", "إغلاق")
+        config.cornerStyle = .capsule
+        config.baseBackgroundColor = UIColor(white: 1, alpha: 0.16)
+        config.baseForegroundColor = UIColor(red: 247 / 255, green: 245 / 255, blue: 240 / 255, alpha: 1)
+        let close = UIButton(configuration: config, primaryAction: UIAction { [weak self] _ in self?.finish(.cancelled) })
+        close.translatesAutoresizingMaskIntoConstraints = false
+        close.accessibilityIdentifier = "kiwi-qr-close"
+
+        view.addSubview(frame); view.addSubview(hint); view.addSubview(close)
+        NSLayoutConstraint.activate([
+            frame.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            frame.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            frame.widthAnchor.constraint(equalTo: frame.heightAnchor),
+            frame.widthAnchor.constraint(lessThanOrEqualToConstant: 300),
+            frame.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, multiplier: 0.68),
+            frame.widthAnchor.constraint(equalToConstant: 300).withPriority(.defaultHigh),
+            hint.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
+            hint.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
+            hint.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -32),
+            close.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16),
+            close.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
+            close.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+        ])
+    }
+
+    /// After the presentation settles, so a refusal can always dismiss.
+    private var started = false
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard !started else { return }
+        started = true
+        authorizeThenStart()
+    }
+
+    private func authorizeThenStart() {
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized: configure()
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .video) { granted in
+                DispatchQueue.main.async { granted ? self.configure() : self.finish(.denied) }
+            }
+        default: DispatchQueue.main.async { self.finish(.denied) }
+        }
+    }
+
+    private func configure() {
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) ?? AVCaptureDevice.default(for: .video),
+              let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input) else { finish(.unavailable); return }
+        session.addInput(input)
+        let output = AVCaptureMetadataOutput()
+        guard session.canAddOutput(output) else { finish(.unavailable); return }
+        session.addOutput(output)
+        output.setMetadataObjectsDelegate(self, queue: .main)
+        guard output.availableMetadataObjectTypes.contains(.qr) else { finish(.unavailable); return }
+        output.metadataObjectTypes = [.qr]
+        let layer = AVCaptureVideoPreviewLayer(session: session)
+        layer.videoGravity = .resizeAspectFill
+        layer.frame = view.bounds
+        view.layer.insertSublayer(layer, at: 0)
+        preview = layer
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in self?.session.startRunning() }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        preview?.frame = view.bounds
+    }
+
+    func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject], from connection: AVCaptureConnection) {
+        guard let code = metadataObjects.compactMap({ $0 as? AVMetadataMachineReadableCodeObject }).first?.stringValue else { return }
+        finish(.found(code))
+    }
+
+    private func finish(_ result: Result) {
+        guard !finished else { return }
+        finished = true
+        let running = session
+        DispatchQueue.global(qos: .userInitiated).async { if running.isRunning { running.stopRunning() } }
+        if presentingViewController != nil {
+            dismiss(animated: true) { self.completion(result) }
+        } else {
+            completion(result)
+        }
+    }
+}
+
+private extension NSLayoutConstraint {
+    func withPriority(_ priority: UILayoutPriority) -> NSLayoutConstraint { self.priority = priority; return self }
 }

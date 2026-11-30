@@ -34,6 +34,7 @@ import { withFastNext } from './_fast-next.js';
 import { isPublicUtilityPath, notFoundFor, isPublicDirectoryRequest } from './_public-pages.js';
 import { visitorRedirect, recordOldOrigin } from './_origin-move.js';
 import { tierBlock } from './auth/_session-tier.js';
+import { kitchenMayPass } from './auth/_kitchen-proof.js';
 
 const GATE_COOKIE = 'kiwi_gate';
 const UNLOCK_PATH = '/__unlock';
@@ -700,6 +701,9 @@ async function routeRequest(context) {
       tillUnavailable = !!till.unavailable;
     }
   }
+
+  // 4b. Écran cuisine appairé (auth/_kitchen-proof.js) : sa page et ses deux API, rien d'autre.
+  if (authSecret && await kitchenMayPass(request, env, path, tillStoreOf(request, url))) return next();
 
   // Not authorized. The /auth/* endpoints must still run so the screen works.
   if (path.startsWith('/auth/')) return next();

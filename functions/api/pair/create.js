@@ -24,6 +24,10 @@ import { json, activeAccountSession, slugMerchant, accountSlug, slugClaimedByOth
 
 const TTL = 15 * 60 * 1000; // a code is live for 15 minutes
 
+async function hasRoleColumn(env) {
+  try { await env.DB.prepare('SELECT role FROM pairings LIMIT 0').all(); return true; } catch (_) { return false; }
+}
+
 function code6() {
   const a = new Uint32Array(1);
   crypto.getRandomValues(a);
@@ -41,6 +45,9 @@ export async function onRequestPost(context) {
   const type = String(body.type || '').trim().slice(0, 24) || null;
   const subtype = String(body.subtype || '').trim().slice(0, 40) || null;
   let name = String(body.name || '').trim().slice(0, 120) || null;
+  /* « Ajouter un appareil » : un code qui n'ouvre QUE l'écran cuisine ou l'app
+     serveur (redeem.js). Sans rôle, un code de caisse, comme avant. */
+  const role = body.role === 'cuisine' || body.role === 'serveur' ? body.role : null;
 
   // Who is issuing this code, and for which store?
   //   · A real account session owns its stores — possibly SEVERAL of them, a
@@ -108,22 +115,39 @@ export async function onRequestPost(context) {
   const now = Date.now();
   const expires = now + TTL;
 
-  // Revoke this merchant's prior live codes so only the newest one redeems.
+  // Revoke this merchant's prior live codes OF THE SAME KIND so only the newest
+  // one redeems: a kitchen code does not cancel the caisse code being typed.
   try {
-    await env.DB.prepare('UPDATE pairings SET used_ts = ? WHERE merchant = ? AND used_ts IS NULL')
-      .bind(now, merchant).run();
-  } catch (_) { return json({ error: 'write-failed' }, 500); }
+    await env.DB.prepare('UPDATE pairings SET used_ts = ? WHERE merchant = ? AND used_ts IS NULL AND role IS ?')
+      .bind(now, merchant, role).run();
+  } catch (_) {
+    /* Base pas encore migrée (0041_pairing_role) : la colonne manque. Un code
+       de caisse garde l'ancien chemin ; un code d'appareil attend la migration. */
+    if (role) return json({ error: 'pairing-role-unavailable' }, 503);
+    try {
+      await env.DB.prepare('UPDATE pairings SET used_ts = ? WHERE merchant = ? AND used_ts IS NULL')
+        .bind(now, merchant).run();
+    } catch (_) { return json({ error: 'write-failed' }, 500); }
+  }
+  const withRole = await hasRoleColumn(env);
 
   // Insert a fresh code, retrying on the (rare) partial-unique-index collision
   // between two simultaneously-live codes.
   for (let attempt = 0; attempt < 8; attempt++) {
     const code = code6();
     try {
-      await env.DB.prepare(
-        `INSERT INTO pairings (code, merchant, type, subtype, name, account_id, created_ts, expires_ts)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-      ).bind(code, merchant, type, subtype, name, accountId, now, expires).run();
-      return json({ ok: true, code, expires_ts: expires });
+      if (withRole) {
+        await env.DB.prepare(
+          `INSERT INTO pairings (code, merchant, type, subtype, name, account_id, created_ts, expires_ts, role)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).bind(code, merchant, type, subtype, name, accountId, now, expires, role).run();
+      } else {
+        await env.DB.prepare(
+          `INSERT INTO pairings (code, merchant, type, subtype, name, account_id, created_ts, expires_ts)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        ).bind(code, merchant, type, subtype, name, accountId, now, expires).run();
+      }
+      return json({ ok: true, code, expires_ts: expires, ...(role ? { role } : {}) });
     } catch (_) { /* unique collision (or transient) → try another code */ }
   }
   return json({ error: 'code-generation-failed' }, 500);
