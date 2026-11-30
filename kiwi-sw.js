@@ -246,7 +246,7 @@ var SHELL = [
   '/assets/ux.css?v=1',
   '/assets/pages-pro.css?v=7',
   '/assets/catalog-workspace.css?v=26',
-  '/assets/catalog-workspace.js?v=7',
+  '/assets/catalog-workspace.js?v=8',
   '/assets/help-centre.css?v=5',
   '/assets/polish-dashboard.css?v=1',
   '/assets/pressing-catalog.css?v=6',
@@ -272,7 +272,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2106',
   '/assets/kpi-picker.js?v=3',
-  '/assets/pages/dashboard-startup.js?v=413',
+  '/assets/pages/dashboard-startup.js?v=414',
   '/assets/pages/dashboard-loader.js?v=154',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=14',
@@ -305,7 +305,7 @@ var SHELL = [
   '/assets/agent-truth.js?v=10',
   '/assets/agent-voice.js?v=22',
   '/assets/agent-doc-followup.js?v=2',
-  '/assets/i18n.js?v=65',
+  '/assets/i18n.js?v=66',
   /* Les milliers en arabe. Dans la coquille avec i18n : hors ligne, un
      commerçant arabophone lirait sinon son objectif du jour à l'envers. */
   '/assets/rtl-numbers.js?v=1',
@@ -511,7 +511,7 @@ var SHELL = [
   '/assets/caisse-stock-sync.js?v=10',
   '/assets/pos-inventory-count.js?v=23',
   '/assets/stock/strings.js?v=28',
-  '/assets/stock.js?v=159',
+  '/assets/stock.js?v=160',
   '/assets/stock/loss.js?v=5',
   '/assets/stock/counts.js?v=12',
   '/assets/stock/purchasing.js?v=14',
@@ -591,8 +591,8 @@ var SHELL = [
   '/assets/retail-scan.css?v=11',
   '/assets/retail-balances.css?v=8',
   '/assets/vendor/zxing-browser.min.js?v=1',
-  '/assets/kit/haptics.js?v=16',
-  '/assets/kit/calm-repaint.js?v=5',
+  '/assets/kit/haptics.js?v=17',
+  '/assets/kit/calm-repaint.js?v=6',
   /* Design 2027, stage 3a: the till's code doors on the kit's pad, loaded
      only when kiwiSkin2027:till is on; precached so that till works offline. */
   '/assets/icons/material/sprite.till.svg?v=20',

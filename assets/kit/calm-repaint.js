@@ -85,12 +85,37 @@
     return out;
   }
 
-  function settle(target, added) {
-    var playing = [];
-    added.forEach(function (node) {
-      if (!node.isConnected) return;
-      node.getAnimations({ subtree: true }).forEach(function (a) { if (isEntrance(a)) playing.push(a); });
+  /* Les animations d'un lot d'ajouts, rangées par conteneur. Chrome répond à
+     chaque Element.getAnimations en parcourant TOUTES les animations du
+     document, et un même lot peut toucher des centaines de conteneurs (une
+     icône remplacée dans chaque bouton d'une liste) : un appel, ou une
+     remontée, par conteneur coûtait N × N (Stock, 600 lignes, 30 nov. 2026).
+     On lit la liste du document une fois par lot et on remonte chaque
+     animation une seule fois jusqu'à l'élément ajouté qui la porte. */
+  function animationsByTarget(batch) {
+    var owner = new Map(), out = new Map();
+    batch.forEach(function (list, target) {
+      out.set(target, []);
+      list.forEach(function (node) { if (node.isConnected) owner.set(node, target); });
     });
+    if (!owner.size) return out;
+    if (typeof document.getAnimations !== 'function') {
+      owner.forEach(function (target, node) {
+        node.getAnimations({ subtree: true }).forEach(function (a) { out.get(target).push(a); });
+      });
+      return out;
+    }
+    document.getAnimations().forEach(function (a) {
+      for (var n = a.effect && a.effect.target; n; n = n.parentNode) {
+        var t = owner.get(n);
+        if (t) out.get(t).push(a);   // un ajout imbriqué dans un autre compte pour les deux, comme avant
+      }
+    });
+    return out;
+  }
+
+  function settle(target, animations) {
+    var playing = animations.filter(isEntrance);
     if (!playing.length) return;
     var classes = new Set();
     playing.forEach(function (a) {
@@ -118,12 +143,19 @@
         for (var j = 0; j < r.addedNodes.length; j++) if (r.addedNodes[j].nodeType === 1) list.push(r.addedNodes[j]);
       }
     }
+    var batch = new Map();
     adds.forEach(function (list, target) {
       var slot = removed.get(target);
       /* Pas de retrait récent dans ce conteneur : c'est un ajout (une vente qui
          arrive), il garde son entrée et ne coûte rien ici. */
       if (!list.length || !slot || Date.now() - slot.at > WINDOW_MS || navigated(target, moved)) return;
-      try { settle(target, list); } catch (_) {}
+      batch.set(target, list);
+    });
+    if (!batch.size) return;
+    var found;
+    try { found = animationsByTarget(batch); } catch (_) { return; }
+    found.forEach(function (animations, target) {
+      if (animations.length) try { settle(target, animations); } catch (_) {}
     });
   });
 

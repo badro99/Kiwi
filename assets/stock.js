@@ -633,7 +633,11 @@
     const filtered = items.filter(it => !stDeletedItems.has(it.id));
     return filtered.map(it => (stItemOverrides[it.id] ? { ...it, ...stItemOverrides[it.id] } : it));
   }
+  /* Une passe de rendu lit le catalogue, chaque solde et les usages une fois, pas une fois par ligne (N × N : 3,8 s sous 600 articles, 30 nov. 2026). */
+  let stPass = null;
+  const inPass = (fn) => { if (stPass) return fn(); stPass = { inv: null, stock: new WeakMap(), usage: null }; try { return fn(); } finally { stPass = null; } };
   function getInv() {
+    if (stPass) { const p = stPass; if (!p.inv) { stPass = null; try { p.inv = getInv(); } finally { stPass = p; } } return p.inv.slice(); }
     const C = retailCatalog();
     if (C) {
       const suppliers = new Map((retailProcurementDoc().suppliers || []).map((s) => [String(s.id), s]));
@@ -719,7 +723,7 @@
     catch (_) { return ''; }
   }
   function ledgerOpeningFor(...args) { return stockState.ledgerOpeningFor.apply(this, args); }
-  const currentStockFor = (it) => ledgerOpeningFor(it);
+  const currentStockFor = (it) => { if (!stPass || !it || typeof it !== 'object') return ledgerOpeningFor(it); if (!stPass.stock.has(it)) stPass.stock.set(it, ledgerOpeningFor(it)); return stPass.stock.get(it); };
   /* Read-only projection for the morning briefing. "Tracked" means both an
    * explicit positive reorder threshold and durable ledger history; an absent
    * snapshot is never interpreted as zero stock. */
@@ -760,7 +764,8 @@
     if (stTheoUsageBusy) return Number(it.theoreticalUsage) || 0;
     try {
       stTheoUsageBusy = true;
-      const measured = window.KiwiRestaurantRecipes?.theoreticalUsage?.(it.id, currentVenueId(), 7);
+      const R = window.KiwiRestaurantRecipes, map = stPass && R?.theoreticalUsageMap ? (stPass.usage || (stPass.usage = R.theoreticalUsageMap(currentVenueId(), 7) || {})) : null;
+      const measured = map ? (+map[String(it.id)] || 0) : R?.theoreticalUsage?.(it.id, currentVenueId(), 7);
       if (stShowReal()) return Number(measured) || 0;
       if (Number(measured) > 0) return Number(measured);
     } catch (_) {} finally { stTheoUsageBusy = false; }
@@ -878,7 +883,7 @@
   /* ═══════════════════════════════════════════════════════════════════════
    * Render dispatcher
    * ═══════════════════════════════════════════════════════════════════════ */
-  function render() {
+  function render() { if (!stPass) return inPass(render);
     const root = document.querySelector('[data-stock-root]');
     if (!root) return;
     stEnsureOverlay();      // le stock saisi par le commerçant, relu avant d'afficher
@@ -914,7 +919,7 @@
     if (csb) csb.addEventListener('input', (e) => { stCountSearch = e.target.value; rerenderTabBody(); });
   }
 
-  function rerenderTabBody() {
+  function rerenderTabBody() { if (!stPass) return inPass(rerenderTabBody);
     const body = document.querySelector('.st-tab-body');
     if(body){const html=renderTabBody();if(window.KiwiCatalogUI){if(!window.KiwiCatalogUI.replace(body,html))return;}else body.innerHTML=html;}
     enhanceAfterRender();

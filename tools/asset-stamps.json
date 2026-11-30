@@ -448,8 +448,8 @@
     "sha": "88c93d1e6489869a"
   },
   "assets/catalog-workspace.js": {
-    "v": "7",
-    "sha": "144dc5d7370517f7"
+    "v": "8",
+    "sha": "b3ca06557a5a22d4"
   },
   "assets/channel-glovo.js": {
     "v": "1",
@@ -988,8 +988,8 @@
     "sha": "079d2785b601cc2e"
   },
   "assets/i18n.js": {
-    "v": "65",
-    "sha": "df184f678465f72f"
+    "v": "66",
+    "sha": "ec983ccebf68dbf5"
   },
   "assets/icons/material/sprite.access.svg": {
     "v": "1",
@@ -1092,8 +1092,8 @@
     "sha": "0d62b1ddf899cd27"
   },
   "assets/kit/calm-repaint.js": {
-    "v": "5",
-    "sha": "8fad9fc297c7f6e0"
+    "v": "6",
+    "sha": "14be29d1a285506b"
   },
   "assets/kit/controls/button.js": {
     "v": "1",
@@ -1136,8 +1136,8 @@
     "sha": "7060144ce8d955a3"
   },
   "assets/kit/haptics.js": {
-    "v": "16",
-    "sha": "4d0ce51be0deb4f0"
+    "v": "17",
+    "sha": "ff1531d54f135948"
   },
   "assets/kit/kds-board.js": {
     "v": "2",
@@ -1784,8 +1784,8 @@
     "sha": "8d4d0847694a2405"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "413",
-    "sha": "6bfff96a98b5301f"
+    "v": "414",
+    "sha": "b40a8e3c870dcdc6"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2692,8 +2692,8 @@
     "sha": "59ef0045dad2ecd9"
   },
   "assets/stock.js": {
-    "v": "159",
-    "sha": "176fbd93c0e618d6"
+    "v": "160",
+    "sha": "2ecce6b6b445c0df"
   },
   "assets/stock/alerts.js": {
     "v": "7",

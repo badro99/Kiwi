@@ -1705,9 +1705,9 @@
    * 15 765,38 with Latin digits. Receipts keep their own fiscal formatter. */
   const numberLocale = (language = getLang()) => language === 'en' ? 'en-GB' : 'fr-FR';
   const formatNumber = (value, options = {}, language = getLang()) => {
-    const n = Number(value);
-    if (!Number.isFinite(n)) return '·';
-    return new Intl.NumberFormat(numberLocale(language), options).format(n);
+    const n = Number(value), C = formatNumber.cache || (formatNumber.cache = new Map()), k = numberLocale(language) + JSON.stringify(options); if (!Number.isFinite(n)) return '·';
+    let f = C.get(k); if (!f) { f = new Intl.NumberFormat(numberLocale(language), options); if (C.size < 200) C.set(k, f); } // un formateur par réglage, pas par appel : 3 300 par repeint du stock (30 nov. 2026)
+    return f.format(n);
   };
   const number = (value, digits = 0) => formatNumber(value, {
     minimumFractionDigits: digits, maximumFractionDigits: digits,

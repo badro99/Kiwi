@@ -38,7 +38,9 @@
         if(panel) b.setAttribute('aria-controls', panel.id); else b.removeAttribute('aria-controls');
       });
       if(panel && selected && panel.getAttribute('role')==='tabpanel') panel.setAttribute('aria-labelledby', selected.id);
-      if(previous[i])row.scrollLeft=previous[i].left;
+      /* Remettre un rail à 0 (où il est déjà) forçait une mise en page de tout
+         l'écran à chaque rail : 95 ms par rail sous 600 articles (30 nov. 2026). */
+      if(previous[i]?.left)row.scrollLeft=previous[i].left;
       const active=buttons.find(button=>button.classList.contains('on'));
       // Reveal a changed selection, not on every poll or ordinary scroll.
       if(active && active.textContent !== previous[i]?.active) {
