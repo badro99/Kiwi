@@ -22,6 +22,7 @@ import { handleNoticesPage } from './employee/_planning.js';
 import { hoursByDay } from './_worked-hours.js';
 import { jobNamer } from './_job-names.js';
 import { readDoc as readStoredDoc, mutateDoc } from './_doc-cas.js';
+import { cardFor, myCommission } from './employee/_commission.js';
 async function readDoc(env, merchant, feature, fallback) {
   const row = await readStoredDoc(env, merchant, feature, fallback);
   return { ...row, data: await codeDocument(env, merchant, feature, row.data) };
@@ -270,6 +271,7 @@ async function payloadFor(request, env) {
     ok: true, merchant, store: { name: String((cfg && cfg.name) || merchant), type: String((cfg && cfg.type) || ''), timezone: zone, serverPayments: serverPaymentsOn(cfg) },
     employee: withNames(me, namer),
     shiftPayments,
+    sellerCommission: cardFor(cfg, member),
     schedule: planning.schedule,
     planning: {
       publishingEnabled:planning.publishingEnabled,
@@ -297,6 +299,7 @@ async function payloadFor(request, env) {
 
 export async function onRequestGet({ request, env }) {
   if (!env.DB || !env.AUTH_SECRET) return json({ error: 'not-configured' }, 503);
+  if (new URL(request.url).searchParams.get('view') === 'commission') return commissionView(request, env);
   const data = await payloadFor(request, env);
   if (!data) return json({ error: 'employee-session-required' }, 401);
   if (data.suspended) return json({ error: 'store-suspended' }, 403);
@@ -387,6 +390,18 @@ export async function onRequestPost({ request, env }) {
     return handleAttendance({ actor, store, request, action, body });
   }
   return json({ error: 'bad-action' }, 400);
+}
+
+/* « Mes ventes » : à la demande, jamais dans le sondage (functions/api/employee/_commission.js). */
+async function commissionView(request, env) {
+  const auth = await liveEmployee(request, env);
+  if (!auth) return json({ error: 'employee-session-required' }, 401);
+  const merchant = auth.session.merchant;
+  const [teamRow, cfg] = await Promise.all([readStoredDoc(env, merchant, TEAM_FEATURE, { members: [] }),
+    env.DB.prepare('SELECT status, features FROM merchant_config WHERE merchant = ?').bind(merchant).first().catch(() => null)]);
+  if (cfg && String(cfg.status || '') === 'suspended') return json({ error: 'store-suspended' }, 403);
+  const out = await myCommission(request, env, merchant, memberFor(teamRow.data, auth.pin), cfg);
+  return json(out, out.ok ? 200 : 503, { 'Cache-Control': 'no-store' });
 }
 
 /* God mode › « Encaissement par les serveurs » : clé absente ⇒ allumé. */

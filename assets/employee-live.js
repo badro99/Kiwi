@@ -435,6 +435,13 @@
     },
     data: function () { return lastData; },
   };
+  /* « Mes ventes » : la carte ne se charge que pour un vendeur à la commission
+     (assets/serveur/my-commission.js), et seulement sur l'écran qui a les heures. */
+  document.addEventListener('kiwi-employee-data', function (e) {
+    if (!e || !e.detail || !e.detail.sellerCommission || !document.getElementById('kg-hours-card') || document.querySelector('script[data-my-commission]')) return;
+    var s = document.createElement('script'); s.src = '/assets/serveur/my-commission.js?v=1'; s.setAttribute('data-my-commission', '');
+    (document.head || document.body).appendChild(s);
+  });
   // App native (Capacitor) : pas de service worker — le bundle embarqué est versionné par la release.
   var nativeApp = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
   if (!nativeApp && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

@@ -64,6 +64,16 @@ export async function onRequestGet({ request, env }) {
   /* Une option posée par commerce dans kiwi-admin (« Commissions vendeurs »),
      éteinte tant qu'elle ne vaut pas explicitement true. */
   if (!await featureOn(env, merchant)) return json({ merchant, error: 'feature-off', sellers: [] }, 403);
+  const out = await periodReport(request, env, merchant, fromDay, toDay);
+  if (out.error) return json({ merchant, from: fromDay, to: toDay, error: out.error, sellers: [] }, 503);
+  const { zone, cutoff, report } = out;
+  return json({ merchant, zone, cutoff, from: fromDay, to: toDay, ...report, generatedAt: Date.now() });
+}
+
+/* Le rapport d'une période, tel que le voit le propriétaire. Aussi lu par l'app
+   employé (« Mes ventes », functions/api/employee/_commission.js), qui n'en
+   montre que la ligne du vendeur connecté : mêmes chiffres des deux côtés. */
+export async function periodReport(request, env, merchant, fromDay, toDay) {
   const legacy = await legacyBucketFor(request, env, merchant);
   const [zone, cutoff] = await Promise.all([merchantZone(env, merchant), merchantCutoff(env, merchant)]);
   const from = businessBoundary(fromDay, cutoff, zone);
@@ -88,7 +98,7 @@ export async function onRequestGet({ request, env }) {
     ]);
   } catch (_) {
     /* Une base d'avant les colonnes vendeur : il n'y a rien à attribuer. */
-    return json({ merchant, from: fromDay, to: toDay, error: 'db', sellers: [] }, 503);
+    return { error: 'db' };
   }
   const members = await readTeamMembers(env, merchant);
   const report = commissionsReport({
@@ -96,5 +106,5 @@ export async function onRequestGet({ request, env }) {
     refunds: (refunds && refunds.results) || [],
     members,
   });
-  return json({ merchant, zone, cutoff, from: fromDay, to: toDay, ...report, generatedAt: Date.now() });
+  return { zone, cutoff, report };
 }
