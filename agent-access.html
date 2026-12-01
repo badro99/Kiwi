@@ -2,16 +2,18 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kiwi · Accès agents</title>
 <meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
-:root{font-family:Inter,system-ui,-apple-system,sans-serif;color:#13231d;background:#f5f8f6}
+:root{font-family:'Inter Tight',system-ui,-apple-system,sans-serif;color:#13231d;background:#F7F5F0}
 *{box-sizing:border-box}body{margin:0}main{max-width:860px;margin:48px auto;padding:0 20px}
 h1{font-size:clamp(28px,5vw,42px);margin:12px 0}h2{font-size:20px}
-p{line-height:1.5;color:#51635a}a{color:#076849}section{background:#fff;border:1px solid #dce7e0;border-radius:20px;padding:24px;margin:22px 0;box-shadow:0 6px 25px #133d2009}
-label{display:block;font-weight:600;margin:16px 0 6px}input,select,textarea{font:inherit;width:100%;padding:12px;border:1px solid #b5c8bd;border-radius:10px;background:#fff}
-input[type=checkbox]{width:auto;margin:0 8px 0 0}button{font:inherit;border:0;border-radius:10px;padding:11px 16px;background:#096d4b;color:white;cursor:pointer}
+p{line-height:1.5;color:#51635a}a{color:#076849}section{background:#FBFAF6;border:1px solid #dce7e0;border-radius:20px;padding:24px;margin:22px 0;box-shadow:0 6px 25px #133d2009}
+label{display:block;font-weight:600;margin:16px 0 6px}input,select,textarea{font:inherit;width:100%;padding:12px;border:1px solid #b5c8bd;border-radius:10px;background:#FBFAF6;min-height:44px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0 10px 0 0;accent-color:#0B6E4F}button{font:inherit;border:0;border-radius:10px;padding:11px 16px;min-height:44px;background:#096d4b;color:white;cursor:pointer}
 button.secondary{background:#e9f2ec;color:#124d38}button.danger{background:#fff3f0;color:#a03622}
 button:disabled{opacity:.55;cursor:not-allowed}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.scope{display:flex;align-items:center;padding:10px 0;margin:0;font-weight:400}
+.scope{display:flex;align-items:center;min-height:44px;padding:10px 0;margin:0;font-weight:400}
 .item{padding:16px 0;border-top:1px solid #e6eee9}.item:first-child{border-top:0}
 .muted{font-size:13px;color:#657b6e}.notice{background:#fff8e9;border:1px solid #ead7a8;padding:14px;border-radius:10px}
 #tokenBox[hidden]{display:none}#token{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
@@ -61,7 +63,10 @@ button:disabled{opacity:.55;cursor:not-allowed}.row{display:flex;gap:10px;align-
     if (scope === 'overview:read') c.checked = true;
     l.append(c, document.createTextNode(title)); $('scopes').append(l);
   }
-  const status = s => { $('status').textContent = s; };
+  /* Audit 15 · l'écran montrait « active », « overview:read, sales:read », « sales_summary » et « offline » bruts. */
+  const scopeLabel = new Map(defs), stateLabel = { active: 'active', paused: 'en pause', revoked: 'révoquée' };
+  const frDate = ts => new Date(ts).toLocaleDateString('fr-FR'), frTime = ts => new Date(ts).toLocaleString('fr-FR');
+  const status = s => { $('status').textContent = /^(offline|HTTP 5\d\d|Failed to fetch)/.test(String(s)) ? 'Connexion impossible pour le moment. Réessayez dans un instant.' : s; };
   $('mcpUrl').value = location.origin + '/api/agent/mcp';
   $('copyMcp').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('mcpUrl').value); status('Adresse copiée.'); }
@@ -90,7 +95,7 @@ button:disabled{opacity:.55;cursor:not-allowed}.row{display:flex;gap:10px;align-
     if ($('days').selectedOptions[0]?.disabled) $('days').value = '7';
     if (result.as === 'operator') $('who').textContent = 'Mode opérateur God Mode · la clé expire en 7 jours au plus, le propriétaire la voit et peut la révoquer.';
     for (const k of result.keys) {
-      const box=item($('keys'), k.label+' · '+k.status+(k.issuer==='operator'?' · émise par God Mode':''), k.scopes.join(', ')+' · expire '+new Date(k.expires_ts).toLocaleDateString());
+      const box=item($('keys'), k.label+' · '+(stateLabel[k.status]||k.status)+(k.issuer==='operator'?' · émise par God Mode':''), k.scopes.map(x => scopeLabel.get(x)||x).join(' · ')+' · expire le '+frDate(k.expires_ts));
       const buttons=document.createElement('div'); buttons.className='row'; box.append(buttons);
       if (k.status !== 'revoked') for (const action of [k.status==='active'?'pause':'resume','revoke']) {
         const btn=document.createElement('button'); btn.type='button'; btn.className=action==='revoke'?'danger':'secondary';
@@ -104,7 +109,7 @@ button:disabled{opacity:.55;cursor:not-allowed}.row{display:flex;gap:10px;align-
       }
     }
     if (!result.keys.length) item($('keys'),'Aucune clé','Créez une clé avec seulement les droits requis.');
-    for (const a of result.recentActions) item($('audit'),a.action, new Date(a.created_ts).toLocaleString()+' · '+(a.target_id||'lecture'));
+    for (const a of result.recentActions) item($('audit'),a.action.replace(/_/g,' '), frTime(a.created_ts)+' · '+(a.target_id||'lecture'));
     if (!result.recentActions.length) item($('audit'),'Aucune action','Le journal apparaîtra ici.');
   }
   $('merchant').onchange=() => { clearTimeout(clearTokenTimer); $('token').value=''; $('tokenBox').hidden=true; refresh().catch(e=>status(e.message)); };

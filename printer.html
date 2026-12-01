@@ -228,7 +228,7 @@ em, i, cite, dfn, var { font-style: normal; }
   body.is-ios .not-ios{display:none}
   .foot{text-align:center;color:var(--muted);font-size:.82rem;margin:22px auto 0;max-width:460px;line-height:1.5}
   code.code-block{display:block;white-space:pre;margin-top:6px;padding:8px;background:var(--ink);color:var(--mint);border-radius:6px;overflow-x:auto}
-  code,.mono{direction:ltr;unicode-bidi:isolate;display:inline-block;text-align:start}
+  code,.mono{direction:ltr;unicode-bidi:isolate;display:inline;text-align:start} /* inline-block laissait « ( » seul en fin de ligne et la puce à la ligne suivante (audit 15) */
   @font-face{font-family:"IBM Plex Sans Arabic";src:url("assets/fonts/plex-arabic-400.woff2?v=1") format("woff2");font-weight:400;font-style:normal;font-display:swap}
   @font-face{font-family:"IBM Plex Sans Arabic";src:url("assets/fonts/plex-arabic-700.woff2?v=1") format("woff2");font-weight:700;font-style:normal;font-display:swap}
   html[dir="rtl"] body{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif}

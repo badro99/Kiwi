@@ -232,6 +232,10 @@ em, i, cite, dfn, var { font-style: normal; }
     }
     .lang-switch button:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
     [dir="rtl"].mission, [dir="rtl"].app-canvas { font-family: var(--arabic); }
+    /* Audit 15 · l'espacement des lettres détache l'arabe (« الطلب من الطاولة ») ; un prix reste « 12 MAD », pas « MAD 12 ». */
+    :is([dir="rtl"].mission, [dir="rtl"].app-canvas, [dir="rtl"] .mission, [dir="rtl"] .app-canvas) * { letter-spacing: 0; }
+    :is(.mission, .app-canvas)[dir="rtl"] :is(.menu-cafe .ctx, .order-sent .sub, .kiwi-greet-sub, .mission-eyebrow) { letter-spacing: 0; font-family: var(--arabic); text-transform: none; }
+    [dir="rtl"] :is(.item-price, .cart-total, .grand, .row-price) { direction: ltr; unicode-bidi: isolate; }
 
     /* =========================================================
        iPhone 17 Pro frame
@@ -997,7 +1001,7 @@ em, i, cite, dfn, var { font-style: normal; }
           <i data-lucide="rotate-cw"></i>
           <span data-i18n="replay">Rejouer l'animation</span>
         </button>
-        <span class="replay-hint">Café Atlas · Table 7</span>
+        <span class="replay-hint" data-i18n="replay_hint">Café Atlas · Table 7</span>
       </div>
     </aside>
 
@@ -1156,7 +1160,7 @@ em, i, cite, dfn, var { font-style: normal; }
         li3_html: "<b>Le paiement se fait sur place</b> : à la table pour une commande servie, à la caisse pour une commande à emporter.",
         li4_html: "<b>Un serveur à portée de bouton</b> : le client peut l'appeler ou demander l'addition depuis la page.",
         li5_html: "<b>La carte est celle du commerçant</b> : prix, options et disponibilités viennent de la caisse.",
-        replay: "Rejouer l'animation",
+        replay: "Rejouer l'animation", replay_hint: 'Café Atlas · Table 7',
         greet1: 'Bonjour,', greet2: 'bienvenue au café Atlas.',
         table7: 'Table 7', greet_sub: 'scannez, commandez',
         ctx: 'Médina · Tanger',
@@ -1178,7 +1182,7 @@ em, i, cite, dfn, var { font-style: normal; }
         li3_html: "<b>Payment happens on site</b>: at the table for a served order, at the counter for takeout.",
         li4_html: "<b>A waiter one tap away</b>: guests can call one or ask for the bill from the page.",
         li5_html: "<b>The menu is the merchant's own</b>: prices, options and availability come from the till.",
-        replay: 'Replay the animation',
+        replay: 'Replay the animation', replay_hint: 'Café Atlas · Table 7',
         greet1: 'Hello,', greet2: 'welcome to café Atlas.',
         table7: 'Table 7', greet_sub: 'scan, order',
         ctx: 'Médina · Tangier',
@@ -1200,7 +1204,7 @@ em, i, cite, dfn, var { font-style: normal; }
         li3_html: "<b>الخلاص كيتم فعين المكان</b>: فالطاولة للطلب اللي كيتقدم، وفالكيسة للطلب للأخذ.",
         li4_html: "<b>النادل قريب منك بضغطة</b>: الزبون يقدر يعيط ليه ولا يطلب الحساب من الصفحة.",
         li5_html: "<b>المنيو هو ديال صاحب المحل</b>: الأثمنة والخيارات والتوفر كيجيو من الكيسة.",
-        replay: 'أعد العرض',
+        replay: 'أعد العرض', replay_hint: 'مقهى أطلس · طاولة 7',
         greet1: 'مرحبا،', greet2: 'مرحبا بيك فكافي أطلس.',
         table7: 'طاولة 7', greet_sub: 'سكاني، وطلب',
         ctx: 'المدينة · طنجة',
@@ -1393,7 +1397,7 @@ em, i, cite, dfn, var { font-style: normal; }
       const greetH1 = greetEl.querySelector('h1');
       const greetEm = greetH1 && greetH1.querySelector('em');
       if (greetEm && !greetEm.parentNode.classList.contains('em-clip')) {
-        const naturalW = Math.ceil(greetEm.getBoundingClientRect().width) + 6;
+        const naturalW = Math.ceil(greetEm.getBoundingClientRect().width / (greetEm.currentCSSZoom || 1)) + 8; // la mesure sort à l'échelle du .iphone zoomé ; --em-w s'applique dedans (« bienvenue au caf… », audit 15)
         emClip = document.createElement('span');
         emClip.className = 'em-clip';
         emClip.style.setProperty('--em-w', naturalW + 'px');

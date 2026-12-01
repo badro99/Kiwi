@@ -39,7 +39,7 @@
   i[data-icon], svg[data-material-symbol] { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.22em; flex: none; }
   .cp-wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px 56px; }
   .num { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
-  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.92em; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.92em; white-space: nowrap; } /* « F-2026-001 » passait sur trois lignes à 360 ; les tableaux défilent déjà */
 
   /* ── En-tête ── */
   .cp-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 18px 0 14px; }
@@ -49,7 +49,7 @@
   .cp-brand-sub { color: var(--cp-muted); font-size: 13px; }
   .cp-spacer { flex: 1 1 auto; }
   .cp-lang { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--paper-soft); border: 1px solid var(--cp-line-soft); }
-  .cp-lang button { border: 0; background: transparent; padding: 6px 12px; min-height: 32px; min-width: 40px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--cp-muted); }
+  .cp-lang button { border: 0; background: transparent; padding: 6px 12px; min-height: 44px; min-width: 44px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--cp-muted); }
   .cp-lang button.on { color: var(--paper); }
   .cp-lang button:focus-visible, .cp-btn:focus-visible, .cp-iconbtn:focus-visible, .cp-month input:focus-visible { outline: 2px solid var(--atlas); outline-offset: 2px; }
 
@@ -70,7 +70,7 @@
   .cp-grid { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 18px 0 8px; }
   .cp-stat { background: var(--cp-card); border: 1px solid var(--cp-line-soft); border-radius: var(--cp-radius); padding: 16px; box-shadow: var(--elev-1); min-width: 0; }
   .cp-stat .l { color: var(--cp-muted); font-size: 13px; }
-  .cp-stat .v { font-size: clamp(22px, 3.2vw, 30px); font-weight: 500; letter-spacing: -0.03em; margin-top: 4px; overflow-wrap: anywhere; }
+  .cp-stat .v { font-size: clamp(17px, 3.2vw, 30px); /* 22 px minimum : « 45 234,50 MAD » sortait de la carte à 360 (audit 15) */ font-weight: 500; letter-spacing: -0.03em; margin-top: 4px; overflow-wrap: anywhere; }
   .cp-stat .s { color: var(--cp-muted); font-size: 12.5px; margin-top: 2px; }
   .cp-stat.main { background: var(--riad); border-color: transparent; color: var(--paper); }
   .cp-stat.main .l, .cp-stat.main .s { color: rgba(247, 245, 240, 0.72); }
