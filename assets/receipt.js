@@ -825,9 +825,9 @@
 
   /* Le bon d'avoir : ses propres mots, à part du dictionnaire du reçu. */
   var VOUCHER = {
-    fr: { title: 'BON D\'AVOIR', issuedFor: 'Émis pour', left: 'solde restant', code: 'Code', client: 'Cliente', reason: 'Motif', origin: 'Vente d\'origine', issued: 'Émis le', until: 'Valable jusqu\'au', validity: 'Validité', noLimit: 'Sans date limite', use: 'Utilisable en caisse, en une ou plusieurs fois.', noCash: 'Ni repris, ni remboursé en espèces.' },
-    en: { title: 'STORE CREDIT', issuedFor: 'Issued for', left: 'balance left', code: 'Code', client: 'Customer', reason: 'Reason', origin: 'Original sale', issued: 'Issued', until: 'Valid until', validity: 'Validity', noLimit: 'No expiry date', use: 'Use it at the till, in one or several purchases.', noCash: 'Not exchangeable or refundable for cash.' },
-    ar: { title: 'سند رصيد', issuedFor: 'صدر بمبلغ', left: 'الرصيد المتبقي', code: 'الرمز', client: 'الزبونة', reason: 'السبب', origin: 'البيع الأصلي', issued: 'تاريخ الإصدار', until: 'صالح حتى', validity: 'الصلاحية', noLimit: 'بدون تاريخ انتهاء', use: 'يُستعمل في الصندوق، مرة واحدة أو عدة مرات.', noCash: 'لا يُسترجع ولا يُصرف نقداً.' },
+    fr: { gift: 'CARTE CADEAU', title: 'BON D\'AVOIR', issuedFor: 'Émis pour', left: 'solde restant', code: 'Code', client: 'Cliente', reason: 'Motif', origin: 'Vente d\'origine', issued: 'Émis le', until: 'Valable jusqu\'au', validity: 'Validité', noLimit: 'Sans date limite', use: 'Utilisable en caisse, en une ou plusieurs fois.', noCash: 'Ni repris, ni remboursé en espèces.' },
+    en: { gift: 'GIFT CARD', title: 'STORE CREDIT', issuedFor: 'Issued for', left: 'balance left', code: 'Code', client: 'Customer', reason: 'Reason', origin: 'Original sale', issued: 'Issued', until: 'Valid until', validity: 'Validity', noLimit: 'No expiry date', use: 'Use it at the till, in one or several purchases.', noCash: 'Not exchangeable or refundable for cash.' },
+    ar: { gift: 'بطاقة هدية', title: 'سند رصيد', issuedFor: 'صدر بمبلغ', left: 'الرصيد المتبقي', code: 'الرمز', client: 'الزبونة', reason: 'السبب', origin: 'البيع الأصلي', issued: 'تاريخ الإصدار', until: 'صالح حتى', validity: 'الصلاحية', noLimit: 'بدون تاريخ انتهاء', use: 'يُستعمل في الصندوق، مرة واحدة أو عدة مرات.', noCash: 'لا يُسترجع ولا يُصرف نقداً.' },
   };
 
   /* Un bon d'avoir sort du même papier que le reçu : l'enseigne, le logo, les
@@ -839,7 +839,7 @@
     var doc = build({ ts: v.at || Date.now(),
       total: Math.abs(num(v.balance != null ? v.balance : v.amount)),
       subtotal: Math.abs(num(v.amount != null ? v.amount : v.balance)) }, opts);
-    var V = VOUCHER[doc.lang] || VOUCHER.fr;
+    var V = VOUCHER[doc.lang] || VOUCHER.fr; if (v.gift) V = Object.assign({}, V, { title: V.gift });   // une carte cadeau : le même bon, son propre titre (pos-boutique/gift-card.js)
     // `until` is the instant the credit expires, at the business-day boundary:
     // the last valid day is the business day just before it (like the till's
     // fmtValidUntil, whose text the tills pass as untilText).

@@ -1921,7 +1921,7 @@
       transition: background 150ms ease, color 150ms ease;
     }
     .mlibre-toggle:hover { background: var(--wash); }
-    .mlibre-toggle.is-open { background: var(--forest); color: #fff; }
+    .mlibre-toggle.is-open { background: var(--forest); color: #fff; } html[data-caisse-theme="dark"] .mlibre-toggle.is-open, html[data-caisse-theme="dark"] .cm-reason.is-active { color: #0A0F0D; }
     .mlibre-toggle svg { width: 15px; height: 15px; }
     .mlibre-pad {
       max-width: 340px;
@@ -2854,7 +2854,7 @@
       margin-top: 22px;
       font-family: var(--mono);
       font-size: 10.5px;
-      color: rgba(255, 255, 255, 0.45);
+      color: rgba(255, 255, 255, 0.58);   /* 0.45 tombait à 4,4:1 sur le vert nuit du code (AA : 4,5) */
       letter-spacing: 0.10em; text-transform: uppercase;
       text-align: center;
       line-height: 1.5;
@@ -3365,7 +3365,7 @@
       transition: background 150ms, color 150ms;
     }
     .jr-chip:hover { background: var(--line-soft); }
-    .jr-chip.is-active { background: var(--forest); color: #fff; }
+    .jr-chip.is-active { background: var(--forest); color: #fff; } html[data-caisse-theme="dark"] .jr-chip.is-active { color: #0A0F0D; } /* nuit : --forest s'éclaircit (#17B98A), le blanc y tombait à 2,5:1 */
 
     /* ---- Rapport du jour · les trois onglets et leurs blocs ---- */
     .rp-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -3517,7 +3517,7 @@
       transition: background 150ms, color 150ms;
     }
     .cm-type-btn svg { width: 15px; height: 15px; }
-    .cm-type-btn.is-active { background: var(--ink-bg); color: #fff; }
+    .cm-type-btn.is-active { background: var(--ink-bg); color: #fff; } html[data-caisse-theme="dark"] .cm-type-btn.is-active { background: var(--forest); color: #0A0F0D; }
     .cm-reasons { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 14px; }
     .cm-reason {
       padding: 7px 13px; border-radius: 999px;
@@ -5239,7 +5239,7 @@
     .vrap-badge.p-unpaid { background: var(--paper-mute); color: var(--ink-3); }
     .vrap-badge.p-paid { background: rgba(63,182,122,0.16); color: var(--forest); }
     .vrap-order-items { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
-    .vrap-order-note { font-size: 11.5px; color: #8A6210; background: var(--cream); border-radius: 8px; padding: 5px 9px; margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+    .vrap-order-note { font-size: 11.5px; color: #8A6210; background: var(--cream); border-radius: 8px; padding: 5px 9px; margin-top: 8px; display: flex; align-items: center; gap: 6px; } html[data-caisse-theme="dark"] .vrap-order-note, html[data-caisse-theme="dark"] .vrap-badge.k-cooking { color: #E8B54A; }
     .vrap-order-note svg { width: 12px; height: 12px; flex-shrink: 0; }
     .vrap-order-foot {
       display: grid; gap: 10px;

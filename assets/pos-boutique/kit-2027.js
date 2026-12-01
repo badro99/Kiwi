@@ -89,6 +89,7 @@ const BQ_MORE_ICONS = [
      Réimprimer (pos-reprint.js). */
   ['#bq-open-drawer', 'point_of_sale'],
   ['#bq-cash-move', 'payments'],
+  ['#bq-gift-card', 'redeem'],
   ['#bq-close-day', 'power_settings_new'],
   ['.kx-attendance-code', 'key'],
   ['.kx-reprint', 'receipt'],
@@ -162,6 +163,7 @@ function bqMoreActs() {
 const BQ_MORE_ORDER = [
   ['#bq-open-drawer', 1],
   ['#bq-cash-move', 1],
+  ['#bq-gift-card', 1],
   ['.kx-reprint, [data-bq-act="reprint"]', 2],
   ['.kx-attendance-code, [data-bq-act="clock"]', 3],
   ['#bq-close-day, [data-bq-act="endshift"]', 9],

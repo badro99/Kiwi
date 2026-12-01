@@ -12,6 +12,7 @@ import {
 } from '../auth/_lib.js';
 import { storeSubscriptionPending, storeSuspended } from './_private.js';
 import { poke } from './_live.js';
+import { sellGiftCard } from './_gift-cards.js';
 import { returnWindowError } from './_return-window.js';
 import { addBusinessDays, businessBoundary, businessDate, merchantCutoff, merchantZone } from './_business-day.js';
 
@@ -212,10 +213,10 @@ export async function onRequestPost({ request, env }) {
   const requestId = cleanId(body && body.id, 96);
   const cents = amount(body && body.amountCents);
   const delta = signedAmount(body && body.deltaCents);
-  if (!requestId || !['issue', 'redeem', 'redeem-batch', 'cancel', 'adjust', 'edit'].includes(action)) return json({ error: 'invalid-request' }, 400);
+  if (!requestId || !['issue', 'gift', 'redeem', 'redeem-batch', 'cancel', 'adjust', 'edit'].includes(action)) return json({ error: 'invalid-request' }, 400);
   if ((action === 'cancel' || action === 'adjust') && !await mayCancelCredit(request, env, merchant)) return json({ error: 'manager-required' }, 403);
   if (action === 'cancel' || action === 'adjust') { const denied = await sessionGuard(request, env, merchant, 'customers.balance'); if (denied) return denied; } // droits par personne (_permissions.js)
-  if (action === 'adjust' ? !delta : (action !== 'cancel' && action !== 'redeem-batch' && action !== 'edit' && !cents)) return json({ error: 'bad-amount' }, 400);
+  if (action === 'adjust' ? !delta : (action !== 'cancel' && action !== 'redeem-batch' && action !== 'edit' && action !== 'gift' && !cents)) return json({ error: 'bad-amount' }, 400);
   const eventId = `${requestId}:${action}`;
   const at = now();
   const actor = await actorName(request, env, merchant);
@@ -228,6 +229,9 @@ export async function onRequestPost({ request, env }) {
     const credit = await env.DB.prepare('SELECT * FROM store_credits WHERE merchant = ? AND id = ?').bind(merchant, prior.credit_id).first();
     return credit ? json({ ok: true, replay: true, credit: view(credit) }) : json({ error: 'ledger-incomplete' }, 503);
   }
+
+  /* Une carte cadeau : un avoir acheté, une dette et pas une vente (_gift-cards.js). */
+  if (action === 'gift') return sellGiftCard(env, merchant, body, { requestId, eventId, actor, at, json });
 
   if (action === 'issue') {
     const originalSaleId = cleanId(body && body.originalSaleId, 96);
