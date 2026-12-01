@@ -142,5 +142,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.KiwiClientsBook = { open: open, close: close, ensureChip: ensureChip };
+  window.KiwiClientsBook = { open: open, close: close, ensureChip: ensureChip, detail: openDetail };
 })();

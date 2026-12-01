@@ -36,7 +36,7 @@ const WINBACK_DAYS = 60;
 const NEW_DAYS = 30;
 const BIRTHDAY_AHEAD = 7;
 /* Clés techniques, jamais du texte lu : en table, pour la garde i18n. */
-const KIND = { avoir: 'avoir', birthday: 'birthday', winback: 'winback', vip: 'vip', fresh: 'fresh' };
+const KIND = { avoir: 'avoir', birthday: 'birthday', winback: 'winback', vip: 'vip', fresh: 'fresh', note: 'note' };
 const ORDER = [KIND.avoir, KIND.birthday, KIND.winback, KIND.vip, KIND.fresh];
 const LANGS = ['fr', 'ar', 'en'];
 const LEVEL = { warn: 'warn', success: 'success' };
@@ -98,6 +98,16 @@ const PHRASES = {
   '1 message préparé': ['1 message prepared', 'ميساج واحد توجد'],
   '{n} messages préparés': ['{n} messages prepared', '{n} ميساجات توجدو'],
   'Message': ['Message', 'الميساج'],
+  'Message WhatsApp': ['WhatsApp message', 'ميساج واتساب'],
+  'Message libre': ['Free message', 'ميساج حر'],
+  'Rappel d’avoir': ['Credit reminder', 'تذكير بالبون'],
+  'Anniversaire': ['Birthday', 'عيد الميلاد'],
+  'Vous nous manquez': ['We miss you', 'توحشناك'],
+  'Merci fidélité': ['Loyalty thanks', 'شكرا على الثقة'],
+  'Bienvenue': ['Welcome', 'مرحبا'],
+  'Accepte les offres WhatsApp': ['Accepts WhatsApp offers', 'قابل العروض فواتساب'],
+  'N’a pas accepté les offres WhatsApp : un message simple ou un rappel d’avoir seulement.': ['Has not accepted WhatsApp offers: a plain message or a credit reminder only.', 'ما قبلش العروض فواتساب: غير ميساج عادي ولا تذكير بالبون.'],
+  'Pas de numéro WhatsApp valide sur cette fiche.': ['No valid WhatsApp number on this record.', 'ما كاينش رقم واتساب صحيح فهاد الفيشة.'],
 };
 const tr = (s, vars) => {
   const C = typeof window !== 'undefined' ? window.KiwiCaisseLang : null;
@@ -120,6 +130,7 @@ const MESSAGES = {
     winback: 'Bonjour {first}, vous nous manquez chez {shop} ! Pour votre retour, {pct} % de remise jusqu’au {until}. Montrez simplement ce message en caisse.',
     vip: 'Bonjour {first}, merci pour votre fidélité. Chez {shop}, vous avez {pct} % de remise jusqu’au {until}. Montrez simplement ce message en caisse.',
     fresh: 'Bonjour {first}, merci pour votre première visite chez {shop} ! Sur votre prochain achat, {pct} % de remise jusqu’au {until}. Montrez simplement ce message en caisse.',
+    note: 'Bonjour {first}, c’est {shop}.',
   },
   en: {
     avoir: 'Hello {first}, it’s {shop}. Your credit note {code} of {amount} expires on {date}. Come and see us before then to use it. See you soon!',
@@ -127,6 +138,7 @@ const MESSAGES = {
     winback: 'Hello {first}, we miss you at {shop}! To welcome you back, {pct}% off until {until}. Just show this message at the till.',
     vip: 'Hello {first}, thank you for your loyalty. At {shop} you have {pct}% off until {until}. Just show this message at the till.',
     fresh: 'Hello {first}, thank you for your first visit to {shop}! On your next purchase, {pct}% off until {until}. Just show this message at the till.',
+    note: 'Hello {first}, it’s {shop}.',
   },
   ar: {
     avoir: 'السلام {first}، معاك {shop}. البون ديالك {code} ديال {amount} غادي يسالي نهار {date}. دوز عندنا قبل هاد النهار باش تستافد منو. مرحبا بيك ديما!',
@@ -134,6 +146,7 @@ const MESSAGES = {
     winback: 'السلام {first}، معاك {shop}. توحشناك بزاف! باش ترجع عندنا، عندك {pct}% ديال التخفيض حتى {until}. غير وري هاد الميساج فالكاسة.',
     vip: 'السلام {first}، معاك {shop}. شكرا على الثقة ديالك! عندك {pct}% ديال التخفيض حتى {until}. غير وري هاد الميساج فالكاسة.',
     fresh: 'السلام {first}، معاك {shop}. شكرا على أول زيارة ليك عندنا! فالشرية الجاية عندك {pct}% ديال التخفيض حتى {until}. غير وري هاد الميساج فالكاسة.',
+    note: 'السلام {first}، معاك {shop}.',
   },
 };
 const MONTHS = {
@@ -155,8 +168,8 @@ export function firstName(name) {
   const s = String(name || '').trim().replace(/\s+/g, ' ');
   if (!s) return '';
   const parts = s.split(' ');
-  /* « Lalla Khadija », « Si Mohamed » : la formule de politesse reste avec le prénom. */
-  if (parts.length > 1 && /^(lalla|si|sidi|moulay|mme|mr|m\.)$/i.test(parts[0])) return parts[0] + ' ' + parts[1];
+  /* « Lalla Khadija », « Si Mohamed », « Dr. Nabil » : la formule de politesse reste avec le prénom. */
+  if (parts.length > 1 && /^(lalla|si|sidi|moulay|mme|mr|m\.|dr\.?|pr\.?)$/i.test(parts[0])) return parts[0] + ' ' + parts[1];
   return parts[0];
 }
 export function messageFor(kind, lang, vars) {
@@ -277,7 +290,7 @@ export function mergeOutreach(a, b) {
 }
 
 /* ── L'écran ──────────────────────────────────────────────────────────────── */
-const st = { attached: false, doc: { sent: {}, offer: null }, slug: '', cloud: null, avoirDays: 14, lang: '', queue: null, pos: 0, kind: '', lastKey: '', pick: '', until: 0, sentNow: 0 };
+const st = { one: null, attached: false, doc: { sent: {}, offer: null }, slug: '', cloud: null, avoirDays: 14, lang: '', queue: null, pos: 0, kind: '', lastKey: '', pick: '', until: 0, sentNow: 0 };
 
 function localKey() { return LOCAL + (st.slug || 'local'); }
 function readLocal() { try { const d = JSON.parse(localStorage.getItem(localKey()) || 'null'); return d && typeof d === 'object' ? { sent: d.sent || {}, offer: d.offer || null } : { sent: {}, offer: null }; } catch (_) { return { sent: {}, offer: null }; } }
@@ -343,6 +356,7 @@ const MOMENT = {
   winback: { icon: 'history', title: 'À reconquérir', sub: 'Plus vus depuis 60 jours' },
   vip: { icon: 'favorite', title: 'Clients fidèles', sub: 'Vos meilleurs clients' },
   fresh: { icon: 'person_add', title: 'Nouveaux clients', sub: 'Première visite ce mois-ci' },
+  note: { icon: 'chat', title: 'Message libre', sub: '' },
 };
 const needsOffer = (kind) => kind !== KIND.avoir;
 const PCT_SLOT = '⁣PCT⁣';   // la place de la remise dans l'aperçu, tant qu'aucune n'est choisie
@@ -435,6 +449,9 @@ function css() {
     + '.wr-done{display:grid;justify-items:center;gap:10px;width:100%;max-width:560px;justify-self:center;margin-top:24px;padding:44px 28px;text-align:center;' + surf + '}.wr-done .wr-cta{max-width:380px}'
     + '.wr-done-ic{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:var(--k-accent-tint,#E2EFE8);color:var(--k-accent-ink,#0B6E4F)}.wr-done-ic svg,.wr-done-ic i{width:34px;height:34px}'
     + '.wr-done b{font-size:var(--k-fs-title,28px);font-weight:600;letter-spacing:var(--k-track-title,-.01em)}.wr-done small{font-size:var(--k-fs-callout,15px);color:var(--k-ink-2,#454B47)}'
+    + '.wr-kinds{display:flex;flex-wrap:wrap;gap:8px}.wr-kind{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--k-surface-2,#EFECE5);font-size:var(--k-fs-footnote,13px);font-weight:600;color:var(--k-ink-2,#454B47);cursor:pointer}'
+    + '.wr-kind svg,.wr-kind i{width:16px;height:16px}.wr-kind.on{background:var(--k-accent,#0B6E4F);color:#F7F5F0}.wr-kind:focus-visible{outline:var(--k-focus-w,2px) solid var(--k-accent,#0B6E4F);outline-offset:2px}'
+    + '.wr-one-offer{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end}.wr-one-offer .wr-date{min-height:40px}'
     + '@media (max-width:860px){.wr{padding:12px 16px 40px;gap:20px}.wr-offer{padding:18px;gap:16px 24px}.wr-preview{padding:18px}.wr-moments{padding:6px}.wr-split,.wr-q-cols{grid-template-columns:1fr}.wr-person{grid-template-columns:auto minmax(0,1fr);justify-items:start;text-align:start;padding:16px;align-items:center}.wr-person .wr-av{width:56px;height:56px;font-size:20px;grid-row:span 3}.wr-steps,.wr-bar{max-width:100%;margin-inline-start:0;width:100%}}'
     + '@media (prefers-reduced-motion:reduce){.wr-seg.is-calling{animation:none}.wr-cta{transition:none}}';
   document.head.appendChild(s);
@@ -457,7 +474,7 @@ const isoDay = (ts) => { const d = new Date(ts); return d.getFullYear() + '-' + 
 export function initials(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '·';
-  const pick = parts.length > 1 && /^(lalla|si|sidi|moulay|mme|mr|m\.)$/i.test(parts[0]) ? parts.slice(1) : parts;
+  const pick = parts.length > 1 && /^(lalla|si|sidi|moulay|mme|mr|m\.|dr\.?|pr\.?)$/i.test(parts[0]) ? parts.slice(1) : parts;
   return pick.slice(0, 2).map((p) => Array.from(p)[0]).join('').toUpperCase();
 }
 const LANG_LABEL = { fr: 'FR', ar: 'عربي', en: 'EN' };
@@ -539,6 +556,7 @@ function logHtml(esc, d, lang) {
 }
 
 function paint(panel, d) {
+  if (st.one) return paintOne(panel, d);
   if (st.queue) return paintQueue(panel, d);
   const esc = d.esc;
   const m = model(d);
@@ -615,6 +633,117 @@ function paintQueue(panel, d) {
   d.icons();
 }
 
+/* ── Un seul client, depuis sa fiche (propriétaire, 1er déc. 2026 : « send a
+ * message for one client, in the client card, same workflow »). Les mêmes
+ * messages que les files, au choix pour CE client, avec un message libre en
+ * plus. Mêmes règles : sans accord WhatsApp sur la fiche, pas d'offre ; un
+ * rappel d'avoir et un message simple restent possibles. L'envoi entre au même
+ * journal, donc une file ne relance pas une seconde fois ce client pour la
+ * même offre. */
+const ONE_LABEL = { note: 'Message libre', avoir: 'Rappel d’avoir', birthday: 'Anniversaire', winback: 'Vous nous manquez', vip: 'Merci fidélité', fresh: 'Bienvenue' };
+const ONE_WINBACK_DAYS = 14;
+const oneNeedsOffer = (kind) => kind !== KIND.avoir && kind !== KIND.note;
+export function oneChoices({ client = null, avoirs = [], now = Date.now(), segment = null, noAvoirs = false } = {}) {
+  const c = client || {};
+  if (!c.id || !waDigits(c.phone)) return { reach: false, consent: false, list: [], pick: '' };
+  const consent = c.consent === true || c.consent === 1 || c.consent === '1';
+  const list = [{ kind: KIND.note, client: c }];
+  let soon = null;
+  if (!noAvoirs) {
+    const mine = (avoirs || []).map((a) => {
+      if (!a || (a.status && a.status !== 'active') || String(a.holderId || a.customerId || '') !== String(c.id)) return null;
+      const amount = Number(a.balance != null ? a.balance : (a.balanceCents || 0) / 100) || 0;
+      const until = a.until instanceof Date ? a.until.getTime() : Number(a.until || a.expiresAt || 0);
+      return amount > 0 && until > now && new Date(until).getFullYear() < NO_EXPIRY_YEAR ? { amount, until, code: a.code } : null;
+    }).filter(Boolean).sort((a, b) => a.until - b.until);
+    if (mine[0]) {
+      const a = mine[0];
+      list.push({ kind: KIND.avoir, client: c, code: a.code, amount: a.amount, until: a.until, key: sentKey(KIND.avoir, c.id, a.code + '@' + new Date(a.until).toISOString().slice(0, 10)) });
+      if (a.until - now <= 14 * DAY) soon = KIND.avoir;
+    }
+  }
+  let pick = soon;
+  if (consent) {
+    const b = birthdayIn(c.birthday, now);
+    if (b && b.days <= BIRTHDAY_AHEAD) { list.push({ kind: KIND.birthday, client: c, at: b.at, key: sentKey(KIND.birthday, c.id, String(b.year)) }); pick = pick || KIND.birthday; }
+    const last = Number(c.lastSeen || 0), first = Number(c.firstSeen || 0), visits = Number(c.visits) || 0;
+    const facts = { client: c, last, first, visits };
+    if (last && now - last >= ONE_WINBACK_DAYS * DAY) list.push(Object.assign({ kind: KIND.winback }, facts));
+    if (visits >= 2) list.push(Object.assign({ kind: KIND.vip }, facts));
+    if (visits <= 2) list.push(Object.assign({ kind: KIND.fresh }, facts));
+    if (!pick && last && now - last >= WINBACK_DAYS * DAY) pick = KIND.winback;
+    if (!pick && visits >= 2 && segment && segment(c) === 'vip') pick = KIND.vip;
+    if (!pick && first && now - first <= NEW_DAYS * DAY && visits <= 2) pick = KIND.fresh;
+  }
+  return { reach: true, consent, list, pick: pick || KIND.note };
+}
+/* La fiche client appelle ceci, puis ouvre l'écran WhatsApp ; `back` la rouvre. */
+export function openOne(client, back) {
+  st.one = client && client.id ? { client, back: typeof back === 'function' ? back : null, kind: '', pct: null, until: null } : null;
+  if (st.one) st.queue = null;
+}
+function oneState(d) {
+  const w = world(d), id = String(st.one.client.id);
+  const c = w.clients.find((x) => x && String(x.id) === id) || st.one.client;
+  const seg = window.KiwiClients && window.KiwiClients.segment ? (x) => window.KiwiClients.segment(x) : null;
+  const ch = oneChoices({ client: c, avoirs: w.avoirs, segment: seg, noAvoirs: !!d.noAvoirs });
+  if (!ch.list.some((it) => it.kind === st.one.kind)) st.one.kind = ch.pick;
+  if (st.one.pct == null) { const o = offer(); st.one.pct = o ? Number(o.pct) : 10; st.one.until = o ? o.until : Date.now() + OFFER_DAYS * DAY; }
+  return { c, ch, item: ch.list.find((it) => it.kind === st.one.kind) || null };
+}
+function paintOne(panel, d) {
+  const esc = d.esc, lang = st.lang || tillLang(), ui = tillLang();
+  const { c, ch, item } = oneState(d);
+  const head = '<header class="wr-q-head"><button type="button" class="wr-back" data-wr-close><i data-icon="arrow_back"></i><span>' + esc(tr('Retour')) + '</span></button>'
+    + '<div class="wr-q-t"><b>' + esc(tr('Message WhatsApp')) + '</b><small>' + esc(c.name || '') + '</small></div></header>';
+  if (!ch.reach || !item) {
+    panel.innerHTML = '<div class="wr">' + head + '<div class="wr-done"><span class="wr-done-ic"><i data-icon="chat"></i></span><small>' + esc(tr('Pas de numéro WhatsApp valide sur cette fiche.')) + '</small></div></div>';
+    d.icons(); return;
+  }
+  const mo = MOMENT[item.kind];
+  const tag = item.kind === KIND.note ? (ch.consent ? tr('Accepte les offres WhatsApp') : '') : whyOf(item, ui);
+  const text = messageOf(item, { lang, shop: shopName(d), offer: { id: 'one', pct: st.one.pct, until: st.one.until } });
+  const kinds = '<div class="wr-kinds" role="group" aria-label="' + esc(tr('Message')) + '">' + ch.list.map((it) => {
+    const on = it.kind === item.kind;
+    return '<button type="button" class="wr-kind' + (on ? ' on' : '') + '" data-wr-kind="' + it.kind + '" aria-pressed="' + on + '"><i data-icon="' + MOMENT[it.kind].icon + '"></i>' + esc(tr(ONE_LABEL[it.kind])) + '</button>';
+  }).join('') + '</div>';
+  const offerRow = oneNeedsOffer(item.kind)
+    ? '<div class="wr-one-offer"><div class="wr-field"><span class="wr-lab">' + esc(tr('Remise offerte')) + '</span>' + segHtml(esc, SEG.pct, [5, 10, 15, 20].map((p) => ({ value: p, label: p + ' %', on: st.one.pct === p })), SEG.small) + '</div>'
+      + '<div class="wr-field"><span class="wr-lab">' + esc(tr('Valable jusqu’au')) + '</span><label class="wr-date" data-wr-date><i data-icon="schedule"></i><span>' + esc(dayText(st.one.until, ui)) + '</span>'
+      + '<input type="date" data-wr-until value="' + isoDay(st.one.until) + '" min="' + isoDay(Date.now()) + '" aria-label="' + esc(tr('Valable jusqu’au')) + '"></label></div></div>'
+    : '';
+  panel.innerHTML = '<div class="wr" data-wr-one>' + head
+    + '<div class="wr-q-cols">'
+    + '<aside class="wr-person"><span class="wr-av">' + esc(initials(c.name)) + '</span><b>' + esc(c.name || '') + '</b>'
+    + '<span class="wr-phone" dir="ltr">' + esc(phoneText(c.phone)) + '</span>'
+    + (tag ? '<span class="wr-tag"><i data-icon="' + mo.icon + '"></i>' + esc(tag) + '</span>' : '') + '</aside>'
+    + '<section class="wr-compose"><div class="wr-field"><span class="wr-lab">' + esc(tr('Message')) + '</span>' + kinds + '</div>' + offerRow
+    + '<div class="wr-c-head"><span class="wr-lab">' + esc(tr('Langue du message')) + '</span>' + langSeg(esc, lang, SEG.small) + '</div>'
+    + '<div class="wr-chat"><div class="wr-bubble is-edit' + (lang === 'ar' ? ' wr-ar' : '') + '"><textarea class="wr-edit' + (lang === 'ar' ? ' wr-ar' : '') + '" data-wr-text dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '" aria-label="' + esc(tr('Message')) + '">' + esc(text) + '</textarea></div></div>'
+    + '<button type="button" class="wr-cta" data-wr-send><i data-icon="send"></i><span>' + esc(tr('Ouvrir WhatsApp')) + '</span></button>'
+    + (ch.consent ? '' : '<p class="wr-note"><i data-icon="info"></i><span>' + esc(tr('N’a pas accepté les offres WhatsApp : un message simple ou un rappel d’avoir seulement.')) + '</span></p>')
+    + '</section></div></div>';
+  d.icons();
+}
+function leaveOne(panel, d) {
+  const back = st.one && st.one.back;
+  st.one = null;
+  if (back) back(); else paint(panel, d);
+}
+function sendOne(panel, d) {
+  const { c, item } = oneState(d);
+  if (!item) return;
+  const text = ((panel.querySelector('[data-wr-text]') || {}).value || '').trim();
+  const url = waLink(c.phone, text);
+  if (!url || !openWhatsApp(url)) { d.toast(tr('Impossible d’ouvrir WhatsApp sur cet appareil.'), 4000, LEVEL.warn); return; }
+  const now = Date.now();
+  /* Une offre entre sous l'offre du magasin quand il y en a une : la file du jour ne la renverra pas. */
+  const key = item.key || sentKey(item.kind, c.id, oneNeedsOffer(item.kind) ? ((offer() && offer().id) || 'one' + now.toString(36)) : now.toString(36));
+  st.doc.sent[key] = now; save();
+  d.toast(tr('Message prêt dans WhatsApp, appuyez sur Envoyer.'), 3500, LEVEL.success);
+  leaveOne(panel, d);
+}
+
 function openWhatsApp(url) {
   try {
     const w = window.open(url, '_blank', 'noopener');
@@ -634,6 +763,12 @@ export function relancesView(panel, d) {
     panel.addEventListener('click', (e) => {
       const t = (sel) => e.target.closest(sel);
       let b;
+      if (st.one) {
+        if ((b = t('[data-wr-kind]'))) { st.one.kind = b.dataset.wrKind; paint(panel, d); return; }
+        if ((b = t('[data-wr-pct]'))) { st.one.pct = Number(b.dataset.wrPct) || 0; paint(panel, d); return; }
+        if (t('[data-wr-close]')) { leaveOne(panel, d); return; }
+        if (t('[data-wr-send]')) { sendOne(panel, d); return; }
+      }
       if ((b = t('[data-wr-pct]'))) {
         setOffer(Number(b.dataset.wrPct), untilOf(offer()));
         pressIn(b.closest('.wr-seg'), b); refresh(panel, d); return;
@@ -641,7 +776,7 @@ export function relancesView(panel, d) {
       if ((b = t('[data-wr-days]'))) { st.avoirDays = Number(b.dataset.wrDays) || 14; refresh(panel, d); return; }
       if ((b = t('[data-wr-lang]'))) {
         st.lang = b.dataset.wrLang;
-        if (st.queue) { paint(panel, d); return; }
+        if (st.queue || st.one) { paint(panel, d); return; }
         pressIn(b.closest('.wr-seg'), b); refresh(panel, d); return;
       }
       if ((b = t('[data-wr-pick]'))) { st.pick = b.dataset.wrPick; refresh(panel, d); return; }
@@ -682,6 +817,7 @@ export function relancesView(panel, d) {
         const day = Date.parse(e.target.value || '');
         if (!day) return;
         const until = day + 20 * 3600000;   // la remise vaut jusqu'au soir du jour choisi
+        if (st.one) { st.one.until = until; paint(panel, d); return; }
         st.until = until;
         const o = offer();
         if (o) setOffer(o.pct, until);
@@ -712,4 +848,4 @@ export function demoWorld(clients, avoirs, now = Date.now()) {
   const credits = (avoirs || []).map((a, i) => Object.assign({}, a, { until: new Date(now + (4 + i * 3) * DAY), status: 'active' }));
   return { clients: people, avoirs: credits };
 }
-export const __test = { st, KIND, ORDER, PHRASES, MESSAGES, initials };
+export const __test = { st, KIND, ORDER, PHRASES, MESSAGES, initials, ONE_LABEL };

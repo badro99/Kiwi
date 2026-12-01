@@ -189,6 +189,7 @@ export function mzOpenFiche(cid, k) {
     <div class="mz-fhist" id="mz-fiche-credits"><div class="mz-empty" style="padding:16px;">${tr('Chargement du registre…')}</div></div>
     <div class="mz-sheet-foot">
       <button class="mz-btn ghost mz-fdel" id="mz-fiche-del" type="button">${icon('delete')}${tr('Supprimer')}</button>
+      ${k.onWhatsApp && String(c.phone || '').trim() ? `<button class="mz-btn secondary" id="mz-fiche-wa" type="button">${icon('chat')}${tr('WhatsApp')}</button>` : ''}
       <button class="mz-btn secondary" id="mz-fiche-edit" type="button">${icon('edit')}${tr('Modifier')}</button>
       <button class="mz-btn primary" id="mz-fiche-sell">${icon('shopping_bag')}${tr('Nouvelle vente pour elle')}</button>
     </div>`;
@@ -198,6 +199,9 @@ export function mzOpenFiche(cid, k) {
   const avB = el.querySelector('#mz-fiche-av');
   if (avB) avB.onclick = () => { k.closeVeil('#mz-fiche-veil'); k.openVoucher(av, { mode: 'view' }); };
   el.querySelector('#mz-fiche-sell').onclick = () => { k.closeVeil('#mz-fiche-veil'); k.onSell(c); };
+  /* Un message WhatsApp à elle seule : l'écran WhatsApp de la caisse, ouvert sur sa fiche (pos-boutique/relances.js › openOne). */
+  const waB = el.querySelector('#mz-fiche-wa');
+  if (waB) waB.onclick = () => { k.closeVeil('#mz-fiche-veil'); k.onWhatsApp(cid); };
   /* Modifier et supprimer : toujours ouverts sur la caisse maison, sans code
      ni droit d'inventaire (propriétaire, 23 nov. 2026). */
   el.querySelector('#mz-fiche-edit').onclick = () => editFiche(cid, c, raw, k);

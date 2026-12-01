@@ -576,7 +576,7 @@
       '<div class="kcb-actions"><button data-activation=write class="kcb-btn ghost" id="kcb-edit">Modifier</button>' +
         '<button class="kcb-btn ghost" id="kcb-d-back">Retour</button></div>'
     );
-    var sh = document.getElementById('kcb-sheet');
+    var sh = document.getElementById('kcb-sheet'); try { sh.dispatchEvent(new CustomEvent('kcb:detail', { bubbles: true, detail: { client: c } })); } catch (_) {}   /* WhatsApp à ce client : clients-book/whatsapp-tab.js */
     sh.querySelector('#kcb-purchase-history').onclick = function (e) {
       var button = e.target.closest('[data-history-page]');
       if (button && !button.disabled) this.innerHTML = renderHistory(Number(button.dataset.historyPage));

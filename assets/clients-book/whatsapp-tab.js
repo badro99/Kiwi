@@ -15,6 +15,11 @@
  * seul état ; tools/clients-whatsapp-tab-test.mjs tient les deux tampons
  * ensemble (bump-stamp ne voit pas un import() dans un script classique).
  *
+ * Un seul client (1er déc. 2026). La fiche client annonce `kcb:detail` ; on y
+ * pose un bouton WhatsApp. Il ferme la fiche, ouvre l'onglet WhatsApp sur CE
+ * client (relances.js › openOne, même module, même journal) et « Retour » ou
+ * l'envoi rouvrent sa fiche.
+ *
  * Fidélité. Le 29 nov. 2026 la carte de fidélité était entrée ici en troisième
  * option ; le propriétaire l'a renvoyée au tableau de bord le 30 nov. (« this
  * needs to be in dashboard instead ») : la carte se règle dans le tableau de
@@ -23,8 +28,11 @@
 (function () {
   'use strict';
 
-  var RELANCES = 'assets/pos-boutique/relances.js?v=16';
+  var RELANCES = 'assets/pos-boutique/relances.js?v=17';
   var TABS = { clients: 'clients', whatsapp: 'whatsapp' };
+  var mod = null;   // relances.js, une fois chargé : openOne y vit
+  var CHAT = 'M240-400h320v-80H240v80Zm0-120h480v-80H240v80Zm0-120h480v-80H240v80ZM80-80v-720q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H240L80-80Zm126-240h594v-480H160v525l46-45Zm-46 0v-480 480Z';   // Material Symbols « chat »
+
   function tr(s) { return window.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s; }
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
@@ -42,6 +50,8 @@
       + '#kcb-root .kcb-wa .wr{padding:0;max-width:none}'
       + '#kcb-root .kcb-wa .wr-head,#kcb-root .kcb-wa .wr-intro h2{display:none}'
       + '#kcb-root .kcb-wa .wr-intro p{margin-top:0}'
+      + '.kcb-wa-one{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;margin-inline-end:8px;border:0;border-radius:999px;background:var(--k-accent-tint,#E2EFE8);color:var(--k-accent-ink,#0B6E4F);font:inherit;font-size:14px;font-weight:600;cursor:pointer;flex:none}'
+      + '.kcb-wa-one svg{width:18px;height:18px}.kcb-wa-one:focus-visible{outline:2px solid var(--k-accent,#0B6E4F);outline-offset:2px}'
       + '@media (max-width:900px){#kcb-root .kcb-tabs{order:3;flex:1 1 100%;margin-inline-start:0;min-width:0}#kcb-root .kcb-top{flex-wrap:wrap}}';
     document.head.appendChild(s);
   }
@@ -80,11 +90,12 @@
     if (ask.detail.handled) return;
     /* Hors ligne sans copie du module : on rend la liste plutôt qu'un vide. */
     import(new URL(RELANCES, document.baseURI).href)
-      .then(function (m) { m.relancesView(el, sharedDeps()); })
+      .then(function (m) { mod = m; m.relancesView(el, sharedDeps()); })
       .catch(function () { choose(root, TABS.clients); });
   }
 
   function choose(root, tab) {
+    if (tab === TABS.clients && mod) mod.openOne(null);
     root.setAttribute('data-kcb-tab', tab);
     var seg = root.querySelector('.kcb-tabs k-segmented');
     if (seg && seg.getAttribute('value') !== tab) seg.setAttribute('value', tab);
@@ -135,6 +146,37 @@
     page.appendChild(wa);
     choose(root, TABS.clients);
   }
+
+  /* Le même module que l'onglet (même URL, donc même état et même journal). */
+  function relances() {
+    if (mod) return Promise.resolve(mod);
+    var url = new URL(RELANCES, document.baseURI).href;
+    return import(url).then(function (m) { mod = m; return m; });
+  }
+
+  /* La fiche d'un client : « WhatsApp » ouvre l'écran des relances sur lui seul. */
+  document.addEventListener('kcb:detail', function (e) {
+    var sheet = e.target, c = e.detail && e.detail.client, root = document.getElementById('kcb-root');
+    var head = sheet && sheet.querySelector && sheet.querySelector('.kcb-dhead');
+    if (!c || !c.id || !String(c.phone || '').trim() || !root || !head || head.querySelector('.kcb-wa-one')) return;
+    css();
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'kcb-wa-one'; b.setAttribute('data-kcb-wa-one', '');
+    b.innerHTML = '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="' + CHAT + '"/></svg><span></span>';
+    b.querySelector('span').textContent = tr('WhatsApp');
+    head.insertBefore(b, head.querySelector('#kcb-d-close'));
+    b.onclick = function () {
+      relances().then(function (m) {
+        wire(root);
+        sheet.style.display = 'none';
+        m.openOne(c, function () {
+          choose(root, TABS.clients);
+          if (window.KiwiClientsBook && window.KiwiClientsBook.detail) window.KiwiClientsBook.detail(c.id);
+        });
+        choose(root, TABS.whatsapp);
+      }).catch(function () { toast(tr('Impossible d’ouvrir WhatsApp sur cet appareil.'), 4000); });
+    };
+  });
 
   document.addEventListener('kcb:open', function (e) {
     var root = e.target;

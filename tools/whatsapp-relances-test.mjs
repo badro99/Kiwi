@@ -139,4 +139,25 @@ const offer = { id: 'o1', pct: 15, until: NOW + 7 * DAY, at: NOW };
   ok(Object.keys(R.__test.MESSAGES.fr).every((k) => Object.keys(R.__test.MESSAGES).every((l) => R.__test.MESSAGES[l][k])), 'every message exists in every language');
   ok(Object.values(R.__test.PHRASES).every((p) => Array.isArray(p) && p.length === 2 && p.every((s) => s && !/—/.test(s))), 'every screen phrase has English and Arabic, no em dash');
 }
+// 7 · Un seul client, depuis sa fiche (openOne)
+{
+  const one = (id, extra = {}) => R.oneChoices(Object.assign({ client: clients.find((c) => c.id === id), avoirs, now: NOW, segment: (c) => (c.visits >= 8 ? 'vip' : 'reg') }, extra));
+  const kinds = (r) => r.list.map((it) => it.kind);
+  const k1 = one('c1');
+  ok(k1.reach && k1.consent && kinds(k1)[0] === 'note' && k1.pick === 'avoir' && kinds(k1).includes('birthday'), 'one client: a free message always; her credit note expiring in 2 days comes first, as in the queues, then her birthday');
+  ok(one('c1', { avoirs: [] }).pick === 'birthday', 'one client without a credit note: her birthday in 3 days is suggested');
+  ok(kinds(k1).includes('vip') && !kinds(k1).includes('fresh') && !kinds(k1).includes('winback'), 'one client: seen 3 days ago with 9 visits, no « we miss you » and no welcome');
+  const k2 = one('c2');
+  ok(!k2.consent && kinds(k2).join() === 'note,avoir' && k2.pick === 'avoir', 'one client without WhatsApp consent: a plain message or her credit reminder, never an offer');
+  ok(one('c2', { noAvoirs: true }).list.length === 1, 'a restaurant (no credit notes) offers the free message only to a client without consent');
+  const k4 = one('c4');
+  ok(k4.pick === 'winback' && kinds(k4).includes('winback'), 'one client away for 75 days: « we miss you » is suggested');
+  ok(one('c3').pick === 'fresh', 'one client on a first visit 6 days ago: the welcome offer is suggested');
+  ok(!one('c5').reach && one('c5').list.length === 0, 'no usable number: nothing can be prepared');
+  const avItem = k2.list.find((it) => it.kind === 'avoir');
+  ok(/AV-101/.test(R.messageOf(avItem, { lang: 'fr', shop: 'Maison Mansour', offer: null })), 'the credit reminder names her credit note');
+  const note = R.messageOf(k1.list[0], { lang: 'fr', shop: 'Maison Mansour', offer: null });
+  ok(note === 'Bonjour Lalla Khadija, c’est Maison Mansour.', 'the free message opens with the first name and the shop → ' + note);
+  ok(Object.values(R.__test.ONE_LABEL).every((l) => R.__test.PHRASES[l]), 'every message choice is translated');
+}
 console.log(`✓ whatsapp relances: ${n} checks (credit reminders, consented offers, sent once, wa.me links, three languages)`);
