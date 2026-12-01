@@ -55,6 +55,12 @@ const WIDE = [
   { kind: 'push', state: 'failed', n: 40, ts: NOW - 20 * 60e3, names: WIDE_NAMES },
   { kind: 'push', state: 'pushed', n: 6, ts: NOW - H, names: ['Chemise lin · Noir L'] },
 ];
+/* Une ligne d'envoi échoué dit pourquoi, en une phrase (causes du serveur). */
+const CAUSE = [
+  { kind: 'sync', ts: NOW - 5 * 60e3 },
+  { kind: 'push', state: 'failed', n: 40, ts: NOW - 20 * 60e3, causes: ['quota'], names: WIDE_NAMES },
+  { kind: 'push', state: 'failed', n: 3, ts: NOW - 2 * H, causes: ['auth', 'missing'], names: ['Chemise lin · Blanc M'] },
+];
 const page = (lang, items) => `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/assets/tokens.css"><style>body{margin:0;padding:16px;background:var(--paper,#F7F5F0)}</style></head>
 <body><div id="slot"></div><script>window.KiwiI18n = { getLang: () => '${lang}' }; window.ran = [];</script>
@@ -69,6 +75,9 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/fr-wide' || url.pathname === '/ar-wide') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(page(url.pathname.slice(1, 3), WIDE)); return;
+  }
+  if (url.pathname === '/fr-cause' || url.pathname === '/ar-cause') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(page(url.pathname.slice(1, 3), CAUSE)); return;
   }
   if (url.pathname === '/fr' || url.pathname === '/ar' || url.pathname === '/fr-ok') {
     const items = url.pathname === '/fr-ok' ? ITEMS.filter((x) => x.kind !== 'push' || x.state === 'pushed').filter((x) => !(x.kind === 'order' && x.state === 'dead')) : ITEMS;
@@ -189,6 +198,32 @@ await S.run('en arabe sur téléphone · la ligne aux douze noms tient, sans dé
   assert.ok(whole.length === 12 && whole.every(([boxes], i) => boxes === 1) && whole.slice(0, -1).every(([, comma]) => comma) && !whole.at(-1)[1], 'each name wraps whole, with its Arabic comma, never split across two lines: ' + JSON.stringify(whole));
   const txt = await p.$eval(failed + ' .shp-activity-names', (e) => e.innerText);
   assert.ok(!/[٠-٩]/.test(txt) && /و28 أخرى غير مُدرجة ·\s?عرض أقل$/.test(txt.trim()), 'Latin digits, the unlisted text in Arabic, « عرض أقل » last: ' + txt);
+  assert.deepEqual(errors, []);
+});
+
+await S.run('une ligne d’envoi échoué dit pourquoi, en une phrase, avant ses noms', async (t) => {
+  const { p, errors } = await open(t, '/fr-cause');
+  const cause = await p.$eval('.shp-activity li[data-tone="bad"] .shp-activity-cause', (e) => ({ text: e.textContent, tag: e.tagName, size: getComputedStyle(e).fontSize, style: getComputedStyle(e).fontStyle }));
+  assert.equal(cause.tag, 'SMALL');
+  assert.equal(cause.text, 'Shopify a freiné les envois : trop de demandes en même temps. Kiwi réessaie tout seul.', 'the quota sentence, in French');
+  assert.equal(cause.size, '12px'); assert.equal(cause.style, 'normal', 'roman, 12 px');
+  const order = await p.$eval('.shp-activity li[data-tone="bad"] .shp-activity-main', (m) => [...m.children].map((c) => c.className || c.tagName));
+  assert.ok(order.indexOf('shp-activity-cause') > -1 && order.indexOf('shp-activity-cause') < order.indexOf('shp-activity-names'), 'the sentence sits before the names: ' + order.join(' > '));
+  const two = await p.$$eval('.shp-activity-cause', (els) => els.map((e) => e.textContent));
+  assert.equal(two.length, 2, 'one sentence per failed line that has causes');
+  assert.match(two[1], /^Kiwi n’a plus accès à votre boutique Shopify\. Touchez « Réautoriser Shopify »\. Article introuvable dans Shopify : supprimé ou déplacé\.$/, 'two causes, joined by a space');
+  assert.equal(await p.$eval('.shp-activity li[data-tone="ok"]', (li) => li.querySelectorAll('.shp-activity-cause').length), 0, 'a line that went through has no cause');
+  assert.deepEqual(errors, []);
+});
+
+await S.run('en arabe sur téléphone · la phrase de cause tient, sans débordement', async (t) => {
+  const { p, errors } = await open(t, '/ar-cause', { width: 390, height: 844, isMobile: true, hasTouch: true });
+  const text = await p.$eval('.shp-activity-cause', (e) => e.textContent);
+  assert.equal(text, 'Shopify خفّف وتيرة الإرسال بسبب كثرة الطلبات في وقت واحد، وKiwi يعيد المحاولة من تلقاء نفسه.');
+  const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(over <= 0, 'nothing pushes the page sideways (' + over + ' px)');
+  const fits = await p.$$eval('.shp-activity-cause', (els) => els.every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= 390; }));
+  assert.ok(fits, 'the sentences fit the phone width');
   assert.deepEqual(errors, []);
 });
 

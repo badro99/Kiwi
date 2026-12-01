@@ -2,7 +2,7 @@
 // No token is ever returned to the browser: D1 stores AES-GCM ciphertext only.
 
 import { deadlineFetch } from '../../../assets/request-deadline.mjs';
-import { logPushes } from './_push-log.js';
+import { failureCause, logPushes } from './_push-log.js';
 
 export const SHOPIFY_API_VERSION = '2026-07';
 export const SHOPIFY_SCOPES = 'read_products,read_inventory,write_inventory,read_orders,read_locations';
@@ -380,7 +380,13 @@ export async function shopifyGraphQL(env, merchant, query, variables) {
   const payload = await readJson(res);
   if (!res.ok || (Array.isArray(payload.errors) && payload.errors.length)) {
     const message = (payload.errors || []).map((e) => e && e.message).filter(Boolean).join(' · ');
-    throw new Error(small(message || `shopify-graphql-${res.status}`, 300));
+    /* Le statut HTTP et les codes Shopify (THROTTLED, ACCESS_DENIED…) suivent
+       l'erreur : failureCause (_push-log.js) dit pourquoi un envoi a échoué,
+       sans que le message brut sorte jamais vers le navigateur. */
+    const err = new Error(small(message || `shopify-graphql-${res.status}`, 300));
+    err.status = res.status;
+    err.codes = (payload.errors || []).map((e) => e && e.extensions && e.extensions.code).filter((c) => typeof c === 'string').slice(0, 5);
+    throw err;
   }
   /* HTTP 200 with no data and no errors is a malformed reply, not an empty shop. */
   if (!payload || typeof payload.data !== 'object' || payload.data === null || Array.isArray(payload.data)) {
@@ -595,7 +601,7 @@ export async function flushShopifyOutbox(env, merchant, limit = 10) {
     return { processed: 0, failed: 0, error: 'outbox-read-failed' };
   }
   let processed = 0, failed = 0, unrecorded = 0;
-  /** @type {{ merchant: string, outcome: string, id: string }[]} */
+  /** @type {{ merchant: string, outcome: string, id: string, cause?: string }[]} */
   const log = [];
   for (const row of rs.results || []) {
     const claimed = await env.DB.prepare(
@@ -647,7 +653,11 @@ export async function flushShopifyOutbox(env, merchant, limit = 10) {
         if (outStatus === 'failed') writes.push(env.DB.prepare(`UPDATE shopify_connections SET last_error = ?, updated_ts = ? WHERE merchant = ?`)
           .bind(message, Date.now(), row.merchant));
         await env.DB.batch(writes);
-        log.push({ merchant: row.merchant, outcome: outStatus === 'drift' ? 'drift' : outStatus === 'cancelled' ? 'gone' : 'failed', id: row.kiwi_variant_id });
+        const outcome = outStatus === 'drift' ? 'drift' : outStatus === 'cancelled' ? 'gone' : 'failed';
+        /* Un refus de Shopify (userErrors) : la cause vient de ses codes. */
+        log.push(outcome === 'failed'
+          ? { merchant: row.merchant, outcome, id: row.kiwi_variant_id, cause: failureCause({ codes: errors.map((e) => e && e.code), message }) }
+          : { merchant: row.merchant, outcome, id: row.kiwi_variant_id });
         failed++; continue;
       }
       await env.DB.batch([
@@ -670,7 +680,7 @@ export async function flushShopifyOutbox(env, merchant, limit = 10) {
       /* The failure itself could not be written: the row stays 'processing' until
          the five-minute recovery picks it up. Say so instead of hiding it. */
       if (!recorded) unrecorded++;
-      log.push({ merchant: row.merchant, outcome: 'failed', id: row.kiwi_variant_id });
+      log.push({ merchant: row.merchant, outcome: 'failed', id: row.kiwi_variant_id, cause: failureCause(e) });
       failed++;
     }
   }

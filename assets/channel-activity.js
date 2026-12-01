@@ -15,6 +15,12 @@ const STR = {
     gone1: 'Introuvable dans Shopify · 1 article', gone: 'Introuvable dans Shopify · {n} articles',
     others1: 'et 1 autre', others: 'et {n} autres', unlisted1: 'et 1 autre, non listé', unlisted: 'et {n} autres, non listés', unlistedTail1: '1 autre non listé', unlistedTail: '{n} autres non listés', more: 'Voir tout ({n})', less: 'Réduire', all: 'Tout', issues: 'À traiter',
     noIssues: 'Rien à traiter : chaque envoi et chaque commande est passé.', openOrder: 'Ouvrir la commande dans Shopify', filter: 'Afficher',
+    cause: {
+      quota: 'Shopify a freiné les envois : trop de demandes en même temps. Kiwi réessaie tout seul.',
+      auth: 'Kiwi n’a plus accès à votre boutique Shopify. Touchez « Réautoriser Shopify ».',
+      missing: 'Article introuvable dans Shopify : supprimé ou déplacé.',
+      other: 'L’envoi n’a pas abouti et Shopify n’a pas dit pourquoi. Kiwi réessaie tout seul.',
+    },
   },
   en: {
     title: 'Recent activity', empty: 'Nothing yet. Shopify orders and stock pushes will show here.',
@@ -27,6 +33,12 @@ const STR = {
     gone1: 'Not found in Shopify · 1 item', gone: 'Not found in Shopify · {n} items',
     others1: 'and 1 more', others: 'and {n} more', unlisted1: 'and 1 more, not listed', unlisted: 'and {n} more, not listed', unlistedTail1: '1 more not listed', unlistedTail: '{n} more not listed', more: 'See all ({n})', less: 'Show less', all: 'All', issues: 'To handle',
     noIssues: 'Nothing to handle: every push and every order went through.', openOrder: 'Open the order in Shopify', filter: 'Show',
+    cause: {
+      quota: 'Shopify slowed the pushes down: too many requests at once. Kiwi retries on its own.',
+      auth: 'Kiwi no longer has access to your Shopify shop. Tap “Reauthorize Shopify”.',
+      missing: 'Item not found in Shopify: deleted or moved.',
+      other: 'The push did not go through and Shopify did not say why. Kiwi retries on its own.',
+    },
   },
   ar: {
     title: 'النشاط الأخير', empty: 'لا شيء بعد. ستظهر هنا طلبات Shopify وإرسالات المخزون.',
@@ -39,6 +51,12 @@ const STR = {
     gone1: 'غير موجود في Shopify · منتج واحد', gone: 'غير موجود في Shopify · {n} منتجات',
     others1: 'وواحد آخر', others: 'و{n} أخرى', unlisted1: 'وواحد آخر غير مُدرج', unlisted: 'و{n} أخرى غير مُدرجة', unlistedTail1: 'واحد آخر غير مُدرج', unlistedTail: '{n} أخرى غير مُدرجة', more: 'عرض الكل ({n})', less: 'عرض أقل', all: 'الكل', issues: 'للمعالجة',
     noIssues: 'لا شيء للمعالجة: كل إرسال وكل طلب مرّ بنجاح.', openOrder: 'فتح الطلب في Shopify', filter: 'عرض',
+    cause: {
+      quota: 'Shopify خفّف وتيرة الإرسال بسبب كثرة الطلبات في وقت واحد، وKiwi يعيد المحاولة من تلقاء نفسه.',
+      auth: 'لم يعد لـKiwi إذن الدخول إلى متجرك على Shopify. اضغط «إعادة تفويض Shopify».',
+      missing: 'لم يعثر Shopify على المنتج، رُبّما حُذف أو نُقل.',
+      other: 'لم يكتمل الإرسال ولم يوضّح Shopify السبب، وKiwi يعيد المحاولة من تلقاء نفسه.',
+    },
   },
 };
 
@@ -53,6 +71,8 @@ const CSS = `
 .shp-activity a { unicode-bidi: isolate; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 2px; }
 .shp-activity a:hover { text-decoration-color: currentColor; }
 .shp-activity .shp-activity-names { color: var(--n-500); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+/* Pourquoi un envoi a échoué : une phrase, sous la ligne rouge, en texte normal. */
+.shp-activity .shp-activity-cause { display: block; min-width: 0; color: var(--ink); font-size: 12px; font-weight: 400; font-style: normal; line-height: 1.4; overflow-wrap: anywhere; }
 /* Un nom passe à la ligne en entier, avec sa virgule : coupé en deux dans un écran arabe, ses moitiés se liraient dans le désordre. */
 .shp-activity .shp-activity-names .shp-activity-nm { display: inline-block; max-width: 100%; }
 .shp-activity .shp-activity-names-more { display: inline-block; min-height: 24px; margin: 0; padding: 0 2px; border: 0; background: transparent; color: var(--atlas); font: inherit; font-weight: 700; cursor: pointer; vertical-align: baseline; }
@@ -122,6 +142,13 @@ export function unlistedText(item, l = lang(), afterButton = false) {
 export function namesLine(item, l = lang(), open = false) {
   const sep = l === 'ar' ? '، ' : ', ';
   return shownNames(item, open).join(sep);
+}
+
+/** Why a push failed, one plain sentence per known cause, in the order the server
+ *  gave them, joined by a space. '' when there is none; an unknown cause is ignored. */
+export function causeText(item, l = lang()) {
+  const t = STR[l] || STR.fr, list = Array.isArray(item && item.causes) ? item.causes : [];
+  return list.filter((c) => Object.prototype.hasOwnProperty.call(t.cause, c)).map((c) => t.cause[c]).join(' ');
 }
 
 /** One line of text and its tone for an activity item, in the screen's language.
@@ -228,6 +255,11 @@ export function paintActivity(slot, items, now = Date.now(), opts = {}) {
       span.append(d.text.slice(0, at), a, d.text.slice(at + d.link.label.length));
     } else span.textContent = d.text;
     main.appendChild(span);
+    /* Un envoi échoué dit pourquoi, sous son texte, avant la liste des noms. */
+    if (x.kind === 'push' && x.state === 'failed') {
+      const why = causeText(x, l);
+      if (why) { const c = doc.createElement('small'); c.className = 'shp-activity-cause'; c.textContent = why; main.appendChild(c); }
+    }
     /* Each name isolated (bdi): Latin product names stay whole inside Arabic text. */
     if (x.kind === 'push' && namesOf(x).length) {
       const small = doc.createElement('small'); small.className = 'shp-activity-names';

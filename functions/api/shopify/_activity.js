@@ -15,7 +15,7 @@
 // zéro). Et Shopify signe ses webhooks du domaine permanent, que le lien de
 // canal garde une fois connu (samePermanentShop, api/channel/shopify/[link].js).
 
-import { readPushLog, variantNames } from './_push-log.js';
+import { failureCause, rankCauses, readPushLog, variantNames } from './_push-log.js';
 
 const HOUR = 3600e3;
 // Les commandes se lisent déjà sur leur propre ligne ; une annulation aussi.
@@ -57,6 +57,8 @@ export async function activity(db, merchant, row, limit = 8) {
      history holds a failure (failures from before it existed), the failing
      queue is shown instead, so a failure is never hidden. */
   let logged = false;
+  /** @type {ActivityItem | null} */
+  let failedFallback = null;
   /** @type {{ item: ActivityItem, ids: string[] }[]} */
   const named = [];
   try {
@@ -64,6 +66,7 @@ export async function activity(db, merchant, row, limit = 8) {
       if (r.o !== 'pushed') logged = true;
       /** @type {ActivityItem} */
       const item = { kind: 'push', ts: r.t, state: r.o, n: r.n };
+      if (Array.isArray(r.causes) && r.causes.length) item.causes = r.causes;
       named.push({ item, ids: r.ids });
       items.push(item);
     }
@@ -73,8 +76,30 @@ export async function activity(db, merchant, row, limit = 8) {
       `SELECT CASE WHEN status = 'failed' THEN 'failed' ELSE 'pending' END AS state, COUNT(*) AS n, MAX(updated_ts) AS ts
          FROM shopify_sync_outbox WHERE merchant = ? AND status IN (${logged ? "'pending', 'processing'" : "'pending', 'processing', 'failed'"}) GROUP BY state`
     ).bind(merchant).all();
-    for (const p of pushes.results || []) items.push({ kind: 'push', ts: num(p.ts), state: p.state, n: num(p.n) });
+    for (const p of pushes.results || []) {
+      const item = { kind: 'push', ts: num(p.ts), state: p.state, n: num(p.n) };
+      items.push(item);
+      if (p.state === 'failed' && !logged) failedFallback = item;
+    }
   } catch (_) {}
+  /* Pourquoi ces échecs-là : le dernier message stocké de chaque ligne, rangé
+     en une cause (failureCause). Au mieux : sans cette lecture, la ligne reste
+     là, simplement sans cause. */
+  if (failedFallback) {
+    try {
+      const reasons = await db.prepare(
+        `SELECT last_error, COUNT(*) AS n FROM shopify_sync_outbox WHERE merchant = ? AND status = 'failed' GROUP BY last_error`
+      ).bind(merchant).all();
+      /** @type {Record<string, number>} */
+      const counts = {};
+      for (const r of reasons.results || []) {
+        const cause = failureCause(String(r.last_error || ''));
+        counts[cause] = (counts[cause] || 0) + num(r.n);
+      }
+      const causes = rankCauses(counts);
+      if (causes.length) failedFallback.causes = causes;
+    } catch (_) {}
+  }
   if (named.length) {
     const names = await variantNames(db, merchant, named.flatMap((x) => x.ids));
     for (const { item, ids } of named) {

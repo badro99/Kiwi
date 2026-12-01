@@ -12,7 +12,7 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
 let LANG = 'fr';
 globalThis.window = { KiwiI18n: { getLang: () => LANG } };
 globalThis.localStorage = { getItem: () => null };
-const { describe, when, fullTime, collapsed, namesLine, othersText, unlistedText, orderLink, NAMES_SHOWN } = await import('../assets/channel-activity.js');
+const { describe, when, fullTime, collapsed, namesLine, othersText, unlistedText, orderLink, NAMES_SHOWN, causeText } = await import('../assets/channel-activity.js');
 
 const ITEMS = [
   { kind: 'order', state: 'done', ref: '#1047' }, { kind: 'order', state: 'pending', ref: '#1048' },
@@ -36,6 +36,20 @@ for (const l of ['fr', 'en', 'ar']) {
   ok(lines[5].text.includes('3') && !lines[4].text.includes('{n}'), `${l}: counts are written in`);
   ok(!/—/.test(lines.map((d) => d.text).join(' ')), `${l}: no em dash`);
 }
+/* Why a push failed (causes from the server: quota, auth, missing, other). */
+const quota = { kind: 'push', state: 'failed', n: 40, causes: ['quota'] };
+ok(causeText(quota, 'fr') === 'Shopify a freiné les envois : trop de demandes en même temps. Kiwi réessaie tout seul.', 'fr: one cause, one plain sentence');
+ok(causeText(quota, 'en') === 'Shopify slowed the pushes down: too many requests at once. Kiwi retries on its own.', 'en: one cause');
+ok(causeText(quota, 'ar') === 'Shopify خفّف وتيرة الإرسال بسبب كثرة الطلبات في وقت واحد، وKiwi يعيد المحاولة من تلقاء نفسه.', 'ar: one cause, natural Arabic');
+const two = { kind: 'push', state: 'failed', n: 5, causes: ['auth', 'missing'] };
+ok(causeText(two, 'fr') === "Kiwi n’a plus accès à votre boutique Shopify. Touchez « Réautoriser Shopify ». Article introuvable dans Shopify : supprimé ou déplacé.", 'fr: two causes, in the order given, joined by a space');
+ok(causeText(two, 'en') === 'Kiwi no longer has access to your Shopify shop. Tap “Reauthorize Shopify”. Item not found in Shopify: deleted or moved.', 'en: two causes joined');
+ok(causeText(two, 'ar') === 'لم يعد لـKiwi إذن الدخول إلى متجرك على Shopify. اضغط «إعادة تفويض Shopify». لم يعثر Shopify على المنتج، رُبّما حُذف أو نُقل.', 'ar: two causes joined');
+ok(causeText({ kind: 'push', state: 'failed', n: 1, causes: ['other'] }, 'fr') === "L’envoi n’a pas abouti et Shopify n’a pas dit pourquoi. Kiwi réessaie tout seul.", 'fr: other');
+ok(causeText({ kind: 'push', state: 'failed', n: 1, causes: ['bogus', 'quota'] }, 'en') === 'Shopify slowed the pushes down: too many requests at once. Kiwi retries on its own.', 'an unknown cause from the server is ignored');
+ok(causeText({ kind: 'push', state: 'failed', n: 1, causes: ['bogus'] }, 'fr') === '' && causeText({ kind: 'push', state: 'failed', n: 1 }, 'fr') === '' && causeText({ kind: 'push', state: 'failed', n: 1, causes: [] }, 'ar') === '', 'only unknown or no causes: empty text, no line');
+ok(causeText(two, 'de') === causeText(two, 'fr'), 'an unknown language falls back to French');
+for (const l of ['fr', 'en', 'ar']) ok(!/—/.test(causeText({ causes: ['quota', 'auth', 'missing', 'other'] }, l)), `${l}: no em dash in the cause sentences`);
 ok(describe({ kind: 'unknown' }, 'fr') === null, 'an unknown kind is skipped, not shown blank');
 ok(/1 article à envoyer/.test(describe(ITEMS[4], 'fr').text) && /3 articles à envoyer/.test(describe(ITEMS[5], 'fr').text), 'fr: singular and plural, and the same word as the other push lines (« articles »)');
 

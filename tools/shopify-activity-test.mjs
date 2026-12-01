@@ -108,7 +108,7 @@ ok(all.some((x) => x.topic === 'refunds/create' && x.ts === T0 + 10 * H), 'a web
 ok(all.some((x) => key(x) === 'order:done:#1041:0') && all.some((x) => key(x) === 'order:pending:#1042:0') && all.some((x) => key(x) === 'order:dead:#1043:0'), 'each order with its stock state');
 ok(!(await activity(DB, 'atlas-test', { shop_domain: 'atlas-test.myshopify.com', connected_ts: T0 }, 20)).some((x) => x.ts === T0 + 10 * H), 'without the channel link the permanent domain is not guessed');
 ok(all.at(-1).kind === 'connected' && all.at(-1).ts === T0 && all.at(-1).shop === 'atlas-test.myshopify.com', 'with room, the list ends on the connection, with the shop name');
-ok(Object.keys(all[0]).every((k) => ['kind', 'ts', 'state', 'ref', 'n', 'topic', 'shop'].includes(k)), 'only display fields leave the server (no payload, no error text)');
+ok(Object.keys(all[0]).every((k) => ['kind', 'ts', 'state', 'ref', 'n', 'topic', 'shop', 'causes'].includes(k)), 'only display fields leave the server (no payload, no error text)');
 ok((await activity(DB, 'atlas-test', null)).length === 0, 'no connection row: empty');
 
 console.log(bad ? `✗ shopify-activity · ${bad} failed` : `✓ shopify-activity · ${n} checks`);

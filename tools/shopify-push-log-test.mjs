@@ -22,7 +22,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { makeSession, SESS_COOKIE } from '../functions/auth/_lib.js';
 import { encryptToken, flushShopifyOutbox } from '../functions/api/shopify/_lib.js';
 import * as CP from '../functions/api/_catalog-parts.js';
-import { logPushes, variantNames, readPushLog, PUSH_LOG } from '../functions/api/shopify/_push-log.js';
+import { logPushes, variantNames, readPushLog, PUSH_LOG, failureCause, CAUSES } from '../functions/api/shopify/_push-log.js';
 import { activity } from '../functions/api/shopify/_activity.js';
 import { enqueueInboundStock } from '../functions/api/shopify/_inbound-stock.js';
 import { onRequestGet as statusGet } from '../functions/api/shopify/status.js';
@@ -178,11 +178,12 @@ globalThis.fetch = realFetch;
   ok(failed.length === 1 && failed[0].n === 2 && failed[0].names.join(' | ') === 'Chemise lin · Noir L | Chemise lin · Blanc M', 'a failed push names its articles, and the queue does not repeat it', failed);
   ok(!a.some((x) => x.ts < row.connected_ts), 'nothing from before this connection');
   ok(!JSON.stringify(a).includes('other-test') && a.filter((x) => x.state === 'failed').length === 1, 'nothing from another store');
+  ok(!failed[0].causes, 'a failure logged without a cause says nothing about why (no causes key)');
   const order = a.find((x) => x.kind === 'order' && x.ref === '5688123456789');
   ok(order && order.name === '#1047', 'an order reads by its Shopify number, and keeps its id for the admin link', order);
   const old = a.find((x) => x.kind === 'order' && x.ref === '5688000000001');
   ok(old && !old.name && old.state === 'dead', 'an order recorded before names were kept still shows, by its id');
-  ok(a.every((x) => Object.keys(x).every((k) => ['kind', 'ts', 'state', 'ref', 'n', 'topic', 'shop', 'names', 'name'].includes(k))), 'only display fields leave the server');
+  ok(a.every((x) => Object.keys(x).every((k) => ['kind', 'ts', 'state', 'ref', 'n', 'topic', 'shop', 'names', 'name', 'causes'].includes(k))), 'only display fields leave the server');
 
   const noLog = database(true);
   noLog.sql.prepare("INSERT INTO shopify_sync_outbox (id, merchant, kiwi_variant_id, target_quantity, status, attempts, created_ts, updated_ts) VALUES ('q1', 'atlas-test', 'v1', 3, 'failed', 2, ?, ?)").run(NOW - 2 * H, NOW - 2 * H);
@@ -286,6 +287,93 @@ const maxBound = (log) => Math.max(0, ...log.map((s) => s.n));
     products: [{ id: 12, name: 'Babouche' }], variants: [{ id: 7, productId: 12, colorLabel: 'Rouge', size: '40' }],
   }), NOW);
   ok((await variantNames(db.DB, 'numbers', ['7'])).get('7') === 'Babouche · Rouge 40', 'a catalogue with numeric ids is named too (the push log keeps ids as text)');
+}
+
+/* 5. Causes: why a push failed. A failure keeps counts per cause in its hour's
+ * row (c), the feed names the causes present, most frequent first. Only the
+ * pure classifier sees the raw error; the browser gets the cause word. */
+{
+  ok(JSON.stringify(CAUSES) === '["quota","auth","missing","other"]', 'the causes, in the order ties are shown');
+  const table = [
+    [{ status: 429 }, 'quota'], [{ codes: ['THROTTLED'] }, 'quota'], [new Error('Throttled'), 'quota'],
+    ['shopify-graphql-429', 'quota'], ['Too many requests, slow down', 'quota'], ['You exceeded the cost limit', 'quota'],
+    [{ status: 401 }, 'auth'], [{ status: 403 }, 'auth'], [{ codes: ['ACCESS_DENIED'] }, 'auth'], [{ codes: ['FORBIDDEN'] }, 'auth'],
+    [new Error('shopify-reauthorize'), 'auth'], [new Error('shopify-not-connected'), 'auth'], [new Error('shopify-refresh-failed'), 'auth'],
+    ['shopify-graphql-401', 'auth'], ['shopify-graphql-403', 'auth'], ['Invalid API key or access token', 'auth'],
+    [new Error('shopify-graphql-404'), 'missing'], [{ codes: ['NOT_FOUND'] }, 'missing'], ['Item could not be found', 'missing'],
+    ['Article introuvable', 'missing'], [Object.assign(new Error('x'), { status: 404 }), 'missing'],
+    [new Error('Internal error'), 'other'], ['shopify-graphql-500', 'other'], [{ codes: ['INVALID_QUANTITY_TOO_HIGH'], message: 'too high' }, 'other'],
+    [{ status: 429, codes: ['ACCESS_DENIED'] }, 'auth'], [undefined, 'other'], [null, 'other'], ['', 'other'],
+  ];
+  const wrong = table.filter(([input, want]) => failureCause(input) !== want);
+  ok(wrong.length === 0, 'failureCause: every case classified (first match wins)', wrong.map(([i, w]) => [String(i && i.message || i), w, failureCause(i)]));
+  ok(CAUSES.includes(failureCause({ message: 'anything at all' })), 'failureCause only ever answers one of the four causes');
+
+  /* The real queue: 429 (throttled), 401 (token refused), a userError that is
+   * neither stale nor gone, a gone article, a drift, a pushed row. */
+  const cdb = database();
+  cdb.sql.prepare(`INSERT INTO shopify_connections (merchant, shop_domain, access_token_enc, token_expires_ts, scopes, location_id, location_name, channel_link_id, status, connected_ts, updated_ts)
+    VALUES ('cause-shop', 'cause-shop.myshopify.com', ?, ?, 'write_inventory', 'loc-1', 'Boutique', '', 'active', ?, ?)`).run(await encryptToken('jeton-factice', KEY), Date.now() + 86400e3, NOW - 48 * H, NOW);
+  const hits = { h1: 'throttled', h2: 'refused', h3: 'toohigh', h4: 'gone', h5: 'stale', h6: 'ok' };  /* h1..h6: see the fetch below */
+  for (const tail of Object.keys(hits)) {
+    cdb.sql.prepare(`INSERT INTO shopify_variant_links (merchant, kiwi_variant_id, shopify_variant_id, inventory_item_id, location_id, match_method, last_shopify_quantity, status, updated_ts)
+      VALUES ('cause-shop', ?, ?, ?, 'loc-1', 'sku', 5, 'active', ?)`).run(tail, 'sv-' + tail, 'gid://shopify/InventoryItem/' + tail, NOW);
+    cdb.sql.prepare(`INSERT INTO shopify_sync_outbox (id, merchant, kiwi_variant_id, target_quantity, status, attempts, next_attempt_ts, created_ts, updated_ts)
+      VALUES (?, 'cause-shop', ?, 4, 'pending', 0, 0, ?, ?)`).run('o-' + tail, tail, NOW, NOW);
+  }
+  const json = { headers: { 'Content-Type': 'application/json' } };
+  const realFetch2 = globalThis.fetch;
+  globalThis.fetch = async (_url, init) => {
+    const item = JSON.parse(init.body).variables.input.quantities[0].inventoryItemId;
+    const tail = item.slice(item.lastIndexOf('/') + 1);
+    if (tail === 'h1') return new Response(JSON.stringify({ errors: [{ message: 'Throttled', extensions: { code: 'THROTTLED' } }] }), { status: 429, ...json });
+    if (tail === 'h2') return new Response(JSON.stringify({ errors: [{ message: 'Invalid API key or access token', extensions: { code: 'UNAUTHORIZED' } }] }), { status: 401, ...json });
+    const userErrors = tail === 'h3' ? [{ code: 'INVALID_QUANTITY_TOO_HIGH', message: 'too high' }]
+      : tail === 'h4' ? [{ code: 'INVALID_INVENTORY_ITEM', message: 'gone' }]
+        : tail === 'h5' ? [{ code: 'CHANGE_FROM_QUANTITY_STALE', message: 'stale' }] : [];
+    return new Response(JSON.stringify({ data: { inventorySetQuantities: { inventoryAdjustmentGroup: { changes: [] }, userErrors } } }), { status: 200, ...json });
+  };
+  let flushed;
+  try { flushed = await flushShopifyOutbox(env(cdb.DB), 'cause-shop', 10); } finally { globalThis.fetch = realFetch2; }
+  ok(flushed.processed === 1 && flushed.failed === 5, 'the queue: one sent, five not (throttled, refused, too high, gone, drift)', flushed);
+  const clog = doc(cdb.sql, 'cause-shop');
+  const failedRow = clog.find((r) => r.o === 'failed');
+  ok(failedRow && JSON.stringify(failedRow.c) === '{"quota":1,"auth":1,"other":1}', 'a failed hour keeps its counts per cause: quota, auth and other once each', failedRow && failedRow.c);
+  ok(clog.filter((r) => r.o !== 'failed').every((r) => !('c' in r)), 'pushed, drift and gone rows carry no cause');
+  const cfeed = await activity(cdb.DB, 'cause-shop', { shop_domain: 'cause-shop.myshopify.com', connected_ts: NOW - 48 * H, last_sync_ts: 0 }, 30);
+  const cf = cfeed.find((x) => x.kind === 'push' && x.state === 'failed');
+  ok(cf && JSON.stringify(cf.causes) === '["quota","auth","other"]', 'the feed names the causes of the failed line, ties in the order quota, auth, other', cf && cf.causes);
+  ok(cfeed.filter((x) => x.kind === 'push' && x.state !== 'failed').every((x) => !('causes' in x)), 'pushed, drift and gone lines carry no causes');
+
+  /* The log itself: counts add up per hour, the most frequent cause first, an
+   * unknown cause is dropped, and a non-failure never takes a cause. */
+  const rdb = database();
+  await logPushes({ DB: rdb.DB }, [
+    { merchant: 'rank', outcome: 'failed', id: 'a', cause: 'auth' }, { merchant: 'rank', outcome: 'failed', id: 'b', cause: 'auth' },
+    { merchant: 'rank', outcome: 'failed', id: 'c', cause: 'quota' }, { merchant: 'rank', outcome: 'failed', id: 'd', cause: 'bogus' },
+    { merchant: 'rank', outcome: 'pushed', id: 'e', cause: 'quota' },
+  ], NOW);
+  const rank = (await readPushLog(rdb.DB, 'rank', 0, 10)).find((r) => r.o === 'failed');
+  ok(rank && JSON.stringify(rank.causes) === '["auth","quota"]', 'the most frequent cause first; an unknown cause is dropped', rank);
+  ok((await readPushLog(rdb.DB, 'rank', 0, 10)).find((r) => r.o === 'pushed').causes === undefined, 'a pushed line never has causes');
+  await logPushes({ DB: rdb.DB }, [{ merchant: 'rank', outcome: 'failed', id: 'f', cause: 'quota' }, { merchant: 'rank', outcome: 'failed', id: 'g', cause: 'quota' }], NOW + 60e3);
+  const merged = (await readPushLog(rdb.DB, 'rank', 0, 10)).find((r) => r.o === 'failed');
+  ok(JSON.stringify(merged.causes) === '["quota","auth"]', 'the same hour: counts merge, quota now ahead (3 against 2)', merged && merged.causes);
+
+  /* Failures from the queue before the log held a cause: the fallback line
+   * takes its causes from the stored last_error. */
+  const fdb = database();
+  const ins = (id, err) => fdb.sql.prepare(`INSERT INTO shopify_sync_outbox (id, merchant, kiwi_variant_id, target_quantity, status, attempts, next_attempt_ts, last_error, created_ts, updated_ts)
+    VALUES (?, 'fallback', ?, 3, 'failed', 2, 0, ?, ?, ?)`).run(id, id, err, NOW, NOW);
+  ins('f1', 'shopify-graphql-429'); ins('f2', 'Invalid API key or access token'); ins('f3', 'shopify-graphql-429');
+  const fback = await activity(fdb.DB, 'fallback', { shop_domain: 'fallback.myshopify.com', connected_ts: NOW - 48 * H, last_sync_ts: 0 }, 30);
+  const fl = fback.find((x) => x.kind === 'push' && x.state === 'failed');
+  ok(fl && fl.n === 3 && JSON.stringify(fl.causes) === '["quota","auth"]', 'the fallback failed line: causes from last_error, most frequent first', fl);
+  const sdb = database();
+  sdb.sql.prepare(`INSERT INTO shopify_sync_outbox (id, merchant, kiwi_variant_id, target_quantity, status, attempts, next_attempt_ts, last_error, created_ts, updated_ts)
+    VALUES ('s1', 'fallback2', 's1', 3, 'failed', 2, 0, 'shopify-graphql-404', ?, ?)`).run(NOW, NOW);
+  const sfb = (await activity(sdb.DB, 'fallback2', { shop_domain: 'fallback2.myshopify.com', connected_ts: NOW - 48 * H, last_sync_ts: 0 }, 30)).find((x) => x.kind === 'push' && x.state === 'failed');
+  ok(sfb && JSON.stringify(sfb.causes) === '["missing"]', 'a single fallback failure, a missing article: causes missing', sfb && sfb.causes);
 }
 
 console.log(bad ? `✗ shopify-push-log · ${bad} failed` : `✓ shopify-push-log · ${n} checks`);

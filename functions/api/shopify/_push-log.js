@@ -30,12 +30,62 @@ const FEW = 5;
 const MAX_ROWS = 300;
 export const PUSH_LOG = 'shopify-push-log';
 export const OUTCOMES = ['pushed', 'failed', 'drift', 'gone'];
+/* Pourquoi un envoi a échoué, en un mot : le fil l'écrit en clair, FR/EN/AR. */
+export const CAUSES = ['quota', 'auth', 'missing', 'other'];
 
-/** @typedef {{ h: number, o: string, n: number, ids: string[], t: number }} PushRow */
+const AUTH_PREFIX = ['shopify-reauthorize', 'shopify-not-connected', 'shopify-refresh-', 'shopify-token-', 'shopify-client-credentials-', 'shopify-oauth-', 'shopify-graphql-401', 'shopify-graphql-403'];
+const AUTH_CODE = /^(ACCESS_DENIED|UNAUTHORIZED|FORBIDDEN)$/;
+const AUTH_TEXT = /access denied|invalid api key|access token|unauthori[sz]ed|forbidden/i;
+const QUOTA_CODE = /^THROTTLED$/;
+const QUOTA_TEXT = /throttl|rate.?limit|too many requests|exceeded .*(cost|limit)/i;
+const MISSING_CODE = /^NOT_FOUND$/;
+const MISSING_TEXT = /not found|could not be found|does not exist|introuvable/i;
+
+/**
+ * Le mot de CAUSES d'un échec. Entrée : une Error (status, codes), un objet
+ * { status, codes, message }, ou le texte d'une dernière erreur stockée. Le
+ * premier critère qui tient gagne, dans l'ordre auth, quota, absent, autre.
+ * @param {any} input
+ * @returns {string}
+ */
+export function failureCause(input) {
+  const src = typeof input === 'string' ? { message: input } : (input && typeof input === 'object' ? input : {});
+  const status = Number(src.status) || 0;
+  const codes = (Array.isArray(src.codes) ? src.codes : []).map((c) => String(c || ''));
+  const msg = String(src.message == null ? '' : src.message);
+  if (status === 401 || status === 403 || codes.some((c) => AUTH_CODE.test(c)) || AUTH_PREFIX.some((p) => msg.startsWith(p)) || AUTH_TEXT.test(msg)) return 'auth';
+  if (status === 429 || codes.some((c) => QUOTA_CODE.test(c)) || msg === 'shopify-graphql-429' || QUOTA_TEXT.test(msg)) return 'quota';
+  if (status === 404 || codes.some((c) => MISSING_CODE.test(c)) || msg === 'shopify-graphql-404' || MISSING_TEXT.test(msg)) return 'missing';
+  return 'other';
+}
+
+/**
+ * Les causes présentes dans des comptes, la plus fréquente d'abord (à égalité,
+ * dans l'ordre de CAUSES). Une cause inconnue n'est jamais retenue.
+ * @param {Record<string, number> | null | undefined} counts
+ * @returns {string[]}
+ */
+export function rankCauses(counts) {
+  const c = counts && typeof counts === 'object' ? counts : {};
+  return CAUSES.map((k, i) => [k, Math.max(0, Math.floor(Number(c[k]) || 0)), i])
+    .filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(([k]) => k);
+}
+
+/** Additionne deux comptes par cause ; seules les causes connues restent. */
+function addCounts(a, b) {
+  const out = {};
+  for (const k of CAUSES) {
+    const v = (Number(a && a[k]) || 0) + (Number(b && b[k]) || 0);
+    if (v > 0) out[k] = v;
+  }
+  return out;
+}
+
+/** @typedef {{ h: number, o: string, n: number, ids: string[], t: number, c?: Record<string, number> }} PushRow */
 
 /**
  * @param {any} env with DB
- * @param {{ merchant: string, outcome: string, id: string }[]} entries
+ * @param {{ merchant: string, outcome: string, id: string, cause?: string }[]} entries
  * @param {number} [now]
  */
 export async function logPushes(env, entries, now = Date.now()) {
@@ -46,10 +96,12 @@ export async function logPushes(env, entries, now = Date.now()) {
   for (const e of entries) {
     if (!e || !e.merchant || !OUTCOMES.includes(e.outcome)) continue;
     const m = byMerchant.get(String(e.merchant)) || new Map();
-    const g = m.get(e.outcome) || { n: 0, ids: [] };
+    const g = m.get(e.outcome) || { n: 0, ids: [], c: {} };
     g.n++;
     const id = String(e.id || '').slice(0, 120);
     if (id && !g.ids.includes(id) && g.ids.length < MAX_IDS) g.ids.push(id);
+    /* Seul un échec porte une cause ; une cause inconnue ne compte pas. */
+    if (e.outcome === 'failed' && CAUSES.includes(e.cause)) g.c = addCounts(g.c, { [e.cause]: 1 });
     m.set(e.outcome, g);
     byMerchant.set(String(e.merchant), m);
   }
@@ -63,7 +115,13 @@ export async function logPushes(env, entries, now = Date.now()) {
           if (row) {
             row.n = (Number(row.n) || 0) + g.n; row.t = now;
             for (const id of g.ids) if (row.ids.length < MAX_IDS && !row.ids.includes(id)) row.ids.push(id);
-          } else rows.push({ h: hour, o, n: g.n, ids: g.ids.slice(), t: now });
+            if (o === 'failed') row.c = addCounts(row.c, g.c);
+          } else {
+            /** @type {PushRow} */
+            const fresh = { h: hour, o, n: g.n, ids: g.ids.slice(), t: now };
+            if (o === 'failed' && Object.keys(g.c).length) fresh.c = addCounts(null, g.c);
+            rows.push(fresh);
+          }
         }
         rows.sort((a, b) => b.t - a.t);
         const kept = rows.slice(0, MAX_ROWS);
@@ -89,7 +147,12 @@ export async function readPushLog(db, merchant, since, limit) {
   return (Array.isArray(data && data.rows) ? data.rows : [])
     .filter((r) => r && OUTCOMES.includes(r.o) && Number(r.t) >= since)
     .sort((a, b) => b.t - a.t).slice(0, limit)
-    .map((r) => ({ h: Number(r.h) || 0, o: r.o, n: Math.max(0, Number(r.n) || 0), ids: Array.isArray(r.ids) ? r.ids.map(String).slice(0, MAX_IDS) : [], t: Number(r.t) || 0 }));
+    .map((r) => {
+      /** @type {PushRow & { causes?: string[] }} */
+      const out = { h: Number(r.h) || 0, o: r.o, n: Math.max(0, Number(r.n) || 0), ids: Array.isArray(r.ids) ? r.ids.map(String).slice(0, MAX_IDS) : [], t: Number(r.t) || 0 };
+      if (r.o === 'failed') { const causes = rankCauses(r.c); if (causes.length) out.causes = causes; }
+      return out;
+    });
 }
 
 /** @param {unknown} v */
