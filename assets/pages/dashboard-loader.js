@@ -8,7 +8,6 @@
   const REGISTRY = Object.freeze({
     workspace: { dependencies: [], scripts: [
       'assets/order-qr.js?v=6',
-      'assets/growth-crm.js?v=8',
       'assets/ramadan.js?v=3',
       'assets/catalog-import.js?v=27',
       'assets/past-sales.js?v=3',
@@ -162,14 +161,14 @@
   }
   window.addEventListener('click', event => {
     if (replaying || ready.has('workspace')) return;
-    const target = event.target.closest?.('[data-nav], [data-action], [data-fa-open], [data-kv-action], [data-pds-action="scan-salle"], #cd-campaign');
+    const target = event.target.closest?.('[data-nav], [data-action], [data-fa-open], [data-kv-action], [data-pds-action="scan-salle"]');
     if (!target) return;
     const nav = target.getAttribute('data-nav');
     const action = target.getAttribute('data-action') || '';
-    const optional = target.matches?.('[data-pds-action="scan-salle"], #cd-campaign');
+    const optional = target.matches?.('[data-pds-action="scan-salle"]');
     // Eager pages and the date picker keep their synchronous click contract.
     // Only intents owned by the optional workspace graph may be replayed.
-    if (!optional && !target.hasAttribute('data-fa-open') && !target.hasAttribute('data-kv-action') && !/^(?:clients-directory|growth-crm|order-qr|mx-import|bqx-import|rmw-menu-scan|scan-salle|past-sales-open)$/.test(action)) return;
+    if (!optional && !target.hasAttribute('data-fa-open') && !target.hasAttribute('data-kv-action') && !/^(?:clients-directory|order-qr|mx-import|bqx-import|rmw-menu-scan|scan-salle|past-sales-open)$/.test(action)) return;
     if (['home', 'accueil'].includes(nav) || ['nav-home', 'nav-accueil'].includes(action)) return;
     firstUse(event, target, () => target.click());
   }, true);

@@ -528,16 +528,16 @@
     "sha": "dabe230f06c869ff"
   },
   "assets/clients-directory.js": {
-    "v": "66",
-    "sha": "3d9184238cbd89de"
+    "v": "67",
+    "sha": "5ee1ec42c6f02f6c"
   },
   "assets/clients-store-vault.js": {
-    "v": "32",
-    "sha": "d0392833691bddbc"
+    "v": "33",
+    "sha": "5697d6c40099d8c9"
   },
   "assets/clients-store.js": {
-    "v": "72",
-    "sha": "385cf585898efc4d"
+    "v": "73",
+    "sha": "a7b9d4b9ee3ff246"
   },
   "assets/close-hours.js": {
     "v": "2",
@@ -712,8 +712,8 @@
     "sha": "f9875d84a6025781"
   },
   "assets/design-vexel.css": {
-    "v": "2141",
-    "sha": "00f60258d7497ad8"
+    "v": "2142",
+    "sha": "9980ee5d6e50670a"
   },
   "assets/design-vexel.js": {
     "v": "2079",
@@ -871,13 +871,9 @@
     "v": "5",
     "sha": "1096727dfb835ea4"
   },
-  "assets/growth-crm.js": {
-    "v": "8",
-    "sha": "ccee3874125e8e90"
-  },
   "assets/growth-kit.js": {
-    "v": "2",
-    "sha": "7c0d26d4ebbbe11d"
+    "v": "3",
+    "sha": "ccd1cc9f0a1bafa2"
   },
   "assets/help-centre.css": {
     "v": "5",
@@ -1572,8 +1568,8 @@
     "sha": "723108537bee278a"
   },
   "assets/merchant-config.js": {
-    "v": "306",
-    "sha": "83cf5ccfc9d70803"
+    "v": "307",
+    "sha": "d6724c0ad5e80657"
   },
   "assets/merchant-health.css": {
     "v": "4",
@@ -1840,8 +1836,8 @@
     "sha": "32fafac878513bce"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "178",
-    "sha": "e072114596f2e801"
+    "v": "179",
+    "sha": "705e742ef568c6cc"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "471",
@@ -2536,8 +2532,8 @@
     "sha": "463b71e21c2941cc"
   },
   "assets/qrcode.js": {
-    "v": "1",
-    "sha": "29a61f8a61cba6b3"
+    "v": "2",
+    "sha": "afef51e355342e0e"
   },
   "assets/quarantine-ui.js": {
     "v": "7",
@@ -2576,8 +2572,8 @@
     "sha": "c14ea191c0d94d36"
   },
   "assets/reception-view.js": {
-    "v": "3",
-    "sha": "7ad1e37907b1797c"
+    "v": "4",
+    "sha": "db8fadb1911e1052"
   },
   "assets/refund-split.js": {
     "v": "2",
@@ -3008,8 +3004,8 @@
     "sha": "224335f16ed46fe5"
   },
   "assets/venues.js": {
-    "v": "83",
-    "sha": "b84277b682165a68"
+    "v": "84",
+    "sha": "97e58487ea77bacd"
   },
   "assets/venues/data.js": {
     "v": "10",
@@ -3048,8 +3044,8 @@
     "sha": "e1852673a2c8ac31"
   },
   "assets/wallet-till.js": {
-    "v": "4",
-    "sha": "88c59d92f98b435d"
+    "v": "5",
+    "sha": "755bc914a150fe2e"
   },
   "assets/weather.js": {
     "v": "1",

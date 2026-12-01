@@ -69,9 +69,11 @@ const expectedTags = hotelParts.scriptsBefore.filter(tag => !removed.some(file =
   .map(tag => Object.entries(replaced).reduce((t, [from, to]) => t.replace('"' + from + '?v=', '"' + to + '?v='), tag));
 const hotelAt = expectedTags.findIndex(tag => tag.includes('assets/hotel.js?'));
 expectedTags.splice(hotelAt, 0, ...hotelParts.parts.map(p => '<script src="' + p.file + '?v=1" defer fetchpriority="low"></script>'));
+// A file deleted from the project since (growth-crm.js, the campaign composer, 1 Dec 2026) has no tag to keep.
+const gone = tag => { const file = tag.match(/src="([^?]+)/)?.[1]; return file && !fs.existsSync(file); };
 const unstamped = tags => tags.map(tag => tag.replace(/\?v=\d+/, '?v=N'));
 const known = new Set(unstamped(expectedTags));
-assert.deepEqual(unstamped(splitTags).filter(tag => known.has(tag)), unstamped(expectedTags.filter(tag => !isLazy(tag))), 'all surviving shell tags retain their exact order and attributes (stamps move freely; tags added later are ignored)');
+assert.deepEqual(unstamped(splitTags).filter(tag => known.has(tag)), unstamped(expectedTags.filter(tag => !isLazy(tag) && !gone(tag))), 'all surviving shell tags retain their exact order and attributes (stamps move freely; tags added later are ignored)');
 for (const file of hotelFiles.filter(file => lazyLoader.includes("'" + file + '?v='))) {
   assert.ok(!html.includes('<script src="' + file + '?v='), file + ': first-use only');
   assert.ok(requireLazySite(file), file + ': explicit loader ownership');

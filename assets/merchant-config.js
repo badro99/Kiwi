@@ -132,7 +132,7 @@
     terminaux: ['terminal-catalog', 'add-terminal'],
     depenses: ['open-depenses'],
     orderpro: ['orderpro-tags', 'orderpro-guestpage'],
-    crm: ['clients-directory', 'growth-crm'],
+    crm: ['clients-directory'],
     loyalty: ['loyalty'],
     reservations: ['new-reservation'],
     kds: ['nav-kds', 'open-kds'],
