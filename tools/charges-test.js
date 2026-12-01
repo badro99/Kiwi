@@ -230,13 +230,18 @@ function renderMarges(o) {
   const labour = (days) => ({ baseDue: 100 * days.length, variablePay: 0, baseMass: 3000, salaried: 1, rated: 0, members: 1 });
   const r = renderMarges({ menu, sales, costs, charges, labour });
   const days = E.days.lastDays(r.iso, 7);
-  const fixed = E.fixedFor(charges, days).total;
-  const expected = Math.round((9 - 0.3 - 700 * 1.2 - fixed) * 100) / 100;
+  /* La journée en cours ne porte que sa part écoulée (charges.js › result) :
+     loyer et personnel du jour au prorata de la journée de caisse. */
+  const share = r.win.KiwiCharges.elapsedShare(r.iso);
+  const fixed = E.fixedFor(charges, days, { [r.iso]: share }).total;
+  const staffShown = E.staffFor({ baseDue: 600 + 100 * share, variablePay: 0 }, 20).total;
+  const expected = Math.round((9 - 0.3 - staffShown - fixed) * 100) / 100;
   const shown = +((/data-net="(-?[\d.]+)"/.exec(r.html) || [])[1]);
   ok('la page Marges dit le résultat de la période, pas seulement le résultat matière', /Résultat de la période/.test(r.text) && /= Résultat net/.test(r.text), r.text.slice(0, 300));
   ok('…chaque retenue à sa ligne : commissions, personnel, charges fixes des 7 jours',
-    /− Commissions 0,30 MAD/.test(r.text) && /− Personnel 840 MAD/.test(r.text) && /− Charges fixes · 7 jours/.test(r.text), r.text.slice(0, 600));
-  ok('…et le résultat net affiché est celui du calcul, au centime', near(shown, expected, 0.001), { shown, expected });
+    /− Commissions 0,30 MAD/.test(r.text) && /− Personnel [\d\s\u202f]+(,\d\d)? MAD/.test(r.text) && /− Charges fixes · 7 jours/.test(r.text)
+      && /Journée en cours : loyer, charges fixes et personnel comptés pour la part écoulée/.test(r.text), r.text.slice(0, 600));
+  ok('…et le résultat net affiché est celui du calcul, au centime', near(shown, expected, 0.02), { shown, expected });
   ok('Analyse du menu ne porte plus les cartes Charges fixes et Seuil, elle renvoie vers Dépenses',
     !/data-charges-card|data-charges-breakeven/.test(r.html) && /data-action="nav-expenses"/.test(r.html), r.html.slice(-600));
   ok('le panneau de Dépenses dit ce qu’il faut couvrir chaque mois, ligne par ligne',

@@ -491,7 +491,12 @@
    *     qui n'était ni gelé ni lu au grand livre est le coût d'aujourd'hui
    *     appliqué au passé : compté à part (`todayCostQty`) ;
    *   · une ligne à 0 MAD (un choix dans une formule) garde sa quantité, sans
-   *     chiffre d'affaires ni coût : la formule porte les deux. */
+   *     chiffre d'affaires ni coût : la formule porte les deux ;
+   *   · une ligne OFFERTE (`offered`/`of` posé par la caisse, ou tout ticket
+   *     `complimentary`) n'a pas de chiffre d'affaires mais sa marchandise est
+   *     partie : elle garde son coût (row.offered, row.cost), compté à part
+   *     (summarize › offeredCost, KiwiChargesEngine.steps › goods.offered),
+   *     jamais dans la part chiffrée ni dans le coût des ventes. */
   const saleAmount = (s) => {
     const cents = s && (s.amountCents != null ? s.amountCents : s.amount_cents);
     if (cents != null && Number.isFinite(Number(cents))) return Number(cents) / 100;
@@ -605,6 +610,7 @@
       /* l0/ln : ses lignes dans out.lines ; fee : ses frais de livraison. La
        * marge pas à pas (KiwiChargesEngine.steps) y lit, vente par vente, la
        * marchandise, l'emballage et le canal. */
+      const gift = String(e.method || '').toLowerCase() === 'complimentary';
       const sale = { id, ts, amount: amt, method: String(e.method || ''), channel: String(e.channel || ''),
         parts: Array.isArray(e.paymentParts) && e.paymentParts.length ? e.paymentParts : null, l0: out.lines.length, ln: 0, fee: 0 };
       out.sales.push(sale);
@@ -623,7 +629,12 @@
         out.listed += listed; out.collected += collected;
         const row = { ts, saleId: id, line: l, itemId, name, kind: (l && l.kind) || '', qty, listed, collected,
           net: netOf(collected, b), unit: null, src: null, frozen: false, cost: null };
-        if (collected > 0) {
+        const ofUnit = +(l && (l.offered != null ? l.offered : l.of)) || 0;
+        if (!(collected > 0) && row.kind !== 'formula-part' && (ofUnit > 0 || (gift && listed > 0))) {
+          row.offered = true;
+          row.offeredValue = ofUnit > 0 ? ofUnit * qty : listed;   // ce que la ligne valait au prix de la carte
+        }
+        if (collected > 0 || row.offered) {
           const frozen = num(l && (l.unitCost != null ? l.unitCost : l.k));
           let hit = null;
           if (frozen != null && frozen > 0) hit = { mad: frozen, src: 'frozen' };
@@ -657,9 +668,14 @@
   /* Le résumé d'un registre : ce que la vue d'ensemble affiche. */
   function summarize(L) {
     const b = L.basis;
-    let revenueCosted = 0, cost = 0, todayCostQty = 0, costedQty = 0;
+    let revenueCosted = 0, cost = 0, todayCostQty = 0, costedQty = 0, offeredCost = 0, offeredQty = 0, offeredUncostedQty = 0, offeredValue = 0;
     const missing = new Map();
     L.lines.forEach((r) => {
+      if (r.offered && !(r.collected > 0)) {
+        offeredQty += r.qty; offeredValue += +r.offeredValue || 0;
+        if (r.cost != null) offeredCost += r.cost; else offeredUncostedQty += r.qty;
+        return;
+      }
       if (!(r.collected > 0)) return;
       if (r.cost == null) {
         const key = norm(r.name) || '?';
@@ -688,6 +704,10 @@
       basis: b,
       refunds: r2(L.refunds), refundN: L.refundN, net: r2(L.net),
       discounts: r2(L.discounts), dupN: L.dupN, dupAmt: r2(L.dupAmt), voidN: L.voidN,
+      /* Frais de livraison encaissés (aucune marchandise : hors de la base des
+       * 50 % chiffrés) et l'offert : coût connu, quantités, valeur carte. */
+      fees: r2(L.feeAmt || 0),
+      offeredCost: r2(offeredCost), offeredQty, offeredUncostedQty, offeredValue: r2(offeredValue),
       /* Coût d'aujourd'hui appliqué à une vente passée (rien de gelé sur la
        * ligne) : un changement de prix d'achat réécrirait ce passé-là. */
       todayCostQty, costedQty,
@@ -783,9 +803,17 @@
    * la branche par useCharges : KiwiCost ne lit pas le calcul des charges, et
    * sans lui steps() rend null (la tuile dit « · », elle n'invente rien). */
   let charges = null;
-  const steps = (sales, from, to) => (charges && typeof charges.steps === 'function' ? charges.steps(ledger(sales, { from, to })) : null);
+  /* refunds : le registre KiwiRefunds (un tableau), comme « Analyse du menu »
+   * (restaurant-menu-workspace.js › menuLedger). Sans lui, le tiroir disait
+   * « dont remboursements » sur des ventes jamais remboursées. */
+  const steps = (sales, from, to, refunds) => (charges && typeof charges.steps === 'function'
+    ? charges.steps(ledger(sales, { from, to, refunds: Array.isArray(refunds) ? refunds : (refunds && refunds.refunds) || [] })) : null);
+  /* Le seuil de rentabilité du mois, léger (sans la fiabilité du rythme) :
+   * la tuile « Seuil du mois » de l'accueil (dateRange.js). null tant que
+   * charges.js ne l'a pas branché, ou que les charges ne sont pas saisies. */
+  const progress = () => (charges && typeof charges.progress === 'function' ? charges.progress() : null);
   window.KiwiCost = {
-    of, coverage, ledger, summarize, marginOf, basis, netOf, steps,
+    of, coverage, ledger, summarize, marginOf, basis, netOf, steps, progress,
     useCharges: (p) => { charges = p || null; notify(); },
     setItemCost, removeRecipe, itemCost, listMissing,
     doc: () => store.get(),

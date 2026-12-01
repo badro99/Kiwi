@@ -228,7 +228,8 @@ function renderKpiBand() {
        * montant, Coût matière la marchandise : HT tous les trois. Avant, le
        * bénéfice était le CA TTC × la marge HT, TVA comprise. */
       const steps = (f, to) => __state.realGrossProfit(f, to);
-      const st = w.revenue > 0 ? steps(wFrom, wTo) : null;
+      /* À la date de vente (la marge, pas l'encaissement) : une commande Glovo versée plus tard garde sa marge le jour où elle est partie. */
+      const st = steps(wFrom, wTo);
       if (st && st.pct != null) {
         /* Les comparaisons des tuiles qui DÉRIVENT de la marge et du CA (30 nov.
          * 2026). Elles n'en avaient aucune : « Bénéfice brut » restait sans ligne
@@ -352,7 +353,8 @@ function renderKpiBand() {
       return !t || (t.text != null && String(t.text).replace(/\s/g, '') === '·');
     };
     if (__state.ownData() && !savedLayout && layout.some(isDeadTile)) {
-      const pool = (ctx.nbDays > 1 ? ['revenue', 'revPerDay', 'txPerDay'] : ['revenue'])
+      /* Restaurant : le seuil de rentabilité du mois d'abord (rien tant que les charges ne sont pas saisies). */
+      const pool = (ctx.venueType === 'restaurant' ? ['seuil'] : []).concat(ctx.nbDays > 1 ? ['revenue', 'revPerDay', 'txPerDay'] : ['revenue'])
         .filter((k) => !layout.includes(k));
       const ready = [];
       pool.forEach((k) => {

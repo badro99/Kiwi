@@ -427,7 +427,9 @@ function renderFinance(real) {
       && /Msemen 10 MAD · à chiffrer · · 1/.test(realText), realText.slice(-400));
   ok('rendu réel : rien d\'inventé sur les charges', !/Budget|Cible|Seuil de rentabilité|Loyer \d/.test(realText)
     && /Avant loyer, salaires et charges : renseignez-les pour voir votre vrai résultat\./.test(realText)
-    && /data-action="charges-open"/.test(realHtml));
+    /* Depuis 72e2f67c4, les charges se renseignent dans Dépenses : le bouton y
+       mène (nav-expenses), l'ancien tiroir « charges-open » n'est plus là. */
+    && /data-action="nav-expenses"/.test(realHtml));
   ok('rendu réel : propose d\'ouvrir la carte', /data-action="nav-menu"/.test(realHtml));
 
   const demoHtml = renderFinance(false);

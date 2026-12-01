@@ -65,7 +65,7 @@
       periodAria: 'Période', scopeAria: 'Établissements',
       scope: { site: 'Ce magasin', all: 'Tous les établissements' },
       ratios: 'Ratios clés',
-      b: 'Ventes nettes', bSub: (d, r) => `après ${d} de remises et ${r} de remboursements`,
+      b: 'Ventes nettes', bSub: (d, r) => `après ${d} de remises et ${r} de remboursements`, bHt: 'Ventes nettes HT', bVat: (ttc, v) => `${ttc} encaissés TTC, dont ${v} de TVA : les pourcentages se lisent hors taxe`,
       A: 'Coût théorique des marchandises', ASub: (w, i) => `${w} des ventes · marge ${i}`,
       ABack: (s, r) => `vendu ${s} − marchandise revenue ${r}`,
       ACredit: (x) => `dont ${x} sortis sur des reçus à 0 MAD (carnet, livraisons)`,
@@ -140,7 +140,7 @@
       periodAria: 'Period', scopeAria: 'Locations',
       scope: { site: 'This location', all: 'All locations' },
       ratios: 'Key ratios',
-      b: 'Net sales', bSub: (d, r) => `after ${d} of discounts and ${r} of refunds`,
+      b: 'Net sales', bSub: (d, r) => `after ${d} of discounts and ${r} of refunds`, bHt: 'Net sales excl. VAT', bVat: (ttc, v) => `${ttc} collected incl. VAT, of which ${v} VAT: percentages are read excl. VAT`,
       A: 'Theoretical cost of goods', ASub: (w, i) => `${w} of sales · margin ${i}`,
       ABack: (s, r) => `sold ${s} − goods returned ${r}`,
       ACredit: (x) => `including ${x} on 0 MAD receipts (credit book, deliveries)`,
@@ -215,7 +215,7 @@
       periodAria: 'الفترة', scopeAria: 'المحلات',
       scope: { site: 'هذا المحل', all: 'جميع المحلات' },
       ratios: 'المؤشرات الأساسية',
-      b: 'صافي المبيعات', bSub: (d, r) => `بعد خصم ${d} من التخفيضات و${r} من المبالغ المستردة`,
+      b: 'صافي المبيعات', bSub: (d, r) => `بعد خصم ${d} من التخفيضات و${r} من المبالغ المستردة`, bHt: 'صافي المبيعات دون ضريبة', bVat: (ttc, v) => `${ttc} محصَّلة مع الضريبة، منها ${v} ضريبة: النسب تُقرأ دون ضريبة`,
       A: 'الكلفة النظرية للبضاعة المبيعة', ASub: (w, i) => `${w} من المبيعات · الهامش ${i}`,
       ABack: (s, r) => `كلفة المبيعات ${s} − كلفة البضاعة المرتجعة ${r}`,
       ACredit: (x) => `منها ${x} على إيصالات بقيمة 0 درهم (دفتر الديون، التوصيل)`,
@@ -484,13 +484,16 @@
 
   function ratiosCard(R, C) {
     const c = t();
+    /* TVA comprise dans les prix : la base des pourcentages et des marges est HT (_cost-variance.js). */
+    const ht = R.netSalesHtCents != null && R.netSalesHtCents !== R.netSalesCents;
     const line = (label, value, subs, neg) => `<div class="cv-r${neg ? ' neg' : ''}"><b>${esc(label)}</b><span>${value}</span>${subs.filter(Boolean).map((x) => `<small>${esc(x)}</small>`).join('')}</div>`;
     const transit = R.inTransitCents || R.inTransitPieces
       ? `<span>${esc(c.transit)} · <b>${mad(R.inTransitCents)}</b>${R.inTransitPieces ? ' · ' + esc(c.pieces(R.inTransitPieces)) : ''}</span>` : '';
     const age = C && C.atCourierOldestTs ? Math.floor((Date.now() - C.atCourierOldestTs) / 864e5) : 0;
     const courier = R.atCourierCents ? `<span>${esc(c.courier((C && C.atCourierCount) || 0))} · <b>${mad(R.atCourierCents)}</b>${age >= 1 ? ' · ' + esc(c.courierAge(age)) : ''}</span>` : '';
     return `<div class="cv-card"><div class="cv-eyebrow">${esc(c.ratios)}</div>
-      ${line(c.b, mad(R.netSalesCents), [c.bSub(mad(R.discountCents), mad(R.refundCents))])}
+      ${ht ? line(c.bHt, mad(R.netSalesHtCents), [c.bSub(mad(R.discountCents), mad(R.refundCents)), c.bVat(mad(R.netSalesCents), mad(R.netSalesCents - R.netSalesHtCents))])
+        : line(c.b, mad(R.netSalesCents), [c.bSub(mad(R.discountCents), mad(R.refundCents))])}
       ${line(c.A, mad(R.cogsCents), [c.ASub(pct(R.costPct), mad(R.marginCents)),
         R.returnsCostCents ? c.ABack(mad(R.soldCostCents), mad(R.returnsCostCents)) : '',
         C && C.creditSalesCostCents ? c.ACredit(mad(C.creditSalesCostCents)) : '',
@@ -746,7 +749,8 @@
     const R = all ? data.total.ratios : own.ratios;
     const r = data.range || {};
     const strip = (x) => String(x).replace(/[\u2066-\u2069\u200e]/g, '');
-    const realPct = R.netSalesCents ? Math.round(R.marginOnConsumptionCents / R.netSalesCents * 1000) / 10 : null;
+    const base = R.netSalesHtCents != null ? R.netSalesHtCents : R.netSalesCents;
+    const realPct = base ? Math.round(R.marginOnConsumptionCents / base * 1000) / 10 : null;
     const V = all ? mergeVariance(data.sites) : own.variance || {};
     const top = (rowsOf(data)).filter((x) => x.gapCents != null && x.gapCents > 0).slice(0, 5);
     const lines = [

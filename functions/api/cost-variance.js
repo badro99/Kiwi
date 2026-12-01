@@ -38,7 +38,7 @@ import {
 } from './_business-day.js';
 import {
   keyRatios, sumRatios, ledgerTotals, pickWindow, itemVariance, sortLeaks, resolveDays,
-  returnsCost, targetCheck, cleanTargetPct, mergeStockAggregates, stockFromAggregates,
+  returnsCost, targetCheck, cleanTargetPct, mergeStockAggregates, stockFromAggregates, htShareOf,
 } from './_cost-variance.js';
 
 const noStore = { 'Cache-Control': 'no-store' };
@@ -515,9 +515,18 @@ async function targetOf(env, merchant) {
   } catch (_) { return null; }
 }
 
+/* La TVA de la boutique (document `receipt`, comme le tableau de bord et les
+   Rapports) : la part HT de ce qu'elle encaisse. Illisible : 1, sans TVA. */
+async function htShareFor(env, merchant) {
+  try {
+    const r = await one(env, "SELECT data FROM store_docs WHERE merchant = ? AND feature = 'receipt'", merchant);
+    return htShareOf(r.data || null);
+  } catch (_) { return 1; }
+}
+
 async function siteReport(env, site, legacy, from, to, family) {
   const missing = [];
-  const [sales, ledger, stock, po, names, transit, target, delivery] = await Promise.all([
+  const [sales, ledger, stock, po, names, transit, target, delivery, htShare] = await Promise.all([
     salesBlock(env, site.merchant, legacy, from, to),
     soft(ledgerBlock(env, site.merchant, from, to), ledgerTotals([]), missing, 'ledger'),
     soft(stockBlock(env, site.merchant), { cost: new Map(), stockValueCents: 0, stockItems: 0, stockNoCost: 0 }, missing, 'stock'),
@@ -527,10 +536,11 @@ async function siteReport(env, site, legacy, from, to, family) {
     targetOf(env, site.merchant),
     soft(deliveryBlock(env, site.merchant, legacy, from, to), { atCourierCents: 0, atCourierCount: 0, atCourierOldestTs: null, lostDeliveryCents: 0, lostDeliveryCount: 0,
       lateReturnCostCents: 0, lateReturnCount: 0, deliveryUncostedLines: 0, deliveryCapped: false }, missing, 'deliveries'),
+    htShareFor(env, site.merchant),
   ]);
   const variance = await soft(varianceBlock(env, site.merchant, from, to, stock, names),
     { rows: [], countsFound: false, windows: [], leakCents: 0, surplusCents: 0, netGapCents: 0, measured: 0, missingCount: 0, noCost: 0 }, missing, 'variance');
-  const ratios = keyRatios({ ...sales, ...ledger, stockValueCents: stock.stockValueCents, ...transit, ...po,
+  const ratios = keyRatios({ ...sales, ...ledger, stockValueCents: stock.stockValueCents, ...transit, ...po, htShare,
     returnsCostCents: sales.returnsCostCents + delivery.lateReturnCostCents,
     lostDeliveryCents: delivery.lostDeliveryCents, atCourierCents: delivery.atCourierCents });
   /* Un ticket offert est une perte, rangée sous son motif. */

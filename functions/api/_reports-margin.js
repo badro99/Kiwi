@@ -43,7 +43,14 @@ export const MQ = {
   /* Les lignes vendues, par canal et par article, coût connu à part : ce que
      la ligne a rapporté (sa part du ticket, remise comprise, jamais plus que
      son prix), sa quantité et son coût figé. Les frais de livraison (`kd` =
-     fee) ne sont pas une marchandise. */
+     fee) ne sont pas une marchandise. Comme le registre du navigateur
+     (assets/cost.js › ledger) : un coût figé nul ou absent est INCONNU (la
+     caisse épicerie envoie 0), une ligne offerte (`of` sur une ligne à 0 MAD,
+     ou un ticket `complimentary`) forme son propre groupe (`off`), sans
+     vente, dont le coût entre dans les marchandises (steps › goods.offered)
+     au lieu de grossir le ratio mesuré des lignes payées du même article ;
+     une ligne à 0 MAD qui n'est pas offerte (un choix de formule) garde sa
+     quantité, sans coût. */
   lines: () => `, ml AS (
       SELECT s.pd, s.site, s.id, s.c, COALESCE(s.channel, '') AS ch,
         COALESCE(json_extract(j.value, '$.i'), '') AS iid,
@@ -51,14 +58,18 @@ export const MQ = {
         COALESCE(json_extract(j.value, '$.kd'), json_extract(j.value, '$.kind'), '') AS kd,
         CAST(COALESCE(json_extract(j.value, '$.q'), 0) AS REAL) AS q,
         CAST(ROUND(COALESCE(json_extract(j.value, '$.t'), 0) * 100) AS INTEGER) AS t,
-        json_extract(j.value, '$.k') AS uc
+        json_extract(j.value, '$.k') AS uc,
+        CAST(COALESCE(json_extract(j.value, '$.of'), 0) AS REAL) AS ofu,
+        COALESCE(s.method, '') AS sm
       FROM s, json_each(${ARR('s.lines')}) j WHERE s.rf = 0
-    ), mw AS (SELECT ml.*, SUM(t) OVER (PARTITION BY pd, site, id) AS tot FROM ml)
+    ), mw AS (SELECT ml.*, SUM(t) OVER (PARTITION BY pd, site, id) AS tot,
+        CASE WHEN (ofu > 0 AND t = 0) OR sm = 'complimentary' THEN 1 ELSE 0 END AS off FROM ml)
     SELECT pd, site, ch, CASE WHEN iid <> '' THEN iid ELSE lower(trim(name)) END AS k, MAX(name) AS name,
-      CASE WHEN kd = 'fee' THEN 1 ELSE 0 END AS fee, CASE WHEN uc IS NOT NULL THEN 1 ELSE 0 END AS costed,
-      SUM(q) AS q, SUM(CASE WHEN tot > 0 THEN t * MIN(1.0, c * 1.0 / tot) ELSE 0 END) AS net,
-      SUM(CASE WHEN uc IS NOT NULL THEN uc * q * 100 END) AS cost
-    FROM mw GROUP BY pd, site, ch, k, fee, costed`,
+      CASE WHEN kd = 'fee' THEN 1 ELSE 0 END AS fee, CASE WHEN uc > 0 THEN 1 ELSE 0 END AS costed, off,
+      SUM(q) AS q, SUM(CASE WHEN off = 0 AND tot > 0 THEN t * MIN(1.0, c * 1.0 / tot) ELSE 0 END) AS net,
+      SUM(CASE WHEN uc > 0 AND (t > 0 OR off = 1) THEN uc * q * 100 END) AS cost,
+      SUM(CASE WHEN off = 1 THEN (CASE WHEN ofu > 0 THEN ofu * q * 100 ELSE t END) ELSE 0 END) AS ofv
+    FROM mw GROUP BY pd, site, ch, k, fee, costed, off`,
 };
 
 /* Le document `charges` de chaque boutique (emballages, commissions), tel
@@ -100,8 +111,10 @@ export function ledgerOf([sales, parts, lines], pd, site) {
     const g = byCh.get(String(l.ch));
     if (!g) continue;
     if (num(l.fee)) { g.fee += num(l.net) / 100; continue; }
-    g.rows.push({ itemId: String(l.k || ''), name: String(l.name || l.k || ''), qty: num(l.q), collected: num(l.net) / 100,
-      cost: num(l.costed) && l.cost != null ? num(l.cost) / 100 : null });
+    const row = { itemId: String(l.k || ''), name: String(l.name || l.k || ''), qty: num(l.q), collected: num(l.off) ? 0 : num(l.net) / 100,
+      cost: num(l.costed) && l.cost != null ? num(l.cost) / 100 : null };
+    if (num(l.off)) Object.assign(row, { offered: true, offeredValue: num(l.ofv) / 100 });
+    g.rows.push(row);
   }
   for (const g of byCh.values()) {
     const sale = { channel: g.channel, amount: g.amount, orders: g.orders, fee: g.fee, parts: g.parts.length ? g.parts : null, l0: L.lines.length, ln: g.rows.length };
@@ -132,8 +145,11 @@ export function mergeSteps(list) {
   return {
     salesTTC: r2(sum((s) => s.salesTTC)), salesHT: r2(salesHT), refundsTTC: r2(sum((s) => s.refundsTTC)), refundsHT: r2(sum((s) => s.refundsHT)),
     feesHT: r2(sum((s) => s.feesHT)),
-    goods: { measured: r2(sum((s) => s.goods.measured)), estimated: r2(sum((s) => s.goods.estimated)), returned: r2(sum((s) => s.goods.returned)),
-      total: r2(sum((s) => s.goods.total)), ratio: null },
+    goods: { measured: r2(sum((s) => s.goods.measured)), estimated: r2(sum((s) => s.goods.estimated)), offered: r2(sum((s) => s.goods.offered)),
+      returned: r2(sum((s) => s.goods.returned)), total: r2(sum((s) => s.goods.total)), ratio: null },
+    offered: { measured: r2(sum((s) => s.offered && s.offered.measured)), estimated: r2(sum((s) => s.offered && s.offered.estimated)),
+      total: r2(sum((s) => s.offered && s.offered.total)), qty: Math.round(sum((s) => s.offered && s.offered.qty) * 1000) / 1000,
+      uncostedTTC: r2(sum((s) => s.offered && s.offered.uncostedTTC)) },
     costedPct: baseTTC > 0 ? r2((costedTTC / baseTTC) * 100) : null, baseTTC: r2(baseTTC), costedTTC: r2(costedTTC),
     estimated: all.some((s) => s.estimated), tooFew,
     packaging: { order: r2(sum((s) => s.packaging.order)), items: r2(sum((s) => s.packaging.items)), total: r2(sum((s) => s.packaging.total)) },
@@ -142,7 +158,7 @@ export function mergeSteps(list) {
     byChannel: byKey('byChannel', 'channel', (a, b) => plus(Object.assign(a, { n: num(a.n) + num(b.n) }),
       b, ['salesTTC', 'salesHT', 'goods', 'measured', 'packaging', 'commissions', 'margin'])).map(pctOf).sort((x, y) => y.salesTTC - x.salesTTC),
     byProduct: byKey('byProduct', 'key', (a, b) => plus(Object.assign(a, { qty: num(a.qty) + num(b.qty), partial: a.partial || b.partial }),
-      b, ['salesTTC', 'salesHT', 'goods', 'packaging', 'margin'])).map(pctOf).sort((x, y) => y.salesHT - x.salesHT),
+      b, ['salesTTC', 'salesHT', 'goods', 'packaging', 'offered', 'margin'])).map(pctOf).sort((x, y) => y.salesHT - x.salesHT),
   };
 }
 
