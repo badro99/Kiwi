@@ -1,6 +1,6 @@
 {
   "file": "assets/daterange/renderers.js",
-  "sha256": "8620c832e7904e00c26af0e3308a2d81b36c1936ad406c8213984d72ff3766cc",
+  "sha256": "57dad8212d9ab298d8513f697b0bac0963fa5650f52ba2076bc4463cb201acf9",
   "parts": [
     {
       "name": "hero",
@@ -99,7 +99,7 @@
         },
         {
           "name": "heroDataByVenue",
-          "start": 243874,
+          "start": 238543,
           "length": 2609,
           "offset": 22463
         }
@@ -197,43 +197,43 @@
         },
         {
           "name": "hotelPerfEntry",
-          "start": 182395,
+          "start": 177123,
           "length": 1717,
           "offset": 35500
         },
         {
           "name": "hotelTilesFrom",
-          "start": 184112,
+          "start": 178840,
           "length": 1364,
           "offset": 37215
         },
         {
           "name": "tableTimeEntry",
-          "start": 185476,
+          "start": 180204,
           "length": 1617,
           "offset": 38579
         },
         {
           "name": "openKpiCustomizer",
-          "start": 187093,
+          "start": 181821,
           "length": 5541,
           "offset": 40196
         },
         {
           "name": "dutyBand",
-          "start": 214848,
+          "start": 209576,
           "length": 2830,
           "offset": 45737
         },
         {
           "name": "retailBand",
-          "start": 217678,
+          "start": 212406,
           "length": 2025,
           "offset": 48567
         },
         {
           "name": "kpiByVenue",
-          "start": 246483,
+          "start": 241152,
           "length": 10257,
           "offset": 50592
         }
@@ -314,25 +314,25 @@
         },
         {
           "name": "hourlyCumul",
-          "start": 171173,
+          "start": 165901,
           "length": 503,
           "offset": 39852
         },
         {
           "name": "dailyTotals",
-          "start": 171676,
+          "start": 166404,
           "length": 520,
           "offset": 40355
         },
         {
           "name": "realRevSeries",
-          "start": 172196,
+          "start": 166924,
           "length": 4778,
           "offset": 40875
         },
         {
           "name": "revChartByVenue",
-          "start": 256740,
+          "start": 251409,
           "length": 9857,
           "offset": 45653
         }
@@ -395,19 +395,19 @@
         },
         {
           "name": "buildOrder",
-          "start": 194412,
+          "start": 189140,
           "length": 5590,
           "offset": 10979
         },
         {
           "name": "buildLiveFeed",
-          "start": 200002,
+          "start": 194730,
           "length": 1375,
           "offset": 16569
         },
         {
           "name": "buildCustomFeed",
-          "start": 201377,
+          "start": 196105,
           "length": 6229,
           "offset": 17944
         }
@@ -480,55 +480,55 @@
       "fragments": [
         {
           "name": "setDateRange",
-          "start": 149689,
+          "start": 144417,
           "length": 456,
           "offset": 1033
         },
         {
           "name": "commitCustomRange",
-          "start": 150145,
+          "start": 144873,
           "length": 380,
           "offset": 1489
         },
         {
           "name": "setShowComparison",
-          "start": 150525,
+          "start": 145253,
           "length": 418,
           "offset": 1869
         },
         {
           "name": "revealDayPill",
-          "start": 154338,
+          "start": 149066,
           "length": 500,
           "offset": 2287
         },
         {
           "name": "fmtHumanRange",
-          "start": 220536,
+          "start": 215205,
           "length": 708,
           "offset": 2787
         },
         {
           "name": "closeCustomPicker",
-          "start": 221244,
+          "start": 215913,
           "length": 1011,
           "offset": 3495
         },
         {
           "name": "openCustomPicker",
-          "start": 222255,
+          "start": 216924,
           "length": 14403,
           "offset": 4506
         },
         {
           "name": "mountDaySelector",
-          "start": 236658,
+          "start": 231327,
           "length": 2406,
           "offset": 18909
         },
         {
           "name": "registerHandler",
-          "start": 239064,
+          "start": 233733,
           "length": 3489,
           "offset": 21315
         }
@@ -543,8 +543,8 @@
     {
       "name": "cards",
       "file": "assets/daterange/cards.js",
-      "prefix": "/* Owner: dashboard cards. Exports: renderMix, renderMixPlan, renderSettle, renderPairs, renderInteg, renderNotifBadge, renderEvening, renderStock, renderTimeline, renderHealth, renderBench, renderProducts, renderStaff, realMixRows, realLowStock, realTopProducts, realPairs, growBars.\n * Sibling calls via live owner: rangeBounds.\n * Reads live owner: BENCH_CITY, BENCH_EMPTY, BENCH_LBL, BENCH_PEER, BENCH_RANK_SUB, BENCH_SUB, BENCH_TITLE_FALLBACK, EVENING_EMPTY, HEALTH_CHIP, HEALTH_EMPTY, HEALTH_SUB, INTEG_LIST, INTEG_NOTCONN, INTEG_SUB, INTEG_TITLE, LOWSTK_STR, LOW_STOCK_SEUIL, MIX_CENTER_ALL, MIX_EMPTY, PAIRS_MAX_KEYS, PAIRS_MIN_BASKETS, PAIRS_MIN_TOGETHER, PAIRS_STR, PLAN_ACTIVE, PLAN_NAME, PLAN_PENDING, PRODUCTS_COVERAGE, PRODUCTS_EMPTY, PRODUCTS_MANAGE, PRODUCTS_NO_LINES, PRODUCTS_SUB, PRODUCTS_TITLE, PRODUCT_SOLD, RANGE_STR, REAL_MIX, RUPTURE_STR, SETTLE_DETAIL_LBL, SETTLE_LBL, STAFF_EMPTY, STAFF_ONDUTY_STR, STAFF_SUB, STAFF_TITLE, STOCK_EMPTY, STOCK_NO_THRESHOLDS, STOCK_OK_STR, STOCK_SUB_STR, STOCK_TITLE_STR, _benchOrig, _eveningOrig, _healthOrig, _integOrig, _stockOrig, activeMerchantSlug, animateNumber, benchByVenue, curUnit, currentRange, demoRole, dutyBand, effRange, emptyBlockBody, emptyListBody, escTxt, fmtHeures, fmtSettleAmount, frInt, frMoney, getCurrentVenue, getLang, growBars, healthByVenue, merchantDayBounds, merchantDayKey, mixByVenue, ownData, parseAmountFromEl, parseIntFromEl, productsByVenue, realLowStock, realMixRows, realPairs, realRefundList, realRoster, realSalesList, realSalesTotals, realTopProducts, renderMixPlan, renderPairs, retailBand, settleByVenue, staffByVenue, tenderAmounts, tenderBucket, timelineWeekTotalByVenue, trStr, tradeStr, vData.\n * Reads globalThis: KiwiZoneLaw.\n * Reads window: KiwiBoutiqueCatalog, KiwiBoutiqueVenueKey, KiwiConfig, KiwiEnv, KiwiI18n, KiwiReservations, KiwiRestaurantStock, KiwiSales, KiwiVenue, matchMedia. No state is copied. */\n(function () {\n  'use strict';\n  const registry = window.__kiwiHomeRenderers || (window.__kiwiHomeRenderers = Object.create(null));\n  registry['cards'] = function (__state) {\n  function rangeBounds(...args) { return __state.rangeBounds.apply(this, args); }\n",
-      "suffix": "    return Object.freeze({ renderMix, renderMixPlan, renderSettle, renderPairs, renderInteg, renderNotifBadge, renderEvening, renderStock, renderTimeline, renderHealth, renderBench, renderProducts, renderStaff, realMixRows, realLowStock, realTopProducts, realPairs, growBars });\n  };\n})();\n",
+      "prefix": "/* Owner: dashboard cards. Exports: renderMix, renderMixPlan, renderSettle, renderPairs, renderInteg, renderNotifBadge, renderEvening, renderStock, renderTimeline, renderProducts, renderStaff, realMixRows, realLowStock, realTopProducts, realPairs, growBars.\n * Sibling calls via live owner: rangeBounds.\n * Reads live owner: EVENING_EMPTY, INTEG_LIST, INTEG_NOTCONN, INTEG_SUB, INTEG_TITLE, LOWSTK_STR, LOW_STOCK_SEUIL, MIX_CENTER_ALL, MIX_EMPTY, PAIRS_MAX_KEYS, PAIRS_MIN_BASKETS, PAIRS_MIN_TOGETHER, PAIRS_STR, PLAN_ACTIVE, PLAN_NAME, PLAN_PENDING, PRODUCTS_COVERAGE, PRODUCTS_EMPTY, PRODUCTS_MANAGE, PRODUCTS_NO_LINES, PRODUCTS_SUB, PRODUCTS_TITLE, PRODUCT_SOLD, RANGE_STR, REAL_MIX, RUPTURE_STR, SETTLE_DETAIL_LBL, SETTLE_LBL, STAFF_EMPTY, STAFF_ONDUTY_STR, STAFF_SUB, STAFF_TITLE, STOCK_EMPTY, STOCK_NO_THRESHOLDS, STOCK_OK_STR, STOCK_SUB_STR, STOCK_TITLE_STR, _eveningOrig, _integOrig, _stockOrig, activeMerchantSlug, animateNumber, curUnit, currentRange, demoRole, dutyBand, effRange, emptyListBody, escTxt, fmtHeures, fmtSettleAmount, frInt, frMoney, getCurrentVenue, getLang, growBars, merchantDayBounds, merchantDayKey, mixByVenue, ownData, parseAmountFromEl, parseIntFromEl, productsByVenue, realLowStock, realMixRows, realPairs, realRefundList, realRoster, realSalesList, realSalesTotals, realTopProducts, renderMixPlan, renderPairs, retailBand, settleByVenue, staffByVenue, tenderAmounts, tenderBucket, timelineWeekTotalByVenue, tradeStr, vData.\n * Reads globalThis: KiwiZoneLaw.\n * Reads window: KiwiBoutiqueCatalog, KiwiBoutiqueVenueKey, KiwiConfig, KiwiEnv, KiwiI18n, KiwiReservations, KiwiRestaurantStock, KiwiSales, KiwiVenue, matchMedia. No state is copied. */\n(function () {\n  'use strict';\n  const registry = window.__kiwiHomeRenderers || (window.__kiwiHomeRenderers = Object.create(null));\n  registry['cards'] = function (__state) {\n  function rangeBounds(...args) { return __state.rangeBounds.apply(this, args); }\n",
+      "suffix": "    return Object.freeze({ renderMix, renderMixPlan, renderSettle, renderPairs, renderInteg, renderNotifBadge, renderEvening, renderStock, renderTimeline, renderProducts, renderStaff, realMixRows, realLowStock, realTopProducts, realPairs, growBars });\n  };\n})();\n",
       "exports": [
         "renderMix",
         "renderMixPlan",
@@ -555,8 +555,6 @@
         "renderEvening",
         "renderStock",
         "renderTimeline",
-        "renderHealth",
-        "renderBench",
         "renderProducts",
         "renderStaff",
         "realMixRows",
@@ -566,17 +564,7 @@
         "growBars"
       ],
       "reads": [
-        "BENCH_CITY",
-        "BENCH_EMPTY",
-        "BENCH_LBL",
-        "BENCH_PEER",
-        "BENCH_RANK_SUB",
-        "BENCH_SUB",
-        "BENCH_TITLE_FALLBACK",
         "EVENING_EMPTY",
-        "HEALTH_CHIP",
-        "HEALTH_EMPTY",
-        "HEALTH_SUB",
         "INTEG_LIST",
         "INTEG_NOTCONN",
         "INTEG_SUB",
@@ -613,20 +601,16 @@
         "STOCK_OK_STR",
         "STOCK_SUB_STR",
         "STOCK_TITLE_STR",
-        "_benchOrig",
         "_eveningOrig",
-        "_healthOrig",
         "_integOrig",
         "_stockOrig",
         "activeMerchantSlug",
         "animateNumber",
-        "benchByVenue",
         "curUnit",
         "currentRange",
         "demoRole",
         "dutyBand",
         "effRange",
-        "emptyBlockBody",
         "emptyListBody",
         "escTxt",
         "fmtHeures",
@@ -636,7 +620,6 @@
         "getCurrentVenue",
         "getLang",
         "growBars",
-        "healthByVenue",
         "merchantDayBounds",
         "merchantDayKey",
         "mixByVenue",
@@ -661,7 +644,6 @@
         "tenderAmounts",
         "tenderBucket",
         "timelineWeekTotalByVenue",
-        "trStr",
         "tradeStr",
         "vData"
       ],
@@ -669,7 +651,6 @@
         "KiwiBoutiqueCatalog",
         "KiwiBoutiqueVenueKey",
         "KiwiConfig",
-        "KiwiEnv",
         "KiwiI18n",
         "KiwiReservations",
         "KiwiRestaurantStock",
@@ -733,56 +714,44 @@
           "offset": 24638
         },
         {
-          "name": "renderHealth",
-          "start": 127963,
-          "length": 1714,
-          "offset": 25573
-        },
-        {
-          "name": "renderBench",
-          "start": 129677,
-          "length": 3558,
-          "offset": 27287
-        },
-        {
           "name": "renderProducts",
-          "start": 133235,
+          "start": 127963,
           "length": 2917,
           "offset": 30845
         },
         {
           "name": "renderStaff",
-          "start": 136152,
+          "start": 130880,
           "length": 3126,
           "offset": 33762
         },
         {
           "name": "realMixRows",
-          "start": 192634,
+          "start": 187362,
           "length": 1778,
           "offset": 36888
         },
         {
           "name": "realLowStock",
-          "start": 207606,
+          "start": 202334,
           "length": 1849,
           "offset": 38666
         },
         {
           "name": "realTopProducts",
-          "start": 209455,
+          "start": 204183,
           "length": 2050,
           "offset": 40515
         },
         {
           "name": "realPairs",
-          "start": 211505,
+          "start": 206233,
           "length": 2697,
           "offset": 42565
         },
         {
           "name": "growBars",
-          "start": 214202,
+          "start": 208930,
           "length": 646,
           "offset": 45262
         }
@@ -881,151 +850,151 @@
       "fragments": [
         {
           "name": "aggFusion",
-          "start": 139278,
+          "start": 134006,
           "length": 1630,
           "offset": 1402
         },
         {
           "name": "zeroClone",
-          "start": 140908,
+          "start": 135636,
           "length": 312,
           "offset": 3032
         },
         {
           "name": "vData",
-          "start": 141220,
+          "start": 135948,
           "length": 1761,
           "offset": 3344
         },
         {
           "name": "priorLedgerRows",
-          "start": 142981,
+          "start": 137709,
           "length": 541,
           "offset": 5105
         },
         {
           "name": "demoLedgerProjection",
-          "start": 143522,
+          "start": 138250,
           "length": 4761,
           "offset": 5646
         },
         {
           "name": "demoPreviousAt",
-          "start": 148283,
+          "start": 143011,
           "length": 728,
           "offset": 10407
         },
         {
           "name": "demoRole",
-          "start": 149011,
+          "start": 143739,
           "length": 678,
           "offset": 11135
         },
         {
           "name": "merchantTimeZone",
-          "start": 154838,
+          "start": 149566,
           "length": 654,
           "offset": 11813
         },
         {
           "name": "merchantParts",
-          "start": 155492,
+          "start": 150220,
           "length": 448,
           "offset": 12467
         },
         {
           "name": "merchantBoundary",
-          "start": 155940,
+          "start": 150668,
           "length": 475,
           "offset": 12915
         },
         {
           "name": "merchantDayKey",
-          "start": 156415,
+          "start": 151143,
           "length": 342,
           "offset": 13390
         },
         {
           "name": "calendarStartKey",
-          "start": 156757,
+          "start": 151485,
           "length": 415,
           "offset": 13732
         },
         {
           "name": "calendarBounds",
-          "start": 157172,
+          "start": 151900,
           "length": 628,
           "offset": 14147
         },
         {
           "name": "rangeBounds",
-          "start": 157800,
+          "start": 152528,
           "length": 1292,
           "offset": 14775
         },
         {
           "name": "realInsightSummary",
-          "start": 159092,
+          "start": 153820,
           "length": 2273,
           "offset": 16067
         },
         {
           "name": "buildRealHeroRec",
-          "start": 161365,
+          "start": 156093,
           "length": 2026,
           "offset": 18340
         },
         {
           "name": "buildRealHeatmapRec",
-          "start": 163391,
+          "start": 158119,
           "length": 1000,
           "offset": 20366
         },
         {
           "name": "screenBook",
-          "start": 164391,
+          "start": 159119,
           "length": 471,
           "offset": 21366
         },
         {
           "name": "realClosedTips",
-          "start": 164862,
+          "start": 159590,
           "length": 2230,
           "offset": 21837
         },
         {
           "name": "realClientMix",
-          "start": 167092,
+          "start": 161820,
           "length": 1209,
           "offset": 24067
         },
         {
           "name": "openDays",
-          "start": 168301,
+          "start": 163029,
           "length": 345,
           "offset": 25276
         },
         {
           "name": "realDeltaPct",
-          "start": 168646,
+          "start": 163374,
           "length": 2091,
           "offset": 25621
         },
         {
           "name": "deltaTenths",
-          "start": 170737,
+          "start": 165465,
           "length": 436,
           "offset": 27712
         },
         {
           "name": "operatorLedgerPending",
-          "start": 176974,
+          "start": 171702,
           "length": 1493,
           "offset": 28148
         },
         {
           "name": "buildHeatmap",
-          "start": 178467,
+          "start": 173195,
           "length": 3928,
           "offset": 29641
         }
@@ -1058,11 +1027,9 @@
         "kpiByVenue",
         "numberShape",
         "operatorLedgerPending",
-        "renderBench",
         "renderEvening",
         "renderFeed",
         "renderGoal",
-        "renderHealth",
         "renderHeatmap",
         "renderHero",
         "renderHeroAi",
@@ -1086,37 +1053,37 @@
       "fragments": [
         {
           "name": "homeSet",
-          "start": 150943,
+          "start": 145671,
           "length": 276,
           "offset": 957
         },
         {
           "name": "paintNumber",
-          "start": 151219,
+          "start": 145947,
           "length": 867,
           "offset": 1233
         },
         {
           "name": "animateNumber",
-          "start": 152086,
+          "start": 146814,
           "length": 1232,
           "offset": 2100
         },
         {
           "name": "fitHeroAmount",
-          "start": 153318,
+          "start": 148046,
           "length": 1020,
           "offset": 3332
         },
         {
           "name": "hookI18n",
-          "start": 219703,
-          "length": 833,
+          "start": 214431,
+          "length": 774,
           "offset": 4352
         },
         {
           "name": "tickLiveRevenue",
-          "start": 242553,
+          "start": 237222,
           "length": 1321,
           "offset": 5185
         }
@@ -1145,8 +1112,6 @@
     "renderEvening",
     "renderStock",
     "renderTimeline",
-    "renderHealth",
-    "renderBench",
     "renderProducts",
     "renderStaff",
     "aggFusion",

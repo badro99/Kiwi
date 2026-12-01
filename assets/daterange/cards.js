@@ -1,6 +1,6 @@
-/* Owner: dashboard cards. Exports: renderMix, renderMixPlan, renderSettle, renderPairs, renderInteg, renderNotifBadge, renderEvening, renderStock, renderTimeline, renderHealth, renderBench, renderProducts, renderStaff, realMixRows, realLowStock, realTopProducts, realPairs, growBars.
+/* Owner: dashboard cards. Exports: renderMix, renderMixPlan, renderSettle, renderPairs, renderInteg, renderNotifBadge, renderEvening, renderStock, renderTimeline, renderProducts, renderStaff, realMixRows, realLowStock, realTopProducts, realPairs, growBars.
  * Sibling calls via live owner: rangeBounds.
- * Reads live owner: BENCH_CITY, BENCH_EMPTY, BENCH_LBL, BENCH_PEER, BENCH_RANK_SUB, BENCH_SUB, BENCH_TITLE_FALLBACK, EVENING_EMPTY, HEALTH_CHIP, HEALTH_EMPTY, HEALTH_SUB, INTEG_LIST, INTEG_NOTCONN, INTEG_SUB, INTEG_TITLE, LOWSTK_STR, LOW_STOCK_SEUIL, MIX_CENTER_ALL, MIX_EMPTY, PAIRS_MAX_KEYS, PAIRS_MIN_BASKETS, PAIRS_MIN_TOGETHER, PAIRS_STR, PLAN_ACTIVE, PLAN_NAME, PLAN_PENDING, PRODUCTS_COVERAGE, PRODUCTS_EMPTY, PRODUCTS_MANAGE, PRODUCTS_NO_LINES, PRODUCTS_SUB, PRODUCTS_TITLE, PRODUCT_SOLD, RANGE_STR, REAL_MIX, RUPTURE_STR, SETTLE_DETAIL_LBL, SETTLE_LBL, STAFF_EMPTY, STAFF_ONDUTY_STR, STAFF_SUB, STAFF_TITLE, STOCK_EMPTY, STOCK_NO_THRESHOLDS, STOCK_OK_STR, STOCK_SUB_STR, STOCK_TITLE_STR, _benchOrig, _eveningOrig, _healthOrig, _integOrig, _stockOrig, activeMerchantSlug, animateNumber, benchByVenue, curUnit, currentRange, demoRole, dutyBand, effRange, emptyBlockBody, emptyListBody, escTxt, fmtHeures, fmtSettleAmount, frInt, frMoney, getCurrentVenue, getLang, growBars, healthByVenue, merchantDayBounds, merchantDayKey, mixByVenue, ownData, parseAmountFromEl, parseIntFromEl, productsByVenue, realLowStock, realMixRows, realPairs, realRefundList, realRoster, realSalesList, realSalesTotals, realTopProducts, renderMixPlan, renderPairs, retailBand, settleByVenue, staffByVenue, tenderAmounts, tenderBucket, timelineWeekTotalByVenue, trStr, tradeStr, vData.
+ * Reads live owner: EVENING_EMPTY, INTEG_LIST, INTEG_NOTCONN, INTEG_SUB, INTEG_TITLE, LOWSTK_STR, LOW_STOCK_SEUIL, MIX_CENTER_ALL, MIX_EMPTY, PAIRS_MAX_KEYS, PAIRS_MIN_BASKETS, PAIRS_MIN_TOGETHER, PAIRS_STR, PLAN_ACTIVE, PLAN_NAME, PLAN_PENDING, PRODUCTS_COVERAGE, PRODUCTS_EMPTY, PRODUCTS_MANAGE, PRODUCTS_NO_LINES, PRODUCTS_SUB, PRODUCTS_TITLE, PRODUCT_SOLD, RANGE_STR, REAL_MIX, RUPTURE_STR, SETTLE_DETAIL_LBL, SETTLE_LBL, STAFF_EMPTY, STAFF_ONDUTY_STR, STAFF_SUB, STAFF_TITLE, STOCK_EMPTY, STOCK_NO_THRESHOLDS, STOCK_OK_STR, STOCK_SUB_STR, STOCK_TITLE_STR, _eveningOrig, _integOrig, _stockOrig, activeMerchantSlug, animateNumber, curUnit, currentRange, demoRole, dutyBand, effRange, emptyListBody, escTxt, fmtHeures, fmtSettleAmount, frInt, frMoney, getCurrentVenue, getLang, growBars, merchantDayBounds, merchantDayKey, mixByVenue, ownData, parseAmountFromEl, parseIntFromEl, productsByVenue, realLowStock, realMixRows, realPairs, realRefundList, realRoster, realSalesList, realSalesTotals, realTopProducts, renderMixPlan, renderPairs, retailBand, settleByVenue, staffByVenue, tenderAmounts, tenderBucket, timelineWeekTotalByVenue, tradeStr, vData.
  * Reads globalThis: KiwiZoneLaw.
  * Reads window: KiwiBoutiqueCatalog, KiwiBoutiqueVenueKey, KiwiConfig, KiwiEnv, KiwiI18n, KiwiReservations, KiwiRestaurantStock, KiwiSales, KiwiVenue, matchMedia. No state is copied. */
 (function () {
@@ -377,105 +377,6 @@ function renderTimeline() {
     const total = (__state.timelineWeekTotalByVenue[__state.getCurrentVenue()] || __state.timelineWeekTotalByVenue.cafeAtlas)[effective];
     if (total) totalEl.textContent = total;
   }
-function renderHealth() {
-    const lang = __state.getLang();
-    const card = document.querySelector('[data-health-card]');
-    if (card && __state._healthOrig == null) __state._healthOrig = card['inner' + 'HTML'];
-    if (__state.ownData()) {
-      if (card) {
-        const t = __state.HEALTH_EMPTY[lang] || __state.HEALTH_EMPTY.fr;
-        card.hidden = true;
-        card.classList.add('is-empty-state');
-        card['inner' + 'HTML'] =
-          `<div class="block-head"><div><div class="t">${t.title}</div></div></div>` +
-          __state.emptyBlockBody(t.head, t.msg);
-      }
-      return;
-    }
-    if (card) {
-      card.hidden = false;
-      card.classList.remove('is-empty-state');
-      if (__state._healthOrig != null && card['inner' + 'HTML'] !== __state._healthOrig) card['inner' + 'HTML'] = __state._healthOrig;
-    }
-    const effective = __state.effRange();
-    const data = __state.vData(__state.healthByVenue, __state.currentRange);
-    if (!data) return;
-
-    const subEl = document.querySelector('[data-health-sub]');
-    if (subEl) subEl.textContent = __state.HEALTH_SUB[lang]?.[__state.currentRange] || __state.HEALTH_SUB.fr[__state.currentRange];
-
-    const chipEl = document.querySelector('[data-health-chip]');
-    if (chipEl) chipEl.textContent = __state.HEALTH_CHIP[lang]?.[data.chipKey] || __state.HEALTH_CHIP.fr[data.chipKey];
-
-    const scoreEl = document.querySelector('[data-health-score]');
-    if (scoreEl) __state.animateNumber(scoreEl, __state.parseIntFromEl(scoreEl), data.score, { duration: 700, format: v => `${Math.round(v)}` });
-
-    const arc = document.querySelector('[data-health-arc]');
-    if (arc) arc.setAttribute('stroke-dasharray', `${data.score} 100`);
-  }
-function renderBench() {
-    const lang = __state.getLang();
-    const card = document.querySelector('[data-bench-card]');
-    if (card && __state._benchOrig == null) __state._benchOrig = card['inner' + 'HTML'];
-    /* "#12 sur 147 cafés à Casablanca · top 8 %" is a cohort Kiwi does not
-     * have. It is fine in the demo, where every number is openly a rehearsal,
-     * and it is not fine anywhere else — an invented peer benchmark is worse
-     * than an invented figure, because it reads like data somebody else
-     * collected and a merchant reasonably prices against it. The gate was
-     * isCustom() alone, which left the real-but-not-custom session showing a
-     * ranking among 147 cafés that were never counted. */
-    if (__state.ownData() || window.KiwiEnv?.isReal?.()) {
-      if (card) {
-        const t = __state.BENCH_EMPTY[lang] || __state.BENCH_EMPTY.fr;
-        card.hidden = true;
-        card.classList.add('is-empty-state');
-        card['inner' + 'HTML'] =
-          `<div class="block-head"><div><div class="t">${t.title}</div></div></div>` +
-          __state.emptyBlockBody(t.head, t.msg);
-      }
-      return;
-    }
-    if (card) {
-      card.hidden = false;
-      card.classList.remove('is-empty-state');
-      if (__state._benchOrig != null && card['inner' + 'HTML'] !== __state._benchOrig) card['inner' + 'HTML'] = __state._benchOrig;
-    }
-    const effective = __state.effRange();
-    const data = __state.vData(__state.benchByVenue, __state.currentRange);
-    if (!data) return;
-
-    // Title + sub vary by venue type (cafés / boutiques / spas similaires)
-    const benchLabels = window.KiwiVenue?.getBenchLabels?.() || { title: __state.BENCH_TITLE_FALLBACK[lang] || __state.BENCH_TITLE_FALLBACK.fr, sub: __state.BENCH_SUB.fr[__state.currentRange] };
-    const titleEl = document.querySelector('[data-bench-title]');
-    if (titleEl) titleEl.textContent = benchLabels.title;
-    const subEl = document.querySelector('[data-bench-sub]');
-    if (subEl) subEl.textContent = benchLabels.sub || __state.BENCH_SUB[lang]?.[__state.currentRange] || __state.BENCH_SUB.fr[__state.currentRange];
-
-    const rankEl = document.querySelector('[data-bench-rank]');
-    if (rankEl) __state.animateNumber(rankEl, __state.parseIntFromEl(rankEl), data.rank, { duration: 650, format: v => `#${Math.round(v)}` });
-
-    // Match the rank-sub wording to the vertical
-    const venueType = window.KiwiVenue?.getVenueType?.() || 'restaurant';
-    const peerLabel = (__state.BENCH_PEER[lang] || __state.BENCH_PEER.fr)[venueType] || (__state.BENCH_PEER[lang] || __state.BENCH_PEER.fr).restaurant;
-    const cityLabel = (__state.BENCH_CITY[lang] || __state.BENCH_CITY.fr)[venueType === 'spa' ? 'spa' : 'default'];
-    const rankSubEl = document.querySelector('[data-bench-rank-sub]');
-    if (rankSubEl) rankSubEl['inner' + 'HTML'] = (__state.BENCH_RANK_SUB[lang] || __state.BENCH_RANK_SUB.fr)(data.total, peerLabel, cityLabel, data.top);
-
-    const comp = document.querySelector('[data-bench-comp]');
-    if (comp) {
-      comp.innerHTML = data.rows.map((r, i) => `
-        <div class="bench-row" style="--i:${i};">
-          <div class="lbl">${__state.trStr(r.lbl, __state.BENCH_LBL)}</div>
-          <div class="bench-bar">
-            <div class="you" style="width: 0%;" data-grow="${r.you}%"></div>
-            <div class="peer" style="left: ${r.peer}%;"></div>
-          </div>
-          <div class="v"${r.warn ? ' style="color: var(--warning);"' : ''}>${r.v}</div>
-        </div>
-      `).join('');
-      __state.growBars(comp);
-    }
-  }
 function renderProducts() {
     const lang = __state.getLang();
     const effective = __state.effRange();
@@ -774,6 +675,6 @@ function growBars(scope) {
     setTimeout(apply, 450);
   }
 
-    return Object.freeze({ renderMix, renderMixPlan, renderSettle, renderPairs, renderInteg, renderNotifBadge, renderEvening, renderStock, renderTimeline, renderHealth, renderBench, renderProducts, renderStaff, realMixRows, realLowStock, realTopProducts, realPairs, growBars });
+    return Object.freeze({ renderMix, renderMixPlan, renderSettle, renderPairs, renderInteg, renderNotifBadge, renderEvening, renderStock, renderTimeline, renderProducts, renderStaff, realMixRows, realLowStock, realTopProducts, realPairs, growBars });
   };
 })();

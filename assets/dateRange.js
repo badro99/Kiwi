@@ -9,13 +9,6 @@
   'use strict';
   /* Private split bridge: live bindings, not a second copy of range/profile state. */
   const partState = Object.seal(Object.defineProperties({}, {
-    BENCH_CITY: { get: () => BENCH_CITY },
-    BENCH_EMPTY: { get: () => BENCH_EMPTY },
-    BENCH_LBL: { get: () => BENCH_LBL },
-    BENCH_PEER: { get: () => BENCH_PEER },
-    BENCH_RANK_SUB: { get: () => BENCH_RANK_SUB },
-    BENCH_SUB: { get: () => BENCH_SUB },
-    BENCH_TITLE_FALLBACK: { get: () => BENCH_TITLE_FALLBACK },
     CMP_EMPTY_TITLE: { get: () => CMP_EMPTY_TITLE },
     COMPARE_CAPTION: { get: () => COMPARE_CAPTION },
     COMPARE_SHORT: { get: () => COMPARE_SHORT },
@@ -28,9 +21,6 @@
     FEED_TITLE: { get: () => FEED_TITLE },
     GOAL_LABEL: { get: () => GOAL_LABEL },
     GOAL_UNSET: { get: () => GOAL_UNSET },
-    HEALTH_CHIP: { get: () => HEALTH_CHIP },
-    HEALTH_EMPTY: { get: () => HEALTH_EMPTY },
-    HEALTH_SUB: { get: () => HEALTH_SUB },
     HERO_LABEL: { get: () => HERO_LABEL },
     HH_SUB: { get: () => HH_SUB },
     INTEG_LIST: { get: () => INTEG_LIST },
@@ -84,7 +74,6 @@
     animateNumber: { get: () => animateNumber },
     arrowSvg: { get: () => arrowSvg },
     basketCents: { get: () => basketCents },
-    benchByVenue: { get: () => benchByVenue },
     buildCustomFeed: { get: () => buildCustomFeed },
     buildHeatmap: { get: () => buildHeatmap },
     buildLiveFeed: { get: () => buildLiveFeed },
@@ -118,7 +107,6 @@
     goalByVenue: { get: () => goalByVenue },
     growBars: { get: () => growBars },
     guardOperatorFigures: { get: () => guardOperatorFigures },
-    healthByVenue: { get: () => healthByVenue },
     heroDataByVenue: { get: () => heroDataByVenue },
     homeSet: { get: () => homeSet },
     hotelBandTiles: { get: () => hotelBandTiles },
@@ -224,8 +212,6 @@
     renderSettle: { get: () => renderSettle },
     renderEvening: { get: () => renderEvening },
     renderStock: { get: () => renderStock },
-    renderHealth: { get: () => renderHealth },
-    renderBench: { get: () => renderBench },
     renderInteg: { get: () => renderInteg },
     renderProducts: { get: () => renderProducts },
     renderStaff: { get: () => renderStaff },
@@ -254,7 +240,7 @@
     openKpiCustomizer: { get: () => openKpiCustomizer },
   }));
   let partFunctions = null, partLoading = null;
-  const partUrl = 'assets/daterange/renderers.js?v=67';
+  const partUrl = 'assets/daterange/renderers.js?v=68';
   function installPart() {
     if (!partFunctions && window.__kiwiDateRangeParts) partFunctions = window.__kiwiDateRangeParts(partState);
     return partFunctions;
@@ -588,12 +574,6 @@
   const STAFF_SUB =    { fr: { aujourdhui: 'Service en cours · PIN connecté', hier: 'Service de hier · clos', septJours: 'Cumul 7 jours · par employé', trenteJours: 'Cumul 30 jours · par employé', moisDernier: 'Cumul mois dernier · par employé', trimestre: 'Cumul trimestre · par employé', annee: 'Cumul année · par employé', personnalise: 'Période personnalisée · par employé' },
                          en: { aujourdhui: 'Service in progress · PIN connected', hier: 'Yesterday\'s service · closed', septJours: '7-day total · per employee', trenteJours: '30-day total · per employee', moisDernier: 'Last month total · per employee', trimestre: 'Quarter total · per employee', annee: 'Year total · per employee', personnalise: 'Custom period · per employee' },
                          ar: { aujourdhui: 'الخدمة جارية · رموز PIN متّصلة', hier: 'خدمة أمس · مغلقة', septJours: 'إجمالي 7 أيام · لكل موظف', trenteJours: 'إجمالي 30 يومًا · لكل موظف', moisDernier: 'إجمالي الشهر الماضي · لكل موظف', trimestre: 'إجمالي الربع · لكل موظف', annee: 'إجمالي السنة · لكل موظف', personnalise: 'فترة مخصصة · لكل موظف' } };
-  const HEALTH_SUB =   { fr: { aujourdhui: 'Mesuré sur 90 jours · facteurs activés', hier: 'Mesuré au close de hier', septJours: 'Mesuré sur les 7 derniers jours', trenteJours: 'Mesuré sur les 30 derniers jours', moisDernier: 'Mesuré sur le mois dernier', trimestre: 'Mesuré sur le trimestre', annee: "Mesuré sur l'année", personnalise: 'Période personnalisée · facteurs activés' },
-                         en: { aujourdhui: 'Measured over 90 days · active factors', hier: 'Measured at yesterday\'s close', septJours: 'Measured over the last 7 days', trenteJours: 'Measured over the last 30 days', moisDernier: 'Measured over last month', trimestre: 'Measured over the quarter', annee: 'Measured over the year', personnalise: 'Custom period · active factors' },
-                         ar: { aujourdhui: 'محسوب على 90 يومًا · عوامل مُفعَّلة', hier: 'محسوب عند إقفال أمس', septJours: 'محسوب على آخر 7 أيام', trenteJours: 'محسوب على آخر 30 يومًا', moisDernier: 'محسوب على الشهر الماضي', trimestre: 'محسوب على الربع', annee: 'محسوب على السنة', personnalise: 'فترة مخصصة · عوامل مُفعَّلة' } };
-  const BENCH_SUB =    { fr: { aujourdhui: '147 cafés casablancais · même gamme de ticket moyen', hier: 'Snapshot du close de hier · 147 cafés', septJours: 'Moyennes sur 7 jours · 147 cafés', trenteJours: 'Moyennes sur 30 jours · 147 cafés', moisDernier: 'Moyennes du mois dernier · 147 cafés', trimestre: 'Moyennes du trimestre · 147 cafés', annee: "Moyennes de l'année · 147 cafés", personnalise: '147 cafés · période personnalisée' },
-                         en: { aujourdhui: '147 Casablanca cafés · same avg ticket range', hier: 'Yesterday\'s close · 147 cafés', septJours: '7-day averages · 147 cafés', trenteJours: '30-day averages · 147 cafés', moisDernier: 'Last month averages · 147 cafés', trimestre: 'Quarter averages · 147 cafés', annee: 'Year averages · 147 cafés', personnalise: '147 cafés · custom period' },
-                         ar: { aujourdhui: '147 مقهى بالدار البيضاء · نفس متوسّط التذكرة', hier: 'إقفال أمس · 147 مقهى', septJours: 'متوسّطات على 7 أيام · 147 مقهى', trenteJours: 'متوسّطات على 30 يومًا · 147 مقهى', moisDernier: 'متوسّطات الشهر الماضي · 147 مقهى', trimestre: 'متوسّطات الربع · 147 مقهى', annee: 'متوسّطات السنة · 147 مقهى', personnalise: '147 مقهى · فترة مخصصة' } };
 
   /* ─── Revenue chart · range badge / sub-line / legend (FR captured in data) ─── */
   const REV_BADGE = {
@@ -641,36 +621,6 @@
   };
 
   /* ─── Benchmark · row metric labels + peer/city wording (FR captured in data) ─── */
-  const BENCH_LBL = {
-    'Ticket moyen':        { en: 'Average ticket',       ar: 'متوسّط التذكرة' },
-    'Pourboire moyen':     { en: 'Average tip',          ar: 'متوسّط الإكرامية' },
-    '% clients réguliers': { en: '% regular customers',  ar: '% الزبائن الدائمون' },
-    'Marge brute %':       { en: 'Gross margin %',       ar: 'الهامش الإجمالي %' },
-    'Rétention 90j':       { en: '90-day retention',     ar: 'الاحتفاظ على 90 يومًا' },
-    'Tx / jour':           { en: 'Tx / day',             ar: 'معاملات / يوم' },
-    'Transactions / jour': { en: 'Transactions / day',   ar: 'المعاملات / اليوم' },
-    'Conversion visite':   { en: 'Visit conversion',     ar: 'تحويل الزيارة' },
-    'Tx tax-free':         { en: 'Tax-free tx',          ar: 'معاملات معفاة' },
-    'RDV / jour':          { en: 'Appts / day',          ar: 'مواعيد / يوم' },
-    'Taux remplissage':    { en: 'Fill rate',            ar: 'نسبة الإشغال' },
-    'Vélocité table':      { en: 'Table velocity',       ar: 'سرعة الطاولة' },
-  };
-  const BENCH_PEER = {
-    fr: { restaurant: 'cafés', boutique: 'boutiques', spa: 'spas' },
-    en: { restaurant: 'cafés', boutique: 'boutiques', spa: 'spas' },
-    ar: { restaurant: 'مقهى',  boutique: 'متجرًا',    spa: 'منتجعًا' },
-  };
-  const BENCH_CITY = {
-    fr: { default: 'Casablanca', spa: 'Casa / Marrakech' },
-    en: { default: 'Casablanca', spa: 'Casa / Marrakech' },
-    ar: { default: 'الدار البيضاء', spa: 'الدار البيضاء / مراكش' },
-  };
-  const BENCH_RANK_SUB = {
-    fr: (total, peer, city, top) => `sur <b>${total} ${peer}</b> à ${city} · top <b>${top} %</b>`,
-    en: (total, peer, city, top) => `out of <b>${total} ${peer}</b> in ${city} · top <b>${top} %</b>`,
-    ar: (total, peer, city, top) => `من <b>${total} ${peer}</b> في ${city} · ضمن أفضل <b>${top} %</b>`,
-  };
-  const BENCH_TITLE_FALLBACK = { fr: 'Vous vs cafés similaires', en: 'You vs similar cafés', ar: 'أنتم مقابل المقاهي المماثلة' };
 
   /* ─── KPI customizer drawer strings ─── */
   const KC_STR = {
@@ -1017,160 +967,7 @@
     },
   };
 
-  const healthByVenue = {
-    cafeAtlas: {
-      aujourdhui:  { score: 91, chip: 'EXCELLENT', chipKey: 'excellent' },
-      hier:        { score: 90, chip: 'EXCELLENT', chipKey: 'excellent' },
-      septJours:   { score: 89, chip: 'TRÈS BON',  chipKey: 'verygood' },
-      trenteJours: { score: 88, chip: 'TRÈS BON',  chipKey: 'verygood' },
-    },
-    maisonMansour: {
-      aujourdhui:  { score: 88, chip: 'TRÈS BON',  chipKey: 'verygood' },
-      hier:        { score: 87, chip: 'TRÈS BON',  chipKey: 'verygood' },
-      septJours:   { score: 86, chip: 'TRÈS BON',  chipKey: 'verygood' },
-      trenteJours: { score: 85, chip: 'TRÈS BON',  chipKey: 'verygood' },
-    },
-    spaBahia: {
-      aujourdhui:  { score: 93, chip: 'EXCELLENT', chipKey: 'excellent' },
-      hier:        { score: 92, chip: 'EXCELLENT', chipKey: 'excellent' },
-      septJours:   { score: 91, chip: 'EXCELLENT', chipKey: 'excellent' },
-      trenteJours: { score: 90, chip: 'EXCELLENT', chipKey: 'excellent' },
-    },
-  };
-  const HEALTH_CHIP = {
-    fr: { excellent: 'EXCELLENT', verygood: 'TRÈS BON' },
-    en: { excellent: 'EXCELLENT', verygood: 'VERY GOOD' },
-    ar: { excellent: 'ممتاز', verygood: 'جيّد جدًا' },
-  };
 
-  const benchByVenue = {
-    cafeAtlas: {
-      aujourdhui: {
-        rank: 12, total: 147, top: 8,
-        rows: [
-          { lbl: 'Ticket moyen',       you: 74, peer: 58, v: '+16 MAD',   pos: true },
-          { lbl: 'Transactions / jour',you: 82, peer: 62, v: '+34',       pos: true },
-          { lbl: '% clients réguliers',you: 68, peer: 55, v: '+7 pts',    pos: true },
-          { lbl: 'Pourboire moyen',    you: 55, peer: 58, v: '−0,4 pts',  pos: false, warn: true },
-          { lbl: 'Vélocité table',     you: 71, peer: 60, v: '+12 %',     pos: true },
-        ],
-      },
-      hier: {
-        rank: 14, total: 147, top: 9,
-        rows: [
-          { lbl: 'Ticket moyen',       you: 71, peer: 58, v: '+13 MAD',   pos: true },
-          { lbl: 'Transactions / jour',you: 78, peer: 62, v: '+28',       pos: true },
-          { lbl: '% clients réguliers',you: 66, peer: 55, v: '+6 pts',    pos: true },
-          { lbl: 'Pourboire moyen',    you: 53, peer: 58, v: '−0,6 pts',  pos: false, warn: true },
-          { lbl: 'Vélocité table',     you: 69, peer: 60, v: '+9 %',      pos: true },
-        ],
-      },
-      septJours: {
-        rank: 11, total: 147, top: 7,
-        rows: [
-          { lbl: 'Ticket moyen',       you: 76, peer: 58, v: '+18 MAD',   pos: true },
-          { lbl: 'Transactions / jour',you: 84, peer: 62, v: '+42',       pos: true },
-          { lbl: '% clients réguliers',you: 70, peer: 55, v: '+9 pts',    pos: true },
-          { lbl: 'Pourboire moyen',    you: 56, peer: 58, v: '−0,3 pts',  pos: false, warn: true },
-          { lbl: 'Vélocité table',     you: 73, peer: 60, v: '+14 %',     pos: true },
-        ],
-      },
-      trenteJours: {
-        rank: 9, total: 147, top: 6,
-        rows: [
-          { lbl: 'Ticket moyen',       you: 78, peer: 58, v: '+22 MAD',   pos: true },
-          { lbl: 'Transactions / jour',you: 86, peer: 62, v: '+58',       pos: true },
-          { lbl: '% clients réguliers',you: 72, peer: 55, v: '+11 pts',   pos: true },
-          { lbl: 'Pourboire moyen',    you: 58, peer: 58, v: '0 pt',      pos: true },
-          { lbl: 'Vélocité table',     you: 75, peer: 60, v: '+18 %',     pos: true },
-        ],
-      },
-    },
-    maisonMansour: {
-      aujourdhui: {
-        rank: 8, total: 89, top: 9,
-        rows: [
-          { lbl: 'Ticket moyen',         you: 76, peer: 60, v: '+34 MAD', pos: true },
-          { lbl: 'Tx / jour',            you: 64, peer: 50, v: '+8',      pos: true },
-          { lbl: 'Conversion visite',    you: 71, peer: 58, v: '+8 pts',  pos: true },
-          { lbl: 'Tx tax-free',          you: 48, peer: 60, v: '−12 pts', pos: false, warn: true },
-          { lbl: 'Marge brute %',        you: 78, peer: 64, v: '+10 pts', pos: true },
-        ],
-      },
-      hier: {
-        rank: 9, total: 89, top: 10,
-        rows: [
-          { lbl: 'Ticket moyen',         you: 75, peer: 60, v: '+32 MAD', pos: true },
-          { lbl: 'Tx / jour',            you: 65, peer: 50, v: '+10',     pos: true },
-          { lbl: 'Conversion visite',    you: 70, peer: 58, v: '+7 pts',  pos: true },
-          { lbl: 'Tx tax-free',          you: 47, peer: 60, v: '−13 pts', pos: false, warn: true },
-          { lbl: 'Marge brute %',        you: 77, peer: 64, v: '+9 pts',  pos: true },
-        ],
-      },
-      septJours: {
-        rank: 7, total: 89, top: 8,
-        rows: [
-          { lbl: 'Ticket moyen',         you: 77, peer: 60, v: '+36 MAD', pos: true },
-          { lbl: 'Tx / jour',            you: 66, peer: 50, v: '+12',     pos: true },
-          { lbl: 'Conversion visite',    you: 73, peer: 58, v: '+10 pts', pos: true },
-          { lbl: 'Tx tax-free',          you: 49, peer: 60, v: '−11 pts', pos: false, warn: true },
-          { lbl: 'Marge brute %',        you: 79, peer: 64, v: '+11 pts', pos: true },
-        ],
-      },
-      trenteJours: {
-        rank: 6, total: 89, top: 7,
-        rows: [
-          { lbl: 'Ticket moyen',         you: 80, peer: 60, v: '+40 MAD', pos: true },
-          { lbl: 'Tx / jour',            you: 68, peer: 50, v: '+15',     pos: true },
-          { lbl: 'Conversion visite',    you: 74, peer: 58, v: '+11 pts', pos: true },
-          { lbl: 'Tx tax-free',          you: 51, peer: 60, v: '−9 pts',  pos: false, warn: true },
-          { lbl: 'Marge brute %',        you: 81, peer: 64, v: '+13 pts', pos: true },
-        ],
-      },
-    },
-    spaBahia: {
-      aujourdhui: {
-        rank: 4, total: 42, top: 9,
-        rows: [
-          { lbl: 'Ticket moyen',         you: 82, peer: 65, v: '+58 MAD', pos: true },
-          { lbl: 'Taux remplissage',     you: 78, peer: 64, v: '+12 pts', pos: true },
-          { lbl: 'RDV / jour',           you: 68, peer: 56, v: '+5',      pos: true },
-          { lbl: 'Pourboire moyen',      you: 62, peer: 50, v: '+3 pts',  pos: true },
-          { lbl: 'Rétention 90j',        you: 71, peer: 58, v: '+13 pts', pos: true },
-        ],
-      },
-      hier: {
-        rank: 5, total: 42, top: 11,
-        rows: [
-          { lbl: 'Ticket moyen',         you: 83, peer: 65, v: '+62 MAD', pos: true },
-          { lbl: 'Taux remplissage',     you: 75, peer: 64, v: '+9 pts',  pos: true },
-          { lbl: 'RDV / jour',           you: 64, peer: 56, v: '+3',      pos: true },
-          { lbl: 'Pourboire moyen',      you: 60, peer: 50, v: '+2 pts',  pos: true },
-          { lbl: 'Rétention 90j',        you: 70, peer: 58, v: '+12 pts', pos: true },
-        ],
-      },
-      septJours: {
-        rank: 3, total: 42, top: 7,
-        rows: [
-          { lbl: 'Ticket moyen',         you: 84, peer: 65, v: '+64 MAD', pos: true },
-          { lbl: 'Taux remplissage',     you: 80, peer: 64, v: '+14 pts', pos: true },
-          { lbl: 'RDV / jour',           you: 70, peer: 56, v: '+6',      pos: true },
-          { lbl: 'Pourboire moyen',      you: 64, peer: 50, v: '+4 pts',  pos: true },
-          { lbl: 'Rétention 90j',        you: 73, peer: 58, v: '+15 pts', pos: true },
-        ],
-      },
-      trenteJours: {
-        rank: 2, total: 42, top: 5,
-        rows: [
-          { lbl: 'Ticket moyen',         you: 86, peer: 65, v: '+68 MAD', pos: true },
-          { lbl: 'Taux remplissage',     you: 82, peer: 64, v: '+16 pts', pos: true },
-          { lbl: 'RDV / jour',           you: 72, peer: 56, v: '+8',      pos: true },
-          { lbl: 'Pourboire moyen',      you: 66, peer: 50, v: '+5 pts',  pos: true },
-          { lbl: 'Rétention 90j',        you: 75, peer: 58, v: '+17 pts', pos: true },
-        ],
-      },
-    },
-  };
 
   const productsByVenue = {
     cafeAtlas: {
@@ -2269,16 +2066,6 @@
    * comparaison : l'état vide promettait « après vos premières semaines » un
    * chiffre qui ne serait jamais venu. La carte est donc masquée ; le texte
    * ci-dessous ne sert qu'à ne laisser aucun chiffre de démo dans le DOM. */
-  const HEALTH_EMPTY = {
-    fr: { title: 'Score de santé Kiwi', head: 'Non disponible', msg: 'Kiwi ne calcule pas de score de santé pour votre établissement.' },
-    en: { title: 'Kiwi health score', head: 'Not available', msg: 'Kiwi does not compute a health score for your venue.' },
-    ar: { title: 'نقاط صحة Kiwi', head: 'غير متاح', msg: 'لا يحسب Kiwi نقاط صحة لمنشأتك.' },
-  };
-  const BENCH_EMPTY = {
-    fr: { title: 'Vous vs établissements similaires', head: 'Non disponible', msg: 'Kiwi ne dispose d’aucune donnée d’établissements comparables.' },
-    en: { title: 'You vs similar venues', head: 'Not available', msg: 'Kiwi holds no data on comparable venues.' },
-    ar: { title: 'أنت مقابل منشآت مماثلة', head: 'غير متاح', msg: 'لا يملك Kiwi بيانات عن منشآت مماثلة.' },
-  };
   const PRODUCTS_EMPTY = {
     fr: { sub: 'Aucune vente enregistrée', msg: 'Vos meilleures ventes s’afficheront ici dès la première commande.' },
     en: { sub: 'No sales recorded', msg: 'Your best sellers will appear here after the first order.' },
@@ -2464,11 +2251,9 @@
 
   /* ═══════════════ RENDER: HEALTH SCORE ═══════════════ */
 
-  function renderHealth(...args) { return callPart('renderHealth', this, args); }
 
   /* ═══════════════ RENDER: BENCHMARK ═══════════════ */
 
-  function renderBench(...args) { return callPart('renderBench', this, args); }
 
   /* ═══════════════ RENDER: TOP PRODUCTS ═══════════════ */
 
@@ -2608,8 +2393,6 @@
     subscribe(renderEvening);
     subscribe(renderStock);
     subscribe(renderTimeline);
-    subscribe(renderHealth);
-    subscribe(renderBench);
     subscribe(renderInteg);
     subscribe(renderNotifBadge);
     subscribe(renderProducts);
@@ -2640,8 +2423,6 @@
           renderEvening();
           renderStock();
           renderTimeline();
-          renderHealth();
-          renderBench();
           renderInteg();
           renderNotifBadge();
           renderProducts();
@@ -2790,8 +2571,6 @@
     renderEvening();
     renderStock();
     renderTimeline();
-    renderHealth();
-    renderBench();
     renderInteg();
     renderNotifBadge();
     renderProducts();

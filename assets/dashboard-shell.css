@@ -688,11 +688,11 @@
   body.cards-enter .dash-col .block:nth-child(4) { animation-delay: 330ms; }
   body.cards-enter .settle { animation-delay: 200ms; }
   @keyframes row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-  .prod-row, .staff-row, .bench-row {
+  .prod-row, .staff-row {
     animation: row-in 380ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
     animation-delay: calc(var(--i, 0) * 45ms + 60ms);
   }
-  .mini-bar > div, .bench-bar .you { transition: width 720ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .mini-bar > div { transition: width 720ms cubic-bezier(0.16, 1, 0.3, 1); }
   /* Heatmap bars rise into place · .hh-anim is set per render, only when the
    * rebuild is NOT a 3-second live tick (dateRange.js renderHeatmap). */
   @keyframes hh-rise { from { opacity: 0; transform: translateY(8px) scaleY(0.55); } to { opacity: 1; transform: none; } }
@@ -709,10 +709,10 @@
   body.cards-enter [data-mix-legend] .li:nth-child(4) { animation-delay: 330ms; }
   @media (prefers-reduced-motion: reduce) {
     .block, .settle, body.cards-enter .dash-col .block, body.cards-enter .row .block, body.cards-enter .settle,
-    .prod-row, .staff-row, .bench-row, .hh-anim .hh-col, .feed-anim .feed-row,
+    .prod-row, .staff-row, .hh-anim .hh-col, .feed-anim .feed-row,
     body.cards-enter [data-mix-legend] .li { animation: none; transition: none; }
     .block:hover, .settle:hover { transform: none; box-shadow: none; }
-    .mini-bar > div, .bench-bar .you { transition: none; }
+    .mini-bar > div { transition: none; }
   }
   .block-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 18px; gap: 16px; flex-wrap: wrap; }
   .block-head .t { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
@@ -768,8 +768,6 @@
     .dash-cols .block:has([data-feed]) { order: 3; }
     .dash-cols .settle { order: 4; }
     .dash-cols [data-stock-card] { order: 5; }
-    .dash-cols [data-health-card] { order: 1; }
-    .dash-cols [data-bench-card] { order: 2; }
     .dash-cols .block:has([data-products-list]) { order: 3; }
     .dash-cols .block:has([data-staff-list]) { order: 4; }
   }
@@ -1200,32 +1198,12 @@
   .timeline-day .t { font-size: 11px; letter-spacing: 0.05em; opacity: 0.6; margin-top: 2px; }
 
   /* ─────────────── HEALTH SCORE + BENCHMARK ─────────────── */
-  .health-grid { display: grid; grid-template-columns: 160px 1fr; gap: 28px; align-items: center; }
-  @media (max-width: 900px) { .health-grid { grid-template-columns: 1fr; text-align: center; } }
   .ring-svg { width: 160px; height: 160px; }
   .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .ring-center .score { font-size: 42px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
   .ring-center .slash { font-size: 15px; color: var(--n-500); margin-top: 2px; font-family: var(--mono); }
-  .health-check { list-style: none; padding: 0; margin: 0; }
-  .health-check li { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-top: 1px solid var(--n-200); font-size: 13.5px; }
-  .health-check li:first-child { border-top: 0; padding-top: 0; }
-  .health-check li .status { display: flex; align-items: center; gap: 6px; font-size: 12px; font-family: var(--mono); }
-  .health-check li .status.good { color: var(--success); }
-  .health-check li .status.warn { color: var(--warning); }
 
   /* Benchmark */
-  .bench-rank { display: flex; align-items: baseline; gap: 10px; }
-  .bench-rank .r { font-size: 58px; font-weight: 600; letter-spacing: -0.04em; color: var(--atlas); font-feature-settings: "tnum" 1; }
-  .bench-rank .s { font-size: 16px; color: var(--n-500); }
-  .bench-rank .s b { color: var(--ink); font-weight: 500; }
-  .bench-comp { display: flex; flex-direction: column; gap: 2px; margin-top: 18px; }
-  .bench-row { display: grid; grid-template-columns: 140px 1fr 80px; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--n-200); font-size: 13px; }
-  .bench-row:last-child { border-bottom: 0; }
-  .bench-row .lbl { color: var(--n-500); font-size: 12px; }
-  .bench-bar { height: 6px; background: var(--n-100); border-radius: 3px; overflow: hidden; position: relative; }
-  .bench-bar .you { height: 100%; background: var(--atlas); border-radius: 3px; position: relative; }
-  .bench-bar .peer { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--n-600); }
-  .bench-row .v { font-family: var(--mono); font-weight: 500; font-size: 12.5px; text-align: right; color: var(--atlas); }
 
   /* ─────────────── PRODUCTS / STAFF ─────────────── */
   .prod-list { display: flex; flex-direction: column; gap: 2px; }

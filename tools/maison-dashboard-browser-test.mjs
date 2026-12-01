@@ -135,7 +135,6 @@ try {
   ok(!await page.$('[data-z-badge]'), 'closed-Z finances stay hidden before the dashboard PIN unlock');
   await page.evaluate(() => window.__kiwiLock.hide());
   await page.waitForFunction(() => /maison/i.test(document.querySelector('[data-hai-input]')?.placeholder || ''));
-  await page.waitForFunction(() => document.querySelector('[data-bench-card]')?.classList.contains('is-empty-state'));
   await page.waitForSelector('button[data-mobile-notifications] [data-z-badge]');
   await page.waitForFunction(() => {
     const bell = document.querySelector('button[data-mobile-notifications]');
@@ -154,17 +153,17 @@ try {
   await page.waitForFunction(() => !document.querySelector('#kiwi-z-reconciliation-alert'));
   // Wait for the actual affected content to settle, not a fixed wall-clock
   // delay that races a slow tab under the full check.js load.
-  await Promise.all(['[data-hai-input]', '[data-bench-card]', '[data-hero-amount]'].map(waitForStable));
+  await Promise.all(['[data-hai-input]', '[data-hero-amount]'].map(waitForStable));
 
   const state = await page.evaluate(() => ({
     venue: window.KiwiVenue.getCurrentVenueData(),
     placeholder: document.querySelector('[data-hai-input]')?.placeholder || '',
     chips: [...document.querySelectorAll('.hai-chips .hai-chip')].map((el) => el.textContent.trim()),
     hero: document.querySelector('[data-hero-amount]')?.textContent.replace(/\s+/g, ' ').trim() || '',
-    bench: document.querySelector('[data-bench-card]')?.textContent.replace(/\s+/g, ' ').trim() || '',
+    bench: document.body.innerText.replace(/\s+/g, ' '),
     nav: document.querySelector('[data-vertical-section]')?.textContent.replace(/\s+/g, ' ').trim() || '',
     vocab: window.KiwiVenue.getVocab?.('askPlaceholder') || '',
-    benchEmpty: document.querySelector('[data-bench-card]')?.classList.contains('is-empty-state'),
+    benchGone: !document.querySelector('[data-bench-card]') && !document.querySelector('[data-health-card]'),
   }));
   if (process.env.KIWI_TEST_DEBUG) console.log(JSON.stringify({ state, errors }, null, 2));
   ok(state.venue.slug === 'art-de-table-by-amira' && state.venue.subtype === 'maison', 'dashboard keeps the Maison store identity and subtype');
@@ -173,8 +172,8 @@ try {
   ok(/^1.?507[,.]00\s*MAD$/i.test(state.hero), 'Maison day headline renders the explicitly labelled till Z reference, not demo revenue');
   ok(await page.$eval('[data-hero-label]',el=>el.textContent.includes('RAPPORT Z')), 'Z reference is not labelled recorded revenue');
   ok(await page.evaluate(()=>!(window.KiwiSales.list(window.KiwiVenue.getVenue())||[]).length), 'Z reference has not fabricated local receipt rows');
-  ok(!/147|caf[ée]s|Café Atlas/i.test(state.bench), 'peer card contains no invented café cohort or Café Atlas data');
-  ok(state.benchEmpty, 'real Maison benchmark renders an explicit empty state');
+  ok(!/147 caf[ée]s|cafés similaires|Café Atlas/i.test(state.bench), 'the dashboard shows no invented café cohort or Café Atlas data');
+  ok(state.benchGone, 'the health score and city ranking cards are gone (no processor, no real cohort)');
   ok(/Pièces|Rayons|Offres|Retours|vendues/i.test(state.nav) && !/Carte du restaurant|Cuisine/i.test(state.nav), 'sidebar exposes Maison operations');
 
   const seeded = await page.evaluate(() => {

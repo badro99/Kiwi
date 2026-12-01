@@ -105,8 +105,6 @@ function hookI18n() {
       __state.renderSettle();
       __state.renderEvening();
       __state.renderStock();
-      __state.renderHealth();
-      __state.renderBench();
       __state.renderInteg();
       __state.renderProducts();
       __state.renderStaff();

@@ -10,9 +10,9 @@
     'assets/daterange/revenue.js?v=8',
     'assets/daterange/activity.js?v=9',
     'assets/daterange/date-picker.js?v=7',
-    'assets/daterange/cards.js?v=11',
+    'assets/daterange/cards.js?v=12',
     'assets/daterange/ledger.js?v=12',
-    'assets/daterange/presentation.js?v=6',
+    'assets/daterange/presentation.js?v=7',
   ];
   if (typeof document !== 'undefined' && document.readyState === 'loading' && typeof document.write === 'function' && !window.__kiwiHomeRenderers) {
     document.write(scripts.map(url => '<script src="' + url + '"><\/script>').join('\n'));

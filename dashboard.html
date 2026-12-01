@@ -82,7 +82,7 @@
      per-vertical component CSS above, which is how it replaces four different
      stat-card implementations without editing four stylesheets. -->
 <link rel="stylesheet" href="assets/genpage.css?v=5" />
-<link rel="stylesheet" href="assets/dashboard-shell.css?v=20" />
+<link rel="stylesheet" href="assets/dashboard-shell.css?v=21" />
 <link rel="stylesheet" href="assets/mobile.css?v=15" />
 <link rel="stylesheet" href="assets/dashboard-native.css?v=3" />
 <link rel="stylesheet" href="assets/kiwi-select.css?v=3" />
@@ -94,7 +94,7 @@
      Inert unless body.design-vexel. ON by default for every merchant since the
      v2 design migration · ?skin=off or KiwiDesignVexel.disable() opts out.
      Loads LAST of the three skins so it wins where they overlap. -->
-<link rel="stylesheet" href="assets/design-vexel.css?v=2143" />
+<link rel="stylesheet" href="assets/design-vexel.css?v=2144" />
 <link rel="stylesheet" href="assets/merchant-health.css?v=4" />
 <!-- Pressing owner workspace · exact-trade layer, inert for every other venue. -->
 <link rel="stylesheet" href="assets/pressing-catalog.css?v=6" />
@@ -801,59 +801,9 @@
       <div class="dash-more-clip" data-dash-more-clip>
       <div class="dash-more" id="dash-more" data-dash-more inert>
 
-      <!-- ═══ HEALTH + BENCHMARK ═══ -->
+      <!-- ═══ TOP PRODUITS + ÉQUIPE ═══ (score de santé et classement par ville retirés le 1er déc. 2026 : ni processeur, ni cohorte réelle) -->
       <div class="dash-cols dash-cols--even">
         <div class="dash-col">
-        <!-- Health score -->
-        <div class="block" data-health-card>
-          <div class="block-head">
-            <div>
-              <div class="t" data-i18n="dash.health.title">Score de santé Kiwi</div>
-              <div class="s" data-health-sub>Mesuré sur 90 jours · facteurs activés</div>
-            </div>
-            <span class="chip ok" data-health-chip>EXCELLENT</span>
-          </div>
-          <div class="health-grid">
-            <div style="position: relative; width: 160px; height: 160px;">
-              <svg class="ring-svg" viewBox="0 0 42 42">
-                <circle cx="21" cy="21" r="17" fill="transparent" stroke="#F2F0EA" stroke-width="4"/>
-                <circle cx="21" cy="21" r="17" fill="transparent" stroke="#0E805C" stroke-width="4" data-health-arc stroke-dasharray="91 100" stroke-dashoffset="25" transform="rotate(-90 21 21)" stroke-linecap="round"/>
-              </svg>
-              <div class="ring-center">
-                <div class="score" data-health-score>91</div>
-                <div class="slash">/ 100</div>
-              </div>
-            </div>
-            <ul class="health-check">
-              <li>
-                <span data-i18n="dash.health.successRate">Taux succès commandes</span>
-                <span class="status good">99,34 %<svg viewBox="0 -960 960 960" fill="currentColor" width="11" height="11" style="display:inline-block;vertical-align:-1px;margin-inline-start:4px;" aria-hidden="true"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg></span>
-              </li>
-              <li>
-                <span data-i18n="dash.health.teamOnboarding">Onboarding équipe complet</span>
-                <span class="status good">8/8<svg viewBox="0 -960 960 960" fill="currentColor" width="11" height="11" style="display:inline-block;vertical-align:-1px;margin-inline-start:4px;" aria-hidden="true"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg></span>
-              </li>
-              <li>
-                <span data-i18n="dash.health.kycCurrent">KYC à jour</span>
-                <span class="status good"><span data-i18n="dash.health.kycValid">Valide 2027</span><svg viewBox="0 -960 960 960" fill="currentColor" width="11" height="11" style="display:inline-block;vertical-align:-1px;margin-inline-start:4px;" aria-hidden="true"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg></span>
-              </li>
-              <li>
-                <span data-i18n="dash.health.customerRetention">Rétention clientèle</span>
-                <span class="status good">72 %<svg viewBox="0 -960 960 960" fill="currentColor" width="11" height="11" style="display:inline-block;vertical-align:-1px;margin-inline-start:4px;" aria-hidden="true"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg></span>
-              </li>
-              <li data-venue-types="restaurant">
-                <span data-i18n="dash.health.avgTip">Pourboire moyen</span>
-                <span class="status warn" data-i18n="dash.health.tipTarget">8,2 % · cible 10 %</span>
-              </li>
-              <li>
-                <span data-i18n="dash.health.paymentDiversification">Diversification paiement</span>
-                <span class="status good"><span data-i18n="dash.health.paymentMethods">4 méthodes</span><svg viewBox="0 -960 960 960" fill="currentColor" width="11" height="11" style="display:inline-block;vertical-align:-1px;margin-inline-start:4px;" aria-hidden="true"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg></span>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Benchmark -->
         <!-- Top products -->
         <div class="block">
           <div class="block-head">
@@ -872,23 +822,6 @@
         </div><!-- /.dash-col A -->
 
         <div class="dash-col">
-        <div class="block" data-bench-card>
-          <div class="block-head">
-            <div>
-              <div class="t" data-bench-title>Vous vs cafés similaires</div>
-              <div class="s" data-bench-sub>147 cafés casablancais · même gamme de ticket moyen</div>
-            </div>
-          </div>
-          <div class="bench-rank">
-            <span class="r" data-bench-rank>#12</span>
-            <span class="s" data-bench-rank-sub>sur <b>147 cafés</b> à Casablanca · top <b>8 %</b></span>
-          </div>
-          <div class="bench-comp" data-bench-comp></div>
-          <div style="margin-top: 14px; padding: 12px 14px; background: var(--paper-soft); border-radius: 10px; font-size: 12.5px; color: var(--n-700); line-height: 1.45;">
-            <span data-i18n="dash.bench.summary">Vous surperformez <b>4 cafés sur 5</b> sur Casablanca. Le seul levier faible : le <b>pourboire</b>.</span> <a data-activation=write href="#" data-action="tip-prompt" style="color: var(--atlas); font-weight: 500;" data-i18n="dash.bench.autoPrompt">Activer prompt auto →</a>
-          </div>
-        </div>
-
         <!-- Staff -->
         <div class="block">
           <div class="block-head">
@@ -1061,7 +994,7 @@
 <script src="assets/err-reporter.js?v=2" defer></script>
 <!-- Env gate (demos local-only) · must run before venues.js and the app. -->
 <script src="assets/kiwi-env.js?v=13" defer></script>
-<script src="assets/i18n.js?v=70" defer></script>
+<script src="assets/i18n.js?v=71" defer></script>
 <!-- Les milliers en arabe (assets/rtl-numbers.js). Une espace ordinaire entre
      deux nombres prend la direction du paragraphe : « 31 500 » s'affichait
      « 500 31 » en RTL. Ne s'exécute que sur dir="rtl" · le français et
@@ -1121,8 +1054,8 @@
 <script src="assets/pressing-dashboard.js?v=33" defer></script>
 <script src="assets/demoClock.js?v=5" defer></script>
 <script src="assets/sales-history.js?v=20" defer></script>
-<script src="assets/daterange/renderers.js?v=67"></script>
-<script src="assets/dateRange.js?v=172" defer></script>
+<script src="assets/daterange/renderers.js?v=68"></script>
+<script src="assets/dateRange.js?v=173" defer></script>
 <script src="assets/mobile-nav.js?v=10" defer></script>
 <script defer src="assets/pwa-update.js?v=368"></script>
 <script defer src="assets/dashboard-pwa.js?v=622"></script>
@@ -1269,7 +1202,7 @@
 
 <script src="assets/clients-directory.js?v=67" defer fetchpriority="low"></script>
 <script src="assets/customer-retention.js?v=25" defer fetchpriority="low"></script>
-<script src="assets/pages/dashboard-startup.js?v=480" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=481" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1296,7 +1229,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=480"></script>
+<script src="assets/pages/dashboard-startup.js?v=481"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=27">
 <link rel="stylesheet" href="assets/help-centre.css?v=5">
 <script src="assets/pages/dashboard-loader.js?v=183" defer fetchpriority="low"></script>

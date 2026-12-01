@@ -530,8 +530,6 @@
      * inheriting the two source wrappers' DOM order. Unknown future cards join
      * after the known four and still participate in the compact layout. */
     var ordered = [
-      cardFor('[data-health-card]'),
-      cardFor('[data-bench-card]'),
       cardFor('[data-products-list]'),
       cardFor('[data-staff-list]')
     ].filter(function (node, index, list) {
