@@ -1,6 +1,42 @@
 {
   "assets/onboarding.js": [
     {
+      "before": "      <button class=\"kob-back\" data-go=\"back\">&lsaquo; ${tr({ fr: 'Retour', en: 'Back', ar: 'رجوع' })}</button>",
+      "after": "      <button class=\"kob-back\" data-go=\"back\">${tr({ fr: '&lsaquo;', en: '&lsaquo;', ar: '&rsaquo;' })} ${tr({ fr: 'Retour', en: 'Back', ar: 'رجوع' })}</button>"
+    },
+    {
+      "before": "            ar: 'بضعة أسئلة سريعة, أقل من دقيقتين, وتكون مساحتك جاهزة. لا شيء نهائي؛ كل شيء قابل للتعديل لاحقاً.' })}</p>",
+      "after": "            ar: 'بضعة أسئلة سريعة، أقل من دقيقتين، وتكون مساحتك جاهزة. لا شيء نهائي؛ كل شيء قابل للتعديل لاحقاً.' })}</p>"
+    },
+    {
+      "before": "          <p class=\"kob-sub\">${tr({ fr: 'Juste votre prénom, pour vous accueillir par votre nom chaque matin.', en: 'Just your first name, so we can greet you by name every morning.', ar: 'اسمك الأول فقط, لنرحّب بك كل صباح.' })}</p>",
+      "after": "          <p class=\"kob-sub\">${tr({ fr: 'Juste votre prénom, pour vous accueillir par votre nom chaque matin.', en: 'Just your first name, so we can greet you by name every morning.', ar: 'اسمك الأول فقط، لنرحّب بك كل صباح.' })}</p>"
+    },
+    {
+      "before": "          <p class=\"kob-sub\">${tr({ fr: \"Choisissez ce qui vous parle, on met en avant les bons outils pour vous. Plusieurs choix possibles.\", en: \"Pick what speaks to you, we'll surface the right tools. Choose as many as you like.\", ar: 'اختر ما يناسبك, سنُبرز الأدوات المناسبة. يمكن اختيار أكثر من واحد.' })}</p>",
+      "after": "          <p class=\"kob-sub\">${tr({ fr: \"Choisissez ce qui vous parle, on met en avant les bons outils pour vous. Plusieurs choix possibles.\", en: \"Pick what speaks to you, we'll surface the right tools. Choose as many as you like.\", ar: 'اختر ما يناسبك، سنُبرز الأدوات المناسبة. يمكن اختيار أكثر من واحد.' })}</p>"
+    },
+    {
+      "before": "          <p class=\"kob-sub\">${tr({ fr: \"Chaque personne entre son code à 4 chiffres pour ouvrir Kiwi, et ne voit que ce qui la concerne. Le vôtre est le seul obligatoire.\", en: 'Each person enters their 4-digit code to open Kiwi, and only sees what concerns them. Only yours is required.', ar: 'يُدخل كل شخص رمزه المكوّن من 4 أرقام, ويرى فقط ما يخصه. رمزك وحده إلزامي.' })}</p>",
+      "after": "          <p class=\"kob-sub\">${tr({ fr: \"Chaque personne entre son code à 4 chiffres pour ouvrir Kiwi, et ne voit que ce qui la concerne. Le vôtre est le seul obligatoire.\", en: 'Each person enters their 4-digit code to open Kiwi, and only sees what concerns them. Only yours is required.', ar: 'يُدخل كل شخص رمزه المكوّن من 4 أرقام، ويرى فقط ما يخصه. رمزك وحده إلزامي.' })}</p>"
+    },
+    {
+      "before": "      foot: footNav({ nextLabel: tr({ fr: 'Presque fini →', en: 'Almost done →', ar: 'اقتربنا →' }) }),",
+      "after": "      foot: footNav({ nextLabel: tr({ fr: 'Presque fini →', en: 'Almost done →', ar: 'اقتربنا ←' }) }),"
+    },
+    {
+      "before": "          <h1 class=\"kob-h\">${S.ownerName ? esc(S.ownerName) + ', ' : ''}<span class=\"k-sans\">${tr({ fr: 'tout est prêt.', en: \"you're all set.\", ar: 'كل شيء جاهز.' })}</span></h1>",
+      "after": "          <h1 class=\"kob-h\">${S.ownerName ? esc(S.ownerName) + tr({ fr: ', ', en: ', ', ar: '، ' }) : ''}<span class=\"k-sans\">${tr({ fr: 'tout est prêt.', en: \"you're all set.\", ar: 'كل شيء جاهز.' })}</span></h1>"
+    },
+    {
+      "before": "        <button class=\"kob-back\" data-go=\"back\">&lsaquo; ${tr({ fr: 'Retour', en: 'Back', ar: 'رجوع' })}</button>",
+      "after": "        <button class=\"kob-back\" data-go=\"back\">${tr({ fr: '&lsaquo;', en: '&lsaquo;', ar: '&rsaquo;' })} ${tr({ fr: 'Retour', en: 'Back', ar: 'رجوع' })}</button>"
+    },
+    {
+      "before": "        <h1 class=\"kob-h kob-center\">${name ? esc(name) + ', ' : ''}<span class=\"k-sans\">${tr({ fr: 'votre espace est prêt.', en: 'your space is ready.', ar: 'مساحتك جاهزة.' })}</span></h1>",
+      "after": "        <h1 class=\"kob-h kob-center\">${name ? esc(name) + tr({ fr: ', ', en: ', ', ar: '، ' }) : ''}<span class=\"k-sans\">${tr({ fr: 'votre espace est prêt.', en: 'your space is ready.', ar: 'مساحتك جاهزة.' })}</span></h1>"
+    },
+    {
       "before": "          <input class=\"kob-field\" data-f=\"ownerName\" type=\"text\" value=\"${esc(S.ownerName)}\" maxlength=\"24\" placeholder=\"${tr({ fr: 'Ex. Rachid', en: 'e.g. Rachid', ar: 'مثال: رشيد' })}\" autocomplete=\"given-name\"/>\n",
       "after": "          <input class=\"kob-field\" data-f=\"ownerName\" aria-label=\"${tr({ fr: 'Votre prénom', en: 'Your first name', ar: 'اسمك الأول' })}\" aria-describedby=\"kob-ownerName-limit\" type=\"text\" value=\"${esc(S.ownerName)}\" maxlength=\"24\" placeholder=\"${tr({ fr: 'Ex. Rachid', en: 'e.g. Rachid', ar: 'مثال: رشيد' })}\" autocomplete=\"given-name\"/>\n          <p class=\"kob-sub\" id=\"kob-ownerName-limit\">${tr({ fr: \"24 caractères maximum.\", en: \"Up to 24 characters.\", ar: \"24 حرفًا كحد أقصى.\" })}</p>\n"
     },

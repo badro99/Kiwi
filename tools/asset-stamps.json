@@ -280,8 +280,8 @@
     "sha": "bd2e48e24f09bc50"
   },
   "assets/caisse-lang.js": {
-    "v": "219",
-    "sha": "23ad02cb09170ea3"
+    "v": "222",
+    "sha": "659d0f645e97d760"
   },
   "assets/caisse-link.js": {
     "v": "25",
@@ -1608,12 +1608,12 @@
     "sha": "447b7465209a8520"
   },
   "assets/onboarding.css": {
-    "v": "6",
-    "sha": "3bbfdb73103b33bf"
+    "v": "7",
+    "sha": "384a0a295f5c37b0"
   },
   "assets/onboarding.js": {
-    "v": "2130",
-    "sha": "f3f72df7b7526a02"
+    "v": "2131",
+    "sha": "eeb649cf1e9d7875"
   },
   "assets/operations-ui.js": {
     "v": "38",
@@ -2184,8 +2184,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "631",
-    "sha": "667f8cbf3e127247"
+    "v": "633",
+    "sha": "d93312ef57677bd6"
   },
   "assets/pos-epicerie.css": {
     "v": "47",
@@ -2232,11 +2232,11 @@
     "sha": "ee71c79f081df6b8"
   },
   "assets/pos-hotel.css": {
-    "v": "38",
-    "sha": "8495613e7555777a"
+    "v": "40",
+    "sha": "50331d8f4260a888"
   },
   "assets/pos-hotel.js": {
-    "v": "38",
+    "v": "40",
     "sha": "8fbfcd72ea58696e"
   },
   "assets/pos-hotel/stays-board.js": {
@@ -2352,8 +2352,8 @@
     "sha": "3e7b85886cb55f12"
   },
   "assets/pos-mobile.css": {
-    "v": "10",
-    "sha": "bac9a32c97726b14"
+    "v": "12",
+    "sha": "442a52a51d2d4ea9"
   },
   "assets/pos-mobile.js": {
     "v": "9",

@@ -120,6 +120,7 @@
     .kob-recap .r+.r{border-top:1px solid rgba(255,255,255,.07);}
     .kob-recap .r span{color:rgba(233,239,233,.55);}
     .kob-recap .r b{color:#fff;font-weight:600;text-align:end;}
+    .kob-recap [data-onboarding-summary]>p{margin:0;padding:10px 15px;font-size:13.5px;} /* les étapes collaient au bord du cadre (audit 12) */
     .kob-hero-mark{width:60px;height:60px;border-radius:18px;background:linear-gradient(140deg,var(--atlas),var(--riad));
       display:flex;align-items:center;justify-content:center;margin:0 0 22px;box-shadow:0 12px 30px -10px rgba(11,110,79,.8);}
     .kob-hero-mark svg{width:32px;height:32px;}

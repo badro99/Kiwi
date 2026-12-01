@@ -517,6 +517,11 @@
 .ht-ci-profile-grid label > span { font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
 .ht-ci-profile-grid label.wide { grid-column: 1 / -1; }
 .ht-ci-profile-grid select.ht-in { appearance: auto; }
+/* Les champs texte n'avaient aucun style : bordure « inset » du navigateur, 26 px de haut à côté
+   d'un menu de 42 px (audit 12). Un numéro ou une adresse se lisent de gauche à droite, même en arabe. */
+.ht-ci-profile-grid .ht-in:not(select) { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--paper-elev); color: var(--ink); font: inherit; font-size: 15px; }
+.ht-ci-profile-grid .ht-in:not(select):focus { outline: none; border-color: var(--forest); box-shadow: 0 0 0 3px rgba(31,93,60,0.14); }
+html[dir="rtl"] .ht-in:is([inputmode="tel"], [type="email"]) { direction: ltr; text-align: end; }
 @media (max-width: 620px) {
   .ht-ci-profile-grid { grid-template-columns: 1fr; }
   .ht-ci-profile-grid label.wide { grid-column: auto; }

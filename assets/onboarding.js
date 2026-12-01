@@ -208,7 +208,7 @@
   function footNav(o) {
     o = o || {};
     return `
-      <button class="kob-back" data-go="back">&lsaquo; ${tr({ fr: 'Retour', en: 'Back', ar: 'رجوع' })}</button>
+      <button class="kob-back" data-go="back">${tr({ fr: '&lsaquo;', en: '&lsaquo;', ar: '&rsaquo;' })} ${tr({ fr: 'Retour', en: 'Back', ar: 'رجوع' })}</button>
       ${o.skip ? `<button class="kob-skip" data-go="next" data-skip>${tr({ fr: 'Passer', en: 'Skip', ar: 'تخطّي' })}</button>` : ''}
       <button class="kob-btn primary" data-go="next"${o.disabled ? ' disabled aria-disabled="true"' : ''}>${esc(o.nextLabel || tr({ fr: 'Continuer', en: 'Continue', ar: 'متابعة' }))}</button>`;
   }
@@ -223,7 +223,7 @@
           <p class="kob-sub">${tr({
             fr: "Quelques questions rapides, moins de 2 minutes, et votre espace est prêt, à votre nom, avec votre équipe. Rien n'est définitif : tout se modifie plus tard.",
             en: 'A few quick questions, under 2 minutes, and your space is ready, in your name, with your team. Nothing is final: everything can change later.',
-            ar: 'بضعة أسئلة سريعة, أقل من دقيقتين, وتكون مساحتك جاهزة. لا شيء نهائي؛ كل شيء قابل للتعديل لاحقاً.' })}</p>
+            ar: 'بضعة أسئلة سريعة، أقل من دقيقتين، وتكون مساحتك جاهزة. لا شيء نهائي؛ كل شيء قابل للتعديل لاحقاً.' })}</p>
         </div>`,
       foot: `
         <button class="kob-btn primary" data-go="next">${tr({ fr: 'Commencer', en: 'Get started', ar: 'لنبدأ' })}</button>
@@ -240,7 +240,7 @@
         <div class="kob-anim">
           <p class="kob-eyebrow">${tr({ fr: 'Faisons connaissance', en: "Let's meet", ar: 'لنتعارف' })}</p>
           <h1 class="kob-h">${tr({ fr: 'Comment vous appelez-vous ?', en: 'What should we call you?', ar: 'ما اسمك؟' })}</h1>
-          <p class="kob-sub">${tr({ fr: 'Juste votre prénom, pour vous accueillir par votre nom chaque matin.', en: 'Just your first name, so we can greet you by name every morning.', ar: 'اسمك الأول فقط, لنرحّب بك كل صباح.' })}</p>
+          <p class="kob-sub">${tr({ fr: 'Juste votre prénom, pour vous accueillir par votre nom chaque matin.', en: 'Just your first name, so we can greet you by name every morning.', ar: 'اسمك الأول فقط، لنرحّب بك كل صباح.' })}</p>
           <input class="kob-field" data-f="ownerName" aria-label="${tr({ fr: 'Votre prénom', en: 'Your first name', ar: 'اسمك الأول' })}" aria-describedby="kob-ownerName-limit" type="text" value="${esc(S.ownerName)}" maxlength="24" placeholder="${tr({ fr: 'Ex. Rachid', en: 'e.g. Rachid', ar: 'مثال: رشيد' })}" autocomplete="given-name"/>
           <p class="kob-sub" id="kob-ownerName-limit">${tr({ fr: "24 caractères maximum.", en: "Up to 24 characters.", ar: "24 حرفًا كحد أقصى." })}</p>
         </div>`,
@@ -309,7 +309,7 @@
         <div class="kob-anim">
           <p class="kob-eyebrow">${tr({ fr: 'Vos priorités', en: 'Your priorities', ar: 'أولوياتك' })}</p>
           <h1 class="kob-h">${tr({ fr: "Qu'est-ce qui compte le plus ?", en: 'What matters most to you?', ar: 'ما الأهم بالنسبة لك؟' })}</h1>
-          <p class="kob-sub">${tr({ fr: "Choisissez ce qui vous parle, on met en avant les bons outils pour vous. Plusieurs choix possibles.", en: "Pick what speaks to you, we'll surface the right tools. Choose as many as you like.", ar: 'اختر ما يناسبك, سنُبرز الأدوات المناسبة. يمكن اختيار أكثر من واحد.' })}</p>
+          <p class="kob-sub">${tr({ fr: "Choisissez ce qui vous parle, on met en avant les bons outils pour vous. Plusieurs choix possibles.", en: "Pick what speaks to you, we'll surface the right tools. Choose as many as you like.", ar: 'اختر ما يناسبك، سنُبرز الأدوات المناسبة. يمكن اختيار أكثر من واحد.' })}</p>
           <div class="kob-chips">
             ${GOALS.map((g) => `<button class="kob-chip${S.goals.includes(g.id) ? ' sel' : ''}" data-goal="${g.id}">${g.icon}<span>${esc(tr(g.label))}</span><svg class="tick" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mint)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></button>`).join('')}
           </div>
@@ -368,14 +368,14 @@
         <div class="kob-anim">
           <p class="kob-eyebrow">${tr({ fr: "Accès de l'équipe", en: 'Team access', ar: 'وصول الفريق' })}</p>
           <h1 class="kob-h">${tr({ fr: 'Les codes de votre équipe.', en: "Your team's access codes.", ar: 'رموز دخول فريقك.' })}</h1>
-          <p class="kob-sub">${tr({ fr: "Chaque personne entre son code à 4 chiffres pour ouvrir Kiwi, et ne voit que ce qui la concerne. Le vôtre est le seul obligatoire.", en: 'Each person enters their 4-digit code to open Kiwi, and only sees what concerns them. Only yours is required.', ar: 'يُدخل كل شخص رمزه المكوّن من 4 أرقام, ويرى فقط ما يخصه. رمزك وحده إلزامي.' })}</p>
+          <p class="kob-sub">${tr({ fr: "Chaque personne entre son code à 4 chiffres pour ouvrir Kiwi, et ne voit que ce qui la concerne. Le vôtre est le seul obligatoire.", en: 'Each person enters their 4-digit code to open Kiwi, and only sees what concerns them. Only yours is required.', ar: 'يُدخل كل شخص رمزه المكوّن من 4 أرقام، ويرى فقط ما يخصه. رمزك وحده إلزامي.' })}</p>
           <div class="kob-access">
             ${S.pins.map((p, i) => accessRow(i)).join('')}
           </div>
           <button data-activation=write type="button" class="kob-acc-add" data-pin-add>${tr({ fr: '+ Ajouter un membre', en: '+ Add a member', ar: '+ إضافة عضو' })}</button>
           <div class="kob-err" data-acc-err></div>
         </div>`,
-      foot: footNav({ nextLabel: tr({ fr: 'Presque fini →', en: 'Almost done →', ar: 'اقتربنا →' }) }),
+      foot: footNav({ nextLabel: tr({ fr: 'Presque fini →', en: 'Almost done →', ar: 'اقتربنا ←' }) }),
     };
   }
 
@@ -388,7 +388,7 @@
       body: `
         <div class="kob-anim">
           <p class="kob-eyebrow">${tr({ fr: 'Dernière étape', en: 'Last step', ar: 'الخطوة الأخيرة' })}</p>
-          <h1 class="kob-h">${S.ownerName ? esc(S.ownerName) + ', ' : ''}<span class="k-sans">${tr({ fr: 'tout est prêt.', en: "you're all set.", ar: 'كل شيء جاهز.' })}</span></h1>
+          <h1 class="kob-h">${S.ownerName ? esc(S.ownerName) + tr({ fr: ', ', en: ', ', ar: '، ' }) : ''}<span class="k-sans">${tr({ fr: 'tout est prêt.', en: "you're all set.", ar: 'كل شيء جاهز.' })}</span></h1>
           <p class="kob-sub">${tr({ fr: 'Vérifiez, puis créez votre espace. Vous pourrez tout ajuster ensuite dans les Réglages.', en: 'Have a look, then create your space. You can adjust anything later in Settings.', ar: 'راجع ثم أنشئ مساحتك. يمكنك تعديل كل شيء لاحقاً.' })}</p>
           <div class="kob-recap">
             ${typeof window !== 'undefined' && window.KiwiOnboardingData ? setupPresentation() : `
@@ -402,7 +402,7 @@
           </div>
         </div>`,
       foot: `
-        <button class="kob-back" data-go="back">&lsaquo; ${tr({ fr: 'Retour', en: 'Back', ar: 'رجوع' })}</button>
+        <button class="kob-back" data-go="back">${tr({ fr: '&lsaquo;', en: '&lsaquo;', ar: '&rsaquo;' })} ${tr({ fr: 'Retour', en: 'Back', ar: 'رجوع' })}</button>
         <button data-activation=write class="kob-btn primary" data-finish>${tr({ fr: 'Créer mon espace', en: 'Create my space', ar: 'إنشاء مساحتي' })}</button>`,
     };
   }
@@ -551,7 +551,7 @@
       <div class="kob-top"><span class="kob-brand">${brandMark()}</span></div>
       <div class="kob-body"><div class="kob-celebrate">
         <div class="kob-hero-mark kob-mint">${mi('M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z')}</div>
-        <h1 class="kob-h kob-center">${name ? esc(name) + ', ' : ''}<span class="k-sans">${tr({ fr: 'votre espace est prêt.', en: 'your space is ready.', ar: 'مساحتك جاهزة.' })}</span></h1>
+        <h1 class="kob-h kob-center">${name ? esc(name) + tr({ fr: ', ', en: ', ', ar: '، ' }) : ''}<span class="k-sans">${tr({ fr: 'votre espace est prêt.', en: 'your space is ready.', ar: 'مساحتك جاهزة.' })}</span></h1>
         <p class="kob-sub kob-sub-center">${tr({ fr: 'Enregistrez votre première vente et regardez votre tableau de bord prendre vie.', en: 'Record your first sale and watch your dashboard come alive.', ar: 'سجّل أول عملية بيع وشاهد لوحتك تنبض بالحياة.' })}</p>
         ${teamImportFailed && !teamBanner ? `<p class="kob-sub kob-sub-note" role="status">${tr({ fr: "Vos codes sont enregistrés, mais la liste Équipe n'a pas pu être remplie sur cet appareil. Ajoutez vos collègues depuis la page Équipe.", en: 'Your codes are saved, but the Team list could not be filled on this device. Add your colleagues from the Team page.', ar: 'تم حفظ رموزك، لكن تعذر ملء قائمة الفريق على هذا الجهاز. أضف زملاءك من صفحة الفريق.' })}</p>` : ''}
         ${teamBanner ? `<p class="kob-sub kob-sub-note" role="status">${tr({ fr: "Vos codes sont enregistrés, mais la liste Équipe n'a pas pu être remplie sur cet appareil. Un bandeau « Terminer l'import de l'équipe » vous attend sur le tableau de bord.", en: 'Your codes are saved, but the Team list could not be filled on this device. A "Finish importing your team" banner waits for you on the dashboard.', ar: 'تم حفظ رموزك، لكن تعذر ملء قائمة الفريق على هذا الجهاز. ستجد شريط «إنهاء استيراد الفريق» في لوحة القيادة.' })}</p>` : ''}

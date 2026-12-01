@@ -2147,9 +2147,9 @@
       "Par SMS": ["By SMS", "برسالة نصية"],
       "Par WhatsApp": ["By WhatsApp", "عبر واتساب"],
       "Marquer prévenu": ["Mark notified", "تحديد تم الإبلاغ"],
-      "Marqué prévenu": ["Marked notified", "تم وضع علامة تم الإبلاغ"],
-      "Client marqué prévenu": ["Customer marked notified", "تم وضع علامة تم الإبلاغ للزبون"],
-      "{x}, marqué prévenu": ["{x}, marked notified", "{x}، تم وضع علامة تم الإبلاغ"],
+      "Marqué prévenu": ["Marked notified", "تم الإبلاغ"],
+      "Client marqué prévenu": ["Customer marked notified", "سُجّل الزبون كمُبلَّغ"],
+      "{x}, marqué prévenu": ["{x}, marked notified", "{x}، سُجّل كمُبلَّغ"],
       "Kiwi n’envoie aucun message.": ["Kiwi sends no messages.", "لا يرسل Kiwi أي رسائل."],
       "Appel": ["Call", "مكالمة"],
       "En personne": ["In person", "شخصيًا"],
@@ -2932,7 +2932,7 @@
   var verticalCache = {};
   /* Pressing till: French keys, English and Modern Standard Arabic. */
   (function () {
-    var R = {
+    var R = { "Imprimer {n} tickets + {n} étiq.": ["Print {n} tickets + {n} labels", "طباعة التذاكر ({n}) والملصقات ({n})"], "cintre": ["hanger", "علاقة"], "{n} cmd": ["{n} orders", "الطلبات: {n}"], "{n} libres": ["{n} free", "الشاغرة: {n}"], "RAIL {x}": ["Rail {x}", "الرف {x}"], "Repassage sur cintre": ["Ironed on a hanger", "كيّ مع التعليق"], "Sans amidon": ["No starch", "بدون نشا"],
       "Après-demain": ["Day after tomorrow", "بعد غد"],
       "Express": ["Express", "مستعجل"],
       "dépôt avant {n}:{n}": ["drop-off before {n}:{n}", "الإيداع قبل {n}:{n}"],
@@ -3141,7 +3141,7 @@
       "Pas encore envoyé": ["Not sent yet", "لم يُرسل بعد"],
       "J’ai envoyé le message": ["I sent the message", "أرسلت الرسالة"],
       "Notification WhatsApp confirmée": ["WhatsApp notification confirmed", "تم تأكيد إشعار WhatsApp"],
-      "{x} marqué comme prévenu": ["{x} marked as notified", "تم وضع علامة تم الإشعار لـ {x}"],
+      "{x} marqué comme prévenu": ["{x} marked as notified", "سُجّل {x} كمُبلَّغ"],
       "Rien pour {x}": ["Nothing for {x}", "لا شيء لـ {x}"],
       "Vérifiez le numéro ou cherchez au tableau.": ["Check the number or search the board.", "تحقق من الرقم أو ابحث في اللوحة."],
       "Aucune commande prête à remettre pour le moment.": ["No orders ready for pickup yet.", "لا توجد طلبات جاهزة للتسليم حاليًا."],
@@ -3272,7 +3272,7 @@
 
   /* Hotel till: French keys, English and Modern Standard Arabic. */
   (function () {
-    var R = {
+    var R = { "arrivées à venir": ["upcoming arrivals", "وصول قادم"], "arrivée à venir": ["upcoming arrival", "وصول قادم"], "départs à encaisser": ["departures to collect", "مغادرات للاستخلاص"], "départ à encaisser": ["departure to collect", "مغادرة للاستخلاص"], "séjours en maison": ["stays in house", "إقامات حالية"], "séjour en maison": ["stay in house", "إقامة حالية"], "fidèle": ["repeat guest", "نزيل وفي"], "dont taxe {n} MAD": ["including {n} MAD tax", "منها ضريبة {n} MAD"],
       "Direct": ["Direct", "مباشر"],
       "Walk-in": ["Walk-in", "دون حجز"],
       "Minibar": ["Minibar", "الثلاجة الصغيرة"],
@@ -3764,8 +3764,8 @@
   /* Le trait d'union INTERNE — celui qui est collé des deux côtés à un chiffre —
      appartient lui aussi à l'îlot. « 1985-04-12 » découpé en trois morceaux se
      relisait « -12-041985 » sur la date de naissance d'une fiche cliente. Un
-     tiret suivi d'une espace, lui, reste dehors : c'est une ponctuation. */
-  var AMOUNT = /(?:\b[A-Za-z]{1,8}-?)?[-\u2212+]?\d(?:[\d\s\u202f\u00a0.,:]|-(?=\d))*(?:-[A-Z]{1,4}(?![A-Za-z]))?(?:MAD|DH|dh|%|pts|h(?:\d\d)?(?![A-Za-z]))?/g;
+     tiret suivi d'une espace, lui, reste dehors : c'est une ponctuation. La barre aussi : « 5/8 » en deux îlots se lisait « 8/5 » (chambres, pièces prêtes). */
+  var AMOUNT = /(?:\b[A-Za-z]{1,8}-?)?[-\u2212+]?\d(?:[\d\s\u202f\u00a0.,:]|[-/](?=\d))*(?:-[A-Z]{1,4}(?![A-Za-z]))?(?:MAD|DH|dh|%|pts|h(?:\d\d)?(?![A-Za-z]))?/g;
   function isolate(s) {
     /* On repart toujours d'un texte nu. Le balayage rejoue à chaque rendu de la
        caisse — une vente, un scan, un changement de rayon — et empiler les

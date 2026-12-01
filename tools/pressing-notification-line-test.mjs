@@ -66,7 +66,7 @@ const notified = raw('3001', { notified: true, notification: { by: { id: 's1', n
 const legacy = raw('3002', { notified: true });
 
 /* 1 · le tableau de bord : qui, quand (heure du magasin), canal, jamais l'ISO brut */
-for (const [lang, marked, channel] of [['fr', 'Marqué prévenu', 'Par WhatsApp'], ['en', 'Marked notified', 'By WhatsApp'], ['ar', 'تم وضع علامة تم الإبلاغ', 'عبر واتساب']]) {
+for (const [lang, marked, channel] of [['fr', 'Marqué prévenu', 'Par WhatsApp'], ['en', 'Marked notified', 'By WhatsApp'], ['ar', 'تم الإبلاغ', 'عبر واتساب']]) {
   const body = pickupBody(lang, [notified, legacy]);
   const row = (body.match(/<div class="pxd-rack-row">.*?3001.*?<\/span><\/div>/) || [''])[0];
   ok(body.length > 0 && row.includes(marked) && row.includes('Salma') && row.includes(channel), `${lang}: le rack du tableau de bord nomme l'auteur et le canal`);

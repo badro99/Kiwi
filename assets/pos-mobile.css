@@ -114,6 +114,9 @@
   /* The trigger sits above the drawer, so it would land on the rail's own
    * wordmark while the drawer is out. The scrim is the way back. */
   .vx-root.vx-nav-open .vx-burger { opacity: 0; pointer-events: none; }
+  /* Pressing and hotel pages start their title 22 px in, under the 12 + 44 px
+     burger: « الاستلام » read « تلام », « TO STORE » « O STORE » (audit 12). */
+  .vx-root :is(.px-head, .ht-head) > div:first-child { padding-inline-start: 42px; }
 
   .vx-root .vx-scrim {
     display: block; position: absolute; inset: 0; z-index: 59;
@@ -288,4 +291,32 @@
     max-width: calc(100vw - 16px);
     max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
+}
+
+/* Audit 12 · pressing et hôtel au téléphone. La recherche du guichet tenait
+   dans 47 px à côté du titre (« البح… ») : elle passe sur sa propre ligne. */
+@media (max-width: 480px) {
+  .vx-root .px-head { flex-wrap: wrap; row-gap: 10px; }
+  .vx-root .px-head-tools:has(.px-catalog-search) { flex: 1 1 100%; }
+  .vx-root .px-head-tools .px-catalog-search { flex: 1 1 auto; }
+}
+/* Le rangement gardait ses deux colonnes : 280 px de file à ranger, et les
+   rails écrasés dans 80 px, un emplacement par ligne, l'étiquette coupée. Au
+   téléphone la file passe au-dessus, les rails dessous, sur toute la largeur. */
+@media (max-width: 720px) {
+  .vx-root .px-rack { flex-direction: column; overflow-y: auto; }
+  .vx-root .px-rack-queue { width: auto; flex: 0 0 auto; overflow: visible; border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  .vx-root .px-rack-queue-head { min-height: 44px; padding-inline-start: 46px; }
+  .vx-root .px-rails { flex: 0 0 auto; overflow: visible; padding: 16px; }
+}
+/* Retrait : « Encaisser 269 MAD » et « Remettre au client » se partageaient
+   110 px chacun et passaient sur deux lignes. Chacun prend sa ligne, l'icône
+   WhatsApp reste à côté du dernier. */
+@media (max-width: 480px) {
+  .vx-root .px-rt-actions { flex-wrap: wrap; }
+  .vx-root .px-rt-actions > .px-btn:not(.ghost) { min-width: calc(100% - 56px); white-space: nowrap; }
+}
+@media (pointer: coarse) {
+  .vx-root :is(.px-cat, .ht-cta) { min-height: 44px; }
+  .vx-root :is(.px-modal-x, .ht-modal-x)::after { content: ''; position: absolute; inset: -6px; }
 }
