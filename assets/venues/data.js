@@ -292,6 +292,7 @@
         { nav: 'kds',     label: 'Écran cuisine (KDS)',  i18n: 'sidebar.restaurant.kds',                  icon: ICONS.kds },
         { nav: 'stock',   label: 'Stock & approvisionnement', i18n: 'sidebar.restaurant.stock',           icon: ICONS.stock },
         { nav: 'finance', label: 'Analyse du menu',      i18n: 'sidebar.restaurant.finance', tag: 'LIVE', icon: ICONS.finance },
+        { nav: 'marge',   label: 'Marge réelle',         i18n: 'sidebar.restaurant.marge',                icon: 'calculate' },
       ],
     },
     boutique: {
@@ -439,6 +440,7 @@
         { nav: 'kds',     label: { fr: 'Écran barista', en: 'Barista screen', ar: 'شاشة الباريستا' } },
         { nav: 'stock',   label: { fr: 'Stock café & frais', en: 'Coffee & fresh stock', ar: 'مخزون القهوة والطازج' } },
         { nav: 'finance', tag: 'LIVE', label: { fr: 'Marges', en: 'Margins', ar: 'الهوامش' } },
+        { nav: 'marge', label: { fr: 'Marge réelle', en: 'Real margin', ar: 'الهامش الحقيقي' } },
       ],
       kpis: [
         { key: 'tx',       label: { fr: 'Commandes', en: 'Orders', ar: 'الطلبات' } },
@@ -475,6 +477,7 @@
         { nav: 'channels', icon: ICONS.route, label: { fr: 'Livraison & canaux', en: 'Delivery & channels', ar: 'التوصيل والقنوات' } },
         { nav: 'stock',   label: { fr: 'Stock & surgelés', en: 'Stock & frozen', ar: 'المخزون والمجمدات' } },
         { nav: 'finance', tag: 'LIVE', label: { fr: 'Marges', en: 'Margins', ar: 'الهوامش' } },
+        { nav: 'marge', label: { fr: 'Marge réelle', en: 'Real margin', ar: 'الهامش الحقيقي' } },
       ],
       kpis: [
         { key: 'tx',       label: { fr: 'Commandes', en: 'Orders', ar: 'الطلبات' } },
@@ -511,6 +514,7 @@
         { nav: 'waste',   icon: ICONS.alert, label: { fr: 'Invendus & dons', en: 'Unsold & donations', ar: 'غير المباع والتبرعات' } },
         { nav: 'stock',   label: { fr: 'Farines & matières', en: 'Flour & ingredients', ar: 'الدقيق والمواد' } },
         { nav: 'finance', tag: 'LIVE', label: { fr: 'Marges', en: 'Margins', ar: 'الهوامش' } },
+        { nav: 'marge', label: { fr: 'Marge réelle', en: 'Real margin', ar: 'الهامش الحقيقي' } },
       ],
       kpis: [
         { key: 'tx',       label: { fr: 'Ventes', en: 'Sales', ar: 'المبيعات' } },
@@ -551,6 +555,7 @@
         { nav: 'delivery', icon: ICONS.route, label: { fr: 'Livraisons', en: 'Deliveries', ar: 'التوصيلات' } },
         { nav: 'stock',   label: { fr: 'Pâte & ingrédients', en: 'Dough & toppings', ar: 'العجين والمكونات' } },
         { nav: 'finance', tag: 'LIVE', label: { fr: 'Marges', en: 'Margins', ar: 'الهوامش' } },
+        { nav: 'marge', label: { fr: 'Marge réelle', en: 'Real margin', ar: 'الهامش الحقيقي' } },
       ],
       kpis: [
         { key: 'tx',       label: { fr: 'Commandes', en: 'Orders', ar: 'الطلبات' } },
@@ -588,6 +593,7 @@
         { nav: 'deposits', icon: ICONS.card, label: { fr: 'Acomptes & soldes', en: 'Deposits & balances', ar: 'التسبيقات والأرصدة' } },
         { nav: 'stock',   label: { fr: 'Stock & commandes', en: 'Stock & purchasing', ar: 'المخزون والمشتريات' } },
         { nav: 'finance', tag: 'LIVE', label: { fr: 'Marges', en: 'Margins', ar: 'الهوامش' } },
+        { nav: 'marge', label: { fr: 'Marge réelle', en: 'Real margin', ar: 'الهامش الحقيقي' } },
       ],
       kpis: [
         { key: 'tx',         label: { fr: 'Commandes', en: 'Orders', ar: 'الطلبات' } },
@@ -627,6 +633,7 @@
         { nav: 'vehicle',  icon: ICONS.truck, label: { fr: 'Camion & tournée', en: 'Truck & route', ar: 'الشاحنة والجولة' } },
         { nav: 'stock',   label: { fr: 'Stock embarqué', en: 'Onboard stock', ar: 'المخزون المحمول' } },
         { nav: 'finance', tag: 'LIVE', label: { fr: 'Marges', en: 'Margins', ar: 'الهوامش' } },
+        { nav: 'marge', label: { fr: 'Marge réelle', en: 'Real margin', ar: 'الهامش الحقيقي' } },
       ],
       kpis: [
         { key: 'tx',       label: { fr: 'Commandes', en: 'Orders', ar: 'الطلبات' } },
