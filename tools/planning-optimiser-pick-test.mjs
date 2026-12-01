@@ -30,12 +30,12 @@ const bin = process.env.KIWI_CHROMIUM_BIN || process.env.CHROME_BIN || ['/Applic
 if (!bin) { console.log('○ skip: Chromium unavailable — browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
 
 const DAYS = ['2026-12-07', '2026-12-08', '2026-12-09'];
-const page = (lang, role) => `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+const page = (lang, role, need = 1) => `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/planning-ui.css"><style>body{margin:0;padding:16px;background:var(--paper,#F7F5F0)}.kiwi-modal{max-width:720px;margin:0 auto}</style></head>
 <body><script src="/assets/planning-core.js"></script><script>
   window.toasts = []; window.saves = 0; window.renders = 0;
   window.__kiwiTeamV2 = { shiftsByVenue: { k: {} } };
-  window.PLANNING = { coverageRules: [{ id: 'r1', label: 'Salle', role: '', minimum: 1, start: '09:00', end: '17:00', weekdays: [] }],
+  window.PLANNING = { coverageRules: [{ id: 'r1', label: 'Salle', role: '', minimum: ${need}, start: '09:00', end: '17:00', weekdays: [] }],
     requests: [{ memberId: 'm3', type: 'leave', status: 'approved', startDate: '2026-12-08', endDate: '2026-12-08' }] };
   window.MEMBERS = [{ id: 'm1', name: 'Lina', hourlyRate: 50 }, { id: 'm2', name: 'Omar', hourlyRate: 40 }, { id: 'm3', name: 'Sara' }];
 </script><script type="module">
@@ -55,8 +55,8 @@ const page = (lang, role) => `<!doctype html><html lang="${lang}" dir="${lang ==
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
-  const m = /^\/(fr|ar)-(owner|manager)$/.exec(url.pathname);
-  if (m) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(page(m[1], m[2])); return; }
+  const m = /^\/(fr|ar)-(owner|manager)(-two)?$/.exec(url.pathname);
+  if (m) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(page(m[1], m[2], m[3] ? 2 : 1)); return; }
   const rel = url.pathname.slice(1);
   if (rel.startsWith('assets/') && !rel.includes('..') && fs.existsSync(path.join(ROOT, rel))) { res.writeHead(200, { 'content-type': rel.endsWith('.css') ? 'text/css' : 'text/javascript' }); res.end(fs.readFileSync(path.join(ROOT, rel))); return; }
   res.writeHead(404); res.end();
@@ -168,8 +168,56 @@ await S.run('en arabe sur téléphone · libellés arabes, chiffres latins, rien
   assert.ok(over <= 0, 'nothing pushes the page sideways (' + over + ' px)');
   const text = await txt(p, '.kiwi-modal');
   assert.match(text, /تحديد الكل/); assert.match(text, /كل قواعد التغطية محترمة/); assert.ok(!/[٠-٩]/.test(text), 'Latin digits');
+  assert.equal(await txt(p, '[data-kt-opt-head]'), '3 ورديات مقترحة', 'Arabic count agrees with 3');
+  assert.match(await txt(p, '[data-kt-opt-day="2026-12-07"]'), /^8 س · 400 درهم$/, 'hours and dirhams in Arabic, not « h » and « MAD »');
+  assert.doesNotMatch(text, /\bMAD\b|\d h\b/, 'no Latin unit left in the Arabic sheet');
+  assert.equal(await p.$eval('[data-kt-opt-fig]', (n) => getComputedStyle(n).direction), 'rtl', 'Arabic units read right to left (a forced ltr showed « 4 درهم 180 · س »)');
   const fits = await p.$$eval('[data-kt-opt-row]', (rows) => rows.every((r) => { const b = r.getBoundingClientRect(); return b.left >= 0 && b.right <= 375; }));
   assert.ok(fits, 'every row fits the screen');
+  assert.deepEqual(errors, []);
+});
+
+await S.run('un service déjà posé ce jour-là : la ligne le dit, « Ajouter » demande un second appui', async (t) => {
+  const { p, errors } = await open(t, '/fr-owner');
+  await p.evaluate(() => { window.__kiwiTeamV2.shiftsByVenue.k.m1 = { '2026-12-08': { start: '10:00', end: '12:00' } }; });
+  const d2 = await rowOf(p, '2026-12-08');
+  await setField(p, d2, 'who', 'm1');
+  assert.equal(await txt(p, `[data-kt-opt-row="${d2}"] [data-kt-opt-warn]`), 'remplace son service 10:00–12:00', 'Lina already works 10:00–12:00 that Tuesday');
+  await p.click('[data-action="kt-plan-optimize-confirm"]');
+  assert.ok(await p.$('.kiwi-modal'), 'first press: nothing is written, the sheet stays');
+  assert.equal(await txt(p, '[data-action="kt-plan-optimize-confirm"]'), 'Ajouter quand même');
+  assert.match(await txt(p, '[data-kt-opt-ask]'), /^1 ligne à vérifier \(congé, jour fermé, service remplacé…\)\. Appuyez encore pour ajouter quand même\.$/);
+  assert.deepEqual(await p.evaluate(() => window.__kiwiTeamV2.shiftsByVenue.k.m1['2026-12-08']), { start: '10:00', end: '12:00' }, 'the existing shift is still there');
+  await setField(p, d2, 'end', '17:30');
+  assert.equal(await txt(p, '[data-action="kt-plan-optimize-confirm"]'), 'Ajouter au brouillon', 'editing a line asks again');
+  await p.click('[data-action="kt-plan-optimize-confirm"]'); await p.click('[data-action="kt-plan-optimize-confirm"]');
+  assert.equal(await p.$('.kiwi-modal'), null, 'second press: added');
+  assert.deepEqual(await p.evaluate(() => window.__kiwiTeamV2.shiftsByVenue.k.m1['2026-12-08']), { start: '09:00', end: '17:30', generated: true });
+  assert.deepEqual(errors, []);
+});
+
+await S.run('congé approuvé : le second appui est demandé, puis la ligne est posée', async (t) => {
+  const { p, errors } = await open(t, '/fr-owner');
+  const d2 = await rowOf(p, '2026-12-08');
+  await setField(p, d2, 'who', 'm3');
+  await p.click('[data-action="kt-plan-optimize-confirm"]');
+  assert.ok(await p.$('.kiwi-modal') && !(await p.evaluate(() => window.__kiwiTeamV2.shiftsByVenue.k.m3?.['2026-12-08'])), 'Sara on leave: nothing lands on the first press');
+  await p.click('[data-action="kt-plan-optimize-confirm"]');
+  assert.ok(await p.evaluate(() => window.__kiwiTeamV2.shiftsByVenue.k.m3['2026-12-08']), 'the owner insisted: it lands');
+  assert.deepEqual(errors, []);
+});
+
+await S.run('la même personne deux fois le même jour bloque « Ajouter »', async (t) => {
+  const { p, errors } = await open(t, '/fr-owner-two');
+  const mon = await p.evaluate(() => [...document.querySelectorAll('.kt-opt-day')].find((x) => x.querySelector('[data-kt-opt-day="2026-12-07"]')).querySelectorAll('[data-kt-opt-row]').length);
+  assert.equal(mon, 2, 'two people proposed on Monday');
+  const [a, b] = await p.evaluate(() => [...[...document.querySelectorAll('.kt-opt-day')].find((x) => x.querySelector('[data-kt-opt-day="2026-12-07"]')).querySelectorAll('[data-kt-opt-row]')].map((r) => [r.getAttribute('data-kt-opt-row'), r.querySelector('[data-kt-opt-who]').value]));
+  await setField(p, Number(b[0]), 'who', a[1]);
+  assert.equal(await txt(p, `[data-kt-opt-row="${a[0]}"] [data-kt-opt-warn]`), 'deux fois ce jour-là');
+  assert.equal(await txt(p, `[data-kt-opt-row="${b[0]}"] [data-kt-opt-warn]`), 'deux fois ce jour-là');
+  assert.equal(await p.$eval('[data-action="kt-plan-optimize-confirm"]', (x) => x.disabled), true, 'blocked until one line changes');
+  await p.click(`[data-kt-opt-row="${b[0]}"] [data-kt-opt-pick]`);
+  assert.equal(await p.$eval('[data-action="kt-plan-optimize-confirm"]', (x) => x.disabled), false, 'unticking one of them unblocks');
   assert.deepEqual(errors, []);
 });
 
