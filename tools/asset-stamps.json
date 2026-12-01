@@ -600,8 +600,8 @@
     "sha": "682466df071148d9"
   },
   "assets/dashboard-shell.css": {
-    "v": "19",
-    "sha": "c88cef570cf81794"
+    "v": "20",
+    "sha": "f00ce02033fc301f"
   },
   "assets/dashboard-startup-gate.js": {
     "v": "2",
@@ -712,8 +712,8 @@
     "sha": "f9875d84a6025781"
   },
   "assets/design-vexel.css": {
-    "v": "2142",
-    "sha": "9980ee5d6e50670a"
+    "v": "2143",
+    "sha": "81058830489405d2"
   },
   "assets/design-vexel.js": {
     "v": "2079",
@@ -1736,12 +1736,12 @@
     "sha": "d4b491a3dab0f06c"
   },
   "assets/pages-pro-spa-starter.js": {
-    "v": "17",
-    "sha": "af43454c1b99fca0"
+    "v": "18",
+    "sha": "fbb5eaff2d2da845"
   },
   "assets/pages-pro.css": {
-    "v": "7",
-    "sha": "8e6e3998cfb5cb02"
+    "v": "8",
+    "sha": "2c948af45c52f085"
   },
   "assets/pages-pro.js": {
     "v": "2269",
@@ -1844,8 +1844,8 @@
     "sha": "7d16834404edeb0e"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "474",
-    "sha": "b52501fb3da957ae"
+    "v": "475",
+    "sha": "0ea731d2ebb11269"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2520,8 +2520,8 @@
     "sha": "76f61da596c5f96e"
   },
   "assets/production-action-guard.js": {
-    "v": "9",
-    "sha": "8021e92f6ff7ddb2"
+    "v": "10",
+    "sha": "6b432ff069e0385a"
   },
   "assets/promo-rules.js": {
     "v": "26",

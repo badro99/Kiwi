@@ -3047,7 +3047,6 @@ html[data-theme="dark"] .kw-item .thumb { background: var(--paper-muted); }
 .sc-amounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0 6px; }
 .sc-amount { border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); background: var(--surface); border-radius: 10px; padding: 10px 4px; text-align: center; font-family: var(--mono); font-size: 13px; cursor: pointer; transition: transform 160ms var(--ease, ease), opacity 160ms var(--ease, ease), background-color 160ms var(--ease, ease), border-color 160ms var(--ease, ease), color 160ms var(--ease, ease), box-shadow 160ms var(--ease, ease); }
 .sc-amount.on { background: var(--atlas); border-color: var(--atlas); color: var(--paper); }
-.sc-gift { color: var(--atlas); }
 .sc-wa-preview { background: var(--paper-soft); border-radius: 14px; padding: 16px; }
 .sc-wa-bubble { background: var(--surface); border-radius: 12px 12px 12px 4px; padding: 11px 13px; font-size: 12.5px; line-height: 1.5; max-width: 340px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
 .sc-wa-time { font-size: 11px; color: var(--n-500); text-align: end; margin-top: 5px; font-family: var(--mono); }

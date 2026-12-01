@@ -10,7 +10,7 @@
     'appt-export', 'appt-auto-toggle', 'appt-cancel-confirm',
     'svc-export', 'svc-season', 'svc-season-edit', 'svc-ai-action',
     'spa-cli-add-confirm', 'spa-cli-wa-send', 'spa-cli-bday-send',
-    'spa-cli-bday-batch-send', 'spa-cli-gift-confirm', 'spa-cli-block-confirm',
+    'spa-cli-bday-batch-send', 'spa-cli-block-confirm',
     /* 'menu-mass' left on 2026-11-21: it opens the real re-price of the
      * carte (assets/pages-pro/catalog-bulk/), which writes through /api/catalog/batch. */
     'menu-schedule', 'menu-promote', 'menu-publish',

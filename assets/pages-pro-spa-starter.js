@@ -83,18 +83,6 @@
     .sc-history-row .pr { font-family: var(--mono); font-weight: 600; text-align: right; font-feature-settings: "tnum" 1; }
     .sc-history-row .pra { font-size: 11.5px; color: var(--n-500); }
 
-    .sc-gift { background: linear-gradient(135deg, var(--inverse-surface), #15201A); color: var(--inverse-ink); border-radius: 14px; padding: 18px; margin-bottom: 12px; position: relative; overflow: hidden; }
-    .sc-gift::after { content: ""; position: absolute; right: -50px; top: -50px; width: 160px; height: 160px; background: radial-gradient(circle, var(--mint), transparent 60%); opacity: 0.18; pointer-events: none; }
-    .sc-gift .l { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; color: var(--mint); }
-    .sc-gift .v { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; margin-top: 4px; font-feature-settings: "tnum" 1; }
-    .sc-gift .s { font-size: 12px; color: #c6ead4; margin-top: 4px; }
-    .sc-gift .ac { display: flex; gap: 8px; margin-top: 12px; position: relative; z-index: 1; }
-    /* Climat sombre : la carte cadeau ne peut plus « descendre » vers le noir·
-     * la page l'est déjà, et l'arrivée opaque #15201A pose un bloc mat au milieu
-     * d'un panneau translucide. Elle monte à la place, comme tous les inverses
-     * de ce climat. En clair la règle de base reste la bonne : vert profond vers
-     * presque-noir, texte bone par-dessus. */
-    html[data-theme="dark"] .sc-gift { background: linear-gradient(135deg, var(--inverse-surface), var(--inverse-line)); }
 
     .sc-amounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
     .sc-amount { padding: 12px 8px; background: var(--surface); border: 1px solid var(--n-200); border-radius: 10px; text-align: center; cursor: pointer; transition: transform 150ms, opacity 150ms, background-color 150ms, border-color 150ms, color 150ms, box-shadow 150ms; font-family: var(--mono); font-size: 13px; font-weight: 500; }
@@ -202,7 +190,6 @@
     const c = CLIENTS.find((x) => x.id === id);
     if (!c) return;
     const history = buildHistory(c);
-    const giftBalance = c.tier === 'platine' ? 1500 : c.tier === 'or' ? 800 : c.tier === 'argent' ? 250 : 0;
     const initials = (c.fn[0] + c.ln[0]).toUpperCase();
     const allergiesHTML = c.allergies.length
       ? c.allergies.map((a) => `
@@ -255,15 +242,6 @@
               <div style="text-align:right;"><span class="chip ok">Réglé</span></div>
             </div>
           `).join('')}
-        </div>
-
-        <div class="sc-gift">
-          <div class="l">CARTE CADEAU</div>
-          <div class="v">${fmtMAD(giftBalance)} <span style="font-size:14px; opacity:0.7;">MAD</span></div>
-          <div class="s">${giftBalance > 0 ? 'Solde disponible · expire dans 11 mois' : 'Aucune carte active'}</div>
-          <div class="ac">
-            <button class="kb" style="background:var(--mint); color:var(--riad); padding:8px 14px; font-size:12.5px;" data-action="spa-cli-gift" data-arg="${c.id}">+ Émettre une carte</button>
-          </div>
         </div>
 
         <div class="p-card">
@@ -384,37 +362,6 @@
     document.querySelector('.kiwi-backdrop')?.querySelector('.kiwi-modal-close')?.click();
     confetti();
     toast('Campagne envoyée', { desc: '3 messages WhatsApp livrés · taux de lecture estimé 92%.', type: 'success' });
-  };
-  handlers['spa-cli-gift'] = (el) => {
-    const c = CLIENTS.find((x) => x.id === +el.dataset.arg);
-    modal({
-      title: 'Émettre une carte cadeau',
-      tag: c.fn.toUpperCase() + ' ' + c.ln.toUpperCase(),
-      desc: 'Carte numérique livrée par WhatsApp + email avec QR de validation.',
-      width: 480,
-      body: `
-        <label class="kf-label">Montant</label>
-        <div class="sc-amounts">
-          <div class="sc-amount">300</div>
-          <div class="sc-amount on">500</div>
-          <div class="sc-amount">1 000</div>
-          <div class="sc-amount">2 500</div>
-        </div>
-        <div class="kf-help">MAD · valable 12 mois · transferable une fois</div>
-        <div class="kf-group" style="margin-top:14px;"><label class="kf-label">Message personnalisé</label><textarea class="kf-input" rows="2" placeholder="De la part de…">Pour ta journée détente, l'équipe Bahia.</textarea></div>
-      `,
-      foot: `<button class="kb ghost" data-action="dismiss-modal">Annuler</button><button class="kb primary" data-action="spa-cli-gift-confirm" data-arg="${c.id}">Émettre · 500 MAD</button>`,
-    });
-    setTimeout(() => {
-      document.querySelectorAll('.sc-amount').forEach((a) => {
-        a.onclick = () => { document.querySelectorAll('.sc-amount').forEach((x) => x.classList.remove('on')); a.classList.add('on'); };
-      });
-    }, 0);
-  };
-  handlers['spa-cli-gift-confirm'] = () => {
-    document.querySelector('.kiwi-backdrop')?.querySelector('.kiwi-modal-close')?.click();
-    confetti();
-    toast('Carte cadeau émise', { desc: 'QR + email livrés · solde 500 MAD activé.', type: 'success' });
   };
   handlers['spa-cli-block'] = (el) => {
     const c = CLIENTS.find((x) => x.id === +el.dataset.arg);

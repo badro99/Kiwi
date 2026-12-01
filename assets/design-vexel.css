@@ -1488,7 +1488,6 @@ body.design-vexel .sc-wa-bubble {
   background: var(--vx-whatsapp-bubble);
   color: var(--vx-whatsapp-ink);
 }
-body.design-vexel .sc-gift .s { color: var(--vx-gift-muted); }
 body.design-vexel .pr-calc-out .br span { color: var(--vx-inverse-muted); }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -2628,7 +2627,6 @@ body.design-vexel[data-vexel-mode] .dash-more .integ-card {
   --vx-whatsapp-bubble: rgba(125, 242, 176, 0.18);
   --vx-whatsapp-ink: #ffffff;
   --vx-inverse-muted: rgba(255, 255, 255, 0.72);
-  --vx-gift-muted: rgba(0, 0, 0, 0.68);
   --vx-inverse-surface: rgba(255, 255, 255, 0.08);
   --vx-inverse-ink: #ffffff;
   --vx-on-riad: #ffffff;
@@ -2735,7 +2733,6 @@ body.design-vexel[data-vexel-mode] .dash-more .integ-card {
   --vx-whatsapp-bubble: #DCF8C6;
   --vx-whatsapp-ink: #0A0F0D;
   --vx-inverse-muted: rgba(247, 245, 240, 0.76);
-  --vx-gift-muted: rgba(247, 245, 240, 0.76);
   --vx-inverse-surface: #053B2C;
   --vx-inverse-ink: #F7F5F0;
   --vx-on-riad: #F7F5F0;

@@ -2460,8 +2460,6 @@
   body.fusion-mode .pr-calc-out .br b,
   body.fusion-mode .pr-calc-out .br span,
   body.fusion-mode .sc-prof-av,
-  body.fusion-mode .sc-gift,
-  body.fusion-mode .sc-gift .s,
   body.fusion-mode .rcal-block {
     color: var(--ink) !important;
   }
