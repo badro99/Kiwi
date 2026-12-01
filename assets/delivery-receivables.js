@@ -34,6 +34,10 @@
     done: L('Livraison reçue, ajoutée aux ventes du jour', 'Delivery collected, added to today\'s sales', 'تم تحصيل التوصيل وإضافته إلى مبيعات اليوم'),
     failed: L('Impossible d\'enregistrer pour l\'instant', 'Could not record it right now', 'تعذر التسجيل الآن'),
     close: L('Fermer', 'Close', 'إغلاق'),
+    /* La tuile « Créances » additionne les livraisons ET les ventes au carnet ;
+       cette liste ne montre que les livraisons, alors elle mène au carnet. */
+    credit: L('Ouvrir le carnet de crédit', 'Open the credit book', 'فتح دفتر الديون'),
+    creditNote: L('Les ventes « au carnet » comptées dans la tuile se suivent dans le carnet de crédit.', 'Sales on credit counted in the tile are followed in the credit book.', 'مبيعات الكريدي المحسوبة في البطاقة تُتابَع في دفتر الديون.'),
     currency: L('MAD', 'MAD', 'د.م'),
   };
   const lang = () => { try { return (window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr'; } catch (_) { return 'fr'; } };
@@ -117,6 +121,7 @@
       ${open.length ? `<div class="dlv-total"><span>${esc(pick(T.total))}</span><strong>${esc(mad(total))}</strong></div>
         <ul class="dlv-list">${open.map(rowHtml).join('')}</ul>` : `<p class="dlv-empty">${esc(pick(T.empty))}</p>`}
       <p class="dlv-note">${esc(pick(T.cash))}</p>
+      <p class="dlv-note">${esc(pick(T.creditNote))}</p>
       ${recent.length ? `<h4 class="dlv-h">${esc(pick(T.recent))}</h4><ul class="dlv-list dlv-done">${recent.map((d) => `<li class="dlv-row"><div class="dlv-main"><strong>${esc(d.label || d.ref || d.saleId)}</strong><span>${esc(pick(T.how[d.collected.method] || T.how.transfer))} · ${esc(when(d.collected.ts))}</span></div><div class="dlv-amt">${esc(mad(d.collected.amountCents))}</div></li>`).join('')}</ul>` : ''}
     </div>`;
   }
@@ -131,7 +136,7 @@
     if (!window.Kiwi || !window.Kiwi.drawer) return;
     style();
     openDrawerRef = window.Kiwi.drawer({ title: pick(T.title), subtitle: pick(T.sub), body: body(), width: 520,
-      foot: `<button class="kb ghost" type="button" data-dismiss>${esc(pick(T.close))}</button>` });
+      foot: `<button class="kb ghost" type="button" data-action="nav-credit" data-dismiss style="margin-inline-end:8px">${esc(pick(T.credit))}</button><button class="kb ghost" type="button" data-dismiss>${esc(pick(T.close))}</button>` });
     const el = openDrawerRef.el;
     el.addEventListener('click', (e) => {
       const row = e.target.closest('[data-dlv-id]');
