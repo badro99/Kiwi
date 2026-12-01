@@ -78,7 +78,7 @@ ok(routeNow.split(blankGuard).length === 2, 'the blank-business refusal sits onc
  * (subscription-contract-test runs it against the real route). */
 const contractImport = "import { subscriptionContract } from './_subscription-contract.js';\n";
 const contractRead = "  /* Le contrat d'abonnement (cycle, échéance, prix convenu) : au propriétaire seulement, jamais à une caisse (_subscription-contract.js). */\n"
-  + "  const contract = merchant && ((sessionMerchant && merchant === sessionMerchant) || ownsRequested || operator) ? await subscriptionContract(env, merchant) : null;\n";
+  + "  const contract = merchant && ((sessionMerchant && merchant === sessionMerchant) || ownsRequested || operator) ? await subscriptionContract(env, merchant, '', plan) : null;\n";
 const routeBase = routeNow.replace(contractImport, '').replace(contractRead, '').replace('type, plan, contract, pollMode', 'type, plan, pollMode').replace(blankGuard, '').replace(countryImport, '').replace(countryRead, '').replace(countryFields, '').replace(tierImport, '').replace(tierGuard, '').replace(ownerGuard, '').replace(holdImport, '').replace(holdBefore, '').replace(holdAfter, '')
   .replace(ownerTierBefore, '').replace(redoAfter, '');
 

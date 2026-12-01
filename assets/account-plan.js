@@ -22,7 +22,7 @@
   const COPY = {
     fr: {
       subscription: 'Abonnement', plan: 'Formule', amount: 'Montant', cycle: 'Facturation', monthly: 'Mensuelle', annual: 'Annuelle',
-      renews: 'Prochaine échéance', trialUntil: 'Essai gratuit jusqu’au', since: 'Client depuis', perMo: '/mois',
+      renews: 'Prochaine échéance', ends: 'Fin du contrat', trialUntil: 'Essai gratuit jusqu’au', agreed: 'tarif convenu', perYear: '/an', yourPrice: 'Votre tarif : ', askCopy: 'Une copie de facture', byWhatsapp: 'WhatsApp', byMail: 'E-mail', amountNow: 'Montant', since: 'Client depuis', perMo: '/mois',
       annualPaid: (total) => `payé à l’année, soit ${total}`, annualAgreed: 'Tarif annuel convenu avec Kiwi',
       noContract: 'Le cycle et les dates de votre contrat ne sont pas encore renseignés. L’équipe Kiwi les complète à l’activation.',
       loading: 'Chargement de votre abonnement',
@@ -32,7 +32,7 @@
     },
     en: {
       subscription: 'Subscription', plan: 'Plan', amount: 'Amount', cycle: 'Billing', monthly: 'Monthly', annual: 'Yearly',
-      renews: 'Next renewal', trialUntil: 'Free trial until', since: 'Customer since', perMo: '/mo',
+      renews: 'Next renewal', ends: 'Contract ends', trialUntil: 'Free trial until', agreed: 'agreed price', perYear: '/yr', yourPrice: 'Your price: ', askCopy: 'A copy of an invoice', byWhatsapp: 'WhatsApp', byMail: 'Email', amountNow: 'Amount', since: 'Customer since', perMo: '/mo',
       annualPaid: (total) => `paid yearly, ${total} in all`, annualAgreed: 'Yearly price agreed with Kiwi',
       noContract: 'Your contract’s billing cycle and dates are not set yet. The Kiwi team fills them in when your account is activated.',
       loading: 'Loading your subscription',
@@ -42,7 +42,7 @@
     },
     ar: {
       subscription: 'الاشتراك', plan: 'الباقة', amount: 'المبلغ', cycle: 'الفوترة', monthly: 'شهرية', annual: 'سنوية',
-      renews: 'الاستحقاق القادم', trialUntil: 'تجربة مجانية حتى', since: 'عميل منذ', perMo: '/شهر',
+      renews: 'الاستحقاق القادم', ends: 'نهاية العقد', trialUntil: 'تجربة مجانية حتى', agreed: 'سعر متفق عليه', perYear: '/سنة', yourPrice: 'سعرك: ', askCopy: 'نسخة من فاتورة', byWhatsapp: 'واتساب', byMail: 'البريد الإلكتروني', amountNow: 'المبلغ', since: 'عميل منذ', perMo: '/شهر',
       annualPaid: (total) => `تُدفع سنويا، أي ${total}`, annualAgreed: 'سعر سنوي متفق عليه مع Kiwi',
       noContract: 'لم تُسجَّل بعد دورة الفوترة وتواريخ عقدك. يكملها فريق Kiwi عند تفعيل الحساب.',
       loading: 'جارٍ تحميل اشتراكك',
@@ -83,7 +83,7 @@
       + '.kap-sk-l{width:55%;height:16px}.kap-sk-s{width:35%}@keyframes kap-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.kap-sk{animation:none}}'
       + '.kap-note{margin:10px 0 0;font-size:12px;line-height:1.45;color:var(--n-500)}.kap-card .acc-plan-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}'
       + '.kap-sched{border:1px solid var(--n-200);border-radius:14px;background:var(--surface);padding:4px 16px 8px}.kap-next{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--n-200);font-size:13px}.kap-next b{font-weight:600}'
-      + '.kap-table{width:100%;border-collapse:collapse;font-size:13px}.kap-table th{font-size:11px;font-weight:600;color:var(--n-500);text-align:start;padding:10px 8px 6px 0}.kap-table td{padding:10px 8px 10px 0;border-top:1px solid var(--n-100);vertical-align:top}.kap-table .kap-num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}.kap-table tr.is-current td{font-weight:600}'
+      + '.kap-table{width:100%;border-collapse:collapse;font-size:13px}.kap-table th{font-size:11px;font-weight:600;color:var(--n-500);text-align:start;padding:10px 8px 6px 0}.kap-table td{padding:10px 8px 10px 0;border-top:1px solid var(--n-100);vertical-align:top}.kap-table .kap-num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}.kap-table tr.is-current td{font-weight:600}.kap-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0 6px;border-top:1px solid var(--n-200);font-size:12.5px;color:var(--n-600)}.kap-ask span{margin-inline-end:auto}'
       + '.kup-diff{display:flex;flex-direction:column;gap:2px;margin:-6px 0 12px;font-size:11.5px;line-height:1.35;color:var(--n-600)}.kup-diff b{font-weight:600;color:var(--ink)}.kup-diff.is-down b{color:#b43b2c}.kup-card.is-reco .kup-diff,.kup-card.is-reco .kup-diff b{color:rgba(255,255,255,0.88)}html[data-theme=dark] .kup-diff.is-down b{color:#f0a89e}';
     (document.head || document.documentElement).appendChild(el);
   })();
@@ -106,10 +106,12 @@
     const row = (k, v) => `<div class="acc-row"><span>${esc(k)}</span><b>${v}</b></div>`;
     const rows = [row(T.plan, esc(planName || '·'))];
     const tierN = priceNum(tierPrice);
-    const monthly = c && c.monthly ? c.monthly : (c && c.cycle === 'annual' ? null : tierN);
+    /* Le serveur donne le mois et, en annuel, le total de l'année (convenu ou tarif annuel public). */
+    const monthly = c && c.monthly != null ? c.monthly : (c && c.cycle === 'annual' ? null : tierN);
     if (monthly != null) {
       let line = iso(esc(money(monthly, lang, tierPrice))) + esc(T.perMo);
-      if (c && c.cycle === 'annual') line += ' · ' + esc(T.annualPaid('')) + iso(esc(money(monthly * 12, lang, tierPrice)));
+      if (c && c.cycle === 'annual' && c.yearly) line += ' · ' + esc(T.annualPaid('')) + iso(esc(money(c.yearly, lang, tierPrice)));
+      if (c && c.negotiated) line += ' · ' + esc(T.agreed);
       rows.push(row(T.amount, line));
     } else if (c && c.cycle === 'annual') {
       rows.push(row(T.amount, esc(T.annualAgreed)));
@@ -118,7 +120,7 @@
     }
     if (c && c.cycleSet && c.kind !== 'trial') rows.push(row(T.cycle, esc(c.cycle === 'annual' ? T.annual : T.monthly)));
     if (c && c.kind === 'trial' && c.trialEnd) rows.push(row(T.trialUntil, iso(esc(fmtDate(c.trialEnd, lang)))));
-    else if (c && c.renews) rows.push(row(T.renews, iso(esc(fmtDate(c.renews, lang)))));
+    else if (c && c.renews) rows.push(row(c.renewsKind === 'end' ? T.ends : T.renews, iso(esc(fmtDate(c.renews, lang)))));
     if (c && c.start) rows.push(row(T.since, iso(esc(fmtDate(c.start, lang)))));
     const note = (!c || (!c.cycleSet && !c.renews && !c.start)) ? `<p class="kap-note">${esc(T.noContract)}</p>` : '';
     return `<div class="acc-card span2 kap-card" data-kap>
@@ -152,18 +154,24 @@
     if (!c || !Array.isArray(c.periods) || !c.periods.length) {
       return `<div data-kap-sched>${head}<div class="acc-meter-item kap-sched-empty" style="margin-bottom:24px;"><div class="acc-meter-desc" style="margin:0;">${esc(T.schedEmpty)}</div></div></div>`;
     }
-    const monthly = c.monthly || (c.cycle === 'annual' ? null : priceNum(tierPrice));
-    const per = monthly == null ? '·' : iso(esc(money(monthly * (c.cycle === 'annual' ? 12 : 1), lang, tierPrice)));
+    /* Le montant ne se répète pas sur les périodes passées : Kiwi ne garde pas
+       le prix de chacune, seulement celui du contrat aujourd'hui. */
+    const annual = c.cycle === 'annual';
+    const amount = annual ? c.yearly : (c.monthly != null ? c.monthly : priceNum(tierPrice));
+    const per = amount == null ? '' : iso(esc(money(amount, lang, tierPrice))) + esc(annual ? T.perYear : T.perMo);
     const minusDay = (d) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10); };
     const rows = c.periods.map((p, i) => `<tr${i === 0 ? ' class="is-current"' : ''}>
         <td>${iso(esc(fmtDate(p.from, lang) + (lang === 'ar' ? ' ← ' : ' → ') + fmtDate(minusDay(p.to), lang)))}</td>
-        <td class="kap-num">${per}</td>
         <td>${esc(i === 0 ? T.current : T.past)}</td>
       </tr>`).join('');
-    const next = c.renews ? `<div class="kap-next"><span>${esc(T.next)}</span><b>${iso(esc(fmtDate(c.renews, lang)))}</b></div>` : '';
+    const line = (k, v) => `<div class="kap-next"><span>${esc(k)}</span><b>${v}</b></div>`;
+    const next = c.renews ? line(c.renewsKind === 'end' ? T.ends : T.next, iso(esc(fmtDate(c.renews, lang)))) : '';
+    const now = per ? line(T.amountNow, per + (c.negotiated ? ' · ' + esc(T.agreed) : '')) : '';
+    const ask = `<div class="kap-ask"><span>${esc(T.askCopy)}</span><button class="acc-cta ghost" type="button" data-action="account-help-phone">${esc(T.byWhatsapp)}</button><button class="acc-cta ghost" type="button" data-action="account-help-mail">${esc(T.byMail)}</button></div>`;
     return `<div data-kap-sched>${head}<div class="kap-sched" style="margin-bottom:24px;">
-      ${next}
-      <table class="kap-table"><thead><tr><th>${esc(T.period)}</th><th class="kap-num">${esc(T.due)}</th><th>${esc(T.state)}</th></tr></thead><tbody>${rows}</tbody></table>
+      ${next}${now}
+      <table class="kap-table"><thead><tr><th>${esc(T.period)}</th><th>${esc(T.state)}</th></tr></thead><tbody>${rows}</tbody></table>
+      ${ask}
     </div></div>`;
   }
 
@@ -175,10 +183,21 @@
   };
   function compare(C, current, id, h, lang) {
     const a = LADDER.indexOf(current), b = LADDER.indexOf(id);
-    if (a < 0 || b < 0 || a === b) return '';
+    if (a < 0 || b < 0) return '';
     const T = copyFor(lang);
-    const pa = priceNum(C.tiers[current].price), pb = priceNum(C.tiers[id].price);
-    const diff = pa != null && pb != null ? pb - pa : null;
+    /* Le contrat d'abord : le prix convenu pour la formule actuelle, et chaque
+       palier au prix de son cycle (en annuel, 249 pour Plus, pas 300). */
+    const cfg = config(), c = cfg && cfg.contract;
+    const sample = C.tiers[current].price;
+    const listA = priceNum(sample), listB = priceNum(C.tiers[id].price);
+    const pa = c && c.monthly != null ? c.monthly : listA;
+    const pb = c && c.prices && c.prices[id] != null ? c.prices[id] : listB;
+    if (a === b) {
+      if (!c || c.monthly == null || (!c.negotiated && c.cycle !== 'annual')) return '';
+      const sub = c.cycle === 'annual' && c.yearly ? T.annualPaid('') + money(c.yearly, lang, sample) : (c.negotiated ? T.agreed : '');
+      return `<div class="kup-diff is-current"><b>${h(T.yourPrice + money(c.monthly, lang, sample) + T.perMo)}</b>${sub ? `<span>${h(sub)}</span>` : ''}</div>`;
+    }
+    const diff = pa != null && pb != null ? Math.round(pb - pa) : null;
     const price = diff == null ? '' : diff === 0 ? T.samePrice : diff > 0 ? T.more(fmtNum(diff, lang)) : T.less(fmtNum(-diff, lang));
     if (b > a) {
       const gained = LADDER.slice(a + 1, b + 1).reduce((n, t) => n + ownFeats(C, t).length, 0);

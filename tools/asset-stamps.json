@@ -4,12 +4,12 @@
     "sha": "4d8636957a5ac7bb"
   },
   "assets/account-plan.js": {
-    "v": "1",
-    "sha": "438b7c799bd3a84c"
+    "v": "2",
+    "sha": "45345746e93120c4"
   },
   "assets/account.js": {
-    "v": "38",
-    "sha": "2127387ebdb4b5de"
+    "v": "39",
+    "sha": "194b802bc2d615a0"
   },
   "assets/accounting.js": {
     "v": "5",
@@ -1840,8 +1840,8 @@
     "sha": "d7a64e045e0a7a73"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "457",
-    "sha": "471355a6501c36ba"
+    "v": "458",
+    "sha": "41bc406d6e180042"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -1888,8 +1888,8 @@
     "sha": "f34d094b4b65709b"
   },
   "assets/planning-ui.css": {
-    "v": "23",
-    "sha": "aef7c47f31ba7c3c"
+    "v": "24",
+    "sha": "7be688020b00ae8f"
   },
   "assets/planning/clear-undo.js": {
     "v": "2",

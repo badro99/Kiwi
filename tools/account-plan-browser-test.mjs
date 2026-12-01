@@ -59,11 +59,12 @@ async function lightPage(t, q, handler = 'account-profile') {
   return { page, errors };
 }
 const cardText = (page) => page.$eval('[data-kap]', (el) => el.innerText.replace(/\s+/g, ' ').trim());
-const MONTHLY = { kind: 'paid', cycle: 'monthly', cycleSet: true, start: '2026-09-01', end: '', trialStart: '', trialEnd: '', monthly: 280, renews: '2026-12-01', periods: [{ from: '2026-11-01', to: '2026-12-01' }, { from: '2026-10-01', to: '2026-11-01' }, { from: '2026-09-01', to: '2026-10-01' }] };
+const LIST = { basic: 150, plus: 300, pro: 399, ultra: 1499 }, YEARLY_LIST = { basic: 99, plus: 249, pro: 349, ultra: null };
+const MONTHLY = { kind: 'paid', cycle: 'monthly', cycleSet: true, start: '2026-09-01', end: '', trialStart: '', trialEnd: '', monthly: 280, yearly: null, negotiated: true, prices: LIST, renewsKind: 'renewal', renews: '2026-12-01', periods: [{ from: '2026-11-01', to: '2026-12-01' }, { from: '2026-10-01', to: '2026-11-01' }, { from: '2026-09-01', to: '2026-10-01' }] };
 
 await S.run('la carte dit le contrat, en FR, EN et AR', async (t) => {
   const want = {
-    fr: [/Kiwi Plus/, /280 MAD\/mois/, /Mensuelle/, /Prochaine échéance\s*1 décembre 2026/, /Client depuis\s*1 septembre 2026/],
+    fr: [/Kiwi Plus/, /280 MAD\/mois · tarif convenu/, /Mensuelle/, /Prochaine échéance\s*1 décembre 2026/, /Client depuis\s*1 septembre 2026/],
     en: [/Kiwi Plus/, /280 MAD\/mo/, /Monthly/, /Next renewal\s*1 December 2026/, /Customer since\s*1 September 2026/],
     ar: [/Kiwi Plus/, /280 درهم\/شهر/, /شهرية/, /الاستحقاق القادم/, /2026/],
   };
@@ -84,12 +85,15 @@ await S.run('la carte dit le contrat, en FR, EN et AR', async (t) => {
 });
 
 await S.run('annuel, essai, contrat non renseigné', async (t) => {
-  let r = await lightPage(t, { plan: 'plus', contract: { ...MONTHLY, cycle: 'annual', monthly: 249, renews: '2027-09-01', periods: [{ from: '2026-09-01', to: '2027-09-01' }] } });
+  let r = await lightPage(t, { plan: 'plus', contract: { ...MONTHLY, cycle: 'annual', monthly: 249, yearly: 2988, negotiated: false, prices: YEARLY_LIST, renews: '2027-09-01', periods: [{ from: '2026-09-01', to: '2027-09-01' }] } });
   let text = await cardText(r.page);
   check(/249 MAD\/mois · payé à l’année, soit 2 988 MAD/.test(text) && /Annuelle/.test(text) && /1 septembre 2027/.test(text), `annuel : le mois, le total de l'année et l'échéance (« ${text} »)`);
-  r = await lightPage(t, { plan: 'pro', contract: { kind: 'trial', cycle: 'monthly', cycleSet: false, start: '', end: '', trialStart: '2026-11-20', trialEnd: '2026-12-05', monthly: null, renews: '2026-12-05', periods: [] } });
+  r = await lightPage(t, { plan: 'pro', contract: { kind: 'trial', cycle: 'monthly', cycleSet: false, start: '', end: '', trialStart: '2026-11-20', trialEnd: '2026-12-05', monthly: null, yearly: null, negotiated: false, prices: LIST, renewsKind: 'trial', renews: '2026-12-05', periods: [] } });
   text = await cardText(r.page);
   check(/Essai gratuit jusqu’au\s*5 décembre 2026/.test(text) && !/Prochaine échéance/.test(text) && /399 MAD\/mois/.test(text), `essai : sa date de fin, le tarif du palier (« ${text} »)`);
+  r = await lightPage(t, { plan: 'plus', contract: { ...MONTHLY, end: '2026-12-15', renews: '2026-12-15', renewsKind: 'end' } });
+  text = await cardText(r.page);
+  check(/Fin du contrat\s*15 décembre 2026/.test(text) && !/Prochaine échéance/.test(text), `une fin de contrat posée se dit « Fin du contrat » (« ${text} »)`);
   r = await lightPage(t, { plan: 'basic', contract: null });
   text = await cardText(r.page);
   check(/150 MAD\/mois/.test(text) && /ne sont pas encore renseignés/.test(text) && !/échéance|depuis/i.test(text), `non renseigné : le tarif public et une phrase honnête, aucune date (« ${text} »)`);
@@ -110,8 +114,10 @@ await S.run('squelette, puis carte remplie sur place', async (t) => {
 await S.run('Facturation : l\'échéancier du contrat', async (t) => {
   let r = await lightPage(t, { plan: 'plus', contract: MONTHLY }, 'account-billing');
   const sched = await r.page.$eval('[data-kap-sched]', (el) => ({ text: el.innerText.replace(/\s+/g, ' '), rows: [...el.querySelectorAll('tbody tr')].map((tr) => ({ cur: tr.classList.contains('is-current'), cells: [...tr.cells].map((c) => c.textContent.trim()) })) }));
-  check(sched.rows.length === 3 && sched.rows[0].cur && /1 novembre 2026 → 30 novembre 2026/.test(sched.rows[0].cells[0]) && sched.rows[0].cells[1] === '280 MAD' && sched.rows[0].cells[2] === 'En cours', `la période en cours en tête, bornée au dernier jour (${JSON.stringify(sched.rows[0].cells)})`);
-  check(sched.rows.slice(1).every((x) => x.cells[2] === 'Passée') && /Prochaine échéance 1 décembre 2026/.test(sched.text), 'les périodes passées suivent, la prochaine échéance est dite');
+  check(sched.rows.length === 3 && sched.rows[0].cur && /1 novembre 2026 → 30 novembre 2026/.test(sched.rows[0].cells[0]) && sched.rows[0].cells[1] === 'En cours' && sched.rows.every((x) => x.cells.length === 2), `la période en cours en tête, bornée au dernier jour, sans montant répété (${JSON.stringify(sched.rows[0])})`);
+  check(/Montant 280 MAD\/mois · tarif convenu/.test(sched.text) && !/MAD/.test(sched.rows.map((x) => x.cells.join(' ')).join(' ')), `le montant d'aujourd'hui une fois, jamais prêté aux périodes passées (« ${sched.text.slice(0, 200)} »)`);
+  check(await r.page.$$eval('[data-kap-sched] .kap-ask button', (b) => b.map((x) => x.dataset.action).join()) === 'account-help-phone,account-help-mail', 'une copie de facture se demande au support, par WhatsApp ou e-mail');
+  check(sched.rows.slice(1).every((x) => x.cells[1] === 'Passée') && /Prochaine échéance 1 décembre 2026/.test(sched.text), 'les périodes passées suivent, la prochaine échéance est dite');
   check(/factures Kiwi vous sont envoyées/.test(sched.text) && !/Facture n°|payée|Payée/.test(sched.text), 'l\'écran dit que ce n\'est pas une liste de factures, rien n\'est marqué payé');
   r = await lightPage(t, { plan: 'plus', contract: null }, 'account-billing');
   const empty = await r.page.$eval('[data-kap-sched]', (el) => el.innerText);
@@ -125,10 +131,14 @@ await S.run('« Changer de formule » : l\'écart avec la formule actuelle', asy
     const html = (id) => { const d = document.createElement('div'); d.innerHTML = window.KiwiAccountPlan.compare(C, 'plus', id, h, 'fr'); return d.textContent.replace(/\s+/g, ' ').trim(); };
     return { pro: html('pro'), ultra: html('ultra'), basic: html('basic'), same: html('plus'), ultimate: html('ultimate'), proFeats: C.tiers.pro.feats.length - 1, ultraFeats: C.tiers.ultra.feats.length - 1 };
   });
-  check(out.pro.startsWith('+99 MAD/mois de plus') && out.pro.includes(out.proFeats + ' fonctions en plus'), `vers Pro : le prix en plus et ce qu'il ajoute (« ${out.pro} »)`);
-  check(out.ultra.includes('+1 199 MAD/mois') && out.ultra.includes((out.proFeats + out.ultraFeats) + ' fonctions en plus'), `vers Ultra : les ajouts de Pro et d'Ultra (« ${out.ultra} »)`);
-  check(out.basic.startsWith('150 MAD/mois de moins') && /Vous perdez : Catalogue par tailles et couleurs/.test(out.basic) && /et \d+ autres/.test(out.basic), `vers Basic : l'économie et ce qu'on perd, nommé (« ${out.basic} »)`);
-  check(out.same === '' && out.ultimate === '', 'rien sur la formule actuelle ni sur le devis');
+  check(out.pro.startsWith('+119 MAD/mois de plus') && out.pro.includes(out.proFeats + ' fonctions en plus'), `vers Pro : le prix en plus et ce qu'il ajoute (« ${out.pro} »)`);
+  check(out.ultra.includes('+1 219 MAD/mois') && out.ultra.includes((out.proFeats + out.ultraFeats) + ' fonctions en plus'), `vers Ultra : les ajouts de Pro et d'Ultra (« ${out.ultra} »)`);
+  check(out.basic.startsWith('130 MAD/mois de moins') && /Vous perdez : Catalogue par tailles et couleurs/.test(out.basic) && /et \d+ autres/.test(out.basic), `vers Basic : l'économie et ce qu'on perd, nommé (« ${out.basic} »)`);
+  check(/^Votre tarif : 280 MAD\/mois\s*tarif convenu$/.test(out.same) && out.ultimate === '', `la formule actuelle dit le tarif convenu, rien sur le devis (« ${out.same} »)`);
+  /* Annuel : chaque palier au prix annuel mensualisé, pas au tarif mensuel. */
+  await page.evaluate((c) => { window.KiwiConfig = { loaded: true, plan: 'plus', contract: c }; }, { ...MONTHLY, cycle: 'annual', monthly: 249, yearly: 2988, negotiated: false, prices: YEARLY_LIST });
+  const yr = await page.evaluate(() => { const C = window.KiwiPlanCatalog.fr, d = document.createElement('div'); d.innerHTML = window.KiwiAccountPlan.compare(C, 'plus', 'pro', String, 'fr'); const e = document.createElement('div'); e.innerHTML = window.KiwiAccountPlan.compare(C, 'plus', 'plus', String, 'fr'); return [d.textContent.replace(/\s+/g, ' '), e.textContent.replace(/\s+/g, ' ')]; });
+  check(yr[0].startsWith('+100 MAD/mois de plus') && /payé à l’année, soit 2 988 MAD/.test(yr[1]), `annuel : Pro à 349 contre 249, et la formule actuelle dit le total de l'année (${JSON.stringify(yr)})`);
 });
 
 const OWNER = String(randomInt(1000, 10000));

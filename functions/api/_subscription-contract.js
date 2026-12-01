@@ -12,6 +12,13 @@
  *
  * Ce n'est pas un historique de factures : Kiwi n'en tient pas dans D1.
  * `periods` est l'échéancier que le contrat implique, rien de plus. */
+/* Les tarifs publics, dans les mêmes chiffres que la console (admin/overview.js
+   TIER_PRICE / ANNUAL_PRICE) et le site ; subscription-contract-test les compare.
+   L'annuel se paie en une fois : 1 188, 2 988 et 4 200 MAD par an (CLAUDE.md §7). */
+const LIST_MONTHLY = { basic: 150, plus: 300, pro: 399, ultra: 1499 };
+const ANNUAL_MONTHLY = { basic: 99, plus: 249, pro: 349 };
+const ANNUAL_TOTAL = { basic: 1188, plus: 2988, pro: 4200 };
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const day = (v) => (DAY.test(String(v || '')) ? String(v) : '');
 
@@ -54,31 +61,46 @@ export function periods(c, today, max = 12) {
   return out.reverse().slice(0, max);
 }
 
-/* Le contrat lisible par l'écran du propriétaire, ou null. `monthly` est le
-   montant convenu par mois (la colonne mrr, qui l'emporte sur le tarif public
-   du palier : une remise consentie s'y lit) ; null quand rien n'est posé. */
+/* Le contrat lisible par l'écran du propriétaire, ou null.
+   La colonne mrr est le montant convenu DANS la périodicité de facturation
+   (console, admin/overview.js) : 2 988 en annuel, c'est 2 988 MAD par an.
+   - monthly : par mois (convenu, sinon le tarif public du palier dans ce cycle) ;
+   - yearly  : le total payé à l'année en annuel (convenu, sinon le tarif annuel) ;
+   - negotiated : un montant a été posé par la console ;
+   - renewsKind : ce qu'est `renews` (fin d'essai, fin de contrat, échéance) ;
+   - prices : le prix par mois de chaque palier dans ce cycle, pour comparer
+     les formules sans mélanger mensuel et annuel. */
 export function shapeContract(row, today) {
   if (!row) return null;
+  const plan = String(row.plan || '').toLowerCase();
+  const annual = row.billing_cycle === 'annual';
+  const agreed = Number.isFinite(Number(row.mrr)) && Number(row.mrr) > 0 ? Math.round(Number(row.mrr) * 100) / 100 : null;
+  const listed = annual ? (ANNUAL_MONTHLY[plan] || null) : (LIST_MONTHLY[plan] || null);
   const c = {
     kind: row.subscription_kind === 'trial' ? 'trial' : 'paid',
-    cycle: row.billing_cycle === 'annual' ? 'annual' : 'monthly',
-    cycleSet: row.billing_cycle === 'annual' || row.billing_cycle === 'monthly',
+    cycle: annual ? 'annual' : 'monthly',
+    cycleSet: annual || row.billing_cycle === 'monthly',
     start: day(row.subscription_start),
     end: day(row.subscription_end),
     trialStart: day(row.trial_start),
     trialEnd: day(row.trial_end),
-    monthly: Number.isFinite(Number(row.mrr)) && Number(row.mrr) > 0 ? Math.round(Number(row.mrr)) : null,
+    negotiated: agreed != null,
+    monthly: agreed != null ? (annual ? Math.round(agreed / 12 * 100) / 100 : agreed) : listed,
+    yearly: annual ? (agreed != null ? agreed : (ANNUAL_TOTAL[plan] || null)) : null,
+    prices: Object.fromEntries(Object.keys(LIST_MONTHLY).map((t) => [t, annual ? (ANNUAL_MONTHLY[t] || null) : LIST_MONTHLY[t]])),
   };
   c.renews = nextRenewal(c, today);
+  c.renewsKind = !c.renews ? '' : c.kind === 'trial' ? 'trial' : (c.end && c.renews === c.end ? 'end' : 'renewal');
   c.periods = periods(c, today);
   return c;
 }
 
-export async function subscriptionContract(env, merchant, today) {
+/* `plan` : la formule que GET /api/config a déjà résolue (la ligne peut ne pas en porter). */
+export async function subscriptionContract(env, merchant, today, plan) {
   try {
     const row = await env.DB.prepare(
-      'SELECT subscription_kind, billing_cycle, subscription_start, subscription_end, trial_start, trial_end, mrr FROM merchant_config WHERE merchant = ?'
+      'SELECT plan, subscription_kind, billing_cycle, subscription_start, subscription_end, trial_start, trial_end, mrr FROM merchant_config WHERE merchant = ?'
     ).bind(merchant).first();
-    return shapeContract(row, today || new Date().toISOString().slice(0, 10));
+    return shapeContract(row && Object.assign({}, row, { plan: row.plan || plan || '' }), today || new Date().toISOString().slice(0, 10));
   } catch (_) { return null; }
 }

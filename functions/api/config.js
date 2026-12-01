@@ -375,7 +375,7 @@ export async function onRequestGet(context) {
   /* Le pays d'exploitation : devise, TVA/IVA, identifiant fiscal (assets/country-catalog.js). Maroc par défaut. */
   const country = await merchantCountry(env, merchant);
   /* Le contrat d'abonnement (cycle, échéance, prix convenu) : au propriétaire seulement, jamais à une caisse (_subscription-contract.js). */
-  const contract = merchant && ((sessionMerchant && merchant === sessionMerchant) || ownsRequested || operator) ? await subscriptionContract(env, merchant) : null;
+  const contract = merchant && ((sessionMerchant && merchant === sessionMerchant) || ownsRequested || operator) ? await subscriptionContract(env, merchant, '', plan) : null;
   return json({ features, pins, pinGateConfigured, type, plan, contract, pollMode: mayReadPins ? await pollMode(env, merchant) : "live", planExplicit, suspended, timezone, businessCutoff,
     country, countryProfile: Countries.profile(country),
     businessDay: {

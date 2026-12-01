@@ -13,6 +13,8 @@
   const lang = () => (window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pick = (o) => (o && (o[lang()] != null ? o[lang()] : o.fr)) || '';
+  /* « 1 fiche client », « 3 fiches clients » ; en arabe, le singulier va à 1 et à partir de 11. */
+  const countUnit = (n, u) => !Array.isArray(u) ? u : (lang() === 'fr' ? u[n < 2 ? 0 : 1] : lang() === 'ar' ? u[n === 1 || n >= 11 ? 0 : 1] : u[n === 1 ? 0 : 1]);
 
   /* The demo's owner, shown only outside a real session (isReal below reads the session). */
   const OWNER = { name: 'Rachid Benhima', initials: 'RB', email: 'rachid@cafeatlas.ma', phone: '+212 6 61 24 88 03' };
@@ -679,7 +681,7 @@
        * ne s'imprime pas du tout — un tiret imprimé à la place d'un ICE
        * ressemble à un ICE illisible.) */
       const todo = pick({ fr: 'à compléter', en: 'to complete', ar: 'ينقص' });
-      const lg = (k, v, required) => `<div><div class="k">${esc(k)}</div><div class="v">${v ? esc(v) : (required ? `<span style="font-size:11.5px; color:var(--n-500); font-style:italic;">${esc(todo)}</span>` : '·')}</div></div>`;
+      const lg = (k, v, required) => `<div><div class="k">${esc(k)}</div><div class="v">${v ? esc(v) : (required ? `<span style="font-size:11.5px; color:var(--n-500);">${esc(todo)}</span>` : '·')}</div></div>`;
       return `
         <div class="acc-biz">
           <div class="acc-biz-head">
@@ -1112,9 +1114,9 @@
         ar: `الحساب والعمليات · ${biz}`,
       }),
       accountStatus: pick({
-        fr: "Compte actif · PWA Local-First · Synchronisation cloud",
-        en: "Active account · Local-First PWA · Cloud sync",
-        ar: "حساب نشط · تطبيق PWA محلي · مزامنة سحابية",
+        fr: "Compte actif · Fonctionne hors connexion · Sauvegardé en ligne",
+        en: "Active account · Works offline · Backed up online",
+        ar: "حساب نشط · يعمل دون اتصال · محفوظ على الإنترنت",
       }),
       planBadge: pick({ fr: "Formule Active", en: "Active Plan", ar: "الباقة النشطة" }),
       
@@ -1198,29 +1200,29 @@
        tenu par le tableau de bord (le garde-fou de check.js les connaît). */
     const FEATURES = [
       { icon: MI.receipt_long, name: pick({ fr: 'Caisse & Encaissement', en: 'Register & Checkout', ar: 'الصندوق ونقطة البيع' }),
-        n: realSalesCount, unit: pick({ fr: 'ventes au grand livre', en: 'sales in the ledger', ar: 'مبيعات في الدفتر' }),
+        n: realSalesCount, unit: pick({ fr: ['vente au grand livre', 'ventes au grand livre'], en: ['sale in the ledger', 'sales in the ledger'], ar: ['عملية بيع في الدفتر', 'مبيعات في الدفتر'] }),
         extra: daysSinceSale == null ? '' : (daysSinceSale === 0 ? pick({ fr: '· dernière vente aujourd\u2019hui', en: '· last sale today', ar: '· آخر بيع اليوم' }) : '· ' + daysSinceSale + ' ' + pick({ fr: 'j depuis la dernière vente', en: 'd since the last sale', ar: 'يوم منذ آخر بيع' })),
         pitch: pick({ fr: 'Encaissez et chaque vente nourrit vos chiffres en direct.', en: 'Ring up sales and your numbers update live.', ar: 'سجّل مبيعاتك وتتحدّث أرقامك مباشرة.' }), cta: null },
       { icon: MI.menu_book, name: pick({ fr: 'Carte & Catalogue', en: 'Menu & Catalog', ar: 'القائمة والكتالوج' }),
-        n: menuCount, unit: pick({ fr: 'articles à la carte', en: 'items in the catalog', ar: 'عناصر في القائمة' }), extra: '',
+        n: menuCount, unit: pick({ fr: ['article à la carte', 'articles à la carte'], en: ['item in the catalog', 'items in the catalog'], ar: ['عنصر في القائمة', 'عناصر في القائمة'] }), extra: '',
         pitch: pick({ fr: 'Une carte à jour, ce sont des tickets plus rapides et zéro erreur de prix.', en: 'An up-to-date menu means faster tickets and zero price errors.', ar: 'قائمة محدّثة تعني تذاكر أسرع وبلا أخطاء أسعار.' }), cta: 'menu-edit', ctaLbl: pick({ fr: 'Compléter la carte', en: 'Build the menu', ar: 'أكمل القائمة' }) },
       { icon: MI.inventory_2, name: pick({ fr: 'Stock & Approvisionnement', en: 'Inventory & Supply', ar: 'المخزون والتموين' }),
-        n: invCount, unit: pick({ fr: 'références suivies', en: 'tracked references', ar: 'مرجعيات متتبعة' }), extra: '',
+        n: invCount, unit: pick({ fr: ['référence suivie', 'références suivies'], en: ['tracked reference', 'tracked references'], ar: ['مرجع متتبَّع', 'مرجعيات متتبعة'] }), extra: '',
         pitch: pick({ fr: 'Suivez vos coûts matière et soyez alerté des ruptures avant le service.', en: 'Track ingredient costs and get stock-out alerts before service.', ar: 'تتبّع تكاليف المواد مع تنبيهات النفاد قبل الخدمة.' }), cta: 'stock-reorder', ctaLbl: pick({ fr: 'Activer le stock', en: 'Start tracking', ar: 'فعّل المخزون' }) },
       { icon: MI.table_restaurant, name: pick({ fr: 'Plan de salle & Tables', en: 'Floor plan & Tables', ar: 'مخطط الصالة والطاولات' }),
-        n: tableCount, unit: pick({ fr: 'tables sur le plan', en: 'tables on the plan', ar: 'طاولات على المخطط' }), extra: '',
+        n: tableCount, unit: pick({ fr: ['table sur le plan', 'tables sur le plan'], en: ['table on the plan', 'tables on the plan'], ar: ['طاولة على المخطط', 'طاولات على المخطط'] }), extra: '',
         pitch: pick({ fr: 'Additions par table, transferts et vue service en un coup d\u2019œil.', en: 'Per-table checks, transfers and a one-glance service view.', ar: 'حسابات لكل طاولة ونظرة واحدة على الخدمة.' }), cta: null },
       { icon: MI.favorite, name: pick({ fr: 'Clients & Fidélité', en: 'Customers & Loyalty', ar: 'الزبائن والوفاء' }),
-        n: clientsCount, unit: pick({ fr: 'fiches clients', en: 'customer profiles', ar: 'ملفات زبائن' }), extra: '',
+        n: clientsCount, unit: pick({ fr: ['fiche client', 'fiches clients'], en: ['customer profile', 'customer profiles'], ar: ['ملف زبون', 'ملفات زبائن'] }), extra: '',
         pitch: pick({ fr: 'Reconnaissez vos habitués · un client fidèle revient plus souvent et dépense plus.', en: 'Know your regulars · loyal customers come back more and spend more.', ar: 'تعرّف على زبائنك · الوفي يعود أكثر وينفق أكثر.' }), cta: 'clients-directory', ctaLbl: pick({ fr: 'Créer une fiche', en: 'Add a profile', ar: 'أنشئ ملفاً' }) },
       { icon: MI.today, name: pick({ fr: 'Réservations & RDV', en: 'Reservations & Bookings', ar: 'الحجوزات والمواعيد' }),
-        n: resaCount, unit: pick({ fr: 'réservations enregistrées', en: 'recorded bookings', ar: 'حجوزات مسجلة' }), extra: '',
+        n: resaCount, unit: pick({ fr: ['réservation enregistrée', 'réservations enregistrées'], en: ['recorded booking', 'recorded bookings'], ar: ['حجز مسجل', 'حجوزات مسجلة'] }), extra: '',
         pitch: pick({ fr: 'Remplissez la salle avant l\u2019ouverture et réduisez les no-shows.', en: 'Fill the room before you open and cut the no-shows.', ar: 'املأ الصالة قبل الفتح وقلّل الغيابات.' }), cta: 'nav-reservations', ctaLbl: pick({ fr: 'Ouvrir l\u2019agenda', en: 'Open the book', ar: 'افتح المفكرة' }) },
       { icon: MI.shield, name: pick({ fr: 'Équipe & Codes d\u2019accès', en: 'Team & Access codes', ar: 'الفريق ورموز الدخول' }),
-        n: teamCount, unit: pick({ fr: 'membres d\u2019équipe', en: 'team members', ar: 'أعضاء فريق' }), extra: '',
+        n: teamCount, unit: pick({ fr: ['membre d\u2019équipe', 'membres d\u2019équipe'], en: ['team member', 'team members'], ar: ['عضو فريق', 'أعضاء فريق'] }), extra: '',
         pitch: pick({ fr: 'Un code par employé : pointage, rôles et historique nominatif.', en: 'One code per employee: clock-ins, roles and a named history.', ar: 'رمز لكل موظف: حضور وأدوار وسجل بالأسماء.' }), cta: 'team-settings', ctaLbl: pick({ fr: 'Inviter l\u2019équipe', en: 'Invite the team', ar: 'ادعُ الفريق' }) },
       { icon: MI.trending_up, name: pick({ fr: 'Assistant Kiwi AI', en: 'Kiwi AI Assistant', ar: 'مساعد كيوي الذكي' }),
-        n: aiCount, unit: pick({ fr: 'échanges avec l\u2019assistant', en: 'assistant conversations', ar: 'محادثات مع المساعد' }), extra: '',
+        n: aiCount, unit: pick({ fr: ['échange avec l\u2019assistant', 'échanges avec l\u2019assistant'], en: ['assistant conversation', 'assistant conversations'], ar: ['محادثة مع المساعد', 'محادثات مع المساعد'] }), extra: '',
         pitch: pick({ fr: 'Posez vos questions à la voix ou au clavier · marges, comparaisons, tendances.', en: 'Ask by voice or keyboard · margins, comparisons, trends.', ar: 'اسأل صوتياً أو كتابياً · الهوامش والمقارنات والاتجاهات.' }), cta: 'open-assistant', ctaLbl: pick({ fr: 'Essayer l\u2019assistant', en: 'Try the assistant', ar: 'جرّب المساعد' }) },
     ];
     const used = FEATURES.filter((f) => f.n > 0).sort((a, b) => b.n - a.n);
@@ -1306,7 +1308,7 @@
                 <div class="acc-meter-t">${f.icon} <span>${esc(f.name)}</span></div>
                 <div class="acc-meter-pct">${fmtMAD(f.n)}</div>
               </div>
-              <div class="acc-meter-desc" style="margin-bottom:8px;">${esc(f.n + ' ' + f.unit + (f.extra ? ' ' + f.extra : ''))}</div>
+              <div class="acc-meter-desc" style="margin-bottom:8px;">${esc(f.n + ' ' + countUnit(f.n, f.unit) + (f.extra ? ' ' + f.extra : ''))}</div>
               <div style="height:4px;border-radius:2px;background:var(--n-200,rgba(0,0,0,.08));overflow:hidden;" aria-hidden="true">
                 <i style="display:block;height:100%;width:${Math.max(6, Math.round(100 * f.n / maxN))}%;background:var(--atlas);border-radius:2px;"></i>
               </div>
