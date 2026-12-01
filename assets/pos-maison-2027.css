@@ -634,6 +634,16 @@ html[data-skin-2027="till"] #pos-maison .ksold .ksold-days button.on {
    Arabic till its rows flipped and « mar. 1 déc. 2026 » read « 2026 .mar. 1 déc » (audit 7). */
 html[data-skin-2027="till"] #pos-maison .mz-avoir { direction: ltr; unicode-bidi: isolate; }
 
+/* « −MAD » lost its minus to the far side in Arabic (audit 16, 1 Dec):
+   the label reads left to right whatever the page direction. Boutique and
+   Maison share the bargain sheet. */
+html[data-skin-2027="till"] .mz-bargain-modes [data-mz-bmode="amount"] { direction: ltr; unicode-bidi: isolate; }
+/* The sheet's close cross is a 32 px box: a 44 px target under a finger. */
+@media (pointer: coarse) {
+  html[data-skin-2027="till"] .mz-modal-x::after { content: ""; position: absolute; inset: -6px; }
+  html[data-skin-2027="till"] .mz-line-qty button::after { inset: -6px; }
+}
+
 /* ═══════════════ LA MAISON EN PLUS ═══════════════
    Ce que la boutique n'a pas, ou dessine ailleurs. */
 

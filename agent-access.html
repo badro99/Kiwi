@@ -39,7 +39,7 @@ button:disabled{opacity:.55;cursor:not-allowed}.row{display:flex;gap:10px;align-
 </section>
 <section><h2>Clés existantes</h2><div id="keys"></div></section>
 <section><h2>Actions récentes</h2><div id="audit"></div><p class="muted">Le journal n’enregistre pas les résultats de recherche ni les données personnelles retournées.</p></section>
-<p id="status" role="status" aria-live="polite"></p>
+<p id="status" role="status" aria-live="polite" data-offline="Connexion impossible pour le moment. Réessayez dans un instant."></p>
 </main><script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -66,7 +66,7 @@ button:disabled{opacity:.55;cursor:not-allowed}.row{display:flex;gap:10px;align-
   /* Audit 15 · l'écran montrait « active », « overview:read, sales:read », « sales_summary » et « offline » bruts. */
   const scopeLabel = new Map(defs), stateLabel = { active: 'active', paused: 'en pause', revoked: 'révoquée' };
   const frDate = ts => new Date(ts).toLocaleDateString('fr-FR'), frTime = ts => new Date(ts).toLocaleString('fr-FR');
-  const status = s => { $('status').textContent = /^(offline|HTTP 5\d\d|Failed to fetch)/.test(String(s)) ? 'Connexion impossible pour le moment. Réessayez dans un instant.' : s; };
+  const status = s => { $('status').textContent = /^(offline|HTTP 5\d\d|Failed to fetch)/.test(String(s)) ? $('status').dataset.offline : s; };
   $('mcpUrl').value = location.origin + '/api/agent/mcp';
   $('copyMcp').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('mcpUrl').value); status('Adresse copiée.'); }

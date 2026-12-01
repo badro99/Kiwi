@@ -218,6 +218,15 @@
       if ((dy < 0 && !open) || (dy > 0 && open)) f.bar.click();
     }, { passive: true });
 
+    /* « Encaisser · 130 MAD » on a takeaway card reopened the order on the
+       menu with the bill folded away, two more taps before paying (audit 16,
+       1 December). On a phone the tap now lands on the open bill. */
+    doc.addEventListener('click', function (event) {
+      if (!phone() || !event.target.closest || !event.target.closest('.vrap-act-pay')) return;
+      var act = doc.getElementById('rp-active');
+      if (act && !act.hidden && doc.body.dataset.mode === 'vrap' && !doc.querySelector('.modal-veil.is-open')) doc.body.classList.add('ticket-open');
+    });
+
     /* Sticky hover: iOS keeps :hover on whatever was tapped last, so a
        button stays lit after the finger has gone. On a touch-only phone the
        :hover selectors leave every stylesheet, injected ones included (the

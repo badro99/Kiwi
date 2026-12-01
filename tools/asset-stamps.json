@@ -276,12 +276,12 @@
     "sha": "833b9fcb328b1d2a"
   },
   "assets/caisse-kitchen.js": {
-    "v": "59",
-    "sha": "bd2e48e24f09bc50"
+    "v": "60",
+    "sha": "811b76a83c104a26"
   },
   "assets/caisse-lang.js": {
-    "v": "223",
-    "sha": "1628fde87e1d2c64"
+    "v": "224",
+    "sha": "7b26523068e5e471"
   },
   "assets/caisse-link.js": {
     "v": "25",
@@ -320,8 +320,8 @@
     "sha": "4f2a15f33a58a1b2"
   },
   "assets/caisse-phone.js": {
-    "v": "7",
-    "sha": "212e8ad50eeb7dd9"
+    "v": "8",
+    "sha": "ba7d5e1b25cce221"
   },
   "assets/caisse-print-recovery.js": {
     "v": "12",
@@ -1968,8 +1968,8 @@
     "sha": "2e32d228af17aab1"
   },
   "assets/pos-boutique-2027.css": {
-    "v": "34",
-    "sha": "bf845119e6a38f9c"
+    "v": "35",
+    "sha": "71f5a5c2beeff046"
   },
   "assets/pos-boutique.css": {
     "v": "475",
@@ -2256,8 +2256,8 @@
     "sha": "f72aae3a34c262db"
   },
   "assets/pos-maison-2027.css": {
-    "v": "18",
-    "sha": "76045385df771316"
+    "v": "19",
+    "sha": "cce9e322e78630b4"
   },
   "assets/pos-maison.css": {
     "v": "320",
@@ -2484,16 +2484,16 @@
     "sha": "a855894281afedca"
   },
   "assets/printer-bridge.js": {
-    "v": "111",
-    "sha": "a4cd396799747e30"
+    "v": "112",
+    "sha": "855c141a57cbbc96"
   },
   "assets/printer-health.js": {
     "v": "3",
     "sha": "331149bdbb3a9d11"
   },
   "assets/printer/pairing-lang.js": {
-    "v": "30",
-    "sha": "0d39e2d910883198"
+    "v": "31",
+    "sha": "a88b724f3f807e79"
   },
   "assets/printer/pairing-ui.js": {
     "v": "19",

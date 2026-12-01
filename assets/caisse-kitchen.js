@@ -1464,7 +1464,7 @@
       return min < 1 ? "à l'instant" : `il y a ${min} min`;
     }
     function vrapItemsLine(o) {
-      return o.items.map(i => `<bdi>${i.q}× ${kdsEsc(i.n)}</bdi>`).join(', ');   // each « 2× Thé » its own island: in Arabic the first count jumped to the line's end
+      return o.items.map(i => `<bdi>${i.q}× ${kdsEsc(i.n)}</bdi>`).join(' · ');   // each « 2× Thé » its own island: in Arabic the first count jumped to the line's end
     }
     function vrapFinancialItems(o) {
       return (o && Array.isArray(o.billItems) && o.billItems.length ? o.billItems : ((o && o.items) || [])).concat(typeof dlvFeeLines === 'function' ? dlvFeeLines(o) : []);   // + frais de livraison maison
@@ -1575,7 +1575,7 @@
         <span class="vrap-hrow-num">${ticketNo(o)}${o.delivery && typeof dlvBadge === 'function' ? dlvBadge(o) : ''}</span>
         <span class="vrap-hrow-items">${vrapItemsLine(o)}</span>
         <span class="vrap-hrow-total">${fmtMAD(o.total)}</span>
-        <span class="vrap-hrow-done"><i data-lucide="check"></i> ${ts ? 'Remise ' + kdsEsc(vrapHandoverTime(ts)) : 'Remise · heure inconnue'}</span>
+        <span class="vrap-hrow-done"><i data-lucide="check"></i> ${ts ? 'Remise à ' + kdsEsc(vrapHandoverTime(ts)) : 'Remise · heure inconnue'}</span>
       </div>`;
     }
 
