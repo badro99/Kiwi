@@ -67,6 +67,17 @@ async function mayCancelCredit(request, env, merchant) {
 /* Rend aussi le nom du responsable qui a donné son accord (vide quand la
    session elle-même en a le droit) : le registre l'inscrit comme émetteur, au
    lieu d'un « Caisse » qui ne dit pas qui a créé la dette. */
+/* L'empreinte d'un accord signé. L'accord ne lie que les 64 premiers caractères
+ * de l'identifiant de requête, et un identifiant de retour de la caisse en fait
+ * souvent plus (stableCreditIssueId) : deux retours du même ticket, même montant,
+ * pouvaient donc se partager un accord. L'empreinte est inscrite sur l'avoir
+ * émis, et un accord déjà inscrit sur un autre avoir du même ticket est refusé :
+ * un accord, un avoir (tools/avoir-approval-single-use-test.mjs). */
+async function approvalKey(token) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(token || '')));
+  return Array.from(new Uint8Array(digest).slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function issueAuthority(request, env, merchant, { approval, requestId, originalSaleId, cents }) {
   /* L'accord signé passe en premier : sur une tablette où le propriétaire est
      aussi connecté au tableau de bord, la session suffisait et le nom du
@@ -78,7 +89,7 @@ async function issueAuthority(request, env, merchant, { approval, requestId, ori
     && Number(proof.amountCents) === cents
     && proof.refundMethod === 'avoir'
     && proof.staffId && proof.staffName && employeeRoleOpensDashboard(proof.staffRole));
-  if (signed) return { ok: true, approver: clean(proof.staffName, 100), proof };
+  if (signed) return { ok: true, approver: clean(proof.staffName, 100), proof, approvalKey: await approvalKey(approval) };
   /* Une session de responsable ou de propriétaire est elle-même l'accord : elle peut lever la fenêtre de retour. */
   return { ok: await mayCancelCredit(request, env, merchant), approver: '', proof: { windowOverride: true } };
 }
@@ -249,6 +260,10 @@ export async function onRequestPost({ request, env }) {
     const authority = await issueAuthority(request, env, merchant, {
       approval: body && body.approval, requestId, originalSaleId, cents });
     if (!authority.ok) return json({ error: 'manager-required' }, 403);
+    const usedMark = authority.approvalKey ? '"approval":"' + authority.approvalKey + '"' : '';
+    if (usedMark && await env.DB.prepare(
+      `SELECT 1 FROM store_credit_events WHERE merchant = ? AND ref_id = ? AND action = 'issue' AND credit_id <> ? AND instr(detail, ?) > 0 LIMIT 1`
+    ).bind(merchant, originalSaleId, requestId, usedMark).first()) return json({ error: 'manager-required' }, 403);
     const issuer = authority.approver || actor;
     /* Fenêtre de retour du commerçant (assets/merchant-policies.js), relue ici. */
     const soldAt = await env.DB.prepare('SELECT ts FROM sales WHERE merchant = ? AND id = ?').bind(merchant, originalSaleId).first();
@@ -258,7 +273,7 @@ export async function onRequestPost({ request, env }) {
     const customerName = clean(body && body.customerName, 120) || 'Porteur du bon';
     const reason = clean(body && body.reason, 160) || 'Retour';
     const originalRef = clean(body && body.originalRef, 40);
-    const detail = JSON.stringify({ lines: Array.isArray(body && body.lines) ? body.lines.slice(0, 40) : [], resellable: body && body.resellable !== false }).slice(0, 12000);
+    const detail = JSON.stringify({ ...(authority.approvalKey ? { approval: authority.approvalKey } : {}), lines: Array.isArray(body && body.lines) ? body.lines.slice(0, 40) : [], resellable: body && body.resellable !== false }).slice(0, 12000);
     /* Un avoir « valable jusqu'au J » reste utilisable toute la journée
        commerciale J du magasin, donc jusqu'à la bascule (05:00 par défaut) du
        lendemain dans le fuseau du magasin, et non jusqu'à l'instant arbitraire
@@ -286,10 +301,11 @@ export async function onRequestPost({ request, env }) {
               ), 0) + COALESCE((SELECT SUM(MIN(c.amount_cents, i.amount_cents)) FROM store_credit_events c JOIN store_credit_events i ON i.credit_id = c.credit_id AND i.merchant = c.merchant AND i.action = 'issue' WHERE c.merchant = ? AND c.action = 'cancel' AND i.merchant = ? AND i.ref_id = ?), 0) - COALESCE((
                 SELECT SUM(COALESCE(a.amount_cents, a.amount * 100)) FROM sale_audit a
                  WHERE a.merchant = s.merchant AND a.sale_id = s.id AND a.action = 'refund'
-              ), 0)`
+              ), 0)
+              AND NOT EXISTS (SELECT 1 FROM store_credit_events u WHERE u.merchant = ? AND u.ref_id = ? AND u.action = 'issue' AND ? <> '' AND instr(u.detail, ?) > 0)`
         ).bind(requestId, merchant, code, merchant, customerId, customerId, customerName, originalSaleId, originalRef,
           cents, cents, expiresAt, reason, issuer, eventId, at, at,
-          merchant, originalSaleId, cents, merchant, originalSaleId, merchant, merchant, originalSaleId),
+          merchant, originalSaleId, cents, merchant, originalSaleId, merchant, merchant, originalSaleId, merchant, originalSaleId, usedMark, usedMark),
         env.DB.prepare(
           `INSERT OR IGNORE INTO store_credit_events
              (id, merchant, credit_id, code, action, amount_cents, balance_after_cents, ref_id, actor, detail, ts)
