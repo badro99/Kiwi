@@ -127,7 +127,7 @@
             catch (_) { const d = new Date(+s.ts || 0); time = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
             const isRefund = s.kind === 'refund' || Number(s.amount) < 0;
             const method = isRefund ? L.refund : (L.methods[String(s.method || '')] || L.sale);
-            return `<tr><td class="mono">${pageEsc(time)}</td><td><b>${pageEsc(method)}</b></td><td style="color:var(--n-600);">${pageEsc(s.label || (isRefund ? L.refund : L.sale))}</td><td class="mono right">${pageEsc(fmt(s.amount, 2))}</td><td><span class="chip ok">${pageEsc(isRefund ? L.refunded : L.status)}</span></td></tr>`;
+            return `<tr><td class="mono">${pageEsc(time)}</td><td><b data-tx-method>${pageEsc(method)}</b></td><td style="color:var(--n-600);">${pageEsc(s.label || (isRefund ? L.refund : L.sale))}</td><td class="mono right">${pageEsc(fmt(s.amount, 2))}</td><td><span class="chip ok">${pageEsc(isRefund ? L.refunded : L.status)}</span>${isRefund ? '' : window.Kiwi?.saleMethod?.button(s, 'kb') || ''}</td></tr>`;
           }).join('')}</tbody>
         </table>` : `<div data-real-empty="transactions" style="padding:48px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;">
         <div style="width:48px;height:48px;border-radius:14px;background:rgba(11,110,79,0.10);border:1px solid rgba(11,110,79,0.18);color:var(--atlas);display:grid;place-items:center;margin-bottom:16px;">

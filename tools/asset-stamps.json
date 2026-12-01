@@ -1732,8 +1732,8 @@
     "sha": "0ac8bfd5dd503b0c"
   },
   "assets/pages-pro-spa-starter.js": {
-    "v": "16",
-    "sha": "3735ac7df4d2ddb5"
+    "v": "17",
+    "sha": "af43454c1b99fca0"
   },
   "assets/pages-pro.css": {
     "v": "7",
@@ -1832,16 +1832,16 @@
     "sha": "33417555519cc2f5"
   },
   "assets/pages.js": {
-    "v": "17",
-    "sha": "cd42054bcbd11b45"
+    "v": "18",
+    "sha": "32fafac878513bce"
   },
   "assets/pages/dashboard-loader.js": {
     "v": "178",
     "sha": "e072114596f2e801"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "467",
-    "sha": "7b84583a25ea3d72"
+    "v": "468",
+    "sha": "27e9bb3598160c49"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2678,6 +2678,10 @@
   "assets/rtl-numbers.js": {
     "v": "1",
     "sha": "8abf8684b022329c"
+  },
+  "assets/sale-method-fix.js": {
+    "v": "2",
+    "sha": "bf11ff10f087fc7e"
   },
   "assets/sales-history.js": {
     "v": "20",
