@@ -279,6 +279,18 @@ await S.run('the boutique sideways: the picker’s Add in reach, the ticket a co
   assert.ok(tk.lines >= 90, `at least one line shows (${Math.round(tk.lines)} px)`);
   assert.ok(tk.pay <= 390, `Encaisser is on screen (${Math.round(tk.pay)})`);
   assert.match(tk.mask, /gradient/, 'the lines fade under the foot instead of being cut');
+
+  t.step('Vider sits in the ticket bar; the article grid starts high (audit 2026-12-01)');
+  const bar = await page.evaluate(() => ({ vider: document.querySelector('#bq-tk-reset').getBoundingClientRect().bottom, peek: document.querySelector('#bq-ticket .vx-peek').getBoundingClientRect().bottom, lines: document.querySelector('#bq-tk-lines').getBoundingClientRect().top, card: document.querySelector('.bq-card').getBoundingClientRect().top }));
+  assert.ok(bar.vider <= bar.peek && bar.lines <= bar.peek + 1, `no row of its own for Vider (bar ${Math.round(bar.peek)}, lines ${Math.round(bar.lines)})`);
+  assert.ok(bar.card < 200, `the first article starts high (${Math.round(bar.card)})`);
+
+  t.step('paying sideways: every method on one screen');
+  await page.evaluate(() => [...document.querySelectorAll('#bq-ticket button, #bq-ticket k-button')].find((b) => /^Encaisser/.test(b.textContent.trim()) && b.getBoundingClientRect().width).click());
+  await page.waitForSelector('#bq-pay-veil.is-open .bq-pay-opt', { visible: true });
+  await wait(500);
+  const pay = await page.evaluate(() => { const m = document.querySelector('#bq-pay-veil .modal'); const last = [...m.querySelectorAll('.bq-pay-opt')].pop().getBoundingClientRect(); return { sh: m.scrollHeight, ch: m.clientHeight, last: last.bottom }; });
+  assert.ok(pay.last <= 390, `the last method is on screen (${Math.round(pay.last)})`);
 });
 
 await S.run('native feel: press, pull a sheet down, flick the bill', async (t) => {

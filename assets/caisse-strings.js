@@ -203,7 +203,7 @@
     "ar": "للدفع"
   },
   "checkout.rendu.calcule.flous.comptes.une.fois": {
-    "fr": "Rendu calculé, flous comptés une fois",
+    "fr": "Rendu calculé, argent compté une fois",
     "en": "Change calculated, cash counted once",
     "ar": "حساب الباقي وعد النقد مرة واحدة"
   },

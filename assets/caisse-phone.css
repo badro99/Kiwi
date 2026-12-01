@@ -232,6 +232,30 @@
   html body :is(.bq-seg-it, .mz-seg-it, .bq-chip, .mz-chip, .bq-tk-reset, .mz-tk-reset, .bq-line-remb, .mz-line-remb) { position: relative; }
   html body :is(.bq-modal-x, .mz-modal-x, .bq-tk-reset, .mz-tk-reset)::after { content: ''; position: absolute; inset: -6px; }
   html body :is(.bq-seg-it, .mz-seg-it, .bq-chip, .mz-chip, .bq-line-remb, .mz-line-remb)::after { content: ''; position: absolute; inset: -7px 0; }
+  /* ── Boutique and Maison on a phone, audit 2026-12-01 ──────────────────
+     The ticket: « Vider » had a 48 px row of its own under the bar; it
+     sits in the bar now, beside the total. The lines scroll inside the
+     sheet, so the foot (Total, actions, Encaisser) never leaves it. */
+  html body .vx-root :is(#bq-ticket, #mz-ticket).vx-ticket { overflow: hidden; }
+  html body .vx-root :is(#bq-ticket, #mz-ticket) > * { flex: none; }
+  html body .vx-root :is(#bq-tk-lines, #mz-tk-lines) { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+  html body .vx-root.vx-ticket-open :is(#bq-ticket, #mz-ticket) > :is(.bq-tk-head, .mz-tk-head) {
+    position: absolute; top: 0; inset-inline-end: 128px; z-index: 3;
+    height: calc(var(--vx-peek-h, 60px) - var(--vx-safe-bottom, 0px)); padding: 0;
+    display: flex; align-items: center;
+  }
+  /* « Ajouter au ticket · 2 400 MAD » broke after its « · »: two lines on
+     purpose, the action then the amount. */
+  html body .vx-root :is(#bq-sheet-add, #mz-sheet-add) > [class$="-add-l"] { font-size: 0; line-height: 1.2; }
+  html body .vx-root :is(#bq-sheet-add-t, #mz-sheet-add-t) { display: block; font-size: 16px; }
+  html body .vx-root :is(#bq-sheet-cta, #mz-sheet-cta) { display: block; font-size: 14px; opacity: .85; }
+  /* Small controls keep their look and get a 44 hit area: a ticket line's
+     − and +, the split chips of the payment. */
+  html body .vx-root :is(.bq-line-right, .mz-line-right) button,
+  html body .vx-root :is(.bq-split-c, .mz-split-c) { position: relative; }
+  html body .vx-root :is(.bq-line-right, .mz-line-right) button::after { content: ''; position: absolute; inset: -6px; }
+  html body .vx-root :is(.bq-split-c, .mz-split-c)::after { content: ''; position: absolute; inset: -7px 0; }
+
   /* Quantité beside Remise gave each 152px: one under the other. */
   :is(#pos-boutique .bq-row-2, #pos-maison .mz-row-2) { flex-direction: column; gap: 0; }
   /* pos-mobile clears the menu button by pushing the whole header 68px in,
@@ -321,6 +345,22 @@ html[data-skin-2027] :is(#bq-tk-lines, #mz-tk-lines)[id] {
      only !important outranks an inline style. */
   html body :is(#pos-boutique, #pos-maison) :is(#bq-kit-tkacts, #mz-kit-tkacts)[id] > * { grid-column: auto !important; min-width: 0; }
   html body .vx-root .vx-main { padding-bottom: calc(52px + 12px); }
+  /* Vente sideways: title, search, chips and a section head took 277 of
+     the 390 before the first article. The title goes (the menu button
+     names the view), the search clears the menu button, the chips tighten. */
+  html body :is(#pos-boutique, #pos-maison) :is(.bq-sell, .mz-sell) > :is(.bq-head, .mz-head) { display: none; }
+  html body :is(#pos-boutique, #pos-maison) :is(.bq-sell-scan, .mz-sell-scan) { margin-block: 6px 4px; margin-inline-start: 68px; padding-block: 4px; }
+  html body :is(#pos-boutique, #pos-maison) :is(.bq-cats, .mz-cats) { padding-block: 4px 6px; }
+  /* Every view's head sideways: its subtitle goes, so the search joins
+     the title's row (Échanges & avoirs took 147 before its first sale). */
+  html body .vx-root :is(.bq-head-sub, .mz-head-sub) { display: none; }
+  /* Paying sideways: seven methods of 77 in 376. Three columns of names,
+     the subtitles and the repeated amount go (the total is above). */
+  html body .vx-root .modal:is(.bq-pay, .mz-pay) :is(.bq-pay-opts, .mz-pay-opts) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  html body .vx-root .modal:is(.bq-pay, .mz-pay) :is(.bq-pay-opt, .mz-pay-opt) { min-height: 52px; padding: 6px 10px; }
+  html body .vx-root .modal:is(.bq-pay, .mz-pay) :is(.bq-pay-opt, .mz-pay-opt) .l > span,
+  html body .vx-root .modal:is(.bq-pay, .mz-pay) :is(.bq-pay-opt, .mz-pay-opt) .amt { display: none; }
+  html body .vx-root .modal:is(.bq-pay, .mz-pay) .modal-amount { font-size: 36px; padding-block: 0 8px; }
   /* The opening screen centred 518 of logo, greeting, clock and button in
      390: the logo sat above the screen's top edge. Tighter, it fits; if it
      still does not, it starts at the top and scrolls. */
