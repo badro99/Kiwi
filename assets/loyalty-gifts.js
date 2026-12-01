@@ -100,7 +100,7 @@
     info: 'M440-280h80v-240h-80v240Zm40-320q17 0 28.5-11.5T520-640q0-17-11.5-28.5T480-680q-17 0-28.5 11.5T440-640q0 17 11.5 28.5T480-600Zm0 520q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z',
   };
   var KIND_ICON = { item: 'redeem', category: 'restaurant', discount: 'payments' };
-  function svg(name, cls) { return '<svg class="' + (cls || '') + '" viewBox="0 -960 960 960" aria-hidden="true"><path d="' + ICON[name] + '"/></svg>'; }
+  function icon(name, cls) { return '<svg class="' + (cls || '') + '" viewBox="0 -960 960 960" aria-hidden="true"><path d="' + ICON[name] + '"/></svg>'; }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function fill(t, k, v) { return String(t).replace('{' + k + '}', v); }
 
@@ -208,25 +208,25 @@
           shown.forEach(function (g) {
             var items = g.items.filter(function (it) { return !q || it.name.toLowerCase().indexOf(q) !== -1; });
             if (!items.length) return;
-            if (!q && chip && g.name) list += '<button type="button" class="lg-opt any" data-gift-cat="' + esc(g.id) + '"><span class="lg-ic">' + svg('restaurant') + '</span>' + esc(fill(T.anyRow, 'c', g.name)) + '<span class="p">' + esc(fill(T.items, 'n', g.items.length)) + '</span></button>';
-            items.forEach(function (it) { list += '<button type="button" class="lg-opt" data-gift-item="' + esc(g.id) + '|' + esc(it.id) + '|' + esc(it.name) + '"><span class="lg-ic">' + svg('redeem') + '</span>' + esc(it.name) + (it.price ? '<span class="p">' + esc(it.price) + ' MAD</span>' : '') + '</button>'; });
+            if (!q && chip && g.name) list += '<button type="button" class="lg-opt any" data-gift-cat="' + esc(g.id) + '"><span class="lg-ic">' + icon('restaurant') + '</span>' + esc(fill(T.anyRow, 'c', g.name)) + '<span class="p">' + esc(fill(T.items, 'n', g.items.length)) + '</span></button>';
+            items.forEach(function (it) { list += '<button type="button" class="lg-opt" data-gift-item="' + esc(g.id) + '|' + esc(it.id) + '|' + esc(it.name) + '"><span class="lg-ic">' + icon('redeem') + '</span>' + esc(it.name) + (it.price ? '<span class="p">' + esc(it.price) + ' MAD</span>' : '') + '</button>'; });
           });
         }
         menu = '<div class="lg-menu" role="dialog" aria-label="' + esc(T.pick) + '">' +
-          (groups.length ? '<label class="lg-search">' + svg('search') + '<input type="search" data-gift-q aria-label="' + esc(T.search) + '" placeholder="' + esc(T.search) + '" value="' + esc(query) + '"></label>' +
+          (groups.length ? '<label class="lg-search">' + icon('search') + '<input type="search" data-gift-q aria-label="' + esc(T.search) + '" placeholder="' + esc(T.search) + '" value="' + esc(query) + '"></label>' +
             '<div class="lg-chips" data-lens-demo><button type="button" class="lg-chip' + (chip ? '' : ' on') + '" data-lens-item data-gift-chip="">' + esc(T.all) + '</button>' +
             groups.filter(function (g) { return g.name; }).map(function (g) { return '<button type="button" class="lg-chip' + (chip === g.id ? ' on' : '') + '" data-lens-item data-gift-chip="' + esc(g.id) + '">' + esc(g.name) + '</button>'; }).join('') + '</div>' : '') +
           '<div class="lg-list">' + list + '</div>' +
           '<div class="lg-disc">' + (discOpen
             ? '<div class="lg-discf"><input type="number" min="1" inputmode="decimal" data-gift-dv aria-label="' + esc(T.discount) + '" value="' + esc(s.kind === 'discount' ? s.value : 10) + '"><div class="lg-unit" data-lens-demo><button type="button" data-lens-item data-gift-unit="%" class="' + (discUnit === '%' ? 'on' : '') + '">%</button><button type="button" data-lens-item data-gift-unit="MAD" class="' + (discUnit === 'MAD' ? 'on' : '') + '">MAD</button></div><button type="button" class="lg-go" data-gift-disc-ok>' + esc(T.ok) + '</button></div>'
-            : '<button type="button" data-gift-disc>' + svg('payments') + esc(T.discount) + '</button>') + '</div></div>';
+            : '<button type="button" data-gift-disc>' + icon('payments') + esc(T.discount) + '</button>') + '</div></div>';
       }
       var named = s.label || '';
       return '<div class="lg-row" data-gift-row="' + i + '">' +
         '<label class="lg-at">' + esc(T.before) + ' <input class="lg-num" type="number" min="1" max="999" inputmode="numeric" data-gift-at aria-label="' + esc(T.before + ' ' + T.after) + '" value="' + esc(s.at) + '"> ' + esc(T.after) + '</label>' +
-        '<button type="button" class="lg-pick" data-gift-pick aria-expanded="' + (open === i) + '"><span class="lg-ic">' + svg(KIND_ICON[s.kind] || 'redeem') + '</span><span class="lg-t">' +
-          (named ? '<b>' + esc(named) + '</b>' : '<b class="lg-ph">' + esc(T.pick) + '</b>') + '<small>' + esc(named ? subOf(s) : '') + '</small></span>' + svg('expand') + '</button>' +
-        '<button type="button" class="lg-del" data-gift-del aria-label="' + esc(T.del) + '"' + (steps.length < 2 ? ' hidden' : '') + '>' + svg('del') + '</button>' + menu + '</div>';
+        '<button type="button" class="lg-pick" data-gift-pick aria-expanded="' + (open === i) + '"><span class="lg-ic">' + icon(KIND_ICON[s.kind] || 'redeem') + '</span><span class="lg-t">' +
+          (named ? '<b>' + esc(named) + '</b>' : '<b class="lg-ph">' + esc(T.pick) + '</b>') + '<small>' + esc(named ? subOf(s) : '') + '</small></span>' + icon('expand') + '</button>' +
+        '<button type="button" class="lg-del" data-gift-del aria-label="' + esc(T.del) + '"' + (steps.length < 2 ? ' hidden' : '') + '>' + icon('del') + '</button>' + menu + '</div>';
     }
     function sorted() { return steps.slice().sort(function (a, b) { return a.at - b.at; }); }
     function cardHtml() {
@@ -236,7 +236,7 @@
       if (cycle <= 20) {
         for (var n = 1; n <= cycle; n++) {
           var g = list.filter(function (s) { return s.at === n; })[0];
-          dots += g ? '<i class="lg-dot g" title="' + esc(g.label) + '">' + svg(KIND_ICON[g.kind] || 'redeem') + '</i>' : '<i class="lg-dot">' + n + '</i>';
+          dots += g ? '<i class="lg-dot g" title="' + esc(g.label) + '">' + icon(KIND_ICON[g.kind] || 'redeem') + '</i>' : '<i class="lg-dot">' + n + '</i>';
         }
       }
       var say = list.map(function (s) { return '<b>' + esc(fill(T.at, 'n', s.at)) + ', ' + esc(s.label) + '</b>'; }).join(' · ');
@@ -246,8 +246,8 @@
     }
     function paint(focusSel) {
       el.innerHTML = '<div class="lg">' + steps.map(rowHtml).join('') +
-        '<button type="button" class="lg-add" data-gift-add' + (steps.length >= MAX_STEPS ? ' disabled' : '') + '>' + svg('add') + esc(T.add) + '</button>' +
-        cardHtml() + '<p class="lg-note">' + svg('info') + '<span>' + esc(T.wait) + '</span></p></div>';
+        '<button type="button" class="lg-add" data-gift-add' + (steps.length >= MAX_STEPS ? ' disabled' : '') + '>' + icon('add') + esc(T.add) + '</button>' +
+        cardHtml() + '<p class="lg-note">' + icon('info') + '<span>' + esc(T.wait) + '</span></p></div>';
       if (focusSel) { var f = el.querySelector(focusSel); if (f) { f.focus(); try { var v = f.value; f.value = ''; f.value = v; } catch (_) {} } }
       try { if (window.KiwiLens && window.KiwiLens.rescan) window.KiwiLens.rescan(); } catch (_) {}
       try { el.dispatchEvent(new CustomEvent('kiwi:gifts-change', { bubbles: true })); } catch (_) {}

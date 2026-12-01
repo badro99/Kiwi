@@ -191,6 +191,8 @@ try {
       remoteLine: (l) => l, srvMethod: (m) => [m], remoteMoney: () => ({}), persistDay() {}, root: null, state: {}, renderEchanges() {}, renderBadges() {}, icons() {},
       clById: (id) => book[id] || null });
     vm.runInContext(split.declaration(fs.readFileSync(new URL('../assets/pos-boutique/z-split.js', import.meta.url), 'utf8'), 'zRowKind'), ctx);
+    // « Corriger le paiement » relit les moyens du serveur dans la même boucle (841facb64) : le vrai module, sans son `export`.
+    vm.runInContext(fs.readFileSync(new URL('../assets/pos-boutique/method-fix.js', import.meta.url), 'utf8').replace(/^export /gm, ''), ctx);
     vm.runInContext(pick('retDayKey', 'retShiftDay', 'syncReturnSales', 'saleClient') + ';this.sync=syncReturnSales;this.saleClient=saleClient;', ctx);
     await ctx.sync();
     const withClient = SALES.find((s) => s.id === 'T-100'), without = SALES.find((s) => s.id === 'T-101');

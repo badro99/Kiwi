@@ -450,6 +450,18 @@
     {
       "before": "\n  function rerenderTabBody() {\n    const body = document.querySelector('.st-tab-body');",
       "after": "\n  function rerenderTabBody() { if (!stPass) return inPass(rerenderTabBody);\n    const body = document.querySelector('.st-tab-body');"
+    },
+    {
+      "before": "\n    // Unlocked but real → the demo forecast (chart, shortfalls, seasonality) is\n    // all Café Atlas data; show an honest empty state instead.",
+      "after": "\n    // Unlocked and real: the forecast computed from the store's own journal."
+    },
+    {
+      "before": "    if (stShowReal()) {\n      const c = ({\n        /* No forecast is built for a real store yet. The old copy promised that\n           « Kiwi AI anticipe vos ruptures » as soon as there was history. */\n        fr: { h: 'Pas encore de prévisions', p: 'Kiwi ne calcule pas encore de prévisions de stock. Les alertes de stock bas, elles, fonctionnent déjà : elles sont sur la vue d’ensemble, calculées sur vos niveaux de réappro.' },\n        en: { h: 'No forecasts yet', p: 'Kiwi does not compute stock forecasts yet. Low-stock alerts already work: they are on the overview, based on your reorder levels.' },\n        ar: { h: 'لا توجد توقعات بعد', p: 'لا يحسب Kiwi توقعات المخزون بعد. تنبيهات انخفاض المخزون تعمل بالفعل: تجدها في النظرة العامة، محسوبة على مستويات إعادة الطلب.' },\n      })[(window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr'] || { h: 'Your forecasts will show here', p: '' };\n      return `<div class=\"st-section\"><div style=\"padding:44px 24px;text-align:center;max-width:520px;margin:0 auto;\">\n        <div style=\"font-size:16px;font-weight:640;letter-spacing:-.01em;margin-bottom:8px;\">${c.h}</div>\n        <div style=\"font-size:13.5px;color:var(--n-500);line-height:1.6;\">${c.p}</div></div></div>`;",
+      "after": "    if (stShowReal()) {\n      if (stockParts.forecast) return stockParts.forecast.renderReal();\n      loadStockParts().then(() => rerenderTabBody(), () => {});\n      return '<div class=\"st-section\"></div>';"
+    },
+    {
+      "before": "    'assets/stock/suppliers.js?v=7',",
+      "after": "    'assets/stock/suppliers.js?v=7',\n    'assets/stock/forecast.js?v=2',"
     }
   ],
   "legacyBoundaries": {

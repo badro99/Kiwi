@@ -1,5 +1,5 @@
 {
-  "sha256": "e49e7c8a6eaea6fef1fb649ff6cefa128f27fd4bb937d61ef9b300bba18a0d0f",
+  "sha256": "fe90311801dc585f243512ff25538ed9b0ea558e32eaf3c076ed968cfdea8feb",
   "parts": [
     {
       "file": "assets/invoicing/transport.js",
@@ -129,7 +129,10 @@
         "today",
         "venueId"
       ],
-      "windowReads": ["navigator", "crypto"]
+      "windowReads": [
+        "navigator",
+        "crypto"
+      ]
     },
     {
       "file": "assets/invoicing/composer.js",
@@ -146,8 +149,8 @@
         },
         {
           "name": "vatOptions",
-          "start": 83215,
-          "end": 83512,
+          "start": 82946,
+          "end": 83243,
           "deps": [
             "T",
             "VAT_RATES",
@@ -159,8 +162,8 @@
         },
         {
           "name": "lineRowHtml",
-          "start": 83515,
-          "end": 84577,
+          "start": 83246,
+          "end": 84308,
           "deps": [
             "ICON",
             "T",
@@ -174,8 +177,8 @@
         },
         {
           "name": "blankLine",
-          "start": 84580,
-          "end": 84672,
+          "start": 84311,
+          "end": 84403,
           "deps": [
             "DEFAULT_VAT"
           ],
@@ -185,8 +188,8 @@
         },
         {
           "name": "F",
-          "start": 84675,
-          "end": 84745,
+          "start": 84406,
+          "end": 84476,
           "deps": [
             "overlay"
           ],
@@ -196,8 +199,8 @@
         },
         {
           "name": "fv",
-          "start": 84748,
-          "end": 84805,
+          "start": 84479,
+          "end": 84536,
           "deps": [
             "F"
           ],
@@ -207,8 +210,8 @@
         },
         {
           "name": "readLines",
-          "start": 84808,
-          "end": 85183,
+          "start": 84539,
+          "end": 84914,
           "deps": [
             "overlay"
           ],
@@ -218,8 +221,8 @@
         },
         {
           "name": "apiLines",
-          "start": 85186,
-          "end": 85408,
+          "start": 84917,
+          "end": 85139,
           "deps": [
             "num",
             "toCents"
@@ -230,8 +233,8 @@
         },
         {
           "name": "paintLines",
-          "start": 85411,
-          "end": 85532,
+          "start": 85142,
+          "end": 85263,
           "deps": [
             "lineRowHtml",
             "overlay"
@@ -242,8 +245,8 @@
         },
         {
           "name": "termsOptions",
-          "start": 85535,
-          "end": 85836,
+          "start": 85266,
+          "end": 85567,
           "deps": [
             "T",
             "TERMS_CHOICES",
@@ -255,8 +258,8 @@
         },
         {
           "name": "formState",
-          "start": 85930,
-          "end": 87081,
+          "start": 85661,
+          "end": 86812,
           "deps": [
             "TERMS_CHOICES",
             "blankLine",
@@ -270,8 +273,8 @@
         },
         {
           "name": "draftKey",
-          "start": 87084,
-          "end": 87189,
+          "start": 86815,
+          "end": 86920,
           "deps": [
             "cmp",
             "venueId"
@@ -282,8 +285,8 @@
         },
         {
           "name": "composerPayload",
-          "start": 94157,
-          "end": 95041,
+          "start": 93888,
+          "end": 94772,
           "deps": [
             "apiLines",
             "cmp",
@@ -299,8 +302,8 @@
         },
         {
           "name": "formSnapshot",
-          "start": 95044,
-          "end": 95414,
+          "start": 94775,
+          "end": 95145,
           "deps": [
             "cmp",
             "fv",
@@ -312,8 +315,8 @@
         },
         {
           "name": "checkIce",
-          "start": 95868,
-          "end": 96378,
+          "start": 95599,
+          "end": 96109,
           "deps": [
             "F",
             "T",
@@ -327,8 +330,8 @@
         },
         {
           "name": "updateComposer",
-          "start": 96381,
-          "end": 97718,
+          "start": 96112,
+          "end": 97449,
           "deps": [
             "F",
             "T",
@@ -353,8 +356,8 @@
         },
         {
           "name": "validateComposer",
-          "start": 97722,
-          "end": 98218,
+          "start": 97453,
+          "end": 97949,
           "deps": [
             "F",
             "T",
@@ -369,8 +372,8 @@
         {
           "name": "renderComposerForm",
           "fragment": true,
-          "start": 88319,
-          "end": 93924,
+          "start": 88050,
+          "end": 93655,
           "deps": [
             "overlay",
             "cmp",
@@ -473,7 +476,7 @@
         {
           "name": "paintNotices",
           "start": 71503,
-          "end": 74500,
+          "end": 74231,
           "deps": [
             "T",
             "authBlocked",
@@ -489,8 +492,8 @@
         },
         {
           "name": "tabsHtml",
-          "start": 74503,
-          "end": 74868,
+          "start": 74234,
+          "end": 74599,
           "deps": [
             "T",
             "esc",
@@ -502,8 +505,8 @@
         },
         {
           "name": "newLabel",
-          "start": 74871,
-          "end": 74950,
+          "start": 74602,
+          "end": 74681,
           "deps": [
             "T",
             "tab"
@@ -514,8 +517,8 @@
         },
         {
           "name": "visibleRows",
-          "start": 74954,
-          "end": 75860,
+          "start": 74685,
+          "end": 75591,
           "deps": [
             "filter",
             "getSaleInvoices",
@@ -529,8 +532,8 @@
         },
         {
           "name": "paintRegister",
-          "start": 75863,
-          "end": 79921,
+          "start": 75594,
+          "end": 79652,
           "deps": [
             "ICON",
             "NO_OF",
@@ -556,8 +559,8 @@
         },
         {
           "name": "paintAll",
-          "start": 80751,
-          "end": 80869,
+          "start": 80482,
+          "end": 80600,
           "deps": [
             "currentView",
             "overlay",
@@ -571,8 +574,8 @@
         },
         {
           "name": "renderList",
-          "start": 80873,
-          "end": 82106,
+          "start": 80604,
+          "end": 81837,
           "deps": [
             "ICON",
             "T",
@@ -591,8 +594,8 @@
         },
         {
           "name": "csvCell",
-          "start": 129109,
-          "end": 129467,
+          "start": 128840,
+          "end": 129198,
           "deps": [],
           "offset": 14143,
           "replacement": "function csvCell(...args) { return historyModule.csvCell({}, this, args); }",
@@ -600,8 +603,8 @@
         },
         {
           "name": "exportCsv",
-          "start": 129470,
-          "end": 133291,
+          "start": 129201,
+          "end": 133022,
           "deps": [
             "NO_OF",
             "T",
@@ -628,8 +631,8 @@
       "entries": [
         {
           "name": "termsText",
-          "start": 118359,
-          "end": 118828,
+          "start": 118090,
+          "end": 118559,
           "deps": [
             "T",
             "tpl"
@@ -640,8 +643,8 @@
         },
         {
           "name": "printable",
-          "start": 118831,
-          "end": 127890,
+          "start": 118562,
+          "end": 127621,
           "deps": [
             "T",
             "businessName",
@@ -662,8 +665,8 @@
         },
         {
           "name": "printDocument",
-          "start": 127911,
-          "end": 128861,
+          "start": 127642,
+          "end": 128592,
           "deps": [
             "T",
             "detail",
@@ -707,7 +710,7 @@
     }
   ],
   "scriptsBefore": {
-    "dashboard.html": 123,
+    "dashboard.html": 122,
     "kiwi-caisse.html": 89,
     "kiwi-serveur.html": 27,
     "booking.html": 5

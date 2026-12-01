@@ -407,7 +407,7 @@ html[data-k-tabs] .kds-body { padding-bottom: calc(18px + var(--k-tab-zone)); }
   /* …and the dishes get the room: the bill bar is one line, and the
      takeaway title shares its line with the counts instead of stacking
      above them. The menu showed one row of tiles in 149 px (2026-10-25). */
-  html[data-k-tabs] { --k-peek-h: 48px; }
+  html[data-k-tabs] { --k-peek-h: 52px; }   /* 52: the bill bar beside the tab capsule, assets/caisse-phone.css (2026-11-30) */
   html[data-k-tabs] .rp-peek { padding-block: 8px; }
   html[data-k-till] .main-head[data-mode-section="vrap"] { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12px; }
   html[data-k-till] .main-head[data-mode-section="vrap"] .main-title { min-height: 36px; }

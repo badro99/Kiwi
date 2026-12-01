@@ -79,7 +79,7 @@ console.log('✓ invoicing split: unchanged declarations, declared boundaries, l
 // Bare global names cannot evade the window-property boundary either.
 const program = ts.createProgram(map.parts.map(p=>p.file),{allowJs:true,noLib:true});
 const checker = program.getTypeChecker();
-const browserNames = new Set(['Error','window','document','Date','Math','Number','String','Boolean','Object','Array','JSON','Set','Map','Intl','Promise','URL','URLSearchParams','Blob','fetch','AbortController','setTimeout','clearTimeout','isFinite','undefined']);
+const browserNames = new Set(['Error','window','document','Date','Math','Number','String','Boolean','Object','Array','JSON','Set','Map','Intl','Promise','URL','URLSearchParams','Blob','fetch','AbortController','setTimeout','clearTimeout','requestAnimationFrame','isFinite','undefined']);
 for(const part of map.parts) {
   const tree = program.getSourceFile(part.file);
   function visit(n) {

@@ -159,7 +159,7 @@ tr.pay td.lb { padding-left:16px; }
 
   function print(html, title) {
     const frame = document.createElement('iframe');
-    frame.title = title || 'Impression';
+    frame.title = title;   // un cadre hors écran ; l'appelant le nomme (« Facture proforma », document en français)
     frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:820px;height:1160px;border:0';
     frame.srcdoc = html;
     frame.onload = () => {

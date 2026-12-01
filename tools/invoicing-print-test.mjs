@@ -164,9 +164,12 @@ ok('le lien du bandeau ouvre la fiche de l’établissement', /case 'set-ice': r
 console.log('■ Textes');
 const keys = JSON.parse(vm.runInContext('JSON.stringify({fr:Object.keys(COPY.fr),en:Object.keys(COPY.en),ar:Object.keys(COPY.ar)})', ctx));
 const missing = (from, to) => from.filter((k) => !to.includes(k));
+/* Une forme du pluriel (history.js › plural : clé + 1, 2, 11 ou 100) n'existe que dans la langue qui la demande
+   (l'arabe a le duel et l'accord de 11 à 99) ; sa clé de base, elle, existe partout. */
+const extra = (from, to) => missing(from, to).filter((k) => { const m = /^(.+?)(?:1|2|11|100)$/.exec(k); return !(m && to.includes(m[1])); });
 ok('chaque texte existe en français, en anglais et en arabe',
-  !missing(keys.fr, keys.en).length && !missing(keys.fr, keys.ar).length && !missing(keys.en, keys.fr).length && !missing(keys.ar, keys.fr).length,
-  `manque en EN : ${missing(keys.fr, keys.en)} · manque en AR : ${missing(keys.fr, keys.ar)} · en trop : ${missing(keys.en, keys.fr)} ${missing(keys.ar, keys.fr)}`);
+  !extra(keys.fr, keys.en).length && !extra(keys.fr, keys.ar).length && !extra(keys.en, keys.fr).length && !extra(keys.ar, keys.fr).length,
+  `manque en EN : ${extra(keys.fr, keys.en)} · manque en AR : ${extra(keys.fr, keys.ar)} · en trop : ${extra(keys.en, keys.fr)} ${extra(keys.ar, keys.fr)}`);
 const all = vm.runInContext('JSON.stringify(COPY)', ctx);
 ok('aucun tiret cadratin dans les textes visibles', !/\u2014/.test(all));
 ok('aucun texte vide', !Object.values(JSON.parse(all)).some((dict) => Object.values(dict).some((v) => !String(v).trim())));

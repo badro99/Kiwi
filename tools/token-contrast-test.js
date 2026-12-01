@@ -358,6 +358,8 @@ runAll();
       const p = path.join(dir, e.name);
       if (e.isDirectory()) {
         if (SKIP.has(e.name) || depth > 4) continue;
+        /* app/www : la copie de assets/ que la construction iOS régénère (ignorée par git) ; le vrai fichier est jugé ici. */
+        if (path.relative(ROOT, p) === path.join('app', 'www')) continue;
         if (!['', 'assets', 'app', 'tools', 'functions', 'bridge'].includes(path.relative(ROOT, dir).split(path.sep)[0]) && dir !== ROOT) continue;
         walk(p, depth + 1);
       } else if (/\.(?:css|html|js|mjs)$/.test(e.name) && !/ \d+\.[a-z]+$/i.test(e.name)) {

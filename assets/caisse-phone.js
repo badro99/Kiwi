@@ -369,7 +369,7 @@
         card.type = 'button';
         card.className = 'kq-table is-' + st[0];
         card.setAttribute('data-for', t.dataset.table);
-        card.setAttribute('aria-label', aria || (tr('Table') + ' ' + t.dataset.table));
+        card.setAttribute('aria-label', aria ? tr(aria) : tr('Table') + ' ' + t.dataset.table);   // l'étiquette de la table du plan, déjà dans la langue de la caisse : tr la laisse telle quelle
         var num = doc.createElement('span'); num.className = 'kq-table-num'; num.textContent = t.dataset.table;
         var stx = doc.createElement('span'); stx.className = 'kq-table-st'; stx.textContent = tr(st[1]);
         var meta = doc.createElement('span'); meta.className = 'kq-table-meta';
