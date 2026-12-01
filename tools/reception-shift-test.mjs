@@ -137,4 +137,15 @@ eq((await postAs({ open: null, log: [] }, rev)).status, 409, 'nor deleted');
 eq((await postAs({ open: null, log: 'x' }, rev)).status, 400, 'a malformed log is refused');
 eq((await get('riad-guard')).body.data.log[0].gapCents, -40000, 'the stored handover is unchanged');
 
+/* 5 · recomptage impossible : la clôture n'est pas enregistrée avec les chiffres de l'appareil */
+r = await postAs(RS.openShift(srv, { by: 'Salma', floatCents: 20000, at: Date.now() }), rev);
+rev = r.body.rev; srv = r.body.data;
+const realPrepare = env.DB.prepare;
+env.DB.prepare = (q) => { if (/FROM sales/.test(q)) throw new Error('D1 down'); return realPrepare.call(env.DB, q); };
+r = await postAs(RS.closeShift(srv, { by: 'Salma', countedCents: 20000, note: '', at: Date.now(), totals: { cashCents: 0, cardCents: 0, otherCents: 0, count: 0 } }), rev);
+env.DB.prepare = realPrepare;
+eq([r.status, r.body.error], [503, 'shift-totals-unavailable'], 'when the sales cannot be recounted, the close is refused for a retry, never saved from the device’s figures');
+const after = (await get('riad-guard')).body;
+eq([after.rev, after.data.open && after.data.open.by, after.data.log.length], [rev, 'Salma', 1], 'the shift stays open and the log is unchanged');
+
 console.log(`✓ reception shift handover · ${checks} checks`);

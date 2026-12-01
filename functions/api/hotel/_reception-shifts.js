@@ -11,7 +11,9 @@
  *     l'hôtel (canal « hotel », ventes non annulées) entre l'ouverture et la
  *     clôture. Du client, il ne garde que qui clôture, les espèces comptées et la note ;
  *   · un poste ouvert ne se réécrit pas en cours de route (fond, heure, nom) ;
- *   · une ouverture ne peut pas être datée dans le futur ni loin dans le passé.
+ *   · une ouverture ne peut pas être datée dans le futur ni loin dans le passé ;
+ *   · si les ventes ne peuvent pas être recomptées, la clôture répond 503 et rien
+ *     n'est enregistré (jamais à partir des chiffres de l'appareil).
  * Réponse : { ok:true, value } ou { ok:false, status, error } (409 = l'appareil
  * n'a pas l'état du serveur, il reçoit la copie serveur). */
 export const SHIFT_KEEP = 60;
@@ -66,20 +68,16 @@ export async function guardReceptionShifts(env, merchant, current, next, now) {
     if (next.open) return { ok: false, status: 400, error: 'bad-shift' };
     const openedAt = Math.round(Number(open.openedAt)) || now;
     const floatCents = cents(open.floatCents);
-    let totals, checked = true;
+    /* Le recomptage est la garantie : s'il échoue, rien n'est enregistré à partir des
+     * chiffres de l'appareil. L'appareil garde sa saisie et propose de réessayer. */
+    let totals;
     try { totals = await hotelTakings(env, merchant, openedAt, now); }
-    catch (_) {
-      /* Base injoignable : la clôture ne bloque jamais. Les chiffres de l'appareil
-       * sont gardés, marqués comme non vérifiés. */
-      totals = { cashCents: cents(appended.cashCents), cardCents: cents(appended.cardCents), otherCents: cents(appended.otherCents), count: cents(appended.count) };
-      checked = false;
-    }
+    catch (_) { return { ok: false, status: 503, error: 'shift-totals-unavailable' }; }
     const expected = floatCents + totals.cashCents, counted = cents(appended.countedCents);
     const by = str(open.by, 80) || 'Réception';
     const record = { id: open.id, by, closedBy: str(appended.closedBy, 80) || by, openedAt, closedAt: now, floatCents,
       cashCents: totals.cashCents, cardCents: totals.cardCents, otherCents: totals.otherCents, count: totals.count,
-      expectedCents: expected, countedCents: counted, gapCents: counted - expected, note: str(appended.note, 500),
-      ...(checked ? {} : { unchecked: true }) };
+      expectedCents: expected, countedCents: counted, gapCents: counted - expected, note: str(appended.note, 500) };
     return { ok: true, value: { open: null, log: [record].concat(rest) } };
   }
 
