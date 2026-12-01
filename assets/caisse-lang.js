@@ -2591,7 +2591,7 @@
       "n'importe quel code manager": ['any manager code', 'أي رمز مسؤول'],
       'Autorisation manager': ['Manager approval', 'موافقة المسؤول'],
       'Ouvrir le tiroir sans vente': ['Open the drawer without a sale', 'فتح الدرج دون بيع'],
-      'Effacer': ['Clear', 'مسح'], 'Bonjour,': ['Hello,', 'مرحباً،'], "CODE D'ACCÈS · 4 CHIFFRES": ['ACCESS CODE · 4 DIGITS', 'رمز الدخول · 4 أرقام'], 'CODE PERSONNEL · 4 CHIFFRES': ['PERSONAL CODE · 4 DIGITS', 'الرمز الشخصي · 4 أرقام'], "Code d'accès": ['Access code', 'رمز الدخول'], 'Changer de compte': ['Switch account', 'تبديل الحساب'], 'Se déconnecter et changer de compte': ['Sign out and switch account', 'تسجيل الخروج وتبديل الحساب'], '0001 cuisine': ['0001 kitchen', '0001 المطبخ'], '0000–0016 métiers, toucher ici pour la liste': ['0000–0016 trades, tap here for the list', '0000–0016 المهن، المس هنا لعرض القائمة'], 'autre = caissier': ['any other = cashier', 'رمز آخر = أمين الصندوق'], 'Codes de la démo, un métier par code': ['Demo codes, one trade per code', 'رموز العرض التجريبي، مهنة لكل رمز'],
+      'Effacer': ['Clear', 'مسح'], 'Bonjour,': ['Hello,', 'مرحباً،'], "CODE D'ACCÈS · 4 CHIFFRES": ['ACCESS CODE · 4 DIGITS', 'رمز الدخول · 4 أرقام'], 'CODE PERSONNEL · 4 CHIFFRES': ['PERSONAL CODE · 4 DIGITS', 'الرمز الشخصي · 4 أرقام'], "Code d'accès": ['Access code', 'رمز الدخول'], 'Changer de compte': ['Switch account', 'تبديل الحساب'], 'Se déconnecter et changer de compte': ['Sign out and switch account', 'تسجيل الخروج وتبديل الحساب'], '0001 cuisine': ['0001 kitchen', '0001 المطبخ'], '0000–0016 métiers, toucher ici pour la liste': ['0000–0016 trades, tap here for the list', '0000–0016 المهن، المس هنا لعرض القائمة'], 'autre = caissier': ['any other = cashier', 'رمز آخر = أمين الصندوق'], 'Codes de la démo, un métier par code': ['Demo codes, one trade per code', 'رموز العرض التجريبي، مهنة لكل رمز'], 'Rapport du jour': ['Daily report', 'تقرير اليوم'], '· ce service': ['· this shift', '· هذه الوردية'], 'Résumé': ['Summary', 'الملخص'], 'Ventes par article': ['Sales by item', 'المبيعات حسب الصنف'], 'Journal': ['Log', 'السجل'], '· transactions': ['· entries', '· المعاملات'], 'Offerte': ['Free', 'مجانية'], 'Réimprimer le dernier ticket': ['Reprint last receipt', 'أعد طباعة آخر تذكرة'], 'pourboire {n} MAD': ['tip {n} MAD', 'بقشيش {n} MAD'], '{n} MAD encaissés': ['{n} MAD collected', '{n} MAD محصّلة'], 'Net après remboursements': ['Net after refunds', 'الصافي بعد الاسترجاعات'], 'Ventes avant remboursements': ['Sales before refunds', 'المبيعات قبل الاسترجاعات'], 'Moyens de paiement · net': ['Payment methods · net', 'طرق الدفع · الصافي'], 'Le rythme du service': ['Shift pace', 'وتيرة الوردية'], 'Pic {n}h': ['Peak {n}h', 'الذروة {n}h'], 'Ajustements': ['Adjustments', 'التعديلات'], 'Ventes brutes': ['Gross sales', 'المبيعات الإجمالية'], 'Remboursements ({n})': ['Refunds ({n})', 'الاسترجاعات ({n})'], 'Remises accordées': ['Discounts given', 'التخفيضات الممنوحة'], 'articles vendus': ['items sold', 'الأصناف المباعة'], 'produits vendus': ['products sold', 'المنتجات المباعة'], 'plats vendus': ['dishes sold', 'الأطباق المباعة'], 'prestations vendus': ['services sold', 'الخدمات المباعة'], 'Imprimer les ventes par article': ['Print sales by item', 'اطبع المبيعات حسب الصنف'],
       'Tiroir ouvert (démo)': ['Drawer opened (demo)', 'فُتح الدرج (تجريبي)'],
       'Crédit': ['Credit', 'دين'],
       'Partagé': ['Split', 'مقسَّم'],
@@ -3760,12 +3760,12 @@
   var LRI = '\u2066', PDI = '\u2069';
   /* Le préfixe latin collé au nombre fait partie de l'îlot : « MM-1208 » est
      UN code de ticket, pas un « MM » suivi d'un « −1208 ». Isolé en deux
-     morceaux, il s'affichait « 1208MM- » sur le ticket. Sans tiret aussi : « T8 » (lu « 8T »). */
+     morceaux, il s'affichait « 1208MM- » sur le ticket. Sans tiret aussi : « T8 » (lu « 8T »), la référence « 261201-0047-TF » garde son suffixe, l'heure « 02h » son h. */
   /* Le trait d'union INTERNE — celui qui est collé des deux côtés à un chiffre —
      appartient lui aussi à l'îlot. « 1985-04-12 » découpé en trois morceaux se
      relisait « -12-041985 » sur la date de naissance d'une fiche cliente. Un
      tiret suivi d'une espace, lui, reste dehors : c'est une ponctuation. */
-  var AMOUNT = /(?:\b[A-Za-z]{1,8}-?)?[-\u2212+]?\d(?:[\d\s\u202f\u00a0.,:]|-(?=\d))*(?:MAD|DH|dh|%|pts)?/g;
+  var AMOUNT = /(?:\b[A-Za-z]{1,8}-?)?[-\u2212+]?\d(?:[\d\s\u202f\u00a0.,:]|-(?=\d))*(?:-[A-Z]{1,4}(?![A-Za-z]))?(?:MAD|DH|dh|%|pts|h(?:\d\d)?(?![A-Za-z]))?/g;
   function isolate(s) {
     /* On repart toujours d'un texte nu. Le balayage rejoue à chaque rendu de la
        caisse — une vente, un scan, un changement de rayon — et empiler les

@@ -169,6 +169,8 @@ check(L.bidi('المجموع').indexOf(LRI) < 0, 'un texte sans chiffre n\'est p
 check(wrapped(L.bidi('MM-1208'), 'MM-1208'), 'un numéro de ticket ne se coupe pas en deux');
 check(wrapped(L.bidi('T8 · 2 couverts'), 'T8'), 'une table « T8 » non plus (elle se lisait « 8T », audit du 1er déc.)');
 check(L.bidi('Restaurant12').indexOf(LRI + 'Restaurant') < 0 && L.bidi('Restaurant12').indexOf(LRI + 'staurant') < 0, '… sans couper un mot long au milieu');
+check(wrapped(L.bidi('03:46 · نقداً · 261201-0047-TF'), '261201-0047-TF'), 'une référence de vente garde son suffixe « -TF » dans l’îlot (le rapport du jour lisait « TF- 261201-0047 »)');
+check(wrapped(L.bidi('الذروة 02h · 5 MAD'), '02h'), 'une heure « 02h » garde son h dans l’îlot (le graphique du service lisait « h02 »)');
 /* Une date ISO — la date de naissance d'une fiche cliente — se coupait en trois
    îlots (1985 / -04 / -12) qui s'inversaient : « -12-041985 ». */
 check(wrapped(L.bidi('1985-04-12'), '1985-04-12'), 'une date ISO reste d\'un seul tenant');
