@@ -749,7 +749,7 @@ for (const test of [
   'wave-n-caps-test.mjs',
   'employee-timezone-browser-test.mjs',
   'table-visit-reuse-test.mjs',
-  'recipe-heal-test.js',
+  'recipe-heal-test.js', 'recipe-setup-test.js', 'stock-setup-notices-test.mjs',
   'sale-line-v2-test.mjs',
   'sales-centime-precision-test.mjs',
   'pin-hardening-test.mjs', 'till-shift-proof-test.mjs', 'staff-codes-seal-test.mjs', 'staff-codes-round2-test.mjs', 'admin-pin-change-test.mjs', 'country-of-operations-test.mjs', 'country-display-test.mjs', 'shopify-operator-scope-test.mjs', 'shopify-disconnect-test.mjs', 'channel-sales-import-test.mjs', 'online-store-channel-test.mjs',
@@ -1781,7 +1781,7 @@ section('Whole-project regressions');
     'catalog-cross-tab-browser-test.mjs',
     'inventory-ledger-test.mjs',
     'inventory-consumption-batch-test.mjs', 'option-stock-consumption-test.mjs', 'option-food-cost-test.mjs', 'offered-items-test.mjs',
-    'inventory-queue-unblock-test.mjs',
+    'inventory-queue-unblock-test.mjs', 'inventory-refused-approval-test.mjs',
     /* Le curseur de stock : une caisse ne saute jamais les mouvements d'une
        autre, et une vente garde son sens (sortie) ; la production demande un
        responsable. */

@@ -180,6 +180,55 @@ export async function onRequestGet({ request, env }) {
   const locationFilter = scopeSql('location_id', scope.storageLocations(requestedLocation));
   try { await ensureSchema(env); } catch (_) { return json({ merchant, movements: [], cursor: 0, unmigrated: true }); }
 
+  /* LES MOUVEMENTS QUE LE SERVEUR A REFUSÉS À LA CAISSE.
+   * Une perte ou une réception saisie au comptoir sans code responsable est
+   * refusée (reason-forbidden) et reste sur la tablette, hors du stock central.
+   * La caisse le dit à son battement (operations.js, stock.refusedEntries) ; on
+   * le rend ici au patron, une ligne par mouvement encore absent de D1, pour
+   * que la page Stock le montre au lieu de le laisser se perdre. Lecture
+   * réservée à la session du propriétaire ou à un opérateur nommé. */
+  if (str(url.searchParams.get('view'), 24) === 'refused') {
+    let owner = false;
+    try { owner = (await entitledMerchant(request, env, merchant)) === merchant; } catch (_) { owner = false; }
+    if (!owner) return json({ error: 'forbidden' }, 403);
+    try {
+      const at = Date.now();
+      const beats = await env.DB.prepare(
+        "SELECT payload FROM operational_commands WHERE merchant = ? AND domain = 'device' AND action = 'heartbeat' ORDER BY updated_ts DESC LIMIT 500"
+      ).bind(merchant).all();
+      const seen = new Set(), rows = [];
+      for (const beat of (beats && beats.results) || []) {
+        let p = null;
+        try { p = JSON.parse(beat.payload || 'null'); } catch (_) { p = null; }
+        const device = str(p && p.deviceId, 80);
+        if (!device || seen.has(device)) continue;
+        seen.add(device);
+        if (!(Number(p.at) > at - 14 * 86400000) || !p.stock || !Array.isArray(p.stock.refusedEntries)) continue;
+        for (const r of p.stock.refusedEntries.slice(0, 50)) {
+          const id = str(r && r.id, 80);
+          if (!id) continue;
+          rows.push({
+            id, itemId: str(r.itemId, 80), qty: Math.round((Number(r.qty) || 0) * 1000) / 1000,
+            reason: str(r.reason, 32), why: str(r.why, 40), ts: Math.max(0, Number(r.ts) || 0),
+            deviceId: device, label: str(p.label, 80),
+          });
+        }
+      }
+      /* Une ligne autorisée depuis (code responsable) est dans D1 : elle sort. */
+      const landed = new Set();
+      for (let i = 0; i < rows.length; i += 50) {
+        const ids = rows.slice(i, i + 50).map((r) => r.id);
+        const res = await env.DB.prepare(
+          `SELECT id FROM inventory_movements WHERE merchant = ? AND id IN (${ids.map(() => '?').join(',')})`
+        ).bind(merchant, ...ids).all();
+        ((res && res.results) || []).forEach((r) => landed.add(String(r.id)));
+      }
+      const unique = new Map();
+      rows.filter((r) => !landed.has(r.id)).forEach((r) => { if (!unique.has(r.id)) unique.set(r.id, r); });
+      return json({ merchant, refused: [...unique.values()].sort((a, b) => b.ts - a.ts).slice(0, 100) });
+    } catch (_) { return json({ merchant, refused: [], unavailable: true }); }
+  }
+
   if (url.searchParams.get('summary') === '1') {
     try {
       const res = await env.DB.prepare(

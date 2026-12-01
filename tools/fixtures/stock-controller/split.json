@@ -226,24 +226,24 @@
         {
           "name": "ledgerOpeningFor",
           "offset": 734,
-          "length": 658,
+          "length": 1067,
           "replacement": "function ledgerOpeningFor(...args) { return stockState.ledgerOpeningFor.apply(this, args); }"
         },
         {
           "name": "moveStock",
-          "offset": 1396,
+          "offset": 1805,
           "length": 1630,
           "replacement": "function moveStock(...args) { return stockState.moveStock.apply(this, args); }"
         },
         {
           "name": "moveRetailStock",
-          "offset": 3482,
+          "offset": 3891,
           "length": 1530,
           "replacement": "function moveRetailStock(...args) { return stockState.moveRetailStock.apply(this, args); }"
         },
         {
           "name": "countStock",
-          "offset": 5016,
+          "offset": 5425,
           "length": 256,
           "replacement": "function countStock(...args) { return stockState.countStock.apply(this, args); }"
         }
@@ -252,22 +252,22 @@
         {
           "file": "assets/stock/intake.js",
           "name": "stIntakePostAll",
-          "offset": 5473,
-          "length": 4647,
+          "offset": 6780,
+          "length": 4806,
           "replacement": "function stIntakePostAll(...args) { return S.stockState.stIntakePostAll(S, { stIntakePostingCanonical, stIntakePostingIds, stIntakePostingLines, stIntakePrepare, stIntakeSupplierId, stSha256Hex }).apply(this, args); }"
         },
         {
           "file": "assets/stock/counts.js",
           "name": "fetchServerCounts",
-          "offset": 10212,
+          "offset": 11678,
           "length": 426,
           "replacement": "function fetchServerCounts(...args) { return S.stockState.fetchServerCounts(S, {  }).apply(this, args); }"
         },
         {
           "file": "assets/stock/intake.js",
           "name": "stLegacyPostAll",
-          "offset": 10748,
-          "length": 2628,
+          "offset": 12214,
+          "length": 2775,
           "replacement": "function stLegacyPostAll(...args) { return S.stockState.stLegacyPostAll(S, { stUpsertSupplierCard }).apply(this, args); }"
         }
       ],

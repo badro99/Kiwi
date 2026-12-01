@@ -79,6 +79,13 @@ const LATER_EDITS = [
   ["${reasonPill('repas-equipe', ct('rsStaff'))}\n", "${reasonPill('repas-equipe', ct('rsStaff'))}\n            ${reasonPill('vol', ct('rsVol'))}\n"],
   ["<option value=\"repas-equipe\"${prefillReason === 'repas-equipe' ? ' selected' : ''}>${esc(ct('optStaff'))}</option>\n",
    "<option value=\"repas-equipe\"${prefillReason === 'repas-equipe' ? ' selected' : ''}>${esc(ct('optStaff'))}</option>\n              <option value=\"vol\"${prefillReason === 'vol' ? ' selected' : ''}>${esc(ct('optVol'))}</option>\n"],
+  /* « Prix 30 j » lu aux réceptions (tools/stock-setup-notices-test.mjs, 1er déc. 2026) : un vrai
+     commerce sans historique de prix lit « · », plus « stable » ; ce banc n'a pas de réceptions. */
+  ["const sup = getSup();", "const sup = getSup().map((x) => (stShowReal() && !isRetailStock() ? Object.assign({}, x, { priceChangeLast30d: null }) : x));"],
+  ["const weightedPrice = sup.reduce((s, x) => s + (x.priceChangeLast30d * x.monthlySpend), 0) / (totalSpend || 1);",
+   "const known = sup.filter((x) => x.priceChangeLast30d != null), knownSpend = known.reduce((s, x) => s + (+x.monthlySpend || 0), 0);\n    const weightedPrice = !known.length ? null : knownSpend > 0 ? known.reduce((s, x) => s + (x.priceChangeLast30d * (+x.monthlySpend || 0)), 0) / knownSpend : known.reduce((s, x) => s + x.priceChangeLast30d, 0) / known.length;"],
+  ["${esc(fmtPct(weightedPrice, 1))}", "${weightedPrice == null ? '·' : esc(fmtPct(weightedPrice, 1))}"],
+  ["const priceLabel = pcl === 0 ? t('priceStable') : fmtPct(pcl, 1);", "const priceLabel = pcl == null ? '·' : pcl === 0 ? t('priceStable') : fmtPct(pcl, 1);"],
 ];
 /* Garde de la liste elle-même (pas une assertion sur le code livré) : une ancre
  * absente ou double rendrait la copie de référence fausse sans le dire. */

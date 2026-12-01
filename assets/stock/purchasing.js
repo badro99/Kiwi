@@ -70,6 +70,102 @@ window.KiwiStockInternal.install('purchasing', (S) => {
     return changes;
   }
 
+  /* PRIX D'ACHAT SUR 30 JOURS (1er déc. 2026).
+   * priceChangeLast30d valait 0 partout : la colonne « Prix 30 j » disait
+   * « stable » à tout le monde. On le lit maintenant aux réceptions du
+   * registre (coût unitaire en unité de stock) : pour chaque article et chaque
+   * fournisseur, le dernier prix reçu dans les 30 jours contre le dernier
+   * prix connu avant la fenêtre (à défaut, le premier de la fenêtre). Sans
+   * deux prix, on ne sait pas : null, affiché « · », jamais « stable ». */
+  const RISE = {
+    fr: { t: (n) => (n > 1 ? `Prix en hausse · ${n} articles` : 'Prix en hausse · 1 article'), b: 'Dernier prix reçu comparé au précédent, sur 30 jours. Le coût des plats suit le prix de l’article.', dishes: 'Plats touchés', none: 'aucune fiche technique', per: 'par portion', more: (n) => `et ${n} autre(s)` },
+    en: { t: (n) => (n > 1 ? `Rising prices · ${n} items` : 'Rising prices · 1 item'), b: 'Latest price received compared with the previous one, over 30 days. Dish cost follows the item price.', dishes: 'Dishes affected', none: 'no recipe sheet', per: 'per portion', more: (n) => `and ${n} more` },
+    ar: { t: (n) => (n > 1 ? `أسعار في ارتفاع · ${n} أصناف` : 'أسعار في ارتفاع · صنف واحد'), b: 'آخر سعر مستلم مقارنة بالسابق خلال 30 يوما. تكلفة الأطباق تتبع سعر الصنف.', dishes: 'الأطباق المتأثرة', none: 'لا توجد بطاقة تقنية', per: 'للحصة', more: (n) => `و${n} أخرى` },
+  };
+  const riseCopy = () => RISE[lang()] || RISE.fr;
+  const supKey = (v) => String(v || '').trim().toLowerCase();
+  function priceTrend30d(now) {
+    const out = { articles: [], bySupplier: new Map() };
+    const L = window.KiwiInventory;
+    if (!L || typeof L.between !== 'function') return out;
+    now = +now || Date.now();
+    const from = now - 30 * 86400000;
+    let rows = [];
+    try { rows = L.between(0, now + 1) || []; } catch (_) { return out; }
+    const groups = new Map();
+    rows.forEach((m) => {
+      const cost = +m.unitCost;
+      if (!m || m.reason !== 'receipt' || !(cost > 0) || !m.itemId) return;
+      const sup = (m.meta && (m.meta.supplierName || m.meta.supplierId)) || '';
+      const k = m.itemId + '\u0000' + supKey(sup);
+      if (!groups.has(k)) groups.set(k, { itemId: String(m.itemId), supplierName: String(sup), list: [] });
+      groups.get(k).list.push({ ts: +m.occurredTs || 0, cost });
+    });
+    const names = new Map(getInv().map((it) => [String(it.id), it]));
+    const pcts = new Map();
+    groups.forEach((g) => {
+      g.list.sort((a, b) => a.ts - b.ts);
+      const inside = g.list.filter((x) => x.ts >= from);
+      if (!inside.length) return;
+      const before = g.list.filter((x) => x.ts < from);
+      const ref = before.length ? before[before.length - 1] : inside[0];
+      const last = inside[inside.length - 1];
+      if (ref === last || !(ref.cost > 0)) return;
+      const pct = Math.round(((last.cost - ref.cost) / ref.cost) * 1000) / 10;
+      const sk = supKey(g.supplierName);
+      if (sk) { if (!pcts.has(sk)) pcts.set(sk, []); pcts.get(sk).push(pct); }
+      if (last.cost > ref.cost) {
+        const it = names.get(g.itemId);
+        out.articles.push({ itemId: g.itemId, name: (it && it.name) || g.itemId, unit: (it && it.unit) || '', supplierName: g.supplierName, before: ref.cost, after: last.cost, pct, at: last.ts });
+      }
+    });
+    pcts.forEach((list, k) => out.bySupplier.set(k, Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10));
+    out.articles.sort((a, b) => b.pct - a.pct);
+    return out;
+  }
+  function dishesHitBy(itemId, delta) {
+    const R = window.KiwiRestaurantRecipes;
+    if (!R || typeof R.all !== 'function' || typeof R.usagePerPortion !== 'function') return [];
+    const vid = stOverlayScope();
+    const hits = [];
+    try {
+      (R.all(vid) || []).forEach((rec) => {
+        if (!rec || rec.kind === 'prep') return;
+        const q = +(R.usagePerPortion(rec, vid) || {})[String(itemId)] || 0;
+        if (q > 0) hits.push({ name: rec.itemName || rec.name || rec.itemId, delta: Math.round(q * delta * 100) / 100 });
+      });
+    } catch (_) { return []; }
+    return hits.sort((a, b) => b.delta - a.delta);
+  }
+  function withPriceTrend(list) {
+    if (!stShowReal() || isRetailStock()) return list;
+    const trend = priceTrend30d();
+    return list.map((x) => Object.assign({}, x, { priceChangeLast30d: trend.bySupplier.has(supKey(x.name)) ? trend.bySupplier.get(supKey(x.name)) : null }));
+  }
+  function renderPriceRises() {
+    if (!stShowReal()) return '';
+    const rises = priceTrend30d().articles;
+    if (!rises.length) return '';
+    const L = riseCopy();
+    const rows = rises.slice(0, 8).map((a) => {
+      const dishes = dishesHitBy(a.itemId, a.after - a.before);
+      const dishText = dishes.length
+        ? dishes.slice(0, 4).map((d) => `${esc(d.name)} +${esc(fmtMad(d.delta))}`).join(' · ') + (dishes.length > 4 ? ` ${esc(L.more(dishes.length - 4))}` : '') + ` ${esc(L.per)}`
+        : esc(L.none);
+      return `<li style="display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--n-200);">
+          <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;"><b>${esc(a.name)}</b><span class="st-sup-price up">${svg('trendingUp', 12)}+${esc(fmtPct(a.pct, 1))}</span></div>
+          <div style="font-size:12.5px;color:var(--n-700);">${esc([a.supplierName, `${fmtMad(a.before)} → ${fmtMad(a.after)}${a.unit ? ' / ' + a.unit : ''}`].filter(Boolean).join(' · '))}</div>
+          <div style="font-size:12.5px;color:var(--n-500);">${esc(L.dishes)} : ${dishText}</div>
+        </li>`;
+    }).join('');
+    return `<div class="st-ai warn" data-stock-price-rises style="margin-top:16px;">
+        <div class="st-ai-t" style="display:flex;align-items:center;gap:6px;">${svg('trendingUp', 14)}<span>${esc(L.t(rises.length))}</span></div>
+        <div class="st-ai-b">${esc(L.b)}</div>
+        <ul style="list-style:none;margin:8px 0 0;padding:0;">${rows}</ul>
+        ${rises.length > 8 ? `<div class="st-ai-b">${esc(L.more(rises.length - 8))}</div>` : ''}
+      </div>`;
+  }
+
   function renderRealSupplierPriceChanges() {
     const changes = computeRealSupplierPriceChanges();
     if (!changes.length) {
@@ -103,9 +199,13 @@ window.KiwiStockInternal.install('purchasing', (S) => {
      (il a son propre onglet). Sinon, module Fournisseurs coupé : le classement
      d'un commerce se monte ici même (assets/stock/suppliers.js). */
   function renderSuppliers(bare) {
-    const sup = getSup();
+    const sup = withPriceTrend(getSup());
     const totalSpend = sup.reduce((s, x) => s + x.monthlySpend, 0);
-    const weightedPrice = sup.reduce((s, x) => s + (x.priceChangeLast30d * x.monthlySpend), 0) / (totalSpend || 1);
+    const known = sup.filter((x) => x.priceChangeLast30d != null);
+    const knownSpend = known.reduce((s, x) => s + (+x.monthlySpend || 0), 0);
+    const weightedPrice = !known.length ? null : knownSpend > 0
+      ? known.reduce((s, x) => s + (x.priceChangeLast30d * (+x.monthlySpend || 0)), 0) / knownSpend
+      : known.reduce((s, x) => s + x.priceChangeLast30d, 0) / known.length;
     const trendCls = weightedPrice > 1 ? 'up' : weightedPrice < -1 ? 'down' : '';
     return `${isRetailStock() && bare !== true ? '<div class="st-section sr-board" data-sr-board></div>' : ''}
       <div class="st-section">
@@ -119,7 +219,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
         <div class="st-sup-stats">
           <div class="st-sup-stat"><div class="l">${esc(t('supStatActive'))}</div><div class="v">${sup.length}</div></div>
           <div class="st-sup-stat"><div class="l">${esc(t('supStatSpend'))}</div><div class="v">${esc(fmtMad(totalSpend))}</div></div>
-          <div class="st-sup-stat"><div class="l">${esc(t('supStatPriceTrend'))}</div><div class="v ${trendCls}">${esc(fmtPct(weightedPrice, 1))}</div></div>
+          <div class="st-sup-stat"><div class="l">${esc(t('supStatPriceTrend'))}</div><div class="v ${trendCls}">${weightedPrice == null ? '·' : esc(fmtPct(weightedPrice, 1))}</div></div>
         </div>
         <div class="st-supplier-cards">${sup.map(renderSupplierCard).join('')||`<div class="rmw-empty">${catalogLabel('noSuppliers','Aucun fournisseur enregistré.')}</div>`}</div>
         <div class="st-tbl-wrap st-supplier-table">
@@ -142,7 +242,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
         </div>
       </div>
 
-      ${stShowReal() ? renderRealSupplierPriceChanges() : renderAiCard(t('aiPriceUpT'), t('aiPriceUpB'), t('aiPriceUpA'))}
+      ${stShowReal() ? renderPriceRises() + renderRealSupplierPriceChanges() : renderAiCard(t('aiPriceUpT'), t('aiPriceUpB'), t('aiPriceUpA'))}
     `;
   }
 
@@ -175,7 +275,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
     const pcl = s.priceChangeLast30d;
     const priceCls = pcl > 1 ? 'up' : pcl < -1 ? 'down' : 'neutral';
     const priceIco = pcl > 1 ? 'trendingUp' : pcl < -1 ? 'trendingDown' : 'minus';
-    const priceLabel = pcl === 0 ? t('priceStable') : fmtPct(pcl, 1);
+    const priceLabel = pcl == null ? '·' : pcl === 0 ? t('priceStable') : fmtPct(pcl, 1);
     const risePill = pcl > 5 ? `<span class="st-sup-rise-pill">${esc(t('priceUp'))}</span>` : '';
     const rateVal = (s.rating != null && !isNaN(s.rating) && s.rating !== '') ? Number(s.rating) : null;
     const rateHtml = rateVal != null
@@ -541,10 +641,10 @@ window.KiwiStockInternal.install('purchasing', (S) => {
   }
 
   function openSupplierProfile(supplierId) {
-    const s=getSup().find(x=>x.id===supplierId);if(!s)return;
-    const history=supplierHistory(s),pcl=+s.priceChangeLast30d||0;
+    const s=withPriceTrend(getSup()).find(x=>x.id===supplierId);if(!s)return;
+    const history=supplierHistory(s),pcl=s.priceChangeLast30d;
     const m=window.Kiwi.modal({title:s.name,desc:`${esc(s.location)} · ${esc(catLabel(s.category))}`,width:720,
-      body:`<div class="st-md-stats"><div class="st-md-stat"><div class="l">${esc(t('colSupSpend'))}</div><div class="v">${esc(fmtMad(s.monthlySpend))}</div></div><div class="st-md-stat"><div class="l">${catalogLabel('recordedDeliveries','Livraisons enregistrées')}</div><div class="v">${history.length}</div></div><div class="st-md-stat"><div class="l">${esc(t('colSupPrice'))}</div><div class="v">${esc(fmtPct(pcl,1))}</div></div></div>
+      body:`<div class="st-md-stats"><div class="st-md-stat"><div class="l">${esc(t('colSupSpend'))}</div><div class="v">${esc(fmtMad(s.monthlySpend))}</div></div><div class="st-md-stat"><div class="l">${catalogLabel('recordedDeliveries','Livraisons enregistrées')}</div><div class="v">${history.length}</div></div><div class="st-md-stat"><div class="l">${esc(t('colSupPrice'))}</div><div class="v">${pcl==null?'·':esc(fmtPct(pcl,1))}</div></div></div>
       <div class="st-md-section"><div class="st-md-section-t">${esc(t('colSupDeliv'))}</div><p>${esc(s.deliverySchedule||'')} · ${esc(s.paymentTerms||'')}</p></div>
       <div class="st-md-section"><div class="st-md-section-t">${esc(t('mSupHistory'))}</div><div class="st-md-list">${history.length?history.map(h=>`<div class="st-md-list-row"><div><span class="d">${esc(supplierDate(h.at))}</span><span class="n">${esc(h.reference)}</span></div><div class="v">${esc(fmtMad(h.total))}</div></div>`).join(''):`<div class="rmw-empty">${catalogLabel('noDeliveries','Aucune livraison enregistrée pour ce fournisseur.')}</div>`}</div></div>`,
       foot:`<div class="catalog-supplier-actions"><button class="st-btn" data-catalog-profile="stock-call-supplier" data-supplier-id="${esc(s.id)}" data-name="${esc(s.name)}" data-phone="${esc(s.contact)}">${svg('phone',14)}${esc(t('mSupCall'))}</button><button class="st-btn" data-catalog-profile="stock-wa-supplier" data-supplier-id="${esc(s.id)}" data-name="${esc(s.name)}" data-phone="${esc(s.contact)}">${esc(t('mSupWa'))}</button><button data-activation=write class="st-btn" data-catalog-profile="stock-edit-supplier" data-supplier-id="${esc(s.id)}">${esc(t('titleEdit'))}</button><button class="st-btn primary" data-catalog-profile="stock-new-po" data-supplier-id="${esc(s.id)}">${esc(t('mSupOrd'))}</button></div>`});
@@ -743,5 +843,5 @@ window.KiwiStockInternal.install('purchasing', (S) => {
     }, 1500);
   }
 
-  return { computeRealSupplierPriceChanges, renderRealSupplierPriceChanges, renderSuppliers, supplierDate, supplierHistory, renderSupplierCard, renderSupRow, renderOrders, renderActiveOrders, renderHistoryTable, renderSuggestedOrder, openQuickOrder, openOrderPicker, recordQuickOrder, openSupplierProfile, renderMiniPriceChart, openAddSupplier, openEditSupplier, openSupplierForm, confirmDeleteSupplier, sendSuggestedOrder };
+  return { priceTrend30d, renderPriceRises, computeRealSupplierPriceChanges, renderRealSupplierPriceChanges, renderSuppliers, supplierDate, supplierHistory, renderSupplierCard, renderSupRow, renderOrders, renderActiveOrders, renderHistoryTable, renderSuggestedOrder, openQuickOrder, openOrderPicker, recordQuickOrder, openSupplierProfile, renderMiniPriceChart, openAddSupplier, openEditSupplier, openSupplierForm, confirmDeleteSupplier, sendSuggestedOrder };
 });

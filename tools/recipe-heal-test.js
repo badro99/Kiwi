@@ -135,9 +135,12 @@ let costs = env.doc('costs');
 const ingOf = (d, id) => (d.ingredients || []).find((x) => x.id === id) || null;
 ok('mirrorCost chiffre à l\'enregistrement', (costs.ingredients || []).length === 3,
   'ingredients=' + JSON.stringify((costs.ingredients || []).map((x) => x.id)));
+/* Une ligne en grammes face à un article au kilo a son entrée à elle
+   (`stock:<id>@g`) : une seule entrée par article servait toutes les fiches
+   dans l'unité de la dernière enregistrée (facteur mille d'erreur). */
 ok('· le prix suit l\'unité de la recette (62 MAD/kg → 0,062 MAD/g)',
-  near(ingOf(costs, 'stock:usr-am01')?.useCost, 0.062),
-  'useCost=' + ingOf(costs, 'stock:usr-am01')?.useCost);
+  near(ingOf(costs, 'stock:usr-am01@g')?.useCost, 0.062),
+  'useCost=' + ingOf(costs, 'stock:usr-am01@g')?.useCost);
 ok('· une matière non chiffrée reste sans prix, jamais à zéro',
   ingOf(costs, 'stock:usr-am09') && ingOf(costs, 'stock:usr-am09').useCost == null);
 
@@ -152,7 +155,7 @@ const healed = RR.heal();
 costs = env.doc('costs');
 ok('heal() répare la fiche amputée', healed === 1, 'fiches réparées=' + healed);
 ok('· les deux prix connus de l\'inventaire reviennent',
-  near(ingOf(costs, 'stock:usr-am01')?.useCost, 0.062) && near(ingOf(costs, 'stock:usr-am05')?.useCost, 0.009),
+  near(ingOf(costs, 'stock:usr-am01@g')?.useCost, 0.062) && near(ingOf(costs, 'stock:usr-am05@g')?.useCost, 0.009),
   JSON.stringify((costs.ingredients || []).map((x) => [x.id, x.useCost])));
 ok('· la recette n\'est pas perdue au passage',
   costs.recipes && costs.recipes.it_3 && (costs.recipes.it_3.lines || []).length === 3
@@ -173,14 +176,35 @@ const flushed = env.flush();
 ok('les notifications ne déclenchent pas d\'écriture sur un document sain',
   env.win.__writes === writesBefore, 'écritures=' + (env.win.__writes - writesBefore));
 
-/* ── un prix révisé à l'inventaire ne doit pas être écrasé par heal() ───── */
+/* ── le document de coûts SUIT le prix de l'article ──────────────────────
+   Cette garde disait l'inverse jusqu'au 1er déc. 2026 (« heal() ne touche pas
+   à un prix déjà présent ») : c'est précisément ce qui empêchait un prix
+   fournisseur d'arriver au coût du plat. Une réception avec « mettre à jour le
+   coût » ou une modification de l'article change costPerUnit, et la copie
+   gardait le prix du jour où la fiche avait été enregistrée. Désormais la
+   copie suit l'article ; une copie retouchée seule est ramenée à l'article. */
 const bumped = env.doc('costs');
-bumped.ingredients = bumped.ingredients.map((x) => (x.id === 'stock:usr-am01' ? { ...x, useCost: 0.07, at: Date.now() } : x));
+bumped.ingredients = bumped.ingredients.map((x) => (x.id === 'stock:usr-am01@g' ? { ...x, useCost: 0.07, at: Date.now() } : x));
 env.put('costs', bumped);
-RR.heal();
-ok('heal() ne touche pas à un prix déjà présent',
-  near(ingOf(env.doc('costs'), 'stock:usr-am01')?.useCost, 0.07),
-  'useCost=' + ingOf(env.doc('costs'), 'stock:usr-am01')?.useCost);
+ok('heal() ramène une copie divergente au prix de l\'article', RR.heal() === 1
+  && near(ingOf(env.doc('costs'), 'stock:usr-am01@g')?.useCost, 0.062),
+  'useCost=' + ingOf(env.doc('costs'), 'stock:usr-am01@g')?.useCost);
+
+/* Le prix de l'article monte (62 → 70 MAD/kg, réception du jour) : la fiche
+   suit, sans que le commerçant la rouvre. */
+vm.runInContext('window.KiwiRestaurantStock.rows = window.KiwiRestaurantStock.items = () => '
+  + JSON.stringify(STOCK.map((r) => (r.id === 'usr-am01' ? { ...r, costPerUnit: 70 } : r))) + ';', env.ctx);
+ok('un nouveau prix d\'article arrive à la fiche', RR.heal() === 1
+  && near(ingOf(env.doc('costs'), 'stock:usr-am01@g')?.useCost, 0.07),
+  'useCost=' + ingOf(env.doc('costs'), 'stock:usr-am01@g')?.useCost);
+const settled = env.win.__writes;
+ok('· puis plus rien ne s\'écrit', RR.heal() === 0 && env.win.__writes === settled);
+
+/* Inventaire pas encore chargé (appareil qui démarre) : rien ne s'écrit, et
+   surtout aucun prix n'est remplacé par null. */
+vm.runInContext('window.KiwiRestaurantStock.rows = window.KiwiRestaurantStock.items = () => [];', env.ctx);
+ok('inventaire vide : heal() n\'écrit rien', RR.heal() === 0 && env.win.__writes === settled
+  && near(ingOf(env.doc('costs'), 'stock:usr-am01@g')?.useCost, 0.07));
 
 /* ── verdict ────────────────────────────────────────────────────────────── */
 console.log('\n' + (fails.length ? '✗' : '✓') + ' ' + pass + '/' + (pass + fails.length) + ' contrôles');

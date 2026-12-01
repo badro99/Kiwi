@@ -139,7 +139,7 @@
   }
   function key() { return PREFIX + merchant(); }
   function blank() {
-    return { cursor: 0, base: {}, rows: [], queued: [], unitId: '', locationId: '', economatLocationId: '' };
+    return { cursor: 0, base: {}, rows: [], queued: [], unitId: '', locationId: '', economatLocationId: '', opened: [], synced: 0 };
   }
   function retainScope(d, scope) {
     if (!scope || typeof scope !== 'object') return d;
@@ -172,6 +172,8 @@
       d.unitId = String(d.unitId || '').slice(0, 80);
       d.locationId = String(d.locationId || '').slice(0, 80);
       d.economatLocationId = String(d.economatLocationId || '').slice(0, 80);
+      d.opened = Array.isArray(d.opened) ? d.opened : [];
+      d.synced = d.synced ? 1 : 0;
       cachedKey = k; cachedRaw = raw; cachedDoc = d;
       cachedSnapshotDoc = null; cachedSnapshot = null;
       return d;
@@ -188,14 +190,20 @@
   function compact(d, max, keep) {
     max = max || 6000; keep = keep || 4000;
     if (d.rows.length <= max) return d;
+    if (!Array.isArray(d.opened)) d.opened = [];
     var tail = new Set(d.rows.slice(-keep).map(function (r) { return r.id; }));
     var out = [];
     d.rows.forEach(function (r) {
       if (tail.has(r.id) || !(+r.cursor > 0)) { out.push(r); return; }
+      /* Un solde initial fondu doit rester connu par son id : sans cela,
+       * ensureOpening le réécrivait au prochain rendu (stock compté deux fois,
+       * puis 409 au serveur qui l'avait déjà sous un autre horodatage). */
+      if (r.reason === 'opening' && d.opened.indexOf(r.id) < 0) d.opened.push(r.id);
       var k = balanceKey(r, d);
       d.base[k] = Math.round(((+d.base[k] || 0) + (+r.qty || 0)) * 1000) / 1000;
     });
     d.rows = out;
+    if (d.opened.length > 20000) d.opened = d.opened.slice(-20000);
     return d;
   }
   /* UN STOCKAGE PLEIN NE DOIT PAS AVALER LES MOUVEMENTS EN SILENCE.
@@ -335,8 +343,10 @@
     if (!itemId || !qty) return null;
     var targetLocation = opts.locationId || locationId();
     var seed = [merchant(), itemId, opts.variantId || '', targetLocation].join('|');
+    var openId = 'inv-open-' + hash(seed);
+    if (read().opened.indexOf(openId) >= 0) return null;
     return add({
-      id: 'inv-open-' + hash(seed), itemId: itemId, variantId: opts.variantId,
+      id: openId, itemId: itemId, variantId: opts.variantId,
       locationId: targetLocation, qty: qty, reason: 'opening', unitCost: opts.unitCost,
       refType: 'opening', refId: itemId, note: opts.note || 'Solde initial migré',
       occurredTs: opts.occurredTs,
@@ -432,6 +442,11 @@
     var out = new Set(ids);
     d.rows.forEach(function (r) { if (out.has(r.id) && !(+r.cursor > 0)) { r.blocked = 1; r.refused = String(why || 'refused').slice(0, 40); } });
     d.queued = d.queued.filter(function (id) { return !out.has(id); });
+    /* La caisse peut proposer le code responsable tout de suite (approveRefused). */
+    try {
+      var detail = { ids: ids.slice(), why: String(why || 'refused') };
+      setTimeout(function () { try { window.dispatchEvent(new CustomEvent('kiwi-inventory-refused', { detail: detail })); } catch (_) {} }, 0);
+    } catch (_) {}
   }
   /* 400 (ligne invalide), 409 (même id, autre contenu) et 422 désignent une
    * LIGNE, pas une panne : renvoyer le même lot ne passera jamais. */
@@ -512,8 +527,17 @@
       var byId = new Map(d.rows.map(function (r) { return [r.id, r]; }));
       (body.movements || []).forEach(function (raw) {
         var r = clean(raw); r.cursor = +raw.cursor || 0;
-        if (!byId.has(r.id)) { d.rows.push(r); byId.set(r.id, r); }
-        else if (r.cursor) byId.get(r.id).cursor = r.cursor;
+        var mine = byId.get(r.id);
+        if (!mine) { d.rows.push(r); byId.set(r.id, r); }
+        else if (r.cursor && (mine.blocked || !(+mine.cursor > 0))) {
+          /* Le serveur a déjà cette ligne (un autre appareil l'a écrite, ou
+           * l'accusé s'est perdu) : sa version fait foi. La copie locale, mise
+           * de côté sur un 409 ou encore en file, ne doit pas la masquer. */
+          var at = d.rows.indexOf(mine);
+          d.rows[at] = r; byId.set(r.id, r);
+          d.queued = d.queued.filter(function (id) { return id !== r.id; });
+        }
+        else if (r.cursor) mine.cursor = r.cursor;
       });
       d.cursor = Math.max(d.cursor, +body.cursor || 0);
       var next = Math.max(d.cursor, +body.next || 0);
@@ -526,7 +550,7 @@
     var online = typeof navigator === 'undefined' || navigator.onLine !== false;
     var m = merchant(); if (syncing || !real() || !m || !online) return false;
     syncing = true; health.lastAttemptAt = Date.now();
-    try { var d = read(); d = await push(d, m); d = await pull(d, m); write(d); return true; }
+    try { var d = read(); d = await push(d, m); d = await pull(d, m); d.synced = 1; write(d); return true; }
     catch (e) {
       if (!health.lastError) health.lastError = String((e && e.message) || 'sync-failed').slice(0, 96);
       return false;
@@ -564,6 +588,36 @@
       storageError: health.storageError,
     };
   }
+  /* LES LIGNES REFUSÉES, ET LEUR AUTORISATION.
+   * Le code responsable n'est jamais comparé ici : la caisse ouvre son pavé
+   * (requireManager, { kind:'inventory', movementIds }), /api/pin/verify
+   * vérifie le code et rend une capacité signée qui couvre CES ids, et
+   * approveRefused l'envoie avec elles. Une ligne acceptée sort de la liste. */
+  function refused() {
+    return read().rows.filter(function (r) { return r.blocked; }).map(function (r) {
+      return { id: r.id, itemId: r.itemId, qty: r.qty, reason: r.reason, why: r.refused || 'reason-forbidden', ts: r.occurredTs };
+    });
+  }
+  async function approveRefused(approval, ids) {
+    var m = merchant(); if (!real() || !m) return { ok: false, reason: 'registre' };
+    if (!approval) return { ok: false, reason: 'non-autorise' };
+    var want = ids && ids.length ? new Set(ids) : null;
+    var rows = read().rows.filter(function (r) { return r.blocked && (!want || want.has(r.id)); });
+    if (!rows.length) return { ok: true, accepted: 0 };
+    var payload = rows.map(function (r) { var x = Object.assign({}, r); delete x.blocked; delete x.refused; delete x.cursor; return x; });
+    try {
+      var res = await timed('/api/inventory/movements', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+        body: JSON.stringify({ merchant: m, movements: payload, approval: String(approval), terminalId: terminalId() }),
+      });
+      var body = await refusal(res);
+      if (!res.ok) return { ok: false, reason: String(body.error || ('http-' + res.status)).slice(0, 60) };
+      var d = read(); var cursors = new Map((body.accepted || []).map(function (x) { return [x.id, +x.cursor || 0]; }));
+      d.rows.forEach(function (r) { if (cursors.has(r.id)) { r.cursor = cursors.get(r.id) || 1; r.blocked = 0; r.refused = ''; } });
+      write(d);
+      return { ok: true, accepted: cursors.size };
+    } catch (_) { return { ok: false, reason: 'reseau' }; }
+  }
   function startBackgroundSync() {
     window.addEventListener('online', sync);
     window.addEventListener('focus', sync);
@@ -579,6 +633,7 @@
     add: add, addMany: addMany, acknowledge: acknowledge, reverse: reverse,
     ensureOpening: ensureOpening, balance: balance, snapshot: snapshot, history: history, between: between,
     sync: sync, pending: function () { return read().queued.length; }, status: status,
+    synced: function () { return !!read().synced; }, refused: refused, approveRefused: approveRefused,
     subscribe: function (fn) { subs.add(fn); return function () { subs.delete(fn); }; },
   };
 }());

@@ -150,6 +150,43 @@
       || rows.find((x) => norm(x.name) === norm(ingredient.name)) || null;
   }
   function stockFor(ingredient, id) { return ingredient && clean(ingredient.recipeId) ? null : stockForRows(ingredient, inventory(id)); }
+  /* LES CONVERSIONS D'UNITÉ. La table partagée (restaurant-units.js) ne passe
+   * que de masse à masse et de volume à volume : « 2 œufs (unité) » face à un
+   * article tenu à la douzaine, ou « 120 g » face à un article compté à la
+   * pièce, ne se convertissaient jamais et la fiche restait incomplète sans un
+   * mot. Deux faits suffisent, rien d'autre n'est deviné : une douzaine vaut
+   * 12 pièces, et l'article peut dire ce que contient UNE unité de stock
+   * (`packSize` + `packMeasure`, le champ « Contenu d'une unité » du
+   * formulaire d'article, stock/sourcing.js ; à défaut le poids d'une pièce de
+   * la fiche nutrition, `gramsPerUnit`). */
+  const PIECES = { 'unité': 1, douzaine: 12 };
+  function measureOf(unit) {
+    const u = units()?.info?.(unit);
+    if (!u) return null;
+    if (u.family === 'mass' || u.family === 'volume') return [u.family, u.factor];
+    return PIECES[u.id] ? ['count', PIECES[u.id]] : null;
+  }
+  function packOf(stock) {
+    const pack = Number(stock && stock.packSize);
+    if (pack > 0) return [['mass', 'volume', 'count'].includes(stock.packMeasure) ? stock.packMeasure : 'mass', pack];
+    const grams = Number(stock && stock.gramsPerUnit);
+    return grams > 0 ? ['mass', grams] : null;
+  }
+  function convertFor(qty, from, to, stock) {
+    const U = units();
+    const direct = U?.convert ? U.convert(qty, from, to) : (from === to ? number(qty) : null);
+    if (direct != null) return direct;
+    const n = Number(qty), a = measureOf(from), target = U?.info?.(to);
+    if (!Number.isFinite(n) || n < 0 || !a || !target) return null;
+    const sides = [measureOf(to)];
+    if (target.family !== 'mass' && target.family !== 'volume') sides.push(packOf(stock));
+    const b = sides.find((x) => x && x[0] === a[0] && x[1] > 0);
+    return b ? n * a[1] / b[1] : null;
+  }
+  function unitCostFor(cost, stockUnit, lineUnit, stock) {
+    const one = convertFor(1, lineUnit, stockUnit, stock), n = Number(cost);
+    return one == null || !Number.isFinite(n) ? null : n * one;
+  }
   /* La recette sort-elle cet article, directement ou par une préparation ? */
   function usesStock(recipe, stockId, id, seen) {
     const done = seen || new Set();
@@ -184,9 +221,7 @@
     const cost = live ? prepUnitCost(live, id, seen || new Set()) : null;
     const stockUnit = live ? live.yieldUnit : '';
     const recipeUnit = units()?.normalize?.(ingredient.unit || stockUnit, '') || clean(ingredient.unit || stockUnit);
-    const quantityInStockUnit = !live ? null : units()?.convert
-      ? units().convert(number(ingredient.qty), recipeUnit, stockUnit)
-      : (recipeUnit === stockUnit ? number(ingredient.qty) : null);
+    const quantityInStockUnit = !live ? null : convertFor(number(ingredient.qty), recipeUnit, stockUnit, null);
     return { stock: null, prep: live, cost, stockUnit, recipeUnit, quantityInStockUnit, lineCost: cost == null || quantityInStockUnit == null ? null : fine(cost * quantityInStockUnit) };
   }
   function ingredientInfo(ingredient, id, seen) {
@@ -199,9 +234,7 @@
     const cost = stock && stock.costPerUnit != null && String(stock.costPerUnit).trim() !== '' && Number.isFinite(Number(stock.costPerUnit)) ? number(stock.costPerUnit) : null;
     const stockUnit = units()?.normalize?.(stock?.unit, '') || clean(stock?.unit);
     const recipeUnit = units()?.normalize?.(ingredient.unit || stockUnit, '') || clean(ingredient.unit || stockUnit);
-    const quantityInStockUnit = units()?.convert
-      ? units().convert(number(ingredient.qty), recipeUnit, stockUnit)
-      : (recipeUnit === stockUnit ? number(ingredient.qty) : null);
+    const quantityInStockUnit = convertFor(number(ingredient.qty), recipeUnit, stockUnit, stock);
     /* Kept at fine precision: the dish cost is rounded once, after the sum,
      * like the Coût simple sheet. Ten pinches at 0.4 centime are 4 centimes. */
     return { stock, cost, stockUnit, recipeUnit, quantityInStockUnit, lineCost: cost == null || quantityInStockUnit == null ? null : fine(cost * quantityInStockUnit) };
@@ -281,64 +314,85 @@
    * s'abstenir plutôt que de réécrire le même null à chaque notification. */
   function lineCosting(line, info) {
     const lineUnit = units()?.normalize?.(line.unit || info.stockUnit, '') || line.unit || info.stockUnit || '';
-    const useCost = info.cost == null ? null
-      : (units()?.unitCost ? units().unitCost(info.cost, info.stockUnit, lineUnit) : (lineUnit === info.stockUnit ? info.cost : null));
+    const useCost = info.cost == null ? null : unitCostFor(info.cost, info.stockUnit, lineUnit, info.stock);
     return { lineUnit, useCost };
+  }
+  /* L'identifiant de coût d'une ligne liée au stock. Une ligne dans l'unité de
+   * l'article garde `stock:<id>` ; une autre unité a son entrée à elle
+   * (`stock:<id>@g`). Une seule entrée servait toutes les recettes, chiffrée
+   * dans l'unité de la DERNIÈRE fiche enregistrée : le poulet en grammes d'un
+   * plat et en kilos d'un autre se trompaient l'un l'autre d'un facteur mille,
+   * et un prix qui suit l'article se serait réécrit sans fin entre les deux. */
+  function ingKey(stockId, lineUnit, stockUnit) {
+    return 'stock:' + stockId + (lineUnit && stockUnit && lineUnit !== stockUnit ? '@' + lineUnit : '');
+  }
+  /* Ce que le document de coûts doit porter pour une fiche : ses ingrédients
+   * chiffrés et sa ligne de recette. Une seule source pour l'enregistrement
+   * (mirrorCost) et le rattrapage (heal), qui compare avant d'écrire. */
+  function mirrorOf(itemId, r, vid) {
+    const ingredients = [], lines = [];
+    let complete = !!r.ingredients.length;
+    r.ingredients.forEach((line, index) => {
+      const info = ingredientInfo(line, vid);
+      if (info.manual) {
+        /* Prix saisi : un ingrédient propre à la recette, sans article. Une
+           ligne « 1 × son prix », sans `stock` : la caisse n'en sort rien. */
+        const mid = `recipe:${itemId}:${index}`;
+        ingredients.push({ id: mid, name: line.name, unit: '', useCost: info.lineCost, stockId: '', manual: true });
+        lines.push({ ing: mid, qty: 1, stock: '', stockQty: null, stockUnit: '' });
+        return;
+      }
+      if (line.recipeId) {
+        /* Une préparation : la quantité dans SON unité rendue. Sans préparation,
+           sans coût ou sans conversion, le plat reste incomplet. */
+        if (!(line.qty > 0) || info.cost == null || info.quantityInStockUnit == null) complete = false;
+        lines.push({ sub: line.recipeId, qty: info.quantityInStockUnit == null ? 0 : fine(info.quantityInStockUnit) });
+        return;
+      }
+      /* An ingredient named without an explicit article still resolves to one
+       * by name. Carry that article's id, or the stock movement it should
+       * produce would land on an identifier no ledger knows. */
+      const stockId = line.stockId || clean(info.stock?.id);
+      const { lineUnit, useCost } = lineCosting(line, info);
+      const ingId = stockId ? ingKey(stockId, lineUnit, info.stockUnit) : `recipe:${itemId}:${index}`;
+      ingredients.push({ id: ingId, name: line.name || info.stock?.name || '', unit: lineUnit, useCost, stockId });
+      /* Une unité qui ne se convertit pas rend la fiche incomplète au même titre
+       * qu'un prix manquant : sa quantité en unité de stock est inconnue. */
+      if (!(line.qty > 0) || info.cost == null || info.quantityInStockUnit == null) complete = false;
+      /* The till holds no unit table. Bake the article-unit quantity here so a
+       * 350 g line never leaves the books 350 kg lighter. */
+      lines.push({
+        ing: ingId, qty: number(line.qty), stock: stockId,
+        stockQty: info.quantityInStockUnit == null ? null : fine(info.quantityInStockUnit),
+        stockUnit: info.stockUnit || '',
+      });
+    });
+    /* Le nom du plat voyage avec la recette : une part d'addition partagée
+       arrive à la caisse sans identifiant, et c'est le seul crochet qui reste
+       pour retrouver quoi décompter du stock. */
+    return { ingredients, record: { status: complete ? 'complete' : 'incomplete', name: r.itemName, yield: r.portions, lines, notes: r.note, ...(r.kind === 'prep' ? { kind: 'prep', yieldUnit: r.yieldUnit } : {}) } };
+  }
+  function applyMirror(d, itemId, m) {
+    d.ingredients = Array.isArray(d.ingredients) ? d.ingredients : [];
+    d.recipes = d.recipes || {};
+    const now = Date.now();
+    m.ingredients.forEach((ing) => {
+      const pos = d.ingredients.findIndex((x) => x && String(x.id) === ing.id);
+      const row = { ...ing, at: now };
+      if (pos >= 0) d.ingredients[pos] = row; else d.ingredients.push(row);
+    });
+    const gone = d.removed && d.removed.recipes && +d.removed.recipes[itemId];
+    d.recipes[itemId] = { ...m.record, at: Math.max(now, gone ? gone + 1 : 0) };
+    if (gone) delete d.removed.recipes[itemId];
+    return d;
   }
   function mirrorCost(itemId, recipe, id) {
     const costStore = window.KiwiCost?.store;
     if (!costStore?.update) return;
     const r = normalizeRecipe(recipe, itemId);
     const vid = venue(id);
-    costStore.update((d) => {
-      d.ingredients = Array.isArray(d.ingredients) ? d.ingredients : [];
-      d.recipes = d.recipes || {};
-      const lines = [];
-      let complete = !!r.ingredients.length;
-      r.ingredients.forEach((line, index) => {
-        const info = ingredientInfo(line, vid);
-        if (info.manual) {
-          /* Prix saisi : un ingrédient propre à la recette, sans article. Une
-             ligne « 1 × son prix », sans `stock` : la caisse n'en sort rien. */
-          const mid = `recipe:${itemId}:${index}`, mpos = d.ingredients.findIndex((x) => String(x.id) === mid);
-          const ming = { id: mid, name: line.name, unit: '', useCost: info.lineCost, stockId: '', manual: true, at: Date.now() };
-          if (mpos >= 0) d.ingredients[mpos] = ming; else d.ingredients.push(ming);
-          lines.push({ ing: mid, qty: 1, stock: '', stockQty: null, stockUnit: '' });
-          return;
-        }
-        if (line.recipeId) {
-          /* Une préparation : la quantité dans SON unité rendue. Sans préparation,
-             sans coût ou sans conversion, le plat reste incomplet. */
-          if (!(line.qty > 0) || info.cost == null || info.quantityInStockUnit == null) complete = false;
-          lines.push({ sub: line.recipeId, qty: info.quantityInStockUnit == null ? 0 : fine(info.quantityInStockUnit) });
-          return;
-        }
-        /* An ingredient named without an explicit article still resolves to one
-         * by name. Carry that article's id, or the stock movement it should
-         * produce would land on an identifier no ledger knows. */
-        const stockId = line.stockId || clean(info.stock?.id);
-        const ingId = stockId ? `stock:${stockId}` : `recipe:${itemId}:${index}`;
-        const pos = d.ingredients.findIndex((x) => String(x.id) === ingId);
-        const { lineUnit, useCost } = lineCosting(line, info);
-        const ingredient ={ id: ingId, name: line.name || info.stock?.name || '', unit: lineUnit, useCost, stockId, at: Date.now() };
-        if (pos >= 0) d.ingredients[pos] = ingredient; else d.ingredients.push(ingredient);
-        if (!(line.qty > 0) || info.cost == null) complete = false;
-        /* The till holds no unit table. Bake the article-unit quantity here so a
-         * 350 g line never leaves the books 350 kg lighter. */
-        lines.push({
-          ing: ingId, qty: number(line.qty), stock: stockId,
-          stockQty: info.quantityInStockUnit == null ? null : fine(info.quantityInStockUnit),
-          stockUnit: info.stockUnit || '',
-        });
-      });
-      /* Le nom du plat voyage avec la recette : une part d'addition partagée
-         arrive à la caisse sans identifiant, et c'est le seul crochet qui reste
-         pour retrouver quoi décompter du stock. */
-      const gone = d.removed && d.removed.recipes && +d.removed.recipes[itemId];
-      d.recipes[itemId] = { status: complete ? 'complete' : 'incomplete', name: r.itemName, yield: r.portions, lines, notes: r.note, at: Math.max(Date.now(), gone ? gone + 1 : 0), ...(r.kind === 'prep' ? { kind: 'prep', yieldUnit: r.yieldUnit } : {}) };
-      if (gone) delete d.removed.recipes[itemId];
-      return d;
-    }, vid);
+    const m = mirrorOf(itemId, r, vid);
+    costStore.update((d) => applyMirror(d, itemId, m), vid);
   }
   /* Une préparation change (ou disparaît) : chaque recette qui l'utilise, et
    * celles qui utilisent celles-là, sont recopiées pour que leur état
@@ -361,7 +415,7 @@
       const prep = line.recipeId ? get(line.recipeId, '', id) : null;
       if (!prep || prep.kind !== 'prep' || seen.has(prep.itemId) || !(number(prep.portions) > 0)) { out.push(line); return; }
       const from = line.unit || prep.yieldUnit;
-      const inYield = units()?.convert ? units().convert(number(line.qty), from, prep.yieldUnit) : (from === prep.yieldUnit ? number(line.qty) : null);
+      const inYield = convertFor(number(line.qty), from, prep.yieldUnit, null);
       if (inYield == null) { out.push(line); return; }
       const f = inYield / number(prep.portions);
       flattenPreps(prep, id, new Set(seen).add(prep.itemId)).forEach((l) => out.push({ ...l, qty: fine(number(l.qty) * f) }));
@@ -411,6 +465,8 @@
       publishNutrition(recipe.itemId, recipe, id);
       count += 1;
     });
+    /* Le prix de l'article a pu changer : chaque fiche qui le sort suit. */
+    try { heal(id); } catch (_) {}
     return count;
   }
   function recomputeAll(id) {
@@ -453,41 +509,102 @@
     return result;
   }
   /* ── LE RATTRAPAGE DES PRIX ────────────────────────────────────────────────
-   * mirrorCost() ne tourne qu'à l'enregistrement d'une fiche. Un document de
-   * coûts qui a perdu ses prix — le fusionneur les écrasait avant la v365, mais
-   * un appareil vidé ou une copie serveur arrivée amputée font pareil — restait
-   * donc muet jusqu'à la prochaine saisie du commerçant : chaque plat sortait à
-   * coût matière nul, sans rien signaler, puisqu'une fiche sans prix rend null
-   * et jamais une erreur. Les deux sources restent pourtant intactes de leur
-   * côté : la recette porte ses lignes, l'article son costPerUnit. On les
-   * recroise ici. Réparation seule — mirrorCost() remplace par identifiant et
-   * n'efface rien — et strictement quand un prix connu de l'inventaire manque
-   * au document : sans écart, aucune écriture, donc pas de va-et-vient entre
-   * deux appareils. */
+   * mirrorCost() ne tournait qu'à l'enregistrement d'une fiche. Deux défauts en
+   * sortaient. Un document de coûts amputé de ses prix (un appareil vidé, une
+   * copie serveur arrivée incomplète) restait muet : chaque plat sortait à coût
+   * matière nul. Et un prix d'achat CHANGÉ (article modifié, réception avec
+   * « mettre à jour le coût ») n'arrivait jamais au coût du plat : la copie
+   * gardait le prix du jour où la fiche avait été enregistrée.
+   * heal() recroise donc les deux sources, la recette et l'article, et réécrit
+   * la copie dès qu'elle s'en écarte : le document de coûts SUIT le prix de
+   * l'article, et le coût gelé sur les nouvelles lignes de vente le suit aussi.
+   * Les ventes passées gardent leur coût gelé : rien ici ne touche l'historique.
+   * Trois garde-fous. Rien ne s'écrit sans écart, donc pas de va-et-vient
+   * entre deux appareils. Une fiche dont un article n'est pas (encore) dans
+   * l'inventaire chargé n'est pas touchée : l'absence peut n'être qu'un
+   * chargement en cours. Et le rattrapage n'efface jamais un prix connu par un
+   * null, ni ne ressuscite une fiche effacée ailleurs. */
+  const sameNum = (a, b) => (a == null || b == null) ? a == b
+    : Math.abs(Number(a) - Number(b)) <= 1e-9 * Math.max(1, Math.abs(Number(a)), Math.abs(Number(b)));
+  const numOrNull = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+  function drift(m, d, itemId) {
+    const have = new Map((Array.isArray(d.ingredients) ? d.ingredients : []).filter((x) => x && x.id).map((x) => [String(x.id), x]));
+    if (m.ingredients.some((ing) => ing.useCost != null && (!have.has(ing.id) || !sameNum(numOrNull(have.get(ing.id).useCost), ing.useCost)))) return true;
+    const rec = d.recipes && d.recipes[itemId];
+    if (!rec || rec.status !== m.record.status || !sameNum(numOrNull(rec.yield), m.record.yield)) return true;
+    const a = Array.isArray(rec.lines) ? rec.lines : [], b = m.record.lines;
+    return a.length !== b.length || b.some((x, i) => {
+      const y = a[i] || {};
+      return String(y.ing || '') !== String(x.ing || '') || String(y.sub || '') !== String(x.sub || '')
+        || String(y.stock || '') !== String(x.stock || '') || !sameNum(numOrNull(y.qty), numOrNull(x.qty))
+        || !sameNum(numOrNull(y.stockQty), numOrNull(x.stockQty));
+    });
+  }
+  function erases(m, d) {
+    const have = new Map((Array.isArray(d.ingredients) ? d.ingredients : []).filter((x) => x && x.id).map((x) => [String(x.id), x]));
+    return m.ingredients.some((ing) => ing.useCost == null && have.has(ing.id) && numOrNull(have.get(ing.id).useCost) != null);
+  }
   function heal(id) {
     const costStore = window.KiwiCost?.store;
-    if (!costStore?.get) return 0;
+    if (!costStore?.get || !costStore.update) return 0;
     const vid = venue(id);
     if (!vid) return 0;
+    const rows = inventory(vid);
+    if (!rows.length) return 0;     // inventaire pas encore chargé : rien à recroiser
     const d = costStore.get(vid) || {};
-    const priced = new Map();
-    (Array.isArray(d.ingredients) ? d.ingredients : []).forEach((x) => { if (x && x.id) priced.set(String(x.id), x); });
-    let healed = 0;
+    const gone = (d.removed && d.removed.recipes) || {};
+    const todo = [];
     all(vid).forEach((recipe) => {
-      const gap = recipe.ingredients.some((line) => {
-        if (line.recipeId) return false;          // une préparation n'a pas de prix d'article à rattraper
-        const info = ingredientInfo(line, vid);
-        if (info.cost == null) return false;      // l'inventaire ne connaît pas ce prix : rien à rattraper
-        if (lineCosting(line, info).useCost == null) return false;  // réécrire null ne rattrape rien
-        const stockId = line.stockId || clean(info.stock?.id);
-        const known = stockId ? priced.get('stock:' + stockId) : null;
-        return !known || known.useCost == null;
-      });
-      if (!gap) return;
-      mirrorCost(recipe.itemId, recipe, vid);
-      healed += 1;
+      if (!recipe.ingredients.length) return;
+      if (+gone[recipe.itemId] >= (+recipe.updatedAt || 0)) return;   // effacée ailleurs depuis
+      if (recipe.ingredients.some((l) => !isManual(l) && !l.recipeId && l.stockId && !stockForRows(l, rows))) return;
+      const m = mirrorOf(recipe.itemId, normalizeRecipe(recipe, recipe.itemId), vid);
+      if (erases(m, d) || !drift(m, d, recipe.itemId)) return;
+      todo.push([recipe.itemId, m]);
     });
-    return healed;
+    if (!todo.length) return 0;
+    costStore.update((doc) => { todo.forEach(([itemId, m]) => applyMirror(doc, itemId, m)); return doc; }, vid);
+    return todo.length;
+  }
+  /* ── CE QUI EMPÊCHE UNE FICHE D'ÊTRE COMPLÈTE ─────────────────────────────
+   * Une fiche incomplète ne se chiffre pas, et rien ne le disait au patron.
+   * Pour chaque fiche (plat de la carte ou préparation), la liste de ce qui
+   * manque, ligne par ligne : `price` (l'article n'a pas de prix), `unit`
+   * (l'unité de la recette ne se convertit pas vers celle de l'article),
+   * `qty`, `unlinked` (aucun article), `prep` / `prep-cost` (préparation
+   * absente ou elle-même incomplète). */
+  function issuesOf(recipe, vid) {
+    const out = [];
+    recipe.ingredients.forEach((line) => {
+      if (isManual(line)) return;
+      const info = ingredientInfo(line, vid);
+      const name = line.name || info.stock?.name || info.prep?.itemName || '';
+      if (line.recipeId) {
+        if (!info.prep) out.push({ name, why: 'prep' });
+        else if (info.cost == null) out.push({ name, why: 'prep-cost' });
+        else if (!(number(line.qty) > 0)) out.push({ name, why: 'qty' });
+        else if (info.quantityInStockUnit == null) out.push({ name, why: 'unit', recipeUnit: info.recipeUnit, stockUnit: info.stockUnit });
+        return;
+      }
+      if (!info.stock) { out.push({ name, why: 'unlinked' }); return; }
+      const base = { name, stockId: String(info.stock.id), stockName: clean(info.stock.name) };
+      if (info.cost == null) out.push({ ...base, why: 'price' });
+      if (!(number(line.qty) > 0)) out.push({ ...base, why: 'qty' });
+      else if (info.quantityInStockUnit == null) out.push({ ...base, why: 'unit', recipeUnit: info.recipeUnit, stockUnit: info.stockUnit });
+    });
+    return out;
+  }
+  function diagnose(id) {
+    const vid = venue(id);
+    let live = null;
+    try {
+      const menu = window.KiwiMenuStore?.items?.(vid);
+      if (Array.isArray(menu) && menu.length) live = new Map(menu.filter((x) => x && x.id).map((x) => [String(x.id), x]));
+    } catch (_) { live = null; }
+    return all(vid)
+      .filter((r) => r.ingredients.length && (r.kind === 'prep' || !live || live.has(String(r.itemId))))
+      .map((r) => ({ itemId: r.itemId, itemName: r.itemName || clean(live?.get(String(r.itemId))?.name), kind: r.kind === 'prep' ? 'prep' : 'dish', issues: issuesOf(r, vid) }))
+      .filter((x) => x.issues.length);
   }
   let healPending = false;
   function healSoon(id) {
@@ -510,9 +627,7 @@
       if (line.recipeId) {
         const prep = get(line.recipeId, '', vid);
         if (!prep || prep.kind !== 'prep' || seen.has(prep.itemId) || !(number(prep.portions) > 0)) return;
-        const inYield = units()?.convert
-          ? units().convert(number(line.qty), line.unit || prep.yieldUnit, prep.yieldUnit)
-          : ((line.unit || prep.yieldUnit) === prep.yieldUnit ? number(line.qty) : null);
+        const inYield = convertFor(number(line.qty), line.unit || prep.yieldUnit, prep.yieldUnit, null);
         if (inYield == null) return;
         expandUsage(prep, factor * inYield / number(prep.portions), rows, vid, out, new Set(seen).add(prep.itemId));
         return;
@@ -520,9 +635,7 @@
       const stock = stockForRows(line, rows);
       if (!stock?.id) return;
       const from = line.unit || stock.unit;
-      const converted = units()?.convert
-        ? units().convert(number(line.qty), from, stock.unit)
-        : (from === stock.unit ? number(line.qty) : null);
+      const converted = convertFor(number(line.qty), from, stock.unit, stock);
       if (converted == null) return;
       const stockId = String(stock.id);
       out[stockId] = (out[stockId] || 0) + factor * converted;
@@ -544,10 +657,18 @@
     if (!stockId) return 0;
     return theoreticalUsageMap(id, days)[String(stockId)] || 0;
   }
+  /* Ce qu'UNE portion d'une fiche sort de chaque article, en unité de stock,
+   * préparations dépliées : l'effet d'une hausse de prix sur le plat. */
+  function usagePerPortion(recipe, id) {
+    const vid = venue(id), r = normalizeRecipe(recipe, recipe?.itemId), out = Object.create(null);
+    if (!r) return out;
+    expandUsage(r, 1 / Math.max(1, number(r.portions) || 1), inventory(vid), vid, out, new Set([r.itemId]));
+    return out;
+  }
 
   window.KiwiRestaurantRecipes = {
     all, get, preps, newPrepId, save, tooLong, remove, inventory, stockFor, usesStock, ingredientInfo, metrics, nutrition: nutritionResult,
-    recompute, recomputeForStock, recomputeAll, theoreticalUsage, theoreticalUsageMap, heal,
+    recompute, recomputeForStock, recomputeAll, theoreticalUsage, theoreticalUsageMap, heal, diagnose, usagePerPortion, convert: convertFor,
     subscribe: (fn) => store.subscribe(fn), _store: store,
   };
 
@@ -557,6 +678,10 @@
   store.subscribe(healSoon);
   window.KiwiStore.subscribe?.('costs', healSoon);
   window.KiwiStore.subscribe?.('stock', healSoon);
+  /* Un prix changé sur l'article (fiche, réception « mettre à jour le coût »,
+   * import) part par kiwi-stock-changed avant toute synchro : la copie du coût
+   * et le coût des plats suivent tout de suite. */
+  try { window.addEventListener?.('kiwi-stock-changed', () => healSoon()); } catch (_) {}
   let nutritionPending = false;
   function recomputeSoon() {
     if (nutritionPending || typeof setTimeout !== 'function') return;
