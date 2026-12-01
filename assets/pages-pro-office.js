@@ -178,6 +178,7 @@ handlers['nav-transactions'] = () => {
 
   const lang = trLang();
   const T = TX_STR[lang] || TX_STR.fr;
+  const CUR = lang === 'ar' ? 'درهم' : 'MAD';   // audit 16 : l'accueil dit « درهم », la page Transactions disait « MAD »
 
   const fmt2 = (n) => window.KiwiNumber?.number(Math.abs(n), 2) || Math.abs(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmt0 = (n) => window.KiwiNumber?.number(Math.round(n)) || Math.round(n).toLocaleString('fr-FR');
@@ -219,8 +220,8 @@ handlers['nav-transactions'] = () => {
       range: Object.keys(KIT_RANGE).find(k => KIT_RANGE[k] === activeRange),
       filter: Object.keys(KIT_FILTER).find(k => KIT_FILTER[k] === activeFilter),
       live: m.live, label: m.live ? T.heroLive : T.heroVolume + RANGE_LABEL[activeRange].toUpperCase(),
-      sumText: fmt0(Math.abs(m.heroSum)), unit: 'MAD', count: m.heroTotal, avgText: m.heroAvg + ' MAD',
-      filtered: activeFilter === T.all ? null : { label: activeFilter, count: m.total, sumText: fmt0(Math.abs(m.sumAmt)) + ' MAD' },
+      sumText: fmt0(Math.abs(m.heroSum)), unit: CUR, count: m.heroTotal, avgText: m.heroAvg + ' ' + CUR,
+      filtered: activeFilter === T.all ? null : { label: activeFilter, count: m.total, sumText: fmt0(Math.abs(m.sumAmt)) + ' ' + CUR },
       noOrders: T.noOrders, showAll: T.showAll,
       hiddenText: m.hidden > 0 ? `${m.hidden} ${m.hidden > 1 ? T.olderOrdersHidden : T.olderOrderHidden}` : '',
       rows: m.display.map(r => {
@@ -229,7 +230,7 @@ handlers['nav-transactions'] = () => {
           id: r.id, time: r.t, method: r.n, staff: r.sale?.staff || '', ref: r.sale?.ref || '', table: r.sale?.table ?? null,
           kind: r.amt < 0 ? 'refund' : r.sale?.method === 'wallet' ? 'other' : r.cat === T.cash ? 'cash' : 'card',
           group: oneDay ? hour : new Date(r.sale?.ts ?? r.simIdx).toLocaleDateString(locale, { day: '2-digit', month: '2-digit', timeZone: (globalThis.KiwiZoneLaw?.effectiveZone(tz, r.sale?.ts ?? r.simIdx) || tz) }) + ' · ' + hour,
-          amountText: (r.amt < 0 ? '−' : '') + fmt2(r.amt) + ' MAD'
+          amountText: (r.amt < 0 ? '−' : '') + fmt2(r.amt) + ' ' + CUR
         };
       })
     };
@@ -276,7 +277,7 @@ handlers['nav-transactions'] = () => {
     host.innerHTML = `
       <div class="p-hero">
         <div class="l">${live ? T.heroLive : T.heroVolume + RANGE_LABEL[activeRange].toUpperCase()}</div>
-        <div class="big">${fmt0(Math.abs(heroSum))} <span style="font-size:18px; opacity:0.7;">MAD</span></div>
+        <div class="big">${fmt0(Math.abs(heroSum))} <span style="font-size:18px; opacity:0.7;">${CUR}</span></div>
         <div class="sub">${heroTotal} ${heroTotal > 1 ? T.orders : T.order} · ${T.avgBasket} ${heroAvg} MAD${live ? '' : ' · ' + T.consolidated}</div>
       </div>
 
@@ -291,7 +292,7 @@ handlers['nav-transactions'] = () => {
 
       ${filtered ? `
         <div style="background:rgba(125,242,176,0.10); border:1px solid rgba(11,110,79,0.16); padding:8px 14px; border-radius:9px; margin-bottom:12px; font-size:12.5px; color:var(--riad); display:flex; align-items:center; justify-content:space-between; gap:10px;">
-          <span>${T.filterActive} <b>${activeFilter}</b> · ${total} ${total > 1 ? T.ordersDisplayed : T.orderDisplayed}${activeFilter !== T.refunds ? ` ${T.on} ${heroTotal}` : ''} · ${fmt0(Math.abs(sumAmt))} MAD</span>
+          <span>${T.filterActive} <b>${activeFilter}</b> · ${total} ${total > 1 ? T.ordersDisplayed : T.orderDisplayed}${activeFilter !== T.refunds ? ` ${T.on} ${heroTotal}` : ''} · ${fmt0(Math.abs(sumAmt))} ${CUR}</span>
           <button class="kb ghost" data-action="tx-filter" data-arg="${T.all}" style="padding:4px 10px; font-size:11.5px;">${T.clear}</button>
         </div>
       ` : ''}
@@ -309,7 +310,7 @@ handlers['nav-transactions'] = () => {
                   <td class="mono">${r.t}</td>
                   <td><b>${r.sale?.method === 'wallet' ? '<i data-lucide="wallet" aria-hidden="true" style="width:16px;height:16px;vertical-align:-3px;margin-inline-end:4px;"></i>' : ''}${r.n}</b> <span style="color:var(--n-500);">${r.mask}</span></td>
                   <td style="color:var(--n-600);">${r.c}</td>
-                  <td class="mono right" style="${r.amt < 0 ? 'color:var(--danger);' : ''}">${r.amt < 0 ? '−' : ''}${fmt2(r.amt)} MAD</td>
+                  <td class="mono right" style="${r.amt < 0 ? 'color:var(--danger);' : ''}">${r.amt < 0 ? '−' : ''}${fmt2(r.amt)} ${CUR}</td>
                   <td class="mono right" style="color:${r.tip > 0 ? 'var(--success)' : 'var(--n-400)'};">${r.tip > 0 ? '+' + fmt2(r.tip) : '·'}</td>
                   <td><span class="chip ${r.status === 'ok' ? 'ok' : 'pend'}">${r.status === 'ok' ? T.paid : r.status === 'ref' ? T.refunded : T.pending}</span></td>
                 </tr>
