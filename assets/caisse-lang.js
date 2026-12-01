@@ -1781,7 +1781,7 @@
       'Sans installation. Kiwi imprime le reçu directement.': ['No setup needed. Kiwi prints the receipt directly.', 'دون تثبيت. يطبع Kiwi الإيصال مباشرة.'],
       'Connectée': ['Connected', 'متصلة'],
       'Aucune imprimante connectée.': ['No printer connected.', 'لا توجد طابعة متصلة.'],
-      'Changer d’imprimante': ['Change printer', 'تغيير الطابعة'], 'Changer de caissier': ['Switch cashier', 'تغيير الكاشير'],
+      'Changer d’imprimante': ['Change printer', 'تغيير الطابعة'], 'Changer de caissier': ['Switch cashier', 'تغيير الكاشير'], 'Ticket non imprimé · aucune imprimante': ['Receipt not printed · no printer', 'لم يُطبع الإيصال · لا توجد طابعة'],
       'Rechercher une imprimante Bluetooth': ['Find a Bluetooth printer', 'البحث عن طابعة Bluetooth'],
       'Imprimer un ticket test': ['Print a test receipt', 'طباعة تذكرة تجريبية'],
       'Imprimante USB': ['USB printer', 'طابعة USB'],

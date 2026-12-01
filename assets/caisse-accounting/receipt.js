@@ -130,7 +130,7 @@
       if (!entry) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Aucun ticket à imprimer')); return; }
       const doc = receiptDocFor(entry, opts);
       if (!doc) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Impression indisponible sur cet appareil')); return; }
-      const queue = window.KiwiKitchenPrint;   /* Un duplicata demandé à la main sort tout de suite, sans attendre la file (Browse, 25 nov. 2026 : file arrêtée, seule l'impression directe sortait). */
+      const KPr = window.KiwiPrinter; let ready = !!(opts && opts.copy); try { ready = ready || (!!KPr && ((KPr.isConnected ? KPr.isConnected() : KPr.isConfigured && KPr.isConfigured()) || !!((KPr.getConfig && KPr.getConfig()) || {}).browserFallback)); } catch (_) {} if (!ready) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ticket non imprimé · aucune imprimante'), 4000); return; }   /* ticket automatique sans imprimante : pas de boîte d'impression système sur la caisse (audit téléphone, 1er déc.) ; un duplicata garde le repli */ const queue = window.KiwiKitchenPrint;   /* Un duplicata demandé à la main sort tout de suite, sans attendre la file (Browse, 25 nov. 2026 : file arrêtée, seule l'impression directe sortait). */
       if (queue && typeof queue.enqueueReceipt === 'function' && !(opts && opts.copy)) {
         const queued = queue.enqueueReceipt(entry.id, doc, 'original');
         if (queued && queued.accepted) toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ticket ajouté à la file d’impression'));
