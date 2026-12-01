@@ -941,8 +941,11 @@
     'settings-counter-flow': () => import('../till-policy-settings.js?v=3').then((m) => m.openCounterFlow()).catch(() => toast(tr({ fr: 'Réglage indisponible, rechargez la page', en: 'Setting unavailable, reload the page', ar: 'الإعداد غير متاح، عاود حمّل الصفحة' }), { type: 'warn' })),
     'settings-discounts': () => {
       const policy = window.KiwiDiscountPolicy;
-      if (!policy) { toast('Réglage indisponible, rechargez la page', { type: 'warn' }); return; }
+      if (!policy) { toast(tr({ fr: 'Réglage indisponible, rechargez la page', en: 'Setting unavailable, reload the page', ar: 'الإعداد غير متاح، أعد تحميل الصفحة' }), { type: 'warn' }); return; }
       const MAX = 8;
+      /* Audit 18 (1 Dec 2026): the whole sheet was French in Arabic and English. */
+      const X = (fr, en, ar) => tr({ fr, en, ar });
+      const CUR = X('MAD', 'MAD', 'درهم');
       const PRESETS = [5, 10, 15, 20, 25, 30, 40, 50];
       const SAMPLE = 240; // example ticket used by the live preview
       const chosen = new Set(policy.percentages());
@@ -954,7 +957,7 @@
       const check = '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg>';
       const minus = '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M200-440v-80h560v80H200Z"/></svg>';
       const plus = '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>';
-      const m = modal({ tag: 'CAISSE', title: 'Remises autorisées', width: 500,
+      const m = modal({ tag: X('CAISSE', 'TILL', 'الصندوق'), title: X('Remises autorisées', 'Allowed discounts', 'الخصومات المسموح بها'), width: 500,
         body: `<style>
             .dp{--dp-spring:cubic-bezier(.34,1.45,.5,1);--dp-line:color-mix(in srgb,var(--n-200) 80%,transparent);display:grid;gap:18px}
             .dp-lead{margin:0;color:var(--n-600);line-height:1.5;font-size:14px;text-wrap:pretty}
@@ -995,6 +998,7 @@
               -webkit-tap-highlight-color:transparent}
             .dp .dp-grid .dp-tile b{font-size:24px;line-height:1;font-weight:600;letter-spacing:-.02em;color:inherit}
             .dp-tile small{font-size:13px;font-weight:500;opacity:.55}
+            .dp-tile,.dp-num{direction:ltr}
             .dp-tile:hover{border-color:color-mix(in srgb,var(--atlas) 40%,var(--n-200))}
             .dp-tile:active{transform:scale(.94)}
             .dp-tile:focus-visible{outline:2px solid var(--atlas);outline-offset:2px}
@@ -1035,30 +1039,30 @@
             @media (prefers-reduced-motion:reduce){.dp *{transition:none!important;animation:none!important}}
           </style>
           <div class="dp">
-            <p class="dp-lead">Choisissez les remises que vos équipes peuvent appliquer. Elles arrivent sur toutes vos caisses en quelques secondes.</p>
-            <section class="dp-hero" aria-label="Aperçu sur la caisse">
-              <div class="dp-eyebrow"><span>Aperçu caisse</span><span class="dp-live"><i></i>Ticket exemple</span></div>
-              <div class="dp-total"><b data-discount-total>${money(SAMPLE)}</b><span>MAD</span><s class="dp-was" data-discount-was hidden>${money(SAMPLE)} MAD</s></div>
+            <p class="dp-lead">${X('Choisissez les remises que vos équipes peuvent appliquer. Elles arrivent sur toutes vos caisses en quelques secondes.', 'Choose the discounts your team can apply. They reach all your tills within seconds.', 'اختر الخصومات التي يمكن لفريقك تطبيقها. تصل إلى كل صناديقك خلال ثوانٍ.')}</p>
+            <section class="dp-hero" aria-label="${X('Aperçu sur la caisse', 'Preview on the till', 'معاينة على الصندوق')}">
+              <div class="dp-eyebrow"><span>${X('Aperçu caisse', 'Till preview', 'معاينة الصندوق')}</span><span class="dp-live"><i></i>${X('Ticket exemple', 'Sample ticket', 'تذكرة نموذجية')}</span></div>
+              <div class="dp-total"><b data-discount-total>${money(SAMPLE)}</b><span>${CUR}</span><s class="dp-was" data-discount-was hidden>${money(SAMPLE)} ${CUR}</s></div>
               <div class="dp-save" data-discount-saving></div>
               <div data-discount-preview></div>
             </section>
             <section class="dp-group">
-              <div class="dp-head"><div><div class="dp-label">Remises proposées</div><div class="dp-sub">Touchez pour activer ou retirer</div></div>
+              <div class="dp-head"><div><div class="dp-label">${X('Remises proposées', 'Offered discounts', 'الخصومات المقترحة')}</div><div class="dp-sub">${X('Touchez pour activer ou retirer', 'Tap to turn on or off', 'المس للتفعيل أو الإزالة')}</div></div>
                 <div class="dp-meter" data-discount-count></div></div>
-              <div class="dp-grid" data-discount-choices role="group" aria-label="Remises proposées"></div>
+              <div class="dp-grid" data-discount-choices role="group" aria-label="${X('Remises proposées', 'Offered discounts', 'الخصومات المقترحة')}"></div>
             </section>
             <section class="dp-group dp-custom">
-              <div class="dp-text"><div class="dp-label">Autre pourcentage</div><div class="dp-sub">Un nombre entier de 1 à 100</div></div>
+              <div class="dp-text"><div class="dp-label">${X('Autre pourcentage', 'Other percentage', 'نسبة أخرى')}</div><div class="dp-sub">${X('Un nombre entier de 1 à 100', 'A whole number from 1 to 100', 'عدد صحيح من 1 إلى 100')}</div></div>
               <div class="dp-stepper">
-                <button type="button" class="dp-step" data-discount-step="-1" aria-label="Diminuer">${minus}</button>
-                <label class="dp-num"><input data-discount-input type="number" min="1" max="100" step="1" inputmode="numeric" placeholder="12" aria-label="Autre pourcentage, de 1 à 100" /><span>%</span></label>
-                <button type="button" class="dp-step" data-discount-step="1" aria-label="Augmenter">${plus}</button>
+                <button type="button" class="dp-step" data-discount-step="-1" aria-label="${X('Diminuer', 'Decrease', 'إنقاص')}">${minus}</button>
+                <label class="dp-num"><input data-discount-input type="number" min="1" max="100" step="1" inputmode="numeric" placeholder="12" aria-label="${X('Autre pourcentage, de 1 à 100', 'Other percentage, from 1 to 100', 'نسبة أخرى، من 1 إلى 100')}" /><span>%</span></label>
+                <button type="button" class="dp-step" data-discount-step="1" aria-label="${X('Augmenter', 'Increase', 'زيادة')}">${plus}</button>
               </div>
-              <button data-activation=write type="button" class="dp-addbtn" data-discount-add>Ajouter</button>
+              <button data-activation=write type="button" class="dp-addbtn" data-discount-add>${X('Ajouter', 'Add', 'إضافة')}</button>
             </section>
-            <p class="dp-note"><svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-80q-139-35-229.5-159.5T160-516v-244l320-120 320 120v244q0 152-90.5 276.5T480-80Z"/></svg>Les ventes déjà enregistrées ne changent pas. Une remise hors réglage reste encaissée et vous est signalée.</p>
+            <p class="dp-note"><svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-80q-139-35-229.5-159.5T160-516v-244l320-120 320 120v244q0 152-90.5 276.5T480-80Z"/></svg>${X('Les ventes déjà enregistrées ne changent pas. Une remise hors réglage reste encaissée et vous est signalée.', 'Sales already recorded do not change. A discount outside these settings is still taken and flagged to you.', 'المبيعات المسجلة لا تتغير. الخصم خارج هذا الإعداد يُحصَّل ويُبلَّغ عنه.')}</p>
           </div>`,
-        foot: '<button type="button" class="kb" data-discount-cancel>Annuler</button><button data-activation=write type="button" class="kb atlas" data-discount-save>Enregistrer</button>' });
+        foot: `<button type="button" class="kb" data-discount-cancel>${X('Annuler', 'Cancel', 'إلغاء')}</button><button data-activation=write type="button" class="kb atlas" data-discount-save>${X('Enregistrer', 'Save', 'حفظ')}</button>` });
       const $ = sel => m.el.querySelector(sel);
       let shown = SAMPLE, raf = 0;
       const tween = to => {
@@ -1076,8 +1080,8 @@
         tween(SAMPLE - off);
         $('[data-discount-was]').hidden = !focus;
         $('[data-discount-saving]').innerHTML = focus
-          ? `Remise −${focus} % · <em>−${money(off)} MAD</em> accordés`
-          : 'Aucune remise appliquée';
+          ? X(`Remise <bdi dir="ltr">−${focus} %</bdi> · <em><bdi dir="ltr">−${money(off)} MAD</bdi></em> accordés`, `Discount <bdi dir="ltr">−${focus} %</bdi> · <em><bdi dir="ltr">−${money(off)} MAD</bdi></em> off`, `خصم <bdi dir="ltr">−${focus} %</bdi> · <em><bdi dir="ltr">−${money(off)}</bdi> درهم</em>`)
+          : X('Aucune remise appliquée', 'No discount applied', 'لا خصم مطبَّق');
         m.el.querySelectorAll('[data-discount-pick]').forEach(b => {
           const on = Number(b.dataset.discountPick) === focus;
           b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
@@ -1087,28 +1091,28 @@
         const values = [...chosen].sort((a, b) => a - b);
         if (!values.includes(focus)) focus = 0;
         // A fresh row each time so the liquid lens re-attaches to the new chips.
-        $('[data-discount-preview]').innerHTML = `<div class="dp-track" data-lens-demo role="group" aria-label="Boutons de remise sur la caisse">${
-          [0, ...values].map(n => `<button type="button" class="dp-pill" data-lens-item data-discount-pick="${n}">${n ? `−${n} %` : 'Sans'}</button>`).join('')}</div>`;
+        $('[data-discount-preview]').innerHTML = `<div class="dp-track" data-lens-demo role="group" aria-label="${X('Boutons de remise sur la caisse', 'Discount buttons on the till', 'أزرار الخصم على الصندوق')}">${
+          [0, ...values].map(n => `<button type="button" class="dp-pill" data-lens-item data-discount-pick="${n}">${n ? `<bdi dir="ltr">−${n} %</bdi>` : X('Sans', 'None', 'بدون')}</button>`).join('')}</div>`;
         paintTotal();
       };
       const draw = popped => {
         const sorted = [...tiles].sort((a, b) => a - b);
         $('[data-discount-choices]').innerHTML = sorted.map(n =>
-          `<button type="button" class="dp-tile${n === popped ? ' pop' : ''}" data-discount-toggle="${n}" aria-pressed="${chosen.has(n)}" aria-label="${n} pour cent"><b>${n}</b><small>%</small><span class="dp-tick">${check}</span></button>`).join('');
+          `<button type="button" class="dp-tile${n === popped ? ' pop' : ''}" data-discount-toggle="${n}" aria-pressed="${chosen.has(n)}" aria-label="${X(`${n} pour cent`, `${n} percent`, `${n} بالمئة`)}"><b>${n}</b><small>%</small><span class="dp-tick">${check}</span></button>`).join('');
         const meter = $('[data-discount-count]');
         meter.className = 'dp-meter' + (chosen.size >= MAX ? ' full' : '');
-        meter.innerHTML = `<span>${chosen.size} sur ${MAX}</span><span class="dp-meter-bar" aria-hidden="true">${
+        meter.innerHTML = `<span>${X(`${chosen.size} sur ${MAX}`, `${chosen.size} of ${MAX}`, `${chosen.size} من ${MAX}`)}</span><span class="dp-meter-bar" aria-hidden="true">${
           Array.from({ length: MAX }, (_, i) => `<i class="${i < chosen.size ? 'on' : ''}"></i>`).join('')}</span>`;
         const save = $('[data-discount-save]');
         save.disabled = !chosen.size;
-        save.textContent = chosen.size ? `Enregistrer ${chosen.size} remise${chosen.size > 1 ? 's' : ''}` : 'Choisissez une remise';
+        save.textContent = chosen.size ? X(`Enregistrer ${chosen.size} remise${chosen.size > 1 ? 's' : ''}`, `Save ${chosen.size} discount${chosen.size > 1 ? 's' : ''}`, `حفظ الخصومات (${chosen.size})`) : X('Choisissez une remise', 'Choose a discount', 'اختر خصماً');
         drawPreview();
       };
-      const full = () => toast(`${MAX} remises maximum, retirez-en une d'abord`, { type: 'warn' });
+      const full = () => toast(X(`${MAX} remises maximum, retirez-en une d'abord`, `${MAX} discounts at most, remove one first`, `${MAX} خصومات كحد أقصى، احذف واحداً أولاً`), { type: 'warn' });
       const addCustom = () => {
         const field = $('[data-discount-input]');
         const n = Number(field.value);
-        if (!field.value || !Number.isInteger(n) || n < 1 || n > 100) { toast('Entrez un nombre entier de 1 à 100', { type: 'warn' }); field.focus(); return; }
+        if (!field.value || !Number.isInteger(n) || n < 1 || n > 100) { toast(X('Entrez un nombre entier de 1 à 100', 'Enter a whole number from 1 to 100', 'أدخل عدداً صحيحاً من 1 إلى 100'), { type: 'warn' }); field.focus(); return; }
         if (!chosen.has(n) && chosen.size >= MAX) { full(); return; }
         tiles.add(n); chosen.add(n); focus = n; field.value = ''; draw(n);
       };
@@ -1142,11 +1146,11 @@
         try {
           const result = await policy.save([...chosen]);
           if (!result.ok || result.localOnly && window.KiwiEnv?.isReal?.()) {
-            toast('Réglage conservé localement, synchronisation en attente', { type: 'warn' }); return;
+            toast(X('Réglage conservé localement, synchronisation en attente', 'Setting kept on this device, waiting to sync', 'حُفظ الإعداد على هذا الجهاز، في انتظار المزامنة'), { type: 'warn' }); return;
           }
           m.close(); setTimeout(() => handlers.settings(), 90);
-          toast('Remises mises à jour sur toutes les caisses', { type: 'success', force: true });
-        } catch (_) { toast('Réglage non enregistré, réessayez', { type: 'warn' }); }
+          toast(X('Remises mises à jour sur toutes les caisses', 'Discounts updated on every till', 'تم تحديث الخصومات على كل الصناديق'), { type: 'success', force: true });
+        } catch (_) { toast(X('Réglage non enregistré, réessayez', 'Setting not saved, try again', 'لم يُحفظ الإعداد، أعد المحاولة'), { type: 'warn' }); }
         finally { button.disabled = !chosen.size; }
       });
     },
