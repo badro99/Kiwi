@@ -19,6 +19,14 @@
       }).catch(function () {});
     });
   }
+  /* Le plein écran revient au premier appui après un rechargement
+     (till-fullscreen-resume.js) ; chargé d'ici pour la même raison. */
+  window.addEventListener('load', function () {
+    var fr = document.createElement('script');
+    fr.src = '/assets/till-fullscreen-resume.js?v=1';
+    fr.defer = true;
+    document.head.appendChild(fr);
+  });
 
   var deferred = null;
   window.addEventListener('beforeinstallprompt', function (e) {

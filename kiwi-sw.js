@@ -212,7 +212,7 @@ var SHELL = [
   '/assets/caisse-loyalty-reward.js?v=8',
   '/assets/card-scan.js?v=2',
   '/assets/caisse-refresh.js?v=10',
-  '/assets/till-auto-update.js?v=2',
+  '/assets/till-auto-update.js?v=2', '/assets/till-fullscreen-resume.js?v=1',
   /* SANS le .html. Pages sert /kiwi-serveur.html en 308 vers /kiwi-serveur :
      c.add() sur une réponse redirigée jette, la salle n'entrait donc JAMAIS
      dans la coquille · en silence, puisque install() avale l'échec. Et c'est
@@ -417,7 +417,7 @@ var SHELL = [
   '/assets/caisse-screens.css?v=4',
   '/assets/pos-mobile.css?v=10',
   '/assets/caisse-motion.js?v=8',
-  '/assets/caisse-pwa.js?v=635',
+  '/assets/caisse-pwa.js?v=636',
   '/assets/vendor/dexie.min.js?v=1',
   '/assets/offline-db.js?v=12',
   '/assets/platform-kernel.js?v=6',

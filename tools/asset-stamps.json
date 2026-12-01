@@ -324,8 +324,8 @@
     "sha": "98ed6d05e7ca22c7"
   },
   "assets/caisse-pwa.js": {
-    "v": "635",
-    "sha": "beedf80a95b6d6f9"
+    "v": "636",
+    "sha": "3f645e9a15ea0110"
   },
   "assets/caisse-refresh.js": {
     "v": "10",
@@ -2918,6 +2918,10 @@
   "assets/till-categories.js": {
     "v": "4",
     "sha": "85705afdef61af4e"
+  },
+  "assets/till-fullscreen-resume.js": {
+    "v": "1",
+    "sha": "cb6f3966ec3be9ef"
   },
   "assets/till-inventory-access.js": {
     "v": "1",
