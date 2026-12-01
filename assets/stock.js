@@ -2341,6 +2341,7 @@
     window.KiwiInventory?.subscribe?.(repaintFromSharedStock);
     window.KiwiBoutiqueCatalog?.subscribe?.(repaintFromSharedStock);
     window.KiwiProcurement?.store?.subscribe?.(repaintFromSharedStock);
+    document.addEventListener('kiwi-stock-refused', repaintFromSharedStock);
     window.addEventListener('storage', (e) => {
       if (e.key !== stOverlayKey()) return;
       stOverlayLoadedFor = null;
@@ -2369,6 +2370,8 @@
     get isFusion() { return isFusion; },
     get monthlyRevenue() { return monthlyRevenue; },
     get overviewAlertRows() { return overviewAlertRows; },
+    /* Le bandeau « à régler » de la vue d'ensemble vit dans alerts.js : lu à l'appel, la partie peut arriver après. */
+    setupNotices() { return stockParts.alerts ? stockParts.alerts.setupNotices() : ''; },
     get renderAlertCard() { return renderAlertCard; },
     get stMarked86() { return stMarked86; },
     get stockBusinessDateDate() { return stockBusinessDateDate; },

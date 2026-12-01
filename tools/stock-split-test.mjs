@@ -89,6 +89,9 @@ const LATER_EDITS = [
   /* Réception hors page Stock : l'article prend le prix reçu (kiwi-article-cost, 1er déc. 2026). */
   ["    window.addEventListener('kiwi:langchange', () => { if (stPageActive) render(); });\n",
    "    window.addEventListener('kiwi:langchange', () => { if (stPageActive) render(); });\n    window.addEventListener('kiwi-article-cost', () => {});\n"],
+  /* Refus de caisse lus pour la vue d'ensemble : la page ouverte se repeint (tools/stock-setup-notices-test.mjs, 1er déc. 2026). */
+  ["    window.KiwiProcurement?.store?.subscribe?.(repaintFromSharedStock);\n",
+   "    window.KiwiProcurement?.store?.subscribe?.(repaintFromSharedStock);\n    document.addEventListener('kiwi-stock-refused', () => {});\n"],
 ];
 /* Garde de la liste elle-même (pas une assertion sur le code livré) : une ancre
  * absente ou double rendrait la copie de référence fausse sans le dire. */
