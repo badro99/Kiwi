@@ -82,11 +82,17 @@ export async function planningPushes(env, merchant, before, after, now = Date.no
     const events = planningEvents(before, after, now);
     if (!events.length) return { ok: true, sent: 0 };
     if (!apnsConfigured(env)) return { ok: true, sent: 0, skipped: 'gateway-unconfigured' };
-    const rows = (await env.DB.prepare("SELECT token, platform, employee_id, lang FROM push_tokens WHERE merchant = ? AND role = 'equipe' AND platform = 'ios'")
+    const all = (await env.DB.prepare("SELECT token, platform, employee_id, lang FROM push_tokens WHERE merchant = ? AND role = 'equipe' AND platform = 'ios'")
       .bind(merchant).all()).results || [];
+    /* Seuls les membres de l'équipe telle qu'elle vient d'être sauvée : quelqu'un
+       retiré de l'équipe ne reçoit plus rien, et son téléphone est oublié. */
+    const team = new Set(list(after && after.members).map((m) => String((m && m.id) || '')).filter(Boolean));
+    const rows = all.filter((r) => team.has(String(r.employee_id || '')));
+    const gone = [...new Set(all.filter((r) => r.employee_id && !team.has(String(r.employee_id))).map((r) => String(r.employee_id)))];
+    for (const id of gone) await env.DB.prepare("DELETE FROM push_tokens WHERE merchant = ? AND role = 'equipe' AND employee_id = ?").bind(merchant, id).run();
     let sent = 0;
     for (const ev of events) {
-      const to = rows.filter((r) => ev.memberId ? String(r.employee_id || '') === ev.memberId : !!r.employee_id);
+      const to = rows.filter((r) => ev.memberId ? String(r.employee_id || '') === ev.memberId : true);
       if (!to.length) continue;
       const res = await sendApnsToTokens(env, merchant, to, (t) => planningMessage(ev, String(t.lang || '')));
       sent += res.sent;

@@ -425,8 +425,8 @@
     logout: function () {
       var owner = queueOwner;
       /* Ce téléphone cesse de recevoir le planning de l'employé qui s'en va. */
-      var pushed = ''; try { pushed = (JSON.parse(localStorage.getItem('kiwiEmployeePush') || 'null') || {}).token || ''; localStorage.removeItem('kiwiEmployeePush'); } catch (_) {}
-      var unpush = pushed ? call('POST', { action: 'push-unregister', token: pushed }).catch(function () {}) : Promise.resolve();
+      var pushed = ''; try { pushed = (JSON.parse(localStorage.getItem('kiwiEmployeePush') || 'null') || {}).token || ''; } catch (_) {}
+      var unpush = pushed ? call('POST', { action: 'push-unregister', token: pushed }).then(function () { try { localStorage.removeItem('kiwiEmployeePush'); } catch (_) {} }, function () {}) : Promise.resolve();
       return unpush.then(function () { return flush(); }).then(function () {
         return call('POST', { action: 'logout' }).then(function (r) {
           if (queueOwner === owner) { queueOwner = ''; renderCorrections(); }

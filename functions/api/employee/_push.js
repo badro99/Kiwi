@@ -7,6 +7,11 @@
 // Un appareil déjà enregistré pour un autre rôle (le téléphone du patron, la
 // caisse) n'est pas repris par une session employé, et « couper » ne supprime
 // que l'appareil équipe de cet employé. Envoi : functions/api/push/_planning.js.
+//
+// Un téléphone d'équipe passe d'un employé à l'autre (le téléphone partagé du
+// comptoir) : c'est voulu. Le jeton APNs ne sort que de ce téléphone, par la
+// coque iOS ; le présenter prouve qu'on l'a en main. Le serveur ne pousse qu'aux
+// membres de l'équipe sauvée et oublie l'appareil de celui qui est parti.
 import { json } from '../../auth/_lib.js';
 
 export const EMPLOYEE_PUSH_ACTIONS = Object.freeze({ 'push-register': true, 'push-unregister': true });
