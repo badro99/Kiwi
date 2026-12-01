@@ -785,7 +785,10 @@ export function relancesView(panel, d) {
         if (seg) { seg.classList.remove('is-calling'); void seg.offsetWidth; seg.classList.add('is-calling'); try { seg.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {} const first = seg.querySelector('button'); if (first) first.focus({ preventScroll: true }); }
         return;
       }
-      if ((b = t('[data-wr-date]')) && !t('input')) {
+      /* Le champ date invisible couvre toute la pastille : le clic tombe sur lui,
+         et un clic sur un champ date n'ouvre pas le calendrier partout (Chrome
+         ne l'ouvre que sur son icône, cachée ici). On l'ouvre nous-mêmes. */
+      if ((b = t('[data-wr-date]'))) {
         const input = b.querySelector('input');
         try { if (input && input.showPicker) { input.showPicker(); e.preventDefault(); } } catch (_) {}
         return;
@@ -811,6 +814,11 @@ export function relancesView(panel, d) {
         d.toast(tr('Message prêt dans WhatsApp, appuyez sur Envoyer.'), 3500, LEVEL.success);
         st.pos++; paint(panel, d);
       }
+    });
+    panel.addEventListener('keydown', (e) => {
+      const input = e.target && e.target.matches && e.target.matches('[data-wr-until]') ? e.target : null;
+      if (!input || (e.key !== 'Enter' && e.key !== ' ')) return;
+      try { if (input.showPicker) { input.showPicker(); e.preventDefault(); } } catch (_) {}
     });
     panel.addEventListener('change', (e) => {
       if (e.target && e.target.matches && e.target.matches('[data-wr-until]')) {

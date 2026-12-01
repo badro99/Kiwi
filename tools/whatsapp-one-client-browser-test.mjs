@@ -76,10 +76,28 @@ async function fresh(t) {
     try { localStorage.setItem('kiwiSkin2027:till', '1'); } catch (_) {}
     window.__opened = [];
     window.open = (u) => { window.__opened.push(String(u)); return {}; };
+    /* Le calendrier natif ne s'affiche pas sans écran : on note qu'il est demandé. */
+    window.__picker = 0;
+    HTMLInputElement.prototype.showPicker = function () { window.__picker++; };
   });
   return page;
 }
 async function shot(page, name) { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); }
+
+/* « Valable jusqu'au » : toucher la pastille ouvre le calendrier, et le jour
+   choisi s'affiche dans la pastille et dans le message. */
+async function pickDate(page, label) {
+  const before = await page.evaluate(() => window.__picker);
+  await click(page, '[data-wr-date]');
+  assert(await page.evaluate(() => window.__picker) === before + 1, `${label}: touching « Valable jusqu’au » opens the calendar`);
+  const day = new Date(Date.now() + 20 * 864e5);
+  const iso = day.getFullYear() + '-' + String(day.getMonth() + 1).padStart(2, '0') + '-' + String(day.getDate()).padStart(2, '0');
+  await page.$eval('[data-wr-until]', (input, v) => { input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); }, iso);
+  await sleep(200);
+  const shown = await page.evaluate(() => ({ pill: document.querySelector('[data-wr-date]').textContent.trim(), text: (document.querySelector('[data-wr-text]') || document.querySelector('.wr-bubble') || {}).value || (document.querySelector('.wr-bubble') || {}).textContent || '' }));
+  const want = String(day.getDate());
+  assert(shown.pill.startsWith(want + " ") && shown.text.includes(want + ' '), `${label}: the chosen day shows in the pill and in the message (« ${shown.pill} » · ${shown.text.slice(0, 160)})`);
+}
 
 /* L'écran d'un seul client : le message, l'envoi, et le retour à la fiche. */
 async function sendOne(page, label, reopened) {
@@ -101,6 +119,7 @@ async function sendOne(page, label, reopened) {
     await click(page, '[data-wr-pct="20"]');
     const text = await page.$eval('[data-wr-text]', (e) => e.value);
     assert(/20\s?%/.test(text), `${label}: an offer takes the discount chosen here (« ${text.slice(0, 80)} »)`);
+    await pickDate(page, label);
   }
   await click(page, '[data-wr-kind="note"]');
   await click(page, '[data-wr-lang="ar"]');
@@ -145,6 +164,10 @@ async function boutique(t) {
   await page.waitForSelector('[data-wr-pick]', { visible: true, timeout: 6000 });
   const log = await page.$$eval('.wr-log li', (li) => li.map((x) => x.textContent));
   assert(!(await page.$('[data-wr-one]')) && log.some((l) => /Message libre/.test(l)), `boutique: the WhatsApp tab is the relances list again and « Envoyés récemment » lists the message (${log[0] || ''})`);
+
+  t.step('boutique · the date of the store offer');
+  await click(page, '[data-wr-pick="vip"]');
+  await pickDate(page, 'boutique relances');
 
   t.step('boutique · Retour sends nothing');
   await click(page, '::-p-aria([name="Clients"][role="radio"])');
