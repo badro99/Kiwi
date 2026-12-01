@@ -8,8 +8,8 @@
     "sha": "0027253f19d69a0c"
   },
   "assets/account.js": {
-    "v": "40",
-    "sha": "e6d8facc22e2fd1f"
+    "v": "41",
+    "sha": "7ab4d887e151e783"
   },
   "assets/accounting.js": {
     "v": "5",
@@ -528,8 +528,8 @@
     "sha": "dabe230f06c869ff"
   },
   "assets/clients-directory.js": {
-    "v": "65",
-    "sha": "eb4e8a5dd14ba988"
+    "v": "66",
+    "sha": "3d9184238cbd89de"
   },
   "assets/clients-store-vault.js": {
     "v": "32",
@@ -612,8 +612,8 @@
     "sha": "66ffc0473aec4d93"
   },
   "assets/dateRange.js": {
-    "v": "170",
-    "sha": "49e846500a72fd9a"
+    "v": "171",
+    "sha": "91ec100e7697e60b"
   },
   "assets/daterange/activity.js": {
     "v": "9",
@@ -632,8 +632,8 @@
     "sha": "b2363f4809f39b3d"
   },
   "assets/daterange/kpi.js": {
-    "v": "32",
-    "sha": "5a10d56783453956"
+    "v": "33",
+    "sha": "f09d3442c7c9c4fb"
   },
   "assets/daterange/ledger.js": {
     "v": "12",
@@ -644,8 +644,8 @@
     "sha": "fed02e7171af24bd"
   },
   "assets/daterange/renderers.js": {
-    "v": "65",
-    "sha": "9d06e541f8677620"
+    "v": "66",
+    "sha": "5b4f5642a1af3769"
   },
   "assets/daterange/revenue.js": {
     "v": "8",
@@ -708,8 +708,8 @@
     "sha": "98582fcbb429a66c"
   },
   "assets/design-vexel-layout.js": {
-    "v": "2107",
-    "sha": "110550317c80e22a"
+    "v": "2108",
+    "sha": "f9875d84a6025781"
   },
   "assets/design-vexel.css": {
     "v": "2141",
@@ -1072,8 +1072,8 @@
     "sha": "31e7ad6dc99f9d6e"
   },
   "assets/interactive/handlers.js": {
-    "v": "26",
-    "sha": "742db1d15fd7f15e"
+    "v": "27",
+    "sha": "917e2592e021dcdb"
   },
   "assets/interactive/helpers.js": {
     "v": "3",
@@ -1844,8 +1844,8 @@
     "sha": "e072114596f2e801"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "468",
-    "sha": "27e9bb3598160c49"
+    "v": "469",
+    "sha": "747ddda3d7197196"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2900,8 +2900,8 @@
     "sha": "c5744556d5c08623"
   },
   "assets/theme.css": {
-    "v": "2",
-    "sha": "33b98b92f2b103c3"
+    "v": "3",
+    "sha": "e11640f9441b2fc5"
   },
   "assets/tickets-board.js": {
     "v": "8",

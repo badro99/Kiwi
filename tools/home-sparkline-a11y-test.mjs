@@ -16,5 +16,5 @@ for (const file of files) {
 }
 assert.ok(seen >= 2, 'les deux sparklines (bandeau et sélecteur) sont vérifiées');
 const kpi = fs.readFileSync('assets/daterange/kpi.js', 'utf8');
-assert.match(kpi, /\$\{dv\.text\} \$\{deltaSuffix\}/, 'le sélecteur dit la tendance en texte');
+assert.match(kpi, /\$\{dv\.text\}(?:<\/bdi>)? \$\{deltaSuffix\}/, 'le sélecteur dit la tendance en texte');   // isolée en arabe depuis l'audit 18
 console.log('✓ home-sparkline-a11y-test : ' + seen + ' sparklines décoratives, la tendance reste dite en texte par la puce de variation');

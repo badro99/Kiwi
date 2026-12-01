@@ -691,7 +691,7 @@ function openKpiCustomizer() {
           <span class="kc-badge"></span>
           <span class="l"><span>${__state.kpiLabel(k, venueType, lang)}</span><span class="ico"><i data-lucide="${iconName}" style="width:13px;height:13px" aria-hidden="true"></i></span></span>
           <span class="v">${valHtml}</span>
-          <span class="d${dv ? dv.cls : ' neutral'}"${!dv && !tile.note && tile.text === '·' ? ' data-kp-empty' : ''}>${dv ? `${__state.arrowSvg(dv.up)}${dv.text} ${deltaSuffix}` : (tile.note || '')}</span>
+          <span class="d${dv ? dv.cls : ' neutral'}"${!dv && !tile.note && tile.text === '·' ? ' data-kp-empty' : ''}>${dv ? `${__state.arrowSvg(dv.up)}<bdi dir="ltr">${dv.text}</bdi> ${deltaSuffix}` : (tile.note || '')}</span>
           ${spark}
         </button>`;
     };

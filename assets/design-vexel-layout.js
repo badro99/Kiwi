@@ -1012,7 +1012,8 @@
     var amountText = amountSource ? amountSource.textContent.replace(/MAD|درهم/i, '').trim().replace(/[,.]00$/, '') : '·';
     var targetText = goalLabel ? (goalLabel.dataset.goalAmount || goalLabel.textContent.split('·').pop().trim()) : '';
     /* « 31500 » brut à côté de « 13 148 » groupé (audit 17) : l'objectif saisi prend les milliers de la langue. */
-    if (/^\d{4,}$/.test(targetText) && window.KiwiNumber?.number) targetText = window.KiwiNumber.number(Number(targetText));
+    var targetRaw = /^(\d{4,})(\s*(?:MAD|درهم))?$/i.exec(targetText);   // « 31500 MAD » : l'unité suit le nombre (audit 18)
+    if (targetRaw && window.KiwiNumber?.number) targetText = window.KiwiNumber.number(Number(targetRaw[1])) + (targetRaw[2] || '');
     var pctText = goalPct ? goalPct.textContent.trim() : '·';
     /* Aucun objectif saisi : la source pose le drapeau et écrit « à définir »
      * au lieu d'un montant. Sans ce test la carte recopiait « à définir » dans

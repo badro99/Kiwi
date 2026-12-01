@@ -212,7 +212,7 @@
     '.cd-drow a{color:var(--atlas);text-decoration:none;font-weight:600;}',
     '.cd-contact{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px;}',
     '.cd-act{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--n-200);background:var(--surface,#FFFDFA);color:var(--atlas);font-weight:600;font-size:13.5px;text-decoration:none;}',
-    '.cd-act:first-child{background:var(--atlas);border-color:var(--atlas);color:#F7F5F0;}',
+    '.cd-act:first-child{background:var(--atlas);border-color:var(--atlas);color:#F7F5F0;}', 'html[data-theme="dark"] .cd-act:first-child{color:#0A0F0D;}',
     '.cd-grabber{width:36px;height:5px;margin:-8px auto 8px;border-radius:999px;background:rgba(10,15,13,.18);}',
     '@media (max-width:600px){.cd-history-row{grid-template-columns:1fr auto;}.cd-history-items{grid-column:1 / -1;grid-row:2;}}',
     '.cd-drow:first-child{border-top:0;}.cd-drow .k{color:var(--n-500);}.cd-drow .v{font-weight:600;text-align:end;word-break:break-word;}',
@@ -724,7 +724,7 @@
       }).join(' · ') : T.purchase;
       return '<div class="cd-history-row"><span class="cd-history-date">' + esc(when) + '<span class="cd-history-method">' + esc(payment(entry.method)) + '</span></span>' +
         '<span class="cd-history-items">' + esc(items) + (entry.ref ? '<span class="cd-history-meta">' + esc(T.ticket + ' ' + entry.ref) + '</span>' : '') + '</span>' +
-        '<span class="cd-history-amount">' + fmt(entry.amount || entry.amt || 0) + ' MAD</span></div>';
+        '<span class="cd-history-amount">' + fmt(entry.amount || entry.amt || 0) + ' ' + (T.currency || 'MAD') + '</span></div>';
     }).join('') : '<div class="cd-history-empty"><b>' + esc(T.noHistory) + '</b>' + esc(T.noHistorySub) + '</div>';
     return historyBody + (total > 50 ? '<div><button type="button" class="cd-act" data-history-page="' + (page - 1) + '"' + (page === 0 ? ' disabled' : '') + '>' + esc(T.previousPage) + '</button> <span aria-live="polite">' + (start + 1) + '–' + Math.min(start + 50, total) + ' / ' + total + '</span> <button type="button" class="cd-act" data-history-page="' + (page + 1) + '"' + (start + 50 >= total ? ' disabled' : '') + '>' + esc(T.nextPage) + '</button></div>' : '');
     }
@@ -741,7 +741,7 @@
       intl && c.consent ? link('https://wa.me/' + intl, T.whatsapp || 'WhatsApp') : '',
       c.email ? link('mailto:' + c.email, T.mail || 'Email') : ''
     ].join('');
-    var phoneRow = c.phone ? '<div class="cd-drow"><span class="k">' + esc(T.th.phone) + '</span><span class="v"><a href="tel:' + esc(digits) + '">' + esc(c.phone) + '</a></span></div>' : '';
+    var phoneRow = c.phone ? '<div class="cd-drow"><span class="k">' + esc(T.th.phone) + '</span><span class="v"><a href="tel:' + esc(digits) + '" dir="ltr">' + esc(c.phone) + '</a></span></div>' : '';
     var birthday = c.birthday;
     if (/^\d{4}-\d{2}-\d{2}$/.test(String(birthday || ''))) {
       try { birthday = new Date(birthday + 'T12:00:00').toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }); } catch (_) {}
@@ -755,7 +755,7 @@
       phoneRow + row(T.th.email, c.email) + row(T.th.city, c.city) + row(T.address, c.address) +
       row(T.birthday, birthday) + row(T.gender, genderLabel(c.gender)) +
       hospitalityRows +
-      '<div class="cd-drow"><span class="k">' + T.th.visits + ' · ' + T.th.spend + '</span><span class="v">' + (c.visits || 0) + ' · ' + fmt(c.spend) + ' MAD</span></div>' +
+      '<div class="cd-drow"><span class="k">' + T.th.visits + ' · ' + T.th.spend + '</span><span class="v">' + (c.visits || 0) + ' · ' + fmt(c.spend) + ' ' + (T.currency || 'MAD') + '</span></div>' +
       '<div class="cd-drow"><span class="k">' + T.th.points + ' · ' + T.th.seg + '</span><span class="v">' + fmt(c.points) + ' · ' + SEG_LBL(T, c.seg) + '</span></div>' +
       /* Le compte client et l'avoir, lus sur le serveur comme les puces de la
          liste : une vente « Compte client » s'inscrit à 0 MAD dans l'historique

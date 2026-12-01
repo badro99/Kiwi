@@ -329,3 +329,9 @@ html[lang="ar"] p { line-height: 1.72; }
 /* Dark variant of AI drawer specifically (already dark, nothing to do) */
 
 /* Gradient card in dashboard hero — keep dark, works in both modes */
+
+/* The dark skin turns --paper black, so text written in --paper on an accent
+   fill went black on green (Équipe active pill ~2.5:1, Personnaliser order
+   badge 1.04:1, audit 18). Accent fills keep the bone ink in both themes. */
+html[data-theme="dark"] .eq-pill.on { color: #F7F5F0; }
+html[data-theme="dark"] .kc-badge { background: #F7F5F0; color: #053B2C; }

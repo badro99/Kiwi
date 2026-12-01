@@ -589,6 +589,8 @@
    * dire pourquoi il n'y en a pas. */
   const DOT = { ok: 'var(--success,#16a34a)', warn: 'var(--warning,#d97706)', bad: 'var(--danger,#dc2626)', off: 'var(--n-400)' };
   const CHEV = '<svg class="acc-act-go" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+  /* Material Symbols, never an emoji (an alarm clock and a receipt emoji sat here, audit 18). */
+  const matIco = (name) => (window.KiwiIcon && KiwiIcon.has(name) ? KiwiIcon.svg(name, 18) : '');
   function actionBtn(o) {
     const dead = !o.action;
     return `
@@ -609,7 +611,7 @@
     if (!K || !window.KiwiReceiptUI) return '';
     const vid = bizVenueId(b);
     const label = pick({ fr: 'Reçu de caisse', en: 'Sales receipt', ar: 'وصل الصندوق' });
-    if (!vid) return actionBtn({ icon: '🧾', label, value: noVenueText(), tone: 'off' });
+    if (!vid) return actionBtn({ icon: matIco('receipt_long'), label, value: noVenueText(), tone: 'off' });
     const miss = bizMissing(b);
     const set = K.isConfigured(vid);
     const text = miss.length
@@ -617,22 +619,29 @@
       : (set ? pick({ fr: 'Personnalisé · prêt à imprimer', en: 'Customised · ready to print', ar: 'مخصّص · جاهز للطبع' })
              : pick({ fr: 'Modèle par défaut · prêt à imprimer', en: 'Default template · ready to print', ar: 'نموذج افتراضي · جاهز للطبع' }));
     return actionBtn({
-      icon: '🧾', label, value: text, tone: miss.length ? 'bad' : 'ok',
+      icon: matIco('receipt_long'), label, value: text, tone: miss.length ? 'bad' : 'ok',
       sub: miss.length ? miss.map((x) => x.label).join(', ') : '',
       action: 'account-receipt', arg: vid,
     });
   }
 
+  /* On a phone the header's gear is hidden, and no other screen led to the
+     settings (audit 18): a row here opens them. */
+  function settingsRow() {
+    if (!window.Kiwi || !Kiwi.handlers || !Kiwi.handlers.settings) return '';
+    return actionBtn({ icon: matIco('settings'), label: pick({ fr: 'Réglages', en: 'Settings', ar: 'الإعدادات' }),
+      value: pick({ fr: 'Langue, thème, sécurité', en: 'Language, theme, security', ar: 'اللغة والمظهر والأمان' }), action: 'settings' });
+  }
   function hoursRow(b) {
     const KH = window.KiwiHours;
     if (!KH) return '';
     const vid = bizVenueId(b);
     const label = pick({ fr: 'Horaires d’ouverture', en: 'Opening hours', ar: 'ساعات العمل' });
-    if (!vid) return actionBtn({ icon: '⏰', label, value: noVenueText(), tone: 'off' });
+    if (!vid) return actionBtn({ icon: matIco('schedule'), label, value: noVenueText(), tone: 'off' });
     const s = KH.summary(Date.now(), vid);
     const tone = { open: 'ok', closed: 'off', soon: 'warn', unset: 'bad' }[s.tone] || 'off';
     return actionBtn({
-      icon: '⏰', label, value: s.text, tone,
+      icon: matIco('schedule'), label, value: s.text, tone,
       sub: KH.isConfigured(vid) ? KH.weekText(vid) : '',
       action: 'account-hours', arg: vid,
     });
@@ -708,6 +717,7 @@
           <div class="acc-acts">
             ${hoursRow(b)}
             ${receiptRow(b)}
+            ${settingsRow()}
           </div>
         </div>`;
     };
