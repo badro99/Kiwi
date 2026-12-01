@@ -297,7 +297,11 @@
     var messages = messageList(data);
     var pending = pendingCount(data);
     var stateLabel = work.key === 'live' ? C.live : work.key === 'pause' ? C.pause : C.off;
-    var role = data.employee.role || data.employee.department || '';
+    // Intitulé maison : le serveur envoie son nom en/ar (roleNames) ; à défaut, la valeur écrite.
+    var emp = data.employee;
+    var names = emp.role ? emp.roleNames : emp.departmentNames;
+    var langKey = locale() === 'ar-MA' ? 'ar' : locale() === 'en-GB' ? 'en' : 'fr';
+    var role = (names && names[langKey]) || emp.role || emp.department || '';
     root.innerHTML = '<header class="ets-hero"><div class="ets-hero-icon"><i data-icon="' + esc(trade.icon) + '"></i></div>'
       + '<div class="ets-hero-copy"><span class="ets-eyebrow">' + esc(C.eyebrow) + ' · ' + esc(text.label) + '</span>'
       + '<h1>' + esc(data.employee.firstName || data.employee.name || 'Kiwi') + '</h1><p>' + esc([role, data.store.name].filter(Boolean).join(' · ')) + '</p></div>'

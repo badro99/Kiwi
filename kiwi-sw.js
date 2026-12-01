@@ -222,7 +222,7 @@ var SHELL = [
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
   '/assets/serveur/payment-support.js?v=13',
   '/assets/serveur/service.js?v=63',
-  '/assets/serveur-app.js?v=41',
+  '/assets/serveur-app.js?v=42',
   /* L'écran cuisine. Dans la coquille hors-ligne parce qu'une cuisine est
      l'endroit du commerce où le wifi est le plus mauvais · mur porteur, four,
      sous-sol. La tablette doit au minimum se rouvrir sur son dernier tableau
@@ -562,7 +562,7 @@ var SHELL = [
   '/assets/employee-live.js?v=656',
   '/assets/employee-planning.js?v=31',
   '/assets/employee-trade-shell.css?v=4',
-  '/assets/employee-trade-shell.js?v=9',
+  '/assets/employee-trade-shell.js?v=10',
   '/assets/planning-core.js?v=15',
   '/assets/planning-ui.css?v=26',
   '/assets/team/catalog.js?v=2',
@@ -674,7 +674,7 @@ var SHELL = [
   '/assets/caisse-dna.js?v=3',
   '/assets/pos-mobile.js?v=9',
   '/assets/pos-workspaces.css?v=5',
-  '/assets/pos-workspaces.js?v=9',
+  '/assets/pos-workspaces.js?v=10',
   /* La boutique est chargée après le code employé. La garder dans la coquille
      versionnée évite qu'une ancienne mise en page reste centrée/coupée après
      une mise à jour de la caisse. */

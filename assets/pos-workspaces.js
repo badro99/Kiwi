@@ -129,7 +129,7 @@
     teamBusy=true;
     fetch('/api/team/live?merchant='+encodeURIComponent(m),{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}})
       .then(r=>r.ok?r.json():null)
-      .then(d=>{if(d&&Array.isArray(d.members)){teamAt=Date.now();const next=d.members.filter(x=>x&&x.id&&x.name).map(x=>({id:String(x.id),name:String(x.name),role:String(x.role||x.department||'')}));if(JSON.stringify(next)!==JSON.stringify(teamRoster)){teamRoster=next;notify();}}})
+      .then(d=>{if(d&&Array.isArray(d.members)){teamAt=Date.now();const next=d.members.filter(x=>x&&x.id&&x.name).map(x=>({id:String(x.id),name:String(x.name),role:String(x.role||x.department||''),names:(x.role?x.roleNames:x.departmentNames)||null}));if(JSON.stringify(next)!==JSON.stringify(teamRoster)){teamRoster=next;notify();}}})
       .catch(()=>{}).finally(()=>{teamBusy=false;});
   }
   function staff(trade){
@@ -142,7 +142,9 @@
       out.push({id:String(r.id),name,role:String(v.specialty||'').trim(),commission:com>0?Math.min(100,com)/100:null,source:'board'});
     });
     if(out.length)return out;
-    (teamRoster||[]).forEach(m=>out.push({id:m.id,name:m.name,role:m.role,commission:null,source:'team'}));
+    /* Le nom maison se lit dans la langue de la caisse au moment de l'affichage. */
+    const k=String(lang()||'fr').slice(0,2);
+    (teamRoster||[]).forEach(m=>out.push({id:m.id,name:m.name,role:(m.names&&m.names[k])||m.role,commission:null,source:'team'}));
     return out;
   }
   let watching=0;

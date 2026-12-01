@@ -331,7 +331,7 @@
         en: { Serveur:'Server', Manager:'Manager', Caissier:'Cashier', Cuisinier:'Kitchen', Plongeur:'Dishwasher' },
         ar: { Serveur:'مقدّم خدمة', Manager:'مدير', Caissier:'أمين الصندوق', Cuisinier:'طاقم المطبخ', Plongeur:'عامل نظافة الأواني' }
       };
-      return ((roleNames[employeeLanguage] || {})[role]) || role;
+      return ((roleNames[employeeLanguage] || {})[role]) || (liveEmployeeState?.employee?.roleNames?.[employeeLanguage] && String(liveEmployeeState.employee.role || '').trim() === role && liveEmployeeState.employee.roleNames[employeeLanguage]) || role;
     }
     const tableServerIds = (t) => t && Array.isArray(t.servers) && t.servers.length ? t.servers : (t && t.server ? [t.server] : []);
     const isMineTable = (t) => !!t && (!tableServerIds(t).length || tableServerIds(t).includes(currentUser));

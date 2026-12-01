@@ -10,6 +10,7 @@ import { correctionList, decideCorrection } from '../_attendance-corrections.js'
 import { capAttendance } from '../_attendance-cap.js';
 import { hoursByDay } from '../_worked-hours.js';
 import { readDoc, mutateDoc } from '../_doc-cas.js';
+import { jobNamer } from '../_job-names.js';
 
 const TEAM = 'team';
 const ACCESS = 'employee-access';
@@ -28,12 +29,19 @@ function nameOf(member) {
 }
 function rosterFor(team, access) {
   const primary = Array.isArray(team && team.members) && team.members.length ? team.members : (access && access.members);
-  return (Array.isArray(primary) ? primary : []).map((member) => ({
-    id: String(member && member.id || ''),
-    name: nameOf(member),
-    role: String(member && (member.function || member.role) || 'staff'),
-    department: String(member && member.department || ''),
-  })).filter((member) => member.id);
+  const list = Array.isArray(primary) ? primary : [];
+  const namer = jobNamer(list);
+  return list.map((member) => {
+    const row = {
+      id: String(member && member.id || ''),
+      name: nameOf(member),
+      role: String(member && (member.function || member.role) || 'staff'),
+      department: String(member && member.department || ''),
+    };
+    const roleNames = namer(row.role, '');
+    const departmentNames = namer(row.department, 'dept');
+    return { ...row, ...(roleNames ? { roleNames } : {}), ...(departmentNames ? { departmentNames } : {}) };
+  }).filter((member) => member.id);
 }
 function liveMembers(roster, attendance) {
   const entries = Array.isArray(attendance && attendance.entries) ? attendance.entries : [];

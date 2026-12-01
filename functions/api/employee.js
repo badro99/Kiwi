@@ -20,6 +20,7 @@ import { handleAttendance, ACTION_ROLES as ATTENDANCE_ACTION_ROLES } from './emp
 import { handleLeave, ACTION_ROLES as LEAVE_ACTION_ROLES } from './employee/_leave.js';
 import { handleNoticesPage } from './employee/_planning.js';
 import { hoursByDay } from './_worked-hours.js';
+import { jobNamer } from './_job-names.js';
 import { readDoc as readStoredDoc, mutateDoc } from './_doc-cas.js';
 async function readDoc(env, merchant, feature, fallback) {
   const row = await readStoredDoc(env, merchant, feature, fallback);
@@ -52,6 +53,13 @@ function safeMember(m, pinRow) {
     role: String((m && m.function) || pinRow.role || 'staff'),
     department: String((m && m.department) || ''),
   };
+}
+/* Ajoute roleNames / departmentNames seulement quand le propriétaire a nommé
+   l'intitulé : la fiche d'un membre ordinaire reste identique à avant. */
+function withNames(p, namer) {
+  const roleNames = namer(p.role, '');
+  const departmentNames = namer(p.department, 'dept');
+  return { ...p, ...(roleNames ? { roleNames } : {}), ...(departmentNames ? { departmentNames } : {}) };
 }
 function memberFor(team, pinRow) {
   const members = Array.isArray(team && team.members) ? team.members : [];
@@ -241,14 +249,16 @@ async function payloadFor(request, env) {
   const entries = Array.isArray(attendanceRow.data.entries) ? attendanceRow.data.entries : [];
   const openEntries = new Map(entries.filter((e) => e && !e.outTs)
     .map((e) => [String(e.memberId || e.staffId || ''), e]));
+  // Noms anglais et arabe d'un intitulé maison : une seule lecture de l'équipe par requête.
+  const namer = jobNamer(members);
   const colleagues = members.map((m) => {
     const p = safeMember(m, { id: m.id, name: fullName(m), role: m.function || m.department || 'staff' });
     const open = openEntries.get(String(m.id || ''));
-    return { ...p, status: open ? (open.pauseTs ? 'on-pause' : 'on-duty') : 'off-duty' };
+    return { ...withNames(p, namer), status: open ? (open.pauseTs ? 'on-pause' : 'on-duty') : 'off-duty' };
   });
   if (!colleagues.some((c) => c.id === me.id)) {
     const open = attendanceView(attendanceRow.data, auth.pin.id).open;
-    colleagues.unshift({ ...me, status: open ? (open.pauseTs ? 'on-pause' : 'on-duty') : 'off-duty' });
+    colleagues.unshift({ ...withNames(me, namer), status: open ? (open.pauseTs ? 'on-pause' : 'on-duty') : 'off-duty' });
   }
   // Only authenticated attribution is included. Historical unassigned receipts
   // cannot be reconstructed from a device tally or table ownership.
@@ -258,7 +268,7 @@ async function payloadFor(request, env) {
   ).bind(merchant, String(auth.session.staffId), Number(shiftOpen.inTs), Date.now()).first() : {amountCents:0,receipts:0};
   return {
     ok: true, merchant, store: { name: String((cfg && cfg.name) || merchant), type: String((cfg && cfg.type) || ''), timezone: zone, serverPayments: serverPaymentsOn(cfg) },
-    employee: me,
+    employee: withNames(me, namer),
     shiftPayments,
     schedule: planning.schedule,
     planning: {

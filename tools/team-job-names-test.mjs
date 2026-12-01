@@ -111,4 +111,145 @@ const made = JL.fromForm(typed, null, 80);
 check(made.function.en === 'Terrace head waiter' && made.function.ar === 'رئيس النُّدُل في التراس', 'and the names land on the member like any shop title');
 check(JL.resolve({ function: '__kt_other', fnOther: '  ' }).function === '' && JL.resolve({ function: 'Caissier', fnOther: 'x' }).function === 'Caissier', 'an empty new title stays empty (the required check names it), a listed title is untouched');
 check(JSON.stringify(JL.shopTitles(['Caissier', 'Vendeur'], [{ function: 'Chef de rang terrasse' }, { function: 'Caissier' }, { function: 'Chef de rang terrasse' }, { function: '' }, null])) === JSON.stringify(['Caissier', 'Vendeur', 'Chef de rang terrasse']), 'a title the shop created joins the list once, after the Kiwi ones');
+
+/* Intitulés maison lus côté serveur (30 nov. 2026) : /api/employee et
+ * /api/team/live envoient le nom anglais et arabe du poste, pas la fiche.
+ * Les écrans choisissent la langue ; un membre sans nom ne reçoit aucun champ. */
+const { jobNamer } = await import(new URL('../functions/api/_job-names.js', import.meta.url).href);
+const SHOP = [
+  { id: 'a', function: 'Responsable vitrine', department: 'Vitrine', jobLabels: { function: { en: 'Window display lead', ar: 'مسؤول الواجهة', at: 5 }, department: { en: 'Window display', ar: 'الواجهة', at: 5 } } },
+  { id: 'b', function: 'Responsable vitrine', department: 'Vitrine' },
+  { id: 'c', function: 'Caissier', department: 'Caisse' },
+  { id: 'd', function: 'Responsable vitrine', jobLabels: { function: { en: 'Visual merchandiser', at: 9 } } },
+];
+const namer = jobNamer(SHOP);
+check(JSON.stringify(namer('Responsable vitrine', '')) === JSON.stringify({ en: 'Visual merchandiser', ar: 'مسؤول الواجهة' }), 'a custom title gives its names, the latest English name winning and the Arabic one kept');
+check(JSON.stringify(namer('Vitrine', 'dept')) === JSON.stringify({ en: 'Window display', ar: 'الواجهة' }), 'a department gives its names through the dept kind');
+check(namer('Nobody holds this', '') === null && namer('', '') === null && namer(undefined, '') === null, 'a title nobody named gives null, and so does an empty value');
+check(namer('Caissier', '') === null, 'a title of the Kiwi list gives null (the dashboard dictionary translates it)');
+
+/* Route réelle /api/team/live et /api/employee sur une base SQLite en mémoire. */
+const { DatabaseSync } = await import('node:sqlite');
+const fsMod = await import('node:fs');
+const { pathToFileURL } = await import('node:url');
+const ROOT = new URL('..', import.meta.url);
+async function harness() {
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec(fsMod.readFileSync(new URL('schema.sql', ROOT), 'utf8'));
+  const DB = {
+    prepare(sql) {
+      let args = [];
+      return {
+        bind(...v) { args = v; return this; },
+        async first() { return sqlite.prepare(sql).get(...args) || null; },
+        async all() { return { results: sqlite.prepare(sql).all(...args) }; },
+        async run() { const r = sqlite.prepare(sql).run(...args); return { success: true, meta: { changes: Number(r.changes) } }; },
+      };
+    },
+    async batch(statements) { return Promise.all(statements.map((st) => st.run())); },
+  };
+  const env = { DB, AUTH_SECRET: 'job-names-' + Math.random().toString(36).slice(2) + Date.now() };
+  const now = Date.now();
+  sqlite.prepare('INSERT INTO merchant_config (merchant,features,plan,type,status,name,updated_ts) VALUES (?,?,?,?,?,?,?)')
+    .run('boutique-test', '{}', 'pro', 'boutique', 'active', 'Boutique test', now);
+  const team = { members: [
+    { id: 'mem-sara', firstName: 'Sara', lastName: 'Vitrine', email: 'sara@boutique.test', function: 'Responsable vitrine', department: 'Vitrine', pinCode: '2468',
+      jobLabels: { function: { en: 'Window display lead', ar: 'مسؤول الواجهة', at: 5 } } },
+    { id: 'mem-nora', firstName: 'Nora', lastName: 'Caisse', email: 'nora@boutique.test', function: 'Caissier', department: 'Caisse', pinCode: '1357' },
+  ], shifts: {}, hours: {} };
+  sqlite.prepare('INSERT INTO store_docs (merchant,feature,data,rev,updated_ts) VALUES (?,?,?,?,?)').run('boutique-test', 'team', JSON.stringify(team), 1, now);
+  return { env, sqlite };
+}
+const { env: jenv } = await harness();
+const LIVE = await import(pathToFileURL(new URL('../functions/api/team/live.js', import.meta.url).pathname).href);
+const EMP = await import(pathToFileURL(new URL('../functions/api/employee.js', import.meta.url).pathname).href);
+const AUTH = await import(pathToFileURL(new URL('../functions/auth/_lib.js', import.meta.url).pathname).href);
+const tillCookie = `kiwi_till=${await AUTH.tillToken(jenv.AUTH_SECRET, 'boutique-test')}`;
+const liveRes = await LIVE.onRequestGet({ env: jenv, request: new Request('https://kiwi.test/api/team/live?merchant=boutique-test', { headers: { Cookie: tillCookie } }) });
+const liveBody = await liveRes.json();
+const sara = liveBody.members.find((m) => m.id === 'mem-sara');
+const nora = liveBody.members.find((m) => m.id === 'mem-nora');
+check(liveRes.status === 200 && sara && nora, '/api/team/live answers the roster');
+check(sara.roleNames && sara.roleNames.ar === 'مسؤول الواجهة' && sara.roleNames.en === 'Window display lead', '/api/team/live sends the owner Arabic name of a custom title as roleNames');
+check(!('roleNames' in nora) && !('departmentNames' in nora), '/api/team/live sends no name field for a member whose title nobody named');
+const liveText = JSON.stringify(liveBody);
+check(!/pinCode|"password"|jobLabels|2468|1357/.test(liveText), '/api/team/live carries no PIN, password or raw jobLabels');
+
+const login = await EMP.onRequestPost({ env: jenv, request: new Request('https://kiwi.test/api/employee', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'login', email: 'sara@boutique.test', pin: '2468' }) }) });
+const empCookie = String(login.headers.get('set-cookie') || '').split(';')[0];
+const empRes = await EMP.onRequestGet({ env: jenv, request: new Request('https://kiwi.test/api/employee', { headers: { Cookie: empCookie } }) });
+const emp = await empRes.json();
+check(login.status === 200 && empRes.status === 200, '/api/employee answers the signed-in employee');
+check(emp.employee.roleNames && emp.employee.roleNames.ar === 'مسؤول الواجهة', '/api/employee sends roleNames on the signed-in employee');
+const colleagueNora = emp.colleagues.find((c) => c.id === 'mem-nora');
+check(colleagueNora && !('roleNames' in colleagueNora) && !('departmentNames' in colleagueNora), '/api/employee sends no name field for a colleague whose title nobody named');
+const empText = JSON.stringify(emp);
+check(!/pinCode|"password"|jobLabels|2468|1357/.test(empText), '/api/employee carries no PIN, password or raw jobLabels');
+
+/* Client : l'écran employé lit la langue de la page, sans nouvelle globale. */
+const shellSrc = fsMod.readFileSync(new URL('../assets/employee-trade-shell.js', import.meta.url), 'utf8');
+const vm2 = (await import('node:vm')).default;
+const fakeEl = () => { const el = { innerHTML: '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, setAttribute() {}, appendChild() {}, insertBefore() {}, addEventListener() {}, querySelectorAll() { return []; }, querySelector() { return null; }, removeAttribute() {}, get firstChild() { return null; } }; return el; };
+function renderShell(lang, data) {
+  const document = { documentElement: { lang }, body: fakeEl(), createElement: () => fakeEl(), getElementById: () => null, querySelectorAll: () => [], addEventListener() {} };
+  const tab = fakeEl();
+  const root = fakeEl();
+  document.querySelector = (sel) => (sel === '.tab-tables' ? tab : fakeEl());
+  document.getElementById = (id) => (id === 'employee-trade-home' ? root : null);
+  const window = { addEventListener() {} };
+  vm2.runInNewContext(shellSrc, { window, document, Date, Intl, String, Object, Array, Number, Math, JSON, setTimeout() {}, setInterval() {}, console });
+  window.KiwiEmployeeTradeShell.mount(data);
+  return String(root.innerHTML || '');
+}
+const baseData = (employee) => ({ store: { name: 'Boutique test', type: 'boutique', timezone: 'Africa/Casablanca' }, employee, floor: { tables: [] }, attendance: {}, schedule: [], colleagues: [], messages: [], requests: [] });
+const withNames = baseData({ firstName: 'Sara', name: 'Sara Vitrine', role: 'Responsable vitrine', department: 'Vitrine', roleNames: { en: 'Window display lead', ar: 'مسؤول الواجهة' } });
+const htmlAr = renderShell('ar', withNames);
+const htmlFr = renderShell('fr', withNames);
+const htmlEn = renderShell('en', withNames);
+const htmlRaw = renderShell('ar', baseData({ firstName: 'Sara', name: 'Sara Vitrine', role: 'Chef de rang terrasse' }));
+check(htmlAr.includes('مسؤول الواجهة') && !htmlAr.includes('Responsable vitrine'), 'the employee hero shows the Arabic custom title on an Arabic page');
+check(htmlFr.includes('Responsable vitrine') && !htmlFr.includes('مسؤول الواجهة'), 'the employee hero keeps the French title on a French page');
+check(htmlEn.includes('Window display lead'), 'the employee hero shows the English custom title on an English page');
+check(htmlRaw.includes('Chef de rang terrasse'), 'a title with no name shows as written');
+
+/* Caisse de service (pos-workspaces) : le nom maison suit la langue de la caisse,
+ * relu à chaque affichage, et la valeur reste le français. */
+{
+  const posSrc = fsMod.readFileSync(new URL('../assets/pos-workspaces.js', import.meta.url), 'utf8');
+  const LANG = { v: 'ar' };
+  const el = () => ({ addEventListener() {}, style: {}, classList: { add() {}, remove() {} } });
+  const posWindow = { KiwiPlatform: { pairedVenue: () => ({ merchant: 'boutique-test' }), isPaired: () => true }, KiwiCaisseLang: { get: () => LANG.v }, addEventListener() {} };
+  const posMembers = [
+    { id: 'mem-sara', name: 'Sara Vitrine', role: 'Responsable vitrine', department: 'Vitrine', roleNames: { en: 'Window display lead', ar: 'مسؤول الواجهة' } },
+    { id: 'mem-nora', name: 'Nora Caisse', role: 'Caissier', department: 'Caisse' },
+  ];
+  vm2.runInNewContext(posSrc, {
+    window: posWindow,
+    document: { documentElement: { lang: 'ar' }, addEventListener() {}, visibilityState: 'visible', querySelector: () => null, getElementById: () => null, createElement: () => el() },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    fetch: async () => ({ ok: true, json: async () => ({ members: posMembers }) }),
+    setInterval: () => 0, setTimeout: () => 0, clearInterval() {}, console, JSON, Date, Math, Object, Array, String, Number,
+  }, { filename: 'pos-workspaces.js' });
+  const POS = posWindow.KiwiPosWorkspaces;
+  POS.watch();
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  const arStaff = POS.staff('boutique');
+  check(arStaff.find((x) => x.id === 'mem-sara').role === 'مسؤول الواجهة', 'the till shows a custom title in Arabic on an Arabic till');
+  check(arStaff.find((x) => x.id === 'mem-nora').role === 'Caissier', 'a title nobody named reads as before');
+  LANG.v = 'fr';
+  check(POS.staff('boutique').find((x) => x.id === 'mem-sara').role === 'Responsable vitrine', 'the same till in French shows the French title, re-read at display time');
+}
+
+/* Serveur (restaurant) : employeeRoleName reprend le nom maison, sans ligne de plus. */
+const serveur = fsMod.readFileSync(new URL('../assets/serveur-app.js', import.meta.url), 'utf8');
+const body = (serveur.match(/function employeeRoleName\(role\) \{([\s\S]*?)\n    \}/) || [])[1] || '';
+check(/liveEmployeeState/.test(body) && /roleNames/.test(body) && /employeeLanguage/.test(body), 'the restaurant role name reads the custom name from the employee session');
+check((serveur.match(/\n/g) || []).length <= 3422, 'serveur-app.js does not grow past its size pin');
+/* Le vrai corps, exécuté : la langue de l'app, la session employé, la liste Kiwi d'abord. */
+const roleName = (lang, state, role) => vm.runInNewContext(`(function employeeRoleName(role) {${body}\n})(ROLE)`, { employeeLanguage: lang, liveEmployeeState: state, ROLE: role });
+const session = { employee: { role: 'Responsable vitrine', roleNames: { en: 'Window display lead', ar: 'مسؤول الواجهة' } } };
+check(roleName('ar', session, 'Responsable vitrine') === 'مسؤول الواجهة' && roleName('en', session, 'Responsable vitrine') === 'Window display lead' && roleName('fr', session, 'Responsable vitrine') === 'Responsable vitrine', 'the restaurant app names the custom title in Arabic and English, French as stored');
+check(roleName('ar', session, 'Serveur') === 'مقدّم خدمة' && roleName('ar', null, 'Responsable vitrine') === 'Responsable vitrine' && roleName('ar', { employee: { role: 'Autre poste', roleNames: { ar: 'x' } } }, 'Responsable vitrine') === 'Responsable vitrine', 'a Kiwi role keeps its own name; no session, or another title, reads as written');
+
 console.log(`\nteam-job-names: ${checks} passed, 0 failed`);
