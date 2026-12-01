@@ -223,7 +223,7 @@
       }
       const first = String(cashName).trim().split(/\s+/)[0] || 'Caissier';
       const g1 = document.getElementById('greet-line1'); if (g1) g1.textContent = 'Bonjour ' + first + ',';
-      const wb = document.getElementById('wb-line1');    if (wb) wb.textContent = 'Bonjour ' + first;
+      const wb = document.getElementById('wb-line1');    if (wb) wb.textContent = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Bonjour') + ' ' + first;   // « Bonjour Othmane » restait en français (audit 10)
       const cn = document.querySelector('.cashier-name'); if (cn) cn.textContent = cashName;
       const setGreet = (sel, tag) => document.querySelectorAll(sel).forEach((el) => {
         el.textContent = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Bonjour') + (tag ? ' ' : ', ');

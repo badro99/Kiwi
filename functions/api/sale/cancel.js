@@ -16,6 +16,7 @@ import { voidSaleLoyalty } from '../clients.js';
 import { planSaleVoid, saleVoidStatements } from '../_cheque-debt.js';
 import { decide, sessionMay, permissionDenied } from '../_permissions.js';
 import { approvedFor, markUsed, codeMayAct } from '../_owner-approvals.js';
+import { reverseSaleStock } from '../_sale-stock-reversal.js';
 
 /* Une vente déjà remboursée, ou transformée en avoir, ne s'annule plus : le
  * remboursement est une ligne négative qui reste dans le journal, l'annulation
@@ -199,6 +200,9 @@ async function voidAndReopen(env, body, merchant, id, sale, actor, actorId, acto
     return json({ error: 'reopen-failed', detail: safeDetail('cancel', error) }, 503);
   }
   await voidSaleLoyalty(env, merchant, { id, ref: sale.ref || '' });
+  /* La marchandise de la note annulée revient au stock ; la note rouverte la
+     ressortira à son propre encaissement (_sale-stock-reversal.js). */
+  await reverseSaleStock(env, merchant, { id, ref: sale.ref || '', ts: sale.ts, amount: sale.amount }, { now: ts, actor, source: 'reopen' });
   if (actorId) {
     try { await env.DB.prepare(`INSERT OR IGNORE INTO sale_void_history
       (id,merchant,sale_id,ref,voided_ts,reason,actor_id,amount_cents) VALUES(?,?,?,?,?,?,?,?)`)
@@ -493,6 +497,10 @@ export async function onRequestPost(ctx) {
     return json({ error: 'cancel-failed', detail: safeDetail('cancel', e) }, 500);
   }
   await voidSaleLoyalty(env, merchant, { id, ref: sale.ref || '' }, waitUntil);
+  /* La marchandise de la vente revient au stock, quel que soit l'écran qui
+     annule et quel que soit le jour (_sale-stock-reversal.js). */
+  const stockBack = reverseSaleStock(env, merchant, { id, ref: sale.ref || '', ts: sale.ts, amount: sale.amount }, { now: ts, actor, source });
+  if (waitUntil) waitUntil(stockBack); else await stockBack;
 
   /* The canonical void and its required audit row are committed above. This
      secondary index is analytics only; a missing migration must not turn an

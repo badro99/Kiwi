@@ -3114,15 +3114,15 @@ cashModal.addEventListener('click', (e) => {
         return false;
       }
       if (SV_DEMO && !serviceTableSessions.get(id)) return svDemoSettle(id);   // vitrine, aucune visite côté serveur : pas de vente à écrire (payment-support.js)
-      const paidAmount = getTableTotal(id);
-      const paidClient = tableClients.get(id);
+      const paidAmount = getTableTotal(id), paidClient = tableClients.get(id);
+      let carteOpts = null; const svPaidOptionIds = (opts) => { if (!Array.isArray(opts) || !opts.length) return []; if (!carteOpts) { try { const c = typeof svCarteText === 'string' && svCarteText ? JSON.parse(svCarteText) : null; carteOpts = c && Array.isArray(c.opts) ? c.opts : []; } catch (_) { carteOpts = []; } } return [...new Set(opts.map((o) => { const g = o && o.label && carteOpts.find((x) => x && (String(x.id) === String(o.group) || String(x.name || '') === String(o.group))); const ch = g && Array.isArray(g.choices) ? g.choices.find((c) => c && c.id && String(c.name || '') === String(o.label)) : null; return ch ? String(ch.id).slice(0, 80) : ''; }).filter(Boolean))].slice(0, 16); };   // l'id de chaque option, retrouvé dans la carte (/api/menu) par groupe et nom ; introuvable, rien n'est deviné
       const paidLines = (tableOrders[id] || []).map((line) => {
         const item = ((typeof svFormulaItems !== 'undefined' && svFormulaItems.length) ? svFormulaItems : menuItems).find((candidate) => String(candidate.id) === String(line.id)) || menuItems.find((candidate) => String(candidate.id) === String(line.id));
-        return {
+        return Object.assign({
           name: String(line.name || 'Article'), qty: Math.max(1, Number(line.qty) || 1),
           total: Math.max(0, Number(line.price) || 0) * Math.max(1, Number(line.qty) || 1),
           cat: item && item.cat ? String(catLabels[item.cat] || item.cat) : '',
-        };
+        }, line.id ? { i: String(line.id).slice(0, 80) } : null, ((o) => (o.length ? { o: o.map((i) => ({ i, q: 1 })) } : null))(svPaidOptionIds(line.opts)));   // `i` le plat, `o` ses options : la caisse qui relit la vente en sort la fiche technique
       });
       const paymentId = employeePaymentId(id);
       const orderRef = serviceTableOrderRef(id);
@@ -3253,7 +3253,7 @@ cashModal.addEventListener('click', (e) => {
         let key = l.name;
         if (itemTotals[key] && Math.round(itemTotals[key].unitPrice * 100) !== Math.round(unitPrice * 100)) key = `${l.name} · ${fmtMADcents(unitPrice)}`;
         if (!itemTotals[key]) itemTotals[key] = { totalQty: 0, unitPrice, ...(key !== l.name ? { baseName: l.name } : {}) };
-        itemTotals[key].totalQty += l.qty;
+        itemTotals[key].totalQty += l.qty; const lineId = l.id != null ? String(l.id) : ''; itemTotals[key].itemId = !('itemId' in itemTotals[key]) || itemTotals[key].itemId === lineId ? lineId : '';   // le plat, si toutes les lignes de ce nom le sont : une part par convive sort sa fiche
       });
       return itemTotals;
     }
@@ -3676,7 +3676,7 @@ cashModal.addEventListener('click', (e) => {
             const unitPrice = splitState.itemTotals[name]?.unitPrice || 0;
             const baseName = splitState.itemTotals[name]?.baseName;
             return {
-              name, ...(baseName ? { baseName } : {}),
+              name, ...(baseName ? { baseName } : {}), ...(splitState.itemTotals[name]?.itemId ? { i: String(splitState.itemTotals[name].itemId).slice(0, 80) } : {}),
               qty,
               unit: unitPrice,
               price: unitPrice,

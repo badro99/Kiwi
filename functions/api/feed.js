@@ -438,6 +438,7 @@ export async function onRequestGet({ request, env }) {
               ? l.fc.map((choice) => ({
                   name: (choice && choice.n) || 'Choix', qty: (choice && choice.q) || 1,
                   total: Math.max(0, Number(choice && choice.t) || 0),
+                  ...(choice && choice.i ? { itemId: String(choice.i) } : {}),
                 }))
               : [],
             options: Array.isArray(l && l.o)

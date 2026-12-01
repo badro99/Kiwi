@@ -472,13 +472,21 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
 
         const rawFormulaChoices = l && (l.fc ?? l.formulaChoices);
         if (Array.isArray(rawFormulaChoices)) {
-          const formulaChoices = rawFormulaChoices.slice(0, 30).map((choice) => ({
-            n: String((choice && (choice.n ?? choice.name)) || 'Choix').slice(0, 60),
-            q: Math.round(Math.max(0, Math.min(1000000,
-              Number(choice && (choice.q ?? choice.qty)) || 1)) * 1000) / 1000 || 1,
-            t: Math.round(Math.max(0, Math.min(100000000,
-              Number(choice && (choice.t ?? choice.total)) || 0)) * 100) / 100,
-          }));
+          const formulaChoices = rawFormulaChoices.slice(0, 30).map((choice) => {
+            const fc = {
+              n: String((choice && (choice.n ?? choice.name)) || 'Choix').slice(0, 60),
+              q: Math.round(Math.max(0, Math.min(1000000,
+                Number(choice && (choice.q ?? choice.qty)) || 1)) * 1000) / 1000 || 1,
+              t: Math.round(Math.max(0, Math.min(100000000,
+                Number(choice && (choice.t ?? choice.total)) || 0)) * 100) / 100,
+            };
+            /* L'identifiant du plat choisi : sans lui, une formule ne sort
+             * aucun ingrédient sur la caisse qui relit la vente. fitBasket
+             * retire `fc` en entier quand le panier déborde. */
+            const choiceId = String((choice && (choice.i ?? choice.itemId)) || '').slice(0, 80);
+            if (choiceId) fc.i = choiceId;
+            return fc;
+          });
           if (formulaChoices.length) o.fc = formulaChoices;
         }
 
