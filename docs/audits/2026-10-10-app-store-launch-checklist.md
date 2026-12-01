@@ -258,15 +258,17 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
     find what re-sent a past day (the outbox or the `kiwi:z-manifest` copy)
     before closing A4.
 
-- **Build 67 uploaded, version 1.0.6** (`8643b3475`, 1 Dec 2026, main after four overnight Fable
+- **Build 67 uploaded and submitted, version 1.0.6** (`8643b3475`, 1 Dec 2026, main after four overnight Fable
   review rounds on Shopify, invoicing, planning, team titles and Mon Kiwi; 1.0.5 / build 66 was
   still with Apple, so MARKETING_VERSION moved to 1.0.6). Archived without `node tools/check.js`
   (owner rule, gate line removed from a scratch copy of `tools/app-archive.sh`); touched suites
   passed. The first run failed on a DNS error fetching Capacitor's xcframeworks from GitHub; the
   second archived and exported, then the upload hit "Failed to Use Accounts" (Xcode session
   expired). The owner signed in again and only the upload step was rerun on the same archive:
-  "Upload succeeded" at about 13:25 UTC. What's New (FR/AR/EN) drafted; attaching to 1.0.6 and
-  submitting for review waits on an App Store Connect sign-in in the browser. Carries the
+  "Upload succeeded" at about 13:25 UTC. Submitted for review at 13:44 UTC the same day: version 1.0.6
+  created in App Store Connect, build 67 attached, What's New replaced in French, Arabic and
+  English (the field arrives prefilled with 1.0.5's notes), automatic release, status Waiting
+  for Review. Carries the
   kitchen « ANNULÉ » slip, the stock fix for dishes cancelled before payment and Clients ·
   WhatsApp that build 66 missed.
 - **Build 66 uploaded and submitted, version 1.0.5** (`001d23950`, 29 Nov 2026, main with the
