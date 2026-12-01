@@ -170,6 +170,7 @@
     }) || true;
   }
 
-  root.Kiwi = root.Kiwi || {}; root.Kiwi.handlers = root.Kiwi.handlers || {};
-  root.Kiwi.handlers['kpi-drill'] = function (el, arg) { return real() && METRIC[arg] ? open(el, arg) : null; };
+  /* Lu, jamais créé : window.Kiwi appartient à interactive.js (tools/ownership-test.mjs). */
+  var K = root.Kiwi;
+  if (K && K.handlers) K.handlers['kpi-drill'] = function (el, arg) { return real() && METRIC[arg] ? open(el, arg) : null; };
 })(typeof window !== 'undefined' ? window : globalThis);

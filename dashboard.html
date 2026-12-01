@@ -1299,14 +1299,13 @@
 <script src="assets/pages/dashboard-startup.js?v=453"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=20">
 <link rel="stylesheet" href="assets/help-centre.css?v=5">
-<script src="assets/pages/dashboard-loader.js?v=173" defer fetchpriority="low"></script>
+<script src="assets/pages/dashboard-loader.js?v=176" defer fetchpriority="low"></script>
 <script src="assets/trade-workspace-schema.js?v=14" defer fetchpriority="low"></script>
 <script src="assets/trade-workspaces.js?v=24" defer fetchpriority="low"></script>
 <script src="assets/delivery-receivables.js?v=4" defer fetchpriority="low"></script>
 <script src="assets/reservations.js?v=51" defer fetchpriority="low"></script>
 <script src="assets/operations.js?v=18" defer fetchpriority="low"></script>
 <script src="assets/operations-ui.js?v=38" defer fetchpriority="low"></script>
-<script src="assets/marketing-suite-tease.js?v=1" defer fetchpriority="low"></script>
 <!-- Exact-trade operational boards. Loaded after the specialist modules so it
      only replaces the generic placeholders; Accueil and Hotel stay untouched. -->
 
@@ -2284,10 +2283,12 @@
     if (demoBar) demoBar.classList.remove('kw-bar-hidden');
     enterCards();
     gate(false);
-    if (window.__kiwiMarketingTease && window.KiwiMarketingTease) {
-      setTimeout(() => {
-        try { window.KiwiMarketingTease.play(); } catch (_) {}
-      }, 700);
+    /* The 0505 demo preview is no longer a shell script (one of the 123 slots, and
+       770 lines every real owner downloaded for nothing): the loader fetches it on
+       this event and it plays itself when it finds the flag (no new global edge). */
+    if (window.__kiwiMarketingTease) {
+      document.documentElement.setAttribute('data-kiwi-tease', 'play');
+      document.dispatchEvent(new Event('kiwi:marketing-tease'));
     }
   }
   /* Already greeted today: no words, the door opens onto the dashboard. */

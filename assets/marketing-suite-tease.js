@@ -6,7 +6,8 @@
  *
  * Trigger: PIN 0505 on the lock screen → after the "Bonjour Rachid"
  *          greeting fully fades (handled by the lock controller),
- *          dashboard.html calls window.KiwiMarketingTease.play().
+ *          dashboard.html flags <html data-kiwi-tease="play"> and the
+ *          loader fetches this file, which plays itself.
  *
  * Choreography:
  *   Stage 0  ·  Overlay fade + backdrop blur                 (0 ms)
@@ -767,4 +768,12 @@
     dismiss: dismiss,
     __installed: true,
   };
+
+  /* Loaded on demand (pages/dashboard-loader.js › tease) after the 0505 unlock:
+     dashboard.html leaves this flag on <html>, the greeting has faded by now. */
+  const root = document.documentElement;
+  if (root.getAttribute('data-kiwi-tease') === 'play') {
+    root.removeAttribute('data-kiwi-tease');
+    setTimeout(() => { try { play(); } catch (_) {} }, 700);
+  }
 })();

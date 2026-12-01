@@ -103,6 +103,7 @@
   if (!window.__kiwiNotifTick) { window.__kiwiNotifTick = setInterval(() => { if (!document.hidden) tick(); }, 300000); tick(); }
   window.KiwiNotifFeed = Object.freeze({ fill: fillDrawer, itemHtml, read });
   /* interactive/handlers.js › notifications calls this once the drawer is open */
-  window.Kiwi = window.Kiwi || {}; window.Kiwi.handlers = window.Kiwi.handlers || {};
-  window.Kiwi.handlers['notif-feed-fill'] = (el) => (el && el.nodeType === 1 && real() ? fillDrawer(el) : null);
+  /* Lu, jamais créé : window.Kiwi appartient à interactive.js (tools/ownership-test.mjs). */
+  const K = window.Kiwi;
+  if (K && K.handlers) K.handlers['notif-feed-fill'] = (el) => (el && el.nodeType === 1 && real() ? fillDrawer(el) : null);
 })();

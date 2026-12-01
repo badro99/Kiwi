@@ -116,7 +116,8 @@
    * restaurant-stations.js › nav-kds demande d'abord ceci : nav-kds est
    * réassigné à la volée (pages-pro.js › LAZY_SECTIONS) et enveloppé par
    * d'autres pages, un emballage posé d'ici serait écrasé ou bouclerait. */
-  window.Kiwi = window.Kiwi || {}; window.Kiwi.handlers = window.Kiwi.handlers || {};
-  window.Kiwi.handlers['kds-live'] = () => (real() && slug() ? open() : null);
+  /* Lu, jamais créé : window.Kiwi appartient à interactive.js (tools/ownership-test.mjs). */
+  const K = window.Kiwi;
+  if (K && K.handlers) K.handlers['kds-live'] = () => (real() && slug() ? open() : null);
   window.KiwiKitchenLive = Object.freeze({ columns, open });
 })();

@@ -1340,8 +1340,8 @@
     "sha": "c9aa7ba3d485d350"
   },
   "assets/kitchen-live.js": {
-    "v": "2",
-    "sha": "6ca3a2f14479dec2"
+    "v": "3",
+    "sha": "788f603cce9df82b"
   },
   "assets/kitchen-print-queue.js": {
     "v": "46",
@@ -1388,8 +1388,8 @@
     "sha": "0c4de41ad1b5b1b6"
   },
   "assets/kpi-drill.js": {
-    "v": "1",
-    "sha": "bbc2d40b9152d371"
+    "v": "2",
+    "sha": "eac13dbddad0d4f6"
   },
   "assets/kpi-picker.js": {
     "v": "3",
@@ -1492,8 +1492,8 @@
     "sha": "3616ed5cba75d43f"
   },
   "assets/marketing-suite-tease.js": {
-    "v": "1",
-    "sha": "529acc4604d2e551"
+    "v": "2",
+    "sha": "e5469729d5681bd6"
   },
   "assets/material-icons.js": {
     "v": "8",
@@ -1832,8 +1832,8 @@
     "sha": "81d453d087fec9fe"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "173",
-    "sha": "8cc2250b73c2f794"
+    "v": "176",
+    "sha": "d7a64e045e0a7a73"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "453",

@@ -52,9 +52,11 @@
     /* Cuisine › la vraie file en lecture seule pour un vrai restaurant (la démo garde son tableau). */
     /* Réservations › acompte reçu et confirmation WhatsApp : attend la page et ne touche à rien avant. */
     reservationsDeposit: { dependencies: [], scripts: ['assets/reservations-deposit.js?v=6'] },
-    kitchenLive: { dependencies: [], scripts: ['assets/kitchen-live.js?v=2'] },
+    kitchenLive: { dependencies: [], scripts: ['assets/kitchen-live.js?v=3'] },
     dayShare: { dependencies: [], scripts: ['assets/day-report-share.js?v=1'] },
-    kpiDrill: { dependencies: [], scripts: ['assets/kpi-drill.js?v=1'] },
+    kpiDrill: { dependencies: [], scripts: ['assets/kpi-drill.js?v=2'] },
+    /* PIN 0505 on the demo gate: the keynote-style preview, fetched only when asked for. */
+    tease: { dependencies: [], scripts: ['assets/marketing-suite-tease.js?v=2'] },
   });
   const pending = new Map(), scripts = new Map(), ready = new Set();
   function script(url, module) {
@@ -86,6 +88,8 @@
     return request;
   }
   window.KiwiDashboardLoader = Object.freeze({ load });
+  /* PIN 0505 (demo gate): dashboard.html asks, the tease plays itself once loaded. */
+  document.addEventListener('kiwi:marketing-tease', () => { load('tease').catch(() => {}); });
   /* The lock is on screen at boot: fetch its picker now. A click that lands
      first waits for it, then plays again (lock-till.js takes it from there,
      or leaves the plain link on the demo). */
