@@ -1320,15 +1320,10 @@
       orderTime: 'INVENTAIRE · STOCK BAS',
       confirmOrder: 'Confirmer commande',
       chooseSupplier: 'Choisir autre fournisseur',
-      reviewsTitle: 'Répondre à 2 avis Google négatifs',
-      reviewsDesc: 'Brouillons de réponse professionnelle générés · ton mesuré.',
-      reviewsTime: 'RÉPUTATION',
-      reviewAndSend: 'Relire et envoyer',
-      doItMyself: 'Traiter moi-même',
       runAll: 'Exécuter toutes les actions approuvées →',
       approved: 'Approuvé ✓',
       actionApproved: 'Action approuvée',
-      agentRun: 'Agent Kiwi · 5 actions exécutées',
+      agentRun: 'Agent Kiwi · 4 actions exécutées',
       agentRunDesc: "Consultez les détails dans l'historique."
     },
     en: {
@@ -1353,15 +1348,10 @@
       orderTime: 'INVENTORY · LOW STOCK',
       confirmOrder: 'Confirm order',
       chooseSupplier: 'Choose another supplier',
-      reviewsTitle: 'Reply to 2 negative Google reviews',
-      reviewsDesc: 'Professional response drafts generated · measured tone.',
-      reviewsTime: 'REPUTATION',
-      reviewAndSend: 'Review and send',
-      doItMyself: 'Handle it myself',
       runAll: 'Run all approved actions →',
       approved: 'Approved ✓',
       actionApproved: 'Action approved',
-      agentRun: 'Kiwi Agent · 5 actions executed',
+      agentRun: 'Kiwi Agent · 4 actions executed',
       agentRunDesc: 'Check the history for details.'
     },
     ar: {
@@ -1386,15 +1376,10 @@
       orderTime: 'المخزون · مخزون منخفض',
       confirmOrder: 'تأكيد الطلب',
       chooseSupplier: 'اختيار مورد آخر',
-      reviewsTitle: 'الرد على تقييمين سلبيين في Google',
-      reviewsDesc: 'تم إنشاء مسودات رد احترافية · لهجة موزونة.',
-      reviewsTime: 'السمعة',
-      reviewAndSend: 'مراجعة وإرسال',
-      doItMyself: 'سأتعامل معها بنفسي',
       runAll: 'تنفيذ جميع الإجراءات المعتمدة →',
       approved: 'تمت الموافقة ✓',
       actionApproved: 'تمت الموافقة على الإجراء',
-      agentRun: 'وكيل كيوي · 5 إجراءات منفذة',
+      agentRun: 'وكيل كيوي · 4 إجراءات منفذة',
       agentRunDesc: 'تحقق من السجل للحصول على التفاصيل.'
     }
   };
@@ -1441,15 +1426,6 @@
             <div class="d">${T.orderDesc}</div>
             <div class="t">${T.orderTime}</div>
             <div class="acts"><button data-activation=write class="approve" data-agent-approve>${T.confirmOrder}</button><button class="dismiss" data-agent-dismiss>${T.chooseSupplier}</button></div>
-          </div>
-        </div>
-        <div class="agent-action">
-          <div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="12" cy="12" r="10"/></svg></div>
-          <div class="b">
-            <div class="n">${T.reviewsTitle}</div>
-            <div class="d">${T.reviewsDesc}</div>
-            <div class="t">${T.reviewsTime}</div>
-            <div class="acts"><button data-activation=write class="approve" data-agent-approve>${T.reviewAndSend}</button><button class="dismiss" data-agent-dismiss>${T.doItMyself}</button></div>
           </div>
         </div>
       `,

@@ -37,13 +37,11 @@ const ROUTES = [
   ['pressing-defect', 'pressing', 'daily-quota-exceeded', 150, { image: tiny }],
   ['recipe-suggest', 'recipe', 'daily-quota-exceeded', 100, { text: 'tajine' }],
   ['menu-operations', 'menuoperations', 'daily-quota-exceeded', 60, { kind: 'inspect' }],
-  ['shift-debrief', 'debrief', 'daily-quota-exceeded', 100, { text: 'service calme' }],
   ['product-enhance', 'productenhance', 'daily-quota-exceeded', 100, { image: tiny }],
   ['tpe-reconcile', 'tpe', 'daily-quota-exceeded', 100, { image: tiny }],
   ['expense-ocr', 'expense', 'daily-quota-exceeded', 200, { image: tiny }],
   ['loss-watchdog', 'watchdog', 'daily-quota-exceeded', 100, {}],
   ['invoice-match', 'invoicematch', 'daily-quota-exceeded', 150, {}],
-  ['planning-generate', 'planning', 'daily-quota-exceeded', 60, {}],
 ];
 
 const f = await fixture(root);

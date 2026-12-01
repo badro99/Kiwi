@@ -50,13 +50,11 @@ export const DAILY_CAPS = {
   pressing: 150,
   recipe: 100,
   menuoperations: 60,
-  debrief: 100,
   productenhance: 100,
   tpe: 100,
   expense: 200,
   watchdog: 100,
   invoicematch: 150,
-  planning: 60,
 };
 
 /* Le message d'un plafond atteint, dit simplement dans les trois langues de
