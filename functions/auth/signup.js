@@ -5,6 +5,7 @@ import {
   limitCheck, limitFail, passwordProblem, slugMerchant, rateLimitUnavailable,
 } from './_lib.js';
 import { legacyNameTaken } from './_slug-backfill.js';
+import { sendVerifyMail } from './_email-verify.js';
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -141,6 +142,9 @@ export async function onRequestPost(context) {
 
   // Best-effort lead mirror to the Google Sheet — never blocks the response.
   context.waitUntil(mirrorLead(env, { email, name, business, ts }));
+  /* Bienvenue + lien de confirmation de l'adresse (functions/auth/_email-verify.js) :
+     après la réponse, jamais bloquant ; sans sortie e-mail, rien ne part. */
+  context.waitUntil(sendVerifyMail(env, new URL(request.url).origin, { id, email, name, business }, { welcome: true }).catch(() => {}));
 
   const token = await makeSession(id, secret);
   return new Response(JSON.stringify({ ok: true }), {

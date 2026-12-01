@@ -86,6 +86,28 @@
     });
   }
   handlers['account-change-pw'] = changePassword;
+  /* Confirmer l'adresse e-mail (functions/auth/verify-email.js) : renvoyer le lien,
+     et dire ce que le lien ouvert depuis l'e-mail a donné (?email=verified|expired). */
+  handlers['account-verify-email'] = async (el) => {
+    if (el) el.setAttribute('aria-disabled', 'true');
+    let j = null;
+    try { const r = await fetch('/auth/verify-email', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }); j = await r.json().catch(() => null); if (!r.ok) j = null; } catch (_) {}
+    if (el) el.removeAttribute('aria-disabled');
+    if (j && j.verified) { if (window.KiwiMe) window.KiwiMe.emailVerified = true; Kiwi.toast(pick({ fr: 'Adresse déjà confirmée', en: 'Address already confirmed', ar: 'العنوان مؤكَّد مسبقاً' }), { type: 'success' }); return; }
+    if (j && j.sent) { Kiwi.toast(pick({ fr: 'Lien envoyé', en: 'Link sent', ar: 'تم إرسال الرابط' }), { type: 'success', desc: pick({ fr: `Ouvrez l’e-mail envoyé à ${meVal('email')}.`, en: `Open the e-mail sent to ${meVal('email')}.`, ar: `افتح الرسالة المرسلة إلى ${meVal('email')}.` }) }); return; }
+    if (j && j.wait) { Kiwi.toast(pick({ fr: 'Un lien vient de partir', en: 'A link was just sent', ar: 'أُرسل رابط للتو' }), { type: 'info', desc: pick({ fr: 'Attendez deux minutes avant d’en demander un autre.', en: 'Wait two minutes before asking for another.', ar: 'انتظر دقيقتين قبل طلب رابط آخر.' }) }); return; }
+    Kiwi.toast(pick({ fr: 'Lien non envoyé', en: 'Link not sent', ar: 'لم يُرسل الرابط' }), { type: 'warning', force: true, desc: pick({ fr: 'Réessayez plus tard ou écrivez au support Kiwi sur WhatsApp.', en: 'Try again later or message Kiwi support on WhatsApp.', ar: 'أعد المحاولة لاحقاً أو راسل دعم Kiwi عبر واتساب.' }) });
+  };
+  try {
+    const q = new URLSearchParams(location.search), st = q.get('email');
+    if (st === 'verified' || st === 'expired') {
+      q.delete('email'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+      setTimeout(() => {
+        if (st === 'verified') { if (window.KiwiMe) window.KiwiMe.emailVerified = true; Kiwi.toast(pick({ fr: 'Adresse e-mail confirmée', en: 'E-mail address confirmed', ar: 'تم تأكيد البريد الإلكتروني' }), { type: 'success' }); }
+        else Kiwi.toast(pick({ fr: 'Lien expiré ou déjà remplacé', en: 'Link expired or replaced', ar: 'الرابط منتهي أو مُستبدَل' }), { type: 'warning', desc: pick({ fr: 'Demandez-en un nouveau depuis Mon profil.', en: 'Ask for a new one from My profile.', ar: 'اطلب رابطاً جديداً من ملفي الشخصي.' }) });
+      }, 1200);
+    }
+  } catch (_) {}
   handlers['account-plan-downgrade'] = () => planChangeModal('down');
   handlers['account-plan-cancel'] = () => planChangeModal('cancel');
 })();

@@ -25,6 +25,7 @@
 // question the setup wizard has to ask and could not (see establishments below).
 
 import { json, activeAccountSession, isOperator, slugMerchant, accountSlug } from '../auth/_lib.js';
+import { isVerified, readEmailState } from '../auth/_email-verify.js';
 
 /* One store row, on a database that may not have run the registry ALTERs.
  * `name` and `account_id` were added to merchant_config later (see schema.sql);
@@ -213,9 +214,12 @@ export async function onRequestGet(context) {
       // (the empty "own" venue synthesized at boot defaults to restaurant otherwise).
       const ownStore = est.stores.find((s) => s.merchant === slug);
       const type = (ownStore && ownStore.type) || '';
+      /* L'adresse confirmée (functions/auth/_email-verify.js) : Mon profil propose
+         de renvoyer le lien tant qu'elle ne l'est pas. Jamais bloquant. */
+      const emailVerified = isVerified(await readEmailState(env, sess.aid), acc.email);
       return json({
         authenticated: true, scoped: false, type, city: (ownStore && ownStore.city) || '',
-        name: acc.name || '', business: acc.business || '', email: acc.email || '',
+        name: acc.name || '', business: acc.business || '', email: acc.email || '', emailVerified,
         onboarded: est.onboarded, stores: est.stores,
       });
     }

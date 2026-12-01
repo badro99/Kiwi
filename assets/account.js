@@ -34,6 +34,7 @@
       .acc-eyebrow { font-family:var(--mono); font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--n-500); margin-bottom:12px; }
       .acc-row { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:8px 0; border-bottom:1px solid var(--n-100); font-size:13.5px; }
       .acc-row:last-child { border-bottom:0; }
+      .acc-mail { display:flex; flex-direction:column; align-items:flex-end; gap:2px; min-width:0; text-align:end; } .acc-mail small { font-size:12px; color:var(--n-500); } .acc-mail a { color:var(--atlas); font-weight:600; cursor:pointer; }
       .acc-row > span { color:var(--n-500); }
       .acc-row > b { font-weight:600; color:var(--ink); }
       .acc-row .ok { color:var(--success); }
@@ -756,7 +757,9 @@
           <div class="acc-card">
             <div class="acc-eyebrow" style="display:flex; justify-content:space-between; align-items:center;">${esc(T.personal)}<a data-activation=write data-action="account-edit-profile" style="color:var(--atlas); cursor:pointer; letter-spacing:0;">${esc(T.edit)}</a></div>
             ${row(T.name, esc(ownerName()))}
-            ${row(T.email, esc(ownerEmail()))}
+            ${isReal() && window.KiwiMe && window.KiwiMe.emailVerified === false
+              ? row(T.email, '', `<span class="acc-mail"><b>${esc(ownerEmail())}</b><small>${esc(pick({ fr: 'Non confirmée', en: 'Not confirmed', ar: 'غير مؤكَّد' }))} · <a data-action="account-verify-email">${esc(pick({ fr: 'Renvoyer le lien', en: 'Resend the link', ar: 'إعادة إرسال الرابط' }))}</a></small></span>`)
+              : row(T.email, esc(ownerEmail()))}
             ${row(T.phone, esc(ownerPhone() || '·'))}
             ${row(T.language, esc(ownerLang()))}
           </div>
