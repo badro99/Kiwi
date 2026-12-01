@@ -626,6 +626,7 @@ private struct KiwiNativeSetupRoot: View {
     @ObservedObject var model: KiwiNativeShellModel
     @State private var email = ""
     @State private var password = ""
+    @State private var twoStepCode = ""
     @State private var host = ""
     @State private var port = "9100"
     @State private var paper = "80"
@@ -765,6 +766,9 @@ private struct KiwiNativeSetupRoot: View {
         if model.context.kind == "account", !model.context.fields.isEmpty {
             nativeField(id: "email", label: field("email")?.label ?? "Email", placeholder: copy("nom@commerce.ma", "name@business.com", "name@business.com"), text: $email, secure: false, keyboard: .emailAddress, compact: compact)
             nativeField(id: "password", label: field("password")?.label ?? "Password", placeholder: "", text: $password, secure: true, keyboard: .default, compact: compact)
+            if let twoStep = field("totp") {
+                nativeField(id: "totp", label: twoStep.label, placeholder: "000000", text: $twoStepCode, secure: false, keyboard: .asciiCapable, compact: compact)
+            }
         }
         if model.context.kind == "code" {
             nativeField(id: "code", label: field("code")?.label ?? "Code", placeholder: "000000", text: $accessCode, secure: false, keyboard: .numberPad, compact: compact)
@@ -929,7 +933,7 @@ private struct KiwiNativeSetupRoot: View {
 
     private func perform(_ action: KiwiHostAction) {
         focusedField = nil
-        if action.id == "login" { passwordVisible = false; model.send(action.id, values: ["email": email, "password": password]) }
+        if action.id == "login" { passwordVisible = false; model.send(action.id, values: ["email": email, "password": password, "code": twoStepCode]) }
         else if action.id == "printer-test" { model.send(action.id, values: ["host": host, "port": port, "paper": paper]) }
         else if action.id == "code-submit" { model.send(action.id, values: ["code": accessCode]) }
         else { model.send(action.id) }

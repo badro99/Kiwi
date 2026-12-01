@@ -26,6 +26,7 @@
 
 import { json, activeAccountSession, isOperator, slugMerchant, accountSlug } from '../auth/_lib.js';
 import { isVerified, readEmailState } from '../auth/_email-verify.js';
+import { readTotp, totpOn } from '../auth/_totp.js';
 
 /* One store row, on a database that may not have run the registry ALTERs.
  * `name` and `account_id` were added to merchant_config later (see schema.sql);
@@ -217,9 +218,13 @@ export async function onRequestGet(context) {
       /* L'adresse confirmée (functions/auth/_email-verify.js) : Mon profil propose
          de renvoyer le lien tant qu'elle ne l'est pas. Jamais bloquant. */
       const emailVerified = isVerified(await readEmailState(env, sess.aid), acc.email);
+      /* Vérification en deux étapes (functions/auth/totp.js) : '' tant que la
+         table n'existe pas en prod, et Mon profil cache alors sa ligne. */
+      let twoStep = '';
+      try { const t = await readTotp(env, sess.aid); twoStep = t && t.missing ? '' : totpOn(t) ? 'on' : 'off'; } catch (_) {}
       return json({
         authenticated: true, scoped: false, type, city: (ownStore && ownStore.city) || '',
-        name: acc.name || '', business: acc.business || '', email: acc.email || '', emailVerified,
+        name: acc.name || '', business: acc.business || '', email: acc.email || '', emailVerified, twoStep,
         onboarded: est.onboarded, stores: est.stores,
       });
     }

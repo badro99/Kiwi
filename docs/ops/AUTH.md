@@ -80,6 +80,31 @@ still save to D1 — nothing is lost; the sheet just isn't populated yet.
   `SELECT created_ts, email, name, business FROM accounts ORDER BY created_ts DESC;`
 - **Google Sheet:** live once `LEADS_WEBHOOK` is set.
 
+## Two-step verification (TOTP, since 1 Dec 2026)
+
+- **What:** Mon profil › « Vérification en deux étapes ». The owner scans a QR in
+  any authenticator app (Google Authenticator, Microsoft Authenticator, 1Password),
+  confirms one 6-digit code and gets ten recovery codes, shown once. From then on
+  `/auth/login` answers `401 totp-required` to the right password alone, and opens
+  the session only with `code` (the app's six digits or one recovery code).
+- **Code:** `functions/auth/_totp.js` (RFC 6238 over WebCrypto, zero cost),
+  `functions/auth/totp.js` (status, start, confirm, disable), the login gate in
+  `functions/_middleware.js`, `agent-connect.html`, the native shell
+  (`app/src/native-shell.js`, `app/ios/App/App/KiwiNativeShell.swift`: the iOS
+  field ships with the next App Store build). Tests: `tools/account-totp-test.mjs`,
+  `tools/account-2fa-browser-test.mjs`.
+- **Storage:** table `account_totp` (migration `0042_account_totp.sql`). The
+  secret is sealed with AES-GCM under a key derived from `AUTH_SECRET`; recovery
+  codes are kept as HMACs only; `last_step` stops a code from being used twice.
+- **Before the prod migration:** nothing changes. `/api/me` reports `twoStep: ''`,
+  Mon profil hides the row, login works as before. The owner applies it with
+  `npx wrangler d1 migrations apply kiwi-sales --remote -c wrangler.d1.toml`.
+- **A reset link does not bypass it:** `/auth/reset` changes the password but
+  answers `{ ok, signIn: true }` without a session when the account has TOTP on.
+- **Lost phone and lost recovery codes:** support confirms the owner's identity,
+  then deletes the row (`DELETE FROM account_totp WHERE account_id = ?`). There is
+  no console button for this yet.
+
 ## Honest limits (pilot-grade)
 
 - **No email verification.** Emails are captured but not confirmed.

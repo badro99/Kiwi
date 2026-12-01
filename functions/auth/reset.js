@@ -39,6 +39,7 @@ import {
   splitResetToken, resetVerifierHash,
   limitCheck, limitFail, limitClear, passwordProblem, rateLimitUnavailable,
 } from './_lib.js';
+import { readTotp, totpOn } from './_totp.js';
 
 /* Le seul motif renvoyé au monde extérieur. Voir l'en-tête : la précision
    serait une fuite, pas un service. */
@@ -175,6 +176,11 @@ export async function onRequestPost(context) {
      sécurité et perd la moitié des gens qui viennent justement de galérer.
      La page renvoie ensuite vers le tableau de bord — l'entrée normale de Kiwi,
      celle qu'il aurait eue en se connectant. */
+  /* Un compte en deux étapes repasse par la connexion : le lien prouve
+     l'adresse, pas le téléphone. Une lecture en panne fait de même. */
+  let second = true;
+  try { second = totpOn(await readTotp(env, row.account_id)); } catch (_) {}
+  if (second) return json({ ok: true, signIn: true });
   const token = await makeSession(row.account_id, env.AUTH_SECRET, row.session_epoch);
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,

@@ -767,6 +767,7 @@
             <div class="acc-eyebrow">${esc(T.security)}</div>
             ${isReal() ? '' : row(T.lastLogin, esc(T.today))}
             ${row(T.password, '', `<a data-action="account-change-pw">${esc(T.change)}</a>`)}
+            ${isReal() && window.KiwiMe && window.KiwiMe.twoStep ? row(pick({ fr: 'Vérification en deux étapes', en: 'Two-step verification', ar: 'التحقق بخطوتين' }), '', `<span class="acc-mail"><b>${esc(pick(window.KiwiMe.twoStep === 'on' ? { fr: 'Activée', en: 'On', ar: 'مفعّل' } : { fr: 'Désactivée', en: 'Off', ar: 'غير مفعّل' }))}</b><small><a data-action="account-2fa">${esc(pick({ fr: 'Gérer', en: 'Manage', ar: 'إدارة' }))}</a></small></span>`) : ''}
           </div>
         </div>
         <div class="acc-section-head"><h3>${esc(T.myBiz)}</h3><span class="ct">${biz.length}</span></div>

@@ -516,6 +516,7 @@
         type: (me.type || '').trim(),
         city: (me.city || '').trim(),
         emailVerified: me.emailVerified === true ? true : me.emailVerified === false ? false : null,   // functions/auth/_email-verify.js
+        twoStep: me.twoStep === 'on' || me.twoStep === 'off' ? me.twoStep : '',   // functions/auth/totp.js · '' = pas encore en service
       };
       // Feed the keys the rest of the app already reads (account.js reads
       // kiwiSet:*, onboarding/personalize read kiwiOwnerName/kiwiBizName).

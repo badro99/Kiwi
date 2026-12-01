@@ -992,7 +992,7 @@ function authPage(opts) {
       encrypted: 'Données chiffrées', private: 'Jamais revendues', flexible: 'Sans engagement',
       operatorBad: 'Code opérateur incorrect.', operatorCode: 'Code opérateur', enter: 'Entrer',
       strength: { label: 'Force', weak: 'faible', medium: 'moyen', strong: 'fort' },
-      errors: { email: 'Adresse e-mail invalide.', name: 'Indiquez votre nom.', business: 'Indiquez le nom de votre commerce.', weak: 'Mot de passe : 10 caractères minimum.', short: 'Au moins 10 caractères.', common: 'Ce mot de passe est trop courant.', personal: 'Évitez votre e-mail ou le nom de votre commerce.', long: 'Mot de passe trop long.', exists: 'Cet e-mail a déjà un compte · connectez-vous.', 'bad-creds': 'E-mail ou mot de passe incorrect.', 'bad-json': 'Requête invalide.', 'not-configured': 'Service momentanément indisponible.', 'business-taken': 'Ce nom de commerce est déjà utilisé. Choisissez-en un autre ou connectez-vous.', too_many_attempts: 'Trop de tentatives. Patientez quelques minutes puis réessayez.', 'signup-unavailable': 'Création de compte momentanément indisponible. Réessayez dans un instant.', 'rate-limit-unavailable': 'Service momentanément indisponible. Réessayez dans un instant.', 'auth-unavailable': 'Connexion momentanément indisponible. Réessayez dans un instant.', fallback: 'Une erreur est survenue. Réessayez.', network: 'Erreur réseau. Réessayez.' }
+      errors: { email: 'Adresse e-mail invalide.', name: 'Indiquez votre nom.', business: 'Indiquez le nom de votre commerce.', weak: 'Mot de passe : 10 caractères minimum.', short: 'Au moins 10 caractères.', common: 'Ce mot de passe est trop courant.', personal: 'Évitez votre e-mail ou le nom de votre commerce.', long: 'Mot de passe trop long.', exists: 'Cet e-mail a déjà un compte · connectez-vous.', 'bad-creds': 'E-mail ou mot de passe incorrect.', 'bad-json': 'Requête invalide.', 'not-configured': 'Service momentanément indisponible.', 'business-taken': 'Ce nom de commerce est déjà utilisé. Choisissez-en un autre ou connectez-vous.', too_many_attempts: 'Trop de tentatives. Patientez quelques minutes puis réessayez.', 'signup-unavailable': 'Création de compte momentanément indisponible. Réessayez dans un instant.', 'rate-limit-unavailable': 'Service momentanément indisponible. Réessayez dans un instant.', 'auth-unavailable': 'Connexion momentanément indisponible. Réessayez dans un instant.', 'totp-required': 'Entrez le code à 6 chiffres de votre application, ou un code de secours.', 'bad-code': 'Code incorrect ou déjà utilisé.', codeLabel: 'Code de vérification', fallback: 'Une erreur est survenue. Réessayez.', network: 'Erreur réseau. Réessayez.' }
     },
     en: {
       title: 'Kiwi · Your account', welcome: 'Welcome <em>to Kiwi</em>.',
@@ -1004,7 +1004,7 @@ function authPage(opts) {
       encrypted: 'Encrypted data', private: 'Never sold', flexible: 'No commitment',
       operatorBad: 'Incorrect operator code.', operatorCode: 'Operator code', enter: 'Enter',
       strength: { label: 'Strength', weak: 'weak', medium: 'medium', strong: 'strong' },
-      errors: { email: 'Enter a valid email address.', name: 'Enter your name.', business: 'Enter your business name.', weak: 'Password must contain at least 10 characters.', short: 'At least 10 characters.', common: 'This password is too common.', personal: 'Avoid your email or business name.', long: 'Password is too long.', exists: 'This email already has an account · sign in instead.', 'bad-creds': 'Incorrect email or password.', 'bad-json': 'Invalid request.', 'not-configured': 'Service temporarily unavailable.', 'business-taken': 'This business name is already in use. Choose another one or sign in.', too_many_attempts: 'Too many attempts. Wait a few minutes, then try again.', 'signup-unavailable': 'Account creation is temporarily unavailable. Try again in a moment.', 'rate-limit-unavailable': 'Service temporarily unavailable. Try again in a moment.', 'auth-unavailable': 'Sign-in is temporarily unavailable. Try again in a moment.', fallback: 'Something went wrong. Please try again.', network: 'Network error. Please try again.' }
+      errors: { email: 'Enter a valid email address.', name: 'Enter your name.', business: 'Enter your business name.', weak: 'Password must contain at least 10 characters.', short: 'At least 10 characters.', common: 'This password is too common.', personal: 'Avoid your email or business name.', long: 'Password is too long.', exists: 'This email already has an account · sign in instead.', 'bad-creds': 'Incorrect email or password.', 'bad-json': 'Invalid request.', 'not-configured': 'Service temporarily unavailable.', 'business-taken': 'This business name is already in use. Choose another one or sign in.', too_many_attempts: 'Too many attempts. Wait a few minutes, then try again.', 'signup-unavailable': 'Account creation is temporarily unavailable. Try again in a moment.', 'rate-limit-unavailable': 'Service temporarily unavailable. Try again in a moment.', 'auth-unavailable': 'Sign-in is temporarily unavailable. Try again in a moment.', 'totp-required': 'Enter the 6-digit code from your app, or a recovery code.', 'bad-code': 'Wrong code, or already used.', codeLabel: 'Verification code', fallback: 'Something went wrong. Please try again.', network: 'Network error. Please try again.' }
     },
     ar: {
       title: 'Kiwi · حسابك', welcome: 'مرحباً بك <em>في Kiwi</em>.',
@@ -1016,7 +1016,7 @@ function authPage(opts) {
       encrypted: 'بيانات مشفّرة', private: 'لا نبيع بياناتك', flexible: 'دون التزام',
       operatorBad: 'رمز المشغّل غير صحيح.', operatorCode: 'رمز المشغّل', enter: 'دخول',
       strength: { label: 'القوة', weak: 'ضعيفة', medium: 'متوسطة', strong: 'قوية' },
-      errors: { email: 'أدخل بريداً إلكترونياً صحيحاً.', name: 'أدخل اسمك.', business: 'أدخل اسم نشاطك التجاري.', weak: 'يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.', short: '10 أحرف على الأقل.', common: 'كلمة المرور هذه شائعة جداً.', personal: 'تجنب بريدك الإلكتروني أو اسم نشاطك.', long: 'كلمة المرور طويلة جداً.', exists: 'يوجد حساب بهذا البريد · سجّل الدخول.', 'bad-creds': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', 'bad-json': 'الطلب غير صالح.', 'not-configured': 'الخدمة غير متاحة مؤقتاً.', 'business-taken': 'اسم النشاط هذا مستعمل من قبل. اختر اسماً آخر أو سجّل الدخول.', too_many_attempts: 'محاولات كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.', 'signup-unavailable': 'إنشاء الحساب غير متاح مؤقتاً. حاول بعد قليل.', 'rate-limit-unavailable': 'الخدمة غير متاحة مؤقتاً. حاول بعد قليل.', 'auth-unavailable': 'تسجيل الدخول غير متاح مؤقتاً. حاول بعد قليل.', fallback: 'حدث خطأ. حاول مرة أخرى.', network: 'تعذر الاتصال بالشبكة. حاول مرة أخرى.' }
+      errors: { email: 'أدخل بريداً إلكترونياً صحيحاً.', name: 'أدخل اسمك.', business: 'أدخل اسم نشاطك التجاري.', weak: 'يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.', short: '10 أحرف على الأقل.', common: 'كلمة المرور هذه شائعة جداً.', personal: 'تجنب بريدك الإلكتروني أو اسم نشاطك.', long: 'كلمة المرور طويلة جداً.', exists: 'يوجد حساب بهذا البريد · سجّل الدخول.', 'bad-creds': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', 'bad-json': 'الطلب غير صالح.', 'not-configured': 'الخدمة غير متاحة مؤقتاً.', 'business-taken': 'اسم النشاط هذا مستعمل من قبل. اختر اسماً آخر أو سجّل الدخول.', too_many_attempts: 'محاولات كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.', 'signup-unavailable': 'إنشاء الحساب غير متاح مؤقتاً. حاول بعد قليل.', 'rate-limit-unavailable': 'الخدمة غير متاحة مؤقتاً. حاول بعد قليل.', 'auth-unavailable': 'تسجيل الدخول غير متاح مؤقتاً. حاول بعد قليل.', 'totp-required': 'أدخل الرمز المكوّن من 6 أرقام من تطبيقك، أو رمزاً احتياطياً.', 'bad-code': 'الرمز غير صحيح أو سبق استعماله.', codeLabel: 'رمز التحقق', fallback: 'حدث خطأ. حاول مرة أخرى.', network: 'تعذر الاتصال بالشبكة. حاول مرة أخرى.' }
     }
   };
   const t = copy[lang];
@@ -1520,6 +1520,7 @@ function authPage(opts) {
       <label>${t.password}
         <span class="pw-field"><input id="li-pass" type="password" autocomplete="current-password" placeholder="••••••••" required /><button type="button" class="pw-toggle" aria-controls="li-pass" aria-pressed="false" aria-label="${t.showPassword}"><span aria-hidden="true"></span></button></span>
       </label>
+      <label id="li-2fa" style="display:none">${t.errors.codeLabel}<input id="li-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="11" /></label>
       <a class="forgot" id="li-forgot" href="/reset.html?lang=${lang}">${t.forgot}</a>
       <p class="err" id="li-err" role="alert"></p>
       <button class="go" type="submit">${t.login}</button>
@@ -1609,6 +1610,7 @@ function authPage(opts) {
       .then(function(r){
         if (r.ok){ location.assign(dest || '/dashboard'); return; }
         return r.json().then(function(j){
+          if (j && (j.error === 'totp-required' || j.error === 'bad-code')) { var z = document.getElementById('li-2fa'); if (z) { z.style.display = ''; document.getElementById('li-code').focus(); } }
           var msg = (j && j.reason && MSG[j.reason]) || fail(j && j.error);
           errEl.textContent = msg;
           btn.disabled = false;
@@ -1624,7 +1626,7 @@ function authPage(opts) {
     // avant connexion survit à la connexion. Seule cette forme stricte est
     // gardée : une page et une période, jamais autre chose.
     var view = /^[/]dashboard/.test(location.pathname) && new RegExp('^#/[a-z][a-z0-9-]{1,30}([?]r=[a-zA-Z]{2,20})?$').test(location.hash) ? location.hash : '';
-    post('/auth/login', { email: val('li-email'), password: val('li-pass') },
+    post('/auth/login', { email: val('li-email'), password: val('li-pass'), code: val('li-code') },
          document.getElementById('li-err'), fLogin.querySelector('.go'), '/dashboard?lang=${lang}' + view);
   });
   fSignup.addEventListener('submit', function(e){

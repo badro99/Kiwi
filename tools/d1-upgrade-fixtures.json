@@ -278,5 +278,9 @@
   "wallet_tokens": [
     {"token": "fixture-till-1", "merchant": "upgrade-synth-1", "client_id": "fixture-client-1", "expires_ts": 137},
     {"token": "fixture-till-2", "merchant": "upgrade-synth-2", "client_id": "fixture-client-2", "expires_ts": 274}
+  ],
+  "account_totp": [
+    {"account_id": "acc-upgrade-1", "secret": "v1.fixture.sealed-1", "enabled_ts": null, "last_step": 0, "recovery": "[]", "created_ts": 137},
+    {"account_id": "acc-upgrade-2", "secret": "v1.fixture.sealed-2", "enabled_ts": 274, "last_step": 9, "recovery": "[\"fixture-hash\"]", "created_ts": 274}
   ]
 }

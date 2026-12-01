@@ -1,6 +1,9 @@
 // POST /auth/login — verify credentials, start a session.
-// Body JSON: { email, password }.
+// Body JSON: { email, password, code? }. With two-step verification on, the right
+// password alone answers 401 totp-required (no session); `code` is the app's six
+// digits or a recovery code (functions/auth/_totp.js).
 import { PASSWORD_MAX, verifyPassword, makeSession, sessionCookie, json, normEmail, limitCheck, limitFail, limitClear, targetKey, rateLimitUnavailable } from './_lib.js';
+import { readTotp, totpOn, useSecondFactor } from './_totp.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -51,6 +54,20 @@ export async function onRequestPost(context) {
   if (!row || !ok) {
     if (!await failBoth()) return rateLimitUnavailable();
     return json({ error: 'bad-creds' }, 401);
+  }
+  /* Second facteur. Une lecture en panne répond 503 : jamais une connexion
+     sans le code qu'un compte a demandé. */
+  let totp;
+  try { totp = await readTotp(env, row.id); } catch (_) { return json({ error: 'auth-unavailable' }, 503); }
+  if (totpOn(totp)) {
+    const code = String(body.code || '').slice(0, 40);
+    if (!code.trim()) return json({ error: 'totp-required' }, 401);
+    let passed = false;
+    try { passed = await useSecondFactor(env, row.id, totp, code); } catch (_) { return json({ error: 'auth-unavailable' }, 503); }
+    if (!passed) {
+      if (!await failBoth()) return rateLimitUnavailable();
+      return json({ error: 'bad-code' }, 401);
+    }
   }
   // Seul le compteur de la CIBLE s'efface : celui de la source garde sa mémoire.
   if (target) await limitClear(request, env, 'login', target);

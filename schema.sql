@@ -1466,6 +1466,20 @@ CREATE TABLE IF NOT EXISTS reset_tokens (
 );
 CREATE INDEX IF NOT EXISTS idx_reset_account ON reset_tokens (account_id, created_ts);
 
+-- Vérification en deux étapes du compte (TOTP, RFC 6238), functions/auth/_totp.js.
+-- `secret` est scellé (AES-GCM, clé dérivée de AUTH_SECRET), jamais en clair ;
+-- `recovery` ne garde que les HMAC des dix codes de secours. enabled_ts NULL :
+-- secret tiré mais pas encore confirmé par un code juste. last_step : le dernier
+-- pas de 30 s accepté, pour qu'un code ne serve qu'une fois.
+CREATE TABLE IF NOT EXISTS account_totp (
+  account_id TEXT PRIMARY KEY,
+  secret     TEXT NOT NULL,
+  enabled_ts INTEGER,
+  last_step  INTEGER NOT NULL DEFAULT 0,
+  recovery   TEXT NOT NULL DEFAULT '[]',
+  created_ts INTEGER NOT NULL
+);
+
 -- ═══════════════════════════════════════════════════════════════════════════
 -- ORDERPRO · LA SESSION DE TABLE — le téléphone du client, assis quelque part
 -- ═══════════════════════════════════════════════════════════════════════════
