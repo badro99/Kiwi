@@ -280,8 +280,8 @@
     "sha": "811b76a83c104a26"
   },
   "assets/caisse-lang.js": {
-    "v": "228",
-    "sha": "a26c8eb46b0ead67"
+    "v": "229",
+    "sha": "554b0a16e84fb0ec"
   },
   "assets/caisse-link.js": {
     "v": "25",
@@ -2188,8 +2188,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "643",
-    "sha": "4f5fbba1b840831f"
+    "v": "644",
+    "sha": "468e83e641fb6a6a"
   },
   "assets/pos-epicerie.css": {
     "v": "53",
@@ -2236,16 +2236,16 @@
     "sha": "ee71c79f081df6b8"
   },
   "assets/pos-hotel.css": {
-    "v": "40",
-    "sha": "50331d8f4260a888"
+    "v": "42",
+    "sha": "0eeefbca3b244452"
   },
   "assets/pos-hotel.js": {
-    "v": "40",
-    "sha": "8fbfcd72ea58696e"
+    "v": "42",
+    "sha": "8a4652c632bb0911"
   },
   "assets/pos-hotel/stays-board.js": {
-    "v": "4",
-    "sha": "36ba7da2b3810545"
+    "v": "5",
+    "sha": "aebf57a5fa6956ce"
   },
   "assets/pos-inventory-count.js": {
     "v": "23",

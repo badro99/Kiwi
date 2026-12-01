@@ -248,6 +248,7 @@
 
   /* ───────────────────────── arrivées / départs du jour ───────────────────────── */
   /* demo guest book — a real riad starts with zero arrivals/departures */
+  const BOARD_READ = { at: 0, failing: false };   // dernière lecture des séjours (pos-hotel/stays-board.js)
   const ARRIVALS = pvReal() ? [] : [
     { id: 'a1', t: '15h30', guest: 'Famille Rossi', room: 5, src: 'booking', nights: 4, pax: 4, adults: 2,
       note: 'Lit bébé demandé, 2 adultes, 2 enfants', done: false },
@@ -325,7 +326,7 @@
       localKey: () => 'kiwi:hotel-pos-rooms:v1:' + (window.KiwiCloudDoc.currentSlug() || 'unpaired'),
       read: () => ROOM_DOC, write: applyRoomDocument, merge: mergeRoomDocuments,
       isEmpty: (d) => !d || !Array.isArray(d.rooms) || !d.rooms.some((r) => r && !r.deletedAt),
-      onPulled: () => { if (root) { refreshOps(); document.dispatchEvent(new CustomEvent('kiwi-hotel-board-refresh', { detail: { demo: DEMO_HOTEL, arrivals: ARRIVALS, departures: DEPARTURES, rooms: ROOMS, onChange: () => { if (root) refreshOps(); } } })); } },
+      onPulled: () => { if (root) { refreshOps(); document.dispatchEvent(new CustomEvent('kiwi-hotel-board-refresh', { detail: { demo: DEMO_HOTEL, arrivals: ARRIVALS, departures: DEPARTURES, rooms: ROOMS, meta: BOARD_READ, onChange: () => { if (root) refreshOps(); } } })); } },
     });
     roomCloud.bind();
     return roomCloud;
@@ -578,11 +579,11 @@
     state.queued = roomChargeRows().length;
     bindNet();
     renderAll();
-    document.dispatchEvent(new CustomEvent('kiwi-hotel-board-refresh', { detail: { demo: DEMO_HOTEL, arrivals: ARRIVALS, departures: DEPARTURES, rooms: ROOMS, onChange: () => { if (root) refreshOps(); } } }));
+    document.dispatchEvent(new CustomEvent('kiwi-hotel-board-refresh', { detail: { demo: DEMO_HOTEL, arrivals: ARRIVALS, departures: DEPARTURES, rooms: ROOMS, meta: BOARD_READ, onChange: () => { if (root) refreshOps(); } } }));
     flushRoomCharges();
   }
 
-  function onShow() { roomCloud?.pull?.(false); state.queued = roomChargeRows().length; syncNet(); renderAll(); document.dispatchEvent(new CustomEvent('kiwi-hotel-board-refresh', { detail: { demo: DEMO_HOTEL, arrivals: ARRIVALS, departures: DEPARTURES, rooms: ROOMS, onChange: () => { if (root) refreshOps(); } } })); flushRoomCharges(); }
+  function onShow() { roomCloud?.pull?.(false); state.queued = roomChargeRows().length; syncNet(); renderAll(); document.dispatchEvent(new CustomEvent('kiwi-hotel-board-refresh', { detail: { demo: DEMO_HOTEL, arrivals: ARRIVALS, departures: DEPARTURES, rooms: ROOMS, meta: BOARD_READ, onChange: () => { if (root) refreshOps(); } } })); flushRoomCharges(); }
 
   function openVeil(id) { const v = $(id, root); v.classList.add('is-open'); return v; }
   function closeVeil(v) { (typeof v === 'string' ? $(v, root) : v).classList.remove('is-open'); }
@@ -702,7 +703,7 @@
     const depLeft = DEPARTURES.filter((d) => !d.done).length;
     panel.innerHTML = `
       <header class="ht-head">
-        <div><h1>Réception</h1><div class="ht-head-sub">${fmtDT(new Date())} · le folio suit le client, pas la caisse</div></div>
+        <div><h1>Réception</h1><div class="ht-head-sub">${fmtDT(new Date())} · le folio suit le client, pas la caisse${BOARD_READ.fresh ? BOARD_READ.fresh(BOARD_READ, Date.now()) : ''}</div></div>
         <div class="ht-day-stats">
           <span class="ht-day-stat"><b>${inHouse}/${Object.keys(ROOMS).length}</b>en maison</span>
           <span class="ht-day-stat"><b>${arrLeft}</b>arrivée${arrLeft > 1 ? 's' : ''} à venir</span>

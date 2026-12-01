@@ -495,7 +495,6 @@
          deux, dans le même ordre dans les trois langues : le gras tombe au bon
          endroit sans qu'on ait à toucher au gabarit. */
       'Le même Kiwi,': 'One Kiwi,', 'un seul compte': 'one account',
-
       /* ── écran de vente ── */
       'Scannez un code-barres, ou touchez un article': 'Scan a barcode, or tap an item',
       'Scannez un code-barres pour l’ajouter au ticket…': 'Scan a barcode to add it to the sale…',
@@ -504,7 +503,6 @@
       'Divers': 'Other', 'épuisé': 'out of stock', 'ÉPUISÉ': 'OUT OF STOCK',
       'stock bas': 'low stock', 'Épuisé': 'Out of stock', 'Stock bas': 'Low stock',
       'Disponible': 'In stock', 'Envoyer vers la vente': 'Send to the sale',
-
       /* ── ticket ── */
       'Ticket': 'Sale', 'Vider': 'Clear', 'Total': 'Total',
       'Attacher une cliente': 'Attach a customer',
@@ -522,7 +520,6 @@
       'Quantité': 'Quantity', 'Couleur': 'Colour', 'Taille': 'Size', 'Sans': 'None',
       'accord gérante': 'manager approval', 'en stock': 'in stock',
       'habituelle': 'usual', 'Choisir cet article': 'Choose this item',
-
       /* ── promotions ── */
       'de remise': 'off', 'prix fixe': 'fixed price',
       '{n} article concerné': '{n} item covered', '{n} articles concernés': '{n} items covered',
@@ -3300,6 +3297,9 @@
       "Vos chambres": ["Your rooms", "غرفكم"],
       "Charge déjà enregistrée : modification indisponible sans annulation liée à la vente.": ["Charge already recorded. Cancel the linked sale before editing.", "تم تسجيل المصروف بالفعل. يجب إلغاء البيع المرتبط به قبل التعديل."],
       "{x}, enregistré sur cette tablette": ["{x}, saved on this tablet", "{x}، محفوظ على هذا الجهاز"],
+      "À jour à {x}": ["Up to date at {x}", "محدّث على الساعة {x}"],
+      "Tableau ancien, lu à {x}": ["Old board, read at {x}", "لوحة قديمة، قُرئت على الساعة {x}"],
+      "Séjours pas encore lus": ["Stays not read yet", "لم تُقرأ الإقامات بعد"],
       "Taxe de séjour": ["Tourist tax", "ضريبة الإقامة"],
       "Hôtel": ["Hotel", "فندق"],
       "État du réseau": ["Network status", "حالة الشبكة"],

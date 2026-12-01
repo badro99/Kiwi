@@ -167,6 +167,7 @@
   padding: 2px 2px 0;
 }
 .ht-col-head .ct { font-weight: 700; color: var(--ink); }
+.ht-board-fresh.is-stale { color: var(--danger-mute); font-weight: 600; }
 .ht-col-head::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }
 
 .ht-arr {

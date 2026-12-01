@@ -60,7 +60,9 @@ const html = dashboardDependencies.eager(read('dashboard.html'));
 // The split added its five part tags and merged five files away: net zero at the time (161). Later work may add
 // unrelated tags (the shell total is pinned by file-size-ratchet-test), so compare only the tags this split knew.
 const splitTags = (html.match(/<script\b[^>]*\bsrc=[^>]*><\/script>/g) || []);
-const removed = ['agent-vision.js', 'agent-skin.js', 'month-report-tools.js', 'month-report-pdf.js', 'month-report-ui.js'];
+// polish.js left the dashboard on 1 Dec 2026 (the landing-era micro-interactions); the file stays for brand.html
+// and wallet.html (tools/legacy-micro-interactions-retired-test.mjs).
+const removed = ['agent-vision.js', 'agent-skin.js', 'month-report-tools.js', 'month-report-pdf.js', 'month-report-ui.js', 'polish.js'];
 const lazyLoader = read('assets/pages/dashboard-loader.js');
 const isLazy = tag => { const file = tag.match(/src="([^?]+)/)?.[1]; return file && lazyLoader.includes("'" + file + '?v='); };
 // 20 Nov: the parts tag became the bundle boutique-catalog-till.js (parts + shelf, the caisse's own file), same slot.
