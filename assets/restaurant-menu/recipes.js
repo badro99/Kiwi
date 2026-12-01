@@ -49,7 +49,7 @@
       if(pi.cost==null)return{name,state:'noprice',meta:ui('prepIncomplete')};
       const pm=ui('prepLine',{price:cash(pi.cost),unit:pi.stockUnit});
       if(!(qty>0))return{name,state:'noqty',meta:pm};
-      if(pi.quantityInStockUnit==null)return{name,state:'unit',meta:ui('rxUnitMismatch',{unit:pi.stockUnit})};
+      if(pi.quantityInStockUnit==null)return{name,state:'unit',meta:ui('rxUnitMismatch',{from:pi.recipeUnit||unit||'·',unit:pi.stockUnit})};
       return{name,state:'ok',cost:pi.lineCost,meta:pm};
     }
     const hit=inv.find(s=>String(s.id)===row.dataset.stockId)||inv.find(s=>String(s.name).trim().toLowerCase()===name.toLowerCase());
@@ -63,7 +63,7 @@
     if(!stock)return{name,state:'unlinked',meta:ui($('[data-ing-price]',row)?'rxManualNeed':'rxUnlinked')};
     if(info?.cost==null)return{name,state:'noprice',meta:ui('rxNoPrice')};
     if(!(qty>0))return{name,state:'noqty',meta:ui('rxLinked',{price:cash(info.cost),unit:info.stockUnit||stock.unit||''})};
-    if(info.quantityInStockUnit==null)return{name,state:'unit',meta:ui('rxUnitMismatch',{unit:info.stockUnit||stock.unit||''})};
+    if(info.quantityInStockUnit==null)return{name,state:'unit',meta:ui('rxUnitMismatch',{from:info.recipeUnit||unit||'·',unit:info.stockUnit||stock.unit||''})};
     return{name,state:'ok',cost:info.lineCost,meta:ui('rxLinked',{price:cash(info.cost),unit:info.stockUnit||stock.unit||''})};
   }
   function recipeNutrition(draft,api,hide){

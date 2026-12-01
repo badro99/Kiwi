@@ -2331,6 +2331,8 @@
     // Re-render on venue/language changes
     window.KiwiVenue?.subscribe?.(() => { if (stPageActive) render(); });
     window.addEventListener('kiwi:langchange', () => { if (stPageActive) render(); });
+    /* Réception hors page Stock (économat, KiwiProcurement) avec « mettre à jour le coût » : l'article prend le prix, comme ici. */
+    window.addEventListener('kiwi-article-cost', (e) => { try { stEnsureOverlay(); stockState.applyReceiptCosts(stockScope, (e && e.detail && e.detail.lines) || []); } catch (_) {} });
     let stockSyncPaint = 0;
     const repaintFromSharedStock = () => {
       if (!stPageActive || stockSyncPaint) return;

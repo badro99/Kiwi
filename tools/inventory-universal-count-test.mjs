@@ -473,4 +473,21 @@ ok(catB.rev === 2, '9c. La révision du catalogue passe de 1 à 2 (+1)');
 ok(parsedCatB.moves.length === 1 && parsedCatB.moves[0].id === 'cnt-cnt_boutique_001-var-chemise-blanc-m', '9d. Mouvement d\'inventaire appendé dans catalogs.moves avec ID déterministe');
 ok(parsedCatB.moves[0].actor === 'Salma (Propriétaire)' && parsedCatB.moves[0].ref === 'cnt_boutique_001', '9e. Les champs actor et ref sont enregistrés sur le mouvement');
 
+// ── 10. Le registre illisible ferme le comptage (1er déc. 2026) ──
+// fetchLedgerBalances rendait une carte vide sur une erreur D1 : chaque article
+// compté passait pour un écart entier contre un système « à 0 ».
+const brokenDb = Object.assign({}, env.DB, {
+  prepare: (sql) => (/SUM\(qty_milli\) AS qty_milli/.test(sql) && /GROUP BY item_id, variant_id, location_id/.test(sql) && !/MAX\(srv_ts\)/.test(sql))
+    ? { bind: () => ({ all: async () => { throw new Error('D1_ERROR: database is locked'); }, first: async () => { throw new Error('D1_ERROR'); } }) }
+    : env.DB.prepare(sql),
+});
+const closedRes = await call('POST', `/api/inventory/counts?merchant=${merchantA}`, {
+  body: {
+    id: 'cnt_atlas_ledger_down', engine: 'ledger', storeName: 'Atlas Grill', employeeName: 'Yassine', employeeRole: 'Caissier',
+    lines: [{ itemId: 'viande-hachee', productName: 'Viande hachée 15% MG', unit: 'kg', cost: 95, countedQty: 12, explanation: 'Registre indisponible' }]
+  }, cookie: tillA
+}, { ...env, DB: brokenDb });
+ok(closedRes.status === 503 && closedRes.j && closedRes.j.error === 'ledger-unavailable', '10. Registre illisible : le comptage est refusé (503 ledger-unavailable), pas gelé contre un système à 0');
+ok(!sqliteDb.prepare(`SELECT id FROM inventory_counts WHERE id = 'cnt_atlas_ledger_down'`).get(), '10b. Rien n\'est enregistré quand le registre est illisible');
+
 console.log(`\n✓ ${pass} controls green\n`);

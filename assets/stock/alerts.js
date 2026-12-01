@@ -89,7 +89,114 @@ window.KiwiStockInternal.install('alerts', (S) => {
       ...low.filter(it => !isAlertIgnored(it.name)).sort((a, b) => (daysOfStock(a) ?? Number.MAX_SAFE_INTEGER) - (daysOfStock(b) ?? Number.MAX_SAFE_INTEGER)),
       ...tierLow,
     ].slice(0, 12);
-    return { out, low, tierLow, alerts, totalAlertCount: out.length + low.length + tierLow.length };
+    return { out, low, tierLow, alerts, totalAlertCount: out.length + low.length + tierLow.length, notices: setupNotices() };
+  }
+
+  /* ── À RÉGLER (1er déc. 2026) ────────────────────────────────────────────
+   * Deux choses restaient muettes chez un vrai restaurant. Une fiche technique
+   * incomplète (prix manquant, unité qui ne se convertit pas) ne se chiffre pas
+   * et ne sort rien du stock : la liste le dit, article par article, avec le
+   * bouton qui corrige. Et un mouvement saisi à la caisse sans code
+   * responsable (perte, réception, ajustement) est refusé par le serveur et
+   * reste sur la tablette : la caisse le rapporte à son battement, le serveur
+   * le rend au patron (/api/inventory/movements?view=refused), il le voit ici. */
+  const FIX = {
+    fr: { rxT: (n) => (n > 1 ? `${n} fiches techniques incomplètes` : '1 fiche technique incomplète'),
+      rxB: 'Ces fiches ne se chiffrent pas : le coût matière du plat reste inconnu. Corrigez ce qui manque ci-dessous.',
+      price: 'prix manquant', unit: (a, b) => `unité incompatible : recette ${a}, stock ${b}`, qty: 'quantité manquante',
+      unlinked: 'aucun article du stock', prep: 'préparation introuvable', 'prep-cost': 'préparation incomplète',
+      fixItem: (n) => `Corriger ${n}`, openMenu: 'Ouvrir les fiches', more: (n) => `et ${n} autre(s)`, prepTag: 'Préparation',
+      tillT: (n) => (n > 1 ? `${n} mouvements de caisse non pris en compte` : '1 mouvement de caisse non pris en compte'),
+      tillB: 'Saisis à la caisse sans code responsable, le serveur les a refusés : le stock central ne les compte pas. Faites-les valider à la caisse par un code responsable.',
+      reasons: { loss: 'Perte', expiry: 'Périmé', receipt: 'Réception', count: 'Comptage', gift: 'Offert', 'staff-meal': 'Repas équipe', manual: 'Ajustement', return: 'Retour', 'supplier-return': 'Retour fournisseur' },
+      whys: { 'reason-forbidden': 'code responsable requis', 'id-conflict': 'déjà enregistré autrement' } },
+    en: { rxT: (n) => (n > 1 ? `${n} incomplete recipe sheets` : '1 incomplete recipe sheet'),
+      rxB: 'These sheets cannot be costed: the dish food cost stays unknown. Fix what is missing below.',
+      price: 'missing price', unit: (a, b) => `incompatible unit: recipe ${a}, stock ${b}`, qty: 'missing quantity',
+      unlinked: 'no stock item', prep: 'preparation not found', 'prep-cost': 'incomplete preparation',
+      fixItem: (n) => `Fix ${n}`, openMenu: 'Open the sheets', more: (n) => `and ${n} more`, prepTag: 'Preparation',
+      tillT: (n) => (n > 1 ? `${n} till movements not counted` : '1 till movement not counted'),
+      tillB: 'Entered at the till without a manager code, the server refused them: central stock does not count them. Have them approved at the till with a manager code.',
+      reasons: { loss: 'Loss', expiry: 'Expired', receipt: 'Receipt', count: 'Count', gift: 'Gift', 'staff-meal': 'Staff meal', manual: 'Adjustment', return: 'Return', 'supplier-return': 'Supplier return' },
+      whys: { 'reason-forbidden': 'manager code required', 'id-conflict': 'already recorded differently' } },
+    ar: { rxT: (n) => (n > 1 ? `${n} بطاقات تقنية غير مكتملة` : 'بطاقة تقنية واحدة غير مكتملة'),
+      rxB: 'لا يمكن حساب تكلفة هذه البطاقات: تبقى تكلفة مواد الطبق مجهولة. أكمل ما ينقص أدناه.',
+      price: 'السعر ناقص', unit: (a, b) => `وحدة غير متوافقة: الوصفة ${a}، المخزون ${b}`, qty: 'الكمية ناقصة',
+      unlinked: 'لا يوجد صنف في المخزون', prep: 'التحضير غير موجود', 'prep-cost': 'تحضير غير مكتمل',
+      fixItem: (n) => `تصحيح ${n}`, openMenu: 'فتح البطاقات', more: (n) => `و${n} أخرى`, prepTag: 'تحضير',
+      tillT: (n) => (n > 1 ? `${n} حركات صندوق غير محتسبة` : 'حركة صندوق واحدة غير محتسبة'),
+      tillB: 'أُدخلت في الصندوق دون رمز المسؤول فرفضها الخادم: المخزون المركزي لا يحتسبها. اطلب اعتمادها في الصندوق برمز المسؤول.',
+      reasons: { loss: 'خسارة', expiry: 'منتهي الصلاحية', receipt: 'استلام', count: 'جرد', gift: 'هدية', 'staff-meal': 'وجبة الفريق', manual: 'تعديل', return: 'إرجاع', 'supplier-return': 'إرجاع للمورد' },
+      whys: { 'reason-forbidden': 'رمز المسؤول مطلوب', 'id-conflict': 'مسجل بشكل مختلف' } },
+  };
+  const fixCopy = () => FIX[lang()] || FIX.fr;
+  function issueText(x, L) {
+    if (x.why === 'unit') return L.unit(x.recipeUnit || '·', x.stockUnit || '·');
+    return L[x.why] || x.why;
+  }
+  function fichesNotice() {
+    let list = [];
+    try { list = window.KiwiRestaurantRecipes?.diagnose?.(currentVenueId()) || []; } catch (_) { list = []; }
+    if (!list.length) return '';
+    const L = fixCopy();
+    const rows = list.slice(0, 6).map((f) => {
+      const items = [...new Map(f.issues.filter((x) => x.stockId && (x.why === 'price' || x.why === 'unit')).map((x) => [x.stockId, x])).values()].slice(0, 2);
+      return `<li style="display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--n-200);">
+          <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;"><b>${esc(f.itemName || f.itemId)}</b>${f.kind === 'prep' ? `<small style="color:var(--n-500);">${esc(L.prepTag)}</small>` : ''}</div>
+          <div style="font-size:12.5px;color:var(--n-700);line-height:1.5;">${f.issues.map((x) => `${esc(x.name || x.stockName || '·')} : ${esc(issueText(x, L))}`).join(' · ')}</div>
+          ${items.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">${items.map((x) => `<button data-activation=write class="st-btn small" type="button" data-action="stock-edit-item" data-item-id="${esc(x.stockId)}">${svg('edit', 12)}<span>${esc(L.fixItem(x.stockName || x.name))}</span></button>`).join('')}</div>` : ''}
+        </li>`;
+    }).join('');
+    return `<div class="st-ai warn" data-stock-fiches-incomplete style="margin-bottom:16px;">
+        <div class="st-ai-t" style="display:flex;align-items:center;gap:6px;">${svg('alertTriangle', 14)}<span>${esc(L.rxT(list.length))}</span></div>
+        <div class="st-ai-b">${esc(L.rxB)}</div>
+        <ul style="list-style:none;margin:8px 0 0;padding:0;">${rows}</ul>
+        ${list.length > 6 ? `<div class="st-ai-b">${esc(L.more(list.length - 6))}</div>` : ''}
+        <div style="margin-top:8px;"><button class="st-btn" type="button" data-action="nav-menu">${esc(L.openMenu)}</button></div>
+      </div>`;
+  }
+  let tillRefused = { slug: '', at: 0, rows: [], busy: false };
+  function refreshTillRefused() {
+    if (typeof fetch !== 'function') return;
+    let slug = '';
+    try { slug = window.KiwiCloudDoc?.currentSlug?.() || ''; } catch (_) {}
+    if (!slug || tillRefused.busy || (tillRefused.slug === slug && Date.now() - tillRefused.at < 60000)) return;
+    tillRefused.busy = true;
+    const before = tillRefused.slug === slug ? JSON.stringify(tillRefused.rows) : '[]';
+    fetch('/api/inventory/movements?view=refused&merchant=' + encodeURIComponent(slug), { credentials: 'same-origin', cache: 'no-store' })
+      .then((r) => (r && r.ok ? r.json() : null)).catch(() => null)
+      .then((j) => {
+        const rows = j && Array.isArray(j.refused) ? j.refused : [];
+        tillRefused = { slug, at: Date.now(), rows, busy: false };
+        if (JSON.stringify(rows) !== before && S.stPageActive) { try { S.render(); } catch (_) {} }
+      });
+  }
+  function tillNotice() {
+    refreshTillRefused();
+    const rows = tillRefused.rows.filter((r) => r && r.reason !== 'opening');
+    if (!rows.length) return '';
+    const L = fixCopy();
+    const names = new Map(getInv().map((it) => [String(it.id), it]));
+    const list = rows.slice(0, 8).map((r) => {
+      const it = names.get(String(r.itemId));
+      const qty = Number(r.qty) || 0;
+      return `<li style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--n-200);font-size:13px;">
+          <span><b>${esc((it && it.name) || r.itemId)}</b> · ${esc(L.reasons[r.reason] || r.reason)} ${esc((qty > 0 ? '+' : '') + fmtUnit(qty, (it && it.unit) || ''))}</span>
+          <span style="color:var(--n-500);">${esc([r.label, L.whys[r.why] || r.why, r.ts ? fmtDateShort(new Date(+r.ts).toISOString()) : ''].filter(Boolean).join(' · '))}</span>
+        </li>`;
+    }).join('');
+    return `<div class="st-ai warn" data-stock-till-refused style="margin-bottom:16px;">
+        <div class="st-ai-t" style="display:flex;align-items:center;gap:6px;">${svg('receipt', 14)}<span>${esc(L.tillT(rows.length))}</span></div>
+        <div class="st-ai-b">${esc(L.tillB)}</div>
+        <ul style="list-style:none;margin:8px 0 0;padding:0;">${list}</ul>
+        ${rows.length > 8 ? `<div class="st-ai-b">${esc(L.more(rows.length - 8))}</div>` : ''}
+      </div>`;
+  }
+  function setupNotices() {
+    try {
+      if ((S.isRetailStock && S.isRetailStock()) || !(S.stShowReal && S.stShowReal())) return '';
+      return fichesNotice() + tillNotice();
+    } catch (_) { return ''; }
   }
 
   function ignoredAlerts() {
@@ -248,5 +355,5 @@ window.KiwiStockInternal.install('alerts', (S) => {
     } catch (_) { return null; }
   }
 
-  return { stockConfiguredSupplierName, stockSupplierEvidence, stockAlertState, computeTier1LowAlerts, overviewAlertRows, ignoredAlerts, ignoreAlert, openMark86, renderAlertCard, dishesUsing };
+  return { stockConfiguredSupplierName, stockSupplierEvidence, stockAlertState, computeTier1LowAlerts, overviewAlertRows, setupNotices, ignoredAlerts, ignoreAlert, openMark86, renderAlertCard, dishesUsing };
 });

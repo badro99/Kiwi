@@ -89,7 +89,9 @@ async function fetchLedgerBalances(env, merchant, scope, storeId) {
     });
     return map;
   } catch (_) {
-    return new Map();
+    /* Fermé sur l'erreur : une carte vide passait pour « système à 0 », et le
+     * comptage enregistrait chaque article compté comme un écart entier. */
+    return null;
   }
 }
 
@@ -583,6 +585,9 @@ export async function onRequestPost({ request, env }) {
   let ledgerBalances = new Map();
   if (engine === 'ledger') {
     ledgerBalances = await fetchLedgerBalances(env, merchant, scope, storeId);
+    if (!ledgerBalances) {
+      return json({ error: 'ledger-unavailable', message: 'Le registre de stock est momentanément illisible. Réessayez dans un instant : rien n’a été enregistré.' }, 503);
+    }
   }
 
   let boutiqueStockMap = new Map();

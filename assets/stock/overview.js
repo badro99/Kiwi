@@ -5,7 +5,7 @@ window.KiwiStockInternal.install('overview', (S) => {
 
   function renderOverview() {
     const items = getInv();
-    const { out, low, tierLow, alerts, totalAlertCount } = overviewAlertRows(items);
+    const { out, low, tierLow, alerts, totalAlertCount, notices = '' } = overviewAlertRows(items);
     if (isRetailStock()) {
       const d = retailProcurementDoc();
       const since = Date.now() - 30 * 86400000;
@@ -48,6 +48,7 @@ window.KiwiStockInternal.install('overview', (S) => {
 
     // Alerts sorted: out first, then low (by daysOfStock asc), then tierLow
     return `
+      ${notices}
       ${renderKpiCards({ totalVal, items, out, low, tierLow, costWeek, ratio, ratioClass, nextDelivery, trendBars })}
 
       ${(function() {

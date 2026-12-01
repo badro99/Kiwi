@@ -20,7 +20,13 @@ window.KiwiStockState = (read) => {
     try {
       const L = window.KiwiInventory;
       if (stShowReal() && L && L.isReal && L.isReal()) {
+        /* Avant la première synchro, l'appareil ne sait pas si le serveur a
+         * déjà le solde initial de cet article : en écrire un ici, horodaté
+         * maintenant, masquait celui du serveur et revenait en 409. */
         const locationId = stockLocationId();
+        if (typeof L.synced === 'function' && !L.synced()) {
+          return (L.history?.(it.id, { locationId }) || []).length ? L.balance(it.id, { locationId }) : legacy;
+        }
         L.ensureOpening(it.id, +legacy || 0, { unitCost: +it.costPerUnit || null, locationId });
         return L.balance(it.id, { locationId });
       }
@@ -103,6 +109,25 @@ window.KiwiStockState = (read) => {
     return diff;
   }
 
+  /* « Mettre à jour le coût » à la réception écrivait le prix dans la copie
+   * du coût (KiwiCost) et sur la carte fournisseur, jamais sur l'article : le
+   * coût matière des plats restait sur l'ancien prix. L'article prend ici la
+   * MÊME valeur ; restaurant-recipes.js l'entend au kiwi-stock-changed de
+   * stSaveOverlay et recalcule les fiches. Les ventes passées gardent le coût
+   * figé dans leur ligne. */
+  function applyReceiptCosts(S, list) {
+    if (!stShowReal() || (S.isRetailStock && S.isRetailStock())) return 0;
+    let n = 0;
+    (list || []).forEach((x) => {
+      const cost = Math.round(+(x && x.cost) * 10000) / 10000, id = x && x.itemId;
+      if (!id || !(cost > 0)) return;
+      S.stItemOverrides[id] = Object.assign({}, S.stItemOverrides[id] || {}, { costPerUnit: cost, updatedAt: Date.now() });
+      n += 1;
+    });
+    if (n) S.stSaveOverlay();
+    return n;
+  }
+
   function stIntakePostAllOwner(S, helpers) {
     const { stIntakePostingCanonical, stIntakePostingIds, stIntakePostingLines, stIntakePrepare, stIntakeSupplierId, stSha256Hex } = helpers;
     return async function stIntakePostAll(ctx) {
@@ -183,6 +208,7 @@ window.KiwiStockState = (read) => {
         try { C.setItemCost(l.itemId, +l.unitCost, supplierName); } catch (_) {}
       }
     });
+    try { applyReceiptCosts(S, postLines.filter((l) => l.updateCost && +l.unitCost > 0).map((l) => ({ itemId: l.itemId, cost: +l.unitCost }))); } catch (_) {}
 
     /* K.add est local-first et ne constitue pas un accusé de réception D1.
      * Sans ce sync explicite, le document pouvait être marqué confirmed puis
@@ -286,6 +312,7 @@ window.KiwiStockState = (read) => {
         window.KiwiCost.setItemCost(it.id, line.cost, supplier);
       }
     });
+    try { applyReceiptCosts(S, lines.filter((l) => l.updateCost && +l.cost > 0).map((l) => ({ itemId: l.itemId, cost: +l.cost }))); } catch (_) {}
     return { receiptId };
   };
   }
@@ -311,6 +338,6 @@ window.KiwiStockState = (read) => {
     overrides: () => stStockOverrides,
     counts: () => stCountsCache, replaceCounts: value => { stCountsCache = value; },
     countsFetchedAt: () => stCountsLastFetched, markCountsFetched: value => { stCountsLastFetched = value; },
-    stLegacyPostAll: stLegacyPostAllOwner, stIntakePostAll: stIntakePostAllOwner, fetchServerCounts: fetchServerCountsOwner,
+    applyReceiptCosts, stLegacyPostAll: stLegacyPostAllOwner, stIntakePostAll: stIntakePostAllOwner, fetchServerCounts: fetchServerCountsOwner,
   });
 };
