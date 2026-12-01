@@ -33,8 +33,10 @@
 
   /* Lit les champs du formulaire. Un champ absent (poste de la liste Kiwi,
      donc pas de champ) garde la traduction déjà posée tant que l'intitulé
-     n'a pas changé ; un champ vidé l'efface. */
-  function fromForm(data, prev, now) {
+     n'a pas changé. Un champ vidé alors qu'il montrait un nom (le sien ou
+     celui d'un autre membre) s'enregistre vide et daté : sans cela, la copie
+     d'un autre membre revenait aussitôt (Fable, 1 déc. 2026). */
+  function fromForm(data, prev, now, byVenue) {
     const out = {};
     KINDS.forEach(([kind, prefix]) => {
       const value = clean(data && data[kind]);
@@ -43,7 +45,11 @@
       let row = null;
       if (shownFor != null && clean(shownFor) === value && value) {
         row = {};
-        LANGS.forEach((lang) => { const v = clean(data[fieldName(prefix, lang)]); if (v) row[lang] = v; });
+        LANGS.forEach((lang) => {
+          const v = clean(data[fieldName(prefix, lang)]);
+          if (v) row[lang] = v;
+          else if ((old && clean(old[lang])) || lookup(value, kind === 'department' ? 'dept' : '', lang, byVenue)) row[lang] = '';
+        });
         const changed = !old || LANGS.some((lang) => (old[lang] || '') !== (row[lang] || ''));
         if (Object.keys(row).length) row.at = changed ? (now || Date.now()) : (old.at || 0);
         else row = null;
@@ -71,14 +77,14 @@
     const venues = byVenue || (typeof window !== 'undefined' && window.__kiwiTeamV2 && window.__kiwiTeamV2.byVenue) || {};
     const order = kind === 'dept' ? ['department', 'function'] : ['function', 'department'];
     for (const field of order) {
+      /* Le nom le plus récent dans cette langue, un nom vidé compris. */
       let best = '', at = -1;
       Object.keys(venues).forEach((venue) => (Array.isArray(venues[venue]) ? venues[venue] : []).forEach((m) => {
         if (!m || clean(m[field]) !== key) return;
         const row = m.jobLabels && m.jobLabels[field];
-        const text = row && clean(row[lang]);
-        if (text && (+row.at || 0) >= at) { best = text; at = +row.at || 0; }
+        if (row && Object.prototype.hasOwnProperty.call(row, lang) && (+row.at || 0) >= at) { best = clean(row[lang]); at = +row.at || 0; }
       }));
-      if (best) return best;
+      if (at >= 0) return best;
     }
     return '';
   }
@@ -106,5 +112,94 @@
     return blocks;
   }
 
-  return Object.freeze({ fromForm, member, lookup, fields });
+  /* « Autre… » au bout de la liste Fonction (Fable, 1 déc. 2026) : la liste
+     était fermée, un poste hors liste ne pouvait venir que d'un import. Le
+     propriétaire l'écrit ici, avec ses noms anglais et arabe ; à
+     l'enregistrement, l'intitulé écrit devient la clé, comme un poste importé,
+     et rejoint la liste des fiches suivantes (shopTitles). */
+  const OTHER = '__kt_other';
+  const OTHER_COPY = {
+    fr: { option: 'Autre…', title: 'Nouveau poste', ph: 'ex. Chef de rang terrasse', hint: 'Écrivez le poste tel qu\'il doit s\'afficher en français, puis son nom en anglais et en arabe. Il vaudra pour tous les membres qui l\'ont et rejoindra la liste.' },
+    en: { option: 'Other…', title: 'New title', ph: 'e.g. Terrace head waiter', hint: 'Type the title as it should read in French, then its English and Arabic names. It applies to everyone who holds it and joins the list.' },
+    ar: { option: 'أخرى…', title: 'وظيفة جديدة', ph: 'مثال: Chef de rang terrasse', hint: 'اكتب اسم الوظيفة كما يظهر بالفرنسية، ثم اسمها بالإنجليزية وبالعربية. سيظهر بهذا الاسم لكل من يشغلها، ويُضاف إلى القائمة.' },
+  };
+  const otherCopy = (lang) => OTHER_COPY[lang] || OTHER_COPY.fr;
+  const otherOption = (lang) => `<option value="${OTHER}">${otherCopy(lang).option}</option>`;
+  function otherFields(opts) {
+    const { lang, esc } = opts;
+    const c = otherCopy(lang);
+    const input = (name, l, label, ph) => `<label class="kt-ed-f${l ? '' : ' kt-ed-wide'}" data-f="${name}">
+          <span class="kt-ed-l">${esc(label)}</span>
+          <input class="kt-ed-in" name="${name}"${l ? ` lang="${l}"` : ''} dir="${l === 'ar' ? 'rtl' : l === 'en' ? 'ltr' : 'auto'}" maxlength="60" autocomplete="off"${ph ? ` placeholder="${esc(ph)}"` : ''}>
+          ${l ? '' : `<span class="kt-ed-err" data-err-for="${name}" id="kt-ed-err-${name}" hidden></span>`}
+        </label>`;
+    return `<div class="kt-ed-joblabels" data-kt-joblabels-other hidden>
+        <p class="kt-ed-hint kt-ed-wide">${esc(c.hint)}</p>
+        <div class="kt-ed-grid">${input('fnOther', '', c.title, c.ph)}${input('fnOtherEN', 'en', c.title + ' · ' + ENDONYM.en, '')}${input('fnOtherAR', 'ar', c.title + ' · ' + ENDONYM.ar, '')}</div>
+      </div>`;
+  }
+  /* Le formulaire lu à l'enregistrement : « Autre… » devient l'intitulé écrit. */
+  function resolve(data) {
+    if (!data || data.function !== OTHER) return data;
+    const title = clean(data.fnOther);
+    data.function = title;
+    data.fnLabelsFor = title;
+    data.fnEN = clean(data.fnOtherEN);
+    data.fnAR = clean(data.fnOtherAR);
+    return data;
+  }
+  /* La liste Kiwi, puis les postes que ce commerce a créés, une fois chacun. */
+  function shopTitles(listed, members) {
+    const out = (listed || []).slice();
+    (members || []).forEach((m) => { const v = m && clean(m.function); if (v && out.indexOf(v) < 0) out.push(v); });
+    return out;
+  }
+  /* Choisir « Autre… » ouvre les trois champs et met le curseur sur l'intitulé ;
+     un intitulé déjà nommé ailleurs reprend ses noms tant qu'on ne les a pas touchés. */
+  if (typeof document !== 'undefined') {
+    document.addEventListener('change', (e) => {
+      const sel = e.target;
+      if (!sel || !sel.matches || !sel.matches('[data-kt-function]')) return;
+      const box = sel.form && sel.form.querySelector('[data-kt-joblabels-other]');
+      if (!box) return;
+      const on = sel.value === OTHER;
+      box.hidden = !on;
+      if (on) setTimeout(() => { const t = box.querySelector('[name="fnOther"]'); if (t) t.focus(); }, 0);
+    });
+    /* « Autre… » sans intitulé : la fiche signale « Fonction » ; le champ
+       vide est l'intitulé, c'est lui qui prend le message et le curseur. Ce
+       clic passe après celui de la fiche (interactive.js écoute plus tôt). */
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest || !e.target.closest('[data-action="kt-submit-member"]')) return;
+      setTimeout(() => {
+        const form = document.querySelector('.kt-ed-modal [data-kt-form]');
+        const sel = form && form.querySelector('[data-kt-function]');
+        const title = form && form.querySelector('[name="fnOther"]');
+        const err = form && form.querySelector('[data-err-for="fnOther"]');
+        const was = form && form.querySelector('[data-err-for="function"]');
+        if (!sel || !title || !err || sel.value !== OTHER || clean(title.value) || sel.getAttribute('aria-invalid') !== 'true') return;
+        err.replaceChildren(...(was ? [...was.childNodes] : []));
+        err.hidden = false;
+        title.setAttribute('aria-invalid', 'true');
+        title.setAttribute('aria-describedby', err.id);
+        [sel, sel.closest('.kiwi-select') && sel.closest('.kiwi-select').querySelector('.kiwi-select-trigger')].forEach((x) => { if (x) { x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby'); } });
+        if (sel.closest('.kiwi-select')) sel.closest('.kiwi-select').classList.remove('is-invalid');
+        if (was) was.hidden = true;
+        try { title.scrollIntoView({ block: 'center' }); title.focus({ preventScroll: true }); } catch (_) {}
+      }, 0);
+    });
+    document.addEventListener('input', (e) => {
+      const el = e.target;
+      if (!el || !el.name || !/^fnOther(EN|AR)?$/.test(el.name)) return;
+      if (el.name !== 'fnOther') { el.dataset.touched = '1'; return; }
+      if (el.getAttribute('aria-invalid')) { const er = el.parentNode.querySelector('[data-err-for="fnOther"]'); el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); if (er) { er.textContent = ''; er.hidden = true; } }
+      const box = el.closest('[data-kt-joblabels-other]');
+      LANGS.forEach((l) => {
+        const f = box && box.querySelector(`[name="fnOther${l.toUpperCase()}"]`);
+        if (f && !f.dataset.touched) f.value = lookup(el.value, '', l);
+      });
+    });
+  }
+
+  return Object.freeze({ fromForm, member, lookup, fields, otherOption, otherFields, resolve, shopTitles, OTHER });
 });

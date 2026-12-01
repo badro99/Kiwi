@@ -1026,7 +1026,7 @@
     const n = root.querySelector('[data-kt-name-prev]');
     if (n) n.textContent = [v('firstName'), v('lastName')].filter(Boolean).join(' ') || T.addTitle;
     const r = root.querySelector('[data-kt-role-prev]');
-    if (r) r.textContent = rolePreview(T, v('function'), v('department'));
+    if (r) r.textContent = rolePreview(T, v('function') === '__kt_other' ? (v('fnOther' + ({ en: 'EN', ar: 'AR' })[trLang()]) || v('fnOther')) : v('function'), v('department'));
   }
 
   /* Read-only member sheet. Shares the editor's opaque sheet (.kt-ed-modal)
@@ -1191,7 +1191,7 @@
       const all = (current && listed.indexOf(current) < 0) ? [current].concat(listed) : listed;
       return all.map((v) => `<option value="${esc(v)}"${current === v ? ' selected' : ''}>${esc(jobName(v, kind))}</option>`).join('');
     };
-    const fnOpts   = optsWithCurrent(cat.functions, m.function);
+    const JL = window.KiwiTeamJobLabels, fnOpts = optsWithCurrent(JL ? JL.shopTitles(cat.functions, getMembers(venueType)) : cat.functions, m.function) + (JL ? JL.otherOption(trLang()) : '');
     const deptOpts = optsWithCurrent(cat.departments, m.department, 'dept');
     const ctList = (m.contract && CONTRACT_TYPES.indexOf(m.contract) < 0) ? [m.contract].concat(CONTRACT_TYPES) : CONTRACT_TYPES;
     const ctSeg = ctList.map((c) => `<label class="kt-ed-segi${c === m.contract ? ' on' : ''}"><input type="radio" name="contract" value="${esc(c)}"${c === m.contract ? ' checked' : ''} /><span>${esc(contractLabel(T, c))}</span></label>`).join('');
@@ -1231,7 +1231,7 @@
                 ${edField(T, 'function', T.function, `<select class="kt-ed-in" name="function" required data-kt-function data-depts="${esc(JSON.stringify(cat.departments))}">${editing ? '' : `<option value=""${m.function ? '' : ' selected'}>${esc(T.edChooseFn)}</option>`}${fnOpts}</select>`, { req: true })}
                 ${edField(T, 'department', T.department, `<select class="kt-ed-in" name="department">${editing ? '' : `<option value=""${m.department ? '' : ' selected'}>${esc(T.edChooseDept)}</option>`}${deptOpts}</select>`)}
               </div>
-              ${window.KiwiTeamJobLabels ? window.KiwiTeamJobLabels.fields({ m, lang: trLang(), esc, labels: { function: T.function, department: T.department }, known: (v) => !!(JOB_FN[v] || JOB_DEPT[v]) }) : ''}
+              ${window.KiwiTeamJobLabels ? window.KiwiTeamJobLabels.fields({ m, lang: trLang(), esc, labels: { function: T.function, department: T.department }, known: (v) => !!(JOB_FN[v] || JOB_DEPT[v]) }) + window.KiwiTeamJobLabels.otherFields({ lang: trLang(), esc }) : ''}
               ${window.KiwiConfig?.features?.caisseInventoryAdmin === true ? `<label class="kt-ed-check"><input type="hidden" name="tillInventoryShown" value="1"><input type="checkbox" name="tillInventory" value="1"${m.tillInventory === true ? ' checked' : ''}><span><b>${esc(T.edTillInv)}</b><small>${esc(T.edTillInvHint)}</small></span></label>` : ''}
             </section>
 
@@ -1412,7 +1412,7 @@
     const mdl = window.__kiwiTeamModal;
     if (!mdl || !mdl.el || !mdl.el.contains(e.target)) return;
     if (e.target.name && e.target.getAttribute('aria-invalid') === 'true') edError(mdl.el, e.target.name, '');
-    if (e.target.name === 'firstName' || e.target.name === 'lastName') edPreview(mdl.el);
+    if (e.target.name === 'firstName' || e.target.name === 'lastName' || /^fnOther/.test(e.target.name || '')) edPreview(mdl.el);
   });
 
   handlers['kt-submit-member'] = () => {
@@ -1420,7 +1420,7 @@
     const mdl = window.__kiwiTeamModal; if (!mdl || !mdl.el) return;
     const st = mdl.el.__ktState; if (!st) return;
     const form = mdl.el.querySelector('[data-kt-form]'); if (!form) return;
-    const data = Object.fromEntries(new FormData(form).entries());
+    const data = Object.fromEntries(new FormData(form).entries()); if (window.KiwiTeamJobLabels) window.KiwiTeamJobLabels.resolve(data);
     const root = mdl.el;
 
     /* Every problem is written under its own field, all at once, and the

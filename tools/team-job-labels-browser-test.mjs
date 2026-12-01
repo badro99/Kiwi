@@ -139,5 +139,47 @@ await S.run('poste maison · la fiche donne les deux noms et les enregistre', as
   check(readBack[2] === 'Responsable vitrine', 'et en français il reste tel qu\'écrit');
 });
 
+await S.run('« Autre… » · le propriétaire crée un poste avec ses deux noms', async (t) => {
+  // coverage: surface=dashboard-team-editor locale=fr viewport=desktop
+  const page = await open(t, 'fr', 'desktop');
+  const edit = async (id) => {
+    await page.evaluate((x) => window.Kiwi.handlers['kt-edit-member'](null, x), id);
+    await page.waitForSelector('.kt-ed-modal [data-kt-form]', { visible: true, timeout: 10000 });
+    await sleep(300);
+  };
+  await edit('m3');
+  const opts = await page.$$eval('.kt-ed-modal [name="function"] option', (o) => o.map((x) => [x.value, x.textContent]));
+  check(opts[opts.length - 1][0] === '__kt_other' && opts[opts.length - 1][1] === 'Autre…', 'la liste Fonction se termine par « Autre… »');
+  check(opts.some(([v]) => v === 'Responsable vitrine'), 'un poste déjà créé par le commerce est dans la liste');
+  check(await page.$eval('.kt-ed-modal [data-kt-joblabels-other]', (b) => b.hidden), 'les champs du nouveau poste restent cachés tant qu\'on ne choisit pas « Autre… »');
+  await page.select('.kt-ed-modal [name="function"]', '__kt_other');
+  await sleep(200);
+  check(await page.$eval('.kt-ed-modal [data-kt-joblabels-other]', (b) => !b.hidden && b.getClientRects().length > 0), 'choisir « Autre… » ouvre les trois champs');
+  check(await page.evaluate(() => document.activeElement && document.activeElement.name === 'fnOther'), 'le curseur est sur l\'intitulé');
+
+  t.step('intitulé vide refusé');
+  await page.click('.kt-ed-modal [data-action="kt-submit-member"]');
+  await sleep(400);
+  const empty = await page.evaluate(() => { const f = document.querySelector('.kt-ed-modal [name="fnOther"]'), e = document.querySelector('.kt-ed-modal [data-err-for="fnOther"]'); return { open: !!document.querySelector('.kt-ed-modal [data-kt-form]'), bad: f.getAttribute('aria-invalid'), focus: document.activeElement === f, msg: e && !e.hidden ? e.textContent : '', sel: document.querySelector('.kt-ed-modal [name="function"]').getAttribute('aria-invalid'), described: (f.getAttribute('aria-describedby') || '').includes(e.id) }; });
+  check(empty.open && empty.bad === 'true' && empty.focus && empty.msg === 'À renseigner' && empty.described && empty.sel !== 'true', `sans intitulé, la fiche reste ouverte et c'est le champ « Nouveau poste » qui est signalé, avec le curseur (${JSON.stringify(empty)})`);
+
+  t.step('saisie');
+  await page.type('.kt-ed-modal [name="fnOther"]', 'Chef de rang terrasse');
+  check(await page.$eval('.kt-ed-modal [name="fnOther"]', (x) => !x.hasAttribute('aria-invalid') && document.querySelector('.kt-ed-modal [data-err-for="fnOther"]').hidden), 'le signalement s\'efface dès la saisie');
+  check(await page.$eval('.kt-ed-modal [data-kt-role-prev]', (x) => x.textContent).then((v) => /Chef de rang terrasse/.test(v)), 'l\'aperçu de la fiche suit la saisie');
+  await page.type('.kt-ed-modal [name="fnOtherEN"]', 'Terrace head waiter');
+  await page.type('.kt-ed-modal [name="fnOtherAR"]', 'رئيس النُّدُل في التراس');
+  await page.click('.kt-ed-modal [data-action="kt-submit-member"]');
+  await page.waitForFunction(() => !document.querySelector('.kt-ed-modal [data-kt-form]'), { timeout: 8000 });
+  let saved = null;
+  for (let i = 0; i < 40 && !saved; i++) { saved = (lastDoc?.members || []).find((m) => m.id === 'm3' && m.function === 'Chef de rang terrasse'); if (!saved) await sleep(200); }
+  check(!!saved && saved.jobLabels.function.en === 'Terrace head waiter' && saved.jobLabels.function.ar === 'رئيس النُّدُل في التراس', 'le serveur reçoit le nouveau poste et ses deux noms sur le membre');
+
+  t.step('le poste rejoint la liste');
+  await edit('m2');
+  const next = await page.$$eval('.kt-ed-modal [name="function"] option', (o) => o.map((x) => x.value));
+  check(next.includes('Chef de rang terrasse') && next.indexOf('Chef de rang terrasse') < next.indexOf('__kt_other'), 'la fiche suivante le propose, avant « Autre… »');
+});
+
 await h.close();
 await S.finish();

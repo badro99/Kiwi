@@ -1840,8 +1840,8 @@
     "sha": "d7a64e045e0a7a73"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "459",
-    "sha": "13920274663415ed"
+    "v": "460",
+    "sha": "3f1d2b270bd6ae4b"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2860,8 +2860,8 @@
     "sha": "8d76057433b0d907"
   },
   "assets/team/job-labels.js": {
-    "v": "1",
-    "sha": "9a7a27e7d585e31a"
+    "v": "2",
+    "sha": "2401f71c5f4b935d"
   },
   "assets/team/member-state.js": {
     "v": "17",
@@ -2872,8 +2872,8 @@
     "sha": "5fa184b6eea75f72"
   },
   "assets/team/profile-ui.js": {
-    "v": "31",
-    "sha": "c38f06ca5cfb1bb1"
+    "v": "32",
+    "sha": "8ad7a220c2d6c8fc"
   },
   "assets/team/roster-list.js": {
     "v": "9",

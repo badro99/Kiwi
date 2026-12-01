@@ -84,9 +84,31 @@ check(built.function.en === 'Window lead' && built.function.ar === 'مسؤول �
 const prev = { function: 'Responsable vitrine', jobLabels: { function: { en: 'Window lead', at: 7 } } };
 check(JL.fromForm({ function: 'Responsable vitrine' }, prev).function.at === 7 && JL.fromForm({ function: 'Caissier' }, prev) === null, 'a form without the fields keeps the names while the title is unchanged, and drops them when the title changes');
 check(JL.fromForm({ ...form, fnLabelsFor: 'Ancien poste' }, null) === null && JSON.stringify(JL.member({ function: 'Caissier' }, null)) === '{}', 'names typed for a title the select then moved away from are not pinned on the new one, and a plain member keeps its shape');
+/* Fable, 1 déc. 2026 : vider le nom sur une fiche le vidait pour rien, la copie
+ * d'un autre membre revenait aussitôt. Un champ montré puis vidé s'enregistre
+ * vide et daté, et la lecture le prend comme la réponse la plus récente. */
+const showing = { boutique: [shop.boutique[0], { id: 'b', function: 'Responsable vitrine' }] };
+const cleared = JL.fromForm({ function: 'Responsable vitrine', fnLabelsFor: 'Responsable vitrine', fnEN: '', fnAR: 'مسؤول الواجهة' }, showing.boutique[1], 50, showing);
+check(cleared && cleared.function.en === '' && cleared.function.ar === 'مسؤول الواجهة' && cleared.function.at === 50, 'an English name the editor showed (another member\'s copy) and the owner emptied is saved empty and dated');
+showing.boutique[1] = { ...showing.boutique[1], jobLabels: cleared };
+check(JL.lookup('Responsable vitrine', '', 'en', showing) === '' && JL.lookup('Responsable vitrine', '', 'ar', showing) === 'مسؤول الواجهة', 'once emptied, the older copy on another member no longer comes back; the Arabic kept is still read');
+check(JL.fromForm({ function: 'Poste neuf', fnLabelsFor: 'Poste neuf', fnEN: '', fnAR: '' }, null, 60, showing) === null, 'two empty fields that showed nothing save nothing (no empty stamp on every new title)');
+const later = { boutique: showing.boutique.concat([{ id: 'e', function: 'Responsable vitrine', jobLabels: { function: { en: 'Display lead', at: 70 } } }]) };
+check(JL.lookup('Responsable vitrine', '', 'en', later) === 'Display lead', 'a name typed again later wins over the emptied one');
 const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const html = JL.fields({ m: shop.boutique[0], lang: 'ar', esc, labels: { function: 'الوظيفة', department: 'القسم' }, known: (v) => !!JOB_FN[v] });
 check(/name="fnEN"[^>]*dir="ltr"[^>]*value="Window display lead"/.test(html) && /name="fnAR"[^>]*dir="rtl"/.test(html) && /name="fnLabelsFor" value="Responsable vitrine"/.test(html) && /⁨Responsable vitrine⁩/.test(html), 'the editor offers both names for a shop title, each input in its own direction, the French title isolated inside Arabic');
 check(JL.fields({ m: shop.boutique[2], lang: 'fr', esc, labels: {}, known: (v) => !!(JOB_FN[v] || JOB_DEPT[v]) }) === '', 'a Kiwi title gets no extra fields');
 
+/* « Autre… » (Fable, 1 déc. 2026) : le propriétaire crée un poste depuis la
+ * fiche, avec ses noms anglais et arabe, au lieu d'une liste fermée. */
+check(/<option value="__kt_other">Autre…<\/option>/.test(JL.otherOption('fr')) && /Other…/.test(JL.otherOption('en')) && /أخرى…/.test(JL.otherOption('ar')), 'the Fonction list ends with « Autre… » in each language');
+const other = JL.otherFields({ lang: 'ar', esc });
+check(/data-kt-joblabels-other hidden/.test(other) && /name="fnOther"[^>]*maxlength="60"/.test(other) && /name="fnOtherEN"[^>]*dir="ltr"/.test(other) && /name="fnOtherAR"[^>]*dir="rtl"/.test(other) && !/—/.test(other), 'its three fields (title, English, Arabic) wait hidden under the select, each in its own direction');
+const typed = JL.resolve({ function: '__kt_other', fnOther: '  Chef de rang   terrasse ', fnOtherEN: 'Terrace head waiter', fnOtherAR: 'رئيس النُّدُل في التراس', fnLabelsFor: 'Ancien', fnEN: 'old' });
+check(typed.function === 'Chef de rang terrasse' && typed.fnLabelsFor === 'Chef de rang terrasse' && typed.fnEN === 'Terrace head waiter' && typed.fnAR === 'رئيس النُّدُل في التراس', 'saving « Autre… » stores the typed title as the key and its two names with it');
+const made = JL.fromForm(typed, null, 80);
+check(made.function.en === 'Terrace head waiter' && made.function.ar === 'رئيس النُّدُل في التراس', 'and the names land on the member like any shop title');
+check(JL.resolve({ function: '__kt_other', fnOther: '  ' }).function === '' && JL.resolve({ function: 'Caissier', fnOther: 'x' }).function === 'Caissier', 'an empty new title stays empty (the required check names it), a listed title is untouched');
+check(JSON.stringify(JL.shopTitles(['Caissier', 'Vendeur'], [{ function: 'Chef de rang terrasse' }, { function: 'Caissier' }, { function: 'Chef de rang terrasse' }, { function: '' }, null])) === JSON.stringify(['Caissier', 'Vendeur', 'Chef de rang terrasse']), 'a title the shop created joins the list once, after the Kiwi ones');
 console.log(`\nteam-job-names: ${checks} passed, 0 failed`);
