@@ -862,16 +862,33 @@
     } catch (_) {}
     return false;
   }
+  /* Une vraie session : pas de livre simulé, et pas de promesse non plus. Les
+   * chiffres d'un vrai commerce vivent ailleurs dans Kiwi ; le tiroir y mène, et
+   * dit ce que Kiwi ne fait pas (rien n'est déposé à la DGI). Chaque porte est
+   * un gestionnaire réel (data-ac-real), fermé à toute autre action.
+   * tools/accounting-real-test.mjs */
+  const REAL_DOORS = ['nav-reports', 'nav-expenses', 'nav-payroll', 'settings-accountant'];
   function buildEmpty() {
     const c = ({
-      fr: { h: 'Votre comptabilité est prête', p: 'Dès vos premières ventes et dépenses, Kiwi tient vos livres, prépare vos déclarations TVA et vos fiches de paie, automatiquement.' },
-      en: { h: 'Your accounting is ready', p: 'As soon as you record sales and expenses, Kiwi keeps your books and prepares your VAT returns and payslips, automatically.' },
-      ar: { h: 'محاسبتك جاهزة', p: 'بمجرد تسجيل مبيعاتك ومصاريفك، يمسك Kiwi دفاترك ويُعدّ تصاريح الضريبة وكشوف الأجور تلقائيًا.' },
+      fr: { h: 'Vos chiffres, là où Kiwi les tient', p: 'Kiwi rassemble vos ventes, vos dépenses et votre paie pour votre expert-comptable.',
+        doors: [['Rapports', 'Le dossier du mois : ventes, TVA collectée par taux, encaissements, clôtures.'], ['Dépenses', 'Factures fournisseurs et charges, avec leur TVA.'], ['Paie', 'Heures, avances et relevés de paie numérotés.'], ['Espace comptable', 'Invitez votre expert-comptable en lecture seule, avec les exports CSV.']],
+        note: 'Kiwi ne dépose rien à la DGI ni à la CNSS : vos déclarations TVA, IS, IR et CNSS restent établies par votre comptable.' },
+      en: { h: 'Your figures, where Kiwi keeps them', p: 'Kiwi gathers your sales, expenses and payroll for your accountant.',
+        doors: [['Reports', 'The month file: sales, VAT collected by rate, payments, closings.'], ['Expenses', 'Supplier invoices and costs, with their VAT.'], ['Payroll', 'Hours, advances and numbered pay statements.'], ['Accountant access', 'Invite your accountant read only, with the CSV exports.']],
+        note: 'Kiwi files nothing with the tax office or the CNSS: your VAT, corporate tax, income tax and CNSS returns stay with your accountant.' },
+      ar: { h: 'أرقامك، حيث يحفظها Kiwi', p: 'يجمع Kiwi مبيعاتك ومصاريفك وأجورك لمحاسبك.',
+        doors: [['التقارير', 'ملف الشهر: المبيعات، الضريبة المحصلة حسب النسبة، المداخيل، الإغلاقات.'], ['المصاريف', 'فواتير الموردين والمصاريف مع ضريبتها.'], ['الأجور', 'الساعات والتسبيقات وكشوف الأجر المرقمة.'], ['فضاء المحاسب', 'ادعُ محاسبك للقراءة فقط، مع ملفات CSV.']],
+        note: 'لا يودع Kiwi أي شيء لدى إدارة الضرائب ولا لدى CNSS: تصاريح الضريبة على القيمة المضافة والشركات والدخل وCNSS يعدها محاسبك.' },
     })[lang] || null;
-    const v = c || { h: 'Your accounting is ready', p: '' };
-    return `<div class="ac" style="padding:52px 24px;text-align:center;max-width:520px;margin:0 auto;">
-      <div style="font-size:17px;font-weight:640;letter-spacing:-.01em;margin-bottom:8px;">${v.h}</div>
-      <div style="font-size:13.5px;color:var(--n-500);line-height:1.6;">${v.p}</div>
+    const v = c || { h: 'Your figures', p: '', doors: [], note: '' };
+    const esc = (x) => String(x).replace(/[&<>"']/g, (ch) => '&#' + ch.charCodeAt(0) + ';');
+    const rows = v.doors.map(([title, sub], i) => `<button type="button" class="ac-real-door" data-ac-real="${REAL_DOORS[i]}" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:16px 18px;border:1px solid var(--line,rgba(10,15,13,.1));border-radius:14px;background:var(--surface,var(--paper));color:inherit;font:inherit;text-align:start;cursor:pointer;">
+        <span style="font-size:15px;font-weight:620;">${esc(title)}</span><span style="font-size:13px;color:var(--n-500);line-height:1.5;">${esc(sub)}</span></button>`).join('');
+    return `<div class="ac" style="padding:32px 24px;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px;">
+      <div style="font-size:17px;font-weight:640;letter-spacing:-.01em;">${esc(v.h)}</div>
+      <div style="font-size:13.5px;color:var(--n-500);line-height:1.6;margin-bottom:4px;">${esc(v.p)}</div>
+      ${rows}
+      <div style="font-size:12.5px;color:var(--n-500);line-height:1.6;margin-top:6px;">${esc(v.note)}</div>
     </div>`;
   }
 
@@ -893,6 +910,14 @@
     openState = { root, tab: tab && tab !== 'apercu' ? tab : 'apercu' };
 
     root.addEventListener('click', (e) => {
+      const door = e.target.closest('[data-ac-real]');
+      if (door) {
+        const name = door.getAttribute('data-ac-real');
+        if (REAL_DOORS.indexOf(name) < 0 || !Kiwi.handlers || typeof Kiwi.handlers[name] !== 'function') return;
+        try { res.close(); } catch (_) {}
+        Kiwi.handlers[name]();
+        return;
+      }
       const tb = e.target.closest('[data-ac-tab]');
       if (tb) { activate(root, tb.dataset.acTab); return; }
       const goto = e.target.closest('[data-ac-goto]');
