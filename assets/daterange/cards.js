@@ -336,7 +336,8 @@ function renderStock() {
               `<div style="font-size:13px;font-weight:500;color:var(--ink);overflow:hidden;` +
               `text-overflow:ellipsis;white-space:nowrap;">${__state.escTxt(r.name)}</div>` +
               `<div style="font-size:11.5px;margin-top:2px;color:${dead ? 'var(--danger)' : 'var(--n-500)'};">` +
-              `${dead ? (__state.RUPTURE_STR[lang] || __state.RUPTURE_STR.fr) : (__state.LOWSTK_STR[lang] || __state.LOWSTK_STR.fr)(r.threshold)}</div>` +
+              `${dead ? (__state.RUPTURE_STR[lang] || __state.RUPTURE_STR.fr) : (__state.LOWSTK_STR[lang] || __state.LOWSTK_STR.fr)(r.threshold)}` +
+              `${!dead && r.cover != null ? ` · <span data-stock-cover style="color:${r.cover < 2 ? 'var(--danger)' : 'inherit'};">${(COVER_STR[lang] || COVER_STR.fr)(r.cover)}</span>` : ''}</div>` +
               `</div>` +
               `<div style="text-align:right;font-family:var(--mono);color:${dead ? 'var(--danger)' : 'var(--ink)'};">` +
               `<div style="font-size:14px;font-weight:600;">${r.stock} ${__state.escTxt(r.unit || '')}</div>` +
@@ -621,6 +622,29 @@ function realMixRows(lang, range) {
     };
   }
 
+/* Jours de stock (item 484) : ce qui reste, divisé par ce qui part en moyenne par
+   jour. Restaurant : l'usage théorique des recettes sur 7 jours ; boutique : les
+   unités vendues sur 14 jours. Rien de vendu sur la fenêtre : on ne devine pas
+   (null), la ligne garde son seuil seul. Une rupture n'a pas de couverture. */
+function daysOfCover(stock, used, days) {
+    const perDay = (Number(used) || 0) / Math.max(1, Number(days) || 1);
+    if (!(perDay > 0) || !(Number(stock) > 0)) return null;
+    return Math.round((Number(stock) / perDay) * 10) / 10;
+  }
+function soldByItem(days) {
+    const isCollectionSale = (e) => /^Livraison re[çc]ue/i.test(String((e && e.label) || '')) && !/^(delivery|livraison)$/i.test(String((e && e.method) || ''));
+    const since = Date.now() - days * 86400000, by = new Map();
+    (__state.realSalesList() || []).forEach((sale) => {
+      if (!((+sale.ts || 0) >= since) || isCollectionSale(sale) || !Array.isArray(sale.lines)) return;
+      sale.lines.forEach((l) => { const id = l && String(l.itemId || ''); if (id) by.set(id, (by.get(id) || 0) + Math.max(0, Number(l.qty) || 0)); });
+    });
+    return by;
+  }
+const COVER_STR = {
+  fr: (d) => d < 1 ? 'moins d’un jour de stock' : '≈ ' + Math.round(d) + ' j de stock',
+  en: (d) => d < 1 ? 'under a day left' : '≈ ' + Math.round(d) + (Math.round(d) === 1 ? ' day left' : ' days left'),
+  ar: (d) => d < 1 ? 'أقل من يوم من المخزون' : '≈ ' + Math.round(d) + ' يوم من المخزون',
+};
 function realLowStock() {
     try {
       const type = window.KiwiVenue?.getVenueType?.();
@@ -634,7 +658,8 @@ function realLowStock() {
           const par = Math.max(threshold, Number(it.parLevel) || threshold);
           const suggested = Math.max(0, Math.round((par * 1.2 - stock) * 10) / 10);
           return { id: it.id, name: it.name, stock, threshold, par, suggested,
-            unit: it.unit || 'unité', cost: Math.max(0, Number(it.costPerUnit) || 0) };
+            unit: it.unit || 'unité', cost: Math.max(0, Number(it.costPerUnit) || 0),
+            cover: daysOfCover(stock, Number(it.theoreticalUsage) || 0, 7) };
         }).filter((r) => r.stock < r.threshold)
           .sort((a, b) => (a.stock / a.threshold) - (b.stock / b.threshold))
           .slice(0, 5);
@@ -647,7 +672,8 @@ function realLowStock() {
         if (key) cat.use(key);
         const prods = cat.listProducts() || [];
         if (!prods.length) return null;
-        const rows = prods.map((p) => ({ id: p.id, name: p.name, stock: cat.productStock(p.id), threshold: __state.LOW_STOCK_SEUIL }))
+        const sold = soldByItem(14);
+        const rows = prods.map((p) => { const stock = cat.productStock(p.id); return { id: p.id, name: p.name, stock, threshold: __state.LOW_STOCK_SEUIL, cover: daysOfCover(stock, sold.get(String(p.id)) || 0, 14) }; })
           .filter((r) => r.stock <= __state.LOW_STOCK_SEUIL).sort((a, b) => a.stock - b.stock).slice(0, 5);
         return { rows, tracked: prods.length, configured: prods.length, source: 'boutique' };
       }

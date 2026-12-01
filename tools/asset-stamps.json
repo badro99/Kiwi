@@ -604,16 +604,16 @@
     "sha": "66ffc0473aec4d93"
   },
   "assets/dateRange.js": {
-    "v": "167",
-    "sha": "ab342c8bd6f7c0d2"
+    "v": "168",
+    "sha": "b255650de05b06b9"
   },
   "assets/daterange/activity.js": {
     "v": "9",
     "sha": "fde2cf7a6f2f7552"
   },
   "assets/daterange/cards.js": {
-    "v": "10",
-    "sha": "fc1d23eca27fdc5f"
+    "v": "11",
+    "sha": "07d94011dd864da1"
   },
   "assets/daterange/date-picker.js": {
     "v": "7",
@@ -636,8 +636,8 @@
     "sha": "fed02e7171af24bd"
   },
   "assets/daterange/renderers.js": {
-    "v": "63",
-    "sha": "3464d91d8fac9495"
+    "v": "64",
+    "sha": "c12be0693c74e78b"
   },
   "assets/daterange/revenue.js": {
     "v": "7",
