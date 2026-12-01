@@ -53,7 +53,7 @@ class Clock extends Date {
 function rowsOf(rows) { return rows.map((r,i) => ({ id:'s'+i,ref:'r'+i,time:new Date(TS+r.time*1000),amount:(r.refund?-r.amountC:r.amountC)/100,method:r.cash?'cash':'card',tip:r.refund?0:r.tipC/100,kind:r.refund?'refund':'sale',voided:r.voided,refundSyncStatus:r.rejected?'rejected':'confirmed',cashHandedOut:r.handed })); }
 function movesOf(rows) { return rows.map(r=>({amount:r.amountC/100,type:r.input?'in':'out',time:new Date(TS+r.time*1000)})); }
 const selected = ['recordSale','markSplitPartPaid','genRef','cashSessionId','cashTerminalId','shareMoney','shareWeighted','payTipPct','payTipAmount','updateRendu','vrapDiscountAmount','discountAmountFor',
-  'activeSaleDiscount','discountReasonCode','accountActiveDiscount','refundedSoFar','refundableLeft','clampRefundAmount','confirmRefund','updateEcart','updateCardEcart',
+  'activeSaleDiscount','discountReasonCode','accountActiveDiscount','refundedSoFar','refundableLeft','clampRefundAmount','refundReasonText','confirmRefund','updateEcart','updateCardEcart',
   'refundOriginalFor','applyAcceptedRefund','markRejectedRefund','refundHasCashException','isReportableJournalEntry','rollupLedger','journalTotals','posteRollup','drawerExpected','handoverGapCents',
   'renderReceipt','cloudSaleJournalEntry','receiptSaleFrom','dayReportSession','currentBusinessDay','buildDayReport','splitArticleAllocation','effectiveTipPct','launchSplitFlow','splitItemTotals',
   'reconcileVoids','refreshOpenReconciliationModals'];

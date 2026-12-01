@@ -64,7 +64,7 @@ console.log('\n■ Le bon d’annulation');
   ok(job.id === 'void-voi-abc:kitchen' && job.station === 'kitchen', `keyed by the cancellation, on the dish's station (${job.id})`);
   ok(job.payload.title === 'ANNULÉ · CUISINE', `it says ANNULÉ first (${job.payload.title})`);
   ok(job.payload.table === 'Table 4' && job.payload.order === '', 'it names the table, and prints no « #undefined »');
-  ok(JSON.stringify(job.payload.items) === JSON.stringify([{ qty: 1, name: 'Tajine poulet', note: 'sans olives' }]), 'one unit of the dish, with its note to find the right plate');
+  ok(JSON.stringify(job.payload.items) === JSON.stringify([{ qty: 1, name: 'Tajine poulet', note: '"sans olives"' }]), 'one unit of the dish, with its note to find the right plate (in quotes since 4051bb965, like the send slip)');
   ok(jobs[0].opts.force === false, 'a normal job: the queue still deduplicates it');
   ctx.printKitchenVoid('4', line, 'voi-abc', { tableId: '4' }, 3);
   ok(jobs[1].plan[0].id === job.id, 'the same cancellation replayed is the same job id: the queue prints it once');
