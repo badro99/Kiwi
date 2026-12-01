@@ -93,7 +93,10 @@ const COSTS = {
   recipes: {
     it_burger: { status: 'complete', name: 'Burger', yield: 1, lines: [
       { ing: 'stock:pain', qty: 1, stock: 'pain', stockQty: 1 }, { ing: 'stock:steak', qty: 1, stock: 'steak', stockQty: 1 }] },
-    it_coca: { status: 'complete', name: 'Coca-Cola', yield: 1, lines: [{ ing: 'stock:coca', qty: 1, stock: 'coca', stockQty: 1 }] },
+    /* Fiche complète dont une ligne ne se convertit pas (stockQty: null,
+       restaurant-recipes.js) : la paille est sautée, jamais 4 « unités brutes ». */
+    it_coca: { status: 'complete', name: 'Coca-Cola', yield: 1, lines: [{ ing: 'stock:coca', qty: 1, stock: 'coca', stockQty: 1 },
+      { ing: 'stock:paille', qty: 4, stock: 'paille', stockQty: null }] },
     'opt:oc_cheddar': optRecipe('cheddar', 0.03, 'Cheddar', 'og_sup', 'Supplément'),
     /* Une fiche incomplète : la tomate se convertit, le sel (aucune quantité
        de stock connue) non. Le plat sort sa tomate, seul le sel est sauté. */
@@ -102,7 +105,7 @@ const COSTS = {
       { ing: 'stock:sel', qty: 3, stock: 'sel', stockQty: null }] },
   },
 };
-const ARTICLES = ['pain', 'steak', 'coca', 'cheddar', 'tomate', 'sel'];
+const ARTICLES = ['pain', 'steak', 'coca', 'cheddar', 'tomate', 'sel', 'paille'];
 
 /* ── Une caisse : son propre navigateur ──────────────────────────────── */
 const LEDGER = R('assets/inventory-ledger.js');
@@ -184,6 +187,7 @@ ok(entry.lines[1].formulaChoices.every((c) => c.itemId) && entry.lines[0].option
 ok(A.sold('pain') === 3 && A.sold('steak') === 3, 'two burgers and the menu burger take three buns and three steaks');
 ok(near(A.sold('cheddar'), 0.06), 'the cheddar option takes 0.03 per burger');
 ok(A.sold('coca') === 1, 'the menu takes its Coca-Cola');
+ok(A.sold('paille') === 0, 'a line whose unit cannot convert (stockQty null) is skipped even in a complete recipe, never the raw quantity');
 ok(near(A.sold('tomate'), 0.2) && A.sold('sel') === 0, 'an incomplete recipe still takes its tomato; only the unconvertible salt is skipped');
 ok(A.saleRows().every((r) => r.meta && r.meta.saleId === SERVER_ID), 'every movement of the sale names the server id');
 

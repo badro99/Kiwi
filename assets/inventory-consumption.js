@@ -240,7 +240,11 @@
     var yieldQty = n(rec.yield) > 0 ? n(rec.yield) : 1;
     for (var i = 0; i < rec.lines.length; i++) {
       var ln = rec.lines[i]; if (!ln) { if (partial) continue; return null; }
-      if (partial && ln.ing && !ln.sub && ln.stockQty == null) continue;
+      /* `stockQty: null` (restaurant-recipes.js › convertFor) : l'unité ne se
+       * convertit pas. Cette ligne seule est sautée, quelle que soit la fiche,
+       * jamais la quantité brute dans la mauvaise unité. Absente d'une fiche
+       * complète ancienne, la quantité de la ligne reste la référence. */
+      if (ln.ing && !ln.sub && (ln.stockQty === null || (partial && ln.stockQty === undefined))) continue;
       /* Prefer the quantity already expressed in the article's own unit: the
        * till carries no unit table, so 350 g of chicken can only be booked
        * against a stock kept in kilos if the dashboard did the sum. */
