@@ -35,6 +35,17 @@ function sameHex(a, b) {
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
 }
+/* Le nom et le commerce sont saisis par qui s'inscrit, et l'adresse n'est pas
+   encore confirmée : sans ce filtre, n'importe qui pouvait faire envoyer par Kiwi
+   un lien ou un message de son choix à l'adresse d'un tiers. Une ligne, courte,
+   sans caractère de contrôle ; un texte qui ressemble à un lien ou à une adresse
+   n'est pas repris (la salutation reste neutre). */
+export function mailSafe(s) {
+  if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(String(s || ''))) return '';   // un vrai nom n'a pas de retour à la ligne
+  const t = String(s || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t || t.length > 40 || /[@<>\\/]|https?:|www\.|\b[a-z0-9-]+\.(?:[a-z]{2,})\b/i.test(t)) return '';
+  return t;
+}
 const sign = (secret, payload, email) => hmacHex(secret, 'kiwi-verify-email-v1:' + payload + ':' + String(email || '').toLowerCase());
 
 export async function makeVerifyToken(secret, accountId, email, now = Date.now()) {
@@ -94,8 +105,9 @@ export async function sendVerifyMail(env, origin, acc, { welcome = false } = {})
   if (isVerified(state, acc.email)) return { ok: true, already: true };
   if (+state.sentTs && now - state.sentTs < VERIFY_RESEND_MS && String(state.sentTo || '') === acc.email.toLowerCase()) return { ok: false, reason: 'wait' };
   const link = origin + '/auth/verify-email?t=' + await makeVerifyToken(env.AUTH_SECRET, acc.id, acc.email, now);
-  const who = acc.business || 'votre commerce';
-  const hello = acc.name ? 'Bonjour ' + acc.name + ',' : 'Bonjour,';
+  const who = mailSafe(acc.business) || 'votre commerce';
+  const name = mailSafe(acc.name);
+  const hello = name ? 'Bonjour ' + name + ',' : 'Bonjour,';
   const text = welcome
     ? hello + '\n\nBienvenue sur Kiwi. Votre compte pour ' + who + ' est prêt.\n\n'
       + 'Confirmez votre adresse e-mail en ouvrant ce lien (il sert si vous oubliez un jour votre mot de passe) :\n\n' + link + '\n\n'

@@ -109,6 +109,16 @@ f.sql.prepare("UPDATE accounts SET email = 'new-two@example.test' WHERE id = 'ac
 r = await call(verifyGet, f.env, '/auth/verify-email?t=' + encodeURIComponent(good));
 ok(loc(r) === '?email=expired' && await meTwo() === false, 'a link sent to the previous address stops working once the address changes');
 
+/* 4b · a stranger's address cannot carry the signer's text */
+{
+  const k = mails.length;
+  const evil = [['Cliquez http://evil.test/x', 'Banque Atlas'], ['Bob\nVotre compte est bloqué', 'Shop www.evil.test'], ['Ali', 'Paiement evil.ma maintenant'], ['x'.repeat(41), 'Ok Shop Two'], ['contact@evil.test', 'Shop Three']];
+  for (const [i, [name, business]] of evil.entries()) await call(signup, f.env, '/auth/signup', { body: { email: `victim${i}@example.test`, name, business, password } });
+  const sent = mails.slice(k);
+  ok(sent.length === evil.length && sent.every((m) => !/evil|http|www\.|bloqué|x{41}/i.test(m.text.replace(/https:\/\/kiwi\.test\/auth\/verify-email\?t=\S+/g, '')) && !/evil/i.test(m.subject)), 'a link, a second line, a domain, an address or a long text typed as the name or business never reaches the mail');
+  ok(sent.every((m) => /^Bonjour( Ali)?,\n/.test(m.text)), 'the greeting falls back to a plain « Bonjour, »');
+}
+
 /* 5 · no mail output: nothing leaves */
 const quiet = { ...f.env, MAIL_WEBHOOK: '' };
 const n = mails.length;
