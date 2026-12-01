@@ -12,10 +12,15 @@ async function requestId(accountId) {
   return 'deletion-' + Array.from(new Uint8Array(hash), (v) => v.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
 async function existing(env, id) {
-  return env.DB.prepare("SELECT reference,status,created_ts FROM support_tickets WHERE id = ? AND category = 'account-deletion'").bind(id).first();
+  return env.DB.prepare("SELECT reference,status,created_ts,diagnostics FROM support_tickets WHERE id = ? AND category = 'account-deletion'").bind(id).first();
 }
+const facts = (row) => { try { return JSON.parse(row.diagnostics || '{}') || {}; } catch (_) { return {}; } };
+/* state, for the owner: open (cancellable), cancelled (by the owner, the account stays), done (operator closed it). */
 function publicRequest(row) {
-  return row ? { reference: row.reference, status: row.status, createdAt: row.created_ts, deadline: row.created_ts + 30 * 86400000 } : null;
+  if (!row) return null;
+  const cancelledAt = row.status === 'closed' && facts(row).cancelled_ts ? facts(row).cancelled_ts : null;
+  const state = cancelledAt ? 'cancelled' : row.status === 'resolved' || row.status === 'closed' ? 'done' : 'open';
+  return { reference: row.reference, status: row.status, state, createdAt: row.created_ts, deadline: row.created_ts + 30 * 86400000, cancelledAt };
 }
 export async function onRequestGet({ request, env }) {
   if (!env?.DB || !env.AUTH_SECRET) return json({ error: 'not-configured' }, 503);
@@ -39,6 +44,20 @@ export async function onRequestPost({ request, env }) {
     const raw = await request.text();
     if (raw.length > 8192) return json({ error: 'body-too-large' }, 413);
     let body; try { body = JSON.parse(raw); } catch (_) { return json({ error: 'bad-json' }, 400); }
+    /* The owner withdraws a request nobody has processed yet: the ticket closes with the
+       reason on record and the account simply stays. Nothing is deleted either way. */
+    if (body && body.cancel === true) {
+      const prior = await existing(env, id), was = publicRequest(prior);
+      if (!was) return json({ error: 'no-request' }, 404);
+      if (was.state !== 'open') return json({ error: 'not-cancellable', request: was }, 409);
+      const now = Date.now(), d = { ...facts(prior), cancelled_ts: now };
+      await env.DB.batch([
+        env.DB.prepare("UPDATE support_tickets SET status='closed',closed_ts=?,updated_ts=?,diagnostics=? WHERE id=? AND status IN ('open','waiting-client')").bind(now, now, JSON.stringify(d), id),
+        env.DB.prepare(`INSERT OR IGNORE INTO support_messages (id,ticket_id,kind,channel,author,body,delivery,ts)
+          VALUES (?,?,'client','internal','account-owner',?,'received',?)`).bind(id + '-cancel-' + now, id, 'Demande de suppression annulée par le titulaire. Ne rien supprimer.', now)
+      ]);
+      return json({ ok: true, request: publicRequest(await existing(env, id)) });
+    }
     if (!body || body.confirm !== true) return json({ error: 'confirmation-required' }, 400);
     const password = typeof body.password === 'string' ? body.password : '';
     if (!password || password.length > PASSWORD_MAX || !await verifyPassword(password, account.salt, account.hash)) {
@@ -46,6 +65,17 @@ export async function onRequestPost({ request, env }) {
       return json({ error: 'bad-creds' }, 401);
     }
     const prior = await existing(env, id);
+    if (prior && publicRequest(prior).state === 'cancelled') {
+      /* Asked again after cancelling: the same ticket reopens with a new date. */
+      const now = Date.now(), d = { ...facts(prior), requested_ts: now, deadline_ts: now + 30 * 86400000 };
+      delete d.cancelled_ts;
+      await env.DB.batch([
+        env.DB.prepare("UPDATE support_tickets SET status='open',closed_ts=NULL,created_ts=?,updated_ts=?,diagnostics=? WHERE id=?").bind(now, now, JSON.stringify(d), id),
+        env.DB.prepare(`INSERT OR IGNORE INTO support_messages (id,ticket_id,kind,channel,author,body,delivery,ts)
+          VALUES (?,?,'client','internal','account-owner',?,'received',?)`).bind(id + '-reopen-' + now, id, 'Demande de suppression renouvelée par le titulaire.', now)
+      ]);
+      return json({ ok: true, request: publicRequest(await existing(env, id)) });
+    }
     if (prior) return json({ ok: true, duplicate: true, request: publicRequest(prior) });
     // Account-wide, including accounts without a store. Empty merchant keeps
     // this request out of paired-till support feeds; the global operator queue

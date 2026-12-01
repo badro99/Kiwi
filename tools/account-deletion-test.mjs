@@ -70,6 +70,22 @@ check('partial writes roll back instead of claiming success', (await post(undefi
 failure.sql.exec('DROP TRIGGER fail_request_message; DROP TABLE support_tickets;');
 check('missing schema fails closed', (await post(undefined, owner, {}, failure)).status === 503);
 check('DELETE is not an account destruction endpoint', onRequestDelete().status === 405);
+// Cancel and ask again (owner, 1 Dec 2026): the request is withdrawn while nobody has processed it.
+const cancel = (auth = owner, w = world) => onRequestPost({ env: w.env, request: makeRequest('POST', { cancel: true }, auth) });
+check('the open request reports state open with its 30-day deadline', mine.request.state === 'open' && mine.request.deadline === mine.request.createdAt + 30 * 86400000);
+check('an account without a request has nothing to cancel', (await cancel(other)).status === 404);
+const cancelled = await cancel();
+const cBody = await cancelled.json();
+const cRow = world.sql.prepare('SELECT status, closed_ts, diagnostics FROM support_tickets').get();
+check('the owner cancels: ticket closed with the reason on record, nothing deleted', cancelled.status === 200 && cBody.request.state === 'cancelled' && cBody.request.cancelledAt > 0 && cRow.status === 'closed' && cRow.closed_ts > 0 && JSON.parse(cRow.diagnostics).cancelled_ts > 0 && count('support_messages') === 2 && count('accounts') === 2);
+check('a cancelled request cannot be cancelled twice', (await cancel()).status === 409);
+check('asking again still needs the password', (await post({ confirm: true, password: 'incorrect' })).status === 401);
+const again = await (await post()).json();
+const aRow = world.sql.prepare('SELECT status, closed_ts, diagnostics FROM support_tickets').get();
+check('asking again reopens the same ticket and reference with a new date', again.ok && !again.duplicate && again.request.state === 'open' && again.request.reference === saved.request.reference && again.request.createdAt >= saved.request.createdAt && aRow.status === 'open' && aRow.closed_ts === null && !('cancelled_ts' in JSON.parse(aRow.diagnostics)) && count('support_tickets') === 1 && count('support_messages') === 3);
+world.sql.prepare("UPDATE support_tickets SET status = 'resolved'").run();
+const late = await cancel();
+check('once the team has processed it, the owner can no longer cancel', late.status === 409 && (await late.json()).request.state === 'done');
 const throttled = database();
 for (let i = 0; i < 8; i++) await post({ confirm: true, password: 'incorrect' }, owner, {}, throttled);
 check('repeated reauthentication failures are rate limited', (await post(undefined, owner, {}, throttled)).status === 429);

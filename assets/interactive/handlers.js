@@ -576,7 +576,11 @@
         signin: tr({ fr: 'Connectez-vous au compte propriétaire pour demander sa suppression.', en: 'Sign in to the owner account to request its deletion.', ar: 'سجّل الدخول إلى حساب المالك لطلب حذفه.' }),
         password: tr({ fr: 'Confirmez avec votre mot de passe', en: 'Confirm with your password', ar: 'أكد باستخدام كلمة المرور' }),
         wrong: tr({ fr: 'Mot de passe incorrect. Réessayez.', en: 'Incorrect password. Try again.', ar: 'كلمة المرور غير صحيحة. حاول مجدداً.' }),
-        limit: tr({ fr: 'Trop de tentatives. Réessayez dans 15 minutes.', en: 'Too many attempts. Try again in 15 minutes.', ar: 'محاولات كثيرة. أعد المحاولة بعد 15 دقيقة.' })
+        limit: tr({ fr: 'Trop de tentatives. Réessayez dans 15 minutes.', en: 'Too many attempts. Try again in 15 minutes.', ar: 'محاولات كثيرة. أعد المحاولة بعد 15 دقيقة.' }),
+        cancel: tr({ fr: 'Annuler la demande', en: 'Cancel the request', ar: 'إلغاء الطلب' }), cancelSure: tr({ fr: 'Confirmer l’annulation', en: 'Confirm cancellation', ar: 'تأكيد الإلغاء' }),
+        cancelled: tr({ fr: 'Demande annulée, votre compte reste actif', en: 'Request cancelled, your account stays active', ar: 'أُلغي الطلب، ويبقى حسابك نشطاً' }),
+        by: tr({ fr: 'traitement avant le', en: 'processed by', ar: 'المعالجة قبل' }), done: tr({ fr: 'Demande traitée', en: 'Request processed', ar: 'تمت معالجة الطلب' }),
+        cancelFailed: tr({ fr: 'L’annulation n’a pas pu être enregistrée. Réessayez.', en: 'The cancellation could not be recorded. Try again.', ar: 'تعذّر تسجيل الإلغاء. حاول مجدداً.' })
       };
       const m = modal({
         title: tr({ fr: 'Supprimer mon compte', en: 'Delete my account', ar: 'حذف حسابي' }),
@@ -587,15 +591,22 @@
           ar: 'يشمل الطلب حسابك المتصل وجميع مؤسساته، وليس الشاشة الحالية فقط. صدّر بياناتك قبل التأكيد. يعالج فريقنا الحذف خلال 30 يوماً ويؤكده بالبريد. قد تُحتفظ بالسجلات المطلوبة قانونياً وسنوضح لك ما هي.',
         }),
         body: `<p data-delete-identity></p><label data-delete-form hidden>${copy.password}<input type="password" autocomplete="current-password" data-delete-password style="display:block;width:100%;min-height:44px;font-size:16px;margin-top:8px" /></label><p data-delete-status role="status" aria-live="polite">${copy.loading}</p>`,
-        foot: `<button class="kb ghost" type="button" data-close>${tr({ fr: 'Fermer', en: 'Close', ar: 'إغلاق' })}</button><button data-activation=write class="kb danger" type="button" data-delete-submit disabled>${copy.send}</button>`,
+        foot: `<button class="kb ghost" type="button" data-close>${tr({ fr: 'Fermer', en: 'Close', ar: 'إغلاق' })}</button><button class="kb ghost" type="button" data-delete-cancel hidden>${copy.cancel}</button><button data-activation=write class="kb danger" type="button" data-delete-submit disabled>${copy.send}</button>`,
         width: 480,
       });
       const status = m.el.querySelector('[data-delete-status]'), button = m.el.querySelector('[data-delete-submit]');
       const form = m.el.querySelector('[data-delete-form]'), password = m.el.querySelector('[data-delete-password]');
-      let ready = false, sending = false;
+      const withdraw = m.el.querySelector('[data-delete-cancel]');
+      let ready = false, sending = false, armed = false;
+      withdraw.hidden = true;
+      const day = (t) => new Date(t).toLocaleDateString(document.documentElement?.lang || 'fr');
+      /* open: cancellable until the team processes it · cancelled: the account stays, a new request is possible · done */
       const showRecorded = (request) => {
+        const state = request.state || 'open';
+        armed = false; withdraw.textContent = copy.cancel; withdraw.hidden = state !== 'open';
+        if (state === 'cancelled') { ready = true; form.hidden = false; button.hidden = false; button.disabled = false; status.textContent = copy.cancelled + ' · ' + day(request.cancelledAt || Date.now()); return; }
         ready = false; form.hidden = true; button.hidden = true; password.value = '';
-        status.textContent = copy.received + ' · ' + request.reference + ' · ' + new Date(request.createdAt).toLocaleDateString(document.documentElement?.lang || 'fr');
+        status.textContent = (state === 'done' ? copy.done : copy.received) + ' · ' + request.reference + ' · ' + day(request.createdAt) + (state === 'open' && request.deadline ? ' · ' + copy.by + ' ' + day(request.deadline) : '');
       };
       const api = async (options) => {
         const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 15000);
@@ -623,6 +634,14 @@
         } finally { sending = false; button.disabled = !ready; button.textContent = copy.send; }
       };
       button.addEventListener('click', submit);
+      withdraw.addEventListener('click', async () => {
+        if (sending) return;
+        if (!armed) { armed = true; withdraw.textContent = copy.cancelSure; return; }   // two taps, never one
+        sending = true; withdraw.disabled = true;
+        try { const result = await api({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cancel: true }) }); showRecorded(result.request); }
+        catch (_) { status.textContent = copy.cancelFailed; armed = false; withdraw.textContent = copy.cancel; }
+        finally { sending = false; withdraw.disabled = false; }
+      });
       password.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); submit(); } });
       m.el.querySelector('[data-close]').addEventListener('click', () => { password.value = ''; m.close(); });
     },

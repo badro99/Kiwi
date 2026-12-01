@@ -113,4 +113,30 @@ for (const locale of ['fr', 'en', 'ar']) {
   assert.match(w.node('[data-delete-status]').textContent, /D-TEST/);
   checks++;
 }
+// Status and cancel (1 Dec 2026): an open request shows its deadline and can be withdrawn in two taps.
+{
+  const open = { reference: 'D-OPEN', state: 'open', createdAt: 1700000000000, deadline: 1700000000000 + 30 * 86400000 };
+  const w = world('en', [{ body: { ...identity.body, request: open } }, { body: { ok: true, request: { ...open, state: 'cancelled', status: 'closed', cancelledAt: 1700000500000 } } }]);
+  await flush();
+  assert.match(w.node('[data-delete-status]').textContent, /D-OPEN.*processed by/);
+  assert.equal(w.node('[data-delete-cancel]').hidden, false);
+  await w.node('[data-delete-cancel]').listeners.click();
+  assert.equal(w.calls.length, 1, 'the first tap only arms the button');
+  assert.match(w.node('[data-delete-cancel]').textContent, /Confirm cancellation/);
+  await w.node('[data-delete-cancel]').listeners.click();
+  assert.deepEqual(JSON.parse(w.calls[1].body), { cancel: true });
+  assert.match(w.node('[data-delete-status]').textContent, /cancelled, your account stays active/);
+  assert.equal(w.node('[data-delete-cancel]').hidden, true);
+  assert.equal(w.node('[data-delete-submit]').hidden, false, 'a new request is possible after cancelling');
+  assert.equal(w.node('[data-delete-form]').hidden, false);
+  checks++;
+}
+{
+  const w = world('fr', [{ body: { ...identity.body, request: { reference: 'D-DONE', state: 'done', createdAt: 1700000000000 } } }]);
+  await flush();
+  assert.match(w.node('[data-delete-status]').textContent, /Demande traitée · D-DONE/);
+  assert.equal(w.node('[data-delete-cancel]').hidden, true);
+  assert.equal(w.node('[data-delete-submit]').hidden, true);
+  checks++;
+}
 console.log(`account-deletion-ui-test: ${checks} controls passed`);
