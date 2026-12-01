@@ -1,0 +1,104 @@
+#!/usr/bin/env node
+/* La passation de la réception d'hôtel (assets/hotel/reception-shift.js et le
+ * document `receptionshifts` de /api/store).
+ *
+ * Chaque réceptionniste ouvre son poste avec un fond de caisse, encaisse, puis
+ * le clôture : espèces comptées, écart, et une note pour le poste suivant.
+ * Tenu ici, sur la vraie route et une vraie base SQLite, puis sur les vraies
+ * fonctions du module :
+ *   · le document vit sur le serveur, partagé par les postes de la réception,
+ *     écrit en comparer-et-échanger (deux appareils ne s'écrasent pas) ;
+ *   · il n'existe que pour un hôtel ; un document qui n'en a pas la forme est refusé ;
+ *   · les totaux d'un poste ne comptent que les encaissements de l'hôtel
+ *     (canal « hotel »), entre l'ouverture et la clôture, par moyen ;
+ *   · la clôture garde fond, attendu, compté, écart et note, même avec un
+ *     écart (une clôture ne bloque jamais) ; le journal garde les 60 dernières ;
+ *   · le poste suivant reprend les espèces comptées comme fond proposé. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const imp = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
+const { onRequestPost, onRequestGet } = await imp('functions/api/store.js');
+const { tillToken } = await imp('functions/auth/_lib.js');
+const RS = await imp('assets/hotel/reception-shift.js');
+
+let checks = 0;
+const ok = (c, m) => { assert.ok(c, m); checks++; };
+const eq = (a, b, m) => { assert.deepEqual(a, b, m); checks++; };
+
+const SECRET = 'reception-shift-secret-0123456789ab';
+const now = Date.now();
+const db = new DatabaseSync(':memory:');
+db.exec(fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8'));
+for (const [m, type] of [['riad-shift', 'hotel'], ['shop-shift', 'boutique']]) {
+  db.prepare(`INSERT INTO merchant_config (merchant,features,type,name,status,till_epoch,updated_ts) VALUES (?,'{}',?,?,'active',0,?)`).run(m, type, m, now);
+}
+const env = { AUTH_SECRET: SECRET, DB: {
+  prepare(q) {
+    const st = db.prepare(q);
+    return { bind(...p) { return {
+      async first() { const r = st.get(...p); return r === undefined ? null : r; },
+      async all() { return { results: st.all(...p) }; },
+      async run() { const r = st.run(...p); return { meta: { changes: Number(r.changes) }, success: true }; },
+    }; } };
+  },
+  async batch(stmts) { const out = []; for (const s of stmts) out.push(await s.run()); return out; },
+} };
+const cookie = async (m) => `kiwi_till=${await tillToken(SECRET, m)}`;
+const post = async (m, data, baseRev) => {
+  const res = await onRequestPost({ env, request: new Request('https://kiwi.test/api/store', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: await cookie(m), 'CF-Connecting-IP': '10.3.3.3' },
+    body: JSON.stringify({ merchant: m, feature: 'receptionshifts', data, baseRev }) }) });
+  return { status: res.status, body: await res.json() };
+};
+const get = async (m) => {
+  const res = await onRequestGet({ env, request: new Request(`https://kiwi.test/api/store?merchant=${m}&feature=receptionshifts`,
+    { headers: { Cookie: await cookie(m), 'CF-Connecting-IP': '10.3.3.3' } }), params: {} });
+  return { status: res.status, body: await res.json() };
+};
+
+/* 1 · le document au serveur */
+const opened = RS.openShift({ open: null, log: [] }, { by: 'Nadia', floatCents: 50000, at: now - 3600000 });
+let r = await post('riad-shift', opened, 0);
+eq(r.status, 200, 'the hotel keeps its shift document on the server');
+r = await get('riad-shift');
+eq([r.body.data.open.by, r.body.data.open.floatCents, r.body.rev], ['Nadia', 50000, 1], 'every reception desk reads the same open shift');
+r = await post('riad-shift', { open: null, log: [] }, 0);
+eq(r.status, 409, 'a second device writing from an old copy is refused (compare-and-swap)');
+eq(r.body.data.open.by, 'Nadia', 'and receives the current shift to show');
+eq((await post('shop-shift', opened, 0)).status, 403, 'a shop has no reception shift');
+eq((await post('riad-shift', { cash: 1 }, 1)).status, 409, 'a document that is not a shift log is refused');
+
+/* 2 · les totaux du poste */
+const sales = [
+  { amount: 400, method: 'cash', channel: 'hotel', ts: now - 3000000 },
+  { amountCents: 125050, method: 'card', channel: 'hotel', ts: now - 2000000 },
+  { amount: 90, method: 'cash', channel: '', ts: now - 1000000 },          // le restaurant de l'hôtel : pas la réception
+  { amount: 300, method: 'cash', channel: 'hotel', ts: now - 7200000 },    // avant l'ouverture
+  { amount: 200, method: 'transfer', channel: 'hotel', ts: now - 500000 },
+];
+const totals = RS.shiftTotals(sales, now - 3600000, now);
+eq([totals.cashCents, totals.cardCents, totals.otherCents, totals.count], [40000, 125050, 20000, 3], 'only the hotel payments taken during the shift, by method');
+
+/* 3 · la clôture */
+const doc = { open: opened.open, log: [] };
+const closed = RS.closeShift(doc, { by: 'Youssef', countedCents: 89000, note: 'Ch. 12 part tôt, taxi réservé 6h', at: now, totals });
+eq(closed.open, null, 'the shift is closed');
+const h = closed.log[0];
+eq([h.by, h.closedBy, h.floatCents, h.expectedCents, h.countedCents, h.gapCents], ['Nadia', 'Youssef', 50000, 90000, 89000, -1000], 'float, expected cash, counted, gap');
+eq([h.cashCents, h.cardCents, h.otherCents, h.count], [40000, 125050, 20000, 3], 'the payments by method stay on the handover');
+eq(h.note, 'Ch. 12 part tôt, taxi réservé 6h', 'with the note for the next shift');
+eq(RS.suggestedFloat(closed), 89000, 'the next shift is offered the counted cash as its float');
+let many = { open: null, log: [] };
+for (let i = 0; i < 70; i++) many = RS.closeShift(RS.openShift(many, { by: 'R' + i, floatCents: 0, at: now + i }), { by: 'R' + i, countedCents: 0, note: '', at: now + i + 1, totals: RS.shiftTotals([], 0, 0) });
+eq([many.log.length, many.log[0].by], [60, 'R69'], 'the log keeps the last 60 handovers, newest first');
+ok(RS.openShift(closed, { by: '', floatCents: -5, at: now }).open.floatCents === 0 && RS.openShift(closed, { by: '', floatCents: 5, at: now }).open.by, 'a negative float is zero and a shift always has a name');
+ok(RS.closeShift({ open: null, log: [] }, { by: 'X', countedCents: 0, note: '', at: now, totals }).open === null, 'closing with no open shift changes nothing');
+r = await post('riad-shift', closed, 1);
+eq([r.status, (await get('riad-shift')).body.data.log[0].note], [200, 'Ch. 12 part tôt, taxi réservé 6h'], 'the handover is saved for the next receptionist');
+
+console.log(`✓ reception shift handover · ${checks} checks`);

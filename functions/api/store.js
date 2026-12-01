@@ -148,7 +148,7 @@ const FEATURES = {
   promotions:   { keys: ['list', 'rules', 'promos'],               max: 200000 },
   retailcredit: { keys: ['entries', 'seq'],                        max: 600000 },
   returns:      { keys: ['list'],                                  max: 400000 }, opentickets: { keys: ['list'], max: 400000 },   // opentickets : tickets en attente des caisses boutique et maison (assets/retail-open-tickets.js)
-  rooms:        { keys: ['list', 'rooms'],                         max: 400000 },
+  rooms:        { keys: ['list', 'rooms'],                         max: 400000 }, receptionshifts: { keys: ['open', 'log'], max: 200000 },   // le poste de réception et sa passation (assets/hotel/reception-shift.js), hôtel seulement
   kds:          { keys: ['stations', 'list'],                      max: 200000 }, delivery: { keys: ['platforms', 'house', 'prices', 'choices'], max: 400000 }, // livraison : prix par plateforme hors de la carte publique (assets/delivery.js)
   payroll:      { keys: ['periods', 'list'],                       max: 400000 },
   suppliers:    { keys: ['list'],                                  max: 200000 },
@@ -755,7 +755,7 @@ export async function onRequestGet(context) {
 
   const merchant = await tenantFor(request, env, url.searchParams.get('merchant'));
   if (!merchant) return json({ error: 'unauthorized' }, 401);
-  if ((feature === HOTEL_UNITS_FEATURE || feature === ECONOMAT_CATALOGUE_FEATURE)
+  if ((feature === HOTEL_UNITS_FEATURE || feature === ECONOMAT_CATALOGUE_FEATURE || feature === 'receptionshifts')
       && !(await isHotelMerchant(env, merchant))) {
     return json({ feature, merchant, data: null, rev: 0 });
   }
@@ -864,7 +864,7 @@ export async function onRequestPost(context) {
      cette vue, même dans une réponse de conflit, et ne peut pas effacer le reste. */
   const partial = PARTIAL[feature] && !(await editsRoster(request, env, merchant, feature)) ? PARTIAL[feature] : null;
   const view = (doc) => (partial ? partial.hide(doc) : doc);
-  if ((feature === HOTEL_UNITS_FEATURE || feature === ECONOMAT_CATALOGUE_FEATURE)
+  if ((feature === HOTEL_UNITS_FEATURE || feature === ECONOMAT_CATALOGUE_FEATURE || feature === 'receptionshifts')
       && !(await isHotelMerchant(env, merchant))) {
     return json({ error: 'hotel-only' }, 403);
   }

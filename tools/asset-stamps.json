@@ -1003,6 +1003,14 @@
     "v": "6",
     "sha": "60f92ce20360e8ca"
   },
+  "assets/hotel/reception-shift-mount.js": {
+    "v": "1",
+    "sha": "f0d8a3e14dd7b070"
+  },
+  "assets/hotel/reception-shift.js": {
+    "v": "1",
+    "sha": "8b49cd0623bc2207"
+  },
   "assets/hotel/request.mjs": {
     "v": "1",
     "sha": "9258f7d85d2e7b8d"
@@ -1016,7 +1024,7 @@
     "sha": "0cb4fcbbdb2035d8"
   },
   "assets/hotel/views.js": {
-    "v": "14",
+    "v": "15",
     "sha": "25a893c9e92ffdd9"
   },
   "assets/hours-ui.js": {
@@ -1848,8 +1856,8 @@
     "sha": "32fafac878513bce"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "180",
-    "sha": "7d16834404edeb0e"
+    "v": "182",
+    "sha": "ed219b0a347e40dd"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "479",
