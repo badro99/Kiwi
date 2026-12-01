@@ -147,6 +147,22 @@ await T.run('pas dans la liste · le nom tapé part avec la sortie, réservé «
   if (process.env.KIWI_PAYEE_SHOT_NEW) await p.screenshot({ path: process.env.KIWI_PAYEE_SHOT_NEW, fullPage: true });
 });
 
+await T.run('feuille courte · « À qui ? » remonte sous les yeux au toucher', async (t) => {
+  /* 1er déc. 2026 : sur l'écran de la caisse, la liste tombait sous le bas de
+     la feuille, cachée ; le caissier ne voyait pas les noms. */
+  const p = await open(t);
+  await p.evaluate(() => { const s = document.querySelector('.sheet'); s.style.maxHeight = '420px'; s.style.overflow = 'auto'; s.scrollTop = 0; });
+  await p.click('[data-till-cat="staff"]');
+  await p.waitForSelector('[data-till-payee="mem-saad"]');
+  await p.waitForFunction(() => {
+    const s = document.querySelector('.sheet').getBoundingClientRect();
+    const h = document.querySelector('[data-till-payee-panel] .tc-payee-head').getBoundingClientRect();
+    return h.top >= s.top && h.bottom <= s.bottom;
+  }, { timeout: 3000 });
+  assert.ok(await p.$eval('.sheet', (s) => s.scrollTop > 0), 'the sheet scrolled to the names');
+  assert.deepEqual(p.errors, []);
+});
+
 await T.run('hors ligne · sans liste, la feuille marche avec la catégorie seule', async (t) => {
   const p = await open(t, { fail: true });
   await p.click('[data-till-cat="staff"]');

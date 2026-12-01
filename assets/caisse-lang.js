@@ -2587,7 +2587,7 @@
       'Sortie': ['Cash out', 'سحب'],
       'Montant à rembourser': ['Amount to refund', 'المبلغ المراد استرداده'],
       "Vérifie le montant, l'opération sera autorisée par le manager.": ['Check the amount; the manager will approve it.', 'تحقق من المبلغ، وسيوافق المسؤول على العملية.'],
-      'Plat retourné': ['Dish sent back', 'طبق مُرجَع'],
+      'Plat retourné': ['Dish sent back', 'طبق مُرجَع'], 'Précisez le motif': ['Say what happened', 'اذكر السبب'], 'Précisez le motif du remboursement': ['Say why you are refunding', 'اذكر سبب الاسترجاع'],
       "n'importe quel code manager": ['any manager code', 'أي رمز مسؤول'],
       'Autorisation manager': ['Manager approval', 'موافقة المسؤول'],
       'Ouvrir le tiroir sans vente': ['Open the drawer without a sale', 'فتح الدرج دون بيع'],

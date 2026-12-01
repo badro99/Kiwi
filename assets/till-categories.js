@@ -323,7 +323,17 @@ export function mountPicker(host, opts = {}) {
       const next = tmp.firstElementChild;
       /* Only a panel that was not there before rises in; a repaint (a tap, a
          letter in the search) swaps it in place without replaying that. */
-      if (old) old.replaceWith(next); else { next.classList.add('tc-new'); host.querySelector('.tc-grid').insertAdjacentElement('afterend', next); }
+      if (old) old.replaceWith(next);
+      else {
+        next.classList.add('tc-new');
+        host.querySelector('.tc-grid').insertAdjacentElement('afterend', next);
+        /* The names sit under the grid, below the fold of the sheet: bring
+           them into view, or the cashier never sees « À qui ? » (1 Dec 2026). */
+        try {
+          const still = globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (typeof next.scrollIntoView === 'function') next.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+        } catch (_) {}
+      }
       if (hadFocus) { const f = next.querySelector(focusSel); if (f) { f.focus(); try { f.setSelectionRange(caret, caret); } catch (_) {} } }
     }
     icons();

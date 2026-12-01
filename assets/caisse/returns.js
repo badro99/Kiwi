@@ -187,6 +187,44 @@
         + `<span class="rf-pv-cut mono">−${fmtMAD(amt)}</span>`;
       $('#rf-confirm-label').textContent = 'Rembourser ' + fmtMAD(amt);
     }
+    /* « Autre » demande ce qui s'est passé (1er déc. 2026) : un champ s'ouvre
+       sous les motifs, et le texte part dans le motif enregistré
+       (« Autre · … », 80 caractères au plus côté serveur). Construit ici : la
+       page de la caisse est à sa taille maximale. */
+    function refundOtherField() {
+      let f = $('#rf-reason-other');
+      const chips = $('#rf-reasons');
+      if (f || !chips) return f || null;
+      f = document.createElement('input');
+      f.id = 'rf-reason-other';
+      f.className = 'cm-custom-input';
+      f.type = 'text'; f.maxLength = 70; f.autocomplete = 'off'; f.hidden = true;
+      f.setAttribute('enterkeyhint', 'done');
+      refundOtherLabel(f);
+      f.style.cssText = 'width:100%;margin-top:10px;box-sizing:border-box';
+      chips.insertAdjacentElement('afterend', f);
+      chips.addEventListener('click', (e) => {
+        const b = e.target.closest && e.target.closest('[data-rf-reason]');
+        if (!b) return;
+        f.hidden = b.dataset.rfReason !== 'Autre';
+        if (!f.hidden) setTimeout(() => f.focus(), 0);
+      });
+      return f;
+    }
+    /* Dans la langue de la caisse, reposé à chaque ouverture : la langue a pu changer. */
+    function refundOtherLabel(f) {
+      const tr = (s) => (globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr(s);
+      f.placeholder = tr('Précisez le motif');
+      f.setAttribute('aria-label', tr('Précisez le motif'));
+    }
+    /* Le motif à enregistrer, ou '' quand « Autre » n'est pas précisé. */
+    function refundReasonText() {
+      const r = String(refundState.reason || '');
+      if (r !== 'Autre' && r.indexOf('Autre · ') !== 0) return r;
+      const f = $('#rf-reason-other');
+      const txt = f ? f.value.replace(/\s+/g, ' ').trim().slice(0, 70) : '';
+      return txt ? 'Autre · ' + txt : '';
+    }
     function showRefundStep(step) {
       $('#rf-step-pick').hidden    = step !== 'pick';
       $('#rf-step-confirm').hidden = step !== 'confirm';
@@ -210,6 +248,8 @@
       $('#rf-amount').max   = String(refundableLeft(orig));
       $$('#rf-reasons .rf-reason').forEach(b =>
         b.classList.toggle('is-active', b.dataset.rfReason === 'Erreur de saisie'));
+      const other = refundOtherField();
+      if (other) { other.value = ''; other.hidden = true; refundOtherLabel(other); }
       renderRefundPreview();
       showRefundStep('confirm');
       if (window.lucide) lucide.createIcons();
@@ -245,6 +285,14 @@
       const orig = refundState.orig;
       if (!orig) { showRefundStep('pick'); return; }
       if (refundableLeft(orig) <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Transaction déjà remboursée')); return; }
+      const reason = refundReasonText();
+      if (!reason) {
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Précisez le motif du remboursement'));
+        const f = $('#rf-reason-other');
+        if (f) { f.hidden = false; f.focus(); }
+        return;
+      }
+      refundState.reason = reason;
       clampRefundAmount();
       const amount = refundState.amount;
       if (amount <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisis un montant')); return; }

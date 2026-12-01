@@ -25,6 +25,18 @@
       paint();
     }, function () { reprinting = false; reprintNote = tr('Réimpression non confirmée. Vérifiez la connexion et le pont, puis réessayez.'); paint(); });
   }
+  /* Une alerte qui reste : elle se range quand une fenêtre est ouverte, sinon
+     elle couvre le bas de la feuille (« À qui ? » d'une sortie, 1er déc. 2026).
+     Elle revient à la fermeture ; les autres toasts restent visibles. */
+  try {
+    var cssHost = document.head || document.documentElement;
+    if (cssHost && !document.getElementById('caisse-print-recovery-css')) {
+      var hideCss = document.createElement('style');
+      hideCss.id = 'caisse-print-recovery-css';
+      hideCss.textContent = 'body:has(.modal-veil.is-open) #caisse-print-recovery{display:none}';
+      cssHost.appendChild(hideCss);
+    }
+  } catch (_) {}
   function paint() {
     var count = localCount + relayCount + receiptFailed.size + listed;
     var entry = document.getElementById('caisse-print-recovery');
