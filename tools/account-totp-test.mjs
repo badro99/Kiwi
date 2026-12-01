@@ -30,6 +30,11 @@ import { onRequestPost as postReset } from '../functions/auth/reset.js';
 import { onRequestGet as getMe } from '../functions/api/me.js';
 import { hashPassword, makeSession, SESS_COOKIE, makeResetToken, resetVerifierHash } from '../functions/auth/_lib.js';
 
+const mails = [];
+globalThis.fetch = async (url, init = {}) => {
+  if (String(url).startsWith('https://mail.test/')) { mails.push(JSON.parse(init.body)); return new Response('{}', { status: 200 }); }
+  throw new Error('unexpected fetch ' + url);
+};
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = 'totp-test-secret-with-enough-length-42';
 const failures = [];
@@ -83,7 +88,7 @@ function makeDb(withTable = true) {
       return stmt;
     },
   };
-  return { db, env: { DB, AUTH_SECRET: SECRET } };
+  return { db, env: { DB, AUTH_SECRET: SECRET, MAIL_WEBHOOK: 'https://mail.test/hook' } };
 }
 
 const PASS = 'portail-vert-du-riad-42';
@@ -118,24 +123,34 @@ check('the stored secret is sealed and not yet active', row && !row.secret.inclu
 const key = base32Decode(b32);
 const code = async (offset = 0) => totpCode(key, Math.floor(Date.now() / 30000) + offset);
 
-r = await call(postTotp, '/auth/totp', { body: { action: 'confirm', code: '000000' }, cookie });
+r = await call(postTotp, '/auth/totp', { body: { action: 'confirm', code: await code(), password: 'pas-le-bon' }, cookie });
+check('confirm needs the current password (a stolen session cannot lock the owner out)', r.res.status === 400 && r.body.error === 'wrong-current', JSON.stringify(r.body));
+r = await call(postTotp, '/auth/totp', { body: { action: 'confirm', code: '000000', password: PASS }, cookie });
 check('confirm refuses a wrong code', r.res.status === 400 && r.body.error === 'bad-code', JSON.stringify(r.body));
 r = await call(getTotp, '/auth/totp', { method: 'GET', cookie });
 check('still off after a wrong code', r.body.enabled === false);
 
-r = await call(postTotp, '/auth/totp', { body: { action: 'confirm', code: await code() }, cookie });
+const otherDevice = await makeSession('acc-1', SECRET, 0);
+r = await call(postTotp, '/auth/totp', { body: { action: 'confirm', code: await code(), password: PASS }, cookie });
 const recovery = r.body.recovery || [];
+const fresh1 = (r.res.headers.get('Set-Cookie') || '').match(/kiwi_sess=([^;]+)/);
+const live = fresh1 ? fresh1[1] : cookie;
 check('confirm turns it on and hands ten recovery codes once', r.res.status === 200 && r.body.ok === true && recovery.length === 10
   && recovery.every((c) => /^[a-hjkmnp-z2-9]{5}-[a-hjkmnp-z2-9]{5}$/.test(c)) && new Set(recovery).size === 10, JSON.stringify(r.body));
 const stored = cur.db.prepare("SELECT * FROM account_totp WHERE account_id = 'acc-1'").get();
 check('the base keeps only hashes of the recovery codes', stored.enabled_ts > 0 && recovery.every((c) => !stored.recovery.includes(c)) && JSON.parse(stored.recovery).length === 10);
-r = await call(getTotp, '/auth/totp', { method: 'GET', cookie });
+r = await call(getTotp, '/auth/totp', { method: 'GET', cookie: live });
 check('status says on, ten codes left', r.body.enabled === true && r.body.recoveryLeft === 10, JSON.stringify(r.body));
-r = await call(postTotp, '/auth/totp', { body: { action: 'start' }, cookie });
+r = await call(postTotp, '/auth/totp', { body: { action: 'start' }, cookie: live });
 check('start cannot overwrite an active secret', r.res.status === 409);
+check('turning it on signs out the other devices by default', cur.db.prepare("SELECT session_epoch FROM accounts WHERE id='acc-1'").get().session_epoch === 1);
+check('and hands this device a fresh session', !!fresh1);
+r = await call(getTotp, '/auth/totp', { method: 'GET', cookie: otherDevice });
+check('an older session no longer passes', r.res.status === 401);
+check('the account e-mail is told it was turned on', mails.length === 1 && mails[0].to === 'patron@test.kiwi' && /activée/.test(mails[0].subject) && !/—/.test(mails[0].text), JSON.stringify(mails));
 check('enabling writes an audit row', cur.db.prepare("SELECT COUNT(*) AS n FROM account_audit WHERE action = 'totp-on'").get().n === 1);
 
-r = await call(getMe, '/api/me', { method: 'GET', cookie });
+r = await call(getMe, '/api/me', { method: 'GET', cookie: live });
 check('/api/me tells Mon profil the second factor is on', r.body.authenticated === true && r.body.twoStep === 'on', JSON.stringify(r.body).slice(0, 200));
 
 console.log('\nSign-in');
@@ -158,7 +173,7 @@ r = await login({ code: recovery[0].toUpperCase().replace('-', ' ') });
 check('a recovery code works (any case, space or dash)', r.res.status === 200, JSON.stringify(r.body));
 r = await login({ code: recovery[0] });
 check('a recovery code works once', r.res.status === 401 && r.body.error === 'bad-code');
-r = await call(getTotp, '/auth/totp', { method: 'GET', cookie });
+r = await call(getTotp, '/auth/totp', { method: 'GET', cookie: live });
 check('nine recovery codes left', r.body.recoveryLeft === 9, JSON.stringify(r.body));
 
 console.log('\nPassword reset');
@@ -177,6 +192,7 @@ r = await call(postTotp, '/auth/totp', { body: { action: 'disable', password: 'm
 check('disable refuses a wrong password', r.res.status === 400 && r.body.error === 'wrong-current', JSON.stringify(r.body));
 r = await call(postTotp, '/auth/totp', { body: { action: 'disable', password: 'nouveau-portail-du-riad-7', code: recovery[1] }, cookie: cookie2 });
 check('password plus a recovery code turns it off', r.res.status === 200 && r.body.ok === true, JSON.stringify(r.body));
+check('the account e-mail is told it was turned off', mails.length === 2 && /désactivée/.test(mails[1].subject), JSON.stringify(mails.map((m) => m.subject)));
 check('the secret is gone', !cur.db.prepare("SELECT * FROM account_totp WHERE account_id = 'acc-1'").get());
 r = await call(postLogin, '/auth/login', { body: { email: 'patron@test.kiwi', password: 'nouveau-portail-du-riad-7' } });
 check('the password alone signs in again', r.res.status === 200);

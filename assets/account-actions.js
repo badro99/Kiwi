@@ -113,6 +113,7 @@
     fail: { fr: 'Rien n’a changé. Vérifiez la connexion et réessayez.', en: 'Nothing changed. Check your connection and retry.', ar: 'لم يتغير شيء. تحقق من الاتصال وأعد المحاولة.' },
     turnedOn: { fr: 'Vérification en deux étapes activée', en: 'Two-step verification on', ar: 'تم تفعيل التحقق بخطوتين' },
     turnedOff: { fr: 'Vérification en deux étapes désactivée', en: 'Two-step verification off', ar: 'تم إيقاف التحقق بخطوتين' },
+    others: { fr: 'Déconnecter mes autres appareils. Une caisse ouverte avec ce compte devra se reconnecter, avec le code.', en: 'Sign out my other devices. A till open with this account will need to sign in again, with the code.', ar: 'تسجيل الخروج من أجهزتي الأخرى. أي صندوق مفتوح بهذا الحساب سيحتاج إلى تسجيل الدخول من جديد، مع الرمز.' },
   };
   const totpCall = async (method, body) => {
     try {
@@ -155,14 +156,16 @@
         const qr = window.KiwiQR && window.KiwiQR.svg ? window.KiwiQR.svg(r.j.uri, { size: 184, margin: 2, ecl: 'M', dark: '#0A0F0D', light: '#F7F5F0' }) : '';
         show(`<p style="${p}">${esc(pick(W2.scan))}</p>${qr ? `<div data-2fa-qr style="display:flex;justify-content:center;margin:4px 0 12px;">${qr}</div>` : ''}`
           + `<p dir="ltr" style="font-family:var(--mono);font-size:13px;letter-spacing:.06em;text-align:center;color:var(--ink);word-break:break-all;margin:0 0 6px;user-select:all;">${esc(r.j.secret.replace(/(.{4})/g, '$1 ').trim())}</p>`
-          + `<label style="${lbl}" for="acc2fa-code">${esc(pick(W2.code))}</label><input id="acc2fa-code" data-2fa="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="${fld}letter-spacing:.2em;text-align:center;"/>` + errP,
+          + `<label style="${lbl}" for="acc2fa-code">${esc(pick(W2.code))}</label><input id="acc2fa-code" data-2fa="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="${fld}letter-spacing:.2em;text-align:center;"/>`
+          + `<label style="${lbl}" for="acc2fa-pw">${esc(pick(W2.pw))}</label><input id="acc2fa-pw" data-2fa="pw" type="password" autocomplete="current-password" maxlength="200" style="${fld}"/>`
+          + `<label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:13px;color:var(--n-600);line-height:1.45;"><input type="checkbox" data-2fa-others checked style="margin-top:3px;"/><span>${esc(pick(W2.others))}</span></label>` + errP,
           btn('data-2fa-do="confirm"', W2.confirm));
         return;
       }
       if (what === 'confirm') {
-        const r = await totpCall('POST', { action: 'confirm', code: val('code').replace(/\s/g, '') });
+        const r = await totpCall('POST', { action: 'confirm', code: val('code').replace(/\s/g, ''), password: val('pw'), signOutOthers: !!(m.el.querySelector('[data-2fa-others]') || {}).checked });
         b.disabled = false;
-        if (r.status !== 200 || !Array.isArray(r.j.recovery)) { err(r.j.error === 'bad-code' ? W2.badCode : W2.fail); return; }
+        if (r.status !== 200 || !Array.isArray(r.j.recovery)) { err(r.j.error === 'bad-code' ? W2.badCode : r.j.error === 'wrong-current' ? W2.wrongPw : W2.fail); return; }
         recovery = r.j.recovery;
         show(`<p style="${p}">${esc(pick(W2.saved))}</p><ol dir="ltr" style="columns:2;gap:18px;margin:0 0 6px;padding:0 0 0 22px;font-family:var(--mono);font-size:14px;line-height:1.9;color:var(--ink);user-select:all;">${recovery.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>`,
           `<div style="display:flex;gap:10px;">${btn('data-2fa-do="download"', W2.download, 'ghost')}${btn('data-2fa-do="close"', W2.done)}</div>`);

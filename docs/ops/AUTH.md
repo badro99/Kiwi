@@ -99,6 +99,10 @@ still save to D1 — nothing is lost; the sheet just isn't populated yet.
 - **Before the prod migration:** nothing changes. `/api/me` reports `twoStep: ''`,
   Mon profil hides the row, login works as before. The owner applies it with
   `npx wrangler d1 migrations apply kiwi-sales --remote -c wrangler.d1.toml`.
+- **Turning it on** needs the current password (a stolen session cannot lock the
+  owner out) and signs out the account's other devices by default, as
+  `/auth/password` does; this device gets a fresh cookie. Turning it on or off
+  sends a notice to the account e-mail (`sendMail`, needs `MAIL_WEBHOOK`).
 - **A reset link does not bypass it:** `/auth/reset` changes the password but
   answers `{ ok, signIn: true }` without a session when the account has TOTP on.
 - **Lost phone and lost recovery codes:** support confirms the owner's identity,

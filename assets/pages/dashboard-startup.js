@@ -78,7 +78,7 @@
     'assets/help-centre.js?v=8',
     'assets/account-plan.js?v=4',
     'assets/account.js?v=43',
-    'assets/account-actions.js?v=5',
+    'assets/account-actions.js?v=6',
     'assets/data-export.js?v=1',
     'assets/booking-share.js?v=4',
     'assets/design-2026.js?v=2',

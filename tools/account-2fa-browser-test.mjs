@@ -42,7 +42,7 @@ const DB = { prepare(sql) { const q = norm(sql); let a = []; const s = {
   async run() { const r = db.prepare(q).run(...a); return { success: true, meta: { changes: Number(r.changes) } }; },
 }; return s; } };
 const env = { DB, AUTH_SECRET: SECRET };
-const cookie = await makeSession('acc-1', SECRET, 0);
+let cookie = await makeSession('acc-1', SECRET, 0);
 
 const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp' };
 const server = http.createServer((req, res) => {
@@ -72,6 +72,8 @@ await T.run('Mon profil · activer puis désactiver la vérification en deux ét
     if (u.pathname !== '/auth/totp') { req.continue().catch(() => {}); return; }
     const request = new Request('https://kiwi.test/auth/totp', { method: req.method(), headers: { 'Content-Type': 'application/json', Cookie: `${SESS_COOKIE}=${cookie}`, 'CF-Connecting-IP': '10.9.0.1' }, body: req.method() === 'GET' ? undefined : req.postData() });
     const r = await (req.method() === 'GET' ? onRequestGet : onRequestPost)({ request, env });
+    const fresh = (r.headers.get('Set-Cookie') || '').match(/kiwi_sess=([^;]+)/);
+    if (fresh) cookie = fresh[1];
     req.respond({ status: r.status, contentType: 'application/json', body: await r.text() }).catch(() => {});
   });
   await p.evaluateOnNewDocument(() => { try { localStorage.setItem('kiwiOnboarded', '1'); localStorage.setItem('kiwiSkipOnboard', '1'); localStorage.setItem('kiwiLang', 'fr'); } catch (_) {} });
@@ -110,6 +112,8 @@ await T.run('Mon profil · activer puis désactiver la vérification en deux ét
   assert.equal(qr, true, 'the QR encodes the otpauth URI of this secret');
   await shot('2-scan');
 
+  assert.equal(await p.$eval('[data-2fa-others]', (c) => c.checked), true, 'signing out the other devices is the default');
+  await p.type('.kiwi-modal [data-2fa="pw"]', PASS);
   await p.type('.kiwi-modal [data-2fa="code"]', '000000');
   await p.click('[data-2fa-do="confirm"]');
   await p.waitForFunction(() => /incorrect/.test((document.querySelector('[data-2fa-err]') || {}).textContent || ''));
@@ -127,6 +131,7 @@ await T.run('Mon profil · activer puis désactiver la vérification en deux ét
   await p.click('[data-2fa-do="close"]');
   await p.waitForFunction(() => !document.querySelector('.kiwi-backdrop.in'));
   assert.ok(db.prepare("SELECT enabled_ts FROM account_totp WHERE account_id='acc-1'").get().enabled_ts > 0, 'on in the base');
+  assert.equal(db.prepare("SELECT session_epoch FROM accounts WHERE id='acc-1'").get().session_epoch, 1, 'the other devices are signed out');
 
   await new Promise((r) => setTimeout(r, 350));
   await open();
