@@ -740,12 +740,16 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "657",
-    "sha": "9c73fc389a7b0d1c"
+    "v": "658",
+    "sha": "05359c7b470115ae"
   },
   "assets/employee-planning.js": {
-    "v": "32",
-    "sha": "9d93a1bd2a1af5ee"
+    "v": "34",
+    "sha": "1297dbe82803bc97"
+  },
+  "assets/employee-push.js": {
+    "v": "2",
+    "sha": "4b117ee0f88e3b11"
   },
   "assets/employee-pwa.js": {
     "v": "6",
@@ -1084,8 +1088,8 @@
     "sha": "c53c688d46123157"
   },
   "assets/interactive/helpers.js": {
-    "v": "3",
-    "sha": "35f296c19ca0ff54"
+    "v": "4",
+    "sha": "9871e0e97e973e13"
   },
   "assets/inventory-consumption.js": {
     "v": "25",
@@ -1614,6 +1618,10 @@
   "assets/month-report.js": {
     "v": "18",
     "sha": "db9b8876704b6157"
+  },
+  "assets/native-push.js": {
+    "v": "1",
+    "sha": "b1f3397513b77a93"
   },
   "assets/offline-db.js": {
     "v": "12",

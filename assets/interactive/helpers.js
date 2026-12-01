@@ -34,7 +34,7 @@
   }
   /* Le point du matin, côté page. L'app Kiwi Pro (coque iOS) fournit le jeton
    * APNs via window.webkit.messageHandlers.kiwiShell ({push:'enable'}) et le
-   * rend par window.KiwiNativePushResult. Dans un navigateur il n'y a rien à
+   * rend par window.KiwiNativePushResult (assets/native-push.js). Dans un navigateur il n'y a rien à
    * activer : la bascule l'explique au lieu de mentir. */
   const morningPush = (function () {
     const KEY = 'kiwiMorningPush';
@@ -44,11 +44,12 @@
     const merchant = () => { try { return String(window.KiwiLive?.merchant?.() || '').trim().toLowerCase(); } catch (_) { return ''; } };
     const native = () => !!(window.__kiwiHostCaps && window.__kiwiHostCaps.push && window.webkit?.messageHandlers?.kiwiShell);
     const say = (fr, en, ar, type) => toast(tr({ fr, en, ar }), { type: type || 'info' });
-    window.KiwiNativePushResult = function (result) {
+    /* La coque répond par window.KiwiNativePushResult, que tient assets/native-push.js
+       (aussi chargé par l'app employé) ; les accords du patron écoutent le même évènement. */
+    window.addEventListener('kiwi-native-push-result', (ev) => {
+      const result = ev && ev.detail;
       if (result && result.kind === 'enable' && waiter) { const done = waiter; waiter = null; done(result); }
-      /* Les accords du patron (assets/owner-approvals.js) demandent le même jeton. */
-      try { window.dispatchEvent(new CustomEvent('kiwi-native-push-result', { detail: result })); } catch (_) {}
-    };
+    });
     function askNative() {
       return new Promise((resolve) => {
         waiter = resolve;

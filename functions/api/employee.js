@@ -19,6 +19,7 @@ import { ownCorrections } from './_attendance-corrections.js';
 import { handleAttendance, ACTION_ROLES as ATTENDANCE_ACTION_ROLES } from './employee/_attendance.js';
 import { handleLeave, ACTION_ROLES as LEAVE_ACTION_ROLES } from './employee/_leave.js';
 import { handleNoticesPage } from './employee/_planning.js';
+import { EMPLOYEE_PUSH_ACTIONS, handleEmployeePush } from './employee/_push.js';
 import { hoursByDay } from './_worked-hours.js';
 import { jobNamer } from './_job-names.js';
 import { readDoc as readStoredDoc, mutateDoc } from './_doc-cas.js';
@@ -383,6 +384,7 @@ export async function onRequestPost({ request, env }) {
   if (Object.hasOwn(LEAVE_ACTION_ROLES, action)) {
     return handleLeave({ actor, store, request, action, body });
   }
+  if (Object.hasOwn(EMPLOYEE_PUSH_ACTIONS, action)) return handleEmployeePush({ actor, store, body }); // notifications de planning sur son téléphone (employee/_push.js)
   if (action === 'planning-notices-page') {
     return handleNoticesPage({ actor, store, body });
   }

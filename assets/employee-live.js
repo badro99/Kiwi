@@ -417,12 +417,17 @@
     cancelPlanningOpportunity: function (id) { return call('POST', { action: 'planning-opportunity-cancel', requestId: id, shiftId: id }); },
     // Archive des notices antérieures au fil du planning, page par page.
     planningNoticesPage: function (offset) { return call('POST', { action: 'planning-notices-page', offset: Number(offset) || 0 }); },
+    // Notifications du planning sur ce téléphone (app iOS, assets/employee-push.js).
+    planningPush: function (on, token, lang) { return call('POST', { action: on ? 'push-register' : 'push-unregister', token: token, lang: lang || '' }); },
     /* Avant de fermer la session, on vide la file. Hors ligne avec des
        pointages en attente, la session reste ouverte côté serveur : c'est elle
        qui les enverra au retour du réseau. */
     logout: function () {
       var owner = queueOwner;
-      return flush().then(function () {
+      /* Ce téléphone cesse de recevoir le planning de l'employé qui s'en va. */
+      var pushed = ''; try { pushed = (JSON.parse(localStorage.getItem('kiwiEmployeePush') || 'null') || {}).token || ''; localStorage.removeItem('kiwiEmployeePush'); } catch (_) {}
+      var unpush = pushed ? call('POST', { action: 'push-unregister', token: pushed }).catch(function () {}) : Promise.resolve();
+      return unpush.then(function () { return flush(); }).then(function () {
         return call('POST', { action: 'logout' }).then(function (r) {
           if (queueOwner === owner) { queueOwner = ''; renderCorrections(); }
           return r;

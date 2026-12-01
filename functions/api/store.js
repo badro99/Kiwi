@@ -69,7 +69,7 @@ import { capBookings, BOOKING_CAP } from './_booking-cap.js';
 import { archiveFromSnapshot, isArchivable } from './_pressing-archive.js';
 import { preservePressingCancellations, validatePressingSnapshot } from './_pressing-snapshot.js';
 import { validateHubClaim } from './print/_hub-lease.js'; import { cleanStationDoc } from './print/_station-doc.js';
-import { validateRoomsDocument } from './hotel/_rooms.js'; import { guardReceptionShifts } from './hotel/_reception-shifts.js';
+import { validateRoomsDocument } from './hotel/_rooms.js'; import { guardReceptionShifts } from './hotel/_reception-shifts.js'; import { planningPushes } from './push/_planning.js';
 /* Les fonctionnalités qui ont le droit d'exister ici, et ce qu'on sait de leur
  * forme. La liste est FERMÉE : sans elle, n'importe quel client authentifié
  * pourrait semer autant de lignes qu'il veut sous des noms inventés. Ajouter une
@@ -1252,7 +1252,7 @@ export async function onRequestPost(context) {
    * détaché — sans binding c'est un simple test de vérité, et avec binding
    * l'aller-retour reste dans le même centre de données, à côté des requêtes D1
    * qu'on vient déjà de faire. */
-  await poke(env, merchant, feature); await afterDocWrite(request, env);   // Équipe : journal des droits et retenue des nouvelles fiches (_permissions.js)
+  await poke(env, merchant, feature); await afterDocWrite(request, env);   // Équipe : journal des droits et retenue des nouvelles fiches (_permissions.js) if (feature === 'team') { const job = planningPushes(env, merchant, mine, clean.value); if (typeof context.waitUntil === 'function') context.waitUntil(job); else await job; } // planning : les notices nouvelles partent aux téléphones des employés (push/_planning.js)
 
   return json({ ok: true, feature, merchant, rev, updated_ts: now, bytes: text.length, ...(feature === 'receptionshifts' ? { data: clean.value } : {}), ...(bookSaved?.creditConflicts?.length ? { creditConflicts: bookSaved.creditConflicts } : {}) });
 }

@@ -18,6 +18,7 @@
 'use strict';
 var CACHE = 'kiwi-app-v674';
 var SHELL = [
+  '/assets/employee-push.js?v=2',
   '/assets/channel-activity.js?v=10',
   '/assets/pos-boutique/method-fix.js?v=2',
   '/assets/hotel/review-proof.mjs?v=1',
@@ -324,7 +325,7 @@ var SHELL = [
      établissement retombe sur la famille par défaut. */
   '/assets/trades.js?v=10',
   '/assets/plan-catalog.js?v=3',
-  '/assets/interactive/helpers.js?v=3',
+  '/assets/interactive/helpers.js?v=4', '/assets/native-push.js?v=1',
   '/assets/interactive/handlers.js?v=30',
   '/assets/interactive.js?v=76',
   '/assets/view-link.js?v=2',
@@ -563,9 +564,9 @@ var SHELL = [
   '/assets/restaurant-recipes.js?v=32',
   '/assets/menu-option-stock.js?v=2',
   '/assets/restaurant-units.js?v=2',
-  '/assets/employee-live.js?v=657',
+  '/assets/employee-live.js?v=658',
   '/assets/serveur/my-commission.js?v=1',
-  '/assets/employee-planning.js?v=32',
+  '/assets/employee-planning.js?v=34',
   '/assets/employee-trade-shell.css?v=4',
   '/assets/employee-trade-shell.js?v=10',
   '/assets/planning-core.js?v=15',
