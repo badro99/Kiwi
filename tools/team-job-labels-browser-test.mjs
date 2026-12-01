@@ -151,10 +151,10 @@ await S.run('« Autre… » · le propriétaire crée un poste avec ses deux nom
   const opts = await page.$$eval('.kt-ed-modal [name="function"] option', (o) => o.map((x) => [x.value, x.textContent]));
   check(opts[opts.length - 1][0] === '__kt_other' && opts[opts.length - 1][1] === 'Autre…', 'la liste Fonction se termine par « Autre… »');
   check(opts.some(([v]) => v === 'Responsable vitrine'), 'un poste déjà créé par le commerce est dans la liste');
-  check(await page.$eval('.kt-ed-modal [data-kt-joblabels-other]', (b) => b.hidden), 'les champs du nouveau poste restent cachés tant qu\'on ne choisit pas « Autre… »');
+  check(await page.$eval('.kt-ed-modal [data-kt-joblabels-other="function"]', (b) => b.hidden), 'les champs du nouveau poste restent cachés tant qu\'on ne choisit pas « Autre… »');
   await page.select('.kt-ed-modal [name="function"]', '__kt_other');
   await sleep(200);
-  check(await page.$eval('.kt-ed-modal [data-kt-joblabels-other]', (b) => !b.hidden && b.getClientRects().length > 0), 'choisir « Autre… » ouvre les trois champs');
+  check(await page.$eval('.kt-ed-modal [data-kt-joblabels-other="function"]', (b) => !b.hidden && b.getClientRects().length > 0), 'choisir « Autre… » ouvre les trois champs');
   check(await page.evaluate(() => document.activeElement && document.activeElement.name === 'fnOther'), 'le curseur est sur l\'intitulé');
 
   t.step('intitulé vide refusé');
@@ -179,6 +179,25 @@ await S.run('« Autre… » · le propriétaire crée un poste avec ses deux nom
   await edit('m2');
   const next = await page.$$eval('.kt-ed-modal [name="function"] option', (o) => o.map((x) => x.value));
   check(next.includes('Chef de rang terrasse') && next.indexOf('Chef de rang terrasse') < next.indexOf('__kt_other'), 'la fiche suivante le propose, avant « Autre… »');
+
+  t.step('un intitulé Kiwi tapé à la main, un service créé');
+  await page.select('.kt-ed-modal [name="function"]', '__kt_other');
+  await page.type('.kt-ed-modal [name="fnOther"]', 'caissier');
+  await sleep(150);
+  const pre = await page.$eval('.kt-ed-modal [name="fnOtherAR"]', (x) => x.value);
+  check(pre === 'أمين الصندوق', `taper « caissier » reprend le nom arabe de la liste Kiwi (« ${pre} »)`);
+  await page.select('.kt-ed-modal [name="department"]', '__kt_other');
+  await sleep(200);
+  check(await page.$eval('.kt-ed-modal [data-kt-joblabels-other="department"]', (b) => !b.hidden) && await page.evaluate(() => document.activeElement && document.activeElement.name === 'deptOther'), 'Département a son « Autre… », curseur sur le nouveau service');
+  await page.type('.kt-ed-modal [name="deptOther"]', 'Terrasse couverte');
+  await page.type('.kt-ed-modal [name="deptOtherAR"]', 'التراس المسقوف');
+  check(await page.$eval('.kt-ed-modal [data-kt-role-prev]', (x) => x.textContent).then((v) => /Terrasse couverte/.test(v)), 'l\'aperçu suit le nouveau service');
+  await page.click('.kt-ed-modal [data-action="kt-submit-member"]');
+  await page.waitForFunction(() => !document.querySelector('.kt-ed-modal [data-kt-form]'), { timeout: 8000 });
+  let omar = null;
+  for (let i = 0; i < 40 && !omar; i++) { omar = (lastDoc?.members || []).find((m) => m.id === 'm2' && m.department === 'Terrasse couverte'); if (!omar) await sleep(200); }
+  check(!!omar && omar.function === 'Caissier' && !(omar.jobLabels && omar.jobLabels.function), 'enregistré comme le « Caissier » de la liste Kiwi, sans nom maison par-dessus');
+  check(omar.jobLabels && omar.jobLabels.department && omar.jobLabels.department.ar === 'التراس المسقوف', 'le nouveau service part avec son nom arabe');
 });
 
 await h.close();

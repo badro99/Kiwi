@@ -29,10 +29,13 @@ function grabConst(name) {
   }
   throw new Error('unbalanced ' + name);
 }
-const ctx = vm.createContext({ LANG: 'fr', window: {} });
-vm.runInContext(['const trLang = () => LANG;', grabConst('JOB_FN'), grabConst('JOB_DEPT'), grabConst('jobName'),
-  'this.api = { JOB_FN, JOB_DEPT, jobName };'].join('\n'), ctx);
-const { JOB_FN, JOB_DEPT, jobName } = ctx.api;
+/* Les tables Kiwi vivent dans team/job-labels.js depuis le 1er déc. 2026 (le serveur les lit aussi). */
+const JL = (await import('node:module')).createRequire(import.meta.url)('../assets/team/job-labels.js');
+const { KIWI_FN: JOB_FN, KIWI_DEPT: JOB_DEPT } = JL;
+const ctx = vm.createContext({ LANG: 'fr', window: { KiwiTeamJobLabels: JL } });
+vm.runInContext(['const trLang = () => LANG;', grabConst('jobName'), 'this.api = { jobName };'].join('\n'), ctx);
+const { jobName } = ctx.api;
+check(!/const JOB_FN = |const JOB_DEPT = /.test(src), 'profile-ui no longer carries its own copy of the Kiwi tables');
 const read = (lang, v, kind) => { ctx.LANG = lang; return jobName(v, kind); };
 
 /* Couverture : chaque intitulé que la page peut proposer a sa traduction. */
@@ -55,7 +58,7 @@ check(read('ar', 'Chef pâtissier maison') === 'Chef pâtissier maison' && read(
 
 /* Points d'affichage : le texte se lit, la valeur reste la clé. */
 check(/<option value="\$\{esc\(v\)\}"\$\{current === v \? ' selected' : ''\}>\$\{esc\(jobName\(v, kind\)\)\}<\/option>/.test(src), 'editor selects keep the French key as the value and show the read name');
-check(/optsWithCurrent\(cat\.departments, m\.department, 'dept'\)/.test(src), 'the department select reads departments');
+check(/optsWithCurrent\(JL \? JL\.shopTitles\(cat\.departments, getMembers\(venueType\), 'department'\) : cat\.departments, m\.department, 'dept'\)/.test(src), 'the department select reads departments, the shop\'s own included');
 check(/data-arg="\$\{esc\(d\)\}">\$\{esc\(jobName\(d, 'dept'\)\)\}<\/button>/.test(src), 'the department filter keeps its French argument and shows the read name');
 check(!/\$\{esc\(m\.function\)\}/.test(src) && !/\$\{esc\(m\.department\)\}/.test(src), 'no member card, row or select prints a raw function or department');
 check(/const rolePreview = \(T, fn, dept\) => \[jobName\(fn\), jobName\(dept, 'dept'\)\]/.test(src), 'the role preview reads');
@@ -66,13 +69,12 @@ check(/function: data\.function,/.test(src) && /role: m\.function \|\| m\.depart
 
 /* Postes maison (30 nov. 2026) : le propriétaire donne l'anglais et l'arabe
  * d'un intitulé hors liste ; jobName le lit, l'enregistrement garde la clé. */
-const JL = (await import('node:module')).createRequire(import.meta.url)('../assets/team/job-labels.js');
 const shop = { boutique: [
   { id: 'a', function: 'Responsable vitrine', department: 'Vitrine', jobLabels: { function: { en: 'Window display lead', ar: 'مسؤول الواجهة', at: 5 }, department: { en: 'Window display', ar: 'الواجهة', at: 5 } } },
   { id: 'b', function: 'Responsable vitrine', department: 'Vitrine' },
   { id: 'c', function: 'Caissier', department: 'Caisse' },
 ] };
-ctx.window.KiwiTeamJobLabels = { lookup: (v, k, l) => JL.lookup(v, k, l, shop.boutique ? shop : {}) };
+ctx.window.KiwiTeamJobLabels = { ...JL, lookup: (v, k, l) => JL.lookup(v, k, l, shop.boutique ? shop : {}) };
 check(read('en', 'Responsable vitrine') === 'Window display lead' && read('ar', 'Responsable vitrine') === 'مسؤول الواجهة' && read('fr', 'Responsable vitrine') === 'Responsable vitrine', 'a title of the shop\'s own reads in the name the owner gave it, for every member who holds it, and French stays as stored');
 check(read('ar', 'Vitrine', 'dept') === 'الواجهة' && read('en', 'Caissier') === 'Cashier', 'its department reads too, and a Kiwi title still reads from the Kiwi list');
 check(read('ar', 'Chef pâtissier maison') === 'Chef pâtissier maison', 'a title nobody named stays as written');
@@ -104,7 +106,7 @@ check(JL.fields({ m: shop.boutique[2], lang: 'fr', esc, labels: {}, known: (v) =
  * fiche, avec ses noms anglais et arabe, au lieu d'une liste fermée. */
 check(/<option value="__kt_other">Autre…<\/option>/.test(JL.otherOption('fr')) && /Other…/.test(JL.otherOption('en')) && /أخرى…/.test(JL.otherOption('ar')), 'the Fonction list ends with « Autre… » in each language');
 const other = JL.otherFields({ lang: 'ar', esc });
-check(/data-kt-joblabels-other hidden/.test(other) && /name="fnOther"[^>]*maxlength="60"/.test(other) && /name="fnOtherEN"[^>]*dir="ltr"/.test(other) && /name="fnOtherAR"[^>]*dir="rtl"/.test(other) && !/—/.test(other), 'its three fields (title, English, Arabic) wait hidden under the select, each in its own direction');
+check(/data-kt-joblabels-other="function" hidden/.test(other) && /name="fnOther"[^>]*maxlength="60"/.test(other) && /name="fnOtherEN"[^>]*dir="ltr"/.test(other) && /name="fnOtherAR"[^>]*dir="rtl"/.test(other) && !/—/.test(other), 'its three fields (title, English, Arabic) wait hidden under the select, each in its own direction');
 const typed = JL.resolve({ function: '__kt_other', fnOther: '  Chef de rang   terrasse ', fnOtherEN: 'Terrace head waiter', fnOtherAR: 'رئيس النُّدُل في التراس', fnLabelsFor: 'Ancien', fnEN: 'old' });
 check(typed.function === 'Chef de rang terrasse' && typed.fnLabelsFor === 'Chef de rang terrasse' && typed.fnEN === 'Terrace head waiter' && typed.fnAR === 'رئيس النُّدُل في التراس', 'saving « Autre… » stores the typed title as the key and its two names with it');
 const made = JL.fromForm(typed, null, 80);
@@ -115,6 +117,16 @@ check(JSON.stringify(JL.shopTitles(['Caissier', 'Vendeur'], [{ function: 'Chef d
 /* Intitulés maison lus côté serveur (30 nov. 2026) : /api/employee et
  * /api/team/live envoient le nom anglais et arabe du poste, pas la fiche.
  * Les écrans choisissent la langue ; un membre sans nom ne reçoit aucun champ. */
+/* Tour 3 (Fable) : un intitulé tapé sous « Autre… » qui existe déjà reprend la clé existante ;
+ * un intitulé Kiwi n'emporte pas de nom maison ; Département a son « Autre… ». */
+const kiwiTyped = JL.resolve({ function: '__kt_other', fnOther: '  caissier ', fnOtherEN: 'Till person', fnOtherAR: 'x' }, []);
+check(kiwiTyped.function === 'Caissier' && !('fnLabelsFor' in kiwiTyped) && !('fnEN' in kiwiTyped) && JL.fromForm(kiwiTyped, null, 1) === null, '« caissier » typed under « Autre… » is the Kiwi « Caissier », with no house name stored over its translation');
+check(JL.resolve({ function: '__kt_other', fnOther: 'chef de RANG', fnOtherEN: 'Head waiter' }, [{ function: 'Chef de rang' }]).function === 'Chef de rang' && JL.resolve({ function: '__kt_other', fnOther: 'Réceptionniste' }, []).function === JL.canonical('receptionniste', 'function', []), 'a title the shop already has is matched without case or accents');
+const deptTyped = JL.resolve({ department: '__kt_other', deptOther: ' Terrasse  couverte', deptOtherEN: 'Covered terrace', deptOtherAR: 'التراس المسقوف' }, []);
+check(deptTyped.department === 'Terrasse couverte' && deptTyped.deptLabelsFor === 'Terrasse couverte' && deptTyped.deptEN === 'Covered terrace' && JL.fromForm(deptTyped, null, 9).department.ar === 'التراس المسقوف', 'Département has its own « Autre… »: the typed service and its two names land on the member');
+check(JL.resolve({ department: '__kt_other', deptOther: 'salle' }, []).department === 'Salle', 'a Kiwi department typed by hand is the Kiwi one');
+check(JSON.stringify(JL.shopTitles(['Caissier'], [{ function: 'caissier' }, { function: 'Chef' }, { function: 'chef ' }])) === JSON.stringify(['Caissier', 'Chef']) && JSON.stringify(JL.shopTitles(['Salle'], [{ department: 'Terrasse' }, { department: 'terrasse' }, { function: 'X' }], 'department')) === JSON.stringify(['Salle', 'Terrasse']), 'the lists hold each title once, whatever its case, departments included');
+check(/data-kt-joblabels-other="department" hidden/.test(JL.otherFields({ lang: 'fr', esc, kind: 'department' })) && /name="deptOther"/.test(JL.otherFields({ lang: 'fr', esc, kind: 'department' })) && /Nouveau service/.test(JL.otherFields({ lang: 'fr', esc, kind: 'department' })) && /قسم جديد/.test(JL.otherFields({ lang: 'ar', esc, kind: 'department' })), 'the department block has its own fields and words');
 const { jobNamer } = await import(new URL('../functions/api/_job-names.js', import.meta.url).href);
 const SHOP = [
   { id: 'a', function: 'Responsable vitrine', department: 'Vitrine', jobLabels: { function: { en: 'Window display lead', ar: 'مسؤول الواجهة', at: 5 }, department: { en: 'Window display', ar: 'الواجهة', at: 5 } } },
@@ -124,9 +136,10 @@ const SHOP = [
 ];
 const namer = jobNamer(SHOP);
 check(JSON.stringify(namer('Responsable vitrine', '')) === JSON.stringify({ en: 'Visual merchandiser', ar: 'مسؤول الواجهة' }), 'a custom title gives its names, the latest English name winning and the Arabic one kept');
-check(JSON.stringify(namer('Vitrine', 'dept')) === JSON.stringify({ en: 'Window display', ar: 'الواجهة' }), 'a department gives its names through the dept kind');
+check(JSON.stringify(namer('Vitrine', 'dept')) === JSON.stringify({ en: 'Display', ar: 'الواجهة' }), 'a Kiwi department reads from the Kiwi list first, like jobName on the dashboard');
+check(JSON.stringify(jobNamer([{ id: 'x', department: 'Atelier vitrine', jobLabels: { department: { en: 'Window workshop', ar: 'ورشة الواجهة', at: 3 } } }])('Atelier vitrine', 'dept')) === JSON.stringify({ en: 'Window workshop', ar: 'ورشة الواجهة' }), 'a shop department gives its own names through the dept kind');
 check(namer('Nobody holds this', '') === null && namer('', '') === null && namer(undefined, '') === null, 'a title nobody named gives null, and so does an empty value');
-check(namer('Caissier', '') === null, 'a title of the Kiwi list gives null (the dashboard dictionary translates it)');
+check(JSON.stringify(namer('Caissier', '')) === JSON.stringify({ en: 'Cashier', ar: 'أمين الصندوق' }) && JSON.stringify(namer('Salle', 'dept')) === JSON.stringify({ en: 'Dining room', ar: JL.KIWI_DEPT.Salle.ar }), 'a Kiwi title gives its Kiwi names, so the Arabic till and employee app no longer say « Caissier » (Fable, round 3)');
 
 /* Route réelle /api/team/live et /api/employee sur une base SQLite en mémoire. */
 const { DatabaseSync } = await import('node:sqlite');
@@ -171,7 +184,7 @@ const sara = liveBody.members.find((m) => m.id === 'mem-sara');
 const nora = liveBody.members.find((m) => m.id === 'mem-nora');
 check(liveRes.status === 200 && sara && nora, '/api/team/live answers the roster');
 check(sara.roleNames && sara.roleNames.ar === 'مسؤول الواجهة' && sara.roleNames.en === 'Window display lead', '/api/team/live sends the owner Arabic name of a custom title as roleNames');
-check(!('roleNames' in nora) && !('departmentNames' in nora), '/api/team/live sends no name field for a member whose title nobody named');
+check(JSON.stringify(nora.roleNames) === JSON.stringify({ en: 'Cashier', ar: 'أمين الصندوق' }) && JSON.stringify(nora.departmentNames) === JSON.stringify({ en: 'Till', ar: 'الصندوق' }), '/api/team/live sends the Kiwi names of a Kiwi title and department too (Fable, round 3)');
 const liveText = JSON.stringify(liveBody);
 check(!/pinCode|"password"|jobLabels|2468|1357/.test(liveText), '/api/team/live carries no PIN, password or raw jobLabels');
 
@@ -182,7 +195,7 @@ const emp = await empRes.json();
 check(login.status === 200 && empRes.status === 200, '/api/employee answers the signed-in employee');
 check(emp.employee.roleNames && emp.employee.roleNames.ar === 'مسؤول الواجهة', '/api/employee sends roleNames on the signed-in employee');
 const colleagueNora = emp.colleagues.find((c) => c.id === 'mem-nora');
-check(colleagueNora && !('roleNames' in colleagueNora) && !('departmentNames' in colleagueNora), '/api/employee sends no name field for a colleague whose title nobody named');
+check(colleagueNora && colleagueNora.roleNames && colleagueNora.roleNames.ar === 'أمين الصندوق', '/api/employee sends the Kiwi names of a colleague\'s Kiwi title');
 const empText = JSON.stringify(emp);
 check(!/pinCode|"password"|jobLabels|2468|1357/.test(empText), '/api/employee carries no PIN, password or raw jobLabels');
 
@@ -219,10 +232,8 @@ check(htmlRaw.includes('Chef de rang terrasse'), 'a title with no name shows as 
   const LANG = { v: 'ar' };
   const el = () => ({ addEventListener() {}, style: {}, classList: { add() {}, remove() {} } });
   const posWindow = { KiwiPlatform: { pairedVenue: () => ({ merchant: 'boutique-test' }), isPaired: () => true }, KiwiCaisseLang: { get: () => LANG.v }, addEventListener() {} };
-  const posMembers = [
-    { id: 'mem-sara', name: 'Sara Vitrine', role: 'Responsable vitrine', department: 'Vitrine', roleNames: { en: 'Window display lead', ar: 'مسؤول الواجهة' } },
-    { id: 'mem-nora', name: 'Nora Caisse', role: 'Caissier', department: 'Caisse' },
-  ];
+  /* Ce que le serveur envoie vraiment (/api/team/live ci-dessus), pas une copie à la main. */
+  const posMembers = JSON.parse(JSON.stringify(liveBody.members));
   vm2.runInNewContext(posSrc, {
     window: posWindow,
     document: { documentElement: { lang: 'ar' }, addEventListener() {}, visibilityState: 'visible', querySelector: () => null, getElementById: () => null, createElement: () => el() },
@@ -236,7 +247,7 @@ check(htmlRaw.includes('Chef de rang terrasse'), 'a title with no name shows as 
   await new Promise((r) => setImmediate(r));
   const arStaff = POS.staff('boutique');
   check(arStaff.find((x) => x.id === 'mem-sara').role === 'مسؤول الواجهة', 'the till shows a custom title in Arabic on an Arabic till');
-  check(arStaff.find((x) => x.id === 'mem-nora').role === 'Caissier', 'a title nobody named reads as before');
+  check(arStaff.find((x) => x.id === 'mem-nora').role === 'أمين الصندوق', 'a Kiwi title reads in Arabic on an Arabic till too, from what the server sends');
   LANG.v = 'fr';
   check(POS.staff('boutique').find((x) => x.id === 'mem-sara').role === 'Responsable vitrine', 'the same till in French shows the French title, re-read at display time');
 }

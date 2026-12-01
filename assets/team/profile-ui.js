@@ -660,143 +660,11 @@
    * l'arabe, la page Équipe, l'accueil et le planning disaient « Caissier »,
    * « Salle », « Propriétaire ». Un intitulé saisi à la main n'a pas de
    * traduction : il reste tel que le gérant l'a écrit. */
-  const JOB_FN = {
-    "Agent d'entretien": { en: "Cleaning staff", ar: "عامل نظافة" },
-    "Agent de réception": { en: "Reception agent", ar: "عون الاستقبال" },
-    "Agent polyvalent": { en: "General staff", ar: "موظف متعدد المهام" },
-    "Aide-fleuriste": { en: "Florist assistant", ar: "مساعد بائع الزهور" },
-    "Aide-pizzaiolo": { en: "Pizza assistant", ar: "مساعد صانع البيتزا" },
-    "Aide-pâtissier": { en: "Pastry assistant", ar: "مساعد الحلواني" },
-    "Bagagiste": { en: "Porter", ar: "حامل الأمتعة" },
-    "Barbier": { en: "Barber", ar: "حلاق" },
-    "Barista": { en: "Barista", ar: "باريستا" },
-    "Barman": { en: "Bartender", ar: "نادل البار" },
-    "Boulanger": { en: "Baker", ar: "خباز" },
-    "Caissier": { en: "Cashier", ar: "أمين الصندوق" },
-    "Chauffeur": { en: "Driver", ar: "سائق" },
-    "Chauffeur-livreur": { en: "Delivery driver", ar: "سائق توصيل" },
-    "Chef de cuisine": { en: "Head chef", ar: "رئيس الطهاة" },
-    "Chef de rang": { en: "Head waiter", ar: "رئيس الخدمة" },
-    "Chef traiteur": { en: "Catering chef", ar: "طاهي التموين" },
-    "Coach sportif": { en: "Fitness coach", ar: "مدرب رياضي" },
-    "Coiffeur": { en: "Hairdresser", ar: "مصفف شعر" },
-    "Coiffeuse": { en: "Hairdresser", ar: "مصففة شعر" },
-    "Coloriste": { en: "Colourist", ar: "أخصائي صبغ الشعر" },
-    "Commercial": { en: "Sales representative", ar: "مندوب مبيعات" },
-    "Commis": { en: "Kitchen assistant", ar: "مساعد طباخ" },
-    "Concierge": { en: "Concierge", ar: "موظف الكونسيرج" },
-    "Conseiller": { en: "Advisor", ar: "مستشار" },
-    "Conseiller abonnements": { en: "Membership advisor", ar: "مستشار الاشتراكات" },
-    "Conseiller liste de mariage": { en: "Wedding registry advisor", ar: "مستشار قوائم الأعراس" },
-    "Cuisinier": { en: "Cook", ar: "طباخ" },
-    "Détacheur": { en: "Stain specialist", ar: "أخصائي إزالة البقع" },
-    "Emballeur": { en: "Packer", ar: "عامل التغليف" },
-    "Esthéticienne": { en: "Beautician", ar: "أخصائية تجميل" },
-    "Femme de chambre": { en: "Room attendant", ar: "عاملة الغرف" },
-    "Fleuriste": { en: "Florist", ar: "بائع الزهور" },
-    "Gouvernante": { en: "Head housekeeper", ar: "مشرفة الغرف" },
-    "Hôte d'accueil": { en: "Host", ar: "مضيف الاستقبال" },
-    "Libraire": { en: "Bookseller", ar: "بائع الكتب" },
-    "Livreur": { en: "Delivery rider", ar: "عامل توصيل" },
-    "Magasinier": { en: "Stock keeper", ar: "أمين المخزن" },
-    "Manager": { en: "Manager", ar: "مدير" },
-    "Manucure": { en: "Manicurist", ar: "أخصائية العناية بالأظافر" },
-    "Maquilleuse": { en: "Make-up artist", ar: "خبيرة مكياج" },
-    "Masseur": { en: "Massage therapist", ar: "مدلّك" },
-    "Masseuse": { en: "Massage therapist", ar: "مدلّكة" },
-    "Maître d'hôtel": { en: "Maître d'hôtel", ar: "رئيس الصالة" },
-    "Opérateur lavage": { en: "Washing operator", ar: "عامل الغسيل" },
-    "Personal trainer": { en: "Personal trainer", ar: "مدرب شخصي" },
-    "Pharmacien assistant": { en: "Assistant pharmacist", ar: "صيدلي مساعد" },
-    "Pharmacien titulaire": { en: "Head pharmacist", ar: "الصيدلي المسؤول" },
-    "Pizzaiolo": { en: "Pizza maker", ar: "صانع البيتزا" },
-    "Plongeur": { en: "Dishwasher", ar: "غاسل الأواني" },
-    "Professeur de cours collectif": { en: "Group class instructor", ar: "مدرب الحصص الجماعية" },
-    "Propriétaire": { en: "Owner", ar: "المالك" },
-    "Préparateur": { en: "Food preparer", ar: "معدّ الطعام" },
-    "Préparateur en pharmacie": { en: "Pharmacy technician", ar: "تقني صيدلة" },
-    "Pâtissier": { en: "Pastry chef", ar: "حلواني" },
-    "Repasseur": { en: "Presser", ar: "عامل الكي" },
-    "Responsable": { en: "Supervisor", ar: "مسؤول" },
-    "Responsable commandes": { en: "Orders lead", ar: "مسؤول الطلبيات" },
-    "Responsable d'atelier": { en: "Workshop lead", ar: "مسؤول الورشة" },
-    "Responsable de production": { en: "Production lead", ar: "مسؤول الإنتاج" },
-    "Responsable de shift": { en: "Shift lead", ar: "مسؤول الوردية" },
-    "Responsable de tournée": { en: "Route lead", ar: "مسؤول الجولة" },
-    "Responsable logistique": { en: "Logistics lead", ar: "مسؤول اللوجستيك" },
-    "Responsable réservations": { en: "Reservations lead", ar: "مسؤول الحجوزات" },
-    "Retoucheur": { en: "Alterations tailor", ar: "خياط التعديلات" },
-    "Réassortisseur": { en: "Shelf stocker", ar: "عامل تعبئة الرفوف" },
-    "Réceptionniste": { en: "Receptionist", ar: "موظف الاستقبال" },
-    "Serveur": { en: "Waiter", ar: "نادل" },
-    "Serveur événementiel": { en: "Event server", ar: "نادل الحفلات" },
-    "Shampouineur": { en: "Shampoo assistant", ar: "مساعد غسل الشعر" },
-    "Sommelier": { en: "Sommelier", ar: "خبير النبيذ" },
-    "Sous-chef": { en: "Sous-chef", ar: "نائب رئيس الطهاة" },
-    "Technicien": { en: "Technician", ar: "تقني" },
-    "Technicien de maintenance": { en: "Maintenance technician", ar: "تقني الصيانة" },
-    "Tourier": { en: "Dough maker", ar: "صانع العجين" },
-    "Valet de chambre": { en: "Room attendant", ar: "عامل الغرف" },
-    "Veilleur de nuit": { en: "Night porter", ar: "الحارس الليلي" },
-    "Vendeur": { en: "Sales assistant", ar: "بائع" },
-    "Vendeur conseil": { en: "Sales advisor", ar: "بائع مستشار" },
-    "Visual merchandiser": { en: "Visual merchandiser", ar: "منسق العرض" },
-    "Équipier": { en: "Team member", ar: "عضو الفريق" },
-    "Équipier food truck": { en: "Food truck crew", ar: "عضو طاقم شاحنة الطعام" },
-    "Équipier polyvalent": { en: "All-round crew", ar: "عضو فريق متعدد المهام" },
-  };
-  const JOB_DEPT = {
-    "Accueil": { en: "Welcome desk", ar: "الاستقبال" },
-    "Atelier": { en: "Workshop", ar: "الورشة" },
-    "Atelier floral": { en: "Floral studio", ar: "ورشة الزهور" },
-    "Bar": { en: "Bar", ar: "البار" },
-    "Barbier": { en: "Barbering", ar: "الحلاقة" },
-    "Caisse": { en: "Till", ar: "الصندوق" },
-    "Coaching": { en: "Coaching", ar: "التدريب" },
-    "Coiffure": { en: "Hair", ar: "تصفيف الشعر" },
-    "Coloration": { en: "Colour", ar: "صبغ الشعر" },
-    "Commandes": { en: "Orders", ar: "الطلبيات" },
-    "Commercial": { en: "Business development", ar: "التطوير التجاري" },
-    "Comptoir": { en: "Counter", ar: "منضدة البيع" },
-    "Cours collectifs": { en: "Group classes", ar: "الحصص الجماعية" },
-    "Cuisine": { en: "Kitchen", ar: "المطبخ" },
-    "Direction": { en: "Leadership", ar: "الإدارة العامة" },
-    "Emballage": { en: "Packing", ar: "التغليف" },
-    "Entretien": { en: "Cleaning", ar: "النظافة" },
-    "Esthétique": { en: "Beauty", ar: "التجميل" },
-    "Four": { en: "Oven", ar: "الفرن" },
-    "Fournil": { en: "Bakehouse", ar: "المخبز" },
-    "Liste de mariage": { en: "Wedding registry", ar: "قوائم الأعراس" },
-    "Livraison": { en: "Delivery", ar: "التوصيل" },
-    "Logistique": { en: "Logistics", ar: "اللوجستيك" },
-    "Maintenance": { en: "Maintenance", ar: "الصيانة" },
-    "Management": { en: "Management", ar: "الإدارة" },
-    "Manucure": { en: "Nails", ar: "العناية بالأظافر" },
-    "Massage": { en: "Massage", ar: "التدليك" },
-    "Opérations": { en: "Operations", ar: "العمليات" },
-    "Plonge": { en: "Dish room", ar: "غسل الأواني" },
-    "Production": { en: "Production", ar: "الإنتاج" },
-    "Préparation": { en: "Preparation", ar: "التحضير" },
-    "Pâtisserie": { en: "Pastry", ar: "الحلويات" },
-    "Rayons": { en: "Shop floor", ar: "الرفوف" },
-    "Repassage": { en: "Pressing", ar: "الكي" },
-    "Restauration": { en: "Food and beverage", ar: "المطعم" },
-    "Retouches": { en: "Alterations", ar: "التعديلات" },
-    "Réception": { en: "Front desk", ar: "مكتب الاستقبال" },
-    "Réservations": { en: "Reservations", ar: "الحجوزات" },
-    "Salle": { en: "Dining room", ar: "القاعة" },
-    "Service": { en: "Service", ar: "الخدمة" },
-    "Stock": { en: "Stock", ar: "المخزون" },
-    "Tournée": { en: "Route", ar: "الجولة" },
-    "Vente": { en: "Sales", ar: "المبيعات" },
-    "Vitrine": { en: "Display", ar: "الواجهة" },
-    "Étages": { en: "Housekeeping", ar: "الطوابق" },
-  };
   const jobName = (value, kind) => {
     const key = String(value == null ? '' : value);
     const lang = trLang();
     if (!key || lang === 'fr') return key;
-    const row = (kind === 'dept' ? JOB_DEPT[key] || JOB_FN[key] : JOB_FN[key] || JOB_DEPT[key]);
+    const row = window.KiwiTeamJobLabels ? window.KiwiTeamJobLabels.kiwiRow(key, kind) : null;
     return (row && row[lang]) || (window.KiwiTeamJobLabels ? window.KiwiTeamJobLabels.lookup(key, kind, lang) : '') || key;
   };
 
@@ -1026,7 +894,7 @@
     const n = root.querySelector('[data-kt-name-prev]');
     if (n) n.textContent = [v('firstName'), v('lastName')].filter(Boolean).join(' ') || T.addTitle;
     const r = root.querySelector('[data-kt-role-prev]');
-    if (r) r.textContent = rolePreview(T, v('function') === '__kt_other' ? (v('fnOther' + ({ en: 'EN', ar: 'AR' })[trLang()]) || v('fnOther')) : v('function'), v('department'));
+    const other = (n, px) => (v(n) === '__kt_other' ? (v(px + 'Other' + ({ en: 'EN', ar: 'AR' })[trLang()]) || v(px + 'Other')) : v(n)); if (r) r.textContent = rolePreview(T, other('function', 'fn'), other('department', 'dept'));
   }
 
   /* Read-only member sheet. Shares the editor's opaque sheet (.kt-ed-modal)
@@ -1192,7 +1060,7 @@
       return all.map((v) => `<option value="${esc(v)}"${current === v ? ' selected' : ''}>${esc(jobName(v, kind))}</option>`).join('');
     };
     const JL = window.KiwiTeamJobLabels, fnOpts = optsWithCurrent(JL ? JL.shopTitles(cat.functions, getMembers(venueType)) : cat.functions, m.function) + (JL ? JL.otherOption(trLang()) : '');
-    const deptOpts = optsWithCurrent(cat.departments, m.department, 'dept');
+    const deptOpts = optsWithCurrent(JL ? JL.shopTitles(cat.departments, getMembers(venueType), 'department') : cat.departments, m.department, 'dept') + (JL ? JL.otherOption(trLang()) : '');
     const ctList = (m.contract && CONTRACT_TYPES.indexOf(m.contract) < 0) ? [m.contract].concat(CONTRACT_TYPES) : CONTRACT_TYPES;
     const ctSeg = ctList.map((c) => `<label class="kt-ed-segi${c === m.contract ? ' on' : ''}"><input type="radio" name="contract" value="${esc(c)}"${c === m.contract ? ' checked' : ''} /><span>${esc(contractLabel(T, c))}</span></label>`).join('');
     const langChips = LANGS.map(l => {
@@ -1231,7 +1099,7 @@
                 ${edField(T, 'function', T.function, `<select class="kt-ed-in" name="function" required data-kt-function data-depts="${esc(JSON.stringify(cat.departments))}">${editing ? '' : `<option value=""${m.function ? '' : ' selected'}>${esc(T.edChooseFn)}</option>`}${fnOpts}</select>`, { req: true })}
                 ${edField(T, 'department', T.department, `<select class="kt-ed-in" name="department">${editing ? '' : `<option value=""${m.department ? '' : ' selected'}>${esc(T.edChooseDept)}</option>`}${deptOpts}</select>`)}
               </div>
-              ${window.KiwiTeamJobLabels ? window.KiwiTeamJobLabels.fields({ m, lang: trLang(), esc, labels: { function: T.function, department: T.department }, known: (v) => !!(JOB_FN[v] || JOB_DEPT[v]) }) + window.KiwiTeamJobLabels.otherFields({ lang: trLang(), esc }) : ''}
+              ${window.KiwiTeamJobLabels ? window.KiwiTeamJobLabels.fields({ m, lang: trLang(), esc, labels: { function: T.function, department: T.department }, known: (v) => !!window.KiwiTeamJobLabels.kiwiRow(v) }) + window.KiwiTeamJobLabels.otherFields({ lang: trLang(), esc }) + window.KiwiTeamJobLabels.otherFields({ lang: trLang(), esc, kind: 'department' }) : ''}
               ${window.KiwiConfig?.features?.caisseInventoryAdmin === true ? `<label class="kt-ed-check"><input type="hidden" name="tillInventoryShown" value="1"><input type="checkbox" name="tillInventory" value="1"${m.tillInventory === true ? ' checked' : ''}><span><b>${esc(T.edTillInv)}</b><small>${esc(T.edTillInvHint)}</small></span></label>` : ''}
             </section>
 
@@ -1412,7 +1280,7 @@
     const mdl = window.__kiwiTeamModal;
     if (!mdl || !mdl.el || !mdl.el.contains(e.target)) return;
     if (e.target.name && e.target.getAttribute('aria-invalid') === 'true') edError(mdl.el, e.target.name, '');
-    if (e.target.name === 'firstName' || e.target.name === 'lastName' || /^fnOther/.test(e.target.name || '')) edPreview(mdl.el);
+    if (e.target.name === 'firstName' || e.target.name === 'lastName' || /^(fn|dept)Other/.test(e.target.name || '')) edPreview(mdl.el);
   });
 
   handlers['kt-submit-member'] = () => {
@@ -1420,7 +1288,7 @@
     const mdl = window.__kiwiTeamModal; if (!mdl || !mdl.el) return;
     const st = mdl.el.__ktState; if (!st) return;
     const form = mdl.el.querySelector('[data-kt-form]'); if (!form) return;
-    const data = Object.fromEntries(new FormData(form).entries()); if (window.KiwiTeamJobLabels) window.KiwiTeamJobLabels.resolve(data);
+    const data = Object.fromEntries(new FormData(form).entries()); if (window.KiwiTeamJobLabels) window.KiwiTeamJobLabels.resolve(data, getMembers(st.venueType));
     const root = mdl.el;
 
     /* Every problem is written under its own field, all at once, and the

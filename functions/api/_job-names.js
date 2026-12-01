@@ -5,8 +5,10 @@
 
 import JobLabels from '../../assets/team/job-labels.js';
 
-// Un intitulé de la liste Kiwi (Caissier, Serveur…) n'a pas de nom maison :
-// null, et l'écran garde sa propre traduction.
+// Même ordre que jobName dans le dashboard : la liste Kiwi (Caissier, Serveur…)
+// d'abord, puis le nom donné par le propriétaire. La caisse et l'app employé
+// n'ont pas la liste : sans cela, « Caissier » restait en français en arabe
+// (Fable, tour 3). null quand aucun nom n'existe : l'écran garde l'intitulé.
 export function jobNamer(members) {
   const byVenue = { team: Array.isArray(members) ? members : [] };
   const memo = new Map();
@@ -18,7 +20,8 @@ export function jobNamer(members) {
     if (memo.has(memoKey)) return memo.get(memoKey);
     const names = {};
     ['en', 'ar'].forEach((lang) => {
-      const text = JobLabels.lookup(key, dept, lang, byVenue);
+      const row = JobLabels.kiwiRow(key, dept);
+      const text = (row && row[lang]) || JobLabels.lookup(key, dept, lang, byVenue);
       if (text) names[lang] = text;
     });
     const out = Object.keys(names).length ? names : null;
