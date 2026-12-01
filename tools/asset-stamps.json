@@ -264,8 +264,8 @@
     "sha": "20476101ff223f1f"
   },
   "assets/caisse-floor.js": {
-    "v": "33",
-    "sha": "72bc5d5f3df62c4b"
+    "v": "34",
+    "sha": "20c9c2425837890b"
   },
   "assets/caisse-hardware.js": {
     "v": "16",
@@ -280,8 +280,8 @@
     "sha": "811b76a83c104a26"
   },
   "assets/caisse-lang.js": {
-    "v": "229",
-    "sha": "554b0a16e84fb0ec"
+    "v": "230",
+    "sha": "de6b713cf7e8c7f8"
   },
   "assets/caisse-link.js": {
     "v": "25",
@@ -340,8 +340,8 @@
     "sha": "b885711032f3d114"
   },
   "assets/caisse-screens.css": {
-    "v": "5",
-    "sha": "ae42224bf26369f7"
+    "v": "6",
+    "sha": "06ae85086b5b8a16"
   },
   "assets/caisse-shell.css": {
     "v": "38",
@@ -360,8 +360,8 @@
     "sha": "f188ce6f46889c14"
   },
   "assets/caisse-waitlist-sync.js": {
-    "v": "1",
-    "sha": "b877add8eb01e61a"
+    "v": "2",
+    "sha": "d8f34ecf01121e62"
   },
   "assets/caisse/catalogue.js": {
     "v": "40",

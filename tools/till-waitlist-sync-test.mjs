@@ -117,6 +117,13 @@ ok(Object.keys(normalize({ parties: [], gone: { x: NOW - 40 * 3600e3, y: NOW - 3
 ok(normalize({ parties: [{ uid: 'z', name: 'x'.repeat(200), size: 'abc', pref: '<b>', addedAt: NOW }] }).parties[0].name.length === 60
   && normalize({ parties: [{ uid: 'z', size: 'abc', pref: '<b>', addedAt: NOW }] }).parties[0].pref === 'peu-importe', 'fields are bounded and a stray preference is refused');
 
+/* 4b · the phone left for « Prévenir » travels with the party */
+const withPhone = normalize({ parties: [{ uid: 'p1', name: 'Nadia', size: 2, pref: 'terrasse', addedAt: NOW, phone: ' +212 661-23 45 67 <x> ' + '9'.repeat(40) }] }).parties[0];
+ok(/^[+\d ]+$/.test(withPhone.phone) && withPhone.phone.length <= 24 && withPhone.phone.startsWith('+212 661'), 'the phone is kept, digits, spaces and + only, bounded: ' + withPhone.phone);
+ok(!('phone' in normalize({ parties: [P('nophone')] }).parties[0]), 'no phone, no field');
+T.cloud.opts.write({ v: 1, parties: [...T.pushes.at(-1).parties, { uid: 'wremote2', name: 'Sara', size: 2, pref: 'peu-importe', addedAt: NOW - 30e3, phone: '0612345678' }], gone: {} });
+ok(T.list().some((e) => e.name === 'Sara' && e.phone === '0612345678'), 'a phone added on the other till reaches this one');
+
 /* 5 · re-pairing to another store: its queue, never the previous one */
 T.cloud.slug = 'chez-karim';
 T.ctx.document.dispatchEvent(new T.ctx.CustomEvent('kiwi-paired'));

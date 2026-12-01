@@ -185,7 +185,7 @@ var SHELL = [
   '/kiwi-caisse.html',
   '/assets/caisse/table-settlement.js?v=3',
   '/assets/caisse-accounting.js?v=64',
-  '/assets/caisse-floor.js?v=33', '/assets/caisse-reservations.js?v=3', '/assets/caisse-waitlist-sync.js?v=1',
+  '/assets/caisse-floor.js?v=34', '/assets/caisse-reservations.js?v=3', '/assets/caisse-waitlist-sync.js?v=2',
   '/assets/caisse-kitchen.js?v=60',
   '/assets/caisse/receipts.js?v=11',
   '/assets/caisse/closing.js?v=2',
@@ -415,7 +415,7 @@ var SHELL = [
   '/assets/dashboard-native.js?v=5',
   '/assets/pwa-update.js?v=368',
   '/assets/caisse-skin.css?v=5',
-  '/assets/caisse-screens.css?v=5',
+  '/assets/caisse-screens.css?v=6',
   '/assets/pos-mobile.css?v=12',
   '/assets/caisse-motion.js?v=8',
   '/assets/caisse-pwa.js?v=636',
@@ -506,7 +506,7 @@ var SHELL = [
   '/assets/boutique-promos-dashboard.js?v=39',
   /* La langue du comptoir. Dans la coquille : une caissière arabophone hors
      ligne ne doit pas retrouver son écran en français au premier creux réseau. */
-  '/assets/caisse-lang.js?v=229',
+  '/assets/caisse-lang.js?v=230',
   '/assets/venue-store.js?v=7',
   '/assets/discount-policy.js?v=7',
   '/assets/till-policy-settings.js?v=3',

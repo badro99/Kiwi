@@ -1303,7 +1303,7 @@
 
     function openWaitlistModal() {
       wlDraft = { name: '', size: 2, pref: 'peu-importe' };
-      $('#wl-name').value = '';
+      $('#wl-name').value = ''; if ($('#wl-phone')) $('#wl-phone').value = '';
       renderWaitlistChips();
       $('#waitlist-modal').classList.add('is-open');
       setTimeout(() => $('#wl-name').focus(), 60);
@@ -1323,7 +1323,7 @@
     function confirmWaitlistAdd() {
       const name = ($('#wl-name').value || '').trim();
       if (!name) { $('#wl-name').focus(); toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoute un nom')); return; }
-      waitlist.push({ id: ++wlSeq, name, size: wlDraft.size, pref: wlDraft.pref, addedAt: Date.now() });
+      waitlist.push({ id: ++wlSeq, name, size: wlDraft.size, pref: wlDraft.pref, addedAt: Date.now(), phone: String(($('#wl-phone') || {}).value || '').trim().slice(0, 24) });
       $('#waitlist-modal').classList.remove('is-open');
       renderWaitlist(); document.dispatchEvent(new CustomEvent('kiwi-waitlist-change'));
       toast(`${name} ajouté·e à la file`);
@@ -1340,8 +1340,8 @@
     function renderWaitlist(clockOnly) {
       const list = $('#waitlist-list');
       if (!list) return;
-      const tr = (s) => (globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr(s);
-      const wait = (m) => ({ text: m === 0 ? tr("à l'instant") : m + ' ' + tr('min'), tone: m >= 30 ? 'is-long' : m >= 15 ? 'is-warm' : '' });
+      const tr = (s) => (globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr(s);   /* « Prévenir » : wa.me, un 06/07 marocain devient 212… */
+      const waNum = (p) => { let d = String(p || '').replace(/[^\d+]/g, ''); d = d[0] === '+' ? d.slice(1) : d.startsWith('00') ? d.slice(2) : /^0[5-7]\d{8}$/.test(d) ? '212' + d.slice(1) : d; return /^\d{8,15}$/.test(d) ? d : ''; }, wait = (m) => ({ text: m === 0 ? tr("à l'instant") : m + ' ' + tr('min'), tone: m >= 30 ? 'is-long' : m >= 15 ? 'is-warm' : '' });
       if (clockOnly && waitlist.length && list.querySelector('[data-wl-at]')) {
         let longest = 0;
         list.querySelectorAll('[data-wl-at]').forEach((w) => {
@@ -1377,7 +1377,7 @@
           <div class="wl-top"><span class="wl-pos">${i + 1}</span><span class="wl-wait" data-wl-at="${e.addedAt}"><i data-icon="schedule"></i><span>${wait(mins).text}</span></span></div>
           <div class="wl-name">${kdsEsc(e.name)}</div>
           <div class="wl-meta"><span class="wl-size"><b>${e.size}</b> ${tr(e.size > 1 ? 'personnes' : 'personne')}</span><span class="wl-pref"><i data-lucide="${pref.icon}"></i>${tr(pref.label)}</span></div>
-          <div class="wl-acts"><button type="button" class="wl-act seat" data-wl-seat="${e.id}"><i data-icon="table_restaurant"></i>${tr('Attabler')}</button>
+          <div class="wl-acts"><button type="button" class="wl-act seat" data-wl-seat="${e.id}"><i data-icon="table_restaurant"></i>${tr('Attabler')}</button>${waNum(e.phone) ? `<a class="wl-act notify" data-wl-notify="${e.id}" href="https://wa.me/${waNum(e.phone)}?text=${encodeURIComponent(tr('Bonjour {x}, votre table est prête. Nous vous attendons à l’accueil.').replace('{x}', e.name))}" target="_blank" rel="noopener" title="${tr('Prévenir')}" aria-label="${tr('Prévenir')} ${kdsEsc(e.name)}"><i data-icon="chat"></i><span class="wl-act-l">${tr('Prévenir')}</span></a>` : ''}
             <button type="button" class="wl-act remove" data-wl-remove="${e.id}" aria-label="${tr('Retirer')} ${kdsEsc(e.name)}" title="${tr('Retirer')}"><i data-icon="close"></i></button></div>
         </article>`;
       }).join('') + '</div>';

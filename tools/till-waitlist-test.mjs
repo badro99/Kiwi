@@ -75,13 +75,34 @@ ok(clocks.map((c) => c.lastElementChild.textContent).join() === '31 min,16 min,2
 ok(clocks[0].card.cls.has('is-long') && clocks[1].card.cls.has('is-warm') && !clocks[2].card.cls.has('is-warm'), 'and each card\'s tone');
 ok(longest.textContent === '31 min' && longest.parentElement.className.trim() === 'wl-stat is-long', 'and the longest wait on top');
 
+/* 3b · « Prévenir » : un lien WhatsApp quand le groupe a laissé un numéro (zéro coût, wa.me) */
+{
+  const withPhone = [
+    { id: 1, name: 'Famille Alaoui', size: 4, pref: 'terrasse', addedAt: NOW - 20 * MIN, phone: '06 61 23 45 67' },
+    { id: 2, name: 'Yassine', size: 2, pref: 'peu-importe', addedAt: NOW - 5 * MIN },
+    { id: 3, name: 'Sara', size: 2, pref: 'peu-importe', addedAt: NOW, phone: '+33 6 12 34 56 78' },
+  ];
+  const l = htmlList();
+  till(withPhone, l).renderWaitlist();
+  const m = l.html.match(/<a [^>]*data-wl-notify="1"[^>]*href="([^"]+)"/) || l.html.match(/<a [^>]*href="([^"]+)"[^>]*data-wl-notify="1"/);
+  ok(!!m, 'a party with a phone gets a « Prévenir » link');
+  const u = new URL(m[1].replace(/&amp;/g, '&'));
+  ok(u.origin + u.pathname === 'https://wa.me/212661234567', 'a Moroccan 06 number goes to wa.me as 212…');
+  ok(/Famille Alaoui/.test(u.searchParams.get('text')) && /table est prête/.test(u.searchParams.get('text')), 'the message names the party and says the table is ready');
+  ok(!/\u2014/.test(u.searchParams.get('text')), 'no em dash in the message');
+  ok(/data-wl-notify="3"[^>]*href="https:\/\/wa\.me\/33612345678/.test(l.html) || /href="https:\/\/wa\.me\/33612345678[^"]*"[^>]*data-wl-notify="3"/.test(l.html), 'an international number keeps its country code');
+  ok(!/data-wl-notify="2"/.test(l.html), 'no phone, no link');
+  ok(/data-wl-notify="1"[^>]*target="_blank"[^>]*rel="noopener"|target="_blank" rel="noopener"[^>]*data-wl-notify="1"/.test(l.html), 'it opens WhatsApp outside the till');
+}
+
 /* 4 · wiring, styles and words (read as text) */
 const app = read('assets/caisse-app.js');
 ok(/setInterval\(\(\) => \{ if \(mode === 'waitlist'\) renderWaitlist\(true\); \}, 30000\)/.test(app), 'the till\'s 30 s timer is that clock');
+ok(/id="wl-phone"[^>]*type="tel"|type="tel"[^>]*id="wl-phone"/.test(read('kiwi-caisse.html')), 'the form asks for an optional phone');
 ok(/#waitlist-modal #wl-size-chips \{ display: grid; grid-template-columns: repeat\(8/.test(read('assets/caisse-screens.css')), 'the form puts the eight sizes on one row');
 const lang = read('assets/caisse-lang.js');
 const keys = ['Attabler', 'Peu importe', 'Intérieur', 'Nom du client', "à l'instant", 'groupe', 'groupes', 'personne', 'personnes',
-  'attente la plus longue', 'table libre', 'tables libres', 'Ajoutez un groupe dès qu’il arrive sans réservation. La file garde son ordre et son temps d’attente.'];
+  'attente la plus longue', 'table libre', 'tables libres', 'Prévenir', 'Téléphone (facultatif)', 'Bonjour {x}, votre table est prête. Nous vous attendons à l’accueil.', 'Ajoutez un groupe dès qu’il arrive sans réservation. La file garde son ordre et son temps d’attente.'];
 ok(keys.every((k) => lang.includes('DICT.en[' + JSON.stringify(k) + ']') && lang.includes('DICT.ar[' + JSON.stringify(k) + ']')), 'every new word has English and Arabic');
 
 console.log(`\ntill-waitlist: ${passed} passed`);

@@ -37,13 +37,17 @@
   function party(p) {
     if (!p || typeof p !== 'object' || !p.uid) return null;
     var size = Math.round(+p.size || 0);
-    return {
+    var out = {
       uid: String(p.uid).slice(0, 40),
       name: String(p.name || '').slice(0, 60),
       size: size >= 1 && size <= 99 ? size : 1,
       pref: PREFS[p.pref] ? p.pref : 'peu-importe',
       addedAt: +p.addedAt > 0 ? +p.addedAt : Date.now(),
     };
+    /* Le numéro laissé pour « Prévenir » (wa.me) : chiffres, espaces et +, borné. */
+    var phone = String(p.phone || '').replace(/[^\d+ ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+    if (/\d{6}/.test(phone.replace(/\D/g, ''))) out.phone = phone;
+    return out;
   }
   /* Le document tel qu'on le garde : parties encore là, traces récentes,
      rien d'une autre journée. Pur, pour le test. */
@@ -69,7 +73,7 @@
     return normalize({ parties: b.parties.concat(a.parties), gone: gone });
   }
   function empty(d) { return !d || (!(d.parties || []).length && !Object.keys(d.gone || {}).length); }
-  var sig = function (list) { return list.map(function (p) { return p.uid + ':' + p.size + ':' + p.pref + ':' + p.name; }).join('|'); };
+  var sig = function (list) { return list.map(function (p) { return p.uid + ':' + p.size + ':' + p.pref + ':' + p.name + ':' + (p.phone || ''); }).join('|'); };
 
   /* La file de la caisse : déclarée par caisse-app.js (let), donc lue à
      l'exécution et jamais avant qu'elle existe. */
@@ -109,8 +113,8 @@
     L.list.forEach(function (e) { if (e && e.uid) byUid[e.uid] = e; });
     var next = doc.parties.map(function (p) {
       var e = byUid[p.uid];
-      if (e) { e.name = p.name; e.size = p.size; e.pref = p.pref; e.addedAt = p.addedAt; return e; }
-      return { id: 0, uid: p.uid, name: p.name, size: p.size, pref: p.pref, addedAt: p.addedAt };
+      if (e) { e.name = p.name; e.size = p.size; e.pref = p.pref; e.addedAt = p.addedAt; e.phone = p.phone || ''; return e; }
+      return { id: 0, uid: p.uid, name: p.name, size: p.size, pref: p.pref, addedAt: p.addedAt, phone: p.phone || '' };
     });
     next.forEach(function (e) { if (!e.id) e.id = nextId(next); });
     if (sig(next.map(party)) === sig(L.list.map(party).filter(Boolean)) && next.length === L.list.length) return;
