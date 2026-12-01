@@ -2305,7 +2305,7 @@
       'Mettre à jour': ['Update', 'تحديث'],
       'Chercher un produit': ['Find a product', 'ابحث عن منتج'],
       'Quand le code ne passe pas, par nom, rayon ou télécom.': ['When the code will not scan, by name, aisle or top-up.', 'عندما لا يُقرأ الرمز، بالاسم أو الرف أو التعبئة.'],
-      'Coca, lait, recharge inwi…': ['Coca, milk, inwi top-up…', 'كوكا، حليب، تعبئة inwi…'],
+      'Coca, lait, sucre…': ['Coca, milk, sugar…', 'كوكا، حليب، سكر…'],
       'Lecture du code-barres…': ['Reading the barcode…', 'جارٍ قراءة الباركود…'],
       'Présentez l\'article devant la douchette.': ['Hold the item in front of the scanner.', 'قدّم المنتج أمام قارئ الباركود.'],
       'Espèces, rendu calculé': ['Cash, change worked out', 'نقدًا، مع حساب الباقي'],

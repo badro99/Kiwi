@@ -111,7 +111,6 @@
     lessive: art(`<path class="fill" d="M18 18h28v36a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4z"/><path d="M18 18h28v36a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4z"/><path d="M30 18v-6h10v6"/><circle class="fill soft" cx="31" cy="38" r="9"/><circle cx="31" cy="38" r="9"/><path class="thin" d="M31 29v18M22 38h18"/>`),
     eaujavel: art(`<path d="M27 8h10v6H27z"/><path class="fill" d="M24 14h16v40a3 3 0 0 1-3 3H27a3 3 0 0 1-3-3z"/><path d="M24 14h16v40a3 3 0 0 1-3 3H27a3 3 0 0 1-3-3z"/><path class="fill soft" d="M27 28h10v16H27z"/><path d="M27 28h10v16H27z"/><path class="thin" d="M30 34h4"/>`),
     sachet: art(`<path class="fill" d="M18 16h28l-2 40a3 3 0 0 1-3 3H23a3 3 0 0 1-3-3z"/><path d="M18 16h28l-2 40a3 3 0 0 1-3 3H23a3 3 0 0 1-3-3z"/><path d="M18 16l3-7h22l3 7"/><path class="thin" d="M26 30h12M25 40h14M27 50h10"/>`),
-    recharge: art(`<rect class="fill" x="16" y="10" width="32" height="44" rx="6"/><rect x="16" y="10" width="32" height="44" rx="6"/><rect class="fill soft" x="21" y="17" width="22" height="20" rx="2"/><rect x="21" y="17" width="22" height="20" rx="2"/><path class="thin" d="M25 44h14"/><circle class="thin" cx="32" cy="49" r="2"/>`),
     legume: art(`<path class="fill" d="M32 20c-8 0-15 6-15 18 0 10 7 16 15 16s15-6 15-16c0-12-7-18-15-18z"/><path d="M32 20c-8 0-15 6-15 18 0 10 7 16 15 16s15-6 15-16c0-12-7-18-15-18z"/><path d="M32 20c0-6 3-10 8-12-1 5-3 8-8 12z"/><path class="thin" d="M32 30v22"/>`),
     olives: art(`<ellipse class="fill" cx="24" cy="38" rx="9" ry="12"/><ellipse cx="24" cy="38" rx="9" ry="12"/><ellipse class="fill" cx="40" cy="40" rx="8" ry="11"/><ellipse cx="40" cy="40" rx="8" ry="11"/><path d="M24 26c0-4 2-7 5-9M40 29c1-3 4-5 7-5"/><circle class="thin" cx="24" cy="36" r="2"/>`),
   };
@@ -119,7 +118,7 @@
   /* ───────────────────────── catalogue — le canon du hanout ─────────────────────────
      ~25 produits, prix MAD réels Tanger 2026. unit:'piece' (à l'unité, ex. œuf),
      'weigh' (à la balance, prix/kg), ou par défaut le produit emballé.
-     ean = code-barres mocké (les recharges n'en ont pas — saisie manuelle).
+     ean = code-barres mocké.
      stock = unités en rayon (sert au Stock rapide). reorder = seuil d'alerte. */
   const CATALOG = [
     { id: 'boissons', label: 'Boissons', items: [
@@ -162,14 +161,6 @@
       { id: 'savon',    art: 'savon',    label: 'Savon Tide pain ×3',        price: 14, ean: '6111000600010', stock: 11, reorder: 6 },
       { id: 'javel',    art: 'eaujavel', label: "Eau de Javel 1 L",          price: 7,  ean: '6111000700017', stock: 9,  reorder: 6 },
     ] },
-    { id: 'recharges', label: 'Recharges télécom', items: [
-      { id: 'iam10',  art: 'recharge', label: 'Recharge Maroc Telecom 10', price: 10, telco: 'Maroc Telecom', stock: null },
-      { id: 'iam20',  art: 'recharge', label: 'Recharge Maroc Telecom 20', price: 20, telco: 'Maroc Telecom', stock: null },
-      { id: 'orange20', art: 'recharge', label: 'Recharge Orange 20',      price: 20, telco: 'Orange', stock: null },
-      { id: 'orange50', art: 'recharge', label: 'Recharge Orange 50',      price: 50, telco: 'Orange', stock: null },
-      { id: 'inwi10', art: 'recharge', label: 'Recharge inwi 10',          price: 10, telco: 'inwi', stock: null },
-      { id: 'inwi50', art: 'recharge', label: 'Recharge inwi 50',          price: 50, telco: 'inwi', stock: null },
-    ] },
   ];
   const ITEMS = {};
   const BY_EAN = {};
@@ -183,12 +174,12 @@
      vraie épicerie, « Coca-Cola : bientôt épuisé, 3 en rayon » l'envoyait
      réassortir un produit qu'elle avait peut-être en réserve, et le premier
      encaissement écrivait ces stocks dans sa fiche (autosave). Réel : stock
-     NON SUIVI (null, comme les recharges, déjà traitées ainsi par le module) ;
+     NON SUIVI (null) ;
      la liste de réassort se compose alors à la main depuis tout le catalogue. */
   /* Réel : l'épicerie vend SES produits à SES prix. Sidi Ali à 8 MAD, Coca-Cola à 10, le fromage
-     à 90 le kilo et les recharges Orange sont le décor de la démo : une vraie épicerie
-     encaissait des prix qu'elle n'avait jamais posés, et des recharges télécom qu'elle ne vend
-     pas. Le catalogue réel est l'inventaire du tableau de bord, partagé avec la caisse
+     à 90 le kilo sont le décor de la démo : une vraie épicerie encaissait des prix qu'elle
+     n'avait jamais posés. (Les recharges télécom de la démo sont parties le 1er déc. 2026 :
+     rien ne les reliait à un opérateur.) Le catalogue réel est l'inventaire du tableau de bord, partagé avec la caisse
      (rebuildReal, plus bas). */
   if (pvReal()) { CATALOG.splice(0, CATALOG.length); Object.keys(ITEMS).forEach((id) => delete ITEMS[id]); Object.keys(BY_EAN).forEach((e) => delete BY_EAN[e]); }
   const r2 = (n) => Math.round(n * 100) / 100;
@@ -640,7 +631,7 @@
         const low = typeof it.stock === 'number' && it.stock > 0 && it.stock <= it.reorder;
         const flag = it.noPrice ? '<span class="ep-card-flag">prix à saisir</span>' : isWeigh(it) ? '<span class="ep-card-flag weigh">au poids</span>'
                    : isUnit(it) ? "<span class=\"ep-card-flag unit\">à l'unité</span>"
-                   : it.telco ? `<span class="ep-card-flag">${esc(it.telco)}</span>` : '';
+                   : '';
         const stockChip = typeof it.stock === 'number'
           ? `<span class="ep-card-stock ${out ? 'out' : low ? 'low' : ''}">${out ? '0' : isWeigh(it) ? fmtQtyShort(it.stock) : it.stock}</span>` : '';
         return `<button class="ep-card ${out && !pvReal() ? 'is-out' : ''}" data-ep-item="${it.id}" style="--i:${i++}">
@@ -837,14 +828,13 @@
         : Object.values(ITEMS).filter((it) =>
             it.label.toLowerCase().includes(ql) ||
             it.catLabel.toLowerCase().includes(ql) ||
-            (it.telco && it.telco.toLowerCase().includes(ql)) ||
             (it.ean && it.ean.includes(ql)));
       el.innerHTML = `
         <button class="ep-modal-x" data-ep-close aria-label="Fermer"><i data-icon="close"></i></button>
         <h3 class="modal-title">Chercher un produit</h3>
         <p class="modal-subtle">Quand le code ne passe pas, par nom, rayon ou télécom.</p>
         <div class="ep-search-in"><i data-icon="search"></i>
-          <input id="ep-search-q" placeholder="Coca, lait, recharge inwi…" value="${esc(q || '')}" autocomplete="off" />
+          <input id="ep-search-q" placeholder="Coca, lait, sucre…" value="${esc(q || '')}" autocomplete="off" />
         </div>
         <div class="ep-search-results">
           ${hits.slice(0, 40).map((it) => `
@@ -1130,8 +1120,8 @@
     const low = items.filter((it) => it.stock > 0 && it.stock <= it.reorder);
     const ok = items.filter((it) => it.stock > 0 && !(it.stock <= it.reorder));
     /* Réel : tout le catalogue est « non suivi » ; on le liste pour pouvoir y
-       piocher la liste de réassort (les recharges ne se stockent pas). */
-    const untracked = Object.values(ITEMS).filter((it) => typeof it.stock !== 'number' && !it.telco);
+       piocher la liste de réassort. */
+    const untracked = Object.values(ITEMS).filter((it) => typeof it.stock !== 'number');
     const reassortCount = Object.keys(state.reassort).filter((k) => state.reassort[k] > 0).length;
     panel.innerHTML = `
       <div class="ep-stock">
