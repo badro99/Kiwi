@@ -1154,15 +1154,21 @@ for (const locale of forLocales(['fr', 'ar'])) {
       ? ok(`Tab moves focus to login submit button (${locale.toUpperCase()})`)
       : bad(`Tab landed on ${activeId} instead of login-btn`);
 
-    // Tab forward to manual-mode link
-    await p.keyboard.press('Tab');
-    activeId = await p.evaluate(() => document.activeElement.id);
-    activeId === 'manual-mode'
-      ? ok(`Tab moves focus to manual-mode button (${locale.toUpperCase()})`)
-      : bad(`Tab landed on ${activeId} instead of manual-mode`);
+    // Tab forward to manual-mode link, through the device-access tiles between them
+    // (« Accès équipe », c0842f2df, 30 Nov 2026: kitchen screen or waiter app by code or QR).
+    const tiles = [];
+    for (let i = 0; i < 4; i++) {
+      await p.keyboard.press('Tab');
+      activeId = await p.evaluate(() => document.activeElement.id);
+      if (activeId === 'manual-mode') break;
+      tiles.push(activeId);
+    }
+    activeId === 'manual-mode' && tiles[0] === 'team-access' && tiles.every((id) => id === 'team-access' || id === 'code-access')
+      ? ok(`Tab moves focus through ${tiles.join(', ')} to manual-mode (${locale.toUpperCase()})`)
+      : bad(`Tab landed on ${tiles.concat(activeId).join(' → ')} instead of team-access → manual-mode`);
 
     // Shift+Tab backward sequence verification
-    const backwardSequence = ['login-btn', 'login-forgot', 'password-toggle', 'login-password', 'login-email'];
+    const backwardSequence = [...tiles.slice().reverse(), 'login-btn', 'login-forgot', 'password-toggle', 'login-password', 'login-email'];
     let backwardOk = true;
     for (const expectedId of backwardSequence) {
       await p.keyboard.down('Shift');
@@ -1176,7 +1182,7 @@ for (const locale of forLocales(['fr', 'ar'])) {
       }
     }
     if (backwardOk) {
-      ok(`Shift+Tab moves backward monotonically: manual-mode → login-btn → login-forgot → password-toggle → login-password → login-email (${locale.toUpperCase()})`);
+      ok(`Shift+Tab moves backward monotonically: manual-mode → ${tiles.slice().reverse().join(' → ')} → login-btn → login-forgot → password-toggle → login-password → login-email (${locale.toUpperCase()})`);
     }
 
     // Enter activation on manual-mode button: triggers step transition
