@@ -214,14 +214,23 @@
   /* The button carries both icons in the markup and hides one in CSS, so the
    * icon is right on the first frame. Only the label and the pressed state
    * need JS — a screen reader has no CSS to read. */
+  /* The label follows the page language (<html lang>, set with kiwiLang by i18n.js). */
+  var THEME_LABEL = {
+    fr: ['Passer en mode sombre', 'Passer en mode clair'],
+    en: ['Switch to dark mode', 'Switch to light mode'],
+    ar: ['التبديل إلى الوضع الداكن', 'التبديل إلى الوضع الفاتح'],
+  };
   function syncThemeButtons(dark) {
-    var label = dark ? 'Passer en mode clair' : 'Passer en mode sombre';
+    var lang = String(document.documentElement.lang || '').slice(0, 2);
+    var label = (THEME_LABEL[lang] || THEME_LABEL.fr)[dark ? 1 : 0];
     document.querySelectorAll('[data-action="toggle-theme"]').forEach(function (btn) {
       btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
       btn.setAttribute('aria-label', label);
       btn.setAttribute('title', label);
     });
   }
+
+  window.addEventListener('kiwi:langchange', function () { syncThemeButtons(storedTheme() === 'dark'); });
 
   /* Delegated rather than bound, because the topbar is re-rendered by several
    * surfaces (role switch, fusion mode) and a bound listener would be lost. */
