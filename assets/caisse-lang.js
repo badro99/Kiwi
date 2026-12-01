@@ -2601,7 +2601,7 @@
       'identifiant indisponible': ['ID unavailable', 'المعرّف غير متاح'],
       /* La passation de caisse */
       'Passation de caisse': ['Till handover', 'تسليم الصندوق'],
-      '{x} termine son poste, compte le tiroir.': ['{x} is ending the shift and counts the drawer.', '{x} ينهي المناوبة ويعدّ الدرج.'],
+      '{x} termine son poste, compte le tiroir.': ['{x} is ending the shift and counts the drawer.', '{x}\u200e ينهي المناوبة ويعدّ الدرج.'],
       'Le caissier sortant compte le tiroir.': ['The outgoing cashier counts the drawer.', 'يعدّ الصندوقي المسلّم الدرج.'],
       'Poste ouvert à': ['Shift opened at', 'فُتحت المناوبة على'],
       'Durée du poste': ['Shift length', 'مدة المناوبة'],

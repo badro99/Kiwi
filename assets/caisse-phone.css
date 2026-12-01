@@ -55,6 +55,8 @@
      and the tab capsule. While a field outside the bill has focus, both
      bars leave; caisse-phone.js scrolls the field into view. */
   html[data-k-tabs] body:not(.ticket-open):has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):focus) :is(#kit-tabbar, .rightpanel) { visibility: hidden; }
+  /* No desktop resize grip on a phone's note field: a finger cannot drag it. */
+  html body textarea { resize: none; }
 
   /* ── Restaurant menu: the categories are one swipeable line ─────────── */
   html[data-k-till] :is(#cat-pills, #subcat-pills) {

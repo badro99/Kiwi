@@ -714,6 +714,8 @@
     }
   };
   const EMPLOYEE_PATTERNS = [
+    [/^(\d+) tables? ce soir · bon service$/, '$1 tables tonight · have a good shift', '$1 طاولات هذا المساء · نتمنى لك وردية موفقة'],
+    [/^En cours · (\d+) mn$/, 'In progress · $1 min', 'قيد الخدمة · $1 د'],
     [/^Table (.+?) · réglée ✓$/, 'Table $1 · paid ✓', 'الطاولة $1 · مدفوعة ✓'],
     [/^Table (.+?) déjà réglée$/, 'Table $1 already paid', 'الطاولة $1 مدفوعة مسبقاً'],
     [/^Table (.+?) · rien de nouveau à envoyer$/, 'Table $1 · nothing new to send', 'الطاولة $1 · لا جديد للإرسال'],

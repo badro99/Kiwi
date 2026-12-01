@@ -280,8 +280,8 @@
     "sha": "d3fc31743315dbe6"
   },
   "assets/caisse-lang.js": {
-    "v": "214",
-    "sha": "73ba52bc44f008fd"
+    "v": "215",
+    "sha": "4fe40051d5b2fb42"
   },
   "assets/caisse-link.js": {
     "v": "25",
@@ -316,12 +316,12 @@
     "sha": "2b16f407897e2e9e"
   },
   "assets/caisse-phone.css": {
-    "v": "16",
-    "sha": "624c75cf2623294b"
+    "v": "17",
+    "sha": "89bc16cb7072bd9b"
   },
   "assets/caisse-phone.js": {
-    "v": "6",
-    "sha": "f65d8214a7b30b3b"
+    "v": "7",
+    "sha": "212e8ad50eeb7dd9"
   },
   "assets/caisse-print-recovery.js": {
     "v": "11",
@@ -2700,12 +2700,12 @@
     "sha": "557630f38b3e26c5"
   },
   "assets/serveur-lang.js": {
-    "v": "20",
-    "sha": "c7aa077c43dafa92"
+    "v": "21",
+    "sha": "0ae2583d33c07596"
   },
   "assets/serveur-shell.css": {
-    "v": "12",
-    "sha": "912e7ccd5bd7d056"
+    "v": "13",
+    "sha": "bca109038816a52e"
   },
   "assets/serveur/payment-support.js": {
     "v": "13",

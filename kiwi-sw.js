@@ -218,7 +218,7 @@ var SHELL = [
      dans la coquille · en silence, puisque install() avale l'échec. Et c'est
      bien /kiwi-serveur que l'application ouvre partout ailleurs. */
   '/kiwi-serveur',
-  '/assets/serveur-shell.css?v=12',
+  '/assets/serveur-shell.css?v=13',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
   '/assets/serveur/payment-support.js?v=13',
   '/assets/serveur/service.js?v=63',
@@ -482,7 +482,7 @@ var SHELL = [
   '/assets/device-access.js?v=1',
   '/assets/operator-access.js?v=2',
   '/assets/auth-guard.js?v=2',
-  '/assets/serveur-lang.js?v=20',
+  '/assets/serveur-lang.js?v=21',
   '/assets/idle-lock.js?v=2',
   '/assets/caisse-hardware.js?v=16',
   '/assets/live-socket.js?v=5',
@@ -505,7 +505,7 @@ var SHELL = [
   '/assets/boutique-promos-dashboard.js?v=39',
   /* La langue du comptoir. Dans la coquille : une caissière arabophone hors
      ligne ne doit pas retrouver son écran en français au premier creux réseau. */
-  '/assets/caisse-lang.js?v=214',
+  '/assets/caisse-lang.js?v=215',
   '/assets/venue-store.js?v=7',
   '/assets/discount-policy.js?v=7',
   '/assets/till-policy-settings.js?v=3',
@@ -618,8 +618,8 @@ var SHELL = [
   '/assets/pos-maison-2027.css?v=17',
   '/assets/caisse-more-2027.css?v=4',
   '/assets/caisse-options-2027.css?v=1',
-  '/assets/caisse-phone.css?v=16',
-  '/assets/caisse-phone.js?v=6',
+  '/assets/caisse-phone.css?v=17',
+  '/assets/caisse-phone.js?v=7',
   '/assets/pos-maison/kit-2027.js?v=18',
   '/assets/kit/strings/kit.fr.js?v=2',
   '/assets/kit/strings/kit.en.js?v=2',

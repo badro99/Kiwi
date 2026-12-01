@@ -114,7 +114,13 @@
     if (!pay || !method) return;
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
-        if (pay.scrollHeight > pay.clientHeight + 4) pay.scrollTo({ top: pay.scrollHeight, behavior: 'smooth' });
+        if (pay.scrollHeight <= pay.clientHeight + 4) return;
+        /* …but never past « Reçu » : sideways (390 high) the foot pushed the
+           amount, the methods and the change chips off the top (audit 5). */
+        var disp = pay.shadowRoot && pay.shadowRoot.querySelector('.cash .disp');
+        var top = pay.scrollHeight;
+        if (disp) top = Math.min(top, pay.scrollTop + disp.getBoundingClientRect().top - pay.getBoundingClientRect().top - 8);
+        if (top > pay.scrollTop) pay.scrollTo({ top: top, behavior: 'smooth' });
       });
     });
   }, true);

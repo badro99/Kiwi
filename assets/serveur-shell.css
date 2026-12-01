@@ -593,7 +593,7 @@ html[lang="ar"] { --sans: "IBM Plex Sans Arabic", "Inter Tight", "Cairo", sans-s
     .pin-keypad {
       display: grid;
       grid-template-columns: repeat(3, 72px);
-      gap: 14px;
+      gap: 14px; direction: ltr; /* 1 2 3 de gauche à droite, même en arabe */
       width: auto;
     }
     .pin-key {
@@ -810,7 +810,7 @@ html[lang="ar"] { --sans: "IBM Plex Sans Arabic", "Inter Tight", "Cairo", sans-s
       font-size: 13px;
       color: var(--ink-3);
       letter-spacing: 0.01em;
-      padding: 6px 12px;
+      padding: 6px 12px; min-height: 44px;
       margin-top: 2px;
       cursor: pointer;
       transition: color 180ms ease;

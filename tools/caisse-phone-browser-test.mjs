@@ -326,6 +326,15 @@ await S.run('a phone held sideways: the till opens, the bill is a column', async
   assert.ok(open.width <= 400 && open.left > 400 && open.top < 2, `the bill is an upright-phone column at the end (${Math.round(open.left)} + ${Math.round(open.width)})`);
   assert.ok(open.pay > 250, `Encaisser keeps its width (${Math.round(open.pay)})`);
   assert.ok(open.padEnd >= open.width - 1, 'the menu steps aside for the open bill');
+
+  t.step('cash payment sideways keeps « Reçu » in view (audit 5: it scrolled off the top)');
+  await (await page.evaluateHandle(() => document.querySelector('k-bill').shadowRoot.querySelector('#pri'))).asElement().tap();
+  await wait(900);
+  const cash = await page.waitForFunction(() => { const k = [...document.querySelectorAll('k-pay')].find((x) => x.getBoundingClientRect().width); return k && k.shadowRoot.querySelector('.mt[data-method="cash"]'); }, { timeout: 5000 });
+  await cash.asElement().tap();
+  await wait(1200);
+  const rc = await page.evaluate(() => { const k = [...document.querySelectorAll('k-pay')].find((x) => x.getBoundingClientRect().width); const d = k.shadowRoot.querySelector('.cash .disp'); return { disp: d.getBoundingClientRect().top, pay: k.getBoundingClientRect().top }; });
+  assert.ok(rc.disp >= rc.pay - 1, `« Reçu » stays at or below the payment's top edge (${Math.round(rc.disp)} vs ${Math.round(rc.pay)})`);
 });
 
 await S.run('the boutique sideways: the picker’s Add in reach, the ticket a column', async (t) => {
