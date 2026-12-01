@@ -1111,6 +1111,10 @@
     "v": "16",
     "sha": "45e58f2003965abb"
   },
+  "assets/kds-reminder.js": {
+    "v": "1",
+    "sha": "e25ac3003b505914"
+  },
   "assets/kit/access-reset.js": {
     "v": "1",
     "sha": "52af274db2ec907a"

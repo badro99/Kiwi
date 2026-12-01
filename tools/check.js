@@ -1950,7 +1950,7 @@ section('Whole-project regressions');
     'entitlement-held-gesture-test.mjs',
     'entitlement-panel-language-test.mjs',
     'discount-policy-test.mjs', 'return-window-till-test.mjs', 'r20-retail-till-test.mjs', 'returns-keyset-pagination-test.mjs', 'money-format-lang-test.mjs', 'retail-balances-status-test.mjs', 'ret-window-test.mjs', 'return-day-inflight-test.mjs', 'return-window-server-test.mjs', 'policy-editors-test.mjs', 'pressing-b2b-rate-test.mjs', 'spa-cure-grandfather-test.mjs',
-    'discount-policy-api-test.mjs', 'counter-policy-store-test.mjs', 'mall-restaurant-test.mjs', 'course-menu-test.mjs', 'course-menu-tablet-test.mjs', 'course-menu-serveur-test.mjs', 'course-menu-dashboard-test.mjs', 'dish-note-test.mjs',
+    'discount-policy-api-test.mjs', 'counter-policy-store-test.mjs', 'mall-restaurant-test.mjs', 'course-menu-test.mjs', 'course-menu-tablet-test.mjs', 'kds-reminder-test.mjs', 'course-menu-serveur-test.mjs', 'course-menu-dashboard-test.mjs', 'dish-note-test.mjs',
     'discount-policy-browser-test.mjs',
     'discount-policy-cloud-test.mjs',
     'sale-server-truth-test.mjs',
@@ -3080,8 +3080,8 @@ section('Le tableau de bord livré, au téléphone');
     ['epicerie-phone-browser-test.mjs', 'epicerie-phone-browser-test'],
     /* Librairie, traiteur, fleuriste, gym à 390 de large : leur ticket (panier, devis, bouquet, panier) devient la feuille du bas. */
     ['trade-tickets-phone-browser-test.mjs', 'trade-tickets-phone-browser-test'],
-    /* L'écran cuisine livré, de 1920 à 390 de large : chaque bon garde son bouton entier (≥ 52 px), même dans une colonne courte. */
-    ['kds-cards-browser-test.mjs', 'kds-cards-browser-test'],
+    /* L'écran cuisine livré, de 1920 à 390 de large : chaque bon garde son bouton entier (≥ 52 px), même dans une colonne courte. Un bon pas pris resonne toutes les 30 s. */
+    ['kds-cards-browser-test.mjs', 'kds-cards-browser-test'], ['kds-reminder-browser-test.mjs', 'kds-reminder-browser-test'],
   ];
   runKitGates(gates);
 }
