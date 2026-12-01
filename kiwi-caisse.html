@@ -116,7 +116,7 @@
   <script src="assets/escpos.js?v=31" defer></script>
   <script src="assets/printer/transports.js?v=20" defer></script>
   <script src="assets/printer-bridge.js?v=112" defer></script>
-  <script src="assets/caisse-hardware.js?v=16" defer></script>
+  <script src="assets/caisse-hardware.js?v=17" defer></script>
   <!-- Canal de poussée facultatif : quand le concentrateur temps réel est
        déployé, la caisse relit l'état des tables à l'instant où un serveur le
        change, au lieu d'attendre son prochain tour. Absent → sondage d'origine. -->
@@ -237,7 +237,7 @@
        each (assets/pos-<id>.{js,css}, assets/pressing-caisse.{js,css} pour le
        pressing). Tap the pin-foot note for the code legend.
        Any unlisted code still opens the restaurant caisse below. -->
-  <script src="assets/pos-dispatch.js?v=647" defer></script>
+  <script src="assets/pos-dispatch.js?v=649" defer></script>
   <link rel="stylesheet" href="assets/caisse-dna.css?v=10" />
   <link rel="stylesheet" href="assets/print-paper.css?v=1" />
   <script src="assets/caisse-dna.js?v=3" defer></script>
@@ -345,7 +345,7 @@
   <script src="assets/delivery-collect.js?v=4" defer></script>
   <!-- The staff-role catalogue · says which roles may open the register. Loaded
        before the pad that asks the question. Missing ⇒ every valid code opens. -->
-  <script src="assets/staff-roles.js?v=4" defer></script>
+  <script src="assets/staff-roles.js?v=6" defer></script>
   <!-- Ce qui appartient à un commerçant, et part quand cet appareil en change.
        AVANT caisse-pairing.js : c'est l'appairage qui déclenche la purge, et une
        serrure chargée après la porte ne ferme rien. -->
@@ -2004,7 +2004,7 @@
 
   <!-- Caisse declarations: parser-ordered classic scripts, before shared state. -->
   <link rel="preload" as="script" href="assets/caisse-strings.js?v=6" data-caisse-script><link rel="preload" as="script" href="assets/wallet-till.js?v=5" data-caisse-script><link rel="preload" as="script" href="assets/caisse/dish-words.js?v=1" data-caisse-script><link rel="preload" as="script" href="assets/caisse/table-settlement.js?v=3" data-caisse-script><link rel="preload" as="script" href="assets/staff-perms-till.js?v=16" data-caisse-script><link rel="preload" as="script" href="assets/owner-approval.js?v=1" data-caisse-script>
-  <link rel="preload" as="script" href="assets/caisse-accounting.js?v=64" data-caisse-script>
+  <link rel="preload" as="script" href="assets/caisse-accounting.js?v=66" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse-floor.js?v=34" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse-kitchen.js?v=60" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse/catalogue.js?v=40" data-caisse-script>

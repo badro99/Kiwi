@@ -168,6 +168,8 @@
 
   window.KiwiHardware = {
     capabilities: { serial: hasSerial, usb: hasUSB, bluetooth: hasBT },
+    /* Une imprimante est-elle prête (connectée, configurée, ou repli navigateur choisi) ? Le ticket automatique s'en sert pour ne pas ouvrir la boîte d'impression système. */
+    printerReady: function () { try { var K = window.KiwiPrinter; return !!K && (!!(K.isConnected ? K.isConnected() : K.isConfigured && K.isConfigured()) || !!((K.getConfig && K.getConfig()) || {}).browserFallback); } catch (_) { return false; } },
     // Print a receipt. REAL path: when a thermal printer is paired (KiwiPrinter +
     // the Kiwi Printer Bridge), the receipt is encoded to ESC/POS and printed for
     // real. A real till never converts a failed physical print into a successful

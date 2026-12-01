@@ -1,8 +1,8 @@
-import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=326';
+import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=328';
 import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=1';
-import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=239';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=239';
-import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=70';
+import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=241';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=241';
+import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=72';
 import { paidCents } from '../pos-boutique/paid-share.js?v=2';
 import '../money-cents.js?v=7';
 import { mzDeliveryCard } from './delivery.js?v=29';
@@ -897,7 +897,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       try {
         if (opts.sale) { opts.sale.rc = K.snapshot(doc); persistDay(); }
       } catch (_) {}
-      const KPr = window.KiwiPrinter; let ready = !(printOpts && printOpts.auto); try { ready = ready || (!!KPr && ((KPr.isConnected ? KPr.isConnected() : KPr.isConfigured && KPr.isConfigured()) || !!((KPr.getConfig && KPr.getConfig()) || {}).browserFallback)); } catch (_) {} if (!ready) { toast('Ticket non imprimé · aucune imprimante'); return; }   // reçu automatique sans imprimante : pas de boîte système (audit téléphone, 1er déc.)
+      const KPr = window.KiwiPrinter; let ready = !(printOpts && printOpts.auto); try { ready = ready || (!!KPr && ((KPr.isConnected ? KPr.isConnected() : KPr.isConfigured && KPr.isConfigured()) || !!((KPr.getConfig && KPr.getConfig()) || {}).browserFallback)); } catch (_) {} if (!ready) { toast('Ticket non imprimé · aucune imprimante', 4000, 'warn'); return; }   // reçu automatique sans imprimante : pas de boîte système (audit téléphone, 1er déc.)
       const queue = window.KiwiKitchenPrint;
       if (opts.sale && queue && typeof queue.enqueueReceipt === 'function') {
         try {

@@ -1,7 +1,7 @@
-import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=377';
-import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=294';
-import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=377';
-import { intake, invUnseen, renderInventaire } from './pos-boutique/inventory.js?v=377';
+import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=379';
+import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=296';
+import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=379';
+import { intake, invUnseen, renderInventaire } from './pos-boutique/inventory.js?v=379';
 import { ticketOwner } from './pos-boutique/ticket-owner.js?v=10'; import { isOddPid, oddInject, mountOddBox } from './pos-boutique/odd-box.js?v=5';
 import { tillNow, tillDate } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3'; import { undoCancelledReturns } from './pos-boutique/avoir-undo.js?v=1';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=7';
@@ -258,7 +258,7 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
     const me = window.KiwiStaff;
     if (!me || !me.name) return;
     STAFF.caissiere.name = me.name;
-    STAFF.caissiere.role = me.role || '';
+    STAFF.caissiere.role = me.role || ''; STAFF.caissiere.id = me.id ? String(me.id) : '';   // l'acteur des événements de tiroir (/api/cash-sessions refuse un nom avec espace)
   }
 
   /* A REAL boutique starts with an empty client book (its own clientes are read
@@ -2165,7 +2165,7 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
   function bqActorId() {
     const s = (STAFF && STAFF.caissiere) || {};
     /* Jamais un code : un code de caisse est un secret, pas une identité. */
-    return String(s.id || s.name || 'caisse');
+    return String((window.KiwiStaff && window.KiwiStaff.id) || s.id || s.name || 'caisse').replace(/[^A-Za-z0-9._:-]/g, '').slice(0, 96) || 'caisse';   // même forme que cashActorId (caisse-accounting/cash-identity.js)
   }
   function bqCashEvent(eventType, extra) {
     if (IS_DEMO) return false;
@@ -2522,7 +2522,7 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
     document.dispatchEvent(new CustomEvent('kiwi:till-opening', { detail: { slug: merchantSlug() } }));   /* ce que la dernière clôture a laissé à vérifier */
     const pv = pvPaired() || {};
     const who = ((STAFF.caissiere && STAFF.caissiere.name) || '').trim().split(/\s+/)[0] || 'Caissier';
-    const role = (STAFF.caissiere && STAFF.caissiere.role) || 'Caissier';
+    const role = ((r) => ({ cashier: 'Caissier', manager: 'Manager', staff: 'Équipe', owner: 'Propriétaire', admin: 'Manager' })[r] || r)((STAFF.caissiere && STAFF.caissiere.role) || 'Caissier');   // une clé serveur (cashier, manager, staff) s'affiche en clair
     const DDAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
     const DMONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
     const el = document.createElement('div');
