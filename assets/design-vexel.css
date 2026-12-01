@@ -4835,9 +4835,11 @@ body.design-vexel[data-vexel-mode="light"] :is(.vexel-rail-card, .vexel-goals-ca
 }
 
 @media (max-width: 1100px) {
-  body.design-vexel[data-vexel-mode] .vexel-kpi-section > [data-kpi-band] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  /* auto-fit above is !important: without it here a fifth tile sat alone at 768 (audit 17). Phone 2 columns, tablet 3. */
+  body.design-vexel[data-vexel-mode] .vexel-kpi-section > [data-kpi-band] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 600px) and (max-width: 1100px) { body.design-vexel[data-vexel-mode] .vexel-kpi-section > [data-kpi-band] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+@media (max-width: 1100px) {
 
   body.design-vexel[data-vexel-mode] .vexel-revenue-row {
     display: flex !important;

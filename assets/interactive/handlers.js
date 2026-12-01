@@ -1476,21 +1476,21 @@
     'new-sale': () => {
       let amount = '';
       const m = modal({
-        tag: 'NOUVELLE VENTE',
-        title: 'Encaisser un montant',
-        desc: 'Saisissez le montant et choisissez le mode d\'encaissement.',
+        tag: tr({fr:'NOUVELLE VENTE', en:'NEW SALE', ar:'بيع جديد'}),
+        title: tr({fr:'Encaisser un montant', en:'Take an amount', ar:'تحصيل مبلغ'}),
+        desc: tr({fr:'Saisissez le montant et choisissez le mode d\'encaissement.', en:'Type the amount and choose how to take payment.', ar:'أدخل المبلغ واختر طريقة التحصيل.'}),
         width: 440,
         body: `
           <div style="text-align:center; padding:20px 0 28px;">
-            <div style="font-size:14px; color:var(--n-500); margin-bottom:6px;">MONTANT</div>
-            <div style="font-size:64px; font-weight:600; letter-spacing:-0.045em; font-feature-settings:'tnum' 1; line-height:1;" data-amt>0<span style="font-size:22px; color: var(--n-500); margin-left:6px;">MAD</span></div>
+            <div style="font-size:14px; color:var(--n-500); margin-bottom:6px;">${tr({fr:'MONTANT', en:'AMOUNT', ar:'المبلغ'})}</div>
+            <div style="font-size:64px; font-weight:600; letter-spacing:-0.045em; font-feature-settings:'tnum' 1; line-height:1;" dir="ltr" data-amt>0<span style="font-size:22px; color: var(--n-500); margin-inline-start:6px; letter-spacing:0;">MAD</span></div>
           </div>
-          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
+          <div dir="ltr" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
             ${[1,2,3,4,5,6,7,8,9,',',0,'⌫'].map(n => `<button class="kb ghost" style="padding:18px; font-size:19px; font-weight:500; justify-content:center;" data-key="${n}">${n}</button>`).join('')}
           </div>
           <div style="margin-top:18px; display:flex; flex-direction:column; gap:8px;">
-            <button data-activation=money class="kb atlas" style="padding:14px; justify-content:center; font-size:15px;" data-method="card">Encaisser par carte · Tap ou dip</button>
-            <button class="kb ghost" style="padding:14px; justify-content:center; font-size:15px;" data-method="qr">Afficher QR Kiwi Wallet</button>
+            <button data-activation=money class="kb atlas" style="padding:14px; justify-content:center; font-size:15px;" data-method="card">${tr({fr:'Encaisser par carte · Tap ou dip', en:'Take card payment · tap or insert', ar:'الدفع بالبطاقة · لمس أو إدخال'})}</button>
+            <button class="kb ghost" style="padding:14px; justify-content:center; font-size:15px;" data-method="qr">${tr({fr:'Afficher QR Kiwi Wallet', en:'Show Kiwi Wallet QR', ar:'رمز QR · Kiwi Wallet'})}</button>
           </div>
         `
       });
@@ -1501,7 +1501,7 @@
           if (v === '⌫') amount = amount.slice(0, -1);
           else if (v === ',' && !amount.includes(',')) amount += ',';
           else if (v !== ',') amount += v;
-          m.el.querySelector('[data-amt]').innerHTML = `${amount || '0'}<span style="font-size:22px; color: var(--n-500); margin-left:6px;">MAD</span>`;
+          m.el.querySelector('[data-amt]').innerHTML = `${amount || '0'}<span style="font-size:22px; color: var(--n-500); margin-inline-start:6px; letter-spacing:0;">MAD</span>`;
         }
         const met = e.target.closest('[data-method]');
         if (met) {

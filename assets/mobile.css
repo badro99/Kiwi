@@ -123,6 +123,9 @@
     background: transparent;
     pointer-events: none;
   }
+  /* The page footer (status line, ICE, « Centre d'aide ») ended under the
+     capsule at full scroll, its link untappable (audit 17, 1 Dec 2026). */
+  .status-bar { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   .kw-capsule {
     pointer-events: auto;
     position: relative;
@@ -509,4 +512,28 @@
 @media (max-width: 340px) {
   .kpi-band { grid-template-columns: 1fr; }
   .fa-stats { grid-template-columns: 1fr !important; }
+}
+
+/* Équipe on a phone browser: the roster was a 720 px table scrolled sideways,
+   the profile buttons 30 px wide at x 650+, and the full-row button that opens
+   a profile measured 0 × 0 (audit 17, 1 Dec 2026). The iPhone app already lays
+   it out as a list (app/src/native-runtime.css): the same list here. */
+@media (max-width: 600px) {
+  html body:not(#kno) .eq-table-wrap { overflow: visible; min-width: 0; }
+  html body:not(#kno) .eq-table { display: block; width: 100%; min-width: 0; border-collapse: separate; }
+  html body:not(#kno) .eq-table thead { display: none; }
+  html body:not(#kno) .eq-table tbody { display: block; }
+  html body:not(#kno) .eq-table tr { position: relative; display: block; padding: 14px 12px; border-bottom: 1px solid var(--n-200); min-width: 0; background: transparent; }
+  html body:not(#kno) .eq-table td { display: none; }
+  html body:not(#kno) .eq-table td:first-child { display: block; padding: 0; border: 0; min-width: 0; }
+  html body:not(#kno) .eq-member { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: start; min-width: 0; }
+  html body:not(#kno) .eq-member > div { min-width: 0; }
+  html body:not(#kno) .eq-member .eq-av { width: 44px; height: 44px; }
+  html body:not(#kno) .eq-member-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+  html body:not(#kno) .eq-member-role { display: none; }
+  html body:not(#kno) .eq-member-phone-role { display: block; margin-top: 2px; color: var(--n-600); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html body:not(#kno) .eq-member-phone-meta { display: flex; align-items: center; gap: 8px; margin-top: 9px; min-width: 0; font-size: 12px; }
+  html body:not(#kno) .eq-member-phone-meta .eq-venue-badge { max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html body:not(#kno) .eq-member-phone-status { white-space: nowrap; font-weight: 600; }
+  html body:not(#kno) .eq-member-open { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-height: 60px; opacity: 0; cursor: pointer; }
 }

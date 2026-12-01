@@ -278,7 +278,7 @@ handlers['nav-transactions'] = () => {
       <div class="p-hero">
         <div class="l">${live ? T.heroLive : T.heroVolume + RANGE_LABEL[activeRange].toUpperCase()}</div>
         <div class="big">${fmt0(Math.abs(heroSum))} <span style="font-size:18px; opacity:0.7;">${CUR}</span></div>
-        <div class="sub">${heroTotal} ${heroTotal > 1 ? T.orders : T.order} · ${T.avgBasket} ${heroAvg} MAD${live ? '' : ' · ' + T.consolidated}</div>
+        <div class="sub">${heroTotal} ${heroTotal > 1 ? T.orders : T.order} · ${T.avgBasket} ${heroAvg} ${CUR}${live ? '' : ' · ' + T.consolidated}</div>
       </div>
 
       <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; align-items:center;">
@@ -329,7 +329,7 @@ handlers['nav-transactions'] = () => {
 
     /* Live subtitle */
     const subEl = dr.el.querySelector('.genpage-head p, .kiwi-drawer-head p');
-    if (subEl) subEl.textContent = `${heroTotal} ${heroTotal > 1 ? T.orders : T.order} · ${fmt0(Math.abs(heroSum))} MAD · ${RANGE_LABEL[activeRange]}`;
+    if (subEl) subEl.textContent = `${heroTotal} ${heroTotal > 1 ? T.orders : T.order} · ${fmt0(Math.abs(heroSum))} ${CUR} · ${RANGE_LABEL[activeRange]}`;
     kitPublish({ live, heroSum, heroTotal, heroAvg, total, sumAmt, display, hidden });
   }
 
@@ -372,9 +372,9 @@ handlers['nav-transactions'] = () => {
     })[lang] || {};
     const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const sheet=modal({title:sale.ref,tag:L.demo,body:`
-      <div class="tx-detail-hero"><div class="amt">${fmt2(sale.amount)} MAD</div></div>
-      <dl class="tx-detail-grid"><dt>${L.payment}</dt><dd>${esc(row.n)}</dd><dt>${L.time}</dt><dd>${esc(new Date(sale.ts).toLocaleString(lang==='en'?'en-GB':lang==='ar'?'ar-MA':'fr-FR',{timeZone:(globalThis.KiwiZoneLaw?.effectiveZone(window.KiwiDayReport?.timezone?.(), sale.ts) || window.KiwiDayReport?.timezone?.())}))}</dd><dt>${L.table}</dt><dd>${esc(sale.table)}</dd><dt>${L.staff}</dt><dd>${esc(sale.staff)}</dd></dl>
-      <h4>${L.items}</h4>${sale.lines.map(line=>`<p>${line.qty} × ${esc(line.name)} <b>${fmt2(line.total)} MAD</b></p>`).join('')}
+      <div class="tx-detail-hero"><div class="amt">${fmt2(sale.amount)} ${CUR}</div></div>
+      <dl class="tx-detail-grid"><dt>${L.payment}</dt><dd dir="auto">${esc(row.n)}</dd><dt>${L.time}</dt><dd dir="auto">${esc(new Date(sale.ts).toLocaleString(lang==='en'?'en-GB':lang==='ar'?'ar-MA':'fr-FR',{timeZone:(globalThis.KiwiZoneLaw?.effectiveZone(window.KiwiDayReport?.timezone?.(), sale.ts) || window.KiwiDayReport?.timezone?.())}))}</dd><dt>${L.table}</dt><dd dir="auto">${esc(sale.table)}</dd><dt>${L.staff}</dt><dd dir="auto">${esc(sale.staff)}</dd></dl>
+      <h4>${L.items}</h4>${sale.lines.map(line=>`<p>${line.qty} × ${esc(line.name)} <b>${fmt2(line.total)} ${CUR}</b></p>`).join('')}
       <p role="status" data-tx-detail-status></p>`,foot:`<button data-activation=money type="button" class="kb ghost" data-tx-refund>${L.refund}</button><button data-activation=write type="button" class="kb atlas" data-tx-print>${L.print}</button>`});
     sheet.el.classList.add('kiwi-native-order-sheet');
     const status=sheet.el.querySelector('[data-tx-detail-status]');

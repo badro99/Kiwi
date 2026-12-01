@@ -19,8 +19,8 @@
     return;
   }
   const scripts = [
-    'assets/pages-pro-office.js?v=38',
-    'assets/pages-pro.js?v=2267',
+    'assets/pages-pro-office.js?v=39',
+    'assets/pages-pro.js?v=2268',
     'assets/pages-pro-boutique.js?v=79',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',
@@ -51,9 +51,9 @@
     'assets/day-report-conflicts.js?v=2',
     'assets/day-report-dash.js?v=59',
     'assets/day-report-refused.js?v=2',
-    'assets/stock/strings.js?v=28',
+    'assets/stock/strings.js?v=30',
     'assets/stock/state.js?v=13',
-    'assets/stock.js?v=163',
+    'assets/stock.js?v=165',
     'assets/catalog-workspace.js?v=8',
     'assets/planning-core.js?v=15',
     'assets/team/catalog.js?v=2',
@@ -81,7 +81,7 @@
     'assets/data-export.js?v=1',
     'assets/booking-share.js?v=4',
     'assets/design-2026.js?v=2',
-    'assets/design-vexel-layout.js?v=2106',
+    'assets/design-vexel-layout.js?v=2107',
     'assets/kpi-picker.js?v=3',
     'assets/liquid-glass.js?v=1',
     'assets/hotel-language.js?v=22',

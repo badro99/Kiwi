@@ -1009,8 +1009,10 @@
     var fillTarget = document.querySelector('[data-vexel-goal-fill]');
     var restTarget = document.querySelector('[data-vexel-goal-rest]');
     /* « 1 350,00 » au-dessus d'une bande qui écrit « 1 350 » : les centimes ronds tombent (30 nov. 2026). */
-    var amountText = amountSource ? amountSource.textContent.replace(/MAD/i, '').trim().replace(/[,.]00$/, '') : '·';
+    var amountText = amountSource ? amountSource.textContent.replace(/MAD|درهم/i, '').trim().replace(/[,.]00$/, '') : '·';
     var targetText = goalLabel ? (goalLabel.dataset.goalAmount || goalLabel.textContent.split('·').pop().trim()) : '';
+    /* « 31500 » brut à côté de « 13 148 » groupé (audit 17) : l'objectif saisi prend les milliers de la langue. */
+    if (/^\d{4,}$/.test(targetText) && window.KiwiNumber?.number) targetText = window.KiwiNumber.number(Number(targetText));
     var pctText = goalPct ? goalPct.textContent.trim() : '·';
     /* Aucun objectif saisi : la source pose le drapeau et écrit « à définir »
      * au lieu d'un montant. Sans ce test la carte recopiait « à définir » dans
@@ -1036,7 +1038,7 @@
     }
     if (restTarget) {
       var remaining = goalUnset ? 0 : Math.max(0, numberFrom(targetText) - numberFrom(amountText));
-      if (remaining) setNumericPhrase(restTarget, (window.KiwiNumber?.number(remaining) || String(Math.round(remaining))) + ' MAD', (GOAL_STR[lang()] || GOAL_STR.fr).rest, true);
+      if (remaining) setNumericPhrase(restTarget, (window.KiwiNumber?.number(remaining) || String(Math.round(remaining))) + (lang() === 'ar' ? ' درهم' : ' MAD'), (GOAL_STR[lang()] || GOAL_STR.fr).rest, true);
       else { delete restTarget.dataset.numericPhrase; setText(restTarget, ''); }
     }
 

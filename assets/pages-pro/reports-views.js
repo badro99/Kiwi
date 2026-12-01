@@ -181,7 +181,7 @@
     const ch = ((cur - prev) / prev) * 100;
     if (Math.abs(ch) < 0.5) return `<span class="rp-d flat">=</span>`;
     const good = invert ? ch < 0 : ch > 0;
-    return `<span class="rp-d ${good ? 'up' : 'down'}">${ic(ch > 0 ? 'trending_up' : 'trending_down')}${ch > 0 ? '+' : '−'}${esc(pctTxt(Math.abs(ch)))}</span>`;
+    return `<span class="rp-d ${good ? 'up' : 'down'}">${ic(ch > 0 ? 'trending_up' : 'trending_down')}<bdi dir="ltr">${ch > 0 ? '+' : '−'}${esc(pctTxt(Math.abs(ch)))}</bdi></span>`;
   }
   const share = (p) => `<div class="rp-share"><i style="width:${Math.max(1, Math.min(100, p || 0))}%"></i><em>${esc(pctTxt(p))}</em></div>`;
 
