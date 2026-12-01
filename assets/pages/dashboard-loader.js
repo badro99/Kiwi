@@ -41,6 +41,8 @@
     directory: { dependencies: [], scripts: ['assets/directory-optin.js?v=2'] },
     /* « Dépenses » (interrupteur par commerçant) : un module ES, ouvert au premier clic. */
     expenses: { dependencies: [], scripts: ['assets/expenses/index.js?v=17'], module: true },
+    /* « Marge réelle » (restaurant, café) : la cascade CA → résultat net, au premier clic. */
+    marge: { dependencies: [], scripts: ['assets/marge-reelle.js?v=1'] },
     /* Intégrations → Glovo : le panneau du patron (adresses, carte, fermeture), au premier clic. */
     glovo: { dependencies: [], scripts: ['assets/channel-glovo.js?v=1'] },
     /* Programme de fidélité → « Carte Wallet » : la section se pose dans la fenêtre ouverte. */
@@ -148,6 +150,16 @@
       }, unavailable);
     };
     H['nav-expenses'] = stub;
+  }
+  /* « Marge réelle » : assets/marge-reelle.js remplace ce relais par la page. */
+  if (!H['nav-marge']) {
+    const stub = function () {
+      const self = this, args = arguments;
+      return load('marge').then(() => {
+        if (H['nav-marge'] !== stub) return H['nav-marge'].apply(self, args);
+      }, unavailable);
+    };
+    H['nav-marge'] = stub;
   }
   /* « Ajouter aux dépenses » sur une facture de l'assistant : même chargement. */
   if (!H['expense-from-doc']) {
