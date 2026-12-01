@@ -149,7 +149,7 @@
           panierMoyenPondere:  { value: 132,  unit: 'MAD', delta: 4.2,  label: 'Panier moyen pondéré' },
           margeBrute:          { value: 71.8, unit: '%',   delta: 1.6,  label: 'Marge brute moyenne' },
           tauxSuccesMoyen:     { value: 97.15, unit: '%',  delta: 1.2,  label: 'Taux succès moyen' },
-          ratioCardCash:       { value: '68 / 32', unit: '%', delta: 3, label: 'Ratio card / cash' },
+          ratioCardCash:       { value: '68 / 32', unit: '%', delta: 3, label: 'Ratio carte / espèces' },
           clientsFideles:      { value: 23,   subValue: 90, delta: 18.7, label: 'Clients fidèles' },
         },
         hier: {
@@ -157,7 +157,7 @@
           panierMoyenPondere:  { value: 128,  unit: 'MAD', delta: 1.8,  label: 'Panier moyen pondéré' },
           margeBrute:          { value: 70.4, unit: '%',   delta: 0.5,  label: 'Marge brute moyenne' },
           tauxSuccesMoyen:     { value: 96.80, unit: '%',  delta: 0.8,  label: 'Taux succès moyen' },
-          ratioCardCash:       { value: '67 / 33', unit: '%', delta: 2, label: 'Ratio card / cash' },
+          ratioCardCash:       { value: '67 / 33', unit: '%', delta: 2, label: 'Ratio carte / espèces' },
           clientsFideles:      { value: 19,   subValue: 90, delta: 8.2,  label: 'Clients fidèles' },
         },
         septJours: {
@@ -165,7 +165,7 @@
           panierMoyenPondere:  { value: 135,  unit: 'MAD', delta: 6.1,  label: 'Panier moyen pondéré' },
           margeBrute:          { value: 72.1, unit: '%',   delta: 2.0,  label: 'Marge brute moyenne' },
           tauxSuccesMoyen:     { value: 97.42, unit: '%',  delta: 1.5,  label: 'Taux succès moyen' },
-          ratioCardCash:       { value: '69 / 31', unit: '%', delta: 4, label: 'Ratio card / cash' },
+          ratioCardCash:       { value: '69 / 31', unit: '%', delta: 4, label: 'Ratio carte / espèces' },
           clientsFideles:      { value: 142,  subValue: 312, delta: 22.4, label: 'Clients fidèles' },
         },
         trenteJours: {
@@ -173,7 +173,7 @@
           panierMoyenPondere:  { value: 138,  unit: 'MAD', delta: 8.4,  label: 'Panier moyen pondéré' },
           margeBrute:          { value: 72.6, unit: '%',   delta: 2.8,  label: 'Marge brute moyenne' },
           tauxSuccesMoyen:     { value: 97.80, unit: '%',  delta: 2.1,  label: 'Taux succès moyen' },
-          ratioCardCash:       { value: '70 / 30', unit: '%', delta: 5, label: 'Ratio card / cash' },
+          ratioCardCash:       { value: '70 / 30', unit: '%', delta: 5, label: 'Ratio carte / espèces' },
           clientsFideles:      { value: 312,  subValue: 312, delta: 28.6, label: 'Clients fidèles' },
         },
       },

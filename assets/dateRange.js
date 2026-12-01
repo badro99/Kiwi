@@ -2003,7 +2003,7 @@
                   } },
     success:    { labels: { default: 'Taux succès', spa: 'Taux remplissage' }, i18n: 'dash.kpi.success',
                   desc: 'Paiements aboutis · créneaux remplis', derive: (d) => d.success || null },
-    ratio:      { labels: { default: 'Ratio card / cash' }, i18n: 'dash.kpi.ratio',
+    ratio:      { labels: { default: 'Ratio carte / espèces' }, i18n: 'dash.kpi.ratio',
                   desc: 'Répartition carte vs espèces', derive: (d) => d.ratio || null },
     regulars:   { labels: { default: 'Clients réguliers', boutique: 'Clients fidèles', spa: 'Clients fidèles' }, i18n: 'dash.kpi.regular',
                   desc: 'Clients déjà venus sur la période', derive: (d) => d.regulars || null },

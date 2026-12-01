@@ -8,7 +8,7 @@
   const REGISTRY = Object.freeze({
     workspace: { dependencies: [], scripts: [
       'assets/order-qr.js?v=6',
-      'assets/growth-crm.js?v=7',
+      'assets/growth-crm.js?v=8',
       'assets/ramadan.js?v=3',
       'assets/catalog-import.js?v=27',
       'assets/past-sales.js?v=3',

@@ -168,7 +168,7 @@ var SHELL = [
   // First-use dashboard owners must also open before the first offline visit.
   '/assets/ramadan.js?v=3',
   '/assets/growth-kit.js?v=2',
-  '/assets/growth-crm.js?v=7',
+  '/assets/growth-crm.js?v=8',
   '/assets/channel-health.js?v=12',
   '/assets/channel-link.js?v=202608272341',
   '/assets/channel-glovo.js?v=1',
@@ -280,7 +280,7 @@ var SHELL = [
   '/assets/design-vexel-layout.js?v=2107',
   '/assets/kpi-picker.js?v=3',
   '/assets/pages/dashboard-startup.js?v=467',
-  '/assets/pages/dashboard-loader.js?v=177',
+  '/assets/pages/dashboard-loader.js?v=178',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=14',
   '/assets/hotel/groups.js?v=11',
@@ -336,7 +336,7 @@ var SHELL = [
      entrée pré-cachée sans estampille ne répondrait jamais à la requête de la
      page (donc pas de hors-ligne), tandis qu'une estampille périmée ici
      re-servirait l'ancien fichier. Voir le commentaire dans dashboard.html. */
-  '/assets/venues/data.js?v=9',
+  '/assets/venues/data.js?v=10',
   '/assets/venues/helpers.js?v=12',
   '/assets/venues.js?v=83',
   '/assets/phone.js?v=1',
@@ -382,7 +382,7 @@ var SHELL = [
   '/assets/pressing-products/babouches.png',
   '/assets/demoClock.js?v=5',
   '/assets/sales-history.js?v=20',
-  '/assets/dateRange.js?v=169',
+  '/assets/dateRange.js?v=170',
   '/assets/daterange/renderers.js?v=65',
   '/assets/agent/ui.js?v=25',
   '/assets/mobile-nav.js?v=10',
