@@ -262,11 +262,8 @@ html[data-caisse-theme="dark"] #pos-epicerie .ep-btn.primary:hover { background:
 .ep-card-stock.low { background: var(--ep-warn-bg); color: var(--ep-warn); }
 .ep-card-stock.out { background: var(--ep-due-bg); color: var(--danger-mute); }
 
-/* grocery line-art — same voice as the pressing ART dict */
-.ep-art { fill: none; stroke: var(--forest); stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
-.ep-art .fill { fill: var(--mint-tint); stroke: none; }
-.ep-art .soft { stroke: var(--mint-edge); }
-.ep-art .thin { stroke-width: 1.5; opacity: 0.8; }
+/* vignettes produit : Material Symbols remplis (pos-epicerie.js, ICON) */
+.ep-art { fill: currentColor; stroke: none; color: var(--forest); }
 
 /* ---------- ticket panel ---------- */
 .ep-ticket {

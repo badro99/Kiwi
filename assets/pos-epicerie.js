@@ -81,39 +81,21 @@
     return `<svg viewBox="0 0 ${x} ${h}" preserveAspectRatio="none" style="height:${h}px" fill="currentColor" aria-hidden="true">${bars}</svg>`;
   }
 
-  /* ───────────────────────── grocery line-art ─────────────────────────
-     One visual voice: forest strokes, mint-tint fills, 64×64 grid — exactly
-     the pressing ART dict's voice. These ARE the shelf: recognizable hanout
-     silhouettes (bouteille d'eau, brique de lait, conserve, œuf…). */
-  const art = (inner) => `<svg class="ep-art" viewBox="0 0 64 64" aria-hidden="true">${inner}</svg>`;
-  const ART = {
-    eau: art(`<path d="M26 8h12v5l2 4h-16l2-4z"/><path class="fill" d="M24 17h16v37a4 4 0 0 1-4 4H28a4 4 0 0 1-4-4z"/><path d="M24 17h16v37a4 4 0 0 1-4 4H28a4 4 0 0 1-4-4z"/><path class="thin" d="M24 28h16M24 40h16"/><path class="soft" d="M29 33h6"/>`),
-    soda: art(`<path d="M25 7h14v4H25z"/><path class="fill" d="M24 11h16l-1.5 44a3 3 0 0 1-3 3H28.5a3 3 0 0 1-3-3z"/><path d="M24 11h16l-1.5 44a3 3 0 0 1-3 3H28.5a3 3 0 0 1-3-3z"/><path class="fill soft" d="M25.5 24h13l-.7 18h-11.6z"/><path d="M25.5 24h13M24.8 42h14.4"/>`),
-    lait: art(`<path class="fill" d="M20 22l4-12h16l4 12v32a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z"/><path d="M20 22l4-12h16l4 12v32a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z"/><path d="M20 22h24"/><path class="thin" d="M24 10l8 6 8-6"/><path class="soft" d="M27 33h10v9H27z"/>`),
-    jus: art(`<path class="fill" d="M22 16h20v38a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4z"/><path d="M22 16h20v38a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4z"/><path d="M28 16v-6h8v6"/><circle class="fill soft" cx="32" cy="34" r="7"/><circle cx="32" cy="34" r="7"/><path class="thin" d="M32 27v14M25 34h14"/>`),
-    confiture: art(`<path d="M26 9h12v5H26z"/><path class="fill" d="M23 14h18v40a3 3 0 0 1-3 3H26a3 3 0 0 1-3-3z"/><path d="M23 14h18v40a3 3 0 0 1-3 3H26a3 3 0 0 1-3-3z"/><path d="M23 14h18"/><path class="fill soft" d="M26 30h12v22H26z"/><path d="M26 30h12v22H26z"/><path class="thin" d="M30 24c0 2 4 2 4 0"/>`),
-    conserve: art(`<path class="fill" d="M20 16h24v36a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z"/><path d="M20 16h24v36a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z"/><ellipse class="fill" cx="32" cy="16" rx="12" ry="4"/><ellipse cx="32" cy="16" rx="12" ry="4"/><path class="fill soft" d="M24 26h16v18H24z"/><path d="M24 26h16M24 33h16M24 40h16"/>`),
-    huile: art(`<path d="M27 7h10v5h-10z"/><path class="fill" d="M25 12h14v6l4 5v31a3 3 0 0 1-3 3H24a3 3 0 0 1-3-3V23l4-5z"/><path d="M25 12h14v6l4 5v31a3 3 0 0 1-3 3H24a3 3 0 0 1-3-3V23l4-5z"/><path class="fill soft" d="M25 30h14v20H25z"/><path d="M25 30h14"/><path class="thin" d="M28 38h8"/>`),
-    couscous: art(`<path class="fill" d="M18 24h28l-2 30a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z"/><path d="M18 24h28l-2 30a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z"/><path d="M18 24l4-10h20l4 10"/><path class="fill soft" d="M24 32h16v18H24z"/><path class="thin" d="M27 38h2M32 38h2M37 38h2M27 43h2M32 43h2M37 43h2"/>`),
-    pates: art(`<path class="fill" d="M22 18h20v38a3 3 0 0 1-3 3H25a3 3 0 0 1-3-3z"/><path d="M22 18h20v38a3 3 0 0 1-3 3H25a3 3 0 0 1-3-3z"/><path d="M22 18l3-8h14l3 8"/><path class="thin" d="M27 26v28M32 26v28M37 26v28"/>`),
-    farine: art(`<path class="fill" d="M22 20c-2-6 4-12 10-12s12 6 10 12l1 32a3 3 0 0 1-3 3H24a3 3 0 0 1-3-3z"/><path d="M22 20c-2-6 4-12 10-12s12 6 10 12M22 22l-.5 30a3 3 0 0 0 3 3h15a3 3 0 0 0 3-3L45 22"/><path d="M22 22h21"/><path class="thin" d="M28 32h8M27 40h10"/>`),
-    the: art(`<path class="fill" d="M21 17h22l-1 38a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4z"/><path d="M21 17h22l-1 38a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4z"/><path d="M21 17l3-8h16l3 8"/><path class="fill soft" d="M26 28c4-2 8-2 12 0v8c-4 2-8 2-12 0z"/><path d="M26 28c4-2 8-2 12 0M32 27v3"/>`),
-    sucre: art(`<path class="fill" d="M20 22h24v32a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z"/><path d="M20 22h24v32a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z"/><path d="M20 22l5-12h14l5 12"/><path d="M25 10h14"/><path class="thin" d="M27 32l3 3-3 3M37 32l-3 3 3 3"/>`),
-    cafe: art(`<path class="fill" d="M23 16h18l-1 40a3 3 0 0 1-3 3H27a3 3 0 0 1-3-3z"/><path d="M23 16h18l-1 40a3 3 0 0 1-3 3H27a3 3 0 0 1-3-3z"/><path d="M23 16l3-8h12l3 8"/><path class="fill soft" d="M27 30h10v12H27z"/><path class="thin" d="M30 24c0-2 4-2 4 0M30 22c0-2 4-2 4 0"/>`),
-    fromage: art(`<path class="fill" d="M8 40 40 18l16 8v14a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z"/><path d="M8 40 40 18l16 8M8 40h48v3a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z"/><circle class="thin" cx="22" cy="36" r="2.4"/><circle class="thin" cx="34" cy="33" r="2"/><circle class="thin" cx="44" cy="38" r="2.2"/>`),
-    vacheqr: art(`<circle class="fill" cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="22"/><path class="thin" d="M32 10v44M10 32h44"/><path class="thin" d="M32 32l16-12M32 32 16 20M32 32l16 12M32 32 16 44"/>`),
-    yaourt: art(`<path class="fill" d="M22 22h20l-1.5 30a4 4 0 0 1-4 4H27.5a4 4 0 0 1-4-4z"/><path d="M22 22h20l-1.5 30a4 4 0 0 1-4 4H27.5a4 4 0 0 1-4-4z"/><ellipse class="fill soft" cx="32" cy="22" rx="10" ry="3"/><ellipse cx="32" cy="22" rx="10" ry="3"/><path class="thin" d="M26 34h12"/>`),
-    oeuf: art(`<path class="fill" d="M32 8c-9 0-15 13-15 24 0 11 7 18 15 18s15-7 15-18C47 21 41 8 32 8z"/><path d="M32 8c-9 0-15 13-15 24 0 11 7 18 15 18s15-7 15-18C47 21 41 8 32 8z"/><path class="thin" d="M26 26c2-4 6-6 9-5"/>`),
-    khobz: art(`<ellipse class="fill" cx="32" cy="34" rx="24" ry="16"/><ellipse cx="32" cy="34" rx="24" ry="16"/><path class="thin" d="M14 30c12-5 24-5 36 0M32 19v30"/><path class="soft" d="M24 26c2 3 2 5 0 8"/>`),
-    biscuit: art(`<rect class="fill" x="14" y="20" width="36" height="24" rx="4"/><rect x="14" y="20" width="36" height="24" rx="4"/><path d="M14 20l4-8h28l4 8M18 44l-2 8h32l-2-8"/><circle class="thin" cx="24" cy="32" r="1.6"/><circle class="thin" cx="32" cy="28" r="1.6"/><circle class="thin" cx="40" cy="33" r="1.6"/><circle class="thin" cx="32" cy="37" r="1.6"/>`),
-    chips: art(`<path class="fill" d="M22 14h20l3 8-2 33a3 3 0 0 1-3 3H24a3 3 0 0 1-3-3l-2-33z"/><path d="M22 14h20l3 8-2 33a3 3 0 0 1-3 3H24a3 3 0 0 1-3-3l-2-33z"/><path d="M19 22h26"/><path class="thin" d="M27 30c4-2 8 2 11 0M26 38c4-2 9 2 12 0"/>`),
-    savon: art(`<rect class="fill" x="14" y="22" width="36" height="26" rx="5"/><rect x="14" y="22" width="36" height="26" rx="5"/><path d="M14 22l5-10h26l5 10"/><path class="fill soft" d="M22 30h20v10H22z"/><path class="thin" d="M26 35h12"/>`),
-    lessive: art(`<path class="fill" d="M18 18h28v36a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4z"/><path d="M18 18h28v36a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4z"/><path d="M30 18v-6h10v6"/><circle class="fill soft" cx="31" cy="38" r="9"/><circle cx="31" cy="38" r="9"/><path class="thin" d="M31 29v18M22 38h18"/>`),
-    eaujavel: art(`<path d="M27 8h10v6H27z"/><path class="fill" d="M24 14h16v40a3 3 0 0 1-3 3H27a3 3 0 0 1-3-3z"/><path d="M24 14h16v40a3 3 0 0 1-3 3H27a3 3 0 0 1-3-3z"/><path class="fill soft" d="M27 28h10v16H27z"/><path d="M27 28h10v16H27z"/><path class="thin" d="M30 34h4"/>`),
-    sachet: art(`<path class="fill" d="M18 16h28l-2 40a3 3 0 0 1-3 3H23a3 3 0 0 1-3-3z"/><path d="M18 16h28l-2 40a3 3 0 0 1-3 3H23a3 3 0 0 1-3-3z"/><path d="M18 16l3-7h22l3 7"/><path class="thin" d="M26 30h12M25 40h14M27 50h10"/>`),
-    legume: art(`<path class="fill" d="M32 20c-8 0-15 6-15 18 0 10 7 16 15 16s15-6 15-16c0-12-7-18-15-18z"/><path d="M32 20c-8 0-15 6-15 18 0 10 7 16 15 16s15-6 15-16c0-12-7-18-15-18z"/><path d="M32 20c0-6 3-10 8-12-1 5-3 8-8 12z"/><path class="thin" d="M32 30v22"/>`),
-    olives: art(`<ellipse class="fill" cx="24" cy="38" rx="9" ry="12"/><ellipse cx="24" cy="38" rx="9" ry="12"/><ellipse class="fill" cx="40" cy="40" rx="8" ry="11"/><ellipse cx="40" cy="40" rx="8" ry="11"/><path d="M24 26c0-4 2-7 5-9M40 29c1-3 4-5 7-5"/><circle class="thin" cx="24" cy="36" r="2"/>`),
+  /* ───────────────────────── vignettes produit ─────────────────────────
+     Google Material Symbols vendorisés (assets/icons/material, CLAUDE.md §4),
+     posés en <i data-icon> que assets/material-icons.js (chargé par la caisse)
+     remplace par le glyphe avant l'affichage. Les dessins
+     au trait faits main sont partis le 1er décembre 2026 : traits inégaux,
+     formes illisibles en 25 px. tools/epicerie-material-icons-test.mjs */
+  const ICON = {
+    eau: 'water_drop', soda: 'local_drink', jus: 'local_drink', lait: 'local_drink', yaourt: 'local_drink',
+    confiture: 'nutrition', conserve: 'inventory_2', huile: 'water_drop', couscous: 'soup_kitchen',
+    pates: 'flatware', farine: 'bakery_dining', the: 'eco', sucre: 'cake', cafe: 'local_cafe',
+    fromage: 'local_pizza', vacheqr: 'local_pizza', oeuf: 'skillet', khobz: 'bakery_dining',
+    biscuit: 'cookie', chips: 'shopping_bag', savon: 'spa', lessive: 'local_laundry_service',
+    eaujavel: 'cleaning_services', sachet: 'shopping_basket', legume: 'nutrition', olives: 'grass',
   };
+  const artSvg = (key) => `<i data-icon="${ICON[key] || 'shopping_basket'}" class="ep-art" aria-hidden="true"></i>`;
 
   /* ───────────────────────── catalogue — le canon du hanout ─────────────────────────
      ~25 produits, prix MAD réels Tanger 2026. unit:'piece' (à l'unité, ex. œuf),
@@ -636,7 +618,7 @@
           ? `<span class="ep-card-stock ${out ? 'out' : low ? 'low' : ''}">${out ? '0' : isWeigh(it) ? fmtQtyShort(it.stock) : it.stock}</span>` : '';
         return `<button class="ep-card ${out && !pvReal() ? 'is-out' : ''}" data-ep-item="${it.id}" style="--i:${i++}">
           ${stockChip}
-          <span class="ep-card-art">${ART[it.art] || ''}</span>
+          <span class="ep-card-art">${artSvg(it.art)}</span>
           <span class="ep-card-name">${esc(it.label)}</span>
           <span class="ep-card-price">${priceLabel(it)}</span>
           ${flag}
@@ -700,7 +682,7 @@
     const it = ITEMS[ln.itemId];
     const weigh = ln.weight != null;
     return `<div class="ep-line">
-      <span class="ep-line-art">${ART[it.art] || ''}</span>
+      <span class="ep-line-art">${artSvg(it.art)}</span>
       <span class="ep-line-mid">
         <span class="ep-line-name">${esc(it.label)}</span>
         <span class="ep-line-sub">
@@ -839,7 +821,7 @@
         <div class="ep-search-results">
           ${hits.slice(0, 40).map((it) => `
             <button class="ep-sr" data-ep-sr="${it.id}">
-              <span class="ep-sr-art">${ART[it.art] || ''}</span>
+              <span class="ep-sr-art">${artSvg(it.art)}</span>
               <span class="ep-sr-mid">
                 <span class="ep-sr-name">${esc(it.label)}</span>
                 <span class="ep-sr-sub">${esc(it.catLabel)}${it.ean ? ` · ${it.ean}` : ''}</span>
@@ -869,7 +851,7 @@
       el.innerHTML = `
         <button class="ep-modal-x" data-ep-close aria-label="Fermer"><i data-icon="close"></i></button>
         <div class="ep-weigh-head">
-          <span class="ep-weigh-art">${ART[it.art] || ''}</span>
+          <span class="ep-weigh-art">${artSvg(it.art)}</span>
           <span class="ep-weigh-title"><h3>${esc(it.label)}</h3><span class="sub">${fmtMAD2(it.price)} / ${it.weighUnit === 'l' ? 'L' : 'kg'}, sur la balance</span></span>
         </div>
         <div class="ep-scale"><span class="kg" id="ep-scale-kg">${fmtKg(weight)}</span><span class="unit">kg</span></div>
@@ -1219,7 +1201,7 @@
     const queued = (state.reassort[it.id] || 0) > 0;
     const unitTxt = !known ? 'non suivi' : isWeigh(it) ? `${fmtKg(it.stock)} kg` : isUnit(it) ? `${it.stock} à l'unité` : `${it.stock} en rayon`;
     return `<div class="ep-stk ${out ? 'out' : low ? 'alert' : ''} ${queued ? 'queued' : ''}">
-      <span class="ep-stk-art">${ART[it.art] || ''}</span>
+      <span class="ep-stk-art">${artSvg(it.art)}</span>
       <span class="ep-stk-mid">
         <span class="ep-stk-name">${esc(it.label)}</span>
         <span class="ep-stk-reste ${out ? 'out' : low ? 'low' : ''}">${known ? 'reste ' : 'stock '}${esc(unitTxt)}${low && !out ? ` · seuil ${it.reorder}` : ''}</span>
@@ -1234,7 +1216,7 @@
     const it = ITEMS[id];
     const qty = state.reassort[id];
     return `<div class="ep-rl">
-      <span class="ep-rl-art">${ART[it.art] || ''}</span>
+      <span class="ep-rl-art">${artSvg(it.art)}</span>
       <span class="ep-rl-mid">
         <span class="ep-rl-name">${esc(it.label)}</span>
         <span class="ep-rl-sub">${typeof it.stock !== 'number' ? 'stock non suivi' : `reste ${isWeigh(it) ? fmtKg(it.stock) + ' kg' : it.stock}`}</span>
@@ -1292,7 +1274,7 @@
                 ${day.top.slice().sort((a, b) => b.qty - a.qty).filter((r) => ITEMS[r.id]).map((r) => {
                   const it = ITEMS[r.id];
                   return `<div class="ep-top-row">
-                    <span class="ep-top-art">${ART[it.art] || ''}</span>
+                    <span class="ep-top-art">${artSvg(it.art)}</span>
                     <span class="ep-top-mid">
                       <span class="ep-top-name">${esc(it.label)}</span>
                       <span class="ep-top-bar"><i style="width:${Math.round(r.qty / maxQty * 100)}%"></i></span>

@@ -2188,16 +2188,16 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "641",
-    "sha": "1aa4bf36579155ff"
+    "v": "642",
+    "sha": "7a433cf207537dbb"
   },
   "assets/pos-epicerie.css": {
-    "v": "48",
-    "sha": "d6fa42fcbe6f00d8"
+    "v": "53",
+    "sha": "86b8c67c7f85b14d"
   },
   "assets/pos-epicerie.js": {
-    "v": "48",
-    "sha": "bb1d9702a0f1f4c9"
+    "v": "53",
+    "sha": "94eddef057a4c1d4"
   },
   "assets/pos-epicerie/carnet.js": {
     "v": "25",
