@@ -12,7 +12,7 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
 let LANG = 'fr';
 globalThis.window = { KiwiI18n: { getLang: () => LANG } };
 globalThis.localStorage = { getItem: () => null };
-const { describe, when, fullTime, collapsed, namesLine, othersText, unlistedText, orderLink, NAMES_SHOWN, causeText } = await import('../assets/channel-activity.js');
+const { describe, when, fullTime, collapsed, namesLine, othersText, unlistedText, orderLink, NAMES_SHOWN, causeText, causeLines, mainCause } = await import('../assets/channel-activity.js');
 
 const ITEMS = [
   { kind: 'order', state: 'done', ref: '#1047' }, { kind: 'order', state: 'pending', ref: '#1048' },
@@ -42,14 +42,25 @@ ok(causeText(quota, 'fr') === 'Shopify a freiné les envois : trop de demandes e
 ok(causeText(quota, 'en') === 'Shopify slowed the pushes down: too many requests at once. Kiwi retries on its own.', 'en: one cause');
 ok(causeText(quota, 'ar') === 'Shopify خفّف وتيرة الإرسال بسبب كثرة الطلبات في وقت واحد، وKiwi يعيد المحاولة من تلقاء نفسه.', 'ar: one cause, natural Arabic');
 const two = { kind: 'push', state: 'failed', n: 5, causes: ['auth', 'missing'] };
-ok(causeText(two, 'fr') === "Kiwi n’a plus accès à votre boutique Shopify. Touchez « Réautoriser Shopify ». Article introuvable dans Shopify : supprimé ou déplacé.", 'fr: two causes, in the order given, joined by a space');
-ok(causeText(two, 'en') === 'Kiwi no longer has access to your Shopify shop. Tap “Reauthorize Shopify”. Item not found in Shopify: deleted or moved.', 'en: two causes joined');
-ok(causeText(two, 'ar') === 'لم يعد لـKiwi إذن الدخول إلى متجرك على Shopify. اضغط «إعادة تفويض Shopify». لم يعثر Shopify على المنتج، رُبّما حُذف أو نُقل.', 'ar: two causes joined');
+ok(causeText(two, 'fr') === "Kiwi n’a plus accès à votre boutique Shopify. Touchez « Réautoriser Shopify ». Article introuvable dans Shopify : supprimé ou déplacé. Touchez « Actualiser les correspondances » pour le relier de nouveau.", 'fr: two causes without counts, in the order given; « introuvable » says what to do next');
+ok(causeText(two, 'en') === 'Kiwi no longer has access to your Shopify shop. Tap “Reauthorize Shopify”. Item not found in Shopify: deleted or moved. Tap “Refresh matches” to link it again.', 'en: two causes joined, with the next step');
+ok(causeText(two, 'ar') === 'لم يعد لـKiwi إذن الدخول إلى متجرك على Shopify. اضغط «إعادة تفويض Shopify». لم يعثر Shopify على المنتج، رُبّما حُذف أو نُقل. اضغط «تحديث المطابقات» لربطه من جديد.', 'ar: two causes joined, with the next step');
+/* With the counts the server sends, each cause says how many articles it covers, one line each. */
+const counted = { kind: 'push', state: 'failed', n: 5, causes: ['auth', 'missing'], causeCounts: { auth: 4, missing: 1 } };
+ok(JSON.stringify(causeLines(counted, 'fr')) === JSON.stringify(["4 articles : Kiwi n’a plus accès à votre boutique Shopify. Touchez « Réautoriser Shopify ».", '1 article : Article introuvable dans Shopify : supprimé ou déplacé. Touchez « Actualiser les correspondances » pour le relier de nouveau.']), 'fr: two causes, one line each, each with its count of articles');
+ok(causeLines(counted, 'en')[0].startsWith('4 items: ') && causeLines(counted, 'en')[1].startsWith('1 item: '), 'en: counts per cause');
+ok(causeLines({ ...counted, causeCounts: { auth: 2, missing: 11 } }, 'ar')[0].startsWith('منتجان: ') && causeLines({ ...counted, causeCounts: { auth: 2, missing: 11 } }, 'ar')[1].startsWith('11 منتجًا: ') && causeLines({ ...counted, causeCounts: { auth: 3, missing: 100 } }, 'ar').join('|').includes('3 منتجات: ') && causeLines({ ...counted, causeCounts: { auth: 3, missing: 100 } }, 'ar').join('|').includes('100 منتج: '), 'ar: counts agree (منتجان، 3 منتجات، 11 منتجًا، 100 منتج)');
+ok(causeLines({ ...quota, causeCounts: { quota: 40 } }, 'fr').length === 1 && !causeLines({ ...quota, causeCounts: { quota: 40 } }, 'fr')[0].startsWith('40'), 'one cause: no count in front (the line above already says how many)');
+/* Shopify said no with a code Kiwi does not name: that is not « didn't say why ». */
+ok(/refusé la quantité/.test(causeText({ causes: ['refused'] }, 'fr')) && !/pas dit pourquoi/.test(causeText({ causes: ['refused'] }, 'fr')) && /Réessayer/.test(causeText({ causes: ['refused'] }, 'fr')), 'fr: refused says Shopify refused, what to check, and the button to press');
+ok(/refused the quantity/.test(causeText({ causes: ['refused'] }, 'en')) && /رفض Shopify/.test(causeText({ causes: ['refused'] }, 'ar')), 'en/ar: refused');
+/* The line's button follows its main cause. */
+ok(mainCause(counted) === 'auth' && mainCause({ causes: ['bogus', 'missing'] }) === 'missing' && mainCause({}) === '' && mainCause({ causes: ['refused'] }) === 'refused', 'mainCause: the first known cause decides the button');
 ok(causeText({ kind: 'push', state: 'failed', n: 1, causes: ['other'] }, 'fr') === "L’envoi n’a pas abouti et Shopify n’a pas dit pourquoi. Kiwi réessaie tout seul.", 'fr: other');
 ok(causeText({ kind: 'push', state: 'failed', n: 1, causes: ['bogus', 'quota'] }, 'en') === 'Shopify slowed the pushes down: too many requests at once. Kiwi retries on its own.', 'an unknown cause from the server is ignored');
 ok(causeText({ kind: 'push', state: 'failed', n: 1, causes: ['bogus'] }, 'fr') === '' && causeText({ kind: 'push', state: 'failed', n: 1 }, 'fr') === '' && causeText({ kind: 'push', state: 'failed', n: 1, causes: [] }, 'ar') === '', 'only unknown or no causes: empty text, no line');
 ok(causeText(two, 'de') === causeText(two, 'fr'), 'an unknown language falls back to French');
-for (const l of ['fr', 'en', 'ar']) ok(!/—/.test(causeText({ causes: ['quota', 'auth', 'missing', 'other'] }, l)), `${l}: no em dash in the cause sentences`);
+for (const l of ['fr', 'en', 'ar']) ok(!/—/.test(causeText({ causes: ['quota', 'auth', 'missing', 'refused', 'other'] }, l)), `${l}: no em dash in the cause sentences`);
 ok(describe({ kind: 'unknown' }, 'fr') === null, 'an unknown kind is skipped, not shown blank');
 ok(/1 article à envoyer/.test(describe(ITEMS[4], 'fr').text) && /3 articles à envoyer/.test(describe(ITEMS[5], 'fr').text), 'fr: singular and plural, and the same word as the other push lines (« articles »)');
 

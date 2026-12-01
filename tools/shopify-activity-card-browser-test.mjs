@@ -59,7 +59,7 @@ const WIDE = [
 const CAUSE = [
   { kind: 'sync', ts: NOW - 5 * 60e3 },
   { kind: 'push', state: 'failed', n: 40, ts: NOW - 20 * 60e3, causes: ['quota'], names: WIDE_NAMES },
-  { kind: 'push', state: 'failed', n: 3, ts: NOW - 2 * H, causes: ['auth', 'missing'], names: ['Chemise lin · Blanc M'] },
+  { kind: 'push', state: 'failed', n: 3, ts: NOW - 2 * H, causes: ['auth', 'missing'], causeCounts: { auth: 2, missing: 1 }, names: ['Chemise lin · Blanc M'] },
 ];
 const page = (lang, items) => `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/assets/tokens.css"><style>body{margin:0;padding:16px;background:var(--paper,#F7F5F0)}</style></head>
@@ -67,7 +67,10 @@ const page = (lang, items) => `<!doctype html><html lang="${lang}" dir="${lang =
 <script type="module">
   import { paintActivity } from '/assets/channel-activity.js';
   const act = (k) => ({ label: ${JSON.stringify({ fr: 'Réessayer', ar: 'إعادة المحاولة' })}['${lang}'], run: () => new Promise((r) => { window.ran.push(k); setTimeout(r, 150); }) });
-  paintActivity(document.getElementById('slot'), ${JSON.stringify(items)}, ${NOW}, { shop: 'atlas-test.myshopify.com', actions: { 'push:failed': act('push'), 'order:dead': act('order') } });
+  /* Comme channel-link.js : le bouton d'un envoi échoué suit sa première cause. */
+  const reauth = { label: 'Réautoriser Shopify', run: () => { window.ran.push('reauth'); return Promise.resolve(); } };
+  const pushAct = act('push');
+  paintActivity(document.getElementById('slot'), ${JSON.stringify(items)}, ${NOW}, { shop: 'atlas-test.myshopify.com', actions: { 'push:failed': (x) => ((x.causes || [])[0] === 'auth' ? reauth : pushAct), 'order:dead': act('order') } });
   window.painted = true;
 </script></body></html>`;
 
@@ -210,8 +213,14 @@ await S.run('une ligne d’envoi échoué dit pourquoi, en une phrase, avant ses
   const order = await p.$eval('.shp-activity li[data-tone="bad"] .shp-activity-main', (m) => [...m.children].map((c) => c.className || c.tagName));
   assert.ok(order.indexOf('shp-activity-cause') > -1 && order.indexOf('shp-activity-cause') < order.indexOf('shp-activity-names'), 'the sentence sits before the names: ' + order.join(' > '));
   const two = await p.$$eval('.shp-activity-cause', (els) => els.map((e) => e.textContent));
-  assert.equal(two.length, 2, 'one sentence per failed line that has causes');
-  assert.match(two[1], /^Kiwi n’a plus accès à votre boutique Shopify\. Touchez « Réautoriser Shopify »\. Article introuvable dans Shopify : supprimé ou déplacé\.$/, 'two causes, joined by a space');
+  assert.equal(two.length, 3, 'one sentence per cause: one for the quota line, two for the line with two causes');
+  assert.equal(two[1], '2 articles : Kiwi n’a plus accès à votre boutique Shopify. Touchez « Réautoriser Shopify ».', 'each cause on its own line, with how many articles it covers');
+  assert.equal(two[2], '1 article : Article introuvable dans Shopify : supprimé ou déplacé. Touchez « Actualiser les correspondances » pour le relier de nouveau.', '« introuvable » says what to do next');
+  const buttons = await p.$$eval('[data-shp-act="push:failed"]', (bs) => bs.map((b) => b.textContent));
+  assert.deepEqual(buttons, ['Réessayer', 'Réautoriser Shopify'], 'the button follows the cause: quota retries, lost access reauthorizes');
+  await p.click('.shp-activity li:last-child [data-shp-act="push:failed"]');
+  await p.waitForFunction(() => window.ran.length === 1);
+  assert.deepEqual(await p.evaluate(() => window.ran), ['reauth'], 'the reauthorize action ran, not a retry');
   assert.equal(await p.$eval('.shp-activity li[data-tone="ok"]', (li) => li.querySelectorAll('.shp-activity-cause').length), 0, 'a line that went through has no cause');
   assert.deepEqual(errors, []);
 });

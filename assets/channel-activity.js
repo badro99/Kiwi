@@ -18,9 +18,11 @@ const STR = {
     cause: {
       quota: 'Shopify a freiné les envois : trop de demandes en même temps. Kiwi réessaie tout seul.',
       auth: 'Kiwi n’a plus accès à votre boutique Shopify. Touchez « Réautoriser Shopify ».',
-      missing: 'Article introuvable dans Shopify : supprimé ou déplacé.',
+      missing: 'Article introuvable dans Shopify : supprimé ou déplacé. Touchez « Actualiser les correspondances » pour le relier de nouveau.',
+      refused: 'Shopify a refusé la quantité envoyée (stock non suivi à cet emplacement, ou quantité refusée). Vérifiez l’article dans Shopify, puis touchez « Réessayer ».',
       other: 'L’envoi n’a pas abouti et Shopify n’a pas dit pourquoi. Kiwi réessaie tout seul.',
     },
+    causeN1: '1 article :', causeN: '{n} articles :',
   },
   en: {
     title: 'Recent activity', empty: 'Nothing yet. Shopify orders and stock pushes will show here.',
@@ -36,9 +38,11 @@ const STR = {
     cause: {
       quota: 'Shopify slowed the pushes down: too many requests at once. Kiwi retries on its own.',
       auth: 'Kiwi no longer has access to your Shopify shop. Tap “Reauthorize Shopify”.',
-      missing: 'Item not found in Shopify: deleted or moved.',
+      missing: 'Item not found in Shopify: deleted or moved. Tap “Refresh matches” to link it again.',
+      refused: 'Shopify refused the quantity sent (stock not tracked at this location, or a quantity it rejects). Check the item in Shopify, then tap “Retry”.',
       other: 'The push did not go through and Shopify did not say why. Kiwi retries on its own.',
     },
+    causeN1: '1 item:', causeN: '{n} items:',
   },
   ar: {
     title: 'النشاط الأخير', empty: 'لا شيء بعد. ستظهر هنا طلبات Shopify وإرسالات المخزون.',
@@ -56,9 +60,11 @@ const STR = {
     cause: {
       quota: 'Shopify خفّف وتيرة الإرسال بسبب كثرة الطلبات في وقت واحد، وKiwi يعيد المحاولة من تلقاء نفسه.',
       auth: 'لم يعد لـKiwi إذن الدخول إلى متجرك على Shopify. اضغط «إعادة تفويض Shopify».',
-      missing: 'لم يعثر Shopify على المنتج، رُبّما حُذف أو نُقل.',
+      missing: 'لم يعثر Shopify على المنتج، رُبّما حُذف أو نُقل. اضغط «تحديث المطابقات» لربطه من جديد.',
+      refused: 'رفض Shopify الكمية المرسلة (المخزون غير متتبَّع في هذا الموقع، أو كمية غير مقبولة). راجع المنتج في Shopify ثم اضغط «إعادة المحاولة».',
       other: 'لم يكتمل الإرسال ولم يوضّح Shopify السبب، وKiwi يعيد المحاولة من تلقاء نفسه.',
     },
+    causeN1: 'منتج واحد:', causeN2: 'منتجان:', causeN: '{n} منتجات:', causeN11: '{n} منتجًا:', causeN100: '{n} منتج:',
   },
 };
 
@@ -149,11 +155,27 @@ export function namesLine(item, l = lang(), open = false) {
   return shownNames(item, open).join(sep);
 }
 
-/** Why a push failed, one plain sentence per known cause, in the order the server
- *  gave them, joined by a space. '' when there is none; an unknown cause is ignored. */
+/** Why a push failed: one plain sentence per known cause, in the order the server
+ *  gave them. With two causes or more, each says how many articles it covers
+ *  (« 3 articles : … ») when the server sent the counts. An unknown cause is ignored. */
+export function causeLines(item, l = lang()) {
+  const t = STR[l] || STR.fr, list = (Array.isArray(item && item.causes) ? item.causes : []).filter((c) => Object.prototype.hasOwnProperty.call(t.cause, c));
+  const counts = item && item.causeCounts && typeof item.causeCounts === 'object' ? item.causeCounts : null;
+  return list.map((c) => {
+    const n = counts ? Math.floor(Number(counts[c]) || 0) : 0;
+    return list.length > 1 && n > 0 ? fill(plural(t, 'causeN', n), { n }) + ' ' + t.cause[c] : t.cause[c];
+  });
+}
+
+/** The cause lines as one text, '' when there is none. */
 export function causeText(item, l = lang()) {
-  const t = STR[l] || STR.fr, list = Array.isArray(item && item.causes) ? item.causes : [];
-  return list.filter((c) => Object.prototype.hasOwnProperty.call(t.cause, c)).map((c) => t.cause[c]).join(' ');
+  return causeLines(item, l).join(' ');
+}
+
+/** The cause that decides the line's button: the first (most frequent) known one. */
+export function mainCause(item) {
+  const list = Array.isArray(item && item.causes) ? item.causes : [];
+  return list.find((c) => Object.prototype.hasOwnProperty.call(STR.fr.cause, c)) || '';
 }
 
 /** One line of text and its tone for an activity item, in the screen's language.
@@ -262,8 +284,8 @@ export function paintActivity(slot, items, now = Date.now(), opts = {}) {
     main.appendChild(span);
     /* Un envoi échoué dit pourquoi, sous son texte, avant la liste des noms. */
     if (x.kind === 'push' && x.state === 'failed') {
-      const why = causeText(x, l);
-      if (why) { const c = doc.createElement('small'); c.className = 'shp-activity-cause'; c.textContent = why; main.appendChild(c); }
+      /* Une cause par ligne : deux causes ne se lisent plus comme une seule phrase. */
+      for (const why of causeLines(x, l)) { const c = doc.createElement('small'); c.className = 'shp-activity-cause'; c.textContent = why; main.appendChild(c); }
     }
     /* Each name isolated (bdi): Latin product names stay whole inside Arabic text. */
     if (x.kind === 'push' && namesOf(x).length) {
@@ -296,7 +318,9 @@ export function paintActivity(slot, items, now = Date.now(), opts = {}) {
       if (hidden && isOpen) small.append(' ·\u00a0', toggle());
       main.appendChild(small);
     }
-    const act = actions[x.kind + ':' + (x.state || '')];
+    /* Une action peut dépendre de la ligne (un échec d'accès propose « Réautoriser »). */
+    const pick = actions[x.kind + ':' + (x.state || '')];
+    const act = typeof pick === 'function' ? pick(x) : pick;
     if (act && act.label && typeof act.run === 'function') {
       const b = doc.createElement('button'); b.type = 'button'; b.className = 'shp-activity-act'; b.textContent = act.label;
       b.setAttribute('data-shp-act', x.kind + ':' + x.state);

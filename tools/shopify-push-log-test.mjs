@@ -183,7 +183,7 @@ globalThis.fetch = realFetch;
   ok(order && order.name === '#1047', 'an order reads by its Shopify number, and keeps its id for the admin link', order);
   const old = a.find((x) => x.kind === 'order' && x.ref === '5688000000001');
   ok(old && !old.name && old.state === 'dead', 'an order recorded before names were kept still shows, by its id');
-  ok(a.every((x) => Object.keys(x).every((k) => ['kind', 'ts', 'state', 'ref', 'n', 'topic', 'shop', 'names', 'name', 'causes'].includes(k))), 'only display fields leave the server');
+  ok(a.every((x) => Object.keys(x).every((k) => ['kind', 'ts', 'state', 'ref', 'n', 'topic', 'shop', 'names', 'name', 'causes', 'causeCounts'].includes(k))), 'only display fields leave the server');
 
   const noLog = database(true);
   noLog.sql.prepare("INSERT INTO shopify_sync_outbox (id, merchant, kiwi_variant_id, target_quantity, status, attempts, created_ts, updated_ts) VALUES ('q1', 'atlas-test', 'v1', 3, 'failed', 2, ?, ?)").run(NOW - 2 * H, NOW - 2 * H);
@@ -293,7 +293,7 @@ const maxBound = (log) => Math.max(0, ...log.map((s) => s.n));
  * row (c), the feed names the causes present, most frequent first. Only the
  * pure classifier sees the raw error; the browser gets the cause word. */
 {
-  ok(JSON.stringify(CAUSES) === '["quota","auth","missing","other"]', 'the causes, in the order ties are shown');
+  ok(JSON.stringify(CAUSES) === '["quota","auth","missing","refused","other"]', 'the causes, in the order ties are shown');
   const table = [
     [{ status: 429 }, 'quota'], [{ codes: ['THROTTLED'] }, 'quota'], [new Error('Throttled'), 'quota'],
     ['shopify-graphql-429', 'quota'], ['Too many requests, slow down', 'quota'], ['You exceeded the cost limit', 'quota'],
@@ -302,12 +302,12 @@ const maxBound = (log) => Math.max(0, ...log.map((s) => s.n));
     ['shopify-graphql-401', 'auth'], ['shopify-graphql-403', 'auth'], ['Invalid API key or access token', 'auth'],
     [new Error('shopify-graphql-404'), 'missing'], [{ codes: ['NOT_FOUND'] }, 'missing'], ['Item could not be found', 'missing'],
     ['Article introuvable', 'missing'], [Object.assign(new Error('x'), { status: 404 }), 'missing'],
-    [new Error('Internal error'), 'other'], ['shopify-graphql-500', 'other'], [{ codes: ['INVALID_QUANTITY_TOO_HIGH'], message: 'too high' }, 'other'],
+    [new Error('Internal error'), 'other'], ['shopify-graphql-500', 'other'], [{ codes: ['INVALID_QUANTITY_TOO_HIGH'], message: 'too high' }, 'refused'], [{ status: 422 }, 'refused'], [{ status: 400 }, 'refused'], [{ codes: [''] }, 'other'],
     [{ status: 429, codes: ['ACCESS_DENIED'] }, 'auth'], [undefined, 'other'], [null, 'other'], ['', 'other'],
   ];
   const wrong = table.filter(([input, want]) => failureCause(input) !== want);
   ok(wrong.length === 0, 'failureCause: every case classified (first match wins)', wrong.map(([i, w]) => [String(i && i.message || i), w, failureCause(i)]));
-  ok(CAUSES.includes(failureCause({ message: 'anything at all' })), 'failureCause only ever answers one of the four causes');
+  ok(CAUSES.includes(failureCause({ message: 'anything at all' })), 'failureCause only ever answers one of the five causes');
 
   /* The real queue: 429 (throttled), 401 (token refused), a userError that is
    * neither stale nor gone, a gone article, a drift, a pushed row. */
@@ -338,11 +338,12 @@ const maxBound = (log) => Math.max(0, ...log.map((s) => s.n));
   ok(flushed.processed === 1 && flushed.failed === 5, 'the queue: one sent, five not (throttled, refused, too high, gone, drift)', flushed);
   const clog = doc(cdb.sql, 'cause-shop');
   const failedRow = clog.find((r) => r.o === 'failed');
-  ok(failedRow && JSON.stringify(failedRow.c) === '{"quota":1,"auth":1,"other":1}', 'a failed hour keeps its counts per cause: quota, auth and other once each', failedRow && failedRow.c);
+  ok(failedRow && JSON.stringify(failedRow.c) === '{"quota":1,"auth":1,"refused":1}', 'a failed hour keeps its counts per cause: quota, auth and refused (Shopify gave a code) once each', failedRow && failedRow.c);
   ok(clog.filter((r) => r.o !== 'failed').every((r) => !('c' in r)), 'pushed, drift and gone rows carry no cause');
   const cfeed = await activity(cdb.DB, 'cause-shop', { shop_domain: 'cause-shop.myshopify.com', connected_ts: NOW - 48 * H, last_sync_ts: 0 }, 30);
   const cf = cfeed.find((x) => x.kind === 'push' && x.state === 'failed');
-  ok(cf && JSON.stringify(cf.causes) === '["quota","auth","other"]', 'the feed names the causes of the failed line, ties in the order quota, auth, other', cf && cf.causes);
+  ok(cf && JSON.stringify(cf.causes) === '["quota","auth","refused"]', 'the feed names the causes of the failed line, ties in the order quota, auth, refused', cf && cf.causes);
+  ok(cf && JSON.stringify(cf.causeCounts) === '{"quota":1,"auth":1,"refused":1}', 'and how many articles each cause covers', cf && cf.causeCounts);
   ok(cfeed.filter((x) => x.kind === 'push' && x.state !== 'failed').every((x) => !('causes' in x)), 'pushed, drift and gone lines carry no causes');
 
   /* The log itself: counts add up per hour, the most frequent cause first, an

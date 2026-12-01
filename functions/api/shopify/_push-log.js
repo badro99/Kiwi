@@ -31,7 +31,10 @@ const MAX_ROWS = 300;
 export const PUSH_LOG = 'shopify-push-log';
 export const OUTCOMES = ['pushed', 'failed', 'drift', 'gone'];
 /* Pourquoi un envoi a échoué, en un mot : le fil l'écrit en clair, FR/EN/AR. */
-export const CAUSES = ['quota', 'auth', 'missing', 'other'];
+/* 'refused' : Shopify a répondu et a dit non, avec un code d'erreur que Kiwi
+   ne range pas ailleurs (quantité refusée, stock non suivi à cet emplacement,
+   400/422). « Shopify n'a pas dit pourquoi » ('other') n'est vrai que sans code. */
+export const CAUSES = ['quota', 'auth', 'missing', 'refused', 'other'];
 
 const AUTH_PREFIX = ['shopify-reauthorize', 'shopify-not-connected', 'shopify-refresh-', 'shopify-token-', 'shopify-client-credentials-', 'shopify-oauth-', 'shopify-graphql-401', 'shopify-graphql-403'];
 const AUTH_CODE = /^(ACCESS_DENIED|UNAUTHORIZED|FORBIDDEN)$/;
@@ -56,6 +59,7 @@ export function failureCause(input) {
   if (status === 401 || status === 403 || codes.some((c) => AUTH_CODE.test(c)) || AUTH_PREFIX.some((p) => msg.startsWith(p)) || AUTH_TEXT.test(msg)) return 'auth';
   if (status === 429 || codes.some((c) => QUOTA_CODE.test(c)) || msg === 'shopify-graphql-429' || QUOTA_TEXT.test(msg)) return 'quota';
   if (status === 404 || codes.some((c) => MISSING_CODE.test(c)) || msg === 'shopify-graphql-404' || MISSING_TEXT.test(msg)) return 'missing';
+  if (status === 400 || status === 422 || codes.some((c) => c.trim() !== '')) return 'refused';
   return 'other';
 }
 
@@ -148,9 +152,9 @@ export async function readPushLog(db, merchant, since, limit) {
     .filter((r) => r && OUTCOMES.includes(r.o) && Number(r.t) >= since)
     .sort((a, b) => b.t - a.t).slice(0, limit)
     .map((r) => {
-      /** @type {PushRow & { causes?: string[] }} */
+      /** @type {PushRow & { causes?: string[], causeCounts?: Record<string, number> }} */
       const out = { h: Number(r.h) || 0, o: r.o, n: Math.max(0, Number(r.n) || 0), ids: Array.isArray(r.ids) ? r.ids.map(String).slice(0, MAX_IDS) : [], t: Number(r.t) || 0 };
-      if (r.o === 'failed') { const causes = rankCauses(r.c); if (causes.length) out.causes = causes; }
+      if (r.o === 'failed') { const causes = rankCauses(r.c); if (causes.length) { out.causes = causes; out.causeCounts = addCounts(r.c, {}); } }
       return out;
     });
 }

@@ -25,7 +25,7 @@ const TOPICS = ['inventory_levels/update', 'refunds/create'];
 const num = (v) => Math.max(0, Number(v) || 0);
 
 /**
- * @typedef {{ kind: string, ts: number, state?: string, ref?: string, name?: string, n?: number, topic?: string, shop?: string, names?: string[] }} ActivityItem
+ * @typedef {{ kind: string, ts: number, state?: string, ref?: string, name?: string, n?: number, topic?: string, shop?: string, names?: string[], causes?: string[], causeCounts?: Record<string, number> }} ActivityItem
  * @param {any} db D1 binding
  * @param {string} merchant
  * @param {{ shop_domain?: string, channel_link_id?: string, connected_ts?: number, last_sync_ts?: number } | null} row shopify_connections row
@@ -66,7 +66,7 @@ export async function activity(db, merchant, row, limit = 8) {
       if (r.o !== 'pushed') logged = true;
       /** @type {ActivityItem} */
       const item = { kind: 'push', ts: r.t, state: r.o, n: r.n };
-      if (Array.isArray(r.causes) && r.causes.length) item.causes = r.causes;
+      if (Array.isArray(r.causes) && r.causes.length) { item.causes = r.causes; if (r.causeCounts) item.causeCounts = r.causeCounts; }
       named.push({ item, ids: r.ids });
       items.push(item);
     }
@@ -97,7 +97,7 @@ export async function activity(db, merchant, row, limit = 8) {
         counts[cause] = (counts[cause] || 0) + num(r.n);
       }
       const causes = rankCauses(counts);
-      if (causes.length) failedFallback.causes = causes;
+      if (causes.length) { failedFallback.causes = causes; failedFallback.causeCounts = Object.fromEntries(causes.map((c) => [c, counts[c]])); }
     } catch (_) {}
   }
   if (named.length) {
