@@ -152,7 +152,7 @@ var SHELL = [
   '/assets/hotel/hotel-paper.js?v=2',
   '/assets/hotel/arrivals.js?v=14',
   '/assets/tickets-data.js?v=19',
-  '/assets/tickets-board.js?v=7',
+  '/assets/tickets-board.js?v=8',
   '/assets/tickets-composer.js?v=5',
   '/assets/tickets-thread.js?v=3',
   '/assets/invoicing/print.js?v=9',
@@ -313,7 +313,7 @@ var SHELL = [
   '/assets/agent-truth.js?v=10',
   '/assets/agent-voice.js?v=22',
   '/assets/agent-doc-followup.js?v=2',
-  '/assets/i18n.js?v=66',
+  '/assets/i18n.js?v=67',
   /* Les milliers en arabe. Dans la coquille avec i18n : hors ligne, un
      commerçant arabophone lirait sinon son objectif du jour à l'envers. */
   '/assets/rtl-numbers.js?v=1',

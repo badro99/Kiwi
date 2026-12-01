@@ -9,7 +9,7 @@ export const prices = [
   { monthly: 1499, fixed: true },
 ];
 const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
-export const formatPrice = (amount, locale) => new Intl.NumberFormat(pricingCopy[locale].numberLocale, { numberingSystem: 'latn', useGrouping: true }).formatToParts(amount).map(part => part.type === 'group' ? ({ fr: ' ', en: ',', ar: ',', de: '.', it: '.', nl: '.', es: ' ' }[locale]) : part.value).join('');
+export const formatPrice = (amount, locale) => new Intl.NumberFormat(pricingCopy[locale].numberLocale, { numberingSystem: 'latn', useGrouping: true }).formatToParts(amount).map(part => part.type === 'group' ? ({ fr: ' ', en: ',', ar: ' ', de: '.', it: '.', nl: '.', es: ' ' }[locale]) : part.value).join('');
 
 export function pricingHTML(html, locale) {
   const p = pricingCopy[locale];

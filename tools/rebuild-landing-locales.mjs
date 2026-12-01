@@ -23,6 +23,9 @@ fs.writeFileSync(pricingChunk, rewrite(fs.readFileSync(pricingChunk, 'utf8'),
   ':r.DEMO_HREF,target:tier.signupPlan?void 0:"_blank",',
   'pricing CTA target'
 ));
+// Arabic groups thousands with the narrow no-break space the page uses elsewhere
+// (« 26 958 درهم »), not the Latin comma (« 1,188 درهم », audit 14).
+fs.writeFileSync(pricingChunk, rewrite(fs.readFileSync(pricingChunk, 'utf8'), 'en:",",ar:",",', 'en:",",ar:"\u202f",', 'Arabic thousands separator'));
 
 fs.writeFileSync(pricingChunk, patchMainChunk(fs.readFileSync(pricingChunk, 'utf8')));
 

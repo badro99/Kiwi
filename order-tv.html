@@ -187,7 +187,7 @@
     }
 
     function rows(list, withTable) {
-      return '<ol>' + list.map((r, i) => `<li class="${i === 0 ? 'is-first' : ''}"><span class="rank">${i + 1}</span><span class="nick">${esc(r.nick)}</span>`
+      return '<ol>' + list.map((r, i) => `<li class="${i === 0 ? 'is-first' : ''}"><span class="rank">${i + 1}</span><span class="nick" dir="auto">${esc(r.nick)}</span>`
         + `<span class="table">${withTable && r.table ? esc(t('table', { n: r.table })) : ''}</span><span class="score">${esc(r.score)}</span></li>`).join('') + '</ol>';
     }
 

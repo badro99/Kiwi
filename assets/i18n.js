@@ -1764,7 +1764,7 @@
     var climate = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
     if (window.KiwiDashTheme) document.documentElement.setAttribute('data-theme', climate);
     else setTheme(climate);
-    setLang(getLang());
+    /* Une page écrite dans une seule langue (wallet.html) la garde : sans ça, « kiwiLang = ar » la passait en droite-à-gauche sans rien traduire, « .du Maroc » (audit 14). */ var fixed = document.documentElement.getAttribute('data-lang-fixed'); if (fixed) activeLang = fixed; else setLang(getLang());
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

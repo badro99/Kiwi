@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="assets/fonts/legacy-faces.css?v=1" />
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/tokens.css?v=2053" />
-  <link rel="stylesheet" href="assets/tickets.css?v=7" />
+  <link rel="stylesheet" href="assets/tickets.css?v=8" />
 </head>
 <body>
   <!-- Texte par défaut en français ; assets/tickets.js le remplace selon la
@@ -113,7 +113,7 @@
         </button>
       </header>
       <label class="field-label" for="ticketBody" data-i18n="composer.bodyLabel">Quel est le problème&nbsp;?</label>
-      <textarea id="ticketBody" name="body" rows="7" maxlength="4000" placeholder="Décrivez ce qui s’est passé, où vous l’avez vu et ce que vous attendiez…" data-i18n-attr="placeholder:composer.placeholder" required></textarea>
+      <textarea id="ticketBody" dir="auto" name="body" rows="7" maxlength="4000" placeholder="Décrivez ce qui s’est passé, où vous l’avez vu et ce que vous attendiez…" data-i18n-attr="placeholder:composer.placeholder" required></textarea>
       <section class="classification-block" aria-labelledby="classificationTitle">
         <div class="classification-heading">
           <div><span class="field-label" id="classificationTitle" data-i18n="class.title">Classement</span><small data-i18n="common.optional">Facultatif</small></div>
@@ -156,7 +156,7 @@
       </header>
       <p class="followup-intro" data-i18n="followup.intro">Notez ce qui s’est passé pendant ce test. La note reste liée au problème d’origine et le renvoie dans Problèmes.</p>
       <label class="field-label" for="followupBody" data-i18n="followup.bodyLabel">Notes du nouveau test</label>
-      <textarea id="followupBody" name="note" rows="6" maxlength="4000" placeholder="Expliquez ce qui échoue encore, où, et ce que vous attendiez…" data-i18n-attr="placeholder:followup.placeholder" required></textarea>
+      <textarea id="followupBody" dir="auto" name="note" rows="6" maxlength="4000" placeholder="Expliquez ce qui échoue encore, où, et ce que vous attendiez…" data-i18n-attr="placeholder:followup.placeholder" required></textarea>
       <div class="upload-block">
         <div class="upload-heading"><span><span data-i18n="followup.moreImages">Autres images</span> <small data-i18n="common.optional">Facultatif</small></span><span id="followupImageCounter">0 / 6</span></div>
         <label class="upload-target" for="followupImages">
@@ -187,6 +187,6 @@
   <script src="assets/kit/motion.js?v=1" defer></script>
   <script src="assets/kit/lens.js?v=1" defer></script>
   <script src="assets/liquid-lens.js?v=12" defer></script>
-  <script type="module" src="assets/tickets.js?v=49" defer></script>
+  <script type="module" src="assets/tickets.js?v=50" defer></script>
 </body>
 </html>
