@@ -228,6 +228,11 @@
     content: ''; position: absolute; inset-inline: 0; bottom: 100%; height: 20px; pointer-events: none;
     background: linear-gradient(to bottom, transparent, var(--k-surface-1, #FDFCF8));
   }
+  /* The avoir sheet's three actions (print, edit, done) shared one row and
+     « Terminer » shrank to 48 px, read « Termine » (phone audit, 2026-12-01). */
+  html body #bq-avoir-veil .bq-sheet-foot { flex-wrap: wrap; }
+  html body #bq-avoir-veil .bq-sheet-foot .bq-btn { flex: 1 1 40%; min-width: 0; }
+  html body #bq-avoir-veil .bq-sheet-foot .bq-btn.primary { flex-basis: 100%; }
   /* Touch targets reach 44 (audit 2026-11-30 listed 11 below it). Controls
      with room grow; tight ones (a sheet's close, chips, segments, Vider, a
      line's Remise) keep their look and get the kit's invisible hit area

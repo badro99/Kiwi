@@ -287,7 +287,7 @@
       if (refundableLeft(orig) <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Transaction déjà remboursée')); return; }
       const reason = refundReasonText();
       if (!reason) {
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Précisez le motif du remboursement'));
+        toast('Précisez le motif du remboursement', 3600, 'warn');   // un refus, pas une réussite : pas de coche verte
         const f = $('#rf-reason-other');
         if (f) { f.hidden = false; f.focus(); }
         return;
