@@ -1,12 +1,12 @@
-import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=480';
-import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=374';
-import { openStockMoves } from './stock-move.js?v=47';
+import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=481';
+import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=375';
+import { openStockMoves } from './stock-move.js?v=48';
 import * as SZ from '../boutique-sizes.js?v=42';
 import { openLabelPicker } from './label-picker.js?v=18';
 import { tillInventoryAllowed, tillInventoryRefusal } from '../till-inventory-access.js?v=1';
-import { invSearch, invUnseenCount, invMarkSeen, invCountAsks, invPaint } from './inv-tools.js?v=31';
+import { invSearch, invUnseenCount, invMarkSeen, invCountAsks, invPaint, lowAt } from './inv-tools.js?v=32';
 import { sisterStock } from './sister-stock.js?v=1'; import { fieldErr } from '../field-error.js?v=2'; import { invProducts, recountPill, gapLabel } from './oversell.js?v=5';
-import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=374';
+import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=375';
 
 
   /* ═══════════════════════ PROMOTIONS ═══════════════════════
@@ -693,7 +693,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     if (typeof toast === 'function') toast(tillInventoryRefusal());
   }
   /* [[pid, stock]] des articles du rayonnage, pour la pastille (inv-tools.js). */
-  const invStockList = () => Object.keys(P).filter((k) => P[k] && P[k].id === k).map((k) => [k, stockOf(P[k])]);
+  const invStockList = () => Object.keys(P).filter((k) => P[k] && P[k].id === k).map((k) => [k, stockOf(P[k]), lowAt(P[k])]);
   const invUnseen = () => invUnseenCount(_bqKey, invStockList());
 
   function renderInventaire() {
@@ -749,7 +749,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     const ib = $('#bqi-intake', panel); if (ib) ib.onclick = () => openIntake();
     const nb = $('#bqi-new', panel); if (nb) nb.onclick = () => openNewProduct();
     const mv = $('#bqi-moves', panel); if (mv) mv.onclick = () => openStockMoves({ setModal: invSetModal, esc, icons, catDB, toast, armScanCapture, disarmScanCapture, normScan });   // consulter (inv-moves.js) ou faire (stock-move.js)
-    import('./avance-restock.js?v=133').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
+    import('./avance-restock.js?v=134').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
     const pills = $('#bqi-pills', panel);
     if (pills) pills.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { state.invFilter = b.dataset.f; renderInventaire(); } });
     panel.querySelectorAll('[data-inv-open]').forEach((el) => el.addEventListener('click', () => openInvProduct(el.getAttribute('data-inv-open'))));
@@ -765,7 +765,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     /* Owner, 23/11/2026 : le compte s'affiche signé, -1 comme l'ancienne caisse
        (avant : 0 et « écart −N »). L'écart reste dit quand le total le cache. */
     const shown = d.variants.reduce((s, v) => s + (Number(v.ledgerStock ?? v.stock) || 0), 0);
-    const cls = shown <= 0 ? 'rupture' : (shown <= 5 ? 'bas' : '');
+    const cls = shown <= 0 ? 'rupture' : (shown <= lowAt(p) ? 'bas' : '');
     const gap = d.variants.reduce((n, v) => n + Math.min(0, Number(v.ledgerStock ?? v.stock) || 0), 0);
     return `<div class="bqi-row" data-inv-open="${p.id}">
       <span class="bqi-art">${artOf(p)}</span>

@@ -15,14 +15,23 @@
 import { bqKitScanBar } from './kit-2027.js?v=31';
 import { searchArticles } from './search.js?v=27';
 
-const LOW = 5;   // le seuil de stats() (boutique-catalog.js) et des lignes de l'Inventaire
+/* « Stock bas », une règle pour toute la caisse boutique (1er déc. 2026) :
+   le reorderLevel de l'article s'il en a un, sinon 5, le défaut de la
+   boutique. La carte de vente disait 2, la fiche disponibilité 3,
+   l'Inventaire 5. stats() de boutique-catalog.js applique la même.
+   tools/boutique-low-stock-rule-test.mjs */
+/* STOCK-BAS */
+export const LOW_STOCK_DEFAULT = 5;
+export function lowAt(p) { const n = Math.floor(Number(p && p.reorderLevel)); return n > 0 ? n : LOW_STOCK_DEFAULT; }
+export function isLowStock(total, p) { return total > 0 && total <= lowAt(p); }
+/* /STOCK-BAS */
 const seenKey = (k) => 'kiwiBqInvSeen:' + (k || 'local');
 
 function alerts(list) {
   const out = [];
-  for (const [pid, n] of list) {
+  for (const [pid, n, at] of list) {
     if (n === 0) out.push(pid + ':out');
-    else if (n > 0 && n <= LOW) out.push(pid + ':low');
+    else if (n > 0 && n <= (at || LOW_STOCK_DEFAULT)) out.push(pid + ':low');
   }
   return out;
 }
@@ -31,7 +40,7 @@ function readSeen(k) {
 }
 function writeSeen(k, ids) { try { localStorage.setItem(seenKey(k), JSON.stringify(ids)); } catch (_) {} }
 
-/* list : [[pid, stock]], relu par l'appelant à chaque peinture. */
+/* list : [[pid, stock, seuil]], relu par l'appelant à chaque peinture. */
 export function invUnseenCount(k, list) {
   const now = alerts(list);
   const seen = readSeen(k);

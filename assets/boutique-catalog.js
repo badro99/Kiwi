@@ -1223,7 +1223,7 @@
          (repli prix) reste tel quel pour les caisses ; le dashboard, lui, ne mélange
          pas coût réel et prix de vente sous un seul libellé. */
       if (cost > 0) { costed++; stockCostKnown += s * cost; }
-      if (s === 0) ruptures++; else if (s <= 5) low++;
+      if (s === 0) ruptures++; else if (s <= (+p.reorderLevel > 0 ? Math.floor(+p.reorderLevel) : 5)) low++;
     });
     return { products: products.length, variants: db.variants.length, totalStock, stockValue, stockCost, stockCostKnown, costed, ruptures, low, categories: db.categories.length };
   }
@@ -1272,7 +1272,7 @@
            le rayon — et `cost` sert à prévenir le commerçant quand une remise
            ferait passer un article sous son prix d'achat. Sans eux, la règle
            « avant » ne viserait rien et l'alerte à perte serait muette. */
-        createdAt: p.createdAt || 0, cost: p.cost || 0, supplierId: p.supplierId || '',
+        createdAt: p.createdAt || 0, cost: p.cost || 0, supplierId: p.supplierId || '', reorderLevel: Math.max(0, Math.floor(+p.reorderLevel || 0)),
       };
       P[p.id] = item;
       // Alias the seed's legacy id (e.g. 'caftan_ete') so the caisse's demo
