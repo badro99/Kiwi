@@ -223,7 +223,6 @@ Vendor library scheduler internals are excluded.
 | `assets/vertical-state.js:600` | `callback` | 1500 ms | see network table; other callbacks 0 |
 | `assets/z-reconciliation.js:314` | `showDashboard` | 60000 ms | see network table; other callbacks 0 |
 | `assets/z-reconciliation.js:320` | `flush` | 30000 ms | see network table; other callbacks 0 |
-| `cafe-atlas-qr.html:1443` | `tickClock` | 30000 ms | 0, local UI / storage |
 | `kiwi-admin.html:3749` | `callback` | 30000 ms | see network table |
 | `kiwi-cuisine.html:2467` | `tickTimers` | 1000 ms | 0, local UI / storage |
 | `order-tv.html:253` | `callback` | 30000 ms | see network table |

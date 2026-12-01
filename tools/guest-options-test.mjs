@@ -15,7 +15,8 @@ import orderProTestSource from './orderpro-test-source.cjs';
  *     premier choix, donc le contrôle « obligatoire » ne se déclenchait jamais.
  *  3. cafe-atlas-qr.html (l'affiche) promettait un paiement intégré (carte,
  *     Apple Pay, wallet Kiwi) que le parcours ne propose pas : on paie au
- *     comptoir ou à table.
+ *     comptoir ou à table. Depuis le 1er déc. 2026 l'affiche n'est plus qu'un
+ *     renvoi vers OrderPro.html?s=demo (tools/cafe-atlas-poster-retired-test.mjs).
  *
  * Règle : rien n'est présélectionné ; tout choix fait est écrit au panier et
  * dans le texte envoyé à la caisse ; un groupe obligatoire vide désactive
@@ -141,30 +142,11 @@ ok('démo : aucune option de la carte locale ne porte de `default:` ; le pain du
   assert.match(block, /group\('pain', 'Pain', 'one', \[[^\n]*\], true\)/);
 });
 
-/* ── L'affiche ne promet que ce que le parcours fait ─────────────────────── */
-const POSTER = read('cafe-atlas-qr.html').replace(/-apple-system/g, '');
-ok('affiche : pas de paiement intégré, Apple Pay, wallet Kiwi, ni voix de pitch « Gen Z » (page entière, 3 langues)', () => {
-  for (const banned of [/Apple/i, /wallet/i, /Gen Z/i, /Paiement intégré/i, /Integrated payment/i, /payez/i, /Paiement confirmé/i, /4[–-]6 min/]) {
-    assert.ok(!banned.test(POSTER), 'affiche : ' + banned);
-  }
-  assert.ok(!/data-lucide="apple"/.test(POSTER), 'plus de bouton Apple Pay dans la maquette');
-});
-ok('affiche : dit où l\'on paie (à la table ou à la caisse) en FR, EN et AR, comme le parcours', () => {
-  assert.match(POSTER, /Il règle à sa table, ou à la caisse/);
-  assert.match(POSTER, /They pay at their table, or at the counter/);
-  assert.match(POSTER, /فطاولتو، ولا فالكيسة/);
-});
-ok('affiche : un sélecteur FR / EN / AR existe et l\'arabe passe en dir="rtl"', () => {
-  assert.match(POSTER, /id="lang-switch"/);
-  for (const l of ['fr', 'en', 'ar']) assert.match(POSTER, new RegExp(`data-lang="${l}"`));
-  assert.match(POSTER, /setAttribute\('dir', rtl \? 'rtl' : 'ltr'\)/);
-});
-ok('affiche : la maquette reprend les phrases réelles de la page de commande', () => {
-  const order = read('OrderPro.html');
-  assert.match(order, /send_table: "Envoyer en cuisine"/);
-  assert.match(POSTER, /send_btn: 'Envoyer en cuisine'/);
-  assert.match(order, /cart_note_table: "Paiement à la table après votre dernière commande\."/);
-  assert.match(POSTER, /cart_note: 'Paiement à la table après votre dernière commande\.'/);
+/* ── L'affiche renvoie à la vraie page de commande en démo ───────────────── */
+ok('affiche : un renvoi vers OrderPro.html?s=demo, sans promesse à elle', () => {
+  const POSTER = read('cafe-atlas-qr.html');
+  assert.match(POSTER, /url=OrderPro\.html\?s=demo/);
+  for (const banned of [/Apple/i, /wallet/i, /Gen Z/i, /Paiement intégré/i, /payez/i]) assert.ok(!banned.test(POSTER), 'affiche : ' + banned);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
