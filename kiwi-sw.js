@@ -539,11 +539,12 @@ var SHELL = [
      Bénéfice brut et Coût matière du tableau de bord passent toutes par lui :
      sans lui hors ligne, elles retomberaient sur un tiret alors que le
      commerçant a bel et bien saisi ses coûts. */
-  '/assets/cost.js?v=23',
+  '/assets/cost.js?v=24',
   '/assets/delivery.js?v=17',
   '/assets/find-bar.mjs?v=1',
-  '/assets/charges-engine.js?v=9',
-  '/assets/charges.js?v=12',
+  '/assets/charges-engine.js?v=10',
+  '/assets/charges.js?v=13',
+  '/assets/packaging-setup.js?v=1',
   '/assets/margin-steps-view.js?v=6',
   '/assets/clients-store.js?v=73',
   '/assets/clients-book.js?v=83',

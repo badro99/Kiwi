@@ -527,8 +527,21 @@
       byItem.get(r.itemId).push(r);
       latest.set(r.itemId, Math.max(latest.get(r.itemId) || 0, r.occurredTs));
     });
-    sale.lines.forEach(function (line, idx) {
+    /* L'emballage d'une commande qui sort (KiwiCost.packaging, réglé au
+       tableau de bord) part avec ses plats, sous la même clé de vente : une
+       ligne de plus, « pk », que l'annulation rend comme les autres. */
+    var pack = null;
+    try {
+      var P = window.KiwiCost && window.KiwiCost.packaging, pr = P && P.rules();
+      if (pr && pr.on) {
+        var f = P.forSale(pr, sale), all = new Map();
+        f.order.concat(f.items).forEach(function (x) { all.set(x.a, Math.round(((all.get(x.a) || 0) + x.q) * 1000) / 1000); });
+        if (all.size) pack = { pack: Array.from(all, function (e) { var a = pr.art[e[0]]; return { itemId: e[0], qty: e[1], unitCost: a && a.c > 0 ? a.c : null, pack: true }; }) };
+      }
+    } catch (_) { pack = null; }
+    (pack ? sale.lines.concat([pack]) : sale.lines).forEach(function (line, idx) {
       if (!line) return;
+      if (line.pack) { idx = 'pk'; emit(line, idx, line.pack, ''); return; }
       var kind = String(line.kind || '').toLowerCase();
       if (['service', 'tip', 'tax', 'payment', 'class', 'pt'].indexOf(kind) >= 0) { skipped++; return; }
       var itemId = String(line.itemId || line.id || '');
@@ -551,6 +564,9 @@
       var dish = ingredients || (ledgerKnows(itemId) ? [{ itemId: itemId, qty: qty, direct: true }] : []);
       var targets = dish.concat(extras);
       if (!targets.length) { skipped++; return; }
+      emit(line, idx, targets, itemId);
+    });
+    function emit(line, idx, targets, itemId) {
       targets.forEach(function (x, part) {
         var baseCost = x.direct
           ? (line.unitCost != null ? n(line.unitCost) : null)
@@ -588,8 +604,10 @@
             reason: 'sale', refType: 'sale', refId: ref,
             unitCost: piece.unitCost,
             occurredTs: n(sale.ts || sale.time) || Date.now(),
-            note: x.direct ? String(line.name || 'Vente') : `Recette · ${line.name || itemId}`,
-            meta: { saleId: saleKey, unitId: I.unitId?.() || '', sourceItemId: itemId, recipe: x.recipe || '', line: idx, part: tag, lineQty: n(line.qty || line.quantity || 1) },
+            note: x.pack ? 'Emballage · ' + (String(sale.channel || '') || 'à emporter') : x.direct ? String(line.name || 'Vente') : `Recette · ${line.name || itemId}`,
+            meta: x.pack
+              ? { saleId: saleKey, unitId: I.unitId?.() || '', pack: 1, channel: String(sale.channel || '').slice(0, 24), line: idx, part: tag, lineQty: 1 }
+              : { saleId: saleKey, unitId: I.unitId?.() || '', sourceItemId: itemId, recipe: x.recipe || '', line: idx, part: tag, lineQty: n(line.qty || line.quantity || 1) },
           };
         });
         // Une vente rejouée trouve sa première tranche déjà écrite : rien d'autre ne sort.
@@ -619,7 +637,7 @@
           }
         } else raws.forEach(function (raw) { if (I.add(raw)) written++; });
       });
-    });
+    }
     return { written: written, skipped: skipped };
   }
 
@@ -824,7 +842,7 @@
       newest = Math.max(newest, ts);
       try {
         record({
-          id: id, stockKey: id, ref: String(sale.receiptRef || sale.ref || id), time: new Date(ts),
+          id: id, stockKey: id, ref: String(sale.receiptRef || sale.ref || id), time: new Date(ts), channel: String(sale.channel || ''),
           lines: sale.lines.map(function (line) {
             line = line || {};
             var out = { name: String(line.name || 'Article'), qty: Math.max(0, n(line.qty)), total: n(line.total), itemId: String(line.itemId || '') };

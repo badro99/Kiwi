@@ -42,7 +42,19 @@
   const subs = new Set();
   const notify = () => subs.forEach((fn) => { try { fn(); } catch (_) {} });
   store.subscribe(() => notify());
-  const doc = () => E.normalize(store.get());
+  /* Emballages comptés au stock (KiwiCost.packaging) : le calcul pur reçoit
+   * leur coût par vente et par plat, jamais le document des coûts. */
+  const packStock = () => {
+    try {
+      const P = window.KiwiCost && window.KiwiCost.packaging, r = P && P.rules();
+      if (!r || !r.on) return null;
+      return {
+        sale: (s, rows) => { const f = P.forSale(r, { channel: s && s.channel, orders: s && s.orders, split: s && s.split, lines: rows && rows.length ? rows : [{ qty: 1 }] }); return { order: P.costOf(r, f.order).total, items: P.costOf(r, f.items).total }; },
+        item: (id) => P.costOf(r, r.byItem[id] || []).total,
+      };
+    } catch (_) { return null; }
+  };
+  const doc = () => { const d = E.normalize(store.get()), p = packStock(); if (p) d.packStock = p; return d; };
 
   /* ─────────────────────────── vocabulaire ─────────────────────────── */
   const lang = () => (window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr';
@@ -87,6 +99,9 @@
       packHelp: 'Ce que coûte l’emballage quand la commande sort : par commande (sac, carton de livraison) et par article (boîte à pizza, gobelet). Sur place : rien. Déduit tout seul de la marge.',
       packOrder: 'Par commande', packItems: 'Par article qui sort', packNoItems: 'Les articles vendus à emporter ou en livraison apparaîtront ici.',
       errPack: 'Entre 0 et 1 000 MAD.',
+      packStockOn: (n) => `Comptés au stock · ${n} emballage${n > 1 ? 's' : ''} réglé${n > 1 ? 's' : ''}. Chaque commande qui sort retire ses sacs et barquettes du stock, à leur prix d'achat.`,
+      packStockOff: 'Vos sacs, barquettes et gobelets s’achètent chez un fournisseur : comptez-les au stock, la marge prend leur vrai prix.',
+      packStockGo: 'Régler les emballages au stock',
       chan: { takeaway: 'À emporter', emporter: 'À emporter', delivery: 'Livraison', livraison: 'Livraison maison', counter: 'Comptoir', '': 'Sans canal' },
       save: 'Enregistrer',
       cancel: 'Annuler',
@@ -170,6 +185,9 @@
       packHelp: 'What packaging costs when the order leaves: per order (bag, delivery box) and per item (pizza box, cup). Dine-in: nothing. Taken off the margin automatically.',
       packOrder: 'Per order', packItems: 'Per item that leaves', packNoItems: 'Items sold for takeaway or delivery will show here.',
       errPack: 'Between 0 and 1,000 MAD.',
+      packStockOn: (n) => `Counted in stock · ${n} packaging item${n > 1 ? 's' : ''} set. Every order that leaves takes its bags and boxes out of stock, at their purchase price.`,
+      packStockOff: 'Your bags, boxes and cups are bought from a supplier: count them in stock and the margin uses their real price.',
+      packStockGo: 'Set packaging in stock',
       chan: { takeaway: 'Takeaway', emporter: 'Takeaway', delivery: 'Delivery', livraison: 'Own delivery', counter: 'Counter', '': 'No channel' },
       save: 'Save',
       cancel: 'Cancel',
@@ -252,6 +270,9 @@
       packHelp: 'تكلفة التغليف حين يخرج الطلب: لكل طلب (كيس، علبة توصيل) ولكل منتج (علبة بيتزا، كوب). في المحل: لا شيء. تُخصم تلقائياً من الهامش.',
       packOrder: 'لكل طلب', packItems: 'لكل منتج يخرج', packNoItems: 'ستظهر هنا المنتجات المبيعة للأخذ أو للتوصيل.',
       errPack: 'بين 0 و1000 درهم.',
+      packStockOn: (n) => `محسوبة في المخزون · ${n} من مواد التغليف. كل طلب يخرج يسحب أكياسه وعلبه من المخزون بسعر شرائها.`,
+      packStockOff: 'الأكياس والعلب والأكواب تُشترى من مورد: احسبها في المخزون لتأخذ الهامش سعرها الحقيقي.',
+      packStockGo: 'ضبط التغليف في المخزون',
       chan: { takeaway: 'للأخذ', emporter: 'للأخذ', delivery: 'التوصيل', livraison: 'التوصيل الخاص', counter: 'الكونطوار', '': 'دون قناة' },
       save: 'حفظ',
       cancel: 'إلغاء',
@@ -916,6 +937,8 @@
       return Array.from(by.values()).sort((a, b) => b.qty - a.qty).slice(0, 40);
     })();
     const chanName = (k) => (Object.prototype.hasOwnProperty.call(c.chan, k) ? c.chan[k] : channelLabel(k));
+    const packOn = !!d.packStock;
+    const packArts = (() => { try { return Object.keys(window.KiwiCost.packaging.rules().art).length; } catch (_) { return 0; } })();
     const methods = Array.from(new Set(['card'].concat(seen.methods, Object.keys(d.commissions.methods))));
     const channels = Array.from(new Set(seen.channels.concat(Object.keys(d.commissions.channels))));
 
@@ -996,9 +1019,13 @@
       </section>
       <section class="chg-sec" data-pack-sec>
         ${secHead('inventory_2', c.packT, c.packHelp, 'chg-pack-help')}
+        <div class="kf-help chg-cap">${icon(packOn ? 'inventory' : 'info', 16)}<span>${esc(packOn ? c.packStockOn(packArts) : c.packStockOff)}</span></div>
+        <button type="button" class="chg-link" data-action="packaging-setup">${esc(c.packStockGo)}${icon('arrow_forward', 16)}</button>
+        <div${packOn ? ' hidden' : ''}>
         ${packChannels.length ? `<div class="chg-sub-h">${esc(c.packOrder)}</div><div class="chg-rates">${packChannels.map((k) => packRow('channels', k, chanName(k), d.packaging.channels[k], 'local_shipping')).join('')}</div>` : ''}
         <div class="chg-sub-h">${esc(c.packItems)}</div>
         ${packItems.length ? `<div class="chg-rates">${packItems.map((it) => packRow('items', it.id, it.name, d.packaging.items[it.id], 'lunch_dining')).join('')}</div>` : `<div class="kf-help">${esc(c.packNoItems)}</div>`}
+        </div>
         <div class="chg-err" data-err-pack hidden></div>
       </section>
     </div>`;

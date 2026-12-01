@@ -225,11 +225,17 @@
     Object.keys(out.byKey).forEach((k) => { out.byKey[k] = r2(out.byKey[k]); });
     return out;
   }
-  const leavesShop = (channel) => !DINE_IN[channelKey(channel)];
+  /* Sort du commerce : l'à emporter et les plateformes, rien d'autre. Une
+   * table servie par le serveur ou commandée sur OrderPro (kiwi, serveur,
+   * orderpro) reste en salle : elle ne prend pas de boîte. */
+  const leavesShop = (channel) => { const k = channelKey(channel); return k === 'takeaway' || k === 'emporter' || (!DINE_IN[k] && !OWN_CHANNELS[k] && k !== 'historique'); };
   /* L'emballage d'UNE vente : celui de la commande sur son canal, plus celui
    * de chaque article quand il sort du commerce (rows : ses lignes du
    * registre, KiwiCost.ledger › lines.slice(l0, l0 + ln)). */
   function packagingOf(doc, sale, rows) {
+    /* Emballages comptés au stock (KiwiCost.packaging, branché par
+     * charges.js › doc) : leur coût réel remplace les montants saisis. */
+    if (doc && doc.packStock) { const k = doc.packStock.sale(sale, rows); return { order: r2(num(k.order)), items: r2(num(k.items)) }; }
     const p = (doc && doc.packaging) || {};
     const ch = channelKey(sale && sale.channel);
     let items = 0;
@@ -273,7 +279,7 @@
         const key = String(r.itemId || '') || String(r.name || '').trim().toLowerCase() || '?';
         const p = prods.get(key) || { key, name: r.name || key, qty: 0, salesTTC: 0, costedTTC: 0, goods: 0, uncosted: 0, packaging: 0, offered: 0, giftUnknown: false };
         p.qty += num(r.qty); p.salesTTC += num(r.collected);
-        if (out) p.packaging += rateOf(doc && doc.packaging && doc.packaging.items, String(r.itemId || '')) * Math.max(0, num(r.qty));
+        if (out) p.packaging += (doc && doc.packStock ? num(doc.packStock.item(String(r.itemId || ''))) : rateOf(doc && doc.packaging && doc.packaging.items, String(r.itemId || ''))) * Math.max(0, num(r.qty));
         if (r.offered && !(num(r.collected) > 0)) {
           offQty += num(r.qty);
           if (r.cost != null) { gifts += num(r.cost); p.goods += num(r.cost); p.offered += num(r.cost); }

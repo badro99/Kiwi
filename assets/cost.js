@@ -175,6 +175,11 @@
         if (!y || newer(x, y) === x) ing.set(String(x.id), x);
       });
       out.ingredients = Array.from(ing.values());
+      /* Les règles d'emballage (PACK plus bas) : un seul bloc, le plus
+       * récemment réglé gagne (`at`). La caisse ne les règle jamais ; sa copie
+       * ancienne ne doit pas écraser celle du tableau de bord. */
+      const pm = mine && mine.packaging, pt = theirs && theirs.packaging;
+      if (pm || pt) out.packaging = (+(pm && pm.at) || 0) >= (+(pt && pt.at) || 0) ? (pm || pt) : pt;
       return out;
     },
   });
@@ -798,6 +803,117 @@
     return coverage(sales, from, to).missing;
   }
 
+  /* ── LES EMBALLAGES, SORTIS DU STOCK ──────────────────────────────────
+   * Un sac kraft, une barquette, un gobelet s'achètent chez un fournisseur et
+   * se comptent comme la marchandise. `costs.packaging` (ce document, lu par
+   * la caisse) dit ce qui part avec une commande qui QUITTE le commerce :
+   *   · channels[canal] : par commande (« * » : tout canal qui sort) ;
+   *   · cats[catégorie] : par plat, par défaut pour la catégorie ;
+   *   · items[plat]     : par plat, prime sur sa catégorie ([] : aucun) ;
+   *   · smart           : une entrée par commande avec `per` (un sac pour
+   *                       4 articles) se multiplie : 9 articles, 3 sacs.
+   * Le tableau de bord compile catégories et exceptions en `byItem` et fige
+   * le coût de chaque article dans `art` (assets/packaging-setup.js) : la
+   * caisse n'a ni la carte ni le stock détaillé, et le stock et la marge
+   * lisent ainsi la même liste. Une entrée : { a: article, q: quantité dans
+   * l'unité de l'article, per?: articles par emballage }. Off (`on` faux ou
+   * absent), rien ne change : l'emballage en MAD du document `charges` reste
+   * la règle (charges-engine.js › packagingOf). */
+  const PACK = (function () {
+    /* Le commerce lui-même : sur place, en salle, au serveur, à l'hôtel. Seuls
+     * l'à emporter et les plateformes (glovo, yassir, kooul, livraison, pf…)
+     * font sortir la commande. */
+    const STAYS = { '': 1, surplace: 1, counter: 1, walkin: 1, dashboard: 1, generic: 1, hotel: 1, room: 1, salle: 1, comptoir: 1, caisse: 1, pos: 1,
+      table: 1, qr: 1, dining: 1, terrace: 1, terrasse: 1, kiwi: 1, serveur: 1, orderpro: 1, historique: 1 };
+    const SKIP = { service: 1, tip: 1, tax: 1, payment: 1, class: 1, pt: 1, 'formula-part': 1 };
+    const chKey = (c) => String(c == null ? '' : c).trim().toLowerCase().slice(0, 24);
+    const leaves = (c) => !STAYS[chKey(c)];
+    const q3 = (x) => Math.round(x * 1000) / 1000;
+    function kit(raw) {
+      if (!Array.isArray(raw)) return null;
+      const out = [];
+      raw.slice(0, 12).forEach((e) => {
+        const a = e && String(e.a || '').slice(0, 80), q = Number(e && e.q), per = Math.round(Number(e && e.per));
+        if (!a || !(q > 0 && q <= 1000)) return;
+        const k = { a, q: q3(q) };
+        if (per >= 1 && per <= 99) k.per = per;
+        out.push(k);
+      });
+      return out;
+    }
+    function kits(src, keyLen) {
+      const out = {};
+      if (src && typeof src === 'object') Object.keys(src).slice(0, 2000).forEach((id) => { const k = kit(src[id]); if (k) out[String(id).slice(0, keyLen)] = k; });
+      return out;
+    }
+    function normalize(raw) {
+      const p = raw && typeof raw === 'object' ? raw : {};
+      const art = {};
+      if (p.art && typeof p.art === 'object') Object.keys(p.art).slice(0, 300).forEach((a) => {
+        const x = p.art[a] || {}, c = Number(x.c);
+        art[String(a).slice(0, 80)] = { n: String(x.n || '').slice(0, 80), u: String(x.u || '').slice(0, 20), c: c > 0 ? r4(c) : null };
+      });
+      const channels = {};
+      Object.entries(kits(p.channels, 24)).forEach(([k, v]) => { channels[chKey(k)] = v; });
+      return { on: p.on === true, smart: p.smart === true, at: +p.at || 0, channels, cats: kits(p.cats, 80), items: kits(p.items, 80), byItem: kits(p.byItem, 80), art };
+    }
+    const rules = () => normalize((store.get() || {}).packaging);
+    /* Ce qu'UNE vente emporte : { order, items } (listes { a, q }), vide quand
+     * elle reste sur place. `lines` : celles du ticket (record-sale.js) ou les
+     * lignes du registre de KiwiCost (itemId, qty). Une part d'addition
+     * divisée (split.index > 0) ne reprend pas le sac de la commande. */
+    function forSale(r, sale) {
+      const none = { order: [], items: [], units: 0 };
+      if (!r || !r.on || !sale || !leaves(sale.channel)) return none;
+      const items = new Map(), order = new Map();
+      const add = (m, a, q) => m.set(a, q3((m.get(a) || 0) + q));
+      let units = 0;
+      (Array.isArray(sale.lines) ? sale.lines : []).forEach((l) => {
+        if (!l || SKIP[String(l.kind || '').toLowerCase()]) return;
+        const qty = Math.max(0, Number(l.qty != null ? l.qty : l.quantity) || 0);
+        if (!(qty > 0)) return;
+        units += qty;
+        (r.byItem[String(l.itemId || l.id || '')] || []).forEach((e) => add(items, e.a, e.q * qty));
+      });
+      const ch = chKey(sale.channel);
+      const part = sale.split && Number(sale.split.index) > 0;
+      const n = sale.orders != null ? Math.max(0, Number(sale.orders) || 0) : 1;
+      if (units > 0 && !part) (r.channels[ch] || r.channels['*'] || []).forEach((e) => {
+        add(order, e.a, e.q * n * (r.smart && e.per ? Math.max(1, Math.ceil(units / n / e.per)) : 1));
+      });
+      const list = (m) => Array.from(m, ([a, q]) => ({ a, q })).filter((x) => x.q > 0);
+      return { order: list(order), items: list(items), units };
+    }
+    /* Le coût d'une liste au coût figé de chaque article ; `missing` compte
+     * les articles sans prix (le reste est quand même compté). */
+    function costOf(r, list) {
+      let total = 0, missing = 0;
+      (list || []).forEach((x) => { const c = r && r.art[x.a] && r.art[x.a].c; if (c > 0) total += c * x.q; else missing++; });
+      return { total: r2(total), missing };
+    }
+    /* Catégories et exceptions → une liste par plat ; le coût de chaque
+     * article tel que le stock le dit aujourd'hui. menu : [{ id, cat }],
+     * articles : [{ id, name, unit, costPerUnit }]. */
+    function compile(raw, menu, articles) {
+      const r = normalize(raw), byItem = {};
+      (menu || []).forEach((m) => {
+        const id = m && String(m.id || ''); if (!id) return;
+        const k = Object.prototype.hasOwnProperty.call(r.items, id) ? r.items[id] : (r.cats[String(m.cat || '')] || []);
+        if (k.length) byItem[id] = k;
+      });
+      const used = new Set();
+      [r.channels, r.cats, r.items].forEach((m) => Object.values(m).forEach((k) => k.forEach((e) => used.add(e.a))));
+      const byId = new Map((articles || []).map((x) => [String(x && x.id), x]));
+      const art = {};
+      used.forEach((a) => {
+        const x = byId.get(a), c = x ? Number(x.costPerUnit) : NaN;
+        art[a] = x ? { n: String(x.name || a).slice(0, 80), u: String(x.unit || '').slice(0, 20), c: c > 0 ? r4(c) : null } : (r.art[a] || { n: a, u: '', c: null });
+      });
+      return Object.assign(r, { byItem, art });
+    }
+    return { leaves, normalize, rules, forSale, costOf, compile };
+  })();
+
   /* La marge pas à pas (ventes HT − marchandises − emballages − commissions)
    * se calcule dans KiwiChargesEngine.steps, sur le registre d'ici. charges.js
    * la branche par useCharges : KiwiCost ne lit pas le calcul des charges, et
@@ -814,6 +930,7 @@
   const progress = () => (charges && typeof charges.progress === 'function' ? charges.progress() : null);
   window.KiwiCost = {
     of, coverage, ledger, summarize, marginOf, basis, netOf, steps, progress,
+    packaging: PACK,
     useCharges: (p) => { charges = p || null; notify(); },
     setItemCost, removeRecipe, itemCost, listMissing,
     doc: () => store.get(),
