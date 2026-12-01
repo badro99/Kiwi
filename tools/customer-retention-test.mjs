@@ -115,7 +115,8 @@ ok('one Clients destination: no sidebar link of its own, the page loads with the
 const src = read('assets/customer-retention.js');
 ok('nothing is sent without the owner: WhatsApp opens only from the approve button, only with consent', () => {
   assert.match(src, /if \(x\.blocked \|\| !x\.c\.consent \|\| !phone\) return;/);
-  assert.equal((src.match(/wa\.me/g) || []).length, 1);
+  assert.equal((src.match(/'https:\/\/wa\.me\//g) || []).length, 1, 'one wa.me link builder');
+  assert.equal((src.match(/'whatsapp:\/\/send/g) || []).length, 1, 'one app link builder, used from the same approve click');
 });
 ok('no italics and no em dash in user copy', () => {
   assert.doesNotMatch(src, /font-style:\s*italic/);
@@ -264,6 +265,63 @@ ok('an opened WhatsApp window is logged as « opened », detached from the page,
   assert.equal(res.doc.sends[0].status, 'opened');
   assert.equal(res.doc.sends[0].clientId, 'c1');
   assert.equal(doc.sends.length, 0, 'the previous document is not mutated');
+});
+
+/* item 803 : sur un téléphone, l'application WhatsApp elle-même (whatsapp://),
+   journalisée seulement quand la page passe derrière ; sinon rien, et wa.me ensuite. */
+function fakeWin({ focus = true } = {}) {
+  const ev = {}, docEv = {}, timers = [];
+  const w = {
+    document: { visibilityState: 'visible', hasFocus: () => focus,
+      addEventListener: (k, fn) => { docEv[k] = fn; }, removeEventListener: (k) => { delete docEv[k]; } },
+    addEventListener: (k, fn) => { ev[k] = fn; }, removeEventListener: (k) => { delete ev[k]; },
+    setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout: (id) => { if (timers[id - 1]) timers[id - 1].fn = null; },
+    location: { href: '' },
+  };
+  return { w, ev, docEv, timers, run: (ms) => timers.filter((t) => t.ms === ms && t.fn).forEach((t) => { const fn = t.fn; t.fn = null; fn(); }), setFocus: (v) => { focus = v; } };
+}
+ok('phones and tablets take the app path; a desktop browser keeps wa.me', () => {
+  assert.equal(R.mobileOS('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5), true);
+  assert.equal(R.mobileOS('Mozilla/5.0 (Linux; Android 15; SM-A556B)', 5), true);
+  assert.equal(R.mobileOS('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5), true, 'iPadOS reports a Mac with touch points');
+  assert.equal(R.mobileOS('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0), false);
+  assert.equal(R.mobileOS('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 0), false);
+  assert.equal(R.waAppUrl('212612345678', 'Bonjour Salma & co'), 'whatsapp://send?phone=212612345678&text=Bonjour%20Salma%20%26%20co');
+});
+ok('the app opened (page went to the background): logged once, as « opened »', () => {
+  const f = fakeWin(); let opened = 0, missing = 0;
+  R.openWhatsAppApp('whatsapp://send?phone=1', f.w, () => opened++, () => missing++);
+  assert.equal(f.w.location.href, 'whatsapp://send?phone=1');
+  f.w.document.visibilityState = 'hidden'; f.docEv.visibilitychange(); f.run(1600);
+  assert.deepEqual([opened, missing], [1, 0]);
+  assert.equal(Object.keys(f.ev).length + Object.keys(f.docEv).length, 0, 'listeners are removed');
+});
+ok('no app on the device: still in front after 1.6 s, nothing logged, the owner is told', () => {
+  const f = fakeWin(); let opened = 0, missing = 0;
+  R.openWhatsAppApp('whatsapp://send?phone=1', f.w, () => opened++, () => missing++);
+  f.run(1600);
+  assert.deepEqual([opened, missing], [0, 1]);
+});
+ok('iOS asks first: losing focus waits for the answer; « Annuler » (focus back, page still visible) logs nothing', () => {
+  const f = fakeWin(); let opened = 0, missing = 0;
+  R.openWhatsAppApp('whatsapp://send?phone=1', f.w, () => opened++, () => missing++);
+  f.setFocus(false); f.ev.blur(); f.run(1600);
+  assert.deepEqual([opened, missing], [0, 0], 'the 1.6 s check does not fire while the question is open');
+  f.setFocus(true); f.ev.focus(); f.run(400);
+  assert.deepEqual([opened, missing], [0, 1]);
+});
+ok('iOS asks first and the owner says « Ouvrir »: logged', () => {
+  const f = fakeWin(); let opened = 0, missing = 0;
+  R.openWhatsAppApp('whatsapp://send?phone=1', f.w, () => opened++, () => missing++);
+  f.setFocus(false); f.ev.blur(); f.ev.pagehide(); f.run(15000);
+  assert.deepEqual([opened, missing], [1, 0]);
+});
+ok('the click handler takes the app path only on a mobile OS, and falls back to wa.me after a miss', () => {
+  const src = fs.readFileSync(new URL('../assets/customer-retention.js', import.meta.url), 'utf8');
+  assert.match(src, /if \(!noApp && mobileOS\(navigator\.userAgent, navigator\.maxTouchPoints\)\)/);
+  assert.match(src, /function \(\) \{ persist\(logOpened\(readDoc\(\), x, lbl\), T\.sent\); \}/);
+  assert.match(src, /function \(\) \{ noApp = true; warn\(T\.noApp\); \}/);
+  assert.ok(!/—/.test(src));
 });
 
 console.log(`\ncustomer-retention: ${passed} passed, ${failed} failed`);

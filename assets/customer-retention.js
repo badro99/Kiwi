@@ -78,7 +78,7 @@
       offerText: { none: 'Simple message, sans remise', percent: function (v) { return '−' + v + ' % sur la prochaine visite'; }, fixed: function (v) { return '−' + v + ' MAD sur la prochaine visite'; }, item: function (n) { return n + ' offert à la prochaine visite'; }, reward: 'Récompense fidélité débloquée' },
       minSpend: function (v) { return 'dès ' + v + ' MAD'; }, until: function (d) { return 'jusqu’au ' + d; },
       suggestion: 'Kiwi suggère', suggestOffer: function (v) { return '−' + v + ' %, dans la limite de votre marge'; }, useSuggestion: 'Utiliser cette offre pour le groupe',
-      openFail: 'WhatsApp ne s’est pas ouvert · rien n’est enregistré, autorisez les fenêtres puis réessayez', draftAi: 'Réécrire avec Kiwi AI', drafting: 'Rédaction…', draftFail: 'Kiwi AI indisponible · le modèle reste en place', draftQuota: 'Limite du jour atteinte pour Kiwi AI · le modèle reste en place, réessayez demain',
+      openFail: 'WhatsApp ne s’est pas ouvert · rien n’est enregistré, autorisez les fenêtres puis réessayez', noApp: 'WhatsApp ne s’est pas ouvert sur cet appareil · rien n’est enregistré, appuyez de nouveau pour l’ouvrir dans le navigateur', draftAi: 'Réécrire avec Kiwi AI', drafting: 'Rédaction…', draftFail: 'Kiwi AI indisponible · le modèle reste en place', draftQuota: 'Limite du jour atteinte pour Kiwi AI · le modèle reste en place, réessayez demain',
       approve: 'Approuver et ouvrir WhatsApp', noConsent: 'Pas de consentement WhatsApp/SMS', noPhone: 'Pas de numéro',
       alreadySent: 'Déjà préparé pour cette offre', budgetOut: 'Budget de l’offre atteint', expired: 'Offre hors de ses dates', sent: 'Message préparé dans WhatsApp',
       template: function (name, offerLine, shop) { return 'Bonjour ' + name + ', ça fait un moment ! Toute l’équipe de ' + shop + ' serait ravie de vous revoir. ' + offerLine + '. À très vite.'; },
@@ -118,7 +118,7 @@
       offerText: { none: 'Message only, no discount', percent: function (v) { return v + '% off the next visit'; }, fixed: function (v) { return v + ' MAD off the next visit'; }, item: function (n) { return 'Free ' + n + ' on the next visit'; }, reward: 'Loyalty reward unlocked' },
       minSpend: function (v) { return 'from ' + v + ' MAD'; }, until: function (d) { return 'until ' + d; },
       suggestion: 'Kiwi suggests', suggestOffer: function (v) { return v + '% off, within your margin'; }, useSuggestion: 'Use this offer for the group',
-      openFail: 'WhatsApp did not open · nothing was recorded, allow pop-ups and try again', draftAi: 'Rewrite with Kiwi AI', drafting: 'Writing…', draftFail: 'Kiwi AI unavailable · the template stays', draftQuota: 'Daily Kiwi AI limit reached · the template stays, try again tomorrow',
+      openFail: 'WhatsApp did not open · nothing was recorded, allow pop-ups and try again', noApp: 'WhatsApp did not open on this device · nothing was recorded, tap again to open it in the browser', draftAi: 'Rewrite with Kiwi AI', drafting: 'Writing…', draftFail: 'Kiwi AI unavailable · the template stays', draftQuota: 'Daily Kiwi AI limit reached · the template stays, try again tomorrow',
       approve: 'Approve and open WhatsApp', noConsent: 'No WhatsApp/SMS consent', noPhone: 'No phone number',
       alreadySent: 'Already prepared for this offer', budgetOut: 'Offer budget reached', expired: 'Offer outside its dates', sent: 'Message ready in WhatsApp',
       template: function (name, offerLine, shop) { return 'Hello ' + name + ', it has been a while! The whole team at ' + shop + ' would love to see you again. ' + offerLine + '. See you soon.'; },
@@ -158,7 +158,7 @@
       offerText: { none: 'رسالة فقط، بدون خصم', percent: function (v) { return 'خصم ' + v + ' % على الزيارة القادمة'; }, fixed: function (v) { return 'خصم ' + v + ' درهم على الزيارة القادمة'; }, item: function (n) { return n + ' مجاناً في الزيارة القادمة'; }, reward: 'تم فتح مكافأة الوفاء' },
       minSpend: function (v) { return 'ابتداءً من ' + v + ' درهم'; }, until: function (d) { return 'حتى ' + d; },
       suggestion: 'Kiwi يقترح', suggestOffer: function (v) { return 'خصم ' + v + ' % في حدود هامشك'; }, useSuggestion: 'استعمال هذا العرض للفئة',
-      openFail: 'لم يُفتح واتساب · لم يُسجَّل شيء، اسمح بالنوافذ المنبثقة ثم أعد المحاولة', draftAi: 'إعادة الصياغة مع Kiwi AI', drafting: 'جارٍ الكتابة…', draftFail: 'Kiwi AI غير متاح · يبقى النموذج', draftQuota: 'تم بلوغ الحد اليومي لـ Kiwi AI · يبقى النموذج، حاول غدًا',
+      openFail: 'لم يُفتح واتساب · لم يُسجَّل شيء، اسمح بالنوافذ المنبثقة ثم أعد المحاولة', noApp: 'لم يُفتح واتساب على هذا الجهاز · لم يُسجَّل شيء، اضغط مرة أخرى لفتحه في المتصفح', draftAi: 'إعادة الصياغة مع Kiwi AI', drafting: 'جارٍ الكتابة…', draftFail: 'Kiwi AI غير متاح · يبقى النموذج', draftQuota: 'تم بلوغ الحد اليومي لـ Kiwi AI · يبقى النموذج، حاول غدًا',
       approve: 'الموافقة وفتح واتساب', noConsent: 'لا توجد موافقة واتساب/SMS', noPhone: 'لا يوجد رقم',
       alreadySent: 'تم تحضيره مسبقاً لهذا العرض', budgetOut: 'تم بلوغ ميزانية العرض', expired: 'العرض خارج تواريخه', sent: 'الرسالة جاهزة في واتساب',
       template: function (name, offerLine, shop) { return 'مرحباً ' + name + '، اشتقنا إليك! فريق ' + shop + ' سيسعد برؤيتك من جديد. ' + offerLine + '. إلى اللقاء قريباً.'; },
@@ -351,15 +351,46 @@
     try { win = open('https://wa.me/' + encodeURIComponent(phone) + '?text=' + encodeURIComponent(text), '_blank'); } catch (_) { win = null; }
     if (!win) return { opened: false, doc: doc };
     try { win.opener = null; } catch (_) {}
-    return {
-      opened: true,
-      doc: Object.assign({}, doc, { sends: doc.sends.concat([{
+    return { opened: true, doc: logOpened(doc, x, label) };
+  }
+  /* On a phone or a tablet, wa.me in a new tab lands on a « Continue to chat »
+     page (or inside the home-screen app's own browser) and costs one more tap.
+     whatsapp://send opens the app itself. Whether it opened is only known when
+     this page goes to the background, so that is when the contact is logged.
+     iOS may first ask « Ouvrir dans WhatsApp ? »: the page loses focus, and we
+     wait for the answer. Still in front with focus after 1.6 s, or focus back
+     without leaving: the app is not there or the owner said no. Nothing is
+     logged, and the next tap on this device goes through wa.me instead. */
+  function mobileOS(ua, touchPoints) {
+    ua = String(ua || '');
+    return /Android|iPhone|iPod|iPad/i.test(ua) || (/Macintosh/.test(ua) && (+touchPoints || 0) > 1);
+  }
+  var noApp = false;   /* whatsapp:// failed once on this device: wa.me from now on */
+  function waAppUrl(phone, text) { return 'whatsapp://send?phone=' + encodeURIComponent(phone) + '&text=' + encodeURIComponent(text); }
+  function openWhatsAppApp(url, w, onOpened, onMissing) {
+    var settled = false, timer = 0, waitFocus = 0;
+    function off() {
+      clearOne(); w.document.removeEventListener('visibilitychange', vis);
+      w.removeEventListener('pagehide', left); w.removeEventListener('blur', blur); w.removeEventListener('focus', back);
+    }
+    function clearOne() { if (timer) w.clearTimeout(timer); if (waitFocus) w.clearTimeout(waitFocus); timer = waitFocus = 0; }
+    function left() { if (settled) return; settled = true; off(); onOpened(); }
+    function missing() { if (settled) return; settled = true; off(); onMissing(); }
+    function vis() { if (w.document.visibilityState === 'hidden') left(); }
+    function blur() { clearOne(); waitFocus = w.setTimeout(missing, 15000); }
+    function back() { w.setTimeout(function () { if (w.document.visibilityState !== 'hidden') missing(); }, 400); }
+    w.document.addEventListener('visibilitychange', vis);
+    w.addEventListener('pagehide', left); w.addEventListener('blur', blur); w.addEventListener('focus', back);
+    timer = w.setTimeout(function () { if (w.document.hasFocus()) missing(); }, 1600);
+    try { w.location.href = url; } catch (_) { missing(); }
+  }
+  function logOpened(doc, x, label) {
+    return Object.assign({}, doc, { sends: doc.sends.concat([{
         id: 'rt-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         clientId: String(x.c.id), name: String(x.c.name || x.c.phone || '').slice(0, 80), group: x.c.group,
         offerKey: x.key, offerLabel: String(label || '').slice(0, 120), cost: Math.round(x.cost * 100) / 100,
         channel: 'whatsapp', status: 'opened', sentAt: Date.now(),
-      }]) }),
-    };
+      }]) });
   }
   function sendsFor(sends, clientId, key) { return sends.filter(function (s) { return s.clientId === clientId && s.offerKey === key; }).length; }
   function spentBudget(sends, key) { return sends.filter(function (s) { return s.offerKey === key; }).reduce(function (sum, s) { return sum + (+s.cost || 0); }, 0); }
@@ -867,6 +898,13 @@
         if (!text) return;
         /* Open WhatsApp first, inside the click: a popup opened after an await
            is blocked on iOS. The log follows, and only if it opened. */
+        if (!noApp && mobileOS(navigator.userAgent, navigator.maxTouchPoints)) {
+          var lbl = offerLine(x.offer);
+          openWhatsAppApp(waAppUrl(phone, text), window,
+            function () { persist(logOpened(readDoc(), x, lbl), T.sent); },
+            function () { noApp = true; warn(T.noApp); });
+          return;
+        }
         var sent = openWhatsAppAndLog(readDoc(), x, offerLine(x.offer), phone, text, function (url, target) { return window.open(url, target); });
         if (!sent.opened) { warn(T.openFail); return; }
         persist(sent.doc, T.sent);
@@ -880,6 +918,7 @@
     groupOf: groupOf, rhythmDays: rhythmDays, daysSinceLast: daysSinceLast, offerCost: offerCost,
     suggestPercent: suggestPercent, offerActive: offerActive, offerKey: offerKey, outcome: outcome,
     cleanSettings: cleanSettings, cleanOffer: cleanOffer, waPhone: waPhone, openWhatsAppAndLog: openWhatsAppAndLog,
+    mobileOS: mobileOS, waAppUrl: waAppUrl, openWhatsAppApp: openWhatsAppApp, logOpened: logOpened,
     defaultSettings: defaultSettings, tradeRhythm: tradeRhythm, storeTrade: storeTrade,
   };
 })();
