@@ -664,8 +664,72 @@ function renderStock(){
       toast(`Perte de ${qty} ${it.unit} enregistrée`);
     }
 
+    /* ---- mouvements refusés par le serveur : le code d'un responsable ----
+     * Une perte, une réception ou un ajustement saisi ici sans code responsable
+     * est refusé par le serveur (reason-forbidden) : le stock central ne le
+     * compte pas. Avant, il restait sur la tablette sans un mot. Maintenant le
+     * pavé du responsable s'ouvre ; /api/pin/verify vérifie le code et rend une
+     * capacité signée qui couvre CES mouvements, que KiwiInventory.approveRefused
+     * envoie avec eux. Aucun code n'est lu ni comparé ici. Pavé refermé ou refus :
+     * un écran le dit, et dit quoi faire. */
+    const SKQ = {
+      fr: { ask: (n) => (n > 1 ? `Valider ${n} mouvements de stock` : 'Valider un mouvement de stock'),
+        t: 'Mouvement de stock non enregistré', b: 'Le serveur demande le code d’un responsable : tant qu’il n’est pas saisi, le stock central ne compte pas ces mouvements. À défaut, faites-les depuis le tableau de bord (Stock).',
+        retry: 'Saisir le code responsable', later: 'À faire depuis le tableau de bord', ok: (n) => (n > 1 ? `${n} mouvements de stock validés` : 'Mouvement de stock validé'),
+        net: 'Réseau indisponible : la validation n’est pas partie.', loss: 'Perte', expiry: 'Périmé', receipt: 'Réception', gift: 'Offert', 'staff-meal': 'Repas équipe', manual: 'Ajustement', count: 'Comptage' },
+      en: { ask: (n) => (n > 1 ? `Approve ${n} stock movements` : 'Approve a stock movement'),
+        t: 'Stock movement not saved', b: 'The server needs a manager code: until it is entered, central stock does not count these movements. Otherwise, enter them from the dashboard (Stock).',
+        retry: 'Enter the manager code', later: 'To do from the dashboard', ok: (n) => (n > 1 ? `${n} stock movements approved` : 'Stock movement approved'),
+        net: 'Network unavailable: the approval was not sent.', loss: 'Loss', expiry: 'Expired', receipt: 'Receipt', gift: 'On the house', 'staff-meal': 'Staff meal', manual: 'Adjustment', count: 'Count' },
+      ar: { ask: (n) => (n > 1 ? `اعتماد ${n} حركات مخزون` : 'اعتماد حركة مخزون'),
+        t: 'حركة مخزون غير مسجلة', b: 'يطلب الخادم رمز المسؤول: ما دام لم يُدخل، لا يحتسب المخزون المركزي هذه الحركات. وإلا فأدخلها من لوحة التحكم (المخزون).',
+        retry: 'إدخال رمز المسؤول', later: 'تُنجز من لوحة التحكم', ok: (n) => (n > 1 ? `اعتُمدت ${n} حركات مخزون` : 'اعتُمدت حركة المخزون'),
+        net: 'الشبكة غير متاحة: لم يُرسل الاعتماد.', loss: 'خسارة', expiry: 'منتهي الصلاحية', receipt: 'استلام', gift: 'مجاني', 'staff-meal': 'وجبة الفريق', manual: 'تعديل', count: 'جرد' },
+    };
+    const skCopy = { t(key, n){ const lang = (window.KiwiCaisseLang && window.KiwiCaisseLang.get && window.KiwiCaisseLang.get()) || 'fr'; const v = (SKQ[lang] || SKQ.fr)[key]; return typeof v === 'function' ? v(n) : (v == null ? key : v); } };
+    let skApprovalBound = false, skApprovalOpen = false;
+    function skAwaitingApproval(){
+      const I = window.KiwiInventory;
+      try { return ((I && I.refused && I.refused()) || []).filter(r => r && r.why === 'reason-forbidden'); } catch (_) { return []; }
+    }
+    function bindStockApproval(){
+      if (skApprovalBound) return;
+      skApprovalBound = true;
+      window.addEventListener('kiwi-inventory-refused', (e) => { if (e && e.detail && e.detail.why === 'reason-forbidden') askStockApproval(); });
+    }
+    function askStockApproval(forcePad){
+      const rows = skAwaitingApproval();
+      const I = window.KiwiInventory;
+      if (!rows.length || skApprovalOpen) return;
+      if (typeof requireManager !== 'function' || !I || typeof I.approveRefused !== 'function') { showStockApprovalBlocked(rows); return; }
+      const ids = rows.map(r => r.id);
+      skApprovalOpen = true;
+      requireManager(skCopy.t('ask', ids.length), (who) => {
+        skApprovalOpen = false;
+        /* Un responsable en poste passe sans pavé ; si sa preuve ne porte pas de capacité de stock, on rouvre le pavé, une fois. */
+        if (!(who && who.approval) && !forcePad) { askStockApproval(true); return; }
+        I.approveRefused((who && who.approval) || '', ids).then((out) => {
+          if (out && out.ok) { syncSharedStock(false); renderStock(); toast(skCopy.t('ok', ids.length)); return; }
+          showStockApprovalBlocked(skAwaitingApproval(), out && out.reason === 'reseau' ? skCopy.t('net') : '');
+        });
+      }, { kind: 'inventory', movementIds: ids }, { needsServer: true, noShift: !!forcePad, onCancel: () => { skApprovalOpen = false; showStockApprovalBlocked(rows); } });
+    }
+    function showStockApprovalBlocked(rows, extra){
+      if (!rows || !rows.length) return;
+      const names = new Map(stockItems.map(i => [String(i.id), i]));
+      const list = rows.slice(0, 8).map(r => { const it = names.get(String(r.itemId)); const q = Number(r.qty) || 0;
+        return `<li style="padding:6px 0;border-top:1px solid rgba(0,0,0,.08);"><b>${kdsEsc((it && it.name) || r.itemId)}</b> · ${kdsEsc(skCopy.t(r.reason))} ${kdsEsc((q > 0 ? '+' : '') + q + ' ' + ((it && it.unit) || ''))}</li>`; }).join('');
+      openSkModal(`<div class="nt-title">${kdsEsc(skCopy.t('t'))}</div>
+        <p style="margin:8px 0;line-height:1.5;">${kdsEsc(skCopy.t('b'))}</p>${extra ? `<p style="margin:8px 0;font-weight:600;">${kdsEsc(extra)}</p>` : ''}
+        <ul style="list-style:none;margin:8px 0 14px;padding:0;">${list}</ul>
+        <div class="nt-actions"><button class="ma-btn secondary" data-sk-cancel style="flex:1;">${kdsEsc(skCopy.t('later'))}</button><button class="ma-btn primary" data-sk-approve-stock style="flex:2;">${kdsEsc(skCopy.t('retry'))}</button></div>`);
+      const again = $('#sk-modal-box [data-sk-approve-stock]');
+      if (again) again.onclick = () => { closeSkModal(); askStockApproval(); };
+    }
+
     /* ---- open / close + delegation ---- */
     function openStock(){
+      bindStockApproval();
       bindSharedStock(); syncSharedStock(false); renderStock();
       $('#stock-screen').classList.add('is-open');
       if (window.lucide) lucide.createIcons();
@@ -675,6 +739,8 @@ function renderStock(){
       if (storeIsReal() && window.KiwiCaisseStock?.pull) {
         window.KiwiCaisseStock.pull().then(()=>{ syncSharedStock(false); renderStock(); }).catch(()=>{});
       }
+      /* Un mouvement refusé avant ce soir (pavé refermé, autre caissier) : on le redit. */
+      if (storeIsReal()) { const waiting = skAwaitingApproval(); if (waiting.length) showStockApprovalBlocked(waiting); }
     }
     function closeStock(){ $('#stock-screen').classList.remove('is-open'); }
     

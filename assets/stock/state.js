@@ -338,6 +338,6 @@ window.KiwiStockState = (read) => {
     overrides: () => stStockOverrides,
     counts: () => stCountsCache, replaceCounts: value => { stCountsCache = value; },
     countsFetchedAt: () => stCountsLastFetched, markCountsFetched: value => { stCountsLastFetched = value; },
-    stLegacyPostAll: stLegacyPostAllOwner, stIntakePostAll: stIntakePostAllOwner, fetchServerCounts: fetchServerCountsOwner,
+    applyReceiptCosts, stLegacyPostAll: stLegacyPostAllOwner, stIntakePostAll: stIntakePostAllOwner, fetchServerCounts: fetchServerCountsOwner,
   });
 };

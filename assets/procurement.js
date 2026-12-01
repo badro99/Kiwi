@@ -165,6 +165,12 @@
       /* skipCosts : l'appelant applique ses propres règles (cases à cocher). */
       if (!input.skipCosts && line.unitCost > 0 && (!gate || gate[line.itemId])) window.KiwiCost?.setItemCost?.(line.itemId, line.unitCost, row.supplierId);
     });
+    /* « Mettre à jour le coût » : l'ARTICLE prend aussi le prix reçu (même valeur
+     * que la copie du coût), sinon le coût des plats restait sur l'ancien prix.
+     * La page Stock l'écrit (stock.js › kiwi-article-cost) ; sans elle, rien ne casse. */
+    var costed = input.skipCosts ? [] : lines.filter(function (line) { return line.unitCost > 0 && (!gate || gate[line.itemId]); })
+      .map(function (line) { return { itemId: line.itemId, cost: line.unitCost }; });
+    if (costed.length) { try { window.dispatchEvent(new CustomEvent('kiwi-article-cost', { detail: { lines: costed, receiptId: row.id } })); } catch (_) {} }
     return row;
   }
   function receiveDirect(input) { return writeReceipt(input || {}, null); }

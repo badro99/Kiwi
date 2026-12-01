@@ -86,6 +86,9 @@ const LATER_EDITS = [
    "const known = sup.filter((x) => x.priceChangeLast30d != null), knownSpend = known.reduce((s, x) => s + (+x.monthlySpend || 0), 0);\n    const weightedPrice = !known.length ? null : knownSpend > 0 ? known.reduce((s, x) => s + (x.priceChangeLast30d * (+x.monthlySpend || 0)), 0) / knownSpend : known.reduce((s, x) => s + x.priceChangeLast30d, 0) / known.length;"],
   ["${esc(fmtPct(weightedPrice, 1))}", "${weightedPrice == null ? '·' : esc(fmtPct(weightedPrice, 1))}"],
   ["const priceLabel = pcl === 0 ? t('priceStable') : fmtPct(pcl, 1);", "const priceLabel = pcl == null ? '·' : pcl === 0 ? t('priceStable') : fmtPct(pcl, 1);"],
+  /* Réception hors page Stock : l'article prend le prix reçu (kiwi-article-cost, 1er déc. 2026). */
+  ["    window.addEventListener('kiwi:langchange', () => { if (stPageActive) render(); });\n",
+   "    window.addEventListener('kiwi:langchange', () => { if (stPageActive) render(); });\n    window.addEventListener('kiwi-article-cost', () => {});\n"],
 ];
 /* Garde de la liste elle-même (pas une assertion sur le code livré) : une ancre
  * absente ou double rendrait la copie de référence fausse sans le dire. */
