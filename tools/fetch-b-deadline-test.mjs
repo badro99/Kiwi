@@ -26,7 +26,7 @@ function setup(extra = {}) {
     messages, console, ...extra });
   vm.runInContext(read('assets/request-deadline.mjs').replace('export ', '') + '\nconst net = {deadlineFetch};', c);
   vm.runInContext(fs.readFileSync('assets/hotel-economat-transport.js', 'utf8').replace(/^import .*;$/gm, '').replace(/^export \{.*\} from .*;$/gm, '').replace(/export /g, '') + '\nconst cached = (url, load) => load(); const economatNet = {getJson,post}; const transport = () => Promise.resolve(economatNet);', c);
-  const run = text => vm.runInContext(text.replace(/import\('[^']*request-deadline.mjs'\)/g, 'Promise.resolve(net)'), c);
+  const run = text => vm.runInContext(text.replace(/import\('[^']*request-deadline\.mjs(?:\?v=\d+)?'\)/g, 'Promise.resolve(net)'), c);
   async function expire(p) {
     for (let i = 0; i < 25; i++) await Promise.resolve();
     const deadline = [...timers.values()].find(t => t.ms >= 14900);

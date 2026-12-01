@@ -42,8 +42,9 @@ function walkFiles(dir, out = []) {
 const files = walkFiles('assets').filter((f) => f !== 'assets/caisse-lang.js' && fs.readFileSync(path.join(ROOT, f), 'utf8').includes('KiwiCaisseLang'));
 const CALLS = /^(?:tr|say|t)$/;
 const letters = /[A-Za-zÀ-ÿ]{2}/;
-// Not a phrase: a CSS selector handed to a local t(sel) helper, or a lowercase code word (« body », « reload »).
-const notPhrase = /^[\[.#]|^[a-z]+$/;
+// Not a phrase: a CSS selector handed to a local t(sel) helper, or a code word, lowercase or camelCase (« body », « reload », « confirmedWa »):
+// a file's own keyed table (tr('onBill', lang)) is looked up by key, never through the dictionary.
+const notPhrase = /^[\[.#]|^[a-z]+(?:[A-Z][a-z0-9]*)*$/;
 const missing = {};
 let literals = 0;
 for (const file of files) {

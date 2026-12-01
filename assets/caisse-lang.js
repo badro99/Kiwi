@@ -1782,6 +1782,7 @@
       'Connectée': ['Connected', 'متصلة'],
       'Aucune imprimante connectée.': ['No printer connected.', 'لا توجد طابعة متصلة.'],
       'Changer d’imprimante': ['Change printer', 'تغيير الطابعة'],
+      'Changer de caissier': ['Switch cashier', 'تغيير الكاشير'],
       'Rechercher une imprimante Bluetooth': ['Find a Bluetooth printer', 'البحث عن طابعة Bluetooth'],
       'Imprimer un ticket test': ['Print a test receipt', 'طباعة تذكرة تجريبية'],
       'Imprimante USB': ['USB printer', 'طابعة USB'],
