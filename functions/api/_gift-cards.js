@@ -11,7 +11,9 @@
  *   · motif « Carte cadeau », valable un an (jusqu'à la bascule du jour J+365) ;
  *   · original_sale_id « gift:<id> » : jamais un vrai ticket, donc jamais pris
  *     dans le plafond des avoirs d'un retour ; original_ref = le moyen de paiement ;
- *   · 10 à 20 000 MAD ; rejouable par l'identifiant de requête.
+ *   · 10 à 20 000 MAD ; rejouable par l'identifiant de requête ;
+ *   · autorité d'un avoir (store-credits.js › issueAuthority) : l'accord du
+ *     responsable lié à « gift:<id> » et au montant ; c'est lui l'émetteur.
  * tools/gift-card-test.mjs */
 import { creditExpiry, view } from './store-credits.js';
 
@@ -35,7 +37,7 @@ export async function sellGiftCard(env, merchant, body, { requestId, eventId, ac
   const method = clean(body && body.method, 20);
   if (!GIFT_METHODS.includes(method)) return json({ error: 'bad-method' }, 400);
   const holder = clean(body && body.customerName, 120) || 'Porteur du bon';
-  const expiresAt = await creditExpiry(env, merchant, at, body && body.noExpiry === true ? { noExpiry: true } : { expiresAt: at + 365 * 86400000 });
+  const expiresAt = await creditExpiry(env, merchant, at, { expiresAt: at + 365 * 86400000 });   // un an, jamais « sans fin » à la demande de la caisse
   const detail = JSON.stringify({ gift: true, method, note: clean(body && body.note, 300) });
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const code = giftCode();

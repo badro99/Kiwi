@@ -230,8 +230,15 @@ export async function onRequestPost({ request, env }) {
     return credit ? json({ ok: true, replay: true, credit: view(credit) }) : json({ error: 'ledger-incomplete' }, 503);
   }
 
-  /* Une carte cadeau : un avoir acheté, une dette et pas une vente (_gift-cards.js). */
-  if (action === 'gift') return sellGiftCard(env, merchant, body, { requestId, eventId, actor, at, json });
+  /* Une carte cadeau : un avoir acheté, une dette et pas une vente (_gift-cards.js).
+     Créer une dette demande la même autorité qu'un avoir : l'accord signé d'un
+     responsable lié à CETTE carte et à CE montant, ou une session de responsable. */
+  if (action === 'gift') {
+    const authority = await issueAuthority(request, env, merchant, {
+      approval: body && body.approval, requestId, originalSaleId: 'gift:' + requestId, cents: Math.round(Number(body && body.amountCents)) });
+    if (!authority.ok) return json({ error: 'manager-required' }, 403);
+    return sellGiftCard(env, merchant, body, { requestId, eventId, actor: authority.approver || actor, at, json });
+  }
 
   if (action === 'issue') {
     const originalSaleId = cleanId(body && body.originalSaleId, 96);

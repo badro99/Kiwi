@@ -5,7 +5,8 @@
  * till (assets/pos-boutique/gift-card.js), with the store-credit register
  * answering and every other API offline:
  *   · Plus › Carte cadeau opens the sheet; 300 MAD in cash sells the card
- *     (action « gift » reaches the register once, with the amount in cents);
+ *     after a manager approves it (action « gift » reaches the register once,
+ *     with the amount in cents and the approval bound to this card);
  *   · the code shows; the cash enters the drawer as a « Carte cadeau » cash-in
  *     on the shift, and the closing sheet expects float + 300;
  *   · no sale is written for it;
@@ -86,6 +87,7 @@ try {
     check(float > 0, `the shift is open with a float of ${float} MAD`);
 
     t.step('Plus › Carte cadeau, 300 MAD in cash');
+    await page.evaluate(() => { window.__approved = []; window.requireManager = (label, go, action) => { window.__approved.push({ label, action }); go({ id: 'mgr-1', name: 'Responsable', approval: 'signed-proof' }); }; });
     await clickable(page, '#bq-gift-card');
     await page.click('#bq-gift-card');
     await page.waitForSelector('#bq-gift-card-sheet.is-open [data-gc-sell]', { visible: true, timeout: 10000 });
@@ -115,6 +117,8 @@ try {
     await page.click('#bq-gift-card-sheet [data-gc-sell]');
     await page.waitForSelector('#bq-gift-card-sheet [data-gc-code]', { visible: true, timeout: 10000 });
     check(gifts.length === 1 && gifts[0].amountCents === 30000 && gifts[0].method === 'cash' && gifts[0].customerName === 'TEST KIWI', `the register receives one gift card of 30 000 cents in cash (${JSON.stringify(gifts)})`);
+    const asked = await page.evaluate(() => window.__approved);
+    check(asked.length === 1 && asked[0].action.amountCents === 30000 && asked[0].action.originalSaleId === 'gift:' + gifts[0].id && gifts[0].approval === 'signed-proof', 'a manager approves this card and amount, and the approval travels with it');
     check((await page.$eval('[data-gc-code]', (e) => e.textContent)) === 'CC-7K2M9QXR4TBW', 'the card code shows');
     if (process.env.KIWI_SHOT) await page.screenshot({ path: process.env.KIWI_SHOT + '-sold.png' });
     const s = await shift(page);

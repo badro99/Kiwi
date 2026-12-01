@@ -13,8 +13,11 @@
  *     ou virement, le tiroir ne bouge pas.
  *   · Les espèces demandent une caisse ouverte (sinon l'argent n'aurait pas de
  *     poste où entrer). Carte et virement, non.
+ *   · Créer une dette demande l'accord d'un responsable, comme un avoir : son
+ *     code, vérifié par le serveur, lié à cette carte et à ce montant.
  *   · Un identifiant de requête gardé tant que le montant et le moyen ne
- *     changent pas : une réponse perdue se rejoue sans vendre deux cartes.
+ *     changent pas : une réponse perdue se rejoue sans vendre deux cartes, et
+ *     sans redemander le code.
  *   · La carte s'imprime sur le papier du bon d'avoir, titrée « CARTE CADEAU »
  *     (KiwiReceipt.printVoucher, `gift: true`).
  *   · En démo, rien ne part au registre : un code d'exemple s'affiche.
@@ -40,9 +43,25 @@ export function giftLastDay(expiresAt) {
 
 /* Ce que la caisse dit quand le registre refuse. Rien n'a été vendu. */
 export function giftErrorText(code) {
+  if (code === 'manager-cancelled') return tr('Accord du responsable annulé. Rien n’a été vendu.');
+  if (code === 'manager-required' || code === 'http-403') return tr('L’accord d’un responsable est nécessaire pour vendre une carte cadeau.');
   if (code === 'bad-amount') return tr('Une carte cadeau vaut entre 10 et 20 000 MAD.');
   if (code === 'subscription-pending' || code === 'http-402') return tr('Abonnement en attente : la carte n’a pas été vendue.');
   return tr('Registre des avoirs injoignable. Rien n’a été vendu.');
+}
+
+/* Vendre une carte crée une dette : le responsable frappe son code, le serveur
+   le vérifie (/api/pin/verify) et rend un accord lié à CETTE carte (« gift:<id> »)
+   et à CE montant, que /api/store-credits relit. Le code, lui, ne voyage pas. */
+export function giftApproval(amountCents, requestId, fmt) {
+  return new Promise((resolve, reject) => {
+    const refuse = (code) => { const error = new Error(code); error.code = code; reject(error); };
+    const w = globalThis.window;
+    if (!w || typeof w.requireManager !== 'function') { refuse('manager-required'); return; }
+    w.requireManager(tr('Carte cadeau') + ' · ' + fmt(amountCents / 100), (manager) => resolve((manager && manager.approval) || ''),
+      { kind: 'refund', refundId: requestId, originalSaleId: 'gift:' + requestId, amountCents, refundMethod: 'avoir' },
+      { onCancel: () => refuse('manager-cancelled') });
+  });
 }
 
 /* Le mouvement d'entrée d'une carte payée en espèces. Son id suit la carte :
@@ -125,10 +144,13 @@ export function bqGiftCardFor(t) {
         credit = { id: pending.id, code: 'CC-DEMO' + Math.random().toString(36).slice(2, 7).toUpperCase(), amountCents: cents(amount),
           balanceCents: cents(amount), customerName: holder || 'Porteur du bon', expiresAt: Date.now() + 365 * 86400000, createdAt: Date.now() };
       } else {
-        const data = await t.request({ action: 'gift', id: pending.id, amountCents: cents(amount), method, customerName: holder });
+        if (pending.approval == null) pending.approval = await giftApproval(cents(amount), pending.id, t.fmt);
+        const data = await t.request({ action: 'gift', id: pending.id, amountCents: cents(amount), method, customerName: holder, approval: pending.approval });
         credit = data && data.credit;
       }
     } catch (error) {
+      const code = error && error.code;
+      if (pending && (code === 'manager-required' || code === 'manager-cancelled')) pending.approval = null;   // un accord refusé ou annulé se redemande
       busy = false; paintForm();
       t.toast(giftErrorText(error && error.code));
       return;

@@ -11,6 +11,8 @@
  *   - espèces sans caisse ouverte : refusé, rien ne part au registre ;
  *   - une réponse perdue se rejoue sous le même identifiant (pas deux cartes),
  *     un autre montant prend un nouvel identifiant ;
+ *   - le responsable donne son accord, lié à cette carte et à ce montant ;
+ *     annulé, rien ne part ;
  *   - hors bornes (5 MAD) : refusé avant le registre. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -36,6 +38,8 @@ const page = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><link r
   window.calls = []; window.toasts = []; window.events = []; window.prints = []; window.fail = q.get('fail') === '1';
   window.shift = q.get('noshift') === '1' ? null : { openedAt: 1, float: 200, moves: [] };
   window.saved = 0;
+  window.approvals = []; window.cancelApproval = q.get('cancel') === '1';
+  window.requireManager = (label, go, action, opts) => { window.approvals.push({ label, action }); if (window.cancelApproval) { window.cancelApproval = false; opts.onCancel(); return; } go({ name: 'Responsable', approval: 'proof-' + action.refundId + '-' + action.amountCents }); };
   window.KiwiReceipt = { printVoucher: (v) => { window.prints.push(v); return Promise.resolve({ ok: true }); } };
   let n = 0;
   window.open = () => bqGiftCardFor({
@@ -75,7 +79,7 @@ async function open(t, query = '') {
   await p.waitForSelector('#bq-gift-card-sheet.is-open [data-gc-sell]', { visible: true });
   return { p, errors };
 }
-const state = (p) => p.evaluate(() => ({ calls: window.calls, toasts: window.toasts, events: window.events, prints: window.prints,
+const state = (p) => p.evaluate(() => ({ approvals: window.approvals, calls: window.calls, toasts: window.toasts, events: window.events, prints: window.prints,
   moves: window.shift ? window.shift.moves : null, saved: window.saved, code: (document.querySelector('[data-gc-code]') || {}).textContent || '' }));
 
 await T.run('espèces : une dette au registre, la somme entre au tiroir, le code s’affiche et s’imprime', async (t) => {
@@ -88,6 +92,9 @@ await T.run('espèces : une dette au registre, la somme entre au tiroir, le code
   assert.equal(s.calls.length, 1);
   assert.deepEqual([s.calls[0].action, s.calls[0].amountCents, s.calls[0].method, s.calls[0].customerName], ['gift', 30000, 'cash', 'Pour Salma']);
   assert.equal(s.code, 'CC-ABCDEFGH2345');
+  assert.equal(s.approvals.length, 1, 'the manager approves once');
+  assert.deepEqual([s.approvals[0].action.kind, s.approvals[0].action.originalSaleId, s.approvals[0].action.amountCents, s.approvals[0].action.refundMethod], ['refund', 'gift:' + s.calls[0].id, 30000, 'avoir']);
+  assert.equal(s.calls[0].approval, 'proof-' + s.calls[0].id + '-30000', 'the approval travels with the sale');
   assert.equal(s.moves.length, 1, 'one cash-in move');
   assert.deepEqual([s.moves[0].type, s.moves[0].amount, s.moves[0].category, s.moves[0].by], ['in', 300, 'gift-card', 'Nadia']);
   assert.match(s.moves[0].reason, /Carte cadeau CC-ABCDEFGH2345/);
@@ -128,6 +135,7 @@ await T.run('réponse perdue : rejouée sous le même identifiant ; un autre mon
   assert.equal(s.calls.length, 2);
   assert.equal(s.calls[1].id, s.calls[0].id, 'the retry reuses the request id');
   assert.equal(s.moves.length, 1, 'the drawer counts the card once');
+  assert.equal(s.approvals.length, 1, 'a retry does not ask the manager again');
   const second = await open(t, 'fail=1');
   await second.p.click('[data-gc-sell]');
   await second.p.waitForFunction(() => window.toasts.length > 0);
@@ -136,6 +144,19 @@ await T.run('réponse perdue : rejouée sous le même identifiant ; un autre mon
   await second.p.waitForSelector('[data-gc-code]');
   s = await state(second.p);
   assert.notEqual(s.calls[1].id, s.calls[0].id, 'another amount is another request');
+});
+
+await T.run('le responsable annule : rien ne part, le code se redemande ensuite', async (t) => {
+  const { p } = await open(t, 'cancel=1');
+  await p.click('[data-gc-sell]');
+  await p.waitForFunction(() => window.toasts.length > 0);
+  let s = await state(p);
+  assert.equal(s.calls.length, 0);
+  assert.match(s.toasts.join(' | '), /annulé/);
+  await p.click('[data-gc-sell]');
+  await p.waitForSelector('[data-gc-code]');
+  s = await state(p);
+  assert.deepEqual([s.approvals.length, s.calls.length], [2, 1]);
 });
 
 await T.run('hors bornes : refusé avant le registre', async (t) => {

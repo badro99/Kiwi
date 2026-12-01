@@ -13,6 +13,10 @@
  *   · bornes : 10 à 20 000 MAD, un moyen connu (espèces, carte, virement) ;
  *   · la carte se dépense comme un avoir (action « redeem » existante), en
  *     plusieurs fois ;
+ *   · vendre une carte crée une dette : même autorité qu'un avoir, l'accord
+ *     signé d'un responsable lié à CETTE carte et à CE montant (ou une session
+ *     de responsable) ; la caisse seule est refusée ;
+ *   · la durée est celle du registre (un an), jamais « sans fin » à la demande ;
  *   · un magasin en attente sans essai ne vend pas de carte. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -23,7 +27,7 @@ import { DatabaseSync } from 'node:sqlite';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const imp = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
 const { onRequestPost, onRequestGet } = await imp('functions/api/store-credits.js');
-const { tillToken } = await imp('functions/auth/_lib.js');
+const { tillToken, managerRefundProof } = await imp('functions/auth/_lib.js');
 
 let checks = 0;
 const ok = (c, m) => { assert.ok(c, m); checks++; };
@@ -52,19 +56,37 @@ const env = { AUTH_SECRET: SECRET, DB: {
   },
 } };
 const till = async (m) => `kiwi_till=${await tillToken(SECRET, m)}`;
+/* L'accord qu'un responsable donne en frappant son code (/api/pin/verify). */
+const approve = (id, cents, m = 'boutique-cc') => managerRefundProof(SECRET, { merchant: m, staffId: 'st-1', staffName: 'Responsable', staffRole: 'manager',
+  refundId: id, originalSaleId: 'gift:' + id, amountCents: cents, refundMethod: 'avoir' });
 const post = async (body, m = 'boutique-cc') => {
+  if (body.action === 'gift' && body.approval === undefined) body = { ...body, approval: await approve(body.id, body.amountCents, m) };
   const res = await onRequestPost({ env, request: new Request('https://kiwi.test/api/store-credits', { method: 'POST',
     headers: { 'Content-Type': 'application/json', Cookie: await till(m), 'CF-Connecting-IP': '10.2.2.2' }, body: JSON.stringify({ merchant: m, ...body }) }) });
   return { status: res.status, body: await res.json() };
 };
 
+/* 0 · l'autorité */
+let r = await post({ action: 'gift', id: 'gift-0', amountCents: 20000, method: 'cash', approval: '' });
+eq([r.status, r.body.error], [403, 'manager-required'], 'the till alone cannot sell a card: it creates a debt');
+r = await post({ action: 'gift', id: 'gift-0', amountCents: 50000, method: 'cash', approval: await approve('gift-0', 20000) });
+eq(r.status, 403, 'an approval for another amount does not cover this card');
+r = await post({ action: 'gift', id: 'gift-0b', amountCents: 20000, method: 'cash', approval: await approve('gift-0', 20000) });
+eq(r.status, 403, 'nor one given for another card');
+eq(db.prepare('SELECT COUNT(*) AS n FROM store_credits').get().n, 0, 'nothing was written');
+r = await post({ action: 'gift', id: 'gift-forever', amountCents: 10000, method: 'card', noExpiry: true });
+ok((r.body.credit.expiresAt - now) / 86400000 < 368, 'asking for no end date still gives one year');
+db.prepare("DELETE FROM store_credits WHERE id = 'gift-forever'").run();
+db.prepare("DELETE FROM store_credit_events WHERE credit_id = 'gift-forever'").run();
+
 /* 1 · vendre une carte */
-let r = await post({ action: 'gift', id: 'gift-1', amountCents: 20000, method: 'cash', customerName: 'Pour Salma' });
+r = await post({ action: 'gift', id: 'gift-1', amountCents: 20000, method: 'cash', customerName: 'Pour Salma' });
 eq(r.status, 200, 'the till sells a gift card');
 const card = r.body.credit;
 ok(/^CC-[0-9A-HJKMNP-TV-Z]{12}$/.test(card.code), 'a CC- code with no look-alike signs: ' + card.code);
 eq([card.amountCents, card.balanceCents, card.status, card.reason], [20000, 20000, 'active', 'Carte cadeau'], 'full value owed, labelled');
 eq(card.customerName, 'Pour Salma', 'the name written on it');
+eq(card.issuedBy, 'Responsable', 'the manager who approved it is the issuer');
 const days = (card.expiresAt - now) / 86400000;
 ok(days > 364 && days < 368, 'valid one year: ' + days.toFixed(1) + ' days');
 eq(db.prepare('SELECT COUNT(*) AS n FROM sales').get().n, 0, 'no sale written: selling a card is not revenue');
