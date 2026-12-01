@@ -979,7 +979,7 @@
         const file = e.target.files && e.target.files[0]; if (!file) return;
         ci.scanned = true; ci.police = `FP-${new Date().getFullYear()}-${policeSeq++}`;
         $('#ht-scan-hint', el).textContent = 'Photo sélectionnée · vérifiez la pièce';
-        $('#ht-scan-result', el).innerHTML = `<div class="ht-scan-ok"><i data-icon="check_circle"></i>Vérification locale · fiche ${ci.police}<span>Kiwi ne conserve pas la photo et n’effectue aucun envoi DGSN.</span></div>`;
+        $('#ht-scan-result', el).innerHTML = `<div class="ht-scan-ok"><i data-icon="check_circle"></i>Pièce vue par la réception · fiche ${ci.police}<span>Kiwi ne conserve pas la photo et n’effectue aucun envoi DGSN.</span></div>`;
         hotelOps?.save?.('identity-document-checked'); icons(); refreshNext();
       };
       $('#ht-ci-next', el).onclick = () => { if (ci.scanned) { readGuestProfile(); step2(); } };
@@ -1003,7 +1003,7 @@
           <label class="ht-ci-lbl" style="margin-top:12px;">Montant de caution (MAD)</label>
           <input class="ht-in" id="ht-caution-amount" type="number" min="0" step="1" placeholder="À définir" value="${ci.cautionAmount || ''}" />
         </div>
-        <div class="ht-welcome"><i data-icon="auto_awesome"></i><span><b>Accueil de l’hôtel</b>, thé à la menthe offert au salon, plateau envoyé à l'arrivée.${a.note && a.note.includes('thé') ? ' Sans sucre pour ce client.' : ''}</span></div>
+        ${DEMO_HOTEL ? `<div class="ht-welcome"><i data-icon="auto_awesome"></i><span><b>Accueil de l’hôtel</b>, thé à la menthe offert au salon, plateau envoyé à l'arrivée.${a.note && a.note.includes('thé') ? ' Sans sucre pour ce client.' : ''}</span></div>` : ''}
         <div class="ht-ci-foot">
           <button class="ht-btn secondary" id="ht-ci-back">Retour</button>
           <button class="ht-btn primary" id="ht-ci-done"><i data-icon="check"></i>Terminer le check-in</button>
@@ -1091,10 +1091,10 @@
       queueIfOffline(`Check-in Ch. ${a.room}`);
       toast(`Check-in Ch. ${a.room}, ${a.guest} · bienvenue`);
       if (ci.caution === 'especes') toast(`Caution ${fmtMAD(ci.cautionAmount)} espèces enregistrée au coffre`);
-      st.serviceRequests = st.serviceRequests || [];
-      st.serviceRequests.push({ id:`welcome-${st.room}-${Date.now()}`, label:'Thé à la menthe de bienvenue', status:'pending', createdAt:new Date() });
+      if (!DEMO_HOTEL && a.id) document.dispatchEvent(new CustomEvent('kiwi-hotel-checked-in', { detail: { id: a.id, done: (ok, why) => { if (!ok) setTimeout(() => toast(why === 'offline' ? 'Hors ligne, le check-in partira au retour du réseau' : 'Check-in non enregistré au serveur', 6000), 700); } } })); // pos-hotel/stays-board.js : statut seul
+      if (DEMO_HOTEL) { st.serviceRequests = st.serviceRequests || []; st.serviceRequests.push({ id:`welcome-${st.room}-${Date.now()}`, label:'Thé à la menthe de bienvenue', status:'pending', createdAt:new Date() });
       hotelOps?.save?.('welcome-service-request');
-      setTimeout(() => toast('Tâche accueil créée · thé de bienvenue à servir'), 700);
+      setTimeout(() => toast('Tâche accueil créée · thé de bienvenue à servir'), 700); }
       refreshOps();
     };
 

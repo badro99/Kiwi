@@ -36,7 +36,7 @@ const WINBACK_DAYS = 60;
 const NEW_DAYS = 30;
 const BIRTHDAY_AHEAD = 7;
 /* Clés techniques, jamais du texte lu : en table, pour la garde i18n. */
-const KIND = { avoir: 'avoir', birthday: 'birthday', winback: 'winback', vip: 'vip', fresh: 'fresh', note: 'note' };
+const KIND = { avoir: 'avoir', birthday: 'birthday', winback: 'winback', vip: 'vip', fresh: 'fresh', note: 'note', retention: 'retention' };
 const ORDER = [KIND.avoir, KIND.birthday, KIND.winback, KIND.vip, KIND.fresh];
 const LANGS = ['fr', 'ar', 'en'];
 const LEVEL = { warn: 'warn', success: 'success' };
@@ -52,6 +52,7 @@ const PHRASES = {
   'À reconquérir': ['Win back', 'زبناء غابو'],
   'Clients fidèles': ['Loyal customers', 'الزبناء الأوفياء'],
   'Nouveaux clients': ['New customers', 'زبناء جداد'],
+  'Offre du tableau de bord': ['Dashboard offer', 'عرض من لوحة التحكم'],
   'Leur argent, à utiliser avant la date': ['Their money, to use before the date', 'فلوسهم، خاصهم يستعملوها قبل التاريخ'],
   'Dans les 7 prochains jours': ['In the next 7 days', 'فالسبع أيام الجايين'],
   'Plus vus depuis 60 jours': ['Not seen for 60 days', 'ما جاوش هادي 60 يوم'],
@@ -250,6 +251,8 @@ export function buildQueues({ clients = [], avoirs = [], sent = {}, offer = null
        une offre déjà envoyée sous un autre moment compte aussi. */
     if (b && b.days <= BIRTHDAY_AHEAD) return;
     if ([KIND.winback, KIND.vip, KIND.fresh].some((k) => sent[sentKey(k, c.id, offerRef)])) return;
+    /* Un seul journal pour les deux écrans : une offre préparée cette semaine depuis la Fidélisation du tableau de bord vaut une offre d'ici. */
+    if (Object.entries(sent).some(([k, ts]) => k.startsWith(KIND.retention + ':' + c.id + ':') && Number(ts) > now - OFFER_DAYS * DAY)) return;
     const last = Number(c.lastSeen || 0), first = Number(c.firstSeen || 0);
     const seg = segment ? segment(c) : '';
     let kind = '';
@@ -357,6 +360,8 @@ const MOMENT = {
   vip: { icon: 'favorite', title: 'Clients fidèles', sub: 'Vos meilleurs clients' },
   fresh: { icon: 'person_add', title: 'Nouveaux clients', sub: 'Première visite ce mois-ci' },
   note: { icon: 'chat', title: 'Message libre', sub: '' },
+  /* Écrite par la Fidélisation du tableau de bord (customer-retention.js) dans ce même journal. */
+  retention: { icon: 'campaign', title: 'Offre du tableau de bord', sub: '' },
 };
 const needsOffer = (kind) => kind !== KIND.avoir;
 const PCT_SLOT = '⁣PCT⁣';   // la place de la remise dans l'aperçu, tant qu'aucune n'est choisie
@@ -856,4 +861,4 @@ export function demoWorld(clients, avoirs, now = Date.now()) {
   const credits = (avoirs || []).map((a, i) => Object.assign({}, a, { until: new Date(now + (4 + i * 3) * DAY), status: 'active' }));
   return { clients: people, avoirs: credits };
 }
-export const __test = { st, KIND, ORDER, PHRASES, MESSAGES, initials, ONE_LABEL };
+export const __test = { st, KIND, ORDER, PHRASES, MESSAGES, initials, ONE_LABEL, MOMENT_TITLE: (k) => (MOMENT[k] || {}).title };

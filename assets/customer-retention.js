@@ -80,7 +80,7 @@
       suggestion: 'Kiwi suggère', suggestOffer: function (v) { return '−' + v + ' %, dans la limite de votre marge'; }, useSuggestion: 'Utiliser cette offre pour le groupe',
       openFail: 'WhatsApp ne s’est pas ouvert · rien n’est enregistré, autorisez les fenêtres puis réessayez', noApp: 'WhatsApp ne s’est pas ouvert sur cet appareil · rien n’est enregistré, appuyez de nouveau pour l’ouvrir dans le navigateur', draftAi: 'Réécrire avec Kiwi AI', drafting: 'Rédaction…', draftFail: 'Kiwi AI indisponible · le modèle reste en place', draftQuota: 'Limite du jour atteinte pour Kiwi AI · le modèle reste en place, réessayez demain',
       approve: 'Approuver et ouvrir WhatsApp', noConsent: 'Pas de consentement WhatsApp/SMS', noPhone: 'Pas de numéro',
-      alreadySent: 'Déjà préparé pour cette offre', budgetOut: 'Budget de l’offre atteint', expired: 'Offre hors de ses dates', sent: 'Message préparé dans WhatsApp',
+      alreadySent: 'Déjà préparé pour cette offre', tillSent: 'Offre déjà envoyée depuis la caisse cette semaine', budgetOut: 'Budget de l’offre atteint', expired: 'Offre hors de ses dates', sent: 'Message préparé dans WhatsApp',
       template: function (name, offerLine, shop) { return 'Bonjour ' + name + ', ça fait un moment ! Toute l’équipe de ' + shop + ' serait ravie de vous revoir. ' + offerLine + '. À très vite.'; },
       templateNoOffer: function (name, shop) { return 'Bonjour ' + name + ', ça fait un moment ! Toute l’équipe de ' + shop + ' serait ravie de vous revoir. À très vite.'; },
       k: { sent: 'Offres préparées dans WhatsApp', back: 'Clients revenus', visits: 'Visites après l’offre', revenue: 'Revenu après l’offre', margin: 'Marge après remise (estimée)' },
@@ -120,7 +120,7 @@
       suggestion: 'Kiwi suggests', suggestOffer: function (v) { return v + '% off, within your margin'; }, useSuggestion: 'Use this offer for the group',
       openFail: 'WhatsApp did not open · nothing was recorded, allow pop-ups and try again', noApp: 'WhatsApp did not open on this device · nothing was recorded, tap again to open it in the browser', draftAi: 'Rewrite with Kiwi AI', drafting: 'Writing…', draftFail: 'Kiwi AI unavailable · the template stays', draftQuota: 'Daily Kiwi AI limit reached · the template stays, try again tomorrow',
       approve: 'Approve and open WhatsApp', noConsent: 'No WhatsApp/SMS consent', noPhone: 'No phone number',
-      alreadySent: 'Already prepared for this offer', budgetOut: 'Offer budget reached', expired: 'Offer outside its dates', sent: 'Message ready in WhatsApp',
+      alreadySent: 'Already prepared for this offer', tillSent: 'Offer already sent from the till this week', budgetOut: 'Offer budget reached', expired: 'Offer outside its dates', sent: 'Message ready in WhatsApp',
       template: function (name, offerLine, shop) { return 'Hello ' + name + ', it has been a while! The whole team at ' + shop + ' would love to see you again. ' + offerLine + '. See you soon.'; },
       templateNoOffer: function (name, shop) { return 'Hello ' + name + ', it has been a while! The whole team at ' + shop + ' would love to see you again. See you soon.'; },
       k: { sent: 'Offers prepared in WhatsApp', back: 'Customers who came back', visits: 'Visits after the offer', revenue: 'Revenue after the offer', margin: 'Margin after discount (estimated)' },
@@ -160,7 +160,7 @@
       suggestion: 'Kiwi يقترح', suggestOffer: function (v) { return 'خصم ' + v + ' % في حدود هامشك'; }, useSuggestion: 'استعمال هذا العرض للفئة',
       openFail: 'لم يُفتح واتساب · لم يُسجَّل شيء، اسمح بالنوافذ المنبثقة ثم أعد المحاولة', noApp: 'لم يُفتح واتساب على هذا الجهاز · لم يُسجَّل شيء، اضغط مرة أخرى لفتحه في المتصفح', draftAi: 'إعادة الصياغة مع Kiwi AI', drafting: 'جارٍ الكتابة…', draftFail: 'Kiwi AI غير متاح · يبقى النموذج', draftQuota: 'تم بلوغ الحد اليومي لـ Kiwi AI · يبقى النموذج، حاول غدًا',
       approve: 'الموافقة وفتح واتساب', noConsent: 'لا توجد موافقة واتساب/SMS', noPhone: 'لا يوجد رقم',
-      alreadySent: 'تم تحضيره مسبقاً لهذا العرض', budgetOut: 'تم بلوغ ميزانية العرض', expired: 'العرض خارج تواريخه', sent: 'الرسالة جاهزة في واتساب',
+      alreadySent: 'تم تحضيره مسبقاً لهذا العرض', tillSent: 'أُرسل عرض من الصندوق هذا الأسبوع', budgetOut: 'تم بلوغ ميزانية العرض', expired: 'العرض خارج تواريخه', sent: 'الرسالة جاهزة في واتساب',
       template: function (name, offerLine, shop) { return 'مرحباً ' + name + '، اشتقنا إليك! فريق ' + shop + ' سيسعد برؤيتك من جديد. ' + offerLine + '. إلى اللقاء قريباً.'; },
       templateNoOffer: function (name, shop) { return 'مرحباً ' + name + '، اشتقنا إليك! فريق ' + shop + ' سيسعد برؤيتك من جديد. إلى اللقاء قريباً.'; },
       k: { sent: 'العروض المحضّرة في واتساب', back: 'العملاء العائدون', visits: 'الزيارات بعد العرض', revenue: 'الإيراد بعد العرض', margin: 'الهامش بعد الخصم (تقديري)' },
@@ -336,6 +336,36 @@
     if (offer.from && day < offer.from) return false;
     if (offer.to && day > offer.to) return false;
     return true;
+  }
+  /* ── one contact log for both screens ─────────────────────────────────────
+     The till's WhatsApp follow-ups (pos-boutique/relances.js) keep their log in
+     the `outreach` store document: ids only, readable by the store's tablets. A
+     dashboard send lands there too (retention:<client>:<offer>), and an offer
+     the till sent this week holds a dashboard offer back, so a customer is not
+     offered twice by two screens. A credit reminder is their money, not an
+     offer: it holds nothing. */
+  var OFFER_KINDS = ['birthday', 'winback', 'vip', 'fresh'], OFFER_GAP = 7 * DAY;
+  function tillOfferAt(sent, clientId, now) {
+    var last = 0;
+    Object.keys(sent || {}).forEach(function (k) {
+      var p = k.split(':'), ts = +sent[k] || 0;
+      if (p[1] === String(clientId) && OFFER_KINDS.indexOf(p[0]) >= 0 && ts > now - OFFER_GAP && ts > last) last = ts;
+    });
+    return last;
+  }
+  function logContact(sent, clientId, key, now) { var out = Object.assign({}, sent || {}); out['retention:' + clientId + ':' + key] = now; return out; }
+  var contacts = window.KiwiStore.define('outreach', {
+    blank: function () { return { sent: {}, offer: null }; },
+    cloud: true,
+    isEmpty: function (d) { return !d || (!Object.keys(d.sent || {}).length && !d.offer); },
+  });
+  function contactSent() { var d = contacts.get() || {}; return d.sent && typeof d.sent === 'object' ? d.sent : {}; }
+  async function noteContact(clientId, key) {
+    var cloud = contacts.cloud && contacts.cloud();
+    if (cloud && isReal()) { try { await cloud.pull(true); } catch (_) {} }
+    var d = contacts.get() || {}, next = { sent: logContact(d.sent, clientId, key, Date.now()), offer: d.offer || null };
+    contacts.set(next);
+    if (cloud && isReal()) { try { await cloud.save(next); } catch (_) {} }
   }
   function offerKey(group, offer) { return [group, offer.type, offer.value, offer.item, offer.from, offer.to].join('|'); }
   /* Opening WhatsApp is not sending the message: the person still has to press
@@ -664,6 +694,7 @@
         if (!offerActive(o, day)) blocked = T.expired;
         else if (o.type !== 'none' && sendsFor(doc.sends, r.id, key) >= o.perClient) blocked = T.alreadySent;
         else if (o.type !== 'none' && o.budget && spentBudget(doc.sends, key) + cost > o.budget) blocked = T.budgetOut;
+        else if (o.type !== 'none' && tillOfferAt(contactSent(), r.id, now)) blocked = T.tillSent;
         return { c: r, offer: o, key: key, basket: basket, cost: cost, blocked: blocked };
       }).filter(function (x) { return x.blocked !== T.alreadySent; })
         .sort(function (a, b) { return (b.c.spend || 0) - (a.c.spend || 0); });
@@ -908,6 +939,7 @@
         var sent = openWhatsAppAndLog(readDoc(), x, offerLine(x.offer), phone, text, function (url, target) { return window.open(url, target); });
         if (!sent.opened) { warn(T.openFail); return; }
         persist(sent.doc, T.sent);
+        noteContact(String(x.c.id), x.key);
       }
     });
     kitPublish();
@@ -920,5 +952,6 @@
     cleanSettings: cleanSettings, cleanOffer: cleanOffer, waPhone: waPhone, openWhatsAppAndLog: openWhatsAppAndLog,
     mobileOS: mobileOS, waAppUrl: waAppUrl, openWhatsAppApp: openWhatsAppApp, logOpened: logOpened,
     defaultSettings: defaultSettings, tradeRhythm: tradeRhythm, storeTrade: storeTrade,
+    tillOfferAt: tillOfferAt, logContact: logContact,
   };
 })();

@@ -24,6 +24,33 @@
     const hm = at ? new Date(at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h') : '';
     return ` · <span class="ht-board-fresh${old ? ' is-stale' : ''}">${!at ? 'Séjours pas encore lus' : (old ? 'Tableau ancien, lu à ' : 'À jour à ') + hm}</span>`;
   }
+  /* Un check-in fait à la caisse part au serveur (statut seul, comme hotel/arrivals.js) :
+     sans lui, l'arrivée revenait « à faire » au poll suivant et le tableau de bord ne
+     voyait jamais le client. Hors ligne, il attend ici, par magasin, la prochaine lecture. */
+  const qKey = (slug) => 'kiwiHotelArrived:' + slug;
+  const queued = (slug) => { try { const v = JSON.parse(localStorage.getItem(qKey(slug)) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
+  const keep = (slug, ids) => { try { ids.length ? localStorage.setItem(qKey(slug), JSON.stringify(ids)) : localStorage.removeItem(qKey(slug)); } catch (_) {} };
+  async function arrive(slug, id) {
+    try {
+      const r = await fetch('/api/hotel/stays', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status', merchant: slug, id, status: 'checked_in' }) });
+      if (r.ok) return { ok: true };
+      const j = await r.json().catch(() => ({}));
+      return { ok: false, why: j.error || ('http-' + r.status) };
+    } catch (_) { return { ok: false, why: 'offline' }; }
+  }
+  async function flush(slug) {
+    const ids = queued(slug), left = [];
+    for (const id of ids) { const r = await arrive(slug, id); if (!r.ok && r.why === 'offline') left.push(id); }
+    if (ids.length) keep(slug, left);
+  }
+  document.addEventListener('kiwi-hotel-checked-in', async (event) => {
+    const d = event.detail || {}, slug = window.KiwiCloudDoc?.currentSlug?.();
+    const done = typeof d.done === 'function' ? d.done : () => {};
+    if (!slug || !d.id) return done(false, 'no-store');
+    const r = await arrive(slug, d.id);
+    if (!r.ok && r.why === 'offline') keep(slug, [...new Set([...queued(slug), d.id])]);
+    done(r.ok, r.why);
+  });
   async function refresh(opts) {
     if (opts.demo) return;
     if (opts.meta) opts.meta.fresh = fresh;
@@ -34,6 +61,7 @@
       const clock = window.KiwiDayReport;
       if (!slug || !clock?.businessDay) return;
       const day = clock.businessDay(Date.now(), slug);
+      await flush(slug);
       const response = await fetch('/api/hotel/stays?merchant=' + encodeURIComponent(slug) + '&from=' + day + '&to=' + day, { credentials: 'same-origin', cache: 'no-store' });
       if (!response.ok) return failed();
       const data = await response.json();

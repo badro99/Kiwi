@@ -1260,7 +1260,11 @@ const REGLEMENTS_STR = {
         accountingPackageToast: 'حزمة المحاسبة · أرسلت إلى محاسبك',
     },
 };
+const shippedReglements = handlers['nav-reglements']; // pages.js : tiroir vide pour une vraie session ou un commerce sur mesure
 handlers['nav-reglements'] = () => {
+  /* Kiwi ne règle pas d'argent en phase 1 : hors démo, jamais de versements inventés (tools/settlements-real-session-test.mjs). */
+  let own = true; try { own = !window.KiwiDemoClock?.getSimState?.(); } catch (_) {} // demoClock.js › simulationAllowed : vraie session ou commerce sur mesure → null
+  if (own) return typeof shippedReglements === 'function' ? shippedReglements() : undefined;
   // 30-day forecast — historical 14 days (solid) + 16 days projected (dashed)
   const days = 30;
   const fc = [];

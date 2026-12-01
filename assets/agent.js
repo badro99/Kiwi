@@ -1528,7 +1528,6 @@
     { rx: /transaction|\bkhl?ess\b|\bkhelles\b|\bkhalles\b|(?:^|\s)خلص(?=\s|$)|\bqui\s+a\s+paye\b|\bont\s+paye\s+(?:en|par)\b|\bwho\s+paid\b|\bpaid\s+(?:by|in|with)\s+(?:card|cash)\b|\b(?:cash|especes|liquide)\s+(?:ou|wla|wela|or)\s+(?:carte|card)\b|\b(?:carte|card)\s+(?:ou|wla|wela|or)\s+(?:cash|especes|liquide)\b|\bpayes?\s+(?:en|par)\s+carte\b|\bles\s+ventes\b(?!\s+d[eu']|\s+des)|commande|orders?\b|طلبات|معاملات|ترانزاكسيون|\bpage\s+(?:des\s+)?ventes\b|sales\s+page|\brapports?\b|\breports?\b|تقارير|التقارير|الرابورات|رابور/, h: 'nav-transactions', key: 'transactions' },
     { rx: /\bclients?\b|\bcustomers?\b|كليان|الكليون|كليون|زبائن|زباين|زبناء|الزبناء/, h: 'clients-directory', key: 'clients' },
     { rx: /terminaux|terminal|\btpe\b|lecteur|اجهزة|جهاز/, h: 'nav-terminaux', key: 'terminaux' },
-    { rx: /reglement|settlement|versement|تسوي/, h: 'nav-reglements', key: 'reglements' },
     { rx: /conformit|compliance|\bkyc\b|امتثال/, h: 'nav-conformite', key: 'conformite' },
     { rx: /خدامة|الخدامة|\bkhddama\b|فريقي|\bequipe\b|\bteam\b|personnel|\btravaille\b|\bon\s+shift\b|\bplanning\b|\bhoraires?\b|\bstaff\b|\bkhddam\b|\bkhdam\b|فريق|يعمل/, h: 'nav-equipe', key: 'equipe' },
     { rx: /\btables?\b|plan de salle|floor plan|طاولات/, h: 'nav-tables', key: 'tables' },

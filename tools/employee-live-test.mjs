@@ -134,6 +134,12 @@ const employeeAccess = await gate(new Request('https://kiwi.test/__unlock', { me
 ok(employeeAccess.status === 303 && employeeAccess.headers.get('location') === '/kiwi-serveur'
   && String(employeeAccess.headers.get('set-cookie') || '').includes('kiwi_employee='),
   'Accès équipe ouvre directement une session employé');
+/* Le cookie d'équipe (kiwi_gate) ne se délivre plus depuis août, mais le middleware
+ * l'acceptait encore : quiconque connaissait l'ancien code partagé pouvait le
+ * recalculer (HMAC public du code) et ouvrir le site sans compte. */
+const { staffToken: mintGate } = await import(pathToFileURL(path.join(ROOT, 'functions/auth/_lib.js')).href);
+const minted = await gate(new Request('https://kiwi.test/dashboard', { headers: { cookie: `kiwi_gate=${await mintGate('ancien-code-partage')}` } }));
+ok(minted.status === 401 && (await minted.text()) !== 'next', "un cookie kiwi_gate recalculé depuis l'ancien code partagé n'ouvre plus le site");
 
 const login = await post({ action: 'login', email: '  SARA@AMIRA.TEST ', pin: '2468' });
 const cookie = String(login.headers.get('set-cookie') || '').split(';')[0];

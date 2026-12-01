@@ -160,4 +160,16 @@ const offer = { id: 'o1', pct: 15, until: NOW + 7 * DAY, at: NOW };
   ok(note === 'Bonjour Lalla Khadija, c’est Maison Mansour.', 'the free message opens with the first name and the shop → ' + note);
   ok(Object.values(R.__test.ONE_LABEL).every((l) => R.__test.PHRASES[l]), 'every message choice is translated');
 }
+// N · Un seul journal : une offre partie du tableau de bord (Fidélisation) compte aussi à la caisse
+{
+  const base = R.buildQueues({ clients, avoirs, offer, now: NOW, segment });
+  const id = base.winback[0].client.id;
+  const fromDash = { [R.sentKey('retention', id, 'inactive|percent|10')]: NOW - 2 * DAY };
+  const q = R.buildQueues({ clients, avoirs, sent: fromDash, offer, now: NOW, segment });
+  ok(!q.winback.some((x) => x.client.id === id), 'a customer offered from the dashboard this week gets no second offer at the till');
+  ok(q.avoir.length === base.avoir.length, 'credit reminders are never held back by an offer');
+  const later = R.buildQueues({ clients, avoirs, sent: { [R.sentKey('retention', id, 'inactive|percent|10')]: NOW - 8 * DAY }, offer, now: NOW, segment });
+  ok(later.winback.some((x) => x.client.id === id), 'after a week the till may offer again');
+  ok(R.__test.PHRASES[R.__test.MOMENT_TITLE('retention')], 'the recent list names a dashboard offer, translated');
+}
 console.log(`✓ whatsapp relances: ${n} checks (credit reminders, consented offers, sent once, wa.me links, three languages)`);

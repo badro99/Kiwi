@@ -14,7 +14,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { onRequest as gate } from '../functions/_middleware.js';
 import { onRequestPost as salePost } from '../functions/api/sale.js';
 import { onRequestPost as orderPost } from '../functions/api/order/queue.js';
-import { tillToken, TILL_COOKIE, staffToken, GATE_COOKIE } from '../functions/auth/_lib.js';
+import { tillToken, TILL_COOKIE, TILL_STORE_COOKIE } from '../functions/auth/_lib.js';
 
 const read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const page = caisseTestSource(read('kiwi-caisse.html')), live = read('assets/live-link.js');
@@ -53,7 +53,7 @@ async function fixture(t, opts = {}) {
       };
     } },
   };
-  const cookie = `${TILL_COOKIE}=${await tillToken(env.AUTH_SECRET, merchant)}; ${GATE_COOKIE}=${await staffToken(env.SITE_PASSWORD)}`;
+  const cookie = `${TILL_COOKIE}=${await tillToken(env.AUTH_SECRET, merchant)}; ${TILL_STORE_COOKIE}=${merchant}` /* ce que porte une vraie caisse appairée (GET /api/pair/state) ; le cookie d'équipe kiwi_gate n'ouvre plus rien */;
   db.prepare('INSERT INTO merchant_config (merchant,name,type,status,features,updated_ts) VALUES (?,?,?,?,?,?)')
     .run(merchant, 'Memory fixture', 'restaurant', 'active', '{}', Date.now());
   const state = { failQueue: false, networkDown: false, authenticated: true, enqueue: 'ok', ...opts };

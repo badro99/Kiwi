@@ -12,9 +12,11 @@ let result = { ok: true, json: async () => ({ stays: [
   { id: 'b', resourceId: 'r', customer: { name: 'Other' }, hotel: { checkIn: '2026-11-30', checkOut: '2026-12-01' }, status: 'confirmed' },
   { id: 'c', hotel: { checkIn: '2026-11-30' }, status: 'cancelled' },
 ] }) };
-let refresh;
-const document = { addEventListener: (_, fn) => { refresh = (detail) => fn({ detail }); } };
-const context = vm.createContext({ window, document, Date: Clock, fetch: async () => result });
+const on = {};
+const document = { addEventListener: (name, fn) => { on[name] = (detail) => fn({ detail }); } };
+const refresh = (detail) => on['kiwi-hotel-board-refresh'](detail);
+const store = new Map(), localStorage = { getItem: (k) => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+const context = vm.createContext({ window, document, localStorage, Date: Clock, fetch: async () => result });
 vm.runInContext(fs.readFileSync(new URL('../assets/pos-hotel/stays-board.js', import.meta.url), 'utf8'), context);
 let changes = 0;
 const meta = { at: 0, failing: false };
@@ -58,4 +60,32 @@ assert.equal((hotel.match(/meta: BOARD_READ, onChange/g) || []).length, 3, 'ever
 assert.match(hotel, /BOARD_READ\.fresh \? BOARD_READ\.fresh\(BOARD_READ, Date\.now\(\)\) : ''/, 'the reception head prints it');
 const lang = fs.readFileSync(new URL('../assets/caisse-lang.js', import.meta.url), 'utf8');
 for (const k of ['À jour à {x}', 'Tableau ancien, lu à {x}', 'Séjours pas encore lus']) assert.ok(lang.includes(JSON.stringify(k) + ': ['), 'caisse-lang has ' + k);
+/* Le check-in de la caisse part au serveur (H-check-in, 1er déc.) : sans lui, l'arrivée
+   revenait « à faire » au poll suivant et le tableau de bord ne voyait jamais le client. */
+assert.equal(typeof on['kiwi-hotel-checked-in'], 'function', 'the board listens for till check-ins');
+const posts = []; let answer = { ok: true, status: 200, json: async () => ({ booking: { id: 'b', status: 'checked_in' } }) };
+context.fetch = async (url, init) => { if (init?.method === 'POST') { posts.push({ url, body: JSON.parse(init.body) }); if (answer === 'offline') throw new Error('offline'); return answer; } return good; };
+const outcome = () => { let r; const p = new Promise((res) => { r = res; }); return { done: (ok, why) => r({ ok, why }), p }; };
+let o = outcome(); on['kiwi-hotel-checked-in']({ id: 'b', done: o.done });
+assert.deepEqual(await o.p, { ok: true, why: undefined });
+assert.equal(posts[0].url, '/api/hotel/stays');
+assert.deepEqual(posts[0].body, { action: 'status', merchant: 'hotel', id: 'b', status: 'checked_in' }, 'only the status moves, never the whole booking');
+answer = { ok: false, status: 409, json: async () => ({ error: 'room-occupied' }) };
+o = outcome(); on['kiwi-hotel-checked-in']({ id: 'b', done: o.done });
+assert.deepEqual(await o.p, { ok: false, why: 'room-occupied' }, 'a refusal is said, not queued');
+assert.equal(store.get('kiwiHotelArrived:hotel'), undefined);
+answer = 'offline'; posts.length = 0;
+o = outcome(); on['kiwi-hotel-checked-in']({ id: 'b', done: o.done });
+assert.deepEqual(await o.p, { ok: false, why: 'offline' });
+assert.deepEqual(JSON.parse(store.get('kiwiHotelArrived:hotel')), ['b'], 'offline: kept per store to send later');
+answer = { ok: true, status: 200, json: async () => ({ booking: { id: 'b', status: 'checked_in' } }) }; posts.length = 0;
+board.demo = false; await refresh(board);
+assert.equal(posts.length, 1, 'the next board read sends the waiting check-in first'); assert.equal(posts[0].body.id, 'b');
+assert.equal(store.get('kiwiHotelArrived:hotel'), undefined, 'sent, so no longer waiting');
+const ci = hotel.slice(hotel.indexOf('const finishCheckin'), hotel.indexOf('refreshOps();', hotel.indexOf('const finishCheckin')));
+assert.match(ci, /!DEMO_HOTEL && a\.id\) document\.dispatchEvent\(new CustomEvent\('kiwi-hotel-checked-in'/, 'a real check-in is sent to the board');
+assert.match(ci, /if \(DEMO_HOTEL\) \{ st\.serviceRequests[^\n]*Thé à la menthe de bienvenue/, 'the welcome tea task is demo only');
+assert.match(hotel, /\$\{DEMO_HOTEL \? `<div class="ht-welcome">/, 'the welcome tea promise is demo only');
+assert.doesNotMatch(hotel, /Vérification locale/, 'a photo looked at is not a verification');
+for (const k of ['Pièce vue par la réception', 'Check-in non enregistré au serveur', 'Hors ligne, le check-in partira au retour du réseau']) assert.ok(lang.includes(JSON.stringify(k) + ': ['), 'caisse-lang has ' + k);
 console.log('hotel till board: passed');

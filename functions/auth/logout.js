@@ -2,7 +2,7 @@
 //
 // Three cookies can authorize a request past the middleware, in order:
 //   · kiwi_sess  (merchant account session — email + password login)
-//   · kiwi_gate  (staff bypass — the shared SITE_PASSWORD "Accès équipe")
+//   · kiwi_gate  (retired shared "Accès équipe" cookie; still cleared, opens nothing)
 //   · kiwi_op    (operator God mode — a code from the operators table)
 //
 // A merchant tapping "Changer de compte" wants the auth screen. If we only

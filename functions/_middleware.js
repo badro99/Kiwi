@@ -14,7 +14,7 @@
 //
 // ── Configure (Cloudflare Pages → Settings → Variables & Secrets) ─────────────
 //   AUTH_SECRET   = <random 32-byte hex>   (secret; signs account sessions)
-//   SITE_PASSWORD = <staff passcode>       (optional; enables the staff bypass)
+//   SITE_PASSWORD = (retired; its kiwi_gate cookie opens nothing since 2026-12-01)
 //   LEADS_WEBHOOK = <Google Apps Script /exec URL>  (optional; mirrors signups)
 // With NEITHER AUTH_SECRET nor SITE_PASSWORD set, the site serves openly (dev).
 // Changing a variable requires a fresh deployment (not "Retry") to take effect.
@@ -22,7 +22,7 @@
 import { partnerWebhookOpen } from './_partner-webhooks.js';
 import { walletOpen } from './_wallet-public.js';
 import {
-  readSession, readCookie, SESS_COOKIE, clearSessionCookie, staffToken,
+  readSession, readCookie, SESS_COOKIE, clearSessionCookie,
   makeSession, sessionCookie, sessionNeedsRefresh, sessionRevocation,
   operatorToken, OP_COOKIE, operatorIdToken, OPID_COOKIE, namedOperatorId, verifyPassword,
   findEmployeeCredential, employeeToken, employeeCookie, activeServiceEmployee,
@@ -36,7 +36,6 @@ import { visitorRedirect, recordOldOrigin } from './_origin-move.js';
 import { tierBlock } from './auth/_session-tier.js';
 import { kitchenMayPass } from './auth/_kitchen-proof.js';
 
-const GATE_COOKIE = 'kiwi_gate';
 const UNLOCK_PATH = '/__unlock';
 const OPERATOR_PATH = '/__operator';
 const LANGUAGE_COOKIE = 'kiwi_lang';
@@ -177,12 +176,6 @@ function requestedLanguage(request) {
 
 function languageCookie(lang) {
   return `${LANGUAGE_COOKIE}=${lang}; Path=/; Secure; SameSite=Lax; Max-Age=${MAX_AGE}`;
-}
-
-// Staff cookie value = HMAC-SHA256("kiwi-gate-v1", passcode). Unforgeable without
-// the passcode, so a stolen/guessed cookie cannot be constructed.
-async function expectedToken(password) {
-  return staffToken(password);
 }
 
 // Is this account still allowed in? The session token is stateless (signature +
@@ -668,11 +661,9 @@ async function routeRequest(context) {
     }
   }
 
-  // 2. Valid staff bypass cookie?
-  if (sitePassword) {
-    const staff = await expectedToken(sitePassword);
-    if (readCookie(request, GATE_COOKIE) === staff) return next();
-  }
+  // 2. (retiré le 1er déc. 2026) Le cookie d'équipe kiwi_gate n'ouvre plus rien : plus
+  // aucun écran ne le délivre depuis août, et sa valeur se recalculait depuis le code
+  // partagé seul. L'accès employé personnel (/__unlock) l'a remplacé.
 
   // 3. Valid NAMED operator session? The common kiwi_op HMAC alone is not
   // enough: kiwi_op_id must be signed and still exist in the operators table.

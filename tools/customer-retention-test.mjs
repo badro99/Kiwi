@@ -324,5 +324,17 @@ ok('the click handler takes the app path only on a mobile OS, and falls back to 
   assert.ok(!/—/.test(src));
 });
 
+ok('one contact log: a till offer this week blocks a dashboard offer, a credit reminder does not', () => {
+  const sent = { 'winback:c1:o1': NOW - 2 * DAY, 'avoir:c2:A1@2026-10-20': NOW - DAY, 'vip:c3:o1': NOW - 9 * DAY };
+  assert.equal(R.tillOfferAt(sent, 'c1', NOW), NOW - 2 * DAY);
+  assert.equal(R.tillOfferAt(sent, 'c2', NOW), 0, 'a credit reminder is their money, not an offer');
+  assert.equal(R.tillOfferAt(sent, 'c3', NOW), 0, 'older than a week');
+  assert.equal(R.tillOfferAt(sent, 'c11', NOW), 0, 'c1 is not a prefix of c11');
+});
+ok('a dashboard send lands in the shared log under ids only', () => {
+  const next = R.logContact({ 'vip:c3:o1': 5 }, 'c9', 'inactive|percent|10', NOW);
+  assert.equal(JSON.stringify(next), JSON.stringify({ 'vip:c3:o1': 5, 'retention:c9:inactive|percent|10': NOW }));
+});
+
 console.log(`\ncustomer-retention: ${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
