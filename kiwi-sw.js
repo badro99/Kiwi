@@ -437,6 +437,7 @@ var SHELL = [
   '/assets/expenses/style.js?v=3',
   '/assets/queue-recovery.js?v=15',
   '/assets/channel-sales.js?v=11',
+  '/assets/first-sale.js?v=1',
   /* Le rapport journalier. Dans la coquille hors-ligne parce qu'une clôture ne
      peut pas dépendre du réseau : un commerçant ferme sa caisse le soir, parfois
      dans un sous-sol sans wifi, et c'est précisément le moment où le Z doit
