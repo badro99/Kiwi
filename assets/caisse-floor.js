@@ -1325,7 +1325,7 @@
       if (!name) { $('#wl-name').focus(); toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoute un nom')); return; }
       waitlist.push({ id: ++wlSeq, name, size: wlDraft.size, pref: wlDraft.pref, addedAt: Date.now() });
       $('#waitlist-modal').classList.remove('is-open');
-      renderWaitlist();
+      renderWaitlist(); document.dispatchEvent(new CustomEvent('kiwi-waitlist-change'));
       toast(`${name} ajouté·e à la file`);
     }
 
@@ -1430,7 +1430,7 @@
       }
       if (idx >= 0) waitlist.splice(idx, 1);
       endSeating(true);
-      toast(`${e.name} · installé·e à ${tableId}`);
+      toast(`${e.name} · installé·e à ${tableId}`); document.dispatchEvent(new CustomEvent('kiwi-party-seated', { detail: { party: e, table: tableId } }));
       /* This used to stop at the cashier's toast. Publish the seating fact to
          the one waiter assigned to this table by the owner's floor plan. The
          event is best-effort: seating never waits for the network. */
@@ -1456,7 +1456,7 @@
       if (idx < 0) return;
       const name = waitlist[idx].name;
       waitlist.splice(idx, 1);
-      renderWaitlist();
+      renderWaitlist(); document.dispatchEvent(new CustomEvent('kiwi-waitlist-change'));
       toast(`${name} retiré·e de la file`);
     }
 

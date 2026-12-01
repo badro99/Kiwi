@@ -264,8 +264,8 @@
     "sha": "20476101ff223f1f"
   },
   "assets/caisse-floor.js": {
-    "v": "32",
-    "sha": "ad4a5ce7b28a3ab5"
+    "v": "33",
+    "sha": "72bc5d5f3df62c4b"
   },
   "assets/caisse-hardware.js": {
     "v": "16",
@@ -336,8 +336,8 @@
     "sha": "8e782868d9122861"
   },
   "assets/caisse-reservations.js": {
-    "v": "2",
-    "sha": "c5aa2fc6d9b85543"
+    "v": "3",
+    "sha": "b885711032f3d114"
   },
   "assets/caisse-screens.css": {
     "v": "5",
@@ -358,6 +358,10 @@
   "assets/caisse-strings.js": {
     "v": "6",
     "sha": "f188ce6f46889c14"
+  },
+  "assets/caisse-waitlist-sync.js": {
+    "v": "1",
+    "sha": "b877add8eb01e61a"
   },
   "assets/caisse/catalogue.js": {
     "v": "40",

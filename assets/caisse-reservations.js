@@ -19,6 +19,11 @@
  *     une table LIBRE réservée dans l'heure porte une petite mention, et son
  *     nom pour les lecteurs d'écran.
  *   · La journée suit la caisse : 5 h, pas minuit.
+ *   · « Arrivé » installe le groupe (1er déc. 2026) : sa table réservée si
+ *     elle est libre, avec les couverts réservés, sinon le plan s'ouvre pour
+ *     en toucher une, comme « Attabler » dans la file. L'addition de cette
+ *     table rappelle la réservation : confirmée ou non, acompte reçu ou
+ *     demandé. L'acompte y est montré, pas encore déduit.
  * tools/till-reservations-browser-test.mjs
  * ═══════════════════════════════════════════════════════════ */
 (function () {
@@ -29,15 +34,24 @@
     fr: { title: 'Réservations du jour', arrived: 'Arrivé', absent: 'Absent', undo: 'Annuler', waiting: 'Attendue', request: 'À confirmer',
       person: 'personne', people: 'personnes', table: 'Table', none: 'Aucune réservation aujourd’hui.', tomorrow: 'Demain', later: 'Plus tard',
       booking: 'réservation', bookings: 'réservations', reserved: 'Réservée', badge: 'Réservée · {h}', aria: ', réservée {h}, {n}', offline: 'Pas de réseau. Réessayez dans un instant.',
-      refused: 'Cette réservation a été modifiée ailleurs. Réessayez.', markedIn: '{n} est arrivé', markedOut: '{n} marqué absent', back: '{n} : retour à « attendue »' },
+      refused: 'Cette réservation a été modifiée ailleurs. Réessayez.', markedIn: '{n} est arrivé', markedOut: '{n} marqué absent', back: '{n} : retour à « attendue »',
+      seated: '{n} installé à la table {t} · {c} couverts', pick: 'Installer {n} · {c} pers. · touchez une table libre', confirmedWa: 'Confirmée par WhatsApp',
+      depositIn: 'Acompte reçu · {a} MAD', depositAsked: 'Acompte demandé · {a} MAD', onBill: 'Réservation · {n}', before: 'payé avant la venue',
+      cash: 'espèces', terminal: 'carte TPE', transfer: 'virement', other: 'autre' },
     en: { title: 'Today’s bookings', arrived: 'Arrived', absent: 'No-show', undo: 'Undo', waiting: 'Expected', request: 'To confirm',
       person: 'person', people: 'people', table: 'Table', none: 'No bookings today.', tomorrow: 'Tomorrow', later: 'Later',
       booking: 'booking', bookings: 'bookings', reserved: 'Reserved', badge: 'Reserved · {h}', aria: ', reserved {h}, {n}', offline: 'No connection. Try again in a moment.',
-      refused: 'This booking was changed elsewhere. Try again.', markedIn: '{n} has arrived', markedOut: '{n} marked as no-show', back: '{n}: back to expected' },
+      refused: 'This booking was changed elsewhere. Try again.', markedIn: '{n} has arrived', markedOut: '{n} marked as no-show', back: '{n}: back to expected',
+      seated: '{n} seated at table {t} · {c} covers', pick: 'Seat {n} · {c} people · tap a free table', confirmedWa: 'Confirmed on WhatsApp',
+      depositIn: 'Deposit received · {a} MAD', depositAsked: 'Deposit requested · {a} MAD', onBill: 'Booking · {n}', before: 'paid before the visit',
+      cash: 'cash', terminal: 'card terminal', transfer: 'bank transfer', other: 'other' },
     ar: { title: 'حجوزات اليوم', arrived: 'وصل', absent: 'لم يحضر', undo: 'تراجع', waiting: 'منتظَر', request: 'بانتظار التأكيد',
       person: 'شخص', people: 'أشخاص', table: 'طاولة', none: 'لا حجوزات اليوم.', tomorrow: 'غداً', later: 'لاحقاً',
       booking: 'حجز', bookings: 'حجوزات', reserved: 'محجوزة', badge: 'محجوزة · {h}', aria: '، محجوزة {h}، {n}', offline: 'لا يوجد اتصال. أعد المحاولة بعد قليل.',
-      refused: 'تغيّر هذا الحجز من جهاز آخر. أعد المحاولة.', markedIn: 'وصل {n}', markedOut: '{n} لم يحضر', back: '{n}: عاد إلى منتظَر' },
+      refused: 'تغيّر هذا الحجز من جهاز آخر. أعد المحاولة.', markedIn: 'وصل {n}', markedOut: '{n} لم يحضر', back: '{n}: عاد إلى منتظَر',
+      seated: 'جلس {n} على الطاولة {t} · {c} أفراد', pick: 'إجلاس {n} · {c} أفراد · اختر طاولة فارغة', confirmedWa: 'مؤكَّد عبر واتساب',
+      depositIn: 'العربون مستلَم · {a} درهم', depositAsked: 'عربون مطلوب · {a} درهم', onBill: 'حجز · {n}', before: 'دُفع قبل الحضور',
+      cash: 'نقداً', terminal: 'بطاقة بنكية', transfer: 'تحويل بنكي', other: 'أخرى' },
   };
   var ACTIVE = { requested: 1, confirmed: 1, checked_in: 1, no_show: 1 };
   var SOON = 60 * 60e3, GRACE = 30 * 60e3, DAY = 864e5;
@@ -78,6 +92,26 @@
     return bookings().filter(function (b) { return b.startAt >= from && b.startAt < to; }).sort(function (a, b) { return a.startAt - b.startAt; });
   }
   function expected(now) { return todayList(now).filter(function (b) { return b.status === 'requested' || b.status === 'confirmed'; }); }
+  /* L'acompte tel que le tableau de bord le note (assets/reservations-deposit.js) :
+     reçu à la main, ou seulement attendu par la réservation ou son service. */
+  function depositOf(b) {
+    if (b.deposit && +b.deposit.amountCents > 0) return { received: true, cents: Math.round(+b.deposit.amountCents), method: b.deposit.method };
+    var svc = ((doc && doc.services) || []).find(function (s) { return s && s.id === b.serviceId; });
+    var cents = b.depositExpectation ? Math.round(+b.depositExpectation.amountCents || 0) : Math.round((svc && +svc.deposit || 0) * 100);
+    return cents > 0 ? { received: false, cents: cents } : null;
+  }
+  var mad = function (c) { return (c / 100).toFixed(c % 100 ? 2 : 0); };
+  function chips(b) {
+    var out = [], dep = depositOf(b);
+    if (b.confirmed) out.push(['ok', t('confirmedWa')]);
+    if (dep) out.push([dep.received ? 'ok' : '', tr(dep.received ? 'depositIn' : 'depositAsked', { a: mad(dep.cents) })
+      + (dep.received && STR.fr[dep.method] ? ' · ' + t(dep.method) : '')]);
+    return out;
+  }
+  function chipsHTML(b) {
+    var c = chips(b); if (!c.length) return '';
+    return '<div class="resa-chips">' + c.map(function (x) { return '<span class="resa-chip' + (x[0] ? ' is-ok' : '') + '">' + esc(x[1]) + '</span>'; }).join('') + '</div>';
+  }
 
   /* ── La liste, dans la vue Attente ───────────────────────── */
   function host() {
@@ -101,7 +135,7 @@
     return '<article class="wl-card resa-card is-' + state + '" data-resa-id="' + esc(b.id) + '">'
       + '<div class="wl-main"><div class="resa-top"><span class="resa-time">' + esc(hm(b.startAt)) + '</span><span class="resa-state">' + esc(t(state)) + '</span></div>'
       + '<div class="wl-name">' + esc(b.customer && b.customer.name) + '</div><div class="wl-meta">' + meta + '</div>'
-      + (b.note ? '<div class="resa-note">' + esc(b.note) + '</div>' : '') + '</div>'
+      + chipsHTML(b) + (b.note ? '<div class="resa-note">' + esc(b.note) + '</div>' : '') + '</div>'
       + '<div class="wl-acts">' + acts + '</div></article>';
   }
   function laterLine(now) {
@@ -161,7 +195,61 @@
       });
     } finally { marking = false; }
   }
-  function render() { renderList(); renderCount(); markFloor(); }
+  function render() { renderList(); renderCount(); markFloor(); pruneLinks(); billStrip(); }
+
+  /* ── « Arrivé » installe le groupe ───────────────────────────
+     La caisse a déjà le geste « Attabler » de la file d'attente
+     (caisse-floor/new-table-waitlist.js) : on lui passe la réservation comme
+     un groupe. Sa table libre : installée tout de suite, avec les couverts
+     réservés. Sinon (occupée, ou pas de table) : le plan s'ouvre et l'hôte
+     touche une table libre. Sans plan de salle, le statut suffit. */
+  function seat(b) {
+    try {
+      if (typeof seatPartyAt !== 'function' || typeof hasTables !== 'function' || !hasTables()) return;
+      var tb = tableOf(b), size = Math.max(1, Math.round(+b.partySize || 1)), name = (b.customer && b.customer.name) || '';
+      var cell = tb && tb.num ? tables[tb.num] : null;
+      wlSeating = { id: 'resa-' + b.id, resa: b.id, name: name, size: size, pref: 'peu-importe', addedAt: Date.now() };
+      if (cell && cell.status === 'khawya') { seatPartyAt(tb.num); return; }
+      var bn = document.getElementById('wl-seat-banner-text');
+      if (bn) bn.innerHTML = '<i data-icon="table_restaurant"></i><span>' + esc(tr('pick', { n: name, c: size })) + '</span>';
+      document.body.classList.add('is-seating');
+      if (typeof setMode === 'function') setMode('salle');
+      if (typeof markSeatTables === 'function') markSeatTables();
+      try { window.lucide && window.lucide.createIcons(); } catch (_) {}
+    } catch (_) {}
+  }
+
+  /* ── La table installée garde sa réservation, le temps de l'addition ── */
+  var links = {};   // numéro de table → { id, at }
+  var linkKey = function (s) { return 'kiwiTillResaTables:' + s; };
+  function loadLinks() { try { links = JSON.parse(localStorage.getItem(linkKey(slug)) || '{}') || {}; } catch (_) { links = {}; } }
+  function saveLinks() { try { if (slug) localStorage.setItem(linkKey(slug), JSON.stringify(links)); } catch (_) {} }
+  function pruneLinks() {
+    var now = Date.now(), from = dayStart(now), changed = false, live = null;
+    try { live = tables; } catch (_) {}
+    Object.keys(links).forEach(function (num) {
+      var l = links[num], cell = live && live[num];
+      /* Une table rendue libre a fini son service : la réservation la quitte. */
+      if (!l || +l.at < from || (cell && cell.status === 'khawya' && now - l.at > 10e3)) { delete links[num]; changed = true; }
+    });
+    if (changed) saveLinks();
+  }
+  function billStrip() {
+    var items = document.getElementById('rp-items'); if (!items || !items.parentNode) return;
+    var el = document.getElementById('rp-resa'), sel = null;
+    try { sel = selectedId; } catch (_) {}
+    var l = sel != null ? links[String(sel)] : null;
+    var b = l ? bookings().find(function (x) { return x.id === l.id; }) : null;
+    if (!b) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'rp-resa'; el.className = 'rp-resa'; items.parentNode.insertBefore(el, items); }
+    var people = +b.partySize || 1, dep = depositOf(b);
+    var bits = [people + ' ' + t(people > 1 ? 'people' : 'person'), hm(b.startAt)];
+    var html = '<span class="rp-resa-ic"><i data-icon="event_available"></i></span><div class="rp-resa-txt"><b>' + esc(tr('onBill', { n: (b.customer && b.customer.name) || '' })) + '</b>'
+      + '<span>' + esc(bits.join(' · ')) + '</span>' + chipsHTML(b)
+      + (dep && dep.received ? '<span class="rp-resa-dep">' + esc(t('before')) + '</span>' : '') + '</div>';
+    if (el.innerHTML !== html) { el.innerHTML = html; try { window.lucide && window.lucide.createIcons(); } catch (_) {} }
+  }
+
 
   /* ── Le geste : un statut, une réservation ────────────────── */
   function setStatus(id, status) {
@@ -173,8 +261,10 @@
       .then(function (res) {
         if (!res.ok || !res.j || !res.j.ok) { toast(t('refused'), 'warn'); return; }
         b.status = res.j.status; b.updatedAt = +res.j.updatedAt || Date.now();
+        if (status !== 'checked_in') { Object.keys(links).forEach(function (k) { if (links[k] && links[k].id === id) delete links[k]; }); saveLinks(); }
         save(); render();
         toast(t(status === 'checked_in' ? 'markedIn' : status === 'no_show' ? 'markedOut' : 'back', name), 'ok');
+        if (status === 'checked_in') seat(b);
       }, function () { toast(t('offline'), 'warn'); });
   }
 
@@ -186,6 +276,7 @@
     slug = C && C.currentSlug ? C.currentSlug() : '';
     if (!C || !C.attach || !slug) return false;
     try { doc = JSON.parse(localStorage.getItem(mirror(slug)) || 'null'); } catch (_) { doc = null; }
+    loadLinks();
     var h = C.attach({
       feature: 'reservations',
       slug: function () { return C.currentSlug(); },
@@ -212,6 +303,13 @@
     + '.resa-card.is-absent{opacity:.6}'
     + '.resa-note{margin-top:6px;font-size:12px;color:var(--ink-3);overflow-wrap:anywhere}'
     + '.resa-card .wl-act{min-height:38px}'
+    + '.resa-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}'
+    + '.resa-chip{font-size:11px;font-weight:600;line-height:1.3;padding:3px 8px;border-radius:999px;background:var(--paper-mute,#EFEDE6);color:var(--ink-3)}'
+    + '.resa-chip.is-ok{background:var(--mint-tint,#E6F6EE);color:var(--forest)}'
+    + '.rp-resa{display:flex;align-items:flex-start;gap:10px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-lg,12px);background:var(--paper)}'
+    + '.rp-resa-ic{display:inline-flex;color:var(--forest)}.rp-resa-ic svg,.rp-resa-ic i{width:18px;height:18px}'
+    + '.rp-resa-txt{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:12px;color:var(--ink-3)}'
+    + '.rp-resa-txt b{font-size:13px;font-weight:600;color:var(--ink)}.rp-resa-dep{font-size:11px}'
     + '.resa-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-inline-start:6px;border-radius:999px;background:var(--forest);color:var(--paper);font-size:11px;font-weight:600}'
     + '.resa-count[hidden]{display:none}'
     /* L'ambre de l'état « À commander » du plan (.legend-swatch.st-acmd) : la
@@ -233,6 +331,19 @@
       requestAnimationFrame(function () { queued = false; markFloor(); });
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-status'] });
     setInterval(render, 60e3);
+    /* Installée par « Arrivé » (ou par la file) : la table garde la réservation. */
+    document.addEventListener('kiwi-party-seated', function (e) {
+      var d = (e && e.detail) || {}, p = d.party;
+      if (!p || !p.resa || d.table == null) return;
+      links[String(d.table)] = { id: p.resa, at: Date.now() }; saveLinks(); billStrip();
+      toast(tr('seated', { n: p.name || '', t: d.table, c: p.size }), 'ok');
+    });
+    /* L'addition se réécrit à chaque table ouverte : le rappel suit. */
+    (function watchBill(left) {
+      var items = document.getElementById('rp-items');
+      if (!items) { if (left > 0) setTimeout(function () { watchBill(left - 1); }, 500); return; }
+      new MutationObserver(billStrip).observe(items, { childList: true });
+    })(20);
     try { window.KiwiCaisseLang && window.KiwiCaisseLang.subscribe && window.KiwiCaisseLang.subscribe(render); } catch (_) {}
     var left = 40;
     (function again() { if (attach()) return; if (--left > 0) setTimeout(again, 250); })();

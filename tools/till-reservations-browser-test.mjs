@@ -17,7 +17,11 @@
  *   - la table libre réservée dans l'heure porte « Réservée · 19:30 » ; une
  *     table occupée, ou une réservation lointaine, ne la marque pas ;
  *   - sans aucune réservation configurée, rien ne s'affiche ;
- *   - en arabe sur téléphone, les libellés sont arabes et rien ne déborde. */
+ *   - en arabe sur téléphone, les libellés sont arabes et rien ne déborde ;
+ *   - (1er déc.) la carte montre l'acompte reçu ou demandé et la confirmation
+ *     WhatsApp ; « Arrivé » installe le groupe à sa table libre avec les
+ *     couverts réservés, ou ouvre le plan pour en choisir une ; l'addition de
+ *     la table rappelle la réservation et l'acompte, jusqu'à ce qu'elle se libère. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -43,9 +47,10 @@ const DOC = {
   resources: [{ id: 'tpl-floor-t4', name: 'Table 4', kind: 'table', capacity: 4 }, { id: 'res-terrasse', name: 'Terrasse 9', kind: 'table', capacity: 6 }, { id: 'res-x', name: 'Salon', kind: 'table', capacity: 8 }],
   blocked: [],
   bookings: [
-    B('benali', { customer: { name: 'Benali', phone: '0661000000', email: 'b@mail.test' }, note: 'Anniversaire, gâteau à 21 h' }),
+    B('benali', { customer: { name: 'Benali', phone: '0661000000', email: 'b@mail.test' }, note: 'Anniversaire, gâteau à 21 h',
+      deposit: { amountCents: 20000, method: 'cash', at: NOW - 864e5, by: 'Sara' }, confirmed: true }),
     B('early', { customer: { name: 'Alaoui' }, startAt: at(18, 15), endAt: at(19, 45), partySize: 2, resourceId: 'res-terrasse' }),
-    B('late', { customer: { name: 'Tazi' }, startAt: at(22, 0), endAt: at(23, 30), partySize: 6, resourceId: 'res-x', status: 'requested' }),
+    B('late', { customer: { name: 'Tazi' }, startAt: at(22, 0), endAt: at(23, 30), partySize: 6, resourceId: 'res-x', status: 'requested', depositExpectation: { amountCents: 30000 } }),
     B('gone', { customer: { name: 'Annulé Client' }, status: 'cancelled' }),
     B('stay', { customer: { name: 'Hôtel Client' }, hotel: { roomTypeName: 'Double' } }),
     B('tomorrow', { customer: { name: 'Demain Client' }, startAt: at(20, 0, 1), endAt: at(21, 0, 1) }),
@@ -54,7 +59,20 @@ const DOC = {
 };
 const PLAN = { tables: [{ id: 't4', num: '4', x: 0, y: 0 }, { id: 't9', num: '9', x: 0, y: 0 }] };
 
-const page = (lang) => `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+/* Ce que la vraie caisse déclare (caisse-app.js, caisse-floor.js) et que « Arrivé » pilote.
+   seatPartyAt reproduit la vraie : statut, couverts, puis l'annonce kiwi-party-seated
+   (tools/till-waitlist-sync-test.mjs tient la vraie fonction). */
+const TILL = `<script>
+  let tables = { '4': { status: 'khawya', covers: 0 }, '9': { status: 'ka-yaklo', covers: 2 } };
+  let wlSeating = null, selectedId = null, mode = 'waitlist';
+  function hasTables() { return true; }
+  function setMode(m) { mode = m; }
+  function markSeatTables() { window.__marked = true; }
+  function seatPartyAt(id) { const e = wlSeating; tables[id].status = 'a-commander'; tables[id].covers = e.size; wlSeating = null;
+    document.dispatchEvent(new CustomEvent('kiwi-party-seated', { detail: { party: e, table: id } })); }
+  window.__till = { tables: () => tables, seating: () => wlSeating, mode: () => mode, select(id) { selectedId = id; document.getElementById('rp-items').innerHTML = '<div>bill ' + id + '</div>'; } };
+</script>`;
+const page = (lang, till = false) => `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>:root{--paper:#F7F5F0;--paper-mute:#EFEDE6;--ink:#0A0F0D;--ink-3:#555;--line:#ddd;--r-lg:12px;--forest:#0B6E4F;--mint-tint:#e6fbf1;--mint-edge:#9fe;--gradient:#0B6E4F}body{margin:0;background:var(--paper);font-family:system-ui}</style></head>
 <body>
 <div class="mode-selector"><button class="mode-pill" data-mode="salle"><span>Salle</span></button><button class="mode-pill" data-mode="waitlist"><span>Attente</span></button></div>
@@ -64,7 +82,10 @@ const page = (lang) => `<!doctype html><html lang="${lang}" dir="${lang === 'ar'
     <div class="cplan-tbl" data-table="9" data-status="ka-yaklo" aria-label="Table 9, En cours, 2 couverts"><div class="cplan-face"><span class="cplan-num">9</span></div></div>
   </div>
   <section class="view view-waitlist" data-mode-section="waitlist"><div id="waitlist-list" class="wl-list"></div></section>
+  <div class="wl-seat-banner"><div id="wl-seat-banner-text"></div></div>
+  <aside class="rightpanel"><div class="rp-items" id="rp-items"></div></aside>
 </main>
+${till ? TILL : ''}
 <script>
   Date.now = () => ${NOW};
   window.__toasts = [];
@@ -90,6 +111,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (url.pathname === '/fr' || url.pathname === '/ar') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(page(url.pathname.slice(1))); return; }
+  if (url.pathname === '/fr-till' || url.pathname === '/ar-till') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(page(url.pathname.slice(1, 3), true)); return; }
   const rel = url.pathname.slice(1), file = path.join(ROOT, rel);
   if (rel.startsWith('assets/') && !rel.includes('..') && fs.existsSync(file)) { res.writeHead(200, { 'content-type': 'text/javascript' }); res.end(fs.readFileSync(file)); return; }
   res.writeHead(404); res.end();
@@ -186,6 +208,61 @@ await S.run('in Arabic on a phone · Arabic labels, nothing overflows', async (t
   assert.ok(over <= 0, 'nothing pushes the phone page sideways (' + over + ' px)');
   const btn = await p.$eval('#resa-list [data-resa-status="checked_in"]', (b) => { const r = b.getBoundingClientRect(); return { h: r.height, l: r.left, r: r.right }; });
   assert.ok(btn.h >= 36 && btn.l >= 0 && btn.r <= 375, 'the button fits and is big enough to touch');
+  assert.deepEqual(errors, []);
+});
+
+await S.run('a card shows the deposit received or requested, and the WhatsApp confirmation', async (t) => {
+  const { p, errors } = await open(t, 'fr');
+  const benali = await p.$eval('#resa-list [data-resa-id="benali"]', (e) => e.innerText.replace(/\s+/g, ' '));
+  assert.match(benali, /Acompte reçu · 200 MAD · espèces/);
+  assert.match(benali, /Confirmée par WhatsApp/);
+  assert.ok(!/Sara/.test(benali), 'who recorded it stays on the dashboard');
+  assert.match(await p.$eval('#resa-list [data-resa-id="late"]', (e) => e.innerText), /Acompte demandé · 300 MAD/);
+  assert.equal(await p.$$eval('#resa-list [data-resa-id="early"] .resa-chip', (e) => e.length), 0, 'no deposit, no WhatsApp: no chip');
+  assert.deepEqual(errors, []);
+});
+
+await S.run('« Arrivé » seats the party at its free booked table with the booked covers; the bill recalls the booking and its deposit', async (t) => {
+  const { p, errors } = await open(t, 'fr-till');
+  await p.click('#resa-list [data-resa-id="benali"] [data-resa-status="checked_in"]');
+  await p.waitForFunction(() => window.__till.tables()['4'].status === 'a-commander');
+  assert.equal(await p.evaluate(() => window.__till.tables()['4'].covers), 4, 'the table opens with the 4 booked covers');
+  assert.match((await p.evaluate(() => window.__toasts.at(-1)))[0], /^Benali installé à la table 4 · 4 couverts$/);
+  await p.evaluate(() => window.__till.select('4'));
+  await p.waitForSelector('#rp-resa');
+  const strip = await p.$eval('#rp-resa', (e) => e.innerText.replace(/\s+/g, ' '));
+  assert.match(strip, /Réservation · Benali/); assert.match(strip, /4 personnes · 19:30/);
+  assert.match(strip, /Acompte reçu · 200 MAD · espèces/); assert.match(strip, /payé avant la venue/); assert.match(strip, /Confirmée par WhatsApp/);
+  assert.ok(await p.evaluate(() => document.getElementById('rp-resa').nextElementSibling === document.getElementById('rp-items')), 'the recall sits above the bill lines, outside what the bill rewrites');
+  await p.evaluate(() => window.__till.select('9'));
+  await p.waitForFunction(() => !document.getElementById('rp-resa'));
+  /* La table se libère (addition réglée) : la réservation la quitte. */
+  await p.evaluate(() => { window.__till.tables()['4'].status = 'khawya'; const n = Date.now() + 60e3; Date.now = () => n; window.__till.select('4'); window.KiwiTillReservations.render(); });
+  assert.equal(await p.$$eval('#rp-resa', (e) => e.length), 0, 'a freed table no longer recalls the booking');
+  assert.deepEqual(errors, []);
+});
+
+await S.run('« Arrivé » for a booking without a free table on the plan opens the plan to pick one', async (t) => {
+  const { p, errors } = await open(t, 'fr-till');
+  await p.click('#resa-list [data-resa-id="early"] [data-resa-status="checked_in"]');
+  await p.waitForFunction(() => document.body.classList.contains('is-seating'));
+  assert.equal(await p.evaluate(() => window.__till.mode()), 'salle');
+  assert.ok(await p.evaluate(() => window.__marked === true), 'free tables are marked to tap');
+  assert.deepEqual(await p.evaluate(() => { const s = window.__till.seating(); return { resa: s.resa, size: s.size, name: s.name }; }), { resa: 'early', size: 2, name: 'Alaoui' });
+  assert.match(await p.$eval('#wl-seat-banner-text', (e) => e.innerText), /^Installer Alaoui · 2 pers\. · touchez une table libre$/);
+  assert.equal(await p.evaluate(() => window.__till.tables()['4'].status), 'khawya', 'no table taken on the host\'s behalf');
+  assert.deepEqual(errors, []);
+});
+
+await S.run('in Arabic · the seating toast, the deposit and the bill recall are Arabic', async (t) => {
+  const { p, errors } = await open(t, 'ar-till');
+  assert.match(await p.$eval('#resa-list [data-resa-id="benali"]', (e) => e.innerText), /العربون مستلَم · 200 درهم · نقداً/);
+  await p.click('#resa-list [data-resa-id="benali"] [data-resa-status="checked_in"]');
+  await p.waitForFunction(() => window.__till.tables()['4'].status === 'a-commander');
+  assert.match((await p.evaluate(() => window.__toasts.at(-1)))[0], /جلس Benali على الطاولة 4 · 4 أفراد/);
+  await p.evaluate(() => window.__till.select('4'));
+  await p.waitForSelector('#rp-resa');
+  assert.match(await p.$eval('#rp-resa', (e) => e.innerText), /حجز · Benali[\s\S]*مؤكَّد عبر واتساب/);
   assert.deepEqual(errors, []);
 });
 

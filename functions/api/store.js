@@ -143,7 +143,7 @@ const FEATURES = {
    * looked healthy.  This is the compatibility bridge until transactional
    * supplier prices and recipe versions move to normalized ledger tables. */
   costs:        { keys: ['items', 'ingredients', 'recipes', 'charges', 'targets'], max: 600000 },
-  reservations: { keys: ['list', 'bookings', 'slots'],             max: 600000 },
+  reservations: { keys: ['list', 'bookings', 'slots'],             max: 600000 }, waitlist: { keys: ['parties', 'gone'], max: 60000 }, // waitlist : la file d'attente de la caisse restaurant, partagée entre ses caisses (assets/caisse-waitlist-sync.js)
   services:     { keys: ['list', 'cats', 'items'],                 max: 400000 },
   promotions:   { keys: ['list', 'rules', 'promos'],               max: 200000 },
   retailcredit: { keys: ['entries', 'seq'],                        max: 600000 },
