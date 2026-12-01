@@ -73,6 +73,11 @@ r = await post({ action: 'gift', id: 'gift-0', amountCents: 50000, method: 'cash
 eq(r.status, 403, 'an approval for another amount does not cover this card');
 r = await post({ action: 'gift', id: 'gift-0b', amountCents: 20000, method: 'cash', approval: await approve('gift-0', 20000) });
 eq(r.status, 403, 'nor one given for another card');
+{ /* L'accord ne lie que 64 signes : un identifiant plus long qu'il ne couvre en entier est refusé, sinon un seul accord vendrait plusieurs cartes. */
+  const long = 'g'.repeat(59) + '-one', twin = 'g'.repeat(59) + '-two', proof = await approve(long, 20000);
+  eq((await post({ action: 'gift', id: long, amountCents: 20000, method: 'cash', approval: proof })).status, 400, 'an id the approval cannot cover in full is refused');
+  eq((await post({ action: 'gift', id: twin, amountCents: 20000, method: 'cash', approval: proof })).status, 400, 'so one approval never sells a twin card');
+}
 eq(db.prepare('SELECT COUNT(*) AS n FROM store_credits').get().n, 0, 'nothing was written');
 r = await post({ action: 'gift', id: 'gift-forever', amountCents: 10000, method: 'card', noExpiry: true });
 ok((r.body.credit.expiresAt - now) / 86400000 < 368, 'asking for no end date still gives one year');

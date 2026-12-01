@@ -234,6 +234,9 @@ export async function onRequestPost({ request, env }) {
      Créer une dette demande la même autorité qu'un avoir : l'accord signé d'un
      responsable lié à CETTE carte et à CE montant, ou une session de responsable. */
   if (action === 'gift') {
+    /* L'accord signé ne lie que 64 signes (« gift:» + 59) : au-delà, deux cartes
+       partageraient le même accord. */
+    if (requestId.length > 59) return json({ error: 'invalid-request' }, 400);
     const authority = await issueAuthority(request, env, merchant, {
       approval: body && body.approval, requestId, originalSaleId: 'gift:' + requestId, cents: Math.round(Number(body && body.amountCents)) });
     if (!authority.ok) return json({ error: 'manager-required' }, 403);
