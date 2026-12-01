@@ -2154,7 +2154,7 @@
       "Appel": ["Call", "مكالمة"],
       "En personne": ["In person", "شخصيًا"],
       'Aucun encaissement': ['No payments yet', 'لا مدفوعات بعد'],
-      'Client & fidélité': ['Customer & loyalty', 'الزبون والولاء'],
+      'Client & fidélité': ['Customer & loyalty', 'الزبون والولاء'], 'Note équipe': ['Team note', 'ملاحظة الفريق'],
       'Menu': ['Menu', 'القائمة'],
       'Stock': ['Stock', 'المخزون'],
       'Exact': ['Exact', 'المبلغ بالضبط'],

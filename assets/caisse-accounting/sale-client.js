@@ -16,13 +16,11 @@
       const p = String(name || '').trim().split(/\s+/).filter(Boolean);
       return ((p[0] || '?')[0] + (p[1] ? p[1][0] : '')).toUpperCase();
     }
-    /* « 7/10 » ou « 240 pts » · ce que l'employé doit pouvoir annoncer au
-       client sans ouvrir un autre écran. */
+    /* « 7/10 » ou « 240 pts » · ce que l'employé doit pouvoir annoncer au client sans ouvrir un autre écran. */
     function clientProgressLabel(rec) {
       try {
         const KC = window.KiwiClients;
-        /* Sans programme choisi, « 0/10 » annonçait une carte à tampons que le
-           commerce n'a jamais proposée. */
+        /* Sans programme choisi, « 0/10 » annonçait une carte à tampons que le commerce n'a jamais proposée. */
         if (KC.loyaltyOn && !KC.loyaltyOn()) return '';
         const cfg = (KC.config && KC.config()) || {};
         if (cfg.model === 'amount') return (rec.points || 0) + ' pts';
@@ -57,6 +55,8 @@
         if (lab) lab.textContent = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Client & fidélité');
         if (x) x.hidden = true;
       }
+      /* La note d'équipe de la fiche (allergies, préférences, table habituelle) sous le client de la note, sans ouvrir la fiche (item 732) ; texte brut, deux lignes. */
+      let teamNote = ''; try { teamNote = saleClient && !btn.hidden ? String((window.KiwiClients.get(saleClient.id) || {}).notes || '').trim() : ''; } catch (_) {} let noteEl = document.getElementById('rp-client-note'); if (!teamNote) { if (noteEl) noteEl.remove(); } else { if (!noteEl) { noteEl = document.createElement('div'); noteEl.id = 'rp-client-note'; noteEl.setAttribute('role', 'note'); noteEl.style.cssText = 'margin:0;padding:6px 10px;border-inline-start:3px solid var(--atlas,#0B6E4F);border-radius:8px;background:rgba(11,110,79,.07);color:var(--ink,#0A0F0D);font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere'; btn.insertAdjacentElement('afterend', noteEl); } noteEl.textContent = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Note équipe') + ' · ' + teamNote.slice(0, 280); noteEl.title = teamNote; }
       try { if (window.KiwiSaleReward) { window.KiwiSaleReward.sync(); window.KiwiSaleReward.paint(); } } catch (_) {}
     }
 

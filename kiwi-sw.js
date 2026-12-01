@@ -184,7 +184,7 @@ var SHELL = [
   '/assets/dashboard-shell.css?v=18',
   '/kiwi-caisse.html',
   '/assets/caisse/table-settlement.js?v=3',
-  '/assets/caisse-accounting.js?v=57',
+  '/assets/caisse-accounting.js?v=58',
   '/assets/caisse-floor.js?v=32', '/assets/caisse-reservations.js?v=2',
   '/assets/caisse-kitchen.js?v=58',
   '/assets/caisse/receipts.js?v=10',
@@ -504,7 +504,7 @@ var SHELL = [
   '/assets/boutique-promos-dashboard.js?v=39',
   /* La langue du comptoir. Dans la coquille : une caissière arabophone hors
      ligne ne doit pas retrouver son écran en français au premier creux réseau. */
-  '/assets/caisse-lang.js?v=206',
+  '/assets/caisse-lang.js?v=207',
   '/assets/venue-store.js?v=7',
   '/assets/discount-policy.js?v=7',
   '/assets/till-policy-settings.js?v=3',
