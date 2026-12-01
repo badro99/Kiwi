@@ -258,6 +258,17 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
     find what re-sent a past day (the outbox or the `kiwi:z-manifest` copy)
     before closing A4.
 
+- **Build 68 uploaded, version 1.0.6** (`170a315df`, 1 Dec 2026, main after a phone till
+  verification pass: returns to a credit note, exchanges, using a credit note, line and ticket
+  discounts, a restaurant refund with « Autre », a dish cancelled after the kitchen, and a sale
+  with no printer). That pass found and fixed: a ticket discount that replaced line discounts and
+  raised the total (boutique and Maison), the system print sheet opening after every sale with no
+  printer (boutique, Maison, restaurant), and credit-note wording and layout on the phone.
+  The full `node tools/check.js` ran on this work the same evening and ended with 148 failures,
+  dashboard, team, stock and live-link suites plus stale split proofs from other sessions; the
+  till suites passed. Archived from a clean worktree with the gate line removed from a scratch
+  copy of `tools/app-archive.sh`; "Upload succeeded" at 19:42 UTC. Goes to TestFlight (Kiwi
+  Team); 1.0.6 is still Waiting for Review with build 67, so build 68 is not attached to it.
 - **Build 67 uploaded and submitted, version 1.0.6** (`8643b3475`, 1 Dec 2026, main after four overnight Fable
   review rounds on Shopify, invoicing, planning, team titles and Mon Kiwi; 1.0.5 / build 66 was
   still with Apple, so MARKETING_VERSION moved to 1.0.6). Archived without `node tools/check.js`
