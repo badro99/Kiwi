@@ -4,8 +4,8 @@
     "sha": "568e170c1b329796"
   },
   "assets/account-plan.js": {
-    "v": "4",
-    "sha": "0027253f19d69a0c"
+    "v": "7",
+    "sha": "20868d0bd4608e83"
   },
   "assets/account.js": {
     "v": "43",
@@ -760,8 +760,8 @@
     "sha": "3899405be11e4439"
   },
   "assets/entitlements-v2.js": {
-    "v": "6",
-    "sha": "605a92a0a3dfc708"
+    "v": "8",
+    "sha": "64c9bd271120a729"
   },
   "assets/entitlements.css": {
     "v": "8",
@@ -1576,8 +1576,8 @@
     "sha": "723108537bee278a"
   },
   "assets/merchant-config.js": {
-    "v": "307",
-    "sha": "d6724c0ad5e80657"
+    "v": "309",
+    "sha": "9dbcf569b38521af"
   },
   "assets/merchant-health.css": {
     "v": "4",
@@ -1852,8 +1852,8 @@
     "sha": "7d16834404edeb0e"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "478",
-    "sha": "840a41e78c4120eb"
+    "v": "479",
+    "sha": "853bd40beb52a310"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

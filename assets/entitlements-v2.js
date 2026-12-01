@@ -7,7 +7,7 @@
   /* Query flags select a mode; they never authorize it. Identity is settled by
      /api/me and only its signed operator answer may lift the subscription gate. */
   var operator=false,privacy=false,privacyInstalled=false;
-  var pending=false, modal=null, pill=null, pillTimer=null;
+  var pending=false, trialEnded=false, modal=null, pill=null, pillTimer=null;
   var PAYWALL_COOLDOWN_MS=10*60*1000;
   var PAYWALL_COOLDOWN_KEY='kiwi:entitlement:next-prompt-at:v1';
   /* ── ON NE DEMANDE PAS L'ADDITION PENDANT QU'IL MONTE SA CARTE ────────────
@@ -153,7 +153,7 @@
        donc parler d'un travail FAIT plutôt que d'un accès manquant. La première
        phrase reconnaît ce que le commerçant vient de monter ; le reste dit la
        suite sans jamais prononcer « payez ». */
-    head.append(kick,node('h2','',L('Tout est en place.','Everything is in place.','كل شيء جاهز.')),node('p','',L('Vos articles, votre équipe, vos réglages : votre établissement est prêt. On en parle cinq minutes, on choisit ensemble la formule qui correspond à votre maison, et vous travaillez dès aujourd’hui, avec tout ce que vous venez de préparer, tel quel.','Your items, your team, your settings: your business is ready. We talk for five minutes, choose together the plan that fits your business, and you start working today, with everything you just prepared, exactly as it is.','منتجاتك وفريقك وإعداداتك: مؤسستك جاهزة. نتحدث خمس دقائق، ونختار معًا الباقة التي تناسب نشاطك، وتبدأ العمل اليوم بكل ما أعددته، كما هو.')));
+    head.append(kick,trialEnded?node('h2','',L('Votre essai est terminé.','Your trial is over.','انتهت تجربتك.')):node('h2','',L('Tout est en place.','Everything is in place.','كل شيء جاهز.')),trialEnded?node('p','',L('Votre tableau de bord est en lecture seule : vous voyez tout, vous ne modifiez plus rien. Votre caisse, elle, continue d’encaisser. On choisit ensemble la formule qui vous va, et tout se rouvre tel quel.','Your dashboard is read only: you see everything, you change nothing. Your till keeps taking payments. We pick the plan that suits you together, and everything opens again as it was.','لوحتك الآن للقراءة فقط: ترى كل شيء ولا تعدّل شيئًا. أما صندوقك فيواصل التحصيل. نختار معًا الباقة المناسبة لك، فيعود كل شيء كما كان.')):node('p','',L('Vos articles, votre équipe, vos réglages : votre établissement est prêt. On en parle cinq minutes, on choisit ensemble la formule qui correspond à votre maison, et vous travaillez dès aujourd’hui, avec tout ce que vous venez de préparer, tel quel.','Your items, your team, your settings: your business is ready. We talk for five minutes, choose together the plan that fits your business, and you start working today, with everything you just prepared, exactly as it is.','منتجاتك وفريقك وإعداداتك: مؤسستك جاهزة. نتحدث خمس دقائق، ونختار معًا الباقة التي تناسب نشاطك، وتبدأ العمل اليوم بكل ما أعددته، كما هو.')));
     var benefits=node('div','kiwi-entitlement-benefits');
     /* « God Mode » est notre mot d'atelier, pas celui du commerçant : il lisait
        ici le nom d'une console qu'il ne verra jamais. */
@@ -266,7 +266,7 @@
     if(nativeFetch)window.fetch=function(input,init){var method=String((init&&init.method)||'GET').toUpperCase();if(!/^(GET|HEAD|OPTIONS)$/.test(method)){return Promise.resolve(new Response(JSON.stringify({error:'privacy-read-only'}),{status:403,headers:{'Content-Type':'application/json'}}));}return nativeFetch(input,init);};
   }
   function acceptConfig(cfg){
-    var s=cfg&&cfg.subscription;pending=!!(s&&s.active===false);
+    var s=cfg&&cfg.subscription;pending=!!(s&&s.active===false);trialEnded=!!(s&&s.state==='expired');
     refreshPill();
   }
   /* La pastille dépend de DEUX réponses qui arrivent séparément — l'abonnement

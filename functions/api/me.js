@@ -27,6 +27,7 @@
 import { json, activeAccountSession, isOperator, slugMerchant, accountSlug } from '../auth/_lib.js';
 import { isVerified, readEmailState } from '../auth/_email-verify.js';
 import { readTotp, totpOn } from '../auth/_totp.js';
+import { trialOf, readTrial, moroccoDay } from './_trial.js';
 
 /* One store row, on a database that may not have run the registry ALTERs.
  * `name` and `account_id` were added to merchant_config later (see schema.sql);
@@ -116,7 +117,19 @@ async function establishments(env, aid, slug) {
     } catch (__) { /* registry not migrated → judge from the evidence below */ }
   }
 
-  if (!slug) return out;
+  /* Un essai de 15 jours en cours (_trial.js) fait de la boutique une boutique
+   * active ; échu, elle redevient « en attente » pour le tableau de bord. */
+  const trials = async () => {
+    const today = moroccoDay();
+    for (const s of out.stores) {
+      if (!s.pending) continue;
+      const tr = trialOf(await readTrial(env, s.merchant), today);
+      if (tr && tr.auto && !tr.expired) s.pending = false;
+    }
+    return out;
+  };
+
+  if (!slug) return trials();
 
   const own = await storeRow(env, slug);
   // The account-name slug can collide with another owner's registered shop,
@@ -139,7 +152,7 @@ async function establishments(env, aid, slug) {
       if (sale) out.onboarded = true;
     } catch (_) { /* ditto */ }
   }
-  return out;
+  return trials();
 }
 
 export async function onRequestGet(context) {

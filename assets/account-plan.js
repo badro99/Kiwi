@@ -22,7 +22,7 @@
   const COPY = {
     fr: {
       subscription: 'Abonnement', plan: 'Formule', amount: 'Montant', cycle: 'Facturation', monthly: 'Mensuelle', annual: 'Annuelle',
-      renews: 'Prochaine échéance', ends: 'Fin du contrat', trialUntil: 'Essai gratuit jusqu’au', agreed: 'tarif convenu', perYear: '/an', yourPrice: 'Votre tarif : ', askCopy: 'Une copie de facture', byWhatsapp: 'WhatsApp', byMail: 'E-mail', amountNow: 'Montant', since: 'Client depuis', perMo: '/mois',
+      renews: 'Prochaine échéance', ends: 'Fin du contrat', trialUntil: 'Essai gratuit jusqu’au', trialLeft: (n) => (n === 1 ? 'dernier jour' : `${n} jours restants`), trialOver: 'terminé', agreed: 'tarif convenu', perYear: '/an', yourPrice: 'Votre tarif : ', askCopy: 'Une copie de facture', byWhatsapp: 'WhatsApp', byMail: 'E-mail', amountNow: 'Montant', since: 'Client depuis', perMo: '/mois',
       annualPaid: (total) => `payé à l’année, soit ${total}`, annualAgreed: 'Tarif annuel convenu avec Kiwi',
       noContract: 'Le cycle et les dates de votre contrat ne sont pas encore renseignés. L’équipe Kiwi les complète à l’activation.',
       loading: 'Chargement de votre abonnement',
@@ -34,7 +34,7 @@
     },
     en: {
       subscription: 'Subscription', plan: 'Plan', amount: 'Amount', cycle: 'Billing', monthly: 'Monthly', annual: 'Yearly',
-      renews: 'Next renewal', ends: 'Contract ends', trialUntil: 'Free trial until', agreed: 'agreed price', perYear: '/yr', yourPrice: 'Your price: ', askCopy: 'A copy of an invoice', byWhatsapp: 'WhatsApp', byMail: 'Email', amountNow: 'Amount', since: 'Customer since', perMo: '/mo',
+      renews: 'Next renewal', ends: 'Contract ends', trialUntil: 'Free trial until', trialLeft: (n) => (n === 1 ? 'last day' : `${n} days left`), trialOver: 'over', agreed: 'agreed price', perYear: '/yr', yourPrice: 'Your price: ', askCopy: 'A copy of an invoice', byWhatsapp: 'WhatsApp', byMail: 'Email', amountNow: 'Amount', since: 'Customer since', perMo: '/mo',
       annualPaid: (total) => `paid yearly, ${total} in all`, annualAgreed: 'Yearly price agreed with Kiwi',
       noContract: 'Your contract’s billing cycle and dates are not set yet. The Kiwi team fills them in when your account is activated.',
       loading: 'Loading your subscription',
@@ -46,7 +46,7 @@
     },
     ar: {
       subscription: 'الاشتراك', plan: 'الباقة', amount: 'المبلغ', cycle: 'الفوترة', monthly: 'شهرية', annual: 'سنوية',
-      renews: 'الاستحقاق القادم', ends: 'نهاية العقد', trialUntil: 'تجربة مجانية حتى', agreed: 'سعر متفق عليه', perYear: '/سنة', yourPrice: 'سعرك: ', askCopy: 'نسخة من فاتورة', byWhatsapp: 'واتساب', byMail: 'البريد الإلكتروني', amountNow: 'المبلغ', since: 'عميل منذ', perMo: '/شهر',
+      renews: 'الاستحقاق القادم', ends: 'نهاية العقد', trialUntil: 'تجربة مجانية حتى', trialLeft: (n) => (n === 1 ? 'آخر يوم' : n <= 10 ? `${n} أيام متبقية` : `${n} يومًا متبقيًا`), trialOver: 'انتهت', agreed: 'سعر متفق عليه', perYear: '/سنة', yourPrice: 'سعرك: ', askCopy: 'نسخة من فاتورة', byWhatsapp: 'واتساب', byMail: 'البريد الإلكتروني', amountNow: 'المبلغ', since: 'عميل منذ', perMo: '/شهر',
       annualPaid: (total) => `تُدفع سنويا، أي ${total}`, annualAgreed: 'سعر سنوي متفق عليه مع Kiwi',
       noContract: 'لم تُسجَّل بعد دورة الفوترة وتواريخ عقدك. يكملها فريق Kiwi عند تفعيل الحساب.',
       loading: 'جارٍ تحميل اشتراكك',
@@ -126,7 +126,11 @@
       rows.push(row(T.amount, esc(tierPrice)));
     }
     if (c && c.cycleSet && c.kind !== 'trial') rows.push(row(T.cycle, esc(c.cycle === 'annual' ? T.annual : T.monthly)));
-    if (c && c.kind === 'trial' && c.trialEnd) rows.push(row(T.trialUntil, iso(esc(fmtDate(c.trialEnd, lang)))));
+    /* L'essai de 15 jours de l'inscription (functions/api/_trial.js) dit aussi combien de jours il reste. */
+    const st = cfg.subscription && cfg.subscription.trial;
+    const left = st ? ' · ' + esc(st.expired ? T.trialOver : T.trialLeft(st.daysLeft)) : '';
+    if (c && c.kind === 'trial' && c.trialEnd) rows.push(row(T.trialUntil, iso(esc(fmtDate(c.trialEnd, lang))) + left));
+    else if (st && st.end) rows.push(row(T.trialUntil, iso(esc(fmtDate(st.end, lang))) + left));
     else if (c && c.renews) rows.push(row(c.renewsKind === 'end' ? T.ends : T.renews, iso(esc(fmtDate(c.renews, lang)))));
     if (c && c.start) rows.push(row(T.since, iso(esc(fmtDate(c.start, lang)))));
     const note = (!c || (!c.cycleSet && !c.renews && !c.start)) ? `<p class="kap-note">${esc(T.noContract)}</p>` : '';
@@ -228,6 +232,81 @@
     const rest = lost.length > 3 ? ' ' + T.andMore(lost.length - 3) : '';
     return `<div class="kup-diff is-down"><b>${h(price)}</b><span>${h(T.lose)} ${h(shown + rest)}</span></div>`;
   }
+
+  /* ── Le compte à rebours de l'essai, dans la barre latérale ──
+   * /api/config porte subscription.trial {end, daysLeft, expired} dès qu'un
+   * magasin est à l'essai (functions/api/_trial.js). Une ligne au-dessus du bloc
+   * propriétaire : « Essai gratuit · 12 jours restants », « dernier jour »,
+   * puis « Essai terminé · lecture seule » (entitlements-v2.js tient la lecture
+   * seule ; la caisse vend toujours). Elle ouvre Mon profil, où sont la formule
+   * et les boutons. Rien sans essai, rien sur la démo.
+   * tools/trial-countdown-ui-test.mjs */
+  var TRIAL_COPY = {
+    fr: { left: function (n) { return 'Essai gratuit · ' + n + ' jours restants'; }, last: 'Essai gratuit · dernier jour', choose: 'Choisir une formule', ended: 'Essai terminé · lecture seule', activate: 'Activer Kiwi' },
+    en: { left: function (n) { return 'Free trial · ' + n + ' days left'; }, last: 'Free trial · last day', choose: 'Choose a plan', ended: 'Trial over · read only', activate: 'Activate Kiwi' },
+    ar: { left: function (n) { return 'تجربة مجانية · ' + (n <= 10 ? n + ' أيام متبقية' : n + ' يومًا متبقيًا'); }, last: 'تجربة مجانية · آخر يوم', choose: 'اختر باقتك', ended: 'انتهت التجربة · للقراءة فقط', activate: 'فعّل كيوي' },
+  };
+  var TRIAL_CSS = '.kiwi-trial-line{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0 0 10px;padding:10px 12px;border-radius:12px;'
+    + 'border:1px solid color-mix(in srgb,currentColor 14%,transparent);background:color-mix(in srgb,var(--atlas,#0B6E4F) 8%,transparent);'
+    + 'color:inherit;font:inherit;text-align:start;cursor:pointer}'
+    + '.kiwi-trial-line b{font-weight:600;font-size:13px;line-height:1.3}.kiwi-trial-line span{font-size:12px;opacity:.72}'
+    + '.kiwi-trial-line.is-soon{border-color:color-mix(in srgb,var(--atlas,#0B6E4F) 55%,transparent)}'
+    + '.kiwi-trial-line.is-ended{background:color-mix(in srgb,currentColor 6%,transparent)}'
+    + '.kiwi-trial-line:focus-visible{outline:2px solid var(--atlas,#0B6E4F);outline-offset:2px}';
+  var trialStyled = false;
+
+  function trialLang() {
+    var l = String(document.documentElement.getAttribute('lang') || 'fr').slice(0, 2);
+    return TRIAL_COPY[l] ? l : 'fr';
+  }
+  function trialReal() { try { return !!(window.KiwiEnv && window.KiwiEnv.isReal && window.KiwiEnv.isReal()); } catch (_) { return false; } }
+  function trial() {
+    var s = window.KiwiConfig && window.KiwiConfig.subscription;
+    var t = s && s.trial;
+    return t && typeof t === 'object' ? t : null;
+  }
+  function trialStyle() {
+    if (trialStyled || !document.head) return;
+    trialStyled = true;
+    var st = document.createElement('style');
+    st.setAttribute('data-trial-style', '');
+    st.textContent = TRIAL_CSS;
+    document.head.append(st);
+  }
+
+  function renderTrialLine() {
+    var old = document.querySelector('[data-trial-line]');
+    if (old) old.remove();
+    var t = trial();
+    if (!t || !trialReal()) return;
+    var anchor = document.querySelector('.sidebar .merchant');
+    var bar = document.querySelector('.sidebar');
+    if (!anchor || !bar) return;
+    trialStyle();
+    var C = TRIAL_COPY[trialLang()];
+    var n = Math.max(0, Number(t.daysLeft) || 0);
+    var ended = !!t.expired || n <= 0;
+    var line = document.createElement('button');
+    line.setAttribute('type', 'button');
+    line.setAttribute('data-trial-line', '');
+    line.setAttribute('data-action', 'account-profile');
+    line.className = 'kiwi-trial-line';
+    line.classList.toggle('is-ended', ended);
+    line.classList.toggle('is-soon', !ended && n <= 3);
+    var b = document.createElement('b');
+    b.textContent = ended ? C.ended : n === 1 ? C.last : C.left(n);
+    var sub = document.createElement('span');
+    sub.textContent = ended ? C.activate : C.choose;
+    line.append(b, sub);
+    bar.insertBefore(line, anchor);
+  }
+
+  document.addEventListener('kiwi-config', renderTrialLine);
+  try {
+    new MutationObserver(function () { if (document.querySelector('[data-trial-line]')) renderTrialLine(); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  } catch (_) {}
+  if (window.KiwiConfig && window.KiwiConfig.loaded) renderTrialLine();
 
   const api = Object.freeze({ card, schedule, compare, fmtDate });
   window.KiwiAccountPlan = api;

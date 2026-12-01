@@ -24,6 +24,7 @@ import {
   activeAccountSession,
   slugMerchant, accountSlug, isTillFor, isOperator, slugClaimedByOther,
 } from '../auth/_lib.js';
+import { pendingIsTrial } from './_trial.js';
 
 /* À qui appartient ce magasin ? NULL = ligne d'avant le registre (ou magasin
  * semé par un opérateur) ; `null` renvoyé = colonne absente, base pas encore
@@ -171,7 +172,9 @@ export async function storeOperationalState(env, slug) {
       .bind(slug).first();
     if (!row) return { ok: false, unavailable: true };
     const status = String(row.status || '').trim().toLowerCase();
-    return { ok: true, suspended: status === 'suspended', pending: status === 'pending' };
+    /* Une fiche d'essai (_trial.js) n'est pas en attente pour le serveur, essai couru ou échu : la caisse vend et clôture. */
+    const pending = status === 'pending' && !(await pendingIsTrial(env, slug));
+    return { ok: true, suspended: status === 'suspended', pending };
   } catch (_) {
     return { ok: false, unavailable: true };
   }
@@ -187,7 +190,7 @@ export async function storeSubscriptionPending(env, slug) {
   try {
     const r = await env.DB.prepare('SELECT status FROM merchant_config WHERE merchant = ?')
       .bind(slug).first();
-    return !!(r && String(r.status || '') === 'pending');
+    return !!(r && String(r.status || '') === 'pending') && !(await pendingIsTrial(env, slug));
   } catch (_) { return false; }
 }
 

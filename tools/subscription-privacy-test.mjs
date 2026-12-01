@@ -59,7 +59,7 @@ const liveLink = fs.readFileSync(new URL('../assets/live-link.js', import.meta.u
 const sw = fs.readFileSync(new URL('../kiwi-sw.js', import.meta.url), 'utf8');
 
 ok(/seed \? 'pending' : null/.test(config), 'newly onboarded stores start pending while legacy stores do not');
-ok(/subscription: \{ state: subscription, active: subscription === 'active' \}/.test(config),
+ok(/subscription: \{ state: subscription, active: subscription === 'active' \|\| subscription === 'trial'/.test(config),
   'the dashboard receives authoritative subscription state');
 ok(/(?:storeSubscriptionPending\(env, who\)|storeOperationalState\(env, who\))/.test(privateApi), 'shared strict writes enforce subscription state');
 for (const [name, source] of [['sales', sale], ['orders', order], ['bookings', booking], ['menu publishing', menu], ['team actions', team]]) {

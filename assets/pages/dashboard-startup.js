@@ -76,7 +76,7 @@
     'assets/production-action-guard.js?v=10',
     'assets/staff-roles.js?v=6',
     'assets/help-centre.js?v=8',
-    'assets/account-plan.js?v=4',
+    'assets/account-plan.js?v=7',
     'assets/account.js?v=43',
     'assets/account-actions.js?v=6',
     'assets/data-export.js?v=1',

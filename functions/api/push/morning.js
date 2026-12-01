@@ -34,6 +34,7 @@
 import { json } from '../../auth/_lib.js';
 import { addBusinessDays, businessBoundary, businessDate, merchantCutoff, merchantZone } from '../_business-day.js';
 import { apnsConfigured, sendApnsToTokens } from './_dispatch.js';
+import { runTrialReminders } from '../_trial-reminders.js';
 
 const SECRET_HEADER = 'x-kiwi-morning-secret';
 
@@ -203,6 +204,9 @@ export async function onRequestPost({ request, env }) {
   if (!env || !env.MORNING_PUSH_SECRET) return json({ error: 'not-configured' }, 503);
   const given = request.headers.get(SECRET_HEADER) || '';
   if (!(await secretMatches(env.MORNING_PUSH_SECRET, given))) return json({ error: 'unauthorized' }, 401);
-  const result = await runMorningPush(env, Date.now());
+  const now = Date.now();
+  const result = await runMorningPush(env, now);
+  /* Les rappels de fin d'essai partent par e-mail, avec ou sans passerelle iOS. */
+  try { result.trial = await runTrialReminders(env, now); } catch (_) { result.trial = { sent: 0, failed: 0 }; }
   return json(result, result.ok ? 200 : 503);
 }

@@ -39,6 +39,7 @@ import { sessionTierAtLeast } from '../auth/_session-tier.js';
 import { codeHolds } from './_permissions.js';
 import { Countries, merchantCountry } from './_country.js';   // pays d'exploitation (owner, 24/11/2026)
 import { subscriptionContract } from './_subscription-contract.js';
+import { trialOf, readTrial, moroccoDay, startTrial } from './_trial.js';
 
 /* ── Ce qu'un établissement TOUT NEUF reçoit ────────────────────────────────
  * Quatre modules qui ne servent qu'à une partie des clients : un snack de quartier
@@ -310,6 +311,7 @@ export async function onRequestGet(context) {
    * mieux qu'un écran qui bugue. */
   let suspended = false;
   let subscription = 'active';
+  let trial;
   let timezone = '';
   let businessCutoff = null;
   try {
@@ -337,6 +339,10 @@ export async function onRequestGet(context) {
     }
     if (cfg && String(cfg.status || '') === 'suspended') suspended = true;
     if (cfg && String(cfg.status || '') === 'pending') subscription = 'pending';
+    /* L'essai de 15 jours (_trial.js) : celui de l'inscription rend le magasin actif puis, échu, « expired » (tableau de bord en lecture seule) ; posé à la main sur un magasin actif, il ne fait que compter. */
+    const tr = cfg ? trialOf(await readTrial(env, merchant), moroccoDay()) : null;
+    if (tr && tr.auto) subscription = tr.expired ? 'expired' : 'trial';
+    if (tr && (tr.auto || (!tr.expired && subscription === 'active'))) trial = { end: tr.end, daysLeft: tr.daysLeft, expired: tr.expired };
     // Separate query: the column arrives lazily with the first till report.
     try {
       const tz = await env.DB.prepare('SELECT timezone FROM merchant_config WHERE merchant = ?').bind(merchant).first();
@@ -384,7 +390,7 @@ export async function onRequestGet(context) {
       cutoffIsDefault: businessCutoff === null,
       zoneIsDefault: !timezone,
     },
-    subscription: { state: subscription, active: subscription === 'active' } });
+    subscription: { state: subscription, active: subscription === 'active' || subscription === 'trial', ...(trial ? { trial } : {}) } });
 }
 
 // POST /api/config — a merchant syncs ONE OF ITS STORES up to the server so the
@@ -577,12 +583,16 @@ export async function onRequestPost(context) {
   const wantSeed = (body && body.fresh === true)
     || Number(acc.created_ts || 0) >= NEW_ACCOUNT_FROM;
 
+  /* Une fiche qui naît maintenant reçoit l'essai de 15 jours (_trial.js) ; une fiche existante, jamais. */
+  let bornNow = false;
+  if (wantSeed) { try { bornNow = !(await env.DB.prepare('SELECT 1 AS x FROM merchant_config WHERE merchant = ?').bind(merchant).first()); } catch (_) {} }
   const claimed = await claimStore(env, merchant, sess.aid, storeName, wantSeed);
   if (!claimed.ok) {
     if (claimed.owner && claimed.owner !== sess.aid) return json({ error: 'merchant-not-yours' }, 409);
     return json({ error: 'merchant-ownership-unavailable' }, 503);
   }
   if (wantSeed) await seedBlankFeatures(env, merchant);
+  if (bornNow) await startTrial(env, merchant, sess.aid);
   if (body && body.fresh === true) await inheritTradeOptions(env, merchant, sess.aid, body.type);
 
   // City is supplied by the owner during creation, but never replaces an

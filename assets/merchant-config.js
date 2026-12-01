@@ -709,7 +709,7 @@
         /* Le contrat d'abonnement, propriétaire seulement (functions/api/_subscription-contract.js) ; lu par account-plan.js. */
         cfg.contract = data.contract && typeof data.contract === 'object' ? data.contract : null;
         cfg.subscription = (data.subscription && typeof data.subscription === 'object')
-          ? { state: String(data.subscription.state || 'active'), active: data.subscription.active !== false }
+          ? { state: String(data.subscription.state || 'active'), active: data.subscription.active !== false, ...(data.subscription.trial && typeof data.subscription.trial === 'object' ? { trial: { end: String(data.subscription.trial.end || ''), daysLeft: Math.max(0, Number(data.subscription.trial.daysLeft) || 0), expired: data.subscription.trial.expired === true } } : {}) }
           : { state: 'active', active: true };
         cfg.loaded = true;
         staleRetries = 0;

@@ -79,7 +79,19 @@ ok(routeNow.split(blankGuard).length === 2, 'the blank-business refusal sits onc
 const contractImport = "import { subscriptionContract } from './_subscription-contract.js';\n";
 const contractRead = "  /* Le contrat d'abonnement (cycle, échéance, prix convenu) : au propriétaire seulement, jamais à une caisse (_subscription-contract.js). */\n"
   + "  const contract = merchant && ((sessionMerchant && merchant === sessionMerchant) || ownsRequested || operator) ? await subscriptionContract(env, merchant, '', plan) : null;\n";
-const routeBase = routeNow.replace(contractImport, '').replace(contractRead, '').replace('type, plan, contract, pollMode', 'type, plan, pollMode').replace(blankGuard, '').replace(countryImport, '').replace(countryRead, '').replace(countryFields, '').replace(tierImport, '').replace(tierGuard, '').replace(ownerGuard, '').replace(holdImport, '').replace(holdBefore, '').replace(holdAfter, '')
+/* An eighth (1 Dec, 15-day trial): a store born at signup gets its trial
+ * (_trial.js), and the GET answer says trial / expired with the days left.
+ * Nothing of it touches the moved publish code (trial-lifecycle-test runs it
+ * against the real route). */
+const trialImport = "import { trialOf, readTrial, moroccoDay, startTrial } from './_trial.js';\n";
+const trialLet = "  let trial;\n";
+const trialRead = "    /* L'essai de 15 jours (_trial.js) : celui de l'inscription rend le magasin actif puis, échu, « expired » (tableau de bord en lecture seule) ; posé à la main sur un magasin actif, il ne fait que compter. */\n    const tr = cfg ? trialOf(await readTrial(env, merchant), moroccoDay()) : null;\n    if (tr && tr.auto) subscription = tr.expired ? 'expired' : 'trial';\n    if (tr && (tr.auto || (!tr.expired && subscription === 'active'))) trial = { end: tr.end, daysLeft: tr.daysLeft, expired: tr.expired };\n";
+const trialBorn = "  /* Une fiche qui naît maintenant reçoit l'essai de 15 jours (_trial.js) ; une fiche existante, jamais. */\n  let bornNow = false;\n  if (wantSeed) { try { bornNow = !(await env.DB.prepare('SELECT 1 AS x FROM merchant_config WHERE merchant = ?').bind(merchant).first()); } catch (_) {} }\n";
+const trialStart = "  if (bornNow) await startTrial(env, merchant, sess.aid);\n";
+const trialAnswerNow = "subscription: { state: subscription, active: subscription === 'active' || subscription === 'trial', ...(trial ? { trial } : {}) } });";
+const trialAnswerThen = "subscription: { state: subscription, active: subscription === 'active' } });";
+ok([trialImport, trialLet, trialRead, trialBorn, trialStart, trialAnswerNow].every((s) => routeNow.split(s).length === 2), 'the trial sits once in the route: import, read, answer, birth');
+const routeBase = routeNow.replace(trialImport, '').replace(trialLet, '').replace(trialRead, '').replace(trialAnswerNow, trialAnswerThen).replace(trialBorn, '').replace(trialStart, '').replace(contractImport, '').replace(contractRead, '').replace('type, plan, contract, pollMode', 'type, plan, pollMode').replace(blankGuard, '').replace(countryImport, '').replace(countryRead, '').replace(countryFields, '').replace(tierImport, '').replace(tierGuard, '').replace(ownerGuard, '').replace(holdImport, '').replace(holdBefore, '').replace(holdAfter, '')
   .replace(ownerTierBefore, '').replace(redoAfter, '');
 
 /* The function body, moved two spaces left, with `result` its own local. */
