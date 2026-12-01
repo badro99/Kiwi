@@ -116,11 +116,12 @@
             const partQty = Math.max(1, +part.qty || qty);
             const unit = formulaPartSupplement(line, part);
             return { name: lineLabel(part), qty: partQty, total: unit * partQty, itemId: String(part.id || '') };
-          }) : saved.map(choice => ({
+          }) : saved.map(choice => Object.assign({
             name: String((choice && choice.name) || 'Choix'),
             qty: Math.max(1, +(choice && choice.qty) || qty),
             total: Math.max(0, +(choice && choice.total) || 0),
-          })));
+            /* Le composant garde son article : sans lui la formule ne sort rien. */
+          }, choice && (choice.itemId || choice.i) ? { itemId: String(choice.itemId || choice.i) } : null)));
         }
         return out;
       });

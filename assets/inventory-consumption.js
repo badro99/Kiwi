@@ -225,14 +225,26 @@
     return use * recipeQty / stockQty;
   }
 
+  /* Une fiche « incomplète » l'est pour le COÛT (un ingrédient sans prix) :
+   * la quantité, elle, est connue. Elle sort donc du stock comme une fiche
+   * complète (coût inconnu = null), sauf la ligne dont la quantité n'a pas pu
+   * être ramenée à l'unité de l'article (stockQty absent) : celle-là seule
+   * est sautée, jamais le plat entier. Pasta Corner : un prix manquant sur
+   * le parmesan faisait sortir zéro gramme de tout le plat (1er déc. 2026). */
   function recipeLines(productId, qty, d, depth, trail) {
     if (!productId || depth > 5) return null;
     var rec = d.recipes && d.recipes[String(productId)];
-    if (!rec || rec.status !== 'complete' || !Array.isArray(rec.lines) || !rec.lines.length) return null;
+    if (!rec || (rec.status !== 'complete' && rec.status !== 'incomplete') || !Array.isArray(rec.lines) || !rec.lines.length) return null;
+    var partial = rec.status !== 'complete';
     var out = [];
     var yieldQty = n(rec.yield) > 0 ? n(rec.yield) : 1;
     for (var i = 0; i < rec.lines.length; i++) {
-      var ln = rec.lines[i]; if (!ln) return null;
+      var ln = rec.lines[i]; if (!ln) { if (partial) continue; return null; }
+      /* `stockQty: null` (restaurant-recipes.js › convertFor) : l'unité ne se
+       * convertit pas. Cette ligne seule est sautée, quelle que soit la fiche,
+       * jamais la quantité brute dans la mauvaise unité. Absente d'une fiche
+       * complète ancienne, la quantité de la ligne reste la référence. */
+      if (ln.ing && !ln.sub && (ln.stockQty === null || (partial && ln.stockQty === undefined))) continue;
       /* Prefer the quantity already expressed in the article's own unit: the
        * till carries no unit table, so 350 g of chicken can only be booked
        * against a stock kept in kilos if the dashboard did the sum. */
@@ -240,7 +252,9 @@
       if (!(used > 0)) continue;
       if (ln.sub) {
         var nested = recipeLines(String(ln.sub), used, d, depth + 1, trail.concat(String(productId)));
-        if (!nested) return null;
+        /* Une préparation absente ne coule que la fiche partielle qui la porte
+           sur cette ligne ; un cycle, lui, ne sort jamais rien. */
+        if (!nested) { if (partial && depth < 5 && trail.concat(String(productId)).indexOf(String(ln.sub)) < 0) continue; return null; }
         out = out.concat(nested);
       } else if (ln.ing) {
         var article = articleId(ln, d);
@@ -250,7 +264,7 @@
         if (article) out.push({ itemId: article, qty: used, unitCost: lineUnitCost(ln, d), recipe: String(productId), trail: trail });
       }
     }
-    return out;
+    return partial && !out.length ? null : out;
   }
 
   function deriveLots(itemId, opts) {
@@ -498,7 +512,11 @@
     /* La clé d'un mouvement est la vente (entry.id, « -split-N » compris), jamais le
        numéro imprimé : le #74 revient chaque lundi et chaque part d'une division le
        partage, et un identifiant répété était ignoré (audit du 26 nov.). */
-    var saleKey = String(sale.id || ref).slice(0, 100);
+    /* `stockKey` : l'identifiant de la vente côté serveur (KiwiLive.saleIdFor),
+       le même sur la caisse qui encaisse et sur celle qui relit le flux. Deux
+       caisses écrivaient la même vente sous deux clés (sale-ord-… et
+       sale-ref-…-sale-ord-…) : le stock sortait deux fois (Jon's Burgers). */
+    var saleKey = String(sale.stockKey || sale.id || ref).slice(0, 100);
     var locationId = String(sale.locationId || I.locationId?.() || 'principal').slice(0, 80);
     var batched = !!batch;
     var compactionVersion = batch ? batch.compactionVersion : 0;
@@ -607,14 +625,17 @@
 
   /* Avec l'identifiant de la vente : ses seules sorties, plus les lignes écrites
      avant la clé par vente qui ne connaissent que le numéro. */
+  /* `saleId` peut être une liste : l'identifiant local de la vente ET sa clé
+     serveur (les sorties écrites avant le 1er déc. portent la première, les
+     suivantes la seconde). */
   function reverse(ref, note, saleId) {
-    var I = window.KiwiInventory; if (!I || (!ref && !saleId)) return 0;
+    var ids = (Array.isArray(saleId) ? saleId : [saleId]).map(function (v) { return v ? String(v) : ''; }).filter(Boolean);
+    var I = window.KiwiInventory; if (!I || (!ref && !ids.length)) return 0;
     var history = I.history() || [];
-    var sid = saleId ? String(saleId) : '';
     var rows = history.filter(function (r) {
       if (r.reason !== 'sale') return false;
       var own = r.meta && r.meta.saleId ? String(r.meta.saleId) : '';
-      return sid && own ? own === sid : !!ref && r.refId === String(ref);
+      return ids.length && own ? ids.indexOf(own) >= 0 : !!ref && r.refId === String(ref);
     });
     var nrows = 0;
     rows.forEach(function (r) {
@@ -622,7 +643,21 @@
       // Une annulation cuisine a pu déjà restituer une partie de cette sortie.
       var restored = history.reduce(function (sum, m) { return m.reversalOf === r.id && m.qty > 0 ? sum + m.qty : sum; }, 0);
       var remaining = Math.max(0, Math.round((-r.qty - restored) * 1000) / 1000);
-      if (remaining && I.reverse(Object.assign({}, r, { qty: -remaining }), 'sale-reversal', note || 'Vente annulée', { id: id })) nrows++;
+      if (!remaining) return;
+      /* Boutique, maison : leur retour, inchangé. */
+      if (r.meta && r.meta.module) {
+        if (I.reverse(Object.assign({}, r, { qty: -remaining }), 'sale-reversal', note || 'Vente annulée', { id: id })) nrows++;
+        return;
+      }
+      /* Le contre-mouvement ne dépend que de la sortie : même id, même note,
+         même date (la sortie + 1 ms), sans auteur ni meta. C'est exactement
+         celui qu'écrit l'annulation côté serveur
+         (functions/api/_sale-stock-reversal.js) : quand les deux l'écrivent,
+         le serveur reconnaît le même mouvement au lieu de le refuser (409). */
+      if (I.add({ id: id, itemId: r.itemId, variantId: r.variantId || '', locationId: r.locationId || 'principal',
+        qty: remaining, reason: 'sale-reversal', unitCost: r.unitCost, currency: r.currency || 'MAD',
+        refType: r.refType, refId: r.refId, note: 'Vente annulée',
+        occurredTs: (+r.occurredTs || 0) + 1, reversalOf: r.id })) nrows++;
     });
     return nrows;
   }
@@ -762,5 +797,55 @@
     return 0;
   }
 
-  window.KiwiInventoryConsumption = { record: record, reverse: reverse, reverseVoid: reverseVoid, recipeLines: recipeLines, deriveLots: deriveLots, allocateCost: allocateCost, expiring: expiring };
+  /* ── LE STOCK DES VENTES RELUES DANS LE FLUX (/api/feed) ─────────────────
+   * Une vente ENCAISSÉE PAR UNE CAISSE (id « sale-ref-… », ou l'empreinte
+   * hexadécimale d'une vente sans id) a déjà sorti sa marchandise sur la
+   * caisse qui l'a encaissée : la relire ici la sortait une seconde fois
+   * (Jon's Burgers, deux caisses). Seules les ventes réglées ailleurs (app
+   * serveur « employee-…-emp », visite, OrderPro) sortent ici, sous leur
+   * identifiant serveur, que le service soit ouvert ou non : une addition
+   * réglée au téléphone après le Z sort au prochain passage du flux. Un repère
+   * par commerce (kiwiStockFeedFrom) borne la relecture : rien d'antérieur à sa
+   * première pose, rien de plus vieux que 48 h, une marge de 6 h pour les
+   * ventes arrivées en retard ; les identifiants de mouvement font le reste
+   * (une vente relue deux fois ne sort qu'une fois). Appelé par la caisse
+   * (caisse-accounting/cloud-sales.js › ingestSettledCloudSales). */
+  function recordFeed(rows, merchantSlug) {
+    if (!Array.isArray(rows) || !rows.length) return 0;
+    var key = 'kiwiStockFeedFrom:' + String(merchantSlug || '');
+    var now = Date.now(), from = 0, newest = 0, count = 0;
+    try { from = Number(localStorage.getItem(key)) || 0; } catch (_) { return 0; }
+    if (!(from > 0)) { try { localStorage.setItem(key, String(now)); } catch (_) {} return 0; }
+    from = Math.max(from, now - 48 * 3600000);
+    rows.forEach(function (sale) {
+      var id = String((sale && sale.id) || ''), ts = n(sale && sale.ts);
+      if (!id || !(ts >= from) || !(n(sale.amount) > 0) || !Array.isArray(sale.lines) || !sale.lines.length) return;
+      if (/^(sale-ref-|hist:|hotel-)/.test(id) || /^[0-9a-f]{64}$/.test(id) || String(sale.channel || '') === 'historique') return;
+      newest = Math.max(newest, ts);
+      try {
+        record({
+          id: id, stockKey: id, ref: String(sale.receiptRef || sale.ref || id), time: new Date(ts),
+          lines: sale.lines.map(function (line) {
+            line = line || {};
+            var out = { name: String(line.name || 'Article'), qty: Math.max(0, n(line.qty)), total: n(line.total), itemId: String(line.itemId || '') };
+            if (line.kind) out.kind = String(line.kind);
+            if (Array.isArray(line.formulaChoices) && line.formulaChoices.length) {
+              out.formulaChoices = line.formulaChoices.map(function (c) {
+                return { name: String((c && c.name) || ''), qty: Math.max(0, n(c && c.qty)), itemId: String((c && c.itemId) || '') };
+              });
+            }
+            if (Array.isArray(line.options) && line.options.length) {
+              out.optionIds = line.options.map(function (o) { return String((o && o.id) || ''); }).filter(Boolean);
+            }
+            return out;
+          }),
+        });
+        count++;
+      } catch (_) {}
+    });
+    if (newest) { try { var next = newest - 6 * 3600000; if (next > (Number(localStorage.getItem(key)) || 0)) localStorage.setItem(key, String(next)); } catch (_) {} }
+    return count;
+  }
+
+  window.KiwiInventoryConsumption = { record: record, recordFeed: recordFeed, reverse: reverse, reverseVoid: reverseVoid, recipeLines: recipeLines, deriveLots: deriveLots, allocateCost: allocateCost, expiring: expiring };
 })();

@@ -56,6 +56,7 @@ import { roomChargeId, roomChargeReversalId } from '../hotel/_room-charge-data.j
 import { voidSaleLoyalty, restoreSaleLoyalty, nextSrvTs } from '../clients.js';
 import { ensureEmployeeLoyaltyEvents } from '../employee-clients.js';
 import { SPEND_CENTS_SQL } from '../_spend-cents.js';
+import { reverseSaleStock } from '../_sale-stock-reversal.js';
 
 /* Les motifs. Fermés côté serveur : un journal dont le motif est du texte libre
    se remplit de « test », « ok », « rien » et ne répond plus à la question qu'on
@@ -590,6 +591,11 @@ export async function onRequestPost(context) {
   for (const r of rows) {
     if (action === 'void') await voidSaleLoyalty(env, merchant, r, context.waitUntil && context.waitUntil.bind(context));
     else if (r.void_ts) await restoreSaleLoyalty(env, merchant, r, context.waitUntil && context.waitUntil.bind(context));
+  }
+  /* Sa marchandise revient au stock (_sale-stock-reversal.js). Une vente
+     restaurée ne la ressort pas : le contre-mouvement reste au registre. */
+  if (action === 'void') {
+    for (const r of rows) if (!(Number(r.amount) < 0)) await reverseSaleStock(env, merchant, r, { now: ts, actor: actor.label, source: 'operator' });
   }
 
   /* Le journal, après coup et sans jamais faire échouer le geste : si la table

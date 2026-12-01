@@ -682,18 +682,26 @@ function postSale(entry) {
           if (sp) o.sp = sp;
           if (Array.isArray(l.formulaChoices)) {
             var formulaChoices = l.formulaChoices.slice(0, 30).map(function (choice) {
-              return {
+              var fc = {
                 n: String((choice && choice.name) || 'Choix').slice(0, 60),
                 q: Math.round(Math.max(0, +(choice && choice.qty) || 1) * 1000) / 1000 || 1,
                 t: Math.round(Math.max(0, +(choice && choice.total) || 0) * 100) / 100,
               };
+              /* Le plat choisi, par son identifiant : le stock d'une caisse qui
+                 relit cette vente en sort la fiche (inventory-consumption.js). */
+              var ci = String((choice && choice.itemId) || '').slice(0, 80);
+              if (ci) fc.i = ci;
+              return fc;
             });
             if (formulaChoices.length) o.fc = formulaChoices;
           }
           var cost = +(l.unitCost ?? l.unit_cost);
           if (Number.isFinite(cost) && cost >= 0) o.k = Math.round(cost * 100) / 100;
-          if (Array.isArray(l.options)) {
-            var opts = l.options.slice(0, 16).map(function (x) {
+          /* Les options posées à la caisse (assets/caisse/receipts.js) voyagent
+             par l'identifiant du choix : c'est la clé de leur fiche de stock. */
+          var optionList = Array.isArray(l.options) ? l.options : (Array.isArray(l.optionIds) ? l.optionIds : null);
+          if (optionList) {
+            var opts = optionList.slice(0, 16).map(function (x) {
               if (typeof x === 'string') return { i: x.slice(0, 80), q: 1 };
               var id = String((x && (x.id || x.i || x.itemId)) || '').slice(0, 80);
               var qty = Math.round((+(x && (x.qty ?? x.q)) || 1) * 1000) / 1000;

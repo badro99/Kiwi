@@ -110,12 +110,13 @@
           const frozenCost = frozenUnitCost(l);
           if (frozenCost != null) saved.unitCost = frozenCost;
           if (Array.isArray(l.formulaChoices)) {
-            saved.formulaChoices = l.formulaChoices.map(choice => ({
+            saved.formulaChoices = l.formulaChoices.map(choice => Object.assign({
               name: String((choice && choice.name) || 'Choix'),
               qty: Math.max(1, +(choice && choice.qty) || +l.qty || 1),
               total: money(Math.max(0, +(choice && choice.total) || 0)),
-            }));
+            }, choice && choice.itemId ? { itemId: String(choice.itemId).slice(0, 80) } : null));
           }
+          if (Array.isArray(l.optionIds) && l.optionIds.length) saved.optionIds = l.optionIds.map(String).slice(0, 16); else if (l.optionText) saved.optionText = String(l.optionText).slice(0, 300);   // choix de formule et options gardent leur id : le stock en sort la fiche (Pasta Corner)
           return saved;
         });
       }
@@ -189,8 +190,9 @@
        *
        * Les lignes portent déjà leur itemId (currentSaleLines), donc la
        * recette se résout directement. Les identifiants de mouvement dérivent
-       * de la référence du ticket : un rechargement ne consomme jamais deux
-       * fois. Le moteur ignore de lui-même services, pourboires et taxes. */
+       * de l'id SERVEUR de la vente (stockKey, le même pour une caisse qui la
+       * relit et pour l'annulation serveur) : jamais deux sorties. */
+      try { entry.stockKey = String(window.KiwiLive?.moneyId?.(entry) || window.KiwiLive?.saleIdFor?.(entry, currentMerchantSlug()) || entry.id); } catch (_) { entry.stockKey = entry.id; }
       try { window.KiwiInventoryConsumption?.record?.(entry); } catch (_) {}
       /* Fidélité. Le carnet du commerçant vivait déjà sur ce comptoir mais rien
          ne l'appelait ici : on pouvait inscrire un client, jamais lui compter

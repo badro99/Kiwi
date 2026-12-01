@@ -58,8 +58,12 @@ ok('le règlement au comptoir sort la marchandise',
   /KiwiInventoryConsumption\?\.record\?\.\(entry\)/.test(body('recordSale')));
 ok('une vente sortie des livres rend la marchandise',
   /KiwiInventoryConsumption\?\.reverse\?\./.test(body('reconcileVoids')));
+/* Depuis le 1er déc. la vente relue sort sa marchandise AVANT la garde du
+   service ouvert (recordFeed, sous l'id serveur de la vente), et jamais pour
+   une vente encaissée par une autre caisse (sale-ref-…). Le comportement est
+   tenu par tools/restaurant-stock-sale-flow-test.mjs. */
 ok('une addition réglée sur le téléphone du serveur sort la marchandise',
-  /KiwiInventoryConsumption\?\.record\?\.\(entry\)/.test(body('ingestSettledCloudSales')));
+  /KiwiInventoryConsumption\?\.recordFeed\?\.\(sales, currentMerchantSlug\(\)\)[\s\S]*?if \(!\(shiftOpenedAt instanceof Date\)/.test(body('ingestSettledCloudSales')));
 /* Les lignes doivent porter leur identifiant, sinon tout repose sur le nom. */
 ok('les lignes du comptoir portent leur itemId',
   /function receiptLinesFromOrder[\s\S]{0,800}itemId:\s*line\.id\s*\|\|\s*line\.itemId/.test(CAISSE)

@@ -129,6 +129,8 @@
 
     function ingestSettledCloudSales(sales) {
       const meta = arguments[1];
+      /* Le stock des ventes réglées ailleurs (app serveur, OrderPro), service ouvert ou non ; jamais celles d'une caisse (inventory-consumption.js › recordFeed). */
+      if (!window.KiwiTillTenant?.mismatch?.()) { try { window.KiwiInventoryConsumption?.recordFeed?.(sales, currentMerchantSlug()); } catch (_) {} }
       /* Never advance/drop the financial feed before a register exists. This
          was the parity bug: watchFeed started at DOMContentLoaded, called this
          branch while shiftOpenedAt was null, then advanced its cursor forever. */
@@ -152,13 +154,6 @@
         attachReceipt(entry);
         window.KiwiTillTenant?.stamp(entry);
         journal.push(entry);
-          /* Une addition réglée sur le téléphone d'un serveur est une vente du
-             même commerce, sur le même stock. Ces lignes-là arrivent du serveur
-             sans itemId · le moteur les repêche par nom de plat. L'identifiant
-             de mouvement dérive de l'identifiant de la vente (jamais du numéro,
-             qui revient) : que la vente entre par le comptoir ou par le miroir,
-             elle ne sort la marchandise qu'une fois. */
-        try { window.KiwiInventoryConsumption?.record?.(entry); } catch (_) {}
         if (entry.channel === 'dining' || entry.channel === 'terrace'
           || String(entry.id).endsWith('-emp')) shift.tablesPaid++;
         changed = true;
