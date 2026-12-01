@@ -302,7 +302,7 @@ const maxBound = (log) => Math.max(0, ...log.map((s) => s.n));
     ['shopify-graphql-401', 'auth'], ['shopify-graphql-403', 'auth'], ['Invalid API key or access token', 'auth'],
     [new Error('shopify-graphql-404'), 'missing'], [{ codes: ['NOT_FOUND'] }, 'missing'], ['Item could not be found', 'missing'],
     ['Article introuvable', 'missing'], [Object.assign(new Error('x'), { status: 404 }), 'missing'],
-    [new Error('Internal error'), 'other'], ['shopify-graphql-500', 'other'], [{ codes: ['INVALID_QUANTITY_TOO_HIGH'], message: 'too high' }, 'refused'], [{ status: 422 }, 'refused'], [{ status: 400 }, 'refused'], [{ codes: [''] }, 'other'],
+    [new Error('Internal error'), 'other'], ['shopify-graphql-500', 'other'], [{ codes: ['INVALID_QUANTITY_TOO_HIGH'], message: 'too high' }, 'refused'], [{ status: 200, codes: ['INTERNAL_SERVER_ERROR'] }, 'other'], [{ codes: ['SERVICE_UNAVAILABLE'] }, 'other'], ['The specified inventory item is not stocked at the location.', 'refused'], [{ status: 422 }, 'refused'], [{ status: 400 }, 'refused'], [{ codes: [''] }, 'other'],
     [{ status: 429, codes: ['ACCESS_DENIED'] }, 'auth'], [undefined, 'other'], [null, 'other'], ['', 'other'],
   ];
   const wrong = table.filter(([input, want]) => failureCause(input) !== want);

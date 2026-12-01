@@ -12,7 +12,7 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
 let LANG = 'fr';
 globalThis.window = { KiwiI18n: { getLang: () => LANG } };
 globalThis.localStorage = { getItem: () => null };
-const { describe, when, fullTime, collapsed, namesLine, othersText, unlistedText, orderLink, NAMES_SHOWN, causeText, causeLines, mainCause } = await import('../assets/channel-activity.js');
+const { describe, when, fullTime, collapsed, namesLine, othersText, unlistedText, orderLink, NAMES_SHOWN, causeText, causeLines, mainCause, causeActions } = await import('../assets/channel-activity.js');
 
 const ITEMS = [
   { kind: 'order', state: 'done', ref: '#1047' }, { kind: 'order', state: 'pending', ref: '#1048' },
@@ -55,6 +55,8 @@ ok(causeLines({ ...quota, causeCounts: { quota: 40 } }, 'fr').length === 1 && !c
 ok(/refusé la quantité/.test(causeText({ causes: ['refused'] }, 'fr')) && !/pas dit pourquoi/.test(causeText({ causes: ['refused'] }, 'fr')) && /Réessayer/.test(causeText({ causes: ['refused'] }, 'fr')), 'fr: refused says Shopify refused, what to check, and the button to press');
 ok(/refused the quantity/.test(causeText({ causes: ['refused'] }, 'en')) && /رفض Shopify/.test(causeText({ causes: ['refused'] }, 'ar')), 'en/ar: refused');
 /* The line's button follows its main cause. */
+ok(mainCause({ causes: ['missing', 'auth'], causeCounts: { missing: 3, auth: 1 } }) === 'auth', 'lost access wins the first button even when it is not the most frequent cause');
+ok(JSON.stringify(causeActions({ causes: ['missing', 'auth'] })) === '["reauth","mapping"]' && JSON.stringify(causeActions({ causes: ['missing', 'refused'] })) === '["mapping","retry"]' && JSON.stringify(causeActions({ causes: ['quota', 'refused', 'other'] })) === '["retry"]' && JSON.stringify(causeActions({})) === '[]', 'causeActions: one button per distinct way out, each sentence that names a button has it, lost access first');
 ok(mainCause(counted) === 'auth' && mainCause({ causes: ['bogus', 'missing'] }) === 'missing' && mainCause({}) === '' && mainCause({ causes: ['refused'] }) === 'refused', 'mainCause: the first known cause decides the button');
 ok(causeText({ kind: 'push', state: 'failed', n: 1, causes: ['other'] }, 'fr') === "L’envoi n’a pas abouti et Shopify n’a pas dit pourquoi. Kiwi réessaie tout seul.", 'fr: other');
 ok(causeText({ kind: 'push', state: 'failed', n: 1, causes: ['bogus', 'quota'] }, 'en') === 'Shopify slowed the pushes down: too many requests at once. Kiwi retries on its own.', 'an unknown cause from the server is ignored');

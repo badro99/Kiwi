@@ -70,7 +70,7 @@ const page = (lang, items) => `<!doctype html><html lang="${lang}" dir="${lang =
   /* Comme channel-link.js : le bouton d'un envoi échoué suit sa première cause. */
   const reauth = { label: 'Réautoriser Shopify', run: () => { window.ran.push('reauth'); return Promise.resolve(); } };
   const pushAct = act('push');
-  paintActivity(document.getElementById('slot'), ${JSON.stringify(items)}, ${NOW}, { shop: 'atlas-test.myshopify.com', actions: { 'push:failed': (x) => ((x.causes || [])[0] === 'auth' ? reauth : pushAct), 'order:dead': act('order') } });
+  paintActivity(document.getElementById('slot'), ${JSON.stringify(items)}, ${NOW}, { shop: 'atlas-test.myshopify.com', actions: { 'push:failed': (x) => ((x.causes || []).includes('auth') ? ((x.causes || []).length > 1 ? [reauth, pushAct] : reauth) : pushAct), 'order:dead': act('order') } });
   window.painted = true;
 </script></body></html>`;
 
@@ -217,7 +217,7 @@ await S.run('une ligne d’envoi échoué dit pourquoi, en une phrase, avant ses
   assert.equal(two[1], '2 articles : Kiwi n’a plus accès à votre boutique Shopify. Touchez « Réautoriser Shopify ».', 'each cause on its own line, with how many articles it covers');
   assert.equal(two[2], '1 article : Article introuvable dans Shopify : supprimé ou déplacé. Touchez « Actualiser les correspondances » pour le relier de nouveau.', '« introuvable » says what to do next');
   const buttons = await p.$$eval('[data-shp-act="push:failed"]', (bs) => bs.map((b) => b.textContent));
-  assert.deepEqual(buttons, ['Réessayer', 'Réautoriser Shopify'], 'the button follows the cause: quota retries, lost access reauthorizes');
+  assert.deepEqual(buttons, ['Réessayer', 'Réautoriser Shopify', 'Réessayer'], 'the buttons follow the causes: quota retries; a line with two causes carries both ways out, lost access first');
   await p.click('.shp-activity li:last-child [data-shp-act="push:failed"]');
   await p.waitForFunction(() => window.ran.length === 1);
   assert.deepEqual(await p.evaluate(() => window.ran), ['reauth'], 'the reauthorize action ran, not a retry');

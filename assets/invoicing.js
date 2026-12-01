@@ -19,7 +19,7 @@
   const ready = Promise.all([
   import('./invoicing/transport.js?v=16'),
   import('./invoicing/composer.js?v=11'),
-  import('./invoicing/history.js?v=18'),
+  import('./invoicing/history.js?v=19'),
   import('./invoicing/print.js?v=9'),
 ]).then(([transportModule, composerModule, historyModule, printModule]) => {
   // invoicing:entry-body
@@ -1032,8 +1032,8 @@
       case 'more': return loadMore();
       case 'open': case 'open-doc': return openDoc(id);
       case 'sale-open': { const m = getSaleInvoices().find(x => x.id === id); if (m && m.rawDoc && window.KiwiInvoice) window.KiwiInvoice.open(m.rawDoc, 'pdf'); return; }
-      case 'add-line': { const rows = readLines(); rows.push(blankLine()); paintLines(rows); updateComposer(); scheduleAutosave(); const last = overlay.querySelectorAll('.inv-line-row'); last[last.length - 1]?.querySelector('input')?.focus(); return; }
-      case 'remove-line': { const rows = readLines(); const idx = [...overlay.querySelectorAll('.inv-line-row')].indexOf(el.closest('.inv-line-row')); if (rows.length > 1) rows.splice(idx, 1); else rows[0] = blankLine(); paintLines(rows); updateComposer(); scheduleAutosave(); return; }
+      case 'add-line': { const rows = readLines(), keep = historyModule.heldPending(overlay); rows.push(blankLine()); paintLines(rows); historyModule.heldMark({t: T(), tpl, root: overlay}, keep); updateComposer(); scheduleAutosave(); const last = overlay.querySelectorAll('.inv-line-row'); last[last.length - 1]?.querySelector('input')?.focus(); return; }
+      case 'remove-line': { const rows = readLines(); const idx = [...overlay.querySelectorAll('.inv-line-row')].indexOf(el.closest('.inv-line-row')), keep = rows.length > 1 ? historyModule.heldPending(overlay).filter((b) => b.i !== idx).map((b) => (b.i > idx ? {...b, i: b.i - 1} : b)) : []; if (rows.length > 1) rows.splice(idx, 1); else rows[0] = blankLine(); paintLines(rows); historyModule.heldMark({t: T(), tpl, root: overlay}, keep); updateComposer(); scheduleAutosave(); return; }
       case 'save-draft': return saveComposer(false);
       case 'issue-composer': return saveComposer(true);
       case 'edit': return actEdit();

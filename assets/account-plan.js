@@ -28,8 +28,8 @@
       loading: 'Chargement de votre abonnement',
       schedTitle: 'Échéancier de votre abonnement', schedSub: 'Calculé d’après votre contrat. Les factures Kiwi vous sont envoyées par l’équipe Kiwi : pour une copie, écrivez au support.',
       period: 'Période', due: 'Montant', state: 'État', current: 'En cours', past: 'Passée', next: 'Prochaine échéance', schedEmpty: 'Aucune période à afficher tant que le début du contrat et son cycle ne sont pas renseignés.',
-      more: (n) => `+${n} MAD/mois de plus`, less: (n) => `${n} MAD/mois de moins`, gain: (n) => `${n} fonctions en plus`, lose: 'Vous perdez :', andMore: (n) => `et ${n} autres`, samePrice: 'Même prix',
-      onAnnual: (p) => `En annuel : ${p}/mois`, monthlyOnly: (p) => `${p}/mois, sans formule annuelle`, moreBy: (n) => `soit ${n} de plus`, lessBy: (n) => `soit ${n} de moins`, sameBy: 'même prix',
+      more: (n) => `+${n} MAD/mois de plus`, less: (n) => `${n} MAD/mois de moins`, gain: (n) => (n === 1 ? '1 fonction en plus' : `${n} fonctions en plus`), lose: 'Vous perdez :', andMore: (n) => `et ${n} autres`, samePrice: 'Même prix',
+      onAnnual: (p) => `En annuel : ${p}/mois`, monthlyOnly: (p) => `${p}/mois, sans formule annuelle`, moreBy: (m) => `soit ${m} de plus`, lessBy: (m) => `soit ${m} de moins`, sameBy: 'même prix',
       rowAsk: 'Demander la facture', rowAskLabel: (p) => `Demander la facture de la période ${p}`, rowAskText: (p) => `Bonjour, pouvez-vous m’envoyer la facture Kiwi de la période ${p} ? Merci.`,
     },
     en: {
@@ -40,8 +40,8 @@
       loading: 'Loading your subscription',
       schedTitle: 'Your subscription schedule', schedSub: 'Worked out from your contract. Kiwi invoices are sent to you by the Kiwi team: for a copy, write to support.',
       period: 'Period', due: 'Amount', state: 'Status', current: 'Current', past: 'Past', next: 'Next renewal', schedEmpty: 'No period to show until the contract’s start date and billing cycle are set.',
-      more: (n) => `+${n} MAD/mo more`, less: (n) => `${n} MAD/mo less`, gain: (n) => `${n} more features`, lose: 'You lose:', andMore: (n) => `and ${n} more`, samePrice: 'Same price',
-      onAnnual: (p) => `On the yearly plan: ${p}/mo`, monthlyOnly: (p) => `${p}/mo, no yearly plan`, moreBy: (n) => `${n} more`, lessBy: (n) => `${n} less`, sameBy: 'same price',
+      more: (n) => `+${n} MAD/mo more`, less: (n) => `${n} MAD/mo less`, gain: (n) => (n === 1 ? '1 more feature' : `${n} more features`), lose: 'You lose:', andMore: (n) => `and ${n} more`, samePrice: 'Same price',
+      onAnnual: (p) => `On the yearly plan: ${p}/mo`, monthlyOnly: (p) => `${p}/mo, no yearly plan`, moreBy: (m) => `${m} more`, lessBy: (m) => `${m} less`, sameBy: 'same price',
       rowAsk: 'Ask for the invoice', rowAskLabel: (p) => `Ask for the invoice for ${p}`, rowAskText: (p) => `Hello, could you send me the Kiwi invoice for the period ${p}? Thank you.`,
     },
     ar: {
@@ -52,8 +52,8 @@
       loading: 'جارٍ تحميل اشتراكك',
       schedTitle: 'جدول استحقاقات اشتراكك', schedSub: 'محسوب من عقدك. يرسل لك فريق Kiwi فواتيره، ولنسخة منها راسل الدعم.',
       period: 'الفترة', due: 'المبلغ', state: 'الحالة', current: 'جارية', past: 'منتهية', next: 'الاستحقاق القادم', schedEmpty: 'لا توجد فترات لعرضها ما دام تاريخ بدء العقد ودورته غير مسجلين.',
-      more: (n) => `+${n} درهم/شهر زيادة`, less: (n) => `${n} درهم/شهر أقل`, gain: (n) => `${n} ميزة إضافية`, lose: 'ستفقد:', andMore: (n) => `و${n} أخرى`, samePrice: 'نفس السعر',
-      onAnnual: (p) => `بالاشتراك السنوي: ${p}/شهر`, monthlyOnly: (p) => `${p}/شهر، دون اشتراك سنوي`, moreBy: (n) => `أي ${n} زيادة`, lessBy: (n) => `أي ${n} أقل`, sameBy: 'بالسعر نفسه',
+      more: (n) => `+${n} درهم/شهر زيادة`, less: (n) => `${n} درهم/شهر أقل`, gain: (n) => (n === 1 ? 'ميزة إضافية واحدة' : n === 2 ? 'ميزتان إضافيتان' : n % 100 >= 3 && n % 100 <= 10 ? `${n} ميزات إضافية` : `${n} ميزة إضافية`), lose: 'ستفقد:', andMore: (n) => `و${n} أخرى`, samePrice: 'نفس السعر',
+      onAnnual: (p) => `بالاشتراك السنوي: ${p}/شهر`, monthlyOnly: (p) => `${p}/شهر، دون اشتراك سنوي`, moreBy: (m) => `أي بزيادة ${m}`, lessBy: (m) => `أي أقل بـ${m}`, sameBy: 'بالسعر نفسه',
       rowAsk: 'طلب الفاتورة', rowAskLabel: (p) => `طلب فاتورة الفترة ${p}`, rowAskText: (p) => `مرحبا، هل يمكنكم إرسال فاتورة Kiwi عن الفترة ${p}؟ شكرا.`,
     },
   };
@@ -217,7 +217,7 @@
        qu'Ultra n'a pas de formule annuelle. */
     const annual = c && c.cycle === 'annual' && pb != null;
     const base = !annual ? '' : (c.prices && c.prices[id] != null ? T.onAnnual(money(pb, lang, sample)) : T.monthlyOnly(money(pb, lang, sample)));
-    const by = diff == null ? '' : diff === 0 ? T.sameBy : diff > 0 ? T.moreBy(fmtNum(diff)) : T.lessBy(fmtNum(-diff));
+    const by = diff == null ? '' : diff === 0 ? T.sameBy : diff > 0 ? T.moreBy(money(diff, lang, sample)) : T.lessBy(money(-diff, lang, sample));
     const price = base && by ? base + (lang === 'ar' ? '، ' : ', ') + by : delta;
     if (b > a) {
       const gained = LADDER.slice(a + 1, b + 1).reduce((n, t) => n + ownFeats(C, t).length, 0);

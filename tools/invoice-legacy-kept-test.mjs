@@ -176,5 +176,6 @@ for (const lang of ['fr', 'en', 'ar']) {
   const t = dict(lang);
   ok(history.heldWhy(t, (x, o) => x.replace(/\{(\w+)\}/g, (_, k) => o[k]), { items: [{ description: 'A', price: 1 }], importSkip: 'rest' }) === t.whyRest1 && !/\{n\}/.test(t.whyRest1) && t.heldLeft1 && t.heldRowWhy && t.heldFixFirst && t.heldEmpty && t.heldMore1 && t.heldMore, `${lang}: one line left reads in the singular; the row reason, the save block and the « others » count exist`);
 }
+ok(history.heldItems({ items: [{ description: '', price: 'abc' }, { price: '' }, {}] }).length === 1 && history.heldBadLines({ items: [{ price: 'abc' }], importSkip: 'rest' })[0].f === 'price', 'a line with only an unreadable price is kept to be fixed, never dropped (an empty one is)');
 ok(dict('fr').whyRest1 === 'suite de la facture : 1 ligne à reprendre' && dict('fr').heldLeft1.startsWith('1 ligne de {ref} reste'), 'fr: « 1 ligne », never « 1 lignes »');
 console.log(`✓ invoice-legacy-kept · ${checks} checks`);

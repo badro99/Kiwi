@@ -104,11 +104,14 @@ await S.run('décocher, tout décocher, tout cocher : en-tête, manques et « Aj
   assert.equal(await txt(p, '[data-kt-opt-head]'), '0 service proposé');
   assert.equal(await p.$eval('[data-action="kt-plan-optimize-confirm"]', (b) => b.disabled + '|' + b.getAttribute('aria-disabled')), 'true|true');
   assert.equal(await p.$eval('[data-kt-opt-all="0"]', (b) => b.disabled), true, '« Tout décocher » rests once done');
+  assert.equal(await p.$eval('[data-kt-opt-ask]', (n) => !n.hidden && !!n.closest('.kiwi-modal-foot')), true, 'nothing ticked: the footer says why the button is grey');
+  assert.equal(await txt(p, '[data-kt-opt-ask]'), 'Rien de coché : cochez au moins une ligne pour l’ajouter.');
   assert.match(await txt(p, '[data-kt-opt-gaps]'), /3 manques de couverture/);
   await p.click('[data-kt-opt-all="1"]');
   assert.equal(await txt(p, '[data-kt-opt-head]'), '3 services proposés');
   assert.equal(await p.$eval('[data-action="kt-plan-optimize-confirm"]', (b) => b.disabled), false);
   assert.equal(await p.$$eval('[data-kt-opt-pick]:checked', (n) => n.length), 3);
+  assert.equal(await p.$eval('[data-kt-opt-ask]', (n) => n.hidden), true, 'ticked again: the reason goes');
   assert.deepEqual(errors, []);
 });
 

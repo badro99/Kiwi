@@ -43,6 +43,10 @@ const QUOTA_CODE = /^THROTTLED$/;
 const QUOTA_TEXT = /throttl|rate.?limit|too many requests|exceeded .*(cost|limit)/i;
 const MISSING_CODE = /^NOT_FOUND$/;
 const MISSING_TEXT = /not found|could not be found|does not exist|introuvable/i;
+/* Une panne de Shopify n'est pas un refus : ces codes restent « sans raison ». */
+const OUTAGE_CODE = /^(INTERNAL_SERVER_ERROR|SERVICE_UNAVAILABLE|TIMEOUT|BAD_GATEWAY|GATEWAY_TIMEOUT|MAX_COST_EXCEEDED_ERROR)$/;
+/* Ce que Shopify écrit quand il refuse une quantité (le texte seul reste après coup, dans last_error). */
+const REFUSED_TEXT = /not stocked at|isn'?t stocked|not tracked|invalid quantity|quantity (must|cannot|is invalid)|cannot be (set|adjusted|changed)|not allowed/i;
 
 /**
  * Le mot de CAUSES d'un échec. Entrée : une Error (status, codes), un objet
@@ -59,7 +63,7 @@ export function failureCause(input) {
   if (status === 401 || status === 403 || codes.some((c) => AUTH_CODE.test(c)) || AUTH_PREFIX.some((p) => msg.startsWith(p)) || AUTH_TEXT.test(msg)) return 'auth';
   if (status === 429 || codes.some((c) => QUOTA_CODE.test(c)) || msg === 'shopify-graphql-429' || QUOTA_TEXT.test(msg)) return 'quota';
   if (status === 404 || codes.some((c) => MISSING_CODE.test(c)) || msg === 'shopify-graphql-404' || MISSING_TEXT.test(msg)) return 'missing';
-  if (status === 400 || status === 422 || codes.some((c) => c.trim() !== '')) return 'refused';
+  if (status === 400 || status === 422 || codes.some((c) => c.trim() !== '' && !OUTAGE_CODE.test(c)) || REFUSED_TEXT.test(msg)) return 'refused';
   return 'other';
 }
 

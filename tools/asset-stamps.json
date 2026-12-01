@@ -4,8 +4,8 @@
     "sha": "4d8636957a5ac7bb"
   },
   "assets/account-plan.js": {
-    "v": "3",
-    "sha": "961680e41c954f89"
+    "v": "4",
+    "sha": "0027253f19d69a0c"
   },
   "assets/account.js": {
     "v": "40",
@@ -472,8 +472,8 @@
     "sha": "b3ca06557a5a22d4"
   },
   "assets/channel-activity.js": {
-    "v": "9",
-    "sha": "f1fea6418786b3d4"
+    "v": "10",
+    "sha": "c6f34430823b9c01"
   },
   "assets/channel-glovo.js": {
     "v": "1",
@@ -484,8 +484,8 @@
     "sha": "5d0ac3b27d347a62"
   },
   "assets/channel-link.js": {
-    "v": "202608272340",
-    "sha": "4ae26fad4b99e7c8"
+    "v": "202608272341",
+    "sha": "ff7ca2ff3938df46"
   },
   "assets/channel-sales.js": {
     "v": "11",
@@ -1096,16 +1096,16 @@
     "sha": "9888835da8b4e715"
   },
   "assets/invoicing.js": {
-    "v": "75",
-    "sha": "9f9e17066260afce"
+    "v": "76",
+    "sha": "db2400bbba3b7719"
   },
   "assets/invoicing/composer.js": {
     "v": "11",
     "sha": "91d1ae34ba6dd677"
   },
   "assets/invoicing/history.js": {
-    "v": "18",
-    "sha": "f213999ecd60b442"
+    "v": "19",
+    "sha": "773f2bd4ad56326a"
   },
   "assets/invoicing/print.js": {
     "v": "9",
@@ -1840,8 +1840,8 @@
     "sha": "d7a64e045e0a7a73"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "463",
-    "sha": "a94eb6d2a942e88c"
+    "v": "464",
+    "sha": "e6541c402286ff75"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -1880,8 +1880,8 @@
     "sha": "b26dcc02bc865757"
   },
   "assets/plan-catalog.js": {
-    "v": "2",
-    "sha": "06949eaf7b7509ad"
+    "v": "3",
+    "sha": "a46960caac9ec245"
   },
   "assets/planning-core.js": {
     "v": "15",
@@ -1904,8 +1904,8 @@
     "sha": "433e1941ec67538b"
   },
   "assets/planning/optimiser.js": {
-    "v": "14",
-    "sha": "38809b0cc111b5b6"
+    "v": "15",
+    "sha": "7f34addb5db767f5"
   },
   "assets/planning/pay-statement-archive.js": {
     "v": "6",
@@ -2840,8 +2840,8 @@
     "sha": "3cb977732d0c9fb3"
   },
   "assets/team-hours.js": {
-    "v": "54",
-    "sha": "91d127d1e7f863c0"
+    "v": "55",
+    "sha": "277c178dcb6b251c"
   },
   "assets/team.js": {
     "v": "370",
@@ -2860,8 +2860,8 @@
     "sha": "8d76057433b0d907"
   },
   "assets/team/job-labels.js": {
-    "v": "3",
-    "sha": "d5ffae257a20e36d"
+    "v": "4",
+    "sha": "372c8d9a7c4372fa"
   },
   "assets/team/member-state.js": {
     "v": "17",
@@ -2872,8 +2872,8 @@
     "sha": "5fa184b6eea75f72"
   },
   "assets/team/profile-ui.js": {
-    "v": "33",
-    "sha": "a1f10a599b33bb6e"
+    "v": "34",
+    "sha": "66a2acb0dc013539"
   },
   "assets/team/roster-list.js": {
     "v": "9",

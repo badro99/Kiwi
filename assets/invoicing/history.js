@@ -313,8 +313,8 @@ export function heldBlock({t, tpl, toast, root}) {
   toast(tpl(t.heldFixFirst, {n, f: input.matches('[data-l="qty"]') ? t.fieldQty : t.fieldPrice}));
   return true;
 }
-/** The lines a redo can carry: objects with a description or a price, in order. */
-export function heldItems(d) { return (Array.isArray(d?.items) ? d.items : []).filter((it) => it && typeof it === 'object' && (it.description || Number(it.price) > 0)); }
+/** The lines a redo can carry: objects with a description or a price, in order; a line holding only an unreadable price is kept too, to be fixed, never dropped. */
+export function heldItems(d) { return (Array.isArray(d?.items) ? d.items : []).filter((it) => it && typeof it === 'object' && (it.description || Number(it.price) > 0 || (it.price != null && String(it.price).trim() !== '' && !(finite(it.price) && Number(it.price) >= 0)))); }
 /** A redo was saved: the device copy goes, unless the redo carried only the
  *  first `taken` lines of a longer invoice. Then the rest stays on the device,
  *  held as « suite de la facture », for a second invoice. Returns the lines left. */

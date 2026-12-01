@@ -87,6 +87,7 @@ const CSS = `
 .shp-activity .shp-activity-names-more:hover { text-decoration: underline; }
 .shp-activity .shp-activity-act { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 1px solid var(--n-300, #D4D1C8); border-radius: 999px; background: var(--surface, #FFFDFA); color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .shp-activity .shp-activity-act:disabled { opacity: .5; cursor: progress; }
+.shp-activity .shp-activity-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .shp-activity-foot { padding: 0 14px 10px; }
 .shp-activity .shp-activity-more { min-height: 32px; padding: 4px 0; border: 0; background: transparent; color: var(--atlas); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 [dir="rtl"] .shp-activity .shp-activity-h { letter-spacing: 0; }
@@ -172,10 +173,22 @@ export function causeText(item, l = lang()) {
   return causeLines(item, l).join(' ');
 }
 
-/** The cause that decides the line's button: the first (most frequent) known one. */
+/** The cause that decides the line's first button: lost access wins whatever its
+ *  count (nothing else works until it is fixed), then the first known one. */
 export function mainCause(item) {
-  const list = Array.isArray(item && item.causes) ? item.causes : [];
-  return list.find((c) => Object.prototype.hasOwnProperty.call(STR.fr.cause, c)) || '';
+  const list = (Array.isArray(item && item.causes) ? item.causes : []).filter((c) => Object.prototype.hasOwnProperty.call(STR.fr.cause, c));
+  return list.includes('auth') ? 'auth' : list[0] || '';
+}
+
+/** Every way out a failed line needs, one per distinct action, in the order of
+ *  its sentences (lost access first): 'reauth', 'mapping', 'retry'. Each sentence
+ *  that names a button has that button on the row. */
+export function causeActions(item) {
+  const list = (Array.isArray(item && item.causes) ? item.causes : []).filter((c) => Object.prototype.hasOwnProperty.call(STR.fr.cause, c));
+  const order = list.includes('auth') ? ['auth'].concat(list.filter((c) => c !== 'auth')) : list;
+  const out = [];
+  for (const c of order) { const a = c === 'auth' ? 'reauth' : c === 'missing' ? 'mapping' : 'retry'; if (!out.includes(a)) out.push(a); }
+  return out;
 }
 
 /** One line of text and its tone for an activity item, in the screen's language.
@@ -320,15 +333,18 @@ export function paintActivity(slot, items, now = Date.now(), opts = {}) {
     }
     /* Une action peut dépendre de la ligne (un échec d'accès propose « Réautoriser »). */
     const pick = actions[x.kind + ':' + (x.state || '')];
-    const act = typeof pick === 'function' ? pick(x) : pick;
-    if (act && act.label && typeof act.run === 'function') {
+    const acts = [].concat(typeof pick === 'function' ? pick(x) : pick).filter((act) => act && act.label && typeof act.run === 'function');
+    /* Deux causes, deux sorties : chaque bouton qu'une phrase nomme est sur la ligne. */
+    const wrap = acts.length > 1 ? doc.createElement('span') : main;
+    if (acts.length > 1) { wrap.className = 'shp-activity-acts'; main.appendChild(wrap); }
+    for (const act of acts) {
       const b = doc.createElement('button'); b.type = 'button'; b.className = 'shp-activity-act'; b.textContent = act.label;
       b.setAttribute('data-shp-act', x.kind + ':' + x.state);
       b.addEventListener('click', () => {
         b.disabled = true;
         Promise.resolve().then(() => act.run()).catch(() => {}).then(() => { b.disabled = false; });
       });
-      main.appendChild(b);
+      wrap.appendChild(b);
     }
     const time = doc.createElement('time'); time.dateTime = new Date(Number(x.ts)).toISOString(); time.textContent = when(x.ts, l, now);
     time.title = fullTime(x.ts, l);

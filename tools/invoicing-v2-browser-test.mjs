@@ -365,6 +365,11 @@ try {
     check(await page.$$eval('[data-inv-compose] .inv-line-row', (r) => r[1].classList.contains('is-held-bad') && document.activeElement === r[1].querySelector('[data-l="unit"]')), 'la ligne à corriger est marquée et son prix a le focus');
     /* La raison est écrite sous la ligne (pas seulement dans un toast), et un enregistrement à 0,00 est arrêté. */
     check(await page.$$eval('[data-inv-compose] .inv-line-row', (r) => { const n = r[1].querySelector('.inv-held-why'), i = r[1].querySelector('[data-l="unit"]'); return !!n && /prix illisible \(« abc »\)/.test(n.textContent) && i.getAttribute('aria-describedby') === n.id && n.getBoundingClientRect().height > 0; }), 'la raison est écrite sous la ligne et reliée au champ');
+    /* Ajouter ou retirer une ligne redessine la liste : la marque, la raison et l'arrêt restent (Fable, round 4). */
+    await click(page, '[data-inv-act="add-line"]'); await sleep(150);
+    check(await page.$$eval('[data-inv-compose] .inv-line-row', (r) => r.length === 3 && r[1].classList.contains('is-held-bad') && !!r[1].querySelector('.inv-held-why') && r[1].querySelector('[data-l="unit"]').getAttribute('aria-invalid') === 'true'), '« Ajouter une ligne » garde la ligne à corriger marquée');
+    await page.$$eval('[data-inv-compose] .inv-line-row', (r) => r[2].querySelector('[data-inv-act="remove-line"]').click()); await sleep(150);
+    check(await page.$$eval('[data-inv-compose] .inv-line-row', (r) => r.length === 2 && r[1].classList.contains('is-held-bad') && !!r[1].querySelector('.inv-held-why')), 'retirer une autre ligne la garde marquée aussi');
     const docsBefore = fake.st.docs.length;
     await click(page, '[data-inv-act="save-draft"]'); await sleep(250);
     check(fake.st.docs.length === docsBefore && /Corrigez d’abord la ligne 2 : prix illisible/.test(await toastText(page)) && await page.$$eval('[data-inv-compose] [data-l="unit"]', (n) => document.activeElement === n[1]), 'enregistrer avec la ligne encore marquée est arrêté : rien ne part, le prix reprend le focus');

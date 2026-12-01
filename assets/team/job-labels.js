@@ -296,6 +296,14 @@
     const shop = (members || teamMembers()).map((m) => m && clean(m[kind])).find((v) => v && fold(v) === want);
     return shop || clean(title);
   }
+  /* « Autre… » laissé vide sur Département : rien ne s'enregistre en silence
+     (le service d'un membre existant se viderait). [champ, message] ou null.
+     La Fonction a déjà son erreur (obligatoire). */
+  const EMPTY_DEPT = { fr: 'Écrivez le nom du service, ou choisissez-en un dans la liste.', en: 'Type the department name, or pick one from the list.', ar: 'اكتب اسم القسم، أو اختر واحدًا من القائمة.' };
+  function emptyOther(data, lang) {
+    if (!data || data.department !== OTHER || clean(data.deptOther)) return null;
+    return ['deptOther', EMPTY_DEPT[lang] || EMPTY_DEPT.fr];
+  }
   /* Le formulaire lu à l'enregistrement : « Autre… » devient l'intitulé écrit,
      ou l'intitulé existant qui s'écrit pareil. */
   function resolve(data, members) {
@@ -373,5 +381,5 @@
     });
   }
 
-  return Object.freeze({ fromForm, member, lookup, fields, otherOption, otherFields, resolve, shopTitles, canonical, kiwiRow, KIWI_FN, KIWI_DEPT, OTHER });
+  return Object.freeze({ fromForm, member, lookup, fields, otherOption, otherFields, resolve, emptyOther, shopTitles, canonical, kiwiRow, KIWI_FN, KIWI_DEPT, OTHER });
 });

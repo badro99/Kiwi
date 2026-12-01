@@ -189,6 +189,9 @@ await S.run('« Autre… » · le propriétaire crée un poste avec ses deux nom
   await page.select('.kt-ed-modal [name="department"]', '__kt_other');
   await sleep(200);
   check(await page.$eval('.kt-ed-modal [data-kt-joblabels-other="department"]', (b) => !b.hidden) && await page.evaluate(() => document.activeElement && document.activeElement.name === 'deptOther'), 'Département a son « Autre… », curseur sur le nouveau service');
+  /* Vide, il ne s'enregistre pas en silence : l'erreur est sous son champ. */
+  await page.click('.kt-ed-modal [data-action="kt-submit-member"]'); await sleep(200);
+  check(await page.$eval('.kt-ed-modal [name="deptOther"]', (i) => { const e = document.querySelector('.kt-ed-modal [data-err-for="deptOther"]'); return i.getAttribute('aria-invalid') === 'true' && e && !e.hidden && /Écrivez le nom du service/.test(e.textContent) && document.activeElement === i; }), 'Département « Autre… » vide : erreur sous le champ, le curseur y revient, rien ne part');
   await page.type('.kt-ed-modal [name="deptOther"]', 'Terrasse couverte');
   await page.type('.kt-ed-modal [name="deptOtherAR"]', 'التراس المسقوف');
   check(await page.$eval('.kt-ed-modal [data-kt-role-prev]', (x) => x.textContent).then((v) => /Terrasse couverte/.test(v)), 'l\'aperçu suit le nouveau service');

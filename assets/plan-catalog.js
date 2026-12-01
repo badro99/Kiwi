@@ -10,7 +10,7 @@
       "tag": "ABONNEMENTS KIWI",
       "title": "Cinq formules. La vôtre évolue avec votre activité.",
       "desc": "De la caisse simple à l'entreprise sur mesure. Un abonnement, jamais une commission sur vos ventes.",
-      "badgeCurrent": "PLAN ACTUEL",
+      "badgeCurrent": "FORMULE ACTUELLE",
       "badgeReco": "RECOMMANDÉ POUR VOUS",
       "ctaCurrent": "Formule actuelle",
       "choose": "Choisir {name}",
@@ -90,7 +90,7 @@
           "name": "Ultimate",
           "price": "Sur devis",
           "unit": "",
-          "tagline": "Un périmètre sur mesure, pour un besoin qu’aucun palier ne couvre",
+          "tagline": "Un périmètre sur mesure, pour un besoin qu’aucune formule ne couvre",
           "feats": [
             "Périmètre défini avec vous",
             "Nombre d’appareils et de caissiers convenu ensemble",

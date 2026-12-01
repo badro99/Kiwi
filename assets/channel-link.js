@@ -640,9 +640,10 @@
     var openMapping = { label: s.refresh, run: function () { if (previewSlot.scrollIntoView) previewSlot.scrollIntoView({ block: 'nearest' }); mapButton.click(); return Promise.resolve(); } };
     var reconcileIssue = { label: s.reconcile, run: function () { var linked = Number(status.mapping.active || 0) + Number(status.mapping.drift || 0); return askReconcile(s, linked, Number(status.mapping.drift || 0)).then(function (yes) { if (yes) return shopApi('reconcile').then(reload); }); } };
     var reauthIssue = { label: s.reauthorize, run: function () { return authorizeShopify(connection.shop); } };
-    if (connection.status === 'active') import('./channel-activity.js?v=9').then(({ paintActivity, when, mainCause }) => {
-      /* Le bouton d'un envoi échoué suit sa cause : accès perdu → Réautoriser, article introuvable → correspondances, sinon Réessayer. */
-      var failedAct = function (x) { var c = mainCause(x); return c === 'auth' ? reauthIssue : c === 'missing' ? openMapping : retryIssue; };
+    if (connection.status === 'active') import('./channel-activity.js?v=10').then(({ paintActivity, when, causeActions }) => {
+      /* Les boutons d'un envoi échoué suivent ses causes : accès perdu → Réautoriser (toujours en premier), article introuvable → correspondances, sinon Réessayer. */
+      var byKind = { reauth: reauthIssue, mapping: openMapping, retry: retryIssue };
+      var failedAct = function (x) { var list = causeActions(x).map(function (k) { return byKind[k]; }); return list.length ? list : [retryIssue]; };
       paintActivity(activitySlot, status.activity || [], Date.now(), { shop: connection.shop, actions: { 'push:failed': failedAct, 'order:dead': retryIssue, 'push:drift': reconcileIssue } });
       if (syncLine && connection.lastSyncTs) syncLine.textContent = s.lastSync.charAt(0).toUpperCase() + s.lastSync.slice(1) + ' · ' + when(connection.lastSyncTs);
     }).catch(function () {});

@@ -141,13 +141,15 @@ await S.run('« Changer de formule » : l\'écart avec la formule actuelle', asy
   /* Annuel : chaque palier au prix annuel mensualisé, pas au tarif mensuel. */
   await page.evaluate((c) => { window.KiwiConfig = { loaded: true, plan: 'plus', contract: c }; }, { ...MONTHLY, cycle: 'annual', monthly: 249, yearly: 2988, negotiated: false, prices: YEARLY_LIST });
   const yr = await page.evaluate(() => { const C = window.KiwiPlanCatalog.fr, d = document.createElement('div'); d.innerHTML = window.KiwiAccountPlan.compare(C, 'plus', 'pro', String, 'fr'); const e = document.createElement('div'); e.innerHTML = window.KiwiAccountPlan.compare(C, 'plus', 'plus', String, 'fr'); return [d.textContent.replace(/\s+/g, ' '), e.textContent.replace(/\s+/g, ' ')]; });
-  check(yr[0].startsWith('En annuel : 349 MAD/mois, soit 100 de plus') && /payé à l’année, soit 2 988 MAD/.test(yr[1]), `annuel : la ligne dit la base (349 en annuel, pas 399 de la carte), et la formule actuelle dit le total de l'année (${JSON.stringify(yr)})`);
+  check(yr[0].startsWith('En annuel : 349 MAD/mois, soit 100 MAD de plus') && /payé à l’année, soit 2 988 MAD/.test(yr[1]), `annuel : la ligne dit la base (349 en annuel, pas 399 de la carte), et la formule actuelle dit le total de l'année (${JSON.stringify(yr)})`);
   const yu = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.KiwiAccountPlan.compare(window.KiwiPlanCatalog.fr, 'plus', 'ultra', String, 'fr'); return d.textContent.replace(/\s+/g, ' '); });
-  check(yu.startsWith('1 499 MAD/mois, sans formule annuelle, soit 1 250 de plus'), `annuel vers Ultra : Ultra n'a pas d'annuel, et c'est dit (${yu})`);
+  check(yu.startsWith('1 499 MAD/mois, sans formule annuelle, soit 1 250 MAD de plus'), `annuel vers Ultra : Ultra n'a pas d'annuel, et c'est dit (${yu})`);
   /* L'arabe groupe les milliers comme les cartes : « 1 219 », jamais « 1.219 ». */
   await page.evaluate((c) => { window.KiwiConfig = { loaded: true, plan: 'plus', contract: c }; }, MONTHLY);
   const ar = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.KiwiAccountPlan.compare(window.KiwiPlanCatalog.ar, 'plus', 'ultra', String, 'ar'); return d.textContent.replace(/\s+/g, ' '); });
   check(/\+1 219 درهم/.test(ar) && !/1\.219/.test(ar), `ar : « +1 219 درهم », pas « 1.219 » (${ar})`);
+  const gains = await page.evaluate(() => { const C = window.KiwiPlanCatalog.ar, f = (from, to) => { const d = document.createElement('div'); d.innerHTML = window.KiwiAccountPlan.compare(C, from, to, String, 'ar'); return d.textContent; }; return [f('basic', 'plus'), f('pro', 'ultra')]; });
+  check(gains.every((g) => /\d+ ميزات إضافية/.test(g) || /ميزتان|ميزة إضافية واحدة|\d{2,} ميزة إضافية/.test(g)) && !gains.some((g) => /\b([3-9]|10) ميزة إضافية/.test(g)), `ar : le compte de fonctions s'accorde (« 7 ميزات », pas « 7 ميزة ») (${gains.join(' | ')})`);
 });
 
 const OWNER = String(randomInt(1000, 10000));

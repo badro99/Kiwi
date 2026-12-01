@@ -1288,7 +1288,7 @@
     const mdl = window.__kiwiTeamModal; if (!mdl || !mdl.el) return;
     const st = mdl.el.__ktState; if (!st) return;
     const form = mdl.el.querySelector('[data-kt-form]'); if (!form) return;
-    const data = Object.fromEntries(new FormData(form).entries()); if (window.KiwiTeamJobLabels) window.KiwiTeamJobLabels.resolve(data, getMembers(st.venueType));
+    const data = Object.fromEntries(new FormData(form).entries()), blankDept = window.KiwiTeamJobLabels ? window.KiwiTeamJobLabels.emptyOther(data, trLang()) : null; if (window.KiwiTeamJobLabels) window.KiwiTeamJobLabels.resolve(data, getMembers(st.venueType));
     const root = mdl.el;
 
     /* Every problem is written under its own field, all at once, and the
@@ -1297,7 +1297,8 @@
     const { errs, code, prev, venueType, members } = core.accessRules.validate(data, st, getMembers(st.venueType), {
       T, isCode, credentialRules: KiwiStaffCredential, memberFullName, memberState,
     });
-    ['firstName', 'lastName', 'email', 'function', 'endDate', 'password'].forEach((n) => edError(root, n, ''));
+    ['firstName', 'lastName', 'email', 'function', 'endDate', 'password', 'deptOther'].forEach((n) => edError(root, n, ''));
+    if (blankDept) errs.push(blankDept);
     if (errs.length) {
       const seen = {};
       errs.forEach(([n, msg]) => { if (!seen[n]) { seen[n] = 1; edError(root, n, msg); } });
