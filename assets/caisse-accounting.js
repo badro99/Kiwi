@@ -1950,7 +1950,7 @@
       if (!line || !out) return;
       line.classList.remove('is-ok', 'is-off');
       const raw = inp ? inp.value : '';
-      if (raw === '' || raw == null) { out.textContent = '·'; return; }
+      if (raw === '' || raw == null) { out.textContent = (globalThis.window?.KiwiCaisseLang || { tr: (y) => y }).tr('À saisir'); return; }
       const counted = money(parseFloat(raw) || 0);
       const ecart = major(minor(counted) - minor(clotureExpected));
       const sign  = ecart > 0 ? '+ ' : (ecart < 0 ? '− ' : '');

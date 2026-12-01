@@ -60,7 +60,26 @@
 
   /* on(id, key, gestureId). Keys fire on the confirmed tap; the Adjust buzz
      already played on pointerdown, with the same gesture id. */
-  function bind(rootNode, on) {
+  function bind(rootNode, on, opts) {
+    /* opts.keys: a desk keyboard types on this keypad while it is on screen
+       (digits, '.' or ',', Backspace). Opt-in: a pay pane would take a
+       scanner's digits as money. The opening float ignored the keyboard
+       (audit of 1 December 2026). */
+    var doc = root.document;
+    if (opts && opts.keys && doc) doc.addEventListener('keydown', function (e) {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      var key = /^\d$/.test(e.key) ? e.key : (e.key === '.' || e.key === ',' || e.key === 'Decimal') ? 'dec' : e.key === 'Backspace' ? 'del' : null;
+      if (!key) return;
+      var tgt = e.composedPath ? e.composedPath()[0] : e.target;
+      if (tgt && ((tgt.matches && tgt.matches('input,textarea,select')) || tgt.isContentEditable)) return;
+      var pad = rootNode.querySelector('.k-kp'), b = pad && pad.getBoundingClientRect();
+      if (!b || !b.width || !b.height) return;
+      var el = pad.querySelector('[data-kp-key="' + key + '"]');
+      if (!el || el.getAttribute('aria-disabled') === 'true') return;
+      e.preventDefault();
+      var box = el.closest('[data-kp]');
+      on(box ? box.getAttribute('data-kp') : null, key, K.gid('kp'));
+    });
     rootNode.addEventListener('pointerdown', function (e) {
       var el = e.target.closest && e.target.closest('[data-kp-key]');
       if (!el || el.getAttribute('aria-disabled') === 'true') return;

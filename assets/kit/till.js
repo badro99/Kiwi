@@ -378,6 +378,8 @@
       '.ci{color:var(--k-ink-2)}.on .ci,.rw .ci,.ca{color:var(--k-accent-ink)}.on .cn,.cp{font-weight:600}.rw{background:var(--k-accent-tint)}' +
       '.cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.clw{display:flex;gap:8px}.ca{padding:0 12px}' +
+      /* Upright phone: the − and + were 32px dots under a thumb; 40px, same line height. */
+      '@media (max-width:767.98px) and (min-height:501px){.qb{width:40px;height:40px}.qb::after{inset:-2px}.qs{margin-block:-10px}}' +
       /* A phone on its side has ~390px of height for the whole sheet: the
          roomy header and stacked footer left one bill line visible. There the
          header tightens, split / discount sit in the pay button's row, and the
@@ -719,7 +721,7 @@
         self.__n[self.__sel] = res.text ? parseInt(res.text, 10) : 0;
         self.__any = true;
         self.render();
-      });
+      }, { keys: true });
       C.chip.bind(R, function (v, g, mode, el) {
         if (el && el.closest && el.closest('[data-reasons]')) { self.__reason = v; self.render(); return; }
         if (v === 'same') { self.__total = self.c().lastFloat; self.__amt = String(self.__total); self.__any = true; self.render(); }

@@ -221,6 +221,53 @@ await S.run('the audit of 1 December: room for dishes, a bill as tall as it hold
   assert.match(other, /virement ou portefeuille\. Quand le paiement est reçu/);
 });
 
+await S.run('the second round of 1 December: a desk keyboard types the float, the kitchen strip, the bill steppers', async (t) => {
+  const ctx = await browser.createBrowserContext();
+  t.defer(() => ctx.close());
+  const page = t.watch(await ctx.newPage());
+  await page.emulate({ viewport: IPHONE, userAgent: UA });
+  await page.goto(base + '/kiwi-caisse.html?skin=2027', { waitUntil: 'networkidle2' });
+  await page.waitForFunction(() => window.KiwiTillFrame && customElements.get('k-bill'));
+
+  t.step('the opening float takes a keyboard, not only taps');
+  await tapText(page, 'Ouvrir la caisse');
+  await page.keyboard.type('500', { delay: 40 });
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('0');
+  await wait(300);
+  const fig = await page.evaluate(() => { let s = ''; const walk = (n) => n.querySelectorAll('*').forEach((e) => { if (e.matches('[data-key-figure], .fig .k-display') && e.getBoundingClientRect().width) s = e.textContent; if (e.shadowRoot) walk(e.shadowRoot); }); walk(document); return s.replace(/\s/g, ''); });
+  assert.match(fig, /^500,00/, `typed 500 shows 500,00 (${fig})`);
+  await tapText(page, 'Ouvrir la caisse');
+  await wait(1200);
+  assert.equal(await page.evaluate(() => document.getElementById('ho-ecart-val').textContent), 'À saisir', 'the handover gap says what is missing, not a lone dot');
+
+  t.step('the kitchen: the station strip gets the row, history keeps its icon and count');
+  await tapText(page, '', '[data-id="kitchen"]');
+  const kds = await page.evaluate(() => { const bar = document.getElementById('kit-bar').getBoundingClientRect(), h = document.getElementById('kit-history-toggle'); return { bar: bar.width, hw: h.getBoundingClientRect().width, name: h.textContent.replace(/\d/g, '').trim() }; });
+  assert.ok(kds.bar > 260, `the stations have room (${Math.round(kds.bar)}px)`);
+  assert.ok(kds.hw < 100, `history is an icon and its count (${Math.round(kds.hw)}px)`);
+  assert.ok(/Historique/.test(kds.name), 'its word stays for screen readers');
+  await tapText(page, '', '[data-id="takeaway"]');
+
+  t.step('the bill’s − and + are 40px');
+  await tapText(page, 'Harira');
+  await tapText(page, 'Harira');
+  await tapText(page, 'Addition|MAD', '#rp-peek');
+  await wait(500);
+  const qb = await page.evaluate(() => [...document.querySelector('k-bill').shadowRoot.querySelectorAll('.qb')].map((b) => Math.round(b.getBoundingClientRect().width)));
+  assert.ok(qb.length && qb.every((w) => w >= 40), `steppers ${qb.join(', ')}`);
+
+  t.step('a dish comment opens at the top, above where the iOS keyboard rises');
+  if (!(await page.evaluate(() => /Commentaire du plat/.test(document.querySelector('k-bill').shadowRoot.textContent)))) {
+    await page.evaluate(() => { const sr = document.querySelector('k-bill').shadowRoot; (sr.querySelector('.ln .r') || sr.querySelector('.bd > *')).click(); });
+    await wait(400);
+  }
+  await tapText(page, 'Commentaire du plat');
+  await wait(400);
+  const cf = await page.evaluate(() => document.querySelector('.cf-sheet').getBoundingClientRect().bottom);
+  assert.ok(cf < 460, `Enregistrer above the keyboard line (sheet ends at ${Math.round(cf)})`);
+});
+
 await S.run('a phone held sideways: the till opens, the bill is a column', async (t) => {
   const page = await openTill(t, { width: 844, height: 390, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 

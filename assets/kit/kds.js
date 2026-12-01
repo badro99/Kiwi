@@ -244,6 +244,8 @@
       '.th{padding:12px;box-shadow:inset 0 -1px 0 var(--k-line-strong)}' +
       '.r1{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-height:70px}.r2{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-block-start:4px}' +
       '.r1{flex-wrap:wrap}.no{min-width:0}.tm,.dn{display:inline-flex;align-items:center;gap:6px;flex:none}.rd .r1{min-height:0}' +
+      /* A phone (the till's kitchen tab): the 70px row left a band of air under the number. */
+      '@media (max-width:767.98px){.r1{min-height:0}}' +
       '.src{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px;border-radius:999px;background-color:var(--k-surface-3);font-weight:var(--k-fw-callout-strong)}' +
       '.swp{display:inline-flex}' +
       '.warning .th{background-color:var(--k-warning-solid);color:var(--k-on-warning)}.warning .src,.late .src{background-color:transparent;box-shadow:inset 0 0 0 2px currentColor}' +

@@ -236,8 +236,8 @@
     "sha": "468f83916655c7d7"
   },
   "assets/caisse-accounting.js": {
-    "v": "59",
-    "sha": "7d18f16473a72b53"
+    "v": "60",
+    "sha": "5cf363d47b9d8e1e"
   },
   "assets/caisse-app.js": {
     "v": "66",
@@ -316,8 +316,8 @@
     "sha": "2b16f407897e2e9e"
   },
   "assets/caisse-phone.css": {
-    "v": "7",
-    "sha": "7f1f41b01f9594a2"
+    "v": "10",
+    "sha": "ce9f045794f74376"
   },
   "assets/caisse-phone.js": {
     "v": "4",
@@ -388,8 +388,8 @@
     "sha": "4b4eb898d4ed76f1"
   },
   "assets/caisse/handover.js": {
-    "v": "7",
-    "sha": "3e2c47482cefc62f"
+    "v": "8",
+    "sha": "cf28a7aaad97940a"
   },
   "assets/caisse/held-sales.js": {
     "v": "8",
@@ -1144,8 +1144,8 @@
     "sha": "fa40e74fbdd7dcf6"
   },
   "assets/kit/controls/keypad.js": {
-    "v": "6",
-    "sha": "5a32fe1b0ab832b2"
+    "v": "7",
+    "sha": "07d7feec8fdca435"
   },
   "assets/kit/controls/stepper.js": {
     "v": "1",
@@ -1184,8 +1184,8 @@
     "sha": "ea6043cb8cb287db"
   },
   "assets/kit/kds.js": {
-    "v": "12",
-    "sha": "7b44241a89e8cdfe"
+    "v": "13",
+    "sha": "354696a965c23e68"
   },
   "assets/kit/kit.css": {
     "v": "71",
@@ -1336,8 +1336,8 @@
     "sha": "3338c6a559c9d86c"
   },
   "assets/kit/till.js": {
-    "v": "57",
-    "sha": "10af4ef5b2a7ba7a"
+    "v": "58",
+    "sha": "e630afda61539db2"
   },
   "assets/kit/tokens-2027.css": {
     "v": "2",

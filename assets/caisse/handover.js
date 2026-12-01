@@ -162,7 +162,7 @@
       if (!box || !out) return;
       box.classList.remove('is-ok', 'is-off');
       const raw = inp ? inp.value : '';
-      if (raw === '' || raw == null) { out.textContent = '·'; return; }
+      if (raw === '' || raw == null) { out.textContent = (globalThis.window?.KiwiCaisseLang || { tr: (y) => y }).tr('À saisir'); return; }
       /* Le comptage physique se fait à la pièce : il y a des 5 et des 10
          centimes dans le tiroir. Arrondir au dirham fabriquait jusqu'à 0,50 MAD
          d'écart sur un tiroir pourtant juste · et le caissier repartait chercher
