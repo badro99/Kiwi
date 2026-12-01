@@ -367,6 +367,17 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
     render();
   };
 
+  /* Saisie rapide · une semaine entière pour une personne, dans une seule feuille (lundi à dimanche de
+     la date choisie, heures déjà saisies reprises). Pavé numérique au toucher ; vide = 0. */
+  const qeWeek = (iso) => { const d = fromISO(iso || toISO(new Date())); return Array.from({ length: 7 }, (_, i) => toISO(addDays(d, i - (d.getDay() + 6) % 7))); };
+  function qePaint(qe) {
+    const hours = getHours(teamKey(window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' }));
+    const mid = qe.el.querySelector('[data-kt-qe-member]')?.value, mine = hours[mid] || {};
+    const fmt = new Intl.DateTimeFormat(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
+    qe.el.querySelector('[data-kt-qe-week]').innerHTML = qeWeek(qe.el.querySelector('[data-kt-qe-date]')?.value).map((d) => `<label class="kt-qe-day"><span class="l">${esc(fmt.format(fromISO(d)))}</span><input type="number" inputmode="decimal" min="0" max="24" step="0.25" data-kt-qe-day="${esc(d)}" value="${Number(mine[d]) > 0 ? esc(String(mine[d])) : ''}" placeholder="0" /></label>`).join('');
+    qeTotal(qe);
+  }
+  function qeTotal(qe) { const sum = [...qe.el.querySelectorAll('[data-kt-qe-day]')].reduce((t, i) => t + Math.min(24, Math.max(0, parseFloat(i.value) || 0)), 0); qe.el.querySelector('[data-kt-qe-total]').textContent = fmtHours(sum); }
   handlers['kt-quick-entry'] = () => {
     const T = t();
     const venue = window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' };
@@ -376,18 +387,18 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
     const today = toISO(new Date());
     const qe = modal({
       title: T.qeTitle,
-      width: 460,
+      width: 520,
       body: `
-        <style>${MODAL_CSS}</style>
+        <style>${MODAL_CSS}.kt-qe-week{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-top:4px}.kt-qe-day .l::first-letter{text-transform:uppercase}@media (max-width:520px){.kt-qe-form .kt-qe-week{grid-template-columns:1fr;gap:6px}.kt-qe-form .kt-qe-day{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0}.kt-qe-form .kt-qe-day .l{margin:0;font-size:13px}.kt-qe-form .kt-qe-day input{width:104px;flex:none}}.kt-qe-sum{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;padding-top:12px;border-top:1px solid var(--n-200,rgba(10,15,13,.1));font-weight:600}.kt-qe-sum b{font-family:var(--mono);font-variant-numeric:tabular-nums}</style>
         <div class="kt-qe-form">
-          <label><span class="l">${esc(T.qeMember)}</span>
-            <select name="member" data-kt-qe-member>${members.map(m => `<option value="${esc(m.id)}">${esc(memberFullName(m))} · ${esc(jobName(m.function))}</option>`).join('')}</select>
-          </label>
           <div class="kt-fgrid-2">
+            <label><span class="l">${esc(T.qeMember)}</span>
+              <select name="member" data-kt-qe-member>${members.map(m => `<option value="${esc(m.id)}">${esc(memberFullName(m))} · ${esc(jobName(m.function))}</option>`).join('')}</select>
+            </label>
             <label><span class="l">${esc(T.qeDate)}</span><input type="date" data-kt-qe-date value="${esc(today)}" /></label>
-            <label><span class="l">${esc(T.qeHours)}</span><input type="number" data-kt-qe-hours min="0" max="24" step="0.25" value="8" /></label>
           </div>
-          <label><span class="l">${esc(T.qeNote)}</span><input type="text" data-kt-qe-note placeholder="·" /></label>
+          <div class="kt-qe-week" data-kt-qe-week></div>
+          <div class="kt-qe-sum"><span>${esc(T.qeHours)}</span><b data-kt-qe-total></b></div>
         </div>
       `,
       foot: `
@@ -396,6 +407,9 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
       `,
     });
     qe.el.addEventListener('click', (e) => { if (e.target.closest('[data-dismiss]')) qe.close(); });
+    qe.el.addEventListener('change', (e) => { if (e.target.closest('[data-kt-qe-member],[data-kt-qe-date]')) qePaint(qe); });
+    qe.el.addEventListener('input', (e) => { if (e.target.closest('[data-kt-qe-day]')) qeTotal(qe); });
+    qePaint(qe);
     window.__kiwiTeamQuickEntry = qe;
   };
 
@@ -405,17 +419,19 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
     const venue = window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' };
     const vt = teamKey(venue);
     const mid = qe.el.querySelector('[data-kt-qe-member]')?.value;
-    const date = qe.el.querySelector('[data-kt-qe-date]')?.value;
-    const hVal = parseFloat(qe.el.querySelector('[data-kt-qe-hours]')?.value) || 0;
-    if (!mid || !date) { Kiwi.toast('·', { type: 'pend' }); return; }
+    const days = [...qe.el.querySelectorAll('[data-kt-qe-day]')];
+    if (!mid || !days.length) { Kiwi.toast('·', { type: 'pend' }); return; }
     const hours = memberState.current().hoursByVenue[vt] || (memberState.current().hoursByVenue[vt] = {});
     if (!hours[mid]) hours[mid] = {};
-    hours[mid][date] = hVal;
+    let sum = 0;
+    days.forEach((i) => { const h = Math.min(24, Math.max(0, parseFloat(i.value) || 0)); hours[mid][i.dataset.ktQeDay] = h; sum += h; });
     const m = getMembers(vt).find(x => x.id === mid);
     qe.close();
     window.__kiwiTeamQuickEntry = null;
+    saveCustomTeams();
     if (live.pageActive) render();
-    Kiwi.toast(T.tHourSaved(memberFullName(m || {}), hVal, date), { type: 'success' });
+    const fmt = new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short' });
+    Kiwi.toast(T.tHourSaved(memberFullName(m || {}), (Math.round(sum * 100) / 100).toLocaleString(dateLocale()), fmt.format(fromISO(days[0].dataset.ktQeDay)) + ' → ' + fmt.format(fromISO(days[6].dataset.ktQeDay))), { type: 'success' });
   };
 
   /* The payroll export speaks the dashboard language (headings, the contract
