@@ -12,13 +12,16 @@ async function requestId(accountId) {
   return 'deletion-' + Array.from(new Uint8Array(hash), (v) => v.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
 async function existing(env, id) {
-  return env.DB.prepare("SELECT reference,status,created_ts,diagnostics FROM support_tickets WHERE id = ? AND category = 'account-deletion'").bind(id).first();
+  return env.DB.prepare("SELECT reference,status,created_ts,closed_ts,diagnostics FROM support_tickets WHERE id = ? AND category = 'account-deletion'").bind(id).first();
 }
 const facts = (row) => { try { return JSON.parse(row.diagnostics || '{}') || {}; } catch (_) { return {}; } };
-/* state, for the owner: open (cancellable), cancelled (by the owner, the account stays), done (operator closed it). */
+/* state, for the owner: open (cancellable), cancelled (by the owner, the account stays), done (operator closed it).
+   Cancelled only while the close IS the owner's cancel (closed_ts === cancelled_ts): an operator who
+   reopens and closes the ticket again moves closed_ts, and the request reads as processed. */
 function publicRequest(row) {
   if (!row) return null;
-  const cancelledAt = row.status === 'closed' && facts(row).cancelled_ts ? facts(row).cancelled_ts : null;
+  const c = Number(facts(row).cancelled_ts) || 0;
+  const cancelledAt = row.status === 'closed' && c && Number(row.closed_ts) === c ? c : null;
   const state = cancelledAt ? 'cancelled' : row.status === 'resolved' || row.status === 'closed' ? 'done' : 'open';
   return { reference: row.reference, status: row.status, state, createdAt: row.created_ts, deadline: row.created_ts + 30 * 86400000, cancelledAt };
 }

@@ -44,6 +44,10 @@ export async function onRequestPost({ request, env }) {
     .bind(id, ticket.id, 'client', channel, 'client', body, 'received', now,
       id, messageId, ticket.id, channel, body, now - REPLAY_WINDOW_MS).run();
   if (!Number(written && written.meta && written.meta.changes)) return json({ ok: true, duplicate: true });
-  await env.DB.prepare(`UPDATE support_tickets SET status='open',closed_ts=NULL,updated_ts=? WHERE id=?`).bind(now, ticket.id).run();
+  /* A client reply reopens the ticket, except an account deletion the owner cancelled: a
+     "merci" must not put the deletion back in the queue. The message is kept for the team. */
+  await env.DB.prepare(`UPDATE support_tickets SET status='open',closed_ts=NULL,updated_ts=? WHERE id=?
+    AND NOT (category='account-deletion' AND status='closed' AND closed_ts IS NOT NULL
+      AND json_extract(diagnostics,'$.cancelled_ts')=closed_ts)`).bind(now, ticket.id).run();
   return json({ ok: true });
 }
