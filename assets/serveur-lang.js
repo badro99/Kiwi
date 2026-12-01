@@ -355,7 +355,7 @@
       ,"Sélectionnez une table d'abord pour ajouter des articles. Vous pouvez parcourir le menu pour information.":"Select a table first to add items. You can still browse the menu."
       ,"Sous-total":"Subtotal"
       ,"Service (compris)":"Service (included)"
-      ,"Total":"Total"
+      ,"Total":"Total","Total:":"Total:","Table":"Table"
       ,"Ajouter encore":"Add more"
       ,"Imprimer":"Print"
       ,"inclus":"included"
@@ -684,7 +684,7 @@
       ,"Sélectionnez une table d'abord pour ajouter des articles. Vous pouvez parcourir le menu pour information.":"اختر طاولة أولاً لإضافة أصناف. يمكنك تصفح القائمة للاطلاع."
       ,"Sous-total":"المجموع الفرعي"
       ,"Service (compris)":"الخدمة (مشمولة)"
-      ,"Total":"المجموع"
+      ,"Total":"المجموع","Total:":"المجموع:","Table":"الطاولة"
       ,"Ajouter encore":"إضافة المزيد"
       ,"Imprimer":"طباعة"
       ,"inclus":"مشمول"
@@ -781,8 +781,8 @@
     [/^Clients installé · menus à apporter$/, "Guests seated · bring the menus", "الزبائن جالسون · أحضر القوائم"],
     [/^(.+?) installé · (\d+) pers\. · menus à apporter$/, "$1 seated · $2 people · bring the menus", "$1 جالس · $2 أشخاص · أحضر القوائم"],
     [/^(.+?) installé · menus à apporter$/, "$1 seated · bring the menus", "$1 جالس · أحضر القوائم"],
-    [/^(.+?) · 1 couvert$/, "$1 · 1 guest", "$1 · ضيف واحد"],
-    [/^(.+?) · (\d+) couverts?$/, "$1 · $2 guests", "$1 · $2 ضيوف"],
+    [/^(.+?) · 1 couvert$/, "$1 · 1 guest", "\u2068$1\u2069 · ضيف واحد"],
+    [/^(.+?) · (\d+) couverts?$/, "$1 · $2 guests", "\u2068$1\u2069 · $2 ضيوف"],
     [/^En service · (\d+)h (\d{2})$/, 'On shift · $1h $2', 'في الوردية · $1:$2'],
     [/^(\d+) MAD · \+(\d+) MAD d'options · personnalisez avant d'ajouter à la commande$/, "$1 MAD · +$2 MAD of options · customise before adding to the order", "$1 MAD · +$2 MAD خيارات · خصّص الصنف قبل إضافته إلى الطلب"],
     [/^(\d+) MAD · personnalisez avant d'ajouter à la commande$/, "$1 MAD · customise before adding to the order", "$1 MAD · خصّص الصنف قبل إضافته إلى الطلب"],

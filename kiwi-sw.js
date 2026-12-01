@@ -159,9 +159,9 @@ var SHELL = [
   '/assets/invoicing/history.js?v=19',
   '/assets/invoicing/composer.js?v=11',
   '/assets/invoicing/transport.js?v=16',
-  '/assets/booking-view.js?v=11',
+  '/assets/booking-view.js?v=12',
   '/assets/booking-manage.js?v=15',
-  '/assets/booking-submission.js?v=24',
+  '/assets/booking-submission.js?v=25',
   '/assets/booking-hotel.js?v=5',
   '/assets/booking-service.js?v=5',
   '/assets/onboarding-data.js?v=17',
@@ -218,10 +218,10 @@ var SHELL = [
      dans la coquille · en silence, puisque install() avale l'échec. Et c'est
      bien /kiwi-serveur que l'application ouvre partout ailleurs. */
   '/kiwi-serveur',
-  '/assets/serveur-shell.css?v=14',
+  '/assets/serveur-shell.css?v=16',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
   '/assets/serveur/payment-support.js?v=13',
-  '/assets/serveur/service.js?v=63',
+  '/assets/serveur/service.js?v=64',
   '/assets/serveur-app.js?v=42',
   /* L'écran cuisine. Dans la coquille hors-ligne parce qu'une cuisine est
      l'endroit du commerce où le wifi est le plus mauvais · mur porteur, four,
@@ -233,10 +233,10 @@ var SHELL = [
      ligne recevait le tableau de bord du patron. Elle est légère (une page,
      un script, deux feuilles) et n'a pas de session à protéger. */
   '/booking.html',
-  '/assets/booking.js?v=77',
+  '/assets/booking.js?v=78',
   '/assets/booking-recover.js?v=7',
   '/assets/icons/material/event_busy.svg',
-  '/assets/booking.css?v=26',
+  '/assets/booking.css?v=27',
   '/assets/phone.js?v=1',
   '/assets/err-reporter.js?v=2',
   '/assets/kiwi-env.js?v=13',
@@ -482,7 +482,7 @@ var SHELL = [
   '/assets/device-access.js?v=1',
   '/assets/operator-access.js?v=2',
   '/assets/auth-guard.js?v=2',
-  '/assets/serveur-lang.js?v=21',
+  '/assets/serveur-lang.js?v=22',
   '/assets/idle-lock.js?v=2',
   '/assets/caisse-hardware.js?v=16',
   '/assets/live-socket.js?v=5',

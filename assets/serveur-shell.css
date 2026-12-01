@@ -4213,6 +4213,10 @@ html[lang="ar"] { --sans: "IBM Plex Sans Arabic", "Inter Tight", "Cairo", sans-s
     /* A table's second line never wraps under its amount: it ends in an
        ellipsis (the 360 list beside an open table was the tight case). */
     html[data-skin-2027="team"] .tc-line2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* « 30 MAD » passait sur deux lignes dans une carte du menu à 360 px dès qu'un article était au panier (audit 13). */
+    .menu-item-price { white-space: nowrap; }
+    /* En arabe « 530 MAD » se lisait « MAD 530 » au paiement (audit 13) : le montant est un îlot latin. */
+    html[dir="rtl"] :is(#pc-total, .modal-amount, .cash-rendu .val, .cash-success-rendu, .cash-preset) { direction: ltr; unicode-bidi: isolate; }
 
     /* The cash field is a number, not a spinner. */
     html[data-skin-2027="team"] .cash-input { -moz-appearance: textfield; appearance: textfield; }

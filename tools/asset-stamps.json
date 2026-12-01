@@ -156,20 +156,20 @@
     "sha": "b734ce5e923a8cad"
   },
   "assets/booking-submission.js": {
-    "v": "24",
+    "v": "25",
     "sha": "58dfae0592b25e53"
   },
   "assets/booking-view.js": {
-    "v": "11",
+    "v": "12",
     "sha": "5af5124b501d81d3"
   },
   "assets/booking.css": {
-    "v": "26",
-    "sha": "8bebf036dafc1e7d"
+    "v": "27",
+    "sha": "15c4bac330950f1a"
   },
   "assets/booking.js": {
-    "v": "77",
-    "sha": "35a0d8ddd0bbc928"
+    "v": "78",
+    "sha": "944dd16b71d29038"
   },
   "assets/boutique-catalog-till.js": {
     "v": "3",
@@ -1116,8 +1116,8 @@
     "sha": "45e58f2003965abb"
   },
   "assets/kds-reminder.js": {
-    "v": "2",
-    "sha": "aa71920bf9a6c735"
+    "v": "3",
+    "sha": "ffa53b971a2d0346"
   },
   "assets/kit/access-reset.js": {
     "v": "1",
@@ -1660,8 +1660,8 @@
     "sha": "60b267fc3046f355"
   },
   "assets/orderpro-page.css": {
-    "v": "9",
-    "sha": "471a19e54fd02c7f"
+    "v": "11",
+    "sha": "5b81cc6579277108"
   },
   "assets/orderpro-page.js": {
     "v": "48",
@@ -2700,12 +2700,12 @@
     "sha": "557630f38b3e26c5"
   },
   "assets/serveur-lang.js": {
-    "v": "21",
-    "sha": "0ae2583d33c07596"
+    "v": "22",
+    "sha": "70b8258fc109d764"
   },
   "assets/serveur-shell.css": {
-    "v": "14",
-    "sha": "c575f5373488321c"
+    "v": "16",
+    "sha": "715d9bff99ff4ffb"
   },
   "assets/serveur/payment-support.js": {
     "v": "13",
@@ -2716,7 +2716,7 @@
     "sha": "5911048d786d702a"
   },
   "assets/serveur/service.js": {
-    "v": "63",
+    "v": "64",
     "sha": "c4a9e3912aaf1338"
   },
   "assets/service-requests.js": {

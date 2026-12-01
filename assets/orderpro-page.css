@@ -1153,7 +1153,7 @@ em, i, cite, dfn, var { font-style: normal; }
     .back-affordance {
       position: absolute;
       top: calc(var(--safe-top) + 12px);
-      left: 18px;
+      inset-inline-start: 18px;
       width: 44px; height: 44px;
       border-radius: 999px;
       background: rgba(255,255,255,0.7);
@@ -3106,3 +3106,14 @@ em, i, cite, dfn, var { font-style: normal; }
 @media (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea:not([hidden]), select:not([hidden]) { font-size: 16px; }
 }
+
+/* Audit 13 · écran du numéro de table. En arabe le sélecteur de langue passe à
+   gauche et couvrait la flèche retour (le doigt tombait sur « FR ») ; en
+   français et anglais la flèche couvrait le nom de l'établissement. La flèche
+   suit le début de ligne et le nom descend sous la rangée des boutons. */
+.screen-table .table-top { margin-top: 64px; }
+/* Le pavé se lit 1 2 3 dans toutes les langues, comme un téléphone. */
+.numpad, .table-num-display { direction: ltr; } /* « 1 » puis « 2 » s'affichait « 21 » */
+/* JetBrains Mono n'a pas de lettres arabes : « درهم » s'affichait en lettres
+   détachées dans les 23 montants. Les lettres arabes prennent la police arabe. */
+[dir="rtl"] { --mono: "JetBrains Mono", "IBM Plex Sans Arabic", ui-monospace, monospace; }
