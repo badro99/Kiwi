@@ -1078,7 +1078,7 @@
             source: 'hotel-checkin',
           });
           st.clientId = client?.id || '';
-          if (client?.id) window.KiwiClients.recordPurchase(client.id, { amount: 0, visit: 1 });
+          st.stayCounted = 'checkout'; // Hospitality+ : le séjour (une visite, ce qui a été réglé) est compté au départ, une seule fois
         }
       } catch (_) {}
       /* L'acompte de réservation entre dans les livres ici : le check-out ne
@@ -1521,7 +1521,7 @@
       closeVeil('#ht-checkout-veil');
 
       /* clôture du séjour */
-      const closed = st;
+      const closed = st; try { if (closed.clientId && closed.stayCounted === 'checkout' && window.KiwiClients?.recordPurchase) window.KiwiClients.recordPurchase(closed.clientId, { amount: closed.payments.filter((p) => p.method !== 'offert').reduce((s, p) => s + Math.round((+p.amount || 0) * 100), 0) / 100, saleRef: `stay:${n}:${+closed.inAt || 0}`, method: method || '', createdAt: Date.now() }); } catch (_) {} // fiche Hospitality+ : visites et dépense réelles du client
       delete STAYS[n];
       const arr = arrivalForRoom(n);
       setRoom(n, 'menage', arr ? `Ménage en cours, ${arr.guest} arrive ${arr.t}` : 'Remise après départ');

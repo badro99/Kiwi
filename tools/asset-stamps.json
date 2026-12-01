@@ -2208,8 +2208,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "652",
-    "sha": "0046a409df074048"
+    "v": "653",
+    "sha": "c47807fae2ab0928"
   },
   "assets/pos-epicerie.css": {
     "v": "53",
@@ -2256,12 +2256,12 @@
     "sha": "ee71c79f081df6b8"
   },
   "assets/pos-hotel.css": {
-    "v": "42",
+    "v": "43",
     "sha": "0eeefbca3b244452"
   },
   "assets/pos-hotel.js": {
-    "v": "42",
-    "sha": "8a4652c632bb0911"
+    "v": "43",
+    "sha": "00ddfe2442b423f0"
   },
   "assets/pos-hotel/stays-board.js": {
     "v": "5",
