@@ -42,7 +42,7 @@ const page = (lang, role, need = 1) => `<!doctype html><html lang="${lang}" dir=
   import { createOptimiser } from '/assets/planning/optimiser.js';
   const handlers = {};
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
-  createOptimiser({ esc, handlers, memberFullName: (m) => m.name, payrollAccess: () => '${role === 'manager' ? 'planning' : 'full'}',
+  createOptimiser({ esc, handlers, jobName: (v) => (${JSON.stringify({ ar: { Salle: 'القاعة' } })}['${lang}'] || {})[v] || v, memberFullName: (m) => m.name, payrollAccess: () => '${role === 'manager' ? 'planning' : 'full'}',
     modal: ({ title, body, foot }) => { const el = document.createElement('div'); el.className = 'kiwi-modal'; el.innerHTML = '<h2>' + title + '</h2><div class="kiwi-modal-body">' + body + '</div><div class="kiwi-modal-foot">' + foot + '</div>'; document.body.appendChild(el); return { el, close() { el.remove(); } }; },
     planningContext: () => ({ root: window.__kiwiTeamV2, venue: {}, key: 'k', members: window.MEMBERS, period: { days: ${JSON.stringify(DAYS)} }, planning: window.PLANNING, shifts: window.__kiwiTeamV2.shiftsByVenue.k }),
     planningCopy: () => ({}), planningHolidaysByDay: () => ({}), planningHoursKey: () => 'k',
@@ -186,6 +186,7 @@ await S.run('un service déjà posé ce jour-là : la ligne le dit, « Ajouter �
   await p.click('[data-action="kt-plan-optimize-confirm"]');
   assert.ok(await p.$('.kiwi-modal'), 'first press: nothing is written, the sheet stays');
   assert.equal(await txt(p, '[data-action="kt-plan-optimize-confirm"]'), 'Ajouter quand même');
+  assert.ok(await p.$eval('[data-kt-opt-ask]', (n) => !!n.closest('.kiwi-modal-foot')), 'the reason sits in the footer, beside « Ajouter quand même »');
   assert.match(await txt(p, '[data-kt-opt-ask]'), /^1 ligne à vérifier \(congé, jour fermé, service remplacé…\)\. Appuyez encore pour ajouter quand même\.$/);
   assert.deepEqual(await p.evaluate(() => window.__kiwiTeamV2.shiftsByVenue.k.m1['2026-12-08']), { start: '10:00', end: '12:00' }, 'the existing shift is still there');
   await setField(p, d2, 'end', '17:30');
@@ -216,8 +217,32 @@ await S.run('la même personne deux fois le même jour bloque « Ajouter »', as
   assert.equal(await txt(p, `[data-kt-opt-row="${a[0]}"] [data-kt-opt-warn]`), 'deux fois ce jour-là');
   assert.equal(await txt(p, `[data-kt-opt-row="${b[0]}"] [data-kt-opt-warn]`), 'deux fois ce jour-là');
   assert.equal(await p.$eval('[data-action="kt-plan-optimize-confirm"]', (x) => x.disabled), true, 'blocked until one line changes');
+  assert.equal(await p.$eval('[data-kt-opt-ask]', (n) => !n.hidden && !!n.closest('.kiwi-modal-foot')), true, 'the reason the button is grey shows beside it');
+  assert.equal(await txt(p, '[data-kt-opt-ask]'), 'La même personne figure deux fois le même jour : changez ou décochez une des lignes signalées.');
   await p.click(`[data-kt-opt-row="${b[0]}"] [data-kt-opt-pick]`);
   assert.equal(await p.$eval('[data-action="kt-plan-optimize-confirm"]', (x) => x.disabled), false, 'unticking one of them unblocks');
+  assert.equal(await p.$eval('[data-kt-opt-ask]', (n) => n.hidden), true, 'and the reason goes away');
+  assert.deepEqual(errors, []);
+});
+
+await S.run('téléphone · la raison du second appui est à l\'écran, à côté du bouton', async (t) => {
+  const { p, errors } = await open(t, '/fr-owner', { width: 390, height: 700 });
+  const d2 = await rowOf(p, '2026-12-08');
+  await setField(p, d2, 'who', 'm3');
+  await p.click('[data-action="kt-plan-optimize-confirm"]');
+  await p.$eval('[data-action="kt-plan-optimize-confirm"]', (b) => b.scrollIntoView({ block: 'end' }));
+  const box = await p.$eval('[data-kt-opt-ask]', (n) => { const r = n.getBoundingClientRect(), b = document.querySelector('[data-action="kt-plan-optimize-confirm"]').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight, gap: b.top - r.bottom, w: r.width }; });
+  assert.ok(box.top >= 0 && box.bottom <= box.vh && box.gap >= 0 && box.gap < 40 && box.w > 200, 'wherever the button is on screen, the reason is on screen just above it: ' + JSON.stringify(box));
+  assert.deepEqual(errors, []);
+});
+
+await S.run('arabe · un manque restant nomme le service en arabe', async (t) => {
+  const { p, errors } = await open(t, '/ar-owner-two');
+  const first = await p.$eval('[data-kt-opt-row]', (r) => r.getAttribute('data-kt-opt-row'));
+  await p.click(`[data-kt-opt-row="${first}"] [data-kt-opt-pick]`);
+  const gaps = await txt(p, '[data-kt-opt-gaps]');
+  assert.match(gaps, /القاعة · 1\/2/, 'the department reads in Arabic: ' + gaps);
+  assert.doesNotMatch(gaps, /Salle/);
   assert.deepEqual(errors, []);
 });
 
