@@ -390,7 +390,7 @@ export async function onRequestGet(context) {
       cutoffIsDefault: businessCutoff === null,
       zoneIsDefault: !timezone,
     },
-    subscription: { state: subscription, active: subscription === 'active' || subscription === 'trial', ...(trial ? { trial } : {}) } });
+    subscription: { state: subscription, active: subscription === 'active' || subscription === 'trial', ...(trial && merchant && ((sessionMerchant && merchant === sessionMerchant) || ownsRequested || operator) ? { trial } : {}) } });
 }
 
 // POST /api/config — a merchant syncs ONE OF ITS STORES up to the server so the

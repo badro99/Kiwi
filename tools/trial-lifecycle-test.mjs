@@ -99,6 +99,12 @@ let c = await getCfg('acc-new', 'neuve');
 eq(c.subscription.state, 'trial', 'running trial: state trial');
 eq(c.subscription.active, true, 'running trial: everything works');
 eq(c.subscription.trial, { end: day(14), daysLeft: 15, expired: false }, 'the countdown travels with the config');
+{
+  const anon = await (await configGet({ env, request: new Request('https://kiwi.test/api/config?merchant=neuve', { headers: { 'CF-Connecting-IP': '10.1.1.2' } }) })).json();
+  eq(anon.subscription && anon.subscription.trial, undefined, 'the trial dates go to the owner only, like the contract');
+  const other = await getCfg('acc-old', 'neuve');
+  eq(other.subscription && other.subscription.trial, undefined, 'never to another account');
+}
 db.prepare('UPDATE merchant_config SET trial_end = ? WHERE merchant = ?').run(day(-1), 'neuve');
 c = await getCfg('acc-new', 'neuve');
 eq([c.subscription.state, c.subscription.active], ['expired', false], 'trial over: inactive, the back office goes read-only');
