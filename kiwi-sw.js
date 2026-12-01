@@ -406,7 +406,7 @@ var SHELL = [
   '/assets/floorplan-core.js?v=2061',
   // The Plan de salle's live-room poller (fail-soft without network).
   '/assets/floorplan-live.js?v=27',
-  '/assets/oppo-cards.js?v=14',
+  '/assets/oppo-cards.js?v=16',
   '/assets/home-top-sellers.js?v=4',
   '/assets/merchant-health.js?v=6',
   '/assets/merchant-health.css?v=4',

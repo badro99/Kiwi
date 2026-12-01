@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════════
  * Kiwi · OPPORTUNITY CARDS — the "Pour vous" band on the dashboard home.
  * Shopify-style suggestion cards, Kiwi-native: each card pairs one product
- * feature with a brand-colored SVG illustration, a single low-pressure CTA
+ * feature with a Material Symbol on a tinted tile, a single low-pressure CTA
  * (wired to the feature's existing handler) and a dismiss ✕. Dismissals
  * persist (localStorage kiwiOppoDismissed); the band refills from the pool
  * and disappears entirely once the pool is exhausted. Trilingual; re-renders
@@ -19,81 +19,19 @@
   const lang = () => { const ok = (l) => (l === 'fr' || l === 'en' || l === 'ar') ? l : ''; let s = ''; try { s = localStorage.getItem('kiwiLang'); } catch (_) {} return ok(String(document.documentElement.lang || '').slice(0, 2)) || ok(s) || 'fr'; };
   const pick = (o) => o[lang()] ?? o.fr;
 
-  /* ─── Illustrations — pure SVG ───
-   * The dark bodies and the light marks use the brand values themselves, not
-   * --riad / --paper: the dark skin turns those into translucent black and
-   * black, and the agent's chat bubble (and every riad drawing) vanished into
-   * its black card (2026-10-12). The accents keep --atlas / --mint, which each
-   * skin keeps visible. A riad body that sits on its own also gets a faint
-   * mint edge so it holds on black. Same rule as Santé Kiwi's gauge. */
-  const RIAD = '#053B2C', PAPER = '#F7F5F0', EDGE = 'stroke="#7DF2B0" stroke-opacity="0.22"';
-  const ART = {
-    /* Stack of MAD bills (the capital card) */
-    capital: `
-      <svg viewBox="0 0 120 96" fill="none" aria-hidden="true">
-        <rect x="14" y="58" width="44" height="20" rx="5" fill="var(--atlas)" opacity="0.92"/>
-        <rect x="62" y="58" width="44" height="20" rx="5" fill="${RIAD}"/>
-        <rect x="38" y="36" width="44" height="20" rx="5" fill="var(--atlas)"/>
-        <rect x="86" y="36" width="26" height="20" rx="5" fill="var(--mint)" opacity="0.85"/>
-        <rect x="60" y="14" width="44" height="20" rx="5" fill="${RIAD}"/>
-        <circle cx="82" cy="24" r="5.5" stroke="var(--mint)" stroke-width="1.6"/>
-        <circle cx="60" cy="46" r="5.5" stroke="${PAPER}" stroke-width="1.6" opacity="0.8"/>
-        <circle cx="36" cy="68" r="5.5" stroke="${PAPER}" stroke-width="1.6" opacity="0.8"/>
-      </svg>`,
-    /* Phone with a payment-link pill flying out */
-    paylink: `
-      <svg viewBox="0 0 120 96" fill="none" aria-hidden="true">
-        <rect x="30" y="10" width="48" height="80" rx="10" fill="${RIAD}" ${EDGE}/>
-        <rect x="36" y="18" width="36" height="48" rx="6" fill="var(--atlas)" opacity="0.55"/>
-        <rect x="42" y="74" width="24" height="5" rx="2.5" fill="${PAPER}" opacity="0.5"/>
-        <rect x="58" y="34" width="50" height="18" rx="9" fill="var(--mint)"/>
-        <path d="M70 43h18M84 38l6 5-6 5" stroke="${RIAD}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="26" cy="30" r="3.5" fill="var(--mint)" opacity="0.7"/>
-        <circle cx="100" cy="64" r="2.6" fill="var(--atlas)" opacity="0.5"/>
-      </svg>`,
-    /* Loyalty stamps card */
-    loyalty: `
-      <svg viewBox="0 0 120 96" fill="none" aria-hidden="true">
-        <rect x="18" y="22" width="76" height="52" rx="10" fill="var(--atlas)"/>
-        <rect x="26" y="30" width="28" height="7" rx="3.5" fill="${PAPER}" opacity="0.75"/>
-        <circle cx="34" cy="56" r="6" fill="var(--mint)" stroke="${PAPER}" stroke-width="1.4"/>
-        <circle cx="50" cy="56" r="6" fill="var(--mint)" stroke="${PAPER}" stroke-width="1.4"/>
-        <circle cx="66" cy="56" r="6" fill="var(--mint)" stroke="${PAPER}" stroke-width="1.4"/>
-        <circle cx="82" cy="56" r="6" fill="none" stroke="${PAPER}" stroke-width="1.4" opacity="0.55"/>
-        <rect x="84" y="12" width="22" height="22" rx="7" fill="var(--mint)"/>
-        <path d="M91 23l3 3 5-6" stroke="${RIAD}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>`,
-    /* AI agent sparkle on a chat bubble */
-    agent: `
-      <svg viewBox="0 0 120 96" fill="none" aria-hidden="true">
-        <rect x="20" y="24" width="64" height="44" rx="12" fill="${RIAD}" ${EDGE}/>
-        <path d="M36 68l-4 12 14-10" fill="${RIAD}"/>
-        <rect x="30" y="38" width="34" height="6" rx="3" fill="${PAPER}" opacity="0.6"/>
-        <rect x="30" y="50" width="24" height="6" rx="3" fill="${PAPER}" opacity="0.35"/>
-        <path d="M90 18l3.2 8 8 3.2-8 3.2-3.2 8-3.2-8-8-3.2 8-3.2z" fill="var(--mint)"/>
-        <path d="M100 48l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8z" fill="var(--atlas)"/>
-      </svg>`,
-    /* Zakat — crescent over coins */
-    zakat: `
-      <svg viewBox="0 0 120 96" fill="none" aria-hidden="true">
-        <path d="M74 14a26 26 0 100 44 22 22 0 110-44z" fill="var(--atlas)"/>
-        <ellipse cx="46" cy="74" rx="22" ry="8" fill="${RIAD}"/>
-        <ellipse cx="46" cy="68" rx="22" ry="8" fill="var(--atlas)" opacity="0.85"/>
-        <ellipse cx="46" cy="62" rx="22" ry="8" fill="var(--mint)" opacity="0.9"/>
-        <ellipse cx="88" cy="76" rx="14" ry="6" fill="var(--atlas)" opacity="0.7"/>
-        <ellipse cx="88" cy="71" rx="14" ry="6" fill="var(--mint)" opacity="0.8"/>
-      </svg>`,
-    /* Kiwi card with a chip + outflow arrow (Dépenses) */
-    depenses: `
-      <svg viewBox="0 0 120 96" fill="none" aria-hidden="true">
-        <rect x="18" y="24" width="80" height="50" rx="10" fill="${RIAD}" ${EDGE}/>
-        <rect x="18" y="35" width="80" height="9" fill="var(--atlas)" opacity="0.5"/>
-        <rect x="28" y="52" width="16" height="12" rx="3" fill="var(--mint)"/>
-        <rect x="54" y="57" width="34" height="5" rx="2.5" fill="${PAPER}" opacity="0.45"/>
-        <circle cx="96" cy="22" r="15" fill="var(--mint)"/>
-        <path d="M96 15v13M90 22l6 6 6-6" stroke="${RIAD}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>`,
+  /* ─── Illustrations · Google Material Symbols (assets/icons/material/, copied
+   * as they are). The hand-drawn scenes that used to live here broke the icon
+   * rule (CLAUDE.md §4). One symbol per card, on a tinted tile, painted with
+   * currentColor so each skin keeps it visible. */
+  const ICON = {
+    loyalty: 'M160-280v80h640v-80H160Zm0-440h88q-5-9-6.5-19t-1.5-21q0-50 35-85t85-35q30 0 55.5 15.5T460-826l20 26 20-26q18-24 44-39t56-15q50 0 85 35t35 85q0 11-1.5 21t-6.5 19h88q33 0 56.5 23.5T880-640v440q0 33-23.5 56.5T800-120H160q-33 0-56.5-23.5T80-200v-440q0-33 23.5-56.5T160-720Zm0 320h640v-240H596l84 114-64 46-136-184-136 184-64-46 82-114H160v240Zm228.5-331.5Q400-743 400-760t-11.5-28.5Q377-800 360-800t-28.5 11.5Q320-777 320-760t11.5 28.5Q343-720 360-720t28.5-11.5ZM600-720q17 0 28.5-11.5T640-760q0-17-11.5-28.5T600-800q-17 0-28.5 11.5T560-760q0 17 11.5 28.5T600-720Z', // redeem
+    agent: 'm760-600-50-110-110-50 110-50 50-110 50 110 110 50-110 50-50 110Zm0 560-50-110-110-50 110-50 50-110 50 110 110 50-110 50-50 110ZM360-160 260-380 40-480l220-100 100-220 100 220 220 100-220 100-100 220Zm0-194 40-86 86-40-86-40-40-86-40 86-86 40 86 40 40 86Zm0-126Z', // auto_awesome
+    capital: 'M560-440q-50 0-85-35t-35-85q0-50 35-85t85-35q50 0 85 35t35 85q0 50-35 85t-85 35ZM280-320q-33 0-56.5-23.5T200-400v-320q0-33 23.5-56.5T280-800h560q33 0 56.5 23.5T920-720v320q0 33-23.5 56.5T840-320H280Zm80-80h400q0-33 23.5-56.5T840-480v-160q-33 0-56.5-23.5T760-720H360q0 33-23.5 56.5T280-640v160q33 0 56.5 23.5T360-400Zm440 240H120q-33 0-56.5-23.5T40-240v-440h80v440h680v80ZM280-400v-320 320Z', // payments
+    zakat: 'M320-240h60v-80h80v-60h-80v-80h-60v80h-80v60h80v80Zm200-30h200v-60H520v60Zm0-100h200v-60H520v60Zm44-152 56-56 56 56 42-42-56-58 56-56-42-42-56 56-56-56-42 42 56 56-56 58 42 42Zm-314-70h200v-60H250v60Zm-50 472q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm0-560v560-560Z', // calculate
+    report: 'M240-80q-50 0-85-35t-35-85v-120h120v-560l60 60 60-60 60 60 60-60 60 60 60-60 60 60 60-60 60 60 60-60v680q0 50-35 85t-85 35H240Zm480-80q17 0 28.5-11.5T760-200v-560H320v440h360v120q0 17 11.5 28.5T720-160ZM360-600v-80h240v80H360Zm0 120v-80h240v80H360Zm320-120q-17 0-28.5-11.5T640-640q0-17 11.5-28.5T680-680q17 0 28.5 11.5T720-640q0 17-11.5 28.5T680-600Zm0 120q-17 0-28.5-11.5T640-520q0-17 11.5-28.5T680-560q17 0 28.5 11.5T720-520q0 17-11.5 28.5T680-480ZM240-160h360v-80H200v40q0 17 11.5 28.5T240-160Zm-40 0v-80 80Z', // receipt_long
   };
+  const CLOSE = 'm256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z';
+  const art = (k) => `<span class="oppo-tile"><svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="${ICON[k]}"/></svg></span>`;
 
   /* ─── Card pool — one feature per card, CTA = the feature's real handler ─── */
   const POOL = [
@@ -104,6 +42,16 @@
            en: 'A loyalty program built into the till, points, rewards, and customers who come back.',
            ar: 'برنامج ولاء مدمج في الصندوق، نقاط ومكافآت وعملاء يعودون.' },
       cta: { fr: 'Activer la fidélité', en: 'Turn on loyalty', ar: 'تفعيل الولاء' },
+    },
+    {
+      /* Une vraie suite, à zéro coût : le rapport du jour part sur WhatsApp
+         (assets/day-report-share.js), c'est le patron qui choisit à qui. */
+      id: 'report', art: 'report', action: 'nav-rapport', feat: 'rapport',
+      t: { fr: 'Vos chiffres du soir, sur WhatsApp', en: 'Tonight\'s numbers, on WhatsApp', ar: 'أرقام المساء على واتساب' },
+      d: { fr: 'Le rapport du jour se partage en un geste\u00a0: net, tickets, ticket moyen, écart de caisse. Vous choisissez à qui l\'envoyer.',
+           en: 'Share the day report in one tap: net, tickets, average ticket, cash gap. You choose who gets it.',
+           ar: 'شارك تقرير اليوم بلمسة واحدة: الصافي والتذاكر ومتوسط التذكرة وفارق الصندوق. وأنت تختار لمن ترسله.' },
+      cta: { fr: 'Ouvrir le rapport du jour', en: 'Open today\'s report', ar: 'افتح تقرير اليوم' },
     },
     {
       id: 'agent', art: 'agent', action: 'agent-mode',
@@ -166,10 +114,12 @@
       .oppo-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px -14px color-mix(in srgb, var(--ink) 28%, transparent); }
       @keyframes oppo-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
       .oppo-card.out { opacity: 0; transform: scale(0.96); pointer-events: none; }
-      .oppo-art { position: absolute; inset-inline-end: -12px; bottom: -10px; width: 116px; height: 92px;
-        opacity: 0.95; transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1); pointer-events: none; }
-      .oppo-card:hover .oppo-art { transform: translateY(-4px) rotate(-2deg); }
-      .oppo-art svg { width: 100%; height: 100%; }
+      .oppo-art { position: absolute; inset-inline-end: 16px; bottom: 16px; pointer-events: none;
+        transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1); }
+      .oppo-card:hover .oppo-art { transform: translateY(-3px); }
+      .oppo-tile { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px;
+        color: var(--atlas); background: color-mix(in srgb, var(--atlas) 12%, transparent); }
+      .oppo-tile svg { width: 30px; height: 30px; }
       .oppo-t { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; color: var(--ink); margin: 0 0 6px; padding-inline-end: 26px; }
       .oppo-d { font-size: 12.5px; color: var(--n-600); line-height: 1.5; margin: 0 0 12px; max-width: 78%; }
       .oppo-cta { margin-top: auto; align-self: flex-start; font-size: 12.5px; font-weight: 600; color: var(--atlas);
@@ -209,12 +159,12 @@
     return `
       <div class="oppo-card" style="--i:${i};" data-oppo-id="${c.id}">
         <button class="oppo-x" data-oppo-dismiss="${c.id}" aria-label="${lang() === 'en' ? 'Dismiss' : lang() === 'ar' ? 'إخفاء' : 'Masquer'}">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          <svg width="16" height="16" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="${CLOSE}"/></svg>
         </button>
         <div class="oppo-t">${pick(c.t)}</div>
         <div class="oppo-d">${pick((c.dc && c.dc[country()]) || c.d)}</div>
         <button class="oppo-cta" data-action="${c.action}">${pick(c.cta)} →</button>
-        <div class="oppo-art">${ART[c.art]}</div>
+        <div class="oppo-art">${art(c.art)}</div>
       </div>`;
   }
 
