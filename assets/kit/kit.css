@@ -255,6 +255,7 @@ html[data-k-till] #kcb-root .kcb-search:focus { border: 0; box-shadow: none; }
 html[data-k-till] #kcb-root .kcb-search:focus-visible { box-shadow: inset 0 0 0 var(--k-focus-w) var(--k-focus); }
 html[data-k-till] #kcb-root .kx-tabs { gap: 8px; padding: 0; border-radius: 0; background: none; }
 html[data-k-till] #kcb-root .kx-tab { height: auto; min-height: 44px; padding: 0 16px; border-radius: 999px; background-color: var(--k-surface-2); color: var(--k-ink-1); font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout); }
+html[data-k-till] #kcb-root .kx-tabs .kw-lens { border-radius: 999px; }   /* the moving pill matches the round chips: a 9px lens showed square corners behind « Tous » (audit 2026-12-01) */
 html[data-k-till] #kcb-root .kx-tab.on,
 html[data-k-till] #kcb-root .kx-tabs[data-kw-lens] .kx-tab.on { background-color: var(--k-select); box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong); font-weight: var(--k-fw-callout-strong); }
 html[data-k-till] #kcb-root .kx-tab b { color: var(--k-ink-3); font-weight: var(--k-fw-callout-strong); }

@@ -402,6 +402,9 @@
           '.ht{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}' +
           '.sec2{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin-inline:-24px;padding-inline:24px;scroll-padding-inline:24px}' +
           '.sec2::-webkit-scrollbar{display:none}.sec2>*{flex:none}.sec2 .k-btn{width:auto}' +
+          /* « Envoyer en c » read as a cut button: the row fades where it scrolls on (audit 2026-12-01). */
+          '.sec2{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}' +
+          ':host-context([dir="rtl"]) .sec2{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent)}' +
         '}' +
       '}'
   });

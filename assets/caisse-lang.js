@@ -2680,7 +2680,7 @@
       'niveau par {x}': ['par level {x}', 'المستوى المرجعي {x}'],
       'Niveau par ({x})': ['Par level ({x})', 'المستوى المرجعي ({x})'],
       /* L'équipe */
-      'shift en cours': ['shift in progress', 'مناوبة جارية'],
+      'service en cours': ['shift in progress', 'مناوبة جارية'],
       'En service depuis {n}:{n}': ['On shift since {n}:{n}', 'في الخدمة منذ {n}:{n}'],
       '{n} table active': ['{n} active table', 'طاولة نشطة: {n}'],
       '{n} tables actives': ['{n} active tables', 'طاولات نشطة: {n}'],

@@ -67,6 +67,9 @@
   }
   html[data-k-till] :is(#cat-pills, #subcat-pills)::-webkit-scrollbar { display: none; }
   html[data-k-till] :is(#cat-pills, #subcat-pills) > .cat-pill { flex: 0 0 auto; scroll-snap-align: start; }
+  /* The line ran into the calculator key with a hard cut (« Tajin| »): it fades where it scrolls on, padded so the last chip clears the fade. */
+  html[data-k-till] :is(#cat-pills, #subcat-pills) { padding-inline-end: 32px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+  html[data-k-till][dir="rtl"] :is(#cat-pills, #subcat-pills) { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent); }
   /* The order builder's controls on one row, upright too (phone audit
      2026-12-01: the counts line, the back button, the chips and « Montant
      libre » each took a row, and the first dish started at y 275). The
@@ -161,7 +164,7 @@
      total stays readable to a screen reader. Paying keeps 100dvh above. */
   @media (min-height: 501px) {
     html[data-k-till] .rightpanel:not(:has(:is(k-pay, k-discount):not([hidden]))) {
-      display: grid; grid-template-rows: auto minmax(0, 1fr); height: auto; max-height: 82dvh;
+      display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: auto; max-height: 82dvh;
     }
     html[data-k-till] .rightpanel > #kit-bill { grid-row: 2; min-height: 0; }
     html[data-k-tabs] body.ticket-open #rp-peek { min-height: 22px; padding: 8px 0 6px; justify-content: center; }
@@ -272,6 +275,14 @@
   html body #kx-rp-veil .kx-rp-head, html body #kx-rp-veil .kx-rp-day { padding-inline: 10px; }
   html body #kx-rp-veil .kx-rp-search { margin-inline: 0; }
   html body #kx-rp-veil .kx-rp-r { white-space: normal; overflow-wrap: anywhere; }
+  /* The kitchen screen lies over the till, not inside .main: its last ticket
+     scrolled under the tab capsule. It ends above it, as the other views. */
+  html[data-k-tabs] #kds-screen .kds-body { padding-bottom: calc(var(--k-tab-zone, 80px) + 16px); }
+  /* Sales of the service filters (25px), team row buttons (32), cash
+     amount presets (31): under a thumb, 40 to 44 (audit 2026-12-01). */
+  html body .jr-chip { min-height: 40px; display: inline-flex; align-items: center; }
+  html body .team-btn { width: 40px; height: 40px; }
+  html body .cash-preset { min-height: 44px; }
   /* Quantité beside Remise gave each 152px: one under the other. */
   :is(#pos-boutique .bq-row-2, #pos-maison .mz-row-2) { flex-direction: column; gap: 0; }
   /* pos-mobile clears the menu button by pushing the whole header 68px in,
@@ -282,6 +293,8 @@
   html body .vx-root .vx-main > [class*="-head"]:first-child { padding-inline-start: 16px !important; }
   html body .vx-root .vx-view > * > [class*="-head"]:first-child > :first-child,
   html body .vx-root .vx-main > [class*="-head"]:first-child > :first-child { margin-inline-start: 52px; min-height: 44px; }
+  /* Vendus pads its head once more than the other pages: its title sat 16px right of Inventaire's and Échanges' (audit 2026-12-01). */
+  html body .vx-root .vx-view > .ksold > .ksold-head:first-child { padding-inline-start: 0 !important; }
   /* Vendus: three counts on one line, not two plus an empty cell. */
   html body .ksold .kx-kpi-strip.ksold-kpi3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   html body .ksold .ksold-kpi3 > .kx-kpi { padding: 12px; min-width: 0; }
@@ -361,6 +374,8 @@ html[data-skin-2027] :is(#bq-tk-lines, #mz-tk-lines)[id] {
      only !important outranks an inline style. */
   html body :is(#pos-boutique, #pos-maison) :is(#bq-kit-tkacts, #mz-kit-tkacts)[id] > * { grid-column: auto !important; min-width: 0; }
   html body .vx-root .vx-main { padding-bottom: calc(52px + 12px); }
+  /* Inventaire, Échanges…: no ticket bar there, so no band kept for it (audit 2026-12-01). */
+  html body .vx-root:not(:has(.vx-view.is-on > :is(#bq-ticket, #mz-ticket))) .vx-main { padding-bottom: 12px; }
   /* Vente sideways: title, search, chips and a section head took 277 of
      the 390 before the first article. The title goes (the menu button
      names the view), the search clears the menu button, the chips tighten. */

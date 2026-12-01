@@ -14,10 +14,14 @@
   document.addEventListener('DOMContentLoaded', hints);
   if (document.readyState !== 'loading') hints();
   document.addEventListener('keydown', function (e) {
-    if (e.isTrusted) html.classList.add('kiwi-hw-keys');
-    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
     var target = e.composedPath()[0];
-    if (target && (target.matches && target.matches('input,textarea,select') || target.isContentEditable)) return;
+    var typing = !!(target && (target.matches && target.matches('input,textarea,select') || target.isContentEditable));
+    /* A phone's on-screen keyboard fires trusted keydowns too: typing a dish
+       comment lit « F4 » on Diviser. Only keys outside a field, or any key on
+       a fine pointer, mean a desk keyboard (audit 2026-12-01). */
+    if (e.isTrusted && (!typing || !(window.matchMedia && matchMedia('(pointer: coarse)').matches))) html.classList.add('kiwi-hw-keys');
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (typing) return;
     var modal = document.querySelector('.modal-veil.is-open,.drawer-veil.is-open,.cloture-veil.is-open,.drawer.is-open,[role="dialog"][open],k-sheet[open],k-pin[open]');
     if (modal) return;
     if (e.key === '/') {

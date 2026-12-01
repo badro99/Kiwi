@@ -312,6 +312,12 @@
         var id = card.getAttribute('data-for');
         var real = [].find.call(view.querySelectorAll(TBL), function (t) { return t.dataset.table === id; });
         if (real) real.click();
+        /* A table with a bill sent to the kitchen opens that bill beside the
+           plan (openTable), and on a phone the bar is away in Salle: the tap
+           showed nothing (audit of 1 December). Its bill opens as the sheet. */
+        if (!real || doc.body.dataset.mode !== 'salle' || doc.querySelector('.modal-veil.is-open')) return;
+        var act = doc.getElementById('rp-active');
+        if (act && !act.hidden && (real.matches('.is-selected') || real.querySelector('.is-selected'))) doc.body.classList.add('ticket-open');
       });
     }
     var sig = tableSig(view);

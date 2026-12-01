@@ -148,7 +148,8 @@
         })
       };
     });
-    var sig = JSON.stringify(bare);
+    /* The language is part of it: a price drawn as 45,00 MAD stayed so in English (45.00 on the bill) and Arabic (audit 2026-12-01). */
+    var sig = (doc.documentElement.lang || '') + JSON.stringify(bare);
     if (sig !== menuSig) {
       menuSig = sig;
       grid.sections = sections.map(function (s) { return Object.assign({}, s, { items: (s.items || []).map(function (it) { return Object.assign({}, it); }) }); });

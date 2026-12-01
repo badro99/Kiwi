@@ -272,16 +272,16 @@
     "sha": "690e7d77e134c697"
   },
   "assets/caisse-keys.js": {
-    "v": "4",
-    "sha": "45b717fedec02f1f"
+    "v": "5",
+    "sha": "833b9fcb328b1d2a"
   },
   "assets/caisse-kitchen.js": {
     "v": "58",
     "sha": "d3fc31743315dbe6"
   },
   "assets/caisse-lang.js": {
-    "v": "209",
-    "sha": "5dab206dc4d04ca0"
+    "v": "211",
+    "sha": "9e1e629ccf0f612a"
   },
   "assets/caisse-link.js": {
     "v": "25",
@@ -316,12 +316,12 @@
     "sha": "2b16f407897e2e9e"
   },
   "assets/caisse-phone.css": {
-    "v": "10",
-    "sha": "ce9f045794f74376"
+    "v": "15",
+    "sha": "2fbc55a32f792fb8"
   },
   "assets/caisse-phone.js": {
-    "v": "4",
-    "sha": "807673325c15b2a5"
+    "v": "5",
+    "sha": "84f3fc7d37c01b87"
   },
   "assets/caisse-print-recovery.js": {
     "v": "11",
@@ -1184,12 +1184,12 @@
     "sha": "ea6043cb8cb287db"
   },
   "assets/kit/kds.js": {
-    "v": "13",
-    "sha": "354696a965c23e68"
+    "v": "14",
+    "sha": "e1c79c1e188e4b51"
   },
   "assets/kit/kit.css": {
-    "v": "71",
-    "sha": "ad4889f4c588a32e"
+    "v": "72",
+    "sha": "df4e5c304ef91b05"
   },
   "assets/kit/layout.js": {
     "v": "1",
@@ -1320,8 +1320,8 @@
     "sha": "b7e1f27be387dc47"
   },
   "assets/kit/till-frame.js": {
-    "v": "17",
-    "sha": "3120a0bda55d1d9b"
+    "v": "18",
+    "sha": "993ec2302cf6bd80"
   },
   "assets/kit/till-online.js": {
     "v": "6",
@@ -1336,8 +1336,8 @@
     "sha": "3338c6a559c9d86c"
   },
   "assets/kit/till.js": {
-    "v": "58",
-    "sha": "e630afda61539db2"
+    "v": "59",
+    "sha": "8131513f4022a757"
   },
   "assets/kit/tokens-2027.css": {
     "v": "2",

@@ -282,7 +282,7 @@ both('12 transactions · Z provisoire · rapprochement distant incomplet · éca
   '12 transactions · Provisional Z · remote reconciliation incomplete · difference − 15 MAD · card matched',
   '12 معاملة · Z مؤقت · المطابقة عن بُعد غير مكتملة · الفرق − 15 MAD · البطاقة متطابقة', 'le récapitulatif du Z');
 both('Caisse fermée · à bientôt Rania', 'Till closed · see you soon, Rania', 'تم إغلاق الصندوق · إلى اللقاء Rania', 'le dernier mot de la caisse');
-both("de l'objectif d'lyoum, 10 440 MAD restants.", 'of today’s target, 10 440 MAD to go.', 'من هدف اليوم، يتبقى 10 440 MAD.', 'le reste de l\'objectif (démonstration)');
+both("de l'objectif du jour, 10 440 MAD restants.", 'of today’s target, 10 440 MAD to go.', 'من هدف اليوم، يتبقى 10 440 MAD.', 'le reste de l\'objectif (démonstration)');
 // Les montants ne bougent pas : ni chiffres, ni « MAD », ni séparateurs.
 check(tr('en', 'Rapproché · 1 234,50 MAD').endsWith('1 234,50 MAD'), 'un montant MAD traverse la traduction tel quel');
 

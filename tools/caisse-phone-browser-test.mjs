@@ -159,6 +159,21 @@ await S.run('Plus on a phone: the cashier, then the tables as cards', async (t) 
   await page.tap(`.kq-table[data-for="${free}"]`);
   await wait(800);
   assert.match(await page.evaluate(() => document.body.innerText), new RegExp('Ouvrir la table ' + free));
+
+  t.step('a table sent to the kitchen opens its bill again from its card');
+  await tapText(page, '^Ouvrir la table');
+  await wait(800);
+  await tapText(page, 'Harira');
+  await tapText(page, 'Addition|MAD', '#rp-peek');
+  await tapText(page, 'Envoyer en cuisine');
+  await wait(1500);
+  if (await page.evaluate(() => document.body.dataset.mode !== 'salle')) await tapText(page, 'Salle', '[data-id]');
+  await page.evaluate(() => document.body.classList.remove('ticket-open'));
+  await wait(300);
+  await page.tap(`.kq-table[data-for="${free}"]`);
+  await wait(800);
+  const back = await page.evaluate(() => ({ open: document.body.classList.contains('ticket-open'), title: document.querySelector('k-bill').shadowRoot.querySelector('.ti')?.textContent || '' }));
+  assert.ok(back.open && back.title.includes(free), `the bill of ${free} is on screen (${JSON.stringify(back)})`);
 });
 
 await S.run('the audit of 1 December: room for dishes, a bill as tall as it holds, cash in one screen', async (t) => {
@@ -266,6 +281,26 @@ await S.run('the second round of 1 December: a desk keyboard types the float, th
   await wait(400);
   const cf = await page.evaluate(() => document.querySelector('.cf-sheet').getBoundingClientRect().bottom);
   assert.ok(cf < 460, `Enregistrer above the keyboard line (sheet ends at ${Math.round(cf)})`);
+  await tapText(page, '^Annuler', '.cf-sheet button');
+
+  t.step('switching to English redraws the menu prices too, not only the bill');
+  await page.evaluate(() => window.KiwiCaisseLang.set('en'));
+  await wait(800);
+  const prices = await page.evaluate(() => [...document.querySelector('k-menu-grid').shadowRoot.querySelectorAll('.pr')].slice(0, 3).map((e) => e.textContent));
+  assert.ok(prices.length && prices.every((s) => /\d\.\d\d/.test(s)), `English prices on the tiles (${prices.join(' | ')})`);
+  await page.evaluate(() => window.KiwiCaisseLang.set('fr'));
+});
+
+await S.run('a 360-wide phone: the split sheet keeps both margins', async (t) => {
+  const page = await openTill(t, { width: 360, height: 780, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await tapText(page, 'Harira');
+  await tapText(page, 'Zaalouk');
+  await tapText(page, 'Addition|MAD', '#rp-peek');
+  await tapText(page, '^Diviser');
+  await wait(600);
+  const sp = await page.evaluate(() => { const s = document.querySelector('k-split:not([hidden])'); const b = s.shadowRoot.querySelector('.sp').getBoundingClientRect(); return { host: s.getBoundingClientRect().width, left: b.left, right: innerWidth - b.right }; });
+  assert.ok(sp.host <= 360, `the sheet is no wider than the screen (${Math.round(sp.host)})`);
+  assert.ok(Math.abs(sp.left - sp.right) <= 4, `same margin both sides (${Math.round(sp.left)} / ${Math.round(sp.right)})`);
 });
 
 await S.run('a phone held sideways: the till opens, the bill is a column', async (t) => {
