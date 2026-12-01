@@ -21,6 +21,7 @@ import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { makeSession, SESS_COOKIE } from '../functions/auth/_lib.js';
 import { encryptToken, flushShopifyOutbox } from '../functions/api/shopify/_lib.js';
+import * as CP from '../functions/api/_catalog-parts.js';
 import { logPushes, variantNames, PUSH_LOG } from '../functions/api/shopify/_push-log.js';
 import { activity } from '../functions/api/shopify/_activity.js';
 import { enqueueInboundStock } from '../functions/api/shopify/_inbound-stock.js';
@@ -30,18 +31,21 @@ let n = 0, bad = 0;
 const ok = (c, m, d) => { if (c) { n++; console.log('  ✓ ' + m); } else { bad++; console.log('  ✗ ' + m + (d !== undefined ? ' · ' + JSON.stringify(d) : '')); } };
 console.log('■ Shopify · historique des envois (tools/shopify-push-log-test.mjs)');
 
+/* log : chaque instruction jouée (texte SQL et nombre de paramètres liés), pour
+ * vérifier ce que la requête touche et la limite de 100 paramètres de D1. */
 function database(withLog = true) {
   const sql = new DatabaseSync(':memory:');
   sql.exec(fs.readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
   if (!withLog) sql.exec('DROP TABLE store_docs');
+  const log = [];
   const DB = {
-    prepare(q) { let args = []; const st = { bind(...a) { args = a.map((v) => (v === undefined ? null : v)); return st; },
-      first() { const r = sql.prepare(q).get(...args); return r === undefined ? null : r; },
-      all() { return { results: sql.prepare(q).all(...args) }; },
-      run() { const r = sql.prepare(q).run(...args); return { success: true, meta: { changes: r.changes } }; } }; return st; },
+    prepare(q) { let args = []; const rec = () => log.push({ q, n: args.length }); const st = { bind(...a) { args = a.map((v) => (v === undefined ? null : v)); return st; },
+      first() { rec(); const r = sql.prepare(q).get(...args); return r === undefined ? null : r; },
+      all() { rec(); return { results: sql.prepare(q).all(...args) }; },
+      run() { rec(); const r = sql.prepare(q).run(...args); return { success: true, meta: { changes: r.changes } }; } }; return st; },
     async batch(stmts) { sql.exec('BEGIN'); try { const out = []; for (const s of stmts) out.push(await s.run()); sql.exec('COMMIT'); return out; } catch (e) { sql.exec('ROLLBACK'); throw e; } },
   };
-  return { sql, DB };
+  return { sql, DB, log };
 }
 
 const H = 3600e3, NOW = Date.UTC(2026, 10, 30, 21, 20);
@@ -162,6 +166,90 @@ globalThis.fetch = realFetch;
   globalThis.fetch = realFetch;
   const body = await res.json();
   ok(Array.isArray(body.activity) && body.activity.length === 30 && body.activity.at(-1).kind === 'connected', 'the panel gets thirty lines, the connection still last', body.activity && body.activity.length);
+}
+
+/* 4. A catalogue split into catalog_parts (over SPLIT_BYTES): the names come
+ * from the current generation only, a missing part gives fewer names and no
+ * error, a small catalogue never touches catalog_parts, and no statement binds
+ * more than 100 parameters. */
+const BIG = {
+  products: Array.from({ length: 40 }, (_, k) => ({ id: 'p' + k, name: 'Chemise lin ' + k, note: 'y'.repeat(200) })),
+  variants: Array.from({ length: 4000 }, (_, i) => ({ id: 'v' + i, productId: 'p' + (i % 40), colorLabel: 'Blanc', size: String(i % 50), note: 'x'.repeat(400) })),
+  moves: [],
+};
+function bigDb() {
+  const db = database();
+  const packed = CP.packCatalog(BIG);
+  db.sql.prepare('INSERT INTO catalogs (merchant, data, rev, updated_ts) VALUES (?, ?, 1, ?)').run('big-shop', packed.head, NOW);
+  packed.parts.forEach((p, i) => db.sql.prepare('INSERT INTO catalog_parts (merchant, gen, part, data) VALUES (?, ?, ?, ?)').run('big-shop', packed.gen, i, p));
+  db.packed = packed;
+  return db;
+}
+const sixtyIds = Array.from({ length: 60 }, (_, i) => 'v' + i);
+const maxBound = (log) => Math.max(0, ...log.map((s) => s.n));
+{
+  const db = bigDb();
+  ok(db.packed.parts.length >= 3 && db.packed.gen, 'the fixture is really split: head plus several parts', db.packed.parts.length);
+  const home = db.sql.prepare('SELECT part FROM catalog_parts WHERE merchant = ? AND gen = ? AND instr(data, ?) > 0').get('big-shop', db.packed.gen, '"id":"v3999"');
+  ok(home && home.part > 0, 'variant v3999 sits in a later part, not the first', home);
+  const names = await variantNames(db.DB, 'big-shop', ['v3999', 'v0', 'ghost']);
+  ok(names.get('v3999') === 'Chemise lin 39 · Blanc 49' && names.get('v0') === 'Chemise lin 0 · Blanc 0', 'a split catalogue is named: product from the products parts, colour size from the variants part', [...names]);
+  ok(!names.has('ghost'), 'an unknown id in a split catalogue gives no name');
+
+  /* An old generation still in catalog_parts must not name anything. */
+  db.sql.prepare('INSERT INTO catalog_parts (merchant, gen, part, data) VALUES (?, ?, ?, ?)').run('big-shop', 'OLDGEN', 0,
+    '{"k":"variants","items":[{"id":"v3999","productId":"p39","colorLabel":"Ancien","size":"Z"}]}');
+  db.sql.prepare('INSERT INTO catalog_parts (merchant, gen, part, data) VALUES (?, ?, ?, ?)').run('big-shop', 'OLDGEN', 1,
+    '{"k":"products","items":[{"id":"p39","name":"Ancienne chemise"}]}');
+  const current = await variantNames(db.DB, 'big-shop', ['v3999']);
+  ok(current.get('v3999') === 'Chemise lin 39 · Blanc 49', 'leftover parts of an old generation are ignored', [...current]);
+
+  /* A part that went missing: what remains is still named, nothing throws. */
+  const holed = bigDb();
+  holed.sql.prepare("DELETE FROM catalog_parts WHERE merchant = ? AND gen = ? AND instr(data, '\"id\":\"v0\"') > 0").run('big-shop', holed.packed.gen);
+  let threw = false, holeNames = null;
+  try { holeNames = await variantNames(holed.DB, 'big-shop', ['v0', 'v3999']); } catch (_) { threw = true; }
+  ok(!threw && holeNames && !holeNames.has('v0') && holeNames.get('v3999') === 'Chemise lin 39 · Blanc 49', 'a missing part: the names left are returned, no throw', holeNames && [...holeNames]);
+
+  /* The bound: one statement per call, never more than 100 parameters. */
+  db.log.length = 0;
+  await variantNames(db.DB, 'big-shop', sixtyIds);
+  ok(db.log.length > 0 && maxBound(db.log) <= 100, 'split catalogue, 60 ids: every statement binds at most 100 parameters', { n: db.log.length, max: maxBound(db.log) });
+
+  /* catalogItemsWhere: the one reader, with its guards. */
+  ok(typeof CP.catalogItemsWhere === 'function', 'catalogItemsWhere is exported from _catalog-parts.js');
+  if (typeof CP.catalogItemsWhere === 'function') {
+    const items = await CP.catalogItemsWhere(db.DB, 'big-shop', 'variants', 'id', ['v3999', 'v3999', '', 'ghost'], ['id', 'size']);
+    ok(Array.isArray(items) && items.length === 1 && items[0].id === 'v3999' && items[0].size === '49' && !('note' in items[0]), 'catalogItemsWhere returns only the fields asked for, deduped, empty values dropped', items);
+    ok((await CP.catalogItemsWhere(db.DB, 'big-shop', 'variants', 'id', ['v1'])).length === 0, 'no field asked, nothing read');
+    db.log.length = 0;
+    const r1 = await CP.catalogItemsWhere(db.DB, 'big-shop', 'catalogs', 'id', ['v1'], ['id']).catch(() => []);
+    const r2 = await CP.catalogItemsWhere(db.DB, 'big-shop', 'variants', "id') OR 1=1 --", ['v1'], ['id']).catch(() => []);
+    ok(Array.isArray(r1) && r1.length === 0 && Array.isArray(r2) && r2.length === 0 && db.log.length === 0, 'a key outside products/variants/moves, or a field with odd characters, reads nothing');
+    db.log.length = 0;
+    await CP.catalogItemsWhere(db.DB, 'big-shop', 'variants', 'id', sixtyIds, ['id']);
+    ok((await CP.catalogItemsWhere(db.DB, 'big-shop', 'variants', 'id', ['v1'], ['id', "size') AS x --"])).length === 0, 'an odd column name reads nothing either');
+    ok(db.log.length > 0 && maxBound(db.log) <= 100, 'catalogItemsWhere binds one list parameter, not one per value', { max: maxBound(db.log) });
+  }
+}
+{
+  /* A small catalogue keeps its exact old behaviour and never reads catalog_parts. */
+  const db = database();
+  db.sql.prepare('INSERT INTO catalogs (merchant, data, rev, updated_ts) VALUES (?, ?, 1, ?)').run('atlas', JSON.stringify({
+    products: [{ id: 'p1', name: 'Chemise lin' }, { id: 'p2', name: 'Jean droit' }],
+    variants: [{ id: 'v1', productId: 'p1', colorLabel: 'Blanc', size: 'M' }, { id: 'v2', productId: 'p2', colorLabel: 'Standard', size: '32' }, { id: 'v3', productId: 'p1', colorLabel: '', size: 'Unique' }],
+  }), NOW);
+  db.log.length = 0;
+  const names = await variantNames(db.DB, 'atlas', ['v1', 'v2', 'v3', 'ghost']);
+  ok(names.get('v1') === 'Chemise lin · Blanc M' && names.get('v2') === 'Jean droit · 32' && names.get('v3') === 'Chemise lin' && !names.has('ghost'), 'a small catalogue: names unchanged', [...names]);
+  ok(db.log.length > 0 && !db.log.some((s) => s.q.includes('catalog_parts')), 'a small catalogue: no statement mentions catalog_parts', db.log.map((s) => s.q.slice(0, 80)));
+  db.log.length = 0;
+  await variantNames(db.DB, 'atlas', sixtyIds);
+  ok(maxBound(db.log) <= 100, 'small catalogue, 60 ids: every statement binds at most 100 parameters', maxBound(db.log));
+  db.sql.prepare('INSERT INTO catalogs (merchant, data, rev, updated_ts) VALUES (?, ?, 1, ?)').run('numbers', JSON.stringify({
+    products: [{ id: 12, name: 'Babouche' }], variants: [{ id: 7, productId: 12, colorLabel: 'Rouge', size: '40' }],
+  }), NOW);
+  ok((await variantNames(db.DB, 'numbers', ['7'])).get('7') === 'Babouche · Rouge 40', 'a catalogue with numeric ids is named too (the push log keeps ids as text)');
 }
 
 console.log(bad ? `✗ shopify-push-log · ${bad} failed` : `✓ shopify-push-log · ${n} checks`);

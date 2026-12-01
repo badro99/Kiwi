@@ -15,6 +15,7 @@
 // écriture refusée ne touche jamais l'envoi du stock lui-même.
 // tools/shopify-push-log-test.mjs le tient.
 import { mutateDoc, readDoc } from '../_doc-cas.js';
+import { catalogItemsWhere } from '../_catalog-parts.js';
 
 const HOUR = 3600e3;
 const KEEP = 30 * 86400e3;
@@ -83,9 +84,9 @@ const QUIET = new Set(['standard', 'unique', 'default title', 'default']);
 
 /**
  * Names Kiwi catalogue variants (« Chemise lin · Blanc M ») without parsing the
- * catalogue in the Worker: SQLite reads the few rows asked for. A catalogue
- * split into parts (_catalog-parts.js) keeps no variants on its head row and
- * simply gives no names.
+ * whole catalogue in the Worker: catalogItemsWhere reads only the elements
+ * asked for. A catalogue split into parts (_catalog-parts.js) is read from the
+ * parts of its current generation; a part that is missing leaves some names out.
  * @param {any} db
  * @param {string} merchant
  * @param {string[]} ids
@@ -97,24 +98,14 @@ export async function variantNames(db, merchant, ids) {
   const want = [...new Set((ids || []).map((x) => String(x || '')).filter(Boolean))].slice(0, 60);
   if (!db || !merchant || !want.length) return out;
   try {
-    const marks = want.map(() => '?').join(', ');
-    const vs = await db.prepare(
-      `SELECT json_extract(v.value, '$.id') AS id, json_extract(v.value, '$.productId') AS pid,
-              json_extract(v.value, '$.colorLabel') AS color, json_extract(v.value, '$.size') AS size
-         FROM catalogs c, json_each(c.data, '$.variants') v
-        WHERE c.merchant = ? AND json_valid(c.data) AND json_extract(v.value, '$.id') IN (${marks})`
-    ).bind(merchant, ...want).all();
-    const rows = vs.results || [];
+    const rows = (await catalogItemsWhere(db, merchant, 'variants', 'id', want, ['id', 'productId', 'colorLabel', 'size'])).map((v) => ({
+      id: v.id, pid: v.productId, color: v.colorLabel, size: v.size,
+    }));
     const pids = [...new Set(rows.map((r) => String(r.pid || '')).filter(Boolean))].slice(0, 60);
     /** @type {Map<string, string>} */
     const products = new Map();
     if (pids.length) {
-      const ps = await db.prepare(
-        `SELECT json_extract(p.value, '$.id') AS id, json_extract(p.value, '$.name') AS name
-           FROM catalogs c, json_each(c.data, '$.products') p
-          WHERE c.merchant = ? AND json_valid(c.data) AND json_extract(p.value, '$.id') IN (${pids.map(() => '?').join(', ')})`
-      ).bind(merchant, ...pids).all();
-      for (const p of ps.results || []) products.set(String(p.id), clean(p.name));
+      for (const p of await catalogItemsWhere(db, merchant, 'products', 'id', pids, ['id', 'name'])) products.set(String(p.id), clean(p.name));
     }
     for (const r of rows) {
       const detail = [r.color, r.size].map(clean).filter((x) => x && !QUIET.has(x.toLowerCase())).join(' ');

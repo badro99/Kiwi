@@ -146,3 +146,35 @@ export function catalogContains(split, merchant, needle) {
     args: [merchant, needle, merchant, merchant, needle],
   };
 }
+
+/* Les éléments de la liste `key` (products, variants ou moves) dont le champ
+ * `field` vaut l'une des `values`, réduits aux champs `pick` (un produit peut
+ * porter une photo en data: URL ; on ne la fait pas traverser D1 pour un nom).
+ * Sert à nommer quelques articles sans recomposer les 2 Mo du document (CPU du
+ * Worker, docs/ops/CPU.md) : SQLite ne lit que les éléments demandés.
+ * Un catalogue découpé ne lit que les parts de SA génération (la tête désigne
+ * laquelle). Une part absente donne moins d'éléments, sans lever : pour des
+ * noms, c'est le bon choix, et un nom manquant ne bloque rien.
+ * Un petit catalogue n'interroge jamais catalog_parts. Une seule liste de
+ * valeurs est liée : D1 refuse plus de 100 paramètres par requête. */
+const FIELD_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+export async function catalogItemsWhere(db, merchant, key, field, values, pick) {
+  const cols = [...new Set(Array.isArray(pick) ? pick.map(String) : [])];
+  if (!SPLIT_KEYS.includes(key) || !FIELD_RE.test(String(field || '')) || !cols.length || !cols.every((c) => FIELD_RE.test(c))) return [];
+  const wanted = [...new Set((values || []).map((v) => (v == null ? '' : String(v))).filter(Boolean))];
+  if (!db || !merchant || !wanted.length) return [];
+  const head = await db.prepare(
+    "SELECT CASE WHEN substr(data, 1, 10) = '{\"_parts\":' THEN json_extract(data, '$._gen') END AS gen FROM catalogs WHERE merchant = ?"
+  ).bind(merchant).first();
+  if (!head) return [];
+  const list = JSON.stringify(wanted);
+  const match = `CAST(json_extract(v.value, '$.${field}') AS TEXT) IN (SELECT value FROM json_each(?))`;
+  const select = cols.map((c) => `json_extract(v.value, '$.${c}') AS "${c}"`).join(', ');
+  const res = head.gen == null
+    ? await db.prepare(`SELECT ${select} FROM catalogs c, json_each(c.data, '$.${key}') v WHERE c.merchant = ? AND json_valid(c.data) AND ${match}`)
+      .bind(merchant, list).all()
+    : await db.prepare(`SELECT ${select} FROM catalog_parts p, json_each(p.data, '$.items') v WHERE p.merchant = ? AND p.gen = ? AND json_extract(p.data, '$.k') = ? AND ${match}`)
+      .bind(merchant, head.gen, key, list).all();
+  return ((res && res.results) || []).map((r) => Object.fromEntries(cols.map((c) => [c, r[c] == null ? null : r[c]])));
+}
