@@ -536,4 +536,9 @@
   html body:not(#kno) .eq-member-phone-meta .eq-venue-badge { max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   html body:not(#kno) .eq-member-phone-status { white-space: nowrap; font-weight: 600; }
   html body:not(#kno) .eq-member-open { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-height: 60px; opacity: 0; cursor: pointer; }
+  /* Équipe filters wrapped inside a full-round capsule, an 85-125 px oval (audit 17): one row that scrolls sideways. */
+  html body:not(#kno) .eq-filters .eq-pill-row { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  html body:not(#kno) .eq-filters .eq-pill { flex: none; min-height: 40px; }
 }
+/* A dialog's close cross is a 32 px box: a 44 px target under a finger. */
+@media (pointer: coarse) { .kiwi-modal-close::after { content: ""; position: absolute; inset: -6px; } }
