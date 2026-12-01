@@ -531,7 +531,7 @@
               </div>
               <div>
                 ${settingsRow('language', tr({ fr: 'Langue de l\'application', en: 'App language', ar: 'لغة التطبيق' }), LANGNAME[lang] || 'Français', { action: 'settings-lang' })}
-                ${(window.KiwiDesignIOS27 && window.KiwiDesignIOS27.isOn()) ? settingsRow('layers', 'Liquid Glass', ({ clear: tr({ fr: 'Clair', en: 'Clear', ar: 'شفاف' }), standard: tr({ fr: 'Standard', en: 'Standard', ar: 'قياسي' }), frosted: tr({ fr: 'Givré', en: 'Frosted', ar: 'مصنفر' }), opaque: tr({ fr: 'Opaque', en: 'Opaque', ar: 'معتم' }) })[window.KiwiDesignIOS27.getGlass()] || 'Standard', { action: 'glass-level' }) : ''}
+                ${(window.KiwiDesignIOS27 && window.KiwiDesignIOS27.isOn()) ? settingsRow('layers', tr({ fr: 'Réduire la transparence', en: 'Reduce transparency', ar: 'تقليل الشفافية' }), window.KiwiDesignIOS27.getGlass() === 'opaque' ? tr({ fr: 'Activé', en: 'On', ar: 'مفعّل' }) : tr({ fr: 'Désactivé', en: 'Off', ar: 'غير مفعّل' }), { action: 'glass-level' }) : ''}
                 ${(document.documentElement.getAttribute('data-theme') === 'dark')
                   ? settingsRow('dark_mode', tr({ fr: 'Mode sombre', en: 'Dark mode', ar: 'الوضع الداكن' }), tr({ fr: 'Activé · Kiwi Ultra', en: 'On · Kiwi Ultra', ar: 'مفعّل · Kiwi Ultra' }), { badge: '✓' })
                   : settingsRow('dark_mode', tr({ fr: 'Mode sombre', en: 'Dark mode', ar: 'الوضع الداكن' }), tr({ fr: 'Interface nuit · confort du soir', en: 'Night interface · easy on the eyes', ar: 'واجهة ليلية · مريحة للعين' }), { action: 'settings-dark-ultra', badge: 'ULTRA' })}
@@ -791,25 +791,16 @@
       refresh();
     },
 
+    /* « Réduire la transparence », comme sur l'iPhone : un interrupteur, plus quatre
+     * niveaux de verre (1er déc. 2026, tools/glass-switch-test.mjs). Activé = opaque. */
     'glass-level': (el) => {
       const D = window.KiwiDesignIOS27;
       if (!D) return;
-      const cur = D.getGlass();
-      const L = {
-        clear: tr({ fr: 'Clair', en: 'Clear', ar: 'شفاف' }),
-        standard: tr({ fr: 'Standard', en: 'Standard', ar: 'قياسي' }),
-        frosted: tr({ fr: 'Givré', en: 'Frosted', ar: 'مصنفر' }),
-        opaque: tr({ fr: 'Opaque', en: 'Opaque', ar: 'معتم' }),
-      };
-      menu(el, ['clear', 'standard', 'frosted', 'opaque'].map((k) => ({
-        label: L[k], active: cur === k,
-        onClick: () => {
-          D.setGlass(k);
-          const val = el.querySelector('.kset-val');
-          if (val) val.textContent = L[k];
-          toast('Liquid Glass · ' + L[k], { type: 'success', force: true });
-        },
-      })));
+      const on = D.setGlass(D.getGlass() === 'opaque' ? 'standard' : 'opaque') === 'opaque';
+      const L = on ? tr({ fr: 'Activé', en: 'On', ar: 'مفعّل' }) : tr({ fr: 'Désactivé', en: 'Off', ar: 'غير مفعّل' });
+      const val = el.querySelector('.kset-val');
+      if (val) val.textContent = L;
+      toast(tr({ fr: 'Réduire la transparence', en: 'Reduce transparency', ar: 'تقليل الشفافية' }) + ' · ' + L, { type: 'success', force: true });
     },
 
     /* Dark mode is a Kiwi Ultra perk. Instead of a dead lock, this hands the
