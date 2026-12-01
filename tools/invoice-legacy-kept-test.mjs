@@ -122,7 +122,20 @@ let h = harness('fr', heldDocs);
 await history.heldAct(h.deps, h.el('F-14'), ['held-redo']);
 const c = h.calls.composer[0];
 ok(c && c.type === 'invoice' && c.doc.held === 'F-14' && c.doc.customer.name === '=HYPERLINK("x")' && c.doc.lines.length === 2 && c.doc.lines[0].unitHT === 1000 && c.doc.lines[1].unitHT === 0 && c.doc.lines[1].qty === 2, '« Refaire » opens a new invoice with the customer and both lines, the unreadable price left at 0 to type');
-ok(/F-14 reprise/.test(h.calls.toasts[0]) && /ligne 2/.test(h.calls.toasts[0]), 'and says which line to fix: ' + h.calls.toasts[0]);
+ok(/F-14 reprise/.test(h.calls.toasts[0]) && /Ligne 2 : prix illisible dans l’ancienne facture \(« abc »\)/.test(h.calls.toasts[0]), 'and names the line, the field and the value it could not read: ' + h.calls.toasts[0]);
+ok(c.doc.note === 'Reprend l’ancienne facture F-14' && c.doc.issueDate === '2026-11-30' && !c.doc.heldTaken, 'the new invoice names the old one; with no readable date it is dated today');
+/* The original date is kept; the line number counts the lines the composer shows (empty rows left out). */
+h = harness('fr', [{ id: 'F-20', customer: 'Riad', issueDate: '2026-03-14', note: 'Livré', items: [{}, { description: '' }, { description: 'Lampe', qty: 1, price: 80 }, { description: 'Plateau', qty: 'deux', price: 50 }], importSkip: 'invalid-lines', importLine: 4, importField: 'qty' }]);
+await history.heldAct(h.deps, h.el('F-20'), ['held-redo']);
+ok(h.calls.composer[0].doc.issueDate === '2026-03-14' && h.calls.composer[0].doc.note === 'Reprend l’ancienne facture F-20\nLivré' && h.calls.composer[0].doc.lines.length === 2 && /Ligne 2 : quantité illisible.*« deux »/.test(h.calls.toasts[0]), 'the old date and note are kept, and « ligne 2 » is the second line on screen, not the fourth raw row: ' + h.calls.toasts[0]);
+/* More than 200 lines: the first 200 go to the composer, the rest stays on the device after saving. */
+const long = { id: 'F-40', customer: 'Gros client', taxRate: 20, items: Array.from({ length: 205 }, (_, i) => ({ description: 'Article ' + (i + 1), qty: 1, price: 10 })), importSkip: 'too-many-lines' };
+h = harness('fr', [long, heldDocs[0]]);
+await history.heldAct(h.deps, h.el('F-40'), ['held-redo']);
+ok(h.calls.composer[0].doc.lines.length === 200 && h.calls.composer[0].doc.heldTaken === 200 && /200 premières lignes/.test(h.calls.toasts[0]), 'a long invoice: 200 lines in the composer, the toast says the rest stays');
+const left = history.heldDone(h.deps, null, ['F-40', 200]), kept = h.stored().find((d) => d.id === 'F-40');
+ok(left === 5 && kept.items.length === 5 && kept.items[0].description === 'Article 201' && kept.importSkip === 'rest' && h.stored().length === 2 && history.heldWhy(dict('fr'), h.deps.tpl, kept) === 'suite de la facture : 5 lignes à reprendre', 'saving it keeps lines 201 to 205 on the device, held as the rest of that invoice');
+ok(history.heldDone(h.deps, null, ['F-40', 0]) === 0 && h.stored().map((d) => d.id).join() === 'F-12', 'a redo that carried every line removes the device copy');
 h = harness('fr', heldDocs);
 await history.heldAct(h.deps, h.el('F-12'), ['held-redo']);
 ok(h.calls.composer[0].doc.lines[0].vatRate === 20 && h.calls.composer[0].doc.lines[0].unitHT === 45000 && h.calls.composer[0].doc.customer.email === 'compta@atlas.ma', 'a refused rate is not carried into the composer (20 % until the owner picks), the e-mail contact is');
@@ -143,7 +156,7 @@ ok(h.calls.dropped && h.stored().length === 0, 'the last one clears the device k
 globalThis.document = { createElement: () => ({ click() { globalThis.downloaded = this.download; } }) }; URL.createObjectURL = () => 'blob:x'; URL.revokeObjectURL = () => {};
 h = harness('fr', heldDocs.concat([{ id: 'F-30', items: [] }]));
 const csv = await history.heldAct(h.deps, h.el(null), ['held-csv']), lines = csv.replace(/^﻿/, '').split('\r\n');
-ok(lines.length === 3 && /Raison/.test(lines[0]) && lines[1].startsWith('"F-12";"Atlas SARL";') && lines[1].endsWith('"900,00"') && /"'=HYPERLINK/.test(lines[2]) && /ligne 2/.test(lines[2]) && globalThis.downloaded === 'kiwi-factures-a-refaire-2026-11-30.csv', 'the export lists the held invoices only, with reason and total, a formula-like name defused');
+ok(lines.length === 4 && /Raison/.test(lines[0]) && lines[0].split(';').length === 9 && lines[1] === '"F-12";"Atlas SARL";"";"taux de TVA 13 % non accepté (0, 7, 10, 14 ou 20 %)";"1";"Tapis";"2";"450,00";"13"' && /"'=HYPERLINK/.test(lines[2]) && /"Coussin";"2";"abc"/.test(lines[3]) && /ligne 2/.test(lines[3]) && globalThis.downloaded === 'kiwi-factures-a-refaire-2026-11-30.csv', 'the export has one row per line of each held invoice, values as the device keeps them (a formula is defused): ' + lines.slice(1).join(' | '));
 ok(history.heldDrop({ legacyDocs: () => heldDocs, lsSet: () => {}, lsDel: () => {}, venueId: () => 'v' }, null, ['F-12']).map((d) => d.id).join() === 'F-14', 'heldDrop removes one invoice by its server key');
 /* actImportLegacy(only): sending one held invoice keeps every other one on the device. */
 r = await run('fr', [{ id: 'K1', items: [], importSkip: 'unsupported-tax-rate', taxRate: 13 }, { id: 'K2', items: [] }], { ok: true, importedCount: 1, imported: [{ legacyRef: '#K1' }], skipped: [] }, [{ id: 'K1', items: [], taxRate: 14 }]);

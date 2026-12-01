@@ -258,7 +258,7 @@
 }
 .inv-line-desc { grid-area: desc; }
 .inv-line-row > :nth-child(2) { grid-area: qty; }
-.inv-line-row > :nth-child(3) { grid-area: unit; }
+.inv-line-row > :nth-child(3) { grid-area: unit; } .inv-line-row.is-held-bad { outline: 2px solid #b43b2c; outline-offset: 3px; border-radius: 10px; } .inv-line-row.is-held-bad [aria-invalid="true"] { border-color: #b43b2c; } html[data-theme=dark] .inv-line-row.is-held-bad { outline-color: #f0a89e; }
 .inv-line-row > :nth-child(4) { grid-area: disc; }
 .inv-line-row > :nth-child(5) { grid-area: vat; }
 .inv-line-row > :nth-child(6) { grid-area: total; }

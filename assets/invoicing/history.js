@@ -56,7 +56,7 @@ function paintNotices() {
       // A document the server set aside says which one and why, so the owner can redo it (importSkip, stored by actImportLegacy).
       // Every reason depends on the document alone: when all are held, no button offers a retry that can only fail again.
       // Each held row carries its own way out (heldAct): redo it in the composer, send it again at an accepted VAT rate, or delete the device copy.
-      const held = legacy.filter((d) => d.importSkip), bad = (d) => heldLine(d), why = (d) => bad(d) ? tpl(t.whyLineAt, {n: bad(d).n, d: bad(d).d, f: bad(d).f === 'qty' ? t.fieldQty : t.fieldPrice}) : tpl({'unsupported-tax-rate': t.whyRate, 'too-many-lines': t.whyMany, 'invalid-lines': t.whyLines, 'no-lines': t.whyEmpty}[d.importSkip] || t.whyOther, {r: String(d.taxRate ?? '')});
+      const held = legacy.filter((d) => d.importSkip), bad = (d) => heldLine(d), why = (d) => heldWhy(t, tpl, d);
       const rate = (d) => d.importSkip === 'unsupported-tax-rate' ? `<label class="inv-legacy-rate"><select data-inv-held-rate aria-label="${esc(t.heldRateLabel)}">${[20, 14, 10, 7, 0].map((r) => `<option value="${r}">${r} %</option>`).join('')}</select><button class="inv-btn small" type="button" data-activation=write data-inv-act="held-rate">${esc(t.heldRateBtn)}</button></label>` : '';
       const acts = (d) => `<span class="inv-legacy-acts">${rate(d)}<button class="inv-btn small" type="button" data-inv-act="held-redo">${esc(t.heldRedo)}</button><button class="inv-btn small danger" type="button" data-inv-act="held-del">${esc(t.heldDelete)}</button></span>`;
       const all = held.length === legacy.length, list = held.length ? `<div class="inv-legacy-held" data-inv-legacy-why><div class="inv-legacy-held-top"><p class="inv-legacy-held-h">${esc(tpl(t.legacyHeld, {n: held.length}))}</p><button class="inv-btn small" type="button" data-inv-act="held-csv">${esc(t.heldCsv)}</button></div><ul>${held.map((d) => `<li data-held="${esc(heldRef(d))}"><span class="inv-legacy-ref">${esc(String(d.id).trim())}</span><span class="inv-legacy-who">${esc(String(d.customer || ''))}</span><span class="inv-legacy-reason">${esc(why(d))}</span>${acts(d)}</li>`).join('')}</ul></div>` : '';
@@ -244,7 +244,9 @@ export function heldLine(d) {
     if (i < 0) return null;
     n = i + 1; f = finite(items[i].price) && Number(items[i].price) >= 0 ? 'qty' : 'price';
   }
-  return {n, f, d: String(items[n - 1]?.description || '·').replace(/\s+/g, ' ').trim().slice(0, 40) || '·'};
+  /* `n` counts the lines the composer shows (empty rows left out), `r` the raw line the server read. */
+  const shown = heldItems(d).indexOf(items[n - 1]);
+  return {n: shown >= 0 ? shown + 1 : n, r: n, f, d: String(items[n - 1]?.description || '·').replace(/\s+/g, ' ').trim().slice(0, 40) || '·'};
 }
 /** Removes one held invoice from the device copy, by its server key. */
 export function heldDrop({legacyDocs, lsSet, lsDel, venueId}, self, [ref]) {
@@ -252,27 +254,56 @@ export function heldDrop({legacyDocs, lsSet, lsDel, venueId}, self, [ref]) {
   if (rest.length) lsSet(key, JSON.stringify(rest)); else lsDel(key);
   return rest;
 }
+/** Why the server kept this one aside, in words (the list and the CSV say the same). */
+export function heldWhy(t, tpl, d) {
+  const line = heldLine(d);
+  if (line) return tpl(t.whyLineAt, {n: line.n, d: line.d, f: line.f === 'qty' ? t.fieldQty : t.fieldPrice});
+  return tpl({'unsupported-tax-rate': t.whyRate, 'too-many-lines': t.whyMany, 'invalid-lines': t.whyLines, 'no-lines': t.whyEmpty, 'rest': t.whyRest}[d.importSkip] || t.whyOther, {r: String(d.taxRate ?? ''), n: heldItems(d).length});
+}
+/** The lines a redo can carry: objects with a description or a price, in order. */
+export function heldItems(d) { return (Array.isArray(d?.items) ? d.items : []).filter((it) => it && typeof it === 'object' && (it.description || Number(it.price) > 0)); }
+/** A redo was saved: the device copy goes, unless the redo carried only the
+ *  first `taken` lines of a longer invoice. Then the rest stays on the device,
+ *  held as « suite de la facture », for a second invoice. Returns the lines left. */
+export function heldDone({legacyDocs, lsSet, lsDel, venueId}, self, [ref, taken]) {
+  const docs = legacyDocs(), doc = docs.find((d) => heldRef(d) === ref), rest = doc && taken ? heldItems(doc).slice(taken) : [];
+  if (!rest.length) { heldDrop({legacyDocs, lsSet, lsDel, venueId}, self, [ref]); return 0; }
+  const next = docs.map((d) => (d === doc ? {...d, items: rest, importSkip: 'rest', importLine: undefined, importField: undefined} : d));
+  lsSet('kiwi:invoices:v1:' + venueId(), JSON.stringify(next));
+  return rest.length;
+}
 export function heldAct({T, esc, tpl, toast, today, overlay, legacyDocs, lsSet, lsDel, venueId, paintNotices, renderComposer, actImportLegacy, csvMoney}, el, [a]) {
   const t = T(), docs = legacyDocs(), row = el.closest('[data-held]'), ref = row?.dataset.held, doc = docs.find((d) => heldRef(d) === ref);
   if (a === 'held-csv') {
-    const rows = docs.filter((d) => d.importSkip).map((d) => {
-      const items = Array.isArray(d.items) ? d.items : [], line = heldLine(d);
-      const ht = items.reduce((s, it) => s + (finite(it?.price) && finite(it?.qty) ? Math.round(Number(it.price) * 100 * Number(it.qty)) : 0), 0);
-      const reason = line ? tpl(t.whyLineAt, {n: line.n, d: line.d, f: line.f === 'qty' ? t.fieldQty : t.fieldPrice}) : tpl({'unsupported-tax-rate': t.whyRate, 'too-many-lines': t.whyMany, 'invalid-lines': t.whyLines, 'no-lines': t.whyEmpty}[d.importSkip] || t.whyOther, {r: String(d.taxRate ?? '')});
-      return [heldRef(d), d.customer || '', reason, items.length, d.taxRate ?? '', csvMoney(ht)];
+    /* Une ligne du fichier par ligne de facture : le fichier garde tout ce que l'appareil garde. */
+    const rows = docs.filter((d) => d.importSkip).flatMap((d) => {
+      const reason = heldWhy(t, tpl, d), items = Array.isArray(d.items) ? d.items : [];
+      const head = [heldRef(d), d.customer || '', d.issueDate || '', reason];
+      if (!items.length) return [head.concat(['', '', '', '', d.taxRate ?? ''])];
+      return items.map((it, i) => head.concat([i + 1, String(it?.description ?? ''), it?.qty ?? '', finite(it?.price) ? csvMoney(Math.round(Number(it.price) * 100)) : String(it?.price ?? ''), d.taxRate ?? '']));
     });
     const cell = (v) => { let x = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
-    const csv = '\ufeff' + [[t.colNo, t.colCustomer, t.heldColReason, t.heldColLines, t.heldColRate, t.heldColHT]].concat(rows).map((r) => r.map(cell).join(';')).join('\r\n');
+    const csv = '\ufeff' + [[t.colNo, t.colCustomer, t.colIssued, t.heldColReason, t.heldColLine, t.desc, t.qty, t.unitHT, t.heldColRate]].concat(rows).map((r) => r.map(cell).join(';')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'})), link = document.createElement('a');
     link.href = url; link.download = 'kiwi-factures-a-refaire-' + today() + '.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast(t.exported);
     return csv;
   }
   if (!doc) return;
   if (a === 'held-redo') {
-    const items = (Array.isArray(doc.items) ? doc.items : []).filter((it) => it && typeof it === 'object' && (it.description || Number(it.price) > 0)), contact = String(doc.contact || '').trim(), line = heldLine(doc);
-    const lines = items.slice(0, HELD_LINES).map((it) => ({description: String(it.description || '').slice(0, 300), qty: finite(it.qty) && Number(it.qty) >= 0 ? Number(it.qty) : 1, unitHT: finite(it.price) && Number(it.price) >= 0 ? Math.round(Number(it.price) * 100) : 0, discountPct: 0, vatRate: [20, 14, 10, 7, 0].includes(Number(doc.taxRate)) ? Number(doc.taxRate) : 20}));
-    renderComposer({type: 'invoice', status: 'draft', held: ref, customer: {name: String(doc.customer || '').slice(0, 120), email: contact.includes('@') ? contact : '', phone: contact && !contact.includes('@') ? contact.slice(0, 30) : ''}, lines, issueDate: today(), note: String(doc.note || '').slice(0, 1000)}, 'invoice');
-    toast([tpl(t.heldRedone, {ref}), line ? tpl(t.heldCheck, {n: line.n}) : '', items.length > HELD_LINES ? tpl(t.heldFirst, {n: HELD_LINES}) : ''].filter(Boolean).join(' '));
+    /* La nouvelle facture garde la date et la référence de l'ancienne ; une
+       ligne illisible est montrée et nommée, pas remplie en silence ; au-delà
+       de HELD_LINES lignes, le reste reste sur l'appareil (heldDone). */
+    const all = heldItems(doc), items = all.slice(0, HELD_LINES), contact = String(doc.contact || '').trim(), line = heldLine(doc);
+    const raw = Array.isArray(doc.items) ? doc.items : [], badAt = line ? items.indexOf(raw[line.r - 1]) : -1;
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(String(doc.issueDate || '')) ? doc.issueDate : today();
+    const lines = items.map((it) => ({description: String(it.description || '').slice(0, 300), qty: finite(it.qty) && Number(it.qty) >= 0 ? Number(it.qty) : 1, unitHT: finite(it.price) && Number(it.price) >= 0 ? Math.round(Number(it.price) * 100) : 0, discountPct: 0, vatRate: [20, 14, 10, 7, 0].includes(Number(doc.taxRate)) ? Number(doc.taxRate) : 20}));
+    const note = [tpl(t.heldNote, {ref}), String(doc.note || '')].filter(Boolean).join('\n').slice(0, 1000);
+    renderComposer({type: 'invoice', status: 'draft', held: ref, heldTaken: all.length > HELD_LINES ? HELD_LINES : 0, customer: {name: String(doc.customer || '').slice(0, 120), email: contact.includes('@') ? contact : '', phone: contact && !contact.includes('@') ? contact.slice(0, 30) : ''}, lines, issueDate: day, note}, 'invoice');
+    /* Après le focus que le composer pose sur le client (requestAnimationFrame) : la ligne à corriger prend la main. */
+    const mark = () => { const rowEl = document.querySelectorAll('[data-inv-lines] [data-line]')[badAt]; if (!rowEl) return; rowEl.classList.add('is-held-bad'); const input = rowEl.querySelector(line.f === 'qty' ? '[data-l="qty"]' : '[data-l="unit"]'); if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); input.select?.(); } };
+    if (badAt >= 0 && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(mark));
+    const bad = badAt >= 0 ? tpl(t.heldCheck, {n: badAt + 1, f: line.f === 'qty' ? t.fieldQty : t.fieldPrice, v: String(raw[line.r - 1]?.[line.f === 'qty' ? 'qty' : 'price'] ?? '').slice(0, 20)}) : '';
+    toast([tpl(t.heldRedone, {ref}), bad, all.length > HELD_LINES ? tpl(t.heldFirst, {n: HELD_LINES}) : ''].filter(Boolean).join(' '));
     return;
   }
   if (a === 'held-rate') {
