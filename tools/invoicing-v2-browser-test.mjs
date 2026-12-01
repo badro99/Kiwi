@@ -363,7 +363,15 @@ try {
     check(await page.$eval('[data-f="name"]', (n) => n.value) === 'Dar Lina' && (await page.$$('[data-inv-compose] .inv-line-row')).length === 2 && await page.$$eval('[data-inv-compose] [data-l="desc"]', (n) => n[1].value) === 'Coussin', '« Refaire » ouvre une nouvelle facture avec le client et les deux lignes');
     check(/Ligne 2 : prix illisible.*« abc »/.test(await toastText(page)), 'le message dit quelle ligne corriger, et ce que l’ancienne facture portait');
     check(await page.$$eval('[data-inv-compose] .inv-line-row', (r) => r[1].classList.contains('is-held-bad') && document.activeElement === r[1].querySelector('[data-l="unit"]')), 'la ligne à corriger est marquée et son prix a le focus');
+    /* La raison est écrite sous la ligne (pas seulement dans un toast), et un enregistrement à 0,00 est arrêté. */
+    check(await page.$$eval('[data-inv-compose] .inv-line-row', (r) => { const n = r[1].querySelector('.inv-held-why'), i = r[1].querySelector('[data-l="unit"]'); return !!n && /prix illisible \(« abc »\)/.test(n.textContent) && i.getAttribute('aria-describedby') === n.id && n.getBoundingClientRect().height > 0; }), 'la raison est écrite sous la ligne et reliée au champ');
+    const docsBefore = fake.st.docs.length;
+    await click(page, '[data-inv-act="save-draft"]'); await sleep(250);
+    check(fake.st.docs.length === docsBefore && /Corrigez d’abord la ligne 2 : prix illisible/.test(await toastText(page)) && await page.$$eval('[data-inv-compose] [data-l="unit"]', (n) => document.activeElement === n[1]), 'enregistrer avec la ligne encore marquée est arrêté : rien ne part, le prix reprend le focus');
     await page.$$eval('[data-inv-compose] [data-l="unit"]', (n) => { n[1].value = '25'; n[1].dispatchEvent(new Event('input', { bubbles: true })); });
+    check(await page.$$eval('[data-inv-compose] .inv-line-row', (r) => !r[1].classList.contains('is-held-bad') && !r[1].querySelector('.inv-held-why') && !r[1].querySelector('[aria-invalid]')), 'un prix lisible lève la marque, la raison et aria-invalid');
+    await sleep(700);
+    check(await page.evaluate((v) => { const d = JSON.parse(localStorage.getItem('kiwi:invoicing:draft:v2:' + v + ':invoice:new') || 'null'); return !!d && d.held === 'H-1'; }, venue), 'le brouillon enregistré sur l’appareil garde le lien vers H-1 : rouvert, il retire encore la copie (pas de seconde facture)');
     await click(page, '[data-inv-act="save-draft"]');
     await page.waitForFunction((key) => localStorage.getItem(key) === null, { timeout: 6000 }, heldKey);
     check(fake.st.docs.some((d) => d.customer && d.customer.name === 'Dar Lina' && d.status === 'draft'), 'enregistrée en brouillon, la copie de l’appareil est retirée');

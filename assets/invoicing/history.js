@@ -258,7 +258,60 @@ export function heldDrop({legacyDocs, lsSet, lsDel, venueId}, self, [ref]) {
 export function heldWhy(t, tpl, d) {
   const line = heldLine(d);
   if (line) return tpl(t.whyLineAt, {n: line.n, d: line.d, f: line.f === 'qty' ? t.fieldQty : t.fieldPrice});
-  return tpl({'unsupported-tax-rate': t.whyRate, 'too-many-lines': t.whyMany, 'invalid-lines': t.whyLines, 'no-lines': t.whyEmpty, 'rest': t.whyRest}[d.importSkip] || t.whyOther, {r: String(d.taxRate ?? ''), n: heldItems(d).length});
+  const n = heldItems(d).length;
+  return tpl({'unsupported-tax-rate': t.whyRate, 'too-many-lines': t.whyMany, 'invalid-lines': t.whyLines, 'no-lines': t.whyEmpty, 'rest': n === 1 ? t.whyRest1 : t.whyRest}[d.importSkip] || t.whyOther, {r: String(d.taxRate ?? ''), n});
+}
+/* La forme qui s'accorde avec n (arabe : duel, 11 à 99, centaine ronde). */
+const plural = (t, key, n) => (n === 1 && t[key + '1']) || (n === 2 && t[key + '2']) || (n % 100 >= 11 && t[key + '11']) || (n >= 100 && n % 100 <= 2 && t[key + '100']) || t[key];
+const readable = (v) => finite(v) && Number(v) >= 0;
+/** Every line a redo carries whose price or quantity cannot be read, whatever
+ *  the reason the server gave (a « suite » or a too-long invoice too): {i, f, v}
+ *  with `i` its place in the composer. A missing quantity counts as 1, as the
+ *  redo fills it; a missing or unreadable price is never filled in silently. */
+export function heldBadLines(d) {
+  const items = heldItems(d), out = items.map((it, i) => (!readable(it.price) ? {i, f: 'price', v: it.price} : it.qty != null && it.qty !== '' && !readable(it.qty) ? {i, f: 'qty', v: it.qty} : null)).filter(Boolean);
+  const line = heldLine(d), at = line ? items.indexOf((Array.isArray(d.items) ? d.items : [])[line.r - 1]) : -1;
+  if (at >= 0 && !out.some((b) => b.i === at)) out.push({i: at, f: line.f, v: d.items[line.r - 1]?.[line.f === 'qty' ? 'qty' : 'price']});
+  return out.sort((a, b) => a.i - b.i);
+}
+/** Marks the rows to fix in the composer: red outline, the field aria-invalid,
+ *  the reason written under the row (not only in a toast). Typing a readable
+ *  number in that field lifts the mark. Returns the first field to focus. */
+export function heldMark({t, tpl, root}, bad) {
+  const rows = root.querySelectorAll('[data-inv-lines] [data-line]');
+  let first = null;
+  for (const b of bad) {
+    const row = rows[b.i]; if (!row) continue;
+    const input = row.querySelector(b.f === 'qty' ? '[data-l="qty"]' : '[data-l="unit"]'); if (!input) continue;
+    const id = 'inv-held-why-' + b.i, note = document.createElement('p');
+    note.className = 'inv-held-why'; note.id = id;
+    note.textContent = tpl(t.heldRowWhy, {f: b.f === 'qty' ? t.fieldQty : t.fieldPrice, v: String(b.v ?? '').trim().slice(0, 20) || t.heldEmpty});
+    row.classList.add('is-held-bad'); row.appendChild(note);
+    input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', id); input.dataset.heldV = String(b.v ?? '').slice(0, 20);
+    const lift = () => {
+      const v = String(input.value).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
+      if (v === '' || !readable(v)) return;
+      input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); note.remove();
+      if (!row.querySelector('[aria-invalid="true"]')) row.classList.remove('is-held-bad');
+      input.removeEventListener('input', lift);
+    };
+    input.addEventListener('input', lift);
+    first = first || input;
+  }
+  return first;
+}
+/** The rows still marked, for the autosaved draft: reopened, they are marked again. */
+export function heldPending(root) {
+  const rows = [...(root ? root.querySelectorAll('[data-inv-lines] [data-line]') : [])];
+  return rows.flatMap((row, i) => [...row.querySelectorAll('[aria-invalid="true"]')].map((input) => ({i, f: input.matches('[data-l="qty"]') ? 'qty' : 'price', v: input.dataset.heldV || ''})));
+}
+/** Before a save: a row still marked stops it, its field takes the focus and says why. */
+export function heldBlock({t, tpl, toast, root}) {
+  const input = root && root.querySelector('[data-inv-lines] [aria-invalid="true"]'); if (!input) return false;
+  const rows = [...root.querySelectorAll('[data-inv-lines] [data-line]')], n = rows.indexOf(input.closest('[data-line]')) + 1;
+  input.focus(); input.select?.();
+  toast(tpl(t.heldFixFirst, {n, f: input.matches('[data-l="qty"]') ? t.fieldQty : t.fieldPrice}));
+  return true;
 }
 /** The lines a redo can carry: objects with a description or a price, in order. */
 export function heldItems(d) { return (Array.isArray(d?.items) ? d.items : []).filter((it) => it && typeof it === 'object' && (it.description || Number(it.price) > 0)); }
@@ -293,17 +346,18 @@ export function heldAct({T, esc, tpl, toast, today, overlay, legacyDocs, lsSet, 
     /* La nouvelle facture garde la date et la référence de l'ancienne ; une
        ligne illisible est montrée et nommée, pas remplie en silence ; au-delà
        de HELD_LINES lignes, le reste reste sur l'appareil (heldDone). */
-    const all = heldItems(doc), items = all.slice(0, HELD_LINES), contact = String(doc.contact || '').trim(), line = heldLine(doc);
-    const raw = Array.isArray(doc.items) ? doc.items : [], badAt = line ? items.indexOf(raw[line.r - 1]) : -1;
+    const all = heldItems(doc), items = all.slice(0, HELD_LINES), contact = String(doc.contact || '').trim();
+    const bad = heldBadLines(doc).filter((b) => b.i < HELD_LINES);
     const day = /^\d{4}-\d{2}-\d{2}$/.test(String(doc.issueDate || '')) ? doc.issueDate : today();
-    const lines = items.map((it) => ({description: String(it.description || '').slice(0, 300), qty: finite(it.qty) && Number(it.qty) >= 0 ? Number(it.qty) : 1, unitHT: finite(it.price) && Number(it.price) >= 0 ? Math.round(Number(it.price) * 100) : 0, discountPct: 0, vatRate: [20, 14, 10, 7, 0].includes(Number(doc.taxRate)) ? Number(doc.taxRate) : 20}));
+    const lines = items.map((it) => ({description: String(it.description || '').slice(0, 300), qty: readable(it.qty) ? Number(it.qty) : 1, unitHT: readable(it.price) ? Math.round(Number(it.price) * 100) : 0, discountPct: 0, vatRate: [20, 14, 10, 7, 0].includes(Number(doc.taxRate)) ? Number(doc.taxRate) : 20}));
     const note = [tpl(t.heldNote, {ref}), String(doc.note || '')].filter(Boolean).join('\n').slice(0, 1000);
     renderComposer({type: 'invoice', status: 'draft', held: ref, heldTaken: all.length > HELD_LINES ? HELD_LINES : 0, customer: {name: String(doc.customer || '').slice(0, 120), email: contact.includes('@') ? contact : '', phone: contact && !contact.includes('@') ? contact.slice(0, 30) : ''}, lines, issueDate: day, note}, 'invoice');
-    /* Après le focus que le composer pose sur le client (requestAnimationFrame) : la ligne à corriger prend la main. */
-    const mark = () => { const rowEl = document.querySelectorAll('[data-inv-lines] [data-line]')[badAt]; if (!rowEl) return; rowEl.classList.add('is-held-bad'); const input = rowEl.querySelector(line.f === 'qty' ? '[data-l="qty"]' : '[data-l="unit"]'); if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); input.select?.(); } };
-    if (badAt >= 0 && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(mark));
-    const bad = badAt >= 0 ? tpl(t.heldCheck, {n: badAt + 1, f: line.f === 'qty' ? t.fieldQty : t.fieldPrice, v: String(raw[line.r - 1]?.[line.f === 'qty' ? 'qty' : 'price'] ?? '').slice(0, 20)}) : '';
-    toast([tpl(t.heldRedone, {ref}), bad, all.length > HELD_LINES ? tpl(t.heldFirst, {n: HELD_LINES}) : ''].filter(Boolean).join(' '));
+    /* Après le focus que le composer pose sur le client (requestAnimationFrame) : la première ligne à corriger prend la main. */
+    const mark = () => { const first = heldMark({t, tpl, root: overlay || document}, bad); if (first) { first.focus(); first.select?.(); } };
+    if (bad.length && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(mark));
+    const b0 = bad[0], check = b0 ? tpl(t.heldCheck, {n: b0.i + 1, f: b0.f === 'qty' ? t.fieldQty : t.fieldPrice, v: String(b0.v ?? '').trim().slice(0, 20) || t.heldEmpty}) : '';
+    const more = bad.length > 1 ? tpl(plural(t, 'heldMore', bad.length - 1), {n: bad.length - 1}) : '';
+    toast([tpl(t.heldRedone, {ref}), check, more, all.length > HELD_LINES ? tpl(t.heldFirst, {n: HELD_LINES}) : ''].filter(Boolean).join(' '));
     return;
   }
   if (a === 'held-rate') {

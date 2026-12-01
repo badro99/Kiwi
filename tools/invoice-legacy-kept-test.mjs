@@ -161,4 +161,20 @@ ok(history.heldDrop({ legacyDocs: () => heldDocs, lsSet: () => {}, lsDel: () => 
 /* actImportLegacy(only): sending one held invoice keeps every other one on the device. */
 r = await run('fr', [{ id: 'K1', items: [], importSkip: 'unsupported-tax-rate', taxRate: 13 }, { id: 'K2', items: [] }], { ok: true, importedCount: 1, imported: [{ legacyRef: '#K1' }], skipped: [] }, [{ id: 'K1', items: [], taxRate: 14 }]);
 ok(r.left.map((d) => d.id).join() === 'K2', 'importing one held invoice at a new rate leaves the others in place');
+/* Round 3 (Fable, 1 Dec): an unreadable price is never filled in silently, whatever the
+ * reason the invoice was held for; one line left is « 1 ligne », not « 1 lignes ». */
+const restDoc = { id: 'F-50', customer: 'Suite', items: [{ description: 'A', qty: 1, price: 10 }, { description: 'B', qty: 'x', price: 5 }, { description: 'C', qty: 2, price: 'abc' }, { description: 'D', price: '' }, { description: 'E', price: 7 }], importSkip: 'rest' };
+ok(JSON.stringify(history.heldBadLines(restDoc)) === JSON.stringify([{ i: 1, f: 'qty', v: 'x' }, { i: 2, f: 'price', v: 'abc' }, { i: 3, f: 'price', v: '' }]), 'heldBadLines: a « suite » invoice names every unreadable price or quantity; a missing quantity counts as 1');
+ok(history.heldBadLines(heldDocs[1]).length === 1 && history.heldBadLines(heldDocs[1])[0].i === 1, 'heldBadLines: the line the server named is there once');
+h = harness('fr', [restDoc]);
+await history.heldAct(h.deps, h.el('F-50'), ['held-redo']);
+ok(h.calls.composer[0].doc.lines[1].qty === 1 && h.calls.composer[0].doc.lines[3].unitHT === 0 && /Ligne 2 : quantité illisible.*« x »/.test(h.calls.toasts[0]) && /2 autres lignes sont à corriger/.test(h.calls.toasts[0]), 'redoing a « suite » marks every bad line, the toast names the first and counts the others: ' + h.calls.toasts[0]);
+h = harness('ar', [restDoc]);
+await history.heldAct(h.deps, h.el('F-50'), ['held-redo']);
+ok(/وسطران آخران يحتاجان إلى تصحيح/.test(h.calls.toasts[0]), 'ar: two more lines, in the dual: ' + h.calls.toasts[0]);
+for (const lang of ['fr', 'en', 'ar']) {
+  const t = dict(lang);
+  ok(history.heldWhy(t, (x, o) => x.replace(/\{(\w+)\}/g, (_, k) => o[k]), { items: [{ description: 'A', price: 1 }], importSkip: 'rest' }) === t.whyRest1 && !/\{n\}/.test(t.whyRest1) && t.heldLeft1 && t.heldRowWhy && t.heldFixFirst && t.heldEmpty && t.heldMore1 && t.heldMore, `${lang}: one line left reads in the singular; the row reason, the save block and the « others » count exist`);
+}
+ok(dict('fr').whyRest1 === 'suite de la facture : 1 ligne à reprendre' && dict('fr').heldLeft1.startsWith('1 ligne de {ref} reste'), 'fr: « 1 ligne », never « 1 lignes »');
 console.log(`✓ invoice-legacy-kept · ${checks} checks`);
