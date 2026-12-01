@@ -697,6 +697,17 @@
       /* An opening types its total on the keypad (owner, 2026-10-16): counting
          the drawer note by note is the second way in, not the first. */
       this.__amt = ''; this.__detail = false;
+      /* On a phone the keypad stays at the sheet's foot: « Suivant » walked the
+         highlight under it from the fourth row on (audit 10). Scroll just enough. */
+      function reveal() {
+        var on = R.querySelector('.dr.on'), kp = R.querySelector('.kp');
+        if (!on || !kp || getComputedStyle(kp).position !== 'sticky') return;
+        var over = on.getBoundingClientRect().bottom - kp.getBoundingClientRect().top + 8;
+        if (over <= 0) return;
+        for (var n = self; n; n = n.parentNode && n.parentNode.host ? n.parentNode.host : (n.assignedSlot || n.parentNode)) {
+          if (n.nodeType === 1 && n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY)) { n.scrollTop += over; return; }
+        }
+      }
       K.tap(R, '[data-denom]', function (el) {
         self.__sel = el.getAttribute('data-denom');
         self.__typed = false;
@@ -719,7 +730,7 @@
         }
         var all = NOTES.concat(COINS).map(String);
         if (self.__sel == null) self.__sel = all[0];
-        if (key === 'next') { var i = all.indexOf(self.__sel); self.__sel = all[Math.min(all.length - 1, i + 1)]; self.__typed = false; self.render(); return; }
+        if (key === 'next') { var i = all.indexOf(self.__sel); self.__sel = all[Math.min(all.length - 1, i + 1)]; self.__typed = false; self.render(); reveal(); return; }
         var cur = self.__typed ? String(self.__n[self.__sel] || '') : '';
         var res = C.keypad.input(cur, key, { decimals: 0, maxInt: 4 });
         if (!res.ok && key !== 'del') return;
@@ -882,6 +893,11 @@
       '.sum{position:sticky;bottom:0;padding-block:12px;background-color:var(--k-surface-1);box-shadow:inset 0 1px 0 var(--k-line)}' +
       '.sl{display:flex;justify-content:space-between;gap:12px;min-height:28px;align-items:baseline}.sub{margin:0 0 4px}' +
       '.kp{display:flex;flex-direction:column;gap:16px;align-self:start;position:sticky;top:0}' +
+      /* A phone held upright (audit 10, 2026-12-01): the keypad and « Clôturer » came after
+         1 400 px of rows, and the sticky summary hung mid-sheet with rows scrolling
+         under it. The keypad stays at the foot, over the sheet's 24 px end padding;
+         the summary ends the list. */
+      '@media (max-width:719px) and (min-height:501px){.sum{position:static}.kp{top:auto;bottom:-24px;z-index:1;align-self:stretch;margin-block-end:-24px;padding-block:12px 24px;background-color:var(--k-surface-1);box-shadow:0 -1px 0 var(--k-line)}}' +
       /* The typed opening: no rows, so the column breathes and the keypad leads. */
       '.cc--t{align-items:start}.cc--t .fig{margin-block-end:8px}.hint{margin:0 0 16px;max-width:30ch}' +
       '.alt{margin-block-start:16px;margin-inline-start:-4px}.cc--t .alt{margin-block-start:24px}' +

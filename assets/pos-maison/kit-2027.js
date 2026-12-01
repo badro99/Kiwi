@@ -431,7 +431,8 @@ function mzKitTicketFoot(ticketEl, $, icons, on, o) {
 
   /* Le primaire porte le libellé ET l'état du bouton livré : c'est lui qui
      décide quand on peut encaisser, pas nous. */
-  const prim = mk('pay', pay.textContent.trim(), pay.disabled ? { variant: 'primary', size: 'L', full: '', disabled: '' } : { variant: 'primary', size: 'L', full: '' });
+  const L = window.KiwiCaisseLang, payLabel = tr(pay.textContent.trim());   // copied before the page's translator ran: « Encaisser » stayed French in Arabic (audit 7)
+  const prim = mk('pay', L && typeof L.bidi === 'function' ? L.bidi(payLabel) : payLabel, pay.disabled ? { variant: 'primary', size: 'L', full: '', disabled: '' } : { variant: 'primary', size: 'L', full: '' });
   foot.insertBefore(prim, pay.nextSibling);
 
   foot.addEventListener('kiwi:action', (e) => {

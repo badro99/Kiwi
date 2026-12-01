@@ -147,7 +147,8 @@
     var st = doc.createElement('style'); st.id = 'kds-reminder-css';
     st.textContent = '#remind[disabled]{opacity:.45}@media (max-width:479px){#remind{display:none}}'
       + '#kds-unlock{position:fixed;inset-inline:0;bottom:20px;margin-inline:auto;width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:10px;padding:12px 20px;border-radius:999px;background:var(--forest,#0B6E4F);color:var(--paper,#F7F5F0);font-weight:600;font-size:16px;z-index:50;box-shadow:0 8px 24px rgba(10,15,13,.18);pointer-events:none}'
-      + '#kds-unlock[hidden]{display:none}#kds-unlock svg{width:22px;height:22px;flex-shrink:0}';
+      /* It only says so: any tap turns the sound on. Sitting on the last ticket's « Commencer », it took the tap itself (audit 10). */
+      + '#kds-unlock{pointer-events:none}#kds-unlock[hidden]{display:none}#kds-unlock svg{width:22px;height:22px;flex-shrink:0}';
     doc.head.appendChild(st);
   }
 

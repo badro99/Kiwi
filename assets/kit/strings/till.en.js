@@ -177,6 +177,7 @@
   "till.me.night": "Dark mode",
   "till.me.language": "Language",
   "till.me.logout": "Sign out of Kiwi",
+  "till.me.row_sub": "Sign out of Kiwi is here too",
   "till.me.logout_confirm": "To come back to this till, you will need the Kiwi account's email and password.",
   "till.me.logout_go": "Yes, sign out",
   "till.device_id_copied": "Till ID copied",

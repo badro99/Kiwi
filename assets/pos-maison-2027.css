@@ -630,6 +630,10 @@ html[data-skin-2027="till"] #pos-maison .ksold .ksold-days button.on {
   background-color: var(--k-accent); border-color: var(--k-accent); color: var(--k-on-accent);
 }
 
+/* The credit-note slip is a preview of paper, printed left to right: in an
+   Arabic till its rows flipped and « mar. 1 déc. 2026 » read « 2026 .mar. 1 déc » (audit 7). */
+html[data-skin-2027="till"] #pos-maison .mz-avoir { direction: ltr; unicode-bidi: isolate; }
+
 /* ═══════════════ LA MAISON EN PLUS ═══════════════
    Ce que la boutique n'a pas, ou dessine ailleurs. */
 

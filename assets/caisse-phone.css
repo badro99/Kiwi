@@ -96,6 +96,8 @@
      On a phone the payment opens inside the bill (till-frame.js place():
      the capsule keeps it 'regular'); at 82dvh the menu showed above it and
      the cash keypad sat under Valider. */
+  /* The panel spans the phone: its 1 px tablet edge showed at x=0 (x=359 in Arabic), audit 10. */
+  html[data-k-tabs] .rightpanel { border-inline-start-width: 0; }
   html[data-k-tabs] body.ticket-open .rightpanel:has(:is(k-pay, k-discount):not([hidden])) {
     height: 100dvh;
     max-height: none;

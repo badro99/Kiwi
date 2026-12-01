@@ -177,6 +177,7 @@
   "till.me.night": "Mode nuit",
   "till.me.language": "Langue",
   "till.me.logout": "Se déconnecter de Kiwi",
+  "till.me.row_sub": "La déconnexion de Kiwi est ici aussi",
   "till.me.logout_confirm": "Pour revenir sur cette caisse, il faudra l'e-mail et le mot de passe du compte Kiwi.",
   "till.me.logout_go": "Oui, se déconnecter",
   "till.device_id_copied": "Identifiant de caisse copié",

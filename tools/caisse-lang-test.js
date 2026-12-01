@@ -213,6 +213,8 @@ const IDENTICAL_OK = new Set(['Table', 'Bluetooth', 'Scan', 'Promotions', 'Total
   'Type', 'Port', 'Transactions', '{n} mm', '{n} mm (standard)', '{n}h {n}', 'Terminal + {n} MAD', '{n} transaction', '{n} transactions',
   // Le rail et l'encaissement de la caisse restaurant (2026-10-13).
   'Menu', 'Stock', 'Exact',
+  // La maison (2026-12-01).
+  'Fragile', 'Fragile ({n})', 'Format',
   // La vue Vendus de la boutique, la cuisine du restaurant (2026-10-21).
   'Dates', 'Table {n}', 'navigation', 'Date',
   // La fiche cliente complète de la caisse maison (2026-11-20).
@@ -282,6 +284,8 @@ check(L.tr('Robe, sur') === 'Robe, sur', 'une fin trop courte n\'est jamais pris
 check(L.tr(', sur le ticket') === ', sur le ticket', 'le trou d\'une clé par la fin n\'est jamais vide');
 L.set('ar');
 check(L.tr('Caftan Fassi · M, sur le ticket') === 'Caftan Fassi · M، أُضيف إلى التذكرة', 'le toast d\'ajout se lit en arabe, le nom reste');
+{ const o = L.tr('Commande #41 · 4 articles'); check(/^الطلب #41 · 4 /.test(o.replace(/[\u2066-\u2069\u200e\u200f]/g, '')) && !/Commande|articles/.test(o), 'une commande à emporter rouverte se lit en arabe (' + o + ')'); }
+check(L.tr('Bonsoir Othmane,') === 'مساء الخير Othmane،', 'l\'accueil du soir se lit en arabe, le prénom reste');
 { const occ = L.tr('5 / 9 occupées'); check(/^\D*5\D+من\D+9\D*مشغولة$/.test(occ), 'occupation de la salle : « 5 من 9 », pas « 9 / 5 » une fois retourné en arabe (' + occ + ')'); }
 L.set('en');
 /* Le reste des toasts de la boutique (2026-10-21) : stock insuffisant, avoirs

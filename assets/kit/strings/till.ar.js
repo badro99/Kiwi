@@ -177,6 +177,7 @@
   "till.me.night": "الوضع الليلي",
   "till.me.language": "اللغة",
   "till.me.logout": "تسجيل الخروج من Kiwi",
+  "till.me.row_sub": "وتسجيل الخروج من Kiwi هنا أيضًا",
   "till.me.logout_confirm": "للعودة إلى هذا الصندوق، ستحتاج إلى البريد الإلكتروني وكلمة مرور حساب Kiwi.",
   "till.me.logout_go": "نعم، تسجيل الخروج",
   "till.device_id_copied": "نُسخ معرّف الصندوق",

@@ -236,8 +236,8 @@
     "sha": "468f83916655c7d7"
   },
   "assets/caisse-accounting.js": {
-    "v": "60",
-    "sha": "5cf363d47b9d8e1e"
+    "v": "61",
+    "sha": "a8211fd7de5b3133"
   },
   "assets/caisse-app.js": {
     "v": "66",
@@ -280,8 +280,8 @@
     "sha": "bd2e48e24f09bc50"
   },
   "assets/caisse-lang.js": {
-    "v": "218",
-    "sha": "c7f3bbfbb9a484e9"
+    "v": "219",
+    "sha": "23ad02cb09170ea3"
   },
   "assets/caisse-link.js": {
     "v": "25",
@@ -316,8 +316,8 @@
     "sha": "2b16f407897e2e9e"
   },
   "assets/caisse-phone.css": {
-    "v": "19",
-    "sha": "44476337b9221d26"
+    "v": "20",
+    "sha": "4f2a15f33a58a1b2"
   },
   "assets/caisse-phone.js": {
     "v": "7",
@@ -440,8 +440,8 @@
     "sha": "13157a739a91bf8b"
   },
   "assets/caisse/till-frame.js": {
-    "v": "44",
-    "sha": "f576ca728fb1f8f7"
+    "v": "45",
+    "sha": "ee4e713c00fbbf65"
   },
   "assets/caisse/workflows-loader.js": {
     "v": "3",
@@ -1116,8 +1116,8 @@
     "sha": "45e58f2003965abb"
   },
   "assets/kds-reminder.js": {
-    "v": "1",
-    "sha": "e25ac3003b505914"
+    "v": "2",
+    "sha": "aa71920bf9a6c735"
   },
   "assets/kit/access-reset.js": {
     "v": "1",
@@ -1296,16 +1296,16 @@
     "sha": "ead331c2ad217c31"
   },
   "assets/kit/strings/till.ar.js": {
-    "v": "22",
-    "sha": "9980f3e8ec5bda71"
+    "v": "23",
+    "sha": "a88da44e96ee8dfd"
   },
   "assets/kit/strings/till.en.js": {
-    "v": "22",
-    "sha": "ea8da8112ab22db5"
+    "v": "23",
+    "sha": "b0283263e79bf7f5"
   },
   "assets/kit/strings/till.fr.js": {
-    "v": "22",
-    "sha": "9cf0626052d3d47f"
+    "v": "23",
+    "sha": "ba9fe4b1d4ff70c5"
   },
   "assets/kit/team-pin.js": {
     "v": "5",
@@ -1336,8 +1336,8 @@
     "sha": "d6e7e813da9b056e"
   },
   "assets/kit/till.js": {
-    "v": "61",
-    "sha": "d01cbc870e71712f"
+    "v": "62",
+    "sha": "3b7746a7a2c10710"
   },
   "assets/kit/tokens-2027.css": {
     "v": "2",
@@ -1968,8 +1968,8 @@
     "sha": "2e32d228af17aab1"
   },
   "assets/pos-boutique-2027.css": {
-    "v": "33",
-    "sha": "0facbf225f6d33e0"
+    "v": "34",
+    "sha": "bf845119e6a38f9c"
   },
   "assets/pos-boutique.css": {
     "v": "474",
@@ -2184,8 +2184,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "630",
-    "sha": "4e064db1fe8006df"
+    "v": "631",
+    "sha": "667f8cbf3e127247"
   },
   "assets/pos-epicerie.css": {
     "v": "47",
@@ -2256,20 +2256,20 @@
     "sha": "f72aae3a34c262db"
   },
   "assets/pos-maison-2027.css": {
-    "v": "17",
-    "sha": "3ae4ceb298d7290c"
+    "v": "18",
+    "sha": "76045385df771316"
   },
   "assets/pos-maison.css": {
-    "v": "318",
+    "v": "319",
     "sha": "395c4e8545c0bf32"
   },
   "assets/pos-maison.js": {
-    "v": "318",
-    "sha": "acc40f597e50f51e"
+    "v": "319",
+    "sha": "9935837fe04b749f"
   },
   "assets/pos-maison/avance-restock.js": {
-    "v": "87",
-    "sha": "3d2bea4cc9a66336"
+    "v": "88",
+    "sha": "b3908da024d7fce4"
   },
   "assets/pos-maison/avoir-sheet.js": {
     "v": "9",
@@ -2284,8 +2284,8 @@
     "sha": "64bf43e6710c5268"
   },
   "assets/pos-maison/checkout.js": {
-    "v": "231",
-    "sha": "8c541fd5156eea99"
+    "v": "232",
+    "sha": "44e59bbbbe029b1c"
   },
   "assets/pos-maison/client-fiche.js": {
     "v": "9",
@@ -2308,12 +2308,12 @@
     "sha": "af6c63e77deac006"
   },
   "assets/pos-maison/gift-exchange-entry.js": {
-    "v": "62",
-    "sha": "ce2694f3096ff1ea"
+    "v": "63",
+    "sha": "ec8a12823a51b234"
   },
   "assets/pos-maison/gift-exchange.js": {
-    "v": "62",
-    "sha": "ab493d8d57956c80"
+    "v": "63",
+    "sha": "92096eddf7a5f242"
   },
   "assets/pos-maison/grid-pager.js": {
     "v": "1",
@@ -2328,12 +2328,12 @@
     "sha": "f824a4017ddc2f23"
   },
   "assets/pos-maison/inventory.js": {
-    "v": "231",
-    "sha": "827e3d19c3ae52fc"
+    "v": "232",
+    "sha": "d82e51421e158b6b"
   },
   "assets/pos-maison/kit-2027.js": {
-    "v": "18",
-    "sha": "86b2e126a0cf498e"
+    "v": "19",
+    "sha": "3287fe36c542bd85"
   },
   "assets/pos-maison/new-sizes.js": {
     "v": "4",
@@ -2344,8 +2344,8 @@
     "sha": "9ccf45390deb53bb"
   },
   "assets/pos-maison/sales.js": {
-    "v": "231",
-    "sha": "8f720a2231431bba"
+    "v": "232",
+    "sha": "b0f78c93420baa6d"
   },
   "assets/pos-maison/ticket-remise.js": {
     "v": "9",
