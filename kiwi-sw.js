@@ -18,7 +18,7 @@
 'use strict';
 var CACHE = 'kiwi-app-v674';
 var SHELL = [
-  '/assets/employee-push.js?v=2',
+  '/assets/employee-push.js?v=3',
   '/assets/channel-activity.js?v=10',
   '/assets/pos-boutique/method-fix.js?v=2',
   '/assets/hotel/review-proof.mjs?v=1',
@@ -566,7 +566,7 @@ var SHELL = [
   '/assets/restaurant-units.js?v=2',
   '/assets/employee-live.js?v=659',
   '/assets/serveur/my-commission.js?v=1',
-  '/assets/employee-planning.js?v=34',
+  '/assets/employee-planning.js?v=35',
   '/assets/employee-trade-shell.css?v=4',
   '/assets/employee-trade-shell.js?v=10',
   '/assets/planning-core.js?v=15',

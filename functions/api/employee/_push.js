@@ -5,8 +5,8 @@
 // Qui il est vient de la session (memberFor sur le document team), jamais du
 // corps de la requête : un employé ne peut pas recevoir le planning d'un autre.
 // Un appareil déjà enregistré pour un autre rôle (le téléphone du patron, la
-// caisse) n'est pas repris par une session employé, et « couper » ne supprime
-// que l'appareil équipe de cet employé. Envoi : functions/api/push/_planning.js.
+// caisse) n'est pas repris par une session employé, et « couper » ne touche
+// qu'un appareil d'équipe. Envoi : functions/api/push/_planning.js.
 //
 // Un téléphone d'équipe passe d'un employé à l'autre (le téléphone partagé du
 // comptoir) : c'est voulu. Le jeton APNs ne sort que de ce téléphone, par la
@@ -30,9 +30,11 @@ export async function handleEmployeePush({ actor, store, body }) {
   const db = store.env.DB, merchant = store.merchant;
   try {
     const existing = await db.prepare('SELECT role, employee_id FROM push_tokens WHERE merchant = ? AND token = ?').bind(merchant, token).first();
-    const mine = existing && existing.role === 'equipe' && String(existing.employee_id || '') === memberId;
+    /* Couper : le téléphone d'équipe que l'on tient en main, même s'il était
+       encore lié à l'employé d'avant (déconnexion hors ligne sur le téléphone
+       partagé). Jamais le téléphone du patron ni la caisse. */
     if (action === 'push-unregister') {
-      if (mine) await db.prepare("DELETE FROM push_tokens WHERE merchant = ? AND token = ? AND role = 'equipe' AND employee_id = ?").bind(merchant, token, memberId).run();
+      if (existing && existing.role === 'equipe') await db.prepare("DELETE FROM push_tokens WHERE merchant = ? AND token = ? AND role = 'equipe'").bind(merchant, token).run();
       return json({ ok: true, enabled: false });
     }
     if (existing && existing.role !== 'equipe') return json({ error: 'device-in-use' }, 409);

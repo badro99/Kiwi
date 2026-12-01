@@ -86,9 +86,13 @@ export async function planningPushes(env, merchant, before, after, now = Date.no
       .bind(merchant).all()).results || [];
     /* Seuls les membres de l'équipe telle qu'elle vient d'être sauvée : quelqu'un
        retiré de l'équipe ne reçoit plus rien, et son téléphone est oublié. */
-    const team = new Set(list(after && after.members).map((m) => String((m && m.id) || '')).filter(Boolean));
-    const rows = all.filter((r) => team.has(String(r.employee_id || '')));
-    const gone = [...new Set(all.filter((r) => r.employee_id && !team.has(String(r.employee_id))).map((r) => String(r.employee_id)))];
+    /* Un document sans liste d'équipe ne dit rien de qui est parti : on n'oublie
+       alors personne. Est oublié celui qui était dans l'ancienne liste et n'est
+       plus dans la nouvelle. */
+    const ids = (doc) => (doc && Array.isArray(doc.members) ? new Set(doc.members.map((m) => String((m && m.id) || '')).filter(Boolean)) : null);
+    const now_ = ids(after), was = ids(before);
+    const rows = now_ ? all.filter((r) => now_.has(String(r.employee_id || ''))) : all.filter((r) => !!r.employee_id);
+    const gone = now_ && was ? [...was].filter((id) => !now_.has(id)) : [];
     for (const id of gone) await env.DB.prepare("DELETE FROM push_tokens WHERE merchant = ? AND role = 'equipe' AND employee_id = ?").bind(merchant, id).run();
     let sent = 0;
     for (const ev of events) {

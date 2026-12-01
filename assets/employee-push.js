@@ -28,13 +28,25 @@
   function write(v) { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (_) {} }
   function bridge() { return window.KiwiNativePush; }
   function live() { return window.KiwiEmployeeLive; }
+  /* Qui tient la session : le téléphone se souvient de l'employé pour qui il est
+     activé. Un autre employé connecté sur ce téléphone (la déconnexion d'avant
+     n'a pas pu joindre le serveur) le voit éteint, et l'ancien lien est coupé. */
+  function owner() { try { var d = live() && live().data && live().data(); return d && d.merchant && d.employee && d.employee.id ? String(d.merchant) + ':' + String(d.employee.id) : ''; } catch (_) { return ''; } }
+  var clearing = false;
+  function stale() {
+    var v = read(), me = owner();
+    if (clearing || !v || !v.token || !me || v.owner === me) return;
+    clearing = true;
+    live().planningPush(false, v.token).then(function () { if ((read() || {}).token === v.token) write(null); }, function () {}).then(function () { clearing = false; paint(); });
+  }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>'"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]; }); }
 
   function paint(note) {
     var slot = document.querySelector('[data-kep-push]');
     if (!slot) return;
     if (!bridge() || !bridge().supported() || !live() || !live().planningPush) { slot.hidden = true; slot.textContent = ''; return; }
-    var on = !!(read() && read().token);
+    stale();
+    var v = read(), on = !!(v && v.token && v.owner && v.owner === owner());
     slot.hidden = false;
     slot.innerHTML = '<div class="kep-push"><div class="kep-push-copy"><b>' + esc(t('title')) + '</b><span>' + esc(note || (on ? t('on') : t('sub'))) + '</span></div>'
       + '<button type="button" class="kep-push-switch" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + esc(t('title')) + '"' + (busy ? ' disabled' : '') + '><span></span></button></div>';
@@ -42,7 +54,7 @@
 
   async function toggle() {
     if (busy) return;
-    var was = read(), want = !(was && was.token);
+    var was = read(), want = !(was && was.token && was.owner === owner());
     busy = true; paint();
     var note = '';
     try {
@@ -50,7 +62,7 @@
         var res = await bridge().enable();
         if (!res || !res.ok || !res.token) { note = res && res.reason === 'denied' ? t('denied') : t('failed'); return; }
         await live().planningPush(true, res.token, lang());
-        write({ token: res.token });
+        write({ token: res.token, owner: owner() });
       } else {
         await live().planningPush(false, was.token).catch(function () {});
         write(null);

@@ -40,7 +40,7 @@ const sent = [];
 globalThis.fetch = async (url, init) => { sent.push({ token: String(url).split('/').pop(), body: JSON.parse(init.body) }); return new Response('', { status: 200 }); };
 
 const notice = (id, memberId, type, extra = {}) => ({ id, memberId, type, day: '2026-12-03', createdAt: new Date(NOW - 60000).toISOString(), readAt: '', ...extra });
-const before = { members: [], planning: { notices: [notice('n-old', 'm-sara', 'schedule-published')], openShifts: [{ id: 'open-1', status: 'open', day: '2026-12-04', start: '09:00', end: '13:00' }] } };
+const before = { members: [{ id: 'm-sara' }, { id: 'm-omar' }, { id: 'm-left' }], planning: { notices: [notice('n-old', 'm-sara', 'schedule-published')], openShifts: [{ id: 'open-1', status: 'open', day: '2026-12-04', start: '09:00', end: '13:00' }] } };
 const after = { members: [{ id: 'm-sara' }, { id: 'm-omar' }], planning: {
   notices: [notice('n-old', 'm-sara', 'schedule-published'), notice('n-1', 'm-sara', 'schedule-published', { periodKey: '2026-W49' }), notice('n-2', 'm-omar', 'swap-approved', { otherDay: '2026-12-05' }),
     notice('n-stale', 'm-omar', 'open-shift-approved', { createdAt: new Date(NOW - 3 * 86400000).toISOString() })],
@@ -88,6 +88,11 @@ console.log('■ who receives it');
   await P.planningPushes({ ...env, ...APNS }, 'amira-cafe', before, after, NOW);
   ok('someone no longer on the team gets nothing, not even an open shift', sent.length > 0 && sent.every((s) => s.token !== hex('9')));
   ok('and their phone is forgotten', !db.prepare('SELECT 1 FROM push_tokens WHERE token = ?').get(hex('9')));
+  add(hex('8'), 'equipe', 'm-omar', 'fr');
+  sent.length = 0;
+  const { members: _drop, ...noRoster } = after;
+  await P.planningPushes({ ...env, ...APNS }, 'amira-cafe', before, noRoster, NOW);
+  ok('a save without a team list forgets no one and still sends', !!db.prepare('SELECT 1 FROM push_tokens WHERE token = ?').get(hex('8')) && sent.some((s) => s.token === hex('8')));
   ok('the payload names no one', sent.every((s) => !/Sara|Omar/.test(JSON.stringify(s.body))));
   sent.length = 0;
   const off = await P.planningPushes(env, 'amira-cafe', before, after, NOW);
@@ -114,8 +119,8 @@ console.log('■ the employee turns it on and off on their own phone');
   db.prepare('INSERT INTO push_tokens (merchant, token, role, employee_id, platform, created_at, updated_at) VALUES (?,?,?,?,?,?,?)').run('amira-cafe', hex('d'), 'dashboard', null, 'ios', 1, 1);
   r = await call({ action: 'push-register', token: hex('d'), platform: 'ios' });
   ok('an owner\'s device is not taken over by an employee session', r.status === 409 && db.prepare('SELECT role FROM push_tokens WHERE token = ?').get(hex('d')).role === 'dashboard');
-  r = await call({ action: 'push-unregister', token: hex('a') });
-  ok('turned off: the device is gone', r.status === 200 && !db.prepare('SELECT 1 FROM push_tokens WHERE token = ?').get(hex('a')));
+  r = await call({ action: 'push-unregister', token: hex('a') }, { role: 'employee', identity: { pin: { id: 'm-omar' } } });
+  ok('the next employee on a shared phone can turn off the binding left behind', r.status === 200 && !db.prepare('SELECT 1 FROM push_tokens WHERE token = ?').get(hex('a')));
   r = await call({ action: 'push-unregister', token: hex('d') });
   ok('and turning off cannot delete someone else\'s device', !!db.prepare('SELECT 1 FROM push_tokens WHERE token = ?').get(hex('d')));
 }
@@ -169,6 +174,8 @@ console.log('■ the phone side: one bridge, and the employee switch');
   const live = fs.readFileSync(path.join(ROOT, 'assets/employee-live.js'), 'utf8');
   ok('the switch talks to /api/employee through the session', /planningPush: function \(on, token, lang\) \{ return call\('POST', \{ action: on \? 'push-register' : 'push-unregister'/.test(live));
   ok('logging out turns the phone off before the session closes, and forgets it only once the server agreed', /push-unregister', token: pushed \}\)\.then\(function \(\) \{ try \{ localStorage\.removeItem\('kiwiEmployeePush'\)[\s\S]{0,160}return unpush\.then/.test(live));
+  const switchSrc = fs.readFileSync(path.join(ROOT, 'assets/employee-push.js'), 'utf8');
+  ok('the switch remembers whose phone it is and clears another employee\'s binding', /write\(\{ token: res\.token, owner: owner\(\) \}\)/.test(switchSrc) && /v\.owner === me\) return;/.test(switchSrc) && /planningPush\(false, v\.token\)/.test(switchSrc));
   const planning = fs.readFileSync(path.join(ROOT, 'assets/employee-planning.js'), 'utf8');
   ok('the schedule card leaves the switch its place and says when it painted', /data-kep-push/.test(planning) && /kiwi:kep-rendered/.test(planning));
 }
