@@ -13,6 +13,14 @@
  *
  * SAFETY: if the browser can't do url() backdrop filters, we stay on the plain
  * frosted-glass base rule — nothing breaks, panels still look intentional.
+ *
+ * COST: the displacement filter runs on the GPU every frame under the sidebar,
+ * the topbar and each sheet. On load it only switches on where it shows and the
+ * device can carry it: not on a modest device (≤ 4 GB, ≤ 4 cores, data saver,
+ * system "reduce transparency"), and not while the dashboard is opaque
+ * (body.glass-opaque, the default "Réduire la transparence"), where nothing
+ * shows through. Turning that switch off brings it back, live.
+ * enable() stays an explicit override. tools/liquid-glass-power-test.mjs
  * ─────────────────────────────────────────────────────────────────────────── */
 (function () {
   'use strict';
@@ -88,9 +96,34 @@
     return Object.assign({}, state);
   }
 
+  function lowPower() {
+    var n = navigator || {};
+    try {
+      if (n.deviceMemory && n.deviceMemory <= 4) return true;
+      if (n.hardwareConcurrency && n.hardwareConcurrency <= 4) return true;
+      if (n.connection && n.connection.saveData) return true;
+      if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-transparency: reduce)').matches) return true;
+    } catch (_) {}
+    return false;
+  }
+  function opaque() { return !!(document.body && document.body.classList.contains('glass-opaque')); }
+  /* The automatic choice: on only where it shows and the device can carry it. */
+  function auto() {
+    var want = !(lowPower() || opaque());
+    var cur = document.documentElement.getAttribute('data-kiwi-glass');
+    if (cur != null && want === (cur === 'on')) return want;   // a page switch: nothing to redo
+    if (!want) { disable(); return false; }
+    return enable();
+  }
+  function start() {
+    auto();
+    if (lowPower() || typeof MutationObserver !== 'function' || !document.body) return;
+    try { new MutationObserver(auto).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
+  }
+
   window.KiwiGlass = { enable: enable, disable: disable, toggle: toggle, tune: tune, supported: supported, state: function(){ return Object.assign({}, state); } };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', enable, { once: true });
-  } else { enable(); }
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else { start(); }
 })();

@@ -1448,8 +1448,8 @@
     "sha": "bf8ffe7c2c0e4e6c"
   },
   "assets/liquid-glass.js": {
-    "v": "1",
-    "sha": "e6199b1d6a79b435"
+    "v": "2",
+    "sha": "33e3da07e566884e"
   },
   "assets/liquid-lens.js": {
     "v": "12",
@@ -1848,8 +1848,8 @@
     "sha": "7d16834404edeb0e"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "475",
-    "sha": "0ea731d2ebb11269"
+    "v": "476",
+    "sha": "a5de684fe2959014"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
