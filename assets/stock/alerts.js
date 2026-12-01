@@ -1,7 +1,7 @@
 /* Stock alerts. Reads only the listed bridge dependencies and declared browser services. */
 window.KiwiStockInternal.install('alerts', (S) => {
   'use strict';
-  const { IGNORE_KEY, M86_COPY, TIER_LOW, actualLastDelivery, catLabel, closeTopModal, currentStockFor, currentVenueId, daysOfStock, esc, fmtDateShort, fmtMad, fmtUnit, getInv, isAlertIgnored, lang, stMarked86, stOverlayRaw, statusOf, svg, t, topBackdrop, wireDismiss } = S;
+  const { IGNORE_KEY, M86_COPY, TIER_LOW, actualLastDelivery, catLabel, closeTopModal, currentStockFor, currentVenueId, daysOfStock, esc, fmtDateShort, fmtMad, fmtUnit, getInv, isAlertIgnored, isRetailStock, lang, stMarked86, stOverlayRaw, stShowReal, statusOf, svg, t, topBackdrop, wireDismiss } = S;
 
   function stockConfiguredSupplierName(value) {
     const name = String(value || '').trim();
@@ -89,7 +89,7 @@ window.KiwiStockInternal.install('alerts', (S) => {
       ...low.filter(it => !isAlertIgnored(it.name)).sort((a, b) => (daysOfStock(a) ?? Number.MAX_SAFE_INTEGER) - (daysOfStock(b) ?? Number.MAX_SAFE_INTEGER)),
       ...tierLow,
     ].slice(0, 12);
-    return { out, low, tierLow, alerts, totalAlertCount: out.length + low.length + tierLow.length, notices: setupNotices() };
+    return { out, low, tierLow, alerts, totalAlertCount: out.length + low.length + tierLow.length };
   }
 
   /* ── À RÉGLER (1er déc. 2026) ────────────────────────────────────────────
@@ -100,7 +100,13 @@ window.KiwiStockInternal.install('alerts', (S) => {
    * responsable (perte, réception, ajustement) est refusé par le serveur et
    * reste sur la tablette : la caisse le rapporte à son battement, le serveur
    * le rend au patron (/api/inventory/movements?view=refused), il le voit ici. */
-  const FIX = {
+  function setupNotices() {
+    try {
+      if (isRetailStock() || !stShowReal()) return '';
+      return fichesNotice() + tillNotice();
+    } catch (_) { return ''; }
+  }
+  const SETUP_FIX = {
     fr: { rxT: (n) => (n > 1 ? `${n} fiches techniques incomplètes` : '1 fiche technique incomplète'),
       rxB: 'Ces fiches ne se chiffrent pas : le coût matière du plat reste inconnu. Corrigez ce qui manque ci-dessous.',
       price: 'prix manquant', unit: (a, b) => `unité incompatible : recette ${a}, stock ${b}`, qty: 'quantité manquante',
@@ -129,7 +135,7 @@ window.KiwiStockInternal.install('alerts', (S) => {
       reasons: { loss: 'خسارة', expiry: 'منتهي الصلاحية', receipt: 'استلام', count: 'جرد', gift: 'هدية', 'staff-meal': 'وجبة الفريق', manual: 'تعديل', return: 'إرجاع', 'supplier-return': 'إرجاع للمورد' },
       whys: { 'reason-forbidden': 'رمز المسؤول مطلوب', 'id-conflict': 'مسجل بشكل مختلف' } },
   };
-  const fixCopy = () => FIX[lang()] || FIX.fr;
+  const fixCopy = () => SETUP_FIX[lang()] || SETUP_FIX.fr;
   function issueText(x, L) {
     if (x.why === 'unit') return L.unit(x.recipeUnit || '·', x.stockUnit || '·');
     return L[x.why] || x.why;
@@ -168,7 +174,8 @@ window.KiwiStockInternal.install('alerts', (S) => {
       .then((j) => {
         const rows = j && Array.isArray(j.refused) ? j.refused : [];
         tillRefused = { slug, at: Date.now(), rows, busy: false };
-        if (JSON.stringify(rows) !== before && S.stPageActive) { try { S.render(); } catch (_) {} }
+        /* stock.js repeint la page si elle est ouverte (kiwi-stock-refused). */
+        if (JSON.stringify(rows) !== before) { try { document.dispatchEvent(new CustomEvent('kiwi-stock-refused')); } catch (_) {} }
       });
   }
   function tillNotice() {
@@ -191,12 +198,6 @@ window.KiwiStockInternal.install('alerts', (S) => {
         <ul style="list-style:none;margin:8px 0 0;padding:0;">${list}</ul>
         ${rows.length > 8 ? `<div class="st-ai-b">${esc(L.more(rows.length - 8))}</div>` : ''}
       </div>`;
-  }
-  function setupNotices() {
-    try {
-      if ((S.isRetailStock && S.isRetailStock()) || !(S.stShowReal && S.stShowReal())) return '';
-      return fichesNotice() + tillNotice();
-    } catch (_) { return ''; }
   }
 
   function ignoredAlerts() {

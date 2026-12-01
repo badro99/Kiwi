@@ -208,7 +208,7 @@ window.KiwiStockState = (read) => {
         try { C.setItemCost(l.itemId, +l.unitCost, supplierName); } catch (_) {}
       }
     });
-    try { applyReceiptCosts(S, postLines.filter((l) => l.updateCost && +l.unitCost > 0).map((l) => ({ itemId: l.itemId, cost: +l.unitCost }))); } catch (_) {}
+    try { S.stockState.applyReceiptCosts(S, postLines.filter((l) => l.updateCost && +l.unitCost > 0).map((l) => ({ itemId: l.itemId, cost: +l.unitCost }))); } catch (_) {}
 
     /* K.add est local-first et ne constitue pas un accusé de réception D1.
      * Sans ce sync explicite, le document pouvait être marqué confirmed puis
@@ -312,7 +312,7 @@ window.KiwiStockState = (read) => {
         window.KiwiCost.setItemCost(it.id, line.cost, supplier);
       }
     });
-    try { applyReceiptCosts(S, lines.filter((l) => l.updateCost && +l.cost > 0).map((l) => ({ itemId: l.itemId, cost: +l.cost }))); } catch (_) {}
+    try { S.stockState.applyReceiptCosts(S, lines.filter((l) => l.updateCost && +l.cost > 0).map((l) => ({ itemId: l.itemId, cost: +l.cost }))); } catch (_) {}
     return { receiptId };
   };
   }

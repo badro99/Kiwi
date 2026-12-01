@@ -36,18 +36,20 @@ const baseS = () => ({
   stOverlayScope: () => 'v1', catLabel: (c) => c,
   getInv: () => [{ id: 'persil', name: 'Persil', unit: 'botte' }, { id: 'poulet', name: 'Poulet', unit: 'kg' }, { id: 'tomate', name: 'Tomate', unit: 'kg' }],
 });
-function install(file, S, window) {
+function install(file, S, window, document = { dispatchEvent() {} }) {
   let api = null;
   window.KiwiStockInternal = { install: (_, factory) => { api = factory(S); } };
   window.window = window;
-  vm.runInNewContext(read(file), { window, fetch: window.fetch, Date, Math, JSON, Map, Set, Promise, Number, String, Array, Object, encodeURIComponent });
+  vm.runInNewContext(read(file), { window, document, CustomEvent: class { constructor(type) { this.type = type; } }, fetch: window.fetch, Date, Math, JSON, Map, Set, Promise, Number, String, Array, Object, encodeURIComponent });
   return api;
 }
 
 /* 1 · fiches incomplètes + refus de caisse dans le bandeau de la vue d'ensemble */
 {
   let rendered = 0; const urls = [];
-  const S = Object.assign(baseS(), { stPageActive: true, render: () => { rendered++; } });
+  const S = baseS();
+  /* stock.js écoute kiwi-stock-refused et repeint la page si elle est ouverte. */
+  const document = { dispatchEvent: (e) => { if (e && e.type === 'kiwi-stock-refused') rendered++; } };
   const window = {
     KiwiCloudDoc: { currentSlug: () => 'resto-test' },
     KiwiRestaurantRecipes: { diagnose: () => [
@@ -58,7 +60,7 @@ function install(file, S, window) {
     ] },
   };
   window.fetch = (url) => { urls.push(url); return Promise.resolve({ ok: true, json: async () => ({ refused: [{ id: 'loss-a', itemId: 'tomate', qty: -2, reason: 'loss', why: 'reason-forbidden', ts: 1, label: 'Caisse 1' }] }) }); };
-  const api = install('assets/stock/alerts.js', S, window);
+  const api = install('assets/stock/alerts.js', S, window, document);
   const first = api.setupNotices();
   ok(/2 fiches techniques incomplètes/.test(first), 'le bandeau compte les fiches incomplètes', first.slice(0, 300));
   ok(first.includes('unité incompatible : recette g, stock botte') && first.includes('prix manquant') && first.includes('aucun article du stock'), 'chaque raison est dite, unité de la recette contre unité du stock');
@@ -75,7 +77,10 @@ function install(file, S, window) {
   ok(retail.setupNotices() === '', 'rien côté boutique');
   const demo = install('assets/stock/alerts.js', Object.assign(baseS(), { stShowReal: () => false }), Object.assign({}, window));
   ok(demo.setupNotices() === '', 'rien en démo');
-  ok(/notices = ''/.test(read('assets/stock/overview.js')) && /\$\{notices\}/.test(read('assets/stock/overview.js')), 'la vue d\'ensemble du restaurant affiche le bandeau');
+  const overview = read('assets/stock/overview.js'), core = read('assets/stock.js');
+  ok(/\$\{setupNotices\(\)\}/.test(overview) && /retailProcurementDoc, setupNotices, stShowReal/.test(overview), 'la vue d\'ensemble du restaurant affiche le bandeau');
+  ok(/setupNotices\(\) \{ return stockParts\.alerts \? stockParts\.alerts\.setupNotices\(\) : ''; \}/.test(core), 'stock.js relaie le bandeau des alertes vers la vue d\'ensemble, lu à l\'appel');
+  ok(/document\.addEventListener\('kiwi-stock-refused', repaintFromSharedStock\)/.test(core), 'stock.js repeint la page ouverte quand les refus arrivent');
 }
 
 /* 2 · prix sur 30 jours lus aux réceptions, plats touchés */
@@ -123,7 +128,7 @@ function install(file, S, window) {
   ok(n === 1 && overrides.poulet.costPerUnit === 75.1235 && overrides.poulet.suppliers.length === 1 && overrides.poulet.updatedAt > 0, 'le prix reçu devient le coût de l\'article, la carte fournisseur reste', JSON.stringify(overrides));
   ok(saved === 1 && !overrides.tomate, 'une seule sauvegarde, rien pour un prix nul');
   ok(fn(Object.assign({}, S, { isRetailStock: () => true }), [{ itemId: 'poulet', cost: 9 }]) === 0, 'rien côté boutique (le catalogue porte son propre coût)');
-  ok((state.match(/try { applyReceiptCosts\(S, /g) || []).length === 2, 'state.js l\'appelle sur le guichet et sur le chemin historique');
+  ok((state.match(/try { S\.stockState\.applyReceiptCosts\(S, /g) || []).length === 2, 'state.js l\'appelle sur le guichet et sur le chemin historique');
   ok(/kiwi-stock-changed', \(\) => healSoon\(\)/.test(read('assets/restaurant-recipes.js')), 'le coût des plats suit au kiwi-stock-changed de la sauvegarde');
 }
 

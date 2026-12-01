@@ -1,11 +1,11 @@
 /* Stock overview. Reads only the listed bridge dependencies and declared browser services. */
 window.KiwiStockInternal.install('overview', (S) => {
   'use strict';
-  const { esc, fmtDateShort, fmtMad, fmtPct, foodCostMonth, getInv, getSup, isFusion, isRetailStock, monthlyRevenue, overviewAlertRows, renderAlertCard, retailProcurementDoc, stShowReal, statusOf, stockBusinessDateDate, stockCalendarDates, svg, t, totalValue, weeklyRevenue } = S;
+  const { esc, fmtDateShort, fmtMad, fmtPct, foodCostMonth, getInv, getSup, isFusion, isRetailStock, monthlyRevenue, overviewAlertRows, renderAlertCard, retailProcurementDoc, setupNotices, stShowReal, statusOf, stockBusinessDateDate, stockCalendarDates, svg, t, totalValue, weeklyRevenue } = S;
 
   function renderOverview() {
     const items = getInv();
-    const { out, low, tierLow, alerts, totalAlertCount, notices = '' } = overviewAlertRows(items);
+    const { out, low, tierLow, alerts, totalAlertCount } = overviewAlertRows(items);
     if (isRetailStock()) {
       const d = retailProcurementDoc();
       const since = Date.now() - 30 * 86400000;
@@ -48,7 +48,7 @@ window.KiwiStockInternal.install('overview', (S) => {
 
     // Alerts sorted: out first, then low (by daysOfStock asc), then tierLow
     return `
-      ${notices}
+      ${setupNotices()}
       ${renderKpiCards({ totalVal, items, out, low, tierLow, costWeek, ratio, ratioClass, nextDelivery, trendBars })}
 
       ${(function() {

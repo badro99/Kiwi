@@ -2,7 +2,7 @@
   "files": {
     "assets/stock.js": {
       "fixture": "tools/fixtures/stock-controller/stock.js.gz",
-      "sha256": "b72afc15ec135e28abf36cdbaa66846b985a46dc1474ba4e3e6f9316a85affdc",
+      "sha256": "72700fd81a24607894804bb76fcfab4b938a6e90eb7e8072b370f1d3e3836ecb",
       "stamps": [
         "assets/stock/loss.js?v=1",
         "assets/stock/counts.js?v=3",
@@ -13,7 +13,7 @@
     },
     "assets/stock/intake.js": {
       "fixture": "tools/fixtures/stock-controller/intake.js.gz",
-      "sha256": "e72b516de937ed26f46b3865f70025929e27dffae13117c0234e226af859e2b6",
+      "sha256": "5cc6864c6601b74c2670fd20dffe023332cacfed27a954458e1b6b671adfc163",
       "stamps": []
     },
     "assets/stock/catalog.js": {
@@ -45,6 +45,7 @@
         "overviewAlertRows",
         "renderAlertCard",
         "retailProcurementDoc",
+        "setupNotices",
         "stShowReal",
         "statusOf",
         "stockBusinessDateDate",
@@ -54,48 +55,48 @@
         "totalValue",
         "weeklyRevenue"
       ],
-      "prefix": "/* Stock overview. Reads only the listed bridge dependencies and declared browser services. */\nwindow.KiwiStockInternal.install('overview', (S) => {\n  'use strict';\n  const { esc, fmtDateShort, fmtMad, fmtPct, foodCostMonth, getInv, getSup, isFusion, isRetailStock, monthlyRevenue, overviewAlertRows, renderAlertCard, retailProcurementDoc, stShowReal, statusOf, stockBusinessDateDate, stockCalendarDates, svg, t, totalValue, weeklyRevenue } = S;\n\n  ",
+      "prefix": "/* Stock overview. Reads only the listed bridge dependencies and declared browser services. */\nwindow.KiwiStockInternal.install('overview', (S) => {\n  'use strict';\n  const { esc, fmtDateShort, fmtMad, fmtPct, foodCostMonth, getInv, getSup, isFusion, isRetailStock, monthlyRevenue, overviewAlertRows, renderAlertCard, retailProcurementDoc, setupNotices, stShowReal, statusOf, stockBusinessDateDate, stockCalendarDates, svg, t, totalValue, weeklyRevenue } = S;\n\n  ",
       "suffix": "return { renderOverview, renderKpiCards, renderAiCard, renderDeliveryStrip, computeDeliveriesForDay, computeNextDelivery, openDayDetail };\n});\n",
       "fragments": [
         {
           "name": "renderOverview",
-          "offset": 449,
-          "length": 8431,
+          "offset": 463,
+          "length": 8455,
           "replacement": "function renderOverview(...args) { return stockParts.overview.renderOverview.apply(this, args); }"
         },
         {
           "name": "renderKpiCards",
-          "offset": 8884,
+          "offset": 8922,
           "length": 2278,
           "replacement": "function renderKpiCards(...args) { return stockParts.overview.renderKpiCards.apply(this, args); }"
         },
         {
           "name": "renderAiCard",
-          "offset": 11166,
+          "offset": 11204,
           "length": 303,
           "replacement": "function renderAiCard(...args) { return stockParts.overview.renderAiCard.apply(this, args); }"
         },
         {
           "name": "renderDeliveryStrip",
-          "offset": 11473,
+          "offset": 11511,
           "length": 1137,
           "replacement": "function renderDeliveryStrip(...args) { return stockParts.overview.renderDeliveryStrip.apply(this, args); }"
         },
         {
           "name": "computeDeliveriesForDay",
-          "offset": 12614,
+          "offset": 12652,
           "length": 1455,
           "replacement": "function computeDeliveriesForDay(...args) { return stockParts.overview.computeDeliveriesForDay.apply(this, args); }"
         },
         {
           "name": "computeNextDelivery",
-          "offset": 14073,
+          "offset": 14111,
           "length": 695,
           "replacement": "function computeNextDelivery(...args) { return stockParts.overview.computeNextDelivery.apply(this, args); }"
         },
         {
           "name": "openDayDetail",
-          "offset": 14772,
+          "offset": 14810,
           "length": 863,
           "replacement": "function openDayDetail(...args) { return stockParts.overview.openDayDetail.apply(this, args); }"
         }
@@ -125,75 +126,77 @@
         "fmtUnit",
         "getInv",
         "isAlertIgnored",
+        "isRetailStock",
         "lang",
         "stMarked86",
         "stOverlayRaw",
+        "stShowReal",
         "statusOf",
         "svg",
         "t",
         "topBackdrop",
         "wireDismiss"
       ],
-      "prefix": "/* Stock alerts. Reads only the listed bridge dependencies and declared browser services. */\nwindow.KiwiStockInternal.install('alerts', (S) => {\n  'use strict';\n  const { IGNORE_KEY, M86_COPY, TIER_LOW, actualLastDelivery, catLabel, closeTopModal, currentStockFor, currentVenueId, daysOfStock, esc, fmtDateShort, fmtMad, fmtUnit, getInv, isAlertIgnored, lang, stMarked86, stOverlayRaw, statusOf, svg, t, topBackdrop, wireDismiss } = S;\n\n  ",
-      "suffix": "return { stockConfiguredSupplierName, stockSupplierEvidence, stockAlertState, computeTier1LowAlerts, overviewAlertRows, ignoredAlerts, ignoreAlert, openMark86, renderAlertCard, dishesUsing };\n});\n",
+      "prefix": "/* Stock alerts. Reads only the listed bridge dependencies and declared browser services. */\nwindow.KiwiStockInternal.install('alerts', (S) => {\n  'use strict';\n  const { IGNORE_KEY, M86_COPY, TIER_LOW, actualLastDelivery, catLabel, closeTopModal, currentStockFor, currentVenueId, daysOfStock, esc, fmtDateShort, fmtMad, fmtUnit, getInv, isAlertIgnored, isRetailStock, lang, stMarked86, stOverlayRaw, stShowReal, statusOf, svg, t, topBackdrop, wireDismiss } = S;\n\n  ",
+      "suffix": "return { stockConfiguredSupplierName, stockSupplierEvidence, stockAlertState, computeTier1LowAlerts, overviewAlertRows, setupNotices, ignoredAlerts, ignoreAlert, openMark86, renderAlertCard, dishesUsing };\n});\n",
       "fragments": [
         {
           "name": "stockConfiguredSupplierName",
-          "offset": 439,
+          "offset": 466,
           "length": 265,
           "replacement": "function stockConfiguredSupplierName(...args) { return stockParts.alerts.stockConfiguredSupplierName.apply(this, args); }"
         },
         {
           "name": "stockSupplierEvidence",
-          "offset": 708,
+          "offset": 735,
           "length": 484,
           "replacement": "function stockSupplierEvidence(...args) { return stockParts.alerts.stockSupplierEvidence.apply(this, args); }"
         },
         {
           "name": "stockAlertState",
-          "offset": 1196,
+          "offset": 1223,
           "length": 468,
           "replacement": "function stockAlertState(...args) { return stockParts.alerts.stockAlertState.apply(this, args); }"
         },
         {
           "name": "computeTier1LowAlerts",
-          "offset": 1668,
+          "offset": 1695,
           "length": 2430,
           "replacement": "function computeTier1LowAlerts(...args) { return stockParts.alerts.computeTier1LowAlerts.apply(this, args); }"
         },
         {
           "name": "overviewAlertRows",
-          "offset": 4102,
-          "length": 664,
+          "offset": 4129,
+          "length": 9436,
           "replacement": "function overviewAlertRows(...args) { return stockParts.alerts.overviewAlertRows.apply(this, args); }"
         },
         {
           "name": "ignoredAlerts",
-          "offset": 4770,
+          "offset": 13569,
           "length": 287,
           "replacement": "function ignoredAlerts(...args) { return stockParts.alerts.ignoredAlerts.apply(this, args); }"
         },
         {
           "name": "ignoreAlert",
-          "offset": 5061,
+          "offset": 13860,
           "length": 207,
           "replacement": "function ignoreAlert(...args) { return stockParts.alerts.ignoreAlert.apply(this, args); }"
         },
         {
           "name": "openMark86",
-          "offset": 5272,
+          "offset": 14071,
           "length": 3735,
           "replacement": "function openMark86(...args) { return stockParts.alerts.openMark86.apply(this, args); }"
         },
         {
           "name": "renderAlertCard",
-          "offset": 9011,
+          "offset": 17810,
           "length": 4944,
           "replacement": "function renderAlertCard(...args) { return stockParts.alerts.renderAlertCard.apply(this, args); }"
         },
         {
           "name": "dishesUsing",
-          "offset": 13959,
+          "offset": 22758,
           "length": 749,
           "replacement": "function dishesUsing(...args) { return stockParts.alerts.dishesUsing.apply(this, args); }"
         }
@@ -221,7 +224,7 @@
         "stockUnitId"
       ],
       "prefix": "/* Stock state owner. Exports named ledger, movement, count and receipt methods.\n * Reads injected functions only; browser services are listed in the split contract. */\nwindow.KiwiStockState = (read) => {\n  'use strict';\n  const stStockOverrides = {};\n  let stCountsCache = [];\n  let stCountsLastFetched = 0;\n  const currentStockFor = (...args) => read().currentStockFor(...args);\n  const retailCatalog = (...args) => read().retailCatalog(...args);\n  const retailSetProductStock = (...args) => read().retailSetProductStock(...args);\n  const stShowReal = (...args) => read().stShowReal(...args);\n  const stockLocationId = (...args) => read().stockLocationId(...args);\n  const stockUnitId = (...args) => read().stockUnitId(...args);\n\n  ",
-      "suffix": "  async function stIntakeRequest(url, options) {\n    const slow = options && (options.method === 'PUT' || url === '/api/ai/invoice' || /\"action\":\"prepare\"/.test(options.body));\n    const controller = new AbortController(), expires = Date.now() + (slow ? 90000 : 15000);\n    async function bounded(work) {\n      let timer;\n      try {\n        return await Promise.race([Promise.resolve().then(work), new Promise((_, reject) => {\n          timer = setTimeout(() => { reject(new Error('request-timeout')); controller.abort(); }, Math.max(0, expires - Date.now()));\n        })]);\n      } finally { clearTimeout(timer); }\n    }\n    const res = await bounded(() => fetch(url, { ...options, signal: controller.signal }));\n    const json = res.json && res.json.bind(res);\n    if (json) res.json = () => bounded(json);\n    return res;\n  }\n\n  return Object.freeze({ stIntakeRequest, ledgerOpeningFor, moveStock, moveRetailStock, countStock,\n    overrides: () => stStockOverrides,\n    counts: () => stCountsCache, replaceCounts: value => { stCountsCache = value; },\n    countsFetchedAt: () => stCountsLastFetched, markCountsFetched: value => { stCountsLastFetched = value; },\n    stLegacyPostAll: stLegacyPostAllOwner, stIntakePostAll: stIntakePostAllOwner, fetchServerCounts: fetchServerCountsOwner,\n  });\n};\n",
+      "suffix": "  async function stIntakeRequest(url, options) {\n    const slow = options && (options.method === 'PUT' || url === '/api/ai/invoice' || /\"action\":\"prepare\"/.test(options.body));\n    const controller = new AbortController(), expires = Date.now() + (slow ? 90000 : 15000);\n    async function bounded(work) {\n      let timer;\n      try {\n        return await Promise.race([Promise.resolve().then(work), new Promise((_, reject) => {\n          timer = setTimeout(() => { reject(new Error('request-timeout')); controller.abort(); }, Math.max(0, expires - Date.now()));\n        })]);\n      } finally { clearTimeout(timer); }\n    }\n    const res = await bounded(() => fetch(url, { ...options, signal: controller.signal }));\n    const json = res.json && res.json.bind(res);\n    if (json) res.json = () => bounded(json);\n    return res;\n  }\n\n  return Object.freeze({ stIntakeRequest, ledgerOpeningFor, moveStock, moveRetailStock, countStock,\n    overrides: () => stStockOverrides,\n    counts: () => stCountsCache, replaceCounts: value => { stCountsCache = value; },\n    countsFetchedAt: () => stCountsLastFetched, markCountsFetched: value => { stCountsLastFetched = value; },\n    applyReceiptCosts, stLegacyPostAll: stLegacyPostAllOwner, stIntakePostAll: stIntakePostAllOwner, fetchServerCounts: fetchServerCountsOwner,\n  });\n};\n",
       "fragments": [
         {
           "name": "ledgerOpeningFor",
@@ -253,21 +256,21 @@
           "file": "assets/stock/intake.js",
           "name": "stIntakePostAll",
           "offset": 6780,
-          "length": 4806,
+          "length": 4819,
           "replacement": "function stIntakePostAll(...args) { return S.stockState.stIntakePostAll(S, { stIntakePostingCanonical, stIntakePostingIds, stIntakePostingLines, stIntakePrepare, stIntakeSupplierId, stSha256Hex }).apply(this, args); }"
         },
         {
           "file": "assets/stock/counts.js",
           "name": "fetchServerCounts",
-          "offset": 11678,
+          "offset": 11691,
           "length": 426,
           "replacement": "function fetchServerCounts(...args) { return S.stockState.fetchServerCounts(S, {  }).apply(this, args); }"
         },
         {
           "file": "assets/stock/intake.js",
           "name": "stLegacyPostAll",
-          "offset": 12214,
-          "length": 2775,
+          "offset": 12227,
+          "length": 2788,
           "replacement": "function stLegacyPostAll(...args) { return S.stockState.stLegacyPostAll(S, { stUpsertSupplierCard }).apply(this, args); }"
         }
       ],
@@ -462,6 +465,18 @@
     {
       "before": "    'assets/stock/suppliers.js?v=7',",
       "after": "    'assets/stock/suppliers.js?v=7',\n    'assets/stock/forecast.js?v=2',"
+    },
+    {
+      "before": "    get overviewAlertRows() { return overviewAlertRows; },\n",
+      "after": "    get overviewAlertRows() { return overviewAlertRows; },\n    /* Le bandeau « à régler » de la vue d'ensemble vit dans alerts.js : lu à l'appel, la partie peut arriver après. */\n    setupNotices() { return stockParts.alerts ? stockParts.alerts.setupNotices() : ''; },\n"
+    },
+    {
+      "before": "    window.KiwiProcurement?.store?.subscribe?.(repaintFromSharedStock);\n",
+      "after": "    window.KiwiProcurement?.store?.subscribe?.(repaintFromSharedStock);\n    document.addEventListener('kiwi-stock-refused', repaintFromSharedStock);\n"
+    },
+    {
+      "before": "    window.addEventListener('kiwi:langchange', () => { if (stPageActive) render(); });\n",
+      "after": "    window.addEventListener('kiwi:langchange', () => { if (stPageActive) render(); });\n    /* Réception hors page Stock (économat, KiwiProcurement) avec « mettre à jour le coût » : l'article prend le prix, comme ici. */\n    window.addEventListener('kiwi-article-cost', (e) => { try { stEnsureOverlay(); stockState.applyReceiptCosts(stockScope, (e && e.detail && e.detail.lines) || []); } catch (_) {} });\n"
     }
   ],
   "legacyBoundaries": {
