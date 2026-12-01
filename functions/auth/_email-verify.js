@@ -36,16 +36,11 @@ function sameHex(a, b) {
   return d === 0;
 }
 /* Le nom et le commerce sont saisis par qui s'inscrit, et l'adresse n'est pas
-   encore confirmée : sans ce filtre, n'importe qui pouvait faire envoyer par Kiwi
-   un lien ou un message de son choix à l'adresse d'un tiers. Une ligne, courte,
-   sans caractère de contrôle ; un texte qui ressemble à un lien ou à une adresse
-   n'est pas repris (la salutation reste neutre). */
-export function mailSafe(s) {
-  if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(String(s || ''))) return '';   // un vrai nom n'a pas de retour à la ligne
-  const t = String(s || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!t || t.length > 40 || /[@<>\\/]|https?:|www\.|\b[a-z0-9-]+\.(?:[a-z]{2,})\b/i.test(t)) return '';
-  return t;
-}
+   encore confirmée : un e-mail envoyé à cette adresse ne reprend donc AUCUN texte
+   saisi (revue de sécurité du 1er déc. 2026). Sinon n'importe qui pouvait faire
+   envoyer par Kiwi, au nom de Kiwi, le texte de son choix à l'adresse d'un tiers ;
+   un filtre sur ce texte se contourne toujours (lettres voisines, points
+   Unicode), le seul texte sûr est celui qu'on n'envoie pas. */
 const sign = (secret, payload, email) => hmacHex(secret, 'kiwi-verify-email-v1:' + payload + ':' + String(email || '').toLowerCase());
 
 export async function makeVerifyToken(secret, accountId, email, now = Date.now()) {
@@ -105,11 +100,9 @@ export async function sendVerifyMail(env, origin, acc, { welcome = false } = {})
   if (isVerified(state, acc.email)) return { ok: true, already: true };
   if (+state.sentTs && now - state.sentTs < VERIFY_RESEND_MS && String(state.sentTo || '') === acc.email.toLowerCase()) return { ok: false, reason: 'wait' };
   const link = origin + '/auth/verify-email?t=' + await makeVerifyToken(env.AUTH_SECRET, acc.id, acc.email, now);
-  const who = mailSafe(acc.business) || 'votre commerce';
-  const name = mailSafe(acc.name);
-  const hello = name ? 'Bonjour ' + name + ',' : 'Bonjour,';
+  const hello = 'Bonjour,';
   const text = welcome
-    ? hello + '\n\nBienvenue sur Kiwi. Votre compte pour ' + who + ' est prêt.\n\n'
+    ? hello + '\n\nBienvenue sur Kiwi. Votre compte est prêt.\n\n'
       + 'Confirmez votre adresse e-mail en ouvrant ce lien (il sert si vous oubliez un jour votre mot de passe) :\n\n' + link + '\n\n'
       + 'Pour bien démarrer :\n'
       + '1. Ajoutez vos produits ou votre carte depuis le tableau de bord.\n'
@@ -117,7 +110,7 @@ export async function sendVerifyMail(env, origin, acc, { welcome = false } = {})
       + '3. Faites une première vente : elle apparaît aussitôt dans le tableau de bord.\n\n'
       + 'Une question ? Écrivez-nous sur WhatsApp au ' + SUPPORT_WA + '.\n\n'
       + 'Le lien est valable sept jours. Si vous n’avez pas créé de compte Kiwi, ignorez ce message.\n\n·L’équipe Kiwi'
-    : hello + '\n\nVoici le lien pour confirmer votre adresse e-mail Kiwi pour ' + who + ' :\n\n' + link + '\n\n'
+    : hello + '\n\nVoici le lien pour confirmer votre adresse e-mail Kiwi :\n\n' + link + '\n\n'
       + 'Il est valable sept jours. Si vous n’avez rien demandé, ignorez ce message.\n\n·L’équipe Kiwi';
   const sent = await sendMail(env, { to: acc.email, subject: welcome ? 'Bienvenue sur Kiwi · confirmez votre e-mail' : 'Kiwi · confirmez votre adresse e-mail', text });
   if (sent.ok) { try { await writeEmailState(env, acc.id, { ...state, sentTs: now, sentTo: acc.email.toLowerCase() }); } catch (_) {} }

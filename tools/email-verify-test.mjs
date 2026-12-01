@@ -57,7 +57,7 @@ ok(r.status === 200, 'signup succeeds');
 const cookie = cookieOf(r);
 ok(mails.length === 1 && mails[0].to === 'owner@example.test', 'signup sends one mail to the new owner');
 const m = mails[0];
-ok(/Bienvenue/.test(m.subject) && /Samira/.test(m.text) && /Café Verify/.test(m.text), 'a welcome addressed to the owner and the business');
+ok(/Bienvenue/.test(m.subject) && /^Bonjour,\n/.test(m.text), 'a welcome with a plain greeting');
 ok(/1\. .*produits[\s\S]*2\. .*caisse[\s\S]*3\. .*vente/.test(m.text) && /WhatsApp au \+212 6 24 49 51 59/.test(m.text), 'with three first steps and the WhatsApp support number');
 const link = (m.text.match(/https:\/\/kiwi\.test\/auth\/verify-email\?t=\S+/) || [])[0];
 ok(!!link && !/owner|example/i.test(decodeURIComponent(link)), 'the link carries no e-mail address');
@@ -112,11 +112,12 @@ ok(loc(r) === '?email=expired' && await meTwo() === false, 'a link sent to the p
 /* 4b · a stranger's address cannot carry the signer's text */
 {
   const k = mails.length;
-  const evil = [['Cliquez http://evil.test/x', 'Banque Atlas'], ['Bob\nVotre compte est bloqué', 'Shop www.evil.test'], ['Ali', 'Paiement evil.ma maintenant'], ['x'.repeat(41), 'Ok Shop Two'], ['contact@evil.test', 'Shop Three']];
+  const evil = [['Cliquez http://evil.test/x', 'Banque Atlas'], ['Bob\nVotre compte est bloqué', 'Shop www.evil.test'], ['Ali', 'Paiement evil.ma maintenant'], ['x'.repeat(41), 'Ok Shop Two'], ['contact@evil.test', 'Shop Three'], ['Votre compte est suspendu', 'Appelez le service client'], ['evil\u2024ma', 'evil\uff0ema']];
   for (const [i, [name, business]] of evil.entries()) await call(signup, f.env, '/auth/signup', { body: { email: `victim${i}@example.test`, name, business, password } });
   const sent = mails.slice(k);
-  ok(sent.length === evil.length && sent.every((m) => !/evil|http|www\.|bloqué|x{41}/i.test(m.text.replace(/https:\/\/kiwi\.test\/auth\/verify-email\?t=\S+/g, '')) && !/evil/i.test(m.subject)), 'a link, a second line, a domain, an address or a long text typed as the name or business never reaches the mail');
-  ok(sent.every((m) => /^Bonjour( Ali)?,\n/.test(m.text)), 'the greeting falls back to a plain « Bonjour, »');
+  const typed = evil.flat().concat(['Samira', 'Café Verify']);
+  ok(sent.length === evil.length && [m, ...sent].every((x) => typed.every((t) => !x.text.includes(t.trim()) && !x.subject.includes(t.trim())) && !/evil|bloqué|suspendu|x{41}/i.test(x.text.replace(/https:\/\/kiwi\.test\/auth\/verify-email\?t=\S+/g, ''))), 'nothing typed at signup (name, business, link, lookalike dots, a fake alert) ever reaches a mail sent to an unconfirmed address');
+  ok(sent.every((x) => /^Bonjour,\n/.test(x.text)), 'every greeting is a plain « Bonjour, »');
 }
 
 /* 5 · no mail output: nothing leaves */
