@@ -101,4 +101,40 @@ ok(RS.closeShift({ open: null, log: [] }, { by: 'X', countedCents: 0, note: '', 
 r = await post('riad-shift', closed, 1);
 eq([r.status, (await get('riad-shift')).body.data.log[0].note], [200, 'Ch. 12 part tôt, taxi réservé 6h'], 'the handover is saved for the next receptionist');
 
+/* 4 · le journal est une pièce de caisse : le serveur en garde la vérité */
+db.prepare(`INSERT INTO merchant_config (merchant,features,type,name,status,till_epoch,updated_ts) VALUES ('riad-guard','{}','hotel','riad-guard','active',0,?)`).run(now);
+const postAs = async (data, baseRev) => {
+  const res = await onRequestPost({ env, request: new Request('https://kiwi.test/api/store', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: await cookie('riad-guard'), 'CF-Connecting-IP': '10.3.3.4' },
+    body: JSON.stringify({ merchant: 'riad-guard', feature: 'receptionshifts', data, baseRev }) }) });
+  return { status: res.status, body: await res.json() };
+};
+const sale = (id, cents, method, ts, channel = 'hotel', voided = null) => db.prepare(
+  'INSERT INTO sales (id, merchant, amount, amount_cents, method, ts, channel, void_ts) VALUES (?,?,?,?,?,?,?,?)').run(id, 'riad-guard', Math.round(cents / 100), cents, method, ts, channel, voided);
+r = await postAs({ open: null, log: [{ id: 'shift-1', by: 'Faux', floatCents: 0, cashCents: 0, expectedCents: 0, countedCents: 0, gapCents: 0, note: 'inventé' }] }, 0);
+eq(r.status, 409, 'a handover cannot be written for a shift that was never open on the server');
+r = await postAs(RS.openShift({ open: null, log: [] }, { by: 'Nadia', floatCents: 50000, at: Date.now() + 3 * 3600000 }), 0);
+eq(r.status, 200, 'opening is accepted');
+let rev = r.body.rev; let srv = r.body.data;
+ok(srv.open.openedAt <= Date.now() && srv.open.openedAt > Date.now() - 60000, 'an opening dated in the future is set to the server time (it would leave out the shift’s takings)');
+eq((await postAs({ open: { ...srv.open, floatCents: 1000 }, log: [] }, rev)).status, 409, 'an open shift cannot have its float rewritten');
+eq((await postAs({ open: null, log: [] }, rev)).status, 409, 'nor be dropped without a handover');
+sale('g1', 40000, 'cash', srv.open.openedAt + 1); sale('g2', 12500, 'card', srv.open.openedAt + 2); sale('g3', 30000, 'cash', srv.open.openedAt + 3, 'hotel', Date.now());
+sale('g4', 9000, 'cash', srv.open.openedAt + 4, 'restaurant'); sale('g5', 7000, 'cash', srv.open.openedAt - 3600000);
+await new Promise((res) => setTimeout(res, 5));
+const lie = RS.closeShift(srv, { by: 'Youssef', countedCents: 50000, note: 'RAS', at: Date.now(), totals: { cashCents: 0, cardCents: 0, otherCents: 0, count: 0 } });
+lie.log[0].floatCents = 90000;
+r = await postAs(lie, rev);
+eq(r.status, 200, 'the close is saved');
+const h2 = r.body.data.log[0];
+eq([h2.by, h2.closedBy, h2.floatCents, h2.cashCents, h2.cardCents, h2.count, h2.expectedCents, h2.countedCents, h2.gapCents, h2.note],
+  ['Nadia', 'Youssef', 50000, 40000, 12500, 2, 90000, 50000, -40000, 'RAS'],
+  'the server rebuilds the handover from its open shift and recounts the hotel takings: the cash the device left out shows as a gap');
+ok(h2.closedAt >= srv.open.openedAt && !h2.unchecked, 'closing time and totals are the server’s');
+rev = r.body.rev; srv = r.body.data;
+eq((await postAs({ open: null, log: [{ ...srv.log[0], note: 'tout va bien', gapCents: 0 }] }, rev)).status, 409, 'a saved handover cannot be edited');
+eq((await postAs({ open: null, log: [] }, rev)).status, 409, 'nor deleted');
+eq((await postAs({ open: null, log: 'x' }, rev)).status, 400, 'a malformed log is refused');
+eq((await get('riad-guard')).body.data.log[0].gapCents, -40000, 'the stored handover is unchanged');
+
 console.log(`✓ reception shift handover · ${checks} checks`);

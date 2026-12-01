@@ -30,7 +30,7 @@
       'assets/hotel/rack-sheet.js?v=1',
       'assets/hotel/journal-list.js?v=1',
       'assets/hotel/kpi-fold.js?v=1',
-      'assets/hotel/reception-shift-mount.js?v=1',
+      'assets/hotel/reception-shift-mount.js?v=2',
       'assets/hotel/hotel-paper.js?v=3',
     ] },
     groups: { dependencies: ['hotel'], scripts: ['assets/hotel/groups.js?v=11'] },

@@ -69,7 +69,7 @@ import { capBookings, BOOKING_CAP } from './_booking-cap.js';
 import { archiveFromSnapshot, isArchivable } from './_pressing-archive.js';
 import { preservePressingCancellations, validatePressingSnapshot } from './_pressing-snapshot.js';
 import { validateHubClaim } from './print/_hub-lease.js'; import { cleanStationDoc } from './print/_station-doc.js';
-import { validateRoomsDocument } from './hotel/_rooms.js';
+import { validateRoomsDocument } from './hotel/_rooms.js'; import { guardReceptionShifts } from './hotel/_reception-shifts.js';
 /* Les fonctionnalités qui ont le droit d'exister ici, et ce qu'on sait de leur
  * forme. La liste est FERMÉE : sans elle, n'importe quel client authentifié
  * pourrait semer autant de lignes qu'il veut sous des noms inventés. Ajouter une
@@ -989,7 +989,7 @@ export async function onRequestPost(context) {
     return json({ error: 'stale', feature, rev: serverRev, data: view(latest) }, 409);
   }
   // A closed Z only gains history: a rebuild that lost a closure is answered as stale, and the till merges.
-  if (feature === 'dayreports' && mine && dayreportHistoryLost(mine, clean.value)) return json({ error: 'stale', feature, rev: serverRev, data: view(mine) }, 409);
+  if (feature === 'dayreports' && mine && dayreportHistoryLost(mine, clean.value)) return json({ error: 'stale', feature, rev: serverRev, data: view(mine) }, 409); if (feature === 'receptionshifts') { const g = await guardReceptionShifts(env, merchant, mine, clean.value, now); if (!g.ok) return json(g.status === 409 ? { error: 'stale', feature, rev: serverRev, data: view(mine) } : { error: g.error, feature }, g.status); clean.value = g.value; text = JSON.stringify(clean.value); } // passations : historique gardé, clôture refaite et recomptée par le serveur (hotel/_reception-shifts.js)
 
   /* Le carnet est écrit dans son document : verticalops ne le garde plus.
    * Tant qu'aucune ligne creditbook n'existe (commerçant sans client à crédit),
@@ -1254,5 +1254,5 @@ export async function onRequestPost(context) {
    * qu'on vient déjà de faire. */
   await poke(env, merchant, feature); await afterDocWrite(request, env);   // Équipe : journal des droits et retenue des nouvelles fiches (_permissions.js)
 
-  return json({ ok: true, feature, merchant, rev, updated_ts: now, bytes: text.length, ...(bookSaved?.creditConflicts?.length ? { creditConflicts: bookSaved.creditConflicts } : {}) });
+  return json({ ok: true, feature, merchant, rev, updated_ts: now, bytes: text.length, ...(feature === 'receptionshifts' ? { data: clean.value } : {}), ...(bookSaved?.creditConflicts?.length ? { creditConflicts: bookSaved.creditConflicts } : {}) });
 }

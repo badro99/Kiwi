@@ -127,7 +127,7 @@ function io(deps) {
       const b = await r.json().catch(() => ({}));
       if (r.status === 409 && b.error === 'stale') return { ok: false, stale: true, rev: Number(b.rev) || 0, doc: emptyDoc(b.data) };
       if (!r.ok) return { ok: false };
-      return { ok: true, rev: Number(b.rev) || rev + 1, doc };
+      return { ok: true, rev: Number(b.rev) || rev + 1, doc: b.data ? emptyDoc(b.data) : doc }; // le serveur refait la clôture (fond, heure, encaissements) : on garde sa version
     },
   };
 }

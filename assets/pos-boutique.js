@@ -1,7 +1,7 @@
-import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=381';
-import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=298';
-import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=381';
-import { intake, invUnseen, renderInventaire } from './pos-boutique/inventory.js?v=381';
+import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=382';
+import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=299';
+import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=382';
+import { intake, invUnseen, renderInventaire } from './pos-boutique/inventory.js?v=382';
 import { ticketOwner } from './pos-boutique/ticket-owner.js?v=10'; import { isOddPid, oddInject, mountOddBox } from './pos-boutique/odd-box.js?v=5';
 import { tillNow, tillDate } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3'; import { undoCancelledReturns } from './pos-boutique/avoir-undo.js?v=1';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=7';
@@ -1432,7 +1432,7 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
             <i class="bq-net-dot"></i><span class="bq-net-label">En ligne</span>
           </button>
           <button class="bq-lock" id="bq-fs" title="Plein écran" aria-label="Basculer le plein écran" aria-pressed="false"><svg data-fs="enter" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M120-120v-200h80v120h120v80H120Zm520 0v-80h120v-120h80v200H640ZM120-640v-200h200v80H200v120h-80Zm640 0v-120H640v-80h200v200h-80Z"/></svg><svg data-fs="exit" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true" style="display:none"><path d="M240-120v-120H120v-80h200v200h-80Zm400 0v-200h200v80H720v120h-80ZM120-640v-80h120v-120h80v200H120Zm520 0v-200h80v120h120v80H640Z"/></svg><span>Plein écran</span></button>
-          <button class="bq-lock" id="bq-open-drawer"><i data-lucide="point_of_sale"></i><span>Ouvrir le tiroir</span></button>${IS_DEMO ? '' : '<button class="bq-lock" id="bq-cash-move"><i data-lucide="swap_horiz"></i><span>Mouvement de caisse</span></button>'}<button class="bq-lock" id="bq-gift-card"><i data-lucide="redeem"></i><span>Carte cadeau</span></button>${IS_DEMO ? '' : '<button class="bq-lock" id="bq-close-day"><i data-lucide="power"></i><span>Fin de service</span></button>'}
+          <button class="bq-lock" id="bq-open-drawer"><i data-lucide="point_of_sale"></i><span>Ouvrir le tiroir</span></button>${IS_DEMO ? '' : '<button class="bq-lock" id="bq-cash-move"><i data-lucide="swap_horiz"></i><span>Mouvement de caisse</span></button>'}<button class="bq-lock" id="bq-gift-card"><i data-icon="redeem"></i><span>Carte cadeau</span></button>${IS_DEMO ? '' : '<button class="bq-lock" id="bq-close-day"><i data-lucide="power"></i><span>Fin de service</span></button>'}
           <button class="bq-lock" id="bq-lock"><i data-lucide="lock"></i><span>Verrouiller</span></button>
         </div>
       </aside>
