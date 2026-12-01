@@ -1716,7 +1716,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
        =========================================================== */
     let   openingFloat   = 0;      // fond d'ouverture · MAD (chosen at clock-in, never preselected)
     const cashMovements  = [];     // [{ id, time, type:'in'|'out', amount, reason }]
-    const DAILY_OBJECTIF = 18000;  // objectif d'lyoum · MAD
+    const DAILY_OBJECTIF = 18000;  // objectif du jour · MAD
     /* Non-journal shift counters · the journal below is the ledger of record.
        `discounts` opens at 95 for the pitch demo (a service already under way).
        A real store opens at zero · applyStoreIdentity() clears it, the same way

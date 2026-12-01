@@ -806,7 +806,7 @@
         const who = tillKitMeWho();
         sections.unshift({ title: who.name || kkt('till.me.title'), rows: [
           { id: 'me.switch', icon: 'lock', title: kkt('till.me.switch') },
-          { id: 'me', icon: 'person', title: kkt('till.me.language'), subtitle: kkt('till.me.night') + ' · ' + kkt('till.me.logout') }] });
+          { id: 'me', icon: 'tune', title: kkt('till.me.language') + ' · ' + kkt('till.me.night'), subtitle: kkt('till.me.logout') }] });
       }
       /* Le téléphone n'a pas le pied du rail : la synchronisation y est une
          ligne en tête de Plus (§10.26, point 3), qui ouvre le même détail. */

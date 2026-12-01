@@ -2114,7 +2114,7 @@
       }
       updateCardEcart();
 
-      // Highlight · objectif d'lyoum progress
+      // Highlight · objectif du jour progress
       const pct    = Math.round(tot.revenue / DAILY_OBJECTIF * 100);
       const hlIcon = $('#cloture-modal .clo-highlight-icon');
       const hlText = $('#clo-highlight-text');
@@ -2127,10 +2127,10 @@
         if (hlText) hlText.innerHTML = `<em>${fmtMAD(tot.revenue)}</em> encaissés sur ce service.`;
       } else if (tot.revenue >= DAILY_OBJECTIF) {
         if (hlIcon) hlIcon.innerHTML = '<i data-lucide="trophy"></i>';
-        if (hlText) hlText.innerHTML = `Objectif d'lyoum dépassé, <em>${fmtMAD(tot.revenue)}</em> encaissés. Beau service.`;
+        if (hlText) hlText.innerHTML = `Objectif du jour dépassé, <em>${fmtMAD(tot.revenue)}</em> encaissés. Beau service.`;
       } else {
         if (hlIcon) hlIcon.innerHTML = '<i data-lucide="target"></i>';
-        if (hlText) hlText.innerHTML = `À <em>${pct}%</em> de l'objectif d'lyoum, ${fmtMAD(DAILY_OBJECTIF - tot.revenue)} restants.`;
+        if (hlText) hlText.innerHTML = `À <em>${pct}%</em> de l'objectif du jour, ${fmtMAD(DAILY_OBJECTIF - tot.revenue)} restants.`;
       }
       // Re-trigger the entrance animation on the static blocks
       [['#clo-drawer-box', rows.length * 70 + 30], ['#clo-card-box', rows.length * 70 + 60], ['#clo-highlight', rows.length * 70 + 90]].forEach(([sel, delay]) => {

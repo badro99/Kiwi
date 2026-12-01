@@ -99,6 +99,26 @@
     }, 350);
   });
 
+  /* The cash keypad comes into view. Choosing a method opens its part
+     (change chips and keys for Espèces) under the methods; with Safari's
+     bars on, 7 8 9 and 0 waited under Valider (audit 2026-12-01). The
+     payment scrolls to its foot once the part is drawn. */
+  doc.addEventListener('click', function (event) {
+    if (!phone() || !event.composedPath) return;
+    var path = event.composedPath(), pay = null, method = false;
+    for (var i = 0; i < path.length && !pay; i++) {
+      var n = path[i];
+      if (n && n.classList && n.classList.contains('mt')) method = true;
+      if (n && n.tagName === 'K-PAY') pay = n;
+    }
+    if (!pay || !method) return;
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (pay.scrollHeight > pay.clientHeight + 4) pay.scrollTo({ top: pay.scrollHeight, behavior: 'smooth' });
+      });
+    });
+  }, true);
+
   /* 4 · Native feel in the browser (owner 2026-11-30: « make sure it feels
      phone native »). The app layer (app/src/native-feel.js) only runs in
      the iOS/Android app; a phone's browser got neither of these:
@@ -332,7 +352,7 @@
         var num = doc.createElement('span'); num.className = 'kq-table-num'; num.textContent = t.dataset.table;
         var stx = doc.createElement('span'); stx.className = 'kq-table-st'; stx.textContent = tr(st[1]);
         var meta = doc.createElement('span'); meta.className = 'kq-table-meta';
-        meta.textContent = (covers ? covers + 'p' : '') + (server && server.textContent.trim() ? ' · ' + server.textContent.trim() : '');
+        meta.textContent = (covers ? covers + ' ' + tr(covers === '1' ? 'couvert' : 'couverts') : '') + (server && server.textContent.trim() ? ' · ' + server.textContent.trim() : '');
         card.append(num, stx, meta);
         if (t.querySelector('.urgent-dot, .cplan-order')) card.classList.add('has-call');
         grid.appendChild(card);

@@ -179,6 +179,9 @@
       /* Both (a small phone on its side): the photo is hidden, so its column
          goes too; kept, it cut « marocaine » in two beside an empty strip. */
       '@media (max-width:767.98px) and (max-height:500px){.tile:has(.ph){grid-template-columns:minmax(0,1fr);grid-template-areas:"nm" "pr"}}' +
+      /* Upright, the price column is 93 wide: the badge in its corner cut « 45,00 MAD » to « 45,00 MA »
+         (audit 2026-12-01). With a photo it sits on the photo's corner, as an app icon's count does. */
+      '@media (max-width:767.98px) and (min-height:501px){.tile{column-gap:8px;padding-inline:10px}.nm{-webkit-hyphens:auto;hyphens:auto}.tile:has(.ph) .q{top:4px;bottom:auto;inset-inline:4px auto;min-width:24px;height:24px;border-radius:12px;box-shadow:0 0 0 2px var(--k-surface-1)}.tile:has(.ph):has(.q) .pr{padding-inline-end:0}}' +
       '.pr{color:var(--k-ink-2)}.tile:has(.q) .pr{padding-inline-end:36px}.op{position:absolute;inset-inline-end:16px;bottom:16px;color:var(--k-ink-2)}' +
       '.q{position:absolute;inset-inline-end:12px;bottom:12px;min-width:28px;height:28px;padding-inline:6px;border-radius:14px;display:flex;align-items:center;justify-content:center;' +
       'background-color:var(--k-accent);color:var(--k-on-accent)}' +
@@ -590,8 +593,8 @@
           '<p class="k-heading k-num chg" aria-live="polite"></p>' +
           (this.__tipEntry ? C.button.render({ variant: 'primary', size: 'L', full: true, id: 'td', attrs: ' data-w="tip-done"', label: t('action.done') }) : '<div class="pri"></div>') + '</div>';
       } else if (p.method) {
-        lower = '<div class="card"><p class="k-body">' + (p.method === 'offer' ? th('pay.offer.body') : th('pay.card.body', { amount: money(owed) })) + '</p>' +
-          C.button.render({ variant: 'primary', size: 'L', full: true, id: 'cf', attrs: ' data-w="confirm"', label: t(p.method === 'card' ? 'pay.card.confirm' : p.method === 'offer' ? 'pay.offer.confirm' : 'pay.cash.confirm'),
+        lower = '<div class="card"><p class="k-body">' + (p.method === 'offer' ? th('pay.offer.body') : th(p.method === 'other' ? 'pay.other.body' : 'pay.card.body', { amount: money(owed) })) + '</p>' +
+          C.button.render({ variant: 'primary', size: 'L', full: true, id: 'cf', attrs: ' data-w="confirm"', label: t(p.method === 'card' ? 'pay.card.confirm' : p.method === 'offer' ? 'pay.offer.confirm' : p.method === 'other' ? 'pay.other.confirm' : 'pay.cash.confirm'),
             error: st === 'not-recorded' ? t('pay.not_recorded') : '' }) +
           C.button.render({ label: t('action.back'), full: true, id: 'bk', attrs: ' data-w="back"' }) + '</div>';
       } else if (cmp) {
@@ -638,6 +641,9 @@
          groups, so the column is the parent and the confirm rests at its foot
          from the first frame. */
       '.pay:not(.cmp) .cash{display:contents}' +
+      /* A phone upright: tip, three methods, the change chips, four rows of keys and Valider ran 126 past an
+         844 screen, so 7 8 9 and 0 waited under Valider (audit 2026-12-01). Rows of 52 there; the keys are 56 (keypad.js). */
+      '@media (max-width:767.98px) and (min-height:501px){.pay:not(.cmp) :is(.mt,.row){min-height:52px}.pay:not(.cmp){gap:8px}.pay:not(.cmp) .brk:empty{display:none}}' +
       /* Its ground runs down over the pane's own bottom padding (kit.css
          --k-pane-pad-end), so no key shows through under the hint line. */
       '.pay:not(.cmp) .pri:not(:empty){position:sticky;bottom:calc(-1 * var(--k-pane-pad-end,0px));z-index:1;margin-block:-12px calc(-1 * var(--k-pane-pad-end,0px));padding-block:12px var(--k-pane-pad-end,0px);background-color:var(--k-bg)}' +
@@ -1090,7 +1096,10 @@
   });
   K.define('k-discount', KDiscount, {
     props: ['bill', 'policy'],
-    css: C.button.css + C.chip.css + C.keypad.css + ':host{display:block}.hd{display:flex;align-items:center;gap:4px;margin-inline-start:-12px}.dc{display:flex;flex-direction:column;gap:12px}.ti,.disp,.pv{margin:0}.er{margin:0;color:var(--k-danger)}'
+    css: C.button.css + C.chip.css + C.keypad.css + ':host{display:block}.hd{display:flex;align-items:center;gap:4px;margin-inline-start:-12px}.dc{display:flex;flex-direction:column;gap:12px}.ti,.disp,.pv{margin:0}.er{margin:0;color:var(--k-danger)}' +
+      /* A phone: Appliquer rests at the sheet's foot as the payment's confirm does, over what scrolls (audit 2026-12-01). */
+      '@media (max-width:767.98px){.dc>.k-btnw:has(#ap){position:sticky;bottom:calc(-1 * var(--k-pane-pad-end,0px));z-index:1;margin-block-end:calc(-1 * var(--k-pane-pad-end,0px));padding-block:12px var(--k-pane-pad-end,0px);background-color:var(--k-bg)}' +
+      '.dc>.k-btnw:has(#ap)::before{content:"";position:absolute;inset-inline:0;bottom:100%;height:20px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--k-bg))}}'
   });
 
   /* ── <k-bill-bar count total disabled> ─────────────────────────────────── */

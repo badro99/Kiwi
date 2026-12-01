@@ -411,7 +411,7 @@
       "Écrivez d'abord le message de la carte": "Write the card message first",
       "Photo du bouquet requise avant « en route »": "Bouquet photo required before marking on the way",
 
-      "Khtar la transaction à rembourser, journal d'lyoum.": "Choose a transaction to refund from today’s journal.",
+      "Choisissez la vente à rembourser dans le journal du jour.": "Choose a transaction to refund from today’s journal.", "Choisissez le nouveau serveur · les commandes en cours suivent.": "Choose the new server · open orders move with the table.",
       "Rechercher, table, montant, réf": "Search table, amount or reference",
       "Rechercher une transaction": "Search transactions",
       /* Native opening screen uses the same chosen language as setup. */
@@ -1075,7 +1075,7 @@
       "Écrivez d'abord le message de la carte": "اكتب رسالة البطاقة أولاً",
       "Photo du bouquet requise avant « en route »": "يلزم تصوير الباقة قبل تحديد أنها في الطريق",
 
-      "Khtar la transaction à rembourser, journal d'lyoum.": "اختر معاملة لاستردادها من سجل اليوم.",
+      "Choisissez la vente à rembourser dans le journal du jour.": "اختر معاملة لاستردادها من سجل اليوم.", "Choisissez le nouveau serveur · les commandes en cours suivent.": "اختر النادل الجديد · الطلبات الجارية تنتقل معه.",
       "Rechercher, table, montant, réf": "ابحث بالطاولة أو المبلغ أو المرجع",
       "Rechercher une transaction": "البحث في المعاملات",
       'version commerçant': 'نسخة التاجر', '· version commerçant': '· نسخة التاجر', 'Bonjour': 'مرحباً',
@@ -2059,10 +2059,10 @@
       /* Le bandeau d'objectif, en démonstration seulement (un vrai commerce n'a
          pas d'objectif fixé sur la caisse). Le montant est dans un <em> : la
          phrase arrive donc en morceaux, chacun traduit à sa place. */
-      "Objectif d'lyoum dépassé,": ['Today’s target beaten,', 'تم تجاوز هدف اليوم،'],
+      "Objectif du jour dépassé,": ['Today’s target beaten,', 'تم تجاوز هدف اليوم،'],
       'encaissés. Beau service.': ['collected. Great service.', 'محصّلة. خدمة رائعة.'],
       'À': ['At', 'وصلت إلى'],
-      "de l'objectif d'lyoum, {n} MAD restants.": ['of today’s target, {n} MAD to go.', 'من هدف اليوم، يتبقى {n} MAD.'],
+      "de l'objectif du jour, {n} MAD restants.": ['of today’s target, {n} MAD to go.', 'من هدف اليوم، يتبقى {n} MAD.'],
       'à bientôt {x}': ['see you soon, {x}', 'إلى اللقاء {x}'],
 
       /* ── l'écran d'après-clôture (#zsheet-modal) ── */

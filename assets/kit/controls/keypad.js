@@ -32,6 +32,8 @@
        be confirmed. Keys stay a full 44 touch target there. A short desktop
        window (1280 × 500) keeps its 56 (tools/pay-height-test.mjs). */
     '@media (orientation:landscape) and (max-height:500px) and (max-device-width:500px),(orientation:landscape) and (max-height:500px) and (max-device-height:500px){.k-kp{row-gap:6px}.k-kp__k,.k-kp--flush .k-kp__k,.k-kp--short .k-kp__k{height:44px}}',
+    /* A phone upright (below 768): keys of 56, still past the 44 target, so the cash keypad and Valider fit one screen (2026-12-01). */
+    '@media (max-width:767.98px) and (min-height:501px){.k-kp__k,.k-kp--short .k-kp__k{height:56px}.k-kp--flush .k-kp__k{height:52px}}',
     '.k-kp__next{display:inline-flex;align-items:center;gap:4px;color:var(--k-accent-ink);font-weight:var(--k-fw-body-strong)}'
   ].join('\n');
 

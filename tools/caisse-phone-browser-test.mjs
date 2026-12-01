@@ -151,12 +151,74 @@ await S.run('Plus on a phone: the cashier, then the tables as cards', async (t) 
   assert.ok(salle.heads.length >= 2 && salle.heads.every((h) => /\S/.test(h) && !/^[a-z]/.test(h)), `rooms named from the plan (${salle.heads.join(' | ')})`);
   assert.equal(salle.plan, false, 'the drawn room is not shown on a phone');
   assert.equal(salle.sw, 390, 'no sideways scroll in Salle');
+  assert.match(await page.$eval('.kq-table-meta', (e) => e.textContent), /^\d+ couverts?\b/, 'covers in words, not « 2p »');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.rightpanel')).display), 'none', 'no bill bar over the room');
 
   t.step('a card opens its table exactly like the plan');
   const free = await page.$eval('.kq-table.is-free', (e) => e.getAttribute('data-for'));
   await page.tap(`.kq-table[data-for="${free}"]`);
   await wait(800);
   assert.match(await page.evaluate(() => document.body.innerText), new RegExp('Ouvrir la table ' + free));
+});
+
+await S.run('the audit of 1 December: room for dishes, a bill as tall as it holds, cash in one screen', async (t) => {
+  const page = await openTill(t, IPHONE);
+  const panel = () => page.evaluate(() => getComputedStyle(document.querySelector('.rightpanel')).display);
+
+  t.step('nothing rung up: no « Addition 0,00 MAD » bar, the dishes start high');
+  assert.equal(await panel(), 'none', 'no bill bar while no order is on screen');
+  const first = await page.evaluate(() => document.querySelector('k-menu-grid').shadowRoot.querySelector('.tile').getBoundingClientRect().top);
+  assert.ok(first < 200, `the first dish starts high (${Math.round(first)}px)`);
+
+  t.step('a dish twice: the count sits on the photo, the price stays whole');
+  await tapText(page, 'Salade marocaine');
+  await tapText(page, 'Harira');
+  await tapText(page, 'Harira');
+  assert.equal(await panel(), 'grid', 'the bar comes back with the first dish');
+  const tiles = await page.evaluate(() => [...document.querySelector('k-menu-grid').shadowRoot.querySelectorAll('.tile')].filter((e) => e.querySelector('.q')).map((e) => {
+    const q = e.querySelector('.q').getBoundingClientRect(), pr = e.querySelector('.pr'), r = pr.getBoundingClientRect();
+    return { name: e.querySelector('.nm').textContent, full: pr.scrollWidth <= pr.clientWidth, clear: q.bottom <= r.top || q.top >= r.bottom || q.right <= r.left || q.left >= r.right };
+  }));
+  assert.equal(tiles.length, 2, 'two tiles carry a count');
+  tiles.forEach((x) => { assert.ok(x.full && x.clear, `${x.name}: price whole and clear of the count`); });
+
+  t.step('the bill: no second total over its title, no empty band above Total');
+  await tapText(page, 'Addition|MAD', '#rp-peek');
+  await wait(500);
+  const bill = await page.evaluate(() => {
+    const sr = document.querySelector('k-bill').shadowRoot, peek = document.getElementById('rp-peek-total').getBoundingClientRect();
+    const items = [...sr.querySelectorAll('.bd > *')].map((e) => e.getBoundingClientRect().bottom);
+    return { peekW: peek.width, gap: sr.querySelector('.ft').getBoundingClientRect().top - Math.max(...items), top: document.querySelector('.rightpanel').getBoundingClientRect().top };
+  });
+  assert.ok(bill.peekW <= 1, 'the bar’s total is not drawn over the open sheet');
+  assert.ok(bill.gap < 60, `the sheet ends near its last line (${Math.round(bill.gap)}px before the foot)`);
+  assert.ok(bill.top > 200, `two lines make a shorter sheet than the old 82dvh, top 152 (top ${Math.round(bill.top)})`);
+
+  t.step('Remise: the whole sheet, Appliquer on screen');
+  await tapText(page, '^Remise');
+  await wait(600);
+  const ap = await page.evaluate(() => { const b = document.querySelector('k-discount:not([hidden])').shadowRoot.querySelector('#ap').getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; });
+  assert.ok(ap.bottom <= 844 && ap.top > 0, `Appliquer is on screen (${Math.round(ap.top)}-${Math.round(ap.bottom)})`);
+  await page.evaluate(() => document.querySelector('k-discount:not([hidden])').shadowRoot.querySelector('.hd button').click());
+  await wait(500);
+
+  t.step('cash: every key above Valider');
+  await tapText(page, 'Encaisser');
+  await tapText(page, 'Espèces');
+  await wait(700);
+  const cash = await page.evaluate(() => {
+    const sr = document.querySelector('k-pay:not([hidden])').shadowRoot, keys = [...sr.querySelectorAll('.k-kp__k')];
+    return { last: Math.max(...keys.map((k) => k.getBoundingClientRect().bottom)), pri: sr.querySelector('.pri').getBoundingClientRect().top, keyH: keys[0].getBoundingClientRect().height };
+  });
+  assert.ok(cash.last <= cash.pri, `the last key row ends above Valider (${Math.round(cash.last)} ≤ ${Math.round(cash.pri)})`);
+  assert.ok(cash.keyH >= 44, `keys stay a full touch target (${cash.keyH}px)`);
+
+  t.step('Autre is not confirmed as cash');
+  await tapText(page, 'Autre \\(virement');
+  await wait(400);
+  const other = await page.evaluate(() => document.querySelector('k-pay:not([hidden])').shadowRoot.textContent);
+  assert.doesNotMatch(other, /Valider en espèces|sur votre terminal\. Quand/, 'Autre has its own words');
+  assert.match(other, /virement ou portefeuille\. Quand le paiement est reçu/);
 });
 
 await S.run('a phone held sideways: the till opens, the bill is a column', async (t) => {
@@ -170,9 +232,9 @@ await S.run('a phone held sideways: the till opens, the bill is a column', async
   assert.ok(tiles >= 4, `at least four dishes in view (${tiles})`);
 
   t.step('the bill bar sits beside the capsule, the bill opens as a column at the end');
+  await tapText(page, 'Harira');   /* the bar shows once an order is on screen (2026-12-01) */
   const closed = await page.evaluate(() => ({ tab: document.querySelector('#kit-tabbar').getBoundingClientRect().toJSON(), rp: document.querySelector('.rightpanel').getBoundingClientRect().toJSON() }));
   assert.ok(closed.tab.right <= closed.rp.left, 'capsule and bill bar share the bottom row');
-  await tapText(page, 'Harira');
   await tapText(page, 'Addition|MAD', '#rp-peek');
   const open = await page.evaluate(() => {
     const rp = document.querySelector('.rightpanel').getBoundingClientRect();

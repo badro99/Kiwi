@@ -67,12 +67,31 @@
   }
   html[data-k-till] :is(#cat-pills, #subcat-pills)::-webkit-scrollbar { display: none; }
   html[data-k-till] :is(#cat-pills, #subcat-pills) > .cat-pill { flex: 0 0 auto; scroll-snap-align: start; }
+  /* The order builder's controls on one row, upright too (phone audit
+     2026-12-01: the counts line, the back button, the chips and « Montant
+     libre » each took a row, and the first dish started at y 275). The
+     Tout chip already gives the article count, so the counts line goes. */
+  html[data-k-till] .main-head[data-mode-section="vrap"] .vrap-meta { display: none; }
+  html[data-k-till] #vrap-builder:not([hidden]) { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 8px; }
+  html[data-k-till] #vrap-builder > * { flex: 1 1 100%; min-width: 0; }
+  html[data-k-till] #vrap-builder > :is(.vrap-back-btn, .mlibre-bar) { flex: 0 0 auto; margin: 0; }
+  html[data-k-till] #vrap-builder > #cat-pills { flex: 1 1 0; min-width: 0; margin-block: 0; }
+  /* The back button keeps its name for screen readers, shows its arrow. */
+  html[data-k-till] #vrap-builder > .vrap-back-btn > span,
+  html[data-k-till] #vrap-builder .mlibre-toggle > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  html[data-k-till] #vrap-builder > :is(.vrap-back-btn, .mlibre-bar) :is(button, .mlibre-toggle),
+  html[data-k-till] #vrap-builder > .vrap-back-btn { min-width: 44px; min-height: 44px; justify-content: center; }
 
-  /* ── Paying: the bill sheet takes the whole screen ───────────────────
+
+  /* ── Paying, or a discount: the bill sheet takes the whole screen ──────
+     (the discount's keys, reasons and Appliquer ran 93 past the sheet,
+     audit 2026-12-01; Appliquer is also pinned at its foot, till.js) ──
      On a phone the payment opens inside the bill (till-frame.js place():
      the capsule keeps it 'regular'); at 82dvh the menu showed above it and
      the cash keypad sat under Valider. */
-  html[data-k-tabs] body.ticket-open .rightpanel:has(k-pay:not([hidden])) {
+  html[data-k-tabs] body.ticket-open .rightpanel:has(:is(k-pay, k-discount):not([hidden])) {
     height: 100dvh;
     max-height: none;
     padding-top: env(safe-area-inset-top, 0px);
@@ -131,6 +150,37 @@
   #journal-drawer .jr-entry { gap: 10px; padding-inline: 8px; }
   #journal-drawer .jr-entry-main { flex: 1 1 0; min-width: 0; }
   #journal-drawer .jr-entry-meta { white-space: normal; }
+
+  /* ── The bill sheet as tall as what it holds (audit 2026-12-01) ────────
+     At a fixed 82dvh two dishes left 110 px of nothing above the total,
+     and the bar's « Addition 80,00 MAD » sat over the sheet's own title.
+     A grid gives the bill a definite row capped at 82dvh, so a long bill
+     still scrolls its lines between title and Encaisser (the reason the
+     height was fixed, kit.css 2026-10-25). Upright only: sideways the
+     sheet takes the height. Opened, the bar is the sheet's grabber; the
+     total stays readable to a screen reader. Paying keeps 100dvh above. */
+  @media (min-height: 501px) {
+    html[data-k-till] .rightpanel:not(:has(:is(k-pay, k-discount):not([hidden]))) {
+      display: grid; grid-template-rows: auto minmax(0, 1fr); height: auto; max-height: 82dvh;
+    }
+    html[data-k-till] .rightpanel > #kit-bill { grid-row: 2; min-height: 0; }
+    html[data-k-tabs] body.ticket-open #rp-peek { min-height: 22px; padding: 8px 0 6px; justify-content: center; }
+    html[data-k-tabs] body.ticket-open #rp-peek > * { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    html[data-k-tabs] body.ticket-open #rp-peek::before { content: ''; display: block; width: 36px; height: 5px; border-radius: 3px; background-color: currentColor; opacity: .18; }
+  }
+  /* No order on screen (#rp-active hidden: nothing rung up, the takeaway
+     list, a room with no table open), no bar: « Addition 0,00 MAD » took
+     130 px of every screen and opened an empty sheet. It comes back with
+     the first dish. The room view never needs it either: a table card
+     opens its order (after « Envoyer en cuisine » the sent table's bar
+     stayed over the room). */
+  html[data-k-tabs] body:not(.ticket-open):is(:has(#rp-active[hidden]), [data-mode="salle"]) .rightpanel { display: none; }
+  html[data-k-tabs] body:not(.ticket-open):is(:has(#rp-active[hidden]), [data-mode="salle"]) .main { padding-bottom: calc(var(--k-tab-zone) + 16px); }
+  /* Takeaway orders: the count on its line, « Nouvelle commande » the
+     width under it (both wrapped onto two lines side by side). */
+  html[data-k-till] .vrap-board-head { flex-wrap: wrap; row-gap: 10px; }
+  html[data-k-till] .vrap-board-head > .vrap-board-count { flex: 1 1 100%; }
+  html[data-k-till] .vrap-board-head > .vrap-new-btn { flex: 1 1 100%; justify-content: center; min-height: 48px; white-space: nowrap; }
 
   /* ── Boutique and Maison (the .vx-root phone layer, pos-mobile.css) ──── */
   /* The same full-width sheet as the restaurant: pos-mobile's 12px veil
@@ -247,19 +297,6 @@ html[data-skin-2027] :is(#bq-tk-lines, #mz-tk-lines)[id] {
      landing in the bill while it is in view. */
   html[data-k-tabs] body.ticket-open .main { padding-inline-end: var(--kq-bill-w); }
 
-  /* The order builder's controls on one row: back, categories, Montant libre. */
-  html[data-k-till] #vrap-builder:not([hidden]) { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 8px; }
-  html[data-k-till] #vrap-builder > * { flex: 1 1 100%; min-width: 0; }
-  html[data-k-till] #vrap-builder > :is(.vrap-back-btn, .mlibre-bar) { flex: 0 0 auto; margin: 0; }
-  html[data-k-till] #vrap-builder > #cat-pills { flex: 1 1 0; min-width: 0; margin-block: 0; }
-  /* The back button keeps its name for screen readers, shows its arrow. */
-  html[data-k-till] #vrap-builder > .vrap-back-btn > span,
-  html[data-k-till] #vrap-builder .mlibre-toggle > span {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-  }
-  html[data-k-till] #vrap-builder > :is(.vrap-back-btn, .mlibre-bar) :is(button, .mlibre-toggle),
-  html[data-k-till] #vrap-builder > .vrap-back-btn { min-width: 44px; min-height: 44px; justify-content: center; }
-
   /* Boutique and Maison: the same column. Their ticket sat at the start,
      82 % tall, its lines given 24 px under a 268 px foot; closed, its bar
      floated over the articles. The bar already carries the total, so the
@@ -284,6 +321,13 @@ html[data-skin-2027] :is(#bq-tk-lines, #mz-tk-lines)[id] {
      only !important outranks an inline style. */
   html body :is(#pos-boutique, #pos-maison) :is(#bq-kit-tkacts, #mz-kit-tkacts)[id] > * { grid-column: auto !important; min-width: 0; }
   html body .vx-root .vx-main { padding-bottom: calc(52px + 12px); }
+  /* The opening screen centred 518 of logo, greeting, clock and button in
+     390: the logo sat above the screen's top edge. Tighter, it fits; if it
+     still does not, it starts at the top and scrolls. */
+  html[data-skin-2027] .clockin-screen.is-visible { justify-content: safe center; overflow-y: auto; padding-block: 16px; gap: 12px; }
+  html[data-skin-2027] .clockin-screen .clockin-tagline { display: none; }
+  html[data-skin-2027] .clockin-screen .clockin-clock { font-size: 56px; line-height: 1; margin-top: 10px; }
+  html[data-skin-2027] .clockin-screen .clockin-date { margin-top: 4px; }
   html body .vx-root.vx-ticket-open .vx-main { padding-inline-end: var(--kq-bill-w); padding-bottom: 12px; }
 }
 

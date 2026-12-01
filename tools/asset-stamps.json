@@ -236,12 +236,12 @@
     "sha": "468f83916655c7d7"
   },
   "assets/caisse-accounting.js": {
-    "v": "58",
-    "sha": "5faab6eeace9dee0"
+    "v": "59",
+    "sha": "7d18f16473a72b53"
   },
   "assets/caisse-app.js": {
-    "v": "65",
-    "sha": "7a877efd2f908b74"
+    "v": "66",
+    "sha": "2650ed11aec2c5aa"
   },
   "assets/caisse-cash-recovery.js": {
     "v": "1",
@@ -280,8 +280,8 @@
     "sha": "d3fc31743315dbe6"
   },
   "assets/caisse-lang.js": {
-    "v": "207",
-    "sha": "ae9e5e9720a2aa7b"
+    "v": "209",
+    "sha": "5dab206dc4d04ca0"
   },
   "assets/caisse-link.js": {
     "v": "25",
@@ -316,12 +316,12 @@
     "sha": "2b16f407897e2e9e"
   },
   "assets/caisse-phone.css": {
-    "v": "5",
-    "sha": "09696fd4f52aa33b"
+    "v": "6",
+    "sha": "9e9b61931eeb7a1e"
   },
   "assets/caisse-phone.js": {
-    "v": "3",
-    "sha": "79e067f68f8d6ae6"
+    "v": "4",
+    "sha": "807673325c15b2a5"
   },
   "assets/caisse-print-recovery.js": {
     "v": "11",
@@ -440,8 +440,8 @@
     "sha": "13157a739a91bf8b"
   },
   "assets/caisse/till-frame.js": {
-    "v": "42",
-    "sha": "96debb9d3a0c71ba"
+    "v": "43",
+    "sha": "0f5c412426921ac6"
   },
   "assets/caisse/workflows-loader.js": {
     "v": "3",
@@ -1144,8 +1144,8 @@
     "sha": "fa40e74fbdd7dcf6"
   },
   "assets/kit/controls/keypad.js": {
-    "v": "5",
-    "sha": "70446f5c4530c10d"
+    "v": "6",
+    "sha": "5a32fe1b0ab832b2"
   },
   "assets/kit/controls/stepper.js": {
     "v": "1",
@@ -1296,16 +1296,16 @@
     "sha": "ead331c2ad217c31"
   },
   "assets/kit/strings/till.ar.js": {
-    "v": "21",
-    "sha": "be3aebf4cbbe39b0"
+    "v": "22",
+    "sha": "9980f3e8ec5bda71"
   },
   "assets/kit/strings/till.en.js": {
-    "v": "21",
-    "sha": "533bce475461034d"
+    "v": "22",
+    "sha": "ea8da8112ab22db5"
   },
   "assets/kit/strings/till.fr.js": {
-    "v": "21",
-    "sha": "8c440e0806334d46"
+    "v": "22",
+    "sha": "9cf0626052d3d47f"
   },
   "assets/kit/team-pin.js": {
     "v": "5",
@@ -1336,8 +1336,8 @@
     "sha": "3338c6a559c9d86c"
   },
   "assets/kit/till.js": {
-    "v": "56",
-    "sha": "85ad0a5150eb6fa6"
+    "v": "57",
+    "sha": "10af4ef5b2a7ba7a"
   },
   "assets/kit/tokens-2027.css": {
     "v": "2",

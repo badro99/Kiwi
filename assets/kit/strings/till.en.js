@@ -87,6 +87,8 @@
   "pay.pick": "Choose how the customer pays.",
   "pay.card.body": "Take {amount} on your card terminal. When it shows Approved, confirm here.",
   "pay.card.confirm": "Confirm card payment",
+  "pay.other.body": "Take {amount} by transfer or wallet. When the payment has arrived, confirm here.",
+  "pay.other.confirm": "Confirm payment",
   "pay.preauth": "Pre-authorisation needs a connected terminal. Not available yet.",
   "pay.paid": "Paid",
   "pay.not_recorded": "This sale wasn't recorded, so nothing was saved. Check the bill, then try again.",

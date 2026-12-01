@@ -83,8 +83,9 @@ try {
     // coverage: surface=caisse-entry locale=ar viewport=phone
     await page.goto(base+'/kiwi-caisse.html',{waitUntil:'networkidle2'});
     await page.waitForFunction(()=>!!window.KiwiCaisseLang);
-    const refund=await page.evaluate(()=>({subtitle:document.querySelector('#rf-search-input')?.closest('.modal')?.querySelector('.modal-subtle')?.textContent,placeholder:document.querySelector('#rf-search-input')?.placeholder,translated:KiwiCaisseLang.tr("Khtar la transaction à rembourser, journal d'lyoum.")}));
+    const refund=await page.evaluate(()=>({subtitle:document.querySelector('#rf-search-input')?.closest('.modal')?.querySelector('.modal-subtle')?.textContent,placeholder:document.querySelector('#rf-search-input')?.placeholder,translated:KiwiCaisseLang.tr("Choisissez la vente à rembourser dans le journal du jour.")}));
     if(lang!=='fr') check(!/Khtar|Rechercher/.test(refund.translated+' '+refund.placeholder),lang+': refund copy has no French or Darija');
+    if(lang==='fr') check(!/Khtar|lyoum/.test(String(refund.subtitle)),'fr: refund subtitle is French, not Darija');
     // coverage: surface=dashboard locale=fr viewport=phone
     // coverage: surface=dashboard locale=en viewport=phone
     // coverage: surface=dashboard locale=ar viewport=phone

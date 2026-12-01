@@ -87,6 +87,8 @@
   "pay.pick": "Choisissez comment le client règle.",
   "pay.card.body": "Encaissez {amount} sur votre terminal. Quand il affiche Accepté, validez ici.",
   "pay.card.confirm": "Valider le paiement carte",
+  "pay.other.body": "Encaissez {amount} par virement ou portefeuille. Quand le paiement est reçu, validez ici.",
+  "pay.other.confirm": "Valider le paiement",
   "pay.preauth": "La pré-autorisation nécessite un terminal connecté. Pas encore disponible.",
   "pay.paid": "Payé",
   "pay.not_recorded": "Cette vente n'a pas été enregistrée, rien n'a donc été gardé. Vérifiez l'addition, puis réessayez.",
