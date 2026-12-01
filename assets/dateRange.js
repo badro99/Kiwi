@@ -1556,10 +1556,11 @@
     const slug = activeMerchantSlug();
     return merchantDayBounds(merchantDayKey(t, slug), slug).from;
   }
-  function realSalesList() {
+  /* saleDay : la date de la vente, jamais celle du versement (la marge, comme Analyse du menu, finance.js). */
+  function realSalesList(saleDay) {
     let list; try { list = (window.KiwiSales?.list?.(getCurrentVenue()) || []); } catch (_) { return []; }
     /* Une commande payée par Glovo (ou une autre plateforme aux jours de versement réglés) entre au chiffre le jour du versement (delivery.js). */
-    list = (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'revenue', list }) || list;
+    if (saleDay !== true) list = (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'revenue', list }) || list;
     /* Chiffre d'affaires « à la vente » (sales-history.js) : chaque lecteur voit le ticket, jamais un règlement de compte client. */
     const M = window.KiwiSalesMath;
     return M && M.atSale && M.atSale() ? list.filter((e) => !M.isSettlement(e)).map((e) => ({ ...e, amount: M.saleValue(e), received: Math.max(0, +e.amount || 0) })) : list;
@@ -1665,7 +1666,7 @@
   function realGrossProfit(from, to) {
     const C = window.KiwiCost;
     if (!C || !C.coverage) return null;
-    try { return C.steps ? C.steps(realSalesList(), from, to) : null; } catch (_) { return null; } // la marge pas à pas (KiwiChargesEngine.steps)
+    try { return C.steps ? C.steps(realSalesList(true), from, to, realRefundList()) : null; } catch (_) { return null; } // la marge pas à pas (KiwiChargesEngine.steps), à la date de vente, remboursements compris
   }
   /* rangeBounds leaves `to` open at Infinity for live ranges; a comparison
    * needs a closed window it can shift backwards, so pin the open end to now. */
@@ -1863,7 +1864,7 @@
     cogs: 'package', retention: 'heart', newClients: 'user-plus',
     revPerDay: 'calendar', txPerDay: 'list', tempsTable: 'clock',
     occupation: 'bed', adr: 'tag', revpar: 'trending-up',
-    arrdep: 'swap-vert', menage: 'sparkles', mixRev: 'pie-chart'
+    arrdep: 'swap-vert', menage: 'sparkles', mixRev: 'pie-chart', seuil: 'target'
   };
   // One sparkline path per key. Colour stays atlas; deltas drive the up/down chip.
   const KPI_SPARKS = {
@@ -1974,11 +1975,13 @@
     revPerDay:  { labels: { default: 'CA par jour' }, i18n: 'dash.kpi.revPerDay',
                   desc: 'Chiffre d’affaires moyen par jour d’ouverture', derive: (d, ctx) => { const r = revOf(d); return r == null ? null : { value: r / ctx.nbDays, unit: 'MAD', fmt: 'int', delta: revDelta(d) }; } },
     marge:      { labels: { default: 'Marge brute' }, i18n: 'dash.kpi.margin',
-                  desc: 'Part du CA conservée après coût matière', derive: (d) => d.marge || null },
+                  desc: 'Part des ventes HT qui reste après marchandises, emballages et commissions', derive: (d) => d.marge || null },
+    seuil:      { labels: { default: 'Seuil du mois', en: 'Break-even this month', ar: 'عتبة الشهر' }, i18n: '',
+                  desc: 'Part des ventes nécessaires ce mois (charges fixes et personnel) déjà réalisée', derive: () => { let p = null; try { p = ownData() ? window.KiwiCost?.progress?.() : null; } catch (_) { p = null; } return p && p.pct != null ? { value: p.pct, unit: '%', fmt: 'pct1', delta: null, note: `${frInt(p.soldSoFar)} / ${frInt(p.salesNeeded)} MAD` } : null; } },
     profit:     { labels: { default: 'Bénéfice brut' }, i18n: 'dash.kpi.grossProfit',
-                  desc: 'Chiffre d’affaires moins le coût matière', derive: (d, ctx) => { if (d.profit) return d.profit; const r = revOf(d), m = margeOf(d, ctx); return (r == null || m == null) ? null : { value: r * m / 100, unit: 'MAD', fmt: 'int', delta: withDelta([revDelta(d), d.marge ? d.marge.delta : 0], (a, b) => a + b), note: costedNote(d) }; } },
+                  desc: 'Ventes HT moins marchandises, emballages et commissions', derive: (d, ctx) => { if (d.profit) return d.profit; const r = revOf(d), m = margeOf(d, ctx); return (r == null || m == null) ? null : { value: r * m / 100, unit: 'MAD', fmt: 'int', delta: withDelta([revDelta(d), d.marge ? d.marge.delta : 0], (a, b) => a + b), note: costedNote(d) }; } },
     cogs:       { labels: { default: 'Coût matière' }, i18n: 'dash.kpi.cogs',
-                  desc: 'Dépense en matières premières', derive: (d, ctx) => { if (d.cogs) return d.cogs; const r = revOf(d), m = margeOf(d, ctx); return (r == null || m == null) ? null : { value: r * (1 - m / 100), unit: 'MAD', fmt: 'int', delta: withDelta([revDelta(d), d.marge ? d.marge.delta : 0], (a, b) => a - b) }; } },
+                  desc: 'Coût d’achat des marchandises vendues et offertes', derive: (d, ctx) => { if (d.cogs) return d.cogs; const r = revOf(d), m = margeOf(d, ctx); return (r == null || m == null) ? null : { value: r * (1 - m / 100), unit: 'MAD', fmt: 'int', delta: withDelta([revDelta(d), d.marge ? d.marge.delta : 0], (a, b) => a - b) }; } },
     /* Chez un vrai commerçant, les pourboires sont ceux que la caisse a
        DÉCLARÉS à la clôture des journées de la période (KiwiDayReport, synchro
        store_docs « dayreports »). Ils valaient jusqu'ici CA × 7,2 % : un
@@ -2819,6 +2822,7 @@
     /* Le carnet clients d'un vrai établissement sur la plage : { visitors, regulars,
        newcomers }. La carte « Clients réguliers » le lit ici, qu'il y ait ou non
        une tuile « réguliers » dans la bande (la boutique n'en a pas). */
+    refunds: () => realRefundList(),   // les remboursements de l'établissement courant (finance.js, charges.js : la marge)
     marginSteps: (range) => { if (!ownData()) return null; const [from, to] = closedBounds(range == null ? currentRange : range); return realGrossProfit(from, to); },
     clientMix: (range) => {
       if (!ownData()) return null;

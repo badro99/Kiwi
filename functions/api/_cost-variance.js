@@ -20,6 +20,22 @@
  * pourquoi elle n'a pas de chiffre au lieu d'afficher 0.
  *
  * Tout montant est en centimes entiers ; les quantités en unité de stock.
+ *
+ * LA BASE DES POURCENTAGES ET DES MARGES EST HORS TAXE. b est encaissé TTC
+ * quand la caisse affiche ses prix TVA comprise (document `receipt`, le
+ * réglage même de assets/cost.js › basis) ; le coût des marchandises, lui,
+ * n'a pas de TVA de vente. Rapporter A à b TTC sous-estimait le coût % d'un
+ * restaurant à 10 % de TVA d'un dixième. `htShare` (0..1, 1 sans TVA) donne
+ * bHT = b × htShare : W, Y, Z %, I, b − Z et b − el se lisent sur bHT ;
+ * `netSalesCents` reste b (ce que la caisse a encaissé), `netSalesHtCents`
+ * est la base des ratios.
+ *
+ * L'OFFERT DANS UNE CHAÎNE. Ici, un ticket offert est une perte (v, motif
+ * « offert »), une ligne offerte dans un ticket payé est dans A. La marge pas
+ * à pas (assets/charges-engine.js › steps) compte les DEUX dans ses
+ * marchandises (goods.offered). Un écran qui enchaîne cette marge puis les
+ * pertes d'ici retire `lossesExclTicketGiftsCents` (v sans les tickets
+ * offerts), jamais `wasteCents`, sinon le ticket offert est retiré deux fois.
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 /* Motifs de perte. Les cinq premiers existaient (écran Pertes) ; « vol » est
@@ -64,6 +80,9 @@ export function keyRatios(input) {
   const gross = int(s.salesCents);
   const refunds = int(s.refundCents);
   const b = gross - refunds;
+  const share = Number(s.htShare);
+  const bHT = s.netSalesHtCents != null ? int(s.netSalesHtCents)
+    : (share > 0 && share < 1 ? Math.round(b * share) : b);
   const sold = int(s.cogsCents);
   const back = int(s.returnsCostCents);
   const A = sold - back;
@@ -87,11 +106,13 @@ export function keyRatios(input) {
     discountCents: int(s.discountCents),
     refundCents: refunds,
     netSalesCents: b,
+    netSalesHtCents: bHT,
+    vatCents: b - bHT,
     soldCostCents: sold,
     returnsCostCents: back,
     cogsCents: A,
-    marginCents: b - A,
-    costPct: pct(A, b),
+    marginCents: bHT - A,
+    costPct: pct(A, bHT),
     declaredWasteCents: declared,
     giftCostCents: gifts,
     lostDeliveryCents: lost,
@@ -100,10 +121,11 @@ export function keyRatios(input) {
     countShrinkCents: shrink,
     countOverCents: over,
     wasteCents: v,
-    wastePct: pct(v, b),
+    lossesExclTicketGiftsCents: v - gifts,
+    wastePct: pct(v, bHT),
     consumptionCents: Z,
-    consumptionPct: pct(Z, b),
-    marginOnConsumptionCents: b - Z,
+    consumptionPct: pct(Z, bHT),
+    marginOnConsumptionCents: bHT - Z,
     receivedCents: received,
     returnedCents: returned,
     purchasesCents: L,
@@ -111,7 +133,7 @@ export function keyRatios(input) {
     transferOutCents: tout,
     transfersCents: G,
     supplyCents: el,
-    marginOnSupplyCents: b - el,
+    marginOnSupplyCents: bHT - el,
     stockValueCents: int(s.stockValueCents),
     inTransitCents: int(s.inTransitCents),
     inTransitPieces: int(s.inTransitPieces),
@@ -125,7 +147,7 @@ export function keyRatios(input) {
  * les pourcentages. Une moyenne de pourcentages donnerait à un kiosque le
  * même poids qu'un restaurant. */
 const SUMMED = {
-  salesCents: 'grossSalesCents', refundCents: 'refundCents', discountCents: 'discountCents',
+  salesCents: 'grossSalesCents', refundCents: 'refundCents', discountCents: 'discountCents', netSalesHtCents: 'netSalesHtCents',
   cogsCents: 'soldCostCents', returnsCostCents: 'returnsCostCents', giftCostCents: 'giftCostCents',
   lostDeliveryCents: 'lostDeliveryCents', atCourierCents: 'atCourierCents', refundUndetailedCents: 'refundUndetailedCents',
   declaredWasteCents: 'declaredWasteCents', countShrinkCents: 'countShrinkCents', countOverCents: 'countOverCents',
@@ -136,7 +158,7 @@ const SUMMED = {
 };
 export function sumRatios(list) {
   const acc = {};
-  for (const r of list || []) for (const [k, from] of Object.entries(SUMMED)) acc[k] = (acc[k] || 0) + int(r && r[from]);
+  for (const r of list || []) for (const [k, from] of Object.entries(SUMMED)) acc[k] = (acc[k] || 0) + int(r && (r[from] != null ? r[from] : (k === 'netSalesHtCents' ? r.netSalesCents : 0)));
   return keyRatios(acc);
 }
 
@@ -146,7 +168,7 @@ export function sumRatios(list) {
 export function targetCheck(ratios, minMarginPct) {
   const p = Number(minMarginPct);
   if (!(p > 0 && p < 100)) return null;
-  const b = int(ratios && ratios.netSalesCents);
+  const b = int(ratios && (ratios.netSalesHtCents != null ? ratios.netSalesHtCents : ratios.netSalesCents));
   const threshold = Math.round(b * p / 100);
   const real = int(ratios && ratios.marginOnConsumptionCents);
   const theo = int(ratios && ratios.marginCents);
@@ -159,6 +181,18 @@ export function targetCheck(ratios, minMarginPct) {
     breached: b > 0 && real < threshold,
     shortfallCents: b > 0 ? Math.max(0, threshold - real) : 0,
   };
+}
+/* La part HT d'un montant encaissé, d'après le document `receipt` (data
+ * brute ou objet) : la règle de assets/cost.js › basis/netOf. Pas de TVA, ou
+ * des prix saisis hors taxe : 1 (HT = TTC, rien ne change). */
+export function htShareOf(receipt) {
+  let d = receipt;
+  if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { d = null; } }
+  const v = d && d.vat;
+  if (!v || v.mode !== 'rate') return 1;
+  const rate = Number(v.rate);
+  if (!(rate > 0 && rate <= 100) || v.included === false) return 1;
+  return 1 / (1 + rate / 100);
 }
 export function cleanTargetPct(value) {
   if (value === null || value === '' || value === undefined) return null;

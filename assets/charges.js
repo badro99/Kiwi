@@ -127,7 +127,7 @@
       beTrack: (n, p) => `Sur vos ${n} derniers mois, ce rythme s’est trompé de ${p} en moyenne à ce stade du mois.`,
       beAhead: (a) => `À ce rythme, ${a} au-dessus du seuil`,
       beBehind: (a) => `À ce rythme, il manquera ${a} pour l’atteindre`,
-      beBasis: (p) => `Calculé avec la marge et les commissions des 30 derniers jours (${p} de ce qui reste après coût matière et commissions).`,
+      beBasis: (p) => `Calculé avec la marge, les emballages et les commissions des 30 derniers jours (${p} de ce qui reste après coût matière, emballages et commissions).`,
       beCivil: 'Horaires d’ouverture non renseignés : les jours calendaires servent de base.',
       beNoPace: 'Le rythme du mois se lira dès la fin de la première journée.',
       beNoCosts: 'Renseignez vos charges pour connaître le chiffre à atteindre.',
@@ -209,7 +209,7 @@
       beTrack: (n, p) => `Over your last ${n} months, this pace was off by ${p} on average at this point of the month.`,
       beAhead: (a) => `At this pace, ${a} above break-even`,
       beBehind: (a) => `At this pace, ${a} short of break-even`,
-      beBasis: (p) => `Based on the margin and fees of the last 30 days (${p} left after cost of goods and fees).`,
+      beBasis: (p) => `Based on the margin, packaging and fees of the last 30 days (${p} left after cost of goods, packaging and fees).`,
       beCivil: 'Opening hours not set: calendar days are used.',
       beNoPace: 'The month’s pace shows once the first day is over.',
       beNoCosts: 'Enter your costs to see the figure to reach.',
@@ -291,7 +291,7 @@
       beTrack: (n, p) => `خلال أشهرك الـ${n} الأخيرة، أخطأ هذا الإيقاع بنسبة ${p} في المتوسط عند هذه المرحلة من الشهر.`,
       beAhead: (a) => `بهذه الوتيرة، ${a} فوق العتبة`,
       beBehind: (a) => `بهذه الوتيرة، سينقص ${a} لبلوغ العتبة`,
-      beBasis: (p) => `محسوبة بهامش وعمولات آخر 30 يومًا (${p} يبقى بعد تكلفة المواد والعمولات).`,
+      beBasis: (p) => `محسوبة بهامش وتغليف وعمولات آخر 30 يومًا (${p} يبقى بعد تكلفة المواد والتغليف والعمولات).`,
       beCivil: 'ساعات العمل غير محددة: تُعتمد الأيام التقويمية.',
       beNoPace: 'تظهر وتيرة الشهر بعد انتهاء اليوم الأول.',
       beNoCosts: 'أدخل مصاريفك لمعرفة الرقم المطلوب.',
@@ -367,14 +367,47 @@
   /* ─────────────────────────── le résultat ─────────────────────────── */
   /* Le résultat d'une période de Marges, à partir du registre que la page a
    * déjà calculé (pas un second) et de son résumé. */
+  /* La part écoulée de la journée de caisse en cours (05:00 → 05:00, la
+   * journée de KiwiDayReport), entre 0 et 1. */
+  function elapsedShare(day, now) {
+    const t = now == null ? Date.now() : now;
+    const a = dayStart(day), b = dayStart(E.days.addDays(day, 1));
+    if (!(b > a)) return 1;
+    return Math.max(0, Math.min(1, (t - a) / (b - a)));
+  }
+  /* La paie d'Équipe sur des journées, la journée en cours comptée pour sa
+   * part écoulée seulement. */
+  function labourWeighted(days, weights) {
+    const all = labour(days);
+    if (!all || !weights) return all;
+    const out = Object.assign({}, all);
+    Object.keys(weights).forEach((d) => {
+      if (days.indexOf(d) < 0) return;
+      const one = labour([d]);
+      if (!one) return;
+      const cut = 1 - weights[d];
+      out.baseDue = Math.max(0, (+out.baseDue || 0) - cut * (+one.baseDue || 0));
+      out.variablePay = Math.max(0, (+out.variablePay || 0) - cut * (+one.variablePay || 0));
+    });
+    return out;
+  }
+  /* « Aujourd'hui » (et toute période qui finit aujourd'hui) : le loyer et les
+   * salaires du jour courent au fil de la journée de caisse. À 10 h, cinq des
+   * vingt-quatre heures sont écoulées, pas toute la journée : le résultat net
+   * n'est plus négatif chaque matin par construction. Le chiffre affiché le dit
+   * (`todayShare`, finance.js). */
   function result(a) {
     const o = a || {};
     const days = o.days || daysFor(o.range || 'septJours');
     const cov = o.cov || null;
-    return E.result(doc(), {
-      cov, sales: (o.ledger && o.ledger.sales) || [], days,
-      labour: labour(days), netOf: netOfFor(cov && cov.basis),
+    const t = today();
+    const share = days.indexOf(t) >= 0 ? elapsedShare(t, o.now) : null;
+    const weights = share != null && share < 1 ? { [t]: share } : null;
+    const r = E.result(doc(), {
+      cov, L: o.ledger || null, sales: (o.ledger && o.ledger.sales) || [], days, weights,
+      labour: labourWeighted(days, weights), netOf: netOfFor(cov && cov.basis),
     });
+    return Object.assign(r, { todayShare: weights ? Math.round(share * 1000) / 1000 : null });
   }
   /* Le seuil du mois en cours. `ledgerFor(from, to)` rend le registre de la
    * page (restaurant : celui d'« Analyse du menu », avec les fiches
@@ -389,12 +422,15 @@
       const A = W && W.analysis && W.isRestaurant && W.isRestaurant() ? W.analysis : null;
       if (A && A.ledger) return A.ledger({ from, to });
     } catch (_) {}
-    let sales = [];
-    try { const vid = window.KiwiStore.currentVenue && window.KiwiStore.currentVenue(); sales = (window.KiwiSales && window.KiwiSales.list && window.KiwiSales.list(vid)) || []; } catch (_) { sales = []; }
-    return C && C.ledger ? C.ledger(sales, { from, to }) : null;
+    let sales = [], refunds = [];
+    try { const vid = window.KiwiStore.currentVenue && window.KiwiStore.currentVenue(); sales = (window.KiwiSales && window.KiwiSales.list && window.KiwiSales.list(vid)) || []; refunds = (window.KiwiDateRange && window.KiwiDateRange.refunds && window.KiwiDateRange.refunds()) || []; } catch (_) { sales = sales || []; refunds = []; }
+    return C && C.ledger ? C.ledger(sales, { from, to, refunds }) : null;
   }
-  function breakEven(ledgerFor) {
+  /* opts.track === false : sans la fiabilité du rythme (six mois relus), pour
+   * la tuile de l'accueil qui ne l'affiche pas. */
+  function breakEven(ledgerFor, opts) {
     if (typeof ledgerFor !== 'function') ledgerFor = defaultLedger;
+    const noTrack = !!(opts && opts.track === false);
     const C = window.KiwiCost;
     const t = today();
     const month = E.days.monthOf(t);
@@ -403,7 +439,7 @@
     };
     const last30 = E.days.lastDays(t, 30);
     const r30 = run(dayStart(last30[0]), Date.now());
-    const recent = E.result(doc(), { cov: r30.cov, sales: (r30.L && r30.L.sales) || [], days: [], labour: null, netOf: netOfFor(r30.cov && r30.cov.basis) });
+    const recent = E.result(doc(), { cov: r30.cov, L: r30.L || null, sales: (r30.L && r30.L.sales) || [], days: [], labour: null, netOf: netOfFor(r30.cov && r30.cov.basis) });
     /* le mois entier : salaires de base complets, heures au rythme des 30
      * derniers jours (les heures futures ne sont pas encore saisies) */
     const lab = labour(last30);
@@ -427,7 +463,7 @@
      * complets, coupée au même point du mois (E.paceTrack). Une seule lecture
      * du registre, répartie par journée de caisse. */
     let track = null;
-    if (be.projection != null) {
+    if (be.projection != null && !noTrack) {
       try {
         const months = [];
         let cursor = E.days.addDays(all[0], -1);
@@ -1139,9 +1175,30 @@
 
   /* La marge pas à pas des tuiles et du tiroir « Marge réelle » : le registre
    * de KiwiCost, ce document (commissions, emballages), la TVA du commerce. */
-  try { window.KiwiCost.useCharges && window.KiwiCost.useCharges({ steps: (L) => E.steps(doc(), { L, netOf: (x) => window.KiwiCost.netOf(x) }) }); } catch (_) {}
+  /* progress : la tuile « Seuil du mois » de l'accueil (KiwiCost.progress),
+   * rien tant qu'aucune charge n'est saisie. */
+  /* La bande de l'accueil se redessine souvent (ventes, horloge) : la même
+   * réponse sert vingt secondes, par établissement. Une charge enregistrée
+   * l'efface (subscribe). */
+  let progressMemo = null;
+  subs.add(() => { progressMemo = null; });
+  function progress() {
+    let vid = '';
+    try { vid = String((window.KiwiStore.currentVenue && window.KiwiStore.currentVenue()) || ''); } catch (_) { vid = ''; }
+    if (progressMemo && progressMemo.vid === vid && Date.now() - progressMemo.at < 20000) return progressMemo.val;
+    let val = null;
+    if (configured() || monthly().staff) {
+      const be = breakEven(null, { track: false });
+      val = !(be.salesNeeded > 0) ? { reason: be.reason || 'no-sales', month: be.month, pct: null }
+        : { month: be.month, salesNeeded: be.salesNeeded, soldSoFar: be.soldSoFar,
+          pct: Math.round((be.soldSoFar / be.salesNeeded) * 1000) / 10, projection: be.projection, gap: be.gap };
+    }
+    progressMemo = { vid, at: Date.now(), val };
+    return val;
+  }
+  try { window.KiwiCost.useCharges && window.KiwiCost.useCharges({ steps: (L) => E.steps(doc(), { L, netOf: (x) => window.KiwiCost.netOf(x) }), progress }); } catch (_) {}
   window.KiwiCharges = {
-    doc, store, open, result, breakEven, monthly, configured, card, breakEvenCard, panel, daysFor, today, channelLabel,
+    doc, store, open, result, breakEven, progress, elapsedShare, monthly, configured, card, breakEvenCard, panel, daysFor, today, channelLabel,
     text: (k) => { const v = S()[k]; return typeof v === 'string' ? v : ''; },
     catLabel: (k) => S().cat[k] || S().cat.other,
     subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },

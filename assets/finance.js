@@ -632,6 +632,9 @@
       netTooFew: (p) => `Résultat net non calculé : seules ${p} des ventes ont un coût. Il en faut au moins la moitié pour ne pas inventer la marge.`,
       noStaff: 'Aucun salaire dans Équipe : le personnel n’est pas compté.',
       chargesBasis: 'Charges fixes réparties jour par jour, salaires lus dans Équipe.',
+      bridge: { estimated: 'Marge estimée sur le reste des ventes', fees: 'Frais de livraison encaissés', refunds: 'Remboursements, marge rendue', offered: 'Offerts, coût matière', packaging: 'Emballages' },
+      todayProrata: (p) => `Journée en cours : loyer, charges fixes et personnel comptés pour la part écoulée de la journée de caisse (${p}, de 05:00 à 05:00).`,
+      offeredNote: (a) => `${a} de coût matière offert sur la période, déduit du résultat dès que vos charges sont renseignées.`,
       refundsNote: (a) => `${a} de remboursements sur la période : ils réduisent vos ventes, mais ne disent pas quel plat ils annulent, donc la marge par plat ne les répartit pas.`,
       discountsNote: (a) => `${a} de remises au ticket, réparties au prorata sur les lignes de leur ticket.`,
       todayCost: 'Coûts actuels appliqués aux ventes passées : un changement de prix d’achat modifiera ces marges.',
@@ -680,6 +683,9 @@
       netTooFew: (p) => `Net result not computed: only ${p} of sales have a cost. At least half is needed so the margin is not invented.`,
       noStaff: 'No salary in Team: staff is not counted.',
       chargesBasis: 'Fixed costs spread day by day, salaries read from Team.',
+      bridge: { estimated: 'Estimated margin on the other sales', fees: 'Delivery fees collected', refunds: 'Refunds, margin given back', offered: 'Offered items, cost of goods', packaging: 'Packaging' },
+      todayProrata: (p) => `Current day: rent, fixed costs and staff count for the elapsed share of the business day (${p}, from 05:00 to 05:00).`,
+      offeredNote: (a) => `${a} of cost of goods given away over the period, taken off the result once your costs are set.`,
       refundsNote: (a) => `${a} of refunds in the period: they reduce your sales, but do not say which dish they reverse, so the margin per dish does not split them.`,
       discountsNote: (a) => `${a} of ticket discounts, spread pro rata over the lines of their ticket.`,
       todayCost: 'Current costs applied to past sales: a change in purchase price will change these margins.',
@@ -728,6 +734,9 @@
       netTooFew: (p) => `النتيجة الصافية غير محسوبة: ${p} فقط من المبيعات لها تكلفة. يلزم النصف على الأقل حتى لا يُخترع الهامش.`,
       noStaff: 'لا أجور في الفريق: لا تُحتسب كلفة المستخدمين.',
       chargesBasis: 'المصاريف الثابتة موزعة يومًا بيوم، والأجور مأخوذة من الفريق.',
+      bridge: { estimated: 'الهامش المقدَّر على باقي المبيعات', fees: 'رسوم التوصيل المحصَّلة', refunds: 'المرجوعات، الهامش المُعاد', offered: 'المُهدى، تكلفة المواد', packaging: 'التغليف' },
+      todayProrata: (p) => `اليوم الجاري: الإيجار والمصاريف الثابتة والمستخدمون محسوبة بالجزء المنقضي من يوم الصندوق (${p}، من 05:00 إلى 05:00).`,
+      offeredNote: (a) => `${a} من تكلفة المواد المُهداة خلال الفترة، تُخصم من النتيجة بمجرد إدخال مصاريفك.`,
       refundsNote: (a) => `${a} مبالغ مستردة خلال الفترة: تُنقص مبيعاتك، لكنها لا تحدد الطبق الذي تلغيه، لذلك لا يوزعها الهامش حسب الطبق.`,
       discountsNote: (a) => `${a} تخفيضات على التذكرة، موزعة بالتناسب على سطور تذكرتها.`,
       todayCost: 'التكاليف الحالية مطبقة على المبيعات السابقة: أي تغيير في سعر الشراء سيغيّر هذه الهوامش.',
@@ -779,6 +788,8 @@
       return items.filter((it) => it && it.id && !it.archived && !it.formulaOnly);
     } catch (_) { return []; }
   }
+  /* Les remboursements de l'établissement (KiwiRefunds), lus par KiwiDateRange comme ceux des tuiles. */
+  const refundList = () => { try { return (window.KiwiDateRange && window.KiwiDateRange.refunds && window.KiwiDateRange.refunds()) || []; } catch (_) { return []; } };
   function finSales(v) {
     try { return (window.KiwiSales && window.KiwiSales.list && window.KiwiSales.list(v)) || []; } catch (_) { return []; }
   }
@@ -875,7 +886,7 @@
     const A = menuAnalysis();
     let L = null;
     try {
-      L = A && A.ledger ? A.ledger({ from, to }) : (C && C.ledger ? C.ledger(sales, { from, to }) : null);
+      L = A && A.ledger ? A.ledger({ from, to }) : (C && C.ledger ? C.ledger(sales, { from, to, refunds: refundList() }) : null);
       cov = L && C.summarize ? C.summarize(L) : null;
     } catch (_) { L = null; cov = null; }
     const units = finUnits(L);
@@ -890,7 +901,14 @@
       if (!showNet) return '';
       const row = (cls, label, v, p) => `<div class="fin-pnl-row ${cls}"><span class="fin-pnl-l">${label}</span><span class="fin-pnl-v">${v}</span><span class="fin-pnl-p">${p || ''}</span><span></span></div>`;
       const out = [];
-      if (net.estimated && net.margin != null) out.push(row('fin-pnl-row-sub', `${esc(c.marginAll)} <small>· ${esc(c.estimated)}</small>`, cash(net.margin), ''));
+      /* De la marge des ventes chiffrées à celle de toutes les ventes : chaque
+         part de KiwiChargesEngine.result (parts), arrondie au centime, pour que
+         les lignes affichées s'additionnent au résultat net. */
+      const P = net.parts, B = c.bridge;
+      const bridged = P ? [['estimated', P.estimated, '+'], ['fees', P.fees, '+'], ['refunds', -P.refunds, '−'], ['offered', -P.offered, '−']].filter((x) => Math.abs(x[1]) >= 0.005) : [];
+      bridged.forEach(([k, v, sign]) => out.push(row('fin-pnl-row-sub', `${sign} ${esc(B[k])}`, cash(v), '')));
+      if (net.margin != null && (bridged.length || net.estimated)) out.push(row('fin-pnl-row-sub', `= ${esc(c.marginAll)}${net.estimated ? ` <small>· ${esc(c.estimated)}</small>` : ''}`, `<span data-margin-all="${net.margin}">${cash(net.margin)}</span>`, ''));
+      if (net.packaging && net.packaging.total > 0) out.push(row('fin-pnl-row-sub', `− ${esc(B.packaging)}`, cash(net.packaging.total), ''));
       if (net.commissions.total > 0) out.push(row('fin-pnl-row-sub', `− ${esc(c.commissions)}`, cash(net.commissions.total), '')); Object.keys(net.commissions.byKey || {}).filter((k) => k.indexOf('ch:') === 0 && net.commissions.byKey[k] > 0).forEach((k) => out.push(row('fin-pnl-row-sub', `<small>· ${esc(K.channelLabel ? K.channelLabel(k.slice(3)) : k.slice(3))}</small>`, cash(net.commissions.byKey[k]), '')));   /* chaque plateforme : sa commission et ses frais par commande */
       if (net.staff) out.push(row('fin-pnl-row-sub', `− ${esc(net.staff.socialSet ? c.staff : c.staffNoSocial)}`, cash(net.staff.total), ''));
       if (net.fixed.total > 0) out.push(row('fin-pnl-row-sub', `− ${esc(c.fixed(K.daysFor(finPeriod).length))}`, cash(net.fixed.total), ''));
@@ -904,6 +922,7 @@
       const n = [];
       if (net.tooFew) n.push(c.netTooFew(pct(net.costedPct)));
       else if (net.estimated) n.push(c.netEst(pct(net.costedPct)));
+      if (net.todayShare != null) n.push(c.todayProrata(pct(net.todayShare * 100)));
       if (!net.staff) n.push(c.noStaff);
       return n.map((x) => `<div class="fin-note-line">${esc(x)}</div>`).concat(`<div class="fin-note-line">${esc(c.chargesBasis)} <button class="chg-link" type="button" data-action="nav-expenses">${esc(c.chargesWhere)}</button></div>`);
     };
@@ -928,6 +947,7 @@
       if (cov.refunds >= 0.01) notes.push(c.refundsNote(cash(cov.refunds)));
       if (cov.dupN) notes.push(c.dups(cov.dupN, cash(cov.dupAmt)));
       if (cov.todayCostQty > 0) notes.push(c.todayCost);
+      if (!showNet && cov.offeredCost >= 0.01) notes.push(c.offeredNote(cash(cov.offeredCost)));
       pnl = `<div class="fin-pnl fin-card">
         <div class="fin-eyebrow"><span>${esc(showNet ? c.pnlNet : c.pnl)}</span><span class="fin-eyebrow-sub">${esc(c.periods[finPeriod])}</span></div>
         <div class="fin-pnl-rows">

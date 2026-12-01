@@ -27,7 +27,7 @@
     fr: {
       title: 'Marge réelle', sub: 'Sur la période choisie', none: 'Aucune vente sur la période.',
       ttc: 'Ventes TTC', vat: 'TVA', ht: 'Ventes HT', refunds: 'dont remboursements', goods: 'Marchandises', pack: 'Emballages', com: 'Commissions', margin: 'Marge',
-      ofSales: 'des ventes HT', measured: 'Mesurées sur {p} % des ventes, au coût d’achat de chaque ligne ; le reste est estimé au même ratio.', allMeasured: 'Mesurées sur toutes les ventes, au coût d’achat de chaque ligne.',
+      ofSales: 'des ventes HT', measured: 'Mesurées sur {p} % des ventes, au coût d’achat de chaque ligne ; le reste est estimé au même ratio.', allMeasured: 'Mesurées sur toutes les ventes, au coût d’achat de chaque ligne.', offered: 'Dont offerts : {a} (coût de ce qui a été donné, sans vente en face).',
       packHow: 'Par commande {a} · par article qui sort {b}', packNone: 'Aucun emballage réglé.', comHow: 'Paiements {a} · plateformes {b}', comNone: 'Aucune commission réglée.',
       tooFew: 'Le coût d’achat n’est connu que sur {p} % des ventes : la marge n’est pas calculée en dessous de 50 %. Renseignez d’abord le coût de vos meilleures ventes.',
       missing: 'À chiffrer en premier', setPack: 'Régler emballages et commissions',
@@ -38,7 +38,7 @@
     en: {
       title: 'Real margin', sub: 'Over the selected period', none: 'No sales over the period.',
       ttc: 'Sales incl. VAT', vat: 'VAT', ht: 'Sales excl. VAT', refunds: 'including refunds', goods: 'Goods', pack: 'Packaging', com: 'Commissions', margin: 'Margin',
-      ofSales: 'of sales excl. VAT', measured: 'Measured on {p} % of sales, at each line’s purchase cost; the rest is estimated at the same ratio.', allMeasured: 'Measured on every sale, at each line’s purchase cost.',
+      ofSales: 'of sales excl. VAT', measured: 'Measured on {p} % of sales, at each line’s purchase cost; the rest is estimated at the same ratio.', allMeasured: 'Measured on every sale, at each line’s purchase cost.', offered: 'Including offered items: {a} (cost of what was given away, with no sale against it).',
       packHow: 'Per order {a} · per item that leaves {b}', packNone: 'No packaging set.', comHow: 'Payments {a} · platforms {b}', comNone: 'No commission set.',
       tooFew: 'Purchase cost is known on only {p} % of sales: the margin is not computed below 50 %. Set the cost of your best sellers first.',
       missing: 'Cost these first', setPack: 'Set packaging and commissions',
@@ -49,7 +49,7 @@
     ar: {
       title: 'الهامش الحقيقي', sub: 'على الفترة المختارة', none: 'لا مبيعات في هذه الفترة.',
       ttc: 'المبيعات مع الضريبة', vat: 'الضريبة', ht: 'المبيعات دون ضريبة', refunds: 'منها المرجوعات', goods: 'البضائع', pack: 'التغليف', com: 'العمولات', margin: 'الهامش',
-      ofSales: 'من المبيعات دون ضريبة', measured: 'محسوبة على {p} % من المبيعات بتكلفة شراء كل سطر، والباقي مقدّر بالنسبة نفسها.', allMeasured: 'محسوبة على كل المبيعات بتكلفة شراء كل سطر.',
+      ofSales: 'من المبيعات دون ضريبة', measured: 'محسوبة على {p} % من المبيعات بتكلفة شراء كل سطر، والباقي مقدّر بالنسبة نفسها.', allMeasured: 'محسوبة على كل المبيعات بتكلفة شراء كل سطر.', offered: 'منها المُهدى: {a} (تكلفة ما قُدِّم دون بيع مقابل).',
       packHow: 'لكل طلب {a} · لكل منتج يخرج {b}', packNone: 'لم يُضبط أي تغليف.', comHow: 'الأداءات {a} · المنصات {b}', comNone: 'لم تُضبط أي عمولة.',
       tooFew: 'تكلفة الشراء معروفة على {p} % فقط من المبيعات: لا يُحسب الهامش تحت 50 %. أدخل أولاً تكلفة أكثر منتجاتك مبيعاً.',
       missing: 'أدخل تكلفتها أولاً', setPack: 'ضبط التغليف والعمولات',
@@ -98,7 +98,8 @@
     const hero = s.margin == null
       ? `<p class="ms-warn">${esc(t('tooFew', { p: Math.round(s.costedPct || 0) }))}</p>`
       : `<div class="ms-hero"><b>${esc(mad(s.margin))}</b><span>${esc(pct(s.pct) + ' ' + t('ofSales'))}</span></div>`;
-    const goodsNote = s.margin == null ? '' : (s.estimated ? t('measured', { p: Math.round(s.costedPct) }) : t('allMeasured'));
+    const goodsNote = s.margin == null ? '' : (s.estimated ? t('measured', { p: Math.round(s.costedPct) }) : t('allMeasured'))
+      + (s.goods && s.goods.offered >= 0.5 ? ' ' + t('offered', { a: mad(s.goods.offered) }) : '');
     const packNote = s.packaging.total > 0 ? t('packHow', { a: mad(s.packaging.order), b: mad(s.packaging.items) }) : t('packNone');
     const comNote = s.commissions.total > 0 ? t('comHow', { a: mad(s.commissions.methods), b: mad(s.commissions.channels) }) : t('comNone');
     const steps = `<dl class="ms-steps">`
