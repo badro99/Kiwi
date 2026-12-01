@@ -1095,7 +1095,7 @@
       'Plan de salle': 'مخطط القاعة', 'Rez-de-chaussée': 'الطابق الأرضي', 'étage': 'طابق', 'er': '\u200c', 'Table T{n} ouverte': 'فُتحت الطاولة T{n}',
       'Table': 'طاولة', 'Libre': 'فارغة', 'À commander': 'في انتظار الطلب', 'Addition': 'الحساب', 'Réglée': 'مدفوعة',
       '· salle': '· القاعة', 'CUISINE': 'المطبخ', 'COMPTOIR': 'الكونطوار', 'Terrasse': 'التراس',
-      '· extérieur': '· خارجي', '{n} / {n} occupées': '{n} / {n} مشغولة',
+      '· extérieur': '· خارجي', '{n} / {n} occupées': '{n} من {n} مشغولة',
       'À emporter': 'للأخذ', 'Tout': 'الكل', 'Commande': 'الطلب', 'en cours': 'جارٍ',
       'couverts': 'أشخاص', 'couvert': 'شخص', 'Servi par': 'يخدمها', 'en pause': 'في استراحة',
       'Sélectionnez des articles dans le menu à gauche': 'اختر أصنافاً من القائمة',

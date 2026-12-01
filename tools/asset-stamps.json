@@ -280,8 +280,8 @@
     "sha": "bd2e48e24f09bc50"
   },
   "assets/caisse-lang.js": {
-    "v": "217",
-    "sha": "76f1779674127487"
+    "v": "218",
+    "sha": "c7f3bbfbb9a484e9"
   },
   "assets/caisse-link.js": {
     "v": "25",
@@ -316,8 +316,8 @@
     "sha": "2b16f407897e2e9e"
   },
   "assets/caisse-phone.css": {
-    "v": "18",
-    "sha": "6d2316aa8c6d5eba"
+    "v": "19",
+    "sha": "44476337b9221d26"
   },
   "assets/caisse-phone.js": {
     "v": "7",
@@ -340,11 +340,11 @@
     "sha": "c5aa2fc6d9b85543"
   },
   "assets/caisse-screens.css": {
-    "v": "4",
-    "sha": "7e2a2bfc5f39c345"
+    "v": "5",
+    "sha": "ae42224bf26369f7"
   },
   "assets/caisse-shell.css": {
-    "v": "37",
+    "v": "38",
     "sha": "eae6e0ada18b852d"
   },
   "assets/caisse-skin.css": {
@@ -740,8 +740,8 @@
     "sha": "f4505210da7596f2"
   },
   "assets/employee-planning.js": {
-    "v": "31",
-    "sha": "2654ce3c6c5ece96"
+    "v": "32",
+    "sha": "9d93a1bd2a1af5ee"
   },
   "assets/employee-pwa.js": {
     "v": "6",
@@ -1208,8 +1208,8 @@
     "sha": "950320329471314e"
   },
   "assets/kit/nav.js": {
-    "v": "10",
-    "sha": "bb8615aefabc8ee0"
+    "v": "11",
+    "sha": "3cc35349a4d5f06b"
   },
   "assets/kit/ordering.css": {
     "v": "6",
@@ -1336,8 +1336,8 @@
     "sha": "d6e7e813da9b056e"
   },
   "assets/kit/till.js": {
-    "v": "60",
-    "sha": "15325d1f7de3b21f"
+    "v": "61",
+    "sha": "d01cbc870e71712f"
   },
   "assets/kit/tokens-2027.css": {
     "v": "2",
@@ -2704,8 +2704,8 @@
     "sha": "0ae2583d33c07596"
   },
   "assets/serveur-shell.css": {
-    "v": "13",
-    "sha": "bca109038816a52e"
+    "v": "14",
+    "sha": "c575f5373488321c"
   },
   "assets/serveur/payment-support.js": {
     "v": "13",

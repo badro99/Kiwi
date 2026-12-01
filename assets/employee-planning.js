@@ -90,6 +90,8 @@
     .kep-status{font-style:normal;border-radius:999px;padding:6px 9px;background:var(--surface-2);color:var(--ink-2);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
     .kep-status.approved,.kep-status.assigned{background:var(--tint);color:var(--forest-ink)}
     .kep-status.rejected,.kep-status.cancelled{background:var(--surface-2);color:var(--ink-3)}
+    /* The out-of-date warning reused the 10 px capitals of a status badge: a sentence in a pill, wrapped over two lines, its Retry hanging off the edge (2026-12-01). */
+    p.kep-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-radius:14px;padding:10px 12px;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;line-height:1.35}
     .kep-notice{border-inline-start:3px solid var(--forest-edge);padding:8px 10px;background:var(--tint);border-radius:0 var(--r-md) var(--r-md) 0;font-size:12px}
     .kep-older{margin-top:10px}
     .kep-older .kep-btn{min-height:40px}

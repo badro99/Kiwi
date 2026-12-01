@@ -282,6 +282,7 @@ check(L.tr('Robe, sur') === 'Robe, sur', 'une fin trop courte n\'est jamais pris
 check(L.tr(', sur le ticket') === ', sur le ticket', 'le trou d\'une clé par la fin n\'est jamais vide');
 L.set('ar');
 check(L.tr('Caftan Fassi · M, sur le ticket') === 'Caftan Fassi · M، أُضيف إلى التذكرة', 'le toast d\'ajout se lit en arabe, le nom reste');
+{ const occ = L.tr('5 / 9 occupées'); check(/^\D*5\D+من\D+9\D*مشغولة$/.test(occ), 'occupation de la salle : « 5 من 9 », pas « 9 / 5 » une fois retourné en arabe (' + occ + ')'); }
 L.set('en');
 /* Le reste des toasts de la boutique (2026-10-21) : stock insuffisant, avoirs
    émis, échanges, inventaire. Le nom d'article, le code et le montant passent

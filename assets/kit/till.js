@@ -131,7 +131,7 @@
               /* The dish's photo, centred above its name; decorative, the
                  name says what it is (owner, 26 Oct 2026). */
               (it.img ? '<img class="ph' + (it.imgOwn ? ' own" data-lib="' + esc(it.imgLib || '') : '') + (it.imgFull ? '" data-full="' + esc(it.imgFull) : '') + '" src="' + esc(it.img) + '" alt="" width="64" height="64" loading="lazy" decoding="async" draggable="false">' : '') +
-              '<span class="nm k-body-s">' + esc(it.name) + '</span> ' +
+              '<span class="nm k-body-s" dir="auto">' + esc(it.name) + '</span> ' +
               '<span class="pr k-callout k-num">' + esc(it.soldOut ? (it.outLabel || t('menu.sold_out')) : price) + '</span> ' +
               /* The count takes the options mark's corner once the dish is on
                  the bill: the name keeps its whole width (owner, 2026-10-24). */
@@ -165,6 +165,10 @@
          has the tile's whole width: in the top corner it ran into the name
          (owner, 2026-10-24). */
       '.nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:var(--k-fw-body-strong)}' +
+      /* A French dish name in the Arabic till cut with its ellipsis on the
+         wrong side (« …au » for « Briouates au… »): each name takes its own
+         direction, still aligned to the till's side (2026-12-01). */
+      ':host(:dir(rtl)) .nm{text-align:right;padding-right:1em;margin-right:-1em}' +
       '.ph{display:block;width:64px;height:64px;align-self:center;object-fit:contain;pointer-events:none;-webkit-user-drag:none}.ph.own{object-fit:cover;border-radius:12px}.out .ph{opacity:.45}' +
       /* A phone on its side has room for one row of tiles, not one row of
          photos: below 500 tall the tile keeps its name and price only. */

@@ -464,3 +464,8 @@ html[dir="rtl"] #menu-availability-screen .km-switch.on::before { transform: tra
 }
 #journal-drawer .jr-ref { white-space: nowrap; }
 #journal-drawer .jr-entry-amount { font-size: 15px; font-weight: 650; }
+
+/* Arabic: the legacy Lucide arrows (« ← طلبات للأخذ », « Retour », « Continuer → »)
+   pointed the Latin way, so going back read as going forward. The kit mirrors its
+   own (k-mir); these never were (2026-12-01). */
+html[dir="rtl"] :is(.lucide-arrow-left, .lucide-arrow-right, .lucide-chevron-left, .lucide-chevron-right) { transform: scaleX(-1); }

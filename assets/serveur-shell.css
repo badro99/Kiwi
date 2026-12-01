@@ -2766,6 +2766,9 @@ html[lang="ar"] { --sans: "IBM Plex Sans Arabic", "Inter Tight", "Cairo", sans-s
       transition: color 180ms ease;
     }
     .offshift-logout:hover { color: var(--ink); }
+    /* « تسجيل الخروج من الحساب » took 158 of 283 px and left « تسجيل الحضور » 117: the
+       secondary wraps before the primary shrinks (2026-12-01). */
+    .offshift-logout { flex: 0 1 auto; max-width: 45%; line-height: 1.25; }
     /* Banner only shows in browse mode; in normal mode the shift-card takes the slot. */
     .offshift-banner { display: none; }
     body.is-browse-mode .offshift-banner { display: flex; }

@@ -237,6 +237,9 @@
   html body :is(.bq-seg-it, .mz-seg-it, .bq-chip, .mz-chip, .bq-tk-reset, .mz-tk-reset, .bq-line-remb, .mz-line-remb) { position: relative; }
   html body :is(.bq-modal-x, .mz-modal-x, .bq-tk-reset, .mz-tk-reset)::after { content: ''; position: absolute; inset: -6px; }
   html body :is(.bq-seg-it, .mz-seg-it, .bq-chip, .mz-chip, .bq-line-remb, .mz-line-remb)::after { content: ''; position: absolute; inset: -7px 0; }
+  /* The ticket line's − and + (32 px, a 42 px hit area in pos-boutique.css): 44 like the rest. */
+  html body :is(.bq-line-qty, .mz-line-qty) button { position: relative; }
+  html body :is(.bq-line-qty, .mz-line-qty) button::after { content: ''; position: absolute; inset: -6px; }
   /* ── Boutique and Maison on a phone, audit 2026-12-01 ──────────────────
      The ticket: « Vider » had a 48 px row of its own under the bar; it
      sits in the bar now, beside the total. The lines scroll inside the

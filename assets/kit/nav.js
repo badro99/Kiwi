@@ -357,7 +357,7 @@
          that joins the visible text ("KA Karim Alaoui") find it missing. */
       var cashier = f.cashier ? '<button type="button" class="ca k-in" data-r="cashier">' +
         '<span class="av k-foot-s" aria-hidden="true">' + esc(String(f.cashier).trim().split(/\s+/).map(function (w) { return w.charAt(0); }).slice(0, 2).join('').toUpperCase()) + '</span>' +
-        '<span class="k-foot cn">' + esc(f.cashier) + '</span></button>' : '';
+        '<span class="k-foot cn" dir="auto">' + esc(f.cashier) + '</span></button>' : '';
       this.shadowRoot.innerHTML = '<nav class="rail"' + (this.str('label') ? ' aria-label="' + esc(this.str('label')) + '"' : '') + '><div class="trk">' +
         '<span class="lens" aria-hidden="true"></span>' +
         (this.items || []).map(function (it) {
