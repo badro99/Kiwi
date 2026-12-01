@@ -1,7 +1,7 @@
 // L'historique de l'envoi du stock Kiwi vers Shopify. La file
 // (shopify_sync_outbox) efface une ligne envoyée : sans ceci, un envoi réussi
 // ne laissait aucune trace (note Fable du 30 nov. 2026). Une ligne par heure
-// et issue ('pushed', 'failed', 'drift', 'gone'), comptée, avec au plus cinq
+// et issue ('pushed', 'failed', 'drift', 'gone'), comptée, avec au plus cent
 // articles pour les nommer, gardée 30 jours.
 //
 // Rangé dans store_docs (document serveur 'shopify-push-log', comme
@@ -19,7 +19,14 @@ import { catalogItemsWhere } from '../_catalog-parts.js';
 
 const HOUR = 3600e3;
 const KEEP = 30 * 86400e3;
-const MAX_IDS = 5;
+// Cent articles nommés par ligne (un envoi de quarante articles se lit en
+// entier). Le document entier est réécrit à chaque envoi, et une ligne tient
+// dans une cellule D1 : au-delà, on coupe les lignes les plus anciennes à
+// FEW articles (leur compte reste juste) pour que le total reste borné, sinon
+// le coût de réécriture à chaque lot grandit avec l'historique.
+const MAX_IDS = 100;
+const MAX_DOC_IDS = 1500;
+const FEW = 5;
 const MAX_ROWS = 300;
 export const PUSH_LOG = 'shopify-push-log';
 export const OUTCOMES = ['pushed', 'failed', 'drift', 'gone'];
@@ -59,7 +66,14 @@ export async function logPushes(env, entries, now = Date.now()) {
           } else rows.push({ h: hour, o, n: g.n, ids: g.ids.slice(), t: now });
         }
         rows.sort((a, b) => b.t - a.t);
-        return { v: 1, rows: rows.slice(0, MAX_ROWS) };
+        const kept = rows.slice(0, MAX_ROWS);
+        /* Coupe les plus anciennes d'abord ; les plus récentes gardent leur liste. */
+        let total = kept.reduce((sum, r) => sum + (Array.isArray(r.ids) ? r.ids.length : 0), 0);
+        for (let i = kept.length - 1; i >= 0 && total > MAX_DOC_IDS; i--) {
+          const r = kept[i];
+          if (Array.isArray(r.ids) && r.ids.length > FEW) { total -= r.ids.length - FEW; r.ids = r.ids.slice(0, FEW); }
+        }
+        return { v: 1, rows: kept };
       });
     } catch (_) { /* best effort: the push itself already happened */ }
   }
@@ -95,13 +109,13 @@ const QUIET = new Set(['standard', 'unique', 'default title', 'default']);
 export async function variantNames(db, merchant, ids) {
   /** @type {Map<string, string>} */
   const out = new Map();
-  const want = [...new Set((ids || []).map((x) => String(x || '')).filter(Boolean))].slice(0, 60);
+  const want = [...new Set((ids || []).map((x) => String(x || '')).filter(Boolean))].slice(0, 1000);
   if (!db || !merchant || !want.length) return out;
   try {
     const rows = (await catalogItemsWhere(db, merchant, 'variants', 'id', want, ['id', 'productId', 'colorLabel', 'size'])).map((v) => ({
       id: v.id, pid: v.productId, color: v.colorLabel, size: v.size,
     }));
-    const pids = [...new Set(rows.map((r) => String(r.pid || '')).filter(Boolean))].slice(0, 60);
+    const pids = [...new Set(rows.map((r) => String(r.pid || '')).filter(Boolean))].slice(0, 1000);
     /** @type {Map<string, string>} */
     const products = new Map();
     if (pids.length) {

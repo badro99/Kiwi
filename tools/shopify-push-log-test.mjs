@@ -7,7 +7,7 @@
  * Sur une vraie base SQLite (schema.sql), la vraie file d'envoi
  * (flushShopifyOutbox) et la vraie route GET /api/shopify/status :
  *   - chaque envoi laisse une trace par heure : envoyé, échoué, écart, disparu ;
- *     compté, jusqu'à cinq articles retenus pour les nommer, gardé 30 jours ;
+ *     compté, jusqu'à cent articles retenus pour les nommer (le document entier borné à 1 500), gardé 30 jours ;
  *   - le fil lit cette trace, nomme les articles par le catalogue Kiwi
  *     (produit · couleur taille) et les commandes par leur numéro Shopify
  *     (« #1047 »), avec l'id qui sert au lien vers l'admin ;
@@ -22,7 +22,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { makeSession, SESS_COOKIE } from '../functions/auth/_lib.js';
 import { encryptToken, flushShopifyOutbox } from '../functions/api/shopify/_lib.js';
 import * as CP from '../functions/api/_catalog-parts.js';
-import { logPushes, variantNames, PUSH_LOG } from '../functions/api/shopify/_push-log.js';
+import { logPushes, variantNames, readPushLog, PUSH_LOG } from '../functions/api/shopify/_push-log.js';
 import { activity } from '../functions/api/shopify/_activity.js';
 import { enqueueInboundStock } from '../functions/api/shopify/_inbound-stock.js';
 import { onRequestGet as statusGet } from '../functions/api/shopify/status.js';
@@ -67,7 +67,7 @@ const put = (sql, m, rows) => sql.prepare('INSERT INTO store_docs (merchant, fea
   ok(pushed.h === Math.floor(NOW / H) * H && pushed.t === NOW, 'grouped on the hour');
   await logPushes({ DB }, ['v4', 'v5', 'v6', 'v7', 'v2'].map((id) => ({ merchant: 'atlas', outcome: 'pushed', id })), NOW + 60e3);
   const merged = doc(sql, 'atlas').find((r) => r.o === 'pushed');
-  ok(merged.n === 8 && merged.ids.length === 5 && new Set(merged.ids).size === 5, 'the same hour adds up; five articles at most, no repeats', merged);
+  ok(merged.n === 8 && merged.ids.join() === 'v1,v2,v4,v5,v6,v7', 'the same hour adds up; the articles kept in order, once each', merged);
   put(sql, 'atlas', doc(sql, 'atlas').concat([{ h: NOW - 40 * 86400e3, o: 'pushed', n: 1, ids: [], t: NOW - 40 * 86400e3 }]));
   await logPushes({ DB }, [{ merchant: 'atlas', outcome: 'failed', id: 'v3' }], NOW + 120e3);
   ok(!doc(sql, 'atlas').some((r) => r.h < NOW - 31 * 86400e3), 'kept thirty days');
@@ -85,6 +85,42 @@ const put = (sql, m, rows) => sql.prepare('INSERT INTO store_docs (merchant, fea
   ok(names.get('v1') === 'Chemise lin · Blanc M' && names.get('v2') === 'Jean droit · 32' && names.get('v3') === 'Chemise lin', 'articles are named from the Kiwi catalogue: product · colour size, without « Standard » or « Unique »', [...names]);
   ok(!names.has('ghost') && (await variantNames(DB, 'nobody', ['v1'])).size === 0, 'an unknown article or store gives no name, and no error');
   ok((await variantNames(database(false).DB, 'atlas', [])).size === 0, 'nothing asked, nothing read');
+}
+
+/* 1b. Caps: a line keeps 100 articles, the whole document 1 500. Above that,
+ * the oldest lines are cut to 5 articles, the newest keep their full list. */
+{
+  const { sql, DB } = database();
+  const many = Array.from({ length: 140 }, (_, i) => 'f' + i);
+  await logPushes({ DB }, many.map((id) => ({ merchant: 'big-log', outcome: 'failed', id })), NOW);
+  const failed = doc(sql, 'big-log').find((r) => r.o === 'failed');
+  ok(failed.n === 140 && failed.ids.length === 100 && failed.ids[0] === 'f0' && failed.ids[99] === 'f99', 'one hour, 140 failed articles: the first 100 kept, the count stays 140', { n: failed.n, len: failed.ids.length });
+  await logPushes({ DB }, many.map((id) => ({ merchant: 'big-log', outcome: 'failed', id: 'g' + id })), NOW + 60e3);
+  const again = doc(sql, 'big-log').find((r) => r.o === 'failed');
+  ok(again.ids.length === 100 && again.n === 280 && again.ids[0] === 'f0', 'logged again in the same hour: still 100 ids, the count adds up', { n: again.n, len: again.ids.length });
+  ok((await readPushLog(DB, 'big-log', 0, 10))[0].ids.length === 100, 'readPushLog hands back the 100 ids');
+
+  const old = Array.from({ length: 20 }, (_, i) => ({ h: NOW - (i + 1) * H, o: 'pushed', n: 100, ids: Array.from({ length: 100 }, (__, k) => 'r' + i + '-' + k), t: NOW - (i + 1) * H + 60e3 }));
+  const wide = database();
+  put(wide.sql, 'cap', old);
+  await logPushes({ DB: wide.DB }, [{ merchant: 'cap', outcome: 'pushed', id: 'new' }], NOW);
+  const capped = doc(wide.sql, 'cap');
+  const total = capped.reduce((s, r) => s + r.ids.length, 0);
+  ok(total <= 1500 && total > 1000, 'a document of 2 001 ids is brought under 1 500 (' + total + ')');
+  ok(capped.find((r) => r.h === NOW - H).ids.length === 100 && capped.find((r) => r.h === NOW - 14 * H).ids.length === 100, 'the newest lines keep their full list');
+  const oldest = capped.find((r) => r.h === NOW - 20 * H);
+  ok(oldest.ids.length === 5 && oldest.n === 100, 'the oldest line is cut to five articles, its count untouched', oldest);
+  const thisHour = Math.floor(NOW / H) * H;
+  ok(capped.every((r) => r.h === thisHour || r.ids.length >= 5), 'no old line is cut below five articles');
+
+  const dbWide = database();
+  const cat = { products: [], variants: [] };
+  for (let i = 0; i < 140; i++) { cat.products.push({ id: 'q' + i, name: 'Article ' + i }); cat.variants.push({ id: 'x' + i, productId: 'q' + i, colorLabel: 'Blanc', size: 'M' }); }
+  dbWide.sql.prepare('INSERT INTO catalogs (merchant, data, rev, updated_ts) VALUES (?, ?, 1, ?)').run('wide', JSON.stringify(cat), NOW);
+  await logPushes({ DB: dbWide.DB }, many.map((_, i) => ({ merchant: 'wide', outcome: 'failed', id: 'x' + i })), NOW);
+  const feed = await activity(dbWide.DB, 'wide', { shop_domain: 'wide.myshopify.com', connected_ts: NOW - 48 * H, last_sync_ts: 0 }, 30);
+  const f = feed.find((x) => x.kind === 'push' && x.state === 'failed');
+  ok(f && f.n === 140 && f.names.length === 100 && f.names[0] === 'Article 0 · Blanc M' && f.names[99] === 'Article 99 · Blanc M', 'the feed names 100 of 140 failed articles, from 140 products (the products cap is no longer 60)', f && f.names && f.names.length);
 }
 
 /* 2. The real queue writes the log, and a push still works without the table. */

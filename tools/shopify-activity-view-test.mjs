@@ -12,7 +12,7 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
 let LANG = 'fr';
 globalThis.window = { KiwiI18n: { getLang: () => LANG } };
 globalThis.localStorage = { getItem: () => null };
-const { describe, when, fullTime, collapsed, namesLine, orderLink } = await import('../assets/channel-activity.js');
+const { describe, when, fullTime, collapsed, namesLine, othersText, unlistedText, orderLink, NAMES_SHOWN } = await import('../assets/channel-activity.js');
 
 const ITEMS = [
   { kind: 'order', state: 'done', ref: '#1047' }, { kind: 'order', state: 'pending', ref: '#1048' },
@@ -55,8 +55,22 @@ ok(d.text === 'Commande #1047 · à traiter à la main' && d.link.href === 'http
 ok(!describe(order, 'fr', '').link && !describe(order, 'fr', 'evil.example.com').link && !orderLink({ ref: '#1047' }, 'atlas-test.myshopify.com'), 'no link without a real myshopify shop and a numeric id');
 ok(describe({ kind: 'order', state: 'done', ref: '5688000000001' }, 'fr').text.includes('5688000000001'), 'an older order without a name still reads by its id');
 const push = { kind: 'push', state: 'failed', n: 4, names: ['Chemise lin · Blanc M', 'Jean droit · 32'] };
-ok(namesLine(push, 'fr') === 'Chemise lin · Blanc M, Jean droit · 32 et 2 autres' && namesLine(push, 'en').endsWith('and 2 more') && namesLine({ ...push, n: 3 }, 'en').endsWith('and 1 more'), 'a failed push names its articles, and says how many more: ' + namesLine(push, 'fr'));
-ok(namesLine(push, 'ar').includes('، ') && namesLine({ ...push, n: 2 }, 'fr') === 'Chemise lin · Blanc M, Jean droit · 32' && namesLine({ kind: 'push', n: 2 }, 'fr') === '', 'Arabic comma; nothing left over says nothing; no names, no line');
+ok(namesLine(push, 'fr') === 'Chemise lin · Blanc M, Jean droit · 32' && unlistedText(push, 'fr') === 'et 2 autres, non listés' && unlistedText(push, 'en') === 'and 2 more, not listed', 'a failed push names its two articles, and says the other two are not listed: ' + unlistedText(push, 'fr'));
+ok(unlistedText({ ...push, n: 3 }, 'en') === 'and 1 more, not listed' && unlistedText({ ...push, n: 3 }, 'fr') === 'et 1 autre, non listé', 'one unlisted article: singular in fr and en');
+ok(othersText(push, 'fr') === '' && unlistedText({ ...push, n: 2 }, 'fr') === '', 'two names: no button, and nothing unlisted when n equals the names shown');
+ok(namesLine(push, 'ar').includes('، ') && namesLine({ ...push, n: 2 }, 'fr') === 'Chemise lin · Blanc M, Jean droit · 32' && namesLine({ kind: 'push', n: 2 }, 'fr') === '', 'Arabic comma; no names, no line');
+
+/* Twelve names out of forty: five shown, seven more behind a button, the rest unlisted. */
+const WIDE_NAMES = ['Chemise lin · Blanc M', 'Jean droit · 32', 'Caftan brodé · Bleu nuit S', 'Veste lin · Sable L', 'Chemise lin · Noir M', 'Jean droit · 34', 'Robe longue · Vert sauge M', 'Caftan brodé · Bordeaux M', 'Veste lin · Blanc XL', 'Pantalon chino · Kaki 36', 'Robe longue · Rose poudré S', 'Pantalon chino · Marine 38'];
+const wide = { kind: 'push', state: 'failed', n: 40, names: WIDE_NAMES };
+ok(NAMES_SHOWN === 5, 'five names are shown before the button');
+ok(namesLine(wide, 'fr') === WIDE_NAMES.slice(0, 5).join(', ') && namesLine(wide, 'fr', true) === WIDE_NAMES.join(', '), 'namesLine: the first five collapsed, all twelve when open');
+ok(namesLine(wide, 'ar').split('، ').length === 5 && namesLine(wide, 'ar', true).split('، ').length === 12, 'Arabic separator between names, five then twelve');
+ok(othersText(wide, 'fr') === 'et 7 autres' && othersText(wide, 'en') === 'and 7 more' && othersText(wide, 'ar') === 'و7 أخرى', 'the button text counts the named articles hidden: ' + othersText(wide, 'fr'));
+ok(unlistedText(wide, 'fr') === 'et 28 autres, non listés' && unlistedText(wide, 'en') === 'and 28 more, not listed' && unlistedText(wide, 'ar') === 'و28 أخرى غير مُدرجة', 'the rest (n minus names) is said as plain text: ' + unlistedText(wide, 'fr'));
+ok(unlistedText(wide, 'fr', true) === '·\u00a028 autres non listés' && unlistedText(wide, 'en', true) === '·\u00a028 more not listed' && unlistedText(wide, 'ar', true) === '·\u00a028 أخرى غير مُدرجة' && unlistedText({ ...wide, n: 13 }, 'fr', true) === '·\u00a01 autre non listé', 'after the button, the rest reads without a second « et »');
+ok(unlistedText({ ...wide, n: 13 }, 'ar') === 'وواحد آخر غير مُدرج' && unlistedText({ ...wide, n: 13 }, 'fr') === 'et 1 autre, non listé', 'one unlisted article, in Arabic too');
+ok(othersText({ ...wide, names: WIDE_NAMES.slice(0, 5) }, 'fr') === '' && othersText({ ...wide, names: WIDE_NAMES.slice(0, 4) }, 'fr') === '', 'five names or fewer: no button');
 
 const many = Array.from({ length: 12 }, (_, i) => ({ kind: 'order', state: 'done', ref: String(i), ts: 100 - i })).concat([{ kind: 'sync', ts: 99.5 }, { kind: 'connected', ts: 1 }]).sort((a, b) => b.ts - a.ts);
 const short = collapsed(many);

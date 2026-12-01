@@ -13,7 +13,7 @@ const STR = {
     pushed1: 'Stock envoyé à Shopify · 1 article', pushed: 'Stock envoyé à Shopify · {n} articles',
     drift1: 'Écart avec Shopify · 1 article à réconcilier', drift: 'Écart avec Shopify · {n} articles à réconcilier',
     gone1: 'Introuvable dans Shopify · 1 article', gone: 'Introuvable dans Shopify · {n} articles',
-    others1: 'et 1 autre', others: 'et {n} autres', more: 'Voir tout ({n})', less: 'Réduire', all: 'Tout', issues: 'À traiter',
+    others1: 'et 1 autre', others: 'et {n} autres', unlisted1: 'et 1 autre, non listé', unlisted: 'et {n} autres, non listés', unlistedTail1: '1 autre non listé', unlistedTail: '{n} autres non listés', more: 'Voir tout ({n})', less: 'Réduire', all: 'Tout', issues: 'À traiter',
     noIssues: 'Rien à traiter : chaque envoi et chaque commande est passé.', openOrder: 'Ouvrir la commande dans Shopify', filter: 'Afficher',
   },
   en: {
@@ -25,7 +25,7 @@ const STR = {
     pushed1: 'Stock sent to Shopify · 1 item', pushed: 'Stock sent to Shopify · {n} items',
     drift1: 'Out of step with Shopify · 1 item to reconcile', drift: 'Out of step with Shopify · {n} items to reconcile',
     gone1: 'Not found in Shopify · 1 item', gone: 'Not found in Shopify · {n} items',
-    others1: 'and 1 more', others: 'and {n} more', more: 'See all ({n})', less: 'Show less', all: 'All', issues: 'To handle',
+    others1: 'and 1 more', others: 'and {n} more', unlisted1: 'and 1 more, not listed', unlisted: 'and {n} more, not listed', unlistedTail1: '1 more not listed', unlistedTail: '{n} more not listed', more: 'See all ({n})', less: 'Show less', all: 'All', issues: 'To handle',
     noIssues: 'Nothing to handle: every push and every order went through.', openOrder: 'Open the order in Shopify', filter: 'Show',
   },
   ar: {
@@ -37,7 +37,7 @@ const STR = {
     pushed1: 'أُرسل المخزون إلى Shopify · منتج واحد', pushed: 'أُرسل المخزون إلى Shopify · {n} منتجات',
     drift1: 'فرق مع Shopify · منتج واحد للمطابقة', drift: 'فرق مع Shopify · {n} منتجات للمطابقة',
     gone1: 'غير موجود في Shopify · منتج واحد', gone: 'غير موجود في Shopify · {n} منتجات',
-    others1: 'وواحد آخر', others: 'و{n} أخرى', more: 'عرض الكل ({n})', less: 'عرض أقل', all: 'الكل', issues: 'للمعالجة',
+    others1: 'وواحد آخر', others: 'و{n} أخرى', unlisted1: 'وواحد آخر غير مُدرج', unlisted: 'و{n} أخرى غير مُدرجة', unlistedTail1: 'واحد آخر غير مُدرج', unlistedTail: '{n} أخرى غير مُدرجة', more: 'عرض الكل ({n})', less: 'عرض أقل', all: 'الكل', issues: 'للمعالجة',
     noIssues: 'لا شيء للمعالجة: كل إرسال وكل طلب مرّ بنجاح.', openOrder: 'فتح الطلب في Shopify', filter: 'عرض',
   },
 };
@@ -53,6 +53,10 @@ const CSS = `
 .shp-activity a { unicode-bidi: isolate; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 2px; }
 .shp-activity a:hover { text-decoration-color: currentColor; }
 .shp-activity .shp-activity-names { color: var(--n-500); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+/* Un nom passe à la ligne en entier, avec sa virgule : coupé en deux dans un écran arabe, ses moitiés se liraient dans le désordre. */
+.shp-activity .shp-activity-names .shp-activity-nm { display: inline-block; max-width: 100%; }
+.shp-activity .shp-activity-names-more { display: inline-block; min-height: 24px; margin: 0; padding: 0 2px; border: 0; background: transparent; color: var(--atlas); font: inherit; font-weight: 700; cursor: pointer; vertical-align: baseline; }
+.shp-activity .shp-activity-names-more:hover { text-decoration: underline; }
 .shp-activity .shp-activity-act { margin-top: 4px; min-height: 30px; padding: 4px 12px; border: 1px solid var(--n-300, #D4D1C8); border-radius: 999px; background: var(--surface, #FFFDFA); color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .shp-activity .shp-activity-act:disabled { opacity: .5; cursor: progress; }
 .shp-activity-foot { padding: 0 14px 10px; }
@@ -88,20 +92,36 @@ export function orderLink(item, shop) {
   return /^\d{4,20}$/.test(ref) && SHOP.test(host) ? 'https://' + host + '/admin/orders/' + ref : '';
 }
 
-/** « et 2 autres » after the named articles, or '' when every one is named. */
-export function othersText(item, l = lang()) {
-  const t = STR[l] || STR.fr, named = Array.isArray(item && item.names) ? item.names.filter(Boolean).length : 0;
-  const rest = named ? Math.max(0, (Number(item.n) || 0) - named) : 0;
-  return rest ? fill(rest === 1 ? t.others1 : t.others, { n: rest }) : '';
+/* Names shown before the « et N autres » button: the rest is one click away. */
+export const NAMES_SHOWN = 5;
+
+const namesOf = (item) => (Array.isArray(item && item.names) ? item.names.filter(Boolean) : []);
+
+/** The names a push line shows: the first five, or all of them once opened. */
+export function shownNames(item, open = false) {
+  const names = namesOf(item);
+  return open ? names : names.slice(0, NAMES_SHOWN);
 }
 
-/** « Chemise lin · Blanc M, Jean droit · 32 et 2 autres » for a push that named its articles. */
-export function namesLine(item, l = lang()) {
-  const t = STR[l] || STR.fr, names = Array.isArray(item && item.names) ? item.names.filter(Boolean) : [];
-  if (!names.length) return '';
-  const rest = Math.max(0, (Number(item.n) || 0) - names.length);
+/** « et 7 autres » : the named articles behind the button, '' when five or fewer. */
+export function othersText(item, l = lang()) {
+  const t = STR[l] || STR.fr, hidden = Math.max(0, namesOf(item).length - NAMES_SHOWN);
+  return hidden ? fill(hidden === 1 ? t.others1 : t.others, { n: hidden }) : '';
+}
+
+/** « et 28 autres, non listés » : articles the push counted but that are not named
+ *  (beyond the cap, or deleted from the catalogue). Plain text, never a button. */
+export function unlistedText(item, l = lang(), afterButton = false) {
+  const t = STR[l] || STR.fr, rest = Math.max(0, (Number(item && item.n) || 0) - namesOf(item).length);
+  if (!rest) return '';
+  /* Après « et 7 autres », un second « et » se lirait mal : « · 28 autres non listés ». */
+  return afterButton ? '·\u00a0' + fill(rest === 1 ? t.unlistedTail1 : t.unlistedTail, { n: rest }) : fill(rest === 1 ? t.unlisted1 : t.unlisted, { n: rest });
+}
+
+/** « Chemise lin · Blanc M, Jean droit · 32 » : the names shown (five, or all when open). */
+export function namesLine(item, l = lang(), open = false) {
   const sep = l === 'ar' ? '، ' : ', ';
-  return names.join(sep) + (rest ? ' ' + fill(rest === 1 ? t.others1 : t.others, { n: rest }) : '');
+  return shownNames(item, open).join(sep);
 }
 
 /** One line of text and its tone for an activity item, in the screen's language.
@@ -175,6 +195,8 @@ export function paintActivity(slot, items, now = Date.now(), opts = {}) {
   const all = (Array.isArray(items) ? items : []).map((x) => [x, describe(x, l, shop)]).filter(([, d]) => d);
   const issues = all.filter(([, d]) => d.tone === 'bad' || d.tone === 'wait');
   const state = { open: false, only: false };
+  /* Each push line remembers whether its names are open, for this paint only. */
+  const namesOpen = new Set();
   const card = doc.createElement('div'); card.className = 'shp-activity'; card.setAttribute('data-shp-activity', '');
   const head = doc.createElement('div'); head.className = 'shp-activity-top';
   const h = doc.createElement('div'); h.className = 'shp-activity-h'; h.textContent = t.title; head.appendChild(h);
@@ -207,11 +229,34 @@ export function paintActivity(slot, items, now = Date.now(), opts = {}) {
     } else span.textContent = d.text;
     main.appendChild(span);
     /* Each name isolated (bdi): Latin product names stay whole inside Arabic text. */
-    const names = x.kind === 'push' && Array.isArray(x.names) ? x.names.filter(Boolean) : [];
-    if (names.length) {
+    if (x.kind === 'push' && namesOf(x).length) {
       const small = doc.createElement('small'); small.className = 'shp-activity-names';
-      names.forEach((name, i) => { if (i) small.append(l === 'ar' ? '، ' : ', '); const b = doc.createElement('bdi'); b.textContent = name; small.appendChild(b); });
-      const more = othersText(x, l); if (more) small.append(' ' + more);
+      const isOpen = namesOpen.has(x);
+      const shown = shownNames(x, isOpen);
+      shown.forEach((name, i) => {
+        const nm = doc.createElement('span'); nm.className = 'shp-activity-nm';
+        const b = doc.createElement('bdi'); b.textContent = name; nm.appendChild(b);
+        if (i < shown.length - 1) { nm.append(l === 'ar' ? '،' : ','); small.append(nm, ' '); } else small.append(nm);
+      });
+      const hidden = othersText(x, l), key = String(all.findIndex(([y]) => y === x));
+      const toggle = () => {
+        const b = doc.createElement('button'); b.type = 'button'; b.className = 'shp-activity-names-more';
+        b.setAttribute('aria-expanded', String(isOpen)); b.setAttribute('data-shp-names', key);
+        b.textContent = isOpen ? t.less : hidden;
+        /* Le fil est redessiné : le focus revient sur le bouton de la même ligne. */
+        b.addEventListener('click', () => {
+          if (namesOpen.has(x)) namesOpen.delete(x); else namesOpen.add(x);
+          draw();
+          const again = body.querySelector('[data-shp-names="' + key + '"]'); if (again) again.focus();
+        });
+        return b;
+      };
+      /* Fermé : noms, « et 7 autres », puis ce qui n'est pas listé. Ouvert : tous
+         les noms, ce qui n'est pas listé, puis « Réduire » en dernier. */
+      const rest = unlistedText(x, l, !!hidden && !isOpen);
+      if (hidden && !isOpen) small.append(' ', toggle());
+      if (rest) small.append(' ' + rest);
+      if (hidden && isOpen) small.append(' ·\u00a0', toggle());
       main.appendChild(small);
     }
     const act = actions[x.kind + ':' + (x.state || '')];

@@ -11,6 +11,9 @@
  *   - le numéro de commande ouvre la commande dans l'admin Shopify, dans un
  *     nouvel onglet ;
  *   - un envoi échoué porte « Réessayer », qui appelle l'action une fois ;
+ *   - un envoi qui a plus de cinq articles nommés : cinq d'abord, « et N
+ *     autres » ouvre les autres dans la ligne (et se referme), le reste non
+ *     listé est dit en texte ;
  *   - en arabe sur téléphone, rien ne déborde. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -44,6 +47,14 @@ const ITEMS = [
   { kind: 'order', state: 'done', ref: '5688123456300', name: '#1042', ts: NOW - 10 * H },
   { kind: 'connected', shop: 'atlas-test.myshopify.com', ts: NOW - 48 * H },
 ];
+/* Un envoi échoué de quarante articles dont douze sont nommés (le serveur en
+ * garde cent par ligne ; ici, douze, pour que le bouton ait de la place). */
+const WIDE_NAMES = ['Chemise lin · Blanc M', 'Jean droit · 32', 'Caftan brodé · Bleu nuit S', 'Veste lin · Sable L', 'Chemise lin · Noir M', 'Jean droit · 34', 'Robe longue · Vert sauge M', 'Caftan brodé · Bordeaux M', 'Veste lin · Blanc XL', 'Pantalon chino · Kaki 36', 'Robe longue · Rose poudré S', 'Pantalon chino · Marine 38'];
+const WIDE = [
+  { kind: 'sync', ts: NOW - 5 * 60e3 },
+  { kind: 'push', state: 'failed', n: 40, ts: NOW - 20 * 60e3, names: WIDE_NAMES },
+  { kind: 'push', state: 'pushed', n: 6, ts: NOW - H, names: ['Chemise lin · Noir L'] },
+];
 const page = (lang, items) => `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/assets/tokens.css"><style>body{margin:0;padding:16px;background:var(--paper,#F7F5F0)}</style></head>
 <body><div id="slot"></div><script>window.KiwiI18n = { getLang: () => '${lang}' }; window.ran = [];</script>
@@ -56,6 +67,9 @@ const page = (lang, items) => `<!doctype html><html lang="${lang}" dir="${lang =
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/fr-wide' || url.pathname === '/ar-wide') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(page(url.pathname.slice(1, 3), WIDE)); return;
+  }
   if (url.pathname === '/fr' || url.pathname === '/ar' || url.pathname === '/fr-ok') {
     const items = url.pathname === '/fr-ok' ? ITEMS.filter((x) => x.kind !== 'push' || x.state === 'pushed').filter((x) => !(x.kind === 'order' && x.state === 'dead')) : ITEMS;
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(page(url.pathname.slice(1, 3), items)); return;
@@ -133,6 +147,48 @@ await S.run('en arabe sur téléphone · libellés arabes, rien ne déborde', as
   assert.ok(pills, 'the filter fits the screen');
   const act = await p.$eval('[data-shp-act="push:failed"]', (b) => b.getBoundingClientRect().height);
   assert.ok(act >= 30, 'the action is big enough to touch (' + act + ' px)');
+  assert.deepEqual(errors, []);
+});
+
+await S.run('cinq noms, « et 7 autres » ouvre les douze, « Réduire » referme ; le reste non listé reste en texte', async (t) => {
+  const { p, errors } = await open(t, '/fr-wide');
+  const failed = '.shp-activity li[data-tone="bad"]';
+  const state = () => p.$eval(failed, (li) => ({
+    names: [...li.querySelectorAll('small.shp-activity-names bdi')].map((b) => b.textContent),
+    text: li.querySelector('small.shp-activity-names').textContent,
+    btn: li.querySelector('.shp-activity-names-more') && [li.querySelector('.shp-activity-names-more').textContent, li.querySelector('.shp-activity-names-more').getAttribute('aria-expanded')],
+  }));
+  let s0 = await state();
+  assert.equal(s0.names.length, 5, 'five named articles first: ' + s0.names.join(' | '));
+  assert.deepEqual(s0.btn, ['et 7 autres', 'false'], 'a real button counts the seven hidden names');
+  assert.match(s0.text, /Noir M et 7 autres ·\u00a028 autres non listés$/, 'the unlisted rest is plain text after the button, without a second « et »: ' + s0.text);
+  assert.equal(await p.$eval(failed + ' .shp-activity-names-more', (b) => b.tagName + '|' + b.type), 'BUTTON|button');
+  await p.click(failed + ' .shp-activity-names-more');
+  const s1 = await state();
+  assert.equal(s1.names.length, 12, 'opened: all twelve names');
+  assert.deepEqual(s1.btn, ['Réduire', 'true']);
+  assert.match(s1.text, /Marine 38 et 28 autres, non listés ·\u00a0Réduire$/, 'opened: the twelve names, the unlisted rest, « Réduire » last: ' + s1.text);
+  assert.equal(await p.evaluate(() => document.activeElement && document.activeElement.className), 'shp-activity-names-more', 'focus stays on the toggle after the redraw');
+  assert.equal(await p.$eval('.shp-activity li[data-tone="ok"]', (li) => li.querySelectorAll('.shp-activity-names-more').length), 0, 'a line without more names has no button');
+  await p.click(failed + ' .shp-activity-names-more');
+  assert.equal((await state()).names.length, 5, 'folded back to five');
+  assert.deepEqual(errors, []);
+});
+
+await S.run('en arabe sur téléphone · la ligne aux douze noms tient, sans débordement', async (t) => {
+  const { p, errors } = await open(t, '/ar-wide', { width: 390, height: 844, isMobile: true, hasTouch: true });
+  const failed = '.shp-activity li[data-tone="bad"]';
+  assert.equal(await p.$eval(failed + ' .shp-activity-names-more', (b) => b.textContent), 'و7 أخرى');
+  await p.click(failed + ' .shp-activity-names-more');
+  assert.equal(await p.$eval(failed + ' .shp-activity-names-more', (b) => [b.textContent, b.getAttribute('aria-expanded')].join('|')), 'عرض أقل|true');
+  const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(over <= 0, 'nothing pushes the page sideways once the names are open (' + over + ' px)');
+  const box = await p.$eval(failed + ' .shp-activity-names', (e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= 390; });
+  assert.ok(box, 'the names block fits the phone width');
+  const whole = await p.$$eval(failed + ' .shp-activity-nm', (els) => els.map((e) => [e.getClientRects().length, e.textContent.endsWith('،')]));
+  assert.ok(whole.length === 12 && whole.every(([boxes], i) => boxes === 1) && whole.slice(0, -1).every(([, comma]) => comma) && !whole.at(-1)[1], 'each name wraps whole, with its Arabic comma, never split across two lines: ' + JSON.stringify(whole));
+  const txt = await p.$eval(failed + ' .shp-activity-names', (e) => e.innerText);
+  assert.ok(!/[٠-٩]/.test(txt) && /و28 أخرى غير مُدرجة ·\s?عرض أقل$/.test(txt.trim()), 'Latin digits, the unlisted text in Arabic, « عرض أقل » last: ' + txt);
   assert.deepEqual(errors, []);
 });
 
