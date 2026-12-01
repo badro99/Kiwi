@@ -1484,8 +1484,8 @@
             ${[1,2,3,4,5,6,7,8,9,',',0,'⌫'].map(n => `<button class="kb ghost" style="padding:18px; font-size:19px; font-weight:500; justify-content:center;" data-key="${n}">${n}</button>`).join('')}
           </div>
           <div style="margin-top:18px; display:flex; flex-direction:column; gap:8px;">
-            <button data-activation=money class="kb atlas" style="padding:14px; justify-content:center; font-size:15px;" data-method="card">${tr({fr:'Encaisser par carte · Tap ou dip', en:'Take card payment · tap or insert', ar:'الدفع بالبطاقة · لمس أو إدخال'})}</button>
-            <button class="kb ghost" style="padding:14px; justify-content:center; font-size:15px;" data-method="qr">${tr({fr:'Afficher QR Kiwi Wallet', en:'Show Kiwi Wallet QR', ar:'رمز QR · Kiwi Wallet'})}</button>
+            <button data-activation=money class="kb atlas" style="padding:14px; justify-content:center; font-size:15px;" data-method="cash">${tr({fr:'Espèces', en:'Cash', ar:'نقداً'})}</button>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"><button data-activation=money class="kb ghost" style="padding:14px; justify-content:center; font-size:15px;" data-method="card">${tr({fr:'Carte bancaire', en:'Bank card', ar:'بطاقة بنكية'})}</button><button data-activation=money class="kb ghost" style="padding:14px; justify-content:center; font-size:15px;" data-method="transfer">${tr({fr:'Virement', en:'Transfer', ar:'تحويل'})}</button></div>
           </div>
         `
       });
@@ -1524,7 +1524,7 @@
               return;
             }
             m.close();
-            const ML = { card: 'carte', qr: 'QR Wallet' };
+            const ML = { cash: tr({ fr: 'espèces', en: 'cash', ar: 'نقداً' }), card: tr({ fr: 'carte', en: 'card', ar: 'بطاقة' }), transfer: tr({ fr: 'virement', en: 'transfer', ar: 'تحويل' }) };
             // Pulse the hero number so the merchant SEES their money land — a
             // spring scale via Web Animations (no CSS dependency).
             const pulseHero = () => { try { const h = document.querySelector('[data-hero-amount]'); if (h && h.animate) h.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.055)' }, { transform: 'scale(1)' }], { duration: 720, easing: 'cubic-bezier(0.34, 1.45, 0.5, 1)' }); } catch (_) {} };
@@ -1547,8 +1547,7 @@
             return;
           }
           m.close();
-          if (method === 'card') toast(`${tr({fr:'En attente de la carte', en:'Waiting for card', ar:'في انتظار البطاقة'})} · ${amount} MAD`, {type: 'info', desc: tr({fr:'Présentez la carte au terminal ou téléphone', en:'Present the card to the terminal or phone', ar:'قدّم البطاقة للطرفية أو الهاتف'})});
-          if (method === 'qr') toast(`${tr({fr:'QR généré', en:'QR generated', ar:'تم إنشاء QR'})} · ${amount} MAD`, {type: 'info', desc: tr({fr:'Client scanne depuis Kiwi Wallet', en:'Customer scans from Kiwi Wallet', ar:'يمسح العميل الرمز من Kiwi Wallet'})});
+          toast(`${tr({fr:'Vente de démonstration', en:'Demo sale', ar:'بيع تجريبي'})} · ${amount} MAD`, {type: 'info', desc: tr({fr:'Sur un vrai compte, elle entre dans vos ventes.', en:'On a real account it goes into your sales.', ar:'في حساب حقيقي، تُضاف إلى مبيعاتك.'})});
         }
       });
     },
