@@ -179,3 +179,9 @@ html[dir="rtl"] .acc-row b { unicode-bidi: plaintext; }
 /* Peak hours on a phone: 16 labels of 22 px on a 19 px pitch ran into
    « 02h01h00h23h… »; every other hour is labelled. */
 @media (max-width: 520px) { .hh-row .hh-col:nth-child(even) .hh-h { visibility: hidden; } }
+/* Two text actions 19 and 23 px tall (« Voir l'analyse », the opportunity's
+   CTA): 44 to the finger, the look unchanged. */
+@media (pointer: coarse) {
+  :is(.oppo-cta, .hh-ai-cta) { position: relative; }
+  :is(.oppo-cta, .hh-ai-cta)::after { content: ''; position: absolute; inset: -11px 0; }
+}
