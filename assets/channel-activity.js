@@ -44,12 +44,14 @@ const STR = {
     title: 'النشاط الأخير', empty: 'لا شيء بعد. ستظهر هنا طلبات Shopify وإرسالات المخزون.',
     orderDone: 'الطلب {r} · خُصم المخزون في Kiwi', orderPending: 'الطلب {r} · المخزون في الانتظار', orderDead: 'الطلب {r} · يحتاج معالجة يدوية', orderCancelled: 'أُلغي الطلب {r}',
     pushPending1: 'منتج واحد في انتظار الإرسال إلى Shopify', pushPending: '{n} منتجات في انتظار الإرسال إلى Shopify', pushFailed1: 'فشل الإرسال إلى Shopify · منتج واحد', pushFailed: 'فشل الإرسال إلى Shopify · {n} منتجات',
+    pushPending2: 'منتجان في انتظار الإرسال إلى Shopify', pushPending11: '{n} منتجًا في انتظار الإرسال إلى Shopify', pushPending100: '{n} منتج في انتظار الإرسال إلى Shopify', pushFailed2: 'فشل الإرسال إلى Shopify · منتجان', pushFailed11: 'فشل الإرسال إلى Shopify · {n} منتجًا', pushFailed100: 'فشل الإرسال إلى Shopify · {n} منتج',
     stock1: 'تغيّر المخزون في Shopify', stock: 'تغيّر المخزون في Shopify · {n} مرات', refund1: 'استرداد وارد من Shopify', refund: '{n} عمليات استرداد واردة من Shopify',
+    stock2: 'تغيّر المخزون في Shopify · مرتين', stock11: 'تغيّر المخزون في Shopify · {n} مرة', stock100: 'تغيّر المخزون في Shopify · {n} مرة', refund2: 'عمليتا استرداد واردتان من Shopify', refund11: '{n} عملية استرداد واردة من Shopify', refund100: '{n} عملية استرداد واردة من Shopify',
     sync: 'تمت مزامنة مخزون Kiwi مع Shopify', connected: 'تم ربط المتجر · {shop}',
-    pushed1: 'أُرسل المخزون إلى Shopify · منتج واحد', pushed: 'أُرسل المخزون إلى Shopify · {n} منتجات',
-    drift1: 'فرق مع Shopify · منتج واحد للمطابقة', drift: 'فرق مع Shopify · {n} منتجات للمطابقة',
-    gone1: 'غير موجود في Shopify · منتج واحد', gone: 'غير موجود في Shopify · {n} منتجات',
-    others1: 'وواحد آخر', others: 'و{n} أخرى', unlisted1: 'وواحد آخر غير مُدرج', unlisted: 'و{n} أخرى غير مُدرجة', unlistedTail1: 'واحد آخر غير مُدرج', unlistedTail: '{n} أخرى غير مُدرجة', more: 'عرض الكل ({n})', less: 'عرض أقل', all: 'الكل', issues: 'للمعالجة',
+    pushed1: 'أُرسل المخزون إلى Shopify · منتج واحد', pushed: 'أُرسل المخزون إلى Shopify · {n} منتجات', pushed2: 'أُرسل المخزون إلى Shopify · منتجان', pushed11: 'أُرسل المخزون إلى Shopify · {n} منتجًا', pushed100: 'أُرسل المخزون إلى Shopify · {n} منتج',
+    drift1: 'فرق مع Shopify · منتج واحد للمطابقة', drift: 'فرق مع Shopify · {n} منتجات للمطابقة', drift2: 'فرق مع Shopify · منتجان للمطابقة', drift11: 'فرق مع Shopify · {n} منتجًا للمطابقة', drift100: 'فرق مع Shopify · {n} منتج للمطابقة',
+    gone1: 'غير موجود في Shopify · منتج واحد', gone: 'غير موجود في Shopify · {n} منتجات', gone2: 'غير موجود في Shopify · منتجان', gone11: 'غير موجود في Shopify · {n} منتجًا', gone100: 'غير موجود في Shopify · {n} منتج',
+    others1: 'وواحد آخر', others: 'و{n} أخرى', others2: 'واثنان آخران', unlisted2: 'واثنان آخران غير مُدرجين', unlistedTail2: 'اثنان آخران غير مُدرجين', unlisted1: 'وواحد آخر غير مُدرج', unlisted: 'و{n} أخرى غير مُدرجة', unlistedTail1: 'واحد آخر غير مُدرج', unlistedTail: '{n} أخرى غير مُدرجة', more: 'عرض الكل ({n})', less: 'عرض أقل', all: 'الكل', issues: 'للمعالجة',
     noIssues: 'لا شيء للمعالجة: كل إرسال وكل طلب مرّ بنجاح.', openOrder: 'فتح الطلب في Shopify', filter: 'عرض',
     cause: {
       quota: 'Shopify خفّف وتيرة الإرسال بسبب كثرة الطلبات في وقت واحد، وKiwi يعيد المحاولة من تلقاء نفسه.',
@@ -103,6 +105,9 @@ const lang = () => {
   try { const l = (window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || localStorage.getItem('kiwiLang') || 'fr'; return STR[l] ? l : 'fr'; } catch (_) { return 'fr'; }
 };
 const fill = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => (o[k] == null ? '' : String(o[k])));
+/* La forme qui s'accorde avec n : `key1` pour un ; l'arabe a en plus `key2` (duel),
+   `key11` (11 à 99, singulier accusatif) et `key100` (centaine ronde) ; sinon `key`. */
+const plural = (t, key, n) => (n === 1 && t[key + '1']) || (n === 2 && t[key + '2']) || (n % 100 >= 11 && t[key + '11']) || (n >= 100 && n % 100 <= 2 && t[key + '100']) || t[key];
 
 const SHOP = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/;
 
@@ -126,7 +131,7 @@ export function shownNames(item, open = false) {
 /** « et 7 autres » : the named articles behind the button, '' when five or fewer. */
 export function othersText(item, l = lang()) {
   const t = STR[l] || STR.fr, hidden = Math.max(0, namesOf(item).length - NAMES_SHOWN);
-  return hidden ? fill(hidden === 1 ? t.others1 : t.others, { n: hidden }) : '';
+  return hidden ? fill(plural(t, 'others', hidden), { n: hidden }) : '';
 }
 
 /** « et 28 autres, non listés » : articles the push counted but that are not named
@@ -135,7 +140,7 @@ export function unlistedText(item, l = lang(), afterButton = false) {
   const t = STR[l] || STR.fr, rest = Math.max(0, (Number(item && item.n) || 0) - namesOf(item).length);
   if (!rest) return '';
   /* Après « et 7 autres », un second « et » se lirait mal : « · 28 autres non listés ». */
-  return afterButton ? '·\u00a0' + fill(rest === 1 ? t.unlistedTail1 : t.unlistedTail, { n: rest }) : fill(rest === 1 ? t.unlisted1 : t.unlisted, { n: rest });
+  return afterButton ? '·\u00a0' + fill(plural(t, 'unlistedTail', rest), { n: rest }) : fill(plural(t, 'unlisted', rest), { n: rest });
 }
 
 /** « Chemise lin · Blanc M, Jean droit · 32 » : the names shown (five, or all when open). */
@@ -154,7 +159,7 @@ export function causeText(item, l = lang()) {
 /** One line of text and its tone for an activity item, in the screen's language.
  *  An order carries `link` (its label and admin URL) when the shop is known. */
 export function describe(item, l = lang(), shop = '') {
-  const t = STR[l] || STR.fr, n = Number(item.n) || 0, one = n === 1;
+  const t = STR[l] || STR.fr, n = Number(item.n) || 0;
   switch (item.kind) {
     case 'order': {
       const key = { done: 'orderDone', pending: 'orderPending', dead: 'orderDead', cancelled: 'orderCancelled' }[item.state] || 'orderPending';
@@ -166,11 +171,11 @@ export function describe(item, l = lang(), shop = '') {
     case 'push': {
       const key = { failed: 'pushFailed', pushed: 'pushed', drift: 'drift', gone: 'gone' }[item.state] || 'pushPending';
       const tone = { failed: 'bad', pushed: 'ok', drift: 'wait', gone: 'bad' }[item.state] || 'wait';
-      return { text: fill(one ? t[key + '1'] : t[key], { n }), tone };
+      return { text: fill(plural(t, key, n), { n }), tone };
     }
     case 'hook': return item.topic === 'refunds/create'
-      ? { text: fill(one ? t.refund1 : t.refund, { n }), tone: 'neutral' }
-      : { text: fill(one ? t.stock1 : t.stock, { n }), tone: 'neutral' };
+      ? { text: fill(plural(t, 'refund', n), { n }), tone: 'neutral' }
+      : { text: fill(plural(t, 'stock', n), { n }), tone: 'neutral' };
     case 'sync': return { text: t.sync, tone: 'ok' };
     case 'connected': return { text: fill(t.connected, { shop: item.shop || '' }), tone: 'ok' };
     default: return null;

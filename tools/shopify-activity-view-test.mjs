@@ -57,6 +57,13 @@ const now = Date.UTC(2026, 10, 30, 21, 0);
 ok(/5\s*min/.test(when(now - 5 * 60e3, 'fr', now)), 'fr: five minutes ago: ' + when(now - 5 * 60e3, 'fr', now));
 ok(/^hier$/i.test(when(now - 26 * 3600e3, 'fr', now)), 'fr: yesterday reads « hier »: ' + when(now - 26 * 3600e3, 'fr', now));
 ok(/nov/.test(when(now - 9 * 86400e3, 'fr', now)), 'fr: beyond a week, a short date: ' + when(now - 9 * 86400e3, 'fr', now));
+/* Le compte arabe (1 déc. 2026) : « 40 منتجات » et « 2 منتجات » étaient faux ; 2 se dit au duel,
+ * 3 à 10 au pluriel, 11 à 99 au singulier accusatif, une centaine ronde au singulier. */
+const arPush = (state, n) => describe({ kind: 'push', state, n }, 'ar').text;
+ok(arPush('failed', 40) === 'فشل الإرسال إلى Shopify · 40 منتجًا' && arPush('failed', 6) === 'فشل الإرسال إلى Shopify · 6 منتجات' && arPush('failed', 2) === 'فشل الإرسال إلى Shopify · منتجان' && arPush('failed', 100) === 'فشل الإرسال إلى Shopify · 100 منتج' && arPush('failed', 1) === 'فشل الإرسال إلى Shopify · منتج واحد', 'ar: article counts agree (1, 2, 3 to 10, 11 to 99, 100)');
+ok(arPush('drift', 2) === 'فرق مع Shopify · منتجان للمطابقة' && arPush('pushed', 12) === 'أُرسل المخزون إلى Shopify · 12 منتجًا' && arPush('gone', 2) === 'غير موجود في Shopify · منتجان' && arPush('', 25) === '25 منتجًا في انتظار الإرسال إلى Shopify', 'ar: every push line agrees');
+ok(describe({ kind: 'hook', topic: 'inventory_levels/update', n: 2 }, 'ar').text === 'تغيّر المخزون في Shopify · مرتين' && describe({ kind: 'hook', topic: 'inventory_levels/update', n: 14 }, 'ar').text === 'تغيّر المخزون في Shopify · 14 مرة' && describe({ kind: 'hook', topic: 'refunds/create', n: 2 }, 'ar').text === 'عمليتا استرداد واردتان من Shopify' && describe({ kind: 'hook', topic: 'refunds/create', n: 11 }, 'ar').text === '11 عملية استرداد واردة من Shopify', 'ar: stock changes and refunds agree too');
+ok(othersText({ kind: 'push', n: 9, names: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }, 'ar') === 'واثنان آخران' && describe({ kind: 'push', state: 'failed', n: 40 }, 'fr').text === 'Envoi vers Shopify échoué · 40 articles', 'ar: two hidden names read as a pair; French unchanged');
 const ar = when(now - 9 * 86400e3, 'ar', now) + when(now - 3 * 3600e3, 'ar', now);
 ok(/\d/.test(ar) && !/[٠-٩]/.test(ar), 'ar: Latin digits: ' + ar);
 const full = fullTime(now, 'ar') + ' ' + fullTime(now, 'fr');
