@@ -51,13 +51,27 @@ export function createArchive(merchant, transport = deadlineFetch) {
     get: async (id) => (await read('&id=' + encodeURIComponent(id))).statement,
     saveAdvances: (p, advances) => write({ action: 'advances', ...bounds(p), advances }),
     issue: (p, rows, opts = {}) => write({ action: 'issue', ...bounds(p), rows, ...opts }),
+    /* La commission de chaque salarié pour la période ({ memberId: centimes }),
+     * lue dans /api/commissions. Commerce sans l'option (403) ou base sans
+     * colonnes vendeur (« db ») : aucune commission. Tout autre échec lève. */
+    commissions: async (p) => {
+      let res, data = null;
+      try { res = await transport('/api/commissions?merchant=' + encodeURIComponent(slug) + '&from=' + encodeURIComponent(p.days[0]) + '&to=' + encodeURIComponent(p.days[p.days.length - 1]), { credentials: 'same-origin', cache: 'no-store', headers }); }
+      catch (_) { throw fail('offline'); }
+      try { data = await res.json(); } catch (_) { data = null; }
+      if (res.status === 403 || (data && data.error === 'db')) return {};
+      if (!res.ok || !data || !Array.isArray(data.sellers)) throw fail((data && data.error) || 'unavailable', { status: res.status });
+      const out = {};
+      for (const s of data.sellers) if (s && s.memberId && Number.isSafeInteger(s.commissionCents) && s.commissionCents > 0) out[s.memberId] = s.commissionCents;
+      return out;
+    },
   };
 }
 
 /* The same request must carry the same id on a retry (so the server replays it)
  * and a different one when the amounts or the statement replaced change. */
 export function requestIdFor(period, rows, replacesId = '') {
-  const text = [period.days[0], period.days[period.days.length - 1], replacesId, ...rows.map((r) => [r.memberId, r.memberName, r.hours, r.rateCents, r.baseCents, r.grossCents, r.advanceCents, r.netCents, r.rated ? 1 : 0].join(':'))].join('|');
+  const text = [period.days[0], period.days[period.days.length - 1], replacesId, ...rows.map((r) => [r.memberId, r.memberName, r.hours, r.rateCents, r.baseCents, r.grossCents, r.advanceCents, r.netCents, r.rated ? 1 : 0].join(':') + (r.commissionCents > 0 ? ':c' + r.commissionCents : ''))].join('|');
   let h1 = 0x811c9dc5, h2 = 0x01000193;
   for (let i = 0; i < text.length; i++) {
     h1 = Math.imul(h1 ^ text.charCodeAt(i), 16777619) >>> 0;
@@ -71,5 +85,5 @@ export function rowFromStatement(s, replacesNumber = '') {
   const x = s.snapshot || {};
   return { id: s.memberId, name: s.memberName, hours: Number(x.hours) || 0, ref: s.number, replaces: replacesNumber,
     rate: x.rateCents == null ? null : x.rateCents, base: Number(x.baseCents) || 0, gross: s.grossCents,
-    advance: s.advanceCents, net: s.netCents, rated: s.rated };
+    commission: Number(x.commissionCents) || 0, advance: s.advanceCents, net: s.netCents, rated: s.rated };
 }

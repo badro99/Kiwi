@@ -164,9 +164,12 @@ function cleanRows(rows) {
     const rate = r.rateCents == null ? null : r.rateCents;
     if (rate !== null && !cents(rate)) return null;
     if (!cents(r.baseCents)) return null;
+    /* La commission sur ventes, comprise dans le brut (assets/planning/pay-statement.js). */
+    const commission = r.commissionCents == null ? 0 : r.commissionCents;
+    if (!cents(commission) || commission > gross) return null;
     const hours = Number(r.hours);
     if (!Number.isFinite(hours) || hours < 0 || hours > 100000) return null;
-    out.push({ memberId, memberName: text(r.memberName, 120), gross, advance, net, rated, rate, base: r.baseCents, hours });
+    out.push({ memberId, memberName: text(r.memberName, 120), gross, advance, net, rated, rate, base: r.baseCents, commission, hours });
   }
   return out;
 }
@@ -178,7 +181,7 @@ export async function issueStatements(env, merchant, input, ctx) {
   const ids = rows.map((r) => (requestId ? `ps-${requestId}-${r.memberId}` : `ps-${crypto.randomUUID()}`));
   const stmts = [];
   rows.forEach((r, i) => {
-    const snapshot = JSON.stringify({ venueName, ice, hours: r.hours, rateCents: r.rate, baseCents: r.base, grossCents: r.gross, advanceCents: r.advance, netCents: r.net, rated: r.rated });
+    const snapshot = JSON.stringify({ venueName, ice, hours: r.hours, rateCents: r.rate, baseCents: r.base, commissionCents: r.commission, grossCents: r.gross, advanceCents: r.advance, netCents: r.net, rated: r.rated });
     stmts.push(env.DB.prepare(`INSERT INTO pay_statements (id, merchant, year, seq, number, member_id, member_name, period_start, period_end,
         gross_cents, advance_cents, net_cents, rated, snapshot, replaces_id, issued_ts, issued_by)
       SELECT ?, ?, ?, n, 'RP-' || CAST(? AS INTEGER) || '-' || printf('%04d', n), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?

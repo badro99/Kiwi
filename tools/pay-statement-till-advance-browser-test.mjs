@@ -130,6 +130,7 @@ await T.run('paie · une impression interrompue laisse un tableau : qui est émi
     window.core.fmtHours = (h) => String(h);
     /* Saad already has a statement with other amounts: printing asks for a correction, sent after the new ones. */
     window.archive.forPeriod = async () => ({ advances: {}, tillAdvances: {}, statements: [{ id: 'st-1', memberId: 'mem-saad', memberName: 'Saad Bennani', number: 'RP-OLD', grossCents: 1, advanceCents: 0, netCents: 1, rated: 0, snapshot: {} }] });
+    window.archive.commissions = async () => ({});   // commerce sans « Commissions vendeurs »
     window.calls = [];
     window.failFix = true;
     window.archive.issue = async (period, items, opts) => {

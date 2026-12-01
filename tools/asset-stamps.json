@@ -1732,8 +1732,8 @@
     "sha": "371836407e1c2cdb"
   },
   "assets/pages-pro-office.js": {
-    "v": "39",
-    "sha": "0ac8bfd5dd503b0c"
+    "v": "40",
+    "sha": "d4b491a3dab0f06c"
   },
   "assets/pages-pro-spa-starter.js": {
     "v": "17",
@@ -1844,8 +1844,8 @@
     "sha": "e072114596f2e801"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "470",
-    "sha": "8be632353b82a30a"
+    "v": "471",
+    "sha": "9b555f97633a98e7"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -1912,12 +1912,12 @@
     "sha": "7f34addb5db767f5"
   },
   "assets/planning/pay-statement-archive.js": {
-    "v": "6",
-    "sha": "4f2909fa49cc174d"
+    "v": "7",
+    "sha": "1b77ccf039179339"
   },
   "assets/planning/pay-statement.js": {
-    "v": "31",
-    "sha": "753f1fcd72d4ed82"
+    "v": "32",
+    "sha": "4cd877155483d8f3"
   },
   "assets/planning/payroll-view.js": {
     "v": "24",

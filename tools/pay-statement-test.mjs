@@ -6,6 +6,7 @@ import planning from './planning-test-source.cjs';
 import { DatabaseSync } from 'node:sqlite';
 import { makeSession, SESS_COOKIE } from '../functions/auth/_lib.js';
 import * as payRoute from '../functions/api/pay-statements.js';
+import * as comRoute from '../functions/api/commissions.js';
 import { createArchive } from '../assets/planning/pay-statement-archive.js';
 import { statementRows, statementHtml, openPayStatement, savedAdvances, saveAdvances } from '../assets/planning/pay-statement.js';
 const suite = fs.readFileSync('tools/team-split-test.mjs', 'utf8');
@@ -73,6 +74,8 @@ for (const lang of ['fr', 'en', 'ar']) {
   const cookie = SESS_COOKIE + '=' + await makeSession('acc-' + slug, SECRET);
   const transport = async (url, options = {}) => {
     const post = options.method === 'POST';
+    /* Imprimer lit aussi la commission de la période (option éteinte ici : 403, aucune). */
+    if (new URL(url, 'https://kiwi.test').pathname === '/api/commissions') return comRoute.onRequestGet({ request:new Request(new URL(url, 'https://kiwi.test'), { headers:{ Cookie:cookie } }), env:payEnv });
     return payRoute[post ? 'onRequestPost' : 'onRequestGet']({ request:new Request(new URL(url, 'https://kiwi.test'), { method:options.method || 'GET', headers:{ ...options.headers, Cookie:cookie }, body:options.body }), env:payEnv });
   };
   const archive = createArchive(slug, transport);
@@ -85,7 +88,8 @@ for (const lang of ['fr', 'en', 'ar']) {
   await controls['[data-pay-print]'].onclick();
   assert.equal(toasts.length, 1, 'une avance au-dessus du brut bloque l impression avec un avertissement');
   assert.ok(toasts[0].includes(core.memberFullName(member)), 'l avertissement nomme le salarié');
-  assert.equal(globalThis.__store.size, 0, 'rien n est gardé tant que le relevé est refusé');
+  /* L'ouverture recopie les avances du serveur (aucune ici) ; l'avance refusée, elle, n'est gardée nulle part. */
+  assert.ok([...globalThis.__store.values()].every(v => v === '{}'), 'rien n est gardé tant que le relevé est refusé');
   assert.equal(count(), 0, 'rien n est émis tant que le relevé est refusé');
   inputs[0].value = '12.34';
   await controls['[data-pay-print]'].onclick();
