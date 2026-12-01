@@ -1,8 +1,8 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=476'; import { tillPriceList as tpl } from './price-list.js?v=3';
-import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan } from './checkout.js?v=370';
-import { offerRegister } from './inventory.js?v=370';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=478'; import { tillPriceList as tpl } from './price-list.js?v=3';
+import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan } from './checkout.js?v=372';
+import { offerRegister } from './inventory.js?v=372';
 import { ticketOwner } from './ticket-owner.js?v=10';
-import { ticketRemise } from './ticket-remise.js?v=11';
+import { ticketRemise } from './ticket-remise.js?v=13';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
 import { mountBargain } from './bargain-ui.js?v=4';
 import { bqKitTicketFoot } from './kit-2027.js?v=31'; import { openTickets } from '../retail-open-tickets.js?v=3'; import { lineGestures } from './line-gestures.js?v=2';
@@ -11,7 +11,7 @@ import '../money-cents.js?v=7';
 import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=7'; import { oversellOk } from './oversell.js?v=5';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=132').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=134').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -822,7 +822,7 @@ import('./exch-combined.js?v=132').then((m) => { CX_NOTE = m; }).catch(() => {})
   const remiseKit = () => ticketRemise({
     state, root, $, $$, tr, icons, toast, clById, firstName, ticketOwner, renderBadges,
     openVeil, closeVeil, bqKey: () => _bqKey, renderTicket, renderGrid, openApprove,
-    fmt: fmtMAD, pieceBase: (ln) => lineUnit(Object.assign({}, ln, { remise: 0, agreed: 0 })), nameOf: (ln) => (P[ln.pid] || {}).name || '',
+    fmt: fmtMAD, pieceBase: (ln) => lineUnit(Object.assign({}, ln, { remise: 0, agreed: 0 })), pieceNow: (ln) => lineUnit(ln), nameOf: (ln) => (P[ln.pid] || {}).name || '',
   });
   const ticketClientLabel = (t) => remiseKit().ticketClientLabel(t);
   const openTicketRemise = (only) => remiseKit().openTicketRemise(Number.isInteger(only) ? only : undefined);

@@ -2,7 +2,7 @@
  * sortis de sales.js (plafond de taille, tools/file-size-ratchet-test.mjs).
  * Rien n'est importé : sales.js passe ses propres fonctions, donc c'est SON
  * code qui tourne (openApprove, le rendu, le propriétaire du ticket). */
-import { spreadTicket, maxPct } from './bargain.js?v=3';
+import { spreadTicket, maxPct, floorUnit } from './bargain.js?v=3';
 import { mountBargain } from './bargain-ui.js?v=4';
 
 export function ticketRemise(d) {
@@ -57,22 +57,34 @@ export function ticketRemise(d) {
        répartis sur les pièces par spreadTicket (bargain.js), derrière le même
        accord gérante que le pourcentage. */
     const rows = t.lines.map((ln, i) => ({ key: i, base: d.pieceBase(ln), qty: ln.qty })).filter((r) => one === null || r.key === one);
-    const T0 = Math.round(rows.reduce((s, r) => s + Math.round(r.base * 100) * r.qty, 0)) / 100;
+    /* Le ticket tel qu'il est : une remise déjà donnée à une ligne compte.
+       « −100 MAD » se retire de CE total, pas du prix affiché (audit téléphone,
+       2026-12-01 : ligne à −10 % puis −100 MAD au ticket remontait le total).
+       La répartition reste sur les prix affichés, donc le plafond gérante tient. */
+    const now = d.pieceNow || d.pieceBase;
+    const Tnow = Math.round(t.lines.reduce((s, ln, i) => s + (one === null || i === one ? Math.round(now(ln) * 100) * ln.qty : 0), 0)) / 100;
+    /* -n % sur chaque ligne telle qu'elle est (sa remise garde sa place) ; si une
+       pièce tombait sous son prix minimum, la répartition du total reprend. */
+    const stackPct = (pct, cap) => {
+      const each = t.lines.map((ln, i) => ({ key: i, qty: ln.qty, base: d.pieceBase(ln), agreed: Math.round(now(ln) * (100 - pct)) / 100 })).filter((a) => now(t.lines[a.key]) > 0);
+      if (each.length && each.every((a) => a.agreed > 0 && a.agreed >= floorUnit(a.base, cap))) return { assign: each.map(({ key, qty, agreed }) => ({ key, qty, agreed })) };
+      return spreadTicket(rows, Math.round(Tnow * (100 - pct)) / 100, cap);
+    };
     let last = null;
     mountBargain($('#bq-tkrem-bargain', el), {
-      tr, fmt: d.fmt, base: T0,
+      tr, fmt: d.fmt, base: Tnow,
       chipsHTML: '<div class="bq-chips" id="bq-tkrem-chips"></div>',
       evaluate: (mode, value) => {
-        const target = mode === 'price' ? value : Math.round((T0 - value) * 100) / 100;
+        const target = mode === 'price' ? value : Math.round((Tnow - value) * 100) / 100;
         if (!(target > 0)) return { error: 'floor', floor: spreadTicket(rows, 0.01, maxPct(pcts)).floor || 0 };
         const r = spreadTicket(rows, target, maxPct(pcts));
         /* Sous le prix minimum : « Appliquer quand même », derrière l'accord
            gérante ; chaque pièce garde au moins un centime. */
         if (r.error === 'floor') {
           const f = spreadTicket(rows, target, 99.99);
-          return f.error ? r : { ...r, forced: { after: target, cut: Math.round((T0 - target) * 100) / 100, assign: f.assign } };
+          return f.error ? r : { ...r, forced: { after: target, cut: Math.round((Tnow - target) * 100) / 100, assign: f.assign } };
         }
-        return r.error ? r : { after: target, cut: Math.round((T0 - target) * 100) / 100, assign: r.assign };
+        return r.error ? r : { after: target, cut: Math.round((Tnow - target) * 100) / 100, assign: r.assign };
       },
       onChange: (r) => {
         last = r;
@@ -116,6 +128,24 @@ export function ticketRemise(d) {
       const b = e.target.closest('[data-bq-tkrem]');
       if (!b) return;
       const pct = parseInt(b.dataset.bqTkrem, 10) || 0;
+      /* Un pourcentage au ticket quand une ligne est déjà remisée s'AJOUTE :
+         −5 % du total du moment, réparti en prix convenus (sinon −20 % sur
+         une ligne puis −5 % au ticket rendait 15 % au client). « Sans » et
+         « Offert » gardent leur sens : tout retirer, tout offrir. */
+      const stacked = one === null && pct > 0 && pct < 100 && t.lines.some((l) => +l.remise > 0 || +l.agreed > 0);
+      if (stacked) {
+        const r = stackPct(pct, maxPct(pcts));
+        if (r.error) { toast(r.error === 'floor' ? tr('Prix minimum') + ' ' + d.fmt(r.floor) : tr('Montant non valide')); return; }
+        const agree = () => {
+          closeVeil('#bq-approve-veil');
+          ticketOwner.agreeTicket(t, r.assign);
+          renderTicket(); renderGrid(); renderBadges(); icons();
+          toast(tr('Remise') + ' −' + pct + ' %');
+        };
+        if (t.remiseAuth) { agree(); return; }
+        openApprove(pct, agree);
+        return;
+      }
       /* Retirer la remise n'a jamais demandé d'accord ; l'accorder, si. */
       if (!pct || (t.remiseAuth && pct < 100)) { closeVeil('#bq-approve-veil'); apply(pct); return; }
       openApprove(pct, () => { closeVeil('#bq-approve-veil'); apply(pct, true); });   // openApprove dit déjà « Remise −n % »

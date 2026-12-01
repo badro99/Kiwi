@@ -12,7 +12,7 @@
  * sélecteur sont CEUX de la boutique (pos-boutique/bargain.js, bargain-ui.js),
  * importés tels quels ; seul l'habillage vit ici, la feuille de style maison
  * étant à son plafond. */
-import { spreadTicket, agreedUnit, maxPct } from '../pos-boutique/bargain.js?v=3';
+import { spreadTicket, agreedUnit, maxPct, floorUnit } from '../pos-boutique/bargain.js?v=3';
 import { mountBargain } from '../pos-boutique/bargain-ui.js?v=4';
 /* Les mots de ces écrans Maison en anglais et en arabe, comme ozon.js : la
  * caisse dit sa langue (KiwiCaisseLang.get), une phrase inconnue reste en
@@ -129,14 +129,24 @@ export function mzTicketRemise(d) {
   /* Le total convenu ou les dirhams retirés du ticket, répartis sur les pièces
      par spreadTicket (bargain.js de la boutique). */
   const rows = t.lines.map((ln, i) => ({ key: i, base: pieceBase(ln), qty: ln.qty })).filter((r) => one === null || r.key === one);
-  const T0 = Math.round(rows.reduce((s, r) => s + Math.round(r.base * 100) * r.qty, 0)) / 100;
-  const off = (target) => Math.round((T0 - target) * 100) / 100;
+  /* Le ticket tel qu'il est : une remise de ligne déjà donnée compte (audit
+     téléphone, 2026-12-01) ; la répartition reste sur les prix affichés. */
+  const now = d.pieceNow || pieceBase;
+  const Tnow = Math.round(t.lines.reduce((s, ln, i) => s + (one === null || i === one ? Math.round(now(ln) * 100) * ln.qty : 0), 0)) / 100;
+  const off = (target) => Math.round((Tnow - target) * 100) / 100;
+  /* -n % sur chaque ligne telle qu'elle est (sa remise garde sa place) ; si une
+     pièce tombait sous son prix minimum, la répartition du total reprend. */
+  const stackPct = (pct, cap) => {
+    const each = t.lines.map((ln, i) => ({ key: i, qty: ln.qty, base: pieceBase(ln), agreed: Math.round(now(ln) * (100 - pct)) / 100 })).filter((a) => now(t.lines[a.key]) > 0);
+    if (each.length && each.every((a) => a.agreed > 0 && a.agreed >= floorUnit(a.base, cap))) return { assign: each.map(({ key, qty, agreed }) => ({ key, qty, agreed })) };
+    return spreadTicket(rows, Math.round(Tnow * (100 - pct)) / 100, cap);
+  };
   let last = null;
   ensureCss();
   const host = $('#mz-tkrem-bargain', el);
   host.classList.add('mz-bargain');
   mountBargain(host, {
-    tr, fmt, base: T0,
+    tr, fmt, base: Tnow,
     chipsHTML: '<div class="mz-chips" id="mz-tkrem-chips">'
       + [0, ...pcts].map((r) => '<button class="mz-chip ' + (cur === r ? 'on' : '') + '" data-mz-tkrem="' + r + '">' + (r === 0 ? esc(tr('Sans')) : '−' + r + ' %') + '</button>').join('')
       + '</div>',
@@ -180,6 +190,17 @@ export function mzTicketRemise(d) {
     if (!b) return;
     const pct = parseInt(b.dataset.mzTkrem, 10) || 0;
     if (pct > 0 && window.KiwiDiscountPolicy && !window.KiwiDiscountPolicy.allowed(pct, policyKey)) { toast(tr('Pourcentage non autorisé')); return; }
+    /* Sur un ticket déjà remisé, le pourcentage s'AJOUTE au total du moment,
+       en prix convenus (la boutique fait de même). */
+    if (one === null && pct > 0 && t.lines.some((l) => +l.remise > 0 || +l.agreed > 0)) {
+      const r = stackPct(pct, maxPct(pcts));
+      if (r.error) { toast(r.error === 'floor' ? tr('Prix minimum') + ' ' + fmt(r.floor) : tr('Montant non valide')); return; }
+      const agree = () => { mzAgreeTicket(t, r.assign); renderTicket(); renderGrid(); renderBadges(); icons(); toast(tr('Remise −{n} % sur le ticket').replace('{n}', String(pct))); };
+      closeVeil('#mz-approve-veil');
+      if (t.remiseAuth) { agree(); return; }
+      openApprove(pct, () => { closeVeil('#mz-approve-veil'); agree(); });
+      return;
+    }
     /* Retirer la remise n'a jamais demandé d'accord ; l'accorder, si. */
     closeVeil('#mz-approve-veil');
     if (!pct || t.remiseAuth) { apply(pct); return; }
