@@ -77,7 +77,7 @@ handlers['nav-transactions'] = () => {
         order: 'commande',
         orders: 'commandes',
         avgBasket: 'panier moyen',
-        consolidated: 'données consolidées',
+        consolidated: 'données consolidées', excel: 'Excel · par article',
         all: 'Toutes',
         cards: 'Cartes',
         mobile: 'Mobile',
@@ -109,7 +109,7 @@ handlers['nav-transactions'] = () => {
         order: 'order',
         orders: 'orders',
         avgBasket: 'avg basket',
-        consolidated: 'consolidated data',
+        consolidated: 'consolidated data', excel: 'Excel · by item',
         all: 'All',
         cards: 'Cards',
         mobile: 'Mobile',
@@ -141,7 +141,7 @@ handlers['nav-transactions'] = () => {
         order: 'طلب',
         orders: 'طلبات',
         avgBasket: 'متوسط السلة',
-        consolidated: 'بيانات موحدة',
+        consolidated: 'بيانات موحدة', excel: 'Excel · حسب المنتج',
         all: 'الكل',
         cards: 'البطاقات',
         mobile: 'الجوال',
@@ -286,6 +286,7 @@ handlers['nav-transactions'] = () => {
         `).join('')}
         <span style="flex:1;"></span>
         <button data-activation=write class="kb ghost" data-action="tx-daterange" style="padding:6px 12px; font-size:12px; gap:6px;">${RANGE_LABEL[activeRange]} <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button data-activation=money class="kb ghost" data-action="export-xlsx" style="padding:6px 12px; font-size:12px;">${T.excel}</button>
       </div>
 
       ${filtered ? `

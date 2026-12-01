@@ -20,7 +20,9 @@
       from: 'Du', to: 'au', noPopup: 'La fenêtre du rapport a été bloquée par le navigateur.',
       csvReady: 'CSV téléchargé', reportError: 'Le rapport n’a pas pu être généré.',
       csvHeaders: ['date_debut', 'date_fin', 'indicateur', 'valeur_mad', 'valeur_nombre', 'valeur_pourcent', 'ecart_pourcent'],
-      txHeaders: ['date', 'heure', 'type_transaction', 'moyen_paiement', 'montant_mad', 'reference', 'libelle']
+      txHeaders: ['date', 'heure', 'type_transaction', 'moyen_paiement', 'montant_mad', 'reference', 'libelle'],
+      xlsxSheet: 'Ventes', xlsxReady: 'Fichier Excel téléchargé', xlsxEmpty: 'Aucune vente enregistrée sur la période, rien à exporter',
+      xlsxHeaders: ['Date', 'Heure', 'Type', 'Paiement', 'Référence', 'Libellé', 'Article', 'Quantité', 'Prix unitaire (MAD)', 'Total ligne (MAD)', 'Total ticket (MAD)']
     },
     en: {
       title: 'Business report', generated: 'Generated on', period: 'Period',
@@ -33,7 +35,9 @@
       from: 'From', to: 'to', noPopup: 'The report window was blocked by the browser.',
       csvReady: 'CSV downloaded', reportError: 'The report could not be generated.',
       csvHeaders: ['start_date', 'end_date', 'indicator', 'value_mad', 'value_count', 'value_percent', 'change_percent'],
-      txHeaders: ['date', 'time', 'transaction_type', 'payment_method', 'amount_mad', 'reference', 'label']
+      txHeaders: ['date', 'time', 'transaction_type', 'payment_method', 'amount_mad', 'reference', 'label'],
+      xlsxSheet: 'Sales', xlsxReady: 'Excel file downloaded', xlsxEmpty: 'No recorded sales in this period, nothing to export',
+      xlsxHeaders: ['Date', 'Time', 'Type', 'Payment', 'Reference', 'Label', 'Item', 'Quantity', 'Unit price (MAD)', 'Line total (MAD)', 'Ticket total (MAD)']
     },
     ar: {
       title: 'تقرير النشاط', generated: 'تم إنشاؤه في', period: 'الفترة',
@@ -46,7 +50,9 @@
       from: 'من', to: 'إلى', noPopup: 'حظر المتصفح نافذة التقرير.',
       csvReady: 'تم تنزيل CSV', reportError: 'تعذر إنشاء التقرير.',
       csvHeaders: ['تاريخ_البداية', 'تاريخ_النهاية', 'المؤشر', 'القيمة_MAD', 'القيمة_العددية', 'القيمة_بالمئة', 'الفارق_بالمئة'],
-      txHeaders: ['التاريخ', 'الوقت', 'نوع_المعاملة', 'طريقة_الدفع', 'المبلغ_MAD', 'المرجع', 'البيان']
+      txHeaders: ['التاريخ', 'الوقت', 'نوع_المعاملة', 'طريقة_الدفع', 'المبلغ_MAD', 'المرجع', 'البيان'],
+      xlsxSheet: 'المبيعات', xlsxReady: 'تم تنزيل ملف Excel', xlsxEmpty: 'لا توجد مبيعات مسجلة في هذه الفترة، لا شيء للتصدير',
+      xlsxHeaders: ['التاريخ', 'الوقت', 'النوع', 'الدفع', 'المرجع', 'البيان', 'المنتج', 'الكمية', 'سعر الوحدة (MAD)', 'مجموع السطر (MAD)', 'مجموع التذكرة (MAD)']
     }
   };
 
@@ -526,9 +532,67 @@
     notify(snapshot.copy.csvReady, filename, 'success');
   }
 
+  /* Excel (item 536): the same tickets as the CSV, one row per article sold, so
+     the owner can pivot by product. Numbers stay numbers; the ticket total sits
+     on the ticket's first row only, so summing that column gives the CSV total.
+     A ticket without lines keeps one row. The file is written in the browser by
+     the catalogue's own .xlsx writer: nothing is sent anywhere. */
+  function txMeta(row, lang) {
+    var parts = merchantParts(+row.ts || 0), method = String(row.method || '');
+    var isRefund = row.kind === 'refund' || +row.amount < 0;
+    return [parts.year + '-' + parts.month + '-' + parts.day, parts.hour + ':' + parts.minute,
+      isRefund ? (lang === 'en' ? 'Refund' : (lang === 'ar' ? 'استرداد' : 'Remboursement')) : (lang === 'en' ? 'Sale' : (lang === 'ar' ? 'بيع' : 'Vente')),
+      (PAYMENT[lang] || PAYMENT.fr)[method] || method, String(row.ref || row.receiptRef || row.id || ''), String(row.label || '')];
+  }
+  function cents(v) { return Math.round((Number(v) || 0) * 100) / 100; }
+  function transactionLineRows(snapshot) {
+    var lang = snapshot.lang, out = [snapshot.copy.xlsxHeaders.slice()];
+    snapshot.sourceRows.slice().sort(function (a, b) { return (+a.ts || 0) - (+b.ts || 0); }).forEach(function (row) {
+      var meta = txMeta(row, lang), amount = cents(row.amount);
+      var items = Array.isArray(row.lines) ? row.lines.filter(function (l) { return l && l.name; }) : [];
+      if (!items.length) { out.push(meta.concat(['', '', '', '', amount])); return; }
+      items.forEach(function (l, i) {
+        var qty = Number(l.qty) || 0, total = cents(l.total != null ? l.total : (Number(l.price) || 0) * qty);
+        out.push(meta.concat([String(l.name), qty, qty ? cents(total / qty) : cents(l.price), total, i === 0 ? amount : '']));
+      });
+    });
+    return out;
+  }
+  var xlsxReady = null;
+  function loadXlsx() {
+    if (window.KiwiXlsx) return Promise.resolve(window.KiwiXlsx);
+    if (xlsxReady) return xlsxReady;
+    xlsxReady = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = new URL('assets/pages-pro/catalog-bulk/xlsx.js?v=3', document.baseURI).href;
+      s.async = true;
+      s.onload = function () { window.KiwiXlsx ? resolve(window.KiwiXlsx) : reject(new Error('xlsx')); };
+      s.onerror = function (e) { xlsxReady = null; reject(e); };
+      document.head.appendChild(s);
+    });
+    return xlsxReady;
+  }
+  function downloadTransactionsXlsx() {
+    var snapshot = buildSnapshot(), rows = transactionLineRows(snapshot);
+    if (rows.length < 2) { notify(snapshot.copy.xlsxEmpty, '', 'info'); return Promise.resolve(false); }
+    return loadXlsx().then(function (X) {
+      var bytes = X.write(rows, { sheet: snapshot.copy.xlsxSheet });
+      var filename = 'kiwi-ventes-' + snapshot.period.endIso + '.xlsx';
+      var url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      var a = document.createElement('a');
+      a.href = url; a.download = filename; a.hidden = true;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      notify(snapshot.copy.xlsxReady, filename, 'success');
+    }).catch(function () { notify(snapshot.copy.reportError, '', 'warn'); });
+  }
+  try { if (window.Kiwi && window.Kiwi.handlers) window.Kiwi.handlers['export-xlsx'] = function () { downloadTransactionsXlsx(); }; } catch (_) {}
+
   window.KiwiReport = {
     open: openReport,
     downloadTransactions: downloadTransactions,
+    downloadTransactionsXlsx: downloadTransactionsXlsx,
+    _xlsxRows: transactionLineRows,
     snapshot: buildSnapshot,
     formatNumber: formatNumber,
     _csv: csvForSnapshot

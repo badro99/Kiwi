@@ -156,6 +156,7 @@
       transactionsSearch: "Rechercher…",
       transactionsFilter: "Filtrer",
       transactionsExport: "Exporter",
+      transactionsXlsx: "Excel · par article",
       transactionsNewSale: "Encaisser",
       transactionsPast: "Ventes antérieures",
       transactionsThTime: "HEURE",
@@ -401,6 +402,7 @@
       transactionsSearch: "Search…",
       transactionsFilter: "Filter",
       transactionsExport: "Export",
+      transactionsXlsx: "Excel · by item",
       transactionsNewSale: "New Sale",
       transactionsPast: "Past sales",
       transactionsThTime: "TIME",
@@ -642,6 +644,7 @@
       transactionsSearch: "بحث…",
       transactionsFilter: "تصفية",
       transactionsExport: "تصدير",
+      transactionsXlsx: "Excel · حسب المنتج",
       transactionsNewSale: "تحصيل",
       transactionsPast: "المبيعات السابقة",
       transactionsThTime: "الوقت",
@@ -1257,6 +1260,7 @@
           </div>
           <button class="kb ghost" data-action="filter-tx"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>${T.transactionsFilter}</button>
           <button data-activation=money class="kb ghost" data-action="export"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M5 10l7 7 7-7M5 21h14"/></svg>${T.transactionsExport}</button>
+          <button data-activation=money class="kb ghost" data-action="export-xlsx">${T.transactionsXlsx}</button>
           <button class="kb primary" data-action="new-sale"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>${T.transactionsNewSale}</button>
         </div>
         <table class="p-table">
