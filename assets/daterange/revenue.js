@@ -401,7 +401,7 @@ function renderRevChart() {
           const diff = Math.round(val - prev);
           const up = diff >= 0;
           dEl.className = 'rev-hero-delta ' + (up ? 'up' : 'down');
-          dEl['inner' + 'HTML'] = `${__state.arrowSvg(up)}<span>${up ? '+' : '−'}${__state.frInt(Math.abs(diff))} MAD · ${fmtDeltaPct(val, prev)}</span><span class="lbl">${captionShort || 'vs préc.'}</span>`;
+          dEl['inner' + 'HTML'] = `${__state.arrowSvg(up)}<span>${up ? '+' : '−'}${__state.frInt(Math.abs(diff))} ${__state.curUnit()}\u200E · ${fmtDeltaPct(val, prev)}</span><span class="lbl">${captionShort || 'vs préc.'}</span>`;
         } else {
           dEl.className = 'rev-hero-delta is-empty';
           dEl['inner' + 'HTML'] = '';

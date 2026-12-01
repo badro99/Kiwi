@@ -7,7 +7,7 @@
   const scripts = [
     'assets/daterange/hero.js?v=19',
     'assets/daterange/kpi.js?v=32',
-    'assets/daterange/revenue.js?v=7',
+    'assets/daterange/revenue.js?v=8',
     'assets/daterange/activity.js?v=9',
     'assets/daterange/date-picker.js?v=7',
     'assets/daterange/cards.js?v=11',

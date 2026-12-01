@@ -170,3 +170,12 @@ a[data-action]:hover { color: var(--atlas-700, #08553D); }
 .app:not(.kw-app-hidden) .dash-standard > *:nth-child(5)    { animation-delay: 620ms; }
 .app:not(.kw-app-hidden) .dash-standard > *:nth-child(6)    { animation-delay: 705ms; }
 .app:not(.kw-app-hidden) .dash-standard > *:nth-child(n+7)  { animation-delay: 790ms; }
+
+/* Arabic phone audit (2026-12-01). A signed figure is one Latin run: in an
+   Arabic card « +5 % » read « % 5+ », « +200 MAD · +1,5 % » read
+   « % MAD · +1,5 200+ ». The owner's phone number came out backwards. */
+html[dir="rtl"] :is(.vexel-kpi-delta, .vexel-goal-cmp b, .rev-hero-delta > span:not(.lbl)) { direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] .acc-row b { unicode-bidi: plaintext; }
+/* Peak hours on a phone: 16 labels of 22 px on a 19 px pitch ran into
+   « 02h01h00h23h… »; every other hour is labelled. */
+@media (max-width: 520px) { .hh-row .hh-col:nth-child(even) .hh-h { visibility: hidden; } }
