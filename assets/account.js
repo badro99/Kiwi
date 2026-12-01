@@ -786,7 +786,7 @@
       });
     };
     handlers['account-add-business'] = () => addBusinessModal();
-    if (!handlers['account-help-mail']) handlers['account-help-mail'] = () => window.KiwiHelp && window.KiwiHelp.openContact('email');
+    if (!handlers['account-help-mail']) handlers['account-help-mail'] = (el, arg) => window.KiwiHelp && window.KiwiHelp.openContact('email', arg);
     if (!handlers['account-help-phone']) handlers['account-help-phone'] = () => window.KiwiHelp && window.KiwiHelp.openContact('whatsapp');
   }
 

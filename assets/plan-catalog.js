@@ -12,13 +12,13 @@
       "desc": "De la caisse simple à l'entreprise sur mesure. Un abonnement, jamais une commission sur vos ventes.",
       "badgeCurrent": "PLAN ACTUEL",
       "badgeReco": "RECOMMANDÉ POUR VOUS",
-      "ctaCurrent": "Plan actuel",
+      "ctaCurrent": "Formule actuelle",
       "choose": "Choisir {name}",
       "ultraCta": "Passer à Ultra →",
       "quoteCta": "Demander un devis →",
       "later": "Plus tard",
-      "tipReal": "Choisir un palier envoie une demande à l'équipe Kiwi, avec une référence. Elle vous répond par e-mail ; rien ne change ni n'est facturé avant votre accord. Basic, Plus et Pro couvrent un établissement, Ultra en ouvre autant que vous voulez.",
-      "tipDemo": "<b>Votre recommandation :</b> ce compte gère 3 établissements (Café Atlas · Maison Mansour · Spa Bahia), au-delà du mono-site de Basic, Plus et Pro. <b>Ultra</b> ouvre les établissements illimités, le multi-pays et l'account manager dédié. Le palier exact se précise lors d'un court échange sur vos besoins.",
+      "tipReal": "Choisir une formule envoie une demande à l'équipe Kiwi, avec une référence. Elle vous répond par e-mail ; rien ne change ni n'est facturé avant votre accord. Basic, Plus et Pro couvrent un établissement, Ultra en ouvre autant que vous voulez.",
+      "tipDemo": "<b>Votre recommandation :</b> ce compte gère 3 établissements (Café Atlas · Maison Mansour · Spa Bahia), au-delà du mono-site de Basic, Plus et Pro. <b>Ultra</b> ouvre les établissements illimités, le multi-pays et l'account manager dédié. La formule exacte se précise lors d'un court échange sur vos besoins.",
       "tiers": {
         "basic": {
           "name": "Basic",

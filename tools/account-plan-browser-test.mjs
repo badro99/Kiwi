@@ -117,7 +117,10 @@ await S.run('Facturation : l\'échéancier du contrat', async (t) => {
   check(sched.rows.length === 3 && sched.rows[0].cur && /1 novembre 2026 → 30 novembre 2026/.test(sched.rows[0].cells[0]) && sched.rows[0].cells[1] === 'En cours' && sched.rows.every((x) => x.cells.length === 2), `la période en cours en tête, bornée au dernier jour, sans montant répété (${JSON.stringify(sched.rows[0])})`);
   check(/Montant 280 MAD\/mois · tarif convenu/.test(sched.text) && !/MAD/.test(sched.rows.map((x) => x.cells.join(' ')).join(' ')), `le montant d'aujourd'hui une fois, jamais prêté aux périodes passées (« ${sched.text.slice(0, 200)} »)`);
   check(await r.page.$$eval('[data-kap-sched] .kap-ask button', (b) => b.map((x) => x.dataset.action).join()) === 'account-help-phone,account-help-mail', 'une copie de facture se demande au support, par WhatsApp ou e-mail');
-  check(sched.rows.slice(1).every((x) => x.cells[1] === 'Passée') && /Prochaine échéance 1 décembre 2026/.test(sched.text), 'les périodes passées suivent, la prochaine échéance est dite');
+  check(sched.rows.slice(1).every((x) => x.cells[1].startsWith('Passée')) && /Prochaine échéance 1 décembre 2026/.test(sched.text), 'les périodes passées suivent, la prochaine échéance est dite');
+  /* Chaque période passée a sa demande de facture, le message déjà rempli avec ses dates (Fable, 1 déc.). */
+  const asks = await r.page.$$eval('[data-kap-sched] tbody tr', (trs) => trs.map((tr) => { const b = tr.querySelector('.kap-row-ask'); return b ? { action: b.dataset.action, arg: b.dataset.arg, label: b.getAttribute('aria-label'), text: b.textContent } : null; }));
+  check(asks[0] === null && asks.slice(1).every((a) => a && a.action === 'account-help-mail' && a.text === 'Demander la facture') && /^Bonjour, pouvez-vous m’envoyer la facture Kiwi de la période 1 octobre 2026 → 31 octobre 2026 \? Merci\.$/.test(asks[1].arg) && /1 octobre 2026 → 31 octobre 2026/.test(asks[1].label), `chaque période passée : « Demander la facture », le message nomme la période (${JSON.stringify(asks[1])})`);
   check(/factures Kiwi vous sont envoyées/.test(sched.text) && !/Facture n°|payée|Payée/.test(sched.text), 'l\'écran dit que ce n\'est pas une liste de factures, rien n\'est marqué payé');
   r = await lightPage(t, { plan: 'plus', contract: null }, 'account-billing');
   const empty = await r.page.$eval('[data-kap-sched]', (el) => el.innerText);
@@ -138,7 +141,13 @@ await S.run('« Changer de formule » : l\'écart avec la formule actuelle', asy
   /* Annuel : chaque palier au prix annuel mensualisé, pas au tarif mensuel. */
   await page.evaluate((c) => { window.KiwiConfig = { loaded: true, plan: 'plus', contract: c }; }, { ...MONTHLY, cycle: 'annual', monthly: 249, yearly: 2988, negotiated: false, prices: YEARLY_LIST });
   const yr = await page.evaluate(() => { const C = window.KiwiPlanCatalog.fr, d = document.createElement('div'); d.innerHTML = window.KiwiAccountPlan.compare(C, 'plus', 'pro', String, 'fr'); const e = document.createElement('div'); e.innerHTML = window.KiwiAccountPlan.compare(C, 'plus', 'plus', String, 'fr'); return [d.textContent.replace(/\s+/g, ' '), e.textContent.replace(/\s+/g, ' ')]; });
-  check(yr[0].startsWith('+100 MAD/mois de plus') && /payé à l’année, soit 2 988 MAD/.test(yr[1]), `annuel : Pro à 349 contre 249, et la formule actuelle dit le total de l'année (${JSON.stringify(yr)})`);
+  check(yr[0].startsWith('En annuel : 349 MAD/mois, soit 100 de plus') && /payé à l’année, soit 2 988 MAD/.test(yr[1]), `annuel : la ligne dit la base (349 en annuel, pas 399 de la carte), et la formule actuelle dit le total de l'année (${JSON.stringify(yr)})`);
+  const yu = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.KiwiAccountPlan.compare(window.KiwiPlanCatalog.fr, 'plus', 'ultra', String, 'fr'); return d.textContent.replace(/\s+/g, ' '); });
+  check(yu.startsWith('1 499 MAD/mois, sans formule annuelle, soit 1 250 de plus'), `annuel vers Ultra : Ultra n'a pas d'annuel, et c'est dit (${yu})`);
+  /* L'arabe groupe les milliers comme les cartes : « 1 219 », jamais « 1.219 ». */
+  await page.evaluate((c) => { window.KiwiConfig = { loaded: true, plan: 'plus', contract: c }; }, MONTHLY);
+  const ar = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.KiwiAccountPlan.compare(window.KiwiPlanCatalog.ar, 'plus', 'ultra', String, 'ar'); return d.textContent.replace(/\s+/g, ' '); });
+  check(/\+1 219 درهم/.test(ar) && !/1\.219/.test(ar), `ar : « +1 219 درهم », pas « 1.219 » (${ar})`);
 });
 
 const OWNER = String(randomInt(1000, 10000));

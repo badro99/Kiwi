@@ -29,6 +29,8 @@
       schedTitle: 'Échéancier de votre abonnement', schedSub: 'Calculé d’après votre contrat. Les factures Kiwi vous sont envoyées par l’équipe Kiwi : pour une copie, écrivez au support.',
       period: 'Période', due: 'Montant', state: 'État', current: 'En cours', past: 'Passée', next: 'Prochaine échéance', schedEmpty: 'Aucune période à afficher tant que le début du contrat et son cycle ne sont pas renseignés.',
       more: (n) => `+${n} MAD/mois de plus`, less: (n) => `${n} MAD/mois de moins`, gain: (n) => `${n} fonctions en plus`, lose: 'Vous perdez :', andMore: (n) => `et ${n} autres`, samePrice: 'Même prix',
+      onAnnual: (p) => `En annuel : ${p}/mois`, monthlyOnly: (p) => `${p}/mois, sans formule annuelle`, moreBy: (n) => `soit ${n} de plus`, lessBy: (n) => `soit ${n} de moins`, sameBy: 'même prix',
+      rowAsk: 'Demander la facture', rowAskLabel: (p) => `Demander la facture de la période ${p}`, rowAskText: (p) => `Bonjour, pouvez-vous m’envoyer la facture Kiwi de la période ${p} ? Merci.`,
     },
     en: {
       subscription: 'Subscription', plan: 'Plan', amount: 'Amount', cycle: 'Billing', monthly: 'Monthly', annual: 'Yearly',
@@ -39,6 +41,8 @@
       schedTitle: 'Your subscription schedule', schedSub: 'Worked out from your contract. Kiwi invoices are sent to you by the Kiwi team: for a copy, write to support.',
       period: 'Period', due: 'Amount', state: 'Status', current: 'Current', past: 'Past', next: 'Next renewal', schedEmpty: 'No period to show until the contract’s start date and billing cycle are set.',
       more: (n) => `+${n} MAD/mo more`, less: (n) => `${n} MAD/mo less`, gain: (n) => `${n} more features`, lose: 'You lose:', andMore: (n) => `and ${n} more`, samePrice: 'Same price',
+      onAnnual: (p) => `On the yearly plan: ${p}/mo`, monthlyOnly: (p) => `${p}/mo, no yearly plan`, moreBy: (n) => `${n} more`, lessBy: (n) => `${n} less`, sameBy: 'same price',
+      rowAsk: 'Ask for the invoice', rowAskLabel: (p) => `Ask for the invoice for ${p}`, rowAskText: (p) => `Hello, could you send me the Kiwi invoice for the period ${p}? Thank you.`,
     },
     ar: {
       subscription: 'الاشتراك', plan: 'الباقة', amount: 'المبلغ', cycle: 'الفوترة', monthly: 'شهرية', annual: 'سنوية',
@@ -49,6 +53,8 @@
       schedTitle: 'جدول استحقاقات اشتراكك', schedSub: 'محسوب من عقدك. يرسل لك فريق Kiwi فواتيره، ولنسخة منها راسل الدعم.',
       period: 'الفترة', due: 'المبلغ', state: 'الحالة', current: 'جارية', past: 'منتهية', next: 'الاستحقاق القادم', schedEmpty: 'لا توجد فترات لعرضها ما دام تاريخ بدء العقد ودورته غير مسجلين.',
       more: (n) => `+${n} درهم/شهر زيادة`, less: (n) => `${n} درهم/شهر أقل`, gain: (n) => `${n} ميزة إضافية`, lose: 'ستفقد:', andMore: (n) => `و${n} أخرى`, samePrice: 'نفس السعر',
+      onAnnual: (p) => `بالاشتراك السنوي: ${p}/شهر`, monthlyOnly: (p) => `${p}/شهر، دون اشتراك سنوي`, moreBy: (n) => `أي ${n} زيادة`, lessBy: (n) => `أي ${n} أقل`, sameBy: 'بالسعر نفسه',
+      rowAsk: 'طلب الفاتورة', rowAskLabel: (p) => `طلب فاتورة الفترة ${p}`, rowAskText: (p) => `مرحبا، هل يمكنكم إرسال فاتورة Kiwi عن الفترة ${p}؟ شكرا.`,
     },
   };
   const copyFor = (lang) => COPY[lang] || COPY.fr;
@@ -60,10 +66,11 @@
     if (!dateFmt[key]) dateFmt[key] = new Intl.DateTimeFormat(LOCALE[key], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
     return dateFmt[key].format(new Date(iso + 'T12:00:00Z'));
   };
-  const fmtNum = (n, lang) => {
-    const key = LOCALE[lang] ? lang : 'fr';
-    if (!numFmt[key]) numFmt[key] = new Intl.NumberFormat(LOCALE[key] === 'en-GB' ? 'fr-FR' : LOCALE[key], { maximumFractionDigits: 0 });
-    return numFmt[key].format(n).replace(/\u202f/g, '\u00a0');
+  /* Les cartes de formules écrivent « 1 499 » dans les trois langues : un seul
+     groupement partout (ar-MA donnait « 1.219 », qu'on lit un virgule deux). */
+  const fmtNum = (n) => {
+    if (!numFmt.fr) numFmt.fr = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+    return numFmt.fr.format(n).replace(/\u202f/g, '\u00a0');
   };
   /* « 300 MAD » → 300 ; « Sur devis » → null. */
   const priceNum = (s) => { const d = String(s || '').replace(/[^\d]/g, ''); return d ? Number(d) : null; };
@@ -83,7 +90,7 @@
       + '.kap-sk-l{width:55%;height:16px}.kap-sk-s{width:35%}@keyframes kap-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.kap-sk{animation:none}}'
       + '.kap-note{margin:10px 0 0;font-size:12px;line-height:1.45;color:var(--n-500)}.kap-card .acc-plan-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}'
       + '.kap-sched{border:1px solid var(--n-200);border-radius:14px;background:var(--surface);padding:4px 16px 8px}.kap-next{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--n-200);font-size:13px}.kap-next b{font-weight:600}'
-      + '.kap-table{width:100%;border-collapse:collapse;font-size:13px}.kap-table th{font-size:11px;font-weight:600;color:var(--n-500);text-align:start;padding:10px 8px 6px 0}.kap-table td{padding:10px 8px 10px 0;border-top:1px solid var(--n-100);vertical-align:top}.kap-table .kap-num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}.kap-table tr.is-current td{font-weight:600}.kap-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0 6px;border-top:1px solid var(--n-200);font-size:12.5px;color:var(--n-600)}.kap-ask span{margin-inline-end:auto}'
+      + '.kap-table{width:100%;border-collapse:collapse;font-size:13px}.kap-table th{font-size:11px;font-weight:600;color:var(--n-500);text-align:start;padding:10px 8px 6px 0}.kap-table td{padding:10px 8px 10px 0;border-top:1px solid var(--n-100);vertical-align:top}.kap-table .kap-num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}.kap-table tr.is-current td{font-weight:600}.kap-state{display:block}.kap-row-ask{margin-top:4px;padding:0;border:0;background:none;color:var(--atlas);font:inherit;font-size:12px;font-weight:600;cursor:pointer;text-align:start;text-decoration:underline;text-underline-offset:2px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent)}.kap-row-ask:hover{text-decoration-color:currentColor}.kap-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0 6px;border-top:1px solid var(--n-200);font-size:12.5px;color:var(--n-600)}.kap-ask span{margin-inline-end:auto}'
       + '.kup-diff{display:flex;flex-direction:column;gap:2px;margin:-6px 0 12px;font-size:11.5px;line-height:1.35;color:var(--n-600)}.kup-diff b{font-weight:600;color:var(--ink)}.kup-diff.is-down b{color:#b43b2c}.kup-card.is-reco .kup-diff,.kup-card.is-reco .kup-diff b{color:rgba(255,255,255,0.88)}html[data-theme=dark] .kup-diff.is-down b{color:#f0a89e}';
     (document.head || document.documentElement).appendChild(el);
   })();
@@ -160,10 +167,16 @@
     const amount = annual ? c.yearly : (c.monthly != null ? c.monthly : priceNum(tierPrice));
     const per = amount == null ? '' : iso(esc(money(amount, lang, tierPrice))) + esc(annual ? T.perYear : T.perMo);
     const minusDay = (d) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10); };
-    const rows = c.periods.map((p, i) => `<tr${i === 0 ? ' class="is-current"' : ''}>
-        <td>${iso(esc(fmtDate(p.from, lang) + (lang === 'ar' ? ' ← ' : ' → ') + fmtDate(minusDay(p.to), lang)))}</td>
-        <td>${esc(i === 0 ? T.current : T.past)}</td>
-      </tr>`).join('');
+    /* Chaque période passée a sa demande de facture : le message part déjà
+       rempli avec ses dates (Kiwi ne garde pas ici les paiements de chacune). */
+    const rows = c.periods.map((p, i) => {
+      const span = fmtDate(p.from, lang) + (lang === 'ar' ? ' ← ' : ' → ') + fmtDate(minusDay(p.to), lang);
+      const ask = i === 0 ? '' : `<button class="kap-row-ask" type="button" data-action="account-help-mail" data-arg="${esc(T.rowAskText(span))}" aria-label="${esc(T.rowAskLabel(span))}">${esc(T.rowAsk)}</button>`;
+      return `<tr${i === 0 ? ' class="is-current"' : ''}>
+        <td>${iso(esc(span))}</td>
+        <td><span class="kap-state">${esc(i === 0 ? T.current : T.past)}</span>${ask}</td>
+      </tr>`;
+    }).join('');
     const line = (k, v) => `<div class="kap-next"><span>${esc(k)}</span><b>${v}</b></div>`;
     const next = c.renews ? line(c.renewsKind === 'end' ? T.ends : T.next, iso(esc(fmtDate(c.renews, lang)))) : '';
     const now = per ? line(T.amountNow, per + (c.negotiated ? ' · ' + esc(T.agreed) : '')) : '';
@@ -198,7 +211,14 @@
       return `<div class="kup-diff is-current"><b>${h(T.yourPrice + money(c.monthly, lang, sample) + T.perMo)}</b>${sub ? `<span>${h(sub)}</span>` : ''}</div>`;
     }
     const diff = pa != null && pb != null ? Math.round(pb - pa) : null;
-    const price = diff == null ? '' : diff === 0 ? T.samePrice : diff > 0 ? T.more(fmtNum(diff, lang)) : T.less(fmtNum(-diff, lang));
+    const delta = diff == null ? '' : diff === 0 ? T.samePrice : diff > 0 ? T.more(fmtNum(diff, lang)) : T.less(fmtNum(-diff, lang));
+    /* En annuel, les cartes affichent le prix mensuel public (300, 399) : la
+       ligne dit sur quelle base l'écart se compte (249 → 349 en annuel), et
+       qu'Ultra n'a pas de formule annuelle. */
+    const annual = c && c.cycle === 'annual' && pb != null;
+    const base = !annual ? '' : (c.prices && c.prices[id] != null ? T.onAnnual(money(pb, lang, sample)) : T.monthlyOnly(money(pb, lang, sample)));
+    const by = diff == null ? '' : diff === 0 ? T.sameBy : diff > 0 ? T.moreBy(fmtNum(diff)) : T.lessBy(fmtNum(-diff));
+    const price = base && by ? base + (lang === 'ar' ? '، ' : ', ') + by : delta;
     if (b > a) {
       const gained = LADDER.slice(a + 1, b + 1).reduce((n, t) => n + ownFeats(C, t).length, 0);
       return `<div class="kup-diff is-up"><b>${h(price)}</b><span>${h(T.gain(gained))}</span></div>`;

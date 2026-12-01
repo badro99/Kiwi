@@ -4,12 +4,12 @@
     "sha": "4d8636957a5ac7bb"
   },
   "assets/account-plan.js": {
-    "v": "2",
-    "sha": "45345746e93120c4"
+    "v": "3",
+    "sha": "961680e41c954f89"
   },
   "assets/account.js": {
-    "v": "39",
-    "sha": "194b802bc2d615a0"
+    "v": "40",
+    "sha": "e6d8facc22e2fd1f"
   },
   "assets/accounting.js": {
     "v": "5",
@@ -880,8 +880,8 @@
     "sha": "ad3aa7bf34dbe6c5"
   },
   "assets/help-centre.js": {
-    "v": "7",
-    "sha": "29803657f951ca07"
+    "v": "8",
+    "sha": "bcdf4667126a4dc8"
   },
   "assets/home-top-sellers.js": {
     "v": "4",
@@ -1840,8 +1840,8 @@
     "sha": "d7a64e045e0a7a73"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "462",
-    "sha": "733b7012bedebf73"
+    "v": "463",
+    "sha": "a94eb6d2a942e88c"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -1880,8 +1880,8 @@
     "sha": "b26dcc02bc865757"
   },
   "assets/plan-catalog.js": {
-    "v": "1",
-    "sha": "14c90feed9cdcbd7"
+    "v": "2",
+    "sha": "06949eaf7b7509ad"
   },
   "assets/planning-core.js": {
     "v": "15",
