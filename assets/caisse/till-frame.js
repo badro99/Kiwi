@@ -804,7 +804,7 @@
          sous la ligne de synchronisation, qui reste la première. */
       if (window.KiwiTillFrame.capsule && window.KiwiTillFrame.capsule() && !tillKitLocked()) {
         const who = tillKitMeWho();
-        sections.unshift({ title: who.name || kkt('till.me.title'), rows: [
+        sections.unshift({ title: who.name ? who.name + (document.documentElement.dir === 'rtl' ? '\u200e' : '') : kkt('till.me.title'), rows: [
           { id: 'me.switch', icon: 'lock', title: kkt('till.me.switch') },
           { id: 'me', icon: 'tune', title: kkt('till.me.language') + ' · ' + kkt('till.me.night'), subtitle: kkt('till.me.logout') }] });
       }
@@ -1000,7 +1000,7 @@
       const pop = tillKitMePop, who = tillKitMeWho();
       const lang = window.KiwiCaisseLang;
       /* <k-popover> ne dessine son titre qu'une fois : le nom et la langue changent. */
-      const heading = who.name || kkt('till.me.title');
+      const heading = who.name ? who.name + (document.documentElement.dir === 'rtl' ? '\u200e' : '') : kkt('till.me.title');
       pop.setAttribute('heading', heading);
       const ti = pop.shadowRoot && pop.shadowRoot.querySelector('.ti');
       if (ti) ti.textContent = heading;
@@ -1018,7 +1018,7 @@
         return;
       }
       const list = document.createElement('k-list');
-      list.setAttribute('label', who.name || kkt('till.me.title'));
+      list.setAttribute('label', who.name ? who.name + (document.documentElement.dir === 'rtl' ? '\u200e' : '') : kkt('till.me.title'));   // LRM: « Othmane N. » kept its dot on the wrong side in Arabic (audit 7)
       const rows = [{ id: 'switch', icon: 'lock', title: kkt('till.me.switch') }];
       if (tillKitLive('#theme-toggle')) rows.push({ id: 'night', icon: 'dark_mode', title: kkt('till.me.night'), trailing: 'switch', checked: tillKitNight() });
       list.rows = rows;

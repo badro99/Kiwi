@@ -648,3 +648,7 @@ html[data-skin-2027="till"] #pos-boutique .ksold .ksold-kpi3 { margin-bottom: 16
 html[data-skin-2027="till"] #pos-boutique .ksold .ksold-days button.on {
   background-color: var(--k-accent); border-color: var(--k-accent); color: var(--k-on-accent);
 }
+
+/* The credit-note slip is a preview of paper, printed left to right: in an
+   Arabic till its rows flipped and « mar. 1 déc. 2026 » read « 2026 .mar. 1 déc » (audit 7). */
+:is(#pos-boutique, #pos-maison) :is(.bq-avoir, .mz-avoir) { direction: ltr; unicode-bidi: isolate; }

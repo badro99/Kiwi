@@ -272,6 +272,11 @@
      its word stays for screen readers. */
   html[data-k-till] #kds-screen .kit-history-toggle { padding-inline: 12px; }
   html[data-k-till] #kds-screen .kit-history-toggle > span:not(.kit-htg-ct) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Its panel opened under every ticket (3 400 px down) or squeezed the lanes
+     sideways: on a phone it is a sheet over the board, above the tab bar. */
+  html[data-k-till] #kds-screen .kit-history.open { position: fixed; inset: 0 0 var(--k-tab-zone, 80px); width: auto; z-index: 60; overflow-y: auto; background: var(--paper, #F7F5F0); padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px; box-shadow: 0 -1px 0 var(--line); }
+  html[data-k-till] #kds-screen .kit-history.open .kit-history-inner { width: auto; padding-inline-start: 0; }
+  html[data-k-till] #kds-screen .kit-history.open .kit-history-x { width: 40px; height: 40px; }
   /* A dish or order comment: centred on the whole screen, its Enregistrer
      sat under the iOS keyboard (Safari does not shrink the page for it).
      At the top, the field and both buttons stay above the keys. */
