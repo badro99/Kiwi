@@ -154,7 +154,7 @@
       '#kcb-root .kx-tab{border:0;background:transparent;color:var(--n-600,#55524c);font-family:inherit;font-size:12px;font-weight:600;line-height:1;padding:0 12px;height:36px;border-radius:9px;cursor:pointer;white-space:nowrap;touch-action:manipulation;}',
       '#kcb-root .kx-tab.on{background:var(--surface);color:var(--ink,#0A0F0D);box-shadow:0 1px 2px rgba(0,0,0,.05);}',
       '#kcb-root .kx-tabs[data-kw-lens] .kx-tab.on{background:transparent;box-shadow:none;}',  /* liquid-lens.js carries the fill */
-      '#kcb-root .kx-tab b{font-weight:600;color:var(--n-500,#6f6c65);margin-left:5px;font-variant-numeric:tabular-nums;}',
+      '#kcb-root .kx-tab b{font-weight:600;color:var(--n-500,#6f6c65);margin-inline-start:5px;font-variant-numeric:tabular-nums;}',
       '#kcb-root .kcb-add{display:inline-flex;align-items:center;gap:8px;background:var(--atlas,#0B6E4F);color:#fff;border:0;border-radius:12px;height:44px;padding:0 18px;font-family:inherit;font-size:.92rem;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap;touch-action:manipulation;}',
       '#kcb-root .kcb-add svg{width:18px;height:18px;}',
       '#kcb-root .kcb-list{background:var(--surface);border:1px solid var(--n-200,#dedbd5);border-radius:18px;overflow:hidden;}',

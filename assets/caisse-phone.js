@@ -48,10 +48,10 @@
       box.innerHTML = '<span class="kiwi-paid-check" aria-hidden="true"><i></i></span><b class="kiwi-paid-amount"></b><span class="kiwi-paid-label"></span>';
       doc.body.appendChild(box);
     }
-    var amount;
-    try { amount = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(total); }
-    catch (_) { amount = total.toFixed(2); }
-    box.querySelector('.kiwi-paid-amount').textContent = amount + ' MAD';
+    var amount, F = window.KiwiFormat;
+    try { amount = F && F.money ? F.money(total, 2) : new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(total) + ' MAD'; }
+    catch (_) { amount = total.toFixed(2) + ' MAD'; }
+    box.querySelector('.kiwi-paid-amount').textContent = amount;
     box.querySelector('.kiwi-paid-label').textContent = paidLabel();
     box.classList.remove('is-in', 'is-out');
     void box.offsetWidth;

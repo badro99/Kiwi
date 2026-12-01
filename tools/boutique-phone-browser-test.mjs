@@ -44,7 +44,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const S = suite('boutique-phone', { browser });
 const PHONE = { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 
-async function till(t, viewport = PHONE) {
+async function till(t, viewport = PHONE, query = '') {
   const ctx = await browser.createBrowserContext();
   t.defer(() => ctx.close());
   const page = t.watch(await ctx.newPage());
@@ -62,7 +62,7 @@ async function till(t, viewport = PHONE) {
   // coverage: surface=caisse-entry locale=fr viewport=phone
   // coverage: surface=caisse-entry locale=fr viewport=tablet
   // coverage: surface=caisse-entry locale=fr viewport=desktop
-  await page.goto(base + '/kiwi-caisse.html', { waitUntil: 'load' });
+  await page.goto(base + '/kiwi-caisse.html' + query, { waitUntil: 'load' });
   await page.waitForFunction(() => window.KiwiPosDispatch && window.KiwiBoutiqueCatalog, { timeout: 20000 });
   await page.evaluate(() => window.KiwiPosDispatch.unlockById('boutique'));
   await page.waitForFunction(() => document.querySelector('.bq-card'), { timeout: 20000 });
@@ -177,6 +177,30 @@ await S.run('un code d’avoir refusé reste expliqué sous le champ', async (t)
   const e = await page.evaluate(() => { const x = document.querySelector('#bq-av-err'); return x ? { shown: !x.hidden && x.getBoundingClientRect().height > 0, text: x.textContent, value: document.querySelector('#bq-av-code').value } : null; });
   assert(e && e.shown && /Aucun avoir avec ce code/.test(e.text), `the reason stays written under the field (« ${e && e.text} »)`);
   assert(e.value === 'AV-0000ZZ', 'and the typed code is kept for correction');
+});
+
+await S.run('Échanges & avoirs à 360 : les actions prennent la largeur', async (t) => {
+  const page = await till(t, { width: 360, height: 780, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, '?skin=2027');   // assets/caisse-phone.css is the 2027 phone layer
+  t.step('open Échanges & avoirs, pick the first sold line');
+  await tap(page, '.vx-burger');
+  await sleep(700);
+  const nav = await page.evaluateHandle(() => {   // the 2027 rail lives in a shadow root
+    const out = [];
+    const walk = (n) => n.querySelectorAll('*').forEach((e) => { if (e.matches('button, a, [role=button]') && e.offsetWidth && /^Échanges/.test((e.textContent || '').trim())) out.push(e); if (e.shadowRoot) walk(e.shadowRoot); });
+    walk(document);
+    return out[0] || null;
+  });
+  if (!nav.asElement()) throw new Error('no Échanges entry in the menu');
+  await nav.asElement().tap();
+  await sleep(1000);
+  await tap(page, '.bq-ret-inner .bq-sline');
+  await sleep(700);
+  const v = await page.evaluate(() => {
+    const act = document.querySelector('.bq-ret-inner .bq-ret-actions'), code = document.querySelector('.bq-favoir b');
+    return { act: act ? Math.round(act.getBoundingClientRect().width) : 0, code: code ? Math.round(code.getBoundingClientRect().height) : 0 };
+  });
+  assert(v.act >= 270, `the return actions span ${v.act} of 360 (three nested frames left 228)`);
+  assert(v.code > 0 && v.code <= 24, `a credit code stays on one line (${v.code} px tall)`);
 });
 
 await S.run('sur la caisse de bureau, un long nom ne touche pas son prix barré', async (t) => {

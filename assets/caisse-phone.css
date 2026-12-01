@@ -242,6 +242,12 @@
   html body .vx-root :is(#bq-ticket, #mz-ticket).vx-ticket { overflow: hidden; }
   html body .vx-root :is(#bq-ticket, #mz-ticket) > * { flex: none; }
   html body .vx-root :is(#bq-tk-lines, #mz-tk-lines) { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+  /* Échanges & avoirs at 360: three nested frames took 14 to 22 px a side,
+     the actions sat in 228 of 360 and « AV-2031 » broke over two lines. */
+  html body .vx-root :is(.bq-ret-scroll, .mz-ret-scroll) { padding-inline: 12px; }
+  html body .vx-root :is(.bq-ret-inner, .mz-ret-inner) :is(.bq-ret-bar, .mz-ret-bar) { margin-inline: 0; }
+  html body .vx-root :is(.bq-ret-inner, .mz-ret-inner) :is(.bq-sale, .mz-sale) { padding-inline: 12px; }
+  html body .vx-root :is(.bq-favoir, .mz-favoir) b { white-space: nowrap; }
   html body .vx-root.vx-ticket-open :is(#bq-ticket, #mz-ticket) > :is(.bq-tk-head, .mz-tk-head) {
     position: absolute; top: 0; inset-inline-end: 128px; z-index: 3;
     height: calc(var(--vx-peek-h, 60px) - var(--vx-safe-bottom, 0px)); padding: 0;

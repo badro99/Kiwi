@@ -280,8 +280,8 @@
     "sha": "d3fc31743315dbe6"
   },
   "assets/caisse-lang.js": {
-    "v": "211",
-    "sha": "9e1e629ccf0f612a"
+    "v": "212",
+    "sha": "58367c89a42fe4e6"
   },
   "assets/caisse-link.js": {
     "v": "25",
@@ -316,12 +316,12 @@
     "sha": "2b16f407897e2e9e"
   },
   "assets/caisse-phone.css": {
-    "v": "15",
-    "sha": "2fbc55a32f792fb8"
+    "v": "16",
+    "sha": "624c75cf2623294b"
   },
   "assets/caisse-phone.js": {
-    "v": "5",
-    "sha": "84f3fc7d37c01b87"
+    "v": "6",
+    "sha": "f65d8214a7b30b3b"
   },
   "assets/caisse-print-recovery.js": {
     "v": "11",
@@ -344,8 +344,8 @@
     "sha": "7e2a2bfc5f39c345"
   },
   "assets/caisse-shell.css": {
-    "v": "36",
-    "sha": "743318e42df4a7fb"
+    "v": "37",
+    "sha": "eae6e0ada18b852d"
   },
   "assets/caisse-skin.css": {
     "v": "5",
@@ -516,8 +516,8 @@
     "sha": "b9d2793d51d49420"
   },
   "assets/clients-book.js": {
-    "v": "81",
-    "sha": "043ef63593dbdef1"
+    "v": "82",
+    "sha": "99faf8383b9ffa27"
   },
   "assets/clients-book/whatsapp-tab.js": {
     "v": "5",

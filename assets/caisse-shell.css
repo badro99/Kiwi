@@ -2810,7 +2810,7 @@
     }
     .pin-pad {
       display: grid; grid-template-columns: repeat(3, 72px);
-      gap: 14px;
+      gap: 14px; direction: ltr; /* 1 2 3 de gauche à droite, même en arabe */
     }
     .pin-key {
       width: 72px; height: 72px; border-radius: 50%;

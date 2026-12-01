@@ -645,7 +645,7 @@
       /* ── clientes / carnet ── */
       'Carnet clients': 'Customer book', 'Nouveau client': 'New customer',
       'Joignables': 'Reachable', 'Récompenses prêtes': 'Rewards ready', 'Dépensé': 'Spent',
-      'Réguliers': 'Regulars', 'Nouveaux': 'New', 'Dormants': 'Dormant', 'Client': 'Customer',
+      'Réguliers': 'Regulars', 'Nouveaux': 'New', 'Dormants': 'Dormant', 'Avance en cours': 'Open deposit', 'Crédit en cours': 'Open credit', 'Client': 'Customer',
       'Profil': 'Profile', 'Fidélité': 'Loyalty', 'Hier': 'Yesterday', 'Retourné': 'Returned',
       'Échangé': 'Exchanged', 'avoir': 'credit', 'remboursé': 'refunded', 'utilisé': 'used', 'annulé': 'cancelled',
       'Aucun résultat': 'No result',
@@ -1287,7 +1287,7 @@
       /* ── clientes / carnet ── */
       'Carnet clients': 'دفتر الزبناء', 'Nouveau client': 'زبون جديد',
       'Joignables': 'يمكن التواصل معهم', 'Récompenses prêtes': 'مكافآت جاهزة', 'Dépensé': 'المصروف',
-      'Réguliers': 'دائمون', 'Nouveaux': 'جدد', 'Dormants': 'غائبون', 'Client': 'الزبون',
+      'Réguliers': 'دائمون', 'Nouveaux': 'جدد', 'Dormants': 'غائبون', 'Avance en cours': 'تسبيق مفتوح', 'Crédit en cours': 'دين مفتوح', 'Client': 'الزبون',
       'Profil': 'الفئة', 'Fidélité': 'الولاء', 'Hier': 'أمس', 'Retourné': 'مُرجع',
       'Échangé': 'مُستبدل', 'avoir': 'قسيمة', 'remboursé': 'مُسترد', 'utilisé': 'مستعمل', 'annulé': 'ملغى',
       'Aucun résultat': 'لا توجد نتيجة',
@@ -2591,7 +2591,7 @@
       "n'importe quel code manager": ['any manager code', 'أي رمز مسؤول'],
       'Autorisation manager': ['Manager approval', 'موافقة المسؤول'],
       'Ouvrir le tiroir sans vente': ['Open the drawer without a sale', 'فتح الدرج دون بيع'],
-      'Effacer': ['Clear', 'مسح'],
+      'Effacer': ['Clear', 'مسح'], 'Bonjour,': ['Hello,', 'مرحباً،'], "CODE D'ACCÈS · 4 CHIFFRES": ['ACCESS CODE · 4 DIGITS', 'رمز الدخول · 4 أرقام'], 'CODE PERSONNEL · 4 CHIFFRES': ['PERSONAL CODE · 4 DIGITS', 'الرمز الشخصي · 4 أرقام'], "Code d'accès": ['Access code', 'رمز الدخول'], 'Changer de compte': ['Switch account', 'تبديل الحساب'], 'Se déconnecter et changer de compte': ['Sign out and switch account', 'تسجيل الخروج وتبديل الحساب'], '0001 cuisine': ['0001 kitchen', '0001 المطبخ'], '0000–0016 métiers, toucher ici pour la liste': ['0000–0016 trades, tap here for the list', '0000–0016 المهن، المس هنا لعرض القائمة'], 'autre = caissier': ['any other = cashier', 'رمز آخر = أمين الصندوق'], 'Codes de la démo, un métier par code': ['Demo codes, one trade per code', 'رموز العرض التجريبي، مهنة لكل رمز'],
       'Tiroir ouvert (démo)': ['Drawer opened (demo)', 'فُتح الدرج (تجريبي)'],
       'Crédit': ['Credit', 'دين'],
       'Partagé': ['Split', 'مقسَّم'],
@@ -3760,12 +3760,12 @@
   var LRI = '\u2066', PDI = '\u2069';
   /* Le préfixe latin collé au nombre fait partie de l'îlot : « MM-1208 » est
      UN code de ticket, pas un « MM » suivi d'un « −1208 ». Isolé en deux
-     morceaux, il s'affichait « 1208MM- » sur le ticket. */
+     morceaux, il s'affichait « 1208MM- » sur le ticket. Sans tiret aussi : « T8 » (lu « 8T »). */
   /* Le trait d'union INTERNE — celui qui est collé des deux côtés à un chiffre —
      appartient lui aussi à l'îlot. « 1985-04-12 » découpé en trois morceaux se
      relisait « -12-041985 » sur la date de naissance d'une fiche cliente. Un
      tiret suivi d'une espace, lui, reste dehors : c'est une ponctuation. */
-  var AMOUNT = /(?:[A-Za-z]{1,8}-)?[-\u2212+]?\d(?:[\d\s\u202f\u00a0.,:]|-(?=\d))*(?:MAD|DH|dh|%|pts)?/g;
+  var AMOUNT = /(?:\b[A-Za-z]{1,8}-?)?[-\u2212+]?\d(?:[\d\s\u202f\u00a0.,:]|-(?=\d))*(?:MAD|DH|dh|%|pts)?/g;
   function isolate(s) {
     /* On repart toujours d'un texte nu. Le balayage rejoue à chaque rendu de la
        caisse — une vente, un scan, un changement de rayon — et empiler les
