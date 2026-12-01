@@ -802,13 +802,9 @@
         crmLabel.textContent = 'Hospitality+';
       } else {
         crmLabel.setAttribute('data-i18n', 'dash.sidebar.crm');
-        /* « & Marketing » seulement quand les campagnes existent pour ce
-           commerce (ultraCampaigns) : sans elles, la page est un carnet de
-           clients, et les relances vivent dans Fidélisation. */
-        const campaigns = window.KiwiConfig?.features?.ultraCampaigns === true;
-        const labels = campaigns
-          ? { fr: 'Clients & Marketing', en: 'Customers & Marketing', ar: 'العملاء والتسويق' }
-          : { fr: 'Clients', en: 'Customers', ar: 'العملاء' };
+        /* La page est un carnet de clients ; les relances vivent dans
+           Fidélisation (le compositeur de campagne est parti le 1er déc. 2026). */
+        const labels = { fr: 'Clients', en: 'Customers', ar: 'العملاء' };
         crmLabel.textContent = labels[subLang()] || labels.fr;
       }
     }

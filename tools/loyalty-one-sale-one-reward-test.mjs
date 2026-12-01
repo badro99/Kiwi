@@ -273,7 +273,7 @@ console.log('— VII · ce que les écrans disent, et qui donne la remise');
      quatrième relecteur de la phrase du commerçant est précisément ce qui a produit
      les 10 % inventés. Le tableau de bord ne brûle jamais de récompense — le jour où
      un de ses écrans le ferait, cette vérification le rappellerait. */
-  for (const f of ['assets/clients-directory.js', 'assets/growth-crm.js', 'assets/customer-retention.js']) {
+  for (const f of ['assets/clients-directory.js', 'assets/customer-retention.js']) {
     ok(f + ' ne brûle aucune récompense', !/KiwiClients\.redeem|KC\.redeem/.test(code(f)));
   }
 }

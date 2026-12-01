@@ -45,8 +45,8 @@ for (const [provider, consumer] of [['assets/team/merge.js', 'assets/team.js'], 
   const at = name => shell.findIndex(url => url.split('?')[0] === name);
   assert.ok(at(provider) >= 0 && at(provider) < at(consumer), provider + ' precedes its consumer');
 }
-// Nine since the past-sales entry joined the optional tools (Jon's Burgers, 26 Nov); eight since the menu scan's PDF reader left its controller (28 Oct).
-assert.equal(urls.length, 9, 'only optional drawer owners leave the eager shell');
+// Eight since the campaign composer (growth-crm) was retired (1 Dec); nine when the past-sales entry joined the optional tools (Jon's Burgers, 26 Nov).
+assert.equal(urls.length, 8, 'only optional drawer owners leave the eager shell');
 assert.equal(new Set(urls).size, urls.length);
 for (const surface of ['menu', 'salle']) { const at = (name) => urls.findIndex((u) => u.split('?')[0] === name); assert.ok(at('assets/ai-image-import.js') >= 0 && at('assets/ai-image-import.js') < at('assets/' + surface + '-scan.js'), 'shared import precedes consumers'); }
 // 123 since note 13 (29 Oct): loyalty-product-links.js and pressing-numbering.js left features.js and pressing-ops.js.
@@ -132,12 +132,12 @@ await formWindow.KiwiDashboardLoader.load('workspace'); await Promise.resolve();
 assert.equal(submitted,1,'one question submit after dependencies are ready');
 // These controls can be reached through synchronous page APIs as well as nav.
 // Their first click must load the optional owner before the existing router sees it.
-for (const action of ['mx-import', 'bqx-import', 'rmw-menu-scan', 'clients-directory', 'scan-salle', 'cd-campaign']) {
+for (const action of ['mx-import', 'bqx-import', 'rmw-menu-scan', 'clients-directory', 'scan-salle']) {
   const queue = [], listeners = new Map();
   const root = { Kiwi: { handlers: {} }, addEventListener(type, fn) { listeners.set(type, fn); } };
   vm.runInNewContext(code, { window: root, document: { ...doc, head: { appendChild(node) { queue.push(node); } } }, URL, Map, Promise, Event });
   let clicked = 0, stopped = 0;
-  const optional = action === 'scan-salle' || action === 'cd-campaign';
+  const optional = action === 'scan-salle';
   const control = { isConnected: true, getAttribute: key => key === 'data-action' && !optional ? action : '', hasAttribute: () => false,
     matches: () => optional, click() { clicked++; } };
   listeners.get('click')({ target: { closest: () => control }, preventDefault() { stopped++; }, stopImmediatePropagation() { stopped++; } });

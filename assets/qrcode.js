@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════════
  * Kiwi · QR — window.KiwiQR : a REAL, scannable QR-code encoder (vanilla, no deps)
  * ---------------------------------------------------------------------------
- * The growth kit's KiwiKit.qr() is decorative (a pretty pattern that does NOT
- * encode anything). This is the real thing: byte-mode QR with Reed-Solomon ECC,
+ * The only QR in the product (the growth kit's decorative pattern, which
+ * encoded nothing, left on 1 Dec 2026). Byte-mode QR with Reed-Solomon ECC,
  * automatic version + mask selection, rendered to a crisp, printable SVG.
  *
  * Port of Nayuki's QR Code generator (public domain,

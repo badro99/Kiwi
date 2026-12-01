@@ -22,7 +22,7 @@
   var NAV_OK = { reception: 1, chambres: 1, sejours: 1, menage: 1, folios: 1, reservations: 1 };
   var ACTION_OK = { 'clients-directory': 1 };
   /* Actions hors « nav-* » qui mènent à de l'argent ou au marketing. */
-  var ACTION_DENY = { 'customer-retention': 1, 'growth-crm': 1, 'open-assistant': 1,
+  var ACTION_DENY = { 'customer-retention': 1, 'open-assistant': 1,
     settings: 1, 'account-profile': 1, 'account-billing': 1 };
   /* Familles d'actions du patron, fermées par leur préfixe : une nouvelle
    * action de réglages, de compte, de paie, de finance, d'équipe, d'export ou

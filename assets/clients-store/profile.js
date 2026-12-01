@@ -4,7 +4,7 @@
  * ONE per-store client book, shared caisse ↔ dashboard through KiwiStore, the
  * same "one brain" the boutique catalogue and the pairing code already prove.
  * An employee adds a client from the caisse (assets/clients-book.js); the owner
- * sees the full list, segmented, on the dashboard (assets/growth-crm.js) and
+ * sees the full list, segmented, on the dashboard (assets/clients-directory.js) and
  * runs marketing from there.
  *
  *   Records:  kiwi:clients:v1:<book>   → { list:[client…], seq }

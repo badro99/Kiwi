@@ -175,7 +175,7 @@
   var qrLib = null;
   function loadQr() {
     if (window.KiwiQR) return Promise.resolve();
-    return qrLib || (qrLib = new Promise(function (ok, ko) { var s = document.createElement('script'); s.src = '/assets/qrcode.js?v=1'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }));
+    return qrLib || (qrLib = new Promise(function (ok, ko) { var s = document.createElement('script'); s.src = '/assets/qrcode.js?v=2'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }));
   }
   function icon(name) { var i = document.createElement('span'); i.style.setProperty('--i', 'url("/assets/icons/material/' + name + '.svg")'); i.setAttribute('aria-hidden', 'true'); return i; }
   function offer(rec) {
