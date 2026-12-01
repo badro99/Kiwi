@@ -109,7 +109,7 @@
       }
       html += section(t('z.cash'), lines);
     }
-    if (r.closedBy && r.closedAt) html += '<p class="k-foot k-ink2 k-z__by">' + esc(t('z.closed_by', { name: r.closedBy, time: f ? f.time(r.closedAt) : '' })) + '</p>';
+    if (r.closedBy && r.closedAt) html += '<p class="k-foot k-ink2 k-z__by">' + esc(t('z.closed_by', { name: r.closedBy + '\u200e', time: f ? f.time(r.closedAt) : '' })) + '</p>';
     return html;
   }
 

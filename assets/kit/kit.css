@@ -509,7 +509,7 @@ html[data-k-till] #clockin-screen .clockin-float:not(.k-shown) { display: none !
 /* The Z report (stage 4 (14), §18.9): the sheet after the close. */
 .k-z { display: flex; flex-direction: column; gap: 16px; padding-bottom: 8px; }
 .k-z__day, .k-z__by, .k-z__h { margin: 0; }
-.k-z__s { display: flex; flex-direction: column; gap: 4px; }
+.k-z__s { display: flex; flex-direction: column; gap: 4px; padding: 0; }   /* tokens.css gives every <section> 96 px: the Z report is not a landing page */
 .k-z__l { list-style: none; margin: 0; padding: 0; }
 .k-z__r { display: flex; justify-content: space-between; gap: 16px; min-height: 32px; align-items: center; }
 .k-z__t { font-weight: 600; border-top: 1px solid var(--k-line); }

@@ -233,7 +233,11 @@
        received, a custom tip) must not open the next payment (associé,
        2026-10-27). Empty means the exact amount owed (till.js › recv). */
     pay.__recv = ''; pay.__tipText = ''; pay.__tipEntry = false;
-    pay.pay = Object.assign({}, p);
+    /* « T8 · 2 أشخاص » starts with a Latin letter, so its <bdi> ran left to
+       right and the Arabic title read « أشخاص 2 · T8 » (audit 6). */
+    var next = Object.assign({}, p);
+    if (doc.documentElement.dir === 'rtl' && next.bill) next.bill = '\u200f' + next.bill;
+    pay.pay = next;
     pay.hidden = false;
     bill.hidden = true;
     api.bill.setAttribute('data-paying', '');

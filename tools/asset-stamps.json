@@ -280,8 +280,8 @@
     "sha": "d3fc31743315dbe6"
   },
   "assets/caisse-lang.js": {
-    "v": "215",
-    "sha": "4fe40051d5b2fb42"
+    "v": "216",
+    "sha": "25da6e281aef6c5d"
   },
   "assets/caisse-link.js": {
     "v": "25",
@@ -1188,8 +1188,8 @@
     "sha": "e1c79c1e188e4b51"
   },
   "assets/kit/kit.css": {
-    "v": "72",
-    "sha": "df4e5c304ef91b05"
+    "v": "73",
+    "sha": "1b31ce8b99c05b9b"
   },
   "assets/kit/layout.js": {
     "v": "1",
@@ -1320,8 +1320,8 @@
     "sha": "b7e1f27be387dc47"
   },
   "assets/kit/till-frame.js": {
-    "v": "18",
-    "sha": "993ec2302cf6bd80"
+    "v": "19",
+    "sha": "c38ea2901f669cd6"
   },
   "assets/kit/till-online.js": {
     "v": "6",
@@ -1332,12 +1332,12 @@
     "sha": "08da4c725480ca9d"
   },
   "assets/kit/till-z.js": {
-    "v": "3",
-    "sha": "3338c6a559c9d86c"
+    "v": "4",
+    "sha": "d6e7e813da9b056e"
   },
   "assets/kit/till.js": {
-    "v": "59",
-    "sha": "8131513f4022a757"
+    "v": "60",
+    "sha": "15325d1f7de3b21f"
   },
   "assets/kit/tokens-2027.css": {
     "v": "2",

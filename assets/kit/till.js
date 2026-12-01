@@ -850,7 +850,7 @@
         '<div class="fig"><span class="k-foot k-ink2">' + th('count.card_title') + '</span><span class="k-display k-num" data-key-figure>' + numHtml(money(typed)) + '</span></div>' +
         '<p class="k-body">' + th('count.card_kiwi', { amount: money(kiwi) }) + '</p>' +
         (has ? '<p class="k-body"><span class="k-ink2">' + th('count.difference') + '</span> <span class="k-num">' + numHtml(f ? f.signedMoney(cd, 2) : String(cd)) + '</span></p>' : '') +
-        '<p class="k-foot k-ink2">' + th('count.card_hint') + '</p></div>' +
+        '</div>' +   /* the hint is the disabled button's reason, under it: printed twice before (audit 6) */
         '<div class="kp">' + C.keypad.render({ label: t('count.card_title') }) +
         C.button.render({ variant: 'primary', size: 'L', full: true, id: 'cm', attrs: ' data-w="commit"', label: t('count.close'), disabled: !has, reason: !has ? t('count.card_hint') : '' }) +
         '</div></div>';

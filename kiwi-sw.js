@@ -505,7 +505,7 @@ var SHELL = [
   '/assets/boutique-promos-dashboard.js?v=39',
   /* La langue du comptoir. Dans la coquille : une caissière arabophone hors
      ligne ne doit pas retrouver son écran en français au premier creux réseau. */
-  '/assets/caisse-lang.js?v=215',
+  '/assets/caisse-lang.js?v=216',
   '/assets/venue-store.js?v=7',
   '/assets/discount-policy.js?v=7',
   '/assets/till-policy-settings.js?v=3',
@@ -613,7 +613,7 @@ var SHELL = [
      only when kiwiSkin2027:till is on; precached so that till works offline. */
   '/assets/icons/material/sprite.till.svg?v=20',
   '/assets/kit/tokens-2027.css?v=2',
-  '/assets/kit/kit.css?v=72',
+  '/assets/kit/kit.css?v=73',
   '/assets/pos-boutique-2027.css?v=32',
   '/assets/pos-maison-2027.css?v=17',
   '/assets/caisse-more-2027.css?v=4',
@@ -664,11 +664,11 @@ var SHELL = [
   '/assets/kit/elements.js?v=4',
   '/assets/kit/layout.js?v=1',
   '/assets/kit/nav.js?v=10',
-  '/assets/kit/till.js?v=59',
-  '/assets/kit/till-frame.js?v=18',
+  '/assets/kit/till.js?v=60',
+  '/assets/kit/till-frame.js?v=19',
   '/assets/kit/till-attendance.js?v=1',
   '/assets/kit/till-online.js?v=6',
-  '/assets/kit/till-z.js?v=3',
+  '/assets/kit/till-z.js?v=4',
   '/assets/retail-scan.js?v=14',
   '/assets/caisse-dna.css?v=10',
   '/assets/caisse-dna.js?v=3',
