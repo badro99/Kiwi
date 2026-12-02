@@ -904,18 +904,22 @@ import {} from './team/roster-list.js?v=9';
   const fmtPay = (n) => { const c = payCents(n); return window.KiwiNumber?.amount?.(c / 100) ?? (c / 100).toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }); };
   function payrollFigures(members, venueType, period) {
     const hours = getHours(venueType);
-    let totalHours = 0, variableC = 0, baseC = 0, onDuty = 0, salaried = 0, rated = 0;
+    let totalHours = 0, variableC = 0, baseC = 0, fullC = 0, partC = 0, onDuty = 0, salaried = 0, rated = 0;
     members.forEach((m) => {
       const row = hours[m.id] || {};
       let h = 0;
       period.days.forEach((d) => { h += (+row[d] || 0); });
       if (h > 0) onDuty++;
       totalHours += h;
-      if ((+m.hourlyRate || 0) > 0) { rated++; variableC += payCents(hourlyPayFor(m, h, period.days)); }
-      if ((+m.baseSalary || 0) > 0) { salaried++; baseC += payCents(m.baseSalary); }
+      /* Un contrat qui commence ou finit DANS la période (Équipe › Date de début / de fin) : son salaire et
+         ses heures de contrat ne courent que sur ses jours (scorecard 664). Sans dates, rien ne change. */
+      const own = period.days.filter((d) => (!m.startDate || d >= m.startDate) && (!m.endDate || d <= m.endDate)), whole = own.length === period.days.length;
+      if ((+m.hourlyRate || 0) > 0) { rated++; variableC += payCents(hourlyPayFor(m, h, whole ? period.days : own)); }
+      if ((+m.baseSalary || 0) > 0) { salaried++; baseC += payCents(m.baseSalary); if (whole) fullC += payCents(m.baseSalary); else partC += Math.round(payCents(m.baseSalary) * Math.min(1, periodMonthShare(own))); }
     });
     const share = Math.min(1, periodMonthShare(period.days));
-    return { totalHours, variablePay: variableC / 100, baseMass: baseC / 100, onDuty, salaried, rated, share, baseDue: Math.round(baseC * share) / 100 };
+    /* Les contrats entiers gardent leur arrondi unique d'avant ; chaque contrat partiel est arrondi à part. */
+    return { totalHours, variablePay: variableC / 100, baseMass: baseC / 100, onDuty, salaried, rated, share, baseDue: (Math.round(fullC * share) + partC) / 100 };
   }
   const dateLocale = () => (trLang() === 'en' ? 'en-US' : trLang() === 'ar' ? 'ar-MA' : 'fr-FR');
 
