@@ -99,6 +99,23 @@ try {
       await look('sale');
       await click('.ep-card:not(.is-out)'); await look('sale with a line');
       if (await click('#ep-pay')) { await look('payment'); await click('[data-ep-m="especes"]'); await look('cash'); await close(); await close(); }
+      tr.step('split: some cash now, the rest on a neighbour\'s tab (scorecard 405)');
+      if (await click('#ep-pay')) {
+        await click('[data-ep-m="especes"]');
+        check(await page.$eval('#ep-cash-ard', (b) => b.hidden && !b.offsetWidth), `${lang} ${width}: enough cash, no tab button`);
+        await page.click('#ep-cash-in', { clickCount: 3 }); await page.keyboard.type('1'); await sleep(300);
+        check(await page.$eval('#ep-cash-ard', (b) => !b.hidden && b.offsetWidth > 0 && b.getBoundingClientRect().bottom <= innerHeight + 1), `${lang} ${width}: short cash offers « le reste à l'ardoise », on screen`);
+        await look('cash short');
+        await page.click('#ep-cash-ard'); await sleep(700);
+        check(await page.$eval('#ep-carnetpickm .modal-subtle', (e) => /\b1 MAD\b/.test(e.textContent)), `${lang} ${width}: the tab sheet names the cash received`);
+        await look('tab picker after cash');
+        await page.click('[data-ep-cp]'); await sleep(900);
+        check(await page.evaluate(() => !document.querySelector('.ep-line') && !document.querySelector('#ep-carnetpick-veil.is-open')), `${lang} ${width}: the basket left with real clicks, the next ticket is empty`);
+        check(await page.evaluate(() => !!document.querySelector('.kc-credit-veil [data-no]')), `${lang} ${width}: « paiera le… » follows, for the rest on the tab`);
+        await page.click('.kc-credit-veil [data-no]'); await sleep(500);
+        /* un autre article : le même panier rouvrirait « même vente que la précédente ? » (KiwiRepeatSale) */
+        await page.evaluate(() => document.querySelectorAll('.ep-card:not(.is-out)')[1].click()); await sleep(600);
+      }
       if (await click('#ep-pay')) { await click('[data-ep-m="ardoise"]'); await look('tab picker'); if (await click('#ep-cp-new')) await look('new neighbour'); await close(); await close(); await close(); }
       await page.evaluate(() => { const c = [...document.querySelectorAll('.ep-card')].find((b) => b.querySelector('.ep-card-flag.weigh, .ep-card-flag') && /kg/.test(b.textContent)); if (c) c.click(); }); await sleep(700); await look('weighing'); await close();
       if (await click('#ep-search-open')) { await look('search'); await close(); }

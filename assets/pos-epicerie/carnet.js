@@ -237,10 +237,12 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
   };
 
   /* ═══════════════════════ CARNET PICK (attacher le panier à une ardoise) ═══════════════════════ */
-  function openCarnetPick(repeatConfirmed) {
+  /* paidNow : espèces déjà reçues au comptoir (feuille Espèces, « Le reste à l'ardoise ») ; seul le reste va au carnet. */
+  function openCarnetPick(repeatConfirmed, paidNow) {
     const el = $('#ep-carnetpickm', ctx.root);
     const t = ctx.state.ticket;
     const total = ticketTotal(t);
+    const cents = (n) => Math.round(n * 100) / 100, paid = +paidNow > 0 && +paidNow < total ? cents(+paidNow) : 0, owe = cents(total - paid);
     if (!repeatConfirmed && window.KiwiRepeatSale && window.KiwiRepeatSale.epicerie({ ticket: t, items: ctx.ITEMS, total, el: $('#ep-paym', ctx.root), open: () => openVeil('#ep-pay-veil'), close: () => closeVeil('#ep-pay-veil'), go: () => ctx.state.ticket === t && openCarnetPick(true) })) return;
     let mode = 'pick';
     const basketLabel = () => {
@@ -251,7 +253,7 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
       el.innerHTML = mode === 'pick' ? html`
         <button class="ep-modal-x" data-ep-close aria-label="Fermer"><i data-icon="close"></i></button>
         <h3 class="modal-title">Mettre à l'ardoise</h3>
-        <p class="modal-subtle">${fmtMAD2(total)} · ${esc(basketLabel())} · sur le carnet de quel voisin ?</p>
+        <p class="modal-subtle">${fmtMAD2(owe)} · ${esc(basketLabel())}${paid ? ` · espèces reçues ${fmtMAD2(paid)}` : ''} · sur le carnet de quel voisin ?</p>
         <div class="ep-carnet-pick">
           ${CARNET.map((c) => {
             const bal = balanceOf(c);
@@ -269,7 +271,7 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
       : html`
         <button class="ep-modal-x" data-ep-close aria-label="Fermer"><i data-icon="close"></i></button>
         <h3 class="modal-title">Nouveau voisin</h3>
-        <p class="modal-subtle">On ouvre une ardoise, ${fmtMAD2(total)} dessus.</p>
+        <p class="modal-subtle">On ouvre une ardoise, ${fmtMAD2(owe)} dessus.</p>
         <div class="ep-cp-form">
           <input class="ep-in" id="ep-cp-name" placeholder="Nom (ex. Mme Naïma)" />
           <input class="ep-in" id="ep-cp-tel" inputmode="tel" autocomplete="tel" placeholder="06… / +33… (rappel WhatsApp)" />
@@ -281,7 +283,7 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
       icons();
       $$('[data-ep-close]', el).forEach((b) => { b.onclick = () => closeVeil('#ep-carnetpick-veil'); });
       $$('[data-ep-cp]', el).forEach((b) => {
-        b.onclick = () => chargeOnCredit(CRED[b.dataset.epCp]);
+        b.onclick = () => chargeOnCredit(CRED[b.dataset.epCp], paid);
       });
       const nw = $('#ep-cp-new', el);
       if (nw) nw.onclick = () => { mode = 'create'; render(); };
@@ -294,7 +296,7 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
         if (!name) { toast('Le nom est requis pour ouvrir une ardoise'); return; }
         const c = { id: uid('kx'), name, phone: tel, note: 'nouvelle ardoise', hist: [] };
         CARNET.push(c); CRED[c.id] = c;
-        chargeOnCredit(c);
+        chargeOnCredit(c, paid);
       };
     };
     rememberView('#ep-carnetpick-veil', () => {
@@ -313,30 +315,34 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
   /* Un double appui pendant la question au serveur n'ouvre ni deux codes ni
      deux paniers sur l'ardoise : un seul passage à la fois. */
   let charging = false;
-  async function chargeOnCredit(c) {
+  async function chargeOnCredit(c, paid = 0) {
     const t = ctx.state.ticket;
     const total = ticketTotal(t);
     if (!c || total <= 0 || charging) return;
     charging = true;
     try {
+      /* Une avance couvre déjà une partie : le reçu dépasserait la dette, le règlement serait refusé. */
+      if (paid > 0 && Math.round((balanceOf(c) + total) * 100) < Math.round(paid * 100)) { toast('Ce voisin a une avance : mettez tout à l\'ardoise ou tout en espèces'); return; }
       const C = await creditTill();
-      const who = { source: 'carnet', customer: c.id, name: c.name, amountCents: Math.round(total * 100), toast: (...parts) => toast(parts.filter(Boolean).join(' · ')) };
+      const who = { source: 'carnet', customer: c.id, name: c.name, amountCents: Math.round((total - paid) * 100), toast: (...parts) => toast(parts.filter(Boolean).join(' · ')) };
       if (C && !(await C.creditGate({ ...who, localOwedCents: Math.round(Math.max(0, balanceOf(c)) * 100) })).ok) return;
       if (ctx.state.ticket !== t) return;
-      attachBasket(c);
+      if (attachBasket(c, paid) === false) return;
       if (C) C.promiseAfterSale(who).then(() => focusScan());
     } finally { charging = false; }
   }
-  function attachBasket(c) {
+  function attachBasket(c, paid = 0) {
     const t = ctx.state.ticket;
     const total = ticketTotal(t);
-    if (total <= 0) return;
+    if (total <= 0) return false;
     const label = t.lines.length === 1 ? ctx.ITEMS[t.lines[0].itemId].label : `Courses (${ticketCount(t)} articles)`;
     /* Le montant exact du panier, au centime. Math.round notait 12,50 MAD
        comme 13 sur l'ardoise du voisin : au-dessus du prix affiché, ce que la
        caisse ne fait jamais (propriétaire, 19 octobre). */
     c.hist.push(histEntry('debt', label, r2(total)));
-    ctx.day.creditAdded = r2(ctx.day.creditAdded + total);
+    /* Les espèces reçues entrent comme un règlement : journal, tiroir, reprise. Refusées, rien ne reste. */
+    if (paid > 0 && commitRepayment(c.id, paid, 'especes').error) { c.hist.pop(); toast('Espèces non enregistrées, réessayez'); return false; }
+    ctx.day.creditAdded = r2(ctx.day.creditAdded + total - paid);
     decrementStock(t);
     ctx.day.tickets++;
     if (window.KiwiRepeatSale) window.KiwiRepeatSale.epicerieRemember(t, ctx.ITEMS, total);
@@ -345,7 +351,7 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
     freshTicket();
     renderTicket(); renderGrid(); renderBadges(); icons();
     queueIfOffline('Ardoise');
-    toast(`Sur l'ardoise de ${c.name} · +${fmtMAD2(total)} · ${phrase('solde {x}', balTxt(balanceOf(c)))}`);
+    toast(`Sur l'ardoise de ${c.name} · +${fmtMAD2(total - paid)}${paid > 0 ? ` · espèces reçues ${fmtMAD2(paid)}` : ''} · ${phrase('solde {x}', balTxt(balanceOf(c)))}`);
     focusScan();
   }
 

@@ -410,6 +410,9 @@ html[data-caisse-theme="dark"] #pos-epicerie .ep-btn.primary:hover { background:
 .ep-btn.ghost { background: none; color: var(--ink-3); }
 .ep-btn.ghost:hover { color: var(--ink); background: var(--paper-mute); }
 .ep-btn:disabled { opacity: 0.35; cursor: default; }
+/* Feuille Espèces : « Le reste à l'ardoise » sous le bouton d'encaissement. */
+.ep-btn.ep-cash-ard { width: 100%; margin-top: 8px; }
+.ep-btn.ep-cash-ard[hidden] { display: none; }
 
 .ep-modal-x {
   position: absolute; top: 14px; right: 14px;

@@ -969,6 +969,7 @@
           </div>
           <div class="cash-rendu" id="ep-cash-rendu-box"><span class="lbl">Rendu</span><span class="val mono" id="ep-cash-rendu">0 MAD</span></div>
           <button class="cash-confirm" id="ep-cash-ok">Confirmer l’encaissement</button>
+          <button class="ep-btn secondary ep-cash-ard" id="ep-cash-ard" hidden><i data-icon="menu_book"></i><span>Le reste à l'ardoise</span><b class="mono" id="ep-cash-ard-amt"></b></button>
         </div>`;
       icons();
       /* la feuille déjà ouverte change d'étape : le focus suit */
@@ -980,6 +981,8 @@
         box.classList.toggle('is-positive', rendu > 0.0001);
         box.classList.toggle('is-short', rendu < -0.0001);
         $('#ep-cash-ok', el).disabled = received < total - 0.0001;
+        /* Pas assez d'espèces : le reste va au carnet d'un voisin (pos-epicerie/carnet.js › openCarnetPick). */
+        const ardBtn = $('#ep-cash-ard', el); ardBtn.hidden = !(received > 0.0001 && received < total - 0.0001); $('#ep-cash-ard-amt', el).textContent = fmtMAD2(Math.max(0, total - received));
       };
       $$('[data-ep-close]', el).forEach((b) => { b.onclick = () => closeVeil('#ep-pay-veil'); });
       $('#ep-cash-in', el).oninput = (e) => { received = +e.target.value || 0; refresh(); };
@@ -988,6 +991,7 @@
       });
       refresh();
       $('#ep-cash-ok', el).onclick = () => finishSale('especes', Math.max(0, received - total));
+      $('#ep-cash-ard', el).onclick = () => { closeVeil('#ep-pay-veil'); openCarnetPick(true, received); };
     };
 
     const stepCard = () => {

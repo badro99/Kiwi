@@ -2313,7 +2313,7 @@
       'lecteur partenaire, Kiwi affiche, le lecteur encaisse': ['partner reader, Kiwi shows the amount, the reader takes the payment', 'قارئ شريك، يعرض Kiwi المبلغ ويستخلص القارئ'],
       'Montant envoyé au lecteur': ['Amount sent to the reader', 'المبلغ المرسل إلى القارئ'],
       'Lecteur partenaire, paiement sur votre terminal': ['Partner reader, payment on your terminal', 'قارئ شريك، الأداء على جهازك'],
-      'sur le carnet de quel voisin ?': ['on which neighbour\'s book?', 'في دفتر أي جار؟'],
+      'sur le carnet de quel voisin ?': ['on which neighbour\'s book?', 'في دفتر أي جار؟'], 'espèces reçues {n} MAD': ['cash received {n} MAD', 'نقدًا {n} MAD'], 'Ce voisin a une avance : mettez tout à l\'ardoise ou tout en espèces': ['This neighbour has credit in advance: put it all on the tab or take it all in cash', 'لهذا الجار تسبيق: سجّل الكل كدين أو خذ الكل نقدًا'], 'Espèces non enregistrées, réessayez': ['Cash not recorded, try again', 'لم يُسجَّل النقد، أعد المحاولة'], 'Le reste à l\'ardoise': ['The rest on the tab', 'الباقي كدين'],
       'Nouveau voisin sur le carnet': ['New neighbour on the book', 'جار جديد في الدفتر'],
       'Nouveau voisin': ['New neighbour', 'جار جديد'],
       'On ouvre une ardoise, {n} MAD dessus.': ['We open a tab with {n} MAD on it.', 'نفتح حسابًا عليه {n} MAD.'],
