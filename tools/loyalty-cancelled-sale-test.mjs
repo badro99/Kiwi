@@ -71,4 +71,33 @@ await ok('a sale that brought in no money keeps no stamp once voided, and gets i
   assert.equal(w.client().stamps, 1, 'back in the books, back on the card');
 });
 
+await ok('the server stores the till sale as sale-ref-<hash>-<tail>: a voided one is still found', async () => {
+  const w = world();
+  const device = 'sale-ord-mx65ly2b-jnt504sc';
+  w.sale('sale-ref-7dfa0965-' + device, 115, 'platform', true);
+  const r = await w.buy(device, 115, 'platform');
+  assert.equal(r.ok, true);
+  assert.equal(w.client().stamps, 0, 'Pasta Corner #27: the void is seen through the server id');
+});
+
+await ok('a void named by the server id takes the stamp back even when the ticket number repeats', async () => {
+  const w = world();
+  const device = 'sale-ord-abcdef12-zz9900yy';
+  w.sale('sale-ref-11111111-' + device, 115, 'platform');
+  w.sale('sale-other-day', 90, 'cash');   // another day's ticket #27
+  await w.buy(device, 115, 'platform');
+  assert.equal(w.client().stamps, 1);
+  w.sql.prepare("UPDATE sales SET void_ts = ? WHERE id = ?").run(Date.now(), 'sale-ref-11111111-' + device);
+  assert.equal(await voidSaleLoyalty(w.env, M, { id: 'sale-ref-11111111-' + device, ref: '27' }), 1);
+  assert.equal(w.client().stamps, 0);
+});
+
+await ok('the sale book unreadable: the purchase is refused (the till retries), never credited blind', async () => {
+  const w = world();
+  const DB = { prepare(q) { if (/WHEN void_ts > 0/.test(q)) throw new Error('D1 down'); return w.DB.prepare(q); }, batch: (l) => w.DB.batch(l) };
+  const res = await applyPurchase({ DB }, M, { clientId: 'c1', ref: 'purchase:c1:sale-x', saleRef: '27', amount: 50, method: 'cash', items: [] });
+  assert.equal(res.status, 503);
+  assert.equal(w.client().stamps, 0);
+});
+
 console.log('✓ loyalty-cancelled-sale: ' + n + ' cases');

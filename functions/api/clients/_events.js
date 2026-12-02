@@ -64,19 +64,23 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
   /* The sale this purchase names, already out of the books (void_ts)? A
    * cancelled order never earns (owner, 2 Dec 2026). The void may reach the
    * server before the purchase does (an offline till, a slow sync, a void from
-   * the console): it found nothing to take back, so the purchase must not give. */
-  async function saleVoided(env, merchant, clientId, ref, saleRef) {
-    const prefix = 'purchase:' + clientId + ':';
-    const keys = [];
-    if (ref.startsWith(prefix) && ref.length > prefix.length) keys.push(ref.slice(prefix.length));
-    if (saleRef) keys.push(saleRef);
-    for (const key of keys) {
-      let row = null;
-      try { row = await env.DB.prepare('SELECT void_ts FROM sales WHERE merchant = ? AND id = ? LIMIT 1').bind(merchant, key).first(); }
-      catch (_) { return false; }
-      if (row) return Number(row.void_ts) > 0;
-    }
-    return false;
+   * the console): it found nothing to take back, so the purchase must not give.
+   * The till's sale id is read from the event ref (« purchase:<client>:<sale> »,
+   * whatever client id it was written under: a merged card keeps its old one),
+   * and found as the server stores it: as is, or « sale-ref-<hash>-<last 32> »
+   * (assets/live-link.js › stableId). Answers null when the book cannot be read:
+   * the caller refuses the purchase (the till retries) instead of crediting blind. */
+  async function saleVoided(env, merchant, ref) {
+    const m = /^purchase:[^:]*:(.+)$/.exec(ref);
+    const saleId = m ? m[1] : '';
+    if (!saleId) return false;
+    const tail = saleId.replace(/[^a-zA-Z0-9_-]/g, '').slice(-32);
+    try {
+      const row = await env.DB.prepare(
+        "SELECT MAX(CASE WHEN void_ts > 0 THEN 1 ELSE 0 END) AS voided, COUNT(*) AS n FROM sales WHERE merchant = ? AND (id = ? OR (? <> '' AND id LIKE 'sale-ref-%' AND substr(id, -length(?)) = ?))"
+      ).bind(merchant, saleId, tail.length >= 16 ? tail : '', tail, tail).first();
+      return Number(row && row.voided) === 1;
+    } catch (_) { return null; }
   }
 
   async function receivedOrDeclared(env, merchant, clientId, ref, saleRef, method) {
@@ -140,7 +144,8 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
      * annoncer une récompense que personne n'avait promise. Le passage et la
      * dépense comptent toujours ; les points et tampons, seulement si le
      * commerçant a choisi un programme (un défaut déduit, `auto`, n'en est pas un). */
-    const voided = await saleVoided(env, merchant, clientId, ref, saleRef);
+    const voided = await saleVoided(env, merchant, ref);
+    if (voided === null) return json({ error: 'sale-book-unavailable', retry: true }, 503);
     const on = loyaltyOn(cfg) && !voided;
     const key = purchaseKey({ ref, sale_ref: saleRef });
     let duplicate = await env.DB.prepare(
@@ -306,6 +311,10 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
   async function saleLoyaltyGroups(env, merchant, sale) {
     const id = String(sale && sale.id || ''), ref = String(sale && sale.ref || '');
     if (!env || !env.DB || !merchant || !id) return [];
+    /* the server's « sale-ref-<hash>-<tail> » holds the last 32 characters of
+       the till's own id, the one the purchase event was named after */
+    const legacy = /^sale-ref-[0-9a-f]+-(.+)$/.exec(id);
+    const tail = legacy && legacy[1].length >= 16 ? legacy[1] : '';
 
     // The event named after this sale first: split payments of one receipt
     // share its number, and voiding one part must not take back the others.
@@ -313,9 +322,10 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
     const own = await env.DB.prepare(
       `SELECT client_id, sale_ref, COALESCE(SUM(amount), 0) AS paid, COALESCE(SUM(stamps), 0) AS stamped FROM client_purchase_events
       WHERE merchant = ? AND visits > 0 AND substr(ref, 1, 7) <> 'refund:' AND sale_ref <> ''
-        AND (ref = ? OR (substr(ref, 1, 9) = 'purchase:' AND substr(ref, -length(?)) = ?))
+        AND (ref = ? OR (substr(ref, 1, 9) = 'purchase:' AND substr(ref, -length(?)) = ?)
+          OR (? <> '' AND substr(ref, 1, 9) = 'purchase:' AND substr(ref, -length(?)) = ?))
       GROUP BY client_id, sale_ref`
-    ).bind(merchant, id, ':' + id, ':' + id).all();
+    ).bind(merchant, id, ':' + id, ':' + id, tail, tail, tail).all();
     if (own && own.results && own.results.length) return own.results;
     /* Older tills named the event after the receipt only. Use the receipt
      * number just when no other sale of this store carries it. */
