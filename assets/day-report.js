@@ -1019,7 +1019,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
   }
 
   function writeAll(doc, slug) {
-    try { pruneToBudget(doc); } catch (_) {}
+    try { window.dispatchEvent(new CustomEvent('kiwi-day-report-write', { detail: { doc: doc, slug: slug } })); } catch (_) {} try { pruneToBudget(doc); } catch (_) {}   /* l'archive (day-report-archive.js) voit le classeur entier, avant l'élagage */
     try { if (!lset(localKey(slug), JSON.stringify(doc))) return false; } catch (_) { return false; }
     push();
     return true;

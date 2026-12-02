@@ -1006,6 +1006,19 @@ CREATE TABLE IF NOT EXISTS store_docs (
   PRIMARY KEY (merchant, feature)
 );
 
+-- L'archive des rapports journaliers, une ligne par journée commerciale
+-- (functions/api/day-reports.js, assets/day-report-archive.js). Le classeur
+-- `dayreports` ci-dessus est borné et s'élague ; ici chaque Z reste entier,
+-- sans limite de durée. Une écriture ne perd jamais une clôture.
+CREATE TABLE IF NOT EXISTS day_reports (
+  merchant     TEXT NOT NULL,
+  day          TEXT NOT NULL,      -- AAAA-MM-JJ, journée commerciale du magasin
+  data         TEXT NOT NULL,      -- JSON : le rapport de la journée, détail compris
+  closed_count INTEGER NOT NULL DEFAULT 0,
+  updated_ts   INTEGER NOT NULL,
+  PRIMARY KEY (merchant, day)
+);
+
 -- Versions précédentes des documents et des cartes, avant écrasement
 -- (functions/api/_tenant-guard.js › keepHistory) : une au plus toutes les
 -- 10 minutes par document, 30 gardées. Jamais servie par une route ; c'est la

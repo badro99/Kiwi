@@ -45,7 +45,7 @@
     'assets/restaurant-menu-workspace.js?v=151',
     'assets/sold-insights.js?v=25',
     'assets/boutique-promos-dashboard.js?v=39',
-    'assets/day-report.js?v=63',
+    'assets/day-report.js?v=64',
     'assets/z-reconciliation.js?v=38',
     'assets/month-report.js?v=18',
     'assets/day-report-export.js?v=33',
