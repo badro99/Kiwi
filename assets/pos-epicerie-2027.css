@@ -1,0 +1,216 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Kiwi · Design 2027, la caisse ÉPICERIE (spec §18.3, « Business-type tills »)
+   ---------------------------------------------------------------------------
+   Chargée par kiwi-caisse.html sous data-skin-2027="till", comme les feuilles
+   boutique et maison. CETTE FEUILLE NE CONTIENT QUE DE LA PEINTURE : aucun
+   bouton de l'épicerie ne bouge ni ne disparaît (le scan, la balance, le
+   paiement et son « reste à l'ardoise », le carnet, le stock rapide, la
+   journée, le réseau). Seuls changent la couleur, le rayon, la taille de
+   touche et la typographie, sur les jetons --k-* du kit (le mode sombre suit
+   tout seul, tokens-2027.css les redéfinit : aucune couleur en dur ici).
+
+   Le rail livré est sombre : il n'est pas repeint. pos-epicerie/kit-2027.js
+   pose un <k-rail> devant lui (#ep-kit-rail) et ouvre le rail livré en tiroir
+   sur « Plus » (#pos-epicerie.ep-k-more), sur son fond d'origine. Sous 861 px,
+   le tiroir à burger de pos-mobile.css reste le chemin, le rail du kit s'éteint.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html[data-skin-2027="till"] #pos-epicerie {
+  background-color: var(--k-bg);
+  color: var(--k-ink-1);
+  font-family: var(--k-font);
+}
+html[data-skin-2027="till"] #pos-epicerie :is(h1, h2, h3, button, input, select, textarea) { font-family: inherit; }
+/* Le mono reste aux codes (code-barres, numéro de ticket) ; les montants et
+   les compteurs passent en Inter Tight à chiffres tabulaires. */
+html[data-skin-2027="till"] #pos-epicerie :is(.ep-card-price, .ep-cat-ct, .ep-card-stock, .ep-line-price, .ep-line-qty b, .ep-line-sub .u, .ep-tk-total .val, .ep-weigh-preset, .ep-scale .kg, .ep-weigh-result .val) {
+  font-family: var(--k-font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ═══════════════ LE RAIL : remplacé, pas repeint ═══════════════ */
+html[data-skin-2027="till"] #pos-epicerie > #ep-kit-rail { flex: 0 0 88px; width: 88px; min-height: 0; background-color: var(--k-surface-2); }
+html[data-skin-2027="till"] #pos-epicerie > #ep-kit-rail > k-rail {
+  display: block; height: 100%; box-sizing: border-box;
+  padding-block: var(--kiwi-safe-top, env(safe-area-inset-top, 0px)) var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px));
+}
+html[data-skin-2027="till"] #pos-epicerie.ep-k > .ep-rail { display: none; }
+html[data-skin-2027="till"] #pos-epicerie > .ep-k-scrim { display: none; }
+/* « Plus » : le rail livré en tiroir, bord de départ, par-dessus l'écran. */
+html[data-skin-2027="till"] #pos-epicerie.ep-k.ep-k-more > .ep-rail {
+  display: flex; position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 60;
+  width: 276px; box-shadow: var(--k-shadow-2);
+  padding-top: calc(20px + var(--kiwi-safe-top, env(safe-area-inset-top, 0px)));
+  padding-bottom: calc(14px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)));
+}
+html[data-skin-2027="till"] #pos-epicerie.ep-k.ep-k-more > .ep-k-scrim { display: block; position: fixed; inset: 0; z-index: 59; background: var(--k-scrim, rgba(0, 0, 0, 0.32)); }
+@media (max-width: 860px) {
+  html[data-skin-2027="till"] #pos-epicerie > #ep-kit-rail,
+  html[data-skin-2027="till"] #pos-epicerie.ep-k-more > .ep-k-scrim { display: none; }
+  html[data-skin-2027="till"] #pos-epicerie.ep-k > .ep-rail { display: flex; }
+}
+@media (orientation: landscape) and (max-width: 1024px) and (max-height: 600px) {
+  html[data-skin-2027="till"] #pos-epicerie > #ep-kit-rail,
+  html[data-skin-2027="till"] #pos-epicerie.ep-k-more > .ep-k-scrim { display: none; }
+  html[data-skin-2027="till"] #pos-epicerie.ep-k > .ep-rail { display: flex; }
+}
+
+/* ═══════════════ LE SCAN ═══════════════ */
+/* Les marges de 24 px : tablette et ordinateur seulement. Le téléphone garde
+   celles de pos-mobile.css, qui laissent la place au burger. */
+@media (min-width: 861px) {
+  html[data-skin-2027="till"] #pos-epicerie .ep-scanbar { padding: 16px 24px 12px; gap: 12px; }
+  html[data-skin-2027="till"] #pos-epicerie .ep-cats { padding: 2px 24px 12px; }
+    }
+html[data-skin-2027="till"] #pos-epicerie .ep-scan-field {
+  min-height: 60px; box-sizing: border-box; padding: 8px 16px; gap: 14px;
+  border: 0; border-radius: var(--k-r-3);
+  background-color: var(--k-surface-1);
+  transition: box-shadow var(--k-dur-2) var(--k-glide);
+}
+html[data-skin-2027="till"] #pos-epicerie .ep-scan-field.is-hot,
+html[data-skin-2027="till"] #pos-epicerie .ep-scan-field:focus-within { border: 0; box-shadow: 0 0 0 var(--k-focus-w) var(--k-focus), var(--k-shadow-1); }
+html[data-skin-2027="till"] #pos-epicerie .ep-scan-field > :is(svg, i) { width: 26px; height: 26px; color: var(--k-ink-1); }
+/* Le champ porte l'anneau du kit : l'input ne dessine pas le sien dedans. */
+html[data-skin-2027="till"] #pos-epicerie .ep-scan-field input:focus-visible { outline: none; }
+html[data-skin-2027="till"] #pos-epicerie .ep-scan-field input { color: var(--k-ink-1); font-size: var(--k-fs-body); font-variant-numeric: tabular-nums; }
+html[data-skin-2027="till"] #pos-epicerie .ep-scan-field input::placeholder { font-family: var(--k-font); font-size: var(--k-fs-body); color: var(--k-ink-3); }
+/* « Entrée » : la douchette le sait, l'épicier n'a pas à le lire. */
+html[data-skin-2027="till"] #pos-epicerie .ep-scan-kbd { display: none; }
+html[data-skin-2027="till"] #pos-epicerie .ep-scan-btn {
+  min-height: 56px; padding: 0 18px; border: 0; border-radius: var(--k-r-2);
+  background-color: var(--k-surface-2); color: var(--k-ink-1); box-shadow: none;
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong);
+}
+html[data-skin-2027="till"] #pos-epicerie .ep-scan-btn:hover { background-color: var(--k-surface-3); }
+/* Le premier bouton (douchette / démo) garde l'accent, comme Encaisser. */
+html[data-skin-2027="till"] #pos-epicerie #ep-scan-mock { background-color: var(--k-accent); color: var(--k-on-accent); }
+html[data-skin-2027="till"] #pos-epicerie #ep-scan-mock:hover { background-color: var(--k-accent-pressed); }
+/* « Chercher » porte son dessin livré en style en ligne : seul !important le reprend. */
+html[data-skin-2027="till"] #pos-epicerie #ep-search-open { background-color: var(--k-surface-2) !important; color: var(--k-ink-1) !important; border: 0 !important; }
+@media (max-width: 860px) {
+  html[data-skin-2027="till"] #pos-epicerie .ep-scan-btn { padding: 0 12px; white-space: nowrap; }
+  /* Le burger de pos-mobile.css (12 à 56 px) couvrait l'icône du champ : le champ démarre après lui. */
+  html[data-skin-2027="till"] #pos-epicerie .ep-scan-field { margin-inline-start: 46px; }
+}
+
+/* ═══════════════ LES RAYONS ═══════════════ */
+html[data-skin-2027="till"] #pos-epicerie .ep-cats { gap: 8px; }
+html[data-skin-2027="till"] #pos-epicerie .ep-cat {
+  min-height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--k-line); background-color: var(--k-surface-1); color: var(--k-ink-2);
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout);
+}
+html[data-skin-2027="till"] #pos-epicerie .ep-cat:hover { border-color: var(--k-line-strong); color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-epicerie .ep-cat.on { background-color: var(--k-accent); border-color: var(--k-accent); color: var(--k-on-accent); }
+html[data-skin-2027="till"] #pos-epicerie .ep-cat-ct { background-color: var(--k-surface-2); color: var(--k-ink-2); font-size: var(--k-fs-footnote); }
+html[data-skin-2027="till"] #pos-epicerie .ep-cat.on .ep-cat-ct { background-color: var(--k-accent-pressed); color: var(--k-on-accent); }
+/* Un titre de rayon, pas une étiquette en mono capitales barrée d'un filet. */
+html[data-skin-2027="till"] #pos-epicerie .ep-cat-head {
+  font-family: var(--k-font); text-transform: none; letter-spacing: var(--k-track-heading);
+  font-size: var(--k-fs-heading); line-height: var(--k-lh-heading); font-weight: var(--k-fw-heading);
+  color: var(--k-ink-1); padding: 24px 0 12px;
+}
+html[data-skin-2027="till"] #pos-epicerie .ep-cat-head::after { display: none; }
+
+/* ═══════════════ LA GRILLE ═══════════════ */
+html[data-skin-2027="till"] #pos-epicerie .ep-grid-scroll { padding: 2px 24px 24px; }
+html[data-skin-2027="till"] #pos-epicerie .ep-grid { grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: var(--k-grid-gap); }
+/* Le pavé du restaurant n'a aucun contour : la carte se détache par sa couleur. */
+html[data-skin-2027="till"] #pos-epicerie .ep-card {
+  min-height: 140px; padding: var(--k-space-4) var(--k-space-3) var(--k-space-3);
+  border: 0; border-radius: var(--k-r-3); background-color: var(--k-surface-1);
+}
+html[data-skin-2027="till"] #pos-epicerie .ep-card:hover { transform: none; box-shadow: none; border: 0; }
+html[data-skin-2027="till"] #pos-epicerie .ep-card:active { background-color: var(--k-surface-2); }
+html[data-skin-2027="till"] #pos-epicerie :is(.ep-card-art, .ep-line-art, .ep-weigh-art) { background-color: var(--k-surface-2); border-radius: var(--k-r-2); }
+html[data-skin-2027="till"] #pos-epicerie .ep-art { color: var(--k-accent-ink); }
+html[data-skin-2027="till"] #pos-epicerie .ep-card-name { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-epicerie .ep-card-price { font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
+html[data-skin-2027="till"] #pos-epicerie .ep-card-price .per { color: var(--k-ink-3); }
+html[data-skin-2027="till"] #pos-epicerie .ep-card-flag { border: 0; background-color: var(--k-accent-tint); color: var(--k-accent-ink); font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong); }
+html[data-skin-2027="till"] #pos-epicerie .ep-card-flag.weigh { background-color: var(--k-warning-tint, var(--k-surface-2)); color: var(--k-warning); }
+html[data-skin-2027="till"] #pos-epicerie .ep-card-flag.unit { background-color: var(--k-surface-2); color: var(--k-ink-2); }
+html[data-skin-2027="till"] #pos-epicerie .ep-card-stock { background-color: var(--k-surface-2); color: var(--k-ink-2); font-size: var(--k-fs-footnote); }
+html[data-skin-2027="till"] #pos-epicerie .ep-card-stock.low { color: var(--k-warning); }
+html[data-skin-2027="till"] #pos-epicerie .ep-card-stock.out { color: var(--k-danger); }
+
+/* ═══════════════ LE TICKET ═══════════════ */
+html[data-skin-2027="till"] #pos-epicerie .ep-ticket { background-color: var(--k-surface-1); border-color: var(--k-line); }
+@media (min-width: 1180px) { html[data-skin-2027="till"] #pos-epicerie .ep-ticket { width: 400px; flex-basis: 400px; } }
+html[data-skin-2027="till"] #pos-epicerie .ep-tk-title { font-size: var(--k-fs-heading); font-weight: var(--k-fw-heading); color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-epicerie .ep-tk-num { color: var(--k-ink-3); font-size: var(--k-fs-footnote); }
+html[data-skin-2027="till"] #pos-epicerie .ep-tk-reset { min-height: 44px; padding: 0 12px; border-radius: var(--k-r-2); color: var(--k-ink-2); font-size: var(--k-fs-callout); }
+html[data-skin-2027="till"] #pos-epicerie .ep-tk-reset:hover { background-color: var(--k-surface-2); color: var(--k-danger); }
+html[data-skin-2027="till"] #pos-epicerie .ep-line { border: 0; border-radius: var(--k-r-2); background-color: var(--k-bg); padding: 10px 12px; }
+html[data-skin-2027="till"] #pos-epicerie .ep-line-name { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-epicerie .ep-line-sub { font-size: var(--k-fs-footnote); color: var(--k-ink-3); }
+html[data-skin-2027="till"] #pos-epicerie .ep-line-sub .u { color: var(--k-ink-2); }
+html[data-skin-2027="till"] #pos-epicerie .ep-line-sub .weigh { color: var(--k-warning); font-family: var(--k-font); }
+html[data-skin-2027="till"] #pos-epicerie .ep-line-price { font-size: var(--k-fs-callout); color: var(--k-ink-1); }
+/* Des touches de 36 px au lieu de 21 : un doigt, pas une pointe de stylo. */
+html[data-skin-2027="till"] #pos-epicerie .ep-line-qty { gap: 6px; }
+html[data-skin-2027="till"] #pos-epicerie .ep-line-qty button {
+  min-width: 36px; height: 36px; border: 0; border-radius: 999px;
+  background-color: var(--k-surface-2); color: var(--k-ink-1); font-size: 18px;
+}
+html[data-skin-2027="till"] #pos-epicerie .ep-line-qty button:hover { background-color: var(--k-surface-3); }
+html[data-skin-2027="till"] #pos-epicerie .ep-line-qty .wbtn { padding: 0 12px; font-family: var(--k-font); font-size: var(--k-fs-footnote); color: var(--k-accent-ink); }
+html[data-skin-2027="till"] #pos-epicerie .ep-line-qty b { font-size: var(--k-fs-callout); color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-epicerie .ep-tk-empty { color: var(--k-ink-3); }
+html[data-skin-2027="till"] #pos-epicerie .ep-tk-foot { background-color: var(--k-surface-1); border-top-color: var(--k-line); padding: 16px; gap: 12px; }
+html[data-skin-2027="till"] #pos-epicerie .ep-tk-tot { color: var(--k-ink-3); font-size: var(--k-fs-footnote); }
+html[data-skin-2027="till"] #pos-epicerie .ep-tk-total .lbl { color: var(--k-ink-2); font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout); }
+html[data-skin-2027="till"] #pos-epicerie .ep-tk-total .val { font-size: var(--k-fs-title); font-weight: var(--k-fw-title); letter-spacing: var(--k-track-title); color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-epicerie .ep-tk-actions { gap: 12px; }
+html[data-skin-2027="till"] #pos-epicerie .ep-pay {
+  min-height: 56px; border-radius: var(--k-r-2);
+  background-color: var(--k-accent); color: var(--k-on-accent); box-shadow: var(--k-shadow-1);
+  font-size: var(--k-fs-body); font-weight: var(--k-fw-body-strong);
+}
+html[data-skin-2027="till"] #pos-epicerie .ep-pay:hover { background-color: var(--k-accent-pressed); }
+html[data-skin-2027="till"] #pos-epicerie .ep-pay:disabled { opacity: 0.4; box-shadow: none; }
+html[data-skin-2027="till"] #pos-epicerie .ep-credit-btn {
+  min-height: 56px; border: 0; border-radius: var(--k-r-2);
+  background-color: var(--k-surface-2); color: var(--k-ink-1);
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong);
+}
+html[data-skin-2027="till"] #pos-epicerie .ep-credit-btn small { color: var(--k-ink-3); font-size: var(--k-fs-footnote); }
+html[data-skin-2027="till"] #pos-epicerie .ep-credit-btn:hover { background-color: var(--k-surface-3); }
+html[data-skin-2027="till"] #pos-epicerie .ep-credit-btn:disabled { opacity: 0.4; }
+
+/* ═══════════════ LES AUTRES VUES ET LES FEUILLES ═══════════════ */
+html[data-skin-2027="till"] #pos-epicerie .ep-head { padding: 24px 24px 0; }
+html[data-skin-2027="till"] #pos-epicerie .ep-head h1 { font-size: var(--k-fs-title); font-weight: var(--k-fw-title); letter-spacing: var(--k-track-title); color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-epicerie :is(.ep-head-sub, .ep-head-hint) { color: var(--k-ink-3); font-size: var(--k-fs-footnote); }
+html[data-skin-2027="till"] #pos-epicerie .ep-offline-note { background-color: var(--k-warning-tint, var(--k-surface-2)); color: var(--k-warning); font-size: var(--k-fs-footnote); }
+html[data-skin-2027="till"] #pos-epicerie .ep-btn {
+  min-height: 48px; border-radius: var(--k-r-2); border-color: var(--k-line);
+  background-color: var(--k-surface-2); color: var(--k-ink-1);
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong);
+}
+html[data-skin-2027="till"] #pos-epicerie .ep-btn.primary { background-color: var(--k-accent); border-color: var(--k-accent); color: var(--k-on-accent); box-shadow: var(--k-shadow-1); }
+html[data-skin-2027="till"] #pos-epicerie .ep-btn.primary:hover { background-color: var(--k-accent-pressed); }
+html[data-skin-2027="till"] #pos-epicerie .ep-in { min-height: 48px; box-sizing: border-box; border-radius: var(--k-r-2); border-color: var(--k-line); background-color: var(--k-surface-1); color: var(--k-ink-1); font-size: var(--k-fs-body); }
+html[data-skin-2027="till"] #pos-epicerie .ep-in:focus { border-color: var(--k-focus); }
+html[data-skin-2027="till"] #pos-epicerie .ep-seg { background-color: var(--k-surface-2); border-radius: 999px; }
+html[data-skin-2027="till"] #pos-epicerie .ep-seg-it { min-height: 44px; border-radius: 999px; color: var(--k-ink-2); font-size: var(--k-fs-callout); }
+html[data-skin-2027="till"] #pos-epicerie .ep-seg-it.on { color: var(--k-on-accent); }
+html[data-skin-2027="till"] #pos-epicerie .ep-seg:not([data-kw-lens]) .ep-seg-it.on { background-color: var(--k-accent); }
+html[data-skin-2027="till"] #pos-epicerie .ep-seg .kw-lens { border-radius: 999px; background-color: var(--k-accent); }
+html[data-skin-2027="till"] #pos-epicerie :is(.ep-ardoise, .ep-stk, .ep-jr-stat, .ep-jr-panel, .ep-reassort) { border-color: transparent; background-color: var(--k-surface-1); border-radius: var(--k-r-3); }
+html[data-skin-2027="till"] #pos-epicerie .ep-jr-stat-val { font-family: var(--k-font); font-variant-numeric: tabular-nums; color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-epicerie .modal { border-radius: var(--k-r-3); background-color: var(--k-surface-1); color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-epicerie .ep-weigh-preset { min-height: 48px; border-radius: var(--k-r-2); border-color: var(--k-line); background-color: var(--k-surface-1); color: var(--k-ink-2); }
+html[data-skin-2027="till"] #pos-epicerie .ep-weigh-preset.on { border-color: var(--k-accent); background-color: var(--k-accent-tint); color: var(--k-accent-ink); }
+html[data-skin-2027="till"] #pos-epicerie .ep-weigh-result { background-color: var(--k-surface-2); border-radius: var(--k-r-2); }
+
+/* Le focus visible du kit, sur tout ce qui se touche. */
+html[data-skin-2027="till"] #pos-epicerie :is(button, input, select, textarea):focus-visible { outline: var(--k-focus-w) solid var(--k-focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin-2027="till"] #pos-epicerie .ep-scan-field { transition: none; }
+}
+/* Les titres de section du stock : un titre du kit, pas des capitales en mono. */
+html[data-skin-2027="till"] #pos-epicerie .ep-stock-sec-head { font-family: var(--k-font); text-transform: none; letter-spacing: 0; font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); color: var(--k-ink-2); }
+html[data-skin-2027="till"] #pos-epicerie .ep-stock-sec-head::after { background: none; }

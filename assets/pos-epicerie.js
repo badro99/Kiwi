@@ -500,6 +500,7 @@
 
     renderAll();
     focusScan();
+    if (window.KiwiPosDispatch.epicerieKit2027) window.KiwiPosDispatch.epicerieKit2027(root);   // caisse 2027 : le rail du kit (pos-epicerie/kit-2027.js)
   }
 
   function onShow() {

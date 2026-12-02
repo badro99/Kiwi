@@ -737,7 +737,7 @@ for (const test of [
      du métier, chaque règle portée par le drapeau, aucune couleur en dur, et
      tout le blanc du rail livré repris — sans quoi on refait le blanc sur
      blanc du fond d'ouverture (propriétaire, 2026-10-27). */
-  'boutique-2027-test.mjs',
+  'boutique-2027-test.mjs', 'epicerie-2027-test.mjs',   // l'épicerie suit le même chemin (peinture + rail du kit, 2 déc. 2026)
   /* La caisse maison (art de table) porte la même peau, traduite au préfixe mz- (propriétaire, 2026-10-30). */
   'maison-2027-test.mjs',
   /* Les skins se rencontrent dans le navigateur : tableau de bord, caisse restaurant

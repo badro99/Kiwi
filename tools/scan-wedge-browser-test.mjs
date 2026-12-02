@@ -145,14 +145,14 @@ async function scan(page, code, gap) {
 {
   const { ctx, page, problems } = await openTill('epicerie', '#ep-scan-input');
   /* Les minuteries de la caisse qui redonnent le focus au champ ont le
-     temps de passer ; puis le focus va sur un bouton de navigation. */
+     temps de passer ; puis le focus va sur un bouton de la caisse (le rayon « Tous » : sous la caisse 2027 le rail livré est caché derrière le rail du kit, pos-epicerie-2027.css). */
   await sleep(800);
-  await page.focus('.ep-nav-it');
+  await page.focus('.ep-cat');
   const focused = await page.evaluate(() => document.activeElement && document.activeElement.className);
   const before = await page.$$eval('.ep-line .ep-line-name', (n) => n.map((x) => x.textContent.trim()));
   await scan(page, '6111035000128', 8);
   const after = await page.$$eval('.ep-line .ep-line-name', (n) => n.map((x) => x.textContent.trim()));
-  check(/ep-nav-it/.test(focused || ''), 'épicerie: the focus is on a navigation button, not the scan field');
+  check(/ep-cat/.test(focused || ''), 'épicerie: the focus is on a category button, not the scan field');
   check(after.length === before.length + 1 && after.some((x) => /Sidi Ali/.test(x)), 'épicerie: the field lost focus, the scan still lands (Sidi Ali 1,5 L)');
   check(problems.length === 0, 'no page error' + (problems.length ? ': ' + problems[0] : ''));
   await ctx.close();

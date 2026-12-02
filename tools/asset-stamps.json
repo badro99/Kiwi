@@ -2236,20 +2236,28 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "671",
-    "sha": "83efc94dda8d5f79"
+    "v": "672",
+    "sha": "a49489f62db1f6ef"
+  },
+  "assets/pos-epicerie-2027.css": {
+    "v": "1",
+    "sha": "38669a667ee005c2"
   },
   "assets/pos-epicerie.css": {
-    "v": "62",
+    "v": "63",
     "sha": "67cad756c9d69a68"
   },
   "assets/pos-epicerie.js": {
-    "v": "62",
-    "sha": "1d165eeb5310ebdc"
+    "v": "63",
+    "sha": "f4ec4933a9e4a43a"
   },
   "assets/pos-epicerie/carnet.js": {
     "v": "30",
     "sha": "f52d40812fe57c91"
+  },
+  "assets/pos-epicerie/kit-2027.js": {
+    "v": "1",
+    "sha": "676f4962d6f0bc75"
   },
   "assets/pos-fastfood.css": {
     "v": "17",
