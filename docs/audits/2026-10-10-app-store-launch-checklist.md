@@ -278,7 +278,11 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   the margins set the way the host sets them (no forced `env()`): drawer logo 82 pt, toast 70 pt
   on iPhone 17, every till, the dashboard, serveur, kitchen and sign-in clean on iPhone 17, Pro Max
   and iPad. Touched suites passed; no full gate. Same archive path as build 69; "Upload succeeded"
-  at 01:23 UTC. Goes to TestFlight.
+  at 01:23 UTC. Submitted for review at about 01:41 UTC the same night: version 1.0.7 created in
+  App Store Connect (1.0.6 was Ready for Distribution), build 70 attached, What's New replaced in
+  French, Arabic and English (iPhone and iPad margins, iPad camera as loyalty-card reader and
+  barcode scanner, phone layout of the « Autre activité » till), automatic release to all users,
+  status Waiting for Review.
 - **Build 68 uploaded, version 1.0.6** (`170a315df`, 1 Dec 2026, main after a phone till
   verification pass: returns to a credit note, exchanges, using a credit note, line and ticket
   discounts, a restaurant refund with « Autre », a dish cancelled after the kitchen, and a sale
