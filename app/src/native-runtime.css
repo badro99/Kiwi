@@ -631,6 +631,11 @@ html.kiwi-native .sidebar,html.kiwi-native .drawer-body{overscroll-behavior:cont
   html.kiwi-native body.kiwi-native-till:not(#kno) :is(.view-salle,.view-waitlist,#vrap-board,.menu-grid){padding-bottom:calc(var(--kiwi-native-tabs) + 92px)!important;scroll-padding-bottom:calc(var(--kiwi-native-tabs) + 92px)}
   html.kiwi-native body.kiwi-native-till:not(#kno).kiwi-native-cart-empty :is(.view-salle,.view-waitlist,#vrap-board,.menu-grid){padding-bottom:calc(var(--kiwi-native-tabs) + 20px)!important}
 }
+@media (max-width:767.98px){
+  /* The 2027 till's menu scrolls in .view-vrap, not .menu-grid, so the clearance above never reached it: the last row of dishes stayed under the capsule bar, and with a dish on the bill the row above it stayed under « Voir la note » too. */
+  html.kiwi-native[data-k-till] body.kiwi-native-till:not(#kno) .view-vrap{padding-bottom:calc(var(--k-tab-zone, 112px) - var(--kiwi-safe-bottom, 0px) + 12px)!important}
+  html.kiwi-native[data-k-till] body.kiwi-native-till:not(#kno):not(.ticket-open):has(#rp-active:not([hidden])) .view-vrap{padding-bottom:calc(var(--k-tab-zone, 112px) - var(--kiwi-safe-bottom, 0px) + 84px)!important}
+}
 @media(prefers-reduced-motion:reduce){
   html.kiwi-native body:not(#kno) :is(.kiwi-native-owner-keypad button,#pair,#pair .dot,#pair .pad button,.kiwi-lock-pin,.kiwi-pin-cell,.rightpanel,.kiwi-native-sheet-scrim){animation:none!important;transition:none!important}
 }
@@ -1160,8 +1165,10 @@ html.kiwi-sync-pill-on .kiwi-native-offline{display:none}
 /* iPad portrait and wide Split View panes (native-runtime sets kiwi-native-docked
    between 700 and 900 pt wide and 700 pt tall): the bill docks beside the menu
    as on the desktop till instead of hiding in the phone's bottom sheet. The
-   native capsule is centred over the menu column (trailingInset). */
-html.kiwi-native body.kiwi-native-till.kiwi-native-docked:not(.is-pos):not(#kno) .rightpanel{position:relative!important;inset:auto!important;width:min(320px,40vw)!important;flex:0 0 min(320px,40vw)!important;max-height:none!important;transform:none!important;clip-path:none!important;visibility:visible!important;pointer-events:auto!important;border-radius:0!important;box-shadow:none!important;border-inline-start:1px solid var(--line);z-index:auto;padding-bottom:var(--kiwi-safe-bottom,0px);transition:none}
+   native capsule is centred over the menu column (trailingInset). The kit's
+   82dvh sheet height (kit.css, up to 900 wide) stopped the docked column two
+   thirds down with black under it: docked, it runs the full height. */
+html.kiwi-native body.kiwi-native-till.kiwi-native-docked:not(.is-pos):not(#kno) .rightpanel{position:relative!important;inset:auto!important;height:auto!important;align-self:stretch!important;width:min(320px,40vw)!important;flex:0 0 min(320px,40vw)!important;max-height:none!important;transform:none!important;clip-path:none!important;visibility:visible!important;pointer-events:auto!important;border-radius:0!important;box-shadow:none!important;border-inline-start:1px solid var(--line);z-index:auto;padding-bottom:var(--kiwi-safe-bottom,0px);transition:none}
 html.kiwi-native body.kiwi-native-till.kiwi-native-docked:not(.is-pos):not(#kno) :is(.rp-peek,.kiwi-native-sheet-grabber,.kiwi-native-sheet-scrim,.kiwi-native-cart-more){display:none!important}
 html.kiwi-native body.kiwi-native-till.kiwi-native-docked:not(.is-pos):not(#kno) .rp-active{overflow-y:auto;overscroll-behavior:contain}
 /* The docked bill is 320 px wide: « Encaisser 1 250 MAD » on one row wrapped

@@ -177,7 +177,27 @@
       } catch (_) {}
     }
     if (typeof dynamicType.addListener === 'function') {
-      try { dynamicType.addListener('dynamicTypeChange', function (result) { if (result) applyScale(result.scale, result); }); } catch (_) {}
+      /* iOS reports the text size as "unspecified" while the keyboard is up
+         (read as 100 %): the page shrank under a cashier typing, then grew
+         back. Same guard as the setup screens (native-shell.js). */
+      var recheck = false;
+      var typing = function () { var a = document.activeElement; return !!(a && a.matches && a.matches('input,textarea,select,[contenteditable="true"]')); };
+      var real = function (r) { return !!r && typeof r.scale === 'number' && !/unspecified/i.test(String(r.category || '')); };
+      try {
+        dynamicType.addListener('dynamicTypeChange', function (result) {
+          if (!real(result)) return;
+          if (typing()) { recheck = true; return; }
+          applyScale(result.scale, result);
+        });
+      } catch (_) {}
+      document.addEventListener('focusout', function () {
+        if (!recheck) return;
+        setTimeout(function () {
+          if (typing() || !recheck || typeof dynamicType.getDynamicTypeScale !== 'function') return;
+          recheck = false;
+          try { dynamicType.getDynamicTypeScale().then(function (r) { if (real(r)) applyScale(r.scale, r); }).catch(function () {}); } catch (_) {}
+        }, 400);
+      }, true);
     }
   }
 

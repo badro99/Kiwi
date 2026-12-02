@@ -77,7 +77,10 @@
      libre » each took a row, and the first dish started at y 275). The
      Tout chip already gives the article count, so the counts line goes. */
   html[data-k-till] .main-head[data-mode-section="vrap"] .vrap-meta { display: none; }
-  html[data-k-till] #vrap-builder:not([hidden]) { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 8px; }
+  /* flex: 1 0 auto, not the old till's 1 1 0: the view scrolls here, and a
+     builder held to the view's height let the menu overflow it, so the view's
+     bottom clearance landed mid-menu and the last dishes stayed under the bar. */
+  html[data-k-till] #vrap-builder:not([hidden]) { flex: 1 0 auto; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 8px; }
   html[data-k-till] #vrap-builder > * { flex: 1 1 100%; min-width: 0; }
   html[data-k-till] #vrap-builder > :is(.vrap-back-btn, .mlibre-bar) { flex: 0 0 auto; margin: 0; }
   html[data-k-till] #vrap-builder > #cat-pills { flex: 1 1 0; min-width: 0; margin-block: 0; }

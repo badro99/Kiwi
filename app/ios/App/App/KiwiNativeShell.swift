@@ -674,6 +674,11 @@ private struct KiwiNativeSetupRoot: View {
     /// The row just tapped while the next screen loads (1 to 2 s on a till):
     /// it shows progress instead of looking dead, and no second row can fire.
     @State private var pendingChoice: String?
+    /// The height the setup screen has with no keyboard up. The compact layout
+    /// is chosen from it: measured live, the keyboard pushed every phone under
+    /// 720 pt and the title, text and spacing shrank while typing, then grew
+    /// back when the field closed (owner's recording, 2 Dec 2026).
+    @State private var restingHeight: CGFloat = 0
 
     var body: some View {
         ZStack {
@@ -719,7 +724,7 @@ private struct KiwiNativeSetupRoot: View {
         GeometryReader { geometry in
             // Compact empty-field setup on short phones; accessibility text and
             // the keyboard retain the scrollable layout, never clipped controls.
-            let compact = geometry.size.height < 720 && !dynamicTypeSize.isAccessibilitySize
+            let compact = (restingHeight > 0 ? restingHeight : geometry.size.height) < 720 && !dynamicTypeSize.isAccessibilitySize
             // iPad: the form and its button stay together in the middle of the
             // screen instead of the button waiting half a screen below.
             let regular = sizeClass == .regular && !dynamicTypeSize.isAccessibilitySize
@@ -759,6 +764,9 @@ private struct KiwiNativeSetupRoot: View {
                 .frame(minHeight: geometry.size.height, alignment: regular ? .center : .top)
             }
             .scrollDismissesKeyboardIfAvailable()
+            // Room above the keyboard's floating « Done » bar: scrolled to the
+            // bottom, « Test and save » sat under it.
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: focusedField == nil ? 0 : 60) }
             .id(model.context.kind)
             .onChange(of: focusedField) { field in
                 // Keep the primary action above the keyboard while typing.
@@ -769,6 +777,21 @@ private struct KiwiNativeSetupRoot: View {
             }
             }
         }
+        .overlay(alignment: .top) {
+            // What scrolls stays out from under the clock and the island: the
+            // ground covers the status bar, then fades over a few points.
+            VStack(spacing: 0) {
+                Color.clear.frame(height: 0).background(kiwiLaunchGround.ignoresSafeArea(edges: .top))
+                LinearGradient(colors: [kiwiLaunchGround, kiwiLaunchGround.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 16)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        .background(GeometryReader { box in
+            Color.clear
+                .onAppear { if focusedField == nil { restingHeight = box.size.height } }
+                .onChange(of: box.size.height) { h in if focusedField == nil { restingHeight = h } }
+        })
         .onAppear {
             // The mark is already on screen from the launch; the rest arrives.
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .timingCurve(0.22, 0.9, 0.24, 1, duration: 0.42)) { contentShown = true }

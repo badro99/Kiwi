@@ -401,3 +401,43 @@
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', watchTables); else watchTables();
 })();
+
+/* The printer sheet (assets/printer/pairing-ui.js, #kpr-ov) under the
+   keyboard (owner's screenshot, 2026-12-02). Its openSetup is held
+   byte-identical by tools/printer-split-test.mjs, so the help lives here,
+   delegated from the document:
+   - a field taken on a phone sat right on the keyboard with its section's
+     « Enregistrer » hidden under it: the sheet scrolls until the field and
+     the section's last button both clear it, never pushing the field under
+     the sticky header;
+   - an iPhone set to French offers a decimal pad with a comma only, so an
+     IP address came out as « 192,168,1,50 »: the comma becomes a dot. */
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || !window.document) return;
+  var doc = window.document;
+  var IP = { 'kpr-ip': 1, 'kpr-prof-ip': 1 };
+  doc.addEventListener('focusin', function (e) {
+    var f = e.target, card = f && f.closest ? f.closest('#kpr-card') : null;
+    if (!card || !f.matches('input,select,textarea')) return;
+    setTimeout(function () {
+      if (doc.activeElement !== f) return;
+      var sec = f.closest('.kpr-bt,.kpr-profile-card,details') || f;
+      var acts = sec.querySelectorAll('.kpr-btn');
+      var last = acts.length ? acts[acts.length - 1] : f;
+      var box = card.getBoundingClientRect(), head = card.querySelector('.kpr-head');
+      var top = head ? head.getBoundingClientRect().bottom : box.top;
+      var vv = window.visualViewport, bottom = Math.min(box.bottom, vv ? vv.offsetTop + vv.height : box.bottom);
+      var need = last.getBoundingClientRect().bottom + 16 - bottom;
+      var room = f.getBoundingClientRect().top - top - 12;
+      if (need > 0 && room > 0) card.scrollTop += Math.min(need, room);
+    }, 320);
+  });
+  doc.addEventListener('input', function (e) {
+    var f = e.target;
+    if (!f || !IP[f.id] || f.value.indexOf(',') < 0) return;
+    var at = f.selectionStart;
+    f.value = f.value.replace(/,/g, '.');
+    try { f.setSelectionRange(at, at); } catch (_) {}
+  });
+})();

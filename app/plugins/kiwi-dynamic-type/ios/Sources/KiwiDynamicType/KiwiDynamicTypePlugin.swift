@@ -30,6 +30,9 @@ public class KiwiDynamicTypePlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             let category = UIApplication.shared.preferredContentSizeCategory
+            /* The keyboard reports .unspecified while it is up: passing that on
+               as 1.0 shrank every page on a phone set to larger text. */
+            if category == .unspecified { return }
             let scale = Self.scaleForCategory(category)
             self.notifyListeners("dynamicTypeChange", data: [
                 "scale": scale,
@@ -42,7 +45,8 @@ public class KiwiDynamicTypePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func getDynamicTypeScale(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             #if canImport(UIKit)
-            let category = UIApplication.shared.preferredContentSizeCategory
+            var category = UIApplication.shared.preferredContentSizeCategory
+            if category == .unspecified { category = UIScreen.main.traitCollection.preferredContentSizeCategory }
             let scale = Self.scaleForCategory(category)
             call.resolve([
                 "scale": scale,
