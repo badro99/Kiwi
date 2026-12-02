@@ -3,11 +3,11 @@
    * vente de 12,50 MAD s'annonçait « 13 MAD », en français pour tout le monde. */
   var SALE_COPY = {
     fr: { sale: 'Vente encaissée', refund: 'Remboursement enregistré', live: 'en direct', other: 'Vente',
-      methods: { cash: 'Espèces', card: 'Carte', tap: 'Kiwi Tap', qr: 'QR', wallet: 'Kiwi Wallet', split: 'Partagée', credit: 'Crédit client', delivery: 'Livraison · à recevoir' } },
+      methods: { cash: 'Espèces', card: 'Carte', acompte: 'Acompte réservation', tap: 'Kiwi Tap', qr: 'QR', wallet: 'Kiwi Wallet', split: 'Partagée', credit: 'Crédit client', delivery: 'Livraison · à recevoir' } },
     en: { sale: 'Sale received', refund: 'Refund recorded', live: 'live', other: 'Sale',
-      methods: { cash: 'Cash', card: 'Card', tap: 'Kiwi Tap', qr: 'QR', wallet: 'Kiwi Wallet', split: 'Split', credit: 'Customer credit', delivery: 'Delivery · to collect' } },
+      methods: { cash: 'Cash', card: 'Card', acompte: 'Booking deposit', tap: 'Kiwi Tap', qr: 'QR', wallet: 'Kiwi Wallet', split: 'Split', credit: 'Customer credit', delivery: 'Delivery · to collect' } },
     ar: { sale: 'تم تحصيل بيع', refund: 'تم تسجيل استرداد', live: 'مباشر', other: 'بيع',
-      methods: { cash: 'نقدا', card: 'بطاقة', tap: 'Kiwi Tap', qr: 'QR', wallet: 'Kiwi Wallet', split: 'دفع مقسم', credit: 'رصيد الزبون', delivery: 'توصيل · للتحصيل' } }
+      methods: { cash: 'نقدا', card: 'بطاقة', acompte: 'عربون الحجز', tap: 'Kiwi Tap', qr: 'QR', wallet: 'Kiwi Wallet', split: 'دفع مقسم', credit: 'رصيد الزبون', delivery: 'توصيل · للتحصيل' } }
   };
   function fmtMAD(n) {
     try { if (window.KiwiNumber && window.KiwiNumber.amount) return window.KiwiNumber.amount(n); } catch (_) { console.warn("[live-link] fmtMAD failed"); }

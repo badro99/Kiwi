@@ -682,7 +682,7 @@
             <div class="split-part-num"><i data-lucide="check"></i></div>
             <div class="split-part-info">
               <div class="split-part-amount">${fmtMADcents(p.amount)}</div>
-              <div class="split-part-paid-label">Réglé · ${p.payMethod === 'carte' ? 'Carte' : 'Espèces'}</div>
+              <div class="split-part-paid-label">Réglé · ${p.payMethod === 'carte' ? 'Carte' : p.payMethod === 'acompte' ? 'Acompte' : 'Espèces'}</div>
             </div>
             <div class="split-part-btns">
               <button class="split-part-btn reprint" data-reprint-part="${idx}" aria-label="Réimprimer le ticket">
@@ -739,7 +739,7 @@
       const splitInfo = { index: partIdx, count: splitState.flow.parts.length, flowId: splitState.flow.id };
       /* 'wallet' : une part payée par Autre dans le volet du kit (étape 4) ; la
          fenêtre livrée ne passe que 'carte' et 'cash'. */
-      const entry = recordSale(base, method === 'carte' ? 'card' : method === 'wallet' ? 'wallet' : 'cash',
+      const entry = recordSale(base, method === 'carte' ? 'card' : method === 'wallet' ? 'wallet' : method === 'acompte' ? 'acompte' : 'cash',
         (splitState.sourceLabel || 'Table') + ' · part ' + (partIdx + 1), tip, p.lines,
         splitState.tableId || '', null, splitInfo);
       if (!entry) {

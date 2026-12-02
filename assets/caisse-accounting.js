@@ -86,7 +86,7 @@
                    a 20 MAD refund display 2 transactions and a 40 MAD average basket. */
                 if ((e.amount > 0 || e.kind === 'complimentary') && e.kind !== 'refund') txns++;
                 revenueC += minor(e.amount);
-                if (e.method === 'cash') cashC += minor(e.amount); else if (e.method !== 'platform') cardC += minor(e.amount);   // une plateforme a encaissé : ni espèces ni carte
+                if (e.method === 'cash') cashC += minor(e.amount); else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
                 const tip = e.tip || 0;
                 tipsC += minor(tip);
                 if (e.method === 'cash') cashTipsC += minor(tip);
@@ -2576,7 +2576,7 @@
         `<div class="rp-kpi${lead ? ' is-lead' : ''}"><div class="rp-kpi-l">${rpEsc(l)}</div>`
         + `<div class="rp-kpi-v">${rpEsc(v)}${sub ? `<small>${rpEsc(sub)}</small>` : ''}</div></div>`;
       const row = (l, v) => `<div class="rp-r"><span class="rp-r-l">${rpEsc(l)}</span><span class="rp-r-v">${rpEsc(v)}</span></div>`;
-      const M = { cash: 'Espèces', card: 'Carte', wallet: 'Virement', tap: 'Kiwi Tap', qr: 'QR', link: 'Lien', platform: 'Plateforme' };
+      const M = { cash: 'Espèces', card: 'Carte', wallet: 'Virement', tap: 'Kiwi Tap', qr: 'QR', link: 'Lien', platform: 'Plateforme', acompte: 'Acompte' };
 
       /* `gross` est le brut AVANT remboursements, `methods` les porte déjà en
          négatif : afficher l'un au-dessus des autres faisait dire à l'écran
@@ -2707,7 +2707,7 @@
         const isComplimentary = e.kind === 'complimentary' || e.settlementKind === 'complimentary' || e.method === 'complimentary';
         const icCls  = isRefund ? 'refund' : (isComplimentary ? 'complimentary' : e.method);
         const icon   = isRefund ? 'corner-up-left' : (isComplimentary ? 'gift' : (e.method === 'cash' ? 'banknote' : 'credit-card'));
-        const mLabel = isComplimentary ? 'Offerte' : (e.method === 'platform' && typeof dlvLabel === 'function') ? dlvLabel(e) : ({ cash: 'Espèces', card: 'Carte', wallet: 'Virement', tap: 'Kiwi Tap', qr: 'QR' }[e.method] || 'Autre');
+        const mLabel = isComplimentary ? 'Offerte' : (e.method === 'platform' && typeof dlvLabel === 'function') ? dlvLabel(e) : ({ cash: 'Espèces', card: 'Carte', wallet: 'Virement', tap: 'Kiwi Tap', qr: 'QR', acompte: 'Acompte' }[e.method] || 'Autre');
         const fresh  = e.id === lastSaleId ? ' jr-entry--fresh' : '';
         const amtTxt = isRefund
           ? '− ' + fmtMAD(Math.abs(e.amount))
@@ -2875,7 +2875,7 @@
                    a 20 MAD refund display 2 transactions and a 40 MAD average basket. */
                 if ((e.amount > 0 || e.kind === 'complimentary') && e.kind !== 'refund') txns++;
                 revenueC += minor(e.amount);
-                if (e.method === 'cash') cashC += minor(e.amount); else if (e.method !== 'platform') cardC += minor(e.amount);   // une plateforme a encaissé : ni espèces ni carte
+                if (e.method === 'cash') cashC += minor(e.amount); else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
                 const tip = e.tip || 0;
                 tipsC += minor(tip);
                 if (e.method === 'cash') cashTipsC += minor(tip);

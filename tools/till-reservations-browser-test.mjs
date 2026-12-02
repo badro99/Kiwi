@@ -70,6 +70,19 @@ const TILL = `<script>
   function markSeatTables() { window.__marked = true; }
   function seatPartyAt(id) { const e = wlSeating; tables[id].status = 'a-commander'; tables[id].covers = e.size; wlSeating = null;
     document.dispatchEvent(new CustomEvent('kiwi-party-seated', { detail: { party: e, table: id } })); }
+  /* Le règlement (caisse/payment.js, split-tender.js) : enregistre ce qu'on lui demande (tools/booking-deposit-till-test.mjs tient le calcul). */
+  let splitPayCallback = null, cashAmountOverride = null; const splitState = { flow: null };
+  window.__tenders = [];
+  function currentTotal() { return selectedId === '4' ? 650 : 0; }
+  function tillKitSplitStarted() { return false; }
+  function resetPayTip() {}
+  function lastSaleEntry() { return { id: 'sale-x' }; }
+  function openSplitModal() { splitState.total = 650; }
+  function launchSplitFlow() { const d = Math.round(+splitState.amountParts[0] * 100) / 100; splitState.flow = { parts: [{ base: d, amount: d }, { base: 650 - d, amount: 650 - d }], paidCount: 0 }; }
+  function markSplitPartPaid(i, m) { const p = splitState.flow.parts[i]; p.paid = true; p.payMethod = m; p.saleId = 'sale-p' + i; return { id: p.saleId }; }
+  async function finalizeTender(m) { window.__tenders.push([m, cashAmountOverride]); if (splitPayCallback) { const cb = splitPayCallback; splitPayCallback = null; cb(); return 'split'; } return 'whole'; }
+  function saveSplitFlow() {}
+  function tillKitLockedSplit() { window.__lockedRest = splitState.flow.parts[1].base; return true; }
   window.__till = { tables: () => tables, seating: () => wlSeating, mode: () => mode, select(id) { selectedId = id; document.getElementById('rp-items').innerHTML = '<div>bill ' + id + '</div>'; } };
 </script>`;
 const page = (lang, till = false) => `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -239,6 +252,22 @@ await S.run('« Arrivé » seats the party at its free booked table with the boo
   /* La table se libère (addition réglée) : la réservation la quitte. */
   await p.evaluate(() => { window.__till.tables()['4'].status = 'khawya'; const n = Date.now() + 60e3; Date.now = () => n; window.__till.select('4'); window.KiwiTillReservations.render(); });
   assert.equal(await p.$$eval('#rp-resa', (e) => e.length), 0, 'a freed table no longer recalls the booking');
+  assert.deepEqual(errors, []);
+});
+
+await S.run('the bill offers « Déduire l’acompte » once: a real tap pays the deposit as a share, the rest stays to take', async (t) => {
+  const { p, errors } = await open(t, 'fr-till');
+  await p.click('#resa-list [data-resa-id="benali"] [data-resa-status="checked_in"]');
+  await p.waitForFunction(() => window.__till.tables()['4'].status === 'a-commander');
+  await p.evaluate(() => window.__till.select('4'));
+  await p.waitForSelector('#rp-resa [data-resa-apply]');
+  assert.match(await p.$eval('#rp-resa [data-resa-apply]', (e) => e.textContent), /^Déduire l’acompte · 200 MAD$/);
+  await p.click('#rp-resa [data-resa-apply]');
+  await p.waitForFunction(() => !document.querySelector('#rp-resa [data-resa-apply]'));
+  assert.deepEqual(await p.evaluate(() => window.__tenders), [['acompte', 200]], 'one tender, « acompte », for exactly the deposit');
+  assert.equal(await p.evaluate(() => window.__lockedRest), 450, 'the 450 MAD rest becomes the next share');
+  assert.match(await p.$eval('#rp-resa', (e) => e.innerText), /Acompte déduit · 200 MAD/);
+  assert.match((await p.evaluate(() => window.__toasts.at(-1)))[0], /^Acompte de 200 MAD déduit · reste à encaisser 450 MAD$/);
   assert.deepEqual(errors, []);
 });
 

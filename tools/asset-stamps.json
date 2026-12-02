@@ -236,8 +236,8 @@
     "sha": "468f83916655c7d7"
   },
   "assets/caisse-accounting.js": {
-    "v": "66",
-    "sha": "312953f29bdc188c"
+    "v": "67",
+    "sha": "d39efdedcffb6a70"
   },
   "assets/caisse-app.js": {
     "v": "67",
@@ -336,8 +336,8 @@
     "sha": "8e782868d9122861"
   },
   "assets/caisse-reservations.js": {
-    "v": "3",
-    "sha": "b885711032f3d114"
+    "v": "4",
+    "sha": "66ab826d26a26fc2"
   },
   "assets/caisse-screens.css": {
     "v": "7",
@@ -436,8 +436,8 @@
     "sha": "fad23dd15f196021"
   },
   "assets/caisse/split-tender.js": {
-    "v": "13",
-    "sha": "4df4a3efed4559c2"
+    "v": "14",
+    "sha": "da402916d6c39c93"
   },
   "assets/caisse/table-settlement.js": {
     "v": "3",
@@ -660,8 +660,8 @@
     "sha": "c280918a4865ae88"
   },
   "assets/day-report-dash.js": {
-    "v": "62",
-    "sha": "9527ec22e497bacb"
+    "v": "63",
+    "sha": "da2270bdf2c0e90d"
   },
   "assets/day-report-export.js": {
     "v": "33",
@@ -676,8 +676,8 @@
     "sha": "c249baa4e29df239"
   },
   "assets/day-report.js": {
-    "v": "64",
-    "sha": "335c5f3df50786af"
+    "v": "65",
+    "sha": "daed3d79aba8dcf8"
   },
   "assets/delivery-collect.js": {
     "v": "4",
@@ -1484,8 +1484,8 @@
     "sha": "d9869db7d4b5ea62"
   },
   "assets/live-link.js": {
-    "v": "144",
-    "sha": "8a40f94520e0f8e6"
+    "v": "145",
+    "sha": "81b88238418e2c3b"
   },
   "assets/live-link/queue-store.js": {
     "v": "34",
@@ -1884,8 +1884,8 @@
     "sha": "a1b10932687c7e98"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "494",
-    "sha": "b3a5b60251d26768"
+    "v": "495",
+    "sha": "3f4618248a134035"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
