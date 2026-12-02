@@ -61,6 +61,24 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
       .split(/\s*[+,/]\s*/).map((part) => part.trim()).filter(Boolean);
     return parts.length > 0 && parts.every((part) => NO_MONEY.has(part));
   }
+  /* The sale this purchase names, already out of the books (void_ts)? A
+   * cancelled order never earns (owner, 2 Dec 2026). The void may reach the
+   * server before the purchase does (an offline till, a slow sync, a void from
+   * the console): it found nothing to take back, so the purchase must not give. */
+  async function saleVoided(env, merchant, clientId, ref, saleRef) {
+    const prefix = 'purchase:' + clientId + ':';
+    const keys = [];
+    if (ref.startsWith(prefix) && ref.length > prefix.length) keys.push(ref.slice(prefix.length));
+    if (saleRef) keys.push(saleRef);
+    for (const key of keys) {
+      let row = null;
+      try { row = await env.DB.prepare('SELECT void_ts FROM sales WHERE merchant = ? AND id = ? LIMIT 1').bind(merchant, key).first(); }
+      catch (_) { return false; }
+      if (row) return Number(row.void_ts) > 0;
+    }
+    return false;
+  }
+
   async function receivedOrDeclared(env, merchant, clientId, ref, saleRef, method) {
     const received = await receivedCentsFor(env, merchant, clientId, ref, saleRef).catch(() => null);
     if (received != null) return { cents: received, ledger: true };
@@ -122,7 +140,8 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
      * annoncer une récompense que personne n'avait promise. Le passage et la
      * dépense comptent toujours ; les points et tampons, seulement si le
      * commerçant a choisi un programme (un défaut déduit, `auto`, n'en est pas un). */
-    const on = loyaltyOn(cfg);
+    const voided = await saleVoided(env, merchant, clientId, ref, saleRef);
+    const on = loyaltyOn(cfg) && !voided;
     const key = purchaseKey({ ref, sale_ref: saleRef });
     let duplicate = await env.DB.prepare(
       `SELECT ref FROM client_purchase_events WHERE merchant = ? AND client_id = ? AND (${purchaseKeySql}) = ? AND visits > 0 LIMIT 1`
@@ -137,8 +156,9 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
       }
     }
     const points = !duplicate && on && cfg.model === 'amount' ? pointsFor(amountCents / 100, cfg) : 0;
-    const stamps = duplicate ? 0 : stampsFor(cfg, purchase.items);
-    const visits = duplicate ? 0 : 1, spend = duplicate ? 0 : amount;
+    const stamps = duplicate || voided ? 0 : stampsFor(cfg, purchase.items);
+    /* a voided sale is recorded (so its replay stays a replay) but counts nothing */
+    const visits = duplicate || voided ? 0 : 1, spend = duplicate || voided ? 0 : amount;
     const now = Date.now();
     if (!env.DB || typeof env.DB.batch !== 'function') return json({ error: 'atomic-write-required' }, 503);
     const cursor = clientCursorSql();
@@ -191,7 +211,10 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
       name: str(item && item.name, 120), qty: Math.max(0, Math.min(100000, Math.round((Number(item && item.qty) || 0) * 1000) / 1000)), total: money(item && item.total, 1e9),
       ...(item && (item.id || item.itemId || item.pid) ? { id: str(item.id || item.itemId || item.pid, 80) } : {}),
     })));
-    if (!clientId || !ref.startsWith('refund:') || !saleRef || !(amount > 0)) return json({ error: 'refund-fields-required' }, 400);
+    /* A void may take back a stamp from a sale that brought in no money: only
+       a void (refund:void:) may carry a zero amount. */
+    const isVoid = ref.startsWith('refund:void:');
+    if (!clientId || !ref.startsWith('refund:') || !saleRef || !(amount > 0 || (isVoid && amount === 0))) return json({ error: 'refund-fields-required' }, 400);
 
     const previous = await env.DB.prepare(
       'SELECT client_id, amount, points, stamps FROM client_purchase_events WHERE merchant = ? AND ref = ?'
@@ -220,7 +243,13 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
     // A fully returned ticket reverses its historical earning, even after a
     // catalogue rename. Partial returns still qualify their individual lines.
     const fullReturn = Number(sale?.paid) > 0 && Math.round(amount * 100) >= Math.round(Number(sale.paid) * 100) - Math.round(Number(sale.refunded || 0) * 100);
-    const { take, pointsTake, stampsTake } = refundFor(sale, amount, cfg, fullReturn ? [] : refund.items, client);
+    let { take, pointsTake, stampsTake } = refundFor(sale, amount, cfg, fullReturn ? [] : refund.items, client);
+    if (isVoid && !(Number(sale && sale.paid) > 0)) {
+      /* nothing was paid, so refundFor has no ticket to measure: the void takes
+         back every stamp this sale still holds, never more than the card has */
+      const left = Math.max(0, Number(sale && sale.stamped || 0) - Number(sale && sale.unstamped || 0));
+      stampsTake = Math.min(left, Math.max(0, Number(client.stamps) || 0));
+    }
     const now = Date.now();
     if (!env.DB || typeof env.DB.batch !== 'function') return json({ error: 'atomic-write-required' }, 503);
     const cursor = clientCursorSql();
@@ -282,7 +311,7 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
     // share its number, and voiding one part must not take back the others.
     // Exact matches only: no LIKE pattern built from an id.
     const own = await env.DB.prepare(
-      `SELECT client_id, sale_ref, COALESCE(SUM(amount), 0) AS paid FROM client_purchase_events
+      `SELECT client_id, sale_ref, COALESCE(SUM(amount), 0) AS paid, COALESCE(SUM(stamps), 0) AS stamped FROM client_purchase_events
       WHERE merchant = ? AND visits > 0 AND substr(ref, 1, 7) <> 'refund:' AND sale_ref <> ''
         AND (ref = ? OR (substr(ref, 1, 9) = 'purchase:' AND substr(ref, -length(?)) = ?))
       GROUP BY client_id, sale_ref`
@@ -296,7 +325,7 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
       if (Number(holders && holders.n || 0) > 1) return [];
     }
     const rows = await env.DB.prepare(
-      `SELECT client_id, sale_ref, COALESCE(SUM(amount), 0) AS paid FROM client_purchase_events
+      `SELECT client_id, sale_ref, COALESCE(SUM(amount), 0) AS paid, COALESCE(SUM(stamps), 0) AS stamped FROM client_purchase_events
       WHERE merchant = ? AND visits > 0 AND substr(ref, 1, 7) <> 'refund:' AND (sale_ref = ? OR (? <> '' AND sale_ref = ?))
       GROUP BY client_id, sale_ref`
     ).bind(merchant, id, ref, ref).all();
@@ -308,7 +337,9 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
     let taken = 0;
     try {
       for (const group of await saleLoyaltyGroups(env, merchant, sale)) {
-        if (!(Number(group.paid) > 0)) continue;
+        /* money back, or a visit stamp earned on a sale that brought in none
+           (offered, on account): a cancelled order keeps neither */
+        if (!(Number(group.paid) > 0) && !(Number(group.stamped) > 0)) continue;
         const tail = await voidTail(group.client_id, sale.id);
         const n = await voidRound(env, merchant, group.client_id, tail);
         const res = await applyRefund(env, merchant, {
