@@ -67,6 +67,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
   let optionIndex = new Map();
   let menuRev = null;
   let promos = [];
+  let deals = [];
   if (menuRow && menuRow.data) {
     try {
       const parsed = JSON.parse(menuRow.data);
@@ -156,6 +157,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
         /* Re-sanitised on read: a row written before promotions existed has
          * none, and a promotion naming a deleted category simply drops out. */
         try { promos = MenuPromos().forCodes(MenuPromos().sanitize(parsed && parsed.promos, parsed)); } catch (_) { promos = []; } /* a promo with a code waits for its code */
+        try { deals = MenuPromos().forCodes(MenuPromos().sanitizeDeals(parsed && parsed.deals, parsed)); } catch (_) { deals = []; }
       } else {
         /* La forme BOUTIQUE. `priceMAD` au lieu de `price`, et la disponibilité
          * vient du stock : un article dont toutes les déclinaisons sont à zéro
@@ -191,7 +193,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
     } catch (_) { index = null; }
   }
 
-  const lines = [];
+  let lines = [];
   const unknown = [];
   const unavailable = [];
   const formulaOnly = [];
@@ -397,6 +399,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
     }
     const line = { id, name: ref.name, qty, unitPrice, options, note, visuals: canonicalVisuals,
                    station: ref.station || '' };
+    if (deals.length) Object.defineProperty(line, 'catId', { value: ref.catId || '', enumerable: false, configurable: true });
     if (promo) line.promo = promo;
     if (l && l.uid) line.uid = String(l.uid).slice(0, 60);
     if (kind) line.kind = kind;
@@ -414,6 +417,23 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
     }
     lines.push(line);
     totalCents += Math.round(unitPrice * 100) * qty;
+  }
+  /* « X achetés, Y offerts », on the whole order at the server's clock. The
+   * device's own deal lines never get here (a line's promo is only ever the
+   * server's), so the order is priced from scratch: a free unit leaves as its
+   * own stamped line, with its own uid. */
+  if (deals.length && lines.length) {
+    const { lines: dealt, saved } = MenuPromos().applyDeals(
+      lines.map((l) => Object.assign({}, l, { itemId: l.id, catId: l.catId })), deals, now, 'fr');
+    if (saved > 0) {
+      lines = dealt.map((l) => {
+        const out = Object.assign({}, l);
+        if (out.promo && out.promo.deal && out.uid) out.uid = (out.uid + '~' + out.promo.id).slice(0, 60);
+        delete out.itemId; delete out.catId; delete out.dealOf;
+        return out;
+      });
+      totalCents = lines.reduce((sum, l) => sum + Math.round(l.unitPrice * 100) * l.qty, 0);
+    }
   }
   const total = totalCents / 100;
 

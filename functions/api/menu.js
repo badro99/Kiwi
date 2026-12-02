@@ -171,7 +171,12 @@ export function availUntilOf(it, now) {
  * reader's tool and keeps cutting for old rows already stored. */
 export function promoOverflow(raw) {
   const report = MenuPromos().audit(raw && raw.promos);
-  return report.ok ? null : { error: 'promos-too-large', omitted: report.omitted };
+  if (!report.ok) return { error: 'promos-too-large', omitted: report.omitted };
+  const deals = Array.isArray(raw && raw.deals) ? raw.deals : [];
+  if (deals.length > MenuPromos().MAX_DEALS) {
+    return { error: 'promos-too-large', omitted: deals.slice(MenuPromos().MAX_DEALS).map((d) => ({ id: str(d && d.id, 40), name: str(d && d.name, 60), reason: 'deal-limit', limit: MenuPromos().MAX_DEALS })) };
+  }
+  return null;
 }
 
 export function sanitizeMenu(raw, now = Date.now()) {
@@ -266,6 +271,7 @@ export function sanitizeMenu(raw, now = Date.now()) {
     const rawItem = rawItemsById.get(item.id);
     const formula = sanitizeFormula(rawItem && rawItem.formula, formulaItemIds);
     if (formula) item.formula = formula;
+    if (formula) withCombo(item, rawItem);
   });
   out.formulaTemplates = (Array.isArray(raw.formulaTemplates) ? raw.formulaTemplates.slice(0, 40) : []).map((t) => {
     const formula = sanitizeFormula(t && t.formula, formulaItemIds);
@@ -278,17 +284,40 @@ export function sanitizeMenu(raw, now = Date.now()) {
    * réécrit la carte entière et les aurait sinon effacées. */
   const promos = MenuPromos().sanitize(raw.promos, out);
   if (promos.length) out.promos = promos;
+  /* « X achetés, Y offerts » : une liste à part, que sanitize() ne voit jamais
+   * (il ramènerait tout genre inconnu à un pourcentage). Même règle additive. */
+  const deals = MenuPromos().sanitizeDeals(raw.deals, out);
+  if (deals.length) out.deals = deals;
   return out;
+}
+
+/* A combo is a formula picked on purpose: its badge and its window ride on the
+ * item. Typed or dropped, never coerced: combo must be exactly true. */
+const COMBO_HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
+function withCombo(item, raw) {
+  if (!raw || raw.combo !== true) return;
+  item.combo = true;
+  const badge = str(raw.comboBadge, 18);
+  if (badge) item.comboBadge = badge;
+  const days = (Array.isArray(raw.comboDays) ? raw.comboDays : []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+  if (days.length && days.length < 7) item.comboDays = [...new Set(days)].sort();
+  if (COMBO_HHMM.test(raw.comboStart || '') && COMBO_HHMM.test(raw.comboEnd || '')) { item.comboStart = raw.comboStart; item.comboEnd = raw.comboEnd; }
+  if (YMD.test(raw.comboFrom || '')) item.comboFrom = raw.comboFrom;
+  if (YMD.test(raw.comboTo || '')) item.comboTo = raw.comboTo;
 }
 
 /* Public compatibility projection. Old clients only understand `items`, so
  * formula-only products must not be placed there: otherwise an old grid could
  * sell one standalone. Updated clients union `formulaItems` only while painting
  * a formula picker. Archived products leave neither collection. */
-function publicMenu(menu, nutritionEnabled) {
+export function publicMenu(menu, nutritionEnabled) {
   if (!menu) return null;
   const publicItem = (source) => {
     const item = { ...source };
+    /* A combo shows what it saves: computed here, never typed by the owner. */
+    const compareAt = item.combo ? MenuPromos().comboCompareAt(item, menu) : 0;
+    if (compareAt) item.compareAt = compareAt;
     const showNutrition = nutritionEnabled !== false && item.nutritionComplete === true
       && item.hideNutrition !== true && item.nutrition && Array.isArray(item.allergens);
     delete item.hideNutrition;
@@ -302,8 +331,10 @@ function publicMenu(menu, nutritionEnabled) {
   /* A promotion with a code is the merchant's secret until a guest says it:
    * never on the public carte, only through ?code= below. */
   const promos = MenuPromos().forCodes(menu.promos);
+  const deals = MenuPromos().forCodes(menu.deals);
   return Object.assign({}, menu, {
     promos: promos.length ? promos : undefined,
+    deals: deals.length ? deals : undefined,
     items: (menu.items || []).filter((it) => !it.archived && !it.formulaOnly).map(publicItem),
     formulaItems: (menu.items || []).filter((it) => !it.archived && it.formulaOnly).map(publicItem),
   });
@@ -544,8 +575,11 @@ export async function onRequestGet(context) {
   /* ?code=ÉTÉ10 · the till asks whether a promo code exists on this carte.
    * Answers with that one promotion, or 404; the rest of the carte stays out. */
   if (url.searchParams.has('code')) {
-    const hit = menu && MenuPromos().byCode(menu.promos, url.searchParams.get('code'), Date.now());
-    return hit ? json({ promo: hit }) : json({ error: 'code-unknown' }, 404);
+    const code = url.searchParams.get('code');
+    const hit = menu && MenuPromos().byCode(menu.promos, code, Date.now());
+    if (hit) return json({ promo: hit });
+    const deal = menu && MenuPromos().byCode(menu.deals, code, Date.now());
+    return deal ? json({ deal }) : json({ error: 'code-unknown' }, 404);
   }
   const [orderpro, menuLangs, menuNutrition, zone] = await Promise.all([
     orderProEnabled(env, merchant), menuLangsEnabled(env, merchant), menuNutritionEnabled(env, merchant),
