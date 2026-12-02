@@ -45,7 +45,7 @@
             "Catalogue par tailles et couleurs",
             "Retours, échanges et avoirs",
             "Promotions et offres",
-            "Loyalty+",
+            "Loyalty+ : carte Wallet et relances WhatsApp",
             "Fiches clients",
             "Suivi des ventes et des marges",
             "Un établissement"
@@ -138,7 +138,7 @@
             "Catalogue by size and colour",
             "Returns, exchanges and credit notes",
             "Promotions and offers",
-            "Loyalty+",
+            "Loyalty+: Wallet card and WhatsApp follow-ups",
             "Customer records",
             "Sales and margin tracking",
             "One location"
@@ -231,7 +231,7 @@
             "كتالوج حسب المقاسات والألوان",
             "المرتجعات والاستبدال والإشعارات الدائنة",
             "العروض والتخفيضات",
-            "Loyalty+‎",
+            "Loyalty+‎: بطاقة Wallet وتذكير الزبائن عبر WhatsApp",
             "ملفات العملاء",
             "تتبع المبيعات وهوامش الربح",
             "منشأة واحدة"

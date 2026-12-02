@@ -1,6 +1,9 @@
 // The shop as its Wallet card shows it: the `wallet` store doc (switched on by
 // the owner, name, colours, position, address, phone), the `fidelity` program
-// and the receipt logo. One D1 read for the three documents.
+// and the receipt logo. One D1 read for the three documents, one for the plan:
+// Loyalty+ comes with Plus (functions/api/_rules-plans.js), so an explicit Basic
+// shop's card is off whatever its switch says (no enrolment, pass or push).
+import { planOffers } from '../_rules-plans.js';
 
 const parse = (s) => { try { return JSON.parse(s || '{}') || {}; } catch (_) { return {}; } };
 const hexColor = (v, d) => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toUpperCase() : d;
@@ -21,10 +24,13 @@ export async function loadMerchant(db, slug) {
   const docs = {};
   for (const row of r.results || []) docs[row.feature] = parse(row.data);
   const w = docs.wallet || {}, look = (docs.receipt && docs.receipt.look) || {};
+  const cfg = await db.prepare('SELECT plan FROM merchant_config WHERE merchant = ?').bind(merchant).first();
+  const planHeld = !planOffers(cfg && cfg.plan, true, 'loyaltyPlus');
   const lat = Number(w.lat), lng = Number(w.lng);
   return {
     slug: merchant,
-    on: w.on === true,
+    on: w.on === true && !planHeld,
+    planHeld,
     name: String(w.name || '').trim().slice(0, 60) || title(merchant),
     color: hexColor(w.color, '#053B2C'),
     bg: hexColor(w.bg, '#F7F5F0'),

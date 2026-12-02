@@ -125,3 +125,11 @@ Dès lors :
 - à la caisse, le bouton carte à côté du client montre un QR à usage unique
   (dix minutes) qui lui ouvre sa carte ;
 - la douchette lit la carte du client (`KIWI-C:<id>`) et le pose sur la vente.
+
+**Formule (2 déc. 2026).** La carte Wallet fait partie de Loyalty+, inclus à partir
+de Plus (`functions/api/_rules-plans.js`). Un commerce dont la formule enregistrée est
+`basic` a sa carte éteinte côté serveur (`wallet/_merchant.js` : ni inscription, ni
+pass, ni mise à jour), quel que soit l'interrupteur, et le bloc Carte Wallet lui montre
+la formule au lieu de l'interrupteur. Un commerce sans formule enregistrée garde tout,
+comme pour la limite d'établissements. Passer la formule à `plus` dans la console
+opérateur rallume la carte sans autre geste.

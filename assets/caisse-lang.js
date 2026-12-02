@@ -482,7 +482,7 @@
       /* ── rail ── */
       'Vente': 'Sale', 'Scan': 'Scan', 'Inventaire': 'Stock',
       'Échanges & avoirs': 'Returns & credit', 'Clientes': 'Customers',
-      'Clients': 'Customers', 'Promotions': 'Promotions',
+      'Clients': 'Customers', 'Promotions': 'Promotions', 'Les relances WhatsApp font partie de Loyalty+, inclus à partir de la formule Plus. Le propriétaire change de formule depuis son tableau de bord.': 'WhatsApp follow-ups are part of Loyalty+, included from the Plus plan. The owner changes plan from the dashboard.',
       'Plein écran': 'Fullscreen', 'Quitter le plein écran': 'Exit fullscreen',
       'Fin de service': 'End of shift', 'Verrouiller': 'Lock',
       'Rafraîchir': 'Refresh', 'Réimprimer': 'Reprint',
@@ -1140,7 +1140,7 @@
       /* ── rail ── */
       'Vente': 'البيع', 'Scan': 'المسح', 'Inventaire': 'المخزون',
       'Échanges & avoirs': 'التبديل والأرصدة', 'Clientes': 'الزبونات',
-      'Clients': 'الزبناء', 'Promotions': 'العروض',
+      'Clients': 'الزبناء', 'Promotions': 'العروض', 'Les relances WhatsApp font partie de Loyalty+, inclus à partir de la formule Plus. Le propriétaire change de formule depuis son tableau de bord.': 'الرسائل ديال واتساب جزء من Loyalty+، كاينين من باقة Plus وطالع. مول المحل كيبدل الباقة من لوحة التحكم ديالو.',
       'Plein écran': 'ملء الشاشة', 'Quitter le plein écran': 'الخروج من ملء الشاشة',
       'Fin de service': 'نهاية الخدمة', 'Verrouiller': 'قفل',
       'Rafraîchir': 'تحديث', 'Réimprimer': 'إعادة الطباعة',

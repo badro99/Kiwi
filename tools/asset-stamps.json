@@ -280,8 +280,8 @@
     "sha": "811b76a83c104a26"
   },
   "assets/caisse-lang.js": {
-    "v": "234",
-    "sha": "f91513b2d8306615"
+    "v": "235",
+    "sha": "59448e5f8c511a91"
   },
   "assets/caisse-link.js": {
     "v": "27",
@@ -524,8 +524,8 @@
     "sha": "326d33eb8276da65"
   },
   "assets/clients-book/whatsapp-tab.js": {
-    "v": "9",
-    "sha": "4599661d3d98845a"
+    "v": "10",
+    "sha": "37a2aef46e6a64d5"
   },
   "assets/clients-directory.js": {
     "v": "68",
@@ -1456,8 +1456,8 @@
     "sha": "bea76e906f0af60b"
   },
   "assets/landing-runtime-translations.js": {
-    "v": "16",
-    "sha": "746d7b4769b85860"
+    "v": "17",
+    "sha": "636a388cdb924282"
   },
   "assets/landing/components.css": {
     "v": "3",
@@ -1876,8 +1876,8 @@
     "sha": "32fafac878513bce"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "188",
-    "sha": "8456d7468eb744b9"
+    "v": "189",
+    "sha": "94503cf8866c2037"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "483",
@@ -1920,8 +1920,8 @@
     "sha": "b26dcc02bc865757"
   },
   "assets/plan-catalog.js": {
-    "v": "3",
-    "sha": "a46960caac9ec245"
+    "v": "4",
+    "sha": "68b227e3fbb49a99"
   },
   "assets/planning-core.js": {
     "v": "15",
@@ -3080,8 +3080,8 @@
     "sha": "6af2e7f05f421685"
   },
   "assets/wallet-dashboard.js": {
-    "v": "14",
-    "sha": "bfa9981404ad6ac2"
+    "v": "15",
+    "sha": "3dc2114db1912b83"
   },
   "assets/wallet-link.js": {
     "v": "1",

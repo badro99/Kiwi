@@ -30,6 +30,38 @@
 
   var RELANCES = 'assets/pos-boutique/relances.js?v=20';
   var TABS = { clients: 'clients', whatsapp: 'whatsapp' };
+  /* GENERATED SHARED KiwiPlanRules BEGIN */
+  /* Copy of functions/api/_rules-plans.js made by tools/build-shared-rules.mjs. Edit the source, then run the tool. */
+  var KiwiPlanRules = (function () {
+    /* What each Kiwi plan offers, where the product has to enforce it.
+     *
+     * Loyalty+ (scorecard, 2 Dec 2026): the pricing lists it under Plus and the
+     * product gated nothing. It is now one sentence, the same on the site, the
+     * plan picker and here: the Wallet loyalty card (Apple and Google Wallet) and
+     * the WhatsApp relances. The loyalty programme itself, the client records and
+     * the credit book stay where the plans already put them.
+     *
+     * Only a shop whose plan is on file is held to it. A shop with no plan, or an
+     * unknown one, keeps everything: the venue limit in functions/api/config.js
+     * follows the same rule, and on 2 Dec 2026 six live shops had no plan set.
+     * Pure: the server imports it, tools/build-shared-rules.mjs copies it into the
+     * dashboard's Wallet section and the till's WhatsApp tab. */
+    const PLAN_ORDER = ['basic', 'plus', 'pro', 'ultra', 'ultimate'];
+    const OFFER_TIER = { loyaltyPlus: 'plus' };
+
+    function planOffers(plan, explicit, offer) {
+      const need = OFFER_TIER[offer];
+      if (!need) return true;
+      const rank = PLAN_ORDER.indexOf(String(plan || '').trim().toLowerCase());
+      if (explicit !== true || rank < 0) return true;
+      return rank >= PLAN_ORDER.indexOf(need);
+    }
+    return { PLAN_ORDER, OFFER_TIER, planOffers };
+  })();
+  /* GENERATED SHARED KiwiPlanRules END */
+  /* Loyalty+ (carte Wallet et relances WhatsApp) vient avec Plus : un Basic déclaré lit pourquoi, la caisse n'a pas de choix de formule. */
+  var HELD = 'Les relances WhatsApp font partie de Loyalty+, inclus à partir de la formule Plus. Le propriétaire change de formule depuis son tableau de bord.';
+  function heldTill() { var c = window.KiwiConfig || {}; return !KiwiPlanRules.planOffers(c.plan, c.planExplicit === true, 'loyaltyPlus'); }
   var mod = null;   // relances.js, une fois chargé : openOne y vit
   var CHAT = 'M240-400h320v-80H240v80Zm0-120h480v-80H240v80Zm0-120h480v-80H240v80ZM80-80v-720q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H240L80-80Zm126-240h594v-480H160v525l46-45Zm-46 0v-480 480Z';   // Material Symbols « chat »
 
@@ -50,6 +82,7 @@
       + '#kcb-root .kcb-wa .wr{padding:0;max-width:none}'
       + '#kcb-root .kcb-wa .wr-head,#kcb-root .kcb-wa .wr-intro h2{display:none}'
       + '#kcb-root .kcb-wa .wr-intro p{margin-top:0}'
+      + '#kcb-root .kcb-wa-held{margin:24px 0;max-width:56ch;line-height:1.5;color:var(--k-ink-2,#3A423E)}'
       + '.kcb-wa-one{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;margin-inline-end:8px;border:0;border-radius:999px;background:var(--k-accent-tint,#E2EFE8);color:var(--k-accent-ink,#0B6E4F);font:inherit;font-size:14px;font-weight:600;cursor:pointer;flex:none}'
       + '.kcb-wa-one svg{width:18px;height:18px}.kcb-wa-one:focus-visible{outline:2px solid var(--k-accent,#0B6E4F);outline-offset:2px}'
       + '@media (max-width:900px){#kcb-root .kcb-tabs{order:3;flex:1 1 100%;margin-inline-start:0;min-width:0}#kcb-root .kcb-top{flex-wrap:wrap}}';
@@ -85,6 +118,7 @@
   }
 
   function mountWhatsApp(root, el) {
+    if (heldTill()) { el.innerHTML = '<p class="kcb-wa-held">' + esc(tr(HELD)) + '</p>'; return; }
     var ask = new CustomEvent('kiwi:relances', { detail: { el: el, handled: false } });
     document.dispatchEvent(ask);
     if (ask.detail.handled) return;

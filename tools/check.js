@@ -2116,7 +2116,7 @@ section('Whole-project regressions');
     'waiter-queue-privacy-test.mjs',
     'password-policy-test.mjs',
     'plan-tier-test.mjs',
-    'plan-catalog-test.mjs', 'subscription-contract-test.mjs',
+    'plan-catalog-test.mjs', 'loyalty-plus-plan-test.mjs', 'subscription-contract-test.mjs',
     'signup-plan-test.mjs', 'auth-error-copy-test.mjs',
     'signup-slug-scan-test.mjs',
     'signup-renamed-slug-test.mjs',

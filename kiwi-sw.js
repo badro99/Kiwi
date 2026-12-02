@@ -282,7 +282,7 @@ var SHELL = [
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
   '/assets/pages/dashboard-startup.js?v=483',
-  '/assets/pages/dashboard-loader.js?v=188',
+  '/assets/pages/dashboard-loader.js?v=189',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=15',
   '/assets/hotel/reception-shift.js?v=2',
@@ -327,7 +327,7 @@ var SHELL = [
      d'inscription la lisent à l'évaluation : sans elle hors ligne, un
      établissement retombe sur la famille par défaut. */
   '/assets/trades.js?v=10',
-  '/assets/plan-catalog.js?v=3',
+  '/assets/plan-catalog.js?v=4',
   '/assets/interactive/helpers.js?v=4', '/assets/native-push.js?v=1',
   '/assets/interactive/handlers.js?v=30',
   '/assets/interactive.js?v=77',
@@ -512,7 +512,7 @@ var SHELL = [
   '/assets/boutique-promos-dashboard.js?v=39',
   /* La langue du comptoir. Dans la coquille : une caissière arabophone hors
      ligne ne doit pas retrouver son écran en français au premier creux réseau. */
-  '/assets/caisse-lang.js?v=234',
+  '/assets/caisse-lang.js?v=235',
   '/assets/venue-store.js?v=7',
   '/assets/discount-policy.js?v=7',
   '/assets/till-policy-settings.js?v=3',
@@ -554,7 +554,7 @@ var SHELL = [
   '/assets/margin-steps-view.js?v=6',
   '/assets/clients-store.js?v=74',
   '/assets/clients-book.js?v=84',
-  '/assets/clients-book/whatsapp-tab.js?v=9',
+  '/assets/clients-book/whatsapp-tab.js?v=10',
   '/assets/loyalty-gift-steps.js?v=1',
   '/assets/clients-directory.js?v=68',
   '/assets/client-filters.js?v=5',
@@ -697,7 +697,7 @@ var SHELL = [
   '/assets/pos-boutique/gift-card.js?v=2',
   '/assets/wallet-link.js?v=1',
   '/assets/wallet-till.js?v=6',
-  '/assets/wallet-dashboard.js?v=14',
+  '/assets/wallet-dashboard.js?v=15',
   '/assets/loyalty-performance.js?v=1',
   '/assets/pos-boutique/till-clock.js?v=2',
   '/assets/pos-boutique/avoir-undo.js?v=1',

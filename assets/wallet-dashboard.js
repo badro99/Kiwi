@@ -16,6 +16,7 @@
     fr: {
       title: 'Carte Wallet', intro: 'Vos clients rangent la carte dans Apple Wallet ou Google Wallet. Chaque achat la met à jour, toute seule.',
       offerVisit: '{reward} au bout de {n} passages', offerProduct: '{reward} au bout de {n} × {item}', offerAmount: '{reward} dès {n} points', rewardAny: 'Une récompense',
+      held: 'La carte Wallet fait partie de Loyalty+, inclus à partir de la formule Plus.', heldCta: 'Voir les formules',
       on: 'Proposer la carte à mes clients', name: 'Nom sur la carte', bg: 'Couleur de la carte', ink: 'Couleur des tampons',
       address: 'Adresse (facultatif)', where: 'Position de la boutique', locate: 'Utiliser ma position ici', located: 'Position enregistrée',
       noLocate: 'Position indisponible sur cet appareil', save: 'Enregistrer la carte', saving: 'Enregistrement…', saved: 'Carte enregistrée',
@@ -29,6 +30,7 @@
     en: {
       title: 'Wallet card', intro: 'Customers keep the card in Apple Wallet or Google Wallet. Every purchase updates it by itself.',
       offerVisit: '{reward} after {n} visits', offerProduct: '{reward} after {n} × {item}', offerAmount: '{reward} at {n} points', rewardAny: 'A reward',
+      held: 'The Wallet card is part of Loyalty+, included from the Plus plan.', heldCta: 'See the plans',
       on: 'Offer the card to my customers', name: 'Name on the card', bg: 'Card colour', ink: 'Stamp colour',
       address: 'Address (optional)', where: 'Shop location', locate: 'Use my location here', located: 'Location saved',
       noLocate: 'Location unavailable on this device', save: 'Save the card', saving: 'Saving…', saved: 'Card saved',
@@ -42,6 +44,7 @@
     ar: {
       title: 'بطاقة Wallet', intro: 'الزبناء كيخليو البطاقة في Apple Wallet ولا Google Wallet. كل شرية كتجددها بوحدها.',
       offerVisit: '{reward} من بعد {n} زيارات', offerProduct: '{reward} من بعد {n} × {item}', offerAmount: '{reward} ملي توصل {n} نقطة', rewardAny: 'هدية',
+      held: 'بطاقة Wallet جزء من Loyalty+، كاينة من باقة Plus وطالع.', heldCta: 'شوف الباقات',
       on: 'نقترح البطاقة على الزبناء ديالي', name: 'الاسم على البطاقة', bg: 'لون البطاقة', ink: 'لون الأختام',
       address: 'العنوان (اختياري)', where: 'موقع المحل', locate: 'استعمل الموقع ديالي هنا', located: 'تسجل الموقع',
       noLocate: 'الموقع ما متوفرش في هاد الجهاز', save: 'سجل البطاقة', saving: 'كنسجلو…', saved: 'تسجلات البطاقة',
@@ -53,6 +56,37 @@
       nfc: 'رابط لستيكر NFC', copy: 'نسخ الرابط', copied: 'تنسخ الرابط', nfcHow: 'كتب هاد الرابط على ستيكر NFC (تطبيق NFC Tools › Write › URL) وحطو فالكاشة. الزبون كيقرب التيليفون ديالو وكتحل البطاقة، بحال QR.',
     },
   };
+  /* GENERATED SHARED KiwiPlanRules BEGIN */
+  /* Copy of functions/api/_rules-plans.js made by tools/build-shared-rules.mjs. Edit the source, then run the tool. */
+  var KiwiPlanRules = (function () {
+    /* What each Kiwi plan offers, where the product has to enforce it.
+     *
+     * Loyalty+ (scorecard, 2 Dec 2026): the pricing lists it under Plus and the
+     * product gated nothing. It is now one sentence, the same on the site, the
+     * plan picker and here: the Wallet loyalty card (Apple and Google Wallet) and
+     * the WhatsApp relances. The loyalty programme itself, the client records and
+     * the credit book stay where the plans already put them.
+     *
+     * Only a shop whose plan is on file is held to it. A shop with no plan, or an
+     * unknown one, keeps everything: the venue limit in functions/api/config.js
+     * follows the same rule, and on 2 Dec 2026 six live shops had no plan set.
+     * Pure: the server imports it, tools/build-shared-rules.mjs copies it into the
+     * dashboard's Wallet section and the till's WhatsApp tab. */
+    const PLAN_ORDER = ['basic', 'plus', 'pro', 'ultra', 'ultimate'];
+    const OFFER_TIER = { loyaltyPlus: 'plus' };
+
+    function planOffers(plan, explicit, offer) {
+      const need = OFFER_TIER[offer];
+      if (!need) return true;
+      const rank = PLAN_ORDER.indexOf(String(plan || '').trim().toLowerCase());
+      if (explicit !== true || rank < 0) return true;
+      return rank >= PLAN_ORDER.indexOf(need);
+    }
+    return { PLAN_ORDER, OFFER_TIER, planOffers };
+  })();
+  /* GENERATED SHARED KiwiPlanRules END */
+  /* Loyalty+ vient avec Plus : un Basic déclaré voit la formule, pas l'interrupteur (le serveur éteint sa carte de toute façon, wallet/_merchant.js). */
+  function held() { var c = window.KiwiConfig || {}; return !KiwiPlanRules.planOffers(c.plan, c.planExplicit === true, 'loyaltyPlus'); }
   var lang = 'fr';
   function t(k, vars) {
     var s = (T[lang] && T[lang][k]) || T.fr[k] || k;
@@ -232,6 +266,12 @@
     var box = el('section', 'kw-wd');
     box.appendChild(el('h4', '', t('title')));
     box.appendChild(el('p', '', t('intro')));
+    if (held()) {
+      var up = el('div', 'kw-wd-row'), go = el('button', 'kw-wd-btn main', t('heldCta'));
+      go.type = 'button'; go.setAttribute('data-action', 'upgrade-pro');
+      box.appendChild(el('p', 'kw-wd-held', t('held'))); up.appendChild(go); box.appendChild(up); body.appendChild(box);
+      return;
+    }
     var onL = el('label', 'kw-wd-on'), on = el('input'); on.type = 'checkbox'; onL.appendChild(on); onL.appendChild(el('span', '', t('on'))); box.appendChild(onL);
     var grid = el('div', 'kw-wd-grid');
     var field = function (label, input, wide) { var l = el('label', 'f' + (wide ? ' wide' : '')); l.appendChild(el('span', '', label)); l.appendChild(input); grid.appendChild(l); return input; };
@@ -312,6 +352,8 @@
         stats.textContent = t('count', { n: s.clients }) + ' · ' + s.apple + ' ' + t('apple') + ' (' + s.appleInWallet + ' ' + t('inWallet') + ') · ' + s.google + ' ' + t('google') + ' · ' + s.web + ' ' + t('web');
       }, function () {});
   }
+
+  window.KiwiWalletDashboard = { held: held };
 
   /* La fenêtre du programme s'ouvre sur un clic : on regarde juste après. */
   function look() { var p = document.querySelector('.kiwi-modal .loy-preview'); if (p) mount(p); }

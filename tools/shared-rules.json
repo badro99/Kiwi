@@ -145,6 +145,14 @@
         "assets/clients-store.js",
         "assets/clients-store/loyalty.js"
       ]
+    },
+    {
+      "name": "KiwiPlanRules",
+      "source": "functions/api/_rules-plans.js",
+      "targets": [
+        "assets/wallet-dashboard.js",
+        "assets/clients-book/whatsapp-tab.js"
+      ]
     }
   ]
 }
