@@ -298,12 +298,16 @@
       ]
     },
     "tiers.1.features.4": {
-      "fr": "Loyalty+",
+      "fr": "Loyalty+ : carte Wallet et relances WhatsApp",
       "kind": "contract",
       "contracts": [
         {
           "file": "tools/loyalty-truth-test.mjs",
           "assertion": "two « Café noir » and one « CAFE CREME » earn 3 stamps (accents and case ignored)"
+        },
+        {
+          "file": "tools/loyalty-plus-plan-test.mjs",
+          "assertion": "(await loadMerchant(DB, 'shop-basic')).on === false"
         }
       ]
     },
