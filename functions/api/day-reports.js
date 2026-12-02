@@ -30,7 +30,18 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_DAYS = 31;
 const MAX_DAY_CHARS = 400000;
 const MAX_BODY = 4 * 1024 * 1024;
+/* Plafond de lignes par magasin : plus de dix ans de journées. */
+export const MAX_ROWS = 4000;
+const FIRST_DAY = '2020-01-01';
 const missingTable = (e) => /no such table/i.test(String(e && e.message || e));
+const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+/* Une vraie date du calendrier, de 2020 à demain (une caisse en avance sur UTC
+ * près de minuit) : ni 30 février, ni journée inventée des années plus tard. */
+const realDay = (day) => {
+  if (!DAY.test(day)) return false;
+  const [y, m, d] = day.split('-').map(Number);
+  return isoDay(Date.UTC(y, m - 1, d)) === day && day >= FIRST_DAY && day <= isoDay(Date.now() + 86400000);
+};
 
 async function door(request, env, merchant, write) {
   if (!merchant) return json({ error: 'merchant-required' }, 400);
@@ -56,15 +67,21 @@ export async function onRequestPost({ request, env }) {
   try {
     for (const day of keys) {
       const report = days[day];
-      if (!DAY.test(day)) { refused.push({ day, why: 'bad-day' }); continue; }
+      if (!realDay(day)) { refused.push({ day, why: 'bad-day' }); continue; }
       if (!report || typeof report !== 'object' || Array.isArray(report)) { refused.push({ day, why: 'bad-report' }); continue; }
       const data = JSON.stringify(report);
       if (data.length > MAX_DAY_CHARS) { refused.push({ day, why: 'too-large' }); continue; }
       const row = await env.DB.prepare('SELECT data FROM day_reports WHERE merchant = ? AND day = ?').bind(merchant, day).first();
       if (row) {
+        if (row.data === data) { saved.push(day); continue; }
         let old = null; try { old = JSON.parse(row.data); } catch (_) { old = null; }
         if (old && ((report.detailTrimmed && !old.detailTrimmed) || dayreportHistoryLost({ days: { [day]: old } }, { days: { [day]: report } }))) { kept.push(day); continue; }
-        if (row.data === data) { saved.push(day); continue; }
+        /* Une journée clôturée ne change qu'avec une nouvelle clôture : le Z
+         * archivé ne se réécrit pas après coup. */
+        if (old && closedOf(old) > 0 && closedOf(report) <= closedOf(old)) { kept.push(day); continue; }
+      } else {
+        const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM day_reports WHERE merchant = ?').bind(merchant).first();
+        if (Number(n && n.n) >= MAX_ROWS) { refused.push({ day, why: 'archive-full' }); continue; }
       }
       await env.DB.prepare(
         `INSERT INTO day_reports (merchant, day, data, closed_count, updated_ts) VALUES (?, ?, ?, ?, ?)
@@ -86,7 +103,7 @@ async function catchUp(env, merchant) {
   const days = doc && doc.days && typeof doc.days === 'object' ? doc.days : {};
   const now = Date.now();
   for (const [day, report] of Object.entries(days)) {
-    if (!DAY.test(day) || !report || typeof report !== 'object') continue;
+    if (!realDay(day) || !report || typeof report !== 'object') continue;
     const data = JSON.stringify(report);
     if (data.length > MAX_DAY_CHARS) continue;
     await env.DB.prepare('INSERT OR IGNORE INTO day_reports (merchant, day, data, closed_count, updated_ts) VALUES (?, ?, ?, ?, ?)')

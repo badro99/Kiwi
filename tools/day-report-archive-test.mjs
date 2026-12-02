@@ -22,7 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import vm from 'node:vm';
-import { onRequestGet, onRequestPost } from '../functions/api/day-reports.js';
+import { onRequestGet, onRequestPost, MAX_ROWS } from '../functions/api/day-reports.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCHEMA = fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8');
@@ -85,7 +85,31 @@ ok(JSON.stringify(j.kept) === '["2026-11-02"]', 'a trimmed copy (old day compact
 r = await post(w.env, { merchant: M, days: { '2026-11-03': day('2026-11-03', 1) } }, till); j = await body(r);
 ok(JSON.stringify(j.saved) === '["2026-11-03"]', 'a later closure on the same day replaces the earlier copy');
 
+/* A closed day only changes with a new closure (security review, 2 Dec). */
+r = await post(w.env, { merchant: M, days: { '2026-11-03': day('2026-11-03', 1, { total: 999999 }) } }, till); j = await body(r);
+ok(JSON.stringify(j.kept) === '["2026-11-03"]', 'a closed day rewritten with other figures and no new closure is kept as it was');
+r = await get(w.env, 'merchant=' + M + '&day=2026-11-03', till); j = await body(r);
+ok(j.report.total === 1200, 'the figures of the closed Z did not move');
+const second = day('2026-11-03', 2); second.revisions.push({ closed: true, closedAt: Date.parse('2026-11-03T23:30:00Z'), sessionId: 's-2', terminalId: 't1' });
+r = await post(w.env, { merchant: M, days: { '2026-11-03': second } }, till); j = await body(r);
+ok(JSON.stringify(j.saved) === '["2026-11-03"]', 'a second closure of the day (next service) is archived');
+
 /* ── Bounds ────────────────────────────────────────────────────────────── */
+const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+r = await post(w.env, { merchant: M, days: { '2026-02-30': day('2026-02-30', 0), '2019-12-31': day('2019-12-31', 0), [iso(Date.now() + 3 * 86400000)]: day('2026-01-01', 0) } }, till); j = await body(r);
+ok(j.refused.length === 3 && j.refused.every((x) => x.why === 'bad-day') && !j.saved.length, 'no impossible date, nothing before 2020, nothing days ahead');
+r = await post(w.env, { merchant: M, days: { [iso(Date.now() + 86400000)]: day('2026-01-01', 0) } }, till); j = await body(r);
+ok(j.saved.length === 1, 'tomorrow (a till ahead of UTC near midnight) is accepted');
+{
+  const w4 = world();
+  const ins = w4.sql.prepare("INSERT INTO day_reports (merchant, day, data, closed_count, updated_ts) VALUES (?, ?, '{}', 0, 1)");
+  const start = Date.UTC(2020, 0, 1);
+  for (let i = 0, n = 0; n < MAX_ROWS; i++) { const d = iso(start + i * 86400000); if (d === iso(Date.now())) continue; ins.run(M, d); n++; }
+  r = await post(w4.env, { merchant: M, days: { [iso(Date.now())]: day('2026-01-01', 0) } }, till); j = await body(r);
+  ok(j.refused.length === 1 && j.refused[0].why === 'archive-full', 'a store at its row cap: a NEW day is refused by name');
+  r = await post(w4.env, { merchant: M, days: { [iso(start)]: day('2020-01-01', 1) } }, till); j = await body(r);
+  ok(j.saved.length === 1, 'an existing day still updates at the cap');
+}
 r = await post(w.env, { merchant: M, days: { 'nope': day('2026-11-04', 1), '2026-11-05': 'text' } }, till); j = await body(r);
 ok(r.status === 200 && JSON.stringify(j.refused.map((x) => x.day).sort()) === '["2026-11-05","nope"]' && !j.saved.length, 'a bad key or a non-object is refused by name');
 const huge = day('2026-11-06', 1, { pad: 'x'.repeat(450000) });
