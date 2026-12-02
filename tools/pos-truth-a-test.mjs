@@ -445,7 +445,8 @@ ok('les huit caisses lisent le réseau du terminal et ne basculent plus à la ma
     assert.match(sync, /if \(!pvReal\(\)\) return;/, id + ' démo : la coupure reste simulée');
     assert.match(sync, /KiwiVerticalNet\.change\(/, id + ' message de changement');
     const tog = grab(src, 'function toggleOffline(');
-    assert.match(tog, /if \(pvReal\(\)\) \{ syncNet\(\); return; \}/, id + ' un tap ne bascule rien en réel');
+    /* Le tap réel relit le réseau et rend la main sans jamais écrire state.offline ; l'épicerie y ajoute « envoyer maintenant » (scorecard 417). */
+    assert.match(tog, /if \(pvReal\(\)\) \{(?:(?!state\.offline =)[^}])*?syncNet\(\);(?:(?!state\.offline =)[^}])*?return;\s*\}/, id + ' un tap ne bascule rien en réel');
   });
 });
 

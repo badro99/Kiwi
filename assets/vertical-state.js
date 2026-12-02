@@ -73,7 +73,13 @@
       ? 'Réseau de retour, ' + st.queued + ' vente' + (st.queued > 1 ? 's' : '') + ' en cours d’envoi.'
       : 'Réseau de retour.';
   }
-  window.KiwiVerticalNet = { status: netStatus, watch: netWatch, say: netSay, change: netChange };
+  /* « Envoyer maintenant » (scorecard 417) : la même relance que la clôture et l'appairage ; la file garde ses
+   * propres gardes (un seul envoi à la fois, attente après un refus d'accès, rien hors ligne). Ne lève jamais. */
+  function netFlush() {
+    try { var L = window.KiwiLive; return Promise.resolve(L && typeof L.flush === 'function' ? L.flush(true) : null).catch(function () { return null; }); }
+    catch (_) { return Promise.resolve(null); }
+  }
+  window.KiwiVerticalNet = { status: netStatus, watch: netWatch, say: netSay, change: netChange, flush: netFlush };
 
   /* ── La carte du commerçant, lue par les caisses de métier ───────────────────
    * Pizzeria, fast-food, boulangerie, traiteur et food truck vendaient une carte

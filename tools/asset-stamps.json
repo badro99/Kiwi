@@ -2236,16 +2236,16 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "669",
-    "sha": "6753281d490f98f6"
+    "v": "670",
+    "sha": "61d08ade0f1d6b48"
   },
   "assets/pos-epicerie.css": {
-    "v": "61",
+    "v": "62",
     "sha": "67cad756c9d69a68"
   },
   "assets/pos-epicerie.js": {
-    "v": "61",
-    "sha": "4d4284e71ad8bd53"
+    "v": "62",
+    "sha": "1d165eeb5310ebdc"
   },
   "assets/pos-epicerie/carnet.js": {
     "v": "30",
@@ -3068,8 +3068,8 @@
     "sha": "602b1f41ff23eba4"
   },
   "assets/vertical-state.js": {
-    "v": "10",
-    "sha": "2bb2e71e69695aaa"
+    "v": "11",
+    "sha": "0d7837dc536ca424"
   },
   "assets/vexel-neon.js": {
     "v": "2049",

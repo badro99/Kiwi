@@ -1376,7 +1376,13 @@
     if (msg && root) toast(msg, 3200);
   }
   function toggleOffline() {
-    if (pvReal()) { syncNet(); return; }
+    if (pvReal()) {
+      /* Le tap dit ce qui est vrai et, en ligne avec des ventes en attente, les envoie maintenant (scorecard 417). */
+      syncNet(); const N = window.KiwiVerticalNet;
+      if (N && N.flush && state.queued && !state.offline && !state.syncBlocked) N.flush().then(() => syncNet());
+      if (N && N.say) toast(N.say(), 3200);
+      return;
+    }
     state.offline = !state.offline;
     if (!state.offline && state.queued) {
       toast(`Réseau de retour, ${state.queued} action${state.queued > 1 ? 's' : ''} synchronisée${state.queued > 1 ? 's' : ''}`);
