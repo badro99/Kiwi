@@ -280,8 +280,8 @@
     "sha": "811b76a83c104a26"
   },
   "assets/caisse-lang.js": {
-    "v": "238",
-    "sha": "7c00dfb60ff56e21"
+    "v": "239",
+    "sha": "5dfbd29e0e37b64f"
   },
   "assets/caisse-link.js": {
     "v": "27",
@@ -2236,16 +2236,16 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "667",
-    "sha": "aa21e2cc2d693237"
+    "v": "668",
+    "sha": "8e5b7bfcc7e9547c"
   },
   "assets/pos-epicerie.css": {
-    "v": "58",
-    "sha": "c3ad45159b303a28"
+    "v": "60",
+    "sha": "67cad756c9d69a68"
   },
   "assets/pos-epicerie.js": {
-    "v": "58",
-    "sha": "43a97676dc0707aa"
+    "v": "60",
+    "sha": "030f0b6cbef0b113"
   },
   "assets/pos-epicerie/carnet.js": {
     "v": "29",

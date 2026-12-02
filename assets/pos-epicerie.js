@@ -185,6 +185,7 @@
     especes: 1840,
     carte: 720,
     creditAdded: 90,        /* mis à l'ardoise aujourd'hui */
+    margin: { margin: 468, sales: 2210, cost: 1742, uncosted: 350 },
     tickets: 63,
     /* top produits du jour (qté vendue) — sert aux barres */
     top: [
@@ -372,7 +373,7 @@
             const n = Object.keys(p.sizes || {}).reduce((t, k) => t + (+p.sizes[k] || 0), 0);
             return wu ? Math.max(0, Math.round((n - (+pend[p.id] || 0)) * 1000) / 1000) : n;
           })(),
-          reorder: +prod.reorderLevel > 0 ? +prod.reorderLevel : 0 };
+          reorder: +prod.reorderLevel > 0 ? +prod.reorderLevel : 0, cost: +p.cost > 0 ? +p.cost : 0 };
         if (wu) { it.unit = 'weigh'; it.weighUnit = wu; it.presets = [0.25, 0.5, 0.75, 1]; }
         ITEMS[p.id] = it;
         return it;
@@ -1252,6 +1253,18 @@
   }
 
   /* ═══════════════════════ JOURNÉE ═══════════════════════ */
+  /* Marge du jour (scorecard 413) : ce que la journée laisse une fois la marchandise payée, sur les articles dont
+     le prix d'achat est posé dans l'inventaire. Chaque ligne vaut sa part du ticket encaissé (remise, tarif de gros,
+     offert à 0), le coût est celui de la fiche ; au poids, le coût est au kilo ou au litre. Rien n'est inventé. */
+  function dayMargin() {
+    if (!pvReal()) return (day.especes + day.carte > 0 && day.margin) || { margin: 0, sales: 0, cost: 0, uncosted: 0 };
+    const m = { sales: 0, cost: 0, uncosted: 0 };
+    (window.KiwiPosSale ? window.KiwiPosSale.today('epicerie') : []).forEach((s) => {
+      const lines = s.lines || [], gross = lines.reduce((a, l) => a + (+l.total || 0), 0), k = gross ? (+s.total || 0) / gross : 0;
+      lines.forEach((l) => { const c = +(ITEMS[l.itemId] || {}).cost || 0, rev = (+l.total || 0) * k; if (c > 0) { m.sales += rev; m.cost += c * (+l.qty || 0); } else m.uncosted += rev; });
+    });
+    return { margin: r2(m.sales - m.cost), sales: r2(m.sales), cost: r2(m.cost), uncosted: r2(m.uncosted) };
+  }
   function renderJournee() {
     const panel = $('[data-ep-panel="journee"]', root);
     const credit = totalCredit();
@@ -1259,6 +1272,7 @@
     const total = day.especes + day.carte || 1;
     const maxQty = Math.max(...day.top.map((r) => r.qty), 1);
     const debtors = CARNET.filter((c) => balanceOf(c) > 0).slice().sort((a, b) => balanceOf(b) - balanceOf(a));
+    const mg = dayMargin(), mgPct = mg.sales > 0 ? Math.round(mg.margin / mg.sales * 100) : 0;
     panel.innerHTML = `
       <div class="ep-journee">
         <div class="ep-jr-inner">
@@ -1280,6 +1294,11 @@
               <div class="ep-jr-stat-lbl"><i data-icon="account_balance_wallet"></i>Caisse + à recouvrer</div>
               <div class="ep-jr-stat-val">${fmtMAD(recette + credit)}</div>
               <div class="ep-jr-stat-foot">si tout le carnet rentrait</div>
+            </div>
+            <div class="ep-jr-stat ${mg.margin < 0 ? 'due' : ''}" id="ep-jr-margin">
+              <div class="ep-jr-stat-lbl"><i data-icon="percent"></i>Marge du jour</div>
+              <div class="ep-jr-stat-val">${mg.sales > 0 || !mg.uncosted ? fmtMAD(mg.margin) : 'Inconnue'}</div>
+              <div class="ep-jr-stat-foot">${mg.sales > 0 ? `${mgPct} % sur ${fmtMAD(mg.sales)} vendus au prix d'achat connu${mg.uncosted > 0 ? ` · ${fmtMAD(mg.uncosted)} sans prix d'achat` : ''}` : mg.uncosted > 0 ? "Posez le prix d'achat dans l'inventaire" : 'Aucune vente encore'}</div>
             </div>
           </div>
 

@@ -707,7 +707,7 @@ html[data-caisse-theme="dark"] #pos-epicerie .ep-btn.primary:hover { background:
 /* ═══════════════ JOURNÉE ═══════════════ */
 .ep-journee { flex: 1; min-width: 0; overflow-y: auto; }
 .ep-jr-inner { width: min(880px, 100%); margin: 0 auto; padding: 0 22px 36px; }
-.ep-jr-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+.ep-jr-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
 .ep-jr-stat {
   background: var(--paper-elev); border: 1px solid var(--line); border-radius: 16px;
   padding: 16px 17px;

@@ -2401,7 +2401,7 @@
       '{n} voisins': ['{n} neighbours', '{n} جيران'],
       '+{n} MAD mis aujourd\'hui': ['+{n} MAD added today', '+{n} MAD أضيفت اليوم'],
       'Caisse + à recouvrer': ['Till + to collect', 'الصندوق + ما يجب استخلاصه'],
-      'si tout le carnet rentrait': ['if the whole book were paid', 'لو استُرجع كل الدفتر'],
+      'si tout le carnet rentrait': ['if the whole book were paid', 'لو استُرجع كل الدفتر'], 'Marge du jour': ['Margin today', 'هامش اليوم'], '{n} % sur {n} MAD vendus au prix d\'achat connu': ['{n} % on {n} MAD sold at a known cost', '{n} % من {n} MAD مبيعة بثمن شراء معروف'], '{n} MAD sans prix d\'achat': ['{n} MAD with no cost price', '{n} MAD بلا ثمن شراء'], 'Posez le prix d\'achat dans l\'inventaire': ['Set the cost price in the inventory', 'سجّل ثمن الشراء في المخزون'], 'Aucune vente encore': ['No sales yet', 'لا مبيعات بعد'], 'Inconnue': ['Unknown', 'غير معروفة'],
       'Top produits du jour': ['Top products today', 'أفضل منتجات اليوم'],
       'qté vendue': ['qty sold', 'الكمية المباعة'],
       'unités': ['units', 'وحدات'],
