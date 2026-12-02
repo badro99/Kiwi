@@ -1772,12 +1772,12 @@
     "sha": "8d9a03f1f73600bb"
   },
   "assets/pages-pro-office.js": {
-    "v": "44",
-    "sha": "68de4cc35b2450bc"
+    "v": "45",
+    "sha": "505032ee2cba0fbb"
   },
   "assets/pages-pro-spa-starter.js": {
-    "v": "19",
-    "sha": "ea0972a4d169facf"
+    "v": "20",
+    "sha": "3a94452932b23d30"
   },
   "assets/pages-pro.css": {
     "v": "8",
@@ -1876,16 +1876,16 @@
     "sha": "33417555519cc2f5"
   },
   "assets/pages.js": {
-    "v": "19",
-    "sha": "10b84785de515a00"
+    "v": "20",
+    "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
     "v": "190",
     "sha": "a1b10932687c7e98"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "490",
-    "sha": "142db5794ffa88c0"
+    "v": "491",
+    "sha": "273b51612cfa24ec"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2816,8 +2816,8 @@
     "sha": "d233330b88b7e803"
   },
   "assets/starter-copy.js": {
-    "v": "2",
-    "sha": "72d096b902c29653"
+    "v": "3",
+    "sha": "526cd8f9e093aad1"
   },
   "assets/status-live.js": {
     "v": "2",

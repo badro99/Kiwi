@@ -1659,23 +1659,6 @@
       "state": "data-nav=menu"
     },
     {
-      "id": "dashboard-reglements",
-      "shells": [
-        "dashboard.html"
-      ],
-      "locales": [
-        "fr",
-        "en",
-        "ar"
-      ],
-      "viewports": [
-        "desktop",
-        "tablet",
-        "phone"
-      ],
-      "state": "data-nav=reglements"
-    },
-    {
       "id": "dashboard-stock",
       "shells": [
         "dashboard.html"

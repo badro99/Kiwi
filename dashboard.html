@@ -1111,7 +1111,7 @@
 <script src="assets/agent.js?v=74" defer fetchpriority="low"></script>
 <script src="assets/agent-voice.js?v=22" defer fetchpriority="low"></script>
 <script src="assets/accounting.js?v=6" defer fetchpriority="low"></script>
-<script src="assets/pages.js?v=19" defer fetchpriority="low"></script>
+<script src="assets/pages.js?v=20" defer fetchpriority="low"></script>
 <!-- Boutique shared product database + real barcode engine (EAN-13 / Code 128).
      Same modules the caisse loads, so inventory stays in sync between the two. -->
 <script src="assets/barcode.js?v=6" defer fetchpriority="low"></script>
@@ -1195,7 +1195,7 @@
 
 <script src="assets/clients-directory.js?v=68" defer fetchpriority="low"></script>
 <script src="assets/customer-retention.js?v=25" defer fetchpriority="low"></script>
-<script src="assets/pages/dashboard-startup.js?v=490" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=491" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1216,13 +1216,13 @@
 <!-- The till's live room for the Plan de salle (KiwiFloorLive). Read-only
      poller of /api/floor/live; pages-pro.js reads it at open time. -->
 <script src="assets/floorplan-live.js?v=27" defer fetchpriority="low"></script>
-<script src="assets/starter-copy.js?v=2" defer fetchpriority="low"></script>
+<script src="assets/starter-copy.js?v=3" defer fetchpriority="low"></script>
 
 
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=490"></script>
+<script src="assets/pages/dashboard-startup.js?v=491"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=27">
 <link rel="stylesheet" href="assets/help-centre.css?v=5">
 <script src="assets/pages/dashboard-loader.js?v=190" defer fetchpriority="low"></script>

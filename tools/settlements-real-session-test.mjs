@@ -25,7 +25,7 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
 function load({ real, custom }) {
   const calls = { shipped: 0, drawers: [] };
   const el = () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, setAttribute() {}, addEventListener() {}, appendChild() {}, querySelector() { return null; }, querySelectorAll() { return []; } });
-  const handlers = { 'nav-reglements': () => { calls.shipped++; } };
+  const handlers = { 'nav-reglements': () => { calls.shipped++; }, 'nav-rapport': () => { calls.rapport = (calls.rapport || 0) + 1; } };
   const window = {
     Kiwi: { handlers, drawer: (o) => { calls.drawers.push(o); return el(); }, fullpage() {}, modal() {}, toast() {}, menu() {}, confetti() {} },
     KiwiEnv: { isReal: () => real }, KiwiVenue: { isCustom: () => custom }, KiwiDemoClock: { getSimState: () => (real || custom ? null : { revenue: 1 }) }, /* demoClock.js › simulationAllowed : même porte */ KiwiI18n: { getLang: () => 'fr' },
@@ -37,14 +37,15 @@ function load({ real, custom }) {
   return { open: () => handlers['nav-reglements'](), calls };
 }
 
-let s = load({ real: true, custom: false }); s.open();
-ok(s.calls.shipped === 1 && !s.calls.drawers.length, 'a real session gets the honest empty drawer, never the demo payouts');
-s = load({ real: false, custom: true }); s.open();
-ok(s.calls.shipped === 1 && !s.calls.drawers.length, 'a custom store (own data) too');
-s = load({ real: false, custom: false }); s.open();
-ok(s.calls.shipped === 0 && s.calls.drawers.length === 1, 'the demo keeps its settlements page');
-
+/* Since 2 Dec 2026 the page is retired for everyone: Kiwi moves no money in phase 1, and the demo showed
+ * Kiwi payouts to a bank. « Règlements » now opens the Rapport journalier (totals by payment method). */
+for (const [real, custom, who] of [[true, false, 'a real session'], [false, true, 'a custom store'], [false, false, 'the demo']]) {
+  const s = load({ real, custom }); s.open();
+  ok(s.calls.rapport === 1 && !s.calls.drawers.length && s.calls.shipped === 0, who + ' opens the Rapport journalier, never invented payouts');
+}
+const pages = fs.readFileSync(path.join(ROOT, 'assets/pages.js'), 'utf8');
+ok(!/Bank of Africa/.test(src) && !/handlers\['nav-reglements'\] = \(\) =>/.test(pages), 'no settlements demo page is left to resurrect');
 const agent = fs.readFileSync(path.join(ROOT, 'assets/agent.js'), 'utf8');
 ok(!/h:\s*'nav-reglements'/.test(agent), 'the assistant no longer routes « règlement / versement / settlement » to the settlements page');
 
-console.log(`✓ settlements stay closed for real sessions · ${checks} checks`);
+console.log(`✓ settlements retired, « Règlements » opens the Rapport journalier · ${checks} checks`);

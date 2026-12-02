@@ -13,8 +13,6 @@
     en: {
       transactions: { t: 'Sales', d: 'The full history of your payments, in real time.',
         b: ['Each sale shows up here the second it is paid', 'Filter by payment method, refunds included', 'Voids and refunds are tracked, with who made them'] },
-      reglements: { t: 'Settlements', d: 'Kiwi does not hold your money: card payments reach you through your bank or card terminal.',
-        b: ['Your takings by payment method are in Sales', 'The daily report gives your cash and card totals, day by day', 'Transfer tracking will come with Kiwi Pay, not available yet'] },
       terminaux: { t: 'Terminals', d: 'The devices connected to your Kiwi account.',
         b: ['Your paired till shows up here on its own', 'Kiwi also runs on the hardware you already have', 'List your other devices to keep this page up to date'] },
       equipe: { t: 'Team', d: 'Your staff, their roles and their PIN codes.',
@@ -53,8 +51,6 @@
     ar: {
       transactions: { t: 'المبيعات', d: 'السجل الكامل لعمليات التحصيل، لحظة بلحظة.',
         b: ['تظهر كل عملية بيع هنا في اللحظة التي تُحصَّل فيها', 'تصفية حسب وسيلة الدفع، بما فيها المبالغ المستردة', 'تتبع الإلغاءات والمبالغ المستردة مع اسم من قام بها'] },
-      reglements: { t: 'التسويات', d: 'لا يحتفظ Kiwi بأموالك: تصلك مدفوعات البطاقة عبر بنكك أو جهاز الدفع.',
-        b: ['تحصيلاتك حسب وسيلة الدفع موجودة في المبيعات', 'يعطيك التقرير اليومي مجاميع النقد والبطاقة يوما بيوم', 'تتبع التحويلات سيأتي مع Kiwi Pay، غير متاح بعد'] },
       terminaux: { t: 'الأجهزة الطرفية', d: 'الأجهزة المتصلة بحسابك في Kiwi.',
         b: ['يظهر هنا الصندوق المقترن تلقائيا', 'يعمل Kiwi أيضا على أجهزتك الحالية', 'سجّل أجهزتك الأخرى لتبقى القائمة محدّثة'] },
       equipe: { t: 'الفريق', d: 'موظفوك وأدوارهم ورموزهم السرية.',

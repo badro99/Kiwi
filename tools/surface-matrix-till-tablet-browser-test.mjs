@@ -266,21 +266,6 @@ try {
     const cell = await drawers.open(t, 'dashboard-kds', 'fr', 'phone');
     assert(await cell.page.$(cell.region), 'destination ouverte');
   });
-  await h.S.run('dashboard-reglements · fr · desktop · requis', async (t) => {
-    // coverage: surface=dashboard-reglements locale=fr viewport=desktop
-    const cell = await drawers.open(t, 'dashboard-reglements', 'fr', 'desktop');
-    assert(await cell.page.$(cell.region), 'destination ouverte');
-  });
-  await h.S.run('dashboard-reglements · fr · tablet · requis', async (t) => {
-    // coverage: surface=dashboard-reglements locale=fr viewport=tablet
-    const cell = await drawers.open(t, 'dashboard-reglements', 'fr', 'tablet');
-    assert(await cell.page.$(cell.region), 'destination ouverte');
-  });
-  await h.S.run('dashboard-reglements · fr · phone · requis', async (t) => {
-    // coverage: surface=dashboard-reglements locale=fr viewport=phone
-    const cell = await drawers.open(t, 'dashboard-reglements', 'fr', 'phone');
-    assert(await cell.page.$(cell.region), 'destination ouverte');
-  });
   await h.S.run('team-entry · fr · tablet · requis', async (t) => {
     const { ctx, page } = await demoPage(h, 'fr', 'tablet', { 'kiwiSkin2027:till': '1' });
     t.defer(() => ctx.close()); t.watch(page);

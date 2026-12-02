@@ -480,8 +480,6 @@
   const STARTERS_FR = {
     transactions:  { t: 'Ventes',             d: 'L\'historique complet de vos encaissements, en temps réel.',
                      b: ['Chaque vente apparaît ici à la seconde où elle est encaissée', 'Filtres par moyen de paiement, remboursements inclus', 'Annulations et remboursements tracés, avec leur auteur'] },
-    reglements:    { t: 'Règlements',          d: 'Kiwi ne détient pas votre argent : vos paiements carte arrivent par votre banque ou votre TPE.',
-                     b: ['Vos encaissements par moyen de paiement sont dans Ventes', 'Le Rapport journalier donne vos totaux espèces et carte, jour par jour', 'Le suivi des virements viendra avec Kiwi Pay, pas encore disponible'] },
     terminaux:     { t: 'Terminaux',          d: 'Les appareils connectés à votre compte Kiwi.',
                      b: ['Votre caisse appairée apparaît ici d\'elle-même', 'Kiwi fonctionne aussi sur votre matériel existant', 'Notez vos autres appareils pour garder la liste à jour'] },
     equipe:        { t: 'Équipe',             d: 'Vos employés, leurs rôles et leurs codes PIN.',
@@ -590,7 +588,6 @@
     openKds:   { fr: 'Ouvrir Kiwi Cuisine', en: 'Open Kiwi Cuisine', ar: 'فتح Kiwi Cuisine' }, pairKds: { fr: 'Appairer un écran cuisine', en: 'Pair a kitchen screen', ar: 'ربط شاشة المطبخ' },
   };
   const FOOT = {
-    reglements: { fr: 'Kiwi ne fait pas transiter vos paiements : il n\'y a rien à rapprocher ici pour l\'instant.', en: 'Kiwi does not move your money, so there is nothing to reconcile here yet.', ar: 'لا يمرّ مالك عبر Kiwi، لذا لا يوجد ما يُطابَق هنا حالياً.' },
     terminaux:  { fr: 'Votre caisse s\'ajoute d\'elle-même une fois appairée. Les autres appareils, notez-les ici.', en: 'Your register adds itself once paired. Note your other devices here.', ar: 'يُضاف صندوقك تلقائياً بعد الربط. سجّل أجهزتك الأخرى هنا.' },
     kds:        { fr: 'Les tickets en cours s\'affichent sur Kiwi Cuisine, pas sur cette page.', en: 'Open tickets show on Kiwi Cuisine, not on this page.', ar: 'تظهر الطلبات الجارية على Kiwi Cuisine، لا في هذه الصفحة.' },
   };

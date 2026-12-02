@@ -38,7 +38,6 @@
     {"surface": "credit-book", "locale": "fr", "viewports": ["desktop", "tablet", "phone"], "reason": "Créances clients et suivi des règlements."},
     {"surface": "dashboard-kds", "locale": "fr", "viewports": ["desktop", "tablet", "phone"], "reason": "Gestion opérationnelle du tableau de bord, des montants ou du stock."},
     {"surface": "dashboard-menu", "locale": "fr", "viewports": ["desktop", "tablet", "phone"], "reason": "Gestion opérationnelle du tableau de bord, des montants ou du stock."},
-    {"surface": "dashboard-reglements", "locale": "fr", "viewports": ["desktop", "tablet", "phone"], "reason": "Gestion opérationnelle du tableau de bord, des montants ou du stock."},
     {"surface": "dashboard-stock", "locale": "fr", "viewports": ["desktop", "tablet", "phone"], "reason": "Gestion opérationnelle du tableau de bord, des montants ou du stock."},
     {"surface": "dashboard-tables", "locale": "fr", "viewports": ["desktop", "tablet", "phone"], "reason": "Gestion opérationnelle du tableau de bord, des montants ou du stock."},
     {"surface": "team-entry", "locale": "fr", "viewports": ["desktop", "tablet", "phone"], "reason": "Accès du personnel avant prise de poste."},
