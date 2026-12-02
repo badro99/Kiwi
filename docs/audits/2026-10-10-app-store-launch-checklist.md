@@ -283,6 +283,29 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   French, Arabic and English (iPhone and iPad margins, iPad camera as loyalty-card reader and
   barcode scanner, phone layout of the « Autre activité » till), automatic release to all users,
   status Waiting for Review.
+- **Build 71 uploaded, version 1.0.7** (`9c61af12a`, 2 Dec 2026). The restaurant till on a phone
+  had lost its layout (menu squeezed, the bill not docked above the bar) and neither phone nor
+  iPad read a loyalty card from the bill. Fixed and uploaded about 14:55 UTC. 1.0.7 (build 70)
+  was then removed from review (Developer Rejected) to ship a newer build.
+- **Build 72 uploaded, version 1.0.7** (`97b0861a6`, 2 Dec 2026). From the owner's screen
+  recording and a QA pass by several agents on iPhone 17, Pro Max and iPad (both orientations):
+  the last menu rows scroll clear of the capsule and of « Voir la note », the upright iPad bill
+  runs the full height, the setup screen keeps its size while typing, the printer sheet keeps the
+  typed field above the keyboard, the code screen no longer reads as an error on a working till,
+  the pay sheet keeps its back arrow when Espèces scrolls the keypad in, Stock, Menu and Cuisine
+  clear the status bar, toasts after a payment sit over the menu instead of the docked bill,
+  Équipe row buttons are 44 pt. Touched suites passed; no full gate. Superseded by 73 before
+  submission.
+- **Build 73 uploaded and submitted, version 1.0.7** (`1ffaa07a5`, 2 Dec 2026). The launch audit
+  (an agent paying cash and card, discounts, kitchen sends) found one money-path defect: on an
+  iPhone a fast double tap on « Valider le paiement carte » closed the payment and the second tap
+  opened another takeaway order, where more taps added dishes to someone else's bill (the sale
+  itself was recorded once). A 700 ms shield now takes the touches after a payment confirm
+  (reproduced on the old code, gone on the new); the discount's « Appliquer » is pinned at the
+  panel's foot on the iPad too. Touched suites passed; no full gate. Same archive path as build
+  69. Attached to 1.0.7, What's New gained a restaurant line in French, English and Arabic,
+  automatic release to all users, resubmitted at about 17:25 UTC (Waiting for Review).
+  Not covered by the audit: boutique and other trades, offline, till close, refunds, split bill.
 - **Build 68 uploaded, version 1.0.6** (`170a315df`, 1 Dec 2026, main after a phone till
   verification pass: returns to a credit note, exchanges, using a credit note, line and ticket
   discounts, a restaurant refund with « Autre », a dish cancelled after the kitchen, and a sale
