@@ -31,7 +31,8 @@ console.log('plan-request-test');
 ok(JSON.stringify(R.planCatalog().map((p) => [p.id, p.monthly, p.annual && p.annual.total])) === JSON.stringify([['basic', 150, 1188], ['plus', 300, 2988], ['pro', 399, 4200], ['ultra', 1499, null]]),
   'the plans and prices are the public ones (CLAUDE.md §7), Ultra has no yearly plan');
 ok(R.requestTask('shop', 'ultra', 'annual') === null && R.requestTask('shop', 'gold', 'monthly') === null, 'an unknown plan or a yearly Ultra is refused');
-ok(R.paymentReference('amira-cafe') === 'KIWI-AMIRACAFE', 'the transfer reference is stable per account');
+ok(R.paymentReference('amira-cafe') === R.paymentReference('amira-cafe') && /^KIWI-AMIRACAF-[0-9A-Z]{7}$/.test(R.paymentReference('amira-cafe')), 'the transfer reference is stable per account');
+ok(R.paymentReference('amira-cafe') !== R.paymentReference('amiracafe') && R.paymentReference('amira-cafe-tanger') !== R.paymentReference('amira-cafe-rabat'), 'and unique: shops whose names start alike never share one');
 ok(R.bankDetails({}) === null && R.bankDetails({ KIWI_BANK_RIB: 'not a rib' }) === null, 'no configured RIB, no bank block');
 ok(R.bankDetails({ KIWI_BANK_RIB: '011 780 0000 1234 5678 9012 34', KIWI_BANK_HOLDER: 'Kiwi SARL' }).holder === 'Kiwi SARL', 'a configured RIB is read from the settings');
 
@@ -68,18 +69,24 @@ const tasks = () => db.prepare(`SELECT signal_key, title, priority, status FROM 
 
 let r = await call(env, null, 'GET');
 ok(r.status === 403, 'no session: refused');
+r = await call(env, null, 'POST', { action: 'request', plan: 'plus', cycle: 'monthly' }, 'cafe-atlas');
+ok(r.status === 403, 'a demo shop is never a requester');
+r = await call({ DB }, 'acc-own', 'POST', { action: 'request', plan: 'plus', cycle: 'monthly' });
+ok(r.status === 403 && !tasks().length, 'no auth configured: refused, not opened to everyone');
 r = await call(env, 'acc-other', 'POST', { action: 'request', plan: 'plus', cycle: 'monthly' });
 ok(r.status === 403 && !tasks().length, 'another account cannot file a request for this store');
 r = await call(env, 'acc-own', 'GET');
-ok(r.status === 200 && r.body.bank === null && r.body.reference === 'KIWI-FINESSAI' && r.body.request === null, 'the owner reads plans, reference, and no bank block while none is configured');
+ok(r.status === 200 && r.body.bank === null && r.body.reference === R.paymentReference('fin-essai') && r.body.request === null, 'the owner reads plans, reference, and no bank block while none is configured');
 r = await call(env, 'acc-own', 'POST', { action: 'request', plan: 'pro', cycle: 'annual' });
 ok(r.status === 200 && r.body.request.status === 'open', 'the owner files the request');
 let t = tasks();
 ok(t.length === 1 && t[0].signal_key === 'plan-request' && /Activer Kiwi Pro · annuel/.test(t[0].title) && t[0].priority === 2, 'one console task: plan and cycle in the title');
 ok(/4200 MAD par an/.test(db.prepare(`SELECT detail FROM operator_tasks WHERE merchant='fin-essai'`).get().detail), 'the detail carries the price the operator will bill');
 r = await call(env, 'acc-own', 'POST', { action: 'request', plan: 'plus', cycle: 'monthly' });
+await call(env, 'acc-own', 'POST', { action: 'request', plan: 'plus', cycle: 'monthly' });
 t = tasks();
 ok(t.length === 1 && /Kiwi Plus · mensuel/.test(t[0].title), 'a second request updates the same task, it does not pile up');
+ok(db.prepare(`SELECT COUNT(*) n FROM operator_task_events WHERE merchant='fin-essai'`).get().n === 2, 'the same request twice within a minute (a double tap) writes nothing more');
 db.prepare(`UPDATE operator_tasks SET status='resolved', outcome='activé' WHERE merchant='fin-essai'`).run();
 r = await call(env, 'acc-own', 'POST', { action: 'request', plan: 'basic', cycle: 'monthly' });
 ok(tasks()[0].status === 'open', 'a request after a closed one reopens it');

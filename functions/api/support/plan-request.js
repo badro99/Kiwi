@@ -16,7 +16,7 @@
  * POST /api/support/plan-request { merchant, action: 'request'|'paid', plan, cycle }
  * Owner session (or a named operator) of that merchant only: a paired till or an
  * employee cookie is not the owner. */
-import { entitledMerchant, json } from '../../auth/_lib.js';
+import { entitledMerchant, json, DEMO_MERCHANTS } from '../../auth/_lib.js';
 import { LIST_MONTHLY, ANNUAL_MONTHLY, ANNUAL_TOTAL } from '../_subscription-contract.js';
 
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -29,9 +29,14 @@ export function planCatalog() {
     annual: ANNUAL_TOTAL[id] ? { monthly: ANNUAL_MONTHLY[id], total: ANNUAL_TOTAL[id] } : null,
   }));
 }
-/* The transfer reference the owner writes on the bank order: stable per account. */
+/* The transfer reference the owner writes on the bank order: stable per account, and unique.
+   A readable head of the slug plus a hash of the WHOLE slug, so two shops whose names
+   start alike (or differ only by a dash) never share a reference. */
 export function paymentReference(merchant) {
-  return 'KIWI-' + String(merchant || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 14);
+  const slug = String(merchant || '');
+  let h = 0x811c9dc5;
+  for (let i = 0; i < slug.length; i++) h = Math.imul(h ^ slug.charCodeAt(i), 16777619) >>> 0;
+  return 'KIWI-' + slug.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) + '-' + h.toString(36).toUpperCase().padStart(7, '0').slice(-7);
 }
 export function bankDetails(env) {
   const rib = String(env?.KIWI_BANK_RIB || '').replace(/\s+/g, ' ').trim();
@@ -55,6 +60,8 @@ async function openTask(env, merchant, signal) {
 async function fileTask(env, merchant, signal, title, detail, priority) {
   const now = Date.now(), actor = 'merchant:' + merchant, mutation = crypto.randomUUID();
   const existing = await openTask(env, merchant, signal);
+  /* The same request again within a minute (a double tap, a retry): nothing new to tell the operator. */
+  if (existing && existing.status !== 'resolved' && existing.title === title && now - (+existing.updated_ts || 0) < 60000) return existing.id;
   if (existing) {
     await env.DB.batch([
       env.DB.prepare(`UPDATE operator_tasks SET title=?,detail=?,priority=?,status='open',snoozed_until=NULL,outcome='',version=version+1,updated_ts=?,mutation_id=? WHERE id=? AND merchant=?`).bind(title, detail, priority, now, mutation, existing.id, merchant),
@@ -71,8 +78,10 @@ async function fileTask(env, merchant, signal, title, detail, priority) {
 }
 const view = (t) => (t ? { status: t.status, title: t.title, at: t.updated_ts } : null);
 
+/* The owner of THIS store (their session) or a named operator. Never a demo shop, never
+   an environment without auth (entitledMerchant opens both for read-only surfaces). */
 async function allowed(request, env, merchant) {
-  if (!SLUG.test(merchant)) return false;
+  if (!SLUG.test(merchant) || !env || !env.AUTH_SECRET || DEMO_MERCHANTS[merchant]) return false;
   return (await entitledMerchant(request, env, merchant)) === merchant;
 }
 
