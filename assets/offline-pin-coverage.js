@@ -12,11 +12,27 @@ export function coverageText(names, tr, available = true, endsAt = null) {
 }
 export function showCoverage(screen, names, tr, available = true, endsAt = null) {
   if (!screen) return;
-  const old = screen.querySelector('[data-offline-coverage]');
-  if (old) old.remove();
-  const notice = document.createElement('p');
-  notice.setAttribute('data-offline-coverage', '');
-  notice.style.cssText = 'font-size:12px;line-height:1.5;max-width:40ch;margin:12px auto;overflow-wrap:anywhere;';
-  notice.textContent = coverageText(names, tr, available, endsAt);
-  (screen.querySelector('.pin-card') || screen).appendChild(notice);
+  /* Online with nobody covered yet, the notice read as an error on a working
+     till (« personne ne peut encore ouvrir cette caisse » under a full Wi-Fi
+     bar, owner's screenshot 2026-12-02), and it changes nothing: entering a
+     code now is exactly what covers that person. It shows the moment the
+     connection drops, and whenever someone is covered (who can, and until when). */
+  const paint = () => {
+    const old = screen.querySelector('[data-offline-coverage]');
+    if (old) old.remove();
+    if (available && !names.length && !(typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+    const notice = document.createElement('p');
+    notice.setAttribute('data-offline-coverage', '');
+    notice.style.cssText = 'font-size:12px;line-height:1.5;max-width:40ch;margin:12px auto;overflow-wrap:anywhere;';
+    notice.textContent = coverageText(names, tr, available, endsAt);
+    (screen.querySelector('.pin-card') || screen).appendChild(notice);
+  };
+  paint();
+  if (!screen.__kiwiCoverageNet && typeof window !== 'undefined') {
+    screen.__kiwiCoverageNet = true;
+    const again = () => { if (typeof screen.__kiwiCoveragePaint === 'function') screen.__kiwiCoveragePaint(); };
+    window.addEventListener('online', again);
+    window.addEventListener('offline', again);
+  }
+  screen.__kiwiCoveragePaint = paint;
 }

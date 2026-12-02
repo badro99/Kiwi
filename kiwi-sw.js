@@ -645,7 +645,7 @@ var SHELL = [
   '/assets/kit/business-day.js?v=4',
   '/assets/kit/core.js?v=2',
   '/assets/kit/overlays.js?v=6',
-  '/assets/kit/pin.js?v=6',
+  '/assets/kit/pin.js?v=7',
   '/assets/kit/pin-flow.js?v=12',
   '/assets/kit/till-pin.js?v=11',
   /* and forgot and reset password, behind kiwiSkin2027:access. */

@@ -260,7 +260,7 @@
       ':host([tone="lock"]) .keys{column-gap:28px;row-gap:20px;margin-block-start:12px}' +
       ':host([tone="lock"]) .key{box-shadow:inset 0 0 0 1px var(--k-line)}' +
       ':host([tone="lock"]) .key.k-num{font-size:var(--k-fs-title);font-weight:var(--k-fw-body)}' +
-      ':host([tone="lock"]) .key.fn{box-shadow:none}' +
+      ':host([tone="lock"]) .key:is(.fn,.gap){box-shadow:none}' +
       '@media (max-height:880px){:host([tone="lock"]){--key:76px}' +
         ':host([tone="lock"]) .dots{margin-block:20px 6px}' +
         ':host([tone="lock"]) .keys{row-gap:14px}}' +
