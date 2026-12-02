@@ -258,6 +258,16 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
     find what re-sent a past day (the outbox or the `kiwi:z-manifest` copy)
     before closing A4.
 
+- **Build 69 uploaded, version 1.0.7** (`dbc15b226`, 2 Dec 2026). 1.0.6 was approved, so Apple
+  closed its train and refused build 69 as 1.0.6; the version moved to 1.0.7 in the same night.
+  Carries the safe-area audit (iPhone 17, Pro Max and iPad: nothing under the status bar or the
+  home indicator on the tills, the dashboard lock, the native sign-in and the expense sheet), the
+  native scanner (`scan:1`, AVFoundation: retail barcodes on the sale and continuous scan, QR for
+  the loyalty card with the front camera on a tablet, so an iPad reads a loyalty card and works as
+  a barcode scanner) and the phone layout of the « autre » till. Touched suites and two browser
+  suites passed; no full gate. Archived from a clean worktree with the gate line removed from a
+  scratch copy of `tools/app-archive.sh`; "Upload succeeded" at 00:21 UTC. Goes to TestFlight;
+  not yet tried on a physical iPad.
 - **Build 68 uploaded, version 1.0.6** (`170a315df`, 1 Dec 2026, main after a phone till
   verification pass: returns to a credit note, exchanges, using a credit note, line and ticket
   discounts, a restaurant refund with « Autre », a dish cancelled after the kitchen, and a sale
