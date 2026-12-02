@@ -313,6 +313,24 @@ export function openStatus(week, epoch, zone) {
   }
   return null;
 }
+/* Le logo d'un client (scorecard 830) : celui du ticket, sauf s'il y est éteint,
+ * sinon celui du profil. Une image intégrée PNG, JPEG ou WebP, rien d'autre :
+ * ni SVG (du script peut s'y cacher), ni adresse distante. */
+const LOGO = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/;
+export function pickLogo(docs) {
+  const d = docs || {}, look = (d.receipt && d.receipt.look) || {}, profile = d.business && d.business.logo;
+  const m = LOGO.exec(String((look.logoOn === false ? profile : (look.logo || profile)) || ''));
+  return m && m[2].length <= 1400000 ? { mime: m[1], b64: m[2] } : null;
+}
+export async function logoFor(env, merchant) {
+  let rows = [];
+  try { rows = (await env.DB.prepare("SELECT feature, data, updated_ts FROM store_docs WHERE merchant = ? AND feature IN ('receipt', 'business')").bind(merchant).all()).results || []; } catch (_) { return null; }
+  const docs = {};
+  let updated = 0;
+  for (const row of rows) { try { docs[row.feature] = JSON.parse(row.data); updated = Math.max(updated, Number(row.updated_ts) || 0); } catch (_) {} }
+  const logo = pickLogo(docs);
+  return logo ? { ...logo, updated } : null;
+}
 function shopZone(raw) {
   const z = String(raw || '').trim();
   if (!z) return 'Africa/Casablanca';
@@ -320,7 +338,7 @@ function shopZone(raw) {
 }
 
 export async function clientExtras(env, merchant) {
-  const extras = { hours: null, booking: '', menu: '', zone: 'Africa/Casablanca' };
+  const extras = { hours: null, booking: '', menu: '', zone: 'Africa/Casablanca', logo: 0 };
   if (!merchant || !env || !env.DB) return extras;
   const one = async (sql) => { try { return await env.DB.prepare(sql).bind(merchant).first(); } catch (_) { return null; } };
   const [hours, resv, menu, cfg] = await Promise.all([
@@ -331,6 +349,8 @@ export async function clientExtras(env, merchant) {
   ]);
   extras.hours = publicWeek(hours && hours.data);
   extras.zone = shopZone(cfg && cfg.timezone);
+  const logo = await logoFor(env, merchant);
+  if (logo) extras.logo = logo.updated || 1;
   try { if (resv && JSON.parse(resv.data).settings.published === true) extras.booking = '/booking?merchant=' + encodeURIComponent(merchant); } catch (_) {}
   let items = 0;
   try { const m = JSON.parse(menu && menu.data); items = Array.isArray(m && m.items) ? m.items.length : 0; } catch (_) {}

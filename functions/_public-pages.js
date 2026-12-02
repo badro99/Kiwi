@@ -41,9 +41,11 @@ export async function notFoundFor(request, env, path) {
  * saisie signé, limiteur par IP, champs bornés) et n'écrivent qu'en
  * modération ; et le sitemap de l'annuaire. La fiche premium d'un client
  * (/api/directory/listing) et la modération (/api/admin/directory) restent
- * derrière la porte. Test : tools/directory-api-test.mjs. */
+ * derrière la porte. Le logo d'une fiche client se lit aussi sans compte
+ * (/api/directory/logo, images intégrées seulement, tools/directory-logo-test.mjs).
+ * Test : tools/directory-api-test.mjs. */
 const DIRECTORY_POSTS = new Set(['/api/directory/submit', '/api/directory/report']);
 export function isPublicDirectoryRequest(method, path) {
   if (method === 'POST') return DIRECTORY_POSTS.has(path);
-  return (method === 'GET' || method === 'HEAD') && path === '/sitemap-annuaire.xml';
+  return (method === 'GET' || method === 'HEAD') && (path === '/sitemap-annuaire.xml' || path === '/api/directory/logo');
 }

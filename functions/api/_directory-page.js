@@ -250,6 +250,7 @@ export function listingLd(r, extras, lang) {
   if (r.phone) out.telephone = r.phone.startsWith('+') ? r.phone : '+' + waNumber(r.phone);
   if (r.website) out.sameAs = [r.website];
   if (extras && extras.menu) out.hasMenu = SITE + extras.menu;
+  if (extras && extras.logo) out.logo = SITE + '/api/directory/logo?slug=' + encodeURIComponent(r.slug);
   if (extras && extras.hours) {
     out.openingHoursSpecification = extras.hours.flatMap((d) => d.periods.map((p) => ({
       '@type': 'OpeningHoursSpecification', dayOfWeek: 'https://schema.org/' + DAY_LD[d.day], opens: p.from, closes: p.to,
@@ -280,7 +281,8 @@ async function listing(env, lang, slug) {
   const openPill = !st ? '' : st.open
     ? `<span class="dir-open is-open">${icon('schedule')}${esc(s.openNow)} · ${esc(s.openUntil).replace('{t}', tm(st.until))}</span>`
     : `<span class="dir-open is-closed">${icon('schedule')}${esc(s.closedNow)} · ${esc(st.inDays === 0 ? s.opensToday : st.inDays === 1 ? s.opensTomorrow : s.opensDay).replace('{day}', esc(dayWord(st.day))).replace('{t}', tm(st.from))}</span>`;
-  const h1 = `<div class="dir-title-row"><h1 class="library-title" dir="auto">${esc(r.name)}</h1>${r.client ? `<span class="dir-badge">${icon('verified')}${esc(s.clientBadge)}</span>` : ''}${openPill}</div>`;
+  const logoImg = extras && extras.logo ? `<img class="dir-logo" src="/api/directory/logo?slug=${esc(r.slug)}&amp;v=${Number(extras.logo)}" alt="" width="64" height="64">` : '';
+  const h1 = `<div class="dir-title-row">${logoImg}<h1 class="library-title" dir="auto">${esc(r.name)}</h1>${r.client ? `<span class="dir-badge">${icon('verified')}${esc(s.clientBadge)}</span>` : ''}${openPill}</div>`;
   const facts = [
     ['location_on', s.address, esc(r.address ? `${r.address}, ${cName}` : cName)],
     r.phone ? ['call', s.phone, `<a href="${esc(telHref(r.phone))}"><bdi dir="ltr">${esc(r.phone)}</bdi></a>`] : null,

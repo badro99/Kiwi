@@ -147,6 +147,7 @@ html[lang="ar"] .dir-field textarea { font-family: var(--font-ar); }
 /* ── La fiche ─────────────────────────────────────────────────────────────── */
 .dir-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .dir-title-row .library-title { font-size: clamp(36px, 4.4vw, 60px); }
+.dir-logo { flex: none; width: 64px; height: 64px; padding: 6px; border-radius: 16px; object-fit: contain; background: var(--surface); border: 1px solid var(--line); }
 
 .dir-sheet { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 18px; align-items: start; margin-block-start: 40px; }
 .dir-panel { padding: 26px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
