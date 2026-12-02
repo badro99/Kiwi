@@ -249,20 +249,51 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
     // ("à payer · période"). Keep it in step with the cell they just typed in,
     // rather than making them leave the page and come back to see the new total.
     if (live.pageMode === 'payroll') {
-      const pt = payTiles(t(), payrollFigures(members, vt, period), period, members.length);
+      const pt = payTiles(t(), payrollFigures(members, vt, period), period, members.length, members);
       const vals = root.querySelectorAll('.eq-stats .eq-stat-v');
       const subs = root.querySelectorAll('.eq-stats .eq-stat-sub');
       pt.forEach((x, i) => { if (vals[i]) vals[i].textContent = x.v; if (subs[i]) subs[i].textContent = x.sub; });
     }
   }
 
-  function payTiles(T, f, period, count) {
+  /* « À payer » et le relevé disent le même montant (scorecard, fenêtre de paie) : le relevé met
+   * la commission de la période dans le brut (pay-statement.js, /api/commissions par salarié),
+   * la tuile l'ajoute aussi, lue au même endroit, pour les mêmes salariés. Commerce sans
+   * l'option : rien n'est lu. Tant que la lecture n'est pas faite, ou si elle échoue, la tuile
+   * le dit au lieu d'afficher un total qui ne serait pas celui du relevé. */
+  const comCache = new Map();   // 'from|to' → { state: 'loading'|'ok'|'error', byId }
+  const COM_COPY = { fr: { incl: (a) => 'dont ' + a + ' de commissions', wait: 'commissions en lecture', off: 'commissions non lues, le relevé les ajoutera' },
+    en: { incl: (a) => 'including ' + a + ' of commissions', wait: 'reading commissions', off: 'commissions not read, the statement will add them' },
+    ar: { incl: (a) => 'منها ' + a + ' عمولات', wait: 'قراءة العمولات', off: 'لم تُقرأ العمولات، سيضيفها الكشف' } };
+  function periodCommission(period, members) {
+    if (window.KiwiConfig?.features?.sellerCommissions !== true || !period?.days?.length) return null;
+    const slug = Kiwi?.__teamProfileCore?.teamSlug?.() || '';
+    if (!slug) return null;
+    const key = period.days[0] + '|' + period.days[period.days.length - 1];
+    let entry = comCache.get(key);
+    if (!entry) {
+      entry = { state: 'loading' }; comCache.set(key, entry);
+      import('./pay-statement-archive.js?v=7').then((m) => m.createArchive(slug).commissions(period))
+        .then((byId) => { comCache.set(key, { state: 'ok', byId: byId || {} }); }, () => { comCache.set(key, { state: 'error' }); })
+        .then(() => { try { render(); } catch (_) {} });
+    }
+    if (entry.state !== 'ok') return { state: entry.state, cents: 0 };
+    const ids = new Set((members || []).map((m) => String(m && m.id)));
+    let cents = 0;
+    for (const [id, c] of Object.entries(entry.byId)) if (ids.has(String(id)) && Number.isSafeInteger(c) && c > 0) cents += c;
+    return { state: 'ok', cents };
+  }
+
+  function payTiles(T, f, period, count, members) {
     const whole = f.share >= 0.999;
+    const com = members ? periodCommission(period, members) : null, cc = COM_COPY[trLang()] || COM_COPY.fr;
+    const due = (f.salaried || f.rated) ? fmtPay((payCents(f.baseDue) + payCents(f.variablePay) + (com ? com.cents : 0)) / 100) + ' MAD' : (com && com.cents > 0 ? fmtPay(com.cents / 100) + ' MAD' : '·');
+    const dueSub = (f.salaried || f.rated)
+      ? (whole || !f.salaried ? T.payStatDueSub(period.startFr, period.endFr) : T.payStatDueProrata(period.startFr, period.endFr, period.days.length))
+      : (com && com.cents > 0 ? '' : T.payStatNone);
+    const comSub = !com ? '' : com.state === 'loading' ? cc.wait : com.state === 'error' ? cc.off : com.cents > 0 ? cc.incl(fmtPay(com.cents / 100) + ' MAD') : '';
     return [
-      { v: (f.salaried || f.rated) ? fmtPay(f.baseDue + f.variablePay) + ' MAD' : '·',
-        sub: (f.salaried || f.rated)
-          ? (whole || !f.salaried ? T.payStatDueSub(period.startFr, period.endFr) : T.payStatDueProrata(period.startFr, period.endFr, period.days.length))
-          : T.payStatNone },
+      { v: due, sub: [dueSub, comSub].filter(Boolean).join(' · ') },
       { v: fmtHours(f.totalHours), sub: T.payStatHoursSub },
       { v: f.rated ? fmtPay(f.variablePay) + ' MAD' : '·', sub: f.rated ? T.payStatVarSub : T.noRate },
       { v: f.salaried ? fmtPay(f.baseMass) + ' MAD' : '·',
@@ -304,7 +335,7 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
     return `
       <div class="dash-equipe">
         <div class="eq-stats">
-          ${(() => { const pt = payTiles(T, f, period, members.length); return [T.payStatDue, T.payStatHours, T.payStatVar, T.payStatBase].map((l, i) => tile(l, pt[i].v, pt[i].sub)).join(''); })()}
+          ${(() => { const pt = payTiles(T, f, period, members.length, members); return [T.payStatDue, T.payStatHours, T.payStatVar, T.payStatBase].map((l, i) => tile(l, pt[i].v, pt[i].sub)).join(''); })()}
         </div>
         <div class="eq-filters">
           <div class="eq-pay-docs">
@@ -330,7 +361,7 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
   }
 
   function commissionsLabel() { return commissionsView().tabLabel(); }
-  function forgetCommissions() { commissionsView().forget(); }   // rouvrir l'onglet relit les ventes
+  function forgetCommissions() { commissionsView().forget(); comCache.clear(); }   // rouvrir l'onglet relit les ventes
 
   return Object.freeze({ renderHoursPane, updateHourTotals, payTiles, payrollAccess, renderPayrollBody, renderCommissionsPane, commissionsOn, commissionsLabel, forgetCommissions });
 }
