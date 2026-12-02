@@ -213,21 +213,22 @@ import * as r207 from './api/till-payees.js';
 import * as r208 from './api/timezone.js';
 import * as r209 from './api/wallet/card.js';
 import * as r210 from './api/wallet/enroll.js';
-import * as r211 from './api/wallet/stats.js';
-import * as r212 from './api/wallet/till-token.js';
-import * as r213 from './api/weather.js';
-import * as r214 from './api/z-reconciliation.js';
-import * as r215 from './auth/forgot.js';
-import * as r216 from './auth/login.js';
-import * as r217 from './auth/logout.js';
-import * as r218 from './auth/operator.js';
-import * as r219 from './auth/password.js';
-import * as r220 from './auth/reset.js';
-import * as r221 from './auth/signup.js';
-import * as r222 from './auth/totp.js';
-import * as r223 from './auth/verify-email.js';
-import * as r224 from './order/basic.js';
-import * as r225 from './sitemap-annuaire.xml.js';
+import * as r211 from './api/wallet/repush.js';
+import * as r212 from './api/wallet/stats.js';
+import * as r213 from './api/wallet/till-token.js';
+import * as r214 from './api/weather.js';
+import * as r215 from './api/z-reconciliation.js';
+import * as r216 from './auth/forgot.js';
+import * as r217 from './auth/login.js';
+import * as r218 from './auth/logout.js';
+import * as r219 from './auth/operator.js';
+import * as r220 from './auth/password.js';
+import * as r221 from './auth/reset.js';
+import * as r222 from './auth/signup.js';
+import * as r223 from './auth/totp.js';
+import * as r224 from './auth/verify-email.js';
+import * as r225 from './order/basic.js';
+import * as r226 from './sitemap-annuaire.xml.js';
 
 // Nested middlewares, outermost first, with the path each one covers.
 export const FAST_MIDDLEWARES = [
@@ -447,19 +448,20 @@ export const FAST_ROUTES = new Map(/** @type {Array<[string, Record<string, any>
   ["/api/timezone", r208],
   ["/api/wallet/card", r209],
   ["/api/wallet/enroll", r210],
-  ["/api/wallet/stats", r211],
-  ["/api/wallet/till-token", r212],
-  ["/api/weather", r213],
-  ["/api/z-reconciliation", r214],
-  ["/auth/forgot", r215],
-  ["/auth/login", r216],
-  ["/auth/logout", r217],
-  ["/auth/operator", r218],
-  ["/auth/password", r219],
-  ["/auth/reset", r220],
-  ["/auth/signup", r221],
-  ["/auth/totp", r222],
-  ["/auth/verify-email", r223],
-  ["/order/basic", r224],
-  ["/sitemap-annuaire.xml", r225],
+  ["/api/wallet/repush", r211],
+  ["/api/wallet/stats", r212],
+  ["/api/wallet/till-token", r213],
+  ["/api/weather", r214],
+  ["/api/z-reconciliation", r215],
+  ["/auth/forgot", r216],
+  ["/auth/login", r217],
+  ["/auth/logout", r218],
+  ["/auth/operator", r219],
+  ["/auth/password", r220],
+  ["/auth/reset", r221],
+  ["/auth/signup", r222],
+  ["/auth/totp", r223],
+  ["/auth/verify-email", r224],
+  ["/order/basic", r225],
+  ["/sitemap-annuaire.xml", r226],
 ]));

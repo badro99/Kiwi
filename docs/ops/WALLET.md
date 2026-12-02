@@ -74,20 +74,26 @@ Sur <https://developer.apple.com/account> (compte de l'équipe Kiwi) :
    - `APNS_TEAM_ID` : l'identifiant d'équipe (10 caractères, en haut à droite du
      compte). Déjà posé si les approbations du propriétaire sont en service.
 5. Les mises à jour en direct (un tampon qui apparaît sur l'iPhone) passent par
-   la clé APNs de l'équipe, la même que les approbations du propriétaire :
-   `APNS_KEY_ID` et `APNS_PRIVATE_KEY`. Si elles manquent : **Keys → +** →
-   cochez *Apple Push Notifications service* → téléchargez le `.p8` (une seule
-   fois) → `APNS_KEY_ID` = l'identifiant de la clé, `APNS_PRIVATE_KEY` = le
-   contenu du `.p8`. Les cartes vont toujours sur l'APNs de production, quoi
-   que dise `APNS_SANDBOX`.
+   **le certificat du pass**, pas par la clé APNs `.p8` de l'app : Apple veut
+   « the same certificate and private key that the creator of the pass used to
+   sign the original ». Une poussée signée par la clé de l'app est refusée, et du
+   25 nov. au 2 déc. 2026 toutes les cartes iPhone sont restées figées pour cette
+   raison. Pages ne sait pas présenter un certificat client : la poussée passe par
+   le Worker relais `workers/wallet-push/` (liaison mTLS du certificat). Mise en
+   service : `workers/wallet-push/README.md`. Côté Pages, deux secrets :
+   `WALLET_PUSH_URL` (`https://kiwi-wallet-push.<sous-domaine>.workers.dev/push`)
+   et `WALLET_PUSH_SECRET` (le même que celui du Worker). Les cartes vont toujours
+   sur l'APNs de production, quoi que dise `APNS_SANDBOX`.
 6. Supprimez `pass.key`, `pass.csr`, `pass.cer` et `pass-cert.pem` du Mac une
    fois collés.
 
 Vérification : ouvrez `/carte/<commerce>` sur un iPhone, inscrivez un numéro de
 test : le bouton « Ajouter à Apple Wallet » apparaît et la carte s'ouvre. Un
 achat crédité doit ensuite mettre la carte à jour en quelques secondes ; si
-rien ne bouge, la première chose à regarder est la réponse APNs (une clé `.p8`
-qui refuserait le sujet `pass.*` répond 403).
+rien ne bouge, regardez les journaux du Worker `kiwi-wallet-push` (événement
+`wallet-push`, statut et raison APNs) et `GET /health` du Worker (certificat lié,
+sujet, secret). Une carte restée en attente est reprise toutes les heures par le
+cron du Worker (`POST /api/wallet/repush`).
 
 ## 3. Google Wallet
 
@@ -139,7 +145,7 @@ Carte web, Apple Wallet et Google Wallet : « prête » ou la raison
 (`functions/api/wallet/_health.js`, renvoyé par `GET /api/wallet/stats` dans `health`).
 Raisons du commerce : `off`, `plan`, `no-program` ; du serveur :
 `apple-not-configured` (pas de certificat de pass, le client iPhone reçoit la carte web),
-`apple-no-push` (pass installables, mais sans clé APNs ils ne se mettent pas à jour),
+`apple-no-push` (pass installables, mais sans le relais `workers/wallet-push/` ils ne se mettent pas à jour ; la clé APNs de l’app ne suffit pas),
 `google-not-configured` (pas de compte émetteur Google). Aucune valeur de secret n'est
 renvoyée, seulement sa présence. La publication Google (sortie du mode démo) ne se voit
 pas d'ici : elle reste à vérifier dans la console Google Pay & Wallet.

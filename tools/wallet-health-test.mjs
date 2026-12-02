@@ -15,13 +15,17 @@ const FID = { model: 'visit', visit: { target: 8, reward: 'Café' } };
 const shop = (o = {}) => ({ on: true, planHeld: false, fidelity: FID, ...o });
 const APPLE = { WALLET_APPLE_PASS_TYPE_ID: 'pass.x', WALLET_APPLE_CERT_PEM: 'c', WALLET_APPLE_KEY_PEM: 'k', APNS_TEAM_ID: 't' };
 const APNS = { APNS_KEY_ID: 'kid', APNS_PRIVATE_KEY: 'pk' };
+const RELAY = { WALLET_PUSH_URL: 'https://wallet-push.kiwi.test/push', WALLET_PUSH_SECRET: 's' };
 const GOOGLE = { WALLET_GOOGLE_ISSUER_ID: 'i', WALLET_GOOGLE_SA_EMAIL: 'e', WALLET_GOOGLE_SA_KEY: 'k' };
 
-eq(walletHealth({ ...APPLE, ...APNS, ...GOOGLE }, shop()), { web: { ok: true, reason: null }, apple: { ok: true, reason: null }, google: { ok: true, reason: null } }, 'everything ready');
+eq(walletHealth({ ...APPLE, ...APNS, ...RELAY, ...GOOGLE }, shop()), { web: { ok: true, reason: null }, apple: { ok: true, reason: null }, google: { ok: true, reason: null } }, 'everything ready');
 eq(walletHealth({}, shop()).web, { ok: true, reason: null }, 'the web card needs no secret');
 eq(walletHealth({}, shop()).apple, { ok: false, reason: 'apple-not-configured' }, 'no Apple certificate: the web card takes over');
 eq(walletHealth({}, shop()).google, { ok: false, reason: 'google-not-configured' }, 'no Google account');
 eq(walletHealth({ ...APPLE }, shop()).apple, { ok: true, reason: 'apple-no-push' }, 'passes install, updates do not reach the phone');
+/* the app's APNs key cannot sign a Wallet push (Apple wants the pass certificate): it is not a push channel for cards */
+eq(walletHealth({ ...APPLE, ...APNS }, shop()).apple, { ok: true, reason: 'apple-no-push' }, 'the app key alone does not update cards');
+eq(walletHealth({ ...APPLE, ...RELAY }, shop()).apple, { ok: true, reason: null }, 'the pass-certificate relay does');
 for (const [o, reason] of [[{ on: false }, 'off'], [{ on: false, planHeld: true }, 'plan'], [{ fidelity: null }, 'no-program']]) {
   const h = walletHealth({ ...APPLE, ...APNS, ...GOOGLE }, shop(o));
   eq([h.web.reason, h.apple.reason, h.google.reason, h.web.ok || h.apple.ok || h.google.ok], [reason, reason, reason, false], 'shop-level reason ' + reason + ' stops every channel');

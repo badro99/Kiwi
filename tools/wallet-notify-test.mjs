@@ -3,6 +3,13 @@
 // (functions/api/wallet/_notify.js): Apple by an empty APNs push on the Pass
 // Type ID topic, Google by a PATCH of the loyalty object. fetch is stubbed;
 // nothing leaves the machine.
+//
+// Apple only takes a Wallet push signed by the pass's own certificate (TLS
+// client auth), never the app's .p8 key: from 25 Nov to 2 Dec 2026 every iPhone
+// card stayed frozen because the push went out with the app's JWT. Pages cannot
+// hold a client certificate, so the push goes through the relay Worker
+// (workers/wallet-push/, an mTLS binding of the pass certificate), and the app's
+// APNs key alone sends nothing.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { walletDb } from './wallet-d1-shim.mjs';
@@ -10,19 +17,25 @@ import { notifyClientChanged } from '../functions/api/wallet/_notify.js';
 import { voidSaleLoyalty, applyPurchase } from '../functions/api/clients.js';
 import { issueCard, registerDevice, devicesForSerial, touchCards } from '../functions/api/wallet/_store.js';
 import { _resetGoogleToken } from '../functions/api/wallet/_google.js';
-import { resetApnsJwtCache } from '../functions/api/push/_dispatch.js';
 
 let pass = 0;
 const ok = async (name, fn) => { await fn(); pass++; console.log('  ✓', name); };
 const pem = (label, buf) => `-----BEGIN ${label}-----\n${Buffer.from(buf).toString('base64').match(/.{1,64}/g).join('\n')}\n-----END ${label}-----\n`;
 const ec = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
 const rsa = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
-const APNS = { APNS_KEY_ID: 'KEY1234567', APNS_TEAM_ID: 'TEAM123456', APNS_PRIVATE_KEY: pem('PRIVATE KEY', await crypto.subtle.exportKey('pkcs8', ec.privateKey)), WALLET_APPLE_PASS_TYPE_ID: 'pass.com.kiwios.test' };
+const APP_APNS = { APNS_KEY_ID: 'KEY1234567', APNS_TEAM_ID: 'TEAM123456', APNS_PRIVATE_KEY: pem('PRIVATE KEY', await crypto.subtle.exportKey('pkcs8', ec.privateKey)), WALLET_APPLE_PASS_TYPE_ID: 'pass.com.kiwios.test' };
+const RELAY_URL = 'https://wallet-push.kiwi.test/push';
+const APNS = { ...APP_APNS, WALLET_PUSH_URL: RELAY_URL, WALLET_PUSH_SECRET: 'relay-secret-0123456789abcdef' };
 const GOOGLE = { WALLET_GOOGLE_ISSUER_ID: '3388000000012345678', WALLET_GOOGLE_SA_EMAIL: 'wallet@kiwi.iam.gserviceaccount.com', WALLET_GOOGLE_SA_KEY: pem('PRIVATE KEY', await crypto.subtle.exportKey('pkcs8', rsa.privateKey)).replace(/\n/g, '\\n') };
 const FID = { model: 'visit', visit: { target: 10, reward: '1 offert' } };
+const TOKEN = 'ab'.repeat(32);
 
 let calls = [], reply = () => new Response('{}', { status: 200 });
 globalThis.fetch = async (url, init = {}) => { calls.push({ url: String(url), init }); return reply(String(url), init); };
+const isPush = (c) => c.url === RELAY_URL || c.url.includes('api.push.apple.com');
+/* the relay answers 200 with what APNs said: { status, reason } */
+const apns = (status, reason = '') => (url) => url === RELAY_URL ? new Response(JSON.stringify({ status, reason })) : new Response('{}', { status: 200 });
+const fine = apns(200);
 
 async function world(env = {}) {
   const { DB, sql } = walletDb();
@@ -33,34 +46,40 @@ async function world(env = {}) {
   const apple = await issueCard(DB, { merchant: 'pasta-corner', clientId: 'c1', platform: 'apple' });
   const google = await issueCard(DB, { merchant: 'pasta-corner', clientId: 'c1', platform: 'google' });
   await touchCards(DB, 'pasta-corner', 'c1', 'visit:2/10:0');
-  await registerDevice(DB, { deviceId: 'dev1', serial: apple.serial, pushToken: 'ab'.repeat(32) });
+  await registerDevice(DB, { deviceId: 'dev1', serial: apple.serial, pushToken: TOKEN });
   return { sql, env: e, apple, google };
 }
 const stamps = (w, n) => w.sql.prepare("UPDATE clients SET stamps = ? WHERE id = 'c1'").run(n);
+const lastBalance = (w) => w.sql.prepare('SELECT last_balance FROM wallet_cards WHERE serial = ?').get(w.apple.serial).last_balance;
 
-await ok('a new stamp sends one empty push on the pass topic', async () => {
-  calls = []; resetApnsJwtCache();
+await ok('a new stamp sends one push through the pass-certificate relay, never with the app key', async () => {
+  calls = []; reply = fine;
   const w = await world(APNS);
   stamps(w, 3);
   const r = await notifyClientChanged(w.env, 'pasta-corner', 'c1');
   assert.equal(r.apple, 1);
-  const push = calls.find((c) => c.url.includes('/3/device/'));
-  assert.equal(push.url, 'https://api.push.apple.com/3/device/' + 'ab'.repeat(32));
-  assert.equal(push.init.headers['apns-topic'], 'pass.com.kiwios.test');
-  assert.equal(push.init.body, '{}');
-  assert.match(push.init.headers.authorization, /^bearer [\w-]+\.[\w-]+\.[\w-]+$/);
+  const pushes = calls.filter(isPush);
+  assert.equal(pushes.length, 1);
+  assert.equal(pushes[0].url, RELAY_URL, 'not api.push.apple.com from Pages: no client certificate there');
+  assert.equal(pushes[0].init.method, 'POST');
+  assert.equal(pushes[0].init.headers['x-kiwi-wallet-secret'], APNS.WALLET_PUSH_SECRET);
+  assert.ok(!('authorization' in pushes[0].init.headers), 'no APNs JWT: Apple refuses it on a pass topic');
+  assert.deepEqual(JSON.parse(pushes[0].init.body), { token: TOKEN, type: 'background' });
+  assert.equal(lastBalance(w), 'visit:3/10:0', 'told, so recorded');
 });
 
-await ok('a pass push goes to production APNs even when the app pushes use the sandbox', async () => {
-  calls = []; resetApnsJwtCache();
-  const w = await world({ ...APNS, APNS_SANDBOX: '1' });
+await ok('the app APNs key alone sends nothing to Apple, and the card waits as unsent', async () => {
+  calls = []; reply = fine;
+  const w = await world(APP_APNS);
   stamps(w, 3);
-  await notifyClientChanged(w.env, 'pasta-corner', 'c1');
-  const push = calls.find((c) => c.url.includes('/3/device/'));
-  assert.equal(push.url, 'https://api.push.apple.com/3/device/' + 'ab'.repeat(32), 'Wallet has no sandbox: passes only listen to production');
+  const r = await notifyClientChanged(w.env, 'pasta-corner', 'c1');
+  assert.equal(r.apple, 0);
+  assert.equal(calls.filter(isPush).length, 0, 'a JWT push on the pass topic is refused by Apple, so none is tried');
+  assert.equal(lastBalance(w), '', 'the relay switched on later tells this card');
 });
 
 await ok('the same balance again sends nothing', async () => {
+  reply = fine;
   const w = await world(APNS);
   stamps(w, 3);
   await notifyClientChanged(w.env, 'pasta-corner', 'c1');
@@ -71,36 +90,52 @@ await ok('the same balance again sends nothing', async () => {
 
 await ok('a device Apple says is gone (410) is forgotten', async () => {
   const w = await world(APNS);
-  reply = (url) => new Response('{"reason":"Unregistered"}', { status: url.includes('/3/device/') ? 410 : 200 });
+  reply = apns(410, 'Unregistered');
   stamps(w, 4);
   await notifyClientChanged(w.env, 'pasta-corner', 'c1');
   assert.equal((await devicesForSerial(w.env.DB, w.apple.serial)).length, 0);
-  reply = () => new Response('{}', { status: 200 });
+  reply = fine;
 });
 
 await ok('a 400 that is not about the device (bad topic) keeps the device; BadDeviceToken drops it', async () => {
   const w = await world(APNS);
-  reply = (url) => new Response('{"reason":"BadTopic"}', { status: url.includes('/3/device/') ? 400 : 200 });
+  reply = apns(400, 'BadTopic');
   stamps(w, 4);
   await notifyClientChanged(w.env, 'pasta-corner', 'c1');
   assert.equal((await devicesForSerial(w.env.DB, w.apple.serial)).length, 1, 'a setup mistake must not disconnect every iPhone');
-  reply = (url) => new Response('{"reason":"BadDeviceToken"}', { status: url.includes('/3/device/') ? 400 : 200 });
+  assert.equal(lastBalance(w), '');
+  reply = apns(400, 'BadDeviceToken');
   stamps(w, 5);
   await notifyClientChanged(w.env, 'pasta-corner', 'c1');
   assert.equal((await devicesForSerial(w.env.DB, w.apple.serial)).length, 0);
-  reply = () => new Response('{}', { status: 200 });
+  reply = fine;
 });
 
-await ok('a push that failed is sent again on the next call, even with the same balance', async () => {
-  const w = await world(APNS);
-  reply = (url) => new Response('{"reason":"InternalServerError"}', { status: url.includes('/3/device/') ? 500 : 200 });
-  stamps(w, 6);
-  const first = await notifyClientChanged(w.env, 'pasta-corner', 'c1');
-  assert.equal(first.apple, 0);
-  reply = () => new Response('{}', { status: 200 });
-  calls = [];
-  const again = await notifyClientChanged(w.env, 'pasta-corner', 'c1');
-  assert.equal(again.apple, 1, 'the failed card was left marked as unsent');
+await ok('a push that failed (APNs 500, relay down, relay refusing) is sent again on the next call', async () => {
+  for (const bad of [apns(500, 'InternalServerError'), (url) => new Response('nope', { status: url === RELAY_URL ? 502 : 200 }), (url) => { if (url === RELAY_URL) throw new Error('offline'); return new Response('{}'); }]) {
+    const w = await world(APNS);
+    reply = bad;
+    stamps(w, 6);
+    const first = await notifyClientChanged(w.env, 'pasta-corner', 'c1');
+    assert.equal(first.apple, 0);
+    assert.equal(lastBalance(w), '');
+    reply = fine;
+    calls = [];
+    const again = await notifyClientChanged(w.env, 'pasta-corner', 'c1');
+    assert.equal(again.apple, 1, 'the failed card was left marked as unsent');
+  }
+});
+
+await ok('a relay held as a service binding is used the same way', async () => {
+  const seen = [];
+  const binding = { fetch: async (url, init) => { seen.push({ url: String(url), init }); return new Response(JSON.stringify({ status: 200 })); } };
+  calls = []; reply = fine;
+  const w = await world({ ...APP_APNS, WALLET_PUSH: binding, WALLET_PUSH_SECRET: 'relay-secret-0123456789abcdef' });
+  stamps(w, 7);
+  const r = await notifyClientChanged(w.env, 'pasta-corner', 'c1');
+  assert.equal(r.apple, 1);
+  assert.equal(seen.length, 1); assert.equal(calls.filter(isPush).length, 0);
+  assert.deepEqual(JSON.parse(seen[0].init.body), { token: TOKEN, type: 'background' });
 });
 
 await ok('a Google card is patched with the new balance, and told when the reward is ready', async () => {
@@ -129,7 +164,7 @@ await ok('a Google card is patched with the new balance, and told when the rewar
 });
 
 await ok('a voided sale takes its stamp back on the card too (the till and the phone agree)', async () => {
-  calls = []; resetApnsJwtCache(); reply = () => new Response('{}', { status: 200 });
+  calls = []; reply = fine;
   const w = await world(APNS);
   w.sql.prepare("INSERT INTO sales (id, merchant, amount, amount_cents, method, ref, ts) VALUES ('sale-v1','pasta-corner',50,5000,'cash','T1',?)").run(Date.now());
   const bought = await applyPurchase(w.env, 'pasta-corner', { clientId: 'c1', ref: 'sale-v1', saleRef: 'T1', amount: 50, method: 'cash', items: [] });
@@ -142,7 +177,7 @@ await ok('a voided sale takes its stamp back on the card too (the till and the p
   await Promise.all(jobs);
   assert.equal(w.sql.prepare("SELECT stamps FROM clients WHERE id = 'c1'").get().stamps, before - 1);
   assert.equal(jobs.length, 1, 'one card job, after the answer');
-  assert.ok(calls.some((c) => c.url.includes('/3/device/')), 'the iPhone is told');
+  assert.ok(calls.some(isPush), 'the iPhone is told');
 });
 
 await ok('a merge moves the Wallet card to the kept client, and the kept client is told', () => {

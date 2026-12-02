@@ -1,0 +1,25 @@
+name = "kiwi-wallet-push"
+main = "index.js"
+compatibility_date = "2026-11-15"
+
+# Hourly: cards whose push failed are told again (POST /api/wallet/repush).
+[triggers]
+crons = ["7 * * * *"]
+
+[observability]
+enabled = true
+
+[vars]
+# The Pass Type ID the pass certificate belongs to (same value as
+# WALLET_APPLE_PASS_TYPE_ID on Pages). Set it before deploying.
+PASS_TYPE_ID = "pass.REPLACE.ME"
+REPUSH_URL = "https://kiwi-os.com/api/wallet/repush"
+
+# The pass certificate, uploaded once (README.md):
+#   npx wrangler mtls-certificate upload --cert pass-cert.pem --key pass-key.pem --name kiwi-wallet-pass
+# then paste the id it prints here.
+[[mtls_certificates]]
+binding = "PASS_CERT"
+certificate_id = "REPLACE-WITH-THE-ID-WRANGLER-PRINTS"
+
+# Secret, never here:  npx wrangler secret put WALLET_PUSH_SECRET

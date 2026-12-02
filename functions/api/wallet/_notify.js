@@ -3,32 +3,46 @@
 // Apple devices get an empty APNs push on the Pass Type ID topic and come back
 // for the new pass; Google objects are patched in place. A replayed sync that
 // leaves the balance where it was touches no card and sends nothing.
-import { apnsConfigured, apnsJwt } from '../push/_dispatch.js';
-
-/* Wallet has no sandbox: a pass listens to production APNs only, whatever
-   APNS_SANDBOX says for the app's own pushes. */
-const PASS_APNS_HOST = 'https://api.push.apple.com';
+//
+// Apple authenticates a Wallet push by the pass's own certificate (TLS client
+// auth), never by the app's .p8 key: a push sent with the app's JWT is refused,
+// which left every iPhone card frozen from 25 Nov to 2 Dec 2026 while the
+// points moved on the server. Pages Functions cannot present a client
+// certificate, so the push goes through the relay Worker (workers/wallet-push/,
+// an mTLS binding of the pass certificate), reached by a service binding
+// (WALLET_PUSH) or its URL (WALLET_PUSH_URL), with a shared secret
+// (WALLET_PUSH_SECRET). Without the relay nothing is sent and the card stays
+// marked unsent: the relay's hourly call to /api/wallet/repush tells it later.
 import { loadMerchant } from './_merchant.js';
 import { cardView } from './_card.js';
 import { balanceKey, stripPath } from './_offers.js';
 import { touchCards, devicesForSerial, dropPushToken, markCardUnsent } from './_store.js';
 import { googleConfigured, patchGoogleObject, objectId, loyaltyObject } from './_google.js';
 
+/* Is there a way to push a pass at all? (also read by _health.js) */
+export const passPushConfigured = (env) => !!(env && env.WALLET_PUSH_SECRET && ((env.WALLET_PUSH && typeof env.WALLET_PUSH.fetch === 'function') || /^https:\/\//.test(String(env.WALLET_PUSH_URL || ''))));
+
 export async function sendPassPush(env, pushToken) {
-  if (!apnsConfigured(env) || !env.WALLET_APPLE_PASS_TYPE_ID) return 'skipped';
+  if (!passPushConfigured(env)) return 'skipped';
   const type = env.WALLET_APNS_PUSH_TYPE || 'background';
-  const res = await fetch(`${PASS_APNS_HOST}/3/device/${pushToken}`, {
+  const init = {
     method: 'POST',
-    headers: { authorization: 'bearer ' + await apnsJwt(env), 'apns-topic': env.WALLET_APPLE_PASS_TYPE_ID, 'apns-push-type': type, 'apns-priority': type === 'background' ? '5' : '10' },
-    body: '{}',
-  });
-  if (res.ok) return 'sent';
+    headers: { 'content-type': 'application/json', 'x-kiwi-wallet-secret': String(env.WALLET_PUSH_SECRET) },
+    body: JSON.stringify({ token: String(pushToken), type }),
+  };
+  const res = env.WALLET_PUSH && typeof env.WALLET_PUSH.fetch === 'function'
+    ? await env.WALLET_PUSH.fetch('https://wallet-push/push', init)
+    : await fetch(String(env.WALLET_PUSH_URL), init);
+  if (!res.ok) return 'failed';
+  /* the relay answers with what APNs said */
+  let out = {};
+  try { out = (await res.json()) || {}; } catch (_) { return 'failed'; }
+  const status = Number(out.status), reason = String(out.reason || '');
+  if (status === 200) return 'sent';
   /* Only Apple saying the device is gone forgets it: 410, or a 400 whose reason
      is the token itself. Any other 400 (wrong topic, bad push type) is our own
      setup, and dropping on it would disconnect every iPhone for good. */
-  let reason = '';
-  try { reason = String((await res.json()).reason || ''); } catch (_) {}
-  if (res.status === 410 || (res.status === 400 && reason === 'BadDeviceToken')) return 'removed';
+  if (status === 410 || (status === 400 && reason === 'BadDeviceToken')) return 'removed';
   return 'failed';
 }
 
@@ -49,10 +63,11 @@ export async function notifyClientChanged(env, merchant, clientId, { baseUrl = '
           const r = await sendPassPush(env, d.push_token).catch(() => 'failed');
           if (r === 'removed') await dropPushToken(env.DB, d.push_token);
           if (r === 'sent') out.apple++;
-          if (r === 'failed') missed = true;
+          if (r === 'failed' || r === 'skipped') missed = true;
         }
         /* The balance was recorded before the send; a device we could not reach
-           is told again on the next call instead of waiting for the next change. */
+           (or no relay yet) is told again on the next call or by the relay's
+           hourly /api/wallet/repush, instead of waiting for the next change. */
         if (missed) await markCardUnsent(env.DB, card.serial);
       } else if (card.platform === 'google' && googleConfigured(env)) {
         const obj = loyaltyObject(env, { serial: card.serial, clientId, view, stripUrl: baseUrl + stripPath(view, m, 3) });
