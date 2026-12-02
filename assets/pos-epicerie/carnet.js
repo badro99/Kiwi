@@ -712,7 +712,7 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
     $('#ep-wa-send', el).onclick = () => {
       const text = $('#ep-wa-text', el)?.value || waMessage(c);
       /* wa.me veut le numéro international : 0661… s'ouvre sur 212661… (assets/phone.js). */
-      const num = (window.KiwiPhone && window.KiwiPhone.whatsapp(c.phone)) || String(c.phone || '').replace(/\D/g, '');
+      const num = waNum(c.phone) || String(c.phone || '').replace(/\D/g, '');
       if (!num) { toast(`Ajoutez un numéro à la fiche de ${c.name}`); return; }
       closeVeil('#ep-wa-veil');
       queueIfOffline('Brouillon WhatsApp ouvert');
@@ -724,6 +724,8 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
   }
 
 
-return { CARNET, CRED, balanceOf, oldestDebt, totalCredit, advanceTxt, balTxt, uid, histEntry, commitRepayment, recoverRepayments, openCarnetPick, renderCarnet, openArdoise, sinceLabel, entryId, debtDays, ardoiseCard, quickDebt, openSettle, waMessage };
+/* Numéro WhatsApp international (0539… → 212539…), partagé avec la liste de réassort de la caisse. */
+const waNum = (p) => (window.KiwiPhone && window.KiwiPhone.whatsapp(p)) || '';
+return { waNum, CARNET, CRED, balanceOf, oldestDebt, totalCredit, advanceTxt, balTxt, uid, histEntry, commitRepayment, recoverRepayments, openCarnetPick, renderCarnet, openArdoise, sinceLabel, entryId, debtDays, ardoiseCard, quickDebt, openSettle, waMessage };
 };
 })();

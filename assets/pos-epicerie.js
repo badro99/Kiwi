@@ -174,7 +174,7 @@
   /* known EANs the mock scanner cycles through (the "scanner" button) */
   const SCAN_CYCLE = ['cocacola', 'khobz', 'sidiali', 'dari', 'lait', 'oreo', 'tide', 'vacheqr', 'aicha', 'chips'];
 
-  const { CARNET, CRED, balanceOf, oldestDebt, totalCredit, advanceTxt, balTxt, uid, histEntry, commitRepayment, recoverRepayments, openCarnetPick, renderCarnet, openArdoise, sinceLabel } = window.KiwiPosDispatch.createEpicerieCarnet({
+  const { waNum, CARNET, CRED, balanceOf, oldestDebt, totalCredit, advanceTxt, balTxt, uid, histEntry, commitRepayment, recoverRepayments, openCarnetPick, renderCarnet, openArdoise, sinceLabel } = window.KiwiPosDispatch.createEpicerieCarnet({
     $: (...args) => $(...args), $$: (...args) => $$(...args), esc: (...args) => esc(...args), r2: (...args) => r2(...args), icons: (...args) => icons(...args), initials: (...args) => initials(...args), politeName: (...args) => politeName(...args), pvReal: (...args) => pvReal(...args), pvName: (...args) => pvName(...args), postDay: (...args) => postDay(...args), ticketTotal: (...args) => ticketTotal(...args), ticketCount: (...args) => ticketCount(...args), decrementStock: (...args) => decrementStock(...args), freshTicket: (...args) => freshTicket(...args), renderTicket: (...args) => renderTicket(...args), renderGrid: (...args) => renderGrid(...args), renderBadges: (...args) => renderBadges(...args), queueIfOffline: (...args) => queueIfOffline(...args), focusScan: (...args) => focusScan(...args), openVeil: (...args) => openVeil(...args), closeVeil: (...args) => closeVeil(...args), focusModal: (...args) => focusModal(...args), toast: (...args) => toast(...args), nextTicket: () => { ticketSeq++; }, get root() { return root; }, get state() { return state; }, get day() { return day; }, get epicerieOps() { return epicerieOps; }, get ITEMS() { return ITEMS; }
   });
 
@@ -1200,7 +1200,7 @@
       toast(order && !order.error
         ? `Brouillon créé · ${order.number} · texte copié · ${n} ${plu(n, 'référence')}`
         : `Liste de réassort copiée · ${n} ${plu(n, 'référence')}`);
-      if (wa) { try { window.open(`https://wa.me/${(supplier && window.KiwiPhone?.whatsapp?.(supplier.phone)) || ''}?text=${encodeURIComponent(message)}`, '_blank', 'noopener'); } catch (_) {} }
+      if (wa) { try { window.open(`https://wa.me/${(supplier && waNum(supplier.phone)) || ''}?text=${encodeURIComponent(message)}`, '_blank', 'noopener'); } catch (_) {} }
       renderStock(); icons();
     };
     const send = $('#ep-reassort-send', panel), waSend = $('#ep-reassort-wa', panel);
