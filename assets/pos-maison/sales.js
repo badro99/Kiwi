@@ -1,6 +1,7 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=334';
-import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=247';
-import { invSetModal, offerRegister } from './inventory.js?v=247';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=335';
+import { cameraOk, makeDetector } from '../cam-decoder.js?v=1';
+import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=248';
+import { invSetModal, offerRegister } from './inventory.js?v=248';
 import '../money-cents.js?v=7';
 import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { mzKitTicketFoot, mzSellSearch, mzSkinOn, mzClientLabel } from './kit-2027.js?v=19'; import { openTickets } from '../retail-open-tickets.js?v=3';
@@ -1413,7 +1414,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
   const CAM_WANT = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar', 'qr_code'];
   /* L'app iPhone/iPad lit par son scanner natif (KiwiNativeShell.swift › scanCode) : ni Safari ni l'iPad n'ont BarcodeDetector, la caméra n'y apparaissait jamais (2026-12-01). */
   const nativeScan = () => { try { const h = window.__kiwiHostCaps && window.__kiwiHostCaps.scan && window.webkit?.messageHandlers?.kiwiShell; return h && typeof h.postMessage === 'function' ? h : null; } catch (_) { return null; } };
-  function camSupported() { try { return !!(nativeScan() || (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.BarcodeDetector)); } catch (_) { return false; } }
+  function camSupported() { try { return !!(nativeScan() || cameraOk()); } catch (_) { return false; } }
   /* Bip court : la caissière doit ENTENDRE que ça a mordu sans quitter le client
      des yeux — c'est ce que fait une vraie douchette. */
   function camBlip() {
@@ -1479,16 +1480,10 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
     veil.addEventListener('click', (e) => { if (e.target === veil) stop(); });
 
     (async () => {
-      let detector;
-      try {
-        let fmts = CAM_WANT;
-        try {
-          const sup = await window.BarcodeDetector.getSupportedFormats();
-          const inter = CAM_WANT.filter((f) => sup.indexOf(f) >= 0);
-          if (inter.length) fmts = inter;
-        } catch (_) {}
-        detector = new window.BarcodeDetector({ formats: fmts });
-      } catch (_) {
+      /* BarcodeDetector, sinon ZXing chargé à l'ouverture (Safari) : assets/cam-decoder.js. */
+      const detector = await makeDetector(CAM_WANT);
+      if (stopped) return;
+      if (!detector) {
         hint.textContent = 'Lecture caméra indisponible sur cet appareil';
         return;
       }

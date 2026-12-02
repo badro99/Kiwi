@@ -2556,7 +2556,7 @@ section('Whole-project regressions');
     'wave-p-limits-test.mjs',
     'tickets-draft-test.mjs',
     'recipe-refund-feed-test.mjs',
-    'retail-scan-test.mjs',
+    'retail-scan-test.mjs', 'cam-decoder-test.mjs',
     'retail-stock-source-test.mjs', 'restaurant-stock-suppliers-test.mjs', 'till-edit-options-test.mjs', 'till-relock-resume-test.mjs', 'till-free-line-test.mjs', 'serveur-till-validation-test.mjs', 'serveur-till-validation-ui-test.mjs',
     'service-requests-ui-test.mjs',
     'subscription-privacy-test.mjs',

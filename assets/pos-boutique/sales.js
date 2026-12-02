@@ -1,6 +1,7 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=493'; import { tillPriceList as tpl } from './price-list.js?v=3';
-import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan } from './checkout.js?v=387';
-import { offerRegister } from './inventory.js?v=387';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=494'; import { tillPriceList as tpl } from './price-list.js?v=3';
+import { cameraOk, makeDetector } from '../cam-decoder.js?v=1';
+import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan } from './checkout.js?v=388';
+import { offerRegister } from './inventory.js?v=388';
 import { ticketOwner } from './ticket-owner.js?v=10';
 import { ticketRemise } from './ticket-remise.js?v=13';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
@@ -11,7 +12,7 @@ import '../money-cents.js?v=7';
 import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=7'; import { oversellOk } from './oversell.js?v=5';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=149').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=150').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -1267,7 +1268,7 @@ import('./exch-combined.js?v=149').then((m) => { CX_NOTE = m; }).catch(() => {})
   const CAM_WANT = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar', 'qr_code'];
   /* L'app iPhone/iPad lit par son scanner natif (KiwiNativeShell.swift › scanCode) : ni Safari ni l'iPad n'ont BarcodeDetector, la caméra n'y apparaissait jamais (2026-12-01). */
   const nativeScan = () => { try { const h = window.__kiwiHostCaps && window.__kiwiHostCaps.scan && window.webkit?.messageHandlers?.kiwiShell; return h && typeof h.postMessage === 'function' ? h : null; } catch (_) { return null; } };
-  function camSupported() { try { return !!(nativeScan() || (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.BarcodeDetector)); } catch (_) { return false; } }
+  function camSupported() { try { return !!(nativeScan() || cameraOk()); } catch (_) { return false; } }
   /* Bip court : la caissière doit ENTENDRE que ça a mordu sans quitter le client
      des yeux — c'est ce que fait une vraie douchette. */
   function camBlip() {
@@ -1333,16 +1334,10 @@ import('./exch-combined.js?v=149').then((m) => { CX_NOTE = m; }).catch(() => {})
     veil.addEventListener('click', (e) => { if (e.target === veil) stop(); });
 
     (async () => {
-      let detector;
-      try {
-        let fmts = CAM_WANT;
-        try {
-          const sup = await window.BarcodeDetector.getSupportedFormats();
-          const inter = CAM_WANT.filter((f) => sup.indexOf(f) >= 0);
-          if (inter.length) fmts = inter;
-        } catch (_) {}
-        detector = new window.BarcodeDetector({ formats: fmts });
-      } catch (_) {
+      /* BarcodeDetector, sinon ZXing chargé à l'ouverture (Safari) : assets/cam-decoder.js. */
+      const detector = await makeDetector(CAM_WANT);
+      if (stopped) return;
+      if (!detector) {
         hint.textContent = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Lecture caméra indisponible sur cet appareil');
         return;
       }
