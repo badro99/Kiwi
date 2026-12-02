@@ -112,13 +112,20 @@
     });
     return true;
   }
+  /* La journée complète si l'archive l'a déjà, sinon la copie locale telle quelle et une relecture qui appelle onArrive. */
+  function fill(slug, day, snap, onArrive) {
+    var full = cached(slug, day);
+    if (full) return full;
+    want(slug, day, onArrive);
+    return snap;
+  }
 
   try {
     window.addEventListener('kiwi-day-report-write', function (e) { var d = e && e.detail; if (d) noted(d.doc, d.slug); });
     window.addEventListener('online', function () {
       try { var R = window.KiwiDayReport, slug = R && typeof R.storeSlug === 'function' ? R.storeSlug() : ''; if (slug) flush(slug); } catch (_) {}
     });
-    window.KiwiDayReportArchive = { get: get, index: index, flush: flush, noted: noted, sig: sig, cached: cached, want: want };
+    window.KiwiDayReportArchive = { get: get, index: index, flush: flush, noted: noted, sig: sig, cached: cached, want: want, fill: fill };
     /* Le Rapport journalier du tableau de bord la trouve par KiwiDayReport.archive (day-report.js est chargé avant). */
     if (window.KiwiDayReport) window.KiwiDayReport.archive = window.KiwiDayReportArchive;
   } catch (_) {}

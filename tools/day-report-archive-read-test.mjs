@@ -33,7 +33,7 @@ function boot({ real = true, reply } = {}) {
   };
   const ctx = vm.createContext({ window, fetch, localStorage: { getItem: () => null, setItem() {} }, Date: { now: () => now }, JSON, Object, Math, String, Promise, encodeURIComponent });
   vm.runInContext(SRC, ctx, { filename: 'day-report-archive.js' });
-  return { A: window.KiwiDayReportArchive, calls, advance: (ms) => { now += ms; } };
+  return { A: window.KiwiDayReportArchive, dr: window.KiwiDayReport, calls, advance: (ms) => { now += ms; } };
 }
 
 const FULL = { day: '2025-11-03', total: 1840, closedCount: 1, categories: [{ name: 'Robes', products: [{ name: 'Robe lin', qty: 2, total: 1200 }] }] };
@@ -41,6 +41,7 @@ const FULL = { day: '2025-11-03', total: 1840, closedCount: 1, categories: [{ na
 /* 1 · une journée relue arrive une fois, et cached() la rend ensuite */
 {
   const w = boot({ reply: (u) => (u.includes('day=2025-11-03') ? { ok: true, report: FULL } : null) });
+  ok(w.dr.archive === w.A, 'the archive registers itself on KiwiDayReport for the dashboard');
   ok(w.A.cached('boutique-x', '2025-11-03') === null, 'nothing cached before a read');
   let painted = null;
   ok(w.A.want('boutique-x', '2025-11-03', (r) => { painted = r; }) === true, 'the first want asks the server');
@@ -60,6 +61,15 @@ const FULL = { day: '2025-11-03', total: 1840, closedCount: 1, categories: [{ na
   w.advance(5 * 60 * 1000 + 1);
   ok(w.A.want('boutique-x', '2025-10-01', () => {}) === true && w.calls.length === 2, 'retried after 5 minutes');
 }
+/* 2b · fill() : la copie locale tant que rien n'est relu, la journée complète ensuite */
+{
+  const w = boot({ reply: () => ({ ok: true, report: FULL }) });
+  const trimmed = { day: '2025-11-03', detailTrimmed: true, total: 1840 };
+  let arrived = 0;
+  ok(w.A.fill('boutique-x', '2025-11-03', trimmed, () => { arrived++; }) === trimmed, 'fill() keeps the trimmed copy until the full day is read');
+  await tick(); await tick();
+  ok(arrived === 1 && w.A.fill('boutique-x', '2025-11-03', trimmed, () => {}).categories, 'then returns the full day');
+}
 /* 3 · jamais sur la démo, jamais une date mal formée */
 {
   const demo = boot({ real: false, reply: () => ({ ok: true, report: FULL }) });
@@ -71,8 +81,8 @@ const FULL = { day: '2025-11-03', total: 1840, closedCount: 1, categories: [{ na
 {
   const dash = fs.readFileSync(path.join(ROOT, 'assets/day-report-dash.js'), 'utf8');
   const resolve = dash.slice(dash.indexOf('function resolve(day)'), dash.indexOf('if (archivedDay(day))', dash.indexOf('function resolve(day)')));
-  ok(/\(!snap \|\| snap\.detailTrimmed\)/.test(resolve) && /AR\.cached\(slug, day\)/.test(resolve) && /if \(full\) snap = full;/.test(resolve), 'resolve() takes the archived day when the local copy is missing or trimmed');
-  ok(/AR\.want\(slug, day, function \(\) \{ if \(current === day[^}]*render\(day\)/.test(resolve), 'and redraws that same day when it arrives');
+  ok(/if \(!snap \|\| snap\.detailTrimmed\) snap = d\.archive \? d\.archive\.fill\(d\.storeSlug\(\), day, snap,/.test(resolve), 'resolve() takes the archived day when the local copy is missing or trimmed');
+  ok(/fill\([^\n]*function \(\) \{ if \(current === day[^}]*render\(day\)/.test(resolve), 'and redraws that same day when it arrives');
   const startup = fs.readFileSync(path.join(ROOT, 'assets/pages/dashboard-startup.js'), 'utf8');
   ok(/'assets\/day-report-archive\.js\?v=\d+'/.test(startup), 'the dashboard loads the archive module');
 }
