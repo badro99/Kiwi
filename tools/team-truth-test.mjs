@@ -240,7 +240,7 @@ ok('les quatre écrans qui chiffrent des heures passent par hourlyPayFor', () =>
 ok('la saisie en direct ne totalise que les jours de la période affichée', () => {
   assert.ok(!/Object\.values\(row\)\.reduce\(\(a, b\) => a \+ \(\+b \|\| 0\), 0\)/.test(SRC), 'all-time sum gone');
   assert.ok(/const tot = period\.days\.reduce\(\(a, d\) => a \+ \(\+row\[d\] \|\| 0\), 0\);/.test(SRC));
-  assert.ok(/const pt = payTiles\(t\(\), payrollFigures\(members, vt, period\), period, members\.length\);/.test(SRC), 'live tiles share the render');
+  assert.ok(/const pt = payTiles\(t\(\), payrollFigures\(members, vt, period\), period, members\.length, members\);/.test(SRC), 'live tiles share the render (and its period commission, pay-tile-commission-test)');
 });
 ok('une semaine vide se dit « Rien de planifié », pas « 1 conflit à résoudre »', () => {
   assert.ok(/const emptyPlan=blockers\.length===1&&blockers\[0\]\.code==='empty-schedule';/.test(SRC));

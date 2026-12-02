@@ -166,7 +166,7 @@
     later.type='button';later.className='kiwi-entitlement-later';later.onclick=function(){closePaywall();};
     actions.append(cta,later);
     var foot=node('div','kiwi-entitlement-foot',L('Aucune urgence : tout ce que vous avez préparé vous attend, aussi longtemps qu’il le faudra.','No rush: everything you prepared will wait for you, as long as it takes.','لا عجلة: كل ما أعددته ينتظرك، مهما طال الوقت.'));
-    card.append(x,head,benefits,actions,foot);modal.append(card);
+    card.append(x,head,benefits,actions,foot);modal.append(card);if(trialEnded){card.setAttribute('data-trial-ended','');try{document.dispatchEvent(new CustomEvent('kiwi-trial-panel',{detail:{card:card}}));}catch(_){}}/* plan-request.js : formule et cycle, demande à la console */
     /* Le fond ferme, la carte non : un clic dans la carte ne doit pas la fermer. */
     modal.addEventListener('mousedown',function(e){if(e.target===modal)closePaywall();});
     modal.addEventListener('keydown',function(e){

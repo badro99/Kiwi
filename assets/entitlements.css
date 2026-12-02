@@ -59,6 +59,7 @@
 /* Derrière la porte à code, rien à activer : on y tape son code. Même
    règle que la barre d'onglets (dashboard.html › html.kiwi-gate-up). */
 html.kiwi-gate-up .kiwi-entitlement-pill{display:none}
+html.kiwi-entitlement-open .kiwi-entitlement-pill{display:none} /* le panneau ouvert dit déjà tout : la pastille ne se pose pas dessus */
 /* La pastille vit sous les fenêtres et les feuilles (9990+) et sous le menu
    du téléphone, au-dessus de la barre d'onglets : tout en haut de la pile,
    elle couvrait le calendrier de la feuille de dates. */

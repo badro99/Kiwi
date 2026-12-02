@@ -203,30 +203,31 @@ import * as r197 from './api/suppliers/statement.js';
 import * as r198 from './api/support/articles.js';
 import * as r199 from './api/support/attachments.js';
 import * as r200 from './api/support/inbound.js';
-import * as r201 from './api/support/tickets.js';
-import * as r202 from './api/table-time.js';
-import * as r203 from './api/team/live.js';
-import * as r204 from './api/ticket-sequence.js';
-import * as r205 from './api/tickets/index.js';
-import * as r206 from './api/till-payees.js';
-import * as r207 from './api/timezone.js';
-import * as r208 from './api/wallet/card.js';
-import * as r209 from './api/wallet/enroll.js';
-import * as r210 from './api/wallet/stats.js';
-import * as r211 from './api/wallet/till-token.js';
-import * as r212 from './api/weather.js';
-import * as r213 from './api/z-reconciliation.js';
-import * as r214 from './auth/forgot.js';
-import * as r215 from './auth/login.js';
-import * as r216 from './auth/logout.js';
-import * as r217 from './auth/operator.js';
-import * as r218 from './auth/password.js';
-import * as r219 from './auth/reset.js';
-import * as r220 from './auth/signup.js';
-import * as r221 from './auth/totp.js';
-import * as r222 from './auth/verify-email.js';
-import * as r223 from './order/basic.js';
-import * as r224 from './sitemap-annuaire.xml.js';
+import * as r201 from './api/support/plan-request.js';
+import * as r202 from './api/support/tickets.js';
+import * as r203 from './api/table-time.js';
+import * as r204 from './api/team/live.js';
+import * as r205 from './api/ticket-sequence.js';
+import * as r206 from './api/tickets/index.js';
+import * as r207 from './api/till-payees.js';
+import * as r208 from './api/timezone.js';
+import * as r209 from './api/wallet/card.js';
+import * as r210 from './api/wallet/enroll.js';
+import * as r211 from './api/wallet/stats.js';
+import * as r212 from './api/wallet/till-token.js';
+import * as r213 from './api/weather.js';
+import * as r214 from './api/z-reconciliation.js';
+import * as r215 from './auth/forgot.js';
+import * as r216 from './auth/login.js';
+import * as r217 from './auth/logout.js';
+import * as r218 from './auth/operator.js';
+import * as r219 from './auth/password.js';
+import * as r220 from './auth/reset.js';
+import * as r221 from './auth/signup.js';
+import * as r222 from './auth/totp.js';
+import * as r223 from './auth/verify-email.js';
+import * as r224 from './order/basic.js';
+import * as r225 from './sitemap-annuaire.xml.js';
 
 // Nested middlewares, outermost first, with the path each one covers.
 export const FAST_MIDDLEWARES = [
@@ -436,28 +437,29 @@ export const FAST_ROUTES = new Map(/** @type {Array<[string, Record<string, any>
   ["/api/support/articles", r198],
   ["/api/support/attachments", r199],
   ["/api/support/inbound", r200],
-  ["/api/support/tickets", r201],
-  ["/api/table-time", r202],
-  ["/api/team/live", r203],
-  ["/api/ticket-sequence", r204],
-  ["/api/tickets", r205],
-  ["/api/till-payees", r206],
-  ["/api/timezone", r207],
-  ["/api/wallet/card", r208],
-  ["/api/wallet/enroll", r209],
-  ["/api/wallet/stats", r210],
-  ["/api/wallet/till-token", r211],
-  ["/api/weather", r212],
-  ["/api/z-reconciliation", r213],
-  ["/auth/forgot", r214],
-  ["/auth/login", r215],
-  ["/auth/logout", r216],
-  ["/auth/operator", r217],
-  ["/auth/password", r218],
-  ["/auth/reset", r219],
-  ["/auth/signup", r220],
-  ["/auth/totp", r221],
-  ["/auth/verify-email", r222],
-  ["/order/basic", r223],
-  ["/sitemap-annuaire.xml", r224],
+  ["/api/support/plan-request", r201],
+  ["/api/support/tickets", r202],
+  ["/api/table-time", r203],
+  ["/api/team/live", r204],
+  ["/api/ticket-sequence", r205],
+  ["/api/tickets", r206],
+  ["/api/till-payees", r207],
+  ["/api/timezone", r208],
+  ["/api/wallet/card", r209],
+  ["/api/wallet/enroll", r210],
+  ["/api/wallet/stats", r211],
+  ["/api/wallet/till-token", r212],
+  ["/api/weather", r213],
+  ["/api/z-reconciliation", r214],
+  ["/auth/forgot", r215],
+  ["/auth/login", r216],
+  ["/auth/logout", r217],
+  ["/auth/operator", r218],
+  ["/auth/password", r219],
+  ["/auth/reset", r220],
+  ["/auth/signup", r221],
+  ["/auth/totp", r222],
+  ["/auth/verify-email", r223],
+  ["/order/basic", r224],
+  ["/sitemap-annuaire.xml", r225],
 ]));

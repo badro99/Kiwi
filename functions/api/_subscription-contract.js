@@ -15,9 +15,9 @@
 /* Les tarifs publics, dans les mêmes chiffres que la console (admin/overview.js
    TIER_PRICE / ANNUAL_PRICE) et le site ; subscription-contract-test les compare.
    L'annuel se paie en une fois : 1 188, 2 988 et 4 200 MAD par an (CLAUDE.md §7). */
-const LIST_MONTHLY = { basic: 150, plus: 300, pro: 399, ultra: 1499 };
-const ANNUAL_MONTHLY = { basic: 99, plus: 249, pro: 349 };
-const ANNUAL_TOTAL = { basic: 1188, plus: 2988, pro: 4200 };
+export const LIST_MONTHLY = { basic: 150, plus: 300, pro: 399, ultra: 1499 };
+export const ANNUAL_MONTHLY = { basic: 99, plus: 249, pro: 349 };
+export const ANNUAL_TOTAL = { basic: 1188, plus: 2988, pro: 4200 };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const day = (v) => (DAY.test(String(v || '')) ? String(v) : '');

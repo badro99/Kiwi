@@ -47,6 +47,7 @@
     'assets/boutique-promos-dashboard.js?v=39',
     'assets/day-report.js?v=65',
     'assets/day-report-archive.js?v=4',
+    'assets/plan-request.js?v=2',
     'assets/z-reconciliation.js?v=38',
     'assets/month-report.js?v=18',
     'assets/day-report-export.js?v=33',

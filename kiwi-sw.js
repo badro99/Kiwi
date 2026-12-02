@@ -281,7 +281,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
-  '/assets/pages/dashboard-startup.js?v=497',
+  '/assets/pages/dashboard-startup.js?v=499',
   '/assets/pages/dashboard-loader.js?v=190',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=15',
@@ -448,7 +448,7 @@ var SHELL = [
      peut pas dépendre du réseau : un commerçant ferme sa caisse le soir, parfois
      dans un sous-sol sans wifi, et c'est précisément le moment où le Z doit
      s'écrire et s'imprimer. La remontée serveur, elle, retentera plus tard. */
-  '/assets/day-report.js?v=65', '/assets/day-report-archive.js?v=4',
+  '/assets/day-report.js?v=65', '/assets/day-report-archive.js?v=4', '/assets/plan-request.js?v=2',
   '/assets/report.js?v=12',
   '/assets/day-report-dash.js?v=63',
   '/assets/day-report-export.js?v=33',
@@ -467,8 +467,8 @@ var SHELL = [
   '/assets/receipt-ui.js?v=5',
   '/assets/invoice.js?v=29',
   '/assets/merchant-config.js?v=309', '/assets/kiwi-country.js?v=5',
-  '/assets/entitlements.css?v=9',
-  '/assets/entitlements-v2.js?v=8',
+  '/assets/entitlements.css?v=10',
+  '/assets/entitlements-v2.js?v=9',
   '/assets/staff-roles.js?v=6',
   /* Ce qui appartient à un commerçant. Dans la coquille parce que la purge se
      déclenche au ré-appairage, et qu'un ré-appairage se fait souvent dans un
