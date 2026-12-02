@@ -668,7 +668,7 @@
       style.textContent = [
         /* `ops-pay-*` appartient déjà à la paie : les liens de paiement prennent
            leur propre préfixe `ops-lk-*` et s'ajoutent aux listes partagées. */
-        '.ops-acct,.ops-proc,.ops-pay,.ops-lk,.ops-dv,.ops-cm{box-sizing:border-box;padding:22px 26px max(46px,calc(env(safe-area-inset-bottom) + 24px));max-width:1000px;margin:0 auto;}',
+        '.ops-acct,.ops-proc,.ops-pay,.ops-lk,.ops-dv,.ops-cm{box-sizing:border-box;padding:22px 26px max(46px,calc(var(--kiwi-safe-bottom, env(safe-area-inset-bottom)) + 24px));max-width:1000px;margin:0 auto;}',
         '.ops-acct-tabs,.ops-proc-tabs,.ops-pay-tabs,.ops-lk-tabs,.ops-cm-tabs{display:flex;width:fit-content;max-width:100%;box-sizing:border-box;gap:2px;padding:4px;border-radius:999px;background:var(--n-100);border:1px solid var(--n-200);margin-bottom:22px;overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;}',
         '.ops-acct-tabs::-webkit-scrollbar,.ops-proc-tabs::-webkit-scrollbar,.ops-pay-tabs::-webkit-scrollbar,.ops-lk-tabs::-webkit-scrollbar,.ops-cm-tabs::-webkit-scrollbar{display:none;}',
         '.ops-acct-tab,.ops-proc-tab,.ops-pay-tab,.ops-lk-tab,.ops-cm-tab{flex:0 0 auto;appearance:none;border:0;background:transparent;font:inherit;font-size:12.5px;font-weight:600;color:var(--n-500);min-height:36px;padding:8px 18px;border-radius:999px;cursor:pointer;transition:color .2s,background-color .2s;}',
@@ -800,7 +800,7 @@
            and beside a printer. Controls remain thumb-sized; wide books scroll
            inside their own frame instead of widening the whole document. */
         '@media (max-width:720px){',
-          '.ops-acct,.ops-proc,.ops-pay,.ops-lk,.ops-dv,.ops-cm{padding:16px 16px max(34px,calc(env(safe-area-inset-bottom) + 18px));}',
+          '.ops-acct,.ops-proc,.ops-pay,.ops-lk,.ops-dv,.ops-cm{padding:16px 16px max(34px,calc(var(--kiwi-safe-bottom, env(safe-area-inset-bottom)) + 18px));}',
           '.ops-acct-tabs,.ops-proc-tabs,.ops-pay-tabs,.ops-lk-tabs,.ops-cm-tabs{margin-bottom:16px;}',
           '.ops-acct-tab,.ops-proc-tab,.ops-pay-tab,.ops-lk-tab,.ops-cm-tab{min-height:44px;padding:9px 16px;}',
           '.ops-acct .kb,.ops-proc .kb,.ops-pay .kb,.ops-lk .kb,.ops-dv .kb,.ops-cm .kb{min-height:44px;}',

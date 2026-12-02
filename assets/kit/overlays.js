@@ -233,19 +233,19 @@
     css: ':host{display:none;position:fixed;inset:0;z-index:1000}' +
       ':host([data-shown]){display:block}' +
       '.scrim{position:absolute;inset:0;background-color:var(--k-scrim);opacity:0}' +
-      '.panel{position:absolute;inset-inline:0;bottom:0;display:flex;flex-direction:column;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px);' +
+      '.panel{position:absolute;inset-inline:0;bottom:0;display:flex;flex-direction:column;max-height:calc(100dvh - var(--kiwi-safe-top, env(safe-area-inset-top,0px)) - 12px);' +
       'background-color:var(--k-surface-1);border-radius:var(--k-r-4) var(--k-r-4) 0 0;box-shadow:var(--k-shadow-3);transform:translateY(100%)}' +
-      ':host([detent="medium"]) .panel{height:50dvh}:host([detent="large"]) .panel{height:calc(100dvh - env(safe-area-inset-top,0px) - 12px)}' +
+      ':host([detent="medium"]) .panel{height:50dvh}:host([detent="large"]) .panel{height:calc(100dvh - var(--kiwi-safe-top, env(safe-area-inset-top,0px)) - 12px)}' +
       '.grab{display:flex;justify-content:center;padding-block-start:8px;touch-action:none}' +
       '.grab span{width:36px;height:5px;border-radius:3px;background-color:var(--k-ink-3);opacity:.4}' +
       '.hd{display:flex;align-items:center;gap:8px;min-height:56px;padding-inline:20px 8px;touch-action:none}' +
       '.ti{flex:1;margin:0}' +
       '.x{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:var(--k-ink-1)}.x:active{background-color:var(--k-surface-2)}' +
-      '.bd{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-inline:20px;padding-block-end:calc(24px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}' +
+      '.bd{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-inline:20px;padding-block-end:calc(24px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom,0px)));-webkit-overflow-scrolling:touch}' +
       /* Over a foot, what scrolls fades out over 24 instead of being sliced
          at the foot's line (kds.js's ticket fade, 2026-11-30). */
       '.bd:has(+ .ft:not([hidden])){padding-block-end:24px;-webkit-mask-image:linear-gradient(to bottom,var(--k-ink-1) calc(100% - 24px),transparent);mask-image:linear-gradient(to bottom,var(--k-ink-1) calc(100% - 24px),transparent)}' +
-      '.ft{padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:inset 0 1px 0 var(--k-line)}' +
+      '.ft{padding:12px 20px calc(12px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom,0px)));box-shadow:inset 0 1px 0 var(--k-line)}' +
       '.ft[hidden]{display:none}' +
       '@media (min-width:700px){.panel{inset:auto;top:50%;left:50%;width:540px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 48px);' +
       'border-radius:var(--k-r-4);margin-left:-270px;transform:none;translate:0 -50%}.grab{display:none}' +
@@ -327,7 +327,7 @@
       '.arrow{display:none}' +
       '.ti{margin:0 0 8px}' +
       '@media (max-width:599px){.pop{left:0 !important;right:0;top:auto !important;bottom:0;width:auto !important;border-radius:var(--k-r-4) var(--k-r-4) 0 0;' +
-      'max-height:50dvh;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}.arrow{display:none}}'
+      'max-height:50dvh;padding-bottom:calc(16px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom,0px)))}.arrow{display:none}}'
   });
 
   /* ── <k-tooltip> and KiwiTooltip.attach(el, text) (§10.5) ───────────────── */
@@ -433,7 +433,7 @@
     }
   });
   K.define('k-toast', KToast, {
-    css: ':host{position:fixed;inset-inline:var(--k-grid-margin);bottom:calc(var(--k-toast-bottom,16px) + env(safe-area-inset-bottom,0px));z-index:1200;display:flex;justify-content:center;pointer-events:none}' +
+    css: ':host{position:fixed;inset-inline:var(--k-grid-margin);bottom:calc(var(--k-toast-bottom,16px) + var(--kiwi-safe-bottom, env(safe-area-inset-bottom,0px)));z-index:1200;display:flex;justify-content:center;pointer-events:none}' +
       '.reg{display:contents}' +
       '.t{pointer-events:auto;display:flex;align-items:center;gap:12px;min-height:48px;max-width:440px;padding-block:8px;padding-inline:16px;border-radius:999px;' +
       'background-color:var(--k-inverse);color:var(--k-on-inverse);box-shadow:inset 0 0 0 1px var(--k-toast-edge),var(--k-shadow-2)}' +

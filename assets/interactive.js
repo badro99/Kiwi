@@ -382,7 +382,7 @@ ar: {
   /* Action feedback must sit above full-page drawers/modals (z-9990). The old
      token value (400) painted confirmations underneath the very surface whose
      Save button was clicked, making a working action look inert. */
-  .kiwi-toasts { position: fixed; top: max(20px, env(safe-area-inset-top)); right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 10020; pointer-events: none; max-width: 390px; }
+  .kiwi-toasts { position: fixed; top: max(20px, var(--kiwi-safe-top, env(safe-area-inset-top))); right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 10020; pointer-events: none; max-width: 390px; }
   .kiwi-toast { position: relative; overflow: hidden; background: color-mix(in srgb, var(--surface) 96%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.12); backdrop-filter: blur(18px) saturate(1.12); border: 1px solid color-mix(in srgb, var(--n-200) 78%, var(--atlas)); border-radius: 16px; padding: 15px 16px 16px; min-width: 300px; display: flex; gap: 12px; align-items: flex-start; box-shadow: 0 24px 55px -24px rgba(10,15,13,0.38), 0 8px 18px -14px rgba(11,110,79,0.30), 0 1px 0 rgba(255,255,255,0.82) inset; pointer-events: all; opacity: 0; transform: translateY(-12px) scale(.985); transition: opacity 220ms, transform 260ms cubic-bezier(0.32,0.72,0,1); font-family: var(--sans); color: var(--ink); }
   .kiwi-toast.in { opacity: 1; transform: translateY(0); }
   .kiwi-toast .ti { width: 30px; height: 30px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }

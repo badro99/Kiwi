@@ -70,7 +70,7 @@
     border-top: 0;
     top: 0 !important;
     padding: 9px 12px;
-    padding-top: calc(9px + env(safe-area-inset-top, 0px));
+    padding-top: calc(9px + var(--kiwi-safe-top, env(safe-area-inset-top, 0px)));
     z-index: 60;
   }
   .topbar > .topbar-inner { gap: 8px; position: relative; }
@@ -119,13 +119,13 @@
   .kw-tabbar {
     display: flex; justify-content: center;
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 1200;
-    padding: 6px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 14px calc(18px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)));
     background: transparent;
     pointer-events: none;
   }
   /* The page footer (status line, ICE, « Centre d'aide ») ended under the
      capsule at full scroll, its link untappable (audit 17, 1 Dec 2026). */
-  .status-bar { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .status-bar { padding-bottom: calc(96px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))); }
   .kw-capsule {
     pointer-events: auto;
     position: relative;
@@ -421,7 +421,7 @@
   /* Toasts — full-width band, kept clear of the notch */
   .kiwi-toasts {
     left: 12px !important; right: 12px !important;
-    top: calc(12px + env(safe-area-inset-top, 0)) !important;
+    top: calc(12px + var(--kiwi-safe-top, env(safe-area-inset-top, 0))) !important;
     max-width: none !important;
   }
   .kiwi-toast { min-width: 0 !important; }
@@ -542,4 +542,4 @@
 }
 /* A dialog's close cross is a 32 px box: a 44 px target under a finger. */
 @media (pointer: coarse) { .kiwi-modal-close::after { content: ""; position: absolute; inset: -6px; } }
-#kpr-ov > #kpr-card { max-height: min(92vh, calc(100dvh - max(20px, env(safe-area-inset-top, 0px)) - max(20px, env(safe-area-inset-bottom, 0px)))); } /* the printer sheet stays between the status bar and the home indicator (safe-area audit, 2026-12-01) */
+#kpr-ov > #kpr-card { max-height: min(92vh, calc(100dvh - max(20px, var(--kiwi-safe-top, env(safe-area-inset-top, 0px))) - max(20px, var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))))); } /* the printer sheet stays between the status bar and the home indicator (safe-area audit, 2026-12-01) */

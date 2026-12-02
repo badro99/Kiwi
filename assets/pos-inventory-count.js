@@ -453,7 +453,7 @@ ${S} .kcnt-card.is-counted .kcnt-step input{color:var(--k-accent-ink)}
 ${S} .kcnt-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:56px 16px;text-align:center;color:var(--k-ink-3);font-size:var(--k-fs-callout)}
 ${S} .kcnt-empty svg{width:32px;height:32px;margin-bottom:6px}
 ${S} .kcnt-empty b{font-size:var(--k-fs-body);color:var(--k-ink-1)}
-${S} .kcnt-ft{display:flex;align-items:center;gap:12px;padding:14px 24px calc(16px + env(safe-area-inset-bottom,0px));background-color:var(--k-surface-1);box-shadow:inset 0 1px 0 var(--k-line)}
+${S} .kcnt-ft{display:flex;align-items:center;gap:12px;padding:14px 24px calc(16px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom,0px)));background-color:var(--k-surface-1);box-shadow:inset 0 1px 0 var(--k-line)}
 ${S} .kcnt-ft-sp{flex:1}
 ${S} .kcnt-prog{flex:1;min-width:0}
 ${S} .kcnt-prog-l{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px;max-width:360px;font-size:var(--k-fs-callout)}

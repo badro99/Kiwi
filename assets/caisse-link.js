@@ -279,7 +279,7 @@
       '#kcl-chip[data-state="on"] .kcl-dot{background:var(--atlas,#0B6E4F);box-shadow:0 0 0 4px rgba(11,110,79,.18);}' +
       '#kcl-chip .kcl-mobile-ico{display:none;}' +
       '@media (max-width:640px){' +
-      '#kcl-chip{left:14px;bottom:calc(88px + env(safe-area-inset-bottom,0px));width:48px;height:48px;padding:0;justify-content:center;}' +
+      '#kcl-chip{left:14px;bottom:calc(88px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom,0px)));width:48px;height:48px;padding:0;justify-content:center;}' +
       '#kcl-chip .kcl-t{display:none;}' +
       '#kcl-chip .kcl-mobile-ico{display:grid;place-items:center;}' +
       '#kcl-chip .kcl-mobile-ico svg{width:21px;height:21px;display:block;}' +
@@ -661,7 +661,7 @@
   function relayDeviceAccess(el, arg) {
     if (!accessReady) accessReady = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
-      s.src = new URL('assets/device-access.js?v=1', document.baseURI).href;
+      s.src = new URL('assets/device-access.js?v=2', document.baseURI).href;
       s.async = true; s.onload = resolve; s.onerror = reject;
       document.head.appendChild(s);
     });

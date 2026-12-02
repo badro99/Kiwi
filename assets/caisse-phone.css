@@ -21,13 +21,13 @@
 
   /* ── Toasts: one at a time, at the top, clear of the sheet's buttons ── */
   #toast-stack {
-    top: calc(8px + env(safe-area-inset-top, 0px));
+    top: calc(8px + var(--kiwi-safe-top, env(safe-area-inset-top, 0px)));
     bottom: auto;
     width: calc(100vw - 24px);
   }
   #toast-stack > .toast:not(:last-child) { display: none; }
   k-toast {
-    top: calc(8px + env(safe-area-inset-top, 0px));
+    top: calc(8px + var(--kiwi-safe-top, env(safe-area-inset-top, 0px)));
     bottom: auto;
     align-items: flex-start;
   }
@@ -36,15 +36,15 @@
   html body .modal-veil {
     z-index: 1100;
     align-items: flex-end;
-    padding: env(safe-area-inset-top, 0px) 0 0;
+    padding: var(--kiwi-safe-top, env(safe-area-inset-top, 0px)) 0 0;
   }
   html body .modal-veil .modal {
     width: 100%;
     max-width: none;
-    max-height: calc(100dvh - 12px - env(safe-area-inset-top, 0px));
+    max-height: calc(100dvh - 12px - var(--kiwi-safe-top, env(safe-area-inset-top, 0px)));
     margin: 0;
     border-radius: var(--k-r-4, 24px) var(--k-r-4, 24px) 0 0;
-    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(20px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)));
     animation: kq-sheet-up var(--k-dur-5, 350ms) var(--k-glide, cubic-bezier(0.32, 0.72, 0, 1)) both;
   }
   body:has(.modal-veil.is-open) #kit-tabbar { display: none; }
@@ -101,7 +101,7 @@
   html[data-k-tabs] body.ticket-open .rightpanel:has(:is(k-pay, k-discount):not([hidden])) {
     height: 100dvh;
     max-height: none;
-    padding-top: env(safe-area-inset-top, 0px);
+    padding-top: var(--kiwi-safe-top, env(safe-area-inset-top, 0px));
     border-radius: 0;
   }
 
@@ -192,7 +192,7 @@
   /* ── Boutique and Maison (the .vx-root phone layer, pos-mobile.css) ──── */
   /* The same full-width sheet as the restaurant: pos-mobile's 12px veil
      padding left a floating card with the price picker squeezed in it. */
-  html body .vx-root .modal-veil { padding: env(safe-area-inset-top, 0px) 0 0; }
+  html body .vx-root .modal-veil { padding: var(--kiwi-safe-top, env(safe-area-inset-top, 0px)) 0 0; }
   /* ── Native feel in a phone's browser (owner 2026-11-30: « make sure it
      feels phone native »). The app gets this from app/src/native-feel.js;
      the browser till got none of it. No grey flash on a tap, no copy
@@ -219,9 +219,9 @@
      scrolls under it fades instead of being cut at its edge. */
   html body .modal-veil .modal > :is(.bq-sheet-foot, .mz-sheet-foot) {
     position: sticky; z-index: 2;
-    bottom: calc(-20px - env(safe-area-inset-bottom, 0px));
-    margin: 12px -24px calc(-20px - env(safe-area-inset-bottom, 0px));
-    padding: 12px 24px calc(20px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(-20px - var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)));
+    margin: 12px -24px calc(-20px - var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)));
+    padding: 12px 24px calc(20px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)));
     background: inherit;
   }
   html body .modal-veil .modal > :is(.bq-sheet-foot, .mz-sheet-foot)::before {
@@ -284,13 +284,13 @@
   html[data-k-till] #kds-screen .kit-history-toggle > span:not(.kit-htg-ct) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Its panel opened under every ticket (3 400 px down) or squeezed the lanes
      sideways: on a phone it is a sheet over the board, above the tab bar. */
-  html[data-k-till] #kds-screen .kit-history.open { position: fixed; inset: 0 0 var(--k-tab-zone, 80px); width: auto; z-index: 60; overflow-y: auto; background: var(--paper, #F7F5F0); padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px; box-shadow: 0 -1px 0 var(--line); }
+  html[data-k-till] #kds-screen .kit-history.open { position: fixed; inset: 0 0 var(--k-tab-zone, 80px); width: auto; z-index: 60; overflow-y: auto; background: var(--paper, #F7F5F0); padding: calc(12px + var(--kiwi-safe-top, env(safe-area-inset-top, 0px))) 12px 12px; box-shadow: 0 -1px 0 var(--line); }
   html[data-k-till] #kds-screen .kit-history.open .kit-history-inner { width: auto; padding-inline-start: 0; }
   html[data-k-till] #kds-screen .kit-history.open .kit-history-x { width: 40px; height: 40px; }
   /* A dish or order comment: centred on the whole screen, its Enregistrer
      sat under the iOS keyboard (Safari does not shrink the page for it).
      At the top, the field and both buttons stay above the keys. */
-  html body .cf-veil { place-items: start center; padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
+  html body .cf-veil { place-items: start center; padding-top: calc(16px + var(--kiwi-safe-top, env(safe-area-inset-top, 0px))); }
   /* Cancel a sale / reprint: three nested paddings left each row's time,
      method and receipt number 96px, cut to « 01:51 · Carte · … ». The list
      uses the sheet's width and the line may take two. */
@@ -388,7 +388,7 @@ html[data-skin-2027] :is(#bq-tk-lines, #mz-tk-lines)[id] {
   html body .vx-root.vx-ticket-open :is(#bq-ticket, #mz-ticket).vx-ticket { transform: none; }
   html body .vx-root :is(#bq-ticket, #mz-ticket) > * { flex: none; }
   html body .vx-root :is(#bq-tk-lines, #mz-tk-lines) { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-  html body .vx-root :is(.bq-tk-foot, .mz-tk-foot) { padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+  html body .vx-root :is(.bq-tk-foot, .mz-tk-foot) { padding-block: 10px calc(10px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))); gap: 8px; }
   html body .vx-root :is(.bq-tk-foot, .mz-tk-foot) > :is(.bq-tk-total, .mz-tk-total) { display: none; }
   /* [id] outranks the skin's two-id rule (pos-boutique-2027.css, 2 + 1). */
   html body :is(#pos-boutique, #pos-maison) :is(#bq-kit-tkacts, #mz-kit-tkacts)[id] { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 6fr); gap: 8px; }
@@ -445,4 +445,4 @@ html[data-skin-2027] :is(#bq-tk-lines, #mz-tk-lines)[id] {
 .kiwi-paid-label{font:500 14px/1.2 "Inter Tight",sans-serif;color:rgba(247,245,240,.72)}
 html[dir="rtl"] .kiwi-paid-label{font-family:"IBM Plex Sans Arabic","Inter Tight",sans-serif}
 @media(prefers-reduced-motion:reduce){.kiwi-paid,.kiwi-paid.is-in,.kiwi-paid.is-out{transform:translate(-50%,-50%);transition:opacity .2s ease}.kiwi-paid.is-in .kiwi-paid-check i{animation:none}}
-#kpr-ov > #kpr-card { max-height: min(92vh, calc(100dvh - max(20px, env(safe-area-inset-top, 0px)) - max(20px, env(safe-area-inset-bottom, 0px)))); } /* the printer sheet stays between the status bar and the home indicator (safe-area audit, 2026-12-01) */
+#kpr-ov > #kpr-card { max-height: min(92vh, calc(100dvh - max(20px, var(--kiwi-safe-top, env(safe-area-inset-top, 0px))) - max(20px, var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))))); } /* the printer sheet stays between the status bar and the home indicator (safe-area audit, 2026-12-01) */

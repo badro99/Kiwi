@@ -201,7 +201,7 @@ function _bqxCss() {
     .is-sel .bqx-check { background: var(--atlas, #0B6E4F); border-color: var(--atlas, #0B6E4F); }
     .is-sel .bqx-check::after { content: ''; position: absolute; left: 5px; top: 1px; width: 6px; height: 11px;
       border: solid #F7F5F0; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-    .bqx-selbar { position: sticky; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 30; margin-top: 14px;
+    .bqx-selbar { position: sticky; bottom: calc(14px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))); z-index: 30; margin-top: 14px;
       display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px;
       background: var(--riad, #053B2C); color: #EAFFF4; box-shadow: 0 18px 40px -18px rgba(5, 59, 44, .65); }
     .bqx-selbar[hidden] { display: none; }
@@ -342,7 +342,7 @@ function _bqxCss() {
        au-dessus, et la grille garde de quoi faire défiler sa dernière rangée. */
     @media (max-width: 860px) {
       .bqx-selbar { position: fixed; left: 12px; right: 12px; margin: 0; z-index: 1201;
-        bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+        bottom: calc(92px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))); }
       #bqx-grid:has(+ .bqx-selbar:not([hidden])) { padding-bottom: 150px; }
     }
     /* Téléphone : deux rangées. Le compte et « Terminer » en haut, les quatre

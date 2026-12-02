@@ -427,13 +427,13 @@ html[data-skin-2027="ordering"] .cashier-confirm-btn { background: var(--k-accen
 /* ── A phone on its side: nothing under the notch (the screens and sheets
    keep clear of the side safe areas; both are 0 in portrait). ──────────── */
 html[data-skin-2027="ordering"] .screen {
-  left: env(safe-area-inset-left, 0px);
-  right: env(safe-area-inset-right, 0px);
+  left: var(--kiwi-safe-left, env(safe-area-inset-left, 0px));
+  right: var(--kiwi-safe-right, env(safe-area-inset-right, 0px));
 }
 html[data-skin-2027="ordering"] .cart-sheet-panel,
 html[data-skin-2027="ordering"] .custom-sheet-panel {
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-left: max(16px, var(--kiwi-safe-left, env(safe-area-inset-left, 0px)));
+  padding-right: max(16px, var(--kiwi-safe-right, env(safe-area-inset-right, 0px)));
 }
 
 /* ── A phone on its side (≥ 768 wide, under 500 tall): the pane's title no
@@ -451,6 +451,6 @@ html[data-skin-2027="ordering"] .cart-sheet-panel > :not(.cart-items) { flex-shr
 html[data-skin-2027="ordering"] .cart-items { grid-auto-rows: max-content; }
 @media (min-width: 768px) {
   html[data-skin-2027="ordering"] .service-bar { flex-wrap: wrap; flex-shrink: 0; overflow: visible; }
-  html[data-skin-2027="ordering"] #screen-menu.is-active { left: env(safe-area-inset-left, 0px); right: calc(340px + env(safe-area-inset-right, 0px)); }
-  html[data-skin-2027="ordering"][dir="rtl"] #screen-menu.is-active { left: calc(340px + env(safe-area-inset-left, 0px)); right: env(safe-area-inset-right, 0px); }
+  html[data-skin-2027="ordering"] #screen-menu.is-active { left: var(--kiwi-safe-left, env(safe-area-inset-left, 0px)); right: calc(340px + var(--kiwi-safe-right, env(safe-area-inset-right, 0px))); }
+  html[data-skin-2027="ordering"][dir="rtl"] #screen-menu.is-active { left: calc(340px + var(--kiwi-safe-left, env(safe-area-inset-left, 0px))); right: var(--kiwi-safe-right, env(safe-area-inset-right, 0px)); }
 }

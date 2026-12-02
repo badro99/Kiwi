@@ -797,7 +797,7 @@ ok(serviceSource.includes("+ '-emp'")
   "chaque addition employé est confirmée par le serveur avant de libérer la table");
 ok(serviceSource.includes('--app-height: 100dvh')
   && serviceSource.includes('height: var(--app-height)')
-  && serviceSource.includes('--safe-bottom: max(env(safe-area-inset-bottom, 0px), 0px)')
+  && serviceSource.includes('--safe-bottom: max(var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)), 0px)')
   && serviceSource.includes('apple-mobile-web-app-capable'),
   "la hauteur et la barre mobile suivent le vrai écran et les zones sûres du téléphone");
 const employeePwaSource = fs.readFileSync(path.join(ROOT, 'assets/employee-pwa.js'), 'utf8');

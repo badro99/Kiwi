@@ -122,7 +122,7 @@
   /* The iftar countdown was a fixed « 04h 12m » nothing ever updated; it is
      gone until it can come from the venue's real Maghrib time. */
   @media (max-width: 560px) {
-    .ramadan-banner { padding: 10px 16px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); gap: 8px; }
+    .ramadan-banner { padding: 10px 16px; padding-top: calc(10px + var(--kiwi-safe-top, env(safe-area-inset-top, 0px))); gap: 8px; }
   }
   @keyframes rb-glow { 0%, 100% { box-shadow: 0 0 20px rgba(217,154,43,0.3) inset; } 50% { box-shadow: 0 0 40px rgba(217,154,43,0.45) inset; } }
 

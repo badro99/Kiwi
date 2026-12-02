@@ -113,7 +113,7 @@
        partout ailleurs dans le produit. */
     .kep-error{margin-top:12px;color:var(--danger-mute);font-size:13px}
     .kep-empty{font-size:12px;color:var(--ink-3);margin-top:10px}
-    @media(max-width:600px){.kep-card{padding:17px;border-radius:var(--r-lg)}.kep-head{display:block}.kep-actions{display:grid;grid-template-columns:1fr 1fr}.kep-btn{padding:0 9px}.kep-row,.kep-request{align-items:flex-start;flex-direction:column}.kep-row-actions{width:100%}.kep-row-actions .kep-btn{flex:1}.kep-overlay{align-items:end;padding:0}.kep-sheet{width:100%;border-radius:var(--r-xl) var(--r-xl) 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:90dvh}.kep-days{gap:4px}.kep-day{border-radius:var(--r-sm)}}
+    @media(max-width:600px){.kep-card{padding:17px;border-radius:var(--r-lg)}.kep-head{display:block}.kep-actions{display:grid;grid-template-columns:1fr 1fr}.kep-btn{padding:0 9px}.kep-row,.kep-request{align-items:flex-start;flex-direction:column}.kep-row-actions{width:100%}.kep-row-actions .kep-btn{flex:1}.kep-overlay{align-items:end;padding:0}.kep-sheet{width:100%;border-radius:var(--r-xl) var(--r-xl) 0 0;padding:20px 18px calc(20px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom)));max-height:90dvh}.kep-days{gap:4px}.kep-day{border-radius:var(--r-sm)}}
   
 `;
 

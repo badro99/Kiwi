@@ -116,7 +116,7 @@
 .cgp-ask li:first-child{border-top:0}
 .cgp-ask li .why{color:var(--danger,#C94A3A);font-size:12px}
 .cgp-ask li .n{font-variant-numeric:tabular-nums;white-space:nowrap}
-@media (max-width:860px){.cgp-foot{bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
+@media (max-width:860px){.cgp-foot{bottom:calc(92px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom,0px)))}}
 @media (max-width:760px){.cgp-search{width:100%}.cgp-keys{display:none}}
 `;
     document.head.appendChild(style);

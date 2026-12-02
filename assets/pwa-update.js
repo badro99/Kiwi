@@ -116,7 +116,7 @@
      bar, the day-report chip on its left and the activation pill on its
      right. The caisse, Serveur and the employee portal have no bar and
      keep the bottom edge. */
-  var BASE_BOTTOM = 'max(18px,env(safe-area-inset-bottom))';
+  var BASE_BOTTOM = 'max(18px,var(--kiwi-safe-bottom, env(safe-area-inset-bottom)))';
   function shows(el) {
     if (!el || !el.getClientRects().length) return false;
     var cs = window.getComputedStyle(el);

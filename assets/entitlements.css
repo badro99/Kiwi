@@ -52,8 +52,8 @@
    se pose au-dessus, à droite, la puce du rapport du jour gardant la
    gauche (à gauche aussi en arabe). */
 @media (max-width:860px){
-  .kiwi-held-toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
-  .kiwi-entitlement-pill{inset-inline-end:auto;left:auto;right:14px;bottom:calc(96px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 90px)}
+  .kiwi-held-toast{bottom:calc(96px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom,0px)))}
+  .kiwi-entitlement-pill{inset-inline-end:auto;left:auto;right:14px;bottom:calc(96px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom,0px)));max-width:calc(100vw - 90px)}
 }
 .kiwi-entitlement-pill span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Derrière la porte à code, rien à activer : on y tape son code. Même

@@ -72,7 +72,7 @@
   @media (max-width: 860px) { .app { grid-template-columns: 1fr; } }
 
   /* ─────────────── SIDEBAR ─────────────── */
-  .sidebar { background: var(--inverse-surface); color: #b5b9b6; padding: 18px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
+  .sidebar { background: var(--inverse-surface); color: #b5b9b6; padding: 18px 14px calc(18px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))); position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
   .sidebar::-webkit-scrollbar { width: 4px; }
   .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.06); border-radius: 4px; }
   .sidebar .brand { display: flex; align-items: center; min-height: 29px; margin: 4px 10px 18px; }
@@ -1384,13 +1384,13 @@
   .dr-sheet-veil { position: fixed; inset: 0; z-index: 10000; background: rgba(5,10,8,0.42); opacity: 0; transition: opacity 220ms ease; }
   .dr-sheet-veil.in { opacity: 1; }
   .dr-popover.dr-sheet { position: fixed !important; inset: auto 0 0 0; top: auto; width: auto; max-width: none;
-    height: min(760px, calc(100dvh - var(--kiwi-host-tab-height, 0px) - env(safe-area-inset-top, 0px) - 20px)); max-height: calc(100dvh - var(--kiwi-host-tab-height, 0px) - env(safe-area-inset-top, 0px) - 20px); bottom: var(--kiwi-host-tab-height, 0px); overflow: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; z-index: 10001;
+    height: min(760px, calc(100dvh - var(--kiwi-host-tab-height, 0px) - var(--kiwi-safe-top, env(safe-area-inset-top, 0px)) - 20px)); max-height: calc(100dvh - var(--kiwi-host-tab-height, 0px) - var(--kiwi-safe-top, env(safe-area-inset-top, 0px)) - 20px); bottom: var(--kiwi-host-tab-height, 0px); overflow: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; z-index: 10001;
     border-radius: 22px 22px 0 0; border-bottom: 0; transform: translateY(28px); transform-origin: bottom center; }
   .dr-popover.dr-sheet.open { transform: none; }
   .dr-popover.dr-sheet .drp-head { flex: 0 0 auto; }
   .dr-popover.dr-sheet .drp-cal, .dr-popover.dr-sheet .drp-presets { flex-shrink: 0; }
   .dr-popover.dr-sheet .drp-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-  .dr-popover.dr-sheet .drp-foot { flex: 0 0 auto; padding-bottom: calc(14px + max(env(safe-area-inset-bottom, 0px), var(--kiwi-host-safe-bottom, 0px))); }
+  .dr-popover.dr-sheet .drp-foot { flex: 0 0 auto; padding-bottom: calc(14px + max(var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)), var(--kiwi-host-safe-bottom, 0px))); }
   .dr-popover.dr-sheet .drp-btn, .dr-popover.dr-sheet .drp-x, .dr-popover.dr-sheet .drp-nav { min-height: 44px; min-width: 44px; }
   .dr-popover.dr-sheet .drp-mhead { height: 44px; }
   .dr-popover.dr-sheet .drp-month { width: 100%; max-width: 308px; }

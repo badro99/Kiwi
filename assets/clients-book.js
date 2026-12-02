@@ -219,7 +219,7 @@
       /* sheet (add/edit/detail) */
       '#kcb-sheet{position:fixed;inset:0;z-index:945;background:rgba(5,20,14,.42);display:flex;align-items:flex-end;justify-content:center;animation:kcb-fade .18s ease;}',
       '@media (min-width:640px){#kcb-sheet{align-items:center;}}',
-      '#kcb-sheet .kcb-card{width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--paper,#F7F5F0);border-radius:22px 22px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom, 0px));animation:kcb-up .24s cubic-bezier(.32,.72,0,1);}',
+      '#kcb-sheet .kcb-card{width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--paper,#F7F5F0);border-radius:22px 22px 0 0;padding:22px 22px calc(22px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)));animation:kcb-up .24s cubic-bezier(.32,.72,0,1);}',
       '@media (min-width:640px){#kcb-sheet .kcb-card{border-radius:22px;}}',
       '#kcb-sheet h3{margin:0 0 4px;font-size:1.2rem;font-weight:700;}',
       '#kcb-sheet .kcb-sub{color:rgba(10,15,13,.64);font-size:.86rem;margin-bottom:18px;}',
@@ -779,7 +779,7 @@
     if (!c || !POS_ATTACH.test(document.body.className)) { if (pill) pill.remove(); return; }
     if (!pill) {
       pill = document.createElement('div'); pill.id = 'kcb-salepill';
-      pill.style.cssText = 'position:fixed;z-index:9000;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100vw - 136px);padding:7px 8px 7px 14px;border-radius:999px;background:var(--riad,#053B2C);color:var(--paper,#F7F5F0);font-weight:600;font-size:.82rem;line-height:1.2;box-shadow:0 6px 18px -8px rgba(5,59,44,.55);';
+      pill.style.cssText = 'position:fixed;z-index:9000;top:calc(var(--kiwi-safe-top, env(safe-area-inset-top,0px)) + 10px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100vw - 136px);padding:7px 8px 7px 14px;border-radius:999px;background:var(--riad,#053B2C);color:var(--paper,#F7F5F0);font-weight:600;font-size:.82rem;line-height:1.2;box-shadow:0 6px 18px -8px rgba(5,59,44,.55);';
       document.body.appendChild(pill);
     }
     pill.innerHTML = '<span style="color:var(--mint,#7DF2B0);display:inline-flex">' + ICON.users + '</span>' +

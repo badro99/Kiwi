@@ -80,13 +80,13 @@
     overflow-y: auto; overscroll-behavior: contain;
     padding-top: calc(max(var(--vx-safe-top), 24px) + 16px) !important;
     padding-bottom: calc(14px + var(--vx-safe-bottom));
-    padding-left: calc(14px + env(safe-area-inset-left, 0px));
+    padding-left: calc(14px + var(--kiwi-safe-left, env(safe-area-inset-left, 0px)));
     box-sizing: border-box;
   }
   [dir="rtl"] .vx-root .vx-rail,
   [dir="rtl"] .vx-screen.kiwi-dna .kiwi-dna-rail {
     padding-left: 14px;
-    padding-right: calc(14px + env(safe-area-inset-right, 0px));
+    padding-right: calc(14px + var(--kiwi-safe-right, env(safe-area-inset-right, 0px)));
     transform: translateX(100%);
   }
   .vx-root.vx-nav-open .vx-rail,
@@ -99,7 +99,7 @@
     display: grid; place-items: center;
     position: absolute; z-index: 62;
     top: calc(10px + var(--vx-safe-top));
-    left: calc(12px + env(safe-area-inset-left, 0px));
+    left: calc(12px + var(--kiwi-safe-left, env(safe-area-inset-left, 0px)));
     width: 44px; height: 44px;
     border: 0; border-radius: 12px;
     background: var(--riad, #053B2C); color: #EAFFF4;
@@ -109,7 +109,7 @@
   }
   [dir="rtl"] .vx-root .vx-burger {
     left: auto;
-    right: calc(12px + env(safe-area-inset-right, 0px));
+    right: calc(12px + var(--kiwi-safe-right, env(safe-area-inset-right, 0px)));
   }
   /* The trigger sits above the drawer, so it would land on the rail's own
    * wordmark while the drawer is out. The scrim is the way back. */
@@ -172,9 +172,9 @@
     width: 100%;
     min-height: var(--vx-peek-h);
     padding:
-      0 calc(18px + env(safe-area-inset-right, 0px))
+      0 calc(18px + var(--kiwi-safe-right, env(safe-area-inset-right, 0px)))
       var(--vx-safe-bottom)
-      calc(18px + env(safe-area-inset-left, 0px));
+      calc(18px + var(--kiwi-safe-left, env(safe-area-inset-left, 0px)));
     border: 0; border-bottom: 1px solid rgba(10, 15, 13, .08);
     background: inherit;
     font-family: inherit; font-size: 14px; font-weight: 600;
@@ -254,10 +254,10 @@
   }
   .vx-root .modal-veil {
     padding:
-      max(12px, var(--vx-safe-top), env(safe-area-inset-top, 0px))
-      max(12px, var(--vx-safe-right), env(safe-area-inset-right, 0px))
-      max(12px, var(--vx-safe-bottom), env(safe-area-inset-bottom, 0px))
-      max(12px, var(--vx-safe-left), env(safe-area-inset-left, 0px));
+      max(12px, var(--vx-safe-top), var(--kiwi-safe-top, env(safe-area-inset-top, 0px)))
+      max(12px, var(--vx-safe-right), var(--kiwi-safe-right, env(safe-area-inset-right, 0px)))
+      max(12px, var(--vx-safe-bottom), var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)))
+      max(12px, var(--vx-safe-left), var(--kiwi-safe-left, env(safe-area-inset-left, 0px)));
     box-sizing: border-box;
   }
 
@@ -293,7 +293,7 @@
   .vx-root .modal {
     width: calc(100vw - 16px);
     max-width: calc(100vw - 16px);
-    max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 16px - var(--kiwi-safe-top, env(safe-area-inset-top, 0px)) - var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)));
   }
 }
 
@@ -325,4 +325,4 @@
   .vx-root :is(.px-modal-x, .ht-modal-x)::after { content: ''; position: absolute; inset: -6px; }
 }
 /* iPad and desk: the whole register sits between the status bar and the home indicator; its rail and ticket ran under both (owner's iPad photo, safe-area audit 2026-12-01). Phones keep the rules above. */
-@media (min-width: 861px) and (min-height: 601px) { html body .vx-screen.kiwi-dna:not(#kiwi-safe-none) { top: env(safe-area-inset-top, 0px) !important; bottom: env(safe-area-inset-bottom, 0px) !important; height: auto; max-height: none; } } /* !important: boutique and maison pin their root at 0 with it */
+@media (min-width: 861px) and (min-height: 601px) { html body .vx-screen.kiwi-dna:not(#kiwi-safe-none) { top: var(--kiwi-safe-top, env(safe-area-inset-top, 0px)) !important; bottom: var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)) !important; height: auto; max-height: none; } } /* !important: boutique and maison pin their root at 0 with it */

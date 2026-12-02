@@ -15,6 +15,8 @@ html.kiwi-native body:not(.native-shell-page){min-height:calc(100dvh - var(--kiw
 html.kiwi-native body.native-shell-page{min-height:calc(100dvh - var(--kiwi-keyboard));padding:0!important;overscroll-behavior:none}
 /* The keyboard covers the home indicator: pad by the keyboard alone, not both. */
 html.kiwi-native.kiwi-keyboard-open body:not(.native-shell-page){padding-bottom:var(--kiwi-keyboard)!important}
+/* env(safe-area-inset-*) reads 0 in this WebView, so every surface takes --kiwi-safe-* first. With the keyboard up the home indicator is behind it: no bottom inset. */
+html.kiwi-native.kiwi-keyboard-open{--kiwi-safe-bottom:0px}
 html.kiwi-native button,html.kiwi-native [role="button"],html.kiwi-native nav,html.kiwi-native header,html.kiwi-native footer,html.kiwi-native .sidebar,html.kiwi-native .topbar{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 html.kiwi-native input,html.kiwi-native textarea,html.kiwi-native [contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html.kiwi-native .kiwi-native-scroll{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}

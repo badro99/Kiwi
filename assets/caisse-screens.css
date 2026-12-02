@@ -195,8 +195,8 @@
 }
 @media (max-width: 767px) {
   /* The phone's tab capsule floats over the bottom of the page. */
-  #stock-screen .kds-body { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
-  #menu-availability-screen .km-body { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+  #stock-screen .kds-body { padding-bottom: calc(112px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))); }
+  #menu-availability-screen .km-body { padding-bottom: calc(112px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))); }
 }
 @media (max-width: 640px) {
   #stock-screen .kds-head,

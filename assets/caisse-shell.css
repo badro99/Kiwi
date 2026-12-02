@@ -215,7 +215,7 @@
       color: #b5b9b6;
       display: flex;
       flex-direction: column;
-      padding: calc(14px + max(var(--kiwi-safe-top, 0px), env(safe-area-inset-top, 0px), 24px)) 14px calc(14px + max(var(--kiwi-safe-bottom, 0px), env(safe-area-inset-bottom, 0px)));
+      padding: calc(14px + max(var(--kiwi-safe-top, 0px), var(--kiwi-safe-top, env(safe-area-inset-top, 0px)), 24px)) 14px calc(14px + max(var(--kiwi-safe-bottom, 0px), var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))));
       gap: 12px;
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -526,7 +526,7 @@
     @media only screen and (hover: none) and (pointer: coarse) and (max-width: 1194px) {
       .sidebar {
         width: 256px; flex: 0 0 256px;
-        padding: calc(10px + max(var(--kiwi-safe-top, 0px), env(safe-area-inset-top, 0px), 24px)) 10px calc(10px + max(var(--kiwi-safe-bottom, 0px), env(safe-area-inset-bottom, 0px)));
+        padding: calc(10px + max(var(--kiwi-safe-top, 0px), var(--kiwi-safe-top, env(safe-area-inset-top, 0px)), 24px)) 10px calc(10px + max(var(--kiwi-safe-bottom, 0px), var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))));
         gap: 5px;
       }
       .brand-mark img { height: 26px; }
@@ -2006,7 +2006,7 @@
     @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
     .modal {
-      width: 480px; max-width: calc(100vw - 48px); max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; /* tablette en paysage (~800 px) : « Mouvement de caisse » (967 px) était coupé sans défilement (Pasta Corner, 26 nov.) */
+      width: 480px; max-width: calc(100vw - 48px); max-height: calc(100dvh - 24px - var(--kiwi-safe-top, env(safe-area-inset-top, 0px)) - var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; /* tablette en paysage (~800 px) : « Mouvement de caisse » (967 px) était coupé sans défilement (Pasta Corner, 26 nov.) */
       background: var(--surface, #FFFDFA);
       border-radius: 24px;
       border: 1px solid rgba(0, 0, 0, 0.08);
@@ -2266,7 +2266,7 @@
 
     /* ---------- Toast ---------- */ button, [role="button"] { touch-action: manipulation; }   /* iPad : deux appuis rapides (vendre hors stock) ne sont plus pris pour un zoom */
     #toast-stack {
-      position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%;
+      position: fixed; bottom: max(24px, var(--kiwi-safe-bottom, env(safe-area-inset-bottom))); left: 50%;
       transform: translateX(-50%);
       display: flex; flex-direction: column; gap: 8px;
       z-index: 10050;
@@ -3153,7 +3153,7 @@
       position: fixed; inset: 0;
       background: rgba(6, 10, 8, 0.74);
       display: none; align-items: center; justify-content: center;
-      z-index: 300; padding: max(20px, calc(8px + env(safe-area-inset-top, 0px))) 20px max(20px, calc(8px + env(safe-area-inset-bottom, 0px)));
+      z-index: 300; padding: max(20px, calc(8px + var(--kiwi-safe-top, env(safe-area-inset-top, 0px)))) 20px max(20px, calc(8px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))));
       animation: fade-in 220ms ease-out;
     }
     .cloture-veil.is-open { display: flex; }
@@ -3684,7 +3684,7 @@
     }
     .drawer-veil.is-open .drawer { transform: translateX(0); }
     .drawer-head {
-      padding: calc(14px + max(var(--kiwi-safe-top, 0px), env(safe-area-inset-top, 0px), 20px)) 24px 14px;
+      padding: calc(14px + max(var(--kiwi-safe-top, 0px), var(--kiwi-safe-top, env(safe-area-inset-top, 0px)), 20px)) 24px 14px;
       display: flex; align-items: center;
       border-bottom: 1px solid var(--line-soft);
     }

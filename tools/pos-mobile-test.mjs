@@ -29,7 +29,7 @@ ok(css.includes('grid-template-columns: repeat(3') && css.includes('max-height: 
 ok(css.includes('safe-area-inset-left') && css.includes('safe-area-inset-right'), 'specialist controls clear landscape notches');
 /* #0161 moved the rail's top padding to max(safe-top, 24px) + 16px so the
  * drawer beats the DNA rail override; the safe area is still honoured. */
-ok(css.includes('padding-top: calc(max(var(--vx-safe-top), 24px) + 16px)') && css.includes('calc(14px + env(safe-area-inset-left'), 'specialist rail preserves its normal padding around safe areas');
+ok(css.includes('padding-top: calc(max(var(--vx-safe-top), 24px) + 16px)') && css.includes('calc(14px + var(--kiwi-safe-left, env(safe-area-inset-left'), 'specialist rail preserves its normal padding around safe areas');
 ok(skin.includes('(orientation: landscape) and (max-width: 1024px) and (max-height: 600px)'), 'restaurant shell covers large-iPhone landscape');
 ok(skin.includes('max-height: calc(100dvh - 24px') && skin.includes('.modal input, .modal select, .modal textarea { font-size: 16px; }'), 'restaurant dialogs survive the iOS keyboard without zoom');
 ok(skin.includes('.sk-tabs') && skin.includes('overflow-x: auto'), 'restaurant stock tabs stay reachable on phones');
