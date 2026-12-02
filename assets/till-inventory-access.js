@@ -6,6 +6,9 @@
  * membre seulement si le propriétaire l'a coché dans Équipe
  * (team.members[].tillInventory, assets/team/access-rules.js). God Mode, une
  * vue opérateur prouvée par caisse-pairing › bootForOperator, passe aussi.
+ * Droits activés (2 déc. 2026) : la case devient le droit catalog.till du
+ * catalogue (assets/permissions-catalog.js), lu par assets/staff-perms-till.js ;
+ * seul le propriétaire passe encore sans lui.
  *
  * Le rôle vient de l'identité prouvée au pavé (verifyStaffPin) ; la liste des
  * membres cochés vient du document team, lisible par la caisse appairée sans
@@ -62,6 +65,14 @@ export function refreshTillInventoryStaff() {
     .catch(() => ticked);
 }
 
+function rightFor(me) {
+  try {
+    const perms = window.KiwiStaffPerms;
+    const v = perms && typeof perms.can === 'function' ? perms.can('catalog.till', me) : null;
+    return v === true || v === false ? v : null;
+  } catch (_) { return null; }
+}
+
 /** May the person signed in on this till create, edit or delete articles? */
 export function tillInventoryAllowed() {
   const c = config();
@@ -73,7 +84,13 @@ export function tillInventoryAllowed() {
   if (!me) return !(Array.isArray(c.pins) && c.pins.length);
   const roles = window.KiwiRoles;
   const id = roles && typeof roles.idOf === 'function' ? roles.idOf(me.role) : '';
-  if (id === 'manager' || id === 'proprietaire') return true;
+  if (id === 'proprietaire') return true;
+  /* Droits activés (Équipe › Droits) : le droit catalog.till de la personne
+     au pavé décide, la case de la fiche ne compte plus. null = droits pas
+     activés, ou personne absente de la copie : la règle d'avant. */
+  const right = rightFor(me);
+  if (right !== null) return right;
+  if (id === 'manager') return true;
   const list = (readFor === slug && ticked) || stored(slug) || [];
   return list.indexOf(staffNameKey(me.name)) !== -1;
 }
@@ -81,9 +98,10 @@ export function tillInventoryAllowed() {
 /** Why the till refuses, in the cashier's words. */
 export function tillInventoryRefusal() {
   const c = config();
-  return c && c.features && c.features.caisseInventoryAdmin === true
-    ? "Votre profil ne permet pas de modifier l'inventaire. Le propriétaire peut l'autoriser dans Équipe."
-    : 'Articles et prix se gèrent dans le tableau de bord.';
+  if (!(c && c.features && c.features.caisseInventoryAdmin === true)) return 'Articles et prix se gèrent dans le tableau de bord.';
+  return rightFor(window.KiwiStaff) === false
+    ? "Vous n'avez pas le droit de gérer les articles depuis la caisse. Le propriétaire peut l'accorder dans Équipe › Droits."
+    : "Votre profil ne permet pas de modifier l'inventaire. Le propriétaire peut l'autoriser dans Équipe.";
 }
 
 try {

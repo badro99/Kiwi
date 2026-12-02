@@ -74,9 +74,13 @@ export function cancelManagerRole(role) {
 }
 const TILL_PAD_RE = /owner|propri|manager|g[eé]rant|responsable|admin/;
 const OFFICE = Catalog.ALL.filter((id) => Catalog.BY_ID[id].at === 'office');
-export function legacyPerms(role) {
+export function legacyPerms(role, member) {
   const r = String(role || '').toLowerCase();
   const out = new Set();
+  /* La case « Peut modifier l'inventaire sur la caisse » (members[].tillInventory) :
+     le propriétaire et les managers toujours, un autre membre s'il était coché
+     (assets/till-inventory-access.js, règle du 29 octobre). */
+  if ((member && member.tillInventory === true) || Catalog.ownerTitle(role) || Catalog.presetForRole(role) === 'manager') out.add('catalog.till');
   const dash = employeeRoleOpensDashboard(role);
   if (dash) { out.add('sales.refund'); out.add('stock.adjust'); }
   if (cancelManagerRole(role)) { out.add('sales.cancel'); out.add('sales.reopen'); }
@@ -100,7 +104,7 @@ function membersOf(doc) {
   const removed = teamRemovedIds(doc || {});
   return (Array.isArray(doc && doc.members) ? doc.members : [])
     .filter((m) => m && typeof m === 'object' && m.id && !m.deleted && !removed.has(String(m.id)))
-    .map((m) => ({ key: String(m.id).slice(0, 96), name: memberName(m), role: memberRole(m) }))
+    .map((m) => ({ key: String(m.id).slice(0, 96), name: memberName(m), role: memberRole(m), tillInventory: m.tillInventory === true }))
     .filter((m) => m.name);
 }
 

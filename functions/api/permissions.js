@@ -61,7 +61,7 @@ async function publicState(env, merchant, full) {
     const row = state.rows.get(m.key);
     if (!full) return { key: m.key, name: m.name, preset: eff.preset, perms: eff.perms };
     /* `today` : ce que la personne fait aujourd'hui, règle d'avant. */
-    const before = legacyPerms(m.role);
+    const before = legacyPerms(m.role, m);
     return { key: m.key, name: m.name, role: m.role, defaultPreset: m.defaultPreset, ownerTitle: m.ownerTitle, ownerAccess: !!eff.ownerAccess,
       held: !!eff.held, heldBy: eff.held && row ? heldByView(row.heldBy) : null, preset: eff.preset,
       /* Ce que « Revoir » lui rendrait : ses réglages gardés en réserve. */
@@ -241,12 +241,12 @@ async function writePermissions({ request, env }) {
       const cur = permsIn(state, m);
       if (choice === 'keep') { summary.push({ key: m.key, choice, perms: cur.perms }); continue; }
       const preset = m.defaultPreset;
-      const wanted = choice === 'preset' ? Catalog.presetPerms(preset, state.presets) : legacyPerms(m.role).perms;
+      const wanted = choice === 'preset' ? Catalog.presetPerms(preset, state.presets) : legacyPerms(m.role, m).perms;
       const over = Catalog.overridesFor(preset, wanted, state.presets);
       const after = Catalog.effective(preset, over.grants, over.denies, state.presets);
       stmts.push(staffStmt(env, merchant, m.key, m.name, preset, over.grants, over.denies, actor, ts));
       stmts.push(auditStmt(env, merchant, actor, 'staff:' + m.key, m.name,
-        { kind: 'activate', choice, preset, ...diff(legacyPerms(m.role).perms, after), before: rowBefore(state, m.key), presetBefore: cur.preset }, ts));
+        { kind: 'activate', choice, preset, ...diff(legacyPerms(m.role, m).perms, after), before: rowBefore(state, m.key), presetBefore: cur.preset }, ts));
       summary.push({ key: m.key, choice, perms: after });
     }
     stmts.push(auditStmt(env, merchant, actor, 'settings', '', { kind: 'activated', freeDiscountPct: pct, people: roster.length }, ts));

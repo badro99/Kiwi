@@ -80,12 +80,12 @@ const prove = (perm, yes, msg) => { check(yes, `${perm} · ${msg}`); proven.add(
 /* ── 1 · Le catalogue ───────────────────────────────────────────────────── */
 console.log('■ Catalogue et rôles par défaut');
 {
-  check(Catalog.GROUPS.length === 10 && Catalog.ALL.length === 26 && new Set(Catalog.ALL).size === 26, '10 groupes, 26 droits, sans doublon');
+  check(Catalog.GROUPS.length === 10 && Catalog.ALL.length === 27 && new Set(Catalog.ALL).size === 27, '10 groupes, 27 droits, sans doublon');
   check(Catalog.GROUPS.every((g) => g.fr && g.en && g.ar && g.perms.every((p) => p.fr && p.en && p.ar && p.can.fr && p.can.en && p.can.ar)), 'chaque groupe et chaque droit existe en FR, EN et AR');
   check(Catalog.ALL.every((id) => ['server', 'journal', 'till'].includes(Catalog.BY_ID[id].check) && ['office', 'till', 'both'].includes(Catalog.BY_ID[id].at) && Catalog.checkLabel(id, 'fr')),
     'chaque droit dit où il est tenu (serveur, journal, caisse seule) et l’écran l’affiche');
-  check(JSON.stringify(Catalog.ALL.filter((id) => Catalog.BY_ID[id].check === 'till')) === '["sales.price","sales.void-sent"]',
-    'deux droits seulement sont tenus par la caisse seule, et l’écran le dit');
+  check(JSON.stringify(Catalog.ALL.filter((id) => Catalog.BY_ID[id].check === 'till')) === '["sales.price","sales.void-sent","catalog.till"]',
+    'trois droits seulement sont tenus par la caisse seule (prix, retrait envoyé, articles depuis la caisse), et l’écran le dit');
   check(!Catalog.ALL.includes('sales.credit') && !Catalog.ALL.includes('sales.pricelist'), 'pas de droit sans route sur cette branche (carnet, listes de prix)');
   check(!JSON.stringify(Catalog.GROUPS).includes('—'), 'aucun tiret cadratin dans les libellés');
   check(!Catalog.PRESET_IDS.includes('owner') && Catalog.presetForRole('Propriétaire') === 'manager' && Catalog.presetForRole('Patronne') === 'manager'

@@ -95,5 +95,15 @@
     else if (prev && prev.jobLabels && prev.function === member.function) member.jobLabels = prev.jobLabels;
     return member;
   }
-  return Object.freeze({ validate, buildMember });
+  /* « Gérer les articles depuis la caisse » une fois Équipe › Droits activé :
+     le droit catalog.till du catalogue, plus la case de la fiche. Lit la réponse
+     de /api/permissions ; 'on' | 'off' | 'later' (personne pas encore dans
+     Droits) ; null tant que les droits ne sont pas activés : la case reste. */
+  function tillRight(payload, memberId) {
+    if (!payload || payload.ok !== true || payload.configured !== true || !Array.isArray(payload.staff)) return null;
+    const row = payload.staff.find((s) => s && String(s.key) === String(memberId || ''));
+    if (!row) return 'later';
+    return Array.isArray(row.perms) && row.perms.indexOf('catalog.till') !== -1 ? 'on' : 'off';
+  }
+  return Object.freeze({ validate, buildMember, tillRight });
 });

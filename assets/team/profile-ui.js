@@ -1100,7 +1100,7 @@
                 ${edField(T, 'department', T.department, `<select class="kt-ed-in" name="department">${editing ? '' : `<option value=""${m.department ? '' : ' selected'}>${esc(T.edChooseDept)}</option>`}${deptOpts}</select>`)}
               </div>
               ${window.KiwiTeamJobLabels ? window.KiwiTeamJobLabels.fields({ m, lang: trLang(), esc, labels: { function: T.function, department: T.department }, known: (v) => !!window.KiwiTeamJobLabels.kiwiRow(v) }) + window.KiwiTeamJobLabels.otherFields({ lang: trLang(), esc }) + window.KiwiTeamJobLabels.otherFields({ lang: trLang(), esc, kind: 'department' }) : ''}
-              ${window.KiwiConfig?.features?.caisseInventoryAdmin === true ? `<label class="kt-ed-check"><input type="hidden" name="tillInventoryShown" value="1"><input type="checkbox" name="tillInventory" value="1"${m.tillInventory === true ? ' checked' : ''}><span><b>${esc(T.edTillInv)}</b><small>${esc(T.edTillInvHint)}</small></span></label>` : ''}
+              ${window.KiwiConfig?.features?.caisseInventoryAdmin === true ? `<div data-kt-tillinv><label class="kt-ed-check"><input type="hidden" name="tillInventoryShown" value="1"><input type="checkbox" name="tillInventory" value="1"${m.tillInventory === true ? ' checked' : ''}><span><b>${esc(T.edTillInv)}</b><small>${esc(T.edTillInvHint)}</small></span></label></div>` : ''}
             </section>
 
             <section class="kt-ed-sec">
@@ -1186,7 +1186,29 @@
       origCreatedAt: m.createdAt,
     };
     window.__kiwiTeamModal = mdl;
+    tillInvMirror(mdl.el, m.id);
   }
+
+  /* Droits activés : la case devient le droit catalog.till, montré en lecture
+     seule avec le chemin vers Droits ; sans tillInventoryShown, l'enregistrement
+     garde la valeur d'avant (team/access-rules.js › buildMember). */
+  const TILL_RIGHT = {
+    fr: { edTillInvOn: 'Oui, accordé dans Droits', edTillInvOff: 'Non, pas accordé dans Droits', edTillInvLater: 'Se règle dans Droits une fois la fiche enregistrée.', edTillInvDroits: 'Ouvrir Droits' },
+    en: { edTillInvOn: 'Yes, granted in Permissions', edTillInvOff: 'No, not granted in Permissions', edTillInvLater: 'Set in Permissions once the profile is saved.', edTillInvDroits: 'Open Permissions' },
+    ar: { edTillInvOn: 'نعم، ممنوح في الحقوق', edTillInvOff: 'لا، غير ممنوح في الحقوق', edTillInvLater: 'يُضبط في الحقوق بعد حفظ الملف.', edTillInvDroits: 'فتح الحقوق' },
+  };
+  const tillInvMirror = (el, memberId) => {
+    const box = el && el.querySelector('[data-kt-tillinv]'), slug = teamSlug();
+    if (!box || !slug || typeof fetch !== 'function') return;
+    fetch('/api/permissions?merchant=' + encodeURIComponent(slug), { credentials: 'same-origin', cache: 'no-store' })
+      .then((r) => r.json()).catch(() => null)
+      .then((pay) => {
+        const state = core.accessRules.tillRight(pay, memberId), T = Object.assign({}, t(), TILL_RIGHT[trLang()] || TILL_RIGHT.fr);
+        if (!state || !box.isConnected) return;
+        const said = state === 'on' ? T.edTillInvOn : state === 'off' ? T.edTillInvOff : T.edTillInvLater;
+        box.innerHTML = `<div class="kt-ed-check" data-kt-tillinv-ro="${state}"><span><b>${esc(T.edTillInv)}</b><small>${esc(said)}</small></span><button type="button" class="kt-ed-btn" data-dismiss data-action="nav-permissions">${esc(T.edTillInvDroits)}</button></div>`;
+      });
+  };
 
   handlers['kt-add-member']  = () => openMemberModal(null);
   handlers['kt-employee-app'] = () => {

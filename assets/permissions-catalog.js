@@ -91,6 +91,11 @@
         can: { fr: 'créer et modifier les articles', en: 'create and edit items', ar: 'يزيد ويبدّل المنتوجات' } },
       { id: 'catalog.price', check: 'server', at: 'office', fr: 'Changer le prix d’un article existant', en: 'Change an existing item’s price', ar: 'يبدّل الثمن ديال منتوج كاين',
         can: { fr: 'changer les prix du catalogue', en: 'change catalogue prices', ar: 'يبدّل الأثمنة ديال المنتوجات' } },
+      /* L'ancienne case « Peut modifier l'inventaire sur la caisse » de la fiche
+         (members[].tillInventory) : derrière l'interrupteur opérateur
+         caisseInventoryAdmin, lu par assets/till-inventory-access.js. */
+      { id: 'catalog.till', check: 'till', at: 'till', fr: 'Gérer les articles depuis la caisse', en: 'Manage items from the till', ar: 'يزيد ويبدّل المنتوجات من الصندوق',
+        can: { fr: 'gérer les articles depuis la caisse', en: 'manage items from the till', ar: 'يزيد ويبدّل المنتوجات من الصندوق' } },
     ] },
     { id: 'reports', icon: 'monitoring', fr: 'Rapports', en: 'Reports', ar: 'الأرقام', perms: [
       { id: 'reports.revenue', check: 'server', at: 'office', fr: 'Voir le chiffre d’affaires', en: 'See revenue', ar: 'يشوف المداخيل',
