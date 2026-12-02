@@ -179,11 +179,15 @@
      merchant a customer. */
   var hours = null, zone = '';
   var pending = {};
+  /* The promotion files are listed here, not in the page's template: OrderPro
+     holds its script tags at ten (tools/orderpro-split-test.mjs). Their stamps
+     move with tools/bump-stamp.js (tools/stamps.js scans this file). */
+  var LAZY = { 'promo-rules': 'assets/promo-rules.js?v=26', 'menu-promos': 'assets/menu-promos.js?v=30', deals: 'assets/orderpro-deals.js?v=1' };
   function need(name) {
     if (pending[name]) return pending[name];
     var tpl = doc.getElementById('orderpro-lazy');
     var tag = tpl && tpl.content && tpl.content.querySelector('script[data-lazy="' + name + '"]');
-    var src = tag ? tag.getAttribute('src') : '';
+    var src = tag ? tag.getAttribute('src') : (LAZY[name] || '');
     pending[name] = !src ? Promise.resolve(false) : new Promise(function (resolve) {
       var s = doc.createElement('script');
       s.src = src;
@@ -205,6 +209,16 @@
     var jobs = [];
     if (hours) jobs.push(need('hours'));
     if (extraLangs) jobs.push(need('menu-i18n'), need('ui-langs'));
+    /* Promotions, « X achetés, Y offerts » and combos (assets/orderpro-deals.js):
+       loaded only when the carte runs one, after the rules they read. The page
+       never waits on them: the menu shows, the prices follow. */
+    var deals = !!(menu && ((Array.isArray(menu.promos) && menu.promos.length) || (Array.isArray(menu.deals) && menu.deals.length) ||
+      (Array.isArray(menu.items) && menu.items.some(function (it) { return it && it.combo; }))));
+    if (deals) {
+      need('promo-rules').then(function () { return need('menu-promos'); }).then(function () { return need('deals'); }).then(function (ok) {
+        if (ok) doc.dispatchEvent(new CustomEvent('kiwi:menu-deals', { detail: menu }));
+      });
+    }
     return Promise.all(jobs).then(function () {
       if (extraLangs && I18N_REF) strings(I18N_REF);
       var m = M();

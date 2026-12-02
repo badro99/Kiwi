@@ -1691,6 +1691,14 @@
     "v": "3",
     "sha": "b06b2f021f67a224"
   },
+  "assets/orderpro-deals.css": {
+    "v": "1",
+    "sha": "75156420a3488858"
+  },
+  "assets/orderpro-deals.js": {
+    "v": "1",
+    "sha": "541a70bd8a1a6bf1"
+  },
   "assets/orderpro-demo.js": {
     "v": "2",
     "sha": "79eca0409283280a"
@@ -1704,8 +1712,8 @@
     "sha": "b38c42da33a8d741"
   },
   "assets/orderpro-menu.js": {
-    "v": "8",
-    "sha": "60b267fc3046f355"
+    "v": "9",
+    "sha": "3234fcb73b115284"
   },
   "assets/orderpro-page.css": {
     "v": "11",

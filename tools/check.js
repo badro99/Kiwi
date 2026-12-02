@@ -2917,14 +2917,14 @@ section('Kiwi 2027 · cuisine sur les couloirs du kit');
  *   orderpro-2027-polish-browser-test   les détails de la peau 2027 sur téléphone et iPad :
  *                                       chiffres sans mono, cibles de 44, noms au début
  *                                       en arabe, lignes du panier, toast, feuille
- *                                       d'options, écran de table, numéro à emporter */
+ *                                       d'options, écran de table, numéro à emporter ; orderpro-deals-browser-test : promotions client */
 section('Kiwi 2027 · une seule app de commande client');
 {
   const gates = [
     ['orderpro-parity-browser-test.mjs', 'orderpro-parity-browser-test'],
     ['guest-redirect-test.mjs', 'guest-redirect-test'],
     ['order-basic-test.mjs', 'order-basic-test'],
-    ['orderpro-2027-polish-browser-test.mjs', 'orderpro-2027-polish-browser-test'],
+    ['orderpro-2027-polish-browser-test.mjs', 'orderpro-2027-polish-browser-test'], ['orderpro-deals-browser-test.mjs', 'orderpro-deals-browser-test'],
   ];
   runKitGates(gates);
 }
