@@ -2391,7 +2391,7 @@
       'Liste vide.': ['Empty list.', 'اللائحة فارغة.'],
       'Touchez « + » sur un produit qui manque.': ['Tap « + » on a missing product.', 'المس « + » على منتج ناقص.'],
       'Références': ['Items', 'المراجع'],
-      'Préparer le bon': ['Prepare the order', 'تحضير الطلبية'],
+      'Préparer le bon': ['Prepare the order', 'تحضير الطلبية'], 'Envoyer par WhatsApp': ['Send on WhatsApp', 'إرسال عبر واتساب'],
       'Vider la liste': ['Clear the list', 'إفراغ اللائحة'],
       'Recette encaissée': ['Takings collected', 'المداخيل المحصلة'],
       '{n} ticket aujourd\'hui': ['{n} receipt today', '{n} تذكرة اليوم'],

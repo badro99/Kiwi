@@ -1144,6 +1144,7 @@
           <div class="ep-reassort-foot">
             <div class="ep-reassort-tot"><span>Références</span><b>${reassortCount}</b></div>
             <button class="ep-btn primary" id="ep-reassort-send" ${reassortCount ? '' : 'disabled'} style="width:100%;flex:none;"><i data-icon="note_add"></i>Préparer le bon</button>
+            <button class="ep-btn secondary" id="ep-reassort-wa" ${reassortCount ? '' : 'disabled'} style="width:100%;flex:none;"><i data-icon="send"></i>Envoyer par WhatsApp</button>
             ${reassortCount ? `<button class="ep-btn ghost" id="ep-reassort-clear" style="width:100%;">Vider la liste</button>` : ''}
           </div>
         </aside>
@@ -1164,20 +1165,21 @@
         renderStock(); icons();
       }
     };
-    const send = $('#ep-reassort-send', panel);
-    if (send) send.onclick = () => {
+    /* « Préparer le bon » copie la liste ; « Envoyer par WhatsApp » fait de même puis ouvre WhatsApp
+       sur le numéro du fournisseur s'il en a un (sinon WhatsApp laisse choisir le contact). */
+    const prepare = (wa) => () => {
       const selected = Object.entries(state.reassort).filter(([, qty]) => qty > 0);
       const n = selected.length;
       if (!n) return;
       const lines = selected.map(([id, qty]) => ({ itemId: id, name: ITEMS[id].label, qty, unit: ITEMS[id].unit || 'unité', unitCost: 0 }));
       const P = window.KiwiProcurement;
       let message = ['Bonjour,', 'Liste de réassort', ...lines.map((line) => `• ${line.name} · ${line.qty} ${line.unit}`), 'Merci.'].join('\n');
-      let order = null;
+      let order = null, supplier = null;
       if (P) {
         /* « Grossiste du Souk » est celui de la démo. Réel : on n'invente aucun
            fournisseur dans le carnet de l'épicerie ; le bon se rattache au sien
            s'il en a un, sinon le texte est seulement copié. */
-        let supplier = pvReal()
+        supplier = pvReal()
           ? ((P.doc().suppliers || [])[0] || null)
           : P.doc().suppliers.find((row) => row.name === 'Grossiste du Souk');
         if (!supplier && !pvReal()) supplier = P.addSupplier({ name: 'Grossiste du Souk' });
@@ -1191,8 +1193,12 @@
       toast(order && !order.error
         ? `Brouillon créé · ${order.number} · texte copié · ${n} ${plu(n, 'référence')}`
         : `Liste de réassort copiée · ${n} ${plu(n, 'référence')}`);
+      if (wa) { try { window.open(`https://wa.me/${(supplier && window.KiwiPhone?.whatsapp?.(supplier.phone)) || ''}?text=${encodeURIComponent(message)}`, '_blank', 'noopener'); } catch (_) {} }
       renderStock(); icons();
     };
+    const send = $('#ep-reassort-send', panel), waSend = $('#ep-reassort-wa', panel);
+    if (send) send.onclick = prepare(false);
+    if (waSend) waSend.onclick = prepare(true);
     const clear = $('#ep-reassort-clear', panel);
     if (clear) clear.onclick = () => { state.reassort = {}; renderStock(); icons(); };
     icons();

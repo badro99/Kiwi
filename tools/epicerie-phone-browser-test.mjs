@@ -89,6 +89,8 @@ try {
       await page.evaluate(() => window.KiwiPosDispatch.unlockById('epicerie'));
       await page.waitForFunction(() => document.querySelector('.ep-card'), { timeout: 30000 });
       await sleep(1000);
+      /* WhatsApp : l'adresse ouverte est gardée, aucun onglet ne part. */
+      await page.evaluate(() => { window.__waOpened = []; window.open = (u) => { window.__waOpened.push(String(u)); return null; }; });
 
       const click = async (sel) => { const ok = await page.evaluate((s) => { const b = document.querySelector(s); if (!b) return false; b.click(); return true; }, sel); await sleep(600); return ok; };
       const close = async () => { await page.evaluate(() => { const x = [...document.querySelectorAll('[data-ep-close]')].filter((b) => b.offsetWidth).pop(); if (x) x.click(); }); await sleep(400); };
@@ -151,8 +153,15 @@ try {
           return { name: Math.round(name.width), overlap };
         });
         if (await click('#ep-ard-settle')) { await look('repayment'); if (await click('[data-ep-settle="partial"]')) await look('partial repayment'); await close(); }
-        await click('[data-ep-ard]'); if (await click('#ep-ard-wa')) { await look('WhatsApp reminder'); await close(); }
+        await click('[data-ep-ard]'); if (await click('#ep-ard-wa')) { await look('WhatsApp reminder'); await click('#ep-wa-send'); await close(); }
+        const reminder = await page.evaluate(() => window.__waOpened.pop() || '');
+        check(/^https:\/\/wa\.me\/212[5-7]\d{8}\?text=/.test(reminder), `${lang} ${width}: the tab reminder opens WhatsApp on the international number (212…), not 06…: ${reminder.slice(0, 40)}`);
       }
+      tr.step('stock: the restock list leaves by WhatsApp (scorecard 412)');
+      await click('[data-ep-view="stock"]'); await click('[data-ep-stk-add]');
+      check(await click('#ep-reassort-wa'), `${lang} ${width}: « Envoyer par WhatsApp » under the restock list`);
+      const order = await page.evaluate(() => window.__waOpened.pop() || '');
+      check(/^https:\/\/wa\.me\/\d*\?text=/.test(order) && /•/.test(decodeURIComponent(order)), `${lang} ${width}: WhatsApp opens with the list, one line per item: ${decodeURIComponent(order).slice(0, 60)}`);
       check(views >= 15, `${lang}: ${views} views and sheets opened`);
       check(bad.length === 0, `${lang}: nothing reaches past the screen` + (bad.length ? '\n      ' + bad.join('\n      ') : ''));
       check(head && head.name >= 150, `${lang}: on a neighbour's tab the name keeps ${head && head.name} px (≥ 150)`);

@@ -711,7 +711,8 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
     $$('[data-ep-close]', el).forEach((b) => { b.onclick = () => closeVeil('#ep-wa-veil'); });
     $('#ep-wa-send', el).onclick = () => {
       const text = $('#ep-wa-text', el)?.value || waMessage(c);
-      const num = String(c.phone || '').replace(/\D/g, '');
+      /* wa.me veut le numéro international : 0661… s'ouvre sur 212661… (assets/phone.js). */
+      const num = (window.KiwiPhone && window.KiwiPhone.whatsapp(c.phone)) || String(c.phone || '').replace(/\D/g, '');
       if (!num) { toast(`Ajoutez un numéro à la fiche de ${c.name}`); return; }
       closeVeil('#ep-wa-veil');
       queueIfOffline('Brouillon WhatsApp ouvert');
