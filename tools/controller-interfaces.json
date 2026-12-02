@@ -386,13 +386,6 @@
       "__kiwiUnlockApp"
     ]
   },
-  "assets/conformite.js": {
-    "entryPoints": 23,
-    "owners": [
-      "KiwiConformite",
-      "__kiwiScrollLocks"
-    ]
-  },
   "assets/tickets.js": {
     "entryPoints": 56,
     "owners": [
@@ -670,7 +663,6 @@
       "export-payroll",
       "manual-clock",
       "nav-accueil",
-      "nav-conformite",
       "nav-equipe",
       "nav-kds",
       "nav-menu",

@@ -484,8 +484,6 @@
                      b: ['Vos encaissements par moyen de paiement sont dans Ventes', 'Le Rapport journalier donne vos totaux espèces et carte, jour par jour', 'Le suivi des virements viendra avec Kiwi Pay, pas encore disponible'] },
     terminaux:     { t: 'Terminaux',          d: 'Les appareils connectés à votre compte Kiwi.',
                      b: ['Votre caisse appairée apparaît ici d\'elle-même', 'Kiwi fonctionne aussi sur votre matériel existant', 'Notez vos autres appareils pour garder la liste à jour'] },
-    conformite:    { t: 'Conformité',         d: 'Vos clôtures de caisse et vos registres.',
-                     b: ['Registres générés à partir de votre activité réelle', 'Clôtures de caisse conservées jour par jour', 'Exports à remettre à votre comptable'] },
     equipe:        { t: 'Équipe',             d: 'Vos employés, leurs rôles et leurs codes PIN.',
                      b: ['Un code PIN par personne sur la caisse', 'Rôles et permissions par poste', 'Performance individuelle dès les premières ventes'] },
     payroll:       { t: 'Planning',           d: 'Plannings, pointage et préparation de la paie.',
@@ -550,7 +548,7 @@
      empty state is strictly better: it names the register, keeps the tabs, and
      tells the merchant what will fill it. */
   const REAL_FOR_CUSTOM = new Set(['inventory', 'categories', 'promos', 'returns', 'equipe', 'menu', 'tables',
-    'conformite', 'stock', 'finance', 'payroll']);
+    'stock', 'finance', 'payroll']);
 
   /* Data-conditional destinations: a module that builds a real per-venue page but
      has NO empty state of its own belongs here rather than in the set above, so

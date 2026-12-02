@@ -92,14 +92,14 @@ const intake = {
     await explore.dispose();
     await page.keyboard.press('Escape');
     const ownerCounts = () => page.evaluate(() => {
-      const counts = { 'catalog-import': 0, finance: 0, conformite: 0, 'operations-ui': 0 };
+      const counts = { 'catalog-import': 0, finance: 0, 'operations-ui': 0 };
       for (const script of document.scripts) {
-        const match = script.src.match(/\/assets\/(catalog-import|finance|conformite|operations-ui)\.js\?/);
+        const match = script.src.match(/\/assets\/(catalog-import|finance|operations-ui)\.js\?/);
         if (match) counts[match[1]]++;
       }
       return counts;
     });
-    assert.deepEqual(await ownerCounts(), { 'catalog-import': 0, finance: 1, conformite: 1, 'operations-ui': 1 },
+    assert.deepEqual(await ownerCounts(), { 'catalog-import': 0, finance: 1, 'operations-ui': 1 },
       'synchronous drawer providers are eager; the optional importer waits for first use');
     if (assistant) {
       t.step('open the assistant and render a synthetic invoice inspection without a model');
@@ -118,7 +118,7 @@ const intake = {
     }
     await page.evaluate(() => window.KiwiDashboardLoader.load('workspace'));
     await sleep(700);
-    assert.deepEqual(await ownerCounts(), { 'catalog-import': 1, finance: 1, conformite: 1, 'operations-ui': 1 },
+    assert.deepEqual(await ownerCounts(), { 'catalog-import': 1, finance: 1, 'operations-ui': 1 },
       'first use loads the importer once and never executes eager providers again');
     if (!assistant) {
       if (viewport === 'phone') {

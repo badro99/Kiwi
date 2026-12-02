@@ -1528,7 +1528,7 @@
     { rx: /transaction|\bkhl?ess\b|\bkhelles\b|\bkhalles\b|(?:^|\s)خلص(?=\s|$)|\bqui\s+a\s+paye\b|\bont\s+paye\s+(?:en|par)\b|\bwho\s+paid\b|\bpaid\s+(?:by|in|with)\s+(?:card|cash)\b|\b(?:cash|especes|liquide)\s+(?:ou|wla|wela|or)\s+(?:carte|card)\b|\b(?:carte|card)\s+(?:ou|wla|wela|or)\s+(?:cash|especes|liquide)\b|\bpayes?\s+(?:en|par)\s+carte\b|\bles\s+ventes\b(?!\s+d[eu']|\s+des)|commande|orders?\b|طلبات|معاملات|ترانزاكسيون|\bpage\s+(?:des\s+)?ventes\b|sales\s+page|\brapports?\b|\breports?\b|تقارير|التقارير|الرابورات|رابور/, h: 'nav-transactions', key: 'transactions' },
     { rx: /\bclients?\b|\bcustomers?\b|كليان|الكليون|كليون|زبائن|زباين|زبناء|الزبناء/, h: 'clients-directory', key: 'clients' },
     { rx: /terminaux|terminal|\btpe\b|lecteur|اجهزة|جهاز/, h: 'nav-terminaux', key: 'terminaux' },
-    { rx: /conformit|compliance|\bkyc\b|امتثال/, h: 'nav-conformite', key: 'conformite' },
+    { rx: /conformit|compliance|\bkyc\b|امتثال/, h: 'nav-rapport', key: 'rapport' },
     { rx: /خدامة|الخدامة|\bkhddama\b|فريقي|\bequipe\b|\bteam\b|personnel|\btravaille\b|\bon\s+shift\b|\bplanning\b|\bhoraires?\b|\bstaff\b|\bkhddam\b|\bkhdam\b|فريق|يعمل/, h: 'nav-equipe', key: 'equipe' },
     { rx: /\btables?\b|plan de salle|floor plan|طاولات/, h: 'nav-tables', key: 'tables' },
     { rx: /cuisine|\bkds\b|kitchen|مطبخ/, h: 'nav-kds', key: 'kds' },
@@ -1564,15 +1564,15 @@
   const ACT = {
     fr: { lead: (x) => `J’ouvre ${x}.`, btn: (x) => `Ouvrir ${x}`,
       menu: 'la carte', transactions: 'les commandes', terminaux: 'les terminaux', reglements: 'les règlements',
-      conformite: 'la conformité', equipe: 'l’équipe', tables: 'les tables', kds: 'l’écran cuisine', stock: 'le stock',
+      conformite: 'la conformité', rapport: 'le rapport journalier', equipe: 'l’équipe', tables: 'les tables', kds: 'l’écran cuisine', stock: 'le stock',
       reservations: 'les réservations', clients: 'les clients', paymentLink: 'un lien de paiement', newSale: 'une nouvelle vente', supplierInvoice: 'la lecture d’une facture fournisseur' },
     en: { lead: (x) => `Opening ${x}.`, btn: (x) => `Open ${x}`,
       menu: 'the menu', transactions: 'orders', terminaux: 'the terminals', reglements: 'settlements',
-      conformite: 'compliance', equipe: 'the team', tables: 'the tables', kds: 'the kitchen screen', stock: 'stock',
+      conformite: 'compliance', rapport: 'the daily report', equipe: 'the team', tables: 'the tables', kds: 'the kitchen screen', stock: 'stock',
       reservations: 'reservations', clients: 'customers', paymentLink: 'a payment link', newSale: 'a new sale', supplierInvoice: 'the supplier-invoice reader' },
     ar: { lead: (x) => `أفتح ${x}.`, btn: (x) => `افتح ${x}`,
       menu: 'القائمة', transactions: 'الطلبات', terminaux: 'الأجهزة', reglements: 'التسويات',
-      conformite: 'الامتثال', equipe: 'الفريق', tables: 'الطاولات', kds: 'شاشة المطبخ', stock: 'المخزون',
+      conformite: 'الامتثال', rapport: 'التقرير اليومي', equipe: 'الفريق', tables: 'الطاولات', kds: 'شاشة المطبخ', stock: 'المخزون',
       reservations: 'الحجوزات', clients: 'الزبناء', paymentLink: 'رابط دفع', newSale: 'عملية بيع جديدة', supplierInvoice: 'قراءة فاتورة مورد' },
   };
   function sAction(target) {

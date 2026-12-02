@@ -1428,65 +1428,6 @@
     });
   };
 
-  /* ═══════════════════ CONFORMITÉ ═══════════════════ */
-  /* ⚠ DEAD CODE — superseded. dashboard.html loads assets/conformite.js AFTER
-   * this file, and conformite.js reassigns handlers['nav-conformite'] to the
-   * operational compliance page (Clôture Z / HACCP / Équipements / Documents).
-   * Nothing below can render. Kept only because CONFORMITE_STR still feeds a
-   * few sibling handlers; the regulator-attribution copy has been neutralised
-   * so a future re-enable cannot resurrect claims Kiwi cannot make.
-   * Delete candidate — see the compliance-claims sweep. */
-  handlers['nav-conformite'] = () => {
-    const lang = trLang();
-    const T = pageTranslations[lang] || pageTranslations.fr;
-    if (usesOwnData()) return realEmptyDrawer(T.complianceTitle, 'compliance');
-    drawer({
-      title: T.complianceTitle,
-      subtitle: T.complianceSubtitle,
-      width: 680,
-      body: `
-        <div class="comp-score">
-          <div class="ring">
-            <svg viewBox="0 0 42 42">
-              <circle cx="21" cy="21" r="17" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="4"/>
-              <circle cx="21" cy="21" r="17" fill="none" stroke="var(--mint)" stroke-width="4" stroke-dasharray="100 107" stroke-dashoffset="25" transform="rotate(-90 21 21)" stroke-linecap="round"/>
-            </svg>
-            <div class="c">AAA</div>
-          </div>
-          <div>
-            <div class="t">${T.complianceScoreLabel}</div>
-            <div class="v">100 / 100 · AAA</div>
-            <div class="d">${T.complianceScoreSub('12 mars 2026')}</div>
-          </div>
-        </div>
-
-        ${[
-          ['account-balance', T.complianceBAM, T.complianceBAMDesc, T.complianceItemStatusActive, 'ok'],
-          ['lock', T.compliancePCIDSS, T.compliancePCIDSSDesc('12 mars 2027'), T.complianceItemStatusValid(2027), 'ok'],
-          ['shield-check', T.complianceTokenization, T.complianceTokenizationDesc, T.complianceItemStatusActive, 'ok'],
-          ['badge-check', T.complianceKYC, T.complianceKYCDesc, T.complianceItemStatusVerified, 'ok'],
-          ['clipboard-list', T.complianceAML, T.complianceAMLDesc, T.complianceItemStatusActive, 'ok'],
-          ['key-round', T.compliance3DS, T.compliance3DSDesc, T.complianceItemStatusActive, 'ok'],
-          ['gavel', T.complianceLaw, T.complianceLawDesc, T.complianceItemStatusCompliant, 'ok'],
-          ['monitoring', T.complianceMonitoring, T.complianceMonitoringDesc, T.complianceItemStatusActive, 'ok'],
-          ['calendar-check', T.complianceAudit, T.complianceAuditDesc('12 mars 2027'), T.complianceItemStatusPlanned, 'warn'],
-        ].map(([icn, n, d, st, s]) => `
-          <div class="comp-item">
-            <div class="icn"><i data-lucide="${icn}" width="18" height="18" aria-hidden="true"></i></div>
-            <div class="body"><div class="n">${n}</div><div class="d">${d}</div></div>
-            <div class="status ${s}">${st}</div>
-          </div>
-        `).join('')}
-
-        <div style="margin-top: 24px; padding: 18px; background: var(--paper-soft); border-radius: 12px; display: flex; gap: 14px; align-items: flex-start;">
-          <i data-lucide="file-text" width="20" height="20" aria-hidden="true" style="flex-shrink:0;margin-top:2px;color:var(--atlas);"></i>
-          <div style="flex: 1;"><div style="font-weight: 600; margin-bottom: 4px;">${T.complianceReportButton}</div><div style="font-size: 12.5px; color: var(--n-500); line-height: 1.4;">${T.complianceReportDesc}</div></div>
-          <button data-activation=money class="kb atlas" data-action="download-kit">${T.complianceDownload}</button>
-        </div>
-      `,
-    });
-  };
-
   /* ═══════════════════ ÉQUIPE ═══════════════════ */
   handlers['nav-equipe'] = () => {
     const lang = trLang();

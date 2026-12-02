@@ -209,7 +209,7 @@ check(orphans.length === 0, `every .eq-*, .mi-* and .pay-* class styled in dashb
 const pageCss = (html.match(/<style[^>]*>[\s\S]*?<\/style>/g) || []).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
 const cssRules = [...pageCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sels: m[1].split(',').map((s) => s.trim()), body: m[2] }));
 const notHidden = [];
-for (const page of ['equipe', 'menu', 'stock', 'finance', 'conformite']) {
+for (const page of ['equipe', 'menu', 'stock', 'finance']) {
   for (const part of ['.page-head', '.dash-date-range', '.dash-standard', '.dash-fusion']) {
     const sel = `body.page-${page} ${part}`;
     const own = cssRules.filter((r) => r.sels.includes(sel));

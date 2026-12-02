@@ -32,7 +32,7 @@ const window = {};
 vm.runInNewContext(read('assets/starter-copy.js'), { window });
 const C = window.KiwiStarterCopy;
 const navs = Object.keys(FR);
-check(navs.length >= 20, `${navs.length} destinations in the French table`);
+check(navs.length >= 19, `${navs.length} destinations in the French table`); // 19 since Conformité was retired (2 Dec 2026)
 for (const lang of ['en', 'ar']) {
   const L = (C && C[lang]) || {};
   const missing = navs.filter((k) => !L[k]);

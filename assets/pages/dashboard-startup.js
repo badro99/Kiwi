@@ -19,14 +19,14 @@
     return;
   }
   const scripts = [
-    'assets/pages-pro-office.js?v=43',
+    'assets/pages-pro-office.js?v=44',
     'assets/pages-pro.js?v=2271',
     'assets/pages-pro-boutique.js?v=80',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',
     'assets/boutique-stock-correct.js?v=4',
     'assets/boutique-categories-view.js?v=3',
-    'assets/pages-pro-spa-starter.js?v=18',
+    'assets/pages-pro-spa-starter.js?v=19',
     'assets/sale-method-fix.js?v=2',
     'assets/restaurant-units.js?v=2',
     'assets/stock-identity.js?v=4',
@@ -72,7 +72,6 @@
     'assets/finance.js?v=26',
     'assets/margin-steps-view.js?v=6',
     'assets/delivery.js?v=17',
-    'assets/conformite.js?v=8',
     'assets/production-action-guard.js?v=10',
     'assets/staff-roles.js?v=6',
     'assets/help-centre.js?v=8',
