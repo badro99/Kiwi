@@ -455,6 +455,14 @@
     var d = DR(); if (!d) return null;
     var snap = null;
     try { snap = d.load(day); } catch (_) {}
+    /* Une journée que le classeur n'a plus en entier se relit dans l'archive du serveur (scorecard 91) :
+       la version complète remplace la copie compactée, et la page se redessine quand elle arrive. */
+    var AR = d.archive, slug = typeof d.storeSlug === 'function' ? d.storeSlug() : '';
+    if ((!snap || snap.detailTrimmed) && AR && AR.cached) {
+      var full = AR.cached(slug, day);
+      if (full) snap = full;
+      else AR.want(slug, day, function () { if (current === day && document.querySelector('.dash-genpage [data-kdr]')) render(day); });
+    }
     if (archivedDay(day)) return (apartHere() ? null : snap) || historicalReport(day);
     if (snap && !feedIsAuthoritative(day) && !snapMissesSales(snap, day)) return snap;
     var built = null, opts = { day: day, sales: dashSales(), session: snap ? sessionOf(snap) : {},

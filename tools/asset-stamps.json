@@ -652,16 +652,16 @@
     "sha": "cbd564e4149b4abc"
   },
   "assets/day-report-archive.js": {
-    "v": "1",
-    "sha": "90baa07f0a2a52d5"
+    "v": "3",
+    "sha": "56a9cb496ef3acc6"
   },
   "assets/day-report-conflicts.js": {
     "v": "2",
     "sha": "c280918a4865ae88"
   },
   "assets/day-report-dash.js": {
-    "v": "59",
-    "sha": "5a7c8418ee1c9dd6"
+    "v": "61",
+    "sha": "e14224d1dd0d2695"
   },
   "assets/day-report-export.js": {
     "v": "33",
@@ -1884,8 +1884,8 @@
     "sha": "a1b10932687c7e98"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "491",
-    "sha": "273b51612cfa24ec"
+    "v": "493",
+    "sha": "64804b28a4131001"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

@@ -281,7 +281,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
-  '/assets/pages/dashboard-startup.js?v=491',
+  '/assets/pages/dashboard-startup.js?v=493',
   '/assets/pages/dashboard-loader.js?v=190',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=15',
@@ -448,9 +448,9 @@ var SHELL = [
      peut pas dépendre du réseau : un commerçant ferme sa caisse le soir, parfois
      dans un sous-sol sans wifi, et c'est précisément le moment où le Z doit
      s'écrire et s'imprimer. La remontée serveur, elle, retentera plus tard. */
-  '/assets/day-report.js?v=64', '/assets/day-report-archive.js?v=1',
+  '/assets/day-report.js?v=64', '/assets/day-report-archive.js?v=3',
   '/assets/report.js?v=12',
-  '/assets/day-report-dash.js?v=59',
+  '/assets/day-report-dash.js?v=61',
   '/assets/day-report-export.js?v=33',
   '/assets/month-report.js?v=18',
   /* Les horaires d'ouverture. Dans la coquille hors-ligne parce que la caisse

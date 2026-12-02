@@ -19,6 +19,8 @@
  *   KiwiDayReportArchive.get(slug, day)   → Promise<rapport | null>
  *   KiwiDayReportArchive.index(slug)      → Promise<[{ day, closedCount, updatedTs, size }] | null>
  *   KiwiDayReportArchive.flush(slug)      → Promise (envoie ce qui attend)
+ *   KiwiDayReportArchive.cached(slug, day) → rapport déjà relu, ou null (synchrone)
+ *   KiwiDayReportArchive.want(slug, day, done) → relit la journée une fois, done(rapport) à l'arrivée
  */
 (function () {
   'use strict';
@@ -94,11 +96,30 @@
     return read('merchant=' + encodeURIComponent(slug)).then(function (j) { return j && j.ok ? j.days : null; });
   }
 
+  /* Relire une journée que le classeur n'a plus en entier (élaguée, compactée, ou d'avant cet appareil) :
+   * une demande par journée, gardée en mémoire ; un échec ou une absence se redemande après 5 minutes.
+   * cached() est synchrone pour le Rapport journalier, want() prévient quand la journée arrive. */
+  var memo = {}, RETRY = 5 * 60 * 1000;
+  function cached(slug, day) { var v = memo[slug + '|' + day]; return v && v.report ? v.report : null; }
+  function want(slug, day, done) {
+    if (!slug || !/^\d{4}-\d{2}-\d{2}$/.test(String(day || '')) || !real()) return false;
+    var k = slug + '|' + day, v = memo[k];
+    if (v && (v.report || v.pending || Date.now() - v.at < RETRY)) return false;
+    memo[k] = { pending: true, at: Date.now() };
+    get(slug, day).then(function (r) {
+      memo[k] = r && typeof r === 'object' ? { report: r, at: Date.now() } : { at: Date.now() };
+      if (r && typeof done === 'function') { try { done(r); } catch (_) {} }
+    });
+    return true;
+  }
+
   try {
     window.addEventListener('kiwi-day-report-write', function (e) { var d = e && e.detail; if (d) noted(d.doc, d.slug); });
     window.addEventListener('online', function () {
       try { var R = window.KiwiDayReport, slug = R && typeof R.storeSlug === 'function' ? R.storeSlug() : ''; if (slug) flush(slug); } catch (_) {}
     });
-    window.KiwiDayReportArchive = { get: get, index: index, flush: flush, noted: noted, sig: sig };
+    window.KiwiDayReportArchive = { get: get, index: index, flush: flush, noted: noted, sig: sig, cached: cached, want: want };
+    /* Le Rapport journalier du tableau de bord la trouve par KiwiDayReport.archive (day-report.js est chargé avant). */
+    if (window.KiwiDayReport) window.KiwiDayReport.archive = window.KiwiDayReportArchive;
   } catch (_) {}
 })();
