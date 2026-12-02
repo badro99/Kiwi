@@ -1876,8 +1876,8 @@
     "sha": "32fafac878513bce"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "189",
-    "sha": "94503cf8866c2037"
+    "v": "190",
+    "sha": "a1b10932687c7e98"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "483",
@@ -3080,8 +3080,8 @@
     "sha": "6af2e7f05f421685"
   },
   "assets/wallet-dashboard.js": {
-    "v": "15",
-    "sha": "3dc2114db1912b83"
+    "v": "16",
+    "sha": "4965004e77ef5bb4"
   },
   "assets/wallet-link.js": {
     "v": "1",

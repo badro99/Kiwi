@@ -9,6 +9,7 @@
  *     programme, filled from the shop's « wallet » document;
  *   · the preview card is Kiwi-branded (no colour pickers) with the programme's stamps;
  *   · the count line says how many customers hold the card, by phone type;
+ *   · the self-check lists web, Apple and Google, ready or why not;
  *   · « Enregistrer » posts { feature:'wallet', merchant, data, baseRev } with
  *     the revision it read, and a stale answer is said, then reread;
  *   · a shop on an explicit Basic plan (Loyalty+ comes with Plus,
@@ -62,7 +63,8 @@ try {
         if (posts.length === 1) { rev = 6; return { status: 409, body: { error: 'stale' } }; }
         return { status: 200, body: { ok: true, rev: rev + 1 } };
       },
-      'GET /api/wallet/stats': { ok: true, clients: 5, apple: 3, appleInWallet: 2, google: 1, web: 1 },
+      'GET /api/wallet/stats': { ok: true, clients: 5, apple: 3, appleInWallet: 2, google: 1, web: 1,
+        health: { web: { ok: true, reason: null }, apple: { ok: true, reason: 'apple-no-push' }, google: { ok: false, reason: 'google-not-configured' } } },
       'GET /api/loyalty-stats': { ok: true, members: 42, newMembers30: 7, activeMembers30: 19, memberVisits30: 31, memberSpendCents30: 1234500,
         takingsCents30: 4115000, memberShare30: 0.3, rewards30: 4, rewardPoints30: 0, rewardStamps30: 32, returnBase: 20, returnRate: 0.55,
         newMembersByWeek: [0, 1, 2, 0, 1, 1, 0, 2] },
@@ -123,6 +125,12 @@ try {
     await page.waitForFunction(() => /5/.test(document.querySelector('.kiwi-modal .kw-wd-stats')?.textContent || ''));
     const stats = await page.$eval('.kiwi-modal .kw-wd-stats', (e) => e.textContent);
     assert.match(stats, /5/); assert.match(stats, /3/); assert.match(stats, /2/);
+
+    t.step('the self-check says each channel: web ready, Apple without updates, Google not connected');
+    await page.waitForFunction(() => document.querySelectorAll('.kiwi-modal .kw-wd-health li').length === 3);
+    const health = await page.evaluate(() => [...document.querySelectorAll('.kiwi-modal .kw-wd-health li')].map((li) => [li.getAttribute('data-channel'), li.className, li.textContent]));
+    assert.deepEqual(health.map((h) => h[0] + ':' + h[1]), ['web:ok', 'apple:warn', 'google:off']);
+    assert.match(health[0][2], /Carte web.*prête/); assert.match(health[1][2], /sans mise à jour/); assert.match(health[2][2], /Android.*carte web/);
 
     t.step('save posts the document with the revision read; a stale answer rereads and the next save wins');
     await page.$eval('.kiwi-modal .kw-wd input:not([type="checkbox"])', (i) => i.scrollIntoView({ block: 'center' }));

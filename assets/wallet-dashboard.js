@@ -16,6 +16,7 @@
     fr: {
       title: 'Carte Wallet', intro: 'Vos clients rangent la carte dans Apple Wallet ou Google Wallet. Chaque achat la met à jour, toute seule.',
       offerVisit: '{reward} au bout de {n} passages', offerProduct: '{reward} au bout de {n} × {item}', offerAmount: '{reward} dès {n} points', rewardAny: 'Une récompense',
+      hWeb: 'Carte web', hApple: 'Apple Wallet', hGoogle: 'Google Wallet', hOk: 'prête', 'r-off': 'éteinte, cochez « Proposer la carte à mes clients »', 'r-plan': 'non incluse dans votre formule', 'r-no-program': 'choisissez d’abord un programme ci-dessus', 'r-apple-not-configured': 'pas encore reliée, vos clients iPhone reçoivent la carte web', 'r-apple-no-push': 'prête, sans mise à jour automatique pour l’instant', 'r-google-not-configured': 'pas encore reliée, vos clients Android reçoivent la carte web',
       held: 'La carte Wallet fait partie de Loyalty+, inclus à partir de la formule Plus.', heldCta: 'Voir les formules',
       on: 'Proposer la carte à mes clients', name: 'Nom sur la carte', bg: 'Couleur de la carte', ink: 'Couleur des tampons',
       address: 'Adresse (facultatif)', where: 'Position de la boutique', locate: 'Utiliser ma position ici', located: 'Position enregistrée',
@@ -30,6 +31,7 @@
     en: {
       title: 'Wallet card', intro: 'Customers keep the card in Apple Wallet or Google Wallet. Every purchase updates it by itself.',
       offerVisit: '{reward} after {n} visits', offerProduct: '{reward} after {n} × {item}', offerAmount: '{reward} at {n} points', rewardAny: 'A reward',
+      hWeb: 'Web card', hApple: 'Apple Wallet', hGoogle: 'Google Wallet', hOk: 'ready', 'r-off': 'off, tick « Offer the card to my customers »', 'r-plan': 'not included in your plan', 'r-no-program': 'choose a programme above first', 'r-apple-not-configured': 'not connected yet, iPhone customers get the web card', 'r-apple-no-push': 'ready, without automatic updates for now', 'r-google-not-configured': 'not connected yet, Android customers get the web card',
       held: 'The Wallet card is part of Loyalty+, included from the Plus plan.', heldCta: 'See the plans',
       on: 'Offer the card to my customers', name: 'Name on the card', bg: 'Card colour', ink: 'Stamp colour',
       address: 'Address (optional)', where: 'Shop location', locate: 'Use my location here', located: 'Location saved',
@@ -44,6 +46,7 @@
     ar: {
       title: 'بطاقة Wallet', intro: 'الزبناء كيخليو البطاقة في Apple Wallet ولا Google Wallet. كل شرية كتجددها بوحدها.',
       offerVisit: '{reward} من بعد {n} زيارات', offerProduct: '{reward} من بعد {n} × {item}', offerAmount: '{reward} ملي توصل {n} نقطة', rewardAny: 'هدية',
+      hWeb: 'البطاقة ف الويب', hApple: 'Apple Wallet', hGoogle: 'Google Wallet', hOk: 'واجدة', 'r-off': 'مطفية، علّم على « نقترح البطاقة على الزبناء ديالي »', 'r-plan': 'ماشي داخلة ف الباقة ديالك', 'r-no-program': 'ختار برنامج الوفاء الفوق هو الأول', 'r-apple-not-configured': 'باقا ما تربطاتش، زبناء iPhone كياخدو البطاقة ف الويب', 'r-apple-no-push': 'واجدة، ولكن بلا تحديث أوتوماتيكي دابا', 'r-google-not-configured': 'باقا ما تربطاتش، زبناء Android كياخدو البطاقة ف الويب',
       held: 'بطاقة Wallet جزء من Loyalty+، كاينة من باقة Plus وطالع.', heldCta: 'شوف الباقات',
       on: 'نقترح البطاقة على الزبناء ديالي', name: 'الاسم على البطاقة', bg: 'لون البطاقة', ink: 'لون الأختام',
       address: 'العنوان (اختياري)', where: 'موقع المحل', locate: 'استعمل الموقع ديالي هنا', located: 'تسجل الموقع',
@@ -141,6 +144,7 @@
       '.kw-wd-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}',
       '.kw-wd-btn{height:38px;border-radius:10px;border:0;padding:0 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;background:color-mix(in srgb,var(--atlas,#0B6E4F) 12%,transparent);color:var(--atlas,#0B6E4F)}',
       '.kw-wd-btn.main{background:var(--atlas,#0B6E4F);color:#F7F5F0}.kw-wd-btn[disabled]{opacity:.5;cursor:default}',
+      '.kw-wd-health{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}.kw-wd-health li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.kw-wd-health li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--n-300,#B9BFBB);transform:translateY(-1px)}.kw-wd-health li.ok::before{background:var(--atlas,#0B6E4F)}.kw-wd-health li.warn::before{background:color-mix(in srgb,var(--atlas,#0B6E4F) 45%,var(--n-300,#B9BFBB))}.kw-wd-health b{font-weight:600}.kw-wd-health span{color:var(--n-500,#5B635F)}',
       '.kw-wd-nfc{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--atlas,#0B6E4F) 6%,transparent)}.kw-wd-nfc .t{font-size:12px;font-weight:600;color:var(--n-500,#5B635F)}.kw-wd-nfc .kw-wd-row{flex-wrap:nowrap}.kw-wd-nfc input{flex:1;min-width:0;height:38px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.14));padding:0 10px;font-family:var(--mono,"JetBrains Mono",monospace);font-size:12.5px;background:var(--paper,#F7F5F0);color:inherit}.kw-wd-nfc p{font-size:12px;line-height:1.45}',
       '.kw-wd-say{font-size:13px;color:var(--n-500,#5B635F)}.kw-wd-say.bad{color:#B3261E}.kw-wd-stats{font-size:13px;font-weight:500}',
     ].join('');
@@ -282,6 +286,7 @@
     var where = el('div', 'kw-wd-row'), locate = el('button', 'kw-wd-btn', t('locate')), whereSay = el('span', 'kw-wd-say');
     locate.type = 'button'; where.appendChild(el('span', 'kw-wd-say', t('where'))); where.appendChild(locate); where.appendChild(whereSay); box.appendChild(where);
     var stats = el('div', 'kw-wd-stats'); box.appendChild(stats);
+    var health = el('ul', 'kw-wd-health'); box.appendChild(health);
     var row = el('div', 'kw-wd-row'), save = el('button', 'kw-wd-btn main', t('save')), stand = el('button', 'kw-wd-btn', t('stand')), say = el('span', 'kw-wd-say');
     save.type = 'button'; stand.type = 'button';
     row.appendChild(save); row.appendChild(stand); row.appendChild(say); box.appendChild(row);
@@ -348,6 +353,12 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (s) {
         if (!s) return;
+        /* L'autocontrôle des trois canaux (functions/api/wallet/_health.js) : prêt, ou pourquoi pas. */
+        if (s.health) [['web', 'hWeb'], ['apple', 'hApple'], ['google', 'hGoogle']].forEach(function (c) {
+          var h = s.health[c[0]] || {}, li = el('li', h.ok ? (h.reason ? 'warn' : 'ok') : 'off');
+          li.setAttribute('data-channel', c[0]);
+          li.appendChild(el('b', '', t(c[1]))); li.appendChild(el('span', '', h.reason ? t('r-' + h.reason) : t('hOk'))); health.appendChild(li);
+        });
         if (!s.clients) { stats.textContent = t('none'); return; }
         stats.textContent = t('count', { n: s.clients }) + ' · ' + s.apple + ' ' + t('apple') + ' (' + s.appleInWallet + ' ' + t('inWallet') + ') · ' + s.google + ' ' + t('google') + ' · ' + s.web + ' ' + t('web');
       }, function () {});

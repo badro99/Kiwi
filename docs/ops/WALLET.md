@@ -133,3 +133,13 @@ pass, ni mise à jour), quel que soit l'interrupteur, et le bloc Carte Wallet lu
 la formule au lieu de l'interrupteur. Un commerce sans formule enregistrée garde tout,
 comme pour la limite d'établissements. Passer la formule à `plus` dans la console
 opérateur rallume la carte sans autre geste.
+
+**Autocontrôle (2 déc. 2026).** Sous le nombre de cartes, le bloc Carte Wallet liste
+Carte web, Apple Wallet et Google Wallet : « prête » ou la raison
+(`functions/api/wallet/_health.js`, renvoyé par `GET /api/wallet/stats` dans `health`).
+Raisons du commerce : `off`, `plan`, `no-program` ; du serveur :
+`apple-not-configured` (pas de certificat de pass, le client iPhone reçoit la carte web),
+`apple-no-push` (pass installables, mais sans clé APNs ils ne se mettent pas à jour),
+`google-not-configured` (pas de compte émetteur Google). Aucune valeur de secret n'est
+renvoyée, seulement sa présence. La publication Google (sortie du mode démo) ne se voit
+pas d'ici : elle reste à vérifier dans la console Google Pay & Wallet.
