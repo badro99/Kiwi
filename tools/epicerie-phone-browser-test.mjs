@@ -119,7 +119,13 @@ try {
         await page.evaluate(() => document.querySelectorAll('.ep-card:not(.is-out)')[1].click()); await sleep(600);
       }
       if (await click('#ep-pay')) { await click('[data-ep-m="ardoise"]'); await look('tab picker'); if (await click('#ep-cp-new')) await look('new neighbour'); await close(); await close(); await close(); }
-      await page.evaluate(() => { const c = [...document.querySelectorAll('.ep-card')].find((b) => b.querySelector('.ep-card-flag.weigh, .ep-card-flag') && /kg/.test(b.textContent)); if (c) c.click(); }); await sleep(700); await look('weighing'); await close();
+      await page.evaluate(() => { const c = [...document.querySelectorAll('.ep-card')].find((b) => b.querySelector('.ep-card-flag.weigh, .ep-card-flag') && /kg/.test(b.textContent)); if (c) c.click(); }); await sleep(700); await look('weighing');
+      tr.step('weighing: the exact weight read on the scale, typed in grams (scorecard 403)');
+      if (await page.$('#ep-weigh-g')) { await page.click('#ep-weigh-g', { clickCount: 3 }); await page.keyboard.type('740'); await sleep(250); }
+      check(await page.evaluate(() => /0,740/.test(document.querySelector('#ep-scale-kg')?.textContent || '') && /0,740/.test(document.querySelector('#ep-weigh-calc')?.textContent || '')), `${lang} ${width}: 740 g typed: the scale and the price read 0,740 kg`);
+      await page.keyboard.press('Enter'); await sleep(500);
+      check(await page.evaluate(() => !document.querySelector('#ep-weigh-veil.is-open') && [...document.querySelectorAll('.ep-line')].some((l) => /0,740/.test(l.textContent))), `${lang} ${width}: Enter puts 0,740 kg on the ticket`);
+      await close();
       if (await click('#ep-search-open')) { await look('search'); await close(); }
       tr.step('FR · dette saisie au clavier sur le carnet, solde et historique vérifiés');
       const menu=await page.$('#pos-epicerie > .vx-burger');

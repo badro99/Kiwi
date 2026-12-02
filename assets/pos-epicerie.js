@@ -858,6 +858,7 @@
         <div class="ep-weigh-presets" id="ep-weigh-presets">
           ${presets.map((p) => `<button class="ep-weigh-preset ${Math.abs(p - weight) < 0.0005 ? 'on' : ''}" data-ep-w="${p}">${fmtKg(p)}</button>`).join('')}
         </div>
+        <label class="ep-weigh-exact"><span>${it.weighUnit === 'l' ? 'Volume exact' : 'Poids exact'}</span><input class="ep-in mono" id="ep-weigh-g" type="number" inputmode="numeric" min="1" max="${Math.round(maxW * 10000)}" step="1" value="${Math.round(weight * 1000)}" /><b>${it.weighUnit === 'l' ? 'ml' : 'g'}</b></label>
         <div class="ep-weigh-slider">
           <input type="range" id="ep-weigh-range" min="0.05" max="${maxW}" step="0.05" value="${weight}" />
           <div class="scale-ticks"><span>0,05 kg</span><span>${fmtKg(maxW / 2)} kg</span><span>${fmtKg(maxW)} kg</span></div>
@@ -877,6 +878,7 @@
         $('#ep-weigh-cta', el).textContent = fmtMAD2(weighedTotal(it.price, weight));
         $('#ep-weigh-calc', el).textContent = `${fmtKg(weight)} ${it.weighUnit === 'l' ? 'L' : 'kg'} × ${fmtMAD2(it.price)}`;
         $$('[data-ep-w]', el).forEach((b) => b.classList.toggle('on', Math.abs(+b.dataset.epW - weight) < 0.0005));
+        const g = $('#ep-weigh-g', el); if (g && document.activeElement !== g) g.value = Math.round(weight * 1000);
       };
       $$('[data-ep-close]', el).forEach((b) => { b.onclick = () => closeVeil('#ep-weigh-veil'); });
       $('#ep-weigh-presets', el).onclick = (e) => {
@@ -887,6 +889,10 @@
         refresh();
       };
       $('#ep-weigh-range', el).oninput = (e) => { weight = Math.round(+e.target.value * 100) / 100; refresh(); };
+      /* Le poids lu sur la balance, au gramme (pavé numérique sur le téléphone) ; Entrée ajoute la ligne. */
+      const exact = $('#ep-weigh-g', el);
+      exact.oninput = () => { const g = Math.round(+exact.value || 0); if (g > 0 && g <= maxW * 10000) { weight = g / 1000; $('#ep-weigh-range', el).value = weight; refresh(); } };
+      exact.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); if (+exact.value > 0) $('#ep-weigh-ok', el).click(); } };
       $('#ep-weigh-ok', el).onclick = () => {
         const w = Math.round(weight * 1000) / 1000;
         closeVeil('#ep-weigh-veil');

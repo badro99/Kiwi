@@ -381,6 +381,11 @@ html[data-caisse-theme="dark"] #pos-epicerie .ep-btn.primary:hover { background:
 .ep-weigh-preset:hover { border-color: var(--ink-4); color: var(--ink); }
 .ep-weigh-preset.on { border-color: var(--forest); background: var(--ep-ok-bg); color: var(--forest); }
 .ep-weigh-slider { margin: 4px 2px 16px; }
+/* Poids exact lu sur la balance, au gramme. */
+.ep-weigh-exact { display: flex; align-items: center; gap: 10px; margin: 2px 2px 10px; font-size: 13px; color: var(--ink-3); }
+.ep-weigh-exact > span { flex: 1; }
+.ep-weigh-exact .ep-in { width: 110px; text-align: end; font-size: 16px; }
+.ep-weigh-exact b { color: var(--ink-2); font-weight: 600; min-width: 22px; }
 .ep-weigh-slider input { width: 100%; accent-color: var(--forest); }
 .ep-weigh-slider .scale-ticks { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9.5px; color: var(--ink-4); margin-top: 5px; }
 .ep-weigh-result {
