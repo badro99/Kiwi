@@ -232,3 +232,49 @@
   .modal { max-width: 720px; padding-top: 16px; padding-bottom: 16px; }
   .kds-close span { display: none; }
 }
+
+/* Client sheet (assets/clients-book.js, #kcb-sheet): « Ajouter » and
+   « Annuler » closed a long form and sat under the screen's edge on an iPad
+   held sideways (QA sweep, 2026-12-02). The actions stay pinned to the sheet's
+   foot while the form scrolls. Here, not in clients-book.js: its CSS is held
+   byte-identical by tools/clients-split-test.mjs. */
+#kcb-sheet .kcb-card .kcb-actions {
+  position: sticky;
+  bottom: calc(-22px - var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)));
+  z-index: 1;
+  margin: 20px -22px calc(-22px - var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)));
+  padding: 12px 22px calc(22px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)));
+  background-color: var(--paper, #F7F5F0);
+  box-shadow: 0 -1px 0 rgba(10, 15, 13, .08);
+}
+:is(html[data-theme="dark"], html[data-caisse-theme="dark"]) #kcb-sheet .kcb-card .kcb-actions {
+  background-color: #0d1512;
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, .08);
+}
+
+/* The till's full-screen views (kitchen, Menu, Stock) start at y 0: their
+   title and « Fermer » sat under the clock and the Dynamic Island (iPhone
+   62 pt, iPad 24 pt; QA sweep 2026-12-02). The screen keeps the status bar's
+   height clear; its own header spacing is unchanged below it. */
+:is(#kds-screen, #menu-availability-screen, #stock-screen) {
+  box-sizing: border-box;
+  padding-top: var(--kiwi-safe-top, env(safe-area-inset-top, 0px));
+}
+
+/* The toast stack centred on the screen landed on the docked bill pane: after
+   a payment, « Commande encaissée » and the print notices covered Total,
+   Diviser, Remise and Encaisser (QA, 2026-12-02). Where the bill is a pane
+   beside the menu, the stack centres in the menu side instead, one band per
+   pane width (kit.css 360/432, native-runtime.css docked min(320px,40vw)). */
+@media (min-width: 1000px) {
+  html[data-k-till] #toast-stack { inset-inline: auto; inset-inline-start: calc((100vw - 360px) / 2 + 44px - min(195px, 50vw - 16px)); transform: none; }
+}
+@media (min-width: 1180px) {
+  html[data-k-till] #toast-stack { inset-inline: auto; inset-inline-start: calc((100vw - 432px) / 2 + 44px - min(195px, 50vw - 16px)); transform: none; }
+}
+html[data-k-till] body.kiwi-native-docked #toast-stack { inset-inline: auto; inset-inline-start: calc((100vw - min(320px, 40vw)) / 2 + 44px - min(195px, 50vw - 16px)); transform: none; }
+
+/* Équipe rows: message / pause / end-pause were 32 px squares on the iPad
+   (QA, 2026-12-02); the phone already had 40. A touch target is 44. */
+html[data-k-till] .team-btn { width: 44px; height: 44px; }
+html[data-k-till] .team-btn svg { width: 18px; height: 18px; }

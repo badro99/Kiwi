@@ -320,8 +320,8 @@
     "sha": "85b8890c03791d7e"
   },
   "assets/caisse-phone.js": {
-    "v": "10",
-    "sha": "a0848544e377e44b"
+    "v": "11",
+    "sha": "55feddc4b3e8b0fc"
   },
   "assets/caisse-print-recovery.js": {
     "v": "12",
@@ -348,8 +348,8 @@
     "sha": "b9b83671c28f66b8"
   },
   "assets/caisse-skin.css": {
-    "v": "6",
-    "sha": "43d5e19a72225036"
+    "v": "8",
+    "sha": "8582549222126d6f"
   },
   "assets/caisse-stock-sync.js": {
     "v": "10",
@@ -1372,8 +1372,8 @@
     "sha": "d6e7e813da9b056e"
   },
   "assets/kit/till.js": {
-    "v": "66",
-    "sha": "c57e560ca28a018e"
+    "v": "67",
+    "sha": "7ce7f5d2775a6f57"
   },
   "assets/kit/tokens-2027.css": {
     "v": "2",

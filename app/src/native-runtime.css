@@ -1301,3 +1301,11 @@ html.kiwi-native:is([data-theme="dark"],[data-vexel-mode="dark"]) .kt-pd-day.on,
 html.kiwi-native:is([data-theme="dark"],[data-vexel-mode="dark"]) .kt-pd-day.on :is(small,i,b){color:#0A0F0D}
 html.kiwi-native :is(h1,h2)[tabindex="-1"]:focus{outline:none}
 
+/* iPad upright (768 to 900, the docked bill): the old till's phone rules above hid the names of
+   « Commandes à emporter » and « Montant libre », and the 2027 builder (no grid) left each as a lone
+   circle on its own row (QA, 2026-12-02). They keep their names there, as in landscape. */
+@media (min-width:768px) and (max-width:900px){
+  html.kiwi-native[data-k-till] body.kiwi-native-till :is(.vrap-back-btn,.mlibre-toggle) span{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;white-space:nowrap}
+  html.kiwi-native[data-k-till] body.kiwi-native-till :is(#cat-pills,#subcat-pills){padding-inline-end:32px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
+  html.kiwi-native[data-k-till][dir="rtl"] body.kiwi-native-till :is(#cat-pills,#subcat-pills){-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent)}
+}

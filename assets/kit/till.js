@@ -684,6 +684,10 @@
          key clear of the fade at the end of the scroll. */
       '.pay:not(.cmp) .pri:not(:empty){margin-block-start:8px}' +
       '.pay:not(.cmp) .pri:not(:empty)::before{content:"";position:absolute;inset-inline:0;bottom:100%;height:20px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--k-bg))}' +
+      /* The header (back, title) stays put when the payment scrolls: on a
+         phone, choosing Espèces scrolls the keypad into view and took the
+         only way back off the top with it (QA, 2026-12-02). */
+      '.pay:not(.cmp) .hd{position:sticky;top:0;z-index:2;background-color:var(--k-bg);box-shadow:0 -32px 0 0 var(--k-bg),0 8px 8px -8px var(--k-bg)}' +
       /* and what scrolls into view (a focused key, a chip) stops above it:
          the button, its hint line and the pane's 24 below (2026-10-25) */
       ':host(:not([layout])){scroll-padding-block-end:calc(96px + var(--k-pane-pad-end,0px))}' +
@@ -912,7 +916,10 @@
       '.cnt.z{color:var(--k-ink-3);font-weight:var(--k-fw-body)}' +
       '.dr.on .cnt{background-color:var(--k-select);box-shadow:inset 0 0 0 var(--k-select-edge-w) var(--k-accent)}' +
       '.sb{width:96px;text-align:end}' +
-      '.sum{position:sticky;bottom:0;padding-block:12px;background-color:var(--k-surface-1);box-shadow:inset 0 1px 0 var(--k-line)}' +
+      /* The sheet's own bottom padding left a band under the stuck totals where
+         the count rows kept scrolling past (« 0,20 MAD » under « Sorties
+         d'espèces », iPad, 2026-12-02): the surface carries on 48px below. */
+      '.sum{position:sticky;bottom:0;padding-block:12px;background-color:var(--k-surface-1);box-shadow:inset 0 1px 0 var(--k-line),0 48px 0 0 var(--k-surface-1)}' +
       '.sl{display:flex;justify-content:space-between;gap:12px;min-height:28px;align-items:baseline}.sub{margin:0 0 4px}' +
       '.kp{display:flex;flex-direction:column;gap:16px;align-self:start;position:sticky;top:0}' +
       /* A phone held upright (audit 10, 2026-12-01): the keypad and « Clôturer » came after

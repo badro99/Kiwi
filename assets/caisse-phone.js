@@ -119,7 +119,10 @@
            amount, the methods and the change chips off the top (audit 5). */
         var disp = pay.shadowRoot && pay.shadowRoot.querySelector('.cash .disp');
         var top = pay.scrollHeight;
-        if (disp) top = Math.min(top, pay.scrollTop + disp.getBoundingClientRect().top - pay.getBoundingClientRect().top - 8);
+        /* The header sticks (k-pay .hd), so « Reçu » stops under it. */
+        var hd = pay.shadowRoot && pay.shadowRoot.querySelector('.hd');
+        var cap = hd && getComputedStyle(hd).position === 'sticky' ? hd.offsetHeight : 0;
+        if (disp) top = Math.min(top, pay.scrollTop + disp.getBoundingClientRect().top - pay.getBoundingClientRect().top - 8 - cap);
         if (top > pay.scrollTop) pay.scrollTo({ top: top, behavior: 'smooth' });
       });
     });
