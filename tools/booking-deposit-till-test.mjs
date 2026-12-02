@@ -22,9 +22,9 @@ const SRC = fs.readFileSync(path.join(ROOT, 'assets/caisse-reservations.js'), 'u
 let n = 0; const ok = (c, m) => { n++; assert.ok(c, m); };
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-function till({ dueMad, depositCents, splitOpen = false }) {
+function till({ dueMad, depositCents, splitOpen = false, seated = 'bk1', inFlight = false, slow = false }) {
   const log = { tenders: [], parts: [], toasts: [], saved: 0, locked: 0 };
-  const store = {};
+  const store = { 'kiwiTillResaTables:resto-x': JSON.stringify(seated ? { 7: { id: seated, at: Date.now() } } : {}) };
   const booking = { id: 'bk1', startAt: Date.now(), status: 'checked_in', partySize: 4, customer: { name: 'Salma' },
     deposit: { amountCents: depositCents, method: 'cash' } };
   const el = () => ({ classList: { remove() {}, add() {} }, setAttribute() {}, appendChild() {}, insertBefore() {}, remove() {}, querySelector: () => null, innerHTML: '', parentNode: null });
@@ -35,7 +35,7 @@ function till({ dueMad, depositCents, splitOpen = false }) {
     document: { readyState: 'complete', addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], createElement: el, head: { appendChild() {} }, body: {} },
     fetch: async () => ({ ok: false, json: async () => ({}) }),
     /* the till's shared lexical state, as caisse-app.js and its parts declare it */
-    selectedId: '7', tables: {}, splitPayCallback: null, cashAmountOverride: null,
+    selectedId: '7', tables: {}, tenderInFlight: inFlight, splitPayCallback: null, cashAmountOverride: null,
     splitState: { flow: null },
     currentTotal: () => dueMad,
     tillKitSplitStarted: () => splitOpen,
@@ -50,6 +50,7 @@ function till({ dueMad, depositCents, splitOpen = false }) {
     markSplitPartPaid(i, method) { const p = ctx.splitState.flow.parts[i]; p.paid = true; p.payMethod = method; p.saleId = 'sale-part-' + i; log.parts.push({ i, method, base: p.base }); return { id: p.saleId }; },
     async finalizeTender(method) {
       log.tenders.push({ method, override: ctx.cashAmountOverride });
+      if (slow) await new Promise((r) => setTimeout(r, 20));
       if (ctx.splitPayCallback) { const cb = ctx.splitPayCallback; ctx.splitPayCallback = null; cb(); return 'split'; }
       return 'whole';
     },
@@ -92,6 +93,16 @@ function till({ dueMad, depositCents, splitOpen = false }) {
   const none = till({ dueMad: 650, depositCents: 0 });
   none.api.applyDeposit('bk1'); await tick();
   ok(!none.log.tenders.length, 'no received deposit, nothing happens');
+  const other = till({ dueMad: 650, depositCents: 20000, seated: 'bk-other' });
+  other.api.applyDeposit('bk1'); await tick();
+  ok(!other.log.tenders.length, 'a booking not seated at the open bill is never deducted from it');
+  const busy = till({ dueMad: 650, depositCents: 20000, inFlight: true });
+  busy.api.applyDeposit('bk1'); await tick();
+  ok(!busy.log.tenders.length && /partage est déjà en cours|en cours/.test(busy.log.toasts.at(-1).m), 'a payment already in flight refuses the deduction');
+  const twice = till({ dueMad: 150, depositCents: 20000, slow: true });
+  twice.api.applyDeposit('bk1'); twice.api.applyDeposit('bk1');
+  await new Promise((r) => setTimeout(r, 40));
+  ok(twice.log.tenders.length === 1, 'two taps before the first tender settles deduct once');
 }
 /* 4 · la journée : ni espèces ni carte */
 {

@@ -241,21 +241,25 @@
   var appliedKey = function (s) { return 'kiwiTillResaDeposits:' + s; };
   function loadApplied() { try { applied = JSON.parse(localStorage.getItem(appliedKey(slug)) || '{}') || {}; } catch (_) { applied = {}; } }
   function saveApplied() { try { if (slug) localStorage.setItem(appliedKey(slug), JSON.stringify(applied)); } catch (_) {} }
+  var applying = false;
   function applyDeposit(id) {
     var b = bookings().find(function (x) { return x.id === id; }), dep = b && depositOf(b), table = null;
     try { table = selectedId; } catch (_) {}
-    if (!dep || !dep.received || applied[id] || table == null || typeof finalizeTender !== 'function') return;
+    if (!dep || !dep.received || applied[id] || applying || table == null || typeof finalizeTender !== 'function') return;
+    var lk = links[String(table)]; if (!lk || lk.id !== id) return;   /* only the booking seated at the open bill */
+    try { if (tenderInFlight) { toast(t('busy'), 'warn'); return; } } catch (_) {}
     var dueC = Math.round(currentTotal() * 100), cents = Math.min(dep.cents, dueC);
     if (!(cents > 0)) return;
     if (typeof tillKitSplitStarted === 'function' && tillKitSplitStarted()) { toast(t('busy'), 'warn'); return; }
     var label = tr('saleLabel', { n: (b.customer && b.customer.name) || '' });
+    applying = true;   /* one deduction at a time, held until the tender settles */
     var after = function (saleId) {
-      applied[id] = { at: Date.now(), sale: saleId || '', cents: cents }; saveApplied(); billStrip();
+      applying = false; applied[id] = { at: Date.now(), sale: saleId || '', cents: cents }; saveApplied(); billStrip();
       toast(cents >= dueC ? tr('doneAll', { a: mad(cents) }) : tr('done', { a: mad(cents), r: mad(dueC - cents) }), 'ok');
     };
     resetPayTip();
     if (cents >= dueC) {
-      finalizeTender('acompte').then(function () { var e = lastSaleEntry(); after(e && e.id); }, function () { toast(t('notRecorded'), 'warn'); });
+      finalizeTender('acompte').then(function () { var e = lastSaleEntry(); after(e && e.id); }, function () { applying = false; toast(t('notRecorded'), 'warn'); });
       return;
     }
     openSplitModal(table);
@@ -263,17 +267,17 @@
     splitState.tipMode = '0'; splitState.customTipPct = 0; splitState.splitMode = 'montant'; splitState.amountParts = [(cents / 100).toFixed(2)];
     launchSplitFlow();
     var part = splitState.flow && splitState.flow.parts[0];
-    if (!part) return;
+    if (!part) { applying = false; return; }
     part.label = label;
     cashAmountOverride = part.base;
     splitPayCallback = function () { return markSplitPartPaid(0, 'acompte'); };
     finalizeTender('acompte').then(function () {
       cashAmountOverride = null;
-      if (!part.paid) { toast(t('notRecorded'), 'warn'); return; }
+      if (!part.paid) { applying = false; toast(t('notRecorded'), 'warn'); return; }
       saveSplitFlow();
       if (typeof tillKitLockedSplit === 'function') tillKitLockedSplit();   /* the rest is the next share on the kit */
       after(part.saleId);
-    }, function () { cashAmountOverride = null; splitPayCallback = null; toast(t('notRecorded'), 'warn'); });
+    }, function () { applying = false; cashAmountOverride = null; splitPayCallback = null; toast(t('notRecorded'), 'warn'); });
   }
   function billStrip() {
     var items = document.getElementById('rp-items'); if (!items || !items.parentNode) return;
@@ -288,7 +292,7 @@
     var html = '<span class="rp-resa-ic"><i data-icon="event_available"></i></span><div class="rp-resa-txt"><b>' + esc(tr('onBill', { n: (b.customer && b.customer.name) || '' })) + '</b>'
       + '<span>' + esc(bits.join(' · ')) + '</span>' + chipsHTML(b)
       + (dep && dep.received ? '<span class="rp-resa-dep">' + esc(t('before')) + '</span>' : '')
-      + (dep && dep.received ? (applied[b.id] ? '<span class="rp-resa-dep is-applied">' + esc(tr('applied', { a: mad(applied[b.id].cents) })) + '</span>' : '<button type="button" class="rp-resa-apply" data-resa-apply="' + esc(b.id) + '" data-activation="write">' + esc(tr('apply', { a: mad(dep.cents) })) + '</button>') : '') + '</div>';
+      + (dep && dep.received ? (applied[b.id] ? '<span class="rp-resa-dep is-applied">' + esc(tr('applied', { a: mad(applied[b.id].cents) })) + '</span>' : '<button type="button" class="rp-resa-apply" data-resa-apply="' + esc(b.id) + '" data-activation="write"' + (applying ? ' disabled' : '') + '>' + esc(tr('apply', { a: mad(dep.cents) })) + '</button>') : '') + '</div>';
     if (el.innerHTML !== html) { el.innerHTML = html; try { window.lucide && window.lucide.createIcons(); } catch (_) {} }
   }
 

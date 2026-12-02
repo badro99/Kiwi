@@ -187,7 +187,7 @@ var SHELL = [
   '/kiwi-caisse.html',
   '/assets/caisse/table-settlement.js?v=3',
   '/assets/caisse-accounting.js?v=67',
-  '/assets/caisse-floor.js?v=34', '/assets/caisse-reservations.js?v=4', '/assets/caisse-waitlist-sync.js?v=2',
+  '/assets/caisse-floor.js?v=34', '/assets/caisse-reservations.js?v=5', '/assets/caisse-waitlist-sync.js?v=2',
   '/assets/caisse-kitchen.js?v=60',
   '/assets/caisse/receipts.js?v=11',
   '/assets/caisse/closing.js?v=2',
