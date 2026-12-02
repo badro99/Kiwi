@@ -73,7 +73,7 @@
     'assets/finance.js?v=26',
     'assets/margin-steps-view.js?v=6',
     'assets/delivery.js?v=17',
-    'assets/production-action-guard.js?v=10',
+    'assets/production-action-guard.js?v=11',
     'assets/staff-roles.js?v=6',
     'assets/help-centre.js?v=8',
     'assets/account-plan.js?v=7',

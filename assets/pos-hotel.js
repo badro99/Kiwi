@@ -652,7 +652,7 @@
       <div class="ht-arr-right">
         ${a.done
           ? `<span class="ht-done-chip"><i data-icon="check_circle"></i>En maison · ${a.doneAt || ''}</span>`
-          : DEMO_HOTEL ? `<button class="ht-cta ${blocked ? 'line' : ''}" data-ht-checkin="${a.id}"><i data-icon="how_to_reg"></i>Check-in</button>` : ''}
+          : (DEMO_HOTEL || ROOMS[a.room]) ? `<button class="ht-cta ${blocked ? 'line' : ''}" data-ht-checkin="${esc(a.id)}"><i data-icon="how_to_reg"></i>Check-in</button>` : ''}
       </div>
     </div>`;
   }
@@ -679,7 +679,7 @@
       <div class="ht-arr-right">
         ${d.done
           ? `<span class="ht-done-chip"><i data-icon="check_circle"></i>Parti · ${d.doneAt || ''}</span>`
-          : DEMO_HOTEL ? `<button class="ht-cta ${due > 0 ? 'due' : ''}" data-ht-checkout="${d.room}"><i data-icon="payments"></i>Check-out${due > 0 ? ` · ${fmtMAD(due)}` : ''}</button>
+          : (DEMO_HOTEL || st) ? `<button class="ht-cta ${due > 0 ? 'due' : ''}" data-ht-checkout="${d.room}"><i data-icon="payments"></i>Check-out${due > 0 ? ` · ${fmtMAD(due)}` : ''}</button>
              <button class="ht-cta line" data-ht-folio="${d.room}"><i data-icon="assignment"></i>Folio</button>` : ''}
       </div>
     </div>`;
@@ -881,7 +881,7 @@
     const a = ARRIVALS.find((x) => x.id === arrId);
     if (!a || a.done) return;
     const r = ROOMS[a.room];
-    if (r.status !== 'libre') {
+    if (!r) { toast('Chambre inconnue sur cette caisse : check-in depuis la réception'); return; } if (r.status !== 'libre') {
       if (r.status === 'depart') toast(`${blockReason(a.room)}, passez par Départs`);
       else if (r.status === 'menage') toast(`${blockReason(a.room)}, marquez le ménage terminé (Chambres)`);
       else toast(blockReason(a.room));
@@ -1064,7 +1064,7 @@
         prefs: a.note || '',
         charges: [], payments: a.acompte ? [['carte', a.acompte, 'Acompte à la réservation']] : [],
       });
-      st.police = ci.police;
+      st.police = ci.police; st.stayId = DEMO_HOTEL ? '' : String(a.id || ''); // le départ à la caisse clôt ce séjour au serveur
       try {
         if (window.KiwiClients?.upsert) {
           const client = window.KiwiClients.upsert({
@@ -1523,7 +1523,7 @@
 
       /* clôture du séjour */
       const closed = st; try { if (closed.clientId && closed.stayCounted === 'checkout' && window.KiwiClients?.recordPurchase) window.KiwiClients.recordPurchase(closed.clientId, { amount: closed.payments.filter((p) => p.method !== 'offert').reduce((s, p) => s + Math.round((+p.amount || 0) * 100), 0) / 100, saleRef: `stay:${n}:${+closed.inAt || 0}`, method: method || '', createdAt: Date.now() }); } catch (_) {} // fiche Hospitality+ : visites et dépense réelles du client
-      delete STAYS[n];
+      delete STAYS[n]; if (!DEMO_HOTEL && closed.stayId) document.dispatchEvent(new CustomEvent('kiwi-hotel-checked-out', { detail: { id: closed.stayId, done: (ok, why) => { if (!ok) setTimeout(() => toast(why === 'offline' ? 'Hors ligne, le départ partira au retour du réseau' : why === 'stay-unpaid' ? 'Départ encaissé ici, mais le folio de la réception garde un solde : à confirmer à la réception' : why === 'stay-overstay' ? 'Départ après la date prévue : à confirmer à la réception (nuits en plus ou date corrigée)' : 'Départ non enregistré au serveur, à confirmer à la réception', 7000), 1900); } } })); // pos-hotel/stays-board.js
       const arr = arrivalForRoom(n);
       setRoom(n, 'menage', arr ? `Ménage en cours, ${arr.guest} arrive ${arr.t}` : 'Remise après départ');
       const dep = DEPARTURES.find((d) => d.room === n && !d.done);

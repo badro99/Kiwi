@@ -69,7 +69,7 @@ const OUTWARD = [
    * plus de bouton, donc plus de promesse à garder. */
   'eq-export-payroll', 'pay-export',
   'export-payroll', 'stock-send-suggested',
-  'stock-program-shortfall', 'audit-export', 'cal-export', 'cf-hyg-export',
+  'stock-program-shortfall', 'audit-export', 'cal-export', /* 'cf-hyg-export' est parti le 2026-12-02 avec la page Conformité */
   'hx-taxe-export', 'resv-sms'
 ];
 const ungarded = OUTWARD.filter((k) => !guarded.includes(k));

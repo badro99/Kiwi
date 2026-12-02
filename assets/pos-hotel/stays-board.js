@@ -32,19 +32,36 @@
   const qKey = (slug) => 'kiwiHotelArrived:' + slug;
   const queued = (slug) => { try { const v = JSON.parse(localStorage.getItem(qKey(slug)) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
   const keep = (slug, ids) => { try { ids.length ? localStorage.setItem(qKey(slug), JSON.stringify(ids)) : localStorage.removeItem(qKey(slug)); } catch (_) {} };
-  async function arrive(slug, id) {
+  async function arrive(slug, id, status = 'checked_in') {
     try {
-      const r = await fetch('/api/hotel/stays', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status', merchant: slug, id, status: 'checked_in' }) });
+      const r = await fetch('/api/hotel/stays', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status', merchant: slug, id, status }) });
       if (r.ok) return { ok: true };
       const j = await r.json().catch(() => ({}));
       return { ok: false, why: j.error || ('http-' + r.status) };
     } catch (_) { return { ok: false, why: 'offline' }; }
   }
+  /* Le départ encaissé à la caisse (séjour ouvert par un check-in de cette caisse) clôt le séjour au serveur,
+     sous la même porte que la réception (_checkout-gate.js) : un solde du folio de la réception ou un départ
+     en retard n'est jamais forcé d'ici, la caisse le dit. Hors ligne, il attend comme l'arrivée. */
+  const leftKey = (slug) => 'kiwiHotelLeft:' + slug;
+  const queuedLeft = (slug) => { try { const v = JSON.parse(localStorage.getItem(leftKey(slug)) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
+  const keepLeft = (slug, ids) => { try { ids.length ? localStorage.setItem(leftKey(slug), JSON.stringify(ids)) : localStorage.removeItem(leftKey(slug)); } catch (_) {} };
   async function flush(slug) {
     const ids = queued(slug), left = [];
     for (const id of ids) { const r = await arrive(slug, id); if (!r.ok && r.why === 'offline') left.push(id); }
     if (ids.length) keep(slug, left);
+    const gone = queuedLeft(slug), still = [];
+    for (const id of gone) { const r = await arrive(slug, id, 'completed'); if (!r.ok && r.why === 'offline') still.push(id); }
+    if (gone.length) keepLeft(slug, still);
   }
+  document.addEventListener('kiwi-hotel-checked-out', async (event) => {
+    const d = event.detail || {}, slug = window.KiwiCloudDoc?.currentSlug?.();
+    const done = typeof d.done === 'function' ? d.done : () => {};
+    if (!slug || !d.id) return done(false, 'no-store');
+    const r = await arrive(slug, d.id, 'completed');
+    if (!r.ok && r.why === 'offline') keepLeft(slug, [...new Set([...queuedLeft(slug), d.id])]);
+    done(r.ok, r.why);
+  });
   document.addEventListener('kiwi-hotel-checked-in', async (event) => {
     const d = event.detail || {}, slug = window.KiwiCloudDoc?.currentSlug?.();
     const done = typeof d.done === 'function' ? d.done : () => {};

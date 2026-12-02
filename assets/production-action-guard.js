@@ -35,13 +35,12 @@
     /* 'mi-export' est parti avec l'ancienne carte de assets/venues.js
      * (2026-10-12) : la carte du restaurant vit dans
      * restaurant-menu-workspace.js, qui n'a pas ce bouton. */
-    'audit-export', 'cal-export', 'cf-hyg-export', 'hx-taxe-export',
+    'audit-export', 'cal-export', 'hx-taxe-export',
     'resv-sms',
     /* Audit du 2026-10-10 : des toasts de réussite sans effet. Une page réelle
      * ne montre plus ces boutons (Conformité, Dépenses, Terminaux et Équipe
-     * ont leur propre état vide honnête), mais un chemin de démo qui change
+     * ont leur propre état vide honnête ; Conformité est retirée depuis le 2026-12-02), mais un chemin de démo qui change
      * ne doit pas suffire à les rendre de nouveau mensongers.
-     *  · Conformité : clôture Z, réimpression, équipement, document « simulés ».
      *  · Dépenses : cartes Kiwi, paiement et approbation, sans Kiwi Pay.
      *  · Équipe/paie de démo : code réinitialisé, diffusion, pointage IA,
      *    départ pointé, pourboires distribués, sans rien écrire.
@@ -49,7 +48,6 @@
      *    matériel ; réservations : tampon entre deux tables.
      *  · Ultra : virement et appel au gestionnaire de compte.
      *  · Sans bouton aujourd'hui (palette, agent) : deck, appli, Ramadan. */
-    'cf-z-close', 'cf-z-history', 'cf-eq-add', 'cf-doc-upload', 'cf-doc-detail',
     'dep-new-card', 'dep-pay', 'dep-approve',
     'member-reset-pin', 'eq-send-broadcast', 'ai-pointage', 'clock-out',
     'distribute-tips', 'term-test', 'catalog-order', 'resv-buffer',

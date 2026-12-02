@@ -88,4 +88,30 @@ assert.match(ci, /if \(DEMO_HOTEL\) \{ st\.serviceRequests[^\n]*Thé à la menth
 assert.match(hotel, /\$\{DEMO_HOTEL \? `<div class="ht-welcome">/, 'the welcome tea promise is demo only');
 assert.doesNotMatch(hotel, /Vérification locale/, 'a photo looked at is not a verification');
 for (const k of ['Pièce vue par la réception', 'Check-in non enregistré au serveur', 'Hors ligne, le check-in partira au retour du réseau']) assert.ok(lang.includes(JSON.stringify(k) + ': ['), 'caisse-lang has ' + k);
+/* Le vrai tableau a ses boutons (notes Fable du 2 déc.) : Check-in sur une arrivée dont la chambre est connue de
+   la caisse, Check-out sur un départ dont la caisse tient le folio ; le départ part au serveur sous la porte de la
+   réception, jamais forcé d'ici. */
+assert.equal(typeof on['kiwi-hotel-checked-out'], 'function', 'the board listens for till departures');
+answer = { ok: true, status: 200, json: async () => ({ booking: { id: 'b', status: 'completed' } }) }; posts.length = 0;
+o = outcome(); on['kiwi-hotel-checked-out']({ id: 'b', done: o.done });
+assert.deepEqual(await o.p, { ok: true, why: undefined });
+assert.deepEqual(posts[0].body, { action: 'status', merchant: 'hotel', id: 'b', status: 'completed' }, 'a till departure moves only the status, to completed');
+assert.equal(posts[0].body.force, undefined, 'the till never forces a departure past the front desk gate');
+answer = { ok: false, status: 409, json: async () => ({ error: 'stay-unpaid', confirm: 'force' }) };
+o = outcome(); on['kiwi-hotel-checked-out']({ id: 'b', done: o.done });
+assert.deepEqual(await o.p, { ok: false, why: 'stay-unpaid' }, 'an unpaid front desk folio is said, not queued');
+assert.equal(store.get('kiwiHotelLeft:hotel'), undefined);
+answer = 'offline';
+o = outcome(); on['kiwi-hotel-checked-out']({ id: 'b', done: o.done }); await o.p;
+assert.deepEqual(JSON.parse(store.get('kiwiHotelLeft:hotel')), ['b'], 'offline: the departure waits per store');
+answer = { ok: true, status: 200, json: async () => ({ booking: { id: 'b', status: 'completed' } }) }; posts.length = 0;
+await refresh(board);
+assert.ok(posts.some((p) => p.body.status === 'completed' && p.body.id === 'b'), 'the next board read sends the waiting departure');
+assert.equal(store.get('kiwiHotelLeft:hotel'), undefined, 'sent, so no longer waiting');
+assert.match(hotel, /: \(DEMO_HOTEL \|\| ROOMS\[a\.room\]\) \? `<button class="ht-cta[^`]*data-ht-checkin=/, 'a real arrival whose room the till knows shows Check-in');
+assert.match(hotel, /: \(DEMO_HOTEL \|\| st\) \? `<button class="ht-cta[^`]*data-ht-checkout=/, 'a real departure whose folio the till holds shows Check-out');
+assert.match(hotel, /if \(!r\) \{ toast\('Chambre inconnue sur cette caisse/, 'an arrival on a room this till does not know is refused with the reason');
+assert.match(hotel, /st\.stayId = DEMO_HOTEL \? '' : String\(a\.id/, 'a real check-in keeps the stay id for the departure');
+assert.match(hotel, /delete STAYS\[n\]; if \(!DEMO_HOTEL && closed\.stayId\) document\.dispatchEvent\(new CustomEvent\('kiwi-hotel-checked-out'/, 'a real till checkout is sent to the board');
+for (const k of ['Chambre inconnue sur cette caisse : check-in depuis la réception', 'Hors ligne, le départ partira au retour du réseau', 'Départ encaissé ici, mais le folio de la réception garde un solde : à confirmer à la réception', 'Départ après la date prévue : à confirmer à la réception (nuits en plus ou date corrigée)', 'Départ non enregistré au serveur, à confirmer à la réception']) assert.ok(lang.includes(JSON.stringify(k) + ': ['), 'caisse-lang has ' + k);
 console.log('hotel till board: passed');

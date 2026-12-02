@@ -281,7 +281,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
-  '/assets/pages/dashboard-startup.js?v=496',
+  '/assets/pages/dashboard-startup.js?v=497',
   '/assets/pages/dashboard-loader.js?v=190',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=15',
@@ -406,7 +406,7 @@ var SHELL = [
   '/assets/account-actions.js?v=6',
   '/assets/data-export.js?v=1',
   '/assets/booking-share.js?v=4',
-  '/assets/production-action-guard.js?v=10',
+  '/assets/production-action-guard.js?v=11',
   // Shared floor-plan vocabulary · the dashboard designer AND the caisse both
   // read it, so leaving it out of the shell meant the till could come up
   // offline with no table geometry at all.
@@ -512,7 +512,7 @@ var SHELL = [
   '/assets/boutique-promos-dashboard.js?v=39',
   /* La langue du comptoir. Dans la coquille : une caissière arabophone hors
      ligne ne doit pas retrouver son écran en français au premier creux réseau. */
-  '/assets/caisse-lang.js?v=240',
+  '/assets/caisse-lang.js?v=241',
   '/assets/venue-store.js?v=7',
   '/assets/discount-policy.js?v=7',
   '/assets/till-policy-settings.js?v=3',
@@ -612,7 +612,7 @@ var SHELL = [
   '/assets/kitchen-print-queue.js?v=46',
   '/assets/food-production-print.js?v=2',
   '/assets/pos-sale.js?v=46',
-  '/assets/pos-dispatch.js?v=670',
+  '/assets/pos-dispatch.js?v=671',
   '/assets/retail-scan.css?v=13',
   '/assets/retail-balances.css?v=8',
   '/assets/vendor/zxing-browser.min.js?v=1',
@@ -734,9 +734,9 @@ var SHELL = [
   '/assets/pos-spa.css?v=21',
   '/assets/pos-spa.js?v=21',
   '/assets/pos-spa-cure-expiry.js?v=3',
-  '/assets/pos-hotel.css?v=47',
-  '/assets/pos-hotel.js?v=47',
-  '/assets/pos-hotel/stays-board.js?v=7',
+  '/assets/pos-hotel.css?v=48',
+  '/assets/pos-hotel.js?v=48',
+  '/assets/pos-hotel/stays-board.js?v=8',
   '/assets/pos-fastfood.css?v=17',
   '/assets/pos-fastfood.js?v=17',
   '/assets/pos-boulangerie.css?v=14',
