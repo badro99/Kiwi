@@ -2434,7 +2434,7 @@
       'Montant invalide': ['Invalid amount', 'مبلغ غير صالح'],
       'Ajoutez un numéro à la fiche de {x}': ['Add a number to {x}\'s card', 'أضف رقمًا إلى بطاقة {x}'],
       'WhatsApp ouvert pour {x}, appuyez sur envoyer': ['WhatsApp opened for {x}, tap send', 'تم فتح واتساب لـ {x}، اضغط إرسال'],
-      'Impossible d’ouvrir WhatsApp': ['Could not open WhatsApp', 'تعذّر فتح واتساب'],
+      'Impossible d’ouvrir WhatsApp': ['Could not open WhatsApp', 'تعذّر فتح واتساب'], 'WhatsApp': ['WhatsApp', 'واتساب'], 'Impossible d’ouvrir WhatsApp sur cet appareil.': ['Could not open WhatsApp on this device.', 'تعذّر فتح واتساب على هذا الجهاز.'],
       'Brouillon créé': ['Draft created', 'تم إنشاء مسودة'],
       'Brouillon {x}': ['Draft {x}', 'مسودة {x}'],
       'texte copié': ['text copied', 'تم نسخ النص'],

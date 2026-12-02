@@ -220,7 +220,9 @@ const IDENTICAL_OK = new Set(['Table', 'Bluetooth', 'Scan', 'Promotions', 'Total
   // La fiche cliente complète de la caisse maison (2026-11-20).
   'total', 'points', 'VIP',
   // « Ventes par vendeur » à la clôture boutique (2026-11-21).
-  'ticket', 'tickets', 'commission']);
+  'ticket', 'tickets', 'commission',
+  // Le nom de la messagerie, onglet Clients et WhatsApp de la caisse (2026-12-02).
+  'WhatsApp']);
 const lazy = enKeys.filter((k) => EN[k] === k && !IDENTICAL_OK.has(k));
 check(!lazy.length, `aucune traduction anglaise oubliée${lazy.length ? ' — ' + lazy.slice(0, 5).join(', ') : ''}`);
 /* Une paire mal tapée (['Ready'] sans l'arabe, ou une chaîne vide) fusionne
