@@ -193,6 +193,49 @@ await T.run('paie · le relevé imprimé détaille les avances de la caisse, dat
   assert.deepEqual(errors, []);
 });
 
+/* Scorecard 673: the year of statements, by person, with a yearly total and a printed summary. */
+await T.run('paie · l’historique de l’année : total par salarié, filtre par personne, récapitulatif imprimé', async (t) => {
+  const ctx = await browser.createBrowserContext();
+  t.defer(() => ctx.close());
+  const p = t.watch(await ctx.newPage());
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle0' });
+  await p.waitForFunction(() => window.ready);
+  await p.evaluate(() => {
+    localStorage.clear();
+    const st = (id, memberId, memberName, periodStart, gross, advance, extra = {}) => ({ id, number: 'RP-' + id, memberId, memberName, periodStart, periodEnd: periodStart.slice(0, 8) + '28', grossCents: gross, advanceCents: advance, netCents: gross - advance, rated: 1, snapshot: {}, ...extra });
+    window.pages = [
+      { statements: [st('3', 'mem-saad', 'Saad Bennani', '2026-02-01', 320000, 20000, { replacesId: '2' }), st('4', 'mem-aya', 'Aya Idrissi', '2026-01-01', 250000, 0)], nextCursor: 'c1' },
+      { statements: [st('2', 'mem-saad', 'Saad Bennani', '2026-02-01', 310000, 0, { replacedById: '3' }), st('1', 'mem-saad', 'Saad Bennani', '2026-01-01', 300000, 50000), st('0', 'mem-aya', 'Aya Idrissi', '2025-12-01', 240000, 0)], nextCursor: null },
+    ];
+    window.listed = [];
+    window.archive.list = async (before) => { window.listed.push(before || ''); return window.pages[before ? 1 : 0]; };
+    window.openIt();
+  });
+  await p.waitForSelector('[data-pay-history-open]');
+  await p.click('[data-pay-history-open]');
+  await p.waitForSelector('[data-pay-history-member]');
+  assert.deepEqual(await p.evaluate(() => window.listed), ['', 'c1'], 'every page of the archive is read');
+  const members = await p.$$eval('[data-pay-history-member]', (l) => l.map((x) => x.textContent));
+  assert.equal(members.length, 2);
+  assert.match(members.find((x) => /Saad/.test(x)), /2 relevés.*6200\.00 MAD.*700\.00 MAD.*5500\.00 MAD/, 'Saad 2026: the corrected February counts once');
+  assert.equal(await p.$eval('[data-pay-history-year]', (s) => s.value), '2026', 'the latest year first');
+  await p.select('[data-pay-history-person]', 'mem-aya');
+  assert.deepEqual(await p.$$eval('[data-pay-history-member]', (l) => l.map((x) => /Aya/.test(x.textContent))), [true], 'one person');
+  await p.select('[data-pay-history-year]', '2025');
+  assert.match(await p.$eval('[data-pay-history]', (n) => n.textContent), /RP-0/, 'December 2025 in 2025');
+  assert.equal(await p.$eval('[data-pay-history-person]', (s) => s.value), '*', 'a new year starts on everyone');
+  await p.select('[data-pay-history-year]', '2026');
+  await p.click('[data-pay-history-print]');
+  await p.waitForSelector('[data-pay-preview]');
+  const doc = await p.$eval('[data-pay-preview]', (f) => f.srcdoc);
+  assert.match(doc, /Récapitulatif des relevés de paie · 2026/);
+  assert.equal((doc.match(/data-pay-history-total/g) || []).length, 2, 'the accountant gets one line per employee');
+  assert.ok(doc.includes('RP-3') && !doc.includes('RP-2<'), 'the corrected number, never the replaced one');
+  assert.deepEqual(errors, []);
+});
+
 await browser.close();
 server.close();
 await T.finish();
