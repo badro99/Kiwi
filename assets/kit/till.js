@@ -1152,7 +1152,9 @@
     props: ['bill', 'policy'],
     css: C.button.css + C.chip.css + C.keypad.css + ':host{display:block}.hd{display:flex;align-items:center;gap:4px;margin-inline-start:-12px}.dc{display:flex;flex-direction:column;gap:12px}.ti,.disp,.pv{margin:0}.er{margin:0;color:var(--k-danger)}' +
       /* A phone: Appliquer rests at the sheet's foot as the payment's confirm does, over what scrolls (audit 2026-12-01). */
-      '@media (max-width:767.98px){.dc>.k-btnw:has(#ap){position:sticky;bottom:calc(-1 * var(--k-pane-pad-end,0px));z-index:1;margin-block-end:calc(-1 * var(--k-pane-pad-end,0px));padding-block:12px var(--k-pane-pad-end,0px);background-color:var(--k-bg)}' +
+      /* Pinned at every width: on an iPad in landscape the panel ran to 844 on an 820 screen and
+         Appliquer sat out of sight once a percentage was picked (launch audit, 2026-12-02). */
+      '@media all{.dc>.k-btnw:has(#ap){position:sticky;bottom:calc(-1 * var(--k-pane-pad-end,0px));z-index:1;margin-block-end:calc(-1 * var(--k-pane-pad-end,0px));padding-block:12px var(--k-pane-pad-end,0px);background-color:var(--k-bg)}' +
       '.dc>.k-btnw:has(#ap)::before{content:"";position:absolute;inset-inline:0;bottom:100%;height:20px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--k-bg))}}'
   });
 

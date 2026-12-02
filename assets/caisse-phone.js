@@ -444,3 +444,35 @@
     try { f.setSelectionRange(at, at); } catch (_) {}
   });
 })();
+
+/* A double tap on a payment's confirm went through to the next screen: the
+   pay sheet closed under the first tap, and the second opened the takeaway
+   order behind it, where three more taps added dishes to another customer's
+   bill (launch audit, 2026-12-02, iPhone, 180 and 350 ms apart). For 700 ms
+   after a confirm, an invisible shield takes every touch. The sale itself
+   was always recorded once. */
+(function () {
+  var doc = document, shield = null, timer = 0;
+  function raise() {
+    if (!shield) {
+      shield = doc.createElement('div');
+      shield.setAttribute('aria-hidden', 'true');
+      shield.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:transparent;touch-action:none';
+      ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'dblclick'].forEach(function (ev) {
+        shield.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); }, true);
+      });
+    }
+    if (!shield.parentNode) doc.body.appendChild(shield);
+    clearTimeout(timer);
+    timer = setTimeout(function () { if (shield && shield.parentNode) shield.parentNode.removeChild(shield); }, 700);
+  }
+  doc.addEventListener('click', function (event) {
+    if (!event.composedPath) return;
+    var path = event.composedPath(), confirm = false;
+    for (var i = 0; i < path.length; i++) {
+      var n = path[i];
+      if (n && n.getAttribute && n.getAttribute('data-w') === 'confirm') confirm = true;
+      if (n && n.tagName === 'K-PAY') { if (confirm) raise(); return; }
+    }
+  }, true);
+})();
