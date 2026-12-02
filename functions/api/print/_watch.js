@@ -134,7 +134,8 @@ async function mailTeam(env, merchant, title, detail) {
 /* Le pont annonce sa version dans son User-Agent à chaque tour. La version
    enregistrée à l'appairage restait figée : la console montrait 1.0.5 sur une
    tablette mise à jour. */
-/* Android : « kiwi-print-bridge-android/1.0.6 ». Node et Rust : « kiwi-printer-bridge/1.4.4 ». */
+/* Android : « kiwi-print-bridge-android/1.0.6 ». Node et Rust : « kiwi-printer-bridge/1.4.4 ».
+   Le pont Node ajoute « node » depuis 1.4.7 (celui qui sait se mettre à jour seul). */
 const UA_ANDROID = /kiwi-print-bridge-android\/(\d{1,3}\.\d{1,3}\.\d{1,3})\b/i;
 const UA_DESKTOP = /kiwi-printer-bridge\/(\d{1,3}\.\d{1,3}\.\d{1,3})\b/i;
 export function bridgeVersionFrom(request) {
@@ -142,7 +143,8 @@ export function bridgeVersionFrom(request) {
   let m = UA_ANDROID.exec(ua);
   if (m) return { platform: 'android', version: m[1] };
   m = UA_DESKTOP.exec(ua);
-  return m ? { platform: 'desktop', version: m[1] } : null;
+  if (!m) return null;
+  return /\bnode\b/i.test(ua.slice(m.index + m[0].length)) ? { platform: 'desktop', version: m[1], runtime: 'node' } : { platform: 'desktop', version: m[1] };
 }
 
 /* La dernière version de l'app Android, celle de /downloads/kiwi-print-bridge.apk.
@@ -164,9 +166,34 @@ export function olderThan(version, latest) {
   return false;
 }
 
+/* Le pont Node (Mac, Linux, Raspberry), celui de /downloads/kiwi-printer-bridge.js,
+   copie de bridge/server.js (bridge-self-update-test tient la copie, l'empreinte,
+   la taille et la version ensemble). À partir de 1.4.7 il se remplace seul quand
+   un service le relance (bridge/server.js › maybeSelfUpdate). Le pont Rust
+   (1.5 et plus) ne dit pas « node » et n'en reçoit pas. */
+export const NODE_BRIDGE_LATEST = '1.4.7';
+export const NODE_BRIDGE_URL = 'https://kiwi-os.com/downloads/kiwi-printer-bridge.js';
+export const NODE_BRIDGE_SHA256 = 'bc2d5994862a3559572c29eca33fdc44aae5fb42c72b3192bab1c7b484366aae';
+export const NODE_BRIDGE_SIZE = 67663;
+
 export function updateOffer(seen) {
+  if (seen && seen.platform === 'desktop' && seen.runtime === 'node' && olderThan(seen.version, NODE_BRIDGE_LATEST)) {
+    return { version: NODE_BRIDGE_LATEST, url: NODE_BRIDGE_URL, sha256: NODE_BRIDGE_SHA256, size: NODE_BRIDGE_SIZE };
+  }
   if (!seen || seen.platform !== 'android' || !olderThan(seen.version, ANDROID_BRIDGE_LATEST)) return null;
   return { version: ANDROID_BRIDGE_LATEST, url: ANDROID_BRIDGE_URL, sha256: ANDROID_BRIDGE_SHA256, size: ANDROID_BRIDGE_SIZE };
+}
+
+/* Pour la console : la dernière version que ce pont devrait avoir, ou null s'il
+   est à jour ou qu'on ne sait pas le comparer. La plateforme est celle de
+   l'appairage (process.platform du pont Node : darwin, linux, win32 ; android).
+   Le pont Rust commence à 1.5.0 : une version 1.5 ou plus n'est pas comparée
+   au fichier Node. */
+export function latestFor(platform, version) {
+  const p = String(platform || '').toLowerCase();
+  if (p === 'android') return olderThan(version, ANDROID_BRIDGE_LATEST) ? ANDROID_BRIDGE_LATEST : null;
+  if (['darwin', 'linux', 'win32'].includes(p) && olderThan(version, '1.5.0')) return olderThan(version, NODE_BRIDGE_LATEST) ? NODE_BRIDGE_LATEST : null;
+  return null;
 }
 
 /* Mesures que le pont envoie avec son accusé (ouverture et écriture, en ms) :

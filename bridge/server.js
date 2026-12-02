@@ -50,7 +50,7 @@ const path = require('path');
 const { execFile, spawn } = require('child_process');
 
 const NAME = 'kiwi-printer-bridge';
-const VERSION = '1.4.6';
+const VERSION = '1.4.7';
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.KIWI_BRIDGE_PORT) || 9110; // bridge's own port
 const DEFAULT_PRINTER_PORT = 9100;                          // RAW/JetDirect
@@ -230,7 +230,7 @@ function httpJson(method, url, headers, body, timeoutMs) {
     const req = mod.request({
       method, hostname: u.hostname, port: u.port || (u.protocol === 'https:' ? 443 : 80),
       path: u.pathname + u.search,
-      headers: Object.assign({ 'Accept': 'application/json', 'User-Agent': NAME + '/' + VERSION },
+      headers: Object.assign({ 'Accept': 'application/json', 'User-Agent': NAME + '/' + VERSION + ' node' },
         payload ? { 'Content-Type': 'application/json', 'Content-Length': payload.length } : {}, headers || {}),
     }, (res) => {
       const chunks = [];
@@ -382,6 +382,72 @@ async function relayPrintJob(job) {
 }
 
 let relayBackoff = RELAY_POLL_MS;
+/* ── Mise à jour de soi (1.4.7, 2 déc. 2026) ────────────────────────────
+ * Le pont Android se met à jour seul depuis 1.0.8 ; celui-ci attendait une
+ * visite. Le relais propose maintenant le fichier publié (version, adresse,
+ * sha256, taille : functions/api/print/_watch.js), et le pont :
+ *   · ne télécharge que depuis l'origine du relais (kiwi-os.com) ;
+ *   · refuse tout fichier dont la taille, l'empreinte ou la version diffère ;
+ *   · attend le calme (aucun ticket en cours ni depuis une minute) ;
+ *   · remplace son propre fichier (l'ancien reste en .prev) puis s'arrête,
+ *     seulement si un superviseur le relance (launchd, systemd, ou
+ *     KIWI_BRIDGE_SUPERVISED=1). Lancé à la main, il le dit et continue.
+ * L'exécutable Windows (pkg) ne peut pas réécrire son instantané : il le dit aussi.
+ * Compatible Node 12 (Windows 7) : ni ?. ni ??. */
+const UPDATE_IDLE_MS = Number.isFinite(Number(process.env.KIWI_BRIDGE_UPDATE_IDLE_MS)) ? Number(process.env.KIWI_BRIDGE_UPDATE_IDLE_MS) : 60000;
+const selfUpdate = { tried: '', said: '' };
+function versionNewer(a, b) {
+  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
+  return false;
+}
+function updateSupervised() {
+  return process.env.KIWI_BRIDGE_SUPERVISED === '1' || !!process.env.INVOCATION_ID || process.env.XPC_SERVICE_NAME === 'com.kiwi.printer-bridge';
+}
+function fetchFile(u, max) {
+  return new Promise((resolve) => {
+    const mod = u.protocol === 'https:' ? https : http;
+    const req = mod.get({ hostname: u.hostname, port: u.port || (u.protocol === 'https:' ? 443 : 80), path: u.pathname + u.search,
+      headers: { 'User-Agent': NAME + '/' + VERSION + ' node' } }, (res) => {
+      if (res.statusCode !== 200) { res.resume(); return resolve(null); }
+      const chunks = []; let got = 0;
+      res.on('data', (c) => { got += c.length; if (got > max) { req.destroy(); resolve(null); } else chunks.push(c); });
+      res.on('end', () => resolve(Buffer.concat(chunks)));
+    });
+    req.setTimeout(30000, () => { try { req.destroy(new Error('timeout')); } catch (_) {} });
+    req.on('error', () => resolve(null));
+  });
+}
+async function maybeSelfUpdate(offer) {
+  if (!offer || typeof offer !== 'object') return;
+  const v = String(offer.version || ''), size = Number(offer.size), sha = String(offer.sha256 || '').toLowerCase();
+  if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v) || !versionNewer(v, VERSION) || selfUpdate.tried === v) return;
+  if (process.pkg || !updateSupervised()) {
+    if (selfUpdate.said !== v) { selfUpdate.said = v; relayLog('mise à jour ' + v + ' disponible (' + VERSION + ' ici) · réinstallez le pont depuis ' + RELAY_URL + '/downloads/kiwi-printer-bridge.js ou relancez-le en service'); }
+    return;
+  }
+  if (relayInFlight().length || relayPendingAcks().length || Date.now() - relay.lastJobTs < UPDATE_IDLE_MS) return;   /* au prochain tour calme */
+  selfUpdate.tried = v;
+  let u = null; try { u = new URL(String(offer.url || '')); } catch (_) { u = null; }
+  if (!u || u.origin !== new URL(RELAY_URL).origin) return relayLog('mise à jour ' + v + ' refusée : elle ne vient pas de ' + RELAY_URL);
+  if (!(size > 0 && size <= 4000000) || !/^[0-9a-f]{64}$/.test(sha)) return relayLog('mise à jour ' + v + ' refusée : offre incomplète');
+  const body = await fetchFile(u, size);
+  if (!body || body.length !== size) return relayLog('mise à jour ' + v + ' refusée : taille différente de celle annoncée');
+  if (crypto.createHash('sha256').update(body).digest('hex') !== sha) return relayLog('mise à jour ' + v + ' refusée : empreinte sha256 différente');
+  if (body.toString('utf8').indexOf("const VERSION = '" + v + "';") === -1) return relayLog('mise à jour ' + v + ' refusée : le fichier n\'est pas cette version');
+  const self = __filename;
+  try {
+    fs.writeFileSync(self + '.next', body);
+    fs.copyFileSync(self, self + '.prev');
+    fs.renameSync(self + '.next', self);
+  } catch (e) {
+    try { fs.unlinkSync(self + '.next'); } catch (_) {}
+    return relayLog('mise à jour ' + v + ' impossible : ' + ((e && e.message) || e));
+  }
+  relayLog('mis à jour ' + VERSION + ' → ' + v + ' · redémarrage par le service');
+  setTimeout(() => process.exit(0), 300);
+}
+
 async function relayTick() {
   relay.timer = null;
   if (!relayPaired() || relay.running) return;
@@ -446,6 +512,7 @@ async function relayTick() {
         await flushRelayAcks(auth);
       }
       next = Number(r.json.poll) > 0 ? Math.max(200, Math.min(5000, Number(r.json.poll))) : RELAY_POLL_MS;
+      if (r.json.update && !jobs.length) await maybeSelfUpdate(r.json.update);
     }
   } catch (e) {
     relay.online = false; relay.lastError = String((e && e.message) || e);

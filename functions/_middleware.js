@@ -434,6 +434,9 @@ async function routeRequest(context) {
    * page de connexion (401) au gestionnaire de téléchargements Android. Chemin
    * exact + lecture seule : aucun dossier ni autre artefact n'est ouvert. */
   if (isRead && path === '/downloads/kiwi-print-bridge.apk') return next();
+  /* Same for the Node print bridge's own file: it fetches it to update itself
+   * (bridge/server.js › maybeSelfUpdate) and checks its sha256 before use. */
+  if (isRead && path === '/downloads/kiwi-printer-bridge.js') return next();
   /* One guest-ordering app (spec §21.1, stage 3c). A table QR printed before
    * it reads /kiwi-order.html?merchant=<slug>&table=N; it now opens OrderPro
    * through /order, the NFC short link, with the same store and table. Without

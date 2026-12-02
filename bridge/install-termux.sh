@@ -58,7 +58,9 @@ cat << 'EOF' > "$BOOT_SCRIPT"
 #!/data/data/com.termux/files/usr/bin/bash
 termux-wake-lock 2>/dev/null || true
 cd "$HOME/kiwi-bridge"
-exec node server.js >> "$HOME/kiwi-bridge/bridge.log" 2>&1
+# Relancé s'il s'arrête : c'est ainsi qu'il se met à jour seul (1.4.7+).
+export KIWI_BRIDGE_SUPERVISED=1
+while true; do node server.js >> "$HOME/kiwi-bridge/bridge.log" 2>&1; sleep 2; done
 EOF
 chmod 755 "$BOOT_SCRIPT"
 

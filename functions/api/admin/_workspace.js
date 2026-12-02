@@ -1,5 +1,6 @@
 import { owedCents } from '../receivables.js';
 import { isOperator, json, slugMerchant } from '../../auth/_lib.js';
+import { latestFor } from '../print/_watch.js';
 
 export async function guard({request,env}, write = false) {
   if (!(await isOperator(request,env))) return json({error:'forbidden'},403);
@@ -151,6 +152,10 @@ export async function workspace(env, merchant = '') {
     return [name,await source(env,name,sql,args,limit)];
   }));
   const sources = Object.fromEntries(entries);
+  /* A bridge behind its platform's published version (functions/api/print/_watch.js):
+   * the Android app and, from 1.4.7, the Node bridge update themselves; the
+   * console shows which ones have not yet. */
+  if (sources.bridges && sources.bridges.available) sources.bridges.rows = sources.bridges.rows.map((row) => ({ ...row, behind: latestFor(row.platform, row.version) }));
   /* The first line of the error, never its stack. E-mail addresses and long
    * digit runs (codes, tokens, card or phone numbers) are masked. */
   if (sources.errors.available) sources.errors.rows = sources.errors.rows.map(row => ({ ...row,

@@ -88,7 +88,7 @@ cd bridge
 node server.js
 ```
 
-You should see `kiwi-printer-bridge v1.4.6 listening on http://127.0.0.1:9110`.
+You should see `kiwi-printer-bridge v1.4.7 listening on http://127.0.0.1:9110`.
 
 ### Security upgrade order (1.4.5)
 
@@ -107,8 +107,18 @@ security issue. Once a browser sees a secure bridge, it remembers that boundary
 and will not downgrade to the legacy protocol, including after a reload or port
 change. Missing capabilities and authorization errors never trigger a legacy retry.
 
-Cloud relay/Android APK/native app delivery are separate transports/releases;
-pushing this source does not update physical merchant installations.
+Cloud relay/Android APK/native app delivery are separate transports/releases.
+From 1.4.7 the Node bridge updates itself: the relay offers
+`downloads/kiwi-printer-bridge.js` (a byte copy of this file) with its version,
+sha256 and size (`functions/api/print/_watch.js`); the bridge downloads it from the
+relay origin only, refuses any other size, hash or version, waits for a quiet
+minute, keeps the old file as `server.js.prev` and exits so its supervisor
+starts the new one (launchd KeepAlive, systemd, or the Termux boot loop, which sets
+`KIWI_BRIDGE_SUPERVISED=1`). Started by hand, it only logs that an update is out.
+A bridge older than 1.4.7, the packaged executables and the Rust bridge still need
+a manual install. To ship a bridge change: bump `VERSION` here and in
+`package.json`, copy this file to `downloads/kiwi-printer-bridge.js`, and set
+`NODE_BRIDGE_*` in `_watch.js` (`tools/bridge-self-update-test.mjs` checks all four).
 In the Kiwi app, open **Connecter une imprimante** → the status flips to
 **Bridge connecté**.
 

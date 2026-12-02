@@ -219,6 +219,7 @@
     "Version": {"fr": "Version", "en": "Version", "ar": "النسخة"},
     "Dernière observation": {"fr": "Dernière observation", "en": "Last observation", "ar": "آخر رصد"},
     "Version inconnue": {"fr": "Version inconnue", "en": "Unknown version", "ar": "نسخة مجهولة"},
+    "À mettre à jour": {"fr": "À mettre à jour", "en": "Update due", "ar": "خاصها تحديث"},
     "Observation récente": {"fr": "Observation récente", "en": "Recent observation", "ar": "رصد حديث"},
     "Présence actuelle inconnue": {"fr": "Présence actuelle inconnue", "en": "Current presence unknown", "ar": "الحضور الحالي مجهول"},
     "Aucun relais dans ce périmètre": {"fr": "Aucun relais dans ce périmètre", "en": "No bridge in this scope", "ar": "لا مرحل في هذا النطاق"},
