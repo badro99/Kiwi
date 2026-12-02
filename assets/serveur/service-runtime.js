@@ -2203,7 +2203,7 @@
             ${m.subLabel ? `<span class="menu-item-cat">${esc(m.subLabel)}</span>` : ''}
             <span class="menu-item-name">${esc(m.name)}</span>
             <span class="menu-item-foot">
-              <span class="menu-item-price">${m.price} MAD</span>
+              <span class="menu-item-price">${(window.KiwiCaisseDeals && window.KiwiCaisseDeals.tileHTML(m.id)) || m.price + ' MAD'}</span>
               ${control}
             </span>
           </div>

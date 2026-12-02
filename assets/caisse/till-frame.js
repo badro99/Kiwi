@@ -99,6 +99,7 @@
           id: String(m.id), name: menuName(m), price: m.price, soldOut: out, img: (ph = tillKitPhoto(m)).src, imgOwn: ph.own, imgLib: ph.lib, imgFull: ph.full, outLabel: m.dlvOff && typeof dlvOffLabel === 'function' ? dlvOffLabel() : '',
           options: !out && !!((m.formula && Array.isArray(m.formula.slots) && m.formula.slots.length) || itemOptGroups(m).length),
           qty: out ? 0 : source.filter(c => c.id === m.id).reduce((s, c) => s + c.qty, 0),
+          ...((!out && globalThis.KiwiCaisseDeals && globalThis.KiwiCaisseDeals.card(m.id)) || {}),   /* prix barré et pastille (caisse/deals.js) */
         });
       };
       (typeof dlvList === 'function' ? dlvList(menuItems.filter(inView)) : menuItems.filter(inView)).forEach(m => put(m, !!m.dlvOff));
@@ -110,7 +111,9 @@
       if (l.opts && l.opts.length) mods.push(optText(l.opts));
       if ((l.note || '').trim()) mods.push(l.note.trim());
       const sent = !!l.sent;
-      return { id: String(l.uid || 'l' + i), qty: l.qty, name: lineName(l), mods,
+      const deal = globalThis.KiwiCaisseDeals ? globalThis.KiwiCaisseDeals.line(l) : null;   /* « 2 pour 1 », « −20 % » : la pastille sous le plat, le prix d'avant barré */
+      if (deal && deal.badge) mods.push(deal.badge);
+      return { id: String(l.uid || 'l' + i), qty: l.qty, name: lineName(l), mods, ...(deal ? { was: deal.was, tag: deal.tag } : {}),
         price: l.total != null ? l.total : l.price * l.qty, sent, sentAt: '', sentQty: sent ? l.qty : 0,
         editOptions: !sent && tillKitCanEditOptions(l), offer: tillKitOffer(l),
         comment: sent || l.kind === 'formula-part' ? null : { label: (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr((l.note || '').trim() ? 'Modifier le commentaire' : 'Commentaire du plat') } };   /* imprimé sous ce plat (counter-flow.js) */
@@ -1239,7 +1242,8 @@
         tillKitShareMap = null;
         if (!tillKitFlowHere()) cashAmountOverride = null;
       }
-      window.KiwiTillFrame.paint({ sections: tillKitSections(), bill: tillKitBill(), rail: tillKitRail() });
+      const dealt = globalThis.KiwiCaisseDeals ? globalThis.KiwiCaisseDeals.bill : (b) => b;   /* « Promotions −45 MAD » au-dessus du total */
+      window.KiwiTillFrame.paint({ sections: tillKitSections(), bill: dealt(tillKitBill(), (mode !== 'vrap' && selectedId) ? (tableOrders[selectedId] || []) : cart), rail: tillKitRail() });
       /* La barre d'addition du téléphone dit le total comme l'addition du kit
          (« 35,00 MAD »), pas comme le volet livré (« 35 MAD »). */
       const peek = document.getElementById('rp-peek-total');

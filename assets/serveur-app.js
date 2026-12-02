@@ -603,7 +603,7 @@
       });
       itemOptions = attach;
       catLabels = labels; catOrder = order; menuItems = items;
-      try { svPromos = window.KiwiMenuPromos ? window.KiwiMenuPromos.sanitize(d.promos, d) : []; } catch (_) { svPromos = []; }
+      try { svPromos = window.KiwiMenuPromos ? window.KiwiMenuPromos.sanitize(d.promos, d) : []; if (window.KiwiCaisseDeals) window.KiwiCaisseDeals.use(d); } catch (_) { svPromos = []; }   /* offres et combos : caisse/deals.js */
       /* L'index libellé → traductions : KiwiMenuI18n.t() retrouve une catégorie,
          une sous-catégorie ou une option par son libellé canonique. */
       try { if (window.KiwiMenuI18n) window.KiwiMenuI18n.index({ cats, items: allItems, opts: Array.isArray(d.opts) ? d.opts : [] }); } catch (_) {}
@@ -1131,7 +1131,7 @@
     const serviceDraftTimers = new Map();
     function markDirty(tableId) {
       if (!tableId) return;
-      dirtyOrders.add(tableId);
+      dirtyOrders.add(tableId); if (window.KiwiCaisseDeals && tableOrders[tableId]) window.KiwiCaisseDeals.settle(null, { [tableId]: tableOrders[tableId] }, { local: true });   /* « 2 pour 1 » sur le brouillon du serveur, avant l'envoi */
       clearTimeout(serviceDraftTimers.get(tableId));
       serviceDraftTimers.set(tableId, setTimeout(() => {
         serviceDraftTimers.delete(tableId);

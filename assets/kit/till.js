@@ -87,6 +87,7 @@
      has options. A voice user says what they read; a reader hears the count. */
   function tileLabel(it, qty) {
     var parts = [it.name, it.soldOut ? (it.outLabel || t('menu.sold_out')) : money(it.price)];
+    if (it.badge && !it.soldOut) parts.splice(1, 0, it.badge);
     if (qty) parts.push(t('menu.on_bill', { n: qty }));
     if (it.options) parts.push(t('menu.has_options'));
     return parts.join(t('menu.label_sep') + ' ');
@@ -132,7 +133,9 @@
                  name says what it is (owner, 26 Oct 2026). */
               (it.img ? '<img class="ph' + (it.imgOwn ? ' own" data-lib="' + esc(it.imgLib || '') : '') + (it.imgFull ? '" data-full="' + esc(it.imgFull) : '') + '" src="' + esc(it.img) + '" alt="" width="64" height="64" loading="lazy" decoding="async" draggable="false">' : '') +
               '<span class="nm k-body-s" dir="auto">' + esc(it.name) + '</span> ' +
-              '<span class="pr k-callout k-num">' + esc(it.soldOut ? (it.outLabel || t('menu.sold_out')) : price) + '</span> ' +
+              /* A promotion from the dashboard (.badge, .was): the pastille in
+                 the corner, the price before struck beside the new one. */
+              '<span class="pr k-callout k-num">' + (it.badge && !it.soldOut ? '<span class="dl k-foot-s" aria-hidden="true">' + esc(it.badge) + '</span>' : '') + (it.was && !it.soldOut ? '<s class="was">' + esc(money(it.was)) + '</s> ' : '') + esc(it.soldOut ? (it.outLabel || t('menu.sold_out')) : price) + '</span> ' +
               /* The count takes the options mark's corner once the dish is on
                  the bill: the name keeps its whole width (owner, 2026-10-24). */
               (it.qty ? '<span class="q k-foot-s k-num" aria-hidden="true">' + esc(it.qty) + '</span>' : it.options ? icon('tune', 20, 'op') : '') + '</button>';
@@ -190,6 +193,10 @@
       '.q{position:absolute;inset-inline-end:12px;bottom:12px;min-width:28px;height:28px;padding-inline:6px;border-radius:14px;display:flex;align-items:center;justify-content:center;' +
       'background-color:var(--k-accent);color:var(--k-on-accent)}' +
       '.out .nm,.out .pr{color:var(--k-ink-3)}' +
+      '.dl{position:absolute;top:8px;inset-inline-end:8px;max-width:calc(100% - 16px);padding:2px 8px;border-radius:999px;background-color:var(--k-accent);color:var(--k-on-accent);font-weight:var(--k-fw-body-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.tile:has(.dl) .pr{color:var(--k-accent-ink)}.was{color:var(--k-ink-3);font-weight:400}' +
+      /* A phone's tile has no corner to spare: the pastille leads the price row. */
+      '@media (max-width:767.98px){.dl{position:static;display:inline-block;vertical-align:1px;margin-inline-end:6px;padding:0 6px;max-width:none}}' +
       '@media (prefers-reduced-motion:reduce){.tile,.tile:active{transition:none;transform:none}}'
   });
 
@@ -289,7 +296,9 @@
             (l.mods || []).map(function (m) { return '<span class="k-foot k-ink2 md">' + esc(m) + '</span>'; }).join('') + '</span>' +
             (l.offer && l.offer.on
               ? '<span class="k-body k-num pr of" data-k-part><s>' + numHtml(money(l.offer.was || 0)) + '</s> ' + esc(l.offer.tag || '') + '</span>'
-              : '<span class="k-body k-num pr" data-k-part>' + numHtml(money(l.price)) + '</span>') + '</div>' + ex + '</li>';
+              /* A promotion (.was, .tag): the price before struck, then the
+                 price, or « Offert » for a unit the offer gives. */
+              : '<span class="k-body k-num pr' + (l.was ? ' dp' : '') + '" data-k-part>' + (l.was ? '<s>' + numHtml(money(l.was)) + '</s> ' : '') + (l.tag && !cents(l.price) ? esc(l.tag) : numHtml(money(l.price))) + '</span>') + '</div>' + ex + '</li>';
         };
         /* Service par plats (b.courses from the page: [{n, label, state, uids, fire}]):
            the lines grouped by course, each with its state, and the next
@@ -340,7 +349,7 @@
           icon(act === 'card' ? 'account_balance_wallet' : 'qr_code_scanner', 24) + '</button>' : '') + '</div>' : '';
       var rw = b.reward ? '<button type="button" class="cl rw k-body" data-reward' + (paying ? ' disabled' : '') + '>' +
         icon('redeem', 20, 'ci') + '<span class="cn">' + esc(b.reward) + '</span>' + icon('chevron_right', 20, 'k-ink2') + '</button>' : '';
-      var foot = '<footer class="ft">' + cl + rw + part(b.discount) + part(b.service) + part(b.split) +
+      var foot = '<footer class="ft">' + cl + rw + part(b.promos) + part(b.discount) + part(b.service) + part(b.split) +
         '<div class="tot"><span class="k-body k-ink2">' + th('bill.total') + '</span><span class="k-title k-num" data-k-total>' + numHtml(money(b.total || 0)) + '</span></div>' +
         (b.plain ? '' : '<div class="sec2">' + C.button.render({ label: t('bill.split'), id: 'sp', attrs: ' data-w="split"', disabled: !lines.length || paying }) +
         C.button.render({ label: t('bill.discount'), id: 'dc', attrs: ' data-w="discount"', disabled: !lines.length || paying }) +
@@ -374,7 +383,7 @@
       '.ln.on{background-color:var(--k-select)}' +
       '.ln:focus-visible{box-shadow:inset 0 0 0 var(--k-focus-w) var(--k-focus)}' +
       '.r{display:flex;align-items:flex-start;gap:8px}.qt{width:32px;flex:none;font-weight:var(--k-fw-callout-strong)}' +
-      '.nm{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}.pr{flex:none}.pr.of{color:var(--k-accent-ink);white-space:nowrap}.pr.of s{color:var(--k-ink-3)}' +
+      '.nm{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}.pr{flex:none}.pr.of,.pr.dp{color:var(--k-accent-ink);white-space:nowrap}.pr.of s,.pr.dp s{color:var(--k-ink-3)}' +
       '.ex{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 0 4px}.acts{display:flex;gap:8px;flex-wrap:wrap}' +
       '.qs{display:inline-flex;align-items:center;gap:2px;flex:none;margin-block:-6px}' +
       '.qs .qn{width:auto;min-width:26px;text-align:center}' +

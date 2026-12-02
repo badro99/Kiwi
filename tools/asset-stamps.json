@@ -236,8 +236,8 @@
     "sha": "468f83916655c7d7"
   },
   "assets/caisse-accounting.js": {
-    "v": "67",
-    "sha": "d39efdedcffb6a70"
+    "v": "68",
+    "sha": "004b4a6e19930e6d"
   },
   "assets/caisse-app.js": {
     "v": "67",
@@ -364,8 +364,8 @@
     "sha": "d8f34ecf01121e62"
   },
   "assets/caisse/catalogue.js": {
-    "v": "42",
-    "sha": "96f8983061ff9dfb"
+    "v": "43",
+    "sha": "d7d8a87c84613b20"
   },
   "assets/caisse/closing.js": {
     "v": "2",
@@ -378,6 +378,10 @@
   "assets/caisse/courses.js": {
     "v": "4",
     "sha": "b30c6981602a7367"
+  },
+  "assets/caisse/deals.js": {
+    "v": "3",
+    "sha": "fe2e18c6ec5c2308"
   },
   "assets/caisse/delivery.js": {
     "v": "20",
@@ -444,8 +448,8 @@
     "sha": "13157a739a91bf8b"
   },
   "assets/caisse/till-frame.js": {
-    "v": "48",
-    "sha": "cb12f7950ffa5de1"
+    "v": "50",
+    "sha": "af03e597f46a6df1"
   },
   "assets/caisse/workflows-loader.js": {
     "v": "3",
@@ -1368,8 +1372,8 @@
     "sha": "d6e7e813da9b056e"
   },
   "assets/kit/till.js": {
-    "v": "65",
-    "sha": "df7cb92bc8be9974"
+    "v": "66",
+    "sha": "c57e560ca28a018e"
   },
   "assets/kit/tokens-2027.css": {
     "v": "2",
@@ -1696,8 +1700,8 @@
     "sha": "75156420a3488858"
   },
   "assets/orderpro-deals.js": {
-    "v": "1",
-    "sha": "541a70bd8a1a6bf1"
+    "v": "2",
+    "sha": "1b7c1dd4715177b3"
   },
   "assets/orderpro-demo.js": {
     "v": "2",
@@ -1712,8 +1716,8 @@
     "sha": "b38c42da33a8d741"
   },
   "assets/orderpro-menu.js": {
-    "v": "9",
-    "sha": "3234fcb73b115284"
+    "v": "10",
+    "sha": "bb642d979d1f28ac"
   },
   "assets/orderpro-page.css": {
     "v": "11",
@@ -2776,8 +2780,8 @@
     "sha": "f5b140fee5f04dc7"
   },
   "assets/serveur-app.js": {
-    "v": "42",
-    "sha": "9463264f31abdbfe"
+    "v": "43",
+    "sha": "d82f34bd58416ad7"
   },
   "assets/serveur-courses.js": {
     "v": "1",
@@ -2804,8 +2808,8 @@
     "sha": "5911048d786d702a"
   },
   "assets/serveur/service.js": {
-    "v": "65",
-    "sha": "e0b6593f8df84b90"
+    "v": "66",
+    "sha": "4d32267f0323722e"
   },
   "assets/service-requests.js": {
     "v": "7",

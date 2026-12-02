@@ -18,6 +18,7 @@
 'use strict';
 var CACHE = 'kiwi-app-v674';
 var SHELL = [
+  '/assets/caisse/deals.js?v=3',
   '/assets/menu-promos-studio.js?v=2',
   '/assets/hotel/stay-invoice.mjs?v=2',
   '/assets/employee-push.js?v=3',
@@ -187,7 +188,7 @@ var SHELL = [
   '/assets/dashboard-shell.css?v=25',
   '/kiwi-caisse.html',
   '/assets/caisse/table-settlement.js?v=3',
-  '/assets/caisse-accounting.js?v=67',
+  '/assets/caisse-accounting.js?v=68',
   '/assets/caisse-floor.js?v=34', '/assets/caisse-reservations.js?v=5', '/assets/caisse-waitlist-sync.js?v=2',
   '/assets/caisse-kitchen.js?v=60',
   '/assets/caisse/receipts.js?v=11',
@@ -195,10 +196,10 @@ var SHELL = [
   '/assets/caisse/delivery.js?v=20', '/assets/caisse/counter-flow.js?v=8', '/assets/caisse/courses.js?v=4', '/assets/kitchen-table-void.js?v=1', '/assets/caisse-cash-recovery.js?v=1', '/assets/caisse-cash-refund.js?v=2',
   '/assets/caisse/workflows-loader.js?v=3',
   '/assets/caisse/dish-words.js?v=1',
-  '/assets/caisse/catalogue.js?v=42',
+  '/assets/caisse/catalogue.js?v=43',
   '/assets/staff-perms-till.js?v=16',
   '/assets/owner-approval.js?v=1',
-  '/assets/caisse/till-frame.js?v=48',
+  '/assets/caisse/till-frame.js?v=50',
   '/assets/caisse/orders.js?v=2',
   '/assets/caisse/payment.js?v=16',
   '/assets/caisse/split-tender.js?v=14',
@@ -224,8 +225,8 @@ var SHELL = [
   '/assets/serveur-shell.css?v=17',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
   '/assets/serveur/payment-support.js?v=13',
-  '/assets/serveur/service.js?v=65',
-  '/assets/serveur-app.js?v=42',
+  '/assets/serveur/service.js?v=66',
+  '/assets/serveur-app.js?v=43',
   /* L'écran cuisine. Dans la coquille hors-ligne parce qu'une cuisine est
      l'endroit du commerce où le wifi est le plus mauvais · mur porteur, four,
      sous-sol. La tablette doit au minimum se rouvrir sur son dernier tableau
@@ -676,7 +677,7 @@ var SHELL = [
   '/assets/kit/elements.js?v=4',
   '/assets/kit/layout.js?v=1',
   '/assets/kit/nav.js?v=11',
-  '/assets/kit/till.js?v=65',
+  '/assets/kit/till.js?v=66',
   '/assets/kit/till-frame.js?v=20',
   '/assets/kit/till-attendance.js?v=1',
   '/assets/kit/till-online.js?v=6',

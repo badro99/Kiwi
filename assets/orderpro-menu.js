@@ -182,7 +182,7 @@
   /* The promotion files are listed here, not in the page's template: OrderPro
      holds its script tags at ten (tools/orderpro-split-test.mjs). Their stamps
      move with tools/bump-stamp.js (tools/stamps.js scans this file). */
-  var LAZY = { 'promo-rules': 'assets/promo-rules.js?v=26', 'menu-promos': 'assets/menu-promos.js?v=30', deals: 'assets/orderpro-deals.js?v=1' };
+  var LAZY = { 'promo-rules': 'assets/promo-rules.js?v=26', 'menu-promos': 'assets/menu-promos.js?v=30', deals: 'assets/orderpro-deals.js?v=2' };
   function need(name) {
     if (pending[name]) return pending[name];
     var tpl = doc.getElementById('orderpro-lazy');

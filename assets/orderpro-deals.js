@@ -57,6 +57,7 @@
     if (it.combo && !P().comboLive(it, Date.now())) return null;
     var v = P().cardDeal(it, ctx());
     if (v && it.combo && !(v.before > v.price)) v.before = 0;
+    if (v && v.dealBadge) v.badge = v.dealBadge; /* offer + reduction: the pastille names the offer, the struck price the reduction */
     return v;
   }
 

@@ -283,7 +283,7 @@
          faire disparaître laissait le serveur chercher un plat qu'il croyait
          encore au menu, et le client en commander un qui n'existe plus. */
       carteState.soldOut = allItems.filter((it) => it.avail === false && !it.formulaOnly && !it.archived);
-      try { carteState.promos = window.KiwiMenuPromos ? window.KiwiMenuPromos.sanitize(d.promos, d) : []; } catch (_) { carteState.promos = []; }
+      try { carteState.promos = window.KiwiMenuPromos ? window.KiwiMenuPromos.sanitize(d.promos, d) : []; if (window.KiwiCaisseDeals) window.KiwiCaisseDeals.use(d); } catch (_) { carteState.promos = []; } /* offres et combos : caisse/deals.js */
       carteState.catI18n = catI18n;
       try { if (window.KiwiMenuI18n) window.KiwiMenuI18n.index({ cats: cats, items: allItems, opts: Array.isArray(d.opts) ? d.opts : [] }); } catch (_) {}
       if (loose) {
@@ -1320,7 +1320,7 @@ function createCurrentOrder(initial = {}, publish = () => {}) {
   const orderTables = initial.tables || {};
   Object.keys(orderTables).forEach(id => { orderTables[id] = copy(orderTables[id]); });
   let cart = copy(initial.cart || []), discount = copy(initial.discount || null), editing = initial.editing ?? null;
-  const changed = () => { publish(api); };
+  const changed = () => { if (globalThis.KiwiCaisseDeals) globalThis.KiwiCaisseDeals.settle(cart, orderTables); publish(api); }; /* « 2 pour 1 » réappliqué aux lignes pas encore envoyées (caisse/deals.js) */
   const replaceTable = (id, lines) => { orderTables[id] = copy(lines); changed(); return view(orderTables[id]); };
   const replaceCart = lines => { cart = copy(lines); changed(); return view(cart); };
   const patchLine = (line, patch, removed = []) => {

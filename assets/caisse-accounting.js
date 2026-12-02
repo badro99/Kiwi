@@ -1388,7 +1388,7 @@
     /* Traduit une écriture du journal en vente lisible par KiwiReceipt. */
     function receiptSaleFrom(entry) {
       const isRefund = entry.kind === 'refund';
-      return {
+      return (window.KiwiCaisseDeals ? window.KiwiCaisseDeals.receipt : Object)({   /* lignes au prix plein, promotions nommées, « Vous avez économisé » (caisse/deals.js) */
         ref: entry.ref,
         ts: entry.time instanceof Date ? entry.time.getTime() : new Date(entry.time).getTime(),
         label: entry.label, pager: entry.pager || 0,   /* bipeur d'un restaurant de centre commercial (counter-flow.js) */
@@ -1400,7 +1400,7 @@
         kind: isRefund ? 'refund' : 'sale',
         of: entry.refundOf || '',
         reason: entry.reason || '',
-      };
+      });
     }
     function receiptOpts(extra) {
       const o = Object.assign({}, extra || {});
