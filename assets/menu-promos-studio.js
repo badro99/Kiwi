@@ -31,6 +31,7 @@
 
   const T = {
     fr: {
+      res30: '30 jours', resTickets: '{n} tickets', resTicket: '1 ticket', resGiven: '{m} offerts', resSales: '{m} de tickets', resNone: 'Pas encore utilisée', resHead: 'Sur 30 jours, vos promotions ont offert {m} sur {n} tickets.', resHeadNone: 'Sur 30 jours, aucune promotion n’a encore servi.',
       title: 'Promotions', sub: 'Chaque carte ci-dessous est ce que voit votre client, sur OrderPro comme à la caisse.',
       add: 'Nouvelle promotion', all: 'Toutes', active: 'En cours', scheduled: 'Programmée', waiting: 'Hors horaires', paused: 'En pause', ended: 'Terminée',
       emptyTitle: 'Votre première promotion', emptyDesc: 'Choisissez une forme. La caisse, l’appli Serveur et OrderPro l’appliquent toutes seules.',
@@ -61,6 +62,7 @@
       days: ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'],
     },
     en: {
+      res30: '30 days', resTickets: '{n} tickets', resTicket: '1 ticket', resGiven: '{m} given away', resSales: '{m} in tickets', resNone: 'Not used yet', resHead: 'Over 30 days, your promotions gave away {m} across {n} tickets.', resHeadNone: 'Over 30 days, no promotion has been used yet.',
       title: 'Promotions', sub: 'Each card below is what your guest sees, on OrderPro as at the till.',
       add: 'New promotion', all: 'All', active: 'Running', scheduled: 'Scheduled', waiting: 'Outside its hours', paused: 'Paused', ended: 'Ended',
       emptyTitle: 'Your first promotion', emptyDesc: 'Pick a kind. The till, the waiter app and OrderPro apply it on their own.',
@@ -91,6 +93,7 @@
       days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     },
     ar: {
+      res30: '30 يوما', resTickets: '{n} تذكرة', resTicket: 'تذكرة واحدة', resGiven: '{m} مجانا', resSales: '{m} من التذاكر', resNone: 'لم يُستعمل بعد', resHead: 'خلال 30 يوما، قدّمت عروضك {m} مجانا في {n} تذكرة.', resHeadNone: 'خلال 30 يوما، لم يُستعمل أي عرض بعد.',
       title: 'العروض', sub: 'كل بطاقة هنا هي بالضبط ما يراه زبونك، على OrderPro وعند الصندوق.',
       add: 'عرض جديد', all: 'الكل', active: 'جارٍ', scheduled: 'مبرمج', waiting: 'خارج أوقاته', paused: 'متوقف', ended: 'منتهٍ',
       emptyTitle: 'عرضك الأول', emptyDesc: 'اختر نوع العرض. الصندوق وتطبيق النادل وOrderPro يطبّقونه وحدهم.',
@@ -133,6 +136,31 @@
   const promos = () => S()?.promos?.(venue()) || [];
   const deals = () => S()?.deals?.(venue()) || [];
   const combos = () => items().filter((i) => i.combo && i.formula);
+  /* What each promotion did over 30 days (/api/reports?report=promotions, from
+     the sale lines the till stamped). Real books only: a demo shows no figure. */
+  let stats = null, statsFor = '', statsAt = 0;
+  function loadStats() {
+    let slug = '', real = false;
+    try { slug = window.KiwiCloudDoc?.currentSlug?.() || ''; real = !!window.KiwiEnv?.isReal?.(); } catch (_) {}
+    if (!slug || !real || typeof fetch !== 'function') return;
+    if (statsFor === slug && Date.now() - statsAt < 60000) return;
+    statsFor = slug; statsAt = Date.now();
+    fetch('/api/reports?' + new URLSearchParams({ merchant: slug, report: 'promotions', preset: 'trenteJours' }), { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b) => { if (!b || !Array.isArray(b.rows) || statsFor !== slug) return; stats = { rows: Object.fromEntries(b.rows.map((x) => [x.id, x])), totals: b.totals || {} }; paint(); })
+      .catch(() => {});
+  }
+  function resultHTML(id) {
+    if (!stats) return '';
+    const x = stats.rows[id];
+    const bits = x ? [x.uses === 1 ? tr('resTicket') : tr('resTickets', { n: x.uses }), tr('resGiven', { m: cash(x.given / 100) }), tr('resSales', { m: cash(x.ticketSales / 100) })] : [tr('resNone')];
+    return `<div class="ps-res" data-ps-res="${esc(id)}"><span class="ps-res-k">${esc(tr('res30'))}</span> ${bits.map(esc).join(' · ')}</div>`;
+  }
+  function resultHead() {
+    if (!stats) return '';
+    const t = stats.totals;
+    return `<p class="ps-res-head" data-ps-res-head>${esc(t.uses ? tr('resHead', { m: cash((t.given || 0) / 100), n: t.uses }) : tr('resHeadNone'))}</p>`;
+  }
 
   /* ── the guest card, the same markup and look as assets/orderpro (Task 4) ── */
   /* The mask is set inline, not through a custom property: a url() carried by
@@ -205,7 +233,7 @@
       <div class="ps-meta">
         <div class="ps-meta-top"><span class="ps-status ps-st-${e.st}" data-promo-status="${e.st}" ${isPromo ? `data-mp-status="${e.st}"` : ''}>${esc(tr(e.st))}</span><span class="ps-kind">${esc(tr(e.kind))}</span>${code}</div>
         ${e.item && e.name === e.item.name ? '' : `<div class="ps-name">${esc(e.name)}</div>`}
-        <div class="ps-when">${scope ? esc(scope) + '<br>' : ''}${esc(whenLabel(e.when))}</div>
+        <div class="ps-when">${scope ? esc(scope) + '<br>' : ''}${esc(whenLabel(e.when))}</div>${resultHTML(e.id)}
         <div class="ps-acts">
           <button type="button" class="ps-btn" ${act}="edit" data-activation=write>${icon('edit')}<span>${esc(tr('edit'))}</span></button>
           <button type="button" class="ps-btn" ${act}="pause">${icon(paused ? 'play_arrow' : 'pause')}<span>${esc(tr(paused ? 'resume' : 'pause'))}</span></button>
@@ -223,7 +251,7 @@
     const body = all.length
       ? `<div class="ps-filters" data-lens-demo role="tablist">${filters}</div><div class="ps-grid">${shown.map(galleryCard).join('')}</div>`
       : `<div class="ps-empty"><h3>${esc(tr('emptyTitle'))}</h3><p>${esc(tr('emptyDesc'))}</p><div class="ps-kinds">${kindTiles()}</div></div>`;
-    return `<section class="ps" data-ps-root><header class="ps-head"><div><h2 class="ps-title">${esc(tr('title'))}</h2><p class="ps-sub">${esc(tr('sub'))}</p></div>
+    return `<section class="ps" data-ps-root><header class="ps-head"><div><h2 class="ps-title">${esc(tr('title'))}</h2><p class="ps-sub">${esc(tr('sub'))}</p>${all.length ? resultHead() : ''}</div>
       <button type="button" class="ps-new" data-mp-act="new">${icon('add')}<span>${esc(tr('add'))}</span></button></header>${body}</section>`;
   }
 
@@ -489,7 +517,7 @@
   function injectCss() {
     if (document.getElementById('ps-css')) return;
     const l = document.createElement('link');
-    l.id = 'ps-css'; l.rel = 'stylesheet'; l.href = 'assets/menu-promos-studio.css?v=1';
+    l.id = 'ps-css'; l.rel = 'stylesheet'; l.href = 'assets/menu-promos-studio.css?v=2';
     document.head.appendChild(l);
   }
   function mount(el) {
@@ -497,6 +525,7 @@
     host = el;
     if (!el.dataset.psBound) { el.dataset.psBound = '1'; el.addEventListener('click', onClick); }
     paint();
+    loadStats();
   }
 
   const api = { html, mount, paint, create, pick, cardHTML, sheet };

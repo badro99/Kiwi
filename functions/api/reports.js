@@ -34,7 +34,7 @@ import { memberName } from './_commissions.js';
 import { MQ, chargesDocs, marginFor, marginKpis, marginSentence } from './_reports-margin.js';
 import { weekdayName } from './_reports-words.js';
 
-export const REPORTS = ['summary', 'margin', 'products', 'categories', 'staff', 'payments', 'heatmap', 'channels', 'vat', 'customers', 'sites'];
+export const REPORTS = ['summary', 'margin', 'products', 'categories', 'staff', 'payments', 'heatmap', 'channels', 'vat', 'customers', 'sites', 'promotions'];
 export const MAX_SITES = 12;
 export const CSV_ROWS = 20000;
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -275,6 +275,16 @@ export async function buildReport(env, request, url) {
     } else if (report === 'vat') {
       const segs = ctx.vatSegs.map((x) => x.ms);
       data = buildVat(ctx, await run(env, base, [Q.vatLines(segs), Q.vatRest(segs)]));
+    } else if (report === 'promotions') {
+      /* Ce que chaque promotion de la carte a fait sur la période (menu-promos.js). */
+      const [rows] = await run(env, base, [Q.promotions()]);
+      const list = (rows || []).filter((x) => x && x.pid && x.uses > 0).map((x) => ({
+        id: String(x.pid), name: String(x.name || x.pid), uses: Number(x.uses) || 0, units: Math.round((Number(x.units) || 0) * 1000) / 1000,
+        given: Math.round(Number(x.given) || 0), lineSales: Math.round(Number(x.lineSales) || 0), ticketSales: Math.round(Number(x.ticketSales) || 0),
+        prevUses: Number(x.prevUses) || 0, prevGiven: Math.round(Number(x.prevGiven) || 0),
+      }));
+      const sum = (k) => list.reduce((t, x) => t + x[k], 0);
+      data = { rows: list, totals: { uses: sum('uses'), given: sum('given'), ticketSales: sum('ticketSales'), prevGiven: sum('prevGiven') } };
     } else if (report === 'customers') {
       data = buildCustomers(ctx, await run(env, base, [Q.customers(ctx.page), Q.topTen(), Q.hours()]));
     } else {

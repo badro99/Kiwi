@@ -10,7 +10,9 @@
  *   · a combo (tajine kefta + orange pressée + msemen miel) at 99 MAD: the
  *     preview strikes the 117 MAD the three would cost;
  *   · a reduction keeps its own editor (tools/menu-promos-browser-test.mjs);
- *   · pause and resume, with the status saved on the menu.
+ *   · pause and resume, with the status saved on the menu;
+ *   · on a real book, each card says what it did over 30 days (tickets, what
+ *     it gave away, the tickets' sales), from /api/reports?report=promotions.
  * No /api behind the static server: nothing reaches a merchant.
  * Spec: docs/superpowers/specs/2026-12-02-restaurant-promotions-design.md */
 import assert from 'node:assert/strict';
@@ -28,10 +30,13 @@ catch { console.log('○ skip: puppeteer-core unavailable, browser assertions no
 const bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
 if (!bin) { console.log('○ skip: Chromium unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
 const SHOTS = process.env.KIWI_STUDIO_SHOTS || '';
+let stats = null; const seen = [];
 
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, 'http://local').pathname);
+  /* The one read the studio makes on a real book: what each promotion did. */
+  if (pathname === '/api/reports' && stats) { seen.push(req.url); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(stats)); return; }
   if (pathname.startsWith('/api/') || pathname === '/kiwi-sw.js') { res.writeHead(404); res.end(); return; }
   const p = path.resolve(root, '.' + pathname);
   if (!p.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }
@@ -151,6 +156,26 @@ try {
     await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'mp-name');
     check(true, 'the reduction editor opens with its name field focused');
     await page.click('[data-mp-cancel]');
+
+    tr.step('on a real book: what each promotion did over 30 days');
+    const dealId = await page.evaluate(() => window.KiwiMenuStore.data().deals[0].id);
+    stats = { rows: [{ id: dealId, name: '2 pour 1', uses: 34, units: 34, given: 47600, lineSales: 0, ticketSales: 153000, prevUses: 20, prevGiven: 28000 }], totals: { uses: 34, given: 47600, ticketSales: 153000 } };
+    /* A real book is what opens the read; the store itself stays on the demo
+       bucket, so the gallery keeps its cards. The answer repaints them. */
+    await page.evaluate(() => {
+      const env = window.KiwiEnv;
+      window.KiwiCloudDoc = Object.assign({}, window.KiwiCloudDoc, { currentSlug: () => 'atlas-casa' });
+      window.KiwiEnv = Object.assign({}, env, { isReal: () => true });
+      try { window.KiwiMenuPromosPanel.mount(document.querySelector('[data-rmw-promos]')); } finally { window.KiwiEnv = env; }
+    });
+    await page.waitForSelector(`[data-ps-res="${dealId}"]`, { visible: true, timeout: 8000 });
+    const res = await text(page, `[data-ps-res="${dealId}"]`);
+    check(/30 jours/.test(res) && /34 tickets/.test(res) && /476 MAD offerts/.test(res) && /1\s?530 MAD de tickets/.test(res), `the offer card says what it did (${res})`);
+    const comboRes = await text(page, `[data-promo-of="combo"] [data-ps-res]`);
+    check(/Pas encore utilisée/.test(comboRes), `the combo, never sold, says so (${comboRes})`);
+    check(/476 MAD sur 34 tickets/.test(await text(page, '[data-ps-res-head]')), 'the head sums the 30 days');
+    check(seen.some((u) => /report=promotions/.test(u) && /merchant=atlas-casa/.test(u) && /preset=trenteJours/.test(u)), `one read of /api/reports, for this shop, 30 days (${seen.join(' ')})`);
+    await shoot(page, '05-results');
 
     check(errors.length === 0, 'no script error on the dashboard' + (errors.length ? ': ' + errors.join(' | ') : ''));
   });

@@ -38,7 +38,7 @@
     'assets/food-trade-settings.js?v=2',
     'assets/menu-promos.js?v=31',
     'assets/menu-promos-dashboard.js?v=12',
-    'assets/menu-promos-studio.js?v=2',
+    'assets/menu-promos-studio.js?v=3',
     'assets/restaurant-menu/strings.js?v=40',
     'assets/restaurant-menu/recipes.js?v=25',
     'assets/restaurant-menu/styles.js?v=23',

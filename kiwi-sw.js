@@ -19,7 +19,7 @@
 var CACHE = 'kiwi-app-v674';
 var SHELL = [
   '/assets/caisse/deals.js?v=4',
-  '/assets/menu-promos-studio.js?v=2',
+  '/assets/menu-promos-studio.js?v=3',
   '/assets/hotel/stay-invoice.mjs?v=2',
   '/assets/employee-push.js?v=3',
   '/assets/channel-activity.js?v=10',
@@ -283,7 +283,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
-  '/assets/pages/dashboard-startup.js?v=503',
+  '/assets/pages/dashboard-startup.js?v=504',
   '/assets/pages/dashboard-loader.js?v=190',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=15',

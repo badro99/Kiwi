@@ -1596,12 +1596,12 @@
     "sha": "565f44a33d10063f"
   },
   "assets/menu-promos-studio.css": {
-    "v": "1",
-    "sha": "3dc6cea08ad9698d"
+    "v": "2",
+    "sha": "4e0871659bb56b1b"
   },
   "assets/menu-promos-studio.js": {
-    "v": "2",
-    "sha": "f786c9b00b8ff8b9"
+    "v": "3",
+    "sha": "c3890e3203a031ed"
   },
   "assets/menu-promos.js": {
     "v": "31",
@@ -1904,8 +1904,8 @@
     "sha": "a1b10932687c7e98"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "503",
-    "sha": "6777f4919cebca90"
+    "v": "504",
+    "sha": "66559add3f65a22d"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

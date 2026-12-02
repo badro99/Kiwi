@@ -89,6 +89,12 @@ const deltaOf = (a, b) => (b > 0 ? ((a - b) / b) * 100 : null);
    moyens de paiement et des canaux. */
 export function reportCsv(name, data, lang, labels) {
   const h = H[lang] || H.fr;
+  if (name === 'promotions') {
+    const w = { fr: ['Promotion', 'Tickets', 'Unités', 'Offert (MAD)', 'Ventes des lignes', 'Ventes des tickets', 'Tickets période précédente', 'Offert période précédente'],
+      en: ['Promotion', 'Tickets', 'Units', 'Given away (MAD)', 'Line sales', 'Ticket sales', 'Previous tickets', 'Previously given away'],
+      ar: ['العرض', 'التذاكر', 'الوحدات', 'المقدَّم مجانا (درهم)', 'مبيعات الأسطر', 'مبيعات التذاكر', 'تذاكر الفترة السابقة', 'المقدَّم في الفترة السابقة'] }[lang] || [];
+    return toCsv(w, data.rows.map((r) => [r.name, { n: String(r.uses) }, qty(r.units), mad(r.given), mad(r.lineSales), mad(r.ticketSales), { n: String(r.prevUses) }, mad(r.prevGiven)]));
+  }
   if (name === 'margin') return marginCsv(data, lang, labels);
   if (name === 'summary') {
     const head = [h.metric, h.value, h.prevValue, h.change];

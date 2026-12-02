@@ -162,6 +162,25 @@ export const Q = {
   drivers: (key) => `${LINES_CTE}
     SELECT ${key} AS k, SUM(CASE WHEN pd = 'c' THEN net ELSE -net END) AS delta, ${C('net', 'net')}
     FROM v GROUP BY ${key} ORDER BY ABS(SUM(CASE WHEN pd = 'c' THEN net ELSE -net END)) DESC LIMIT 6`,
+  /* Les promotions de la carte (assets/menu-promos.js), lues sur les lignes
+     que la caisse a tamponnées (`pm` : id, nom du jour, prix plein de la
+     ligne). `given` = prix plein moins ce qui a été payé ; `ticketSales` =
+     les tickets qui l'ont utilisée, comptés une fois chacun. Ventes seules :
+     un remboursement ou une vente annulée n'entre jamais. */
+  promotions: () => `, pl AS (
+      SELECT s.pd, s.id, s.c, s.ts, json_extract(j.value, '$.pm.i') AS pid, json_extract(j.value, '$.pm.n') AS pn,
+        CAST(COALESCE(json_extract(j.value, '$.q'), 0) AS REAL) AS q,
+        CAST(ROUND(COALESCE(json_extract(j.value, '$.t'), 0) * 100) AS INTEGER) AS t,
+        CAST(ROUND(COALESCE(json_extract(j.value, '$.pm.f'), 0) * 100) AS INTEGER) AS f
+      FROM s, json_each(${ARR('s.lines')}) j
+      WHERE s.rf = 0 AND json_type(j.value, '$.pm') = 'object' AND COALESCE(json_extract(j.value, '$.pm.i'), '') <> ''
+    ), pt AS (SELECT DISTINCT pd, id, c, pid FROM pl)
+    SELECT pid, (SELECT pn FROM pl x WHERE x.pid = g.pid AND COALESCE(x.pn, '') <> '' ORDER BY x.ts DESC LIMIT 1) AS name,
+      ${C('q', 'units')}, ${C('MAX(f - t, 0)', 'given')}, ${C('t', 'lineSales')}, ${P('MAX(f - t, 0)', 'prevGiven')},
+      (SELECT COUNT(*) FROM pt WHERE pt.pid = g.pid AND pt.pd = 'c') AS uses,
+      (SELECT COUNT(*) FROM pt WHERE pt.pid = g.pid AND pt.pd = 'p') AS prevUses,
+      (SELECT COALESCE(SUM(c), 0) FROM pt WHERE pt.pid = g.pid AND pt.pd = 'c') AS ticketSales
+    FROM pl g GROUP BY pid ORDER BY given DESC, uses DESC, pid LIMIT 200`,
   staff: () => `SELECT COALESCE(seller_id, '') AS k, MAX(seller_name) AS nm, MIN(site) AS site,
       ${C('1', 'n')}, ${C('c', 'pos')}, ${C('disc', 'disc')}, ${C('CASE WHEN tip > 0 THEN tip ELSE 0 END', 'tips')},
       ${P('c', 'ppos')}, ${P('1', 'pn')}
