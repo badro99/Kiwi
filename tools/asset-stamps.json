@@ -280,8 +280,8 @@
     "sha": "811b76a83c104a26"
   },
   "assets/caisse-lang.js": {
-    "v": "241",
-    "sha": "7e4a846dd23a58ab"
+    "v": "242",
+    "sha": "e6a9c048b767c9df"
   },
   "assets/caisse-link.js": {
     "v": "27",
@@ -444,8 +444,8 @@
     "sha": "13157a739a91bf8b"
   },
   "assets/caisse/till-frame.js": {
-    "v": "47",
-    "sha": "50d5232e4e497e5b"
+    "v": "48",
+    "sha": "cb12f7950ffa5de1"
   },
   "assets/caisse/workflows-loader.js": {
     "v": "3",
@@ -3108,8 +3108,8 @@
     "sha": "e1852673a2c8ac31"
   },
   "assets/wallet-till.js": {
-    "v": "6",
-    "sha": "710ba1b643ce4a2b"
+    "v": "7",
+    "sha": "1c1ed3d83794ebb1"
   },
   "assets/weather.js": {
     "v": "1",

@@ -263,6 +263,12 @@
      the note their card, like the chip of the shipped note. */
   var scanLoad = null;
   function openScanner() {
+    cardOn(function (ok) {
+      if (ok) return launchScanner();
+      toast(navigator.onLine === false ? tr('Vérifiez la connexion puis réessayez.') : tr('La carte Wallet n’est pas activée pour ce magasin. Activez-la dans le tableau de bord : Programme de fidélité, Carte Wallet.'));
+    });
+  }
+  function launchScanner() {
     var go = function () { try { window.KiwiCardScan.open(); } catch (e) { console.warn('[card-scan]', e); } };
     if (window.KiwiCardScan) return go();
     var link = document.querySelector('[data-caisse-lazy="card-scan"]');

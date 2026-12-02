@@ -291,10 +291,12 @@
       const label = tillKitClientLabel();
       const b = $('#rp-client');
       const on = !!(b && b.classList.contains('is-on'));
-      /* The store's loyalty card (assets/wallet-till.js marks the page when it
-         is on here): no customer yet → read their card with the camera; a
-         customer on the note → hand them their card on their phone. */
-      const act = label && document.documentElement.hasAttribute('data-wallet-card') ? (on ? 'card' : 'scan') : '';
+      /* No customer yet → read their card with the camera, always (owner,
+         2026-12-02: on iPhone and iPad nobody found it; the scanner says how to
+         switch the Wallet card on when it is off). A customer on the note →
+         hand them their card on their phone, once the store's card is on
+         (assets/wallet-till.js marks the page). */
+      const act = !label ? '' : !on ? 'scan' : document.documentElement.hasAttribute('data-wallet-card') ? 'card' : '';
       const tr = (x) => (window.KiwiCaisseLang && window.KiwiCaisseLang.tr ? window.KiwiCaisseLang.tr(x) : x);
       const actLabel = act === 'card' ? tr('Carte Wallet du client') : act === 'scan' ? tr('Scanner une carte') : '';
       return { client: label ? { label, on, act, actLabel } : null, reward: tillKitRewardLabel() };

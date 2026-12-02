@@ -113,6 +113,8 @@ html.kiwi-native .sidebar,html.kiwi-native .drawer-body{overscroll-behavior:cont
   html.kiwi-native body.kiwi-native-till.ticket-open .kiwi-native-tabbar{z-index:44}
   /* No restaurant tabs over a métier register: it owns the screen. */
   html.kiwi-native body.kiwi-native-till.is-pos .kiwi-native-tabbar{display:none}
+  /* The 2027 till brings its own capsule bar (k-tabbar): the app's bar under it showed its green highlight below the capsule. */
+  html.kiwi-native[data-k-till] body.kiwi-native-till .kiwi-native-tabbar{display:none}
   /* The register drawer ends with the account group; keep it clear of the home indicator. */
   html.kiwi-native body.is-pos .vx-rail{padding-bottom:calc(24px + var(--kiwi-safe-bottom))}
   html.kiwi-native body.is-pos .vx-rail .kno-account{margin:12px 0 8px}
@@ -120,16 +122,17 @@ html.kiwi-native .sidebar,html.kiwi-native .drawer-body{overscroll-behavior:cont
   html.kiwi-native body.kiwi-native-till .kiwi-native-tabbar button.on{color:#F7F5F0}
   html.kiwi-native body.kiwi-native-till .kiwi-native-tabbar i{width:21px;height:21px;background:currentColor;-webkit-mask:var(--native-tab-icon) center/contain no-repeat;mask:var(--native-tab-icon) center/contain no-repeat}
   html.kiwi-native[dir="rtl"] body.kiwi-native-till .kiwi-native-tabbar button{font-family:"IBM Plex Sans Arabic","Inter Tight",sans-serif}
-  html.kiwi-native body.kiwi-native-till .rightpanel{bottom:calc(var(--kiwi-native-tabs) + 8px);max-height:calc(88dvh - var(--kiwi-native-tabs));--rp-peek-h:56px}
+  /* The note's peek bar, clip and offsets below are the old till's. The 2027 till (html[data-k-till]) docks its own « Addition » sheet above its capsule bar (caisse-phone.css); these turned it into a bar floating mid-screen. */
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till .rightpanel{bottom:calc(var(--kiwi-native-tabs) + 8px);max-height:calc(88dvh - var(--kiwi-native-tabs));--rp-peek-h:56px}
   /* The collapsed sheet is moved down with a transform, so the rest of it still painted
      under the native tab capsule. Clip it to the peek until it opens. */
-  html.kiwi-native body.kiwi-native-till .rightpanel{clip-path:inset(0 0 calc(100% - var(--rp-peek-h)) 0 round 18px 18px 0 0);transition:transform .32s var(--glide,cubic-bezier(.32,.72,0,1)),clip-path .32s var(--glide,cubic-bezier(.32,.72,0,1))}
-  html.kiwi-native body.kiwi-native-till.ticket-open .rightpanel{clip-path:inset(0 0 0 0 round 18px 18px 0 0)}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till .rightpanel{clip-path:inset(0 0 calc(100% - var(--rp-peek-h)) 0 round 18px 18px 0 0);transition:transform .32s var(--glide,cubic-bezier(.32,.72,0,1)),clip-path .32s var(--glide,cubic-bezier(.32,.72,0,1))}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till.ticket-open .rightpanel{clip-path:inset(0 0 0 0 round 18px 18px 0 0)}
   /* With the bill up the capsule is gone (syncTabs): the sheet sits on the edge
      and pads itself above the home indicator, instead of floating 8 pt up. */
-  html.kiwi-native body.kiwi-native-till.ticket-open:not(.kiwi-native-docked) .rightpanel{bottom:0;max-height:calc(92dvh - var(--kiwi-safe-top));padding-bottom:var(--kiwi-safe-bottom)}
-  html.kiwi-native body.kiwi-native-till .rp-peek{box-sizing:border-box;height:56px;min-height:56px;padding:7px 20px;gap:8px;white-space:nowrap}
-  html.kiwi-native body.kiwi-native-till .rp-peek::after{content:'⌃';font-size:22px;line-height:1;color:var(--atlas)}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till.ticket-open:not(.kiwi-native-docked) .rightpanel{bottom:0;max-height:calc(92dvh - var(--kiwi-safe-top));padding-bottom:var(--kiwi-safe-bottom)}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till .rp-peek{box-sizing:border-box;height:56px;min-height:56px;padding:7px 20px;gap:8px;white-space:nowrap}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till .rp-peek::after{content:'⌃';font-size:22px;line-height:1;color:var(--atlas)}
   html.kiwi-native body.kiwi-native-till #toast-stack{bottom:calc(var(--kiwi-native-tabs) + 72px)}
   html.kiwi-native body.kiwi-native-till .sidebar{overflow-y:auto;padding-bottom:calc(var(--kiwi-native-tabs) + 24px)}
   html.kiwi-native body.kiwi-native-till :is(#cash-modal,#card-modal).modal-veil.is-open{align-items:flex-end;padding:var(--kiwi-safe-top) 0 0}
@@ -137,12 +140,12 @@ html.kiwi-native .sidebar,html.kiwi-native .drawer-body{overscroll-behavior:cont
   html.kiwi-native body.kiwi-native-till :is(#cash-modal,#card-modal) .pay-tip-chips{display:flex;flex-wrap:nowrap;overflow-x:auto}
   html.kiwi-native body.kiwi-native-till :is(#cash-modal,#card-modal) .pay-tip-chips>*{flex:0 0 auto}
   html.kiwi-native body.kiwi-native-till[data-mode="vrap"] .pay-table-prefix,html.kiwi-native body.kiwi-native-till[data-mode="vrap"] .pay-covers-meta{display:none}
-  html.kiwi-native body.kiwi-native-till.kiwi-native-cart-empty .rightpanel{transform:translateY(100%);pointer-events:none;box-shadow:none;visibility:hidden;transition:transform .32s var(--glide,cubic-bezier(.32,.72,0,1)),visibility 0s .32s}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till.kiwi-native-cart-empty .rightpanel{transform:translateY(100%);pointer-events:none;box-shadow:none;visibility:hidden;transition:transform .32s var(--glide,cubic-bezier(.32,.72,0,1)),visibility 0s .32s}
   /* The till tools drawer owns the screen while open; the bill shelf covered its last rows. */
-  html.kiwi-native body.kiwi-native-till.nav-open .rightpanel{visibility:hidden}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till.nav-open .rightpanel{visibility:hidden}
   html.kiwi-native body.kiwi-native-till.kiwi-native-cart-empty .main{padding-bottom:calc(16px + var(--kiwi-native-tabs))}
   html.kiwi-native body.kiwi-native-till .rp-active{padding-bottom:12px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-  html.kiwi-native body.kiwi-native-till.ticket-open .rp-peek{display:none}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till.ticket-open .rp-peek{display:none}
   html.kiwi-native body.kiwi-native-till .kiwi-native-sheet-grabber{display:none}
   html.kiwi-native body.kiwi-native-till.ticket-open .kiwi-native-sheet-grabber{position:sticky;top:0;z-index:3;width:100%;height:28px;min-height:28px;display:block;border:0;background:var(--paper-elev);touch-action:pan-y}
   html.kiwi-native body.kiwi-native-till.ticket-open .kiwi-native-sheet-grabber::after{content:"";position:absolute;left:50%;top:10px;width:40px;height:5px;transform:translateX(-50%);border-radius:999px;background:var(--line)}
@@ -170,7 +173,8 @@ html.kiwi-native .sidebar,html.kiwi-native .drawer-body{overscroll-behavior:cont
   /* The badge sits at the inline end; in Arabic the category label ran under it. */
   html.kiwi-native body.kiwi-native-till .menu-item-cat{padding-inline-end:30px}
   html.kiwi-native body.kiwi-native-till.kiwi-native-category-filtered .menu-item-cat{visibility:hidden;height:0;margin:0}
-  html.kiwi-native body.kiwi-native-till #vrap-builder{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:44px minmax(0,1fr);gap:5px 6px}
+  /* The 2027 till (html[data-k-till]) lays its own menu out inside #vrap-builder (caisse-phone.css); this grid is the old till's, and squeezed that menu into a 306 px column beside the free-amount button. */
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till #vrap-builder{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:44px minmax(0,1fr);gap:5px 6px}
   html.kiwi-native body.kiwi-native-till #vrap-builder[hidden]{display:none}
   html.kiwi-native body.kiwi-native-till .vrap-back-btn{grid-column:1;margin:0;padding:8px 10px;position:relative}
   html.kiwi-native body.kiwi-native-till .vrap-back-btn span{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
@@ -207,9 +211,9 @@ html.kiwi-native .sidebar,html.kiwi-native .drawer-body{overscroll-behavior:cont
   html.kiwi-native body.kiwi-native-owner:not(#kno) .eq-member-open{position:absolute;inset:0;display:block!important;width:100%;height:100%;min-height:60px;opacity:0;cursor:pointer}
 }
 @media (max-width:480px){html.kiwi-native body.kiwi-native-till .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (min-width:901px){html.kiwi-native body.kiwi-native-till.kiwi-native-cart-empty .rightpanel{display:none}}
+@media (min-width:901px){html.kiwi-native:not([data-k-till]) body.kiwi-native-till.kiwi-native-cart-empty .rightpanel{display:none}}
 @media(prefers-color-scheme:dark){html.kiwi-native body.kiwi-native-till .kiwi-native-tabbar{background:rgba(10,15,13,.96);border-top-color:rgba(247,245,240,.12)}html.kiwi-native body.kiwi-native-till .kiwi-native-tabbar button{color:rgba(247,245,240,.6)}}
-@media(prefers-reduced-motion:reduce){html.kiwi-native body.kiwi-native-till .rightpanel,html.kiwi-native body.kiwi-native-till .menu-item{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html.kiwi-native:not([data-k-till]) body.kiwi-native-till .rightpanel,html.kiwi-native:not([data-k-till]) body.kiwi-native-till .menu-item{transition:none!important}}
 
 /* Phone floor: list first, map on request (see initNativeFloorList). */
 .kiwi-native-floor{display:none}
@@ -368,15 +372,15 @@ html.kiwi-native .sidebar,html.kiwi-native .drawer-body{overscroll-behavior:cont
 /* Till on a phone, second pass: a floating "view bill" pill instead of a flat
    shelf, and product tiles that read name first, price second. */
 @media (max-width:900px),(orientation:landscape) and (max-width:1024px) and (max-height:600px){
-  html.kiwi-native body.kiwi-native-till:not(#kno):not(.ticket-open) .rightpanel{--rp-peek-h:68px;background:transparent!important;border-color:transparent!important;box-shadow:none!important;clip-path:inset(0 0 calc(100% - var(--rp-peek-h)) 0)!important}
-  html.kiwi-native body.kiwi-native-till:not(#kno):not(.ticket-open) .rp-peek{box-sizing:border-box;display:flex!important;align-items:center;gap:12px;height:56px;min-height:56px;margin:4px 12px 8px;padding:0 20px 0 8px;border:0;border-radius:999px;background:#0B6E4F;color:#F7F5F0;box-shadow:0 12px 28px -10px rgba(5,59,44,.55),0 2px 6px rgba(10,15,13,.18);font:600 calc(16px * var(--type-scale,1))/1 "Inter Tight",sans-serif;transition:transform .18s cubic-bezier(.34,1.45,.5,1)}
-  html.kiwi-native body.kiwi-native-till:not(#kno):not(.ticket-open) .rp-peek:active{transform:scale(.97)}
-  html.kiwi-native body.kiwi-native-till:not(#kno) .rp-peek::after{content:none!important}
-  html.kiwi-native body.kiwi-native-till:not(#kno) .rp-peek>span:first-child{display:inline-flex;align-items:center;gap:10px;flex:1;min-width:0;color:inherit}
-  html.kiwi-native body.kiwi-native-till:not(#kno) .rp-peek>span:first-child::before{content:attr(data-count);min-width:40px;height:40px;padding:0 6px;box-sizing:border-box;display:grid;place-items:center;border-radius:999px;background:#F7F5F0;color:#053B2C;font:700 15px/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
-  html.kiwi-native body.kiwi-native-till:not(#kno) #rp-peek-total{color:inherit;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-  html.kiwi-native[dir="rtl"] body.kiwi-native-till:not(#kno) .rp-peek{padding:0 8px 0 20px;font-family:"IBM Plex Sans Arabic","Inter Tight",sans-serif}
-  html.kiwi-native:is([data-caisse-theme="dark"]) body.kiwi-native-till:not(#kno):not(.ticket-open) .rp-peek{background:#0B6E4F;color:#F7F5F0}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till:not(#kno):not(.ticket-open) .rightpanel{--rp-peek-h:68px;background:transparent!important;border-color:transparent!important;box-shadow:none!important;clip-path:inset(0 0 calc(100% - var(--rp-peek-h)) 0)!important}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till:not(#kno):not(.ticket-open) .rp-peek{box-sizing:border-box;display:flex!important;align-items:center;gap:12px;height:56px;min-height:56px;margin:4px 12px 8px;padding:0 20px 0 8px;border:0;border-radius:999px;background:#0B6E4F;color:#F7F5F0;box-shadow:0 12px 28px -10px rgba(5,59,44,.55),0 2px 6px rgba(10,15,13,.18);font:600 calc(16px * var(--type-scale,1))/1 "Inter Tight",sans-serif;transition:transform .18s cubic-bezier(.34,1.45,.5,1)}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till:not(#kno):not(.ticket-open) .rp-peek:active{transform:scale(.97)}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till:not(#kno) .rp-peek::after{content:none!important}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till:not(#kno) .rp-peek>span:first-child{display:inline-flex;align-items:center;gap:10px;flex:1;min-width:0;color:inherit}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till:not(#kno) .rp-peek>span:first-child::before{content:attr(data-count);min-width:40px;height:40px;padding:0 6px;box-sizing:border-box;display:grid;place-items:center;border-radius:999px;background:#F7F5F0;color:#053B2C;font:700 15px/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till:not(#kno) #rp-peek-total{color:inherit;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  html.kiwi-native:not([data-k-till])[dir="rtl"] body.kiwi-native-till:not(#kno) .rp-peek{padding:0 8px 0 20px;font-family:"IBM Plex Sans Arabic","Inter Tight",sans-serif}
+  html.kiwi-native:not([data-k-till]):is([data-caisse-theme="dark"]) body.kiwi-native-till:not(#kno):not(.ticket-open) .rp-peek{background:#0B6E4F;color:#F7F5F0}
 
   html.kiwi-native body.kiwi-native-till:not(#kno) .main-head .main-title{font:600 calc(28px * var(--type-scale,1))/1.1 "Inter Tight",sans-serif!important;letter-spacing:-.02em}
   html.kiwi-native body.kiwi-native-till:not(#kno) .menu-grid{gap:8px!important;grid-auto-rows:max-content!important;align-content:start!important;padding:2px 2px 12px!important}
@@ -398,9 +402,11 @@ html.kiwi-native .sidebar,html.kiwi-native .drawer-body{overscroll-behavior:cont
      separates it from the menu, and one filled capsule carries the payment. */
   html.kiwi-native body.kiwi-native-till .kiwi-native-sheet-scrim{position:fixed;inset:0;z-index:0;border:0;padding:0;background:rgba(10,15,13,.32);opacity:0;pointer-events:none;transition:opacity .28s ease}
   html.kiwi-native body.kiwi-native-till.ticket-open:not(.kiwi-native-cart-empty) .kiwi-native-sheet-scrim{opacity:1;pointer-events:auto}
-  html.kiwi-native body.kiwi-native-till:not(#kno).ticket-open .rightpanel{clip-path:inset(0 0 0 0 round 24px 24px 0 0)!important}
+  html.kiwi-native:not([data-k-till]) body.kiwi-native-till:not(#kno).ticket-open .rightpanel{clip-path:inset(0 0 0 0 round 24px 24px 0 0)!important}
   html.kiwi-native body.kiwi-native-till:not(#kno).ticket-open .kiwi-native-sheet-grabber{height:22px;min-height:22px}
   html.kiwi-native body.kiwi-native-till:not(#kno).ticket-open .kiwi-native-sheet-grabber::after{top:8px;width:36px;background:rgba(10,15,13,.18)}
+  /* The 2027 note has its own handle at the top; the app's grabber showed a second one at the bottom. */
+  html.kiwi-native[data-k-till] body.kiwi-native-till:not(#kno) .kiwi-native-sheet-grabber{display:none}
   html.kiwi-native body.kiwi-native-till:not(#kno).ticket-open .rp-item-note{min-height:34px!important;height:34px!important;padding:0 12px!important;border:0!important;border-radius:10px!important;background:var(--paper-mute,#EFEDE7)!important;font:400 calc(14px * var(--type-scale,1))/1 "Inter Tight",sans-serif!important}
   html.kiwi-native body.kiwi-native-till:not(#kno).ticket-open .rp-pay{gap:10px!important}
   html.kiwi-native body.kiwi-native-till:not(#kno).ticket-open #rp-pay-normal:not([hidden]){order:1}
