@@ -157,6 +157,42 @@ await T.run('paie · une impression interrompue laisse un tableau : qui est émi
   assert.deepEqual(errors, []);
 });
 
+/* Scorecard 668: the printed statement lists the till advances as dated lines and ends with a
+ * signature line for the employee. Lines only when the advance deducted is exactly the till's. */
+await T.run('paie · le relevé imprimé détaille les avances de la caisse, datées, et porte la ligne de signature', async (t) => {
+  const ctx = await browser.createBrowserContext();
+  t.defer(() => ctx.close());
+  const p = t.watch(await ctx.newPage());
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle0' });
+  await p.waitForFunction(() => window.ready);
+  await p.evaluate(() => {
+    localStorage.clear();
+    window.core.payrollFigures = () => ({ baseDue: 3000, variablePay: 0, rated: false, salaried: true, totalHours: 10 });
+    window.core.fmtHours = (h) => String(h);
+    window.archive.commissions = async () => ({});
+    /* Aya has one dated till line (120) but the owner saved 50 for her. */
+    const base = window.archive.forPeriod;
+    window.archive.forPeriod = async (...a) => { const d = await base(...a); d.tillAdvances['mem-aya'] = { cents: 12000, count: 1, lines: [{ at: Date.UTC(2026, 10, 9, 10), amountCents: 12000, reason: 'Loyer' }] }; return d; };
+    window.archive.issue = async (period, items) => ({ statements: items.map((it, i) => ({ id: 'n-' + it.memberId, memberId: it.memberId, memberName: it.memberName, number: 'RP-' + i, grossCents: it.grossCents, advanceCents: it.advanceCents, netCents: it.netCents, rated: it.rated, snapshot: { hours: it.hours, rateCents: it.rateCents, baseCents: it.baseCents } })) });
+    window.openIt();
+  });
+  await p.waitForSelector('[data-pay-till="mem-saad"] button');
+  await p.click('[data-pay-till="mem-saad"] button');        // Saad: 400, exactly the till's two lines
+  await p.click('[data-pay-print]');
+  await p.waitForSelector('[data-pay-preview]');
+  const doc = await p.$eval('[data-pay-preview]', (f) => f.srcdoc);
+  const saad = doc.slice(doc.indexOf('Saad Bennani'), doc.indexOf('</article>', doc.indexOf('Saad Bennani')));
+  assert.match(saad, /data-pay-advance-line><th[^>]*>3 nov\.[^<]*Avance[\s\S]*?150\.00 MAD/, 'the 3 Nov till advance is printed with its date and reason');
+  assert.match(saad, /17 nov\.[^<]*Transport[\s\S]*?250\.00 MAD/, 'and the 17 Nov one');
+  const aya = doc.slice(doc.indexOf('Aya Idrissi'), doc.indexOf('</article>', doc.indexOf('Aya Idrissi')));
+  assert.doesNotMatch(aya, /data-pay-advance-line/, 'Aya keeps 50 saved by the owner, not the till 120: no till lines under a different amount');
+  assert.equal((doc.match(/data-pay-sign/g) || []).length, 4, 'every statement ends with the employee signature line');
+  assert.match(doc, /Reçu par le salarié le/);
+  assert.deepEqual(errors, []);
+});
+
 await browser.close();
 server.close();
 await T.finish();
