@@ -85,6 +85,24 @@ const rec = (values, extra) => ({ id: 'tw-1', title: 'Huile 1 L', status: 0, val
   const other = { id: 'x', values: { reason: 'breakage', qty: 3, item: 'P1' } };
   ok(S.stockLoss('fleuriste', 'returns', other) === other && S.stockLoss('epicerie', 'credit', other) === other && !moves.length, 'other trades and tabs are untouched');
 }
+/* Security review (2 Dec): the mark travels with a synced record, so a forged one must not mint stock. */
+{
+  const { S, variants, moves } = world();
+  const forged = (stockMove) => S.stockLoss('epicerie', 'returns', rec({ reason: 'return' }, { id: 'tw-f', stockMove }));
+  forged({ itemId: 'P1', qty: 500, why: 'casse', parts: [['w1', 500]] });
+  ok(!moves.length && variants.P2[0].stock === 0, 'a mark naming a size of ANOTHER item puts nothing back');
+  forged({ itemId: 'P1', qty: 1, why: 'casse', parts: [['v1', 900]] });
+  ok(!moves.length, 'a mark whose parts do not add up to its quantity puts nothing back');
+  forged({ itemId: 'P1', qty: 2.5, why: 'casse', parts: [['v1', 2.5]] });
+  forged({ itemId: 'P1', qty: -3, why: 'casse', parts: [['v1', -3]] });
+  forged({ itemId: 'P1', qty: 1, why: 'casse', parts: 'v1' });
+  ok(!moves.length, 'nor one with fractional, negative or malformed parts');
+  const r = forged({ itemId: 'P1', qty: 3, why: 'casse', parts: [['v1', 2], ['v2', 1]] });
+  ok(moves.reduce((x, [, d]) => x + d, 0) === 3 && !r.stockMove, 'a well-formed mark of this item is still undone exactly');
+  moves.length = 0;
+  const big = S.stockLoss('epicerie', 'returns', rec({ qty: 5000000 }, { id: 'tw-big' }));
+  ok(!moves.length && !big.stockMove, 'an absurd quantity (over 100 000) moves nothing');
+}
 {
   const { S, moves } = world({ withCatalog: false });
   const r = rec();

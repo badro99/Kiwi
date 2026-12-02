@@ -234,13 +234,19 @@
     if (!rule || !rec || typeof rec !== 'object') return rec;
     const c = catalog(); if (!c || typeof c.adjustStock !== 'function') return rec;
     const v = rec.values || {}, why = !rec.deletedAt && rule[v.reason], n = Math.max(0, Math.trunc(+v.qty || 0));
-    const want = why && v.item && n ? { itemId: String(v.item), qty: n, why } : null;
+    const want = why && v.item && n && n <= 100000 ? { itemId: String(v.item), qty: n, why } : null;
     const had = rec.stockMove && rec.stockMove.itemId ? rec.stockMove : null;
     if (!had && !want) return rec;
     if (had && want && had.itemId === want.itemId && had.qty === want.qty && had.why === want.why) return rec;
     const ref = 'workspace:' + rec.id;
     try {
-      if (had) (had.parts || []).forEach((p) => { if (+p[1] > 0) c.adjustStock(p[0], +p[1], 'correction-in', { ref }); });
+      /* La marque voyage avec une fiche synchronisée : on ne la croit que si ses parts sont des tailles de CET
+         article, entières et positives, et font sa quantité. Sinon rien ne revient en stock (revue de sécurité, 2 déc.). */
+      const ids = had ? new Set((c.listVariants(had.itemId) || []).map((x) => x.id)) : null;
+      const sound = had && Array.isArray(had.parts) && had.parts.length && Number.isInteger(had.qty) && had.qty > 0 && had.qty <= 100000
+        && had.parts.every((p) => Array.isArray(p) && ids.has(p[0]) && Number.isInteger(p[1]) && p[1] > 0)
+        && had.parts.reduce((t, p) => t + p[1], 0) === had.qty;
+      if (sound) had.parts.forEach((p) => c.adjustStock(p[0], p[1], 'correction-in', { ref }));
       let move = null;
       const vars = want ? (c.listVariants(want.itemId) || []) : [];
       if (vars.length) {
