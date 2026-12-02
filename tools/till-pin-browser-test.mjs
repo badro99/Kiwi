@@ -3,7 +3,7 @@
  *
  * kiwi-caisse.html, paired to a test store, /api/config and /api/pin/verify
  * answered by the test (no real merchant, no real code):
- *   · flag off: the shipped staff pad, and not one kit file is fetched;
+ *   · (the « flag off » shipped pad left with the classic till, 2026-12-01);
  *   · flag on (kiwiSkin2027:till): the lock is <k-pin-pad> with the venue;
  *     a wrong code is refused politely, a waiter's code is refused by name,
  *     a cashier's opens the till and names them;
@@ -123,23 +123,6 @@ const tt = (page, k, a) => page.evaluate((key, args) => String(KiwiStrings.t(key
 const LOCK = '#cp-pin-screen k-pin-pad';
 const SHEET = 'k-sheet[data-till-pin] k-pin-pad';
 
-await S.run('flag off: the shipped pad, no kit file fetched', async (tr) => {
-  const { page } = await till(tr, { flag: false });
-  const st = await page.evaluate(() => ({
-    legacy: !!document.querySelector('#cp-pin-screen #cp-pin-pad'),
-    kit: !!document.querySelector('#cp-pin-screen k-pin-pad'),
-    fetched: performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /assets\/kit\/(pin|pin-flow|till-pin|core|strings|overlays|tokens-2027|kit\.css)/.test(n)),
-    skin: document.documentElement.getAttribute('data-skin-2027'),
-  }));
-  check(st.legacy && !st.kit && !st.skin, 'the shipped staff pad shows, and the page is not marked 2027');
-  check(st.fetched.length === 0, 'no kit file was fetched (' + st.fetched.length + ')');
-});
-
-/* 24 octobre : à chaque chargement, la caisse entière (carte, rail, addition)
- * se peignait ~360 ms avant que le pavé ne la couvre, le temps de demander la
- * liste des codes au serveur ; et sur un verrouillage, le pavé démo (« Bonjour,
- * Caissier », codes de démo) passait avant le 2027. Le serveur répond ici en
- * 900 ms : aucune image peinte ne doit montrer la caisse ni le pavé démo. */
 await S.run('flag on: the lock is up from the first painted frame, the till never shows', async (tr) => {
   const { page } = await till(tr, { configDelay: 900, record: true });
   await settle(page, 1200);
@@ -165,7 +148,7 @@ const behindLock = (page) => page.evaluate(() => ({
     return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden';
   }).map((el) => (el.getAttribute('aria-label') || el.textContent || el.id).trim().slice(0, 30)),
 }));
-for (const flag of [false, true]) {
+for (const flag of [true]) {   // the classic till (flag off) is gone
   await S.run(`flag ${flag ? 'on' : 'off'}: nothing behind the lock, the customer book shut`, async (tr) => {
     const { page } = await till(tr, { flag });
     await settle(page, 1500);                     /* the chip's own late checks (1.4 s) */

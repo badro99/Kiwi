@@ -76,7 +76,7 @@ try {
     await sleep(400);
 
     t.step('open a free table and send two dishes');
-    await page.click('.mode-pill[data-mode="salle"]');
+    await page.click('k-rail >>> [data-id="floor"]');   // the floor, by the 2027 rail
     await page.waitForFunction(() => mode === 'salle', { timeout: 5000 });
     await sleep(300);
     const table = await page.evaluate(() => [...document.querySelectorAll('.cplan-tbl')]
@@ -90,14 +90,13 @@ try {
     await page.click('#nt-confirm');
     await page.waitForFunction(() => mode === 'order', { timeout: 10000 });
     await sleep(300);
-    const dishes = await page.evaluate(() => [...document.querySelectorAll('.menu-item')]
-      .filter((c) => c.offsetParent && !c.classList.contains('is-86'))
-      .map((c) => c.dataset.menuId)
+    const dishes = await page.evaluate(() => [...(document.querySelector('k-menu-grid')?.shadowRoot?.querySelectorAll('[data-item]:not(.out)') || [])]
+      .map((c) => c.dataset.item)   // the 2027 menu grid; sold-out tiles carry .out
       .filter((id) => { const it = standaloneMenuItem(id); return it && !it.formula && !itemOptGroups(it).length; })
       .slice(0, 2));
     check(dishes.length === 2, 'two plain dishes on the demo menu');
-    for (const id of dishes) { await page.click(`.menu-item[data-menu-id="${id}"]`); await sleep(150); }
-    await page.click('#validate-order');
+    for (const id of dishes) { await page.click(`k-menu-grid >>> [data-item="${id}"]`); await sleep(150); }
+    await page.click('k-bill >>> [data-w="send"]');   // the 2027 bill's Envoyer
     await sleep(800);
     const owed = await page.evaluate((id) => (tableOrders[id] || []).filter((l) => l.sent || l.committed)
       .reduce((s, l) => s + l.price * l.qty, 0), table);
@@ -105,6 +104,10 @@ try {
 
     t.step('Fin de service, drawer and card Z typed, Fermer la caisse');
     await page.evaluate(() => { const b = document.querySelector('.qa-btn[data-action="fin-service"]'); b && b.click(); });
+    /* Design 2027 counts the drawer on the kit sheet first; « Saisir le total »
+       opens the shipped close window, where the open tables are listed. */
+    await page.waitForSelector('k-sheet[open] k-cash-count >>> [data-w="enter-total"]', { visible: true, timeout: 10000 });
+    await page.click('k-sheet[open] k-cash-count >>> [data-w="enter-total"]');
     await page.waitForSelector('#cloture-modal.is-open', { timeout: 10000 });
     await sleep(500);
     const shownBox = await page.$eval('#clo-open-box', (b) => !b.hidden && b.offsetHeight > 0);

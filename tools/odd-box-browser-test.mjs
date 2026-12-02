@@ -20,9 +20,8 @@ const h = await harness('odd-box');
 let n = 0, bad = 0;
 const ok = (cond, msg, detail) => { if (cond) { n++; console.log('  ✓ ' + msg); } else { bad++; console.log('  ✗ ' + msg + (detail ? ' · ' + detail : '')); } };
 
-/* 2027 is the default every client sees (owner, 2026-11-26); the old design
-   stays for a store switched off in kiwi-admin. */
-for (const SKIN of ['2027', 'old']) {
+/* 2027 is the only till left (owner, 2026-12-01: the old design is removed). */
+for (const SKIN of ['2027']) {
   console.log(`· ${SKIN} design`);
   const { page } = await demoPage(h, 'fr', 'desktop', SKIN === '2027' ? { 'kiwiSkin2027:till': '1' } : {});
   await page.setViewport({ width: 1180, height: 820, deviceScaleFactor: SHOT ? 1.5 : 1 });

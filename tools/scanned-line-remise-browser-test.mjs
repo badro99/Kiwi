@@ -9,7 +9,8 @@
  *   · it opens the discount picker for THAT line only: −10 % lands on it, the
  *     other line is untouched;
  *   · « Sans » takes it off again;
- *   · the boutique ticket has a « Remise sur le ticket » button (maison had one).
+ *   · the boutique ticket has a « Remise sur le ticket » button (maison had one);
+ *     on the 2027 till it is the kit's « Remise » in the ticket foot.
  * Demo tills only, opened by KiwiPosDispatch.unlockById: no code is entered.
  *   node tools/scanned-line-remise-browser-test.mjs
  */
@@ -29,8 +30,8 @@ async function scanKeys(page, code) {
 }
 
 for (const T of [
-  { id: 'boutique', on: '#pos-boutique.is-on, body.is-pos-boutique', line: '.bq-line', btn: '[data-bq-rem-line]', chip: '[data-bq-tkrem]', tkBtn: '#bq-tk-remise' },
-  { id: 'maison', on: '#pos-maison.is-on', line: '.mz-line', btn: '[data-mz-rem-line]', chip: '[data-mz-tkrem]', tkBtn: '#mz-tk-remise' },
+  { id: 'boutique', on: '#pos-boutique.is-on, body.is-pos-boutique', line: '.bq-line', btn: '[data-bq-rem-line]', chip: '[data-bq-tkrem]', tkBtn: '#bq-tk-remise, #pos-boutique k-button[data-bq-tk-act="remise"]' },
+  { id: 'maison', on: '#pos-maison.is-on', line: '.mz-line', btn: '[data-mz-rem-line]', chip: '[data-mz-tkrem]', tkBtn: '#mz-tk-remise, #pos-maison k-button[data-mz-tk-act="remise"]' },
 ]) {
   console.log(`· ${T.id}`);
   const { page } = await demoPage(h, 'fr', 'desktop', { 'kiwiSkin2027:dashboard': '0' });

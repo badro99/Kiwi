@@ -115,6 +115,13 @@
         editOptions: !sent && tillKitCanEditOptions(l), offer: tillKitOffer(l),
         comment: sent || l.kind === 'formula-part' ? null : { label: (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr((l.note || '').trim() ? 'Modifier le commentaire' : 'Commentaire du plat') } };   /* imprimé sous ce plat (counter-flow.js) */
     }
+    /* « À suivre » sur une ligne pas encore envoyée (caisse-kitchen.js, toggleLineHold) ; au service par plats, la ligne choisit son service à la place (courses.js). */
+    function tillKitHold(l, order) {
+      if (!l || !l.uid || l.sent || courseMenuOn()) return {};
+      const tr = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr;
+      const mark = lineHeld(l, order) ? { mods: tillKitLine(l, 0).mods.concat(tr('À suivre')) } : {};
+      return l.kind === 'formula-part' ? mark : Object.assign(mark, { hold: { on: !!l.hold, label: tr('À suivre') } });
+    }
     /* « Offert » sur la ligne (caisse/discounts.js, toggleLineOffer) : les mots
        viennent d'ici, comme le commentaire de commande. */
     function tillKitOffer(l) {
@@ -144,6 +151,13 @@
       b.split = { label: kkt('bill.split_paid', { paid: paid.length, total: saved.parts.length }), amount: -money(paid.reduce((s, p) => s + base(p), 0)) };
       b.total = money(saved.parts.filter(p => p && !p.paid).reduce((s, p) => s + base(p), 0));
       return b;
+    }
+    /* « Souvent avec » (catalogue.js pairSuggestHtml, asData): the same suggestion the
+       shipped panel drew, on the open note; not while an order is being edited. */
+    function tillKitPair() {
+      if (typeof pairSuggestHtml !== 'function') return null;
+      if (mode === 'vrap') return vrapEditingNum != null ? null : pairSuggestHtml(cart, 'cart', true);
+      return mode === 'order' && selectedId ? pairSuggestHtml(tableOrders[selectedId] || [], 'table:' + selectedId, true) : null;
     }
     function tillKitBill() {
       const empty = { title: '', meta: '', lines: [], total: 0 };
@@ -175,11 +189,12 @@
         const sentAt = at ? String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0') : '';
         const vrapLine = (l, i) => Object.assign(tillKitLine(l, i), wasSent ? { sent: true, sentAt, sentQty: 0 } : {});
         return tillKitSplitRest({ title, meta, lines: cart.map(vrapLine), discount: tillKitDiscount(vrapDiscount, disc),
-          total: Math.max(0, gross - disc), sendOnPay: true, sendLabel: tillKitShippedSend(), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), ...loyalty });
+          total: Math.max(0, gross - disc), sendOnPay: true, sendLabel: tillKitShippedSend(), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), pair: tillKitPair(), ...loyalty });
       }
       if (mode === 'order' && selectedId) {
         const order = tableOrders[selectedId] || [];
-        const bill = { title, meta, lines: order.map(tillKitLine), total: order.reduce((s, l) => s + l.price * l.qty, 0), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), ...loyalty };
+        const fresh = order.filter((l) => l && !l.sent && !lineHeld(l, order)).length;   /* « Envoyer · n » compte ce qui part : un plat « À suivre » reste */
+        const bill = { title, meta, lines: order.map((l, i) => Object.assign(tillKitLine(l, i), tillKitHold(l, order))), total: order.reduce((s, l) => s + l.price * l.qty, 0), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), pair: tillKitPair(), ...(fresh ? { sendCount: fresh } : {}), ...loyalty };
         return typeof courseDecorate === 'function' ? courseDecorate(bill, selectedId) : bill;   /* service par plats (caisse/courses.js) */
       }
       if (selectedId && tables[selectedId]) {
@@ -1173,6 +1188,14 @@
         case 'print': click('[data-action="print-bill"]'); return;
         case 'overflow': tillKitOpenOverflow(value && value.anchor); return;
         case 'offer': if (line) toggleLineOffer(line.uid); return;
+        case 'pair-add': case 'pair-x': {
+          const p = tillKitPair();
+          if (!p) return;
+          if (verb === 'pair-x') { try { p.drop(); } catch (_) {} tillKitPaint(); return; }
+          if (mode === 'order') { if (selectedId) addToTableOrder(selectedId, p.id); } else addToCart(p.id);
+          return;
+        }
+        case 'hold': if (line && selectedId) { toggleLineHold(selectedId, line.uid); tillKitPaint(); } return;   /* « À suivre », le bouton livré */
         /* Service par plats (caisse/courses.js) : changer le service d'une ligne, réclamer un service. */
         case 'course':
           if (line && selectedId && value && value.anchor) { setLineCourse(selectedId, line.uid, value.anchor.getAttribute('data-n')); mode === 'order' ? renderOrderPanel(selectedId) : renderRightPanel(selectedId); tillKitPaint(); }

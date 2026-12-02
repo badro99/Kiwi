@@ -78,15 +78,15 @@ check((await load('/kiwi-caisse', { cookie: cookies(await till('kit-cafe')) })).
 /* The kitchen page still opens on the owner's session; its paired store decides. */
 check((await load('/kiwi-cuisine', { cookie: cookies([...(await till('kit-cafe')), await owner('acc-plain')]) })).marked,
   'and the kitchen screen paired to it, whoever is signed in');
-check(!(await load('/kiwi-caisse', { cookie: cookies(await till('plain-shop')) })).marked, 'a till of a store switched off (skin2027: false) keeps the old caisse');
+check((await load('/kiwi-caisse', { cookie: cookies(await till('plain-shop')) })).marked, 'a till of a store once set to skin2027: false gets 2027 too: the classic caisse is gone (owner, 1 Dec 2026)');
 check((await load('/kiwi-caisse', { cookie: cookies(await till('new-shop')) })).marked, 'a till of a store that never touched the switch gets 2027 (the default since 2026-11-26)');
-check(!(await load('/kiwi-caisse', { cookie: cookies([...(await till('kit-boutique')), await owner('acc-kit')]) })).marked,
-  'the device\'s own store decides, not another store of the same owner');
+check((await load('/kiwi-caisse', { cookie: cookies([...(await till('kit-boutique')), await owner('acc-kit')]) })).marked,
+  'no store setting can bring the old caisse back');
 check((await load('/kiwi-caisse', { cookie: cookies([await owner('acc-kit')]) })).marked, 'an unpaired caisse opened by the owner follows the account');
 
 console.log('The team app follows the employee\'s store');
 check((await load('/kiwi-serveur', { cookie: cookies([await employee('kit-cafe')]) })).marked, 'an employee of a switched-on store gets the 2027 team app');
-check(!(await load('/kiwi-serveur', { cookie: cookies([await employee('plain-shop')]) })).marked, 'an employee of another store does not');
+check((await load('/kiwi-serveur', { cookie: cookies([await employee('plain-shop')]) })).marked, 'every employee gets it, whatever the store once said');
 check((await load('/kiwi-serveur')).marked, 'nobody signed in: the 2027 page, the default');
 
 console.log('Edges');
@@ -94,7 +94,9 @@ const cached = await load('/kiwi-caisse', { cookie: cookies(await till('kit-cafe
 check(cached.res.status === 200 && cached.marked && !cached.res.headers.get('ETag'),
   'a copy cached before the switch comes back marked, not as a bare 304', `${cached.res.status} ${cached.res.headers.get('ETag')}`);
 check(cached.res.headers.get('Cache-Control') === 'no-cache', 'and a marked page is never served from a stale cache');
-check((await load('/kiwi-caisse', { cookie: cookies(await till('plain-shop')), status: 304 })).res.status === 304, 'an unmarked page keeps its 304');
+check((await load('/reset.html', { cookie: cookies(await till('plain-shop')), status: 304 })).res.status === 304, 'an unmarked page keeps its 304');
+let asked = 0; const realD1 = makeD1(); const counting = { prepare(q) { if (/SELECT features FROM merchant_config/.test(q)) asked++; return realD1.prepare(q); } };
+check((await load('/kiwi-caisse', { cookie: cookies(await till('plain-shop')), e: { ...env, DB: counting } })).marked && asked === 0, 'the mark reads no store setting: nothing left to look up', String(asked));
 const down = await load('/kiwi-serveur', { cookie: cookies([await employee('kit-cafe')]), e: { ...env, DB: makeD1({ broken: true }) } });
 check(down.res.status === 200 && down.marked, 'a database error gives the default 2027 page');
 check(!(await load('/kiwi-serveur', { cookie: cookies([await employee('kit-cafe')]), type: 'application/json' })).marked, 'only an HTML page is touched');
@@ -103,8 +105,8 @@ check(!(await load('/reset.html', { cookie: cookies([await owner('acc-kit')]) })
 console.log('Each staff page reads the mark before its first paint');
 for (const [file, flag] of [['kiwi-caisse.html', 'till'], ['kiwi-cuisine.html', 'kds'], ['kiwi-serveur.html', 'team']]) {
   const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
-  check(src.includes(`on = document.documentElement.getAttribute('data-store-skin') === '2027' || /[?&]skin=2027(?:&|$)/.test(location.search) || localStorage.getItem('kiwiSkin2027:${flag}') === '1'`),
-    `${file} turns the kit on for the store's mark, as for ?skin=2027`);
+  check(/var on = true; \/\* design 2027 seul/.test(src) && !src.includes(`kiwiSkin2027:${flag}`),
+    `${file} always loads the kit: no flag, no mark to wait for`);
 }
 
 console.log('The dashboard has no 2027 design (it left on 27 Oct 2026)');

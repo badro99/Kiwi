@@ -10,7 +10,7 @@
  * in-memory base. No code is typed, no real store is touched.
  *
  * What it holds:
- *   · flag off: no kit file is fetched and the shipped cards stay;
+ *   · (the « flag off » shipped cards left with the classic screens, 2026-12-01);
  *   · flag on: each column holds one <k-lane> and no shipped card; a ticket
  *     carries its number, its source ("Table 5", delivery, takeaway), its
  *     lines with their note, option and other-station dimming, and its tone
@@ -40,6 +40,7 @@ import { suite } from './browser-trace.mjs';
 
 import { tillToken, TILL_COOKIE } from '../functions/auth/_lib.js';
 import * as queue from '../functions/api/order/queue.js';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -217,11 +218,7 @@ async function printRecovery(tr, locale, width, height) {
   }, locale);
   await page.goto(base + '/kiwi-caisse.html', { waitUntil: 'load' });
   await page.waitForFunction(() => !!window.KiwiKitchenPrint);
-  await page.waitForSelector('.ci-float-chip[data-float="300"]', { visible: true });
-  await page.locator('.ci-float-chip[data-float="300"]').click();
-  await page.waitForFunction(() => !document.getElementById('clockin-btn').disabled);
-  await page.locator('#clockin-btn').click();
-  await page.waitForFunction(() => document.body.classList.contains('is-unlocked'));
+  await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
   tr.step('a persisted print job fails with paper-out, remains pending, then automatically recovers');
   await page.evaluate(() => {
     window.__matrixPrints = []; window.__matrixPaperReady = false; window.__matrixPrintSuccesses = 0;
@@ -302,19 +299,6 @@ try {
     check(true, `${locale} ${device}: station selection, disconnect and print recovery`);
   });
   stationFixture = false;
-  await S.run('flag off · the shipped cards, no kit file fetched', async (tr) => {
-    clearOrders();
-    addOrder({ id: 'ord-board-off', table: '3', ageMs: 2 * 60000, lines: [line('Harira')] });
-    const ctx = await browser.createBrowserContext(); tr.defer(() => ctx.close());
-    // coverage: surface=kitchen locale=fr viewport=desktop
-    const page = await open(tr, ctx, { flag: false });
-    await page.waitForSelector('#s-new [data-tk="ord-board-off"]', { timeout: 20000 });
-    check(true, 'the shipped card arrives in Nouvelles');
-    check(page.kitFetched.length === 0, `no kit file fetched with the flag off (${page.kitFetched.join(', ') || 'none'})`);
-    check(await page.evaluate(() => !document.querySelector('k-lane') && !document.documentElement.hasAttribute('data-skin-2027')), 'no lane, no skin attribute');
-    check(page.errors.length === 0, 'no page error' + (page.errors.length ? ': ' + page.errors.join(' | ') : ''));
-  });
-
   await S.run('flag on · lanes, tones, and the four gestures against the real queue', async (tr) => {
     clearOrders();
     const A = 'ord-board-a', B = 'ord-board-b', C = 'ord-board-c', D = 'ord-board-d';

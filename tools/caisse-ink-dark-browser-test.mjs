@@ -103,6 +103,8 @@ try {
       const page = t.watch(await ctx.newPage());
       await page.setViewport({ width: 1280, height: 800 });
       page.setDefaultNavigationTimeout(90000);
+      /* Sans choix posé, la caisse suit le réglage clair/sombre de l'appareil : le Mac qui lance la suite le soir est en sombre, et « jour » peignait nuit. */
+      await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }]);
       await page.evaluateOnNewDocument((d) => { try { if (d) localStorage.setItem('kiwiCaisseTheme', 'dark'); else localStorage.removeItem('kiwiCaisseTheme'); } catch (_) {} }, dark);
       t.step(`open caisse · ${dark ? 'nuit' : 'jour'}`);
       // coverage: surface=caisse-entry locale=fr viewport=desktop

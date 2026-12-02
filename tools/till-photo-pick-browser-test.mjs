@@ -34,6 +34,9 @@ const { page } = await demoPage(h, 'fr', 'tablet', { 'kiwiSkin2027:dashboard': '
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e && e.message || e)));
 // coverage: surface=caisse-boutique locale=fr viewport=tablet
+/* The 2027 till loads more than the browser's default 250 resource entries;
+   without room the picker's own import falls off the list (B below). */
+await page.evaluateOnNewDocument(() => performance.setResourceTimingBufferSize(4000));
 await page.goto(h.base + '/kiwi-caisse.html', { waitUntil: 'load', timeout: 60000 });
 await page.waitForFunction(() => window.KiwiPosDispatch && window.KiwiCaisseLang, { timeout: 30000 });
 await sleep(500);

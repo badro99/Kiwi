@@ -16,6 +16,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -60,17 +61,7 @@ async function open(tr, url) {
 try {
   await S.run('till · a visit closed as empty never wipes lines the till still holds', async (tr) => {
     const { page, errors } = await open(tr, '/kiwi-caisse.html?demo=restaurant');
-    await page.waitForSelector('.ci-float-chip', { visible: true, timeout: 30000 });
-    for (let i = 0; i < 20; i++) {
-      await page.click('.ci-float-chip').catch(() => {});
-      const armed = await page.waitForFunction(() => { const b = document.getElementById('clockin-btn'); return !!b && !b.disabled; }, { timeout: 1000 }).then(() => true, () => false);
-      if (armed) break;
-    }
-    for (let i = 0; i < 20; i++) {
-      await page.click('#clockin-btn').catch(() => {});
-      const gone = await page.waitForFunction(() => { const b = document.getElementById('clockin-btn'); return !b || !b.offsetParent; }, { timeout: 1000 }).then(() => true, () => false);
-      if (gone) break;
-    }
+    await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
     await page.waitForFunction(() => window.KiwiCaisseKitchen && typeof window.KiwiCaisseKitchen.ingest === 'function'
       && typeof caisseTableId === 'function' && Object.keys(tables).length > 2, { timeout: 20000 });
     const r = await page.evaluate(() => {

@@ -1,40 +1,36 @@
-/* Design 2027 de la caisse · en vue opérateur, il suit le commerce AFFICHÉ.
+/* Design 2027 de la caisse · en vue opérateur aussi, c'est la seule caisse.
  *
- * 19 nov. 2026 : le propriétaire ouvre la caisse de Santos Store depuis la
- * console (kiwi-caisse?pair=1&op=1&merchant=santos-store) et reçoit le design
- * 2027, que Santos n'a jamais activé. Le serveur choisissait d'après le cookie
- * de caisse appairée du navigateur (un magasin de test, interrupteur allumé),
- * pas d'après le magasin à l'écran. En vue opérateur, c'est le magasin de
- * l'adresse qui décide ; partout ailleurs rien ne change (la caisse appairée,
- * puis les magasins du compte connecté).
+ * 19 nov. 2026 : la vue opérateur de Santos Store recevait le design de la
+ * caisse appairée du navigateur, pas celui du magasin à l'écran. Depuis le
+ * 1er déc. 2026 (owner : « classic till gets removed once and for all »), il
+ * n'y a plus de choix à faire : chaque magasin, chaque vue, chaque appareil
+ * reçoit la caisse 2027, et le serveur ne lit plus aucun réglage de magasin.
  *   node tools/staff-skin-operator-test.mjs
  */
 import assert from 'node:assert/strict';
 import { staffSkinOn } from '../functions/_middleware.js';
 
-const FEATURES = { 'santos-store': { skin2027: false }, 'amira-cafe': { skin2027: true } };
-const env = { DB: { prepare(sql) {
-  return { bind(slug) { return { async all() {
-    assert.match(sql, /WHERE merchant = \?/);
-    return { results: FEATURES[slug] ? [{ features: JSON.stringify(FEATURES[slug]) }] : [] };
-  } }; } };
-} } };
+let reads = 0;
+const env = { DB: { prepare() { reads++; throw new Error('no store setting is read any more'); } } };
 const req = (path, cookie) => new Request('https://kiwi-os.com' + path, { headers: cookie ? { Cookie: cookie } : {} });
 let passed = 0;
 const ok = async (label, run) => { await run(); passed++; console.log('  ✓ ' + label); };
 
-await ok('operator view of Santos (switch off) from a browser paired to Amira Cafe (switch on): old design', async () => {
-  assert.equal(await staffSkinOn(req('/kiwi-caisse?pair=1&op=1&merchant=santos-store', 'kiwi_till_store=amira-cafe'), env, 'device'), false);
+await ok('operator view of a store once set to the old design: 2027', async () => {
+  assert.equal(await staffSkinOn(req('/kiwi-caisse?pair=1&op=1&merchant=santos-store', 'kiwi_till_store=amira-cafe'), env, 'device'), true);
 });
-await ok('operator view of Amira Cafe from a browser paired to Santos: 2027 design', async () => {
-  assert.equal(await staffSkinOn(req('/kiwi-caisse?pair=1&op=1&merchant=amira-cafe', 'kiwi_till_store=santos-store'), env, 'device'), true);
+await ok('a paired till, with or without an address: 2027', async () => {
+  assert.equal(await staffSkinOn(req('/kiwi-caisse?merchant=amira-cafe', 'kiwi_till_store=santos-store'), env, 'device'), true);
+  assert.equal(await staffSkinOn(req('/kiwi-caisse'), env, 'device'), true);
 });
-await ok('a paired till without op=1 still follows its own store, whatever the address says', async () => {
-  assert.equal(await staffSkinOn(req('/kiwi-caisse?merchant=amira-cafe', 'kiwi_till_store=santos-store'), env, 'device'), false);
-  assert.equal(await staffSkinOn(req('/kiwi-caisse', 'kiwi_till_store=amira-cafe'), env, 'device'), true);
+await ok('the team app: 2027', async () => {
+  assert.equal(await staffSkinOn(req('/kiwi-serveur'), env, 'employee'), true);
 });
-await ok('a malformed merchant in the address is ignored', async () => {
-  assert.equal(await staffSkinOn(req('/kiwi-caisse?op=1&merchant=Amira%20Cafe!', 'kiwi_till_store=santos-store'), env, 'device'), false);
+await ok('a page outside the staff map is never marked', async () => {
+  assert.equal(await staffSkinOn(req('/dashboard'), env, undefined), false);
+});
+await ok('and the database is never asked', async () => {
+  assert.equal(reads, 0);
 });
 
 console.log(`staff-skin-operator: ${passed} passed`);

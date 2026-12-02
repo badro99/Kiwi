@@ -22,6 +22,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -150,17 +151,9 @@ try {
     check(errors.length === 0, 'no script error on the dashboard', errors.join(' | '));
   });
 
-  await S.run('classic till · in-house delivery asks the fee, with − and +', async (tr) => {
+  await S.run('till · in-house delivery asks the fee, with − and +', async (tr) => {
     const { page, errors } = await open(tr, '/kiwi-caisse.html?demo=restaurant');
-    await page.waitForSelector('.ci-float-chip', { visible: true, timeout: 30000 });
-    for (let i = 0; i < 20; i++) {
-      await page.click('.ci-float-chip').catch(() => {});
-      if (await page.waitForFunction(() => { const b = document.getElementById('clockin-btn'); return !!b && !b.disabled; }, { timeout: 1000 }).then(() => true, () => false)) break;
-    }
-    for (let i = 0; i < 20; i++) {
-      await page.click('#clockin-btn').catch(() => {});
-      if (await page.waitForFunction(() => { const b = document.getElementById('clockin-btn'); return !b || !b.offsetParent; }, { timeout: 1000 }).then(() => true, () => false)) break;
-    }
+    await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
     await page.waitForFunction(() => typeof renderCart === 'function' && Array.isArray(menuItems) && menuItems.length > 0 && !!window.KiwiDelivery, { timeout: 30000 });
     await deliveryOn(page);
     await page.waitForSelector('.mode-pill[data-mode="livraison"]', { visible: true, timeout: 10000 });

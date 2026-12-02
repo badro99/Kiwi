@@ -22,6 +22,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { openFloat, moreAct, encaisserSel } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -75,10 +76,7 @@ try {
     const openShift = async () => {
       await page.waitForFunction(() => window.KiwiPosDispatch, { timeout: 30000 });
       await page.evaluate((id) => window.KiwiPosDispatch.unlockById(id), T.id);
-      await page.waitForSelector('#bqci-chips .ci-float-chip[data-float="500"]', { visible: true, timeout: 15000 });
-      await page.click('#bqci-chips .ci-float-chip[data-float="500"]');
-      await page.waitForFunction(() => !document.getElementById('bqci-btn').disabled, { timeout: 5000 });
-      await page.click('#bqci-btn');
+      await openFloat(page, 500);   // the till counts its drawer on the 2027 kit
       await sleep(900);
     };
     const sellOne = async () => {
@@ -92,7 +90,7 @@ try {
         }
         m.rebuildCatalog();
       }, NAME, T.mod.source);
-      await click(page, T.nav);
+      await page.evaluate((q) => document.querySelector(q).click(), T.nav); await sleep(250);   // the 2027 rail presses this same shipped tab
       await page.waitForFunction((nm, p) => [...document.querySelectorAll('.' + p + '-card')].some((c) => c.innerText.includes(nm.replace('TEST KIWI ', ''))), { timeout: 10000 }, NAME, T.p);
       await page.evaluate((nm, p) => { const c = [...document.querySelectorAll('.' + p + '-card')].find((x) => x.innerText.includes(nm.replace('TEST KIWI ', ''))); c.setAttribute('data-t-card', '1'); }, NAME, T.p);
       await click(page, '[data-t-card]');
@@ -102,7 +100,7 @@ try {
       await sleep(400);
       if (await page.$eval(`#${T.p}-sheet-veil`, (v) => v.classList.contains('is-open'))) { await page.mouse.click(6, 6); await sleep(300); }
       await page.waitForFunction((p) => { const b = document.querySelector('#' + p + '-validate'); return b && !b.disabled; }, { timeout: 5000 }, T.p);
-      await click(page, `#${T.p}-validate`);
+      await click(page, await encaisserSel(page, T.id));   // the kit's Encaisser on the 2027 till
       await sleep(500);
       /* The same basket a few seconds after the first sale: the till's double-charge guard asks; a new customer, so charge again. */
       if (await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && /^Encaisser à nouveau$/.test(x.innerText.trim())); if (b) b.setAttribute('data-t-again', '1'); return !!b; })) await click(page, '[data-t-again]');
@@ -116,7 +114,7 @@ try {
     };
     const head = () => text(page, `#${T.p}-today`).then(nbsp);
     const openClose = async () => {
-      await click(page, `#${T.p}-close-day`);
+      await moreAct(page, `#${T.p}-close-day`); await sleep(300);   // Fin de service lives in the 2027 drawer
       await page.waitForSelector(`#${T.p}-cloture.is-open #bqclo-count`, { timeout: 15000 });
       return nbsp(await text(page, `#${T.p}-cloture`));
     };
@@ -133,6 +131,7 @@ try {
       return r && { closed: r.closed, closedCount: r.closedCount, txns: r.txns, gross: r.gross, net: r.net, revisions: (r.revisions || []).map((x) => x.txns + '@' + x.gross) }; }, shop.merchant);
 
     t.step('a paired boutique till, opened with 500, one piece sold 300 in cash');
+    await page.evaluateOnNewDocument(() => performance.setResourceTimingBufferSize(4000));   // the 2027 till loads past the default 250 entries
     await page.goto(base + '/kiwi-caisse.html?__blank', { waitUntil: 'domcontentloaded' });
     await page.evaluate((v) => { localStorage.clear(); localStorage.setItem('kiwiPaired', '1'); localStorage.setItem('kiwiLiveMerchant', v.merchant);
       localStorage.setItem('kiwiPairedVenue', JSON.stringify(v)); }, shop);

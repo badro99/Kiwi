@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { suite } from './browser-trace.mjs';
+import { encaisserSel } from './surface-matrix-credit-lib.mjs';
 const root = path.resolve(import.meta.dirname, '..');
 let puppeteer;
 try { puppeteer = createRequire(path.join(root, 'app/package.json'))('puppeteer-core'); }
@@ -70,7 +71,7 @@ try {
         await page.click('[data-mz-item]');
         await page.waitForSelector('#mz-sheet-veil.is-open #mz-sheet-add:not([disabled])');
         await page.click('#mz-sheet-add');
-        await page.click('#mz-validate');
+        await page.click(await encaisserSel(page, 'maison'));   // the kit's Encaisser on the 2027 till
         await page.waitForSelector('[data-mz-m="especes"]', { visible: true });
         await page.click('[data-mz-m="especes"]');
         await page.waitForSelector('#mz-cash-ok', { visible: true });

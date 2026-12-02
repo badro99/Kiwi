@@ -16,6 +16,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { encaisserSel } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -94,7 +95,7 @@ await S.run('sur la démo, une livraison s’encaisse au retour du livreur', asy
   const page = await till(t, IPAD);
   const before = await headMad(page);
   t.step('pay the seeded ticket by delivery');
-  await tap(page, '.bq-validate');
+  await tap(page, await encaisserSel(page));   // the kit's Encaisser on the 2027 till
   await sleep(700);
   await tap(page, '[data-bq-m="livraison"]');
   /* Depuis le 30 oct. 2026 (725bfb73), la livraison passe par la fiche

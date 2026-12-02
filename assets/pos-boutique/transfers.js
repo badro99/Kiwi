@@ -134,8 +134,12 @@ export function bqTransfers(root, d) {
     btn = document.createElement('button');
     btn.className = 'bq-lock'; btn.id = 'bq-transfers'; btn.type = 'button';
     btn.innerHTML = `<i data-icon="swap_horiz"></i><span>${esc(tr('Transferts'))}</span><b class="bq-tr-dot" hidden></b>`;
-    const lock = foot.querySelector('#bq-lock');
-    foot.insertBefore(btn, lock || null);
+    /* La caisse 2027 a repris les commandes du pied de rail dans son tiroir Plus
+       (#bq-more, kit-2027.js) : un bouton posé dans l'ancien pied après coup n'y
+       paraissait jamais. Le tiroir relit ses enfants à chaque ouverture. */
+    const host = root.querySelector('#bq-more') || foot;
+    const lock = host.querySelector(':scope > #bq-lock');
+    host.insertBefore(btn, lock || null);
     btn.addEventListener('click', open);
     if (typeof d.icons === 'function') d.icons();
   }
@@ -145,6 +149,7 @@ export function bqTransfers(root, d) {
     const dot = btn.querySelector('.bq-tr-dot');
     if (dot) dot.hidden = !n;
     btn.setAttribute('aria-label', tr('Transferts') + (n ? ' · ' + tr('À recevoir') + ' ' + n : ''));
+    try { btn.dispatchEvent(new CustomEvent('kiwi:bq-commands', { bubbles: true })); } catch (_) {}   // the 2027 drawer repaints its badge
   }
   function refresh() {
     return api('GET').then(({ status, j }) => {

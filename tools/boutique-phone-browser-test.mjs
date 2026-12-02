@@ -21,6 +21,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { encaisserSel } from './surface-matrix-credit-lib.mjs';
 import { pinTradingHour } from './demo-clock.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -89,7 +90,14 @@ async function tapText(page, scope, re) {
 async function goTo(page, label) {
   await tap(page, '.vx-burger');
   await sleep(700);
-  await tapText(page, '.bq-rail button, .bq-rail a', new RegExp('^' + label));
+  const nav = await page.evaluateHandle((src) => {   // the 2027 drawer lives in a shadow root
+    const rx = new RegExp(src); let hit = null;
+    const walk = (n) => n.querySelectorAll('*').forEach((e) => { if (hit) return; if (e.matches('button, a, [role=button]') && e.offsetWidth && rx.test((e.textContent || '').replace(/\s+/g, ' ').trim())) hit = e; if (e.shadowRoot) walk(e.shadowRoot); });
+    walk(document);
+    return hit;
+  }, '^' + label);
+  if (!nav.asElement()) throw new Error('nothing to tap matching /^' + label + '/');
+  await nav.asElement().tap();
   await sleep(1000);
 }
 const assert = (yes, msg) => { if (!yes) throw new Error(msg); console.log('  ✓ ' + msg); };
@@ -136,9 +144,9 @@ await S.run('Vendus compte les ventes que la caisse vient de faire', async (t) =
   await sleep(700);
   await tap(page, '.vx-peek');
   await sleep(800);
-  await tap(page, '.bq-validate');
+  await tap(page, await encaisserSel(page));   // the kit's Encaisser on the 2027 till
   await sleep(800);
-  await tapText(page, 'button', /^Espèces/);
+  await tap(page, '[data-bq-m="especes"]');
   await page.waitForSelector('#bq-cash-ok', { visible: true, timeout: 5000 });
   await sleep(500);
   await tap(page, '#bq-cash-ok');
@@ -165,7 +173,7 @@ await S.run('un code d’avoir refusé reste expliqué sous le champ', async (t)
   t.step('open checkout with the seeded ticket, choose Avoir');
   await tap(page, '.vx-peek');
   await sleep(800);
-  await tap(page, '.bq-validate');
+  await tap(page, await encaisserSel(page));   // the kit's Encaisser on the 2027 till
   await sleep(800);
   await tap(page, '[data-bq-m="avoir"]');
   await page.waitForSelector('#bq-av-code', { visible: true, timeout: 5000 });

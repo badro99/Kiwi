@@ -31,15 +31,12 @@
        près et le service worker sert la copie tiède. -->
   <link rel="stylesheet" href="assets/tokens.css?v=2053" />
   <!-- Design 2027, stage 3b (spec §10.28, §13.6, §21.1): the board on the kit's
-       lanes, behind the kitchen's flag only (localStorage kiwiSkin2027:kds = '1',
-       or ?skin=2027 for one load). Off, nothing below loads and the board keeps
-       its shipped cards. Written while the head is parsed, so these deferred
+       lanes, always (owner, 1 Dec 2026: no flag, no store switch). The shipped
+       cards stay underneath only as the fail-soft path. Written while the head is parsed, so these deferred
        scripts run before DOMContentLoaded, when boot() mounts the lanes. -->
   <script>
     (function () {
-      var on = false;
-      try { on = document.documentElement.getAttribute('data-store-skin') === '2027' || /[?&]skin=2027(?:&|$)/.test(location.search) || localStorage.getItem('kiwiSkin2027:kds') === '1'; } catch (_) { on = false; }
-      if (!on) return;
+      var on = true; /* design 2027 seul (owner, 1er déc. 2026) : plus de drapeau ni de marque à attendre, l'ancienne caisse n'existe plus */
       document.documentElement.setAttribute('data-skin-2027', 'kds');
       /* No flash of the shipped screens (owner, 2026-10-23): the page stays blank until the kit has drawn,
          two frames after DOMContentLoaded (every kit script is deferred, so it has run by then), at most 8 s. */
@@ -54,7 +51,7 @@
         '<link rel="stylesheet" href="assets/kit/kit.css?v=76">' +
         js("assets/kit/strings/kit.fr.js?v=2") +
         js("assets/kit/strings/kit.en.js?v=2") +
-        js("assets/kit/strings/kit.ar.js?v=2") +
+        js("assets/kit/strings/kit.ar.js?v=3") +
         js("assets/kit/strings/kds.fr.js?v=3") +
         js("assets/kit/strings/kds.en.js?v=3") +
         js("assets/kit/strings/kds.ar.js?v=3") +
@@ -774,7 +771,7 @@
         scroll-behavior: auto !important;
       }
     }
-    /* ── Design 2027 (kiwiSkin2027:kds) · the chrome around the kit's lanes ──
+    /* ── Design 2027 · the chrome around the kit's lanes ──
        The lanes are the kit's; the bar above them was still the shipped one:
        a serif wordmark, bordered 12 px lane heads in tracked capitals, and an
        empty station strip drawn even with no station. Here the chrome takes
@@ -2073,7 +2070,7 @@
       + list.map(function (s) { return btn(s.id, s.color, s.name); }).join('');
   }
 
-  /* ── kiwiSkin2027:kds · les couloirs du kit (assets/kit/kds-board.js) ─────
+  /* ── Design 2027 · les couloirs du kit (assets/kit/kds-board.js) ─────
      Le drapeau éteint, rien de ceci ne tourne : le kit n'est pas chargé et
      S.kit reste faux. Allumé, paint() donne aux trois couloirs les bons que
      card() aurait dessinés, dans la forme de <k-lane> ; chaque geste revient
@@ -2341,7 +2338,7 @@
   });
 
   /* Les quatre gestes du passe, nommés : le clic du bon livré et les couloirs
-     du kit (kiwiSkin2027:kds) passent par les mêmes. Chacun repeint, donc le
+     du kit (design 2027) passent par les mêmes. Chacun repeint, donc le
      bon suivant glisse sous le doigt : le second appui d'un double tap ne doit
      pas le prendre aussi (KiwiTapOnce, assets/kit/calm-repaint.js). */
   function tapOnce() { if (window.KiwiTapOnce) window.KiwiTapOnce.arm(); }

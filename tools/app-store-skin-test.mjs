@@ -1,4 +1,4 @@
-// L'app native et le design 2027 par commerce (owner, 2026-11-18).
+// L'app native et le design 2027 (owner, 2026-11-18 ; seule caisse depuis le 2026-12-01).
 // Sur le web, functions/_middleware.js pose <html data-store-skin="2027"> quand le
 // commerce a features.skin2027 ; l'app sert ses pages depuis le bundle, sans ce
 // middleware, et ne recevait donc jamais la marque. assets/api-base.js (premier
@@ -41,15 +41,15 @@ function boot({ native = true, path = '/kiwi-caisse.html', stored = null, uptime
   return { attrs, store, session, config, reloads: () => reloads, listeners };
 }
 
-ok('un appareil de l’app ouvre la caisse dans le design 2027, par défaut (owner 2026-11-26)', () => {
+ok('un appareil de l’app ouvre toujours la caisse, la cuisine et l’équipe en 2027 (owner, 1er déc. 2026)', () => {
   for (const path of ['/kiwi-caisse.html', '/kiwi-cuisine.html', '/kiwi-serveur.html', '/kiwi-caisse']) {
     assert.equal(boot({ path }).attrs['data-store-skin'], '2027', path);
-    assert.equal(boot({ stored: '1', path }).attrs['data-store-skin'], '2027', path + ' (ancien « 1 »)');
+    assert.equal(boot({ stored: '0', path }).attrs['data-store-skin'], '2027', path + ' : un ancien refus retenu ne ramène plus l’ancienne caisse');
   }
 });
 
-ok('un commerce coupé dans kiwi-admin (skin2027: false) garde l’ancien design', () => {
-  assert.equal(boot({ stored: '0' }).attrs['data-store-skin'], undefined);
+ok('l’ancien refus retenu par l’appareil est effacé au passage', () => {
+  assert.equal(boot({ stored: '0' }).store.has(KEY), false);
 });
 
 ok('le tableau de bord de l’app ne bouge pas', () => {
@@ -57,59 +57,20 @@ ok('le tableau de bord de l’app ne bouge pas', () => {
   assert.equal(boot({ path: '/index.html' }).attrs['data-store-skin'], undefined);
 });
 
-ok('sur le web, rien n’est lu ni écrit : le serveur reste seul juge', () => {
+ok('aucun réglage reçu ne recharge ni ne change le design', () => {
+  const h = boot();
+  h.config({ skin2027: false });
+  h.config({});
+  assert.equal(h.reloads(), 0);
+  assert.equal(h.store.has(KEY), false);
+  assert.equal(h.attrs['data-store-skin'], '2027');
+  assert.equal((h.listeners['kiwi-config'] || []).length, 0, 'nobody listens for a switch that no longer exists');
+});
+
+ok('sur le web, rien n’est lu ni écrit : le serveur pose la marque', () => {
   const h = boot({ native: false, stored: '0' });
   assert.equal(h.attrs['data-store-skin'], undefined);
-  h.config({ skin2027: true });
-  assert.equal(h.reloads(), 0);
   assert.equal(h.store.get(KEY), '0', 'storage untouched on the web');
-  assert.equal((h.listeners['kiwi-config'] || []).length, 0);
-});
-
-ok('l’interrupteur coupé arrive au démarrage : retenu, la page se recharge une fois dans l’ancien design', () => {
-  const h = boot();
-  assert.equal(h.attrs['data-store-skin'], '2027');
-  h.config({ skin2027: false });
-  assert.equal(h.store.get(KEY), '0');
-  assert.equal(h.reloads(), 1);
-  h.config({ skin2027: false });
-  assert.equal(h.reloads(), 1, 'the same answer again does not reload');
-});
-
-ok('un commerce sans réglage, ou rallumé, revient au design 2027', () => {
-  const h = boot({ stored: '0' });
-  h.config({});
-  assert.equal(h.store.has(KEY), false);
-  assert.equal(h.reloads(), 1);
-  const g = boot({ stored: '0' });
-  g.config({ skin2027: true });
-  assert.equal(g.store.has(KEY), false);
-  const f = boot();
-  f.config({ skin2027: true });
-  assert.equal(f.reloads(), 0, 'already 2027: no reload');
-  assert.equal(f.store.has(KEY), false);
-});
-
-ok('en plein service, le changement attend le prochain lancement au lieu de recharger sous le doigt', () => {
-  const h = boot({ uptime: 60000 });
-  h.config({ skin2027: false });
-  assert.equal(h.store.get(KEY), '0', 'remembered for next launch');
-  assert.equal(h.reloads(), 0);
-});
-
-ok('jamais deux rechargements dans la même session, même si la réponse change encore', () => {
-  const h = boot({ reloaded: true });
-  h.config({ skin2027: false });
-  assert.equal(h.store.get(KEY), '0');
-  assert.equal(h.reloads(), 0);
-});
-
-ok('une réponse sans features (hors ligne, serveur neutre) ne touche à rien', () => {
-  const h = boot({ stored: '0' });
-  for (const l of h.listeners['kiwi-config']) l({ detail: { loaded: true } });
-  for (const l of h.listeners['kiwi-config']) l({});
-  assert.equal(h.store.get(KEY), '0');
-  assert.equal(h.reloads(), 0);
 });
 
 console.log(`app-store-skin: ${n} checks ok`);

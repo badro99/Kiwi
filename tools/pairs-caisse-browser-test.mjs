@@ -25,6 +25,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { tillToken, TILL_COOKIE } from '../functions/auth/_lib.js';
 import * as menuApi from '../functions/api/menu.js';
 import * as pairsApi from '../functions/api/pairs.js';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -121,35 +122,36 @@ try {
   console.log('■ Opening a real till');
   await page.waitForFunction(() => window.__kiwiCaisseBootedAsDemo === false, { timeout: 20000 });
   check(true, 'the till boots as a real, paired till (not the demo)');
-  await page.waitForSelector('.ci-float-chip[data-float="300"]', { visible: true, timeout: 15000 });
-  await sleep(600); // l'écran d'ouverture arrive en fondu
-  await page.click('.ci-float-chip[data-float="300"]');
-  await page.waitForFunction(() => !document.getElementById('clockin-btn').disabled, { timeout: 5000 });
-  await page.click('#clockin-btn');
-  await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 20000 });
+  await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
   await sleep(800);
   if (await page.evaluate(() => mode !== 'vrap')) {
-    await page.click('.mode-pill[data-mode="vrap"]');
+    await page.click('k-rail >>> [data-id="takeaway"]');
     await page.waitForFunction(() => mode === 'vrap', { timeout: 5000 });
   }
   check(true, 'the service opens by the opening screen (float chosen by tap), take-away mode');
-  await page.waitForFunction(() => document.querySelector('.menu-item[data-menu-id="it_msemen"]'), { timeout: 15000 });
+  await page.waitForFunction(() => { const g = document.querySelector('k-menu-grid'); return g && g.shadowRoot && g.shadowRoot.querySelector('[data-item="it_msemen"]'); }, { timeout: 15000 });
   await page.waitForFunction(() => window.KiwiPairs && Object.keys(KiwiPairs._state().pairs || {}).length > 0, { timeout: 15000 });
   check(pairsAsked > 0, 'the till fetched its pairs from /api/pairs');
   await sleep(300);
 
+  /* The 2027 bill (k-bill) draws the suggestion as its own row, [data-pair]. */
   const pairRow = () => page.evaluate(() => {
-    const r = document.querySelector('#rp-items .rp-pair');
+    const R = document.querySelector('k-bill') && document.querySelector('k-bill').shadowRoot;
+    const r = R && R.querySelector('[data-pair]');
     if (!r || !r.offsetParent) return null;
-    const add = r.querySelector('.rp-pair-add').getBoundingClientRect();
-    const hit = document.elementFromPoint(add.x + add.width / 2, add.y + add.height / 2);
-    return { text: r.textContent.replace(/\s+/g, ' ').trim(), add: r.querySelector('[data-pair-add]').dataset.pairAdd, reachable: !!(hit && hit.closest('.rp-pair-add')) };
+    r.scrollIntoView({ block: 'nearest' });
+    const btn = r.querySelector('[data-w="pair-add"]');
+    const add = btn.getBoundingClientRect();
+    const hit = R.elementFromPoint(add.x + add.width / 2, add.y + add.height / 2);
+    return { text: r.textContent.replace(/\s+/g, ' ').trim(), add: ((document.querySelector('k-bill').bill || {}).pair || {}).id || null,
+      addLabel: btn.getAttribute('aria-label'), reachable: !!(hit && hit.closest('[data-w="pair-add"]')) };
   });
   const cartIds = () => page.evaluate(() => cart.map((l) => l.id));
   const tap = async (sel) => { await page.click(sel); await sleep(250); };
+  const tile = (id) => `k-menu-grid >>> [data-item="${id}"]`;
 
   console.log('\n■ A café calls for the thé, not the sold-out juice');
-  await tap('.menu-item[data-menu-id="it_cafe"]');
+  await tap(tile('it_cafe'));
   let row = await pairRow();
   check(row && row.add === 'it_the', `a suggestion appears under the order (« ${row && row.text} »)`);
   check(row && /Souvent avec Café noir · Thé à la menthe/.test(row.text) && /\+ 12/.test(row.text), 'it names both dishes and the price it would add');
@@ -157,24 +159,24 @@ try {
   check(row && /% des tickets avec Café noir · 28 derniers jours/.test(row.text), 'it says where it comes from');
   check(row && row.reachable, 'its « + » is on top and reachable (not under the list fade)');
 
-  await tap('#rp-items .rp-pair-x');
+  await tap('k-bill >>> [data-w="pair-x"]');
   check(await pairRow() === null, '« × » removes it');
   check(JSON.stringify(await cartIds()) === '["it_cafe"]', 'and adds nothing');
-  await tap('.menu-item[data-menu-id="it_cafe"]');
+  await tap(tile('it_cafe'));
   check(await pairRow() === null, 'a second café does not bring back what was dismissed in this order');
 
   console.log('\n■ A fresh order, a msemen, one tap');
-  while ((await cartIds()).length) { await tap('#rp-items .rp-item--cart [data-cart-action="dec"]'); }
+  while ((await cartIds()).length) { await tap('k-bill >>> [data-line] .qs [data-st-dir="-1"]'); }
   check((await cartIds()).length === 0, 'the order is emptied with « − »');
-  await tap('.menu-item[data-menu-id="it_msemen"]');
+  await tap(tile('it_msemen'));
   row = await pairRow();
   check(row && row.add === 'it_the' && /Souvent avec Msemen miel · Thé à la menthe/.test(row.text), 'a msemen calls for the thé again (the new order starts afresh)');
-  await tap('#rp-items .rp-pair-add');
+  await tap('k-bill >>> [data-w="pair-add"]');
   check(JSON.stringify(await cartIds()) === '["it_msemen","it_the"]', '« + » adds the thé to the order, through the normal path');
   row = await pairRow();
   check(row && row.add === 'it_cafe' && /Souvent avec Thé à la menthe · Café noir/.test(row.text),
     'the suggestion moves on from the last dish entered (thé → café, 6 of its 18 tickets), never back to the msemen');
-  check(/26/.test(await page.$eval('#rp-total', (n) => n.textContent)), 'the total follows (14 + 12 = 26 MAD)');
+  check(/26/.test(await page.$eval('k-bill >>> [data-k-total]', (n) => n.textContent)), 'the bill total follows (14 + 12 = 26 MAD)');
 
   console.log('\n■ The till switched to English');
   {
@@ -192,7 +194,7 @@ try {
     const cafe = await nameOf('it_cafe'), the = await nameOf('it_the');
     check(row && row.add === 'it_cafe' && row.text.startsWith(`Often with ${the} · ${cafe}`) && row.text.includes(`% of tickets with ${the} · last 28 days`),
       `the suggestion follows the till language, names as the menu shows them (« ${row && row.text} »)`);
-    check(await page.$eval('#rp-items .rp-pair-add', (b) => b.getAttribute('aria-label')) === `Add ${cafe}`, 'its buttons are named in English too');
+    check(row && row.addLabel === `Add ${cafe}`, 'its buttons are named in English too');
   }
 
   check(errors.length === 0, 'no page error' + (errors.length ? ': ' + errors.join(' | ') : ''));

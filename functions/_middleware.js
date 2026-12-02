@@ -205,28 +205,16 @@ async function accountActive(env, aid, sessionVersion = 0, sess = null) {
   }
 }
 
-/* The guest app in the 2027 skin, per store (design 2027 §21.1, stage 3c).
- * Since 2026-11-26 it is the default: only a store set to skin2027: false in
- * kiwi-admin keeps the old page. The page has to know before its first
- * paint, so the server marks <html data-store-skin="2027"> as it serves
- * OrderPro, and the page's head check does the rest (the kit's sheets, or the
- * basic page for a browser below the guest minimum). A HEAD request, or a
- * store switched off, gets the page untouched.
- * The conditional headers go: a copy cached before the switch must not come
- * back as a 304 without the mark. */
-const skin2027Of = (features) => { try { return (JSON.parse(features || '{}') || {}).skin2027 !== false; } catch (_) { return true; } };
+/* The guest app in the 2027 skin. Since 2026-12-01 it is the only design: the
+ * store switch (features.skin2027) is gone, so nothing is looked up. The page
+ * has to know before its first paint, so the server marks
+ * <html data-store-skin="2027"> as it serves OrderPro, and the page's head
+ * check does the rest (the kit's sheets, or the basic page for a browser below
+ * the guest minimum). A HEAD request gets the page untouched.
+ * The conditional headers go: a copy cached before 2027 must not come back as
+ * a 304 without the mark. */
 async function guestApp(request, env, next) {
-  const url = new URL(request.url);
-  const slug = (url.searchParams.get('s') || url.searchParams.get('store') || '').trim().slice(0, 64);
-  /* Owner, 2026-11-26: every client moved to 2027, so it is the default. A
-     store stays on the old design only when kiwi-admin says skin2027: false. */
-  let on = request.method === 'GET';
-  if (on && slug && slug !== 'demo' && env.DB) {
-    try {
-      const row = await env.DB.prepare('SELECT features FROM merchant_config WHERE merchant = ?').bind(slug).first();
-      on = skin2027Of(row && row.features);
-    } catch (_) { on = true; }
-  }
+  const on = request.method === 'GET';
   if (!on) return next(request);
   const ask = new Headers(request.headers);
   ask.delete('If-None-Match');
@@ -832,56 +820,23 @@ function secureResponse(response) {
   });
 }
 
-/* The staff apps in the 2027 skin, per store (owner, 2026-10-23), from the same
- * switch as the guest app above: features.skin2027 in kiwi-admin. Each app's
- * head already turns the kit on for ?skin=2027 or its local flag; the server
- * adds <html data-store-skin="2027"> when the store behind the request has the
- * switch on, so every device of that store gets it without anyone touching the
- * browser. Which store: the paired device's store (kiwi_till_store) for the
- * caisse and the kitchen screen, the signed-in employee's store for the team
- * app, otherwise any store of the signed-in owner's account (an unpaired till
- * opened by the owner). It is only a look: no access decision reads it.
- * Since 2026-11-26 (owner: every client moved to 2027) the 2027 design is the
- * default: only a store set to skin2027: false keeps the old one, and anything
- * unreadable (no cookie, an unknown store, a database error) gets 2027.
+/* The staff apps in the 2027 skin. The classic caisse, kitchen screen and team
+ * app are gone (owner, 2026-12-01: « classic till gets removed once and for
+ * all »): every staff page is marked <html data-store-skin="2027">, and no
+ * store setting, cookie or database answer can bring the old one back. The
+ * kit's own readiness checks stay in the pages as their fail-soft path when a
+ * script cannot load, not as a choice.
  *
- * The dashboard is deliberately NOT in this map (owner, 2026-10-27): the 2027
- * work is a till redesign, the dashboard keeps the screens it shipped with. Its
- * kit is still reachable for testing by ?skin=2027 or kiwiSkin2027:dashboard,
- * never from a store's switch, so no merchant is moved onto it by this flag. */
+ * The dashboard is deliberately NOT in this map (owner, 2026-10-27): it keeps
+ * the screens it shipped with, and its kit stays reachable for testing by
+ * ?skin=2027 or kiwiSkin2027:dashboard only. */
 const STAFF_SKIN_PAGES = new Map([
   ['/kiwi-caisse', 'device'], ['/kiwi-caisse.html', 'device'],
   ['/kiwi-cuisine', 'device'], ['/kiwi-cuisine.html', 'device'],
   ['/kiwi-serveur', 'employee'], ['/kiwi-serveur.html', 'employee'],
 ]);
-export async function staffSkinOn(request, env, kind) {
-  if (!kind) return false;
-  if (!env || !env.DB) return true;
-  const slugs = [];
-  let aid = '';
-  try {
-    if (kind === 'device') {
-      const url = new URL(request.url), shown = url.searchParams.get('op') === '1' ? (url.searchParams.get('merchant') || '').trim() : ''; // operator view: the store on screen, not this browser's paired one
-      const store = TILL_STORE.test(shown) ? shown : (readCookie(request, TILL_STORE_COOKIE) || ''); if (TILL_STORE.test(store)) slugs.push(store);
-    }
-    if (kind === 'employee' && env.AUTH_SECRET) {
-      const emp = await readEmployee(request, env);
-      if (emp && TILL_STORE.test(String(emp.merchant || ''))) slugs.push(String(emp.merchant));
-    }
-    if (!slugs.length && env.AUTH_SECRET) {
-      const token = readCookie(request, SESS_COOKIE);
-      const sess = token ? await readSession(token, env.AUTH_SECRET) : null;
-      if (sess && sess.aid) aid = String(sess.aid);
-    }
-    if (!slugs.length && !aid) return true;
-    const q = slugs.length
-      ? env.DB.prepare('SELECT features FROM merchant_config WHERE merchant = ?').bind(slugs[0])
-      : env.DB.prepare('SELECT features FROM merchant_config WHERE account_id = ? LIMIT 50').bind(aid);
-    const { results } = await q.all();
-    return !(results || []).length || results.some((r) => skin2027Of(r.features));
-  } catch (_) {
-    return true;
-  }
+export async function staffSkinOn(_request, _env, kind) {
+  return !!kind;
 }
 async function withStaffSkin(context, response) {
   const { request, env } = context;

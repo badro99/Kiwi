@@ -117,7 +117,8 @@ function bqKitRailPaint() {
   const open = !bqMore.hidden;
   /* La feuille en a besoin pour passer Plus au-dessus du carnet clients. */
   try { document.documentElement.toggleAttribute('data-bq-more', open); } catch (_) {}
-  items.push(open ? { id: 'more', icon: 'close', label: tr('Moins') } : { id: 'more', icon: 'more_horiz', label: tr('Plus') });
+  const waiting = bqMoreActs().some((el) => bqActDot(el));
+  items.push(open ? { id: 'more', icon: 'close', label: tr('Moins') } : { id: 'more', icon: 'more_horiz', label: tr('Plus'), badge: waiting ? 1 : 0 });
   bqRail.items = items;
   bqRail.footer = bqWho ? { cashier: bqWho } : {};
   /* Plus n'est jamais la valeur : <k-rail> refuse de ré-émettre sur
@@ -142,6 +143,8 @@ function bqMoreTarget(id) {
 /* Les commandes du tiroir : tout ce qui n'est ni une destination, ni le
    bandeau, ni le nav du kit, ni le pied — et rien de volontairement caché
    (#bq-net porte .kcl-hidden-net). */
+/* Une commande qui attend quelqu'un (un transfert reçu, transfers.js) garde sa pastille dans le tiroir. */
+const bqActDot = (el) => (el.querySelector('.bq-tr-dot:not([hidden])') ? 1 : 0);
 function bqMoreActs() {
   if (!bqMore) return [];
   return [...bqMore.children].filter((el) => (
@@ -208,9 +211,9 @@ function bqKitMorePaint() {
   /* Rangées triées en deux groupes, comme le Plus du restaurant
      : Service, puis Cet appareil. L'id reste
      l'index LIVRÉ, donc chaque rangée clique toujours son propre bouton. */
-  const acts = bqMoreActs().map((el, i) => ({ id: 'act:' + i, icon: bqIconFor(el), label: label(el), at: bqMoreRank(el), i }))
+  const acts = bqMoreActs().map((el, i) => ({ id: 'act:' + i, icon: bqIconFor(el), label: label(el), at: bqMoreRank(el), i, badge: bqActDot(el) }))
     .sort((a, b) => (a.at - b.at) || (a.i - b.i));
-  const strip = (r) => ({ id: r.id, icon: r.icon, label: r.label });
+  const strip = (r) => (r.badge ? { id: r.id, icon: r.icon, label: r.label, badge: r.badge } : { id: r.id, icon: r.icon, label: r.label });
   const shift = acts.filter((r) => r.at < 10).map(strip);
   const device = acts.filter((r) => r.at >= 10).map(strip);
   /* Sur le téléphone le rail (et sa pastille du caissier) est effacé : le
@@ -231,6 +234,7 @@ function bqKitRail(root, $, icons, on, who, staff) {
   if (!nav || !rail || nav.querySelector('#bq-more')) return false;
   const foot = root.querySelector('.bq-rail-foot');
   bqRoot = root; bqQ = $; bqWho = who || '';
+  root.addEventListener('kiwi:bq-commands', () => { bqKitRailPaint(); icons(); });   // a command changed after boot (transfers.js)
 
   const more = document.createElement('div');
   more.className = 'bq-more';

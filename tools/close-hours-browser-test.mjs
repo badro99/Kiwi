@@ -22,6 +22,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { openFloat, moreAct } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -79,10 +80,7 @@ try {
     const openShift = async () => {
       await page.waitForFunction(() => window.KiwiPosDispatch && window.KiwiHours, { timeout: 30000 });
       await page.evaluate((id) => window.KiwiPosDispatch.unlockById(id), T.id);
-      await page.waitForSelector('#bqci-chips .ci-float-chip[data-float="500"]', { visible: true, timeout: 15000 });
-      await page.click('#bqci-chips .ci-float-chip[data-float="500"]');
-      await page.waitForFunction(() => !document.getElementById('bqci-btn').disabled, { timeout: 5000 });
-      await page.click('#bqci-btn');
+      await openFloat(page, 500);   // the till counts its drawer on the 2027 kit
       await sleep(900);
     };
     /* Every day open from `a` to `b` minutes around now (the same window each day). */
@@ -95,7 +93,7 @@ try {
       return { open: st.open, to };
     }, a, b);
     const toClose = async () => {
-      await click(page, `#${T.p}-close-day`);
+      await moreAct(page, `#${T.p}-close-day`); await sleep(300);   // Fin de service lives in the 2027 drawer
       await page.waitForSelector(`#${T.p}-cloture.is-open #bqclo-count`, { timeout: 15000 });
       await page.$eval('#bqclo-count', (e) => { e.value = '500'; e.dispatchEvent(new Event('input', { bubbles: true })); });
       await page.click('#bqclo-close');

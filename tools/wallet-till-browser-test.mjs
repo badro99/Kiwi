@@ -14,6 +14,7 @@
  *     shows the QR the customer scans; Escape closes it. */
 import assert from 'node:assert/strict';
 import { harness, realPage } from './surface-matrix-lib.mjs';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 
 const h = await harness('wallet-till');
 const merchant = 'matrix-real';
@@ -50,6 +51,7 @@ try {
     t.defer(() => ctx.close()); t.watch(page);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    await page.evaluateOnNewDocument(() => { window.clientRow = () => { const b = document.querySelector('k-bill'); const r = b && b.shadowRoot && b.shadowRoot.querySelector('[data-client]'); return r ? r.textContent : ''; }; });
 
     t.step('boot the paired till and open a takeaway note');
     // coverage: surface=caisse-restaurant locale=fr viewport=tablet
@@ -59,16 +61,13 @@ try {
       return screen?.classList.contains('is-visible') && (!pin || getComputedStyle(pin).display === 'none') &&
         screen.getAnimations().every((a) => a.playState === 'finished');
     }, { timeout: 10000 });
-    await click(page, '.ci-float-chip[data-float="300"]');
-    await page.waitForFunction(() => !document.querySelector('#clockin-btn').disabled);
-    await click(page, '#clockin-btn');
-    await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 20000 });
+    await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
     await page.waitForFunction(() => !document.querySelector('.kiwi-greet.is-visible'));
     await page.waitForFunction(() => window.KiwiClients?.get('recovery') && window.KiwiWalletTill);
-    await click(page, '.mode-pill[data-mode="vrap"]');
-    await page.waitForFunction(() => ['#vrap-new-order', '.menu-item[data-menu-id="cafe"]'].some((s) => { const e = document.querySelector(s); return e && e.getBoundingClientRect().width > 0; }));
-    if (await shown(page, '#vrap-new-order')) await click(page, '#vrap-new-order');
-    await click(page, '.menu-item[data-menu-id="cafe"]');
+    if (await page.evaluate(() => mode !== 'vrap')) await click(page, 'k-rail >>> [data-id="takeaway"]');
+    await page.waitForFunction(() => mode === 'vrap');
+    await click(page, 'k-menu-grid >>> [data-item="cafe"]');
+    await page.waitForFunction(() => cart.length === 1);
     assert.equal(await page.evaluate(() => window.KiwiCaisseSaleClient.current()), null);
 
     t.step('a scanner burst puts the card holder on the note');
@@ -76,18 +75,20 @@ try {
     await page.keyboard.type('KIWI-C:recovery');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => window.KiwiCaisseSaleClient.current() === 'recovery');
-    assert.match(await page.$eval('#rp-client-label', (e) => e.textContent), /Nora Recovery/);
+    await page.waitForFunction(() => /Nora Recovery/.test(clientRow()));
+    assert.match(await page.evaluate(() => clientRow()), /Nora Recovery/);
 
     t.step('the same kind of card from a US-keyboard scanner');
     /* US-mode scanner on a French layout: the Minus key, Z for W, M for « : », Q for A. */
     await page.keyboard.type('KIZI'); await page.keyboard.press('Minus'); await page.keyboard.type('CMqccepted');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => window.KiwiCaisseSaleClient.current() === 'accepted');
-    assert.match(await page.$eval('#rp-client-label', (e) => e.textContent), /Sami Accepted/);
+    await page.waitForFunction(() => /Sami Accepted/.test(clientRow()));
+    assert.match(await page.evaluate(() => clientRow()), /Sami Accepted/);
 
     t.step('the wallet button beside the client shows the till QR for this client');
-    await page.waitForSelector('#rp-client .kw-wt-chip', { visible: true });
-    await click(page, '#rp-client .kw-wt-chip');
+    /* The 2027 bill's own card button beside the client row (k.bill.client-card). */
+    await click(page, 'k-bill >>> [data-client-act="card"]');
     await page.waitForSelector('.kw-wt-sheet .kw-wt-qr svg', { visible: true });
     assert.deepEqual(tokens, [{ merchant, clientId: 'accepted' }]);
     assert.match(await page.$eval('.kw-wt-sheet h2', (e) => e.textContent), /Sami Accepted/);

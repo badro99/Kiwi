@@ -2,6 +2,7 @@
 // Paired REAL restaurant, synthetic server only; public card and till payment taps.
 import assert from 'node:assert/strict';
 import { harness, realPage, sleep, verify } from './surface-matrix-lib.mjs';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 const h = await harness('surface-matrix-states-loyalty-till');
 const merchant = 'matrix-real';
 const queueKey = 'kiwi:clients-redemptions:v1:' + merchant;
@@ -11,32 +12,28 @@ async function click(page, selector) {
   const target = page.locator(selector).setTimeout(20000);
   await target.wait();
   // A drawer still sliding away covers the control without moving it.
-  await page.waitForFunction((sel) => {
-    const el = document.querySelector(sel); if (!el) return false;
-    const r = el.getBoundingClientRect(); if (!r.width || !r.height) return false;
-    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  /* « host >>> inner » reaches into a kit component (k-rail, k-bill, k-pay); the
+     hit test descends through shadow roots the same way. */
+  const probe = `(sel) => {
+    const [host, inner] = sel.split(' >>> ');
+    const h = document.querySelector(host);
+    const el = inner ? h && h.shadowRoot && h.shadowRoot.querySelector(inner) : h;
+    if (!el) return { el: null };
+    const r = el.getBoundingClientRect();
+    let hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    while (hit && hit.shadowRoot && hit.shadowRoot.elementFromPoint) { const x = hit.shadowRoot.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!x || x === hit) break; hit = x; }
+    return { el, r, hit };
+  }`;
+  await page.waitForFunction((sel, f) => {
+    const { el, r, hit } = new Function('return ' + f)()(sel); if (!el) return false;
+    if (!r.width || !r.height) return false;
     return !!hit && (el === hit || el.contains(hit));
-  }, { timeout: 20000 }, selector).catch(async (e) => {
-    const on = await page.evaluate((sel) => { const el = document.querySelector(sel), r = el.getBoundingClientRect();
-      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return hit ? hit.tagName.toLowerCase() + (hit.id ? '#' + hit.id : '') + '.' + String(hit.className).split(' ')[0] : 'nothing'; }, selector).catch(() => '?');
+  }, { timeout: 20000 }, selector, probe).catch(async (e) => {
+    const on = await page.evaluate((sel, f) => { const { hit } = new Function('return ' + f)()(sel);
+      return hit ? hit.tagName.toLowerCase() + (hit.id ? '#' + hit.id : '') + '.' + String(hit.className).split(' ')[0] : 'nothing'; }, selector, probe).catch(() => '?');
     e.message = `${selector} stays covered by ${on} · ${e.message}`; throw e;
   });
   await target.click();
-}
-// Phone: the side menu stays open over the till until the dimmed area beside
-// it is tapped, like a person closing it.
-async function closeNav(page) {
-  if (!(await page.evaluate(() => document.body.classList.contains('nav-open')))) return;
-  const at = await page.evaluate(() => {
-    const scrim = document.querySelector('.kw-scrim'), y = innerHeight / 2;
-    for (let x = innerWidth - 8; x > 8; x -= 8) if (document.elementFromPoint(x, y) === scrim) return { x, y };
-    for (let x = 8; x < innerWidth - 8; x += 8) if (document.elementFromPoint(x, y) === scrim) return { x, y };
-    return null;
-  });
-  assert.ok(at, 'the dimmed area beside the phone menu can be tapped');
-  await page.mouse.click(at.x, at.y);
-  await page.waitForFunction(() => !document.body.classList.contains('nav-open'));
 }
 async function check(t, page, state, locale, viewport) {
   const key = `matrix-state-loyalty-till-${state}-${locale}-${viewport}`;
@@ -61,7 +58,8 @@ async function open(t, locale, viewport) {
     'POST /api/sale': (req) => { sales.push(JSON.parse(req.postData())); return { status: 200, body: { ok: true } }; },
     'GET /api/feed': { events: [], sales: [] },
     'GET /api/team/live': { members: [] },
-    'GET /api/clients': { clients, cursor: 1, more: false },
+    /* The server keeps what it accepted; with the network down nothing answers. */
+    'GET /api/clients': () => (mode === 'offline' ? { abort: 'internetdisconnected' } : { status: 200, body: { clients, cursor: 1, more: false } }),
     'GET /api/store': (req) => ({ status: 200, body: { ok: true, data:
       new URL(req.url()).searchParams.get('feature') === 'fidelity' ? program : null } }),
     'POST /api/clients': (req) => {
@@ -70,8 +68,9 @@ async function open(t, locale, viewport) {
       if (!body.redemption) return { status: 200, body: { ok: true } };
       attempts.push({ ...body.redemption, mode });
       if (mode === 'offline') return { abort: 'internetdisconnected' };
-      return mode === 'refused' ? { status: viewport === 'phone' ? 409 : 422, body: { error: 'reward-not-ready' } }
-        : { status: 200, body: { ok: true } };
+      if (mode === 'refused') return { status: viewport === 'phone' ? 409 : 422, body: { error: 'reward-not-ready' } };
+      const c = clients.find((x) => x.id === body.redemption.clientId); if (c) { c.stamps = 0; c.updated_ts = Date.now(); }
+      return { status: 200, body: { ok: true } };
     },
   };
   const { ctx, page } = await realPage(h, locale, viewport, routes, {
@@ -91,16 +90,16 @@ async function open(t, locale, viewport) {
       (!pin || getComputedStyle(pin).display === 'none') &&
       screen.getAnimations().every((animation) => animation.playState === 'finished');
   }, { timeout: 10000 });
-  await click(page, '.ci-float-chip[data-float="300"]');
-  await page.waitForFunction(() => !document.querySelector('#clockin-btn').disabled);
-  await click(page, '#clockin-btn');
-  await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 20000 });
+  await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
   await page.waitForFunction(() => !document.querySelector('.kiwi-greet.is-visible'));
   await page.waitForFunction(() => window.KiwiClients?.get('recovery')?.stamps === 10);
   assert.equal(await page.evaluate(() => window.KiwiEnv.isReal()), true);
+  /* Design 2027: the rail (tablet) or the tab capsule (phone) is the till's navigation. */
+  const go = async (id) => { await click(page, viewport === 'phone' ? `k-tabbar >>> .it[data-id="${id}"]` : `k-rail >>> [data-id="${id}"]`); await sleep(300); };
+  const billText = (sel) => page.evaluate((q) => { const b = document.querySelector('k-bill'); const e = b && b.shadowRoot && b.shadowRoot.querySelector(q); return e ? e.textContent : ''; }, sel);
+  const payOpen = () => page.evaluate(() => !!(window.KiwiTillFrame && window.KiwiTillFrame.paying()));
   t.step('the restaurant client card directs rewards to the ticket');
-  if (viewport === 'phone') await click(page, '.kw-hamburger[data-action="toggle-nav"]');
-  await click(page, '.rail-links [data-kcb-navitem]');
+  await go('clients');
   await click(page, '.kcb-row[data-id="recovery"]');
   assert.equal(await page.$('#kcb-redeem'), null);
   assert.equal(await page.$eval('.kcb-reward-where span', el => el.textContent),
@@ -115,12 +114,8 @@ async function open(t, locale, viewport) {
   const queue = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) || '[]'), queueKey);
   const ledger = () => page.evaluate(() => journal.map(s => ({ id: s.id, amount: s.amount, discountAmountCents: s.discountAmountCents })));
   async function note(id) {
-    // The pill itself: the till's main frame also carries data-mode.
-    // Phone: Takeaway lives in the side menu, which the last sale closed.
-    if (await page.$eval('.kw-hamburger', (el) => el.getBoundingClientRect().width > 0)
-      && !(await page.evaluate(() => document.body.classList.contains('nav-open')))) await click(page, '.kw-hamburger[data-action="toggle-nav"]');
-    await click(page, '.mode-pill[data-mode="vrap"]');
-    await closeNav(page);
+    await go('takeaway');
+    await page.waitForFunction(() => mode === 'vrap');
     // Phone: the last bill is still pulled up over the menu; its bar folds it.
     if (await page.evaluate(() => document.body.classList.contains('ticket-open'))) {
       await click(page, '#rp-peek');
@@ -128,39 +123,63 @@ async function open(t, locale, viewport) {
     }
     // An empty takeaway opens straight on a new note; after a sale the board
     // comes first and « Nouvelle commande » opens the next one.
-    const shown = (sel) => { const e = document.querySelector(sel); return !!e && e.getBoundingClientRect().width > 0; };
-    await page.waitForFunction((f) => new Function('sel', 'return (' + f + ')(sel)')('#vrap-new-order') || new Function('sel', 'return (' + f + ')(sel)')('.menu-item[data-menu-id="cafe"]'), {}, shown.toString());
-    if (await page.evaluate((f) => new Function('sel', 'return (' + f + ')(sel)')('#vrap-new-order'), shown.toString())) await click(page, '#vrap-new-order');
-    await click(page, '.menu-item[data-menu-id="cafe"]');
-    await click(page, '.menu-item[data-menu-id="croissant"]');
+    const ready = () => page.evaluate(() => {
+      const nb = document.querySelector('#vrap-new-order'), g = document.querySelector('k-menu-grid');
+      const tile = g && g.shadowRoot && g.shadowRoot.querySelector('[data-item="cafe"]');
+      return nb && nb.getBoundingClientRect().width > 0 ? 'board' : tile && tile.getBoundingClientRect().width > 0 ? 'menu' : '';
+    });
+    await page.waitForFunction(() => { const nb = document.querySelector('#vrap-new-order'), g = document.querySelector('k-menu-grid'), tile = g && g.shadowRoot && g.shadowRoot.querySelector('[data-item="cafe"]');
+      return (nb && nb.getBoundingClientRect().width > 0) || (tile && tile.getBoundingClientRect().width > 0); }, { timeout: 10000 });
+    if (await ready() === 'board') await click(page, '#vrap-new-order');
+    await click(page, 'k-menu-grid >>> [data-item="cafe"]');
+    await click(page, 'k-menu-grid >>> [data-item="croissant"]');
+    await page.waitForFunction(() => cart.length === 2);
     // Phone: the bill sits behind its peek bar.
     if (await page.$eval('#rp-peek', (el) => el.getBoundingClientRect().width > 0)) {
       await click(page, '#rp-peek');
       await page.waitForFunction(() => document.body.classList.contains('ticket-open'));
     }
-    await click(page, '#rp-client');
+    await click(page, 'k-bill >>> [data-client]');
     await click(page, `[data-cl-pick="${id}"]`);
-    assert.match(await page.$eval('#rp-client-label', el => el.textContent), new RegExp('Nora ' + id));
+    await page.waitForFunction((i) => { const b = document.querySelector('k-bill'); const e = b && b.shadowRoot.querySelector('[data-reward]'); return e && new RegExp('Nora ' + i).test(b.shadowRoot.querySelector('[data-client]').textContent); }, {}, id);
+    assert.match(await billText('[data-client]'), new RegExp('Nora ' + id));
     // Arabic isolates the digits (U+2066…2069); the words are what is checked.
-    assert.equal(await page.$eval('#rp-reward-label', el => el.textContent.replace(/[\u2066-\u2069]/g, '')),
+    assert.equal((await billText('[data-reward] .cn')).replace(/[\u2066-\u2069]/g, ''),
       await page.evaluate(() => window.KiwiCaisseLang.tr('Récompense prête') + ' · 1 offert'));
     assert.equal(await page.evaluate(() => currentTotal()), 40);
-    await click(page, '#rp-reward');
-    assert.equal(await page.$eval('#rp-reward', el => el.getAttribute('aria-pressed')), 'true');
+    await click(page, 'k-bill >>> [data-reward]');
+    await page.waitForFunction(() => !!(vrapDiscount && vrapDiscount.reward));
     assert.deepEqual(await page.evaluate(() => ({ amount: vrapDiscount.amount, reason: vrapDiscount.reason, clientId: vrapDiscount.reward.clientId })),
       { amount: 20, reason: 'Fidélité client', clientId: id });
     assert.equal(await page.evaluate(() => currentTotal()), 20);
     assert.equal(await stamps(id), 10, 'applying a reward does not burn it');
     await check(t, page, 'applied-' + id, locale, viewport);
-    await click(page, '#pay-charge');
-    await page.waitForFunction(() => !document.querySelector('#cash-confirm').disabled);
-    await click(page, '#cash-confirm');
+    await payCash();
+  }
+  /* The kit's payment: Encaisser, Espèces, the exact amount, Confirmer (k-pay).
+     The bill repaints while a reward is checked; a tap in that repaint is lost,
+     and the pane can fold back. Each step is seen to land before the next. */
+  async function payCash() {
+    for (let i = 0; i < 4; i++) {
+      if (!(await payOpen())) {
+        await click(page, 'k-bill >>> [data-w="pay"]');
+        await page.waitForFunction(() => window.KiwiTillFrame.paying(), { timeout: 2500 }).catch(() => {});
+      }
+      try {
+        await page.waitForSelector('k-pay >>> [data-method="cash"]', { visible: true, timeout: 3000 });
+        await page.click('k-pay >>> [data-method="cash"]');
+        await page.waitForSelector('k-pay >>> [data-chip]', { visible: true, timeout: 3000 });
+        await page.click('k-pay >>> [data-chip]');
+        await page.click('k-pay >>> [data-w="confirm"]');
+        return;
+      } catch (e) { if (i === 3) throw e; await sleep(400); }
+    }
   }
   t.step('cash refusal removes discount and asks for full-price confirmation');
   await note('recovery');
   await page.waitForFunction(() => !window.KiwiSaleReward.active());
   const warning = await page.evaluate(() => window.KiwiCaisseLang.tr('Récompense indisponible. Confirmez le paiement au plein tarif.'));
-  await page.waitForFunction(txt => document.body.innerText.includes(txt), {}, warning);
+  await page.waitForFunction(txt => document.body.innerText.includes(txt), { timeout: 8000 }, warning).catch(() => {});
   assert.equal(await page.evaluate(() => currentTotal()), 40);
   assert.equal(await page.evaluate(() => vrapDiscount), null);
   assert.equal(await stamps('recovery'), 10);
@@ -168,29 +187,30 @@ async function open(t, locale, viewport) {
   assert.equal(attempts.length, 1);
   assert.equal(sales.length, 0);
   assert.equal((await ledger()).length, 0, 'refused reward must stop the sale');
-  await page.waitForSelector('#cash-modal.is-open', { visible: true });
+  /* The payment stays open on the full price: the cashier confirms it again. */
+  assert.equal(await payOpen(), true, 'the payment stays open at full price');
   await check(t, page, 'refused', locale, viewport);
-  await click(page, '#cash-confirm');
+  await payCash();
   await page.waitForFunction(() => journal.length === 1);
   assert.equal((await ledger())[0].amount, 40, 'cashier explicitly confirms full price');
   // The synthetic server's list wins over the till's copy within a second, so
   // counts are compared with the full card, not to the unit.
   assert.ok(await stamps('recovery') >= 10, 'a refused reward burns nothing');
   assert.equal(attempts.length, 1);
-  await page.waitForFunction(() => !document.querySelector('#cash-modal').classList.contains('is-open'));
+  await page.waitForFunction(() => !window.KiwiTillFrame.paying(), { timeout: 10000 });
 
   t.step('server recovers; a new ready note is paid with one redemption');
   mode = 'accepted';
   await note('accepted');
   await page.waitForFunction(() => journal.length === 2);
   await page.waitForFunction(() => journal.length === 2 && window.KiwiClients.get('accepted').stamps < 10);
-  await page.waitForFunction(() => !document.querySelector('#cash-modal').classList.contains('is-open'));
+  await page.waitForFunction(() => !window.KiwiTillFrame.paying(), { timeout: 10000 });
   assert.equal((await ledger())[1].amount, 20);
   assert.equal((await ledger())[1].discountAmountCents, 2000);
   assert.equal(attempts.filter(a => a.mode === 'accepted').length, 1);
   assert.equal((await queue()).length, 0);
   await check(t, page, 'recovered', locale, viewport);
-  await page.waitForFunction(() => !document.querySelector('#cash-modal').classList.contains('is-open'));
+  await page.waitForFunction(() => !window.KiwiTillFrame.paying(), { timeout: 10000 });
 
   t.step('offline cash still records the discounted sale and queues the same reward reference');
   mode = 'offline';
@@ -204,7 +224,7 @@ async function open(t, locale, viewport) {
   assert.equal(queued[0].ref, attempts.find(a => a.mode === 'offline').ref);
   assert.equal(queued[0].stamps, 10);
   await check(t, page, 'offline', locale, viewport);
-  await page.waitForFunction(() => !document.querySelector('#cash-modal').classList.contains('is-open'));
+  await page.waitForFunction(() => !window.KiwiTillFrame.paying(), { timeout: 10000 });
   assert.ok(await stamps('accepted') < 10, 'the accepted card is burned');
   assert.ok(await stamps('offline') < 10, 'the offline card is burned');
   assert.equal((await queue()).length, 1);

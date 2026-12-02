@@ -33,6 +33,7 @@ import * as queueApi from '../functions/api/order/queue.js';
 import * as eventsApi from '../functions/api/service/events.js';
 import * as saleApi from '../functions/api/sale.js';
 import * as storeApi from '../functions/api/store.js';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -143,37 +144,44 @@ async function openTill(t, context) {
   // coverage: surface=caisse-restaurant locale=fr viewport=desktop
   await page.goto(base + '/kiwi-caisse.html', { waitUntil: 'load' });
   await page.waitForFunction(() => window.__kiwiCaisseBootedAsDemo === false, { timeout: 30000 });
-  await page.waitForFunction(() => document.body.classList.contains('is-unlocked')
-    || !!document.querySelector('.ci-float-chip[data-float="300"]')?.offsetParent, { timeout: 20000 });
-  if (!await page.evaluate(() => document.body.classList.contains('is-unlocked'))) {
-    await sleep(600);
-    await page.click('.ci-float-chip[data-float="300"]');
-    await page.waitForFunction(() => !document.getElementById('clockin-btn').disabled, { timeout: 8000 });
-    await page.click('#clockin-btn');
-    await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 30000 });
-  }
+  await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
   await page.waitForFunction((id) => typeof tables !== 'undefined' && !!tables[id], { timeout: 20000 }, T);
   await sleep(600);
   if (await page.evaluate(() => mode !== 'salle')) {
-    await page.click('.mode-pill[data-mode="salle"]');
+    await page.click('k-rail >>> [data-id="floor"]');   // the 2027 rail
     await page.waitForFunction(() => mode === 'salle', { timeout: 8000 });
   }
   return page;
 }
 
-/* Ouvre le split de la table et laisse trois parts égales, au vrai clic. */
+/* Design 2027: the bill's Diviser opens <k-split> (resumed when a split is under way). */
 async function openSplitFlow(page) {
   await page.evaluate((id) => openTable(id), T);
-  await page.waitForSelector('#pay-split', { visible: true, timeout: 10000 });
-  await page.click('#pay-split');
-  await page.waitForSelector('#split-modal.is-open', { timeout: 10000 });
+  await page.waitForSelector('k-bill >>> [data-w="split"]', { visible: true, timeout: 10000 });
+  await page.click('k-bill >>> [data-w="split"]');
+  await page.waitForFunction(() => { const k = document.querySelector('k-split'); return k && !k.hidden && k.getClientRects().length; }, { timeout: 10000 });
 }
+/* Three equal shares on the stepper, by real taps. */
+async function setShares(page, n) {
+  for (let i = 0; i < 20; i++) {
+    const cur = await page.evaluate(() => document.querySelector('k-split').plan().n);
+    if (cur === n) return;
+    await page.click(`k-split >>> [data-st="n"] [data-st-dir="${cur < n ? 1 : -1}"]`);
+    await sleep(150);
+  }
+}
+/* Pick a share, charge it in cash: Espèces, the exact amount, Confirmer. */
 const payPart = async (page, idx) => {
-  await page.waitForSelector(`[data-pay-part="${idx}"][data-pay-method="cash"]`, { visible: true, timeout: 10000 });
-  await page.click(`[data-pay-part="${idx}"][data-pay-method="cash"]`);
-  await page.waitForFunction(() => !document.getElementById('cash-confirm').disabled, { timeout: 10000 });
-  await page.click('#cash-confirm');
+  await page.waitForSelector(`k-split >>> [data-share="${idx}"]`, { visible: true, timeout: 10000 });
+  await page.click(`k-split >>> [data-share="${idx}"]`);
+  await page.click('k-split >>> [data-w="pay"]');
+  await page.waitForSelector('k-pay >>> [data-method="cash"]', { visible: true, timeout: 10000 });
+  await page.click('k-pay >>> [data-method="cash"]');
+  await page.waitForSelector('k-pay >>> [data-chip]', { visible: true, timeout: 10000 });
+  await page.click('k-pay >>> [data-chip]');
+  await page.click('k-pay >>> [data-w="confirm"]');
 };
+const splitParts = (page) => page.evaluate(() => { const k = document.querySelector('k-split'); return (k.locked() ? k.parts.map((p) => ({ paid: !!p.paid, cents: Math.round(p.amount * 100) })) : k.shares().map((c) => ({ paid: false, cents: c }))); });
 
 try {
   await S.run('split en trois parts : la somme des ventes est l\'addition au centime, chaque part une fois', async (t) => {
@@ -187,11 +195,11 @@ try {
     await page.click('#nt-confirm');
     await page.waitForFunction(() => mode === 'order', { timeout: 10000 });
     for (const id of ['it_msemen', 'it_the', 'it_cafe']) {
-      await page.waitForSelector(`.menu-item[data-menu-id="${id}"]`, { visible: true, timeout: 10000 });
-      await page.click(`.menu-item[data-menu-id="${id}"]`);
+      await page.waitForSelector(`k-menu-grid >>> [data-item="${id}"]`, { visible: true, timeout: 10000 });
+      await page.click(`k-menu-grid >>> [data-item="${id}"]`);
       await sleep(150);
     }
-    await page.click('#validate-order');
+    await page.click('k-bill >>> [data-w="send"]');   // the 2027 bill's Envoyer
     await page.waitForFunction(() => mode === 'salle', { timeout: 10000 });
     await until(() => truth.tickets().length >= 1 && truth.billCents() === 3800, 'le serveur tient 38,00');
     check(truth.billCents() === 3800, `le serveur tient l'addition : ${mad(truth.billCents())}`);
@@ -200,10 +208,8 @@ try {
 
     t.step('diviser en trois parts égales');
     await openSplitFlow(page);
-    await page.click('#split-parts-chips [data-parts="3"]');
-    await page.click('#split-launch');
-    await page.waitForSelector('#split-flow:not([hidden])', { timeout: 10000 });
-    const parts = await page.evaluate(() => splitState.flow.parts.map((p) => Math.round(p.amount * 100)));
+    await setShares(page, 3);
+    const parts = (await splitParts(page)).map((p) => p.cents);
     check(parts.length === 3 && parts.reduce((a, b) => a + b, 0) === 3800, `la caisse propose trois parts qui font 38,00 : ${parts.map(mad).join(' + ')}`);
 
     t.step('régler la première part, recharger la caisse');
@@ -214,11 +220,8 @@ try {
     page = await openTill(t, context);
 
     t.step('reprendre le split et régler les deux autres parts');
-    await page.evaluate((id) => openTable(id), T);
-    await page.waitForSelector('[data-action="resume-split"]', { visible: true, timeout: 15000 });
-    await page.click('[data-action="resume-split"]');
-    await page.waitForSelector('#split-flow:not([hidden])', { timeout: 10000 });
-    const resumed = await page.evaluate(() => splitState.flow.parts.map((p) => ({ paid: !!p.paid, cents: Math.round(p.amount * 100) })));
+    await openSplitFlow(page);
+    const resumed = await splitParts(page);
     check(resumed.length === 3 && resumed[0].paid && !resumed[1].paid && !resumed[2].paid, 'la part déjà réglée reste réglée après le rechargement');
     check(truth.sales().length === 1, 'la reprise ne réécrit pas la part déjà encaissée');
     await payPart(page, 1);

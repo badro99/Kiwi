@@ -41,6 +41,7 @@ import * as queueApi from '../functions/api/order/queue.js';
 import * as eventsApi from '../functions/api/service/events.js';
 import * as saleApi from '../functions/api/sale.js';
 import * as storeApi from '../functions/api/store.js';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -188,19 +189,11 @@ async function openTill(t) {
   // coverage: surface=caisse-restaurant locale=fr viewport=desktop
   await page.goto(base + '/kiwi-caisse.html', { waitUntil: 'load' });
   await page.waitForFunction(() => window.__kiwiCaisseBootedAsDemo === false, { timeout: 30000 });
-  await page.waitForFunction(() => document.body.classList.contains('is-unlocked')
-    || !!document.querySelector('.ci-float-chip[data-float="300"]')?.offsetParent, { timeout: 20000 });
-  if (!await page.evaluate(() => document.body.classList.contains('is-unlocked'))) {
-    await sleep(600);   // l'écran d'ouverture arrive en fondu
-    await page.click('.ci-float-chip[data-float="300"]');
-    await page.waitForFunction(() => !document.getElementById('clockin-btn').disabled, { timeout: 8000 });
-    await page.click('#clockin-btn');
-    await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 30000 });
-  }
+  await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
   await page.waitForFunction((id) => typeof tables !== 'undefined' && !!tables[id], { timeout: 20000 }, T);
   await sleep(600);
   if (await page.evaluate(() => mode !== 'salle')) {   // la caisse s'ouvre sur « À emporter » : la salle d'un geste
-    await page.click('.mode-pill[data-mode="salle"]');
+    await page.click('k-rail >>> [data-id="floor"]');   // the floor, by the 2027 rail
     await page.waitForFunction(() => mode === 'salle', { timeout: 8000 });
   }
   return page;
@@ -229,7 +222,9 @@ async function waiterSeats(page, covers = 4) {
   await sleep(400);   // la feuille monte
   await page.click('#nt-confirm');
   await page.waitForFunction(() => { const b = document.querySelector('[data-action="take-order"]'); return b && b.offsetParent; }, { timeout: 15000 }).catch(() => {});
-  if (await page.evaluate(() => !!document.querySelector('[data-action="take-order"]')?.offsetParent)) await page.click('[data-action="take-order"]');
+  for (let attempt = 0; attempt < 5 && await page.evaluate(() => !!document.querySelector('[data-action="take-order"]')?.offsetParent); attempt++) {   // the poll can repaint it under the finger
+    try { await page.click('[data-action="take-order"]'); break; } catch (e) { if (!/detached|not clickable|not visible/i.test(e.message)) throw e; await sleep(400); }
+  }
   await page.waitForSelector('.menu-item[data-menu-id="it_msemen"]', { visible: true, timeout: 15000 });
 }
 /* La carte se redessine à chaque tour de synchro : un doigt qui arrive pendant le repeint retombe sur le plat suivant. */
@@ -254,13 +249,13 @@ const waiterSends = async (page) => {
 /* La caisse ajoute au vrai clic : « Ajouter des articles », un plat, « Envoyer en cuisine ». */
 async function tillAdds(page, itemId) {
   await page.evaluate((id) => openTable(id), T);
-  await page.waitForSelector('#rp-add-items', { visible: true, timeout: 10000 });
-  await page.click('#rp-add-items');
+  await page.waitForSelector('k-bill >>> [data-w="add-items"]', { visible: true, timeout: 10000 });   // the 2027 bill
+  await page.click('k-bill >>> [data-w="add-items"]');
   await page.waitForFunction(() => mode === 'order', { timeout: 10000 });
-  await page.waitForSelector(`.menu-item[data-menu-id="${itemId}"]`, { visible: true, timeout: 10000 });
-  await page.click(`.menu-item[data-menu-id="${itemId}"]`);
+  await page.waitForSelector(`k-menu-grid >>> [data-item="${itemId}"]`, { visible: true, timeout: 10000 });
+  await page.click(`k-menu-grid >>> [data-item="${itemId}"]`);
   await sleep(200);
-  await page.click('#validate-order');
+  await page.click('k-bill >>> [data-w="send"]');
   await page.waitForFunction(() => mode === 'salle', { timeout: 10000 });
 }
 const tillTotalCents = (page) => page.evaluate((id) => { openTable(id); return Math.round(currentTotal() * 100); }, T);
@@ -306,12 +301,20 @@ try {
     await waiterSees(waiter, (a) => Math.round(getTableTotal('4') * 100) === a, 5200, "l'addition à 52,00");
     check(true, 'caisse et téléphone affichent la même addition : 52,00');
 
+    /* The phone's picture of the table, kept as it is now: the 2027 payment takes longer
+       than the classic one did, and the phone's next poll used to land before its stale
+       try, so it never asked the server at all (2 Dec 2026). */
+    await waiter.evaluate((id) => { window.__heldView = { t: JSON.parse(JSON.stringify(tables[id])), o: JSON.parse(JSON.stringify(tableOrders[id] || [])), s: serviceTableSessions.get(id) }; }, '4');
     t.step('la caisse encaisse en espèces');
     await till.evaluate((id) => openTable(id), T);
-    await till.waitForSelector('#pay-charge', { visible: true, timeout: 10000 });
-    await till.click('#pay-charge');
-    await till.waitForFunction(() => !document.getElementById('cash-confirm').disabled, { timeout: 10000 });
-    await till.click('#cash-confirm');
+    /* Design 2027: the bill's Encaisser, then Espèces, the exact amount, Confirmer (k-pay). */
+    await till.waitForSelector('k-bill >>> [data-w="pay"]', { visible: true, timeout: 10000 });
+    await till.click('k-bill >>> [data-w="pay"]');
+    await till.waitForSelector('k-pay >>> [data-method="cash"]', { visible: true, timeout: 10000 });
+    await till.click('k-pay >>> [data-method="cash"]');
+    await till.waitForSelector('k-pay >>> [data-chip]', { visible: true, timeout: 10000 });
+    await till.click('k-pay >>> [data-chip]');
+    await till.click('k-pay >>> [data-w="confirm"]');
     await until(() => server_.sales().length === 1, "la vente arrive au serveur");
     const sale = server_.sales()[0];
     check(sale.amount_cents === 5200 && sale.method === 'cash', `une vente de 52,00 au centime (${mad(sale.amount_cents)})`);
@@ -323,12 +326,12 @@ try {
     t.step('le téléphone, qui n’avait pas relu, tente d’encaisser la même table');
     /* Le téléphone reste sur son ancienne image (il a tenu l'addition à 52,00 sans savoir que la caisse l'a soldée) : on le tente avant son prochain tour. */
     const salesBeforeStale = server_.sales().length;
-    const stale = await waiter.evaluate(() => markTablePaid('4', 'cash'));
+    const stale = await waiter.evaluate((id) => { const v = window.__heldView; tables[id] = v.t; tableOrders[id] = v.o; if (v.s) serviceTableSessions.set(id, v.s); return markTablePaid(id, 'cash'); }, '4');
     await sleep(500);
     const extra = server_.sales().length - salesBeforeStale;
     /* Ancien défaut connu : /api/sale laissait le téléphone solder une visite que la caisse venait de clore, tickets payés, avec son propre identifiant de vente : l'addition comptée deux fois. Le serveur refuse maintenant (409 visit-already-settled, functions/api/_visit-cover.js) et le téléphone le dit. */
     check(extra === 0 && stale !== true, `le téléphone ne peut pas encaisser une seconde fois la table déjà payée (${server_.sales().map((x) => mad(x.amount_cents)).join(' + ')})`);
-    check(calls.some((c) => c.who === 'serveur' && c.path === '/api/sale' && c.status === 409 && /visit-already-settled/.test(c.body || '')), 'le serveur le refuse : visite déjà réglée (409)');
+    check(calls.some((c) => c.who === 'serveur' && c.path === '/api/sale' && c.status === 409 && /visit-already-settled/.test(c.body || '')), `le serveur le refuse : visite déjà réglée (409) [phone said ${JSON.stringify(stale)}; its /api/sale calls: ${JSON.stringify(calls.filter((c) => c.who === 'serveur' && c.path === '/api/sale').map((c) => c.status))}]`);
     check(await waiter.evaluate(() => [...document.querySelectorAll('#toast-stack .toast')].some((x) => /déjà réglée, rien à encaisser/.test(x.textContent))), 'le téléphone dit « déjà réglée », pas « réessayez »');
     check(server_.sales()[0].amount_cents === 5200, 'la vente de la caisse reste de 52,00 au centime');
     check(server_.openSessions().length === 0 && server_.tickets().every((o) => !!o.paid_ts), 'et la table reste soldée, aucun ticket ne redevient dû');

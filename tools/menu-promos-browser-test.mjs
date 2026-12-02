@@ -22,6 +22,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -73,27 +74,13 @@ try {
     tr.step('count the drawer, then open the till');
     /* No float is pre-selected: "Open till" stays off until the cashier
        says what is in the drawer, so choose one first. */
-    await page.waitForSelector('.ci-float-chip', { visible: true });
-    /* The chips also paint before their handler is bound (the opening screen
-       fades in): tap until « Ouvrir la caisse » unlocks, as a cashier would. */
-    for (let i = 0; i < 20; i++) {
-      await page.click('.ci-float-chip').catch(() => {});
-      const armed = await page.waitForFunction(() => { const b = document.getElementById('clockin-btn'); return !!b && !b.disabled; }, { timeout: 1000 }).then(() => true, () => false);
-      if (armed) break;
-    }
-    /* The button paints before its deferred script binds it: tap until the
-       opening screen actually goes, like a cashier would. */
-    for (let i = 0; i < 20; i++) {
-      await page.click('#clockin-btn').catch(() => {});
-      const gone = await page.waitForFunction(() => { const b = document.getElementById('clockin-btn'); return !b || !b.offsetParent; }, { timeout: 1000 }).then(() => true, () => false);
-      if (gone) break;
-    }
+    await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
     await page.waitForSelector('.cat-pill[data-cat="desserts"]', { visible: true, timeout: 20000 });
     tr.step('desserts, then two taps on the crème brûlée');
     await page.click('.cat-pill[data-cat="desserts"]');
-    await page.waitForSelector('.menu-item[data-menu-id="m-031"]', { visible: true });
-    await page.click('.menu-item[data-menu-id="m-031"]');
-    await page.click('.menu-item[data-menu-id="m-031"]');
+    await page.waitForSelector('k-menu-grid >>> [data-item="m-031"]', { visible: true });
+    await page.click('k-menu-grid >>> [data-item="m-031"]');
+    await page.click('k-menu-grid >>> [data-item="m-031"]');
     await page.waitForFunction(() => document.querySelectorAll('.rp-item--cart').length === 1
       && document.querySelector('.rp-item--cart .qty-num')?.textContent.trim() === '2');
     check(true, 'two taps stack on one line, quantity 2');
@@ -105,7 +92,7 @@ try {
 
     tr.step('the promotion stops, then a third tap');
     await page.evaluate(() => { carteState.promos = []; });
-    await page.click('.menu-item[data-menu-id="m-031"]');
+    await page.click('k-menu-grid >>> [data-item="m-031"]');
     await page.waitForFunction(() => document.querySelectorAll('.rp-item--cart').length === 2);
     const rows = await page.$$eval('.rp-item--cart', (els) => els.map((e) => ({
       qty: e.querySelector('.qty-num')?.textContent.trim(),
@@ -118,8 +105,8 @@ try {
 
     tr.step('a drink, outside the promotion');
     await page.click('.cat-pill[data-cat="boissons"]');
-    await page.waitForSelector('.menu-item[data-menu-id="m-024"]', { visible: true });
-    await page.click('.menu-item[data-menu-id="m-024"]');
+    await page.waitForSelector('k-menu-grid >>> [data-item="m-024"]', { visible: true });
+    await page.click('k-menu-grid >>> [data-item="m-024"]');
     await page.waitForFunction(() => document.querySelectorAll('.rp-item--cart').length === 3);
     check(await page.$$eval('.rp-item--cart .rp-item-promo', (els) => els.length) === 1, 'a drink carries no promotion');
     check(errors.length === 0, 'no script error on the till' + (errors.length ? ': ' + errors.join(' | ') : ''));

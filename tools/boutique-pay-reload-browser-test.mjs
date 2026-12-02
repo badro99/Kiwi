@@ -24,6 +24,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { tkAct } from './surface-matrix-credit-lib.mjs';
 import { pinTradingHour } from './demo-clock.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -93,7 +94,7 @@ async function addArticle(page, nth = 0) {
   await page.waitForFunction(() => { const b = document.querySelector('#bq-validate'); return b && !b.disabled; }, { timeout: 5000 });
 }
 async function encaisser(page) {
-  await click(page, '#bq-validate');
+  await tkAct(page, 'pay', '#bq-validate:not([disabled])');   // the kit's Encaisser on the 2027 till
   await sleep(400);
   return payOpen(page);
 }
@@ -146,7 +147,7 @@ await S.run('une page rechargée juste après le paiement garde la trace et prot
   await reload(page);
   assert((await page.evaluate((k) => localStorage.getItem(k), CHARGE)) === record, 'the charge record survives the reload unchanged');
   await addArticle(page);
-  await click(page, '#bq-validate');
+  await tkAct(page, 'pay', '#bq-validate:not([disabled])');   // the kit's Encaisser on the 2027 till
   await sleep(500);
   assert(await page.evaluate(() => /Même panier encaissé/.test(document.body.innerText)), 'the same basket asks for confirmation instead of charging a second time');
 });

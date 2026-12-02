@@ -28,6 +28,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { tillToken, TILL_COOKIE } from '../functions/auth/_lib.js';
 import * as menuApi from '../functions/api/menu.js';
 import { suite } from './browser-trace.mjs';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -132,20 +133,13 @@ const committedAt = (from) => {
 
 async function openA(page) {
   await page.waitForFunction(() => window.__kiwiCaisseBootedAsDemo === false, { timeout: 20000 });
-  await page.waitForSelector('.ci-float-chip[data-float="300"]', { visible: true, timeout: 15000 });
-  await sleep(600);
-  for (let i = 0; i < 6; i++) {
-    await page.click('.ci-float-chip[data-float="300"]').catch(() => {});
-    if (await page.evaluate(() => !document.getElementById('clockin-btn').disabled)) break;
-    await sleep(300);
-  }
-  await page.click('#clockin-btn');
-  await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 20000 });
+  await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
   await sleep(800);
 }
 async function typeCode(page, code) {
-  await page.waitForSelector('#cp-screen [data-cp="1"]', { visible: true, timeout: 5000 });
-  for (const d of code) { await page.click(`#cp-screen [data-cp="${d}"]`); await sleep(60); }
+  /* The pairing pad is the kit's <k-pin-pad> on every till (Design 2027). */
+  await page.waitForSelector('#cp-screen k-pin-pad >>> [data-key="1"]', { visible: true, timeout: 5000 });
+  for (const d of code) { await page.click(`#cp-screen k-pin-pad >>> [data-key="${d}"]`); await sleep(60); }
 }
 const lockState = (page) => page.evaluate(() => {
   const el = document.getElementById('tt-lock');
@@ -295,7 +289,7 @@ await S.run('re-pair mid-service: lock, no leak, pair back restores', async (t) 
   t.step('pair back to A from the lock, no reload');
   await page.click('#tt-lock [data-tt-relink]');
   await page.waitForSelector('#cp-screen', { visible: true, timeout: 5000 });
-  check((await page.$eval('#cp-screen', (n) => n.innerText)).includes(A.name), 'its single action opens the pad, naming the original store');
+  check((await page.$eval('#cp-screen k-pin-pad', (n) => (n.getAttribute('identity') || '') + ' ' + (n.shadowRoot ? n.shadowRoot.textContent : ''))).includes(A.name), 'its single action opens the pad, naming the original store');
   const loads = t.loads(page).length;
   mark = log.length;
   phase = 'A';

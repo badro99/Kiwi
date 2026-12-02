@@ -88,14 +88,12 @@
   <script src="assets/kiwi-env.js?v=13"></script>
   <script src="assets/material-icons.js?v=9" defer></script>
   <!-- Design 2027, stage 3a (spec §21.1, §18.10): the team sign-in and the
-       attendance code on the kit's pad, behind the team app's flag only
-       (localStorage kiwiSkin2027:team = '1', or ?skin=2027 for one load). Off,
-       nothing below loads and the app keeps its shipped form and code field. -->
+       attendance code on the kit's pad, always (owner, 1 Dec 2026: no flag, no
+       store switch). The shipped form stays underneath only as the fail-soft
+       path if the kit cannot load. -->
   <script>
     (function () {
-      var on = false;
-      try { on = document.documentElement.getAttribute('data-store-skin') === '2027' || /[?&]skin=2027(?:&|$)/.test(location.search) || localStorage.getItem('kiwiSkin2027:team') === '1'; } catch (_) { on = false; }
-      if (!on) return;
+      var on = true; /* design 2027 seul (owner, 1er déc. 2026) : plus de drapeau ni de marque à attendre, l'ancienne caisse n'existe plus */
       document.documentElement.setAttribute('data-skin-2027', 'team');
       /* No flash of the shipped screens (owner, 2026-10-23): the page stays blank until the kit has drawn,
          two frames after DOMContentLoaded (every kit script is deferred, so it has run by then), at most 8 s. */
@@ -110,7 +108,7 @@
         '<link rel="stylesheet" href="assets/kit/kit.css?v=76">' +
         js("assets/kit/strings/kit.fr.js?v=2") +
         js("assets/kit/strings/kit.en.js?v=2") +
-        js("assets/kit/strings/kit.ar.js?v=2") +
+        js("assets/kit/strings/kit.ar.js?v=3") +
         js("assets/kit/strings/team.fr.js?v=1") +
         js("assets/kit/strings/team.en.js?v=1") +
         js("assets/kit/strings/team.ar.js?v=1") +

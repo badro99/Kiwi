@@ -7,8 +7,8 @@
  *   node tools/till-frame-browser-test.mjs
  *
  * What it holds:
- *   · flag off: till-frame.js is never fetched, no <k-menu-grid> or <k-bill>
- *     exists, and the shipped grid is the one on screen;
+ *   · (the « flag off » case left with the classic till, 2026-12-01: every
+ *     till is Design 2027 now);
  *   · flag on, takeaway builder: the shipped grid and panel are hidden, the
  *     kit grid draws one tile per dish in view, the empty bill says so;
  *   · a tap on a plain tile adds it to the shipped cart; the bill draws the
@@ -122,14 +122,6 @@ const billView = (page) => page.evaluate(() => {
 const amount = (s) => Number(String(s).replace(/[^\d,.-]/g, '').replace(/\s/g, '').replace(',', '.'));
 
 try {
-  await S.run('flag off · the shipped grid, and no kit file for the menu', async (tr) => {
-    const { page, errors, fetched } = await till(tr, { flag: false });
-    check(!fetched.some((p) => /till-frame\.js|kit\/till\.js/.test(p)), 'flag off: till-frame.js and till.js are never fetched');
-    check(await page.evaluate(() => !document.querySelector('k-menu-grid') && !document.querySelector('k-bill')), 'flag off: no <k-menu-grid> and no <k-bill>');
-    check(await page.evaluate(() => getComputedStyle(document.querySelector('#menu-grid')).display !== 'none' && document.querySelectorAll('#menu-grid .menu-item').length > 0), 'flag off: the shipped grid is on screen with its dishes');
-    check(errors.length === 0, 'flag off: no page error' + (errors.length ? ' · ' + errors.join(' | ') : ''));
-  });
-
   await S.run('flag on · menu and bill on the kit, every tap through the shipped till', async (tr) => {
     const { page, errors } = await till(tr, { flag: true });
     check(await page.evaluate(() => document.documentElement.hasAttribute('data-k-till')), 'flag on: the frame is mounted (html[data-k-till])');

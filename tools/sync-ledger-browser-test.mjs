@@ -22,6 +22,7 @@
  * Synthetic data only: the database is a temp file, the merchants are
  * `TEST KIWI …` accounts created here, the staff codes are random per run and
  * never printed (browser-trace secret handles). */
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -253,6 +254,9 @@ async function unlockTill(t, page, m) {
       t.step(`${m.label}: keypad redrawn, code again`);
     }
   }
+  /* The restaurant till (Design 2027 only) counts its opening float on the kit's
+   * sheet; the boutique keeps its own opening below. */
+  if (m.type === 'restaurant') { await openServiceFloat(page, 300); await sleep(800); return; }
   /* Either the drawer asks for its opening float, or the keypad goes away. */
   const next = await until(page, () => {
     const float = [...document.querySelectorAll('button')].some((b) => b.offsetWidth && /^300 MAD$/.test(b.textContent.trim()));
@@ -410,53 +414,166 @@ async function casaHHMM(page, ms) {
 }
 
 /* ── the restaurant till ──────────────────────────────────────────────── */
+/* Design 2027 is the only restaurant till (owner, 1 Dec 2026): its rail, its
+ * tiles, its bill and <k-pay>. The shipped modals (refund, void, the journal)
+ * open from the « Plus » rows, which click the shipped buttons. */
 async function restoGreetGone(page) {
-  await page.waitForFunction(() => !!document.querySelector('[data-mode="vrap"]') && document.querySelector('[data-mode="vrap"]').offsetWidth > 0, { timeout: 30000 });
+  await page.waitForSelector('k-rail >>> [data-id="takeaway"]', { visible: true, timeout: 30000 });
   await page.waitForFunction(() => !document.querySelector('[data-kiwi-greet].is-visible'), { timeout: 10000 });
 }
+/* A kit component repaints under polling: a node found a moment ago can be
+ * gone when the click lands. Find it again and tap again, as a finger would. */
+async function kitClick(page, sel, timeout = 15000) {
+  for (let i = 0; ; i++) {
+    await page.waitForSelector(sel, { visible: true, timeout });
+    try { await page.click(sel); return; } catch (e) {
+      if (i >= 5 || !/detached|not clickable|not an Element|no longer|Node is either/i.test(e.message)) throw e;
+      await sleep(300);
+    }
+  }
+}
+/* An online card moves between groups as orders are accepted: wait until the
+ * button holds still, check it is the one under the finger, then tap. */
+async function steadyTap(page, sel) {
+  let last = null;
+  for (let i = 0; i < 10; i++) {
+    const at = await page.evaluate(async (q) => {
+      const el = document.querySelector(q); if (!el) return null;
+      el.scrollIntoView({ block: 'center', inline: 'center' });
+      let last = '', same = 0;
+      for (let k = 0; k < 40 && same < 3; k++) {
+        await new Promise((r) => setTimeout(r, 50));
+        const r = el.getBoundingClientRect(), key = [r.x, r.y, r.width, r.height].map(Math.round).join();
+        same = key === last ? same + 1 : 0; last = key;
+      }
+      const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      let hit = document.elementFromPoint(x, y);
+      while (hit && hit.shadowRoot && hit.shadowRoot.elementFromPoint) { const n = hit.shadowRoot.elementFromPoint(x, y); if (!n || n === hit) break; hit = n; }
+      const host = hit && (hit.getRootNode && hit.getRootNode().host) || hit;
+      return { x, y, ok: !!host && (host === el || el.contains(host)), top: host ? (host.tagName + '#' + host.id + '.' + String(host.className).split(' ')[0]) : 'nothing' };
+    }, sel);
+    if (at && at.ok) { await page.mouse.click(at.x, at.y); return; }
+    last = at;
+    await sleep(300);
+  }
+  throw new Error(`${sel} never held still under the finger · ${JSON.stringify(last)}`);
+}
+async function railGo(page, id) {
+  await kitClick(page, `k-rail >>> [data-id="${id}"]`, 15000);
+  await sleep(400);
+}
+/* A « Plus » row (caisse-app.js TILL_KIT_MORE): m:refund, m:cancel_sale, m:sales. */
+async function more(page, id) {
+  await railGo(page, 'more');
+  await kitClick(page, `k-sidebar >>> [data-id="m:${id}"]`, 10000);
+  await sleep(400);
+}
 async function restoTakeaway(page) {
-  await clickSel(page, '[data-mode="vrap"]');
-  await sleep(500);
+  await railGo(page, 'takeaway');
+  await page.waitForFunction(() => mode === 'vrap', { timeout: 10000 });
   const fresh = await page.$('#vrap-new-order');
   if (fresh && await fresh.evaluate((e) => e.offsetWidth > 0)) { await fresh.click(); await sleep(500); }
 }
 async function restoAdd(page, items) {
-  for (const id of items) { await clickSel(page, `.menu-item[data-menu-id="${id}"]`); await sleep(250); }
+  for (const id of items) {
+    await kitClick(page, `k-menu-grid >>> [data-item="${id}"]`, 15000);
+    await sleep(250);
+  }
+}
+/* The bill repaints while a sale lands; a tap in that repaint is lost, so the
+ * payment is seen open before going on. */
+async function kitPayOpen(page) {
+  for (let i = 0; i < 4 && !(await page.evaluate(() => window.KiwiTillFrame.paying())); i++) {
+    await kitClick(page, 'k-bill >>> [data-w="pay"]', 10000);
+    await page.waitForFunction(() => window.KiwiTillFrame.paying(), { timeout: 2500 }).catch(() => {});
+  }
+}
+async function kitTender(page, kind) {
+  await kitClick(page, `k-pay >>> [data-method="${kind}"]`, 10000);
+  if (kind === 'cash') {
+    await kitClick(page, 'k-pay >>> [data-chip]', 10000);
+  }
+  await kitClick(page, 'k-pay >>> [data-w="confirm"]', 10000);
+}
+async function kitCash(page) {
+  await kitPayOpen(page);
+  if (!(await page.evaluate(() => window.KiwiTillFrame.paying()))) {
+    const seen = await page.evaluate(() => { const b = document.querySelector('k-bill'); const r = b && b.shadowRoot, p = r && r.querySelector('#pri'); return { mode, pri: p ? p.getAttribute('data-w') + ' ' + p.textContent.trim() : null, lines: r ? r.querySelectorAll('[data-line]').length : 0,
+      editing: typeof vrapEditingNum !== 'undefined' ? vrapEditingNum : null, cart: typeof cart !== 'undefined' ? cart.length : null, view: typeof vrapView !== 'undefined' ? vrapView : null,
+      toasts: [...document.querySelectorAll('#toast-stack .toast, k-toast, .k-toast')].map((x) => x.textContent.trim()).slice(-4),
+      kds: typeof kdsOrders !== 'undefined' ? kdsOrders.slice(-3).map((o) => ({ num: o.num, type: o.type, opId: o.opId, paid: o.paid, items: (o.items || []).length })) : null }; });
+    throw new Error('the payment never opened · ' + JSON.stringify(seen));
+  }
+  await kitTender(page, 'cash');
 }
 async function restoSale(t, page, items, tender) {
   t.step(`till: ${items.join('+')} · ${typeof tender === 'string' ? tender : 'split'}`);
   await restoTakeaway(page);
   await restoAdd(page, items);
   const before = await txCount(page);
-  if (tender === 'cash') {
-    await clickSel(page, '#pay-charge');
-    await clickSel(page, '[data-set="exact"]');
-    await clickSel(page, '#cash-confirm');
-  } else if (tender === 'card') {
-    await clickSel(page, '#pay-card');
-    await clickSel(page, '#card-confirm');
+  if (typeof tender === 'string') {
+    await kitPayOpen(page);
+    await kitTender(page, tender === 'card' ? 'card' : 'cash');
   } else {
-    await clickSel(page, '#pay-split');
-    await clickSel(page, `[data-parts="${tender.length}"]`);
-    await clickSel(page, '#split-launch');
+    await kitClick(page, 'k-bill >>> [data-w="split"]', 10000);
+    await page.waitForFunction(() => { const k = document.querySelector('k-split'); return k && !k.hidden && k.getClientRects().length; }, { timeout: 10000 });
+    for (let i = 0; i < 20; i++) {
+      const cur = await page.evaluate(() => document.querySelector('k-split').plan().n);
+      if (cur === tender.length) break;
+      await kitClick(page, `k-split >>> [data-st="n"] [data-st-dir="${cur < tender.length ? 1 : -1}"]`);
+      await sleep(150);
+    }
     for (let i = 0; i < tender.length; i++) {
-      await clickSel(page, `[data-pay-part="${i}"][data-pay-method="${tender[i] === 'card' ? 'carte' : 'cash'}"]`);
-      if (tender[i] === 'card') await clickSel(page, '#card-confirm');
-      else { await clickSel(page, '[data-set="exact"]'); await clickSel(page, '#cash-confirm'); }
+      await kitClick(page, `k-split >>> [data-share="${i}"]`, 10000);
+      await kitClick(page, 'k-split >>> [data-w="pay"]');
+      await kitTender(page, tender[i] === 'card' ? 'card' : 'cash');
+      await page.waitForFunction(() => !window.KiwiTillFrame.paying(), { timeout: 10000 }).catch(() => {});
       await sleep(700);
     }
-    const done = await page.$('#split-done-close');
-    if (done && await done.evaluate((e) => e.offsetWidth > 0)) await done.click();
   }
   const parts = typeof tender === 'string' ? 1 : tender.length;
   await page.waitForFunction((n) => {
-    const m = /(\d+)/.exec((document.getElementById('stat-txns-card') || {}).innerText || '');
+    const m = /(\d+)/.exec((document.getElementById('stat-txns-card') || {}).textContent || '');
     return m && +m[1] >= n;
   }, { timeout: 15000 }, before + parts);
+  await page.waitForFunction(() => !window.KiwiTillFrame.paying(), { timeout: 10000 }).catch(() => {});
   await sleep(400);
 }
+/* An online order's verb, wherever the 2027 till draws it: an order away from
+ * the floor plan is a card at the head of « À emporter » (#kit-online), a
+ * table on the plan is reached by its badge, which opens the shipped inbox.
+ * verb: acc | pay | ready | served (the shipped data-kop-* names). */
+async function qrTap(page, verb, id) {
+  const kit = { acc: 'accept', pay: 'pay', ready: 'ready', served: 'served' }[verb];
+  const onKit = (sel) => page.evaluate((q) => { const e = document.querySelector(q); return !!(e && e.getBoundingClientRect().width); }, sel);
+  const kitSel = `#kit-online k-button[data-a="${kit}"]` + (id ? `[data-id="${id}"]` : '');
+  const opSel = `[data-kop-${verb}${id ? `="${id}"` : ''}]`;
+  for (let i = 0; i < 40; i++) {
+    if (await page.evaluate(() => mode !== 'vrap')) await railGo(page, 'takeaway');
+    /* The online cards head the takeaway board: leave an open (empty) note for it. */
+    if (await onKit('#vrap-back-board')) { await kitClick(page, '#vrap-back-board'); await sleep(500); }
+    if (await onKit(kitSel)) { await steadyTap(page, kitSel); await sleep(800); return; }
+    if (await onKit(opSel)) { await kitClick(page, opSel); await sleep(800); return; }
+    /* A table on the plan: Salle, then its badge opens the inbox overlay. */
+    await railGo(page, 'floor');
+    const badge = await page.$('.cplan-order');
+    if (badge && await badge.evaluate((e) => !!e.getBoundingClientRect().width)) {
+      await badge.click(); await sleep(600);
+      if (await onKit(opSel)) { await page.click(opSel); await sleep(800); return; }
+    }
+    await sleep(750);
+  }
+  const seen = await page.evaluate((oid) => {
+    const I = window.KiwiOrderInbox, g = I && I.groups ? I.groups() : null, o = I && I.orders ? I.orders()[oid] : null;
+    const box = document.getElementById('kit-online');
+    return { mode, view: typeof vrapView !== 'undefined' ? vrapView : null, groups: g && { p: g.pending.map((x) => x.id), a: g.accepted.map((x) => x.id), r: g.ready.map((x) => x.id) },
+      order: o && { status: o.status, mode: o.mode, table: o.table, paid: o.paid }, box: box ? { hidden: box.hidden, w: box.getBoundingClientRect().width, html: box.innerHTML.length } : null,
+      floorPending: I && I.floorPending ? I.floorPending() : null };
+  }, id);
+  throw new Error(`the till never showed the online order's « ${verb} » (${id || 'any'}) · ${JSON.stringify(seen)}`);
+}
 async function txCount(page) {
-  return page.evaluate(() => { const m = /(\d+)/.exec((document.getElementById('stat-txns-card') || {}).innerText || ''); return m ? +m[1] : 0; });
+  return page.evaluate(() => { const m = /(\d+)/.exec((document.getElementById('stat-txns-card') || {}).textContent || ''); return m ? +m[1] : 0; });
 }
 async function managerCode(page, m) {
   /* The till was opened with this manager's own code: since 27 Nov a protected
@@ -467,7 +584,7 @@ async function managerCode(page, m) {
 }
 async function restoRefund(t, page, m, nthFromTop, amountText) {
   t.step(`till: refund ${amountText}`);
-  await clickSel(page, '[data-action="remboursement"]');
+  await more(page, 'refund');
   await page.waitForSelector('[data-rf-id]', { visible: true });
   const ids = await page.$$eval('[data-rf-id]', (els) => els.map((e) => e.getAttribute('data-rf-id')));
   await clickSel(page, `[data-rf-id="${ids[nthFromTop]}"]`);
@@ -480,7 +597,7 @@ async function restoRefund(t, page, m, nthFromTop, amountText) {
 }
 async function restoVoid(t, page, m) {
   t.step('till: void the last sale');
-  await clickSel(page, '[data-action="cancel-sale"]');
+  await more(page, 'cancel_sale');
   await clickSel(page, '[data-kx-rp="0"]');
   await clickSel(page, '[data-kx-rp-cancel]');
   /* The manager who opened the till confirms without a second code (shift proof);
@@ -493,7 +610,7 @@ async function restoVoid(t, page, m) {
 }
 /* The till's own « Rapport du jour », Résumé tab. */
 async function restoReport(page) {
-  await clickSel(page, '#stat-txns-card');
+  await more(page, 'sales');
   await clickSel(page, '[data-rp-tab="resume"]');
   await sleep(500);
   const text = await page.$eval('#journal-drawer', (e) => e.innerText);
@@ -1128,7 +1245,8 @@ async function qrOrderCashedAtTill(t, tableNo, want, opts = {}) {
   await clickSel(guest, '#send-btn');
   let order = null;
   for (let i = 0; i < 30 && !order; i++) {
-    order = stack.db.prepare("SELECT * FROM orders WHERE merchant = ? AND mode = 'table' ORDER BY created_ts DESC LIMIT 1").get(NIGHT.slug);
+    /* This table's order, still unpaid: the latest table order can be the previous scenario's (table 4). */
+    order = stack.db.prepare("SELECT * FROM orders WHERE merchant = ? AND mode = 'table' AND table_no = ? AND paid_ts IS NULL ORDER BY created_ts DESC LIMIT 1").get(NIGHT.slug, String(tableNo));
     if (!order) await sleep(500);
   }
   check(!!order, 'server · the QR order is stored', 'no row in orders');
@@ -1139,25 +1257,13 @@ async function qrOrderCashedAtTill(t, tableNo, want, opts = {}) {
   }
 
   t.step('till: the inbox shows the order, accept it, cash it');
-  await tablet.waitForSelector('#kop-chip', { visible: true, timeout: 30000 });
-  await until(tablet, () => ({ ok: /\d/.test(document.getElementById('kop-chip')?.textContent || '') }), null, 30000);
-  await clickSel(tablet, '#kop-chip');
-  const card = await tablet.waitForSelector('.kop-card', { visible: true, timeout: 20000 }).catch(() => null);
-  if (!card) {
-    const body = await tablet.evaluate(() => {
-      const c = document.getElementById('kop-chip'); const r = c && c.getBoundingClientRect();
-      const top = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return { chip: c?.textContent, rect: r && [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)],
-        top: top && (top.id || top.className || top.tagName), root: !!document.getElementById('kop-root'), body: document.getElementById('kop-body')?.innerText };
-    });
-    throw new Error('the till inbox shows no order card · ' + JSON.stringify(body).slice(0, 400));
-  }
-  const acc = await tablet.$('[data-kop-acc]');
-  if (acc) { await clickSel(tablet, '[data-kop-acc]'); await sleep(1500); }
+  /* Design 2027: no floating chip; the order is on the floor plan (its badge)
+     or at the head of « À emporter » (qrTap). */
+  await qrTap(tablet, 'acc', order ? order.id : null);
+  await sleep(1500);
   if (opts.markReady && order) {
     t.step('till: mark the order ready, the guest phone must say so');
-    await tablet.waitForSelector(`[data-kop-ready="${order.id}"]`, { visible: true, timeout: 20000 });
-    await clickSel(tablet, `[data-kop-ready="${order.id}"]`);
+    await qrTap(tablet, 'ready', order.id);
     let st = '';
     for (let i = 0; i < 20 && st !== 'ready'; i++) {
       st = stack.db.prepare('SELECT status FROM orders WHERE id = ?').get(order.id)?.status || '';
@@ -1167,13 +1273,10 @@ async function qrOrderCashedAtTill(t, tableNo, want, opts = {}) {
     const told = await guest.waitForFunction(() => /Prête|prête/.test(document.body.innerText || ''), { timeout: 30000 }).then(() => true).catch(() => false);
     check(told, 'guest page · the phone shows the order is ready', (await guest.evaluate(() => document.body.innerText.slice(0, 160)).catch(() => '')).replace(/\s+/g, ' '));
   }
-  await tablet.waitForSelector('[data-kop-pay]', { visible: true, timeout: 20000 });
-  await clickSel(tablet, '[data-kop-pay]');
-  await clickSel(tablet, '#pay-charge');
-  await clickSel(tablet, '[data-set="exact"]');
-  await clickSel(tablet, '#cash-confirm');
+  await qrTap(tablet, 'pay', order ? order.id : null);
+  await kitCash(tablet);
   await tablet.waitForFunction((n) => {
-    const m = /(\d+)/.exec((document.getElementById('stat-txns-card') || {}).innerText || '');
+    const m = /(\d+)/.exec((document.getElementById('stat-txns-card') || {}).textContent || '');
     return m && +m[1] >= n;
   }, { timeout: 15000 }, tx0 + 1);
   await sleep(5000);
@@ -1303,28 +1406,21 @@ await scenario('restaurant · two QR orders on one off-plan visit, cashed one at
   const visit = rows[0].session_id;
 
   async function cash(id) {
-    await tablet.waitForSelector('#kop-chip', { visible: true, timeout: 30000 });
-    const shown = await tablet.$eval(`[data-kop-pay="${id}"]`, (e) => !!(e.offsetParent && e.getBoundingClientRect().width)).catch(() => false);
-    if (!shown) await clickSel(tablet, '#kop-chip');
-    await tablet.waitForSelector(`[data-kop-pay="${id}"]`, { visible: true, timeout: 20000 }).catch(async () => {
-      const seen = await tablet.evaluate((oid) => {
-        const o = (window.KiwiOrderInbox && KiwiOrderInbox.orders && KiwiOrderInbox.orders()) || {};
-        const mine = o[oid];
-        return { chip: document.getElementById('kop-chip')?.textContent, open: !!document.querySelector('#kop-root.is-open, #kop-root[open]'),
-          body: (document.getElementById('kop-body')?.innerText || '').slice(0, 300),
-          order: mine ? { status: mine.status, paid: mine.paid, session: mine.session } : null };
-      }, id);
-      throw new Error(`the till inbox offers no Encaisser for ${id} · ${JSON.stringify(seen)}`);
-    });
-    if (await tablet.$(`[data-kop-acc="${id}"]`)) { await clickSel(tablet, `[data-kop-acc="${id}"]`); await sleep(1500); }
     const tx = await txCount(tablet);
-    await tablet.waitForSelector(`[data-kop-pay="${id}"]`, { visible: true, timeout: 20000 });
-    await clickSel(tablet, `[data-kop-pay="${id}"]`);
-    await clickSel(tablet, '#pay-charge');
-    await clickSel(tablet, '[data-set="exact"]');
-    await clickSel(tablet, '#cash-confirm');
+    /* Wait for the till's inbox to know the order (as the shipped overlay's
+     * « Encaisser » did), then accept it here if it is still pending: only the
+     * accepting till makes the kitchen ticket that « Encaisser » opens. */
+    await tablet.waitForFunction((oid) => { const o = window.KiwiOrderInbox && KiwiOrderInbox.orders && KiwiOrderInbox.orders()[oid]; return !!o; }, { timeout: 30000 }, id);
+    if (await tablet.evaluate((oid) => KiwiOrderInbox.orders()[oid].status === 'pending', id)) {
+      await qrTap(tablet, 'acc', id);
+      await tablet.waitForFunction((oid) => kdsOrders.some((x) => String(x.opId) === oid), { timeout: 15000 }, id);
+    }
+    await qrTap(tablet, 'pay', id);
+    const opened = await tablet.evaluate(() => { const o = typeof vrapEditingNum !== 'undefined' && vrapEditingNum != null ? kdsOrders.find((x) => x.num === vrapEditingNum) : null; return o ? String(o.opId || '') : null; });
+    check(opened === id, `till · « Encaisser » on order ${id} opens that order`, String(opened));
+    await kitCash(tablet);
     await tablet.waitForFunction((n) => {
-      const m = /(\d+)/.exec((document.getElementById('stat-txns-card') || {}).innerText || '');
+      const m = /(\d+)/.exec((document.getElementById('stat-txns-card') || {}).textContent || '');
       return m && +m[1] >= n;
     }, { timeout: 15000 }, tx + 1);
     await sleep(5000);
@@ -1363,7 +1459,7 @@ await scenario('restaurant · an A4 invoice from the till journal', async (t) =>
   const n0 = count();
 
   t.step('till: open the journal and tap the invoice icon of the 97,25 sale');
-  await clickSel(tablet, '#stat-txns-card');
+  await more(tablet, 'sales');
   await tablet.waitForSelector('[data-jr-invoice]', { visible: true, timeout: 15000 });
   const saleId = await tablet.evaluate(() => {
     const row = [...document.querySelectorAll('.jr-entry')].find((r) => /97[,.]25/.test(r.querySelector('.jr-entry-amount')?.textContent || ''));
@@ -1440,30 +1536,21 @@ await scenario('restaurant · a QR takeaway order, paid at the counter, ready, h
   check(order.status === 'pending', 'server · nothing goes to the kitchen before payment', order.status);
 
   const statusOf = () => stack.db.prepare('SELECT status, paid_ts FROM orders WHERE id = ?').get(order.id) || {};
-  async function inboxTap(attr) {
-    const sel = `[${attr}="${order.id}"]`;
-    const shown = await tablet.$eval(sel, (e) => !!(e.offsetParent && e.getBoundingClientRect().width)).catch(() => false);
-    if (!shown) await clickSel(tablet, '#kop-chip');
-    await tablet.waitForSelector(sel, { visible: true, timeout: 20000 });
-    await clickSel(tablet, sel);
-  }
+  const inboxTap = (attr) => qrTap(tablet, attr.replace('data-kop-', ''), order.id);
 
   t.step('till: cash the order from the inbox');
   const tx = await txCount(tablet);
   await inboxTap('data-kop-pay');
-  await clickSel(tablet, '#pay-charge');
-  await clickSel(tablet, '[data-set="exact"]');
-  await clickSel(tablet, '#cash-confirm');
+  await kitCash(tablet);
   await tablet.waitForFunction((n) => {
-    const m = /(\d+)/.exec((document.getElementById('stat-txns-card') || {}).innerText || '');
+    const m = /(\d+)/.exec((document.getElementById('stat-txns-card') || {}).textContent || '');
     return m && +m[1] >= n;
   }, { timeout: 15000 }, tx + 1);
   let st = {};
   for (let i = 0; i < 20 && !(st = statusOf()).paid_ts; i++) await sleep(500);
   check(!!st.paid_ts, 'server · the takeaway order is paid', JSON.stringify(st));
   check(st.status === 'accepted', 'server · paid, it goes to the kitchen', st.status);
-  await clickSel(tablet, '.modal-veil.is-open [data-close], #pay-success-close').catch(() => {});
-  await tablet.keyboard.press('Escape').catch(() => {});
+  await tablet.waitForFunction(() => !window.KiwiTillFrame.paying(), { timeout: 10000 }).catch(() => {});
   await sleep(800);
 
   t.step('till: mark it ready, the phone must ring');

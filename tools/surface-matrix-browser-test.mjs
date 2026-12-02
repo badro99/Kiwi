@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
 import { pinTradingHour } from './demo-clock.mjs';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const req = createRequire(path.join(root, 'app/package.json'));
@@ -48,7 +49,7 @@ try {
     await pinTradingHour(page);
     await page.setViewport({ width: viewport === 'tablet' ? 1024 : 390, height: viewport === 'tablet' ? 768 : 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
     await page.setBypassServiceWorker(true);
-    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'light' }]);   /* the baselines are light; a Mac in dark mode painted the tills dark */
     await page.setRequestInterception(true);
     page.on('request', (r) => {
       const u = r.url();
@@ -73,12 +74,7 @@ try {
       region = '.vx-screen.is-on.kiwi-dna';
     } else if (till) {
       // Normal demo opening flow, as in french-leak-browser-test.mjs.
-      await page.waitForSelector('.ci-float-chip[data-float="300"]', { visible: true, timeout: 30000 });
-      await sleep(600);
-      await page.click('.ci-float-chip[data-float="300"]');
-      await page.waitForFunction(() => !document.getElementById('clockin-btn').disabled);
-      await page.click('#clockin-btn');
-      await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 20000 });
+      await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
       // The phone opens on takeaway, the tablet on the floor: whichever view is active.
       region = '.view.is-active';
     } else {

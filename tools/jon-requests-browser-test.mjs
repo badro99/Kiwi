@@ -26,6 +26,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -82,17 +83,7 @@ async function tapUntil(page, sel, until) {
   throw new Error('never opened: ' + until);
 }
 async function clockIn(page) {
-  await page.waitForSelector('.ci-float-chip', { visible: true, timeout: 30000 });
-  for (let i = 0; i < 20; i++) {
-    await page.click('.ci-float-chip').catch(() => {});
-    const armed = await page.waitForFunction(() => { const b = document.getElementById('clockin-btn'); return !!b && !b.disabled; }, { timeout: 1000 }).then(() => true, () => false);
-    if (armed) break;
-  }
-  for (let i = 0; i < 20; i++) {
-    await page.click('#clockin-btn').catch(() => {});
-    const gone = await page.waitForFunction(() => { const b = document.getElementById('clockin-btn'); return !b || !b.offsetParent; }, { timeout: 1000 }).then(() => true, () => false);
-    if (gone) break;
-  }
+  await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
 }
 /* The owner's two settings, as the dashboard writes them. */
 const ownerSettings = () => page => page.evaluate(async (m) => {
@@ -157,8 +148,8 @@ try {
     const dish = await page.evaluate(() => { currentOrder().replaceCart([]); renderCart(); const d = menuItems.find((m) => !(m.opts && m.opts.length) && !m.formula && m.price > 0 && m.cat); return { id: d.id, cat: d.cat, price: d.price, name: d.name }; });
     await page.waitForSelector(`.cat-pill[data-cat="${dish.cat}"]`, { visible: true, timeout: 20000 });
     await page.click(`.cat-pill[data-cat="${dish.cat}"]`);
-    await page.waitForSelector(`.menu-item[data-menu-id="${dish.id}"]`, { visible: true });
-    await page.click(`.menu-item[data-menu-id="${dish.id}"]`);
+    await page.waitForSelector(`k-menu-grid >>> [data-item="${dish.id}"]`, { visible: true });
+    await page.click(`k-menu-grid >>> [data-item="${dish.id}"]`);
     await page.waitForFunction(() => cart.length === 1);
     check(await page.$eval('#rp-send-kitchen', (b) => !b.offsetParent), 'no « Envoyer en cuisine » at the counter: paying sends');
 

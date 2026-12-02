@@ -40,7 +40,7 @@ try {
     await page.evaluate(() => { doOpenService(); });
     await page.waitForFunction(() => document.body.classList.contains('is-unlocked'));
     t.step('saisir et encaisser une table par les commandes visibles');
-    await page.click('.mode-pill[data-mode="salle"]');
+    await page.click('k-rail >>> [data-id="floor"]');   // the floor, by the 2027 rail
     const paidTable = await page.evaluate(() => [...document.querySelectorAll('.cplan-tbl')]
       .find(node => node.offsetParent && tables[node.dataset.table]?.status === 'khawya')?.dataset.table);
     assert.ok(paidTable, 'Table libre du plan de démonstration');
@@ -49,13 +49,13 @@ try {
     await page.click('#nt-covers-chips button');
     await page.click('#nt-confirm');
     await page.waitForFunction(() => mode === 'order');
-    const dish = await page.evaluate(() => [...document.querySelectorAll('.menu-item')]
+    const dish = await page.evaluate(() => [...(document.querySelector('k-menu-grid')?.shadowRoot?.querySelectorAll('[data-item]:not(.out)') || [])]
       .find(node => {
-        const item = standaloneMenuItem(node.dataset.menuId);
-        return node.offsetParent && item && item.price > 0 && !item.formula && !itemOptGroups(item).length;
-      })?.dataset.menuId);
+        const item = standaloneMenuItem(node.dataset.item);
+        return item && item.price > 0 && !item.formula && !itemOptGroups(item).length;
+      })?.dataset.item);
     assert.ok(dish, 'Plat sans options disponible');
-    await page.click(`.menu-item[data-menu-id="${dish}"]`);
+    await page.click(`k-menu-grid >>> [data-item="${dish}"]`);
     const amount = await page.evaluate(() => Math.round(currentTotal() * 100));
     assert.ok(amount > 0);
     await page.click('#pay-charge-order');

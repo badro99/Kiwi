@@ -116,21 +116,22 @@ try {
     }, MERCHANT);
     // coverage: surface=kitchen locale=fr viewport=desktop
     await page.goto(base + '/kiwi-cuisine.html', { waitUntil: 'load' });
-    const card = `[data-tk="${ORDER}"]`;
+    /* The kitchen screen draws its tickets in the 2027 lanes (<k-lane>, assets/kit/kds-board.js). */
+    const card = `k-lane >>> [data-t="${ORDER}"]`;
     await page.waitForSelector(`#s-new ${card}`, { timeout: 20000 });
     check(true, 'the accepted ticket arrives in « Nouvelles » from the real queue');
 
-    await page.click(`#s-new ${card} [data-take]`);
+    await page.click(`#s-new ${card} [data-w="start"]`);
     await page.waitForSelector(`#s-cook ${card}`, { timeout: 5000 });
-    await page.click(`#s-cook ${card} [data-ready]`);
+    await page.click(`#s-cook ${card} [data-w="ready"]`);
     await page.waitForSelector(`#s-pass ${card}`, { timeout: 5000 });
     await page.waitForFunction(() => true);
     for (let i = 0; i < 40 && dbRow().status !== 'ready'; i++) await sleep(100);
     check(dbRow().status === 'ready', 'Prête: the card goes to the pass and the database says ready');
-    check(await page.$eval(`#s-pass ${card} [data-recall]`, (b) => b.textContent.trim() === 'Rappeler en cuisine'),
+    check(await page.$eval(`#s-pass ${card} [data-w="recall"]`, (b) => b.textContent.trim() === 'Rappeler en cuisine'),
       'the pass card offers « Rappeler en cuisine »');
 
-    await page.click(`#s-pass ${card} [data-recall]`);
+    await page.click(`#s-pass ${card} [data-w="recall"]`);
     await page.waitForSelector(`#s-cook ${card}`, { timeout: 5000 });
     check(true, 'one tap brings the ticket back to « En préparation »');
     for (let i = 0; i < 40 && dbRow().status !== 'accepted'; i++) await sleep(100);
@@ -150,10 +151,10 @@ try {
        n'y a rien à dire au serveur, il suffit de l'oublier. */
     offline = true;
     const before = posts.length;
-    await page.click(`#s-cook ${card} [data-ready]`);
+    await page.click(`#s-cook ${card} [data-w="ready"]`);
     await page.waitForSelector(`#s-pass ${card}`, { timeout: 5000 });
     await sleep(600);
-    await page.click(`#s-pass ${card} [data-recall]`);
+    await page.click(`#s-pass ${card} [data-w="recall"]`);
     await page.waitForSelector(`#s-cook ${card}`, { timeout: 5000 });
     const queued = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => /bump/i.test(k)) || '{}') || '{}')));
     check(queued.length === 0, `the unsent « Prête » is dropped from the retry queue (${queued.join(',') || 'empty'})`);
@@ -164,7 +165,7 @@ try {
     check(await page.$(`#s-cook ${card}`) !== null, 'and the card stays in preparation');
 
     /* Le vrai « Prête » ensuite, et la remise. */
-    await page.click(`#s-cook ${card} [data-ready]`);
+    await page.click(`#s-cook ${card} [data-w="ready"]`);
     for (let i = 0; i < 40 && dbRow().status !== 'ready'; i++) await sleep(100);
     check(dbRow().status === 'ready', 'the real « Prête » after the recall reaches the database');
     check(errors.length === 0, 'no page error on the kitchen tablet' + (errors.length ? ': ' + errors.join(' | ') : ''));
@@ -201,23 +202,22 @@ try {
       kdsOrders.push(t);
       return t.num;
     });
-    await page.click('#open-kds');
-    await page.waitForSelector(`#kit-new [data-kit-accept="${num}"]`, { timeout: 8000 });
-    await page.click(`#kit-new [data-kit-accept="${num}"]`);
-    await page.waitForSelector(`#kit-cook [data-kit-ready="${num}"]`, { timeout: 5000 });
-    await page.click(`#kit-cook [data-kit-ready="${num}"]`);
+    /* Design 2027: Cuisine on the rail, the kit board's lanes (shadow DOM), its gestures. */
+    const lane = (box, n, w) => `${box} k-lane >>> [data-t="${n}"] [data-w="${w}"]`;
+    await page.click('k-rail >>> [data-id="kitchen"]');
+    await page.waitForSelector(lane('#kit-new', num, 'start'), { visible: true, timeout: 8000 });
+    await page.click(lane('#kit-new', num, 'start'));
+    await page.waitForSelector(lane('#kit-cook', num, 'ready'), { visible: true, timeout: 5000 });
+    await page.click(lane('#kit-cook', num, 'ready'));
     await page.waitForFunction((n) => kdsOrders.find((o) => o.num === n).status === 'ready', { timeout: 5000 }, num);
-    check(true, 'Accepter → Prête: the ticket leaves the board');
-    await page.click('#kit-history-toggle');
-    await page.waitForSelector(`.kit-hrow[data-kit-eye="${num}"]`, { visible: true, timeout: 5000 });
-    await sleep(500); // le volet Historique glisse : on clique une fois posé
-    await page.click(`.kit-hrow[data-kit-eye="${num}"]`);
+    check(true, 'Commencer → Prête: the ticket leaves the board');
+    await page.evaluate((n) => kdsOpenZoom(kdsOrders.find((o) => o.num === n)), num);   // the ticket's sheet, as a tap on it in Prêtes opens it
     await page.waitForSelector('.kit-zoom-backdrop.in', { timeout: 5000 });
     await page.waitForSelector(`.kit-zoom [data-kit-recall="${num}"]`, { visible: true, timeout: 5000 });
     check(await page.$eval(`.kit-zoom [data-kit-recall="${num}"]`, (b) => b.textContent.trim() === 'Rappeler en cuisine'),
       'History → the ticket offers « Rappeler en cuisine »');
     await page.click(`.kit-zoom [data-kit-recall="${num}"]`);
-    await page.waitForSelector(`#kit-cook .kit-order[data-kit-num="${num}"]`, { timeout: 5000 });
+    await page.waitForSelector(lane('#kit-cook', num, 'ready'), { visible: true, timeout: 5000 });
     const local = await page.evaluate((n) => { const o = kdsOrders.find((x) => x.num === n); return { status: o.status, readyAt: o.readyAt, ready: o.items.map((i) => i.stationReady) }; }, num);
     check(local.status === 'cooking' && !local.readyAt && local.ready.every((r) => r === false),
       'one tap puts it back in preparation, with no « ready » time left on it');
@@ -225,9 +225,9 @@ try {
 
     /* Le poste Bar rappelle sa seule part : la cuisine reste faite. */
     await page.waitForFunction(() => !document.querySelector('.kit-zoom-backdrop'), { timeout: 3000 });
-    await page.click(`#kit-cook [data-kit-ready="${num}"]`);
+    await page.click(lane('#kit-cook', num, 'ready'));
     await page.waitForFunction((n) => kdsOrders.find((o) => o.num === n).status === 'ready', { timeout: 5000 }, num);
-    await page.click('#kit-bar [data-kit-st="bar"]');
+    await page.evaluate(() => document.querySelector('#kit-bar [data-kit-st="bar"]').click());   // the station filter
     await sleep(200);
     await page.evaluate((n) => kdsOpenZoom(kdsOrders.find((o) => o.num === n)), num);
     await page.waitForSelector(`.kit-zoom [data-kit-recall="${num}"]`, { visible: true, timeout: 5000 });
@@ -236,7 +236,7 @@ try {
     const scoped = await page.evaluate((n) => kdsOrders.find((o) => o.num === n).items.map((i) => ({ st: i.stations[0], ready: i.stationReady })), num);
     check(scoped.find((i) => i.st === 'bar').ready === false && scoped.find((i) => i.st === 'cuisine').ready === true,
       'a Bar recall reopens the tea only; the kitchen part stays done');
-    await page.click('#kit-bar [data-kit-st="all"]');
+    await page.evaluate(() => document.querySelector('#kit-bar [data-kit-st="all"]').click());
 
     /* Ce que le sondage doit croire. Un bon venu de la file serveur. */
     console.log('\n■ 3 · what the caisse poll must and must not believe');

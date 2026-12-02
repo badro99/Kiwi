@@ -57,6 +57,39 @@ export async function openFloat(page, amount = 300) {
   }
   await page.waitForSelector('#bq-clockin', { hidden: true, timeout: 20000 });
 }
+/* The restaurant till's opening (#clockin-btn): the 2027 kit counts the float
+   on its count sheet, typed on the keypad; the shipped screen offered chips. */
+export async function openServiceFloat(page, amount = 300) {
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  await page.waitForFunction(() => !!document.getElementById('clockin-btn') || document.body.classList.contains('is-unlocked'), { timeout: 30000 });
+  if (await page.evaluate(() => document.body.classList.contains('is-unlocked'))) return;
+  await pause(600);   // the screen fades in
+  const chip = `.ci-float-chip[data-float="${amount}"]`;
+  if (await page.$eval(chip, (e) => e.getClientRects().length > 0 && !!e.offsetParent).catch(() => false)) {
+    await page.click(chip);
+    await page.waitForFunction(() => !document.getElementById('clockin-btn').disabled, { timeout: 5000 });
+    await page.click('#clockin-btn');
+  } else {
+    /* The button paints before its deferred script binds it: tap until the count sheet opens, as a cashier would. */
+    let sheet = false;
+    for (let i = 0; i < 20 && !sheet; i++) {
+      await page.click('#clockin-btn').catch(() => {});
+      sheet = await page.waitForFunction(() => { const c = document.querySelector('k-sheet k-cash-count'); return c && c.shadowRoot && c.shadowRoot.querySelector('[data-kp-key="0"]'); }, { timeout: 1000 }).then(() => true, () => false);
+    }
+    assert.ok(sheet, 'Ouvrir la caisse opens the count sheet');
+    const tap = (q) => page.evaluate((sel) => {
+      const el = document.querySelector('k-sheet k-cash-count').shadowRoot.querySelector(sel);
+      if (!el) return false;
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+      el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, composed: true }));
+      el.click();
+      return true;
+    }, q);
+    for (const k of String(amount)) { assert.ok(await tap(`[data-kp-key="${k}"]`), `the count sheet has the key ${k}`); await pause(80); }
+    assert.ok(await tap('[data-w="commit"]'), 'the count sheet has its commit button');
+  }
+  await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 20000 });
+}
 /* Sous la peau 2027, les destinations sont sur le rail du kit : les boutons
    livrés sont TOUJOURS là — c'est eux que le rail clique — mais ils ne
    peignent plus (pos-boutique-2027.css éteint la barre livrée au lieu de la
@@ -84,6 +117,36 @@ async function viaKitRail(page, name) {
     btn.click();
     return true;
   }, name);
+}
+/* A till command (Mouvement de caisse, Carte cadeau, Fin de service…). The
+   2027 kit moves the shipped buttons into its « Plus » drawer, a <k-sidebar>
+   whose rows click the shipped button: open Plus from the rail and tap the
+   row a person reads. Without the kit, the shipped button itself. */
+export async function moreAct(page, selector) {
+  const done = await page.evaluate(async (sel) => {
+    const target = document.querySelector(sel);
+    const p = document.querySelector('#mz-kit-rail k-rail') && !document.querySelector('#bq-kit-rail k-rail') ? 'mz' : 'bq';   // boutique or maison, whichever is mounted
+    const rail = document.querySelector('#' + p + '-kit-rail k-rail');
+    const side = document.querySelector('#' + p + '-more k-sidebar');
+    if (!target || !rail || !rail.shadowRoot || !side) return false;
+    const tap = (el) => {
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+      el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, composed: true }));
+      el.click();
+    };
+    const panel = document.getElementById(p + '-more');
+    if (panel && panel.hidden) { const more = rail.shadowRoot.querySelector('.it[data-id="more"]'); if (!more) return false; tap(more); await new Promise((r) => setTimeout(r, 300)); }
+    const words = (el) => (el.textContent || '').replace(/\s+/g, ' ').trim();
+    const own = target.querySelector('span:not(.bq-nav-badge)');
+    const label = words(own || target);
+    for (let k = 0; k < 20; k++) {
+      const row = side.shadowRoot && [...side.shadowRoot.querySelectorAll('.it[data-id^="act:"]')].find((r) => words(r) === label || words(r).startsWith(label));
+      if (row) { tap(row); return true; }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return false;
+  }, selector);
+  if (!done) await click(page, selector);
 }
 export async function view(page, name) {
   const peek = await page.$('#pos-boutique.vx-ticket-open .vx-peek');
@@ -118,6 +181,12 @@ export async function ticket(page) {
    Remise, Encaisser) and keeps the shipped ones out of sight: the kit button
    presses the shipped one. Tap what a person sees; without the kit, the
    shipped button is what shows. */
+/* The Encaisser a cashier sees: the kit's on the 2027 till, else the shipped one. */
+export async function encaisserSel(page, till = 'boutique') {
+  const p = till === 'maison' ? 'mz' : 'bq';
+  const kit = `#pos-${till} k-button[data-${p}-tk-act="pay"]`;
+  return (await page.$eval(kit, (e) => e.getClientRects().length > 0).catch(() => false)) ? kit : `#${p}-validate`;
+}
 export async function tkAct(page, act, shipped) {
   const kit = `#pos-boutique k-button[data-bq-tk-act="${act}"]`;
   const shown = await page.$eval(kit, (e) => e.getClientRects().length > 0).catch(() => false);

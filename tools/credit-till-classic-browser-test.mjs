@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-/* Garde : sur la caisse CLASSIQUE (kiwi-caisse.html sans la peau 2027, qui ne
- * charge pas le kit), une vente à crédit au-delà du plafond ouvre quand même le
- * pavé du kit (<k-pin-pad> dans <k-sheet>, chargés à la demande par
- * assets/credit-book/till-credit.js), et l'accord d'un responsable passe :
+/* Garde : une vente à crédit au-delà du plafond ouvre le pavé du kit
+ * (<k-pin-pad> dans <k-sheet>, assets/credit-book/till-credit.js), et l'accord
+ * d'un responsable passe. Écrit pour la caisse classique (sans kit) ; depuis le
+ * 1er déc. 2026 la caisse n'existe plus qu'en design 2027 (owner), le nom du
+ * fichier reste pour check.js et l'historique :
  * les touches du pavé, cliquées pour de vrai, envoient le code à
  * /api/credit/till et nulle part ailleurs. Le serveur est simulé : aucun vrai
  * code, aucune vraie boutique. */
@@ -39,7 +40,7 @@ const browser = await puppeteer.launch({ executablePath: bin, headless: true, ar
 const S = suite('credit-till-classic', { browser });
 const check = (ok, msg) => { if (!ok) throw new Error(msg); console.log('  ✓ ' + msg); };
 
-await S.run('caisse classique : plafond dépassé, pavé du kit chargé à la demande, accord du responsable', async (t) => {
+await S.run('caisse 2027 : plafond dépassé, pavé du kit, accord du responsable', async (t) => {
   const ctx = await browser.createBrowserContext();
   t.defer(() => ctx.close());
   const page = t.watch(await ctx.newPage());
@@ -60,7 +61,7 @@ await S.run('caisse classique : plafond dépassé, pavé du kit chargé à la de
   });
   await page.goto(base + '/kiwi-caisse.html', { waitUntil: 'load' });
   const before = await page.evaluate(() => ({ skin: document.documentElement.getAttribute('data-skin-2027'), pad: !!customElements.get('k-pin-pad'), sheet: !!customElements.get('k-sheet') }));
-  check(!before.skin && !before.pad && !before.sheet, `la caisse classique ne charge pas le kit (${JSON.stringify(before)})`);
+  check(before.skin === 'till', `la caisse s'ouvre en design 2027, la seule qui reste (${JSON.stringify(before)})`);
   await page.evaluate((url) => {
     localStorage.setItem('kiwiPairedVenue', JSON.stringify({ merchant: 'till-fixture' }));
     window.__gate = import(url).then((C) => C.creditGate({ merchant: 'till-fixture', source: 'carnet', customer: 'k-fixture', name: 'TEST KIWI', amountCents: 5000 }));

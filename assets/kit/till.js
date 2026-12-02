@@ -230,6 +230,8 @@
       C.button.bind(R, function (el, g) {
         var w = el.getAttribute('data-w');
         if (!w) return;
+        /* « Envoyer » turns into « Encaisser » in the same place once the order leaves: a double tap's second touch opened the payment. A tap on the main button within half a second of a send, now asking for something else, is ignored (the classic till's rule, 22d2d677a). */
+        var now = Date.now(), last = self.__priTap; if (el.id === 'pri') { self.__priTap = { w: w, at: now }; if (last && last.w === 'send' && w !== 'send' && now - last.at < 500) return; }
         var id = el.closest('[data-line]') ? el.closest('[data-line]').getAttribute('data-line') : null;
         self.emit(w, id, { gestureId: g, anchor: el });
       });
@@ -262,6 +264,8 @@
                  (.offer {on, label, tag, was}) ; l'article reste une ligne de
                  vente à 0, le stock et le journal suivent côté page. */
               (b.plain || !l.offer ? '' : C.button.render({ label: l.offer.label || '', size: 'S', id: 'of-' + l.id, attrs: ' data-w="offer" aria-pressed="' + (l.offer.on ? 'true' : 'false') + '"' })) +
+              /* « À suivre » (.hold {on, label}, mots de la page) : le plat reste sur la note et part au prochain « Envoyer la suite » (2 déc. 2026, la caisse classique le portait). */
+              (b.plain || !l.hold ? '' : C.button.render({ label: l.hold.label || '', icon: 'schedule', size: 'S', id: 'hd-' + l.id, attrs: ' data-w="hold" aria-pressed="' + (l.hold.on ? 'true' : 'false') + '"' })) +
               /* Le commentaire d'un plat (.comment {label}, mots de la page) : imprimé sous ce plat sur le bon (29 nov. 2026). */
               (b.plain || !l.comment ? '' : C.button.render({ label: l.comment.label || '', icon: 'chat', size: 'S', id: 'nt-' + l.id, attrs: ' data-w="line-note"' })) +
               /* Service par plats: the page gives .course {n, choices:[{n, label}]}
@@ -305,6 +309,14 @@
       if (cmt && lines.length && !b.plain && st !== 'loading') {
         body += '<div class="cm">' + (cmt.text ? '<p class="k-foot k-ink2 cml">' + esc(cmt.label || '') + '</p><p class="k-body cmt">' + esc(cmt.text) + '</p>' : '') +
           C.button.render({ label: cmt.text ? (cmt.edit || '') : (cmt.add || ''), size: 'S', id: 'cm', attrs: ' data-w="comment"', disabled: paying }) + '</div>';
+      }
+      /* « Souvent avec » (b.pair from the page: {leadHtml, whyHtml, price, addAria, dismissAria};
+         leadHtml/whyHtml arrive escaped by the page, names included). + adds it, × stops suggesting it. */
+      var pr = b.pair;
+      if (pr && lines.length && !b.plain && !paying && st !== 'loading') {
+        body += '<div class="pa" data-pair><p class="k-body pat">' + pr.leadHtml + '</p><p class="k-foot k-ink2 paw">' + pr.whyHtml + '</p><div class="pab">' +
+          C.button.render({ label: '+ ' + (pr.price || ''), size: 'S', id: 'pa-add', ariaLabel: pr.addAria || '', attrs: ' data-w="pair-add"' }) +
+          C.button.render({ variant: 'icon', icon: 'close', id: 'pa-x', ariaLabel: pr.dismissAria || '', attrs: ' data-w="pair-x"' }) + '</div></div>';
       }
       var part = function (p) { return p && cents(p.amount) ? '<div class="pt k-body" data-k-part><span class="k-ink2">' + esc(p.label) + '</span><span class="k-num">' + numHtml(K.fmt() ? K.fmt().signedMoney(p.amount, 2) : p.amount) + '</span></div>' : ''; };
       /* sendCount: what « Envoyer » really sends when the page holds courses back. */
@@ -356,6 +368,7 @@
          padding keeps the last line clear once scrolled to the end (2026-11-30). */
       '.gh{margin:16px 0 4px;font-weight:var(--k-fw-footnote-strong)}.gh.ns{color:var(--k-accent-ink)}' +
       '.ls{list-style:none;margin:0;padding:0}' +
+      '.pa{margin:12px 0 0;padding:12px;border-radius:var(--k-r-2);border:1px solid var(--k-line);display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}.pat,.paw{margin:0;grid-column:1}.pat b{font-weight:var(--k-fw-callout-strong)}.pab{grid-column:2;grid-row:1/3;display:flex;gap:8px}' +
       '.cm{margin:12px 0 16px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}.cml,.cmt{margin:0}.cmt{font-weight:var(--k-fw-callout-strong);white-space:pre-wrap;overflow-wrap:anywhere}' +
       '.ln{min-height:56px;padding-block:8px;display:flex;flex-direction:column;justify-content:center;box-shadow:inset 0 -1px 0 var(--k-line);border-radius:var(--k-r-1)}' +
       '.ln.on{background-color:var(--k-select)}' +

@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
 import { pinTradingHour } from './demo-clock.mjs';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 
 export const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -59,7 +60,7 @@ export async function demoPage(h, locale, viewport, extraStorage = {}, routes = 
   await pinTradingHour(page);
   await page.setViewport(SIZES[viewport]);
   await page.setBypassServiceWorker(true);
-  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'light' }]);   /* the baselines are light; a Mac in dark mode painted the tills dark */
   await page.setRequestInterception(true);
   page.on('request', async (r) => {
     const u = r.url();
@@ -93,7 +94,7 @@ export async function realPage(h, locale, viewport, routes, extraStorage = {}) {
   await pinTradingHour(page);
   await page.setViewport(SIZES[viewport]);
   await page.setBypassServiceWorker(true);
-  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'light' }]);   /* the baselines are light; a Mac in dark mode painted the tills dark */
   await page.setRequestInterception(true);
   page.on('request', async (req) => {
     const url = new URL(req.url());
@@ -224,12 +225,7 @@ export async function openTill(h, t, surface, locale, viewport) {
   t.step('load the demo till');
   await page.goto(h.base + '/kiwi-caisse.html', { waitUntil: 'load', timeout: 60000 });
   if (surface === 'caisse-restaurant') {
-    await page.waitForSelector('.ci-float-chip[data-float="300"]', { visible: true, timeout: 30000 });
-    await sleep(600);
-    await page.click('.ci-float-chip[data-float="300"]');
-    await page.waitForFunction(() => !document.getElementById('clockin-btn').disabled);
-    await page.click('#clockin-btn');
-    await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 20000 });
+    await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
     await page.waitForSelector('.view.is-active', { visible: true, timeout: 20000 });
     await sleep(900);
     return { page, region: '.view.is-active' };

@@ -18,6 +18,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { openFloat, moreAct } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -78,18 +79,13 @@ try {
     await page.goto(base + '/kiwi-caisse.html', { waitUntil: 'load' });
     await page.waitForFunction(() => window.KiwiPosDispatch, { timeout: 30000 });
     await page.evaluate(() => window.KiwiPosDispatch.unlockById('boutique'));
-    await page.waitForSelector('#bqci-chips .ci-float-chip[data-float="500"]', { visible: true, timeout: 15000 });
-    await page.click('#bqci-chips .ci-float-chip[data-float="500"]');
-    await page.waitForFunction(() => !document.getElementById('bqci-btn').disabled, { timeout: 5000 });
-    await page.click('#bqci-btn');
-    await page.waitForSelector('#bq-gift-card', { visible: true, timeout: 15000 });
+    await openFloat(page, 500);   // the till counts its drawer on the 2027 kit
     const float = (await shift(page)).float;
     check(float > 0, `the shift is open with a float of ${float} MAD`);
 
     t.step('Plus › Carte cadeau, 300 MAD in cash');
     await page.evaluate(() => { window.__approved = []; window.requireManager = (label, go, action) => { window.__approved.push({ label, action }); go({ id: 'mgr-1', name: 'Responsable', approval: 'signed-proof' }); }; });
-    await clickable(page, '#bq-gift-card');
-    await page.click('#bq-gift-card');
+    await moreAct(page, '#bq-gift-card');
     await page.waitForSelector('#bq-gift-card-sheet.is-open [data-gc-sell]', { visible: true, timeout: 10000 });
     const contrast = await page.evaluate((LINsrc) => {
       const lin = eval(LINsrc);
@@ -128,8 +124,7 @@ try {
     await page.click('#bq-gift-card-sheet [data-gc-cancel]');
 
     t.step('the closing expects float + 300');
-    await clickable(page, '#bq-close-day');
-    await page.click('#bq-close-day');
+    await moreAct(page, '#bq-close-day');
     await page.waitForSelector('#bq-cloture.is-open #bqclo-count', { timeout: 15000 });
     const clo = await page.$eval('#bq-cloture', (e) => e.innerText.replace(/\s+/g, ' '));
     check(new RegExp('Attendu en caisse ' + (float + 300) + ' MAD').test(clo), `the closing sheet expects float + 300 (« ${clo.slice(clo.indexOf('Fond'), clo.indexOf('Espèces comptées'))} »)`);

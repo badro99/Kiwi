@@ -50,6 +50,10 @@ async function open(t, surface, skin, theme, locale, size) {
   const { ctx, page } = await demoPage(h, locale, size, storageFor(surface, skin, theme));
   t.defer(() => ctx.close());
   t.watch(page);
+  /* The till's light theme follows the device when none is stored: a Mac in
+     dark mode made every « light » till cell paint dark (2 Dec 2026). The
+     cell names the theme, so the device says the same. */
+  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
   if (theme === 'light' && surface !== 'dashboard') await page.evaluateOnNewDocument(() => { try { localStorage.removeItem('kiwiCaisseTheme'); } catch (_) {} });
   if (surface === 'dashboard') {
     t.step('load the demo dashboard');
@@ -166,6 +170,8 @@ const cells = [];
    2026-10-27), so there is no second cell to compare it against. */
 for (const locale of forLocales(['fr', 'ar'])) for (const surface of SURFACES) for (const skin of SKINS) for (const theme of THEMES) for (const size of SIZES) {
   if (surface === 'dashboard' && skin === '2027') continue;
+  /* The tills have one skin only too: the shipped till was removed (owner, 2026-12-01). */
+  if (surface !== 'dashboard' && skin === 'shipped') continue;
   cells.push({ locale, surface, skin, theme, size });
 }
 const fresh = {};

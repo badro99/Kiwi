@@ -1167,29 +1167,29 @@
       if (!m || m.archived || m.formulaOnly || m.avail === false) return false;
       return !(carteState.soldOut || []).some(x => String(x.id) === String(id));
     }
-    function pairSuggestHtml(order, scope) {
-      if (IS_DEMO || !window.KiwiPairs || !KiwiPairs.suggest) return '';
-      const ids = [];
-      (order || []).forEach(l => { if (l && l.kind !== 'formula-part' && !l.sent && l.id != null) ids.push(String(l.id)); });
-      let s = null;
-      try { s = KiwiPairs.suggest(ids, pairSellable, scope); } catch (_) { s = null; }
-      if (!s) return '';
+    function pairSuggestHtml(order, scope, asData) {   /* asData: the 2027 bill draws it (kit/till.js) */
+      const no = asData ? null : '';
+      if (IS_DEMO || !window.KiwiPairs || !KiwiPairs.suggest) return no;
+      const ids = (order || []).filter(l => l && l.kind !== 'formula-part' && !l.sent && l.id != null).map(l => String(l.id));
+      let s = null; try { s = KiwiPairs.suggest(ids, pairSellable, scope); } catch (_) { s = null; }
+      if (!s) return no;
       const m = menuItems.find(x => String(x.id) === s.id);
       const lead = menuItems.find(x => String(x.id) === s.lead);
-      if (!m || !lead) return '';
+      if (!m || !lead) return no;
       const pct = Math.round((Number(s.share) || 0) * 100);
-      /* Dans la langue de la caisse, noms de plats compris (menuName), comme
-         les tuiles : le balayage de caisse-lang.js ne reconnaît pas une
-         phrase qui porte des noms. */
+      /* Dans la langue de la caisse, noms compris (menuName) : caisse-lang.js ne reconnaît pas une phrase qui porte des noms. */
       const t = KiwiPairs.say ? KiwiPairs.say(carteLang()) : null;
-      if (!t) return '';
+      if (!t) return no;
       const lName = kdsEsc(menuName(lead)), mName = kdsEsc(menuName(m));
+      const p = { id: String(m.id), scope, price: fmtMAD(m.price), leadHtml: t.lead(lName, mName), whyHtml: t.why(pct, lName),
+        addAria: t.add(mName), dismissAria: t.dismiss(mName, scope.indexOf('table:') === 0 ? 'table' : 'order'), drop: () => KiwiPairs.dismiss(scope, String(m.id)) };
+      if (asData) return p;
       return `
         <div class="rp-pair" data-pair-scope="${kdsEsc(scope)}">
-          <span class="rp-pair-txt">${t.lead(lName, mName)}</span>
-          <span class="rp-pair-why">${t.why(pct, lName)}</span>
-          <button type="button" class="rp-pair-add" data-pair-add="${kdsEsc(m.id)}" aria-label="${t.add(mName)}">+ ${fmtMAD(m.price)}</button>
-          <button type="button" class="rp-pair-x" data-pair-dismiss="${kdsEsc(m.id)}" aria-label="${t.dismiss(mName, scope.indexOf('table:') === 0 ? 'table' : 'order')}">×</button>
+          <span class="rp-pair-txt">${p.leadHtml}</span>
+          <span class="rp-pair-why">${p.whyHtml}</span>
+          <button type="button" class="rp-pair-add" data-pair-add="${kdsEsc(p.id)}" aria-label="${p.addAria}">+ ${p.price}</button>
+          <button type="button" class="rp-pair-x" data-pair-dismiss="${kdsEsc(p.id)}" aria-label="${p.dismissAria}">×</button>
         </div>`;
     }
 

@@ -123,7 +123,7 @@ ok(b.attrs['data-skin-2027'] === 'ordering' && /assets\/kit\/ordering\.css\?v=\d
 b = boot({ search: '?s=x&t=2', mark: '2027', supports: false });
 ok(b.went.join() === '/order/basic?s=x&t=2', 'that store, below the guest minimum: the basic page');
 
-console.log('■ the server marks the page in the 2027 design by default (owner 2026-11-26), unless a store has skin2027: false');
+console.log('■ the server marks every guest page in the 2027 design: the store switch is gone (owner 2026-12-01)');
 sql.prepare('INSERT INTO merchant_config (merchant, features, name, updated_ts) VALUES (?, ?, ?, ?)').run('skin-cafe', JSON.stringify({ orderpro: true, skin2027: true }), 'Skin', Date.now());
 sql.prepare('INSERT INTO merchant_config (merchant, features, name, updated_ts) VALUES (?, ?, ?, ?)').run('plain-cafe', JSON.stringify({ orderpro: true, skin2027: false }), 'Plain', Date.now());
 const PAGE = '<!doctype html>\n<html lang="fr">\n<head></head><body>OrderPro</body></html>';
@@ -147,7 +147,7 @@ s1 = await serve('https://kiwi-os.com/OrderPro?s=skin-cafe');
 ok(s1.html.includes('data-store-skin="2027"'), '/OrderPro for that store: marked too');
 {
   const r2 = await serve('https://kiwi-os.com/order?s=plain-cafe&t=4', { headers: { 'If-None-Match': '"page-1"' } });
-  ok(r2.html === PAGE && r2.asked[0] && r2.asked[0].headers.get('If-None-Match') === '"page-1"', 'a store with skin2027 false: the page untouched, its cache too');
+  ok(r2.html.includes('<html data-store-skin="2027" lang="fr">') && r2.asked[0] && !r2.asked[0].headers.get('If-None-Match'), 'a store once set to skin2027 false: 2027 too, and no stale 304');
 }
 sql.prepare('INSERT INTO merchant_config (merchant, features, name, updated_ts) VALUES (?, ?, ?, ?)').run('new-cafe', JSON.stringify({ orderpro: true }), 'New', Date.now());
 for (const [url, why] of [
@@ -168,7 +168,7 @@ const broken = await middleware.onRequest({
 });
 ok((await broken.text()).includes('data-store-skin="2027"'), 'the database down: the default 2027 page, never an error');
 const admin = read('kiwi-admin.html');
-ok(/\{ key:'skin2027', label:'Commande client · design 2027',\s*hint:'Allumé par défaut/.test(admin), 'kiwi-admin: the operator switch, on unless set off (owner 2026-11-26)');
+ok(!/key:'skin2027'/.test(admin), 'kiwi-admin: no design switch left to turn off');
 
 console.log(fail ? `order-basic-test: ${fail} failed, ${pass} passed` : `✓ order-basic-test · ${pass} checks`);
 process.exit(fail ? 1 : 0);

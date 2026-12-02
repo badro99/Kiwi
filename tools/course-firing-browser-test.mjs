@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import caisseTestSource from './caisse-test-source.cjs';
 /* « À suivre » et « Envoyer la suite » (kiwi-caisse.html · sendTableToKitchen),
- * dans la vraie caisse de démo, au vrai clic.
+ * dans la vraie caisse de démo, au vrai clic, sur la note Design 2027 (la
+ * caisse classique est retirée le 2 déc. 2026 ; « À suivre » passe sur la ligne).
  *
  *   · un plat marqué « À suivre » reste sur l'addition et ne part pas ; le bon
  *     des entrées l'annonce en bas (« À SUIVRE ») sur le papier et à l'écran ;
@@ -71,7 +72,7 @@ const lastRelay = () => page.evaluate(() => window.__relayed[window.__relayed.le
    On l'attend, puis on passe en salle par le vrai bouton. */
 await page.waitForFunction(() => document.body.classList.contains('is-unlocked') && mode === 'vrap', { timeout: 20000 });
 await sleep(400);
-await page.click('.mode-pill[data-mode="salle"]');
+await page.click('k-rail >>> [data-id="floor"]');   // the floor, by the 2027 rail
 await page.waitForFunction(() => mode === 'salle', { timeout: 5000 });
 await sleep(300);
 
@@ -104,16 +105,28 @@ const lineOf = (table, id) => page.evaluate((t, i) => {
   const l = (tableOrders[t] || []).find((x) => x.id === i);
   return l ? { uid: l.uid, qty: l.qty, sent: !!l.sent, hold: !!l.hold, committed: !!l.committed } : null;
 }, table, id);
-const clickDish = async (id) => { await page.click(`.menu-item[data-menu-id="${id}"]`); await sleep(150); };
+const clickDish = async (id) => { await page.click(`k-menu-grid >>> [data-item="${id}"]`); await sleep(150); };
+/* The 2027 bill (k-bill, shadow DOM): a line opens on a tap and shows its actions. */
+const billSel = (inner) => `k-bill >>> ${inner}`;
+const billText = () => page.evaluate(() => document.querySelector('k-bill').shadowRoot.textContent.replace(/\s+/g, ' '));
+const billBtnText = (w) => page.evaluate((w) => { const b = document.querySelector('k-bill').shadowRoot.querySelector(`[data-w="${w}"]`); return b ? b.textContent.replace(/\s+/g, ' ').trim() : null; }, w);
+async function holdTap(uid) {
+  await page.click(billSel(`[data-line="${uid}"] .nm`));
+  await page.waitForSelector(billSel(`[data-line="${uid}"] [data-w="hold"]`), { visible: true, timeout: 5000 });
+  await page.click(billSel(`[data-line="${uid}"] [data-w="hold"]`));
+  await sleep(250);
+}
+/* The till's kitchen cards are kit lanes (shadow DOM): read every layer. */
+const deepText = (sel) => page.evaluate((q) => { const walk = (n) => { let t = n.shadowRoot ? walk(n.shadowRoot) : ''; for (const c of n.childNodes) t += c.nodeType === 3 ? c.textContent : walk(c); return t; };
+  const el = document.querySelector(q); return el ? walk(el).replace(/\s+/g, ' ') : ''; }, sel);
 const lastPlan = () => page.evaluate(() => window.__plans[window.__plans.length - 1] || null);
 const flush = () => sleep(500); // relayToKitchen résout, puis le bon part à la file
 
 const A = await freeTable();
 assert.ok(A, 'a free table on the demo floor');
 await openTable(A);
-const dishes = await page.evaluate(() => [...document.querySelectorAll('.menu-item')]
-  .filter((c) => c.offsetParent && !c.classList.contains('is-86'))
-  .map((c) => c.dataset.menuId)
+const dishes = await page.evaluate(() => [...(document.querySelector('k-menu-grid')?.shadowRoot?.querySelectorAll('[data-item]:not(.out)') || [])]
+  .map((c) => c.dataset.item)   // the 2027 menu grid; sold-out tiles carry .out
   .filter((id) => { const it = standaloneMenuItem(id); return it && !it.formula && !itemOptGroups(it).length; })
   .slice(0, 3)
   .map((id) => ({ id, name: standaloneMenuItem(id).name })));
@@ -125,14 +138,14 @@ await clickDish(starter.id);
 await clickDish(main.id);
 await clickDish(main.id);
 const m0 = await lineOf(A, main.id);
-await page.click(`[data-hold-uid="${m0.uid}"]`);
-await sleep(200);
+await holdTap(m0.uid);
 check((await lineOf(A, main.id)).hold, 'one tap on « À suivre » marks the dish');
-check(await page.$eval(`[data-hold-uid="${m0.uid}"]`, (b) => b.classList.contains('is-on') && b.getAttribute('aria-pressed') === 'true'), 'the button shows it is on (is-on, aria-pressed)');
-check(/2 à suivre/.test(await page.$eval('#rp-substatus', (n) => n.textContent)), 'the order header counts it: « 2 à suivre »');
+check(await page.$eval(billSel(`[data-line="${m0.uid}"] [data-w="hold"]`), (b) => b.getAttribute('aria-pressed') === 'true'), 'the button shows it is on (aria-pressed)');
+check(/À suivre/.test(await page.$eval(billSel(`[data-line="${m0.uid}"]`), (n) => n.textContent)), 'the bill line says « À suivre »');
+check(/·\s*1$/.test(await billBtnText('send') || ''), `« Envoyer » counts what leaves: 1, not 3 (« ${await billBtnText('send')} »)`);
 
 const plansBefore = await page.evaluate(() => window.__plans.length);
-await page.click('#validate-order');
+await page.click(billSel('[data-w="send"]'));
 await flush();
 const s1 = await lineOf(A, starter.id), m1 = await lineOf(A, main.id);
 check(s1.sent && !m1.sent, 'Envoyer en cuisine: the starter leaves, the held main stays');
@@ -146,8 +159,8 @@ check(!/^SUITE/.test(p1.title), `its title is the station, not SUITE (${p1.title
 const paper1 = await page.evaluate((payload) => Array.from(KiwiEscPos.kitchenTicket(Object.assign({ paper: '80' }, payload))), p1);
 check(Buffer.from(paper1).toString('latin1').includes('À SUIVRE'), 'the printed ticket has an « À SUIVRE » block');
 await page.evaluate(() => kdsPaint());
-const kds1 = await page.$eval('#kit-new', (n) => n.textContent.replace(/\s+/g, ' '));
-check(kds1.includes(`À suivre · 2× ${main.name}`), 'the kitchen screen card shows « À suivre · 2× … »');
+const kds1 = await deepText('#kit-new');
+check(new RegExp(`À suivre\\s*[:·]\\s*2× ${main.name}`).test(kds1), `the kitchen screen card shows « À suivre : 2× … » (${kds1.slice(0, 300)})`);
 const r1 = await lastRelay();
 check(r1 && !r1.course && Array.isArray(r1.following) && r1.following.length === 1
   && r1.following[0].qty === 2 && r1.following[0].name === main.name,
@@ -155,19 +168,23 @@ check(r1 && !r1.course && Array.isArray(r1.following) && r1.following.length ===
 
 console.log('\n■ L’addition, puis une suite qui ne s’efface pas');
 await page.waitForFunction(() => mode === 'salle', { timeout: 5000 });
-check(await page.$eval('#rp-send-kitchen', (b) => !b.hidden && /Envoyer la suite · 2/.test(b.textContent)), 'the bill offers « Envoyer la suite · 2 »');
-check(/À suivre/.test(await page.$eval('#rp-items', (n) => n.textContent)), 'the bill marks the held dish « À suivre »');
-await page.click('#rp-add-items');
+check(/Envoyer la suite · 2/.test(await billBtnText('send') || ''), `the bill offers « Envoyer la suite · 2 » (« ${await billBtnText('send')} »)`);
+await page.click(billSel('[data-w="add-items"]'));
 await page.waitForFunction(() => mode === 'order', { timeout: 5000 });
 await clickDish(extra.id);
 check((await page.evaluate(([t, id]) => (tableOrders[t] || []).filter((l) => l.id === id).length, [A, main.id])) === 1, 'a fresh tap never stacks onto the held line');
-await page.click('#cancel-new-order');
+/* The 2027 way out of an addition: the bill's ⋯ › « Annuler la commande », the
+   shipped cancel (cancelNewOrder), which drops the additions and keeps the meal. */
+await page.click(billSel('[data-w="overflow"]'));
+await page.waitForSelector('k-popover[open] [data-row="cancel_order"]', { visible: true, timeout: 5000 });
+await page.click('k-popover[open] [data-row="cancel_order"]');
 await page.waitForFunction(() => mode === 'salle', { timeout: 5000 });
+await sleep(300);
 const m2 = await lineOf(A, main.id);
 check(m2 && !m2.sent && m2.qty === 2 && !(await lineOf(A, extra.id)), 'cancelling the additions drops the new dish and keeps the held main');
 
 console.log('\n■ Envoyer la suite');
-await page.click('#rp-send-kitchen');
+await page.click(billSel('[data-w="send"]'));
 await flush();
 const m3 = await lineOf(A, main.id);
 check(m3.sent && !m3.hold && !m3.committed, 'the main leaves; it is no longer held');
@@ -179,10 +196,10 @@ const r2 = await lastRelay();
 check(r2 && r2 !== r1 && r2.course === 'suite' && !(r2.following && r2.following.length),
   'the remote kitchen screen gets it as the suite (relay: course suite, nothing following)');
 await page.evaluate(() => kdsPaint());
-const kds2 = await page.evaluate(() => document.querySelector('#kit-new').textContent.replace(/\s+/g, ' '));
-check(!kds2.includes('À suivre ·'), 'the earlier card no longer announces a suite that has left');
-check(/· Suite/.test(kds2), 'the new card reads « · Suite »');
-check(await page.$eval('#rp-send-kitchen', (b) => b.hidden), 'nothing left to send: the button goes away');
+const kds2 = await deepText('#kit-new');
+check(!/À suivre\s*[:·]/.test(kds2), 'the earlier card no longer announces a suite that has left');
+check(/Suite/.test(kds2), `the new card says it is the suite (${kds2.slice(0, 300)})`);
+check(!/Envoyer la suite/.test(await billText()), 'nothing left to send: « Envoyer la suite » goes away');
 
 console.log('\n■ Encaisser lance tout');
 const B = await freeTable([A]);
@@ -191,8 +208,8 @@ await openTable(B);
 await clickDish(starter.id);
 await clickDish(main.id);
 const h = await lineOf(B, main.id);
-await page.click(`[data-hold-uid="${h.uid}"]`);
-await page.click('#validate-order');
+await holdTap(h.uid);
+await page.click(billSel('[data-w="send"]'));
 await flush();
 check(!(await lineOf(B, main.id)).sent, 'second table: the held main waits');
 const paid = await page.evaluate((t) => { const r = dispatchTableUnsentToKitchen(t, true); return !!(r && r.local); }, B);

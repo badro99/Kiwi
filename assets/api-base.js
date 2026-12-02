@@ -66,38 +66,18 @@
     rewrites: function (u) { return rewrite(u) !== u; }
   };
 
-  /* Le design 2027 par commerce (owner, 2026-11-18). Sur le web, le middleware
-   * pose <html data-store-skin="2027"> quand le commerce a features.skin2027
-   * (kiwi-admin) ; l'app sert ses pages depuis le bundle et ne passait jamais par
-   * lui. L'app retient donc l'interrupteur à chaque `kiwi-config`
-   * (assets/merchant-config.js) et repose la même marque ici, avant la tête de
-   * page qui la lit. Caisse, cuisine et équipe seulement : le tableau de bord
-   * garde ses écrans (owner, 2026-10-27). Un changement reçu au démarrage
-   * recharge une fois ; en plein service, il attend le prochain lancement.
-   * Depuis le 2026-11-26 (owner : tous les clients sont passés en 2027), le
-   * design 2027 est le défaut : seul un commerce à skin2027: false garde
-   * l'ancien, et l'app ne retient plus que ce refus ('0').
-   * tools/app-store-skin-test.mjs. */
+  /* Le design 2027 (owner, 2026-11-18). Sur le web, le middleware pose
+   * <html data-store-skin="2027"> sur la caisse, la cuisine et l'équipe ; l'app
+   * sert ses pages depuis le bundle et ne passe jamais par lui, donc elle pose
+   * la même marque ici, avant la tête de page qui la lit. Depuis le 2026-12-01
+   * (owner : « classic till gets removed once and for all »), c'est la seule
+   * caisse : plus d'interrupteur par commerce, plus de refus retenu par
+   * l'appareil (l'ancienne clé est effacée au passage). Le tableau de bord
+   * garde ses écrans (owner, 2026-10-27). tools/app-store-skin-test.mjs. */
   if (native) {
-    var SKIN_KEY = 'kiwiAppStoreSkin2027';
     var staffPage = /^\/kiwi-(?:caisse|cuisine|serveur)(?:\.html)?$/.test(String((w.location && w.location.pathname) || ''));
-    try {
-      if (staffPage && w.localStorage.getItem(SKIN_KEY) !== '0') w.document.documentElement.setAttribute('data-store-skin', '2027');
-    } catch (_) {}
-    if (w.document && typeof w.document.addEventListener === 'function') {
-      w.document.addEventListener('kiwi-config', function (e) {
-        var features = e && e.detail && e.detail.features;
-        if (!features || typeof features !== 'object') return;
-        try {
-          var on = features.skin2027 !== false;
-          if ((w.localStorage.getItem(SKIN_KEY) !== '0') === on) return;
-          if (on) w.localStorage.removeItem(SKIN_KEY); else w.localStorage.setItem(SKIN_KEY, '0');
-          if (!staffPage || w.performance.now() > 15000 || w.sessionStorage.getItem(SKIN_KEY + ':reloaded') === '1') return;
-          w.sessionStorage.setItem(SKIN_KEY + ':reloaded', '1');
-          w.location.reload();
-        } catch (_) {}
-      });
-    }
+    try { w.localStorage.removeItem('kiwiAppStoreSkin2027'); } catch (_) {}
+    if (staffPage) { try { w.document.documentElement.setAttribute('data-store-skin', '2027'); } catch (_) {} }
   }
 
   if (!base) return; // web — no-op absolu

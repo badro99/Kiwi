@@ -9,6 +9,10 @@
 //      place : le second toucher d'un double toucher ouvrait l'encaissement ;
 //   3. sur une carte étroite du menu, le compteur « − 1 + » sortait de la carte
 //      et recouvrait le prix.
+// Depuis le retrait de la caisse classique (2026-12-01), 2 et 3 se jouent sur
+// la note et la grille Design 2027 : le bouton principal de la note passe
+// d'« Envoyer » à « Encaisser » au même endroit, et le compteur d'une carte
+// est la pastille de quantité dans son coin.
 // Clics réels uniquement (page.mouse), jamais el.click().
 import assert from 'node:assert/strict';
 import { harness, openTill, sleep } from './surface-matrix-lib.mjs';
@@ -21,7 +25,16 @@ const box = (page, sel) => page.evaluate((s) => {
   const b = e.getBoundingClientRect();
   return { x: b.x + b.width / 2, y: b.y + b.height / 2, top: b.top, bottom: b.bottom };
 }, sel);
-const cashOpen = (page) => page.evaluate(() => document.getElementById('cash-modal').classList.contains('is-open'));
+const cashOpen = (page) => page.evaluate(() => !!(window.KiwiTillFrame && window.KiwiTillFrame.paying()));
+/* A control inside the 2027 bill (shadow DOM), by its data-w. */
+const billBtn = (page, w) => page.evaluate((w) => {
+  const b = document.querySelector('k-bill');
+  const e = b && b.shadowRoot && b.shadowRoot.querySelector(`[data-w="${w}"]`);
+  if (!e) return null;
+  const r = e.getBoundingClientRect();
+  return r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+}, w);
+const DISH = 'k-menu-grid >>> [data-item]:not(.out):not([data-opts])';
 
 /* Chaque table visible, sondée au centre et aux quatre quarts de son plateau :
    qui répond ? */
@@ -40,7 +53,7 @@ const PROBE = () => [...document.querySelectorAll('.cplan-tbl')].filter((e) => e
 });
 
 async function openSalle(page) {
-  await page.click('.mode-pill[data-mode="salle"]');
+  await page.click('k-rail >>> [data-id="floor"]');   // the 2027 rail; the classic mode pills are gone
   await page.waitForSelector('.view-salle.is-active .cplan-tbl', { visible: true, timeout: 10000 });
   await sleep(700);
 }
@@ -93,12 +106,13 @@ try {
   await h.S.run('double toucher sur « Envoyer en cuisine » : envoie une fois, n\'encaisse pas', async (t) => {
     const { page } = await openTill(h, t, 'caisse-restaurant', 'fr', 'tablet');
     await openSalle(page);
-    await openFreeTable(page, t);
-    await page.click('.menu-item[data-menu-id]');
+    const table = await openFreeTable(page, t);
+    await page.click(DISH);
     await sleep(500);
 
-    t.step('double tap on the order panel\'s send button');
-    const send = await box(page, '#validate-order');
+    t.step('double tap on the bill\'s send button');
+    const send = await billBtn(page, 'send');
+    assert.ok(send, 'la note propose « Envoyer »');
     await page.mouse.click(send.x, send.y);
     await sleep(60);
     await page.mouse.click(send.x, send.y);
@@ -108,57 +122,65 @@ try {
 
     t.step('a deliberate tap on Encaisser, a moment later, still works');
     await sleep(600);
-    await page.click('#pay-charge');
+    const pay = await billBtn(page, 'pay');
+    assert.ok(pay, 'la note propose « Encaisser »');
+    await page.mouse.click(pay.x, pay.y);
     await sleep(600);
     assert.equal(await cashOpen(page), true, 'Encaisser répond à un toucher voulu');
-    await page.click('#cash-cancel');
+    await page.click('k-pay >>> [data-w="leave"]');
     await sleep(500);
+    assert.equal(await cashOpen(page), false, 'le retour quitte l\'encaissement, la note reste');
 
     t.step('a round added to the open table: same double tap, same answer');
-    await page.click('#rp-add-items');
+    const add = await billBtn(page, 'add-items');
+    assert.ok(add, 'la note propose d\'ajouter des articles');
+    await page.mouse.click(add.x, add.y);
     await sleep(700);
-    await page.click('.menu-item[data-menu-id]');
+    await page.click(DISH);
     await sleep(400);
-    const again = await box(page, '#validate-order');
+    const again = await billBtn(page, 'send');
     await page.mouse.click(again.x, again.y);
     await sleep(60);
     await page.mouse.click(again.x, again.y);
     await sleep(900);
     assert.equal(await page.evaluate(() => document.body.dataset.mode), 'salle', 'la suite est partie');
     assert.equal(await cashOpen(page), false, 'le second toucher n\'ouvre pas l\'encaissement');
-    assert.equal(await page.evaluate(() => (document.querySelector('#rp-items').textContent.match(/\d+(?=×)/g) || []).reduce((n, q) => n + +q, 0)), 2, 'deux unités sur la note, chacune envoyée une fois');
+    assert.equal(await page.evaluate((id) => generateOrder(id, tables[id]).reduce((n, l) => n + l.qty, 0), table), 2, 'deux unités sur la note, chacune envoyée une fois');
   });
 
-  await h.S.run('menu : le compteur d\'une carte étroite reste dans la carte, hors du prix', async (t) => {
+  await h.S.run('menu : le compteur d\'une carte reste dans la carte, hors du prix', async (t) => {
     const { page } = await openTill(h, t, 'caisse-restaurant', 'fr', 'tablet');
     await openSalle(page);
     await openFreeTable(page, t);
-    t.step('put the first three dishes (one per column) in the order');
-    const ids = await page.$$eval('.menu-item[data-menu-id]', (els) => els.slice(0, 3).map((e) => e.dataset.menuId));
-    for (const id of ids) { await page.click(`.menu-item[data-menu-id="${id}"] .menu-item-name`); await sleep(350); }
+    t.step('put the first three plain dishes (one per column) in the order');
+    const ids = await page.evaluate(() => [...document.querySelector('k-menu-grid').shadowRoot.querySelectorAll('[data-item]:not(.out):not([data-opts])')].slice(0, 3).map((e) => e.dataset.item));
+    for (const id of ids) { await page.click(`k-menu-grid >>> [data-item="${id}"] .nm`); await sleep(350); }
     const cards = await page.evaluate((ids) => ids.map((id) => {
-      const card = document.querySelector(`.menu-item[data-menu-id="${id}"]`);
+      const root = document.querySelector('k-menu-grid').shadowRoot;
+      const card = root.querySelector(`[data-item="${id}"]`);
       const c = card.getBoundingClientRect();
-      const s = card.querySelector('.menu-item-stepper').getBoundingClientRect();
-      const p = card.querySelector('.menu-item-price').getBoundingClientRect();
-      const plus = card.querySelector('.step-plus').getBoundingClientRect();
-      const top = document.elementFromPoint(plus.x + plus.width / 2, plus.y + plus.height / 2);
+      const q = card.querySelector('.q');
+      const pr = document.createRange(); pr.selectNodeContents(card.querySelector('.pr'));
+      const p = pr.getBoundingClientRect();   // the price's text, not its full-width line
+      const s = q ? q.getBoundingClientRect() : { left: 0, right: 0, top: 0, bottom: 0 };
+      const top = root.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2);
       return {
-        id, inside: s.left >= c.left - 0.5 && s.right <= c.right + 0.5,
+        id, count: q ? q.textContent.trim() : '', inside: !!q && s.left >= c.left - 0.5 && s.right <= c.right + 0.5 && s.top >= c.top - 0.5 && s.bottom <= c.bottom + 0.5,
         clear: s.right <= p.left + 0.5 || s.left >= p.right - 0.5 || s.top >= p.bottom - 0.5 || s.bottom <= p.top + 0.5,
-        plusReachable: !!top && !!top.closest('.step-plus') && card.contains(top),
+        reachable: !!top && card.contains(top),
         detail: `carte ${Math.round(c.left)}–${Math.round(c.right)}, compteur ${Math.round(s.left)}–${Math.round(s.right)}, prix ${Math.round(p.left)}–${Math.round(p.right)}`,
       };
     }), ids);
     assert.equal(cards.length, 3);
     for (const c of cards) {
+      assert.equal(c.count, '1', `${c.id} : la carte compte une unité`);
       assert.ok(c.inside, `${c.id} : le compteur tient dans la carte (${c.detail})`);
       assert.ok(c.clear, `${c.id} : le compteur ne recouvre pas le prix (${c.detail})`);
-      assert.ok(c.plusReachable, `${c.id} : le + du compteur est sous le doigt`);
+      assert.ok(c.reachable, `${c.id} : la carte est sous le doigt`);
     }
-    t.step('the + of the stepper adds one');
-    await page.click(`.menu-item[data-menu-id="${ids[2]}"] .step-plus`);
+    t.step('a second tap on the card adds one');
+    await page.click(`k-menu-grid >>> [data-item="${ids[2]}"] .nm`);
     await sleep(350);
-    assert.equal(await page.$eval(`.menu-item[data-menu-id="${ids[2]}"] .step-num`, (e) => e.textContent.trim()), '2');
+    assert.equal(await page.evaluate((id) => document.querySelector('k-menu-grid').shadowRoot.querySelector(`[data-item="${id}"] .q`).textContent.trim(), ids[2]), '2');
   });
 } finally { await h.close(); await h.S.finish(); }

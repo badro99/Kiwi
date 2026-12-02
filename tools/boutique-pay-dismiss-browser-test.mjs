@@ -20,6 +20,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { tkAct, encaisserSel } from './surface-matrix-credit-lib.mjs';
 import { pinTradingHour } from './demo-clock.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -89,7 +90,7 @@ async function addArticle(page, nth = 0) {
   await page.waitForFunction(() => { const b = document.querySelector('#bq-validate'); return b && !b.disabled; }, { timeout: 5000 });
 }
 async function encaisser(page) {
-  await click(page, '#bq-validate');
+  await tkAct(page, 'pay', '#bq-validate:not([disabled])');   // the kit's Encaisser on the 2027 till
   await sleep(400);
   return payOpen(page);
 }
@@ -162,7 +163,7 @@ await S.run('un paiement en cours d’écriture ne s’encaisse pas deux fois', 
   assert(await payOpen(page), 'its × does not close it either');
   t.step('something else hides it, then Encaisser');
   await page.evaluate(() => document.querySelector('#bq-pay-veil').classList.remove('is-open'));
-  await click(page, '#bq-validate').catch(() => {});
+  await click(page, await encaisserSel(page)).catch(() => {});
   await sleep(400);
   assert(!(await payOpen(page)), 'Encaisser does not start a second payment of the same ticket while the first commits');
   t.step('the commit finishes');

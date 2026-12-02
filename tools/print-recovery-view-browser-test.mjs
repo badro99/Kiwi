@@ -21,6 +21,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { openFloat } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -83,10 +84,7 @@ try {
     await page.goto(base + '/kiwi-caisse.html', { waitUntil: 'load' });
     await page.waitForFunction(() => window.KiwiPosDispatch && window.KiwiPrinter && window.KiwiCaisseLang, { timeout: 30000 });
     await page.evaluate(() => window.KiwiPosDispatch.unlockById('boutique'));
-    await page.waitForSelector('#bqci-chips .ci-float-chip[data-float="500"]', { visible: true, timeout: 15000 });
-    await page.click('#bqci-chips .ci-float-chip[data-float="500"]');
-    await page.waitForFunction(() => !document.getElementById('bqci-btn').disabled, { timeout: 5000 });
-    await page.click('#bqci-btn');
+    await openFloat(page, 500);   // the till counts its drawer on the 2027 kit
     await sleep(1500);
 
     t.step('four receipts fail to print');

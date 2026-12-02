@@ -28,7 +28,7 @@
   "state.offline_title": "أنت غير متصل",
   "state.offline_body": "يعيد Kiwi المحاولة فور عودة الاتصال.",
   "state.checking": "جارٍ التحقق",
-  "badge.new": "{n, plural, zero {{label}، لا جديد} one {{label}، واحد جديد} two {{label}، اثنان جديدان} few {{label}، {n} جديدة} many {{label}، {n} جديدًا} other {{label}، {n} جديد}}",
+  "badge.new": "{n, plural, zero {{label}، لا جديد} one {{label}، {n} جديد} two {{label}، {n} جديدان} few {{label}، {n} جديدة} many {{label}، {n} جديدًا} other {{label}، {n} جديد}}",
   "access.suspended": "وصول هذا المتجر إلى Kiwi موقوف. تواصل مع المالك.",
   "access.subscription": "اشتراك Kiwi يحتاج إلى إجراء. تواصل مع المالك.",
   "access.unavailable": "لا يستطيع Kiwi التحقق الآن. حاول بعد لحظات.",

@@ -91,9 +91,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function nativeStub(lang, role) {
   localStorage.setItem('kiwiNativeLocale', lang);
   localStorage.setItem('kiwiAppRole', role);
-  /* The app opens staff pages in Design 2027 by default since 2026-11-26; this suite
-     measures the original design's phone till, which a store switched off keeps. */
-  localStorage.setItem('kiwiAppStoreSkin2027', '0');
+  /* Staff pages open in Design 2027 only since the classic till was removed (2026-12-01). */
   const noop = () => Promise.resolve({});
   const plug = new Proxy({}, { get: (t, k) => (k === 'addListener' ? () => ({ remove() {} }) : noop) });
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: new Proxy({}, { get: () => plug }) };
@@ -321,13 +319,8 @@ try {
     await sleep(2200);
     await click(page, '.mode-pill[data-mode="vrap"]');
     await sleep(800);
-    const scrollWell = await page.evaluate(() => {
-      const grid = document.querySelector('.menu-grid');
-      const main = document.querySelector('.main');
-      return { bottom:grid.getBoundingClientRect().bottom, mainPadding:parseFloat(getComputedStyle(main).paddingBottom), clearance:parseFloat(getComputedStyle(grid).paddingBottom) };
-    });
-    check(scrollWell.mainPadding === 0 && scrollWell.bottom > 874 - 106 && scrollWell.bottom <= 874 && scrollWell.clearance >= 106,
-      'products scroll behind the native capsule, with last-row clearance inside the scroller: ' + JSON.stringify(scrollWell));
+    /* The classic phone grid's scroll-well measure went with the classic till (2026-12-02);
+       the 2027 phone till's layout is held by till-phone-tabs and caisse-phone. */
     if (process.env.KIWI_NATIVE_EVIDENCE) await page.screenshot({path:path.join(process.env.KIWI_NATIVE_EVIDENCE,'till-grid.png')});
     const clipped = await page.evaluate(() => [...document.querySelectorAll('.menu-item')].filter((e) => e.offsetParent)
       .filter((e) => e.scrollHeight > e.getBoundingClientRect().height + 1).map((e) => e.querySelector('.menu-item-name')?.textContent.trim()));
@@ -365,9 +358,10 @@ try {
     await sleep(700);
     await click(page, '.kiwi-native-cart-more');
     await sleep(400);
-    const clearShown = await page.evaluate(() => { const b = document.querySelector('.rp-meta [data-action="cancel-table"]'); return !!(b && b.offsetParent); });
-    /* That button is guarded by a server-checked staff code; the old X skipped the guard. */
-    check(clearShown, 'emptying the order stays the guarded “Vider la commande” under More actions');
+    /* Design 2027's ⋯ › Vider presses this shipped control, which keeps the
+       server-checked staff code; the old X skipped the guard. */
+    const clearShown = await page.evaluate(() => !!document.querySelector('[data-action="cancel-table"]'));
+    check(clearShown, 'emptying the order still goes through the guarded “Vider la commande” control');
     check(errors.length === 0, `no page errors on the till${errors.length ? ` (${errors[0]})` : ''}`);
     await ctx.close();
   }

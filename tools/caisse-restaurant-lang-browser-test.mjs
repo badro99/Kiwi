@@ -2,23 +2,21 @@
 /* La langue de la caisse restaurant, choisie au comptoir, au vrai clic.
  *   node tools/caisse-restaurant-lang-browser-test.mjs
  *
- * La boutique avait son sélecteur FR / EN / ع dans le rail ; la caisse
- * restaurant, aucun. Elle suivait la préférence enregistrée, mais une
- * caissière sur le web n'avait aucun moyen de la changer. Le rail porte
- * maintenant un <div data-kcl-host> où assets/caisse-lang.js greffe la même
- * pastille.
+ * La caissière change la langue de la caisse restaurant elle-même, au
+ * comptoir. Depuis le retrait de la caisse classique (2026-12-01), le
+ * sélecteur FR / EN / ع vit dans le menu de la pastille du caissier, au pied
+ * du rail Design 2027 (till-frame.js, tillKitMePaint).
  *
  * La caisse est posée « appairée » sur un commerce de test qui n'existe que
  * dans la base en mémoire de ce test ; /api/menu est le VRAI gestionnaire
  * (functions/api/menu.js) sur une base SQLite bâtie depuis schema.sql. On
- * ouvre le service par l'écran d'ouverture (fond choisi au toucher), puis :
- *   · le sélecteur est dans le rail, visible, et rien ne le recouvre ;
- *   · EN au clic : le rail, la vente, l'en-tête daté, les infobulles et la
- *     carte passent en anglais, et le choix est enregistré ;
- *   · ع au clic : la page passe de droite à gauche, les montants restent
- *     lisibles (îlot latin), et le choix survit à un rechargement ;
- *   · FR au clic : tout revient en français ;
- *   · sur tablette (grille du pied de rail), il tient toute la largeur.
+ * ouvre le service par le comptage du fond au pavé, puis :
+ *   · la pastille du caissier ouvre un menu qui porte FR, EN et ع ;
+ *   · EN au toucher : le rail, la carte et la langue de la page passent en
+ *     anglais, et le choix est enregistré ;
+ *   · ع au toucher : la page passe de droite à gauche, le rail passe à
+ *     droite, et le choix survit à un rechargement ;
+ *   · FR au toucher : tout revient en français.
  * Aucun code saisi. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -31,6 +29,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { tillToken, TILL_COOKIE } from '../functions/auth/_lib.js';
 import * as menuApi from '../functions/api/menu.js';
 import { suite } from './browser-trace.mjs';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -98,63 +97,75 @@ async function route(r) {
   } catch (e) { r.respond({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: String(e && e.message) }) }); }
 }
 
-/* L'écran d'ouverture, au toucher : un fond, puis « Ouvrir la caisse ». */
+/* L'ouverture du service : le fond compté au pavé, puis la vente à emporter. */
+const TILE = (id) => `k-menu-grid >>> [data-item="${id}"]`;
 async function openService(page) {
   await page.waitForFunction(() => window.__kiwiCaisseBootedAsDemo === false, { timeout: 20000 });
   /* Un rechargement en plein service retrouve la caisse ouverte : pas
-     d'écran d'ouverture à passer cette fois. */
-  await page.waitForFunction(() => document.body.classList.contains('is-unlocked')
-    || !!document.querySelector('.ci-float-chip[data-float="300"]')?.offsetParent, { timeout: 15000 });
-  if (!await page.evaluate(() => document.body.classList.contains('is-unlocked'))) {
-    await sleep(600); // l'écran d'ouverture arrive en fondu
-    await page.click('.ci-float-chip[data-float="300"]');
-    await page.waitForFunction(() => !document.getElementById('clockin-btn').disabled, { timeout: 5000 });
-    await page.click('#clockin-btn');
-    await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 20000 });
-  }
+     de comptage à refaire cette fois. */
+  await openServiceFloat(page, 300);
   await sleep(600);
   if (await page.evaluate(() => mode !== 'vrap')) {
-    await page.click('.mode-pill[data-mode="vrap"]');
+    await page.click('k-rail >>> [data-id="takeaway"]');
     await page.waitForFunction(() => mode === 'vrap', { timeout: 5000 });
   }
-  await page.waitForSelector('.menu-item[data-menu-id="it_msemen"]', { visible: true, timeout: 15000 });
+  await page.waitForSelector(TILE('it_msemen'), { visible: true, timeout: 15000 });
 }
 
 /* Ce que la caissière lit, relevé en un passage. */
 const read = (page) => page.evaluate(() => {
-  const txt = (sel) => { const n = document.querySelector(sel); return n ? n.textContent.replace(/\s+/g, ' ').trim() : null; };
+  const rail = document.querySelector('k-rail');
+  const lab = (id) => { const n = rail && rail.shadowRoot && rail.shadowRoot.querySelector(`[data-id="${id}"]`); return n ? n.textContent.replace(/\s+/g, ' ').trim() : null; };
+  const grid = document.querySelector('k-menu-grid');
+  const tile = grid && grid.shadowRoot && grid.shadowRoot.querySelector('[data-item="it_cafe"]');
+  const bill = document.querySelector('k-bill');
+  const price = bill && bill.shadowRoot && bill.shadowRoot.querySelector('.ln .pr');
   return {
     lang: document.documentElement.getAttribute('lang'),
     dir: document.documentElement.getAttribute('dir'),
     rtl: document.body.classList.contains('kiwi-rtl'),
     saved: localStorage.getItem('kiwiCaisseLang'),
-    pressed: [...document.querySelectorAll('.sidebar .rail-lang [data-kcl]')].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.kcl),
-    cancel: txt('.act-pill[data-action="cancel-sale"] span'),
-    takeaway: txt('.mode-pill[data-mode="vrap"] span'),
-    delta: txt('#stat-txns-delta'),
-    date: txt('#clock-date'),
-    cashTitle: document.getElementById('pay-charge')?.getAttribute('title'),
-    tile: txt('.menu-item[data-menu-id="it_cafe"]'),
+    floor: lab('floor'),
+    takeaway: lab('takeaway'),
+    tile: tile ? tile.textContent.replace(/\s+/g, ' ').trim() : null,
     cafeName: menuName(menuItems.find((m) => m.id === 'it_cafe')),
-    cartPrice: document.querySelector('#rp-items .rp-item--cart .rp-item-price')?.textContent || '',
+    cartPrice: price ? price.textContent : '',
+    railLeft: rail ? rail.getBoundingClientRect().left : null,
+    billLeft: bill ? bill.getBoundingClientRect().left : null,
   };
 });
 
-/* Un clic au point, comme un doigt : le bouton doit être celui qui est touché. */
+/* La pastille du caissier ouvre son menu ; le sélecteur de langue y est. */
+async function openMe(page) {
+  await page.click('k-rail >>> [data-r="cashier"]');
+  await page.waitForSelector('k-popover[open] k-segmented[data-me="lang"] >>> .sg[data-v="fr"]', { visible: true, timeout: 5000 });
+  await sleep(400);
+}
+const pressed = (page) => page.evaluate(() => {
+  const seg = document.querySelector('k-popover[open] k-segmented[data-me="lang"]');
+  return seg && seg.shadowRoot ? [...seg.shadowRoot.querySelectorAll('.sg')].filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.dataset.v) : [];
+});
+const closeMe = async (page) => { await page.keyboard.press('Escape'); await sleep(500); };
+
+/* Un toucher au point, comme un doigt : le bouton doit être celui qui est touché. */
 async function tapLang(page, id) {
+  await openMe(page);
   const pt = await page.evaluate((x) => {
-    const b = document.querySelector(`.sidebar .rail-lang [data-kcl="${x}"]`);
-    b.scrollIntoView({ block: 'nearest' });
+    const seg = document.querySelector('k-popover[open] k-segmented[data-me="lang"]');
+    const b = seg.shadowRoot.querySelector(`.sg[data-v="${x}"]`);
     const r = b.getBoundingClientRect();
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
   }, id);
   await page.mouse.click(pt.x, pt.y);
   await page.waitForFunction((x) => window.KiwiCaisseLang.get() === x, { timeout: 5000 }, id);
-  await sleep(1200); // le balayage passe, et l'horloge repeint sa date à la seconde
+  await sleep(1200); // le balayage passe, et le rail se repeint
+  const on = await pressed(page);
+  await closeMe(page);
+  return on;
 }
 
 try {
-  await S.run('restaurant till · the language picker in the rail, by real taps', async (tr) => {
+  await S.run('restaurant till · the language picker under the cashier pill, by real taps', async (tr) => {
     const ctx = await browser.createBrowserContext();
     tr.defer(() => ctx.close());
     const page = tr.watch(await ctx.newPage());
@@ -175,85 +186,60 @@ try {
     // coverage: surface=caisse-entry locale=fr viewport=desktop
     await page.goto(base + '/kiwi-caisse.html', { waitUntil: 'load' });
     await openService(page);
-    check(true, 'a real paired restaurant till opens by the opening screen (float chosen by tap)');
-    await page.click('.menu-item[data-menu-id="it_msemen"]');
-    await page.waitForFunction(() => document.querySelectorAll('#rp-items .rp-item--cart').length === 1, { timeout: 5000 });
+    check(true, 'a real paired restaurant till opens after the drawer is counted on the keypad');
+    await page.click(TILE('it_msemen'));
+    await page.waitForFunction(() => { const b = document.querySelector('k-bill'); return !!(b && b.shadowRoot && b.shadowRoot.querySelector('.ln .pr')); }, { timeout: 5000 });
 
-    tr.step('the picker is in the rail');
-    await page.waitForSelector('.sidebar .quick-actions .rail-lang .kcl', { visible: true, timeout: 5000 });
+    tr.step('the picker is under the cashier pill');
+    await openMe(page);
     const picker = await page.evaluate(() => {
-      const box = document.querySelector('.sidebar .rail-lang .kcl');
-      /* Le pied du rail défile sous la ligne de flottaison sur un écran de
-         900 px : la caissière fait défiler le rail, le test aussi. */
-      box.scrollIntoView({ block: 'nearest' });
-      const rail = document.querySelector('.sidebar').getBoundingClientRect();
-      const r = box.getBoundingClientRect();
-      const btns = [...box.querySelectorAll('[data-kcl]')];
+      const seg = document.querySelector('k-popover[open] k-segmented[data-me="lang"]');
+      const btns = [...seg.shadowRoot.querySelectorAll('.sg')];
       return {
-        count: document.querySelectorAll('.kcl').length,
-        ids: btns.map((b) => b.dataset.kcl),
-        inside: r.left >= rail.left - 1 && r.right <= rail.right + 1,
-        reachable: btns.every((b) => { const q = b.getBoundingClientRect(); const hit = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return hit === b; }),
+        count: document.querySelectorAll('k-segmented[data-me="lang"]').length,
+        ids: btns.map((b) => b.dataset.v),
+        reachable: btns.every((b) => { const q = b.getBoundingClientRect(); const hit = seg.shadowRoot.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return hit === b || b.contains(hit); }),
+        tall: btns.every((b) => b.getBoundingClientRect().height >= 32),
       };
     });
-    check(picker.count === 1, 'exactly one picker on the page');
+    check(picker.count === 1, 'exactly one language picker on the page');
     check(picker.ids.join() === 'fr,en,ar', 'it offers FR, EN and ع');
-    check(picker.inside && picker.reachable, 'it sits inside the rail and nothing covers its buttons');
+    check(picker.reachable && picker.tall, 'nothing covers its buttons and they are finger-sized');
+    check((await pressed(page)).join() === 'fr', 'FR is pressed');
+    await closeMe(page);
     let s = await read(page);
-    check(s.lang === 'fr' && s.dir === 'ltr' && s.pressed.join() === 'fr', 'the till starts in French, FR pressed');
-    check(s.cancel === 'Annuler une vente' && s.delta === 'Aucun encaissement', 'the rail reads in French');
+    check(s.lang === 'fr' && s.dir === 'ltr', 'the till starts in French');
+    check(s.floor === 'Salle' && s.takeaway === 'À emporter', `the rail reads in French (« ${s.floor} », « ${s.takeaway} »)`);
     const frTile = s.tile;
 
     tr.step('tap EN');
-    await tapLang(page, 'en');
+    let on = await tapLang(page, 'en');
     s = await read(page);
-    check(s.lang === 'en' && s.dir === 'ltr' && !s.rtl && s.pressed.join() === 'en', 'EN tapped: lang=en, left to right, EN pressed');
+    check(s.lang === 'en' && s.dir === 'ltr' && !s.rtl && on.join() === 'en', 'EN tapped: lang=en, left to right, EN pressed');
     check(s.saved === 'en', 'the choice is saved as the till preference (kiwiCaisseLang)');
-    check(s.cancel === 'Cancel a sale' && s.takeaway === 'Takeaway', `the rail and the mode pills are in English (« ${s.cancel} », « ${s.takeaway} »)`);
-    check(s.delta === 'No payments yet', 'the shift stats are in English');
-    check(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/.test(s.date), `the header date is in English (« ${s.date} »)`);
-    check(s.cashTitle === 'Take cash · F2', 'a tooltip carrying a shortcut is translated too');
-    check(s.tile.includes(s.cafeName) && (s.cafeName !== 'Café noir' ? s.tile !== frTile : true), `menu tiles use the names the menu gives in English (« ${s.cafeName} »)`);
+    check(s.floor === 'Floor' && s.takeaway === 'Takeaway', `the rail is in English (« ${s.floor} », « ${s.takeaway} »)`);
+    check(s.tile && s.tile.includes(s.cafeName) && (s.cafeName !== 'Café noir' ? s.tile !== frTile : true), `menu tiles use the names the menu gives in English (« ${s.cafeName} »)`);
 
     tr.step('tap ع');
-    await tapLang(page, 'ar');
+    on = await tapLang(page, 'ar');
     s = await read(page);
-    check(s.lang === 'ar' && s.dir === 'rtl' && s.rtl && s.pressed.join() === 'ar', 'ع tapped: lang=ar, right to left');
-    check(s.cancel === 'إلغاء بيع' && s.delta === 'لا مدفوعات بعد', 'the rail reads in Arabic');
-    check(/[؀-ۿ]/.test(s.date) && !/[A-Za-zÀ-ÿ]{3,}/.test(s.date), `the header date is in Arabic (« ${s.date} »)`);
-    check(/⁦[^⁩]*1[\s  .]?450[^⁩]*⁩/.test(s.cartPrice), 'an amount on the bill is held as a Latin island, so it reads « 1 450 MAD », not « MAD 1 450 »');
-    const sides = await page.evaluate(() => ({ rail: document.querySelector('.sidebar').getBoundingClientRect().left, main: document.querySelector('.main').getBoundingClientRect().left }));
-    check(sides.rail > sides.main, 'the rail moves to the right side, the way Arabic reads');
+    check(s.lang === 'ar' && s.dir === 'rtl' && s.rtl && on.join() === 'ar', 'ع tapped: lang=ar, right to left');
+    check(s.floor === 'الصالة' && s.takeaway === 'للأخذ', 'the rail reads in Arabic');
+    check(/1[\s  .,]?450/.test(s.cartPrice), `an amount on the bill keeps its digits in reading order (« ${s.cartPrice} »)`);
+    check(s.railLeft > s.billLeft, 'the rail moves to the right side, the way Arabic reads');
 
     tr.step('reload: the choice holds');
     await page.reload({ waitUntil: 'load' });
     await openService(page);
-    await page.waitForSelector('.sidebar .rail-lang .kcl', { visible: true, timeout: 5000 });
     await sleep(800);
     s = await read(page);
-    check(s.lang === 'ar' && s.dir === 'rtl' && s.pressed.join() === 'ar' && s.cancel === 'إلغاء بيع', 'after a reload the till comes back in Arabic, ع pressed');
+    check(s.lang === 'ar' && s.dir === 'rtl' && s.floor === 'الصالة', 'after a reload the till comes back in Arabic');
 
     tr.step('tap FR');
-    await tapLang(page, 'fr');
+    on = await tapLang(page, 'fr');
     s = await read(page);
-    check(s.lang === 'fr' && s.dir === 'ltr' && !s.rtl && s.pressed.join() === 'fr' && s.saved === 'fr', 'FR tapped: back to French, left to right');
-    check(s.cancel === 'Annuler une vente' && s.delta === 'Aucun encaissement' && s.cashTitle === 'Encaisser en espèces · F2', 'every string returns to its French original');
-    check(/^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/.test(s.date), `the header date is in French again (« ${s.date} »)`);
-
-    tr.step('tablet: the rail foot is a grid');
-    /* La grille du pied de rail ne s'applique qu'aux écrans tactiles
-       (hover: none, pointer: coarse) : une tablette, donc, pas une fenêtre étroite. */
-    await page.setViewport({ width: 1024, height: 768, hasTouch: true });
-    await sleep(500);
-    await page.evaluate(() => document.querySelector('.sidebar .rail-lang .kcl').scrollIntoView({ block: 'nearest' }));
-    const grid = await page.evaluate(() => {
-      const foot = document.querySelector('.sidebar .quick-actions').getBoundingClientRect();
-      const r = document.querySelector('.sidebar .rail-lang .kcl').getBoundingClientRect();
-      const b = document.querySelector('.sidebar .rail-lang [data-kcl="en"]').getBoundingClientRect();
-      return { foot: foot.width, pick: r.width, tapH: b.height, display: getComputedStyle(document.querySelector('.sidebar .quick-actions')).display };
-    });
-    check(grid.display === 'grid' && Math.abs(grid.foot - grid.pick) <= 2, `on a tablet it spans the whole rail foot (${Math.round(grid.pick)} of ${Math.round(grid.foot)} px)`);
-    check(grid.tapH >= 36, `and its buttons are finger-sized like the rest of the rail foot (${Math.round(grid.tapH)} px tall)`);
+    check(s.lang === 'fr' && s.dir === 'ltr' && !s.rtl && on.join() === 'fr' && s.saved === 'fr', 'FR tapped: back to French, left to right');
+    check(s.floor === 'Salle' && s.takeaway === 'À emporter', 'the rail returns to its French labels');
 
     check(errors.length === 0, 'no page error' + (errors.length ? ': ' + errors.join(' | ') : ''));
     console.log(`\ncaisse-restaurant-lang-browser-test: ${checks} checks passed`);

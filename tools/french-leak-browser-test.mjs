@@ -31,6 +31,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import { createRequire } from 'node:module';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const require = createRequire(path.join(root, 'app/package.json'));
@@ -142,12 +143,8 @@ try {
       data: [...new Set(found.filter((f) => f.data).map((f) => f.t))],
     });
     report[lang]['caisse:open'] = split(await till.evaluate(collect));
-    const chip = await till.$('.ci-float-chip[data-float="300"]');
-    if (chip) {
-      await chip.click(); await sleep(400);
-      const go = await till.$('#clockin-btn');
-      if (go) { await go.click(); await sleep(2500); }
-    }
+    await openServiceFloat(till, 300).catch(() => {});   // the 2027 till counts its drawer on the kit
+    await sleep(2500);
     report[lang]['caisse:floor'] = split(await till.evaluate(collect));
     await tctx.close();
 

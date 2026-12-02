@@ -26,6 +26,7 @@ import * as queueApi from '../functions/api/order/queue.js';
 import * as eventsApi from '../functions/api/service/events.js';
 import * as saleApi from '../functions/api/sale.js';
 import * as storeApi from '../functions/api/store.js';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
 
 export const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -189,15 +190,7 @@ export async function harness({ menu = DEFAULT_MENU, plan = DEFAULT_PLAN, browse
     }, merchant, plan);
     await page.goto(base + '/kiwi-caisse.html', { waitUntil: 'load' });
     await page.waitForFunction(() => window.__kiwiCaisseBootedAsDemo === false, { timeout: 30000 });
-    await page.waitForFunction(() => document.body.classList.contains('is-unlocked')
-      || !!document.querySelector('.ci-float-chip[data-float="300"]')?.offsetParent, { timeout: 20000 });
-    if (!await page.evaluate(() => document.body.classList.contains('is-unlocked'))) {
-      await new Promise((r) => setTimeout(r, 600));
-      await page.click('.ci-float-chip[data-float="300"]');
-      await page.waitForFunction(() => !document.getElementById('clockin-btn').disabled, { timeout: 8000 });
-      await page.click('#clockin-btn');
-      await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 30000 });
-    }
+    await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
     return page;
   }
 
