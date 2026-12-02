@@ -1064,6 +1064,8 @@ html.kiwi-native body.kiwi-native-owner:not(#kno) .kiwi-lock :is(.kiwi-lock-help
   html.kiwi-native.kiwi-entry-v2 body.kiwi-native-owner:not(#kno) .kiwi-lock-title{font-size:28px!important;line-height:34px!important;font-weight:600!important;letter-spacing:-.02em;text-align:center;margin:0!important}
   html.kiwi-native.kiwi-entry-v2 body.kiwi-native-owner:not(#kno) .kiwi-lock-sub{font-size:15px!important;line-height:22px!important;margin-top:6px!important;color:var(--kno-ink-2)!important;text-align:center}
   html.kiwi-native.kiwi-entry-v2 body.kiwi-native-owner:not(#kno) .kiwi-native-keypad-lock .kiwi-lock-pin{margin:clamp(22px,5vh,40px) 0 4px!important;gap:20px}
+  /* iPhone 17 class (741-900 pt tall): « Changer de rôle » ran 19 px into the home indicator. */
+  @media (min-height:741px) and (max-height:900px){html.kiwi-native.kiwi-entry-v2 body.kiwi-native-owner:not(#kno) .kiwi-native-keypad-lock .kiwi-lock-pin{margin-top:18px!important}}
   html.kiwi-native.kiwi-entry-v2 body.kiwi-native-owner:not(#kno) .kiwi-native-keypad-lock .kiwi-pin-cell{width:11px;height:11px;min-width:11px;min-height:11px;border-color:color-mix(in srgb,var(--kno-ink) 45%,transparent)}
   html.kiwi-native.kiwi-entry-v2 body.kiwi-native-owner:not(#kno) .kiwi-native-keypad-lock .kiwi-pin-cell.is-filled{background:var(--mint,#7DF2B0);border-color:var(--mint,#7DF2B0)}
   /* The instruction is said once by VoiceOver (the keypad's live status);

@@ -16,7 +16,7 @@ let controls = 0;
 function ok(value, message) { assert.ok(value, message); controls++; }
 
 ok(css.includes('@media (max-width: 860px)') && css.includes('(orientation: landscape) and (max-width: 1024px) and (max-height: 600px)'), 'phone shell covers portrait and large-iPhone landscape');
-ok(css.includes('.vx-root > .vx-main') && css.includes('inset: 0 !important'), 'desktop rail offsets are cleared on phones');
+ok(css.includes('.vx-root > .vx-main') && css.includes('inset: var(--vx-safe-top) 0 var(--vx-safe-bottom) !important'), 'desktop rail offsets are cleared on phones, and the main area starts under the status bar');
 ok(css.includes('height: 100dvh') && css.includes('max-height: 100dvh'), 'shell follows the visible phone viewport');
 ok(css.includes('.vx-root .vx-ticket') && css.includes('position: fixed'), 'ticket becomes a bottom sheet');
 ok(css.includes('.vx-root.vx-ticket-open .vx-ticket'), 'ticket has an explicit open state');

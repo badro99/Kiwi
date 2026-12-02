@@ -159,6 +159,34 @@ private final class KiwiNativeShellModel: ObservableObject {
         }
     }
 
+    /// The till's camera (a loyalty card, an article's barcode): the same native
+    /// scanner, rear camera, with the retail symbologies when asked. Safari and
+    /// the iPad have no BarcodeDetector, so the till's own camera buttons never
+    /// showed in the app. The text goes back as a `kiwi-native-scan` event; the
+    /// page decides what it means.
+    func scanCode(formats: String, front: Bool = false) {
+        DispatchQueue.main.async {
+            guard let presenter = self.bridge, presenter.presentedViewController == nil else { self.sendScan(["status": "busy"]); return }
+            let retail = formats == "retail"
+            let scanner = KiwiQRScannerController(locale: self.context.locale, types: retail ? KiwiQRScannerController.retailTypes : [.qr], front: front) { [weak self] result in
+                switch result {
+                case .found(let text): self?.sendScan(["status": "found", "text": text])
+                case .denied: self?.sendScan(["status": "denied"])
+                case .unavailable: self?.sendScan(["status": "unavailable"])
+                case .cancelled: self?.sendScan(["status": "cancelled"])
+                }
+            }
+            scanner.modalPresentationStyle = .fullScreen
+            presenter.present(scanner, animated: true)
+        }
+    }
+
+    private func sendScan(_ detail: [String: String]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: detail),
+              let json = String(data: data, encoding: .utf8) else { return }
+        bridge?.webView?.evaluateJavaScript("window.dispatchEvent(new CustomEvent('kiwi-native-scan',{detail:\(json)}))", completionHandler: nil)
+    }
+
     /// The setup flow's way back, if the current step has one.
     var backAction: KiwiHostAction? {
         context.actions.first { ($0.id == "back" || $0.id == "manual-return") && $0.enabled }
@@ -330,6 +358,10 @@ final class KiwiNativeShellCoordinator: NSObject, WKScriptMessageHandler {
         }
         if let body = message.body as? [String: Any], body["scanQR"] != nil {
             model.scanQR()
+            return
+        }
+        if let body = message.body as? [String: Any], let request = body["scanCode"] as? [String: Any] {
+            model.scanCode(formats: request["formats"] as? String ?? "qr", front: (request["camera"] as? String) == "front")
             return
         }
         model.accept(message.body)
@@ -1116,14 +1148,21 @@ private final class KiwiDialogDelegate: NSObject, WKUIDelegate {
 /// taper le code, qui reste toujours possible.
 final class KiwiQRScannerController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
     enum Result { case found(String), denied, unavailable, cancelled }
+    /// What a shop's articles carry: EAN/UPC on bought-in stock, Code 128 and
+    /// Code 39 on the shop's own labels, ITF on cartons, QR and Data Matrix.
+    static let retailTypes: [AVMetadataObject.ObjectType] = [.ean13, .ean8, .upce, .code128, .code39, .code93, .itf14, .interleaved2of5, .qr, .dataMatrix]
     private let session = AVCaptureSession()
     private let locale: String
+    private let types: [AVMetadataObject.ObjectType]
+    private let front: Bool
     private let completion: (Result) -> Void
     private var finished = false
     private var preview: AVCaptureVideoPreviewLayer?
 
-    init(locale: String, completion: @escaping (Result) -> Void) {
+    init(locale: String, types: [AVMetadataObject.ObjectType] = [.qr], front: Bool = false, completion: @escaping (Result) -> Void) {
         self.locale = locale
+        self.types = types
+        self.front = front
         self.completion = completion
         super.init(nibName: nil, bundle: nil)
     }
@@ -1147,7 +1186,9 @@ final class KiwiQRScannerController: UIViewController, AVCaptureMetadataOutputOb
 
         let hint = UILabel()
         hint.translatesAutoresizingMaskIntoConstraints = false
-        hint.text = copy("Placez le QR dans le cadre.", "Fit the QR inside the frame.", "ضع رمز QR داخل الإطار.")
+        hint.text = types == [.qr]
+            ? copy("Placez le QR dans le cadre.", "Fit the QR inside the frame.", "ضع رمز QR داخل الإطار.")
+            : copy("Placez le code-barres dans le cadre.", "Fit the barcode inside the frame.", "ضع الباركود داخل الإطار.")
         hint.textColor = UIColor(red: 247 / 255, green: 245 / 255, blue: 240 / 255, alpha: 1)
         hint.font = .preferredFont(forTextStyle: .headline)
         hint.adjustsFontForContentSizeCategory = true
@@ -1167,7 +1208,8 @@ final class KiwiQRScannerController: UIViewController, AVCaptureMetadataOutputOb
         NSLayoutConstraint.activate([
             frame.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             frame.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-            frame.widthAnchor.constraint(equalTo: frame.heightAnchor),
+            // A barcode is wide and short: its frame is twice as wide as tall.
+            frame.widthAnchor.constraint(equalTo: frame.heightAnchor, multiplier: types == [.qr] ? 1 : 2),
             frame.widthAnchor.constraint(lessThanOrEqualToConstant: 300),
             frame.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, multiplier: 0.68),
             frame.widthAnchor.constraint(equalToConstant: 300).withPriority(.defaultHigh),
@@ -1201,15 +1243,16 @@ final class KiwiQRScannerController: UIViewController, AVCaptureMetadataOutputOb
     }
 
     private func configure() {
-        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) ?? AVCaptureDevice.default(for: .video),
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: front ? .front : .back) ?? AVCaptureDevice.default(for: .video),
               let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input) else { finish(.unavailable); return }
         session.addInput(input)
         let output = AVCaptureMetadataOutput()
         guard session.canAddOutput(output) else { finish(.unavailable); return }
         session.addOutput(output)
         output.setMetadataObjectsDelegate(self, queue: .main)
-        guard output.availableMetadataObjectTypes.contains(.qr) else { finish(.unavailable); return }
-        output.metadataObjectTypes = [.qr]
+        let wanted = types.filter { output.availableMetadataObjectTypes.contains($0) }
+        guard !wanted.isEmpty else { finish(.unavailable); return }
+        output.metadataObjectTypes = wanted
         let layer = AVCaptureVideoPreviewLayer(session: session)
         layer.videoGravity = .resizeAspectFill
         layer.frame = view.bounds

@@ -234,7 +234,7 @@ html[data-k-till] #kcb-root { background-color: var(--k-bg); color: var(--k-ink-
    shadow thrown over the rail (owner's screenshot, 26 Oct), as Salle and
    Cuisine sit flat beside it. */
 html[data-k-till] #kcb-root[data-rail] { border-inline-start: 0; border-start-start-radius: 0; box-shadow: none; animation: none; }
-html[data-k-till] #kcb-root .kcb-page { max-width: none; margin: 0; padding: 18px 24px 32px; }
+html[data-k-till] #kcb-root .kcb-page { max-width: none; margin: 0; padding: calc(18px + env(safe-area-inset-top, 0px)) 24px calc(32px + env(safe-area-inset-bottom, 0px)); }
 html[data-k-till] #kcb-root .kcb-top { align-items: center; margin-bottom: 16px; }
 html[data-k-till] #kcb-root .kcb-top > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; min-width: 0; }
 html[data-k-till] #kcb-root .kcb-top h2 { font-size: var(--k-fs-body); font-weight: var(--k-fw-body-strong); line-height: var(--k-lh-body); letter-spacing: 0; color: var(--k-ink-1); }
@@ -270,7 +270,7 @@ html[data-k-till] #kcb-root .kcb-muted { color: var(--k-ink-3); }
 html[data-k-till] #kcb-root .kcb-fid .kcb-minibar { background-color: var(--k-surface-2); }
 html[data-k-till] #kcb-root .kcb-fid .kcb-minibar i { background-color: var(--k-accent); }
 @media (max-width: 640px) {
-  html[data-k-till] #kcb-root .kcb-page { padding: 14px 16px 28px; }
+  html[data-k-till] #kcb-root .kcb-page { padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(28px + env(safe-area-inset-bottom, 0px)); }
   html[data-k-till] #kcb-root .kcb-prog { display: none; }
 }
 /* The till's menu and bill on the kit (kiwi-caisse.html, stage 4 (1)).

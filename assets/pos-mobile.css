@@ -50,8 +50,8 @@
    * child rule also gives every métier one predictable viewport canvas. */
   .vx-root > .vx-main {
     position: absolute !important;
-    inset: 0 !important;
-    width: 100% !important; height: 100% !important;
+    inset: var(--vx-safe-top) 0 var(--vx-safe-bottom) !important;
+    width: 100% !important; height: auto !important;
     max-width: 100vw !important; max-height: 100dvh !important;
   }
   /* The view is a flex ROW on the desk (grid | ticket). On a phone the ticket
@@ -131,12 +131,15 @@
    * `padding:22px 22px 0`) that otherwise wins and slides the title under the
    * trigger. 68px gives a clean 12px breathing room past the 44px button at 12px. */
   .vx-view > * > [class*="-head"]:first-child,
+  .vx-view > [class*="-head"]:first-child:not(.px-head, .ht-head),
+  .vx-view > :first-child > :first-child > [class*="-head"]:first-child,
   .vx-main > [class*="-head"]:first-child { padding-inline-start: 68px !important; min-height: 44px; }
+  .vx-root .vx-main [class*="-offline-note"] { padding-inline-start: 68px; } /* the banner's first words cleared the menu button (2026-12-01) */
   /* …and starts below the status bar, not under it. The heads carry their own
    * desk padding (22px), so add the inset on top of it. */
   .vx-root .vx-view > * > [class*="-head"]:first-child,
   .vx-root .vx-main > [class*="-head"]:first-child {
-    margin-top: var(--vx-safe-top);
+    margin-top: 0; /* .vx-main itself starts under the status bar now (safe-area audit, 2026-12-01) */
   }
   /* Header rows carry a title plus meta/actions side by side. Too short to be
    * caught by the panel stacker, too wide for 375px — let them wrap instead of
@@ -160,6 +163,7 @@
     overflow-y: auto; overscroll-behavior: contain;
   }
   .vx-root.vx-ticket-open .vx-ticket { transform: translateY(0); }
+  .vx-root .vx-ticket:not(#bq-ticket, #mz-ticket) { padding-bottom: var(--vx-safe-bottom); } /* its foot clears the home indicator (safe-area audit, 2026-12-01) */
   .vx-root.vx-ticket-open .vx-burger { opacity: 0; pointer-events: none; }
 
   .vx-root .vx-peek {
@@ -320,3 +324,5 @@
   .vx-root :is(.px-cat, .ht-cta) { min-height: 44px; }
   .vx-root :is(.px-modal-x, .ht-modal-x)::after { content: ''; position: absolute; inset: -6px; }
 }
+/* iPad and desk: the whole register sits between the status bar and the home indicator; its rail and ticket ran under both (owner's iPad photo, safe-area audit 2026-12-01). Phones keep the rules above. */
+@media (min-width: 861px) and (min-height: 601px) { html body .vx-screen.kiwi-dna:not(#kiwi-safe-none) { top: env(safe-area-inset-top, 0px) !important; bottom: env(safe-area-inset-bottom, 0px) !important; height: auto; max-height: none; } } /* !important: boutique and maison pin their root at 0 with it */

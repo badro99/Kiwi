@@ -1,6 +1,6 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=489'; import { tillPriceList as tpl } from './price-list.js?v=3';
-import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan } from './checkout.js?v=383';
-import { offerRegister } from './inventory.js?v=383';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=490'; import { tillPriceList as tpl } from './price-list.js?v=3';
+import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan } from './checkout.js?v=384';
+import { offerRegister } from './inventory.js?v=384';
 import { ticketOwner } from './ticket-owner.js?v=10';
 import { ticketRemise } from './ticket-remise.js?v=13';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
@@ -11,7 +11,7 @@ import '../money-cents.js?v=7';
 import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=7'; import { oversellOk } from './oversell.js?v=5';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=145').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=146').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -1265,10 +1265,9 @@ import('./exch-combined.js?v=145').then((m) => { CX_NOTE = m; }).catch(() => {})
      Android / macOS / ChromeOS oui, Safari iOS non) : quand elle manque on le
      dit franchement plutôt que d'ouvrir une caméra qui ne déchiffrerait rien. */
   const CAM_WANT = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar', 'qr_code'];
-  function camSupported() {
-    try { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.BarcodeDetector); }
-    catch (_) { return false; }
-  }
+  /* L'app iPhone/iPad lit par son scanner natif (KiwiNativeShell.swift › scanCode) : ni Safari ni l'iPad n'ont BarcodeDetector, la caméra n'y apparaissait jamais (2026-12-01). */
+  const nativeScan = () => { try { const h = window.__kiwiHostCaps && window.__kiwiHostCaps.scan && window.webkit?.messageHandlers?.kiwiShell; return h && typeof h.postMessage === 'function' ? h : null; } catch (_) { return null; } };
+  function camSupported() { try { return !!(nativeScan() || (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.BarcodeDetector)); } catch (_) { return false; } }
   /* Bip court : la caissière doit ENTENDRE que ça a mordu sans quitter le client
      des yeux — c'est ce que fait une vraie douchette. */
   function camBlip() {
@@ -1291,6 +1290,8 @@ import('./exch-combined.js?v=145').then((m) => { CX_NOTE = m; }).catch(() => {})
   let camBusy = false;
   function openCamScan(onCode) {
     if (camBusy) return;
+    const ns = nativeScan(), done = (e) => { window.removeEventListener('kiwi-native-scan', done); camBusy = false; const d = (e && e.detail) || {}; if (d.status === 'found' && d.text) { camBlip(); onCode(String(d.text).trim()); } else if (d.status === 'denied') toast(tr('Autorisez la caméra dans les réglages de l’appareil.')); };
+    if (ns) { camBusy = true; window.addEventListener('kiwi-native-scan', done); try { ns.postMessage({ scanCode: { formats: 'retail' } }); } catch (_) { done(); } return; }
     if (!camSupported()) {
       toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Lecture caméra indisponible sur ce navigateur, utilisez la douchette ou tapez le code'));
       return;

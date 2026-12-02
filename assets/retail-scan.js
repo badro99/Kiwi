@@ -274,7 +274,21 @@
     if (name === 'DecoderUnavailable') return '<b>Lecteur indisponible hors ligne</b> · reconnectez une fois pour mettre Kiwi à jour';
     return '<b>Caméra indisponible</b> · touchez Relancer ou saisissez le code';
   }
+  /* The iPhone/iPad app reads with its own camera screen (KiwiNativeShell.swift › scanCode): each code joins the basket and the
+     screen comes back for the next one, until the cashier closes it; Relancer opens it again (2026-12-01). */
+  function nativeScan() { try { var h = window.__kiwiHostCaps && window.__kiwiHostCaps.scan && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.kiwiShell; return h && typeof h.postMessage === 'function' ? h : null; } catch (_) { return null; } }
+  function startNative(ns) {
+    stopCamera(); stopped = false; var generation = cameraGeneration; setCameraStatus('');
+    var on = function (e) { window.removeEventListener('kiwi-native-scan', on); if (stopped || generation !== cameraGeneration) return; var d = (e && e.detail) || {};
+      if (d.status === 'found' && d.text) { scan(String(d.text).trim()); setTimeout(function () { if (!stopped && generation === cameraGeneration && overlay && overlay.classList.contains('is-open')) startNative(ns); }, 1200); }
+      else if (d.status === 'denied') setCameraStatus(cameraErrorCopy({ name: 'NotAllowedError' }));
+      else if (d.status === 'unavailable') setCameraStatus(cameraErrorCopy({ name: 'NotFoundError' })); };
+    window.addEventListener('kiwi-native-scan', on);
+    try { ns.postMessage({ scanCode: { formats: 'retail' } }); } catch (_) { window.removeEventListener('kiwi-native-scan', on); }
+    return true;
+  }
   async function startCamera() {
+    var ns = overlay && overlay.classList.contains('is-open') && nativeScan(); if (ns) return startNative(ns);
     if (!overlay || !overlay.classList.contains('is-open') || !cameraAvailable()) {
       setCameraStatus('<b>Caméra non disponible</b> · ouvrez Kiwi sur https://kiwi-os.com dans Safari, ou saisissez le code');
       if (video) video.classList.add('is-idle');

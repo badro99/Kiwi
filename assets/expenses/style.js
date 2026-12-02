@@ -134,7 +134,7 @@ const CSS = `
 .xp-note.ok{background:var(--mint-soft,var(--n-100));}
 .xp-verify{outline:2px dashed var(--warning,var(--atlas));outline-offset:2px;}
 .xp-err{color:var(--danger);font-size:13px;margin:0;}
-.xp-sheet-foot{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;}
+.xp-sheet-foot{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding-bottom:env(safe-area-inset-bottom,0px);}
 .xp-sheet-foot .xp-right{display:flex;gap:8px;margin-inline-start:auto;}
 .xp-confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px;font-weight:550;}
 .xp-btn.danger{color:var(--danger);border-color:transparent;background:transparent;}

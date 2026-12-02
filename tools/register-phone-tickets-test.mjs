@@ -156,7 +156,7 @@ ok('toolbars and KPI strips wrap instead of forcing a sideways scroll', () => {
 });
 ok('the register clears the status bar and the home indicator via the app insets', () => {
   assert.match(pmCss, /--vx-safe-top: var\(--kiwi-safe-top, env\(safe-area-inset-top, 0px\)\)/);
-  assert.match(pmCss, /margin-top: var\(--vx-safe-top\)/);
+  assert.match(pmCss, /inset: var\(--vx-safe-top\) 0 var\(--vx-safe-bottom\) !important/); // the main area itself starts under the status bar (2026-12-01)
   assert.doesNotMatch(pmCss, /padding-top: calc\(20px \+ env\(safe-area-inset-top/);
 });
 

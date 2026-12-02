@@ -227,6 +227,8 @@ html[dir="rtl"] .alt-tile { padding: 12px 12px 12px 44px; }
 
 @media (max-width: 760px) {
   html, body { background: var(--ink); }
+  /* The whole sign-in page scrolls on a phone: an ink strip keeps the status bar clear of what scrolls under it. */
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--sat); background: var(--ink); z-index: 50; pointer-events: none; }
   .shell { display: block; min-height: 100dvh; background: var(--ink); overflow: visible; }
   .brand-panel { min-height: 152px; padding: calc(var(--sat) + 12px) calc(var(--sar) + 20px) 18px calc(var(--sal) + 20px); }
   .brand-panel::before { background-size: 38px 38px; opacity: .14; }

@@ -445,3 +445,4 @@ html[data-skin-2027] :is(#bq-tk-lines, #mz-tk-lines)[id] {
 .kiwi-paid-label{font:500 14px/1.2 "Inter Tight",sans-serif;color:rgba(247,245,240,.72)}
 html[dir="rtl"] .kiwi-paid-label{font-family:"IBM Plex Sans Arabic","Inter Tight",sans-serif}
 @media(prefers-reduced-motion:reduce){.kiwi-paid,.kiwi-paid.is-in,.kiwi-paid.is-out{transform:translate(-50%,-50%);transition:opacity .2s ease}.kiwi-paid.is-in .kiwi-paid-check i{animation:none}}
+#kpr-ov > #kpr-card { max-height: min(92vh, calc(100dvh - max(20px, env(safe-area-inset-top, 0px)) - max(20px, env(safe-area-inset-bottom, 0px)))); } /* the printer sheet stays between the status bar and the home indicator (safe-area audit, 2026-12-01) */

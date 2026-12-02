@@ -265,7 +265,7 @@
      payment on an iPad held upright in Safari, 768 x 954 (2026-10-25). While
      the bill is a sheet, the payment stays in it, as on the phone. */
   function billIsSheet() {
-    var panel = api.bill && api.bill.closest ? api.bill.closest('.rightpanel') : null;
+    var panel = api.bill && api.bill.closest ? api.bill.closest('.rightpanel, [data-k-sheet]') : null;   /* [data-k-sheet] : la feuille d'addition d'un métier (pos-autre) */
     return !!panel && root.getComputedStyle(panel).position === 'fixed';
   }
   function place() {

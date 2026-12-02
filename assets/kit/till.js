@@ -250,7 +250,7 @@
         (b.more ? C.button.render({ variant: 'icon', icon: 'more_horiz', label: t('action.more'), id: 'mo', attrs: ' data-w="overflow" aria-haspopup="true"' }) : '')) + '</header>';
       var body;
       if (st === 'loading') body = '<div class="sk"><span class="k-skel"></span><span class="k-skel"></span><span class="k-skel"></span></div>';
-      else if (!lines.length) body = '<div class="em"><p class="k-heading">' + th('bill.empty.title') + '</p><p class="k-foot k-ink2">' + th('bill.empty.body') + '</p></div>';
+      else if (!lines.length) body = '<div class="em"><p class="k-heading">' + th('bill.empty.title') + '</p><p class="k-foot k-ink2">' + th(b.emptyKey === 'bill.empty.item' ? 'bill.empty.item' : 'bill.empty.body') + '</p></div>';
       else {
         var row = function (l) {
           var open = self.__sel === l.id && !paying;

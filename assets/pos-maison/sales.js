@@ -1,6 +1,6 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=329';
-import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=242';
-import { invSetModal, offerRegister } from './inventory.js?v=242';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=330';
+import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=243';
+import { invSetModal, offerRegister } from './inventory.js?v=243';
 import '../money-cents.js?v=7';
 import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { mzKitTicketFoot, mzSellSearch, mzSkinOn, mzClientLabel } from './kit-2027.js?v=19'; import { openTickets } from '../retail-open-tickets.js?v=3';
@@ -1411,10 +1411,9 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
      Android / macOS / ChromeOS oui, Safari iOS non) : quand elle manque on le
      dit franchement plutôt que d'ouvrir une caméra qui ne déchiffrerait rien. */
   const CAM_WANT = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar', 'qr_code'];
-  function camSupported() {
-    try { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.BarcodeDetector); }
-    catch (_) { return false; }
-  }
+  /* L'app iPhone/iPad lit par son scanner natif (KiwiNativeShell.swift › scanCode) : ni Safari ni l'iPad n'ont BarcodeDetector, la caméra n'y apparaissait jamais (2026-12-01). */
+  const nativeScan = () => { try { const h = window.__kiwiHostCaps && window.__kiwiHostCaps.scan && window.webkit?.messageHandlers?.kiwiShell; return h && typeof h.postMessage === 'function' ? h : null; } catch (_) { return null; } };
+  function camSupported() { try { return !!(nativeScan() || (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.BarcodeDetector)); } catch (_) { return false; } }
   /* Bip court : la caissière doit ENTENDRE que ça a mordu sans quitter le client
      des yeux — c'est ce que fait une vraie douchette. */
   function camBlip() {
@@ -1437,6 +1436,8 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
   let camBusy = false;
   function openCamScan(onCode) {
     if (camBusy) return;
+    const ns = nativeScan(), done = (e) => { window.removeEventListener('kiwi-native-scan', done); camBusy = false; const d = (e && e.detail) || {}; if (d.status === 'found' && d.text) { camBlip(); onCode(String(d.text).trim()); } else if (d.status === 'denied') toast('Autorisez la caméra dans les réglages de l’appareil.'); };
+    if (ns) { camBusy = true; window.addEventListener('kiwi-native-scan', done); try { ns.postMessage({ scanCode: { formats: 'retail' } }); } catch (_) { done(); } return; }
     if (!camSupported()) {
       toast('Lecture caméra indisponible sur ce navigateur, utilisez la douchette ou tapez le code');
       return;

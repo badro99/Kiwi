@@ -22,6 +22,7 @@
   "bill.meta": "{n, plural, zero {لا ضيوف · مفتوحة منذ {time} · {staff}} one {ضيف واحد · مفتوحة منذ {time} · {staff}} two {ضيفان · مفتوحة منذ {time} · {staff}} few {{n} ضيوف · مفتوحة منذ {time} · {staff}} many {{n} ضيفًا · مفتوحة منذ {time} · {staff}} other {{n} ضيف · مفتوحة منذ {time} · {staff}}}",
   "bill.empty.title": "لا أصناف بعد",
   "bill.empty.body": "اضغط على طبق لإضافته.",
+  "bill.empty.item": "اضغط على منتج لإضافته.",
   "bill.unsaved": "لم يُحفظ بعد. يواصل Kiwi المحاولة في الخلفية.",
   "bill.queued": "تم الحفظ. سيُرسَل عند عودة الاتصال.",
   "bill.total": "المجموع",

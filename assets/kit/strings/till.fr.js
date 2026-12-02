@@ -22,6 +22,7 @@
   "bill.meta": "{n, plural, one {{n} couvert · ouverte depuis {time} · {staff}} many {{n} couverts · ouverte depuis {time} · {staff}} other {{n} couverts · ouverte depuis {time} · {staff}}}",
   "bill.empty.title": "Aucun article",
   "bill.empty.body": "Touchez un plat pour l'ajouter.",
+  "bill.empty.item": "Touchez un article pour l'ajouter.",
   "bill.unsaved": "Pas encore enregistré. Kiwi réessaie en arrière-plan.",
   "bill.queued": "Enregistré. Envoi dès le retour de la connexion.",
   "bill.total": "Total",

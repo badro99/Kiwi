@@ -542,3 +542,4 @@
 }
 /* A dialog's close cross is a 32 px box: a 44 px target under a finger. */
 @media (pointer: coarse) { .kiwi-modal-close::after { content: ""; position: absolute; inset: -6px; } }
+#kpr-ov > #kpr-card { max-height: min(92vh, calc(100dvh - max(20px, env(safe-area-inset-top, 0px)) - max(20px, env(safe-area-inset-bottom, 0px)))); } /* the printer sheet stays between the status bar and the home indicator (safe-area audit, 2026-12-01) */

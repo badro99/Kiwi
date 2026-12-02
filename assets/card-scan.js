@@ -56,6 +56,7 @@
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function status(text) { var s = veil && veil.querySelector('.kw-cs-st'); if (s) s.textContent = text || ''; }
 
+  function nativeScan() { try { var h = window.__kiwiHostCaps && window.__kiwiHostCaps.scan && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.kiwiShell; return h && typeof h.postMessage === 'function' ? h : null; } catch (_) { return null; } }
   function facing() {
     var saved = '';
     try { saved = localStorage.getItem(FACING_KEY) || ''; } catch (_) {}
@@ -108,6 +109,15 @@
     var cam = veil.querySelector('.kw-cs-cam');
     cam.classList.toggle('is-user', want === 'user');
     status(tr('Caméra en préparation…'));
+    /* The iPhone/iPad app scans with its own camera screen (KiwiNativeShell.swift › scanCode): Safari's camera in the app never read a card (2026-12-01). A tap on this area, or the flip button, opens it again. */
+    var ns = nativeScan();
+    if (ns) {
+      status(tr('Scanner une carte'));
+      var on = function (e) { window.removeEventListener('kiwi-native-scan', on); if (mine !== gen) return; var d = (e && e.detail) || {}; if (d.status === 'found' && d.text) hit(d.text); else status(d.status === 'denied' ? tr('Autorisez la caméra dans les réglages de l’appareil.') : d.status === 'unavailable' ? tr('Pas de caméra sur cet appareil.') : tr('Scanner une carte')); };
+      window.addEventListener('kiwi-native-scan', on);
+      try { ns.postMessage({ scanCode: { formats: 'qr', camera: want === 'user' ? 'front' : 'back' } }); } catch (_) { window.removeEventListener('kiwi-native-scan', on); }
+      return;
+    }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status(tr('Pas de caméra sur cet appareil.')); return; }
     var constraints = { audio: false, video: { facingMode: { ideal: want }, width: { ideal: 1280 }, height: { ideal: 720 } } };
     var native = typeof window.BarcodeDetector === 'function';
@@ -179,6 +189,7 @@
     };
     tools.appendChild(flip);
     [video, frame, st, tools].forEach(function (n) { cam.appendChild(n); });
+    cam.addEventListener('click', function (e) { if (nativeScan() && !e.target.closest('.kw-cs-btn')) startCamera(); });
     var h = el('h2', '', tr('Scannez la carte du client'));
     var p = el('p', '', tr('Le QR de sa carte Kiwi, dans Wallet ou sur son téléphone.'));
     [cam, h, p].forEach(function (n) { main.appendChild(n); });

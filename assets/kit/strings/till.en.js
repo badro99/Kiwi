@@ -22,6 +22,7 @@
   "bill.meta": "{n, plural, one {{n} guest · open since {time} · {staff}} other {{n} guests · open since {time} · {staff}}}",
   "bill.empty.title": "No items yet",
   "bill.empty.body": "Tap a dish to add it.",
+  "bill.empty.item": "Tap an item to add it.",
   "bill.unsaved": "Not saved yet. Kiwi keeps trying in the background.",
   "bill.queued": "Saved. Sends when you're back online.",
   "bill.total": "Total",

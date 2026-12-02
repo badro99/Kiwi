@@ -72,9 +72,24 @@
   let kit=false,kitView='sale';
   const kitAvailable=()=>{try{return document.documentElement.getAttribute('data-skin-2027')==='till'&&!!window.KiwiTillFrame&&!!window.KiwiKit&&!!customElements.get('k-rail')&&!!customElements.get('k-menu-grid');}catch(_){return false;}};
   const KIT_METHOD={cash:'especes',card:'carte',other:'wallet'};
+  /* Le téléphone (sous 768) : pas de rail de 88 px à côté d'une addition de 360,
+     qui laissaient 48 px aux articles. Les trois pages passent en onglets en haut,
+     l'addition devient une feuille posée en bas (sa barre : nombre d'articles et
+     total), ouverte d'un geste ou par Encaisser. Le cadre garde le paiement dans
+     la feuille (data-k-sheet, till-frame.js billIsSheet). */
+  const tr=s=>{try{return window.KiwiCaisseLang?.tr?.(s)??s;}catch(_){return s;}};
+  const icon=n=>window.KiwiKit?.icon?.(n)||'';
+  const TABS=[['sale','Encaisser'],['work','Suivi d’activité'],['day','Journée']];
+  let sheetOpen=false;
   function mountKit(el){
-    root=el;kit=true;
-    root.innerHTML='<div class="ot-k"><div class="ot-k-rail"></div><main class="ot-k-main"><div class="ot-k-menu"></div><div class="ot-k-day" hidden></div></main><aside class="ot-k-bill k-till-bill"></aside></div>';
+    root=el;kit=true;sheetOpen=false;
+    root.innerHTML=`<div class="ot-k"><div class="ot-k-rail"></div><header class="ot-k-top"><div class="ot-k-tabs" data-lens-demo role="tablist" aria-label="${esc(tr('Caisse'))}">${TABS.map(([id,l])=>`<button type="button" role="tab" data-lens-item data-ot-tab="${id}">${esc(tr(l))}</button>`).join('')}</div><button type="button" class="ot-k-lock" aria-label="${esc(tr('Verrouiller'))}">${icon('lock')}</button></header><main class="ot-k-main"><div class="ot-k-menu"></div><div class="ot-k-day" hidden></div></main><aside class="ot-k-bill k-till-bill" data-k-sheet><button type="button" class="ot-k-peek" aria-expanded="false"></button></aside></div>`;
+    root.querySelector('.ot-k-top').addEventListener('click',e=>{
+      const tab=e.target.closest('[data-ot-tab]');
+      if(tab){kitAct('rail.select',tab.dataset.otTab);return;}
+      if(e.target.closest('.ot-k-lock'))kitAct('rail.cashier');
+    });
+    root.querySelector('.ot-k-peek').addEventListener('click',()=>{if(!cart.length&&!window.KiwiTillFrame.paying())return;sheetOpen=!sheetOpen;render();});
     window.KiwiTillFrame.mount({menu:root.querySelector('.ot-k-menu'),bill:root.querySelector('.ot-k-bill'),rail:root.querySelector('.ot-k-rail'),menuPane:root.querySelector('.ot-k-main'),act:kitAct});
     watchCatalog();
     render();
@@ -89,12 +104,24 @@
     if(day)day.hidden=kitView!=='day';
     if(menu)menu.hidden=kitView==='day';
     if(kitView==='day'&&day)renderDay(day);
-    F.paint({sections,bill:{title:'Ticket',meta:p.name||'',lines,total:total(),plain:true},rail:{value:kitView,label:'Caisse',items:[
+    root.querySelectorAll('[data-ot-tab]').forEach(b=>{const on=b.dataset.otTab===kitView;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));});
+    if(!cart.length&&!F.paying())sheetOpen=false;
+    const peek=root.querySelector('.ot-k-peek'),sheet=root.querySelector('.ot-k-bill');
+    if(sheet)sheet.classList.toggle('is-open',sheetOpen);
+    if(peek){
+      const n=cart.length;
+      peek.setAttribute('aria-expanded',String(sheetOpen));
+      peek.disabled=!n&&!sheetOpen;
+      peek.innerHTML=sheetOpen?`<span class="ot-k-peek-l">${icon('close')}<b>${esc(tr('Fermer'))}</b></span>`
+        :`<span class="ot-k-peek-l">${icon('receipt_long')}<b>${esc(tr(n?'Ticket':'Aucun article'))}</b>${n?`<i>${n}</i>`:''}</span><strong>${esc(window.KiwiKit?.money?.(total())||fmt(total()))}</strong>`;
+    }
+    F.paint({sections,bill:{title:'Ticket',meta:p.name||'',lines,total:total(),plain:true,emptyKey:'bill.empty.item'},rail:{value:kitView,label:'Caisse',items:[
       {id:'sale',icon:'shopping_bag',label:'Encaisser'},{id:'work',icon:'receipt_long',label:'Suivi d’activité'},{id:'day',icon:'today',label:'Journée'}],footer:{cashier:p.name||'Kiwi'}}});
   }
   function kitPay(){
     const amount=total();
     if(!(amount>0))return;
+    sheetOpen=true;render();
     window.KiwiTillFrame.openPay({bill:'Ticket',due:amount,method:null,tipPct:0,noTip:true,offer:!!window.KiwiPosSale?.offer?.available()});
   }
   function kitConfirm(kind,value){
