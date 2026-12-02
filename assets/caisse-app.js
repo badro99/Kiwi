@@ -2423,7 +2423,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
       fetch('/api/team/live', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ merchant: pairedTeamMerchant(), action: 'message', target: msgTargetId, text }),
+        body: JSON.stringify({ merchant: pairedTeamMerchant(), action: 'message', target: msgTargetId, text, actorProof: window.KiwiCaissePairing?.lastOperator?.()?.actorProof || '' }),
       }).then(async (response) => {
         let data = {}; try { data = await response.json(); } catch (_) {}
         if (!response.ok) throw new Error(data.error || 'message-write-failed');

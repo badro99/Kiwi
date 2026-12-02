@@ -3,7 +3,7 @@
 // ends employee pauses, and sends operational messages. Employee devices only
 // consume the resulting attendance/messages through /api/employee.
 
-import { json, entitledMerchant } from '../../auth/_lib.js';
+import { json, entitledMerchant, readTillActorProof } from '../../auth/_lib.js';
 import { storeOperationalState } from '../_private.js';
 import { DEFAULT_CUTOFF, businessDate, merchantCutoff, merchantZone } from '../_business-day.js';
 import { correctionList, decideCorrection } from '../_attendance-corrections.js';
@@ -222,7 +222,10 @@ export async function onRequestPost({ request, env }) {
     const text = String(body.text || '').trim().slice(0, 500);
     const target = String(body.target || targetId || 'ALL').trim().slice(0, 96) || 'ALL';
     if (!text) return json({ error: 'message-required' }, 400);
-    const message = { id: 'team-' + crypto.randomUUID(), target, text, ts: Date.now(), sender: 'Caisse' };
+    /* Signé par la personne qui a tapé son code à la caisse (actorProof de /api/pin/verify, 5 min, ce commerce) :
+       son nom part avec le message (scorecard 661). Sans preuve valable, « Caisse » comme avant ; jamais un nom tapé. */
+    const who = body.actorProof ? await readTillActorProof(body.actorProof, env.AUTH_SECRET, merchant) : null;
+    const message = { id: 'team-' + crypto.randomUUID(), target, text, ts: Date.now(), sender: who ? String(who.name || '').trim().slice(0, 80) || 'Caisse' : 'Caisse', ...(who ? { senderId: String(who.id).slice(0, 96) } : {}) };
     const saved = await mutateDoc(env, merchant, MESSAGES, { messages: [] }, (doc) => ({
       ...doc,
       messages: [...(Array.isArray(doc.messages) ? doc.messages : []), message].slice(-MAX_MESSAGES),
