@@ -1175,7 +1175,7 @@ async function cuOpenDossier(booking) {
         throw new Error(tx('Préfacturation indisponible. Aucune donnée comptable n’a été modifiée.'));
       }
       host.innerHTML=cuBillingBody(data); host.removeAttribute('role');
-      try{const gs=await import('./group-settle.mjs?v=1');if(stayScope===cuStayScope()&&!data.billingError)gs.mountPanel({host,data,kit:K(),tx,lang:hxLang,money:cuDraftMoney,merchant,dossierId:id,today:cuToday(),request:cuEditorRequest,cache:cuStayCache(),changed:cuStaysChanged,isCurrent:()=>stayScope===cuStayScope(),reopen:()=>{if(stayScope===cuStayScope())cuOpenDossier(booking);}});}catch(_){} // B34 · départ du groupe, règlements de l'agence
+      try{const gs=await import('./group-settle.mjs?v=1');if(stayScope===cuStayScope()&&!data.billingError)gs.mountPanel({host,data,kit:K(),tx,lang:hxLang,money:cuDraftMoney,merchant,dossierId:id,today:cuToday(),request:cuEditorRequest,cache:cuStayCache(),changed:cuStaysChanged,isCurrent:()=>stayScope===cuStayScope(),reopen:()=>{if(stayScope===cuStayScope())cuOpenDossier(booking);}});}catch(_){} try{const si=await import('./stay-invoice.mjs?v=2');if(stayScope===cuStayScope()&&!data.billingError)si.mountPanel({host,data,kit:K(),tx,lang:hxLang,money:cuDraftMoney,merchant,dossierId:id,request:cuEditorRequest,isCurrent:()=>stayScope===cuStayScope(),reopen:()=>{if(stayScope===cuStayScope())cuOpenDossier(booking);}});}catch(_){} // B34 · départ du groupe, règlements de l'agence
       const error=host.querySelector('[data-hx-billing-error],[data-hx-dossier-error]');
       host.querySelectorAll('[data-hx-open-stay]').forEach(button=>button.onclick=async()=>{
         if(stayScope!==cuStayScope()){m.close();return;}

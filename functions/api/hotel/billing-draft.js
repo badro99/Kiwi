@@ -4,6 +4,8 @@ import { readCommercial } from './_commercial.js';
 import { hotelReservationsTableExists, hydrateReservation, resolveStayActor } from './_stay-events.js';
 import { draftIdOK, digest, draftSource, draftRooms, buildDraft, PAYMENT_METHODS, paidByPayer } from './_billing-draft.js';
 import { dateOK, text } from './_commercial.js';
+import { DEFAULT_SETTINGS, normSettings, issueStayInvoices, dossierInvoices } from './_stay-invoice.js';
+import { storeOperationalState } from '../_private.js';
 const reply=(b,s=200)=>json(b,s,{'Cache-Control':'no-store'});
 // The identical ordered snapshot is compared inside the single CAS write.
 // An added room, cancellation or changed price cannot race a saved draft.
@@ -71,7 +73,7 @@ async function load(env,merchant,id){
   let source, billingError=directoryError;
   try { source=draftSource(stays,directory.accounts,roomCharges,folios,payments); }
   catch(e) { source=draftRooms(stays,directory.accounts); billingError=billingError||e.code||'billing-source-invalid'; }
-  return {raw,chargeRaw,ledger,source,feature,payFeature,payments,payRev:payRow?Number(payRow.rev):0,stays,rev:stored?Number(stored.rev):0,saved,savedWarning,sourceDigest:await digest(raw+'\n'+chargeRaw),directoryRev:directory.rev,billingError};
+  return {raw,chargeRaw,ledger,source,accounts:directory.accounts||[],feature,payFeature,payments,payRev:payRow?Number(payRow.rev):0,stays,rev:stored?Number(stored.rev):0,saved,savedWarning,sourceDigest:await digest(raw+'\n'+chargeRaw),directoryRev:directory.rev,billingError};
 }
 export function carryInput(input, source) {
   const payers=new Set(source.payers.map(p=>p.id)), lines=new Map(source.lines.map(l=>[l.id,l.amountCents]));
@@ -99,8 +101,10 @@ export async function onRequestGet({request,env}){
       try { preview=buildDraft(d.source,carried); } catch(_) { carried=null; }
     }
     if (billingError) d.source={...d.source,lines:[]};
+    // The dossier's fiscal invoices, payer by payer, and the hotel's invoice settings (VAT, taxe de séjour).
+    const invoices=await dossierInvoices(env,merchant,id,d.source.payers.map(p=>p.id)), invoiceSettings=await readInvoiceSettings(env,merchant);
     return reply({ok:true,dossierId:id,rev:d.rev,sourceDigest:d.sourceDigest,directoryRev:d.directoryRev,source:d.source,
-      payments:d.payments,payRev:d.payRev,saved:d.saved,savedWarning:d.savedWarning,stale,preview,billingError,carried});
+      payments:d.payments,payRev:d.payRev,saved:d.saved,savedWarning:d.savedWarning,stale,preview,billingError,carried,invoices,invoiceSettings});
   }catch(e){return reply({error:e.code||'billing-unavailable'},e.code==='dossier-not-found'?404:503);}
 }
 export async function onRequestPost({request,env}){
@@ -109,7 +113,8 @@ export async function onRequestPost({request,env}){
     const merchant=await authorize(request,env,b?.merchant);
     if(!merchant)return reply({error:'unauthorized'},401);
     if(b.action==='record-payment'||b.action==='void-payment')return await accountPayment(request,env,merchant,b);
-    if(b.action!=='save-draft')return reply({error:'final-invoicing-not-enabled'},409);
+    if(b.action==='issue-invoices')return await issueInvoices(request,env,merchant,b);
+    if(b.action!=='save-draft')return reply({error:'bad-action'},400);
     if(!draftIdOK(b.dossierId)||!draftIdOK(b.commandId))return reply({error:'invalid-dossier'},400);
     const d=await load(env,merchant,b.dossierId);
     // Writes fail closed with the specific reason while reads stay open:
@@ -175,4 +180,40 @@ async function accountPayment(request,env,merchant,b){
     : await env.DB.prepare('UPDATE store_docs SET data=?,rev=rev+1,updated_ts=? WHERE merchant=? AND feature=? AND rev=?').bind(data,now,merchant,d.payFeature,d.payRev).run();
   if(Number(result.meta?.changes)!==1)return reply({error:'payments-stale'},409);
   return reply({ok:true,payRev:d.payRev+1,payments:list});
+}
+
+/* Scorecard « Fiscal invoice for stays ». The SAVED pre-invoice, current and
+ * unchanged since the screen read it, becomes one numbered invoice per payer
+ * (_stay-invoice.js). Only once every room of the dossier has left: a fiscal
+ * invoice states services rendered. The VAT rates and the taxe de séjour the
+ * hotel chose are kept for the next dossier. */
+const SETTINGS_FEATURE='hotel-invoice-settings';
+async function readInvoiceSettings(env,merchant){
+  try{ const row=await env.DB.prepare('SELECT data FROM store_docs WHERE merchant=? AND feature=?').bind(merchant,SETTINGS_FEATURE).first();
+    return row?.data?normSettings(JSON.parse(row.data)):{...DEFAULT_SETTINGS}; }catch(_){ return {...DEFAULT_SETTINGS}; }
+}
+async function issueInvoices(request,env,merchant,b){
+  if(!draftIdOK(b.dossierId))return reply({error:'invalid-dossier'},400);
+  let settings; try{ settings=normSettings(b.settings); }catch(e){ return reply({error:e.code},400); }
+  const state=await storeOperationalState(env,merchant);
+  if(!state.ok||state.suspended||state.pending)return reply({error:'forbidden'},403);
+  const d=await load(env,merchant,b.dossierId);
+  if(d.billingError)return reply({error:d.billingError},409);
+  if(!d.saved||d.saved.sourceDigest!==d.sourceDigest||d.saved.directoryRev!==d.directoryRev)return reply({error:'invoice-needs-saved-draft'},409);
+  if(b.rev!==d.rev)return reply({error:'draft-stale'},409);
+  const open=(d.source.rooms||[]).filter(r=>!['completed','no_show','cancelled'].includes(r.status));
+  if(open.length)return reply({error:'invoice-rooms-open',rooms:open.map(r=>r.code||r.id)},409);
+  const who=await resolveStayActor(request,env,merchant);
+  const ctx={env,db:env.DB,merchant,actor:who?.role==='owner'?'acc:'+who.id:'operator'};
+  const codes=(d.source.rooms||[]).map(r=>r.code).filter(Boolean);
+  const note=('Séjour · dossier '+(codes.join(', ')||b.dossierId)+(d.saved.draft.note?' · '+d.saved.draft.note:'')).slice(0,1000);
+  // The account's legal identity is read from the directory now: an ICE corrected there reaches the invoice.
+  const identities=new Map(d.accounts.filter(a=>a&&!a.archived).map(a=>['account:'+a.id,{name:a.legalName||a.name,address:a.address,ice:a.ice,taxId:a.taxId}]));
+  const invoices=await issueStayInvoices(ctx,{dossierId:b.dossierId,draft:d.saved.draft,note,settings,identities,payers:Array.isArray(b.payers)?b.payers.map(String):null});
+  if(invoices.some(i=>i.number&&!i.existing)){
+    const now=Date.now();
+    await env.DB.prepare('INSERT INTO store_docs(merchant,feature,data,rev,updated_ts) VALUES (?,?,?,1,?) ON CONFLICT(merchant,feature) DO UPDATE SET data=excluded.data,rev=store_docs.rev+1,updated_ts=excluded.updated_ts')
+      .bind(merchant,SETTINGS_FEATURE,JSON.stringify(settings),now).run().catch(()=>{});
+  }
+  return reply({ok:invoices.every(i=>!i.error),invoices,settings});
 }

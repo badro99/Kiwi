@@ -964,8 +964,8 @@
     "sha": "8f3a68af5b8a12e1"
   },
   "assets/hotel/editors.js": {
-    "v": "22",
-    "sha": "d830ae0b33a6ed39"
+    "v": "24",
+    "sha": "24e4e28b9c081d0c"
   },
   "assets/hotel/folio-actions.js": {
     "v": "4",
@@ -1026,6 +1026,10 @@
   "assets/hotel/room-board.js": {
     "v": "6",
     "sha": "0cb4fcbbdb2035d8"
+  },
+  "assets/hotel/stay-invoice.mjs": {
+    "v": "2",
+    "sha": "0846ae84fd232caa"
   },
   "assets/hotel/views.js": {
     "v": "15",
@@ -1112,8 +1116,8 @@
     "sha": "9888835da8b4e715"
   },
   "assets/invoicing.js": {
-    "v": "76",
-    "sha": "db2400bbba3b7719"
+    "v": "77",
+    "sha": "7dbd663d926f3a3f"
   },
   "assets/invoicing/composer.js": {
     "v": "11",
@@ -1864,8 +1868,8 @@
     "sha": "32fafac878513bce"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "185",
-    "sha": "8a37aa3e7728b5f1"
+    "v": "187",
+    "sha": "3dd4d20e46eabb7e"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "482",

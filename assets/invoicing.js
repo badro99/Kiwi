@@ -1092,8 +1092,9 @@
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
 
-  function open() {
-    if (overlay) return;
+  function open(id) {
+    const docId = typeof id === 'string' && /^inv_\w{1,60}$/.test(id) ? id : ''; // a hotel dossier opens its invoice directly
+    if (overlay) { if (docId) openDetail(docId); return; }
     priorFocus = document.activeElement;
     tab = 'invoice'; filter = 'all'; query = ''; detail = null; cmp = null; offline = false; authBlocked = false;
     cache.invoice = []; cache.quote = []; cache.credit_note = [];
@@ -1101,6 +1102,7 @@
     shell(); renderList();
     refreshAll();
     syncServerInvoices();
+    if (docId) openDetail(docId);
   }
   function updatePill() { document.querySelectorAll('[data-invoicing-label]').forEach(el => { el.textContent = T().label; }); }
   function install() {

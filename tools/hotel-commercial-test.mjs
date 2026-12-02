@@ -192,7 +192,7 @@ test('private preinvoice saves exact split snapshots, safely retries and blocks 
     assert.equal(first.body.saved.actor.id,'owner-test');
     const replay=await f.call(draftPost,command);assert.equal(replay.status,200);assert.equal(replay.body.replayed,true);assert.equal(replay.body.rev,1);
     assert.equal((await f.call(draftPost,{...command,input:{...input,note:'changed'}})).status,409);
-    assert.equal((await f.call(draftPost,{...command,action:'finalize'})).status,409);
+    assert.equal((await f.call(draftPost,{...command,action:'finalize'})).status,400); // an unknown action; issuing is 'issue-invoices'
     assert.equal((await f.call(draftGet,null,false,url)).status,401);
     assert.equal((await f.call(draftPost,command,false)).status,401);
     assert.equal((await f.call(draftGet,null,true,'billing-draft?dossierId=foreign-dossier')).status,404);

@@ -26,7 +26,7 @@
       'assets/hotel-channels.js?v=10',
       'assets/hotel/views.js?v=15',
       'assets/hotel/forecast.js?v=1',
-      'assets/hotel/editors.js?v=22',
+      'assets/hotel/editors.js?v=24',
       'assets/hotel/rack-sheet.js?v=1',
       'assets/hotel/journal-list.js?v=1',
       'assets/hotel/kpi-fold.js?v=1',

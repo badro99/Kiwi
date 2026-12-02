@@ -18,6 +18,7 @@
 'use strict';
 var CACHE = 'kiwi-app-v674';
 var SHELL = [
+  '/assets/hotel/stay-invoice.mjs?v=2',
   '/assets/employee-push.js?v=3',
   '/assets/channel-activity.js?v=10',
   '/assets/pos-boutique/method-fix.js?v=2',
@@ -281,14 +282,14 @@ var SHELL = [
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
   '/assets/pages/dashboard-startup.js?v=482',
-  '/assets/pages/dashboard-loader.js?v=185',
+  '/assets/pages/dashboard-loader.js?v=187',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=15',
   '/assets/hotel/reception-shift.js?v=2',
   '/assets/hotel/reception-shift-mount.js?v=2',
   '/assets/hotel/groups.js?v=11',
   '/assets/hotel/forecast.js?v=1',
-  '/assets/hotel/editors.js?v=22',
+  '/assets/hotel/editors.js?v=24',
   '/assets/hotel.js?v=106',
   '/assets/hotel-economat.js?v=65',
   '/assets/genpage.css?v=5',
@@ -332,7 +333,7 @@ var SHELL = [
   '/assets/loyalty-product-links.js?v=15',
   '/assets/features.js?v=34',
   '/assets/invoicing.css?v=24',
-  '/assets/invoicing.js?v=76',
+  '/assets/invoicing.js?v=77',
   '/assets/order-qr.js?v=6',
   /* Ces deux-là sont estampillées ?v= dans dashboard.html. La chaîne doit être
      RIGOUREUSEMENT identique : c'est l'URL qui sert de clé de cache, et une
