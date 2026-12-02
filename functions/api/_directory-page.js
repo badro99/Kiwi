@@ -20,7 +20,7 @@ import { CHROME, ASSETS } from './_directory-chrome.js';
 import { STR, fill } from './_directory-strings.js';
 import {
   CITIES, TRADES, PER_PAGE, cityBySlug, tradeById, tradeBySlug,
-  listListings, facets, listingBySlug, clientExtras, formToken,
+  listListings, facets, listingBySlug, clientExtras, formToken, openStatus,
 } from './_directory.js';
 
 export const SITE = 'https://kiwi-os.com';
@@ -273,7 +273,14 @@ async function listing(env, lang, slug) {
   if (r.whatsapp) actions.push(`<a class="button button--outline" href="https://wa.me/${esc(waNumber(r.phone))}" rel="noopener">${icon('chat')} ${esc(s.whatsapp)}</a>`);
   if (r.website) actions.push(`<a class="button button--outline" href="${esc(r.website)}" rel="noopener nofollow ugc">${icon('language')} ${esc(s.visit)}</a>`);
   if (r.address) actions.push(`<a class="button button--outline" href="${esc(mapHref(r, lang))}" rel="noopener">${icon('location_on')} ${esc(s.directions)}</a>`);
-  const h1 = `<div class="dir-title-row"><h1 class="library-title" dir="auto">${esc(r.name)}</h1>${r.client ? `<span class="dir-badge">${icon('verified')}${esc(s.clientBadge)}</span>` : ''}</div>`;
+  /* Ouvert maintenant, sur les horaires publiés par la caisse (openStatus). */
+  const st = extras && extras.hours ? openStatus(extras.hours, Date.now(), extras.zone) : null;
+  const tm = (t) => (lang === 'ar' ? `<bdi dir="ltr">${esc(t)}</bdi>` : esc(t));
+  const dayWord = (d) => (lang === 'fr' ? s.days[d].toLowerCase() : s.days[d]);
+  const openPill = !st ? '' : st.open
+    ? `<span class="dir-open is-open">${icon('schedule')}${esc(s.openNow)} · ${esc(s.openUntil).replace('{t}', tm(st.until))}</span>`
+    : `<span class="dir-open is-closed">${icon('schedule')}${esc(s.closedNow)} · ${esc(st.inDays === 0 ? s.opensToday : st.inDays === 1 ? s.opensTomorrow : s.opensDay).replace('{day}', esc(dayWord(st.day))).replace('{t}', tm(st.from))}</span>`;
+  const h1 = `<div class="dir-title-row"><h1 class="library-title" dir="auto">${esc(r.name)}</h1>${r.client ? `<span class="dir-badge">${icon('verified')}${esc(s.clientBadge)}</span>` : ''}${openPill}</div>`;
   const facts = [
     ['location_on', s.address, esc(r.address ? `${r.address}, ${cName}` : cName)],
     r.phone ? ['call', s.phone, `<a href="${esc(telHref(r.phone))}"><bdi dir="ltr">${esc(r.phone)}</bdi></a>`] : null,
@@ -290,7 +297,8 @@ ${r.description ? `<section class="dir-panel" aria-labelledby="dir-about"><h2 id
 </div><div>${hours}${kiwi}</div></div></div>`;
   const title = `${r.name} · ${tradeName(r.trade, lang)} · ${cName} · ${lang === 'ar' ? 'دليل Kiwi' : lang === 'en' ? 'Kiwi directory' : 'Annuaire Kiwi'}`;
   const description = (r.description || `${r.name}, ${tradeName(r.trade, lang)}, ${r.address ? r.address + ', ' : ''}${cName}.`).replace(/\s+/g, ' ').slice(0, 158);
-  return html(page(lang, { title, description, rel: r.slug + '/', body, ld: [listingLd(r, extras, lang), ld] }), 300);
+  /* Une fiche qui dit « Ouvert » se relit chaque minute ; les autres gardent cinq minutes. */
+  return html(page(lang, { title, description, rel: r.slug + '/', body, ld: [listingLd(r, extras, lang), ld] }), st ? 60 : 300);
 }
 
 /* ── Les formulaires ─────────────────────────────────────────────────────── */

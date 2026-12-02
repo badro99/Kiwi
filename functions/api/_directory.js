@@ -25,6 +25,7 @@
  * sans fiche, jamais en 500 (tools/directory-api-test.mjs). */
 
 import { isMissingTable } from './print/_relay.js';
+import { DateTimeFormat } from './_zone-law.js';
 
 export const PER_PAGE = 24;
 
@@ -285,17 +286,51 @@ export function publicWeek(raw) {
   return out.some((d) => d.periods.length) ? out : null;
 }
 
+/* Ouvert maintenant (scorecard 830, 2 déc. 2026) : sur l'horloge du commerce,
+ * par la loi des fuseaux (le Maroc est en UTC depuis le 20 sept. 2026, même
+ * avec un runtime aux données de fuseau périmées). Une période qui finit avant
+ * de commencer passe minuit (18:00-02:00) et couvre le début du jour suivant.
+ * Rend { open, until } ou { open:false, day, from, inDays } ou null. */
+const WEEKDAY = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+const clocks = new Map();
+const mins = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+export function openStatus(week, epoch, zone) {
+  if (!Array.isArray(week) || week.length !== 7 || !week.some((d) => d && d.periods && d.periods.length)) return null;
+  let clock = clocks.get(zone);
+  if (!clock) { clock = new DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); clocks.set(zone, clock); }
+  const parts = Object.fromEntries(clock.formatToParts(epoch).map((p) => [p.type, p.value]));
+  const d = WEEKDAY[parts.weekday], m = Number(parts.hour) * 60 + Number(parts.minute);
+  if (!Number.isInteger(d)) return null;
+  const periods = (i) => (week[(i + 7) % 7].periods || []);
+  for (const p of periods(d)) {
+    const a = mins(p.from), b = mins(p.to);
+    if (b > a ? (m >= a && m < b) : (m >= a)) return { open: true, until: p.to };
+  }
+  for (const p of periods(d - 1)) { if (mins(p.to) <= mins(p.from) && m < mins(p.to)) return { open: true, until: p.to }; }
+  for (let k = 0; k <= 7; k++) {
+    const later = periods(d + k).filter((p) => k > 0 || mins(p.from) > m).sort((x, y) => mins(x.from) - mins(y.from));
+    if (later.length) return { open: false, day: DAYS[(d + k) % 7], from: later[0].from, inDays: k === 7 ? 7 : k };
+  }
+  return null;
+}
+function shopZone(raw) {
+  const z = String(raw || '').trim();
+  if (!z) return 'Africa/Casablanca';
+  try { new Intl.DateTimeFormat('en', { timeZone: z }); return z; } catch (_) { return 'Africa/Casablanca'; }
+}
+
 export async function clientExtras(env, merchant) {
-  const extras = { hours: null, booking: '', menu: '' };
+  const extras = { hours: null, booking: '', menu: '', zone: 'Africa/Casablanca' };
   if (!merchant || !env || !env.DB) return extras;
   const one = async (sql) => { try { return await env.DB.prepare(sql).bind(merchant).first(); } catch (_) { return null; } };
   const [hours, resv, menu, cfg] = await Promise.all([
     one("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'hours'"),
     one("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'reservations'"),
     one('SELECT type, data FROM menus WHERE merchant = ?'),
-    one('SELECT features FROM merchant_config WHERE merchant = ?'),
+    one('SELECT features, timezone FROM merchant_config WHERE merchant = ?'),
   ]);
   extras.hours = publicWeek(hours && hours.data);
+  extras.zone = shopZone(cfg && cfg.timezone);
   try { if (resv && JSON.parse(resv.data).settings.published === true) extras.booking = '/booking?merchant=' + encodeURIComponent(merchant); } catch (_) {}
   let items = 0;
   try { const m = JSON.parse(menu && menu.data); items = Array.isArray(m && m.items) ? m.items.length : 0; } catch (_) {}
