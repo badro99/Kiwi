@@ -101,7 +101,7 @@ const issueBody = (d, extra) => ({ action: 'issue-invoices', dossierId: DOSSIER,
 
 let d = await dossier();
 assert.equal(d.status, 200, JSON.stringify(d.body));
-assert.deepEqual(d.body.invoices, []); assert.deepEqual(d.body.invoiceSettings, { stayVat: 10, serviceVat: 10, touristTaxCents: 0 }); ok('a new dossier has no invoice and the default settings (10 %, no tax)');
+assert.deepEqual(d.body.invoices, []); assert.deepEqual(d.body.invoiceSettings, { stayVat: 10, serviceVat: 10, touristTaxCents: 0, touristTaxByType: {} }); ok('a new dossier has no invoice and the default settings (10 %, no tax)');
 let r = await post(draftPost, '/api/hotel/billing-draft', issueBody(d));
 assert.equal(r.status, 409); assert.equal(r.body.error, 'invoice-needs-saved-draft'); ok('no invoice without a saved pre-invoice');
 r = await post(draftPost, '/api/hotel/billing-draft', { action: 'save-draft', dossierId: DOSSIER, rev: d.body.rev, sourceDigest: d.body.sourceDigest, directoryRev: d.body.directoryRev, commandId: 'draft-cmd-0001', input: { extras: [], allocations: [], note: '' } });
@@ -156,7 +156,7 @@ assert.equal(r.status, 200); assert.ok(r.body.invoices.every((i) => i.existing))
 assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM invoice_docs WHERE type = 'invoice'").get().n, 2); ok('issuing again returns the same two invoices, no third number');
 d = await dossier();
 assert.deepEqual(d.body.invoices.map((i) => i.number).sort(), ['F-' + year + '-0001', 'F-' + year + '-0002']);
-assert.deepEqual(d.body.invoiceSettings, { stayVat: 10, serviceVat: 10, touristTaxCents: 2500 }); ok('the dossier lists its invoices and remembers the hotel’s rates');
+assert.deepEqual(d.body.invoiceSettings, { stayVat: 10, serviceVat: 10, touristTaxCents: 2500, touristTaxByType: {} }); ok('the dossier lists its invoices and remembers the hotel’s rates');
 
 // A full credit note cancels the guest invoice; a new one then opens on the next slot.
 const guestInv = byPayer['guest:bk-g1'];

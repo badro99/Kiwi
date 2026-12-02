@@ -194,7 +194,8 @@ async function readInvoiceSettings(env,merchant){
 }
 async function issueInvoices(request,env,merchant,b){
   if(!draftIdOK(b.dossierId))return reply({error:'invalid-dossier'},400);
-  let settings; try{ settings=normSettings(b.settings); }catch(e){ return reply({error:e.code},400); }
+  // The room-type rates live in the same document; a panel that sends only the hotel's rate keeps them.
+  let settings; try{ const kept=await readInvoiceSettings(env,merchant); settings=normSettings({...kept,...(b.settings&&typeof b.settings==='object'?b.settings:{})}); }catch(e){ return reply({error:e.code},400); }
   const state=await storeOperationalState(env,merchant);
   if(!state.ok||state.suspended||state.pending)return reply({error:'forbidden'},403);
   const d=await load(env,merchant,b.dossierId);
@@ -209,7 +210,8 @@ async function issueInvoices(request,env,merchant,b){
   const note=('Séjour · dossier '+(codes.join(', ')||b.dossierId)+(d.saved.draft.note?' · '+d.saved.draft.note:'')).slice(0,1000);
   // The account's legal identity is read from the directory now: an ICE corrected there reaches the invoice.
   const identities=new Map(d.accounts.filter(a=>a&&!a.archived).map(a=>['account:'+a.id,{name:a.legalName||a.name,address:a.address,ice:a.ice,taxId:a.taxId}]));
-  const invoices=await issueStayInvoices(ctx,{dossierId:b.dossierId,draft:d.saved.draft,note,settings,identities,payers:Array.isArray(b.payers)?b.payers.map(String):null});
+  const taxInfo=new Map(d.stays.filter(Boolean).map(s=>[s.id,{typeId:s.serviceId,exempt:Number(s.hotel?.taxExempt)||0}]));
+  const invoices=await issueStayInvoices(ctx,{dossierId:b.dossierId,draft:d.saved.draft,note,settings,identities,taxInfo,payers:Array.isArray(b.payers)?b.payers.map(String):null});
   if(invoices.some(i=>i.number&&!i.existing)){
     const now=Date.now();
     await env.DB.prepare('INSERT INTO store_docs(merchant,feature,data,rev,updated_ts) VALUES (?,?,?,1,?) ON CONFLICT(merchant,feature) DO UPDATE SET data=excluded.data,rev=store_docs.rev+1,updated_ts=excluded.updated_ts')

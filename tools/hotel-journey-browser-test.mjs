@@ -312,6 +312,9 @@ for (const locale of LOCALES.filter(l => l === 'fr')) for (const [device, width,
       // A view that is still settling (a closing dialog, a body rebuilt once on
       // open) can hold a stale copy of the same command: look it up again until
       // the one found is the one on top, then click it.
+      // A command still disarmed (hx-arm: pointer-events none for 0.9 s after the
+      // payment that redrew it, so a double tap cannot depart the guest) counts as
+      // settling too: the point lands on its parent until it arms.
       let el, box, hit;
       for (let attempt = 0; attempt < 8; attempt++) {
         // Right after a reload the dashboard restores its route through a nav link click,
@@ -324,7 +327,7 @@ for (const locale of LOCALES.filter(l => l === 'fr')) for (const [device, width,
         el = await page.waitForSelector(selector, { visible: true });
         await el.evaluate(e => e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })).catch(() => {});
         box = await el.boundingBox().catch(() => null);
-        hit = await el.evaluate((e, sel) => { if (!e.isConnected) return { ok: false, obstacle: 'detached' }; const r=e.getBoundingClientRect(), target=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2); return { ok: e === target || e.contains(target), same: !!(target && target.closest && target.closest(sel)), obstacle: (target?.className || target?.tagName) + ' ' + (target?.getAttribute?.('data-action') || '') + ' « ' + (target?.textContent || '').trim().slice(0, 40) + ' » at ' + JSON.stringify({x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)}) }; }, selector).catch(() => ({ ok: false, obstacle: 'detached' }));
+        hit = await el.evaluate((e, sel) => { if (!e.isConnected) return { ok: false, obstacle: 'detached' }; const r=e.getBoundingClientRect(), target=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2); return { ok: e === target || e.contains(target), same: !!(target && target.closest && target.closest(sel)) || (!!target && target.contains(e) && getComputedStyle(e).pointerEvents === 'none'), obstacle: (target?.className || target?.tagName) + ' ' + (target?.getAttribute?.('data-action') || '') + ' « ' + (target?.textContent || '').trim().slice(0, 40) + ' » at ' + JSON.stringify({x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)}) }; }, selector).catch(() => ({ ok: false, obstacle: 'detached' }));
         if (hit.ok || (!hit.same && hit.obstacle !== 'detached')) break;
         await new Promise(r => setTimeout(r, 150));
       }

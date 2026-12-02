@@ -58,7 +58,7 @@
     '0000': { id: 'pressing',    file: 'pressing-caisse', rev: '135', module: true, deps: [{ file: 'pressing-numbering', rev: '12' }], label: 'Pressing · Pressing Marshan' },
     '0002': { id: 'boutique',    file: 'pos-boutique',    rev: '492', module: true, label: 'Boutique · Maison Mansour' },
     '0003': { id: 'spa',         file: 'pos-spa',         rev: '21', label: 'Spa · Spa Bahia' },
-    '0004': { id: 'hotel',       file: 'pos-hotel',       rev: '46', deps: [{ file: 'pos-hotel/stays-board', rev: '6' }], label: 'Hôtel / Riad' },
+    '0004': { id: 'hotel',       file: 'pos-hotel',       rev: '47', deps: [{ file: 'pos-hotel/stays-board', rev: '7' }], label: 'Hôtel / Riad' },
     '0005': { id: 'fastfood',    file: 'pos-fastfood',    rev: '17', label: 'Fast-food · Snack Chamal' },
     '0006': { id: 'boulangerie', file: 'pos-boulangerie', rev: '14', label: 'Boulangerie · Bab Kasbah' },
     '0007': { id: 'pizzeria',    file: 'pos-pizzeria',    rev: '9', label: 'Pizzeria · La Marsa' },

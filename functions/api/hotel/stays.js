@@ -417,7 +417,7 @@ export async function onRequestGet({ request, env }) {
   const merchant = await tenantFor(request, env, merchantParam, { strict: true });
   if (!merchant) return json({ error: 'unauthorized' }, 401);
   const tillOnly = (await entitledMerchant(request, env, merchant)) !== merchant;
-  const project = (s) => tillOnly ? { id: s.id, resourceId: s.resourceId, startAt: s.startAt, endAt: s.endAt, status: s.status, customer: { name: s.customer?.name || '' }, hotel: { checkIn: s.hotel?.checkIn, checkOut: s.hotel?.checkOut } } : s;
+  const project = (s) => tillOnly ? { id: s.id, resourceId: s.resourceId, startAt: s.startAt, endAt: s.endAt, status: s.status, serviceId: s.serviceId, partySize: s.partySize, customer: { name: s.customer?.name || '' }, hotel: { checkIn: s.hotel?.checkIn, checkOut: s.hotel?.checkOut, nights: s.hotel?.nights, ...(s.hotel?.taxExempt ? { taxExempt: s.hotel.taxExempt } : {}) } } : s;
   const zone = await merchantZone(env, merchant);
 
   const fromParam = str(u.searchParams.get('from'), 32);
@@ -658,6 +658,8 @@ export async function onRequestPost({ request, env }) {
     const name = str(b?.customer?.name, 100), phone = str(b?.customer?.phone, 32), email = str(b?.customer?.email, 160), note = str(b?.note, 600);
     const channel = CHANNELS.has(b?.channel) ? b.channel : 'direct', externalRef = str(b?.externalRef, 80), status = STATUSES.has(b?.status) ? b.status : 'confirmed';
     const partySize = num(b?.partySize, 1, 12, 1), clientRef = str(b?.clientRef, 80);
+    // Guests exempt from the taxe de séjour: at most the party; absent from the request keeps the stay's count.
+    const taxExempt = Math.min(partySize, num(b?.taxExempt ?? b?.hotel?.taxExempt ?? old?.hotel?.taxExempt, 0, 12, 0));
     const dayUse = b.dayUse === undefined ? old?.hotel?.dayUse === true : b.dayUse === true;
     const arrivalTime = dayUse ? str(b.arrivalTime ?? old?.hotel?.arrivalTime, 5) : '15:00';
     const departureTime = dayUse ? str(b.departureTime ?? old?.hotel?.departureTime, 5) : '11:00';
@@ -964,6 +966,7 @@ export async function onRequestPost({ request, env }) {
       roomSegments: saveRoomSegments,
       hotel: {
         dossierId, dayUse, arrivalTime, departureTime,
+        ...(taxExempt ? { taxExempt } : {}),
         groupName: str(b?.groupName || b?.hotel?.groupName || old?.hotel?.groupName, 100),
         roomTypeName: type.name, checkIn, checkOut, nights,
         rate: rate == null ? 0 : rate, total,

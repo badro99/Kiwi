@@ -936,8 +936,8 @@
     "sha": "07379916407b3d1d"
   },
   "assets/hotel-language.js": {
-    "v": "22",
-    "sha": "7ee8c91e8883b6b8"
+    "v": "23",
+    "sha": "a249a5cb1af8c453"
   },
   "assets/hotel-live.js": {
     "v": "6",
@@ -964,8 +964,8 @@
     "sha": "8f3a68af5b8a12e1"
   },
   "assets/hotel/editors.js": {
-    "v": "24",
-    "sha": "24e4e28b9c081d0c"
+    "v": "25",
+    "sha": "bbd17e1f9763dd15"
   },
   "assets/hotel/folio-actions.js": {
     "v": "4",
@@ -1030,6 +1030,14 @@
   "assets/hotel/stay-invoice.mjs": {
     "v": "2",
     "sha": "0846ae84fd232caa"
+  },
+  "assets/hotel/tourist-tax-card.js": {
+    "v": "1",
+    "sha": "e53e0d440f87207b"
+  },
+  "assets/hotel/tourist-tax-mount.js": {
+    "v": "1",
+    "sha": "8fea7ec83cc8a5b5"
   },
   "assets/hotel/views.js": {
     "v": "15",
@@ -1868,12 +1876,12 @@
     "sha": "32fafac878513bce"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "187",
-    "sha": "3dd4d20e46eabb7e"
+    "v": "188",
+    "sha": "8456d7468eb744b9"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "482",
-    "sha": "2bfee170bb8bc9bd"
+    "v": "483",
+    "sha": "9ff184928c1d54c1"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2220,8 +2228,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "661",
-    "sha": "8bac3d88971ecf51"
+    "v": "662",
+    "sha": "471a4a95ef89ad3e"
   },
   "assets/pos-epicerie.css": {
     "v": "53",
@@ -2268,16 +2276,16 @@
     "sha": "ee71c79f081df6b8"
   },
   "assets/pos-hotel.css": {
-    "v": "46",
+    "v": "47",
     "sha": "b871fd216a5cb19f"
   },
   "assets/pos-hotel.js": {
-    "v": "46",
-    "sha": "d587f50919cd4407"
+    "v": "47",
+    "sha": "8860dcfd5b43d127"
   },
   "assets/pos-hotel/stays-board.js": {
-    "v": "6",
-    "sha": "bce111ce7d6385d6"
+    "v": "7",
+    "sha": "4013aa2a3d2bcad9"
   },
   "assets/pos-inventory-count.js": {
     "v": "24",

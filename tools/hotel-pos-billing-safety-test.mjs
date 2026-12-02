@@ -22,6 +22,7 @@ async function check(name, run) {
   console.log(`  ok ${++checks} - ${name}`);
 }
 
+// A real hotel whose rate the till has not read charges no taxe de séjour: 2 nights × 500 MAD = 1 000 MAD (the hotel's rate is held in hotel-tourist-tax-test).
 function boot({ real = true, record } = {}) {
   const nodes = new Map(), messages = [], calls = [], timers = [], saved = [];
   let spec;
@@ -138,7 +139,7 @@ await check('retry after a failed recording closes once; a repeated completion c
   confirm(); confirm();
   assert.equal(h.calls.length, 2); // One rejected attempt, one local entry, no third call.
   assert.equal(h.stay.payments.length, 1);
-  assert.equal(h.stay.payments[0].amount, 1054);
+  assert.equal(h.stay.payments[0].amount, 1000);
   assert.equal(h.api.STAYS[101], undefined);
   assert.equal(h.api.ROOMS[101].status, 'menage');
   assert.equal(h.api.DEPARTURES.find((d) => d.room === 101).done, true);
@@ -148,7 +149,7 @@ await check('retry after a failed recording closes once; a repeated completion c
 
 await check('a zero-balance departure needs no new sale; demo null recorder still closes', () => {
   const h = boot();
-  h.stay.payments.push({ amount: 1054, method: 'carte', label: 'Earlier payment' });
+  h.stay.payments.push({ amount: 1000, method: 'carte', label: 'Earlier payment' });
   h.checkout('zero');
   assert.equal(h.calls.length, 0);
   assert.equal(h.stay.payments.length, 1);
@@ -166,9 +167,9 @@ await check('new stay rate survives catalogue changes and restore in totals, jou
   h.spec.restore(snapshot);
   const restored = h.api.STAYS[101];
   assert.equal(h.api.stayTotals(restored).nuitees, 1000);
-  const lines = h.api.staySaleLines(restored, 1054);
+  const lines = h.api.staySaleLines(restored, 1000);
   assert.equal(lines.find((l) => l.category === 'nuitees').total, 1000);
-  assert.equal(lines.reduce((sum, l) => sum + l.total, 0), 1054);
+  assert.equal(lines.reduce((sum, l) => sum + l.total, 0), 1000);
   h.api.state.folioRoom = 101;
   h.api.renderFolioDetail();
   assert(h.node('[data-ht-panel="folios"]').innerHTML.includes('500 MAD/nuit'));

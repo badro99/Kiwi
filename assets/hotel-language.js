@@ -616,6 +616,7 @@
     "Canal": { en: "Channel", ar: "القناة" },
     "Voyageurs": { en: "Guests", ar: "النزلاء" },
     "Référence OTA": { en: "OTA reference", ar: "مرجع المنصة" },
+    "Exonérés de taxe de séjour": { en: "Exempt from tourist tax", ar: "معفيين من ضريبة الإقامة" },
     "Ex. 4219-8840": { en: "e.g. 4219-8840", ar: "مثال: 4219-8840" },
     "Téléphone": { en: "Phone", ar: "الهاتف" },
     "E-mail": { en: "Email", ar: "البريد الإلكتروني" },

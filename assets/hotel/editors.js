@@ -1046,7 +1046,7 @@ function cuStayEditor(booking, linked = null) {
           <label><span>${tx('Chambre')}</span><select name="resourceId"><option value="">${tx('Attribution automatique')}</option>${rooms.map((r) => `<option value="${esc(r.id)}" data-type="${esc(r.typeId)}" ${r.id === booking?.resourceId ? 'selected' : ''}>${tx('Ch. {n}', { n: r.n })} · ${esc(roomTypeOf(r.n).name)}</option>`).join('')}</select></label>
           <label><span>${tx('Canal')}</span><select name="channel"><option value="direct">${tx('Direct')}</option><option value="booking">Booking.com</option><option value="airbnb">Airbnb</option><option value="expedia">Expedia</option><option value="walkin">${tx('Walk-in')}</option><option value="other">${tx('Autre OTA')}</option></select></label>
           <label><span>${tx('Statut')}</span><select name="status">${statusChoices.map((value) => `<option value="${value}">${statusLabels[value]}</option>`).join('')}</select></label>
-          <label><span>${tx('Voyageurs')}</span><input name="partySize" type="number" min="1" max="12" value="${booking?.partySize || 1}"><small class="hx-capacity-hint" data-hx-capacity-hint></small></label>
+          <label><span>${tx('Voyageurs')}</span><input name="partySize" type="number" min="1" max="12" value="${booking?.partySize || 1}"><small class="hx-capacity-hint" data-hx-capacity-hint></small></label><label><span>${tx('Exonérés de taxe de séjour')} <small>· ${tx('optionnel')}</small></span><input name="taxExempt" type="number" min="0" max="12" value="${Number(booking?.hotel?.taxExempt) || 0}"></label>
           <label><span>${tx('Référence OTA')} <small>· ${tx('optionnel')}</small></span><input name="externalRef" maxlength="80" dir="ltr" value="${esc(booking?.hotel?.externalRef || '')}" placeholder="${tx('Ex. 4219-8840')}"></label>
           <label><span>${tx('Téléphone')} <small>· ${tx('optionnel')}</small></span><input name="phone" maxlength="32" dir="ltr" value="${esc(booking?.customer?.phone || '')}"></label>
           <label><span>${tx('E-mail')} <small>· ${tx('optionnel')}</small></span><input name="email" type="email" maxlength="160" dir="ltr" value="${esc(booking?.customer?.email || '')}"></label>
@@ -1276,7 +1276,7 @@ async function cuSubmitStay(form, booking, modal) {
       return;
     }
 
-    const payload = { action: 'save', merchant: slug, id: booking?.id || '', clientRef: form.__hxClientRef, roomTypeId, resourceId: fd.get('resourceId'), checkIn: fd.get('checkIn'), checkOut: fd.get('checkOut'), partySize, channel: fd.get('channel'), status: fd.get('status'), externalRef: fd.get('externalRef'), note: fd.get('note'), guests, customer: { name: fd.get('name'), phone: fd.get('phone'), email: fd.get('email') } };
+    const payload = { action: 'save', merchant: slug, id: booking?.id || '', clientRef: form.__hxClientRef, roomTypeId, resourceId: fd.get('resourceId'), checkIn: fd.get('checkIn'), checkOut: fd.get('checkOut'), partySize, taxExempt: Math.min(partySize, Math.max(0, Number(fd.get('taxExempt')) || 0)), channel: fd.get('channel'), status: fd.get('status'), externalRef: fd.get('externalRef'), note: fd.get('note'), guests, customer: { name: fd.get('name'), phone: fd.get('phone'), email: fd.get('email') } };
     /* La version du dossier sur laquelle cette réception a travaillé. Le
        serveur refuse d'écrire par-dessus une version plus récente : c'est ce
        qui empêche deux réceptions d'effacer mutuellement leurs saisies. */

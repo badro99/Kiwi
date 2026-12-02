@@ -112,7 +112,8 @@
   };
 
   /* ───────────────────────── constants (canon: assets/hotel.js) ───────────────────────── */
-  const TPT = 27;                       /* taxe de séjour · MAD / nuit / adulte */
+  /* Taxe de séjour, MAD par personne taxée et par nuit : 27 en démo ; un vrai hôtel, son taux (/api/hotel/tourist-tax, lu par pos-hotel/stays-board.js), par catégorie de chambre s'il en a, 0 tant qu'il n'en a pas. */
+  const TPT = 27, tpt = (st) => { const t = BOARD_READ.tax; if (DEMO_HOTEL) return TPT; const v = t && t.byType ? t.byType[ROOMS[st.room]?.type] : null; return t ? (Number.isFinite(v) ? v : (+t.defaultCents || 0)) / 100 : 0; }, taxed = (st) => Math.max(0, +st.adults || 0);
   const DEMO_HOTEL = !pvReal();
   const TYPES = {};
   const SRC = {
@@ -341,7 +342,7 @@
   const POSTED_CHARGE_LOCK = 'Charge déjà enregistrée : modification indisponible sans annulation liée à la vente.';
   function stayTotals(st) {
     const nuitees = Math.round(stayRate(st) * 100) * st.nights;
-    const taxe = Math.round(TPT * 100) * st.adults * st.nights;
+    const taxe = Math.round(tpt(st) * 100) * taxed(st) * st.nights;
     const extras = st.charges.reduce((s, c) => s + Math.round(chargeAmt(c) * 100), 0);
     const total = nuitees + taxe + extras;
     const paid = st.payments.reduce((s, p) => s + Math.round(p.amount * 100), 0);
@@ -486,7 +487,7 @@
   function staySaleLines(st, received) {
     const rows = [
       { itemId: `chambre-${ROOMS[st.room]?.type || 'inconnue'}`, variantId: String(st.room), name: roomName(st.room), category: 'nuitees', qty: st.nights, unit: 'nuit', kind: 'service', base: stayRate(st) * st.nights },
-      { itemId: 'taxe-sejour', name: 'Taxe de séjour', category: 'taxes', qty: st.adults * st.nights, unit: 'nuit-personne', kind: 'tax', base: TPT * st.adults * st.nights },
+      { itemId: 'taxe-sejour', name: 'Taxe de séjour', category: 'taxes', qty: taxed(st) * st.nights, unit: 'nuit-personne', kind: 'tax', base: tpt(st) * taxed(st) * st.nights },
       ...st.charges.map((c) => ({ itemId: c.cid, variantId: c.uid, name: CHARGE[c.cid].label, category: 'extras', qty: c.qty, unit: CHARGE[c.cid].per, kind: 'service', base: chargeAmt(c) })),
     ].filter((r) => r.base > 0);
     const gross = rows.reduce((s, r) => s + r.base, 0);
@@ -1237,7 +1238,7 @@
             ${folioLine({
               cls: 'is-taxe', art: ART.taxe,
               name: 'Taxe de séjour (TPT)',
-              sub: `${TPT} MAD × ${st.adults} adulte${st.adults > 1 ? 's' : ''} × ${st.nights} nuit${st.nights > 1 ? 's' : ''}`,
+              sub: `${tpt(st)} MAD × ${taxed(st)} personne${taxed(st) > 1 ? 's' : ''} taxée${taxed(st) > 1 ? 's' : ''} × ${st.nights} nuit${st.nights > 1 ? 's' : ''}`,
               amt: t.taxe, right: '<span class="ht-auto-pill">auto</span>',
             })}
           </div>
@@ -1387,7 +1388,7 @@
       <div class="ht-co-recap">
         <div class="ht-co-row"><span class="nm">Nuitées · ${esc(roomName(n))} × ${st.nights}</span><span class="v">${fmtMAD(t.nuitees)}</span></div>
         ${st.charges.map((c) => `<div class="ht-co-row"><span class="nm">${esc(CHARGE[c.cid].label)} × ${c.qty}${c.note ? `<small>${dataText(c.note)}</small>` : ''}</span><span class="v">${fmtMAD(chargeAmt(c))}</span></div>`).join('')}
-        <div class="ht-co-row taxe"><span class="nm">Taxe de séjour (TPT) · ${st.adults} ad. × ${st.nights} nuit${st.nights > 1 ? 's' : ''}</span><span class="v">${fmtMAD(t.taxe)}</span></div>
+        <div class="ht-co-row taxe"><span class="nm">Taxe de séjour (TPT) · ${taxed(st)} pers. × ${st.nights} nuit${st.nights > 1 ? 's' : ''}</span><span class="v">${fmtMAD(t.taxe)}</span></div>
         <div class="ht-co-row tot"><span class="nm">Total séjour</span><span class="v">${fmtMAD(t.total)}</span></div>
         ${st.payments.map((p) => `<div class="ht-co-row paid"><span class="nm">${esc(p.label)}</span><span class="v">−${fmtMAD(p.amount)}</span></div>`).join('')}
       </div>`;
@@ -1565,7 +1566,7 @@
       <hr>
       <div class="row"><span class="nm">Nuitées · ${esc(roomName(st.room))} ×${st.nights}</span><span>${t.nuitees}</span></div>
       ${st.charges.map((c) => `<div class="row"><span class="nm">${c.at ? `${esc(c.at)} · ` : ''}${esc(CHARGE[c.cid].label)} ×${c.qty}${c.note ? ` (${dataText(c.note)})` : ''}</span><span>${chargeAmt(c)}</span></div>`).join('')}
-      <div class="row b"><span class="nm">Taxe de séjour (TPT) · ${st.adults} ad. ×${st.nights} nuit${st.nights > 1 ? 's' : ''}</span><span>${t.taxe}</span></div>
+      <div class="row b"><span class="nm">Taxe de séjour (TPT) · ${taxed(st)} pers. ×${st.nights} nuit${st.nights > 1 ? 's' : ''}</span><span>${t.taxe}</span></div>
       <hr>
       <div class="row tot"><span>TOTAL</span><span>${t.total} MAD</span></div>
       ${st.payments.map((p) => `<div class="row"><span class="nm">${esc(p.label)}</span><span>−${p.amount}</span></div>`).join('')}

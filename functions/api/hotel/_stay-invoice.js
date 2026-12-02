@@ -10,16 +10,18 @@
  * goes on a 0 % « Arrondi » line, printed and explained, never hidden.
  *
  * The tourist tax (taxe de séjour) is not in the pre-invoice: it is added
- * here, per occupant and per night of lodging, at the hotel's rate, as its
- * own 0 % line outside the scope of VAT. */
+ * here, per taxable occupant and per night of lodging (the party minus the
+ * guests the reception marked exempt), at the hotel's rate or its room
+ * type's (functions/api/_rules-tourist-tax.js), one 0 % line per rate,
+ * outside the scope of VAT. */
 import { issue } from '../invoices/_lifecycle.js';
 import { draftRow, insertStatement, getRow } from '../invoices/_documents.js';
 import { keyedId, Fail } from '../invoices/_shared.js';
 import { computeTotals } from '../invoices/_tax.js';
-import { ensureInvoicingSchema } from '../_invoice-series.js';
+import { normRates, rateCents, taxablePersons } from '../_rules-tourist-tax.js';
 
 export const STAY_VAT_RATES = [10, 20, 14, 7];
-export const DEFAULT_SETTINGS = { stayVat: 10, serviceVat: 10, touristTaxCents: 0 };
+export const DEFAULT_SETTINGS = { stayVat: 10, serviceVat: 10, touristTaxCents: 0, touristTaxByType: {} };
 const MAX_TAX_CENTS = 20000, MAX_SLOTS = 20, MAX_INVOICE_LINES = 190;
 const STAY_KINDS = new Set(['lodging', 'day_use', 'no_show']);
 export const MENTIONS = {
@@ -35,7 +37,9 @@ export function normSettings(raw) {
   const touristTaxCents = s.touristTaxCents == null ? 0 : Number(s.touristTaxCents);
   if (!STAY_VAT_RATES.includes(stayVat) || !STAY_VAT_RATES.includes(serviceVat)) problem('invoice-vat-invalid');
   if (!Number.isSafeInteger(touristTaxCents) || touristTaxCents < 0 || touristTaxCents > MAX_TAX_CENTS) problem('invoice-tourist-tax-invalid');
-  return { stayVat, serviceVat, touristTaxCents };
+  const byType = s.touristTaxByType && typeof s.touristTaxByType === 'object' ? s.touristTaxByType : {};
+  if (Object.values(byType).some((v) => !Number.isSafeInteger(Number(v)) || Number(v) < 0 || Number(v) > MAX_TAX_CENTS)) problem('invoice-tourist-tax-invalid');
+  return { stayVat, serviceVat, touristTaxCents, touristTaxByType: normRates({ byType }).byType };
 }
 
 /* The largest HT base whose base + VAT (computed as invoicing v2 does) is not
@@ -65,12 +69,14 @@ const mainPayer = (line) => {
  * one stay are grouped (« 3 nuits du … au … »), every other item keeps its
  * own line. Returns lines in invoicing v2's shape (unitHT in cents, qty 1)
  * and the mention that a 0 % line requires. */
-export function stayInvoiceLines(draft, payerId, settings) {
-  const s = normSettings(settings);
-  const groups = new Map();
-  let personNights = 0;
+export function stayInvoiceLines(draft, payerId, settings, taxInfo) {
+  const s = normSettings(settings), rates = { defaultCents: s.touristTaxCents, byType: s.touristTaxByType };
+  const groups = new Map(), taxNights = new Map();
   for (const l of draft?.lines || []) {
-    if (l.kind === 'lodging' && mainPayer(l) === payerId) personNights += Math.max(0, Number(l.occupants) || 0);
+    if (l.kind === 'lodging' && mainPayer(l) === payerId) {
+      const info = (taxInfo && taxInfo.get(l.stayId)) || {}, rate = rateCents(rates, info.typeId), persons = taxablePersons(l.occupants, info.exempt);
+      if (rate > 0 && persons > 0) taxNights.set(rate, (taxNights.get(rate) || 0) + persons);
+    }
     const ttc = shareOf(l, payerId);
     if (!(ttc > 0)) continue;
     const rate = STAY_KINDS.has(l.kind) ? s.stayVat : s.serviceVat;
@@ -114,10 +120,8 @@ export function stayInvoiceLines(draft, payerId, settings) {
     list.forEach((g, i) => lines.push({ description: describe(g), qty: 1, unitHT: shares[i], discountPct: 0, vatRate: rate }));
   }
   const mentions = [];
-  if (s.touristTaxCents > 0 && personNights > 0) {
-    lines.push({ description: 'Taxe de séjour · ' + personNights + ' nuitée(s) × ' + (s.touristTaxCents / 100).toFixed(2).replace('.', ',') + ' MAD', qty: personNights, unitHT: s.touristTaxCents, discountPct: 0, vatRate: 0 });
-    mentions.push(MENTIONS.tax);
-  }
+  for (const [rate, personNights] of [...taxNights].sort((a, b) => b[0] - a[0])) lines.push({ description: 'Taxe de séjour · ' + personNights + ' nuitée(s) × ' + (rate / 100).toFixed(2).replace('.', ',') + ' MAD', qty: personNights, unitHT: rate, discountPct: 0, vatRate: 0 });
+  if (taxNights.size) mentions.push(MENTIONS.tax);
   if (gap > 0) { lines.push({ description: 'Arrondi', qty: 1, unitHT: gap, discountPct: 0, vatRate: 0 }); mentions.push(MENTIONS.round); }
   if (!lines.length) problem('invoice-empty');
   return { lines, mention: mentions.join(' '), ttcCents: draft.payers?.find((p) => p.id === payerId)?.amountCents || 0 };
@@ -133,15 +137,6 @@ export function invoiceCustomer(payer) {
  * closed, the next one opens. A lost answer replays onto the same slot, so
  * one payer never holds two live invoices for the same dossier. */
 const slotId = (merchant, dossierId, payer, n) => keyedId('inv_', merchant, ['hotel-stay', dossierId, payer, n].join('\n'));
-
-async function withTables(db, fn) {
-  try { return await fn(); }
-  catch (err) {
-    if (!/no such table/i.test(String(err?.message || err))) throw err;
-    await ensureInvoicingSchema(db);
-    return fn();
-  }
-}
 
 /* Every invoice of the dossier, slot by slot, for the screen. */
 export async function dossierInvoices(env, merchant, dossierId, payerIds) {
@@ -161,13 +156,13 @@ export async function dossierInvoices(env, merchant, dossierId, payerIds) {
 
 /* Issues (or returns) the live invoice of each payer. Errors stay per payer:
  * a company whose ICE is wrong does not stop the guest's invoice. */
-export async function issueStayInvoices(ctx, { dossierId, draft, note, settings, payers, identities }) {
+export async function issueStayInvoices(ctx, { dossierId, draft, note, settings, payers, identities, taxInfo }) {
   const s = normSettings(settings), results = [];
   const wanted = (draft.payers || []).filter((p) => p.amountCents > 0 && (!Array.isArray(payers) || payers.includes(p.id)));
   if (!wanted.length) problem('invoice-empty');
   for (const payer of wanted) {
     try {
-      results.push(await withTables(ctx.db, () => issueOne(ctx, dossierId, draft, payer, s, note, identities?.get(payer.id))));
+      results.push(await issueOne(ctx, dossierId, draft, payer, s, note, identities?.get(payer.id), taxInfo));
     } catch (err) {
       results.push({ payer: payer.id, error: err instanceof Fail ? err.code : (err?.code || 'invoice-unavailable') });
     }
@@ -175,13 +170,13 @@ export async function issueStayInvoices(ctx, { dossierId, draft, note, settings,
   return results;
 }
 
-async function issueOne(ctx, dossierId, draft, payer, settings, note, identity) {
+async function issueOne(ctx, dossierId, draft, payer, settings, note, identity, taxInfo) {
   for (let n = 1; n <= MAX_SLOTS; n++) {
     const id = await slotId(ctx.merchant, dossierId, payer.id, n);
     const row = await ctx.db.prepare('SELECT id, status, number FROM invoice_docs WHERE id = ? AND merchant = ?').bind(id, ctx.merchant).first();
     if (row && row.status === 'cancelled') continue;
     if (row && row.number) return present(payer, await getRow(ctx, id), true);
-    const built = stayInvoiceLines(draft, payer.id, settings);
+    const built = stayInvoiceLines(draft, payer.id, settings, taxInfo);
     const totals = computeTotals(built.lines), customer = invoiceCustomer({ ...payer, ...(identity || {}) });
     const fields = { customer: JSON.stringify(customer), lines: JSON.stringify(built.lines), totals: JSON.stringify(totals), ttc_cents: totals.ttcCents,
       note: String(note || '').slice(0, 1000), exemption_mention: built.mention };
