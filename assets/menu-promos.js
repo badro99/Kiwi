@@ -250,6 +250,209 @@
     return KiwiPromotionPricing.resolveMenu(forCodes(promos, codes), line, unit, businessMoment(now), tillLocale());
   }
 
+  /* ── DEALS · « X achetés, Y offerts » and combos (2 Dec 2026) ─────────────
+   * Spec: docs/superpowers/specs/2026-12-02-restaurant-promotions-design.md.
+   * A deal lives in menu.deals[], never in menu.promos[]: sanitize() above
+   * turns an unknown kind into a percent discount, so an older till reading a
+   * deal there would discount the wrong thing. A deal is priced over ONE order
+   * (one cart, one ticket, one round): in each group of buy + get eligible
+   * units, the cheapest get units cost off % less. A unit carries one
+   * promotion only, and the deal applies to a group only when the group costs
+   * less than with each unit's own promotion: the customer gets the better of
+   * the two. Deal units leave as their own lines, stamped like a promotion
+   * ({ id, name, badge, before, deal: true }), so receipts, reports and the
+   * kitchen read them like any discounted line. */
+  var MAX_DEALS = 20;
+  var clampInt = function (v, lo, hi, d) { var n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+  var cents = function (v) { return Math.round((Number(v) || 0) * 100); };
+
+  function sanitizeDeals(list, menu) {
+    var catIds = null, itemIds = null;
+    if (menu && typeof menu === 'object') {
+      catIds = new Set((menu.cats || []).map(function (c) { return c && String(c.id); }).filter(Boolean));
+      itemIds = new Set((menu.items || []).map(function (i) { return i && String(i.id); }).filter(Boolean));
+    }
+    var seen = new Set();
+    return (Array.isArray(list) ? list : []).map(function (d) {
+      if (!d || typeof d !== 'object') return null;
+      var id = str(d.id, 40), name = str(d.name, 60);
+      if (!id || !name || seen.has(id)) return null;
+      var common = rules.normalize({ kind: 'percent', value: 1, days: d.days, start: d.start, end: d.end }, 'menu');
+      var all = d.all === true;
+      var cats = (Array.isArray(d.cats) ? d.cats.slice(0, MAX_CATS) : []).map(function (x) { return str(x, 40); })
+        .filter(function (x) { return x && (!catIds || catIds.has(x)); });
+      var items = (Array.isArray(d.items) ? d.items.slice(0, MAX_ITEMS) : []).map(function (x) { return str(x, 40); })
+        .filter(function (x) { return x && (!itemIds || itemIds.has(x)); });
+      if (!all && !cats.length && !items.length) return null;
+      seen.add(id);
+      var out = {
+        id: id, name: name,
+        buy: clampInt(d.buy, 1, 9, 1), get: clampInt(d.get, 1, 9, 1), off: clampInt(d.off, 1, 100, 100),
+        all: all, cats: all ? [] : cats, items: all ? [] : items,
+        from: DAY.test(d.from || '') ? d.from : '',
+        to: DAY.test(d.to || '') ? d.to : '',
+        days: common.days.length === 7 ? [] : common.days,
+        start: common.start, end: common.end,
+        paused: d.paused === true,
+        createdAt: Math.max(0, Math.round(Number(d.createdAt) || 0)),
+      };
+      if (normCode(d.code)) out.code = normCode(d.code);
+      return out;
+    }).filter(Boolean).slice(0, MAX_DEALS);
+  }
+
+  function dealStatus(d, now) { return rules.status(d, now, 'menu'); }
+
+  function dealBadge(d, locale) {
+    if (!d) return '';
+    var lang = String(locale || tillLocale()).slice(0, 2);
+    var n = d.buy + d.get;
+    if (d.get === 1 && d.off === 100) return lang === 'en' ? n + ' for ' + d.buy : lang === 'ar' ? n + ' بثمن ' + d.buy : n + ' pour ' + d.buy;
+    if (d.buy === 1 && d.get === 1) return lang === 'en' ? '2nd at −' + d.off + '%' : lang === 'ar' ? 'الثاني بـ −' + d.off + '%' : '2e à −' + d.off + ' %';
+    return lang === 'en' ? 'Buy ' + n + ', ' + d.get + ' at −' + d.off + '%' : lang === 'ar' ? 'اشري ' + n + '، ' + d.get + ' بـ −' + d.off + '%' : n + ' achetés, ' + d.get + ' à −' + d.off + ' %';
+  }
+
+  function dealCovers(d, line) {
+    if (!line || line.kind === 'formula' || line.kind === 'formula-part') return false;
+    if (d.all) return true;
+    if (line.itemId && d.items.indexOf(String(line.itemId)) >= 0) return true;
+    return !!line.catId && d.cats.indexOf(String(line.catId)) >= 0;
+  }
+
+  function applyDeals(lines, deals, now, locale, codes) {
+    var src = (Array.isArray(lines) ? lines : []).filter(Boolean).map(function (l) { return Object.assign({}, l); });
+    /* from scratch: a deal line goes back to its source (or stands alone at its regular price) */
+    var base = [];
+    src.forEach(function (l) {
+      if (!(l.promo && l.promo.deal)) { base.push(l); return; }
+      var home = base.concat(src).find(function (s) { return s !== l && !(s.promo && s.promo.deal) && (s.lineId || s.itemId) === l.dealOf; });
+      if (home) { home.qty = (Number(home.qty) || 0) + (Number(l.qty) || 0); return; }
+      var alone = Object.assign({}, l, { unitPrice: money(l.promo.before) });
+      delete alone.promo; delete alone.dealOf;
+      base.push(alone);
+    });
+    var live = forCodes(Array.isArray(deals) ? deals : [], codes).filter(function (d) { return d && dealStatus(d, now) === 'active'; })
+      .sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+    var units = [];
+    base.forEach(function (l, li) {
+      var q = Number(l.qty);
+      if (!live.length || !Number.isInteger(q) || q < 1 || q > 200) return;
+      var regular = l.promo && Number.isFinite(+l.promo.before) ? money(l.promo.before) : money(l.unitPrice);
+      for (var i = 0; i < q; i++) units.push({ li: li, regular: regular, own: money(l.unitPrice), state: null });
+    });
+    var saved = 0;
+    live.forEach(function (d) {
+      var pool = units.filter(function (u) { return !u.state && dealCovers(d, base[u.li]); })
+        .sort(function (a, b) { return b.regular - a.regular || a.li - b.li; });
+      var size = d.buy + d.get;
+      for (var g = 0; g + size <= pool.length; g += size) {
+        var chunk = pool.slice(g, g + size);
+        var withDeal = 0, without = 0;
+        chunk.forEach(function (u, k) {
+          without += cents(u.own);
+          withDeal += k < d.buy ? cents(u.regular) : Math.round(cents(u.regular) * (100 - d.off) / 100);
+        });
+        if (withDeal >= without) continue;
+        chunk.forEach(function (u, k) {
+          if (k < d.buy) { u.state = { price: u.regular, promo: null }; return; }
+          var p = Math.round(cents(u.regular) * (100 - d.off) / 100) / 100;
+          u.state = { price: p, promo: { id: d.id, name: d.name, badge: dealBadge(d, locale), before: u.regular, deal: true } };
+          saved += cents(u.regular) - cents(p);
+        });
+      }
+    });
+    if (!saved) return { lines: base, saved: 0 };
+    var out = [];
+    base.forEach(function (l, li) {
+      var mine = units.filter(function (u) { return u.li === li; });
+      if (!mine.length) { out.push(l); return; }
+      var keep = mine.filter(function (u) { return !u.state; }).length;
+      var paid = mine.filter(function (u) { return u.state && !u.state.promo; });
+      var dealt = mine.filter(function (u) { return u.state && u.state.promo; });
+      var plainSame = !l.promo;
+      if (keep || (plainSame && paid.length)) out.push(Object.assign({}, l, { qty: keep + (plainSame ? paid.length : 0) }));
+      if (!plainSame && paid.length) {
+        var full = Object.assign({}, l, { qty: paid.length, unitPrice: paid[0].regular });
+        delete full.promo;
+        out.push(full);
+      }
+      var groups = {};
+      dealt.forEach(function (u) {
+        var k = u.state.promo.id + '@' + u.state.price;
+        if (!groups[k]) {
+          groups[k] = Object.assign({}, l, { qty: 0, unitPrice: u.state.price, promo: u.state.promo, dealOf: l.lineId || l.itemId });
+          if (groups[k].lineId) groups[k].lineId = l.lineId + '~' + u.state.promo.id;
+          out.push(groups[k]);
+        }
+        groups[k].qty++;
+      });
+    });
+    return { lines: out, saved: saved / 100 };
+  }
+
+  /* What the customer saves on these lines, every stamp counted (discounts and deals). */
+  function savings(lines) {
+    var s = 0;
+    (Array.isArray(lines) ? lines : []).forEach(function (l) {
+      if (l && l.promo && Number.isFinite(+l.promo.before)) s += Math.max(0, cents(l.promo.before) - cents(l.unitPrice)) * (Number(l.qty) || 0);
+    });
+    return Math.round(s) / 100;
+  }
+
+  /* A combo is a menu item with a formula and combo: true. Its struck price is
+     computed, never typed: each required step at its cheapest choice. */
+  function comboCompareAt(item, menu) {
+    if (!item || !item.formula || !Array.isArray(item.formula.slots)) return 0;
+    var byId = {};
+    ((menu && menu.items) || []).forEach(function (i) { if (i && i.id) byId[i.id] = i; });
+    var sum = 0;
+    for (var s = 0; s < item.formula.slots.length; s++) {
+      var slot = item.formula.slots[s];
+      var min = Math.max(0, Math.round(Number(slot && slot.min) || 0));
+      if (!min) continue;
+      var cheapest = null;
+      (slot.choices || []).forEach(function (c) {
+        var it = c && byId[c.itemId];
+        var p = it ? money(it.price) : null;
+        if (p != null && p > 0 && (cheapest == null || p < cheapest)) cheapest = p;
+      });
+      if (cheapest == null) return 0;
+      sum += cents(cheapest) * min;
+    }
+    sum = sum / 100;
+    return sum > money(item.price) ? sum : 0;
+  }
+
+  function comboWindow(item) {
+    return { from: item.comboFrom || '', to: item.comboTo || '', days: item.comboDays || [], start: item.comboStart || '', end: item.comboEnd || '' };
+  }
+  function comboLive(item, now) {
+    if (!item) return false;
+    var w = comboWindow(item);
+    if (!w.from && !w.to && !(w.days && w.days.length) && !(w.start && w.end)) return true;
+    return rules.status(w, now, 'menu') === 'active';
+  }
+
+  /* For a tile or a guest card: what the customer sees before ordering. */
+  function cardDeal(item, ctx) {
+    if (!item) return null;
+    ctx = ctx || {};
+    var now = ctx.now || Date.now(), locale = ctx.locale || tillLocale();
+    if (item.combo && item.formula) {
+      return { kind: 'combo', price: money(item.price), before: comboCompareAt(item, ctx.menu), badge: str(item.comboBadge, 18) || 'Combo', until: item.comboEnd || '' };
+    }
+    var line = { itemId: item.id, catId: item.catId || item.cat };
+    var hit = KiwiPromotionPricing.resolveMenu(forCodes(ctx.promos || [], ctx.codes), line, money(item.price), businessMoment(now), locale);
+    var d = forCodes(ctx.deals || [], ctx.codes).filter(function (x) { return dealCovers(x, line) && dealStatus(x, now) === 'active'; })
+      .sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); })[0];
+    if (hit) {
+      var src = (ctx.promos || []).find(function (p) { return p.id === hit.promo.id; }) || {};
+      return { kind: 'promo', price: hit.price, before: hit.promo.before, badge: hit.promo.badge, until: src.end || '', dealBadge: d ? dealBadge(d, locale) : '' };
+    }
+    if (d) return { kind: 'deal', price: money(item.price), before: money(item.price), badge: dealBadge(d, locale), until: d.end || '' };
+    return null;
+  }
+
   /* Same identity on both sides of a stack: two units at two different
      prices are two lines, never one. */
   var stackKey = function (stamp) { return stamp && stamp.id ? stamp.id + '@' + stamp.before : ''; };
@@ -259,6 +462,8 @@
     sanitize: sanitize, audit: audit, isActive: isActive, status: status, resolve: resolve,
     badge: badge, businessMoment: businessMoment, stackKey: stackKey,
     normCode: normCode, forCodes: forCodes, byCode: byCode,
+    sanitizeDeals: sanitizeDeals, dealStatus: dealStatus, dealBadge: dealBadge, applyDeals: applyDeals, savings: savings,
+    comboCompareAt: comboCompareAt, comboLive: comboLive, cardDeal: cardDeal, MAX_DEALS: MAX_DEALS,
   };
   root.KiwiMenuPromos = api;
 })(typeof window !== 'undefined' ? window : globalThis);
