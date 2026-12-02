@@ -268,6 +268,17 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   suites passed; no full gate. Archived from a clean worktree with the gate line removed from a
   scratch copy of `tools/app-archive.sh`; "Upload succeeded" at 00:21 UTC. Goes to TestFlight;
   not yet tried on a physical iPad.
+- **Build 70 uploaded, version 1.0.7** (`61b758db0`, 2 Dec 2026). On the owner's iPhone, build 69
+  still showed the boutique drawer (logo, « On shift ») and the « on the ticket » toast under the
+  status bar: inside this WebView `env(safe-area-inset-*)` reads 0, so the round-1 fixes, written
+  with `env()` and checked in a browser that forced it, did nothing on the device. Every
+  `env(safe-area-inset-X)` of the app's surfaces (182 in 40 files) now reads
+  `var(--kiwi-safe-X)` first, the host's margins from `native-runtime.css`; the native sign-in
+  reads `--kiwi-host-safe-*`; the iPad dashboard sidebar clears the home indicator. Checked with
+  the margins set the way the host sets them (no forced `env()`): drawer logo 82 pt, toast 70 pt
+  on iPhone 17, every till, the dashboard, serveur, kitchen and sign-in clean on iPhone 17, Pro Max
+  and iPad. Touched suites passed; no full gate. Same archive path as build 69; "Upload succeeded"
+  at 01:23 UTC. Goes to TestFlight.
 - **Build 68 uploaded, version 1.0.6** (`170a315df`, 1 Dec 2026, main after a phone till
   verification pass: returns to a credit note, exchanges, using a credit note, line and ticket
   discounts, a restaurant refund with « Autre », a dish cancelled after the kitchen, and a sale
