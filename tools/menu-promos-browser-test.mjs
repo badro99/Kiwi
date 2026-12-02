@@ -152,10 +152,14 @@ try {
     await page.waitForSelector('[data-action="rmw-tab"][data-tab="promos"]', { visible: true, timeout: 20000 });
     await page.click('[data-action="rmw-tab"][data-tab="promos"]');
     await page.waitForSelector('[data-mp-act="new"]', { visible: true });
-    check(/Aucune promotion/.test(await text(page, '[data-rmw-promos]')), 'the tab opens empty');
+    check(/Votre première promotion/.test(await text(page, '[data-rmw-promos]')), 'the tab opens empty');
 
     tr.step('new promotion: Happy hour, 20 %, Boissons');
+    /* The studio (assets/menu-promos-studio.js) asks for the kind first. */
+    await page.evaluate(() => document.querySelector('[data-mp-act="new"]').scrollIntoView({ block: 'center', behavior: 'instant' }));
     await page.click('[data-mp-act="new"]');
+    await page.waitForSelector('.ps-modal [data-promo-kind="reduction"]', { visible: true });
+    await page.click('.ps-modal [data-promo-kind="reduction"]');
     /* Kiwi.modal hands focus to [data-autofocus] on the next frame; typing
        before that would land on the close button. */
     await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'mp-name');

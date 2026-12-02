@@ -1,4 +1,4 @@
-/* Menu state. Exports: store, catById, itemById, itemsIn, stationsOf, stationById, cleanFormula, kitchenIdOf, ensureKitchen, optsOf, optById, OPT_EMOJIS, cleanOptEmoji, saveFormulaTemplate, deleteFormulaTemplate, addStation, renameStation, cycleStationColor, moveStation, deleteStation, setCategoryStation, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, setItemOpts, addCategory, renameCategory, moveCategory, orderItems, deleteCategory, addSubcategory, renameSubcategory, deleteSubcategory, addItem, updateItem, setI18n, setI18nEntry, clearI18n, setLanguages, MI, promosOf, savePromo, deletePromo, deleteItem, publish, boot.
+/* Menu state. Exports: store, catById, itemById, itemsIn, stationsOf, stationById, cleanFormula, kitchenIdOf, ensureKitchen, optsOf, optById, OPT_EMOJIS, cleanOptEmoji, saveFormulaTemplate, deleteFormulaTemplate, addStation, renameStation, cycleStationColor, moveStation, deleteStation, setCategoryStation, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, setItemOpts, addCategory, renameCategory, moveCategory, orderItems, deleteCategory, addSubcategory, renameSubcategory, deleteSubcategory, addItem, updateItem, setI18n, setI18nEntry, clearI18n, setLanguages, MI, promosOf, savePromo, deletePromo, dealsOf, saveDeal, deleteDeal, saveCombo, deleteItem, publish, boot.
  * Reads injected: rules, tr, T, STATION_COLORS, render, registerHandlers, createFormulas. Window reads are declared in split.json. */
 (function (parts) {
   parts.state = function (context) {
@@ -464,6 +464,56 @@
       return d;
     });
   }
+  /* « X achetés, Y offerts » : une liste à part (menu.deals), même filtre que
+   * le serveur. Un combo est un plat à formule avec combo: true ; ses champs
+   * sont posés ici, après normalizeItem/patchItem qui ne les connaissent pas. */
+  const dealsOf = (d) => {
+    const P = window.KiwiMenuPromos;
+    return P && P.sanitizeDeals ? P.sanitizeDeals(d && d.deals, d) : ((d && Array.isArray(d.deals)) ? d.deals : []);
+  };
+  function saveDeal(p) {
+    let savedId = '';
+    store.update((d) => {
+      const list = Array.isArray(d.deals) ? d.deals.slice() : [];
+      const id = (p && p.id) || nid(d, 'deal');
+      const i = list.findIndex((x) => x && x.id === id);
+      list[i >= 0 ? i : list.length] = Object.assign({}, i >= 0 ? list[i] : { createdAt: Date.now() }, p, { id });
+      d.deals = dealsOf(Object.assign({}, d, { deals: list }));
+      if (d.deals.some((x) => x.id === id)) savedId = id;
+      if (!d.deals.length) delete d.deals;
+      return d;
+    });
+    return savedId;
+  }
+  function deleteDeal(id) {
+    return store.update((d) => {
+      d.deals = (Array.isArray(d.deals) ? d.deals : []).filter((x) => x && x.id !== id);
+      if (!d.deals.length) delete d.deals;
+      return d;
+    });
+  }
+  const COMBO_KEYS = ['comboBadge', 'comboDays', 'comboStart', 'comboEnd', 'comboFrom', 'comboTo'];
+  function saveCombo(data) {
+    let savedId = '';
+    store.update((d) => {
+      let catId = data.catId;
+      if (!catId) {
+        const named = (d.cats || []).find((c) => c && /^combos?$/i.test(String(c.name || '').trim()));
+        if (named) catId = named.id;
+        else { const c = rules.normalizeCategory('Combos', nid(d, 'cat'), 'Combos'); d.cats.push(c); catId = c.id; }
+      }
+      const fields = Object.assign({}, data, { catId });
+      let it = data.id && itemById(d, data.id);
+      if (it) Object.assign(it, rules.patchItem(it, fields, d.items));
+      else { it = rules.normalizeItem(fields, d, nid(d, 'it'), 'Combo'); d.items.push(it); }
+      if (!it.formula) return d;
+      it.combo = true;
+      COMBO_KEYS.forEach((k) => { const v = data[k]; if (v == null || v === '' || (Array.isArray(v) && !v.length)) delete it[k]; else it[k] = Array.isArray(v) ? v.slice() : v; });
+      savedId = it.id;
+      return d;
+    });
+    return savedId;
+  }
   function deleteItem(id) {
     const next = store.update((d) => {
       d.items = (d.items || []).filter((i) => i.id !== id);
@@ -691,6 +741,11 @@
       list.forEach((p) => { if (p && p.id && !prSeen[p.id]) { prSeen[p.id] = 1; promos.push(p); } });
     });
     if (promos.length) out.promos = promos;
+    const dlSeen = Object.create(null), deals = [];
+    [((mine && mine.deals) || []), ((theirs && theirs.deals) || [])].forEach((list) => {
+      list.forEach((p) => { if (p && p.id && !dlSeen[p.id]) { dlSeen[p.id] = 1; deals.push(p); } });
+    });
+    if (deals.length) out.deals = deals;
     return healSeq(out);
   }
 
@@ -700,6 +755,7 @@
     /* Les promotions font partie de la carte publiée : la reprendre sans elles
      * les effacerait du serveur à la publication suivante. */
     if (Array.isArray(raw.promos) && raw.promos.length) data.promos = raw.promos.slice();
+    if (Array.isArray(raw.deals) && raw.deals.length) data.deals = raw.deals.slice();
     applyingServer[vid || '·'] = true;
     try { store.set(data, vid); }
     finally { delete applyingServer[vid || '·']; }
@@ -826,7 +882,7 @@
     // the server's order (this device's when only it reordered), then append what
     // only this device added.
 
-    const MENU_LISTS = ['cats', 'items', 'stations', 'opts', 'formulaTemplates', 'promos'];
+    const MENU_LISTS = ['cats', 'items', 'stations', 'opts', 'formulaTemplates', 'promos', 'deals'];
     // seq numbers new ids on each device: keep the higher one so ids never collide.
     const MENU_COUNTERS = ['seq'];
 
@@ -1211,6 +1267,6 @@
 
 
     const { saveFormulaTemplate, deleteFormulaTemplate } = createFormulas({ store, cleanFormula, nid });
-    return { store, catById, itemById, itemsIn, stationsOf, stationById, cleanFormula, kitchenIdOf, ensureKitchen, optsOf, optById, OPT_EMOJIS, cleanOptEmoji, saveFormulaTemplate, deleteFormulaTemplate, addStation, renameStation, cycleStationColor, moveStation, deleteStation, setCategoryStation, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, setItemOpts, moveOptGroup, orderOptChoices, addCategory, renameCategory, moveCategory, orderItems, deleteCategory, addSubcategory, renameSubcategory, deleteSubcategory, addItem, updateItem, setI18n, setI18nEntry, clearI18n, setLanguages, MI, promosOf, savePromo, deletePromo, deleteItem, publish, boot };
+    return { store, catById, itemById, itemsIn, stationsOf, stationById, cleanFormula, kitchenIdOf, ensureKitchen, optsOf, optById, OPT_EMOJIS, cleanOptEmoji, saveFormulaTemplate, deleteFormulaTemplate, addStation, renameStation, cycleStationColor, moveStation, deleteStation, setCategoryStation, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, setItemOpts, moveOptGroup, orderOptChoices, addCategory, renameCategory, moveCategory, orderItems, deleteCategory, addSubcategory, renameSubcategory, deleteSubcategory, addItem, updateItem, setI18n, setI18nEntry, clearI18n, setLanguages, MI, promosOf, savePromo, deletePromo, dealsOf, saveDeal, deleteDeal, saveCombo, deleteItem, publish, boot };
   };
 })(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});

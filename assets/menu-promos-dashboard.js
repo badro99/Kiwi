@@ -165,7 +165,12 @@
     </div>`;
   }
 
+  /* The studio (assets/menu-promos-studio.js) takes the tab over when it is
+     loaded: a gallery of every kind, drawn as the guest sees it. This file
+     keeps the reduction editor, opened from there. */
+  let studio = null;
   function html() {
+    if (studio) return studio.html();
     const promos = list();
     const body = promos.length
       ? `<div class="mi-groups-grid">${promos.map(card).join('')}</div>`
@@ -174,7 +179,7 @@
   }
 
   let host = null;
-  function paint() { if (host && host.isConnected) host.innerHTML = html(); }
+  function paint() { if (studio && host) return studio.mount(host); if (host && host.isConnected) host.innerHTML = html(); }
 
   function editor(existing) {
     const K = window.Kiwi;
@@ -288,7 +293,7 @@
   function onClick(e) {
     const b = e.target.closest('[data-mp-act]'); if (!b || !host || !host.contains(b)) return;
     const act = b.dataset.mpAct;
-    if (act === 'new') return editor(null);
+    if (act === 'new') return studio ? studio.create() : editor(null);
     const id = b.closest('[data-mp-id]')?.dataset.mpId;
     const p = list().find((x) => x.id === id); if (!p) return;
     if (act === 'edit') return editor(p);
@@ -335,5 +340,6 @@
     paint();
   }
 
-  window.KiwiMenuPromosPanel = { mount, html, enabled: () => !!(P() && S() && S().savePromo) };
+  window.KiwiMenuPromosPanel = { mount, html, enabled: () => !!(P() && S() && S().savePromo),
+    edit: editor, windowLabel, scopeLabel, tr, useStudio: (api) => { studio = api; } };
 })();
