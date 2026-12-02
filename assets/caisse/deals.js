@@ -9,7 +9,8 @@
  *                          yet sent to the kitchen are folded back, then the
  *                          running offers are applied (assets/menu-promos.js ›
  *                          applyDeals, the rule OrderPro and the server use).
- *                          A sent line is frozen: the kitchen has it.
+ *                          A sent line is frozen: the kitchen has it, but its
+ *                          units still count toward the next round's offer.
  *   card(id)               {was, badge} for a menu tile
  *   line(l)                {was, tag, badge} for a bill line
  *   saved(lines)           what the bill's promotions take off
@@ -27,7 +28,12 @@
   var money = function (v) { return Math.round((Number(v) || 0) * 100) / 100; };
   var lang = function () { try { var l = String(root.localStorage.getItem('kiwiCaisseLang') || 'fr').slice(0, 2); return l === 'en' || l === 'ar' ? l : 'fr'; } catch (_) { return 'fr'; } };
   var WORDS = { fr: { promos: 'Promotions', free: 'Offert' }, en: { promos: 'Deals', free: 'Free' }, ar: { promos: 'العروض', free: 'مجاناً' } };
-  var word = function (k) { return (WORDS[lang()] || WORDS.fr)[k]; };
+  var word = function (k, l) { return (WORDS[l || lang()] || WORDS.fr)[k]; };
+  /* The paper speaks the receipt's language (Réglages › Reçu), which may not be the till's. */
+  var paperLang = function () {
+    try { var c = root.KiwiReceipt && root.KiwiReceipt.config && root.KiwiReceipt.config(); var l = c && c.print && String(c.print.lang || '').slice(0, 2); if (l === 'fr' || l === 'en' || l === 'ar') return l; } catch (_) {}
+    return lang();
+  };
 
   function use(doc) {
     if (!P() || !doc || typeof doc !== 'object') return;
@@ -40,7 +46,9 @@
   /* ── the bill ── */
   /* local: the waiter app, where only its own draft (sourceLocal) is its to price; a row back from the till is canonical. */
   var mine = function (l, local) { return !!(l && l.uid && !l.sent && !(+l.sentQty > 0) && !(local && l.sourceLocal !== true)); };
-  var open = function (l, local) { return mine(l, local) && !l.kind && !(+l.offered > 0) && !!byId[String(l.id)] && !byId[String(l.id)].formula; };
+  var dish = function (l) { return !!(l && l.uid) && !l.kind && !(+l.offered > 0) && !!byId[String(l.id)] && !byId[String(l.id)].formula; };
+  var open = function (l, local) { return mine(l, local) && dish(l); };
+  var counted = function (l, local) { return dish(l) && !mine(l, local) && !l.voided && !l.cancelled && !(+l.qty <= 0); };
   function restore(l) {
     if (l.promo && l.promo.deal) { l.price = money(l.promo.before); delete l.promo; }
     if (l.dealFull) { l.price = l.dealFull.price; if (l.dealFull.promo) l.promo = l.dealFull.promo; delete l.dealFull; }
@@ -62,16 +70,22 @@
     /* 2 · apply, on what the kitchen has not received. */
     var opens = arr.filter(function (l) { return open(l, local); });
     if (!opens.length) return;
-    var engine = opens.map(function (l) {
+    var toEngine = function (l, frozen) {
       var it = byId[String(l.id)];
       var e = { itemId: String(l.id), catId: String(it.catId || ''), qty: Number(l.qty) || 0, unitPrice: Number(l.price) || 0, lineId: l.uid };
       if (l.promo && Number.isFinite(+l.promo.before)) e.promo = l.promo;
+      if (frozen) { e.frozen = true; if (l.dealOf) e.dealOf = l.dealOf; }
       return e;
-    });
+    };
+    /* Earlier rounds at the table (sent to the kitchen, or the till's own rows on
+       the waiter app) never change, but their units count: a beer sent at 20:00
+       and one ordered at 20:30 make the « 2 pour 1 ». */
+    var engine = opens.map(function (l) { return toEngine(l, false); })
+      .concat(arr.filter(function (l) { return counted(l, local); }).map(function (l) { return toEngine(l, true); }));
     var run = P().applyDeals(engine, deals, Date.now());
     if (!run.saved) return;
     opens.forEach(function (L) {
-      var outs = run.lines.filter(function (o) { return (o.dealOf || o.lineId) === L.uid; });
+      var outs = run.lines.filter(function (o) { return !o.frozen && (o.dealOf || o.lineId) === L.uid; });
       var keep = outs.filter(function (o) { return !o.dealOf && (L.promo ? !!o.promo : true); })[0];
       var derived = [];
       if (L.promo) outs.forEach(function (o) { if (!o.dealOf && !o.promo) derived.push({ full: true, o: o }); });
@@ -134,6 +148,13 @@
     return '<b class="kd-badge" style="display:inline-block;padding:1px 7px;margin-inline-end:4px;border-radius:999px;background:var(--atlas,#0B6E4F);color:#fff;font-size:11px;font-weight:600">' + esc(c.badge) + '</b>' +
       (c.was ? '<s style="opacity:.6;font-weight:400;margin-inline-end:4px">' + esc(mad(c.was)) + '</s>' : '') + esc(mad(c.price));
   }
+  /* A running offer covers this dish: the waiter app then keeps a new round on a line of its own. */
+  function covers(id) {
+    var it = menu && byId[String(id)];
+    if (!it || !P()) return false;
+    var line = { itemId: String(id), catId: String(it.catId || '') }, now = Date.now();
+    return deals.some(function (d) { return P().dealStatus(d, now) === 'active' && P().dealCovers(d, line); });
+  }
   function saved(lines) { try { return P() ? P().savings((lines || []).map(function (l) { return { qty: l.qty, unitPrice: l.price, promo: l.promo }; })) : 0; } catch (_) { return 0; } }
   /* The 2027 bill: the promotions named above the total. */
   function bill(b, lines) {
@@ -145,20 +166,20 @@
   /* ── the receipt ── */
   function receipt(sale) {
     if (!sale || !Array.isArray(sale.lines) || sale.kind === 'refund' || sale.promo) return sale;
-    var off = 0;
+    var off = 0, pl = paperLang();
     sale.lines = sale.lines.map(function (l) {
       var full = l && l.promo && Number(l.promo.full);
       var total = l ? Number(l.total) || 0 : 0;
       if (!(full > total)) return l;
       off += Math.round(full * 100) - Math.round(total * 100);
-      return Object.assign({}, l, { total: full, name: total > 0 ? l.name : l.name + ' · ' + word('free') });
+      return Object.assign({}, l, { total: full, name: total > 0 ? l.name : l.name + ' · ' + word('free', pl) });
     });
     if (off > 0) {
-      sale.promo = { amount: off / 100, label: word('promos') };
+      sale.promo = { amount: off / 100, label: word('promos', pl) };
       sale.subtotal = sale.lines.reduce(function (s, l) { return s + Math.round((Number(l && l.total) || 0) * 100); }, 0) / 100;
     }
     return sale;
   }
 
-  root.KiwiCaisseDeals = { use: use, settle: settle, card: card, tileHTML: tileHTML, line: line, saved: saved, bill: bill, receipt: receipt };
+  root.KiwiCaisseDeals = { use: use, settle: settle, card: card, covers: covers, tileHTML: tileHTML, line: line, saved: saved, bill: bill, receipt: receipt };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -319,13 +319,19 @@
     return !!line.catId && d.cats.indexOf(String(line.catId)) >= 0;
   }
 
+  /* Lines marked `frozen` were already sent to the kitchen (an earlier round at
+     the table): they never change and come back as they are, but their units
+     still count. A paid unit still waiting for its partner completes a group
+     with the new round; the cheapest of the group stays the free one, so when
+     that unit is already paid in full, the new unit carries its discount. */
   function applyDeals(lines, deals, now, locale, codes) {
     var src = (Array.isArray(lines) ? lines : []).filter(Boolean).map(function (l) { return Object.assign({}, l); });
     /* from scratch: a deal line goes back to its source (or stands alone at its regular price) */
-    var base = [];
+    var base = [], frozen = [];
     src.forEach(function (l) {
+      if (l.frozen) { frozen.push({ at: base.length, line: l }); return; }
       if (!(l.promo && l.promo.deal)) { base.push(l); return; }
-      var home = base.concat(src).find(function (s) { return s !== l && !(s.promo && s.promo.deal) && (s.lineId || s.itemId) === l.dealOf; });
+      var home = base.concat(src).find(function (s) { return s !== l && !s.frozen && !(s.promo && s.promo.deal) && (s.lineId || s.itemId) === l.dealOf; });
       if (home) { home.qty = (Number(home.qty) || 0) + (Number(l.qty) || 0); return; }
       var alone = Object.assign({}, l, { unitPrice: money(l.promo.before) });
       delete alone.promo; delete alone.dealOf;
@@ -340,30 +346,64 @@
       var regular = l.promo && Number.isFinite(+l.promo.before) ? money(l.promo.before) : money(l.unitPrice);
       for (var i = 0; i < q; i++) units.push({ li: li, regular: regular, own: money(l.unitPrice), state: null });
     });
+    /* units already at the table: paid ones can still complete a group */
+    var held = [];
+    frozen.forEach(function (f, fi) {
+      var l = f.line, q = Number(l.qty);
+      if (!Number.isInteger(q) || q < 1 || q > 200) return;
+      var regular = l.promo && Number.isFinite(+l.promo.before) ? money(l.promo.before) : money(l.unitPrice);
+      for (var i = 0; i < q; i++) held.push({ fi: fi, line: l, regular: regular, own: money(l.unitPrice), dealId: l.promo && l.promo.deal ? String(l.promo.id) : '', used: false });
+    });
     var saved = 0;
     live.forEach(function (d) {
-      var pool = units.filter(function (u) { return !u.state && dealCovers(d, base[u.li]); })
-        .sort(function (a, b) { return b.regular - a.regular || a.li - b.li; });
       var size = d.buy + d.get;
+      var mineHeld = held.filter(function (h) { return !h.used && dealCovers(d, h.line); });
+      var given = mineHeld.filter(function (h) { return h.dealId === String(d.id); });
+      var waiting = mineHeld.filter(function (h) { return !h.dealId; }).sort(function (a, b) { return b.regular - a.regular || a.fi - b.fi; });
+      /* groups completed in earlier rounds took their paid units; at most size-1 still wait */
+      waiting = waiting.slice(Math.min(waiting.length, Math.floor(given.length / d.get) * d.buy));
+      waiting = waiting.slice(0, Math.max(0, Math.min(waiting.length, size - 1)));
+      given.forEach(function (h) { h.used = true; });
+      var pool = units.filter(function (u) { return !u.state && dealCovers(d, base[u.li]); })
+        .concat(waiting.map(function (h) { return { held: h, regular: h.regular, own: h.own }; }))
+        .sort(function (a, b) { return b.regular - a.regular || (a.held ? 0 : 1) - (b.held ? 0 : 1) || (a.li || 0) - (b.li || 0); });
       for (var g = 0; g + size <= pool.length; g += size) {
         var chunk = pool.slice(g, g + size);
-        var withDeal = 0, without = 0;
+        var fresh = chunk.filter(function (u) { return !u.held; });
+        if (!fresh.length) continue;
+        var withDeal = 0, without = 0, frozenPaid = 0;
         chunk.forEach(function (u, k) {
+          var target = k < d.buy ? cents(u.regular) : Math.round(cents(u.regular) * (100 - d.off) / 100);
           without += cents(u.own);
-          withDeal += k < d.buy ? cents(u.regular) : Math.round(cents(u.regular) * (100 - d.off) / 100);
+          withDeal += target;
+          if (u.held) frozenPaid += cents(u.own);
         });
         if (withDeal >= without) continue;
         chunk.forEach(function (u, k) {
+          if (u.held) { u.held.used = true; return; }
           if (k < d.buy) { u.state = { price: u.regular, promo: null }; return; }
-          var p = Math.round(cents(u.regular) * (100 - d.off) / 100) / 100;
-          u.state = { price: p, promo: { id: d.id, name: d.name, badge: dealBadge(d, locale), before: u.regular, deal: true } };
-          saved += cents(u.regular) - cents(p);
+          u.state = { price: Math.round(cents(u.regular) * (100 - d.off) / 100) / 100, promo: true };
+        });
+        /* what the new units owe so the group costs what the offer says */
+        var owe = Math.max(0, withDeal - frozenPaid);
+        var due = fresh.reduce(function (t, u) { return t + cents(u.state.price); }, 0);
+        var extra = Math.max(0, due - owe);
+        fresh.slice().sort(function (a, b) { return a.state.price - b.state.price; }).forEach(function (u) {
+          var cut = Math.min(extra, cents(u.state.price));
+          if (cut) { u.state.price = (cents(u.state.price) - cut) / 100; u.state.promo = true; extra -= cut; }
+        });
+        fresh.forEach(function (u) {
+          if (!u.state.promo) { u.state.promo = null; return; }
+          u.state.promo = { id: d.id, name: d.name, badge: dealBadge(d, locale), before: u.regular, deal: true };
+          saved += cents(u.regular) - cents(u.state.price);
         });
       }
     });
-    if (!saved) return { lines: base, saved: 0 };
     var out = [];
+    var still = function (li) { frozen.forEach(function (f) { if (f.at === li) out.push(f.line); }); };
+    if (!saved) { base.forEach(function (l, li) { still(li); out.push(l); }); still(base.length); return { lines: out, saved: 0 }; }
     base.forEach(function (l, li) {
+      still(li);
       var mine = units.filter(function (u) { return u.li === li; });
       if (!mine.length) { out.push(l); return; }
       var keep = mine.filter(function (u) { return !u.state; }).length;
@@ -381,12 +421,13 @@
         var k = u.state.promo.id + '@' + u.state.price;
         if (!groups[k]) {
           groups[k] = Object.assign({}, l, { qty: 0, unitPrice: u.state.price, promo: u.state.promo, dealOf: l.lineId || l.itemId });
-          if (groups[k].lineId) groups[k].lineId = l.lineId + '~' + u.state.promo.id;
+          if (groups[k].lineId) groups[k].lineId = l.lineId + '~' + u.state.promo.id + (Object.keys(groups).length > 1 ? Object.keys(groups).length - 1 : '');
           out.push(groups[k]);
         }
         groups[k].qty++;
       });
     });
+    still(base.length);
     return { lines: out, saved: saved / 100 };
   }
 
@@ -462,7 +503,7 @@
     sanitize: sanitize, audit: audit, isActive: isActive, status: status, resolve: resolve,
     badge: badge, businessMoment: businessMoment, stackKey: stackKey,
     normCode: normCode, forCodes: forCodes, byCode: byCode,
-    sanitizeDeals: sanitizeDeals, dealStatus: dealStatus, dealBadge: dealBadge, applyDeals: applyDeals, savings: savings,
+    sanitizeDeals: sanitizeDeals, dealStatus: dealStatus, dealBadge: dealBadge, applyDeals: applyDeals, dealCovers: dealCovers, savings: savings,
     comboCompareAt: comboCompareAt, comboLive: comboLive, cardDeal: cardDeal, MAX_DEALS: MAX_DEALS,
   };
   root.KiwiMenuPromos = api;

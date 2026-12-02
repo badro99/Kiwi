@@ -2278,7 +2278,7 @@
          until their own canonical ticket returns from /api/order/queue. */
       const priced = svPromoPrice(item, item.price);
       const line = tableOrders[tableId].find(l => l.sourceLocal === true && l.id === itemId && !(l.note || '').trim() && !l.kind
-        && svPromoKey(l.promo) === svPromoKey(priced.promo));
+        && svPromoKey(l.promo) === svPromoKey(priced.promo) && !(+l.sentQty > 0 && window.KiwiCaisseDeals && window.KiwiCaisseDeals.covers(itemId)));
       if (line) line.qty++;
       else tableOrders[tableId].push(Object.assign({ uid: newLineUid(), id: itemId, name: item.name, price: priced.price, basePrice: item.price, qty: 1, sentQty: 0, note: '', sourceLocal: true },
         priced.promo ? { promo: priced.promo } : null));

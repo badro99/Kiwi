@@ -8,7 +8,9 @@
  *   · one less: the free line and the row go;
  *   · paid in cash: the recorded sale keeps the free line at 0 with its
  *     promotion and its full price, and the receipt names the promotions;
- *   · the till never creates an offer: it applies what the carte says.
+ *   · the till never creates an offer: it applies what the carte says;
+ *   · at a table, a unit sent in an earlier round still counts: one sent, one
+ *     more in the next round, the new one is free and the sent one untouched.
  *   KIWI_DEALS_SHOTS=<dir> writes screenshots at 1366, 768 and 390 px.
  * No backend: every /api call fails fast. Demo data only.
  * Spec: docs/superpowers/specs/2026-12-02-restaurant-promotions-design.md */
@@ -148,6 +150,81 @@ try {
     const rec = sale.lines.find((l) => l.promo);
     check(rec && rec.total === 0 && rec.promo.id === 'deux' && rec.promo.full === dish.price, `the free line is recorded at 0 with its offer and its full price (${JSON.stringify(rec)})`);
     check(sale.rc.includes('Promotions'), 'the receipt names the promotions');
+    check(errors.length === 0, 'no script error on the till' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  });
+
+  await S.run('till 2027 · a table: one sent to the kitchen, one more in the next round, the second is free', async (tr) => {
+    const ctx = await browser.createBrowserContext();
+    tr.defer(() => ctx.close());
+    const page = tr.watch(await ctx.newPage());
+    await page.setViewport({ width: 1366, height: 900 });
+    page.on('dialog', (d) => d.dismiss().catch(() => {}));
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e && e.message || e)));
+    tr.step('open the demo restaurant till, a free table');
+    // coverage: surface=caisse-entry locale=fr viewport=desktop
+    await page.goto(base + '/kiwi-caisse.html?demo=restaurant&skin=2027', { waitUntil: 'load', timeout: 60000 });
+    await page.waitForSelector('#clockin-btn', { visible: true });
+    await openServiceFloat(page, 300);
+    await page.click('k-rail >>> [data-id="floor"]');
+    await page.waitForFunction(() => mode === 'salle', { timeout: 5000 });
+    await sleep(300);
+    const table = await page.evaluate(() => [...document.querySelectorAll('.cplan-tbl')]
+      .filter((c) => c.offsetParent && tables[c.dataset.table] && tables[c.dataset.table].status === 'khawya' && !(tableOrders[c.dataset.table] || []).length)
+      .map((c) => c.dataset.table)[0] || null);
+    check(!!table, `a free table on the demo plan (${table})`);
+    const at = await page.evaluate((id) => {
+      const c = document.querySelector(`.cplan-tbl[data-table="${id}"]`); const r = c.getBoundingClientRect();
+      for (const fy of [0.5, 0.25, 0.75, 0.1, 0.9]) for (const fx of [0.5, 0.25, 0.75]) {
+        const x = r.x + r.width * fx, y = r.y + r.height * fy, hit = document.elementFromPoint(x, y);
+        if (hit && hit.closest('.cplan-tbl') === c) return { x, y };
+      }
+      return null;
+    }, table);
+    await page.mouse.click(at.x, at.y);
+    await page.waitForSelector('#new-table-modal.is-open', { timeout: 10000 });
+    await page.click('#new-table-modal.is-open button:not(#nt-cancel):not(#nt-confirm)');
+    await page.click('#nt-confirm');
+    await page.waitForFunction(() => mode === 'order', { timeout: 10000 });
+    await sleep(300);
+
+    tr.step('the dashboard published a « 2 pour 1 » on a dish');
+    const dish = await page.evaluate(() => {
+      const P = window.KiwiMenuPromos;
+      const d = menuItems.find((m) => m.cat !== 'boissons' && !m.formula && m.price > 0 && !P.resolve(carteState.promos, { itemId: m.id, catId: m.cat }, m.price, Date.now()));
+      window.KiwiCaisseDeals.use({
+        cats: [...new Set(menuItems.map((m) => m.cat))].map((id) => ({ id })),
+        items: menuItems.map((m) => ({ id: m.id, name: m.name, price: m.price, catId: m.cat })),
+        promos: carteState.promos,
+        deals: [{ id: 'deux', name: '2 pour 1', buy: 1, get: 1, off: 100, items: [d.id], createdAt: 1 }],
+      });
+      return { id: d.id, price: d.price, cat: d.cat };
+    });
+    await page.click(`.cat-pill[data-cat="${dish.cat}"]`);
+    await page.waitForSelector(`k-menu-grid >>> [data-item="${dish.id}"]`, { visible: true });
+
+    tr.step('first round: one, sent to the kitchen');
+    await page.click(`k-menu-grid >>> [data-item="${dish.id}"]`);
+    await page.waitForFunction((t) => (tableOrders[t] || []).length === 1, { timeout: 5000 }, table);
+    await page.click('k-bill >>> [data-w="send"]');
+    await page.waitForFunction((t) => (tableOrders[t] || []).every((l) => l.sent), { timeout: 8000 }, table);
+    await sleep(400);
+
+    tr.step('second round: the table again, « Ajouter des articles », one more');
+    await page.evaluate((id) => openTable(id), table);
+    await page.waitForSelector('k-bill >>> [data-w="add-items"]', { visible: true, timeout: 10000 });
+    await page.click('k-bill >>> [data-w="add-items"]');
+    await page.waitForFunction(() => mode === 'order', { timeout: 10000 });
+    await page.click(`.cat-pill[data-cat="${dish.cat}"]`);
+    await page.waitForSelector(`k-menu-grid >>> [data-item="${dish.id}"]`, { visible: true });
+    await page.click(`k-menu-grid >>> [data-item="${dish.id}"]`);
+    await page.waitForFunction((t) => (tableOrders[t] || []).length === 2, { timeout: 5000 }, table);
+    const lines = await page.evaluate((t) => tableOrders[t].map((l) => ({ qty: l.qty, price: l.price, sent: !!l.sent, deal: !!(l.promo && l.promo.deal), before: l.promo ? l.promo.before : null })), table);
+    const sent = lines.find((l) => l.sent), fresh = lines.find((l) => !l.sent);
+    check(sent && sent.qty === 1 && sent.price === dish.price && !sent.deal, 'the round the kitchen has is untouched, at its price');
+    check(fresh && fresh.qty === 1 && fresh.price === 0 && fresh.deal && fresh.before === dish.price, `the new round's unit is the free one (${JSON.stringify(lines)})`);
+    const parts = await shadowAll(page, 'k-bill', '.pt');
+    check(parts.some((p) => /Promotions/.test(p) && p.includes(String(dish.price))), `« Promotions » above the total (${parts.join(' | ')})`);
     check(errors.length === 0, 'no script error on the till' + (errors.length ? ': ' + errors.join(' | ') : ''));
   });
 } finally {

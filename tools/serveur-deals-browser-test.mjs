@@ -6,7 +6,8 @@
  *   · two taps on the dish: one paid line, one free line at 0 stamped with
  *     the offer, both still the waiter's own draft (sourceLocal);
  *   · a third tap: two paid, one free (the fold gives the units back first);
- *   · a line already sent to the kitchen (sentQty) is never split again;
+ *   · a line already sent to the kitchen (sentQty) is never split again, but
+ *     its units count: the next round's unit completes the pair;
  *   · a row back from the till (no sourceLocal) is canonical, left alone.
  * No backend: every /api call fails fast. Demo data only.
  * Spec: docs/superpowers/specs/2026-12-02-restaurant-promotions-design.md */
@@ -86,11 +87,17 @@ try {
     l = await lines();
     check(l.length === 2 && l.find((x) => !x.deal).qty === 2 && l.find((x) => x.deal).qty === 1, 'three ordered: two paid, one free');
 
-    tr.step('sent to the kitchen, then one more');
+    tr.step('sent to the kitchen, then one more in the next round');
     await page.evaluate((id) => { tableOrders.T3.forEach((x) => { x.sentQty = x.qty; }); addToTableOrder('T3', id); }, dish.id);
-    l = await lines();
-    const total = l.reduce((s, x) => s + x.qty, 0);
-    check(total === 4 && l.filter((x) => x.deal).length === 1 && l.find((x) => x.deal).qty === 1 && l.find((x) => x.deal).price === 0, `what the kitchen has stays as sent: the free unit untouched, the extra unit paid (${JSON.stringify(l.map((x) => [x.qty, x.price]))})`);
+    l = await page.evaluate(() => tableOrders.T3.map((x) => ({ qty: x.qty, price: x.price, sentQty: x.sentQty || 0, deal: !!(x.promo && x.promo.deal) })));
+    const sentRows = l.filter((x) => x.sentQty > 0), freshRows = l.filter((x) => !x.sentQty);
+    check(sentRows.length === 2 && sentRows.reduce((t, x) => t + x.qty, 0) === 3 && sentRows.every((x) => x.qty === x.sentQty), 'what the kitchen has stays as sent');
+    check(freshRows.length === 1 && freshRows[0].qty === 1 && freshRows[0].price === 0 && freshRows[0].deal, `the fourth, ordered in a new round, completes the second pair: free (${JSON.stringify(l)})`);
+
+    tr.step('a new round of a dish with no offer still adds to its line');
+    const other = await page.evaluate(() => menuItems.find((m) => !window.KiwiCaisseDeals.covers(m.id) && !m.formula && m.price > 0).id);
+    const grew = await page.evaluate((id) => { tableOrders.T4 = []; addToTableOrder('T4', id); tableOrders.T4[0].sentQty = 1; addToTableOrder('T4', id); return tableOrders.T4.map((x) => [x.qty, x.sentQty]); }, other);
+    check(JSON.stringify(grew) === '[[2,1]]', `unchanged for a dish without an offer (${JSON.stringify(grew)})`);
 
     tr.step('a row back from the till is canonical');
     const canon = await page.evaluate((id, price) => {

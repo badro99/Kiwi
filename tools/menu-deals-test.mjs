@@ -167,5 +167,58 @@ ok('savings(lines) sums every promotion stamp, deals and discounts', () => {
   assert.equal(P.savings([{ qty: 2, unitPrice: 16, promo: { before: 20 } }, { qty: 1, unitPrice: 0, promo: { before: 45, deal: true } }, { qty: 1, unitPrice: 10 }]), 53);
 });
 
+/* Rounds at a table: a line already sent to the kitchen is frozen, it never
+   changes, but its units still count toward the next round's offer. */
+const tl = (lineId, itemId, qty, extra) => ({ lineId, itemId, catId: MENU.items.find((i) => i.id === itemId).catId, qty, unitPrice: MENU.items.find((i) => i.id === itemId).price, ...extra });
+ok('rounds · one tiramisù sent, one more now: the new one is free', () => {
+  const r = P.applyDeals([tl('a', 'tira', 1, { frozen: true }), tl('b', 'tira', 1)], [deal()], NOW, 'fr');
+  const open = r.lines.filter((l) => !l.frozen);
+  assert.deepEqual(open.map((l) => [l.qty, l.unitPrice, !!(l.promo && l.promo.deal)]), [[1, 0, true]]);
+  assert.equal(r.saved, 45);
+});
+ok('rounds · order does not matter: the frozen line listed after the new one stays paid', () => {
+  const r = P.applyDeals([tl('b', 'tira', 1), tl('a', 'tira', 1, { frozen: true })], [deal()], NOW, 'fr');
+  assert.deepEqual(r.lines.map((l) => [l.lineId.split('~')[0], !!l.frozen, l.qty, l.unitPrice]), [['b', false, 1, 0], ['a', true, 1, 45]]);
+});
+ok('rounds · the cheapest of the pair is still the free one: a 70 sent, a 90 now, the 90 costs 20', () => {
+  const d = deal({ items: ['p90', 'p70'], name: 'Pizza 2 pour 1' });
+  const r = P.applyDeals([tl('a', 'p70', 1, { frozen: true }), tl('b', 'p90', 1)], [d], NOW, 'fr');
+  const open = r.lines.filter((l) => !l.frozen);
+  assert.deepEqual(open.map((l) => [l.qty, l.unitPrice, l.promo && l.promo.before]), [[1, 20, 90]]);
+  assert.equal(r.saved, 70);
+  assert.deepEqual(r.lines.filter((l) => l.frozen).map((l) => [l.qty, l.unitPrice]), [[1, 70]]);
+});
+ok('rounds · the frozen line comes back untouched', () => {
+  const r = P.applyDeals([tl('a', 'tira', 1, { frozen: true }), tl('b', 'tira', 1)], [deal()], NOW, 'fr');
+  const f = r.lines.filter((l) => l.frozen);
+  assert.deepEqual(f.map((l) => [l.lineId, l.qty, l.unitPrice, l.promo || null]), [['a', 1, 45, null]]);
+});
+ok('rounds · a pair already completed earlier gives nothing more to one new unit', () => {
+  const frozenFree = tl('a~d1', 'tira', 1, { frozen: true, unitPrice: 0, promo: { id: 'd1', deal: true, before: 45 }, dealOf: 'a' });
+  const r = P.applyDeals([tl('a', 'tira', 1, { frozen: true }), frozenFree, tl('b', 'tira', 1)], [deal()], NOW, 'fr');
+  assert.deepEqual(r.lines.filter((l) => !l.frozen).map((l) => [l.qty, l.unitPrice]), [[1, 45]]);
+  assert.equal(r.saved, 0);
+});
+ok('rounds · three sent (one free), then one more: the waiting unit finds its partner', () => {
+  const frozenFree = tl('a~d1', 'tira', 1, { frozen: true, unitPrice: 0, promo: { id: 'd1', deal: true, before: 45 }, dealOf: 'a' });
+  const r = P.applyDeals([tl('a', 'tira', 2, { frozen: true }), frozenFree, tl('b', 'tira', 1)], [deal()], NOW, 'fr');
+  assert.deepEqual(r.lines.filter((l) => !l.frozen).map((l) => [l.qty, l.unitPrice]), [[1, 0]]);
+});
+ok('rounds · « 2 achetés, 1 offert »: two sent, two more now, one of them free', () => {
+  const d = deal({ buy: 2, get: 1, name: '3 pour 2' });
+  const r = P.applyDeals([tl('a', 'tira', 2, { frozen: true }), tl('b', 'tira', 2)], [d], NOW, 'fr');
+  const open = r.lines.filter((l) => !l.frozen);
+  assert.equal(open.reduce((s, l) => s + l.qty, 0), 2);
+  assert.equal(total(open), 45);
+});
+ok('rounds · frozen units of another dish never count', () => {
+  const r = P.applyDeals([tl('a', 'p90', 1, { frozen: true }), tl('b', 'tira', 1)], [deal()], NOW, 'fr');
+  assert.equal(r.saved, 0);
+});
+ok('rounds · without frozen lines the result is the same as before', () => {
+  const a = P.applyDeals([tl('b', 'tira', 2)], [deal()], NOW, 'fr');
+  assert.deepEqual(a.lines.map((l) => [l.qty, l.unitPrice]), [[1, 45], [1, 0]]);
+});
+
 console.log(`menu-deals: ${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

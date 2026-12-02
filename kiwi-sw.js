@@ -18,7 +18,7 @@
 'use strict';
 var CACHE = 'kiwi-app-v674';
 var SHELL = [
-  '/assets/caisse/deals.js?v=3',
+  '/assets/caisse/deals.js?v=4',
   '/assets/menu-promos-studio.js?v=2',
   '/assets/hotel/stay-invoice.mjs?v=2',
   '/assets/employee-push.js?v=3',
@@ -179,7 +179,7 @@ var SHELL = [
   '/assets/marketing-suite-tease.js?v=2',
   '/assets/reception-view.js?v=4',
   '/assets/pages-pro.js?v=2271',
-  '/assets/pages-pro-spa-starter.js?v=20',
+  '/assets/pages-pro-spa-starter.js?v=21',
   '/assets/sale-method-fix.js?v=2',
   '/assets/cash-sessions.js?v=19',
   '/assets/simple-food-cost.js?v=29',
@@ -225,7 +225,7 @@ var SHELL = [
   '/assets/serveur-shell.css?v=17',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
   '/assets/serveur/payment-support.js?v=13',
-  '/assets/serveur/service.js?v=66',
+  '/assets/serveur/service.js?v=67',
   '/assets/serveur-app.js?v=43',
   /* L'écran cuisine. Dans la coquille hors-ligne parce qu'une cuisine est
      l'endroit du commerce où le wifi est le plus mauvais · mur porteur, four,
@@ -283,7 +283,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
-  '/assets/pages/dashboard-startup.js?v=502',
+  '/assets/pages/dashboard-startup.js?v=503',
   '/assets/pages/dashboard-loader.js?v=190',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=15',
@@ -520,7 +520,7 @@ var SHELL = [
   '/assets/discount-policy.js?v=7',
   '/assets/till-policy-settings.js?v=3',
   '/assets/merchant-policies.js?v=4',
-  '/assets/menu-promos.js?v=30',
+  '/assets/menu-promos.js?v=31',
   '/assets/retail-balances.js?v=21',
   '/assets/retail-settle.js?v=3',
   '/assets/credit-book/till-credit.js?v=9',
