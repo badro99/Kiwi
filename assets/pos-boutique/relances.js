@@ -34,6 +34,8 @@ const SENT_MAX = 3000;
 const OFFER_DAYS = 7;
 const WINBACK_DAYS = 60;
 const NEW_DAYS = 30;
+/* « À reconquérir » suit la règle unique du carnet (functions/api/_rules-segments.js) : trois fois le rythme du métier. */
+const winbackDays = () => { try { const r = window.KiwiClients && window.KiwiClients.segmentRules && window.KiwiClients.segmentRules(); return (r && r.dormantDays) || WINBACK_DAYS; } catch (_) { return WINBACK_DAYS; } };
 const BIRTHDAY_AHEAD = 7;
 /* Clés techniques, jamais du texte lu : en table, pour la garde i18n. */
 const KIND = { avoir: 'avoir', birthday: 'birthday', winback: 'winback', vip: 'vip', fresh: 'fresh', note: 'note', retention: 'retention' };
@@ -55,7 +57,7 @@ const PHRASES = {
   'Offre du tableau de bord': ['Dashboard offer', 'عرض من لوحة التحكم'],
   'Leur argent, à utiliser avant la date': ['Their money, to use before the date', 'فلوسهم، خاصهم يستعملوها قبل التاريخ'],
   'Dans les 7 prochains jours': ['In the next 7 days', 'فالسبع أيام الجايين'],
-  'Plus vus depuis 60 jours': ['Not seen for 60 days', 'ما جاوش هادي 60 يوم'],
+  'Plus vus depuis {n} jours': ['Not seen for {n} days', 'ما جاوش هادي {n} يوم'],
   'Vos meilleurs clients': ['Your best customers', 'أحسن الزبناء ديالك'],
   'Première visite ce mois-ci': ['First visit this month', 'أول زيارة هاد الشهر'],
   'à relancer': ['to message', 'للإرسال'],
@@ -256,7 +258,7 @@ export function buildQueues({ clients = [], avoirs = [], sent = {}, offer = null
     const last = Number(c.lastSeen || 0), first = Number(c.firstSeen || 0);
     const seg = segment ? segment(c) : '';
     let kind = '';
-    if (last && now - last >= WINBACK_DAYS * DAY) kind = KIND.winback;
+    if (seg ? seg === 'win' : (last && now - last >= WINBACK_DAYS * DAY)) kind = KIND.winback;
     else if (seg === 'vip') kind = KIND.vip;
     else if (first && now - first <= NEW_DAYS * DAY && (Number(c.visits) || 0) <= 2) kind = KIND.fresh;
     if (!kind) return;
@@ -350,13 +352,13 @@ function queues(d, preview) {
   const w = world(d);
   const avoirs = w.avoirs;
   const seg = window.KiwiClients && window.KiwiClients.segment ? (c) => window.KiwiClients.segment(c) : null;
-  return buildQueues({ clients: w.clients, avoirs, sent: st.doc.sent, offer: offer() || (preview ? { id: 'preview', pct: 10, until: Date.now() + OFFER_DAYS * DAY } : null), avoirDays: st.avoirDays, segment: seg || ((c) => ((c.vip || (Number(c.visits) || 0) >= 8) ? 'vip' : 'reg')) });
+  return buildQueues({ clients: w.clients, avoirs, sent: st.doc.sent, offer: offer() || (preview ? { id: 'preview', pct: 10, until: Date.now() + OFFER_DAYS * DAY } : null), avoirDays: st.avoirDays, segment: seg || ((c) => ((c.vip || (Number(c.visits) || 0) >= 8) ? 'vip' : '')) });
 }
 
 const MOMENT = {
   avoir: { icon: 'redeem', title: 'Avoirs qui expirent', sub: 'Leur argent, à utiliser avant la date' },
   birthday: { icon: 'cake', title: 'Anniversaires', sub: 'Dans les 7 prochains jours' },
-  winback: { icon: 'history', title: 'À reconquérir', sub: 'Plus vus depuis 60 jours' },
+  winback: { icon: 'history', title: 'À reconquérir', sub: 'Plus vus depuis {n} jours' },
   vip: { icon: 'favorite', title: 'Clients fidèles', sub: 'Vos meilleurs clients' },
   fresh: { icon: 'person_add', title: 'Nouveaux clients', sub: 'Première visite ce mois-ci' },
   note: { icon: 'chat', title: 'Message libre', sub: '' },
@@ -514,8 +516,8 @@ function tallyHtml(esc, m) {
 function rowsHtml(esc, m, lang) {
   const row = (r) => {
     const mo = MOMENT[r.kind];
-    const sub = r.kind === KIND.avoir && r.n ? tr(mo.sub) + ' · ' + moneyText(r.list.reduce((s, it) => s + it.amount, 0), lang)
-      : r.n && !r.ready ? tr('Attend une remise') : tr(mo.sub);
+    const sub = r.kind === KIND.avoir && r.n ? tr(mo.sub, { n: winbackDays() }) + ' · ' + moneyText(r.list.reduce((s, it) => s + it.amount, 0), lang)
+      : r.n && !r.ready ? tr('Attend une remise') : tr(mo.sub, { n: winbackDays() });
     return '<button type="button" class="wr-row' + (st.pick === r.kind ? ' on' : '') + (r.n ? '' : ' is-empty') + '" data-wr-pick="' + r.kind + '" data-wr-ready="' + (r.ready ? 1 : 0) + '" aria-pressed="' + (st.pick === r.kind) + '">'
       + '<span class="wr-ic' + (r.kind === KIND.avoir && r.n ? ' is-urgent' : '') + '"><i data-icon="' + mo.icon + '"></i></span>'
       + '<span class="wr-row-t"><b>' + esc(tr(mo.title)) + '</b><small' + (r.n && !r.ready ? ' class="is-wait"' : '') + '>' + esc(sub) + '</small></span>'

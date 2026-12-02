@@ -6,7 +6,8 @@
  *   · doit de l'argent : une note ouverte (acompte, compte client) a un solde ;
  *   · avoir : un avoir actif porte encore un montant ;
  *   · fidèles : 2 achats et plus ; 1 seul achat ; sans achat ;
- *   · VIP ; à relancer : déjà venue, pas revue depuis 60 jours.
+ *   · VIP ; à relancer : la règle unique du carnet (KiwiClients.segment,
+ *     functions/api/_rules-segments.js), 60 jours seulement hors carnet.
  * Sans données d'argent (hors ligne), « doit » et « avoir » restent vides,
  * jamais devinés. Module ES : importé par la caisse, chargé à la demande par
  * le tableau de bord ; aucune balise <script> de plus. */
@@ -50,6 +51,8 @@ export function moneyMaps({ balances = [], credits = [], now = Date.now(), loade
   return { owes, avoir, now, loaded };
 }
 
+/* Le segment de la fiche : celui que l'écran a déjà calculé, sinon la règle du carnet chargé. */
+const segOf = (c) => c.seg || (globalThis.KiwiClients && typeof globalThis.KiwiClients.segment === 'function' ? globalThis.KiwiClients.segment(c) : '');
 export function clientMatches(c, filter, ctx) {
   if (!c) return false;
   const v = visitsOf(c);
@@ -59,8 +62,8 @@ export function clientMatches(c, filter, ctx) {
     case 'repeat': return v >= 2;
     case 'once': return v === 1;
     case 'none': return v === 0;
-    case 'vip': return !!(c.vip || c.seg === 'vip');
-    case 'dormant': return v > 0 && lastOf(c) > 0 && (ctx.now - lastOf(c)) > DORMANT_DAYS * DAY;
+    case 'vip': return segOf(c) === 'vip' || c.vip === true;
+    case 'dormant': return v > 0 && lastOf(c) > 0 && (segOf(c) ? segOf(c) === 'win' : (ctx.now - lastOf(c)) > DORMANT_DAYS * DAY);
     default: return true;
   }
 }

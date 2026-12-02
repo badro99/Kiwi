@@ -137,6 +137,14 @@
       "targets": [
         "assets/pages-pro/reports-demo.js"
       ]
+    },
+    {
+      "name": "KiwiSegmentRules",
+      "source": "functions/api/_rules-segments.js",
+      "targets": [
+        "assets/clients-store.js",
+        "assets/clients-store/loyalty.js"
+      ]
     }
   ]
 }

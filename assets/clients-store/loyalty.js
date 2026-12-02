@@ -205,22 +205,22 @@
     deleteRemote(id, book);
   }
 
-  /* ── segmentation — the 4 buckets the dashboard composer speaks ─────────── */
-  //   new  · acquired ≤30 j, ≤2 visits      vip · high value
-  //   win  · dormant >30 j (win-back)        reg · everyone else (regulars)
-  var VIP_SPEND = 3000, VIP_VISITS = 20, DORMANT_DAYS = 30, NEW_DAYS = 30;
-  function segment(c) {
-    if (!c) return 'reg';
-    if (daysSince(c.lastSeen) > DORMANT_DAYS) return 'win';
-    if ((c.spend || 0) >= VIP_SPEND || (c.visits || 0) >= VIP_VISITS) return 'vip';
-    if (daysSince(c.firstSeen) <= NEW_DAYS && (c.visits || 0) <= 2) return 'new';
-    return 'reg';
-  }
-  function segmentCounts(book) {
-    var out = { reg: 0, vip: 0, new: 0, win: 0, total: 0 };
-    list(book).forEach(function (c) { out[segment(c)]++; out.total++; });
-    return out;
-  }
+  /* ── segmentation: one rule for every screen (functions/api/_rules-segments.js) ── */
+  /* GENERATED SHARED KiwiSegmentRules BEGIN */
+  /* Copy of functions/api/_rules-segments.js made by tools/build-shared-rules.mjs. Edit the source, then run the tool. */
+  var KiwiSegmentRules = (function () {
+    // Client segments, one rule for the till, the client book, the WhatsApp follow-ups and the dashboard: dormant after three times the trade's visit rhythm (the Fidélisation page's « inactive »), VIP = the owner's flag or the top 10 % of spenders with two visits or more, new = first seen within 30 days and at most two visits. tradeFor picks the venue's trade (subtype, type, then the till's vertical); rulesFor remembers the rules while the trade and every repeat client's spend stay the same, the exact inputs of vipFloor.
+    const RHYTHM = { restaurant: 21, cafe: 7, fastfood: 10, bakery: 3, pizzeria: 14, traiteur: 90, foodtruck: 14, boutique: 90, epicerie: 7, pharmacie: 30, librairie: 60, fleuriste: 45, maison: 120, pressing: 21, spa: 45, coiffure: 35, sport: 7, hotel: 180, autre: 30 };
+    const segmentRules = (trade, clients) => { const rhythmDays = RHYTHM[String(trade || '').toLowerCase()] || 30, spends = (clients || []).filter((c) => c && (Number(c.visits) || 0) >= 2 && (Number(c.spend) || 0) > 0).map((c) => Number(c.spend)).sort((a, b) => b - a); return { rhythmDays, dormantDays: Math.min(730, rhythmDays * 3), newDays: 30, vipFloor: spends.length ? spends[Math.ceil(spends.length * 0.1) - 1] : Infinity }; };
+    const segmentOf = (c, now, rules) => { const day = 86400000, last = Number(c && c.lastSeen) || 0, first = Number(c && c.firstSeen) || 0, visits = Number(c && c.visits) || 0; if (!c) return 'reg'; if (last && now - last > rules.dormantDays * day) return 'win'; if (c.vip === true || (visits >= 2 && (Number(c.spend) || 0) >= rules.vipFloor)) return 'vip'; return first && now - first <= rules.newDays * day && visits <= 2 ? 'new' : 'reg'; };
+    const tradeFor = (type, subtype, fallback) => { const t = String(subtype || type || fallback || '').toLowerCase(); return RHYTHM[t] ? t : String(fallback || '').toLowerCase(); };
+    let last = { key: null, rules: null };
+    const rulesFor = (trade, clients) => { const key = String(trade || '') + '|' + (clients || []).map((c) => (c && (Number(c.visits) || 0) >= 2 ? Number(c.spend) || 0 : '')).join(','); if (last.key !== key) last = { key, rules: segmentRules(trade, clients) }; return last.rules; };
+    return { RHYTHM, segmentRules, segmentOf, tradeFor, rulesFor };
+  })();
+  /* GENERATED SHARED KiwiSegmentRules END */
+  function segment(c, book) { var m = venueMeta(); return KiwiSegmentRules.segmentOf(c, now(), KiwiSegmentRules.rulesFor(KiwiSegmentRules.tradeFor(m.type, m.subtype, activePosId()), list(book))); }
+  function segmentCounts(book) { var out = { reg: 0, vip: 0, new: 0, win: 0, total: 0 }; list(book).forEach(function (c) { out[segment(c, book)]++; out.total++; }); return out; }
   // progress toward this client's next reward, 0..1, for the stamp/points bar.
   function progress(c, cfg) {
     if (!cfg && !loyaltyOn()) return 0;

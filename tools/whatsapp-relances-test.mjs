@@ -46,7 +46,8 @@ const avoirs = [
   { code: 'AV-107', balance: 70, holderId: 'c5', until: new Date(NOW + 3 * DAY) },                           // pas de numéro
   { code: 'AV-108', balance: 70, holderId: 'c4', until: new Date(NOW + 3 * DAY), status: 'cancelled' },      // annulé
 ];
-const segment = (c) => ((c.spend || 0) >= 10000 ? 'vip' : 'reg');
+// KiwiClients.segment's order (functions/api/_rules-segments.js): dormant first, then VIP; here a trade whose dormant threshold is 60 days.
+const segment = (c) => (c.lastSeen && NOW - c.lastSeen > 60 * DAY ? 'win' : (c.spend || 0) >= 10000 ? 'vip' : 'reg');
 const offer = { id: 'o1', pct: 15, until: NOW + 7 * DAY, at: NOW };
 
 // 1 · Avoirs

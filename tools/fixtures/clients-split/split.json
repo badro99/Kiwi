@@ -71,10 +71,7 @@
             "recordRefund",
             "redeem",
             "remove",
-            "VIP_SPEND",
-            "VIP_VISITS",
-            "DORMANT_DAYS",
-            "NEW_DAYS",
+            "KiwiSegmentRules",
             "segment",
             "segmentCounts",
             "progress"

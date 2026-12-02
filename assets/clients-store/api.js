@@ -16,7 +16,7 @@
     // fidelity config
     config: config, setConfig: setConfig, defaultModel: defaultModel, loyaltyOn: loyaltyOn,
     // analytics
-    segment: segment, segmentCounts: segmentCounts, progress: progress, gifts: function (c, cfg) { return giftRules && c ? giftRules.giftsOf(cfg || config(), c, redemptionRead(bookId())) : null; },
+    segment: segment, segmentCounts: segmentCounts, segmentRules: function (book) { var m = venueMeta(); return KiwiSegmentRules.rulesFor(KiwiSegmentRules.tradeFor(m.type, m.subtype, activePosId()), list(book)); }, progress: progress, gifts: function (c, cfg) { return giftRules && c ? giftRules.giftsOf(cfg || config(), c, redemptionRead(bookId())) : null; },
     // helpers
     normPhone: normPhone, samePhone: samePhone, daysSince: daysSince,
     subscribe: subscribe, subscribeConfig: subscribeConfig,

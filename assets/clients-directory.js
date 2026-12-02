@@ -499,7 +499,7 @@
     q.addEventListener('input', function () { state.q = q.value; rerenderTable(); });
     root.querySelector('#cd-sort').addEventListener('change', function (e) { state.sort = e.target.value; rerenderTable(); });
     var bookMerchant = data.real && window.KiwiClients && KiwiClients.bookId ? KiwiClients.bookId() : '';
-    import('./client-filters.js?v=4').then(function (lib) {
+    import('./client-filters.js?v=5').then(function (lib) {
       filtersLib = lib;
       return bookMerchant ? lib.loadClientMoney(bookMerchant) : null;
     }).then(function (m) {
