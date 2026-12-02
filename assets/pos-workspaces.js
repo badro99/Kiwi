@@ -39,7 +39,7 @@
   function merge(a,b){const out={trade:(a&&a.trade)||(b&&b.trade)||'',records:{}};const ar=a?.records||{},br=b?.records||{};new Set([...Object.keys(ar),...Object.keys(br)]).forEach(nav=>{const ids={};[...(ar[nav]||[]),...(br[nav]||[])].forEach(r=>{if(r?.id&&(!ids[r.id]||(+r.updatedAt||0)>=(+ids[r.id].updatedAt||0)))ids[r.id]=r;});out.records[nav]=Object.values(ids).sort((x,y)=>(+y.updatedAt||0)-(+x.updatedAt||0)).slice(0,500);});return out;}
   let cloud=null,openState=null;
   function bind(){if(!cloud&&window.KiwiCloudDoc?.attach)cloud=window.KiwiCloudDoc.attach({feature:'workspaces',read,write,merge,localKey:key,isEmpty:d=>!d?.records||!Object.values(d.records).some(a=>a?.some(r=>r&&!r.deletedAt))});try{cloud?.bind?.();}catch(_){}}
-  function save(nav,r){const d=read(),a=(d.records[nav]||[]).slice(),i=a.findIndex(x=>x.id===r.id);if(i<0)a.unshift(r);else a[i]=r;d.records[nav]=a.slice(0,500);write(d);bind();cloud?.push?.(0);}
+  function save(nav,r){r=window.KiwiTradeSchema?.stockLoss?.(trade(),nav,r)||r;const d=read(),a=(d.records[nav]||[]).slice(),i=a.findIndex(x=>x.id===r.id);if(i<0)a.unshift(r);else a[i]=r;d.records[nav]=a.slice(0,500);write(d);bind();cloud?.push?.(0);}
   function active(nav){return(read().records[nav]||[]).filter(r=>!r.deletedAt);}
   function allRecords(){return read().records||{};}
   function currentSchema(){return window.KiwiTradeSchema?.get?.(posTrade(openState?.id),openState?.nav)||null;}

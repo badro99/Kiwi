@@ -71,7 +71,7 @@
   add('foodtruck','kds',[title(L('Référence commande','Order reference','مرجع الطلب')),N('items',L('Articles','Items','العناصر'),{min:1,step:1}),DT('promisedAt',L('Heure promise','Promised time','الوقت الموعود'),{deadline:true}),amount,note],{stages:'order',card:['items','promisedAt','amount'],deadline:'promisedAt'});
   add('foodtruck','vehicle',[title(L('Contrôle','Check','الفحص')),S('checkType',L('Zone contrôlée','Check area','منطقة الفحص'),[O('gas','Gaz','Gas','الغاز'),O('water','Eau','Water','الماء'),O('cold','Chaîne du froid','Cold chain','التبريد'),O('power','Énergie','Power','الطاقة'),O('hygiene','Hygiène','Hygiene','النظافة'),O('closing','Fermeture','Closing','الإغلاق')],required),DT('checkedAt',L('Contrôlé à','Checked at','تم الفحص في'),{required:true}),N('reading',L('Mesure / niveau','Reading / level','القياس / المستوى'),{min:0}),N('minimum',L('Seuil minimum','Minimum threshold','الحد الأدنى'),{min:0}),B('passed',L('Contrôle conforme','Check passed','الفحص مطابق'),{default:true}),note],{stages:'checklist',card:['checkType','checkedAt','reading','minimum','passed'],threshold:['reading','minimum']});
 
-  add('epicerie','returns',[title(L('Produit','Product','المنتج')),T('barcode',L('Code-barres / lot','Barcode / lot','الباركود / الدفعة')),qty,S('reason',L('Motif','Reason','السبب'),[O('return','Retour client','Customer return','إرجاع عميل'),O('breakage','Casse','Breakage','تالف'),O('shortage','Écart','Discrepancy','فرق'),O('expiry','Périmé','Expired','منتهي')],required),T('supplier',L('Fournisseur','Supplier','المورد')),D('date',L('Date','Date','التاريخ'),{required:true}),amount,note],{stages:'checklist',card:['barcode','qty','reason','supplier','amount']});
+  add('epicerie','returns',[title(L('Produit','Product','المنتج')),PR('item',L('Article du stock','Stock item','منتج المخزون')),T('barcode',L('Code-barres / lot','Barcode / lot','الباركود / الدفعة')),qty,S('reason',L('Motif','Reason','السبب'),[O('return','Retour client','Customer return','إرجاع عميل'),O('breakage','Casse','Breakage','تالف'),O('shortage','Écart','Discrepancy','فرق'),O('expiry','Périmé','Expired','منتهي')],required),T('supplier',L('Fournisseur','Supplier','المورد')),D('date',L('Date','Date','التاريخ'),{required:true}),amount,note],{stages:'checklist',card:['barcode','qty','reason','supplier','amount']});
   add('epicerie','credit',[title(L('Client','Customer','العميل')),phone,T('reference',L('Référence ticket','Receipt reference','مرجع التذكرة')),total,paid,D('dueAt',L('Échéance convenue','Promised due date','موعد الأداء'),{deadline:true}),note],{stages:'ledger',card:['phone','reference','dueAt','balance'],deadline:'dueAt',calc:{balance:['total','paid']}});
   add('epicerie','suppliers',[title(L('Fournisseur','Supplier','المورد')),T('contact',L('Contact','Contact','جهة الاتصال')),phone,T('orderRef',L('Référence commande','Order reference','مرجع الطلب')),DT('expectedAt',L('Livraison attendue','Expected delivery','التوصيل المتوقع'),{deadline:true}),total,paid,note],{stages:'appointment',card:['contact','orderRef','expectedAt','balance'],deadline:'expectedAt',calc:{balance:['total','paid']}});
   /* Un produit au poids : le prix du catalogue est alors le prix du kilo (ou du litre) et la caisse le
@@ -224,6 +224,37 @@
   }
 
   function get(trade, nav) { return defs[String(trade || '') + ':' + String(nav || '')] || null; }
+  /* La casse, le périmé et l'écart de l'épicerie sortent du stock du catalogue (scorecard 414), une fois :
+     le mouvement fait est noté sur la fiche (stockMove, ses tailles et quantités). Une fiche reçue d'un
+     autre appareil porte déjà sa marque ; corrigée, seule la différence bouge ; supprimée, le stock revient.
+     Sans article choisi, ou sans catalogue (démo), la fiche reste une note, comme avant. */
+  const LOSS = { 'epicerie:returns': { breakage: 'casse', expiry: 'perte', shortage: 'correction-out' } };
+  function stockLoss(trade, nav, rec) {
+    const rule = LOSS[String(trade || '') + ':' + String(nav || '')];
+    if (!rule || !rec || typeof rec !== 'object') return rec;
+    const c = catalog(); if (!c || typeof c.adjustStock !== 'function') return rec;
+    const v = rec.values || {}, why = !rec.deletedAt && rule[v.reason], n = Math.max(0, Math.trunc(+v.qty || 0));
+    const want = why && v.item && n ? { itemId: String(v.item), qty: n, why } : null;
+    const had = rec.stockMove && rec.stockMove.itemId ? rec.stockMove : null;
+    if (!had && !want) return rec;
+    if (had && want && had.itemId === want.itemId && had.qty === want.qty && had.why === want.why) return rec;
+    const ref = 'workspace:' + rec.id;
+    try {
+      if (had) (had.parts || []).forEach((p) => { if (+p[1] > 0) c.adjustStock(p[0], +p[1], 'correction-in', { ref }); });
+      let move = null;
+      const vars = want ? (c.listVariants(want.itemId) || []) : [];
+      if (vars.length) {
+        let left = want.qty; const parts = [];
+        vars.forEach((x) => { const have = Math.max(0, Math.trunc(+x.stock || 0)); if (left <= 0 || !have) return; const t = Math.min(left, have); parts.push([x.id, t]); left -= t; });
+        /* Plus rien en rayon : la perte s'écrit quand même, sur la première taille (le stock se lit −2, jamais caché). */
+        if (left > 0) { const first = parts.find((p) => p[0] === vars[0].id); if (first) first[1] += left; else parts.unshift([vars[0].id, left]); }
+        parts.forEach((p) => c.adjustStock(p[0], -p[1], want.why, { ref }));
+        move = { ...want, parts, at: Date.now() };
+      }
+      const out = { ...rec }; if (move) out.stockMove = move; else delete out.stockMove;
+      return out;
+    } catch (_) { return rec; }
+  }
   function scalar(field, raw) {
     if (field.type === 'checkbox') return raw === true || raw === 'true' || raw === '1' || raw === 'yes';
     if (field.type === 'number' || field.type === 'money') return raw === '' || raw == null ? 0 : Math.max(0, Number(raw) || 0);
@@ -314,5 +345,5 @@
     return ((allRecords && allRecords[field.relation]) || []).filter((r) => !r.deletedAt).map((r) => ({ value: r.id, label: normalize(get(schema.trade, field.relation) || schema, r).title || r.id }));
   }
 
-  window.KiwiTradeSchema = { L, defs, get, normalize, validate, derived, summary, relationOptions, catalog, catalogKey, productOptions, productName, dateKey, wallNow, dayDiff, venueZone, businessDayKey, cureExpiryOn, cureDaysLeft, grandfatherCures, STANDARD_CURE_DAYS };
+  window.KiwiTradeSchema = { L, defs, get, stockLoss, normalize, validate, derived, summary, relationOptions, catalog, catalogKey, productOptions, productName, dateKey, wallNow, dayDiff, venueZone, businessDayKey, cureExpiryOn, cureDaysLeft, grandfatherCures, STANDARD_CURE_DAYS };
 })();

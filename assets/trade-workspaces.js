@@ -156,6 +156,7 @@
     return includeDeleted ? a.slice() : a.filter((r) => !r.deletedAt);
   }
   function saveRecord(cfg, record) {
+    record = window.KiwiTradeSchema?.stockLoss?.(cfg.trade, cfg.nav, record) || record;
     const d = read(), all = (d.records[cfg.nav] || []).slice();
     const i = all.findIndex((r) => r.id === record.id);
     if (i < 0) all.unshift(record); else all[i] = record;

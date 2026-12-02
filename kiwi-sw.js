@@ -347,8 +347,8 @@ var SHELL = [
   '/assets/venues/helpers.js?v=12',
   '/assets/venues.js?v=84',
   '/assets/phone.js?v=1',
-  '/assets/trade-workspace-schema.js?v=14',
-  '/assets/trade-workspaces.js?v=24',
+  '/assets/trade-workspace-schema.js?v=15',
+  '/assets/trade-workspaces.js?v=25',
   '/assets/delivery-receivables.js?v=5',
   '/assets/reservations.js?v=51',
   '/assets/reservations-deposit.js?v=6',
@@ -684,7 +684,7 @@ var SHELL = [
   '/assets/caisse-dna.js?v=3',
   '/assets/pos-mobile.js?v=9',
   '/assets/pos-workspaces.css?v=8',
-  '/assets/pos-workspaces.js?v=10',
+  '/assets/pos-workspaces.js?v=11',
   /* La boutique est chargée après le code employé. La garder dans la coquille
      versionnée évite qu'une ancienne mise en page reste centrée/coupée après
      une mise à jour de la caisse. */
