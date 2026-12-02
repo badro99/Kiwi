@@ -12,7 +12,7 @@ enabled = true
 [vars]
 # The Pass Type ID the pass certificate belongs to (same value as
 # WALLET_APPLE_PASS_TYPE_ID on Pages). Set it before deploying.
-PASS_TYPE_ID = "pass.REPLACE.ME"
+PASS_TYPE_ID = "pass.com.kiwios.loyalty"
 REPUSH_URL = "https://kiwi-os.com/api/wallet/repush"
 
 # The pass certificate, uploaded once (README.md):
@@ -20,6 +20,6 @@ REPUSH_URL = "https://kiwi-os.com/api/wallet/repush"
 # then paste the id it prints here.
 [[mtls_certificates]]
 binding = "PASS_CERT"
-certificate_id = "REPLACE-WITH-THE-ID-WRANGLER-PRINTS"
+certificate_id = "d3444981-b846-445a-8d33-e4778e24cfc6"
 
 # Secret, never here:  npx wrangler secret put WALLET_PUSH_SECRET
