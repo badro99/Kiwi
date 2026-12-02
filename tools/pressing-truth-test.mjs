@@ -212,7 +212,8 @@ const load = (w, orders) => w.sb.KiwiPressingOps.replace(orders, { customer: (o)
   ok(/Kiwi ne contrôle pas la qualité/.test(q.body), 'the quality page says what ready means');
   D.showPage('pressing-delivery');
   const del = w.pages.find((p) => p.nav === 'pressing-delivery');
-  ok(!/Organisez les tournées/.test(del.subtitle) && /Pas encore de tournées/.test(del.subtitle), 'delivery does not promise rounds the product lacks');
+  /* 2 Dec 2026: the rounds exist now (assets/pressing-rounds.js, pressing-rounds-test.mjs), so the page says what it does. */
+  ok(/groupés en tournées et envoyés au livreur/.test(del.subtitle) && /data-prd-host/.test(del.body) && !/Pas encore de tournées/.test(del.subtitle + del.body), 'delivery now offers the rounds it really has');
   D.showPage('pressing-services');
   ok(!/suppléments et délais/.test(w.pages.find((p) => p.nav === 'pressing-services').subtitle), 'services does not promise supplements and turnaround times');
   D.showPage('pressing-workshop');

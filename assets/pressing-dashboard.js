@@ -42,7 +42,7 @@
       'pressing-quality': [L('Qualité & vigilances', 'Quality & care notes', 'الجودة والملاحظات'),
         L('Taches et instructions saisies au comptoir', 'Stains and instructions entered at the counter', 'البقع والتعليمات المسجلة عند الإيداع')],
       'pressing-delivery': [L('Collecte & livraison', 'Collection & delivery', 'الجمع والتوصيل'),
-        L('Pas encore de tournées : les retraits se font au comptoir', 'No delivery rounds yet: pick-ups happen at the counter', 'لا جولات توصيل بعد: الاستلام يتم في الصندوق')]
+        L('Passages chez le client, groupés en tournées et envoyés au livreur', 'Stops at the customer’s, grouped into rounds and sent to the driver', 'محطات عند الزبون، مجمعة في جولات ومرسلة إلى السائق')]
     };
     return m[nav];
   }
@@ -306,7 +306,7 @@
       content = '<div class="pxd-page-grid"><section class="pxd-card">' + cardHead('alert', L('Vigilances actives', 'Active care notes', 'الملاحظات النشطة'), L('Taches et instructions particulières', 'Stains and special instructions', 'البقع والتعليمات الخاصة'), '', '') + (attention.length ? orderRows(attention) + '<div class="pxd-page-action"><button class="pxd-btn primary" data-pxd-open="commandes">' + L('Ouvrir la file de travail', 'Open the work queue', 'فتح قائمة العمل') + '</button></div>' : empty('check', L('Aucune vigilance ouverte', 'No open care note', 'لا ملاحظات مفتوحة'), L('Une tache ou une instruction saisie au comptoir apparaîtra ici.', 'A stain or instruction entered at the counter will appear here.', 'ستظهر هنا أي بقعة أو تعليمة تُسجَّل في الصندوق.'), L('Nouveau dépôt', 'New drop-off', 'إيداع جديد'), 'comptoir')) + '</section><section class="pxd-page-card"><h3>' + L('Avant la remise', 'Before hand-over', 'قبل التسليم') + '</h3><p>' + L('Kiwi ne contrôle pas la qualité à votre place : une commande est « prête » quand vous la marquez prête, ou quand l’heure promise au client est atteinte.', 'Kiwi does not check quality for you: an order is “ready” when you mark it ready, or when the time promised to the customer is reached.', 'لا يراقب Kiwi الجودة نيابةً عنك: يصبح الطلب «جاهزًا» عندما تحدده جاهزًا أو عند بلوغ الوقت الموعود للزبون.') + '</p><div class="pxd-checks"><div class="pxd-check"><span>' + L('Commandes prêtes', 'Ready orders', 'طلبات جاهزة') + '</span><small>' + num(s.ready) + '</small></div><div class="pxd-check"><span>' + L('Pièces documentées', 'Documented garments', 'قطع موثّقة') + '</span><small>' + num(s.attention) + '</small></div><div class="pxd-check"><span>' + L('Clients encore à prévenir', 'Customers still to notify', 'زبائن لم يُبلَّغوا بعد') + '</span><small>' + num(s.unnotified) + '</small></div></div></section></div>';
     }
     else {
-      content = '<div class="pxd-page-grid two"><section class="pxd-page-card"><h3>' + L('Collecte & livraison', 'Collection & delivery', 'الجمع والتوصيل') + '</h3><p>' + L('Kiwi n’organise pas encore de tournées : les dépôts et les retraits se font au comptoir.', 'Kiwi does not organise delivery rounds yet: drop-offs and pick-ups happen at the counter.', 'لا ينظم Kiwi جولات توصيل بعد: الإيداع والاستلام يتمان في الصندوق.') + '</p>' + empty('van', L('Aucune tournée', 'No delivery round', 'لا جولات'), L('Dès qu’un module de tournée existera, il apparaîtra ici.', 'As soon as a round module exists, it will appear here.', 'ستظهر هنا أي وحدة جولات فور توفرها.'), L('Créer un dépôt au comptoir', 'Create a counter drop-off', 'إنشاء إيداع في الصندوق'), 'comptoir') + '</section><section class="pxd-page-card"><h3>' + L('Commandes prêtes', 'Ready orders', 'الطلبات الجاهزة') + '</h3><p>' + L('Utilisez le cintre et la notification client pour organiser les retraits.', 'Use the hanger and the customer notification to organise pick-ups.', 'استخدم الشماعة وإبلاغ الزبون لتنظيم الاستلام.') + '</p>' + rackBody(s) + '</section></div>';
+      content = '<div data-prd-host></div>';   /* collectes et livraisons : assets/pressing-rounds.js (scorecard 917) */
     }
     return band + content;
   }
@@ -321,13 +321,17 @@
       if (editor && window.KiwiPressingCatalog) KiwiPressingCatalog.mountEditor(editor);
       if (editor) import('./pressing-b2b-card.js?v=4').then(function (m) { return m.mount(editor); }).catch(function () {});   // remise B2B du commerçant
     });
+    if (nav === 'pressing-delivery') requestAnimationFrame(function () {
+      var rh = document.querySelector('[data-prd-host]');
+      if (rh) import('./pressing-rounds.js?v=2').then(function (m) { m.mount(rh, { lang: lang, readyOrders: function () { return summary().orders.filter(function (o) { return !isCancelled(o) && effStatus(o) === 'pret'; }).map(function (o) { return { id: o.id, ref: o.id, name: (o.customer && o.customer.name) || '', phone: (o.customer && o.customer.phone) || '' }; }); } }); }).catch(function () {});
+    });
   }
   /* Une relecture périodique ne doit pas reconstruire l'éditeur de tarifs sous
      les doigts du commerçant : sur « Services & tarifs », seuls les volumes par
      traitement dépendent des commandes, on ne repeint que ces cartes-là. */
   function refreshCurrent() {
     if (!currentPage) return;
-    if (currentPage === 'pressing-services') {
+    if (currentPage === 'pressing-services' || currentPage === 'pressing-delivery') {   /* les tournées se repeignent elles-mêmes, jamais sous les doigts */
       if (document.querySelector('[data-pce-host] input:focus, [data-pce-host] select:focus')) return;
       var band = document.querySelector('.pxd-kpis');
       if (band) band.outerHTML = kpisBand(summary());
