@@ -306,7 +306,7 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   69. Attached to 1.0.7, What's New gained a restaurant line in French, English and Arabic,
   automatic release to all users, resubmitted at about 17:25 UTC (Waiting for Review).
   Not covered by the audit: boutique and other trades, offline, till close, refunds, split bill.
-- **Build 74 uploaded, version 1.0.8** (`4e3ec48ba`, 3 Dec 2026, main with the final phone audit
+- **Build 74 uploaded and submitted, version 1.0.8** (`4e3ec48ba`, 3 Dec 2026, main with the final phone audit
   `3e6718898`). 1.0.7 (build 73) is still Waiting for Review, so MARKETING_VERSION moved to 1.0.8.
   The audit covered restaurant, boutique, épicerie and maison on a 402 × 874 phone: the change due
   shows in the « Encaissé » moment (it was overwritten by « Ticket non imprimé »), split-bill cash
@@ -314,8 +314,11 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   band, the cancel list groups on the 5 h service day, épicerie Stock rapide stacks in one column,
   maison Vendus and WhatsApp use the 2027 background, required selects turn red only after a try.
   Touched suites passed; no full gate. Archived from a clean worktree with the gate line removed
-  from a scratch copy of `tools/app-archive.sh`; "Upload succeeded" at 00:35 UTC. Not attached to
-  a version or submitted; goes to TestFlight.
+  from a scratch copy of `tools/app-archive.sh`; "Upload succeeded" at 00:35 UTC. Submitted on
+  3 December at about 07:33 UTC, after 1.0.7 (build 73) was approved (Ready for Distribution):
+  version 1.0.8 created, build 74 attached, What's New in French, English and Arabic (change due
+  after cash, toasts, épicerie stock, maison design, service day after midnight), automatic
+  release to all users at once, status Waiting for Review.
 - **Build 68 uploaded, version 1.0.6** (`170a315df`, 1 Dec 2026, main after a phone till
   verification pass: returns to a credit note, exchanges, using a credit note, line and ticket
   discounts, a restaurant refund with « Autre », a dish cancelled after the kitchen, and a sale
