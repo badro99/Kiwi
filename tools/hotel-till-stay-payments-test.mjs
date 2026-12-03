@@ -93,6 +93,7 @@ check(!calls.some((c) => c.url === '/api/hotel/stay-payments' && c.body.stayId =
 const hotel = fs.readFileSync(new URL('../assets/pos-hotel.js', import.meta.url), 'utf8');
 check(/const dep = a\.acompte > 0 && postDay\(/.test(hotel) && /'kiwi-hotel-checked-in', \{ detail: \{ id: a\.id, paid: dep\?\.saleId \|\| ''/.test(hotel), 'the check-in carries the deposit sale');
 check(/const done = \(method, amount, rendu, paidSale = null\) =>/.test(hotel) && /const entry = \(paidSale = postDay\(amount/.test(hotel) && /'kiwi-hotel-checked-out', \{ detail: \{ id: closed\.stayId, paid: paidSale\?\.saleId \|\| ''/.test(hotel), 'the departure carries the balance sale (never stored on the stay)');
+check(hotel.includes('`Acompte réservation · Ch. ${a.room} · ${a.guest}`') && hotel.includes('`Solde séjour · Ch. ${n} · ${st.guest}`'), 'the deposit and balance labels name the room: /api/hotel/stay-payments ties a sale to a stay by them');
 const msg = 'Séjour soldé · la facture numérotée se fait à la réception';
 check(hotel.includes(`toast(KiwiPosSale.offer.tr('${msg}')`), 'a settled departure points to reception for the numbered invoice');
 check(!/F-\$\{factureSeq\}[^\n]*stay-payments/.test(hotel), 'the till issues no numbered stay invoice of its own here');

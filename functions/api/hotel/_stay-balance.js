@@ -21,13 +21,14 @@ export function stayBalance(stay, folios = [], charges = []) {
   const reversed = new Set(charges.filter(c => c.kind === 'room-charge-reversal').map(c => c.reversal_of));
   for (const c of charges) {
     if (c.kind === 'room-charge' && !reversed.has(c.id)) total += Number(c.amount_cents);
-    // Taken at the hotel till (stay-payments.js). chargeBalanceSQL drops a payment whose sale was voided.
+    // Taken at the hotel till (stay-payments.js), net of a void or refund (chargeBalanceSQL).
     if (c.kind === 'stay-payment') paid += Number(c.amount_cents);
   }
   if (!Number.isSafeInteger(total) || !Number.isSafeInteger(paid) || !Number.isSafeInteger(total - paid)) throw new Error('invalid-stay-money');
   return { totalCents: total, paidCents: paid, owedCents: total - paid, linked: own.length > 0 };
 }
-export const chargeBalanceSQL = "SELECT e.id AS id,e.kind AS kind,e.amount_cents AS amount_cents,e.reversal_of AS reversal_of FROM hotel_room_charge_events e WHERE e.merchant=? AND e.stay_id=? AND (e.kind<>'stay-payment' OR EXISTS (SELECT 1 FROM sales s WHERE s.merchant=e.merchant AND s.id=e.sale_id AND COALESCE(s.void_ts,0)=0)) ORDER BY e.id";
+// A stay-payment counts what the till kept: its sale voided, it stops counting; refunded (sale_audit), the refund comes off.
+export const chargeBalanceSQL = "SELECT e.id AS id,e.kind AS kind,CASE WHEN e.kind='stay-payment' THEN MAX(0,e.amount_cents-COALESCE((SELECT SUM(ABS(COALESCE(a.amount_cents,a.amount*100))) FROM sale_audit a WHERE a.merchant=e.merchant AND a.sale_id=e.sale_id AND a.action='refund'),0)) ELSE e.amount_cents END AS amount_cents,e.reversal_of AS reversal_of FROM hotel_room_charge_events e WHERE e.merchant=? AND e.stay_id=? AND (e.kind<>'stay-payment' OR EXISTS (SELECT 1 FROM sales s WHERE s.merchant=e.merchant AND s.id=e.sale_id AND COALESCE(s.void_ts,0)=0)) ORDER BY e.id";
 export async function checkoutBalance(env, merchant, stay, roomsData, ledger) {
   const rooms = typeof roomsData === 'string' ? JSON.parse(roomsData) : roomsData;
   const charges = ledger ? (await env.DB.prepare(

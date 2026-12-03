@@ -9,8 +9,12 @@
  *
  * POST (caisse appairée ou propriétaire) {merchant, stayId, saleId}
  *   La vente doit exister (404 tant qu'elle n'est pas arrivée : la caisse la
- *   garde et réessaie), ne pas être annulée, ne pas être une charge chambre, et
- *   tomber près des dates du séjour. La même vente sur un autre séjour est un
+ *   garde et réessaie), ne pas être annulée, ne pas être une charge chambre,
+ *   tomber près des dates du séjour, et être l'acompte ou le solde que la caisse
+ *   hôtel a posé pour la chambre de CE séjour (« Acompte réservation · Ch. N · »,
+ *   « Solde séjour · Ch. N · ») : un ticket du restaurant du jour ou le solde
+ *   d'une autre chambre ne règle jamais un séjour, sinon la porte du code manager
+ *   s'ouvrait avec n'importe quelle vente. La même vente sur un autre séjour est un
  *   conflit : on ne réécrit jamais un paiement déjà compté.
  * GET (propriétaire, opérateur, responsable hôtel) ?merchant&stayId
  *   Les paiements et les charges postées à la caisse pour ce séjour. Une vente
@@ -23,6 +27,9 @@ const TOKEN = /^[A-Za-z0-9._:-]+$/;
 const NOT_PAYMENTS = new Set(['room', 'folio', 'complimentary']);
 const DAY = 86400000;
 const SLACK = 3 * DAY;
+const HOTEL_LABEL = /^(?:Acompte réservation|Solde séjour) · Ch\. ([^\s·]+) · /;
+/* Ce qui a été remboursé sur la vente (sale_audit, action refund) ne compte pas comme payé. */
+export const REFUNDED_SQL = "COALESCE((SELECT SUM(ABS(COALESCE(a.amount_cents, a.amount * 100))) FROM sale_audit a WHERE a.merchant = e.merchant AND a.sale_id = e.sale_id AND a.action = 'refund'), 0)";
 
 function token(value, max = 100) {
   const text = String(value == null ? '' : value).trim();
@@ -30,6 +37,16 @@ function token(value, max = 100) {
 }
 const unavailable = () => json({ error: 'stay-payments-unavailable' }, 503);
 
+async function roomNumber(env, merchant, roomId) {
+  let n = '';
+  try {
+    const row = await env.DB.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'rooms' LIMIT 1").bind(merchant).first();
+    const rooms = row ? JSON.parse(row.data || '{}').rooms : null;
+    const room = Array.isArray(rooms) ? rooms.find((r) => r && String(r.id || '') === roomId) : null;
+    if (room && room.n != null) n = String(room.n);
+  } catch (_) { n = ''; }
+  return n || (/^room:(.+)$/.exec(roomId) || [])[1] || '';
+}
 async function stayFor(env, merchant, stayId) {
   return env.DB.prepare(
     'SELECT id, room_id, status, start_at, end_at FROM hotel_reservations WHERE merchant = ? AND id = ? LIMIT 1'
@@ -50,7 +67,7 @@ export async function onRequestPost({ request, env }) {
   try {
     stay = await stayFor(env, merchant, stayId);
     sale = await env.DB.prepare(
-      'SELECT id, amount, amount_cents, method, ts, void_ts FROM sales WHERE merchant = ? AND id = ? LIMIT 1'
+      'SELECT id, amount, amount_cents, method, label, ts, void_ts FROM sales WHERE merchant = ? AND id = ? LIMIT 1'
     ).bind(merchant, saleId).first();
   } catch (_) { return unavailable(); }
   if (!stay || ['cancelled', 'no_show'].includes(String(stay.status))) return json({ error: 'stay-not-found' }, 404);
@@ -62,6 +79,10 @@ export async function onRequestPost({ request, env }) {
   if (!(amountCents > 0)) return json({ error: 'sale-not-payment' }, 409);
   const ts = Number(sale.ts) || 0;
   if (ts < Number(stay.start_at) - SLACK || ts > Number(stay.end_at) + SLACK) return json({ error: 'sale-outside-stay' }, 409);
+  const named = HOTEL_LABEL.exec(String(sale.label || ''));
+  let room;
+  try { room = await roomNumber(env, merchant, String(stay.room_id || '')); } catch (_) { return unavailable(); }
+  if (!named || !room || named[1] !== room) return json({ error: 'sale-not-for-stay' }, 409);
 
   const id = `stay-payment:${saleId}`;
   try {
@@ -99,7 +120,8 @@ export async function onRequestGet({ request, env }) {
   let rows;
   try {
     rows = (await env.DB.prepare(
-      `SELECT e.id, e.kind, e.sale_id, e.amount_cents, e.occurred_ts, e.reversal_of,
+      `SELECT e.id, e.kind, e.sale_id, e.reversal_of, e.occurred_ts,
+              CASE WHEN e.kind = 'stay-payment' THEN MAX(0, e.amount_cents - ${REFUNDED_SQL}) ELSE e.amount_cents END AS amount_cents,
               s.method, s.label, s.void_ts
          FROM ${TABLE} e LEFT JOIN sales s ON s.merchant = e.merchant AND s.id = e.sale_id
         WHERE e.merchant = ? AND e.stay_id = ?
