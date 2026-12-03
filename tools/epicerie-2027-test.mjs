@@ -119,9 +119,18 @@ try {
     check(line === 1, 'a tile still adds a line to the shipped ticket');
     await page.click('#ep-pay'); await sleep(400);
     check(await page.evaluate(() => document.querySelector('#ep-pay-veil').classList.contains('is-open')), '« Encaisser » opens the shipped payment sheet (cash, card, ardoise split unchanged)');
+    const opts = await page.evaluate(() => [...document.querySelectorAll('#ep-pay-veil .ep-pay-opt')].map((o) => { const c = getComputedStyle(o); return o.getBoundingClientRect().height >= 56 && c.borderTopWidth === '0px' && c.fontFamily.indexOf('Mono') < 0; }));
+    check(opts.length >= 3 && opts.every(Boolean), 'the payment rows are kit rows: 56 px or more, no frame, no mono (' + opts.length + ')');
     await page.keyboard.press('Escape'); await sleep(300);
     const fits = await page.evaluate(() => [...document.querySelectorAll('#pos-epicerie .ep-pay, #pos-epicerie .ep-credit-btn, #pos-epicerie .ep-cat, #pos-epicerie .ep-line-qty button')].filter((e) => e.offsetParent).every((e) => e.getBoundingClientRect().height >= 36));
     check(fits, 'every tap target in the sale view is at least 36 px tall (the shipped ± were 21 px)');
+    await railTap(page, 'stock');
+    const stk = await page.evaluate(() => [...document.querySelectorAll('.ep-stk')].filter((e) => e.offsetParent).map((e) => e.querySelector('.ep-stk-name').getBoundingClientRect().right <= e.querySelector('.ep-stk-add').getBoundingClientRect().left && e.querySelector('.ep-stk-add').getBoundingClientRect().height >= 44));
+    check(stk.length && stk.every(Boolean), 'stock rapide: every name stops before its 44 px « + » (' + stk.length + ' cards)');
+    await railTap(page, 'journee');
+    const hero = await page.evaluate(() => { const h = document.querySelector('.ep-jr-stat.hero'); const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; }; return Math.abs(lum(getComputedStyle(h).backgroundColor) - lum(getComputedStyle(h.querySelector('.ep-jr-stat-lbl')).color)); });
+    check(hero > 0.35, 'Journée: the hero card\'s label reads against its ground (luminance gap ' + hero.toFixed(2) + ')');
+    await railTap(page, 'caisse');
     await cashierTap(page);
     check(await page.evaluate(() => !document.body.classList.contains('is-pos-epicerie')), 'the cashier button locks the till, as the shipped Verrouiller does');
     check(!errors.length, 'no page error (' + errors.join(' | ') + ')');
