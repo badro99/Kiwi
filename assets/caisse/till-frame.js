@@ -397,6 +397,10 @@
         /* markSplitPartPaid ouvre déjà le tiroir d'une part payée en espèces. */
         if (!share) openCashDrawer();
         if (change > 0) toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Monnaie à rendre') + ' : ' + fmtMAD(change));
+        /* Une addition entière quitte l'écran de paiement tout de suite : la
+           monnaie à rendre rejoint le moment payé, où la toast suivante
+           (« Ticket non imprimé ») ne peut plus la cacher (audit téléphone, 2 déc.). */
+        if (change > 0 && !share) { try { window.dispatchEvent(new CustomEvent('kiwi:sale-change', { detail: { change: change } })); } catch (_) {} }
       }
       if (sale) printSaleTicket(sale);
       resetPayTip();

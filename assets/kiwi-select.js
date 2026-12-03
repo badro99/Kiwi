@@ -87,13 +87,17 @@
     var label = control.trigger.querySelector('.kiwi-select-value-label');
     var meta = control.trigger.querySelector('.kiwi-select-value-meta');
     var dot = control.trigger.querySelector('.kiwi-select-dot');
+    /* An empty placeholder option (« · », '') reads « Choisir », not a dot (phone audit, 2026-12-03). */
+    if (selected && !selected.option.value && /^[·.\-\s]*$/.test(selected.label)) selected = null;
     label.textContent = selected ? selected.label : languageCopy().choose;
     meta.textContent = selected ? selected.meta : '';
     dot.hidden = !(selected && selected.color);
     dot.style.setProperty('--kiwi-option-color', selected && selected.color ? selected.color : 'var(--atlas, #0fbf88)');
     control.trigger.disabled = select.disabled;
     control.wrapper.classList.toggle('is-disabled', select.disabled);
-    control.wrapper.classList.toggle('is-invalid', !select.validity.valid);
+    /* Red only once the field was tried (a submit or a choice): a new form
+       opened with its first required field already in error. */
+    control.wrapper.classList.toggle('is-invalid', !!control.tried && !select.validity.valid);
     control.trigger.setAttribute('aria-label', selectLabel(select) + ': ' + label.textContent);
     // A long label is cut with an ellipsis; the full text stays one hover away.
     control.trigger.title = label.textContent + (meta.textContent ? ' · ' + meta.textContent : '');
@@ -301,7 +305,7 @@
         open(control);
       }
     });
-    select.addEventListener('change', function () { sync(control); });
+    select.addEventListener('change', function () { control.tried = true; sync(control); });
     /* Code that sets `select.value` (or `selectedIndex`) fires no `change`
        and moves no attribute, so the trigger kept showing the old choice
        while the form submitted the new one. Each enhanced select repaints
@@ -319,6 +323,7 @@
     });
     select.addEventListener('invalid', function (event) {
       event.preventDefault();
+      control.tried = true;
       sync(control);
       parts.trigger.focus();
     });

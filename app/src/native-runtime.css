@@ -1141,6 +1141,9 @@ html.kiwi-native img{-webkit-user-drag:none}
 .kiwi-paid-amount{font:600 28px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kiwi-paid-label{font:500 14px/1.2 "Inter Tight",sans-serif;color:rgba(247,245,240,.72)}
 html[dir="rtl"] .kiwi-paid-label{font-family:"IBM Plex Sans Arabic","Inter Tight",sans-serif}
+/* The change to hand back, after a cash bill (kiwi:sale-change). */
+.kiwi-paid-change{margin-top:4px;padding:8px 14px;border-radius:14px;background:rgba(125,242,176,.14);color:#7DF2B0;font:600 17px/1.2 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+html[dir="rtl"] .kiwi-paid-change{font-family:"IBM Plex Sans Arabic","Inter Tight",sans-serif}
 @media(prefers-reduced-motion:reduce){.kiwi-paid,.kiwi-paid.is-in,.kiwi-paid.is-out{transform:translate(-50%,-50%);transition:opacity .2s ease}.kiwi-paid.is-in .kiwi-paid-check i{animation:none}}
 
 /* Honest sync on the till (native-runtime.js › kiwi-sync-pill). It takes the

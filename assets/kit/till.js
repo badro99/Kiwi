@@ -703,7 +703,12 @@
       '.row span:first-child{flex:1}.ms{display:flex;flex-direction:column;gap:8px}' +
       '.mt[aria-checked="true"]{background-color:var(--k-select);box-shadow:inset 0 0 0 var(--k-select-edge-w) var(--k-accent)}' +
       '.cash,.card{display:flex;flex-direction:column;gap:12px}.disp{display:flex;flex-direction:column;min-height:32px}.chips{min-height:44px}.chg{margin:0;min-height:26px}' +
-      '.done .ms,.done .cash,.done .card{visibility:hidden}.paid{display:flex;align-items:center;gap:8px;color:var(--k-accent-ink);margin:0}' +
+      '.done .ms,.done .cash,.done .card{visibility:hidden}' +
+      /* One column (phone, upright iPad): the hidden keypad kept its room, so
+         « Payé » and the change to hand back sat below it, off the screen
+         under the home indicator, for the 4 s they show (final phone audit,
+         2026-12-02, a split share paid 50 for 38,34). They follow the amount. */
+      '.done:not(.cmp) .ms,.done:not(.cmp) .cash,.done:not(.cmp) .card{display:none}.paid{display:flex;align-items:center;gap:8px;color:var(--k-accent-ink);margin:0}' +
       '.nt{display:flex;align-items:center;gap:6px;margin:0;max-width:272px}.nt.wn{color:var(--k-warning);font-weight:var(--k-fw-footnote-strong)}'
   });
 

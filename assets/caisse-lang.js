@@ -2284,7 +2284,7 @@
       'Activer la douchette': ['Turn on the scanner', 'تفعيل قارئ الباركود'],
       'Simuler une coupure réseau (démo)': ['Simulate a network outage (demo)', 'محاكاة انقطاع الشبكة (عرض تجريبي)'],
       'État du réseau et des ventes en attente d’envoi': ['Network status and sales waiting to be sent', 'حالة الشبكة والمبيعات في انتظار الإرسال'],
-      'Scannez ou tapez le code-barres…': ['Scan or type the barcode…', 'امسح الباركود أو اكتبه…'],
+      'Scanner ou taper un code…': ['Scan or type a code…', 'امسح الرمز أو اكتبه…'],
       'Scannez un produit, ou touchez-le dans la grille.': ['Scan a product, or tap it in the grid.', 'امسح منتجًا أو المسه في الشبكة.'],
       'essayez « Scanner » pour la démo': ['try « Scan » for the demo', 'جرّب « مسح » في العرض التجريبي'],
       '/ pièce': ['/ each', '/ للقطعة'],

@@ -53,12 +53,34 @@
     catch (_) { amount = total.toFixed(2) + ' MAD'; }
     box.querySelector('.kiwi-paid-amount').textContent = amount;
     box.querySelector('.kiwi-paid-label').textContent = paidLabel();
+    var oldChange = box.querySelector('.kiwi-paid-change'); if (oldChange) oldChange.remove();
     box.classList.remove('is-in', 'is-out');
     void box.offsetWidth;
     box.classList.add('is-in');
     clearTimeout(paidTimer);
     paidTimer = setTimeout(function () { box.classList.remove('is-in'); box.classList.add('is-out'); }, 1100);
   }
+
+  function changeLabel(change) {
+    var lang = String(doc.documentElement.lang || 'fr'), amt;
+    try { amt = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(change); } catch (_) { amt = change.toFixed(2); }
+    return (lang.indexOf('ar') === 0 ? 'الباقي للزبون ' : lang.indexOf('en') === 0 ? 'Change due ' : 'Monnaie à rendre ') + amt + ' MAD';
+  }
+  /* The change to hand back joins the paid moment (kiwi:sale-change, from
+     assets/caisse/till-frame.js once a whole bill is paid in cash): the toast
+     that said it was pushed out at once by « Ticket non imprimé » on a phone
+     (final phone audit, 2026-12-02). The moment then stays 3.5 s. */
+  window.addEventListener('kiwi:sale-change', function (event) {
+    if (inApp()) return;
+    var change = Number(event && event.detail && event.detail.change);
+    var box = doc.querySelector('.kiwi-paid');
+    if (!(change > 0) || !box || !box.classList.contains('is-in')) return;
+    var line = box.querySelector('.kiwi-paid-change');
+    if (!line) { line = doc.createElement('span'); line.className = 'kiwi-paid-change'; box.appendChild(line); }
+    line.textContent = changeLabel(change);
+    clearTimeout(paidTimer);
+    paidTimer = setTimeout(function () { box.classList.remove('is-in'); box.classList.add('is-out'); }, 3500);
+  });
 
   /* 2 · The bill sheet folds back. */
   function foldSheet() {
@@ -475,4 +497,34 @@
       if (n && n.tagName === 'K-PAY') { if (confirm) raise(); return; }
     }
   }, true);
+})();
+
+/* A toast on the phone sits at the top, over the screen's title and its menu
+   button, for up to four seconds (« Ticket non imprimé » after every sale on a
+   till with no printer). It never took the touch, but it hid what the next
+   touch was for. The first touch anywhere after a toast has been read for
+   half a second now sends it away, like an iOS banner (final phone audit,
+   2026-12-02). */
+(function () {
+  var mq = window.matchMedia ? window.matchMedia('(max-width: 767.98px)') : null;
+  document.addEventListener('pointerdown', function () {
+    if (!mq || !mq.matches) return;
+    var stack = document.getElementById('toast-stack'); if (!stack) return;
+    var now = Date.now();
+    Array.prototype.forEach.call(stack.querySelectorAll('.toast:not(.fade)'), function (t) {
+      if (!t.__kiwiSeen) { t.__kiwiSeen = now; return; }
+      if (now - t.__kiwiSeen < 500) return;
+      t.classList.add('fade');
+      setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 280);
+    });
+  }, true);
+  /* A toast's age counts from when it appeared, not from the first touch. */
+  if (window.MutationObserver) {
+    var watch = function () {
+      var stack = document.getElementById('toast-stack'); if (!stack) return false;
+      new MutationObserver(function (list) { list.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) n.__kiwiSeen = Date.now(); }); }); }).observe(stack, { childList: true });
+      return true;
+    };
+    if (!watch()) document.addEventListener('DOMContentLoaded', watch, { once: true });
+  }
 })();

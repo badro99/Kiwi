@@ -150,10 +150,11 @@
     var d = new Date(ts);
     if (isNaN(d.getTime())) return '';
     var L = lang();
-    var n = new Date();
-    if (sameDay(d, n)) return WORDS[L].today;
-    n.setDate(n.getDate() - 1);
-    if (sameDay(d, n)) return WORDS[L].yest;
+    /* The service's day, like the list (bizKey): at 00:08 the 23:59 sale is
+       still today's, not « Hier » (final phone audit, 2026-12-03). */
+    var k = bizKey(d.getTime()), sod = startOfToday();
+    if (k === bizKey(Date.now())) return WORDS[L].today;
+    if (k === bizKey(sod - 1)) return WORDS[L].yest;
     try {
       return d.toLocaleDateString(LOCALE[L], { weekday: 'long', day: 'numeric' });
     } catch (_) { return DAYS[d.getDay()] + ' ' + d.getDate(); }

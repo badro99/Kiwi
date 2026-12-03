@@ -250,6 +250,9 @@
   /* The ticket line's − and + (32 px, a 42 px hit area in pos-boutique.css): 44 like the rest. */
   html body :is(.bq-line-qty, .mz-line-qty) button { position: relative; }
   html body :is(.bq-line-qty, .mz-line-qty) button::after { content: ''; position: absolute; inset: -6px; }
+  /* « Reprendre le stock »'s validate arrow (34 px, final phone audit 2026-12-02). */
+  html body .bqx-mini { position: relative; }
+  html body .bqx-mini::after { content: ''; position: absolute; inset: -5px; }
   /* ── Boutique and Maison on a phone, audit 2026-12-01 ──────────────────
      The ticket: « Vider » had a 48 px row of its own under the bar; it
      sits in the bar now, beside the total. The lines scroll inside the
@@ -267,6 +270,12 @@
     position: absolute; top: 0; inset-inline-end: 128px; z-index: 3;
     height: calc(var(--vx-peek-h, 60px) - var(--vx-safe-bottom, 0px)); padding: 0;
     display: flex; align-items: center;
+  }
+  /* Open, the sheet's bar is at the top, far from the home indicator: it kept
+     the indicator's 34 px under « Ticket », a blank band over the first line
+     (final phone audit 2026-12-02). */
+  html body .vx-root.vx-ticket-open .vx-ticket > .vx-peek {
+    min-height: calc(var(--vx-peek-h, 60px) - var(--vx-safe-bottom, 0px)); padding-bottom: 0;
   }
   /* « Ajouter au ticket · 2 400 MAD » broke after its « · »: two lines on
      purpose, the action then the amount. */
@@ -336,6 +345,15 @@
   }
   html body #pos-boutique .bqi-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   html body #pos-boutique .bqi-kpis > * { padding: 10px 12px; min-width: 0; }
+  /* Épicerie · Stock rapide: the réassort list stood beside the cards, a
+     290 px column in a 402 px screen (title broken, cards cut). On a phone
+     it comes under them and the screen scrolls as one (audit 2026-12-03). */
+  html body #pos-epicerie .ep-stock { flex-direction: column; overflow-y: auto; }
+  html body #pos-epicerie .ep-stock-main, html body #pos-epicerie .ep-stock-scroll { flex: none; overflow: visible; }
+  html body #pos-epicerie .ep-stock-scroll { padding: 6px 16px 16px; }
+  html body #pos-epicerie .ep-stock-grid { grid-template-columns: minmax(0, 1fr) !important; } /* beats pos-mobile.css [class*="-grid"] (2 columns, !important) */
+  html body #pos-epicerie .ep-reassort { width: auto; flex: none; border-left: 0; border-top: 1px solid var(--line); padding-bottom: calc(84px + var(--vx-safe-bottom, 0px)); }
+  html body #pos-epicerie .ep-reassort-list { flex: none; overflow: visible; }
 }
 
 /* ── Lists that scroll under a foot fade out, every screen size ─────────
@@ -447,5 +465,8 @@ html[data-skin-2027] :is(#bq-tk-lines, #mz-tk-lines)[id] {
 .kiwi-paid-amount{font:600 28px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kiwi-paid-label{font:500 14px/1.2 "Inter Tight",sans-serif;color:rgba(247,245,240,.72)}
 html[dir="rtl"] .kiwi-paid-label{font-family:"IBM Plex Sans Arabic","Inter Tight",sans-serif}
+/* The change to hand back, after a cash bill (kiwi:sale-change). */
+.kiwi-paid-change{margin-top:4px;padding:8px 14px;border-radius:14px;background:rgba(125,242,176,.14);color:#7DF2B0;font:600 17px/1.2 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+html[dir="rtl"] .kiwi-paid-change{font-family:"IBM Plex Sans Arabic","Inter Tight",sans-serif}
 @media(prefers-reduced-motion:reduce){.kiwi-paid,.kiwi-paid.is-in,.kiwi-paid.is-out{transform:translate(-50%,-50%);transition:opacity .2s ease}.kiwi-paid.is-in .kiwi-paid-check i{animation:none}}
 #kpr-ov > #kpr-card { max-height: min(92vh, calc(100dvh - max(20px, var(--kiwi-safe-top, env(safe-area-inset-top, 0px))) - max(20px, var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))))); } /* the printer sheet stays between the status bar and the home indicator (safe-area audit, 2026-12-01) */

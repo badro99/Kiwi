@@ -50,7 +50,7 @@ const PHRASES = {
   'Enregistrer un retour': ['Record a return', 'تسجيل إرجاع'],
   'Impossible de charger les livraisons. Vérifiez la connexion.': ['Could not load deliveries. Check the connection.', 'تعذر تحميل التوصيلات. تحقق من الاتصال.'],
   'Le détail des articles n’est pas disponible pour cette commande. Seul le retour complet est possible.': ['Item details are not available for this order. Only a full return is possible.', 'تفاصيل المواد غير متاحة لهذا الطلب. الإرجاع الكامل فقط ممكن.'],
-  'Les commandes en livraison d’une vraie boutique apparaissent ici.': ['Delivery orders from a real shop appear here.', 'تظهر هنا طلبات التوصيل لمتجر حقيقي.'],
+  'Les ventes parties en livraison s’affichent ici, avec leur suivi, jusqu’à ce que le livreur vous paie.': ['Sales sent out for delivery show here, with their tracking, until the courier pays you.', 'تظهر هنا المبيعات المرسلة مع الموصّل، مع تتبّعها، إلى أن يسلّمك ثمنها.'],
   'Les retours de livraison sont enregistrés par un responsable.': ['Delivery returns are recorded by a manager.', 'يسجل المسؤول مرتجعات التوصيل.'],
   'Responsable': ['Manager', 'المسؤول'],
   'Retour enregistré': ['Return recorded', 'تم تسجيل الإرجاع'],
@@ -350,7 +350,7 @@ function paint(panel, d) {
   const esc = d.esc;
   if (d.demo) {
     panel.innerHTML = '<div class="bqd"><div class="bqd-empty"><i data-icon="local_shipping"></i><b>' + esc(tr('Livraisons')) + '</b><span>'
-      + esc(tr('Les commandes en livraison d’une vraie boutique apparaissent ici.')) + '</span></div></div>';
+      + esc(tr('Les ventes parties en livraison s’affichent ici, avec leur suivi, jusqu’à ce que le livreur vous paie.')) + '</span></div></div>';
     d.icons(); return;
   }
   if (!st.unlocked) {

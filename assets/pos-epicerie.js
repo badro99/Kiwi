@@ -438,7 +438,7 @@
               <div class="ep-scan-field is-hot" id="ep-scan-field">
                 <i data-icon="document_scanner"></i>
                 <input id="ep-scan-input" inputmode="numeric" autocomplete="off"
-                  placeholder="Scannez ou tapez le code-barres…" />
+                  placeholder="Scanner ou taper un code…" />
                 <span class="ep-scan-kbd">Entrée</span>
               </div>
               <button class="ep-scan-btn" id="ep-scan-mock"><i data-icon="document_scanner"></i>${pvReal() ? 'Activer la douchette' : 'Scanner (démo)'}</button>
