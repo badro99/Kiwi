@@ -61,7 +61,8 @@ function invariant(){const a=rows().filter(b=>['requested','confirmed','checked_
 function snapshot(){return JSON.stringify(['store_docs','hotel_reservations','hotel_stay_events'].map(t=>sql.prepare('SELECT * FROM '+t+' ORDER BY rowid').all()));}
 async function create(p=payload()){const r=await call(stays,p);ok(r);return r.body.booking;}
 const source=fs.readFileSync(path.join(ROOT,'assets/pos-hotel.js'),'utf8');
-const ctx=vm.createContext({Number,Math,CHARGE:{test:{unit:0}},TPT:0,roomRate:()=>999});
+// stayTotals reads the hotel's tourist-tax rate through tpt()/taxed() since 6bab403b4: 27 MAD per taxed guest-night here.
+const ctx=vm.createContext({Number,Math,CHARGE:{test:{unit:0}},TPT:0,roomRate:()=>999,tpt:()=>27,taxed:(st)=>Math.max(0,+st.adults||0)});
 for(const name of ['chargeAmt','stayRate','stayTotals'])vm.runInContext(declaration(source.slice(source.indexOf('function '+name+'(')),name),ctx);
 try{
 await strict('folio centimes and exact settled balance survive fractional nightly prices',fc.property(fc.integer({min:1,max:1000000}),fc.integer({min:1,max:30}),(rate,n)=>{const total=rate*n;const st={room:1,nightlyRate:rate/100,nights:n,adults:0,charges:[],payments:[{amount:total/100}]};const t=ctx.stayTotals(st);assert.equal(t.due,0);assert.equal(t.total,total/100);}),[[10,3],[7,3]]);

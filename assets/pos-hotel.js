@@ -1086,13 +1086,13 @@
          journalise que le SOLDE, donc sans cette ligne cet argent n'arrivait
          jamais au tableau de bord. La caution, elle, n'est pas une recette :
          elle est rendue au départ, on ne la journalise pas. */
-      if (a.acompte > 0) postDay(a.acompte, 'carte', `Acompte réservation · Ch. ${a.room} · ${a.guest}`, `Ch-${a.room}-${Date.now().toString(36).slice(-5)}`, [
+      const dep = a.acompte > 0 && postDay(a.acompte, 'carte', `Acompte réservation · Ch. ${a.room} · ${a.guest}`, `Ch-${a.room}-${Date.now().toString(36).slice(-5)}`, [
         { itemId: `chambre-${ROOMS[a.room]?.type || 'inconnue'}`, variantId: String(a.room), name: roomName(a.room), category: 'nuitees', qty: a.nights, unit: 'nuit', kind: 'service', total: a.acompte },
       ]);
       queueIfOffline(`Check-in Ch. ${a.room}`);
       toast(`Check-in Ch. ${a.room}, ${a.guest} · bienvenue`);
       if (ci.caution === 'especes') toast(`Caution ${fmtMAD(ci.cautionAmount)} espèces enregistrée au coffre`);
-      if (!DEMO_HOTEL && a.id) document.dispatchEvent(new CustomEvent('kiwi-hotel-checked-in', { detail: { id: a.id, done: (ok, why) => { if (!ok) setTimeout(() => toast(why === 'offline' ? 'Hors ligne, le check-in partira au retour du réseau' : 'Check-in non enregistré au serveur', 6000), 700); } } })); // pos-hotel/stays-board.js : statut seul
+      if (!DEMO_HOTEL && a.id) document.dispatchEvent(new CustomEvent('kiwi-hotel-checked-in', { detail: { id: a.id, paid: dep?.saleId || '', done: (ok, why) => { if (!ok) setTimeout(() => toast(why === 'offline' ? 'Hors ligne, le check-in partira au retour du réseau' : 'Check-in non enregistré au serveur', 6000), 700); } } })); // pos-hotel/stays-board.js : statut seul
       if (DEMO_HOTEL) { st.serviceRequests = st.serviceRequests || []; st.serviceRequests.push({ id:`welcome-${st.room}-${Date.now()}`, label:'Thé à la menthe de bienvenue', status:'pending', createdAt:new Date() });
       hotelOps?.save?.('welcome-service-request');
       setTimeout(() => toast('Tâche accueil créée · thé de bienvenue à servir'), 700); }
@@ -1501,12 +1501,12 @@
       }, 1900);
     };
 
-    const done = (method, amount, rendu) => {
+    const done = (method, amount, rendu, paidSale = null) => {
       if (STAYS[n] !== st) return; // Ignore a repeated completion callback.
       /* record() returns a browser journal entry, not a durable server ACK.
        * Do not mutate the folio if even that recording step fails. */
       if (amount > 0) {
-        const entry = postDay(amount, method, `Solde séjour · Ch. ${n} · ${st.guest}`, `F-${factureSeq}`, staySaleLines(st, amount));
+        const entry = (paidSale = postDay(amount, method, `Solde séjour · Ch. ${n} · ${st.guest}`, `F-${factureSeq}`, staySaleLines(st, amount)));
         if (pvReal() && !entry) {
           toast('Paiement non enregistré. Séjour conservé ouvert. Vérifiez tout paiement déjà reçu avant de réessayer.', 6500);
           return;
@@ -1523,7 +1523,7 @@
 
       /* clôture du séjour */
       const closed = st; try { if (closed.clientId && closed.stayCounted === 'checkout' && window.KiwiClients?.recordPurchase) window.KiwiClients.recordPurchase(closed.clientId, { amount: closed.payments.filter((p) => p.method !== 'offert').reduce((s, p) => s + Math.round((+p.amount || 0) * 100), 0) / 100, saleRef: `stay:${n}:${+closed.inAt || 0}`, method: method || '', createdAt: Date.now() }); } catch (_) {} // fiche Hospitality+ : visites et dépense réelles du client
-      delete STAYS[n]; if (!DEMO_HOTEL && closed.stayId) document.dispatchEvent(new CustomEvent('kiwi-hotel-checked-out', { detail: { id: closed.stayId, done: (ok, why) => { if (!ok) setTimeout(() => toast(why === 'offline' ? 'Hors ligne, le départ partira au retour du réseau' : why === 'stay-unpaid' ? 'Départ encaissé ici, mais le folio de la réception garde un solde : à confirmer à la réception' : why === 'stay-overstay' ? 'Départ après la date prévue : à confirmer à la réception (nuits en plus ou date corrigée)' : 'Départ non enregistré au serveur, à confirmer à la réception', 7000), 1900); } } })); // pos-hotel/stays-board.js
+      delete STAYS[n]; if (!DEMO_HOTEL && closed.stayId) document.dispatchEvent(new CustomEvent('kiwi-hotel-checked-out', { detail: { id: closed.stayId, paid: paidSale?.saleId || '', done: (ok, why) => { if (ok) setTimeout(() => toast(KiwiPosSale.offer.tr('Séjour soldé · la facture numérotée se fait à la réception'), 5200), 700); else setTimeout(() => toast(why === 'offline' ? 'Hors ligne, le départ partira au retour du réseau' : why === 'stay-unpaid' ? 'Départ encaissé ici, mais le folio de la réception garde un solde : à confirmer à la réception' : why === 'stay-overstay' ? 'Départ après la date prévue : à confirmer à la réception (nuits en plus ou date corrigée)' : 'Départ non enregistré au serveur, à confirmer à la réception', 7000), 1900); } } })); // pos-hotel/stays-board.js
       const arr = arrivalForRoom(n);
       setRoom(n, 'menage', arr ? `Ménage en cours, ${arr.guest} arrive ${arr.t}` : 'Remise après départ');
       const dep = DEPARTURES.find((d) => d.room === n && !d.done);

@@ -5,6 +5,8 @@ import { appendRoomCharge, reverseRoomCharge, roomChargesByCashier } from './_ro
 
 const TABLE = 'hotel_room_charge_events';
 const ROOM_METHODS = new Set(['room', 'folio']);
+/* The same ledger also holds what the hotel till took for a stay (stay-payments.js): never a room charge. */
+const ROOM_CHARGE_KINDS = new Set(['room-charge', 'room-charge-reversal']);
 const TOKEN = /^[A-Za-z0-9._:-]+$/;
 
 function token(value, max = 100) {
@@ -136,7 +138,7 @@ export async function onRequestGet({ request, env }) {
           ORDER BY occurred_ts DESC, id DESC`
       ).bind(merchant, since, until).all();
       const lines = ((result && result.results) || []).map(eventFromRow)
-        .filter((line) => line && scope.unitIds.has(line.outletId));
+        .filter((line) => line && ROOM_CHARGE_KINDS.has(line.kind) && scope.unitIds.has(line.outletId));
       const grouped = new Map();
       for (const line of lines) {
         const row = grouped.get(line.shiftId) || {

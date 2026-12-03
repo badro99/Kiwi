@@ -195,7 +195,8 @@ for (const k of Object.keys(EN)) {
 // Exercise the real engine with rendered values, rather than accepting a
 // dictionary key that cannot match an interpolated label at runtime.
 const specialistSource = read('assets/caisse-lang.js').split('  /* Pressing till:')[1].split('  /* ───────────────────────── état')[0];
-const rows = [...specialistSource.matchAll(/^      ("(?:[^"\\]|\\.)*"): (\[[^\n]*\]),$/gm)]
+// caisse-lang.js is frozen at its size (file-size ratchet): several entries may share one line.
+const rows = [...specialistSource.matchAll(/("(?:[^"\\]|\\.)*"): (\[(?:"(?:[^"\\]|\\.)*"(?:, )?)+\])/g)]
   .map(m => [JSON.parse(m[1]), JSON.parse(m[2])]);
 for (const id of ['pressing', 'hotel']) {
   dictionaries(id);

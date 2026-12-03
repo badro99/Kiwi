@@ -1,16 +1,55 @@
 /* Hotel · notes de chambre et consommations. Corps recopiés sans modification. */
 window.__kiwiHotelInternal.define('folio', (scope) => {
   'use strict';
-  const { F, FOLIOS, K, MAD, QUICK_ITEMS, ROOMS, SRC, SRC_DOT, SRC_LBL, cuBoards, cuDay, cuDraftMoney, cuDraftStatus, cuSave, cuStamp, cuState, esc, fmt, folioBySrc, folioPaid, folioTotal, hxLang, hxLocale, hxTo, isCustomHotel, ltr, roomTypeOf, srcPill, tx, txn } = scope;
+  const { F, FOLIOS, K, MAD, QUICK_ITEMS, ROOMS, SRC, SRC_DOT, SRC_LBL, cuBoards, cuDay, cuDraftMoney, cuDraftStatus, cuSave, cuStamp, cuState, esc, fmt, folioBySrc, folioPaid, folioTotal, cuMerchantSlug, hxLang, hxLocale, hxTo, isCustomHotel, ltr, roomTypeOf, srcPill, tx, txn } = scope;
   function folioModalHtml(room, highlightNew) {
     const f = F()[room];
     if (!f) return `<div style="padding:20px;color:var(--n-500);font-size:13px;">${tx('Aucun folio ouvert pour cette chambre.')}</div>`;
+    /* La caisse de l'hôtel encaisse aussi (acompte au check-in, solde au départ) et poste des extras sur la chambre ;
+       le serveur les tient au grand livre du séjour (/api/hotel/stay-payments). Le folio d'un vrai hôtel les lit à
+       l'ouverture (gardés 30 s sur le folio, hors de ce qui s'enregistre). Dès que la caisse a encaissé pour ce séjour,
+       c'est elle qui le solde et le fait partir : le folio montre ce qu'elle a pris et ce qui reste, sans bouton
+       d'encaissement ni de départ (sinon la réception encaissait une deuxième fois un séjour déjà réglé). Pendant la
+       lecture rien ne s'encaisse ; une lecture ratée le dit et laisse le folio de la réception tel quel. La facture
+       numérotée du séjour reste à la réception. */
+    const till = (() => {
+      if (!isCustomHotel() || !f.stayId || typeof fetch !== 'function') return null;
+      const c = f.__till;
+      if (c && (c.busy || Date.now() - c.at < 30000)) return c;
+      const prev = c || {}, id = String(f.stayId);
+      const keep = (v) => Object.defineProperty(f, '__till', { value: v, configurable: true, writable: true, enumerable: false });
+      keep({ ...prev, busy: true, at: Date.now() });
+      (async () => {
+        let next;
+        try {
+          const r = await fetch('/api/hotel/stay-payments?' + new URLSearchParams({ merchant: cuMerchantSlug(), stayId: id }), { credentials: 'same-origin', cache: 'no-store' });
+          const j = r.ok ? await r.json() : null;
+          next = j && j.ok ? { data: j, at: Date.now() } : { failed: true, data: prev.data || null, at: Date.now() };
+        } catch (_) { next = { failed: true, data: prev.data || null, at: Date.now() }; }
+        keep(next);
+        try { const host = document.querySelector(`[data-hx-till="${id.replace(/["\\]/g, '')}"]`), body = host && host.closest('.kiwi-modal-body'); if (body) body.innerHTML = folioModalHtml(room, false); } catch (_) {}
+      })();
+      return f.__till;
+    })();
     const total = folioTotal(f);
     const paid = folioPaid(f);
     /* Un vrai hôtel voit ses centimes : 12,35 reste 12,35 (B15). Un montant rond reste
        court (la feuille tient sur un téléphone) ; la démo garde ses montants ronds. */
     const money = (n) => { const c = Math.round(n * 100); if (!isCustomHotel() || c % 100 === 0) return MAD(n); const s = cuDraftMoney(c) + ' MAD'; return hxLang() === 'ar' ? '⁦' + s + '⁩' : s; };
-    const dueCents = Math.round((total - paid) * 100);
+    const tillData = till && till.data, reading = !!(till && till.busy && !tillData);
+    const dueCents = Math.round((total - paid) * 100), off = reading ? ' disabled' : '';
+    const tillPaid = tillData ? Number(tillData.paidCents) || 0 : 0, tillCharged = tillData ? Number(tillData.chargedCents) || 0 : 0;
+    const owned = tillPaid > 0, restCents = dueCents + tillCharged - tillPaid;
+    const tillMethod = (m) => (m === 'carte' ? tx('Carte') : m === 'especes' ? tx('Espèces') : m === 'online' ? tx('Réglé en ligne') : String(m || '') || tx('Réglé à la caisse'));
+    const when = (ts) => { try { return new Date(ts).toLocaleString(hxLocale() || 'fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Casablanca' }); } catch (_) { return ''; } };
+    const tillLine = (x, label) => `<div class="hx-fol-line"><span><span class="tm">${esc(when(x.occurredTs))}</span>${esc(label)}</span><span class="qt"></span><span class="am">${money(x.amountCents / 100)}</span></div>`;
+    const tillHtml = !till ? '' : `<div class="hx-fol-grp" data-hx-till="${esc(f.stayId)}">
+        <div class="gh">${tx('Caisse de l’hôtel')}${owned && restCents <= 0 ? `<span class="hx-pill ok" style="margin-inline-start:8px;">${tx('Prêt à facturer à la réception')}</span>` : ''}</div>
+        ${reading ? `<div class="hx-fol-meta"><span>${tx('Lecture de la caisse…')}</span></div>` : ''}
+        ${till.failed ? `<div class="hx-fol-meta warn"><span>${tx('Caisse injoignable : seuls les montants de la réception sont comptés')}</span></div>` : ''}
+        ${tillData ? (tillData.charges || []).map((c) => tillLine(c, c.label || tx('Posté à la caisse'))).join('') + (tillData.payments || []).map((p) => tillLine(p, tillMethod(p.method))).join('') : ''}
+        ${owned ? `<div class="hx-fol-meta"><span>${tx('Réglé à la caisse')}</span><span style="font-family:var(--mono);">${money(tillPaid / 100)}</span></div>` : ''}
+      </div>`;
     const groups = ['room', 'resto', 'spa', 'fee', 'taxe'];
     const gHtml = groups.map((g) => {
       const lines = f.lines.filter((l) => l.src === g);
@@ -33,6 +72,7 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
         <span style="font-size:12px;color:var(--n-500);">${tx('{n} pers', { n: f.pax })} · ${tx('séjour {c}', { c: txn(f.nights, 'nuit') })} · ${roomTypeOf(room).name}</span>
       </div>
       ${gHtml}
+      ${tillHtml}
       <div class="hx-fol-tot"><span>${tx('Total folio')}</span><span class="am">${money(total)}</span></div>
       ${paid > 0 ? `<div class="hx-fol-meta"><span>${tx('Dont déjà réglé')}</span><span style="font-family:var(--mono);">${money(paid)}</span></div>` : ''}
       ${commission}
@@ -40,9 +80,11 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
         <button data-activation=write class="hx-btn ghost" data-action="hx-add-charge" data-arg="${room}">${tx('+ Ajouter une charge')}</button>
         ${!isCustomHotel()
           ? `<button data-activation=money class="hx-btn atlas" data-action="hx-checkout-pay" data-arg="${room}">${tx('Encaisser au check-out · {amount}', { amount: MAD(total - paid) })}</button>`
+          : owned
+            ? `<p class="hx-fol-meta" style="flex:1 1 100%;margin:0;"><span>${restCents > 0 ? tx('Reste {amount} à encaisser à la caisse de l’hôtel', { amount: money(restCents / 100) }) : tx('Le départ se fait à la caisse de l’hôtel')}</span></p>`
           : dueCents > 0
-            ? `<button class="hx-btn atlas" data-action="hx-checkout-pay" data-arg="${room}|cash|pay">${tx('Espèces · {amount}', { amount: money(dueCents / 100) })}</button>
-             <button class="hx-btn atlas" data-action="hx-checkout-pay" data-arg="${room}|card|pay">${tx('Carte · {amount}', { amount: money(dueCents / 100) })}</button>`
+            ? `<button class="hx-btn atlas" data-action="hx-checkout-pay" data-arg="${room}|cash|pay"${off}>${tx('Espèces · {amount}', { amount: money(dueCents / 100) })}</button>
+             <button class="hx-btn atlas" data-action="hx-checkout-pay" data-arg="${room}|card|pay"${off}>${tx('Carte · {amount}', { amount: money(dueCents / 100) })}</button>`
             : `<button data-activation=write class="hx-btn atlas${highlightNew === false ? ' hx-arm' : ''}" data-action="hx-checkout-pay" data-arg="${room}">${tx('Départ')}</button>`}
       </div>`;
   }
