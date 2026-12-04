@@ -584,5 +584,11 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountPill);
   else mountPill();
 
-  window.KiwiHoursUI = { open: open, badge: badge, ensureCSS: ensureCSS, mountPill: mountPill };
+  /* Le même résumé, en données, pour une ligne de fiche (Mon profil). */
+  function row(venueId) {
+    var K = H(); if (!K || !venueId) return null;
+    var s = K.summary(Date.now(), venueId);
+    return { text: s.text, tone: s.tone, week: K.isConfigured(venueId) ? K.weekText(venueId) : '' };
+  }
+  window.KiwiHoursUI = { open: open, badge: badge, ensureCSS: ensureCSS, mountPill: mountPill, row: row };
 }());

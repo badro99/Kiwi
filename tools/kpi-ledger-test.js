@@ -126,7 +126,7 @@ ok('aucune tuile ne recompose la variation du CA à la main',
  * et dans le lendemain sur le tableau de bord — deux chiffres justes chacun de
  * leur côté, incomparables, et impossibles à départager pour le patron. */
 const dFrom = SRC.indexOf('function dayCutoffH(slug)');
-const dTo = SRC.indexOf('function realSalesList()');
+const dTo = SRC.indexOf('function realSalesList(');
 ok('la définition de la journée est extractible', dFrom > 0 && dTo > dFrom);
 ok('la journée passe par les bornes civiles du marchand',
   /function merchantDayBounds\(day, slug\)[\s\S]*?R\?\.dayBounds\) return R\.dayBounds\(day, slug\)/.test(SRC));

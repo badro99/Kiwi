@@ -54,7 +54,7 @@ try {
       localStorage.setItem('kiwiLang', 'fr');
       try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => new Promise(() => {}) }); } catch (_) {}
     });
-    // coverage: surface=caisse locale=fr viewport=desktop
+    // coverage: surface=caisse-restaurant locale=fr viewport=desktop
     await page.goto(base + '/kiwi-caisse.html', { waitUntil: 'load' });
     await page.waitForFunction(() => typeof doOpenService === 'function' && typeof openRefund === 'function');
     await page.evaluate(() => { doOpenService(); });

@@ -70,7 +70,6 @@ async function shoot(page, name) {
 
 try {
   await S.run('dashboard · a 2 pour 1, a combo, pause and resume, drawn as the guest sees them', async (tr) => {
-    // coverage: surface=dashboard locale=fr viewport=desktop
     const ctx = await browser.createBrowserContext();
     tr.defer(() => ctx.close());
     const page = tr.watch(await ctx.newPage());
@@ -78,6 +77,7 @@ try {
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e && e.message || e)));
     tr.step('open the demo dashboard');
+    // coverage: surface=dashboard locale=fr viewport=desktop
     await page.goto(base + '/dashboard.html', { waitUntil: 'load', timeout: 60000 });
     await page.waitForSelector('[data-explore]', { visible: true, timeout: 30000 });
     await page.click('[data-explore]');

@@ -420,7 +420,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
   }
   /* « X achetés, Y offerts », on the whole order at the server's clock. The
    * device's own deal lines never get here (a line's promo is only ever the
-   * server's), so the order is priced from scratch: a free unit leaves as its
+   * server's), so the whole order is priced anew: a free unit leaves as its
    * own stamped line, with its own uid. */
   if (deals.length && lines.length) {
     const { lines: dealt, saved } = MenuPromos().applyDeals(

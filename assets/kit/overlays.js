@@ -112,6 +112,7 @@
       openLayers.push(this);
       lockScroll(true);
       shield(this, true);
+      this.__shielded = true;
       doc.addEventListener('keydown', this.__key, true);
       this.setAttribute('data-shown', '');
       var panel = this.$('.panel'), scrim = this.$('.scrim');
@@ -149,15 +150,31 @@
       animate(scrim, { opacity: 0 }, { dur: 'dur3', curve: 'exit' });
       var a = K.reduced() ? animate(panel, { opacity: 0 }, { dur: 'dur2', curve: 'exit' })
         : animate(panel, big ? { transform: 'scale(0.96)', opacity: 0 } : { transform: 'translateY(100%)' }, { dur: 'dur3', curve: 'exit' });
-      (a.finished || Promise.resolve()).then(function () {
-        if (self.__open) return;
-        self.removeAttribute('data-shown');
-        panel.style.transform = ''; panel.style.opacity = '';
-        shield(self, false);
-        lockScroll(false);
-        var o = self.__opener;
-        if (o && o.isConnected && typeof o.focus === 'function') o.focus({ preventScroll: true });
-      });
+      /* `finished` rejects when the animation is cancelled: the page behind
+         must get its inert lifted all the same, or every tap on it is dead. */
+      (a.finished || Promise.resolve()).catch(function () {}).then(function () { self.settle(); });
+    },
+    /* The page behind comes back: once the exit has played, or at once when
+       the sheet leaves the page (the pressing manager code removes it as it
+       closes; waiting for its exit left the till dead to a quick tap). */
+    settle: function () {
+      if (this.__open || !this.__shielded) return;
+      this.__shielded = false;
+      this.removeAttribute('data-shown');
+      var panel = this.$('.panel');
+      if (panel) { panel.style.transform = ''; panel.style.opacity = ''; }
+      shield(this, false);
+      lockScroll(false);
+      var o = this.__opener;
+      if (o && o.isConnected && typeof o.focus === 'function') o.focus({ preventScroll: true });
+    },
+    disconnected: function () {
+      if (this.__open) {
+        this.__open = false;
+        var i = openLayers.indexOf(this); if (i >= 0) openLayers.splice(i, 1);
+        doc.removeEventListener('keydown', this.__key, true);
+      }
+      this.settle();
     },
     trap: function (e) {
       var f = this.$$('button,[tabindex="0"]').concat(Array.prototype.slice.call(this.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"],[data-k]')));
@@ -309,7 +326,7 @@
       doc.removeEventListener('pointerdown', this.__out, true);
       var self = this, pop = this.$('.pop');
       var a = animate(pop, { opacity: 0 }, { dur: 'dur2', curve: 'exit' });
-      (a.finished || Promise.resolve()).then(function () {
+      (a.finished || Promise.resolve()).catch(function () {}).then(function () {
         if (self.__shown) return;
         self.removeAttribute('data-shown');
         var o = self.anchor || self.__opener;
@@ -429,7 +446,7 @@
       var reg = this.$('.reg'), box = reg && reg.firstChild, self = this;
       if (!box) return;
       var a = animate(box, { opacity: 0 }, { dur: 'dur2', curve: 'exit' });
-      (a.finished || Promise.resolve()).then(function () { if (!self.__showing) reg.innerHTML = ''; });
+      (a.finished || Promise.resolve()).catch(function () {}).then(function () { if (!self.__showing) reg.innerHTML = ''; });
     }
   });
   K.define('k-toast', KToast, {

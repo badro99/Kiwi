@@ -5,7 +5,8 @@
  *   node tools/team-split-browser-test.mjs
  *
  * What it holds:
- *   · flag off, iPad width: the shipped phone frame and tab capsule;
+ *   · no flag, iPad width: the same split view (owner, 1 Dec 2026: the kit is
+ *     the team app, no flag);
  *   · flag on, iPad width: no drawn phone, the app fills the window; the tabs
  *     are an 88 rail at the leading edge, still switching the tabs;
  *   · an open table sits beside the tables list (360): both visible, the list
@@ -98,8 +99,8 @@ try {
     // coverage: surface=waiter locale=fr viewport=desktop
     const { ctx, page, errors } = await open({ flag: false });
     const g = await geo(page);
-    check(g.app.w <= 440 && g.capsuleRadius === 'row', `flag off: the shipped phone frame (${g.app.w} wide) and tab capsule`);
-    check(errors.length === 0, 'flag off: no page error' + (errors.length ? ' · ' + errors.join(' | ') : ''));
+    check(g.app.w === g.vw && g.capsuleRadius === 'column', `no flag: the app fills the window (${g.app.w}) with the tab rail, as with the flag`);
+    check(errors.length === 0, 'no flag: no page error' + (errors.length ? ' · ' + errors.join(' | ') : ''));
     await ctx.close();
   }
 

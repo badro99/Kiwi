@@ -123,8 +123,9 @@ const FLOWS = [
     steps: [S('^À emporter$'), S('Harira'), S('Zaalouk'), S('^Envoyer en cuisine|^Envoyer')] },
   { name: 'takeaway · one dish, pay cash',
     steps: [S('^À emporter$'), S('Harira'), CASH] },
+  /* the shipped card button is an icon (aria-label « Payer par carte · F3 »): tap it by id */
   { name: 'takeaway · one dish, pay by card',
-    steps: [S('^À emporter$'), S('Harira'), { off: [S('^Payer par carte'), { text: '^Confirmer|^Valider|^Payé', optional: true }], on: [S('^Encaisser'), S('^Carte'), S('^Valider|^Confirmer|^Payé')] }] },
+    steps: [S('^À emporter$'), S('Harira'), { off: [{ sel: '#pay-card' }, { text: '^Confirmer|^Valider|^Payé', optional: true }], on: [S('^Encaisser'), S('^Carte'), S('^Valider|^Confirmer|^Payé')] }] },
   { name: 'takeaway · remove a dish before paying',
     steps: [S('^À emporter$'), S('Harira'), S('Zaalouk'), { off: [{ sel: '.menu-item .step-btn[data-step="dec"]' }], on: [{ sel: 'li[data-line]' }, S('^−$|^-$|Retirer|Moins')] }] },
   { name: 'takeaway · 10 % goodwill discount (asks for a manager code)',
@@ -178,7 +179,9 @@ fs.mkdirSync(OUT, { recursive: true });
 const h = await harness('parity-2027');
 
 async function play(flow, on, vp) {
-  const { ctx, page } = await demoPage(h, 'fr', vp, { 'kiwiSkin2027:till': on ? '1' : '0' });
+  /* Since 2 Dec 2026 the till always draws the kit; the shipped design is its
+     fail-soft path, reached by keeping the kit from loading. */
+  const { ctx, page } = await demoPage(h, 'fr', vp, { 'kiwiSkin2027:till': on ? '1' : '0' }, {}, { kitDown: !on });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message).split('\n')[0].slice(0, 160)));
   page.on('dialog', (d) => d.dismiss());
@@ -198,6 +201,7 @@ async function play(flow, on, vp) {
     let failed = null;
     const flat = flow.steps.flatMap((s) => (s.on || s.off ? (on ? s.on : s.off) : [s]));
     for (const s of flat) {
+      if (s.wait) { await sleep(s.wait); continue; }   // a person's pause: a closing sheet keeps the page inert for its exit
       let r = await tap(page, s, s.optional ? 1500 : 4000);
       /* On a phone, controls live behind the menu button or the bill bar. Try
          each opener (as a person would), and close it again if it did not help. */

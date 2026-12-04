@@ -1,25 +1,25 @@
 {
-  "sha256": "d5875185746f74b004837c14dbbc2a7c940488b022a7ffec6c656e8503b791e8",
+  "sha256": "3fdcbc09b5096e6e01b04c21dcb2ac5955b11065420cc5800c2d4175d4b1369f",
   "segments": [
     {
       "name": "locale",
       "start": 1977,
-      "end": 41340,
-      "sha256": "131dc75a4da1fe070d7e820c03746c595a404ecfb1e1ff365c662f7199107cf7",
+      "end": 33462,
+      "sha256": "4bfa092efecc820f8743b74720976da4cc82e0df0a8e9aa8a9e98adcf43fdab2",
       "relay": "  /* team-part:locale */\n  function t(...args) { return teamProfiles.t(...args); }\n  function jobName(...args) { return teamProfiles.jobName(...args); }\n  /* /team-part:locale */\n\n"
     },
     {
       "name": "profiles",
-      "start": 113455,
-      "end": 122940,
+      "start": 105577,
+      "end": 115062,
       "sha256": "efb36d23987961a826e6a2beed17665867523683ba2218f3e187aa43d43e4eaa",
       "relay": "  /* team-part:profiles */\n  function renderProfilesPane(...args) { return teamProfiles.renderProfilesPane(...args); }\n  function renderMembersTable(...args) { return teamProfiles.renderMembersTable(...args); }\n  /* /team-part:profiles */\n\n"
     },
     {
       "name": "editor",
-      "start": 126169,
-      "end": 174959,
-      "sha256": "67789d9da2137bb3384f285aff045de21d3dd7475d2821a4717b2fd23f64ea8d",
+      "start": 118291,
+      "end": 170547,
+      "sha256": "342d6f4e86b4bb2f609a8a60c5fc2d4e967a5f582d6ce591a132ef48b7a85e29",
       "relay": "  /* team-part:editor */\n  function langLabel(...args) { return teamProfiles.langLabel(...args); }\n  function contractLabel(...args) { return teamProfiles.contractLabel(...args); }\n  function rolePreview(...args) { return teamProfiles.rolePreview(...args); }\n  function openMemberModal(...args) { return teamProfiles.openMemberModal(...args); }\n  /* /team-part:editor */\n\n"
     }
   ],
@@ -37,171 +37,159 @@
       "sha256": "514be2f6c77efb7c86fbfe8ff02f3202a9c9e640e9dcebca558f5d0aed936f34"
     },
     {
-      "name": "JOB_FN",
-      "start": 33078,
-      "end": 38513,
-      "sha256": "9bcc8c9a054bd902221318099222a89751a8bf0291cb60e35f2a50e3845c682c"
-    },
-    {
-      "name": "JOB_DEPT",
-      "start": 38514,
-      "end": 40953,
-      "sha256": "33f87f440d24d6507fbc199ab499c7429387d1e083bfde7173ee2b6bf9fed161"
-    },
-    {
       "name": "jobName",
-      "start": 40954,
-      "end": 41338,
-      "sha256": "29013e90b3caa198f529f5a1e69432084cb01c2ef335ad387845e95353f8071a"
+      "start": 33078,
+      "end": 33460,
+      "sha256": "564de052e6481b6bc47fde16bb09403ddf6bee6031e0a85f0dfce02bebc9b7b4"
     },
     {
       "name": "renderProfilesPane",
-      "start": 113455,
-      "end": 118922,
+      "start": 105577,
+      "end": 111044,
       "sha256": "c1dd0b97ddfb8da519fde63cbd89dac2fd51f78feb0704c8a8180e428c51dccf"
     },
     {
       "name": "renderMembersTable",
-      "start": 118924,
-      "end": 122938,
+      "start": 111046,
+      "end": 115060,
       "sha256": "b8371e6ff57f6c52ecf3d416ed426e70c858d253e5c6314a6b49ebd71eccbbd4"
     },
     {
       "name": "LANG_KEY",
-      "start": 127165,
-      "end": 127314,
+      "start": 119287,
+      "end": 119436,
       "sha256": "830f33592d194ffb1ab9fc47f4ee6775a933bac5e99a9421d6ed912bde66ef53"
     },
     {
       "name": "CONTRACT_KEY",
-      "start": 127315,
-      "end": 127437,
+      "start": 119437,
+      "end": 119559,
       "sha256": "a75cf5499629d5a34ed12a1909b2c13a47e102ca8e676febc768cbe71f207c7b"
     },
     {
       "name": "langLabel",
-      "start": 127438,
-      "end": 127505,
+      "start": 119560,
+      "end": 119627,
       "sha256": "ab3af5e94b478f097767468c982f3c8338240383ebfd2c6e3f6f631af1eb2efd"
     },
     {
       "name": "contractLabel",
-      "start": 127506,
-      "end": 127585,
+      "start": 119628,
+      "end": 119707,
       "sha256": "bd2a48c976bca5d0ac9313f11c87a8770c0438d0adccc46e379ce7d3c3254744"
     },
     {
       "name": "rolePreview",
-      "start": 127586,
-      "end": 127707,
+      "start": 119708,
+      "end": 119829,
       "sha256": "ad2ad6cb32630ff839e58c23e18e78beecfc269860228db5ad6912f4fd16182a"
     },
     {
       "name": "edInput",
-      "start": 127708,
-      "end": 127925,
+      "start": 119830,
+      "end": 120047,
       "sha256": "f2982170904ad1ded8d41847c0e4b2756658951c62ab7d96dbc6e34ce09058ea"
     },
     {
       "name": "edField",
-      "start": 127926,
-      "end": 128363,
+      "start": 120048,
+      "end": 120485,
       "sha256": "0f0de029c5999fa1b1dc6ef60d40d6abcb731c445d9611f0f9ab7d99530104f2"
     },
     {
       "name": "edError",
-      "start": 128428,
-      "end": 129729,
+      "start": 120550,
+      "end": 121851,
       "sha256": "f0b587cb1f4552b41aa631f080e72b09a32244874f162aaad9af05de1a50b7db"
     },
     {
       "name": "edPreview",
-      "start": 129730,
-      "end": 130657,
-      "sha256": "5b7da5373e75f629ba75246099baebda380ffbcf28dee0c9fa1fc9a1a063716f"
+      "start": 121852,
+      "end": 122934,
+      "sha256": "51075fcff8a20af67f7531062594a76c4646d732118d6b9be47fe63e39b3dc42"
     },
     {
       "name": "PROFILE_CSS",
-      "start": 130787,
-      "end": 153999,
-      "sha256": "358eb04db62a881f05bbc771a870c4ec7588e3dc3c60dc59b973ce903ffcd007"
+      "start": 123064,
+      "end": 148523,
+      "sha256": "60ed92b0caffdb3cafe1427dd50464e22dbd2029d4bec992d193fb645dbc8294"
     },
     {
       "name": "EDITOR_CSS",
-      "start": 133986,
-      "end": 153999,
-      "sha256": "d57c2fa07658e89721c57065079250b34aae5692d4f618893aed5cf13f1e6605"
+      "start": 126263,
+      "end": 148523,
+      "sha256": "a55ab727a3c917c14894cd5f9e31b9bcc10f3986f652508e880ea9ceb5760f60"
     },
     {
       "name": "openMemberModal",
-      "start": 142299,
-      "end": 153999,
-      "sha256": "67582c531a5f8b8a3ed16588d39b22c574be1b7f230aaed351a1b4780b7bccac"
+      "start": 134576,
+      "end": 148523,
+      "sha256": "026b44caaa9905ca80e439d753b8a03d80cd3967bc757278d1f9cd9f04495133"
     },
     {
       "name": "handlers.kt-add-member",
-      "start": 154001,
-      "end": 154060,
+      "start": 148525,
+      "end": 148584,
       "sha256": "13c296ae8f445c4f3d2fda831c261cfd19d3f0b6428b62bc89aa850fa591ce51"
     },
     {
       "name": "handlers.kt-employee-app",
-      "start": 154061,
-      "end": 154690,
-      "sha256": "2bec6586ecd08eca3a07afb59b1cd92bd0847e14dcbaf5d422e668572d235d00"
+      "start": 148585,
+      "end": 149982,
+      "sha256": "6831a0b3a2a3861dc4c043df9a2d97331f4c613f31d318cdc6f223dc5bc515b9"
     },
     {
       "name": "handlers.kt-edit-member",
-      "start": 154691,
-      "end": 154926,
+      "start": 149983,
+      "end": 150218,
       "sha256": "5fa5a9ec655996cc08382a2bf9ce5de88cedad4b5ab8478ce93f8bc6a4173172"
     },
     {
       "name": "handlers.kt-pwd-gen",
-      "start": 155088,
-      "end": 155427,
+      "start": 150380,
+      "end": 150719,
       "sha256": "192162810842f0d532136df2183d4613bb544999cb393aed975da253db167d7e"
     },
     {
       "name": "handlers.kt-pwd-copy",
-      "start": 155428,
-      "end": 155910,
+      "start": 150720,
+      "end": 151202,
       "sha256": "fd630463bd34620d2ec1904b8cae308439181c8c91fe9be85626de85b7b714a3"
     },
     {
       "name": "handlers.kt-lang-toggle",
-      "start": 155911,
-      "end": 156312,
+      "start": 151203,
+      "end": 151604,
       "sha256": "a95c0512ab9c1de96e298ebd1d8ba2a31eaef338e2a44234f1807facbb9b48c0"
     },
     {
       "name": "handlers.kt-submit-member",
-      "start": 158222,
-      "end": 165237,
-      "sha256": "396afc999a7c7ccbcab07b8d67653a2695f5eca17a7e1bd3f26f490b174bf1d3"
+      "start": 153561,
+      "end": 160825,
+      "sha256": "d9e4269f4eb80a843adbdbe7272aa7022a76f5328bd2f474f005a99bd7d21e6b"
     },
     {
       "name": "handlers.kt-view-profile",
-      "start": 165298,
-      "end": 171299,
+      "start": 160886,
+      "end": 166887,
       "sha256": "f88f49ae4a79861a8c39263a0e72a5f62cdca0404bdfae3d6561c75978e12deb"
     },
     {
       "name": "profileSection",
-      "start": 171301,
-      "end": 171781,
+      "start": 166889,
+      "end": 167369,
       "sha256": "30435a7fe174b5251635e4ffa483ca66bb785e36a5c3648e26f3a814ba68cc6b"
     },
     {
       "name": "handlers.kt-delete-member",
-      "start": 171783,
-      "end": 173948,
+      "start": 167371,
+      "end": 169536,
       "sha256": "5fd04af3e7361ac7a4de1c58ca7a57e7e463f1785b33f7f2eab1aa3df106787a"
     },
     {
       "name": "handlers.kt-confirm-delete",
-      "start": 173950,
-      "end": 174957,
+      "start": 169538,
+      "end": 170545,
       "sha256": "2d7d446975495e09ed5a53725476e42fc9934ab665d4dcadde9bfedc1cd182fd"
     }
   ]

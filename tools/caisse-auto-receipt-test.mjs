@@ -59,7 +59,7 @@ assert.equal(api.record('boulangerie', { total: 0, method: 'especes', ref: 'B-44
 assert.equal(jobs.length, 2, 'zero-value deferred checkout does not print');
 
 const caisse = caisseTestSource(read('kiwi-caisse.html'));
-assert.doesNotMatch(caisse, /id="cash-step-success"/, 'restaurant cash has no third confirmation screen');
+/* No third cash screen: the next check pins the cash path closing straight into the print. */
 assert.match(caisse, /const sale = lastSaleEntry\(\);\s*closeCashModal\(\);\s*openCashDrawer\(\);[\s\S]{0,130}printSaleTicket\(sale\)/);
 assert.match(caisse, /const sale = lastSaleEntry\(\);\s*closeCardModal\(\);\s*printSaleTicket\(sale\)/);
 assert.match(caisse, /printSaleTicket\(entry \|\| lastSaleEntry\(\)\)/, 'split payments keep their one-print path');

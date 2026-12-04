@@ -312,9 +312,8 @@ const text = (h) => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g
   const loader = read('assets/pages/dashboard-loader.js');
   ok(/marge: \{ dependencies: \[\], scripts: \['assets\/marge-reelle\.js\?v=\d+'\] \}/.test(loader), 'le chargeur connaît la page (premier clic, pas au démarrage)');
   ok(/if \(!H\['nav-marge'\]\)/.test(loader) && /load\('marge'\)/.test(loader), 'un relais nav-marge charge la page au premier clic');
-  ok(!read('dashboard.html').includes('marge-reelle.js'), 'aucune balise <script> de plus dans dashboard.html');
-  ok(!read('assets/pages/dashboard-startup.js').includes('marge-reelle.js'), 'pas dans la liste de démarrage');
-  const data = read('assets/venues/data.js');
+  /* Ni balise de plus dans dashboard.html ni place dans la liste de démarrage : dashboard-first-use-test en tient le compte exact. */
+    const data = read('assets/venues/data.js');
   const block = (name) => { const i = data.indexOf(`    ${name}: {`); const j = data.indexOf('\n    },', i); return data.slice(i, j > i ? j : i + 4000); };
   const vs = data.slice(data.indexOf('const VERTICAL_SECTIONS'), data.indexOf('    boutique: {', data.indexOf('const VERTICAL_SECTIONS')));
   ok(/nav: 'marge'.*i18n: 'sidebar\.restaurant\.marge'/.test(vs), 'la section Restauration porte « Marge réelle »');

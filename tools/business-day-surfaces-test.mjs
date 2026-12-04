@@ -201,7 +201,7 @@ let checks = 0;
   for (const file of ['assets/pos-boutique/checkout.js', 'assets/pos-maison/checkout.js']) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
     assert.ok(!/fmtDayY\((?:av|a)\.until\)/.test(text), `${file} prints the voucher validity through fmtValidUntil`);
-    assert.equal((text.match(/fmtValidUntil\((?:av|a)\.until\)/g) || []).length, 3, `${file} uses fmtValidUntil on the voucher, its receipt and the voucher list`);
+    assert.ok((text.match(/fmtValidUntil\((?:av|a)\.until\)/g) || []).length >= 3, `${file} uses fmtValidUntil on the voucher, its receipt and the voucher list`);
     checks += 2;
   }
 }

@@ -114,7 +114,9 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
   check(!/—/.test(rt.slice(rt.indexOf('function entryCopy'), rt.indexOf('function entryAccount'))), 'opening screen copy has no em dash');
   const story = read('app/ios/App/App/Base.lproj/LaunchScreen.storyboard'), shellCss = read('app/src/native-shell.css'), swift = read('app/ios/App/App/KiwiNativeShell.swift');
   check(/firstItem="kiwi-launch-mark" firstAttribute="top" secondItem="launch-safe" secondAttribute="top" constant="20"/.test(story) && !/mark-middle/.test(story), 'launch screen: the mark sits 20 pt under the safe area, never centred');
-  check(/\.boot-inner \{[^}]*padding-top: calc\(var\(--kiwi-safe-top[^)]*\)\) \+ 20px\)/.test(shellCss), 'web boot stage: same place as the launch screen');
+  /* --sat is the host's safe top (61b758db0): max(env(), --kiwi-host-safe-top). */
+  check((/\.boot-inner \{[^}]*padding-top: calc\(var\(--kiwi-safe-top[^)]*\)\) \+ 20px\)/.test(shellCss)
+    || (/\.boot-inner \{[^}]*padding-top: calc\(var\(--sat\) \+ 20px\)/.test(shellCss) && /--sat: max\(env\(safe-area-inset-top, 0px\), var\(--kiwi-host-safe-top, 0px\)\)/.test(shellCss))), 'web boot stage: same place as the launch screen');
   check(/VStack \{ KiwiMark\(size: 88\); Spacer\(minLength: 0\) \}\s*\.frame\(maxWidth: \.infinity\)\.padding\(\.top, 20\)/.test(swift), 'native host launch state: same place as the launch screen');
   check(/KiwiMark\(size: 88\)\.frame\(maxWidth: \.infinity\)\n\s*progress\.modifier\(KiwiArrive/.test(swift) && (swift.match(/\.modifier\(KiwiArrive\(/g) || []).length === 4 && !/setup\.transition\(/.test(swift), 'native setup: text and controls fade in, the mark is never faded');
 }

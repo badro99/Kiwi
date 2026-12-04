@@ -634,16 +634,17 @@
       value: pick({ fr: 'Langue, thème, sécurité', en: 'Language, theme, security', ar: 'اللغة والمظهر والأمان' }), action: 'settings' });
   }
   function hoursRow(b) {
-    const KH = window.KiwiHours;
-    if (!KH) return '';
+    const HU = window.KiwiHoursUI;
+    if (!HU || !HU.row) return '';
     const vid = bizVenueId(b);
     const label = pick({ fr: 'Horaires d’ouverture', en: 'Opening hours', ar: 'ساعات العمل' });
     if (!vid) return actionBtn({ icon: matIco('schedule'), label, value: noVenueText(), tone: 'off' });
-    const s = KH.summary(Date.now(), vid);
+    const s = HU.row(vid);
+    if (!s) return '';
     const tone = { open: 'ok', closed: 'off', soon: 'warn', unset: 'bad' }[s.tone] || 'off';
     return actionBtn({
       icon: matIco('schedule'), label, value: s.text, tone,
-      sub: KH.isConfigured(vid) ? KH.weekText(vid) : '',
+      sub: s.week,
       action: 'account-hours', arg: vid,
     });
   }

@@ -151,7 +151,9 @@ try {
     console.log('ERROR:', body(await call('ui_assert', { selector: '[data-hx-stay-error]', condition: 'text_contains', expected: 'IMPOSSIBLE_SENTINEL', description: 'Inspect actual booking error after submit' })));
   }
   ok(!settled.isError, 'ordinary guest booking completes in the rendered UI');
-  const current = await call('ui_snapshot');
+  /* The arrivals list sits below the fold on Réception, and the snapshot lists what a person can see: scroll to it. */
+  let current = await call('ui_snapshot');
+  for (let i = 0; i < 6 && !body(current).includes('QA Normal Guest'); i++) current = await call('ui_scroll', { direction: 'down', pixels: 500 });
   ok(body(current).includes('QA Normal Guest'), 'saved guest appears on the reception screen');
   const reloaded = await call('ui_reload');
   if (reloaded.isError) console.log('RELOAD ERROR:', body(reloaded));

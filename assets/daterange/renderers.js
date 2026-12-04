@@ -10,7 +10,7 @@
     'assets/daterange/revenue.js?v=8',
     'assets/daterange/activity.js?v=9',
     'assets/daterange/date-picker.js?v=7',
-    'assets/daterange/cards.js?v=12',
+    'assets/daterange/cards.js?v=13',
     'assets/daterange/ledger.js?v=12',
     'assets/daterange/presentation.js?v=7',
   ];

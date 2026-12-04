@@ -22,7 +22,7 @@
  * Synthetic data only: the database is a temp file, the merchants are
  * `TEST KIWI …` accounts created here, the staff codes are random per run and
  * never printed (browser-trace secret handles). */
-import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
+import { openServiceFloat, openFloat, view as bqView, moreAct } from './surface-matrix-credit-lib.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -257,12 +257,23 @@ async function unlockTill(t, page, m) {
   /* The restaurant till (Design 2027 only) counts its opening float on the kit's
    * sheet; the boutique keeps its own opening below. */
   if (m.type === 'restaurant') { await openServiceFloat(page, 300); await sleep(800); return; }
-  /* Either the drawer asks for its opening float, or the keypad goes away. */
+  /* Either the drawer asks for its opening float, or the keypad goes away.
+     The boutique's opening screen (#bq-clockin) covers the sale screen, so the
+     sale title only counts once that screen is gone. */
   const next = await until(page, () => {
-    const float = [...document.querySelectorAll('button')].some((b) => b.offsetWidth && /^300 MAD$/.test(b.textContent.trim()));
     const shown = (sel) => [...document.querySelectorAll(sel)].some((b) => b.offsetWidth);
-    return { ok: float || shown('[data-mode="vrap"]') || shown('#bq-today'), float };
+    const bqOpen = shown('#bqci-btn');
+    const float = bqOpen || [...document.querySelectorAll('button')].some((b) => b.offsetWidth && /^300 MAD$/.test(b.textContent.trim()));
+    const sale = !document.getElementById('bq-clockin') && shown('#pos-boutique .bq-sell > .bq-head h1');
+    return { ok: float || shown('[data-mode="vrap"]') || sale, float, bqOpen };
   }, null, 30000);
+  if (next.bqOpen) {
+    /* the 2027 boutique counts its float on the kit's count sheet (no chips) */
+    t.step(`${m.label}: opening float`);
+    await openFloat(page, 300);
+    await sleep(800);
+    return;
+  }
   if (next.float) {
     t.step(`${m.label}: opening float`);
     /* The tap on « 300 MAD » can land on a button the till is about to redraw:
@@ -278,6 +289,15 @@ async function unlockTill(t, page, m) {
     await sleep(800);
   }
 }
+/* The boutique sale screen is up when its « Vente » title shows. The day's
+ * count is still written in #bq-today, which the 2027 skin hides (owner,
+ * 2026-10-28), so read it there but never wait for it to be visible. */
+const BQ_SALE_SCREEN = '#pos-boutique .bq-sell > .bq-head h1';
+/* The 2027 ticket foot draws the kit's buttons and keeps the shipped
+ * « Encaisser » and client buttons out of sight; the kit button presses the
+ * shipped one (assets/pos-boutique/kit-2027.js). Tap what a cashier sees. */
+const BQ_PAY = '#pos-boutique k-button[data-bq-tk-act="pay"]:not([disabled])';
+const BQ_CLIENT = '#pos-boutique k-button[data-bq-tk-act="client"]';
 async function clickText(page, scope, re) {
   for (let i = 0; i < 6; i++) {
     if (await markText(page, scope, re)) {
@@ -464,7 +484,13 @@ async function railGo(page, id) {
 }
 /* A « Plus » row (caisse-app.js TILL_KIT_MORE): m:refund, m:cancel_sale, m:sales. */
 async function more(page, id) {
-  await railGo(page, 'more');
+  /* Plus toggles: tap it only while its row is not drawn, and tap again if the
+     first tap landed while the till was still settling from the last sale. */
+  const rowShown = () => page.evaluate((q) => { const s = document.querySelector('k-sidebar'); const r = s && s.shadowRoot && s.shadowRoot.querySelector(q); return !!r && r.getClientRects().length > 0; }, `[data-id="m:${id}"]`);
+  for (let i = 0; i < 3 && !(await rowShown()); i++) {
+    await railGo(page, 'more');
+    for (let k = 0; k < 8 && !(await rowShown()); k++) await sleep(250);
+  }
   await kitClick(page, `k-sidebar >>> [data-id="m:${id}"]`, 10000);
   await sleep(400);
 }
@@ -903,7 +929,7 @@ async function bqSale(t, page, names, tender) {
     await clickSel(page, '#bq-sheet-add');
     await sleep(500);
   }
-  await clickSel(page, '#bq-validate');
+  await clickSel(page, BQ_PAY);
   await sleep(900);
   if (parts.length > 1) { await clickSel(page, '[data-bq-share="0.5"]'); await sleep(400); }
   for (const p of parts) {
@@ -922,7 +948,7 @@ async function bqSale(t, page, names, tender) {
 }
 /* The till's own end of day: « Clôture de caisse », read, then back to work. */
 async function bqCloture(page) {
-  await clickSel(page, '#bq-close-day');
+  await moreAct(page, '#bq-close-day');   // the 2027 rail's « Plus » row presses it
   await sleep(1800);
   const text = await page.evaluate(() => [...document.querySelectorAll('.modal-veil.is-open, [role=dialog]')]
     .filter((e) => e.offsetWidth).map((e) => e.innerText).join('\n'));
@@ -941,7 +967,7 @@ await scenario('boutique · cash, card, split and an offline sale', async (t) =>
   t.step('boutique catalogue');
   /* Seed once the sale screen is up: the till pulls its catalogue on open,
    * and an article added before that pull is replaced by it. */
-  await bq.waitForSelector('#bq-today', { visible: true, timeout: 30000 });
+  await bq.waitForSelector(BQ_SALE_SCREEN, { visible: true, timeout: 30000 });
   await bq.waitForFunction(() => !!window.KiwiBoutiqueCatalog, { timeout: 30000 });
   await sleep(3000);
   await bq.evaluate((items) => {
@@ -1007,7 +1033,7 @@ await scenario('boutique · cash, card, split and an offline sale', async (t) =>
  * must say so, and the credit-paid part must not count as new takings. */
 async function bqAttachClient(t, page, client, create) {
   t.step(`boutique: client ${client.name}${create ? ' (new card)' : ''}`);
-  await clickSel(page, '#bq-tk-client');
+  await clickSel(page, BQ_CLIENT);
   await page.waitForFunction(() => {
     const v = document.querySelector('#bq-client-veil');
     return v && v.classList.contains('is-open') && v.getAnimations().every((a) => a.playState === 'finished');
@@ -1059,7 +1085,7 @@ await scenario('boutique · a return for store credit, then the credit spent', a
   t.step('boutique: sale A, TEST Foulard, cash, to a named client');
   await bqCart(bq, ['TEST Foulard']);
   await bqAttachClient(t, bq, client, true);
-  await clickSel(bq, '#bq-validate');
+  await clickSel(bq, BQ_PAY);
   await clickSel(bq, '[data-bq-m="especes"]');
   await clickSel(bq, '#bq-cash-ok');
   await bqFinishReceipt(bq);
@@ -1068,7 +1094,7 @@ await scenario('boutique · a return for store credit, then the credit spent', a
   await sleep(5000); // the sale reaches the server before a credit can be issued against it
 
   t.step('boutique: return TEST Foulard for a store credit');
-  await clickSel(bq, '[data-bq-view="echanges"]');
+  await bqView(bq, 'echanges');   // the 2027 rail (k-rail shadow DOM), else the side menu
   await sleep(900);
   const rq = await bq.waitForSelector('#bq-ret-q', { visible: true });
   await rq.type(client.phone);
@@ -1089,11 +1115,11 @@ await scenario('boutique · a return for store credit, then the credit spent', a
   t.step('boutique: sale B, TEST Chemise lin, the credit then cash');
   /* The credit voucher stays on screen until the cashier closes it. */
   await clickSel(bq, '#bq-avoir-veil [data-bq-close]');
-  await clickSel(bq, '[data-bq-view="vente"]');
+  await bqView(bq, 'vente');
   await sleep(800);
   await bqCart(bq, ['TEST Chemise lin']);
   await bqAttachClient(t, bq, client, false);
-  await clickSel(bq, '#bq-validate');
+  await clickSel(bq, BQ_PAY);
   await clickSel(bq, '[data-bq-m="avoir"]');
   await sleep(700);
   if (issued.code) await clickSel(bq, `[data-bq-av-use="${issued.code}"]`);
@@ -1157,11 +1183,11 @@ await scenario('boutique · a shift left open overnight files today under today'
   /* The shift is still open, so the till skips its opening float: only the
      staff code stands between the reload and the sale screen. */
   t.step('boutique: staff code after the reload');
-  const gate = await until(bq, () => ({ ok: !!document.querySelector('#bq-today')?.offsetWidth || !!document.querySelector('[data-cpp="1"]')?.offsetWidth
+  const gate = await until(bq, () => ({ ok: !!document.querySelector('#pos-boutique .bq-sell > .bq-head h1')?.offsetWidth || !!document.querySelector('[data-cpp="1"]')?.offsetWidth
     || !!document.querySelector('#cp-pin-screen k-pin-pad')?.shadowRoot?.querySelector('[data-key="1"]')?.getBoundingClientRect().width }), null, 45000);
   const pad = await codePadShowing(bq);
   if (pad) { await sleep(1500); await typeCode(bq, pad, BOUT._pin); }
-  await bq.waitForSelector('#bq-today', { visible: true, timeout: 30000 });
+  await bq.waitForSelector(BQ_SALE_SCREEN, { visible: true, timeout: 30000 });
   await until(bq, () => ({ ok: document.querySelectorAll('[data-bq-item]').length >= 3 }), null, 30000);
   await sleep(1500);
 
@@ -1189,7 +1215,7 @@ await scenario('boutique · a shift left open overnight files today under today'
 await scenario('boutique · the close reaches the cash register ledger', async (t) => {
   if (!bq) throw new Error('no boutique till from the previous scenarios');
   t.step('boutique: open the close, count 100 MAD, close the till');
-  await clickSel(bq, '#bq-close-day');
+  await moreAct(bq, '#bq-close-day');
   await bq.waitForSelector('#bqclo-count', { visible: true, timeout: 15000 });
   await bq.type('#bqclo-count', '100');
   await clickSel(bq, '#bqclo-close');

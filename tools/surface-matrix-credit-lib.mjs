@@ -214,7 +214,13 @@ export async function cash(page) {
 }
 export async function pickReturn(page, ref) {
   await view(page, 'echanges');
+  /* Right after a sale this runs in a fraction of a second, and on a phone the
+     past sale's line sits where « Confirmer » was: KiwiTapOnce (kit/calm-repaint.js)
+     rightly takes that tap as the second half of a double tap. A person reads
+     the list first; wait out the guard's window as they would. */
+  await new Promise((r) => setTimeout(r, 450));
   await click(page, `[data-bq-pick="${ref}:0"]`);
+  await page.waitForSelector(`[data-bq-pick="${ref}:0"].on`, { timeout: 5000 });
   await click(page, '[data-bq-motif="Taille"]');
 }
 export async function voucher(page) {

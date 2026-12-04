@@ -425,6 +425,10 @@
     max-width: none !important;
   }
   .kiwi-toast { min-width: 0 !important; }
+  /* An open sheet keeps its close button (top end corner) clear: the band
+     painted over it, so the × could neither be seen nor tapped (hotel folio,
+     « Petit-déjeuner → folio Ch. 101 », 4 Dec). */
+  body:has(> .kiwi-backdrop.in) .kiwi-toasts { inset-inline-end: 76px !important; }
 
   /* ─────────────── ASSISTANT (Kiwi AI) on a phone ─────────────── */
   .fa-thread { padding: 22px 16px 20px !important; }

@@ -6,7 +6,7 @@
   if (document.currentScript?.dataset.startup === 'menu') {
     if (document.readyState !== 'loading') throw new Error('Dashboard startup requires the HTML parser');
     const menuScripts = [
-      'assets/menu-catalog/state.js?v=25',
+      'assets/menu-catalog/state.js?v=26',
       'assets/menu-catalog/modifiers.js?v=6',
       'assets/menu-catalog/item-list.js?v=5',
       'assets/menu-catalog/formulas.js?v=3',
@@ -20,7 +20,7 @@
   }
   const scripts = [
     'assets/pages-pro-office.js?v=45',
-    'assets/pages-pro.js?v=2276',
+    'assets/pages-pro.js?v=2277',
     'assets/pages-pro-boutique.js?v=80',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',
@@ -38,9 +38,9 @@
     'assets/food-trade-settings.js?v=2',
     'assets/menu-promos.js?v=31',
     'assets/menu-promos-dashboard.js?v=12',
-    'assets/menu-promos-studio.js?v=3',
+    'assets/menu-promos-studio.js?v=4',
     'assets/restaurant-menu/strings.js?v=40',
-    'assets/restaurant-menu/recipes.js?v=25',
+    'assets/restaurant-menu/recipes.js?v=26',
     'assets/restaurant-menu/styles.js?v=23',
     'assets/restaurant-menu/fiche.js?v=5',
     'assets/restaurant-menu-workspace.js?v=151',
@@ -79,7 +79,7 @@
     'assets/staff-roles.js?v=6',
     'assets/help-centre.js?v=8',
     'assets/account-plan.js?v=7',
-    'assets/account.js?v=43',
+    'assets/account.js?v=44',
     'assets/account-actions.js?v=6',
     'assets/data-export.js?v=1',
     'assets/booking-share.js?v=4',
@@ -92,6 +92,7 @@
     'assets/hotel/model.js?v=13',
     'assets/hotel.js?v=108',
     'assets/agent-doc-followup.js?v=2',
+    'assets/packaging-setup.js?v=1',
   ];
   if (document.readyState !== 'loading') throw new Error('Dashboard startup requires the HTML parser');
   const normalPriority = new Set(['assets/kiwi-select.js', 'assets/catalog-workspace.js', 'assets/staff-roles.js', 'assets/design-vexel-layout.js']);

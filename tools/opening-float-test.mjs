@@ -5,8 +5,6 @@
  *   node tools/opening-float-test.mjs
  *
  * What it holds:
- *   · flag off: the shipped float chips, Open the till disabled until one is
- *     chosen, no kit count sheet;
  *   · flag on: the shipped chips are not drawn and Open the till opens
  *     <k-cash-count mode="open">: the key figure is the counted float,
  *     labelled count.opening_float, 0.00 before any entry; no Expected, no
@@ -83,21 +81,7 @@ async function openTill(flag) {
 
 console.log('opening-float-test');
 try {
-  /* Flag off: the shipped float chips. */
-  {
-    const { page, errors } = await openTill(false);
-    const off = await page.evaluate(() => {
-      const box = document.querySelector('.clockin-float');
-      return { chips: !!box && getComputedStyle(box).display !== 'none', disabled: document.getElementById('clockin-btn').disabled };
-    });
-    check(off.chips && off.disabled, 'flag off: the shipped float chips, Open the till disabled until one is chosen');
-    await page.evaluate(() => document.getElementById('clockin-btn').click());
-    await sleep(200);
-    check(await page.evaluate(() => !document.querySelector('k-cash-count')), 'flag off: no kit count sheet');
-    check(errors.length === 0, 'flag off: no page error' + (errors.length ? ' · ' + errors.join(' | ') : ''));
-    await page.close();
-  }
-
+  /* The classic till is gone since 2 Dec 2026 (2cf275b55): the kit is the only till, so there is no flag-off case. */
   const { page, errors } = await openTill(true);
   const t = (k, a) => page.evaluate((key, args) => KiwiKit.t(key, args).replace(/[⁦-⁩]/g, ''), k, a || {});
   const tap = (sel) => page.evaluate((s) => {

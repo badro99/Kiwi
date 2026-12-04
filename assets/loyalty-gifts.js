@@ -70,19 +70,19 @@
   if (!attach()) document.addEventListener('DOMContentLoaded', attach);
   var MAX_STEPS = 8;
   var STR = {
-    fr: { before: 'À la', after: 'e visite', add: 'Ajouter un cadeau', pick: 'Choisir dans le menu', search: 'Chercher dans le menu',
+    fr: { atField: 'À la {n}e visite', add: 'Ajouter un cadeau', pick: 'Choisir dans le menu', search: 'Chercher dans le menu',
       all: 'Tout', anyOf: 'Au choix dans {c}', anyRow: 'N’importe quel article · {c}', items: '{n} articles', free: '{n} offert',
       discount: 'Autre cadeau : une remise', ok: 'Valider', off: '{v} MAD de remise', del: 'Retirer ce cadeau',
       preview: 'Aperçu de la carte client', reads: 'Votre client lit :', again: 'puis la carte recommence.', at: '{n}e visite',
       wait: 'Un cadeau pas encore pris reste en attente sur la fiche du client. Il ne se perd pas et n’empêche pas d’avancer vers le suivant.',
       empty: 'Aucun article dans le menu. Écrivez le cadeau :', typed: 'Ex. Un café offert', sub: { item: 'Un article', category: 'Toute la catégorie', discount: 'Remise sur l’addition' } },
-    en: { before: 'At visit', after: '', add: 'Add a gift', pick: 'Pick from the menu', search: 'Search the menu',
+    en: { atField: 'At visit {n}', add: 'Add a gift', pick: 'Pick from the menu', search: 'Search the menu',
       all: 'All', anyOf: 'Any item from {c}', anyRow: 'Any item · {c}', items: '{n} items', free: 'Free {n}',
       discount: 'Other gift: a discount', ok: 'Apply', off: '{v} MAD off', del: 'Remove this gift',
       preview: 'Customer card preview', reads: 'Your customer reads:', again: 'then the card starts again.', at: 'Visit {n}',
       wait: 'A gift not taken yet waits on the customer’s profile. It is never lost and never blocks the next one.',
       empty: 'No items on the menu. Type the gift:', typed: 'E.g. A free coffee', sub: { item: 'One item', category: 'Whole category', discount: 'Off the bill' } },
-    ar: { before: 'في الزيارة', after: '', add: 'أضف هدية', pick: 'اختر من القائمة', search: 'ابحث في القائمة',
+    ar: { atField: 'في الزيارة {n}', add: 'أضف هدية', pick: 'اختر من القائمة', search: 'ابحث في القائمة',
       all: 'الكل', anyOf: 'أي صنف من {c}', anyRow: 'أي صنف · {c}', items: '{n} أصناف', free: '{n} هدية',
       discount: 'هدية أخرى: تخفيض', ok: 'تأكيد', off: 'خصم {v} درهم', del: 'احذف هذه الهدية',
       preview: 'معاينة بطاقة الزبون', reads: 'يقرأ زبونك:', again: 'ثم تبدأ البطاقة من جديد.', at: 'الزيارة {n}',
@@ -184,6 +184,7 @@
 
   function mount(el, visit, lang, given) {
     var T = STR[lang] || STR.fr;
+    var atCut = T.atField.split('{n}'), atPre = atCut[0].trim(), atPost = (atCut[1] || '').trim();
     injectCss();
     visit = visit || {};
     var steps = (Array.isArray(visit.steps) && visit.steps.length ? visit.steps : [{ at: Number(visit.target) || 10, kind: 'item', label: String(visit.reward || ''), names: [], ids: [] }])
@@ -223,7 +224,7 @@
       }
       var named = s.label || '';
       return '<div class="lg-row" data-gift-row="' + i + '">' +
-        '<label class="lg-at">' + esc(T.before) + ' <input class="lg-num" type="number" min="1" max="999" inputmode="numeric" data-gift-at aria-label="' + esc(T.before + ' ' + T.after) + '" value="' + esc(s.at) + '"> ' + esc(T.after) + '</label>' +
+        '<label class="lg-at">' + esc(atPre) + ' <input class="lg-num" type="number" min="1" max="999" inputmode="numeric" data-gift-at aria-label="' + esc((atPre + ' ' + atPost).trim()) + '" value="' + esc(s.at) + '"> ' + esc(atPost) + '</label>' +
         '<button type="button" class="lg-pick" data-gift-pick aria-expanded="' + (open === i) + '"><span class="lg-ic">' + icon(KIND_ICON[s.kind] || 'redeem') + '</span><span class="lg-t">' +
           (named ? '<b>' + esc(named) + '</b>' : '<b class="lg-ph">' + esc(T.pick) + '</b>') + '<small>' + esc(named ? subOf(s) : '') + '</small></span>' + icon('expand') + '</button>' +
         '<button type="button" class="lg-del" data-gift-del aria-label="' + esc(T.del) + '"' + (steps.length < 2 ? ' hidden' : '') + '>' + icon('del') + '</button>' + menu + '</div>';

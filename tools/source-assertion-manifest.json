@@ -64,7 +64,11 @@
     "type-policy-test.js": "typography ban over shipped files",
     "vertical-feature-parity-test.mjs": "each vertical declares the same features",
     "employee-shell-structure-test.js": "Employee shell identity, icons and offline metadata, separated from runtime language assertions",
-    "ai-single-model-test.mjs": "All Workers AI model literals belong to the shared constant module."
+    "ai-single-model-test.mjs": "All Workers AI model literals belong to the shared constant module.",
+    "growth-crm-retired-test.mjs": "a retired module stays gone: no file, no loader, no service-worker entry, no Campagne button",
+    "spa-gift-demo-retired-test.mjs": "a retired demo gift-card modal stays gone from the spa client page",
+    "legacy-micro-interactions-retired-test.mjs": "a retired script (polish.js) stays unloaded by the dashboard shell",
+    "cafe-atlas-poster-retired-test.mjs": "a retired demo page stays a redirect to OrderPro.html?s=demo"
   },
   "style": {
     "search-pill-test.mjs": "layout, contrast or copy in CSS/markup",
@@ -101,7 +105,12 @@
     "vexel-startup-test.mjs": "layout, contrast or copy in CSS/markup",
     "wave-l-style-test.mjs": "CSS-only booking pseudo-element hit area and pressing logical margin; rule declarations checked without Chromium",
     "presentation-style-test.mjs": "booking, menu plot, promotions, employee corrections and economat phone layout: logical CSS properties, design tokens, Material icon, stylesheet links (behaviour half: presentation-language-test.mjs)",
-    "sweep2-kds-material-test.mjs": "brand rule: every KDS icon path is a vendored Material Symbols path"
+    "sweep2-kds-material-test.mjs": "brand rule: every KDS icon path is a vendored Material Symbols path",
+    "boutique-fullscreen-icon-test.mjs": "icon markup: vendored Material paths in currentColor",
+    "agent-rate-buttons-test.mjs": "copy and icons: FR/EN/AR labels, vendored Material paths, no emoji",
+    "team-toast-language-test.mjs": "copy: Team toasts go through the FR/EN/AR pack",
+    "landing-app-banner-test.mjs": "markup: the App Store banner meta on the public pages",
+    "orders-method-labels-test.mjs": "copy: every till payment method has an Orders label in FR/EN/AR"
   },
   "twin": {
     "discount-policy-test.mjs": "discount-policy-api-test.mjs"

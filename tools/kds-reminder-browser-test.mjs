@@ -121,7 +121,7 @@ async function route(r, kitFetched) {
   }
 }
 
-async function open(tr, ctx, { flag = false, lang = 'fr' } = {}) {
+async function open(tr, ctx, { flag = false, lang = 'fr', kitDown = false } = {}) {
   const page = tr.watch(await ctx.newPage());
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -129,7 +129,8 @@ async function open(tr, ctx, { flag = false, lang = 'fr' } = {}) {
   await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
   await page.setBypassServiceWorker(true);
   await page.setRequestInterception(true);
-  page.on('request', (r) => { route(r, kitFetched); });
+  /* kitDown: the kit's files cannot load, so the shipped board is the fail-soft path (owner, 1 Dec 2026: the kit is the board, always). */
+  page.on('request', (r) => { if (kitDown && /\/assets\/kit\//.test(r.url())) return r.abort(); route(r, kitFetched); });
   await page.evaluateOnNewDocument((m, flag, lang) => {
     localStorage.setItem('kiwiLiveMerchant', m);
     localStorage.setItem('kiwiPaired', '1');
@@ -171,9 +172,9 @@ const reminders = (page) => page.evaluate(() => window.__tones.filter((f) => f =
 const shiftAndTick = async (page, ms) => { await page.evaluate((ms) => { window.__shift = ms; }, ms); await sleep(5600); };
 
 try {
-  await S.run('shipped board', async (tr) => {
+  await S.run('shipped board (fail-soft: the kit cannot load)', async (tr) => {
     const ctx = await browser.createBrowserContext(); tr.defer(() => ctx.close());
-    const page = await open(tr, ctx);
+    const page = await open(tr, ctx, { kitDown: true });
     await page.waitForSelector('.tk', { timeout: 20000 });
     await page.waitForSelector('#remind', { timeout: 5000 });
     await sleep(600);

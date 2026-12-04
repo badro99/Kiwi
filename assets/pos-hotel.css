@@ -714,3 +714,9 @@ html[dir="rtl"] .ht-in:is([inputmode="tel"], [type="email"]) { direction: ltr; t
   .ht-scan-laser { animation: none !important; top: 50%; }
   .ht-net-dot { animation: none !important; }
 }
+
+/* Mode sombre : #17B98A (--forest) et #E0685A (--danger-mute) sont trop clairs
+   sous du blanc (2,5:1 et 3,3:1, axe). Les boutons pleins y prennent l'encre
+   sombre, et l'échéance passe au corail clair du thème (5:1 sur charbon). */
+html[data-caisse-theme="dark"] .ht-cta:not(.line) { color: var(--paper); }
+html[data-caisse-theme="dark"] .ht-pill.due { color: var(--danger-mute); }

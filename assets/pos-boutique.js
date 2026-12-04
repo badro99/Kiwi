@@ -2795,7 +2795,7 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
       if (!pair) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Rapport indisponible')); return; }
       zPrintPair(bqPrintReport, pair, 'AVANT CLÔTURE');
     };
-    const cloBtn = v.querySelector('#bqclo-close'); cloBtn.onclick = () => { if (cloBtn.dataset.wait) return; cloBtn.dataset.wait = '1'; import('./close-hours.js?v=2').then((m) => m.closeInHours({ go: bqCloseRegister, stay: () => v.classList.remove('is-open') }), () => bqCloseRegister()).finally(() => { delete cloBtn.dataset.wait; }); };   /* pendant les horaires du tableau de bord : « Fermer quand même ? » (close-hours.js), jamais un verrou */
+    const cloBtn = v.querySelector('#bqclo-close'); cloBtn.onclick = () => { if (cloBtn.dataset.wait) return; cloBtn.dataset.wait = '1'; import('./close-hours.js?v=3').then((m) => m.closeInHours({ go: bqCloseRegister, stay: () => v.classList.remove('is-open') }), () => bqCloseRegister()).finally(() => { delete cloBtn.dataset.wait; }); };   /* pendant les horaires du tableau de bord : « Fermer quand même ? » (close-hours.js), jamais un verrou */
   }
 
   /* L'ORDRE COMPTE (cf. closeRegister() restaurant) : le rapport s'écrit AVANT

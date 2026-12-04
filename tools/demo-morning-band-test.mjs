@@ -44,8 +44,13 @@ async function bandAt(hh, mm) {
   page.on('request', (r) => (r.url().startsWith(base) || r.url().startsWith('data:') ? r.continue() : r.abort()));
   await page.evaluateOnNewDocument((hh, mm) => {
     const RealDate = Date;
-    const target = new RealDate(); target.setHours(hh, mm, 0, 0);
-    const shift = target.getTime() - RealDate.now();
+    /* hh:mm on the merchant's clock (Africa/Casablanca, the demo's books), not the machine's:
+       on a Mac in Paris, 05:30 local is 04:30 in Casablanca, still yesterday's business day. */
+    const now = RealDate.now();
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new RealDate(now)).filter((x) => x.type !== 'literal').map((x) => [x.type, +x.value]));
+    const offset = RealDate.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(now / 1000) * 1000;
+    const shift = RealDate.UTC(p.year, p.month - 1, p.day, hh, mm) - offset - now;
     class AtDate extends RealDate {
       constructor(...a) { if (a.length) super(...a); else super(RealDate.now() + shift); }
       static now() { return RealDate.now() + shift; }

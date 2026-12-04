@@ -190,7 +190,7 @@
     if (historyOpen) { const history = card.querySelector('details'); if (history) history.open = true; } // keep the reader's expanded history across re-renders
     /* Dans l'app iOS seulement : l'interrupteur des notifications du planning et le pont de la coque, chargés au premier rendu. */
     if (!pushLoaded && window.__kiwiHostCaps && window.__kiwiHostCaps.push) { pushLoaded = true; ['assets/native-push.js?v=1', 'assets/employee-push.js?v=3'].forEach((src) => { const s = document.createElement('script'); s.src = src; s.async = false; document.head.appendChild(s); }); }
-    document.dispatchEvent(new CustomEvent('kiwi:kep-rendered')); // assets/employee-push.js fills [data-kep-push] in the iOS app
+    try { document.dispatchEvent(new CustomEvent('kiwi:kep-rendered')); } catch (_) {} // assets/employee-push.js fills [data-kep-push] in the iOS app
   }
   /* Une feuille ouverte prend le focus et le rend au bouton qui l'a ouverte ;
      Échap la ferme. Sans cela, au clavier ou avec un lecteur d'écran, on

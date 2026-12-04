@@ -8,8 +8,8 @@
     "sha": "20868d0bd4608e83"
   },
   "assets/account.js": {
-    "v": "43",
-    "sha": "57ac4525c5654027"
+    "v": "44",
+    "sha": "25278a340be78b78"
   },
   "assets/accounting.js": {
     "v": "6",
@@ -40,8 +40,8 @@
     "sha": "fddb9eb286e8dc9a"
   },
   "assets/admin-legacy.js": {
-    "v": "25",
-    "sha": "0d3fa18a9f8b3b48"
+    "v": "26",
+    "sha": "3b3d627ba5d46516"
   },
   "assets/admin-origin-devices.js": {
     "v": "1",
@@ -112,8 +112,8 @@
     "sha": "30c8de89f6b2d25b"
   },
   "assets/agent.js": {
-    "v": "74",
-    "sha": "4a2fd5a15c669485"
+    "v": "75",
+    "sha": "a054ccb2948568f7"
   },
   "assets/agent/ui.js": {
     "v": "25",
@@ -240,8 +240,8 @@
     "sha": "004b4a6e19930e6d"
   },
   "assets/caisse-app.js": {
-    "v": "67",
-    "sha": "c79664255e288b19"
+    "v": "68",
+    "sha": "b48afd4acb42c95a"
   },
   "assets/caisse-cash-recovery.js": {
     "v": "1",
@@ -316,12 +316,12 @@
     "sha": "2b16f407897e2e9e"
   },
   "assets/caisse-phone.css": {
-    "v": "26",
-    "sha": "4d25b4d7b008287a"
+    "v": "27",
+    "sha": "a421539ef8d355d3"
   },
   "assets/caisse-phone.js": {
-    "v": "14",
-    "sha": "d3d1f9deb9c89f86"
+    "v": "15",
+    "sha": "865e7bae2a43db44"
   },
   "assets/caisse-print-recovery.js": {
     "v": "12",
@@ -552,8 +552,8 @@
     "sha": "6ce16978e551dba5"
   },
   "assets/close-hours.js": {
-    "v": "2",
-    "sha": "a6ea25434bc8b8d6"
+    "v": "3",
+    "sha": "b6fd4d327285406d"
   },
   "assets/cloud-doc.js": {
     "v": "22",
@@ -620,16 +620,16 @@
     "sha": "66ffc0473aec4d93"
   },
   "assets/dateRange.js": {
-    "v": "173",
-    "sha": "80d31b52911080d4"
+    "v": "174",
+    "sha": "9d4e0694c5832ba0"
   },
   "assets/daterange/activity.js": {
     "v": "9",
     "sha": "fde2cf7a6f2f7552"
   },
   "assets/daterange/cards.js": {
-    "v": "12",
-    "sha": "71a675908e9225ad"
+    "v": "13",
+    "sha": "4eadb6ef93ec60c2"
   },
   "assets/daterange/date-picker.js": {
     "v": "7",
@@ -652,8 +652,8 @@
     "sha": "2f6f1c0df02cd4c9"
   },
   "assets/daterange/renderers.js": {
-    "v": "68",
-    "sha": "2f52dff1c779683b"
+    "v": "69",
+    "sha": "de05e7c18379c2f0"
   },
   "assets/daterange/revenue.js": {
     "v": "8",
@@ -756,8 +756,8 @@
     "sha": "c3d6c8275f9cb9d4"
   },
   "assets/employee-planning.js": {
-    "v": "36",
-    "sha": "f483289a4c0ad3b3"
+    "v": "37",
+    "sha": "f0f854bec68c7efe"
   },
   "assets/employee-push.js": {
     "v": "3",
@@ -1056,12 +1056,12 @@
     "sha": "25a893c9e92ffdd9"
   },
   "assets/hours-ui.js": {
-    "v": "5",
-    "sha": "848d55332c735898"
+    "v": "6",
+    "sha": "511e4e198d187b2b"
   },
   "assets/hours.js": {
-    "v": "8",
-    "sha": "079d2785b601cc2e"
+    "v": "9",
+    "sha": "2d71a55077da31b9"
   },
   "assets/i18n.js": {
     "v": "71",
@@ -1196,8 +1196,8 @@
     "sha": "c871f522a8ee8d39"
   },
   "assets/kit/core.js": {
-    "v": "2",
-    "sha": "6506da2cef2c5cf6"
+    "v": "3",
+    "sha": "0455594a16b121dd"
   },
   "assets/kit/dashboard.js": {
     "v": "8",
@@ -1228,8 +1228,8 @@
     "sha": "e1c79c1e188e4b51"
   },
   "assets/kit/kit.css": {
-    "v": "76",
-    "sha": "6e8f4bce2126d592"
+    "v": "77",
+    "sha": "915b57b2e941a323"
   },
   "assets/kit/layout.js": {
     "v": "1",
@@ -1256,8 +1256,8 @@
     "sha": "67431bdef7d2d39a"
   },
   "assets/kit/overlays.js": {
-    "v": "6",
-    "sha": "9a12807ed1f88bf8"
+    "v": "7",
+    "sha": "bc7a0f94a934dff4"
   },
   "assets/kit/pin-flow.js": {
     "v": "13",
@@ -1580,8 +1580,8 @@
     "sha": "fc8039fed1c46b46"
   },
   "assets/menu-catalog/state.js": {
-    "v": "25",
-    "sha": "c6e6156c10940fed"
+    "v": "26",
+    "sha": "cb83e6477b17979e"
   },
   "assets/menu-i18n.js": {
     "v": "10",
@@ -1600,12 +1600,12 @@
     "sha": "565f44a33d10063f"
   },
   "assets/menu-promos-studio.css": {
-    "v": "2",
-    "sha": "4e0871659bb56b1b"
+    "v": "3",
+    "sha": "c6cc33f1afd1b63e"
   },
   "assets/menu-promos-studio.js": {
-    "v": "3",
-    "sha": "c3890e3203a031ed"
+    "v": "4",
+    "sha": "5e3b56afbf49128f"
   },
   "assets/menu-promos.js": {
     "v": "31",
@@ -1640,8 +1640,8 @@
     "sha": "19cf3262a0d93b20"
   },
   "assets/mobile.css": {
-    "v": "17",
-    "sha": "83079645d89c31b9"
+    "v": "18",
+    "sha": "1cf26acc1568a4c0"
   },
   "assets/money-cents.js": {
     "v": "7",
@@ -1808,8 +1808,8 @@
     "sha": "2c948af45c52f085"
   },
   "assets/pages-pro.js": {
-    "v": "2276",
-    "sha": "ccda2fbf7d342957"
+    "v": "2277",
+    "sha": "dbe80610ae660269"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "28",
@@ -1868,8 +1868,8 @@
     "sha": "defc54dbf0dbd699"
   },
   "assets/pages-pro/reports-demo.js": {
-    "v": "6",
-    "sha": "b4d040b8d810ba44"
+    "v": "7",
+    "sha": "df9c448c36450376"
   },
   "assets/pages-pro/reports-hub.js": {
     "v": "4",
@@ -1912,8 +1912,8 @@
     "sha": "f91173a55ed0ab74"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "512",
-    "sha": "18619a1b3209d500"
+    "v": "513",
+    "sha": "5433513cb2e47e73"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2028,11 +2028,11 @@
     "sha": "f81f4a2dfc5fd866"
   },
   "assets/pos-autre.css": {
-    "v": "15",
-    "sha": "248d1cef83998e8c"
+    "v": "16",
+    "sha": "4eec2fffb6a59bbe"
   },
   "assets/pos-autre.js": {
-    "v": "15",
+    "v": "16",
     "sha": "22788b4312156f03"
   },
   "assets/pos-boulangerie.css": {
@@ -2044,8 +2044,8 @@
     "sha": "2e32d228af17aab1"
   },
   "assets/pos-boutique-2027.css": {
-    "v": "37",
-    "sha": "ef2e5c0064740b66"
+    "v": "38",
+    "sha": "ad5013622d092eb7"
   },
   "assets/pos-boutique.css": {
     "v": "507",
@@ -2324,11 +2324,11 @@
     "sha": "ee71c79f081df6b8"
   },
   "assets/pos-hotel.css": {
-    "v": "50",
-    "sha": "b871fd216a5cb19f"
+    "v": "51",
+    "sha": "0f7a9bd7e9744469"
   },
   "assets/pos-hotel.js": {
-    "v": "50",
+    "v": "51",
     "sha": "9be9bd08f1f555a1"
   },
   "assets/pos-hotel/stays-board.js": {
@@ -2580,16 +2580,16 @@
     "sha": "a855894281afedca"
   },
   "assets/printer-bridge.js": {
-    "v": "113",
-    "sha": "6edaec149e7b97d7"
+    "v": "114",
+    "sha": "7d933175622911a9"
   },
   "assets/printer-health.js": {
     "v": "3",
     "sha": "331149bdbb3a9d11"
   },
   "assets/printer/pairing-lang.js": {
-    "v": "31",
-    "sha": "a88b724f3f807e79"
+    "v": "32",
+    "sha": "4b053f498c7362fa"
   },
   "assets/printer/pairing-ui.js": {
     "v": "20",
@@ -2708,8 +2708,8 @@
     "sha": "ac6e0981f20a4b25"
   },
   "assets/restaurant-menu/recipes.js": {
-    "v": "25",
-    "sha": "ee64b40f2eb73b82"
+    "v": "26",
+    "sha": "12ecf779f3a6b7c9"
   },
   "assets/restaurant-menu/strings.js": {
     "v": "40",

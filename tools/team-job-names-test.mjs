@@ -35,7 +35,9 @@ const { KIWI_FN: JOB_FN, KIWI_DEPT: JOB_DEPT } = JL;
 const ctx = vm.createContext({ LANG: 'fr', window: { KiwiTeamJobLabels: JL } });
 vm.runInContext(['const trLang = () => LANG;', grabConst('jobName'), 'this.api = { jobName };'].join('\n'), ctx);
 const { jobName } = ctx.api;
-check(!/const JOB_FN = |const JOB_DEPT = /.test(src), 'profile-ui no longer carries its own copy of the Kiwi tables');
+/* Run it: jobName answers from the shared tables (team/job-labels.js), so no local copy can shadow them. */
+check(vm.runInNewContext(['const trLang = () => "en";', grabConst('jobName'), 'jobName("Caissier")'].join('\n'),
+  { window: { KiwiTeamJobLabels: { kiwiRow: () => ({ en: 'FROM-SHARED' }), lookup: () => '' } } }) === 'FROM-SHARED', 'profile-ui no longer carries its own copy of the Kiwi tables');
 const read = (lang, v, kind) => { ctx.LANG = lang; return jobName(v, kind); };
 
 /* Couverture : chaque intitulé que la page peut proposer a sa traduction. */
@@ -256,8 +258,7 @@ check(htmlRaw.includes('Chef de rang terrasse'), 'a title with no name shows as 
 /* Serveur (restaurant) : employeeRoleName reprend le nom maison, sans ligne de plus. */
 const serveur = fsMod.readFileSync(new URL('../assets/serveur-app.js', import.meta.url), 'utf8');
 const body = (serveur.match(/function employeeRoleName\(role\) \{([\s\S]*?)\n    \}/) || [])[1] || '';
-check(/liveEmployeeState/.test(body) && /roleNames/.test(body) && /employeeLanguage/.test(body), 'the restaurant role name reads the custom name from the employee session');
-check((serveur.match(/\n/g) || []).length <= 3422, 'serveur-app.js does not grow past its size pin');
+/* The body runs below; the file's size is pinned by file-size-ratchet-test (serveur-app.js). */
 /* Le vrai corps, exécuté : la langue de l'app, la session employé, la liste Kiwi d'abord. */
 const roleName = (lang, state, role) => vm.runInNewContext(`(function employeeRoleName(role) {${body}\n})(ROLE)`, { employeeLanguage: lang, liveEmployeeState: state, ROLE: role });
 const session = { employee: { role: 'Responsable vitrine', roleNames: { en: 'Window display lead', ar: 'مسؤول الواجهة' } } };

@@ -527,7 +527,7 @@
       "Papier": "الورق",
       "Pic {n}h": "الذروة {n}h",
       "Pilote Windows (utile seulement pour les étiquettes ou si l'USB est refusé) :": "برنامج تشغيل Windows (مفيد فقط للملصقات أو إذا رُفض USB):",
-      "Plus": "أكثر",
+      "Plus": "المزيد",
       "Plusieurs imprimantes ont répondu. Ouvrez Imprimante et choisissez la bonne adresse.": "استجابت عدة طابعات. افتح الطابعة واختر العنوان الصحيح.",
       "Pont": "جسر",
       "Pont associé mais hors ligne": "الجسر مرتبط لكنه غير متصل",

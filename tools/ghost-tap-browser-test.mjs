@@ -48,22 +48,44 @@ try {
     t.watch(page);
     // coverage: surface=kitchen locale=fr viewport=tablet
     await page.goto(h.base + '/kiwi-cuisine.html', { waitUntil: 'load', timeout: 60000 });
-    await page.waitForSelector('#s-new [data-take]', { timeout: 20000 });
-    const cols = () => page.evaluate(() => ['s-new', 's-cook', 's-pass'].map((id) => document.querySelectorAll('#' + id + ' .tk').length).join('/'));
+    /* The board is the kit's lanes (owner, 1 Dec 2026: no flag). Each lane's
+       tickets and buttons live in its shadow root: new → start, preparing →
+       ready, ready → served. */
+    const kitBtn = (lane, w) => page.evaluate((l, w) => {
+      for (const el of document.querySelectorAll('k-lane[lane="' + l + '"]')) {
+        const b = el.shadowRoot && el.shadowRoot.querySelector('[data-w="' + w + '"]');
+        if (!b) continue;
+        const r = b.getBoundingClientRect();
+        if (r.width && r.height) return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      }
+      return null;
+    }, lane, w);
+    await page.waitForFunction(() => [...document.querySelectorAll('k-lane[lane="new"]')].some((l) => l.shadowRoot && l.shadowRoot.querySelector('[data-w="start"]')), { timeout: 20000 });
+    /* A lane draws only the tickets that fit (the rest fold into its « newer »
+       card), so the columns are counted from what the board told the server:
+       one post per ticket moved, and a ghost tap would be a second one. */
+    const moved = (st) => new Set(posts.filter((p) => p.status === st).map((p) => p.id)).size;
+    const sent = (st) => posts.filter((p) => p.status === st).length;
+    const cols = async () => {
+      await sleep(50);
+      const c = sent('cooking'), r = sent('ready'), v = sent('served');
+      assert.equal(c, moved('cooking'), 'no ticket was taken twice');
+      return `${6 - c}/${c - r}/${r - v}`;
+    };
     assert.equal(await cols(), '6/0/0', 'six tickets wait in « Nouvelles »');
 
     t.step('double tap on Prendre');
-    await doubleTap(page, await centre(page, '#s-new [data-take]'));
+    await doubleTap(page, await kitBtn('new', 'start'));
     await sleep(300);
     assert.equal(await cols(), '5/1/0', 'a double tap on « Prendre » takes one ticket');
     await sleep(350);
-    await doubleTap(page, await centre(page, '#s-new [data-take]'), 180);
+    await doubleTap(page, await kitBtn('new', 'start'), 180);
     await sleep(300);
     assert.equal(await cols(), '4/2/0', 'a slower double tap (180 ms) takes one ticket too');
 
     t.step('two deliberate taps');
     await sleep(350);
-    const take = await centre(page, '#s-new [data-take]');
+    const take = await kitBtn('new', 'start');
     await page.mouse.click(take.x, take.y);
     await sleep(550);
     await page.mouse.click(take.x, take.y);
@@ -71,18 +93,18 @@ try {
     assert.equal(await cols(), '2/4/0', 'two deliberate taps, half a second apart, take two tickets');
 
     t.step('double tap on Prête, then a tap elsewhere at once');
-    await doubleTap(page, await centre(page, '#s-cook [data-ready]'));
-    const other = await centre(page, '#s-new [data-take]');
+    await doubleTap(page, await kitBtn('preparing', 'ready'));
+    const other = await kitBtn('new', 'start');
     await page.mouse.click(other.x, other.y);
     await sleep(300);
     assert.equal(await cols(), '1/4/1', 'a double tap on « Prête » readies one ticket, and a tap in another column right after still counts');
 
     t.step('double tap on Servie');
     await sleep(350);
-    await doubleTap(page, await centre(page, '#s-cook [data-ready]'));
+    await doubleTap(page, await kitBtn('preparing', 'ready'));
     await sleep(600);
     assert.equal(await cols(), '1/3/2', 'two tickets at the pass');
-    await doubleTap(page, await centre(page, '#s-pass [data-served]'));
+    await doubleTap(page, await kitBtn('ready', 'served'));
     await sleep(300);
     assert.equal(await cols(), '1/3/1', 'a double tap on « Servie » serves one ticket');
     assert.equal(posts.filter((p) => p.status === 'cooking').length, 5, 'the server heard five « Prendre », one per ticket taken');
@@ -159,14 +181,24 @@ try {
     await sleep(500);
     if (await clickText('#bq-sheetm button', 'Vendre quand même')) await sleep(500);
     assert.deepEqual(await veils(), [], 'the article sheet closed');
-    await page.click('#bq-validate');
+    /* The 2027 foot's « Encaisser » (a kit k-button that presses the shipped #bq-validate under it). */
+    const pay = await centre(page, '#pos-boutique [data-bq-tk-act="pay"]');
+    await page.mouse.click(pay.x, pay.y);
     await page.waitForSelector('#bq-pay-veil.is-open', { timeout: 8000 });
     await sleep(500);
     assert.ok(await clickText('#bq-paym button, #bq-paym [role=button]', 'Espèces'), 'cash is offered');
     await page.waitForSelector('#bq-cash-ok', { visible: true, timeout: 8000 });
     await sleep(400);
     const ok = await centre(page, '#bq-cash-ok');
-    const behind = await page.evaluate((p) => document.elementsFromPoint(p.x, p.y).some((e) => e.classList.contains('bq-card')), ok);
+    /* The grid under the sheet may show a gap (a rayon title, the space
+       between two cards) right under « Confirmer »: scroll it a little until a
+       card sits there, the case a ghost tap would hit. */
+    const behind = await page.evaluate(async (p) => {
+      const under = () => document.elementsFromPoint(p.x, p.y).some((e) => e.classList.contains('bq-card'));
+      const grid = document.elementsFromPoint(p.x, p.y).find((e) => e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.closest('.bq-view'));
+      for (let i = 0; i < 40 && !under() && grid; i++) { grid.scrollTop += 20; await new Promise((r) => requestAnimationFrame(r)); }
+      return under();
+    }, ok);
     assert.ok(behind, 'an article card sits behind « Confirmer » (or this test proves nothing)');
     const sales = () => page.evaluate(() => (document.querySelector('#pos-boutique').innerText.match(/(\d+)\s+ventes?/) || [])[1] || '');
     const before = await sales();

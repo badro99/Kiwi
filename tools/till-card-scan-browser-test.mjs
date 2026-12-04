@@ -151,12 +151,14 @@ try {
     await page.evaluate(() => window.KiwiCardScan.close());
     assert.equal(await page.evaluate(() => !!document.querySelector('.kw-cs')), false);
   });
-  await h.S.run('card off: no card button · fr · tablet', async (t) => {
+  await h.S.run('card off: the scan button stays · fr · tablet', async (t) => {
     // coverage: surface=caisse-restaurant locale=fr viewport=tablet
     const { page } = await openTill(t, 'tablet', false);
     await noteWithCafe(page, 'tablet');
-    t.step('a store without the card keeps the plain « Client & fidélité » row');
+    /* Owner, 2 Dec 2026: nobody found the scanner, so it is always on the note;
+       with the card off the scanner says how to switch it on. */
+    t.step('a store without the card still offers « Scanner une carte » on the note');
     await sleep(1500);
-    assert.equal(await act(page), '');
+    assert.equal(await act(page), 'scan');
   });
 } finally { await camera.close().catch(() => {}); fs.rmSync(tmp, { recursive: true, force: true }); await h.close(); await h.S.finish(); }

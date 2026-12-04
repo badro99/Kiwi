@@ -18,8 +18,27 @@ let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
 
 const filtered = src.slice(src.indexOf('function filtered()'), src.indexOf('function initials('));
-ok(/state\.has === 'phone' && !c\.phone/.test(filtered) && /state\.has === 'email' && !c\.email/.test(filtered) && /state\.has === 'ok' && !c\.consent/.test(filtered), 'filtered() keeps only the fiches the chosen tile counts (phone, email, consent)');
-ok(/withPhone\(\) \{ return all\.filter\(function \(c\) \{ return c\.phone;/.test(src) && /contactable\(\) \{ return all\.filter\(function \(c\) \{ return c\.consent;/.test(src), 'the filter uses the same test as the tile count, so the list length equals the figure');
+/* Run the real counters and filter on a small book: each tile's list length equals its figure. */
+const counters = src.slice(src.indexOf('function withEmail()'), src.indexOf("/* Un client jamais vu"));
+const book = [
+  { name: 'Amal', phone: '0600000001', email: 'a@x.ma', consent: true },
+  { name: 'Brahim', phone: '0600000002' },
+  { name: 'Chama', email: 'c@x.ma' },
+  { name: 'Driss' },
+];
+const run = (has, q = '') => new Function('all', 'state', 'segMatch', 'searchMatch', 'SEG_LBL', 'T', 'hotel', 'window',
+  counters + '; return { list: filtered().map(function (c) { return c.name; }), phone: withPhone(), email: withEmail(), ok: contactable() };')(
+  book, { seg: 'all', has, q }, () => true, (c, needle) => c.name.includes(needle), () => '', {}, false, {});
+const counts = run('');
+ok(run('phone').list.length === counts.phone && run('email').list.length === counts.email && run('ok').list.length === counts.ok
+  && run('phone').list.join() === 'Amal,Brahim' && run('ok').list.join() === 'Amal', 'run: each tile keeps exactly the fiches its figure counts');
+ok(run('').list.length === book.length && run('phone', 'Bra').list.join() === 'Brahim', 'run: no tile keeps every fiche; a tile and the search combine');
+ok(run('email').list.join() === 'Amal,Chama', 'run: « avec email » keeps the two fiches with an address');
+ok(run('ok').list.join() === 'Amal' && counts.ok === 1, 'run: « contactables » keeps only the fiche that gave consent');
+ok(counts.phone === 2 && counts.email === 2, 'run: the tile figures count phones and e-mails');
+ok(run('', 'Dri').list.join() === 'Driss' && run('ok', 'Dri').list.length === 0, 'run: the search alone, and a tile that excludes the match, give the honest list');
+ok(new Function('all', 'state', 'segMatch', 'searchMatch', 'SEG_LBL', 'T', 'hotel', 'window', counters + '; return filtered().length;')(
+  book, { seg: 'vip', has: '', q: '' }, () => false, () => true, () => '', {}, false, {}) === 0, 'run: a segment no fiche belongs to leaves the list empty');
 ok(/state\.has = kid === 'total' \|\| state\.has === kid \? '' : kid; rerenderStats\(\); rerenderTable\(\);/.test(src), 'a tile toggles its filter; « clients » or a second tap clears it; the tiles and the table repaint');
 ok(/\[data-cd-clear\]'\)\) \{ state\.seg = 'all'; state\.q = ''; state\.has = '';/.test(src), '« effacer » clears the tile filter with the search and the segment');
 ok(/csvExport\(filtered\(\), T\)/.test(src), 'the CSV export follows the active filter');

@@ -2072,6 +2072,19 @@
         "phone"
       ],
       "state": "Refus serveur, saisie conservée et reprise"
+    },
+    {
+      "id": "dashboard-account-plan",
+      "shells": [
+        "dashboard.html"
+      ],
+      "locales": [
+        "fr"
+      ],
+      "viewports": [
+        "desktop"
+      ],
+      "state": "Mon compte · formule : the served shell names no demo shop, the plan cards, annual and monthly comparison, change of plan"
     }
   ],
   "excludedHtml": [

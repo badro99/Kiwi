@@ -34,6 +34,8 @@ assert.equal(sourceOnly("vm.runInNewContext(source); fs.readFileSync('x')"), fal
 assert.equal(sourceOnly("console.log('no reads')"), false);
 assert.equal(sourceOnly("const { load } = require('./agent-harness.cjs'); fs.readFileSync('b.json'); const w = load({});"), false);
 assert.equal(sourceOnly("const { load } = require('./agent-harness.cjs'); fs.readFileSync('b.json');"), true);
+assert.equal(sourceOnly("const { track } = require('../assets/kds-reminder.js'); fs.readFileSync('a'); track([])"), false);
+assert.equal(sourceOnly("const { track } = require('../assets/kds-reminder.js'); fs.readFileSync('a');"), true);
 
 const check = fs.readFileSync(path.join(ROOT, 'tools/check.js'), 'utf8');
 const named = [...new Set([...check.matchAll(/['"`](?:tools\/)?([\w.-]+-test\.(?:mjs|js|cjs))['"`]/g)].map((m) => m[1]))]

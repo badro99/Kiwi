@@ -52,6 +52,23 @@ check('numbers', 1 + 1 === 2);
 `;
 assert.deepEqual(mix(helperProbe), { total: 3, text: 1, behavioural: 2 });
 assert.deepEqual(mix('const x = 1;'), { total: 0, text: 0, behavioural: 0 });
+/* A reader-named helper that runs what it read (vm) hands back behaviour: load(...).receipt() is not text. */
+const loaderProbe = `
+const src = fs.readFileSync('a.js', 'utf8');
+function load(lang) { const w = {}; vm.runInNewContext(src, w); return w.X; }
+const r = load('fr').receipt();
+assert.equal(r.total, 3);
+assert.ok(src.includes('x'));
+`;
+assert.deepEqual(mix(loaderProbe), { total: 2, text: 1, behavioural: 1 });
+/* A real SQLite built from schema.sql is code running, not the schema's text. */
+const sqliteProbe = `
+function database() { const sql = new DatabaseSync(':memory:'); sql.exec(fs.readFileSync('schema.sql', 'utf8')); return { sql }; }
+const { sql } = database();
+const row = sql.prepare('SELECT 1 AS one').get();
+assert.equal(row.one, 1);
+`;
+assert.deepEqual(mix(sqliteProbe), { total: 1, text: 0, behavioural: 1 });
 /* The assistant harness runs code (its load() is no file reader), and `r.text`
    is a property, not the file text held in a variable named text. */
 const harnessProbe = `

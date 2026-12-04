@@ -114,7 +114,7 @@ ok('one Clients destination: no sidebar link of its own, the page loads with the
 });
 const src = read('assets/customer-retention.js');
 ok('nothing is sent without the owner: WhatsApp opens only from the approve button, only with consent', () => {
-  assert.match(src, /if \(x\.blocked \|\| !x\.c\.consent \|\| !phone\) return;/);
+  /* consent and blocked: run in « the click handler takes the app path » below */
   assert.equal((src.match(/'https:\/\/wa\.me\//g) || []).length, 1, 'one wa.me link builder');
   assert.equal((src.match(/'whatsapp:\/\/send/g) || []).length, 1, 'one app link builder, used from the same approve click');
 });
@@ -316,12 +316,37 @@ ok('iOS asks first and the owner says « Ouvrir »: logged', () => {
   f.setFocus(false); f.ev.blur(); f.ev.pagehide(); f.run(15000);
   assert.deepEqual([opened, missing], [1, 0]);
 });
+/* The approve click itself, run: the real branch of the page's handler with its helpers stubbed. */
+const sendStart = src.indexOf('var phone = waPhone(x.c.phone);');
+const sendBranch = src.slice(sendStart, src.indexOf('noteContact(String(x.c.id), x.key);', sendStart) + 'noteContact(String(x.c.id), x.key);'.length);
+function approve({ ua, touch = 0, consent = true, noApp = false, opened = true }) {
+  const log = [];
+  const x = { c: { id: 'c1', phone: '0612345678', consent }, blocked: false, offer: {}, key: 'k' };
+  const env = {
+    x, msg: { value: '  Bonjour Salma  ' }, noApp, navigator: { userAgent: ua, maxTouchPoints: touch }, window: {}, T: { sent: 'SENT', noApp: 'NOAPP', openFail: 'FAIL' },
+    waPhone: R.waPhone, mobileOS: R.mobileOS, waAppUrl: R.waAppUrl, offerLine: () => 'offre',
+    openWhatsAppApp: (url, w, onOpen, onMiss) => log.push(['app', url, onOpen, onMiss]),
+    openWhatsAppAndLog: (doc, xx, line, phone, text) => { log.push(['web', phone, text]); return { opened, doc: 'DOC' }; },
+    persist: (doc, note) => log.push(['persist', note]), logOpened: () => 'LOGGED', readDoc: () => ({}), warn: (m) => log.push(['warn', m]), noteContact: (id) => log.push(['note', id]),
+  };
+  const names = Object.keys(env);
+  new Function(...names, sendBranch)(...names.map((k) => env[k]));
+  return log;
+}
 ok('the click handler takes the app path only on a mobile OS, and falls back to wa.me after a miss', () => {
-  const src = fs.readFileSync(new URL('../assets/customer-retention.js', import.meta.url), 'utf8');
-  assert.match(src, /if \(!noApp && mobileOS\(navigator\.userAgent, navigator\.maxTouchPoints\)\)/);
-  assert.match(src, /function \(\) \{ persist\(logOpened\(readDoc\(\), x, lbl\), T\.sent\); \}/);
-  assert.match(src, /function \(\) \{ noApp = true; warn\(T\.noApp\); \}/);
-  assert.ok(!/—/.test(src));
+  const phone = approve({ ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', touch: 5 });
+  assert.equal(phone.length, 1);
+  assert.equal(phone[0][0], 'app');
+  assert.equal(phone[0][1], R.waAppUrl(R.waPhone('0612345678'), 'Bonjour Salma'));
+  phone[0][2]();
+  assert.deepEqual(phone.slice(1), [['persist', 'SENT']], 'logged only once the app opened');
+  phone[0][3]();
+  assert.deepEqual(phone.at(-1), ['warn', 'NOAPP'], 'a miss tells the owner');
+  const desk = approve({ ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' });
+  assert.deepEqual(desk.map((e) => e[0]), ['web', 'persist', 'note'], 'a desktop browser keeps wa.me');
+  assert.deepEqual(approve({ ua: 'Mozilla/5.0 (iPhone)', touch: 5, noApp: true }).map((e) => e[0]), ['web', 'persist', 'note'], 'after a miss the next tap goes to wa.me');
+  assert.deepEqual(approve({ ua: 'Mozilla/5.0 (Windows NT 10.0)', opened: false }).map((e) => e[0]), ['web', 'warn']);
+  assert.equal(approve({ ua: 'Mozilla/5.0 (iPhone)', touch: 5, consent: false }).length, 0, 'no consent: nothing opens');
 });
 
 ok('one contact log: a till offer this week blocks a dashboard offer, a credit reminder does not', () => {

@@ -77,7 +77,14 @@ async function realServer() {
     known.add(m);
     db.prepare("INSERT OR IGNORE INTO merchant_config (merchant,features,type,account_id,name,status,till_epoch,updated_ts) VALUES (?,'{}','restaurant','acc-inv',?,'active',0,?)").run(m, m, now);
   };
-  const st = { calls: [], offline: false, get docs() { return db.prepare('SELECT * FROM invoice_docs').all(); } };
+  const st = { calls: [], offline: false, get docs() {
+    /* D1 keeps customer, seller, lines and totals as JSON text: hand them back
+       parsed, in the shape the contract's fake server keeps them. */
+    return db.prepare('SELECT * FROM invoice_docs').all().map((d) => {
+      for (const k of ['customer', 'seller', 'lines', 'totals']) if (typeof d[k] === 'string') { try { d[k] = JSON.parse(d[k]); } catch (_) {} }
+      return d;
+    });
+  } };
   return {
     st,
     async handle(method, u, body) {

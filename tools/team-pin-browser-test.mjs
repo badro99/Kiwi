@@ -10,7 +10,8 @@
  * this suite). No account, store or real service is touched.
  *
  * What it holds:
- *   · flag off: no kit file is fetched and the shipped form stays;
+ *   · no flag: the pad draws anyway (owner, 1 Dec 2026: no flag, the kit is
+ *     the only sign-in; the shipped form is only its fail-soft path);
  *   · flag on, step 1: the e-mail alone, no pad; an address that is not one
  *     opens nothing; a valid one opens the pad, which names it;
  *   · step 2: "Change e-mail" goes back with the address kept; a wrong code
@@ -104,7 +105,7 @@ async function open(tr, ctx, { flag = true } = {}) {
   // coverage: surface=team-entry locale=en viewport=phone
   await page.goto(`${base}/kiwi-serveur.html?merchant=team-test`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#screen-pin', { timeout: 30000 });
-  if (flag) await page.waitForSelector('.k-team-signin', { timeout: 30000 });
+  await page.waitForSelector('.k-team-signin', { timeout: 30000 });
   await sleep(300);
   page.kitFetched = kitFetched;
   page.st = st;
@@ -132,13 +133,13 @@ async function waitText(page, sel, region, want, ms = 6000) {
 }
 
 try {
-  await S.run('flag off · the shipped form, no kit file fetched', async (tr) => {
+  await S.run('no flag · the kit pad draws anyway, the shipped form stays hidden under it', async (tr) => {
     const ctx = await browser.createBrowserContext(); tr.defer(() => ctx.close());
     // coverage: surface=team-entry locale=en viewport=phone
     const page = await open(tr, ctx, { flag: false });
-    check(await page.evaluate(() => !document.querySelector('k-pin-pad') && !window.KiwiTeamPin), 'no pad, no adapter');
-    check(page.kitFetched.length === 0, 'no kit script was fetched');
-    check(await page.evaluate(() => getComputedStyle(document.querySelector('#employee-login')).display !== 'none'), 'the shipped sign-in form still shows');
+    check(await page.evaluate(() => !!document.querySelector('.k-team-signin') && !!window.KiwiTeamPin), 'the kit sign-in and its adapter are there');
+    check(page.kitFetched.length > 0, 'the kit scripts were fetched');
+    check(await page.evaluate(() => getComputedStyle(document.querySelector('#employee-login')).display === 'none'), 'the shipped sign-in form is not shown over the kit');
   });
 
   await S.run('flag on · sign-in in two steps, then clock in and out', async (tr) => {

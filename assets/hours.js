@@ -622,6 +622,8 @@
     isConfigured: isConfigured, subscribe: subscribe,
     /* interrogation */
     statusAt: statusAt, isOpenAt: isOpenAt, summary: summary, weekText: weekText,
+    /* un instant décalé pour que ses getters locaux lisent l'horloge du commerce */
+    wall: wall,
     /* les mêmes, sur un document non enregistré (l'éditeur de réglages) */
     statusOf: statusOf, summaryOf: summaryOf, configured: configured,
     periodsOn: function (date, venueId) { return periodsOn(get(venueId), (date instanceof Date) ? date : (parseYmd(date) || new Date())); },

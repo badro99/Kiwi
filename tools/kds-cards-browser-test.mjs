@@ -3,11 +3,13 @@
  *
  *   node tools/kds-cards-browser-test.mjs
  *
- * The shipped kitchen board (no kit flag), against the REAL
+ * The shipped kitchen board, against the REAL
  * functions/api/order/queue.js on a SQLite base built from schema.sql, with
  * eight bons of every kind (table, takeaway, delivery, notes, options, two
  * already started). The tablet is set "paired" to a store that exists only in
- * this suite's base: no code is typed, no real store is touched.
+ * this suite's base: no code is typed, no real store is touched. Since 1 Dec
+ * 2026 the kit is the board, always; the shipped board is its fail-soft path,
+ * so this suite blocks the kit's files to reach it.
  *
  * A bon has overflow: hidden. In a flex column it never shrinks (flex-shrink
  * 0), but « En préparation » and every column under 900 px are grids, and a
@@ -129,7 +131,7 @@ async function open(tr, ctx, { flag = true, lang = 'fr', width = 1920, height = 
   await page.setViewport({ width, height, deviceScaleFactor: 1 });
   await page.setBypassServiceWorker(true);
   await page.setRequestInterception(true);
-  page.on('request', (r) => { route(r, kitFetched); });
+  page.on('request', (r) => { if (!flag && /\/assets\/kit\//.test(r.url())) return r.abort(); route(r, kitFetched); });
   await page.evaluateOnNewDocument((m, flag, lang) => {
     localStorage.setItem('kiwiLiveMerchant', m);
     localStorage.setItem('kiwiPaired', '1');

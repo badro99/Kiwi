@@ -130,7 +130,7 @@ ok('dates are written in the session language, not as 2026-10-12', () => {
 ok('the personal code is masked until the owner presses « Afficher »', () => {
   assert.match(profile, /<b data-kt-pv-code aria-live="polite">••••<\/b>/);
   assert.match(profile, /data-kt-pv-reveal aria-pressed="false"/);
-  assert.match(profile, /out\.textContent = on \? code : '••••';/);
+  /* Hiding the code again (button, 20 s, app switch) runs for real in team-code-reveal-test (bf3630c1f). */
   assert.ok(!/esc\(m\.password \|\| T\.placeholderPwd\)/.test(profile), 'the old clear-text code row');
 });
 ok('no dangling « · » when a member has no department', () => {

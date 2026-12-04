@@ -1,7 +1,7 @@
 {
-  "sha256": "d4be01b33559a42f908bcf388d82e31510537491882071f01dc9e732234942db",
-  "start": 56945,
-  "end": 78184,
+  "sha256": "05c677632d6631431f43a155f262c55a2156a9c227ba4f45b73c5bf138c5529c",
+  "start": 57610,
+  "end": 78849,
   "relay": "  const { PAGE_CSS } = window.KiwiTeamParts.styles;",
   "prefix": "/* Team page and member modal styles, shared by the team entry. */\n(function () {\n  'use strict';\n  window.KiwiTeamParts ||= {};\n",
   "suffix": "\n  window.KiwiTeamParts.styles = Object.freeze({ PAGE_CSS });\n})();\n",

@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// Mutation vérifiée : inversion de ownData dans renderHealth, à longueur constante.
-// Anciennes assertions vertes, exécution rouge ; octets livrés restaurés ensuite.
+// Exécution : loyaltyOn (clients-store.js) ; les cartes Santé et Comparaison ont quitté l'accueil le 1er déc. 2026.
 import { createRequire as text2Require } from 'node:module';
 text2Require(import.meta.url)('./text2-runtime.cjs').run('dashboard-truth');
 import caisseTestSource from './caisse-test-source.cjs';
@@ -58,18 +57,8 @@ ok('real peak hours count orders and say so', () => {
   assert.ok(/d\.unit === 'orders' \? \(ORDERS_LABEL\[lang\]/.test(body(DR, 'renderHeatmap')));
 });
 
-for (const [fn, label] of [['renderHealth', 'health score'], ['renderBench', 'peer benchmark']]) {
-  ok(`${label}: hidden for a real store, shown again for the demo`, () => {
-    const b = body(DR, fn);
-    const real = b.slice(0, b.indexOf('return;'));
-    assert.ok(/card\.hidden = true;/.test(real), 'real branch hides the card');
-    assert.ok(/card\.hidden = false;/.test(b.slice(b.indexOf('return;'))), 'demo branch unhides it');
-  });
-}
-ok('their empty copy no longer promises a future figure', () => {
-  const copy = DR.slice(DR.indexOf('const HEALTH_EMPTY = {'), DR.indexOf('const PRODUCTS_EMPTY = {'));
-  assert.ok(copy.length > 200, 'copy block found');
-  assert.ok(!/premières semaines|à venir|coming soon|Dès que vous|Once you|قريبًا|بعد أسابيعك/.test(copy));
+ok('the health score and peer benchmark cards are gone (no real data carries them, 1 Dec 2026)', () => {
+  assert.ok(!/function render(Health|Bench)\(|const HEALTH_EMPTY = \{/.test(DR));
 });
 
 ok('"Plus d\'analyses" counts only visible analyses, and recounts when one hides', () => {

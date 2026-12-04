@@ -38,6 +38,10 @@
     align-items: flex-end;
     padding: var(--kiwi-safe-top, env(safe-area-inset-top, 0px)) 0 0;
   }
+  /* The manager code is asked FROM another dialog (Mouvement de caisse…):
+     its own #manager-modal { z-index: 400 } outranked the line above and the
+     pad opened under the sheet that asked for it. */
+  html body #manager-modal { z-index: 1101; }
   html body .modal-veil .modal {
     width: 100%;
     max-width: none;

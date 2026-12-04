@@ -4,6 +4,7 @@
   const parts = window.KiwiMenuWorkspaceParts ||= {};
   parts.recipes = function ({$, $$, esc, ui, venue, cash, cat, t, modal, recipeStyle, toast, S, render, pct1, confirm}) {
   /* menu-part:recipes */
+  const rxFiche = () => window.KiwiMenuWorkspaceParts?.fiche; // the body is also inlined by the vm harnesses, where `parts` does not exist
   /* Unités courtes dans la liste (« g », « kg », « Botte ») : le libellé long
      « Gramme (g) » était tronqué en « Gramme (... » dans une cellule étroite. */
   function recipeUnitOptions(value,isYield){
@@ -185,7 +186,7 @@
   function recipeDraft(root,x,api){
     const inv=api.inventory(venue()),prep=x.kind==='prep';
     return{itemId:x.id,itemName:prep?($('[data-prep-name]',root)?.value||'').trim():x.name,...(prep?{kind:'prep',yieldUnit:window.KiwiRestaurantUnits?.normalize?.($('[data-yield-unit]',root)?.value,'')||'kg'}:{}),
-      portions:prep?Math.max(0,+$('[data-portions]',root)?.value||0):Math.max(1,+$('[data-portions]',root)?.value||1),prepMinutes:Math.max(0,+$('[data-minutes]',root)?.value||0),ingredients:$$('[data-recipe-ing]',root).map(row=>recipeRowLine(row,inv)).filter(line=>line.name||line.stockId),...(parts.fiche&&$('[data-rfx]',root)?parts.fiche.read(root):{steps:$('[data-steps]',root)?.value.split('\n').map(v=>v.trim()).filter(Boolean)||[]}),note:$('[data-note]',root)?.value||''};
+      portions:prep?Math.max(0,+$('[data-portions]',root)?.value||0):Math.max(1,+$('[data-portions]',root)?.value||1),prepMinutes:Math.max(0,+$('[data-minutes]',root)?.value||0),ingredients:$$('[data-recipe-ing]',root).map(row=>recipeRowLine(row,inv)).filter(line=>line.name||line.stockId),...(rxFiche()&&$('[data-rfx]',root)?rxFiche().read(root):{steps:$('[data-steps]',root)?.value.split('\n').map(v=>v.trim()).filter(Boolean)||[]}),note:$('[data-note]',root)?.value||''};
   }
   function openRecipe(x,seed,from){
     const api=window.KiwiRestaurantRecipes,had=!!api?.get(x.id,x.name,venue()),r=seed||api?.get(x.id,x.name,venue())||{portions:1,prepMinutes:0,ingredients:[],steps:[],note:''},inv=api?.inventory(venue())||[];
@@ -238,11 +239,11 @@
         `<header class="rmw-rx-sec-head">` +
         `<div>` +
         `<h4>${esc(ui('rxMethod'))}</h4>` +
-        (parts.fiche?`<p>${esc(parts.fiche.stepsSub())}</p>`:'') +
+        (rxFiche()?`<p>${esc(rxFiche().stepsSub())}</p>`:'') +
         `</div>` +
         `</header>` +
         /* La méthode pas à pas (restaurant-menu/fiche.js) : temps, feu, °C par étape. */
-        (parts.fiche?`<div class="rmw-rx-method">${parts.fiche.editor(r)}`:`<div class="rmw-rx-notes">` +
+        (rxFiche()?`<div class="rmw-rx-method">${rxFiche().editor(r)}`:`<div class="rmw-rx-notes">` +
         `<label>` +
         `<span>${esc(ui('rxSteps'))}</span>` +
         `<textarea class="rmw-rx-in" data-steps placeholder="${esc(ui('rxStepsPh'))}">${esc((r.steps||[]).join('\n'))}</textarea>` +
@@ -256,7 +257,7 @@
         `</div>` +
         `<aside class="rmw-rx-side" data-recipe-summary>` +
         `</aside>` +
-        `</div>`,foot:`${prepMode&&had?`<button class="kb ghost rmw-prep-del" data-prep-delete aria-label="${esc(ui('prepDelete'))}"><i data-icon="delete" aria-hidden="true"></i><span>${esc(ui('prepDelete'))}</span></button>`:''}${parts.fiche?`<button class="kb ghost rmw-rx-sheet" type="button" data-rx-sheet><i data-icon="print" aria-hidden="true"></i><span>${esc(parts.fiche.label())}</span></button>`:''}<button class="kb ghost" data-cancel>${esc(ui('cancelBtn'))}</button>` +
+        `</div>`,foot:`${prepMode&&had?`<button class="kb ghost rmw-prep-del" data-prep-delete aria-label="${esc(ui('prepDelete'))}"><i data-icon="delete" aria-hidden="true"></i><span>${esc(ui('prepDelete'))}</span></button>`:''}${rxFiche()?`<button class="kb ghost rmw-rx-sheet" type="button" data-rx-sheet><i data-icon="print" aria-hidden="true"></i><span>${esc(rxFiche().label())}</span></button>`:''}<button class="kb ghost" data-cancel>${esc(ui('cancelBtn'))}</button>` +
           `<button data-activation=write class="eq-cta-gradient" data-save>${esc(ui('saveBtn'))}</button>`});
     m.el.classList.add('rmw-recipe-modal');
     let hideDraft=!!x.hideNutrition;
@@ -279,7 +280,7 @@
       $('[data-recipe-summary]',m.el).innerHTML=recipeSummary(x,recipeDraft(m.el,x,api),api,hideDraft,info);
     };
     refresh();
-    parts.fiche?.mount(m.el);
+    rxFiche()?.mount(m.el);
     /* La fiche technique part de ce qui est à l'écran, enregistré ou non. Jamais de coût dessus. */
     $('[data-rx-sheet]',m.el)?.addEventListener('click',()=>{
       const d=recipeDraft(m.el,x,api);
@@ -288,7 +289,7 @@
         const n=d.ingredients.length?api.nutrition?.(d,venue()):null;
         if(n)al={complete:!!n.complete,list:(n.allergens||[]).map(k=>ui(`allergen_${k}`))};
       }catch(_){al=null;}
-      parts.fiche.open({kind:prepMode?'prep':'dish',name:prepMode?(d.itemName||ui('prepNew')):t(x.name),category:prepMode?'':catName,
+      rxFiche().open({kind:prepMode?'prep':'dish',name:prepMode?(d.itemName||ui('prepNew')):t(x.name),category:prepMode?'':catName,
         portions:d.portions,yieldUnit:d.yieldUnit,prepMinutes:d.prepMinutes,
         ingredients:d.ingredients.map(l=>({name:l.name,qty:l.qty,unit:l.unit,prep:!!l.recipeId})),steps:d.steps,stepInfo:d.stepInfo,note:d.note,allergens:al});
     });

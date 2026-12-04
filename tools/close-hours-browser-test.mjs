@@ -85,7 +85,9 @@ try {
     };
     /* Every day open from `a` to `b` minutes around now (the same window each day). */
     const setHours = (a, b) => page.evaluate((a, b) => {
-      const hm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+      /* the hours are the shop's wall clock (Casablanca), not this machine's:
+         KiwiHours.wall() shifts an instant so its local getters read that clock */
+      const hm = (ms) => { const d = new Date(window.KiwiHours.wall(ms)); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
       const now = Date.now(), from = hm(now + a * 60000), to = hm(now + b * 60000);
       const week = {}; ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].forEach((d) => { week[d] = { open: true, periods: [{ from, to }] }; });
       window.KiwiHours.set({ v: 1, week, exceptions: [], overrides: [] });

@@ -92,7 +92,11 @@ async function open(t, surface, locale, viewport) {
   } else if (surface === 'booking') {
     await page.waitForSelector('.bk-choice', { visible: true, timeout: 8000 });
   } else if (surface === 'kitchen') {
-    await page.waitForSelector('[data-tk="matrix-demo-order"]', { visible: true, timeout: 10000 });
+    /* The kit's lanes are the board (owner, 1 Dec 2026: no flag): the ticket is drawn in a lane's shadow root. */
+    await page.waitForFunction(() => [...document.querySelectorAll('k-lane')].some((l) => {
+      const a = l.shadowRoot && l.shadowRoot.querySelector('article[data-t="matrix-demo-order"]'); const r = a && a.getBoundingClientRect();
+      return r && r.width > 0 && r.height > 0;
+    }), { timeout: 10000 });
   } else if (surface === 'shell-tickets') {
     await page.waitForFunction(() => document.querySelector('#kindFilters button'), { timeout: 8000 });
   }

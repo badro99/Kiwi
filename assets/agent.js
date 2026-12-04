@@ -2402,7 +2402,8 @@
     ['puis-je investir 80000 dans du stock', 'afford'],   // …unless it's an investment
     ['combien de tables j ai', 'nodata'],
     ['quels terminaux sont actifs', 'nodata'],
-    ['où sont mes règlements', 'nodata'],
+    /* « où sont mes règlements » left on 1 Dec 2026 (8b080cf10): the page is
+     * closed outside the demo, so the assistant no longer sends anyone there. */
   ];
   function routeLabel(s) {
     try { if (window.KiwiBriefing && window.KiwiBriefing.canHandle && window.KiwiBriefing.canHandle(s)) return 'briefing'; }

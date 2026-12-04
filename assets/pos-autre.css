@@ -38,7 +38,6 @@
   .ot-k-bill{position:fixed;inset:auto 0 0;z-index:5;flex:none;width:auto;height:calc(72px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom,0px)));padding:0 0 var(--kiwi-safe-bottom, env(safe-area-inset-bottom,0px));border-radius:20px 20px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.22);overflow:hidden;transition:height var(--k-dur-4,.3s) var(--k-glide,ease)}
   .ot-k-bill.is-open{height:calc(100dvh - var(--kiwi-safe-top, env(safe-area-inset-top,0px)) - 12px)}
   .ot-k-bill:not(.is-open)>:not(.ot-k-peek){visibility:hidden}
-  .ot-k-bill>k-pay{--k-pane-pad-end:24px}
   .ot-k-peek{display:flex;flex:none;align-items:center;justify-content:space-between;gap:12px;min-height:72px;padding:0 20px;border:0;background:transparent;color:var(--k-ink-1);font:600 16px/1.2 var(--sans);text-align:start;cursor:pointer}
   .ot-k-peek:disabled{cursor:default;color:var(--k-ink-2)}
   .ot-k-peek-l{display:flex;align-items:center;gap:10px;min-width:0;font-size:22px}

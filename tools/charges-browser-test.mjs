@@ -101,8 +101,29 @@ async function open({ lang = 'fr', width = 1366 } = {}) {
 }
 /* textContent, not innerText: the eyebrows are uppercased by CSS */
 const text = (page) => page.$eval('[data-finance-root]', (e) => e.textContent.replace(/\s+/g, ' '));
+/* The fixed costs and the break-even live on Dépenses since 72e2f67c4 (Marges
+   only links there): the page that holds the « Charges fixes » card. */
+const xpText = (page) => page.$eval('[data-charges-card]', (e) => {
+  let n = e.parentElement; while (n && n !== document.body && !n.querySelector('[data-charges-breakeven]') && n.parentElement && n.parentElement !== document.body) n = n.parentElement;
+  return (n || e).textContent.replace(/\s+/g, ' ');
+});
+async function toExpenses(page) {
+  await page.evaluate(() => window.Kiwi.handlers['nav-expenses']());
+  await page.waitForSelector('[data-charges-card]', { visible: true, timeout: 8000 });
+  await sleep(400);
+}
+async function toMarges(page) {
+  await page.evaluate(() => window.Kiwi.handlers['nav-finance']());
+  await page.waitForSelector('[data-finance-root] .fin-real', { visible: true, timeout: 8000 });
+  await sleep(400);
+}
 async function openEditor(page, how) {
-  await page.click(how || '[data-charges-card] [data-action="charges-open"]');
+  const sel = how || '[data-charges-card] [data-action="charges-open"]';
+  /* a tap that lands while the page is still scrolling is dropped on purpose
+     (a phone user stopping a scroll); bring the button in and let it settle */
+  await page.$eval(sel, (b) => b.scrollIntoView({ block: 'center' }));
+  await sleep(500);
+  await page.click(sel);
   await page.waitForSelector('[data-charges-editor]', { visible: true, timeout: 5000 });
   await page.waitForFunction(() => { const d = document.querySelector('.kiwi-drawer'); if (!d) return false; const r = d.getBoundingClientRect(); const ok = window.__chgLast === r.left; window.__chgLast = r.left; return ok; }, { polling: 150, timeout: 5000 });
 }
@@ -121,7 +142,11 @@ try {
     const { ctx, page, problems } = await open();
     const before = await text(page);
     check(/Résultat matière/.test(before) && !/Résultat net|Seuil de rentabilité/.test(before), 'without costs, Marges says « Résultat matière » and no net result, no break-even');
-    check(/Votre vrai résultat commence ici/.test(before) && await page.$('[data-charges-card] [data-action="charges-open"]'), 'the « Charges fixes » card invites to enter them');
+    check(/Renseigner mes charges dans Dépenses/.test(before) && await page.$('[data-finance-root] [data-action="nav-expenses"]'), 'Marges sends the fixed costs to Dépenses');
+    await page.click('[data-finance-root] [data-action="nav-expenses"]');
+    await page.waitForSelector('[data-charges-card]', { visible: true, timeout: 8000 });
+    await sleep(400);
+    check(/Votre vrai résultat commence ici/.test(await xpText(page)) && await page.$('[data-charges-card] [data-action="charges-open"]'), 'on Dépenses, the « Charges fixes » card invites to enter them');
 
     await openEditor(page);
     await page.click('[data-chg="add"][data-cat="rent"]');
@@ -157,21 +182,29 @@ try {
     const firstMonth = `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}`;
     check(doc.lines.every((l) => l.versions[0].from === firstMonth), `a new cost counts from the first sale Kiwi knows (${firstMonth}), not from the day it was typed`);
 
+    await toMarges(page);
     const after = await text(page);
     check(/Résultat de la période/.test(after) && /− Commissions/.test(after) && /− Charges fixes · 7 jours/.test(after) && /= Résultat net/.test(after), 'Marges now says the result for the period, each deduction on its own line');
     const shown = await page.$eval('[data-net]', (e) => +e.getAttribute('data-net'));
     const expected = await page.evaluate(() => {
-      const L = window.KiwiCost.ledger(window.__bench, { from: window.KiwiDateRange.bounds('septJours')[0], to: window.KiwiDateRange.bounds('septJours')[1] });
+      /* the same ledger Marges builds (finance.js): the period's sales and its refunds */
+      const refunds = (window.KiwiDateRange.refunds && window.KiwiDateRange.refunds()) || [];
+      const L = window.KiwiCost.ledger(window.__bench, { from: window.KiwiDateRange.bounds('septJours')[0], to: window.KiwiDateRange.bounds('septJours')[1], refunds });
       return window.KiwiCharges.result({ range: 'septJours', cov: window.KiwiCost.summarize(L), ledger: L }).net;
     });
     check(shown === expected && Number.isFinite(shown), `the net result on screen is the engine's (${shown} MAD)`);
-    check(/À couvrir chaque mois/.test(after) && /Assurance\s*500 MAD/.test(after.replace(/ | /g, ' ')), 'the card shows each cost per month: a 6 000 MAD yearly insurance is 500 MAD a month');
-    const need = await page.$eval('[data-charges-breakeven]', (e) => e.getAttribute('data-need'));
-    check(need && +need > 0 && /Seuil de rentabilité/.test(after), `the break-even card gives the month's sales to reach (${Math.round(+need)} MAD)`);
-    check(!/[—]/.test(after) && !/NaN|undefined|Infinity/.test(after), 'no em dash, no NaN, no undefined on the page');
+    check(!/[—]/.test(after) && !/NaN|undefined|Infinity/.test(after), 'no em dash, no NaN, no undefined on Marges');
     const italic = await page.evaluate(() => [...document.querySelectorAll('[data-finance-root] *')].some((x) => getComputedStyle(x).fontStyle === 'italic'));
     check(!italic, 'nothing on the page is italic');
     if (shots) await page.screenshot({ path: path.join(shots, 'charges-marges-fr.png'), fullPage: true });
+
+    /* Dépenses: each cost per month, and the break-even */
+    await toExpenses(page);
+    const xp = await xpText(page);
+    check(/À couvrir chaque mois/.test(xp) && /Assurance[^%]*?500\s*MAD/.test(xp.replace(/[\u00a0\u202f]/g, ' ')), 'the card shows each cost per month: a 6 000 MAD yearly insurance is 500 MAD a month');
+    const need = await page.$eval('[data-charges-breakeven]', (e) => e.getAttribute('data-need'));
+    check(need && +need > 0 && /Seuil de rentabilité/.test(xp), `the break-even card gives the month's sales to reach (${Math.round(+need)} MAD)`);
+    check(!/[—]/.test(xp) && !/NaN|undefined|Infinity/.test(xp), 'no em dash, no NaN, no undefined on Dépenses');
 
     /* Kiwi IQ répond avec les mêmes chiffres que la page */
     const digits = (x) => String(x).replace(/\D/g, '');
@@ -184,7 +217,7 @@ try {
       return page.evaluate(find, marker);
     };
     const be = await askIQ('Quel est mon seuil de rentabilité ?', 'Seuil · ventes du mois');
-    check(be.includes('Seuil · ventes du mois') && digits(be).includes(digits(cardNeed)) && !/Réglages/.test(be), `Kiwi IQ gives the same break-even as the Marges card (${cardNeed.trim()})`);
+    check(be.includes('Seuil · ventes du mois') && digits(be).includes(digits(cardNeed)) && !/Réglages/.test(be), `Kiwi IQ gives the same break-even as the Dépenses card (${cardNeed.trim()})`);
     /* la fiabilité du rythme : même chiffre sur la carte et dans Kiwi IQ */
     const track = await page.$eval('[data-charges-breakeven]', (e) => { const n = e.querySelector('[data-pace-track]'); return n ? n.getAttribute('data-pace-track') : null; }).catch(() => null);
     if (track != null) check(be.includes(`${String(track).replace('.', ',')} % d’écart moyen`), `Kiwi IQ quotes the pace's track record like the card (${track} %)`);
@@ -237,11 +270,14 @@ try {
     await page.evaluate(() => window.KiwiCharges.store.set({ v: 1, lines: [{ id: 'r', label: 'الإيجار', cat: 'rent', freq: 'month', versions: [{ from: '2020-01', amount: 9000 }], until: null, updatedAt: 1 }], social: { rate: 21 }, commissions: { methods: { card: 1.5 }, channels: {} }, updatedAt: 1 }));
     await sleep(800);
     const t = await text(page);
-    check(/نتيجة الفترة/.test(t) && /النتيجة الصافية/.test(t) && /المصاريف الثابتة/.test(t) && /عتبة المردودية/.test(t), 'Arabic: result, net result, fixed costs and break-even are all translated');
+    await toExpenses(page);
+    const xa = await xpText(page);
+    check(/نتيجة الفترة/.test(t) && /النتيجة الصافية/.test(t) && /المصاريف الثابتة/.test(xa) && /عتبة المردودية/.test(xa), 'Arabic: result and net result (Marges), fixed costs and break-even (Dépenses) are all translated');
     const dir = await page.evaluate(() => getComputedStyle(document.querySelector('[data-charges-card]')).direction);
     check(dir === 'rtl', 'Arabic: the cards read right to left');
     await openEditor(page);
-    const ed = await page.$eval('[data-charges-editor]', (e) => e.textContent);
+    /* dish names in the packaging-per-item list are the merchant's own words, not interface copy */
+    const ed = await page.$eval('[data-charges-editor]', (e) => { const c = e.cloneNode(true); c.querySelectorAll('label[for^="chg-p-items-"]').forEach((l) => l.remove()); return c.textContent; });
     check(/المصاريف الثابتة/.test(ed) && /التحملات الاجتماعية/.test(ed) && /العمولات/.test(ed) && !/[a-zA-Z]{4,}/.test(ed.replace(/MAD|Kiwi|Glovo/g, '')), 'Arabic: the editor has no French or English left');
     if (shots) await page.screenshot({ path: path.join(shots, 'charges-editor-ar.png') });
     check(problems.length === 0, `no page error in Arabic (${problems.join(' | ')})`);
@@ -257,6 +293,9 @@ try {
     await sleep(800);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(over <= 1, `phone: the Marges page does not scroll sideways (${over} px)`);
+    await toExpenses(page);
+    const overX = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    check(overX <= 1, `phone: the Dépenses page does not scroll sideways (${overX} px)`);
     await openEditor(page);
     const fit = await page.evaluate(() => {
       const d = document.querySelector('.kiwi-drawer').getBoundingClientRect();

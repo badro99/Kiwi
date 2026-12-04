@@ -119,11 +119,7 @@ const probes = {
     render({ skipFade: true }); assert.ok(!wrap.innerHTML.includes('data-nav="kds"')); assert.ok(wrap.innerHTML.includes('data-nav="orders"'));
   },
   'dashboard-truth'() {
-    let real = true;
-    const card = { innerHTML: 'demo', hidden: false, classList: classes() };
-    const state = { getLang: () => 'fr', ownData: () => real, HEALTH_EMPTY: {fr:{title:'No score'}}, emptyBlockBody: () => '', effRange: () => 'today', vData: () => null };
-    const render = load('assets/daterange/renderers.js', 'renderHealth', { __state: state, document: { querySelector: () => card } });
-    render(); assert.equal(card.hidden, true); real = false; render(); assert.equal(card.hidden, false); assert.equal(card.innerHTML, 'demo');
+    // The Health and Benchmark cards left the home page on 1 Dec 2026 (7d5efe3a8): their renderers are gone.
     let config = {model:'points',auto:true};
     const on = load('assets/clients-store.js', 'loyaltyOn', { isDemoBook: () => false, SEED_VENUES: {}, fidelityStore: {get: () => config} });
     assert.equal(on('live'), false); config.auto = false; assert.equal(on('live'), true); config = {}; assert.equal(on('live'), false);

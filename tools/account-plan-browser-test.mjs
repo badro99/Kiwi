@@ -163,10 +163,10 @@ await S.run('vrai dashboard, vrai compte : aucun commerce de démo, le contrat a
   };
   const { ctx, page } = await realPage(h, 'fr', 'desktop', routes);
   t.defer(() => ctx.close()); t.watch(page);
-  // coverage: surface=dashboard-account-plan locale=fr viewport=desktop
   const staticHtml = await (await fetch(h.base + '/dashboard.html')).text();
   const shell = await page.evaluate((html) => { const d = new DOMParser().parseFromString(html, 'text/html'); return { name: d.querySelector('[data-loc-name]').textContent.trim(), meta: d.querySelector('[data-loc-meta]').textContent.trim(), owner: d.querySelector('.merchant .n').textContent.trim() }; }, staticHtml);
   check(shell.name === '·' && shell.meta === '' && shell.owner === '·', `la page servie n'écrit aucun commerce ni patron de démo dans la barre latérale (${JSON.stringify(shell)})`);
+  // coverage: surface=dashboard-account-plan locale=fr viewport=desktop
   await page.goto(h.base + '/dashboard.html', { waitUntil: 'load', timeout: 60000 });
   await page.waitForSelector('[data-kiwi-lock] [data-kiwi-pin-input]', { timeout: 30000 });
   await sleep(600);

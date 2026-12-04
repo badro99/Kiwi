@@ -105,7 +105,7 @@ ok('the overlay carries no data-i18n, so i18n.js cannot put « Hello Rachid, » 
   assert.ok(!/data-i18n="dash\.(hello|day)"/.test(greetHtml));
 });
 ok('the person whose code opened the door is the one greeted (not overwritten by the owner)', () => {
-  assert.match(ctl, /if \(hit\.name\) greetState\.who = String\(hit\.name\);/);
+  assert.match(ctl, /if \(hit\.name\) \{? ?greetState\.who = String\(hit\.name\);/);
   assert.match(ctl, /greetState\.who \|\| accountName\(\)/);
 });
 ok('identity.js asks the controller for the words instead of writing French', () => {

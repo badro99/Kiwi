@@ -11,8 +11,9 @@ import { forLocales } from './test-locales.mjs';
  *   1 · le relais (assets/kitchen-relay.js) porte course et following ;
  *   2 · le serveur garde l'annonce à côté du bon, marque les lignes de la
  *       suite, et éteint l'annonce quand la suite part ;
- *   3 · la tablette montre « À suivre · 2× … » sur le premier bon, puis
- *       « Suite » sur le second, et l'annonce s'efface sans rechargement ;
+ *   3 · la tablette (les couloirs du kit, seule cuisine depuis le 1er déc.)
+ *       montre « À suivre : 2× … » sur le premier bon, puis « Suite » sur le
+ *       second, et l'annonce s'efface sans rechargement ;
  *   4 · une base sans la table d'annonces sert toujours ses bons.
  *
  * Aucun code saisi. La tablette est posée « appairée » sur un commerce de test
@@ -193,13 +194,31 @@ try {
   check(p1 && Array.isArray(p1.create.following) && p1.create.following[0].qty === 2 && !p1.create.course,
     'its body carries following and no course');
 
-  const card1 = '[data-tk="ord-follow-web-0001"]';
-  await page.waitForSelector(`#s-new ${card1}`, { timeout: 20000 });
-  await page.waitForFunction((c) => /À suivre/.test((document.querySelector(c + ' .tk-following') || {}).textContent || ''), { timeout: 10000 }, `#s-new ${card1}`);
-  const follow1 = await page.$eval(`#s-new ${card1} .tk-following`, (n) => n.textContent.replace(/\s+/g, ' ').trim());
-  check(follow1 === 'À suivre2× Tajine kefta' || follow1 === 'À suivre 2× Tajine kefta', `the first card announces it (« ${follow1} »)`);
-  check(await page.$(`#s-new ${card1} .chip.suite`) === null, 'and is not marked as a suite');
-  check(await page.$$eval(`#s-new ${card1} .tk-items li`, (li) => li.length) === 1, 'the held dish is not a line to cook');
+  /* The board is the kit's lanes (owner, 1 Dec 2026: no flag, the shipped
+     cards are only the fail-soft path): read the ticket in the « new » lane's
+     shadow root. Its header holds the source, then the chips. */
+  const kitTk = (id) => page.evaluate((t) => {
+    for (const lane of document.querySelectorAll('k-lane[lane="new"]')) {
+      const a = lane.shadowRoot && lane.shadowRoot.querySelector('article[data-t="' + t + '"]');
+      if (!a) continue;
+      const fl = a.querySelector('.fl');
+      return { following: fl ? fl.textContent.replace(/\s+/g, ' ').trim() : '', chips: [...a.querySelectorAll('.r2 .src')].slice(1).map((n) => n.textContent.trim()), items: a.querySelectorAll('li.it').length };
+    }
+    return null;
+  }, id);
+  const waitTk = (id, pred, ms = 20000) => page.waitForFunction((t, src) => {
+    for (const lane of document.querySelectorAll('k-lane[lane="new"]')) {
+      const a = lane.shadowRoot && lane.shadowRoot.querySelector('article[data-t="' + t + '"]');
+      if (a && new Function('a', src)(a)) return true;
+    }
+    return false;
+  }, { timeout: ms }, id, pred);
+
+  await waitTk('ord-follow-web-0001', "const f = a.querySelector('.fl'); return !!f && /À suivre/.test(f.textContent);");
+  const tk1 = await kitTk('ord-follow-web-0001');
+  check(tk1.following === 'À suivre : 2× Tajine kefta', `the first ticket announces it (« ${tk1.following} »)`);
+  check(!tk1.chips.includes('Suite'), 'and is not marked as a suite');
+  check(tk1.items === 1, 'the held dish is not a line to cook');
 
   const sent2 = await page.evaluate(() => KiwiKitchenRelay.send({
     id: 'ord-follow-web-0002', mode: 'table', table: '4', server: 'Salma', course: 'suite',
@@ -208,17 +227,18 @@ try {
   check(sent2 && sent2.ok, 'the relay module delivers the suite');
   check(posts.some((p) => p.create && p.create.id === 'ord-follow-web-0002' && p.create.course === 'suite'), 'its body carries course: suite');
 
-  const card2 = '[data-tk="ord-follow-web-0002"]';
-  await page.waitForSelector(`#s-new ${card2} .chip.suite`, { timeout: 20000 });
-  check((await page.$eval(`#s-new ${card2} .chip.suite`, (n) => n.textContent.trim())) === 'Suite', 'the second card reads « Suite »');
-  check(await page.$(`#s-new ${card1} .tk-following`) === null, 'the first card stops announcing it, without a reload');
+  await waitTk('ord-follow-web-0002', "return [...a.querySelectorAll('.r2 .src')].slice(1).some((n) => n.textContent.trim() === 'Suite');");
+  check((await kitTk('ord-follow-web-0002')).chips.includes('Suite'), 'the second ticket reads « Suite »');
+  await waitTk('ord-follow-web-0001', "return !a.querySelector('.fl');", 10000);
+  check((await kitTk('ord-follow-web-0001')).following === '', 'the first ticket stops announcing it, without a reload');
 
   /* L'arabe et l'anglais ont leurs propres mots. */
   for (const [lang, suite] of forLocales([['en', 'Next course'], ['ar', 'الطبق التالي']])) {
     await page.evaluate((l) => { localStorage.setItem('kiwiCuisineLang', l); }, lang);
     await page.reload({ waitUntil: 'load' });
-    await page.waitForSelector(`${card2} .chip.suite`, { timeout: 20000 });
-    check((await page.$eval(`${card2} .chip.suite`, (n) => n.textContent.trim())) === suite, `${lang}: « ${suite} »`);
+    await waitTk('ord-follow-web-0002', "return [...a.querySelectorAll('.r2 .src')].length > 1;");
+    const chips = (await kitTk('ord-follow-web-0002')).chips;
+    check(chips.includes(suite), `${lang}: « ${suite} » (${chips.join(' | ')})`);
   }
   check(errors.length === 0, 'no page error' + (errors.length ? ': ' + errors[0] : ''));
   await ctx.close();

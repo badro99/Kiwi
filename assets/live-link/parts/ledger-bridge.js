@@ -187,7 +187,7 @@
         var patch = {
           ref: s.orderRef || s.ref || '', receiptRef: s.receiptRef || s.ref || '',
           origin: s.origin || '', server: s.server || '', seller: s.seller || '', channel: s.channel || '',
-          saleId: s.id || s.saleId || '',
+          saleId: s.id || s.saleId || '', method: s.method || '',
           paymentParts: s.paymentParts || null,
           tipCents: Number(s.tipCents) > 0 ? Math.round(Number(s.tipCents)) : 0,
         };

@@ -23,6 +23,8 @@ const READER_NAME = /(^read|^load|Source$|Src$|^src$|^text$|^slurp$|^fileText$|^
 function parse(text) { return ts.createSourceFile('suite.js', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS); }
 function calleeName(e) { return ts.isIdentifier(e) ? e.text : ts.isPropertyAccessExpression(e) ? e.name.text : ''; }
 function walk(n, f) { f(n); ts.forEachChild(n, (c) => walk(c, f)); }
+/* A helper that runs the code it read (vm, Function, eval, import, or schema.sql into a real SQLite) hands back behaviour, not text: load(src) → window.KiwiX, database() → rows the code wrote. */
+function runsCode(n) { let r = false; walk(n, (x) => { if ((ts.isCallExpression(x) || ts.isNewExpression(x)) && /^(runInContext|runInNewContext|runInThisContext|Function|eval|evaluate|DatabaseSync)$/.test(calleeName(x.expression))) r = true; if (x.kind === ts.SyntaxKind.ImportKeyword) r = true; }); return r; }
 function containsRead(n) { let r = false; walk(n, (x) => { if (ts.isCallExpression(x) && calleeName(x.expression) === 'readFileSync') r = true; }); return r; }
 
 function mix(text) {
@@ -38,7 +40,7 @@ function mix(text) {
     fnBodies.push([name, body]);
   });
   for (const [name, body] of fnBodies) {
-    if (containsRead(body)) readers.add(name);
+    if (containsRead(body) && !runsCode(body)) readers.add(name);
     let asserts = false;
     walk(body, (x) => {
       if (ts.isThrowStatement(x)) asserts = true;
@@ -73,7 +75,7 @@ function mix(text) {
     changed = false;
     /* A reader-named helper that slices text already read (extract(SRC, name)) still hands back file text. */
     for (const [name, body] of fnBodies) {
-      if (readers.has(name) || !READER_NAME.test(name)) continue;
+      if (readers.has(name) || !READER_NAME.test(name) || runsCode(body)) continue;
       let touches = false;
       walk(body, (x) => { if (isVar(x) && tainted.has(x.text)) touches = true; });
       if (touches) { readers.add(name); changed = true; }

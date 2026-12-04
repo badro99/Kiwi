@@ -49,7 +49,7 @@
 .ps-g-name { font-size: 15px; font-weight: 600; color: var(--ink); }
 .ps-g-price { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
 .ps-g-now { font-size: 17px; font-weight: 600; color: var(--atlas); }
-.ps-g-price s { font-size: 13.5px; color: var(--n-400); text-decoration-thickness: 1.5px; }
+.ps-g-price s { font-size: 13.5px; color: var(--n-500); text-decoration-thickness: 1.5px; }
 .ps-g-note { font-size: 12.5px; color: var(--n-600); }
 .ps-g-until { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--n-500); }
 .ps-g-until .ps-ic { width: 14px; height: 14px; }
@@ -88,7 +88,7 @@
 .ps-dishes-sm { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); }
 .ps-dish { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 8px 8px 10px; border: 1px solid var(--n-200); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; text-align: start; cursor: pointer; transition: border-color 140ms ease, box-shadow 140ms ease; }
 .ps-dish.on { border-color: var(--atlas); box-shadow: 0 0 0 1px var(--atlas) inset; }
-.ps-dish-media { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--paper-soft); color: var(--n-400); font-size: 20px; font-weight: 600; }
+.ps-dish-media { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--paper-soft); color: var(--n-500); font-size: 20px; font-weight: 600; }
 .ps-dish-media img { width: 100%; height: 100%; object-fit: cover; }
 .ps-dish-t { font-size: 12.5px; font-weight: 500; line-height: 1.3; }
 .ps-dish-p { font-size: 12px; color: var(--n-500); font-variant-numeric: tabular-nums; }
@@ -108,7 +108,7 @@
 .ps-phone { display: flex; flex-direction: column; gap: 12px; padding: 18px 14px; border-radius: 32px; background: var(--paper); border: 1px solid var(--n-200); box-shadow: 0 1px 0 var(--n-100) inset, 0 18px 48px rgba(10, 15, 13, 0.08); }
 .ps-receipt { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--n-200); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .ps-r-row { display: flex; justify-content: space-between; gap: 8px; color: var(--n-700); }
-.ps-r-row s { color: var(--n-400); }
+.ps-r-row s { color: var(--n-500); }
 .ps-r-row b { color: var(--ink); font-weight: 600; }
 .ps-r-save { display: inline-flex; align-items: center; gap: 6px; color: var(--atlas); font-weight: 600; }
 .ps-r-save .ps-ic { width: 16px; height: 16px; }

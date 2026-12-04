@@ -303,10 +303,11 @@ html[data-skin-2027="till"] #pos-boutique :is(.bq-seg-it.on, .bq-split-c.is-on, 
 }
 html[data-skin-2027="till"] #pos-boutique :is(.bq-prc-scope.on svg) { color: var(--k-on-accent); }
 /* Pas de color-mix : le kit n'en emploie nulle part, et le WebKit des
-   tablettes en service ici n'est pas garanti. Une opacité fait le même ton. */
+   tablettes en service ici n'est pas garanti. Une opacité fait le même ton :
+   0.84, soit 4,9:1 sur l'accent (0.78 donnait 4,43:1, sous le 4,5 du WCAG AA). */
 html[data-skin-2027="till"] #pos-boutique .bq-reward-row.is-on .l span,
 html[data-skin-2027="till"] #pos-boutique .bq-seg-it.on small {
-  color: var(--k-on-accent); opacity: 0.78;
+  color: var(--k-on-accent); opacity: 0.84;
 }
 html[data-skin-2027="till"] #pos-boutique .modal { border-radius: var(--k-r-3); background-color: var(--k-surface-1); color: var(--k-ink-1); }
 

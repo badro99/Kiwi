@@ -68,7 +68,7 @@ try {
   await page.waitForSelector('.kob-root [data-explore]');
   await page.click('.kob-root [data-explore]');await sleep(1200);
   await page.click('[data-kiwi-skip]');await sleep(1800);
-  const go=async id=>{const close=await page.$('.kiwi-drawer-backdrop .kiwi-drawer-close');if(close){await close.click();await sleep(450);}await page.evaluate(id=>KiwiNativeHostAction({action:'navigate',id}),id);await sleep(500);await page.waitForFunction(id=>Kiwi.activePage===(id==='clients'?'crm':id),{},id);};
+  const go=async id=>{/* A toast (theme switch) sits over the drawer's close on a phone since toasts moved under the safe top (61b758db0): clear it first, as a person would. */await page.evaluate(()=>document.querySelectorAll('.kiwi-toast').forEach(t=>t.remove()));const close=await page.$('.kiwi-drawer-backdrop .kiwi-drawer-close');if(close){await close.click();await sleep(450);}await page.evaluate(id=>KiwiNativeHostAction({action:'navigate',id}),id);await sleep(500);await page.waitForFunction(id=>Kiwi.activePage===(id==='clients'?'crm':id),{},id);};
   for(const lang of forLocales(['en','fr','ar'])) {
     await page.evaluate(lang=>KiwiI18n.setLang(lang),lang);await sleep(300);
     await go('clients');await page.click('#cd-new,[data-cd-new]');

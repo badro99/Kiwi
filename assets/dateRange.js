@@ -240,7 +240,7 @@
     openKpiCustomizer: { get: () => openKpiCustomizer },
   }));
   let partFunctions = null, partLoading = null;
-  const partUrl = 'assets/daterange/renderers.js?v=68';
+  const partUrl = 'assets/daterange/renderers.js?v=69';
   function installPart() {
     if (!partFunctions && window.__kiwiDateRangeParts) partFunctions = window.__kiwiDateRangeParts(partState);
     return partFunctions;
@@ -1774,7 +1774,7 @@
     marge:      { labels: { default: 'Marge brute' }, i18n: 'dash.kpi.margin',
                   desc: 'Part des ventes HT qui reste après marchandises, emballages et commissions', derive: (d) => d.marge || null },
     seuil:      { labels: { default: 'Seuil du mois', en: 'Break-even this month', ar: 'عتبة الشهر' }, i18n: '',
-                  desc: 'Part des ventes nécessaires ce mois (charges fixes et personnel) déjà réalisée', derive: () => { let p = null; try { p = ownData() ? window.KiwiCost?.progress?.() : null; } catch (_) { p = null; } return p && p.pct != null ? { value: p.pct, unit: '%', fmt: 'pct1', delta: null, note: `${frInt(p.soldSoFar)} / ${frInt(p.salesNeeded)} MAD` } : null; } },
+                  desc: 'Part des ventes nécessaires ce mois (charges fixes et personnel) déjà réalisée', derive: () => { let p = null; try { p = ownData() ? window.KiwiCost?.progress?.() : null; } catch (_) { p = null; } return p && p.pct != null ? { value: p.pct, unit: '%', fmt: 'pct1', delta: null, note: `${frInt(p.soldSoFar)} / ${frInt(p.salesNeeded)} ${curUnit()}` } : null; } },
     profit:     { labels: { default: 'Bénéfice brut' }, i18n: 'dash.kpi.grossProfit',
                   desc: 'Ventes HT moins marchandises, emballages et commissions', derive: (d, ctx) => { if (d.profit) return d.profit; const r = revOf(d), m = margeOf(d, ctx); return (r == null || m == null) ? null : { value: r * m / 100, unit: 'MAD', fmt: 'int', delta: withDelta([revDelta(d), d.marge ? d.marge.delta : 0], (a, b) => a + b), note: costedNote(d) }; } },
     cogs:       { labels: { default: 'Coût matière' }, i18n: 'dash.kpi.cogs',

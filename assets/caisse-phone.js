@@ -350,8 +350,13 @@
         var card = e.target.closest && e.target.closest('.kq-table');
         if (!card) return;
         var id = card.getAttribute('data-for');
-        var real = [].find.call(view.querySelectorAll(TBL), function (t) { return t.dataset.table === id; });
+        var find = function () { return [].find.call(view.querySelectorAll(TBL), function (t) { return t.dataset.table === id; }); };
+        var real = find();
         if (real) real.click();
+        /* openTable redraws the tile it opens (refreshTableNode, outerHTML):
+           read the selection on the new one. The old one never carries it, so
+           a sent table tapped while another was open showed nothing (4 Dec). */
+        real = find() || real;
         /* A table with a bill sent to the kitchen opens that bill beside the
            plan (openTable), and on a phone the bar is away in Salle: the tap
            showed nothing (audit of 1 December). Its bill opens as the sheet. */

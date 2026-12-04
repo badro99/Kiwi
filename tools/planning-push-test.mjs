@@ -154,9 +154,7 @@ console.log('■ the phone side: one bridge, and the employee switch');
   const app = run(true);
   const res = await app.KiwiNativePush.enable();
   ok('in the iOS app, the shell\'s answer comes back as the token', app.KiwiNativePush.supported() && res.ok && res.token === hex('f'), JSON.stringify(res));
-  const writers = ['assets/interactive/helpers.js', 'assets/owner-approvals.js', 'assets/employee-push.js', 'assets/employee-live.js']
-    .filter((f) => /window\.KiwiNativePushResult\s*=/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
-  ok('native-push.js is the only writer of KiwiNativePushResult', writers.length === 0, writers.join(', '));
+  /* native-push.js stays the only writer of KiwiNativePushResult: coupling-ratchet-test refuses a second writer of any global. */
   for (const page of ['dashboard.html', 'brand.html', 'wallet.html']) {
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
     ok(page + ' loads the bridge before the morning briefing', html.indexOf('assets/native-push.js?v=') > 0 && html.indexOf('assets/native-push.js?v=') < html.indexOf('assets/interactive/helpers.js?v='));

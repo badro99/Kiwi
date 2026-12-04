@@ -129,13 +129,18 @@
     } catch (_) {}
   }
 
-  var sheetCache = {};
+  /* Where sheets can be adopted, BASE is ONE sheet every root shares and each
+     type adds its own after it: the same cascade as BASE + css in one sheet,
+     but the host contract is parsed once instead of once per type (it was
+     two thirds of the kit's CSS, §19's 18 KB). */
+  var sheetCache = {}, baseSheet = null;
   function styleRoot(shadow, type, css) {
     var text = BASE + '\n' + (css || '');
     if (canAdopt) {
+      if (!baseSheet) { baseSheet = new CSSStyleSheet(); baseSheet.replaceSync(BASE); }
       var s = sheetCache[type];
-      if (!s) { s = new CSSStyleSheet(); s.replaceSync(text); sheetCache[type] = s; }
-      shadow.adoptedStyleSheets = [s];
+      if (!s) { s = new CSSStyleSheet(); s.replaceSync(css || ''); sheetCache[type] = s; }
+      shadow.adoptedStyleSheets = [baseSheet, s];
     } else {
       /* Below iOS 16.4: a <style> in the root. A render that writes the
          root's innerHTML removes it, so it is put back before the frame

@@ -54,7 +54,9 @@ export async function harness(name) {
 
 /* A demo page in a fresh context, API answering offline, the service worker
    kept out, the clock pinned to a trading hour. */
-export async function demoPage(h, locale, viewport, extraStorage = {}, routes = {}) {
+/* kitDown: keep /assets/kit/ from loading, so a till draws its fail-soft
+   (shipped) screens; since 2 Dec 2026 that is the only way to see them. */
+export async function demoPage(h, locale, viewport, extraStorage = {}, routes = {}, { kitDown = false } = {}) {
   const ctx = await h.browser.createBrowserContext();
   const page = await ctx.newPage();
   await pinTradingHour(page);
@@ -71,6 +73,7 @@ export async function demoPage(h, locale, viewport, extraStorage = {}, routes = 
       return r.respond({ status: result.status ?? 200, contentType: 'application/json', body: JSON.stringify(result.body) });
     }
     if (u.startsWith(h.base + '/api/')) return r.respond({ status: 503, contentType: 'application/json', body: '{"error":"offline"}' });
+    if (kitDown && u.startsWith(h.base + '/assets/kit/')) return r.abort();
     return u.startsWith(h.base + '/') || u.startsWith('data:') ? r.continue() : r.abort();
   });
   await page.evaluateOnNewDocument((lang, extra) => {

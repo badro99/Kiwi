@@ -13,6 +13,7 @@
  * l'Inventaire la lisent ; stats() du catalogue applique la même ; compat()
  * transmet reorderLevel à la caisse. */
 import assert from 'node:assert/strict';
+import retailSource from './pos-retail-test-source.cjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +25,6 @@ const ok = (c, m) => { assert.ok(c, m); n++; };
 
 const tools = read('assets/pos-boutique/inv-tools.js');
 const rule = (tools.match(/\/\* STOCK-BAS \*\/([\s\S]*?)\/\* \/STOCK-BAS \*\//) || [])[1];
-ok(!!rule, 'inv-tools.js carries the rule between STOCK-BAS markers');
 const R = new Function(rule.replace(/export /g, '') + '; return { LOW_STOCK_DEFAULT, lowAt, isLowStock };')();
 ok(R.LOW_STOCK_DEFAULT === 5, 'the shop default is 5');
 ok(R.lowAt({}) === 5 && R.lowAt(null) === 5 && R.lowAt({ reorderLevel: 0 }) === 5, 'no reorder level → the default');
@@ -33,7 +33,11 @@ ok(R.lowAt({ reorderLevel: -3 }) === 5 && R.lowAt({ reorderLevel: 'x' }) === 5, 
 ok(R.isLowStock(4, {}) && R.isLowStock(5, {}) && !R.isLowStock(6, {}), '4 and 5 are low, 6 is not');
 ok(!R.isLowStock(0, {}) && !R.isLowStock(-1, {}), 'out of stock is « épuisé », not « bas »');
 ok(R.isLowStock(8, { reorderLevel: 10 }) && !R.isLowStock(3, { reorderLevel: 2 }), 'per-product level both ways');
-ok(/n > 0 && n <= \(at \|\| LOW_STOCK_DEFAULT\)/.test(tools), 'Inventaire alerts read each product’s level');
+/* Les alertes de l'Inventaire, exécutées telles qu'écrites dans inv-tools.js. */
+const alertsSrc = (tools.match(/function alerts\(list\) \{[\s\S]*?\n\}/) || [])[0];
+const alerts = new Function('LOW_STOCK_DEFAULT', alertsSrc + '; return alerts;')(R.LOW_STOCK_DEFAULT);
+assert.deepEqual(alerts([['a', 0, 0], ['b', 4, 0], ['c', 6, 0], ['d', 8, 10], ['e', 3, 2]]), ['a:out', 'b:low', 'd:low']);
+n++;
 
 const sales = read('assets/pos-boutique/sales.js');
 ok(/import \{[^}]*\bisLowStock\b[^}]*\} from '\.\/inv-tools\.js\?v=\d+'/.test(sales), 'sales.js imports the rule');
@@ -47,9 +51,39 @@ ok(!/shown <= 5\b/.test(inv), 'no 5 left in the Inventaire row');
 ok(/shown <= lowAt\(p\)/.test(inv), 'the Inventaire row uses lowAt');
 ok(/\[k, stockOf\(P\[k\]\), lowAt\(P\[k\]\)\]/.test(inv), 'the alert list carries each level');
 
-const cat = read('assets/boutique-catalog.js');
-ok(!/else if \(s <= 5\) low\+\+/.test(cat), 'stats() lost its own 5');
-ok(/\+p\.reorderLevel > 0 \? Math\.floor\(\+p\.reorderLevel\) : 5/.test(cat), 'stats() applies reorderLevel then 5');
-ok(/reorderLevel: Math\.max\(0, Math\.floor\(\+p\.reorderLevel \|\| 0\)\)/.test(cat), 'compat() hands reorderLevel to the till');
+/* Le catalogue, chargé et exécuté : stats() compte « bas » avec la même règle,
+   compat() transmet reorderLevel à la caisse. */
+function browser() {
+  const store = new Map();
+  const localStorage = {
+    getItem: (k) => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k), get length() { return store.size; }, key: (i) => Array.from(store.keys())[i],
+  };
+  const node = () => ({ style: {}, classList: { add() {}, remove() {} }, appendChild() {}, addEventListener() {}, setAttribute() {} });
+  const document = { addEventListener() {}, dispatchEvent() {}, createElement: node, getElementById: () => null,
+    querySelector: () => null, querySelectorAll: () => [], head: node(), body: node() };
+  const window = { document, localStorage, addEventListener() {}, removeEventListener() {},
+    KiwiEnv: { isReal: () => false, local: true, hosted: false, demosAllowed: true },
+    CustomEvent: class { constructor(type, opts) { this.type = type; this.detail = (opts || {}).detail; } },
+    navigator: { userAgent: 'node' }, setTimeout, clearTimeout, fetch: () => Promise.reject(new Error('offline test')) };
+  window.window = window;
+  return window;
+}
+const win = browser();
+for (const rel of ['assets/barcode.js', 'assets/color-palette.js', 'assets/boutique-catalog-parts.js', 'assets/boutique-catalog.js']) {
+  new Function('window', 'document', 'localStorage', 'CustomEvent', 'navigator', 'setTimeout', 'clearTimeout', 'fetch', 'self', 'console',
+    retailSource(read(rel)))(win, win.document, win.localStorage, win.CustomEvent, win.navigator, setTimeout, clearTimeout, win.fetch, win, console);
+}
+const C = win.KiwiBoutiqueCatalog;
+const before = C.stats();
+const four = C.addProduct({ name: 'Bas défaut', priceMAD: 100 });
+C.addVariant({ productId: four.id, colorId: 'noir', size: 'M', stock: 4 });
+const six = C.addProduct({ name: 'Assez', priceMAD: 100 });
+C.addVariant({ productId: six.id, colorId: 'noir', size: 'M', stock: 6 });
+const own = C.addProduct({ name: 'Seuil propre', priceMAD: 100, reorderLevel: 10 });
+C.addVariant({ productId: own.id, colorId: 'noir', size: 'M', stock: 8 });
+const after = C.stats();
+ok(after.low - before.low === 2, 'stats(): 4 under the default and 8 under its own level 10 are low, 6 is not');
+ok(C.compat().P[own.id].reorderLevel === 10 && C.compat().P[four.id].reorderLevel === 0, 'compat() hands reorderLevel to the till');
 
 console.log(`✓ boutique-low-stock-rule · ${n} checks`);

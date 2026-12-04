@@ -41,7 +41,8 @@ for (const f of pages) {
   const script = html.slice(html.lastIndexOf('<script', at), html.indexOf('</script>', at));
   const cut = script.search(LOADER);
   const local = script.slice(cut);
-  check(/if \(!on\) return/.test(script.slice(0, cut)), `${f}: the cloak is in the branch that turns the skin on`);
+  /* The till has no flag since 2 Dec 2026 (2cf275b55): `var on = true`, the skin is always on. */
+  check(/if \(!on\) return|var on = true;/.test(script.slice(0, cut)), `${f}: the cloak is in the branch that turns the skin on`);
   check(/id = 'k-cloak'/.test(local) && !/visibility:hidden|opacity:0/.test(local),
     `${f}: the base product remains visible during skin loading`);
   check(/body\{background:var\(--paper,#F7F5F0\)\}/.test(local), `${f}: a brand base surface is available`);

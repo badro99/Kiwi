@@ -45,7 +45,6 @@ const check = (yes, msg) => { assert.ok(yes, msg); console.log('  ✓ ' + msg); 
 
 try {
   await S.run('waiter app · a « 2 pour 1 » on the table draft', async (tr) => {
-    // coverage: surface=team-entry locale=fr viewport=desktop
     const ctx = await browser.createBrowserContext();
     tr.defer(() => ctx.close());
     const page = tr.watch(await ctx.newPage());
@@ -54,6 +53,7 @@ try {
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e && e.message || e)));
     tr.step('open the demo waiter app');
+    // coverage: surface=team-entry locale=fr viewport=desktop
     await page.goto(base + '/kiwi-serveur.html?demo=1', { waitUntil: 'load', timeout: 60000 });
     await page.waitForFunction(() => !!window.KiwiCaisseDeals && !!window.KiwiMenuPromos && typeof addToTableOrder === 'function', { timeout: 20000 });
 

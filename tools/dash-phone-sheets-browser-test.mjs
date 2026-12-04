@@ -156,6 +156,17 @@ try {
     const mark = () => page.evaluate((skip) => [...document.querySelectorAll('#kw-main [data-action], main [data-action], .kiwi-page [data-action], header [data-action]')]
       .filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top < innerHeight * 4 && !new RegExp(skip, 'i').test(b.getAttribute('data-action')); })
       .map((b, i) => { b.setAttribute('data-sheet-sweep', String(i)); return { i, a: b.getAttribute('data-action'), arg: b.getAttribute('data-arg') || '', key: b.getAttribute('data-action') + '|' + (b.getAttribute('data-arg') || ''), t: (b.textContent || b.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 30) }; }), SKIP.source);
+    /* A page may draw its controls late (the menu workspace loads on first
+       visit): a fixed pause marked the Menu page before its buttons existed,
+       and six of its sheets went unswept. Wait until the buttons stop changing. */
+    const settle = async () => {
+      let last = -1, same = 0;
+      for (const t0 = Date.now(); Date.now() - t0 < 6000 && same < 2;) {
+        await sleep(400);
+        const n = await page.evaluate(() => document.querySelectorAll('#kw-main [data-action], main [data-action], .kiwi-page [data-action], header [data-action]').length);
+        same = n === last ? same + 1 : 0; last = n;
+      }
+    };
     /* Click by what the button does, never by its position: a page that
        re-renders after a click renumbers its buttons, and the sweep then
        pressed the wrong one (Stock › Nouvel article was never opened). */
@@ -194,12 +205,20 @@ try {
       tr.step('sheets of ' + n);
       await closeAll();
       await goto(n);
-      await sleep(800);
+      await settle();
       for (const x of await mark()) {
         if (seen.has(x.key)) continue;
         seen.add(x.key);
         await stampOpen();
-        if (!(await press(x))) continue;
+        /* A button can switch its page to another view (Menu › Tableur hides
+           the menu's own buttons): when a marked button is gone, reopen the
+           page once instead of skipping the rest of it in silence. */
+        if (!(await press(x))) {
+          await closeAll();
+          await goto(n);
+          await settle();
+          if (!(await press(x))) continue;
+        }
         await sleep(450);
         const opened = await freshOpen();
         if (verbose) {
@@ -219,7 +238,7 @@ try {
         const here = await page.evaluate(() => document.querySelectorAll('[data-sheet-sweep]').length);
         if (!here) {
           await goto(n);
-          await sleep(400);
+          await settle();
           await mark();
         }
       }

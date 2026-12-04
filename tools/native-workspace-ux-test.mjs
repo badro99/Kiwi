@@ -238,7 +238,7 @@ ok(/function renderCart\(\)\s*\{[^]*?persistShift\(\)/.test(till) && /function r
 ok((till.match(/class="pay-covers-meta"/g) || []).length === 2 && fs.readFileSync(new URL('../app/src/native-runtime.css', import.meta.url), 'utf8').includes('[data-mode="vrap"] .pay-covers-meta{display:none}'),
   'native takeaway payment title never shows a meaningless covers count');
 const kitchen = fs.readFileSync(new URL('../kiwi-cuisine.html', import.meta.url), 'utf8');
-ok(source.includes('Entrez votre <b>code à 4 chiffres</b>') && kitchen.includes("Entrez le code d'appairage à six chiffres du tableau de bord"),
+ok(source.includes('Entrez votre <b>code à 4 chiffres</b>') && kitchen.includes('Sur la caisse, ouvrez Écran cuisine puis touchez « Relier une tablette » (ou créez le code au tableau de bord). Tapez ici les six chiffres, ou scannez le QR.'),
   'native French PIN and kitchen pairing prompts use vous on a phone');
 const mint = tokens.match(/--mint:\s*#([0-9a-f]{6})/i)?.[1].toUpperCase();
 const nativeMint = swift.match(/private let kiwiMint = Color\(red: (\d+) \/ 255, green: (\d+) \/ 255, blue: (\d+) \/ 255\)/);

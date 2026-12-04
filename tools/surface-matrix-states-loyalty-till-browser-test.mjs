@@ -170,6 +170,9 @@ async function open(t, locale, viewport) {
         await page.click('k-pay >>> [data-method="cash"]');
         await page.waitForSelector('k-pay >>> [data-chip]', { visible: true, timeout: 3000 });
         await page.click('k-pay >>> [data-chip]');
+        /* A second confirm on the same spot within 400 ms is a double tap to
+           KiwiTapOnce (kit/calm-repaint.js); a cashier reads the screen first. */
+        await sleep(450);
         await page.click('k-pay >>> [data-w="confirm"]');
         return;
       } catch (e) { if (i === 3) throw e; await sleep(400); }

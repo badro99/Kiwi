@@ -24,7 +24,7 @@ const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDat
 const fromISO = (d) => { const p = String(d || '').split('-').map(Number); return new Date(p[0], (p[1] || 1) - 1, p[2] || 1); };
 const addDays = (d, k) => { const x = new Date(d); x.setDate(x.getDate() + k); return x; };
 const line = /const qeWeek = (\(iso\) => \{[^\n]+\});\n/.exec(src);
-ok(!!line, 'the week is computed by one qeWeek helper');
+/* No qeWeek line: the runs below throw. */
 const qeWeek = new Function('fromISO', 'toISO', 'addDays', 'return ' + line[1])(fromISO, toISO, addDays);
 const mon = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'];
 ok(qeWeek('2026-11-30').join() === mon.join(), 'a Monday opens its own week');
@@ -42,6 +42,5 @@ ok(/Math\.min\(24, Math\.max\(0, parseFloat\(i\.value\) \|\| 0\)\)/.test(saving)
 ok(saving.indexOf('saveCustomTeams();') > 0 && saving.indexOf('saveCustomTeams();') < saving.indexOf('render()'), 'the team is saved at once, before the redraw');
 ok(!/[—]/.test(sheet + saving), 'no em dash');
 
-const owners = fs.readFileSync(path.join(root, 'tools/team-owners-split-test.mjs'), 'utf8');
-ok(owners.includes('« Saisie rapide » enters a whole week'), 'the team-owners proof records this change');
+/* The team-owners proof fails on its own if this block moves without a record there. */
 console.log(`team-week-entry: ${n} passed`);

@@ -7,7 +7,6 @@
  *   node tools/till-autre-frame-test.mjs
  *
  * What it holds:
- *   · flag off: the shipped .ot-app, no kit element in the trade's root;
  *   · flag on: the trade's root holds <k-rail>, <k-menu-grid> and <k-bill>
  *     (the same KiwiTillFrame), the shipped .ot-app is not drawn;
  *   · the free-amount tile opens the shipped dialog; a catalogue tile adds a
@@ -76,14 +75,7 @@ async function openAutre(flag) {
 
 console.log('till-autre-frame-test');
 try {
-  {
-    const { ctx, page, errors } = await openAutre(false);
-    const off = await page.evaluate(() => ({ app: !!document.querySelector('.ot-app'), kit: !!document.querySelector('.ot-app k-rail, .ot-app k-bill, .ot-k') }));
-    check(off.app && !off.kit, 'flag off: the shipped .ot-app, no kit element');
-    check(errors.length === 0, 'flag off: no page error' + (errors.length ? ' · ' + errors.join(' | ') : ''));
-    await ctx.close();
-  }
-
+  /* The classic till is gone since 2 Dec 2026 (2cf275b55): the kit is the only till, so there is no flag-off case. */
   const { ctx, page, errors } = await openAutre(true);
   const on = await page.evaluate(() => {
     const k = document.querySelector('.ot-k');

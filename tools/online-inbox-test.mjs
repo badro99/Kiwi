@@ -8,7 +8,6 @@
  *   node tools/online-inbox-test.mjs
  *
  * What it holds:
- *   · flag off: the floating chip as shipped, till-online.js never fetched;
  *   · flag on: no chip, the section at the top of the Takeaway tab, empty and
  *     hidden with no orders; then online.section and the groups to_accept,
  *     in_kitchen, ready (each drawn only when it holds orders);
@@ -115,18 +114,7 @@ const order = (id, number, status, extra) => Object.assign({
 
 console.log('online-inbox-test');
 try {
-  /* Flag off: the shipped chip, no kit module. */
-  {
-    const { page, errors, fetched } = await openTill(false);
-    await page.evaluate(() => { window.__feed.orders = [{ id: 'o-off', number: 7, status: 'pending', mode: 'takeout', channel: 'kiwi', created_ts: Date.now(), total: 20, lines: [] }]; return window.KiwiOrderInbox.refresh(); });
-    await sleep(200);
-    const off = await page.evaluate(() => ({ chip: !!document.getElementById('kop-chip'), section: !!document.getElementById('kit-online') }));
-    check(off.chip && !off.section, 'flag off: the floating chip as shipped, no Takeaway section');
-    check(!fetched.some((p) => /till-online\.js/.test(p)), 'flag off: till-online.js is never fetched');
-    check(errors.length === 0, 'flag off: no page error' + (errors.length ? ' · ' + errors.join(' | ') : ''));
-    await page.close();
-  }
-
+  /* The classic till is gone since 2 Dec 2026 (2cf275b55): the kit is the only restaurant till, so there is no flag-off case. */
   const { page, errors } = await openTill(true);
   const t = (k, a) => page.evaluate((key, args) => KiwiKit.t(key, args).replace(/[⁦-⁩]/g, ''), k, a || {});
   await page.evaluate(() => {

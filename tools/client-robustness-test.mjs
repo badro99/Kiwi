@@ -102,8 +102,8 @@ await test('clipboard announces only settled success and reports rejected or ref
   const denied=fn();await Promise.resolve();reject(Error());await denied;assert.deepEqual(notices,['success','warning']);ctx.navigator.clipboard=null;fn();assert.equal(notices.at(-1),'warning');
 });
 await test('bind failure reports once and holds publication; hydrate false never publishes',async()=>{
-  let published=0;const notices=[],ctx={teamCloudInit:()=>({bind:()=>Promise.reject(Error())}),hydrateCodes:()=>Promise.resolve(false),publishPins:()=>published++,heldPush:false,teamReadTimedOut:e=>notices.push(e)};
-  await run('team/member-state.js','teamCloudBind',ctx)();assert.equal(ctx.heldPush,true);assert.equal(notices.length,1);assert.equal(published,0);
+  let published=0,retries=0;const notices=[],ctx={teamCloudInit:()=>({bind:()=>Promise.reject(Error())}),hydrateCodes:()=>Promise.resolve(false),publishPins:()=>published++,heldPush:false,retryHydrate:()=>retries++,teamReadTimedOut:e=>notices.push(e)};
+  await run('team/member-state.js','teamCloudBind',ctx)();assert.equal(ctx.heldPush,true);assert.equal(retries,1,'a failed bind retries the code read');assert.equal(notices.length,1);assert.equal(published,0);
   ctx.teamCloudInit=()=>({bind:()=>Promise.resolve()});await run('team/member-state.js','teamCloudBind',ctx)();assert.equal(published,0);
 });
 await test('takeaway archive stays in memory and warns once on refused storage',()=>{

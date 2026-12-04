@@ -84,7 +84,8 @@ const cards = (page) => page.evaluate(() => Object.fromEntries([...document.quer
 
 for (const [locale, want] of [['ar', { fn: 'مسؤول الواجهة', dept: 'ورشة الواجهة', kiwi: 'أمين الصندوق' }], ['en', { fn: 'Window display lead', dept: 'Window workshop', kiwi: 'Cashier' }]]) {
   await S.run(`poste maison · cartes du téléphone en ${locale}`, async (t) => {
-    // coverage: surface=dashboard-team-phone locale=${locale} viewport=phone
+    // coverage: surface=dashboard-equipe locale=ar viewport=phone
+    // coverage: surface=dashboard-equipe locale=en viewport=phone
     const page = await open(t, locale, 'phone');
     t.step('lecture des cartes');
     const c = await cards(page);
@@ -99,8 +100,8 @@ for (const [locale, want] of [['ar', { fn: 'مسؤول الواجهة', dept: '�
 }
 
 await S.run('poste maison · la fiche donne les deux noms et les enregistre', async (t) => {
-  // coverage: surface=dashboard-team-editor locale=fr viewport=desktop
   const roster = ROSTER.map((m) => (m.id === 'm1' ? { ...m, jobLabels: undefined } : m));
+  // coverage: surface=dashboard-team-editor locale=fr viewport=desktop
   const page = await open(t, 'fr', 'desktop', roster);
   const edit = async (id) => {
     await page.evaluate((x) => window.Kiwi.handlers['kt-edit-member'](null, x), id);

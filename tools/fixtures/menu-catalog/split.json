@@ -1,5 +1,5 @@
 {
-  "sha256": "92c741c3d1642c2cffae13733579a3589bfb5b5781660c572de4485bc6dcd718",
+  "sha256": "5f2e95adaf8a00c938d3619aeabd64f3469ebae332cfc87819a654af765c1140",
   "bind": "  const editor = window.KiwiMenuCatalogParts.item_editor({ store, tr, T, esc, catById, itemById, optsOf, optById, cleanFormula, fmt, fmtPct, venueName, promptText, render, addCategory, renameCategory, deleteCategory, addSubcategory, deleteItem, addItem, updateItem, confirmThen, categoryStationModal, stationsModal, optsModal, PLUS, TRASH, PICKER_SEARCH, PICKER_CHEVRON });\n",
   "parts": [
     {
@@ -24,9 +24,9 @@
         },
         {
           "start": 162483,
-          "end": 204327,
+          "end": 204318,
           "offset": 25658,
-          "length": 41844,
+          "length": 41835,
           "replacement": "  /* menu-state: lifecycle owned by state. */\n"
         }
       ],
@@ -340,8 +340,8 @@
       "suffix": "\n    return { toggleAvailable };\n  };\n})(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});\n",
       "fragments": [
         {
-          "start": 207316,
-          "end": 207458,
+          "start": 207307,
+          "end": 207449,
           "offset": 185,
           "length": 147,
           "replacement": "    toggleAvailable: window.KiwiMenuCatalogParts.availability({ store, updateItem, itemById }).toggleAvailable,",

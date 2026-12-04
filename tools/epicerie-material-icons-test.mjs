@@ -22,7 +22,7 @@ ok(!/<path class="(fill|soft|thin)"/.test(src), 'no hand-drawn line-art paths le
 ok(!/viewBox="0 0 64 64"/.test(src), 'the 64×64 line-art grid is gone');
 
 const block = (src.match(/const ICON = \{([\s\S]*?)\};/) || [])[1];
-ok(!!block, 'ICON map present');
+/* No ICON map: block.matchAll below throws, so the suite stops red. */
 const ICON = {};
 for (const m of block.matchAll(/(\w+)\s*:\s*'([a-z0-9_]+)'/g)) ICON[m[1]] = m[2];
 
@@ -37,7 +37,7 @@ for (const k of used) {
 
 /* Rendu : un placeholder <i data-icon> que le runtime Material remplace. */
 const fn = (src.match(/const artSvg = [\s\S]*?;\n/) || [''])[0];
-ok(!!fn, 'artSvg helper present');
+/* No artSvg helper: the runs below fail. */
 const artSvg = new Function('ICON', fn + 'return artSvg;')(ICON);
 ok(/^<i data-icon="water_drop" class="ep-art"/.test(artSvg('eau')), 'eau → water_drop placeholder');
 ok(/data-icon="shopping_basket"/.test(artSvg('inconnu')), 'an unknown key gets the basket');

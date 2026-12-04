@@ -64,7 +64,7 @@ const browser = await puppeteer.launch({ executablePath: bin, headless: true, ar
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const S = suite('a11y', { browser });
 
-async function open(t, url, storage, { width = 1440, height = 900, mobile = false, api = null, pin = true, site = base } = {}) {
+async function open(t, url, storage, { width = 1440, height = 900, mobile = false, api = null, pin = true, site = base, kitDown = false } = {}) {
   const ctx = await browser.createBrowserContext();
   t.defer(() => ctx.close());
   const page = t.watch(await ctx.newPage());
@@ -76,6 +76,7 @@ async function open(t, url, storage, { width = 1440, height = 900, mobile = fals
   page.on('request', (r) => {
     const u = r.url();
     if (u.startsWith(site + '/api/')) return api ? api(r) : r.respond({ status: 503, contentType: 'application/json', body: '{"error":"offline"}' });
+    if (kitDown && u.startsWith(site + '/assets/kit/')) return r.abort();   // the fail-soft board, drawn when the kit cannot load
     return u.startsWith(site) || u.startsWith('data:') ? r.continue() : r.abort();
   });
   await page.evaluateOnNewDocument((items) => {
@@ -404,7 +405,9 @@ await S.run('écran de cuisine', async (t) => {
     } catch (e) { r.respond({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: String(e && e.message) }) }); }
   };
   // coverage: surface=kitchen locale=fr viewport=desktop
-  const page = await open(t, '/kiwi-cuisine.html', { kiwiLiveMerchant: MERCHANT, kiwiPaired: '1', kiwiCuisineLang: 'fr' }, { width: 1280, height: 800, api, pin: false });   // l'âge des bons se lit sur la vraie horloge, celle du serveur
+  /* Since 1 Dec 2026 the kitchen always draws the 2027 kit; the shipped board
+     is its fail-soft path, reached here by keeping the kit from loading. */
+  const page = await open(t, '/kiwi-cuisine.html', { kiwiLiveMerchant: MERCHANT, kiwiPaired: '1', kiwiCuisineLang: 'fr' }, { width: 1280, height: 800, api, pin: false, kitDown: true });   // l'âge des bons se lit sur la vraie horloge, celle du serveur
   t.step('wait for the bons');
   await page.waitForFunction(() => document.querySelectorAll('.tk .tk-act').length >= 4, { timeout: 20000 });
   compare('kds', await audit(t, page));

@@ -523,11 +523,11 @@ function realMixRows(lang, range) {
     };
   }
 
-/* Jours de stock (item 484) : ce qui reste, divisé par ce qui part en moyenne par
-   jour. Restaurant : l'usage théorique des recettes sur 7 jours ; boutique : les
-   unités vendues sur 14 jours. Rien de vendu sur la fenêtre : on ne devine pas
-   (null), la ligne garde son seuil seul. Une rupture n'a pas de couverture. */
 function daysOfCover(stock, used, days) {
+    /* Jours de stock (item 484) : ce qui reste, divisé par ce qui part en moyenne par
+       jour. Restaurant : l'usage théorique des recettes sur 7 jours ; boutique : les
+       unités vendues sur 14 jours. Rien de vendu sur la fenêtre : on ne devine pas
+       (null), la ligne garde son seuil seul. Une rupture n'a pas de couverture. */
     const perDay = (Number(used) || 0) / Math.max(1, Number(days) || 1);
     if (!(perDay > 0) || !(Number(stock) > 0)) return null;
     return Math.round((Number(stock) / perDay) * 10) / 10;

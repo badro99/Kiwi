@@ -237,80 +237,80 @@
         },
         {
           "start": 40243,
-          "end": 43097,
+          "end": 43117,
           "offset": 16348,
-          "length": 2854,
+          "length": 2874,
           "replacement": "  function teamCloudInit(...args) { return memberState.teamCloudInit(...args); }\n",
-          "sha256": "cc1a31f5b1d1e2bcd9dfc93745c26c7ba5c746546b5f56c85eecbbf2f92fc813"
+          "sha256": "4835369490b3e1d31c367abc14c96c490aff7169e149629d01efa553a8b11d36"
         },
         {
-          "start": 43097,
-          "end": 43120,
-          "offset": 19203,
+          "start": 43117,
+          "end": 43140,
+          "offset": 19223,
           "length": 23,
           "replacement": "  /* team-owner:memberState:heldPush */\n",
           "sha256": "4a5e5e5547b523c58e783c5a6f82920bb174f145d5a6460ec1b49c2905b8b2af"
         },
         {
-          "start": 43653,
-          "end": 43683,
-          "offset": 19227,
-          "length": 30,
+          "start": 43673,
+          "end": 44587,
+          "offset": 19247,
+          "length": 914,
           "replacement": "  /* team-owner:memberState:teamReadFailed */\n",
-          "sha256": "1fd7e1c6b0b7c93b88a4811f242e99cd074c50e21f31dc02b34d9c59c6ca6daf"
+          "sha256": "6b3c8121e27952c8aa44a0b3679f10c993a0296dcbf0300bb95bd3c15a22a755"
         },
         {
-          "start": 43683,
-          "end": 44046,
-          "offset": 19258,
+          "start": 44587,
+          "end": 44950,
+          "offset": 20162,
           "length": 363,
           "replacement": "  function teamReadTimedOut(...args) { return memberState.teamReadTimedOut(...args); }\n",
           "sha256": "c8e690f0d80750e0fdffa94c9a3cbec25cd7c08aabb5e658f29c24b8725918ca"
         },
         {
-          "start": 44046,
-          "end": 45165,
-          "offset": 19622,
+          "start": 44950,
+          "end": 46069,
+          "offset": 20526,
           "length": 1119,
           "replacement": "  function hydrateCodes(...args) { return memberState.hydrateCodes(...args); }\n",
           "sha256": "fd855bb6a8244f2e51148e1a0cd6494feab595506d117da726b9c6f44af44c3e"
         },
         {
-          "start": 45165,
-          "end": 45428,
-          "offset": 20742,
-          "length": 263,
+          "start": 46069,
+          "end": 46348,
+          "offset": 21646,
+          "length": 279,
           "replacement": "  function teamCloudBind(...args) { return memberState.teamCloudBind(...args); }\n",
-          "sha256": "e3ca33af2b0c2b0b286bbd5945b0f8d5e9823832b85d0f6aa24deb6135376121"
+          "sha256": "55fdd9e4fe4ef829f14e88c425422863f5ac7621fb7954c70c5c40da2dee66d0"
         },
         {
-          "start": 45428,
-          "end": 45513,
-          "offset": 21006,
+          "start": 46348,
+          "end": 46433,
+          "offset": 21926,
           "length": 85,
           "replacement": "  function teamCloudPush(...args) { return memberState.teamCloudPush(...args); }\n",
           "sha256": "b8c2572dc8193af718b5ee1c30c0037f95f82629a03d8f462962d22b8a4e8bfe"
         },
         {
-          "start": 45514,
-          "end": 47288,
-          "offset": 21092,
+          "start": 46434,
+          "end": 48208,
+          "offset": 22012,
           "length": 1774,
           "replacement": "  function ensureVenueData(...args) { return memberState.ensureVenueData(...args); }\n",
           "sha256": "0ca64d00b799180f01e9eb4794b789fe9584b45eceb067b75ff59ad1b064dc2f"
         },
         {
-          "start": 47288,
-          "end": 47378,
-          "offset": 22867,
+          "start": 48208,
+          "end": 48298,
+          "offset": 23787,
           "length": 90,
           "replacement": "  function getMembers(...args) { return memberState.getMembers(...args); }\n",
           "sha256": "8098ad1188994d9f908907b67df5a243c7264f892f55935fc7226c36d06bc0db"
         },
         {
-          "start": 47378,
-          "end": 47471,
-          "offset": 22958,
+          "start": 48298,
+          "end": 48391,
+          "offset": 23878,
           "length": 93,
           "replacement": "  function getHours(...args) { return memberState.getHours(...args); }\n",
           "sha256": "5e78e80966244c390c84c802a652689db07310f76683611eaab3e38331fa42e4"
@@ -318,7 +318,7 @@
         {
           "start": 21120,
           "end": 22701,
-          "offset": 23052,
+          "offset": 23972,
           "length": 1581,
           "replacement": "  const periodOffsets = memberState.periodOffsets;",
           "sha256": "c1c4f223211a22923ad2e0b1c10719424ec211500e65c94ebf5626789703c2f5"
@@ -510,16 +510,16 @@
           "sha256": "cddde440c7f6597afa345fa0bada1d59d8e26c3dcf86157b509203ee7762a4ab"
         },
         {
-          "start": 86176,
-          "end": 86372,
+          "start": 87096,
+          "end": 87292,
           "offset": 1506,
           "length": 196,
           "replacement": "  /* team-owner:invitations:ONB_ROLE_FN */\n",
           "sha256": "147b60f12d7623b29f458591c372fce11819d132219791e661ec06f983a03d4b"
         },
         {
-          "start": 86372,
-          "end": 88348,
+          "start": 87292,
+          "end": 89268,
           "offset": 1703,
           "length": 1976,
           "replacement": "  function importMembers(...args) { return invitations.importMembers(...args); }\n",
@@ -552,64 +552,64 @@
       "suffix": "  /* Droits de l'équipe (assets/pages-pro/staff-permissions.js) : un bouton de plus dans l'en-tête, posé ici pour que le fragment déplacé reste octet pour octet. */\n  return Object.freeze({ memberMatchesFilters, rerenderProfilesGrid, renderHeader: (...args) => String(renderHeader(...args)).replace('<div class=\"eq-head-acts\">', '<div class=\"eq-head-acts\"><button class=\"btn-slim\" type=\"button\" data-action=\"nav-permissions\">' + svgIcon(IC.users, 13) + '<span>' + esc(trLang() === 'ar' ? 'الحقوق' : trLang() === 'en' ? 'Permissions' : 'Droits') + '</span></button>'), roster, daySnapshot, planningDay, bookingCoverage, labour, setActiveTab(value) { activeTab = value; } });\n  } });\n})();\n",
       "fragments": [
         {
-          "start": 59308,
-          "end": 59862,
+          "start": 60228,
+          "end": 60782,
           "offset": 1173,
           "length": 554,
           "replacement": "  function memberMatchesFilters(...args) { return rosterList.memberMatchesFilters(...args); }\n",
           "sha256": "d72181b3ad3e6db9ae3c456e22ad8c4fcc9f286e8037086692335536ed24a676"
         },
         {
-          "start": 65338,
-          "end": 66298,
+          "start": 66258,
+          "end": 67218,
           "offset": 1728,
           "length": 960,
           "replacement": "  function rerenderProfilesGrid(...args) { return rosterList.rerenderProfilesGrid(...args); }\n",
           "sha256": "c59257951f423732d947f4b742687e701a0196110175a63a0b86d2df9bd8f970"
         },
         {
-          "start": 66346,
-          "end": 67420,
+          "start": 67266,
+          "end": 68340,
           "offset": 2689,
           "length": 1074,
           "replacement": "  function renderHeader(...args) { return rosterList.renderHeader(...args); }\n",
           "sha256": "93795f265b4c6908b37ae2c0de7344984469e9efcbebf24ae50fce11b84fa977"
         },
         {
-          "start": 88779,
-          "end": 89671,
+          "start": 89699,
+          "end": 90591,
           "offset": 3764,
           "length": 892,
           "replacement": "  function roster(...args) { return rosterList.roster(...args); }\n",
           "sha256": "3002fc2fd3b75eec03b3e6959820b9fc33597d2c0069612123e5583457869e2d"
         },
         {
-          "start": 90072,
-          "end": 91260,
+          "start": 90992,
+          "end": 92180,
           "offset": 4657,
           "length": 1188,
           "replacement": "  function daySnapshot(...args) { return rosterList.daySnapshot(...args); }\n",
           "sha256": "075576c0691e02bff94e07de818934512521758447fccb55306144b9062b93d7"
         },
         {
-          "start": 91572,
-          "end": 92896,
+          "start": 92492,
+          "end": 93816,
           "offset": 5846,
           "length": 1324,
           "replacement": "  function planningDay(...args) { return rosterList.planningDay(...args); }\n",
           "sha256": "303f5f571b4cdd91548146425a2fabe5d73456a704dec562064152b2ede24081"
         },
         {
-          "start": 93245,
-          "end": 94834,
+          "start": 94165,
+          "end": 95754,
           "offset": 7171,
           "length": 1589,
           "replacement": "  function bookingCoverage(...args) { return rosterList.bookingCoverage(...args); }\n",
           "sha256": "8b19f706b76bc08cd8a3280a05229b692ed5dac6f497e0cb000d5b1c49362b82"
         },
         {
-          "start": 95271,
-          "end": 95857,
+          "start": 96191,
+          "end": 96777,
           "offset": 8761,
           "length": 586,
           "replacement": "  function labour(...args) { return rosterList.labour(...args); }\n",
@@ -1010,12 +1010,12 @@
     }
   ],
   "scriptsBefore": {
-    "dashboard.html": 122,
+    "dashboard.html": 123,
     "kiwi-caisse.html": 89,
     "kiwi-serveur.html": 27,
     "booking.html": 5
   },
-  "sha256": "496909a59ef4027f2075327e4190fbb1c1e57fe1e19f31d6c122c5e33926c52e",
+  "sha256": "98d330966e9ec2f5d68ef68b53cf72ac33a52b838c29eab07fea926aa042627f",
   "imports": [
     "./team/member-state.js",
     "./team/venue-scope.js",

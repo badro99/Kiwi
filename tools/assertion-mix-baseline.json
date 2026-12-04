@@ -29,10 +29,6 @@
       "text": 30,
       "total": 70
     },
-    "audit-remediation-inventory-loyalty-test.mjs": {
-      "text": 28,
-      "total": 66
-    },
     "audit-remediation-pressing-test.mjs": {
       "text": 10,
       "total": 33
@@ -42,7 +38,7 @@
       "total": 52
     },
     "booking-properties-test.mjs": {
-      "text": 13,
+      "text": 11,
       "total": 126
     },
     "booking-truth-test.mjs": {
@@ -69,10 +65,6 @@
       "text": 20,
       "total": 39
     },
-    "briefing-properties-test.mjs": {
-      "text": 29,
-      "total": 85
-    },
     "browser-trace-test.mjs": {
       "text": 10,
       "total": 33
@@ -80,10 +72,6 @@
     "bump-stamp-test.mjs": {
       "text": 39,
       "total": 102
-    },
-    "business-day-default-test.mjs": {
-      "text": 13,
-      "total": 29
     },
     "caisse-app-split-test.mjs": {
       "text": 10,
@@ -121,10 +109,6 @@
       "text": 15,
       "total": 61
     },
-    "caisse-refresh-test.js": {
-      "text": 14,
-      "total": 27
-    },
     "caisse-table-actions-test.mjs": {
       "text": 26,
       "total": 32
@@ -132,10 +116,6 @@
     "cash-move-custom-reason-test.mjs": {
       "text": 17,
       "total": 34
-    },
-    "catalog-merge-properties-test.mjs": {
-      "text": 19,
-      "total": 38
     },
     "catalog-merge-test.js": {
       "text": 31,
@@ -145,24 +125,16 @@
       "text": 11,
       "total": 56
     },
-    "charges-test.js": {
-      "text": 12,
-      "total": 67
-    },
     "check-guard-test.mjs": {
       "text": 39,
       "total": 137
-    },
-    "clients-properties-test.mjs": {
-      "text": 44,
-      "total": 283
     },
     "clockin-float-test.mjs": {
       "text": 11,
       "total": 33
     },
     "cloud-doc-quota-test.mjs": {
-      "text": 23,
+      "text": 16,
       "total": 36
     },
     "commandes-tabs-removed-test.mjs": {
@@ -191,7 +163,7 @@
     },
     "customer-retention-test.mjs": {
       "text": 21,
-      "total": 96
+      "total": 123
     },
     "dashboard-currency-ar-test.mjs": {
       "text": 6,
@@ -202,28 +174,16 @@
       "total": 52
     },
     "dashboard-pin-vault-test.mjs": {
-      "text": 36,
+      "text": 35,
       "total": 91
     },
     "dashboard-truth-test.mjs": {
-      "text": 29,
-      "total": 32
-    },
-    "dayreport-properties-test.mjs": {
-      "text": 18,
-      "total": 47
-    },
-    "depenses-demo-gate-test.mjs": {
-      "text": 11,
-      "total": 11
-    },
-    "economat-procurement-location-test.mjs": {
-      "text": 7,
-      "total": 8
+      "text": 25,
+      "total": 28
     },
     "employee-live-test.mjs": {
       "text": 58,
-      "total": 161
+      "total": 162
     },
     "employee-timezone-test.mjs": {
       "text": 16,
@@ -266,16 +226,16 @@
       "total": 183
     },
     "guest-options-test.mjs": {
-      "text": 28,
-      "total": 40
+      "text": 22,
+      "total": 34
     },
     "hospitality-plus-test.mjs": {
       "text": 7,
-      "total": 10
+      "total": 12
     },
     "hotel-commercial-test.mjs": {
       "text": 36,
-      "total": 161
+      "total": 182
     },
     "hotel-dossier-safety-test.mjs": {
       "text": 38,
@@ -295,7 +255,7 @@
     },
     "hotel-properties-test.mjs": {
       "text": 25,
-      "total": 145
+      "total": 154
     },
     "hotel-split-test.mjs": {
       "text": 14,
@@ -304,10 +264,6 @@
     "hotel-stays-group-test.mjs": {
       "text": 25,
       "total": 100
-    },
-    "hotel-truth-test.mjs": {
-      "text": 24,
-      "total": 95
     },
     "intake-slice1-test.mjs": {
       "text": 57,
@@ -333,10 +289,6 @@
       "text": 13,
       "total": 96
     },
-    "kds-recall-test.mjs": {
-      "text": 12,
-      "total": 34
-    },
     "kitchen-modifiers-and-seating-test.mjs": {
       "text": 14,
       "total": 20
@@ -346,12 +298,8 @@
       "total": 39
     },
     "kitchen-relay-test.js": {
-      "text": 60,
+      "text": 40,
       "total": 75
-    },
-    "kitchen-void-protocol-test.mjs": {
-      "text": 30,
-      "total": 95
     },
     "kpi-ledger-test.js": {
       "text": 20,
@@ -433,10 +381,6 @@
       "text": 6,
       "total": 11
     },
-    "mixmax-reconciliation-repair-test.mjs": {
-      "text": 15,
-      "total": 80
-    },
     "modal-desc-escape-test.mjs": {
       "text": 16,
       "total": 21
@@ -458,8 +402,8 @@
       "total": 56
     },
     "native-pass7-test.mjs": {
-      "text": 30,
-      "total": 37
+      "text": 29,
+      "total": 36
     },
     "native-premium-feel-test.mjs": {
       "text": 14,
@@ -497,17 +441,13 @@
       "text": 54,
       "total": 288
     },
-    "operator-snapshot-test.mjs": {
-      "text": 41,
-      "total": 103
-    },
     "order-controls-test.mjs": {
       "text": 28,
       "total": 30
     },
     "order-delivery-test.mjs": {
       "text": 10,
-      "total": 36
+      "total": 37
     },
     "order-langs-test.mjs": {
       "text": 15,
@@ -533,10 +473,6 @@
       "text": 16,
       "total": 35
     },
-    "orderpro-guest-hub-test.mjs": {
-      "text": 23,
-      "total": 45
-    },
     "orderpro-inbox-display-test.js": {
       "text": 13,
       "total": 22
@@ -546,8 +482,8 @@
       "total": 24
     },
     "orderpro-relay-test.js": {
-      "text": 53,
-      "total": 187
+      "text": 39,
+      "total": 188
     },
     "orderpro-session-reorder-test.mjs": {
       "text": 27,
@@ -582,20 +518,12 @@
       "total": 26
     },
     "pos-inventory-count-test.mjs": {
-      "text": 14,
+      "text": 12,
       "total": 30
     },
     "pos-maison-test.mjs": {
       "text": 98,
       "total": 131
-    },
-    "pos-reprint-test.js": {
-      "text": 25,
-      "total": 55
-    },
-    "pos-truth-a-test.mjs": {
-      "text": 26,
-      "total": 175
     },
     "pos-truth-b-test.mjs": {
       "text": 15,
@@ -614,20 +542,16 @@
       "total": 73
     },
     "print-hub-lease-test.mjs": {
-      "text": 17,
+      "text": 10,
       "total": 48
     },
-    "print-hub-resume-test.mjs": {
-      "text": 7,
-      "total": 13
-    },
     "print-relay-idempotency-test.mjs": {
-      "text": 42,
+      "text": 20,
       "total": 43
     },
     "print-relay-test.mjs": {
       "text": 27,
-      "total": 89
+      "total": 94
     },
     "print-socket-test.mjs": {
       "text": 21,
@@ -642,27 +566,15 @@
       "total": 35
     },
     "production-split-void-menu-test.mjs": {
-      "text": 19,
+      "text": 15,
       "total": 137
-    },
-    "promos-properties-test.mjs": {
-      "text": 21,
-      "total": 36
     },
     "promotions-dashboard-test.mjs": {
       "text": 7,
       "total": 12
     },
-    "promotions-store-contract-test.mjs": {
-      "text": 11,
-      "total": 54
-    },
-    "ramadan-test.js": {
-      "text": 11,
-      "total": 26
-    },
     "register-phone-tickets-test.mjs": {
-      "text": 40,
+      "text": 28,
       "total": 40
     },
     "reservations-test.mjs": {
@@ -699,11 +611,11 @@
     },
     "sale-invoice-test.mjs": {
       "text": 11,
-      "total": 93
+      "total": 94
     },
     "sale-line-v2-test.mjs": {
       "text": 15,
-      "total": 38
+      "total": 39
     },
     "salle-scan-test.mjs": {
       "text": 18,
@@ -734,8 +646,8 @@
       "total": 57
     },
     "service-settlement-test.mjs": {
-      "text": 23,
-      "total": 54
+      "text": 22,
+      "total": 55
     },
     "settled-table-reopen-test.mjs": {
       "text": 12,
@@ -783,7 +695,7 @@
     },
     "stock-split-test.mjs": {
       "text": 11,
-      "total": 26
+      "total": 27
     },
     "stock-truth-test.mjs": {
       "text": 19,
@@ -794,7 +706,7 @@
       "total": 53
     },
     "store-templates-test.mjs": {
-      "text": 40,
+      "text": 17,
       "total": 50
     },
     "strings-completeness-test.mjs": {
@@ -831,11 +743,11 @@
     },
     "team-job-names-test.mjs": {
       "text": 10,
-      "total": 21
+      "total": 69
     },
     "team-member-editor-test.mjs": {
       "text": 24,
-      "total": 57
+      "total": 56
     },
     "team-owners-split-test.mjs": {
       "text": 10,

@@ -21,7 +21,14 @@ const T = {
   ar: { title: 'ما زلتم في أوقات العمل', ask: 'الإغلاق رغم ذلك؟', body: (h) => `حسب أوقات العمل المسجّلة، المحل مفتوح حتى ${h}.`, close: 'الإغلاق رغم ذلك', stay: 'مواصلة الخدمة' },
 };
 const lang = () => { try { const l = window.KiwiCaisseLang && window.KiwiCaisseLang.get && window.KiwiCaisseLang.get(); return T[l] ? l : 'fr'; } catch (_) { return 'fr'; } };
-const hhmm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+/* L'heure de fermeture se lit à l'horloge du commerce, celle des horaires
+   saisis, pas à celle de l'appareil (une tablette réglée sur Paris disait
+   une heure de trop). */
+const hhmm = (ms) => {
+  const H = window.KiwiHours;
+  if (H && typeof H.wall === 'function') { const d = new Date(H.wall(ms)); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+};
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* Ouvert maintenant d'après les horaires du commerce ? null quand on ne sait pas. */

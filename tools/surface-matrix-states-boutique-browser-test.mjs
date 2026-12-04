@@ -14,6 +14,7 @@ import { forLocales } from './test-locales.mjs';
 // New states have no measured allowance: zero serious axe violations each.
 import assert from 'node:assert/strict';
 import { harness, openTill, sleep, verify } from './surface-matrix-lib.mjs';
+import { view } from './surface-matrix-credit-lib.mjs';
 
 const h = await harness('surface-matrix-states-boutique');
 const tills = { open: (t, locale, viewport) => openTill(h, t, 'caisse-boutique', locale, viewport) };
@@ -25,20 +26,8 @@ async function click(page, selector) {
   await page.click(selector);
 }
 
-/* The view buttons live in the side menu; on a phone it sits off screen
-   behind the Menu burger, so open it the way a person does first. */
-async function view(page, name) {
-  const sel = `[data-bq-view="${name}"]`;
-  await page.waitForSelector(sel, { timeout: 5000 });
-  const off = await page.$eval(sel, (el) => el.getBoundingClientRect().right <= 0 || el.getBoundingClientRect().left >= innerWidth);
-  if (off) {
-    await click(page, '#pos-boutique .vx-burger');
-    await page.waitForFunction((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }, { timeout: 5000 }, sel);
-    await sleep(350);
-  }
-  await click(page, sel);
-}
-
+/* The views are on the 2027 rail (or in its « Plus »): the shared helper taps
+   them the way a finger does (surface-matrix-credit-lib.mjs). */
 async function returns(page, t, check) {
   t.step('select a seeded past sale and a return reason');
   await view(page, 'echanges');

@@ -27,8 +27,22 @@ ok('shared dashboard client entry is renamed Hospitality+ for hotels', venues.in
 ok('dashboard Hospitality+ renders identity and preference data', /documentNumber/.test(dashboard) && /roomPreferences/.test(dashboard) && /allergies/.test(dashboard));
 ok('caisse Hospitality+ captures passport, room, food and allergy fields', /kcb-f-doc-number/.test(caisse) && /kcb-f-room/.test(caisse) && /kcb-f-food/.test(caisse) && /kcb-f-allergies/.test(caisse));
 ok('hotel check-in writes into the same KiwiClients profile', /KiwiClients\.upsert/.test(hotelPos) && /source:\s*'hotel-checkin'/.test(hotelPos));
-ok('a check-in no longer counts a 0 MAD visit: the stay is counted once, at check-out', !/recordPurchase\(client\.id, \{ amount: 0/.test(hotelPos) && /st\.stayCounted = 'checkout'/.test(hotelPos));
-ok('check-out records the stay on the guest (one visit, what was paid, complimentary left out, idempotent per stay)', /closed\.stayCounted === 'checkout'[\s\S]{0,160}recordPurchase\(closed\.clientId[\s\S]{0,200}p\.method !== 'offert'[\s\S]{0,200}saleRef: `stay:/.test(hotelPos));
+/* Run the real check-in and check-out blocks of pos-hotel.js against a spy KiwiClients. */
+const ciStart = hotelPos.indexOf('      try {\n        if (window.KiwiClients?.upsert) {');
+const ciBlock = hotelPos.slice(ciStart, hotelPos.indexOf('      } catch (_) {}', ciStart) + '      } catch (_) {}'.length);
+const coBlock = hotelPos.slice(hotelPos.indexOf('const closed = st; try {'), hotelPos.indexOf('} catch (_) {}', hotelPos.indexOf('const closed = st; try {')) + '} catch (_) {}'.length) + '; return closed;';
+const spy = () => { const calls = { upsert: [], purchase: [] }; return { calls, KiwiClients: { upsert: (c) => { calls.upsert.push(c); return { id: 'cl-1' }; }, recordPurchase: (id, p) => calls.purchase.push([id, p]) } }; };
+const inSpy = spy(), stIn = {};
+new Function('window', 'st', 'a', 'ci', 'guestClient', ciBlock)({ KiwiClients: inSpy.KiwiClients }, stIn, { guest: 'Salma B.' },
+  { profile: { phone: '0600', email: '', documentType: 'passport', documentNumber: 'X1' } }, null);
+ok('a check-in no longer counts a 0 MAD visit: the stay is counted once, at check-out', inSpy.calls.upsert.length === 1 && inSpy.calls.upsert[0].source === 'hotel-checkin' && inSpy.calls.purchase.length === 0 && stIn.clientId === 'cl-1' && stIn.stayCounted === 'checkout');
+const outSpy = spy();
+new Function('window', 'st', 'n', 'method', coBlock)({ KiwiClients: outSpy.KiwiClients },
+  { clientId: 'cl-1', stayCounted: 'checkout', inAt: 1700, payments: [{ method: 'carte', amount: 400 }, { method: 'especes', amount: 150.5 }, { method: 'offert', amount: 90 }] }, 12, 'carte');
+const outUncounted = spy();
+new Function('window', 'st', 'n', 'method', coBlock)({ KiwiClients: outUncounted.KiwiClients }, { clientId: 'cl-1', payments: [{ method: 'carte', amount: 400 }] }, 12, 'carte');
+ok('check-out records the stay on the guest (one visit, what was paid, complimentary left out, idempotent per stay)', outSpy.calls.purchase.length === 1 && outSpy.calls.purchase[0][0] === 'cl-1'
+  && outSpy.calls.purchase[0][1].amount === 550.5 && outSpy.calls.purchase[0][1].saleRef === 'stay:12:1700' && outUncounted.calls.purchase.length === 0);
 ok('hotel caisse gives Hospitality+ a native navigation tab', /data-ht-view="clients"[^>]*>[\s\S]*?Hospitality\+/.test(hotelPos));
 ok('an empty folio view explains the workflow and links back to reception', /data-ht-empty-view="reception"/.test(hotelPos) && /s’ouvre automatiquement au check-in/.test(hotelPos));
 

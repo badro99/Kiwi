@@ -149,5 +149,14 @@ ok('affiche : un renvoi vers OrderPro.html?s=demo, sans promesse à elle', () =>
   for (const banned of [/Apple/i, /wallet/i, /Gen Z/i, /Paiement intégré/i, /payez/i]) assert.ok(!banned.test(POSTER), 'affiche : ' + banned);
 });
 
+/* ── La page de commande ne prend aucun paiement en ligne ─────────────────── */
+ok('orderpro : pas de paiement intégré, Apple Pay, wallet Kiwi ; on paie à la table, en FR, EN et AR', () => {
+  const page = read('assets/orderpro-page.js') + read('OrderPro.html');
+  for (const banned of [/ApplePaySession/, /PaymentRequest\(/, /Apple Pay/i, /wallet Kiwi/i, /Paiement intégré/i]) assert.ok(!banned.test(page), 'orderpro : ' + banned);
+  assert.match(page, /cart_note_table: "Paiement à la table après votre dernière commande\."/);
+  assert.match(page, /cart_note_table: "Payment happens at the table after your last order\."/);
+  assert.match(page, /cart_note_table: "الخلاص فالطاولة من بعد آخر طلب\."/);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
