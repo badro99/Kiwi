@@ -69,14 +69,23 @@ function loadSchema(db) {
     .filter((l) => /^ALTER TABLE \w+ ADD COLUMN /i.test(l))
     .map((l) => l.replace(/;.*$/, ''));
 
-  const stmts = raw.replace(/--[^\n]*/g, '')
-    .split(';').map((s) => s.trim()).filter(Boolean);
+  /* Un CREATE TRIGGER … BEGIN … END porte ses propres « ; » : on recolle son
+     corps jusqu'au END, sinon le banc exécute « END » seul et meurt au démarrage. */
+  const stmts = [];
+  let trig = null;
+  for (const part of raw.replace(/--[^\n]*/g, '').split(';').map((s) => s.trim()).filter(Boolean)) {
+    if (trig !== null) { trig += ';\n' + part; if (/^END$/i.test(part)) { stmts.push(trig); trig = null; } continue; }
+    if (/^CREATE\s+TRIGGER\b/i.test(part) && /\bBEGIN\b/i.test(part)) { trig = part; continue; }
+    stmts.push(part);
+  }
 
   const deferred = [];
   for (const s of stmts) { try { db.exec(s); } catch (_) { deferred.push(s); } }
   for (const a of additive) { try { db.exec(a); } catch (_) {} }   // déjà présente ⇒ tant mieux
   for (const s of deferred) db.exec(s);                            // cette fois, ça doit passer
 }
+
+const settle = (fn) => { try { return Promise.resolve(fn()); } catch (e) { return Promise.reject(e); } };
 
 function makeDB() {
   const db = new DatabaseSync(':memory:');
@@ -85,16 +94,18 @@ function makeDB() {
     let args = [];
     const st = {
       bind(...a) { args = a.map((v) => (v === undefined ? null : v)); return st; },
-      first() { const r = db.prepare(query).get(...args); return r === undefined ? null : r; },
-      all() { return { results: db.prepare(query).all(...args) }; },
+      /* Comme D1 : une promesse, jamais une valeur nue. Une route qui écrit
+         `.first().catch(() => null)` (shop/orders.js) mourait ici sur « null.catch ». */
+      first() { return settle(() => { const r = db.prepare(query).get(...args); return r === undefined ? null : r; }); },
+      all() { return settle(() => ({ results: db.prepare(query).all(...args) })); },
       /* `meta.changes` n'est pas décoratif : c'est ce que D1 renvoie toujours, et
          plusieurs endpoints s'en servent pour distinguer « la ligne a été mise à
          jour » de « aucune ligne ne correspondait » (404). Sans lui, ce banc
          faisait répondre 404 à des UPDATE qui avaient parfaitement abouti — la
          base changeait, l'appelant recevait un échec, et les traitements
          suivants (notifications, journal) étaient sautés. */
-      run() { const r = db.prepare(query).run(...args); return { success: true, meta: { changes: r.changes } }; },
-      _exec() { return st.run(); },
+      run() { return settle(() => st._exec()); },
+      _exec() { const r = db.prepare(query).run(...args); return { success: true, meta: { changes: r.changes } }; },
     };
     return st;
   };
@@ -102,7 +113,20 @@ function makeDB() {
 }
 
 const db = makeDB();
-const env = { DB: db, AUTH_SECRET };
+/* Les photos (R2 en production, lié en MEDIA) : une mémoire, le temps du banc.
+   Sans elle, POST /api/media répondait 404 et aucune photo d'article ne
+   pouvait faire l'aller-retour tableau de bord → caisse. */
+const mediaStore = new Map();
+const MEDIA = {
+  async put(key, bytes, opts) { mediaStore.set(key, { bytes: Buffer.from(bytes), meta: (opts && opts.httpMetadata) || {} }); },
+  async head(key) { return mediaStore.has(key) ? { key } : null; },
+  async get(key) {
+    const o = mediaStore.get(key);
+    if (!o) return null;
+    return { body: o.bytes, httpEtag: '"' + o.bytes.length + '"', writeHttpMetadata(h) { if (o.meta.contentType) h.set('Content-Type', o.meta.contentType); } };
+  },
+};
+const env = { DB: db, AUTH_SECRET, MEDIA };
 
 /* La boîte d'envoi : MAIL_WEBHOOK pointe sur /__mail, ce serveur, et /__outbox
    rend ce qui en est sorti. C'est ce qui permet d'ouvrir POUR DE VRAI le lien de
@@ -153,7 +177,15 @@ const ROUTES = {
   // sombre jusque sur le site en ligne.
   '/api/admin/health': await import(pathToFileURL(path.join(ROOT, 'functions/api/admin/health.js')).href),
   '/auth/reset': await import(pathToFileURL(path.join(ROOT, 'functions/auth/reset.js')).href),
+  /* Les photos d'articles et la boutique en ligne (Kiwi Commerce) : un article
+     relié à une pièce du site reçoit sa photo, la commande passée sur le site
+     arrive au tableau de bord et à la caisse. */
+  '/api/media': await import(pathToFileURL(path.join(ROOT, 'functions/api/media/index.js')).href),
+  '/api/shop/catalog': await import(pathToFileURL(path.join(ROOT, 'functions/api/shop/catalog.js')).href),
+  '/api/shop/orders': await import(pathToFileURL(path.join(ROOT, 'functions/api/shop/orders.js')).href),
+  '/api/shop/decide': await import(pathToFileURL(path.join(ROOT, 'functions/api/shop/decide.js')).href),
 };
+const MEDIA_KEY = await import(pathToFileURL(path.join(ROOT, 'functions/api/media/[[key]].js')).href);
 const CHANNEL_ORDER = await import(pathToFileURL(path.join(ROOT, 'functions/api/channel/order.js')).href);
 const CHANNEL_SHOPIFY = await import(pathToFileURL(path.join(ROOT, 'functions/api/channel/shopify/[link].js')).href);
 
@@ -308,6 +340,21 @@ await ROUTES['/api/config'].onRequestPost({
   }),
 });
 
+/* KIWI_BENCH_SHOP=1 : la boutique en ligne d'amira-boutique, ouverte (module
+   commerce) avec une clé de vitrine de banc, pour passer une commande comme le
+   ferait un site relié et la voir arriver au tableau de bord et à la caisse :
+     curl -X POST localhost:4181/api/shop/orders -H 'Authorization: Bearer <clé>' … */
+let BENCH_SHOP_KEY = '';
+if (process.env.KIWI_BENCH_SHOP === '1') {
+  const { createHash } = await import('node:crypto');
+  const secret = 'bench' + 'S'.repeat(32);
+  db.prepare("UPDATE merchant_config SET features = json_set(COALESCE(features,'{}'), '$.commerce', json('true')) WHERE merchant = ?")
+    .bind('amira-boutique').run();
+  db.prepare("INSERT INTO channel_links (id, merchant, channel, label, hash, status, created_ts) VALUES (?, ?, 'storefront', 'banc', ?, 'active', ?)")
+    .bind('chl-bench-shop', 'amira-boutique', createHash('sha256').update(secret).digest('hex'), Date.now()).run();
+  BENCH_SHOP_KEY = 'kwc.chl-bench-shop.' + secret;
+}
+
 /* ── serveur ──────────────────────────────────────────────────────────────── */
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png',
@@ -415,6 +462,8 @@ const server = http.createServer(async (rq, rs) => {
   if (p === '/api/channel/order') mod = CHANNEL_ORDER;
   const shopifyMatch = /^\/api\/channel\/shopify\/([A-Za-z0-9-]{6,64})$/.exec(p);
   if (shopifyMatch) { mod = CHANNEL_SHOPIFY; params = { link: shopifyMatch[1] }; }
+  const mediaMatch = /^\/api\/media\/(.+)$/.exec(p);
+  if (mediaMatch) { mod = MEDIA_KEY; params = { key: mediaMatch[1].split('/') }; }
 
   if (mod) {
     const chunks = [];
@@ -463,7 +512,7 @@ const server = http.createServer(async (rq, rs) => {
         method: rq.method,
         headers,
         body: (rq.method === 'GET' || rq.method === 'HEAD') ? null : Buffer.concat(chunks),
-      }), params });
+      }), params, waitUntil: (w) => { if (w && w.catch) w.catch(() => {}); } });
       if (LOAD_TEST && p === '/api/store' && rq.method === 'POST' && out.status === 200) {
         try {
           const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
@@ -500,6 +549,7 @@ const announce = () => {
   console.log('  /dashboard.html                     Amira Boutique — client d’AVANT, tout allumé');
   console.log('  /dashboard.html?merchant=snack-rif  Snack Rif — client d’APRÈS, cinq modules coupés');
   console.log('  /__outbox                           les e-mails « envoyés » (liens de réinitialisation)');
+  if (BENCH_SHOP_KEY) console.log('  boutique en ligne ouverte · clé de vitrine : ' + BENCH_SHOP_KEY);
   if (LOAD_TEST) console.log('  /__loadtest/config                  fixture k6 locale · amira-loadtest');
   console.log('\nLe service worker sert des fichiers en cache : première ouverture,');
   console.log('videz-le (DevTools › Application › Service Workers › Unregister).');

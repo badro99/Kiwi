@@ -195,7 +195,7 @@ ok(messy.whatsapp === '212612345678' && messy.instagram === 'santos.store_ma' &&
 ok(messy.shipping.feeMAD === 500 && messy.shipping.freeFromMAD === 500, 'réglages : livraison bornée à 500 MAD, seuil de gratuité lu comme un entier');
 ok(messy.bundles[2] === 10 && messy.bundles[3] === 50 && Object.keys(messy.bundles).join() === '2,3', 'réglages : packs 2 et 3 pièces seulement, remise bornée à 50 %');
 ok(JSON.stringify(messy.coupons) === JSON.stringify({ BIENVENUE: 10, TROP: 90 }), 'réglages : codes promo en majuscules, 3 à 20 caractères, 1 à 90 %');
-ok(Object.keys(messy).sort().join() === 'accent,announcement,bundles,coupons,instagram,name,pieces,shipping,tagline,updatedTs,url,whatsapp' && Object.keys(messy.shipping).join() === 'feeMAD,freeFromMAD' && messy.updatedTs === 1234,
+ok(Object.keys(messy).sort().join() === 'accent,announcement,bundles,coupons,instagram,name,pieces,shipping,tagline,updatedTs,url,whatsapp' && Object.keys(messy.shipping).join() === 'feeMAD,freeFromMAD,localFeeMAD,localCities' && messy.shipping.localFeeMAD === null && messy.shipping.localCities.length === 0 && messy.updatedTs === 1234,
   'réglages : toute clé inconnue est jetée, l’heure est celle du serveur');
 const bad = cleanStorefront({ whatsapp: '1234', instagram: 'a b', accent: 'red', shipping: { feeMAD: -3, freeFromMAD: null }, bundles: { 2: 'x' }, coupons: ['CODE1'] }, 0);
 ok(bad.whatsapp === '' && bad.instagram === '' && bad.accent === '' && bad.shipping.feeMAD === 0 && bad.shipping.freeFromMAD === null && bad.bundles[2] === 0 && Object.keys(bad.coupons).length === 0,
@@ -290,5 +290,40 @@ const split = saleLines({ number: 'W-T', discountCents: 1001, deliveryCents: 0, 
   { productId: 'b', size: 'M', colorId: 'n', title: 'B', quantity: 2, unitCents: 3334 },
 ] });
 ok(Math.round(split.reduce((s, l) => s + l.t * 100, 0)) === 3333 + 6668 - 1001 && split.length === 2, 'les lignes valent exactement le total des articles moins la remise');
+
+console.log('\nweb-orders · un site relié pièce par pièce (store doc weblinks)');
+const linksCall = async (cookie, body) => {
+  const r = await storePost({ request: new Request('https://kiwi.test/api/store', {
+    method: 'POST', headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ merchant: SHOP, feature: 'weblinks', ...body }),
+  }), env, waitUntil: () => {} });
+  return { status: r.status, body: await r.json() };
+};
+ok((await linksCall(till, { baseRev: 0, data: { links: { robe: { p: 'prod_r' } } } })).status === 403, 'liens : la caisse appairée ne les écrit pas');
+const linked = await linksCall(owner, { baseRev: 0, data: { site: 'https://vogue.example', links: { 'robe-lin': { p: 'prod_r' }, 'foulard': { p: 'prod_f', n: 2 }, 'absent': { x: true } } } });
+ok(linked.status === 200, 'liens : le propriétaire les enregistre');
+const noPhoto = await shopGet(liveCatalog, 'https://kiwi.test/api/shop/catalog', STORE);
+ok(noPhoto.body.shop.links.length === 0 && noPhoto.body.shop.products.length === 0, 'liens : un article sans photo ne part pas en ligne, même relié');
+const withPhotos = JSON.parse(sqlite.prepare('SELECT data FROM catalogs WHERE merchant = ?').get(SHOP).data);
+withPhotos.products.forEach((p) => { if (p.id !== 'prod_x') p.photo = '/api/media/' + SHOP + '/' + p.id + '.jpg'; });
+sqlite.prepare('UPDATE catalogs SET data = ? WHERE merchant = ?').run(JSON.stringify(withPhotos), SHOP);
+const linkedShop = (await shopGet(liveCatalog, 'https://kiwi.test/api/shop/catalog', STORE)).body.shop;
+ok(linkedShop.products.length === 2 && linkedShop.links.length === 2 && linkedShop.links.find((l) => l.slug === 'foulard').n === 2,
+  'liens : la vitrine ne reçoit que les pièces reliées et photographiées, avec la table des liens');
+ok((await post(STORE, order('ref-l1', [{ variantId: 'var_f', quantity: 1, unitCents: 15000 }]))).body.error === 'bad-line', 'liens : un lot de 2 se commande par 2');
+ok((await post(STORE, order('ref-l2', [{ variantId: 'var_f', quantity: 2, unitCents: 15000 }]))).status === 200, 'liens : un lot entier passe');
+ok((await linksCall(owner, { baseRev: 1, data: { links: { 'foulard': { p: 'prod_f', n: 2 } } } })).status === 200, 'liens : la robe est déliée');
+ok((await post(STORE, order('ref-l3', [robe()]))).body.error === 'unknown-variant', 'liens : une pièce non reliée ne se commande plus');
+
+console.log('\nweb-orders · le tarif local (Tanger 20, ailleurs 35)');
+const localRev = Number(sqlite.prepare("SELECT rev FROM store_docs WHERE merchant = ? AND feature = 'storefront'").get(SHOP).rev) || 0;
+ok((await storeCall(owner, { baseRev: localRev, data: { name: 'Vogue', shipping: { feeMAD: 35, freeFromMAD: null, localFeeMAD: 20, localCities: ['Tanger'] } } })).status === 200, 'tarif local : enregistré');
+const foulard = [{ variantId: 'var_f', quantity: 2, unitCents: 15000 }];
+const tanger = { ...customer, city: 'TANGER' };
+const atLocal = (ref, fee, who) => post(STORE, { ...order(ref, foulard), customer: who, deliveryCents: fee, totalCents: 30000 + fee });
+ok((await atLocal('ref-t1', 2000, tanger)).status === 200, 'tarif local : 20 MAD à Tanger');
+const wrong = await atLocal('ref-t2', 3500, tanger);
+ok(wrong.status === 409 && wrong.body.error === 'bad-delivery' && wrong.body.deliveryCents === 2000, 'tarif local : 35 MAD à Tanger est refusé, Kiwi dit le bon montant');
+ok((await atLocal('ref-t3', 3500, customer)).status === 200, 'tarif local : 35 MAD à Rabat');
+ok((await atLocal('ref-t4', 2000, customer)).body.error === 'bad-delivery', 'tarif local : 20 MAD hors de Tanger est refusé');
 
 console.log(`\n✓ web-orders : ${controls} contrôles`);

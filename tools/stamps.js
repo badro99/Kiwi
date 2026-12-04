@@ -274,7 +274,7 @@ function scan() {
     }
   }
 
-  for (const file of ['assets/pages/dashboard-startup.js', 'assets/daterange/renderers.js', 'assets/dateRange.js', 'assets/agent.js', 'assets/booking.js', 'assets/operations-ui.js', 'assets/pressing-ops.js', 'assets/service-requests.js', 'assets/menu-promos-studio.js', 'assets/orderpro-deals.js', 'assets/orderpro-menu.js']) {
+  for (const file of ['assets/pages/dashboard-startup.js', 'assets/daterange/renderers.js', 'assets/dateRange.js', 'assets/agent.js', 'assets/booking.js', 'assets/operations-ui.js', 'assets/pressing-ops.js', 'assets/service-requests.js', 'assets/menu-promos-studio.js', 'assets/orderpro-deals.js', 'assets/orderpro-menu.js', 'assets/pages-pro/boutique-web-orders.js']) {
     if (exists(file)) for (const m of read(file).matchAll(SHELL_RE()))
       note(m[1], m[2], { file, kind: 'lazy', stamp: m[2] });
   }

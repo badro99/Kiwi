@@ -42,7 +42,7 @@ import { hideReservations, keepReservations } from './_reservations-view.js';
 // locale et retentera. Un serveur qui tousse ne doit jamais coûter une donnée.
 import { badPromotion } from './_promotions-doc.js';
 import { cleanGuestDoc } from './order/_guest.js';
-import { cleanStorefront, STOREFRONT_FEATURE } from './shop/_settings.js';
+import { cleanStorefront, STOREFRONT_FEATURE } from './shop/_settings.js'; import { cleanWebLinks, WEBLINKS_FEATURE } from './shop/_links.js';
 import { validateMonthReportPolicy } from './_month-report-policy.js';
 import { dayreportHistoryLost } from './_dayreport-history.js';
 import { json, entitledMerchant, activeAccountSession, isTillFor } from '../auth/_lib.js';
@@ -134,7 +134,7 @@ const FEATURES = {
   /* Les réglages de la boutique en ligne (Kiwi Commerce) : livraison, packs, codes promo, contact.
    * Le propriétaire écrit (OWNER_EDIT_FEATURES), forme fixée par cleanStorefront (shop/_settings.js),
    * la vitrine les relit par GET /api/shop/catalog. */
-  [STOREFRONT_FEATURE]: { keys: ['name', 'tagline', 'announcement', 'whatsapp', 'instagram', 'accent', 'shipping', 'bundles', 'coupons'], max: 20000 },
+  [STOREFRONT_FEATURE]: { keys: ['name', 'tagline', 'announcement', 'whatsapp', 'instagram', 'accent', 'shipping', 'bundles', 'coupons'], max: 20000 }, [WEBLINKS_FEATURE]: { keys: ['site', 'links'], max: 240000 },   // weblinks : les pièces d'un site sur mesure reliées aux articles de caisse (shop/_links.js), le propriétaire écrit depuis Boutique en ligne › Relier
   stock:        { keys: ['items', 'lines', 'movements', 'suppliers'], max: 600000 },
   /* Private cost truth.  assets/cost.js deliberately keeps purchase prices,
    * ingredients, recipes and fixed charges out of the public menu document.
@@ -578,7 +578,7 @@ const PENDING_SETUP_FEATURES = new Set([ // + horaires, fiche légale, ticket, r
   'team', 'floorplan', 'services', 'rooms', HOTEL_UNITS_FEATURE, 'kds', 'foodtrade', 'discountpolicy', 'fidelity',
   'recipes', 'costs', 'delivery', 'promotions', 'suppliers', 'hours', 'business', 'receipt', 'retention',
 ]);
-const OWNER_EDIT_FEATURES = new Set([HOTEL_UNITS_FEATURE, ECONOMAT_CATALOGUE_FEATURE, 'delivery', 'wallet', 'discountpolicy', 'monthreport', 'counterflow', 'policies', 'foodtrade', 'guestpage', STOREFRONT_FEATURE]);
+const OWNER_EDIT_FEATURES = new Set([HOTEL_UNITS_FEATURE, ECONOMAT_CATALOGUE_FEATURE, 'delivery', 'wallet', 'discountpolicy', 'monthreport', 'counterflow', 'policies', 'foodtrade', 'guestpage', STOREFRONT_FEATURE, WEBLINKS_FEATURE]);
 
 /* Celui-ci tient-il la fiche, ou ne fait-il que la consulter ? `entitledMerchant`
  * SANS `allowTill` : la session du compte, ou un opérateur nommé (pas une caisse,
@@ -890,7 +890,7 @@ export async function onRequestPost(context) {
    * porter sans danger (functions/api/_rules-floorplan-clean.js). */
   if (feature === 'floorplan') cleanStoredFloorplan(raw);
   const clean = bounded(feature === 'guestpage' ? cleanGuestDoc(raw)
-    : feature === STOREFRONT_FEATURE ? cleanStorefront(raw, Date.now()) : feature === 'printstations' ? cleanStationDoc(raw) : raw, FEATURES[feature].maxStr);
+    : feature === STOREFRONT_FEATURE ? cleanStorefront(raw, Date.now()) : feature === WEBLINKS_FEATURE ? cleanWebLinks(raw, Date.now()) : feature === 'printstations' ? cleanStationDoc(raw) : raw, FEATURES[feature].maxStr);
   // Refus plutôt que troncature : voir la note de `bounded`. Le client garde sa
   // copie locale — il ne perd rien, il n'a simplement pas de copie serveur.
   if (!clean.ok) return json({ error: 'too-large', why: clean.why }, 413);

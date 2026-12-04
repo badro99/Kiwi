@@ -23,6 +23,8 @@ import {
   storefrontLink, statusToken, commerceEnabled, readCatalog, cleanCustomer, normalizePhone, checkLines, orderNumber, shapeOrder, str,
   MAX_PENDING, MAX_DELIVERY_CENTS,
 } from './_lib.js';
+import { readWebLinks, resolveLinks } from './_links.js';
+import { readStorefrontSettings, deliveryFor } from './_settings.js';
 
 const MAX_BODY = 64 * 1024;
 const ERRORS = {
@@ -33,6 +35,7 @@ const ERRORS = {
   'unknown-variant': 'Un article n’est plus en vente. Rechargez la page.',
   'price-changed': 'Un prix vient de changer. Rechargez la page.',
   'bad-total': 'Le total de la commande ne correspond pas.',
+  'bad-delivery': 'Les frais de livraison ont changé. Rechargez la page.',
 };
 
 async function readBody(request) {
@@ -83,7 +86,9 @@ export async function onRequestPost({ request, env }) {
   let catalog;
   try { catalog = await readCatalog(env, merchant); } catch (_) { catalog = null; }
   if (!catalog) { await mark(env, link.id, false, 'catalogue introuvable'); return json({ error: 'no-catalog' }, 503); }
-  const checked = checkLines(catalog, b.lines);
+  /* Un site relié pièce par pièce ne vend que ses pièces reliées (shop/_links.js). */
+  const links = resolveLinks(catalog, await readWebLinks(env, merchant));
+  const checked = checkLines(catalog, b.lines, links);
   if (checked.error) {
     await mark(env, link.id, false, 'ligne refusée : ' + checked.error);
     return json({ ok: false, error: checked.error, message: ERRORS[checked.error] }, 409);
@@ -97,6 +102,13 @@ export async function onRequestPost({ request, env }) {
       || total !== checked.subtotalCents - discount + delivery || total <= 0) {
     await mark(env, link.id, false, 'total incohérent');
     return json({ ok: false, error: 'bad-total', message: ERRORS['bad-total'] }, 409);
+  }
+  /* Le tarif local (Tanger 20, ailleurs 35) est la règle de la boutique, pas
+     celle de la vitrine : Kiwi le recalcule depuis la ville choisie. */
+  const due = deliveryFor(await readStorefrontSettings(env, merchant), who.customer.city, checked.subtotalCents - discount);
+  if (due != null && delivery !== due) {
+    await mark(env, link.id, false, 'frais de livraison faux');
+    return json({ ok: false, error: 'bad-delivery', message: ERRORS['bad-delivery'], deliveryCents: due }, 409);
   }
 
   const pending = await env.DB.prepare("SELECT COUNT(*) AS n FROM web_orders WHERE merchant = ? AND status = 'pending'")

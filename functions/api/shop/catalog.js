@@ -19,14 +19,20 @@ import { json } from '../../auth/_lib.js';
 import { storeSuspended, storeSubscriptionPending } from '../_private.js';
 import { storefrontLink, commerceEnabled, readCatalog, str } from './_lib.js';
 import { readStorefrontSettings } from './_settings.js';
+import { readWebLinks, resolveLinks } from './_links.js';
 
 const media = (v) => { const s = str(v, 300); return s.indexOf('/api/media/') === 0 ? s : ''; };
 
-export function liveShop(catalog, published) {
+/* `links` (shop/_links.js › resolveLinks) : un site relié pièce par pièce.
+   Il ne reçoit alors que les articles reliés, quelle que soit la taille du
+   catalogue (La Maison en Vogue en tient 3 000), et la table des liens. */
+export function liveShop(catalog, published, links) {
   const pub = published && typeof published === 'object' ? published : {};
   const pubPhoto = new Map((Array.isArray(pub.products) ? pub.products : []).map((p) => [String(p && p.id), p]));
-  const products = (catalog.products || []).filter((p) => p && p.id && p.name && !p.archived).slice(0, 1000);
+  const linked = Array.isArray(links) ? new Set(links.map((l) => l.productId)) : null;
+  const products = (catalog.products || []).filter((p) => p && p.id && p.name && !p.archived && (!linked || linked.has(p.id))).slice(0, linked ? 3000 : 1000);
   const keep = new Set(products.map((p) => p.id));
+  const linkedVariants = linked ? new Set(links.map((l) => l.variantId)) : null;
   const out = {
     categories: (catalog.categories || []).slice(0, 60).map((c) => ({ id: str(c.id, 40), name: str(c.name, 80) })).filter((c) => c.id),
     products: products.map((p) => {
@@ -39,13 +45,14 @@ export function liveShop(catalog, published) {
         ...(typeof p.online === 'boolean' ? { online: p.online } : {}),
       };
     }),
-    variants: (catalog.variants || []).filter((v) => v && v.id && keep.has(v.productId)).slice(0, 6000).map((v) => ({
+    variants: (catalog.variants || []).filter((v) => v && v.id && keep.has(v.productId) && (!linkedVariants || linkedVariants.has(v.id))).slice(0, 6000).map((v) => ({
       id: str(v.id, 40), productId: str(v.productId, 40),
       // Le client voit la famille de couleur, comme sur la page publiée.
       colorId: str(v.colorFamily || v.colorId, 40), size: str(v.size, 12),
       stock: Math.floor(Math.max(0, Math.min(1e6, Number(v.stock) || 0))),
     })),
     colors: [],
+    ...(linked ? { links: links.map((l) => ({ slug: l.slug, productId: l.productId, variantId: l.variantId, n: l.n })) } : {}),
   };
   const named = new Map((Array.isArray(pub.colors) ? pub.colors : []).map((c) => [String(c && c.id), c]));
   const seen = new Set();
@@ -75,5 +82,6 @@ export async function onRequestGet({ request, env }) {
     published = row && row.data ? JSON.parse(row.data) : null;
   } catch (_) { published = null; }
   const settings = await readStorefrontSettings(env, merchant);
-  return json({ ok: true, shop: liveShop(catalog, published), settings });
+  const links = resolveLinks(catalog, await readWebLinks(env, merchant));
+  return json({ ok: true, shop: liveShop(catalog, published, links), settings });
 }

@@ -94,7 +94,11 @@ export function cleanCustomer(raw) {
  * Kiwi checks that every variant exists, is on the shop, and costs what the
  * storefront said. Stock is NOT checked here: an order takes nothing, and a
  * size that sold out since is the shop's call at confirmation. */
-export function checkLines(catalog, rawLines) {
+/* `links` (shop/_links.js › resolveLinks), for a site linked piece by piece:
+ * only a linked variant sells, and a lot (n till pieces per site piece) comes
+ * in whole lots, up to MAX_QTY lots. */
+export function checkLines(catalog, rawLines, links) {
+  const lots = Array.isArray(links) ? new Map(links.map((l) => [l.variantId, Math.max(1, Number(l.n) || 1)])) : null;
   if (!Array.isArray(rawLines) || !rawLines.length) return { error: 'empty' };
   if (rawLines.length > MAX_LINES) return { error: 'too-many-lines' };
   const products = new Map((catalog.products || []).map((p) => [p.id, p]));
@@ -104,13 +108,15 @@ export function checkLines(catalog, rawLines) {
     const id = str(l && l.variantId, 64);
     const qty = Number(l && l.quantity);
     const unit = Number(l && l.unitCents);
-    if (!id || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY || !Number.isSafeInteger(unit) || unit < 0) return { error: 'bad-line' };
+    const lot = lots ? lots.get(id) || 0 : 1;
+    if (!id || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY * Math.max(1, lot) || !Number.isSafeInteger(unit) || unit < 0) return { error: 'bad-line' };
     const v = variants.get(id);
     const p = v && products.get(v.productId);
-    if (!v || !p || p.archived || p.online === false) return { error: 'unknown-variant', variantId: id };
+    if (!v || !p || p.archived || p.online === false || !lot) return { error: 'unknown-variant', variantId: id };
+    if (qty % lot) return { error: 'bad-line' };
     if (unit !== cents(p.priceMAD)) return { error: 'price-changed', variantId: id };
     const prev = merged.get(id);
-    if (prev) { prev.quantity = Math.min(MAX_QTY, prev.quantity + qty); continue; }
+    if (prev) { prev.quantity = Math.min(MAX_QTY * lot, prev.quantity + qty); continue; }
     merged.set(id, {
       variantId: id, productId: p.id, title: str(p.name, 120),
       size: str(v.size, 12), colorId: str(v.colorId, 40), color: str(v.colorLabel || '', 40),

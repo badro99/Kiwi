@@ -20,6 +20,8 @@
  * rejouer un retour ne recrédite jamais le stock deux fois. */
 import { ozonParcels, ozonLine, ozonNote, ozonOpenSend, ozonMakeNote, ozonLabel as translate, ozonBoard } from './ozon.js?v=15';
 import { exchButton, exchHtml, exchHistory, exchClick, exchInput, exchClose, exchOpenFor, exchCss } from './exchange.js?v=8';
+/* Les commandes de la boutique en ligne, en tête de page : l'équipe du magasin les confirme et les prépare. */
+import { WEB_ORDERS_CSS, webOrdersLoad, webOrdersHtml, webOrdersClick } from './web-orders.js?v=3';
 /* translate : les phrases Ozon (ozon.js), en français, anglais ou arabe. */
 const DAY = 86400000;
 const OZON_EVERY = 15 * 60 * 1000;   // la caisse reste ouverte : le suivi Ozon se relit tout seul
@@ -209,6 +211,7 @@ function css() {
     '#pos-boutique .bqd-who span{white-space:nowrap;}',
     '#pos-boutique .bqd-addr{font-size:13px;color:var(--ink-2,#3D4441);line-height:1.45;}',
     '#pos-boutique .bqd-addr span{display:block;color:var(--ink-3,#6F6C65);}',
+    WEB_ORDERS_CSS,
     '@media (max-width:760px){#pos-boutique .bqd-kpis{grid-template-columns:1fr;}#pos-boutique .bqd-foot{justify-content:stretch;}#pos-boutique .bqd-foot .bqd-btn{flex:1 1 0;justify-content:center;}}',
   ].join('\n');
   document.head.appendChild(s);
@@ -225,6 +228,11 @@ function load(panel, d) {
     .then((data) => { st.data = data; })
     .catch(() => { st.error = tr('Impossible de charger les livraisons. Vérifiez la connexion.'); })
     .finally(() => { st.loading = false; if (panel.isConnected) paint(panel, d); loadOzon(panel, d, false); });
+  webOrdersLoad(slug).then(() => paintWeb(panel, d));
+}
+function paintWeb(panel, d) {
+  const box = panel.querySelector('[data-bqd-web]');
+  if (box) box.innerHTML = webOrdersHtml(d);
 }
 
 /* Ozon Express (ozon.js) : le suivi de chaque colis, relu au chargement, puis
@@ -366,6 +374,7 @@ function paint(panel, d) {
   const by = (id, l) => '<button type="button" data-lens-item data-bqd-by="' + id + '" aria-pressed="' + (st.by === id) + '"' + (st.by === id ? ' class="on"' : '') + '>' + esc(l) + '</button>';
   panel.innerHTML = '<div class="bqd">'
     + '<div class="bqd-head"><h3>' + esc(tr('Livraisons')) + '</h3><span>' + esc(tr('Responsable') + ' : ' + (st.unlocked.name || '')) + '</span></div>'
+    + '<div data-bqd-web>' + webOrdersHtml(d) + '</div>'
     + '<div data-bqd-oz>' + ozonHead(esc) + '</div>'
     + '<div class="bqd-kpis">' + kpi(tr('En attente'), esc(madC(pending, d))) + kpi(tr('Commandes en cours'), String(open.length)) + kpi(tr('Retournées'), String((data.returned || []).length)) + '</div>'
     + searchBar(esc, by)
@@ -483,6 +492,7 @@ export function bqLivraisons(panel, d) {
       const t = (sel) => e.target.closest(sel);
       let b;
       if (t('[data-bqd-unlock]')) { unlock(panel, d); return; }
+      if (webOrdersClick(e.target, d, () => paintWeb(panel, d), () => load(panel, d))) return;
       const xb = t('[data-bqx-open]') || t('[data-bqx]');
       if (xb) {
         const saleId = xb.dataset.bqxOpen || (xb.closest('[data-bqd-row]') || {}).dataset?.bqdRow;

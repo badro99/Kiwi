@@ -94,6 +94,32 @@ function pieces(v) {
   return out;
 }
 
+/* Les villes servies au tarif local (« Tanger » pour une boutique de Tanger),
+   12 au plus. Comparées sans casse ni accents (deliveryFor). */
+function cities(v) {
+  const out = [];
+  for (const c of Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[,;\n]/) : []) {
+    const t = text(c, 40);
+    if (t && !out.some((x) => foldCity(x) === foldCity(t))) out.push(t);
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+export const foldCity = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+/* Les frais de livraison d'une commande, en centimes, tels que la boutique les
+   a réglés : offerts au-dessus du seuil, le tarif local dans ses villes, le
+   tarif ordinaire ailleurs. null quand la boutique n'a pas de tarif local :
+   la vitrine reste alors maîtresse de ses frais (bornés par MAX_DELIVERY). */
+export function deliveryFor(settings, city, itemsCents) {
+  const ship = (settings && settings.shipping) || {};
+  if (ship.localFeeMAD == null || !Array.isArray(ship.localCities) || !ship.localCities.length) return null;
+  if (ship.freeFromMAD != null && itemsCents >= ship.freeFromMAD * 100) return 0;
+  const here = foldCity(city);
+  const local = ship.localCities.some((c) => foldCity(c) === here);
+  return (local ? ship.localFeeMAD : ship.feeMAD) * 100;
+}
+
 /* `ts` : l'heure posée par le serveur à l'écriture, ou celle déjà rangée à la lecture. */
 export function cleanStorefront(raw, ts) {
   const d = obj(raw);
@@ -111,6 +137,11 @@ export function cleanStorefront(raw, ts) {
     shipping: {
       feeMAD: int(ship.feeMAD, 0, 500),
       freeFromMAD: free == null || free === '' || !Number.isFinite(Number(free)) ? null : int(free, 0, 100000),
+      /* Le tarif dans la ville de la boutique (20 MAD à Tanger, 35 ailleurs) :
+         null = un seul tarif partout. La vitrine ne l'affiche pas, elle
+         l'applique dans le formulaire quand la ville est choisie. */
+      localFeeMAD: ship.localFeeMAD == null || ship.localFeeMAD === '' || !Number.isFinite(Number(ship.localFeeMAD)) ? null : int(ship.localFeeMAD, 0, 500),
+      localCities: cities(ship.localCities),
     },
     bundles: { 2: int(bundles[2], 0, 50), 3: int(bundles[3], 0, 50) },
     coupons: coupons(d.coupons),

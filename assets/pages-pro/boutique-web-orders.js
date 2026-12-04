@@ -251,6 +251,11 @@
             ${f('fee', L('Frais de livraison', 'Delivery fee', 'رسوم التوصيل'), unit('fee', ship.feeMAD, 'MAD', 0, 500))}
             ${f('free', L('Offerte à partir de', 'Free from', 'مجانية ابتداءً من'), unit('free', ship.freeFromMAD, 'MAD', 0, 100000), L('vide : jamais offerte', 'empty: never free', 'فارغ: غير مجانية أبدًا'))}
           </div>
+          <p class="ws-sub">${esc(L('Tarif dans votre ville : la boutique l’applique toute seule quand le client choisit sa ville, sans l’afficher. Vide : un seul tarif partout.', 'Rate in your city: the shop applies it by itself when the customer picks their city, without showing it. Empty: one rate everywhere.', 'سعر مدينتك: يطبّقه المتجر تلقائيًا عندما يختار العميل مدينته، دون عرضه. فارغ: سعر واحد في كل مكان.'))}</p>
+          <div class="ws-row two">
+            ${f('localfee', L('Frais dans votre ville', 'Fee in your city', 'الرسوم داخل مدينتك'), unit('localfee', ship.localFeeMAD, 'MAD', 0, 500))}
+            ${f('localcities', L('Villes à ce tarif', 'Cities at this rate', 'المدن بهذا السعر'), txt('localcities', 200, L('Ex. Tanger', 'E.g. Tangier', 'مثال: طنجة'), (ship.localCities || []).join(', ')), L('séparées par des virgules', 'comma separated', 'مفصولة بفواصل'))}
+          </div>
         </section>
         <section class="ws-card ws-sec" aria-labelledby="ws-s3"><h3 id="ws-s3">${esc(L('Offres', 'Offers', 'العروض'))}</h3>
           <p class="ws-sub">${esc(L('Une remise quand le client prend la même pièce en 2 ou 3 exemplaires. 0 : pas d’offre.', 'A discount when the customer takes the same piece 2 or 3 times. 0: no offer.', 'خصم عندما يأخذ العميل نفس القطعة مرتين أو 3 مرات. 0: لا عرض.'))}</p>
@@ -291,7 +296,8 @@
     return {
       name: v('name').trim(), url: v('url').trim(), tagline: v('tagline').trim(), announcement: v('announcement').trim(),
       whatsapp: v('whatsapp').replace(/\D/g, ''), instagram: v('instagram').trim().replace(/^@/, ''), accent: String(accent).toUpperCase(),
-      shipping: { feeMAD: n('fee') || 0, freeFromMAD: n('free') },
+      shipping: { feeMAD: n('fee') || 0, freeFromMAD: n('free'), localFeeMAD: n('localfee'),
+        localCities: String(v('localcities')).split(',').map((c) => c.trim()).filter(Boolean).slice(0, 12) },
       bundles: { 2: n('b2') || 0, 3: n('b3') || 0 },
       couponRows: rows,
     };
@@ -359,7 +365,7 @@
   const state = { tab: 'overview', filter: 'pending', orders: [], enabled: true, loaded: false, error: '', query: '', sig: '', token: '',
     settings: null, rev: 0, draft: null, dirty: false, saving: false, dlv: null };
   const WS = () => window.KiwiWebShop || null;
-  const TABS = ['overview', 'orders', 'products', 'settings'];
+  const TABS = ['overview', 'orders', 'products', 'link', 'settings'];
   let poll = 0;
 
   const STATUS = {
@@ -682,6 +688,12 @@
       main = W && state.draft ? W.settings({ draft: state.draft, shopName: shopName() }) : `<p class="wo-note">${esc(L('Chargement des réglages…', 'Loading settings…', 'جارٍ تحميل الإعدادات…'))}</p>`;
     } else if (state.tab === 'orders') {
       main = `<div class="wo-bar"><div class="wo-seg" data-lens-demo>${seg('pending', L('À confirmer', 'To confirm', 'بانتظار التأكيد'), c.pending)}${seg('confirmed', L('Confirmées', 'Confirmed', 'مؤكَّدة'), c.confirmed)}${seg('declined', L('Refusées', 'Declined', 'مرفوضة'), c.declined)}</div><button class="kb ghost" data-action="wo-refresh">${esc(L('Actualiser', 'Refresh', 'تحديث'))}</button></div>${ordersBody()}`;
+    } else if (state.tab === 'link') {
+      /* Relier : les pièces d'un site sur mesure, une à une, à leur article de
+         caisse (assets/pages-pro/boutique-web-link.js). */
+      const WL = window.KiwiWebLink;
+      if (!WL) loadWebLink();
+      main = WL ? WL.body({ slug: slug(), render }) : `<p class="wo-note">${esc(L('Chargement…', 'Loading…', 'جارٍ التحميل…'))}</p>`;
     } else {
       main = productsBody();
     }
@@ -690,12 +702,13 @@
       subtitle: L('Commandes à livrer, paiement à la livraison', 'Orders to deliver, cash on delivery', 'طلبات للتوصيل، الدفع عند الاستلام'),
       body: `<div class="wo-page" data-wo-page>
         ${off}
-        <div class="wo-bar"><div class="wo-seg" data-lens-demo role="group" aria-label="${esc(L('Sections de la boutique en ligne', 'Online shop sections', 'أقسام المتجر الإلكتروني'))}">${tab('overview', L('Aperçu', 'Overview', 'نظرة عامة'))}${tab('orders', L('Commandes', 'Orders', 'الطلبات') + (c.pending ? ' (' + c.pending + ')' : ''))}${tab('products', L('Articles', 'Pieces', 'القطع'))}${tab('settings', L('Réglages', 'Settings', 'الإعدادات'))}</div></div>
+        <div class="wo-bar"><div class="wo-seg" data-lens-demo role="group" aria-label="${esc(L('Sections de la boutique en ligne', 'Online shop sections', 'أقسام المتجر الإلكتروني'))}">${tab('overview', L('Aperçu', 'Overview', 'نظرة عامة'))}${tab('orders', L('Commandes', 'Orders', 'الطلبات') + (c.pending ? ' (' + c.pending + ')' : ''))}${tab('products', L('Articles', 'Pieces', 'القطع'))}${tab('link', L('Relier', 'Link', 'ربط'))}${tab('settings', L('Réglages', 'Settings', 'الإعدادات'))}</div></div>
         ${main}
       </div>`,
     });
     if (state.tab === 'overview' && W) W.fitFrames(document.querySelector('[data-wo-page]'));
     if (state.tab === 'settings') wireSettings();
+    if (state.tab === 'link' && window.KiwiWebLink) window.KiwiWebLink.wire(document.querySelector('[data-wo-page]'));
     const search = document.querySelector('[data-wo-search]');
     if (search) search.addEventListener('input', () => {
       state.query = search.value;
@@ -729,6 +742,30 @@
     return { status: r.status, j: j || {} };
   }
 
+  /* Boutique en ligne › Relier vit dans son propre fichier, chargé à la première
+     ouverture de l'onglet (son ?v= est suivi par tools/stamps.js). */
+  let webLinkLoading = null;
+  function loadWebLink() {
+    if (window.KiwiWebLink || webLinkLoading) return;
+    webLinkLoading = new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = 'assets/pages-pro/boutique-web-link.js?v=5';
+      s.onload = () => { if (state.tab === 'link') render(); resolve(); };
+      s.onerror = () => { webLinkLoading = null; toast(L('L’onglet Relier ne s’ouvre pas. Réessayez.', 'The Link tab did not open. Try again.', 'تعذّر فتح تبويب الربط. أعد المحاولة.'), { type: 'error' }); resolve(); };
+      document.head.appendChild(s);
+    });
+  }
+  /* Boutique en ligne › Relier : ses gestes vivent dans boutique-web-link.js. */
+  handlers['wl-site-save'] = (...a) => window.KiwiWebLink && window.KiwiWebLink.act['wl-site-save'](...a);
+  handlers['wl-filter'] = (...a) => window.KiwiWebLink && window.KiwiWebLink.act['wl-filter'](...a);
+  handlers['wl-go'] = (...a) => window.KiwiWebLink && window.KiwiWebLink.act['wl-go'](...a);
+  handlers['wl-step'] = (...a) => window.KiwiWebLink && window.KiwiWebLink.act['wl-step'](...a);
+  handlers['wl-pick'] = (...a) => window.KiwiWebLink && window.KiwiWebLink.act['wl-pick'](...a);
+  handlers['wl-link'] = (...a) => window.KiwiWebLink && window.KiwiWebLink.act['wl-link'](...a);
+  handlers['wl-skip'] = (...a) => window.KiwiWebLink && window.KiwiWebLink.act['wl-skip'](...a);
+  handlers['wl-unlink'] = (...a) => window.KiwiWebLink && window.KiwiWebLink.act['wl-unlink'](...a);
+  handlers['wl-change'] = (...a) => window.KiwiWebLink && window.KiwiWebLink.act['wl-change'](...a);
+  handlers['wl-retry'] = (...a) => window.KiwiWebLink && window.KiwiWebLink.act['wl-retry'](...a);
   handlers['nav-weborders'] = async () => {
     state.loaded = false;
     render();

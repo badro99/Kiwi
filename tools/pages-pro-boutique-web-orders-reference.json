@@ -1,4 +1,4 @@
 {
-  "description": "SHA-256 of the appPage options rendered by the Boutique en ligne page (assets/pages-pro/boutique-web-orders.js) on first open, before any order is read: no merchant, default French locale. Sealed 31 October 2026 when the page was born lazy; resealed the same day when it became the shop admin (Aperçu, Commandes, Articles, Réglages) and opens on Aperçu.",
-  "sha": "dd6597cc9b6c8ee98ff17843904967c80e8e16a4972b88609ff7ae1a217e64c1"
+  "description": "SHA-256 of the appPage options rendered by the Boutique en ligne page (assets/pages-pro/boutique-web-orders.js) on first open, before any order is read: no merchant, default French locale. Sealed 31 October 2026 when the page was born lazy; resealed the same day when it became the shop admin (Aperçu, Commandes, Articles, Réglages) and opens on Aperçu. Resealed 4 December 2026 when the tab « Relier » (link each piece of a custom site to its caisse article) joined the row.",
+  "sha": "2a79275010202616378f25f09f542c5c389fd839a54a30716d7ab15f91fb3703"
 }
