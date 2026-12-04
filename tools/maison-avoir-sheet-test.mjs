@@ -55,6 +55,12 @@ eq([codes(v), v.chosen && v.chosen.code], [['AV-3PX1T0'], 'AV-3PX1T0'], 'a full 
 eq(foldCode('av-3pxlto'), 'AV-3PX1T0', 'the fold matches the register: O→0, I and L→1');
 eq(codeKey('av3pxlto'), codeKey('AV-3PX1T0'), 'the comparison key ignores the dash');
 eq(cleanCode(' av-7kq2 m9‏'), 'AV-7KQ2M9', 'the code sent to the register is upper case, without spaces or bidi marks');
+// A scanner set to another keyboard layout than the iPad (MABS, 3 Dec 2026).
+eq(cleanCode('av4rngmyn0t1ysrt'), 'AV-4RNGMYN0T1YSRT', 'a scan that lost its dash and capitals finds the credit');
+eq(cleanCode('AV)4RNGMYN0T1YSRT'), 'AV-4RNGMYN0T1YSRT', 'a dash typed as a symbol is dropped');
+eq(cleanCode('av64rngmyn0t1ysrt'), 'AV-4RNGMYN0T1YSRT', 'a dash typed as « 6 » by an AZERTY scanner is dropped');
+eq(cleanCode('AV-6RNGMYN0T1YSRT'), 'AV-6RNGMYN0T1YSRT', 'a real 6 after the dash is kept');
+eq(cleanCode('Avril'), 'AVRIL', 'a name typed in the search is left alone');
 
 /* La raison d'un refus, écrite. */
 const rules = { expired: (a) => +a.until < now, active: (a) => a.balance > 0, untilOf: () => '12/11/2026' };

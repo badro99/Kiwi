@@ -25,7 +25,7 @@ const SOON = 14 * 864e5;
 /* En arabe le code s'affiche isolé (U+2066…U+2069) : un copier-coller du bon
    emporte ces marques. Le pliage est celui du registre (O→0, I/L→1), pour
    qu'un code recopié à la main depuis le ticket imprimé se retrouve aussi. */
-export const cleanCode = (x) => String(x || '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, '').toUpperCase();
+export const cleanCode = (x) => { const s = String(x || '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, '').toUpperCase(), a = s.replace(/[^0-9A-Z]/g, ''); return /^AV./.test(a) && /\d/.test(a) ? a.replace(/^AV6?(?=[0-9A-Z]{14}$)/, 'AV').replace(/^AV/, 'AV-') : s; };   /* douchette mal réglée : « av4rng… », « AV)4RNG… », « av64rng… » redonnent AV-4RNG… (MABS, 3 déc. 2026) */
 export const foldCode = (x) => cleanCode(x).replace(/O/g, '0').replace(/[IL]/g, '1');
 /* La clé de comparaison : pliée et sans tiret (« av7kq2 » retrouve AV-7KQ2…). */
 export const codeKey = (x) => foldCode(x).replace(/-/g, '');

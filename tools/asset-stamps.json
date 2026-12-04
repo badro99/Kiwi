@@ -2260,8 +2260,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "681",
-    "sha": "dd72af66ed455230"
+    "v": "682",
+    "sha": "27ef01fb27a62187"
   },
   "assets/pos-epicerie-2027.css": {
     "v": "2",
@@ -2344,20 +2344,20 @@
     "sha": "0ab46b1b56dd4e91"
   },
   "assets/pos-maison.css": {
-    "v": "337",
+    "v": "338",
     "sha": "395c4e8545c0bf32"
   },
   "assets/pos-maison.js": {
-    "v": "337",
-    "sha": "792548072d4db317"
+    "v": "338",
+    "sha": "381f29253ae19e7a"
   },
   "assets/pos-maison/avance-restock.js": {
-    "v": "106",
-    "sha": "0adf22b4004cd1a9"
+    "v": "107",
+    "sha": "af7e89d80dcdc887"
   },
   "assets/pos-maison/avoir-sheet.js": {
-    "v": "9",
-    "sha": "1d6dbca93c0688d8"
+    "v": "10",
+    "sha": "11e0cd9b7356f65f"
   },
   "assets/pos-maison/cash-moves.js": {
     "v": "10",
@@ -2368,8 +2368,8 @@
     "sha": "64bf43e6710c5268"
   },
   "assets/pos-maison/checkout.js": {
-    "v": "250",
-    "sha": "520929cc498887b3"
+    "v": "251",
+    "sha": "3bcbc09df00d610f"
   },
   "assets/pos-maison/client-fiche.js": {
     "v": "10",
@@ -2392,12 +2392,12 @@
     "sha": "af6c63e77deac006"
   },
   "assets/pos-maison/gift-exchange-entry.js": {
-    "v": "81",
-    "sha": "0ca514d566343a10"
+    "v": "82",
+    "sha": "af8405d0ddec0671"
   },
   "assets/pos-maison/gift-exchange.js": {
-    "v": "81",
-    "sha": "21e5c94faaca8ddc"
+    "v": "82",
+    "sha": "3ec3530deaf1d325"
   },
   "assets/pos-maison/grid-pager.js": {
     "v": "1",
@@ -2412,8 +2412,8 @@
     "sha": "f824a4017ddc2f23"
   },
   "assets/pos-maison/inventory.js": {
-    "v": "250",
-    "sha": "77816f569a26072e"
+    "v": "251",
+    "sha": "571df076b2f5ff15"
   },
   "assets/pos-maison/kit-2027.js": {
     "v": "19",
@@ -2428,8 +2428,8 @@
     "sha": "9ccf45390deb53bb"
   },
   "assets/pos-maison/sales.js": {
-    "v": "250",
-    "sha": "0252f8dcdece99f8"
+    "v": "251",
+    "sha": "13a22fce00fa983e"
   },
   "assets/pos-maison/ticket-remise.js": {
     "v": "11",
