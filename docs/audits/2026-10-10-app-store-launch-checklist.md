@@ -319,6 +319,18 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   version 1.0.8 created, build 74 attached, What's New in French, English and Arabic (change due
   after cash, toasts, épicerie stock, maison design, service day after midnight), automatic
   release to all users at once, status Waiting for Review.
+- **Build 75 uploaded, version 1.0.9** (`c93328026`, 4 Dec 2026, main after the 4 December red sweep:
+  `51fb4d981`, `b43c1c620`, `58d64f040`, `723b44335`, with the two Vogue till speed commits `13fe7e0ce` and
+  `94dc59d0c`). The first upload as 1.0.8 was refused: 1.0.8 (build 74) is approved, so its train is
+  closed to new builds, and MARKETING_VERSION moved to 1.0.9. The sweep fixed: the schema minimum at 43
+  (prod ledger read on 4 Dec), kds-pair.js and hotel-paper.js moved out of the caisse and hotel folders,
+  till promos read through KiwiMenuPromos.deals, translated till toasts (refund reason, gift card bounds,
+  épicerie carnet, hotel), the Maison 2027 waiting badge, server typecheck, Arabic `badge.new` kept on
+  {n} for axe with the spec table following it, skin-matrix keeping reduced motion, and a locator for the
+  kitchen lane taps. Full gate green inside `tools/app-archive.sh` on the exact commit (two browser
+  suites flaked in the pool and passed alone). A second try stopped on leftovers of the first one
+  (`app/www` and `App/App/public`, both generated and ignored, read by the coverage manifest); they were
+  removed and the third run went through. "Upload succeeded" at 21:51 UTC. Not submitted for review.
 - **Build 68 uploaded, version 1.0.6** (`170a315df`, 1 Dec 2026, main after a phone till
   verification pass: returns to a credit note, exchanges, using a credit note, line and ticket
   discounts, a restaurant refund with « Autre », a dish cancelled after the kitchen, and a sale
