@@ -162,34 +162,38 @@ try {
     checks++;
     await page.close();
   }
-  {
+  for (const [vertical, p] of [['boutique', 'bq'], ['maison', 'mz']]) {
     // « Utiliser maintenant » from Échanges & avoirs (MABS, 3 Dec 2026): no
     // scanner needed, the credit waits for the next encaissement and applies.
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.setViewport({ width: 1280, height: 900 });
-    await page.goto(`http://127.0.0.1:${server.address().port}/?vertical=boutique`, { waitUntil: 'load' });
-    await page.waitForSelector('[data-bq-item]:not(.is-out)', { visible: true });
-    await page.click('[data-bq-view="echanges"]');
-    await page.waitForSelector('[data-bq-av]', { visible: true });
-    const used = await page.$eval('[data-bq-av]', (el) => el.dataset.bqAv);
-    await page.click('[data-bq-av]');
-    await page.waitForSelector('#bq-av-now', { visible: true });
-    if (process.env.KIWI_TEST_ARTIFACT_DIR) { await new Promise((r) => setTimeout(r, 400)); await page.screenshot({ path: path.join(process.env.KIWI_TEST_ARTIFACT_DIR, 'boutique-use-now.png') }); }
-    await page.click('#bq-av-now');
-    await page.waitForSelector('[data-bq-item]:not(.is-out)', { visible: true });
-    if (!(await page.$('#bq-pay-veil.is-open'))) {   // empty ticket: the credit waits for the encaissement
-      await page.click('[data-bq-item]:not(.is-out)');
-      await page.waitForSelector('#bq-sheet-add:not([disabled])', { visible: true });
-      await page.click('#bq-sheet-add');
-      await page.waitForSelector('#bq-validate:not([disabled])', { visible: true });
-      await page.click('#bq-validate');
+    await page.goto(`http://127.0.0.1:${server.address().port}/?vertical=${vertical}`, { waitUntil: 'load' });
+    await page.waitForSelector(`[data-${p}-item]:not(.is-out)`, { visible: true });
+    await page.click(`[data-${p}-view="echanges"]`);
+    await page.waitForSelector(`[data-${p}-av]`, { visible: true });
+    const used = await page.$eval(`[data-${p}-av]`, (el, a) => el.getAttribute(a), `data-${p}-av`);
+    await page.click(`[data-${p}-av]`);
+    await page.waitForSelector(`#${p}-av-now`, { visible: true });
+    if (process.env.KIWI_TEST_ARTIFACT_DIR) { await new Promise((r) => setTimeout(r, 400)); await page.screenshot({ path: path.join(process.env.KIWI_TEST_ARTIFACT_DIR, `${vertical}-use-now.png`) }); }
+    await page.click(`#${p}-av-now`);
+    await page.waitForSelector(`[data-${p}-item]:not(.is-out)`, { visible: true });
+    if (!(await page.$(`#${p}-pay-veil.is-open`))) {   // empty ticket: the credit waits for the encaissement
+      await page.click(`[data-${p}-item]:not(.is-out)`);
+      await page.waitForSelector(`#${p}-sheet-add:not([disabled])`, { visible: true });
+      await page.click(`#${p}-sheet-add`);
+      await page.waitForSelector(`#${p}-validate:not([disabled])`, { visible: true });
+      await page.click(`#${p}-validate`);
     }
     checks++;
-    await page.waitForFunction((code) => document.querySelector('#bq-pay-veil.is-open') && document.querySelector('#bq-paym')?.textContent.includes(code), { timeout: 5000 }, used);
+    await page.waitForFunction((code, p) => document.querySelector(`#${p}-pay-veil.is-open`) && document.querySelector(`#${p}-paym`)?.textContent.includes(code), { timeout: 5000 }, used, p);
+    // The credit is deducted, not merely listed: the picker has closed and the
+    // payment shows it applied (maison confirms an exact code by itself).
+    await page.waitForFunction((code, p) => !document.querySelector(`#${p}-av-ok, #${p}-av-code`)
+      && [...document.querySelectorAll(`#${p}-paym .${p}-pay-applied`)].some((n) => n.textContent.includes(code)), { timeout: 5000 }, used, p);
     checks++;
-    assert.deepEqual(errors, [], 'Utiliser maintenant: no uncaught browser errors');
+    assert.deepEqual(errors, [], `${vertical} Utiliser maintenant: no uncaught browser errors`);
     checks++;
     await page.close();
   }

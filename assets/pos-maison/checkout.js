@@ -1,8 +1,8 @@
-import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=336';
+import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=337';
 import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=1';
-import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=249';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=249';
-import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=80';
+import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=250';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=250';
+import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=81';
 import { paidCents } from '../pos-boutique/paid-share.js?v=2';
 import '../money-cents.js?v=7';
 import { mzDeliveryCard } from './delivery.js?v=31';
@@ -557,14 +557,14 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       <h3 class="modal-title">${fresh ? `Avoir émis, ${av.code}` : `Avoir ${av.code}`}</h3>
       <p class="modal-subtle">${esc(av.holderName)} · ${fmtMAD(av.balance)} ${av.balance > 0 ? 'disponibles' : 'consommé'}</p>
       ${voucherHTML(av)}
-      <div class="mz-avoir-note"><i data-lucide="shield-check"></i>Le code-barres revient en caisse comme moyen de paiement, il se déduit tout seul à l'encaissement.</div>
+      <div class="mz-avoir-note"><i data-lucide="shield-check"></i>Le code-barres revient en caisse comme moyen de paiement, il se déduit tout seul à l'encaissement.</div>${activeAvoirs().includes(av) && !avoirExpired(av) ? `<button class="mz-btn primary" id="mz-av-now" style="width:100%;margin-top:12px;"><i data-icon="shopping_bag"></i>${esc((globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr('Utiliser maintenant'))}</button>` : ''}
       <div class="mz-sheet-foot">
         <button class="mz-btn secondary" id="mz-av-print"><i data-lucide="printer"></i>Imprimer l'avoir</button>
         <button class="mz-btn primary" data-mz-close><i data-lucide="check"></i>${fresh ? 'Terminer' : 'Fermer'}</button>
       </div>`;
     openVeil('#mz-avoir-veil');
     icons();
-    $$('[data-mz-close]', el).forEach((b) => { b.onclick = () => closeVeil('#mz-avoir-veil'); });
+    $$('[data-mz-close]', el).forEach((b) => { b.onclick = () => closeVeil('#mz-avoir-veil'); }); const avNow = $('#mz-av-now', el); if (avNow) avNow.onclick = () => { state.useAvoir = av.code; closeVeil('#mz-avoir-veil'); switchView('vente'); const go = $('#mz-validate:not([disabled])', root); if (go) go.click(); else toast(av.code, (globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr('Ajoutez les articles, l’avoir se déduit à l’encaissement.')); };   /* « Utiliser maintenant » : le bon sans douchette */
     $('#mz-av-print', el).onclick = () => {
       /* Le même papier que le reçu (thermique, file durable), plus l'impression
          système qui le transformait en PDF. Code-barres Code 128 scannable. */
@@ -1454,7 +1454,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
     };
 
     stepMethods();
-    openVeil('#mz-pay-veil');
+    openVeil('#mz-pay-veil'); if (state.useAvoir && opts.title === 'Encaissement' && !opts.balanceExisting) { const code = state.useAvoir; state.useAvoir = ''; stepAvoir(); const input = $('#mz-av-code', el); if (input) { input.value = code; input.dispatchEvent(new Event('input')); input.form?.requestSubmit(); } }   /* l'avoir choisi dans Échanges & avoirs, prêt à « Déduire » */
   }
 
   /* ═══════════════════════ OFFLINE + VRAIE FILE SERVEUR ══════════════════ */
