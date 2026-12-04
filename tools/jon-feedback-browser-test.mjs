@@ -156,8 +156,10 @@ try {
     await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
     await page.waitForFunction(() => typeof renderCart === 'function' && Array.isArray(menuItems) && menuItems.length > 0 && !!window.KiwiDelivery, { timeout: 30000 });
     await deliveryOn(page);
-    await page.waitForSelector('.mode-pill[data-mode="livraison"]', { visible: true, timeout: 10000 });
-    await page.click('.mode-pill[data-mode="livraison"]');
+    /* Depuis le 2 déc. 2026 le kit se charge toujours : la livraison s'ouvre par
+       le rail 2027 (caisse/till-frame.js › dlvOpen), plus par .mode-pill. */
+    await page.waitForSelector('k-rail >>> [data-id="delivery"]', { visible: true, timeout: 10000 });
+    await page.click('k-rail >>> [data-id="delivery"]');
     await page.waitForSelector('[data-kdl-pick="livraison"]', { visible: true, timeout: 10000 });
     await page.click('[data-kdl-pick="livraison"]');
     await page.waitForSelector('.kdl-band .kdl-fee-in', { visible: true, timeout: 10000 });
@@ -185,7 +187,7 @@ try {
     check(f.line.join() === '5', '+ from 0 puts a 5 MAD fee back', JSON.stringify(f));
     tr.step('Glovo keeps its order number');
     await page.click('.kdl-band .kdl-band-x');
-    await page.click('.mode-pill[data-mode="livraison"]');
+    await page.click('k-rail >>> [data-id="delivery"]');
     await page.waitForSelector('[data-kdl-pick="glovo"]', { visible: true, timeout: 10000 });
     await page.click('[data-kdl-pick="glovo"]');
     await page.waitForSelector('.kdl-band input:not(.kdl-fee-in)', { visible: true, timeout: 10000 });
@@ -196,4 +198,4 @@ try {
   await browser.close().catch(() => {});
   server.close();
 }
-process.exit(S.failed ? 1 : 0);
+process.exit(await S.finish({ exit: false }));   // S.failed n'existe pas : un rouge sortait en 0 (5 déc. 2026)

@@ -105,16 +105,21 @@ try {
     await page.waitForFunction(() => typeof currentOrder === 'function' && typeof pushTableOrderLine === 'function' && Array.isArray(menuItems) && menuItems.length > 0, { timeout: 20000 });
     const drink = await page.evaluate(() => { const d = menuItems.find((m) => m.id === 'm-024'); return { id: d.id, price: d.price }; });
     tr.step('counter: a formula in the cart, then a real tap on the same drink');
+    /* Depuis le 2 déc. 2026 le kit se charge toujours : le comptoir s'ouvre par le
+       rail 2027 et la carte est k-menu-grid (toutes les sections à la fois). */
+    await page.waitForFunction(() => { const r = document.querySelector('k-rail'); return r && r.shadowRoot.querySelector('[data-id="takeaway"]'); }, { timeout: 20000 });
+    await page.click('k-rail >>> [data-id="takeaway"]');
+    await new Promise((r) => setTimeout(r, 200));
+    await page.evaluate(() => { const b = document.querySelector('#vrap-new-order'); if (b) b.click(); });
+    await page.waitForFunction(() => mode === 'vrap' && !document.querySelector('#vrap-builder').hidden, { timeout: 20000 });
     await page.evaluate((seedSrc, id) => {
       const seed = new Function('return (' + seedSrc + ')')();
       currentOrder().replaceCart([]);
       currentOrder().append(cart, ...seed(id, {}));
       renderMenu(); renderCart();
     }, seedFormula.toString(), drink.id);
-    const card = `.menu-item[data-menu-id="${drink.id}"]`;
-    await page.waitForSelector('.cat-pill[data-cat="boissons"]', { visible: true, timeout: 20000 });
-    await page.click('.cat-pill[data-cat="boissons"]');
-    await page.waitForSelector(card, { visible: true });
+    const card = `k-menu-grid >>> [data-item="${drink.id}"]`;
+    await page.waitForSelector(card, { visible: true, timeout: 20000 });
     await page.click(card);
     await new Promise((r) => setTimeout(r, 300));
     const counter = await page.evaluate((id) => cart.filter((l) => l.id === id).map((l) => ({ kind: l.kind || '', qty: +l.qty, price: +l.price })), drink.id);
@@ -144,4 +149,4 @@ try {
   await browser.close().catch(() => {});
   server.close();
 }
-process.exit(S.failed ? 1 : 0);
+process.exit(await S.finish({ exit: false }));   // S.failed n'existe pas : un rouge sortait en 0 (5 déc. 2026)

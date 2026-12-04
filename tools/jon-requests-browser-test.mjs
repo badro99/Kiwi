@@ -138,55 +138,73 @@ try {
     check(errors.length === 0, 'no script error on the dashboard', errors.join(' | '));
   });
 
-  await S.run('classic till · counter: comment, named discount, eat-in or takeaway at payment, kitchen starts at once', async (tr) => {
+  /* Ex-« classic till » : depuis le 2 déc. 2026 le kit se charge toujours, la
+     caisse classique est retirée. Mêmes preuves (commentaire, remise nommée,
+     sur place ou à emporter au paiement, cuisine tout de suite, ticket), par
+     les commandes 2027 : rail, k-menu-grid, k-bill, k-discount, k-pay. */
+  await S.run('2027 till · counter: comment, named discount, eat-in or takeaway at payment, kitchen starts at once', async (tr) => {
     const { page, errors } = await open(tr, '/kiwi-caisse.html?demo=restaurant');
     await clockIn(page);
     await page.waitForFunction(() => typeof renderCart === 'function' && Array.isArray(menuItems) && menuItems.length > 0 && !!window.KiwiCounterFlow, { timeout: 20000 });
     await ownerSettings()(page);
     tr.step('À emporter, then a real tap on a dish without options');
-    await page.click('.mode-pill[data-mode="vrap"]');
-    const dish = await page.evaluate(() => { currentOrder().replaceCart([]); renderCart(); const d = menuItems.find((m) => !(m.opts && m.opts.length) && !m.formula && m.price > 0 && m.cat); return { id: d.id, cat: d.cat, price: d.price, name: d.name }; });
-    await page.waitForSelector(`.cat-pill[data-cat="${dish.cat}"]`, { visible: true, timeout: 20000 });
-    await page.click(`.cat-pill[data-cat="${dish.cat}"]`);
-    await page.waitForSelector(`k-menu-grid >>> [data-item="${dish.id}"]`, { visible: true });
+    await page.waitForFunction(() => { const r = document.querySelector('k-rail'); return r && r.shadowRoot.querySelector('[data-id="takeaway"]'); }, { timeout: 20000 });
+    await page.click('k-rail >>> [data-id="takeaway"]');
+    await wait(200);
+    await page.evaluate(() => { const b = document.querySelector('#vrap-new-order'); if (b) b.click(); });
+    await page.waitForFunction(() => menuItems.length > 0 && !document.querySelector('#vrap-builder').hidden, { timeout: 20000 });
+    const dish = await page.evaluate(() => {
+      currentOrder().replaceCart([]); renderCart();
+      const shown = new Set([...document.querySelector('k-menu-grid').shadowRoot.querySelectorAll('[data-item]:not([data-opts])')]
+        .filter((b) => b.getAttribute('aria-disabled') !== 'true').map((b) => b.getAttribute('data-item')));
+      const d = menuItems.find((m) => shown.has(String(m.id)) && !(m.opts && m.opts.length) && !m.formula && m.price > 0);
+      return d && { id: d.id, price: d.price, name: d.name };
+    });
+    assert.ok(dish, 'a dish without options on the counter grid');
     await page.click(`k-menu-grid >>> [data-item="${dish.id}"]`);
     await page.waitForFunction(() => cart.length === 1);
-    check(await page.$eval('#rp-send-kitchen', (b) => !b.offsetParent), 'no « Envoyer en cuisine » at the counter: paying sends');
+    await page.waitForSelector('k-bill >>> [data-w="pay"]', { visible: true, timeout: 10000 });
+    check(!(await page.$('k-bill >>> [data-w="send"]')), 'no « Envoyer en cuisine » at the counter: paying sends');
 
     tr.step('comment for the kitchen');
-    await page.waitForSelector('#rp-comment [data-cf-edit]', { visible: true });
-    check(/Commentaire pour toute la commande/.test(await page.$eval('#rp-comment [data-cf-edit]', (e) => e.textContent)), 'the bill offers « Commentaire pour toute la commande »');
-    await page.click('#rp-comment [data-cf-edit]');
+    await page.waitForSelector('k-bill >>> [data-w="comment"]', { visible: true });
+    const commentLabel = await page.$eval('k-bill', (b) => b.shadowRoot.querySelector('[data-w="comment"]').textContent.replace(/\s+/g, ' ').trim());
+    check(/Commentaire/.test(commentLabel), 'the bill offers the kitchen comment', commentLabel);
+    await page.click('k-bill >>> [data-w="comment"]');
     await page.waitForSelector('.cf-veil .cf-text', { visible: true });
     await page.type('.cf-veil .cf-text', 'Sans gluten, allergie arachides');
     await page.click('.cf-veil [data-cf="ok"]');
-    await page.waitForFunction(() => /Sans gluten/.test(document.querySelector('#rp-comment [data-cf-text]')?.textContent || ''));
+    await page.waitForFunction(() => /Sans gluten/.test(document.querySelector('k-bill')?.shadowRoot?.textContent || ''), { timeout: 10000 });
     check(true, 'the comment shows under the bill lines');
 
     tr.step('Réduction: only the named discount');
     /* 20 % asks a manager's code (an existing rule, not this change): the
        approval is granted here, as the till's other suites do. */
     await page.evaluate(() => { window.requireManager = (_label, done) => done({ id: 'm1', name: 'Resp Test' }); });
-    await page.click('[data-action="discount"]');
-    await page.waitForSelector('#rm-pct-chips [data-rm-name]', { visible: true, timeout: 10000 });
-    const sheet = await page.evaluate(() => ({
-      chips: [...document.querySelectorAll('#rm-pct-chips .rm-pct-chip')].map((b) => b.textContent.trim()),
-      typeShown: !!document.getElementById('rm-type')?.offsetParent,
-      reasonsShown: !!document.getElementById('rm-reasons')?.offsetParent,
-    }));
-    check(sheet.chips.length === 1 && /Personnel · 20 %/.test(sheet.chips[0]), 'the sheet offers « Personnel · 20 % » and nothing else', JSON.stringify(sheet.chips));
-    check(!sheet.typeShown && !sheet.reasonsShown, 'no free amount, no typed reason');
-    await page.click('#rm-pct-chips [data-rm-name="Personnel"]');
-    await page.click('#rm-confirm');
-    await wait(300);
-    const disc = await page.evaluate(() => ({ d: vrapDiscount && { reason: vrapDiscount.reason, value: vrapDiscount.value, amount: vrapDiscount.amount }, total: document.getElementById('rp-total')?.textContent.trim() }));
+    await page.click('k-bill >>> [data-w="discount"]');
+    await page.waitForSelector('k-discount >>> [data-presets] [data-chip]', { visible: true, timeout: 10000 });
+    const sheet = await page.evaluate(() => {
+      const r = document.querySelector('k-discount').shadowRoot;
+      return { chips: [...r.querySelectorAll('[data-presets] [data-chip]')].map((b) => b.textContent.replace(/\s+/g, ' ').trim()), keypad: !!r.querySelector('k-keypad, [data-key]') };
+    });
+    check(sheet.chips.length === 1 && /Personnel · 20/.test(sheet.chips[0]), 'the sheet offers « Personnel · 20 % » and nothing else', JSON.stringify(sheet.chips));
+    check(!sheet.keypad, 'no free amount, no typed reason');
+    await page.click('k-discount >>> [data-presets] [data-chip="0"]');
+    await page.waitForSelector('k-discount >>> [data-w="apply"]:not([disabled])', { visible: true });
+    await page.click('k-discount >>> [data-w="apply"]');
+    await page.waitForFunction(() => typeof vrapDiscount !== 'undefined' && vrapDiscount && vrapDiscount.reason === 'Personnel', { timeout: 10000 }).catch(() => {});
+    const disc = await page.evaluate(() => ({ d: vrapDiscount && { reason: vrapDiscount.reason, value: vrapDiscount.value, amount: vrapDiscount.amount } }));
     check(disc.d && disc.d.reason === 'Personnel' && disc.d.value === 20 && Math.abs(disc.d.amount - dish.price * 0.2) < 0.01, 'the discount is on the bill under its name', JSON.stringify(disc));
 
     tr.step('Encaisser: the cash sheet, then « Sur place ou à emporter ? » at the very end');
     const before = await page.evaluate(() => kdsOrders.length);
-    await page.click('#pay-charge');
-    await page.waitForSelector('#cash-confirm', { visible: true, timeout: 10000 });
-    await page.click('#cash-confirm');
+    await page.waitForSelector('k-bill >>> [data-w="pay"]', { visible: true });
+    await page.click('k-bill >>> [data-w="pay"]');
+    await page.waitForSelector('k-pay >>> [data-method="cash"]', { visible: true, timeout: 10000 });
+    await page.click('k-pay >>> [data-method="cash"]');
+    await page.waitForSelector('k-pay >>> [data-chip]', { visible: true });
+    await page.click('k-pay >>> [data-chip]');
+    await page.click('k-pay >>> [data-w="confirm"]');
     await page.waitForSelector('[data-cf-type] [data-cf-pick="emporter"]', { visible: true, timeout: 10000 });
     check(/Sur place ou à emporter/.test(await page.$eval('[data-cf-type] .cf-title', (e) => e.textContent)), 'paying asks « Sur place ou à emporter ? »');
     await page.click('[data-cf-type] [data-cf-pick="emporter"]');
@@ -354,4 +372,4 @@ try {
   await browser.close().catch(() => {});
   server.close();
 }
-process.exit(S.failed ? 1 : 0);
+process.exit(await S.finish({ exit: false }));   // S.failed n'existe pas : un rouge sortait en 0 (5 déc. 2026)
