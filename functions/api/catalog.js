@@ -409,9 +409,17 @@ export async function onRequestGet(context) {
   if (!merchant) return json({ error: 'unauthorized' }, 401);
 
   try {
-    const row = await loadParts(env.DB, merchant, await env.DB.prepare(
-      'SELECT data, rev, updated_ts FROM catalogs WHERE merchant = ?'
-    ).bind(merchant).first());
+    /* « J'ai déjà la révision N » (`have`) : la caisse relit toutes les 20 s.
+     * Si rien n'a bougé, on répond sans les parts ni le document. Chez La Maison
+     * en Vogue (3 000 articles, 2,8 Mo) chaque relecture téléchargeait et
+     * analysait tout le catalogue pour rien, sur un vieil iPad (4 déc. 2026). */
+    const have = /^\d{1,12}$/.test(url.searchParams.get('have') || '') ? +url.searchParams.get('have') : -1;
+    const head = await env.DB.prepare('SELECT data, rev, updated_ts FROM catalogs WHERE merchant = ?').bind(merchant).first();
+    if (head && have >= 0 && (head.rev || 0) === have) {
+      const idTag = idTagFor(await catalogFamily(env, merchant), merchant);
+      return json(Object.assign({ merchant, rev: have, updated_ts: head.updated_ts || 0, same: true }, idTag ? { idTag } : {}));
+    }
+    const row = await loadParts(env.DB, merchant, head);
     /* Une boutique d'une famille (catalogue partagé, _catalog-family.js) reçoit
      * son étiquette d'identifiant, et, à sa première ouverture, les articles
      * de la famille à zéro pièce. */

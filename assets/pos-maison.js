@@ -2048,7 +2048,7 @@ import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=2'; import { outsid
         persistDay();
         bqSaveProvisional(isAcompte);
         if (IS_DEMO) saleSeq++;
-        sale.lines.forEach((ln) => persistStock(ln.pid, ln.size, ln.color, -(ln.units != null ? ln.units : ln.qty), { ref: sale.num || sale.id, why: 'vente' }));
+        const outLines = () => sale.lines.forEach((ln) => persistStock(ln.pid, ln.size, ln.color, -(ln.units != null ? ln.units : ln.qty), { ref: sale.num || sale.id, why: 'vente' })); const bc = window.KiwiBoutiqueCatalog; if (bc && bc.batch) bc.batch(outLines); else outLines();   // une vente = UNE écriture du catalogue (3 000 articles chez Vogue : chaque ligne réécrivait 2,8 Mo)
         if (typeof updateRegistryContribution === 'function') updateRegistryContribution(sale);
         try {
           if (window.KiwiLive && window.KiwiLive.isOn()) {

@@ -56,9 +56,19 @@ window.__kiwiBoutiqueCatalogParts.shelf = function () {
 
   /* Ce qui s'écrit dans le stockage rapide. Une mémoire partielle s'écrit
      toujours en rayon : elle ne doit jamais passer pour un catalogue entier. */
+  /* Mesurer le document entier coûte une sérialisation de 2,8 Mo à CHAQUE
+     écriture (La Maison en Vogue, 4 déc. 2026 : ~110 ms par vente sur la
+     machine de test ralentie comme un vieil iPad). Une fois mesuré très au-dessus
+     du seuil, un catalogue qui garde au moins les trois quarts de ses articles
+     reste découpé sans être remesuré. Découper un document qui tiendrait est
+     sans danger (c'est le chemin sûr) ; l'inverse ne peut pas arriver ici. */
+  let measured = { len: 0, n: 0 };
   function text(doc, partial) {
-    const full = JSON.stringify(doc);
-    if (!partial && full.length <= SPLIT_AT) return { text: full, split: false };
+    const n = (doc.products || []).length;
+    if (!partial && !(measured.len > 2 * SPLIT_AT && n >= measured.n * 0.75)) {
+      const full = JSON.stringify(doc); measured = { len: full.length, n };
+      if (full.length <= SPLIT_AT) return { text: full, split: false };
+    }
     return { text: JSON.stringify(shelfOf(doc)), split: true };
   }
 

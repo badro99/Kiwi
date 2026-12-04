@@ -503,7 +503,7 @@ var SHELL = [
   '/assets/barcode.js?v=6',
   '/assets/scan-wedge.js?v=1',
   '/assets/color-palette.js?v=9',
-  '/assets/boutique-catalog-till.js?v=3',
+  '/assets/boutique-catalog-till.js?v=4',
   '/assets/boutique-catalog.js?v=46',
   '/assets/store-templates.js?v=4',
   /* Les promotions. Dans la coquille avec le catalogue : hors ligne, une caisse

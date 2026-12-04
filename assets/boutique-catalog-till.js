@@ -827,15 +827,17 @@ window.__kiwiBoutiqueCatalogParts.sync = function (core, ledger) {
    * toujours, pour ne pas jeter ce qui vient d'être saisi ici. */
   function pull(first) {
     const slug = core.VENUE;
-    if (!cloudOn()) return Promise.resolve(false);
-    return import('./request-deadline.mjs').then((net) => net.deadlineFetch('/api/catalog?merchant=' + encodeURIComponent(slug), {
+    if (!cloudOn()) return Promise.resolve(false);   // `have` : le serveur répond « same » sans les 2,8 Mo quand rien n'a bougé (Vogue, 4 déc. 2026)
+    const have = (!first && !core.partial && core.db && core.db.products && core.db.products.length) ? readRev(slug) : 0;
+    return import('./request-deadline.mjs').then((net) => net.deadlineFetch('/api/catalog?merchant=' + encodeURIComponent(slug) + (have > 0 ? '&have=' + have : ''), {
       headers: { Accept: 'application/json' },
     }))
       .then((r) => (r && r.ok ? r.json() : null))
       .then((res) => {
         // Le commerçant a changé de magasin pendant l'aller-retour : cette
         // réponse concerne l'inventaire d'une autre boutique, on la jette.
-        if (slug !== core.VENUE) return false; if (!res || !Number.isInteger(res.rev) || res.rev < 0 || !(res.data === null || (res.data && Array.isArray(res.data.products) && Array.isArray(res.data.variants) && Array.isArray(res.data.categories)))) throw new Error('catalog-read');
+        const same = !!(res && res.same === true && have > 0 && res.rev === have);
+        if (slug !== core.VENUE) return false; if (!res || !Number.isInteger(res.rev) || res.rev < 0 || !(same || res.data === null || (res.data && Array.isArray(res.data.products) && Array.isArray(res.data.variants) && Array.isArray(res.data.categories)))) throw new Error('catalog-read');
         /* Only a valid server document satisfies "read before write". A 500 used
            to become `null` but still set cloud.read, licensing the next local
            mutation to overwrite a server copy this browser had never seen. */
@@ -843,7 +845,7 @@ window.__kiwiBoutiqueCatalogParts.sync = function (core, ledger) {
         try { if (/^[a-z0-9]{3,8}$/.test(String(res.idTag || ''))) localStorage.setItem('kiwiCatalogIdTag:v1:' + slug, res.idTag); else localStorage.removeItem('kiwiCatalogIdTag:v1:' + slug); } catch (e) {}
         cloud.last = Date.now();
         cloud.dirty = cloud.dirty || !!dirtyToken(slug);
-
+        if (same) { if (readRev(slug) === have && !core.partial) { cloud.rev = have; if (cloud.dirty) schedulePush(0); healSeq(); } return false; }
         const serverRev = +res.rev || 0;
         const theirs = res.data;
         load();
@@ -1369,9 +1371,19 @@ window.__kiwiBoutiqueCatalogParts.shelf = function () {
 
   /* Ce qui s'écrit dans le stockage rapide. Une mémoire partielle s'écrit
      toujours en rayon : elle ne doit jamais passer pour un catalogue entier. */
+  /* Mesurer le document entier coûte une sérialisation de 2,8 Mo à CHAQUE
+     écriture (La Maison en Vogue, 4 déc. 2026 : ~110 ms par vente sur la
+     machine de test ralentie comme un vieil iPad). Une fois mesuré très au-dessus
+     du seuil, un catalogue qui garde au moins les trois quarts de ses articles
+     reste découpé sans être remesuré. Découper un document qui tiendrait est
+     sans danger (c'est le chemin sûr) ; l'inverse ne peut pas arriver ici. */
+  let measured = { len: 0, n: 0 };
   function text(doc, partial) {
-    const full = JSON.stringify(doc);
-    if (!partial && full.length <= SPLIT_AT) return { text: full, split: false };
+    const n = (doc.products || []).length;
+    if (!partial && !(measured.len > 2 * SPLIT_AT && n >= measured.n * 0.75)) {
+      const full = JSON.stringify(doc); measured = { len: full.length, n };
+      if (full.length <= SPLIT_AT) return { text: full, split: false };
+    }
     return { text: JSON.stringify(shelfOf(doc)), split: true };
   }
 
