@@ -125,17 +125,18 @@
       loadServiceHistory();
       if (serviceEventSeen.has(noticeId)) return;
       serviceEventSeen.add(noticeId);
+      const quiet = !!(meta && meta.quiet); /* rattrapage (1re lecture, ou avis de plus de 5 min) : rangé, sans toast ni pastille ; sinon chaque connexion rejouait tout, « Table libérée » vingt fois (Jon's Burgers, 3 déc.) */
       serviceNotifications.unshift({
         id: noticeId,
         title: String(title || 'Notification'), body: String(body || ''),
         table: String(meta && meta.table || ''), type: String(meta && meta.type || 'service'),
-        ts: Number(meta && meta.ts) || Date.now(), unread: currentTab !== 'notifications',
+        ts: Number(meta && meta.ts) || Date.now(), unread: !quiet && currentTab !== 'notifications',
       });
       saveServiceHistory();
       if (serviceNotifications.length > 100) serviceNotifications.length = 100;
-      if (currentTab !== 'notifications') serviceUnread++;
+      if (!quiet && currentTab !== 'notifications') serviceUnread++;
       try { renderNotifications(); } catch (_) {}
-      updateNotificationBadge();
+      updateNotificationBadge(); if (quiet) return;
       toast(body ? `${employeeTranslation(title)} · ${employeeTranslation(body)}` : title, 4200);
       try {
         if (window.Notification && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
@@ -283,7 +284,7 @@
     }
 
     function ingestServiceEvents(data) {
-      if (!data || !data.ok) return;
+      if (!data || !data.ok) return; const catchUp = !serviceEventSince;
       serviceEventSince = data.now || serviceEventSince;
       window.KiwiServiceRequests?.ingest(data, {
         merchant: svSlug(), notify: toast, refresh: pollServiceSync,
@@ -359,19 +360,19 @@
       });
       (data.events || []).forEach((event) => {
         if (!event || serviceEventSeen.has(event.id)) return;
-        if (event.guestRequest) { serviceEventSeen.add(event.id); return; }
+        if (event.guestRequest) { serviceEventSeen.add(event.id); return; } const quiet = catchUp || Date.now() - (Number(event.ts) || 0) > 300000;
         const id = serviceTableId(event.table) || event.table;
         if (event.type === 'table-seated' && tables[id]) {
           tables[id].status = 'a-commander';
           tables[id].covers = event.covers || tables[id].covers;
           tables[id].elapsed = 0;
-          serviceNotify(`Table ${id}`, `${event.customer || 'Clients'} installé${event.covers ? ` · ${event.covers} pers.` : ''} · menus à apporter`, { table: id, type: event.type, id: event.id, ts: event.ts });
+          serviceNotify(`Table ${id}`, `${event.customer || 'Clients'} installé${event.covers ? ` · ${event.covers} pers.` : ''} · menus à apporter`, { table: id, type: event.type, id: event.id, ts: event.ts, quiet });
           return;
         }
         if (event.type === 'guest-call') {
           const asks = { water: 'Demande de l’eau', bread: 'Demande du pain', napkins: 'Demande des serviettes', 'clear-table': 'Demande de débarrasser' };
           serviceNotify(`Table ${id}`, asks[event.action] || 'Appelle un serveur', {
-            table: id, type: event.type, id: event.id, ts: event.ts,
+            table: id, type: event.type, id: event.id, ts: event.ts, quiet,
           });
           return;
         }
@@ -384,7 +385,7 @@
           'khlass': 'Addition réglée',
           'khawya': 'Table libérée',
         };
-        if (messages[event.status]) serviceNotify(`Table ${id}`, messages[event.status], { table: id, type: event.status, id: event.id, ts: event.ts });
+        if (messages[event.status]) serviceNotify(`Table ${id}`, messages[event.status], { table: id, type: event.status, id: event.id, ts: event.ts, quiet });
       });
       svWhenIdle('all', () => { try { renderAll(); } catch (_) {} });
     }

@@ -365,9 +365,7 @@
         })
         .catch(() => false);
     }
-    
     const newLineUid = () => 'ln' + (++lineSeq);
-    
 
     function persistDismissedExpired() {
       try {
@@ -493,7 +491,9 @@
       return { key, tier, arabic, head: toks.some(t => DISH_HEADS.has(t)) ? 1 : 0, text: normalizeMenuArtName(text), toks };
     })).filter(e => e.arabic || e.toks.length));
     /* Le meilleur mot-clé d'un nom, { key, tier }, ou null si aucun ne parle. */
-    const dishMatch = (name) => {
+    const dishMatchMemo = new Map(); /* gardé par nom : chaque repeint reparcourait tout le dictionnaire, 95 ms par touche sur un vieil iPad (Jon's Burgers, 4 déc. 2026) */
+    const dishMatch = (name) => { const k = String(name == null ? '' : name); if (!dishMatchMemo.has(k)) { if (dishMatchMemo.size > 4000) dishMatchMemo.clear(); dishMatchMemo.set(k, dishMatchScan(k)); } return dishMatchMemo.get(k); };
+    const dishMatchScan = (name) => {
       const raw = normalizeMenuArtName(name);
       if (!raw) return null;
       const toks = dishTokens(raw);

@@ -86,4 +86,14 @@ ok('the 2027 bill offers « Commentaire du plat » on a dish not yet sent', () =
   for (const s of ['Commentaire du plat', 'Commentaire pour ce plat', 'Commentaire pour toute la commande'])
     assert.equal(lang.split("'" + s + "'").length - 1, 2, s + ' in EN and AR');
 });
+ok('the comment box keeps dark ink on its light sheet when the tablet is in dark mode', () => {
+  /* Jon's Burgers, 3 Dec: the textarea set a white background and no colour, so on a
+     dark-mode iPad it took the dark scheme's white field text: white on white. */
+  const src = read('assets/caisse/counter-flow.js');
+  const rule = (src.match(/\.cf-text\{[^}]*\}/) || [''])[0];
+  assert.match(rule, /background:#fff/);
+  assert.match(rule, /(^|[;{])color:#0A0F0D/, 'textarea ink is set, not inherited from the scheme');
+  assert.match(rule, /-webkit-text-fill-color:#0A0F0D/, 'Safari fill colour too');
+  assert.match(src, /\.cf-veil\{color-scheme:light/, 'the sheet is a light surface for the UA');
+});
 console.log(`dish-note-test: ${n} checks passed`);

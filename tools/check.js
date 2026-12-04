@@ -1924,7 +1924,7 @@ section('Whole-project regressions');
     'console-dossier-keyboard-browser-test.mjs',
     'admin-lost-response-browser-test.mjs',
     'auth-properties-test.mjs',
-    'employee-properties-test.mjs',
+    'employee-properties-test.mjs', 'attendance-forgotten-shift-test.mjs',
     'employee-split-test.mjs',
     'orderpro-properties-test.mjs',
     'channel-properties-test.mjs', 'glovo-channel-test.mjs', 'glovo-full-test.mjs',
@@ -2223,7 +2223,7 @@ section('Whole-project regressions');
     /* Face ID sur le verrou natif : confirmation en ligne, refus qui retire
        l'enregistrement, repli hors ligne sur sept jours, révocation par le coffre. */
     'native-face-entry-test.mjs',
-    'team-codes-browser-test.mjs',
+    'team-codes-browser-test.mjs', 'team-planning-sync-browser-test.mjs',
     /* Le banc des suites navigateur (tools/browser-trace.mjs) : trace.md à
        l'échec, exit 3 quand c'est la machine, secrets jamais imprimés,
        captures comparées à leur référence. */
@@ -2557,7 +2557,7 @@ section('Whole-project regressions');
     'tickets-draft-test.mjs',
     'recipe-refund-feed-test.mjs',
     'retail-scan-test.mjs', 'cam-decoder-test.mjs',
-    'retail-stock-source-test.mjs', 'restaurant-stock-suppliers-test.mjs', 'till-edit-options-test.mjs', 'till-relock-resume-test.mjs', 'till-free-line-test.mjs', 'serveur-till-validation-test.mjs', 'serveur-till-validation-ui-test.mjs',
+    'retail-stock-source-test.mjs', 'restaurant-stock-suppliers-test.mjs', 'till-edit-options-test.mjs', 'till-tap-cost-test.mjs', 'till-relock-resume-test.mjs', 'till-free-line-test.mjs', 'serveur-till-validation-test.mjs', 'serveur-till-validation-ui-test.mjs',
     'service-requests-ui-test.mjs',
     'subscription-privacy-test.mjs',
     'takeout-confirmation-test.js',
@@ -2889,7 +2889,7 @@ section('Kiwi 2027 · pavé de code (réponses, annonces, focus, pointage, appai
 section('Kiwi 2027 · cuisine sur les couloirs du kit');
 {
   const gates = [
-    ['kds-board-browser-test.mjs', 'kds-board-browser-test'],
+    ['kds-board-browser-test.mjs', 'kds-board-browser-test'], ['kds-pair-till-browser-test.mjs', 'kds-pair-till-browser-test'],
   ];
   runKitGates(gates);
 }

@@ -16,6 +16,7 @@
   "clock.invalid": "That code didn't work or has expired. Check the till and try again.",
   "clock.code_expired": "That code has expired. Enter the new code shown on the till. The time is recorded when a code is accepted.",
   "clock.not_recorded": "Not recorded. Try again.",
+  "clock.refused": "Punch refused. Check with your manager.",
   "clock.in_since": "Clocked in since {time}",
   "clock.break_note": "Breaks are recorded at the till.",
   "team.session_ended": "Your session has ended. Sign in again to clock in.",

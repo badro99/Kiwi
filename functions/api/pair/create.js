@@ -20,7 +20,7 @@
 // Runs behind the passcode gate (functions/_middleware.js). No DB / no secret ⇒
 // 503 so a static host (GitHub Pages, local) is unaffected.
 
-import { json, activeAccountSession, slugMerchant, accountSlug, slugClaimedByOther, storeOwner, isOperator } from '../../auth/_lib.js';
+import { json, activeAccountSession, slugMerchant, accountSlug, slugClaimedByOther, storeOwner, isOperator, isTillFor } from '../../auth/_lib.js';
 
 const TTL = 15 * 60 * 1000; // a code is live for 15 minutes
 
@@ -108,6 +108,14 @@ export async function onRequestPost(context) {
   } else if (await isOperator(request, env)) {
     if (!name) return json({ error: 'name-required' }, 400);
     merchant = slugMerchant(name);
+  } else if (role === 'cuisine' && body.merchant && await isTillFor(request, env, String(body.merchant).trim().slice(0, 64))) {
+    /* La caisse appairée, sur place, relie la tablette de cuisine de SON magasin
+     * (Jon's Burgers, 4 déc. 2026 : la cuisine attendait un code que seul le patron
+     * connecté pouvait créer). Un code cuisine seulement : la caisse voit déjà toutes
+     * les commandes, l'écran cuisine n'ouvre rien de plus. Jamais un code de caisse
+     * (elle se clonerait) ni de salle. La preuve de caisse est signée pour ce
+     * magasin-là : un autre slug dans le corps ne passe pas isTillFor. */
+    merchant = String(body.merchant).trim().slice(0, 64);
   } else {
     return json({ error: 'unauthorized' }, 401);
   }

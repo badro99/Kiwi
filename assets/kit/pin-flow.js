@@ -148,6 +148,8 @@
         if (e === 'employee-session-required' || s === 401) return blocked('team.session_ended', null, { action: { id: 'sign-in', key: 'action.sign_in' }, clear: true });
         if (e === 'attendance-code-invalid' || s === 403) return refused('clock.invalid');
         if (e === 'attendance-write-failed') return quiet('clock.not_recorded', null, { clear: false, action: { id: 'retry', key: 'action.try_again' } });
+        /* A refusal of the punch itself (shift too long, punch limit), never "code check unavailable". */
+        if (s === 409) return refused('clock.refused');
       }
       return quiet('pin.unavailable');
     }

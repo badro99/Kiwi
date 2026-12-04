@@ -298,6 +298,13 @@ try { (function () {
      visible pour que le gérant puisse le questionner. */
   function deferredNote(entry) {
     var ms = Math.max(Number(entry && entry.inDeferredMs) || 0, Number(entry && entry.outDeferredMs) || 0);
+    /* Départ oublié : le serveur a fermé le service au plafond quotidien (functions/api/employee/_attendance.js). */
+    if (entry && entry.autoClosed) {
+      var l2 = String((document.documentElement && document.documentElement.lang) || 'fr').slice(0, 2);
+      return '<div class="team-meta" data-kx-autoclosed>' + esc(l2 === 'ar' ? 'نسي تسجيل الانصراف · أُغلقت الخدمة عند الحد اليومي، للمراجعة'
+        : l2 === 'en' ? 'Forgotten clock-out · shift closed at the daily maximum, to check'
+        : 'Départ oublié · service fermé au plafond quotidien, à vérifier') + '</div>';
+    }
     if (!ms) return '';
     var total = Math.max(1, Math.round(ms / 60000)), h = Math.floor(total / 60), m = total % 60;
     var lang = String((document.documentElement && document.documentElement.lang) || 'fr').slice(0, 2);

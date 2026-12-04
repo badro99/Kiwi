@@ -107,4 +107,30 @@ function sandbox(key = 'kiwi-service-notifications:amira-cafe:sara') {
   assert.equal(s.ctx.serviceNotifications.length, 100, 'garde-fou sans clé');
 }
 
+// 6. Rattrapage à la connexion (Jon's Burgers, 3 déc.) : chaque connexion empilait l'historique
+//    en toasts, « Table 1 · Table libérée » vingt fois. Un avis de rattrapage est rangé, sans toast ni pastille.
+{
+  const s = sandbox();
+  let toasts = 0;
+  s.ctx.toast = () => { toasts++; };
+  for (let i = 1; i <= 20; i++) s.ctx.api.serviceNotify('Table 1', 'Table libérée', { id: 'q' + i, ts: 1000 + i, quiet: true });
+  assert.equal(toasts, 0, 'aucun toast pour le rattrapage');
+  assert.equal(s.ctx.serviceUnread, 0, 'aucune pastille pour le rattrapage');
+  assert.equal(s.ctx.serviceNotifications.length, 20, 'les avis restent lisibles dans la liste');
+  assert.ok(s.ctx.serviceNotifications.every((n) => n.unread === false));
+  s.ctx.api.serviceNotify('Table 2', 'Addition demandée', { id: 'live', ts: Date.now() });
+  assert.equal(toasts, 1, 'un avis en direct fait toujours son toast');
+  assert.equal(s.ctx.serviceUnread, 1);
+  const src = fs.readFileSync('assets/serveur/service-runtime.js', 'utf8');
+  const ingest = src.slice(src.indexOf('function ingestServiceEvents'), src.indexOf('function pollServiceSync'));
+  assert.ok(ingest.indexOf('const catchUp = !serviceEventSince') < ingest.indexOf('serviceEventSince = data.now'), 'le rattrapage se lit avant de bouger le curseur');
+  const calls = ingest.match(/serviceNotify\([^;]*?\}\)/gs) || [];
+  assert.equal(calls.length, 3);
+  assert.ok(calls.every((c) => /\bquiet\b/.test(c)), 'chaque avis de salle porte quiet');
+  const app = fs.readFileSync('assets/serveur-app.js', 'utf8');
+  const toastSrc = app.slice(app.indexOf('function toast(msg'), app.indexOf('function toast(msg') + 900);
+  assert.match(toastSrc, /stack\.children\.length >= 3/, 'trois toasts au plus');
+  assert.match(toastSrc, /addEventListener\('click'/, 'un toucher ferme le toast');
+}
+
 console.log('✓ serveur-notice-archive-test : 100 notices vivantes, excédent archivé sans perte ni doublon, « Voir plus » 50 par 50, cloison par employé');

@@ -52,8 +52,13 @@
 
   var STEP = { L: 'k-body-s', M: 'k-body-s', K: 'k-body-s', S: 'k-callout-s' };
 
+  /* --type-scale n'est posé qu'en style en ligne sur <html> (KiwiDynamicType,
+     app/src/native-chrome.js) : le lire là ne force aucun recalcul de style.
+     getComputedStyle, appelé pour chaque bouton au milieu d'un rendu, recalculait
+     toute la page à chaque fois : 100 ms par touche sur un vieil iPad (Jon's
+     Burgers, 4 déc. 2026). */
   function bigType() {
-    try { return parseFloat(root.getComputedStyle(root.document.documentElement).getPropertyValue('--type-scale')) > 1; } catch (_) { return false; }
+    try { return parseFloat(root.document.documentElement.style.getPropertyValue('--type-scale')) > 1; } catch (_) { return false; }
   }
 
   function render(s) {

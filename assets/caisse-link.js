@@ -661,7 +661,7 @@
   function relayDeviceAccess(el, arg) {
     if (!accessReady) accessReady = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
-      s.src = new URL('assets/device-access.js?v=2', document.baseURI).href;
+      s.src = new URL('assets/device-access.js?v=3', document.baseURI).href;
       s.async = true; s.onload = resolve; s.onerror = reject;
       document.head.appendChild(s);
     });

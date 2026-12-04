@@ -187,6 +187,27 @@ await use(waiter.body.code, { want: 'staff' }, env, '192.0.2.88');
 const fails = db.prepare("SELECT fails FROM pair_attempts WHERE ip = '192.0.2.88'").get();
 check(fails && fails.fails >= 4, 'and a valid scan never wipes the wrong guesses before it', JSON.stringify(fails));
 
+/* Jon's Burgers, 4 déc. 2026 : la tablette de cuisine attendait un code que seul
+   le patron, connecté au tableau de bord, pouvait créer, et qui meurt en quinze
+   minutes. La caisse appairée du même magasin en crée un sur place : un code
+   cuisine seulement, pour son propre magasin, jamais un code de caisse ni de salle. */
+console.log('La caisse appairée crée un code cuisine, et rien d\'autre');
+const tillCode = await makeCode(undefined);
+r = await use(tillCode.body.code, { terminalId: 'term_counter00000000001' });
+const tillProof = cookieValue(r.res, lib.TILL_COOKIE);
+assert.ok(r.res.ok && tillProof, 'fixture: a paired till');
+const fromTill = { [lib.TILL_COOKIE]: tillProof, [lib.TILL_STORE_COOKIE]: 'cafe-test' };
+const tillMade = await makeCode('cuisine', env, fromTill);
+check(tillMade.body.ok && tillMade.body.role === 'cuisine', 'a paired till creates a kitchen code for its store', JSON.stringify(tillMade.body));
+r = await use(tillMade.body.code, { want: 'cuisine', terminalId: 'term_kitchen0000000002' });
+check(r.res.ok && r.body.merchant === 'cafe-test' && !!cookieValue(r.res, kds.KDS_COOKIE), 'and the kitchen tablet pairs with it, to the same store');
+const tillCaisse = await makeCode(undefined, env, fromTill);
+check(tillCaisse.res.status === 401 && !tillCaisse.body.code, 'a till never creates a caisse code (it would clone itself)', String(tillCaisse.res.status));
+const tillWaiter = await makeCode('serveur', env, fromTill);
+check(tillWaiter.res.status === 401 && !tillWaiter.body.code, 'nor a waiter code', String(tillWaiter.res.status));
+const elsewhere = await run(create.onRequestPost, req('/api/pair/create', { method: 'POST', body: { merchant: 'other-shop', name: 'Other', role: 'cuisine' }, cookies: { [lib.TILL_COOKIE]: tillProof, [lib.TILL_STORE_COOKIE]: 'other-shop' } }));
+check(elsewhere.status === 401, 'nor a kitchen code for another store', String(elsewhere.status));
+
 console.log('Base pas encore migrée : les codes de caisse marchent comme avant');
 const oldSchema = fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8').replace(/,\s*--[^\n]*\n\s*role\s+TEXT\n\);/, '\n);');
 assert.ok(!/pairings[^;]*role\s+TEXT/.test(oldSchema), 'fixture: the old schema has no role column');

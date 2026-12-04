@@ -1236,7 +1236,7 @@
       const el = document.createElement('div');
       el.className = 'toast';
       el.textContent = typeof employeeTranslation === 'function' ? employeeTranslation(String(msg)) : msg;
-      $('#toast-stack').appendChild(el);
+      const stack = $('#toast-stack'); Array.from(stack.children).forEach((c) => { if (c.textContent === el.textContent) c.remove(); }); while (stack.children.length >= 3) stack.firstElementChild.remove(); el.addEventListener('click', () => el.remove()); stack.appendChild(el); /* trois avis au plus, jamais deux fois le même, un toucher le ferme : une pile restait à l'écran (Jon's Burgers, 3 déc.) */
       setTimeout(() => el.classList.add('fade'), ms);
       setTimeout(() => el.remove(), ms + 280);
     }

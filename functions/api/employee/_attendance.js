@@ -20,6 +20,14 @@ const REPLAY_CREDIT_MAX_MS = MARK_KEEP_MS - 86400000;
 const DEFAULT_MAX_DAILY_HOURS = 12;
 // Délai d'acheminement toléré après la fin de vie du code, pour un pointage différé seulement.
 const CAPTURE_CODE_GRACE_MS = 10 * 1000;
+/* La file du téléphone envoie toujours capturedAgoMs, même pour un geste fait
+ * à l'instant (quelques millisecondes) : chaque départ passait donc pour
+ * différé, et un service resté ouvert plus de 12 h (départ oublié) refusait
+ * tout départ, sans fin, l'app affichant « Code check unavailable » (Jon's
+ * Burgers, 3 déc. : trois services ouverts depuis le 24 et le 25 nov.). Un
+ * geste vieux de moins d'une minute est fait au comptoir, maintenant : c'est lui
+ * qui ferme un service oublié (plus bas). */
+const LIVE_SLACK_MS = 60 * 1000;
 export const ACTION_ROLES = Object.freeze({
   'pause': Object.freeze(['employee']),
   'resume': Object.freeze(['employee']),
@@ -49,6 +57,7 @@ export async function handleAttendance({ actor, store, request, action, body }) 
    * présence qui valait à cet instant ; rien d'autre ne s'y fie. */
   const capturedAgo = Math.floor(Number(body.capturedAgoMs) || 0);
   const deferred = capturedAgo > 0;
+  const live = capturedAgo < LIVE_SLACK_MS;
   if (capturedAgo > CAPTURE_MAX_AGE_MS) {
     const teamRow = await readDoc(env, merchant, TEAM_FEATURE, { members: [] });
     const member = memberFor(teamRow.data, auth.pin);
@@ -106,15 +115,38 @@ export async function handleAttendance({ actor, store, request, action, body }) 
   let refusal = '', refusalStatus = 409;
   /** @type {{inTs: number, outTs: number, id?: string, hoursCredit?: string} | null} Populated by the awaited document mutation. */
   let changedEntry = null;
+  /** Service oublié (ouvert plus longtemps que le plafond quotidien), fermé par ce pointage en direct. */
+  let staleClosed = null;
   let replay = false;
   const attendance = await mutateDoc(env, merchant, ATTENDANCE_FEATURE, { entries: [] }, (doc) => {
     // Un essai CAS perdu ne doit pas créditer les heures du gagnant une seconde fois.
     changedEntry = null;
+    staleClosed = null;
     replay = false;
     refusal = ''; refusalStatus = 409;
     const entries = Array.isArray(doc.entries) ? doc.entries.slice() : [];
     const mine = entries.filter((e) => e && e.staffId === auth.pin.id);
-    const open = mine.slice().reverse().find((e) => !e.outTs);
+    let open = mine.slice().reverse().find((e) => !e.outTs);
+    /* Départ oublié : un service resté ouvert au-delà du plafond quotidien du
+     * planning est fermé à ce plafond (heures créditées jusque-là, pas plus),
+     * marqué autoClosed pour le gérant. Geste de moins d'une minute seulement :
+     * un pointage plus ancien garde sa règle (refusé, le gérant décide). L'arrivée qui suit
+     * ouvre un nouveau service au lieu de reprendre celui de la veille. */
+    if (open && live && maxShiftMs && now - (Number(open.inTs) || now) > maxShiftMs
+        && !(opId && mine.some((e) => e[opField] === opId))) {
+      const cap = (Number(open.inTs) || now) + maxShiftMs;
+      open.breaks = (Array.isArray(open.breaks) ? open.breaks : [])
+        .filter((b) => b && Number(b.inTs) < cap)
+        .map((b) => ({ inTs: Number(b.inTs), outTs: Math.min(Number(b.outTs) || cap, cap) }));
+      if (open.pauseTs && Number(open.pauseTs) < cap) open.breaks.push({ inTs: Number(open.pauseTs), outTs: cap });
+      open.pauseTs = 0;
+      open.outTs = cap;
+      open.outReceivedTs = now;
+      open.autoClosed = 'max-hours';
+      open.hoursCredit = 'pending';
+      staleClosed = { ...open };
+      open = null;
+    }
     const replayed = opId ? mine.find((e) => e[opField] === opId) : null;
     // Jamais avant le pointage précédent de cet employé.
     const lastOut = mine.reduce((max, e) => Math.max(max, Number(e.outTs) || 0), 0);
@@ -130,6 +162,9 @@ export async function handleAttendance({ actor, store, request, action, body }) 
       const inTs = Math.min(now, Math.max(at, lastOut));
       changedEntry = open || { id: crypto.randomUUID(), staffId: auth.pin.id, memberId, name: auth.pin.name || '', role: auth.pin.role || '', inTs, outTs: 0, receivedTs: now, clockInCodeTs: codeTs, ...(opId ? { clockInOpId: opId } : {}), ...(deferred ? { deferred: true, inDeferredMs: capturedAgo } : {}) };
       if (!open) entries.push(changedEntry);
+    } else if (action === 'clock-out' && staleClosed) {
+      changedEntry = staleClosed;
+      if (opId) { const e = entries.find((x) => x && x.id === staleClosed.id); if (e) { e.clockOutOpId = opId; e.clockOutCodeTs = codeTs; } }
     } else if (action === 'clock-out' && open) {
       const floor = Math.max(Number(open.inTs) || 0, Number(open.pauseTs) || 0,
         ...(Array.isArray(open.breaks) ? open.breaks : []).map((b) => Number(b && b.outTs) || 0));
@@ -164,14 +199,16 @@ export async function handleAttendance({ actor, store, request, action, body }) 
    * 'pending' crédite, et `team.hoursCredited` (id du service, dans la même
    * écriture que les heures) empêche de créditer deux fois. */
   let creditedNow = false;
-  if (action === 'clock-out' && changedEntry && changedEntry.outTs > changedEntry.inTs
-      && (!replay || (changedEntry.hoursCredit === 'pending'
-        && now - (Number(changedEntry.outTs) || 0) < REPLAY_CREDIT_MAX_MS))) {
+  /* Le service fermé : celui du départ, ou le service oublié fermé par une arrivée. */
+  const closing = action === 'clock-out' ? changedEntry : staleClosed;
+  if (closing && closing.outTs > closing.inTs
+      && (!replay || (closing.hoursCredit === 'pending'
+        && now - (Number(closing.outTs) || 0) < REPLAY_CREDIT_MAX_MS))) {
     /* Le service se crédite par le calcul même de la paie (_worked-hours.js),
      * à la seconde : arrondir chaque pointage au centième d'heure avant de les
      * additionner faisait dériver les heures, donc le salaire. */
-    const credited = completedHours(changedEntry, memberId);
-    const shiftId = String(changedEntry.id || '');
+    const credited = completedHours(closing, memberId);
+    const shiftId = String(closing.id || '');
     let already = false;
     const team = await mutateDoc(env, merchant, TEAM_FEATURE, { members: [], hours: {}, shifts: {} }, (doc) => {
       already = false;
@@ -185,7 +222,7 @@ export async function handleAttendance({ actor, store, request, action, body }) 
         doc.hours[memberId][day] = (Number(doc.hours[memberId][day]) || 0) + credited[day];
       });
       if (shiftId) {
-        marks[shiftId] = Number(changedEntry.outTs) || now;
+        marks[shiftId] = Number(closing.outTs) || now;
         /* Bornée par l'ÂGE, jamais par le nombre : un téléphone ne renvoie pas un
          * pointage de plus de 12 h (CAPTURE_MAX_AGE_MS), donc une marque de plus
          * de trois jours ne protège plus rien. Une borne en nombre pouvait, un
@@ -211,11 +248,11 @@ export async function handleAttendance({ actor, store, request, action, body }) 
         return { ...doc, entries };
       });
       try { if (!await markDone()) await markDone(); } catch (_) { /* la marque de team tient */ }
-      changedEntry.hoursCredit = 'done';
+      closing.hoursCredit = 'done';
     }
   }
   // La progression suit le crédit des heures : une fois par service, rejeu compris.
-  if (creditedNow) {
+  if (creditedNow && action === 'clock-out') {
     /* Ce que l'app affirme n'est qu'un plafond : le crédit ne dépasse ni les
        ventes que la session de cet employé a écrites pendant son service, ni la
        durée du service (_progress-truth.js). */

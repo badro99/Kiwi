@@ -284,8 +284,8 @@
     "sha": "a5db92a65c9c00b6"
   },
   "assets/caisse-link.js": {
-    "v": "27",
-    "sha": "b4d87de5a312ecb7"
+    "v": "28",
+    "sha": "5564342b706697b3"
   },
   "assets/caisse-loyalty-reward.js": {
     "v": "8",
@@ -304,8 +304,8 @@
     "sha": "4ed3cd5cbce10a75"
   },
   "assets/caisse-options-2027.css": {
-    "v": "2",
-    "sha": "2584323128432527"
+    "v": "3",
+    "sha": "db328ceac6762adb"
   },
   "assets/caisse-pairing.js": {
     "v": "90",
@@ -332,8 +332,8 @@
     "sha": "3f645e9a15ea0110"
   },
   "assets/caisse-refresh.js": {
-    "v": "10",
-    "sha": "8e782868d9122861"
+    "v": "11",
+    "sha": "49edd2ce6dbd6c6c"
   },
   "assets/caisse-reservations.js": {
     "v": "5",
@@ -364,16 +364,16 @@
     "sha": "d8f34ecf01121e62"
   },
   "assets/caisse/catalogue.js": {
-    "v": "43",
-    "sha": "d7d8a87c84613b20"
+    "v": "45",
+    "sha": "0c72540773902e77"
   },
   "assets/caisse/closing.js": {
     "v": "2",
     "sha": "d359ea22da75b2f0"
   },
   "assets/caisse/counter-flow.js": {
-    "v": "8",
-    "sha": "7b45f27ba31f2645"
+    "v": "9",
+    "sha": "0a0b6fb8341e1d50"
   },
   "assets/caisse/courses.js": {
     "v": "4",
@@ -406,6 +406,10 @@
   "assets/caisse/inventory.js": {
     "v": "11",
     "sha": "a97af65f2dea31c0"
+  },
+  "assets/caisse/kds-pair.js": {
+    "v": "2",
+    "sha": "00ca2afef381ec28"
   },
   "assets/caisse/offer-line.css": {
     "v": "1",
@@ -736,8 +740,8 @@
     "sha": "5d6507bf65311b04"
   },
   "assets/device-access.js": {
-    "v": "2",
-    "sha": "d86341374db2f02d"
+    "v": "3",
+    "sha": "9d5da267af10fdb9"
   },
   "assets/directory-optin.js": {
     "v": "2",
@@ -1172,8 +1176,8 @@
     "sha": "14be29d1a285506b"
   },
   "assets/kit/controls/button.js": {
-    "v": "1",
-    "sha": "dc5c11737ff858a7"
+    "v": "2",
+    "sha": "b854302c55e9fcae"
   },
   "assets/kit/controls/chip.js": {
     "v": "1",
@@ -1256,8 +1260,8 @@
     "sha": "9a12807ed1f88bf8"
   },
   "assets/kit/pin-flow.js": {
-    "v": "12",
-    "sha": "a74952d29f8c6913"
+    "v": "13",
+    "sha": "db9a944df12bbc8a"
   },
   "assets/kit/pin.js": {
     "v": "7",
@@ -1320,16 +1324,16 @@
     "sha": "cdcb4e3ecf40f18f"
   },
   "assets/kit/strings/team.ar.js": {
-    "v": "1",
-    "sha": "ea30ba3e15b9fb10"
+    "v": "2",
+    "sha": "24d207d4cfda76cb"
   },
   "assets/kit/strings/team.en.js": {
-    "v": "1",
-    "sha": "9a371de26dcef6b9"
+    "v": "2",
+    "sha": "af19f28e0f38d113"
   },
   "assets/kit/strings/team.fr.js": {
-    "v": "1",
-    "sha": "ead331c2ad217c31"
+    "v": "2",
+    "sha": "a68d039544744c02"
   },
   "assets/kit/strings/till.ar.js": {
     "v": "24",
@@ -1904,8 +1908,8 @@
     "sha": "f91173a55ed0ab74"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "506",
-    "sha": "0c605db727fbfa67"
+    "v": "507",
+    "sha": "ccaaad033c0bf331"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2780,8 +2784,8 @@
     "sha": "f5b140fee5f04dc7"
   },
   "assets/serveur-app.js": {
-    "v": "43",
-    "sha": "d82f34bd58416ad7"
+    "v": "45",
+    "sha": "00d21a00411eb5a1"
   },
   "assets/serveur-courses.js": {
     "v": "1",
@@ -2808,8 +2812,8 @@
     "sha": "5911048d786d702a"
   },
   "assets/serveur/service.js": {
-    "v": "67",
-    "sha": "6121aa685a74859b"
+    "v": "69",
+    "sha": "cee0122de79d41a9"
   },
   "assets/service-requests.js": {
     "v": "7",
@@ -2936,8 +2940,8 @@
     "sha": "4362a505d791616c"
   },
   "assets/team.js": {
-    "v": "372",
-    "sha": "89115655d2562dca"
+    "v": "373",
+    "sha": "8c64201a01f08ef4"
   },
   "assets/team/access-rules.js": {
     "v": "11",
@@ -2956,8 +2960,8 @@
     "sha": "372c8d9a7c4372fa"
   },
   "assets/team/member-state.js": {
-    "v": "17",
-    "sha": "291cb3058f0fe7a9"
+    "v": "18",
+    "sha": "4662275aa34f90b3"
   },
   "assets/team/merge.js": {
     "v": "2",

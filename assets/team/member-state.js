@@ -380,7 +380,7 @@
       canPush: () => {
         const k = teamVenueKey();
         const ok = !k || !rosterHasUnresolved(window.__kiwiTeamV2.byVenue[k]);
-        if (!ok) heldPush = true;
+        if (!ok) { heldPush = true; retryHydrate(); }
         return ok;
       },
       onPushed: (doc) => {
@@ -402,6 +402,24 @@
 
   let heldPush = false;
   let teamReadFailed = false;
+  /* Une remontée retenue attend les codes, et seule hydrateCodes() les ramène.
+   * Elle ne tournait qu'une fois, à l'ouverture : si cette lecture échouait
+   * (iPad sur un wifi faible), plus rien de l'équipe ne partait de toute la
+   * session, planning compris, et la page modifiée ne relisait plus le serveur
+   * (Jon's Burgers, 4 déc. 2026 : planning saisi, `shifts: {}` chez le serveur).
+   * On relit donc les codes tant qu'une remontée attend, de plus en plus espacé. */
+  let hydrateTimer = null, hydrateDelay = 3000;
+  function retryHydrate() {
+    if (hydrateTimer) return;
+    hydrateTimer = setTimeout(() => {
+      hydrateTimer = null;
+      hydrateCodes().then((ok) => {
+        if (ok) { hydrateDelay = 3000; publishPins(); return; }
+        hydrateDelay = Math.min(60000, hydrateDelay * 2);
+        if (heldPush) retryHydrate();
+      });
+    }, hydrateDelay);
+  }
 
   function teamReadTimedOut(error) {
     if (!error || error.code !== 'timeout' || !pageActive || teamReadFailed) return;
@@ -434,7 +452,7 @@
 
   function teamCloudBind() {
     const c = teamCloudInit();
-    if (c) return Promise.resolve().then(() => c.bind()).then(() => hydrateCodes()).then((ok) => { if (ok) publishPins(); }).catch(() => { heldPush = true; teamReadTimedOut({ code: 'timeout' }); });
+    if (c) return Promise.resolve().then(() => c.bind()).then(() => hydrateCodes()).then((ok) => { if (ok) publishPins(); }).catch(() => { heldPush = true; retryHydrate(); teamReadTimedOut({ code: 'timeout' }); });
   }
 
   function teamCloudPush() {

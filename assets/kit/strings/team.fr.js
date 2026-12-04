@@ -16,6 +16,7 @@
   "clock.invalid": "Ce code ne fonctionne pas ou a expiré. Vérifiez la caisse et réessayez.",
   "clock.code_expired": "Ce code a expiré. Saisissez le nouveau code affiché sur la caisse. L'heure est enregistrée quand un code est accepté.",
   "clock.not_recorded": "Non enregistré. Réessayez.",
+  "clock.refused": "Pointage refusé. Voyez avec votre responsable.",
   "clock.in_since": "Arrivée pointée à {time}",
   "clock.break_note": "Les pauses s'enregistrent à la caisse.",
   "team.session_ended": "Votre session a expiré. Reconnectez-vous pour pointer.",

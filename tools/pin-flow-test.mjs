@@ -141,6 +141,7 @@ const roles = { opensTill: (r) => /caisse|cashier|manager|owner|propri/i.test(r 
   eq(c('clock', ans(403, { error: 'attendance-code-invalid' })).key, 'clock.invalid', 'clock 403');
   eq(c('clock', ans(401, { error: 'employee-session-required' })).action.id, 'sign-in', 'clock session ended offers Sign in');
   eq(c('clock', ans(503, { error: 'attendance-write-failed' })).key, 'clock.not_recorded', 'clock 503 write failed keeps the code');
+  eq(c('clock', ans(409, { error: 'attendance-shift-too-long' })).key, 'clock.refused', 'clock 409: the punch is refused, not "code check unavailable" (Jon\'s Burgers, 3 Dec)');
 
   /* Pairing and the store lock */
   for (const use of ['pair', 'store']) {
