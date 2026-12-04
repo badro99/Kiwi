@@ -75,12 +75,15 @@ export function failureCause(input) {
  */
 export function rankCauses(counts) {
   const c = counts && typeof counts === 'object' ? counts : {};
-  return CAUSES.map((k, i) => [k, Math.max(0, Math.floor(Number(c[k]) || 0)), i])
+  return CAUSES.map((k, i) => /** @type {[string, number, number]} */ ([k, Math.max(0, Math.floor(Number(c[k]) || 0)), i]))
     .filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(([k]) => k);
 }
 
-/** Additionne deux comptes par cause ; seules les causes connues restent. */
+/** Additionne deux comptes par cause ; seules les causes connues restent.
+ * @param {Record<string, number> | null | undefined} a @param {Record<string, number> | null | undefined} b
+ * @returns {Record<string, number>} */
 function addCounts(a, b) {
+  /** @type {Record<string, number>} */
   const out = {};
   for (const k of CAUSES) {
     const v = (Number(a && a[k]) || 0) + (Number(b && b[k]) || 0);
@@ -99,7 +102,7 @@ function addCounts(a, b) {
 export async function logPushes(env, entries, now = Date.now()) {
   if (!env || !env.DB || !Array.isArray(entries) || !entries.length) return;
   const hour = Math.floor(now / HOUR) * HOUR;
-  /** @type {Map<string, Map<string, { n: number, ids: string[] }>>} */
+  /** @type {Map<string, Map<string, { n: number, ids: string[], c: Record<string, number> }>>} */
   const byMerchant = new Map();
   for (const e of entries) {
     if (!e || !e.merchant || !OUTCOMES.includes(e.outcome)) continue;
@@ -148,7 +151,7 @@ export async function logPushes(env, entries, now = Date.now()) {
 /**
  * The log's rows since `since`, newest first.
  * @param {any} db @param {string} merchant @param {number} since @param {number} limit
- * @returns {Promise<PushRow[]>}
+ * @returns {Promise<(PushRow & { causes?: string[], causeCounts?: Record<string, number> })[]>}
  */
 export async function readPushLog(db, merchant, since, limit) {
   const { data } = await readDoc({ DB: db }, merchant, PUSH_LOG, { v: 1, rows: [] });

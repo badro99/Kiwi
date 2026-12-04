@@ -105,9 +105,12 @@ function nativeStub(lang, role) {
 }
 
 const browser = await puppeteer.launch({ executablePath: bin, headless: true, args: ['--no-sandbox'] });
-async function phone(lang, role) {
+async function phone(lang, role, { kitDown = false } = {}) {
   const ctx = await browser.createBrowserContext();
   const page = await ctx.newPage();
+  /* kitDown: the kit's files cannot load, so the till draws its shipped fail-soft path
+     (since 2 Dec 2026 the 2027 kit is the restaurant till whenever it loads). */
+  if (kitDown) { await page.setRequestInterception(true); page.on('request', (r) => (/\/assets\/kit\//.test(r.url()) ? r.abort() : r.continue())); }
   await pinTradingHour(page);   // « aujourd'hui » de la démo, à 15 h (tools/demo-clock.mjs)
   await page.setViewport({ width: 402, height: 874, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await page.evaluateOnNewDocument(nativeStub, lang, role);
@@ -310,7 +313,8 @@ try {
 
   /* ── till: tiles and the bill pill ──────────────────────────────────── */
   {
-    const { page, ctx, errors } = await phone('fr', 'caisse');
+    /* The bill pill is the shipped phone till's; the 2027 phone till's own layout is held by till-phone-tabs and caisse-phone. */
+    const { page, ctx, errors } = await phone('fr', 'caisse', { kitDown: true });
     // coverage: surface=caisse-entry locale=fr viewport=phone
     await page.goto(`${BASE}/kiwi-caisse.html`, { waitUntil: 'networkidle2' });
     await sleep(1800);

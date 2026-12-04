@@ -212,10 +212,10 @@ async function issueInvoices(request,env,merchant,b){
   const identities=new Map(d.accounts.filter(a=>a&&!a.archived).map(a=>['account:'+a.id,{name:a.legalName||a.name,address:a.address,ice:a.ice,taxId:a.taxId}]));
   const taxInfo=new Map(d.stays.filter(Boolean).map(s=>[s.id,{typeId:s.serviceId,exempt:Number(s.hotel?.taxExempt)||0}]));
   const invoices=await issueStayInvoices(ctx,{dossierId:b.dossierId,draft:d.saved.draft,note,settings,identities,taxInfo,payers:Array.isArray(b.payers)?b.payers.map(String):null});
-  if(invoices.some(i=>i.number&&!i.existing)){
+  if(invoices.some(i=>'number' in i&&i.number&&!i.existing)){
     const now=Date.now();
     await env.DB.prepare('INSERT INTO store_docs(merchant,feature,data,rev,updated_ts) VALUES (?,?,?,1,?) ON CONFLICT(merchant,feature) DO UPDATE SET data=excluded.data,rev=store_docs.rev+1,updated_ts=excluded.updated_ts')
       .bind(merchant,SETTINGS_FEATURE,JSON.stringify(settings),now).run().catch(()=>{});
   }
-  return reply({ok:invoices.every(i=>!i.error),invoices,settings});
+  return reply({ok:invoices.every(i=>!('error' in i&&i.error)),invoices,settings});
 }

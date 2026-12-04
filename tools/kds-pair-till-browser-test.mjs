@@ -3,7 +3,7 @@
  *
  * Jon's Burgers, 4 déc. 2026 : la tablette de cuisine demandait « le code à six
  * chiffres du tableau de bord », que personne en cuisine ne trouvait. La caisse
- * appairée le crée maintenant elle-même (assets/caisse/kds-pair.js), pour son
+ * appairée le crée maintenant elle-même (assets/kds-pair.js), pour son
  * propre magasin et pour le rôle cuisine seulement (functions/api/pair/create.js,
  * tenu côté serveur par tools/kitchen-proof-test.mjs).
  *

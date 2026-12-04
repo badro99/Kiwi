@@ -124,7 +124,7 @@ assert.ok(posts.some((p) => p.body.status === 'completed' && p.body.id === 'b'),
 assert.equal(store.get('kiwiHotelLeft:hotel'), undefined, 'sent, so no longer waiting');
 assert.match(hotel, /: \(DEMO_HOTEL \|\| ROOMS\[a\.room\]\) \? `<button class="ht-cta[^`]*data-ht-checkin=/, 'a real arrival whose room the till knows shows Check-in');
 assert.match(hotel, /: \(DEMO_HOTEL \|\| st\) \? `<button class="ht-cta[^`]*data-ht-checkout=/, 'a real departure whose folio the till holds shows Check-out');
-assert.match(hotel, /if \(!r\) \{ toast\('Chambre inconnue sur cette caisse/, 'an arrival on a room this till does not know is refused with the reason');
+assert.match(hotel, /if \(!r\) \{ toast\((?:KiwiPosSale\.offer\.tr\()?'Chambre inconnue sur cette caisse/, 'an arrival on a room this till does not know is refused with the reason');
 const stayIdLine = hotel.slice(hotel.indexOf('st.police = ci.police;'), hotel.indexOf('\n', hotel.indexOf('st.police = ci.police;')));
 const stayAfter = (demo) => { const st = {}; new Function('st', 'ci', 'a', 'DEMO_HOTEL', stayIdLine)(st, { police: 'P' }, { id: 41 }, demo); return st; };
 assert.equal(stayAfter(false).stayId, '41', 'a real check-in keeps the stay id for the departure');

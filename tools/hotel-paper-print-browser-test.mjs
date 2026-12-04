@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Hôtel · « Imprimer la version enregistrée » du dossier imprime la proforma A4
- * (assets/hotel/hotel-paper.js). Vrai Chromium, vrais clics : le module prend le
+ * (assets/hotel-paper.js). Vrai Chromium, vrais clics : le module prend le
  * clic avant l'ancienne impression, relit le dossier sur le serveur (stays puis
  * billing-draft, même marchand), nomme la chambre comme le dossier l'affiche,
  * et rend la main à l'ancienne impression si le serveur ne répond pas. */
@@ -45,7 +45,7 @@ const page = `<!doctype html><html lang="fr"><head><meta charset="utf-8"></head>
   };
   document.querySelectorAll('[data-hx-print-draft]').forEach((b) => { b.onclick = () => { window.oldPrints++; }; });
 </script>
-<script src="/assets/hotel/hotel-paper.js"></script></body></html>`;
+<script src="/assets/hotel-paper.js"></script></body></html>`;
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');

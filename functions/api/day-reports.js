@@ -19,8 +19,8 @@
  *
  * Mêmes portes que le document : la caisse appairée du magasin, ou une session
  * au palier gérant (docBelowTier 'dayreports') ; écriture refusée à un magasin
- * suspendu (tenantFor strict). Sans la migration : 503 not-migrated, et la
- * caisse garde le document seul, comme avant. */
+ * suspendu (tenantFor strict). La table day_reports (0043) fait partie du
+ * minimum de production : pas de repli. */
 import { json } from '../auth/_lib.js';
 import { tenantFor } from './_private.js';
 import { docBelowTier } from './_store-tier.js';
@@ -33,7 +33,6 @@ const MAX_BODY = 4 * 1024 * 1024;
 /* Plafond de lignes par magasin : plus de dix ans de journées. */
 export const MAX_ROWS = 4000;
 const FIRST_DAY = '2020-01-01';
-const missingTable = (e) => /no such table/i.test(String(e && e.message || e));
 const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 /* Une vraie date du calendrier, de 2020 à demain (une caisse en avance sur UTC
  * près de minuit) : ni 30 février, ni journée inventée des années plus tard. */
@@ -64,34 +63,29 @@ export async function onRequestPost({ request, env }) {
   const keys = Object.keys(days);
   if (keys.length > MAX_DAYS) return json({ error: 'too-many-days', max: MAX_DAYS }, 413);
   const saved = [], kept = [], refused = [], now = Date.now();
-  try {
-    for (const day of keys) {
-      const report = days[day];
-      if (!realDay(day)) { refused.push({ day, why: 'bad-day' }); continue; }
-      if (!report || typeof report !== 'object' || Array.isArray(report)) { refused.push({ day, why: 'bad-report' }); continue; }
-      const data = JSON.stringify(report);
-      if (data.length > MAX_DAY_CHARS) { refused.push({ day, why: 'too-large' }); continue; }
-      const row = await env.DB.prepare('SELECT data FROM day_reports WHERE merchant = ? AND day = ?').bind(merchant, day).first();
-      if (row) {
-        if (row.data === data) { saved.push(day); continue; }
-        let old = null; try { old = JSON.parse(row.data); } catch (_) { old = null; }
-        if (old && ((report.detailTrimmed && !old.detailTrimmed) || dayreportHistoryLost({ days: { [day]: old } }, { days: { [day]: report } }))) { kept.push(day); continue; }
-        /* Une journée clôturée ne change qu'avec une nouvelle clôture : le Z
-         * archivé ne se réécrit pas après coup. */
-        if (old && closedOf(old) > 0 && closedOf(report) <= closedOf(old)) { kept.push(day); continue; }
-      } else {
-        const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM day_reports WHERE merchant = ?').bind(merchant).first();
-        if (Number(n && n.n) >= MAX_ROWS) { refused.push({ day, why: 'archive-full' }); continue; }
-      }
-      await env.DB.prepare(
-        `INSERT INTO day_reports (merchant, day, data, closed_count, updated_ts) VALUES (?, ?, ?, ?, ?)
-         ON CONFLICT(merchant, day) DO UPDATE SET data = excluded.data, closed_count = excluded.closed_count, updated_ts = excluded.updated_ts`
-      ).bind(merchant, day, data, closedOf(report), now).run();
-      saved.push(day);
+  for (const day of keys) {
+    const report = days[day];
+    if (!realDay(day)) { refused.push({ day, why: 'bad-day' }); continue; }
+    if (!report || typeof report !== 'object' || Array.isArray(report)) { refused.push({ day, why: 'bad-report' }); continue; }
+    const data = JSON.stringify(report);
+    if (data.length > MAX_DAY_CHARS) { refused.push({ day, why: 'too-large' }); continue; }
+    const row = await env.DB.prepare('SELECT data FROM day_reports WHERE merchant = ? AND day = ?').bind(merchant, day).first();
+    if (row) {
+      if (row.data === data) { saved.push(day); continue; }
+      let old = null; try { old = JSON.parse(row.data); } catch (_) { old = null; }
+      if (old && ((report.detailTrimmed && !old.detailTrimmed) || dayreportHistoryLost({ days: { [day]: old } }, { days: { [day]: report } }))) { kept.push(day); continue; }
+      /* Une journée clôturée ne change qu'avec une nouvelle clôture : le Z
+       * archivé ne se réécrit pas après coup. */
+      if (old && closedOf(old) > 0 && closedOf(report) <= closedOf(old)) { kept.push(day); continue; }
+    } else {
+      const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM day_reports WHERE merchant = ?').bind(merchant).first();
+      if (Number(n && n.n) >= MAX_ROWS) { refused.push({ day, why: 'archive-full' }); continue; }
     }
-  } catch (e) {
-    if (missingTable(e)) return json({ error: 'not-migrated' }, 503);
-    throw e;
+    await env.DB.prepare(
+      `INSERT INTO day_reports (merchant, day, data, closed_count, updated_ts) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(merchant, day) DO UPDATE SET data = excluded.data, closed_count = excluded.closed_count, updated_ts = excluded.updated_ts`
+    ).bind(merchant, day, data, closedOf(report), now).run();
+    saved.push(day);
   }
   return json({ ok: true, saved, kept, refused });
 }
@@ -118,23 +112,18 @@ export async function onRequestGet({ request, env }) {
   const shut = await door(request, env, merchant, false);
   if (shut) return shut;
   const day = String(url.searchParams.get('day') || '');
-  try {
-    if (day) {
-      if (!DAY.test(day)) return json({ error: 'bad-day' }, 400);
-      const row = await env.DB.prepare('SELECT data, updated_ts FROM day_reports WHERE merchant = ? AND day = ?').bind(merchant, day).first();
-      if (!row) return json({ error: 'not-found' }, 404);
-      return json({ ok: true, day, report: JSON.parse(row.data), updatedTs: Number(row.updated_ts) || 0 });
-    }
-    const any = await env.DB.prepare('SELECT 1 AS x FROM day_reports WHERE merchant = ? LIMIT 1').bind(merchant).first();
-    if (!any) await catchUp(env, merchant);
-    const from = DAY.test(url.searchParams.get('from') || '') ? url.searchParams.get('from') : '0000-00-00';
-    const to = DAY.test(url.searchParams.get('to') || '') ? url.searchParams.get('to') : '9999-12-31';
-    const rows = (await env.DB.prepare(
-      'SELECT day, closed_count, updated_ts, LENGTH(data) AS size FROM day_reports WHERE merchant = ? AND day >= ? AND day <= ? ORDER BY day LIMIT 2000'
-    ).bind(merchant, from, to).all()).results || [];
-    return json({ ok: true, days: rows.map((r) => ({ day: r.day, closedCount: Number(r.closed_count) || 0, updatedTs: Number(r.updated_ts) || 0, size: Number(r.size) || 0 })) });
-  } catch (e) {
-    if (missingTable(e)) return json({ error: 'not-migrated' }, 503);
-    throw e;
+  if (day) {
+    if (!DAY.test(day)) return json({ error: 'bad-day' }, 400);
+    const row = await env.DB.prepare('SELECT data, updated_ts FROM day_reports WHERE merchant = ? AND day = ?').bind(merchant, day).first();
+    if (!row) return json({ error: 'not-found' }, 404);
+    return json({ ok: true, day, report: JSON.parse(row.data), updatedTs: Number(row.updated_ts) || 0 });
   }
+  const any = await env.DB.prepare('SELECT 1 AS x FROM day_reports WHERE merchant = ? LIMIT 1').bind(merchant).first();
+  if (!any) await catchUp(env, merchant);
+  const from = DAY.test(url.searchParams.get('from') || '') ? url.searchParams.get('from') : '0000-00-00';
+  const to = DAY.test(url.searchParams.get('to') || '') ? url.searchParams.get('to') : '9999-12-31';
+  const rows = (await env.DB.prepare(
+    'SELECT day, closed_count, updated_ts, LENGTH(data) AS size FROM day_reports WHERE merchant = ? AND day >= ? AND day <= ? ORDER BY day LIMIT 2000'
+  ).bind(merchant, from, to).all()).results || [];
+  return json({ ok: true, days: rows.map((r) => ({ day: r.day, closedCount: Number(r.closed_count) || 0, updatedTs: Number(r.updated_ts) || 0, size: Number(r.size) || 0 })) });
 }

@@ -383,7 +383,7 @@ export async function shopifyGraphQL(env, merchant, query, variables) {
     /* Le statut HTTP et les codes Shopify (THROTTLED, ACCESS_DENIED…) suivent
        l'erreur : failureCause (_push-log.js) dit pourquoi un envoi a échoué,
        sans que le message brut sorte jamais vers le navigateur. */
-    const err = new Error(small(message || `shopify-graphql-${res.status}`, 300));
+    const err = /** @type {Error & { status?: number, codes?: string[] }} */ (new Error(small(message || `shopify-graphql-${res.status}`, 300)));
     err.status = res.status;
     err.codes = (payload.errors || []).map((e) => e && e.extensions && e.extensions.code).filter((c) => typeof c === 'string').slice(0, 5);
     throw err;

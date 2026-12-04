@@ -46,7 +46,6 @@ export async function handleEmployeePush({ actor, store, body }) {
       .bind(merchant, token, memberId, now, now, lang).run();
     return json({ ok: true, enabled: true });
   } catch (err) {
-    if (String((err && err.message) || '').includes('no such table')) return json({ error: 'push-tokens-unavailable' }, 503);
     return json({ error: 'db-error' }, 500);
   }
 }

@@ -197,18 +197,8 @@ check('the secret is gone', !cur.db.prepare("SELECT * FROM account_totp WHERE ac
 r = await call(postLogin, '/auth/login', { body: { email: 'patron@test.kiwi', password: 'nouveau-portail-du-riad-7' } });
 check('the password alone signs in again', r.res.status === 200);
 
-console.log('\nBefore the prod migration');
-cur = makeDb(false);
-await seed(cur.db);
-r = await call(postLogin, '/auth/login', { body: { email: 'patron@test.kiwi', password: PASS } });
-check('no table: sign-in works as before', r.res.status === 200, JSON.stringify(r.body));
-r = await call(getTotp, '/auth/totp', { method: 'GET', cookie });
-check('no table: status says unavailable', r.res.status === 200 && r.body.available === false && r.body.enabled === false, JSON.stringify(r.body));
-r = await call(postTotp, '/auth/totp', { body: { action: 'start' }, cookie });
-check('no table: activation answers unavailable', r.res.status === 503 && r.body.error === 'totp-unavailable', JSON.stringify(r.body));
-
-r = await call(getMe, '/api/me', { method: 'GET', cookie });
-check('no table: /api/me says nothing, so the profile row stays hidden', r.body.authenticated === true && r.body.twoStep === '', JSON.stringify(r.body).slice(0, 200));
+/* account_totp (0042) is in the production minimum (functions/_schema-version.js):
+   no route keeps a missing-table path, so no case runs without the table. */
 
 console.log(failures.length ? `\n✗ account-totp: ${failures.length} failure(s)` : '\n✓ account-totp: all checks passed');
 process.exit(failures.length ? 1 : 0);

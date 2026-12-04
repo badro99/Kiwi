@@ -18,7 +18,9 @@
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.KiwiTeamJobLabels = api;
-})(typeof window !== 'undefined' ? window : null, function () {
+})((/** @type {any} */ (globalThis)).window || null, function () {
+  /* The page's window (undefined on the server, which imports this file too). */
+  const page = () => (/** @type {any} */ (globalThis)).window;
   const LANGS = ['en', 'ar'];
   const KINDS = [['function', 'fn'], ['department', 'dept']];
   const clean = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 60);
@@ -181,6 +183,7 @@
       const value = clean(data && data[kind]);
       const shownFor = data && data[prefix + 'LabelsFor'];
       const old = prev && prev.jobLabels && prev.jobLabels[kind];
+      /** @type {any} */
       let row = null;
       if (shownFor != null && clean(shownFor) === value && value) {
         row = {};
@@ -213,7 +216,7 @@
   function lookup(value, kind, lang, byVenue) {
     const key = clean(value);
     if (!key || !lang || lang === 'fr' || LANGS.indexOf(lang) < 0) return '';
-    const venues = byVenue || (typeof window !== 'undefined' && window.__kiwiTeamV2 && window.__kiwiTeamV2.byVenue) || {};
+    const venues = byVenue || (page() && page().__kiwiTeamV2 && page().__kiwiTeamV2.byVenue) || {};
     const order = kind === 'dept' ? ['department', 'function'] : ['function', 'department'];
     for (const field of order) {
       /* Le nom le plus récent dans cette langue, un nom vidé compris. */
@@ -284,7 +287,7 @@
   /* Comparaison sans casse, accents ni espaces en trop : « chef de rang » est « Chef de Rang ». */
   const fold = (v) => clean(v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const teamMembers = () => {
-    const venues = (typeof window !== 'undefined' && window.__kiwiTeamV2 && window.__kiwiTeamV2.byVenue) || {};
+    const venues = (page() && page().__kiwiTeamV2 && page().__kiwiTeamV2.byVenue) || {};
     return Object.keys(venues).reduce((all, k) => all.concat(Array.isArray(venues[k]) ? venues[k] : []), []);
   };
   /* L'intitulé existant qui s'écrit pareil : la liste Kiwi d'abord, puis ceux de l'équipe. */
@@ -329,9 +332,10 @@
   }
   /* Choisir « Autre… » ouvre les trois champs et met le curseur sur l'intitulé ;
      un intitulé déjà nommé ailleurs reprend ses noms tant qu'on ne les a pas touchés. */
-  if (typeof document !== 'undefined') {
+  const doc = page() && page().document;
+  if (doc) {
     const kindOf = (sel) => (sel.matches('[data-kt-function]') ? 'function' : sel.name === 'department' ? 'department' : '');
-    document.addEventListener('change', (e) => {
+    doc.addEventListener('change', (e) => {
       const sel = e.target;
       if (!sel || !sel.matches || !sel.form) return;
       const kind = kindOf(sel);
@@ -344,10 +348,10 @@
     /* « Autre… » sans intitulé : la fiche signale « Fonction » ; le champ vide
        est l'intitulé, c'est lui qui prend le message et le curseur. Ce clic
        passe après celui de la fiche (interactive.js écoute plus tôt). */
-    document.addEventListener('click', (e) => {
+    doc.addEventListener('click', (e) => {
       if (!e.target.closest || !e.target.closest('[data-action="kt-submit-member"]')) return;
       setTimeout(() => {
-        const form = document.querySelector('.kt-ed-modal [data-kt-form]');
+        const form = doc.querySelector('.kt-ed-modal [data-kt-form]');
         const sel = form && form.querySelector('[data-kt-function]');
         const title = form && form.querySelector('[name="fnOther"]');
         const err = form && form.querySelector('[data-err-for="fnOther"]');
@@ -363,7 +367,7 @@
         try { title.scrollIntoView({ block: 'center' }); title.focus({ preventScroll: true }); } catch (_) {}
       }, 0);
     });
-    document.addEventListener('input', (e) => {
+    doc.addEventListener('input', (e) => {
       const el = e.target;
       const m = el && el.name && /^(fn|dept)Other(EN|AR)?$/.exec(el.name);
       if (!m) return;

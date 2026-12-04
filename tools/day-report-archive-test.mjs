@@ -14,7 +14,8 @@
  *     d'un magasin reprend les journées du document (rattrapage) ;
  *   - mêmes portes que le document : la caisse appairée du magasin ou une
  *     session au palier gérant ; un autre magasin, personne ;
- *   - sans la migration, 503 not-migrated : la caisse garde le document seul.
+ *   - day_reports (0043) fait partie du minimum de production : pas de repli
+ *     côté serveur ; la caisse garde son document si l'archive répond mal.
  *   node tools/day-report-archive-test.mjs */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -128,12 +129,6 @@ ok(j.days[1].closedCount === 2 && !('report' in j.days[0]), 'the index lists, it
 r = await get(w2.env, 'merchant=' + M + '&from=2026-09-11&to=2026-09-30', till); j = await body(r);
 ok(JSON.stringify(j.days.map((d) => d.day)) === '["2026-09-11"]', 'from / to bound the index');
 ok(w2.sql.prepare('SELECT COUNT(*) AS c FROM day_reports WHERE merchant = ?').get(OTHER).c === 0, 'no other shop gets anything');
-
-/* ── Without the migration ─────────────────────────────────────────────── */
-const w3 = world({ migrated: false });
-r = await post(w3.env, { merchant: M, days: { '2026-11-02': day('2026-11-02', 1) } }, till);
-ok(r.status === 503 && (await body(r)).error === 'not-migrated', 'no table yet: 503 not-migrated, the till keeps its document');
-ok((await get(w3.env, 'merchant=' + M, till)).status === 503, 'and the index says the same');
 
 /* ── The migration and the schema agree ────────────────────────────────── */
 ok(/CREATE TABLE IF NOT EXISTS day_reports/.test(SCHEMA), 'schema.sql has the table');

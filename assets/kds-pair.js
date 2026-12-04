@@ -1,4 +1,4 @@
-/* Kiwi · RELIER UNE TABLETTE DE CUISINE DEPUIS LA CAISSE  (assets/caisse/kds-pair.js)
+/* Kiwi · RELIER UNE TABLETTE DE CUISINE DEPUIS LA CAISSE  (assets/kds-pair.js)
  * ---------------------------------------------------------------------------
  * Jon's Burgers, 4 déc. 2026 : la tablette de la cuisine demandait « le code à
  * six chiffres du tableau de bord ». Seul le patron, connecté au tableau de
@@ -42,7 +42,7 @@
     var where = store();
     if (!where) return;
     load('assets/qrcode.js?v=2', function () { return !!window.KiwiQR; })
-      .then(function () { return load('assets/device-access.js?v=3', function () { return !!window.KiwiDeviceAccess; }); })
+      .then(function () { return load('assets/device-access.js?v=4', function () { return !!window.KiwiDeviceAccess; }); })
       .then(function () { window.KiwiDeviceAccess.open('cuisine', where); })
       .catch(function () {
         try { if (typeof window.toast === 'function') window.toast(FAIL[lang()]); } catch (_) {}

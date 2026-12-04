@@ -129,24 +129,19 @@
     } catch (_) {}
   }
 
-  /* Where sheets can be adopted, BASE is ONE sheet every root shares and each
-     type adds its own after it: the same cascade as BASE + css in one sheet,
-     but the host contract is parsed once instead of once per type (it was
-     two thirds of the kit's CSS, §19's 18 KB). */
-  var sheetCache = {}, baseSheet = null;
+  var sheetCache = {}, baseSheet;
   function styleRoot(shadow, type, css) {
-    var text = BASE + '\n' + (css || '');
+    css = css || '';
     if (canAdopt) {
       if (!baseSheet) { baseSheet = new CSSStyleSheet(); baseSheet.replaceSync(BASE); }
       var s = sheetCache[type];
-      if (!s) { s = new CSSStyleSheet(); s.replaceSync(css || ''); sheetCache[type] = s; }
+      if (!s) { s = sheetCache[type] = new CSSStyleSheet(); s.replaceSync(css); }
       shadow.adoptedStyleSheets = [baseSheet, s];
     } else {
-      /* Below iOS 16.4: a <style> in the root. A render that writes the
-         root's innerHTML removes it, so it is put back before the frame
-         paints (a mutation callback runs as a microtask). */
+      /* Below iOS 16.4: a <style>, put back before paint (microtask) when a
+         render rewrites the root's innerHTML. */
       var st = doc.createElement('style');
-      st.textContent = text;
+      st.textContent = BASE + '\n' + css;
       shadow.appendChild(st);
       try {
         new MutationObserver(function () { if (st.parentNode !== shadow) shadow.insertBefore(st, shadow.firstChild); })

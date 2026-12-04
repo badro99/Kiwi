@@ -81,7 +81,7 @@
   }
 
   var open_ = null;
-  /* `given` : le magasin d'une caisse appairée (assets/caisse/kds-pair.js), qui n'a
+  /* `given` : le magasin d'une caisse appairée (assets/kds-pair.js), qui n'a
      pas KiwiCaisseLink. Le serveur décide de toute façon ce que l'appelant peut créer. */
   function open(role, given) {
     role = role === 'serveur' ? 'serveur' : 'cuisine';

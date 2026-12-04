@@ -156,7 +156,7 @@ export async function onRequestPost(context) {
      servi, lancer une suite, acquitter une annulation. Tout autre corps : 403. */
   if (!merchant && await isKitchenFor(request, env, asked)) {
     if (!kitchenGesture(b)) return json({ error: 'kitchen-gesture-only' }, 403);
-    merchant = asked;
+    merchant = /** @type {import('../../../types/tenant').MerchantSlug} */ (asked);   // isKitchenFor vouched for it
   }
   if (!merchant) return json({ error: 'forbidden-merchant' }, 403);
   const now = Date.now();

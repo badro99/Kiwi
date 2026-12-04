@@ -881,7 +881,7 @@
     const a = ARRIVALS.find((x) => x.id === arrId);
     if (!a || a.done) return;
     const r = ROOMS[a.room];
-    if (!r) { toast('Chambre inconnue sur cette caisse : check-in depuis la réception'); return; } if (r.status !== 'libre') {
+    if (!r) { toast(KiwiPosSale.offer.tr('Chambre inconnue sur cette caisse : check-in depuis la réception')); return; } if (r.status !== 'libre') {
       if (r.status === 'depart') toast(`${blockReason(a.room)}, passez par Départs`);
       else if (r.status === 'menage') toast(`${blockReason(a.room)}, marquez le ménage terminé (Chambres)`);
       else toast(blockReason(a.room));
@@ -1092,10 +1092,10 @@
       queueIfOffline(`Check-in Ch. ${a.room}`);
       toast(`Check-in Ch. ${a.room}, ${a.guest} · bienvenue`);
       if (ci.caution === 'especes') toast(`Caution ${fmtMAD(ci.cautionAmount)} espèces enregistrée au coffre`);
-      if (!DEMO_HOTEL && a.id) document.dispatchEvent(new CustomEvent('kiwi-hotel-checked-in', { detail: { id: a.id, paid: dep?.saleId || '', done: (ok, why) => { if (!ok) setTimeout(() => toast(why === 'offline' ? 'Hors ligne, le check-in partira au retour du réseau' : 'Check-in non enregistré au serveur', 6000), 700); } } })); // pos-hotel/stays-board.js : statut seul
+      if (!DEMO_HOTEL && a.id) document.dispatchEvent(new CustomEvent('kiwi-hotel-checked-in', { detail: { id: a.id, paid: dep?.saleId || '', done: (ok, why) => { if (!ok) setTimeout(() => toast(KiwiPosSale.offer.tr(why === 'offline' ? 'Hors ligne, le check-in partira au retour du réseau' : 'Check-in non enregistré au serveur'), 6000), 700); } } })); // pos-hotel/stays-board.js : statut seul
       if (DEMO_HOTEL) { st.serviceRequests = st.serviceRequests || []; st.serviceRequests.push({ id:`welcome-${st.room}-${Date.now()}`, label:'Thé à la menthe de bienvenue', status:'pending', createdAt:new Date() });
       hotelOps?.save?.('welcome-service-request');
-      setTimeout(() => toast('Tâche accueil créée · thé de bienvenue à servir'), 700); }
+      setTimeout(() => toast(KiwiPosSale.offer.tr('Tâche accueil créée · thé de bienvenue à servir')), 700); }
       refreshOps();
     };
 
@@ -1523,7 +1523,7 @@
 
       /* clôture du séjour */
       const closed = st; try { if (closed.clientId && closed.stayCounted === 'checkout' && window.KiwiClients?.recordPurchase) window.KiwiClients.recordPurchase(closed.clientId, { amount: closed.payments.filter((p) => p.method !== 'offert').reduce((s, p) => s + Math.round((+p.amount || 0) * 100), 0) / 100, saleRef: `stay:${n}:${+closed.inAt || 0}`, method: method || '', createdAt: Date.now() }); } catch (_) {} // fiche Hospitality+ : visites et dépense réelles du client
-      delete STAYS[n]; if (!DEMO_HOTEL && closed.stayId) document.dispatchEvent(new CustomEvent('kiwi-hotel-checked-out', { detail: { id: closed.stayId, paid: paidSale?.saleId || '', done: (ok, why) => { if (ok) setTimeout(() => toast(KiwiPosSale.offer.tr('Séjour soldé · la facture numérotée se fait à la réception'), 5200), 700); else setTimeout(() => toast(why === 'offline' ? 'Hors ligne, le départ partira au retour du réseau' : why === 'stay-unpaid' ? 'Départ encaissé ici, mais le folio de la réception garde un solde : à confirmer à la réception' : why === 'stay-overstay' ? 'Départ après la date prévue : à confirmer à la réception (nuits en plus ou date corrigée)' : 'Départ non enregistré au serveur, à confirmer à la réception', 7000), 1900); } } })); // pos-hotel/stays-board.js
+      delete STAYS[n]; if (!DEMO_HOTEL && closed.stayId) document.dispatchEvent(new CustomEvent('kiwi-hotel-checked-out', { detail: { id: closed.stayId, paid: paidSale?.saleId || '', done: (ok, why) => { if (ok) setTimeout(() => toast(KiwiPosSale.offer.tr('Séjour soldé · la facture numérotée se fait à la réception'), 5200), 700); else setTimeout(() => toast(KiwiPosSale.offer.tr(why === 'offline' ? 'Hors ligne, le départ partira au retour du réseau' : why === 'stay-unpaid' ? 'Départ encaissé ici, mais le folio de la réception garde un solde : à confirmer à la réception' : why === 'stay-overstay' ? 'Départ après la date prévue : à confirmer à la réception (nuits en plus ou date corrigée)' : 'Départ non enregistré au serveur, à confirmer à la réception'), 7000), 1900); } } })); // pos-hotel/stays-board.js
       const arr = arrivalForRoom(n);
       setRoom(n, 'menage', arr ? `Ménage en cours, ${arr.guest} arrive ${arr.t}` : 'Remise après départ');
       const dep = DEPARTURES.find((d) => d.room === n && !d.done);

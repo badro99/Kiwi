@@ -53,7 +53,7 @@ async function open(t, surface, skin, theme, locale, size) {
   /* The till's light theme follows the device when none is stored: a Mac in
      dark mode made every « light » till cell paint dark (2 Dec 2026). The
      cell names the theme, so the device says the same. */
-  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: theme }]);   /* keep demoPage's reduced motion: dropping it left the till tiles mid-fade (0.99) */
   if (theme === 'light' && surface !== 'dashboard') await page.evaluateOnNewDocument(() => { try { localStorage.removeItem('kiwiCaisseTheme'); } catch (_) {} });
   if (surface === 'dashboard') {
     t.step('load the demo dashboard');

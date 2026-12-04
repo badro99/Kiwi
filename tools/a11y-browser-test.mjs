@@ -404,9 +404,9 @@ await S.run('écran de cuisine', async (t) => {
       r.respond({ status: res.status, contentType: 'application/json', body: await res.text() });
     } catch (e) { r.respond({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: String(e && e.message) }) }); }
   };
-  // coverage: surface=kitchen locale=fr viewport=desktop
   /* Since 1 Dec 2026 the kitchen always draws the 2027 kit; the shipped board
      is its fail-soft path, reached here by keeping the kit from loading. */
+  // coverage: surface=kitchen locale=fr viewport=desktop
   const page = await open(t, '/kiwi-cuisine.html', { kiwiLiveMerchant: MERCHANT, kiwiPaired: '1', kiwiCuisineLang: 'fr' }, { width: 1280, height: 800, api, pin: false, kitDown: true });   // l'âge des bons se lit sur la vraie horloge, celle du serveur
   t.step('wait for the bons');
   await page.waitForFunction(() => document.querySelectorAll('.tk .tk-act').length >= 4, { timeout: 20000 });

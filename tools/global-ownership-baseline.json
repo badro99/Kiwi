@@ -99,9 +99,11 @@
     "assets/pos-maison/inventory.js": 8,
     "assets/pos-maison/checkout.js": 14,
     "assets/pos-boutique/sales.js": 12,
-    "assets/pos-boutique/inventory.js": 7,
+    "assets/pos-boutique/inventory.js": 6,
     "assets/pos-boutique/checkout.js": 14,
     "assets/booking.js": 0,
-    "assets/onboarding.js": 9
+    "assets/onboarding.js": 9,
+    "assets/briefing.js": 23,
+    "assets/hotel-economat-requests.js": 7
   }
 }

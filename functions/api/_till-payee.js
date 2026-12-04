@@ -38,8 +38,10 @@ export function payeeName(reason) {
 }
 export const nameKey = (name) => String(name || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
-/* « staff:mem-ab12 » → { kind:'staff', id:'mem-ab12' }. Rend null si la valeur
- * est vide, { error } si elle ne va pas avec la sortie. */
+/** « staff:mem-ab12 » → { kind:'staff', id:'mem-ab12' }. Rend null si la valeur
+ * est vide, { error } si elle ne va pas avec la sortie.
+ * @param {unknown} value
+ * @param {{ eventType?: string, movementKind?: string, movementCategory?: string }} [ctx] */
 export function readPayee(value, { eventType, movementKind, movementCategory } = {}) {
   const text = String(value == null ? '' : value);
   if (!text) return null;

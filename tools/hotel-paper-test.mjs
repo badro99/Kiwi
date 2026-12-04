@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Hôtel · proforma A4 du dossier (assets/hotel/hotel-paper.js).
+/* Hôtel · proforma A4 du dossier (assets/hotel-paper.js).
  * Hôtel Chellah, 30 nov. 2026 : la feuille doit se lire comme celle de leur
  * ancien logiciel (une ligne par nuit avec la chambre, les encaissements en
  * négatif, un cumul, le compte facturé avec son ICE à droite, la somme en
@@ -11,7 +11,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const src = fs.readFileSync(path.join(ROOT, 'assets/hotel/hotel-paper.js'), 'utf8');
+const src = fs.readFileSync(path.join(ROOT, 'assets/hotel-paper.js'), 'utf8');
 const ctx = { window: {}, document: {} };
 vm.runInNewContext(src, ctx);
 const P = ctx.window.KiwiHotelPaper;

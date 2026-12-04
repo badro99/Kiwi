@@ -102,6 +102,7 @@
 
   window.KiwiTeamInvite = Object.freeze({ open, waPhone, message });
   /* profile-ui.js › kt-employee-app passes its data here; a stray data-action click carries no url and does nothing. */
-  window.Kiwi = window.Kiwi || {}; window.Kiwi.handlers = window.Kiwi.handlers || {};
-  window.Kiwi.handlers['kt-invite-open'] = (opts) => (opts && typeof opts.url === 'string' ? open(opts) : null);
+  /* Loaded on click, after interactive.js made Kiwi.handlers: register there, never create Kiwi a second time. */
+  const core = window.Kiwi;
+  if (core && core.handlers) core.handlers['kt-invite-open'] = (opts) => (opts && typeof opts.url === 'string' ? open(opts) : null);
 })();

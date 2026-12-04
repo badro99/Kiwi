@@ -193,7 +193,7 @@ check(/\['#bq-close-day', 'power_settings_new'\]/.test(railSrc)
   const r = ['#bq-open-drawer', '.kx-reprint', '.kx-attendance-code', '#bq-close-day', '[data-action="printer-connect"]', '#bq-fs', '.kx-refresh', '#bq-lock'].map(rank);
   check(r.every((n, i) => Number.isFinite(n) && (i === 0 || n > r[i - 1])) && r[3] < 10 && r[4] >= 10,
     `le tiroir n'est plus rangé Service (tiroir, réimpression, pointage, fin de service) puis Cet appareil (imprimantes, plein écran, rafraîchir, verrouiller) : ${r.join(',')}`);
-  check(/id: 'act:' \+ i[^\n]*at: bqMoreRank\(el\), i \}/.test(railSrc) && /till\.more\.shift/.test(railSrc) && /till\.more\.device/.test(railSrc),
+  check(/id: 'act:' \+ i[^\n]*at: bqMoreRank\(el\), i(?: \}|, badge: bqActDot\(el\) \})/.test(railSrc) && /till\.more\.shift/.test(railSrc) && /till\.more\.device/.test(railSrc),
     "le tri du tiroir ne garde plus l'index livré de chaque rangée, ou ses titres ne viennent plus des clés du kit");
 }
 

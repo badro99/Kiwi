@@ -102,18 +102,12 @@ export function otpauthUri(email, b32) {
   return `otpauth://totp/Kiwi:${encodeURIComponent(email)}?secret=${b32}&issuer=Kiwi&algorithm=SHA1&digits=6&period=30`;
 }
 
-const missingTable = (e) => /no such table:?\s*account_totp/i.test(String((e && e.message) || e));
-/* null : pas de ligne, ou table pas encore créée. `{ missing:true }` dit lequel. */
+/* null : pas de ligne. account_totp (0042) fait partie du minimum de production. */
 export async function readTotp(env, accountId) {
-  try {
-    const row = await env.DB.prepare('SELECT account_id, secret, enabled_ts, last_step, recovery FROM account_totp WHERE account_id = ?').bind(accountId).first();
-    return row || null;
-  } catch (e) {
-    if (missingTable(e)) return { missing: true };
-    throw e;
-  }
+  const row = await env.DB.prepare('SELECT account_id, secret, enabled_ts, last_step, recovery FROM account_totp WHERE account_id = ?').bind(accountId).first();
+  return row || null;
 }
-export const totpOn = (row) => !!(row && !row.missing && row.enabled_ts);
+export const totpOn = (row) => !!(row && row.enabled_ts);
 
 /* Le second facteur d'un compte actif : un code d'application ou un code de
    secours. Consomme ce qui a servi, de façon atomique. → true | false */

@@ -1,4 +1,4 @@
-/* Kiwi · LOYALTY GIFTS — window.KiwiLoyaltyGifts
+/* Kiwi · LOYALTY GIFTS (no global of its own: it talks through the event below)
  *
  * The « what they get » half of the loyalty sheet (assets/features.js ›
  * handlers.loyalty) for a visit card. The owner asked on 29 Nov 2026 for « un

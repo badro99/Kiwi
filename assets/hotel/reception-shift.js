@@ -55,7 +55,7 @@ const T = {
   'Comptez les espèces avant de clôturer.': ['Count the cash before closing.', 'عُدّ النقد قبل الإغلاق.'],
 };
 const lang = () => { const l = globalThis.window?.KiwiI18n?.getLang?.() || 'fr'; return l === 'en' || l === 'ar' ? l : 'fr'; };
-export function say(fr, vars) {
+export function tr(fr, vars) {
   const l = lang(), row = T[fr];
   let s = l === 'fr' || !row ? fr : row[l === 'en' ? 0 : 1];
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? m : String(vars[k])));
@@ -165,9 +165,9 @@ export function mount(host, deps = {}) {
   const typed = (k, fallback) => (memo.typed[k] != null ? memo.typed[k] : fallback);
 
   const totalsNow = () => (doc.open ? shiftTotals(sales(), doc.open.openedAt, now()) : null);
-  const figures = (t) => `${say('Fond')} <b data-hxs-float>${esc(money(doc.open.floatCents))}</b> · ${say('Espèces')} <b data-hxs-cash>${esc(money(t.cashCents))}</b> · ${say('Carte')} <b data-hxs-card>${esc(money(t.cardCents))}</b>${t.otherCents ? ` · ${say('Autres')} <b>${esc(money(t.otherCents))}</b>` : ''} · <span data-hxs-count>${t.count}</span> ${say('encaissements')}`;
+  const figures = (t) => `${tr('Fond')} <b data-hxs-float>${esc(money(doc.open.floatCents))}</b> · ${tr('Espèces')} <b data-hxs-cash>${esc(money(t.cashCents))}</b> · ${tr('Carte')} <b data-hxs-card>${esc(money(t.cardCents))}</b>${t.otherCents ? ` · ${tr('Autres')} <b>${esc(money(t.otherCents))}</b>` : ''} · <span data-hxs-count>${t.count}</span> ${tr('encaissements')}`;
   const lastHtml = (h) => h ? `<div class="hx-shift-last" data-hxs-last>
-      <div class="hx-shift-sub">${esc(say('Dernière passation · {name} · {when}', { name: h.closedBy || h.by, when: when(h.closedAt) }))} · ${esc(say('Espèces comptées'))} ${esc(money(h.countedCents))}${h.gapCents ? ` · ${esc(say('Écart'))} ${esc(signed(h.gapCents))}` : ''}</div>
+      <div class="hx-shift-sub">${esc(tr('Dernière passation · {name} · {when}', { name: h.closedBy || h.by, when: when(h.closedAt) }))} · ${esc(tr('Espèces comptées'))} ${esc(money(h.countedCents))}${h.gapCents ? ` · ${esc(tr('Écart'))} ${esc(signed(h.gapCents))}` : ''}</div>
       ${h.note ? `<blockquote class="hx-shift-note" data-hxs-prev-note>${esc(h.note)}</blockquote>` : ''}
     </div>` : '';
 
@@ -175,30 +175,30 @@ export function mount(host, deps = {}) {
     const last = doc.log[0];
     if (!doc.open) {
       host.innerHTML = `<div class="block hx-shift" data-hxs-state="closed">
-        <span class="hx-kicker">${esc(say('Poste de réception'))}</span>
-        <h3 class="hx-shift-title">${esc(say('Aucun poste ouvert'))}</h3>
+        <span class="hx-kicker">${esc(tr('Poste de réception'))}</span>
+        <h3 class="hx-shift-title">${esc(tr('Aucun poste ouvert'))}</h3>
         ${lastHtml(last)}
         <div class="hx-room-form hx-shift-form">
-          <label><span>${esc(say('Réceptionniste'))}</span><input data-hxs-who maxlength="80" autocomplete="off" value="${esc(typed('who', who()))}"></label>
-          <label><span>${esc(say('Fond de caisse (MAD)'))}</span><input data-hxs-float-in inputmode="decimal" dir="ltr" value="${esc(typed('float', String(suggestedFloat(doc) / 100)))}"></label>
+          <label><span>${esc(tr('Réceptionniste'))}</span><input data-hxs-who maxlength="80" autocomplete="off" value="${esc(typed('who', who()))}"></label>
+          <label><span>${esc(tr('Fond de caisse (MAD)'))}</span><input data-hxs-float-in inputmode="decimal" dir="ltr" value="${esc(typed('float', String(suggestedFloat(doc) / 100)))}"></label>
         </div>
-        <button type="button" class="hx-btn atlas" data-hxs-open${busy ? ' disabled' : ''}>${esc(say('Ouvrir mon poste'))}</button>
+        <button type="button" class="hx-btn atlas" data-hxs-open${busy ? ' disabled' : ''}>${esc(tr('Ouvrir mon poste'))}</button>
       </div>`;
       return;
     }
     const t = totalsNow(), expected = doc.open.floatCents + t.cashCents;
     host.innerHTML = `<div class="block hx-shift" data-hxs-state="open">
-      <span class="hx-kicker">${esc(say('Poste de réception'))}</span>
-      <h3 class="hx-shift-title">${esc(say('{name} tient la réception depuis {time}', { name: doc.open.by, time: hm(doc.open.openedAt) }))}</h3>
+      <span class="hx-kicker">${esc(tr('Poste de réception'))}</span>
+      <h3 class="hx-shift-title">${esc(tr('{name} tient la réception depuis {time}', { name: doc.open.by, time: hm(doc.open.openedAt) }))}</h3>
       <div class="hx-shift-sub" data-hxs-figures>${figures(t)}</div>
-      ${last && last.note && last.closedAt <= doc.open.openedAt + 60000 ? `<div class="hx-shift-last"><div class="hx-shift-sub">${esc(say('Note du poste précédent'))}</div><blockquote class="hx-shift-note" data-hxs-prev-note>${esc(last.note)}</blockquote></div>` : ''}
-      ${closing ? `<div class="hx-shift-sub hx-shift-sum">${esc(say('Espèces attendues'))} <b data-hxs-expected>${esc(money(expected))}</b> · ${esc(say('Écart'))} <b data-hxs-gap>·</b></div>
+      ${last && last.note && last.closedAt <= doc.open.openedAt + 60000 ? `<div class="hx-shift-last"><div class="hx-shift-sub">${esc(tr('Note du poste précédent'))}</div><blockquote class="hx-shift-note" data-hxs-prev-note>${esc(last.note)}</blockquote></div>` : ''}
+      ${closing ? `<div class="hx-shift-sub hx-shift-sum">${esc(tr('Espèces attendues'))} <b data-hxs-expected>${esc(money(expected))}</b> · ${esc(tr('Écart'))} <b data-hxs-gap>·</b></div>
         <div class="hx-room-form hx-shift-form" data-hxs-close-form>
-          <label><span>${esc(say('Espèces comptées (MAD)'))}</span><input data-hxs-count-in inputmode="decimal" dir="ltr" autocomplete="off" value="${esc(typed('count', ''))}"></label>
-          <label class="hx-shift-wide"><span>${esc(say('Note pour le poste suivant'))}</span><textarea data-hxs-note maxlength="500" rows="2" placeholder="${esc(say('Ex. Ch. 12 part à 6h, taxi réservé'))}">${esc(typed('note', ''))}</textarea></label>
+          <label><span>${esc(tr('Espèces comptées (MAD)'))}</span><input data-hxs-count-in inputmode="decimal" dir="ltr" autocomplete="off" value="${esc(typed('count', ''))}"></label>
+          <label class="hx-shift-wide"><span>${esc(tr('Note pour le poste suivant'))}</span><textarea data-hxs-note maxlength="500" rows="2" placeholder="${esc(tr('Ex. Ch. 12 part à 6h, taxi réservé'))}">${esc(memo.typed.note ?? '')}</textarea></label>
         </div>
-        <div class="hx-shift-actions"><button type="button" class="hx-btn ghost" data-hxs-cancel>${esc(say('Annuler'))}</button><button type="button" class="hx-btn atlas" data-hxs-close${busy ? ' disabled' : ''}>${esc(say('Clôturer le poste'))}</button></div>`
-        : `<button type="button" class="hx-btn ghost" data-hxs-closing>${esc(say('Clôturer et passer la main'))}</button>`}
+        <div class="hx-shift-actions"><button type="button" class="hx-btn ghost" data-hxs-cancel>${esc(tr('Annuler'))}</button><button type="button" class="hx-btn atlas" data-hxs-close${busy ? ' disabled' : ''}>${esc(tr('Clôturer le poste'))}</button></div>`
+        : `<button type="button" class="hx-btn ghost" data-hxs-closing>${esc(tr('Clôturer et passer la main'))}</button>`}
     </div>`;
   }
   /* Les chiffres seuls, en place : le formulaire reste tel que la réceptionniste l'a laissé. */
@@ -222,9 +222,9 @@ export function mount(host, deps = {}) {
     try {
       const r = await store.save(next, rev);
       if (r.ok) { doc = emptyDoc(r.doc); rev = r.rev; closing = false; memo.typed = {}; toast(okText, { type: 'success' }); }
-      else if (r.stale) { doc = r.doc; rev = r.rev; closing = false; memo.typed = {}; toast(say('Le poste vient de changer sur un autre appareil. Voici son état.'), { type: 'warn' }); }
-      else toast(say('Poste non enregistré. Vérifiez la connexion et réessayez.'), { type: 'warn' });
-    } catch (_) { toast(say('Poste non enregistré. Vérifiez la connexion et réessayez.'), { type: 'warn' }); }
+      else if (r.stale) { doc = r.doc; rev = r.rev; closing = false; memo.typed = {}; toast(tr('Le poste vient de changer sur un autre appareil. Voici son état.'), { type: 'warn' }); }
+      else toast(tr('Poste non enregistré. Vérifiez la connexion et réessayez.'), { type: 'warn' });
+    } catch (_) { toast(tr('Poste non enregistré. Vérifiez la connexion et réessayez.'), { type: 'warn' }); }
     busy = false; keep(); paint();
   }
   host.addEventListener('click', (e) => {
@@ -232,18 +232,18 @@ export function mount(host, deps = {}) {
     if (e.target.closest('[data-hxs-open]')) {
       const name = clean((host.querySelector('[data-hxs-who]') || {}).value, 80) || who();
       const fl = Math.round((parseFloat(String((host.querySelector('[data-hxs-float-in]') || {}).value || '0').replace(',', '.')) || 0) * 100);
-      write(openShift(doc, { by: name, floatCents: fl, at: now() }), say('Poste ouvert'));
+      write(openShift(doc, { by: name, floatCents: fl, at: now() }), tr('Poste ouvert'));
       return;
     }
     if (e.target.closest('[data-hxs-closing]')) { closing = true; keep(); paint(); const i = host.querySelector('[data-hxs-count-in]'); if (i) i.focus(); return; }
     if (e.target.closest('[data-hxs-cancel]')) { closing = false; memo.typed = {}; keep(); paint(); return; }
     if (e.target.closest('[data-hxs-close]')) {
       const raw = String((host.querySelector('[data-hxs-count-in]') || {}).value || '').replace(',', '.').trim();
-      if (!raw || !(parseFloat(raw) >= 0)) { toast(say('Comptez les espèces avant de clôturer.'), { type: 'warn' }); return; }
+      if (!raw || !(parseFloat(raw) >= 0)) { toast(tr('Comptez les espèces avant de clôturer.'), { type: 'warn' }); return; }
       const totals = totalsNow(), counted = Math.round(parseFloat(raw) * 100);
       const next = closeShift(doc, { by: who() || doc.open.by, countedCents: counted, note: (host.querySelector('[data-hxs-note]') || {}).value, at: now(), totals });
       const gap = next.log[0].gapCents;
-      write(next, gap ? say('Poste clôturé · écart {gap}', { gap: signed(gap) }) : say('Poste clôturé'));
+      write(next, gap ? tr('Poste clôturé · écart {gap}', { gap: signed(gap) }) : tr('Poste clôturé'));
     }
   });
   host.addEventListener('input', (e) => {
@@ -254,9 +254,9 @@ export function mount(host, deps = {}) {
 
   const fresh = memo.doc && Date.now() - memo.at < 30000;
   if (fresh) paint();
-  else host.innerHTML = `<div class="block hx-shift" data-hxs-state="loading"><span class="hx-kicker">${esc(say('Poste de réception'))}</span></div>`;
+  else host.innerHTML = `<div class="block hx-shift" data-hxs-state="loading"><span class="hx-kicker">${esc(tr('Poste de réception'))}</span></div>`;
   const ready = fresh ? Promise.resolve() : store.load().then((r) => { doc = r.doc; rev = r.rev; keep(); paint(); }, () => {
-    host.innerHTML = `<div class="block hx-shift" data-hxs-state="error"><span class="hx-kicker">${esc(say('Poste de réception'))}</span><div class="hx-shift-sub">${esc(say('Poste de réception indisponible pour le moment.'))}</div></div>`;
+    host.innerHTML = `<div class="block hx-shift" data-hxs-state="error"><span class="hx-kicker">${esc(tr('Poste de réception'))}</span><div class="hx-shift-sub">${esc(tr('Poste de réception indisponible pour le moment.'))}</div></div>`;
   });
   timer = setInterval(() => { if (!host.isConnected) { clearInterval(timer); return; } refreshFigures(); }, deps.everyMs || 20000);
   host.__kiwiShift = { ready, refresh: refreshFigures, state: () => ({ doc, rev }) };

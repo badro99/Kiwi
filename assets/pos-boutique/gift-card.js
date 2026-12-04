@@ -134,7 +134,7 @@ export function bqGiftCardFor(t) {
   const sell = async () => {
     if (busy) return;
     readForm();
-    if (!(amount >= GIFT_MIN && amount <= GIFT_MAX)) { t.toast(giftErrorText('bad-amount')); return; }
+    if (!(amount >= GIFT_MIN && amount <= GIFT_MAX)) { t.toast(tr('Une carte cadeau vaut entre 10 et 20 000 MAD.')); return; }
     if (method === 'cash' && !t.shift()) { t.toast(tr('Ouvrez la caisse avant d’encaisser des espèces.')); return; }
     if (!pending || pending.key !== key()) pending = { key: key(), id: t.intent('gift') };
     busy = true; paintForm();

@@ -2204,7 +2204,7 @@
             ${m.subLabel ? `<span class="menu-item-cat">${esc(m.subLabel)}</span>` : ''}
             <span class="menu-item-name">${esc(m.name)}</span>
             <span class="menu-item-foot">
-              <span class="menu-item-price">${(window.KiwiCaisseDeals && window.KiwiCaisseDeals.tileHTML(m.id)) || m.price + ' MAD'}</span>
+              <span class="menu-item-price">${(window.KiwiMenuPromos && window.KiwiMenuPromos.deals && window.KiwiMenuPromos.deals.tileHTML(m.id)) || m.price + ' MAD'}</span>
               ${control}
             </span>
           </div>
@@ -2279,7 +2279,7 @@
          until their own canonical ticket returns from /api/order/queue. */
       const priced = svPromoPrice(item, item.price);
       const line = tableOrders[tableId].find(l => l.sourceLocal === true && l.id === itemId && !(l.note || '').trim() && !l.kind
-        && svPromoKey(l.promo) === svPromoKey(priced.promo) && !(+l.sentQty > 0 && window.KiwiCaisseDeals && window.KiwiCaisseDeals.covers(itemId)));
+        && svPromoKey(l.promo) === svPromoKey(priced.promo) && !(+l.sentQty > 0 && window.KiwiMenuPromos && window.KiwiMenuPromos.deals && window.KiwiMenuPromos.deals.covers(itemId)));
       if (line) line.qty++;
       else tableOrders[tableId].push(Object.assign({ uid: newLineUid(), id: itemId, name: item.name, price: priced.price, basePrice: item.price, qty: 1, sentQty: 0, note: '', sourceLocal: true },
         priced.promo ? { promo: priced.promo } : null));

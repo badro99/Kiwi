@@ -37,7 +37,6 @@ const notify = (env, email, on) => sendMail(env, {
 
 async function state(env, aid) {
   const row = await readTotp(env, aid);
-  if (row && row.missing) return { available: false, enabled: false, recoveryLeft: 0 };
   let left = 0;
   try { left = totpOn(row) ? JSON.parse(row.recovery || '[]').length : 0; } catch (_) {}
   return { available: true, enabled: totpOn(row), recoveryLeft: left };
@@ -62,7 +61,6 @@ export async function onRequestPost({ request, env }) {
 
   let row;
   try { row = await readTotp(env, aid); } catch (_) { return json({ error: 'unavailable' }, 503); }
-  if (row && row.missing) return json({ error: 'totp-unavailable' }, 503);
 
   if (action === 'start') {
     if (totpOn(row)) return json({ error: 'already-on' }, 409);

@@ -322,7 +322,7 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
     charging = true;
     try {
       /* Une avance couvre déjà une partie : le reçu dépasserait la dette, le règlement serait refusé. */
-      if (paid > 0 && Math.round((balanceOf(c) + total) * 100) < Math.round(paid * 100)) { toast('Ce voisin a une avance : mettez tout à l\'ardoise ou tout en espèces'); return; }
+      if (paid > 0 && Math.round((balanceOf(c) + total) * 100) < Math.round(paid * 100)) { toast(tr('Ce voisin a une avance : mettez tout à l\'ardoise ou tout en espèces')); return; }
       const C = await creditTill();
       const who = { source: 'carnet', customer: c.id, name: c.name, amountCents: Math.round((total - paid) * 100), toast: (...parts) => toast(parts.filter(Boolean).join(' · ')) };
       if (C && !(await C.creditGate({ ...who, localOwedCents: Math.round(Math.max(0, balanceOf(c)) * 100) })).ok) return;
@@ -341,7 +341,7 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
        caisse ne fait jamais (propriétaire, 19 octobre). */
     c.hist.push(histEntry('debt', label, r2(total)));
     /* Les espèces reçues entrent comme un règlement : journal, tiroir, reprise. Refusées, rien ne reste. */
-    if (paid > 0 && commitRepayment(c.id, paid, 'especes').error) { c.hist.pop(); toast('Espèces non enregistrées, réessayez'); return false; }
+    if (paid > 0 && commitRepayment(c.id, paid, 'especes').error) { c.hist.pop(); toast(tr('Espèces non enregistrées, réessayez')); return false; }
     ctx.day.creditAdded = r2(ctx.day.creditAdded + total - paid);
     decrementStock(t);
     ctx.day.tickets++;
@@ -351,7 +351,7 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
     freshTicket();
     renderTicket(); renderGrid(); renderBadges(); icons();
     queueIfOffline('Ardoise');
-    toast(`Sur l'ardoise de ${c.name} · +${fmtMAD2(total - paid)}${paid > 0 ? ` · espèces reçues ${fmtMAD2(paid)}` : ''} · ${phrase('solde {x}', balTxt(balanceOf(c)))}`);
+    toast(`${tr("Sur l'ardoise de {x}").replace('{x}', () => c.name)} · +${fmtMAD2(total - paid)}${paid > 0 ? ` · ${tr('espèces reçues {x}').replace('{x}', () => fmtMAD2(paid))}` : ''} · ${tr('solde {x}').replace('{x}', () => balTxt(balanceOf(c)))}`);
     focusScan();
   }
 
@@ -539,7 +539,7 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
       ctx.day.creditAdded = r2(ctx.day.creditAdded + amt);
       closeVeil('#ep-pay-veil');
       queueIfOffline('Ardoise');
-      toast(`Sur l'ardoise de ${c.name} · +${fmtMAD(amt)} · ${phrase('solde {x}', balTxt(balanceOf(c)))}`);
+      toast(`${tr("Sur l'ardoise de {x}").replace('{x}', () => c.name)} · +${fmtMAD(amt)} · ${tr('solde {x}').replace('{x}', () => balTxt(balanceOf(c)))}`);
       renderBadges();
       openArdoise(c.id);
     };

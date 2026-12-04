@@ -13,7 +13,6 @@
         "KiwiDesignVitrine",
         "KiwiEnv",
         "KiwiHours",
-        "KiwiMarketingTease",
         "KiwiMe",
         "KiwiRoles",
         "KiwiVenue",
@@ -22,7 +21,7 @@
         "__kiwiRole",
         "fetch"
       ],
-      "coupling": 17
+      "coupling": 16
     },
     "kiwi-caisse.html": {
       "owner": "caisse",
@@ -837,10 +836,6 @@
       "assets/caisse-floor.js",
       "assets/serveur-app.js"
     ],
-    "__kiwiScrollLocks": [
-      "assets/interactive.js",
-      "assets/pages-pro-office.js"
-    ],
     "KiwiKit": [
       "assets/growth-kit.js",
       "assets/kit/core.js"
@@ -848,6 +843,10 @@
     "__kiwiTenantPurging": [
       "assets/identity.js",
       "assets/tenant-purge.js"
+    ],
+    "__kiwiScrollLocks": [
+      "assets/interactive.js",
+      "assets/pages-pro-office.js"
     ],
     "KiwiLens": [
       "assets/kit/lens.js",
@@ -902,7 +901,6 @@
     "dashboard.html:assets/merchant-health.js:KiwiCloudDoc:assets/cloud-doc.js",
     "dashboard.html:assets/merchant-health.js:KiwiVenue:assets/venues.js",
     "dashboard.html:assets/oppo-cards.js:KiwiMerchantHealth:assets/merchant-health.js",
-    "dashboard.html:assets/venues.js:KiwiConfig:assets/merchant-config.js",
     "dashboard.html:assets/venues.js:KiwiDateRange:assets/dateRange.js",
     "dashboard.html:assets/venues.js:KiwiDemoClock:assets/demoClock.js",
     "dashboard.html:assets/venues.js:KiwiMe:assets/identity.js",

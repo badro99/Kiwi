@@ -143,7 +143,8 @@ function mzKitRailPaint() {
   const open = !mzMore.hidden;
   /* La feuille en a besoin pour passer Plus au-dessus du carnet clients. */
   try { document.documentElement.toggleAttribute('data-mz-more', open); } catch (_) {}
-  items.push(open ? { id: 'more', icon: 'close', label: tr('Moins') } : { id: 'more', icon: 'more_horiz', label: tr('Plus') });
+  const waiting = mzMoreActs().some((el) => mzActDot(el));
+  items.push(open ? { id: 'more', icon: 'close', label: tr('Moins') } : { id: 'more', icon: 'more_horiz', label: tr('Plus'), badge: waiting ? 1 : 0 });
   mzRail.items = items;
   mzRail.footer = mzWho ? { cashier: mzWho } : {};
   /* Plus n'est jamais la valeur : <k-rail> refuse de ré-émettre sur
@@ -168,6 +169,8 @@ function mzMoreTarget(id) {
 /* Les commandes du tiroir : tout ce qui n'est ni une destination, ni le
    bandeau, ni le nav du kit, ni le pied — et rien de volontairement caché
    (#mz-net porte .kcl-hidden-net). */
+/* Une commande qui attend quelqu'un garde sa pastille dans le tiroir (la boutique : transfers.js ; la maison n'en a pas encore, la pastille reste à 0). */
+const mzActDot = (el) => (el.querySelector('.mz-tr-dot:not([hidden])') ? 1 : 0);
 function mzMoreActs() {
   if (!mzMore) return [];
   return [...mzMore.children].filter((el) => (
@@ -233,9 +236,9 @@ function mzKitMorePaint() {
   /* Rangées triées en deux groupes, comme le Plus du restaurant
      : Service, puis Cet appareil. L'id reste
      l'index LIVRÉ, donc chaque rangée clique toujours son propre bouton. */
-  const acts = mzMoreActs().map((el, i) => ({ id: 'act:' + i, icon: mzIconFor(el), label: label(el), at: mzMoreRank(el), i }))
+  const acts = mzMoreActs().map((el, i) => ({ id: 'act:' + i, icon: mzIconFor(el), label: label(el), at: mzMoreRank(el), i, badge: mzActDot(el) }))
     .sort((a, b) => (a.at - b.at) || (a.i - b.i));
-  const strip = (r) => ({ id: r.id, icon: r.icon, label: r.label });
+  const strip = (r) => (r.badge ? { id: r.id, icon: r.icon, label: r.label, badge: r.badge } : { id: r.id, icon: r.icon, label: r.label });
   const shift = acts.filter((r) => r.at < 10).map(strip);
   const device = acts.filter((r) => r.at >= 10).map(strip);
   /* Sur le téléphone le rail (et sa pastille du caissier) est effacé : le
@@ -256,6 +259,7 @@ function mzKitRail(root, $, icons, on, who, staff) {
   if (!nav || !rail || nav.querySelector('#mz-more')) return false;
   const foot = root.querySelector('.mz-rail-foot');
   mzRoot = root; mzQ = $; mzWho = who || '';
+  root.addEventListener('kiwi:mz-commands', () => { mzKitRailPaint(); icons(); });   // a command changed after boot (transfers.js)
 
   const more = document.createElement('div');
   more.className = 'mz-more';

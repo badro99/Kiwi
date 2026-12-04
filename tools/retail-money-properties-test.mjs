@@ -86,9 +86,10 @@ for(const vertical of ['boutique','maison']){
    Object.assign(c,{stableCreditIssueId:()=> 'credit-id',restoreLines(){},recordReturn(){},useKiwiCl:()=>true,refreshOps(){},openVoucher(){},creditErrorDetail:e=>String(e)});
    const a=c.doAvoir(),b=c.doAvoir();await Promise.all([a,b]);assert.equal(issued.length,1);assert.ok(C(issued[0])<=Math.floor(C(sale.total)*picked/qty));
  }));
- await strict(vertical+' partial checkout receipt tracks total minus all prior and current collections',fc.property(fc.integer({min:2,max:5_000_000}),fc.nat(),fc.nat(),(total,a,b)=>{
+ await strict(vertical+' partial checkout receipt tracks total minus all prior and current collections',fc.asyncProperty(fc.integer({min:2,max:5_000_000}),fc.nat(),fc.nat(),async(total,a,b)=>{
    const prior=a%total,remaining=total-prior,payment=1+b%remaining;const opts={balanceExisting:true,balanceTotal:total/100,balancePaid:prior/100};w.start(remaining/100,opts);w.part(payment/100);
-   assert.equal(w.receipts.length,1);const printed=w.events.at(-1)[1];assert.equal(C(printed.acompte.remaining),total-prior-payment);assert.equal(C(printed.acompte.paid),prior+payment);
+   /* maison prints once the customer's balance is reread (4 Dec 2026): a microtask later, so wait for it and read the print itself */
+   await flush();assert.equal(w.receipts.length,1);const printed=w.events.filter(e=>e[0]==='print').at(-1)[1];assert.equal(C(printed.acompte.remaining),total-prior-payment);assert.equal(C(printed.acompte.paid),prior+payment);
  }));
  await strict(vertical+' voucher spent over several tickets conserves balance and a repeated confirm cannot spend twice',fc.asyncProperty(positive,fc.array(positive,{minLength:1,maxLength:8}),async(balance,asks)=>{
    c.AVOIRS=[{code:'AV-TEST',balance:balance/100,holderId:'customer'}];let spent=0;

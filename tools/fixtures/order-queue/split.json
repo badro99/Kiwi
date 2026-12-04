@@ -118,7 +118,7 @@
   {
     "file": "functions/api/order/queue.js",
     "fixture": "queue.js.gz",
-    "sha256": "3f3bf4278458b989b252d7b03992c7dbb64abfa36397dcb67f1fb6e54760d931",
+    "sha256": "0422eedce9dfc0e37ebfffee1a9196731c1e95b75672c8143bc1b21431b5bded",
     "prefix": "import { pollQueue } from './_queue-poll.js';\nimport { serviceScope } from './_queue-service.js';\nimport { reopenedFloorBills } from './_queue-reopened.js';\nexport { reopenedFloorBills } from './_queue-reopened.js';\n",
     "segments": [
       {

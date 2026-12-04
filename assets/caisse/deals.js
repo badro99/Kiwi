@@ -182,4 +182,14 @@
   }
 
   root.KiwiCaisseDeals = { use: use, settle: settle, card: card, covers: covers, tileHTML: tileHTML, line: line, saved: saved, bill: bill, receipt: receipt };
+  /* The till catalogue and the waiter app reach it through the promotions they
+     already read (KiwiMenuPromos.deals), not through a global of their own.
+     menu-promos.js is a deferred script: attach now if it ran, else once the
+     deferred scripts have run (DOMContentLoaded comes after them). */
+  function attach() { if (root.KiwiMenuPromos) root.KiwiMenuPromos.deals = root.KiwiCaisseDeals; }
+  attach();
+  if (!root.KiwiMenuPromos) {
+    try { root.document.addEventListener('DOMContentLoaded', attach); } catch (_) {}
+    try { root.addEventListener('load', attach); } catch (_) {}
+  }
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -647,7 +647,7 @@ export async function onRequestPost({ request, env }) {
          l'unique copie et l'élaguer détruirait des séjours confirmés. */
       if (hasResTable) pruneReservationsDoc(doc, now);
       try {
-        const written = await writeReservationWithEvents(env, { merchant, doc, rev, now, actor, balanceGuard: checkout?.guard, events: [{ previous, current: old, action: 'status' }] });
+        const written = await writeReservationWithEvents(env, { merchant, doc, rev, now, actor, balanceGuard: /** @type {any} */ (checkout)?.guard, events: [{ previous, current: old, action: 'status' }] });
         if (written) { await poke(env, merchant, 'reservations'); return json({ ok: true, rev: written, booking: old }); }
       } catch (_) { return json({ error: 'write-failed' }, 503); }
       continue;
@@ -994,7 +994,7 @@ export async function onRequestPost({ request, env }) {
        à la vente. La disponibilité retombe déjà sur le document dans ce cas. */
     if (hasResTable) pruneReservationsDoc(doc, now);
     try {
-      const next = await writeReservationWithEvents(env, { merchant, doc, rev, now, actor, balanceGuard: balance?.guard, events: [{ previous: old, current: rec, action: old ? 'update' : 'create' }] });
+      const next = await writeReservationWithEvents(env, { merchant, doc, rev, now, actor, balanceGuard: /** @type {any} */ (balance)?.guard, events: [{ previous: old, current: rec, action: old ? 'update' : 'create' }] });
       if (next) { await poke(env, merchant, 'reservations'); return json({ ok: true, rev: next, booking: rec }); }
     } catch (_) { return json({ error: 'write-failed' }, 503); }
   }
