@@ -66,4 +66,39 @@ assert.ok(asked.label.includes('hors fenêtre de retour'), 'and the manager read
 assert.equal(asked.action.refundMethod, 'avoir'); assert.equal(asked.action.amountCents, 1000);
 doc = { returnWindowDays: 0 };
 assert.equal((await approvalFor({ at: at(0, 9) })).action.windowOverride, true, 'with a 0-day window every return is an override');
-console.log('✓ return window (till): business-day window, journal retention, override claim and announcement');
+// Mabs, 4 Dec 2026: the calendar stopped at the window's first day, so a sale
+// one day late could not be found at all, manager or not. It now reaches back
+// the longest window a merchant can set, and a late sale is found and badged.
+doc = { returnWindowDays: 7 };
+assert.equal(till.reachDays(), 90, 'a 7-day window still lets the cashier find a 90-day-old ticket');
+doc = { returnWindowDays: 90 }; assert.equal(till.reachDays(), 90);
+doc = { returnWindowDays: 0 }; assert.equal(till.reachDays(), 90);
+const checkout = fs.readFileSync(new URL('../assets/pos-boutique/checkout.js', import.meta.url), 'utf8');
+assert.match(checkout, /oldestKey = retShiftDay\(todayKey, -\(reachDays\(\) - 1\)\)/, 'the Échanges calendar starts reachDays() back, not at the window');
+
+// Swapping a piece from a late sale asks a manager first, like the avoir does;
+// the real doExchange, lifted from the till.
+function exchangeFor(sale, w) {
+  const log = [];
+  const ctx = vm.createContext({
+    state: { ret: { saleId: 's1', picks: new Set([0]), motif: '' } }, findSale: () => sale,
+    toast: (m) => log.push('toast:' + m), tr: (s) => s, CX: null,
+    exchangeQueue: (picks) => [...picks], pickedQty: () => 1, exchStartToast: () => 'started',
+    ticketOwner: { startReturn: () => log.push('started') }, switchView: (v) => log.push('view:' + v),
+    outsideWindow: till.outsideWindow, retDayKey: dayKey,
+    askLateExchange: (ref, go) => till.askLateExchange(ref, go, w),
+  });
+  vm.runInContext(scan(checkout.slice(checkout.indexOf('  function doExchange(')).trimStart(), 'doExchange') + '\nglobalThis.run = doExchange;', ctx);
+  ctx.run();
+  return log;
+}
+doc = { returnWindowDays: 7 };
+const asks = [];
+const manager = (approve) => ({ requireManager: (label, ok) => { asks.push(label); if (approve) ok({}); }, KiwiCaisseLang: { tr: (s) => s } });
+assert.deepEqual(exchangeFor({ id: '2133', at: at(2, 12), lines: [{}] }, manager(true)), ['started', 'view:vente', 'toast:started'], 'a recent sale swaps straight away');
+assert.equal(asks.length, 0, 'with no manager code');
+assert.deepEqual(exchangeFor({ id: '2101', at: at(7, 12), lines: [{}] }, manager(false)), [], 'a late sale waits for the manager: nothing starts');
+assert.equal(asks.at(-1), 'Échange · ticket 2101 · hors fenêtre de retour', 'and the manager reads the ticket and that it is late');
+assert.deepEqual(exchangeFor({ id: '2101', at: at(7, 12), lines: [{}] }, manager(true)), ['started', 'view:vente', 'toast:started'], 'once approved, the same exchange starts');
+assert.deepEqual(exchangeFor({ id: '2101', at: at(7, 12), lines: [{}] }, {}), ['toast:Autorisation responsable indisponible'], 'a till that cannot ask a code refuses instead of letting it through');
+console.log('✓ return window (till): business-day window, journal retention, override claim and announcement, 90-day ticket search, late exchange asks a manager');

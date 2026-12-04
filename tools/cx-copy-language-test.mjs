@@ -66,7 +66,7 @@ for (const locale of ['fr', 'en', 'ar']) {
  await test('return lookup empty/search results ' + locale, () => {
    for (const q of ['', 'fixture']) {
      const panel = { innerHTML: '' }, nodes = new Map(), state = { retQuery: q, retDate: '2026-11-04' };
-     const ctx = vm.createContext({ root: {}, state, SALES: [], RETAIN_DAYS: 7, retainDays: () => 7, windowSentence: () => '', outsideWindow: () => false, Date, tr, esc: String, tillNow: () => Date.parse('2026-11-04T12:00:00Z'), windowDays: () => 7, retDayKey: () => '2026-11-04', retShiftDay: () => '2026-11-03', activeAvoirs: () => [], icons() {},
+     const ctx = vm.createContext({ root: {}, state, SALES: [], RETAIN_DAYS: 7, retainDays: () => 7, reachDays: () => 90, windowSentence: () => '', outsideWindow: () => false, Date, tr, esc: String, tillNow: () => Date.parse('2026-11-04T12:00:00Z'), windowDays: () => 7, retDayKey: () => '2026-11-04', retShiftDay: () => '2026-11-03', activeAvoirs: () => [], icons() {},
        $: id => id.startsWith('[data-bq-panel') ? panel : (nodes.has(id) ? nodes.get(id) : (nodes.set(id, {}), nodes.get(id))) });
      vm.runInContext(fs.readFileSync('assets/pos-boutique/ret-window.js', 'utf8').replace(/^export /gm, ''), ctx);   // le vrai module de pagination, comme dans la caisse
       vm.runInContext(fs.readFileSync('assets/pos-boutique/ticket-scan.js', 'utf8').replace(/^export /gm, ''), ctx);   // le N° de ticket tapé ou scanné (ticketDayIn), le vrai module aussi

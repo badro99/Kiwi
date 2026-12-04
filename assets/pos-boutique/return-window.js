@@ -27,6 +27,25 @@ export function outsideWindow(at, dayKeyOf) {
   if (!P || !at) return false;
   return !P.inReturnWindow(dayKeyOf(at), dayKeyOf(tillNow()), windowDays());
 }
+/* Jusqu'où le calendrier de la page Échanges remonte : la plus longue fenêtre
+   qu'un commerçant peut poser (90 jours), quelle que soit la sienne. Il
+   s'arrêtait au bout de la fenêtre, si bien qu'une cliente venue un jour trop
+   tard n'avait plus de ticket à retrouver, même avec l'accord d'un responsable
+   (Mabs, 4 déc. 2026). Au-delà du journal local, la journée se lit sur le
+   serveur (old-sales.js). */
+export const REACH_DAYS = 90;
+export const reachDays = () => Math.max(retainDays(), REACH_DAYS);
+/* Échanger une pièce d'une vente hors fenêtre demande l'accord d'un
+   responsable, comme l'avoir (dont le serveur exige `windowOverride`) : la
+   carte l'annonce déjà, « Hors fenêtre de retour · accord d'un responsable ».
+   Rend false quand cette caisse ne peut pas demander de code : la caissière
+   ne doit alors pas pouvoir passer outre. `go` n'est appelé qu'après l'accord. */
+export function askLateExchange(ticketRef, go, w = globalThis.window) {
+  if (!w || typeof w.requireManager !== 'function') return false;
+  const tr = (w.KiwiCaisseLang && w.KiwiCaisseLang.tr) || ((s) => s);
+  w.requireManager(`${tr('Échange')} · ticket ${ticketRef} · ${tr('hors fenêtre de retour')}`, () => go());
+  return true;
+}
 /* Le sous-titre de la page Échanges, avec la vraie fenêtre. */
 export function windowSentence() {
   const n = windowDays();
