@@ -1242,6 +1242,8 @@ html[dir="rtl"] .md-x { left:12px; right:auto; }
         hint:'Éteint par défaut. Pour un restaurant de food court, sans salle à lui : le client commande, paie, reçoit un bipeur et attend. Allumé, la caisse n’a plus de Salle ni de bouton « Envoyer en cuisine » ; « Sur place ou à emporter » est demandé à la fin, au paiement ; le bon de cuisine sort après le reçu du client ; chaque commande reçoit le premier bipeur libre (imprimé en grand sur le reçu et le bon, affiché sur le suivi À emporter et l’écran cuisine), libéré à « Remettre au client ». Les livraisons (Glovo, maison…) restent sur le même suivi. Une commande payée ne s’annule plus (« Annuler une vente » disparaît), elle se rembourse avec le code d’un responsable. Le nombre de bipeurs (1 à 20) se règle dans Paramètres › Commande au comptoir. Appliqué au prochain chargement de la caisse.' },
       { key:'courseMenu', label:'Course menu', off:true,
         hint:'Éteint par défaut. Pour un restaurant qui sert en entrée, plat, dessert. Chaque catégorie du Menu reçoit un service (Entrées, Plats, Desserts ou sans service pour les boissons, deviné d’après son nom et réglable dans le tableau de bord). Au premier envoi, la cuisine reçoit les entrées ; le bon imprimé annonce les plats et les desserts « EN ATTENTE ». Rien ne part tout seul, aucun minuteur : le serveur touche « Réclamer les plats » (caisse ou téléphone serveur) ou le chef touche « Lancer » sur l’écran cuisine, et un bon RÉCLAME sort avec son propre chrono. Un plat peut changer de service sur l’addition. Encaisser envoie tout ce qui attend encore. Appliqué au prochain chargement de la caisse, du téléphone serveur et de l’écran cuisine.' },
+      { key:'tableStaysPaid', label:'Table réglée, clients encore à table', off:true, onForMerchants:['browse'],
+        hint:'Éteint par défaut, allumé par défaut pour Browse. Pour un café où les clients paient puis restent assis, et recommandent souvent. Allumé, une table payée (caisse ou téléphone serveur) reste « Réglée » sur le plan, avec ses couverts, au lieu de redevenir libre. La toucher propose « Nouvelle commande » (même groupe, nouvelle addition) ou « Libérer la table » (ils sont partis) ; une commande par QR la rouvre aussi. Sans geste, elle se libère seule trente minutes après le paiement. Appliqué au prochain chargement de la caisse et du téléphone serveur.' },
       { key:'simple_food_cost', label:'Coût simple (fiches de coût)', off:true,
         hint:'Éteint par défaut. Ajoute l’onglet « Coût simple » dans Analyse du menu : une calculatrice de coût par plat (prix d’achat, rendement, emballages, portions), réservée au propriétaire. Ne touche pas au stock. Éteint après usage : les fiches restent lisibles, rien n’est effacé.' },
     ],
@@ -2978,12 +2980,15 @@ html[dir="rtl"] .md-x { left:12px; right:auto; }
   document.getElementById('biz-trial-start').addEventListener('change',refreshTrialEnd);
   document.getElementById('biz-trial-days').addEventListener('change',refreshTrialEnd);
 
-  function featState(feats, mod, type){
+  function featState(feats, mod, type, merchant){
     var explicit = Object.prototype.hasOwnProperty.call(feats, mod.key);
     // Module standard : clé absente ⇒ ALLUMÉ. Option payante (mod.off) : l'inverse.
     // `onFor` : métiers où une option éteinte par défaut est déjà allumée
     // (le crédit client de la Maison, assets/retail-avance.js › retailModes).
-    var offByDefault = mod.off && !((mod.onFor || []).indexOf(type) >= 0);
+    // `onForMerchants` : commerces précis (tableStaysPaid pour Browse,
+    // functions/api/_paid-stay.js tient la même liste).
+    var offByDefault = mod.off && !((mod.onFor || []).indexOf(type) >= 0)
+      && !((mod.onForMerchants || []).indexOf(String(merchant || '').toLowerCase()) >= 0);
     var on = offByDefault ? feats[mod.key] === true : feats[mod.key] !== false;
     return { on:on, explicit:explicit };
   }
@@ -3003,7 +3008,7 @@ html[dir="rtl"] .md-x { left:12px; right:auto; }
       if (!grp.items.length) return;
       wrap.appendChild(h('p', { class:'sub featgrp' }, grp.title));
       grp.items.forEach(function(mod){
-        var st = featState(feats, mod, selected.type);
+        var st = featState(feats, mod, selected.type, target.merchant);
         var pill = h('span', { class:'fst' + (st.on ? ' on' : '') }, st.on ? 'Activé' : 'Désactivé');
         var sw = h('button', { class:'sw', role:'switch', disabled:SENIOR === false,
           'aria-checked': st.on ? 'true':'false', 'aria-label':mod.label });

@@ -1107,7 +1107,7 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
       } catch (_) {}
 
       if (floorNeedsSettlement) {
-        const settled = await settleServiceTable(env, merchant, settledTable, serviceSession);
+        const settled = await settleServiceTable(env, merchant, settledTable, serviceSession, { paid: true });   // payé : « Réglée » si tableStaysPaid
         if (!settled.ok) {
           settlementPending = true;
         }

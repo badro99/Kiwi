@@ -1,4 +1,5 @@
 import { codeDocument, staffMemberId } from '../auth/_staff-codes.js';
+import { paidStayOn } from './_paid-stay.js';
 // /api/employee — private mobile employee/service app bridge.
 //
 // POST { action:'login', email, pin } validates the employee credentials saved
@@ -269,7 +270,7 @@ async function payloadFor(request, env) {
     'SELECT COALESCE(SUM(COALESCE(amount_cents,amount*100)),0) AS amountCents, COUNT(*) AS receipts FROM sales WHERE merchant=? AND seller_id=? AND ts>=? AND ts<=? AND void_ts IS NULL'
   ).bind(merchant, String(auth.session.staffId), Number(shiftOpen.inTs), Date.now()).first() : {amountCents:0,receipts:0};
   return {
-    ok: true, merchant, store: { name: String((cfg && cfg.name) || merchant), type: String((cfg && cfg.type) || ''), timezone: zone, serverPayments: serverPaymentsOn(cfg) },
+    ok: true, merchant, store: { name: String((cfg && cfg.name) || merchant), type: String((cfg && cfg.type) || ''), timezone: zone, serverPayments: serverPaymentsOn(cfg), tablesStayPaid: tablesStayPaidOn(cfg, merchant) },
     employee: withNames(me, namer),
     shiftPayments,
     sellerCommission: cardFor(cfg, member),
@@ -406,6 +407,11 @@ async function commissionView(request, env) {
   return json(out, out.ok ? 200 : 503, { 'Cache-Control': 'no-store' });
 }
 
+/* God mode › « Table réglée, clients encore à table » : éteint par défaut,
+ * allumé par défaut pour Browse (functions/api/_paid-stay.js). */
+function tablesStayPaidOn(cfg, merchant) {
+  try { return paidStayOn(cfg && cfg.features ? JSON.parse(cfg.features) : {}, merchant); } catch (_) { return paidStayOn({}, merchant); }
+}
 /* God mode › « Encaissement par les serveurs » : clé absente ⇒ allumé. */
 function serverPaymentsOn(cfg) {
   try { const f = cfg && cfg.features ? JSON.parse(cfg.features) : null; return !(f && f.serverPayments === false); }

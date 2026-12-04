@@ -491,9 +491,9 @@ cashModal.addEventListener('click', (e) => {
         keepServiceBillOpen(id, saved);
         return true;
       }
-      tableClients.delete(id);
-      t.status = 'khawya';
-      t.covers = 0;
+      const svPaidStay = liveEmployeeState?.store?.tablesStayPaid === true; tableClients.delete(id);   // God mode › tableStaysPaid : payée, la table reste « Réglée » (clients encore assis)
+      t.status = svPaidStay ? 'khlass' : 'khawya'; if (svPaidStay) t.paidAt = Date.now();
+      if (!svPaidStay) t.covers = 0;
       t.elapsed = 0;
       delete t.orderNo;
       serviceTableSessions.delete(id);
@@ -506,7 +506,7 @@ cashModal.addEventListener('click', (e) => {
          qu'à rattraper l'affichage : on repousse l'état libre de la table, ce
          que le document partagé accepte comme n'importe quel autre battement. */
       if (saved && saved.settlementPending) {
-        publishServiceTableState(id, 'khawya', 0, true);
+        publishServiceTableState(id, svPaidStay ? 'khlass' : 'khawya', svPaidStay ? t.covers : 0, true);
       }
       employeePaymentRefForget(id);
       employeePaymentsInFlight.delete(id);
@@ -1190,10 +1190,10 @@ cashModal.addEventListener('click', (e) => {
         }
 
         if (tableId) {
-          tableClients.delete(tableId);
+          const svPaidStay = liveEmployeeState?.store?.tablesStayPaid === true; tableClients.delete(tableId);   // God mode › tableStaysPaid
           if (t) {
-            t.status = 'khawya';
-            t.covers = 0;
+            t.status = svPaidStay ? 'khlass' : 'khawya'; if (svPaidStay) t.paidAt = Date.now();
+            if (!svPaidStay) t.covers = 0;
             t.elapsed = 0;
             delete t.orderNo;
           }
@@ -1202,7 +1202,7 @@ cashModal.addEventListener('click', (e) => {
           dirtyOrders.delete(tableId);
           tableSplits.delete(tableId);
           if (saved && saved.settlementPending) {
-            publishServiceTableState(tableId, 'khawya', 0, true);
+            publishServiceTableState(tableId, svPaidStay ? 'khlass' : 'khawya', svPaidStay && t ? t.covers : 0, true);
           }
           for (let i = 0; i < flow.parts.length; i++) {
             employeePaymentRefForget(tableId + ':split:' + i);

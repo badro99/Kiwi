@@ -3,7 +3,7 @@
     function openNewTableModal(tableId) {
       newTableId = tableId;
       newTableCovers = Math.max(2, tables[tableId]?.covers || 2);
-      $('#nt-table-id').textContent = tableId;
+      $('#nt-table-id').textContent = tableId; if (typeof paidTableModalReset === 'function') paidTableModalReset();   // caisse/paid-stay.js
       renderNewTableChips();
       $('#new-table-modal').classList.add('is-open');
       lucide.createIcons();

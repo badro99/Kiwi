@@ -345,7 +345,7 @@
       shift.tablesPaid += 1;
       renderShiftStats();
       try { persistShift(); } catch (_) {}
-      // Fade to khawya after 3s
+      if (typeof paidStayOn === 'function' && paidStayOn()) { tableSettlement().project(t, { paidAt: Date.now() }); return; }   // Réglée, clients encore assis (caisse/paid-stay.js) ; sinon fondu vers Libre après 3 s
       setTimeout(() => {
         if (tables[id] && tables[id].status === 'khlass') {
           tableSettlement().project(tables[id], { status: 'khawya' });

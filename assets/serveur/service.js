@@ -330,7 +330,7 @@
           status: state.status, ts: Number(state.ts) || 0, source: state.source || '',
           hasLines: Array.isArray(state.lines),
         });
-        tables[id].status = state.status || tables[id].status;
+        tables[id].status = state.status || tables[id].status; if (state.status === 'khlass') tables[id].paidAt = Number(state.ts) || tables[id].paidAt || Date.now();
         if (state.covers) tables[id].covers = state.covers;
         const awaiting = serviceBillAwaiting.get(id);
         const stateTs = Number(state.ts) || 0;
@@ -1033,7 +1033,7 @@
       } else if (split) {
         line2 = `Split en cours · ${split.paidCount}/${split.parts.length} réglées`;
       } else if (t.status === 'khawya')      line2 = employeeTranslation('Disponible');
-      else if (t.status === 'khlass')        line2 = employeeTranslation('Réglée');
+      else if (t.status === 'khlass')        line2 = employeeTranslation('Réglée') + (t.paidAt ? ' · ' + employeeMinuteCount(Math.max(0, Math.round((Date.now() - t.paidAt) / 60000))) : '');
       else                                    line2 = `${statusTxt} · ${employeeMinuteCount(t.elapsed)}`;
 
       const displayTotal = total > 0 ? total : (pendingOrder ? pendingOrder.total : 0);
@@ -1251,7 +1251,7 @@
       }
       // Khlass tables → just show info briefly
       if (t.status === 'khlass') {
-        toast(`Table ${id} déjà réglée`);
+        if (liveEmployeeState?.store?.tablesStayPaid === true && typeof svPaidTableOpen === 'function') svPaidTableOpen(id); else toast(`Table ${id} déjà réglée`);   // serveur-paid-stay.js
         return;
       }
       activeTableId = id;
@@ -3216,9 +3216,9 @@ cashModal.addEventListener('click', (e) => {
         keepServiceBillOpen(id, saved);
         return true;
       }
-      tableClients.delete(id);
-      t.status = 'khawya';
-      t.covers = 0;
+      const svPaidStay = liveEmployeeState?.store?.tablesStayPaid === true; tableClients.delete(id);   // God mode › tableStaysPaid : payée, la table reste « Réglée » (clients encore assis)
+      t.status = svPaidStay ? 'khlass' : 'khawya'; if (svPaidStay) t.paidAt = Date.now();
+      if (!svPaidStay) t.covers = 0;
       t.elapsed = 0;
       delete t.orderNo;
       serviceTableSessions.delete(id);
@@ -3231,7 +3231,7 @@ cashModal.addEventListener('click', (e) => {
          qu'à rattraper l'affichage : on repousse l'état libre de la table, ce
          que le document partagé accepte comme n'importe quel autre battement. */
       if (saved && saved.settlementPending) {
-        publishServiceTableState(id, 'khawya', 0, true);
+        publishServiceTableState(id, svPaidStay ? 'khlass' : 'khawya', svPaidStay ? t.covers : 0, true);
       }
       employeePaymentRefForget(id);
       employeePaymentsInFlight.delete(id);
@@ -3915,10 +3915,10 @@ cashModal.addEventListener('click', (e) => {
         }
 
         if (tableId) {
-          tableClients.delete(tableId);
+          const svPaidStay = liveEmployeeState?.store?.tablesStayPaid === true; tableClients.delete(tableId);   // God mode › tableStaysPaid
           if (t) {
-            t.status = 'khawya';
-            t.covers = 0;
+            t.status = svPaidStay ? 'khlass' : 'khawya'; if (svPaidStay) t.paidAt = Date.now();
+            if (!svPaidStay) t.covers = 0;
             t.elapsed = 0;
             delete t.orderNo;
           }
@@ -3927,7 +3927,7 @@ cashModal.addEventListener('click', (e) => {
           dirtyOrders.delete(tableId);
           tableSplits.delete(tableId);
           if (saved && saved.settlementPending) {
-            publishServiceTableState(tableId, 'khawya', 0, true);
+            publishServiceTableState(tableId, svPaidStay ? 'khlass' : 'khawya', svPaidStay && t ? t.covers : 0, true);
           }
           for (let i = 0; i < flow.parts.length; i++) {
             employeePaymentRefForget(tableId + ':split:' + i);

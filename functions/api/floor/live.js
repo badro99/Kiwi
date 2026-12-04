@@ -19,6 +19,7 @@
 // names a missing column must degrade one field, never blank the room.
 
 import { json, entitledMerchant } from '../../auth/_lib.js';
+import { expirePaidStates } from '../_paid-stay.js';
 import { addBusinessDays, businessBoundary, businessDate, businessDayStart, merchantZone, merchantCutoff } from '../_business-day.js';
 
 const STATUSES = new Set(['khawya', 'a-commander', 'ka-yaklo', 'bgha-ykhlass', 'ka-tkhdam', 'khlass']);
@@ -68,7 +69,7 @@ export function assemble({ states, requests, sessions, bills, turns, sales, now 
     if (!t.since || (opened && opened < t.since)) t.since = opened;
     /* A visit open on the server with no till snapshot yet (a guest phone,
        a waiter tap) is still an occupied table. */
-    if (t.status === 'khawya') t.status = 'ka-yaklo';
+    if (t.status === 'khawya' || t.status === 'khlass') t.status = 'ka-yaklo';
   });
   (bills || []).forEach((row) => {
     const k = tableKey(row.table_no);
@@ -194,7 +195,7 @@ export async function onRequestGet({ request, env }) {
   const tillSeen = Math.max(0, Number(desk && desk[0] && desk[0].seen_ts) || 0);
 
   const body = assemble({
-    states: doc.states && typeof doc.states === 'object' ? doc.states : {},
+    states: expirePaidStates(doc.states && typeof doc.states === 'object' ? doc.states : {}, now),
     requests: Array.isArray(doc.requests) ? doc.requests : [],
     sessions, bills: bills || [], turns: turns || [], sales: sales || [], now,
   });

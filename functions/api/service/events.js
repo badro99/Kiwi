@@ -20,6 +20,7 @@
 import { json, entitledMerchant, activeServiceEmployee } from '../../auth/_lib.js';
 import { poke } from '../_live.js';
 import { pollCursor } from '../order/_lib.js';
+import { paidStayFor, expirePaidStates } from '../_paid-stay.js';
 
 const FEATURE = 'service-events';
 const MAX_EVENTS = 200;
@@ -300,12 +301,22 @@ async function activeGuestRequests(env, merchant, data) {
  * this after the employee sale is durable so the shared floor reaches the
  * terminal FREE state before the payment request can report success. Retrying
  * is safe: both the sale id and this state replacement are idempotent. */
-export async function settleServiceTable(env, merchant, rawTable, visit) {
+export async function settleServiceTable(env, merchant, rawTable, visit, opts = {}) {
   const table = tableKey(rawTable);
   const targets = await floorTargets(env, merchant);
   if (!table || !targets[table]) return { ok: false, error: 'floor-table-required' };
+  /* Un paiement (et lui seul : pas une visite vide close par le sondage) laisse
+   * la table « Réglée », couverts gardés, chez les commerces qui l'ont allumé
+   * (God mode › tableStaysPaid, functions/api/_paid-stay.js). */
+  let status = 'khawya', covers = 0;
+  if (opts.paid && await paidStayFor(env, merchant)) {
+    status = 'khlass';
+    const row = await readDoc(env, merchant);
+    const before = row.data && row.data.states ? row.data.states[table] : null;
+    covers = Math.max(0, Math.min(99, Number(before && before.covers) || 0));
+  }
   const result = await syncTableSnapshot(env, merchant, [{
-    table, status: 'khawya', covers: 0, syncVersion: 4,
+    table, status, covers, syncVersion: 4,
   }], 'employee', visit);
   if (!result.ok) return { ok: false, error: 'state-write-failed' };
   await poke(env, merchant, FEATURE);
@@ -376,7 +387,7 @@ export async function onRequestGet({ request, env }) {
       ok: true,
       events: (Array.isArray(row.data.events) ? row.data.events : []).filter((event) => event && Number(event.ts) > since).slice(-MAX_EVENTS),
       requests: await activeGuestRequests(env, merchant, row.data), rev: row.rev,
-      states: row.data.states || {}, locks: activeLocks, now: pollCursor(Date.now()),
+      states: expirePaidStates(row.data.states || {}, now), locks: activeLocks, now: pollCursor(Date.now()),
     });
   }
   const employee = await activeServiceEmployee(request, env, asked);
@@ -425,7 +436,7 @@ export async function onRequestGet({ request, env }) {
   Object.keys(rawLocks).forEach(t => {
     if (rawLocks[t] && rawLocks[t].ts && (now - Number(rawLocks[t].ts)) <= 60000) activeLocks[t] = rawLocks[t];
   });
-  return json({ ok: true, events, requests, rev: row.rev, states: row.data.states || {}, locks: activeLocks, now: pollCursor(Date.now()) });
+  return json({ ok: true, events, requests, rev: row.rev, states: expirePaidStates(row.data.states || {}, now), locks: activeLocks, now: pollCursor(Date.now()) });
 }
 
 export async function onRequestPost({ request, env }) {

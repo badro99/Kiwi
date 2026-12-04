@@ -330,7 +330,7 @@
           status: state.status, ts: Number(state.ts) || 0, source: state.source || '',
           hasLines: Array.isArray(state.lines),
         });
-        tables[id].status = state.status || tables[id].status;
+        tables[id].status = state.status || tables[id].status; if (state.status === 'khlass') tables[id].paidAt = Number(state.ts) || tables[id].paidAt || Date.now();
         if (state.covers) tables[id].covers = state.covers;
         const awaiting = serviceBillAwaiting.get(id);
         const stateTs = Number(state.ts) || 0;
@@ -1033,7 +1033,7 @@
       } else if (split) {
         line2 = `Split en cours · ${split.paidCount}/${split.parts.length} réglées`;
       } else if (t.status === 'khawya')      line2 = employeeTranslation('Disponible');
-      else if (t.status === 'khlass')        line2 = employeeTranslation('Réglée');
+      else if (t.status === 'khlass')        line2 = employeeTranslation('Réglée') + (t.paidAt ? ' · ' + employeeMinuteCount(Math.max(0, Math.round((Date.now() - t.paidAt) / 60000))) : '');
       else                                    line2 = `${statusTxt} · ${employeeMinuteCount(t.elapsed)}`;
 
       const displayTotal = total > 0 ? total : (pendingOrder ? pendingOrder.total : 0);
@@ -1251,7 +1251,7 @@
       }
       // Khlass tables → just show info briefly
       if (t.status === 'khlass') {
-        toast(`Table ${id} déjà réglée`);
+        if (liveEmployeeState?.store?.tablesStayPaid === true && typeof svPaidTableOpen === 'function') svPaidTableOpen(id); else toast(`Table ${id} déjà réglée`);   // serveur-paid-stay.js
         return;
       }
       activeTableId = id;

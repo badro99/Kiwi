@@ -222,7 +222,7 @@
              the exact path that left the previous party's items in memory and
              attached the next party's order to the old bill. */
           if (!statusChanged && !terminalHadLocalBill) return;
-          tableSettlement().project(tables[id], { status: state.status });
+          tableSettlement().project(tables[id], state.status === 'khlass' ? { status: 'khlass', paidAt: stateTs || Date.now() } : { status: state.status });
           tableSettlement().project(tables[id], { covers: state.status === 'khawya' ? 0 : Math.max(0, Number(state.covers) || tables[id].covers || 0) });
           if (terminalEmployeeState) resetTableTimer(tables[id]);
           else if ((tableOrders[id] || []).length || (orders[id] || []).length) startTableTimer(id);

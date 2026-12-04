@@ -1,0 +1,99 @@
+/* Kiwi Caisse · table réglée, clients encore assis (God mode › tableStaysPaid,
+ * « Table réglée, clients encore à table »). Éteint par défaut, allumé par
+ * défaut pour Browse ; un réglage écrit dans God mode l'emporte toujours.
+ *
+ * Browse, 5 déc. 2026 : des clients paient puis restent assis, et commandent
+ * souvent une autre tournée quelques minutes après. La caisse effaçait la
+ * table trois secondes après le paiement ; elle se lisait « Libre » avec des
+ * gens dessus. Allumé :
+ *   - après le paiement (caisse ou téléphone serveur), la table reste
+ *     « Réglée » (statut `khlass`), couverts gardés, sur tous les appareils ;
+ *   - la toucher ouvre la fenêtre « Nouvelle table » avec ses couverts déjà
+ *     choisis : « Nouvelle commande » (même groupe, nouvelle addition) ou
+ *     « Libérer la table » (ils sont partis) ;
+ *   - une commande d'un client par QR la rouvre comme une nouvelle tournée ;
+ *   - trente minutes après le paiement sans nouvelle commande, elle se libère
+ *     d'elle-même (le serveur applique la même règle à la lecture du plan,
+ *     functions/api/_paid-stay.js).
+ * Éteint, rien ne change : la table repasse libre trois secondes après le
+ * paiement (caisse-floor/bill-panel.js · markPaid).
+ *
+ * Script classique, chargé après caisse-floor.js (kiwi-caisse.html, liste
+ * data-caisse-script), comme kitchen-table-void.js : des déclarations de
+ * fonction globales qui lisent l'état de la caisse à l'appel. Sorti ici parce
+ * que caisse-floor.js et caisse-app.js sont à leur plafond de taille ; ils
+ * n'appellent ce fichier qu'après `typeof … === 'function'`. */
+
+    /* Mêmes règles que functions/api/_paid-stay.js (tools/paid-stay-test.mjs). */
+    function paidStayOn() {
+      const f = (window.KiwiConfig && window.KiwiConfig.features) || {};
+      if (f.tableStaysPaid === true || f.tableStaysPaid === false) return f.tableStaysPaid;
+      let slug = '';
+      try { slug = String(currentMerchantSlug() || '').trim().toLowerCase(); } catch (_) {}
+      return slug === 'browse';
+    }
+
+    function paidStayTr(s) {
+      return (globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr(s);
+    }
+
+    /* La même remise à zéro que l'ancien fondu de markPaid, rien de plus. */
+    function freePaidTable(id) {
+      const t = tables[id];
+      if (!t) return;
+      tableSettlement().project(t, { status: 'khawya' }, ['discount', 'orderNo', 'paidAt']);
+      delete orders[id];
+      currentOrder().removeTable(id);
+      refreshTableNode(id);
+      try { persistShift(); } catch (_) {}
+    }
+
+    function openPaidTable(id) {
+      const t = tables[id], tr = paidStayTr;
+      if (!t) return;
+      openNewTableModal(id);
+      const mins = Math.max(0, Math.round((Date.now() - (Number(t.paidAt) || Date.now())) / 60000));
+      const badge = document.querySelector('#new-table-modal .split-badge');
+      const go = document.getElementById('nt-confirm'), free = document.getElementById('nt-free');
+      if (badge) badge.textContent = mins < 1 ? tr('Réglée à l’instant') : tr('Réglée il y a {n} min').replace('{n}', mins);
+      if (go) go.innerHTML = '<i data-lucide="utensils"></i> ' + tr('Nouvelle commande');
+      if (free) {
+        free.hidden = false;
+        free.onclick = () => {
+          document.getElementById('new-table-modal').classList.remove('is-open');
+          newTableId = null;
+          freePaidTable(id);
+        };
+      }
+      try { lucide.createIcons(); } catch (_) {}
+    }
+
+    /* openNewTableModal le rappelle à chaque ouverture : une table libre garde
+       sa fenêtre d'avant. */
+    function paidTableModalReset() {
+      const tr = paidStayTr;
+      const badge = document.querySelector('#new-table-modal .split-badge');
+      const go = document.getElementById('nt-confirm'), free = document.getElementById('nt-free');
+      if (badge) badge.textContent = tr('Nouvelle table');
+      if (go) go.innerHTML = '<i data-lucide="door-open"></i> ' + tr('Ouvrir la table');
+      if (free) { free.hidden = true; free.onclick = null; }
+    }
+
+    /* Le filet : trente minutes après le paiement (trois secondes si l'option
+       est éteinte : une table restée « Réglée » après un rechargement ne doit
+       plus rester bloquée, la toucher ne faisait rien). */
+    function paidStaySweep(now = Date.now()) {
+      if (typeof tables === 'undefined' || !tables) return;
+      const keep = paidStayOn() ? 30 * 60000 : 3000;
+      Object.keys(tables).forEach((id) => {
+        const t = tables[id];
+        if (t && t.status !== 'khlass' && t.paidAt) { tableSettlement().project(t, {}, ['paidAt']); return; }   // rouverte : l'heure du paiement d'avant ne la suit pas
+        if (!t || t.status !== 'khlass') return;
+        if (!Number(t.paidAt)) { tableSettlement().project(t, { paidAt: now }); return; }
+        if (now - Number(t.paidAt) > keep) freePaidTable(id);
+      });
+    }
+
+    if (!window.__kiwiPaidStaySweep) {
+      window.__kiwiPaidStaySweep = setInterval(() => { try { paidStaySweep(); } catch (_) {} }, 30000);
+    }

@@ -259,6 +259,8 @@
       ,"Pas de réseau. Le paiement n'est pas enregistré, réessayez au retour du réseau.":'No network. The payment is not recorded, try again when the network is back.'
       ,"Pas de réseau. L'addition n'est pas transmise, réessayez au retour du réseau.":'No network. The bill request was not sent, try again when the network is back.'
       ,"Nouvelle table":"New table"
+      ,"Libérer la table":"Free the table"
+      ,"Nouvelle commande":"New order"
       ,"Aucun article, appuyez sur":"No items yet, tap"
       ,"pour ouvrir le menu.":"to open the menu."
       ,"Fermer la table":"Close the table"
@@ -588,6 +590,8 @@
       ,"Pas de réseau. Le paiement n'est pas enregistré, réessayez au retour du réseau.":'لا توجد شبكة. لم يُسجَّل الدفع، أعد المحاولة عند عودة الشبكة.'
       ,"Pas de réseau. L'addition n'est pas transmise, réessayez au retour du réseau.":'لا توجد شبكة. لم يُرسَل طلب الفاتورة، أعد المحاولة عند عودة الشبكة.'
       ,"Nouvelle table":"طاولة جديدة"
+      ,"Libérer la table":"تحرير الطاولة"
+      ,"Nouvelle commande":"طلب جديد"
       ,"Aucun article, appuyez sur":"لا أصناف بعد، اضغط على"
       ,"pour ouvrir le menu.":"لفتح القائمة."
       ,"Fermer la table":"إغلاق الطاولة"

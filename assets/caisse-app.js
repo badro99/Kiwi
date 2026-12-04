@@ -834,7 +834,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           return;
         }
         if (t.status === 'khawya')  { openNewTableModal(id); return; }
-        if (t.status === 'khlass')  { return; }
+        if (t.status === 'khlass')  { if (typeof paidStayOn === 'function' && paidStayOn()) openPaidTable(id); return; }
         if (t.status === 'a-commander' || (!orders[id]?.length && !tableOrders[id]?.length && t.status !== 'bgha-ykhlass')) {
           resumeTableOrder(id);
           return;
@@ -3476,7 +3476,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
              avant l'acceptation du bon, le prochain tap doit ouvrir cette
              table et surtout pas recommencer par le nombre de couverts. */
           const id = caisseTableId(s.table);
-          if (id && tables[id] && tables[id].status === 'khawya') {
+          if (id && tables[id] && (tables[id].status === 'khawya' || tables[id].status === 'khlass')) {
             tableSettlement().project(tables[id], { status: 'ka-yaklo' });
             resetTableTimer(tables[id]);
             touched = true;

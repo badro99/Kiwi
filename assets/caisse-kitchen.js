@@ -2304,8 +2304,8 @@
       }
 
       let changed = false;
-      if (t.status === 'khawya' || t.status === 'a-commander') {
-        if (t.status === 'khawya') resetTableTimer(t);
+      if (t.status === 'khawya' || t.status === 'khlass' || t.status === 'a-commander') {
+        if (t.status !== 'a-commander') resetTableTimer(t);
         tableSettlement().project(t, { status: 'ka-yaklo' });
         changed = true;
       }

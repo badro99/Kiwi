@@ -1639,7 +1639,7 @@
           zone: t.zone || 'salle', zoneLabel: zoneNames[t.zone] || 'Salle', server: assigned, servers: assignedIds,
           covers: tableSeats(t), seats: tableSeats(t),
           status: previous ? previous.status : (t.status === 'occupied' ? 'ka-yaklo' : 'khawya'),
-          elapsed: previous ? (previous.elapsed || 0) : 0,
+          elapsed: previous ? (previous.elapsed || 0) : 0, ...(previous && previous.paidAt ? { paidAt: previous.paidAt } : {}),   // l'heure d'une table « Réglée » (serveur-paid-stay.js)
         };
       });
       SCHEDULE_DATA[emp.id] = employeeSchedule(data);
