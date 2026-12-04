@@ -197,7 +197,7 @@
         welcome: '',
         thanks: '',
         policy: '',          /* retours & échanges */
-        social: '', icons: '',   /* @instagram, page, … une ligne libre · icons : les logos choisis */
+        social: '', icons: '', socialAt: '',   /* socialAt 'top' : sous le nom (Vogue Home, 4 déc.) · @instagram, page, … une ligne libre · icons : les logos choisis */
         web: '',
         whatsapp: '', phone: '',   /* téléphone du pied, à côté du WhatsApp (Mabs, 29 nov. 2026) */
         qr: 'none',          /* none | web | whatsapp | custom */
@@ -245,7 +245,7 @@
     o.msg.welcome = str(M.welcome, 120);
     o.msg.thanks = str(M.thanks, 120);
     o.msg.policy = str(M.policy, 240);
-    o.msg.social = str(M.social, 120); o.msg.icons = String(M.icons || '').toLowerCase().replace(/[^a-z,]/g, '').slice(0, 60);   /* logos du pied : '' = ceux nommés sur la ligne, 'none' = aucun, 'instagram,tiktok' = choisis dans l'éditeur */
+    o.msg.social = str(M.social, 120); o.msg.socialAt = M.socialAt === 'top' ? 'top' : ''; o.msg.icons = String(M.icons || '').toLowerCase().replace(/[^a-z,]/g, '').slice(0, 60);   /* logos du pied : '' = ceux nommés sur la ligne, 'none' = aucun, 'instagram,tiktok' = choisis dans l'éditeur */
     o.msg.web = str(M.web, 120);
     o.msg.whatsapp = str(M.whatsapp, 40); o.msg.phone = str(M.phone, 30);
     o.msg.qr = ['none', 'web', 'whatsapp', 'custom'].indexOf(M.qr) >= 0 ? M.qr : 'none';
@@ -606,12 +606,12 @@
       acompte: sale.acompte && Number(sale.acompte.total) > 0
         ? { total: Math.abs(num(sale.acompte.total)), paid: Math.abs(num(sale.acompte.paid)),
             remaining: Math.abs(num(sale.acompte.remaining)),
-            until: sale.acompte.untilText ? str(sale.acompte.untilText, 40) : '' } : null,
+            until: sale.acompte.untilText ? str(sale.acompte.untilText, 40) : '', brief: Math.min(2, Math.max(0, Math.round(num(sale.acompte.brief)))) } : null,   /* brief : 1 = « Reste à régler » seul (vente du jour), 2 = rien, le règlement le dit déjà */
       refund: refund ? { of: str(sale.of, 40), reason: str(sale.reason, 80) } : null,
       foot: {
         thanks: cfg.msg.thanks,
         policy: cfg.msg.policy,
-        social: cfg.msg.social, icons: cfg.msg.icons,
+        social: cfg.msg.social, icons: cfg.msg.icons, socialAt: cfg.msg.socialAt,
         web: cfg.msg.web,
         whatsapp: cfg.msg.whatsapp, phone: cfg.msg.phone,
       },
@@ -922,7 +922,7 @@
     /* — l'enseigne — */
     b.align('center');
     if (o.logoRaster && o.logoRaster.length) b.raw(o.logoRaster).feed(1);
-    if (doc.shop.name) b.size(2, 2).line(doc.shop.name).size(1, 1);
+    if (doc.shop.name) b.size(2, 2).line(doc.shop.name).size(1, 1); var soTop = doc.foot && doc.foot.socialAt === 'top' ? socialOf(doc.foot.social, T, doc.foot.icons) : null; if (soTop) b.raw(soTop.names.length ? ext.social.escpos(soTop.names) : []).line(soTop.handle || doc.foot.social); else if (soTop === null && doc.foot && doc.foot.socialAt === 'top' && doc.foot.social) b.line(doc.foot.social);   /* les réseaux sous le nom, quand la propriétaire l'a choisi */
     if (doc.shop.legalName) b.line(doc.shop.legalName);
     if (doc.shop.tagline) b.line(doc.shop.tagline);
     doc.shop.contact.forEach(function (c) { b.line(c); });
@@ -1029,9 +1029,9 @@
     }
     doc.pay.forEach(function (p) { row(p.label, moneyMAD(p.amount, doc)); });
     if (doc.acompte) {
-      row('Total de la note', moneyMAD(doc.acompte.total, doc));
-      row('Payé à ce jour', moneyMAD(doc.acompte.paid, doc));
-      row('Reste à régler', moneyMAD(doc.acompte.remaining, doc), true);
+      if (!doc.acompte.brief) row('Total de la note', moneyMAD(doc.acompte.total, doc));
+      if (!doc.acompte.brief) row('Payé à ce jour', moneyMAD(doc.acompte.paid, doc));
+      if (!(doc.acompte.brief >= 2)) row('Reste à régler', moneyMAD(doc.acompte.remaining, doc), true);
       if (doc.acompte.until && doc.acompte.remaining > 0) row('Pièce gardée jusqu’au', doc.acompte.until);
     }
     if (doc.cash) { row(T.received, moneyMAD(doc.cash.received, doc)); row(T.change, moneyMAD(doc.cash.change, doc)); }
@@ -1041,7 +1041,7 @@
     b.align('center').feed(1);
     b.line(doc.foot.thanks || T.thanks);
     if (doc.foot.policy) wrapText(doc.foot.policy, cols).forEach(function (l) { b.line(l); });
-    var so = socialOf(doc.foot.social, T, doc.foot.icons); if (so) { b.feed(1).line('· · · · · · · ·').line(so.label).raw(so.names.length ? ext.social.escpos(so.names) : []).size(so.handle.length * 2 <= cols ? 2 : 1, 2).text(so.handle).raw(so.handle ? [0x0A] : []).size(1, 1).line('· · · · · · · ·'); } else if (doc.foot.social) b.line(doc.foot.social);
+    var so = doc.foot.socialAt === 'top' ? null : socialOf(doc.foot.social, T, doc.foot.icons); if (so) { b.feed(1).line('· · · · · · · ·').line(so.label).raw(so.names.length ? ext.social.escpos(so.names) : []).size(so.handle.length * 2 <= cols ? 2 : 1, 2).text(so.handle).raw(so.handle ? [0x0A] : []).size(1, 1).line('· · · · · · · ·'); } else if (doc.foot.social && doc.foot.socialAt !== 'top') b.line(doc.foot.social);
     if (doc.foot.web) b.line(doc.foot.web);
     var ct = ext.social && ext.social.contact; if (ct && (doc.foot.whatsapp || doc.foot.phone)) b.raw(ct.escpos(doc.foot)); else { if (doc.foot.whatsapp) b.line('WhatsApp ' + doc.foot.whatsapp); if (doc.foot.phone) b.line('Tel ' + doc.foot.phone); }
     if (doc.second) secondLanguage(b, doc, cols);
@@ -1063,12 +1063,12 @@
   }
 
   function wrapText(s, cols) {
-    var words = String(s || '').split(/\s+/), out = [], cur = '';
-    words.forEach(function (w) {
-      if (!cur) { cur = w; return; }
+    var out = [];   /* un retour à la ligne tapé dans l'éditeur reste un retour à la ligne (Vogue Home, 4 déc.) */
+    String(s || '').split(/\r?\n/).forEach(function (para) { var cur = ''; para.split(/\s+/).forEach(function (w) {
+      if (!w) return; if (!cur) { cur = w; return; }
       if ((cur + ' ' + w).length <= cols) cur += ' ' + w; else { out.push(cur); cur = w; }
     });
-    if (cur) out.push(cur);
+    if (cur) out.push(cur); });
     return out;
   }
 
@@ -1104,7 +1104,7 @@
 
     out.push('<div class="kr-ticket kr-d-' + esc(doc.density || 'normal') + (doc.lang === 'ar' ? ' kr-rtl' : '') + '" dir="' + (doc.lang === 'ar' ? 'rtl' : 'ltr') + '">');
     if (doc.shop.logo) out.push('<div class="kr-logo"><img alt="" src="' + esc(doc.shop.logo) + '"/></div>');
-    if (doc.shop.name) P('kr-shop', doc.shop.name);
+    if (doc.shop.name) P('kr-shop', doc.shop.name); var soTopH = doc.foot && doc.foot.socialAt === 'top' ? socialOf(doc.foot.social, T, doc.foot.icons) : null; if (soTopH) { if (soTopH.names.length) out.push(ext.social.html(soTopH.names)); P('kr-c kr-sm', soTopH.handle || doc.foot.social); } else if (doc.foot && doc.foot.socialAt === 'top' && doc.foot.social) P('kr-c kr-sm', doc.foot.social);
     if (doc.shop.legalName) P('kr-c kr-sm', doc.shop.legalName);
     if (doc.shop.tagline) P('kr-c kr-sm', doc.shop.tagline);
     doc.shop.contact.forEach(function (c) { P('kr-c kr-sm', c); });
@@ -1200,9 +1200,9 @@
     if (!refund && (t.promo + t.discount) > 0) P('kr-saved', T.saved + ' ' + moneyMAD(t.promo + t.discount, doc));
     doc.pay.forEach(function (p) { R(p.label, moneyMAD(p.amount, doc)); });
     if (doc.acompte) {
-      R('Total de la note', moneyMAD(doc.acompte.total, doc));
-      R('Payé à ce jour', moneyMAD(doc.acompte.paid, doc));
-      R('Reste à régler', moneyMAD(doc.acompte.remaining, doc), 'kr-total');
+      if (!doc.acompte.brief) R('Total de la note', moneyMAD(doc.acompte.total, doc));
+      if (!doc.acompte.brief) R('Payé à ce jour', moneyMAD(doc.acompte.paid, doc));
+      if (!(doc.acompte.brief >= 2)) R('Reste à régler', moneyMAD(doc.acompte.remaining, doc), 'kr-total');
       if (doc.acompte.until && doc.acompte.remaining > 0) R('Pièce gardée jusqu’au', doc.acompte.until);
     }
     if (doc.cash) { R(T.received, moneyMAD(doc.cash.received, doc)); R(T.change, moneyMAD(doc.cash.change, doc)); }
@@ -1210,8 +1210,8 @@
 
     out.push('<div class="kr-rule"></div>');
     P('kr-c kr-thanks', doc.foot.thanks || T.thanks);
-    if (doc.foot.policy) P('kr-c kr-xs', doc.foot.policy);
-    var so = socialOf(doc.foot.social, T, doc.foot.icons); if (so) { P('kr-c kr-social', so.label); if (so.names.length) out.push(ext.social.html(so.names)); P('kr-c kr-handle', so.handle); } else if (doc.foot.social) P('kr-c kr-xs', doc.foot.social);
+    if (doc.foot.policy) P('kr-c kr-xs kr-pre', doc.foot.policy);
+    var so = doc.foot.socialAt === 'top' ? null : socialOf(doc.foot.social, T, doc.foot.icons); if (so) { P('kr-c kr-social', so.label); if (so.names.length) out.push(ext.social.html(so.names)); P('kr-c kr-handle', so.handle); } else if (doc.foot.social && doc.foot.socialAt !== 'top') P('kr-c kr-xs', doc.foot.social);
     if (doc.foot.web) P('kr-c kr-xs', doc.foot.web);
     var ct = ext.social && ext.social.contact; if (ct && (doc.foot.whatsapp || doc.foot.phone)) out.push(ct.html(doc.foot)); else { if (doc.foot.whatsapp) P('kr-c kr-xs', 'WhatsApp ' + doc.foot.whatsapp); if (doc.foot.phone) P('kr-c kr-xs', 'Tél ' + doc.foot.phone); }
     if (doc.qr) P('kr-c kr-xs kr-qr', doc.qr);
@@ -1245,7 +1245,7 @@
       '.kr-logo{text-align:center;margin:0 auto 3mm;}',
       '.kr-logo img{display:block;margin:0 auto;max-width:90%;max-height:27mm;object-fit:contain;}',
       '.kr-shop{text-align:center;font-weight:700;font-size:16px;letter-spacing:-0.01em;margin-bottom:1mm;}',
-      '.kr-c{text-align:center;}.kr-sm{font-size:10px;}.kr-xs{font-size:9px;opacity:.85;}',
+      '.kr-c{text-align:center;}.kr-sm{font-size:10px;}.kr-xs{font-size:9px;opacity:.85;}.kr-pre{white-space:pre-line;}',
       '.kr-sub{font-size:9px;opacity:.75;}',
       '.kr-saved{text-align:center;font-weight:700;margin-top:2px;}',
       '.kr-welcome{margin-top:2mm;font-style:normal;}',
@@ -1279,7 +1279,7 @@
       var gap = Math.max(1, cols - l.length - r.length);
       return l + new Array(gap + 1).join(' ') + r;
     };
-    if (doc.shop.name) out.push(doc.shop.name);
+    if (doc.shop.name) out.push(doc.shop.name); if (doc.foot && doc.foot.socialAt === 'top' && doc.foot.social) out.push(doc.foot.social);
     if (doc.shop.legalName) out.push(doc.shop.legalName);
     doc.shop.contact.forEach(function (c) { out.push(c); });
     doc.shop.legal.forEach(function (l) { out.push(l); });
@@ -1313,9 +1313,9 @@
       (refunded ? '- ' : '') + moneyMAD(doc.totals.total + doc.totals.tip, doc)));
     doc.pay.forEach(function (p) { out.push(row(p.label, moneyMAD(p.amount, doc))); });
     if (doc.acompte) {
-      out.push(row('Total de la note', moneyMAD(doc.acompte.total, doc)));
-      out.push(row('Payé à ce jour', moneyMAD(doc.acompte.paid, doc)));
-      out.push(row('Reste à régler', moneyMAD(doc.acompte.remaining, doc)));
+      if (!doc.acompte.brief) out.push(row('Total de la note', moneyMAD(doc.acompte.total, doc)));
+      if (!doc.acompte.brief) out.push(row('Payé à ce jour', moneyMAD(doc.acompte.paid, doc)));
+      if (!(doc.acompte.brief >= 2)) out.push(row('Reste à régler', moneyMAD(doc.acompte.remaining, doc)));
       if (doc.acompte.until && doc.acompte.remaining > 0) out.push(row('Pièce gardée jusqu’au', doc.acompte.until));
     }
     /* Reçu / Rendu. Le thermique (escpos) et l'écran (html) les portaient déjà ;

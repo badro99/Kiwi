@@ -1,8 +1,8 @@
-import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=338';
+import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=339';
 import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=1';
-import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=251';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=251';
-import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=82';
+import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=252';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=252';
+import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=83';
 import { paidCents } from '../pos-boutique/paid-share.js?v=2';
 import '../money-cents.js?v=7';
 import { mzDeliveryCard } from './delivery.js?v=31';
@@ -884,10 +884,10 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
         subtotal: opts.subtotal,
         promo: opts.promo || null,
         discount: opts.discount,
-        total: opts.amount,
-        acompte: opts.acompte || null,
+        total: opts.acompte && !opts.balanceExisting ? opts.acompte.total : opts.amount,   /* le TOTAL est celui de la vente, jamais 0 : un ticket en compte client ou en acompte porte ce que la cliente a acheté (Vogue Home, 4 déc.) */
+        acompte: opts.acompte ? Object.assign({}, opts.acompte, { brief: opts.balanceExisting ? 0 : (parts || []).some((x) => x.m === 'compte') ? 2 : 1 }) : null,
         customer: (window.KiwiRetailBalances?.receiptCustomer?.(opts, { merchant: merchantSlug(), clById })) || opts.customer || null,   /* « Total dû » sous le nom (retail-balances.js) */
-        pay: (parts || []).map((x) => ({ label: x.m === 'avoir' ? ('Avoir ' + (x.code || '')) : x.m === 'compte' ? 'Compte client' : x.m, amount: x.amount })),
+        pay: (parts || []).map((x, _i, all) => ({ label: x.m === 'avoir' ? ((all.length === 1 ? 'Règlement par avoir ' : 'Réglé par avoir ') + (x.code || '')).trim() : x.m === 'compte' ? 'Règlement par acompte' : x.m, amount: x.amount })),   /* « Règlement par acompte » quand c'est en compte, « Règlement par avoir » quand l'avoir paie tout, sinon chaque part */
         received: (function () {
           const c = (parts || []).find((x) => x.m === 'espèces' && x.rendu > 0);
           return c ? (+c.amount || 0) + (+c.rendu || 0) : null;
@@ -1399,7 +1399,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
         opts.title = onAccount ? mt('Compte client') : partial ? mt('Acompte') : mt('Solde de l’acompte');
       }
       if (opts.gift) opts.gift.print(opts); if (res.delivery || parts.some((x) => x.m === 'livraison')) stepSuccess(parts, res);
-      else { closeVeil('#mz-pay-veil'); printReceiptNow(opts, parts, { auto: true }); }
+      else { closeVeil('#mz-pay-veil'); const go = () => printReceiptNow(opts, parts, { auto: true }), RB = window.KiwiRetailBalances; (opts.customerId && !IS_DEMO && RB && RB.listWithStatus ? Promise.race([RB.listWithStatus(merchantSlug(), '').catch(() => null), new Promise((r) => setTimeout(r, 2500))]) : Promise.resolve()).then(go, go); }   /* le « Total dû » sur TOUS les tickets de la cliente : on relit ce qu'elle doit avant d'imprimer (2,5 s au plus) */
     };
 
     const stepSuccess = (parts, res) => {

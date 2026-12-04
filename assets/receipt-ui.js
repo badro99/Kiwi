@@ -72,7 +72,7 @@
       thanks: 'Message de fin', thanksPh: 'Ex. Merci et à bientôt',
       policy: 'Retours & échanges', policyPh: 'Ex. Échange sous 7 jours avec le ticket',
       social: 'Réseaux sociaux', socialPh: 'Ex. @amiraboutique',
-      icons: 'Logos sur le ticket', iconsNote: 'Les logos choisis s’impriment au-dessus de votre @compte. Aucun choisi : pas de logo.',
+      icons: 'Logos sur le ticket', iconsNote: 'Les logos choisis s’impriment au-dessus de votre @compte. Aucun choisi : pas de logo.', socialAt: 'Place des réseaux', atFoot: 'En bas du ticket', atTop: 'En haut, sous le nom',
       web: 'Site web', webPh: 'amiraboutique.ma', whatsapp: 'WhatsApp', whatsappPh: '06 12 34 56 78', phone: 'Téléphone', phonePh: '05 39 12 34 56',
       qr: 'QR code', qrNone: 'Aucun', qrWeb: 'Site web', qrWa: 'WhatsApp', qrCustom: 'Contenu libre',
       qrTextPh: 'Adresse ou texte du QR',
@@ -115,7 +115,7 @@
       thanks: 'Closing message', thanksPh: 'e.g. Thank you, see you soon',
       policy: 'Returns & exchanges', policyPh: 'e.g. Exchange within 7 days with the receipt',
       social: 'Social media', socialPh: 'e.g. @amiraboutique',
-      icons: 'Logos on the receipt', iconsNote: 'The chosen logos print above your @account. None chosen: no logo.',
+      icons: 'Logos on the receipt', iconsNote: 'The chosen logos print above your @account. None chosen: no logo.', socialAt: 'Social media position', atFoot: 'At the bottom', atTop: 'At the top, under the name',
       web: 'Website', webPh: 'amiraboutique.ma', whatsapp: 'WhatsApp', whatsappPh: '06 12 34 56 78', phone: 'Phone', phonePh: '05 39 12 34 56',
       qr: 'QR code', qrNone: 'None', qrWeb: 'Website', qrWa: 'WhatsApp', qrCustom: 'Custom text',
       qrTextPh: 'QR address or text',
@@ -158,7 +158,7 @@
       thanks: 'رسالة الختام', thanksPh: 'مثال: شكراً وإلى اللقاء',
       policy: 'الإرجاع والتبديل', policyPh: 'مثال: التبديل خلال 7 أيام بالوصل',
       social: 'شبكات التواصل', socialPh: 'مثال: @amiraboutique',
-      icons: 'الشعارات على الوصل', iconsNote: 'تُطبع الشعارات المختارة فوق حسابكم @. بدون اختيار: لا شعار.',
+      icons: 'الشعارات على الوصل', iconsNote: 'تُطبع الشعارات المختارة فوق حسابكم @. بدون اختيار: لا شعار.', socialAt: 'مكان الشبكات', atFoot: 'أسفل الوصل', atTop: 'في الأعلى، تحت الاسم',
       web: 'الموقع', webPh: 'amiraboutique.ma', whatsapp: 'واتساب', whatsappPh: '06 12 34 56 78', phone: 'الهاتف', phonePh: '05 39 12 34 56',
       qr: 'رمز QR', qrNone: 'بدون', qrWeb: 'الموقع', qrWa: 'واتساب', qrCustom: 'نص حر',
       qrTextPh: 'عنوان أو نص الرمز',
@@ -399,7 +399,7 @@
         field(L.policy, 'msg.policy', cfg.msg.policy, L.policyPh, true) +
         '<div class="kr-2">' + field(L.social, 'msg.social', cfg.msg.social, L.socialPh) +
         field(L.web, 'msg.web', cfg.msg.web, L.webPh) + '</div>' +
-        '<div class="kr-f" id="kru-icons">' + netsRow() + '</div>' +
+        '<div class="kr-f" id="kru-icons">' + netsRow() + '</div>' + select(L.socialAt, 'msg.socialAt', cfg.msg.socialAt || '', [['', L.atFoot], ['top', L.atTop]]) +
         '<div class="kr-2">' + field(L.whatsapp, 'msg.whatsapp', cfg.msg.whatsapp, L.whatsappPh) +
         field(L.phone, 'msg.phone', cfg.msg.phone, L.phonePh) + '</div>' +
         select(L.qr, 'msg.qr', cfg.msg.qr, [['none', L.qrNone], ['web', L.qrWeb], ['whatsapp', L.qrWa], ['custom', L.qrCustom]]) +

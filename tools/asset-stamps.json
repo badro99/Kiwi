@@ -2260,8 +2260,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "682",
-    "sha": "27ef01fb27a62187"
+    "v": "683",
+    "sha": "ed9d8d8264d5820f"
   },
   "assets/pos-epicerie-2027.css": {
     "v": "2",
@@ -2344,16 +2344,16 @@
     "sha": "0ab46b1b56dd4e91"
   },
   "assets/pos-maison.css": {
-    "v": "338",
+    "v": "339",
     "sha": "395c4e8545c0bf32"
   },
   "assets/pos-maison.js": {
-    "v": "338",
-    "sha": "381f29253ae19e7a"
+    "v": "339",
+    "sha": "e9b5dcf11a2876ee"
   },
   "assets/pos-maison/avance-restock.js": {
-    "v": "107",
-    "sha": "af7e89d80dcdc887"
+    "v": "108",
+    "sha": "e6478673ffb10ac1"
   },
   "assets/pos-maison/avoir-sheet.js": {
     "v": "10",
@@ -2368,8 +2368,8 @@
     "sha": "64bf43e6710c5268"
   },
   "assets/pos-maison/checkout.js": {
-    "v": "251",
-    "sha": "3bcbc09df00d610f"
+    "v": "252",
+    "sha": "0c3e373868ce7b23"
   },
   "assets/pos-maison/client-fiche.js": {
     "v": "10",
@@ -2392,12 +2392,12 @@
     "sha": "af6c63e77deac006"
   },
   "assets/pos-maison/gift-exchange-entry.js": {
-    "v": "82",
-    "sha": "af8405d0ddec0671"
+    "v": "83",
+    "sha": "5f0a4a1e0df2e64d"
   },
   "assets/pos-maison/gift-exchange.js": {
-    "v": "82",
-    "sha": "3ec3530deaf1d325"
+    "v": "83",
+    "sha": "cc9d26d7e860f26b"
   },
   "assets/pos-maison/grid-pager.js": {
     "v": "1",
@@ -2412,8 +2412,8 @@
     "sha": "f824a4017ddc2f23"
   },
   "assets/pos-maison/inventory.js": {
-    "v": "251",
-    "sha": "571df076b2f5ff15"
+    "v": "252",
+    "sha": "64a63551e7fa51b9"
   },
   "assets/pos-maison/kit-2027.js": {
     "v": "19",
@@ -2428,8 +2428,8 @@
     "sha": "9ccf45390deb53bb"
   },
   "assets/pos-maison/sales.js": {
-    "v": "251",
-    "sha": "13a22fce00fa983e"
+    "v": "252",
+    "sha": "48c6bd64cf327485"
   },
   "assets/pos-maison/ticket-remise.js": {
     "v": "11",
@@ -2652,12 +2652,12 @@
     "sha": "6b8a40e738b1d1d3"
   },
   "assets/receipt-ui.js": {
-    "v": "5",
-    "sha": "8a42e986e4b737d7"
+    "v": "7",
+    "sha": "f766fadc700734b9"
   },
   "assets/receipt.js": {
-    "v": "53",
-    "sha": "b3048e71311094f4"
+    "v": "55",
+    "sha": "0de198b15b636edc"
   },
   "assets/reception-view.js": {
     "v": "4",
