@@ -193,7 +193,7 @@
     subscribe(fn){const c=catalog.cat();try{return c?c.subscribe(fn):()=>{};}catch(_){return()=>{};}},
     sell(id,qty,ref){
       const c=catalog.cat();if(!c)return 0;try{window.KiwiMaisonStock?.enable('boutique');}catch(_){}let left=Math.max(0,Math.trunc(+qty||0)),taken=0;
-      try{c.listVariants(id).forEach(v=>{const have=Math.max(0,+v.stock||0);if(left<=0||!have)return;const t=Math.min(left,have);c.adjustStock(v.id,-t,'vente',{ref:ref||''});left-=t;taken+=t;});}catch(_){}
+      try{const go=()=>c.listVariants(id).forEach(v=>{const have=Math.max(0,+v.stock||0);if(left<=0||!have)return;const t=Math.min(left,have);c.adjustStock(v.id,-t,'vente',{ref:ref||''});left-=t;taken+=t;});if(c.batch)c.batch(go);else go();}catch(_){}
       return taken;
     }
   };

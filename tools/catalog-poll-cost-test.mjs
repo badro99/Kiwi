@@ -169,6 +169,9 @@ ok(ls.writes.filter((k) => k === KEY).length === 1, 'trois lignes dans batch() :
 const maison = src('assets/pos-maison.js');
 const sale = maison.split('\n').find((l) => /sale\.lines\.forEach\(\(ln\) => persistStock\(ln\.pid, ln\.size, ln\.color, -\(ln\.units/.test(l)) || '';
 ok(/bc\.batch\(outLines\)/.test(sale), 'la vente maison passe ses lignes dans KiwiBoutiqueCatalog.batch()');
+const boutique = src('assets/pos-boutique.js').split('\n').find((l) => /sale\.lines\.forEach\(\(ln\) => persistStock\(ln\.pid, ln\.size, ln\.color, -ln\.qty, sale\.id, 'vente', true\)\)/.test(l)) || '';
+const workspaces = src('assets/pos-workspaces.js') + src('assets/trade-workspace-schema.js');
+ok(/bc\.batch\(outLines\)/.test(boutique) && /if\(c\.batch\)c\.batch\(go\)/.test(workspaces) && /once\(\(\) => parts\.forEach/.test(workspaces), 'la boutique et les caisses métier aussi : une vente = une écriture');
 ok(src('assets/boutique-catalog-till.js') === src('assets/boutique-catalog-parts.js') + src('assets/boutique-catalog-shelf.js'), 'le paquet de la caisse est à jour');
 
 console.log(process.exitCode ? `\n✗ catalog-poll-cost-test` : `\n✓ catalog-poll-cost-test green (${pass} checks)`);

@@ -246,7 +246,7 @@
       const sound = had && Array.isArray(had.parts) && had.parts.length && Number.isInteger(had.qty) && had.qty > 0 && had.qty <= 100000
         && had.parts.every((p) => Array.isArray(p) && ids.has(p[0]) && Number.isInteger(p[1]) && p[1] > 0)
         && had.parts.reduce((t, p) => t + p[1], 0) === had.qty;
-      if (sound) had.parts.forEach((p) => c.adjustStock(p[0], p[1], 'correction-in', { ref }));
+      const once = (fn) => (c.batch ? c.batch(fn) : fn()); if (sound) once(() => had.parts.forEach((p) => c.adjustStock(p[0], p[1], 'correction-in', { ref })));   // un mouvement = UNE écriture du catalogue
       let move = null;
       const vars = want ? (c.listVariants(want.itemId) || []) : [];
       if (vars.length) {
@@ -254,7 +254,7 @@
         vars.forEach((x) => { const have = Math.max(0, Math.trunc(+x.stock || 0)); if (left <= 0 || !have) return; const t = Math.min(left, have); parts.push([x.id, t]); left -= t; });
         /* Plus rien en rayon : la perte s'écrit quand même, sur la première taille (le stock se lit −2, jamais caché). */
         if (left > 0) { const first = parts.find((p) => p[0] === vars[0].id); if (first) first[1] += left; else parts.unshift([vars[0].id, left]); }
-        parts.forEach((p) => c.adjustStock(p[0], -p[1], want.why, { ref }));
+        once(() => parts.forEach((p) => c.adjustStock(p[0], -p[1], want.why, { ref })));
         move = { ...want, parts, at: Date.now() };
       }
       const out = { ...rec }; if (move) out.stockMove = move; else delete out.stockMove;

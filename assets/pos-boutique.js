@@ -1970,7 +1970,7 @@ import { zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zD
         if (IS_DEMO) saleSeq++;
         // Les pièces vendues sortent du stock PARTAGÉ, sauf une livraison en Live (z-split.js › zHoldsStock).
         sale.stockHeld = zHoldsStock(parts, window.KiwiLive && window.KiwiLive.isOn());
-        if (!sale.stockHeld) sale.lines.forEach((ln) => persistStock(ln.pid, ln.size, ln.color, -ln.qty, sale.id, 'vente', true));
+        const outLines = () => sale.lines.forEach((ln) => persistStock(ln.pid, ln.size, ln.color, -ln.qty, sale.id, 'vente', true)); const bc = window.KiwiBoutiqueCatalog; if (!sale.stockHeld) { if (bc && bc.batch) bc.batch(outLines); else outLines(); }   // une vente = UNE écriture du catalogue (4 déc. 2026)
         // Mirror the sale to the owner/operator dashboard (Live Link) so the
         // boutique's real sales show up on the "En direct" feed + running total —
         // the main caisse does the same via recordSale(). No-op unless live is on;

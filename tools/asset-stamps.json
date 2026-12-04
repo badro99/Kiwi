@@ -2500,8 +2500,8 @@
     "sha": "11ac59f2fd513f54"
   },
   "assets/pos-workspaces.js": {
-    "v": "11",
-    "sha": "c11d1233f7bc092c"
+    "v": "12",
+    "sha": "8435d121c093a074"
   },
   "assets/pressing-b2b-card.js": {
     "v": "4",
@@ -3064,8 +3064,8 @@
     "sha": "1b6492af602c690b"
   },
   "assets/trade-workspace-schema.js": {
-    "v": "16",
-    "sha": "87ae966ade690499"
+    "v": "17",
+    "sha": "1a3ec801b9f2b03e"
   },
   "assets/trade-workspaces.css": {
     "v": "6",
