@@ -2048,16 +2048,16 @@
     "sha": "ad5013622d092eb7"
   },
   "assets/pos-boutique.css": {
-    "v": "508",
+    "v": "509",
     "sha": "779406d0c59205cb"
   },
   "assets/pos-boutique.js": {
-    "v": "507",
-    "sha": "43aff8e7bec6caf4"
+    "v": "509",
+    "sha": "f14a50b96480c824"
   },
   "assets/pos-boutique/avance-restock.js": {
-    "v": "161",
-    "sha": "2ee05aeaa4feaf75"
+    "v": "162",
+    "sha": "fc818584863148d7"
   },
   "assets/pos-boutique/avoir-edit.js": {
     "v": "2",
@@ -2084,8 +2084,8 @@
     "sha": "93437a9d9afb508c"
   },
   "assets/pos-boutique/checkout.js": {
-    "v": "401",
-    "sha": "d857351be40dfe4a"
+    "v": "403",
+    "sha": "890194e5bb445348"
   },
   "assets/pos-boutique/cheque-sheet.js": {
     "v": "2",
@@ -2096,12 +2096,12 @@
     "sha": "65ea3a9a97c3ecce"
   },
   "assets/pos-boutique/drawer.js": {
-    "v": "319",
-    "sha": "5e9c58ee1bc433e9"
+    "v": "320",
+    "sha": "18ebd17cc10ec5bc"
   },
   "assets/pos-boutique/exch-combined.js": {
-    "v": "164",
-    "sha": "9104851167a95c94"
+    "v": "165",
+    "sha": "106508a4d3d91ddd"
   },
   "assets/pos-boutique/exch-cut.js": {
     "v": "7",
@@ -2128,8 +2128,8 @@
     "sha": "9535021451230bf5"
   },
   "assets/pos-boutique/inventory.js": {
-    "v": "402",
-    "sha": "a2623489e053e783"
+    "v": "403",
+    "sha": "7613afcb6bc040bf"
   },
   "assets/pos-boutique/kit-2027.js": {
     "v": "33",
@@ -2200,8 +2200,8 @@
     "sha": "e3d4bb10f5b519f7"
   },
   "assets/pos-boutique/sales.js": {
-    "v": "402",
-    "sha": "f254f55eb5aa308d"
+    "v": "403",
+    "sha": "706c16d6452e5766"
   },
   "assets/pos-boutique/search.js": {
     "v": "29",
@@ -2220,8 +2220,8 @@
     "sha": "c2188a2b942fc4c9"
   },
   "assets/pos-boutique/stock-move.js": {
-    "v": "75",
-    "sha": "2eb28b40365a1d7f"
+    "v": "76",
+    "sha": "2f049663238492d3"
   },
   "assets/pos-boutique/ticket-number.js": {
     "v": "9",
@@ -2252,8 +2252,8 @@
     "sha": "d7b65ff1cede0b9d"
   },
   "assets/pos-boutique/wholesale.js": {
-    "v": "73",
-    "sha": "7afba5b96cb7e452"
+    "v": "74",
+    "sha": "c99dec6b29b67760"
   },
   "assets/pos-boutique/z-split.js": {
     "v": "10",
@@ -2268,8 +2268,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "686",
-    "sha": "12648e6a675daeb2"
+    "v": "688",
+    "sha": "ce0722c6adc54650"
   },
   "assets/pos-epicerie-2027.css": {
     "v": "2",
@@ -2352,16 +2352,16 @@
     "sha": "aa4e48d6cab35419"
   },
   "assets/pos-maison.css": {
-    "v": "343",
+    "v": "344",
     "sha": "395c4e8545c0bf32"
   },
   "assets/pos-maison.js": {
-    "v": "342",
-    "sha": "16cb70c394508639"
+    "v": "344",
+    "sha": "a7f7ee0d1563ebe3"
   },
   "assets/pos-maison/avance-restock.js": {
-    "v": "112",
-    "sha": "394c72b2cff10424"
+    "v": "113",
+    "sha": "690755ae62575793"
   },
   "assets/pos-maison/avoir-sheet.js": {
     "v": "10",
@@ -2376,8 +2376,8 @@
     "sha": "64bf43e6710c5268"
   },
   "assets/pos-maison/checkout.js": {
-    "v": "256",
-    "sha": "3d95399f71654a11"
+    "v": "257",
+    "sha": "69332bccae26bfef"
   },
   "assets/pos-maison/client-fiche.js": {
     "v": "10",
@@ -2400,12 +2400,12 @@
     "sha": "af6c63e77deac006"
   },
   "assets/pos-maison/gift-exchange-entry.js": {
-    "v": "87",
-    "sha": "e987ec6218e32c35"
+    "v": "88",
+    "sha": "37bf986cca15b69c"
   },
   "assets/pos-maison/gift-exchange.js": {
-    "v": "87",
-    "sha": "db13a64a8e731174"
+    "v": "88",
+    "sha": "7373b62f35db5bb3"
   },
   "assets/pos-maison/grid-pager.js": {
     "v": "1",
@@ -2420,8 +2420,8 @@
     "sha": "f824a4017ddc2f23"
   },
   "assets/pos-maison/inventory.js": {
-    "v": "256",
-    "sha": "56ecf512560a0ac8"
+    "v": "257",
+    "sha": "c4941e65cb2da442"
   },
   "assets/pos-maison/kit-2027.js": {
     "v": "20",
@@ -2436,8 +2436,8 @@
     "sha": "9ccf45390deb53bb"
   },
   "assets/pos-maison/sales.js": {
-    "v": "256",
-    "sha": "e5c9b7e10518e5d2"
+    "v": "257",
+    "sha": "206ca926827a14ad"
   },
   "assets/pos-maison/ticket-remise.js": {
     "v": "11",
