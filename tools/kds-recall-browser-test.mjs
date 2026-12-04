@@ -118,12 +118,16 @@ try {
     await page.goto(base + '/kiwi-cuisine.html', { waitUntil: 'load' });
     /* The kitchen screen draws its tickets in the 2027 lanes (<k-lane>, assets/kit/kds-board.js). */
     const card = `k-lane >>> [data-t="${ORDER}"]`;
+    /* Just after a card changes lane, the lane draws it again (busy while the save runs, then settled): a plain
+       page.click resolved the first node and clicked one already gone ("not clickable", 4 déc. 2026). The locator
+       waits for an attached, visible, stable button that is not busy, and retries if it is drawn again. */
+    const tap = (sel) => page.locator(sel + ":not([aria-busy=\"true\"])").setTimeout(5000).click();
     await page.waitForSelector(`#s-new ${card}`, { timeout: 20000 });
     check(true, 'the accepted ticket arrives in « Nouvelles » from the real queue');
 
-    await page.click(`#s-new ${card} [data-w="start"]`);
+    await tap(`#s-new ${card} [data-w="start"]`);
     await page.waitForSelector(`#s-cook ${card}`, { timeout: 5000 });
-    await page.click(`#s-cook ${card} [data-w="ready"]`);
+    await tap(`#s-cook ${card} [data-w="ready"]`);
     await page.waitForSelector(`#s-pass ${card}`, { timeout: 5000 });
     await page.waitForFunction(() => true);
     for (let i = 0; i < 40 && dbRow().status !== 'ready'; i++) await sleep(100);
@@ -131,7 +135,7 @@ try {
     check(await page.$eval(`#s-pass ${card} [data-w="recall"]`, (b) => b.textContent.trim() === 'Rappeler en cuisine'),
       'the pass card offers « Rappeler en cuisine »');
 
-    await page.click(`#s-pass ${card} [data-w="recall"]`);
+    await tap(`#s-pass ${card} [data-w="recall"]`);
     await page.waitForSelector(`#s-cook ${card}`, { timeout: 5000 });
     check(true, 'one tap brings the ticket back to « En préparation »');
     for (let i = 0; i < 40 && dbRow().status !== 'accepted'; i++) await sleep(100);
@@ -151,10 +155,10 @@ try {
        n'y a rien à dire au serveur, il suffit de l'oublier. */
     offline = true;
     const before = posts.length;
-    await page.click(`#s-cook ${card} [data-w="ready"]`);
+    await tap(`#s-cook ${card} [data-w="ready"]`);
     await page.waitForSelector(`#s-pass ${card}`, { timeout: 5000 });
     await sleep(600);
-    await page.click(`#s-pass ${card} [data-w="recall"]`);
+    await tap(`#s-pass ${card} [data-w="recall"]`);
     await page.waitForSelector(`#s-cook ${card}`, { timeout: 5000 });
     const queued = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => /bump/i.test(k)) || '{}') || '{}')));
     check(queued.length === 0, `the unsent « Prête » is dropped from the retry queue (${queued.join(',') || 'empty'})`);
@@ -165,7 +169,7 @@ try {
     check(await page.$(`#s-cook ${card}`) !== null, 'and the card stays in preparation');
 
     /* Le vrai « Prête » ensuite, et la remise. */
-    await page.click(`#s-cook ${card} [data-w="ready"]`);
+    await tap(`#s-cook ${card} [data-w="ready"]`);
     for (let i = 0; i < 40 && dbRow().status !== 'ready'; i++) await sleep(100);
     check(dbRow().status === 'ready', 'the real « Prête » after the recall reaches the database');
     check(errors.length === 0, 'no page error on the kitchen tablet' + (errors.length ? ': ' + errors.join(' | ') : ''));
