@@ -330,7 +330,9 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   kitchen lane taps. Full gate green inside `tools/app-archive.sh` on the exact commit (two browser
   suites flaked in the pool and passed alone). A second try stopped on leftovers of the first one
   (`app/www` and `App/App/public`, both generated and ignored, read by the coverage manifest); they were
-  removed and the third run went through. "Upload succeeded" at 21:51 UTC. Not submitted for review.
+  removed and the third run went through. "Upload succeeded" at 21:51 UTC. Submitted for review on 4 Dec at 23:23 UTC with What's New in
+  French, English and Arabic (iPad till speed, Home store catalogue, translated till messages, kitchen
+  screen fixes), automatic release to all users at once, status Waiting for Review.
 - **Build 68 uploaded, version 1.0.6** (`170a315df`, 1 Dec 2026, main after a phone till
   verification pass: returns to a credit note, exchanges, using a credit note, line and ticket
   discounts, a restaurant refund with « Autre », a dish cancelled after the kitchen, and a sale
