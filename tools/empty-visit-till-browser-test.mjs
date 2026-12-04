@@ -90,4 +90,4 @@ try {
   await browser.close().catch(() => {});
   server.close();
 }
-process.exit(S.failed ? 1 : 0);
+process.exit(await S.finish({ exit: false }));   // S.failed n'existe pas : rouge sortait en 0 (5 déc. 2026)

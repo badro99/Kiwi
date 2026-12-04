@@ -58,9 +58,22 @@ try {
     await page.click(`k-menu-grid >>> [data-item="${dish}"]`);
     const amount = await page.evaluate(() => Math.round(currentTotal() * 100));
     assert.ok(amount > 0);
-    await page.click('#pay-charge-order');
-    await page.waitForSelector('#cash-modal.is-open');
-    await page.click('#cash-confirm');
+    /* Depuis le 2 déc. 2026 la note Design 2027 est toujours là : « Encaisser »
+       vit dans k-bill, l'encaissement dans k-pay (l'ancien #pay-charge-order
+       n'est plus cliquable). */
+    await page.waitForSelector('k-bill >>> #pri[data-w="send"]', { visible: true });
+    await page.click('k-bill >>> #pri[data-w="send"]');   // une table envoie d'abord en cuisine…
+    await page.waitForSelector('k-bill >>> [data-w="pay"]', { visible: true });
+    /* k-bill ignore un toucher moins de 500 ms après « Envoyer » (double toucher,
+       assets/kit/till.js) : on attend comme un doigt. */
+    await new Promise(resolve => setTimeout(resolve, 650));
+    await page.click('k-bill >>> [data-w="pay"]');         // …puis « Encaisser » prend la même place
+    await page.waitForFunction(() => window.KiwiTillFrame && window.KiwiTillFrame.paying());
+    await page.waitForSelector('k-pay >>> [data-method="cash"]', { visible: true });
+    await page.click('k-pay >>> [data-method="cash"]');
+    await page.waitForSelector('k-pay >>> [data-chip]', { visible: true });
+    await page.click('k-pay >>> [data-chip]');
+    await page.click('k-pay >>> [data-w="confirm"]');
     await page.waitForFunction(id => tables[id].status === 'khlass' && !(tableOrders[id] || []).length, {}, paidTable);
     const sale = await page.evaluate(() => ({ method: lastSaleEntry().method, cents: Math.round(lastSaleEntry().amount * 100) }));
     assert.deepEqual(sale, { method: 'cash', cents: amount });
@@ -76,7 +89,17 @@ try {
       openTable('T8');
     });
     t.step('déplacer la table depuis les commandes livrées');
-    await page.click('#rp-transfer-table');
+    /* 2027 : « Déplacer » vit dans le menu « ⋯ » de la note (caisse/till-frame.js). */
+    /* La note se redessine juste après openTable : un toucher pendant le
+       repeint se perd, on retouche « ⋯ » tant que le menu n'est pas ouvert. */
+    const row = 'k-popover k-button[data-row="transfer"]';
+    for (let i = 0; ; i++) {
+      await page.waitForSelector('k-bill >>> [data-w="overflow"]', { visible: true });
+      await page.click('k-bill >>> [data-w="overflow"]');
+      if (await page.waitForSelector(row, { visible: true, timeout: 2000 }).then(() => true, () => false)) break;
+      assert.ok(i < 3, '« ⋯ » de la note ouvre son menu');
+    }
+    await page.click(row);
     await page.waitForSelector('#caisse-transfer-modal.is-open');
     await page.click('[data-ctrf-to="T12"]');
     await page.click('#ctrf-confirm');
@@ -110,3 +133,5 @@ try {
     console.log(`PASS ${locale} : transfert réel, solde conservé, reprise et tentatives répétées`);
   });
 } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
+/* Sans cette ligne, un scénario rouge sortait en 0 : la porte le comptait vert (vu le 5 déc. 2026). */
+process.exit(await S.finish({ exit: false }));

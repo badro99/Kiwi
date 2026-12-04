@@ -46,3 +46,4 @@ try {
     assert.ok(!fs.readFileSync(path.join(root,'assets/caisse-keys.js'),'utf8').includes('—'));
   });
 } finally { await browser.close(); server.close(); }
+process.exit(await S.finish({ exit: false }));   // sans elle, un scénario rouge sortait en 0 (5 déc. 2026)

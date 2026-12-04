@@ -63,6 +63,13 @@ async function till(tr, { kit }) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewport({ width: 1366, height: 1024 });
   await page.setBypassServiceWorker(true);
+  /* Depuis le 2 déc. 2026 le kit se charge toujours (kiwiSkin2027:till ne l'éteint
+     plus) : la caisse classique ne se voit qu'en bloquant /assets/kit/, son
+     repli sans kit (surface-matrix-lib.mjs › kitDown). */
+  if (!kit) {
+    await page.setRequestInterception(true);
+    page.on('request', (r) => (r.url().startsWith(base + '/assets/kit/') ? r.abort() : r.continue()));
+  }
   await page.evaluateOnNewDocument((on) => {
     localStorage.setItem('kiwiSkin2027:till', on ? '1' : '0');
     try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => new Promise(() => {}), configurable: true }); } catch (_) {}
@@ -348,3 +355,4 @@ try {
   server.close();
 }
 console.log(`split-bill-browser-test · ${checks} checks`);
+process.exit(await S.finish({ exit: false }));   // sans elle, un scénario rouge sortait en 0 (5 déc. 2026)
