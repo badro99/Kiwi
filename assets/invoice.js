@@ -807,12 +807,15 @@
     } catch (_) { return {}; }
   }
 
+  /* Rend true quand la copie est gardée sur l'appareil, false sinon (rating 22,
+     invoices#A1 : l'appelant dit alors que la rouvrir demandera le réseau). */
   function setCachedInvoice(saleId, inv) {
     try {
       const cache = getCachedInvoices();
       cache[saleId] = inv;
       localStorage.setItem(cacheKey(), JSON.stringify(cache));
-    } catch (_) {}
+      return true;
+    } catch (_) { return false; }
   }
 
   function requestInvoice(body) {
@@ -842,20 +845,15 @@
     }
 
     // 1. Vérifier si la facture est déjà connue localement
+    /* Une facture numérotée est une copie fidèle de ce qui a été émis (rating 22,
+       invoices#A0) : la réimpression ne la complète plus avec l'adresse ou l'ICE
+       du profil d'aujourd'hui, et ne la réécrit pas. */
     const cached = getCachedInvoices()[saleId];
     if (cached && cached.number) {
-      // Re-hydrate seller info from current store profile
-      const liveSeller = getSellerBusiness();
-      cached.seller = Object.assign({}, liveSeller, cached.seller || {});
-      ['ice', 'fiscal', 'rc', 'patente', 'cnss', 'address', 'city', 'phone', 'email', 'logo', 'legalName'].forEach((k) => {
-        const empty = k === 'ice' ? !validIce(cached.seller.ice) : !cached.seller[k];
-        if (empty && liveSeller[k]) cached.seller[k] = liveSeller[k];
-      });
-      const sellerIce = validIce(cached.seller.ice) || validIce(cached.seller.legal?.ice);
-      cached.missingICE = !sellerIce;
-      setCachedInvoice(saleId, cached);
-      open(cached, mode);
-      return cached;
+      const copy = Object.assign({}, cached, { seller: Object.assign({}, cached.seller || {}) });
+      copy.missingICE = !(validIce(copy.seller.ice) || validIce(copy.seller.legal?.ice));
+      open(copy, mode);
+      return copy;
     }
 
     // Reserve under the last real click (customer confirmation, or the
@@ -917,7 +915,7 @@
       const sellerIce = validIce(finalDoc.seller.ice) || validIce(finalDoc.seller.legal?.ice);
       finalDoc.missingICE = !sellerIce;
 
-      setCachedInvoice(saleId, finalDoc);
+      if (!setCachedInvoice(saleId, finalDoc)) toast(L('notKept', 'Facture émise, mais pas gardée sur cet appareil : la rouvrir demandera le réseau.'), TOAST.warning);
       await open(finalDoc, mode, reserved);
 
       try {

@@ -323,7 +323,7 @@ var SHELL = [
   '/assets/agent-truth.js?v=10',
   '/assets/agent-voice.js?v=22',
   '/assets/agent-doc-followup.js?v=2',
-  '/assets/i18n.js?v=71',
+  '/assets/i18n.js?v=72',
   /* Les milliers en arabe. Dans la coquille avec i18n : hors ligne, un
      commerçant arabophone lirait sinon son objectif du jour à l'envers. */
   '/assets/rtl-numbers.js?v=1',
@@ -471,7 +471,7 @@ var SHELL = [
      et un client qui repart sans reçu ne revient pas le chercher. */
   '/assets/receipt.js?v=56', '/assets/receipt-social.js?v=5', '/assets/close-hours.js?v=3', '/assets/receipt-country.js?v=2', '/assets/receipt-gift.js?v=4',
   '/assets/receipt-ui.js?v=7',
-  '/assets/invoice.js?v=29',
+  '/assets/invoice.js?v=30',
   '/assets/merchant-config.js?v=309', '/assets/kiwi-country.js?v=5',
   '/assets/entitlements.css?v=10',
   '/assets/entitlements-v2.js?v=9',
