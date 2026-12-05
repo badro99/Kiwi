@@ -508,7 +508,7 @@
         const oldestUseful = Date.now() - 12 * 3600 * 1000;
         Object.keys(d.tableClosedAt).forEach(key => {
           const at = Number(d.tableClosedAt[key] || 0);
-          if (at >= oldestUseful && at <= Date.now() + 60000) tableClosedAt[tableKey(key)] = at;
+          if (at >= oldestUseful && at <= Date.now() + (typeof serverClock === 'object' ? Math.max(0, +serverClock.skew || 0) : 0) + 60000) tableClosedAt[tableKey(key)] = at;
         });
       }
       phoneMovedVisits.clear();

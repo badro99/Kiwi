@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+/* Table réglée, nouvelle tournée · in a real Chromium, demo data only.
+ *   node tools/paid-stay-new-round-browser-test.mjs
+ *
+ * Found by the service night (npm run sim:saturday, 5 Dec 2026). With
+ * « Table réglée, clients encore à table » on (God mode › tableStaysPaid,
+ * Browse), guests pay then order another round from the waiter's phone:
+ *
+ *   1. The paid visit's closure, read on the next poll, turned the till's
+ *      « Réglée » table back to « Libre » while every phone still showed it
+ *      « Réglée ».
+ *   2. The waiter's « Nouvelle commande » opens a new visit at once. The till
+ *      ignored any visit on a table it had closed less than 60 s before, so
+ *      the second round stayed off the till: the table read « Libre », 0 MAD,
+ *      while the server held an unpaid order. A cashier who then opened and
+ *      left that « free » table released it, and the release closed the
+ *      waiter's live visit with the round unpaid.
+ *   3. A till whose clock runs ahead of the server compared its own close time
+ *      with the server's open time: every new visit within the skew looked
+ *      older than the close and was pruned (« prune-stale »), unpaid order
+ *      and all.
+ *
+ * Held here, on the demo restaurant till (no /api behind the static server,
+ * nothing reaches a merchant): a paid closure keeps « Réglée » when the
+ * setting is on; a new visit opened after the payment seats the table and
+ * brings its order onto the bill on the first poll, on a till 4 minutes ahead
+ * of the server too; a visit opened before the payment is still pruned; with
+ * the setting off, a paid closure frees the table as before.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { suite } from './browser-trace.mjs';
+import { openServiceFloat } from './surface-matrix-credit-lib.mjs';
+
+const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let puppeteer;
+try { puppeteer = createRequire(path.join(root, 'app/package.json'))('puppeteer-core'); }
+catch { console.log('○ skip: puppeteer-core unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
+const bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
+if (!bin) { console.log('○ skip: Chromium unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
+
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer((req, res) => {
+  const pathname = decodeURIComponent(new URL(req.url, 'http://local').pathname);
+  if (pathname.startsWith('/api/') || pathname === '/kiwi-sw.js') { res.writeHead(404); res.end(); return; }
+  const p = path.resolve(root, '.' + pathname);
+  if (!p.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }
+  fs.readFile(p, (err, data) => {
+    res.writeHead(err ? 404 : 200, { 'Content-Type': mime[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(err ? '' : data);
+  });
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}`;
+const browser = await puppeteer.launch({ executablePath: bin, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
+const S = suite('paid-stay-new-round', { browser });
+const check = (yes, msg, detail) => { assert.ok(yes, msg + (detail ? ' · ' + detail : '')); console.log('  ✓ ' + msg); };
+
+async function open(tr) {
+  const ctx = await browser.createBrowserContext();
+  tr.defer(() => ctx.close());
+  const page = tr.watch(await ctx.newPage());
+  await page.setViewport({ width: 1366, height: 900 });
+  page.on('dialog', (d) => d.dismiss().catch(() => {}));
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e && e.message || e)));
+  tr.step('open the demo restaurant till');
+  // coverage: surface=caisse-entry locale=fr viewport=desktop
+  await page.goto(base + '/kiwi-caisse.html?demo=restaurant&skin=2027', { waitUntil: 'load', timeout: 60000 });
+  await openServiceFloat(page, 300);
+  await page.waitForFunction(() => window.KiwiCaisseKitchen && typeof window.KiwiCaisseKitchen.ingest === 'function'
+    && typeof caisseTableId === 'function' && typeof releasePhoneTable === 'function' && Object.keys(tables).length > 3, { timeout: 20000 });
+  return { page, errors };
+}
+
+/* One night on the till, played inside the page. `skewMs` is how far the till's
+ * clock runs AHEAD of the server's; every poll carries the server's clock
+ * (serverNow), exactly as /api/order/queue answers. */
+const night = (page, { stays, skewMs }) => page.evaluate(({ stays, skewMs }) => {
+  window.KiwiConfig = Object.assign(window.KiwiConfig || {}, { features: Object.assign({}, (window.KiwiConfig || {}).features, { tableStaysPaid: stays }) });
+  const free = Object.keys(tables).filter((id) => !(tableOrders[id] || []).length && !(orders[id] || []).length && tables[id].status === 'khawya');
+  const named = free.map((id) => ({ id, name: [tables[id].num, tables[id].label, id.replace(/^T/i, '')].map(String).find((n) => n && caisseTableId(n) === id) })).filter((t) => t.name);
+  const [a, b] = named;
+  const srv = () => Date.now() - skewMs;
+  const released = [];
+  document.addEventListener('kiwi-table-released', (e) => released.push(e.detail));
+  const item = menuItems.find((m) => m.price > 0 && !m.formula);
+  const order = (t, session, n, at) => ({ id: 'ord-sim-' + n, number: n, mode: 'table', table: t.name, session, status: 'accepted', channel: 'serveur', staff: true,
+    server: '', created_ts: at, updated_ts: at, total: item.price, lines: [{ uid: 'l' + n, id: item.id, name: item.name, qty: 1, unitPrice: item.price, price: item.price }] });
+  const ingest = (delta, all, sessions, closed) => window.KiwiCaisseKitchen.ingest(delta, all, sessions, closed, [], srv());
+  const view = (t) => ({ status: tables[t.id].status, lines: (tableOrders[t.id] || []).length });
+
+  /* Round 1 is seated and on the bill. */
+  const opened1 = srv() - 20 * 60000;
+  const s1 = { id: 'tsx-round-1', mode: 'table', table: a.name, opened_ts: opened1, seen_ts: opened1 };
+  const o1 = order(a, s1.id, 1, opened1 + 60000);
+  ingest([o1], [o1], [s1], []);
+  const seated1 = view(a);
+
+  /* The till takes the payment (markPaid's own two steps). */
+  releasePhoneTable(a.id, 'settle', true);
+  currentOrder().replaceTable(a.id, []); delete orders[a.id];
+  tableSettlement().project(tables[a.id], stays ? { status: 'khlass', paidAt: Date.now() } : { status: 'khlass' });
+  const paidAt = srv();
+
+  /* Next poll: the paid visit is closed on the server. */
+  const o1paid = Object.assign({}, o1, { paid: true, paid_ts: paidAt });
+  ingest([o1paid], [o1paid], [], [{ id: s1.id, mode: 'table', table: a.name, closed_by: 'service-payment', closed_ts: paidAt }]);
+  const afterClose = view(a);
+
+  /* Eight seconds later the waiter sends another round: a new visit. */
+  const opened2 = paidAt + 8000;
+  const s2 = { id: 'tsx-round-2', mode: 'table', table: a.name, opened_ts: opened2, seen_ts: opened2 };
+  const o2 = order(a, s2.id, 2, opened2 + 500);
+  ingest([o2], [o1paid, o2], [s2], []);
+  const round2 = view(a);
+  const pruned = released.filter((r) => r.session === s2.id);
+
+  /* Another table: a visit opened BEFORE its payment is still a zombie. */
+  const s3 = { id: 'tsx-zombie', mode: 'table', table: b.name, opened_ts: srv() - 600000, seen_ts: srv() - 600000 };
+  releasePhoneTable(b.id, 'caisse', true);
+  ingest([], [o1paid, o2], [s2, s3], []);
+  const zombie = { ...view(b), pruned: released.some((r) => r.session === s3.id && r.why === 'prune-stale') };
+  return { seated1, afterClose, round2, pruned, zombie };
+}, { stays, skewMs });
+
+try {
+  await S.run('till · « Réglée » survives the paid closure, a new round lands at once', async (tr) => {
+    const { page, errors } = await open(tr);
+    const r = await night(page, { stays: true, skewMs: 0 });
+    check(r.seated1.status === 'ka-yaklo' && r.seated1.lines === 1, 'round 1 is seated and on the bill', JSON.stringify(r.seated1));
+    check(r.afterClose.status === 'khlass', 'the paid visit closing on the server keeps the table « Réglée »', JSON.stringify(r.afterClose));
+    check(r.round2.status === 'ka-yaklo' && r.round2.lines === 1, 'a round ordered 8 s after the payment is on the till at the next poll', JSON.stringify(r.round2));
+    check(r.pruned.length === 0, 'the new visit is never released by the till', JSON.stringify(r.pruned));
+    check(r.zombie.status === 'khawya' && r.zombie.pruned, 'a visit opened before the payment is still pruned', JSON.stringify(r.zombie));
+    check(errors.length === 0, 'no script error on the till', errors.join(' | '));
+  });
+
+  await S.run('till · a till 4 minutes ahead of the server keeps the new round', async (tr) => {
+    const { page, errors } = await open(tr);
+    const r = await night(page, { stays: true, skewMs: 4 * 60000 });
+    check(r.round2.status === 'ka-yaklo' && r.round2.lines === 1, 'the new round is seated and billed on a skewed till', JSON.stringify(r.round2));
+    check(r.pruned.length === 0, 'the skewed till does not prune the live visit', JSON.stringify(r.pruned));
+    check(r.zombie.status === 'khawya' && r.zombie.pruned, 'a real zombie is still pruned on a skewed till', JSON.stringify(r.zombie));
+    check(errors.length === 0, 'no script error on the till', errors.join(' | '));
+  });
+
+  await S.run('till · setting off: a paid closure frees the table as before', async (tr) => {
+    const { page, errors } = await open(tr);
+    const r = await night(page, { stays: false, skewMs: 0 });
+    check(r.afterClose.status === 'khawya', 'without the setting the paid table is free again', JSON.stringify(r.afterClose));
+    check(r.round2.status === 'ka-yaklo' && r.round2.lines === 1, 'a new party seated right after still reaches the till', JSON.stringify(r.round2));
+    check(errors.length === 0, 'no script error on the till', errors.join(' | '));
+  });
+} finally {
+  await browser.close().catch(() => {});
+  server.close();
+}
+process.exit(await S.finish({ exit: false }));

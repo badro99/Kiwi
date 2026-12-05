@@ -97,3 +97,14 @@
     if (!window.__kiwiPaidStaySweep) {
       window.__kiwiPaidStaySweep = setInterval(() => { try { paidStaySweep(); } catch (_) {} }, 30000);
     }
+
+    /* La visite payée se ferme sur le serveur, et la caisse le lit au sondage
+       suivant (caisse-app.js · closedSessions). Une table « Réglée » le reste :
+       sans ça la caisse la montrait « Libre » quand tous les téléphones la
+       montraient « Réglée » (nuit de service, 5 déc. 2026). Une autre fermeture
+       (annulée, vide, expirée) la libère comme avant. */
+    function paidStayHolds(id, closed) {
+      const t = tables[id];
+      return !!t && t.status === 'khlass' && paidStayOn()
+        && ['settle', 'service-payment', 'service-payment-pending', 'settled-at-till'].includes(String((closed && closed.closed_by) || ''));
+    }

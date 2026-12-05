@@ -214,7 +214,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     const phoneSeats = new Map();     // clé table → { session, since }
     const phoneMovedVisits = new Map(); // session → acknowledged destination and superseded close marker
     const phonePending = new Map();   // clé table → nombre de commandes en attente
-    const tableClosedAt = Object.create(null); // clé table → horodatage de fermeture/annulation locale
+    const tableClosedAt = Object.create(null), serverClock = { skew: 0 }; // clé table → fermeture locale, à l'HEURE DU SERVEUR (horloge de la caisse + skew, mesuré à chaque sondage) : on la compare à opened_ts / created_ts du serveur
     const recoveredPaidVisits = new Set();
     if (!storeIsReal()) initDemoPlanes();
     renderSalle();
@@ -3398,7 +3398,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
          table aurait clignoté six secondes puis se serait tue, avec la commande
          toujours en attente. Les sessions, elles, arrivent en instantané
          complet et se relisent telles quelles. */
-      ingest(delta, all, sessions, closedSessions, expired) {
+      ingest(delta, all, sessions, closedSessions, expired, serverNow) {
         let touched = false;
         /* ── LES MORTS NE PAIENT PLUS ─────────────────────────────────────
          * Le serveur expose ses refus récents (voir `expired` dans queue.js) :
@@ -3435,7 +3435,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
            file. On reconstruit les deux cartes à neuf plutôt que d'y ajouter :
            une table libérée doit s'éteindre, et un « ajout seulement » l'aurait
            laissée allumée pour le reste du service. */
-        const seats = new Map();
+        const seats = new Map(); if (Number(serverNow) > 0) serverClock.skew = Number(serverNow) - Date.now();
         (sessions || []).forEach(s => {
           if (s.mode !== 'table' || !s.table) return;
           const k = tableKey(caisseTableId(s.table) || s.table);
@@ -3456,7 +3456,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           if (move && move.from === k && move.to !== k && Number(s.seen_ts || 0) <= move.revision) return;
           const movedHere = move && move.to === k && move.closedAt === closedAt;
           // Si cette session a été ouverte à ou avant la fermeture/annulation locale de la table :
-          if (!movedHere && closedAt > 0 && ((openTs > 0 && openTs <= closedAt) || (Date.now() - closedAt < 60000))) {
+          if (!movedHere && closedAt > 0 && ((openTs > 0 && openTs <= closedAt) || (!(openTs > 0) && Date.now() + serverClock.skew - closedAt < 60000))) {   // ouverte APRÈS la fermeture = une nouvelle visite (tournée après « Réglée »), assise tout de suite
             if (openTs > 0 && openTs <= closedAt) {
               // The first kitchen relay can populate timerSession before the
               // floor poll supplies a seat. Once this visit is pruned, that
@@ -3496,7 +3496,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           const current = seats.get(tableKey(id));
           if (current && String(current.session) !== String(closed.id)) return;
           if (mode === 'order' && selectedId === id) return;
-          if (billBelongsToOtherVisit(id, closed.id)) return;
+          if (billBelongsToOtherVisit(id, closed.id) || (typeof paidStayHolds === 'function' && paidStayHolds(id, closed))) return;
           /* « empty » : le serveur a clos une visite sans commande. Ce que la
              caisse tient encore sur cette table (saisi, pas envoyé) reste. */
           if (closed.closed_by === 'empty' && ((tableOrders[id] || []).length || (orders[id] || []).length)) return;

@@ -170,6 +170,7 @@
         if (j.ordersAvailable === false) return -1;
         if (merchant() !== m) return -1;   // le commerce a changé pendant la requête
         state.since = j.now || state.since;
+        if (Number(j.serverNow) > 0) state.skew = Number(j.serverNow) - Date.now();   // l'horloge du serveur, pour comparer ses heures aux fermetures locales
         var fresh = 0, freshFloor = 0, freshWaiter = 0, waiterName = '';
         var delta = j.orders || [];
         var cancelled = Array.isArray(j.cancelledTickets) ? j.cancelledTickets : [];
@@ -220,7 +221,7 @@
     try {
       if (!window.KiwiCaisseKitchen) return;
       var all = Object.keys(state.orders).map(function (k) { return state.orders[k]; });
-      window.KiwiCaisseKitchen.ingest(delta, all, state.sessions, state.closedSessions, state.expired);
+      window.KiwiCaisseKitchen.ingest(delta, all, state.sessions, state.closedSessions, state.expired, state.skew == null ? undefined : Date.now() + state.skew);
     } catch (_) {}
   }
 

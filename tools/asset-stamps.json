@@ -240,8 +240,8 @@
     "sha": "004b4a6e19930e6d"
   },
   "assets/caisse-app.js": {
-    "v": "70",
-    "sha": "10cd1b0d5629e300"
+    "v": "71",
+    "sha": "e764310c1145d8f3"
   },
   "assets/caisse-cash-recovery.js": {
     "v": "1",
@@ -264,8 +264,8 @@
     "sha": "20476101ff223f1f"
   },
   "assets/caisse-floor.js": {
-    "v": "35",
-    "sha": "31494e4128178008"
+    "v": "36",
+    "sha": "0cdb5bb0bd20ac65"
   },
   "assets/caisse-hardware.js": {
     "v": "18",
@@ -412,16 +412,16 @@
     "sha": "eade5b78c93b95a9"
   },
   "assets/caisse/offline.js": {
-    "v": "13",
-    "sha": "dd2450903250262b"
+    "v": "14",
+    "sha": "bd07bdbee9bf588d"
   },
   "assets/caisse/orders.js": {
     "v": "2",
     "sha": "fc17e1de643f9b22"
   },
   "assets/caisse/paid-stay.js": {
-    "v": "2",
-    "sha": "8a2aff82f95b504c"
+    "v": "3",
+    "sha": "ce38a5ffbfba2755"
   },
   "assets/caisse/payment.js": {
     "v": "16",
@@ -1732,8 +1732,8 @@
     "sha": "3cd3b01271f8b903"
   },
   "assets/orderpro-inbox.js": {
-    "v": "53",
-    "sha": "e0a937b40c3bb801"
+    "v": "54",
+    "sha": "6e476476ff8a69af"
   },
   "assets/orderpro-menu.js": {
     "v": "11",

@@ -89,7 +89,7 @@
        caissier) et le réseau suit à son rythme, porté par orderpro-inbox.js. */
     function releasePhoneTable(id, why, force, actorProof = '', alreadyClosed = false) {
       const k = tableKey(id);
-      tableClosedAt[k] = Date.now();
+      tableClosedAt[k] = Date.now() + (typeof serverClock === 'object' ? +serverClock.skew || 0 : 0);   // heure du serveur (caisse-app.js · serverClock)
       const seat = phoneSeats.get(k);
       const session = (seat && seat.session) || String(tables[id]?.timerSession || '');
       phoneSeats.delete(k);

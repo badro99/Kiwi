@@ -78,23 +78,27 @@ ok('confirmNewTable clears any lingering discount on table',
   /function confirmNewTable\(\) \{[\s\S]{0,600}tableSettlement\(\)\.project\(t, \{\}, \['discount'\]\);/.test(CAISSE_SRC));
 
 ok('closedSessions purges table discount upon closure',
-  /\(closedSessions \|\| \[\]\)\.forEach\([\s\S]{0,1000}tableSettlement\(\)\.project\(tables\[id\], \{\}, \['discount'\]\);/.test(CAISSE_SRC));
+  /\(closedSessions \|\| \[\]\)\.forEach\([\s\S]{0,1200}tableSettlement\(\)\.project\(tables\[id\], \{\}, \['discount'\]\);/.test(CAISSE_SRC));
 
 ok('serviceFloor purges table discount on terminal state',
   /state\.status === 'khawya' \|\| state\.status === 'khlass'[\s\S]{0,600}tableSettlement\(\)\.project\(tables\[id\], \{\}, \['discount'\]\);/.test(CAISSE_SRC));
 
 // 4. Static Source Guards - Phantom Table Prevention
 ok('tableClosedAt registry tracks local closure timestamps',
-  /const tableClosedAt = Object\.create\(null\);/.test(CAISSE_SRC));
+  /const tableClosedAt = Object\.create\(null\), serverClock = \{ skew: 0 \};/.test(CAISSE_SRC));
 
-ok('releasePhoneTable records closure timestamp in tableClosedAt',
-  /function releasePhoneTable\(id, why, force, actorProof = '', alreadyClosed = false\) \{[\s\S]{0,200}tableClosedAt\[k\] = Date\.now\(\);/.test(CAISSE_SRC));
+ok('releasePhoneTable records closure timestamp in tableClosedAt (server clock)',
+  /function releasePhoneTable\(id, why, force, actorProof = '', alreadyClosed = false\) \{[\s\S]{0,200}tableClosedAt\[k\] = Date\.now\(\) \+ \(typeof serverClock === 'object' \? \+serverClock\.skew \|\| 0 : 0\);/.test(CAISSE_SRC));
 
 ok('KiwiCaisseKitchen.ingest checks tableClosedAt and prunes stale sessions',
-  /closedAt > 0 && \(\(openTs > 0 && openTs <= closedAt\) \|\| \(Date\.now\(\) - closedAt < 60000\)\)[\s\S]{0,750}why: 'prune-stale'/.test(CAISSE_SRC));
+  /closedAt > 0 && \(\(openTs > 0 && openTs <= closedAt\) \|\| \(!\(openTs > 0\) && Date\.now\(\) \+ serverClock\.skew - closedAt < 60000\)\)[\s\S]{0,900}why: 'prune-stale'/.test(CAISSE_SRC));
 
-ok('KiwiCaisseKitchen.ingest prevents re-opening recently closed tables',
-  /Date\.now\(\) - closedAt < 60000/.test(CAISSE_SRC));
+/* Service night, 5 Dec 2026: the blanket 60 s window also hid a NEW visit
+   opened after the close (a second round on a « Réglée » table), so it now
+   only covers a session whose open time is unknown. A visit opened after the
+   close seats at once: tools/paid-stay-new-round-browser-test.mjs. */
+ok('KiwiCaisseKitchen.ingest keeps the 60 s guard for sessions with no open time only',
+  /!\(openTs > 0\) && Date\.now\(\) \+ serverClock\.skew - closedAt < 60000/.test(CAISSE_SRC));
 
 // 5. Functional Behavior Verification
 console.log('■ Functional Logic Verification');
