@@ -61,4 +61,24 @@ const out = [{ id: 'cm1', time: new Date(T('2026-11-20T22:00:00Z')), type: 'out'
   NOW = T('2026-11-21T07:20:00Z');
   ok(build(500, NOW).day === '2026-11-20', 'an idle service closes on the day it opened');
 }
+{
+  // Une caisse en avance de 4 min ouvre son service à 4 h 56 (heure du serveur) : la vente de 4 h 58 est
+  // datée par l'horloge de confiance, l'ouverture l'était par l'horloge de la tablette (5 h 00), et le
+  // « Rapport du jour » partait sur la journée suivante, vide (nuit de service simulée, 5 déc. 2026).
+  const so = fs.readFileSync(path.join(ROOT, 'assets/caisse-accounting/service-open.js'), 'utf8');
+  const line = so.split('\n').find((l) => /^\s*shiftOpenedAt = /.test(l));
+  ok(!!line, 'the clock-in line is found');
+  // La bascule de 5 h telle que la calcule day-report.js (le fuseau de Node peut dater d'avant le 20 sept.).
+  let CUT = T('2026-11-21T02:00:00Z');
+  while (ctx.window.KiwiDayReport.businessDay(CUT) === '2026-11-20') CUT += 60000;
+  const SERVER = CUT - 210000, SKEW = 4 * 60000;
+  class TabletDate extends Date { constructor(...a) { if (a.length) super(...a); else super(SERVER + SKEW); } static now() { return SERVER + SKEW; } }
+  NOW = SERVER;
+  const opened = new Function('Date', 'window', '_realStore', 'let shiftOpenedAt;\n' + line + '\nreturn shiftOpenedAt.getTime();')(TabletDate, ctx.window, true);
+  ok(opened === SERVER, 'the shift opens on the trusted clock, not the tablet clock', new Date(opened).toISOString());
+  const build = till([{ id: 'f', time: new Date(CUT - 120000), amount: 80, method: 'card', label: 'Table 6', ref: 'f', tip: 0 }], [], opened);
+  NOW = CUT - 60000;
+  const z = build(500, NOW);
+  ok(z.day === '2026-11-20' && z.gross === 80, 'a fast till near 05:00 reports the sales of its service', JSON.stringify({ day: z.day, gross: z.gross }));
+}
 console.log(`✓ z-after-cutoff-test : ${checks} contrôles (une caisse fermée après la bascule garde le Z de son service)`);
