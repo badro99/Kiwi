@@ -1409,8 +1409,9 @@
       title.textContent = t('boot_' + kind + '_title');
       body.setAttribute('data-i18n', 'boot_' + kind + '_body');
       body.textContent = t('boot_' + kind + '_body');
-      icon.innerHTML = `<i data-lucide="${(opts && opts.icon) || 'nfc'}"></i>`;
-      if (window.lucide) window.lucide.createIcons();
+      /* Rating 22 (orderpro#A1) : le glyphe Material est dessiné par KiwiIcon, la
+         seule bibliothèque d'icônes de Kiwi, plus par la compatibilité Lucide. */
+      icon.innerHTML = window.KiwiIcon ? window.KiwiIcon.svg((opts && opts.icon) || 'nfc', 40) : '';
     }
 
     async function reloadMenu() {
@@ -1435,7 +1436,7 @@
       if (NET.demo && globalThis.KiwiOrderMenu) await KiwiOrderMenu.need('demo');
 
       const res = await NET.catalog();
-      if (!res) { bootState('offline', { icon: 'wifi-off', retry: true }); return; }
+      if (!res) { bootState('offline', { icon: 'wifi_off', retry: true }); return; }
       // Order Pro is a paid add-on: the server says whether this store has it.
       // Without it, the server refuses every order. A restaurant's menu is
       // still shown to browse: a printed table QR (order-qr.js) opens this
@@ -1444,7 +1445,7 @@
       STORE.type = String(res.type || '').toLowerCase();
       const browseOnly = res.orderpro !== true;
       const hasMenu = !!(res.menu && Array.isArray(res.menu.items) && res.menu.items.length);
-      if (browseOnly && !(OM && STORE.type !== 'boutique' && hasMenu)) { bootState('off', { icon: 'power-off' }); return; }
+      if (browseOnly && !(OM && STORE.type !== 'boutique' && hasMenu)) { bootState('off', { icon: 'power_off' }); return; }
       if (OM) {
         await OM.configure(res);
         OM.picker(currentLang);
@@ -1463,15 +1464,15 @@
 
       if (STORE.type === 'boutique') {
         try { await KiwiOrderMenu.need('boutique'); } catch (_) {}
-        if (typeof bootBoutique !== 'function') { bootState('offline', { icon: 'wifi-off', retry: true }); return; }
-        if (!bootBoutique(res.shop || {})) { bootState('empty', { icon: 'package-open' }); return; }
+        if (typeof bootBoutique !== 'function') { bootState('offline', { icon: 'wifi_off', retry: true }); return; }
+        if (!bootBoutique(res.shop || {})) { bootState('empty', { icon: 'inventory_2' }); return; }
         STORE.ready = true;
         gotoScreen('screen-boutique');
         return;
       }
 
       // Restaurant family (default).
-      if (!bootRestaurant(res.menu || {})) { bootState('empty', { icon: 'utensils-crossed' }); return; }
+      if (!bootRestaurant(res.menu || {})) { bootState('empty', { icon: 'restaurant' }); return; }
       STORE.ready = true;
       refreshHoursGate();
       if (browseOnly) { gotoScreen('screen-menu'); return; }
@@ -1534,7 +1535,7 @@
       // Apply saved language FIRST so the greeting flash measures the right em width
       applyLang(currentLang);
       refreshCartUI();
-      if (window.lucide) window.lucide.createIcons();
+      if (window.KiwiIcon) window.KiwiIcon.render(document);
 
       // Ask the store who it is and what it sells. Nothing renders before this.
       bootFromLink();
@@ -1713,7 +1714,7 @@
 
   }
   }
-  const scripts = ["assets/orderpro/money.js?v=4","assets/orderpro/draft.js?v=5","assets/orderpro/transport.js?v=17","assets/orderpro/session.js?v=5","assets/orderpro/table.js?v=5","assets/orderpro/menu.js?v=8","assets/orderpro/cart.js?v=6","assets/orderpro/payment.js?v=11"];
+  const scripts = ["assets/orderpro/money.js?v=4","assets/orderpro/draft.js?v=5","assets/orderpro/transport.js?v=17","assets/orderpro/session.js?v=5","assets/orderpro/table.js?v=6","assets/orderpro/menu.js?v=9","assets/orderpro/cart.js?v=6","assets/orderpro/payment.js?v=11"];
   for (const src of scripts) {
     const script = document.createElement('script');
     script.async = false;

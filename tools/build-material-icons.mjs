@@ -46,7 +46,9 @@ export const SUBSETS = {
     from: ['OrderPro.html', 'assets/orderpro-page.js', 'assets/orderpro/session.js', 'assets/orderpro/table.js', 'assets/orderpro/menu.js', 'assets/orderpro/cart.js', 'assets/orderpro/payment.js', 'assets/orderpro-guest.js', 'assets/orderpro-menu.js', 'assets/orderpro-demo.js', 'assets/orderpro-boutique.js'],
     /* A dish's icon comes from the merchant's menu: the ones the page gives a
        tile colour (ICON_CLASS), and the fallback glyph. */
-    also: ['coffee', 'croissant', 'cookie', 'sandwich', 'glass-water', 'utensils', 'help', 'moon'],
+    also: ['coffee', 'croissant', 'cookie', 'sandwich', 'glass-water', 'utensils', 'help', 'moon',
+      /* The boot screen's glyphs, named through bootState(kind, { icon }). */
+      'nfc', 'wifi_off', 'power_off', 'inventory_2', 'restaurant'],
   },
 };
 const GENERATED = (rel) => rel === RUNTIME || Object.values(SUBSETS).some((x) => x.out === rel);

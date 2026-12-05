@@ -104,7 +104,7 @@ function renderBoutique() {
       <span class="bq-price">${escapeHtml(money(p.price))}</span>
     </button>`;
   }).join('');
-  if (window.lucide) window.lucide.createIcons();
+  if (window.KiwiIcon) window.KiwiIcon.render();
 }
 
 function openBoutiqueItem(id) {

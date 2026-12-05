@@ -177,7 +177,7 @@ KiwiOrderMenu.orderProParts.run('guest', function (scope) {
     get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (_) { if (!storageWarned) { storageWarned = true; showToast(t('gx_storage_unsaved')); } } },
   };
-  const icons = () => { try { if (window.lucide) window.lucide.createIcons(); } catch (_) {} };
+  const icons = () => { try { if (window.KiwiIcon) window.KiwiIcon.render(document); } catch (_) {} };
 
   const G = {
     data: null,            // la réponse de /api/order/guest

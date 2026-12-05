@@ -52,7 +52,7 @@
     ],
     "globals": [
       "globalThis.KiwiGuest",
-      "window.lucide"
+      "window.KiwiIcon"
     ]
   },
   "assets/orderpro/menu.js": {
@@ -103,7 +103,7 @@
     "globals": [
       "globalThis.KiwiGuest",
       "globalThis.KiwiOrderMenu",
-      "window.lucide",
+      "window.KiwiIcon",
       "window.matchMedia",
       "window.setTimeout"
     ]
@@ -261,7 +261,7 @@
     "globals": [
       "globalThis.KiwiZoneLaw",
       "window.KiwiGuest",
-      "window.lucide"
+      "window.KiwiIcon"
     ]
   },
   "assets/orderpro-boutique.js": {
@@ -285,7 +285,7 @@
     ],
     "globals": [
       "window.BarcodeDetector",
-      "window.lucide"
+      "window.KiwiIcon"
     ]
   }
 }

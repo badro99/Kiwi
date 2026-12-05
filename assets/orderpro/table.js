@@ -66,21 +66,20 @@ KiwiOrderMenu.orderProParts.define('table', ["$","SESSION","gotoScreen","guestRe
       const sendLabel = $('#send-label');
       const serviceBar = $('#service-bar');
       if (orderMode === 'takeout') {
-        badge.innerHTML = `<i data-lucide="shopping-bag"></i><span id="menu-badge-text">${t('badge_takeout')}</span>`;
+        badge.innerHTML = `${window.KiwiIcon ? window.KiwiIcon.svg('shopping_bag') : ''}<span id="menu-badge-text">${t('badge_takeout')}</span>`;
         subtitle.textContent = t('cart_subtitle_takeout');
         note.innerHTML = t('cart_note_takeout_html');
         sendLabel.textContent = t('send_takeout');
         serviceBar.classList.add('is-takeout');
         serviceBar.hidden = false;
       } else {
-        badge.innerHTML = `<i data-lucide="utensils"></i><span id="menu-badge-text">${t('badge_table')} ${tableNumber}</span>`;
+        badge.innerHTML = `${window.KiwiIcon ? window.KiwiIcon.svg('restaurant') : ''}<span id="menu-badge-text">${t('badge_table')} ${tableNumber}</span>`;
         subtitle.textContent = t('cart_subtitle_table').replace('{n}', tableNumber || '·');
         note.textContent = t('cart_note_table');
         sendLabel.textContent = t('send_table');
         serviceBar.classList.remove('is-takeout');
         serviceBar.hidden = false;
       }
-      if (window.lucide) window.lucide.createIcons();
     }
 
     async function guestLand(pending) {

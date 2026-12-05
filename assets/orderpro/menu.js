@@ -85,7 +85,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
           `<img src="${escapeHtml(m.photo)}" alt="" loading="lazy" decoding="async" /></div>`;
       }
       return `<div class="dish-media is-plain ${ICON_CLASS[m.icon] || 'coffee'}">${dishTag(m)}` +
-        `<i data-lucide="${escapeHtml(m.icon || 'utensils')}"></i></div>`;
+        (window.KiwiIcon ? window.KiwiIcon.svg(m.icon || 'utensils') : '') + '</div>';
     }
 
     function dishTag(m) {
@@ -115,7 +115,6 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
           </div>
         </article>
       `;}).join('');
-      if (window.lucide) window.lucide.createIcons();
       feedMedia.bind();
       if (globalThis.KiwiGuest) globalThis.KiwiGuest.afterMenu();
     }
@@ -314,7 +313,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
       nutritionEl.hidden = !nutritionHtml;
       const imgEl = $('#custom-img');
       imgEl.className = 'custom-img ' + (ICON_CLASS[item.icon] || 'coffee');
-      imgEl.innerHTML = `<i data-lucide="${escapeHtml(item.icon)}"></i>`;
+      imgEl.innerHTML = window.KiwiIcon ? window.KiwiIcon.svg(item.icon || 'utensils') : '';
 
       // Render option groups
       const opts = $('#custom-options');
@@ -337,7 +336,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
                   : `<span class="option-choice-fallback" aria-hidden="true">${escapeHtml(choiceLabel(opt.key, c.id, c, opt).slice(0, 1).toUpperCase())}</span>`}</span>` : ''}
                 <span class="${showChoiceImages ? 'option-choice-copy' : ''}"><span class="${showChoiceImages ? 'option-choice-name' : ''}">${c.emoji ? `${escapeHtml(c.emoji)} ` : ''}${escapeHtml(choiceLabel(opt.key, c.id, c, opt))}</span>
                 ${c.delta ? `<span class="delta">+${money(c.delta)}</span>` : ''}</span>
-                ${showChoiceImages ? '<span class="option-choice-check" aria-hidden="true"><i data-lucide="check"></i></span>' : ''}
+                ${showChoiceImages ? '<span class="option-choice-check" aria-hidden="true">' + (window.KiwiIcon ? window.KiwiIcon.svg('check') : '') + '</span>' : ''}
               </button>
             `).join('')}
           </div>
@@ -359,7 +358,6 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
       if (customScroll) customScroll.scrollTop = 0;
       $('#custom-sheet').classList.add('is-open');
       $('#custom-sheet').setAttribute('aria-hidden', 'false');
-      if (window.lucide) window.lucide.createIcons();
     }
 
     function closeCustomizer() {
