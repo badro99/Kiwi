@@ -297,11 +297,12 @@ process.exitCode = failed ? 1 : 0;
   let slug = 'fixture-a', reply, calls = 0, timer, renders = 0;
   const context = { window: { KiwiEnv: { isReal: () => true }, KiwiCloudDoc: { currentSlug: () => slug } },
     toast() {}, _rL: (fr, en) => en, document: { querySelector: () => true }, handlers: { 'nav-returns': () => { renders++; } },
-    fetch: async () => { calls++; return reply; }, setTimeout: fn => { timer = fn; return 1; }, clearTimeout() {}, console };
+    fetch: async () => { calls++; return reply; }, setTimeout: (fn, ms) => { if (ms !== 12000) timer = fn; return 1; }, clearTimeout() {}, console, AbortController };
+  /* Ici import() échoue toujours (vm sans chargeur de modules) : c'est le repli borné du fichier qui porte la requête. */
   vm.createContext(context);
   /* La relecture des 30 s relit aussi le registre des retours, déclaré juste au-dessus du bloc copié. */
   vm.runInContext("let liveReturnsSlug = '', returnsState = '';\n" + block + '\nthis.load = loadLiveCredits; this.rows = () => liveCredits; this.invalidate = () => { liveCreditsLoadedSlug = ""; };', context);
-  const flush = async () => { for (let i=0;i<12;i++) await Promise.resolve(); };
+  const flush = async () => { for (let i=0;i<4;i++) await new Promise((r) => setImmediate(r)); };
   reply = { ok: true, json: async () => ({ credits: [{ code: 'fixture', balance: 12.25 }] }) };
   context.load(); await flush();
   assert.equal(context.rows()[0].balance, 12.25);

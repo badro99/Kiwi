@@ -1820,12 +1820,12 @@
     "sha": "2c948af45c52f085"
   },
   "assets/pages-pro.js": {
-    "v": "2279",
-    "sha": "0655139273dc7b88"
+    "v": "2280",
+    "sha": "bb7daeb904e1fcc5"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
-    "v": "28",
-    "sha": "9b9e2a448cf60bb1"
+    "v": "29",
+    "sha": "00a0b5cf8c451e57"
   },
   "assets/pages-pro/boutique-web-link.js": {
     "v": "5",
@@ -1924,8 +1924,8 @@
     "sha": "b63bab34fe131b6e"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "524",
-    "sha": "f867546e6bf81771"
+    "v": "525",
+    "sha": "961e935c20cb9799"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

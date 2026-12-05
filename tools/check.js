@@ -2435,7 +2435,7 @@ section('Whole-project regressions');
     'sale-invoice-cache-key-test.mjs',
     /* Facturation v2 : le serveur (numéros, totaux, verrou, avoirs, accès). */
     'invoices-v2-test.mjs', 'invoice-idempotency-test.mjs', 'invoice-ubl-test.mjs',
-    'net-wave-p-test.mjs',
+    'net-wave-p-test.mjs', 'returns-deadline-fallback-test.mjs',
     'fetch-deadline-test.mjs',
     'invoices-split-test.mjs',
     'invoicing-split-test.mjs', 'invoicing-timeout-test.mjs',

@@ -223,7 +223,7 @@
     if (liveCreditsLoading) return;
     if (!slug || liveCreditsLoadedSlug === slug) return;
     liveCreditsLoading = true;
-    import('../request-deadline.mjs').catch(() => ({ deadlineFetch: (u, o) => fetch(u, o) })).then(m => m.deadlineFetch('/api/store-credits?merchant=' + encodeURIComponent(slug), { headers: { Accept: 'application/json' } }))
+    import('../request-deadline.mjs').catch(() => _rBoundedFallback()).then(m => m.deadlineFetch('/api/store-credits?merchant=' + encodeURIComponent(slug), { headers: { Accept: 'application/json' } }))
       .then((response) => { if (!response?.ok) throw new Error('credits-http'); return response.json(); })
       .then((data) => {
         if (currentSlug() !== slug) return;
@@ -249,9 +249,20 @@
         liveCreditsChanged = false;
       });
   }
+  /* r22 · returns#A0/B0 · le module de délai qui ne se charge pas ne rend plus
+     un fetch nu (qui pouvait attendre toujours) : le repli garde la même
+     échéance de 12 s, lecture du corps comprise. */
+  const _rBoundedFallback = () => ({ deadlineFetch: (u, o) => {
+    const c = new AbortController(), tm = setTimeout(() => c.abort(), 12000);
+    return fetch(u, { ...(o || {}), signal: c.signal }).then((r) => {
+      const read = r.json.bind(r);
+      r.json = () => Promise.race([read(), new Promise((_, no) => c.signal.addEventListener('abort', () => no(new Error('request-timeout'))))]).finally(() => clearTimeout(tm));
+      return r;
+    }, (e) => { clearTimeout(tm); throw e; });
+  } });
   async function mutateLiveCredit(payload) {
     const slug = window.KiwiCloudDoc?.currentSlug?.() || window.KiwiVenue?.getCurrentVenueData?.()?.slug || '';
-    const response = await (await import('../request-deadline.mjs').catch(() => ({ deadlineFetch: (u, o) => fetch(u, o) }))).deadlineFetch('/api/store-credits', {
+    const response = await (await import('../request-deadline.mjs').catch(() => _rBoundedFallback())).deadlineFetch('/api/store-credits', {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ ...payload, merchant: slug }),
     });
