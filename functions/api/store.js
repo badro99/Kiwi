@@ -98,7 +98,7 @@ const PRINT_HUB_FEATURE = 'printhub';
  * rigueur : un résultat sans `meta.changes` y vaut conflit. Pour eux, « deux
  * appareils à la fois » n'est pas une gêne d'affichage mais une faute : une
  * chambre vendue deux fois, deux comptoirs qui impriment le même bon. */
-const CAS_FEATURES = new Set(['reservations', PRINT_HUB_FEATURE, 'monthreport']);
+const CAS_FEATURES = new Set(['reservations', PRINT_HUB_FEATURE, 'monthreport']); /* booking#A0 (r22) : au-delà de ces plafonds une réservation en ligne coupait en silence des services ou des ressources ; le push du propriétaire est refusé par son nom, sauf un document déjà au-delà qui ne grandit pas. */ const BOOKING_MAX = { services: 120, resources: 120, resourceIds: 60 }; const bookingCounts = (d) => ({ services: Array.isArray(d && d.services) ? d.services.length : 0, resources: Array.isArray(d && d.resources) ? d.resources.length : 0, resourceIds: Math.max(0, ...(Array.isArray(d && d.services) ? d.services : []).map((x) => (Array.isArray(x && x.resourceIds) ? x.resourceIds.length : 0))) }); const bookingOver = (next, prev) => { const a = bookingCounts(next), b = bookingCounts(prev); return Object.keys(BOOKING_MAX).find((k) => a[k] > BOOKING_MAX[k] && a[k] > b[k]) || ''; };
 
 const FEATURES = {
   [HOTEL_UNITS_FEATURE]: { keys: ['units'],                       max: 80000 },
@@ -1040,7 +1040,7 @@ export async function onRequestPost(context) {
     }
   }
 
-  if (feature === 'reservations') {
+  if (feature === 'reservations') { const over = bookingOver(clean.value, mine); if (over) return json({ error: 'booking-limit', field: over, max: BOOKING_MAX[over] }, 400);
     try { clean.value = (await restoreProtectedStays(env, merchant, mine, clean.value)).value; await validateCommercialSync(env, merchant, mine, clean.value); }
     catch (e) { return json({ error: e?.code || 'commercial-unavailable', feature, ...(e?.code === 'commercial-stays-use-api' ? { rev: serverRev, data: view(mine) } : {}) }, e?.code === 'commercial-stays-use-api' ? 409 : 503); }
     /* /api/booking et /api/hotel/stays refusent tous deux d'attribuer une
