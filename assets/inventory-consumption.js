@@ -865,5 +865,11 @@
     return count;
   }
 
+  /* Un plat annulé en cuisine (assets/kitchen-relay.js) rend son stock. */
+  try {
+    window.addEventListener('kiwi:kitchen-void-reverse', function (e) {
+      try { Promise.resolve(reverseVoid(e && e.detail)).catch(function () {}); } catch (_) {}
+    });
+  } catch (_) {}
   window.KiwiInventoryConsumption = { record: record, recordFeed: recordFeed, reverse: reverse, reverseVoid: reverseVoid, recipeLines: recipeLines, deriveLots: deriveLots, allocateCost: allocateCost, expiring: expiring };
 })();

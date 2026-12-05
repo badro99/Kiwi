@@ -479,9 +479,11 @@ function makeIsolatedEnv(fetchStub) {
     setItem: (k, v) => store.set(k, String(v)),
     removeItem: (k) => store.delete(k),
   };
+  const listeners = {};
   const mockWin = {
     localStorage: mockLs,
-    addEventListener: () => {},
+    _listeners: listeners,
+    addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); },
     fetch: fetchStub || (() => Promise.reject(new Error('offline'))),
     KiwiEnv: { isReal: () => true },
     KiwiPlatform: { isPaired: () => true, pairedMerchant: () => MERCHANT },
@@ -538,6 +540,21 @@ const remoteVoidIds = envRemote.I.history().filter(r => r.refType === 'kitchen-v
 
 check('Control A: the device that recorded the sale reverses both parts; an empty ledger invents nothing',
   localVoidIds.length === 2 && remoteVoidIds.length === 0);
+
+// 7a'. Rating 22: the relay no longer calls the consumption module, it
+// announces the void (kiwi:kitchen-void-reverse) and this listener reverses it.
+{
+  const envEvt = makeIsolatedEnv();
+  envEvt.I.ensureOpening('patty-beef', 10, { unitCost: 92, occurredTs: t0 });
+  envEvt.I.ensureOpening('cheese-cheddar', 10, { unitCost: 12, occurredTs: t0 });
+  envEvt.C.record({ id: 'ord-evt-1', ref: 'ord-evt-1', time: t0 + 1000, lines: [{ itemId: 'item-deluxe-burger', name: 'Burger Deluxe', qty: 1 }] });
+  const fns = envEvt.win._listeners['kiwi:kitchen-void-reverse'] || [];
+  fns.forEach((fn) => fn({ detail: { voidId: 'voi-evt-1', orderId: 'ord-evt-1', itemId: 'item-deluxe-burger', qty: 1, isWaste: 0 } }));
+  await new Promise((r) => setTimeout(r, 30));
+  check('the void event reverses the stock exactly once, through the consumption module',
+    fns.length === 1 && envEvt.I.history().filter(r => r.refType === 'kitchen-void').length === 2 && envEvt.I.balance('patty-beef') === 10,
+    JSON.stringify({ listeners: fns.length, balance: envEvt.I.balance('patty-beef') }));
+}
 
 // 7b. Control B: Remote path fetches frozen cost from D1 before estimating
 const d1StubFetch = async (url) => {

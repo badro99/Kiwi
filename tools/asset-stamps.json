@@ -1116,8 +1116,8 @@
     "sha": "9871e0e97e973e13"
   },
   "assets/inventory-consumption.js": {
-    "v": "25",
-    "sha": "58eb5a25b5c76ef7"
+    "v": "26",
+    "sha": "0863e9ddc60fb088"
   },
   "assets/inventory-ledger.js": {
     "v": "22",
@@ -1404,8 +1404,8 @@
     "sha": "8422c369a5e65fe9"
   },
   "assets/kitchen-relay.js": {
-    "v": "25",
-    "sha": "4d7d56ff3e477498"
+    "v": "26",
+    "sha": "6bccb1dc2980a212"
   },
   "assets/kitchen-table-void.js": {
     "v": "1",

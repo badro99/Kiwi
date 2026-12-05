@@ -46,7 +46,30 @@
   var backendAbsent = false;
 
   function ls(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
-  function put(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+  function put(k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } }
+  /* r22 · kitchen#B0/B1 · LE SECOND REFUGE. Quand la tablette refuse
+   * localStorage, la file et les copies de preuve ne vivaient qu'en mémoire :
+   * fermer la page les perdait. Elles vont maintenant aussi dans la base
+   * IndexedDB partagée (assets/offline-db.js, table meta), et y sont relues au
+   * démarrage. Une copie de preuve a son verdict (local, idb, en cours,
+   * mémoire) et l'original n'est pas modifié tant qu'elle n'est pas durable. */
+  var IDB_Q = 'kitchenRelay:queue', IDB_EV = 'kitchenRelay:evidence:', IDB_IDX = 'kitchenRelay:evidenceIndex';
+  function offline() {
+    var o = window.KiwiOffline;
+    return o && typeof o.putMeta === 'function' && typeof o.getMeta === 'function' ? o : null;
+  }
+  var idbQ = false;
+  function mirrorQ(rows) {
+    var o = offline(); if (!o) return;
+    o.putMeta(IDB_Q, { rows: rows, at: Date.now() }).then(function (ok) {
+      idbQ = !!ok;
+      try { window.dispatchEvent(new CustomEvent('kiwi:kitchen-relay-queue', { detail: { durable: ok ? 'idb' : 'memory', count: rows.length } })); } catch (_) {}
+    }, function () { idbQ = false; });
+  }
+  function clearMirrorQ() {
+    var o = offline(); if (!o || !idbQ) return;
+    idbQ = false; o.putMeta(IDB_Q, { rows: [], at: Date.now() }).catch(function () {});
+  }
 
   function paired() {
     try { return !!(window.KiwiCaissePairing && KiwiCaissePairing.isPaired && KiwiCaissePairing.isPaired()); }
@@ -116,20 +139,47 @@
    * le même chemin (kiwi:kitchen-relay-expired:…) : ils ne disparaissent plus, la caisse les
    * montre et attend un accusé. */
   var CORRUPT_PREFIX = 'kiwi:kitchen-relay-corrupt:', EXPIRED_PREFIX = 'kiwi:kitchen-relay-expired:';
-  var keptCopies = {};
+  var keptCopies = {}, copyState = {}, heldCorrupt = null;
+  function durable(id) { return copyState[id] === 'local' || copyState[id] === 'idb'; }
+  function announce(id) {
+    try { window.dispatchEvent(new CustomEvent('kiwi:kitchen-relay-evidence', { detail: { key: id, durable: durable(id), where: copyState[id] } })); } catch (_) {}
+  }
+  function indexEvidence(o, id, add) {
+    return o.getMeta(IDB_IDX).then(function (idx) {
+      idx = Array.isArray(idx) ? idx.filter(function (k) { return k !== id; }) : [];
+      if (add) idx.push(id);
+      return o.putMeta(IDB_IDX, idx);
+    });
+  }
+  /* Une copie devenue durable libère ce qu'elle retenait : la file en mémoire
+   * peut de nouveau aller sur le disque. */
+  function release() {
+    if (heldCorrupt && durable(heldCorrupt)) heldCorrupt = null;
+    if (memQ && !heldCorrupt) writeQ(memQ);
+  }
   function keepCopy(prefix, tag, raw) {
-    if (!raw) return;
+    if (!raw) return null;
     var sum = 0; for (var i = 0; i < raw.length; i++) sum = (sum * 31 + raw.charCodeAt(i)) | 0;
     var id = prefix + (sum >>> 0) + ':' + tag;
-    if (keptCopies[id] !== undefined) return;
-    keptCopies[id] = raw; put(id, raw);
-    try { window.dispatchEvent(new CustomEvent('kiwi:kitchen-relay-evidence', { detail: { key: id } })); } catch (_) {}
+    if (keptCopies[id] !== undefined) return id;
+    keptCopies[id] = raw;
+    if (put(id, raw)) copyState[id] = 'local';
+    else {
+      var o = offline();
+      copyState[id] = o ? 'pending' : 'memory';
+      if (o) o.putMeta(IDB_EV + id, raw).then(function (ok) {
+        return ok ? indexEvidence(o, id, true) : false;
+      }).then(function (ok) { copyState[id] = ok ? 'idb' : 'memory'; }, function () { copyState[id] = 'memory'; })
+        .then(function () { announce(id); release(); });
+    }
+    announce(id);
+    return id;
   }
   function readQ() {
     if (memQ) return memQ.slice();
     var raw = ls(QKEY) || '';
-    try { var q = JSON.parse(raw || '[]'); if (Array.isArray(q)) return q; keepCopy(CORRUPT_PREFIX, QKEY, raw); return []; }
-    catch (_) { keepCopy(CORRUPT_PREFIX, QKEY, raw); return []; }
+    try { var q = JSON.parse(raw || '[]'); if (Array.isArray(q)) return q; heldCorrupt = keepCopy(CORRUPT_PREFIX, QKEY, raw); release(); return []; }
+    catch (_) { heldCorrupt = keepCopy(CORRUPT_PREFIX, QKEY, raw); release(); return []; }
   }
   /* recoveryCopies() liste, recoveryCopies(key) lit, recoveryCopies(key, true) accuse réception et supprime. */
   function recoveryCopies(key, acknowledge) {
@@ -140,16 +190,24 @@
         if ((k.indexOf(CORRUPT_PREFIX) === 0 || k.indexOf(EXPIRED_PREFIX) === 0) && keys.indexOf(k) < 0) keys.push(k);
       }
     } catch (_) {}
-    if (key === undefined) return keys.map(function (k) { var r = keptCopies[k] !== undefined ? keptCopies[k] : (ls(k) || ''); return { key: k, bytes: 2 * (k.length + r.length) }; });
+    if (key === undefined) return keys.map(function (k) { var r = keptCopies[k] !== undefined ? keptCopies[k] : (ls(k) || ''); return { key: k, bytes: 2 * (k.length + r.length), durable: copyState[k] === undefined ? true : durable(k), where: copyState[k] || 'local' }; });
     if (keys.indexOf(key) < 0) return null;
     var raw2 = keptCopies[key] !== undefined ? keptCopies[key] : ls(key);
-    if (acknowledge) { delete keptCopies[key]; try { localStorage.removeItem(key); } catch (_) {} }
+    if (acknowledge) {
+      var o = copyState[key] === 'idb' || copyState[key] === 'pending' ? offline() : null;
+      delete keptCopies[key]; delete copyState[key]; try { localStorage.removeItem(key); } catch (_) {}
+      if (o) o.putMeta(IDB_EV + key, null).then(function () { return indexEvidence(o, key, false); }).catch(function () {});
+    }
     return raw2;
   }
   function writeQ(q) {
     var rows = q.slice(-MAX_QUEUED);
-    try { localStorage.setItem(QKEY, JSON.stringify(rows)); memQ = null; return true; }
-    catch (_) { memQ = rows; return false; }
+    /* L'original illisible reste en place tant que sa copie n'est pas durable. */
+    if (!heldCorrupt) {
+      try { localStorage.setItem(QKEY, JSON.stringify(rows)); memQ = null; clearMirrorQ(); return true; }
+      catch (_) {}
+    }
+    memQ = rows; mirrorQ(rows); return false;
   }
   function enqueue(body) {
     var q = readQ().filter(function (x) { return x && x.create && x.create.id !== body.create.id; });
@@ -180,8 +238,10 @@
       var fresh = q.filter(function (x) { return x && (now - (x.at || 0)) < STALE_MS; });
       if (fresh.length !== q.length) {
         var gone = q.filter(function (x) { return !(x && (now - (x.at || 0)) < STALE_MS); });
-        keepCopy(EXPIRED_PREFIX, String(now), JSON.stringify(gone));
-        writeQ(fresh);
+        /* La file ne change que si la copie des bons expirés est durable ;
+           sinon ils restent dans la file (sans repartir) jusqu'à ce qu'elle le soit. */
+        var cid = keepCopy(EXPIRED_PREFIX, String((gone[0] && gone[0].at) || now), JSON.stringify(gone));
+        if (durable(cid)) writeQ(fresh);
       }
       if (!fresh.length) return;
       post(fresh[0], true);
@@ -414,6 +474,12 @@
     return page(null, 0);
   }
 
+  /* Le stock d'un plat annulé revient par un événement que le registre de
+   * consommation écoute (assets/inventory-consumption.js) : le relais n'appelle
+   * plus ce module directement. Même instant, même idempotence par id. */
+  function reverseStock(entry) {
+    try { window.dispatchEvent(new CustomEvent('kiwi:kitchen-void-reverse', { detail: entry })); } catch (_) {}
+  }
   /* Annuler une ligne en cuisine (pré-cuisson immédiat ou alerte cuisson) */
   function voidLine(payload) {
     var m = merchant();
@@ -426,9 +492,7 @@
     }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (res) {
         if (res && res.directVoid && !payload.isWaste && !res.isWaste) {
-          try {
-            window.KiwiInventoryConsumption?.reverseVoid?.(res);
-          } catch (_) {}
+          reverseStock(res);
         }
         return res;
       })
@@ -453,7 +517,7 @@
           var entries = Array.isArray(res.voids) ? res.voids : [res];
           entries.forEach(function (entry) {
             if (entry.isWaste || isWaste) return;
-            try { window.KiwiInventoryConsumption?.reverseVoid?.(entry); } catch (_) {}
+            reverseStock(entry);
           });
         }
         return res;
@@ -469,8 +533,34 @@
     if (q.length) post(q[0], true);
   });
   if (readQ().length) schedule();
+  /* Au démarrage : ce que la page précédente n'a pu garder qu'en IndexedDB. */
+  function restoreFromOffline() {
+    var o = offline(); if (!o) return Promise.resolve(false);
+    return Promise.resolve(o.ready ? o.ready() : true).then(function () { return o.getMeta(IDB_Q); }).then(function (m) {
+      var rows = m && Array.isArray(m.rows) ? m.rows : [];
+      if (rows.length) {
+        idbQ = true;
+        var have = readQ(), ids = {};
+        have.forEach(function (x) { if (x && x.create) ids[x.create.id] = 1; });
+        var merged = have.concat(rows.filter(function (x) { return x && x.create && !ids[x.create.id]; }));
+        writeQ(merged);
+        if (merged.length) schedule();
+      }
+      return o.getMeta(IDB_IDX);
+    }).then(function (idx) {
+      return Promise.all((Array.isArray(idx) ? idx : []).map(function (id) {
+        if (keptCopies[id] !== undefined) return null;
+        return o.getMeta(IDB_EV + id).then(function (raw) {
+          if (raw && keptCopies[id] === undefined) { keptCopies[id] = raw; copyState[id] = 'idb'; announce(id); }
+        });
+      }));
+    }).then(function () { return true; }, function () { return false; });
+  }
+  var restored = restoreFromOffline();
 
   window.KiwiKitchenRelay = {
+    restored: function () { return restored; },
+    queueDurability: function () { return memQ ? (idbQ ? 'idb' : 'memory') : 'local'; },
     merchant: merchant,
     newId: newId,
     send: send,

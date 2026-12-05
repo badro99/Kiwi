@@ -1659,7 +1659,7 @@ section('Whole-project regressions');
     'floorplan-sync-test.js',
     'kitchen-relay-test.js',
     'kitchen-relay-retry-test.mjs',
-    'kitchen-relay-evidence-test.mjs',
+    'kitchen-relay-evidence-test.mjs', 'kitchen-relay-durable-test.mjs',
     'printer-transport-deadline-test.mjs',
     'bridge-process-fault-test.mjs',
     'takeout-kds-ready-test.mjs',
