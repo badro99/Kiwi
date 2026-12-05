@@ -692,7 +692,7 @@ for (const test of [
   /* « Vérifier la caisse » : connexion, appairage, ventes à envoyer,
      imprimante (sondée, jamais imprimée), horloge, version, stockage, carte. */
   'caisse-doctor-test.mjs',
-  'service-settlement-test.mjs', 'paid-stay-test.mjs',
+  'service-settlement-test.mjs', 'paid-stay-test.mjs', 'service-night-invariants-test.mjs', // + le juge de npm run sim:saturday
   'restaurant-payment-identity-test.mjs',
   'table-settlement-browser-test.mjs',
   'table-settlement-source-test.mjs',
