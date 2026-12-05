@@ -1396,8 +1396,8 @@
     "sha": "c9aa7ba3d485d350"
   },
   "assets/kitchen-live.js": {
-    "v": "3",
-    "sha": "788f603cce9df82b"
+    "v": "4",
+    "sha": "c7b39a2ab9df9e55"
   },
   "assets/kitchen-print-queue.js": {
     "v": "46",
@@ -1920,8 +1920,8 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "193",
-    "sha": "a7e2cfb07fc27787"
+    "v": "194",
+    "sha": "b63bab34fe131b6e"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "517",

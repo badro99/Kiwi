@@ -16,9 +16,9 @@
   if (window.__kiwiKitchenLive) return;
   window.__kiwiKitchenLive = true;
   const T = {
-    fr: { title: 'Cuisine en direct', sub: 'Lecture seule · la cuisine et la caisse gardent la main', pending: 'À accepter', cooking: 'En cuisine', ready: 'Prêtes', empty: 'Rien ici', none: 'Aucune commande en cours.', table: 'Table {t}', takeaway: 'À emporter', delivery: 'Livraison', updated: 'Lu à {time}', failed: 'Impossible de lire la file. Nouvel essai dans 15 secondes.', close: 'Fermer', min: '{n} min', now: 'à l’instant', pendingNote: 'Une commande QR ou en ligne attend la caisse.' },
-    en: { title: 'Kitchen live', sub: 'Read only · the kitchen and the till stay in charge', pending: 'To accept', cooking: 'In the kitchen', ready: 'Ready', empty: 'Nothing here', none: 'No order in progress.', table: 'Table {t}', takeaway: 'Takeaway', delivery: 'Delivery', updated: 'Read at {time}', failed: 'Could not read the queue. Trying again in 15 seconds.', close: 'Close', min: '{n} min', now: 'just now', pendingNote: 'A QR or online order is waiting for the till.' },
-    ar: { title: 'المطبخ مباشرة', sub: 'للقراءة فقط · المطبخ والصندوق يتحكمان', pending: 'للقبول', cooking: 'في المطبخ', ready: 'جاهزة', empty: 'لا شيء هنا', none: 'لا توجد طلبات جارية.', table: 'الطاولة {t}', takeaway: 'للأخذ', delivery: 'توصيل', updated: 'قُرئ على {time}', failed: 'تعذرت قراءة الطلبات. محاولة جديدة بعد 15 ثانية.', close: 'إغلاق', min: '{n} د', now: 'الآن', pendingNote: 'طلب QR أو عبر الإنترنت ينتظر الصندوق.' },
+    fr: { title: 'Cuisine en direct', sub: 'Lecture seule · la cuisine et la caisse gardent la main', pending: 'À accepter', cooking: 'En cuisine', ready: 'Prêtes', empty: 'Rien ici', none: 'Aucune commande en cours.', table: 'Table {t}', takeaway: 'À emporter', delivery: 'Livraison', updated: 'Lu à {time}', failed: 'Impossible de lire la file. Nouvel essai dans 15 secondes.', stale: 'Lu à {time} · la dernière lecture a échoué, ces bons peuvent avoir changé. Nouvel essai dans 15 secondes.', close: 'Fermer', min: '{n} min', now: 'à l’instant', pendingNote: 'Une commande QR ou en ligne attend la caisse.' },
+    en: { title: 'Kitchen live', sub: 'Read only · the kitchen and the till stay in charge', pending: 'To accept', cooking: 'In the kitchen', ready: 'Ready', empty: 'Nothing here', none: 'No order in progress.', table: 'Table {t}', takeaway: 'Takeaway', delivery: 'Delivery', updated: 'Read at {time}', failed: 'Could not read the queue. Trying again in 15 seconds.', stale: 'Read at {time} · the last read failed, these tickets may have changed. Trying again in 15 seconds.', close: 'Close', min: '{n} min', now: 'just now', pendingNote: 'A QR or online order is waiting for the till.' },
+    ar: { title: 'المطبخ مباشرة', sub: 'للقراءة فقط · المطبخ والصندوق يتحكمان', pending: 'للقبول', cooking: 'في المطبخ', ready: 'جاهزة', empty: 'لا شيء هنا', none: 'لا توجد طلبات جارية.', table: 'الطاولة {t}', takeaway: 'للأخذ', delivery: 'توصيل', updated: 'قُرئ على {time}', failed: 'تعذرت قراءة الطلبات. محاولة جديدة بعد 15 ثانية.', stale: 'قُرئ على {time} · فشلت آخر قراءة، وقد تكون هذه الطلبات تغيّرت. محاولة جديدة بعد 15 ثانية.', close: 'إغلاق', min: '{n} د', now: 'الآن', pendingNote: 'طلب QR أو عبر الإنترنت ينتظر الصندوق.' },
   };
   const lang = () => { try { const l = window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang(); return T[l] ? l : 'fr'; } catch (_) { return 'fr'; } };
   const S = () => T[lang()];
@@ -74,13 +74,23 @@
     document.head.appendChild(st);
   }
 
+  /* Rating 22 (kitchen#A0) : la lecture a une échéance ; une réponse qui ne vient jamais ne
+     fige plus le tableau, le tour suivant part quand même. */
+  const DEADLINE = 12000;
   async function read() {
     const m = slug();
     if (!m) return null;
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), DEADLINE) : 0;
     try {
-      const r = await fetch('/api/order/queue?role=kitchen&merchant=' + encodeURIComponent(m), { credentials: 'same-origin', cache: 'no-store' });
+      const r = await fetch('/api/order/queue?role=kitchen&merchant=' + encodeURIComponent(m), Object.assign({ credentials: 'same-origin', cache: 'no-store' }, ctl ? { signal: ctl.signal } : {}));
       return r.ok ? await r.json() : null;
-    } catch (_) { return null; }
+    } catch (_) { return null; } finally { if (timer) clearTimeout(timer); }
+  }
+  /* L'heure de lecture, dans le fuseau du magasin quand le tableau de bord le connaît. */
+  function clockNow() {
+    try { const R = window.KiwiDayReport, c = R.civilParts(Date.now(), R.timezone(slug())); return c.hour + ':' + c.minute; }
+    catch (_) { return new Date().toLocaleTimeString(lang() === 'ar' ? 'ar-MA' : lang() === 'en' ? 'en-GB' : 'fr-FR', { hour: '2-digit', minute: '2-digit' }); }
   }
   function open() {
     const s = S();
@@ -90,20 +100,24 @@
     const el = page && page.el;
     if (!el) return page;
     el.addEventListener('click', (e) => { if (e.target.closest('[data-kl-close]') && page.close) page.close(); });
-    let timer = 0;
+    let timer = 0, lastTime = '';
     const tick = async () => {
       if (!el.isConnected) { clearTimeout(timer); return; }
       if (!document.hidden) {
         const body = await read();
         const board = el.querySelector('[data-kl-board]'), time = el.querySelector('[data-kl-time]');
         if (!board) return;
-        if (!body || !body.ok) { board.innerHTML = `<p class="kl-msg">${esc(s.failed)}</p>`; }
-        else {
+        /* Rating 22 (kitchen#A1) : un échec garde les derniers bons lus, marqués « peuvent avoir
+           changé » ; le message d'échec seul ne s'affiche que si rien n'a jamais été lu. */
+        if (!body || !body.ok) {
+          if (lastTime) { if (time) { time.textContent = fill(s.stale, { time: lastTime }); time.setAttribute('data-kl-stale', ''); } }
+          else board.innerHTML = `<p class="kl-msg">${esc(s.failed)}</p>`;
+        } else {
           const cols = columns(body);
           const html = cols.pending.length + cols.cooking.length + cols.ready.length ? boardHtml(cols, s) : `<p class="kl-msg">${esc(s.none)}</p>`;
           if (board.innerHTML !== html) board.innerHTML = html;   /* ne repeint que ce qui a changé */
-          const hm = new Date().toLocaleTimeString(lang() === 'ar' ? 'ar-MA' : lang() === 'en' ? 'en-GB' : 'fr-FR', { hour: '2-digit', minute: '2-digit' });
-          if (time) time.textContent = fill(s.updated, { time: hm });
+          lastTime = clockNow();
+          if (time) { time.textContent = fill(s.updated, { time: lastTime }); time.removeAttribute('data-kl-stale'); }
         }
       }
       timer = setTimeout(tick, 15000);
