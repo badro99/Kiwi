@@ -1,5 +1,7 @@
 # Kiwi vs the Moroccan POS market · feature gaps and build list
 
+> The world scan (US, Europe, MENA, Asia) is in `2026-12-06-world-competitor-scan.md`.
+
 > Internal document, 6 December 2026. Not for the landing or any external material
 > (CLAUDE.md §7). Research done 5 December 2026 from the vendors' own sites and
 > pricing pages, three Moroccan comparison pages written by competitors
