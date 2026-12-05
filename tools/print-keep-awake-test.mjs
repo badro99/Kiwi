@@ -52,7 +52,7 @@ const db = new DatabaseSync(':memory:');
 db.exec(read('migrations/legacy/2026-08-21-print-relay.sql'));
 db.exec(`CREATE TABLE IF NOT EXISTS pair_attempts (ip TEXT PRIMARY KEY, fails INTEGER NOT NULL, first_ts INTEGER NOT NULL, blocked_until INTEGER);`);
 db.exec(`CREATE TABLE IF NOT EXISTS merchant_config (merchant TEXT PRIMARY KEY, till_epoch INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active');`);
-for (const m of ['browse', 'amira-cafe']) db.prepare('INSERT OR IGNORE INTO merchant_config (merchant, till_epoch, status) VALUES (?, 0, ?)').run(m, 'active');
+for (const m of ['browse', 'amira-cafe', 'pasta-corner']) db.prepare('INSERT OR IGNORE INTO merchant_config (merchant, till_epoch, status) VALUES (?, 0, ?)').run(m, 'active');
 const env = { DB: fakeD1(db), AUTH_SECRET, PRINT_PROBES: 'on' };   // coupés en production (functions/api/print/jobs.js › probesOn)
 
 async function shop(merchant) {
@@ -164,8 +164,25 @@ assert.equal(probesOf(quiet).length, 0, 'no probe for a shop that did not ask fo
 assert.equal(quiet.j.poll, 5000, 'and its idle pace stays at 5 s');
 assert.ok(a.j.id);
 
+/* Pasta Corner (owner, 5 Dec 2026): the first ticket after a quiet spell waited
+   up to 5.8 s for the bridge's 5 s idle step. Its bridge idles at 2 s instead,
+   still 1 s right after a ticket, and it gets no probes. */
+const pasta = await shop('pasta-corner');
+await pasta.poll();
+const pd = await pasta.print(KITCHEN);
+assert.equal(pd.status, 200);
+tick(1000);
+const pg = await pasta.poll();
+await pasta.ack(pg.j.jobs[0].id, true);
+tick(10000);
+assert.equal((await pasta.poll()).j.poll, 1000, 'Pasta Corner: 1 s right after a ticket, like every shop');
+tick(5 * 60000);
+const pq = await pasta.poll();
+assert.equal(pq.j.poll, 2000, 'Pasta Corner idles at 2 s, not 5 s');
+assert.equal(probesOf(pq).length, 0, 'and gets no printer probe');
+
 /* The operator workspace lists tickets, not hundreds of probes. */
 assert.match(read('functions/api/admin/_workspace.js'), /FROM print_jobs WHERE created_ts>=\?[^`]*NOT IN \('probe','wake'\)/, 'probes stay out of the operator print list');
 
 Date.now = realNow;
-console.log('✓ keep-awake: Browse gets one probe per idle poll for a printer quiet for a minute, oldest first, 2/5/10 min back-off for a printer that is off, nothing for other shops');
+console.log('✓ keep-awake: Browse gets one probe per idle poll for a printer quiet for a minute, oldest first, 2/5/10 min back-off for a printer that is off, nothing for other shops; Pasta Corner idles at 2 s');

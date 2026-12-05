@@ -87,6 +87,10 @@ const RECOVERABLE = "('expired', 'failed', 'uncertain')";
 const RETRY_DELAY_MS = 10000;
 const CLAIM_LEASE_MS = 30000;
 const ACTIVE_WINDOW_MS = 2 * 60 * 1000, ACTIVE_POLL_MS = 1000, IDLE_POLL_MS = 5000;
+/* Pasta Corner (owner, 5 Dec 2026): after a quiet spell its first ticket and
+   drawer kick waited up to 5.8 s for the 5 s idle step. Its bridge idles at 2 s
+   (about 43 000 polls a day instead of 17 000); every other shop keeps 5 s. */
+const IDLE_POLL_BY_MERCHANT = { 'pasta-corner': 2000 };
 const MAX_WAKE_TARGETS = 6;
 const UNCERTAIN_OUTPUT = 'output-unknown-ack-timeout';
 const PERMANENT_BRIDGE_ERRORS = new Set(['printer-target-not-local', 'printer-target-not-saved']);
@@ -188,7 +192,7 @@ export async function onRequestGet(context) {
         const recent = keepsAwake(bridge.merchant) || await env.DB.prepare(
           'SELECT 1 AS hit FROM print_jobs WHERE merchant = ? AND created_ts > ? LIMIT 1'
         ).bind(bridge.merchant, t - ACTIVE_WINDOW_MS).first();
-        poll = recent ? ACTIVE_POLL_MS : IDLE_POLL_MS;
+        poll = recent ? ACTIVE_POLL_MS : (IDLE_POLL_BY_MERCHANT[bridge.merchant] || IDLE_POLL_MS);
         /* Browse : une imprimante restée muette une minute reçoit un probe (_keep-awake.js). */
         const probe = probesOn(env) ? await keepAwakeProbe(env, bridge.merchant, bridge.id, t).catch(() => null) : null;
         if (probe) jobs.push(probe);
