@@ -28,6 +28,7 @@
   "bill.total": "المجموع",
   "bill.split": "قسّم",
   "bill.discount": "خصم",
+  "bill.discount_pct": "خصم {n} %",
   "bill.print": "اطبع الحساب",
   "bill.view": "اعرض الحساب",
   "bill.view_a11y": "{n, plural, zero {اعرض الحساب، {amount}، لا أصناف} one {اعرض الحساب، {amount}، صنف واحد} two {اعرض الحساب، {amount}، صنفان} few {اعرض الحساب، {amount}، {n} أصناف} many {اعرض الحساب، {amount}، {n} صنفًا} other {اعرض الحساب، {amount}، {n} صنف}}",

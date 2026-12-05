@@ -28,6 +28,7 @@
   "bill.total": "Total",
   "bill.split": "Diviser",
   "bill.discount": "Remise",
+  "bill.discount_pct": "Remise {n} %",
   "bill.print": "Imprimer l'addition",
   "bill.view": "Voir l'addition",
   "bill.view_a11y": "{n, plural, one {Voir l'addition, {amount}, {n} article} many {Voir l'addition, {amount}, {n} articles} other {Voir l'addition, {amount}, {n} articles}}",

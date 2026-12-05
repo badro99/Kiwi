@@ -141,7 +141,7 @@
     function tillKitCanEditOptions(l) { const item = tillKitEditItem(l); return !!(item && itemOptGroups(item).length); }
     const tillKitDiscount = (d, amt) => amt > 0
       ? { label: d && d.reward && d.reward.label ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Récompense') + ' · ' + d.reward.label
-        : d && d.kind === 'pct' ? `Remise ${d.value} %` : 'Remise', amount: -amt } : null;
+        : d && d.kind === 'pct' ? kkt('bill.discount_pct', { n: d.value }) : kkt('bill.discount'), amount: -amt } : null;   /* keyed: the 2027 bill is shadow DOM, the French observer never reaches it */
     /* Ce que montre le volet livré, et rien d'autre : un volet fermé est une
        addition vide. */
     /* A split set up on this bill: the shares already paid come off, the total

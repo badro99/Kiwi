@@ -28,6 +28,7 @@
   "bill.total": "Total",
   "bill.split": "Split",
   "bill.discount": "Discount",
+  "bill.discount_pct": "Discount {n} %",
   "bill.print": "Print bill",
   "bill.view": "View bill",
   "bill.view_a11y": "{n, plural, one {View bill, {amount}, {n} item} other {View bill, {amount}, {n} items}}",

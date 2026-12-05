@@ -452,8 +452,8 @@
     "sha": "13157a739a91bf8b"
   },
   "assets/caisse/till-frame.js": {
-    "v": "53",
-    "sha": "3db08f1cab1293e8"
+    "v": "54",
+    "sha": "dab231e325ed7505"
   },
   "assets/caisse/workflows-loader.js": {
     "v": "3",
@@ -1348,16 +1348,16 @@
     "sha": "a68d039544744c02"
   },
   "assets/kit/strings/till.ar.js": {
-    "v": "25",
-    "sha": "461cc101299ea6b6"
+    "v": "26",
+    "sha": "350a02922d814acc"
   },
   "assets/kit/strings/till.en.js": {
-    "v": "25",
-    "sha": "9b8d665351fab0c4"
+    "v": "26",
+    "sha": "8b5459a5dd76d6f4"
   },
   "assets/kit/strings/till.fr.js": {
-    "v": "25",
-    "sha": "72f03167a0cb8e50"
+    "v": "26",
+    "sha": "4c72b03fa5dee3f2"
   },
   "assets/kit/team-pin.js": {
     "v": "5",
