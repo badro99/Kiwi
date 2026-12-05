@@ -273,7 +273,7 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
     let entry = comCache.get(key);
     if (!entry) {
       entry = { state: 'loading' }; comCache.set(key, entry);
-      import('./pay-statement-archive.js?v=7').then((m) => m.createArchive(slug).commissions(period))
+      import('./pay-statement-archive.js?v=8').then((m) => m.createArchive(slug).commissions(period))
         .then((byId) => { comCache.set(key, { state: 'ok', byId: byId || {} }); }, () => { comCache.set(key, { state: 'error' }); })
         .then(() => { try { render(); } catch (_) {} });
     }

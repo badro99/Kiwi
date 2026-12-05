@@ -7,6 +7,7 @@ import { deadlineFetch } from '../request-deadline.mjs';
 
 const fail = (code, extra) => Object.assign(new Error(code), { code }, extra || {});
 
+export const MAX_PAGES = 100;
 export function createArchive(merchant, transport = deadlineFetch) {
   const slug = String(merchant || '');
   if (!slug) return null;
@@ -36,15 +37,18 @@ export function createArchive(merchant, transport = deadlineFetch) {
   const bounds = (p) => ({ periodStart: p.days[0], periodEnd: p.days[p.days.length - 1] });
   return {
     /* Follows the server's cursor until the whole period is read: a long chain of
-     * corrections must never push the current statement out of the list. */
+     * corrections must never push the current statement out of the list. Past
+     * MAX_PAGES the list is NOT presented as complete (rating 22, planning#A0/B1):
+     * incomplete: true and the server's cursor come back, and the screen says so. */
     forPeriod: async (p) => {
       let data = await read(period(p)), statements = data.statements || [];
-      for (let pages = 1; data.nextCursor && pages < 100; pages++) {
+      for (let pages = 1; data.nextCursor && pages < MAX_PAGES; pages++) {
         const next = await read(period(p) + '&after=' + encodeURIComponent(data.nextCursor));
         statements = statements.concat(next.statements || []);
         data = { ...next, advances: data.advances, tillAdvances: data.tillAdvances };
       }
-      return { ...data, statements, nextCursor: null };
+      const rest = data.nextCursor || null;
+      return { ...data, statements, nextCursor: rest, incomplete: !!rest };
     },
     /* The merchant-wide history, newest first, one page at a time. */
     list: (before) => read(before ? '&before=' + encodeURIComponent(before) : ''),
@@ -52,14 +56,15 @@ export function createArchive(merchant, transport = deadlineFetch) {
     saveAdvances: (p, advances) => write({ action: 'advances', ...bounds(p), advances }),
     issue: (p, rows, opts = {}) => write({ action: 'issue', ...bounds(p), rows, ...opts }),
     /* La commission de chaque salarié pour la période ({ memberId: centimes }),
-     * lue dans /api/commissions. Commerce sans l'option (403) ou base sans
-     * colonnes vendeur (« db ») : aucune commission. Tout autre échec lève. */
+     * lue dans /api/commissions. Commerce sans l'option (403) : aucune commission.
+     * Une base qui répond « db » n'est PAS une commission nulle (rating 22,
+     * planning#B0) : un relevé numéroté est immuable, rien n'est émis, on lève. */
     commissions: async (p) => {
       let res, data = null;
       try { res = await transport('/api/commissions?merchant=' + encodeURIComponent(slug) + '&from=' + encodeURIComponent(p.days[0]) + '&to=' + encodeURIComponent(p.days[p.days.length - 1]), { credentials: 'same-origin', cache: 'no-store', headers }); }
       catch (_) { throw fail('offline'); }
       try { data = await res.json(); } catch (_) { data = null; }
-      if (res.status === 403 || (data && data.error === 'db')) return {};
+      if (res.status === 403) return {};
       if (!res.ok || !data || !Array.isArray(data.sellers)) throw fail((data && data.error) || 'unavailable', { status: res.status });
       const out = {};
       for (const s of data.sellers) if (s && s.memberId && Number.isSafeInteger(s.commissionCents) && s.commissionCents > 0) out[s.memberId] = s.commissionCents;
