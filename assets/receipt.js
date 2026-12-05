@@ -85,7 +85,7 @@
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function clone(o) { try { return JSON.parse(JSON.stringify(o)); } catch (_) { return o; } }
   function str(v, max) { return String(v == null ? '' : v).trim().slice(0, max || 120); }
-  function num(v) { var n = +v; return isFinite(n) ? n : 0; }  var ext = {};  try { if (document.head) { var rs = document.createElement('script'); rs.src = 'assets/receipt-social.js?v=4'; rs.async = true; document.head.appendChild(rs); } } catch (_) {}   // les logos des réseaux (receipt-social.js), chargés ici : les pages sont à leur plafond de balises. KiwiReceipt.ext : rendus posés par un autre fichier (doc.gift → receipt-gift.js, doc.prebill → receipt-prebill.js, ce fichier étant à son plafond)
+  function num(v) { var n = +v; return isFinite(n) ? n : 0; }  var ext = {};  try { if (document.head) { var rs = document.createElement('script'); rs.src = 'assets/receipt-social.js?v=5'; rs.async = true; document.head.appendChild(rs); } } catch (_) {}   // les logos des réseaux (receipt-social.js), chargés ici : les pages sont à leur plafond de balises. KiwiReceipt.ext : rendus posés par un autre fichier (doc.gift → receipt-gift.js, doc.prebill → receipt-prebill.js, ce fichier étant à son plafond)
   var QR_SVG = /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="\d{1,4}" height="\d{1,4}" viewBox="0 0 \d{1,3} \d{1,3}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="\d{1,3}" height="\d{1,3}" fill="#[0-9a-fA-F]{3,8}"\/><path fill="#[0-9a-fA-F]{3,8}" d="[Mhvz0-9,\-]*"\/><\/svg>$/;   /* le seul dessin admis sur le ticket : celui de qrcode.js, rien d'autre */ function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -739,8 +739,8 @@
       legal: [],
     };
     if (cfg.look.contact !== 'off') {
-      var addr = [biz.legal.address, biz.legal.city].filter(Boolean).join(', ');
-      if (addr) o.contact.push(addr);
+      var addr = [biz.legal.address, biz.legal.city].filter(Boolean);   /* la ville a son champ, elle a sa ligne (Vogue Home, 5 déc.) */
+      addr.forEach(function (a) { o.contact.push(a); });
       if (biz.legal.phone) o.contact.push(biz.legal.phone);
       if (cfg.look.contact === 'full' && biz.legal.email) o.contact.push(biz.legal.email);
       /* `compact` : tout sur une ligne, pour les rouleaux 58 mm. */
@@ -904,7 +904,7 @@
     if (!E || !E.builder) return null;
     var paper = doc.paper || '80';
     var rawCols = E.paperCols ? E.paperCols(paper) : 48;
-    var cols = (paper === '80' || !paper) ? 44 : rawCols;
+    var cols = rawCols;   /* toute la largeur du rouleau (48 colonnes en 80 mm), une colonne de marge de chaque côté : à 44 le ticket penchait à gauche (Vogue Home, 5 déc.) */
     /* Une seule graisse sur tout le reçu : le gras, posé une fois. Les tailles
        gardent chacune un rôle (enseigne, bandeaux, TOTAL). */
     var b = E.builder(paper).init().bold(true);
@@ -921,11 +921,11 @@
 
     /* — l'enseigne — */
     b.align('center');
-    if (o.logoRaster && o.logoRaster.length) b.raw(o.logoRaster).feed(1);
-    if (doc.shop.name) b.size(2, 2).line(doc.shop.name).size(1, 1); var soTop = doc.foot && doc.foot.socialAt === 'top' ? socialOf(doc.foot.social, T, doc.foot.icons) : null; if (soTop) b.raw(soTop.names.length ? ext.social.escpos(soTop.names) : []).line(soTop.handle || doc.foot.social); else if (soTop === null && doc.foot && doc.foot.socialAt === 'top' && doc.foot.social) b.line(doc.foot.social);   /* les réseaux sous le nom, quand la propriétaire l'a choisi */
+    if (o.logoRaster && o.logoRaster.length) b.raw(o.logoRaster);   /* le nom juste sous le logo, sans ligne vide */
+    if (doc.shop.name) b.size(2, 2).line(doc.shop.name).size(1, 1); var soTop = doc.foot && doc.foot.socialAt === 'top' ? socialOf(doc.foot.social, T, doc.foot.icons) : null; if (soTop && ext.social && ext.social.lead) b.raw(ext.social.lead(soTop.names)).line(soTop.handle || doc.foot.social).raw([0x1B, 0x32]); else if (soTop) b.line(soTop.handle || doc.foot.social); else if (soTop === null && doc.foot && doc.foot.socialAt === 'top' && doc.foot.social) b.line(doc.foot.social);   /* les réseaux sous le nom, quand la propriétaire l'a choisi */
     if (doc.shop.legalName) b.line(doc.shop.legalName);
     if (doc.shop.tagline) b.line(doc.shop.tagline);
-    doc.shop.contact.forEach(function (c) { b.line(c); });
+    doc.shop.contact.forEach(function (c) { wrapText(c, cols - 2).forEach(function (l) { b.line(l); }); });   /* coupé entre deux mots, jamais « Tan / ger » */
     doc.shop.legal.forEach(function (l) { b.line(l); });
     if (doc.welcome) b.feed(1).line(doc.welcome);
     if (refund) b.feed(1).size(2, 2).line(T.refund).size(1, 1); else if (T.__lang === 'es' && !doc.summary) b.feed(1).bold(true).line(T.receipt).bold(false);   // Espagne : « FACTURA SIMPLIFICADA »
@@ -1040,7 +1040,7 @@
     /* — le pied — */
     b.align('center').feed(1);
     b.line(doc.foot.thanks || T.thanks);
-    if (doc.foot.policy) wrapText(doc.foot.policy, cols).forEach(function (l) { b.line(l); });
+    if (doc.foot.policy) { b.raw([0x1B, 0x4D, 1, 0x1B, 0x33, 22]); wrapText(doc.foot.policy, Math.floor(cols * 4 / 3) - 2).forEach(function (l) { b.line(l); }); b.raw([0x1B, 0x4D, 0, 0x1B, 0x32]); }   /* les conditions en petite police (Font B) : elles se lisent, elles ne prennent pas le ticket */
     var so = doc.foot.socialAt === 'top' ? null : socialOf(doc.foot.social, T, doc.foot.icons); if (so) { b.feed(1).line('· · · · · · · ·').line(so.label).raw(so.names.length ? ext.social.escpos(so.names) : []).size(so.handle.length * 2 <= cols ? 2 : 1, 2).text(so.handle).raw(so.handle ? [0x0A] : []).size(1, 1).line('· · · · · · · ·'); } else if (doc.foot.social && doc.foot.socialAt !== 'top') b.line(doc.foot.social);
     if (doc.foot.web) b.line(doc.foot.web);
     var ct = ext.social && ext.social.contact; if (ct && (doc.foot.whatsapp || doc.foot.phone)) b.raw(ct.escpos(doc.foot)); else { if (doc.foot.whatsapp) b.line('WhatsApp ' + doc.foot.whatsapp); if (doc.foot.phone) b.line('Tel ' + doc.foot.phone); }
@@ -1104,7 +1104,7 @@
 
     out.push('<div class="kr-ticket kr-d-' + esc(doc.density || 'normal') + (doc.lang === 'ar' ? ' kr-rtl' : '') + '" dir="' + (doc.lang === 'ar' ? 'rtl' : 'ltr') + '">');
     if (doc.shop.logo) out.push('<div class="kr-logo"><img alt="" src="' + esc(doc.shop.logo) + '"/></div>');
-    if (doc.shop.name) P('kr-shop', doc.shop.name); var soTopH = doc.foot && doc.foot.socialAt === 'top' ? socialOf(doc.foot.social, T, doc.foot.icons) : null; if (soTopH) { if (soTopH.names.length) out.push(ext.social.html(soTopH.names)); P('kr-c kr-sm', soTopH.handle || doc.foot.social); } else if (doc.foot && doc.foot.socialAt === 'top' && doc.foot.social) P('kr-c kr-sm', doc.foot.social);
+    if (doc.shop.name) P('kr-shop', doc.shop.name); var soTopH = doc.foot && doc.foot.socialAt === 'top' ? socialOf(doc.foot.social, T, doc.foot.icons) : null; if (soTopH && ext.social && ext.social.leadHtml) out.push(ext.social.leadHtml(soTopH.names, soTopH.handle || doc.foot.social)); else if (soTopH) P('kr-c kr-sm', soTopH.handle || doc.foot.social); else if (doc.foot && doc.foot.socialAt === 'top' && doc.foot.social) P('kr-c kr-sm', doc.foot.social);
     if (doc.shop.legalName) P('kr-c kr-sm', doc.shop.legalName);
     if (doc.shop.tagline) P('kr-c kr-sm', doc.shop.tagline);
     doc.shop.contact.forEach(function (c) { P('kr-c kr-sm', c); });
@@ -1242,7 +1242,7 @@
       /* Le logo en HAUT, AU MILIEU. `text-align` ne centre que du contenu en
          ligne : une image que le navigateur traite autrement restait collée à
          gauche. `display:block` + marges auto centrent la BOÎTE, pas le flux. */
-      '.kr-logo{text-align:center;margin:0 auto 3mm;}',
+      '.kr-logo{text-align:center;margin:0 auto 1mm;}',
       '.kr-logo img{display:block;margin:0 auto;max-width:90%;max-height:27mm;object-fit:contain;}',
       '.kr-shop{text-align:center;font-weight:700;font-size:16px;letter-spacing:-0.01em;margin-bottom:1mm;}',
       '.kr-c{text-align:center;}.kr-sm{font-size:10px;}.kr-xs{font-size:9px;opacity:.85;}.kr-pre{white-space:pre-line;}',
@@ -1351,20 +1351,20 @@
           if (!ctx) { resolve(null); return; }
           ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
           ctx.drawImage(img, 0, 0, w, h);
-          var px = ctx.getImageData(0, 0, canvas.width, h).data;
+          var px = ctx.getImageData(0, 0, canvas.width, h).data, ink = function (y) { for (var x = 0; x < w; x++) { var i = (y * w + x) * 4; if (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2] < 180) return true; } return false; }, top = 0, bot = h; while (top < h - 1 && !ink(top)) top++; while (bot > top + 1 && !ink(bot - 1)) bot--;   /* le blanc autour du dessin, dans le fichier, ne s'imprime pas : le nom tombe juste sous le logo */
           /* ESC * 33 (24-dot double-density) is understood by old Epson heads
              and the inexpensive ESC/POS-compatible printers commonly used at
              Moroccan counters. Several of those silently ignore GS v 0, which
              made the preview correct while the physical ticket lost the logo. */
           var out = [0x1B, 0x33, 24]; // ESC 3: 24-dot line spacing
-          for (var band = 0; band < h; band += 24) {
+          for (var band = top; band < bot; band += 24) {
             out.push(0x1B, 0x2A, 33, w & 255, (w >> 8) & 255);
             for (var x = 0; x < w; x++) {
               for (var slice = 0; slice < 3; slice++) {
                 var bits = 0;
                 for (var bit = 0; bit < 8; bit++) {
                   var y = band + slice * 8 + bit;
-                  if (y >= h) continue;
+                  if (y >= bot) continue;
                   var i = (y * w + x) * 4;
                   var alpha = px[i + 3] / 255;
                   var lum = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) * alpha + 255 * (1 - alpha);

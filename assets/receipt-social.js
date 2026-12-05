@@ -39,11 +39,19 @@
     tiktok: '00000000000000000000000000000000000000000000000100000300000700000f00000f00001f00001f00003f00003f00003f00003f00003f00003f000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffff1fff8003ff8000ff80007fc0003fc0003fc0001fe0001fe0001fe0000ff0000ff0000ff000000000000000000000000000000000000001f0001ffe007fff80ffffc0ffffe0fffff0fffff8fffffcff3ffcf807fcf003fef001fee000fee000ffe000ffe000ffe000ff0000ff0001fe0001fe0003fe0007fcfffffcfffff8fffff8ffffe0ffffc0ffff80fffe00fff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',
   };
   /* /BITMAPS */
+  /* SMALL_BITMAPS (tools/build-receipt-social-icons.mjs) */
+  var SSIZE = 24;
+  var SBITS = {
+    facebook: '003e0001ff8007ffe00ffff01ffff83ffffc3ffffc7ff0fe7ff0fefe0000fc0000f80000f80000f800007070ff70f0fe70f0fe38fffe3ffffc1ffff80ffff007ffe003ff80007c00',
+    instagram: '07ffe01ffff838001c600006600006c00003c03c03c0ff03c1c383c18183c300c3c300c3c300c3c300c3c18183c1c383c0ff03c43c03ce000364000660000638001c1ffff807ffe0',
+    tiktok: '0000000000000007f0000ff8001ffc003ffe003e1e007c0f00780f00780f00000f00001e00003efffffcfffff8fffff07f00001f000007800007800003c00003c000000000000000',
+  };
+  /* /SMALL_BITMAPS */
   /* CONTACT_BITMAPS (tools/build-receipt-social-icons.mjs) */
   var CSIZE = 24;
   var CBITS = {
-    whatsapp: '007e0303ff9f0783fe0e00661c000638000471e00c61f80661fc06c0ce06c00702c00303c00383c00183c003c3e003c660038670018c38001c1c00380e007007c1e003ffc0007e00',
-    phone: '0000000000000000001f00001fc00019f00018fc001dce001f87000303800001c00000c00000600000700000f00001b00003180003180001980001f80001f8000000000000000000',
+    whatsapp: '003c0001ff8f0783fe0e004618000630000630e00c61f80661fc06c0ce02c00602c00303c00183c0018340038640038660038630010c30001c1800180e00700781e003ff80007c00',
+    phone: '0000000000000000000f00001fc00019f0001878001cce001f87000103800001800000c00000600000600000f00001b00003100001180001180001f80001f0000000000000000000',
   };
   /* /CONTACT_BITMAPS */
 
@@ -86,6 +94,28 @@
       return '<div class="kr-c kr-icons" style="display:flex;justify-content:center;gap:3mm;margin:1.4mm 0 .8mm">' + list.map(function (k) {
         return '<svg role="img" aria-label="' + NAMES[k] + '" viewBox="0 0 24 24" width="17" height="17" style="width:4.5mm;height:4.5mm"><path fill="currentColor" d="' + PATHS[k] + '"/></svg>';
       }).join('') + '</div>';
+    },
+    /* Sous le nom du commerce (socialAt 'top', Vogue Home, 5 déc. 2026) : une seule
+       ligne de texte, les petits logos de 24 points devant le @compte, à la taille
+       du texte. lead() ouvre la ligne (interligne + logos) ; receipt.js écrit le
+       @compte avec line() puis rétablit l'interligne (ESC 2). */
+    lead: function (names) {
+      var list = (names || []).filter(function (k) { return SBITS[k]; });
+      var out = [0x1B, 0x33, 26];
+      list.forEach(function (k, n) {
+        var h = SBITS[k];
+        if (n) out.push(0x20);
+        out.push(0x1B, 0x2A, 33, SSIZE & 255, (SSIZE >> 8) & 255);
+        for (var i = 0; i < h.length; i += 2) out.push(parseInt(h.substr(i, 2), 16));
+      });
+      if (list.length) out.push(0x20, 0x20);
+      return out;
+    },
+    leadHtml: function (names, handle) {
+      var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+      return '<div class="kr-c kr-sm" style="display:flex;justify-content:center;align-items:center;gap:1.2mm;font-weight:700;margin:.4mm 0 .8mm">' + (names || []).filter(function (k) { return PATHS[k]; }).map(function (k) {
+        return '<svg role="img" aria-label="' + NAMES[k] + '" viewBox="0 0 24 24" width="12" height="12" style="width:3.2mm;height:3.2mm"><path fill="currentColor" d="' + PATHS[k] + '"/></svg>';
+      }).join('') + '<span>' + esc(handle) + '</span></div>';
     },
     names: function (k) { return NAMES[k] || k; },
     /* L'éditeur du reçu (receipt-ui.js) : les réseaux qu'on peut cocher, et leur logo seul. */

@@ -2660,16 +2660,16 @@
     "sha": "b74099b9bbefa01d"
   },
   "assets/receipt-social.js": {
-    "v": "4",
-    "sha": "6b8a40e738b1d1d3"
+    "v": "5",
+    "sha": "8888ce13452f63f5"
   },
   "assets/receipt-ui.js": {
     "v": "7",
     "sha": "f766fadc700734b9"
   },
   "assets/receipt.js": {
-    "v": "55",
-    "sha": "0de198b15b636edc"
+    "v": "56",
+    "sha": "edbb2b87e1e1f6ac"
   },
   "assets/reception-view.js": {
     "v": "4",

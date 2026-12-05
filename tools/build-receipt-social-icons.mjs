@@ -57,6 +57,28 @@ const out = await page.evaluate((paths, S) => {
   }
   return res;
 }, paths, SIZE);
+/* The same marks at 24 dots, for the one-line socials under the shop name (socialAt 'top'). */
+const SSIZE = 24;
+const sout = await page.evaluate((paths, S) => {
+  const res = {};
+  for (const [k, d] of Object.entries(paths)) {
+    const c = document.createElement('canvas'); c.width = S; c.height = S;
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, S, S);
+    x.scale(S / 24, S / 24); x.fillStyle = '#000'; x.fill(new Path2D(d));
+    const px = x.getImageData(0, 0, S, S).data;
+    const bytes = [];
+    for (let col = 0; col < S; col++) {
+      for (let slice = 0; slice < 3; slice++) {
+        let bits = 0;
+        for (let bit = 0; bit < 8; bit++) { const y = slice * 8 + bit; if (px[(y * S + col) * 4] < 128) bits |= 0x80 >> bit; }
+        bytes.push(bits);
+      }
+    }
+    res[k] = bytes.map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  return res;
+}, paths, SSIZE);
 /* The footer contact icons (WhatsApp, phone): one 24-dot band, each in its own viewBox. */
 const contact = {};
 for (const m of src.matchAll(/^\s*(whatsapp|phone): \{ box: '([^']+)', d: '(M[^']+)' \}/gm)) contact[m[1]] = { box: m[2].split(' ').map(Number), d: m[3] };
@@ -92,5 +114,9 @@ const cblock = '  /* CONTACT_BITMAPS (tools/build-receipt-social-icons.mjs) */\n
   Object.keys(contact).map(k => "    " + k + ": '" + cout[k] + "',").join('\n') + '\n  };\n  /* /CONTACT_BITMAPS */';
 const final = next.replace(/  \/\* CONTACT_BITMAPS[\s\S]*?\/\* \/CONTACT_BITMAPS \*\//, cblock);
 if (!final.includes(cblock)) { console.error('CONTACT_BITMAPS markers not found'); process.exit(1); }
-fs.writeFileSync(FILE, final);
+const sblock = '  /* SMALL_BITMAPS (tools/build-receipt-social-icons.mjs) */\n  var SSIZE = ' + SSIZE + ';\n  var SBITS = {\n' +
+  Object.keys(paths).map(k => "    " + k + ": '" + sout[k] + "',").join('\n') + '\n  };\n  /* /SMALL_BITMAPS */';
+const withSmall = final.replace(/  \/\* SMALL_BITMAPS[\s\S]*?\/\* \/SMALL_BITMAPS \*\//, sblock);
+if (!withSmall.includes(sblock)) { console.error('SMALL_BITMAPS markers not found'); process.exit(1); }
+fs.writeFileSync(FILE, withSmall);
 console.log('receipt-social.js: ' + Object.keys(out).join(', ') + ' at ' + SIZE + ' dots; ' + Object.keys(cout).join(', ') + ' at ' + CSIZE + ' dots');
