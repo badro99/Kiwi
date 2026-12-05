@@ -109,6 +109,12 @@ export async function agreeIfGated(env, err, models) {
    secours tiennent sous la minute après laquelle Safari abandonne une requête
    (« Load failed », Pasta Corner, 23 nov. 2026). tools/vision-timeout-test.mjs. */
 export const VISION_TIMEOUT_MS = 25000;
+/* Import d'une photo (carte, plan de salle) depuis le tableau de bord (r22, vision#A0) :
+   27 s par modèle, 54 s au pire pour la paire. assets/ai-image-import.js attend
+   CLIENT_IMPORT_DEADLINE_MS (58 s) : une réponse du secours tard dans son délai arrive
+   encore, et tout se termine avant la minute de Safari. tools/vision-timeout-test.mjs. */
+export const VISION_IMPORT_TIMEOUT_MS = 27000;
+export const CLIENT_IMPORT_DEADLINE_MS = 58000;
 
 export async function runVisionPair(env, primary, fallback, payload, opts = {}) {
   const timeoutMs = opts.timeoutMs || 0;   // sans délai par défaut : un menu long peut prendre plus

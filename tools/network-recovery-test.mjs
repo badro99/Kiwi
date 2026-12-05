@@ -12,7 +12,7 @@ for (const name of ['salle', 'menu']) await test(name + ' timeout, retry and can
   const timers = new Map(); let id = 0, response = false, signal;
   const window = { Kiwi: { venue: () => 'fixture' } };
   const c = vm.createContext({ window, document: { documentElement: { lang: "fr" } }, localStorage: { getItem: () => "fr" }, Kiwi: window.Kiwi, AbortController,
-    setTimeout(fn, ms) { assert.ok(ms <= 45000); timers.set(++id, fn); return id; },
+    setTimeout(fn, ms) { assert.ok(ms <= 58000); timers.set(++id, fn); return id; },   // 58 s: the call outlasts the server's two 27 s model budgets (r22, vision#A0)
     clearTimeout(i) { timers.delete(i); },
     fetch: async (url, opts) => { signal = opts.signal; return response ? { ok: true, status: 200, json: async () => ({ ok: true, items: [{ name: 'Fixture' }], tables: [] }) } : new Promise(() => {}); }
   });

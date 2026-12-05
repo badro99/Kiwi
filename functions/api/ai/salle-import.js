@@ -18,7 +18,7 @@ import { json } from '../../auth/_lib.js';
 import { tenantFor } from '../_private.js';
 import { quotaOk, quotaBody, DAILY_CAPS } from './_quota.js';
 import { runWithFallback } from './_run.js';
-import { visionMessages, runVisionPair } from './_vision.js';
+import { visionMessages, runVisionPair, VISION_IMPORT_TIMEOUT_MS } from './_vision.js';
 import { parseModelResponse } from './invoice.js';
 
 /* Le même duo vision que le scan de cartes : GLM 5.3 Flash (natif multimodal)
@@ -133,8 +133,8 @@ export function buildSallePayload(dataUrl) {
   };
 }
 
-export async function runVision(env, dataUrl) {
-  return runVisionPair(env, VISION_MODEL, VISION_FALLBACK_MODEL, buildSallePayload(dataUrl));
+export async function runVision(env, dataUrl, timeoutMs = VISION_IMPORT_TIMEOUT_MS) {
+  return runVisionPair(env, VISION_MODEL, VISION_FALLBACK_MODEL, buildSallePayload(dataUrl), { timeoutMs });
 }
 
 async function budgetHandler(context) {

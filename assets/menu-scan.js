@@ -163,7 +163,7 @@
   }
 
   function dashboardText(key, params = {}) {
-    const fallback = { urlLabel: 'Lien du menu', truncated: 'Lecture partielle : {read} pages sur {total}. Ajoutez les pages manquantes avant de confirmer.', conflicts: 'Des plats de même nom ont des prix ou descriptions différents. Vérifiez les deux lignes avant de confirmer.' };
+    const fallback = { priceTooHigh: 'Prix lu au-delà de 99 999, laissé vide pour que vous le vérifiiez :', urlLabel: 'Lien du menu', truncated: 'Lecture partielle : {read} pages sur {total}. Ajoutez les pages manquantes avant de confirmer.', conflicts: 'Des plats de même nom ont des prix ou descriptions différents. Vérifiez les deux lignes avant de confirmer.' };
     return (window.KiwiI18n?.T?.[language()]?.['menuScan.' + key] || fallback[key]).replace(/\{(\w+)\}/g, (_, k) => String(params[k]));
   }
 
@@ -261,6 +261,8 @@
      * la revue devient la seule surface, pas une pile de fenêtres. */
     function review(items, notices = []) {
       if (!items.length) { failToast(new Error('unparsed')); render(); return; }
+      const tooHigh = items.filter((it) => it.priceTooHigh != null);
+      if (tooHigh.length) notices.push(dashboardText('priceTooHigh') + ' ' + tooHigh.map((it) => it.name + ' (' + it.priceTooHigh + ')').join(' / '));
       if (items.some((it) => it.needsReview)) notices.push(dashboardText('conflicts') + ' ' + items.filter((it) => it.needsReview).map((it) => [it.name, it.price, it.desc].filter((v) => v != null && v !== '').join(' · ')).join(' / '));
       m.close();
       KiwiCatalogImport.openMenuWithCsv(reader.toCsvText(items), { onDone: opts.onDone, scanNotices: notices });

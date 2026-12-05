@@ -75,7 +75,7 @@ await ok('un texte de carte : articles bornés rendus, modèle texte @cf/ par la
   aiAnswer = () => items([{ name: 'Tajine', price: '95.567', cat: 'Plats' }, { name: 'X'.repeat(300), price: 1e9 }, { price: 3 }]);
   const r = await post({ kind: 'text', text: 'Tajine 95' });
   assert.equal(r.status, 200); assert.equal(r.body.ok, true); assert.equal(r.body.count, 2);
-  assert.equal(r.body.items[0].price, 95.57); assert.equal(r.body.items[1].name.length, 120); assert.equal(r.body.items[1].price, 99999);
+  assert.equal(r.body.items[0].price, 95.57); assert.equal(r.body.items[1].name.length, 120); assert.equal(r.body.items[1].price, null); assert.equal(r.body.items[1].priceTooHigh, 1e9);
   assert.equal(calls.length, 1); assert.equal(calls[0].model, route.MODEL); assert.match(calls[0].model, /^@cf\//);
   assert.deepEqual(calls[0].opts, { gateway: { id: 'kiwi', cacheTtl: 0 } });
   assert.equal(r.model, route.MODEL);

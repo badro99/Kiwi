@@ -18,7 +18,7 @@ async function run(surface, legacy, scenario, width = 4000, height = 3000) {
     }) },
     URL: {createObjectURL: () => 'fixture', revokeObjectURL: () => { revoked++; }},
     Image: class { naturalWidth = width; naturalHeight = height; set src(_) { this.onload(); } },
-    setTimeout(fn, ms) { assert.equal(ms, 45000); timer = fn; return 1; },
+    setTimeout(fn, ms) { assert.ok(ms === 45000 || ms === 58000, 'preparation 45 s, call 58 s (r22, vision#A0): ' + ms); timer = fn; return 1; },
     clearTimeout() { timer = null; },
     fetch: async (url, opts) => {
       request = { url, body: JSON.parse(opts.body), signal: opts.signal };

@@ -286,7 +286,7 @@ var SHELL = [
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
   '/assets/pages/dashboard-startup.js?v=526',
-  '/assets/pages/dashboard-loader.js?v=194',
+  '/assets/pages/dashboard-loader.js?v=195',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=15',
   '/assets/hotel/reception-shift.js?v=3',
@@ -323,7 +323,7 @@ var SHELL = [
   '/assets/agent-truth.js?v=10',
   '/assets/agent-voice.js?v=22',
   '/assets/agent-doc-followup.js?v=2',
-  '/assets/i18n.js?v=72',
+  '/assets/i18n.js?v=73',
   /* Les milliers en arabe. Dans la coquille avec i18n : hors ligne, un
      commerçant arabophone lirait sinon son objectif du jour à l'envers. */
   '/assets/rtl-numbers.js?v=1',
@@ -598,9 +598,9 @@ var SHELL = [
   '/assets/catalog-import.js?v=27',
   '/assets/past-sales.js?v=3',
   // Scanner un menu · photo / PDF / lien → Kiwi AI → revue d'import.
-  '/assets/ai-image-import.js?v=8',
+  '/assets/ai-image-import.js?v=9',
   '/assets/menu-scan-reader.js?v=9',
-  '/assets/menu-scan.js?v=20',
+  '/assets/menu-scan.js?v=21',
   '/assets/salle-scan.js?v=16',
   // OrderPro · publisher + NFC panel (dashboard), inbox (caisse).
   '/assets/orderpro-publish.js?v=10',

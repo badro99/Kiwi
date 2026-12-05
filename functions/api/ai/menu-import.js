@@ -20,7 +20,7 @@ import { json } from '../../auth/_lib.js';
 import { tenantFor } from '../_private.js';
 import { quotaOk, quotaBody, DAILY_CAPS } from './_quota.js';
 import { runWithFallback } from './_run.js';
-import { visionMessages, runVisionPair } from './_vision.js';
+import { visionMessages, runVisionPair, VISION_IMPORT_TIMEOUT_MS } from './_vision.js';
 // Une seule lecture des réponses Workers AI pour toutes les routes : la forme
 // varie (objet déjà parsé, chaîne, clôture ```json, choices[0].message) et
 // invoice.js a déjà payé pour l'apprendre.
@@ -191,10 +191,15 @@ export function validateMenuItems(raw) {
      * 0 MAD. Un 0 explicite du modèle reste un 0. */
     const rawPrice = it.price == null || (typeof it.price === 'string' && !it.price.trim()) || typeof it.price === 'boolean' ? NaN : Number(it.price);
     let price = null;
-    if (Number.isFinite(rawPrice) && rawPrice >= 0) price = Math.min(99999, Math.round(rawPrice * 100) / 100);
+    /* Au-delà de 99 999 le prix n'est plus ramené à 99 999 en silence (r22, vision#B0) :
+     * la case reste vide et la lecture est rendue (priceTooHigh), la revue le dit. */
+    let priceTooHigh = null;
+    if (Number.isFinite(rawPrice) && rawPrice > 99999) priceTooHigh = Math.round(rawPrice * 100) / 100;
+    else if (Number.isFinite(rawPrice) && rawPrice >= 0) price = Math.round(rawPrice * 100) / 100;
     const entry = {
       name,
       price,
+      ...(priceTooHigh != null ? { priceTooHigh } : {}),
       cat: String(it.cat || it.category || '').slice(0, 60).trim(),
       sub: String(it.sub || it.subcategory || '').slice(0, 60).trim(),
       desc: String(it.desc || it.description || '').slice(0, 400).trim(),
@@ -274,8 +279,8 @@ export function buildMenuVisionPayload(dataUrl, targetLang = 'fr') {
   };
 }
 
-export async function runVision(env, dataUrl, targetLang = 'fr') {
-  return runVisionPair(env, VISION_MODEL, VISION_FALLBACK_MODEL, buildMenuVisionPayload(dataUrl, targetLang));
+export async function runVision(env, dataUrl, targetLang = 'fr', timeoutMs = VISION_IMPORT_TIMEOUT_MS) {
+  return runVisionPair(env, VISION_MODEL, VISION_FALLBACK_MODEL, buildMenuVisionPayload(dataUrl, targetLang), { timeoutMs });
 }
 
 async function budgetHandler(context) {

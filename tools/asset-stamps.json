@@ -120,8 +120,8 @@
     "sha": "444ece42c4322282"
   },
   "assets/ai-image-import.js": {
-    "v": "8",
-    "sha": "91ec272a9da8474b"
+    "v": "9",
+    "sha": "42b1dad2803d741c"
   },
   "assets/ai-telemetry.js": {
     "v": "1",
@@ -1064,8 +1064,8 @@
     "sha": "2d71a55077da31b9"
   },
   "assets/i18n.js": {
-    "v": "72",
-    "sha": "88102e9936f697a7"
+    "v": "73",
+    "sha": "1c3e65df443f70b3"
   },
   "assets/icons/material/sprite.access.svg": {
     "v": "1",
@@ -1628,8 +1628,8 @@
     "sha": "f994e650eaba8d66"
   },
   "assets/menu-scan.js": {
-    "v": "20",
-    "sha": "723108537bee278a"
+    "v": "21",
+    "sha": "d12fc5b0bbe6227e"
   },
   "assets/merchant-config.js": {
     "v": "309",
@@ -1920,8 +1920,8 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "194",
-    "sha": "b63bab34fe131b6e"
+    "v": "195",
+    "sha": "8c20d0e41bbc412e"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "526",

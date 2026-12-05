@@ -9,6 +9,9 @@
   const MAX_INPUT_BYTES = 40 * 1024 * 1024;
   const MAX_INPUT_PIXELS = 120 * 1000 * 1000;
   const PREPARE_DEADLINE_MS = 45000;
+  /* The server reads a photo with two models, 27 s each (VISION_IMPORT_TIMEOUT_MS in
+     functions/api/ai/_vision.js): wait for both, never abandon a late fallback (r22, vision#A0). */
+  const CALL_DEADLINE_MS = 58000;
   function downscaleImage(file, signal) {
     return new Promise((resolve, reject) => {
       if (signal && signal.aborted) { reject(new Error('cancelled')); return; }
@@ -51,7 +54,7 @@
     const stopped = new Promise((_, reject) => {
       cancel = () => { controller.abort(); reject(new Error('cancelled')); };
       if (signal) signal.addEventListener('abort', cancel, { once: true });
-      timer = setTimeout(() => { controller.abort(); reject(new Error('timeout')); }, 45000);
+      timer = setTimeout(() => { controller.abort(); reject(new Error('timeout')); }, CALL_DEADLINE_MS);
     });
     try {
       if (signal && signal.aborted) { cancel(); return await stopped; }

@@ -11,9 +11,9 @@
       'assets/ramadan.js?v=3',
       'assets/catalog-import.js?v=27',
       'assets/past-sales.js?v=3',
-      'assets/ai-image-import.js?v=8',
+      'assets/ai-image-import.js?v=9',
       'assets/menu-scan-reader.js?v=9',
-      'assets/menu-scan.js?v=20',
+      'assets/menu-scan.js?v=21',
       'assets/salle-scan.js?v=16',
     ] },
     hotel: { dependencies: [], scripts: [
