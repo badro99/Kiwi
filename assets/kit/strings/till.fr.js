@@ -159,6 +159,7 @@
   "till.more.cancel_sale": "Annuler une vente",
   "till.more.close": "Clôturer la caisse",
   "till.more.menu": "Menu",
+  "till.more.prep": "À préparer demain",
   "till.more.stock": "Stock",
   "till.more.loyalty": "Clients et fidélité",
   "till.more.printer": "Imprimante et impression cuisine",

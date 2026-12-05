@@ -240,8 +240,8 @@
     "sha": "004b4a6e19930e6d"
   },
   "assets/caisse-app.js": {
-    "v": "69",
-    "sha": "23bd27c616bc8ddd"
+    "v": "70",
+    "sha": "10cd1b0d5629e300"
   },
   "assets/caisse-cash-recovery.js": {
     "v": "1",
@@ -452,8 +452,8 @@
     "sha": "13157a739a91bf8b"
   },
   "assets/caisse/till-frame.js": {
-    "v": "52",
-    "sha": "9f2214990b70477c"
+    "v": "53",
+    "sha": "3db08f1cab1293e8"
   },
   "assets/caisse/workflows-loader.js": {
     "v": "3",
@@ -1340,16 +1340,16 @@
     "sha": "a68d039544744c02"
   },
   "assets/kit/strings/till.ar.js": {
-    "v": "24",
-    "sha": "84b1d9de0568ffa3"
+    "v": "25",
+    "sha": "461cc101299ea6b6"
   },
   "assets/kit/strings/till.en.js": {
-    "v": "24",
-    "sha": "e91c76f8f99eb03b"
+    "v": "25",
+    "sha": "9b8d665351fab0c4"
   },
   "assets/kit/strings/till.fr.js": {
-    "v": "24",
-    "sha": "e21feb94f9032eff"
+    "v": "25",
+    "sha": "72f03167a0cb8e50"
   },
   "assets/kit/team-pin.js": {
     "v": "5",
@@ -1688,8 +1688,8 @@
     "sha": "88b1edebbe4c5e88"
   },
   "assets/oppo-cards.js": {
-    "v": "16",
-    "sha": "8e3c8c892414796c"
+    "v": "17",
+    "sha": "a9c7cb9c108cea46"
   },
   "assets/order-qr.js": {
     "v": "6",
@@ -2506,6 +2506,10 @@
   "assets/pos-workspaces.js": {
     "v": "12",
     "sha": "8435d121c093a074"
+  },
+  "assets/prep-forecast.js": {
+    "v": "1",
+    "sha": "38285da3b7a83168"
   },
   "assets/pressing-b2b-card.js": {
     "v": "4",

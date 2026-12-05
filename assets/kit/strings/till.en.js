@@ -159,6 +159,7 @@
   "till.more.cancel_sale": "Cancel a sale",
   "till.more.close": "Close the till",
   "till.more.menu": "Menu",
+  "till.more.prep": "Prep for tomorrow",
   "till.more.stock": "Stock",
   "till.more.loyalty": "Customers and loyalty",
   "till.more.printer": "Printer and kitchen printing",

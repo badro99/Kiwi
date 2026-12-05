@@ -738,7 +738,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
       ]],
       ['till.more.manage', [
         ['menu', 'till.more.menu', '#open-menu-availability'],
-        ['stock', 'till.more.stock', '#open-stock'],
+        ['stock', 'till.more.stock', '#open-stock'], ['prep', 'till.more.prep', '#open-prep-forecast'],
         ['loyalty', 'till.more.loyalty', '.rail-links [data-kcb-navitem]'],
         ['printer', 'till.more.printer', '#open-kitchen-print'],
       ]],

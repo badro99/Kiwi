@@ -159,6 +159,7 @@
   "till.more.cancel_sale": "ألغِ عملية بيع",
   "till.more.close": "أغلق الصندوق",
   "till.more.menu": "القائمة",
+  "till.more.prep": "ما نحضّره غداً",
   "till.more.stock": "المخزون",
   "till.more.loyalty": "الزبناء والولاء",
   "till.more.printer": "الطابعة وطباعة المطبخ",

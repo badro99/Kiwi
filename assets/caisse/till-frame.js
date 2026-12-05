@@ -76,6 +76,8 @@
           const oldChip = document.getElementById('kop-chip');
           if (oldChip) oldChip.remove();
         }
+        /* « À préparer demain » (assets/prep-forecast.js) : la ligne de Plus presse son contrôle caché. */
+        import('../prep-forecast.js?v=1').then((m) => m.mountTill(window)).catch(() => {});
       }
       return tillKit;
     }
@@ -660,7 +662,7 @@
        (caisse-shell.css). Clients & fidélité est déjà en tête. */
     const TILL_KIT_MORE_ICON = { open_drawer: 'point_of_sale', cash_in_out: 'sync_alt', shift_change: 'swap_horiz', cancel_sale: 'close',
       refund: 'undo', sales: 'receipt_long', reprint: 'receipt', team: 'group', attendance: 'key', close: 'power_settings_new',
-      menu: 'menu_book', stock: 'inventory_2', printer: 'print', fullscreen: 'fullscreen', reload: 'refresh', device_id: 'tablet_mac' };
+      menu: 'menu_book', stock: 'inventory_2', prep: 'today', printer: 'print', fullscreen: 'fullscreen', reload: 'refresh', device_id: 'tablet_mac' };
     const tillKitDrawerSections = () => TILL_KIT_MORE.map(([title, rows]) => {
       /* Le libellé court du bouton livré (« Mouvement caisse », « Fin de
          service »), comme la boutique : ceux du kit passaient sur deux lignes. */
