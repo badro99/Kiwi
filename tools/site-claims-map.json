@@ -1,0 +1,336 @@
+{
+  "_doc": "Promesses des pages tools/build-site.mjs : chaque data-claim pointe ici ou dans tools/feature-claims-map.json. Chaque contrat nomme un test lancé par tools/check.js et une assertion qui y figure une seule fois.",
+  "claims": {
+    "home.approvals": {
+      "fr": "Annulation ou sortie d’espèces : la caisse demande, le propriétaire accepte depuis son téléphone, au montant relu sur la vente.",
+      "contracts": [
+        {
+          "file": "tools/owner-approvals-test.mjs",
+          "assertion": "C2 le montant est celui de la vente (2 000 MAD), pas celui annoncé par la caisse"
+        }
+      ]
+    },
+    "home.closegap": {
+      "fr": "Un écart à la clôture prévient le propriétaire et ne bloque jamais la clôture.",
+      "contracts": [
+        {
+          "file": "tools/close-gap-alert-test.mjs",
+          "assertion": "never blocks the close"
+        }
+      ]
+    },
+    "resto.waiter": {
+      "fr": "La commande du serveur est validée par la caisse, puis part en cuisine.",
+      "contracts": [
+        {
+          "file": "tools/serveur-till-validation-test.mjs",
+          "assertion": "B3 la caisse la valide : elle part en cuisine"
+        }
+      ]
+    },
+    "resto.reopen": {
+      "fr": "Une table rouverte montre au serveur le paiement déjà fait.",
+      "contracts": [
+        {
+          "file": "tools/restaurant-reopen-test.mjs",
+          "assertion": "waiter sees the reopened payment, not a zero-MAD empty bill"
+        }
+      ]
+    },
+    "resto.void": {
+      "fr": "Un plat annulé après envoi sort un bon ANNULÉ sur le seul poste qui le cuisine.",
+      "contracts": [
+        {
+          "file": "tools/kitchen-void-slip-test.mjs",
+          "assertion": "one slip, for the one station that cooks the dish"
+        },
+        {
+          "file": "tools/kitchen-void-slip-test.mjs",
+          "assertion": "it says ANNULÉ first"
+        }
+      ]
+    },
+    "resto.recall": {
+      "fr": "Un bon clôturé par erreur revient en préparation sur l’écran cuisine.",
+      "contracts": [
+        {
+          "file": "tools/kds-recall-test.mjs",
+          "assertion": "the order is back in preparation"
+        }
+      ]
+    },
+    "resto.hours": {
+      "fr": "Les heures pointées descendent dans la paie une seule fois.",
+      "contracts": [
+        {
+          "file": "tools/attendance-hours-credit-test.mjs",
+          "assertion": "a further replay credits nothing twice"
+        }
+      ]
+    },
+    "boutique.allsizes": {
+      "fr": "« Toutes les tailles » ajoute S, M et L en un geste.",
+      "contracts": [
+        {
+          "file": "tools/boutique-wholesale-browser-test.mjs",
+          "assertion": "Toutes les tailles » adds S, M and L in one tap"
+        }
+      ]
+    },
+    "boutique.exchangecut": {
+      "fr": "Le geste sur un échange reste sur le ticket avec son auteur.",
+      "contracts": [
+        {
+          "file": "tools/exchange-price-cut-test.mjs",
+          "assertion": "the exchange ticket keeps 150 paid, a 19 MAD discount and who gave it"
+        }
+      ]
+    },
+    "boutique.giftcard": {
+      "fr": "La carte cadeau se vend à la caisse avec l’accord d’un responsable.",
+      "contracts": [
+        {
+          "file": "tools/boutique-gift-card-browser-test.mjs",
+          "assertion": "after a manager approves it"
+        }
+      ]
+    },
+    "boutique.wareceipt": {
+      "fr": "Le reçu WhatsApp écrit la remise juste avant le total.",
+      "contracts": [
+        {
+          "file": "tools/boutique-wa-receipt-test.mjs",
+          "assertion": "le reçu WhatsApp place la remise juste avant le TOTAL"
+        }
+      ]
+    },
+    "loyalty.wallet": {
+      "fr": "La carte de fidélité Wallet se remplit à chaque achat jusqu’à la récompense.",
+      "contracts": [
+        {
+          "file": "tools/wallet-card-test.mjs",
+          "assertion": "10 of 10 is ready, and stays capped above the target"
+        }
+      ]
+    },
+    "epicerie.split": {
+      "fr": "Paiement partiel : le panier va au carnet, les espèces comptent comme un règlement.",
+      "contracts": [
+        {
+          "file": "tools/epicerie-split-pay-test.mjs",
+          "assertion": "the tab holds the whole basket, then the cash as a repayment"
+        }
+      ]
+    },
+    "epicerie.creditlimit": {
+      "fr": "Sans réseau, la caisse vend encore à crédit sous le dernier plafond connu.",
+      "contracts": [
+        {
+          "file": "tools/credit-till-test.mjs",
+          "assertion": "under the last known limit: the till still sells"
+        }
+      ]
+    },
+    "epicerie.wa": {
+      "fr": "Le rappel WhatsApp du carnet est préparé dans la langue du client.",
+      "contracts": [
+        {
+          "file": "tools/epicerie-carnet-test.mjs",
+          "assertion": "WhatsApp draft is translated"
+        }
+      ]
+    },
+    "maison.bargain": {
+      "fr": "La fiche propose une remise en %, au prix convenu ou en dirhams.",
+      "contracts": [
+        {
+          "file": "tools/maison-bargain-browser-test.mjs",
+          "assertion": "la fiche propose % | Prix convenu | −MAD"
+        }
+      ]
+    },
+    "maison.shelfprice": {
+      "fr": "Le ticket encaisse le prix du rayon au centime.",
+      "contracts": [
+        {
+          "file": "tools/maison-shelf-price-browser-test.mjs",
+          "assertion": "ticket : la ligne du vase encaisse 249,90 MAD"
+        }
+      ]
+    },
+    "maison.history": {
+      "fr": "Chaque achat entre dans la fiche du client, lié à sa vente.",
+      "contracts": [
+        {
+          "file": "tools/maison-client-history-test.mjs",
+          "assertion": "checkout binds client history to the sale UUID"
+        }
+      ]
+    },
+    "maison.gift": {
+      "fr": "L’échange d’un cadeau remet la pièce en stock.",
+      "contracts": [
+        {
+          "file": "tools/maison-gift-exchange-browser-test.mjs",
+          "assertion": "le cadeau remonte en stock (+1)"
+        }
+      ]
+    },
+    "hotel.channels": {
+      "fr": "Les calendriers iCal des plateformes se relient chambre par chambre.",
+      "contracts": [
+        {
+          "file": "tools/hotel-channel-sync-test.mjs",
+          "assertion": "fold-safe iCal parser reads exclusive hotel dates"
+        }
+      ]
+    },
+    "hotel.icalexport": {
+      "fr": "Kiwi publie le calendrier de l’établissement en iCal.",
+      "contracts": [
+        {
+          "file": "tools/hotel-ical-export-test.mjs",
+          "assertion": "assert.ok(calendar.startsWith('BEGIN:VCALENDAR"
+        }
+      ]
+    },
+    "hotel.secret": {
+      "fr": "Les liens privés des plateformes sont stockés chiffrés.",
+      "contracts": [
+        {
+          "file": "tools/hotel-channel-sync-test.mjs",
+          "assertion": "D1 stores authenticated ciphertext and decrypts only server-side"
+        }
+      ]
+    },
+    "hotel.roomplan": {
+      "fr": "Les chambres se rangent par étage ou par zone, avec vue et équipements.",
+      "contracts": [
+        {
+          "file": "tools/hotel-room-plan-test.mjs",
+          "assertion": "new section « 2ème Étage » is persisted in state"
+        },
+        {
+          "file": "tools/hotel-room-plan-test.mjs",
+          "assertion": "room characteristics [balcony, ac] saved"
+        }
+      ]
+    },
+    "hotel.move": {
+      "fr": "Un changement de chambre garde les deux chambres dans l’historique.",
+      "contracts": [
+        {
+          "file": "tools/hotel-room-move-test.mjs",
+          "assertion": "two rooms in the history"
+        }
+      ]
+    },
+    "hotel.roomcharge": {
+      "fr": "Le repas passe sur la note de la chambre une seule fois, avec point de vente et caissier.",
+      "contracts": [
+        {
+          "file": "tools/room-charge-test.mjs",
+          "assertion": "posting the same sale twice is a no-op"
+        },
+        {
+          "file": "tools/room-charge-test.mjs",
+          "assertion": "the structured folio line freezes outlet, shift, and cashier identity"
+        }
+      ]
+    },
+    "hotel.tax": {
+      "fr": "Taxe de séjour par établissement et par type de chambre, exonérés exclus.",
+      "contracts": [
+        {
+          "file": "tools/hotel-tourist-tax-test.mjs",
+          "assertion": "rate per hotel and per room type, exempt guests left out, nothing set means nothing charged"
+        }
+      ]
+    },
+    "hotel.invoice": {
+      "fr": "L’agence et le client reçoivent chacun leur facture numérotée.",
+      "contracts": [
+        {
+          "file": "tools/hotel-stay-invoice-test.mjs",
+          "assertion": "the agency and the guest each get a numbered invoice"
+        }
+      ]
+    },
+    "hotel.paper": {
+      "fr": "Le proforma A4 : une ligne par nuit, les encaissements et l’ICE du compte facturé.",
+      "contracts": [
+        {
+          "file": "tools/hotel-paper-test.mjs",
+          "assertion": "one row per night plus the live payment, by date"
+        },
+        {
+          "file": "tools/hotel-paper-test.mjs",
+          "assertion": "guest on the left, billed account on the right with address and ICE"
+        }
+      ]
+    },
+    "pressing.labels": {
+      "fr": "Chaque pièce porte une étiquette rattachée à son ticket.",
+      "contracts": [
+        {
+          "file": "tools/pressing-numbering-test.mjs",
+          "assertion": "the renumbered ticket takes its garment labels"
+        }
+      ]
+    },
+    "pressing.b2b": {
+      "fr": "Un tarif propre à un client passe avant le tarif général.",
+      "contracts": [
+        {
+          "file": "tools/pressing-b2b-rate-test.mjs",
+          "assertion": "the client override beats the merchant setting"
+        }
+      ]
+    },
+    "pressing.notify": {
+      "fr": "« Client prévenu » dit qui, quand et par quel canal.",
+      "contracts": [
+        {
+          "file": "tools/pressing-notification-line-test.mjs",
+          "assertion": "qui, quand, canal et passe chaque libellé par tr"
+        }
+      ]
+    },
+    "pressing.rounds": {
+      "fr": "Collectes et livraisons se groupent en tournées par jour et par créneau.",
+      "contracts": [
+        {
+          "file": "tools/pressing-rounds-test.mjs",
+          "assertion": "stops group into rounds by day and slot, in order"
+        }
+      ]
+    },
+    "pressing.cancel": {
+      "fr": "Une commande annulée reste, avec le responsable identifié.",
+      "contracts": [
+        {
+          "file": "tools/audit-remediation-pressing-test.mjs",
+          "assertion": "I06 keeps a cancelled order and attributable manager identity"
+        }
+      ]
+    },
+    "pressing.pickup": {
+      "fr": "Au retrait, la caméra lit le ticket puis se libère.",
+      "contracts": [
+        {
+          "file": "tools/pressing-pickup-browser-test.mjs",
+          "assertion": "the camera is released once the tag is read"
+        }
+      ]
+    },
+    "pressing.balance": {
+      "fr": "Tant qu’un solde reste dû, la commande ne se remet pas.",
+      "contracts": [
+        {
+          "file": "tools/pressing-balance-cents-test.mjs",
+          "assertion": "ten centimes short: Remettre stays disabled"
+        }
+      ]
+    }
+  }
+}
