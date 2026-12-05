@@ -164,6 +164,14 @@ const ips = (body) => (body.targets || [body.target]).map((x) => x.ip);
   ok(/kiwi:sale-activity/.test(fn(boutique, 'addToTicket')), 'boutique: adding to the ticket announces sale activity');
   ok(/kiwi:sale-activity/.test(fn(maison, 'addToTicket')), 'maison: adding to the ticket announces sale activity');
   ok(/kiwi:sale-activity/.test(fn(floor, 'openTable')), 'restaurant: opening a table announces sale activity');
+  /* Le kit 2027 (la seule caisse restaurant depuis le 2 déc.) ouvre son paiement
+     sans passer par les fenêtres classiques : une table restée ouverte huit
+     minutes payait sans réveil, et le ticket attendait le pas de 5 s du pont
+     (Pasta Corner, Table 7, 5 déc. 2026 : 4,6 s avant la prise en charge). */
+  const kit = read('assets/caisse/till-frame.js');
+  const fn4 = (src, name) => { const i = src.indexOf('function ' + name + '('); return i < 0 ? '' : src.slice(i, src.indexOf('\n    }', i)); };
+  ok(/kiwi:sale-activity/.test(fn4(kit, 'tillKitOpenPay')), 'restaurant 2027: « Encaisser » announces sale activity');
+  ok(/kiwi:sale-activity/.test(fn4(kit, 'tillKitPayShare')), 'restaurant 2027: paying one share announces sale activity');
 }
 
 console.log(`✓ printer wake: ${n} checks (one request for every printer of the order, a minute of memory per printer, nothing on the native app)`);

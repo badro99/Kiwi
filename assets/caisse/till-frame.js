@@ -275,6 +275,8 @@
     }
     
     function tillKitOpenPay() {
+      /* Le ticket et le tiroir suivent : le pont repasse à 1 s maintenant (printer/transports.js, réveil limité à un par minute). */
+      try { window.dispatchEvent(new CustomEvent('kiwi:sale-activity')); } catch (_) {}
       if (!(currentTotal() > 0)) { settleOfferedBill(); return; }
       if (tillKitSplitStarted() && tillKitLockedSplit()) return;   /* the open split takes the rest, share by share */
       if (mode === 'order' && selectedId && orderInProgressCount() > 0) validateOrder(selectedId);
@@ -548,6 +550,7 @@
       }
       const part = idx == null ? null : splitState.flow.parts[idx];
       if (!part || part.paid) return;
+      try { window.dispatchEvent(new CustomEvent('kiwi:sale-activity')); } catch (_) {}
       tillKitShare = { idx, n: idx + 1 };
       cashAmountOverride = part.base;
       resetPayTip();
