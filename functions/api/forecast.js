@@ -30,6 +30,8 @@ const HISTORY_DAYS = 150;
 const BENCH_EVERY_DAYS = 7;
 const BENCH_ORIGINS = 56;
 const SHOWN = 20;
+const MAX_ROWS = 60000;       // ~400 tickets par jour sur 150 jours ; au-delà, les plus récents
+const CLAIM_MS = 120000;      // un calcul en cours tient la place deux minutes au plus
 
 const RESTAURANT = /restau|caf|snack|fast|traiteur|boulang|patiss|glac|pizz|burger|tacos|sushi|food|bar|brasserie|salon de th/i;
 const NONE = /hotel|hôtel|riad|pressing|spa|coiff|salon|clinique|garage/i;
@@ -74,9 +76,9 @@ function benchView(sum) {
 
 async function loadRows(env, merchant, fromTs, toTs, cutoff, zone) {
   const res = await env.DB.prepare(
-    'SELECT ts, lines, channel FROM sales WHERE merchant = ? AND ts >= ? AND ts < ? AND void_ts IS NULL ORDER BY ts',
-  ).bind(merchant, fromTs, toTs).all();
-  return (res.results || []).map((r) => ({ day: businessDate(Number(r.ts), cutoff, zone), lines: r.lines, channel: r.channel }));
+    'SELECT ts, lines, channel FROM sales WHERE merchant = ? AND ts >= ? AND ts < ? AND void_ts IS NULL ORDER BY ts DESC LIMIT ?',
+  ).bind(merchant, fromTs, toTs, MAX_ROWS).all();
+  return (res.results || []).reverse().map((r) => ({ day: businessDate(Number(r.ts), cutoff, zone), lines: r.lines, channel: r.channel }));
 }
 
 /* Le calcul complet, sans D1 : testable (tools/sales-forecast-test.mjs). */
@@ -106,6 +108,19 @@ export function compute(rows, { kind, today, previous, now }) {
   });
 }
 
+/* Un seul calcul par commerce et par bascule : le premier appel prend la place
+ * (updated_ts de la ligne passe à maintenant), les appels simultanés servent la
+ * liste d'hier au lieu de refaire le banc chacun. Sans réponse lisible de D1,
+ * on calcule (repli doux). */
+async function claim(env, merchant, now) {
+  try {
+    const r = await env.DB.prepare(`INSERT INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES (?, ?, '{}', 0, ?)
+      ON CONFLICT (merchant, feature) DO UPDATE SET updated_ts = excluded.updated_ts WHERE store_docs.updated_ts < ?`)
+      .bind(merchant, FEATURE, now, now - CLAIM_MS).run();
+    return !(r && r.meta && r.meta.changes === 0);
+  } catch (_) { return true; }
+}
+
 function publicView(doc) {
   const { benchFull, ...rest } = doc;
   return { ok: true, ...rest };
@@ -128,7 +143,9 @@ export function makeForecastHandler(deps) {
       const row = await env.DB.prepare('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?').bind(merchant, FEATURE).first();
       previous = row ? JSON.parse(row.data || 'null') : null;
     } catch (_) { previous = null; }
-    if (previous && previous.v === VERSION && previous.today === today) return json(publicView(previous));
+    const fresh = previous && previous.v === VERSION;
+    if (fresh && previous.today === today) return json(publicView(previous));
+    if (!(await claim(env, merchant, now))) return json(fresh ? publicView(previous) : { ok: false, reason: 'busy' });
 
     let type = null;
     try { type = (await env.DB.prepare('SELECT type FROM merchant_config WHERE merchant = ?').bind(merchant).first())?.type || null; } catch (_) {}
@@ -136,26 +153,25 @@ export function makeForecastHandler(deps) {
     const toTs = businessBoundary(today, cutoff, zone);
     let rows;
     try { rows = await loadRows(env, merchant, fromTs, toTs, cutoff, zone); }
-    catch (_) { return json(previous ? publicView(previous) : { ok: false, reason: 'unavailable' }); }
+    catch (_) { return json(fresh ? publicView(previous) : { ok: false, reason: 'unavailable' }); }
     const kind = kindOf(type, [...new Set(rows.slice(-400).map((r) => r.channel))]);
     if (kind === 'none') return json({ ok: true, kind });
 
     const doc = compute(rows, { kind, today, previous, now });
-    // Lire reste ouvert à tout poste du commerce ; ranger passe par la porte des écritures.
-    const writer = deps.writer ? await deps.writer(request, env, asked) : merchant;
-    if (writer && writer === merchant) {
-      try {
-        await env.DB.prepare(`INSERT INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES (?, ?, ?, 1, ?)
-          ON CONFLICT (merchant, feature) DO UPDATE SET data = excluded.data, rev = store_docs.rev + 1, updated_ts = excluded.updated_ts`)
-          .bind(merchant, FEATURE, JSON.stringify(doc), now).run();
-      } catch (_) {}
-    }
+    // Rangé quel que soit le poste qui a lu (une caisse appairée le plus souvent) :
+    // le document ne vient que des ventes du serveur, aucun client n'en fournit
+    // une ligne, et il ne contient aucun secret. Sinon chaque caisse referait le
+    // banc à chaque ouverture jusqu'à ce que le propriétaire passe.
+    try {
+      await env.DB.prepare(`INSERT INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES (?, ?, ?, 1, ?)
+        ON CONFLICT (merchant, feature) DO UPDATE SET data = excluded.data, rev = store_docs.rev + 1, updated_ts = excluded.updated_ts`)
+        .bind(merchant, FEATURE, JSON.stringify(doc), now).run();
+    } catch (_) {}
     return json(publicView(doc));
   };
 }
 
 export const onRequestGet = makeForecastHandler({
   tenant: (request, env, asked) => tenantFor(request, env, asked),
-  writer: (request, env, asked) => tenantFor(request, env, asked, { strict: true }),
   now: () => Date.now(),
 });

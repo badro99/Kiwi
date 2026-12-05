@@ -177,8 +177,8 @@ await ok('le type du commerce', () => {
 });
 
 /* La route, sur une base factice. */
-function fakeEnv({ doc = null, type = 'restaurant', sales = [] } = {}) {
-  const calls = { sales: 0, writes: 0 };
+function fakeEnv({ doc = null, type = 'restaurant', sales = [], busy = false } = {}) {
+  const calls = { sales: 0, writes: 0, claims: 0, limit: null };
   const DB = {
     prepare(sql) {
       let args = [];
@@ -191,8 +191,14 @@ function fakeEnv({ doc = null, type = 'restaurant', sales = [] } = {}) {
           if (/SELECT type/.test(sql)) return { type };
           return null;
         },
-        all: async () => { calls.sales += 1; return { results: sales.filter((s) => s.ts >= args[1] && s.ts < args[2]) }; },
-        run: async () => { calls.writes += 1; return {}; },
+        all: async () => {
+          calls.sales += 1; calls.limit = args[3];
+          return { results: sales.filter((s) => s.ts >= args[1] && s.ts < args[2]).sort((a, b) => b.ts - a.ts).slice(0, args[3]) };
+        },
+        run: async () => {
+          if (/WHERE store_docs\.updated_ts </.test(sql)) { calls.claims += 1; return { meta: { changes: busy ? 0 : 1 } }; }
+          calls.writes += 1; return { meta: { changes: 1 } };
+        },
       };
       return stmt;
     },
@@ -201,7 +207,7 @@ function fakeEnv({ doc = null, type = 'restaurant', sales = [] } = {}) {
 }
 const NOW = Date.parse('2026-09-29T10:00:00Z');
 const asSales = (rs) => rs.map((r) => ({ ts: Date.parse(r.day + 'T13:00:00Z'), lines: r.lines, channel: r.channel }));
-const handler = (tenant = 'pasta') => makeForecastHandler({ tenant: async () => tenant, writer: async () => tenant, now: () => NOW });
+const handler = (tenant = 'pasta') => makeForecastHandler({ tenant: async () => tenant, now: () => NOW });
 const req = new Request('https://kiwi.test/api/forecast?merchant=pasta');
 
 await ok('la route : refuse sans commerce, sert le document du jour sans relire les ventes', async () => {
@@ -220,12 +226,36 @@ await ok('la route : calcule, range le document et répond', async () => {
   const r = await handler()({ request: req, env });
   const body = await r.json();
   assert.equal(calls.sales, 1);
-  assert.equal(calls.writes, 1);
+  assert.equal(calls.claims, 1, 'le calcul prend sa place avant de lire les ventes');
+  assert.equal(calls.writes, 1, 'rangé quel que soit le poste qui lit');
+  assert.ok(calls.limit > 0 && calls.limit <= 60000, 'lecture des ventes bornée');
   assert.equal(body.kind, 'restaurant');
   assert.equal(body.day, '2026-09-30');
   assert.equal(typeof body.ready, 'boolean');
   const hotel = await handler()({ request: req, env: fakeEnv({ type: 'hotel' }).env });
   assert.deepEqual(await hotel.json(), { ok: true, kind: 'none' });
+});
+
+await ok('la route : un calcul déjà en cours sert la liste d’hier, sans refaire le banc', async () => {
+  const yesterday = { v: VERSION, kind: 'restaurant', today: '2026-09-28', ready: true, items: [{ name: 'x', qty: 1, lo: 0, hi: 2, tier: 'A' }] };
+  let f = fakeEnv({ doc: yesterday, sales: asSales(rows), busy: true });
+  let body = await (await handler()({ request: req, env: f.env })).json();
+  assert.equal(f.calls.sales, 0);
+  assert.equal(f.calls.writes, 0);
+  assert.equal(body.today, '2026-09-28');
+  f = fakeEnv({ sales: asSales(rows), busy: true });
+  body = await (await handler()({ request: req, env: f.env })).json();
+  assert.deepEqual(body, { ok: false, reason: 'busy' });
+  assert.equal(f.calls.sales, 0);
+});
+
+await ok('la route : sur un gros commerce, ce sont les ventes les plus récentes qui sont gardées', async () => {
+  const { env, calls } = fakeEnv({ sales: asSales(rows) });
+  await handler()({ request: req, env });
+  assert.equal(calls.sales, 1);
+  const src = (await import('node:fs')).readFileSync('functions/api/forecast.js', 'utf8');
+  assert.match(src, /ORDER BY ts DESC LIMIT \?/);
+  assert.match(src, /\.reverse\(\)/);
 });
 
 assert.equal(FEATURE, 'sales-forecast');

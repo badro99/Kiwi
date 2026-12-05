@@ -31,7 +31,7 @@ aucun volume.
 | Pasta Corner | restaurant | 94 | 72 | 77,2 % | arbres 61,5 % (28 j : 67,8 % contre 91,1 %) | **arbres, gain 20,3 %** |
 | Amira Cafe | restaurant | 40 | 19 | 245,7 % | arbres 109,6 % | aucun (moins de 28 jours notés, et pire que zéro) |
 | Browse | restaurant | 19 | 0 | · | · | aucun (historique trop court) |
-| Jon's Burgers | restaurant | 11 | 0 | · | · | aucun (ventes depuis le 24 nov., l'historique Excel n'est pas dans `sales`) |
+| Jon's Burgers | restaurant | 11 | 0 | · | · | aucun (ventes depuis le 24 nov. ; aucune ligne « Ventes antérieures » en prod) |
 | Mixmax | restaurant | 7 | 0 | · | · | aucun |
 | Santos | boutique | 125 | 102 | 157 % | arbres 170 % | aucun |
 | La Maison en Vogue | boutique | 117 | 105 | 215 % | arbres 169 % | aucun |
@@ -218,3 +218,13 @@ Boutique : demande des 7 jours après demain · 125 jours ouverts · 102 jours n
 | blend | 295.5 % | 259.7 % | -88.0 % | 369.0 % | 159.3 % | 174.7 % | 837.9 % | 201.5 % |
 | zero | 100.0 % | 100.0 % | · | 100.0 % | 100.0 % | 100.0 % | 100.0 % | -100.0 % |
 | ma28 | 183.4 % | 203.6 % | · | 207.6 % | 136.5 % | 149.1 % | 373.8 % | 66.9 % |
+
+## Jon's Burgers et l'historique importé
+
+Au 5 décembre, la table `sales` de prod ne contient pour Jon's Burgers aucune ligne
+du canal `historique` : l'historique Excel n'y a pas été importé. Dès qu'il le sera
+par « Ventes antérieures » en tickets avec leurs articles (`/api/past-sales`,
+lignes `{ n, q }`, le même format qu'une vente de caisse), `/api/forecast` les lira
+sans changement, dans sa fenêtre de 150 jours, et le banc suivant (au plus une
+semaine) dira si une liste passe la barre. Une saisie par jour sans articles ne sert
+pas à la prévision par article.
