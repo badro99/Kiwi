@@ -31,6 +31,10 @@
  *      the closure, and keeping « Réglée » must not keep them. The first fix
  *      did, and the next party at that table was charged both visits
  *      (376 MAD for a 180,50 MAD bill, second service night).
+ *   5. Same, when the closure and the next party's visit reach the till in
+ *      one poll: the closure was skipped (« a newer visit sits there »), the
+ *      paid lines stayed, and the new party was billed 260,50 MAD for 127,50
+ *      (third service night). This one predates the setting.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -85,7 +89,7 @@ async function open(tr) {
 /* One night on the till, played inside the page. `skewMs` is how far the till's
  * clock runs AHEAD of the server's; every poll carries the server's clock
  * (serverNow), exactly as /api/order/queue answers. */
-const night = (page, { stays, skewMs, phone = false }) => page.evaluate(({ stays, skewMs, phone }) => {
+const night = (page, { stays, skewMs, phone = false, sameTick = false, noFloor = false }) => page.evaluate(({ stays, skewMs, phone, sameTick, noFloor }) => {
   window.KiwiConfig = Object.assign(window.KiwiConfig || {}, { features: Object.assign({}, (window.KiwiConfig || {}).features, { tableStaysPaid: stays }) });
   const free = Object.keys(tables).filter((id) => !(tableOrders[id] || []).length && !(orders[id] || []).length && tables[id].status === 'khawya');
   const named = free.map((id) => ({ id, name: [tables[id].num, tables[id].label, id.replace(/^T/i, '')].map(String).find((n) => n && caisseTableId(n) === id) })).filter((t) => t.name);
@@ -104,6 +108,12 @@ const night = (page, { stays, skewMs, phone = false }) => page.evaluate(({ stays
   const s1 = { id: 'tsx-round-1', mode: 'table', table: a.name, opened_ts: opened1, seen_ts: opened1 };
   const o1 = order(a, s1.id, 1, opened1 + 60000);
   ingest([o1], [o1], [s1], []);
+  if (sameTick) {
+    /* Round 1 typed at the till itself: its lines carry no visit tag, the
+       kitchen relay only names the bill's visit (timerSession). */
+    currentOrder().replaceTable(a.id, (tableOrders[a.id] || []).map((l) => { const c = Object.assign({}, l); delete c.orderSession; delete c.orderProLine; return c; }));
+    tableSettlement().project(tables[a.id], { timerSession: s1.id });
+  }
   const seated1 = view(a);
 
   /* The till takes the payment (markPaid's own two steps); or a waiter's phone
@@ -113,19 +123,24 @@ const night = (page, { stays, skewMs, phone = false }) => page.evaluate(({ stays
     releasePhoneTable(a.id, 'settle', true);
     currentOrder().replaceTable(a.id, []); delete orders[a.id];
   }
-  tableSettlement().project(tables[a.id], stays ? { status: 'khlass', paidAt: Date.now() } : { status: 'khlass' });
+  if (!noFloor) tableSettlement().project(tables[a.id], stays ? { status: 'khlass', paidAt: Date.now() } : { status: 'khlass' });   // noFloor: the shared floor's « Réglée » never reached this till
   const paidAt = srv();
 
-  /* Next poll: the paid visit is closed on the server. */
+  /* Next poll: the paid visit is closed on the server. Eight seconds later the
+     waiter sends another round: a new visit. With `sameTick` both reach the
+     till in one poll (a till that polled just before the payment); its round 1
+     was typed at the till. */
   const o1paid = Object.assign({}, o1, { paid: true, paid_ts: paidAt });
-  ingest([o1paid], [o1paid], [], [{ id: s1.id, mode: 'table', table: a.name, closed_by: 'service-payment', closed_ts: paidAt }]);
-  const afterClose = view(a);
-
-  /* Eight seconds later the waiter sends another round: a new visit. */
+  const close1 = [{ id: s1.id, mode: 'table', table: a.name, closed_by: 'service-payment', closed_ts: paidAt }];
   const opened2 = paidAt + 8000;
   const s2 = { id: 'tsx-round-2', mode: 'table', table: a.name, opened_ts: opened2, seen_ts: opened2 };
   const o2 = order(a, s2.id, 2, opened2 + 500);
-  ingest([o2], [o1paid, o2], [s2], []);
+  let afterClose = null;
+  if (!sameTick) {
+    ingest([o1paid], [o1paid], [], close1);
+    afterClose = view(a);
+    ingest([o2], [o1paid, o2], [s2], []);
+  } else ingest([o1paid, o2], [o1paid, o2], [s2], close1);
   const round2 = view(a);
   const pruned = released.filter((r) => r.session === s2.id);
 
@@ -135,7 +150,7 @@ const night = (page, { stays, skewMs, phone = false }) => page.evaluate(({ stays
   ingest([], [o1paid, o2], [s2, s3], []);
   const zombie = { ...view(b), pruned: released.some((r) => r.session === s3.id && r.why === 'prune-stale') };
   return { seated1, afterClose, round2, pruned, zombie };
-}, { stays, skewMs, phone });
+}, { stays, skewMs, phone, sameTick, noFloor });
 
 try {
   await S.run('till · « Réglée » survives the paid closure, a new round lands at once', async (tr) => {
@@ -163,6 +178,15 @@ try {
     const r = await night(page, { stays: true, skewMs: 0, phone: true });
     check(r.afterClose.status === 'khlass' && r.afterClose.lines === 0, 'the paid closure keeps « Réglée » and takes the paid lines off the till', JSON.stringify(r.afterClose));
     check(r.round2.status === 'ka-yaklo' && r.round2.lines === 1, 'the next round is billed alone, never with the paid one', JSON.stringify(r.round2));
+    check(errors.length === 0, 'no script error on the till', errors.join(' | '));
+  });
+
+  await S.run('till · paid on a phone, the next party seated in the same poll: billed alone', async (tr) => {
+    const { page, errors } = await open(tr);
+    for (const [stays, noFloor] of [[true, false], [false, false], [true, true]]) {
+      const r = await night(page, { stays, skewMs: 0, phone: true, sameTick: true, noFloor });
+      check(r.round2.status === 'ka-yaklo' && r.round2.lines === 1, `the new party's bill holds its own round only (setting ${stays ? 'on' : 'off'}${noFloor ? ', « Réglée » never reached the till' : ''})`, JSON.stringify(r.round2));
+    }
     check(errors.length === 0, 'no script error on the till', errors.join(' | '));
   });
 

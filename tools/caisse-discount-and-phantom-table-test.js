@@ -78,7 +78,7 @@ ok('confirmNewTable clears any lingering discount on table',
   /function confirmNewTable\(\) \{[\s\S]{0,600}tableSettlement\(\)\.project\(t, \{\}, \['discount'\]\);/.test(CAISSE_SRC));
 
 ok('closedSessions purges table discount upon closure',
-  /\(closedSessions \|\| \[\]\)\.forEach\([\s\S]{0,1200}tableSettlement\(\)\.project\(tables\[id\], \{\}, \['discount'\]\);/.test(CAISSE_SRC));
+  /\(closedSessions \|\| \[\]\)\.forEach\([\s\S]{0,1800}tableSettlement\(\)\.project\(tables\[id\], \{\}, \['discount'\]\);/.test(CAISSE_SRC));
 
 ok('serviceFloor purges table discount on terminal state',
   /state\.status === 'khawya' \|\| state\.status === 'khlass'[\s\S]{0,600}tableSettlement\(\)\.project\(tables\[id\], \{\}, \['discount'\]\);/.test(CAISSE_SRC));

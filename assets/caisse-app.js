@@ -3477,8 +3477,8 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
              table et surtout pas recommencer par le nombre de couverts. */
           const id = caisseTableId(s.table);
           if (id && tables[id] && (tables[id].status === 'khawya' || tables[id].status === 'khlass')) {
-            tableSettlement().project(tables[id], { status: 'ka-yaklo' });
-            resetTableTimer(tables[id]);
+            if (tables[id].status === 'khlass' && String(tables[id].timerSession || '') !== String(s.id)) { delete orders[id]; currentOrder().removeTable(id); }   // l'addition d'une table « Réglée » est payée : la tablée suivante n'en hérite pas (saisie à la caisse, encaissée au téléphone)
+            tableSettlement().project(tables[id], { status: 'ka-yaklo' }); resetTableTimer(tables[id]);
             touched = true;
           }
         });
@@ -3493,20 +3493,20 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           if (!closed || closed.mode !== 'table' || !closed.table) return;
           const id = caisseTableId(closed.table);
           if (!id || !tables[id]) return;
-          const current = seats.get(tableKey(id));
-          if (current && String(current.session) !== String(closed.id)) return;
+          const current = seats.get(tableKey(id)), next = !!current && String(current.session) !== String(closed.id);   // la tablée suivante est déjà assise (même sondage)
+          if (next && String(tables[id].timerSession || '') !== String(closed.id)) return;   // ... et l'addition tenue n'est pas celle de la visite close
           if (mode === 'order' && selectedId === id) return;
-          if (billBelongsToOtherVisit(id, closed.id)) return;
+          if (!next && billBelongsToOtherVisit(id, closed.id)) return;
           /* « empty » : le serveur a clos une visite sans commande. Ce que la
              caisse tient encore sur cette table (saisi, pas envoyé) reste. */
           if (closed.closed_by === 'empty' && ((tableOrders[id] || []).length || (orders[id] || []).length)) return;
-          const stays = typeof paidStayHolds === 'function' && paidStayHolds(id, closed);   // « Réglée » reste affichée, mais l'addition payée part toujours (encaissée au téléphone, la caisse la tenait encore)
+          const stays = next || (typeof paidStayHolds === 'function' && paidStayHolds(id, closed));   // « Réglée » (ou la tablée suivante) garde la table, mais l'addition payée part toujours : saisie à la caisse et encaissée au téléphone, elle passait sur la note suivante (nuit de service : 260,50 pour 127,50)
           if (!stays) { tableSettlement().project(tables[id], { status: 'khawya' }); tableSettlement().project(tables[id], { covers: 0 }); }
           if (!stays) resetTableTimer(tables[id]);
           delete orders[id];
           currentOrder().removeTable(id);
           tableSettlement().project(tables[id], {}, ['discount']);
-          tableSettlement().project(tables[id], {}, ['orderNo']);
+          tableSettlement().project(tables[id], {}, next ? ['orderNo', 'timerSession'] : ['orderNo']);
           if (selectedId === id) closeRightPanel();
           refreshTableNode(id);
           touched = true;
