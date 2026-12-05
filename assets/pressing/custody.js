@@ -3,10 +3,10 @@
  * rack allocation, numbering, persistence and existing centime calculations.
  * Browser reads: KiwiCaisseLang, KiwiCaissePairing, KiwiCaisseTheme, KiwiClients, KiwiCloudDoc, KiwiConfig, KiwiEnv, KiwiEscPos, KiwiHardware, KiwiPhone, KiwiPlatform, KiwiPosDispatch, KiwiPosSale, KiwiPressing, KiwiPressingCatalog, KiwiPressingGarmentIcons, KiwiPressingOps, KiwiPrinter, KiwiReceipt, KiwiVerticalState, KiwiZoneLaw, __kiwiPinReset, addEventListener, lucide.
  * UI imports below supply factories only; state never enters a window global. */
-import { create as createDeposit } from './deposit.js?v=57';
-import { create as createWorkshop } from './workshop.js?v=57';
-import { create as createPickup } from './pickup.js?v=57';
-import { create as createRack } from './rack.js?v=57';
+import { create as createDeposit } from './deposit.js?v=58';
+import { create as createWorkshop } from './workshop.js?v=58';
+import { create as createPickup } from './pickup.js?v=58';
+import { create as createRack } from './rack.js?v=58';
 import '../merchant-policies.js?v=4';
 /* ═══════════════════════════════════════════════════════════════════════════
  * Kiwi · PRESSING MODE — the laundry counter app inside kiwi-caisse.html
@@ -1036,8 +1036,9 @@ import '../merchant-policies.js?v=4';
   function writePressingDocument(doc, refresh) {
     const k = pressingStoreKey();
     if (!k || !doc) return false;
-    try { localStorage.setItem(k, JSON.stringify(doc)); } catch (_) { return false; }
+    const kept = keepPressingLocally(k, doc);
     restorePressingDocument(doc);
+    if (!kept) return false;
     if (refresh && root) { refreshOps(); }
     return true;
   }
@@ -1045,7 +1046,7 @@ import '../merchant-policies.js?v=4';
     if (pressingCloudHandle || !window.KiwiCloudDoc || !pvReal()) return pressingCloudHandle;
     pressingCloudHandle = KiwiCloudDoc.attach({
       feature: 'pressing-orders', slug: () => pressingScope(), localKey: pressingStoreKey,
-      read: () => readPressingDocument() || { customers: [], orders: [], seq: ticketSeq, updatedAt: 0 },
+      read: () => storedPressingDocument() || { customers: [], orders: [], seq: ticketSeq, updatedAt: 0 },
       write: (doc) => writePressingDocument(doc, true), merge: mergeFromServer,
       isEmpty: (doc) => !doc || (!doc.orders?.length && !doc.customers?.length && !doc.cancellations?.length),
       onPulled: () => { if (root) { renderBadges(); refreshOps(); } },
@@ -1093,7 +1094,7 @@ import '../merchant-policies.js?v=4';
         }
         if (res && res.status === 409 && res.data && typeof res.data === 'object') {
           baseRev = res.rev;
-          writePressingDocument(mergeFromServer(readPressingDocument(), res.data), true);
+          writePressingDocument(mergeFromServer(storedPressingDocument(), res.data), true);
           return attempt(tries + 1);
         }
         if (res && (res.error === 'busy' || res.error === 'unread')) {
@@ -1105,11 +1106,73 @@ import '../merchant-policies.js?v=4';
     };
     return attempt(0).then((num) => num || lettered(), () => lettered());
   }
+  /* r22 pressing#A0: a document this device refused to keep (quota, private mode) is
+     never left behind for the older stored copy. It stays in memory, and the cloud push
+     reads it from there; it is copied into IndexedDB, which survives an offline reload;
+     and the counter is told. The next accepted local write clears the reserve copy. */
+  const SPILL_DB = 'kiwi-pressing-spill';
+  let unsavedDoc = null, spillSaid = '';
+  function spillStore(mode, run) {
+    return new Promise((resolve) => {
+      let req;
+      try { req = indexedDB.open(SPILL_DB, 1); } catch (_) { resolve(null); return; }
+      req.onupgradeneeded = () => { try { req.result.createObjectStore('docs'); } catch (_) {} };
+      req.onerror = () => resolve(null);
+      req.onsuccess = () => {
+        const db = req.result, done = (v) => { try { db.close(); } catch (_) {} resolve(v); };
+        try { const tx = db.transaction('docs', mode); run(tx.objectStore('docs'), tx, done); } catch (_) { done(null); }
+      };
+    });
+  }
+  function spill(key, doc) {
+    return spillStore('readwrite', (store, tx, done) => {
+      if (doc) store.put(JSON.stringify(doc), key); else store.delete(key);
+      tx.oncomplete = () => done(true); tx.onerror = tx.onabort = () => done(false);
+    }).then((ok) => ok === true);
+  }
+  function readSpill(key) {
+    return spillStore('readonly', (store, tx, done) => {
+      const r = store.get(key);
+      r.onsuccess = () => { try { done(r.result ? JSON.parse(r.result) : null); } catch (_) { done(null); } };
+      r.onerror = () => done(null);
+    });
+  }
+  function storedPressingDocument() { return unsavedDoc || readPressingDocument(); }
+  function keepPressingLocally(k, doc) {
+    try {
+      localStorage.setItem(k, JSON.stringify(doc));
+      if (unsavedDoc) { unsavedDoc = null; spillSaid = ''; spill(k, null); }
+      return true;
+    } catch (_) {
+      unsavedDoc = doc;
+      spill(k, doc).then((kept) => {
+        const say = kept ? 'Mémoire de la caisse pleine : le bon est gardé en réserve sur l’appareil et sera envoyé.'
+          : 'Bon non enregistré sur cet appareil : gardez la caisse ouverte jusqu’au retour du réseau.';
+        if (spillSaid !== say) { spillSaid = say; toast(say, 6000); }
+      });
+      return false;
+    }
+  }
+  /* Au montage : une copie de réserve laissée par un enregistrement refusé revient
+     (fusionnée, la ligne la plus récente gagne), puis repart vers le serveur. */
+  function recoverSpilledPressing() {
+    const k = pressingStoreKey();
+    if (!k || !pvReal() || typeof indexedDB === 'undefined') return Promise.resolve(false);
+    return readSpill(k).then((spilled) => {
+      if (!spilled || !Array.isArray(spilled.orders) || pressingStoreKey() !== k) return false;
+      const merged = mergePressingDocuments(readPressingDocument(), spilled);
+      merged.tills = claimTill(merged.tills, tillKey());
+      restorePressingDocument(merged);
+      if (root) { renderBadges(); refreshOps(); }
+      persistPressing();
+      return true;
+    });
+  }
   function persistPressing() {
     if (!pvReal()) return;
     const doc = pressingDocument();
     const k = pressingStoreKey();
-    if (k) { try { localStorage.setItem(k, JSON.stringify(doc)); } catch (_) {} }
+    if (k) keepPressingLocally(k, doc);
     const cloud = pressingCloud();
     if (cloud) cloud.push();
   }
@@ -2241,6 +2304,7 @@ import '../merchant-policies.js?v=4';
       mount(rootEl) {
         restorePressingDocument(readPressingDocument());
         build(rootEl); enter();
+        recoverSpilledPressing().then((back) => { if (back && root && state.unlocked) renderAll(); }, () => {});
         const catalog = window.KiwiPressingCatalog;
         if (catalog) {
           catalog.subscribe(() => {
@@ -2250,7 +2314,7 @@ import '../merchant-policies.js?v=4';
           });
           Promise.resolve(catalog.bind()).then(() => {
             loadCatalog();
-            restorePressingDocument(readPressingDocument());
+            restorePressingDocument(storedPressingDocument());
             if (root && state.unlocked) renderAll();
             const orderCloud = pressingCloud();
             if (orderCloud) orderCloud.bind();
@@ -2290,6 +2354,8 @@ import '../merchant-policies.js?v=4';
       allocateTicketNo,
       maxQty: MAX_QTY,
     }),
+    /* Enregistrement local et réserve (r22 pressing#A0), lus par les tests et la récupération. */
+    store: Object.freeze({ persist: persistPressing, recover: recoverSpilledPressing, unsaved: () => !!unsavedDoc }),
   };
 
 export { custody, root, CATALOG, ITEMS };

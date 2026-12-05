@@ -280,8 +280,8 @@
     "sha": "200d040bd1550d71"
   },
   "assets/caisse-lang.js": {
-    "v": "252",
-    "sha": "07f09fbec757678c"
+    "v": "253",
+    "sha": "fc4c0c863e6adacf"
   },
   "assets/caisse-link.js": {
     "v": "29",
@@ -2280,8 +2280,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "692",
-    "sha": "345558e94a666060"
+    "v": "693",
+    "sha": "593f3c46e037ec15"
   },
   "assets/pos-epicerie-2027.css": {
     "v": "2",
@@ -2524,12 +2524,12 @@
     "sha": "48d827135e45880c"
   },
   "assets/pressing-caisse.css": {
-    "v": "135",
+    "v": "136",
     "sha": "a12cde8a37dd2fcc"
   },
   "assets/pressing-caisse.js": {
-    "v": "135",
-    "sha": "eab642334eea8efc"
+    "v": "136",
+    "sha": "a9bb037f80cf99cf"
   },
   "assets/pressing-catalog.css": {
     "v": "6",
@@ -2564,28 +2564,28 @@
     "sha": "6562742da5d863d1"
   },
   "assets/pressing/custody.js": {
-    "v": "58",
-    "sha": "e121c711e0689c5c"
+    "v": "59",
+    "sha": "ca7293ef21fc99f9"
   },
   "assets/pressing/deposit.js": {
-    "v": "57",
-    "sha": "8337c77f49d6d522"
+    "v": "58",
+    "sha": "a261b09b8987525a"
   },
   "assets/pressing/manager-approval.js": {
     "v": "5",
     "sha": "59efae8c97be6f27"
   },
   "assets/pressing/pickup.js": {
-    "v": "57",
-    "sha": "29bad34b8b3cb8a6"
+    "v": "58",
+    "sha": "3f2ab3abd664b08e"
   },
   "assets/pressing/rack.js": {
-    "v": "57",
-    "sha": "f97de2a56e4ab8b8"
+    "v": "58",
+    "sha": "6ccf2fbfad2665bb"
   },
   "assets/pressing/workshop.js": {
-    "v": "57",
-    "sha": "5c487daa2a4bc0dc"
+    "v": "58",
+    "sha": "6a67611a342e9a2c"
   },
   "assets/price-lists.js": {
     "v": "6",

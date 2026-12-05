@@ -141,11 +141,11 @@ var SHELL = [
   '/assets/menu-catalog/item-list.js?v=5',
   '/assets/menu-catalog/modifiers.js?v=6',
   '/assets/menu-catalog/state.js?v=27',
-  '/assets/pressing/custody.js?v=58',
-  '/assets/pressing/rack.js?v=57',
-  '/assets/pressing/pickup.js?v=57',
-  '/assets/pressing/workshop.js?v=57',
-  '/assets/pressing/deposit.js?v=57',
+  '/assets/pressing/custody.js?v=59',
+  '/assets/pressing/rack.js?v=58',
+  '/assets/pressing/pickup.js?v=58',
+  '/assets/pressing/workshop.js?v=58',
+  '/assets/pressing/deposit.js?v=58',
   '/assets/pressing/manager-approval.js?v=5',
   '/assets/pressing/code39-scan.js?v=1',
   '/assets/hotel/rate-actions.js?v=6',
@@ -518,7 +518,7 @@ var SHELL = [
   '/assets/boutique-promos-dashboard.js?v=39',
   /* La langue du comptoir. Dans la coquille : une caissière arabophone hors
      ligne ne doit pas retrouver son écran en français au premier creux réseau. */
-  '/assets/caisse-lang.js?v=252',
+  '/assets/caisse-lang.js?v=253',
   '/assets/venue-store.js?v=7',
   '/assets/discount-policy.js?v=7',
   '/assets/till-policy-settings.js?v=3',
@@ -618,7 +618,7 @@ var SHELL = [
   '/assets/kitchen-print-queue.js?v=47',
   '/assets/food-production-print.js?v=2',
   '/assets/pos-sale.js?v=46',
-  '/assets/pos-dispatch.js?v=692',
+  '/assets/pos-dispatch.js?v=693',
   '/assets/retail-scan.css?v=13',
   '/assets/retail-balances.css?v=8',
   '/assets/vendor/zxing-browser.min.js?v=1',
@@ -788,8 +788,8 @@ var SHELL = [
      qu'il faut pouvoir ressortir le ticket. Un bouton de secours qui a besoin du
      réseau n'est pas un secours. */
   '/assets/pos-reprint.js?v=32',
-  '/assets/pressing-caisse.js?v=135',
-  '/assets/pressing-caisse.css?v=135',
+  '/assets/pressing-caisse.js?v=136',
+  '/assets/pressing-caisse.css?v=136',
   '/assets/material-icons.js?v=9',
   /* La déclaration de l'arabe de la caisse et du tableau de bord : IBM Plex Sans
      Arabic en auto-hébergé (étape 1 du design 2027, §6.1). Les trois fichiers

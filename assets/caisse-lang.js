@@ -2976,7 +2976,7 @@
       "Hors-ligne, les changements restent sur cette tablette et seront reproposés au retour du réseau.": ["Offline, changes stay on this tablet and will be retried when the network returns.", "دون اتصال، تبقى التغييرات على هذا الجهاز وتُعاد المحاولة عند عودة الشبكة."],
       "Comptoir de dépôt": ["Drop-off counter", "شباك الإيداع"],
       "touchez pour ajouter": ["tap to add", "اضغط للإضافة"],
-      "Terminal verrouillé": ["Till locked", "الصندوق مقفل"],
+      "Terminal verrouillé": ["Till locked", "الصندوق مقفل"], "Mémoire de la caisse pleine : le bon est gardé en réserve sur l’appareil et sera envoyé.": ["Till storage is full: the ticket is kept in the device reserve and will be sent.", "ذاكرة الصندوق ممتلئة: الوصل محفوظ في احتياطي الجهاز وسيُرسَل."], "Bon non enregistré sur cet appareil : gardez la caisse ouverte jusqu’au retour du réseau.": ["Ticket not saved on this device: keep the till open until the network is back.", "الوصل غير محفوظ على هذا الجهاز: أبقِ الصندوق مفتوحًا حتى عودة الشبكة."],
       "Aucun article trouvé": ["No items found", "لم يتم العثور على أي منتج"],
       "Essayez un autre nom ou choisissez une autre catégorie.": ["Try another name or category.", "جرّب اسمًا آخر أو اختر فئة أخرى."],
       "Attacher un client": ["Add a customer", "إضافة زبون"],
