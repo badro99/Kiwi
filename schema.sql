@@ -332,6 +332,17 @@ CREATE TABLE IF NOT EXISTS session_tiers (
 );
 CREATE INDEX IF NOT EXISTS idx_session_tiers_updated ON session_tiers (updated_ts);
 
+-- Sessions dont le tableau de bord est verrouillé (functions/auth/_dashboard-lock.js).
+-- Posée à chaque chargement du tableau de bord (et par POST /api/pin/lock pour
+-- l'app native), retirée par un code prouvé (/api/pin/verify) ou par Face ID au
+-- palier qu'un code a prouvé sur ce sid. Verrouillée, la session n'a que la porte
+-- et ce que le comptoir lit. Seulement pour un compte qui a au moins un code.
+CREATE TABLE IF NOT EXISTS session_locks (
+  sid        TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL,
+  locked_ts  INTEGER NOT NULL
+);
+
 -- Droits de l'équipe, par personne (functions/api/_permissions.js,
 -- assets/permissions-catalog.js). `staff_key` est l'identifiant du membre dans
 -- le document `team` (stable), sinon « name:<nom normalisé> ». Aucun code ici.

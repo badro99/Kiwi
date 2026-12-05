@@ -253,6 +253,10 @@ export async function sessionPerson(request, env) {
   if (st.unavailable) return { unavailable: true };
   if (!st.tier) return null;
   const tier = st.tier;
+  /* Verrouillée (functions/auth/_dashboard-lock.js) : personne n'a tapé de code
+     depuis le dernier chargement, donc la personne d'avant ne parle plus. Le
+     comptoir est jugé au rôle de comptoir (sessionMay : 'service'). */
+  if (tier === 'locked') return { tier, staff: null, aid: sess.aid };
   let row;
   try {
     row = await env.DB.prepare('SELECT staff_id FROM session_tiers WHERE sid = ? AND account_id = ?').bind(sess.sid, String(sess.aid)).first();

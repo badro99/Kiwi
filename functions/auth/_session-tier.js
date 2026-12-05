@@ -29,8 +29,11 @@
 import { readSession, readCookie, SESS_COOKIE, json } from './_lib.js';
 import { isMissingTable } from '../api/print/_relay.js';
 import { routePermission, sessionPerson, decide, askedMerchant, permissionDenied } from '../api/_permissions.js';
+import { sessionLockState } from './_dashboard-lock.js';
 
-const RANK = { reception: 1, manager: 2, owner: 3 };
+/* 'locked' : le tableau de bord de cette session attend son code
+ * (functions/auth/_dashboard-lock.js). Sous tous les paliers : rien ne s'ouvre. */
+const RANK = { locked: 0, reception: 1, manager: 2, owner: 3 };
 const SID_RE = /^[0-9a-f]{32}$/;
 
 export function tierRank(tier) { return RANK[tier] || 0; }
@@ -48,10 +51,13 @@ async function sessionOf(request, env) {
   } catch (_) { return null; }
 }
 
-/* { tier: 'owner'|'manager'|'reception'|null, unavailable? } · null = pas de session. */
+/* { tier: 'owner'|'manager'|'reception'|'locked'|null, unavailable? } · null = pas de session. */
 export async function sessionTier(request, env) {
   const sess = await sessionOf(request, env);
   if (!sess) return { tier: null };
+  const lock = await sessionLockState(env, sess);
+  if (lock.unavailable) return { tier: null, unavailable: true };
+  if (lock.locked) return { tier: 'locked', staffId: '' };
   try {
     const row = await env.DB.prepare('SELECT tier, staff_id FROM session_tiers WHERE sid = ? AND account_id = ?')
       .bind(sess.sid, String(sess.aid)).first();
@@ -61,6 +67,21 @@ export async function sessionTier(request, env) {
   } catch (e) {
     if (isMissingTable(e)) return { tier: 'owner' };
     return { tier: null, unavailable: true };
+  }
+}
+
+/* Le palier qu'un code a PROUVÉ sur ce sid, verrou ou pas : la ligne seule.
+ * { tier: 'owner'|'manager'|'reception'|'' } ('' = aucun code tapé ici), ou
+ * { unavailable }. Face ID ne rouvre jamais au-dessus (functions/api/pin/face.js). */
+export async function provenTier(request, env) {
+  const sess = await sessionOf(request, env);
+  if (!sess) return { tier: '' };
+  try {
+    const row = await env.DB.prepare('SELECT tier FROM session_tiers WHERE sid = ? AND account_id = ?')
+      .bind(sess.sid, String(sess.aid)).first();
+    return { tier: (row && tierForAccess(String(row.tier || ''))) || '' };
+  } catch (e) {
+    return isMissingTable(e) ? { tier: '' } : { tier: '', unavailable: true };
   }
 }
 

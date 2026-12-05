@@ -178,6 +178,10 @@
       signal: ctl ? ctl.signal : undefined,
     }).then(function (r) {
       clearTimeout(timer);
+      // 409 needs-code: the server lock on this session opens only up to a tier a
+      // code proved here (functions/api/pin/face.js). Not a refusal: the record
+      // stays, the keypad asks for the code once.
+      if (r.status === 409) return 'unproven';
       if (r.status === 401 || r.status === 403) return 'no';
       if (!r.ok) return null;
       return r.json().then(function (d) {
@@ -193,6 +197,7 @@
   function confirmFace(record) {
     if (!record.mark) return Promise.resolve({ state: 'refused' });
     return askFace({ access: record.access, mark: record.mark }).then(function (d) {
+      if (d === 'unproven') return { state: 'needs-code' };
       if (d === 'no') return { state: 'refused' };
       if (d) return { state: 'ok', access: d.access };
       var age = Date.now() - Number(record.at);
@@ -297,6 +302,7 @@
         return confirmFace(record).then(function (c) {
           prompting = false;
           if (c.state === 'refused' || c.state === 'expired') { dropFace(); return; }
+          if (c.state === 'needs-code') return;
           if (!lockVisible()) return;
           var access = c.state === 'ok' ? c.access : record.access;
           if (c.state === 'ok') renewFace(record, access);

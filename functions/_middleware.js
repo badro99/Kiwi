@@ -34,6 +34,7 @@ import { withFastNext } from './_fast-next.js';
 import { isPublicUtilityPath, notFoundFor, isPublicDirectoryRequest } from './_public-pages.js';
 import { visitorRedirect, recordOldOrigin } from './_origin-move.js';
 import { tierBlock } from './auth/_session-tier.js';
+import { DASHBOARD_PAGES, lockedMayPass, sessionLockState, lockSession, withoutSession, lockedResponse } from './auth/_dashboard-lock.js';
 import { kitchenMayPass } from './auth/_kitchen-proof.js';
 
 const UNLOCK_PATH = '/__unlock';
@@ -632,6 +633,7 @@ async function routeRequest(context) {
   // honoured, then lands on the lockout screen with the dead cookie cleared.
   let sessionRevoked = false;
   let sessionVerificationUnavailable = false;
+  let sessionLocked = false;   // le tableau de bord attend son code (auth/_dashboard-lock.js)
   if (authSecret) {
     const token = readCookie(request, SESS_COOKIE);
     const sess = token ? await readSession(token, authSecret) : null;
@@ -639,9 +641,27 @@ async function routeRequest(context) {
       const dest = request.headers.get('Sec-Fetch-Dest');
       const wantsDoc = dest === 'document' ||
         (!dest && (request.headers.get('Accept') || '').indexOf('text/html') !== -1);
-      if (!(wantsDoc || isApi)) return (await tierBlock(request, env, path)) || next(); // asset: the token
-      const accountState = await accountActive(env, sess.aid, sess.sv, sess);
-      if (accountState.ok) {
+      if (!(wantsDoc || isApi)) {
+        /* Un chargement relayé par le service worker (fetch(event.request)) part
+         * en Sec-Fetch-Dest: empty, Sec-Fetch-Mode: navigate, et suit le chemin
+         * d'un asset : sans ce test, recharger le tableau de bord ne verrouillait
+         * rien (pile locale, 5 déc.). Le chemin reste celui d'avant, le verrou
+         * s'y ajoute, au mieux. */
+        if (DASHBOARD_PAGES.has(path) && request.headers.get('Sec-Fetch-Mode') === 'navigate') await lockSession(env, sess);
+        return (await tierBlock(request, env, path)) || next(); // asset: the token
+      }
+      /* Verrouillée, la session n'a que la porte et ce que le comptoir lit ; le
+       * reste continue plus bas comme sans session (opérateur), puis 423. */
+      const [accountState, lockState] = await Promise.all([accountActive(env, sess.aid, sess.sv, sess),
+        isApi && !lockedMayPass(path, TILL_PATHS) ? sessionLockState(env, sess) : { locked: false, unavailable: false }]);
+      if (accountState.ok && lockState.unavailable) {
+        return new Response(JSON.stringify({ error: 'auth-verification-unavailable' }), { status: 503, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+      }
+      if (accountState.ok && lockState.locked) sessionLocked = true;
+      else if (accountState.ok) {
+        /* L'écran de code rejoue à chaque chargement du tableau de bord : le
+         * serveur reverrouille avec lui, avant de servir la page. */
+        if (wantsDoc && DASHBOARD_PAGES.has(path)) await lockSession(env, sess);
         const blocked = await tierBlock(request, env, path); if (blocked) return blocked; // before any next()
         /* Fenêtre glissante — voir sessionNeedsRefresh(). Uniquement sur un
          * CHARGEMENT DE PAGE arrivé à mi-vie : jamais sur un asset (le cookie
@@ -655,9 +675,10 @@ async function routeRequest(context) {
           return out;
         }
         return next();
+      } else {
+        sessionVerificationUnavailable = !!accountState.unavailable;
+        sessionRevoked = !sessionVerificationUnavailable; // only a confirmed revoke purges identity
       }
-      sessionVerificationUnavailable = !!accountState.unavailable;
-      sessionRevoked = !sessionVerificationUnavailable; // only a confirmed revoke purges identity
     }
   }
 
@@ -668,7 +689,10 @@ async function routeRequest(context) {
   // 3. Valid NAMED operator session? The common kiwi_op HMAC alone is not
   // enough: kiwi_op_id must be signed and still exist in the operators table.
   // Removing an operator therefore cuts off their open browsers immediately.
-  if (authSecret && await namedOperatorId(request, env)) return next();
+  /* Une session verrouillée ne suit pas l'opérateur (cookie retiré), sauf le
+   * tableau de bord du compte lui-même (X-Kiwi-Surface), qui attend son code. */
+  if (sessionLocked && request.headers.get('X-Kiwi-Surface') === 'dashboard') return lockedResponse();
+  if (authSecret && await namedOperatorId(request, env)) return sessionLocked ? next(withoutSession(request)) : next();
 
   // 4. Paired till? See TILL_PATHS above: the caisse page and its own APIs only.
   let tillUnavailable = false;
@@ -695,7 +719,8 @@ async function routeRequest(context) {
   }
 
   // 4b. Écran cuisine appairé (auth/_kitchen-proof.js) : sa page et ses deux API, rien d'autre.
-  if (authSecret && await kitchenMayPass(request, env, path, tillStoreOf(request, url))) return next();
+  if (authSecret && await kitchenMayPass(request, env, path, tillStoreOf(request, url))) return sessionLocked ? next(withoutSession(request)) : next();
+  if (sessionLocked) return lockedResponse();
 
   // Not authorized. The /auth/* endpoints must still run so the screen works.
   if (path.startsWith('/auth/')) return next();

@@ -755,7 +755,7 @@ for (const test of [
   'pin-hardening-test.mjs', 'till-shift-proof-test.mjs', 'staff-codes-seal-test.mjs', 'staff-codes-round2-test.mjs', 'admin-pin-change-test.mjs', 'country-of-operations-test.mjs', 'country-display-test.mjs', 'shopify-operator-scope-test.mjs', 'shopify-disconnect-test.mjs', 'channel-sales-import-test.mjs', 'online-store-channel-test.mjs',
   /* Face ID : le serveur confirme la marque du compte (session, sans code), refuse
      tout changement de codes, et le client (native-runtime.js) lit ce verdict. */
-  'face-unlock-test.mjs', 'reception-view-test.mjs', 'session-tier-test.mjs', 'staff-permissions-test.mjs', 'staff-permissions-till-test.mjs',
+  'face-unlock-test.mjs', 'reception-view-test.mjs', 'session-tier-test.mjs', 'dashboard-lock-test.mjs', 'dashboard-lock-client-test.mjs', 'staff-permissions-test.mjs', 'staff-permissions-till-test.mjs',
   'config-pin-projection-test.mjs',
   'staff-publication-split-test.mjs',
   'staff-credential-parity-test.mjs',

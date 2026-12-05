@@ -528,6 +528,7 @@
     "fetch": [
       "assets/api-base.js",
       "assets/auth-guard.js",
+      "assets/dashboard-startup-gate.js",
       "assets/entitlements-v2.js",
       "assets/kiwi-env.js",
       "assets/till-tenant.js"
