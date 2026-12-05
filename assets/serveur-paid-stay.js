@@ -12,9 +12,9 @@
  * (functions/api/_paid-stay.js).
  *
  * Chargé à la demande par kiwi-serveur.html (la page est à son plafond de
- * scripts), comme serveur-courses.js. Le noyau n'appelle svPaidTableOpen
- * qu'après `typeof … === 'function'` : sans ce fichier, une table réglée
- * répond « déjà réglée » comme avant. */
+ * scripts), comme serveur-courses.js. Le noyau lui demande par l'événement
+ * synchrone `kiwi-serveur-paid-stay` (pas de global partagé) : sans ce
+ * fichier, personne ne répond et une table réglée dit « déjà réglée » comme avant. */
 
 function svPaidStayPick(fr, en, ar) {
   return typeof employeePick === 'function' ? employeePick(fr, en, ar) : fr;
@@ -31,7 +31,7 @@ function svPaidModalReset() {
   const tr = svPaidStayTr;
   const badge = modal.querySelector('.split-badge'), go = document.getElementById('nt-confirm'), free = document.getElementById('nt-free');
   if (badge) badge.textContent = tr('Nouvelle table');
-  if (go) go.innerHTML = '<i data-lucide="door-open"></i> ' + tr('Ouvrir');
+  if (go) go.innerHTML = '<i data-icon="door_open"></i> ' + tr('Ouvrir');
   if (free) { free.hidden = true; free.onclick = null; }
 }
 
@@ -60,7 +60,7 @@ function svPaidTableOpen(id) {
   const tr = svPaidStayTr;
   const badge = modal.querySelector('.split-badge'), go = document.getElementById('nt-confirm'), free = document.getElementById('nt-free');
   if (badge) badge.textContent = tr('Réglée') + ' · ' + employeeMinuteCount(mins);
-  if (go) go.innerHTML = '<i data-lucide="utensils"></i> ' + tr('Nouvelle commande');
+  if (go) go.innerHTML = '<i data-icon="restaurant"></i> ' + tr('Nouvelle commande');
   if (free) {
     free.hidden = false;
     free.onclick = () => {
@@ -77,3 +77,9 @@ function svPaidTableOpen(id) {
   });
   watch.observe(modal, { attributes: true, attributeFilter: ['class'] });
 }
+document.addEventListener('kiwi-serveur-paid-stay', (e) => {   // demandé par le noyau (service-runtime.js) au toucher d'une table réglée
+  const d = e.detail;
+  if (!d || d.out) return;
+  svPaidTableOpen(d.id);
+  d.out = true;
+});

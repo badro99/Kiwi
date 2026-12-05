@@ -1251,7 +1251,7 @@
       }
       // Khlass tables → just show info briefly
       if (t.status === 'khlass') {
-        if (liveEmployeeState?.store?.tablesStayPaid === true && typeof svPaidTableOpen === 'function') svPaidTableOpen(id); else toast(`Table ${id} déjà réglée`);   // serveur-paid-stay.js
+        const svPaidEv = new CustomEvent('kiwi-serveur-paid-stay', { detail: { id } }); if (liveEmployeeState?.store?.tablesStayPaid === true) { try { document.dispatchEvent(svPaidEv); } catch (_) {} } if (!svPaidEv.detail.out) toast(`Table ${id} déjà réglée`);   // serveur-paid-stay.js répond par l'événement, sans global partagé
         return;
       }
       activeTableId = id;

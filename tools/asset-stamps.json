@@ -40,8 +40,8 @@
     "sha": "fddb9eb286e8dc9a"
   },
   "assets/admin-legacy.js": {
-    "v": "26",
-    "sha": "3b3d627ba5d46516"
+    "v": "27",
+    "sha": "fad87c4d31953bb3"
   },
   "assets/admin-origin-devices.js": {
     "v": "1",
@@ -420,8 +420,8 @@
     "sha": "fc17e1de643f9b22"
   },
   "assets/caisse/paid-stay.js": {
-    "v": "1",
-    "sha": "259a72d20191be49"
+    "v": "2",
+    "sha": "8a2aff82f95b504c"
   },
   "assets/caisse/payment.js": {
     "v": "16",
@@ -2796,7 +2796,7 @@
     "sha": "f5b140fee5f04dc7"
   },
   "assets/serveur-app.js": {
-    "v": "47",
+    "v": "48",
     "sha": "66779609c1cfe866"
   },
   "assets/serveur-courses.js": {
@@ -2808,8 +2808,8 @@
     "sha": "6276f2f4f2c91287"
   },
   "assets/serveur-paid-stay.js": {
-    "v": "1",
-    "sha": "748bae2998c66fe2"
+    "v": "2",
+    "sha": "e3b535518b573b05"
   },
   "assets/serveur-shell.css": {
     "v": "17",
@@ -2828,8 +2828,8 @@
     "sha": "5911048d786d702a"
   },
   "assets/serveur/service.js": {
-    "v": "71",
-    "sha": "8e7c56e367d8f3a0"
+    "v": "72",
+    "sha": "2bc0b69bfdf04e9f"
   },
   "assets/service-requests.js": {
     "v": "7",

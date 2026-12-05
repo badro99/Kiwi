@@ -56,7 +56,7 @@
       const badge = document.querySelector('#new-table-modal .split-badge');
       const go = document.getElementById('nt-confirm'), free = document.getElementById('nt-free');
       if (badge) badge.textContent = mins < 1 ? tr('Réglée à l’instant') : tr('Réglée il y a {n} min').replace('{n}', mins);
-      if (go) go.innerHTML = '<i data-lucide="utensils"></i> ' + tr('Nouvelle commande');
+      if (go) go.innerHTML = '<i data-icon="restaurant"></i> ' + tr('Nouvelle commande');
       if (free) {
         free.hidden = false;
         free.onclick = () => {
@@ -75,7 +75,7 @@
       const badge = document.querySelector('#new-table-modal .split-badge');
       const go = document.getElementById('nt-confirm'), free = document.getElementById('nt-free');
       if (badge) badge.textContent = tr('Nouvelle table');
-      if (go) go.innerHTML = '<i data-lucide="door-open"></i> ' + tr('Ouvrir la table');
+      if (go) go.innerHTML = '<i data-icon="door_open"></i> ' + tr('Ouvrir la table');
       if (free) { free.hidden = true; free.onclick = null; }
     }
 
