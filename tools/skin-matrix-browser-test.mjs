@@ -20,7 +20,7 @@ import { forLocales } from './test-locales.mjs';
  *      KIWI_UPDATE_SKIN_BASELINE=1 rewrites the cells that ran, after review.
  * (Pressing and hotel joined the boutique in r21, skins#A2: their fingerprints
  * were not pinned, only their general surface tests ran.)
- * Demo data, clock pinned, no merchant, no staff code. */
+ * Demo data, clock pinned (hour and date), no merchant, no staff code. */
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -46,8 +46,14 @@ function storageFor(surface, skin, theme) {
   };
 }
 
+/* The fingerprints were reviewed on Friday 4 December 2026, so every run sees
+   that day: on Saturday 5 the day's Kiwi Insights tip wrapped to two lines, the
+   « Pour vous » buttons slid 5 px past the three screens measured, and the
+   tablet cells went red with nothing in the dashboard broken. */
+const DAY = '2026-12-04';
+
 async function open(t, surface, skin, theme, locale, size) {
-  const { ctx, page } = await demoPage(h, locale, size, storageFor(surface, skin, theme));
+  const { ctx, page } = await demoPage(h, locale, size, storageFor(surface, skin, theme), {}, { day: DAY });
   t.defer(() => ctx.close());
   t.watch(page);
   /* The till's light theme follows the device when none is stored: a Mac in

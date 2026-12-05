@@ -55,11 +55,13 @@ export async function harness(name) {
 /* A demo page in a fresh context, API answering offline, the service worker
    kept out, the clock pinned to a trading hour. */
 /* kitDown: keep /assets/kit/ from loading, so a till draws its fail-soft
-   (shipped) screens; since 2 Dec 2026 that is the only way to see them. */
-export async function demoPage(h, locale, viewport, extraStorage = {}, routes = {}, { kitDown = false } = {}) {
+   (shipped) screens; since 2 Dec 2026 that is the only way to see them.
+   day: 'YYYY-MM-DD' pins the date too, for a suite that compares a layout
+   with a reviewed fingerprint (the demo's content changes from day to day). */
+export async function demoPage(h, locale, viewport, extraStorage = {}, routes = {}, { kitDown = false, day = null } = {}) {
   const ctx = await h.browser.createBrowserContext();
   const page = await ctx.newPage();
-  await pinTradingHour(page);
+  await pinTradingHour(page, 15, day);
   await page.setViewport(SIZES[viewport]);
   await page.setBypassServiceWorker(true);
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'light' }]);   /* the baselines are light; a Mac in dark mode painted the tills dark */
