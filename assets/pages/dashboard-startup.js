@@ -62,7 +62,7 @@
     'assets/planning-core.js?v=15',
     'assets/team/catalog.js?v=2',
     'assets/team.js?v=373',
-    'assets/team/profile-ui.js?v=36',
+    'assets/team/profile-ui.js?v=37',
     'assets/team-hours.js?v=58',
     'assets/team/job-labels.js?v=5',
     'assets/cancellation-history.js?v=3',

@@ -1,5 +1,5 @@
 {
-  "sha256": "3fdcbc09b5096e6e01b04c21dcb2ac5955b11065420cc5800c2d4175d4b1369f",
+  "sha256": "9b7aa5628e06200c7d6ef1bbca41aa68715cd29258c228d1ec58f4284fc0d017",
   "segments": [
     {
       "name": "locale",
@@ -18,8 +18,8 @@
     {
       "name": "editor",
       "start": 118291,
-      "end": 170547,
-      "sha256": "342d6f4e86b4bb2f609a8a60c5fc2d4e967a5f582d6ce591a132ef48b7a85e29",
+      "end": 172030,
+      "sha256": "20d0fef3883e0bd7b2b332fec7e6ab4440fb61ffba26857817f777bf6c1b284d",
       "relay": "  /* team-part:editor */\n  function langLabel(...args) { return teamProfiles.langLabel(...args); }\n  function contractLabel(...args) { return teamProfiles.contractLabel(...args); }\n  function rolePreview(...args) { return teamProfiles.rolePreview(...args); }\n  function openMemberModal(...args) { return teamProfiles.openMemberModal(...args); }\n  /* /team-part:editor */\n\n"
     }
   ],
@@ -111,85 +111,85 @@
     {
       "name": "PROFILE_CSS",
       "start": 123064,
-      "end": 148523,
-      "sha256": "60ed92b0caffdb3cafe1427dd50464e22dbd2029d4bec992d193fb645dbc8294"
+      "end": 150006,
+      "sha256": "b7ed9b6594851b598bdae248f0db7a0372f758d6c3883f7aa07b17cf694e80af"
     },
     {
       "name": "EDITOR_CSS",
       "start": 126263,
-      "end": 148523,
-      "sha256": "a55ab727a3c917c14894cd5f9e31b9bcc10f3986f652508e880ea9ceb5760f60"
+      "end": 150006,
+      "sha256": "7f8f4ce543d72681a68ab45ef2c052d22347cab4c641dfa9c7bc04627f782c57"
     },
     {
       "name": "openMemberModal",
       "start": 134576,
-      "end": 148523,
-      "sha256": "026b44caaa9905ca80e439d753b8a03d80cd3967bc757278d1f9cd9f04495133"
+      "end": 150006,
+      "sha256": "23a91d5a468e84c95d69a42309066e924c8eabfb34f84e0ee0be76f2f4609a4d"
     },
     {
       "name": "handlers.kt-add-member",
-      "start": 148525,
-      "end": 148584,
+      "start": 150008,
+      "end": 150067,
       "sha256": "13c296ae8f445c4f3d2fda831c261cfd19d3f0b6428b62bc89aa850fa591ce51"
     },
     {
       "name": "handlers.kt-employee-app",
-      "start": 148585,
-      "end": 149982,
+      "start": 150068,
+      "end": 151465,
       "sha256": "6831a0b3a2a3861dc4c043df9a2d97331f4c613f31d318cdc6f223dc5bc515b9"
     },
     {
       "name": "handlers.kt-edit-member",
-      "start": 149983,
-      "end": 150218,
+      "start": 151466,
+      "end": 151701,
       "sha256": "5fa5a9ec655996cc08382a2bf9ce5de88cedad4b5ab8478ce93f8bc6a4173172"
     },
     {
       "name": "handlers.kt-pwd-gen",
-      "start": 150380,
-      "end": 150719,
+      "start": 151863,
+      "end": 152202,
       "sha256": "192162810842f0d532136df2183d4613bb544999cb393aed975da253db167d7e"
     },
     {
       "name": "handlers.kt-pwd-copy",
-      "start": 150720,
-      "end": 151202,
+      "start": 152203,
+      "end": 152685,
       "sha256": "fd630463bd34620d2ec1904b8cae308439181c8c91fe9be85626de85b7b714a3"
     },
     {
       "name": "handlers.kt-lang-toggle",
-      "start": 151203,
-      "end": 151604,
+      "start": 152686,
+      "end": 153087,
       "sha256": "a95c0512ab9c1de96e298ebd1d8ba2a31eaef338e2a44234f1807facbb9b48c0"
     },
     {
       "name": "handlers.kt-submit-member",
-      "start": 153561,
-      "end": 160825,
+      "start": 155044,
+      "end": 162308,
       "sha256": "d9e4269f4eb80a843adbdbe7272aa7022a76f5328bd2f474f005a99bd7d21e6b"
     },
     {
       "name": "handlers.kt-view-profile",
-      "start": 160886,
-      "end": 166887,
+      "start": 162369,
+      "end": 168370,
       "sha256": "f88f49ae4a79861a8c39263a0e72a5f62cdca0404bdfae3d6561c75978e12deb"
     },
     {
       "name": "profileSection",
-      "start": 166889,
-      "end": 167369,
+      "start": 168372,
+      "end": 168852,
       "sha256": "30435a7fe174b5251635e4ffa483ca66bb785e36a5c3648e26f3a814ba68cc6b"
     },
     {
       "name": "handlers.kt-delete-member",
-      "start": 167371,
-      "end": 169536,
+      "start": 168854,
+      "end": 171019,
       "sha256": "5fd04af3e7361ac7a4de1c58ca7a57e7e463f1785b33f7f2eab1aa3df106787a"
     },
     {
       "name": "handlers.kt-confirm-delete",
-      "start": 169538,
-      "end": 170545,
+      "start": 171021,
+      "end": 172028,
       "sha256": "2d7d446975495e09ed5a53725476e42fc9934ab665d4dcadde9bfedc1cd182fd"
     }
   ]

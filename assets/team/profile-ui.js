@@ -1193,21 +1193,38 @@
      seule avec le chemin vers Droits ; sans tillInventoryShown, l'enregistrement
      garde la valeur d'avant (team/access-rules.js › buildMember). */
   const TILL_RIGHT = {
-    fr: { edTillInvOn: 'Oui, accordé dans Droits', edTillInvOff: 'Non, pas accordé dans Droits', edTillInvLater: 'Se règle dans Droits une fois la fiche enregistrée.', edTillInvDroits: 'Ouvrir Droits' },
-    en: { edTillInvOn: 'Yes, granted in Permissions', edTillInvOff: 'No, not granted in Permissions', edTillInvLater: 'Set in Permissions once the profile is saved.', edTillInvDroits: 'Open Permissions' },
-    ar: { edTillInvOn: 'نعم، ممنوح في الحقوق', edTillInvOff: 'لا، غير ممنوح في الحقوق', edTillInvLater: 'يُضبط في الحقوق بعد حفظ الملف.', edTillInvDroits: 'فتح الحقوق' },
+    fr: { edTillInvOn: 'Oui, accordé dans Droits', edTillInvOff: 'Non, pas accordé dans Droits', edTillInvLater: 'Se règle dans Droits une fois la fiche enregistrée.', edTillInvDroits: 'Ouvrir Droits', edTillInvDown: 'Droits non lus : ce réglage n’est pas affiché.', edTillInvRetry: 'Réessayer' },
+    en: { edTillInvOn: 'Yes, granted in Permissions', edTillInvOff: 'No, not granted in Permissions', edTillInvLater: 'Set in Permissions once the profile is saved.', edTillInvDroits: 'Open Permissions', edTillInvDown: 'Permissions not read: this setting is not shown.', edTillInvRetry: 'Try again' },
+    ar: { edTillInvOn: 'نعم، ممنوح في الحقوق', edTillInvOff: 'لا، غير ممنوح في الحقوق', edTillInvLater: 'يُضبط في الحقوق بعد حفظ الملف.', edTillInvDroits: 'فتح الحقوق', edTillInvDown: 'لم تُقرأ الحقوق: هذا الإعداد غير معروض.', edTillInvRetry: 'أعد المحاولة' },
   };
+  /* Rating 22, team#A0/A1 : la lecture des droits a une échéance (12 s) ; une
+     lecture qui échoue ou qui pend le dit, traduit, avec « Réessayer », au lieu
+     de laisser l'ancienne case comme si elle était la vérité. */
   const tillInvMirror = (el, memberId) => {
     const box = el && el.querySelector('[data-kt-tillinv]'), slug = teamSlug();
     if (!box || !slug || typeof fetch !== 'function') return;
-    fetch('/api/permissions?merchant=' + encodeURIComponent(slug), { credentials: 'same-origin', cache: 'no-store' })
-      .then((r) => r.json()).catch(() => null)
-      .then((pay) => {
-        const state = core.accessRules.tillRight(pay, memberId), T = Object.assign({}, t(), TILL_RIGHT[trLang()] || TILL_RIGHT.fr);
-        if (!state || !box.isConnected) return;
-        const said = state === 'on' ? T.edTillInvOn : state === 'off' ? T.edTillInvOff : T.edTillInvLater;
-        box.innerHTML = `<div class="kt-ed-check" data-kt-tillinv-ro="${state}"><span><b>${esc(T.edTillInv)}</b><small>${esc(said)}</small></span><button type="button" class="kt-ed-btn" data-dismiss data-action="nav-permissions">${esc(T.edTillInvDroits)}</button></div>`;
-      });
+    const T = () => Object.assign({}, t(), TILL_RIGHT[trLang()] || TILL_RIGHT.fr);
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    let timer = null;
+    const deadline = new Promise((resolve) => { timer = setTimeout(() => { try { ctl && ctl.abort(); } catch (_) {} resolve(null); }, 12000); });
+    const read = fetch('/api/permissions?merchant=' + encodeURIComponent(slug), { credentials: 'same-origin', cache: 'no-store', signal: ctl?.signal })
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    Promise.race([read, deadline]).then((pay) => {
+      clearTimeout(timer);
+      if (!box.isConnected) return;
+      const state = pay ? core.accessRules.tillRight(pay, memberId) : null;
+      if (!state) {
+        if (pay) return;   // une réponse lue mais sans avis : la case d'origine reste
+        const L = T();
+        box.innerHTML = `<div class="kt-ed-check" data-kt-tillinv-ro="unavailable" role="status"><span><b>${esc(L.edTillInv)}</b><small>${esc(L.edTillInvDown)}</small></span><button type="button" class="kt-ed-btn" data-kt-tillinv-retry>${esc(L.edTillInvRetry)}</button></div>`;
+        const again = box.querySelector('[data-kt-tillinv-retry]');
+        if (again) again.addEventListener('click', () => tillInvMirror(el, memberId));
+        return;
+      }
+      const L = T();
+      const said = state === 'on' ? L.edTillInvOn : state === 'off' ? L.edTillInvOff : L.edTillInvLater;
+      box.innerHTML = `<div class="kt-ed-check" data-kt-tillinv-ro="${state}"><span><b>${esc(L.edTillInv)}</b><small>${esc(said)}</small></span><button type="button" class="kt-ed-btn" data-dismiss data-action="nav-permissions">${esc(L.edTillInvDroits)}</button></div>`;
+    });
   };
 
   handlers['kt-add-member']  = () => openMemberModal(null);
