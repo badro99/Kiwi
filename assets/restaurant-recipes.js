@@ -78,10 +78,11 @@
     if (recipeId) out.recipeId = recipeId;
     return out;
   }
-  /* Plafonds d'une fiche. normalizeRecipe lit des données déjà stockées et
-   * garde ses bornes ; à l'enregistrement, dépasser est REFUSÉ (jamais coupé en
-   * silence : les lignes en trop disparaissaient sans un mot, comme pour la
-   * fidélité, décision du 4 nov.). */
+  /* Plafonds d'une fiche. À l'enregistrement, dépasser est REFUSÉ (jamais
+   * coupé en silence : les lignes en trop disparaissaient sans un mot, comme
+   * pour la fidélité, décision du 4 nov.). normalizeRecipe ne coupe plus rien
+   * non plus : une fiche déjà trop longue (appareil ancien, import) se lit
+   * entière, et c'est save() qui la refuse tant qu'elle dépasse. */
   const MAX_INGREDIENTS = 80;
   const MAX_STEPS = 40;
   /* Une étape de la méthode : son texte reste dans `steps` (une chaîne, comme
@@ -101,7 +102,7 @@
     const info = Array.isArray(value.stepInfo) ? value.stepInfo : [];
     const pairs = (Array.isArray(value.steps) ? value.steps : [])
       .map((s, i) => [stepText(s), normalizeStepInfo(s && typeof s === 'object' ? s : info[i])])
-      .filter((p) => p[0]).slice(0, MAX_STEPS);
+      .filter((p) => p[0]);
     return { steps: pairs.map((p) => p[0]), ...(pairs.some((p) => p[1]) ? { stepInfo: pairs.map((p) => p[1] || {}) } : {}) };
   }
   function tooLong(value) {
@@ -118,7 +119,7 @@
       itemName: clean(value.itemName),
       portions: prep ? (number(value.portions || value.yield) || 1) : Math.max(1, number(value.portions || value.yield) || 1),
       prepMinutes: number(value.prepMinutes),
-      ingredients: (Array.isArray(value.ingredients) ? value.ingredients : []).map(normalizeIngredient).filter((x) => x.name || x.stockId).slice(0, MAX_INGREDIENTS),
+      ingredients: (Array.isArray(value.ingredients) ? value.ingredients : []).map(normalizeIngredient).filter((x) => x.name || x.stockId),
       ...normalizeSteps(value),
       note: clean(value.note || value.notes).slice(0, 4000),
       updatedAt: number(value.updatedAt) || Date.now(),

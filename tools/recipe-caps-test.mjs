@@ -36,4 +36,17 @@ R.save('old', { itemName: 'Ancienne', ingredients: ings(1), steps: ['Une', 'Deux
 assert.deepEqual(J(R.get('old').steps), ['Une', 'Deux']);
 assert.equal('stepInfo' in R.get('old'), false, 'a recipe without times stays in the old shape');
 assert.equal(R.tooLong({ ingredients: ings(1), steps: Array.from({ length: 41 }, (_, i) => ({ text: 'É' + i })) }), true);
+// Rating 22, stock#A1 : une fiche déjà trop longue (appareil ancien, import
+// direct dans le document) se LIT entière ; seule l'écriture refuse. Avant,
+// normalizeRecipe la coupait à 80/40 et le prochain enregistrement rendait la
+// perte définitive sans un mot.
+docs.recipes = docs.recipes || { items: {} };
+Object.values(docs).forEach((d) => { if (d && d.items && d.items.ok) d.items.legacy = { itemId: 'legacy', itemName: 'Ancienne longue', ingredients: ings(85), steps: steps(45) }; });
+const legacy = R.get('legacy');
+assert.ok(legacy, 'the stored over-long recipe is found');
+assert.equal(legacy.ingredients.length, 85, 'reading never drops ingredients past 80');
+assert.equal(legacy.steps.length, 45, 'reading never drops steps past 40');
+assert.equal(R.all().find((r) => r.itemId === 'legacy').ingredients.length, 85, 'all() keeps them too');
+assert.equal(R.save('legacy', legacy), false, 'saving it as is is refused');
+assert.equal(R.get('legacy').ingredients.length, 85, 'and the stored recipe is untouched by the refusal');
 console.log('✓ recipe caps refuse instead of truncating · step times, heat and °C round-trip');

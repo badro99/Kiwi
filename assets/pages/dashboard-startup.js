@@ -31,7 +31,7 @@
     'assets/restaurant-units.js?v=2',
     'assets/stock-identity.js?v=4',
     'assets/menu-nutrition.js?v=4',
-    'assets/restaurant-recipes.js?v=32',
+    'assets/restaurant-recipes.js?v=33',
     'assets/menu-option-stock.js?v=2',
     'assets/menu-i18n.js?v=10',
     'assets/kiwi-select.js?v=5',

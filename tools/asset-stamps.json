@@ -1924,8 +1924,8 @@
     "sha": "b63bab34fe131b6e"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "523",
-    "sha": "0f36f8ebed198224"
+    "v": "524",
+    "sha": "f867546e6bf81771"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2736,8 +2736,8 @@
     "sha": "5a6e4fb09ea1840b"
   },
   "assets/restaurant-recipes.js": {
-    "v": "32",
-    "sha": "7ef2189633e339fd"
+    "v": "33",
+    "sha": "4342b8bfb7d64949"
   },
   "assets/restaurant-units.js": {
     "v": "2",
