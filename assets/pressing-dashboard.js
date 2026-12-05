@@ -86,6 +86,8 @@
     var v = venue();
     return !!(v && (v.subtype === 'pressing' || v.trade === 'pressing'));
   }
+  /* L'heure du serveur apprise par pressing-ops (r22 pressing#B1), l'appareil à défaut. */
+  function opsNow() { try { var t = window.KiwiPressingOps && KiwiPressingOps.now ? +KiwiPressingOps.now() : NaN; return isFinite(t) ? t : Date.now(); } catch (_) { return Date.now(); } }
   function summary() {
     try { return window.KiwiPressingOps ? KiwiPressingOps.summary() : { orders:[], active:0,received:0,treating:0,ready:0,late:0,due:0,pieces:0,attention:0,racks:0,unnotified:0 }; }
     catch (_) { return { orders:[], active:0,received:0,treating:0,ready:0,late:0,due:0,pieces:0,attention:0,racks:0,unnotified:0 }; }
@@ -125,13 +127,13 @@
     if (st === 'pret') return [L('Prêt', 'Ready', 'جاهز'), 'ready'];
     if (st === 'trait') return [L('En traitement', 'In progress', 'قيد المعالجة'), ''];
     if (st === 'livre') return [L('Remis', 'Handed over', 'تم التسليم'), 'muted'];
-    var late = o.readyAt && new Date(o.readyAt).getTime() < Date.now();
+    var late = o.readyAt && new Date(o.readyAt).getTime() < opsNow();
     return late ? [L('En attente de retrait', 'Awaiting pick-up', 'بانتظار الاستلام'), 'ready'] : [L('Reçu', 'Received', 'مستلم'), ''];
   }
   function sortedActive(s) {
     return s.orders.filter(function (o) { return !isCancelled(o); }).filter(function (o) { return effStatus(o) !== 'livre'; }).sort(function (a,b) {
-      var al = a.readyAt && new Date(a.readyAt).getTime() < Date.now();
-      var bl = b.readyAt && new Date(b.readyAt).getTime() < Date.now();
+      var al = a.readyAt && new Date(a.readyAt).getTime() < opsNow();
+      var bl = b.readyAt && new Date(b.readyAt).getTime() < opsNow();
       if (al !== bl) return al ? -1 : 1;
       return new Date(a.readyAt || 0) - new Date(b.readyAt || 0);
     });

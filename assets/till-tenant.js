@@ -135,7 +135,7 @@
          échantillon sans envelopper fetch une deuxième fois. */
       if (p && p.then && sameApi(input)) {
         p.then(function (res) {
-          if (res && res.ok) try { document.dispatchEvent(new CustomEvent('kiwi:api-response', { detail: { res: res, sentAt: sentAt } })); } catch (_) {}
+          if (res && res.ok) try { res.kiwiAnnounced = true; document.dispatchEvent(new CustomEvent('kiwi:api-response', { detail: { res: res, sentAt: sentAt } })); } catch (_) {}
         }, function () {});
       }
       return p;

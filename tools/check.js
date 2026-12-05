@@ -2343,7 +2343,7 @@ section('Whole-project regressions');
     'pressing-truth-test.mjs',
     'pressing-notification-line-test.mjs',
     'pressing-notification-freeze-test.mjs',
-    'pressing-archive-test.mjs',
+    'pressing-archive-test.mjs', 'pressing-ops-clock-test.mjs',
     'support-triage-test.mjs',
     'support-triage-retry-test.mjs',
     /* Le bandeau « urgentes sans alerte » de la console : sans canal courriel, l'urgence se voit. */

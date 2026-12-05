@@ -30,6 +30,26 @@
   var cloudHandle = null, archiveMemory = new Map(), archiveWarned = new Set(), orderMemory = new Map();
   var numbering;
   function configureNumbering(model) { if (!numbering) numbering = model; }
+  /* r22 pressing#B1 : l'heure du résumé (retards, prêts) est celle du serveur. Chaque
+     réponse /api annoncée (kiwi:api-response : le filet réseau de la caisse, la lecture
+     des documents partagés) donne son en-tête Date, visé au milieu de l'aller-retour ;
+     la médiane des neuf derniers échantillons fait le décalage, un aller-retour lent
+     ne compte pas. Même règle que KiwiTrustedClock de la caisse, sans global de plus. */
+  var clockSkew = 0, clockSamples = [];
+  function learnClock(res, sentAt) {
+    try {
+      var server = Date.parse((res && res.headers && res.headers.get && res.headers.get('Date')) || ''), back = Date.now();
+      var sent = Number(sentAt) > 0 ? Number(sentAt) : back, rtt = back - sent;
+      if (!isFinite(server) || !(rtt >= 0) || rtt > 2000) return false;
+      clockSamples.push(Math.round(server + 500 - (sent + rtt / 2)));
+      if (clockSamples.length > 9) clockSamples.shift();
+      var sorted = clockSamples.slice().sort(function (a, b) { return a - b; }), mid = sorted.length >> 1;
+      clockSkew = sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+      return true;
+    } catch (_) { return false; }
+  }
+  function storeNow() { return Date.now() + clockSkew; }
+  try { document.addEventListener('kiwi:api-response', function (e) { var d = e && e.detail; if (d && d.res) learnClock(d.res, d.sentAt); }); } catch (_) {}
 
   function slug(s) {
     return String(s || '')
@@ -101,7 +121,7 @@
 
   function orderStatus(pieces, readyAt, now, cancelledAt) {
     if (cancelledAt) return 'annule';
-    var t = now || Date.now();
+    var t = now || storeNow();
     var st = (pieces || []).map(function (p) { return effectiveStatus(p, readyAt, t); });
     if (st.length && st.every(function (s) { return s === 'livre'; })) return 'livre';
     if (st.length && st.every(function (s) { return s === 'pret' || s === 'livre'; })) return 'pret';
@@ -202,7 +222,7 @@
 
   function summary(explicit) {
     var rows = read(explicit);
-    var now = Date.now();
+    var now = storeNow();
     var out = { orders: rows, active: 0, received: 0, treating: 0, ready: 0, delivered: 0, late: 0, due: 0, pieces: 0, attention: 0, racks: 0, unnotified: 0, services: {} };
     rows.forEach(function (o) {
       if (o.cancelledAt || o.status === 'annule') return;
@@ -408,7 +428,7 @@
   /* `orderStatus` is exported so the owner dashboard derives readiness the same
      way `summary()` does. The snapshot's stored `status` is frozen at sync time;
      anything reading it after an order crosses `readyAt` gets a stale answer. */
-  window.KiwiPressingOps = { configureNumbering: configureNumbering, numbering: function () { return numbering; }, openNotification: openNotification, notification: notification, notificationLine: notificationLine, markNotified: markNotified, read: read, loaded: loaded, replace: replace, summary: summary, subscribe: subscribe, scope: scope, bindCloud: bindCloud, cancelOrder: cancelOrder, orderStatus: orderStatus, dropoffStats: dropoffStats, mergeDocuments: mergeDocuments };
+  window.KiwiPressingOps = { now: storeNow, configureNumbering: configureNumbering, numbering: function () { return numbering; }, openNotification: openNotification, notification: notification, notificationLine: notificationLine, markNotified: markNotified, read: read, loaded: loaded, replace: replace, summary: summary, subscribe: subscribe, scope: scope, bindCloud: bindCloud, cancelOrder: cancelOrder, orderStatus: orderStatus, dropoffStats: dropoffStats, mergeDocuments: mergeDocuments };
 })();
 
 /* ── Garment product art (formerly assets/pressing-garment-icons.js) ──────────

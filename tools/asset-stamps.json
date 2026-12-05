@@ -556,8 +556,8 @@
     "sha": "b6fd4d327285406d"
   },
   "assets/cloud-doc.js": {
-    "v": "22",
-    "sha": "896aa24dc70d41b9"
+    "v": "23",
+    "sha": "586c5a1cec515574"
   },
   "assets/color-palette.js": {
     "v": "9",
@@ -2544,16 +2544,16 @@
     "sha": "4b1a3ae34e5abe3e"
   },
   "assets/pressing-dashboard.js": {
-    "v": "35",
-    "sha": "43e00dffe2ef6338"
+    "v": "36",
+    "sha": "da67409080f45d48"
   },
   "assets/pressing-numbering.js": {
     "v": "12",
     "sha": "7d93b0de0585dd90"
   },
   "assets/pressing-ops.js": {
-    "v": "40",
-    "sha": "56f74a7635330168"
+    "v": "41",
+    "sha": "3dff38ad75b02d44"
   },
   "assets/pressing-rounds.js": {
     "v": "2",
@@ -3076,8 +3076,8 @@
     "sha": "2b15d18d8f48da11"
   },
   "assets/till-tenant.js": {
-    "v": "7",
-    "sha": "3e09cc64cc0c8172"
+    "v": "8",
+    "sha": "06e443c1e70cad4f"
   },
   "assets/tokens.css": {
     "v": "2053",

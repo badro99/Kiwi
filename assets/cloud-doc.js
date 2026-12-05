@@ -623,11 +623,14 @@
     function pull(first) {
       var slug = slugOf();
       if (!on()) return Promise.resolve(false);
-      var readFetch = feature === 'team' ? fetchDeadline : fetch;
+      var readFetch = feature === 'team' ? fetchDeadline : fetch, sentAt = Date.now();
       return readFetch('/api/store?feature=' + encodeURIComponent(feature)
                    + '&merchant=' + encodeURIComponent(slug),
                    { headers: { Accept: 'application/json' } })
-        .then(function (r) { if (feature === 'verticalops' && (!r || !r.ok)) throw new Error('credit-book-unavailable'); return (r && r.ok) ? r.json() : null; })
+        .then(function (r) {
+          /* L'en-tête Date de la lecture sert d'horloge serveur à qui l'écoute (pressing-ops, r22). */
+          if (r && r.ok && !r.kiwiAnnounced) { try { document.dispatchEvent(new CustomEvent('kiwi:api-response', { detail: { res: r, sentAt: sentAt } })); } catch (_) {} }
+          if (feature === 'verticalops' && (!r || !r.ok)) throw new Error('credit-book-unavailable'); return (r && r.ok) ? r.json() : null; })
         .then(function (res) {
           // Le commerçant a changé de magasin pendant l'aller-retour : cette
           // réponse concerne un autre établissement, on la jette.
