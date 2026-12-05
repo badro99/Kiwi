@@ -120,7 +120,7 @@
   <!-- Canal de poussée facultatif : quand le concentrateur temps réel est
        déployé, la caisse relit l'état des tables à l'instant où un serveur le
        change, au lieu d'attendre son prochain tour. Absent → sondage d'origine. -->
-  <script src="assets/live-socket.js?v=6" defer></script>
+  <script src="assets/live-socket.js?v=7" defer></script>
   <!-- Journal de vente partagé · DOIT précéder les modules métier (pressing +
        tout ce que pos-dispatch charge à la volée) : c'est lui qui persiste la
        recette du jour et la renvoie au tableau de bord. -->
@@ -426,7 +426,7 @@
        pressing, et les seize métiers de pos-dispatch) : il redemande au serveur
        l'inventaire, les documents du magasin, les commandes en ligne et les
        modules, sans jamais recharger la page. -->
-  <script src="assets/caisse-refresh.js?v=11" defer></script>
+  <script src="assets/caisse-refresh.js?v=12" defer></script>
   <!-- « Réimprimer » · même pied de rail, même raison : le rouleau bourre sur
        les seize métiers, pas seulement au restaurant. Ressort un ticket de la
        journée avec son numéro d'origine et la mention de duplicata, sans jamais

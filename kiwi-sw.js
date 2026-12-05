@@ -215,7 +215,7 @@ var SHELL = [
   '/assets/caisse-keys.js?v=5',
   '/assets/caisse-loyalty-reward.js?v=8',
   '/assets/card-scan.js?v=4',
-  '/assets/caisse-refresh.js?v=11',
+  '/assets/caisse-refresh.js?v=12',
   '/assets/till-auto-update.js?v=2', '/assets/till-fullscreen-resume.js?v=1',
   /* SANS le .html. Pages sert /kiwi-serveur.html en 308 vers /kiwi-serveur :
      c.add() sur une réponse redirigée jette, la salle n'entrait donc JAMAIS
@@ -495,7 +495,7 @@ var SHELL = [
   '/assets/serveur-lang.js?v=23',
   '/assets/idle-lock.js?v=2',
   '/assets/caisse-hardware.js?v=18',
-  '/assets/live-socket.js?v=6',
+  '/assets/live-socket.js?v=7',
   '/assets/escpos.js?v=31',
   '/assets/printer/transports.js?v=20',
   '/assets/printer-bridge.js?v=114',

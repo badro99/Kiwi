@@ -1251,8 +1251,8 @@ export async function onRequestPost(context) {
    * relisent maintenant plutôt qu'au prochain tour d'horloge. Attendu plutôt que
    * détaché — sans binding c'est un simple test de vérité, et avec binding
    * l'aller-retour reste dans le même centre de données, à côté des requêtes D1
-   * qu'on vient déjà de faire. */
-  await poke(env, merchant, feature); await afterDocWrite(request, env);   // Équipe : journal des droits et retenue des nouvelles fiches (_permissions.js) if (feature === 'team') { const job = planningPushes(env, merchant, mine, clean.value); if (typeof context.waitUntil === 'function') context.waitUntil(job); else await job; } // planning : les notices nouvelles partent aux téléphones des employés (push/_planning.js)
+   * qu'on vient déjà de faire. Sauf le bail du hub (renouvelé toutes les 15 s, tools/store-cas-test.mjs › P). */
+  if (feature !== PRINT_HUB_FEATURE) await poke(env, merchant, feature); await afterDocWrite(request, env);   // Équipe : journal des droits et retenue des nouvelles fiches (_permissions.js) if (feature === 'team') { const job = planningPushes(env, merchant, mine, clean.value); if (typeof context.waitUntil === 'function') context.waitUntil(job); else await job; } // planning : les notices nouvelles partent aux téléphones des employés (push/_planning.js)
 
   return json({ ok: true, feature, merchant, rev, updated_ts: now, bytes: text.length, ...(feature === 'receptionshifts' ? { data: clean.value } : {}), ...(bookSaved?.creditConflicts?.length ? { creditConflicts: bookSaved.creditConflicts } : {}) });
 }

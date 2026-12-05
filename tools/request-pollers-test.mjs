@@ -12,7 +12,7 @@ function harness(extra = {}) {
   const target = name => ({
     addEventListener(type, fn) { const key = name + type; listeners.set(key, [...(listeners.get(key) || []), fn]); },
     removeEventListener() {}, dispatchEvent(e) { this.fire(e.type); },
-    fire(type) { for (const fn of listeners.get(name + type) || []) fn({}); }
+    fire(type, event = {}) { for (const fn of listeners.get(name + type) || []) fn(event); }
   });
   const document = Object.assign(target('d'), { hidden: false, visibilityState: 'visible', querySelector: () => null, getElementById: () => null });
   const window = target('w');
@@ -193,6 +193,31 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   const closed = h.count(); await h.advance(299999); assert.equal(h.count(), closed, 'closed till refresh waits five minutes');
   await h.advance(1); assert.equal(h.count(), closed + 1);
 
+}
+{
+  /* Santos, 5 déc. 2026 : chaque poke de la socket relançait TOUT le
+     rafraîchissement (une vingtaine de documents, catalogue, config, file).
+     Un poke de socket n'en relance qu'un par 30 s ; un réveil local (un geste,
+     une vente, le retour sur l'onglet) reste immédiat. */
+  const h = harness({ navigator: { onLine: true }, location: { search: '' }, URLSearchParams });
+  h.ctx.run = async () => { h.hit(); return { changed: [], orders: 0, reached: true }; };
+  const src = read('assets/caisse-refresh.js');
+  h.run(src.slice(src.indexOf('  var autoTimer = null'), src.indexOf('})(); } catch')));
+  h.ctx.autoRefresh(); await h.settle();
+  const socket = () => h.document.fire('kiwi:request-wake', { detail: { source: 'socket' } });
+  let before = h.count();
+  for (let i = 0; i < 6; i++) { socket(); await h.settle(); await h.advance(2000); }
+  assert.equal(h.count(), before, 'socket pokes within 30 s of a refresh wait');
+  await h.advance(18000); await h.settle();
+  assert.equal(h.count(), before + 1, 'then one refresh covers them all');
+  before = h.count();
+  socket(); await h.settle(); await h.advance(0);
+  assert.equal(h.count(), before, 'a poke right after it waits again');
+  h.document.fire('kiwi:request-wake'); await h.settle(); await h.advance(0);
+  assert.equal(h.count(), before + 1, 'a local wake still refreshes at once');
+  before = h.count(); await h.advance(30000); await h.settle();
+  assert.ok(h.count() - before <= 1, 'the waiting poke does not add a second refresh on top');
+  console.log('✓ till shared refresh: socket pokes refresh at most once per 30 s, local wakes stay immediate');
 }
 
 {

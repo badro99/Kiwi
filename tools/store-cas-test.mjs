@@ -89,6 +89,24 @@ async function save(env, feature, data, baseRev) {
 const row = (env, feature) => env.sql.prepare('SELECT data, rev FROM store_docs WHERE merchant = ? AND feature = ?').get(SHOP, feature);
 const doc = (n) => ({ model: 'm' + n, visit: n, amount: n, product: n });
 
+/* ── P · le bail du hub ne réveille personne (Santos, 5 déc. 2026) ─────────
+   Le hub renouvelle son bail toutes les 15 s. Chaque écriture réveillait la
+   salle, la socket du hub lui-même comprise, et sa caisse relisait alors TOUS
+   ses documents : ~22 requêtes toutes les 15 s, les trois quarts du trafic de
+   Santos. Un bail n'apprend rien aux autres appareils qu'ils doivent relire. */
+{
+  const env = freshEnv();
+  const pokes = [];
+  env.LIVE = { idFromName: (n) => n, get: () => ({ fetch: async (_u, init) => { pokes.push(JSON.parse(init.body).feature); return new Response('ok'); } }) };
+  const lease = await save(env, 'printhub', { hub: { deviceId: 'web_santos_pc', name: 'PC' } }, 0);
+  ok('un bail de hub s\'écrit (200)', lease.status === 200, JSON.stringify(lease));
+  const renew = await save(env, 'printhub', { hub: { deviceId: 'web_santos_pc', name: 'PC' } }, lease.body.rev);
+  ok('et se renouvelle (200)', renew.status === 200, JSON.stringify(renew));
+  ok('sans réveiller la salle', pokes.length === 0, JSON.stringify(pokes));
+  const other = await save(env, 'fidelity', doc(1), 0);
+  ok('un vrai document la réveille toujours', other.status === 200 && pokes.join() === 'fidelity', JSON.stringify(pokes));
+}
+
 /* ── C · chemin heureux ───────────────────────────────────────────────────── */
 {
   const env = freshEnv();

@@ -232,6 +232,15 @@ try { (function () {
 
   window.KiwiCaisseRefresh = { run: run, mount: mount, message: message, reload: reloadPage };
   var autoTimer = null, autoDelay = 30000;
+  /* Un poke de la socket dit « quelque chose a bougé quelque part », pas « tout
+   * a changé ». Il relançait pourtant ce rafraîchissement complet (une vingtaine
+   * de documents, le catalogue, la config, la file) : chez Santos, le bail du
+   * hub réveillait la socket toutes les 15 s, 22 requêtes à chaque fois
+   * (5 déc. 2026). Un poke n'en relance donc qu'un par 30 s ; ceux qui tombent
+   * entre-temps attendent la fin de l'intervalle et n'en font qu'un. Les
+   * modules qui doivent réagir tout de suite (file des commandes, salle, ventes)
+   * écoutent le poke eux-mêmes. */
+  var lastAutoRun = 0, PUSH_GAP_MS = 30000, pushTimer = null;
   function scheduleAutoRefresh() {
     if (autoTimer) clearTimeout(autoTimer);
     autoTimer = null;
@@ -247,6 +256,8 @@ try { (function () {
     if (navigator.onLine === false || (new URLSearchParams(location.search).get('op') === '1' && !window.KiwiTillServiceReady)) {
       scheduleAutoRefresh(); return;
     }
+    lastAutoRun = Date.now();
+    if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
     Promise.resolve(run()).then(function (out) {
       autoDelay = out && ((out.changed || []).length || out.orders > 0) ? 30000 : Math.min(120000, autoDelay * 2);
       var locked = ['pin-screen', 'clockin-screen'].some(function (id) {
@@ -260,12 +271,18 @@ try { (function () {
     autoDelay = 30000;
     autoRefresh();
   }
+  function wakeFromPush(e) {
+    var fromSocket = e && e.detail && e.detail.source === 'socket';
+    var wait = lastAutoRun + PUSH_GAP_MS - Date.now();
+    if (!fromSocket || wait <= 0) { wakeAutoRefresh(); return; }
+    if (!pushTimer) pushTimer = setTimeout(function () { pushTimer = null; wakeAutoRefresh(); }, wait);
+  }
   window.addEventListener('online', wakeAutoRefresh);
   window.addEventListener('focus', wakeAutoRefresh);
   document.addEventListener('visibilitychange', wakeAutoRefresh);
   document.addEventListener('kiwi-paired', wakeAutoRefresh);
   document.addEventListener('kiwi:caisse-service-ready', wakeAutoRefresh);
-  document.addEventListener('kiwi:request-wake', wakeAutoRefresh);
+  document.addEventListener('kiwi:request-wake', wakeFromPush);
   scheduleAutoRefresh();
 })(); } catch (e) { setTimeout(function () { throw e; }); }
 /* Kiwi · shared attendance-code generator for every specialist caisse. */

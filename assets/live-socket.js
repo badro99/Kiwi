@@ -57,7 +57,9 @@
 
   function notify() {
     coalesceTimer = null;
-    try { document.dispatchEvent(new CustomEvent('kiwi:request-wake')); } catch (_) {}
+    /* source: 'socket' : le rafraîchissement complet de la caisse espace ces
+     * réveils-là (assets/caisse-refresh.js), pas ceux d'un geste local. */
+    try { document.dispatchEvent(new CustomEvent('kiwi:request-wake', { detail: { source: 'socket' } })); } catch (_) {}
     for (var i = 0; i < subs.length; i++) {
       try { subs[i](); } catch (_) { /* un abonné qui casse n'en bloque pas d'autres */ }
     }

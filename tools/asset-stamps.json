@@ -332,8 +332,8 @@
     "sha": "3f645e9a15ea0110"
   },
   "assets/caisse-refresh.js": {
-    "v": "11",
-    "sha": "49edd2ce6dbd6c6c"
+    "v": "12",
+    "sha": "4647676c07affb4b"
   },
   "assets/caisse-reservations.js": {
     "v": "5",
@@ -1508,8 +1508,8 @@
     "sha": "7bf93e8c87e3b057"
   },
   "assets/live-socket.js": {
-    "v": "6",
-    "sha": "31a7e9ed0ebcec20"
+    "v": "7",
+    "sha": "3ef02472d6adcdf7"
   },
   "assets/lock-till.js": {
     "v": "3",
