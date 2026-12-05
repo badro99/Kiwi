@@ -168,7 +168,7 @@ var SHELL = [
   '/assets/invoicing/transport.js?v=16',
   '/assets/booking-view.js?v=12',
   '/assets/booking-manage.js?v=15',
-  '/assets/booking-submission.js?v=25',
+  '/assets/booking-submission.js?v=26',
   '/assets/booking-hotel.js?v=5',
   '/assets/booking-service.js?v=5',
   '/assets/onboarding-data.js?v=17',
@@ -239,7 +239,7 @@ var SHELL = [
      ligne recevait le tableau de bord du patron. Elle est légère (une page,
      un script, deux feuilles) et n'a pas de session à protéger. */
   '/booking.html',
-  '/assets/booking.js?v=78',
+  '/assets/booking.js?v=79',
   '/assets/booking-recover.js?v=7',
   '/assets/icons/material/event_busy.svg',
   '/assets/booking.css?v=27',

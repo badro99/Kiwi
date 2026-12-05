@@ -11,13 +11,31 @@ export function createBookingSubmission(context) {
        Contact and note edits keep it: a guest who fixes a phone typo after a lost
        answer must reach the same booking, not create a second one. */
     const intent = JSON.stringify([merchant, state.service?.id, state.slot, state.checkIn, state.checkOut, party(), state.partySize, state.service?.total]);
-    const saved = ssGet(key + 'Intent');
-    const ref = (retryRefs[key]?.intent === intent ? retryRefs[key].ref : saved === intent ? ssGet(key) : '') || (prefix + crypto.randomUUID());
+    const rec = readRec(key), legacy = !rec && ssGet(key + 'Intent') === intent ? ssGet(key) : '';
+    const ref = (retryRefs[key]?.intent === intent ? retryRefs[key].ref : rec && rec.intent === intent ? rec.ref : legacy) || (prefix + crypto.randomUUID());
     retryRefs[key] = { intent, ref };
+    /* Intent and reference are ONE record, read back whole: a half-done write can no
+       longer keep a reference without the booking it belongs to (or the reverse). */
     let kept = false;
-    try { ssSet(key + 'Intent', intent); ssSet(key, ref); kept = ssGet(key) === ref; } catch (_) {}
-    if (!kept) form.querySelector('[data-error]').textContent = retryWarning();
+    try { ssSet(key + 'Rec', JSON.stringify({ intent, ref })); const back = readRec(key); kept = !!back && back.intent === intent && back.ref === ref; } catch (_) {}
+    unsavedRef = kept ? '' : ref;
+    if (!kept) { form.querySelector('[data-error]').textContent = retryWarning(); offerRef(form, ref); }
     return ref;
+  }
+  let unsavedRef = '';
+  function readRec(key) { try { const r = JSON.parse(ssGet(key + 'Rec') || 'null'); return r && typeof r.intent === 'string' && typeof r.ref === 'string' && r.ref ? r : null; } catch (_) { return null; } }
+  function refKept(key, ref) { const r = readRec(key); return !!r && r.ref === ref; }
+  /* The device could not keep the reference: show it, with a copy button. Closing the page
+     no longer loses it; the guest can give it to the venue, which finds the request by it. */
+  function offerRef(form, ref) { try { showRef(form, ref); } catch (_) {} }
+  function showRef(form, ref) {
+    const err = form.querySelector('[data-error]');
+    if (!err || !ref) return;
+    const old = form.querySelector('[data-keep-ref]'); if (old) old.remove();
+    const say = state.lang === 'ar' ? ['احتفظ بهذا المرجع، تجد به المؤسسة طلبك:', 'نسخ', 'تم النسخ'] : state.lang === 'en' ? ['Keep this reference, the venue finds your request with it:', 'Copy', 'Copied'] : ['Notez cette référence, l’établissement retrouve votre demande avec :', 'Copier', 'Copiée'];
+    err.insertAdjacentHTML('afterend', '<p class="bk-error" data-keep-ref style="grid-column:1/-1;color:var(--ink)">' + esc(say[0]) + ' <code style="user-select:all">' + esc(ref) + '</code> <button type="button" class="bk-btn" style="min-height:36px;padding:0 12px">' + esc(say[1]) + '</button></p>');
+    const btn = form.querySelector('[data-keep-ref] button');
+    btn.onclick = () => { try { navigator.clipboard.writeText(ref).then(() => { btn.textContent = say[2]; }, () => {}); } catch (_) {} };
   }
   function retryWarning() {
     return state.lang === 'ar' ? 'لم يُحفظ المرجع. احتفظ بهذه الصفحة مفتوحة. قد تؤدي إعادة المحاولة بعد إغلاقها إلى حجز مكرر.' : state.lang === 'en' ? 'Reference not saved. Keep this page open. Retrying after closing it may duplicate your booking.' : 'Référence non enregistrée. Gardez cette page ouverte. Réessayer après fermeture peut créer une réservation en double.';
@@ -42,7 +60,7 @@ export function createBookingSubmission(context) {
     /* A 2xx without a booking code is not a confirmation: keep the retry identity
        and say the outcome is uncertain, never render a false success. */
     if (!result || typeof result !== 'object' || typeof result.code !== 'string' || !result.code.trim()) throw new Error('response-uncertain');
-    delete retryRefs[key]; ssDel(key); ssDel(key + 'Intent'); state.guest = null;
+    delete retryRefs[key]; ssDel(key); ssDel(key + 'Intent'); ssDel(key + 'Rec'); unsavedRef = ''; state.guest = null;
     onSuccess(result);
   }
 
@@ -68,7 +86,7 @@ export function createBookingSubmission(context) {
   /* Called when a details form is drawn: only a language switch (state.keepFormError,
      set by the language buttons) carries the error over, any other visit starts clean. */
   function repaintFormError(form) {
-    if(state.formError&&state.keepFormError) form.querySelector('[data-error]').textContent=formErrorText(state.formError);
+    if(state.formError&&state.keepFormError) { form.querySelector('[data-error]').textContent=formErrorText(state.formError); if(state.formError.warn&&unsavedRef) offerRef(form, unsavedRef); }
     else state.formError=null;
     state.keepFormError=false
   }
@@ -143,7 +161,7 @@ export function createBookingSubmission(context) {
     }
     catch(err) {
       btn.disabled=false;
-      showFormError(form, err.message, ssGet('kiwiBookingRef') !== ref);
+      showFormError(form, err.message, !refKept('kiwiBookingRef', ref));
       if(err.message==='slot-unavailable') setTimeout(times,900)
     }
   }
@@ -198,7 +216,7 @@ export function createBookingSubmission(context) {
         app.querySelector('[data-back]').onclick=loadHotelRooms;
         return
       }
-      showFormError(form, err.message, ssGet('kiwiHotelBookingRef') !== ref);
+      showFormError(form, err.message, !refKept('kiwiHotelBookingRef', ref));
       if(err.message==='room-unavailable') setTimeout(loadHotelRooms,900)
     }
   }

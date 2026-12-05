@@ -107,7 +107,7 @@ await test('booking normalizers retain 501 live closures on server and browser',
 await test('booking retries bind refs to merchant and complete intent', async()=>{
   const code=read('assets/booking-submission.js');
   // Execute the live private retry allocator with its real dependencies.
-  const retry=declaration(code,'retryRef');
+  const retry=declaration(code,'retryRef')+'\n'+declaration(code,'readRec');
   const storage=new Map();let serial=0;
   const ctx={merchant:'one',state:{service:{id:'s'},slot:1,lang:'en'},party:()=>1,retryRefs:{},ssGet:k=>storage.get(k),ssSet:(k,v)=>storage.set(k,v),crypto:{randomUUID:()=>String(++serial)},FormData:class {constructor(form){this.form=form} get(k){return this.form.fields[k]}},retryWarning:()=> 'warning'};
   const alloc=vm.runInNewContext(retry+';retryRef',ctx),form={fields:{name:'A',email:'a@b.com'},querySelector:()=>({})};
@@ -116,7 +116,7 @@ await test('booking retries bind refs to merchant and complete intent', async()=
   form.fields.phone='0600000000';form.fields.note='late';assert.equal(alloc('kiwiBookingRef','web_',form),first,'a contact edit after a lost answer keeps the same booking ref');
   ctx.state.slot=2;const next=alloc('kiwiBookingRef','web_',form);assert.notEqual(next,first);
   ctx.merchant='two';assert.notEqual(alloc('kiwiBookingRef','web_',form),next);
-  ctx.retryRefs={};assert.equal(alloc('kiwiBookingRef','web_',form),storage.get('kiwiBookingRef'));
+  ctx.retryRefs={};assert.equal(alloc('kiwiBookingRef','web_',form),JSON.parse(storage.get('kiwiBookingRefRec')).ref,'a reload reads the reference back from its one record');
 });
 await test('unreadable successful booking write remains uncertain with its retry reference',async()=>{
   const sent=[],storage=new Map(),state={lang:'en',service:{id:'s'},slot:1},error={textContent:''},button={};

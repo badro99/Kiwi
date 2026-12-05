@@ -618,7 +618,7 @@ for (const test of [
   'fetch-b-deadline-test.mjs',
   'booking-api-test.mjs',
   'booking-cap-test.mjs',
-  'booking-split-test.mjs',
+  'booking-split-test.mjs', 'booking-ref-record-test.mjs',
   'booking-boundary-test.mjs',
   'booking-properties-test.mjs',
   'booking-read-order-test.mjs',
