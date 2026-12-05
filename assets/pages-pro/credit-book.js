@@ -72,7 +72,7 @@
   /* Le relevé WhatsApp (assets/credit-book/statement.js), chargé dès
      l'ouverture de la page : wa.me doit s'ouvrir dans le geste du clic. */
   let STMT = null;
-  import('../credit-book/statement.js?v=1').then((m) => { STMT = m; }).catch(() => {});
+  import('../credit-book/statement.js?v=2').then((m) => { STMT = m; }).catch(() => {});
 
   const state = { tab: 'due', sort: 'late', query: '', loaded: false, error: '', book: null, demo: false, open: null, detail: null, draft: null, saving: false, drawer: null };
 

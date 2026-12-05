@@ -162,6 +162,21 @@ try {
         await click('[data-ep-ard]'); if (await click('#ep-ard-wa')) { await look('WhatsApp reminder'); await click('#ep-wa-send'); await close(); }
         const reminder = await page.evaluate(() => window.__waOpened.pop() || '');
         check(/^https:\/\/wa\.me\/212[5-7]\d{8}\?text=/.test(reminder), `${lang} ${width}: the tab reminder opens WhatsApp on the international number (212…), not 06…: ${reminder.slice(0, 40)}`);
+        tr.step('relevé: the statement opens in the neighbour\'s language, the balance in bold');
+        await click('[data-ep-ard="k1"]');
+        const due = await page.$eval('#ep-ardm .ep-dt-bal .amt', (e) => e.textContent.replace(/\D/g, ''));
+        if (await click('#ep-ard-releve')) {
+          await sleep(400); await look('WhatsApp statement');
+          const first = await page.$eval('#ep-wa-text', (t) => t.value);
+          check(!/[\u2066-\u2069\u200e\u200f]/.test(first), `${lang} ${width}: no invisible direction marks in the message`);
+          check(lang === 'ar' ? /^\*الحساب ديالك/.test(first) : /^\*Relevé de compte/.test(first), `${lang} ${width}: the statement starts in the till's language (${first.split('\n')[0]})`);
+          await click('[data-ep-stmt-lang="fr"]');
+          const fr = await page.$eval('#ep-wa-text', (t) => t.value);
+          check(fr.includes(`*Reste à régler : ${due} MAD*`) && /Achat \(Conserves \+ savon\)/.test(fr), `${lang} ${width}: French statement: last purchases and the ${due} MAD due in bold, as on the tab`);
+          await click('#ep-wa-send'); await close();
+          const st = await page.evaluate(() => window.__waOpened.pop() || '');
+          check(/^https:\/\/wa\.me\/212661442187\?text=/.test(st) && decodeURIComponent(st).includes(`*Reste à régler : ${due} MAD*`), `${lang} ${width}: the statement leaves for 212661442187 with the balance: ${st.slice(0, 40)}`);
+        } else check(false, `${lang} ${width}: « Relevé WhatsApp » on a neighbour's tab`);
       }
       tr.step('stock: the restock list leaves by WhatsApp (scorecard 412)');
       await click('[data-ep-view="stock"]'); await click('[data-ep-stk-add]');

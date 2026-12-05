@@ -1,6 +1,6 @@
 /* Carnet de crédit · le relevé WhatsApp d'un client.
  *
- * Un texte court, poli, dans la langue du client (français, arabe, darija) :
+ * Un texte court, poli, dans la langue du client (français, arabe, darija, anglais) :
  * les derniers achats et règlements, puis le reste à régler en gras (*…*,
  * la mise en gras de WhatsApp) et la prochaine échéance. Le total est celui du
  * serveur (owedCents), jamais la somme des lignes listées : la liste est
@@ -19,12 +19,15 @@ const WORDS = {
   ar: { title: 'كشف الحساب', hello: (n) => `السلام عليكم${n ? ' ' + n : ''}،`, intro: (d) => `إليكم كشف حسابكم بتاريخ ${d}.`,
     debt: 'شراء', pay: 'دفعة', older: (n) => `(${n} ${n === 1 ? 'عملية أقدم' : n === 2 ? 'عمليتان أقدم' : n <= 10 ? 'عمليات أقدم' : 'عملية أقدم'})`,
     rest: 'المبلغ المتبقي', clear: 'حسابكم مسدَّد بالكامل، شكرًا لكم!', next: 'الموعد القادم', thanks: 'شكرًا على ثقتكم.' },
+  en: { title: 'Account statement', hello: (n) => `Hello${n ? ' ' + n : ''},`, intro: (d) => `here is your statement as of ${d}.`,
+    debt: 'Purchase', pay: 'Payment', older: (n) => `(${n} older transaction${n > 1 ? 's' : ''})`,
+    rest: 'Balance due', clear: 'Your account is settled, thank you!', next: 'Next instalment', thanks: 'Thank you for your trust.' },
   darija: { title: 'الحساب ديالك', hello: (n) => `السلام${n ? ' ' + n : ''}،`, intro: (d) => `هادا الحساب ديالك لنهار ${d}.`,
     debt: 'شرا', pay: 'خلاص', older: (n) => `(${n} ديال العمليات قبل هادو)`,
     rest: 'باقي عليك', clear: 'الحساب ديالك خالص، الله يبارك!', next: 'الموعد الجاي', thanks: 'شكرا على الثقة.' },
 };
 
-const LOCALE = { fr: 'fr-FR', ar: 'ar-MA-u-nu-latn', darija: 'ar-MA-u-nu-latn' };
+const LOCALE = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA-u-nu-latn', darija: 'ar-MA-u-nu-latn' };
 
 const defaultMoney = (cents) => {
   const v = Math.round(Number(cents) || 0) / 100;
@@ -89,7 +92,7 @@ export function statementText(opts) {
   out.push(w.thanks);
   /* L'arabe ne met pas d'espace avant les deux-points. */
   const text = out.join('\n');
-  return lang === 'fr' ? text : text.replace(/ : /g, ': ');
+  return lang === 'fr' ? text : text.replace(/ : /g, ': ');  /* l'anglais non plus */
 }
 
 export default { statementText, waNumber, firstName };

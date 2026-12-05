@@ -5,7 +5,7 @@
  *     somme des lignes listées ; la liste garde les 8 dernières opérations ;
  *   · la prochaine échéance est la plus proche à partir d'aujourd'hui, bornée
  *     par le solde ; un compte soldé dit merci, sans montant ;
- *   · trois langues (français, arabe, darija), sans tiret cadratin, sans le
+ *   · quatre langues (français, arabe, darija, anglais), sans tiret cadratin, sans le
  *     plafond (une règle du commerce, pas une information pour le client) ;
  *   · la fiche du patron ouvre wa.me dans le geste (gestionnaire synchrone,
  *     module chargé d'avance) et le registre paresseux connaît l'action ;
@@ -84,7 +84,13 @@ const base = {
   ok('arabe et darija : registres séparés, chiffres latins, mois marocains');
 }
 {
-  for (const lang of ['fr', 'ar', 'darija', 'xx']) {
+  {
+    const en = statementText({ ...base, lang: 'en' });
+    assert.match(en, /^\*Account statement/);
+    assert.match(en, /\*Balance due: /, 'anglais : pas d’espace avant les deux-points');
+    assert.ok(!/ : /.test(en));
+  }
+  for (const lang of ['fr', 'ar', 'darija', 'en', 'xx']) {
     const t = statementText({ ...base, lang });
     assert.ok(!t.includes('—'), 'pas de tiret cadratin');
   }
@@ -136,6 +142,18 @@ const base = {
   const v = line.match(/till-credit\.js\?v=(\d+)/)[1];
   assert.ok(sw.includes(`/assets/credit-book/till-credit.js?v=${v}'`), 'même empreinte que le précache');
   ok('boutique : plafond et promesse comme la Maison, repli sans module, empreinte alignée');
+}
+{
+  /* L'épicerie : « Relevé WhatsApp » sur la fiche d'un voisin, même module, même empreinte. */
+  const ep = read('assets/pos-epicerie/carnet.js');
+  const v = ep.match(/import\('\.\.\/credit-book\/statement\.js\?v=(\d+)'\)/);
+  assert.ok(v, 'le carnet épicerie charge le relevé partagé');
+  assert.ok(read('kiwi-sw.js').includes(`/assets/credit-book/statement.js?v=${v[1]}'`), 'précache aligné');
+  assert.ok(read('assets/pages-pro/credit-book.js').includes(`credit-book/statement.js?v=${v[1]}'`), 'le tableau de bord charge la même version');
+  assert.match(ep, /id="ep-ard-releve"/);
+  assert.match(ep, /owedCents: Math\.round\(balanceOf\(c\) \* 100\)/, 'le solde de la fiche, pas la somme des lignes listées');
+  assert.match(ep, /statement\(\)\.catch\(\(\) => null\)\.then/, 'module introuvable : le rappel s’ouvre à la place');
+  ok('épicerie : bouton relevé, module partagé, empreintes alignées');
 }
 
 console.log(`credit-statement-test: ${n} checks passed`);

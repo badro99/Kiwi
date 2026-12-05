@@ -312,6 +312,9 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
   /* Carnet du patron (assets/credit-book/till-credit.js) : plafond avant la
      vente, « paiera le … » après. Chargé à la première vente à crédit. */
   const creditTill = () => import('../credit-book/till-credit.js?v=9').catch(() => null);
+  /* Le relevé partagé avec le carnet du patron (assets/credit-book/statement.js). */
+  let STMT = null;
+  const statement = () => (STMT ? Promise.resolve(STMT) : import('../credit-book/statement.js?v=2').then((m) => (STMT = m)));
   /* Un double appui pendant la question au serveur n'ouvre ni deux codes ni
      deux paniers sur l'ardoise : un seul passage à la fois. */
   let charging = false;
@@ -479,6 +482,7 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
       <div class="ep-dt-actions">
         ${bal > 0 ? `<button class="ep-btn primary" id="ep-ard-settle"><i data-icon="payments"></i>Règlement · ${fmtMAD(bal)}</button>` : ''}
         ${bal > 0 ? `<button class="ep-btn secondary" id="ep-ard-wa"><i data-icon="chat_bubble"></i>Rappel WhatsApp</button>` : ''}
+        ${c.hist.length && bal >= 0 ? `<button class="ep-btn secondary" id="ep-ard-releve"><i data-icon="receipt_long"></i>Relevé WhatsApp</button>` : ''}
         <button class="ep-btn ghost" id="ep-ard-add"><i data-icon="add"></i>Ajouter une dette</button>
       </div>`;
     bindHistoryPages(el, hist, (h) => html`
@@ -497,6 +501,9 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
     if (settle) settle.onclick = () => { closeVeil('#ep-ard-veil'); openSettle(c); };
     const wa = $('#ep-ard-wa', el);
     if (wa) wa.onclick = () => openWa(c);
+    const releve = $('#ep-ard-releve', el);
+    /* Module introuvable (hors ligne, cache vide) : le rappel court s'ouvre à la place. */
+    if (releve) releve.onclick = () => statement().catch(() => null).then(() => openWa(c, undefined, 'releve'));
     $('#ep-ard-add', el).onclick = () => quickDebt(c);
   }
 
@@ -683,22 +690,42 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
       + '\n' + phrase('Petit rappel de {x} : il reste {x} sur le carnet, quand ça vous arrange, aucune urgence.', pvName(tr('votre épicerie')) || tr('votre épicerie'), fmtMAD(bal))
       + '\n' + tr('Baraka Allah o fik, et bonne journée.');
   }
-  function openWa(c, draft) {
+  /* Le relevé : derniers achats et règlements, le reste à régler en gras, dans
+     la langue du voisin. Le texte vient du module partagé ; le plafond n'y est
+     jamais. Langue choisie ici, gardée pour la séance. */
+  const STMT_LANGS = [['fr', 'Français'], ['darija', 'الدارجة'], ['ar', 'العربية'], ['en', 'English']];
+  const stmtLang = {};
+  const langFor = (c) => stmtLang[c.id] || ({ ar: 'darija', en: 'en' })[window.KiwiCaisseLang?.get()] || 'fr';
+  function releveText(c) {
+    const d = new Date(Date.now() - 5 * 3600000); /* journée du commerce, 5 h */
+    return STMT.statementText({
+      lang: langFor(c), shop: pvName('Épicerie Si Brahim'), name: c.name,
+      owedCents: Math.round(balanceOf(c) * 100),
+      history: c.hist.map((h) => ({ kind: h.type, cents: Math.round((+h.amt || 0) * 100), ts: +new Date(h.at), label: tr(h.label) })),
+      pending: [], today: `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`,
+      money: (cents) => fmtMAD(cents / 100),
+    });
+  }
+  function openWa(c, draft, kind) {
     const el = $('#ep-wam', ctx.root);
-    const generated = waMessage(c);
+    const releve = kind === 'releve' && !!STMT;
+    const generated = releve ? releveText(c) : waMessage(c);
     rememberView('#ep-wa-veil', () => {
       const text = $('#ep-wa-text', el)?.value;
-      openWa(c, text && text !== generated ? text : undefined);
+      openWa(c, text && text !== generated ? text : undefined, kind);
     });
     const bal = balanceOf(c);
+    const lang = langFor(c);
     el.innerHTML = html`
       <button class="ep-modal-x" data-ep-close aria-label="Fermer"><i data-icon="close"></i></button>
-      <h3 class="modal-title">Rappel WhatsApp</h3>
+      <h3 class="modal-title">${releve ? 'Relevé WhatsApp' : 'Rappel WhatsApp'}</h3>
       <p class="modal-subtle">${esc(c.name)} · ${esc(c.phone)} · solde ${fmtMAD(bal)}</p>
-      <div class="ep-wa-tone"><i data-icon="favorite"></i>Ton volontairement très poli, c'est un voisin, pas un débiteur.</div>
+      ${releve
+        ? `<div class="ep-wa-langs" role="group" aria-label="Langue du relevé">${STMT_LANGS.map(([k, label]) => `<button type="button" class="ep-btn ${k === lang ? 'primary' : 'ghost'}" data-ep-stmt-lang="${k}" aria-pressed="${k === lang}" lang="${k === 'darija' ? 'ar' : k}">${label}</button>`).join('')}</div>`
+        : `<div class="ep-wa-tone"><i data-icon="favorite"></i>Ton volontairement très poli, c'est un voisin, pas un débiteur.</div>`}
       <div class="ep-wa-bubblewrap">
         <div class="ep-wa-bubble">
-          <textarea id="ep-wa-text">${esc(draft ?? generated)}</textarea>
+          <textarea id="ep-wa-text"></textarea>
           <div class="ep-wa-meta">${pad2(new Date().getHours())}:${pad2(new Date().getMinutes())}</div>
         </div>
       </div>
@@ -706,11 +733,15 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
         <button class="ep-btn ghost" data-ep-close>Plus tard</button>
         <button class="ep-btn primary" id="ep-wa-send" ${c.phone ? '' : 'disabled'}><i data-icon="send"></i>Envoyer sur WhatsApp</button>
       </div>`;
+    /* Posé après le rendu : le message part tel quel, sans passer par la
+       traduction de l'écran (ni ses marques de sens autour des chiffres). */
+    $('#ep-wa-text', el).value = draft ?? generated;
     openVeil('#ep-wa-veil');
     icons();
     $$('[data-ep-close]', el).forEach((b) => { b.onclick = () => closeVeil('#ep-wa-veil'); });
+    $$('[data-ep-stmt-lang]', el).forEach((b) => { b.onclick = () => { stmtLang[c.id] = b.dataset.epStmtLang; openWa(c, undefined, 'releve'); }; });
     $('#ep-wa-send', el).onclick = () => {
-      const text = $('#ep-wa-text', el)?.value || waMessage(c);
+      const text = $('#ep-wa-text', el)?.value || generated;
       /* wa.me veut le numéro international : 0661… s'ouvre sur 212661… (assets/phone.js). */
       const num = waNum(c.phone) || String(c.phone || '').replace(/\D/g, '');
       if (!num) { toast(`Ajoutez un numéro à la fiche de ${c.name}`); return; }
