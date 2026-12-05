@@ -27,7 +27,7 @@
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
-  <link rel="stylesheet" href="/assets/site/site.css?v=220137">
+  <link rel="stylesheet" href="/assets/site/site.css?v=220138">
   <script>document.documentElement.classList.add('js')</script>
   <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -157,7 +157,7 @@
   </header>
   <main id="main">
     <section class="hero hero--trade" aria-labelledby="hero-title">
-      <div class="wrap hero-grid">
+      <div class="wrap">
         <div class="hero-copy">
           <nav class="crumbs" aria-label="Fil d’Ariane"><ol><li><a href="/fr/">Accueil</a></li><li aria-current="page">Hôtels et riads</li></ol></nav>
           <p class="eyebrow">Logiciel hôtel, riad et maison d’hôtes</p>
@@ -166,7 +166,14 @@
           <div class="hero-actions"><a class="button" href="/dashboard.html?plan=basic&amp;period=monthly">Commencer mes 15 jours <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a><a class="button button--ghost" href="/fr/?demo=1" data-kiwi-demo>Demander une démo <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></div>
           <p class="hero-note">Dès 150 MAD par mois. 15 jours gratuits, sans engagement.</p>
         </div>
-        <div class="hero-stage"><figure class="shot"><img src="/assets/site/shots/hotel-chambres-fr.webp" width="1280" height="800" alt="Le plan des chambres Kiwi : occupées, en ménage, libres, avec le solde de chaque séjour." fetchpriority="high"></figure></div>
+      </div>
+      <div class="hero-visual">
+        <img class="hero-dome" src="/assets/site/art/dome.webp" width="1536" height="624" alt="" aria-hidden="true" decoding="async">
+        <div class="wrap stage">
+          <figure class="device device--desk"><img src="/assets/site/shots/hotel-chambres-fr.webp" width="1280" height="800" alt="Le plan des chambres Kiwi : occupées, en ménage, libres, avec le solde de chaque séjour." fetchpriority="high"></figure>
+          
+        </div>
+        <p class="wrap demo-label">Écrans réels de Kiwi, données de démonstration.</p>
       </div>
     </section>
 
@@ -220,26 +227,31 @@
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="more-title">Kiwi pour les autres métiers</h2></div>
         <div class="trade-grid"><a class="trade-card" href="/fr/caisse-restaurant/">
+          <span class="thumb"><img src="/assets/site/shots/card-resto-salle-fr.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i></span>
           <h3>Restaurants et cafés</h3>
           <p>Plan de salle, serveurs, cuisine, carte QR et recettes au coût matière.</p>
           <span class="go">Voir la page <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
         </a><a class="trade-card" href="/fr/caisse-boutique/">
+          <span class="thumb"><img src="/assets/site/shots/card-boutique-vente-fr.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i></span>
           <h3>Boutiques de mode</h3>
           <p>Stock par taille et couleur, échanges, avoirs, étiquettes et fidélité.</p>
           <span class="go">Voir la page <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
         </a><a class="trade-card" href="/fr/caisse-epicerie/">
+          <span class="thumb"><img src="/assets/site/shots/card-epicerie-caisse-fr.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i></span>
           <h3>Épiceries et supérettes</h3>
           <p>Scan des codes-barres, carnet de crédit, stock et dates limites.</p>
           <span class="go">Voir la page <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
         </a><a class="trade-card" href="/fr/caisse-magasin-deco/">
+          <span class="thumb"><img src="/assets/site/shots/card-maison-vente-fr.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i></span>
           <h3>Maison et décoration</h3>
           <p>Prix négocié, fiches clients, échanges de cadeaux et étiquettes.</p>
           <span class="go">Voir la page <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
         </a><a class="trade-card" href="/fr/logiciel-pressing/">
+          <span class="thumb"><img src="/assets/site/shots/card-pressing-depot-fr.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i></span>
           <h3>Pressings</h3>
           <p>Dépôt pièce par pièce, étiquettes, file de travail, retrait et tournées.</p>
@@ -255,6 +267,7 @@
 
     <section class="section" aria-labelledby="cta-title">
       <div class="wrap"><div class="cta" data-reveal>
+        <img class="cta-art" src="/assets/site/art/dome.webp" width="1536" height="624" alt="" aria-hidden="true" loading="lazy" decoding="async">
         <h2 class="title" id="cta-title">Votre riad, chambre par chambre.</h2>
         <p class="lede">15 jours gratuits. On vous montre vos chambres et vos plateformes pendant la démo.</p>
         <div class="hero-actions"><a class="button" href="/dashboard.html?plan=basic&amp;period=monthly">Commencer mes 15 jours <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a><a class="button button--ghost" href="/fr/?demo=1" data-kiwi-demo>Demander une démo <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></div>

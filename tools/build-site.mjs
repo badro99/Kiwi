@@ -69,6 +69,29 @@ function shot(spec, locale, alt, eager = false) {
   return `<figure class="shot${phone ? ' shot--phone' : ''}${detail}"><img src="${esc(shotSrc(name, locale))}" width="${w}" height="${h}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}></figure>`;
 }
 
+/* L'art du fond (assets/site/art/) : peint par GPT d'après la scène 3D de
+ * l'ancienne landing, une image fixe de quelques dizaines de Ko au lieu de
+ * three.js. Décor seulement : aucune donnée, aucun texte. */
+const ART = { dome: [1536, 624], ribbon: [1536, 1024] };
+function art(name, cls) {
+  const [w, h] = ART[name];
+  return `<img class="${cls}" src="/assets/site/art/${name}.webp" width="${w}" height="${h}" alt="" aria-hidden="true" loading="lazy" decoding="async">`;
+}
+
+/* Le héros : la vraie capture sur le dôme, avec la caisse posée devant.
+ * `desk` et `till` sont des captures de assets/site/shots/. */
+function heroVisual(locale, desk, till, label) {
+  const img = (name, alt, eager) => `<img src="${esc(shotSrc(name, locale))}" width="1280" height="800" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' decoding="async"'}>`;
+  return `<div class="hero-visual">
+        ${art('dome', 'hero-dome').replace(' loading="lazy"', '')}
+        <div class="wrap stage${till ? ' stage--pair' : ''}">
+          <figure class="device device--desk">${img(desk[0], desk[1], true)}</figure>
+          ${till ? `<figure class="device device--till">${img(till[0], till[1], false)}</figure>` : ''}
+        </div>
+        <p class="wrap demo-label">${esc(label)}</p>
+      </div>`;
+}
+
 function languageMenu(locale, routes, includeOthers) {
   const c = CHROME[locale];
   const own = SITE_LOCALES.map((code) => `<a href="${esc(routes[code])}" hreflang="${code}" lang="${code}"${code === locale ? ' aria-current="true"' : ''}><b>${code.toUpperCase()}</b>${esc(CHROME[code].languageName)}</a>`);
@@ -158,6 +181,7 @@ function ctaBlock(locale, copy, plan = 'basic') {
   const c = CHROME[locale];
   return `<section class="section" aria-labelledby="cta-title">
       <div class="wrap"><div class="cta" data-reveal>
+        ${art('dome', 'cta-art')}
         <h2 class="title" id="cta-title">${esc(copy.title)}</h2>
         <p class="lede">${esc(copy.body)}</p>
         <div class="hero-actions">${arrowButton(signup(plan), c.start)}${arrowButton(`${HOME.routes[locale]}?demo=1`, c.demo, 'button--ghost', ' data-kiwi-demo')}</div>
@@ -274,7 +298,10 @@ function tradeCards(locale, exclude) {
   const c = CHROME[locale];
   return TRADES.filter((t) => t.id !== exclude).map((t) => {
     const tc = TRADE_COPY[t.id][locale];
+    const first = TRADE_COPY[t.id].shots.rows[0];
+    const card = Array.isArray(first) ? first[0] : first;
     return `<a class="trade-card" href="${esc(t.routes[locale])}">
+          <span class="thumb"><img src="/assets/site/shots/card-${card}-${locale}.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge">${icon(t.icon)}</span>
           <h3>${esc(tc.name)}</h3>
           <p>${esc(tc.card)}</p>
@@ -298,9 +325,9 @@ function renderHome(locale) {
     ] },
   };
   const chips = TRADES.map((t) => `<a class="chip" href="${esc(t.routes[locale])}">${icon(t.icon)}${esc(TRADE_COPY[t.id][locale].name)}</a>`).join('');
-  const pillars = h.pillars.map(([ic, title, text, claim]) => `<article class="pillar" data-claim="${esc(claim)}">${icon(ic)}<h3>${esc(title)}</h3><p>${text}</p></article>`).join('');
+  const pillars = h.pillars.map(([ic, title, text, claim]) => `<article class="pillar" data-claim="${esc(claim)}"><span class="pillar-icon">${icon(ic)}</span><h3>${esc(title)}</h3><p>${text}</p></article>`).join('');
   const proof = h.proof.items.map(([title, text, claim]) => `<li data-claim="${esc(claim)}"><h3>${esc(title)}</h3><p>${text}</p></li>`).join('');
-  const security = h.security.items.map(([ic, title, text]) => `<article class="pillar">${icon(ic)}<h3>${esc(title)}</h3><p>${esc(text)}</p></article>`).join('');
+  const security = h.security.items.map(([ic, title, text]) => `<article class="pillar"><span class="pillar-icon">${icon(ic)}</span><h3>${esc(title)}</h3><p>${esc(text)}</p></article>`).join('');
   const scriptsList = h.languages.rows.map(([sample, label, lang]) => `<li><span${lang ? ` lang="${lang}"` : ''} class="sample">${esc(sample)}</span><span>${esc(label)}</span></li>`).join('');
 
   return `${head(locale, page)}
@@ -315,10 +342,10 @@ function renderHome(locale) {
           <p class="lede">${esc(h.hero.deck)}</p>
           <div class="hero-actions">${arrowButton(signup('basic'), c.start)}${arrowButton(`${HOME.routes[locale]}?demo=1`, c.demo, 'button--ghost', ' data-kiwi-demo')}</div>
           <p class="hero-note">${esc(h.hero.note)}</p>
-          <nav class="chips" aria-label="${esc(h.hero.chooser)}">${chips}</nav>
         </div>
       </div>
-      <div class="wrap hero-shot"><div class="hero-stage">${shot('resto-ticket', locale, h.hero.shotAlt, true)}</div></div>
+      ${heroVisual(locale, ['dashboard', h.hero.dashAlt], ['resto-ticket', h.hero.shotAlt], h.hero.demoLabel)}
+      <div class="wrap"><nav class="chips" aria-label="${esc(h.hero.chooser)}">${chips}</nav></div>
     </section>
 
     <section class="section" id="metiers" aria-labelledby="trades-title">
@@ -329,7 +356,8 @@ function renderHome(locale) {
       </div>
     </section>
 
-    <section class="section" id="features" aria-labelledby="pillars-title">
+    <section class="section section--art" id="features" aria-labelledby="pillars-title">
+      ${art('ribbon', 'section-art')}
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">${esc(h.pillarsHead.eyebrow)}</p><h2 class="title" id="pillars-title">${esc(h.pillarsHead.title)}</h2><p class="lede">${esc(h.pillarsHead.body)}</p></div>
         <div class="pillars">${pillars}</div>
@@ -345,15 +373,15 @@ function renderHome(locale) {
 
     <section class="section" aria-labelledby="lang-title">
       <div class="wrap split">
-        <div class="row-copy"><p class="eyebrow">${esc(h.languages.eyebrow)}</p><h2 class="title" id="lang-title">${esc(h.languages.title)}</h2><p class="lede">${esc(h.languages.body)}</p></div>
-        <ul class="scripts" data-claim="caisse.arabic">${scriptsList}</ul>
+        <div class="row-copy"><p class="eyebrow">${esc(h.languages.eyebrow)}</p><h2 class="title" id="lang-title">${esc(h.languages.title)}</h2><p class="lede">${esc(h.languages.body)}</p><ul class="scripts" data-claim="caisse.arabic">${scriptsList}</ul></div>
+        <figure class="shot lang-shot" data-reveal><img src="${esc(shotSrc('resto-ticket', locale === 'ar' ? 'fr' : 'ar'))}" width="1280" height="800" alt="${esc(h.hero.langAlt)}" loading="lazy" decoding="async"></figure>
       </div>
     </section>
 
     <section class="section" id="clients" aria-labelledby="clients-title">
       <div class="wrap">
         <div class="section-head section-head--center"><h2 class="title" id="clients-title">${esc(h.clients.title)}</h2><p class="lede">${esc(h.clients.body)}</p></div>
-        <div class="logos">
+        <div class="logos" data-reveal>
           <img src="/images/clients/mix-restaurant.png" width="184" height="186" alt="MIX Restaurant" loading="lazy">
           <img src="/images/clients/pasta-corner.png" width="206" height="168" alt="Pasta Corner" loading="lazy">
           <img class="wide" src="/images/clients/startoner.png" width="462" height="114" alt="Startoner" loading="lazy">
@@ -365,7 +393,8 @@ function renderHome(locale) {
 
     ${pricingSection(locale)}
 
-    <section class="section" id="security" aria-labelledby="security-title">
+    <section class="section section--art section--art-flip" id="security" aria-labelledby="security-title">
+      ${art('ribbon', 'section-art')}
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="security-title">${esc(h.security.title)}</h2><p class="lede">${esc(h.security.body)}</p></div>
         <div class="pillars">${security}</div>
@@ -432,7 +461,7 @@ function renderTrade(trade, locale) {
   ${header(locale, trade.routes, 'trade', false)}
   <main id="main">
     <section class="hero hero--trade" aria-labelledby="hero-title">
-      <div class="wrap hero-grid">
+      <div class="wrap">
         <div class="hero-copy">
           <nav class="crumbs" aria-label="${esc(c.breadcrumb)}"><ol><li><a href="${esc(HOME.routes[locale])}">${esc(c.home)}</a></li><li aria-current="page">${esc(tc.name)}</li></ol></nav>
           <p class="eyebrow">${esc(tc.eyebrow)}</p>
@@ -441,8 +470,8 @@ function renderTrade(trade, locale) {
           <div class="hero-actions">${arrowButton(signup(signupPlan), c.start)}${arrowButton(`${HOME.routes[locale]}?demo=1`, c.demo, 'button--ghost', ' data-kiwi-demo')}</div>
           <p class="hero-note">${esc(planName ? c.heroPlan.replace('{plan}', `Kiwi ${planName}`).replace('{price}', formatPrice(planPrice.monthly, locale)) : c.heroAny.replace('{price}', formatPrice(prices[0].monthly, locale)))}</p>
         </div>
-        <div class="hero-stage">${shot(t.shots.hero, locale, tc.heroAlt, true)}</div>
       </div>
+      ${heroVisual(locale, [t.shots.hero, tc.heroAlt], null, HOME_COPY[locale].hero.demoLabel)}
     </section>
 
     <section class="section" aria-labelledby="day-title">

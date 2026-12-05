@@ -15,6 +15,9 @@ export default {
       note: 'Dès 150 MAD par mois. 15 jours d’essai gratuit, sans engagement.',
       chooser: 'Choisir votre métier',
       shotAlt: 'La caisse Kiwi en restaurant : la carte à gauche, le ticket en cours à droite, prêt à partir en cuisine.',
+      dashAlt: 'Le tableau de bord Kiwi : commandes, panier moyen, marge et revenu du jour, heure par heure.',
+      langAlt: 'La même caisse en arabe : la carte et le ticket en cours, en vraies lettres.',
+      demoLabel: 'Écrans réels de Kiwi, données de démonstration.',
     },
     trades: {
       eyebrow: 'Pour quel commerce ?',
@@ -95,6 +98,9 @@ export default {
       note: 'From 150 MAD a month. 15-day free trial, no commitment.',
       chooser: 'Choose your business',
       shotAlt: 'The Kiwi till in a restaurant: the menu on the left, the current ticket on the right, ready for the kitchen.',
+      dashAlt: 'The Kiwi dashboard: orders, average basket, margin and today’s revenue, hour by hour.',
+      langAlt: 'The same till in Arabic: the menu and the open ticket, in proper Arabic script.',
+      demoLabel: 'Real Kiwi screens, demo data.',
     },
     trades: {
       eyebrow: 'Which business?',
@@ -175,6 +181,9 @@ export default {
       note: 'ابتداء من 150 درهم في الشهر. تجربة مجانية لمدة 15 يوما، بلا التزام.',
       chooser: 'اختر مهنتك',
       shotAlt: 'كاشير Kiwi في مطعم: قائمة الأطباق على جهة، والتذكرة الجارية على الجهة الأخرى، جاهزة للإرسال إلى المطبخ.',
+      dashAlt: 'لوحة تحكم Kiwi: الطلبات، متوسط السلة، الهامش ومداخيل اليوم ساعة بساعة.',
+      langAlt: 'نفس الكاشير بالفرنسية، لمن يفضّلها من فريقك: القائمة والتذكرة المفتوحة.',
+      demoLabel: 'شاشات Kiwi الحقيقية، ببيانات تجريبية.',
     },
     trades: {
       eyebrow: 'لأي تجارة؟',
