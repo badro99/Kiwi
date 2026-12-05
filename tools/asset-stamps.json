@@ -1136,8 +1136,8 @@
     "sha": "9888835da8b4e715"
   },
   "assets/invoicing.js": {
-    "v": "77",
-    "sha": "7dbd663d926f3a3f"
+    "v": "78",
+    "sha": "68e992c3c12455cc"
   },
   "assets/invoicing/composer.js": {
     "v": "11",
@@ -1154,6 +1154,14 @@
   "assets/invoicing/transport.js": {
     "v": "16",
     "sha": "45e58f2003965abb"
+  },
+  "assets/invoicing/ubl-ui.js": {
+    "v": "2",
+    "sha": "2e90cb7abed9c32d"
+  },
+  "assets/invoicing/ubl.mjs": {
+    "v": "1",
+    "sha": "f5e3211a7d3b8655"
   },
   "assets/kds-pair.js": {
     "v": "4",

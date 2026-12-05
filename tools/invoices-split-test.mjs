@@ -8,7 +8,10 @@ const read = file => fs.readFileSync(file, 'utf8');
 const original = gunzipSync(fs.readFileSync('tools/fixtures/invoices/original.js.gz')).toString('utf8');
 const map = JSON.parse(read('tools/fixtures/invoices/split.json'));
 assert.equal(createHash('sha256').update(original).digest('hex'), map.sha256);
-const route = read('functions/api/invoices.js').replace("import { registerSummary } from './invoices/_summary.js';\n", '').replace("  if (url.searchParams.has('summary')) return json({ok:true, summary:await registerSummary(ctx, today)});\n", '');
+const route = read('functions/api/invoices.js').replace("import { registerSummary } from './invoices/_summary.js';\n", '').replace("  if (url.searchParams.has('summary')) return json({ok:true, summary:await registerSummary(ctx, today)});\n", '')
+  // Export UBL 2.1 (5 déc. 2026) : une importation et une délégation ajoutées après la découpe.
+  .replace("import { ublExport } from './invoices/_ubl-export.js';\n", '')
+  .replace("  /* Export UBL 2.1 (un document émis, ou une période en zip) : invoices/_ubl-export.js. */\n  if (url.searchParams.get('format') === 'ubl') return ublExport(ctx, url);\n", '');
 assert.ok(route.startsWith(map.prefix));
 let rebuilt = route.slice(map.prefix.length);
 for (const part of map.segments) {

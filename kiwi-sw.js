@@ -161,6 +161,8 @@ var SHELL = [
   '/assets/tickets-composer.js?v=5',
   '/assets/tickets-thread.js?v=3',
   '/assets/invoicing/print.js?v=9',
+  '/assets/invoicing/ubl-ui.js?v=2',
+  '/assets/invoicing/ubl.mjs?v=1',
   '/assets/invoicing/history.js?v=19',
   '/assets/invoicing/composer.js?v=11',
   '/assets/invoicing/transport.js?v=16',
@@ -337,7 +339,7 @@ var SHELL = [
   '/assets/loyalty-product-links.js?v=15',
   '/assets/features.js?v=34',
   '/assets/invoicing.css?v=24',
-  '/assets/invoicing.js?v=77',
+  '/assets/invoicing.js?v=78',
   '/assets/order-qr.js?v=6',
   /* Ces deux-là sont estampillées ?v= dans dashboard.html. La chaîne doit être
      RIGOUREUSEMENT identique : c'est l'URL qui sert de clé de cache, et une

@@ -568,9 +568,10 @@
     overlay.remove(); overlay = null; document.body.style.overflow = '';
     priorFocus?.focus?.(); priorFocus = null; refreshToken++;
   }
+  const ubl = (what) => import('./invoicing/ubl-ui.js?v=2').then(m => m.run(what, {overlay, detail, ownData, merchantSlug, toast, openSheet, textError, lang, today, esc, ICON})).catch(() => {}); // export XML UBL 2.1 et note DGI
   function show(name) {
     if (currentView === 'compose' && name !== 'compose') flushAutosave();
-    currentView = name;
+    currentView = name; if (name === 'list' || name === 'detail') ubl('view:' + name);
     overlay.querySelectorAll('.inv-view').forEach(v => { v.hidden = !v.hasAttribute('data-inv-' + name); });
     overlay.querySelector('.inv-body').scrollTop = 0;
   }
@@ -1039,7 +1040,7 @@
       case 'edit': return actEdit();
       case 'issue-detail': return actIssueDetail();
       case 'delete': return actDelete();
-      case 'print': return printDocument();
+      case 'print': return printDocument(); case 'ubl-doc': case 'ubl-period': case 'ubl-info': return ubl(a);
       case 'whatsapp': case 'email': return handOff(a);
       case 'pay': return actPay();
       case 'delete-payment': return actDeletePayment(el.dataset.pid);

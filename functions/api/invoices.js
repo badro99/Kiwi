@@ -6,6 +6,7 @@ import { save, issue, markSent } from './invoices/_lifecycle.js';
 import { payment, deletePayment } from './invoices/_payments.js';
 import { creditNote, quoteStatus, convertQuote, duplicate, deleteDraft } from './invoices/_adjustments.js';
 import { importLegacy } from './invoices/_legacy.js';
+import { ublExport } from './invoices/_ubl-export.js';
 export { VAT_RATES, PAYMENT_METHODS, DOC_TYPES } from './invoices/_shared.js';
 export { computeTotals } from './invoices/_tax.js';
 // GET  /api/invoices — factures, avoirs et devis saisis d'un établissement.
@@ -85,6 +86,8 @@ async function withTables(ctx, fn) {
 }
 
 async function read(ctx, url) {
+  /* Export UBL 2.1 (un document émis, ou une période en zip) : invoices/_ubl-export.js. */
+  if (url.searchParams.get('format') === 'ubl') return ublExport(ctx, url);
   const today = await todayFor(ctx);
   if (url.searchParams.has('summary')) return json({ok:true, summary:await registerSummary(ctx, today)});
   const id = url.searchParams.get('id');

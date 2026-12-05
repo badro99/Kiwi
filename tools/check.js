@@ -2434,7 +2434,7 @@ section('Whole-project regressions');
     'invoice-series-year-test.mjs', 'money-server-paths-test.mjs', 'returns-watch-lifecycle-test.mjs',
     'sale-invoice-cache-key-test.mjs',
     /* Facturation v2 : le serveur (numéros, totaux, verrou, avoirs, accès). */
-    'invoices-v2-test.mjs', 'invoice-idempotency-test.mjs',
+    'invoices-v2-test.mjs', 'invoice-idempotency-test.mjs', 'invoice-ubl-test.mjs',
     'net-wave-p-test.mjs',
     'fetch-deadline-test.mjs',
     'invoices-split-test.mjs',
