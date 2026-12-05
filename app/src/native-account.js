@@ -98,6 +98,19 @@
     });
   }
 
+  /* Rating 22 (app#B0) : l'échec de déconnexion parle dans la feuille Kiwi, comme
+     la question qui l'a précédé ; la boîte système ne reste que sans l'hôte Kiwi. */
+  function signOutFailed() {
+    var l = root.lang === 'ar' ? 'ar' : root.lang === 'en' ? 'en' : 'fr';
+    var c = { fr: ['Déconnexion impossible', 'Se déconnecter demande le réseau. Rien n\u2019a changé sur cet appareil.', 'OK'],
+              en: ['Can\u2019t sign out', 'Signing out needs a network connection. Nothing changed on this device.', 'OK'],
+              ar: ['تعذّر تسجيل الخروج', 'يتطلب تسجيل الخروج اتصالاً بالشبكة. لم يتغير شيء على هذا الجهاز.', 'حسناً'] }[l];
+    if (nativeSheetAvailable()) {
+      return Promise.resolve(nativeSheet({ title:c[0], message:c[1], actions:[{ id:'ok', label:c[2], style:'primary' }] })).catch(function () {});
+    }
+    window.alert(c[0] + '\n\n' + c[1]);
+    return Promise.resolve();
+  }
   function nativeWorkspaceAction(payload) {
     if (!payload) return false;
     // replace(): Android's back button must not walk back into the workspace just left.
@@ -111,7 +124,7 @@
         localStorage.removeItem('kiwiAppRole');
         localStorage.removeItem('kiwiNativeMerchant');
         call(socket, 'secureRemove', { key:'app-role' }).then(function () { location.replace('index.html?setup=1'); });
-      }).catch(function () { window.alert(root.lang === 'ar' ? 'يتطلب تسجيل الخروج اتصالاً بالشبكة.' : root.lang === 'en' ? 'Sign out needs a network connection.' : 'Déconnexion impossible hors ligne.'); });
+      }).catch(function () { signOutFailed(); });
       return true;
     }
     return false;

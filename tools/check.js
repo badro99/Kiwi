@@ -2094,7 +2094,7 @@ section('Whole-project regressions');
     'native-host-bridge-test.mjs',
     'native-audit-fixes-test.mjs',
     /* « Delete my account » n'a rien à faire dans le menu du caissier : seul le tiroir du patron le garde. */
-    'native-account-scope-test.mjs',
+    'native-account-scope-test.mjs', 'native-signout-failure-test.mjs',
     'account-deletion-test.mjs',
     'account-deletion-ui-test.mjs',
     'push-registration-test.mjs',
