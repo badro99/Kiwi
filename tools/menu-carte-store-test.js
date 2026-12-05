@@ -201,6 +201,9 @@ function load(world) {
     document: stubDom(),
     fetch: world.fetch,
     console: { warn() {}, log() {}, error() {} },
+    /* Une tablette qui garde ce qu'on lui confie : sans stockage, chaque
+     * publication en attente serait « non gardée » et le dirait. */
+    localStorage: (() => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; })(),
     setTimeout, clearTimeout, setInterval, clearInterval,
     Promise, Date, Math, JSON, String, Number, Object, Array, RegExp, Intl,
   };

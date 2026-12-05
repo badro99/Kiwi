@@ -1011,7 +1011,11 @@
     let el = document.getElementById('menu-publish-pending');
     if (!pendingPublishes.size) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('small'); el.id = 'menu-publish-pending'; el.setAttribute('role', 'status'); Object.assign(el.style, { position: 'fixed', bottom: '16px', insetInlineEnd: '16px', zIndex: '9999', padding: '8px 12px', background: 'var(--paper)', color: 'var(--atlas)' }); document.body.appendChild(el); }
-    el.textContent = tr({ fr: 'Publication en attente', en: 'Publication pending', ar: 'النشر قيد الانتظار' });
+    let volatile = false; pendingPublishes.forEach(function (p) { if (p.durable === false) volatile = true; });
+    el.setAttribute('data-durable', volatile ? 'no' : 'yes');
+    el.textContent = volatile
+      ? tr({ fr: 'Publication en attente, non gardée sur cet appareil : ne rechargez pas la page', en: 'Publication pending, not kept on this device: do not reload the page', ar: 'النشر قيد الانتظار ولم يُحفظ على هذا الجهاز: لا تُعد تحميل الصفحة' })
+      : tr({ fr: 'Publication en attente', en: 'Publication pending', ar: 'النشر قيد الانتظار' });
   }
   function isEmptyMenu(m) { return !(m && ((m.cats && m.cats.length) || (m.items && m.items.length))); }
   function pendingPublish(c, vid, data) {
@@ -1024,7 +1028,14 @@
     p.version++;
     p.base = c.base;
     p.key = 'kiwiMenuPending:' + (c.merchant || storeSlug());
-    try { localStorage.setItem(p.key, JSON.stringify({ vid, data: menuSnapshot(data), base: p.base, updatedTs: c.updatedTs, explicitEmpty: !!c.explicitEmpty })); } catch (_) {}
+    /* Une tablette pleine ou en navigation privée refuse l'écriture : la
+     * modification ne vit plus qu'en mémoire, un rechargement la perdrait.
+     * On le dit (une fois) et le bandeau d'attente le garde visible. */
+    const wasDurable = p.durable;
+    try { localStorage.setItem(p.key, JSON.stringify({ vid, data: menuSnapshot(data), base: p.base, updatedTs: c.updatedTs, explicitEmpty: !!c.explicitEmpty })); p.durable = true; } catch (_) { p.durable = false; }
+    if (p.durable === false && wasDurable !== false && window.Kiwi && window.Kiwi.toast) {
+      try { window.Kiwi.toast(tr({ fr: 'Carte non gardée sur cet appareil : gardez la page ouverte jusqu’à la publication', en: 'Menu not kept on this device: keep the page open until it is published', ar: 'لم تُحفظ القائمة على هذا الجهاز: أبقِ الصفحة مفتوحة حتى تُنشر' }), { type: 'warning', force: true }); } catch (_) {}
+    }
     if (!p.timer) p.timer = setTimeout(function retry() {
       p.timer = null;
       if (!pendingPublishes.has(c)) return;

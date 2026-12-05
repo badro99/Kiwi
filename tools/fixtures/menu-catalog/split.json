@@ -1,5 +1,5 @@
 {
-  "sha256": "5f2e95adaf8a00c938d3619aeabd64f3469ebae332cfc87819a654af765c1140",
+  "sha256": "090d73a284937113e66e957f49cbefbabbda32c4c6a1a9f5e8203d6a38d87cca",
   "bind": "  const editor = window.KiwiMenuCatalogParts.item_editor({ store, tr, T, esc, catById, itemById, optsOf, optById, cleanFormula, fmt, fmtPct, venueName, promptText, render, addCategory, renameCategory, deleteCategory, addSubcategory, deleteItem, addItem, updateItem, confirmThen, categoryStationModal, stationsModal, optsModal, PLUS, TRASH, PICKER_SEARCH, PICKER_CHEVRON });\n",
   "parts": [
     {
@@ -23,10 +23,10 @@
           "replacement": "  /* menu-state: edits owned by state. */\n"
         },
         {
-          "start": 162483,
-          "end": 204318,
+          "start": 163503,
+          "end": 206495,
           "offset": 25658,
-          "length": 41835,
+          "length": 42992,
           "replacement": "  /* menu-state: lifecycle owned by state. */\n"
         }
       ],
@@ -183,15 +183,15 @@
         },
         {
           "start": 127170,
-          "end": 158431,
+          "end": 159451,
           "offset": 969,
-          "length": 31261,
+          "length": 32281,
           "replacement": "  function itemModal(existing) { return editor.itemModal(existing); }"
         },
         {
-          "start": 158486,
-          "end": 161770,
-          "offset": 32232,
+          "start": 159506,
+          "end": 162790,
+          "offset": 33252,
           "length": 3284,
           "replacement": "  function registerHandlers() { return editor.registerHandlers(); }"
         }
@@ -340,8 +340,8 @@
       "suffix": "\n    return { toggleAvailable };\n  };\n})(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});\n",
       "fragments": [
         {
-          "start": 207307,
-          "end": 207449,
+          "start": 209484,
+          "end": 209626,
           "offset": 185,
           "length": 147,
           "replacement": "    toggleAvailable: window.KiwiMenuCatalogParts.availability({ store, updateItem, itemById }).toggleAvailable,",

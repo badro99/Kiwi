@@ -514,11 +514,26 @@
       /* Champ vidé ⇒ le coût est EFFACÉ (setItemCost traite 0 et vide de la même
          façon). Un patron qui efface son chiffre dit « je ne sais plus », et la
          marge doit redevenir « non chiffré » plutôt que rester sur l'ancien. */
+      let costFailed = false;
       if (costId && KC && KC.setItemCost) {
-        try { KC.setItemCost(costId, costRaw === '' ? null : +costRaw, (window.KiwiStaff && window.KiwiStaff.name) || ''); } catch (_) {}
+        /* Le coût vit dans un autre document que l'article : s'il n'est pas
+           écrit (tablette pleine, article introuvable), l'article est bien
+           enregistré mais la marge, non. On le dit à part au lieu d'avaler. */
+        const want = costRaw === '' ? null : +costRaw;
+        let costOk = true;
+        try {
+          costOk = KC.setItemCost(costId, want, (window.KiwiStaff && window.KiwiStaff.name) || '') != null;
+          /* Le magasin avale un refus d'écriture : on relit ce qui est rangé. */
+          if (costOk && KC.itemCost) {
+            const got = KC.itemCost(costId);
+            costOk = (want == null || !(want > 0)) ? got == null : (got != null && Math.abs(got - want) < 0.0001);
+          }
+        } catch (_) { costOk = false; }
+        if (!costOk) costFailed = true;
       }
       m.close(); render();
       if (window.Kiwi.toast) window.Kiwi.toast(tr(T.saved), { type: 'success', force: true });
+      if (costFailed && window.Kiwi.toast) window.Kiwi.toast(tr({ fr: 'Article enregistré, mais son coût n’a pas été gardé : la marge reste à revoir', en: 'Item saved, but its cost was not kept: check the margin again', ar: 'حُفظ الصنف، لكن تكلفته لم تُحفظ: راجع الهامش من جديد' }), { type: 'warning', force: true });
       if (typeof onSuccess === 'function') onSuccess();
       return true;
     }
