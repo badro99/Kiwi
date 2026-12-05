@@ -354,7 +354,7 @@
       return fetch('/api/menu?merchant=' + encodeURIComponent(slug), { credentials: 'omit' })
         .then(r => (r.ok ? r.json() : null))
         .then((j) => {
-          const m = j && j.menu;
+          const m = j && j.menu; if (j && /^boutique$/i.test(String(j.type || ''))) _carteAt = Date.now() + 1800e3; // une boutique publie son stock, jamais de carte : plus de relecture toutes les 6 s (Santos relisait /api/menu ~570 fois/h, prod 5 déc. 2026) ; amorçage, appairage et « Rafraîchir » relisent toujours
           if (!m || !Array.isArray(m.items) || !m.items.length) return false;
           const raw = JSON.stringify(m);
           let previous = null;

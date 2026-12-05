@@ -249,6 +249,31 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   assert.equal(other.minute, 12, 'other shops keep the 5 s refresh');
   console.log('✓ till team drawer: Santos reads on open and after its own clock-ins, others keep 5 s');
 }
+{
+  /* Prod 5 déc. 2026 : une boutique ne reçoit jamais de carte de /api/menu (type
+     boutique, `shop`), et la caisse Santos la relisait quand même toutes les
+     6 s (~570 fois par heure, ~7 ms de CPU chacune). Plus qu'une relecture par
+     demi-heure ; l'amorçage, l'appairage et « Rafraîchir » relisent toujours. */
+  const run = async (answer) => {
+    let t = 1.8e12;
+    const h = harness({ Date: { now: () => t }, IS_DEMO: false, carteSlug: () => 'shop', _carteAt: 0, CARTE_MIRROR: 'k:',
+      menuItems: [], localStorage: { getItem: () => null, setItem() {} }, rebuildCarteWhenIdle: () => true });
+    h.ctx.fetch = async () => { h.hit(); return { ok: true, json: async () => answer }; };
+    const src = read('assets/caisse/catalogue.js');
+    h.run(src.slice(src.indexOf('    function fetchCarte(force) {'), src.indexOf('    const newLineUid')));
+    await h.ctx.fetchCarte(true);
+    for (let i = 0; i < 600; i++) { t += 6000; await h.ctx.fetchCarte(false); }   // one hour of the 6 s poll
+    const hour = h.count();
+    await h.ctx.fetchCarte(true);
+    return { hour, forced: h.count() - hour };
+  };
+  const shop = await run({ name: 'S', type: 'boutique', menu: null, shop: { products: [{ id: 'p' }] } });
+  assert.ok(shop.hour <= 3, `a boutique till reads /api/menu at most twice an hour after boot (got ${shop.hour})`);
+  assert.equal(shop.forced, 1, 'boot, pairing and Rafraîchir still read it');
+  const resto = await run({ name: 'R', type: 'restaurant', menu: { items: [{ id: 'a' }] } });
+  assert.equal(resto.hour, 601, 'a restaurant till keeps its 6 s carte poll');
+  console.log('✓ till carte: a boutique stops polling /api/menu every 6 s, restaurants keep it');
+}
 
 {
   const h = harness();
