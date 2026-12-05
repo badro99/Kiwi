@@ -280,8 +280,8 @@
     "sha": "200d040bd1550d71"
   },
   "assets/caisse-lang.js": {
-    "v": "249",
-    "sha": "6642faa0475b526a"
+    "v": "250",
+    "sha": "1426694d4e6c1bd6"
   },
   "assets/caisse-link.js": {
     "v": "29",
@@ -660,8 +660,8 @@
     "sha": "cbd564e4149b4abc"
   },
   "assets/day-report-archive.js": {
-    "v": "4",
-    "sha": "009a535d2c4ac5d6"
+    "v": "6",
+    "sha": "eb02342d012f22ad"
   },
   "assets/day-report-conflicts.js": {
     "v": "2",
@@ -1924,8 +1924,8 @@
     "sha": "a7e2cfb07fc27787"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "515",
-    "sha": "d038bf309838273a"
+    "v": "517",
+    "sha": "59380f907e67812f"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

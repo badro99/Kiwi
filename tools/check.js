@@ -1567,7 +1567,7 @@ section('Whole-project regressions');
     'sales-day-contrast-test.mjs',
     'sales-ledger-cutoff-test.mjs',
     'home-cutoff-fallback-test.mjs',
-    'day-report-export-test.mjs', 'day-report-archive-test.mjs', 'day-report-archive-read-test.mjs', 'booking-deposit-till-test.mjs',
+    'day-report-export-test.mjs', 'day-report-archive-test.mjs', 'day-report-archive-queue-test.mjs', 'day-report-archive-read-test.mjs', 'booking-deposit-till-test.mjs',
     'day-report-vat-test.mjs',
     'month-report-test.mjs',
     'month-report-api-test.mjs',
