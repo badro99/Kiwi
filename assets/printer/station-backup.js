@@ -13,14 +13,51 @@
  * serveur. Une caisse où quelqu'un a vidé le routage exprès garde son choix : la
  * clé existe alors, vide. La première fois, une caisse qui a un routage et dont
  * le serveur n'a rien le dépose, pour que la copie existe tout de suite.
+ *
+ * Rating 22 (print#B0, print#B1) : une lecture ou une écriture qui pend s'arrête
+ * à 12 s. Un routage enregistré reste « non confirmé » (kiwiStationBackupPending:
+ * <commerce>, en mémoire si la tablette refuse) jusqu'à ce que le serveur l'ait,
+ * repart seul (30 s, 2 min, 5 min puis 15 min) et la caisse le dit une fois. Et
+ * une caisse qui change de commerce pendant la lecture ne restaure jamais le
+ * routage de l'ancien commerce dans le nouveau.
  */
 (function () {
   'use strict';
   if (typeof window === 'undefined' || typeof document === 'undefined' || window.KiwiStationBackup) return;
   var FEATURE = 'printstations', PREFIX = 'kiwiStationPrinters:';
   var restoring = false;
+  var DEADLINE = 12000, RETRY_MS = [30000, 120000, 300000, 900000], PENDING = 'kiwiStationBackupPending:';
+  var FAILED = { failed: true }, mem = {}, unsaved = false, tries = 0, retryTimer = null, warned = false, lastError = '';
 
   function ls(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+  /* Le routage pas encore confirmé par le serveur : sur la tablette, sinon en mémoire. */
+  function pendingFor(m) {
+    if (!m) return null;
+    if (mem[m]) return mem[m];
+    try { var v = JSON.parse(ls(PENDING + m) || 'null'); return v && v.profiles ? v : null; } catch (_) { return null; }
+  }
+  function keep(m, cfg) {
+    var json = JSON.stringify(cfg);
+    try { localStorage.setItem(PENDING + m, json); delete mem[m]; unsaved = false; }
+    catch (_) { mem[m] = cfg; unsaved = true; }
+  }
+  function confirmed(m, cfg) {
+    var now = pendingFor(m);
+    if (!now || JSON.stringify(now) !== JSON.stringify(cfg)) return;   // un routage plus récent attend encore
+    delete mem[m]; unsaved = false;
+    try { localStorage.removeItem(PENDING + m); } catch (_) {}
+  }
+  /* fetch avec une échéance : une requête qui pend ne bloque ni le démarrage ni la file. */
+  function call(url, init) {
+    return new Promise(function (resolve, reject) {
+      var ctl = typeof AbortController === 'function' ? new AbortController() : null, t = null, done = false;
+      var opts = {}; Object.keys(init || {}).forEach(function (k) { opts[k] = init[k]; });
+      if (ctl) opts.signal = ctl.signal;
+      if (typeof setTimeout === 'function') t = setTimeout(function () { if (done) return; done = true; try { if (ctl) ctl.abort(); } catch (_) {} reject(new Error('deadline')); }, DEADLINE);
+      var end = function () { done = true; if (t != null && typeof clearTimeout === 'function') clearTimeout(t); };
+      fetch(url, opts).then(function (r) { if (done) return; end(); resolve(r); }, function (e) { if (done) return; end(); reject(e); });
+    });
+  }
   function tr(s) { try { var L = window.KiwiCaisseLang; return L && L.tr ? L.tr(s) : s; } catch (_) { return s; } }
   /* La même clé que printer-bridge.js › currentMerchantKey. */
   function merchant() {
@@ -65,25 +102,52 @@
     setTimeout(function () { try { el.remove(); } catch (_) {} }, 6000);
   }
 
+  /* Rend le document, null quand le serveur n'en a pas, FAILED quand la lecture a échoué. */
   function read(m) {
-    return fetch('/api/store?feature=' + FEATURE + '&merchant=' + encodeURIComponent(m), { credentials: 'same-origin', cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    return call('/api/store?feature=' + FEATURE + '&merchant=' + encodeURIComponent(m), { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : (r.status === 404 ? null : FAILED); }).catch(function () { return FAILED; });
   }
   function write(m, cfg, baseRev) {
-    return fetch('/api/store', {
+    return call('/api/store', {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ feature: FEATURE, merchant: m, baseRev: Number(baseRev) || 0, data: clean(cfg) }),
-    }).then(function (r) { return r.json().catch(function () { return null; }); }).catch(function () { return null; });
+    }).then(function (r) { return r.json().catch(function () { return null; }); }).catch(function (e) { return { error: e && e.message === 'deadline' ? 'deadline' : 'network' }; });
   }
-  /* Une écriture à partir de la dernière révision ; une course perdue se relit une fois. */
+  function landed(res) { return !!(res && !res.error && (res.ok === true || typeof res.rev === 'number')); }
+  /* Une écriture à partir de la dernière révision ; une course perdue se relit une fois.
+     Le routage reste « non confirmé » tant que le serveur ne l'a pas. */
   function upload(m, cfg) {
     if (!m || typeof fetch !== 'function') return Promise.resolve(null);
+    keep(m, cfg);
     return read(m).then(function (doc) {
+      if (doc === FAILED) return { error: 'read' };
       return write(m, cfg, doc && doc.rev).then(function (res) {
-        if (res && res.error === 'stale') return read(m).then(function (again) { return write(m, cfg, again && again.rev); });
+        if (res && res.error === 'stale') return read(m).then(function (again) { return again === FAILED ? { error: 'read' } : write(m, cfg, again && again.rev); });
         return res;
       });
+    }).then(function (res) {
+      if (landed(res)) { confirmed(m, cfg); tries = 0; lastError = ''; warned = false; return res; }
+      lastError = (res && res.error) || 'refused';
+      later();
+      if (!warned) { warned = true; toast(tr('Copie du routage des imprimantes non confirmée, nouvel essai automatique')); }
+      return res;
     });
+  }
+  function later() {
+    if (retryTimer != null || typeof setTimeout !== 'function') return;
+    var wait = RETRY_MS[Math.min(tries, RETRY_MS.length - 1)];
+    tries++;
+    retryTimer = setTimeout(function () { retryTimer = null; flush(); }, wait);
+  }
+  /* Renvoie le routage non confirmé du commerce courant. */
+  function flush() {
+    var m = merchant(), cfg = pendingFor(m);
+    if (!cfg) return Promise.resolve(null);
+    return upload(m, cfg);
+  }
+  function status() {
+    var m = merchant();
+    return { pending: !!pendingFor(m), unsaved: unsaved, tries: tries, lastError: lastError };
   }
 
   function onSaved(ev) {
@@ -100,6 +164,8 @@
     if (!m || !P || typeof P.getStationConfig !== 'function' || typeof fetch !== 'function') return;
     var missing = ls(PREFIX + m) == null && ls('kiwiStationPrinters') == null;
     read(m).then(function (doc) {
+      if (merchant() !== m) return;   // la caisse a changé de commerce pendant la lecture : rien de l'ancien
+      if (doc === FAILED) { flush(); return; }
       var saved = doc && doc.data ? clean(doc.data) : null;
       if (missing && full(saved) && typeof P.setStationConfig === 'function') {
         restoring = true;
@@ -107,12 +173,13 @@
         toast(tr('Routage des imprimantes restauré depuis le serveur'));
         return;
       }
+      if (pendingFor(m)) { flush(); return; }
       var local = clean(P.getStationConfig());
       if (!full(saved) && full(local)) upload(m, local);
     });
   }
 
   window.addEventListener('kiwi:station-printers-config', onSaved);
-  window.KiwiStationBackup = { boot: boot, upload: upload };
+  window.KiwiStationBackup = { boot: boot, upload: upload, flush: flush, status: status };
   setTimeout(boot, 1500);
 })();

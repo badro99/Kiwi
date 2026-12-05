@@ -280,8 +280,8 @@
     "sha": "200d040bd1550d71"
   },
   "assets/caisse-lang.js": {
-    "v": "250",
-    "sha": "1426694d4e6c1bd6"
+    "v": "251",
+    "sha": "664db693ee0a3dc8"
   },
   "assets/caisse-link.js": {
     "v": "29",
@@ -1400,8 +1400,8 @@
     "sha": "c7b39a2ab9df9e55"
   },
   "assets/kitchen-print-queue.js": {
-    "v": "46",
-    "sha": "873dbf490f0f84ae"
+    "v": "47",
+    "sha": "8422c369a5e65fe9"
   },
   "assets/kitchen-relay.js": {
     "v": "25",
@@ -2616,8 +2616,8 @@
     "sha": "74773612b91606a9"
   },
   "assets/printer/station-backup.js": {
-    "v": "3",
-    "sha": "6c2348abd3242f7e"
+    "v": "4",
+    "sha": "e809a3cf21615713"
   },
   "assets/printer/transports.js": {
     "v": "20",

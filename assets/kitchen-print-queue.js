@@ -1012,7 +1012,7 @@
     var healthBoot = setTimeout(function () {
       var host = document.head || document.body;
       /* La copie serveur du routage par poste (assets/printer/station-backup.js) : restaurée si la caisse l'a perdue. */
-      if (host && !document.getElementById('station-backup-script')) { var b = document.createElement('script'); b.id = 'station-backup-script'; b.src = '/assets/printer/station-backup.js?v=3'; b.defer = true; host.appendChild(b); }
+      if (host && !document.getElementById('station-backup-script')) { var b = document.createElement('script'); b.id = 'station-backup-script'; b.src = '/assets/printer/station-backup.js?v=4'; b.defer = true; host.appendChild(b); }
       /* L'état de la file part au serveur (document printdiag), pour qu'une file arrêtée se voie à distance. */
       if (host && !document.getElementById('print-diag-script')) { var d = document.createElement('script'); d.id = 'print-diag-script'; d.src = '/assets/printer/print-diag.js?v=2'; d.defer = true; host.appendChild(d); }
       if (!host || document.getElementById('printer-health-script') || !document.getElementById('toast-stack')) return;
