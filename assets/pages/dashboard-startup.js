@@ -87,10 +87,10 @@
     'assets/design-vexel-layout.js?v=2109',
     'assets/kpi-picker.js?v=3',
     'assets/liquid-glass.js?v=2',
-    'assets/hotel-language.js?v=25',
+    'assets/hotel-language.js?v=26',
     'assets/hotel-housekeeping.js?v=2',
     'assets/hotel/model.js?v=13',
-    'assets/hotel.js?v=108',
+    'assets/hotel.js?v=109',
     'assets/agent-doc-followup.js?v=2',
     'assets/packaging-setup.js?v=1',
   ];

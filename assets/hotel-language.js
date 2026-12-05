@@ -1413,7 +1413,7 @@
     "Calendrier connecté": { en: "Calendar connected", ar: "رُبط التقويم" },
     "Les dates OTA sont maintenant dans le tape chart.": { en: "OTA dates are now on the tape chart.", ar: "أصبحت تواريخ وكالات السفر الآن في جدول الحجوزات." },
     "Utilisez le lien iCal officiel fourni par la plateforme (voir « Où trouver le lien ? »).": { en: "Use the official iCal link provided by the platform (see “Where to find the link?”).", ar: "استعمل رابط iCal الرسمي الذي توفّره المنصة (انظر «أين أجد الرابط؟»)." },
-    "Connexion impossible : {reason}": { en: "Cannot connect: {reason}", ar: "يتعذّر الربط: {reason}" },
+    "Connexion impossible : {reason}": { en: "Cannot connect: {reason}", ar: "يتعذّر الربط: {reason}" }, "Pas de réponse du serveur. Rien n’est confirmé : vérifiez la liste, puis réessayez.": { en: "No answer from the server. Nothing is confirmed: check the list, then try again.", ar: "لا جواب من الخادم. لم يُؤكَّد شيء: تحقّق من القائمة ثم أعد المحاولة." }, "Changement refusé : {reason}": { en: "Change refused: {reason}", ar: "رُفض التغيير: {reason}" },
     "Retirer ce calendrier ? Les séjours déjà importés restent dans l’historique.": { en: "Remove this calendar? Stays already imported stay in the history.", ar: "إزالة هذا التقويم؟ تبقى الإقامات المستوردة مسبقًا في السجل." },
     "Clôture non enregistrée": { en: "Close-out not saved", ar: "لم يُسجَّل الإغلاق" },
     "Le folio et la chambre sont conservés. Vérifiez la connexion et l’enregistrement du règlement avant de réessayer.": { en: "The folio and the room are kept. Check the connection and the payment record before trying again.", ar: "الفاتورة والغرفة محفوظتان. تحقّق من الاتصال ومن تسجيل الأداء قبل إعادة المحاولة." },
