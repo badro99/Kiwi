@@ -1,9 +1,11 @@
   /* ── rendu ───────────────────────────────────────────────────────────── */
   const statusLabel = (st) => tr({ ok: 'stOk', incomplete: 'stIncomplete', stale: 'stStale', empty: 'stEmpty' }[st] || 'stEmpty');
   const visibleSheets = () => S.sheets.filter((s) => S.showArchived || !s.archived);
+  const unkeptNote = () => (S.draftUnkept && S.dirty && S.draft ? `<p class="sfc-note warn" role="alert" data-sfc-state="draft-unkept">${esc(tr('draftUnkept'))} <button type="button" class="sfc-btn ghost" data-sfc="export-sheet">${esc(tr('exportSheet'))}</button></p>` : '');
   function banner() {
     const out = [];
     if (!online()) out.push(`<p class="sfc-note warn" data-sfc-state="offline">${esc(tr('offline'))}</p>`);
+    out.push(`<div data-sfc-unkept>${unkeptNote()}</div>`);
     if (S.exportError) out.push(`<p class="sfc-note warn" role="alert" data-sfc-state="export-error">${esc(tr('exportError'))}</p>`);
     if (S.status === 'ready' && !S.enabled) out.push(`<p class="sfc-note warn" data-sfc-state="readonly">${esc(tr('readOnly'))}</p>`);
     return out.join('');
@@ -18,7 +20,7 @@
     const row = (s) => {
       const c = calc(s.data);
       const portion = c.perPortion != null ? money(c.perPortion) : c.lines.length ? `<span class="sfc-unknown">${esc(tr('atLeast', { amount: money(c.knownPerPortion) }))}</span>` : '·';
-      return `<tr data-sfc-row="${esc(s.id)}"><td><b>${esc(s.name)}</b>${s.archived ? `<small>${esc(tr('archived'))}</small>` : ''}</td><td>${portion}</td><td>${pct(c.pct)}</td><td><span class="sfc-st ${c.status}">${esc(statusLabel(c.status))}</span></td><td><small>${esc(when(s.updatedTs))}<br>${esc(s.updatedBy || '')}</small></td><td>${s.kind === 'template' && editable() ? `<button type="button" class="sfc-btn" data-sfc="use-template" data-id="${esc(s.id)}">${esc(tr('useTemplate'))}</button> ` : ''}<button type="button" class="sfc-btn" data-sfc="open" data-id="${esc(s.id)}">${esc(tr('open'))}</button></td></tr>`;
+      return `<tr data-sfc-row="${esc(s.id)}"><td><b>${esc(s.name)}</b>${s.archived ? `<small>${esc(tr('archived'))}</small>` : ''}</td><td>${portion}</td><td>${pct(c.pct)}</td><td><span class="sfc-st ${c.status}">${esc(statusLabel(c.status))}</span></td><td><small>${esc(when(s.updatedTs, storeZone()))}<br>${esc(s.updatedBy || '')}</small></td><td>${s.kind === 'template' && editable() ? `<button type="button" class="sfc-btn" data-sfc="use-template" data-id="${esc(s.id)}">${esc(tr('useTemplate'))}</button> ` : ''}<button type="button" class="sfc-btn" data-sfc="open" data-id="${esc(s.id)}">${esc(tr('open'))}</button></td></tr>`;
     };
     const table = (rows, heading) => `<div class="mi-list-wrap" tabindex="0" role="region" aria-label="${esc(tr(heading))}"><table class="mi-list sfc-table"><thead><tr><th>${esc(tr('colName'))}</th><th>${esc(tr('colPortion'))}</th><th>${esc(tr('colPct'))}</th><th>${esc(tr('colStatus'))}</th><th>${esc(tr('colUpdated'))}</th><th></th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>`;
     const sheets = list.filter((s) => s.kind !== 'template'), tpls = list.filter((s) => s.kind === 'template');
@@ -44,7 +46,7 @@
   const numIn = (field, value, extra) => inp(field, value, ` type="number" inputmode="decimal" step="any" min="0"${extra || ''}`);
   function lineCostCell(r) {
     if (r.cost != null) return `${money(r.cost)}${r.stale ? `<small class="warn">${esc(tr('oldPrice', { days: r.age }))}</small>` : r.undated ? `<small>${esc(tr('undated'))}</small>` : ''}`;
-    return `<span class="sfc-unknown">${esc(tr('unknown'))}</span><small>${esc(tr({ price: 'rPrice', packQty: 'rPackQty', useQty: 'rUseQty', unit: 'rUnit', yield: 'rYield' }[r.reason] || 'rPrice'))}</small>`;
+    return `<span class="sfc-unknown">${esc(tr('unknown'))}</span><small>${esc(tr({ price: 'rPrice', packQty: 'rPackQty', useQty: 'rUseQty', unit: 'rUnit', yield: 'rYield', overflow: 'rOverflow' }[r.reason] || 'rPrice'))}</small>`;
   }
   function summary(c, d) {
     const notes = [];
@@ -60,13 +62,13 @@
     const d = S.draft, c = calc(d), sheet = S.sheets.find((s) => s.id === S.openId) || null;
     const items = menuItems(), it = d.menuItemId ? menuItem(d.menuItemId) : null;
     const priceHint = it && isNum(it.price) && +it.price !== +d.sellingPrice ? `<small class="sfc-hint">${esc(tr('menuPriceNow', { amount: money(it.price) }))} ${editable() ? `<button type="button" class="sfc-link" data-sfc="use-menu-price">${esc(tr('usePrice'))}</button>` : ''}</small>` : '';
-    const conflict = S.conflict ? `<div class="sfc-note warn" data-sfc-state="conflict"><p>${esc(tr('conflict', { who: S.conflict.updatedBy || '·', when: when(S.conflict.updatedTs) }))}</p><button type="button" class="sfc-btn" data-sfc="take-server">${esc(tr('reloadServer'))}</button> <button type="button" class="sfc-btn" data-sfc="keep-mine">${esc(tr('keepMine'))}</button></div>` : '';
+    const conflict = S.conflict ? `<div class="sfc-note warn" data-sfc-state="conflict"><p>${esc(tr('conflict', { who: S.conflict.updatedBy || '·', when: when(S.conflict.updatedTs, storeZone()) }))}</p><button type="button" class="sfc-btn" data-sfc="take-server">${esc(tr('reloadServer'))}</button> <button type="button" class="sfc-btn" data-sfc="keep-mine">${esc(tr('keepMine'))}</button></div>` : '';
     const msg = S.message ? `<p class="sfc-note ${S.messageKind === 'ok' ? 'ok' : 'warn'}" role="status">${esc(S.message)}</p>` : '';
     const lines = (d.lines || []).map((l, i) => `<tr data-sfc-line="${i}"><td>${inp('name', l.name, ` maxlength="120"${named(l, i, 'lName')}`)}</td><td data-sfc-linecost="${i}">${lineCostCell(c.lines[i])}</td><td><select data-sfc-field="type"${named(l, i, 'lType')}${editable() ? '' : ' disabled'}><option value="food"${l.type !== 'packaging' ? ' selected' : ''}>${esc(tr('food'))}</option><option value="packaging"${l.type === 'packaging' ? ' selected' : ''}>${esc(tr('packaging'))}</option></select></td><td>${numIn('packPrice', l.packPrice, named(l, i, 'lPackPrice'))}</td><td>${numIn('packQty', l.packQty, named(l, i, 'lPackQty'))}</td><td><select data-sfc-field="packUnit"${named(l, i, 'lPackUnit')}${editable() ? '' : ' disabled'}>${unitOptions(l.packUnit)}</select></td><td>${numIn('useQty', l.useQty, named(l, i, 'lUseQty'))}</td><td><select data-sfc-field="useUnit"${named(l, i, 'lUseUnit')}${editable() ? '' : ' disabled'}>${unitOptions(l.useUnit || l.packUnit)}</select></td><td>${numIn('yieldPct', l.yieldPct == null ? 100 : l.yieldPct, ' max="100"' + named(l, i, 'lYield'))}</td><td>${inp('priceDate', l.priceDate, ' type="date"' + named(l, i, 'lDate'))}</td><td>${editable() ? `<button type="button" class="sfc-btn ghost" data-sfc="remove-line" data-i="${i}" data-sfc-label="remove" aria-label="${esc(lineLabel(l, i, 'remove'))}">${esc(tr('remove'))}</button>` : ''}</td></tr>`).join('');
     const lbl = ['lName', 'lCost', 'lType', 'lPackPrice', 'lPackQty', 'lPackUnit', 'lUseQty', 'lUseUnit', 'lYield', 'lDate'].map((k, i) => `--l${i + 1}:${JSON.stringify(tr(k))}`).join(';');
-    const history = S.history ? `<div class="sfc-history" data-sfc-history><div class="sfc-history-h"><b>${esc(tr('historyTitle'))}</b><button type="button" class="sfc-btn ghost" data-sfc="close-history">${esc(tr('close'))}</button></div>${S.historyError || S.snapshotError != null ? `<div role="alert">${esc(tr('readError'))}<button type="button" data-sfc="${S.historyError ? 'history' : 'view-version'}" data-v="${S.snapshotError || ''}">${esc(tr('retryRead'))}</button></div>` : ''}${S.history.map((h) => `<div class="sfc-hrow"><span>${esc(tr('version', { v: h.version }))} · ${esc(when(h.ts))} · ${esc(h.actor || '')}</span><button type="button" class="sfc-btn ghost" data-sfc="view-version" data-v="${h.version}">${esc(tr('view'))}</button></div>`).join('')}${S.snapshot ? snapshotView(S.snapshot) : ''}</div>` : '';
+    const history = S.history ? `<div class="sfc-history" data-sfc-history><div class="sfc-history-h"><b>${esc(tr('historyTitle'))}</b><button type="button" class="sfc-btn ghost" data-sfc="close-history">${esc(tr('close'))}</button></div>${S.historyError || S.snapshotError != null ? `<div role="alert">${esc(tr('readError'))}<button type="button" data-sfc="${S.historyError ? 'history' : 'view-version'}" data-v="${S.snapshotError || ''}">${esc(tr('retryRead'))}</button></div>` : ''}${S.history.map((h) => `<div class="sfc-hrow"><span>${esc(tr('version', { v: h.version }))} · ${esc(when(h.ts, storeZone()))} · ${esc(h.actor || '')}</span><button type="button" class="sfc-btn ghost" data-sfc="view-version" data-v="${h.version}">${esc(tr('view'))}</button></div>`).join('')}${S.snapshot ? snapshotView(S.snapshot) : ''}</div>` : '';
     const actions = `<div class="sfc-actions">${editable() ? `<button data-activation=write type="button" class="sfc-btn primary" data-sfc="save"${S.saving ? ' disabled' : ''}>${esc(tr(S.saving ? 'saving' : 'save'))}</button>` : ''}${sheet && editable() ? `<button type="button" class="sfc-btn" data-sfc="duplicate">${esc(tr('duplicate'))}</button><button data-activation=write type="button" class="sfc-btn" data-sfc="save-template">${esc(tr('saveTemplate'))}</button><button type="button" class="sfc-btn" data-sfc="archive">${esc(tr(sheet.archived ? 'unarchive' : 'archive'))}</button>` : ''}${d.kind !== 'template' && it && recipeBridge() ? `<button type="button" class="sfc-btn" data-sfc="to-recipe">${esc(tr('toRecipe'))}</button>` : ''}${sheet ? `<button type="button" class="sfc-btn" data-sfc="history">${esc(tr('history'))}</button>` : ''}<button data-activation=money type="button" class="sfc-btn" data-sfc="export-sheet">${esc(tr('exportSheet'))}</button></div>`;
-    return `<div class="sfc-toolbar"><button type="button" class="sfc-btn ghost" data-sfc="back">${esc(tr('back'))}</button>${d.kind === 'template' ? `<span class="sfc-st tpl">${esc(tr('kindTemplate'))}</span>` : ''}${sheet ? `<small class="sfc-hint">${esc(tr('version', { v: sheet.version }))} · ${esc(when(sheet.updatedTs))} · ${esc(sheet.updatedBy || '')}</small>` : ''}</div>${conflict}${msg}
+    return `<div class="sfc-toolbar"><button type="button" class="sfc-btn ghost" data-sfc="back">${esc(tr('back'))}</button>${d.kind === 'template' ? `<span class="sfc-st tpl">${esc(tr('kindTemplate'))}</span>` : ''}${sheet ? `<small class="sfc-hint">${esc(tr('version', { v: sheet.version }))} · ${esc(when(sheet.updatedTs, storeZone()))} · ${esc(sheet.updatedBy || '')}</small>` : ''}</div>${conflict}${msg}
       <div class="sfc-form">
         <label class="wide"><span>${esc(tr('name'))}</span>${inp('sheet.name', d.name, ' maxlength="120"')}</label>
         <label><span>${esc(tr('menuItem'))}</span><select data-sfc-field="sheet.menuItemId"${editable() ? '' : ' disabled'}><option value="">${esc(tr('none'))}</option>${items.map((x) => `<option value="${esc(x.id)}"${String(x.id) === String(d.menuItemId) ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}${d.menuItemId && !it ? `<option value="${esc(d.menuItemId)}" selected>${esc(d.menuItemName || d.menuItemId)}</option>` : ''}</select></label>
@@ -85,7 +87,7 @@
   }
   function snapshotView(snap) {
     const c = calc(snap.data || {});
-    return `<div class="sfc-snapshot" data-sfc-snapshot="${snap.version}"><p><b>${esc(tr('snapshotOf', { v: snap.version, when: when(snap.ts), who: snap.actor || '' }))}</b> · ${esc(tr('frozen'))}</p>${summary(c, snap.data || {})}</div>`;
+    return `<div class="sfc-snapshot" data-sfc-snapshot="${snap.version}"><p><b>${esc(tr('snapshotOf', { v: snap.version, when: when(snap.ts, storeZone()), who: snap.actor || '' }))}</b> · ${esc(tr('frozen'))}</p>${summary(c, snap.data || {})}</div>`;
   }
   function inner() {
     if (S.status === 'idle' || S.status === 'loading') return head() + `<div class="rmw-empty" data-sfc-state="loading"><p>${esc(tr('loading'))}</p></div>`;
@@ -112,7 +114,8 @@
      le champ en cours garde le focus et le curseur. */
   function repaintFigures() {
     const root = document.querySelector('[data-sfc-root]');
-    rememberDraft();
+    const flipped = rememberDraft();
+    if (flipped && root) { const host = root.querySelector('[data-sfc-unkept]'); if (host) host.innerHTML = unkeptNote(); }
     if (!root || !S.draft) return;
     const c = calc(S.draft);
     c.lines.forEach((r, i) => { const cellEl = root.querySelector(`[data-sfc-linecost="${i}"]`); if (cellEl) cellEl.innerHTML = lineCostCell(r); });

@@ -23,13 +23,24 @@
     try { acct = String(localStorage.getItem('kiwiAccountKey') || '').trim().toLowerCase(); } catch (_) { acct = ''; }
     return 'kiwi:sfcDraft:' + acct + '@' + S.merchant;
   }
+  /* Renvoie vrai quand l'état « gardé / non gardé sur cet appareil » vient de changer. */
   function rememberDraft() {
-    const k = draftKey();
-    if (!k || !S.draft) return;
+    const k = draftKey(), was = !!S.draftUnkept;
+    if (!k || !S.draft) return false;
     try {
       if (S.dirty) localStorage.setItem(k, JSON.stringify({ openId: S.openId, baseVersion: S.baseVersion, draft: S.draft, pendingSave: !!S.pendingSave, at: Date.now() }));
       else localStorage.removeItem(k);
-    } catch (_) {}
+      S.draftUnkept = false;
+    } catch (_) { S.draftUnkept = !!S.dirty; }
+    return was !== S.draftUnkept;
+  }
+  const saveErrorText = () => tr(S.draftUnkept ? 'saveErrorUnkept' : 'saveError');
+  /* Le fuseau du commerce (rapport du jour, puis la fiche du magasin), Casablanca à défaut. */
+  function storeZone() {
+    const ok = (z) => { try { if (z) { new Intl.DateTimeFormat('en-GB', { timeZone: z }).format(0); return true; } } catch (_) {} return false; };
+    try { const DR = window.KiwiDayReport; const z = DR && DR.timezone && DR.timezone(); if (ok(z)) return z; } catch (_) {}
+    try { const v = window.KiwiVenue && window.KiwiVenue.getCurrentVenueData && window.KiwiVenue.getCurrentVenueData(); const z = v && (v.timezone || v.timeZone || v.tz); if (ok(z)) return z; } catch (_) {}
+    return 'Africa/Casablanca';
   }
   function forgetDraft() { const k = draftKey(); if (k) { try { localStorage.removeItem(k); } catch (_) {} } }
   function restoreDraft() {

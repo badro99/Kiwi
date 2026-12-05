@@ -57,7 +57,7 @@
       vatNote: 'Pourcentage calculé sur le prix hors TVA ({rate} % incluse).',
       save: 'Enregistrer', saving: 'Enregistrement…', saved: 'Enregistrée · version {v}', duplicate: 'Dupliquer', saveTemplate: 'Copier en modèle',
       archive: 'Archiver', unarchive: 'Désarchiver', history: 'Historique', exportSheet: 'Exporter la fiche (CSV)',
-      nameRequired: 'Donnez un nom à la fiche.', saveError: 'Enregistrement impossible. Votre saisie est gardée ici.', disabledError: 'L’option Coût simple est désactivée pour ce magasin.',
+      nameRequired: 'Donnez un nom à la fiche.', saveError: 'Enregistrement impossible. Votre saisie est gardée ici.', saveErrorUnkept: 'Enregistrement impossible, et cet appareil n’a pas pu garder votre saisie. Exportez la fiche avant de quitter la page.', draftUnkept: 'Saisie non gardée sur cet appareil (stockage plein ou privé) : enregistrez ou exportez la fiche avant de recharger.', rOverflow: 'montant hors limites, vérifiez le prix et les quantités', disabledError: 'L’option Coût simple est désactivée pour ce magasin.',
       conflict: 'Cette fiche a été modifiée ailleurs ({who}, {when}). Votre saisie est gardée ici.', reloadServer: 'Prendre la version en ligne', keepMine: 'Enregistrer ma version par-dessus',
       unsaved: 'Des modifications ne sont pas enregistrées. Quitter quand même ?',
       leaveTitle: 'Modifications non enregistrées', leaveYes: 'Quitter sans enregistrer', cancel: 'Annuler', toRecipeYes: 'Ouvrir le brouillon',
@@ -98,7 +98,7 @@
       vatNote: 'Percentage of the price excluding VAT ({rate} % included).',
       save: 'Save', saving: 'Saving…', saved: 'Saved · version {v}', duplicate: 'Duplicate', saveTemplate: 'Copy as template',
       archive: 'Archive', unarchive: 'Unarchive', history: 'History', exportSheet: 'Export sheet (CSV)',
-      nameRequired: 'Give the sheet a name.', saveError: 'Could not save. Your input is kept here.', disabledError: 'Simple cost is turned off for this store.',
+      nameRequired: 'Give the sheet a name.', saveError: 'Could not save. Your input is kept here.', saveErrorUnkept: 'Could not save, and this device could not keep your input. Export the sheet before leaving the page.', draftUnkept: 'Input not kept on this device (storage full or private): save or export the sheet before reloading.', rOverflow: 'amount out of range, check the price and quantities', disabledError: 'Simple cost is turned off for this store.',
       conflict: 'This sheet was changed elsewhere ({who}, {when}). Your input is kept here.', reloadServer: 'Take the online version', keepMine: 'Save my version over it',
       unsaved: 'Some changes are not saved. Leave anyway?',
       leaveTitle: 'Unsaved changes', leaveYes: 'Leave without saving', cancel: 'Cancel', toRecipeYes: 'Open the draft',
@@ -139,7 +139,7 @@
       vatNote: 'النسبة محسوبة على السعر دون ضريبة ({rate} % مشمولة).',
       save: 'حفظ', saving: 'جارٍ الحفظ…', saved: 'محفوظة · النسخة {v}', duplicate: 'نسخ', saveTemplate: 'نسخ كنموذج',
       archive: 'أرشفة', unarchive: 'إلغاء الأرشفة', history: 'السجل', exportSheet: 'تصدير البطاقة (CSV)',
-      nameRequired: 'أعطِ البطاقة اسماً.', saveError: 'تعذر الحفظ. إدخالك محفوظ هنا.', disabledError: 'خيار التكلفة المبسطة متوقف لهذا المتجر.',
+      nameRequired: 'أعطِ البطاقة اسماً.', saveError: 'تعذر الحفظ. إدخالك محفوظ هنا.', saveErrorUnkept: 'تعذر الحفظ، ولم يتمكن هذا الجهاز من الاحتفاظ بإدخالك. صدّر البطاقة قبل مغادرة الصفحة.', draftUnkept: 'الإدخال غير محفوظ على هذا الجهاز (التخزين ممتلئ أو خاص): احفظ البطاقة أو صدّرها قبل إعادة التحميل.', rOverflow: 'المبلغ خارج الحدود، راجع السعر والكميات', disabledError: 'خيار التكلفة المبسطة متوقف لهذا المتجر.',
       conflict: 'عُدّلت هذه البطاقة في مكان آخر ({who}، {when}). إدخالك محفوظ هنا.', reloadServer: 'أخذ النسخة المحفوظة', keepMine: 'حفظ نسختي فوقها',
       unsaved: 'هناك تعديلات غير محفوظة. المغادرة رغم ذلك؟',
       leaveTitle: 'تعديلات غير محفوظة', leaveYes: 'المغادرة دون حفظ', cancel: 'إلغاء', toRecipeYes: 'فتح المسودة',
@@ -168,5 +168,7 @@
     try { return (window.KiwiNumber && window.KiwiNumber.format ? window.KiwiNumber.format(v, o) : v.toLocaleString(locale(), o)) + ' MAD'; } catch (_) { return v.toFixed(2) + ' MAD'; }
   }
   const pct = (n) => (n == null || !Number.isFinite(+n) ? '·' : (+n).toLocaleString(locale(), { maximumFractionDigits: 1 }) + ' %');
-  const when = (ts) => { try { return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(ts)); } catch (_) { return ''; } };
+  /* L'heure d'une version se lit dans le fuseau du commerce, pas celui de l'appareil :
+     un propriétaire en voyage voit les mêmes heures que les tickets du magasin. */
+  const when = (ts, zone) => { try { return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: zone || 'Africa/Casablanca' }).format(new Date(ts)); } catch (_) { return ''; } };
 

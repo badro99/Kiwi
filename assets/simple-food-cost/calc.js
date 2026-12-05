@@ -19,11 +19,14 @@
       else if (!isNum(l.useQty)) r.reason = 'useQty';
       else if (l.yieldPct != null && (!isNum(l.yieldPct) || +l.yieldPct <= 0 || +l.yieldPct > 100)) r.reason = 'yield';
       else {
-        const q = convert(+l.useQty, l.useUnit || l.packUnit, l.packUnit);
-        if (q == null) r.reason = 'unit';
+        const raw = convert(+l.useQty, l.useUnit || l.packUnit, l.packUnit);
+        const q = raw == null || raw === '' || typeof raw === 'boolean' ? NaN : Number(raw);
+        if (!Number.isFinite(q) || q < 0) r.reason = 'unit';
         else {
           const y = isNum(l.yieldPct) && +l.yieldPct > 0 && +l.yieldPct <= 100 ? +l.yieldPct / 100 : 1;
-          r.cost = (+l.packPrice / +l.packQty) * q / y;
+          const cost = (+l.packPrice / +l.packQty) * q / y;
+          /* Des entrées finies peuvent donner un coût infini (lot minuscule, prix énorme) : jamais un total « complet ». */
+          if (Number.isFinite(cost)) r.cost = cost; else r.reason = 'overflow';
         }
       }
       if (l.priceDate) { r.age = daysBetween(l.priceDate, currentDay); r.stale = r.age != null && r.age > STALE_DAYS; }
@@ -36,8 +39,10 @@
       if (r.cost == null) unknown.push(r); else { known += r.cost; if (r.type === 'packaging') pack += r.cost; else food += r.cost; }
       if (r.stale) stale.push(r);
     });
+    const overflow = !Number.isFinite(known);
+    if (overflow) { known = 0; food = 0; pack = 0; }
     const portions = isNum(s.portions) && +s.portions >= 1 && Number.isInteger(+s.portions) ? +s.portions : null;
-    const complete = lines.length > 0 && !unknown.length && portions != null;
+    const complete = lines.length > 0 && !unknown.length && portions != null && !overflow;
     const vatOn = s.vatIncluded === true && isNum(s.vatRate) && +s.vatRate > 0;
     const price = isNum(s.sellingPrice) ? +s.sellingPrice : null;
     const priceHT = price == null ? null : (vatOn ? price / (1 + s.vatRate / 100) : price);
@@ -49,10 +54,11 @@
     const suggestedHT = perPortion != null && target ? perPortion / (target / 100) : null;
     const suggested = suggestedHT == null ? null : (vatOn ? suggestedHT * (1 + s.vatRate / 100) : suggestedHT);
     const status = !lines.length ? 'empty' : !complete ? 'incomplete' : stale.length ? 'stale' : 'ok';
+    const fin = (v) => (v == null || Number.isFinite(v) ? v : null);
     return {
-      lines, unknown, stale, complete, status, portions, vatOn, vatRate: vatOn ? +s.vatRate : null,
-      known, food: complete ? food : null, packaging: complete ? pack : null, total, perPortion,
-      knownPerPortion: portions == null ? null : known / portions, price, priceHT, pct: pctOfPrice, contribution, target, suggested,
+      lines, unknown, stale, complete, status, portions, vatOn, vatRate: vatOn ? +s.vatRate : null, overflow,
+      known, food: complete ? food : null, packaging: complete ? pack : null, total, perPortion: fin(perPortion),
+      knownPerPortion: portions == null || overflow ? null : fin(known / portions), price, priceHT: fin(priceHT), pct: fin(pctOfPrice), contribution: fin(contribution), target, suggested: fin(suggested),
     };
   }
 

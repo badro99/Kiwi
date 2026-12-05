@@ -107,8 +107,8 @@
         S.conflict = r.data.sheet; S.message = ''; replaceSheet(r.data.sheet);
       } else if (r.status === 403 && r.data.error === 'disabled') {
         S.enabled = false; S.canEdit = false; S.message = tr('disabledError'); S.messageKind = 'warn';
-      } else { S.message = tr('saveError'); S.messageKind = 'warn'; }
-    } catch (_) { if (current()) { S.message = tr('saveError'); S.messageKind = 'warn'; } }
+      } else { S.message = saveErrorText(); S.messageKind = 'warn'; }
+    } catch (_) { if (current()) { S.message = saveErrorText(); S.messageKind = 'warn'; } }
     finally { S.saving = false; paint(); }
   }
   async function action(body) {
@@ -120,8 +120,8 @@
       if (!current()) return null;
       if (r.status === 200 || r.status === 201) { replaceSheet(r.data.sheet); return r.data.sheet; }
       if (r.status === 409 && r.data.sheet) { S.conflict = r.data.sheet; replaceSheet(r.data.sheet); paint(); return null; }
-      S.message = r.data.error === 'disabled' ? tr('disabledError') : tr('saveError'); S.messageKind = 'warn'; paint(); return null;
-    } catch (_) { if (!current()) return null; S.message = tr('saveError'); S.messageKind = 'warn'; paint(); return null; }
+      S.message = r.data.error === 'disabled' ? tr('disabledError') : saveErrorText(); S.messageKind = 'warn'; paint(); return null;
+    } catch (_) { if (!current()) return null; S.message = saveErrorText(); S.messageKind = 'warn'; paint(); return null; }
   }
   async function loadHistory() {
     const scope = S.merchant, sheetId = S.openId, draft = S.draft, snapshot = JSON.stringify(draft);

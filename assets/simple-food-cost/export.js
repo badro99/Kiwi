@@ -22,7 +22,7 @@
   function exportSheet() { if (S.draft) return download(slugFile(S.draft.name) + '.csv', sheetRows(S.draft)); return ''; }
   function exportAll() {
     const rows = [[tr('colName'), tr('kindTemplate'), tr('colPortion'), tr('colPct'), tr('colStatus'), tr('colUpdated')]];
-    visibleSheets().forEach((s) => { const c = calc(s.data); rows.push([s.name, s.kind === 'template' ? tr('kindTemplate') : '', c.perPortion == null ? tr('unknown') : n2(c.perPortion), c.pct == null ? '' : n2(c.pct), statusLabel(c.status), new Date(s.updatedTs).toISOString().slice(0, 10)]); });
+    visibleSheets().forEach((s) => { const c = calc(s.data); rows.push([s.name, s.kind === 'template' ? tr('kindTemplate') : '', c.perPortion == null ? tr('unknown') : n2(c.perPortion), c.pct == null ? '' : n2(c.pct), statusLabel(c.status), new Intl.DateTimeFormat('en-CA', { timeZone: storeZone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(s.updatedTs))]); });
     return download('kiwi-couts.csv', rows);
   }
   const slugFile = (s) => String(s || 'fiche').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'fiche';

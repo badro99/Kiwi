@@ -57,7 +57,7 @@
       vatNote: 'Pourcentage calculé sur le prix hors TVA ({rate} % incluse).',
       save: 'Enregistrer', saving: 'Enregistrement…', saved: 'Enregistrée · version {v}', duplicate: 'Dupliquer', saveTemplate: 'Copier en modèle',
       archive: 'Archiver', unarchive: 'Désarchiver', history: 'Historique', exportSheet: 'Exporter la fiche (CSV)',
-      nameRequired: 'Donnez un nom à la fiche.', saveError: 'Enregistrement impossible. Votre saisie est gardée ici.', disabledError: 'L’option Coût simple est désactivée pour ce magasin.',
+      nameRequired: 'Donnez un nom à la fiche.', saveError: 'Enregistrement impossible. Votre saisie est gardée ici.', saveErrorUnkept: 'Enregistrement impossible, et cet appareil n’a pas pu garder votre saisie. Exportez la fiche avant de quitter la page.', draftUnkept: 'Saisie non gardée sur cet appareil (stockage plein ou privé) : enregistrez ou exportez la fiche avant de recharger.', rOverflow: 'montant hors limites, vérifiez le prix et les quantités', disabledError: 'L’option Coût simple est désactivée pour ce magasin.',
       conflict: 'Cette fiche a été modifiée ailleurs ({who}, {when}). Votre saisie est gardée ici.', reloadServer: 'Prendre la version en ligne', keepMine: 'Enregistrer ma version par-dessus',
       unsaved: 'Des modifications ne sont pas enregistrées. Quitter quand même ?',
       leaveTitle: 'Modifications non enregistrées', leaveYes: 'Quitter sans enregistrer', cancel: 'Annuler', toRecipeYes: 'Ouvrir le brouillon',
@@ -98,7 +98,7 @@
       vatNote: 'Percentage of the price excluding VAT ({rate} % included).',
       save: 'Save', saving: 'Saving…', saved: 'Saved · version {v}', duplicate: 'Duplicate', saveTemplate: 'Copy as template',
       archive: 'Archive', unarchive: 'Unarchive', history: 'History', exportSheet: 'Export sheet (CSV)',
-      nameRequired: 'Give the sheet a name.', saveError: 'Could not save. Your input is kept here.', disabledError: 'Simple cost is turned off for this store.',
+      nameRequired: 'Give the sheet a name.', saveError: 'Could not save. Your input is kept here.', saveErrorUnkept: 'Could not save, and this device could not keep your input. Export the sheet before leaving the page.', draftUnkept: 'Input not kept on this device (storage full or private): save or export the sheet before reloading.', rOverflow: 'amount out of range, check the price and quantities', disabledError: 'Simple cost is turned off for this store.',
       conflict: 'This sheet was changed elsewhere ({who}, {when}). Your input is kept here.', reloadServer: 'Take the online version', keepMine: 'Save my version over it',
       unsaved: 'Some changes are not saved. Leave anyway?',
       leaveTitle: 'Unsaved changes', leaveYes: 'Leave without saving', cancel: 'Cancel', toRecipeYes: 'Open the draft',
@@ -139,7 +139,7 @@
       vatNote: 'النسبة محسوبة على السعر دون ضريبة ({rate} % مشمولة).',
       save: 'حفظ', saving: 'جارٍ الحفظ…', saved: 'محفوظة · النسخة {v}', duplicate: 'نسخ', saveTemplate: 'نسخ كنموذج',
       archive: 'أرشفة', unarchive: 'إلغاء الأرشفة', history: 'السجل', exportSheet: 'تصدير البطاقة (CSV)',
-      nameRequired: 'أعطِ البطاقة اسماً.', saveError: 'تعذر الحفظ. إدخالك محفوظ هنا.', disabledError: 'خيار التكلفة المبسطة متوقف لهذا المتجر.',
+      nameRequired: 'أعطِ البطاقة اسماً.', saveError: 'تعذر الحفظ. إدخالك محفوظ هنا.', saveErrorUnkept: 'تعذر الحفظ، ولم يتمكن هذا الجهاز من الاحتفاظ بإدخالك. صدّر البطاقة قبل مغادرة الصفحة.', draftUnkept: 'الإدخال غير محفوظ على هذا الجهاز (التخزين ممتلئ أو خاص): احفظ البطاقة أو صدّرها قبل إعادة التحميل.', rOverflow: 'المبلغ خارج الحدود، راجع السعر والكميات', disabledError: 'خيار التكلفة المبسطة متوقف لهذا المتجر.',
       conflict: 'عُدّلت هذه البطاقة في مكان آخر ({who}، {when}). إدخالك محفوظ هنا.', reloadServer: 'أخذ النسخة المحفوظة', keepMine: 'حفظ نسختي فوقها',
       unsaved: 'هناك تعديلات غير محفوظة. المغادرة رغم ذلك؟',
       leaveTitle: 'تعديلات غير محفوظة', leaveYes: 'المغادرة دون حفظ', cancel: 'إلغاء', toRecipeYes: 'فتح المسودة',
@@ -168,7 +168,9 @@
     try { return (window.KiwiNumber && window.KiwiNumber.format ? window.KiwiNumber.format(v, o) : v.toLocaleString(locale(), o)) + ' MAD'; } catch (_) { return v.toFixed(2) + ' MAD'; }
   }
   const pct = (n) => (n == null || !Number.isFinite(+n) ? '·' : (+n).toLocaleString(locale(), { maximumFractionDigits: 1 }) + ' %');
-  const when = (ts) => { try { return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(ts)); } catch (_) { return ''; } };
+  /* L'heure d'une version se lit dans le fuseau du commerce, pas celui de l'appareil :
+     un propriétaire en voyage voit les mêmes heures que les tickets du magasin. */
+  const when = (ts, zone) => { try { return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: zone || 'Africa/Casablanca' }).format(new Date(ts)); } catch (_) { return ''; } };
 
   /* ── le calcul, pur ──────────────────────────────────────────────────── */
   const isNum = (v) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0;
@@ -191,11 +193,14 @@
       else if (!isNum(l.useQty)) r.reason = 'useQty';
       else if (l.yieldPct != null && (!isNum(l.yieldPct) || +l.yieldPct <= 0 || +l.yieldPct > 100)) r.reason = 'yield';
       else {
-        const q = convert(+l.useQty, l.useUnit || l.packUnit, l.packUnit);
-        if (q == null) r.reason = 'unit';
+        const raw = convert(+l.useQty, l.useUnit || l.packUnit, l.packUnit);
+        const q = raw == null || raw === '' || typeof raw === 'boolean' ? NaN : Number(raw);
+        if (!Number.isFinite(q) || q < 0) r.reason = 'unit';
         else {
           const y = isNum(l.yieldPct) && +l.yieldPct > 0 && +l.yieldPct <= 100 ? +l.yieldPct / 100 : 1;
-          r.cost = (+l.packPrice / +l.packQty) * q / y;
+          const cost = (+l.packPrice / +l.packQty) * q / y;
+          /* Des entrées finies peuvent donner un coût infini (lot minuscule, prix énorme) : jamais un total « complet ». */
+          if (Number.isFinite(cost)) r.cost = cost; else r.reason = 'overflow';
         }
       }
       if (l.priceDate) { r.age = daysBetween(l.priceDate, currentDay); r.stale = r.age != null && r.age > STALE_DAYS; }
@@ -208,8 +213,10 @@
       if (r.cost == null) unknown.push(r); else { known += r.cost; if (r.type === 'packaging') pack += r.cost; else food += r.cost; }
       if (r.stale) stale.push(r);
     });
+    const overflow = !Number.isFinite(known);
+    if (overflow) { known = 0; food = 0; pack = 0; }
     const portions = isNum(s.portions) && +s.portions >= 1 && Number.isInteger(+s.portions) ? +s.portions : null;
-    const complete = lines.length > 0 && !unknown.length && portions != null;
+    const complete = lines.length > 0 && !unknown.length && portions != null && !overflow;
     const vatOn = s.vatIncluded === true && isNum(s.vatRate) && +s.vatRate > 0;
     const price = isNum(s.sellingPrice) ? +s.sellingPrice : null;
     const priceHT = price == null ? null : (vatOn ? price / (1 + s.vatRate / 100) : price);
@@ -221,10 +228,11 @@
     const suggestedHT = perPortion != null && target ? perPortion / (target / 100) : null;
     const suggested = suggestedHT == null ? null : (vatOn ? suggestedHT * (1 + s.vatRate / 100) : suggestedHT);
     const status = !lines.length ? 'empty' : !complete ? 'incomplete' : stale.length ? 'stale' : 'ok';
+    const fin = (v) => (v == null || Number.isFinite(v) ? v : null);
     return {
-      lines, unknown, stale, complete, status, portions, vatOn, vatRate: vatOn ? +s.vatRate : null,
-      known, food: complete ? food : null, packaging: complete ? pack : null, total, perPortion,
-      knownPerPortion: portions == null ? null : known / portions, price, priceHT, pct: pctOfPrice, contribution, target, suggested,
+      lines, unknown, stale, complete, status, portions, vatOn, vatRate: vatOn ? +s.vatRate : null, overflow,
+      known, food: complete ? food : null, packaging: complete ? pack : null, total, perPortion: fin(perPortion),
+      knownPerPortion: portions == null || overflow ? null : fin(known / portions), price, priceHT: fin(priceHT), pct: fin(pctOfPrice), contribution: fin(contribution), target, suggested: fin(suggested),
     };
   }
 
@@ -253,13 +261,24 @@
     try { acct = String(localStorage.getItem('kiwiAccountKey') || '').trim().toLowerCase(); } catch (_) { acct = ''; }
     return 'kiwi:sfcDraft:' + acct + '@' + S.merchant;
   }
+  /* Renvoie vrai quand l'état « gardé / non gardé sur cet appareil » vient de changer. */
   function rememberDraft() {
-    const k = draftKey();
-    if (!k || !S.draft) return;
+    const k = draftKey(), was = !!S.draftUnkept;
+    if (!k || !S.draft) return false;
     try {
       if (S.dirty) localStorage.setItem(k, JSON.stringify({ openId: S.openId, baseVersion: S.baseVersion, draft: S.draft, pendingSave: !!S.pendingSave, at: Date.now() }));
       else localStorage.removeItem(k);
-    } catch (_) {}
+      S.draftUnkept = false;
+    } catch (_) { S.draftUnkept = !!S.dirty; }
+    return was !== S.draftUnkept;
+  }
+  const saveErrorText = () => tr(S.draftUnkept ? 'saveErrorUnkept' : 'saveError');
+  /* Le fuseau du commerce (rapport du jour, puis la fiche du magasin), Casablanca à défaut. */
+  function storeZone() {
+    const ok = (z) => { try { if (z) { new Intl.DateTimeFormat('en-GB', { timeZone: z }).format(0); return true; } } catch (_) {} return false; };
+    try { const DR = window.KiwiDayReport; const z = DR && DR.timezone && DR.timezone(); if (ok(z)) return z; } catch (_) {}
+    try { const v = window.KiwiVenue && window.KiwiVenue.getCurrentVenueData && window.KiwiVenue.getCurrentVenueData(); const z = v && (v.timezone || v.timeZone || v.tz); if (ok(z)) return z; } catch (_) {}
+    return 'Africa/Casablanca';
   }
   function forgetDraft() { const k = draftKey(); if (k) { try { localStorage.removeItem(k); } catch (_) {} } }
   function restoreDraft() {
@@ -432,8 +451,8 @@
         S.conflict = r.data.sheet; S.message = ''; replaceSheet(r.data.sheet);
       } else if (r.status === 403 && r.data.error === 'disabled') {
         S.enabled = false; S.canEdit = false; S.message = tr('disabledError'); S.messageKind = 'warn';
-      } else { S.message = tr('saveError'); S.messageKind = 'warn'; }
-    } catch (_) { if (current()) { S.message = tr('saveError'); S.messageKind = 'warn'; } }
+      } else { S.message = saveErrorText(); S.messageKind = 'warn'; }
+    } catch (_) { if (current()) { S.message = saveErrorText(); S.messageKind = 'warn'; } }
     finally { S.saving = false; paint(); }
   }
   async function action(body) {
@@ -445,8 +464,8 @@
       if (!current()) return null;
       if (r.status === 200 || r.status === 201) { replaceSheet(r.data.sheet); return r.data.sheet; }
       if (r.status === 409 && r.data.sheet) { S.conflict = r.data.sheet; replaceSheet(r.data.sheet); paint(); return null; }
-      S.message = r.data.error === 'disabled' ? tr('disabledError') : tr('saveError'); S.messageKind = 'warn'; paint(); return null;
-    } catch (_) { if (!current()) return null; S.message = tr('saveError'); S.messageKind = 'warn'; paint(); return null; }
+      S.message = r.data.error === 'disabled' ? tr('disabledError') : saveErrorText(); S.messageKind = 'warn'; paint(); return null;
+    } catch (_) { if (!current()) return null; S.message = saveErrorText(); S.messageKind = 'warn'; paint(); return null; }
   }
   async function loadHistory() {
     const scope = S.merchant, sheetId = S.openId, draft = S.draft, snapshot = JSON.stringify(draft);
@@ -498,7 +517,7 @@
   function exportSheet() { if (S.draft) return download(slugFile(S.draft.name) + '.csv', sheetRows(S.draft)); return ''; }
   function exportAll() {
     const rows = [[tr('colName'), tr('kindTemplate'), tr('colPortion'), tr('colPct'), tr('colStatus'), tr('colUpdated')]];
-    visibleSheets().forEach((s) => { const c = calc(s.data); rows.push([s.name, s.kind === 'template' ? tr('kindTemplate') : '', c.perPortion == null ? tr('unknown') : n2(c.perPortion), c.pct == null ? '' : n2(c.pct), statusLabel(c.status), new Date(s.updatedTs).toISOString().slice(0, 10)]); });
+    visibleSheets().forEach((s) => { const c = calc(s.data); rows.push([s.name, s.kind === 'template' ? tr('kindTemplate') : '', c.perPortion == null ? tr('unknown') : n2(c.perPortion), c.pct == null ? '' : n2(c.pct), statusLabel(c.status), new Intl.DateTimeFormat('en-CA', { timeZone: storeZone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(s.updatedTs))]); });
     return download('kiwi-couts.csv', rows);
   }
   const slugFile = (s) => String(s || 'fiche').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'fiche';
@@ -506,9 +525,11 @@
   /* ── rendu ───────────────────────────────────────────────────────────── */
   const statusLabel = (st) => tr({ ok: 'stOk', incomplete: 'stIncomplete', stale: 'stStale', empty: 'stEmpty' }[st] || 'stEmpty');
   const visibleSheets = () => S.sheets.filter((s) => S.showArchived || !s.archived);
+  const unkeptNote = () => (S.draftUnkept && S.dirty && S.draft ? `<p class="sfc-note warn" role="alert" data-sfc-state="draft-unkept">${esc(tr('draftUnkept'))} <button type="button" class="sfc-btn ghost" data-sfc="export-sheet">${esc(tr('exportSheet'))}</button></p>` : '');
   function banner() {
     const out = [];
     if (!online()) out.push(`<p class="sfc-note warn" data-sfc-state="offline">${esc(tr('offline'))}</p>`);
+    out.push(`<div data-sfc-unkept>${unkeptNote()}</div>`);
     if (S.exportError) out.push(`<p class="sfc-note warn" role="alert" data-sfc-state="export-error">${esc(tr('exportError'))}</p>`);
     if (S.status === 'ready' && !S.enabled) out.push(`<p class="sfc-note warn" data-sfc-state="readonly">${esc(tr('readOnly'))}</p>`);
     return out.join('');
@@ -523,7 +544,7 @@
     const row = (s) => {
       const c = calc(s.data);
       const portion = c.perPortion != null ? money(c.perPortion) : c.lines.length ? `<span class="sfc-unknown">${esc(tr('atLeast', { amount: money(c.knownPerPortion) }))}</span>` : '·';
-      return `<tr data-sfc-row="${esc(s.id)}"><td><b>${esc(s.name)}</b>${s.archived ? `<small>${esc(tr('archived'))}</small>` : ''}</td><td>${portion}</td><td>${pct(c.pct)}</td><td><span class="sfc-st ${c.status}">${esc(statusLabel(c.status))}</span></td><td><small>${esc(when(s.updatedTs))}<br>${esc(s.updatedBy || '')}</small></td><td>${s.kind === 'template' && editable() ? `<button type="button" class="sfc-btn" data-sfc="use-template" data-id="${esc(s.id)}">${esc(tr('useTemplate'))}</button> ` : ''}<button type="button" class="sfc-btn" data-sfc="open" data-id="${esc(s.id)}">${esc(tr('open'))}</button></td></tr>`;
+      return `<tr data-sfc-row="${esc(s.id)}"><td><b>${esc(s.name)}</b>${s.archived ? `<small>${esc(tr('archived'))}</small>` : ''}</td><td>${portion}</td><td>${pct(c.pct)}</td><td><span class="sfc-st ${c.status}">${esc(statusLabel(c.status))}</span></td><td><small>${esc(when(s.updatedTs, storeZone()))}<br>${esc(s.updatedBy || '')}</small></td><td>${s.kind === 'template' && editable() ? `<button type="button" class="sfc-btn" data-sfc="use-template" data-id="${esc(s.id)}">${esc(tr('useTemplate'))}</button> ` : ''}<button type="button" class="sfc-btn" data-sfc="open" data-id="${esc(s.id)}">${esc(tr('open'))}</button></td></tr>`;
     };
     const table = (rows, heading) => `<div class="mi-list-wrap" tabindex="0" role="region" aria-label="${esc(tr(heading))}"><table class="mi-list sfc-table"><thead><tr><th>${esc(tr('colName'))}</th><th>${esc(tr('colPortion'))}</th><th>${esc(tr('colPct'))}</th><th>${esc(tr('colStatus'))}</th><th>${esc(tr('colUpdated'))}</th><th></th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>`;
     const sheets = list.filter((s) => s.kind !== 'template'), tpls = list.filter((s) => s.kind === 'template');
@@ -549,7 +570,7 @@
   const numIn = (field, value, extra) => inp(field, value, ` type="number" inputmode="decimal" step="any" min="0"${extra || ''}`);
   function lineCostCell(r) {
     if (r.cost != null) return `${money(r.cost)}${r.stale ? `<small class="warn">${esc(tr('oldPrice', { days: r.age }))}</small>` : r.undated ? `<small>${esc(tr('undated'))}</small>` : ''}`;
-    return `<span class="sfc-unknown">${esc(tr('unknown'))}</span><small>${esc(tr({ price: 'rPrice', packQty: 'rPackQty', useQty: 'rUseQty', unit: 'rUnit', yield: 'rYield' }[r.reason] || 'rPrice'))}</small>`;
+    return `<span class="sfc-unknown">${esc(tr('unknown'))}</span><small>${esc(tr({ price: 'rPrice', packQty: 'rPackQty', useQty: 'rUseQty', unit: 'rUnit', yield: 'rYield', overflow: 'rOverflow' }[r.reason] || 'rPrice'))}</small>`;
   }
   function summary(c, d) {
     const notes = [];
@@ -565,13 +586,13 @@
     const d = S.draft, c = calc(d), sheet = S.sheets.find((s) => s.id === S.openId) || null;
     const items = menuItems(), it = d.menuItemId ? menuItem(d.menuItemId) : null;
     const priceHint = it && isNum(it.price) && +it.price !== +d.sellingPrice ? `<small class="sfc-hint">${esc(tr('menuPriceNow', { amount: money(it.price) }))} ${editable() ? `<button type="button" class="sfc-link" data-sfc="use-menu-price">${esc(tr('usePrice'))}</button>` : ''}</small>` : '';
-    const conflict = S.conflict ? `<div class="sfc-note warn" data-sfc-state="conflict"><p>${esc(tr('conflict', { who: S.conflict.updatedBy || '·', when: when(S.conflict.updatedTs) }))}</p><button type="button" class="sfc-btn" data-sfc="take-server">${esc(tr('reloadServer'))}</button> <button type="button" class="sfc-btn" data-sfc="keep-mine">${esc(tr('keepMine'))}</button></div>` : '';
+    const conflict = S.conflict ? `<div class="sfc-note warn" data-sfc-state="conflict"><p>${esc(tr('conflict', { who: S.conflict.updatedBy || '·', when: when(S.conflict.updatedTs, storeZone()) }))}</p><button type="button" class="sfc-btn" data-sfc="take-server">${esc(tr('reloadServer'))}</button> <button type="button" class="sfc-btn" data-sfc="keep-mine">${esc(tr('keepMine'))}</button></div>` : '';
     const msg = S.message ? `<p class="sfc-note ${S.messageKind === 'ok' ? 'ok' : 'warn'}" role="status">${esc(S.message)}</p>` : '';
     const lines = (d.lines || []).map((l, i) => `<tr data-sfc-line="${i}"><td>${inp('name', l.name, ` maxlength="120"${named(l, i, 'lName')}`)}</td><td data-sfc-linecost="${i}">${lineCostCell(c.lines[i])}</td><td><select data-sfc-field="type"${named(l, i, 'lType')}${editable() ? '' : ' disabled'}><option value="food"${l.type !== 'packaging' ? ' selected' : ''}>${esc(tr('food'))}</option><option value="packaging"${l.type === 'packaging' ? ' selected' : ''}>${esc(tr('packaging'))}</option></select></td><td>${numIn('packPrice', l.packPrice, named(l, i, 'lPackPrice'))}</td><td>${numIn('packQty', l.packQty, named(l, i, 'lPackQty'))}</td><td><select data-sfc-field="packUnit"${named(l, i, 'lPackUnit')}${editable() ? '' : ' disabled'}>${unitOptions(l.packUnit)}</select></td><td>${numIn('useQty', l.useQty, named(l, i, 'lUseQty'))}</td><td><select data-sfc-field="useUnit"${named(l, i, 'lUseUnit')}${editable() ? '' : ' disabled'}>${unitOptions(l.useUnit || l.packUnit)}</select></td><td>${numIn('yieldPct', l.yieldPct == null ? 100 : l.yieldPct, ' max="100"' + named(l, i, 'lYield'))}</td><td>${inp('priceDate', l.priceDate, ' type="date"' + named(l, i, 'lDate'))}</td><td>${editable() ? `<button type="button" class="sfc-btn ghost" data-sfc="remove-line" data-i="${i}" data-sfc-label="remove" aria-label="${esc(lineLabel(l, i, 'remove'))}">${esc(tr('remove'))}</button>` : ''}</td></tr>`).join('');
     const lbl = ['lName', 'lCost', 'lType', 'lPackPrice', 'lPackQty', 'lPackUnit', 'lUseQty', 'lUseUnit', 'lYield', 'lDate'].map((k, i) => `--l${i + 1}:${JSON.stringify(tr(k))}`).join(';');
-    const history = S.history ? `<div class="sfc-history" data-sfc-history><div class="sfc-history-h"><b>${esc(tr('historyTitle'))}</b><button type="button" class="sfc-btn ghost" data-sfc="close-history">${esc(tr('close'))}</button></div>${S.historyError || S.snapshotError != null ? `<div role="alert">${esc(tr('readError'))}<button type="button" data-sfc="${S.historyError ? 'history' : 'view-version'}" data-v="${S.snapshotError || ''}">${esc(tr('retryRead'))}</button></div>` : ''}${S.history.map((h) => `<div class="sfc-hrow"><span>${esc(tr('version', { v: h.version }))} · ${esc(when(h.ts))} · ${esc(h.actor || '')}</span><button type="button" class="sfc-btn ghost" data-sfc="view-version" data-v="${h.version}">${esc(tr('view'))}</button></div>`).join('')}${S.snapshot ? snapshotView(S.snapshot) : ''}</div>` : '';
+    const history = S.history ? `<div class="sfc-history" data-sfc-history><div class="sfc-history-h"><b>${esc(tr('historyTitle'))}</b><button type="button" class="sfc-btn ghost" data-sfc="close-history">${esc(tr('close'))}</button></div>${S.historyError || S.snapshotError != null ? `<div role="alert">${esc(tr('readError'))}<button type="button" data-sfc="${S.historyError ? 'history' : 'view-version'}" data-v="${S.snapshotError || ''}">${esc(tr('retryRead'))}</button></div>` : ''}${S.history.map((h) => `<div class="sfc-hrow"><span>${esc(tr('version', { v: h.version }))} · ${esc(when(h.ts, storeZone()))} · ${esc(h.actor || '')}</span><button type="button" class="sfc-btn ghost" data-sfc="view-version" data-v="${h.version}">${esc(tr('view'))}</button></div>`).join('')}${S.snapshot ? snapshotView(S.snapshot) : ''}</div>` : '';
     const actions = `<div class="sfc-actions">${editable() ? `<button data-activation=write type="button" class="sfc-btn primary" data-sfc="save"${S.saving ? ' disabled' : ''}>${esc(tr(S.saving ? 'saving' : 'save'))}</button>` : ''}${sheet && editable() ? `<button type="button" class="sfc-btn" data-sfc="duplicate">${esc(tr('duplicate'))}</button><button data-activation=write type="button" class="sfc-btn" data-sfc="save-template">${esc(tr('saveTemplate'))}</button><button type="button" class="sfc-btn" data-sfc="archive">${esc(tr(sheet.archived ? 'unarchive' : 'archive'))}</button>` : ''}${d.kind !== 'template' && it && recipeBridge() ? `<button type="button" class="sfc-btn" data-sfc="to-recipe">${esc(tr('toRecipe'))}</button>` : ''}${sheet ? `<button type="button" class="sfc-btn" data-sfc="history">${esc(tr('history'))}</button>` : ''}<button data-activation=money type="button" class="sfc-btn" data-sfc="export-sheet">${esc(tr('exportSheet'))}</button></div>`;
-    return `<div class="sfc-toolbar"><button type="button" class="sfc-btn ghost" data-sfc="back">${esc(tr('back'))}</button>${d.kind === 'template' ? `<span class="sfc-st tpl">${esc(tr('kindTemplate'))}</span>` : ''}${sheet ? `<small class="sfc-hint">${esc(tr('version', { v: sheet.version }))} · ${esc(when(sheet.updatedTs))} · ${esc(sheet.updatedBy || '')}</small>` : ''}</div>${conflict}${msg}
+    return `<div class="sfc-toolbar"><button type="button" class="sfc-btn ghost" data-sfc="back">${esc(tr('back'))}</button>${d.kind === 'template' ? `<span class="sfc-st tpl">${esc(tr('kindTemplate'))}</span>` : ''}${sheet ? `<small class="sfc-hint">${esc(tr('version', { v: sheet.version }))} · ${esc(when(sheet.updatedTs, storeZone()))} · ${esc(sheet.updatedBy || '')}</small>` : ''}</div>${conflict}${msg}
       <div class="sfc-form">
         <label class="wide"><span>${esc(tr('name'))}</span>${inp('sheet.name', d.name, ' maxlength="120"')}</label>
         <label><span>${esc(tr('menuItem'))}</span><select data-sfc-field="sheet.menuItemId"${editable() ? '' : ' disabled'}><option value="">${esc(tr('none'))}</option>${items.map((x) => `<option value="${esc(x.id)}"${String(x.id) === String(d.menuItemId) ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}${d.menuItemId && !it ? `<option value="${esc(d.menuItemId)}" selected>${esc(d.menuItemName || d.menuItemId)}</option>` : ''}</select></label>
@@ -590,7 +611,7 @@
   }
   function snapshotView(snap) {
     const c = calc(snap.data || {});
-    return `<div class="sfc-snapshot" data-sfc-snapshot="${snap.version}"><p><b>${esc(tr('snapshotOf', { v: snap.version, when: when(snap.ts), who: snap.actor || '' }))}</b> · ${esc(tr('frozen'))}</p>${summary(c, snap.data || {})}</div>`;
+    return `<div class="sfc-snapshot" data-sfc-snapshot="${snap.version}"><p><b>${esc(tr('snapshotOf', { v: snap.version, when: when(snap.ts, storeZone()), who: snap.actor || '' }))}</b> · ${esc(tr('frozen'))}</p>${summary(c, snap.data || {})}</div>`;
   }
   function inner() {
     if (S.status === 'idle' || S.status === 'loading') return head() + `<div class="rmw-empty" data-sfc-state="loading"><p>${esc(tr('loading'))}</p></div>`;
@@ -617,7 +638,8 @@
      le champ en cours garde le focus et le curseur. */
   function repaintFigures() {
     const root = document.querySelector('[data-sfc-root]');
-    rememberDraft();
+    const flipped = rememberDraft();
+    if (flipped && root) { const host = root.querySelector('[data-sfc-unkept]'); if (host) host.innerHTML = unkeptNote(); }
     if (!root || !S.draft) return;
     const c = calc(S.draft);
     c.lines.forEach((r, i) => { const cellEl = root.querySelector(`[data-sfc-linecost="${i}"]`); if (cellEl) cellEl.innerHTML = lineCostCell(r); });

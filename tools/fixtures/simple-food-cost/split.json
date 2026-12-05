@@ -10,7 +10,7 @@
           "concern": "header, the guard, FR/EN/AR strings and number, money and date formatting",
           "lines": [
             1,
-            172
+            174
           ],
           "declares": [
             "STALE_DAYS",
@@ -28,8 +28,8 @@
           "file": "assets/simple-food-cost/calc.js",
           "concern": "the pure cost calculation (compute): unknown stays unknown, yield, VAT, stale prices",
           "lines": [
-            173,
-            226
+            175,
+            238
           ],
           "declares": [
             "isNum",
@@ -41,8 +41,8 @@
           "file": "assets/simple-food-cost/sheets.js",
           "concern": "state, the local draft, the sheet model and the bridge to the menu recipe",
           "lines": [
-            227,
-            321
+            239,
+            344
           ],
           "declares": [
             "S",
@@ -54,6 +54,8 @@
             "online",
             "draftKey",
             "rememberDraft",
+            "saveErrorText",
+            "storeZone",
             "forgetDraft",
             "restoreDraft",
             "available",
@@ -73,8 +75,8 @@
           "file": "assets/simple-food-cost/network.js",
           "concern": "the yes/no question, the foodcost API, history and snapshots, opening a sheet",
           "lines": [
-            322,
-            450
+            345,
+            495
           ],
           "declares": [
             "ask",
@@ -94,8 +96,8 @@
           "file": "assets/simple-food-cost/export.js",
           "concern": "CSV export with formula-safe cells",
           "lines": [
-            451,
-            478
+            496,
+            524
           ],
           "declares": [
             "cell",
@@ -111,12 +113,13 @@
           "file": "assets/simple-food-cost/editor.js",
           "concern": "rendering, input handling, leaving with unsaved changes, styles and the public surface",
           "lines": [
-            479,
-            759
+            525,
+            817
           ],
           "declares": [
             "statusLabel",
             "visibleSheets",
+            "unkeptNote",
             "banner",
             "head",
             "listView",
