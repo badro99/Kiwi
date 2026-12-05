@@ -244,7 +244,7 @@
   function loadTopSellers() {
     if (topSellers || window.KiwiConfig?.features?.sellerCommissions !== true) return;
     topSellers = true;
-    import('./home-top-sellers.js?v=4').catch(() => { topSellers = false; });
+    import('./home-top-sellers.js?v=5').catch(() => { topSellers = false; });
   }
   document.addEventListener('kiwi-config', loadTopSellers);
   /* « À préparer demain » (assets/prep-forecast.js) : sa carte se range devant cette rangée, et se tait sans liste. */

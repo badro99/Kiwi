@@ -1611,7 +1611,7 @@ section('Whole-project regressions');
     'sales-window-test.mjs',
     'sales-summary-test.mjs',
     'sales-history-parity-test.mjs', 'revenue-at-sale-test.mjs',
-    'sales-summary-store-test.mjs', 'seller-commissions-test.mjs', 'employee-commission-test.mjs', 'sales-summary-early-test.mjs',
+    'sales-summary-store-test.mjs', 'seller-commissions-test.mjs', 'home-top-sellers-resilience-test.mjs', 'employee-commission-test.mjs', 'sales-summary-early-test.mjs',
     'sales-reconcile-test.mjs', 'reports-test.mjs',
     'sales-trim-test.mjs',
     'sales-scope-test.mjs',

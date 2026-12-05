@@ -25,17 +25,20 @@ const STR = {
     tickets: (n) => `${n} ticket${n > 1 ? 's' : ''}`, commission: (amt) => `commission ${amt}`, noRate: 'taux à définir',
     loose: (n, amt) => `${n} ticket${n > 1 ? 's' : ''} · ${amt} sans vendeur`, top: 'En tête',
     empty: 'Aucune vente attribuée sur cette période. Chaque vente se range ici sous le nom de qui l’a faite.',
-    today: 'Aujourd’hui', yesterday: 'Hier', span: (a, b) => `du ${a} au ${b}` },
+    today: 'Aujourd’hui', yesterday: 'Hier', span: (a, b) => `du ${a} au ${b}`,
+    down: 'Classement indisponible pour l’instant. La carte se relit toute seule.', stale: (hm) => `Classement lu à ${hm} : la dernière relecture a échoué, elle se refait toute seule.` },
   en: { title: 'Top sellers', sold: (amt) => `${amt} sold`, open: 'Commissions →',
     tickets: (n) => `${n} ticket${n > 1 ? 's' : ''}`, commission: (amt) => `commission ${amt}`, noRate: 'no rate yet',
     loose: (n, amt) => `${n} ticket${n > 1 ? 's' : ''} · ${amt} with no seller`, top: 'Leading',
     empty: 'No attributed sales in this period. Each sale lands here under the name of whoever made it.',
-    today: 'Today', yesterday: 'Yesterday', span: (a, b) => `${a} to ${b}` },
+    today: 'Today', yesterday: 'Yesterday', span: (a, b) => `${a} to ${b}`,
+    down: 'Ranking unavailable right now. The card retries on its own.', stale: (hm) => `Ranking read at ${hm}: the last refresh failed, it retries on its own.` },
   ar: { title: 'أفضل البائعين', sold: (amt) => `${amt} مبيعات`, open: 'العمولات ←',
     tickets: (n) => `${n} ${n > 1 ? 'تذاكر' : 'تذكرة'}`, commission: (amt) => `عمولة ${amt}`, noRate: 'النسبة غير محدّدة',
     loose: (n, amt) => `${n} ${n > 1 ? 'تذاكر' : 'تذكرة'} · ${amt} بلا بائع`, top: 'في الصدارة',
     empty: 'لا مبيعات منسوبة لأحد في هذه الفترة. كل بيعة تظهر هنا باسم من باعها.',
-    today: 'اليوم', yesterday: 'أمس', span: (a, b) => `من ${a} إلى ${b}` },
+    today: 'اليوم', yesterday: 'أمس', span: (a, b) => `من ${a} إلى ${b}`,
+    down: 'الترتيب غير متاح حاليًا. ستعيد البطاقة المحاولة وحدها.', stale: (hm) => `قُرئ الترتيب على ${hm}: فشلت آخر محاولة، وستُعاد وحدها.` },
 };
 
 const CSS = `
@@ -67,6 +70,7 @@ html[data-theme="dark"] .tsl-p.is-2 .tsl-av{background:color-mix(in srgb,var(--a
 .tsl-row .v{font-variant-numeric:tabular-nums;color:var(--ink);text-align:end}
 .tsl-row .v span{display:block;font-size:11px;color:var(--n-500)}
 .tsl-foot{margin-top:12px;font-size:12px;color:var(--n-500)}
+.tsl-stale{margin:10px 0 0;font-size:12px;color:var(--n-500)}
 .tsl-empty{margin:14px 0 2px;padding:14px 16px;border-radius:12px;background:var(--paper-soft);font-size:13px;line-height:1.5;color:var(--n-600,var(--n-500))}
 @media (max-width:760px){.tsl-podium{grid-template-columns:1fr}.tsl-p{display:grid;grid-template-columns:36px minmax(0,1fr) auto;column-gap:12px;align-items:center}
   .tsl-p .tsl-name{margin:0}.tsl-p .tsl-net{grid-column:3;grid-row:1 / span 2;margin:0;font-size:19px;text-align:end}.tsl-p .tsl-meta{grid-column:2;margin:0}
@@ -130,14 +134,26 @@ export function topSellersHtml(data, { lang = 'fr', money, period } = {}) {
     ${r.loose.netCents > 0 ? `<div class="tsl-foot">${esc(t.loose(r.loose.tickets, m(r.loose.netCents)))}</div>` : ''}`;
 }
 
+/* Rating 22 (home#A1, home#B1) : une lecture ratée ne cache plus la carte. Sans classement
+   déjà lu pour cette période, la carte dit qu'il est indisponible ; avec, elle le garde et
+   dit à quelle heure il a été lu. */
+export function topSellersDownHtml({ lang = 'fr', period } = {}) {
+  const t = STR[lang] || STR.fr;
+  return `<div class="block-head"><div><div class="t">${esc(t.title)}</div><div class="s">${esc(period || '')}</div></div></div>`
+    + `<p class="tsl-empty" role="status">${esc(t.down)}</p>`;
+}
+
 /* ── Montage sur l'accueil ─────────────────────────────────────────────── */
+/* Rating 22 (home#A0, home#B0) : la lecture a une échéance (DEADLINE) ; la clé de période n'est
+   retenue qu'une fois la lecture réussie, et un échec se relit tout seul (RETRY). */
+const DEADLINE = 15000, RETRY = 30000;
 function boot(win) {
   const doc = win.document;
   if (!doc || win.__kiwiTopSellers) return;
   win.__kiwiTopSellers = true;
   const style = doc.createElement('style');
   style.id = 'tsl-css'; style.textContent = CSS; doc.head.appendChild(style);
-  let card = null, lastKey = '', inflight = null;
+  let card = null, lastKey = '', inflight = null, inflightKey = '', inflightAt = 0, shown = null, retryTimer = null;
   const lang = () => { try { return win.KiwiI18n?.getLang?.() || 'fr'; } catch (_) { return 'fr'; } };
   const slug = () => { try { return String(win.KiwiLive?.merchant?.() || ''); } catch (_) { return ''; } };
   const money = (c) => { const n = (Number(c) || 0) / 100; try { const s = win.KiwiNumber?.amount?.(n); if (s) return s + ' MAD'; } catch (_) {} return n.toLocaleString(lang() === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: n % 1 ? 2 : 0, minimumFractionDigits: n % 1 ? 2 : 0 }) + ' MAD'; };
@@ -166,17 +182,39 @@ function boot(win) {
     if (!el || !merchant || !p) { if (el) el.hidden = true; return; }
     const key = merchant + '|' + p.from + '|' + p.to + '|' + lang();
     if (!force && key === lastKey) return;
-    lastKey = key;
+    if (inflight && inflightKey === key && Date.now() - inflightAt < DEADLINE) return;
+    const ctl = typeof win.AbortController === 'function' ? new win.AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), DEADLINE) : null;
+    inflightKey = key; inflightAt = Date.now();
+    const fail = () => {
+      if (mine !== inflight) return;
+      inflight = null; lastKey = '';
+      const t = STR[lang()] || STR.fr;
+      if (shown && shown.key === key) {
+        el.innerHTML = shown.html + `<p class="tsl-stale" role="status">${esc(t.stale(shown.hm))}</p>`;
+      } else {
+        el.innerHTML = topSellersDownHtml({ lang: lang(), period: label(p) });
+      }
+      el.hidden = false;
+      if (!retryTimer) retryTimer = setTimeout(() => { retryTimer = null; refresh(true); }, RETRY);
+    };
     const mine = inflight = fetch('/api/commissions?merchant=' + encodeURIComponent(merchant) + '&from=' + p.from + '&to=' + p.to,
-      { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+      Object.assign({ credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } }, ctl ? { signal: ctl.signal } : {}))
       .then((r) => (r && r.ok ? r.json() : null))
       .then((data) => {
+        if (timer) clearTimeout(timer);
         if (mine !== inflight) return;
-        if (!data || !Array.isArray(data.sellers)) { el.hidden = true; lastKey = ''; return; }
-        el.innerHTML = topSellersHtml(data, { lang: lang(), money, period: label(p) });
+        if (!data || !Array.isArray(data.sellers)) return fail();
+        inflight = null; lastKey = key;
+        const html = topSellersHtml(data, { lang: lang(), money, period: label(p) });
+        let hm = '';
+        try { const R = win.KiwiDayReport, c = R.civilParts(Date.now(), R.timezone(merchant)); hm = c.hour + 'h' + c.minute; }   // l'heure du magasin
+        catch (_) { const d = new Date(); hm = String(d.getHours()).padStart(2, '0') + 'h' + String(d.getMinutes()).padStart(2, '0'); }
+        shown = { key, html, hm };
+        el.innerHTML = html;
         el.hidden = false;
       })
-      .catch(() => { if (mine === inflight) { el.hidden = true; lastKey = ''; } });
+      .catch(() => { if (timer) clearTimeout(timer); fail(); });
   }
   const H = win.Kiwi && win.Kiwi.handlers;
   if (H && !H['home-commissions']) {
