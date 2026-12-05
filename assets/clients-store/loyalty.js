@@ -50,7 +50,7 @@
   //   opts.amount  → MAD spent (amount model)
   //   opts.visit   → count a visit toward a stamp card (visit / product model)
   // returns { client, rewardReady:bool } — rewardReady when a stamp card fills.
-  var capLines = function (items, book) { var V = outboxRead.vault, cfg = config(book); return V && V.capLines ? V.capLines(items, function (it) { return cfg && cfg.model === 'product' && KiwiLoyaltyRules.qualifyingQty(cfg, [it]) > 0; }) : { rows: (Array.isArray(items) ? items : []).slice(0, 100), dropped: 0 }; };
+  var capLines = function (items, book) { var V = outboxRead.vault, cfg = config(book), hit = function (it) { try { return !!(cfg && cfg.model === 'product' && KiwiLoyaltyRules.qualifyingQty(cfg, [it]) > 0); } catch (_) { return false; } }, list = Array.isArray(items) ? items : []; return V && V.capLines ? V.capLines(items, hit) : list.length <= 100 ? { rows: list, dropped: 0 } : { rows: list.filter(hit).concat(list.filter(function (it) { return !hit(it); })).slice(0, 100), dropped: list.length - 100 }; };   // sans le coffre : même règle (les lignes à tampon d'abord) et la perte comptée, jamais « 0 ligne perdue »
   function recordPurchase(id, opts, book) {
     book = book || bookId();
     opts = opts || {};

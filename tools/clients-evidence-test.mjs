@@ -139,4 +139,20 @@ const key = 'kiwi:clients-purchases:v1:' + BOOK;
   ok(ev.items.length === 100 && ev.itemsDropped === 20, 'the truncation is marked with the number of lines left out');
   ok(ev.items.some(i => i.name === 'Café noir'), 'the stamp-bearing line at position 110 survives the cap');
 }
+// Rating 22, clients#B1 : sans le coffre (module absent au chargement), la coupe à 100 lignes garde la même règle et compte la perte.
+{
+  const d = device(new Map(), fakeIDB()); await settle();
+  d.api.attachOutboxVault(null);   // le coffre n'est pas (encore) là
+  d.api.setConfig({ model: 'product', product: { item: 'Café', target: 10, reward: 'x', ids: [] } }, BOOK);
+  const c = d.api.upsert({ name: 'Lines', phone: '0612345673' }, BOOK);
+  const items = Array.from({ length: 120 }, (_, i) => ({ id: 'p' + i, name: i === 110 ? 'Café noir' : 'Article ' + i, qty: 1, total: 1 }));
+  d.api.recordPurchase(c.id, { amount: 120, saleId: 'big-novault', items }, BOOK); await settle();
+  const ev = JSON.parse(d.storage.get(key) || '[]').find((e) => e.saleRef === 'big-novault' || /big-novault/.test(e.ref || ''));
+  ok(ev && ev.items.length === 100 && ev.itemsDropped === 20, 'without the vault helper the cut still reports the 20 lines left out, never 0');
+  ok(ev && ev.items.some(i => i.name === 'Café noir'), 'and the stamp-bearing line at position 110 still survives the cap');
+  const small = Array.from({ length: 3 }, (_, i) => ({ id: 's' + i, name: 'S' + i, qty: 1, total: 1 }));
+  d.api.recordPurchase(c.id, { amount: 3, saleId: 'small-novault', items: small }, BOOK); await settle();
+  const ev2 = JSON.parse(d.storage.get(key) || '[]').find((e) => e.saleRef === 'small-novault' || /small-novault/.test(e.ref || ''));
+  ok(ev2 && ev2.items.length === 3 && !ev2.itemsDropped, 'a short sale keeps every line and reports no loss');
+}
 console.log(`✓ clients evidence: ${checks} checks`);
