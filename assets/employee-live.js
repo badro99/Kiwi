@@ -215,46 +215,69 @@
     if (lang === 'en') return { title: 'Punch to be corrected by a manager', in: 'Clock in', out: 'Clock out', dismiss: 'Dismiss this punch from this phone', sent: 'Sent to your manager for a decision', unsent: 'Not yet sent to your manager', persistence: 'Attendance could not be saved on this device: ', unreadable: 'Attendance storage could not be read. Data is retained for recovery, contact your manager.', approved: 'Approved by your manager: counted at the original time', rejected: 'Refused by your manager: not counted' };
     return { title: 'Pointage à corriger par un responsable', in: 'Arrivée', out: 'Départ', dismiss: 'Masquer ce pointage sur ce téléphone', sent: 'Transmis au responsable pour décision', unsent: 'Pas encore transmis au responsable', persistence: 'Pointage non sauvegardé sur cet appareil : ', unreadable: 'Le stockage des pointages est illisible. Les données sont conservées pour récupération, contactez votre responsable.', approved: 'Approuvé par le responsable : compté à l’heure d’origine', rejected: 'Refusé par le responsable : non compté' };
   }
+  /* r22 employee#A2: the panel and each correction row are kept and updated by opId, so a
+     refresh or an arriving decision never rebuilds them under an employee who is reading
+     or has a row's button focused. Only a row that left the queue goes away. */
+  var correctionView = null;
+  function correctionWhen(item, lang) {
+    var zone = lastData && lastData.store && lastData.store.timezone || 'Africa/Casablanca';
+    return new Date(Number(item.at)).toLocaleString(lang === 'ar' ? 'ar-MA' : lang === 'en' ? 'en-GB' : 'fr-FR', { timeZone: (globalThis.KiwiZoneLaw?.effectiveZone(zone, Number(item.at)) || zone), year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  function holdsFocus(el) { var active = document.activeElement; return !!(active && el && (el === active || (typeof el.contains === 'function' && el.contains(active)))); }
   function renderCorrections() {
     if (!document.createElement || !document.body) return;
     var container = document.getElementById('main-content');
     if (!container) return;
     var panel = document.getElementById('employee-punch-corrections');
-    if (panel) panel.remove();
+    var view = correctionView && panel && panel === correctionView.panel ? correctionView : null;
+    if (panel && !view) panel.remove();
     var items = queueOwner ? records(queueOwner).filter(needsCorrection) : [];
-    if (!items.length && !recovery[queueOwner] && !persistence[queueOwner]) return;
+    if (!items.length && !recovery[queueOwner] && !persistence[queueOwner]) { if (view) view.panel.remove(); correctionView = null; return; }
     var lang = document.documentElement.lang, words = correctionWords(lang);
-    panel = document.createElement('section');
-    panel.id = 'employee-punch-corrections';
+    if (!view) {
+      panel = document.createElement('section');
+      panel.id = 'employee-punch-corrections';
+      panel.className = 'employee-punch-corrections';
+      panel.tabIndex = -1;
+      view = correctionView = { panel: panel, title: document.createElement('h2'), unreadable: document.createElement('p'), failure: document.createElement('p'), rows: {}, order: [] };
+      view.unreadable.setAttribute('role', 'alert'); view.failure.setAttribute('role', 'alert');
+      panel.appendChild(view.title); panel.appendChild(view.unreadable); panel.appendChild(view.failure);
+      container.prepend(panel);
+    }
+    panel = view.panel;
     panel.setAttribute('aria-label', words.title);
     panel.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    panel.className = 'employee-punch-corrections';
-    panel.tabIndex = -1;
-    var title = document.createElement('h2'); title.textContent = words.title; panel.appendChild(title);
-    if (recovery[queueOwner]) {
-      var notice = document.createElement('p'); notice.setAttribute('role', 'alert');
-      notice.textContent = words.unreadable;
-      panel.appendChild(notice);
-    }
-    if (persistence[queueOwner]) {
-      var failure = document.createElement('p'); failure.setAttribute('role', 'alert');
-      failure.textContent = words.persistence + persistence[queueOwner];
-      panel.appendChild(failure);
-    }
-    items.forEach(function (item) {
-      var row = document.createElement('div'), label = document.createElement('p');
-      label.textContent = [item.kind === 'clock-in' ? words.in : words.out, new Date(Number(item.at)).toLocaleString(lang === 'ar' ? 'ar-MA' : lang === 'en' ? 'en-GB' : 'fr-FR', { timeZone: (globalThis.KiwiZoneLaw?.effectiveZone(lastData && lastData.store && lastData.store.timezone || 'Africa/Casablanca', Number(item.at)) || (lastData && lastData.store && lastData.store.timezone || 'Africa/Casablanca')), year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })].join(' · ');
-      row.appendChild(label);
-      var button = document.createElement('button'); button.type = 'button'; button.textContent = words.dismiss;
-      button.addEventListener('click', function () {
-        var owner = queueOwner;
-        saveTask(function () { return dropItem(owner, item.opId, { result: 'correction-dismissed' }); }).then(renderCorrections);
-      });
-      row.appendChild(button);
-      var state = document.createElement('p'); state.textContent = item.decision === 'approved' ? words.approved : item.decision === 'rejected' ? words.rejected : item.reported === true ? words.sent : words.unsent; row.appendChild(state);
-      panel.appendChild(row);
+    view.title.textContent = words.title;
+    view.unreadable.textContent = recovery[queueOwner] ? words.unreadable : ''; view.unreadable.hidden = !recovery[queueOwner];
+    view.failure.textContent = persistence[queueOwner] ? words.persistence + persistence[queueOwner] : ''; view.failure.hidden = !persistence[queueOwner];
+    var live = {};
+    items.forEach(function (item) { live[String(item.opId)] = item; });
+    var lostFocus = -1;
+    view.order = view.order.filter(function (key, at) {
+      if (live[key]) return true;
+      if (lostFocus < 0 && holdsFocus(view.rows[key].row)) lostFocus = at;
+      view.rows[key].row.remove(); delete view.rows[key];
+      return false;
     });
-    container.prepend(panel);
+    items.forEach(function (item) {
+      var key = String(item.opId), cell = view.rows[key];
+      if (!cell) {
+        cell = view.rows[key] = { row: document.createElement('div'), label: document.createElement('p'), button: document.createElement('button'), state: document.createElement('p') };
+        cell.button.type = 'button';
+        cell.button.addEventListener('click', function () {
+          var owner = queueOwner;
+          saveTask(function () { return dropItem(owner, item.opId, { result: 'correction-dismissed' }); }).then(renderCorrections);
+        });
+        cell.row.appendChild(cell.label); cell.row.appendChild(cell.button); cell.row.appendChild(cell.state);
+        panel.appendChild(cell.row); view.order.push(key);
+      }
+      var label = [item.kind === 'clock-in' ? words.in : words.out, correctionWhen(item, lang)].join(' · ');
+      if (cell.label.textContent !== label) cell.label.textContent = label;
+      if (cell.button.textContent !== words.dismiss) cell.button.textContent = words.dismiss;
+      var state = item.decision === 'approved' ? words.approved : item.decision === 'rejected' ? words.rejected : item.reported === true ? words.sent : words.unsent;
+      if (cell.state.textContent !== state) cell.state.textContent = state;
+    });
+    if (lostFocus >= 0) { var next = view.order.length && view.rows[view.order[Math.min(lostFocus, view.order.length - 1)]].button; try { (next || panel).focus({ preventScroll: true }); } catch (_) {} }
   }
   function loadQueue(owner) {
     return idb(owner).then(function (items) { copies[owner] = merge(records(owner), items || []); });

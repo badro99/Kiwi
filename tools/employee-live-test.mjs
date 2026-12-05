@@ -1124,7 +1124,7 @@ ok(/if\s*\(!SV_DEMO\s*&&\s*\(!merchant\s*\|\|\s*!session\)\)[\s\S]{0,180}Session
     ok(posts.filter(p => p.opId === 'expired')[0].capturedAgoMs > 12 * 3600000 && JSON.parse(local.get(key)).some(i => i.opId === 'expired' && i.reported === true),
       'Wave S : la demande transmise reste sur le téléphone, marquée transmise');
     if (lang === 'ar' && panel) {
-      panel.children[1].children[1].click();
+      panel.children.find(c => c.children.length > 1).children[1].click();   // the first correction row's dismiss button
       await new Promise(resolve => setImmediate(resolve));
       const reopened = boot(lang); await reopened.live.refresh(); await reopened.live.flushPunches();
       ok(reopened.body.children.length === 0, 'Wave S : masquage explicite conservé après réouverture');

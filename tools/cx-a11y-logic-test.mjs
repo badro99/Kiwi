@@ -74,9 +74,11 @@ await test('correction timestamp uses refreshed merchant zone and Morocco law', 
   for (const zone of ['Africa/Casablanca', 'Pacific/Auckland']) {
     nodes.length = 0;
     const at = Date.parse('2026-11-04T12:00:00Z');
-    const render = fn('assets/employee-live.js', 'renderCorrections', { document, Date, lastData: { store: { timezone: zone } }, KiwiZoneLaw: ctx.KiwiZoneLaw, queueOwner: 'fixture', persistence: {}, recovery: {}, records: () => [{ at, kind: 'clock-in' }], needsCorrection: () => true, correctionWords: () => ({ title: 'Correction', in: 'In', dismiss: 'Dismiss' }) });
+    const lastData = { store: { timezone: zone } };
+    const correctionWhen = fn('assets/employee-live.js', 'correctionWhen', { Date, lastData, globalThis: { KiwiZoneLaw: ctx.KiwiZoneLaw } });
+    const render = fn('assets/employee-live.js', 'renderCorrections', { document, Date, lastData, KiwiZoneLaw: ctx.KiwiZoneLaw, queueOwner: 'fixture', persistence: {}, recovery: {}, records: () => [{ at, kind: 'clock-in' }], needsCorrection: () => true, correctionWords: () => ({ title: 'Correction', in: 'In', dismiss: 'Dismiss' }), correctionView: null, correctionWhen, holdsFocus: () => false });
     render();
-    const label = nodes.find(n => n.tag === 'p').textContent;
+    const label = nodes.find(n => n.tag === 'p' && n.textContent).textContent;   // the two alert slots stay empty
     const expected = new ctx.KiwiZoneLaw.DateTimeFormat('en-GB', { timeZone: zone, year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(at);
     assert.equal(label, 'In · ' + expected);
   }
