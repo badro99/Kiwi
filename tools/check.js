@@ -1779,7 +1779,7 @@ section('Whole-project regressions');
     'catalog-durable-recovery-test.mjs', 'catalog-shelf-split-test.mjs',   // gros catalogue : le rayon en local, la réserve en IndexedDB, jamais d'envoi partiel
     'catalog-cross-tab-conflict-test.mjs',
     'catalog-cross-tab-browser-test.mjs',
-    'inventory-ledger-test.mjs',
+    'inventory-ledger-test.mjs', 'inventory-ledger-recovery-test.mjs',
     'inventory-consumption-batch-test.mjs', 'option-stock-consumption-test.mjs', 'restaurant-stock-sale-flow-test.mjs', 'packaging-stock-test.mjs', 'option-food-cost-test.mjs', 'offered-items-test.mjs', 'till-kit-discount-label-test.mjs', 'split-alloc-parity-test.mjs',
     'inventory-queue-unblock-test.mjs', 'inventory-refused-approval-test.mjs', 'caisse-stock-approval-test.mjs',
     /* Le curseur de stock : une caisse ne saute jamais les mouvements d'une

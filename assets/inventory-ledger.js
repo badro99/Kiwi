@@ -95,7 +95,7 @@
   var cachedDoc = null;
   var cachedSnapshotDoc = null;
   var cachedSnapshot = null;
-  var health = { lastStatus: 0, lastError: '', lastAttemptAt: 0, lastAcknowledgedAt: 0, storageError: false };
+  var health = { lastStatus: 0, lastError: '', lastAttemptAt: 0, lastAcknowledgedAt: 0, storageError: false, corrupt: '', corruptUnsaved: false };
 
   function real() {
     try { return !!(window.KiwiEnv && window.KiwiEnv.isReal && window.KiwiEnv.isReal()) || !!window.KiwiPlatform?.isPaired?.() || !!paired(); }
@@ -163,7 +163,20 @@
       var k = key();
       var raw = localStorage.getItem(k) || 'null';
       if (cachedDoc && cachedKey === k && cachedRaw === raw) return cachedDoc;
-      var d = JSON.parse(raw);
+      /* UN REGISTRE ILLISIBLE N'EST JAMAIS ÉCRASÉ EN SILENCE. Avant, il
+       * devenait un registre vide et le prochain mouvement réécrivait la clé :
+       * les sorties jamais reçues par le serveur disparaissaient. La copie brute
+       * part en quarantaine (une clé par contenu) ; si elle ne peut pas y aller,
+       * write() refuse de toucher à l'original et l'état le dit. */
+      var d = null, bad = false;
+      try { d = JSON.parse(raw); } catch (_) { bad = true; }
+      if (raw !== 'null' && (!d || typeof d !== 'object' || Array.isArray(d))) bad = true;
+      if (bad) {
+        var qk = k + ':corrupt:' + hash(raw);
+        try { if (localStorage.getItem(qk) == null) localStorage.setItem(qk, raw); health.corrupt = qk; health.corruptUnsaved = false; }
+        catch (_) { health.corrupt = qk; health.corruptUnsaved = true; }
+        d = null;
+      }
       if (!d || typeof d !== 'object') d = blank();
       d.base = d.base && typeof d.base === 'object' ? d.base : {};
       d.rows = Array.isArray(d.rows) ? d.rows : [];
@@ -203,7 +216,11 @@
       d.base[k] = Math.round(((+d.base[k] || 0) + (+r.qty || 0)) * 1000) / 1000;
     });
     d.rows = out;
-    if (d.opened.length > 20000) d.opened = d.opened.slice(-20000);
+    /* Les soldes initiaux restent tous connus : un par article, variante et
+     * emplacement, la liste suit la taille du catalogue. La couper à 20 000
+     * laissait ensureOpening réécrire un solde déjà fondu (stock compté deux
+     * fois). On retire seulement les doublons. */
+    if (d.opened.length > 20000) d.opened = Array.from(new Set(d.opened));
     return d;
   }
   /* UN STOCKAGE PLEIN NE DOIT PAS AVALER LES MOUVEMENTS EN SILENCE.
@@ -213,6 +230,11 @@
    * caisse le remonte à la console : avant, la vente ne laissait aucune trace. */
   function write(d, batch) {
     var k = key(); var next = d; var raw;
+    if (health.corruptUnsaved && health.corrupt && health.corrupt.indexOf(k + ':corrupt:') === 0) {
+      health.storageError = true;
+      if (!batch) subs.forEach(function (fn) { try { fn(); } catch (_) {} });
+      return;
+    }
     try {
       next = compact(d); raw = JSON.stringify(next);
       try { localStorage.setItem(k, raw); }
@@ -586,6 +608,7 @@
       lastStatus: health.lastStatus, lastError: health.lastError,
       lastAttemptAt: health.lastAttemptAt, lastAcknowledgedAt: health.lastAcknowledgedAt,
       storageError: health.storageError,
+      corrupt: health.corrupt, corruptUnsaved: health.corruptUnsaved,
     };
   }
   /* LES LIGNES REFUSÉES, ET LEUR AUTORISATION.
