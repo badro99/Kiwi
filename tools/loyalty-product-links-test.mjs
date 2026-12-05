@@ -79,4 +79,23 @@ const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].s
   ok(L.linkedIds('café', null).length === 260 && L.MAX_IDS === 2000, 'all 260 links survive below the new 2000 cap');
   ok(L.linkedIds('café', null, Array.from({length: 2001}, (_, i) => ({id: String(i + 1), name: 'Café'}))).length === 2001, 'overflow stays visible to the save guard');
 }
+/* Rating 22, loyalty#A0 : un catalogue pas encore chargé n'est pas « aucun produit ». */
+function bare(vd, mods = {}) {
+  const window = { KiwiVenue: { getVenue: () => 'v-1', getCurrentVenueData: () => vd }, ...mods };
+  vm.runInContext(source, vm.createContext({ window }));
+  return window.KiwiLoyaltyLinks;
+}
+{
+  let L = bare({ type: 'boutique' }, { KiwiMenuStore: { items: () => [{ id: 'm1', name: 'Café' }] } });
+  L.linkedIds('café', null);
+  ok(L.unavailable().join() === 'boutique', 'a shop whose boutique catalogue module is absent reports it, even with a menu answering');
+  L = bare({ type: 'restaurant' }, { KiwiBoutiqueCatalog: { listProducts: () => [] } });
+  L.linkedIds('café', null);
+  ok(L.unavailable().join() === 'menu', 'a restaurant whose menu module is absent reports the menu');
+  L = bare(null);
+  L.linkedIds('café', null);
+  ok(L.unavailable().join() === 'catalogue', 'no venue data and no catalogue at all: reported, never an empty success');
+  L = bare({ type: 'boutique', subtype: 'maison' }, { KiwiBoutiqueCatalog: { listProducts: () => [{ id: 'b1', name: 'Café' }] } });
+  ok(same(L.linkedIds('café', null), ['b1']) && L.unavailable().length === 0, 'a shop with its catalogue loaded and no menu module: nothing missing');
+}
 console.log(`\n✓ loyalty-product-links-test · ${checks} checks`);

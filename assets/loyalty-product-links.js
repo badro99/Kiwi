@@ -87,6 +87,16 @@
         items = items.concat(B.listProducts() || []);
       }
     } catch (_) { failures.push('boutique'); }
+    /* A catalogue module not loaded yet (lazy page) is not « no products »: the save must
+       wait for it. A shop expects the boutique catalogue, any other venue the menu. */
+    try {
+      var M2 = window.KiwiMenuStore, B2 = window.KiwiBoutiqueCatalog, V2 = window.KiwiVenue, vd = null;
+      try { vd = V2 && V2.getCurrentVenueData && V2.getCurrentVenueData(); } catch (_) { vd = null; }
+      var shop = !!(vd && /boutique|maison/.test(String(vd.type || '') + ' ' + String(vd.subtype || ''))), hasMenu = !!(M2 && M2.items), hasShop = !!(B2 && B2.listProducts);
+      if (shop && !hasShop && failures.indexOf('boutique') < 0) failures.push('boutique');
+      else if (vd && !shop && !hasMenu && failures.indexOf('menu') < 0) failures.push('menu');
+      else if (!hasMenu && !hasShop) failures.push('catalogue');
+    } catch (_) { failures.push('catalogue'); }
     return items;
   }
 
