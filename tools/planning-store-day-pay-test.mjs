@@ -83,7 +83,7 @@ const handlers = {};
 const fn = () => '';
 const minutes = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
 const member = { id: 'm1', firstName: 'Test', hourlyRate: 17.29 };
-const view = createPayrollView({
+const viewDeps = {
   AVATAR_COLORS: {}, IC: {}, Kiwi: { toast() {} }, handlers, live: {},
   buildPeriod: () => ({ days: ['2026-08-17'], startFr: '17/08', endFr: '17/08' }),
   correctionsHtml: fn, dateLocale: () => 'fr-FR', fmtPay, payCents, deferredMark: fn, esc: (v) => String(v), fmtHours: (v) => String(v), fmtMad: (n) => String(Math.round(n)) + ' MAD',
@@ -94,7 +94,8 @@ const view = createPayrollView({
   periodNavigatorHtml: fn, periodPillsHtml: fn, render() {}, renderPlanningPane: fn, saveCustomTeams() {},
   shiftHours: (s) => (minutes(s.end) - minutes(s.start)) / 60, svgIcon: fn,
   t: () => ({ plNothing: '', plApplied: () => '' }), teamKey: () => 'v', toISO: (d) => new Date(d).toISOString().slice(0, 10), trLang: () => 'fr',
-});
+};
+const view = createPayrollView(viewDeps);
 handlers['kt-plan-apply']();
 const copied = window.__kiwiTeamV2.hoursByVenue.v.m1['2026-08-17'];
 ok(copied === 430 / 60, 'a planned 7 h 10 is copied exactly, not rounded up to 7,17 h');
@@ -105,6 +106,14 @@ const cell = html.match(/kt-h-pay mono"><b>([^<]+)<\/b>/);
 ok(cell && cell[1].replace(/\s/g, ' ') === pay.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\s/g, ' '),
   'the hours grid shows the pay to the centime (' + (cell && cell[1]) + ')');
 ok(/kt-h-foot-tot mono">[\s\S]*?<b>[^<]*,91<\/b><span>MAD/.test(html), 'and so does the period total');
+/* rating 22, planning#A1 : la case « aujourd'hui » suit le jour du magasin. */
+window.KiwiPlanningCore = { storeToday: () => '2026-08-17' };
+const view2 = createPayrollView({ ...viewDeps, buildPeriod: () => ({ days: ['2026-08-16', '2026-08-17'], startFr: '16/08', endFr: '17/08' }),
+  toISO: () => '2026-08-16' });   // l'appareil du gérant est encore la veille
+const grid = view2.renderHoursPane(T, {}, 'v', [member]);
+const todayCells = grid.match(/kt-day-cell today[^>]*>\s*<input[^>]*data-day="([^"]+)"/g) || [];
+ok(todayCells.length === 1 && /data-day="2026-08-17"/.test(todayCells[0]), 'the hours grid marks the store day as today, not the device date');
+delete window.KiwiPlanningCore;
 const tiles = view.payTiles(T, { totalHours: 1, variablePay: 123.91, baseMass: 0, salaried: 0, rated: 1, share: 1, baseDue: 0 }, { days: ['2026-08-17'] }, 1);
 ok(/123,91/.test(tiles[0].v) && /123,91/.test(tiles[2].v), 'the amount to pay and the variable pay keep their centimes');
 console.log(`✓ planning-store-day-pay-test · ${checks} checks`);

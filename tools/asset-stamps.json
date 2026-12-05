@@ -1924,8 +1924,8 @@
     "sha": "b63bab34fe131b6e"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "519",
-    "sha": "df4350d06fb2643c"
+    "v": "520",
+    "sha": "ffcb3805c2def15d"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2004,8 +2004,8 @@
     "sha": "2b925fba036386df"
   },
   "assets/planning/payroll-view.js": {
-    "v": "26",
-    "sha": "cef8ef33026065aa"
+    "v": "27",
+    "sha": "3aae348364db0dba"
   },
   "assets/planning/seller-commissions.js": {
     "v": "4",
@@ -2964,8 +2964,8 @@
     "sha": "3cb977732d0c9fb3"
   },
   "assets/team-hours.js": {
-    "v": "57",
-    "sha": "9109bf55a9ecac3d"
+    "v": "58",
+    "sha": "d3aaab2aba3b1952"
   },
   "assets/team.js": {
     "v": "373",

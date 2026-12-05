@@ -63,7 +63,7 @@
     'assets/team/catalog.js?v=2',
     'assets/team.js?v=373',
     'assets/team/profile-ui.js?v=36',
-    'assets/team-hours.js?v=57',
+    'assets/team-hours.js?v=58',
     'assets/team/job-labels.js?v=5',
     'assets/cancellation-history.js?v=3',
     'assets/cash-sessions.js?v=19',

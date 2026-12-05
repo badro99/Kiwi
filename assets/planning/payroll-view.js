@@ -46,13 +46,18 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
       return `<th class="kt-day-head"><span class="d">${pad(dt.getUTCDate())}</span><span class="m">${dayLbl}</span></th>`;
     }).join('');
 
+    /* « Aujourd'hui » est le jour du magasin (son fuseau, son seuil de 5 h),
+       comme l'ancre de la période : pas la date de l'appareil du gérant. */
+    let today = '';
+    try { today = window.KiwiPlanningCore?.storeToday?.() || ''; } catch (_) {}
+    if (!today) today = toISO(new Date());
     const rows = members.map(m => {
       const row = hours[m.id] || {};
       let total = 0;
       const cells = period.days.map(d => {
         const v = +(row[d] || 0);
         total += v;
-        const isToday = (d === toISO(new Date()));
+        const isToday = (d === today);
         return `<td class="kt-day-cell${isToday ? ' today' : ''}${locked ? ' locked' : ''}">
           <input type="text" inputmode="decimal" aria-label="${esc(T.tabHours + ' · ' + memberFullName(m) + ' · ' + d)}" value="${esc(fmtHours(v))}" data-hours-value="${v}" data-kt-hour data-mid="${esc(m.id)}" data-day="${esc(d)}" ${locked ? 'disabled' : ''} />${deferredMark(venueType, m.id, d)}
         </td>`;
