@@ -408,6 +408,19 @@ const tillWindow = (page) => page.evaluate(() => {
   const b = window.KiwiDayReport.dayBounds(day);
   return { day, from: b.from, to: b.to, opened: shiftOpenedAt ? shiftOpenedAt.getTime() : 0 };
 });
+/* What each till still holds back from the server: the sale outbox. A sale
+   rung on a till and absent from the ledger shows up here, not as a guess. */
+const outboxes = [];
+for (const [p] of TILLS) {
+  const o = await p.evaluate(async () => {
+    const st = window.KiwiSaleQueue ? window.KiwiSaleQueue.status() : null;
+    let probe = 0; try { probe = (await fetch('/api/zz-none', { cache: 'no-store' })).status; } catch (_) { probe = -1; }
+    return { online: navigator.onLine, probe, pending: st && st.pending, held: st && st.held, blocked: st && st.blocked, sending: st && st.sending,
+      total: st && st.total, oldest: st && st.oldestPendingAt, blockedEntries: st && (st.blockedEntries || []).slice(0, 3).map((b) => JSON.stringify(b).slice(0, 160)) };
+  }).catch((e) => ({ error: String(e.message || e).slice(0, 160) }));
+  outboxes.push(`${p.who}: ${JSON.stringify(o)}`);
+  log(`${p.who} · outbox at closing ${JSON.stringify(o)}`);
+}
 const tillReports = [];
 const windows = {};
 for (const [p, w, deviceId] of TILLS) {
@@ -505,6 +518,7 @@ const lines = [];
 lines.push(`# Service night · seed ${SEED}`, '', `${new Date().toISOString()} · ${MINUTES} min rush from ${START} Casablanca · ${((Date.now() - t0) / 60000).toFixed(1)} min wall clock`, '');
 lines.push(`${counts.parties} parties (${counts.paid} paid) · ${counts.orders} orders · ${counts.sales} live sales · ${counts.printed} print jobs · ${counts.calls} API calls from the devices · ${pages.reduce((s, p) => s + (p.tapMisses || 0), 0)} table taps the till missed (tapped again) · ${pages.reduce((s, p) => s + (p.lancerRetries || 0), 0)} « Lancer » refused as a stale visit (sent again)`, '');
 if (dashboard) lines.push('Dashboard days: ' + dashboard.days.join(' · '), '');
+lines.push('Sale outbox at closing:', ...outboxes.map((l) => `- ${l}`), '');
 { const taps = pages.flatMap((p) => (p.tapLog || []).map((l) => `${p.who} · ${l}`)); if (taps.length) lines.push('Taps the till missed:', ...taps.slice(0, 20).map((l) => `- ${l}`), ''); }
 lines.push('## Invariants', '');
 for (const r of results) {

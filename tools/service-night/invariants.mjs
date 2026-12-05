@@ -38,6 +38,11 @@ export function checkNight({ db, merchant, printed, parties, tillReports = [], d
   const sessions = db.prepare('SELECT * FROM table_sessions WHERE merchant = ?').all(merchant);
   const liveOrder = (o) => o.status !== 'rejected' && !o.cancel_ts;
   const cents = (o) => Math.round(Number(o.total) * 100);
+  /* A visit told in one line: when it opened and closed, its orders, its sales. */
+  const t0 = orders.length ? orders[0].created_ts : 0, at = (ts) => (ts ? '+' + Math.round((ts - t0) / 1000) + 's' : '·');
+  const visitLine = (v) => `visit ${String(v.id).slice(-6)} opened ${at(v.opened_ts)}${v.closed_ts ? ` closed ${at(v.closed_ts)} by ${v.closed_by}` : ' open'}: `
+    + orders.filter((o) => o.session_id === v.id).map((o) => `#${o.number} ${o.channel || ''} ${at(o.created_ts)} ${mad(cents(o))} ${o.paid_ts ? 'paid ' + at(o.paid_ts) : o.status}`).join(', ')
+    + (live.some((x) => x.session_id === v.id) ? ' · sales ' + live.filter((x) => x.session_id === v.id).map((x) => `${mad(x.amount_cents)} ${x.method} ${at(x.ts)} « ${x.label} »`).join(', ') : '');
 
   /* I1 · every paid order has exactly one sale (a split: its shares, no more). */
   {
@@ -55,7 +60,11 @@ export function checkNight({ db, merchant, printed, parties, tillReports = [], d
       const owed = paid.reduce((s, o) => s + cents(o), 0);
       const got = live.filter((s) => s.session_id === sid);
       const gotC = got.reduce((s, x) => s + Number(x.amount_cents), 0);
-      if (gotC !== owed) p.push(`visit ${String(sid).slice(-6)} table ${list[0].table_no}: tickets ${mad(owed)} MAD paid, sales ${mad(gotC)} MAD (${got.length} sale${got.length > 1 ? 's' : ''}: ${got.map((x) => mad(x.amount_cents) + ' ' + x.method).join(' + ') || 'none'})`);
+      if (gotC !== owed) {
+        p.push(`visit ${String(sid).slice(-6)} table ${list[0].table_no}: tickets ${mad(owed)} MAD paid, sales ${mad(gotC)} MAD (${got.length} sale${got.length > 1 ? 's' : ''}: ${got.map((x) => mad(x.amount_cents) + ' ' + x.method).join(' + ') || 'none'})`);
+        const vs = sessions.filter((v) => String(v.table_no) === String(list[0].table_no)).sort((a, b) => a.opened_ts - b.opened_ts), i = vs.findIndex((v) => v.id === sid);
+        if (i >= 0) p.push('  around it · ' + vs.slice(Math.max(0, i - 2), i + 2).map(visitLine).join(' | '));
+      }
     }
     /* What the night meant to cash, party by party: no party paid twice. */
     for (const party of parties.filter((x) => x.kind !== 'takeaway' && x.sessionId)) {
@@ -124,10 +133,8 @@ export function checkNight({ db, merchant, printed, parties, tillReports = [], d
       else p.push(`table ${o.table_no}: order #${o.number} still unpaid at the end of the night (${mad(cents(o))} MAD, status ${o.status})`);
     }
     /* The table's story, so a failure explains itself: its visits and their orders, in time order. */
-    const t0 = orders.length ? orders[0].created_ts : 0, at = (ts) => (ts ? '+' + Math.round((ts - t0) / 1000) + 's' : '·');
     for (const table of [...new Set(p.map((x) => /^table (\S+):/.exec(x)[1]))]) {
-      const story = sessions.filter((v) => String(v.table_no) === table).sort((a, b) => a.opened_ts - b.opened_ts).map((v) => `visit ${String(v.id).slice(-6)} opened ${at(v.opened_ts)}${v.closed_ts ? ` closed ${at(v.closed_ts)} by ${v.closed_by}` : ' open'}: `
-        + orders.filter((o) => o.session_id === v.id).map((o) => `#${o.number} ${o.channel || ''} ${at(o.created_ts)} ${o.paid_ts ? 'paid ' + at(o.paid_ts) : o.status}`).join(', '));
+      const story = sessions.filter((v) => String(v.table_no) === table).sort((a, b) => a.opened_ts - b.opened_ts).slice(-3).map(visitLine);
       const loose = orders.filter((o) => String(o.table_no) === table && !sessions.some((v) => v.id === o.session_id));
       if (loose.length) story.push('no visit: ' + loose.map((o) => `#${o.number} ${at(o.created_ts)} session ${String(o.session_id || '').slice(-6) || 'none'}`).join(', '));
       p.push(`  table ${table} story · ` + story.join(' | '));

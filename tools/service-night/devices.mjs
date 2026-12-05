@@ -152,6 +152,7 @@ export async function tillTapTable(page, table) {
      the click to the next table, which then got paid for this party. So the
      point is checked with elementFromPoint, and the tap counts only once the
      till shows this table (its bill, « Nouvelle table » or the carte). */
+  let shieldWaits = 0;
   for (let attempt = 0; attempt < 4; attempt++) {
     const at = await page.evaluate(async (id) => {
       const el = [...document.querySelectorAll(TBL_SEL)].find((e) => e.dataset.table === String(id) && e.getClientRects().length);
@@ -169,6 +170,9 @@ export async function tillTapTable(page, table) {
       return { x, y, ok: !!tbl && tbl.dataset.table === String(id), over: hit ? hit.outerHTML.replace(/>[\s\S]*$/, '>').slice(0, 120) + ' in ' + [hit.parentElement, hit.parentElement && hit.parentElement.parentElement].filter(Boolean).map((e) => e.tagName + '.' + String(e.className || '').split(' ')[0] + (e.id ? '#' + e.id : '')).join(' < ') : 'nothing' };
     }, table);
     if (!at) throw new Error(`table ${table} is not on the plan`);
+    /* The 700 ms shield after a payment confirm (caisse-phone.js) takes every
+       touch on purpose: a cashier's next tap waits it out, it is not a miss. */
+    if (!at.ok && /z-index: 2147483000; background: transparent/.test(at.over) && shieldWaits++ < 6) { await sleep(800); attempt--; continue; }
     if (at.ok) {
       await page.mouse.click(at.x, at.y);
       const took = await page.waitForFunction((id) => String(selectedId) === String(id) || mode === 'order'
