@@ -319,6 +319,16 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   version 1.0.8 created, build 74 attached, What's New in French, English and Arabic (change due
   after cash, toasts, épicerie stock, maison design, service day after midnight), automatic
   release to all users at once, status Waiting for Review.
+- **Build 77 uploaded and submitted in place of build 76, version 1.0.9** (`a14e87d54`, 5 Dec 2026,
+  main with the iPad live socket fix (`db43cd4b5`: one-minute ticket from `GET /api/live/ticket`, since the
+  native WebSocket carries no cookies, and no reconnect loop after a refusal; Browse waiter orders reach
+  the print hub iPad within 3 s), the print hub lease no longer waking the floor and socket pokes
+  throttled to one full till refresh per 30 s (`a14e87d54`), the 2027 « Encaisser » waking the print
+  bridge (`396bf81fb`, `99dd2e336`) and the 80 mm receipt layout (`b61820994`). No check.js gate (owner
+  rule); touched suites passed. Archived from a scratch copy of `tools/app-archive.sh` with the gate line
+  removed. "Upload succeeded" at 15:17 UTC. 1.0.9 was removed from review (build 76, Waiting for Review
+  since 01:02 UTC), build 77 attached once processed, and resubmitted at 15:29 UTC with the same What's
+  New, automatic release to all users at once, status Waiting for Review.
 - **Build 76 uploaded and submitted in place of build 75, version 1.0.9** (`9a03a3ed3`, 5 Dec 2026,
   main with « Table réglée, clients encore à table » (`4bf4eada2`, God mode `tableStaysPaid`, off by
   default, on by default for Browse), the table-settlement and S.failed suite repairs (`01f3c2010`,
