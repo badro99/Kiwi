@@ -240,7 +240,7 @@ var SHELL = [
      un script, deux feuilles) et n'a pas de session à protéger. */
   '/booking.html',
   '/assets/booking.js?v=79',
-  '/assets/booking-recover.js?v=7',
+  '/assets/booking-recover.js?v=8',
   '/assets/icons/material/event_busy.svg',
   '/assets/booking.css?v=27',
   '/assets/phone.js?v=1',

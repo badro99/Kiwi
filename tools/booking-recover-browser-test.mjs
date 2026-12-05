@@ -52,6 +52,7 @@ const server = http.createServer((rq, rs) => {
     return send(200, { name: 'Hammam Test', tz: 'Africa/Casablanca', hoursSet: true, services: [{ id: 's1', name: 'Hammam', duration: 60, price: 200 }] });
   }
   if (u.pathname.startsWith('/api/')) return send(404, { error: 'none' });
+  if (u.pathname === '/assets/booking-recover.js' && process.env.RECOVER_SRC) { rs.writeHead(200, { 'Content-Type': 'text/javascript' }); rs.end(fs.readFileSync(process.env.RECOVER_SRC)); return; }
   const p = path.resolve(root, '.' + decodeURIComponent(u.pathname));
   if (!p.startsWith(root + path.sep)) { rs.writeHead(403); rs.end(); return; }
   fs.readFile(p, (err, data) => { rs.writeHead(err ? 404 : 200, { 'Content-Type': mime[path.extname(p)] || 'application/octet-stream' }); rs.end(err ? '' : data); });
@@ -119,6 +120,37 @@ await tests.run('fr-to-ar-phone-form-follows-language', async (t) => {
   assert.equal(await page.$$eval('.bk-recover', (els) => els.length), 1, 'one form after a re-render');
 });
 
+// r22, booking#A1: a render while the guest types in the recovery form keeps what was
+// typed, the form open, and the caret in the field (old code put back a blank form).
+await tests.run('fr-phone-render-keeps-typed-recovery', async (t) => {
+  const page = await open(t);
+  await page.waitForSelector('.bk-aside .bk-recover summary');
+  await page.click('.bk-recover summary');
+  await page.focus('.bk-recover input[name="code"]');
+  await page.keyboard.type(CODE);
+  await page.focus('.bk-recover input[name="contact"]');
+  await page.keyboard.type('06 12');
+  await page.$eval('.bk-aside', (a) => { a.dataset.seen = '1'; });
+  // A real page render (choosing the service rebuilds the side panel), without moving focus.
+  await page.evaluate(() => document.querySelector('[data-service]').click());
+  await page.waitForFunction(() => document.querySelector('.bk-aside:not([data-seen]) .bk-recover'));
+  const after = await page.evaluate(() => ({
+    rebuilt: !document.querySelector('.bk-aside').dataset.seen,
+    open: document.querySelector('.bk-recover').open,
+    code: document.querySelector('.bk-recover input[name="code"]').value,
+    contact: document.querySelector('.bk-recover input[name="contact"]').value,
+    focused: document.activeElement && document.activeElement.name,
+    count: document.querySelectorAll('.bk-recover').length,
+  }));
+  assert.equal(after.rebuilt, true, 'the side panel really was rebuilt');
+  assert.equal(after.count, 1, 'one form after the render');
+  assert.equal(after.code, CODE, 'the typed code survives the render');
+  assert.equal(after.contact, '06 12', 'the half-typed contact survives the render');
+  assert.equal(after.open, true, 'the form stays open');
+  assert.equal(after.focused, 'contact', 'the caret stays in the contact field');
+  await page.keyboard.type(' 34 56 78');
+  assert.equal(await page.$eval('.bk-recover input[name="contact"]', (el) => el.value), '06 12 34 56 78', 'typing simply continues');
+});
 server.closeAllConnections();
 await new Promise((resolve) => server.close(resolve));
 await tests.finish();

@@ -37,11 +37,34 @@ export function recoverMarkup(s = strings()) {
     + '<p class="bk-recover-msg" role="status" aria-live="polite"></p><button type="submit">' + esc(s.go) + '</button></form></details>';
 }
 
-/* The side panel is rebuilt on every render; put the form back each time. */
+/* The side panel is rebuilt on every render. The SAME form node goes back each time
+   (r22, booking#A1): what the guest typed, whether it is open, and the field being
+   typed in survive a render; only its words follow the page language. */
+let node = null, lastField = null, lostAt = 0;
+function relabel(el) {
+  const s = strings(), lang = String(document.documentElement.lang || 'fr').slice(0, 2);
+  if (el.dataset.lang === lang) return;
+  el.dataset.lang = lang;
+  el.querySelector('summary').textContent = s.title;
+  const labels = el.querySelectorAll('label');
+  labels[0].firstChild.textContent = s.code; labels[1].firstChild.textContent = s.contact;
+  const btn = el.querySelector('button'); if (!btn.disabled) btn.textContent = s.go;
+}
 function place() {
   const aside = app && app.querySelector('.bk-aside');
   if (!aside || aside.querySelector('.bk-recover')) return;
-  aside.insertAdjacentHTML('beforeend', recoverMarkup());
+  if (!node) {
+    const box = document.createElement('div'); box.innerHTML = recoverMarkup(); node = box.firstChild;
+    node.dataset.lang = String(document.documentElement.lang || 'fr').slice(0, 2);
+    node.addEventListener('focusin', (e) => { lastField = e.target; lostAt = 0; });
+    node.addEventListener('focusout', (e) => { if (e.relatedTarget && !node.contains(e.relatedTarget)) lastField = null; else if (!e.relatedTarget) lostAt = Date.now(); });
+  }
+  /* Focus was in this form when the panel was torn down (no move elsewhere since): the
+     page's own focus keeper looked for the field before it was back, so put it back here. */
+  const restore = lastField && node.contains(lastField) && (!lostAt || Date.now() - lostAt < 200);
+  relabel(node);
+  aside.appendChild(node);
+  if (restore) { try { lastField.focus({ preventScroll: true }); } catch (_) {} }
 }
 
 async function submit(e) {
