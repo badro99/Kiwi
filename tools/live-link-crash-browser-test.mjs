@@ -63,6 +63,7 @@ const PAGE = `<!doctype html><meta charset="utf-8"><title>crash</title>
 const received = [];
 const files = {
   '/assets/live-link/sale-identity.js': new URL('../assets/live-link/sale-identity.js', import.meta.url),
+  '/assets/live-link/recovery-loader.js': new URL('../assets/live-link/recovery-loader.js', import.meta.url),
 
   '/assets/vendor/dexie.min.js': new URL('../assets/vendor/dexie.min.js', import.meta.url),
   '/assets/offline-db.js': new URL('../assets/offline-db.js', import.meta.url),

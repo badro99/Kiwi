@@ -1504,12 +1504,16 @@
     "sha": "d9869db7d4b5ea62"
   },
   "assets/live-link.js": {
-    "v": "146",
-    "sha": "cd0dcf0881db3c0c"
+    "v": "147",
+    "sha": "62ff9e4a31552cfb"
   },
   "assets/live-link/queue-store.js": {
     "v": "34",
     "sha": "074e064743b8f947"
+  },
+  "assets/live-link/recovery-loader.js": {
+    "v": "1",
+    "sha": "843e668e8ec00d46"
   },
   "assets/live-link/sale-identity.js": {
     "v": "4",
@@ -1956,8 +1960,8 @@
     "sha": "2059995018748136"
   },
   "assets/persistence-notices.js": {
-    "v": "2",
-    "sha": "5158c67cde21ddfe"
+    "v": "3",
+    "sha": "c77dd9c077691119"
   },
   "assets/phone.js": {
     "v": "1",
@@ -2552,8 +2556,8 @@
     "sha": "7d93b0de0585dd90"
   },
   "assets/pressing-ops.js": {
-    "v": "42",
-    "sha": "981fa5f568ce3408"
+    "v": "43",
+    "sha": "2c99b601971ec5d6"
   },
   "assets/pressing-rounds.js": {
     "v": "2",

@@ -15,7 +15,7 @@
     noticeQueue.push(event.detail);
     if (noticeScript) return;
     noticeScript = document.createElement('script');
-    noticeScript.src = 'assets/persistence-notices.js?v=2';
+    noticeScript.src = 'assets/persistence-notices.js?v=3';
     noticeScript.onload = function () {
       noticesReady = true;
       noticeQueue.splice(0).forEach(function (detail) { window.dispatchEvent(new CustomEvent('kiwi:persistence-notice', { detail: detail })); });
