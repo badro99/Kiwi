@@ -466,37 +466,51 @@
       ).join('');
     }
 
-    /* Allocate in centimes, including the remainder. Each returned amount has
-       at most two decimals and their sum is exactly the requested total. */
-    function shareMoney(total, n) {
-      const cents = minor(total);
-      const base = Math.floor(cents / n);
-      let rest = cents - base * n;
-      const out = [];
-      for (let i = 0; i < n; i++) {
-        out.push(major(base + (rest > 0 ? 1 : 0)));
-        if (rest > 0) rest--;
-      }
-      return out;
-    }
+    /* Allocation in centimes, one rule with the 2027 split pane (rating 22). */
+    /* GENERATED SHARED KiwiSplitAlloc BEGIN */
+    /* Copy of functions/api/_rules-split-alloc.js made by tools/build-shared-rules.mjs. Edit the source, then run the tool. */
+    var KiwiSplitAlloc = (function () {
+      /* Split allocation in centimes: one rule for the till's split engine
+       * (assets/caisse/split-tender.js) and the Design 2027 split pane
+       * (assets/kit/till.js). Before 5 Dec 2026 each carried its own copy and they
+       * disagreed on zero and negative weights (rating 22: till#B1, tables#B0). */
 
-    /* Allocate a monetary total proportionally to arbitrary positive weights.
-       Largest remainders receive the leftover centimes, so a discounted
-       article split preserves both the grand total and the relative shares. */
-    function shareWeighted(total, weights) {
-      const target = minor(total);
-      const clean = weights.map(w => Math.max(0, Number(w) || 0));
-      const sum = clean.reduce((s, w) => s + w, 0);
-      if (!clean.length) return [];
-      if (!(sum > 0)) return shareMoney(total, clean.length);
-      const raw = clean.map(w => target * w / sum);
-      const cents = raw.map(Math.floor);
-      let rest = target - cents.reduce((s, n) => s + n, 0);
-      raw.map((n, i) => ({ i, frac: n - cents[i] }))
-        .sort((a, b) => b.frac - a.frac || a.i - b.i)
-        .forEach(x => { if (rest > 0) { cents[x.i]++; rest--; } });
-      return cents.map(major);
-    }
+      /* An integer total in centimes into n shares: rounded down, the leftover
+         centimes one each to the first shares. */
+      function splitEqualCents(totalCents, n) {
+        const count = Math.max(1, Math.floor(Number(n) || 0));
+        const total = Math.round(Number(totalCents) || 0);
+        const base = Math.floor(total / count);
+        const left = total - base * count;
+        const out = [];
+        for (let i = 0; i < count; i++) out.push(base + (i < left ? 1 : 0));
+        return out;
+      }
+
+      /* An integer total in centimes pro rata to weights. Negative or unreadable
+         weights count as 0; when every weight is 0 the total splits equally.
+         Leftover centimes go by largest remainder, ties to the earlier share, so the
+         shares always sum to the total. */
+      function splitWeightedCents(totalCents, weights) {
+        const list = Array.isArray(weights) ? weights : [];
+        if (!list.length) return [];
+        const total = Math.round(Number(totalCents) || 0);
+        const clean = list.map((w) => Math.max(0, Number(w) || 0));
+        const sum = clean.reduce((s, w) => s + w, 0);
+        if (!(sum > 0)) return splitEqualCents(total, clean.length);
+        const raw = clean.map((w) => total * w / sum);
+        const out = raw.map(Math.floor);
+        let left = total - out.reduce((s, c) => s + c, 0);
+        raw.map((r, i) => ({ i, f: r - Math.floor(r) }))
+          .sort((a, b) => b.f - a.f || a.i - b.i)
+          .forEach((x) => { if (left > 0) { out[x.i] += 1; left--; } });
+        return out;
+      }
+      return { splitEqualCents, splitWeightedCents };
+    })();
+    /* GENERATED SHARED KiwiSplitAlloc END */
+    function shareMoney(total, n) { return KiwiSplitAlloc.splitEqualCents(minor(total), n).map(major); }
+    function shareWeighted(total, weights) { return KiwiSplitAlloc.splitWeightedCents(minor(total), weights).map(major); }
 
     /* ---- launch flow ---- */
     function launchSplitFlow() {

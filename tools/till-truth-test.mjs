@@ -104,7 +104,7 @@ ok('2 · la confirmation est présente dans le gabarit', /id="card-confirm"/.tes
     itemTotals: { Plat: { totalQty: 1, unitPrice: 30, itemId: 'plat' } } },
     minor: n => Math.round(n * 100), major: n => n / 100, money: Number, effectiveTipPct: () => 0,
     lineCat: () => 'Plats', $: () => ({}), renderSplitFlow() {}, lucide: { createIcons() {} } });
-  for (const name of ['shareMoney', 'launchSplitFlow']) run('assets/caisse/split-tender.js', name, split);
+  for (const name of ['KiwiSplitAlloc', 'shareMoney', 'launchSplitFlow']) run('assets/caisse/split-tender.js', name, split);
   split.launchSplitFlow();
   const parts = split.splitState.flow.parts;
   ok('6 · le partage produit trois fractions du plat', parts.length === 3 && parts.every(p => p.lines[0].shareDen === 3 && p.lines[0].total === 10));

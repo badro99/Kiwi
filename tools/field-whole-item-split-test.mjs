@@ -2,6 +2,7 @@ import serveurTestSource from './serveur-test-source.cjs';
 import caisseTestSource from './caisse-test-source.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import * as KiwiSplitAlloc from '../functions/api/_rules-split-alloc.js';   /* the till's copy is generated from this rule */
 import vm from 'node:vm';
 
 const source = caisseTestSource(fs.readFileSync(new URL('../kiwi-caisse.html', import.meta.url), 'utf8'));
@@ -23,7 +24,7 @@ function harness(overrides = {}) {
     perConvive: {}, ...overrides,
   };
   const calls = { toast: [], render: 0 };
-  const context = vm.createContext({
+  const context = vm.createContext({ KiwiSplitAlloc,
     window: { crypto: { randomUUID: () => 'fixture-split-flow' } },
     tables: { T7: { status: 'ka-yaklo' } }, tableOrders: {},
     splitState: state, money, minor: v => Math.round(v * 100), major: v => v / 100,

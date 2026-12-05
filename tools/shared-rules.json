@@ -153,6 +153,14 @@
         "assets/wallet-dashboard.js",
         "assets/clients-book/whatsapp-tab.js"
       ]
+    },
+    {
+      "name": "KiwiSplitAlloc",
+      "source": "functions/api/_rules-split-alloc.js",
+      "targets": [
+        "assets/caisse/split-tender.js",
+        "assets/kit/till.js"
+      ]
     }
   ]
 }

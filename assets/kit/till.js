@@ -37,27 +37,52 @@
     if (el && m && m.animate) m.animate(el, { opacity: 1 }, { from: { opacity: 0 }, dur: 'dur2' });
   }
 
-  /* §10.30: rounded down to the cent, the cents left over one each to the
-     first shares (the shipped shareMoney). */
-  function shareMoney(totalCents, n) {
-    n = Math.max(1, n | 0);
-    var base = Math.floor(totalCents / n), left = totalCents - base * n, out = [];
-    for (var i = 0; i < n; i++) out.push(base + (i < left ? 1 : 0));
-    return out;
-  }
-  /* Pro rata to weights, leftover cents by largest remainder, ties to the
-     earlier share (the shipped shareWeighted). */
-  function shareWeighted(totalCents, weights) {
-    var sum = weights.reduce(function (a, b) { return a + b; }, 0);
-    if (!sum) return weights.map(function () { return 0; });
-    var raw = weights.map(function (w) { return totalCents * w / sum; });
-    var out = raw.map(Math.floor);
-    var left = totalCents - out.reduce(function (a, b) { return a + b; }, 0);
-    var order = raw.map(function (r, i) { return { i: i, f: r - Math.floor(r) }; })
-      .sort(function (a, b) { return b.f - a.f || a.i - b.i; });
-    for (var k = 0; k < left; k++) out[order[k % order.length].i] += 1;
-    return out;
-  }
+  /* §10.30: equal shares rounded down to the cent, leftover cents one each
+     to the first shares; weighted shares by largest remainder, ties to the
+     earlier share. One rule with the shipped split engine (rating 22). */
+  /* GENERATED SHARED KiwiSplitAlloc BEGIN */
+  /* Copy of functions/api/_rules-split-alloc.js made by tools/build-shared-rules.mjs. Edit the source, then run the tool. */
+  var KiwiSplitAlloc = (function () {
+    /* Split allocation in centimes: one rule for the till's split engine
+     * (assets/caisse/split-tender.js) and the Design 2027 split pane
+     * (assets/kit/till.js). Before 5 Dec 2026 each carried its own copy and they
+     * disagreed on zero and negative weights (rating 22: till#B1, tables#B0). */
+
+    /* An integer total in centimes into n shares: rounded down, the leftover
+       centimes one each to the first shares. */
+    function splitEqualCents(totalCents, n) {
+      const count = Math.max(1, Math.floor(Number(n) || 0));
+      const total = Math.round(Number(totalCents) || 0);
+      const base = Math.floor(total / count);
+      const left = total - base * count;
+      const out = [];
+      for (let i = 0; i < count; i++) out.push(base + (i < left ? 1 : 0));
+      return out;
+    }
+
+    /* An integer total in centimes pro rata to weights. Negative or unreadable
+       weights count as 0; when every weight is 0 the total splits equally.
+       Leftover centimes go by largest remainder, ties to the earlier share, so the
+       shares always sum to the total. */
+    function splitWeightedCents(totalCents, weights) {
+      const list = Array.isArray(weights) ? weights : [];
+      if (!list.length) return [];
+      const total = Math.round(Number(totalCents) || 0);
+      const clean = list.map((w) => Math.max(0, Number(w) || 0));
+      const sum = clean.reduce((s, w) => s + w, 0);
+      if (!(sum > 0)) return splitEqualCents(total, clean.length);
+      const raw = clean.map((w) => total * w / sum);
+      const out = raw.map(Math.floor);
+      let left = total - out.reduce((s, c) => s + c, 0);
+      raw.map((r, i) => ({ i, f: r - Math.floor(r) }))
+        .sort((a, b) => b.f - a.f || a.i - b.i)
+        .forEach((x) => { if (left > 0) { out[x.i] += 1; left--; } });
+      return out;
+    }
+    return { splitEqualCents, splitWeightedCents };
+  })();
+  /* GENERATED SHARED KiwiSplitAlloc END */
+  var shareMoney = KiwiSplitAlloc.splitEqualCents, shareWeighted = KiwiSplitAlloc.splitWeightedCents;
   /* The next two round amounts above what is due (§10.25 quick chips). */
   function roundUps(due) {
     var seen = {}, out = [];

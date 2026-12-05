@@ -12,7 +12,7 @@ const fs = { ...nativeFs, readFileSync: queueCoreSource.readFileSync };
 import {validateRetailTenders,retailTenderMethod} from '../functions/api/_retail-tenders.js';
 import {declaration as scan} from './js-declarations.cjs';
 const declarations=new Map();
-function declaration(text,name){text=text.replace(/^[ \t]*\/\* GENERATED SHARED (Kiwi\w+) BEGIN \*\/[\s\S]*?^[ \t]*\/\* GENERATED SHARED \1 END \*\//gm,'');let names=declarations.get(text);if(!names)declarations.set(text,names=new Map());if(names.has(name))return names.get(name);const re=new RegExp('(?:^|\\n)[ \\t]*(?:async\\s+)?(?:function\\s+'+name+'\\s*\\(|(?:const|let|var)\\s+'+name+'\\s*=)');const m=re.exec(text);if(!m)throw Error('Missing '+name);const result=scan(text.slice(m.index).trimStart(),name);names.set(name,result);return result;}
+function declaration(text,name){text=text.replace(/^[ \t]*\/\* GENERATED SHARED (Kiwi\w+) BEGIN \*\/[\s\S]*?^[ \t]*\/\* GENERATED SHARED \1 END \*\//gm,(block,rule)=>rule===name?block:'');let names=declarations.get(text);if(!names)declarations.set(text,names=new Map());if(names.has(name))return names.get(name);const re=new RegExp('(?:^|\\n)[ \\t]*(?:async\\s+)?(?:function\\s+'+name+'\\s*\\(|(?:const|let|var)\\s+'+name+'\\s*=)');const m=re.exec(text);if(!m)throw Error('Missing '+name);const result=scan(text.slice(m.index).trimStart(),name);names.set(name,result);return result;}
 
 
 const ROOT=process.env.KIWI_ROOT||path.resolve(import.meta.dirname,'..');

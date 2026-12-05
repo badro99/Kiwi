@@ -444,8 +444,8 @@
     "sha": "fad23dd15f196021"
   },
   "assets/caisse/split-tender.js": {
-    "v": "14",
-    "sha": "da402916d6c39c93"
+    "v": "15",
+    "sha": "ef948eedbfdf1aaa"
   },
   "assets/caisse/table-settlement.js": {
     "v": "3",
@@ -1388,8 +1388,8 @@
     "sha": "d6e7e813da9b056e"
   },
   "assets/kit/till.js": {
-    "v": "69",
-    "sha": "f505164f7621a1b4"
+    "v": "70",
+    "sha": "e8618ae291362882"
   },
   "assets/kit/tokens-2027.css": {
     "v": "2",
