@@ -647,7 +647,7 @@ for (const test of [
   'store-credit-sale-test.mjs', 'store-credit-edit-test.mjs',
   /* Une vente ne se rend qu'une fois : remboursement + avoir + annulation, et l'accord d'un responsable pour un avoir. */
   'sale-return-ledger-test.mjs',
-  'return-client-guards-test.mjs',
+  'return-client-guards-test.mjs', 'avoir-customer-link-browser-test.mjs',
   'd1-schema-test.mjs',
   /* migrations/ (wrangler d1 migrations) appliquées en mémoire = schema.sql, à la colonne près. */
   'd1-migrations-test.mjs',
