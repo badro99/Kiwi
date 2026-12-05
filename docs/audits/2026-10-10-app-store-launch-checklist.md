@@ -319,6 +319,18 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   version 1.0.8 created, build 74 attached, What's New in French, English and Arabic (change due
   after cash, toasts, épicerie stock, maison design, service day after midnight), automatic
   release to all users at once, status Waiting for Review.
+- **Build 76 uploaded and submitted in place of build 75, version 1.0.9** (`9a03a3ed3`, 5 Dec 2026,
+  main with « Table réglée, clients encore à table » (`4bf4eada2`, God mode `tableStaysPaid`, off by
+  default, on by default for Browse), the table-settlement and S.failed suite repairs (`01f3c2010`,
+  `c240c6a26`) and the gate fixes for that feature (`9a03a3ed3`: Material icons, admin label translated,
+  caisse script list, serveur call through the `kiwi-serveur-paid-stay` event so serveur-app.js stays at
+  15 foreign globals). Full gate on the exact commit: one red suite, skin-matrix-browser-test (dashboard
+  tablet, light and dark, `button#loyalty` and `button#nav-rapport` gone), which fails the same way on
+  the untouched base `912618743`; everything else green, two suites flaked in the pool and passed alone.
+  Archived from a scratch copy of `tools/app-archive.sh` that reuses that gate log. "Upload succeeded"
+  at 00:55 UTC. 1.0.9 was removed from review (build 75, Waiting for Review since 4 Dec 23:23 UTC),
+  build 76 attached once processed, and resubmitted at 01:02 UTC with the same What's New in French,
+  English and Arabic, automatic release to all users at once, status Waiting for Review.
 - **Build 75 uploaded, version 1.0.9** (`c93328026`, 4 Dec 2026, main after the 4 December red sweep:
   `51fb4d981`, `b43c1c620`, `58d64f040`, `723b44335`, with the two Vogue till speed commits `13fe7e0ce` and
   `94dc59d0c`). The first upload as 1.0.8 was refused: 1.0.8 (build 74) is approved, so its train is
