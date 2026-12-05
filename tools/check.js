@@ -1942,7 +1942,7 @@ section('Whole-project regressions');
     'retail-return-stock-browser-test.mjs',
     'shared-day-selector-test.mjs',
     'avoir-customer-scope-browser-test.mjs',
-    'clients-book-page-browser-test.mjs',
+    'clients-book-page-browser-test.mjs', 'client-money-boundary-browser-test.mjs',
     'transactions-nav-stability-browser-test.mjs', 'sale-method-dashboard-browser-test.mjs',
     'shared-day-selector-browser-test.mjs',
     'date-controls-browser-test.mjs',
