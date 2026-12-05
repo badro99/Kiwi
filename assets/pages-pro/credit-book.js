@@ -195,12 +195,24 @@
     return { today, termDays: TERM, summary, customers };
   }
 
+  /* Rating 22, creditbook#A2 : chaque appel a une échéance (lecture 15 s,
+     écriture 20 s) et ne jette jamais. Un réseau coupé ou une échéance rend
+     { status: 0 } : la page dit « indisponible » / « non enregistré » au lieu
+     de rester en lecture ou de laisser un enregistrement bloqué. */
   async function api(method, query, body) {
     const url = '/api/credit/book?merchant=' + encodeURIComponent(slug()) + (query || '');
-    const res = await fetch(url, method === 'GET' ? { credentials: 'same-origin', headers: { Accept: 'application/json' } }
-      : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ merchant: slug(), ...body }) });
-    const j = await res.json().catch(() => ({}));
-    return { status: res.status, body: j || {} };
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    let timer = null;
+    const deadline = new Promise((resolve) => { timer = setTimeout(() => { try { ctl && ctl.abort(); } catch (_) {} resolve({ status: 0, body: { error: 'timeout' } }); }, method === 'GET' ? 15000 : 20000); });
+    const call = (async () => {
+      try {
+        const res = await fetch(url, method === 'GET' ? { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: ctl?.signal }
+          : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ merchant: slug(), ...body }), signal: ctl?.signal });
+        const j = await res.json().catch(() => ({}));
+        return { status: res.status, body: j || {} };
+      } catch (_) { return { status: 0, body: { error: 'network' } }; }
+    })();
+    try { return await Promise.race([call, deadline]); } finally { clearTimeout(timer); }
   }
 
   async function load() {

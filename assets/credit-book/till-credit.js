@@ -11,6 +11,12 @@
  * 2. « Paiera le … ». Après la vente, la caissière peut noter la date promise
  *    (dans 7 jours, fin du mois, une autre date) : une ligne d'échéancier, avec
  *    son id, rejouée jusqu'à ce que le serveur l'ait (petite file locale).
+ *    Rating 22 (creditbook#A0, A1, B0) : une panne passagère ou un refus
+ *    d'accès (401, 403, 408, 429, 5xx, réseau) garde la ligne ; seul un refus
+ *    définitif l'enlève, et il est dit et gardé (kiwiCreditPromisesRefused).
+ *    La file n'est plus coupée à 200 lignes, une tablette pleine la garde en
+ *    mémoire et le dit, une ligne ajoutée pendant un envoi n'est plus écrasée.
+ *    « Aujourd'hui » est le jour du magasin. Le plafond hors ligne dit son âge.
  * La démo ne parle jamais au serveur. */
 const PHRASES = {
   'Plafond de crédit dépassé': ['Credit limit exceeded', 'تم تجاوز سقف الكريدي'],
@@ -30,6 +36,10 @@ const PHRASES = {
   'Autre date': ['Other date', 'تاريخ آخر'],
   'Sans date': ['No date', 'بدون تاريخ'],
   'Promesse notée : {d}': ['Promise noted: {d}', 'تم تسجيل الموعد: {d}'],
+  'Promesse gardée en mémoire seulement : elle part dès que le réseau répond, ne fermez pas la caisse': ['Promise kept in memory only: it is sent as soon as the network answers, do not close the till', 'الموعد محفوظ في الذاكرة فقط: سيُرسل حين تعود الشبكة، لا تُغلق الصندوق'],
+  'Promesse de paiement refusée par le serveur : {n}': ['Payment promise refused by the server: {n}', 'رفض الخادم موعد الدفع: {n}'],
+  'Plafond connu il y a {x}, hors ligne': ['Limit last known {x} ago, offline', 'السقف معروف منذ {x}، دون اتصال'],
+  'Plafond d’une date inconnue, hors ligne': ['Limit from an unknown date, offline', 'سقف من تاريخ غير معروف، دون اتصال'],
 };
 const DAY = 86400000;
 const lang = () => { try { return window.KiwiCaisseLang?.get?.() || 'fr'; } catch (_) { return 'fr'; } };
@@ -75,12 +85,26 @@ async function post(body, ms = 4000) {
 
 /* ── le plafond ── */
 const limitsKey = (m) => 'kiwiCreditLimits:' + m;
+const limitsAtKey = (m) => 'kiwiCreditLimitsAt:' + m;
 export async function refreshLimits(merchant) {
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), 8000) : 0;
   try {
-    const res = await fetch('/api/credit/till?merchant=' + encodeURIComponent(merchant), { credentials: 'same-origin' });
+    const res = await fetch('/api/credit/till?merchant=' + encodeURIComponent(merchant), { credentials: 'same-origin', signal: ctl?.signal });
     const j = await res.json();
-    if (res.ok && j && j.limits) store.set(limitsKey(merchant), j.limits);
-  } catch (_) { /* hors ligne : on garde le dernier connu */ }
+    if (res.ok && j && j.limits) { store.set(limitsKey(merchant), j.limits); store.set(limitsAtKey(merchant), Date.now()); }
+  } catch (_) { /* hors ligne : on garde le dernier connu, avec son heure */ }
+  finally { clearTimeout(timer); }
+}
+/* L'âge du plafond connu, dit en clair ; null s'il a moins d'une heure. */
+export function limitsAge(merchant, now = Date.now()) {
+  const at = Number(store.get(limitsAtKey(merchant), 0)) || 0;
+  if (!at) return { at: 0, note: tr('Plafond d’une date inconnue, hors ligne') };
+  const ms = Math.max(0, now - at);
+  if (ms < 3600000) return null;
+  const h = Math.floor(ms / 3600000);
+  const x = h < 48 ? h + ' h' : Math.floor(h / 24) + (lang() === 'en' ? ' d' : lang() === 'ar' ? ' ي' : ' j');
+  return { at, note: tr('Plafond connu il y a {x}, hors ligne', { x }) };
 }
 
 function ensureCss() {
@@ -259,15 +283,20 @@ async function gateOnce({ merchant = tillMerchant(), source, customer, name = ''
     const limit = store.get(limitsKey(merchant), {})[source + ':' + customer];
     if (!Number.isSafeInteger(limit)) return { ok: true };
     const after = base.localOwedCents + base.addCents;
-    if (after <= limit) return { ok: true };
-    toast(tr('Vente à crédit non enregistrée'), tr('Hors ligne : dépasser le plafond demande la connexion'));
-    return { ok: false, reason: 'offline' };
+    /* Jugé sur le dernier plafond connu : la décision dit son âge (rating 22, creditbook#B0). */
+    const age = limitsAge(merchant);
+    if (after <= limit) {
+      if (age) toast(age.note, '');
+      return { ok: true, offline: true, limitsAt: age ? age.at : null };
+    }
+    toast(tr('Vente à crédit non enregistrée'), tr('Hors ligne : dépasser le plafond demande la connexion') + (age ? ' · ' + age.note : ''));
+    return { ok: false, reason: 'offline', limitsAt: age ? age.at : null };
   }
   if (!decision) return { ok: true };               /* refus d'accès (rare) : la vente reste au comptoir */
   if (decision.limited) {
     const all = store.get(limitsKey(merchant), {});
     all[source + ':' + customer] = decision.limitCents;
-    store.set(limitsKey(merchant), all);
+    if (store.set(limitsKey(merchant), all)) store.set(limitsAtKey(merchant), Date.now());
   }
   if (!decision.over) return { ok: true };
   const owed = decision.afterCents - base.addCents;
@@ -296,22 +325,59 @@ export async function accountCheckout(btn, credit, commit) {
 
 /* ── « paiera le … » ── */
 const queueKey = (m) => 'kiwiCreditPromises:' + m;
-export async function flushPromises(merchant = tillMerchant()) {
-  if (!merchant) return;
-  const list = store.get(queueKey(merchant), []);
-  if (!Array.isArray(list) || !list.length) return;
-  const left = [];
-  for (const p of list) {
-    try {
-      const r = await post({ ...p, merchant, action: 'promise' });
-      /* Une cliente encore dans la file des fiches (404) revient plus tard,
-         une semaine au plus ; une ligne refusée (400) ne se rejoue pas. */
-      if (r.status >= 500 || (r.status === 404 && Date.now() - (p.at || 0) < 7 * DAY)) left.push(p);
-    } catch (_) { left.push(p); }
-  }
-  store.set(queueKey(merchant), left);
+const refusedKey = (m) => 'kiwiCreditPromisesRefused:' + m;
+/* La file : sur la tablette, sinon en mémoire (une tablette pleine ne perd pas
+   une promesse, elle le dit). */
+const memQueue = {};
+const readQueue = (m) => { const mem = memQueue[m]; if (mem) return mem.slice(); const v = store.get(queueKey(m), []); return Array.isArray(v) ? v : []; };
+function writeQueue(m, list) {
+  if (store.set(queueKey(m), list)) { delete memQueue[m]; return true; }
+  memQueue[m] = list.slice();
+  return false;
 }
-const todayLocal = () => { const d = new Date(Date.now() - 5 * 3600000); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10); };
+/* Réessayable : panne, réseau, délai, trop de demandes, accès refusé (session
+   à rouvrir). Définitif : la ligne elle-même est refusée (400, 409, 422…). */
+const retryable = (status) => !status || status >= 500 || status === 401 || status === 403 || status === 408 || status === 425 || status === 429;
+let flushing = null, lastToast = null;
+export function flushPromises(merchant = tillMerchant(), toast = lastToast) {
+  if (!merchant) return Promise.resolve();
+  if (flushing) return flushing;
+  flushing = flushOnce(merchant, toast).finally(() => { flushing = null; });
+  return flushing;
+}
+async function flushOnce(merchant, toast) {
+  const list = readQueue(merchant);
+  if (!list.length) return;
+  const keep = new Set(), gone = new Set(), refused = [];
+  for (const p of list) {
+    let status = 0;
+    try { status = (await post({ ...p, merchant, action: 'promise' })).status; } catch (_) { status = 0; }
+    if (status >= 200 && status < 300) gone.add(p.id);
+    /* Une cliente encore dans la file des fiches (404) revient plus tard, une semaine au plus. */
+    else if (retryable(status) || (status === 404 && Date.now() - (p.at || 0) < 7 * DAY)) keep.add(p.id);
+    else { gone.add(p.id); refused.push({ ...p, status, refusedAt: Date.now() }); }
+  }
+  /* Relu après les envois : une promesse notée pendant ce temps reste dans la file. */
+  const now = readQueue(merchant).filter((p) => !gone.has(p.id));
+  writeQueue(merchant, now);
+  if (refused.length) {
+    const old = store.get(refusedKey(merchant), []);
+    store.set(refusedKey(merchant), (Array.isArray(old) ? old : []).concat(refused).slice(-100));
+    const say = typeof toast === 'function' ? toast : null;
+    for (const r of refused) if (say) say(tr('Promesse de paiement refusée par le serveur : {n}', { n: (r.name || '·') + ' · ' + fmtDay(r.dueDate) }), '');
+    try { window.dispatchEvent(new CustomEvent('kiwi-credit-promise-refused', { detail: { merchant, count: refused.length } })); } catch (_) {}
+  }
+}
+export function promiseStatus(merchant = tillMerchant()) {
+  const refused = store.get(refusedKey(merchant), []);
+  return { pending: readQueue(merchant).length, inMemory: !!memQueue[merchant], refused: Array.isArray(refused) ? refused.length : 0 };
+}
+/* Le jour du magasin (son fuseau, son seuil de 5 h), pas celui de l'appareil. */
+const todayLocal = (merchant) => {
+  try { const d = window.KiwiDayReport?.today?.(merchant); if (/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return d; } catch (_) {}
+  try { const d = window.KiwiBusinessDay?.businessDate?.(Date.now()); if (/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return d; } catch (_) {}
+  const d = new Date(Date.now() - 5 * 3600000); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10);
+};
 const plus = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
 const monthEnd = (day) => { const d = new Date(day + 'T00:00:00Z'); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0, 10); };
 
@@ -320,7 +386,8 @@ let promiseOpen = false;
 export function promiseAfterSale({ merchant = tillMerchant(), source, customer, name = '', amountCents, toast = () => {} }) {
   if (!customer || !(amountCents > 0) || promiseOpen) return Promise.resolve(null);
   promiseOpen = true;
-  const today = todayLocal();
+  lastToast = toast;
+  const today = todayLocal(merchant);
   const week = plus(today, 7), eom = monthEnd(today) <= today ? monthEnd(plus(today, 1)) : monthEnd(today);
   return new Promise((resolve) => {
     let s;
@@ -344,10 +411,10 @@ export function promiseAfterSale({ merchant = tillMerchant(), source, customer, 
       if (!day) return resolve(null);
       toast(tr('Promesse notée : {d}', { d: fmtDay(day) }), '');
       if (tillIsReal() && merchant) {
-        const row = { source, customer: String(customer), id: 'tp' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : String(Date.now()) + Math.random().toString(16).slice(2)), amountCents: Math.round(amountCents), dueDate: day, note: '', at: Date.now() };
-        const list = store.get(queueKey(merchant), []);
-        store.set(queueKey(merchant), (Array.isArray(list) ? list : []).concat([row]).slice(-200));
-        flushPromises(merchant);
+        const row = { source, customer: String(customer), name: String(name || '').slice(0, 80), id: 'tp' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : String(Date.now()) + Math.random().toString(16).slice(2)), amountCents: Math.round(amountCents), dueDate: day, note: '', at: Date.now() };
+        /* Toute la file est gardée (plus de coupe à 200) ; une tablette pleine la garde en mémoire et le dit. */
+        if (!writeQueue(merchant, readQueue(merchant).concat([row]))) toast(tr('Promesse gardée en mémoire seulement : elle part dès que le réseau répond, ne fermez pas la caisse'), '');
+        flushPromises(merchant, toast);
       }
       resolve(day);
     };
