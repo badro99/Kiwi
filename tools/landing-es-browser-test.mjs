@@ -62,16 +62,22 @@ async function open(locale,width=1440) {
     for(const key of await caches.keys())await caches.delete(key);
   });
   await page.reload({waitUntil:'domcontentloaded',timeout:60000});
-  await page.waitForSelector('.kw-locale-trigger',{timeout:30000});
+  await page.waitForSelector(LANG_TRIGGER,{timeout:30000});
   await page.evaluate(()=>document.fonts.ready);await delay(200);
   return {page,errors};
 }
+/* Depuis le 5 déc. 2026, fr, en et ar sont le nouveau site (tools/build-site.mjs) : son
+ * menu de langue est un <details class="language-menu"> aux liens hreflang, celui des
+ * pages Next un bouton .kw-locale-trigger et des .kw-locale-option. */
+const LANG_TRIGGER='.kw-locale-trigger, .language-menu > summary';
+const LANG_OPTION=code=>`.kw-locale-option[hreflang="${code}"], .language-menu a[hreflang="${code}"]`;
 // Measure painted text, rather than scrollWidth on transformed miniature
 // screens or decorative glows. The QR strip is an intentionally scrolling
 // demonstration; its viewport clipping is separately recorded below.
 function measureLayout() {
   const clipped=[],outside=[],overlaps=[],rects=[],svgOverflow=[],splitHeadingWords=[];
-  const visible=e=>{for(let a=e;a&&a!==document.body;a=a.parentElement){const s=getComputedStyle(a);if(s.display==='none'||s.visibility==='hidden'||+s.opacity===0)return false;}return true;};
+  // Ce qu'un <details> fermé contient (hors <summary>) n'est pas peint, même si son style le dit (menus du nouveau site).
+  const visible=e=>{for(let a=e;a&&a!==document.body;a=a.parentElement){const s=getComputedStyle(a);if(s.display==='none'||s.visibility==='hidden'||+s.opacity===0)return false;const d=a.parentElement;if(d&&d.tagName==='DETAILS'&&!d.open&&a.tagName!=='SUMMARY')return false;}return true;};
   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
   while((n=walker.nextNode())){
     const e=n.parentElement;if(!n.textContent.trim()||e.closest('script,style,svg')||!visible(e))continue;
@@ -134,7 +140,7 @@ try {
     results.matrix.push({locale,width,layout,errors,...browserState});
     console.log(`${locale} ${width}: ${layout.scrollWidth}/${layout.clientWidth}, clipped=${layout.clipped.length}, overlap=${layout.overlaps.length}, errors=${errors.length}`);
     // Also measure the language menu in its open state.
-    await page.click('.kw-locale-trigger');await delay(200);
+    await page.click(LANG_TRIGGER);await delay(200);
     const menu=await page.evaluate(measureLayout);
     if(locale==='es')ok(!menu.clipped.length&&!menu.overlaps.length,`${width}: open locale menu fits`);
     if(evidence&&locale==='es')await page.screenshot({path:path.join(out,`es-${width}-menu.png`)});
@@ -149,8 +155,8 @@ try {
     else await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded',timeout:60000}),page.click(`.kw-locale-option[hreflang="${locale}"]`)]);
     ok(new URL(page.url()).pathname===`/${locale}/`,`es -> ${locale} navigates`);results.navigation.push(`es -> ${locale}`);
     if(locale!=='es'){
-      await page.waitForSelector('.kw-locale-trigger');await delay(300);await page.click('.kw-locale-trigger');await delay(200);
-      await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded',timeout:60000}),page.click('.kw-locale-option[hreflang="es"]')]);
+      await page.waitForSelector(LANG_TRIGGER);await delay(300);await page.click(LANG_TRIGGER);await delay(200);
+      await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded',timeout:60000}),page.click(LANG_OPTION('es'))]);
       ok(new URL(page.url()).pathname==='/es/',`${locale} -> es navigates`);results.navigation.push(`${locale} -> es`);
     }
     await page.close();

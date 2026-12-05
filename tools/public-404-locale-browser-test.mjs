@@ -20,6 +20,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { pricingCopy } from './landing-pricing.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(ROOT, '404.html'), 'utf8');
@@ -34,7 +35,10 @@ if (!bin) { console.log('○ skip: Chromium unavailable — browser assertions n
 /* The demo link of each locale's own homepage: the 404 must send to the same one. */
 const demoLink = (locale) => {
   const page = fs.readFileSync(path.join(ROOT, locale, 'index.html'), 'utf8');
-  const m = [...page.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)].map((x) => x[1].replace(/&amp;/g, '&')).find((u) => !/IQ/.test(decodeURIComponent(u)));
+  // Le lien qui porte le message de démo de la langue (content/landing-pricing.json), pas
+  // le premier venu : sur le nouveau site, le premier lien WhatsApp est celui d'Ultra.
+  const m = [...page.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)].map((x) => x[1].replace(/&amp;/g, '&'))
+    .find((u) => decodeURIComponent(u.split('?text=')[1] || '') === pricingCopy[locale].demoMessages.demo);
   assert.ok(m, `${locale}/index.html has a WhatsApp demo link`);
   return m;
 };

@@ -12,6 +12,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { checkPricingRuntime, checkAudienceRuntime } from './landing-runtime.mjs';
 import { pricingCopy, prices, formatPrice } from './landing-pricing.mjs';
+import { SITE_LOCALES, HOME as SITE_HOME, TRADES as SITE_TRADES } from '../content/site/manifest.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -74,7 +75,10 @@ for (const [key, text] of sourceClaims) {
 ok(Object.keys(inventory.claims).length === sourceClaims.length, 'no stale inventory entries');
 for (const [locale, copy] of Object.entries(pricingCopy)) ok(JSON.stringify(leaves(copy).map(([key]) => key).sort()) === JSON.stringify(sourceClaims.map(([key]) => key).sort()), `${locale}: every localized claim has a French inventory path`);
 
-const pages = { 'index.html': 'fr', 'fr/index.html': 'fr', 'en/index.html': 'en', 'ar/index.html': 'ar', 'de/index.html': 'de', 'it/index.html': 'it', 'nl/index.html': 'nl', 'es/index.html': 'es' };
+/* fr, en, ar et la racine sont le nouveau site depuis le 5 déc. 2026 : leurs promesses
+ * sont tenues par tools/site-pages-test.mjs (tools/site-claims-map.json). Restent ici les
+ * pages Next et leur source anglaise. */
+const pages = { 'content/landing-next/en/index.html': 'en', 'de/index.html': 'de', 'it/index.html': 'it', 'nl/index.html': 'nl', 'es/index.html': 'es' };
 const flightFiles = ['fr', 'en', 'ar'].flatMap(locale => {
   const out = [];
   const walk = dir => {
@@ -108,7 +112,9 @@ const e2e = [
   /da\s+un\s+capo\s+all.altro/i,                // IT
   /تشفير\s+شامل|تشفير\s+تام|من\s+(?:ال)?طرف\s+(?:إلى|الى)\s+(?:ال)?طرف/, // AR
 ];
-for (const file of shipped) {
+// Le nouveau site (fr, en, ar, racine, pages métier) passe le même filtre.
+const sitePageFiles = ['index.html', ...[SITE_HOME, ...SITE_TRADES].flatMap(page => SITE_LOCALES.map(locale => decodeURI(page.routes[locale]).slice(1) + 'index.html'))];
+for (const file of [...shipped, ...sitePageFiles]) {
   const text = read(file);
   for (const pattern of e2e) {
     const hit = text.match(pattern);

@@ -11,13 +11,15 @@
  * Cloudflare Pages et GitHub Pages servent tels quels, et une page pèse
  * quelques dizaines de Ko au lieu des 556 Ko de l'export Next actuel.
  *
- * Tant que le propriétaire n'a pas validé l'aperçu, rien n'est écrit à la
- * racine sur `main` : l'aperçu se construit sur une branche (--out .).
+ * Validé par le propriétaire le 5 déc. 2026 : les pages vivent à la racine
+ * (--out .), et la racine `index.html` reste la copie exacte de /fr/ (GitHub
+ * Pages la sert telle quelle ; Cloudflare redirige `/` vers /fr/). L'export
+ * Next anglais d'origine reste la source de de, es, it et nl
+ * (content/landing-next/en/, tools/rebuild-landing-locales.mjs).
  *
  * Les promesses : chaque point d'une liste porte `data-claim`, un identifiant
  * de tools/site-claims-map.json ou de tools/feature-claims-map.json, dont les
  * tests nommés prouvent qu'il est vrai (tools/site-pages-test.mjs). */
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -37,11 +39,11 @@ const wa = (text) => `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
 const signup = (plan) => `/dashboard.html?plan=${plan}&period=monthly`;
 const shotSrc = (name, locale) => name.startsWith('/') ? name.replace('{locale}', locale) : `/assets/site/shots/${name}-${locale}.webp`;
 const PLAN_NAMES = ['Basic', 'Plus', 'Pro', 'Ultra'];
-/* Les deux fichiers propres au site prennent l'empreinte de leur contenu,
- * comme assets/features/features.css : l'URL change dès que le fichier change. */
-const hash = (file) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, file))).digest('hex').slice(0, 10);
-const SITE_CSS_V = hash('assets/site/site.css');
-const SITE_JS_V = hash('assets/site/site.js');
+/* Les deux fichiers propres au site portent l'estampille du manifeste, comme le
+ * reste de assets/ : après une retouche, `node tools/bump-stamp.js assets/site/site.css`
+ * puis `node tools/build-site.mjs --out .` (stamp-drift-test tient la première). */
+const SITE_CSS_V = stamp('assets/site/site.css');
+const SITE_JS_V = stamp('assets/site/site.js');
 
 /* ── Morceaux communs ─────────────────────────────────────────────────── */
 function arrowButton(href, label, cls = '', attrs = '') {
@@ -172,6 +174,11 @@ function head(locale, page) {
     `<link rel="alternate" hreflang="x-default" href="${esc(absolute(page.routes.fr))}">`,
   ].join('\n  ');
   const image = absolute(shotSrc(page.ogShot, locale));
+  // Les autres langues de la page, pour les aperçus de partage (WhatsApp, Facebook).
+  const ogAlternates = [
+    ...SITE_LOCALES.filter((code) => code !== locale).map((code) => CHROME[code].ogLocale),
+    ...(page.otherHomes ? Object.keys(OTHER_HOMES).map((code) => OG_OTHER[code]) : []),
+  ].map((value) => `<meta property="og:locale:alternate" content="${value}">`).join('\n  ');
   return `<!doctype html>
 <html lang="${locale}" dir="${c.dir}">
 <head>
@@ -185,6 +192,7 @@ function head(locale, page) {
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Kiwi">
   <meta property="og:locale" content="${c.ogLocale}">
+  ${ogAlternates}
   <meta property="og:title" content="${esc(page.meta.title)}">
   <meta property="og:description" content="${esc(page.meta.description)}">
   <meta property="og:url" content="${esc(canonical)}">
@@ -192,16 +200,20 @@ function head(locale, page) {
   <meta property="og:image:width" content="2560">
   <meta property="og:image:height" content="1600">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="apple-itunes-app" content="app-id=6807952061">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
-  ${locale === 'ar' ? `<link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=${LEGACY_FACES_V}">\n  ` : ''}<link rel="stylesheet" href="/assets/site/site.css?v=${SITE_CSS_V}">
+  <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=${LEGACY_FACES_V}">
+  <link rel="stylesheet" href="/assets/site/site.css?v=${SITE_CSS_V}">
   <script>document.documentElement.classList.add('js')</script>
   <script type="application/ld+json">${json(page.ld)}</script>
 </head>`;
 }
 
+const OG_OTHER = { de: 'de_DE', es: 'es_ES', it: 'it_IT', nl: 'nl_NL' };
+
 function scripts() {
-  return `<script src="/assets/liquid-lens.js" defer></script>
+  return `<script src="/assets/liquid-lens.js?v=${stamp('assets/liquid-lens.js')}" defer></script>
   <script src="/assets/trades.js?v=${stamp('assets/trades.js')}" defer></script>
   <script src="/assets/landing-demo-funnel.js?v=${stamp('assets/landing-demo-funnel.js')}" defer></script>
   <script src="/assets/site/site.js?v=${SITE_JS_V}" defer></script>`;
@@ -324,7 +336,7 @@ function renderHome(locale) {
       </div>
     </section>
 
-    <section class="section" aria-labelledby="proof-title">
+    <section class="section" id="stats" aria-labelledby="proof-title">
       <div class="wrap"><div class="proof" data-reveal>
         <div class="section-head"><p class="eyebrow">${esc(h.proof.eyebrow)}</p><h2 class="title" id="proof-title">${esc(h.proof.title)}</h2><p class="lede">${esc(h.proof.body)}</p></div>
         <ol class="proof-list">${proof}</ol>
@@ -485,11 +497,6 @@ export function sitePages() {
   return pages;
 }
 
-/* Les lignes que le sitemap prendra à la bascule (tools/build-guides.mjs). */
-export function siteSitemapEntries() {
-  return [HOME, ...TRADES].map((page) => ({ routes: page.routes }));
-}
-
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.join(ROOT, 'tools', 'build-site.mjs');
 if (isMain) {
   const args = process.argv.slice(2);
@@ -501,7 +508,10 @@ if (isMain) {
   const out = path.resolve(args[outAt + 1]);
   const check = args.includes('--check');
   const drift = [];
-  for (const { route, html } of sitePages()) {
+  const pages = sitePages();
+  // GitHub Pages sert la racine telle quelle : elle reste la copie de /fr/.
+  const files = [...pages, { route: '/', html: pages.find((p) => p.route === HOME.routes.fr).html }];
+  for (const { route, html } of files) {
     const file = path.join(out, decodeURI(route), 'index.html');
     if (check) {
       if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== html) drift.push(path.relative(out, file));

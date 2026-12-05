@@ -33,6 +33,9 @@ const browser = await puppeteer.launch({ executablePath: bin, headless: true, ar
 const s = suite('landing-home', { browser });
 const delay = ms => new Promise(r => setTimeout(r, ms));
 const LOCALES = ['fr', 'en', 'ar', 'es', 'de', 'it', 'nl'];
+/* fr, en et ar sont le nouveau site depuis le 5 déc. 2026 (tools/site-pages-test.mjs) :
+ * leur console reste vérifiée ci-dessous, le reste de cette suite garde les pages Next. */
+const NEXT = ['es', 'de', 'it', 'nl'];
 const check = (cond, msg) => { if (!cond) throw new Error(msg); };
 async function open(t, locale, width, height = 900, hash = '') {
   const page = t.watch(await browser.newPage());
@@ -52,7 +55,7 @@ for (const locale of LOCALES) {
     check(errors.length === 0, `${locale}: console errors: ${errors.join(' | ').slice(0, 300)}`);
   });
 }
-for (const locale of ['fr', 'ar']) {
+for (const locale of ['de', 'it']) {
   await s.run(`${locale}: pricing grid sits inside the page container`, async t => {
     for (const width of [1440, 1280, 1180, 1024, 390]) {
       const { page } = await open(t, locale, width);
@@ -65,16 +68,16 @@ for (const locale of ['fr', 'ar']) {
     }
   });
 }
-await s.run('fr: #features lands on its heading, desktop and phone', async t => {
+await s.run('de: #features lands on its heading, desktop and phone', async t => {
   for (const [width, height] of [[1440, 900], [390, 844]]) {
-    const { page } = await open(t, 'fr', width, height, '#features');
+    const { page } = await open(t, 'de', width, height, '#features');
     await delay(1200);
     const top = await page.evaluate(() => document.querySelector('#features h2').getBoundingClientRect().top);
     check(top > 40 && top < 260, `${width}px: heading top at ${Math.round(top)}px after #features`);
   }
 });
-await s.run('every locale: start buttons open the Basic signup and the demo button asks in its language', async t => {
-  for (const locale of LOCALES) {
+await s.run('every Next locale: start buttons open the Basic signup and the demo button asks in its language', async t => {
+  for (const locale of NEXT) {
     const { page } = await open(t, locale, 1440);
     const r = await page.evaluate(() => ({
       start: [...document.querySelectorAll('a.bg-black[href]')].map(a => a.getAttribute('href')),
@@ -88,7 +91,7 @@ await s.run('every locale: start buttons open the Basic signup and the demo butt
   }
 });
 await s.run('de, es: the phone menu lists seven languages with working links', async t => {
-  for (const locale of ['de', 'fr']) {
+  for (const locale of ['de', 'es']) {
     const { page } = await open(t, locale, 390, 844);
     await page.click('button[aria-controls="kw-mobile-menu"]');
     await delay(500);
@@ -98,7 +101,7 @@ await s.run('de, es: the phone menu lists seven languages with working links', a
   }
 });
 await s.run('Ultra says it has no annual plan once Annuel is selected', async t => {
-  for (const locale of ['fr', 'de']) {
+  for (const locale of ['es', 'de']) {
     const { page } = await open(t, locale, 1440);
     await page.evaluate(() => document.querySelector('#pricing [role="radio"]:nth-of-type(2)').click());
     await delay(400);

@@ -207,7 +207,8 @@ ul, ol { padding: 0; list-style: none; }
   background: var(--night-2);
   box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
 }
-.menu-pop a {
+/* Les liens du menu, pas le bouton de démo : il garde ses couleurs (encre sur pastille claire). */
+.menu-pop a:not(.button) {
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -217,7 +218,7 @@ ul, ol { padding: 0; list-style: none; }
   color: var(--text-soft);
   font-size: 15px;
 }
-.menu-pop a:hover { background: rgba(242, 245, 243, .06); color: var(--text); }
+.menu-pop a:not(.button):hover { background: rgba(242, 245, 243, .06); color: var(--text); }
 .menu-pop a[aria-current] { color: var(--text); background: rgba(242, 245, 243, .08); }
 .menu-pop a b { width: 24px; color: var(--text-faint); font-size: 12px; font-weight: 600; }
 .language-menu .menu-pop a { font-family: var(--font), var(--font-ar); }

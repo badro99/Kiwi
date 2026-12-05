@@ -5,10 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
-  LEGACY_FACES_V, ROOT, SITE, UI, absolute, alternateLinks as chromeAlternates, esc, extractFooter, header as chromeHeader,
+  LEGACY_FACES_V, ROOT, SITE, UI, absolute, alternateLinks as chromeAlternates, esc, landingFooter, header as chromeHeader,
   icon, json, localizeFooterAnchors, plainText, sitemapRow as chromeSitemapRow, stamp, writeOrCheck as chromeWriteOrCheck,
 } from './site-chrome.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES, FEATURES_MODIFIED } from '../content/features/manifest.mjs';
+import { SITE_LOCALES, SITE_MODIFIED, TRADES } from '../content/site/manifest.mjs';
 
 import {
   ASSET_VERSIONS, CATEGORIES, FEATURED, GOALS, HUBS, LANDING_LOCALES, PATHS, PUBLISHED_LOCALES,
@@ -706,7 +707,11 @@ function renderSitemap() {
   const featureLastmod = FEATURES_MODIFIED.slice(0, 10);
   const featureRows = [FEATURE_HUB, ...FEATURE_PAGES].flatMap((entry) => FEATURE_LOCALES
     .map((locale) => sitemapRow(entry.routes[locale], entry.routes, featureLastmod, FEATURE_LOCALES)));
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...landingRows, ...guideRows, ...featureRows].join('\n')}\n</urlset>\n`;
+  /* Les pages par métier du site (tools/build-site.mjs). Les accueils sont
+   * déjà dans landingRows, avec leurs sept langues. */
+  const tradeRows = TRADES.flatMap((trade) => SITE_LOCALES
+    .map((locale) => sitemapRow(trade.routes[locale], trade.routes, SITE_MODIFIED.slice(0, 10), SITE_LOCALES)));
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...landingRows, ...tradeRows, ...guideRows, ...featureRows].join('\n')}\n</urlset>\n`;
 }
 
 function listPublishedGuideFiles() {
@@ -775,8 +780,7 @@ const unexpected = listPublishedGuideFiles().filter((file) => !expectedOutputs.h
 if (unexpected.length) throw new Error(`published guide pages missing from manifest:\n${unexpected.map((file) => '  ' + path.relative(ROOT, file)).join('\n')}`);
 
 const footers = Object.fromEntries(PUBLISHED_LOCALES.map((locale) => {
-  const landing = path.join(ROOT, locale, 'index.html');
-  return [locale, withDirectoryLink(extractFooter(fs.readFileSync(landing, 'utf8'), path.relative(ROOT, landing)), locale)];
+  return [locale, withDirectoryLink(landingFooter(locale), locale)];
 }));
 const drift = [];
 for (const cluster of clusters) {

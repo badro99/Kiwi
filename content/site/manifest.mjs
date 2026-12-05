@@ -13,8 +13,8 @@ export const SITE_LOCALES = Object.freeze(['fr', 'en', 'ar']);
 export const OTHER_HOMES = Object.freeze({ de: '/de/', es: '/es/', it: '/it/', nl: '/nl/' });
 export const OTHER_NAMES = Object.freeze({ de: 'Deutsch', es: 'Español', it: 'Italiano', nl: 'Nederlands' });
 
-export const SITE_PUBLISHED = '2026-12-06T12:00:00+00:00';
-export const SITE_MODIFIED = '2026-12-06T12:00:00+00:00';
+export const SITE_PUBLISHED = '2026-12-05T22:00:00+00:00';
+export const SITE_MODIFIED = '2026-12-05T22:00:00+00:00';
 
 export const HOME = Object.freeze({
   id: 'home',

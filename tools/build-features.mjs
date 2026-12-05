@@ -21,7 +21,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 import {
-  LEGACY_FACES_V, ROOT, SITE, UI, absolute, alternateLinks, esc, extractFooter, header, icon, json,
+  LEGACY_FACES_V, ROOT, SITE, UI, absolute, alternateLinks, esc, landingFooter, header, icon, json,
   localizeFooterAnchors, stamp, writeOrCheck,
 } from './site-chrome.mjs';
 import { ASSET_VERSIONS, TOPICS, TOPIC_CARDS } from '../content/guides/manifest.mjs';
@@ -472,7 +472,7 @@ function listPublished() {
  * rendu, et le mode --check vérifie que le disque est ce rendu. */
 export function renderFeatureSite() {
   validate();
-  const footers = Object.fromEntries(FEATURE_LOCALES.map((locale) => [locale, extractFooter(fs.readFileSync(path.join(ROOT, locale, 'index.html'), 'utf8'), `${locale}/index.html`)]));
+  const footers = Object.fromEntries(FEATURE_LOCALES.map((locale) => [locale, landingFooter(locale)]));
   const pages = [];
   for (const entry of [FEATURE_HUB, ...FEATURE_PAGES]) {
     for (const locale of FEATURE_LOCALES) pages.push({ entry, locale, file: outputPath(entry.routes[locale]), html: renderPage(entry, locale, footers[locale]) });

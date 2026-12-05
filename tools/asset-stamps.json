@@ -2871,6 +2871,14 @@
     "v": "12",
     "sha": "b08da8689e842159"
   },
+  "assets/site/site.css": {
+    "v": "220137",
+    "sha": "dedafcd3b6c566e7"
+  },
+  "assets/site/site.js": {
+    "v": "364",
+    "sha": "363bb7dddc1ba3d1"
+  },
   "assets/smart-inventory.js": {
     "v": "2",
     "sha": "7b5edd7735f50156"

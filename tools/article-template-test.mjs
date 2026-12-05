@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { CATEGORIES, FEATURED, GOALS, HUBS, PATHS, PUBLISHED_LOCALES, TOPIC_CARDS, TOPIC_CATEGORY, TOPICS } from '../content/guides/manifest.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES } from '../content/features/manifest.mjs';
+import { SITE_LOCALES, TRADES } from '../content/site/manifest.mjs';
+import { landingFooter as frozenLandingFooter } from './site-chrome.mjs';
 
 const read = (path) => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const html = read('docs/templates/article.html');
@@ -45,7 +47,9 @@ const published = [
 const articleShellRule = css.match(/\.article-shell\s*\{([\s\S]*?)\}/)?.[1] || '';
 const footerFrom = (source) => source.match(/<footer\b[\s\S]*?<\/footer>/)?.[0] || '';
 const articleFooter = footerFrom(html);
-const landingFooterByLocale = Object.fromEntries(Object.entries(landingByLocale).map(([locale, source]) => [locale, footerFrom(source)]));
+/* Le pied des guides reste celui de l'accueil Next, figé dans content/landing-next/footers.json
+ * depuis que /fr/, /en/ et /ar/ sont le nouveau site (5 déc. 2026). */
+const landingFooterByLocale = Object.fromEntries(Object.keys(landingByLocale).map((locale) => [locale, frozenLandingFooter(locale)]));
 const landingFooter = landingFooterByLocale.fr;
 const footerText = (source) => source
   .replace(/<!--[\s\S]*?-->/g, '')
@@ -334,7 +338,9 @@ for (const locale of LANDING_LOCALES) {
 }
 /* Les pages Fonctionnalités partagent le sitemap (tools/features-pages-test.mjs tient leurs lignes). */
 const featureRows = (FEATURE_PAGES.length + 1) * FEATURE_LOCALES.length;
-ok(sitemapRows.length === published.length + LANDING_LOCALES.length + featureRows, 'sitemap contains only the manifested landings, guide hubs, localized articles and feature pages');
+/* Les pages par métier du site (tools/build-site.mjs, tenues par tools/site-pages-test.mjs). */
+const tradeRows = TRADES.length * SITE_LOCALES.length;
+ok(sitemapRows.length === published.length + LANDING_LOCALES.length + featureRows + tradeRows, 'sitemap contains only the manifested landings, trade pages, guide hubs, localized articles and feature pages');
 ok(!/<loc>https:\/\/kiwi-os\.com\/(?:fr|en|ar)<\/loc>/.test(sitemap), 'sitemap contains no redirecting slashless locale URL');
 
 try {

@@ -50,7 +50,8 @@ for (const p of otherPages) {
   const head = content.slice(content.indexOf('<head>'), content.indexOf('</head>'));
   for (const locale of requiredLocales) {
     const route = locale === 'x-default' ? 'fr' : locale;
-    ok(head.includes(`hrefLang="${locale}" href="https://kiwi-os.com/${route}/"`), `${p} head includes reciprocal ${locale}`);
+    // Next écrit hrefLang, le nouveau site (fr, en, ar, racine) hreflang.
+    ok(head.toLowerCase().includes(`hreflang="${locale}" href="https://kiwi-os.com/${route}/"`), `${p} head includes reciprocal ${locale}`);
   }
 }
 
@@ -337,7 +338,8 @@ export const UNCHANGED_COPY = new Set([
   "Kiwi",
   "Tamminen"
 ]);
-const foreignSource = new Set(['en', 'fr'].flatMap(locale => copyNodes(read(locale + '/index.html')).map(node => node.text)));
+// La source de es est l'export Next anglais (content/landing-next/en), plus /en/ depuis le 5 déc. 2026.
+const foreignSource = new Set(copyNodes(read('content/landing-next/en/index.html')).map(node => node.text));
 const leaks = copyNodes(esHtml).filter(node => foreignSource.has(node.text) && !UNCHANGED_COPY.has(node.text));
 ok(leaks.length === 0, 'all source-identical text, SVG captions and descriptive attributes are explicitly allowlisted: ' + JSON.stringify(leaks));
 ok(!fs.readFileSync(ogImageFile).equals(fs.readFileSync(path.join(ROOT, 'en/opengraph-image'))), 'Spanish OG card differs from English bytes');

@@ -6,6 +6,13 @@ import { rewrite } from './landing-rewrite.mjs';
 import { selfHostFonts } from './landing-fonts.mjs';
 import { homeContent, ctaHtml, ctaFlight, textsHtml, textsFlight, arabicFixes, applyJsonLd, headerLocale, patchMainChunk, patchHeaderChunk, mapFlight } from './landing-home.mjs';
 
+// Since 5 Dec 2026 fr/, en/ and ar/ (and the root copy of /fr/) are the static
+// site built by tools/build-site.mjs. This script only rebuilds de, es, it and
+// nl, from the original English Next export kept as their source in
+// content/landing-next/en/ (not served: the middleware gates /content/).
+const NEXT_EN = 'content/landing-next/en';
+const pageDir = locale => (locale === 'en' ? NEXT_EN : locale);
+
 // Keep the hydrated CTA in sync with the generated HTML and selected period.
 const oldPricingChunk = fs.readdirSync('_next/static/chunks').find(name => /^2c2tj5hx4r2-w-[0-9a-f]{8}\.js$/.test(name));
 let pricingChunk = '_next/static/chunks/' + oldPricingChunk;
@@ -34,9 +41,9 @@ const pricingName = '2c2tj5hx4r2-w-' + createHash('sha256').update(pricingCode).
 if (pricingName !== oldPricingChunk) {
   fs.renameSync(pricingChunk, '_next/static/chunks/' + pricingName);
   pricingChunk = '_next/static/chunks/' + pricingName;
-  for (const locale of ['en', 'fr', 'ar']) {
-    for (const name of fs.readdirSync(locale).filter(name => /\.(html|txt)$/.test(name))) {
-      const file = locale + '/' + name;
+  for (const dir of [NEXT_EN]) {
+    for (const name of fs.readdirSync(dir).filter(name => /\.(html|txt)$/.test(name))) {
+      const file = dir + '/' + name;
       fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replaceAll(oldPricingChunk, pricingName));
     }
   }
@@ -51,18 +58,18 @@ const headerName = '216g4fzfwrgwn-' + createHash('sha256').update(fs.readFileSyn
 if (headerName !== oldHeaderChunk) {
   fs.renameSync(headerChunk, '_next/static/chunks/' + headerName);
   headerChunk = '_next/static/chunks/' + headerName;
-  for (const locale of ['en', 'fr', 'ar']) {
-    for (const name of fs.readdirSync(locale).filter(name => /\.(html|txt)$/.test(name))) {
-      const file = locale + '/' + name;
+  for (const dir of [NEXT_EN]) {
+    for (const name of fs.readdirSync(dir).filter(name => /\.(html|txt)$/.test(name))) {
+      const file = dir + '/' + name;
       fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replaceAll(oldHeaderChunk, headerName));
     }
   }
 }
 
 // Copy, CTA and structured-data pass over one built locale (see landing-home.mjs).
-// First over the compiled fr / en / ar sources, again over all seven at the end.
+// First over the English source, again over it and de, es, it, nl at the end.
 function polishLocale(locale, { texts = false } = {}) {
-  const page = `${locale}/index.html`;
+  const page = `${pageDir(locale)}/index.html`;
   let html = fs.readFileSync(page, 'utf8');
   if (texts) {
     html = textsHtml(html, locale);
@@ -75,8 +82,8 @@ function polishLocale(locale, { texts = false } = {}) {
   html = rewrite(html.replace(/<link rel="stylesheet" href="\/assets\/landing-home\.css[^"]*"\/>/g, ''), '</head>', `<link rel="stylesheet" href="${assetUrl('assets/landing-home.css')}"/></head>`, 'head end (landing-home.css)');
   fs.writeFileSync(page, html);
   if (!texts) return;
-  for (const name of fs.existsSync(locale) ? fs.readdirSync(locale).filter(name => name.endsWith('.txt')) : []) {
-    const path = `${locale}/${name}`;
+  for (const name of fs.existsSync(pageDir(locale)) ? fs.readdirSync(pageDir(locale)).filter(name => name.endsWith('.txt')) : []) {
+    const path = `${pageDir(locale)}/${name}`;
     let flight = fs.readFileSync(path, 'utf8');
     flight = textsFlight(flight, locale);
     if (locale === 'ar') flight = arabicFixes(flight, false);
@@ -84,23 +91,21 @@ function polishLocale(locale, { texts = false } = {}) {
   }
 }
 
-for (const locale of ['en', 'fr', 'ar']) {
-  const page = `${locale}/index.html`;
+for (const locale of ['en']) {
+  const page = `${pageDir(locale)}/index.html`;
   fs.writeFileSync(page, applyPricing(fs.readFileSync(page, 'utf8'), locale));
-  for (const name of fs.readdirSync(locale).filter(name => name.endsWith('.txt'))) {
-    const path = `${locale}/${name}`;
+  for (const name of fs.readdirSync(pageDir(locale)).filter(name => name.endsWith('.txt'))) {
+    const path = `${pageDir(locale)}/${name}`;
     fs.writeFileSync(path, pricingFlight(fs.readFileSync(path, 'utf8'), locale));
   }
 }
-fs.writeFileSync('index.html', fs.readFileSync('fr/index.html'));
 
 const stampManifest = JSON.parse(fs.readFileSync('tools/asset-stamps.json', 'utf8'));
 const assetUrl = file => '/' + file + (stampManifest[file] ? '?v=' + stampManifest[file].v : '');
-// The compiled fr / en / ar pages get the copy, CTA and structured-data pass first:
-// de, it, nl and es are built from the English one below.
-for (const locale of ['fr', 'en', 'ar']) polishLocale(locale, { texts: true });
-fs.writeFileSync('index.html', fs.readFileSync('fr/index.html'));
-const sourcePath = 'en/index.html';
+// The compiled English page gets the copy, CTA and structured-data pass first:
+// de, it, nl and es are built from it below.
+polishLocale('en', { texts: true });
+const sourcePath = `${NEXT_EN}/index.html`;
 const localePaths = ['de/index.html', 'it/index.html', 'nl/index.html'];
 const source = fs.readFileSync(sourcePath, 'utf8');
 const ogLocales = { fr: 'fr_MA', en: 'en_US', ar: 'ar_MA', de: 'de_DE', it: 'it_IT', nl: 'nl_NL', es: 'es_ES' };
@@ -439,5 +444,4 @@ console.log('Rebuild complete for de, it, nl, es.');
 // Tight is declared from assets/fonts (tools/landing-fonts.mjs). It renames the
 // changed sheet with a content hash and updates every page that names it.
 selfHostFonts('.');
-for (const locale of ['fr', 'en', 'ar', 'es', 'de', 'it', 'nl']) polishLocale(locale);
-fs.writeFileSync('index.html', fs.readFileSync('fr/index.html'));
+for (const locale of ['en', 'es', 'de', 'it', 'nl']) polishLocale(locale);

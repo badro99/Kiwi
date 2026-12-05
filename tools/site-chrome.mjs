@@ -103,6 +103,18 @@ export function extractFooter(source, label) {
   return matches[0];
 }
 
+/* Le pied de page des guides et des fonctionnalités. Il venait de l'accueil
+ * Next de chaque langue ; depuis la bascule du 5 déc. 2026, /fr/, /en/ et /ar/
+ * sont le nouveau site (tools/build-site.mjs), dont le pied porte d'autres
+ * classes que les guides ne chargent pas. On garde donc le pied d'origine, figé
+ * dans content/landing-next/footers.json, tant que les guides gardent leur
+ * habillage. Le lire ici évite aussi de régénérer
+ * functions/api/_directory-chrome.js à chaque retouche de l'accueil. */
+const LANDING_FOOTERS = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'landing-next', 'footers.json'), 'utf8'));
+export function landingFooter(locale) {
+  return extractFooter(LANDING_FOOTERS[locale] || '', `content/landing-next/footers.json (${locale})`);
+}
+
 /* Le pied de page est copié tel quel depuis la landing de chaque langue, et
  * c'est voulu : une seule source pour le même pied partout. Mais ses liens de
  * section sont des ancres NUES (`#pricing`), écrites pour une page qui vit à

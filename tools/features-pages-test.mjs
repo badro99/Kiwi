@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_MORE, FEATURE_PAGES } from '../content/features/manifest.mjs';
 import { TOPICS } from '../content/guides/manifest.mjs';
-import { extractFooter, header, localizeFooterAnchors } from './site-chrome.mjs';
+import { landingFooter, header, localizeFooterAnchors } from './site-chrome.mjs';
 import pricing from '../content/landing-pricing.json' with { type: 'json' };
 import hubCopy from '../content/features/pages/hub.mjs';
 import caisse from '../content/features/pages/caisse.mjs';
@@ -207,7 +207,7 @@ for (const locale of FEATURE_LOCALES) {
 const guideRoutes = Object.fromEntries(FEATURE_LOCALES.map((l) => [l, `/${l}/guides/`]));
 for (const locale of FEATURE_LOCALES) {
   ok(header(locale, guideRoutes, FEATURE_LOCALES, 'guides').includes(`<a data-lens-item href="${FEATURE_HUB.routes[locale]}">`), `${locale}/guides : la navigation mène au hub des fonctionnalités`);
-  ok(localizeFooterAnchors(extractFooter(fs.readFileSync(path.join(ROOT, locale, 'index.html'), 'utf8'), `${locale}/index.html`), locale).includes(`href="${FEATURE_HUB.routes[locale]}"`), `${locale}/guides : le pied de page mène au hub des fonctionnalités`);
+  ok(localizeFooterAnchors(landingFooter(locale), locale).includes(`href="${FEATURE_HUB.routes[locale]}"`), `${locale}/guides : le pied de page mène au hub des fonctionnalités`);
 }
 
 /* 6 · Aucun texte source ne glisse un tiret cadratin (y compris les alt et les

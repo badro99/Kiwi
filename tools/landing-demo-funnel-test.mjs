@@ -194,8 +194,12 @@ const pages = ['index.html', 'fr/index.html', 'en/index.html', 'ar/index.html', 
 ok('every landing page loads trades.js, the sheet script and its stylesheet', () => {
   for (const p of pages) {
     const h = read(p);
-    assert.match(h, /<script src="\/assets\/trades\.js\?v=\d+" defer><\/script><script src="\/assets\/landing-demo-funnel\.js\?v=\d+" defer><\/script>/, p);
-    assert.match(h, /href="\/assets\/landing-demo-funnel\.css\?v=\d+"/, p);
+    // Le nouveau site (fr, en, ar, racine) écrit une balise par ligne ; l'ordre reste le même.
+    assert.match(h, /<script src="\/assets\/trades\.js\?v=\d+" defer><\/script>\s*<script src="\/assets\/landing-demo-funnel\.js\?v=\d+" defer><\/script>/, p);
+    // Les pages Next lient la feuille ; le nouveau site la laisse au script, qui
+    // la charge à la première ouverture (kdf-css), pour garder la page légère.
+    if (/\/assets\/site\/site\.css/.test(h)) assert.match(src, /document\.getElementById\('kdf-css'\)/, p);
+    else assert.match(h, /href="\/assets\/landing-demo-funnel\.css\?v=\d+"/, p);
   }
 });
 

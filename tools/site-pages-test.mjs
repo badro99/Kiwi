@@ -19,7 +19,6 @@
  *   · chaque capture existe, pèse moins de 150 Ko et a son texte de
  *     remplacement ; chaque lien interne mène à une page qui existe ;
  *   · l'accueil mène à chaque métier, et chaque métier aux cinq autres. */
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -178,11 +177,21 @@ for (const dir of ['content/site', 'content/site/trades']) {
     ok(!read(`${dir}/${name}`).includes('—'), `${dir}/${name} : aucun tiret cadratin`);
   }
 }
-const fingerprint = (rel) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, rel))).digest('hex').slice(0, 10);
+/* Les deux fichiers du site portent l'estampille du manifeste (tools/asset-stamps.json) :
+ * stamp-drift-test exige qu'elle bouge avec le contenu (node tools/bump-stamp.js). */
+const STAMPS = JSON.parse(read('tools/asset-stamps.json'));
 for (const rel of ['assets/site/site.css', 'assets/site/site.js']) {
-  const v = fingerprint(rel);
-  ok(pages.every(({ html }) => html.includes(`/${rel}?v=${v}`)), `${rel} : chaque page charge l'empreinte du contenu actuel (${v})`);
+  const v = STAMPS[rel] && STAMPS[rel].v;
+  ok(Boolean(v) && pages.every(({ html }) => html.includes(`/${rel}?v=${v}`)), `${rel} : chaque page charge l'estampille du manifeste (${v})`);
 }
+
+/* En ligne depuis le 5 déc. 2026 : les pages servies sont celles que le générateur
+ * produit, et la racine reste la copie de /fr/ (GitHub Pages la sert telle quelle). */
+for (const { route, html } of pages) {
+  const file = path.join(decodeURI(route).slice(1), 'index.html');
+  ok(fs.existsSync(path.join(ROOT, file)) && read(file) === html, `${file} : à jour (node tools/build-site.mjs --out .)`);
+}
+ok(read('index.html') === pages.find((p) => p.route === HOME.routes.fr).html, 'index.html : copie exacte de /fr/');
 
 console.log(failures ? `site-pages-test: ${failures} échec(s), ${passes} vérifications tenues` : `site-pages-test: ${passes} vérifications tenues sur ${pages.length} pages`);
 process.exit(failures ? 1 : 0);
