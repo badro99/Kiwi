@@ -86,7 +86,7 @@ db.prepare(`INSERT INTO menus VALUES (?, 'Shop', 'boutique', ?, ?)`).run(SHOP, J
   products: [{ id: 'p1', name: 'Chemise', priceMAD: 300 }], variants: [{ id: 'v1', productId: 'p1', size: 'M', stock: 3 }],
 }), clock - DAY);
 
-let textReads = 0;
+let textReads = 0, queries = 0;
 let failMenus = false;
 const DB = {
   prepare(q) {
@@ -94,6 +94,7 @@ const DB = {
     return { bind(...p) { return {
       async first() {
         if (failMenus && /FROM menus/.test(q)) throw new Error('no such table: menus');
+        queries++;
         const r = st.get(...p);
         if (r && r.data != null && /FROM menus/.test(q)) textReads++;
         return r;
@@ -121,8 +122,9 @@ ok(first.menu.items.find(i => i.id === 'couscous').availUntil === clock + 2 * HO
 ok(first.menu.items.find(i => i.id === 'pastilla').availUntil === undefined, 'past seven days, no return time (unchanged rule)');
 
 /* 2 · the same validator back: 304, and the carte text never left the database */
-textReads = 0;
+textReads = 0; queries = 0;
 res = await get(RESTO, { 'If-None-Match': tag });
+ok(queries === 2, `a 304 costs two database reads, the carte probe and one merchant_config row (got ${queries})`);
 ok(res.status === 304 && res.body === null, 'unchanged carte answers 304 with no body');
 ok(res.headers.get('ETag') === tag && res.headers.get('Cache-Control') === 'private, no-cache', '304 repeats the validator');
 ok(textReads === 0, 'the 304 never read the carte text');

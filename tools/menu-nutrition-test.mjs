@@ -91,6 +91,8 @@ const storedMenu = JSON.stringify({ items: [
 const publicResponse = async (features) => {
   const env = { DB: { prepare: (sql) => ({ bind: () => ({ first: async () => {
     if (sql.includes('FROM menus')) return { name: 'Kiwi', type: 'restaurant', data: storedMenu };
+    /* GET /api/menu lit statut, interrupteurs et fuseau en une ligne (menuSwitches). */
+    if (sql.includes('SELECT status, features')) return { status: 'active', ...(features == null ? {} : { features }) };
     if (sql.includes('SELECT status')) return { status: 'active' };
     if (sql.includes('SELECT features')) return features == null ? null : { features };
     return null;

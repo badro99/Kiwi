@@ -37,7 +37,7 @@ import '../../assets/menu-promos.js';
 const MenuPromos = () => globalThis.KiwiMenuPromos;
 import { CORE, MENU_LANGS, normalizeMenuLangs } from './_menu-langs.js';
 import { foreignCopy, keepHistory } from './_tenant-guard.js';
-import { merchantZone } from './_business-day.js';
+import { merchantZone, validZone, DEFAULT_ZONE } from './_business-day.js';
 import { menuEtag, menuTag, menuTagFresh, menuSignature, menuNextChange } from './_menu-etag.js';
 
 // Normalize stored money once so arithmetic edits cannot persist sub-cent drift.
@@ -466,26 +466,36 @@ async function orderProEnabled(env, merchant) {
 // Langues supplémentaires de la carte : allumées par défaut, l'opérateur les
 // coupe pour le commerçant qui n'en veut pas (features.menuLangs === false).
 // L'inverse d'Order Pro, qui doit valoir explicitement true.
-async function menuLangsEnabled(env, merchant) {
-  try {
-    const row = await env.DB.prepare(
-      'SELECT features FROM merchant_config WHERE merchant = ?'
-    ).bind(merchant).first();
-    if (!row || !row.features) return true;
-    return (JSON.parse(row.features) || {}).menuLangs !== false;
-  } catch (_) { return true; }
-}
-
 // Valeurs nutritionnelles et allergènes : allumées par défaut, comme les
 // langues de carte. Une clé explicitement fausse coupe toute publication.
-async function menuNutritionEnabled(env, merchant) {
+const featureOn = (row, key, dflt) => {
+  if (!row || !row.features) return dflt;
+  try { const f = JSON.parse(row.features) || {}; return dflt ? f[key] !== false : f[key] === true; } catch (_) { return dflt; }
+};
+
+/* Tout ce que la lecture publique demande à merchant_config, en UNE lecture :
+ * suspendu, Order Pro, langues, nutrition, fuseau. Mêmes réponses par défaut
+ * que les lectures séparées d'avant (storeSuspended, merchantZone, les trois
+ * interrupteurs), mais une seule requête D1 au lieu de cinq : chaque caisse
+ * relit la carte toutes les 6 s, et ces cinq allers-retours restaient le gros
+ * du coût d'un 304 (prod 5 déc. 2026 : ~4 ms sur ~4,5). Une base où la lecture
+ * groupée échoue retombe sur les lectures séparées, réponse pour réponse. */
+async function menuSwitches(env, merchant) {
   try {
-    const row = await env.DB.prepare(
-      'SELECT features FROM merchant_config WHERE merchant = ?'
-    ).bind(merchant).first();
-    if (!row || !row.features) return true;
-    return (JSON.parse(row.features) || {}).menuNutrition !== false;
-  } catch (_) { return true; }
+    const row = await env.DB.prepare('SELECT status, features, timezone FROM merchant_config WHERE merchant = ?').bind(merchant).first();
+    return {
+      suspended: !!(row && String(row.status || '') === 'suspended'),
+      orderpro: featureOn(row, 'orderpro', false),
+      menuLangs: featureOn(row, 'menuLangs', true),
+      menuNutrition: featureOn(row, 'menuNutrition', true),
+      zone: validZone(row && row.timezone) || DEFAULT_ZONE,
+    };
+  } catch (_) {
+    const [suspended, orderpro, zone] = await Promise.all([storeSuspended(env, merchant), orderProEnabled(env, merchant), merchantZone(env, merchant)]);
+    let row = null;
+    try { row = await env.DB.prepare('SELECT features FROM merchant_config WHERE merchant = ?').bind(merchant).first(); } catch (_) { row = null; }
+    return { suspended, orderpro, menuLangs: featureOn(row, 'menuLangs', true), menuNutrition: featureOn(row, 'menuNutrition', true), zone };
+  }
 }
 
 export async function onRequestGet(context) {
@@ -567,14 +577,12 @@ export async function onRequestGet(context) {
    * une puce NFC sur un comptoir continue d'exister dans le monde physique bien
    * après qu'un compte a cessé de payer ; laisser la carte se servir toute seule
    * ferait prendre des commandes que personne n'ira préparer. */
-  if (await storeSuspended(env, merchant)) {
+  const switches = await menuSwitches(env, merchant);
+  if (switches.suspended) {
     return json({ name: (row && row.name) || '', type: (row && row.type) || '', menu: null, shop: null, orderpro: false, menuLangs: false, menuNutrition: false, suspended: true });
   }
 
-  const [orderpro, menuLangs, menuNutrition, zone] = url.searchParams.has('code') ? [] : await Promise.all([
-    orderProEnabled(env, merchant), menuLangsEnabled(env, merchant), menuNutritionEnabled(env, merchant),
-    merchantZone(env, merchant),
-  ]);
+  const { orderpro, menuLangs, menuNutrition, zone } = switches;
   const signature = row ? menuSignature({ name: row.name, type: row.type, orderpro, menuLangs, menuNutrition, zone }) : '';
   if (row && row.data == null && known) {
     if (menuTagFresh(known, merchant, row, signature, now)) {
