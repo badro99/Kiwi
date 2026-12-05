@@ -2149,7 +2149,7 @@ section('Whole-project regressions');
     'escpos-unsupported-test.mjs',
     'settled-table-reopen-test.mjs',
     'order-line-cap-test.mjs',
-    'kitchen-reprint-test.mjs',
+    'kitchen-reprint-test.mjs', 'kitchen-paper-provisional-number-test.mjs',
     'kitchen-blind-outage-test.mjs',
     'kitchen-clock-test.mjs',
     'relay-print-verdict-test.mjs',
