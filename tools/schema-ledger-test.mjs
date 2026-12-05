@@ -13,7 +13,10 @@ const ledgerDb = (numbers) => {
     for (const n of numbers) sqlite.prepare('INSERT INTO d1_migrations (name) VALUES (?)').run(String(n).padStart(4, '0') + '_x.sql');
     // The physical shape migrations 0020 to 0023 leave behind (the probe reads it).
     sqlite.exec('CREATE TABLE clients (id TEXT, spend_cents INTEGER); CREATE TABLE sales (id TEXT, client_id TEXT, received_ts INTEGER);' +
-      'CREATE TABLE pay_statements (id TEXT, merchant TEXT, number TEXT, member_id TEXT, issued_ts INTEGER, issued_by TEXT)');
+      'CREATE TABLE pay_statements (id TEXT, merchant TEXT, number TEXT, member_id TEXT, issued_ts INTEGER, issued_by TEXT);' +
+      // 0041, 0042, 0043
+      'CREATE TABLE pairings (code TEXT, role TEXT); CREATE TABLE account_totp (account_id TEXT, secret TEXT, enabled_ts INTEGER, last_step INTEGER, recovery TEXT, created_ts INTEGER);' +
+      'CREATE TABLE day_reports (merchant TEXT, day TEXT, data TEXT, closed_count INTEGER, updated_ts INTEGER)');
   }
   return sqlite;
 };
@@ -110,6 +113,43 @@ for (const [what, drop] of [
   assert.equal(await through(good), 'route reached');
   fault = true; let t = realNow() + 11 * 60000;
   try { for (let i = 0; i < 5; i++) { Date.now = () => t; assert.equal(await through(good), 'route reached', 'blip on a known-good binding'); t += 6000; } }
+  finally { Date.now = realNow; }
+}
+// Rating 22, schema#A0/B0: the highest number plus 0020-0023 is not enough;
+// every migration from 0020 to the minimum must be in the ledger.
+{
+  const gappy = [20, 21, 22, 23, MIN];
+  assert.equal((await through(d1(ledgerDb(gappy)))).status, 503, 'a ledger missing 0024 to 0042 is refused even with 0043');
+  for (const hole of [24, 30, 38, 42]) assert.equal((await through(d1(ledgerDb(all(MIN).filter(n => n !== hole))))).status, 503, 'a hole at ' + hole + ' is refused');
+  assert.equal(await through(d1(ledgerDb(all(MIN).filter(n => n > 19)))), 'route reached', 'the ledger from 0020 up is enough');
+}
+// Rating 22, schema#A0/B1: the newest tables are probed too.
+for (const [what, drop] of [
+  ['day_reports table', 'DROP TABLE day_reports'],
+  ['account_totp table', 'DROP TABLE account_totp'],
+  ['account_totp.recovery', 'ALTER TABLE account_totp DROP COLUMN recovery'],
+  ['pairings.role', 'ALTER TABLE pairings DROP COLUMN role'],
+]) {
+  const sqlite = ledgerDb(all(MIN)); sqlite.exec(drop);
+  assert.equal((await through(d1(sqlite))).status, 503, `ledger claims ${MIN} but ${what} missing refuses`);
+}
+// Rating 22, schema#A1: a probe that faults proves nothing either way. On a
+// binding never once proven, it counts as a fault: after three in a row the
+// state is unknown and refused, instead of accepted with no shape ever seen.
+{
+  const cold = d1(ledgerDb(all(MIN)), (sql) => { if (!/d1_migrations/.test(sql)) throw new Error('D1_ERROR: timeout'); });
+  let t = realNow();
+  try {
+    const seen = [];
+    for (let i = 0; i < 3; i++) { Date.now = () => t; seen.push(await through(cold)); t += 6000; }
+    assert.equal(seen[0], 'route reached', 'a first probe fault is a blip');
+    assert.equal(seen[2].status, 503, 'probes that never answer on a cold binding end refused: the shape was never proven');
+  } finally { Date.now = realNow; }
+  const sqlite = ledgerDb(all(MIN)); let fault = false;
+  const warm = d1(sqlite, (sql) => { if (fault && !/d1_migrations/.test(sql)) throw new Error('D1_ERROR: timeout'); });
+  assert.equal(await through(warm), 'route reached', 'shape proven once');
+  fault = true; t = realNow() + 11 * 60000;
+  try { for (let i = 0; i < 5; i++) { Date.now = () => t; assert.equal(await through(warm), 'route reached', 'probe faults on a proven binding keep selling'); t += 6000; } }
   finally { Date.now = realNow; }
 }
 console.log('schema ledger contract ok');

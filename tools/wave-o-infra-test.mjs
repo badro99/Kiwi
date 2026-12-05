@@ -9,7 +9,8 @@ await run('schema', async () => {
  assert.equal(typeof schemaCompatibility, 'function');
  const ledger=n=>Array.from({length:n},(_,i)=>({name:String(i+1).padStart(4,'0')+'_fixture.sql'}));
  let reads=0, release, version=15;
- const db={prepare(sql){assert.match(sql,/d1_migrations/);reads++;return {all:async()=>{if(release) await release;return {results:ledger(version)};}};}};
+ /* Shape probes (zero-row SELECTs) answer empty; only ledger reads are counted. Rating 22, schema#A1: a probe that throws is no longer read as « present ». */
+ const db={prepare(sql){if(!/d1_migrations/.test(sql)) return {all:async()=>({results:[]})};reads++;return {all:async()=>{if(release) await release;return {results:ledger(version)};}};}};
  const results=await Promise.all(Array.from({length:20},()=>schemaCompatibility(db)));
  assert.equal(reads,1); assert.equal(results[0].status,503);
  assert.equal((await results[0].json()).code,'incompatible_schema');

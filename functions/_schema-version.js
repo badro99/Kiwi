@@ -23,10 +23,12 @@
 // 20 Nov 2026, 0027_catalog_parts.sql applied) must be
 // applied by the owner before this code deploys; below it every route answers 503.
 export const MINIMUM_SCHEMA_VERSION = 43;
-// The migrations whose columns and tables this code reads. They were applied by
-// hand, so the highest number alone proves nothing: a ledger that holds 0023 but
-// lacks 0021 still lacks sales.client_id. Every one of them must be recorded.
-export const REQUIRED_MIGRATIONS = [20, 21, 22, 23];
+// The migrations whose columns and tables this code reads. Several were applied
+// by hand, so the highest number alone proves nothing: a ledger that holds 0023
+// but lacks 0021 still lacks sales.client_id, and one that holds 0043 but lacks
+// 0024 to 0042 lacks everything they add (rating 22, schema#A0/B0). Every one
+// from 0020 to the minimum must be recorded (migrations/ has no gap there).
+export const REQUIRED_MIGRATIONS = Array.from({length: MINIMUM_SCHEMA_VERSION - 19}, (_, i) => 20 + i);
 const RECHECK_OK_MS = 10 * 60000;
 const RECHECK_REFUSED_MS = 60000;
 const RECHECK_BLIP_MS = 5000;
@@ -35,13 +37,17 @@ const RECHECK_BLIP_MS = 5000;
 const COLD_FAULT_LIMIT = 3;
 // The physical shape the critical routes read, one zero-row SELECT per table
 // (it fails to prepare on a missing table or column, exactly what a
-// PRAGMA table_info would report). One entry per required migration:
-// 0020 clients.spend_cents, 0021 sales.client_id, 0022 pay_statements,
-// 0023 sales.received_ts. The ledger is a claim; this is the proof.
+// PRAGMA table_info would report): 0020 clients.spend_cents, 0021
+// sales.client_id, 0022 pay_statements, 0023 sales.received_ts, 0041
+// pairings.role, 0042 account_totp, 0043 day_reports. The ledger is a claim;
+// this is the proof.
 export const SHAPE_PROBES = [
   'SELECT spend_cents FROM clients LIMIT 0',
   'SELECT client_id, received_ts FROM sales LIMIT 0',
   'SELECT id, merchant, number, member_id, issued_ts, issued_by FROM pay_statements LIMIT 0',
+  'SELECT role FROM pairings LIMIT 0',
+  'SELECT account_id, secret, enabled_ts, last_step, recovery FROM account_totp LIMIT 0',
+  'SELECT merchant, day, data, closed_count, updated_ts FROM day_reports LIMIT 0',
 ];
 // One shared in-flight check per D1 binding per isolate.
 // - ledger readable, complete and the physical shape present: let requests through, look again in ten minutes;
@@ -57,12 +63,16 @@ const checks = new WeakMap();
 const verdicts = new WeakMap(); // db -> {state: 'ok' | 'refused', faults: n}
 const absentLedger = (err) => /no\s+such\s+table/i.test(String((err && err.message) || err || ''));
 const absentShape = (err) => /no\s+such\s+(?:table|column)|has\s+no\s+column/i.test(String((err && err.message) || err || ''));
-async function shapePresent(db) {
+/* 'present' only when every probe answered; 'absent' as soon as one reports a
+   missing table or column; 'unknown' when a probe faulted (a fault is no proof
+   of absence, and no proof of presence either: rating 22, schema#A1). */
+async function shapeState(db) {
+  let unknown = false;
   for (const sql of SHAPE_PROBES) {
     try { await db.prepare(sql).all(); }
-    catch (err) { if (absentShape(err)) return false; /* a fault is not proof of absence */ }
+    catch (err) { if (absentShape(err)) return 'absent'; unknown = true; }
   }
-  return true;
+  return unknown ? 'unknown' : 'present';
 }
 export async function schemaCompatibility(db) {
   if (!db) return null; // local static development has no D1 binding
@@ -75,10 +85,16 @@ export async function schemaCompatibility(db) {
         const out = await db.prepare('SELECT name FROM d1_migrations').all();
         const have = new Set((out.results || []).map(r => Number(/^(\d+)_/.exec(r.name || '')?.[1]) || 0));
         const version = Math.max(0, ...have);
-        if (version >= MINIMUM_SCHEMA_VERSION && REQUIRED_MIGRATIONS.every(n => have.has(n)) && await shapePresent(db)) {
-          entry.until = Date.now() + RECHECK_OK_MS;
-          verdicts.set(db, {state: 'ok', faults: 0});
-          return null;
+        if (version >= MINIMUM_SCHEMA_VERSION && REQUIRED_MIGRATIONS.every(n => have.has(n))) {
+          const shape = await shapeState(db);
+          /* An unproven shape is a fault, handled like a ledger fault below:
+             a blip on a known-good binding, refused when the state is unknown. */
+          if (shape === 'unknown') throw new Error('shape probe fault');
+          if (shape === 'present') {
+            entry.until = Date.now() + RECHECK_OK_MS;
+            verdicts.set(db, {state: 'ok', faults: 0});
+            return null;
+          }
         }
       } catch (err) {
         if (!absentLedger(err)) {
