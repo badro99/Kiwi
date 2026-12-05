@@ -74,7 +74,9 @@ const out = [{ id: 'cm1', time: new Date(T('2026-11-20T22:00:00Z')), type: 'out'
   const SERVER = CUT - 210000, SKEW = 4 * 60000;
   class TabletDate extends Date { constructor(...a) { if (a.length) super(...a); else super(SERVER + SKEW); } static now() { return SERVER + SKEW; } }
   NOW = SERVER;
-  const opened = new Function('Date', 'window', '_realStore', 'let shiftOpenedAt;\n' + line + '\nreturn shiftOpenedAt.getTime();')(TabletDate, ctx.window, true);
+  const helper = /const trustedNow = [^;]+;/.exec(fs.readFileSync(path.join(ROOT, 'assets/caisse-app.js'), 'utf8'));
+  ok(!!helper, 'the till keeps one trusted clock helper (caisse-app.js · trustedNow)');
+  const opened = new Function('Date', 'window', '_realStore', helper[0] + '\nlet shiftOpenedAt;\n' + line + '\nreturn shiftOpenedAt.getTime();')(TabletDate, ctx.window, true);
   ok(opened === SERVER, 'the shift opens on the trusted clock, not the tablet clock', new Date(opened).toISOString());
   const build = till([{ id: 'f', time: new Date(CUT - 120000), amount: 80, method: 'card', label: 'Table 6', ref: 'f', tip: 0 }], [], opened);
   NOW = CUT - 60000;

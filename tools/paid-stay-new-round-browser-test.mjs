@@ -26,6 +26,11 @@
  * brings its order onto the bill on the first poll, on a till 4 minutes ahead
  * of the server too; a visit opened before the payment is still pruned; with
  * the setting off, a paid closure frees the table as before.
+ *
+ *   4. A waiter's phone took the payment: the till held the paid lines until
+ *      the closure, and keeping « Réglée » must not keep them. The first fix
+ *      did, and the next party at that table was charged both visits
+ *      (376 MAD for a 180,50 MAD bill, second service night).
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -80,7 +85,7 @@ async function open(tr) {
 /* One night on the till, played inside the page. `skewMs` is how far the till's
  * clock runs AHEAD of the server's; every poll carries the server's clock
  * (serverNow), exactly as /api/order/queue answers. */
-const night = (page, { stays, skewMs }) => page.evaluate(({ stays, skewMs }) => {
+const night = (page, { stays, skewMs, phone = false }) => page.evaluate(({ stays, skewMs, phone }) => {
   window.KiwiConfig = Object.assign(window.KiwiConfig || {}, { features: Object.assign({}, (window.KiwiConfig || {}).features, { tableStaysPaid: stays }) });
   const free = Object.keys(tables).filter((id) => !(tableOrders[id] || []).length && !(orders[id] || []).length && tables[id].status === 'khawya');
   const named = free.map((id) => ({ id, name: [tables[id].num, tables[id].label, id.replace(/^T/i, '')].map(String).find((n) => n && caisseTableId(n) === id) })).filter((t) => t.name);
@@ -101,9 +106,13 @@ const night = (page, { stays, skewMs }) => page.evaluate(({ stays, skewMs }) => 
   ingest([o1], [o1], [s1], []);
   const seated1 = view(a);
 
-  /* The till takes the payment (markPaid's own two steps). */
-  releasePhoneTable(a.id, 'settle', true);
-  currentOrder().replaceTable(a.id, []); delete orders[a.id];
+  /* The till takes the payment (markPaid's own two steps); or a waiter's phone
+     does, and the till only learns « Réglée » from the shared floor, still
+     holding the paid lines. */
+  if (!phone) {
+    releasePhoneTable(a.id, 'settle', true);
+    currentOrder().replaceTable(a.id, []); delete orders[a.id];
+  }
   tableSettlement().project(tables[a.id], stays ? { status: 'khlass', paidAt: Date.now() } : { status: 'khlass' });
   const paidAt = srv();
 
@@ -126,7 +135,7 @@ const night = (page, { stays, skewMs }) => page.evaluate(({ stays, skewMs }) => 
   ingest([], [o1paid, o2], [s2, s3], []);
   const zombie = { ...view(b), pruned: released.some((r) => r.session === s3.id && r.why === 'prune-stale') };
   return { seated1, afterClose, round2, pruned, zombie };
-}, { stays, skewMs });
+}, { stays, skewMs, phone });
 
 try {
   await S.run('till · « Réglée » survives the paid closure, a new round lands at once', async (tr) => {
@@ -146,6 +155,14 @@ try {
     check(r.round2.status === 'ka-yaklo' && r.round2.lines === 1, 'the new round is seated and billed on a skewed till', JSON.stringify(r.round2));
     check(r.pruned.length === 0, 'the skewed till does not prune the live visit', JSON.stringify(r.pruned));
     check(r.zombie.status === 'khawya' && r.zombie.pruned, 'a real zombie is still pruned on a skewed till', JSON.stringify(r.zombie));
+    check(errors.length === 0, 'no script error on the till', errors.join(' | '));
+  });
+
+  await S.run('till · paid on a phone: the closure clears the paid bill, the next round bills alone', async (tr) => {
+    const { page, errors } = await open(tr);
+    const r = await night(page, { stays: true, skewMs: 0, phone: true });
+    check(r.afterClose.status === 'khlass' && r.afterClose.lines === 0, 'the paid closure keeps « Réglée » and takes the paid lines off the till', JSON.stringify(r.afterClose));
+    check(r.round2.status === 'ka-yaklo' && r.round2.lines === 1, 'the next round is billed alone, never with the paid one', JSON.stringify(r.round2));
     check(errors.length === 0, 'no script error on the till', errors.join(' | '));
   });
 

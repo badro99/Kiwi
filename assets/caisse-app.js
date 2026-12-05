@@ -2,7 +2,7 @@
       if (isFeatureOff('salle') || isFeatureOff('tables')) return false;
       return typeof tables === 'object' && tables !== null && Object.keys(tables).length > 1;
     }
-const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s);/* ---------- DAfr days ---------- */
+const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s); const trustedNow = () => (window.KiwiLive?.now || Date.now)();   // l'horloge des ventes (KiwiTrustedClock)/* ---------- DAfr days ---------- */
     const dafrDays = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
     const monthsEn = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];tickClock();
     setInterval(tickClock, 1000);
@@ -3496,13 +3496,13 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           const current = seats.get(tableKey(id));
           if (current && String(current.session) !== String(closed.id)) return;
           if (mode === 'order' && selectedId === id) return;
-          if (billBelongsToOtherVisit(id, closed.id) || (typeof paidStayHolds === 'function' && paidStayHolds(id, closed))) return;
+          if (billBelongsToOtherVisit(id, closed.id)) return;
           /* « empty » : le serveur a clos une visite sans commande. Ce que la
              caisse tient encore sur cette table (saisi, pas envoyé) reste. */
           if (closed.closed_by === 'empty' && ((tableOrders[id] || []).length || (orders[id] || []).length)) return;
-          tableSettlement().project(tables[id], { status: 'khawya' });
-          tableSettlement().project(tables[id], { covers: 0 });
-          resetTableTimer(tables[id]);
+          const stays = typeof paidStayHolds === 'function' && paidStayHolds(id, closed);   // « Réglée » reste affichée, mais l'addition payée part toujours (encaissée au téléphone, la caisse la tenait encore)
+          if (!stays) { tableSettlement().project(tables[id], { status: 'khawya' }); tableSettlement().project(tables[id], { covers: 0 }); }
+          if (!stays) resetTableTimer(tables[id]);
           delete orders[id];
           currentOrder().removeTable(id);
           tableSettlement().project(tables[id], {}, ['discount']);
