@@ -219,6 +219,10 @@ whether they meet them in the field.
 
 Legend: **Y** yes · **P** partial or paid add-on · **N** no · **?** not stated
 publicly. Kiwi's column is from the repo on 5 December 2026 (files named in §5).
+Correction, same day: the first draft read the credit-book rows from an older
+checkout. `main` already had per-customer limits with manager approval,
+payment schedules, an aged balance and WhatsApp reminders in the owner's
+« Carnet de crédit » page; §5 and §9 now say so.
 
 | Feature | Kiwi | BeCash | inyad | lacaisse | Caisse Mgr | BelloPOS | Caissa | PosSwift | Loyverse | Odoo POS |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -269,7 +273,7 @@ shops compare it to BeCash, inyad, PosSwift and BelloPOS Lite.
 | ICE validated (15 digits and check on the last two); warns when the seller's ICE is missing | `assets/invoicing.js`, `functions/api/_ice.js` |
 | VAT by rate for the business day, integer centimes, never guessed | `functions/api/_rules-day-vat.js` |
 | Accountant access to the books | `functions/api/comptable/` |
-| Credit book with WhatsApp reminder and quick debt entry; credit limits | `assets/pos-epicerie.js` (`openWa`, `quickDebt`), `assets/clients-store.js` |
+| Credit book: per-customer limit with a manager code past it (épicerie, boutique, maison tills), "paiera le…" promises, payment schedules settled in date order, aged balance, WhatsApp reminders and a WhatsApp statement per customer | `assets/credit-book/till-credit.js`, `assets/credit-book/statement.js`, `assets/pages-pro/credit-book.js`, `functions/api/_credit-accounts.js` |
 | WhatsApp outreach tab on the till (consented offers, shared sent log) | `assets/caisse-app.js`, `functions/api/store.js` (outreach log) |
 | Cheque accepted as a tender and counted correctly in the split | `assets/pos-sale.js` |
 | Delivery receivables: courier pays later, collected in part or in full, written off by the owner | `functions/api/receivables.js` |
@@ -412,6 +416,13 @@ your data) turns the rivals' own checklist into Kiwi's demo script.
 - Done when: a boutique till and an épicerie till show the same balances for the
   same customer, a statement opens in WhatsApp with the right total, and the
   landing's Basic card leads with it.
+- Status, 5 December 2026: the limit now guards the boutique's « Compte client »
+  as it already did on the épicerie and the maison; the owner's customer card
+  sends a WhatsApp statement (recent purchases and payments, the server's
+  balance in bold, the next due date; French, Arabic or darija); the Basic card
+  leads with the credit book in all seven languages. Not done: one shared
+  screen inside every till (the boulangerie and librairie tills have no credit
+  book, and the three that do keep their own screens).
 
 **2. Cheques à encaisser** (gap 7)
 - When the tender is a cheque: optional bank, number, drawer, due date
@@ -455,6 +466,10 @@ your data) turns the rivals' own checklist into Kiwi's demo script.
   official format when it exists. No dates or fines that are not in a text.
 - Done when: an issued invoice downloads as XML that validates against the UBL
   2.1 schema, and the page cites its sources.
+- Status, 5 December 2026: done. Per document and per period (zip) from the
+  invoicing screen, validated with xmllint against the OASIS UBL 2.1 schemas;
+  the note « Facture électronique : où en est le Maroc ? » cites the CGI 2026 and the
+  DGI pages (`assets/invoicing/ubl.mjs`, `functions/api/invoices/_ubl-export.js`).
 
 Kept out of the five on purpose: integrated card payments (Phase 2, owner's
 call), a free tier (pricing decision), the queue display (useful, smaller

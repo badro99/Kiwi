@@ -24,10 +24,10 @@
         "name": "Basic",
         "cta": "Obtenir mon Kiwi",
         "features": [
+          "Carnet de crédit client : plafond par client, relevé WhatsApp",
           "Caisse avec scan de codes-barres",
           "Suivi du stock",
           "Tickets de caisse",
-          "Carnet de crédit client",
           "Rapport journalier",
           "Caisse utilisable hors ligne",
           "Un établissement"
@@ -129,10 +129,10 @@
         "name": "Basic",
         "cta": "Get Kiwi",
         "features": [
+          "Customer credit book: per-customer limit, WhatsApp statement",
           "Till with barcode scanning",
           "Stock tracking",
           "Sales receipts",
-          "Customer credit book",
           "Daily report",
           "Offline till",
           "One location"
@@ -234,10 +234,10 @@
         "name": "Basic",
         "cta": "احصل على Kiwi",
         "features": [
+          "دفتر ديون العملاء: سقف لكل زبون وكشف حساب عبر واتساب",
           "نظام كاشير مع مسح الباركود",
           "تتبع المخزون",
           "إيصالات البيع",
-          "دفتر ديون العملاء",
           "تقرير يومي",
           "كاشير يعمل دون اتصال بالإنترنت",
           "منشأة واحدة"
@@ -339,10 +339,10 @@
         "name": "Basic",
         "cta": "Kiwi starten",
         "features": [
+          "Kundenkreditbuch: Limit pro Kunde, Kontoauszug per WhatsApp",
           "Kasse mit Barcode-Scan",
           "Bestandsverfolgung",
           "Kassenbons",
-          "Kundenkreditbuch",
           "Tagesbericht",
           "Offline nutzbare Kasse",
           "Ein Standort"
@@ -444,10 +444,10 @@
         "name": "Basic",
         "cta": "Obtener Kiwi",
         "features": [
+          "Libreta de crédito de clientes: límite por cliente, extracto por WhatsApp",
           "TPV con escaneo de códigos de barras",
           "Seguimiento del inventario",
           "Tickets de venta",
-          "Libreta de crédito de clientes",
           "Informe diario",
           "TPV sin conexión",
           "Un establecimiento"
@@ -549,10 +549,10 @@
         "name": "Basic",
         "cta": "Inizia con Kiwi",
         "features": [
+          "Registro dei crediti clienti: limite per cliente, estratto conto via WhatsApp",
           "Cassa con scansione dei codici a barre",
           "Monitoraggio delle scorte",
           "Scontrini",
-          "Registro dei crediti clienti",
           "Rapporto giornaliero",
           "Cassa utilizzabile offline",
           "Una sede"
@@ -654,10 +654,10 @@
         "name": "Basic",
         "cta": "Start met Kiwi",
         "features": [
+          "Kredietboek voor klanten: limiet per klant, overzicht via WhatsApp",
           "Kassa met barcodescanner",
           "Voorraad bijhouden",
           "Kassabonnen",
-          "Kredietboek voor klanten",
           "Dagrapport",
           "Kassa die offline werkt",
           "Eén vestiging"

@@ -69,6 +69,10 @@
     del: 'M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z',
   };
   const ic = (k) => `<svg class="cb-i" viewBox="0 -960 960 960" aria-hidden="true" fill="currentColor"><path d="${P[k]}"/></svg>`;
+  /* Le relevé WhatsApp (assets/credit-book/statement.js), chargé dès
+     l'ouverture de la page : wa.me doit s'ouvrir dans le geste du clic. */
+  let STMT = null;
+  import('../credit-book/statement.js?v=1').then((m) => { STMT = m; }).catch(() => {});
 
   const state = { tab: 'due', sort: 'late', query: '', loaded: false, error: '', book: null, demo: false, open: null, detail: null, draft: null, saving: false, drawer: null };
 
@@ -408,6 +412,21 @@
     else toast(L('Rappel ouvert, mais non noté', 'Reminder opened, but not recorded', 'فُتح التذكير لكن لم يُسجَّل'), '', true);
   };
 
+  /* Le relevé : achats et règlements récents, le reste à régler du serveur,
+     la prochaine échéance, dans la langue choisie pour le client. Un
+     brouillon wa.me, rien n'est envoyé par Kiwi. */
+  handlers['credit-statement'] = () => {
+    const d = state.detail;
+    if (!d) return;
+    const c = d.customer;
+    const num = waNumber(c.phone);
+    if (!num) { toast(L('Aucun numéro sur la fiche', 'No number on file', 'لا يوجد رقم في البطاقة'), ''); return; }
+    if (!STMT) { toast(L('Un instant, le relevé se prépare', 'One moment, the statement is loading', 'لحظة، الكشف قيد التحضير'), ''); return; }
+    const text = STMT.statementText({ lang: langOf(findCustomer(state.open) || c), shop: shopName(), name: c.name, owedCents: c.owedCents,
+      history: d.history || [], pending: c.pending || [], today: d.today || state.book?.today || '', money: mad });
+    try { window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(text), '_blank', 'noopener'); } catch (_) {}
+  };
+
   /* ── la fiche d'un client : échéancier, plafond, historique ── */
   const toCents = (v) => { const n = Number(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
   const draftTotal = () => (state.draft || []).reduce((n, r) => n + (toCents(r.amount) || 0), 0);
@@ -437,6 +456,7 @@
         <div><small>${esc(L('Dernier règlement', 'Last payment', 'آخر دفعة'))}</small><b>${esc(c.lastPayTs ? fmtShort(localDay(c.lastPayTs)) : '·')}</b></div>
         <div><small>${esc(L('Sans date', 'Without a date', 'بدون تاريخ'))}</small><b>${esc(mad(c.unscheduledCents))}</b></div>
       </div>
+      <div class="cb-acts"><button type="button" class="cb-wa" data-action="credit-statement"${waNumber(c.phone) ? '' : ' disabled'} title="${esc(waNumber(c.phone) ? '' : L('Aucun numéro sur la fiche', 'No number on file', 'لا يوجد رقم'))}">${ic('chat')}${esc(L('Envoyer le relevé', 'Send the statement', 'إرسال كشف الحساب'))}</button></div>
       <h4 class="cb-sec">${esc(L('Échéancier', 'Payment schedule', 'جدول الدفع'))}</h4>${editor}
       ${(d.collected || []).length ? `<p class="cb-note">${esc(L('Déjà encaissé', 'Already collected', 'تم تحصيله'))} : ${d.collected.slice(0, 4).map((r) => esc(mad(r.originalCents) + ' · ' + fmtShort(r.dueDate))).join(', ')}</p>` : ''}
       <h4 class="cb-sec">${esc(L('Plafond de crédit', 'Credit limit', 'سقف الكريدي'))}</h4>

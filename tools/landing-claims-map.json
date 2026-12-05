@@ -78,6 +78,36 @@
       "reason": "Libellé de navigation, de présentation ou condition commerciale, sans comportement logiciel autonome."
     },
     "tiers.0.features.0": {
+      "fr": "Carnet de crédit client : plafond par client, relevé WhatsApp",
+      "kind": "contract",
+      "contracts": [
+        {
+          "file": "tools/credit-book-properties-test.mjs",
+          "assertion": "advance refunds require the owner, exact available cents and immutable history"
+        },
+        {
+          "file": "tools/credit-book-test.mjs",
+          "assertion": "fusionner deux fois ne double aucune ligne"
+        },
+        {
+          "file": "tools/credit-till-test.mjs",
+          "assertion": "manager approval through <k-pin-pad>: refused code cleared, approved closes"
+        },
+        {
+          "file": "tools/credit-statement-test.mjs",
+          "assertion": "boutique : plafond et promesse comme la Maison, repli sans module"
+        },
+        {
+          "file": "tools/credit-statement-test.mjs",
+          "assertion": "le total vient du serveur et borne l’échéance"
+        },
+        {
+          "file": "tools/credit-statement-test.mjs",
+          "assertion": "fiche du patron : bouton, gestionnaire synchrone"
+        }
+      ]
+    },
+    "tiers.0.features.1": {
       "fr": "Caisse avec scan de codes-barres",
       "kind": "contract",
       "contracts": [
@@ -91,7 +121,7 @@
         }
       ]
     },
-    "tiers.0.features.1": {
+    "tiers.0.features.2": {
       "fr": "Suivi du stock",
       "kind": "contract",
       "contracts": [
@@ -101,27 +131,13 @@
         }
       ]
     },
-    "tiers.0.features.2": {
+    "tiers.0.features.3": {
       "fr": "Tickets de caisse",
       "kind": "contract",
       "contracts": [
         {
           "file": "tools/caisse-auto-receipt-test.mjs",
           "assertion": "cash confirmation queues exactly one receipt"
-        }
-      ]
-    },
-    "tiers.0.features.3": {
-      "fr": "Carnet de crédit client",
-      "kind": "contract",
-      "contracts": [
-        {
-          "file": "tools/credit-book-properties-test.mjs",
-          "assertion": "advance refunds require the owner, exact available cents and immutable history"
-        },
-        {
-          "file": "tools/credit-book-test.mjs",
-          "assertion": "fusionner deux fois ne double aucune ligne"
         }
       ]
     },
