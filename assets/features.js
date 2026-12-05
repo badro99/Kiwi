@@ -1044,7 +1044,7 @@
   let giftsReady = null;
   const loadGifts = () => giftsReady || (giftsReady = new Promise((resolve) => {
     const script = document.createElement('script');
-    script.src = new URL('assets/loyalty-gifts.js?v=2', document.baseURI).href;
+    script.src = new URL('assets/loyalty-gifts.js?v=3', document.baseURI).href;
     script.async = true;
     script.onload = () => resolve(true);
     script.onerror = () => { giftsReady = null; resolve(false); };
@@ -1278,6 +1278,7 @@
            aussitôt ») used to fire even when nothing was saved. */
         const next = readCfg();
         if (next.product.ids.length > 2000) { toast(C.linkLimit, { type: 'warning' }); return; }
+        const giftIssue = next.model === 'visit' && gifts && gifts.problem ? gifts.problem() : ''; if (giftIssue) { toast(giftIssue, { type: 'warning' }); return; }   // deux cadeaux au même numéro, ou plus de 200 articles : dit, rien d'enregistré
         const missing = next.model !== 'product' ? [] : window.KiwiLoyaltyLinks ? window.KiwiLoyaltyLinks.unavailable() : ['catalogue'];   // the links module not loaded yet: no catalogue evidence, no save
         if (missing.length) { toast(C.catalogDown, { type: 'warning', desc: missing.join(' · ') }); return; }
         let saved = false;

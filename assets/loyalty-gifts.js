@@ -68,26 +68,29 @@
   /* GENERATED SHARED KiwiLoyaltyGiftRules END */
   function attach() { var KC = window.KiwiClients; if (KC && typeof KC.attachGiftSteps === 'function') { KC.attachGiftSteps(KiwiLoyaltyGiftRules); return true; } return false; }
   if (!attach()) document.addEventListener('DOMContentLoaded', attach);
-  var MAX_STEPS = 8;
+  var MAX_STEPS = 8, GIFT_MAX = 200;   // 200 articles au plus par cadeau : au-delà, refusé et dit, jamais coupé
   var STR = {
     fr: { atField: 'À la {n}e visite', add: 'Ajouter un cadeau', pick: 'Choisir dans le menu', search: 'Chercher dans le menu',
       all: 'Tout', anyOf: 'Au choix dans {c}', anyRow: 'N’importe quel article · {c}', items: '{n} articles', free: '{n} offert',
       discount: 'Autre cadeau : une remise', ok: 'Valider', off: '{v} MAD de remise', del: 'Retirer ce cadeau',
       preview: 'Aperçu de la carte client', reads: 'Votre client lit :', again: 'puis la carte recommence.', at: '{n}e visite',
       wait: 'Un cadeau pas encore pris reste en attente sur la fiche du client. Il ne se perd pas et n’empêche pas d’avancer vers le suivant.',
-      empty: 'Aucun article dans le menu. Écrivez le cadeau :', typed: 'Ex. Un café offert', sub: { item: 'Un article', category: 'Toute la catégorie', discount: 'Remise sur l’addition' } },
+      empty: 'Aucun article dans le menu. Écrivez le cadeau :', typed: 'Ex. Un café offert', sub: { item: 'Un article', category: 'Toute la catégorie', discount: 'Remise sur l’addition' },
+      tooBig: 'Catégorie trop grande : {n} articles, 200 au plus par cadeau. Choisissez un article ou une catégorie plus petite.', dup: 'Deux cadeaux à la {n}e visite : changez le numéro de l’un des deux avant d’enregistrer.', tooMany: 'Le cadeau de la {n}e visite compte plus de 200 articles : choisissez-en moins avant d’enregistrer.' },
     en: { atField: 'At visit {n}', add: 'Add a gift', pick: 'Pick from the menu', search: 'Search the menu',
       all: 'All', anyOf: 'Any item from {c}', anyRow: 'Any item · {c}', items: '{n} items', free: 'Free {n}',
       discount: 'Other gift: a discount', ok: 'Apply', off: '{v} MAD off', del: 'Remove this gift',
       preview: 'Customer card preview', reads: 'Your customer reads:', again: 'then the card starts again.', at: 'Visit {n}',
       wait: 'A gift not taken yet waits on the customer’s profile. It is never lost and never blocks the next one.',
-      empty: 'No items on the menu. Type the gift:', typed: 'E.g. A free coffee', sub: { item: 'One item', category: 'Whole category', discount: 'Off the bill' } },
+      empty: 'No items on the menu. Type the gift:', typed: 'E.g. A free coffee', sub: { item: 'One item', category: 'Whole category', discount: 'Off the bill' },
+      tooBig: 'Category too large: {n} items, 200 at most per gift. Pick one item or a smaller category.', dup: 'Two gifts at visit {n}: change the number of one of them before saving.', tooMany: 'The gift at visit {n} has more than 200 items: pick fewer before saving.' },
     ar: { atField: 'في الزيارة {n}', add: 'أضف هدية', pick: 'اختر من القائمة', search: 'ابحث في القائمة',
       all: 'الكل', anyOf: 'أي صنف من {c}', anyRow: 'أي صنف · {c}', items: '{n} أصناف', free: '{n} هدية',
       discount: 'هدية أخرى: تخفيض', ok: 'تأكيد', off: 'خصم {v} درهم', del: 'احذف هذه الهدية',
       preview: 'معاينة بطاقة الزبون', reads: 'يقرأ زبونك:', again: 'ثم تبدأ البطاقة من جديد.', at: 'الزيارة {n}',
       wait: 'الهدية التي لم تُستلم بعد تبقى في انتظار الزبون. لا تضيع ولا تمنعه من التقدم نحو الهدية التالية.',
-      empty: 'لا توجد أصناف في القائمة. اكتب الهدية:', typed: 'مثال: قهوة هدية', sub: { item: 'صنف واحد', category: 'الفئة كاملة', discount: 'من الفاتورة' } },
+      empty: 'لا توجد أصناف في القائمة. اكتب الهدية:', typed: 'مثال: قهوة هدية', sub: { item: 'صنف واحد', category: 'الفئة كاملة', discount: 'من الفاتورة' },
+      tooBig: 'الفئة كبيرة جدًا: {n} صنفًا، 200 على الأكثر لكل هدية. اختر صنفًا واحدًا أو فئة أصغر.', dup: 'هديتان في الزيارة {n}: غيّر رقم إحداهما قبل الحفظ.', tooMany: 'هدية الزيارة {n} تضم أكثر من 200 صنف: اختر عددًا أقل قبل الحفظ.' },
   };
   var ICON = {
     redeem: 'M160-280v80h640v-80H160Zm0-440h88q-5-9-6.5-19t-1.5-21q0-50 35-85t85-35q30 0 55.5 15.5T460-826l20 26 20-26q18-24 44-39t56-15q50 0 85 35t35 85q0 11-1.5 21t-6.5 19h88q33 0 56.5 23.5T880-640v440q0 33-23.5 56.5T800-120H160q-33 0-56.5-23.5T80-200v-440q0-33 23.5-56.5T160-720Z',
@@ -189,7 +192,7 @@
     visit = visit || {};
     var steps = (Array.isArray(visit.steps) && visit.steps.length ? visit.steps : [{ at: Number(visit.target) || 10, kind: 'item', label: String(visit.reward || ''), names: [], ids: [] }])
       .map(function (s) { return { at: Math.round(Number(s.at)) || 1, kind: s.kind || 'item', label: String(s.label || ''), names: (s.names || []).slice(), ids: (s.ids || []).slice(), value: Number(s.value) || 0, unit: s.unit === 'MAD' ? 'MAD' : '%', cat: s.cat || '' }; });
-    var open = -1, chip = '', query = '', discOpen = false, discUnit = '%';
+    var open = -1, chip = '', query = '', discOpen = false, discUnit = '%', refused = '';
     var groups = Array.isArray(given) && given.length ? given : catalogue(); // la caisse donne sa propre carte (clients-book/whatsapp-tab.js)
 
     function subOf(s) {
@@ -217,6 +220,7 @@
           (groups.length ? '<label class="lg-search">' + icon('search') + '<input type="search" data-gift-q aria-label="' + esc(T.search) + '" placeholder="' + esc(T.search) + '" value="' + esc(query) + '"></label>' +
             '<div class="lg-chips" data-lens-demo><button type="button" class="lg-chip' + (chip ? '' : ' on') + '" data-lens-item data-gift-chip="">' + esc(T.all) + '</button>' +
             groups.filter(function (g) { return g.name; }).map(function (g) { return '<button type="button" class="lg-chip' + (chip === g.id ? ' on' : '') + '" data-lens-item data-gift-chip="' + esc(g.id) + '">' + esc(g.name) + '</button>'; }).join('') + '</div>' : '') +
+          (refused ? '<p class="lg-note" role="alert" tabindex="-1" data-gift-refused>' + icon('info') + '<span>' + esc(refused) + '</span></p>' : '') +
           '<div class="lg-list">' + list + '</div>' +
           '<div class="lg-disc">' + (discOpen
             ? '<div class="lg-discf"><input type="number" min="1" inputmode="decimal" data-gift-dv aria-label="' + esc(T.discount) + '" value="' + esc(s.kind === 'discount' ? s.value : 10) + '"><div class="lg-unit" data-lens-demo><button type="button" data-lens-item data-gift-unit="%" class="' + (discUnit === '%' ? 'on' : '') + '">%</button><button type="button" data-lens-item data-gift-unit="MAD" class="' + (discUnit === 'MAD' ? 'on' : '') + '">MAD</button></div><button type="button" class="lg-go" data-gift-disc-ok>' + esc(T.ok) + '</button></div>'
@@ -245,8 +249,17 @@
         (dots ? '<div class="lg-dots" style="grid-template-columns:repeat(10,1fr)">' + dots + '</div>' : '') +
         '<div class="lg-say">' + esc(T.reads) + ' ' + say + ' · ' + esc(T.again) + '</div></div>';
     }
+    /* Ce qui empêche d'enregistrer, dit avant : deux cadeaux au même numéro (le second serait perdu),
+       un cadeau de plus de 200 articles (ancienne fiche). */
+    function problemOf() {
+      var list = steps.filter(function (s) { return s.label; }), by = {}, k;
+      for (k = 0; k < list.length; k++) { if (by[list[k].at]) return fill(T.dup, 'n', list[k].at); by[list[k].at] = 1; }
+      for (k = 0; k < list.length; k++) if (list[k].names.length > GIFT_MAX || list[k].ids.length > GIFT_MAX) return fill(T.tooMany, 'n', list[k].at);
+      return '';
+    }
+    function problemHtml() { var p = problemOf(); return p ? '<p class="lg-note" role="alert" data-gift-problem>' + icon('info') + '<span>' + esc(p) + '</span></p>' : ''; }
     function paint(focusSel) {
-      el.innerHTML = '<div class="lg">' + steps.map(rowHtml).join('') +
+      el.innerHTML = '<div class="lg">' + steps.map(rowHtml).join('') + problemHtml() +
         '<button type="button" class="lg-add" data-gift-add' + (steps.length >= MAX_STEPS ? ' disabled' : '') + '>' + icon('add') + esc(T.add) + '</button>' +
         cardHtml() + '<p class="lg-note">' + icon('info') + '<span>' + esc(T.wait) + '</span></p></div>';
       if (focusSel) { var f = el.querySelector(focusSel); if (f) { f.focus(); try { var v = f.value; f.value = ''; f.value = v; } catch (_) {} } }
@@ -259,24 +272,26 @@
       if (t.closest('[data-gift-add]')) {
         var last = sorted()[steps.length - 1];
         steps.push({ at: (last ? last.at : 0) + 5, kind: 'item', label: '', names: [], ids: [], value: 0, unit: '%' });
-        open = steps.length - 1; chip = ''; query = ''; discOpen = false; paint(); return;
+        open = steps.length - 1; chip = ''; query = ''; discOpen = false; refused = ''; paint(groups.length ? '[data-gift-q]' : '[data-gift-typed]'); return;
       }
       if (!s) return;
-      if (t.closest('[data-gift-del]')) { steps.splice(i, 1); open = -1; paint(); return; }
-      if (t.closest('[data-gift-pick]')) { open = open === i ? -1 : i; chip = s.kind === 'category' ? s.cat : ''; query = ''; discOpen = s.kind === 'discount'; discUnit = s.unit || '%'; paint(); return; }
+      var pickOf = function (n) { return '[data-gift-row="' + n + '"] [data-gift-pick]'; };   // le focus revient où il était, jamais sur <body>
+      if (t.closest('[data-gift-del]')) { steps.splice(i, 1); open = -1; paint(steps.length ? pickOf(Math.min(i, steps.length - 1)) : '[data-gift-add]'); return; }
+      if (t.closest('[data-gift-pick]')) { open = open === i ? -1 : i; chip = s.kind === 'category' ? s.cat : ''; query = ''; discOpen = s.kind === 'discount'; discUnit = s.unit || '%'; refused = ''; paint(open === -1 ? pickOf(i) : discOpen ? '[data-gift-dv]' : groups.length ? '[data-gift-q]' : '[data-gift-typed]'); return; }
       var c = t.closest('[data-gift-chip]');
-      if (c) { chip = c.getAttribute('data-gift-chip'); paint(); return; }
+      if (c) { chip = c.getAttribute('data-gift-chip'); refused = ''; paint('[data-gift-chip="' + String(chip).replace(/["\\]/g, '\\$&') + '"]'); return; }
       var cat = t.closest('[data-gift-cat]');
       if (cat) {
         var g = groups.filter(function (x) { return x.id === cat.getAttribute('data-gift-cat'); })[0];
+        if (g && g.items.length > GIFT_MAX) { refused = fill(T.tooBig, 'n', g.items.length); paint('[data-gift-refused]'); return; }
         if (g) { steps[i] = Object.assign(s, { kind: 'category', cat: g.id, label: fill(T.anyOf, 'c', g.name), names: g.items.map(function (it) { return it.name; }), ids: g.items.map(function (it) { return it.id; }).filter(Boolean) }); }
-        open = -1; paint(); return;
+        open = -1; refused = ''; paint(pickOf(i)); return;
       }
       var it = t.closest('[data-gift-item]');
       if (it) {
         var parts = it.getAttribute('data-gift-item').split('|'), name = parts.slice(2).join('|');
         steps[i] = Object.assign(s, { kind: 'item', cat: '', label: fill(T.free, 'n', name), names: [name], ids: parts[1] ? [parts[1]] : [] });
-        open = -1; paint(); return;
+        open = -1; refused = ''; paint(pickOf(i)); return;
       }
       if (t.closest('[data-gift-disc]')) { discOpen = true; paint('[data-gift-dv]'); return; }
       var u = t.closest('[data-gift-unit]');
@@ -286,18 +301,23 @@
         if (!(v > 0)) return;
         if (discUnit === '%') v = Math.min(100, v);
         steps[i] = Object.assign(s, { kind: 'discount', cat: '', value: v, unit: discUnit, names: [], ids: [], label: discUnit === '%' ? '−' + v + ' %' : fill(T.off, 'v', v) });
-        open = -1; paint(); return;
+        open = -1; paint(pickOf(i)); return;
       }
     });
     el.addEventListener('input', function (e) {
       var t = e.target, i = rowOf(t), s = steps[i];
       if (!s) return;
-      if (t.matches('[data-gift-at]')) { s.at = Math.max(1, Math.min(999, Math.round(Number(t.value)) || 1)); var c = el.querySelector('.lg-card'); if (c) c.outerHTML = cardHtml(); return; }
+      if (t.matches('[data-gift-at]')) {
+        s.at = Math.max(1, Math.min(999, Math.round(Number(t.value)) || 1)); var c = el.querySelector('.lg-card'); if (c) c.outerHTML = cardHtml();
+        var pr = el.querySelector('[data-gift-problem]'), html = problemHtml(), add = el.querySelector('[data-gift-add]');
+        if (pr) { if (html) pr.outerHTML = html; else pr.remove(); } else if (html && add) add.insertAdjacentHTML('beforebegin', html);
+        return;
+      }
       if (t.matches('[data-gift-q]')) { query = t.value; paint('[data-gift-q]'); return; }
       if (t.matches('[data-gift-typed]')) { s.kind = 'item'; s.names = []; s.ids = []; s.label = t.value.trim().slice(0, 80); }
     });
-    el.addEventListener('change', function (e) { if (e.target.matches('[data-gift-at],[data-gift-typed]')) paint(); });
-    el.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open !== -1) { e.stopPropagation(); open = -1; paint(); } });
+    el.addEventListener('change', function (e) { if (e.target.matches('[data-gift-at],[data-gift-typed]')) { var r = rowOf(e.target), k = e.target.matches('[data-gift-at]') ? '[data-gift-at]' : '[data-gift-typed]'; paint(r >= 0 ? '[data-gift-row="' + r + '"] ' + k : ''); } });
+    el.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open !== -1) { e.stopPropagation(); var was = open; open = -1; refused = ''; paint('[data-gift-row="' + was + '"] [data-gift-pick]'); } });
     paint();
 
     return {
@@ -307,12 +327,13 @@
         var last = out[out.length - 1];
         if (out.length === 1) return { target: last.at, reward: last.label, steps: [] };
         return { target: last.at, reward: last.label, steps: out.map(function (s) {
-          var row = { at: s.at, kind: s.kind, label: s.label, names: s.names.slice(0, 200), ids: s.ids.slice(0, 200) };
+          var row = { at: s.at, kind: s.kind, label: s.label, names: s.names.slice(), ids: s.ids.slice() };   // problem() refuse au-delà de 200 avant l'enregistrement
           if (s.kind === 'discount') { row.value = s.value; row.unit = s.unit; }
           if (s.cat) row.cat = s.cat;
           return row;
         }) };
       },
+      problem: problemOf,
       summary: function () { return sorted().filter(function (s) { return s.label; }).map(function (s) { return fill(T.at, 'n', s.at) + ' : ' + s.label; }).join(' · '); },
     };
   }

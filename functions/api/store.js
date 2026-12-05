@@ -894,7 +894,7 @@ export async function onRequestPost(context) {
   // Refus plutôt que troncature : voir la note de `bounded`. Le client garde sa
   // copie locale — il ne perd rien, il n'a simplement pas de copie serveur.
   if (!clean.ok) return json({ error: 'too-large', why: clean.why }, 413);
-  if (feature === 'fidelity' && ((clean.value && clean.value.product && clean.value.product.ids) || []).length > 2000) return json({ error: 'link-limit', max: 2000 }, 400);
+  if (feature === 'fidelity' && ((clean.value && clean.value.product && clean.value.product.ids) || []).length > 2000) return json({ error: 'link-limit', max: 2000 }, 400); if (feature === 'fidelity') { const gs = clean.value && clean.value.visit && Array.isArray(clean.value.visit.steps) ? clean.value.visit.steps : [], ats = gs.map((g) => Math.round(Number(g && g.at))); if (gs.some((g) => g && ((Array.isArray(g.names) && g.names.length > 200) || (Array.isArray(g.ids) && g.ids.length > 200)))) return json({ error: 'gift-limit', max: 200 }, 400); if (ats.some((a, i) => ats.indexOf(a) !== i)) return json({ error: 'gift-duplicate' }, 400); }   // un cadeau à étapes refusé plutôt que coupé (functions/api/_rules-loyalty-gifts.js lit 200 au plus, un seul par visite)
   let text = JSON.stringify(clean.value);
   let compacted = false; // pressing-orders : des bons viennent de passer en archive, le vivant peut en devenir vide
   /* pressing-orders : le contrôle exact vient APRÈS l'archivage des bons remis depuis plus de

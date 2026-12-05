@@ -31,6 +31,21 @@ ok(stored.product.ids.length === 2000, 'all 2 000 ids are stored, none truncated
 r = await save(ids(2001));
 ok(r.status === 400 && r.body.error === 'link-limit' && r.body.max === 2000, 'the server refuses 2 001 linked products with a named error');
 
+// Rating 22, loyalty#B0/B1 : un cadeau à étapes de plus de 200 articles, ou deux au même numéro, est refusé, jamais coupé.
+const saveVisit = async (steps) => {
+  const res = await storePost({ env: f.env, request: new Request('https://kiwi.test/api/store', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: f.cookies.owner },
+    body: JSON.stringify({ merchant: f.merchant, feature: 'fidelity', data: { model: 'visit', visit: { target: 10, reward: 'x', steps } }, baseRev: 0 }) }) });
+  return { status: res.status, body: await res.json().catch(() => ({})) };
+};
+const names = (n) => Array.from({ length: n }, (_, i) => 'Article ' + i);
+r = await saveVisit([{ at: 3, kind: 'category', label: 'Gros', names: names(201), ids: [] }, { at: 10, kind: 'item', label: 'Café', names: ['Café'], ids: [] }]);
+ok(r.status === 400 && r.body.error === 'gift-limit' && r.body.max === 200, 'a gift step of 201 items is refused with a named error, not cut to 200');
+r = await saveVisit([{ at: 3, kind: 'item', label: 'Thé', names: ['Thé'], ids: [] }, { at: 3, kind: 'item', label: 'Café', names: ['Café'], ids: [] }]);
+ok(r.status === 400 && r.body.error === 'gift-duplicate', 'two gift steps at the same visit are refused, never one silently dropped');
+r = await saveVisit([{ at: 3, kind: 'category', label: 'Gros', names: names(200), ids: [] }, { at: 10, kind: 'item', label: 'Café', names: ['Café'], ids: [] }]);
+ok(r.status === 400 ? false : r.status === 200 || r.status === 409, 'exactly 200 items at distinct visits is accepted (' + r.status + ')');
+
 // the client-store write path
 const part = fs.readFileSync('assets/clients-store/profile.js', 'utf8');
 const start = part.indexOf('function setConfig(patch, book)'), end = part.indexOf('/* ── normalisation');
