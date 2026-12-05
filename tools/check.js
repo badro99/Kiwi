@@ -1598,7 +1598,7 @@ section('Whole-project regressions');
     /* Promotions boutique : la meilleure seule s'applique, jamais au-dessus du
        rayon, sur la journée d'exploitation ; deux appareils convergent. */
     'promos-properties-test.mjs',
-    'promos-persistence-and-limits-test.mjs',
+    'promos-persistence-and-limits-test.mjs', 'promos-corrupt-recovery-test.mjs',
     'cents-precision-test.mjs',
     'sale-return-race-properties-test.mjs',
     'operating-day-sync-status-test.mjs',

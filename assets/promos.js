@@ -64,10 +64,38 @@
   var batching = 0, dirty = false;
   var localEdits = new Map();
 
+  /* r22 · promos#A1/B0 · UN DOCUMENT ILLISIBLE N'EST PAS EFFACÉ EN SILENCE.
+     La règle ou son journal d'éditions, illisibles (écriture coupée, autre
+     version), devenaient « aucune promotion » et la prochaine écriture les
+     recouvrait : une promotion posée hors ligne pouvait disparaître avant que
+     sa copie serveur arrive, et la caisse revenait au prix fort sans un mot.
+     La copie brute part de côté (<clé>:corrupt:<empreinte>), la page le dit,
+     recovery() la liste. Si elle ne peut même pas être mise de côté, l'original
+     n'est pas réécrit (durable() reste faux). */
+  var corrupt = {};
+  function rawOf(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+  function setAside(k, raw) {
+    if (raw == null || corrupt[k]) return;
+    var sum = 0; for (var i = 0; i < raw.length; i++) sum = (sum * 31 + raw.charCodeAt(i)) | 0;
+    var qk = k + ':corrupt:' + (sum >>> 0), kept = 'memory';
+    try { if (localStorage.getItem(qk) == null) localStorage.setItem(qk, raw); kept = 'local'; } catch (_) {}
+    corrupt[k] = { key: qk, raw: raw, kept: kept };
+    try {
+      if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('kiwi:local-save', { detail: { store: 'promos', key: k, durable: false, corrupt: true, kept: kept } }));
+      }
+    } catch (_) {}
+    /* Le panneau des copies à vérifier (assets/queue-recovery.js) l'affiche. */
+    try { if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent('kiwi:promos-corrupt', { detail: { key: qk, doc: k, kept: kept } })); } catch (_) {}
+  }
+  function held(k) { return !!(corrupt[k] && corrupt[k].kept !== 'local'); }
+
   function editsFor() {
     if (!localEdits.has(KEY)) {
-      var saved; try { saved = JSON.parse(localStorage.getItem(KEY + ':edits') || '[]'); } catch (_) {}
-      try { localEdits.set(KEY, new Map(saved || [])); } catch (_) { localEdits.set(KEY, new Map()); }
+      var raw = rawOf(KEY + ':edits'), saved = null, map = null;
+      try { saved = JSON.parse(raw || '[]'); map = new Map(Array.isArray(saved) ? saved : []); } catch (_) {}
+      if (raw != null && (!map || !Array.isArray(saved))) setAside(KEY + ':edits', raw);
+      localEdits.set(KEY, map || new Map());
     }
     return localEdits.get(KEY);
   }
@@ -77,6 +105,7 @@
      reload without its provenance is never announced as fully kept. */
   var editsKept = true;
   function keepEdits() {
+    if (held(KEY + ':edits')) { editsKept = false; return false; }
     try { localStorage.setItem(KEY + ':edits', JSON.stringify(Array.from(editsFor()))); editsKept = true; }
     catch (_) { editsKept = false; }
     return editsKept;
@@ -86,11 +115,12 @@
 
   function load() {
     if (db) return db;
-    try {
-      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
-      db = (raw && typeof raw === 'object' && Array.isArray(raw.promos)) ? raw : blank();
-      if (!Array.isArray(db.deleted)) db.deleted = [];
-    } catch (_) { db = blank(); }
+    var text = rawOf(KEY), raw = null;
+    try { raw = JSON.parse(text || 'null'); } catch (_) { raw = undefined; }
+    var good = !!(raw && typeof raw === 'object' && Array.isArray(raw.promos));
+    if (text != null && raw !== null && !good) setAside(KEY, text);
+    db = good ? raw : blank();
+    if (!Array.isArray(db.deleted)) db.deleted = [];
     return db;
   }
 
@@ -109,7 +139,7 @@
   var last = { local: true, server: Promise.resolve(null) };
   function writeLocal() {
     var ok = false;
-    try { localStorage.setItem(KEY, JSON.stringify(db)); ok = true; } catch (_) {}
+    if (!held(KEY)) { try { localStorage.setItem(KEY, JSON.stringify(db)); ok = true; } catch (_) {} }
     if (!editsKept) keepEdits();          /* one retry with the document: a failed provenance write is not forgotten */
     ok = ok && editsKept;
     var was = localKept;
@@ -636,6 +666,19 @@
     matches: matches, applyTo: applyTo, priceFor: priceFor, preview: preview, stockOf: stockOf,
     merge: merge, isEmpty: isEmpty, cloud: cloud, stats: stats,
     durable: function () { return localKept; },
+    /* Les copies mises de côté, au contrat du panneau des copies à vérifier :
+       recoveryCopies() liste, recoveryCopies(clé) rend le texte brut,
+       recoveryCopies(clé, true) accuse réception et efface la copie. */
+    recoveryCopies: function (key, acknowledge) {
+      load(); editsFor();
+      var docs = Object.keys(corrupt);
+      if (key === undefined) return docs.map(function (d) { var c = corrupt[d]; return { key: c.key, doc: d, kept: c.kept, bytes: 2 * (c.key.length + c.raw.length) }; });
+      var doc = docs.filter(function (d) { return corrupt[d].key === key; })[0];
+      if (!doc) return null;
+      var raw = corrupt[doc].raw;
+      if (acknowledge) { delete corrupt[doc]; try { localStorage.removeItem(key); } catch (_) {} }
+      return raw;
+    },
     lastCommit: function () { return last; },
     reset: function () { db = blank(); commit(); },
   };

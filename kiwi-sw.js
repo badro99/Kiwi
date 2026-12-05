@@ -440,14 +440,14 @@ var SHELL = [
   '/assets/operations-ui.js?v=39',
   '/assets/live-link/queue-store.js?v=34',
   '/assets/live-link/sale-identity.js?v=4',
-  '/assets/live-link.js?v=145',
+  '/assets/live-link.js?v=146',
   '/assets/expenses/index.js?v=19',
   '/assets/expenses/engine.js?v=8',
   '/assets/expenses/strings.js?v=5',
   '/assets/expenses/view.js?v=7',
   '/assets/expenses/sheet.js?v=10',
   '/assets/expenses/style.js?v=5',
-  '/assets/queue-recovery.js?v=15',
+  '/assets/queue-recovery.js?v=16',
   '/assets/channel-sales.js?v=11',
   '/assets/first-sale.js?v=1',
   /* Le rapport journalier. Dans la coquille hors-ligne parce qu'une clôture ne
@@ -513,7 +513,7 @@ var SHELL = [
      qui a perdu ses promotions vend au prix plein pendant que la vitrine
      annonce −30 % · et c'est la caissière qui doit s'en expliquer. */
   '/assets/promo-rules.js?v=26',
-  '/assets/promos.js?v=31',
+  '/assets/promos.js?v=32',
   '/assets/boutique-promos-dashboard.css?v=8',
   '/assets/boutique-promos-dashboard.js?v=39',
   /* La langue du comptoir. Dans la coquille : une caissière arabophone hors
