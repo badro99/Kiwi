@@ -129,7 +129,7 @@
       });
     }).catch(function () { toast((window.KiwiCaisseLang || { tr: function (s) { return s; } }).tr("Accès hors ligne non enregistré. Une connexion sera nécessaire au prochain déverrouillage.")); return staff; }); // Cache failure cannot reject a server-proven unlock.
   }
-  function verifyOfflinePin(merchant, code, purge) { /* purge: a server-refused code's verifier lookup, never a keypad guess */
+  function verifyOfflinePin(merchant, code, purge, held) { /* purge: a server-refused code's verifier lookup, never a keypad guess. One keypad attempt at a time on the whole device, not per tab: a Web Lock held through the derivation and the budget write; busy is refused, not counted (r22 pairing#A2). */ var locks = !purge && !held && typeof navigator !== 'undefined' && navigator.locks; if (locks && /^\d{4}$/.test(String(code || ''))) return locks.request('kiwi-offline-pin:' + merchant, { ifAvailable: true }, function (lock) { return lock ? verifyOfflinePin(merchant, code, purge, true) : null; }).catch(function () { return null; });
     var epoch = offlinePinEpoch; if (!/^\d{4}$/.test(String(code || ''))) return Promise.resolve(null);   /* a shift proof (ks1.) is never a keypad code */
     var locked = purge ? 0 : offlineBudget.check(merchant); if (locked) { offlineBudget.notice(locked); return Promise.resolve(null); } if (!purge && offlineBudget.busy[merchant]) return Promise.resolve(null); /* locked or busy: refused, not counted */
     if (!hasSubtle()) return Promise.resolve(null);
