@@ -137,6 +137,26 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   console.log('✓ OrderPro inbox: the kitchen print hub stays at 6 s when idle or locked, quiet merchants stay capped');
 }
 {
+  /* Browse, 5 déc. 2026 (owner) : son iPad hub relève la file toutes les 3 s,
+     les autres hubs gardent 6 s. */
+  const store = new Map();
+  const localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)) };
+  const h = harness({ POLL_MS: 6000, state: { orders: {}, sessions: [], closedSessions: [], expired: [] }, merchant: () => 'browse', chip() {}, localStorage });
+  h.ctx.pull = async () => { h.hit(); return 0; };
+  const src = read('assets/orderpro-inbox.js');
+  h.run(src.slice(src.indexOf('  /* Request pacing:'), src.indexOf("  if (document.readyState", src.indexOf('  /* Request pacing:'))));
+  store.set('kiwiKitchenPrintHubV1', JSON.stringify({ enabled: true, merchant: 'browse', deviceId: 'ipad' }));
+  h.ctx.start(); await h.settle();
+  await h.advance(600000);
+  let before = h.count(); await h.advance(60000);
+  assert.equal(h.count() - before, 20, 'Browse print hub pulls every 3 s');
+  store.set('kiwiKitchenPrintHubV1', JSON.stringify({ enabled: false, merchant: 'browse', deviceId: 'ipad' }));
+  h.ctx.wakeInbox(); await h.settle(); await h.advance(600000);
+  before = h.count(); await h.advance(60000);
+  assert.ok(h.count() - before <= 1, 'a Browse till that is not the hub still slows down when idle');
+  console.log('✓ OrderPro inbox: Browse’s print hub reads every 3 s, its other tills keep the idle slowdown');
+}
+{
   const h = harness({ liveTeamBusy: false, isCustomVenue: () => true, teamSlug: () => 'test',
     liveTeamSignature: JSON.stringify(['test', [], {}, {}, []]), pageActive: true, applyLiveTeam() {} });
   h.ctx.fetch = async () => { h.hit(); return { ok: true, json: async () => ({ ok: true, merchant: 'test' }) }; };

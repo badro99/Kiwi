@@ -64,7 +64,7 @@ const TILL_PAGES = new Set(['/kiwi-caisse', '/kiwi-caisse.html', '/kiwi-cuisine'
 export const TILL_PATHS = new Set([
   '/api/config', '/api/store', '/api/menu/availability', '/api/catalog', '/api/clients',
   '/api/operations', '/api/order/queue', '/api/feed', '/api/service/events', '/api/team/live',
-  '/api/live/socket', '/api/inventory/movements', '/api/inventory/counts',
+  '/api/live/socket', '/api/live/ticket', '/api/inventory/movements', '/api/inventory/counts',
   '/api/cash-sessions', '/api/z-reconciliation', '/api/ticket-sequence',
   '/api/store-credits', '/api/receivables', '/api/retail-balances', '/api/invoice',
   '/api/pin/verify', '/api/pair/state', '/api/pair/create', '/api/pairs', '/api/print/bridges', '/api/print/jobs',
@@ -470,7 +470,7 @@ async function routeRequest(context) {
   /* Only a clocked-in floor-service employee may cross from the private
    * employee app into the shared operational channels. Kitchen/dishwasher and
    * off-shift accounts remain limited to schedule, hours and pointage. */
-  if ((path === '/api/order/queue' || path === '/api/service/events' || path === '/api/employee-clients')
+  if ((path === '/api/order/queue' || path === '/api/service/events' || path === '/api/employee-clients' || path === '/api/live/ticket')
       && authSecret && await activeServiceEmployee(request, env)) return next();
   /* A paired terminal may restore its revocable till proof even when it has no
    * account/staff session. The exact route authenticates the HttpOnly,
@@ -597,6 +597,15 @@ async function routeRequest(context) {
   if (method === 'POST' && path === '/api/print/bridges') return next();
   if ((path === '/api/print/jobs' || path === '/api/print/bridges')
       && /^Bearer\s+kpb_[0-9a-f]{64}$/i.test(request.headers.get('Authorization') || '')) return next();
+  /* La socket temps réel de l'app iPad (5 déc. 2026). Son WebSocket part de la
+   * vue web sans cookie : la caisse demande d'abord, par fetch (qui porte les
+   * cookies), un ticket d'une minute à GET /api/live/ticket, derrière la porte
+   * normale. Ici on ne regarde que la FORME du ticket, chemin exact, GET
+   * seulement ; functions/api/live/socket.js le vérifie (signature, commerce,
+   * rôle, échéance) avant d'ouvrir quoi que ce soit, et une salle ne transporte
+   * aucune donnée. tools/live-socket-ticket-test.mjs. */
+  if (method === 'GET' && path === '/api/live/socket'
+      && /^v1\.\d{13}\.[0-9a-f]{64}$/.test(url.searchParams.get('ticket') || '')) return next();
 
   // /order is the short link written onto NFC tags — every byte counts on an
   // NTAG213, and it is what a guest glimpses as their phone buzzes. Rewrite

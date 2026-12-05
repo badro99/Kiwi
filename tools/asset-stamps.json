@@ -1508,8 +1508,8 @@
     "sha": "7bf93e8c87e3b057"
   },
   "assets/live-socket.js": {
-    "v": "5",
-    "sha": "6eafebc8cf4650ee"
+    "v": "6",
+    "sha": "31a7e9ed0ebcec20"
   },
   "assets/lock-till.js": {
     "v": "3",
@@ -1720,8 +1720,8 @@
     "sha": "3cd3b01271f8b903"
   },
   "assets/orderpro-inbox.js": {
-    "v": "52",
-    "sha": "b38c42da33a8d741"
+    "v": "53",
+    "sha": "e0a937b40c3bb801"
   },
   "assets/orderpro-menu.js": {
     "v": "11",

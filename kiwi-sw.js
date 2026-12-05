@@ -495,7 +495,7 @@ var SHELL = [
   '/assets/serveur-lang.js?v=23',
   '/assets/idle-lock.js?v=2',
   '/assets/caisse-hardware.js?v=18',
-  '/assets/live-socket.js?v=5',
+  '/assets/live-socket.js?v=6',
   '/assets/escpos.js?v=31',
   '/assets/printer/transports.js?v=20',
   '/assets/printer-bridge.js?v=114',
@@ -602,7 +602,7 @@ var SHELL = [
   // OrderPro · publisher + NFC panel (dashboard), inbox (caisse).
   '/assets/orderpro-publish.js?v=10',
   '/assets/orderpro-panel.js?v=5',
-  '/assets/orderpro-inbox.js?v=52',
+  '/assets/orderpro-inbox.js?v=53',
   '/assets/service-requests.js?v=7',
   '/assets/owner-ask.js?v=4',
   /* Le relais cuisine · la caisse pose ses bons, la tablette du passe les lit.

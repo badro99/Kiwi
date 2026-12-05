@@ -60,6 +60,7 @@ import { closeVisit } from './_queue-payments.js';
 import { fireCourse } from './_queue-courses.js';
 import { OWNER_ACTOR_ID, releaseApproval, voidRef, ownerGate, lineCents, tableVisitCents } from '../_owner-approvals.js';
 import { archiveTakeout, advanceOrder } from './_queue-status.js';
+import { poke } from '../_live.js';
 
 /* ── OÙ VIT CHAQUE GESTE ─────────────────────────────────────────────────────
  * Ce fichier garde les deux portes (GET, POST), ce qui les garde (marchand,
@@ -353,6 +354,14 @@ export async function onRequestPost(context) {
     || await ackVoid(ctx)                   // b.ackVoid
     || await closeVisit(ctx)                // b.closeSession / b.closeTable
     || await fireCourse(ctx);               // b.fireCourse (le chef lance un service)
+  /* UN BON DE SALLE RÉVEILLE LE COMPTOIR (Browse, 5 déc. 2026). Le hub
+   * d'impression ne découvrait la commande du téléphone serveur qu'à sa relève
+   * suivante (jusqu'à 6 s). Le poke ne porte rien (« ça a bougé ») : les sockets
+   * ouvertes du commerce relisent tout de suite, par leurs routes. */
+  if (handled && b && b.create === true && handled.status < 300) {
+    const woke = poke(env, merchant, 'orders');
+    if (typeof context.waitUntil === 'function') context.waitUntil(woke); else await woke;
+  }
   if (handled) return settle(handled);
 
   /* ── Déposer un bon venu de la caisse ─────────────────────────────────────

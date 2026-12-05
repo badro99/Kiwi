@@ -165,7 +165,11 @@ const TILL_AWARE = /isTillFor|tillVerification|tenantFor\(|allowTill|requireTill
 for (const p of TILL_PATHS) {
   const base = path.join(ROOT, 'functions', p);
   const file = [base + '.js', path.join(base, 'index.js')].find((f) => fs.existsSync(f));
-  check(file && TILL_AWARE.test(fs.readFileSync(file, 'utf8')), p, file ? 'handler does not check the till' : 'no handler file');
+  /* A handler may keep its rule in a private sibling (`./_rule.js`, no route
+     of its own): read the ones it imports too. */
+  const src = file ? fs.readFileSync(file, 'utf8') : '';
+  const siblings = [...src.matchAll(/from '\.\/(_[\w-]+\.js)'/g)].map((m) => path.join(path.dirname(file), m[1])).filter((f) => fs.existsSync(f));
+  check(file && [src, ...siblings.map((f) => fs.readFileSync(f, 'utf8'))].some((s) => TILL_AWARE.test(s)), p, file ? 'handler does not check the till' : 'no handler file');
 }
 
 console.log(`\n${n} checks green.`);

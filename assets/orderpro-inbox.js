@@ -200,7 +200,7 @@
         paint();
         if (!polling && !document.hidden && state.timer) {
           clearTimeout(state.timer);
-          state.timer = setTimeout(pollInbox, POLL_MS);
+          state.timer = setTimeout(pollInbox, printHub() ? hubPollMs() : POLL_MS);
         }
         return fresh;
       })
@@ -964,6 +964,12 @@
       return !!(c && c.enabled === true && m && c.merchant === m);
     } catch (_) { return false; }
   }
+  /* Browse (owner, 5 déc. 2026) : les commandes du téléphone serveur passent
+   * par la file, que l'iPad hub relevait toutes les 6 s. Plus vite là-bas, sans
+   * rien changer ailleurs. Une socket ouverte réveille de toute façon la relève
+   * dès qu'un bon de salle arrive (functions/api/order/queue.js, poke). */
+  var HUB_POLL_BY_MERCHANT = { browse: 3000 };
+  function hubPollMs() { return HUB_POLL_BY_MERCHANT[merchant()] || POLL_MS; }
   function pollInbox() {
     if (state.timer) clearTimeout(state.timer);
     state.timer = null;
@@ -976,7 +982,7 @@
         return /^(pending|accepted|cooking|preparing|ready)$/.test(state.orders[id].status);
       });
       var hub = printHub();
-      pollDelay = pending || hub || next !== pollSignature ? POLL_MS : Math.min(120000, pollDelay * 2);
+      pollDelay = hub ? hubPollMs() : pending || next !== pollSignature ? POLL_MS : Math.min(120000, pollDelay * 2);
       var gate = document.getElementById('pin-screen');
       var closed = document.getElementById('clockin-screen');
       var locked = function (el) { return el && el.style.display !== 'none'; };

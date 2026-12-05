@@ -17,8 +17,12 @@
 // tous ses contrôles — y compris le filtrage par employé de /api/service/events,
 // qui ne montre à un serveur que ses tables et celles qu'il couvre.
 
-import { json, entitledMerchant, activeServiceEmployee } from '../../auth/_lib.js';
-import { tenantFor } from '../_private.js';
+// Depuis le 5 déc. 2026, la même règle vit dans _ticket.js (liveMerchant), et
+// une socket peut aussi présenter un ticket d'une minute que cette règle a signé
+// par GET /api/live/ticket : l'app iPad ouvre ses WebSocket sans cookie.
+
+import { json } from '../../auth/_lib.js';
+import { liveMerchant, ticketMerchant } from './_ticket.js';
 
 export async function onRequestGet({ request, env }) {
   if (request.headers.get('Upgrade') !== 'websocket') {
@@ -33,19 +37,15 @@ export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const asked = String(url.searchParams.get('merchant') || '').trim().toLowerCase().slice(0, 64);
   const role = String(url.searchParams.get('role') || '').toLowerCase();
+  const ticket = url.searchParams.get('ticket');
 
-  let merchant = '';
-  if (role === 'caisse') {
-    /* allowTill : une caisse appairée n'a pas de session de compte, elle a un
-     * jeton de terminal. C'est la même porte que celle par laquelle elle lit
-     * déjà /api/service/events. */
-    merchant = await entitledMerchant(request, env, asked, { allowTill: true });
-  } else if (role === 'service') {
-    const employee = await activeServiceEmployee(request, env, asked);
-    merchant = employee ? employee.merchant : '';
-  } else {
-    merchant = await tenantFor(request, env, asked);
-  }
+  /* Un ticket présenté décide seul : la porte (functions/_middleware.js) l'a
+   * laissé passer sans cookie sur sa seule forme, c'est ici qu'il est vérifié.
+   * Sinon, la règle d'origine sur les cookies : une caisse appairée
+   * (allowTill), un serveur en service, ou le commerçant. */
+  const merchant = ticket != null
+    ? await ticketMerchant(env.AUTH_SECRET, ticket, asked, role)
+    : await liveMerchant(request, env, asked, role);
   if (!merchant) return json({ error: 'forbidden-merchant' }, 403);
 
   return env.LIVE.get(env.LIVE.idFromName(merchant)).fetch(request);
