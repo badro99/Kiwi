@@ -657,8 +657,8 @@ for (const test of [
   'worker-cpu-test.mjs',
   /* Routes statiques appelées directement par le middleware racine (sans le routeur Pages) : table à jour, appel identique, repli. */
   'fast-routes-test.mjs',
-  /* GET /api/store : 304 pour un document inchangé et identique pour tous ; jamais pour un document expurgé. */
-  'store-revalidation-test.mjs',
+  /* GET /api/store : 304 pour un document inchangé et identique pour tous, jamais expurgé ; GET /api/menu publique : 304 pour une carte inchangée (ligne, réglages, code scellé, 86 minutés). */
+  'store-revalidation-test.mjs', 'menu-revalidation-test.mjs',
   'd1-restore-rehearsal-test.mjs',
   /* D1 refuse plus de 100 paramètres liés par requête : la file de stock (200 mouvements) et la purge des tickets. */
   'd1-variable-limit-test.mjs',

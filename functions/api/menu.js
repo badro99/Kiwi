@@ -38,6 +38,7 @@ const MenuPromos = () => globalThis.KiwiMenuPromos;
 import { CORE, MENU_LANGS, normalizeMenuLangs } from './_menu-langs.js';
 import { foreignCopy, keepHistory } from './_tenant-guard.js';
 import { merchantZone } from './_business-day.js';
+import { menuEtag, menuTag, menuTagFresh, menuSignature, menuNextChange } from './_menu-etag.js';
 
 // Normalize stored money once so arithmetic edits cannot persist sub-cent drift.
 const menuAmount = (value, max) => Math.round(Math.max(0, Math.min(max, Number(value) || 0)) * 100) / 100;
@@ -541,24 +542,22 @@ export async function onRequestGet(context) {
   let type = '';
   let menu = null;
   let shop = null;
+  /* Revalidation (functions/api/_menu-etag.js, docs/ops/CPU.md). A poll that
+   * sends back the tag of the carte it holds gets the row without its text
+   * when nothing moved, and a 304: no read, no parse, no re-encoding. The
+   * promo-code question (?code=) is not a carte and never takes part. */
+  const known = url.searchParams.has('code') ? null : menuTag(request.headers.get('If-None-Match'));
+  const now = Date.now();
+  const FULL = 'SELECT name, type, data, updated_ts, length(data) AS bytes FROM menus WHERE merchant = ?';
+  let row = null;
+  let readable = false;
   try {
-    const row = await env.DB.prepare(
-      `SELECT name, type, data FROM menus WHERE merchant = ?`
-    ).bind(merchant).first();
-    if (row) {
-      name = row.name || '';
-      type = row.type || '';
-      if (row.data) {
-        try {
-          const parsed = JSON.parse(row.data);
-          // A boutique publishes stock instead of a carte. Both live in the same
-          // row; `type` says which one to read back.
-          if (isShop(type)) shop = sanitizeShop(parsed);
-          else menu = sanitizeMenu(parsed);
-        } catch (_) { menu = null; shop = null; }
-      }
-    }
-  } catch (_) { /* table missing / db error → neutral (menu stays null) */ }
+    row = known
+      ? await env.DB.prepare('SELECT name, type, updated_ts, length(data) AS bytes, CASE WHEN updated_ts = ? AND length(data) = ? THEN NULL ELSE data END AS data FROM menus WHERE merchant = ?')
+        .bind(known.updated, known.bytes, merchant).first()
+      : await env.DB.prepare(FULL).bind(merchant).first();
+    readable = true;
+  } catch (_) { /* table missing / db error → neutral (menu stays null), never tagged */ }
 
   // `orderpro` is additive: kiwi-order.html (the QR page) ignores it and keeps
   // working for every merchant exactly as before. OrderPro.html — the NFC
@@ -569,7 +568,34 @@ export async function onRequestGet(context) {
    * après qu'un compte a cessé de payer ; laisser la carte se servir toute seule
    * ferait prendre des commandes que personne n'ira préparer. */
   if (await storeSuspended(env, merchant)) {
-    return json({ name, type, menu: null, shop: null, orderpro: false, menuLangs: false, menuNutrition: false, suspended: true });
+    return json({ name: (row && row.name) || '', type: (row && row.type) || '', menu: null, shop: null, orderpro: false, menuLangs: false, menuNutrition: false, suspended: true });
+  }
+
+  const [orderpro, menuLangs, menuNutrition, zone] = url.searchParams.has('code') ? [] : await Promise.all([
+    orderProEnabled(env, merchant), menuLangsEnabled(env, merchant), menuNutritionEnabled(env, merchant),
+    merchantZone(env, merchant),
+  ]);
+  const signature = row ? menuSignature({ name: row.name, type: row.type, orderpro, menuLangs, menuNutrition, zone }) : '';
+  if (row && row.data == null && known) {
+    if (menuTagFresh(known, merchant, row, signature, now)) {
+      return new Response(null, { status: 304, headers: { 'Cache-Control': 'private, no-cache', ETag: menuEtag(merchant, row, signature, known.next) } });
+    }
+    /* Same text, but a switch or the clock moved: read it after all. */
+    try { row = await env.DB.prepare(FULL).bind(merchant).first(); } catch (_) { row = null; readable = false; }
+  }
+  let raw = null;
+  if (row) {
+    name = row.name || '';
+    type = row.type || '';
+    if (row.data) {
+      try {
+        raw = JSON.parse(row.data);
+        // A boutique publishes stock instead of a carte. Both live in the same
+        // row; `type` says which one to read back.
+        if (isShop(type)) shop = sanitizeShop(raw);
+        else menu = sanitizeMenu(raw, now);
+      } catch (_) { menu = null; shop = null; raw = null; readable = false; }
+    }
   }
 
   /* ?code=ÉTÉ10 · the till asks whether a promo code exists on this carte.
@@ -581,19 +607,20 @@ export async function onRequestGet(context) {
     const deal = menu && MenuPromos().byCode(menu.deals, code, Date.now());
     return deal ? json({ deal }) : json({ error: 'code-unknown' }, 404);
   }
-  const [orderpro, menuLangs, menuNutrition, zone] = await Promise.all([
-    orderProEnabled(env, merchant), menuLangsEnabled(env, merchant), menuNutritionEnabled(env, merchant),
-    merchantZone(env, merchant),
-  ]);
   if (menu) menu = publicMenu(menu, menuNutrition);
   // A published-but-empty menu is treated as "nothing to show yet" too.
   if (menu && !(menu.items && menu.items.length)) menu = null;
   if (shop && !(shop.products && shop.products.length)) shop = null;
+  /* Only an answer read whole from a row is tagged: an error or an absent
+   * row keeps no-store, so the next poll asks again from scratch. */
+  const tag = readable && row && row.data ? menuEtag(merchant, row, menuSignature({ name: row.name, type: row.type, orderpro, menuLangs, menuNutrition, zone }),
+    isShop(type) ? 0 : menuNextChange(raw, now)) : null;
   /* `zone` : le fuseau du magasin (celui que sa caisse déclare). Les horaires
    * publiés sont des heures MURALES du magasin ; la page client les comparait à
    * l'horloge du téléphone, donc un client en voyage, ou un téléphone mal réglé,
    * voyait « ouvert » un commerce fermé. */
-  return json({ name, type, menu, shop, orderpro, menuLangs, menuNutrition, zone });
+  return json({ name, type, menu, shop, orderpro, menuLangs, menuNutrition, zone }, 200,
+    tag ? { 'Cache-Control': 'private, no-cache', ETag: tag } : undefined);
 }
 
 export async function onRequestPost(context) {

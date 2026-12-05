@@ -165,6 +165,36 @@ A tag naming another store or document, a list of tags, or `*` gets a full
 answer. Writes stay `no-store`. `tools/store-revalidation-test.mjs` holds
 these rules.
 
+## Menu revalidation (2026-12-05)
+
+Measured on prod (zone analytics + a live tail, Saturday 5 Dec, 21:00):
+public `GET /api/menu` was the largest CPU line of the fleet, about 12.8 of
+60 thousand CPU-ms per hour, 7.7 ms a call. Every till polls the carte
+(`assets/caisse/catalogue.js` fetchCarte, every 6 s, ~500 calls an hour per
+till), and each call read, parsed, sanitised and re-encoded a 100-200 KB row.
+A boutique till (Santos) polled it too and threw the answer away.
+
+The public answer now carries a weak ETag,
+`W/"m1.<seal>.<store>.<updated_ts>.<bytes>.<switches>.<next>"`, with
+`Cache-Control: private, no-cache`. The till's fetch keeps the default cache
+mode, so the browser sends the tag back by itself. When the row's
+`updated_ts` and length still match, the single query returns the row
+without its text, and the answer is a 304 once the store's switches
+(Order Pro, menu languages, nutrition), its zone and the clock agree. The clock
+enters through one field only: a dish 86'd until a time (`availUntil`). `<next>`
+is the next instant that changes the answer by itself (the return time, or the
+dish entering the seven-day window), and past it the tag is stale.
+`<seal>` is a digest of the files that shape the answer
+(`functions/api/_menu-etag-seal.js`, generated). Editing `menu.js`, a menu
+helper or a promo rule fails `tools/menu-revalidation-test.mjs` until
+`node tools/menu-revalidation-test.mjs --seal` runs, so a deploy that changes the
+projection never leaves tills on the old one. `?code=`, suspended stores, errors
+and absent rows stay untagged and `no-store`. Bodies are byte for byte what they
+were (checked against the previous handler on 18 cases).
+
+The request count does not change; the CPU of an unchanged poll drops to the
+middleware, five small `merchant_config` reads and one row probe.
+
 ## Expected effect and rollout
 
 An asset request excluded here incurs **zero Pages Function invocations and
