@@ -3328,7 +3328,7 @@
       "le folio suit le client, pas la caisse": ["the folio follows the guest across tills", "يتبع حساب الإقامة النزيل عبر الصناديق"],
       "en maison": ["in house", "مقيم"],
       "à venir": ["upcoming", "قادم"],
-      "Arrivées du jour": ["Today’s arrivals", "الوصول اليوم"],
+      "Arrivées du jour": ["Today’s arrivals", "الوصول اليوم"], "Séjours pas encore lus": ["Stays not read yet", "لم تُقرأ الإقامات بعد"], "À jour à {x}": ["Up to date at {x}", "محدَّث على {x}"], "Tableau ancien, lu à {x}": ["Old board, read at {x}", "لوحة قديمة، قُرئت على {x}"], "{n} en attente, non gardés sur la tablette": ["{n} waiting, not kept on this tablet", "{n} في الانتظار، غير محفوظة على هذا الجهاز"],
       "Départs du jour": ["Today’s departures", "المغادرة اليوم"],
       "Occupée": ["Occupied", "مشغولة"],
       "Départ": ["Departure", "المغادرة"],

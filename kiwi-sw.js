@@ -518,7 +518,7 @@ var SHELL = [
   '/assets/boutique-promos-dashboard.js?v=39',
   /* La langue du comptoir. Dans la coquille : une caissière arabophone hors
      ligne ne doit pas retrouver son écran en français au premier creux réseau. */
-  '/assets/caisse-lang.js?v=248',
+  '/assets/caisse-lang.js?v=249',
   '/assets/venue-store.js?v=7',
   '/assets/discount-policy.js?v=7',
   '/assets/till-policy-settings.js?v=3',
@@ -618,7 +618,7 @@ var SHELL = [
   '/assets/kitchen-print-queue.js?v=46',
   '/assets/food-production-print.js?v=2',
   '/assets/pos-sale.js?v=46',
-  '/assets/pos-dispatch.js?v=690',
+  '/assets/pos-dispatch.js?v=691',
   '/assets/retail-scan.css?v=13',
   '/assets/retail-balances.css?v=8',
   '/assets/vendor/zxing-browser.min.js?v=1',
@@ -744,7 +744,7 @@ var SHELL = [
   '/assets/pos-spa-cure-expiry.js?v=3',
   '/assets/pos-hotel.css?v=52',
   '/assets/pos-hotel.js?v=52',
-  '/assets/pos-hotel/stays-board.js?v=9',
+  '/assets/pos-hotel/stays-board.js?v=10',
   '/assets/pos-fastfood.css?v=17',
   '/assets/pos-fastfood.js?v=17',
   '/assets/pos-boulangerie.css?v=14',

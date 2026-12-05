@@ -2304,7 +2304,7 @@ section('Whole-project regressions');
     'r13-e-structure-test.mjs',
     'r13-e-language-browser-test.mjs',
     /* « Carte » sans lecteur : le caissier confirme, aucun minuteur n'écrit la vente. */
-    'card-confirm-test.mjs',
+    'card-confirm-test.mjs', 'hotel-stays-board-test.mjs',
     /* Aucun fond d'ouverture présélectionné, démo comprise : le bouton reste éteint jusqu'au choix. */
     'clockin-float-test.mjs',
     /* La caisse « autre activité » vend dès le premier jour : montant libre, paiement, langues. */

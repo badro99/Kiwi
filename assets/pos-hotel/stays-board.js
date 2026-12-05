@@ -4,13 +4,54 @@
    head can say « Tableau ancien » without a repaint on every poll. */
 (function () {
   'use strict';
-  function map(stays, day, rooms) {
+  /* Rating 22 (i18n#B1, hotel#B1) : les heures du tableau sont celles du fuseau du magasin
+     (KiwiDayReport.timezone), pas celui de la tablette, et les mots de la tête passent
+     par la langue de la caisse. */
+  const tr = (s) => { try { return (window.KiwiCaisseLang && window.KiwiCaisseLang.tr) ? window.KiwiCaisseLang.tr(s) : s; } catch (_) { return s; } };
+  function hm(ts, slug) {
+    if (!ts) return '';
+    const clock = window.KiwiDayReport;
+    try {
+      if (clock && clock.civilParts && clock.timezone) { const p = clock.civilParts(+new Date(ts), clock.timezone(slug)); return p.hour + 'h' + p.minute; }
+    } catch (_) {}
+    return new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Casablanca' }).replace(':', 'h');
+  }
+  /* Aucun appel du tableau n'attend plus de 15 s : un réseau qui pend ne bloque plus le
+     départ encaissé ni la lecture suivante (hotel#B1). Échéance dépassée = hors ligne. */
+  const DEADLINE = 15000;
+  function call(url, init) {
+    init = init || {};
+    if (typeof AbortController === 'undefined') return fetch(url, init);
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), DEADLINE);
+    return fetch(url, Object.assign({}, init, { signal: ctl.signal })).finally(() => clearTimeout(timer));
+  }
+  /* hotel#B0 : une file que la tablette n'arrive pas à écrire (stockage plein, navigation
+     privée) n'est plus perdue en silence. Elle reste en mémoire pour cette session, et
+     la tête du tableau dit combien de liens attendent sans être gardés sur la tablette. */
+  const MEM = Object.create(null);
+  let unsaved = 0;
+  const readQ = (key) => {
+    if (MEM[key]) return MEM[key].slice();
+    try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; }
+  };
+  const writeQ = (key, rows) => {
+    try {
+      rows.length ? localStorage.setItem(key, JSON.stringify(rows)) : localStorage.removeItem(key);
+      delete MEM[key];
+    } catch (_) {
+      if (rows.length) MEM[key] = rows.slice(); else delete MEM[key];
+    }
+    unsaved = Object.keys(MEM).reduce((n, k) => n + MEM[k].length, 0);
+    try { document.dispatchEvent(new CustomEvent('kiwi-hotel-queue-unsaved', { detail: { count: unsaved } })); } catch (_) {}
+    return !MEM[key];
+  };
+  function map(stays, day, rooms, slug) {
     const arrivals = [], departures = [];
     stays.forEach((s) => {
       if (!s || ['cancelled', 'no_show'].includes(s.status)) return;
       const room = Object.values(rooms).find((r) => r.id === s.resourceId);
       const h = s.hotel || {};
-      const time = (ts) => ts ? new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h') : '';
+      const time = (ts) => hm(ts, slug);
       const row = { id: s.id, room: room ? room.n : '', guest: s.customer?.name || '' };
       /* Le check-in à la caisse construit le séjour avec ces nombres : sans eux, nuits et taxe valaient NaN. adults = les personnes taxées (le groupe moins les exonérés). */
       const pax = Math.max(1, +s.partySize || 1), nights = h.dayUse ? 0 : Math.max(1, +h.nights || Math.round((Date.parse(h.checkOut) - Date.parse(h.checkIn)) / 864e5) || 1);
@@ -23,18 +64,20 @@
      a failed read. Handed to pos-hotel.js on opts.meta (never set on the demo). */
   function fresh(meta, now) {
     const at = meta.at, old = !at || meta.failing || now - at > 600000;
-    const hm = at ? new Date(at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h') : '';
-    return ` · <span class="ht-board-fresh${old ? ' is-stale' : ''}">${!at ? 'Séjours pas encore lus' : (old ? 'Tableau ancien, lu à ' : 'À jour à ') + hm}</span>`;
+    const t = at ? hm(at, meta.slug || window.KiwiCloudDoc?.currentSlug?.()) : '';
+    const head = !at ? tr('Séjours pas encore lus') : tr((old ? 'Tableau ancien, lu à ' : 'À jour à ') + t);
+    const warn = unsaved ? ` · <span class="ht-board-fresh is-stale">${tr(unsaved + ' en attente, non gardés sur la tablette')}</span>` : '';
+    return ` · <span class="ht-board-fresh${old ? ' is-stale' : ''}">${head}</span>${warn}`;
   }
   /* Un check-in fait à la caisse part au serveur (statut seul, comme hotel/arrivals.js) :
      sans lui, l'arrivée revenait « à faire » au poll suivant et le tableau de bord ne
      voyait jamais le client. Hors ligne, il attend ici, par magasin, la prochaine lecture. */
   const qKey = (slug) => 'kiwiHotelArrived:' + slug;
-  const queued = (slug) => { try { const v = JSON.parse(localStorage.getItem(qKey(slug)) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
-  const keep = (slug, ids) => { try { ids.length ? localStorage.setItem(qKey(slug), JSON.stringify(ids)) : localStorage.removeItem(qKey(slug)); } catch (_) {} };
+  const queued = (slug) => readQ(qKey(slug));
+  const keep = (slug, ids) => writeQ(qKey(slug), ids);
   async function arrive(slug, id, status = 'checked_in') {
     try {
-      const r = await fetch('/api/hotel/stays', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status', merchant: slug, id, status }) });
+      const r = await call('/api/hotel/stays', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status', merchant: slug, id, status }) });
       if (r.ok) return { ok: true };
       const j = await r.json().catch(() => ({}));
       return { ok: false, why: j.error || ('http-' + r.status) };
@@ -44,18 +87,18 @@
      sous la même porte que la réception (_checkout-gate.js) : un solde du folio de la réception ou un départ
      en retard n'est jamais forcé d'ici, la caisse le dit. Hors ligne, il attend comme l'arrivée. */
   const leftKey = (slug) => 'kiwiHotelLeft:' + slug;
-  const queuedLeft = (slug) => { try { const v = JSON.parse(localStorage.getItem(leftKey(slug)) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
-  const keepLeft = (slug, ids) => { try { ids.length ? localStorage.setItem(leftKey(slug), JSON.stringify(ids)) : localStorage.removeItem(leftKey(slug)); } catch (_) {} };
+  const queuedLeft = (slug) => readQ(leftKey(slug));
+  const keepLeft = (slug, ids) => writeQ(leftKey(slug), ids);
   /* Ce que la caisse a encaissé pour un séjour (acompte au check-in, solde au départ) part au grand livre du
      serveur (/api/hotel/stay-payments) : le folio du tableau de bord le montre, et un séjour soldé ici part d'ici
      sans code. Une vente pas encore arrivée au serveur (404) ou un réseau absent attend ici, par magasin ; un refus
      net est abandonné. La facture numérotée du séjour reste à la réception. */
   const paidKey = (slug) => 'kiwiHotelPaid:' + slug;
-  const queuedPaid = (slug) => { try { const v = JSON.parse(localStorage.getItem(paidKey(slug)) || '[]'); return Array.isArray(v) ? v.filter((p) => p && p.saleId && p.stayId) : []; } catch (_) { return []; } };
-  const keepPaid = (slug, rows) => { try { rows.length ? localStorage.setItem(paidKey(slug), JSON.stringify(rows)) : localStorage.removeItem(paidKey(slug)); } catch (_) {} };
+  const queuedPaid = (slug) => readQ(paidKey(slug)).filter((p) => p && p.saleId && p.stayId);
+  const keepPaid = (slug, rows) => writeQ(paidKey(slug), rows);
   async function tie(slug, p) {
     try {
-      const r = await fetch('/api/hotel/stay-payments', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ merchant: slug, stayId: p.stayId, saleId: p.saleId }) });
+      const r = await call('/api/hotel/stay-payments', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ merchant: slug, stayId: p.stayId, saleId: p.saleId }) });
       if (r.ok) return 'ok';
       const j = await r.json().catch(() => ({}));
       return (r.status === 404 && j.error === 'sale-not-found') || r.status >= 500 ? 'wait' : 'refused';
@@ -105,7 +148,7 @@
     if (!meta.tax) { try { const c = JSON.parse(localStorage.getItem(taxKey(slug)) || 'null'); if (c && typeof c === 'object') meta.tax = c; } catch (_) {} }
     if (meta.taxAt && Date.now() - meta.taxAt < 600000) return;
     try {
-      const r = await fetch('/api/hotel/tourist-tax?merchant=' + encodeURIComponent(slug), { credentials: 'same-origin', cache: 'no-store' });
+      const r = await call('/api/hotel/tourist-tax?merchant=' + encodeURIComponent(slug), { credentials: 'same-origin', cache: 'no-store' });
       const j = r.ok ? await r.json() : null;
       if (j && j.rates) { meta.tax = j.rates; meta.taxAt = Date.now(); try { localStorage.setItem(taxKey(slug), JSON.stringify(j.rates)); } catch (_) {} }
     } catch (_) { /* hors ligne : le dernier taux lu */ }
@@ -122,15 +165,15 @@
       const day = clock.businessDay(Date.now(), slug);
       await flush(slug);
       if (meta) await rates(slug, meta);
-      const response = await fetch('/api/hotel/stays?merchant=' + encodeURIComponent(slug) + '&from=' + day + '&to=' + day, { credentials: 'same-origin', cache: 'no-store' });
+      const response = await call('/api/hotel/stays?merchant=' + encodeURIComponent(slug) + '&from=' + day + '&to=' + day, { credentials: 'same-origin', cache: 'no-store' });
       if (!response.ok) return failed();
       const data = await response.json();
       if (!Array.isArray(data.stays) || data.capped) return failed();
       if (clock.businessDay(Date.now(), slug) !== day || window.KiwiCloudDoc?.currentSlug?.() !== slug) return;
-      const rows = map(data.stays, day, opts.rooms);
+      const rows = map(data.stays, day, opts.rooms, slug);
       opts.arrivals.splice(0, opts.arrivals.length, ...rows.arrivals);
       opts.departures.splice(0, opts.departures.length, ...rows.departures);
-      if (meta) { meta.at = Date.now(); meta.failing = false; }
+      if (meta) { meta.at = Date.now(); meta.failing = false; meta.slug = slug; }
       opts.onChange();
     } catch (_) { failed(); /* offline: keep the board */ }
   }
