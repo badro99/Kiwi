@@ -55,12 +55,12 @@
   }
   function cashierConfirms(amount, disc, status) {
     if (disc && disc.classList) disc.classList.remove('is-pulsing');
-    var label = 'Le client a payé ' + mmk(amount) + ' sur le terminal';
+    var sentence = 'Le client a payé ' + mmk(amount) + ' sur le terminal', label = tr(sentence);   /* the till language, not French on every till */
     if (status) status.textContent = tr('Faites payer sur votre terminal, puis confirmez');
     var canMount = !!(status && status.parentNode && typeof status.parentNode.insertBefore === 'function'
       && typeof document !== 'undefined' && document.createElement);
     if (!canMount) {
-      try { if (typeof window.confirm === 'function') return Promise.resolve(window.confirm(tr(label + ' ?')) === true); } catch (_) {}
+      try { if (typeof window.confirm === 'function') return Promise.resolve(window.confirm(tr(sentence + ' ?')) === true); } catch (_) {}
       return Promise.resolve(false);
     }
     return new Promise(function (resolve) {

@@ -121,4 +121,20 @@ const button = (dom) => [...dom.mounted][0];
   ok(/hw\.authorizeCard\(currentTotal\(\) \+ payTipAmount\(\), reader\.disc, reader\.status, \{ cashierConfirmed: true \}\)/.test(caisse), 'restaurant: its confirm button passes cashierConfirmed');
 }
 
+/* 6 · la phrase du bouton passe par la langue de la caisse (rating 22,
+   boutiquetill#B0) : en anglais ou en arabe, plus de « Le client a payé ». */
+{
+  const EN = { 'Le client a payé 45,00 MAD sur le terminal': 'The customer paid 45,00 MAD on the terminal',
+    'Faites payer sur votre terminal, puis confirmez': 'Take payment on your terminal, then confirm' };
+  const { hw, dom } = runtime(true, { KiwiCaisseLang: { tr: (s) => EN[s] || s } });
+  let result = null;
+  hw.authorizeCard(45, dom.disc, dom.status).then((r) => { result = r; });
+  await tick();
+  const b = button(dom);
+  ok(b && b.textContent === 'The customer paid 45,00 MAD on the terminal', 'the confirm button reads in the till language: ' + (b && b.textContent));
+  ok(dom.status.textContent === 'Take payment on your terminal, then confirm', 'and so does the status line');
+  b.click(); await tick();
+  ok(result && result.approved === true, 'the translated button still confirms the card');
+}
+
 console.log(`✓ card confirmation (${passed} controls)`);
