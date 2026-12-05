@@ -219,6 +219,36 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   assert.ok(h.count() - before <= 1, 'the waiting poke does not add a second refresh on top');
   console.log('✓ till shared refresh: socket pokes refresh at most once per 30 s, local wakes stay immediate');
 }
+{
+  /* Santos, 5 déc. 2026 (owner) : personne n'y suit l'équipe en direct depuis
+     la caisse. Le tiroir équipe se lit à l'ouverture et après un pointage sur
+     ce poste, mais plus toutes les 5 s. Les autres commerces gardent 5 s. */
+  const run = async (merchant) => {
+    const h = harness({ storeIsReal: () => true, pairedTeamMerchant: () => merchant, applyLiveTeam() {},
+      liveTeamBusy: false, liveTeamTimer: null, LIVE_TEAM_VISIBLE_MS: 5000, LIVE_TEAM_HIDDEN_MS: 30000 });
+    h.ctx.fetch = async () => { h.hit(); return { ok: true, json: async () => ({ ok: true, members: [] }) }; };
+    const src = read('assets/caisse/catalogue.js');
+    h.run(src.slice(src.indexOf('    function pollLiveTeam() {'), src.indexOf('    function rebuildRealRoster()')));
+    h.ctx.startLiveTeam(); await h.settle();
+    const first = h.count();
+    await h.advance(60000);
+    const minute = h.count() - first;
+    await h.hide(true); await h.hide(false);
+    return { first, minute, back: h.count() - first - minute, h };
+  };
+  const santos = await run('santos-store');
+  assert.equal(santos.first, 1, 'Santos till reads its team once on open');
+  assert.equal(santos.minute, 0, 'and no longer every 5 s');
+  assert.equal(santos.back, 0, 'nor on coming back to the screen');
+  santos.h.ctx.pollLiveTeam(); await santos.h.settle();
+  assert.equal(santos.h.count(), 2, 'a clock-in on this till still refreshes the drawer');
+  santos.h.ctx.startLiveTeam(); santos.h.ctx.startLiveTeam(); await santos.h.settle();
+  const restarted = santos.h.count(); await santos.h.hide(true); await santos.h.hide(false); await santos.h.advance(60000);
+  assert.equal(santos.h.count(), restarted, 'config reloads do not stack screen listeners or timers');
+  const other = await run('browse');
+  assert.equal(other.minute, 12, 'other shops keep the 5 s refresh');
+  console.log('✓ till team drawer: Santos reads on open and after its own clock-ins, others keep 5 s');
+}
 
 {
   const h = harness();

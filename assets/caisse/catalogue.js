@@ -131,7 +131,7 @@
     function startLiveTeam() {
       if (!storeIsReal()) return;
       pollLiveTeam();
-      if (liveTeamTimer) return;
+      if (liveTeamTimer || pairedTeamMerchant() === 'santos-store') return; // Santos (owner, 5 déc. 2026) : lu à l'ouverture et au pointage, sans relève de 5 s
       scheduleLiveTeam();
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) pollLiveTeam();
