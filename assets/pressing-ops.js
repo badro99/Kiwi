@@ -210,8 +210,14 @@
     var saved = false;
     if (orderMemory.has(k)) previous = JSON.stringify(orderMemory.get(k));
     orderMemory.set(k, safe);
-    try { previous = previous || localStorage.getItem(k); localStorage.setItem(k, json); orderMemory.delete(k); saved = true; }
-    catch (_) { persistenceNotice('persist.orders'); }
+    try {
+      previous = previous || localStorage.getItem(k); localStorage.setItem(k, json); orderMemory.delete(k); saved = true;
+      if (reserved[k]) { delete reserved[k]; opsReserve('readwrite', function (store) { store.delete(k); }); }
+    } catch (_) {
+      reserved[k] = true;
+      opsReserve('readwrite', function (store) { store.put(json, k); });
+      persistenceNotice('persist.orders');
+    }
     /* Une relecture périodique qui ne change rien ne doit pas reconstruire la
        page : on ne prévient les abonnés que si le contenu a bougé. */
     if (previous === json) return saved;
@@ -333,6 +339,42 @@
   }
 
 
+  /* r22 pressing#B0 : un instantané que la mémoire de l'appareil refuse part dans la
+     réserve IndexedDB (kiwi-pressing-spill, celle de la caisse, effacée par la purge de
+     compte) ; au chargement, une réserve trouvée est plus récente que la copie stockée
+     (elle est vidée à la première écriture acceptée) et revient avant la première lecture. */
+  var reserved = Object.create(null), reserveTried = Object.create(null);
+  function opsReserve(mode, run) {
+    return new Promise(function (resolve) {
+      var req;
+      try { if (typeof indexedDB === 'undefined') { resolve(null); return; } req = indexedDB.open('kiwi-pressing-spill', 1); } catch (_) { resolve(null); return; }
+      req.onupgradeneeded = function () { try { req.result.createObjectStore('docs'); } catch (_) {} };
+      req.onerror = function () { resolve(null); };
+      req.onsuccess = function () {
+        var db = req.result, done = function (v) { try { db.close(); } catch (_) {} resolve(v); };
+        try {
+          var tx = db.transaction('docs', mode), got = run(tx.objectStore('docs'));
+          tx.oncomplete = function () { done(got && 'result' in got ? got.result : true); };
+          tx.onerror = tx.onabort = function () { done(null); };
+        } catch (_) { done(null); }
+      };
+    });
+  }
+  function recoverReserve() {
+    var k = key();
+    if (!k || reserveTried[k]) return Promise.resolve(false);
+    reserveTried[k] = true;
+    return opsReserve('readonly', function (store) { return store.get(k); }).then(function (json) {
+      var rows = null;
+      try { rows = typeof json === 'string' ? JSON.parse(json) : null; } catch (_) {}
+      if (!Array.isArray(rows) || key() !== k || orderMemory.has(k)) return false;
+      reserved[k] = true; orderMemory.set(k, rows);
+      listeners.forEach(function (fn) { try { fn(rows); } catch (_) {} });
+      try { window.dispatchEvent(new CustomEvent('kiwi:pressing-ops', { detail: { scope: scope() } })); } catch (_) {}
+      return true;
+    });
+  }
+
   function persistenceNotice(key) {
     if (archiveWarned.has(key)) return;
     archiveWarned.add(key);
@@ -350,6 +392,7 @@
   }
 
   function bindCloud() {
+    recoverReserve();
     if (cloudHandle) {
       if (loaded()) projectFull(readFull());
       cloudHandle.bind();
@@ -428,7 +471,8 @@
   /* `orderStatus` is exported so the owner dashboard derives readiness the same
      way `summary()` does. The snapshot's stored `status` is frozen at sync time;
      anything reading it after an order crosses `readyAt` gets a stale answer. */
-  window.KiwiPressingOps = { now: storeNow, configureNumbering: configureNumbering, numbering: function () { return numbering; }, openNotification: openNotification, notification: notification, notificationLine: notificationLine, markNotified: markNotified, read: read, loaded: loaded, replace: replace, summary: summary, subscribe: subscribe, scope: scope, bindCloud: bindCloud, cancelOrder: cancelOrder, orderStatus: orderStatus, dropoffStats: dropoffStats, mergeDocuments: mergeDocuments };
+  var reserveBack = recoverReserve();
+  window.KiwiPressingOps = { now: storeNow, reserveBack: function () { return reserveBack; }, configureNumbering: configureNumbering, numbering: function () { return numbering; }, openNotification: openNotification, notification: notification, notificationLine: notificationLine, markNotified: markNotified, read: read, loaded: loaded, replace: replace, summary: summary, subscribe: subscribe, scope: scope, bindCloud: bindCloud, cancelOrder: cancelOrder, orderStatus: orderStatus, dropoffStats: dropoffStats, mergeDocuments: mergeDocuments };
 })();
 
 /* ── Garment product art (formerly assets/pressing-garment-icons.js) ──────────
