@@ -261,6 +261,13 @@
      be filled, this durable task (names and roles only, never a code) makes the
      Team page offer "finish importing your team" (assets/team-import-pending.js). */
   const TEAM_PENDING_KEY = 'kiwiOnboardingTeamPending';
+  const CREATION_KEY = 'kiwiOnboardingCreation:v1';
+  /* Letters only (20, about 94 bits): nothing in it can be read as a 4-digit code. */
+  function newCreationKey() {
+    const n = new Uint8Array(20);
+    try { crypto.getRandomValues(n); } catch (_) { for (let i = 0; i < n.length; i++) n[i] = Math.floor(Math.random() * 256); }
+    return 'oc-' + Array.from(n, (b) => String.fromCharCode(97 + (b % 26))).join('');
+  }
   function submitPlan(S) {
     return S.pins.map((p) => ({
       role: p.role,
@@ -276,10 +283,24 @@
       name: p.name || (p.role === 'owner' ? (S.ownerName || tr({ fr: 'Propriétaire', en: 'Owner', ar: 'المالك' })) : ''),
     }));
     let vid = null;
+    const name = S.bizName.trim() || tr({ fr: 'Mon activité', en: 'My business', ar: 'نشاطي' });
+    /* The server may accept a creation whose answer never comes back, or the page
+       may die between its answer and the end of this sequence. The creation's
+       identity is written BEFORE the request (no code in it), sent with it and
+       stored on the venue: a retry presents the same identity, and the venue
+       made under it is recovered instead of refused or made twice
+       (assets/venues.js › createVenue). It goes last, after the draft. */
+    let creation = null;
+    try { const c = JSON.parse((storage.get && storage.get(CREATION_KEY)) || 'null'); if (c && c.key && c.name === name) creation = c; } catch (_) {}
+    if (!creation) {
+      creation = { key: newCreationKey(), name };
+      let kept; try { kept = storage.set(CREATION_KEY, JSON.stringify(creation)); } catch (_) { kept = false; }
+      if (kept === false) outcome.persistFailed.push(CREATION_KEY);
+    }
     {
       vid = venueApi && venueApi.createVenue && await venueApi.createVenue({
-        type: t.base, subtype: t.id, throwOnError: true,
-        name: S.bizName.trim() || tr({ fr: 'Mon activité', en: 'My business', ar: 'نشاطي' }),
+        type: t.base, subtype: t.id, throwOnError: true, creationKey: creation.key,
+        name,
         location: S.city.trim(), pins: validPins,
         goal: goal || 0,
         staffCount: S.teamGiven ? S.teamSize : 0,
@@ -326,6 +347,9 @@
     }
 
     storage.del(KEY);
+    /* Last: while the draft is on disk the wizard can still retry, so the
+       identity it would present must outlive it. */
+    storage.del(CREATION_KEY);
     return vid;
   }
   /* Session interface: createSession({ TYPES, tr }) owns all onboarding answers.

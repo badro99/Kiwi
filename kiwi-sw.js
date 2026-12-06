@@ -171,7 +171,7 @@ var SHELL = [
   '/assets/booking-submission.js?v=26',
   '/assets/booking-hotel.js?v=5',
   '/assets/booking-service.js?v=5',
-  '/assets/onboarding-data.js?v=17',
+  '/assets/onboarding-data.js?v=19',
   // First-use dashboard owners must also open before the first offline visit.
   '/assets/ramadan.js?v=3',
   '/assets/growth-kit.js?v=3',
@@ -348,7 +348,7 @@ var SHELL = [
      re-servirait l'ancien fichier. Voir le commentaire dans dashboard.html. */
   '/assets/venues/data.js?v=11',
   '/assets/venues/helpers.js?v=12',
-  '/assets/venues.js?v=84',
+  '/assets/venues.js?v=85',
   '/assets/phone.js?v=1',
   '/assets/trade-workspace-schema.js?v=17',
   '/assets/trade-workspaces.js?v=25',

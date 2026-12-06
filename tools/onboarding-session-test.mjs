@@ -36,7 +36,7 @@ async function run(source, kit, answers) {
     parsedDailyGoal: session.parsedDailyGoal, kitProblem: session.kitProblem, validate: session.validate,
     finishing: false, root: null, draft: null, capture() {},
     flashErr(e) { error = e; }, celebrate() {}, loadData: async () => data, LS: storage,
-    window: { KiwiVenue: { async createVenue(p) { payload = JSON.parse(JSON.stringify(p)); return 'test'; } } },
+    window: { KiwiVenue: { async createVenue(p) { payload = JSON.parse(JSON.stringify(p)); /* a fresh random creation identity per run (r22 onboarding#B0): its shape, not its letters */ assert.match(payload.creationKey, /^oc-[a-z]{20}$/); payload.creationKey = 'oc-identity'; return 'test'; } } },
     document: { body: { classList: { remove() {}, add() {} } } },
   });
   // finish() reports a team-roster seeding failure through trackTeamImport (declared dependency).

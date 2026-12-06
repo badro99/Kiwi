@@ -1,63 +1,63 @@
 {
   "sha256": "19cd0ebd64645a0bd86cc0d1a3a4c3d3db5d8156a862924a732dd558e928ddf9",
-  "dataSha256": "e5007784039209519b9cd400966fe2d568282f4d022dd4cf426630b8a443cf4d",
+  "dataSha256": "a6b59346352290d5219d1f6a39f38840def939cf13204dd77ebd97f3aad66426",
   "fragments": [
     {
       "start": 17679,
       "end": 18180,
       "replacement": "  const session = window.KiwiOnboardingData.createSession({ TYPES, tr });\n  const S = session.state;",
-      "offset": 21048
+      "offset": 22566
     },
     {
       "start": 16983,
       "end": 17066,
       "replacement": "  const RESERVED = session.reserved;",
-      "offset": 21551
+      "offset": 23069
     },
     {
       "start": 26059,
       "end": 26219,
       "replacement": "  const TYPE_HINT = session.typeHint;",
-      "offset": 21636
+      "offset": 23154
     },
     {
       "start": 34253,
       "end": 34817,
       "replacement": "  const fitPinsToTeam = session.fitPinsToTeam;",
-      "offset": 21798
+      "offset": 23316
     },
     {
       "start": 40439,
       "end": 40802,
       "replacement": "  const parsedDailyGoal = session.parsedDailyGoal;",
-      "offset": 22364
+      "offset": 23882
     },
     {
       "start": 40883,
       "end": 42668,
       "replacement": "  const validate = session.validate;",
-      "offset": 22729
+      "offset": 24247
     },
     {
       "start": 68056,
       "end": 68548,
       "replacement": "  const kitCodeProblem = session.kitCodeProblem;",
-      "offset": 24516
+      "offset": 26034
     },
     {
       "start": 68549,
       "end": 68940,
       "replacement": "  const kitProblem = session.kitProblem;",
-      "offset": 25010
+      "offset": 26528
     },
     {
       "start": 45049,
       "end": 45073,
       "replacement": "  // Submission activity belongs to the session owner.",
-      "offset": 25403
+      "offset": 26921
     }
   ],
-  "dataPrefixLength": 20690,
+  "dataPrefixLength": 22208,
   "sessionLength": 5798,
   "alignments": [
     {

@@ -141,6 +141,9 @@
   /* Build + register a venue from the wizard config. Returns the new id. */
   function createVenue(cfg) {
     cfg = cfg || {};
+    /* A retried onboarding presents its first creation's identity (assets/onboarding-data.js): that venue comes back, before the plan gate, never made twice. */
+    const made = cfg.creationKey && Object.keys(VENUES).find((id) => VENUES[id] && VENUES[id].custom && VENUES[id].creationKey === cfg.creationKey);
+    if (made) return isRealMerchant() ? Promise.resolve(made) : made;
     const plan = (isRealMerchant() ? (window.KiwiConfig?.plan || '') : currentPlan).toLowerCase();
     /* Ticket #0010 · the one-venue gate fires only on an explicitly stored
      * basic/pro tier. Legacy rows (plan unset server-side) read as Basic for
@@ -174,7 +177,7 @@
         profileInfo: cfg.profile || null,
         siblings: '', status: 'En service', ice: '·',
         txCount: 0, staffCount: Math.max(0, +cfg.staffCount || 0), custom: true,
-        hours: cfg.hours || '', methods: cfg.methods || '', goal: +cfg.goal || 0,
+        hours: cfg.hours || '', methods: cfg.methods || '', goal: +cfg.goal || 0, creationKey: String(cfg.creationKey || '').slice(0, 80),
       };
       customIds.add(id);
       persistCustomVenues();

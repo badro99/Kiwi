@@ -24,7 +24,7 @@ let calls = 0;
 const state = { ownerName: 'Test', bizName: 'Commerce', city: '', pins: [], goals: [], venueCount: 1, typeId: 'boutique' };
 values.clear();
 assert.equal(await data.submit({ S: state, t: { id: 'boutique', base: 'boutique' }, goal: 0, tr: o => o.en, storage, venueApi: { async createVenue() { calls++; return null; } } }), null);
-assert.equal(calls, 1); assert.equal(values.size, 0, 'no completion flags before ACK');
+assert.equal(calls, 1); assert.deepEqual([...values.keys()], ['kiwiOnboardingCreation:v1'], 'no completion flags before ACK: only the creation identity a retry presents');
 let acknowledge;
 const pending = data.submit({ S: state, t: { id: 'boutique', base: 'boutique' }, goal: 125,
   tr: o => o.en, storage, venueApi: { createVenue(payload) {
@@ -32,7 +32,7 @@ const pending = data.submit({ S: state, t: { id: 'boutique', base: 'boutique' },
     assert.equal(payload.goal, 125);
     return new Promise(resolve => { acknowledge = resolve; });
   } } });
-assert.equal(values.size, 0, 'completion waits for acknowledgement');
+assert.deepEqual([...values.keys()], ['kiwiOnboardingCreation:v1'], 'completion waits for acknowledgement: only the creation identity is written before it');
 acknowledge('test-venue');
 assert.equal(await pending, 'test-venue');
 assert.equal(values.get('kiwiOnboarded'), '1');
