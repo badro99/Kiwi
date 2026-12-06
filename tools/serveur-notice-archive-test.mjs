@@ -158,4 +158,23 @@ function sandbox(key = 'kiwi-service-notifications:amira-cafe:sara') {
   assert.deepEqual(JSON.parse(s.store.get(s.ctx.serviceHistoryKey)).map((n) => n.id).sort(), ['n1', 'n2', 'n3'], 'les notices gardées en mémoire sont alors écrites');
 }
 
+// Archive pleine (rework serveur, étape 10) : elle se resserre avant d'abandonner ; un vrai refus se dit
+// UNE fois. Sur l'ancien code, le message revenait à chaque notice.
+{
+  const s = sandbox();
+  const said = [];
+  s.ctx.toast = (m) => { if (/sauvegard/.test(m)) said.push(m); };
+  const set = s.ctx.localStorage.setItem;
+  let limit = 0;   // 0 : l'archive refuse tout
+  s.ctx.localStorage.setItem = (k, v) => { if (k.endsWith(':archive') && JSON.parse(v).length > limit) throw new Error('QuotaExceededError'); set(k, v); };
+  for (let i = 1; i <= 104; i++) s.notify(i);
+  assert.equal(said.length, 1, 'archive refusée : un seul message pour quatre notices de trop (' + said.length + ')');
+  assert.equal(s.ctx.serviceNotifications.length, 100, 'la liste vivante reste à 100');
+  limit = 100;   // de la place pour 100, pas pour 500
+  s.notify(105);
+  assert.equal(s.ctx.serviceNotifications.length, 100, 'l’archive se resserre (100 au lieu de 500) et prend l’excédent');
+  assert.deepEqual(s.archive().map((n) => n.id), ['n5'], 'la notice de trop y entre (les quatre d’avant n’avaient pas de place)');
+  assert.equal(said.length, 1, 'et rien de plus n’est dit');
+}
+
 console.log('✓ serveur-notice-archive-test : 100 notices vivantes, excédent archivé sans perte ni doublon, « Voir plus » 50 par 50, cloison par employé');

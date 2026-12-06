@@ -117,6 +117,8 @@
   "lock.store.foot": "Générez un code depuis le tableau de bord de {store} › Caisse",
   "lock.store.unnamed": "l'autre commerce",
   "sync.saved_again": "Cette caisse enregistre à nouveau ses ventes.",
+  "sync.refused_paid": "Table {table} · {amount} : déjà payée sur le téléphone du serveur. Ce second encaissement n'est pas enregistré. Si le client a payé deux fois, rendez-lui l'argent.",
+  "sync.refused": "{amount} · {time} : refusée à l'envoi. Elle reste sur cette caisse et n'est pas renvoyée.",
   "receipt.print": "Imprimer le ticket",
   "receipt.send": "Envoyer le ticket",
   "drawer.sending": "Envoi du signal au tiroir",

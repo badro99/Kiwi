@@ -117,6 +117,8 @@
   "lock.store.foot": "Generate a code from {store}'s dashboard › Till",
   "lock.store.unnamed": "the other store",
   "sync.saved_again": "This till is saving its sales again.",
+  "sync.refused_paid": "Table {table} · {amount}: already paid on the waiter's phone. This second payment isn't recorded. If the customer paid twice, give the money back.",
+  "sync.refused": "{amount} · {time}: refused when sent. It stays on this till and isn't sent again.",
   "receipt.print": "Print receipt",
   "receipt.send": "Send receipt",
   "drawer.sending": "Sending drawer signal",

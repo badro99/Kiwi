@@ -929,12 +929,12 @@
   <!-- Live Link — optional $0 backend bridge. OFF by default; ?live=1 turns it on,
        then each settled table POSTs to /api/sale and shows on the owner's dashboard. -->
   <script src="assets/vendor/dexie.min.js?v=1" defer></script>
-  <script src="assets/offline-db.js?v=12" defer></script>
+  <script src="assets/offline-db.js?v=13" defer></script>
   <script src="assets/platform-kernel.js?v=6"></script>
   <script src="assets/platform-ops.js?v=6" defer></script>
   <script src="assets/operations.js?v=18" defer></script>
-<link rel="modulepreload" href="assets/live-link/queue-store.js?v=34">
-<script type="module" src="assets/live-link.js?v=150" defer></script>
+<link rel="modulepreload" href="assets/live-link/queue-store.js?v=35">
+<script type="module" src="assets/live-link.js?v=151" defer></script>
   <!-- Operator feature flags + managed PINs. Fail-safe: no backend ⇒ no change. -->
   <script src="assets/merchant-config.js?v=309" defer></script>
   <!-- The staff-role catalogue the operator console files PINs against — it says
@@ -963,10 +963,10 @@
   <script src="assets/auth-guard.js?v=2" defer></script>
   <script src="assets/serveur-lang.js?v=24"></script>
 
-  <script src="assets/serveur/app.js?v=3"></script>
+  <script src="assets/serveur/app.js?v=6"></script>
   <!-- Paquets exacts (tools/fixtures/serveur/split.json › bundles) : app.js = payment-support.js + identité, session, carte, commandes, équipe ; service.js = file, salle, table, menu, paiements, rapport de service. -->
-  <script src="assets/serveur/service.js?v=85"></script>
-  <script src="assets/serveur-app.js?v=54"></script>
+  <script src="assets/serveur/service.js?v=89"></script>
+  <script src="assets/serveur-app.js?v=56"></script>
   <!-- Service par plats (God mode › courseMenu) : entrées, plats, desserts. Chargé à la demande, la page est à son plafond de scripts ; éteint, il ne fait rien. -->
   <script>(function () { var s = document.createElement('script'); s.src = 'assets/serveur-courses.js?v=1'; document.head.appendChild(s); })();</script>
   <!-- Table réglée, clients encore assis (God mode › tableStaysPaid) : chargé à la demande comme le service par plats. -->

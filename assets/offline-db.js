@@ -334,7 +334,7 @@
           var p = row.payload || {};
           out.blockedEntries.push({ id: row.id, amountCents: Number(p.amountCents) || Math.round(Number(p.amount) * 100) || 0,
             method: String(p.method || ''), ts: Number(p.ts) || row.createdAt,
-            reason: row.lastError || 'unknown', status: Number(row.lastStatus) || 0 });
+            reason: row.lastError || 'unknown', status: Number(row.lastStatus) || 0, table: String(p.table || '') });
         }
         else out.pending++;
         if (row.state === 'sending') out.sending++;

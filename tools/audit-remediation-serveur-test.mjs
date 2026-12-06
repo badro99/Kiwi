@@ -7,7 +7,7 @@ import fs from 'node:fs';
 
 /* L'état de l'envoi (noyau) et ses fonctions, chacune lue dans son fichier. */
 const senderSource = serveurSource.core('    const svPendingRef = new Map();', '    /* tableOrders is the editable store')
-  + '\n' + serveurSource.functions(['svFetchJson', 'svKnownOffline', 'svPendingKey', 'svReadPending', 'svWritePending', 'svDraftsKey', 'svDraftLines', 'svSaveDrafts', 'svTouchDrafts', 'svRestoreDrafts', 'svForgetPending', 'serviceOrderInitials', 'serviceOrderRef', 'serviceTableOrderRef', 'svSendOrderBatch', 'svSendOrder']);
+  + '\n' + serveurSource.functions(['svFetchJson', 'svSetTable', 'svKnownOffline', 'svPendingKey', 'svReadPending', 'svWritePending', 'svDraftsKey', 'svDraftLines', 'svSaveDrafts', 'svTouchDrafts', 'svRestoreDrafts', 'svForgetPending', 'serviceOrderInitials', 'serviceOrderRef', 'serviceTableOrderRef', 'svSendOrderBatch', 'svSendOrder']);
 assert.ok(senderSource.includes('function svSendOrder('), 'production sender block remains extractable');
 
 const memory = new Map();

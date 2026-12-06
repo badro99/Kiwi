@@ -1,4 +1,4 @@
-import {} from './live-link/queue-store.js?v=34';
+import {} from './live-link/queue-store.js?v=35';
 import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/recovery-loader.js?v=3';
 /* Kiwi Live Link — le pont ventes ↔ serveur (Cloudflare Pages Functions + D1).
  *
@@ -397,7 +397,7 @@ import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/r
     return response.json().then(function (data) {
       if (!response.ok) return {
         complete: false, pending: false,
-        error: String((data && data.error) || ('HTTP ' + response.status)).slice(0, 96),
+        error: String((data && data.error) || ('HTTP ' + response.status)).slice(0, 96), detail: /^[a-z0-9-]{1,48}$/.test(String(data && data.detail)) ? data.detail : '',
       };
       // 2xx accepts the receipt, but only the body proves settlement completed.
       return { complete: !!(data && data.ok && !data.settlementPending), pending: !!(data && data.ok && data.settlementPending),

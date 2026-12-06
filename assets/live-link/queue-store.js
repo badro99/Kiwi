@@ -184,8 +184,15 @@ function quarantineUpdate(id, tenant, settled) {
 function blockedDetails(rows) {
     return rows.filter(function (r) { return r && r._blocked; }).map(function (r) {
       return { id: r.id, amountCents: Number(r.amountCents) || Math.round(Number(r.amount)*100) || 0,
-        method: String(r.method || ''), ts: Number(r.ts) || 0, reason: r._error || 'unknown', status: r._status || 0 };
+        method: String(r.method || ''), ts: Number(r.ts) || 0, reason: r._error || 'unknown', status: r._status || 0, table: String(r.table || '') };
     });
+  }
+/* Le motif gardé avec une vente refusée : « sale-conflict » seul ne dit pas au
+   caissier pourquoi ; le détail du serveur (visit-already-paid : le téléphone a
+   déjà payé la table) le dit. Seulement pour sale-conflict : les autres motifs
+   restent tels quels, la réactivation (retrySale) les compare mot pour mot. */
+function refusalReason(result) {
+    return result.error === 'sale-conflict' && result.detail ? result.error + ':' + result.detail : result.error;
   }
 /* <</queue:blockedDetails>> */
 /* <<queue:queueStatus>> */
@@ -377,7 +384,7 @@ function flushLegacyQueue() {
             if (timeoutId) clearTimeout(timeoutId);
             done(result.complete, !!(r && (BLOCK[r.status] || r.status === 409
               && (body.kind === 'refund' || result.error === 'sale-conflict')
-              || ctx.refundApprovalRefused(body, r.status, result.error))), r && r.status, result.pending, result.error, result.id);
+              || ctx.refundApprovalRefused(body, r.status, result.error))), r && r.status, result.pending, refusalReason(result), result.id);
           });
         }).catch(function (err) {
           if (timeoutId) clearTimeout(timeoutId);
@@ -441,7 +448,7 @@ function flushOutbox(force) {
           return settle(result.complete, !!(BLOCK[response.status] || response.status === 409
             && (body.kind === 'refund' || result.error === 'sale-conflict')
             || ctx.refundApprovalRefused(body, response.status, result.error)), response.status,
-            result.pending ? 'settlement-pending' : (result.error || (response.ok ? 'unverified-response' : 'HTTP ' + response.status)), result.id);
+            result.pending ? 'settlement-pending' : (refusalReason(result) || (response.ok ? 'unverified-response' : 'HTTP ' + response.status)), result.id);
         });
       }).catch(function (err) {
         if (timeoutId) clearTimeout(timeoutId);

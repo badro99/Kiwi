@@ -20,7 +20,11 @@
  *   · la visite d'une table a un propriétaire : sync.js (relecture, et
  *     svDropTableVisit, svStartTableVisit, svMoveTableVisit, svMergeTableVisit) ;
  *     ses lignes aussi : orders.js pour les gestes du serveur, sync.js pour la
- *     relecture (étape 6). Les autres gestes passent par ces fonctions. */
+ *     relecture (étape 6) ; l'état de chaque table sur le plan aussi : sync.js
+ *     (svSetTable), session.js pour le plan lui-même ; son partage : payments.js
+ *     (svForgetSplit) et sync.js (étape 7). Depuis l'étape 9 le banc lit aussi
+ *     assets/serveur/payment-support.js, livré dans le paquet sans être déclaré. Les autres
+ *     gestes passent par ces fonctions. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -66,7 +70,8 @@ const MUTATORS = new Set(['set', 'delete', 'clear', 'add', 'push', 'pop', 'shift
 const isAssign = (k) => k >= ts.SyntaxKind.FirstAssignment && k <= ts.SyntaxKind.LastAssignment;
 /* L'identifiant `id` est-il écrit ? x = …, x++, delete x[k], x[k].p = …, x.set(…),
    x[k].push(…) : on suit la chaîne d'accès jusqu'au membre le plus extérieur.
-   Une écriture par un alias (const t = tables[id]; t.status = …) n'est pas vue. */
+   Une écriture par un alias (const t = tables[id]; t.status = …) est lue plus
+   bas (aliasOf) comme une écriture de la variable d'origine (étape 7). */
 const written = (id) => {
   let top = id;
   while ((ts.isPropertyAccessExpression(top.parent) || ts.isElementAccessExpression(top.parent)) && top.parent.expression === top) top = top.parent;
@@ -84,13 +89,30 @@ const sites = new Map();     // "nom fichier" → première ligne
 for (const file of [...map.parts, CORE]) {
   const sf = file === CORE ? core : parse(file);
   const visit = (n) => {
-    if (ts.isIdentifier(n) && state.has(n.text) && written(n) && !shadowed(n)) {
-      const name = n.text, f = short(file);
-      (writers.get(name) || writers.set(name, new Set()).get(name)).add(f);
-      const key = name + ' ' + f;
-      if (!sites.has(key)) sites.set(key, f + ':' + (sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1));
+    if (ts.isIdentifier(n) && state.has(n.text) && written(n) && !shadowed(n)) note(n.text, n);
+    /* L'alias d'un élément de l'état : const t = tables[id] (ou tables.T1). Chaque
+       t.x = …, delete t.x, t.x++ ou t.list.push(…) de sa portée écrit `tables`. */
+    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) {
+      let base = n.initializer;
+      while (ts.isElementAccessExpression(base) || ts.isPropertyAccessExpression(base)) base = base.expression;
+      if (base !== n.initializer && ts.isIdentifier(base) && state.has(base.text) && !shadowed(base)) {
+        const alias = n.name.text, scope = n.parent.parent.parent;
+        const walk = (m) => {
+          if (m !== scope && declares(m, alias)) return;
+          if (ts.isIdentifier(m) && m.text === alias && m !== n.name && written(m)
+            && (ts.isPropertyAccessExpression(m.parent) || ts.isElementAccessExpression(m.parent)) && m.parent.expression === m) note(base.text, m);
+          ts.forEachChild(m, walk);
+        };
+        walk(scope);
+      }
     }
     ts.forEachChild(n, visit);
+  };
+  const note = (name, at) => {
+    const f = short(file);
+    (writers.get(name) || writers.set(name, new Set()).get(name)).add(f);
+    const key = name + ' ' + f;
+    if (!sites.has(key)) sites.set(key, f + ':' + (sf.getLineAndCharacterOfPosition(at.getStart(sf)).line + 1));
   };
   visit(sf);
 }
@@ -111,6 +133,20 @@ only('serviceCanonicalOrders', ['sync.js', 'payments.js'], 'payments.js : les co
    et fait vivre la visite. Le menu, la fiche de table, « Lancer » et la fin de service passent par eux. */
 only('tableOrders', ['orders.js', 'sync.js'], 'les lignes de chaque table');
 only('dirtyOrders', ['orders.js', 'sync.js'], 'les lignes qui attendent « Lancer »');
+/* L'état de chaque table sur le plan (étape 7) : sync.js l'écrit (relecture et
+   svSetTable pour les gestes du téléphone), session.js redessine le plan
+   (zones, places, serveurs) en gardant l'état vivant. */
+only('tables', ['session.js', 'sync.js'], 'l\'état de chaque table sur le plan');
+/* Le partage d'une table : payments.js le pose et l'oublie (svForgetSplit, mémoire
+   et stockage du téléphone), sync.js le fait suivre la visite (étape 7). */
+only('tableSplits', ['payments.js', 'sync.js'], 'le partage de chaque table');
+/* Le paiement en cours, ses références et la fidélité de la table : payments.js seul
+   (session.js efface tout à la fin du service) ; le compte des tables réglées passe par
+   svReleasePaidTable, la vitrine comprise (étape 9). */
+only('employeePaymentsInFlight', ['payments.js'], 'un encaissement à la fois par table');
+only('employeePaymentRefs', ['payments.js'], 'l\'identifiant stable de chaque paiement');
+only('tableClients', ['payments.js', 'session.js'], 'le client fidélité d\'une table');
+only('tablesPaid', ['payments.js', 'session.js', 'shift-report.js'], 'shift-report.js : relire le compte après un rechargement');
 /* Le paiement n'écrit ni les lignes d'une table, ni sa visite : il passe par
    svReleasePaidTable, svDropReopenedBill, et de là par sync.js. */
 for (const name of ['tableOrders', 'dirtyOrders', 'serviceTableSessions', 'serviceTableSessionRevisions', 'serviceVisitCredit']) {

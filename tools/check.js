@@ -1873,7 +1873,7 @@ section('Whole-project regressions');
     'r13-a-test.mjs',
     'home-sparkline-a11y-test.mjs',
     'dashboard-first-use-test.mjs',
-    'serveur-split-test.mjs', 'serveur-state-owners-test.mjs', 'serveur-split-cents-test.mjs', 'serveur-loyalty-retry-test.mjs',
+    'serveur-split-test.mjs', 'serveur-state-owners-test.mjs', 'serveur-floor-refresh-test.mjs', 'serveur-paid-stay-new-party-test.mjs', 'serveur-split-cents-test.mjs', 'serveur-loyalty-retry-test.mjs',
     'serveur-notice-archive-test.mjs',
     'serveur-identity-test.mjs',
     'stock-split-test.mjs',

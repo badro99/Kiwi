@@ -247,13 +247,23 @@
            preserving them here made T1/T2/T4 look occupied after every reload.
            Preserve only state that this live session has actually received
            from /api/service/events. */
-        const previous = serviceStateVersion.has(id) ? (previousTables[id] || null) : null;
-        tables[id] = {
+        /* Vivante : un instantané de service, ou une visite que le serveur a ouverte
+           (installée sur ce téléphone, avant son premier instantané). Elle garde sa
+           tablée, son numéro, ses heures ; le plan ne donne que zone, places et
+           serveurs. Et c'est le MÊME objet, vidé puis rempli : un geste qui tient la
+           table pendant une attente réseau lit et écrit la table vivante (étape 8,
+           tools/serveur-floor-refresh-test.mjs). */
+        const previous = serviceStateVersion.has(id) || serviceTableSessions.has(id) ? (previousTables[id] || null) : null;
+        const next = {
           zone: t.zone || 'salle', zoneLabel: zoneNames[t.zone] || 'Salle', server: assigned, servers: assignedIds,
-          covers: tableSeats(t), seats: tableSeats(t),
+          covers: previous && previous.covers > 0 ? previous.covers : tableSeats(t), seats: tableSeats(t),
           status: previous ? previous.status : (t.status === 'occupied' ? 'ka-yaklo' : 'khawya'),
-          elapsed: previous ? (previous.elapsed || 0) : 0, ...(previous && previous.paidAt ? { paidAt: previous.paidAt } : {}),   // l'heure d'une table « Réglée » (serveur-paid-stay.js)
+          elapsed: previous ? (previous.elapsed || 0) : 0,
         };
+        if (previous) ['paidAt', 'orderNo', 'openedTs'].forEach((k) => { if (previous[k] != null) next[k] = previous[k]; });   // paidAt : l'heure d'une table « Réglée » (serveur-paid-stay.js)
+        const same = previousTables[id] || {};
+        Object.keys(same).forEach((k) => { delete same[k]; });
+        tables[id] = Object.assign(same, next);
       });
       SCHEDULE_DATA[emp.id] = employeeSchedule(data);
       const storeName = data.store && data.store.name || '';
@@ -300,7 +310,7 @@ function clearEmployeeOperationalState() {
       tableClients.clear();
       /* Effacé AUSSI du stockage : un identifiant de paiement laissé derrière
          soi appartiendrait à l'employé suivant qui ouvre la même table. */
-      employeePaymentRefsForgetAll();
+      employeePaymentRefForget(null);
       serviceBillAwaiting.clear();
       activeTableId = null; menuContextId = null;
       svResetSheets();   // aucune feuille ni brouillon ne survit à la session (assets/serveur/payment-support.js)

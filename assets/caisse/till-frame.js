@@ -921,7 +921,7 @@
       if (tillKitSave === false) add(2, 'sync.not_saved', 'error', 'danger');
       if ((q.blocked || 0) > 0) add(3, 'sync.blocked', 'error', 'danger', q.blocked);
       if (on) {
-        const refused = sales.filter((e) => e.saleSyncError && (!e.merchant || !slug || e.merchant === slug)).length;
+        const refused = sales.filter((e) => e.saleSyncError && e.saleSyncError !== 'sale-conflict' && (!e.merchant || !slug || e.merchant === slug)).length;   // refusée : déjà comptée en 3
         if (refused) add(4, 'sync.not_synced', 'warning', 'warning', refused);
         const unlinked = slug ? 0 : sales.filter((e) => e.saleSyncPending && !e.serverSaleId).length;
         if (unlinked) add(5, 'sync.waiting_store', 'storefront', 'ink2', unlinked);
@@ -980,7 +980,10 @@
       const rows = tillKitSyncRows().filter((r) => r.n <= 7 || r.n === 9);
       tillKitSyncPop.setAttribute('heading', kkt('till.nav.more'));
       tillKitSyncPop.textContent = '';
-      rows.forEach((r) => { const p = document.createElement('p'); p.className = 'k-body'; p.style.margin = '0 0 8px'; p.textContent = r.text; tillKitSyncPop.appendChild(p); });
+      rows.forEach((r) => {
+        const p = document.createElement('p'); p.className = 'k-body'; p.style.margin = '0 0 8px'; p.textContent = r.text; tillKitSyncPop.appendChild(p);
+        if (r.n === 3) tillKitRefusedLines().forEach((text) => { const why = document.createElement('p'); why.className = 'k-body'; why.style.margin = '0 0 8px'; why.setAttribute('data-refused', ''); why.textContent = text; tillKitSyncPop.appendChild(why); });
+      });
       if (rows.some((r) => r.n === 4)) {
         const b = document.createElement('k-button');
         b.setAttribute('icon', 'upload');
@@ -991,6 +994,20 @@
       }
       tillKitSyncPop.anchor = anchor || null;
       tillKitSyncPop.setAttribute('open', '');
+    }
+    /* « Ouvrez pour voir pourquoi » : une ligne par vente refusée, en mots de
+       caissier. visit-already-paid (functions/api/_visit-cover.js) : la table
+       a déjà été payée sur le téléphone, ce second encaissement n'est pas
+       enregistré ; le reste dit seulement la vente, gardée et jamais renvoyée. */
+    function tillKitRefusedLines() {
+      const K = window.KiwiKit, F = K && K.fmt && K.fmt();
+      let q = {};
+      try { q = window.KiwiLive.queueStatus() || {}; } catch (_) { q = {}; }
+      return (q.blockedEntries || []).slice(0, 6).map((b) => {
+        const amount = K && K.money ? K.money((Number(b.amountCents) || 0) / 100) : ((Number(b.amountCents) || 0) / 100).toFixed(2);
+        if (b.table && /:visit-already-paid$/.test(b.reason || '')) return kkt('sync.refused_paid', { table: b.table, amount });
+        return kkt('sync.refused', { amount, time: F && b.ts ? F.time(b.ts) : '' });
+      });
     }
     function tillKitSendNow() {
       if (tillKitSending) return;

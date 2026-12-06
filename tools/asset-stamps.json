@@ -240,8 +240,8 @@
     "sha": "f3ffbff952ccce15"
   },
   "assets/caisse-accounting.js": {
-    "v": "70",
-    "sha": "bfa9b121a9f272fb"
+    "v": "71",
+    "sha": "81981587d82a229e"
   },
   "assets/caisse-app.js": {
     "v": "74",
@@ -456,8 +456,8 @@
     "sha": "5c6725efbe2d4956"
   },
   "assets/caisse/till-frame.js": {
-    "v": "56",
-    "sha": "c5859ded46445150"
+    "v": "58",
+    "sha": "64c88a7aedfd21cf"
   },
   "assets/caisse/two-tills.js": {
     "v": "1",
@@ -1364,16 +1364,16 @@
     "sha": "a68d039544744c02"
   },
   "assets/kit/strings/till.ar.js": {
-    "v": "28",
-    "sha": "21d13f415fefa689"
+    "v": "29",
+    "sha": "6a0ca53c078944cc"
   },
   "assets/kit/strings/till.en.js": {
-    "v": "28",
-    "sha": "5908638e28f0f8a6"
+    "v": "29",
+    "sha": "27a8174de0b34e0b"
   },
   "assets/kit/strings/till.fr.js": {
-    "v": "28",
-    "sha": "6175c3c770de7487"
+    "v": "29",
+    "sha": "2919548bf2673d6d"
   },
   "assets/kit/team-pin.js": {
     "v": "5",
@@ -1520,12 +1520,12 @@
     "sha": "8ab9b0cbb39f99cb"
   },
   "assets/live-link.js": {
-    "v": "150",
-    "sha": "f16e32239939878e"
+    "v": "151",
+    "sha": "7640957110b64488"
   },
   "assets/live-link/queue-store.js": {
-    "v": "34",
-    "sha": "074e064743b8f947"
+    "v": "35",
+    "sha": "e7219ff16381b13d"
   },
   "assets/live-link/recovery-loader.js": {
     "v": "3",
@@ -1688,8 +1688,8 @@
     "sha": "b1f3397513b77a93"
   },
   "assets/offline-db.js": {
-    "v": "12",
-    "sha": "2d017422f5f36839"
+    "v": "13",
+    "sha": "62dc1ae32642c0d8"
   },
   "assets/onboarding-data.js": {
     "v": "20",
@@ -2832,8 +2832,8 @@
     "sha": "500072ae7c6ec283"
   },
   "assets/serveur-app.js": {
-    "v": "54",
-    "sha": "943908c2eef2ba61"
+    "v": "56",
+    "sha": "ce235239efa888a6"
   },
   "assets/serveur-courses.js": {
     "v": "1",
@@ -2852,8 +2852,8 @@
     "sha": "46fb9b812b543c98"
   },
   "assets/serveur/app.js": {
-    "v": "3",
-    "sha": "6862adcff70d697d"
+    "v": "6",
+    "sha": "4259d13a5df6aa2a"
   },
   "assets/serveur/my-commission.js": {
     "v": "1",
@@ -2868,8 +2868,8 @@
     "sha": "8b9d4169cbf65676"
   },
   "assets/serveur/service.js": {
-    "v": "85",
-    "sha": "fc9747cf3c22a6e4"
+    "v": "89",
+    "sha": "493bf33921d1d97b"
   },
   "assets/service-requests.js": {
     "v": "7",

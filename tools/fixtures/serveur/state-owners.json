@@ -51,6 +51,7 @@
       "payments.js"
     ],
     "cashAmountOverride": [
+      "payment-support.js",
       "payments.js"
     ],
     "cashConfirm": [
@@ -63,6 +64,7 @@
       "payments.js"
     ],
     "cashPay": [
+      "payment-support.js",
       "payments.js"
     ],
     "cashRendu": [
@@ -72,6 +74,7 @@
       "payments.js"
     ],
     "cashSettled": [
+      "payment-support.js",
       "payments.js"
     ],
     "cashStepInput": [
@@ -125,6 +128,7 @@
     ],
     "fmlDraft": [
       "menu.js",
+      "payment-support.js",
       "serveur-app.js"
     ],
     "hoursHistoryCursor": [
@@ -150,11 +154,13 @@
       "carte.js"
     ],
     "mrgSelectedTargetId": [
+      "payment-support.js",
       "serveur-app.js",
       "sync.js",
       "table-moves.js"
     ],
     "mrgSourceId": [
+      "payment-support.js",
       "sync.js",
       "table-moves.js"
     ],
@@ -163,6 +169,7 @@
       "table-moves.js"
     ],
     "newTableId": [
+      "payment-support.js",
       "table-moves.js"
     ],
     "nfcTapped": [
@@ -170,12 +177,14 @@
     ],
     "optDraft": [
       "menu.js",
+      "payment-support.js",
       "serveur-app.js"
     ],
     "optionGroups": [
       "carte.js"
     ],
     "payTableId": [
+      "payment-support.js",
       "payments.js"
     ],
     "pinBusy": [
@@ -299,6 +308,7 @@
       "session.js"
     ],
     "splitPayCallback": [
+      "payment-support.js",
       "payments.js"
     ],
     "splitState": [
@@ -376,9 +386,6 @@
       "sync.js"
     ],
     "tables": [
-      "orders.js",
-      "payments.js",
-      "serveur-app.js",
       "session.js",
       "sync.js"
     ],
@@ -389,22 +396,24 @@
     ],
     "tableSplits": [
       "payments.js",
-      "serveur-app.js",
       "sync.js"
     ],
     "teamMessageSeen": [
       "session.js"
     ],
     "trfFromId": [
+      "payment-support.js",
       "sync.js",
       "table-moves.js"
     ],
     "trfSelectedToId": [
+      "payment-support.js",
       "serveur-app.js",
       "sync.js",
       "table-moves.js"
     ],
     "voidLineTarget": [
+      "payment-support.js",
       "serveur-app.js",
       "table.js"
     ]

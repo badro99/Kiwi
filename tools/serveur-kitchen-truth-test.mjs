@@ -115,7 +115,7 @@ function grab(src, startRe, label) {
   const end = live.indexOf('    /* ---------- Payment Choice', start);
   let tick;
   Object.assign(c, { currentTab: '', activeTableId: null, svWhenIdle: (_key, fn) => fn(), setInterval: fn => { tick = fn; } });
-  vm.runInContext(live.slice(start, end), c);
+  vm.runInContext(serveurSource.functions(['svSetTable']) + '\n' + live.slice(start, end), c);   // le tic écrit par svSetTable (étape 7)
   c.Date.now = () => 7200000;
   tick();
   ok(c.tables.T1.elapsed === 119, 'après suspension : le vrai tic recalcule toute la durée écoulée');

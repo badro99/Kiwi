@@ -88,7 +88,6 @@ function serveurPaymentSupport() {
   setTimeout(retry, 0);
   return serveurPaymentSupport.instance;
 }
-serveurPaymentSupport();
 
 /* Lots « Lancer » non confirmés laissés sur cette tablette par un AUTRE serveur
    (déconnecté, téléphone changé), ou par celui-ci mais trop anciens pour être
@@ -115,8 +114,8 @@ function svOrphanBatches() {
   } catch (_) {}
   return found;
 }
-const svOrphanAnnounced = new Set();
 function svAnnounceOrphans() {
+  const svOrphanAnnounced = svAnnounceOrphans.seen || (svAnnounceOrphans.seen = new Set());   // annoncés une fois par chargement de page
   const fresh = svOrphanBatches().filter((o) => !svOrphanAnnounced.has(o.ref));
   if (!fresh.length) return 0;
   fresh.forEach((o) => svOrphanAnnounced.add(o.ref));
@@ -220,15 +219,9 @@ function svOptSync() {
    La table se libère comme après un paiement confirmé, pour qu'un prospect
    voie espèces, carte et partage aller jusqu'au bout. */
 function svDemoSettle(id) {
-  const t = tables[id];
-  if (!t) return false;
-  tableClients.delete(id);
-  t.status = 'khawya'; t.covers = 0; t.elapsed = 0;
-  delete t.orderNo;
-  tableOrders[id] = [];   // vide, pas absent : la commande d'exemple ne revient pas sur la table libérée
-  dirtyOrders.delete(id);
-  tableSplits.delete(id);
-  tablesPaid++;
+  if (!tables[id]) return false;
+  svReleasePaidTable(id);   // libre, client et visite oubliés, comptée : comme un vrai paiement (payments.js)
+  svSetTableLines(id, []);   // vide, pas absent : la commande d'exemple ne revient pas sur la table libérée
   if (activeTableId === id) returnToFloor();
   if (currentTab === 'tables') renderTables();
   if (currentTab === 'notifications') renderNotifications();

@@ -26,7 +26,9 @@
  *       pas relu, encaisse la même table : le serveur refuse (409 sale-conflict,
  *       visit-already-paid, functions/api/_visit-cover.js), les livres gardent une
  *       vente, la caisse garde la sienne bloquée et visible sans la rejouer (étape 6,
- *       « do what's best » du propriétaire). */
+ *       « do what's best » du propriétaire) ; son panneau de synchronisation dit
+ *       pourquoi : table 6 déjà payée sur le téléphone, et son battement de 5 s
+ *       (reconcileJournalSales) ne la rejoue plus (étape 7). */
 import assert from 'node:assert/strict';
 import { harness, chromium } from './serveur-live-harness.mjs';
 import { suite } from './browser-trace.mjs';
@@ -398,8 +400,17 @@ try {
     await till.waitForFunction(() => { const q = window.KiwiLive && window.KiwiLive.queueStatus && window.KiwiLive.queueStatus(); return !!(q && q.blocked > 0); }, { timeout: 15000 }).catch(() => {});
     check(await till.evaluate(() => { const q = window.KiwiLive.queueStatus(); return q.blocked > 0; }), 'la caisse garde sa vente refusée, bloquée et visible (« vente refusée »), sans la rejouer');
     const sent = h.calls.filter((c) => c.who === 'caisse' && c.method === 'POST' && c.path === '/api/sale').length;
-    await h.sleep(4000);
-    check(h.calls.filter((c) => c.who === 'caisse' && c.method === 'POST' && c.path === '/api/sale').length === sent, 'et ne la renvoie pas en boucle');
+    /* Deux battements de la caisse (5 s, saveProvisional → reconcileJournalSales) :
+       c'est lui qui rejouait la vente refusée, toutes les cinq secondes. */
+    await h.sleep(11000);
+    check(h.calls.filter((c) => c.who === 'caisse' && c.method === 'POST' && c.path === '/api/sale').length === sent, 'et ne la renvoie pas en boucle, même après deux battements de la caisse');
+    t.step('le caissier ouvre « 1 vente refusée » : la caisse dit pourquoi, en mots de caissier');
+    await till.waitForSelector('k-rail >>> [data-r="sync"]', { visible: true, timeout: 10000 });
+    await till.click('k-rail >>> [data-r="sync"]');
+    await till.waitForSelector('k-popover [data-refused]', { timeout: 10000 }).catch(() => {});
+    const pop = await till.evaluate(() => [...document.querySelectorAll('k-popover p')].map((x) => x.textContent.trim()));
+    check(pop.some((x) => /^Table 6 · 25,00\sMAD : déjà payée sur le téléphone du serveur\. Ce second encaissement n'est pas enregistré\./.test(x)), 'la caisse dit : table 6 déjà payée sur le téléphone · ' + pop.join(' | '));
+    check(!pop.some((x) => /sale-conflict|visit-already-paid/.test(x)), 'sans code technique');
     t.step('les relectures reprennent, le téléphone se réveille');
     reads.forEach((key) => h.release(key));
     frozen.gate.open();

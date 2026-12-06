@@ -30,7 +30,9 @@
       return id;
     }
 
+    /* null : toutes les références de paiement de ce téléphone (fin de service). */
     function employeePaymentRefForget(tableId) {
+      if (tableId === null) { employeePaymentRefs.clear(); try { localStorage.removeItem(EMP_PAY_REFS_KEY); } catch (_) {} return; }
       employeePaymentRefs.delete(tableId);
       const stored = empPayRefsRead();
       if (stored[empPayRefKey(tableId)] == null) return;
@@ -39,20 +41,12 @@
     }
 
     function keepServiceBillOpen(tableId, saved) {
-      const t = tables[tableId];
       (Array.isArray(saved.settledOrders) ? saved.settledOrders : [])
         .forEach((orderId) => serviceCanonicalOrders.delete(String(orderId)));
       employeePaymentRefForget(tableId);
       employeePaymentsInFlight.delete(tableId);
-      tableSplits.delete(tableId);
-      const session = serviceTableSessions.get(tableId);
-      if (session && !SV_DEMO) {
-        try {
-          const refs = empPayRefsRead(), key = 'split:' + empPayRefKey('visit') + ':' + session;
-          if (refs[key]) { delete refs[key]; localStorage.setItem(EMP_PAY_REFS_KEY, JSON.stringify(refs)); }
-        } catch (_) {}
-      }
-      if (t) t.status = 'bgha-ykhlass';
+      svForgetSplit(tableId);
+      svSetTable(tableId, { status: 'bgha-ykhlass' });
       try { reconcileCanonicalServiceBill(tableId); } catch (_) {}
       if (currentTab === 'tables') renderTables();
       if (activeTableId === tableId) renderTableDetail();
@@ -64,20 +58,16 @@
 
     /* Une table soldée sur ce téléphone : libre, ou « Réglée » quand le commerce
        garde les tables payées (God mode › tableStaysPaid, clients encore assis),
-       et sa visite oubliée (svDropTableVisit). Rend vrai si la table reste
-       « Réglée ». Le paiement entier et la dernière part d'un partage passent
-       tous deux par ici. */
+       et sa visite oubliée (svDropTableVisit), et comptée dans les tables
+       réglées du service. Rend vrai si la table reste « Réglée ». Le paiement
+       entier, la dernière part d'un partage et la vitrine (svDemoSettle)
+       passent tous par ici. */
     function svReleasePaidTable(id) {
       const stay = liveEmployeeState?.store?.tablesStayPaid === true;
       tableClients.delete(id);
-      const t = tables[id];
-      if (t) {
-        t.status = stay ? 'khlass' : 'khawya'; if (stay) t.paidAt = Date.now();
-        if (!stay) t.covers = 0;
-        t.elapsed = 0;
-        delete t.orderNo;
-      }
+      svSetTable(id, Object.assign({ status: stay ? 'khlass' : 'khawya', elapsed: 0, orderNo: undefined }, stay ? { paidAt: Date.now() } : { covers: 0 }));
       svDropTableVisit(id);
+      tablesPaid++;
       return stay;
     }
 
@@ -127,9 +117,18 @@
       try { pollServiceSync(); } catch (_) {}
     }
 
-    function employeePaymentRefsForgetAll() {
-      employeePaymentRefs.clear();
-      try { localStorage.removeItem(EMP_PAY_REFS_KEY); } catch (_) {}
+    /* Le partage d'une table oublié : en mémoire ET dans le stockage du téléphone.
+       Effacé seulement en mémoire, svRecoverAfterIngest et loadSplitFlow le
+       ramenaient au sondage suivant (« Split annulé » revenait). Avec sync.js
+       (la vie de la visite), seul écrivain de tableSplits (étape 7). */
+    function svForgetSplit(id) {
+      tableSplits.delete(id);
+      const session = serviceTableSessions.get(id);
+      if (!session || SV_DEMO) return;
+      try {
+        const refs = empPayRefsRead(), key = 'split:' + empPayRefKey('visit') + ':' + session;
+        if (refs[key]) { delete refs[key]; localStorage.setItem(EMP_PAY_REFS_KEY, JSON.stringify(refs)); }
+      } catch (_) {}
     }
 
     function renderPayClient() {
@@ -254,7 +253,7 @@ cardModal.addEventListener('click', (e) => {
       if (tableId && !splitPayCallback && tables[tableId]) {
         const t = tables[tableId];
         if (t.status === 'bgha-ykhlass' || t.status === 'ka-yaklo') {
-          t.status = 'ka-tkhdam';
+          svSetTable(tableId, { status: 'ka-tkhdam' });
           if (currentTab === 'tables') renderTables();
           if (activeTableId === tableId) renderTableDetail();
         }
@@ -298,7 +297,7 @@ cardModal.addEventListener('click', (e) => {
       }
       if (!paid) {
         if (tableId && tables[tableId]?.status === 'ka-tkhdam') {
-          tables[tableId].status = 'bgha-ykhlass';
+          svSetTable(tableId, { status: 'bgha-ykhlass' });
           if (currentTab === 'tables') renderTables();
         }
         /* Toujours relire la fiche : le sondage peut avoir ramené la table à
@@ -353,7 +352,7 @@ cardModal.addEventListener('click', (e) => {
       if (tableId && !splitPayCallback && tables[tableId]) {
         const t = tables[tableId];
         if (t.status === 'bgha-ykhlass' || t.status === 'ka-yaklo') {
-          t.status = 'ka-tkhdam';
+          svSetTable(tableId, { status: 'ka-tkhdam' });
           if (currentTab === 'tables') renderTables();
           if (activeTableId === tableId) renderTableDetail();
         }
@@ -375,7 +374,7 @@ cardModal.addEventListener('click', (e) => {
       }
       if (!paid) {
         if (tableId && tables[tableId]?.status === 'ka-tkhdam') {
-          tables[tableId].status = 'bgha-ykhlass';
+          svSetTable(tableId, { status: 'bgha-ykhlass' });
           if (currentTab === 'tables') renderTables();
         }
         /* Toujours relire la fiche : le sondage peut avoir ramené la table à
@@ -460,7 +459,7 @@ cashModal.addEventListener('click', (e) => {
       /* Hors ligne connu : échec immédiat, la table revient à « addition
          demandée », rien n'est écrit. */
       if (svKnownOffline()) {
-        if (t.status === 'ka-tkhdam') t.status = 'bgha-ykhlass';
+        if (t.status === 'ka-tkhdam') svSetTable(id, { status: 'bgha-ykhlass' });
         if (currentTab === 'tables') renderTables();
         if (activeTableId === id) renderTableDetail();
         toast(SV_PAY_OFFLINE_MSG, 6000);
@@ -468,7 +467,7 @@ cashModal.addEventListener('click', (e) => {
       }
       employeePaymentsInFlight.add(id);
       const previousStatus = t.status;
-      t.status = 'ka-tkhdam';
+      svSetTable(id, { status: 'ka-tkhdam' });
       if (currentTab === 'tables') renderTables();
       if (activeTableId === id) renderTableDetail();
 
@@ -491,7 +490,7 @@ cashModal.addEventListener('click', (e) => {
           ref: orderRef, lines: paidLines,
         }), { signal: payCtl ? payCtl.signal : undefined, timeoutMs: SV_PAY_TIMEOUT_MS, offline: svKnownOffline });
       } catch (err) {
-        t.status = previousStatus === 'ka-tkhdam' ? 'bgha-ykhlass' : previousStatus;
+        svSetTable(id, { status: previousStatus === 'ka-tkhdam' ? 'bgha-ykhlass' : previousStatus });
         employeePaymentsInFlight.delete(id);
         if (currentTab === 'tables') renderTables();
         if (activeTableId === id) renderTableDetail();
@@ -533,7 +532,6 @@ cashModal.addEventListener('click', (e) => {
       }
       employeePaymentRefForget(id);
       employeePaymentsInFlight.delete(id);
-      tablesPaid++;
       // Update views
       if (activeTableId === id) {
         returnToFloor();  // land on the floor, not a stale tab panel
@@ -657,7 +655,7 @@ cashModal.addEventListener('click', (e) => {
       $('#split-all-done').hidden = true;
       // mark ka-tkhdam
       if (t.status === 'bgha-ykhlass' || t.status === 'ka-yaklo') {
-        t.status = 'ka-tkhdam';
+        svSetTable(splitState.tableId, { status: 'ka-tkhdam' });
         if (currentTab === 'tables') renderTables();
       }
       renderSplitSetup();
@@ -674,8 +672,7 @@ cashModal.addEventListener('click', (e) => {
         saveSplitFlow();
       } else if (!skipRevert && splitState.tableId && !tableSplits.has(splitState.tableId)) {
         // Setup phase only (no flow launched) — revert ka-tkhdam to bgha-ykhlass
-        const t = tables[splitState.tableId];
-        if (t?.status === 'ka-tkhdam') t.status = 'bgha-ykhlass';
+        if (tables[splitState.tableId]?.status === 'ka-tkhdam') svSetTable(splitState.tableId, { status: 'bgha-ykhlass' });
       }
 
       $('#split-modal').classList.remove('is-open');
@@ -1158,7 +1155,6 @@ cashModal.addEventListener('click', (e) => {
           }
           employeePaymentRefForget(tableId);
           employeePaymentsInFlight.delete(tableId);
-          tablesPaid++;
           try { servicePaymentTally(0); } catch (_) {} // Sauver aussi le nombre de tables réglées.
 
           if (activeTableId === tableId) {

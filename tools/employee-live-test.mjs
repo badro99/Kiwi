@@ -743,7 +743,7 @@ ok(serviceSource.includes('serviceStateVersion.has(id)')
   'un rechargement live ne restaure ni les tables démo ni leurs anciens états employés contaminés');
 ok(serviceSource.includes("'a-commander':  'À commander'")
   && serviceSource.includes("t.status === 'a-commander' || t.status === 'ka-yaklo'")
-  && /if \(action === 'take-order'\)[\s\S]*?t\.status = 'ka-yaklo'/.test(serviceSource),
+  && /if \(action === 'take-order'\)[\s\S]*?svSetTable\(activeTableId, \{ status: 'ka-yaklo'/.test(serviceSource),
   "une table installée affiche son statut et garde les actions commande / fermeture");
 ok(serviceSource.includes('function reconcileCanonicalServiceBill(table)')
   && serviceSource.includes('serviceCanonicalOrders.set(order.id')

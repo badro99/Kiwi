@@ -88,7 +88,6 @@ function serveurPaymentSupport() {
   setTimeout(retry, 0);
   return serveurPaymentSupport.instance;
 }
-serveurPaymentSupport();
 
 /* Lots « Lancer » non confirmés laissés sur cette tablette par un AUTRE serveur
    (déconnecté, téléphone changé), ou par celui-ci mais trop anciens pour être
@@ -115,8 +114,8 @@ function svOrphanBatches() {
   } catch (_) {}
   return found;
 }
-const svOrphanAnnounced = new Set();
 function svAnnounceOrphans() {
+  const svOrphanAnnounced = svAnnounceOrphans.seen || (svAnnounceOrphans.seen = new Set());   // annoncés une fois par chargement de page
   const fresh = svOrphanBatches().filter((o) => !svOrphanAnnounced.has(o.ref));
   if (!fresh.length) return 0;
   fresh.forEach((o) => svOrphanAnnounced.add(o.ref));
@@ -220,15 +219,9 @@ function svOptSync() {
    La table se libère comme après un paiement confirmé, pour qu'un prospect
    voie espèces, carte et partage aller jusqu'au bout. */
 function svDemoSettle(id) {
-  const t = tables[id];
-  if (!t) return false;
-  tableClients.delete(id);
-  t.status = 'khawya'; t.covers = 0; t.elapsed = 0;
-  delete t.orderNo;
-  tableOrders[id] = [];   // vide, pas absent : la commande d'exemple ne revient pas sur la table libérée
-  dirtyOrders.delete(id);
-  tableSplits.delete(id);
-  tablesPaid++;
+  if (!tables[id]) return false;
+  svReleasePaidTable(id);   // libre, client et visite oubliés, comptée : comme un vrai paiement (payments.js)
+  svSetTableLines(id, []);   // vide, pas absent : la commande d'exemple ne revient pas sur la table libérée
   if (activeTableId === id) returnToFloor();
   if (currentTab === 'tables') renderTables();
   if (currentTab === 'notifications') renderNotifications();
@@ -815,13 +808,23 @@ function svMoneyText(amount) {
            preserving them here made T1/T2/T4 look occupied after every reload.
            Preserve only state that this live session has actually received
            from /api/service/events. */
-        const previous = serviceStateVersion.has(id) ? (previousTables[id] || null) : null;
-        tables[id] = {
+        /* Vivante : un instantané de service, ou une visite que le serveur a ouverte
+           (installée sur ce téléphone, avant son premier instantané). Elle garde sa
+           tablée, son numéro, ses heures ; le plan ne donne que zone, places et
+           serveurs. Et c'est le MÊME objet, vidé puis rempli : un geste qui tient la
+           table pendant une attente réseau lit et écrit la table vivante (étape 8,
+           tools/serveur-floor-refresh-test.mjs). */
+        const previous = serviceStateVersion.has(id) || serviceTableSessions.has(id) ? (previousTables[id] || null) : null;
+        const next = {
           zone: t.zone || 'salle', zoneLabel: zoneNames[t.zone] || 'Salle', server: assigned, servers: assignedIds,
-          covers: tableSeats(t), seats: tableSeats(t),
+          covers: previous && previous.covers > 0 ? previous.covers : tableSeats(t), seats: tableSeats(t),
           status: previous ? previous.status : (t.status === 'occupied' ? 'ka-yaklo' : 'khawya'),
-          elapsed: previous ? (previous.elapsed || 0) : 0, ...(previous && previous.paidAt ? { paidAt: previous.paidAt } : {}),   // l'heure d'une table « Réglée » (serveur-paid-stay.js)
+          elapsed: previous ? (previous.elapsed || 0) : 0,
         };
+        if (previous) ['paidAt', 'orderNo', 'openedTs'].forEach((k) => { if (previous[k] != null) next[k] = previous[k]; });   // paidAt : l'heure d'une table « Réglée » (serveur-paid-stay.js)
+        const same = previousTables[id] || {};
+        Object.keys(same).forEach((k) => { delete same[k]; });
+        tables[id] = Object.assign(same, next);
       });
       SCHEDULE_DATA[emp.id] = employeeSchedule(data);
       const storeName = data.store && data.store.name || '';
@@ -868,7 +871,7 @@ function clearEmployeeOperationalState() {
       tableClients.clear();
       /* Effacé AUSSI du stockage : un identifiant de paiement laissé derrière
          soi appartiendrait à l'employé suivant qui ouvre la même table. */
-      employeePaymentRefsForgetAll();
+      employeePaymentRefForget(null);
       serviceBillAwaiting.clear();
       activeTableId = null; menuContextId = null;
       svResetSheets();   // aucune feuille ni brouillon ne survit à la session (assets/serveur/payment-support.js)
@@ -1530,7 +1533,7 @@ function clockOut() {
         .filter((order) => order && !order.paid && String(order.table) === String(tableId))
         .sort((a, b) => Number(a.created_ts || 0) - Number(b.created_ts || 0));
       const ref = orders.length ? serviceOrderRef(orders[0]) : '';
-      if (ref && table) table.orderNo = ref;
+      if (ref && table) svSetTable(tableId, { orderNo: ref });
       return ref || 'Commande';
     }
 
@@ -1665,10 +1668,10 @@ function clockOut() {
               until: Date.now() + 30000,
             });
             if (tables[tableId] && !tables[tableId].orderNo && j.number != null) {
-              tables[tableId].orderNo = serviceOrderRef({
+              svSetTable(tableId, { orderNo: serviceOrderRef({
                 number: j.number, mode: 'table', channel: 'kiwi',
                 server: activeRole.fullName || activeRole.name || '',
-              });
+              }) });
             }
             if (svReadPending(tableId)?.ref === pending.ref) svForgetPending(tableId);
             const result = {

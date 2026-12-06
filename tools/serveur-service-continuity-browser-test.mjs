@@ -16,6 +16,10 @@
  *  · session expirée : la feuille restait posée sur l'écran du code ;
  *  · « + » sur un plat accepté en cuisine alors que la table attend un
  *    « Lancer » : l'unité ajoutée partait deux fois.
+ *  · étape 8 du rework (6 déc.) : le plan relu toutes les six secondes refaisait
+ *    chaque table à neuf. Deux personnes à une table de quatre lisaient « 4 »
+ *    dès que la fiche employé répondait après les événements, et un geste qui
+ *    tenait la table pendant une attente réseau travaillait sur une table morte.
  * Vraies routes, restaurant inventé, aucun code saisi. */
 import assert from 'node:assert/strict';
 import { harness, chromium, DEFAULT_PLAN } from './serveur-live-harness.mjs';
@@ -23,7 +27,7 @@ import { suite } from './browser-trace.mjs';
 
 if (!chromium()) { console.log('○ skip: Chromium/puppeteer-core unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
 /* Une table par scénario : aucun ne dépend de ce que le précédent a laissé. */
-const plan = { ...DEFAULT_PLAN, tables: ['4', '5', '6', '7', '8', '9'].map((num, i) => ({ ...DEFAULT_PLAN.tables[0], id: 't' + num, num, x: 40 + (i % 3) * 120, y: 40 + Math.floor(i / 3) * 120 })) };
+const plan = { ...DEFAULT_PLAN, tables: ['4', '5', '6', '7', '8', '9', '10'].map((num, i) => ({ ...DEFAULT_PLAN.tables[0], id: 't' + num, num, x: 40 + (i % 3) * 120, y: 40 + Math.floor(i / 3) * 120 })) };
 const h = await harness({ plan });
 const S = suite('serveur-service-continuity', { browser: h.browser });
 let checks = 0;
@@ -199,6 +203,29 @@ try {
     noErrors(page);
   });
 } finally {
+  await S.run('le plan relu toutes les six secondes : la tablée garde ses couverts, la table reste la même', async (t) => {
+    const page = await h.openWaiter(t, { firstTable: '10' });
+    await page.evaluate(() => document.querySelector('.table-card[data-table="10"]')?.scrollIntoView({ block: 'center' }));   // dernière carte, sous la barre flottante
+    await h.tap(page, '.table-card[data-table="10"]');
+    await h.tap(page, '#nt-covers-chips [data-nt-covers="2"]');   // deux couverts, table de quatre places (la feuille propose 4)
+    await h.tap(page, '#nt-confirm');
+    await onTable(page);
+    check(await page.evaluate(() => tables['10'].covers === 2 && tables['10'].seats === 4), 'la table 10 est ouverte pour 2 couverts, à 4 places');
+    await page.evaluate(() => {
+      window.__held = tables['10']; window.__covers = [];
+      window.__sampler = setInterval(() => { window.__covers.push(tables['10'] && tables['10'].covers); }, 100);
+    });
+    const reads = () => h.calls.filter((c) => c.path === '/api/employee' && c.method === 'GET').length;
+    const before = reads();
+    t.step('trois relectures de la fiche employé (le plan de salle) passent');
+    await h.until(() => reads() >= before + 3, 'trois relectures du plan', 30000);
+    await new Promise((r) => setTimeout(r, 400));
+    const seen = await page.evaluate(() => { clearInterval(window.__sampler); return { covers: [...new Set(window.__covers)], same: tables['10'] === window.__held }; });
+    check(seen.covers.length === 1 && seen.covers[0] === 2, 'la table 10 affiche 2 couverts à chaque instant, jamais les 4 places (' + seen.covers.join(', ') + ')');
+    check(seen.same, 'après les relectures, tables[10] est toujours l’objet que tenait le téléphone');
+    noErrors(page);
+  });
+
   await h.close();
 }
 console.log(`\nserveur-service-continuity-browser-test: ${checks} checks passed`);

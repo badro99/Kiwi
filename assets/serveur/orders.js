@@ -107,7 +107,7 @@
         .filter((order) => order && !order.paid && String(order.table) === String(tableId))
         .sort((a, b) => Number(a.created_ts || 0) - Number(b.created_ts || 0));
       const ref = orders.length ? serviceOrderRef(orders[0]) : '';
-      if (ref && table) table.orderNo = ref;
+      if (ref && table) svSetTable(tableId, { orderNo: ref });
       return ref || 'Commande';
     }
 
@@ -242,10 +242,10 @@
               until: Date.now() + 30000,
             });
             if (tables[tableId] && !tables[tableId].orderNo && j.number != null) {
-              tables[tableId].orderNo = serviceOrderRef({
+              svSetTable(tableId, { orderNo: serviceOrderRef({
                 number: j.number, mode: 'table', channel: 'kiwi',
                 server: activeRole.fullName || activeRole.name || '',
-              });
+              }) });
             }
             if (svReadPending(tableId)?.ref === pending.ref) svForgetPending(tableId);
             const result = {

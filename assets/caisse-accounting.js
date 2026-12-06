@@ -2223,6 +2223,7 @@
           || (!(Number(entry.amount) > 0) && entry.kind !== 'complimentary')) return;
         if (entry.merchant && entry.merchant !== here) return;   // vendue ailleurs
         if (onlyMissing && entry.serverSaleId && !entry.saleSyncPending) return;
+        if (entry.saleSyncError === 'sale-conflict') return;   // refusée par le serveur (kiwi:money-sync blocked) : jamais rejouée ici, seulement par retrySale et son permis
         try {
           const queued = window.KiwiLive.postSale(entry);
           if (queued && queued.ok === true && queued.queued === true && queued.id) {

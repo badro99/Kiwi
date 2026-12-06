@@ -37,10 +37,7 @@ async function confirmNewTable() {
         }
       }
       $('#new-table-modal').classList.remove('is-open');
-      const t = tables[id];
-      t.covers = newTableCovers;
-      t.status = 'ka-yaklo';
-      t.elapsed = 0;
+      const t = svSetTable(id, { covers: newTableCovers, status: 'ka-yaklo', elapsed: 0 });
       /* A physical table is reusable; its previous visit is not: whatever this
          phone still held for it goes before the next bill (svStartTableVisit). */
       svStartTableVisit(id, opened && opened.session, opened && opened.revision);
@@ -133,10 +130,7 @@ async function confirmTransferTable() {
       }
 
       // Local State Migration
-      toT.status = fromT.status;
-      toT.covers = fromT.covers;
-      toT.elapsed = fromT.elapsed;
-      toT.orderNo = fromT.orderNo;
+      svSetTable(to, { status: fromT.status, covers: fromT.covers, elapsed: fromT.elapsed, orderNo: fromT.orderNo });
       svMoveTableVisit(from, to, movedRevision);   // lignes, « à envoyer », partage, acompte, session, commandes de la file
       /* Le « Lancer » resté sans réponse suit la table : laissé sous l'ancien numéro, il repartait vers la
          table vide au retour du réseau, et la nouvelle table renvoyait les mêmes plats sous une autre référence. */
@@ -144,10 +138,7 @@ async function confirmTransferTable() {
       if (movedBatch) { svForgetPending(from); svWritePending(to, movedBatch); }
 
       // Reset Source Table
-      fromT.status = 'khawya';
-      fromT.covers = 0;
-      fromT.elapsed = 0;
-      delete fromT.orderNo;
+      svSetTable(from, { status: 'khawya', covers: 0, elapsed: 0, orderNo: undefined });
 
       publishServiceTableState(from, 'khawya', 0, false);
       publishServiceTableState(to, toT.status, toT.covers, false);
@@ -240,7 +231,7 @@ async function confirmMergeTable() {
         }
       }
 
-      targetT.covers = (targetT.covers || 0) + (sourceT.covers || 0);
+      svSetTable(target, { covers: (targetT.covers || 0) + (sourceT.covers || 0) });
       const mergedBatch = svReadPending(source);   // même règle qu'au déplacement (deux lots en attente : fusion refusée plus haut)
       if (mergedBatch) { svForgetPending(source); svWritePending(target, mergedBatch); }
 
@@ -248,8 +239,7 @@ async function confirmMergeTable() {
          passent à la table d'arrivée (svMergeTableVisit). */
       svMergeTableVisit(source, target, merged ? Number(merged.creditCents) : NaN);
 
-      sourceT.status = 'khawya'; sourceT.covers = 0; sourceT.elapsed = 0;   // la table d'origine est libre
-      delete sourceT.orderNo;
+      svSetTable(source, { status: 'khawya', covers: 0, elapsed: 0, orderNo: undefined });   // la table d'origine est libre
 
       /* La fusion a déjà fermé la visite d'origine côté serveur : redemander sa fermeture était refusé
          (409 session-required) et la table restait « En cours » partout. On publie seulement « libre ». */

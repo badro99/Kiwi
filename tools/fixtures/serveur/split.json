@@ -20,6 +20,7 @@
     ]
   },
   "parts": [
+    "assets/serveur/payment-support.js",
     "assets/serveur/basics.js",
     "assets/serveur/session.js",
     "assets/serveur/carte.js",

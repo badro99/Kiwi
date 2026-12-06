@@ -525,7 +525,7 @@
       // so the waiter opens an empty floor until the store builds its own; every
       // renderer here iterates Object.keys(tables) or guards tables[id], so empty is
       // safe. currentUser still resolves in `servers` (kept, renamed generic below).
-      Object.keys(tables).forEach(function (id) { delete tables[id]; });
+      Object.keys(tables).forEach(function (id) { svSetTable(id, null); });
       // No pre-seeded orders on a clean floor.
       Object.keys(seedOrders).forEach(function (id) { delete seedOrders[id]; });
       // Roster: generic, all on-duty (drops the "en pause" colleague alert too).
@@ -576,6 +576,7 @@
     const serviceMineTables = new Set();
     const servicePausedTables = new Set();
     const serviceNotifications = [];
+    serveurPaymentSupport();   // la fidélité restée en attente repart au chargement (payment-support.js, que des fonctions depuis l'étape 9)
     let serviceUnread = 0;
     let serviceHistoryKey = '', serviceHistoryDurable = true;
 
@@ -864,8 +865,7 @@
       if (action === 'take-order') {
         const t = tables[activeTableId];
         if (t && t.status === 'a-commander') {
-          t.status = 'ka-yaklo';
-          t.elapsed = 0;
+          svSetTable(activeTableId, { status: 'ka-yaklo', elapsed: 0 });
           publishServiceTableState(activeTableId, t.status, t.covers, false);
         }
         menuContextId = activeTableId;
@@ -944,14 +944,13 @@
           return;
         }
         const previousStatus = t.status;
-        t.status = 'bgha-ykhlass';
-        t.elapsed = 0;
+        svSetTable(id, { status: 'bgha-ykhlass', elapsed: 0 });
         renderTableDetail();
         btn.disabled = true;
         const result = await publishServiceTableState(id, t.status, t.covers, false);
         btn.disabled = false;
         if (!result.ok) {
-          t.status = previousStatus;
+          svSetTable(id, { status: previousStatus });
           renderTableDetail();
           toast(result.error === 'offline'
             ? "Pas de réseau. L'addition n'est pas transmise, réessayez au retour du réseau."
@@ -1025,10 +1024,7 @@
           }
         } else result = { ok: true, cancelled: 0, sessionClosed: true };
         btn.disabled = false;
-        tables[id].status = 'khawya';
-        tables[id].covers = 0;
-        tables[id].elapsed = 0;
-        delete tables[id].orderNo;
+        svSetTable(id, { status: 'khawya', covers: 0, elapsed: 0, orderNo: undefined });
         svDropTableVisit(id);
         returnToFloor();
         if (!result.ok) toast(`Table ${id} annulée · cuisine prévenue · plan en cours de synchronisation`, 5200);
@@ -1047,9 +1043,9 @@
               `إلغاء التقسيم؟ ${paidCount > 1 ? paidCount + ' حصص مدفوعة لن تُسترد' : 'حصة واحدة مدفوعة لن تُسترد'}.`)
           : employeePick('Annuler le split en cours?', 'Cancel the split in progress?', 'إلغاء التقسيم الجاري؟');
         if (!confirm(confirmMsg)) return;
-        tableSplits.delete(id);
+        svForgetSplit(id);   // la mémoire et le stockage : sinon le partage revient au sondage suivant
         // Restore table to bgha-ykhlass so the cashier can encaisser normally
-        if (tables[id]) tables[id].status = 'bgha-ykhlass';
+        svSetTable(id, { status: 'bgha-ykhlass' });
         renderTableDetail();
         if (currentTab === 'tables') renderTables();
         toast('Split annulé');
@@ -1513,9 +1509,9 @@
       Object.keys(tables).forEach(id => {
         const t = tables[id];
         if (t.status === 'ka-yaklo' || t.status === 'bgha-ykhlass' || t.status === 'ka-tkhdam') {
-          t.elapsed = t.openedTs
+          svSetTable(id, { elapsed: t.openedTs
             ? Math.max(0, Math.floor((Date.now() - t.openedTs) / 60000))
-            : t.elapsed + 1;
+            : t.elapsed + 1 });
         }
       });
       if (currentTab === 'tables') svWhenIdle('tables', () => { if (currentTab === 'tables') renderTables(); });

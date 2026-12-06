@@ -198,7 +198,7 @@ ok('Printed receipt method is card', printedTicket.method === 'card');
 // Execute the actual employee payment function with deferred HTTP responses.
 // These scenarios also run against mutations to prove they detect the defects.
 const serveur = serveurTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-serveur.html'), 'utf8'));
-const paymentSource = serveurSource.functions(['markSplitPartPaid', 'svReleasePaidTable', 'svDropTableVisit']);
+const paymentSource = serveurSource.functions(['markSplitPartPaid', 'svReleasePaidTable', 'svDropTableVisit', 'svSetTable']);
 const saveSource = serveurSource.functions(['saveSplitFlow', 'loadSplitFlow']);
 function paymentHarness(source = paymentSource, overrides = {}) {
   const pending = [], messages = [];

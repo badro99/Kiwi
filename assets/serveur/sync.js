@@ -9,13 +9,8 @@ function serviceTableId(value) {
       return Object.keys(tables).find((id) => serviceNorm(id).replace(/^t(?=\d+$)/, '') === wanted) || '';
     }
 
-function serviceHistoryStorageKey() {
-      const merchant = (liveEmployeeState && liveEmployeeState.merchant) || svSlug() || 'store';
-      return 'kiwi-service-notifications:' + merchant + ':' + (currentUser || 'employee');
-    }
-
 function loadServiceHistory() {
-      const key = serviceHistoryStorageKey();
+      const key = 'kiwi-service-notifications:' + ((liveEmployeeState && liveEmployeeState.merchant) || svSlug() || 'store') + ':' + (currentUser || 'employee');
       if (serviceHistoryKey === key) return;
       serviceHistoryKey = key;
       serviceNotifications.length = 0;
@@ -38,16 +33,19 @@ function saveServiceHistory() {
          employé que l'historique, 500 au plus, plus récentes d'abord. Le
          centre de notifications les relit avec « Voir plus ». */
       if (serviceNotifications.length > 100) {
-        const overflow = serviceNotifications.slice(100);
-        try {
-          const archiveKey = serviceHistoryKey + ':archive';
-          const saved = JSON.parse(localStorage.getItem(archiveKey) || '[]');
-          const kept = (Array.isArray(saved) ? saved : []).filter((item) => item && item.id);
-          const seen = new Set(kept.map((item) => item.id));
-          const moved = overflow.filter((item) => item && item.id && !seen.has(item.id))
-            .map((item) => ({ ...item, unread: false }));
-          localStorage.setItem(archiveKey, JSON.stringify(moved.concat(kept).slice(0, 500))); serviceNotifications.splice(100);
-        } catch (_) { toast(employeePick('Notifications non sauvegardées sur cet appareil. Gardez cette page ouverte.', 'Notifications could not be saved on this device. Keep this page open.', 'تعذر حفظ الإشعارات على هذا الجهاز. أبقِ الصفحة مفتوحة.')); }
+        const archiveKey = serviceHistoryKey + ':archive';
+        let saved = [];
+        try { saved = JSON.parse(localStorage.getItem(archiveKey) || '[]'); } catch (_) {}
+        const kept = (Array.isArray(saved) ? saved : []).filter((item) => item && item.id);
+        const seen = new Set(kept.map((item) => item.id));
+        const all = serviceNotifications.slice(100).filter((item) => item && item.id && !seen.has(item.id))
+          .map((item) => ({ ...item, unread: false })).concat(kept);
+        /* Pleine, l'archive se resserre (les plus anciennes partent) avant d'abandonner.
+           Un vrai refus se dit UNE fois : le message revenait à chaque notice, toute
+           la soirée (rework serveur, étape 10). */
+        if ([500, 100].some((n) => { try { localStorage.setItem(archiveKey, JSON.stringify(all.slice(0, n))); return true; } catch (_) { return false; } })) {
+          serviceNotifications.splice(100); saveServiceHistory.archiveWarned = false;
+        } else if (!saveServiceHistory.archiveWarned) { saveServiceHistory.archiveWarned = true; toast(employeePick('Notifications non sauvegardées sur cet appareil. Gardez cette page ouverte.', 'Notifications could not be saved on this device. Keep this page open.', 'تعذر حفظ الإشعارات على هذا الجهاز. أبقِ الصفحة مفتوحة.')); }
       }
       let durable = true; try { localStorage.setItem(serviceHistoryKey, JSON.stringify(serviceNotifications.slice(0, 100))); } catch (_) { durable = false; } if (durable !== serviceHistoryDurable) { serviceHistoryDurable = durable; if (!durable) toast(employeePick('Notifications non sauvegardées sur cet appareil. Gardez cette page ouverte.', 'Notifications could not be saved on this device. Keep this page open.', 'تعذر حفظ الإشعارات على هذا الجهاز. أبقِ الصفحة مفتوحة.')); try { window.dispatchEvent(new CustomEvent('kiwi:local-save', { detail: { store: 'service-history', key: serviceHistoryKey, durable } })); } catch (_) {} }   // r22 serveur#B0 : l'historique refusé le dit une fois, son état est tenu (serviceHistoryDurable) et annoncé à chaque changement, retour compris
     }
@@ -200,8 +198,12 @@ function ingestServiceOrders(data) {
           }
         }
         const canonical = serviceStateVersion.get(id);
-        if (id && tables[id] && tables[id].status === 'khawya' && !(canonical && canonical.status === 'khawya')) {
-          tables[id].status = 'ka-yaklo';
+        /* Un instantané qui ferme la table (libre, réglée) mais plus ancien que la visite ouverte parle de la tablée
+           d'avant : les deux heures viennent du serveur (étape 11, nuit simulée : table « Réglée » à 0 MAD, nouvelle tablée refusée). */
+        const before = canonical && (canonical.status === 'khawya' || canonical.status === 'khlass') && Number(session.opened_ts) > (Number(canonical.ts) || 0);
+        if (id && tables[id] && ((tables[id].status === 'khawya' && !(canonical && canonical.status === 'khawya'))
+          || (before && (tables[id].status === 'khawya' || tables[id].status === 'khlass')))) {
+          tables[id].status = 'ka-yaklo'; delete tables[id].paidAt;
         }
       });
       try { svRecoverAfterIngest(); } catch (_) {}
@@ -327,6 +329,8 @@ function ingestServiceEvents(data) {
           tableOrders[id] = [];
           return;
         }
+        if ((state.status === 'khawya' || state.status === 'khlass') && serviceTableSessions.has(id)
+          && Number(tables[id].openedTs) > (Number(state.ts) || 0)) return;   // la tablée d'avant : la visite ouverte depuis gagne (voir ingestServiceOrders)
         serviceStateVersion.set(id, {
           status: state.status, ts: Number(state.ts) || 0, source: state.source || '',
           hasLines: Array.isArray(state.lines),
@@ -639,6 +643,18 @@ function svRecoverAfterIngest() {
    registres à la main, chacun un sous-ensemble différent : la session oubliée
    ici, les commandes de la file là. tools/serveur-state-owners-test.mjs tient
    la règle. */
+/* L'état d'une table sur le plan (statut, couverts, minutes, numéro de
+   commande, heure réglée) : sync.js l'écrit, pour la relecture comme pour les
+   gestes du téléphone (annuler, rendre l'addition, numéroter la commande) ;
+   le plan lui-même (zones, places, serveurs) vient de session.js. Une clé à
+   undefined s'efface ; null retire la table. Rien pour une table inconnue. */
+function svSetTable(id, patch) {
+      if (patch === null) { delete tables[id]; return null; }
+      const t = tables[id];
+      if (!t) return null;
+      Object.keys(patch).forEach((k) => { if (patch[k] === undefined) delete t[k]; else t[k] = patch[k]; });
+      return t;
+    }
 function svDropTableVisit(id) {
       serviceTableSessions.delete(id);
       serviceTableSessionRevisions.delete(id);
@@ -694,15 +710,7 @@ function svMergeTableVisit(source, target, creditCents) {
         else serviceVisitCredit.delete(target);
       }
       serviceVisitCredit.delete(source);
-      [source, target].forEach((id) => {
-        tableSplits.delete(id);
-        const session = serviceTableSessions.get(id);
-        if (!session || SV_DEMO) return;
-        try {
-          const refs = empPayRefsRead(), key = 'split:' + empPayRefKey('visit') + ':' + session;
-          if (refs[key]) { delete refs[key]; localStorage.setItem(EMP_PAY_REFS_KEY, JSON.stringify(refs)); }
-        } catch (_) {}
-      });
+      [source, target].forEach(svForgetSplit);
       serviceTableSessions.delete(source);
       serviceTableSessionRevisions.delete(source);
       serviceCanonicalOrders.forEach((order) => { if (order && String(order.table) === String(source)) order.table = target; });
