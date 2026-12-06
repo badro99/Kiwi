@@ -334,7 +334,19 @@
   if (!bar || !hero || !('IntersectionObserver' in window)) return;
   /* Montée entre le héros et le devis final : ni avant, ni après. */
   var seen = { hero: true, end: false };
-  var sync = function () { bar.classList.toggle('is-on', !seen.hero && !seen.end); };
+  /* Ni à côté d'un bouton de devis déjà à l'écran (l'offre, la FAQ) : la
+   * barre ne répète jamais un bouton qu'on voit. */
+  var shown = [];
+  var sync = function () { bar.classList.toggle('is-on', !seen.hero && !seen.end && !shown.length); };
+  var twins = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      var i = shown.indexOf(en.target);
+      if (en.isIntersecting && i < 0) shown.push(en.target);
+      if (!en.isIntersecting && i >= 0) shown.splice(i, 1);
+    });
+    sync();
+  }, { threshold: 0.5 });
+  Array.prototype.forEach.call(document.querySelectorAll('main a[href^="https://wa.me/"]'), function (link) { twins.observe(link); });
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
       if (en.target === hero) seen.hero = en.isIntersecting;

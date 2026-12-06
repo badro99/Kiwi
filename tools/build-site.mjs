@@ -157,7 +157,7 @@ function header(locale, routes, active, isHome, ask) {
       <div class="nav-end">
         <a class="nav-signin" href="/dashboard.html">${esc(c.signIn)}</a>
         ${demo('button--small')}
-        ${ask ? '' : `<a class="button button--mint button--small nav-trial" href="${esc(signup('basic'))}">${esc(c.trial)}</a>`}
+        ${ask ? '' : `<a class="button button--mint button--small nav-trial" href="${esc(signup('basic'))}">${esc(c.navTrial)}</a>`}
         ${languageMenu(locale, routes, isHome)}
         <details class="nav-menu">
           <summary aria-label="${esc(c.menu)}">${icon('menu', 'when-closed')}${icon('close', 'when-open')}</summary>

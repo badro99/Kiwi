@@ -588,7 +588,7 @@ export function emblem(name, locale, alt, cls = '') {
      * Au téléphone, une carte à part, plus large et plus grosse : sans la
      * ligne du client ni les pastilles de côté. */
     /* Ce que voit le client : la boutique sur ordinateur, et devant elle la
-     * fiche d'une pièce sur téléphone (taille, ville Ozon, Commander). */
+     * commande sur téléphone (nom, téléphone, ville, paiement à la livraison). */
     boutique() {
       const m = w.commerce;
       const k = kit(locale, 480, 300);
@@ -613,26 +613,56 @@ export function emblem(name, locale, alt, cls = '') {
         k.t(x + 2, 232, k.mad(price), { raw: true, size: 11, mono: true, op: 0.6 });
       });
       });
-      // Le téléphone : la pièce, la taille, la ville, Commander. Au téléphone,
-      // il glisse au centre de la scène (qp).
-      k.g('qp', () => {
+      // Le téléphone : l'étape de la commande, que rien d'autre ne montre sur
+      // la page (nom, téléphone, ville, paiement à la livraison, total avec
+      // les 19,00 de livraison du dessin de la commande).
+      k.g('mn', () => {
       e.halo(386, 266, 92, 0.9);
       e.chip(318, 18, 140, 268, { r: 24 });
-      k.rect(330, 32, 116, 12, { r: 6, fill: wa(0.05) });
-      k.rect(330, 50, 116, 92, { r: 14, fill: wa(0.04), stroke: wa(0.1) });
-      k.raw(`<path d="${d}" transform="translate(388 62) scale(.6)" fill="url(#${k.id}-eoff)" stroke="${wa(0.34)}" stroke-width="3" stroke-linejoin="round"/><path d="${d}" transform="translate(388 62) scale(.6)" fill="url(#${k.id}-ev)"/>`);
-      k.t(332, 166, k.mad(450), { raw: true, size: 15, mono: true, op: 0.9, weight: 500, cls: 'q16' });
-      ['S', 'M', 'L'].forEach((sz, i) => {
-        const x = 332 + i * 34;
-        k.rect(x, 176, 28, 22, { r: 7, fill: i === 1 ? wa(0.1) : 'none', stroke: wa(i === 1 ? 0.5 : 0.16) });
-        e.t(x + 14, 187.5, sz, { size: 11, anchor: 'middle', mid: true, op: i === 1 ? 0.9 : 0.5, cls: 'q13' });
+      k.rect(330, 32, 116, 10, { r: 5, fill: wa(0.05) });
+      k.rect(330, 50, 32, 32, { r: 8, fill: wa(0.04), stroke: wa(0.1) });
+      dress(346, 55, 0.2, 0.4);
+      k.t(370, 63, k.mad(450), { raw: true, size: 12, mono: true, op: 0.85, weight: 500 });
+      e.t(370, 77, m.size, { size: 10, op: 0.5 });
+      [[90, 'person', m.name], [118, 'call', m.phone], [146, 'location_on', m.city]].forEach(([y, ico, label], i) => {
+        k.rect(330, y, 116, 22, { r: 7, stroke: wa(i === 2 ? 0.24 : 0.14) });
+        k.ico(ico, 341, y + 11, 11, wa(0.42));
+        e.t(351, y + 11.5, label, { size: 10, mid: true, op: i === 2 ? 0.8 : 0.45 });
       });
-      k.rect(332, 208, 112, 26, { r: 8, stroke: wa(0.18) });
-      k.ico('location_on', 344, 221, 12, wa(0.45));
-      e.t(354, 221.5, m.city, { size: 11, mid: true, op: 0.75, cls: 'q13' });
-      k.ico('expand_more', 432, 221, 14, wa(0.4));
-      e.chip(332, 244, 112, 30, { r: 11, on: true });
-      e.t(388, 259.5, m.order, { size: 13, anchor: 'middle', mid: true, fill: MINT, weight: 500, cls: 'q15' });
+      k.ico('expand_more', 436, 157, 12, wa(0.4));
+      k.ico('payments', 336, 186, 12, wa(0.55));
+      e.t(346, 186.5, m.cod, { size: 9.5, mid: true, op: 0.7 });
+      k.line(330, 200, 446, 200, { stroke: wa(0.14), dash: '3 4' });
+      e.t(332, 216, m.ship, { size: 10, op: 0.5 });
+      k.t(444, 216, k.n(19, 2), { size: 10.5, mono: true, anchor: 'end', op: 0.6 });
+      e.t(332, 234, m.total, { size: 10.5, op: 0.75, weight: 500 });
+      k.t(444, 234, k.mad(469), { raw: true, size: 12, mono: true, anchor: 'end', op: 0.9, weight: 500 });
+      e.chip(332, 246, 112, 28, { r: 10, on: true });
+      e.t(388, 260.5, m.order, { size: 12.5, anchor: 'middle', mid: true, fill: MINT, weight: 500 });
+      });
+      // Au téléphone, l'étape de la commande seule, en grand, sur toute la largeur.
+      k.g('ph', () => {
+      e.halo(330, 248, 120, 0.95);
+      e.chip(36, 22, 408, 256, { r: 20 });
+      [[44, 'person', m.name], [88, 'call', m.phone], [132, 'location_on', m.city]].forEach(([y, ico, label], i) => {
+        k.rect(56, y, 190, 34, { r: 10, stroke: wa(i === 2 ? 0.26 : 0.15) });
+        k.ico(ico, 74, y + 17, 15, wa(0.45));
+        e.t(90, y + 17.5, label, { size: 14, mid: true, op: i === 2 ? 0.85 : 0.5, cls: 'q14' });
+      });
+      k.ico('expand_more', 230, 149, 16, wa(0.4));
+      k.ico('payments', 66, 200, 16, wa(0.6));
+      e.t(84, 200.5, m.cod, { size: 13, mid: true, op: 0.75, cls: 'q13' });
+      k.rect(266, 44, 40, 40, { r: 10, fill: wa(0.04), stroke: wa(0.1) });
+      dress(286, 50, 0.24, 0.42);
+      k.t(318, 60, k.mad(450), { raw: true, size: 15, mono: true, op: 0.85, weight: 500, cls: 'q15' });
+      e.t(318, 79, m.size, { size: 13, op: 0.5, cls: 'q13' });
+      e.t(268, 120, m.ship, { size: 13, op: 0.55, cls: 'q13' });
+      k.t(424, 120, k.n(19, 2), { size: 14, mono: true, anchor: 'end', op: 0.65, cls: 'q14' });
+      k.line(266, 136, 426, 136, { stroke: wa(0.14), dash: '3 4' });
+      e.t(268, 160, m.total, { size: 14, op: 0.8, weight: 500, cls: 'q14' });
+      k.t(424, 161, k.mad(469), { raw: true, size: 16, mono: true, anchor: 'end', op: 0.9, weight: 500, cls: 'q16' });
+      e.chip(266, 182, 158, 42, { r: 13, on: true });
+      e.t(345, 203.5, m.order, { size: 15, anchor: 'middle', mid: true, fill: MINT, weight: 500, cls: 'q15' });
       });
       return k.svg();
     },

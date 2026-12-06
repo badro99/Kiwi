@@ -5,6 +5,10 @@
  *   node tools/capture-feature-shots.mjs caisse-carnet   (une seule scène)
  *   node tools/capture-feature-shots.mjs --og            (les images de partage seulement)
  *
+ * Design 2027 seulement (propriétaire, 27 nov. 2026 : c'est la seule caisse
+ * des clients) : la caisse démo s'ouvre avec ?demo&skin=2027 et la commande
+ * QR avec kiwiSkin2027:ordering, comme tools/capture-site-shots.mjs.
+ *
  * Outil manuel, pas un test : il réécrit assets/features/*.webp et
  * assets/features/og-*.png. Chaque image vient des surfaces de DÉMO livrées
  * (caisse démo, tableau de bord démo, commande QR de Café Atlas), jamais d'un
@@ -62,6 +66,12 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await puppeteer.launch({ executablePath: bin, headless: true, args: ['--no-sandbox', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
 
 const DESK = { width: 1280, height: 800 };
+const DEMO_PHOTOS = {
+  espresso: 'espresso', 'noss-noss': 'cafe-au-lait', cappuccino: 'cappuccino', 'iced-latte': 'cafe-glace', 'the-menthe': 'mint-tea',
+  msemen: 'msemen', briouate: 'briouates-miel', croissant: 'croissant', 'sandwich-thon': 'sandwich-thon', panini: 'panini',
+  'fresh-orange': 'orange-juice', avocado: 'avocado-juice', sparkling: 'eau-gazeuse',
+};
+for (const file of Object.values(DEMO_PHOTOS)) if (!fs.existsSync(path.join(ROOT, 'assets', 'dishes', file + '.webp'))) throw new Error('photo de plat absente : ' + file);
 const PHONE = { width: 390, height: 844, mobile: true };
 
 async function open(url, storage, { width, height, mobile = false }) {
@@ -71,7 +81,7 @@ async function open(url, storage, { width, height, mobile = false }) {
   await pinTradingHour(page);
   await page.setViewport({ width, height, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile });
   await page.setBypassServiceWorker(true);
-  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'light' }]);
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'dark' }]);
   await page.setRequestInterception(true);
   page.media = new Set();
   page.on('request', (r) => {
@@ -81,7 +91,12 @@ async function open(url, storage, { width, height, mobile = false }) {
     if (new URL(u).pathname === '/assets/orderpro-demo.js') {
       const body = fs.readFileSync(path.join(ROOT, 'assets', 'orderpro-demo.js'), 'utf8').replace(/video: MEDIA \+ '[^']+',?\s*/g, '');
       if (/video:/.test(body)) throw new Error('orderpro-demo.js : un clip de démo reste dans la carte capturée');
-      return r.respond({ status: 200, contentType: 'text/javascript', body });
+      /* À la place des clips : les photos de plats de Kiwi (assets/dishes/,
+       * générées pour la caisse démo), une par article de Café Atlas. */
+      const withPhotos = body.replace('function item(id, catId, name, desc, price, groups, en, ar, extra) {\n    var it = { id: id,',
+        `var PHOTOS = ${JSON.stringify(DEMO_PHOTOS)};\n  function item(id, catId, name, desc, price, groups, en, ar, extra) {\n    var it = { photo: PHOTOS[id] ? '/assets/dishes/' + PHOTOS[id] + '.webp' : '', id: id,`);
+      if (withPhotos === body) throw new Error('orderpro-demo.js : impossible d’y poser les photos de plats');
+      return r.respond({ status: 200, contentType: 'text/javascript', body: withPhotos });
     }
     if (u.startsWith(base + '/api/')) return r.respond({ status: 503, contentType: 'application/json', body: '{"error":"offline"}' });
     return u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort();
@@ -125,7 +140,7 @@ function dims(png) {
 async function shoot(page, name) {
   await settle(page);
   const png = path.join(TMP, name + '.png');
-  const clips = await page.evaluate(() => document.querySelectorAll('.dish-media video, .dish-media img, video[src], video[poster]').length);
+  const clips = await page.evaluate(() => document.querySelectorAll('.dish-media video, .dish-media img:not([src^="/assets/dishes/"]), video[src], video[poster]').length);
   if (clips) throw new Error(`${name} : ${clips} média(s) de plat encore à l'écran`);
   await page.screenshot({ path: png });
   toWebp(png, name);
@@ -134,29 +149,56 @@ async function shoot(page, name) {
   await page.ctx.close();
 }
 
-const lang = (locale) => ({ kiwiLang: locale, kiwiCaisseLang: locale, orderProLang: locale });
+const lang = (locale) => ({ kiwiLang: locale, kiwiCaisseLang: locale, orderProLang: locale, kiwiSkin2027: '1', 'kiwiSkin2027:till': '1', 'kiwiSkin2027:ordering': '1' });
 const DEMO_DASH = (locale) => ({ kiwiSkin2027: '1', 'kiwiSkin2027:dashboard': '1', kiwiSkipOnboard: '1', ...lang(locale) });
 
-async function till(locale, vertical) {
-  const page = await open('/kiwi-caisse.html', lang(locale), DESK);
-  await page.waitForFunction(() => !!window.KiwiPosDispatch, { timeout: 30000 });
-  await sleep(600);
+/* La caisse démo en Design 2027, service ouvert, sur le métier demandé (rien = restaurant). */
+async function till(locale, vertical, { open: opened = true } = {}) {
+  const page = await open('/kiwi-caisse.html?demo&skin=2027', lang(locale), DESK);
+  await page.waitForFunction(() => !!window.KiwiPosDispatch && typeof doOpenService === 'function', { timeout: 30000 });
+  await sleep(500);
+  if (!opened) return page;
+  await page.evaluate(() => doOpenService());
+  await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 20000 });
+  await sleep(800);
   if (vertical) {
     await page.evaluate((v) => window.KiwiPosDispatch.unlockById(v), vertical);
-    await page.waitForSelector('#pos-' + vertical + '.is-on, [data-ep-view]', { visible: true, timeout: 20000 });
-    await sleep(1200);
+    await sleep(3200);
   }
+  /* Le kit 2027 dessine ses écrans dans des éléments <k-…> : sans l'un d'eux à l'écran, c'est l'ancienne caisse. */
+  const skin = await page.evaluate(() => [...document.querySelectorAll('*')].some((e) => e.tagName.startsWith('K-') && e.getBoundingClientRect().width > 0));
+  if (!skin) throw new Error('la caisse ne s’est pas ouverte en Design 2027');
   return page;
 }
-const clickText = (page, scope, texts) => page.evaluate((s, list) => {
-  const hits = [];
-  for (const t of list) {
-    const leaf = [...document.querySelectorAll(s + ' *')].find((e) => e.children.length === 0 && e.textContent.trim() === t && e.getBoundingClientRect().width);
-    const target = leaf && (leaf.closest('button, [role="button"], [data-id], [data-item], [data-pid]') || leaf);
-    if (target) { target.click(); hits.push(t); }
+/* Le rail du kit vit dans un shadow root : on y cherche l'entrée par son id. */
+const rail = (page, id) => page.evaluate((target) => {
+  const hosts = [...document.querySelectorAll('*')].filter((e) => e.shadowRoot && e.getBoundingClientRect().width);
+  for (const host of hosts) {
+    const hit = host.shadowRoot.querySelector(`[data-id="${target}"]`);
+    if (hit && hit.getBoundingClientRect().width) { hit.click(); return true; }
   }
-  return hits;
-}, scope, texts);
+  return false;
+}, id);
+/* Un bouton ou une tuile par son texte, dans la page ou dans un shadow root. */
+const press = (page, texts) => page.evaluate((list) => {
+  const roots = [document, ...[...document.querySelectorAll('*')].filter((e) => e.shadowRoot).map((e) => e.shadowRoot)];
+  for (const t of list) {
+    for (const root of roots) {
+      const leaf = [...root.querySelectorAll('*')].find((e) => e.children.length === 0 && e.textContent.trim() === t && e.getBoundingClientRect().width);
+      if (leaf) { (leaf.closest('button, a, [role="button"], [data-id], [data-item], [data-pid], k-button') || leaf).click(); return t; }
+    }
+  }
+  return null;
+}, texts);
+/* Des tuiles du kit, dans la page ou ses shadow roots, relues à chaque ajout. */
+async function tap(page, selector, indices) {
+  await page.evaluate(async (sel, list) => {
+    const tiles = () => [document, ...[...document.querySelectorAll('*')].filter((e) => e.shadowRoot).map((e) => e.shadowRoot)]
+      .flatMap((r) => [...r.querySelectorAll(sel)]).filter((t) => t.getBoundingClientRect().width);
+    for (const i of list) { const t = tiles()[i]; if (t) { t.click(); await new Promise((r) => setTimeout(r, 450)); } }
+  }, selector, indices);
+  await sleep(700);
+}
 
 async function dashboard(locale) {
   const page = await open('/dashboard.html', DEMO_DASH(locale), { width: 1440, height: 900 });
@@ -180,27 +222,19 @@ async function orderpro(locale) {
 
 /* Une scène = une capture, rejouée dans chaque langue. */
 const SCENES = {
+  // Trois plats à emporter sur le ticket du restaurant.
   'caisse-restaurant': async (locale) => {
     const page = await till(locale);
-    await page.waitForFunction(() => typeof doOpenService === 'function', { timeout: 30000 });
-    await page.evaluate(() => doOpenService());
-    await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 20000 });
-    await sleep(1000);
-    for (const id of ['takeaway']) await page.evaluate((x) => { const b = document.querySelector(`[data-id="${x}"]`); if (b) b.click(); }, id);
-    await sleep(500);
-    /* Trois plats à emporter : une salade, deux harira, un tajine. */
-    await page.evaluate(async () => {
-      /* La grille se redessine à chaque ajout : on relit les tuiles à chaque fois. */
-      const tiles = () => [...document.querySelectorAll('.menu-grid .menu-item[data-menu-id]')].filter((t) => t.getBoundingClientRect().width);
-      for (const i of [0, 2, 2, 6]) { const t = tiles()[i]; if (t) { t.click(); await new Promise((r) => setTimeout(r, 500)); } }
-    });
-    await sleep(800);
+    await tap(page, 'button.tile[data-item]', [0, 2, 2, 7]);
     await shoot(page, `caisse-restaurant-${locale}`);
   },
+  // L'écran d'ouverture, avant le service.
   'caisse-ouverture': async (locale) => {
-    const page = await till(locale);
-    await page.waitForSelector('#clockin-btn', { visible: true, timeout: 20000 });
-    await sleep(900);
+    const page = await till(locale, null, { open: false });
+    await sleep(1200);
+    // « Ouvrir la caisse » : le fond de caisse se choisit ici.
+    if (!(await press(page, ['Ouvrir la caisse', 'Open till', 'افتح الصندوق']))) throw new Error('bouton « Ouvrir la caisse » introuvable');
+    await sleep(1500);
     await shoot(page, `caisse-ouverture-${locale}`);
   },
   'caisse-boutique': async (locale) => {
@@ -209,14 +243,14 @@ const SCENES = {
   },
   'caisse-carnet': async (locale) => {
     const page = await till(locale, 'epicerie');
-    await page.evaluate(() => document.querySelector('[data-ep-view="carnet"]').click());
-    await page.waitForSelector('[data-ep-ard="k1"]', { timeout: 8000 });
+    await rail(page, 'carnet');
+    await sleep(1500);
     await shoot(page, `caisse-carnet-${locale}`);
   },
   'caisse-journee': async (locale) => {
     const page = await till(locale, 'epicerie');
-    await page.evaluate(() => document.querySelector('[data-ep-view="journee"]').click());
-    await sleep(1200);
+    await rail(page, 'journee');
+    await sleep(1500);
     await shoot(page, `caisse-journee-${locale}`);
   },
   'stock-tableau': async (locale) => {
@@ -227,21 +261,21 @@ const SCENES = {
   },
   'stock-inventaire': async (locale) => {
     const page = await till(locale, 'boutique');
-    await page.evaluate(() => document.querySelector('#bq-nav .bq-nav-it[data-bq-view="inventaire"]').click());
-    await sleep(1400);
+    await rail(page, 'inventaire');
+    await sleep(1500);
     await shoot(page, `stock-inventaire-${locale}`);
   },
+  // La boutique : la fiche d'un modèle, stock par taille et couleur.
   'stock-variantes': async (locale) => {
     const page = await till(locale, 'boutique');
-    /* La fiche du deuxième caftan : stock par taille, couleurs, remise. */
-    await page.evaluate(() => { const c = [...document.querySelectorAll('#pos-boutique [data-pid], #pos-boutique .bq-card')].filter((x) => x.getBoundingClientRect().width); if (c[1]) c[1].click(); });
-    await sleep(1400);
+    if (!(await press(page, ['Caftan Velours', 'Velvet Caftan', 'قفطان مخمل', 'قفطان القطيفة']))) throw new Error('caftan introuvable');
+    await sleep(1500);
     await shoot(page, `stock-variantes-${locale}`);
   },
   'stock-reassort': async (locale) => {
     const page = await till(locale, 'epicerie');
-    await page.evaluate(() => document.querySelector('[data-ep-view="stock"]').click());
-    await sleep(1200);
+    await rail(page, 'stock');
+    await sleep(1500);
     await shoot(page, `stock-reassort-${locale}`);
   },
   'orderpro-menu': async (locale) => {
@@ -276,7 +310,7 @@ if (!OG_ONLY) {
   fs.mkdirSync(OUT, { recursive: true });
   for (const [name, scene] of Object.entries(SCENES)) {
     if (only.length && !only.includes(name)) continue;
-    for (const locale of FEATURE_LOCALES) {
+    for (const locale of (process.env.KIWI_SHOT_LOCALES ? process.env.KIWI_SHOT_LOCALES.split(',') : FEATURE_LOCALES)) {
       try { await scene(locale); } catch (error) { console.log(`  ✗ ${name}-${locale}: ${error.message.split('\n')[0]}`); }
     }
   }

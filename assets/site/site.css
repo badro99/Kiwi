@@ -723,6 +723,9 @@ html[lang="ar"] .flow h3 { letter-spacing: 0; font-weight: 600; }
 @media (max-width: 600px) { .flow { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
 .plan-box--quote .plan-actions { margin-block-start: 28px; }
 .plan-box--quote .plan-body { margin-block-end: 22px; }
+/* Le titre arabe passe à la ligne et rétrécit : il ne déborde plus sur les points. */
+.plan-box--quote .plan-lead { min-width: 0; }
+html[lang="ar"] .plan-box--quote .plan-lead h2 { font-size: clamp(34px, 3.6vw, 52px); }
 @media (min-width: 993px) { .plan-box--quote { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } .plan-box.plan-box--quote .points { grid-template-columns: minmax(0, 1fr); } }
 /* Le titre du héros en deux lignes voulues, à partir de 1024 px. */
 /* Le titre court sur toute la largeur ; dessous, le texte à gauche et la vitrine à droite. */
@@ -735,6 +738,11 @@ html[lang="ar"] .flow h3 { letter-spacing: 0; font-weight: 600; }
   .commerce-hero h1 { max-width: none; font-size: clamp(44px, 4.6vw, 68px); }
   .commerce-hero h1 .l { display: block; }
   .commerce-stage--hero { grid-column: 2; grid-row: 4 / -1; align-self: start; width: 100%; margin-block-start: clamp(12px, 1.6vw, 24px); }
+  /* Texte, boutons et note au milieu de la hauteur du dessin. */
+  .commerce-hero { grid-template-rows: auto auto auto 1fr auto auto auto 1fr; }
+  .commerce-hero .lede { grid-row: 5; } .commerce-hero .hero-actions { grid-row: 6; } .commerce-hero .hero-note { grid-row: 7; }
+  /* La vitrine : son texte au milieu de son dessin. */
+  .rows--commerce .row--store .row-copy { align-self: center; padding-block-start: 0; }
 }
 .rows--commerce .row-copy .eyebrow { margin-block-end: 4px; }
 @media (min-width: 993px) { .rows--commerce .row { align-items: start; } .rows--commerce .row-copy { padding-block-start: clamp(24px, 3vw, 48px); } }
@@ -770,8 +778,6 @@ html[lang="ar"] .flow h3 { letter-spacing: 0; font-weight: 600; }
   .commerce-stage .fx-svg .qn { transform: scale(1.18); }
   /* La boutique : seul le téléphone reste, ramené au centre (le calque du
    * texte n'est pas retourné en arabe, d'où le sens inverse). */
-  .commerce-stage .fx-svg .qp { transform: translateX(-148px); }
-  [dir="rtl"] .commerce-stage .fx-svg .fx-t .qp { transform: translateX(148px); }
   .commerce-stage .fx-svg .u { font-size: .78em; }
   .rows--commerce { gap: 56px; }
   .rows--commerce .row { gap: 28px; }

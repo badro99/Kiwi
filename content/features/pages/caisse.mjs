@@ -65,7 +65,7 @@ export default {
           { claim: 'caisse.manager', text: 'Chaque employé a son code personnel. Annuler une vente encaissée demande le code d’un manager.' },
           { claim: 'caisse.discount', text: 'Une remise se fait avec un motif. Celle qui sort de vos règles est signalée au propriétaire.' },
         ],
-        shot: { name: 'caisse-ouverture', alt: 'L’écran d’ouverture de la caisse Kiwi : le caissier choisit son fond de caisse, 300, 500 ou 1 000 MAD.' },
+        shot: { name: 'caisse-ouverture', alt: 'L’ouverture de la caisse Kiwi : le caissier tape son fond de caisse, ou le compte billet par billet.' },
       },
       {
         id: 'journee', kicker: 'Fin de journée',
@@ -167,7 +167,7 @@ export default {
           { claim: 'caisse.manager', text: 'Each employee has a personal code. Voiding a completed sale needs a manager’s code.' },
           { claim: 'caisse.discount', text: 'A discount needs a reason. One that falls outside your rules is flagged to the owner.' },
         ],
-        shot: { name: 'caisse-ouverture', alt: 'The Kiwi till opening screen: the cashier picks the float, 300, 500 or 1,000 MAD.' },
+        shot: { name: 'caisse-ouverture', alt: 'Opening the Kiwi till: the cashier types in the cash float, or counts it note by note.' },
       },
       {
         id: 'end-of-day', kicker: 'End of day',
@@ -269,7 +269,7 @@ export default {
           { claim: 'caisse.manager', text: 'لكل موظف رمزه الشخصي. وإلغاء بيع محصَّل يتطلب رمز المسؤول.' },
           { claim: 'caisse.discount', text: 'يتم الخصم بسبب محدد. والخصم الذي يخرج عن قواعدك يُبلَّغ به المالك.' },
         ],
-        shot: { name: 'caisse-ouverture', alt: 'شاشة فتح كاشير Kiwi: يختار الكاشير رصيد الصندوق، 300 أو 500 أو 1000 درهم.' },
+        shot: { name: 'caisse-ouverture', alt: 'فتح كاشير Kiwi: يكتب الكاشير المبلغ الموجود في الصندوق، أو يعدّه ورقة بورقة.' },
       },
       {
         id: 'end-of-day', kicker: 'نهاية اليوم',
