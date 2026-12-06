@@ -1008,7 +1008,7 @@ body.design-vexel .vexel-goal-cmp {
   white-space: nowrap;
 }
 body.design-vexel .vexel-goal-cmp span {
-  overflow: hidden;
+  overflow: hidden; text-transform: lowercase; /* « vs hier », as the KPI tiles write it (UX pass) */
   text-overflow: ellipsis;
 }
 body.design-vexel .vexel-goal-cmp b {
@@ -4164,7 +4164,7 @@ body.design-vexel[data-vexel-mode="light"] :is(
   .vexel-bottom-row [data-mix-block] .block-head .t,
   .dash-standard .block-head .t,
   .oppo-t,
-  .vexel-rail-label
+  .vexel-rail-label, .vexel-client-label, .dash-standard .settle .lbl
 )::before {
   content: "";
   display: inline-block;
@@ -4271,13 +4271,13 @@ body.design-vexel[data-vexel-mode="light"] .dash-standard > .dash-cols:not(.dash
     linear-gradient(180deg, #ffffff 0%, #fbfcfb 100%) !important;
 }
 
-body.design-vexel[data-vexel-mode] .vexel-rail-label,
-body.design-vexel[data-vexel-mode] .dash-standard .settle .lbl {
-  color: var(--n-500);
-  font-size: 11px;
+body.design-vexel[data-vexel-mode] :is(.vexel-rail-label, .vexel-client-label),
+body.design-vexel[data-vexel-mode] .dash-standard .settle .lbl { /* card titles, sentence case like « Ventes par canal » (UX pass, 6 Dec 2026) */
+  color: var(--ink); font-family: var(--sans);
+  font-size: 17px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: -0.025em;
+  text-transform: none;
 }
 
 body.design-vexel[data-vexel-mode] .vexel-goal-track i {
@@ -4850,10 +4850,10 @@ body.design-vexel[data-vexel-mode="light"] :is(.vexel-rail-card, .vexel-goals-ca
 
   body.design-vexel[data-vexel-mode] .vexel-revenue-rail {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important; /* side by side as meant: the 1fr !important above stacked them, leaving 40px empty under the goal (UX pass) */
     width: 100%;
     height: auto;
-    grid-template-rows: 214px;
+    grid-template-rows: auto;
   }
 
   body.design-vexel[data-vexel-mode] .vexel-bottom-row {
@@ -5254,7 +5254,7 @@ body.design-vexel[data-vexel-mode="dark"] :is(
   .vexel-bottom-row [data-mix-block] .block-head .t,
   .dash-standard .block-head .t,
   .oppo-t,
-  .vexel-rail-label
+  .vexel-rail-label, .vexel-client-label, .dash-standard .settle .lbl
 )::before {
   content: "";
   display: inline-block;

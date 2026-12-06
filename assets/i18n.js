@@ -506,7 +506,7 @@
       'dash.mix.subscription.price': '399 MAD/month · all included',
       'dash.feed.filter': 'Filter',
       'dash.feed.viewAll': 'View all →',
-      'dash.evening.title': 'EVENING SERVICE · TONIGHT',
+      'dash.evening.title': 'Evening service · tonight',
       'dash.evening.covers': 'covers',
       'dash.evening.summary': '8 confirmed reservations · ~12 walk-ins expected based on Friday history.',
       'dash.evening.guest1.note': '4 covers · regular',
