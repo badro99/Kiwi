@@ -169,12 +169,13 @@ async function openWaiter(t) {
   return page;
 }
 
-async function openTill(t) {
+const PHONE = { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+async function openTill(t, viewport) {
   const ctx = await browser.createBrowserContext(); t.defer(() => ctx.close());
   const page = t.watch(await ctx.newPage());
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push('caisse: ' + e.message));
-  await page.setViewport({ width: 1366, height: 900 });
+  await page.setViewport(viewport || { width: 1366, height: 900 });
   await page.setBypassServiceWorker(true);
   await page.setRequestInterception(true);
   wire(page, 'caisse', tillCookie);
@@ -186,14 +187,18 @@ async function openTill(t) {
     localStorage.setItem('kiwiPlanDeSalle:slug:' + m, JSON.stringify(plan));
     try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => new Promise(() => {}), configurable: true }); } catch (_) {}
   }, merchant, PLAN);
-  // coverage: surface=caisse-restaurant locale=fr viewport=desktop
+  if (viewport === PHONE) {
+    // coverage: surface=caisse-restaurant locale=fr viewport=phone
+  } else {
+    // coverage: surface=caisse-restaurant locale=fr viewport=desktop
+  }
   await page.goto(base + '/kiwi-caisse.html', { waitUntil: 'load' });
   await page.waitForFunction(() => window.__kiwiCaisseBootedAsDemo === false, { timeout: 30000 });
   await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
   await page.waitForFunction((id) => typeof tables !== 'undefined' && !!tables[id], { timeout: 20000 }, T);
   await sleep(600);
   if (await page.evaluate(() => mode !== 'salle')) {   // la caisse s'ouvre sur « À emporter » : la salle d'un geste
-    await page.click('k-rail >>> [data-id="floor"]');   // the floor, by the 2027 rail
+    await page.click(viewport === PHONE ? 'k-tabbar >>> .it[data-id="floor"]' : 'k-rail >>> [data-id="floor"]');   // the floor, by the 2027 rail or the phone's tab bar
     await page.waitForFunction(() => mode === 'salle', { timeout: 8000 });
   }
   return page;
@@ -257,6 +262,39 @@ async function tillAdds(page, itemId) {
   await sleep(200);
   await page.click('k-bill >>> [data-w="send"]');
   await page.waitForFunction(() => mode === 'salle', { timeout: 10000 });
+}
+/* ── La caisse sur un téléphone (r22, tables#A2) ──────────────────────────
+   L'addition y est une feuille sous la barre « Addition » ; le pouce touche
+   la table sur le plan, puis le bouton de l'addition. */
+async function phoneTable(page) {
+  if (await page.evaluate(() => mode !== 'salle')) { await page.click('k-tabbar >>> .it[data-id="floor"]'); await page.waitForFunction(() => mode === 'salle', { timeout: 8000 }); }
+  const cell = `.cplan-tbl[data-table="${T}"]`;
+  await page.waitForSelector(cell, { visible: true, timeout: 10000 });
+  await page.$eval(cell, (c) => c.scrollIntoView({ block: 'center' }));
+  await page.click(cell);
+  await sleep(400);
+}
+async function billTap(page, w) {
+  const sel = `k-bill >>> [data-w="${w}"]`;
+  const reachable = () => page.$eval(sel, (b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; }).catch(() => false);
+  if (!(await reachable())) {
+    await page.waitForSelector('#rp-peek', { visible: true, timeout: 8000 });
+    await page.click('#rp-peek');
+    await sleep(400);   // la feuille monte
+  }
+  await page.waitForFunction((s) => { const [host, inner] = s.split(' >>> '); const b = document.querySelector(host)?.shadowRoot?.querySelector(inner); const r = b && b.getBoundingClientRect(); return !!r && r.width > 0 && r.top < innerHeight && r.bottom > 0; }, { timeout: 8000 }, sel);
+  await page.click(sel);
+}
+const phoneBill = (page) => page.evaluate(() => document.querySelector('k-bill').shadowRoot.textContent.replace(/\s+/g, ' '));
+const phoneParts = (page) => page.evaluate(() => { const k = document.querySelector('k-split'); return k.locked() ? k.parts.map((p) => [Math.round(p.amount * 100), !!p.paid]) : k.shares().map((c) => [c, false]); });
+async function phonePays(page, method) {
+  await page.waitForSelector('k-split >>> [data-w="pay"]', { visible: true, timeout: 10000 });
+  await page.click('k-split >>> [data-w="pay"]');
+  await page.waitForSelector(`k-pay >>> [data-method="${method}"]`, { visible: true, timeout: 10000 });
+  await page.click(`k-pay >>> [data-method="${method}"]`);
+  if (method === 'cash') { await page.waitForSelector('k-pay >>> [data-chip]', { visible: true, timeout: 10000 }); await page.click('k-pay >>> [data-chip]'); }
+  await page.waitForSelector('k-pay >>> [data-w="confirm"]', { visible: true, timeout: 10000 });
+  await page.click('k-pay >>> [data-w="confirm"]');
 }
 const tillTotalCents = (page) => page.evaluate((id) => { openTable(id); return Math.round(currentTotal() * 100); }, T);
 const tillStatus = (page) => page.evaluate((id) => (tables[id] || {}).status || 'absente', T);
@@ -386,6 +424,95 @@ try {
     check(await server_.occupied() === null || await server_.occupied() === 'khawya', `aucune table fantôme dans le document partagé (${await server_.occupied()})`);
     check(server_.billCents() === 0 && server_.openSessions().length === 0, 'au serveur : rien de dû, aucune visite ouverte');
     check([...waiter.errors, ...till.errors].length === 0, 'aucune erreur de script' + ([...waiter.errors, ...till.errors].length ? ' : ' + [...waiter.errors, ...till.errors].join(' | ') : ''));
+  });
+
+  /* r22 · tables#A2 : la caisse sur un téléphone partage l'addition par montant,
+     une part est réglée, puis le serveur ajoute un plat depuis son propre
+     téléphone. La caisse rouvre le même partage, le plat ajouté en part à
+     lui, et tout se solde au centime. */
+  await S.run('C · la caisse sur un téléphone : partage par montant, une part réglée, un plat ajouté par le serveur, repris et soldé', async (t) => {
+    const salesBefore = server_.sales().length;
+    const phone = await openTill(t, PHONE);
+    const waiter = await openWaiter(t);
+
+    t.step('le téléphone de caisse ouvre la table 4 et envoie trois plats');
+    await phoneTable(phone);
+    await phone.waitForSelector('#new-table-modal.is-open', { timeout: 10000 });
+    await phone.click('#nt-covers-chips button');
+    await phone.click('#nt-confirm');
+    await phone.waitForFunction(() => mode === 'order', { timeout: 10000 });
+    for (const id of ['it_msemen', 'it_the', 'it_cafe']) {
+      await phone.waitForSelector(`k-menu-grid >>> [data-item="${id}"]`, { visible: true, timeout: 10000 });
+      await phone.click(`k-menu-grid >>> [data-item="${id}"]`);
+      await sleep(150);
+    }
+    await billTap(phone, 'send');
+    await phone.waitForFunction(() => mode === 'salle', { timeout: 10000 });
+    await until(() => server_.billCents() === 3800, 'le serveur tient 38,00');
+    const visit = server_.openSessions()[0] && server_.openSessions()[0].id;
+
+    t.step('la table touchée sur le plan ouvre son addition ; partage par montant : 20,00 puis le reste');
+    await phoneTable(phone);
+    check(await phone.evaluate(() => document.body.classList.contains('ticket-open')), 'au téléphone, toucher une table servie ouvre son addition');
+    await billTap(phone, 'split');
+    await phone.click('k-split >>> k-segmented >>> [data-v="amount"]');
+    await sleep(250);
+    for (const k of ['2', '0']) { await phone.click(`k-split >>> [data-kp-key="${k}"]`); await sleep(120); }
+    check(JSON.stringify(await phoneParts(phone)) === JSON.stringify([[2000, false], [1800, false]]), 'deux parts : 20,00 tapé, 18,00 le reste');
+    await phonePays(phone, 'cash');
+    await until(() => server_.sales().length === salesBefore + 1, 'la première part arrive au serveur');
+    check(server_.sales().at(-1).amount_cents === 2000, 'la première vente fait 20,00');
+    await phone.waitForFunction(() => { const s = document.querySelector('k-split'); return s && !s.hidden && document.querySelector('k-pay').hidden; }, { timeout: 10000 });
+    check(JSON.stringify(await phoneParts(phone)) === JSON.stringify([[2000, true], [1800, false]]), 'le partage revient, la part 1 cochée');
+    await phone.click('k-split >>> [data-w="leave"]');
+    await sleep(300);
+    check(/Déjà réglé · 1 sur 2 parts/.test(await phoneBill(phone)) && /Encaisser 18,00/.test(await phoneBill(phone)), "l'addition dit « Déjà réglé · 1 sur 2 parts » et demande 18,00");
+
+    t.step('le serveur, sur son téléphone, ajoute un café à la table 4');
+    await waiterSees(waiter, (a) => Math.round(getTableTotal('4') * 100) >= a, 1800, "l'addition de la caisse");
+    await waiter.click(`.table-card[data-table="${T}"]`);
+    await sleep(500);
+    await waiter.evaluate(() => { menuContextId = '4'; activeTableId = '4'; });
+    await waiter.evaluate(() => { const b = document.querySelector('[data-action="take-order"]'); if (b && b.offsetParent) b.click(); });
+    await waiter.waitForSelector('.menu-item[data-menu-id="it_cafe"]', { visible: true, timeout: 15000 });
+    await waiterTap(waiter, 'it_cafe');
+    await waiterSends(waiter);
+    await until(() => server_.billCents() === 5000, 'le café arrive au serveur : 50,00 commandés');
+    check(server_.openSessions().length === 1 && server_.tickets().filter((o) => !o.paid_ts).every((o) => o.session_id === visit), 'le café rejoint la même visite');
+
+    t.step('le téléphone de caisse voit le café sans être rechargé');
+    await tillSees(phone, () => /Encaisser 30,00/.test(document.querySelector('k-bill').shadowRoot.textContent.replace(/\s+/g, ' ')), null, 'Encaisser 30,00');
+    check(/Encaisser 30,00/.test(await phoneBill(phone)), "l'addition demande 18,00 + 12,00 = 30,00");
+
+    t.step('rechargé, Encaisser rouvre le même partage, le café en part à lui');
+    await phone.reload({ waitUntil: 'load' });
+    await phone.waitForFunction(() => window.__kiwiCaisseBootedAsDemo === false, { timeout: 30000 });
+    await phone.waitForFunction((id) => typeof tables !== 'undefined' && !!tables[id], { timeout: 20000 }, T);
+    await sleep(600);
+    await tillSees(phone, (id) => (tableOrders[id] || []).length >= 4, T, 'les quatre plats après rechargement');
+    await phoneTable(phone);
+    await billTap(phone, 'pay');
+    await phone.waitForFunction(() => { const k = document.querySelector('k-split'); return k && !k.hidden; }, { timeout: 10000 });
+    check(JSON.stringify(await phoneParts(phone)) === JSON.stringify([[2000, true], [1800, false], [1200, false]]), 'trois parts : 20,00 réglée, 18,00, et le café 12,00');
+    check(!(await phone.$('k-split >>> [data-w="cancel"]')), 'un partage entamé ne s’annule pas');
+
+    t.step('les deux parts restantes : carte, puis espèces');
+    await phonePays(phone, 'card');
+    await until(() => server_.sales().length === salesBefore + 2, 'la deuxième part arrive au serveur');
+    await phone.waitForFunction(() => { const s = document.querySelector('k-split'); return s && !s.hidden && document.querySelector('k-pay').hidden; }, { timeout: 10000 });
+    await phonePays(phone, 'cash');
+    await until(() => server_.sales().length === salesBefore + 3, 'la troisième part arrive au serveur');
+
+    t.step('relire le serveur');
+    const sales = server_.sales().slice(salesBefore);
+    check(JSON.stringify(sales.map((x) => x.amount_cents)) === JSON.stringify([2000, 1800, 1200]), `trois ventes : ${sales.map((x) => mad(x.amount_cents)).join(' + ')}`);
+    check(sales.reduce((n, x) => n + x.amount_cents, 0) === 5000, "elles font l'addition des deux appareils au centime : 50,00");
+    check(JSON.stringify(sales.map((x) => x.method)) === JSON.stringify(['cash', 'card', 'cash']), 'espèces, carte, espèces, comme touché');
+    check(sales.every((x) => !x.session_id || x.session_id === visit), 'sur la visite de la table');
+    await until(() => server_.openSessions().length === 0, 'la visite se ferme');
+    check(server_.tickets().every((o) => !!o.paid_ts), 'tous les tickets sont soldés, celui du serveur compris');
+    await tillSees(phone, (id) => ['khawya', 'khlass'].includes(tables[id] && tables[id].status), T, 'la table 4 libérée');
+    check([...waiter.errors, ...phone.errors].length === 0, 'aucune erreur de script' + ([...waiter.errors, ...phone.errors].length ? ' : ' + [...waiter.errors, ...phone.errors].join(' | ') : ''));
   });
 } finally {
   console.log(`\nshared-table-two-devices-browser-test: ${checks} checks passed`);

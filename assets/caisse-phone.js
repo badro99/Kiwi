@@ -337,6 +337,32 @@
       return t.dataset.table + ':' + st + ':' + (t.getAttribute('aria-label') || '') + ':' + (t.textContent || '').replace(/\s+/g, '');
     }).join('|');
   }
+  function findTable(view, id) { return [].find.call(view.querySelectorAll(TBL), function (t) { return t.dataset.table === id && !(t.closest && t.closest('.kq-tables')); }); }
+  /* A table with a bill sent to the kitchen opens that bill beside the plan
+     (openTable), and on a phone the bar is away in Salle: the tap showed
+     nothing (audit of 1 December). Its bill opens as the sheet. openTable
+     redraws the tile it opens (refreshTableNode, outerHTML): read the
+     selection on the new one. The old one never carries it, so a sent table
+     tapped while another was open showed nothing (4 Dec). */
+  function sentBillSheet(view, id) {
+    var real = findTable(view, id);
+    if (!real || doc.body.dataset.mode !== 'salle' || doc.querySelector('.modal-veil.is-open')) return;
+    var act = doc.getElementById('rp-active');
+    if (act && !act.hidden && (real.matches('.is-selected') || real.querySelector('.is-selected'))) doc.body.classList.add('ticket-open');
+  }
+  /* A store's own drawn plan (.plan-real, from the dashboard's designer) is
+     not a .plan-canvas: it paints no cards and stays on the phone, and a tap
+     on a sent table there showed nothing either, its bill shut under a hidden
+     bar (r22, 6 Dec). The tap on the plan opens the sheet the same way, once
+     the till's own click has opened the table. */
+  doc.addEventListener('click', function (e) {
+    if (!phone()) return;
+    var t = e.target && e.target.closest ? e.target.closest(TBL) : null;
+    var view = t && t.closest('.view-salle');
+    if (!view || t.closest('.kq-tables') || !t.closest('.plan-real')) return;
+    var id = t.dataset.table;
+    setTimeout(function () { sentBillSheet(view, id); }, 0);
+  }, true);   /* capture: the plan's own handler stops the click */
   var lastSig = '';
   function paintTables() {
     var view = doc.querySelector('.view-salle');
@@ -349,20 +375,9 @@
       box.addEventListener('click', function (e) {
         var card = e.target.closest && e.target.closest('.kq-table');
         if (!card) return;
-        var id = card.getAttribute('data-for');
-        var find = function () { return [].find.call(view.querySelectorAll(TBL), function (t) { return t.dataset.table === id; }); };
-        var real = find();
+        var real = findTable(view, card.getAttribute('data-for'));
         if (real) real.click();
-        /* openTable redraws the tile it opens (refreshTableNode, outerHTML):
-           read the selection on the new one. The old one never carries it, so
-           a sent table tapped while another was open showed nothing (4 Dec). */
-        real = find() || real;
-        /* A table with a bill sent to the kitchen opens that bill beside the
-           plan (openTable), and on a phone the bar is away in Salle: the tap
-           showed nothing (audit of 1 December). Its bill opens as the sheet. */
-        if (!real || doc.body.dataset.mode !== 'salle' || doc.querySelector('.modal-veil.is-open')) return;
-        var act = doc.getElementById('rp-active');
-        if (act && !act.hidden && (real.matches('.is-selected') || real.querySelector('.is-selected'))) doc.body.classList.add('ticket-open');
+        sentBillSheet(view, card.getAttribute('data-for'));
       });
     }
     var sig = tableSig(view);
