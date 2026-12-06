@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_MORE, FEATURE_PAGES } from '../content/features/manifest.mjs';
 import { TOPICS } from '../content/guides/manifest.mjs';
-import { landingFooter, header, localizeFooterAnchors } from './site-chrome.mjs';
+import { subpageFooter, subpageHeader } from './subpage-chrome.mjs';
 import pricing from '../content/landing-pricing.json' with { type: 'json' };
 import hubCopy from '../content/features/pages/hub.mjs';
 import caisse from '../content/features/pages/caisse.mjs';
@@ -104,9 +104,11 @@ const allowedAmounts = new Set(prices.flatMap((p) => [p.monthly, p.annual, p.tot
 const sitemap = read('sitemap.xml');
 const sitemapRows = sitemap.match(/<url>[\s\S]*?<\/url>/g) || [];
 const usedClaims = Object.fromEntries(FEATURE_LOCALES.map((l) => [l, new Set()]));
-const css = read('assets/features/features.css');
-ok(!/italic/i.test(css), 'features.css ne met rien en italique');
-ok(!/!important/.test(css), 'features.css gagne par la cascade, sans !important');
+const css = read('assets/site/editorial.css');
+ok(!/italic/i.test(css), 'editorial.css ne met rien en italique');
+ok(!/!important/.test(css), 'editorial.css gagne par la cascade, sans !important');
+ok(!/transition:\s*all\b/.test(css), 'editorial.css ne fait pas de transition: all');
+ok(!fs.existsSync(path.join(ROOT, 'assets/features/features.css')), "l'ancienne feuille assets/features/features.css est retirée");
 
 for (const entry of [FEATURE_HUB, ...FEATURE_PAGES]) {
   for (const locale of FEATURE_LOCALES) {
@@ -126,6 +128,8 @@ for (const entry of [FEATURE_HUB, ...FEATURE_PAGES]) {
     ok(row.length === 1 && JSON.stringify(rowAlternates) === JSON.stringify(expected), `${label} : une ligne de sitemap, avec le même groupe de langues`);
     ok(!html.includes('—'), `${label} : aucun tiret cadratin`);
     ok(!/<(?:em|cite|dfn|var)\b/.test(html) && !/<i\b(?![^>]*class="ms)/.test(html) && !/font-style:\s*italic/.test(html), `${label} : aucune italique`);
+    ok(/<link rel="stylesheet" href="\/assets\/site\/site\.css\?v=\d+">/.test(html) && /<link rel="stylesheet" href="\/assets\/site\/editorial\.css\?v=\d+">/.test(html) && !html.includes('article.css'), `${label} : feuilles de l'accueil et couche editorial.css, sans article.css`);
+    ok(html.includes('<main id="feature" class="ed ') && html.includes('<a class="skip-link" href="#feature">'), `${label} : le lien d'évitement vise le main`);
     ok(/<a data-lens-item class="on" href="[^"]+" aria-current="page">/.test(html) && html.includes(`<a data-lens-item class="on" href="${FEATURE_HUB.routes[locale]}"`), `${label} : « Fonctionnalités » est l'entrée active de la navigation`);
 
     /* JSON-LD */
@@ -177,7 +181,7 @@ for (const entry of [FEATURE_HUB, ...FEATURE_PAGES]) {
     ok(node('WebPage')?.url === url, `${label} : JSON-LD WebPage`);
 
     /* L'encadré du plan : prix mensuel, annuel et total, puis la liste du plan. */
-    const box = html.match(/<section class="feature-plan"[\s\S]*?<\/section>/)?.[0] || '';
+    const box = html.match(/<section class="feature-plan[ "][\s\S]*?<\/section>/)?.[0] || '';
     const n = (v) => (locale === 'ar' ? `<bdi dir="ltr">${formatPrice(v, locale)}</bdi>` : formatPrice(v, locale));
     ok(box.includes(`<span class="plan-amount">${n(price.monthly)}</span>`), `${label} : prix mensuel du plan`);
     ok(box.includes(formatPrice(price.annual, locale)) && box.includes(formatPrice(price.total, locale)), `${label} : prix annuel et total de l'année`);
@@ -201,13 +205,13 @@ for (const locale of FEATURE_LOCALES) {
   ok(JSON.stringify([...usedClaims[locale]].sort()) === JSON.stringify(Object.keys(claimsMap.claims).sort()), `${locale} : les pages affichent toutes les promesses de la carte, et seulement elles`);
 }
 
-/* 5 · Les guides mènent au hub : le cadre partagé (tools/site-chrome.mjs) rend
- * l'en-tête et le pied de page des guides, et article-template-test tient que
- * les guides publiés sont ce rendu. */
+/* 5 · Les guides mènent au hub : le cadre partagé (tools/subpage-chrome.mjs)
+ * rend l'en-tête et le pied de page des guides, et article-template-test tient
+ * que les guides publiés sont ce rendu. */
 const guideRoutes = Object.fromEntries(FEATURE_LOCALES.map((l) => [l, `/${l}/guides/`]));
 for (const locale of FEATURE_LOCALES) {
-  ok(header(locale, guideRoutes, FEATURE_LOCALES, 'guides').includes(`<a data-lens-item href="${FEATURE_HUB.routes[locale]}">`), `${locale}/guides : la navigation mène au hub des fonctionnalités`);
-  ok(localizeFooterAnchors(landingFooter(locale), locale).includes(`href="${FEATURE_HUB.routes[locale]}"`), `${locale}/guides : le pied de page mène au hub des fonctionnalités`);
+  ok(subpageHeader(locale, guideRoutes, 'guides', 'guides').includes(`<a data-lens-item href="${FEATURE_HUB.routes[locale]}">`), `${locale}/guides : la navigation mène au hub des fonctionnalités`);
+  ok(subpageFooter(locale).includes(`href="${FEATURE_HUB.routes[locale]}"`), `${locale}/guides : le pied de page mène au hub des fonctionnalités`);
 }
 
 /* 6 · Aucun texte source ne glisse un tiret cadratin (y compris les alt et les

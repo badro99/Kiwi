@@ -15,6 +15,7 @@ import {
   ASSET_VERSIONS, CATEGORIES, FEATURED, GOALS, HUBS, LANDING_LOCALES, PATHS, PUBLISHED_LOCALES,
   TOPIC_CARDS, TOPIC_CATEGORY, TOPIC_GOALS, TOPICS,
 } from '../content/guides/manifest.mjs';
+import { AURA, subpageFooter, subpageHeader, subpageScripts, subpageStyles, trialCta } from './subpage-chrome.mjs';
 
 const CHECK = process.argv.includes('--check');
 
@@ -545,16 +546,32 @@ function readableTables(fragment) {
 
 function pageBody(cluster, locale) {
   const fragment = readFragment(cluster, locale);
-  if (cluster.type === 'article') return enrichArticle(cluster, locale, fragment);
+  if (cluster.type === 'article') return dressMain(enrichArticle(cluster, locale, fragment), 'article', locale);
   for (const token of [LIBRARY_PLACEHOLDER, FACTS_PLACEHOLDER, SEARCH_PLACEHOLDER]) {
     if (!fragment.includes(token)) {
       throw new Error(`content/guides/pages/hub/${locale}.html doit contenir ${token}`);
     }
   }
-  return fragment
+  return dressMain(fragment
     .replace(SEARCH_PLACEHOLDER, searchMarkup(locale))
     .replace(FACTS_PLACEHOLDER, heroFacts(locale))
-    .replace(LIBRARY_PLACEHOLDER, libraryMarkup(locale));
+    .replace(LIBRARY_PLACEHOLDER, libraryMarkup(locale)), 'guides', locale);
+}
+
+/* L'habillage du nouveau site (décembre 2026), posé sur les fragments sans
+ * les réécrire : le <main> prend la couche de lecture (assets/site/editorial.css),
+ * le titre prend la montée en fente de l'accueil (site.js, `.display`), la
+ * flèche texte des boutons devient l'icône du site, et la page finit sur
+ * l'appel à l'essai de l'accueil. */
+const ARROW_TEXT = '<span class="arrow" aria-hidden="true">↗</span>';
+function dressMain(markup, id, locale) {
+  const open = `<main id="${id}">`;
+  if (!markup.startsWith(open)) throw new Error(`${id}/${locale}: le fragment doit s'ouvrir sur ${open}`);
+  const kind = id === 'article' ? 'ed--article' : 'ed--hub';
+  return `<main id="${id}" class="ed ${kind}">` + markup.slice(open.length)
+    .replace(/<h1 class="(article-title|library-title)"/, '<h1 class="$1 display"')
+    .replaceAll(ARROW_TEXT, `<span class="arrow" aria-hidden="true">${icon('north_east')}</span>`)
+    .replace(/<\/main>$/, `${trialCta(locale)}\n</main>`);
 }
 
 function structuredData(cluster, locale) {
@@ -632,7 +649,7 @@ function structuredData(cluster, locale) {
   };
 }
 
-function renderPage(cluster, locale, footer) {
+function renderPage(cluster, locale) {
   const ui = UI[locale];
   const page = cluster.pages[locale];
   const route = cluster.routes[locale];
@@ -643,7 +660,6 @@ function renderPage(cluster, locale, footer) {
   <meta property="article:modified_time" content="${esc(page.dateModified)}">
   <meta property="article:section" content="${esc(page.section)}">` : '';
   const mainId = isArticle ? 'article' : 'guides';
-  const skip = isArticle ? ui.skipArticle : ui.skipHub;
 
   return `<!doctype html>
 <html lang="${locale}" dir="${ui.dir}">
@@ -671,22 +687,19 @@ ${alternateLinks(cluster.routes)}
   <meta name="twitter:description" content="${esc(page.twitterDescription || page.ogDescription)}">
   <meta name="twitter:image" content="${esc(absolute('/' + page.image))}">
   <meta name="twitter:image:alt" content="${esc(page.twitterImageAlt || page.imageAlt)}">
-  <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=${LEGACY_FACES_V}" />
-  <link rel="stylesheet" href="/assets/articles/article.css?v=${ASSET_VERSIONS.css}">
+  ${subpageStyles()}
   <script type="application/ld+json">${json(structuredData(cluster, locale))}</script>
 </head>
 <body>
-  <a class="skip-link" href="#${mainId}">${esc(skip)}</a>
+  ${AURA}
   <div class="reading-progress" data-reading-progress aria-hidden="true"></div>
-  ${header(locale, cluster.routes)}
+  ${subpageHeader(locale, cluster.routes, 'guides', mainId)}
   ${pageBody(cluster, locale)}
-  ${localizeFooterAnchors(footer, locale)}
-  <script src="/assets/liquid-lens.js" defer></script>
-  <script src="/assets/trades.js?v=${stamp('assets/trades.js')}" defer></script>
-  <script src="/assets/landing-demo-funnel.js?v=${stamp('assets/landing-demo-funnel.js')}" defer></script>
-  <script src="/assets/articles/article.js?v=${ASSET_VERSIONS.js}" defer></script>${isArticle ? '' : `
-  <script src="/assets/articles/guides-library.js?v=${ASSET_VERSIONS.library}" defer></script>`}
+  ${subpageFooter(locale)}
+  ${subpageScripts([
+    `<script src="/assets/articles/article.js?v=${ASSET_VERSIONS.js}" defer></script>`,
+    ...(isArticle ? [] : [`<script src="/assets/articles/guides-library.js?v=${ASSET_VERSIONS.library}" defer></script>`]),
+  ])}
 </body>
 </html>
 `;
@@ -785,7 +798,7 @@ const footers = Object.fromEntries(PUBLISHED_LOCALES.map((locale) => {
 const drift = [];
 for (const cluster of clusters) {
   for (const locale of PUBLISHED_LOCALES) {
-    writeOrCheck(outputPath(cluster.routes[locale]), renderPage(cluster, locale, footers[locale]), drift);
+    writeOrCheck(outputPath(cluster.routes[locale]), renderPage(cluster, locale), drift);
   }
 }
 writeOrCheck(path.join(ROOT, 'sitemap.xml'), renderSitemap(), drift);

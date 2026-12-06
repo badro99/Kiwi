@@ -7,9 +7,11 @@
  * Sources : content/features/manifest.mjs (adresses, titres, plan),
  * content/features/pages/*.mjs (texte), content/landing-pricing.json et
  * tools/landing-pricing.mjs (prix et contenu des plans, les mêmes que
- * l'accueil), content/guides/manifest.mjs (guides liés). Le cadre (en-tête,
- * pied de page, hreflang) vient de tools/site-chrome.mjs, partagé avec les
- * guides. Le sitemap est écrit par tools/build-guides.mjs, qui lit le même
+ * l'accueil), content/guides/manifest.mjs (guides liés). L'en-tête, le pied
+ * de page, les feuilles et l'appel final sont ceux de l'accueil
+ * (tools/subpage-chrome.mjs, partagé avec les guides) ; la mise en page
+ * reprend celle des pages métier, et ce qui n'existe qu'ici vit dans
+ * assets/site/editorial.css. Le sitemap est écrit par tools/build-guides.mjs, qui lit le même
  * manifeste.
  *
  * Chaque phrase qui décrit un comportement du logiciel porte `data-claim` :
@@ -20,11 +22,10 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-import {
-  LEGACY_FACES_V, ROOT, SITE, UI, absolute, alternateLinks, esc, landingFooter, header, icon, json,
-  localizeFooterAnchors, stamp, writeOrCheck,
-} from './site-chrome.mjs';
-import { ASSET_VERSIONS, TOPICS, TOPIC_CARDS } from '../content/guides/manifest.mjs';
+import { ROOT, SITE, UI, absolute, alternateLinks, esc, icon, json, writeOrCheck } from './site-chrome.mjs';
+import { AURA, arrowButton, subpageFooter, subpageHeader, subpageScripts, subpageStyles, trialCta } from './subpage-chrome.mjs';
+import CHROME from '../content/site/chrome.mjs';
+import { TOPICS, TOPIC_CARDS } from '../content/guides/manifest.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_MORE, FEATURE_PAGES, FEATURES_MODIFIED, FEATURES_PUBLISHED } from '../content/features/manifest.mjs';
 import hubCopy from '../content/features/pages/hub.mjs';
 import caisseCopy from '../content/features/pages/caisse.mjs';
@@ -123,7 +124,6 @@ function img(name, locale, alt, { eager = false, phone = false } = {}) {
   const src = `/assets/features/${name}-${locale}.webp?v=${hash(file)}`;
   return `<img src="${src}" width="${w}" height="${h}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"${phone ? ' class="is-phone"' : ''}>`;
 }
-const CSS = path.join(ROOT, 'assets', 'features', 'features.css');
 
 function claimsOf(copy) {
   const byId = new Map();
@@ -143,15 +143,15 @@ function breadcrumbs(locale, trail) {
   const items = trail.map(([label, href], index) => (index === trail.length - 1
     ? `<li aria-current="page">${esc(label)}</li>`
     : `<li><a href="${esc(href)}">${esc(label)}</a></li>`)).join('');
-  return `<nav class="breadcrumbs" aria-label="${esc(FEAT[locale].breadcrumbs)}"><ol>${items}</ol></nav>`;
+  return `<nav class="crumbs" aria-label="${esc(FEAT[locale].breadcrumbs)}"><ol>${items}</ol></nav>`;
 }
 
-function ctas(locale, plan, demoMessage, extra = '') {
+/* Les deux actions de chaque page, avec les boutons de l'accueil : l'essai
+ * (pilule os, flèche qui pivote) et la démo WhatsApp (pilule au filet). */
+function ctaButtons(locale, plan, demoMessage) {
   const f = FEAT[locale];
-  return `<div class="feature-ctas${extra}">`
-    + `<a class="button button--dark" href="${esc(signupHref(plan))}" data-feature-cta="signup">${esc(f.start)} <span class="arrow" aria-hidden="true">${icon('arrow_forward')}</span></a>`
-    + `<a class="button button--outline" href="${esc(demoHref(demoMessage))}" target="_blank" rel="noreferrer" data-feature-cta="demo">${esc(f.demo)}</a>`
-    + `</div>`;
+  return arrowButton(signupHref(plan), f.start, 'button--dark', ' data-feature-cta="signup"')
+    + `<a class="button button--ghost" href="${esc(demoHref(demoMessage))}" target="_blank" rel="noreferrer" data-feature-cta="demo">${esc(f.demo)} <span class="arrow arrow--chat" aria-hidden="true">${icon('chat')}</span></a>`;
 }
 
 function planLadder(entry, locale) {
@@ -165,55 +165,89 @@ function planLadder(entry, locale) {
   }).join('');
 }
 
+/* L'encadré du plan : celui des pages métier (.plan-box), avec l'échelle des
+ * plans qui ajoutent quelque chose dont la page parle. */
 function planBox(entry, copy, locale) {
   const f = FEAT[locale];
   const p = pricingCopy[locale];
   const plan = entry.plan;
   const price = prices[PLAN_INDEX[plan]];
   const features = tier(plan, locale).features.map((feature) => `<li>${icon('check')}<span>${esc(feature)}</span></li>`).join('');
-  return `<section class="feature-plan" id="plan" aria-labelledby="plan-title">
-<div class="plan-copy"><p class="section-kicker">${esc(f.plan)}</p><h2 id="plan-title">${esc(copy.plan.title)}</h2><p>${esc(copy.plan.body)}</p>
-<ul class="plan-ladder">${planLadder(entry, locale)}</ul></div>
-<div class="plan-card" data-plan="${plan}"><p class="plan-name">Kiwi ${esc(planName(plan))}</p>
-<p class="plan-price"><span class="plan-amount">${num(money(price.monthly, locale), locale)}</span> <span class="plan-unit">${esc(p.currency)}${esc(p.monthlySuffix)}</span></p>
-<p class="plan-annual">${locale === 'ar' ? f.annual(money(price.annual, locale), money(price.total, locale)) : esc(f.annual(money(price.annual, locale), money(price.total, locale)))}</p>
-<p class="plan-trial">${esc(f.trial)}</p>
-<p class="plan-includes">${esc(f.included)}</p><ul class="plan-features">${features}</ul>
-${ctas(locale, plan, copy.plan.demo, ' feature-ctas--stack')}</div>
-</section>`;
+  const annual = f.annual(money(price.annual, locale), money(price.total, locale));
+  return `<section class="feature-plan section" id="plan" aria-labelledby="plan-title">
+      <div class="wrap"><div class="plan-box" data-plan="${plan}" data-reveal>
+        <div class="plan-lead">
+          <p class="eyebrow">Kiwi ${esc(planName(plan))}</p>
+          <h2 class="title" id="plan-title">${esc(copy.plan.title)}</h2>
+          <p class="muted">${esc(copy.plan.body)}</p>
+          <p class="price"><span class="plan-amount">${num(money(price.monthly, locale), locale)}</span><span>${esc(p.currency)}${esc(p.monthlySuffix)}</span></p>
+          <p class="muted plan-annual">${locale === 'ar' ? annual : esc(annual)}</p>
+          <p class="plan-trial">${esc(f.trial)}</p>
+          <div class="actions">${ctaButtons(locale, plan, copy.plan.demo)}</div>
+        </div>
+        <div class="plan-detail">
+          <p class="plan-includes">${esc(f.included)}</p><ul class="points">${features}</ul>
+          <ul class="plan-ladder">${planLadder(entry, locale)}</ul>
+        </div>
+      </div></div>
+    </section>`;
 }
 
+/* La FAQ de l'accueil : la question, le « + » menthe, puis l'encart WhatsApp
+ * avec le message de la page. */
 function faqSection(copy, locale) {
-  const items = copy.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n');
-  return `<section class="faq feature-faq" id="faq" aria-labelledby="faq-title"><h2 id="faq-title">${esc(FEAT[locale].faq)}</h2>\n${items}\n</section>`;
+  const c = CHROME[locale];
+  const items = copy.faq.map(([q, a]) => `<details><summary>${esc(q)}${icon('add')}</summary><p>${esc(a)}</p></details>`).join('');
+  return `<section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq-grid">
+        <div class="section-head"><h2 class="title" id="faq-title">${esc(FEAT[locale].faq)}</h2></div>
+        <div>
+          <div class="faq">${items}</div>
+          <aside class="ask"><div><h3>${esc(c.askTitle)}</h3><p>${esc(c.askBody)}</p></div><a class="button" href="${esc(demoHref(copy.plan.demo))}" target="_blank" rel="noreferrer" data-feature-cta="demo">${esc(c.askCta)} <span class="arrow arrow--chat" aria-hidden="true">${icon('chat')}</span></a></aside>
+        </div>
+      </div>
+    </section>`;
 }
 
-function relatedGuides(entry, locale) {
+/* Pour aller plus loin : les guides liés en cartes, puis les autres fonctions
+ * en pastilles, comme « Les autres métiers » d'une page métier. */
+function furtherReading(entry, locale) {
   const f = FEAT[locale];
   const cards = entry.guides.map((id) => {
     const topic = TOPICS.find((t) => t.id === id);
     if (!topic) throw new Error(`${entry.id}: guide inconnu ${id}`);
-    return `<li><a class="related-guide" href="${esc(topic.routes[locale])}"><span class="related-kicker">${esc(f.guide)}</span>`
-      + `<strong>${esc(topic.pages[locale].ogTitle)}</strong><span class="related-summary">${esc(TOPIC_CARDS[id][locale])}</span>`
-      + `<span class="related-go">${icon('arrow_forward')}</span></a></li>`;
+    return `<li><a class="ed-guide" href="${esc(topic.routes[locale])}"><span class="ed-guide-kicker">${icon('menu_book')}${esc(f.guide)}</span>`
+      + `<strong>${esc(topic.pages[locale].ogTitle)}</strong><span class="ed-guide-summary">${esc(TOPIC_CARDS[id][locale])}</span>`
+      + `<span class="ed-guide-go">${icon('arrow_forward')}</span></a></li>`;
   }).join('');
-  return `<section class="feature-related" aria-labelledby="related-title"><h2 id="related-title">${esc(f.related)}</h2><p>${esc(f.relatedDeck)}</p><ul>${cards}</ul></section>`;
-}
-
-function otherFeatures(entry, locale) {
-  const f = FEAT[locale];
   const others = FEATURE_PAGES.filter((other) => other.id !== entry.id).map((other) => {
     const copy = COPY[other.id][locale];
-    return `<li><a href="${esc(other.routes[locale])}">${icon(other.icon)}<span><strong>${esc(copy.nav)}</strong><small>${esc(copy.card)}</small></span></a></li>`;
+    return `<a class="chip" href="${esc(other.routes[locale])}">${icon(other.icon)}${esc(copy.nav)}</a>`;
   }).join('');
-  return `<nav class="feature-others" aria-labelledby="others-title"><h2 id="others-title">${esc(f.others)}</h2><ul>${others}`
-    + `<li><a href="${esc(FEATURE_HUB.routes[locale])}">${icon('arrow_forward')}<span><strong>${esc(f.allFeatures)}</strong></span></a></li></ul></nav>`;
+  return `<section class="section" aria-labelledby="related-title">
+      <div class="wrap">
+        <div class="section-head"><h2 class="title" id="related-title">${esc(f.related)}</h2><p class="lede">${esc(f.relatedDeck)}</p></div>
+        <ul class="ed-guides" data-reveal>${cards}</ul>
+        <nav class="feature-others" aria-labelledby="others-title"><h3 id="others-title">${esc(f.others)}</h3>
+          <div class="chips chips--trades">${others}<a class="chip" href="${esc(FEATURE_HUB.routes[locale])}">${icon('grid_view')}${esc(f.allFeatures)}</a></div>
+        </nav>
+      </div>
+    </section>`;
 }
 
-function finalCta(plan, demoMessage, locale) {
+/* Le héros d'une page : celui d'une page métier, centré, puis la vraie
+ * capture posée sur l'horizon de l'accueil (globe.js l'allume). */
+function heroVisual(copy, locale) {
   const f = FEAT[locale];
-  return `<section class="article-cta feature-cta" aria-labelledby="cta-title"><div class="cta-top"><div class="cta-copy">`
-    + `<h2 id="cta-title">${esc(f.ctaTitle)}</h2><p>${esc(f.ctaBody)}</p></div>${ctas(locale, plan, demoMessage)}</div></section>`;
+  const phone = copy.hero.phone;
+  const frame = phone
+    ? `<figure class="shot shot--phone feature-phone">${img(copy.hero.shot, locale, copy.hero.alt, { eager: true })}</figure>`
+    : `<figure class="device device--desk">${img(copy.hero.shot, locale, copy.hero.alt, { eager: true })}</figure>`;
+  return `<div class="hero-visual"${phone ? '' : ' data-tilt'}>
+        <img class="hero-dome" src="/assets/site/art/horizon.webp" width="1536" height="624" alt="" aria-hidden="true" decoding="async">
+        <div class="wrap stage${phone ? ' stage--phone' : ''}">${frame}</div>
+        <p class="wrap demo-label">${esc(f.shotNote)}</p>
+      </div>`;
 }
 
 function featureMain(entry, locale) {
@@ -222,47 +256,56 @@ function featureMain(entry, locale) {
   const hubCopyLocale = hubCopy[locale];
   const price = prices[PLAN_INDEX[entry.plan]];
   const facts = copy.facts.map((fact) => `<li data-claim="${esc(fact.claim)}">${icon('check_circle')}<span>${esc(fact.text)}</span></li>`).join('');
-  const sections = copy.sections.map((section, index) => {
+  const rows = copy.sections.map((section, index) => {
     const points = section.points.map((point) => `<li data-claim="${esc(point.claim)}">${icon('check')}<span>${esc(pointText(copy, point))}</span></li>`).join('');
-    const body = section.body.map((paragraph) => `<p>${esc(paragraph)}</p>`).join('');
-    const shot = section.shot
-      ? `<figure class="feature-shot${section.shot.phone ? ' feature-shot--phone' : ''}">${img(section.shot.name, locale, section.shot.alt, { phone: section.shot.phone })}</figure>`
-      : '';
-    const kicker = `${String(index + 1).padStart(2, '0')} · ${section.kicker}`;
-    return `<section class="feature-section${shot ? '' : ' feature-section--text'}" id="${esc(section.id)}" aria-labelledby="${esc(section.id)}-title">
-<div class="feature-copy"><p class="section-kicker">${locale === 'ar' ? `<bdi dir="ltr">${String(index + 1).padStart(2, '0')}</bdi> · ${esc(section.kicker)}` : esc(kicker)}</p><h2 id="${esc(section.id)}-title">${esc(section.title)}</h2>${body}<ul class="feature-points">${points}</ul></div>${shot}
-</section>`;
-  }).join('\n');
+    const body = section.body.map((paragraph) => `<p class="muted">${esc(paragraph)}</p>`).join('');
+    const shot = !section.shot ? ''
+      : section.shot.phone
+        ? `<figure class="shot shot--phone feature-phone">${img(section.shot.name, locale, section.shot.alt)}</figure>`
+        : `<figure class="shot">${img(section.shot.name, locale, section.shot.alt)}</figure>`;
+    const n = String(index + 1).padStart(2, '0');
+    const kicker = locale === 'ar' ? `<bdi dir="ltr">${n}</bdi> · ${esc(section.kicker)}` : esc(`${n} · ${section.kicker}`);
+    return `<article class="row${shot ? '' : ' row--text'}" id="${esc(section.id)}" aria-labelledby="${esc(section.id)}-title" data-reveal>
+          <div class="row-copy"><p class="eyebrow">${kicker}</p><h2 class="subtitle" id="${esc(section.id)}-title">${esc(section.title)}</h2>${body}<ul class="points">${points}</ul></div>
+          ${shot}
+        </article>`;
+  }).join('\n        ');
 
-  return `<main id="feature" class="feature-page" data-feature="${esc(entry.id)}">
-<article>
-<header class="article-hero feature-hero"><div class="hero-inner">
-${breadcrumbs(locale, [[UI[locale].home, `/${locale}/`], [hubCopyLocale.nav, FEATURE_HUB.routes[locale]], [copy.nav]])}
-<div class="feature-hero-grid${copy.hero.phone ? ' feature-hero-grid--phone' : ''}"><div class="hero-copy">
-<p class="eyebrow">${esc(copy.eyebrow)}</p>
-<h1 class="article-title">${esc(copy.h1[0])} <span class="accent-text">${esc(copy.h1[1])}</span></h1>
-<p class="hero-deck">${esc(copy.deck)}</p>
-${ctas(locale, entry.plan, copy.plan.demo)}
-<p class="feature-price-note">${f.planLine(esc(planName(entry.plan)), money(price.monthly, locale))}</p>
-</div>
-<figure class="feature-shot feature-shot--hero${copy.hero.phone ? ' feature-shot--phone' : ''}">${img(copy.hero.shot, locale, copy.hero.alt, { eager: true, phone: copy.hero.phone })}<figcaption>${esc(f.shotNote)}</figcaption></figure>
-</div></div></header>
-<div class="feature-body">
-<section class="feature-facts" aria-labelledby="facts-title"><h2 id="facts-title" class="visually-hidden">${esc(f.essentials)}</h2><ul>${facts}</ul></section>
-${sections}
-${planBox(entry, copy, locale)}
-${faqSection(copy, locale)}
-${relatedGuides(entry, locale)}
-${otherFeatures(entry, locale)}
-${finalCta(entry.plan, copy.plan.demo, locale)}
-</div>
-</article>
-</main>`;
+  return `<main id="feature" class="ed ed--feature" data-feature="${esc(entry.id)}">
+    <section class="hero hero--trade feature-hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div class="hero-copy">
+          ${breadcrumbs(locale, [[UI[locale].home, `/${locale}/`], [hubCopyLocale.nav, FEATURE_HUB.routes[locale]], [copy.nav]])}
+          <p class="eyebrow">${esc(copy.eyebrow)}</p>
+          <h1 class="display display--trade" id="hero-title">${esc(copy.h1[0])} <span class="accent-text">${esc(copy.h1[1])}</span></h1>
+          <p class="lede">${esc(copy.deck)}</p>
+          <div class="hero-actions">${ctaButtons(locale, entry.plan, copy.plan.demo)}</div>
+          <p class="hero-note">${f.planLine(esc(planName(entry.plan)), money(price.monthly, locale))}</p>
+        </div>
+      </div>
+      ${heroVisual(copy, locale)}
+    </section>
+
+    <section class="section feature-facts-band" aria-labelledby="facts-title">
+      <div class="wrap"><h2 id="facts-title" class="visually-hidden">${esc(f.essentials)}</h2><ul class="feature-facts" data-reveal>${facts}</ul></div>
+    </section>
+
+    <section class="section feature-rows" aria-label="${esc(copy.nav)}">
+      <div class="wrap rows">
+        ${rows}
+      </div>
+    </section>
+
+    ${planBox(entry, copy, locale)}
+    ${faqSection(copy, locale)}
+    ${furtherReading(entry, locale)}
+    ${trialCta(locale, { title: f.ctaTitle, body: f.ctaBody, actions: ctaButtons(locale, entry.plan, copy.plan.demo) })}
+  </main>`;
 }
 
-/* Sur le hub, chaque carte porte un emblème dessiné, comme les cartes de
- * l'accueil (tools/site-emblems.mjs) ; les captures du vrai produit restent en
- * tête de chaque page. Le dessin est décoratif : le lien porte le titre. */
+/* Sur le hub, chaque carte est une carte métier de l'accueil : l'emblème
+ * dessiné (tools/site-emblems.mjs) dans la vignette, puis le nom, le texte et
+ * le plan. Les captures du vrai produit restent en tête de chaque page. */
 const CARD_EMBLEM = Object.freeze({ caisse: 'caisse', stock: 'catalogue', orderpro: 'orderpro' });
 
 function hubMain(locale) {
@@ -272,38 +315,59 @@ function hubMain(locale) {
   const cards = FEATURE_PAGES.map((entry) => {
     const page = COPY[entry.id][locale];
     const price = prices[PLAN_INDEX[entry.plan]];
-    return `<li class="feature-card"><a href="${esc(entry.routes[locale])}" data-feature-link="${esc(entry.id)}">`
-      + `<span class="feature-card-shot is-emblem">${emblem(CARD_EMBLEM[entry.id], locale, null, 'fx--thumb')}</span>`
-      + `<span class="feature-card-body"><span class="feature-card-top">${icon(entry.icon)}<span class="feature-card-plan">Kiwi ${esc(planName(entry.plan))} · ${esc(f.from)} ${num(money(price.monthly, locale), locale)} ${esc(p.currency)}${esc(p.monthlySuffix)}</span></span>`
-      + `<h3>${esc(page.nav)}</h3><span class="feature-card-summary">${esc(page.card)}</span>`
-      + `<span class="feature-card-go">${esc(copy.read)} ${icon('arrow_forward')}</span></span></a></li>`;
+    return `<li class="feature-card"><a class="trade-card" href="${esc(entry.routes[locale])}" data-feature-link="${esc(entry.id)}">`
+      + `<span class="thumb" aria-hidden="true">${emblem(CARD_EMBLEM[entry.id], locale, null, 'fx--thumb')}</span>`
+      + `<span class="card-body"><span class="card-title"><span class="badge">${icon(entry.icon)}</span><h3>${esc(page.nav)}</h3></span>`
+      + `<span class="feature-card-summary">${esc(page.card)}</span>`
+      + `<span class="feature-card-foot"><span class="feature-card-plan">Kiwi ${esc(planName(entry.plan))} · ${esc(f.from)} ${num(money(price.monthly, locale), locale)} ${esc(p.currency)}${esc(p.monthlySuffix)}</span>`
+      + `<span class="go">${esc(copy.read)} ${icon('arrow_forward')}</span></span></span></a></li>`;
   }).join('');
   const more = FEATURE_MORE.map((entry) => {
     const [, tierIndex, , featureIndex] = entry.landingClaim.split('.');
     const label = p.tiers[Number(tierIndex)].features[Number(featureIndex)];
-    return `<li data-landing-claim="${esc(entry.landingClaim)}">${icon(entry.icon)}<span><strong>${esc(label)}</strong><small>Kiwi ${esc(planName(entry.plan))}</small></span></li>`;
+    return `<li data-landing-claim="${esc(entry.landingClaim)}">${icon(entry.icon)}<h3>${esc(label)}</h3><p>Kiwi ${esc(planName(entry.plan))}</p></li>`;
   }).join('');
   const plans = ['basic', 'plus', 'pro', 'ultra'].map((plan) => {
     const price = prices[PLAN_INDEX[plan]];
     return `<li data-plan="${plan}"><strong>Kiwi ${esc(planName(plan))}</strong><span>${num(money(price.monthly, locale), locale)} ${esc(p.currency)}${esc(p.monthlySuffix)}</span></li>`;
   }).join('');
-  return `<main id="feature" class="feature-page feature-hub">
-<header class="article-hero feature-hero feature-hero--hub"><div class="hero-inner">
-${breadcrumbs(locale, [[UI[locale].home, `/${locale}/`], [copy.nav]])}
-<div class="hero-copy">
-<p class="eyebrow">${esc(copy.eyebrow)}</p>
-<h1 class="article-title">${esc(copy.h1[0])} <span class="accent-text">${esc(copy.h1[1])}</span></h1>
-<p class="hero-deck">${esc(copy.deck)}</p>
-${ctas(locale, 'basic', copy.demo)}
-</div></div></header>
-<div class="feature-body">
-<section class="feature-cards" aria-labelledby="pages-title"><h2 id="pages-title">${esc(copy.pagesTitle)}</h2><ul>${cards}</ul></section>
-<section class="feature-more" aria-labelledby="more-title"><h2 id="more-title">${esc(copy.moreTitle)}</h2><p>${esc(copy.moreDeck)}</p><ul>${more}</ul></section>
-<section class="feature-plans" aria-labelledby="plans-title"><h2 id="plans-title">${esc(copy.plansTitle)}</h2><p>${esc(copy.plansDeck)}</p><ul>${plans}</ul>
-<a class="button button--outline" href="/${locale}/#pricing">${esc(copy.plansLink)} <span class="arrow" aria-hidden="true">${icon('arrow_forward')}</span></a></section>
-${finalCta('basic', copy.demo, locale)}
-</div>
-</main>`;
+  return `<main id="feature" class="ed ed--features">
+    <section class="hero hero--trade feature-hero feature-hero--hub" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div class="hero-copy">
+          ${breadcrumbs(locale, [[UI[locale].home, `/${locale}/`], [copy.nav]])}
+          <p class="eyebrow">${esc(copy.eyebrow)}</p>
+          <h1 class="display display--trade" id="hero-title">${esc(copy.h1[0])} <span class="accent-text">${esc(copy.h1[1])}</span></h1>
+          <p class="lede">${esc(copy.deck)}</p>
+          <div class="hero-actions">${ctaButtons(locale, 'basic', copy.demo)}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="pages-title">
+      <div class="wrap">
+        <div class="section-head"><h2 class="title" id="pages-title">${esc(copy.pagesTitle)}</h2></div>
+        <ul class="feature-cards" data-reveal>${cards}</ul>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="more-title">
+      <div class="wrap">
+        <div class="section-head"><h2 class="title" id="more-title">${esc(copy.moreTitle)}</h2><p class="lede">${esc(copy.moreDeck)}</p></div>
+        <ul class="also" data-reveal>${more}</ul>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="plans-title">
+      <div class="wrap">
+        <div class="section-head"><h2 class="title" id="plans-title">${esc(copy.plansTitle)}</h2><p class="lede">${esc(copy.plansDeck)}</p></div>
+        <ul class="feature-plan-list" data-reveal>${plans}</ul>
+        <div class="hero-actions feature-plans-link">${arrowButton(`/${locale}/#pricing`, copy.plansLink, 'button--ghost')}</div>
+      </div>
+    </section>
+
+    ${trialCta(locale, { title: f.ctaTitle, body: f.ctaBody, actions: ctaButtons(locale, 'basic', copy.demo) })}
+  </main>`;
 }
 
 const organization = (locale) => ({
@@ -380,7 +444,7 @@ function structuredData(entry, locale) {
   };
 }
 
-function renderPage(entry, locale, footer) {
+function renderPage(entry, locale) {
   const ui = UI[locale];
   const meta = entry.pages[locale];
   const url = absolute(entry.routes[locale]);
@@ -411,20 +475,15 @@ ${alternateLinks(entry.routes, FEATURE_LOCALES)}
   <meta name="twitter:description" content="${esc(meta.ogDescription)}">
   <meta name="twitter:image" content="${esc(absolute('/' + meta.image))}">
   <meta name="twitter:image:alt" content="${esc(meta.imageAlt)}">
-  <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=${LEGACY_FACES_V}" />
-  <link rel="stylesheet" href="/assets/articles/article.css?v=${ASSET_VERSIONS.css}">
-  <link rel="stylesheet" href="/assets/features/features.css?v=${hash(CSS)}">
+  ${subpageStyles()}
   <script type="application/ld+json">${json(structuredData(entry, locale))}</script>
 </head>
 <body>
-  <a class="skip-link" href="#feature">${esc(FEAT[locale].skip)}</a>
-  ${header(locale, entry.routes, FEATURE_LOCALES, 'features')}
+  ${AURA}
+  ${subpageHeader(locale, entry.routes, 'features', 'feature')}
   ${main}
-  ${localizeFooterAnchors(footer, locale)}
-  <script src="/assets/liquid-lens.js" defer></script>
-  <script src="/assets/trades.js?v=${stamp('assets/trades.js')}" defer></script>
-  <script src="/assets/landing-demo-funnel.js?v=${stamp('assets/landing-demo-funnel.js')}" defer></script>
+  ${subpageFooter(locale)}
+  ${subpageScripts()}
 </body>
 </html>
 `;
@@ -478,10 +537,9 @@ function listPublished() {
  * rendu, et le mode --check vérifie que le disque est ce rendu. */
 export function renderFeatureSite() {
   validate();
-  const footers = Object.fromEntries(FEATURE_LOCALES.map((locale) => [locale, landingFooter(locale)]));
   const pages = [];
   for (const entry of [FEATURE_HUB, ...FEATURE_PAGES]) {
-    for (const locale of FEATURE_LOCALES) pages.push({ entry, locale, file: outputPath(entry.routes[locale]), html: renderPage(entry, locale, footers[locale]) });
+    for (const locale of FEATURE_LOCALES) pages.push({ entry, locale, file: outputPath(entry.routes[locale]), html: renderPage(entry, locale) });
   }
   return pages;
 }
