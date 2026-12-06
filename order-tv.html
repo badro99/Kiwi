@@ -67,7 +67,7 @@
     .panel h2 { margin: 0; display: flex; align-items: center; gap: .5em; font-size: clamp(18px, 2vw, 36px); font-weight: 600; letter-spacing: -0.02em; }
     .panel h2 svg { width: 1.1em; height: 1.1em; color: var(--mint); }
     .panel .meta { margin-top: .35em; font-size: clamp(13px, 1.2vw, 20px); color: var(--paper-3); }
-    .live { display: inline-flex; align-items: center; gap: .45em; padding: .25em .7em; border-radius: 999px; background: var(--mint); color: var(--riad); font-size: .55em; font-weight: 650; letter-spacing: .02em; }
+    .live { display: inline-flex; align-items: center; gap: .45em; padding: .25em .7em; border-radius: 999px; background: var(--mint); color: var(--riad); font-size: .55em; font-weight: 600; letter-spacing: .02em; }
     .live::before { content: ''; width: .55em; height: .55em; border-radius: 50%; background: var(--riad); animation: pulse 1.6s ease-in-out infinite; }
     @keyframes pulse { 50% { opacity: .25; } }
     @media (prefers-reduced-motion: reduce) { .live::before { animation: none; } }
@@ -87,7 +87,7 @@
     li .rank { color: var(--paper-3); font-weight: 500; font-variant-numeric: tabular-nums; text-align: center; }
     li .nick { font-weight: 600; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     li .table { font-size: .62em; color: var(--paper-3); white-space: nowrap; }
-    li .score { font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+    li .score { font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
     li.is-first { background: rgba(125,242,176,.12); }
     li.is-first .rank, li.is-first .score { color: var(--mint); }
     .empty { margin-top: clamp(16px, 3vh, 40px); font-size: clamp(16px, 1.7vw, 30px); color: var(--paper-2); }

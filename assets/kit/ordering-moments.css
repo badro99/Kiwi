@@ -10,6 +10,10 @@
  * rectangular buttons beside capsule ones. Here they take the kit's six type
  * steps, its radii and its one button shape, so the whole visit reads as one
  * product. Tokens only, logical properties only, no script.
+ *
+ * Sizes stay on the kit's ladders: spacing on --k-space-*, controls 44
+ * (k-btn M) or 56 (k-btn L), chrome 48, icons 20 / 24 / 40 (k-ic), and the
+ * empty-state tile is <k-empty>'s own (72 round, 40 icon, surface-2).
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ── One top bar: the back button is the globe's twin (same size, same
@@ -17,9 +21,10 @@
    between them on the table screen instead of under the back button. ───── */
 html[data-skin-2027="ordering"] .back-affordance {
   top: calc(var(--safe-top) + var(--k-space-2));
-  inset-inline-start: 14px;
-  width: 46px;
-  height: 46px;
+  inset-inline-start: var(--k-space-4);
+  box-sizing: border-box;
+  width: var(--k-space-12);
+  height: var(--k-space-12);
   background: var(--k-surface-1);
   border: 1px solid var(--k-line);
   box-shadow: var(--k-shadow-1);
@@ -27,12 +32,12 @@ html[data-skin-2027="ordering"] .back-affordance {
   backdrop-filter: none;
   transition: transform var(--k-dur-2) var(--k-glide);
 }
-html[data-skin-2027="ordering"] .back-affordance svg { width: 22px; height: 22px; }
+html[data-skin-2027="ordering"] .back-affordance svg { width: 24px; height: 24px; }
 html[data-skin-2027="ordering"] .back-affordance:focus-visible { outline: var(--k-focus-w) solid var(--k-focus); outline-offset: 2px; }
 html[data-skin-2027="ordering"] .screen-table .table-top {
   margin-top: var(--k-space-2);
-  min-height: 46px;
-  padding-inline: 60px;
+  min-height: var(--k-space-12);
+  padding-inline: var(--k-space-16);
   align-items: center;
   justify-content: center;
   text-align: center;
@@ -47,7 +52,7 @@ html[data-skin-2027="ordering"] .brand-mark {
 }
 html[data-skin-2027="ordering"] .brand-mark i { margin-bottom: 0; }
 /* A long store name stops short of the globe. */
-html[data-skin-2027="ordering"] :is(.screen-mode, .screen-cashier, .screen-preparing) :is(.table-top, .cashier-top, .prep-top) { padding-inline-end: 60px; }
+html[data-skin-2027="ordering"] :is(.screen-mode, .screen-cashier, .screen-preparing) :is(.table-top, .cashier-top, .prep-top) { padding-inline-end: var(--k-space-16); }
 html[data-skin-2027="ordering"] .screen-table .table-hint,
 html[data-skin-2027="ordering"] .cashier-eyebrow { font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
 html[data-skin-2027="ordering"] .table-ask {
@@ -81,43 +86,60 @@ html[data-skin-2027="ordering"] .mode-card {
 }
 html[data-skin-2027="ordering"] .mode-card:active { border-color: var(--k-accent); }
 html[data-skin-2027="ordering"] .mode-card:focus-visible { outline: var(--k-focus-w) solid var(--k-focus); outline-offset: 2px; }
-html[data-skin-2027="ordering"] .mode-card .mode-icon { border-radius: var(--k-r-2); background: var(--k-accent-tint); color: var(--k-accent-ink); }
+html[data-skin-2027="ordering"] .mode-card .mode-icon { width: var(--k-space-12); height: var(--k-space-12); flex: none; border-radius: var(--k-r-2); background: var(--k-accent-tint); color: var(--k-accent-ink); }
+html[data-skin-2027="ordering"] .mode-card .mode-icon svg { width: 24px; height: 24px; }
 html[data-skin-2027="ordering"] .mode-card .mode-label { font-size: var(--k-fs-body); line-height: var(--k-lh-body); font-weight: var(--k-fw-body-strong); letter-spacing: 0; }
 html[data-skin-2027="ordering"] .mode-card .mode-desc { font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote); color: var(--k-ink-2); margin-top: var(--k-space-1); }
 html[data-skin-2027="ordering"] .mode-card .mode-chev { color: var(--k-ink-3); }
 html[data-skin-2027="ordering"] .mode-card .mode-chev svg { width: 20px; height: 20px; }
 html[data-skin-2027="ordering"] .mode-foot { font-size: var(--k-fs-footnote); color: var(--k-ink-3); padding-bottom: var(--k-space-2); }
 
-/* ── Empty and waiting states, one recipe (icon tile, one heading, one
-   sentence, at most one action): the boot screen and the empty cart. ───── */
+/* ── Empty and waiting states take <k-empty>'s recipe (§10.16), the one the
+   tills use: a 72 round tile on surface-2 with a 40 icon, then 16, the
+   heading step, 8, one callout sentence in ink-2 (320 at most), then a
+   secondary capsule (k-btn M) for the one action an error offers. The page
+   cannot load the custom element (script budget), so the recipe is copied
+   here, value for value: the boot screen and the empty cart. ─────────── */
+html[data-skin-2027="ordering"] .screen-boot { padding-inline: var(--k-space-4); }
 html[data-skin-2027="ordering"] .boot-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--k-r-2);
-  background: var(--k-surface-1);
-  border-color: var(--k-line);
-  box-shadow: var(--k-shadow-1);
+  width: calc(var(--k-space-16) + var(--k-space-2));
+  height: calc(var(--k-space-16) + var(--k-space-2));
+  border-radius: 50%;
+  background: var(--k-surface-2);
+  border: 0;
+  box-shadow: none;
   color: var(--k-ink-2);
   margin-bottom: var(--k-space-4);
 }
-html[data-skin-2027="ordering"] .boot-icon svg { width: 24px; height: 24px; }
-html[data-skin-2027="ordering"] .boot-title { font-size: var(--k-fs-heading); line-height: var(--k-lh-heading); letter-spacing: 0; margin-bottom: var(--k-space-2); }
-html[data-skin-2027="ordering"] .boot-body { font-size: var(--k-fs-callout); line-height: var(--k-lh-callout); color: var(--k-ink-2); }
+html[data-skin-2027="ordering"] .boot-icon svg { width: 40px; height: 40px; }
+html[data-skin-2027="ordering"] .boot-title {
+  font-size: var(--k-fs-heading);
+  line-height: var(--k-lh-heading);
+  font-weight: var(--k-fw-heading);
+  letter-spacing: var(--k-track-heading);
+  margin-bottom: var(--k-space-2);
+}
+html[data-skin-2027="ordering"] .boot-body { font-size: var(--k-fs-callout); line-height: var(--k-lh-callout); color: var(--k-ink-2); max-width: 320px; margin-inline: auto; }
 html[data-skin-2027="ordering"] .boot-retry {
-  min-height: 52px;
-  padding-inline: var(--k-space-8);
+  min-height: 44px;
+  padding-block: var(--k-space-2);
+  padding-inline: var(--k-space-4);
+  border: 0;
   border-radius: 999px;
   font-size: var(--k-fs-body);
   font-weight: var(--k-fw-body-strong);
-  background: var(--k-accent);
-  color: var(--k-on-accent);
-  margin-top: var(--k-space-6);
+  background: var(--k-surface-2);
+  color: var(--k-ink-1);
+  box-shadow: none;
+  margin-top: var(--k-space-4);
+  transition: transform var(--k-dur-2) var(--k-glide);
 }
-/* The empty cart was one grey sentence floating in the pane: it gets the
-   same tile and icon as every other empty state (no new words). */
+html[data-skin-2027="ordering"] .boot-retry:focus-visible { outline: var(--k-focus-w) solid var(--k-focus); outline-offset: 2px; }
+/* The empty cart was one grey sentence floating in the pane: same tile, same
+   icon size, same sentence step (no new words). */
 html[data-skin-2027="ordering"] .cart-empty {
   position: relative;
-  padding: calc(56px + var(--k-space-8) + var(--k-space-4)) var(--k-space-6) var(--k-space-8);
+  padding: calc(var(--k-space-6) + var(--k-space-16) + var(--k-space-2) + var(--k-space-4)) var(--k-space-4) var(--k-space-6);
   font-size: var(--k-fs-callout);
   line-height: var(--k-lh-callout);
   color: var(--k-ink-2);
@@ -126,22 +148,19 @@ html[data-skin-2027="ordering"] .cart-empty::before,
 html[data-skin-2027="ordering"] .cart-empty::after {
   content: "";
   position: absolute;
-  top: var(--k-space-8);
-  inset-inline-start: calc(50% - 28px);
-  width: 56px;
-  height: 56px;
+  top: var(--k-space-6);
+  inset-inline-start: calc(50% - var(--k-space-8) - var(--k-space-1));
+  width: calc(var(--k-space-16) + var(--k-space-2));
+  height: calc(var(--k-space-16) + var(--k-space-2));
 }
 html[data-skin-2027="ordering"] .cart-empty::before {
-  border-radius: var(--k-r-2);
-  background: var(--k-surface-1);
-  border: 1px solid var(--k-line);
-  box-shadow: var(--k-shadow-1);
-  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--k-surface-2);
 }
 html[data-skin-2027="ordering"] .cart-empty::after {
   background: var(--k-ink-2);
-  -webkit-mask: url("../icons/material/shopping_bag.svg") center / 24px no-repeat;
-  mask: url("../icons/material/shopping_bag.svg") center / 24px no-repeat;
+  -webkit-mask: url("../icons/material/shopping_bag.svg") center / 40px no-repeat;
+  mask: url("../icons/material/shopping_bag.svg") center / 40px no-repeat;
 }
 
 /* ── The cart's foot: the total reads on one line, its note under it on the
@@ -156,8 +175,11 @@ html[data-skin-2027="ordering"] .send-btn { margin-top: var(--k-space-4); }
    (the shape every primary has), the kit's steps for every line. ──────── */
 html[data-skin-2027="ordering"] :is(.screen-success, .screen-ready, .screen-thanks) { padding-inline: var(--k-space-6); }
 html[data-skin-2027="ordering"] .success-top { gap: var(--k-space-5); }
-html[data-skin-2027="ordering"] .success-check { width: 88px; height: 88px; background: color-mix(in srgb, var(--k-on-accent) 16%, transparent); }
-html[data-skin-2027="ordering"] .success-check svg { width: 44px; height: 44px; }
+/* The three moment tiles (sent, cooking, ready) share one size, 96, with
+   the kit's largest icon. */
+html[data-skin-2027="ordering"] :is(.success-check, .ready-pulse, .prep-ring) { width: calc(var(--k-space-12) * 2); height: calc(var(--k-space-12) * 2); }
+html[data-skin-2027="ordering"] :is(.success-check, .ready-pulse, .prep-ring) svg { width: 40px; height: 40px; }
+html[data-skin-2027="ordering"] .success-check { background: color-mix(in srgb, var(--k-on-accent) 16%, transparent); }
 html[data-skin-2027="ordering"] :is(.success-title, .ready-title) {
   font-size: var(--k-fs-title);
   line-height: var(--k-lh-title);
@@ -169,7 +191,7 @@ html[data-skin-2027="ordering"] .success-eta,
 html[data-skin-2027="ordering"] .ready-sub { font-size: var(--k-fs-callout); line-height: var(--k-lh-callout); opacity: 1; color: color-mix(in srgb, var(--k-on-accent) 86%, transparent); }
 html[data-skin-2027="ordering"] .success-eta em { font-size: inherit; color: var(--k-inverse-accent); }
 html[data-skin-2027="ordering"] .success-recap {
-  max-width: 340px;
+  max-width: 320px;
   padding: var(--k-space-4);
   border-radius: var(--k-r-3);
   background: color-mix(in srgb, var(--k-on-accent) 10%, transparent);
@@ -186,7 +208,7 @@ html[data-skin-2027="ordering"] :is(.success-note, .thanks-note) {
   margin-bottom: var(--k-space-3);
 }
 html[data-skin-2027="ordering"] :is(.success-cta, .ready-cta, .thanks-reorder-btn) {
-  min-height: 56px;
+  min-height: 56px; /* k-btn L, the size of every guest primary */
   padding-block: 0;
   border-radius: 999px;
   background: var(--k-surface-1);
@@ -201,7 +223,6 @@ html[data-skin-2027="ordering"] :is(.success-cta, .ready-cta, .thanks-reorder-bt
 html[data-skin-2027="ordering"] :is(.success-cta, .ready-cta) svg { width: 20px; height: 20px; }
 html[data-skin-2027="ordering"] :is(.success-cta, .ready-cta, .thanks-reorder-btn, .cashier-confirm-btn, .prep-perm-btn):focus-visible { outline: var(--k-focus-w) solid var(--k-on-accent); outline-offset: 2px; }
 html[data-skin-2027="ordering"] .ready-pulse { background: color-mix(in srgb, var(--k-on-accent) 16%, transparent); }
-html[data-skin-2027="ordering"] .ready-pulse svg { width: 56px; height: 56px; }
 html[data-skin-2027="ordering"] .ready-top { gap: var(--k-space-8); }
 /* Reduced motion parks the two rings out of sight: frozen mid-swell, the
    outer one cut through the title. */
@@ -226,7 +247,7 @@ html[data-skin-2027="ordering"] :is(.cashier-instruction, .prep-title) {
 }
 html[data-skin-2027="ordering"] :is(.cashier-instruction, .prep-title, .prep-note) em { color: var(--k-accent-ink); }
 html[data-skin-2027="ordering"] :is(.cashier-recap, .prep-perm) {
-  max-width: 340px;
+  max-width: 320px;
   padding: var(--k-space-4);
   border-radius: var(--k-r-3);
   border-color: var(--k-line);
@@ -248,10 +269,10 @@ html[data-skin-2027="ordering"] .prep-ring::before { border-top-color: var(--k-a
 html[data-skin-2027="ordering"] .prep-ring svg { color: var(--k-accent-ink); }
 html[data-skin-2027="ordering"] .prep-eta { font-size: var(--k-fs-callout); color: var(--k-ink-2); }
 html[data-skin-2027="ordering"] .prep-eta strong { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); color: var(--k-ink-1); margin-inline-start: var(--k-space-1); margin-left: 0; }
-html[data-skin-2027="ordering"] .prep-bar { height: 6px; background: var(--k-surface-3); }
+html[data-skin-2027="ordering"] .prep-bar { height: var(--k-space-1); background: var(--k-surface-3); }
 html[data-skin-2027="ordering"] .prep-bar-fill { background: var(--k-accent); }
 html[data-skin-2027="ordering"] .prep-perm { gap: var(--k-space-3); font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote); color: var(--k-ink-2); }
-html[data-skin-2027="ordering"] .prep-perm .perm-icon { width: 36px; height: 36px; flex-basis: 36px; background: var(--k-accent-tint); color: var(--k-accent-ink); }
+html[data-skin-2027="ordering"] .prep-perm .perm-icon { width: var(--k-space-8); height: var(--k-space-8); flex-basis: var(--k-space-8); background: var(--k-accent-tint); color: var(--k-accent-ink); }
 html[data-skin-2027="ordering"] .prep-perm .perm-icon svg { width: 20px; height: 20px; }
 html[data-skin-2027="ordering"] .prep-perm-btn {
   min-height: 44px;

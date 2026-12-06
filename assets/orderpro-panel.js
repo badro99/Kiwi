@@ -147,17 +147,26 @@
       .catch(function () { return planTables; });
   }
 
+  /* Une rangée de table porte .is-table ; la première de la liste porte
+   * aussi .is-first, et elle seule garde la phrase TABLE_DESC (la même sous
+   * chaque table ne disait rien de plus). Marquée ici, pas devinée en CSS par
+   * sa position : la liste n'a pas toujours le tag comptoir en tête. */
+  function tableRow(title, url, first) {
+    return row(title, TABLE_DESC, url, first ? 'is-table is-first' : 'is-table');
+  }
+
   function tableRows() {
     var rows = [row('Tag comptoir · à emporter', 'Commande à emporter, paiement à la caisse.', takeoutLink())];
+    var first = true;
     if (planTables) {
       planTables.forEach(function (t) {
-        rows.push(t.tag ? row(t.label, TABLE_DESC, tableLink(t.tag))
-          : blockedRow(t.label, t.clash
+        if (t.tag) { rows.push(tableRow(t.label, tableLink(t.tag), first)); first = false; return; }
+        rows.push(blockedRow(t.label, t.clash
             ? 'Même numéro que « ' + t.clash + ' » : un tag ouvrirait l\'autre table. Changez son numéro dans le plan de salle.'
             : 'Pas de numéro : un tag ne peut pas ouvrir cette table. Donnez-lui un numéro dans le plan de salle.'));
       });
     } else {
-      for (var i = 1; i <= tableCount; i++) rows.push(row('Table ' + i, TABLE_DESC, tableLink(i)));
+      for (var i = 1; i <= tableCount; i++) rows.push(tableRow('Table ' + i, tableLink(i), i === 1));
     }
     return rows.join('');
   }
@@ -201,9 +210,9 @@
         '<div class="opp-more"><button class="kb ghost" type="button" data-opp-more>Afficher plus de tables</button></div>');
   }
 
-  function row(title, desc, url) {
+  function row(title, desc, url, cls) {
     return '' +
-      '<div class="opp-row">' +
+      '<div class="opp-row' + (cls ? ' ' + cls : '') + '">' +
         '<div class="opp-rmeta"><b>' + esc(title) + '</b><span>' + esc(desc) + '</span>' +
           '<code>' + esc(url) + '</code></div>' +
         '<div class="opp-racts">' +
@@ -230,7 +239,7 @@
       '.opp-pub-row>div{flex:1;min-width:150px}',
       '.opp-pub-row b{display:block;font-size:14px;font-weight:600;letter-spacing:-.01em}',
       '.opp-pub-row span{display:block;font-size:13px;color:var(--n-500,#6c766e);margin-top:4px;line-height:1.45}',
-      '.opp-pub-row .kb{min-height:40px;padding:8px 16px;font-size:13px;flex:none}',
+      '.opp-pub-row .kb{min-height:44px;padding:8px 16px;font-size:13px;flex:none}',
       '.opp-intro{margin:20px 0 0}',
       '.opp-intro p{margin:0 0 8px;font-size:13px;line-height:1.55;color:var(--n-600,#4a544d);max-width:62ch}',
       '.opp-intro .opp-ok{color:var(--atlas,#0B6E4F);font-weight:600}',
@@ -243,10 +252,10 @@
       '.opp-rmeta b{display:block;font-size:14px;font-weight:600;letter-spacing:-.01em}',
       '.opp-rmeta span{display:block;font-size:12px;color:var(--n-500,#6c766e);margin-top:2px;line-height:1.4}',
       /* La même phrase sous chaque table : on la garde sous la première. */
-      '.opp-row~.opp-row~.opp-row:not(.is-blocked) .opp-rmeta>span{display:none}',
+      '.opp-row.is-table:not(.is-first) .opp-rmeta>span{display:none}',
       '.opp-rmeta code{display:block;font-family:var(--mono,ui-monospace);font-size:12px;color:var(--n-500,#6c766e);margin-top:4px;word-break:break-all}',
       '.opp-racts{display:flex;gap:8px;flex-wrap:wrap}',
-      '.opp-racts .kb{min-height:40px;padding:8px 16px;font-size:13px}',
+      '.opp-racts .kb{min-height:44px;padding:8px 16px;font-size:13px}',
       '.opp-more{margin-top:12px;text-align:center}',
       '.opp-row.is-blocked{background:var(--paper-soft,#F7F5F0)}',
       '.opp-row.is-blocked .opp-rmeta b{color:var(--n-600,#4a544d)}',
@@ -314,7 +323,7 @@
         var rows = el.querySelector('.opp-rows');
         if (rows) {
           var add = '';
-          for (var i = tableCount - 11; i <= tableCount; i++) add += row('Table ' + i, TABLE_DESC, tableLink(i));
+          for (var i = tableCount - 11; i <= tableCount; i++) add += tableRow('Table ' + i, tableLink(i), false);
           rows.insertAdjacentHTML('beforeend', add);
         }
         return;
