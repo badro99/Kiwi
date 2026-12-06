@@ -244,8 +244,8 @@
     "sha": "8b33d421b052a00f"
   },
   "assets/caisse-app.js": {
-    "v": "74",
-    "sha": "9a5a9191d5dd7def"
+    "v": "75",
+    "sha": "eeaedec555e47063"
   },
   "assets/caisse-cash-recovery.js": {
     "v": "1",
@@ -424,8 +424,8 @@
     "sha": "fc17e1de643f9b22"
   },
   "assets/caisse/paid-stay.js": {
-    "v": "3",
-    "sha": "ce38a5ffbfba2755"
+    "v": "4",
+    "sha": "7fb34ead239f0edd"
   },
   "assets/caisse/payment.js": {
     "v": "17",

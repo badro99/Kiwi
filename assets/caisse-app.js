@@ -3494,7 +3494,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           const id = caisseTableId(closed.table);
           if (!id || !tables[id]) return;
           const current = seats.get(tableKey(id)), next = !!current && String(current.session) !== String(closed.id);   // la tablée suivante est déjà assise (même sondage)
-          if (next && String(tables[id].timerSession || '') !== String(closed.id)) return;   // ... et l'addition tenue n'est pas celle de la visite close
+          if (next && String(tables[id].timerSession || '') !== String(closed.id)) { if (typeof dropClosedVisitLines === 'function' && dropClosedVisitLines(id, closed)) touched = true; return; }   // ... et l'addition tenue n'est pas celle de la visite close : ce que celle-ci a commandé en sort quand même (caisse/paid-stay.js)
           if (mode === 'order' && selectedId === id) return;
           if (!next && billBelongsToOtherVisit(id, closed.id)) return;
           /* « empty » : le serveur a clos une visite sans commande. Ce que la

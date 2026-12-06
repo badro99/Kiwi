@@ -108,3 +108,29 @@
       return !!t && t.status === 'khlass' && paidStayOn()
         && ['settle', 'service-payment', 'service-payment-pending', 'settled-at-till'].includes(String((closed && closed.closed_by) || ''));
     }
+
+    /* LA TABLÉE SUIVANTE NE PAIE PAS LA PRÉCÉDENTE (nuit de chaos, 6 déc. 2026).
+       Le téléphone encaisse la table ; avant de le lire, la caisse y saisit
+       elle-même la tournée de la tablée suivante. Le serveur ouvre une nouvelle
+       visite pour ce bon, l'addition de la caisse la suit, lignes payées
+       comprises, et la fermeture de la visite payée était ignorée (« l'addition
+       tenue n'est pas la sienne ») : 272 MAD encaissés pour 109, 269 pour 79.
+       Elle retire donc de l'addition ce que cette visite a commandé : les
+       lignes qu'elle porte (téléphone, QR) et celles que la caisse a envoyées
+       sous elle (le bon garde la visite que le serveur a répondue). Le reste
+       (la tournée de la nouvelle tablée, ce qui n'est pas encore parti) reste.
+       Rend true si l'addition a changé. */
+    function dropClosedVisitLines(id, closed) {
+      const visit = String((closed && closed.id) || ''), bill = tableOrders[id] || [];
+      if (!visit || !bill.length || String((closed && closed.closed_by) || '') === 'empty') return false;
+      const sentUnder = new Set();
+      const note = (t) => { if (t && String(t.session || '') === visit && Array.isArray(t.relayLines)) t.relayLines.forEach((l) => { if (l && l.uid) sentUnder.add(String(l.uid)); }); };
+      try { opTickets.forEach(note); kdsOrders.forEach(note); } catch (_) {}
+      const kept = bill.filter((l) => !(l && l.sent && (String(l.orderSession || '') === visit || (!l.orderProLine && sentUnder.has(String(l.uid || ''))))));
+      if (kept.length === bill.length) return false;
+      currentOrder().replaceTable(id, kept);
+      refreshTableNode(id);
+      if (selectedId === id) { if (mode === 'order') renderOrderPanel(id); else renderRightPanel(id); }
+      try { persistShift(); } catch (_) {}
+      return true;
+    }

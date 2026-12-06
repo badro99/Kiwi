@@ -397,8 +397,11 @@ const FLOAT_CENTS = 30000;   // openServiceFloat(page, 300)
 /* The product's rule (assets/caisse-accounting/cloud-sales.js): a till's
    journal is the STORE's settled sales since its service opened, whichever
    device took them (/api/feed), and its « Rapport du jour » keeps the
-   business day of the service's last activity (closing.js · currentBusinessDay).
-   So each till is judged against the server's ledger over that same window. */
+   business day of the service's last activity (closing.js · currentBusinessDay),
+   reaching back to the service's opening when that came before 05:00
+   (day-report.js · shiftFrom, 6 Dec 2026). So each till is judged against the
+   server's ledger over that same window. */
+const reportFrom = (win) => (win.opened > 0 ? win.opened : win.from);
 const storeLedger = (from, to) => night.db.prepare(`SELECT COALESCE(SUM(amount_cents),0) AS net,
   COALESCE(SUM(CASE WHEN method = 'cash' THEN amount_cents ELSE 0 END),0) AS cash,
   COALESCE(SUM(CASE WHEN method = 'card' THEN amount_cents ELSE 0 END),0) AS card, COUNT(*) AS n
@@ -427,15 +430,15 @@ for (const [p, w, deviceId] of TILLS) {
   const r = await w('« Rapport du jour »', async (page) => {
     const win = windows[deviceId] = await tillWindow(page);
     const net = await D.tillReportNet(page);
-    const want = storeLedger(Math.max(win.from, win.opened), win.to).net;
+    const want = storeLedger(reportFrom(win), win.to).net;
     /* When they disagree, name the receipts: the till's journal against the
        server's rows in the same window, by sale id. */
     let diff = [];
     if (net !== Number(want)) {
       const mine = await page.evaluate(({ from, to }) => (typeof journal !== 'undefined' ? journal : []).filter((e) => e && !e.voided)
         .map((e) => ({ id: String(e.serverSaleId || e.sid || e.id || ''), ts: +new Date(e.time), cents: Math.round(Number(e.amount) * 100), method: e.method, label: e.label || e.ref || '', kind: e.kind || '' }))
-        .filter((e) => e.ts >= from && e.ts < to), { from: Math.max(win.from, win.opened), to: win.to });
-      const rows = night.db.prepare('SELECT id, amount_cents, method, label, written_by FROM sales WHERE merchant = ? AND void_ts IS NULL AND ts >= ? AND ts < ?').all(night.merchant, Math.max(win.from, win.opened), win.to);
+        .filter((e) => e.ts >= from && e.ts < to), { from: reportFrom(win), to: win.to });
+      const rows = night.db.prepare('SELECT id, amount_cents, method, label, written_by FROM sales WHERE merchant = ? AND void_ts IS NULL AND ts >= ? AND ts < ?').all(night.merchant, reportFrom(win), win.to);
       const byId = new Map(rows.map((r) => [String(r.id), r]));
       for (const e of mine) {
         const r = byId.get(e.id);

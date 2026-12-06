@@ -35,6 +35,11 @@
  *      one poll: the closure was skipped (« a newer visit sits there »), the
  *      paid lines stayed, and the new party was billed 260,50 MAD for 127,50
  *      (third service night). This one predates the setting.
+ *   6. The till adds the next party's round itself before it has read the
+ *      phone's payment: the server opens a new visit for that round and the
+ *      till's bill moves to it, paid lines and all. The closure of the paid
+ *      visit was then skipped (« the bill is not that visit's »), and the new
+ *      party paid both: 272 MAD for 109, 269 for 79 (chaos night, 6 Dec).
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -89,7 +94,7 @@ async function open(tr) {
 /* One night on the till, played inside the page. `skewMs` is how far the till's
  * clock runs AHEAD of the server's; every poll carries the server's clock
  * (serverNow), exactly as /api/order/queue answers. */
-const night = (page, { stays, skewMs, phone = false, sameTick = false, noFloor = false }) => page.evaluate(({ stays, skewMs, phone, sameTick, noFloor }) => {
+const night = (page, { stays, skewMs, phone = false, sameTick = false, noFloor = false, tillRound2 = false, round1AtTill = false }) => page.evaluate(({ stays, skewMs, phone, sameTick, noFloor, tillRound2, round1AtTill }) => {
   window.KiwiConfig = Object.assign(window.KiwiConfig || {}, { features: Object.assign({}, (window.KiwiConfig || {}).features, { tableStaysPaid: stays }) });
   const free = Object.keys(tables).filter((id) => !(tableOrders[id] || []).length && !(orders[id] || []).length && tables[id].status === 'khawya');
   const named = free.map((id) => ({ id, name: [tables[id].num, tables[id].label, id.replace(/^T/i, '')].map(String).find((n) => n && caisseTableId(n) === id) })).filter((t) => t.name);
@@ -101,13 +106,26 @@ const night = (page, { stays, skewMs, phone = false, sameTick = false, noFloor =
   const order = (t, session, n, at) => ({ id: 'ord-sim-' + n, number: n, mode: 'table', table: t.name, session, status: 'accepted', channel: 'serveur', staff: true,
     server: '', created_ts: at, updated_ts: at, total: item.price, lines: [{ uid: 'l' + n, id: item.id, name: item.name, qty: 1, unitPrice: item.price, price: item.price }] });
   const ingest = (delta, all, sessions, closed) => window.KiwiCaisseKitchen.ingest(delta, all, sessions, closed, [], srv());
-  const view = (t) => ({ status: tables[t.id].status, lines: (tableOrders[t.id] || []).length });
+  const view = (t) => ({ status: tables[t.id].status, lines: (tableOrders[t.id] || []).length, total: (tableOrders[t.id] || []).reduce((sum, l) => sum + l.price * l.qty, 0) });
+  /* A round typed and sent at THIS till: its lines carry no visit tag; the
+     kitchen ticket remembers the visit the server answered with. */
+  const tillTicket = (t, session, n, uids) => {
+    const ticket = { num: 900 + n, opId: 'ord-sim-' + n, type: 'dineIn', table: t.id, session, status: 'new', sentAt: new Date(),
+      items: [{ n: item.name, q: 1, p: item.price }], relayLines: uids.map((uid) => ({ id: item.id, uid, name: item.name, qty: 1, unitPrice: item.price })), paid: false, total: item.price };
+    kdsOrders.push(ticket); opTickets.set(ticket.opId, ticket);
+    return ticket;
+  };
 
   /* Round 1 is seated and on the bill. */
   const opened1 = srv() - 20 * 60000;
   const s1 = { id: 'tsx-round-1', mode: 'table', table: a.name, opened_ts: opened1, seen_ts: opened1 };
   const o1 = order(a, s1.id, 1, opened1 + 60000);
   ingest([o1], [o1], [s1], []);
+  if (round1AtTill) {
+    const own = (tableOrders[a.id] || []).map((l) => { const c = Object.assign({}, l); delete c.orderSession; delete c.orderProLine; return c; });
+    currentOrder().replaceTable(a.id, own);
+    tillTicket(a, s1.id, 1, own.map((l) => l.uid));
+  }
   if (sameTick) {
     /* Round 1 typed at the till itself: its lines carry no visit tag, the
        kitchen relay only names the bill's visit (timerSession). */
@@ -136,7 +154,17 @@ const night = (page, { stays, skewMs, phone = false, sameTick = false, noFloor =
   const s2 = { id: 'tsx-round-2', mode: 'table', table: a.name, opened_ts: opened2, seen_ts: opened2 };
   const o2 = order(a, s2.id, 2, opened2 + 500);
   let afterClose = null;
-  if (!sameTick) {
+  if (tillRound2) {
+    /* The till, still showing the table in progress, adds the next party's
+       round itself; the server opens a new visit for it and the till's bill
+       follows (send-from-floor.js · relayToKitchen). The next poll brings the
+       payment's closure, the new visit and the echo of the till's own round. */
+    currentOrder().append(tableOrders[a.id] || currentOrder().replaceTable(a.id, []), { uid: 'till-r2', id: item.id, name: item.name, price: item.price, qty: 1, note: '', opts: [], optSig: '', sent: true });
+    tillTicket(a, s2.id, 2, ['till-r2']);
+    tableSettlement().project(tables[a.id], { timerSession: s2.id });
+    const echo = Object.assign(order(a, s2.id, 2, opened2 + 500), { channel: 'caisse', staff: false, lines: [{ uid: 'till-r2', id: item.id, name: item.name, qty: 1, unitPrice: item.price, price: item.price }] });
+    ingest([o1paid, echo], [o1paid, echo], [s2], close1);
+  } else if (!sameTick) {
     ingest([o1paid], [o1paid], [], close1);
     afterClose = view(a);
     ingest([o2], [o1paid, o2], [s2], []);
@@ -149,8 +177,8 @@ const night = (page, { stays, skewMs, phone = false, sameTick = false, noFloor =
   releasePhoneTable(b.id, 'caisse', true);
   ingest([], [o1paid, o2], [s2, s3], []);
   const zombie = { ...view(b), pruned: released.some((r) => r.session === s3.id && r.why === 'prune-stale') };
-  return { seated1, afterClose, round2, pruned, zombie };
-}, { stays, skewMs, phone, sameTick, noFloor });
+  return { seated1, afterClose, round2, pruned, zombie, price: item.price };
+}, { stays, skewMs, phone, sameTick, noFloor, tillRound2, round1AtTill });
 
 try {
   await S.run('till · « Réglée » survives the paid closure, a new round lands at once', async (tr) => {
@@ -186,6 +214,16 @@ try {
     for (const [stays, noFloor] of [[true, false], [false, false], [true, true]]) {
       const r = await night(page, { stays, skewMs: 0, phone: true, sameTick: true, noFloor });
       check(r.round2.status === 'ka-yaklo' && r.round2.lines === 1, `the new party's bill holds its own round only (setting ${stays ? 'on' : 'off'}${noFloor ? ', « Réglée » never reached the till' : ''})`, JSON.stringify(r.round2));
+    }
+    check(errors.length === 0, 'no script error on the till', errors.join(' | '));
+  });
+
+  await S.run('till · paid on a phone, the till types the next party\'s round before it knows: billed alone', async (tr) => {
+    const { page, errors } = await open(tr);
+    for (const [stays, round1AtTill] of [[true, false], [false, false], [true, true], [false, true]]) {
+      const r = await night(page, { stays, skewMs: 0, phone: true, noFloor: true, tillRound2: true, round1AtTill });
+      check(r.round2.status === 'ka-yaklo' && r.round2.lines === 1 && Math.abs(r.round2.total - r.price) < 0.001,
+        `the new party pays its own round only, never the paid one (setting ${stays ? 'on' : 'off'}, round 1 ${round1AtTill ? 'typed at the till' : 'from the phone'})`, JSON.stringify(r.round2));
     }
     check(errors.length === 0, 'no script error on the till', errors.join(' | '));
   });
