@@ -369,7 +369,7 @@
       'dash.hero.ai.chip2': "Tonight's sales forecast",
       'dash.hero.ai.chip3': 'Why is my average check dropping?',
       'dash.hero.ai.soon': 'Coming soon',
-      'dash.hh.title': 'PEAK HOURS',
+      'dash.hh.title': 'Peak hours',
       'dash.hh.less': 'Less activity',
       'dash.hh.more': 'More activity',
       'dash.hh.ai.eyebrow': 'KIWI INSIGHTS',

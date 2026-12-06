@@ -98,7 +98,7 @@
 .rp-card h3{margin:0 0 12px;font-size:14px;font-weight:600}
 .rp-note{margin:0;color:var(--n-500,#6F6C65);font-size:12.5px;line-height:1.5}
 .rp-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
-.rp-kpi{border:1px solid var(--n-200,rgba(10,15,13,.12));border-radius:16px;background:var(--surface,#FFFDFA);padding:14px;display:grid;gap:4px;min-width:0}
+.rp-kpi{border:1px solid var(--n-200,rgba(10,15,13,.12));border-radius:16px;background:var(--surface,#FFFDFA);padding:14px;display:grid;gap:4px;align-content:start;min-width:0}
 .rp-kpi span{font-size:12px;color:var(--n-500,#6F6C65)}
 .rp-kpi b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;overflow-wrap:anywhere}
 .rp-kpi.hero{grid-column:span 2;background:var(--paper-soft,#EFECE4)}
