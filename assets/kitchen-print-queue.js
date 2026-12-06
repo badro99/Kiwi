@@ -720,7 +720,9 @@
        document before KiwiPrinter transports the resulting bytes. */
     var print = job.type === 'receipt'
       ? (window.KiwiReceipt && typeof window.KiwiReceipt.print === 'function'
-          ? window.KiwiReceipt.print(job.payload)
+          /* Thermique seul : un envoi raté reste en file et réessaie, au lieu d'ouvrir
+             la boîte d'impression du système et d'être compté imprimé (Pasta Corner, 6 déc.). */
+          ? window.KiwiReceipt.print(job.payload, { thermalOnly: true })
           : Promise.resolve({ ok: false, reason: 'receipt-renderer-unavailable' }))
       : (window.KiwiPrinter && typeof window.KiwiPrinter.printKitchen === 'function'
           ? window.KiwiPrinter.printKitchen(job.payload, { station: station, clientRef: 'kq.' + job.id })

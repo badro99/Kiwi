@@ -127,7 +127,8 @@ await S.run('Plus on a phone: the cashier, then the tables as cards', async (t) 
   t.step('Plus starts with the cashier: change cashier, language and sign out');
   await tapText(page, 'Plus|More', '[data-id]');
   await page.waitForFunction(() => document.querySelector('k-sheet[open]'));
-  const rows = await page.evaluate(() => [...document.querySelectorAll('k-sheet[open] k-list')].map((l) => (l.rows || []).map((r) => r.id)).flat());
+  /* On a phone, Plus is the tablet's side menu (k-sidebar, icons and short labels) in a sheet. */
+  const rows = await page.evaluate(() => [...document.querySelectorAll('k-sheet[open] k-sidebar')].map((n) => (n.sections || []).map((sec) => sec.items.map((it) => it.id))).flat(2).filter((id) => id !== 'sync'));
   assert.deepEqual(rows.slice(0, 2), ['me.switch', 'me'], `the cashier rows come first (${rows.slice(0, 4).join(', ')})`);
   await tapText(page, '^Langue');
   await page.waitForFunction(() => document.querySelector('k-popover[open]'));
@@ -415,7 +416,7 @@ await S.run('native feel: press, pull a sheet down, flick the bill', async (t) =
   t.step('a dialog pulled down by its top closes; a nudge springs back');
   await tapText(page, 'Plus|More', '[data-id]');
   await page.waitForFunction(() => document.querySelector('k-sheet[open]'));
-  await tapText(page, "Entrée ou sortie d'espèces");
+  await tapText(page, '^Mouvement caisse');
   await wait(600);
   const veil = await page.evaluate(() => !!document.querySelector('.modal-veil.is-open .modal'));
   assert.ok(veil, 'a dialog is open');

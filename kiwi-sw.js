@@ -202,7 +202,7 @@ var SHELL = [
   '/assets/caisse/catalogue.js?v=49',
   '/assets/staff-perms-till.js?v=16',
   '/assets/owner-approval.js?v=1',
-  '/assets/caisse/till-frame.js?v=58',
+  '/assets/caisse/till-frame.js?v=59',
   '/assets/caisse/orders.js?v=2',
   '/assets/caisse/payment.js?v=17',
   '/assets/caisse/split-tender.js?v=16',
@@ -473,7 +473,7 @@ var SHELL = [
   /* Le reçu de caisse. Dans la coquille hors-ligne pour la même raison que le
      rapport journalier : un ticket s'imprime au comptoir, parfois sans réseau,
      et un client qui repart sans reçu ne revient pas le chercher. */
-  '/assets/receipt.js?v=56', '/assets/receipt-social.js?v=5', '/assets/close-hours.js?v=3', '/assets/receipt-country.js?v=2', '/assets/receipt-gift.js?v=4',
+  '/assets/receipt.js?v=57', '/assets/receipt-social.js?v=5', '/assets/close-hours.js?v=3', '/assets/receipt-country.js?v=2', '/assets/receipt-gift.js?v=4',
   '/assets/receipt-ui.js?v=7',
   '/assets/invoice.js?v=31',
   '/assets/merchant-config.js?v=309', '/assets/kiwi-country.js?v=5',
@@ -621,7 +621,7 @@ var SHELL = [
   /* File locale durable et dédupliquée des bons cuisine. Sans ce module hors
      ligne, une commande prise pendant une coupure pourrait atteindre la
      cuisine à l'écran sans jamais sortir sur la thermique. */
-  '/assets/kitchen-print-queue.js?v=48',
+  '/assets/kitchen-print-queue.js?v=49',
   '/assets/food-production-print.js?v=2',
   '/assets/pos-sale.js?v=46',
   '/assets/pos-dispatch.js?v=698',
@@ -687,7 +687,7 @@ var SHELL = [
   '/assets/kit/layout.js?v=1',
   '/assets/kit/nav.js?v=12',
   '/assets/kit/till.js?v=72',
-  '/assets/kit/till-frame.js?v=20',
+  '/assets/kit/till-frame.js?v=21',
   '/assets/kit/till-attendance.js?v=1',
   '/assets/kit/till-online.js?v=6',
   '/assets/kit/till-z.js?v=4',

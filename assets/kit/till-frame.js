@@ -301,8 +301,11 @@
   root.addEventListener('resize', function () { if (pay && !pay.hidden) place(); });
 
   /* More (§18.3): a sheet of sections, each a <k-list> of rows the host
-     chose; a row reaches api.act as more.select with its id. */
-  function openMore(sections, heading) {
+     chose; a row reaches api.act as more.select with its id. With opts.nav
+     the sheet holds one <k-sidebar> instead, the side panel the tablet opens
+     (icon and label per row, sections { label, items }): the phone's side
+     menu looks like the iPad's (owner, 6 Dec 2026). */
+  function openMore(sections, heading, opts) {
     if (!CE.get('k-sheet') || !CE.get('k-list')) return false;
     if (!more) {
       more = doc.createElement('k-sheet');
@@ -310,7 +313,7 @@
       more.addEventListener('kiwi:action', function (e) {
         var d = e.detail || {};
         if (d.action === 'k.sheet.close') { more.removeAttribute('open'); return; }
-        if (d.action !== 'k.list.select') return;
+        if (d.action !== 'k.list.select' && d.action !== 'k.sidebar.select') return;
         e.stopPropagation();
         more.removeAttribute('open');
         if (api && typeof api.act === 'function') api.act('more.select', d.id == null ? null : String(d.id), {});
@@ -326,6 +329,15 @@
     }
     more.setAttribute('heading', heading || '');
     more.textContent = '';
+    if (opts && opts.nav && CE.get('k-sidebar')) {
+      var nav = doc.createElement('k-sidebar');
+      nav.setAttribute('flush', '');
+      nav.setAttribute('label', heading || '');
+      nav.sections = (sections || []).filter(function (sec) { return sec.items && sec.items.length; });
+      more.appendChild(nav);
+      more.setAttribute('open', '');
+      return true;
+    }
     (sections || []).forEach(function (sec) {
       if (!sec.rows || !sec.rows.length) return;
       var h = doc.createElement('p');

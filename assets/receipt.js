@@ -1409,14 +1409,21 @@
       if (KP && bytes && (KP.isConnected ? KP.isConnected() : KP.isConfigured && KP.isConfigured())) {
         return KP.printBytes(bytes, 'caisse').then(function (r) {
           if (r && r.ok) return r;
+          if (o.thermalOnly) return thermalMissed(r, (r && r.reason) || 'imprimante injoignable');
           return degraded(browser(doc, o), (r && r.reason) || 'imprimante injoignable');
         }, function (e) {
+          if (o.thermalOnly) return thermalMissed(null, (e && e.message) || 'imprimante injoignable');
           return degraded(browser(doc, o), (e && e.message) || 'imprimante injoignable');
         });
       }
       return browser(doc, o);
     });
     })().then(function (r) { announce(r && r.ok); return r; }, function (e) { announce(false); throw e; });
+  }
+  /* thermalOnly (la file durable) : pas de boîte système, l'échec reste un échec
+     et un envoi incertain reste incertain, pour que la file réessaie ou demande. */
+  function thermalMissed(r, reason) {
+    return Object.assign({}, r || {}, { ok: false, thermalFailed: true, reason: reason });
   }
   /* Le repli a bien produit quelque chose, mais pas ce qui était demandé. */
   function degraded(result, reason) {

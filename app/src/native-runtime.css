@@ -695,6 +695,8 @@ html.kiwi-native .kiwi-native-burger:active{transform:scale(.94)}
 html.kiwi-native body.kiwi-native-till .main-head{position:relative}
 html.kiwi-native body.kiwi-native-till .main-head > .kiwi-native-burger{position:absolute;top:5px;inset-inline-start:14px;margin:0}
 html.kiwi-native body.kiwi-native-till .main-head:has(> .kiwi-native-burger) .main-title{padding-inline-start:54px!important}
+/* The 2027 phone till: its capsule bar is the navigation and More holds the account group, so the ☰ only took room beside the title (owner, 6 Dec 2026). The iPad keeps it. */
+@media (max-width:767.98px){html.kiwi-native[data-k-till] body.kiwi-native-till .main-head > .kiwi-native-burger{display:none}html.kiwi-native[data-k-till] body.kiwi-native-till .main-head:has(> .kiwi-native-burger) .main-title{padding-inline-start:0!important}}
 html.kiwi-native body.kiwi-native-kitchen header.top .brand{display:flex;align-items:center}
 .kiwi-native-menu-scrim{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:opacity .28s ease}
 .kiwi-native-menu{position:fixed;top:0;bottom:0;inset-inline-start:0;z-index:2147483001;width:min(84vw,340px);display:flex;flex-direction:column;box-sizing:border-box;border-top:var(--kiwi-safe-top,0px) solid #05090B;padding:12px 0 calc(var(--kiwi-safe-bottom,0px) + 16px);background:#05090B;color:#F7F5F0;box-shadow:none;visibility:hidden;transform:translateX(-104%);transition:transform .34s cubic-bezier(.2,.8,.2,1),box-shadow .34s ease,visibility 0s linear .34s;overflow-y:auto;overscroll-behavior:contain}

@@ -1665,6 +1665,7 @@ section('Whole-project regressions');
     'takeout-kds-ready-test.mjs',
     'caisse-godmode-toggles-test.mjs',
     'kitchen-print-queue-test.mjs',
+    'receipt-thermal-only-test.mjs',
     'kitchen-recovery-test.mjs',
     'kitchen-void-slip-test.mjs',
     'course-firing-browser-test.mjs',

@@ -184,7 +184,9 @@
       });
       nativeHostPost({
         version:1, screen:'workspace', role:'caisse', locale:String(root.lang || 'fr'), rtl:root.dir === 'rtl', selected:selected, trailingInset:trailingInset,
-        tabs:nativeBlockingLayer() || nativeRegisterOpen() || sheetUp || window.innerWidth > 900 ? [] : tabItems.map(function (item) { return { id:item[0], label:item[1] }; })
+        /* The 2027 till (html[data-k-till]) draws its own capsule bar: the host's
+           labelled Floor · Takeaway · Waiting bar sat on top of it (owner, 6 Dec 2026). */
+        tabs:nativeBlockingLayer() || nativeRegisterOpen() || sheetUp || root.hasAttribute('data-k-till') || window.innerWidth > 900 ? [] : tabItems.map(function (item) { return { id:item[0], label:item[1] }; })
       });
     }
     function activateNativeTab(mode) {
@@ -210,6 +212,7 @@
     window.KiwiNativeHostAction = function (payload) { if (nativeWorkspaceAction(payload)) return; if (payload && payload.action === 'navigate') activateNativeTab(String(payload.id || '')); };
     window.KiwiNativeHostRequestState = syncTabs;
     new MutationObserver(syncTabs).observe(document.body, { attributes: true, attributeFilter: ['data-mode', 'class'] });
+    new MutationObserver(syncTabs).observe(root, { attributes: true, attributeFilter: ['data-k-till'] });
     // Rotating an iPad or resizing a Split View pane crosses the 900 pt line
     // without any class changing; the tab list and the dock follow the size.
     var tabsResizeQueued = false;
@@ -226,6 +229,23 @@
     });
     var tillSidebar = document.querySelector('.sidebar');
     var mountTillAccount = function () { mountNativeAccountGroup(tillSidebar); };
+    /* The 2027 phone till has no ☰ (its bar is the navigation): its More sheet
+       ends with this same account group, Change role first (owner, 6 Dec 2026). */
+    var TILL_ACCOUNT_ICON = { 'change-role': 'swap_horiz', 'sign-out': 'logout' };
+    window.KiwiNativeTillMore = {
+      section: function () {
+        var box = tillSidebar && tillSidebar.querySelector('.kno-account');
+        if (!box) return null;
+        return { label: box.getAttribute('aria-label') || '', items: Array.prototype.map.call(box.querySelectorAll('[data-kno-account]'), function (b) {
+          var id = b.getAttribute('data-kno-account');
+          return { id: 'native.' + id, icon: TILL_ACCOUNT_ICON[id] || 'more_horiz', label: (b.textContent || '').trim() };
+        }) };
+      },
+      select: function (id) {
+        var b = tillSidebar && tillSidebar.querySelector('.kno-account [data-kno-account="' + id + '"]');
+        if (b) b.click();
+      }
+    };
     mountTillAccount();
     new MutationObserver(mountTillAccount).observe(root, { attributes:true, attributeFilter:['lang'] });
     /* A register has no restaurant sidebar, so the account actions (change role,

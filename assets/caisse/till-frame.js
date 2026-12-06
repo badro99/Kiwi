@@ -823,6 +823,7 @@
       return el;
     }
     function tillKitOpenMore() {
+      if (tillKitPhoneMore()) return;
       const sections = TILL_KIT_MORE.map(([title, rows]) => ({
         title: kkt(title),
         rows: rows.filter((r) => !r[2] || tillKitLive(r[2])).map(([id, key]) => ({
@@ -848,6 +849,27 @@
       }
       window.KiwiTillFrame.openMore(sections, kkt('till.nav.more'));
     }
+    /* Le téléphone : Plus devient son menu latéral, le même que celui que
+       la tablette ouvre (icône et libellé court par rangée, Service, Gestion,
+       Cet appareil), dans la feuille, aux couleurs de la feuille. En tête la
+       synchronisation et le caissier ; en pied, sur l'app iPhone, Changer de
+       rôle et la déconnexion, que le bouton ☰ portait (propriétaire, 6 déc. 2026). */
+    function tillKitPhoneMore() {
+      const F = window.KiwiTillFrame;
+      if (!(F.capsule && F.capsule()) || tillKitLocked() || !customElements.get('k-sidebar')) return false;
+      const sections = [];
+      const sync = tillKitSyncRows().filter((r) => r.n <= 7 || r.n === 9);
+      if (sync.length) sections.push({ items: [{ id: 'sync', icon: sync[0].icon, label: sync[0].text }] });
+      const who = tillKitMeWho();
+      sections.push({ label: who.name ? who.name + (document.documentElement.dir === 'rtl' ? '\u200e' : '') : kkt('till.me.title'), items: [
+        { id: 'me.switch', icon: 'lock', label: kkt('till.me.switch') },
+        { id: 'me', icon: 'tune', label: kkt('till.me.language') + ' · ' + kkt('till.me.night') }] });
+      tillKitDrawerSections().forEach((sec) => sections.push({ label: sec.label,
+        items: sec.items.map((it) => Object.assign({}, it, { id: it.id.slice(2) })) }));
+      const native = window.KiwiNativeTillMore && window.KiwiNativeTillMore.section && window.KiwiNativeTillMore.section();
+      if (native && native.items && native.items.length) sections.push(native);
+      return F.openMore(sections, kkt('till.nav.more'), { nav: true });
+    }
     /* Stock, Menu and the till check are full-screen pages over the till.
        Choosing another place on the rail or in Plus leaves them, or they
        stayed painted over Salle while the rail said Salle (owner, 2026-11-09).
@@ -862,6 +884,7 @@
     }
     function tillKitMore(id) {
       if (id === 'reload') { location.reload(); return; }
+      if (id.indexOf('native.') === 0) { if (window.KiwiNativeTillMore) window.KiwiNativeTillMore.select(id.slice(7)); return; }
       if (id === 'me.switch') { tillKitLockCashier(); return; }
       if (id === 'me') {
         const tabs = window.KiwiTillFrame.tabs && window.KiwiTillFrame.tabs();

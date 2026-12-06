@@ -341,12 +341,13 @@ try {
     await tapTab(page, 'more');
     const row = await page.evaluate(() => {
       const sh = document.querySelector('k-sheet[open]');
-      const first = sh && sh.querySelector('k-list');
-      const li = first && first.shadowRoot.querySelector('li');
+      /* On a phone, More is the tablet's side menu (k-sidebar) in a sheet. */
+      const nav = sh && sh.querySelector('k-sidebar');
+      const li = nav && nav.shadowRoot.querySelector('.it[data-id]');
       return { id: li ? li.getAttribute('data-id') : '', text: li ? li.textContent.trim() : '' };
     });
     check(row.id === 'sync', `the first row of More is the sync row (${row.text})`);
-    await page.evaluate(() => document.querySelector('k-sheet[open] k-list').shadowRoot.querySelector('li[data-id="sync"] button').click());
+    await page.evaluate(() => document.querySelector('k-sheet[open] k-sidebar').shadowRoot.querySelector('.it[data-id="sync"]').click());
     await sleep(400);
     const pop = await page.evaluate(() => { const p = document.querySelector('k-popover[open]'); return p ? p.textContent.trim() : ''; });
     check(pop.length > 0, `the row opens the indicator's detail (${pop.slice(0, 40)})`);

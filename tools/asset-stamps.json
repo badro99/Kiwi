@@ -456,8 +456,8 @@
     "sha": "5c6725efbe2d4956"
   },
   "assets/caisse/till-frame.js": {
-    "v": "58",
-    "sha": "64c88a7aedfd21cf"
+    "v": "59",
+    "sha": "800309b7921d386b"
   },
   "assets/caisse/two-tills.js": {
     "v": "1",
@@ -1388,8 +1388,8 @@
     "sha": "b7e1f27be387dc47"
   },
   "assets/kit/till-frame.js": {
-    "v": "20",
-    "sha": "07dce65c91b2e286"
+    "v": "21",
+    "sha": "bac173854d65215f"
   },
   "assets/kit/till-online.js": {
     "v": "6",
@@ -1416,8 +1416,8 @@
     "sha": "c7b39a2ab9df9e55"
   },
   "assets/kitchen-print-queue.js": {
-    "v": "48",
-    "sha": "8422c369a5e65fe9"
+    "v": "49",
+    "sha": "f3154b615b01657c"
   },
   "assets/kitchen-relay.js": {
     "v": "27",
@@ -2700,8 +2700,8 @@
     "sha": "f766fadc700734b9"
   },
   "assets/receipt.js": {
-    "v": "56",
-    "sha": "edbb2b87e1e1f6ac"
+    "v": "57",
+    "sha": "16f3f3da4026de3d"
   },
   "assets/reception-view.js": {
     "v": "4",
