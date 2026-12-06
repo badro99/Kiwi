@@ -41,6 +41,72 @@ function load(lang) {
 }
 
 const src = read('assets/landing-demo-funnel.js');
+async function okAsync(label, fn) {
+  try { await fn(); passed++; console.log(`  ✓ ${label}`); }
+  catch (e) { failed++; console.log(`  ✗ ${label}\n      ${String(e.message).split('\n')[0]}`); }
+}
+const json = (status, body) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+const memory = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+/* The real sheet in a minimal DOM: its markup, its listeners, the page's demo links. */
+function sheet(lang, { search = '', answer = () => json(200, { ok: true, reference: 'D-0000-TEST' }), trades } = {}) {
+  const local = memory(), session = memory();
+  const listeners = {}, docClick = [], timers = [], deadlines = [], replaced = [], calls = [];
+  let open = null;
+  const lock = new Set();
+  const stub = () => ({ focus() {}, matches: () => true, scrollIntoView() {} });
+  const body = { innerHTML: '', scrollTop: 0, querySelector: stub };
+  const make = () => {
+    const n = { innerHTML: '', className: '', classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {}, removeAttribute() {},
+      addEventListener: (t, f) => { listeners[t] = f; }, remove() {}, contains: () => true,
+      querySelector: (s) => (s === '[data-body]' ? body : stub()), querySelectorAll: () => [] };
+    return n;
+  };
+  const document = {
+    documentElement: { getAttribute: (a) => (a === 'lang' ? lang : null), classList: { add: (c) => lock.add(c), remove: (c) => lock.delete(c) } },
+    body: { appendChild: (n) => { open = n; } }, head: { appendChild() {} }, activeElement: null, readyState: 'complete', currentScript: null,
+    addEventListener: (t, f) => { if (t === 'click') docClick.push(f); }, getElementById: () => ({}), querySelector: () => null, createElement: make,
+  };
+  const window = {};
+  const ctx = {
+    window, document, console, JSON, Object, Array, String, Number, Date, Math, RegExp, Promise, Uint8Array, encodeURIComponent, AbortController, crypto: globalThis.crypto,
+    setTimeout: (f, ms) => { (ms === 12000 ? deadlines : ms === 0 ? timers : []).push(f); return 0; }, clearTimeout() {},
+    requestAnimationFrame: (f) => f(), location: { pathname: '/' + lang + '/', search, hash: '' },
+    history: { state: null, replaceState: (_, __, url) => replaced.push(url) },
+    localStorage: local, sessionStorage: session, navigator: {},
+    fetch: (url, options) => { calls.push({ url, options }); return api.answer(); },
+  };
+  window.window = window;
+  vm.createContext(ctx);
+  if (trades) window.KiwiTrades = { LIST: trades }; else vm.runInContext(read('assets/trades.js'), ctx);
+  vm.runInContext(read('assets/landing-demo-funnel.js'), ctx);
+  const F = window.KiwiDemoFunnel;
+  const api = {
+    F, local, session, timers, deadlines, replaced, calls, answer,
+    html: () => body.innerHTML, shell: () => (open ? open.innerHTML : ''), isOpen: () => lock.has('kdf-lock'),
+    waHref: () => (body.innerHTML.match(/data-wa-aside href="([^"]+)"/) || [])[1] || '',
+    /* A click on a link of the page, through the sheet's own capture listener. */
+    click({ href, text, attrs = {} }) {
+      const a = { textContent: text, getAttribute: (k) => (k === 'href' ? href : attrs[k] ?? null), hasAttribute: (k) => k in attrs };
+      const matches = (sel) => sel.split(/,\s*/).some((one) => {
+        const m = one.match(/^a\[href\^="([^"]+)"\]$/);
+        if (m) return href.startsWith(m[1]);
+        const d = one.match(/^a\[([\w-]+)\]$/);
+        return !!(d && d[1] in attrs);
+      });
+      let prevented = false;
+      const e = { button: 0, defaultPrevented: false, preventDefault: () => { prevented = true; }, target: { closest: (sel) => (matches(sel) ? a : null) } };
+      docClick.forEach((f) => f(e));
+      return prevented;
+    },
+    tap(dataset) {
+      const b = { ...dataset, hasAttribute: () => false, setAttribute() {} };
+      listeners.click({ target: { closest: () => b } });
+    },
+    type(field, value) { listeners.input({ target: { dataset: { field }, value, removeAttribute() {} } }); },
+    key(k) { listeners.keydown({ key: k, preventDefault() {} }); },
+  };
+  return api;
+}
 const css = read('assets/landing-demo-funnel.css');
 const W = load('fr');
 const F = W.KiwiDemoFunnel;
@@ -128,7 +194,8 @@ ok('icons are vendored Material Symbols that exist on disk', () => {
 });
 ok('the precise trade comes from trades.js, not a copy', () => {
   assert.ok(W.KiwiTrades.LIST.length >= 18);
-  assert.match(src, /window\.KiwiTrades && window\.KiwiTrades\.LIST/);
+  const two = sheet('fr', { trades: [{ id: 'cafe', base: 'restaurant', label: { fr: 'Café' } }, { id: 'fleuriste', base: 'boutique', label: { fr: 'Fleuriste' } }] });
+  assert.equal([...two.F._tradeChips().matchAll(/data-trade="/g)].length, 2, 'whatever trades.js lists is what the sheet offers');
 });
 ok('every business type in trades.js is offered, one tap each, grouped by family', () => {
   const html = F._tradeChips();
@@ -136,7 +203,15 @@ ok('every business type in trades.js is offered, one tap each, grouped by family
   assert.equal(ids.length, W.KiwiTrades.LIST.length);
   for (const t of W.KiwiTrades.LIST) assert.ok(ids.some((m) => m[1] === t.id && m[2] === t.base), t.id);
   assert.equal((html.match(/class="kdf-group"/g) || []).length, 4);
-  assert.match(src, /state\.family = picking \? \(b\.dataset\.base === 'autre' \? 'boutique' : b\.dataset\.base\) : '';/);
+  /* One tap picks the trade and its family, a second tap clears both; « autre » files under boutique. */
+  const p = sheet('fr');
+  p.F.open();
+  p.tap({ dataset: { trade: 'cafe', base: 'restaurant' } });
+  assert.deepEqual([p.F._state().trade, p.F._state().family], ['cafe', 'restaurant']);
+  p.tap({ dataset: { trade: 'cafe', base: 'restaurant' } });
+  assert.deepEqual([p.F._state().trade, p.F._state().family], ['', '']);
+  p.tap({ dataset: { trade: 'autre', base: 'autre' } });
+  assert.equal(p.F._state().family, 'boutique');
 });
 ok('nothing is sent until the four required fields are there; email and phone are checked', () => {
   fill(F, {});
@@ -161,35 +236,98 @@ ok('the WhatsApp fallback carries every answer and the reference when there is o
   fill(en, { firstName: 'Sam', business: 'TEST KIWI', family: 'boutique', phone: '0600000000' });
   assert.doesNotMatch(en._waText(''), / : /, 'English uses "Name: x", not the French spacing');
 });
-ok('posts to /api/demo-request with a deadline; a server refusal falls back to WhatsApp', () => {
-  assert.match(src, /var API = '\/api\/demo-request';/);
-  assert.match(src, /return fetchDeadline\(API,/);
-  assert.match(src, /if \(res\.status === 400 && res\.body && res\.body\.field\)/);
-  assert.match(src, /phase = 'failed';/);
-});
-ok('the honeypot is out of reach for people and never saved', () => {
-  assert.match(src, /class="kdf-trap" aria-hidden="true"><label>Website<input tabindex="-1" autocomplete="off" data-field="website"/);
-  assert.match(src, /if \(f !== 'website'\) save\(\);/);
-});
 ok('never claims a booked appointment, only a call to confirm', () => {
   for (const l of LOCALES) assert.ok(F.STR[l].doneSteps && F.STR[l].doneSteps.length === 3, l);
   assert.doesNotMatch(F.STR.fr.doneLead + F.STR.fr.doneSteps.join(' '), /réservé|rendez-vous confirmé/i);
 });
 ok('the existing business number is kept, and only demo buttons open the sheet', () => {
-  assert.match(src, /var WA = '212624495159';/);
-  assert.match(src, /var DEMO = \/d\[ée\]mo\|عرض\/i;/);
-  assert.match(src, /if \(href\.indexOf\('\?'\) >= 0\) return;/);
-  assert.match(src, /a\[data-kiwi-demo\]/);
+  const p = sheet('fr');
+  const wa = (text, href = 'https://wa.me/212624495159', attrs = {}) => p.click({ href, text, attrs });
+  assert.equal(wa('Demander une démo'), true, 'a WhatsApp demo button on the business number opens the sheet');
+  p.F.close();
+  assert.equal(wa('اطلب عرضا توضيحيا'), true, 'its Arabic wording too');
+  p.F.close();
+  assert.equal(wa('Demander une démo', 'https://wa.me/212624495159?text=Bonjour'), false, 'a link that already carries its message is left alone');
+  assert.equal(wa('Nous écrire'), false, 'a plain WhatsApp contact link is left alone');
+  assert.equal(wa('Demander une démo', 'https://wa.me/212600000000'), false, 'another number is left alone');
+  assert.equal(wa('Essayer', '/fr/essai', { 'data-kiwi-demo': '' }), true, 'any link marked data-kiwi-demo opens it');
+  p.F.close();
+  assert.equal(p.F._waText('').length > 0 && /^https:\/\/wa\.me\/212624495159\?text=/.test(p.waHref()), true, 'the sheet’s own WhatsApp link goes to the business number');
 });
 ok('?demo=1 opens the sheet on arrival and closing drops it from the address', () => {
-  assert.match(src, /if \(\/\[\?&\]demo=1\(\?:&\|\$\)\/\.test\(location\.search\)\) \{\n      var go/);
-  assert.match(src, /history\.replaceState\(history\.state, ''/);
+  const p = sheet('fr', { search: '?demo=1&utm=guide' });
+  p.timers.splice(0).forEach((f) => f());
+  assert.equal(p.isOpen(), true, 'opened on arrival');
+  p.F.close();
+  assert.deepEqual(p.replaced, ['/fr/?utm=guide'], 'closing drops demo=1 and keeps the rest');
+  const q = sheet('fr', { search: '?demo=1' });
+  q.timers.splice(0).forEach((f) => f());
+  q.F.close();
+  assert.deepEqual(q.replaced, ['/fr/']);
 });
 ok('a dialog with a title, a focus trap and Escape', () => {
-  assert.match(src, /role="dialog" aria-modal="true" aria-labelledby="kdf-title"/);
-  assert.equal((src.match(/id="kdf-title"/g) || []).length, 3, 'form, done and failed each name the dialog');
-  assert.match(src, /if \(e\.key === 'Escape'\)/);
+  const p = sheet('fr');
+  p.F.open();
+  assert.match(p.shell(), /role="dialog" aria-modal="true" aria-labelledby="kdf-title"/);
+  assert.match(p.html(), /id="kdf-title"/, 'the form names the dialog');
+  p.key('Escape');
+  assert.equal(p.isOpen(), false, 'Escape closes it');
 });
+/* ── Sending, through the real sheet (a lost answer and a reload: landing-demo-retry-test.mjs) ── */
+await okAsync('posts to /api/demo-request; accepted shows the reference and clears the draft', async () => {
+  const p = sheet('fr', { answer: () => json(200, { ok: true, reference: 'D-0612-ABCD' }) });
+  p.F.open();
+  fill(p.F, { firstName: 'Salma', business: 'TEST KIWI', family: 'restaurant', phone: '0612345678' });
+  await p.F._send();
+  const [call] = p.calls;
+  assert.equal(call.url, '/api/demo-request');
+  assert.equal(call.options.method, 'POST');
+  const body = JSON.parse(call.options.body);
+  assert.equal(body.firstName, 'Salma');
+  assert.match(body.submission, /^[0-9a-f-]{36}$/, 'the request carries its identity');
+  assert.equal(p.F._phase(), 'done');
+  assert.match(p.html(), /<b dir="ltr">D-0612-ABCD<\/b>/);
+  assert.match(p.html(), /id="kdf-title"/, 'the done screen names the dialog');
+  assert.equal(p.local.getItem('kiwiDemoFunnelPending'), null);
+});
+await okAsync('a refused field sends the visitor back to it; a server refusal falls back to WhatsApp', async () => {
+  const p = sheet('fr', { answer: () => json(400, { error: 'invalid', field: 'phone' }) });
+  p.F.open();
+  fill(p.F, { firstName: 'Salma', business: 'TEST KIWI', family: 'restaurant', phone: '0612345678' });
+  await p.F._send();
+  assert.equal(p.F._phase(), 'form');
+  assert.ok(p.html().includes('id="kdf-err-phone">' + p.F.STR.fr.phoneBad), 'the phone field carries the server’s refusal');
+  p.answer = () => json(503, { error: 'storage-unavailable' });
+  await p.F._send();
+  assert.equal(p.F._phase(), 'failed');
+  assert.match(p.html(), /id="kdf-title">Votre demande n’est pas partie/, 'the failed screen names the dialog');
+  assert.match(p.html(), /data-wa-fail href="https:\/\/wa\.me\/212624495159\?text=[^"]*Salma/);
+  assert.ok(JSON.parse(p.local.getItem('kiwiDemoFunnelPending')).state.phone === '0612345678', 'kept on the device');
+});
+await okAsync('a server that never answers is cut at the deadline, and the request is not called lost', async () => {
+  const p = sheet('fr', { answer: () => new Promise(() => {}) });
+  p.F.open();
+  fill(p.F, { firstName: 'Salma', business: 'TEST KIWI', family: 'restaurant', phone: '0612345678' });
+  const sending = p.F._send();
+  assert.equal(p.F._phase(), 'sending');
+  p.deadlines.splice(0).forEach((f) => f());
+  await sending;
+  assert.equal(p.F._phase(), 'failed');
+  assert.equal(p.calls[0].options.signal.aborted, true, 'the request is aborted');
+  assert.match(p.html(), /data-uncertain/);
+});
+await okAsync('the honeypot is out of reach for people and never saved', async () => {
+  const p = sheet('fr');
+  p.F.open();
+  assert.match(p.html(), /class="kdf-trap" aria-hidden="true"><label>Website<input tabindex="-1" autocomplete="off" data-field="website"/);
+  p.type('website', 'http://spam.example');
+  assert.equal(p.session.getItem('kiwiDemoFunnel2'), null, 'typing in the trap saves nothing');
+  p.type('firstName', 'Salma');
+  const saved = JSON.parse(p.session.getItem('kiwiDemoFunnel2'));
+  assert.equal(saved.firstName, 'Salma');
+  assert.equal('website' in saved, false, 'and the trap never reaches storage');
+});
+
 const pages = ['index.html', 'fr/index.html', 'en/index.html', 'ar/index.html', 'de/index.html', 'es/index.html', 'it/index.html', 'nl/index.html'];
 ok('every landing page loads trades.js, the sheet script and its stylesheet', () => {
   for (const p of pages) {

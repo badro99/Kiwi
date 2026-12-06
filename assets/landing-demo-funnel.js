@@ -75,6 +75,9 @@
       failWa: 'Envoyer par WhatsApp',
       failRetry: 'Réessayer',
       failKept: 'Votre demande est gardée sur cet appareil : vous pourrez la retrouver à votre retour.',
+      failUncertainTitle: 'Nous ne savons pas si votre demande est arrivée',
+      failUncertainLead: 'La connexion a coupé avant la réponse du serveur : elle est peut-être déjà enregistrée. Réessayer ne crée pas de doublon, la même demande est reconnue. Sinon, envoyez-la par WhatsApp.',
+      failNotKept: 'Attention : cet appareil n’a pas pu garder votre demande. Envoyez-la par WhatsApp ou copiez-la avant de fermer la page.',
       failCopy: 'Copier la demande',
       failCopied: 'Demande copiée',
       slotAny: 'dès que possible',
@@ -122,6 +125,9 @@
       failWa: 'Send on WhatsApp',
       failRetry: 'Try again',
       failKept: 'Your request is kept on this device, so it is still here when you come back.',
+      failUncertainTitle: 'We don’t know whether your request arrived',
+      failUncertainLead: 'The connection dropped before the server answered: it may already be saved. Trying again will not create a duplicate, the same request is recognised. Or send it on WhatsApp.',
+      failNotKept: 'Careful: this device could not keep your request. Send it on WhatsApp or copy it before you close the page.',
       failCopy: 'Copy the request',
       failCopied: 'Request copied',
       slotAny: 'as soon as possible',
@@ -169,6 +175,9 @@
       failWa: 'إرسال عبر WhatsApp',
       failRetry: 'إعادة المحاولة',
       failKept: 'طلبك محفوظ على هذا الجهاز وستجده عند عودتك.',
+      failUncertainTitle: 'لا نعرف إن كان طلبك قد وصل',
+      failUncertainLead: 'انقطع الاتصال قبل أن يجيب الخادم، وربما سُجّل طلبك. إعادة المحاولة لن تُنشئ طلبا ثانيا، فنحن نتعرّف على الطلب نفسه. أو أرسله عبر WhatsApp.',
+      failNotKept: 'انتبه: لم يستطع هذا الجهاز حفظ طلبك. أرسله عبر WhatsApp أو انسخه قبل إغلاق الصفحة.',
       failCopy: 'نسخ الطلب',
       failCopied: 'تم نسخ الطلب',
       slotAny: 'في أقرب وقت',
@@ -221,6 +230,9 @@
       failWa: 'Über WhatsApp senden',
       failRetry: 'Erneut versuchen',
       failKept: 'Ihre Anfrage bleibt auf diesem Gerät gespeichert und ist bei Ihrer Rückkehr noch da.',
+      failUncertainTitle: 'Wir wissen nicht, ob Ihre Anfrage angekommen ist',
+      failUncertainLead: 'Die Verbindung ist abgebrochen, bevor der Server geantwortet hat: Vielleicht ist sie schon gespeichert. Ein neuer Versuch legt keine zweite Anfrage an, dieselbe Anfrage wird erkannt. Oder senden Sie sie über WhatsApp.',
+      failNotKept: 'Achtung: Dieses Gerät konnte Ihre Anfrage nicht speichern. Senden Sie sie über WhatsApp oder kopieren Sie sie, bevor Sie die Seite schließen.',
       failCopy: 'Anfrage kopieren',
       failCopied: 'Anfrage kopiert',
       slotAny: 'so bald wie möglich',
@@ -268,6 +280,9 @@
       failWa: 'Enviar por WhatsApp',
       failRetry: 'Reintentar',
       failKept: 'Su solicitud queda guardada en este dispositivo y seguirá aquí cuando vuelva.',
+      failUncertainTitle: 'No sabemos si su solicitud ha llegado',
+      failUncertainLead: 'La conexión se cortó antes de que respondiera el servidor: quizá ya esté registrada. Volver a intentarlo no crea un duplicado, reconocemos la misma solicitud. O envíela por WhatsApp.',
+      failNotKept: 'Atención: este dispositivo no ha podido guardar su solicitud. Envíela por WhatsApp o cópiela antes de cerrar la página.',
       failCopy: 'Copiar la solicitud',
       failCopied: 'Solicitud copiada',
       slotAny: 'lo antes posible',
@@ -315,6 +330,9 @@
       failWa: 'Invia su WhatsApp',
       failRetry: 'Riprova',
       failKept: 'La richiesta resta salvata su questo dispositivo e la ritroverai al ritorno.',
+      failUncertainTitle: 'Non sappiamo se la tua richiesta è arrivata',
+      failUncertainLead: 'La connessione si è interrotta prima della risposta del server: forse è già registrata. Riprovare non crea un doppione, riconosciamo la stessa richiesta. Oppure inviala su WhatsApp.',
+      failNotKept: 'Attenzione: questo dispositivo non è riuscito a salvare la richiesta. Inviala su WhatsApp o copiala prima di chiudere la pagina.',
       failCopy: 'Copia la richiesta',
       failCopied: 'Richiesta copiata',
       slotAny: 'il prima possibile',
@@ -362,6 +380,9 @@
       failWa: 'Versturen via WhatsApp',
       failRetry: 'Opnieuw proberen',
       failKept: 'Uw aanvraag blijft op dit toestel bewaard en staat er nog als u terugkomt.',
+      failUncertainTitle: 'We weten niet of uw aanvraag is aangekomen',
+      failUncertainLead: 'De verbinding viel weg voordat de server antwoordde: misschien is ze al opgeslagen. Opnieuw proberen maakt geen dubbele aanvraag, we herkennen dezelfde aanvraag. Of stuur ze via WhatsApp.',
+      failNotKept: 'Let op: dit toestel kon uw aanvraag niet bewaren. Stuur ze via WhatsApp of kopieer ze voordat u de pagina sluit.',
       failCopy: 'Aanvraag kopiëren',
       failCopied: 'Aanvraag gekopieerd',
       slotAny: 'zo snel mogelijk',
@@ -404,12 +425,15 @@
 
   /* ───────────── state ───────────── */
   var blank = function () {
-    return { firstName: '', business: '', family: '', trade: '', phone: '', email: '', day: '', part: '', note: '', website: '' };
+    return { firstName: '', business: '', family: '', trade: '', phone: '', email: '', day: '', part: '', note: '', website: '', submission: '' };
   };
   var state = blank();
   var phase = 'form';      // form | sending | done | failed
   var errors = {};
   var reference = '';
+  /* What the last failure knows: `uncertain` when no answer came back (the request may
+     be stored), `kept` when this device could not hold the draft for later. */
+  var uncertain = false, kept = true;
   try { var saved = JSON.parse(sessionStorage.getItem(STORE) || 'null'); if (saved && typeof saved === 'object') state = Object.assign(blank(), saved, { website: '' }); } catch (_) {}
   /* A request the server could not take is also kept on this device (not only for the
      tab): closing the page before the WhatsApp message is sent must not lose it. */
@@ -418,7 +442,31 @@
     var held = JSON.parse(localStorage.getItem(PENDING) || 'null');
     if (held && held.state && typeof held.state === 'object' && Date.now() - (+held.at || 0) < 14 * 86400000 && !(saved && typeof saved === 'object')) state = Object.assign(blank(), held.state, { website: '' });
   } catch (_) {}
-  function keepPending() { try { var s = Object.assign({}, state); delete s.website; localStorage.setItem(PENDING, JSON.stringify({ at: Date.now(), state: s })); } catch (_) {} }
+  /* Says whether the draft is really on the device: a full or refused storage is shown, not swallowed. */
+  function keepPending() {
+    try {
+      var s = Object.assign({}, state); delete s.website;
+      var raw = JSON.stringify({ at: Date.now(), state: s });
+      localStorage.setItem(PENDING, raw);
+      return localStorage.getItem(PENDING) === raw;
+    } catch (_) { return false; }
+  }
+  /* One identity per request, kept with the draft: a retry after a lost answer is
+     recognised by the server instead of creating a second request. */
+  function submissionId() {
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(state.submission || '')) return state.submission;
+    var c = typeof crypto === 'object' && crypto ? crypto : null, id = '';
+    if (c && typeof c.randomUUID === 'function') id = c.randomUUID();
+    else {
+      var b = new Uint8Array(16);
+      if (c && typeof c.getRandomValues === 'function') c.getRandomValues(b); else for (var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+      b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+      var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join('');
+      id = h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+    }
+    state.submission = String(id).toLowerCase();
+    return state.submission;
+  }
   function save() { try { var s = Object.assign({}, state); delete s.website; sessionStorage.setItem(STORE, JSON.stringify(s)); } catch (_) {} }
   function forget() { try { sessionStorage.removeItem(STORE); } catch (_) {} try { localStorage.removeItem(PENDING); } catch (_) {} }
 
@@ -472,6 +520,7 @@
       trade: state.trade || state.family, phone: state.phone.trim(), email: state.email.trim(),
       day: state.day || '', part: state.part || '', note: state.note.trim(),
       lang: lang(), page: String(location.pathname || '').slice(0, 200), website: state.website,
+      submission: state.submission || '',
     };
   }
 
@@ -557,8 +606,9 @@
   }
   function failHtml() {
     return '<div class="kdf-state" data-state="failed">' + icon('chat')
-      + '<h2 tabindex="-1" data-title id="kdf-title">' + esc(t('failTitle')) + '</h2>'
-      + '<p class="kdf-lead">' + esc(t('failLead')) + '</p><p class="kdf-lead" data-kept>' + esc(t('failKept')) + '</p>'
+      + '<h2 tabindex="-1" data-title id="kdf-title">' + esc(t(uncertain ? 'failUncertainTitle' : 'failTitle')) + '</h2>'
+      + '<p class="kdf-lead"' + (uncertain ? ' data-uncertain' : '') + '>' + esc(t(uncertain ? 'failUncertainLead' : 'failLead')) + '</p>'
+      + (kept ? '<p class="kdf-lead" data-kept>' + esc(t('failKept')) + '</p>' : '<p class="kdf-lead kdf-warn" role="alert" data-not-kept>' + esc(t('failNotKept')) + '</p>')
       + '<div class="kdf-actions"><a class="kdf-primary" data-wa-fail href="' + esc(waUrl(waText(''))) + '" target="_blank" rel="noopener">' + icon('chat') + '<span>' + esc(t('failWa')) + '</span></a>'
       + '<button type="button" class="kdf-secondary" data-copy-request>' + esc(t('failCopy')) + '</button>'
       + '<button type="button" class="kdf-secondary" data-retry>' + esc(t('failRetry')) + '</button></div></div>';
@@ -657,8 +707,16 @@
     return Promise.race([request, deadline]).finally(function () { clearTimeout(timer); });
   };
 
+  function failed(noAnswer) {
+    phase = 'failed';
+    uncertain = noAnswer;
+    kept = keepPending();
+    render('title');
+  }
   function send() {
     phase = 'sending';
+    submissionId();
+    save();
     render();
     return fetchDeadline(API, {
       method: 'POST', credentials: 'same-origin',
@@ -681,13 +739,12 @@
         render('error');
         return;
       }
-      phase = 'failed';
-      keepPending();
-      render('title');
+      /* Our server's own refusal is certain; a 5xx with no word from it (a proxy page,
+         a cut response) may hide a request that was stored. */
+      failed(res.status >= 500 && !(res.body && res.body.error));
     }, function () {
-      phase = 'failed';
-      keepPending();
-      render('title');
+      /* No answer at all (network, deadline): the request may have arrived. */
+      failed(true);
     });
   }
 

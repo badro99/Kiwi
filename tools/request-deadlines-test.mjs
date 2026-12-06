@@ -72,9 +72,10 @@ for (const mode of ['fetch', 'body']) {
   }
   {
     const h = harness(mode), s = read('assets/landing-demo-funnel.js');
-    Object.assign(h.c, { phase: 'form', API: '/api/demo-request', render() {}, payload: () => ({}), keepPending() {} });
-    h.run(helper(s) + '\n' + declaration(s, 'send'));
+    Object.assign(h.c, { phase: 'form', API: '/api/demo-request', render() {}, payload: () => ({}), keepPending: () => true, submissionId() {}, save() {}, uncertain: false, kept: true });
+    h.run(helper(s) + '\n' + declaration(s, 'failed') + '\n' + declaration(s, 'send'));
     const p = h.run('send()'); await h.tick(); assert.equal(h.c.phase, 'failed', `demo hung ${mode} offers fallback`); await p;
+    assert.equal(h.c.uncertain, true, `demo hung ${mode}: no answer is not called « did not go through »`);
   }
 }
 for (const [code, fetch] of [['offline', () => Promise.reject(new Error('network'))], ['bad-response', async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('json'); } })]]) {

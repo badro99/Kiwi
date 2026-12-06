@@ -9,7 +9,7 @@ export const ASSETS = {
   "directoryCss": "/assets/directory/directory.css?v=118125387",
   "lens": "/assets/liquid-lens.js",
   "trades": "/assets/trades.js?v=10",
-  "demoFunnel": "/assets/landing-demo-funnel.js?v=9",
+  "demoFunnel": "/assets/landing-demo-funnel.js?v=10",
   "articleJs": "/assets/articles/article.js?v=5"
 };
 export const CHROME = {

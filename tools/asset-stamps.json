@@ -1456,12 +1456,12 @@
     "sha": "e189d519ad42f3a6"
   },
   "assets/landing-demo-funnel.css": {
-    "v": "5",
-    "sha": "581679a951f0093d"
+    "v": "6",
+    "sha": "961f3fedf7e0f0fa"
   },
   "assets/landing-demo-funnel.js": {
-    "v": "9",
-    "sha": "cc550134b5834a30"
+    "v": "10",
+    "sha": "de7060301e895ce4"
   },
   "assets/landing-es.css": {
     "v": "7",
@@ -1480,8 +1480,8 @@
     "sha": "bea76e906f0af60b"
   },
   "assets/landing-runtime-translations.js": {
-    "v": "18",
-    "sha": "0b0ac2f7566539b4"
+    "v": "19",
+    "sha": "4a5d8e7d9267e980"
   },
   "assets/landing/components.css": {
     "v": "3",

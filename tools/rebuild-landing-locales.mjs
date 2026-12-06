@@ -389,8 +389,13 @@ const templatesFor = (locale, dictionary) => Object.entries(dictionary)
   .filter(([key]) => key.includes('{total}'))
   .map(([key, value]) => ['^' + key.split('{total}').map(escapeRegExp).join('([0-9][0-9,]*)') + '$', value, grouping[locale] || ',']);
 const templates = Object.fromEntries(Object.entries(dictionaries).map(([locale, dictionary]) => [locale, templatesFor(locale, dictionary)]));
+// The browser hands the runtime decoded text (« Pay & scheduling », never
+// « Pay &amp; scheduling ») and writes nodeValue as is: a raw key never matched
+// and a raw value would show « &amp; ». Decode both, as the static pass does.
+const runtimeDictionaries = Object.fromEntries(Object.entries(dictionaries).map(([locale, dictionary]) => [locale,
+  Object.fromEntries(Object.entries(dictionary).map(([key, value]) => (key.includes('{total}') ? [key, value] : [normalizeKey(key), decode(value)])))]));
 const runtime = `(() => {
-  const dictionaries = ${JSON.stringify(dictionaries)};
+  const dictionaries = ${JSON.stringify(runtimeDictionaries)};
   const lang = document.documentElement.lang.split('-')[0];
   const dictionary = dictionaries[lang];
   if (!dictionary) return;

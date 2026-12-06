@@ -67,6 +67,7 @@ html.kdf-lock, html.kdf-lock body { overflow: hidden; }
 .kdf input:focus, .kdf select:focus, .kdf textarea:focus { border-color: var(--kdf-mint); box-shadow: 0 0 0 3px rgba(125, 242, 176, .18); }
 .kdf [aria-invalid="true"], .kdf .kdf-fams[aria-invalid="true"] .kdf-fam { border-color: var(--kdf-danger); }
 .kdf-err { margin: 0; font-size: 13px; color: var(--kdf-danger); }
+.kdf-lead.kdf-warn { color: var(--kdf-danger); }
 .kdf-hint { margin: 10px 0 0; font-size: 13px; color: var(--kdf-faint); }
 
 .kdf-fams { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }

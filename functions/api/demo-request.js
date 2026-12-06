@@ -12,12 +12,27 @@
  * via MAIL_WEBHOOK) et la recopier vers le webhook des leads du partenaire
  * (LEADS_WEBHOOK, comme les inscriptions) se fait après la réponse, au mieux :
  * un envoi raté ne fait jamais échouer la demande, et la console opérateur
- * l'affiche quoi qu'il arrive. */
+ * l'affiche quoi qu'il arrive.
+ *
+ * Une demande porte son identité (`submission`, un UUID tiré par la page et
+ * gardé avec le brouillon). Quand la réponse se perd en route, la page ne sait
+ * pas si la demande est enregistrée et propose de réessayer : le même envoi
+ * retrouve la même ligne et rend la même référence, sans deuxième ligne ni
+ * deuxième courriel à l'équipe. L'identité ne vaut que pour le même numéro de
+ * téléphone ; sinon la demande est neuve. */
 import { json, limitCheck, limitFail, sendMail, mirrorLead } from '../auth/_lib.js';
 import { alertRecipients } from './_support-triage.js';
 import { ensureDemoRequests, sanitizeDemoRequest, demoReference, slotText } from './_demo-requests.js';
 
 const SCOPE = 'demo-request';
+const SUBMISSION = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/* La demande déjà enregistrée sous cette identité, pour ce numéro. */
+async function priorRequest(env, submission, phone) {
+  if (!submission) return null;
+  const row = await env.DB.prepare('SELECT reference, phone FROM demo_requests WHERE id = ?').bind(submission).first();
+  return row && row.phone === phone ? row : (row ? false : null);
+}
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -40,10 +55,15 @@ export async function onRequestPost(context) {
   const v = clean.value;
 
   const now = Date.now();
-  const id = crypto.randomUUID();
+  const submission = typeof body.submission === 'string' && SUBMISSION.test(body.submission.toLowerCase()) ? body.submission.toLowerCase() : '';
+  let id = crypto.randomUUID();
   let reference = demoReference(now);
   try {
     await ensureDemoRequests(env);
+    const prior = await priorRequest(env, submission, v.phone);
+    /* Le même envoi, déjà reçu : sa référence, rien d'écrit, personne de prévenu. */
+    if (prior) return json({ ok: true, reference: prior.reference, replay: true });
+    if (submission && prior === null) id = submission;
     for (let attempt = 0; ; attempt++) {
       try {
         await env.DB.prepare(
@@ -54,6 +74,12 @@ export async function onRequestPost(context) {
           v.slot_day, v.slot_part, v.note, v.lang, v.page, now).run();
         break;
       } catch (e) {
+        if (/UNIQUE/i.test(String(e && e.message || e)) && id === submission) {
+          /* Deux envois du même brouillon en même temps : le premier a écrit la ligne. */
+          const twin = await priorRequest(env, submission, v.phone);
+          if (twin) return json({ ok: true, reference: twin.reference, replay: true });
+          if (twin === false) { id = crypto.randomUUID(); continue; }
+        }
         if (attempt < 2 && /UNIQUE/i.test(String(e && e.message || e))) { reference = demoReference(now); continue; }
         throw e;
       }

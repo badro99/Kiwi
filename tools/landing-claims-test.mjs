@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import vm from 'node:vm';
 import { checkPricingRuntime, checkAudienceRuntime } from './landing-runtime.mjs';
 import { pricingCopy, prices, formatPrice } from './landing-pricing.mjs';
 
@@ -119,7 +120,20 @@ for (const file of shipped) {
 const accurate = { fr: 'Chiffrement en transit et au repos, aucune revente', en: 'Encryption in transit and at rest, no data resale', ar: 'تشفير أثناء النقل والتخزين، وعدم بيع البيانات', es: 'Cifrado en tránsito y en reposo, sin reventa' };
 for (const [page, locale] of Object.entries(pages)) if (accurate[locale]) ok(read(page).includes('>' + accurate[locale]), `${page} subtitle says encrypted in transit and at rest`);
 const runtime = read('assets/landing-runtime-translations.js');
-for (const phrase of ['Verschlüsselung während der Übertragung und im Ruhezustand', 'Crittografia in transito e a riposo', 'Versleuteling tijdens transport en in rust']) ok(runtime.includes(phrase), `runtime translations say "${phrase}"`);
+/* The runtime table as a visitor's browser runs it (React renders some copy in
+   English first): text nodes in, what the page then reads out. */
+function runtimeRender(locale, texts) {
+  const nodes = texts.map((text) => ({ nodeValue: text, parentElement: { closest: () => null } }));
+  let at = 0;
+  const document = { documentElement: { lang: locale }, readyState: 'complete', title: '', body: {},
+    createTreeWalker: () => ({ nextNode: () => nodes[at++] || null }), querySelectorAll: () => [], addEventListener() {} };
+  vm.runInNewContext(runtime, { document, NodeFilter: { SHOW_TEXT: 4 }, MutationObserver: class { observe() {} disconnect() {} } });
+  return nodes.map((n) => n.nodeValue);
+}
+const ENCRYPTION = 'Encryption in transit and at rest, no data resale, and software that works with the hardware you already own.';
+for (const [locale, phrase] of [['de', 'Verschlüsselung während der Übertragung und im Ruhezustand'], ['it', 'Crittografia in transito e a riposo'], ['nl', 'Versleuteling tijdens transport en in rust']]) {
+  ok(runtimeRender(locale, [ENCRYPTION])[0].includes(phrase), `runtime translations say "${phrase}" on /${locale}/`);
+}
 
 // 2. Four priced plans and the preserved Ultimate contact offer.
 const tierNames = ['Basic', 'Plus', 'Pro', 'Ultra'];
@@ -184,13 +198,16 @@ for (const [page, locale] of Object.entries(pages)) {
 // 3. The runtime translation table (DE, IT, NL, ES) keeps names and codes.
 // Its DE/IT/NL part is machine translated from a snapshot, which once turned
 // MAD into "mad", the dish name "Thé" into an article and Pro into "Profi".
+/* The keys are what the English page holds; the values checked are what the
+   real script writes into the page for each of them. */
 const dictionaries = JSON.parse(runtime.match(/const dictionaries = (\{.*?\});\n/s)[1]);
+const rendered = (locale) => { const keys = Object.keys(dictionaries[locale] || {}).filter((k) => !k.includes('{total}')); const out = runtimeRender(locale, keys); return Object.fromEntries(keys.map((k, i) => [k, out[i]])); };
 const articles = new Set(['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'il', 'lo', 'la', 'le', 'gli', 'i', 'un', 'una', 'uno', 'de', 'het', 'een', 'el', 'los', 'las', 'the', 'a', 'an', 'er', 'sie', 'es', 'esso', 'lui', 'lei', 'hij', 'zij', 'ze', 'het', 'ik', 'du', 'tu', 'io', 'wir', 'noi', 'wij']);
 const productNames = ['Basic', 'Plus', 'Pro', 'Ultra', 'Ultimate', 'Kiwi', 'Loyalty+', 'OrderPro Restaurant', 'Kiwi IQ'];
 const damaged = ['VERRÜCKT', 'PAZZ', 'Beschädigen', 'Kunnen', 'Kiwi bis', 'Kiwi fino', 'Kiwi tot', 'una fino', 'één tot', 'Aktie', 'Erfolgreich', 'Anwalt', 'Avvocato', 'Advocaat', 'Kekse', 'Biscotti', 'Koekjes', 'Profi', 'Di base', 'Vivere', 'leef', 'Tabelle 4', 'Tabella 4', 'Tabel 4'];
 for (const locale of ['de', 'it', 'nl', 'es']) {
-  const dictionary = dictionaries[locale] || {};
-  ok(Object.keys(dictionary).length > 100, `${locale} runtime dictionary is present`);
+  const dictionary = rendered(locale);
+  ok(Object.entries(dictionary).filter(([k, v]) => k !== v).length > 100, `${locale} runtime dictionary is present and applied`);
   for (const [key, value] of Object.entries(dictionary)) {
     if (/\bMAD\b/.test(key)) ok(/\bMAD\b/.test(value), `${locale}: "${key}" keeps the currency code MAD: "${value}"`);
     if (productNames.includes(key)) ok(value === key, `${locale}: product name "${key}" is not translated: "${value}"`);
@@ -199,21 +216,25 @@ for (const locale of ['de', 'it', 'nl', 'es']) {
   }
   ok(!('Thé' in dictionary) || /^(?:Tee|Tè|Thee|Té)$/.test(dictionary['Thé']), `${locale}: "Thé" stays the dish name: ${dictionary['Thé']}`);
 }
+/* A browser hands the script decoded text (« Pay & scheduling ») and shows what it
+   writes as is: an entry kept as « &amp; » never matched, and would have shown
+   « &amp; » if it had. */
+for (const locale of ['de', 'it', 'nl']) {
+  const withAmp = Object.keys(dictionaries[locale]).filter((k) => /&(?:amp;)?/.test(k)).map((k) => k.replace(/&amp;/g, '&'));
+  const out = runtimeRender(locale, withAmp);
+  ok(withAmp.length >= 8 && out.every((v, i) => v !== withAmp[i] && !/&amp;/.test(v)), `${locale}: text with « & » is translated as the browser hands it, never as « &amp; »: ${withAmp.filter((k, i) => out[i] === k || /&amp;/.test(out[i])).join(' | ')}`);
+}
 // The annual total line is rendered from a template, so it is matched by pattern.
-const templateSource = runtime.match(/const templates = \((\{.*?\})\[lang\]/s);
-ok(templateSource, 'runtime translations match templated lines');
-const templates = templateSource ? JSON.parse(templateSource[1]) : {};
 const annual = { de: '15 Tage kostenlos, danach 1.800 MAD, einmal jährlich abgerechnet.', it: "15 giorni gratuiti, poi 1.800 MAD, fatturati una volta all'anno.", nl: '15 dagen gratis, daarna 1.800 MAD, eenmaal per jaar gefactureerd.' };
 for (const [locale, expected] of Object.entries(annual)) {
-  const rendered = (templates[locale] || []).map(([pattern, value, group]) => { const m = '15 days free, then 1,800 MAD, billed once a year.'.match(new RegExp(pattern)); return m && value.replace('{total}', m[1].replace(/,/g, group)); }).find(Boolean);
-  ok(rendered === expected, `${locale}: the annual total line is translated: ${rendered}`);
+  const line = runtimeRender(locale, ['15 days free, then 1,800 MAD, billed once a year.'])[0];
+  ok(line === expected, `${locale}: the annual total line is translated: ${line}`);
 }
 
 for (const locale of ['de', 'it', 'nl', 'es']) {
   const expected = pricingCopy[locale].billedYearly.replace('{total}', formatPrice(1188, locale));
-  const source = pricingCopy.en.billedYearly.replace('{total}', '1,188');
-  const rendered = templates[locale].map(([pattern, value, group]) => { const m = source.match(new RegExp(pattern)); return m && value.replace('{total}', m[1].replace(/,/g, group)); }).find(Boolean);
-  ok(rendered === expected, `${locale}: new annual payment template is translated`);
+  const line = runtimeRender(locale, [pricingCopy.en.billedYearly.replace('{total}', '1,188')])[0];
+  ok(line === expected, `${locale}: new annual payment template is translated: ${line}`);
 }
 console.log(`Landing claims: ${checks - failures.length}/${checks} checks passed.`);
 if (failures.length) { console.error('\nFailures:\n  - ' + failures.join('\n  - ')); process.exit(1); }
