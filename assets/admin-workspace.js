@@ -232,62 +232,404 @@
     }
   }
   function freshness(){var el=document.getElementById('op-freshness'), times=[state.now,state.data&&state.data.now].filter(Boolean), at=times.length?Math.min.apply(Math,times):0, stale=!at||Date.now()-at>90000;el.classList.toggle('stale',stale);el.textContent=state.live===false?L('Démonstration locale · aucune donnée opérationnelle en direct'):(at?L('Dernière lecture : ')+date(at)+(stale?L(' · données anciennes'):state.route==='merchant'?L(' · dossier actualisé automatiquement'):L(' · actualisation automatique hors saisie')):L('En attente d’une lecture confirmée'))+L(' · Journée métier : Afrique/Casablanca, 05 h');var badge=document.getElementById('mode-badge');if(badge&&state.live===true)badge.textContent=stale?L('D1 · ancien'):L('D1 · instantané');}
-  var generation=0;
-  async function load(force){if(state.live!==true){render();return;}var g=++generation,m=state.route==='merchant'?state.merchant:'';if(state.data&&state.data.merchant!==m)state.data=null;state.loadError=null;state.loading=true;try{var result=await request('/workspace'+(m?'?merchant='+encodeURIComponent(m):''));if(g!==generation)return;state.data=result;state.more={};}catch(err){if(g!==generation)return;state.loadError={code:err.code||'request-failed',status:err.status||0,action:err.status===403?L('Accès opérateur refusé ou session expirée. Réauthentifiez-vous puis réessayez.'):err.status===503?L('Service ou base indisponible. Vérifiez le déploiement puis réessayez.'):L('Réessayez ; si le problème persiste, vérifiez l’authentification, le déploiement et le réseau.')};}finally{if(g===generation){state.loading=false;render();}}}
-  async function owners(){try{var body=await request('/operators');if(!body||!Array.isArray(body.operators))throw new Error('malformed');state.operators=body.operators;state.operatorsError=false;render();}catch(_){state.operators=[];state.operatorsError=true;render();}}
-  function navigate(){var parts=location.hash.slice(1).split('/'),route=parts[0];if(route==='merchant'){var m;try{m=decodeURIComponent(parts[1]||'');}catch(_){m='';}if(!client(m)){if(state.clients.length)toast(L('Établissement introuvable.'));return;}state.route='merchant';state.tab=tabs[parts[2]]?parts[2]:'summary';var changed=state.merchant!==m;state.merchant=m;render();if(changed)bridge.open(m);load();return;}
-    state.route=routes[route]?route:'today';state.merchant='';state.filter=state.route==='fleet'?'incidents':'all';bridge.close();render();load();
-  }
-  function openMerchant(m,t){location.hash='merchant/'+encodeURIComponent(m)+'/'+(t||'summary');}
-  function toInput(ts){if(!ts)return '';var d=new Date(Number(ts));return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
-  function field(label,html){return '<label class="op-field">'+label+html+'</label>';}
-  async function taskDialog(input){
-    var opener=document.activeElement, visibleTasks=function(){return Array.from(document.querySelectorAll('[data-op="task"]')).filter(function(b){return !b.closest('[hidden]');});}, openerAt=visibleTasks().indexOf(opener);
-    function restoreFocus(){
-      var list=visibleTasks(), replacement=existing&&list.find(function(b){return b.dataset.value===t.id;});
-      var next=openerAt>=0&&list.length?list[Math.min(openerAt,list.length-1)]:null;
-      var target=opener&&opener.isConnected&&!opener.closest('[hidden]')?opener:replacement||next||document.getElementById('op-new-task');
-      if(target)target.focus();
+  var generation = 0;
+  async function load(force) {
+    if (state.live !== true) {
+      render();
+      return;
     }
-    var t=input||{}, existing=!!t.version, id=t.id&&existing?t.id:crypto.randomUUID(), merchant=t.merchant||state.merchant;
-    var dialog=document.createElement('dialog');dialog.className='op-dialog';dialog.setAttribute('aria-labelledby','op-dialog-title');
-    var options=state.clients.filter(function(c){return !c.demo;}).map(function(c){return '<option value="'+esc(c.merchant)+'" '+(c.merchant===merchant?'selected':'')+'>'+esc(c.business||c.merchant)+'</option>';}).join('');
-    var ownersHtml=L('<option value="">Sans responsable</option>')+(state.operatorsError&&t.assignee?'<option value="'+esc(t.assignee)+'" selected>'+esc(t.assignee)+'</option>':'')+state.operators.map(function(o){return '<option value="'+esc(o.id)+'" '+(o.id===t.assignee?'selected':'')+'>'+esc(o.label)+'</option>';}).join('');
-    dialog.innerHTML='<h2 id="op-dialog-title">'+(existing?L('Mettre à jour le suivi'):L('Nouveau suivi'))+L('</h2><p>Une prochaine étape, un responsable, un résultat.</p><form class="op-form">')+field(L('Établissement'),'<select name="merchant" required '+(existing||t.signal_key?'disabled':'')+'>'+options+'</select>')+(existing?'<p class="op-info">'+esc(t.title)+'</p>':field(L('Prochaine étape'),'<input name="title" required maxlength="160" value="'+esc(t.title||'')+'">')+field(L('Contexte'),'<textarea name="detail" maxlength="2000">'+esc(t.detail||'')+'</textarea>'))+'<div class="op-form-row">'+field(L('Responsable'),'<select name="assignee">'+ownersHtml+'</select>')+field(L('Échéance'),'<input type="datetime-local" name="due" value="'+toInput(t.due_ts)+'">')+'</div>'+(existing?field(L('État'),'<select name="status">'+['open','in_progress','snoozed','resolved'].map(function(s){return '<option value="'+s+'" '+(s===t.status?'selected':'')+'>'+labels[s]+'</option>';}).join('')+'</select>')+field(L('Reprendre le suivi le (si reporté)'),'<input type="datetime-local" name="snooze" value="'+toInput(t.snoozed_until)+'">')+field(L('Résultat / preuve (requis pour résoudre)'),'<textarea name="outcome" maxlength="2000">'+esc(t.outcome||'')+'</textarea>'):field(L('Priorité'),'<select name="priority">'+[1,2,3,4].map(function(p){return '<option value="'+p+'" '+(p===(t.priority||3)?'selected':'')+'>'+['',L('1 · Bloquant'),L('2 · À traiter'),L('3 · Suivi'),L('4 · Données à compléter')][p]+'</option>';}).join('')+'</select>'))+L('<p class="op-error" role="alert"></p><div class="op-form-actions"><button class="op-btn" type="button" data-cancel>Annuler</button><button class="op-btn primary" type="submit">Enregistrer</button></div></form>');
-    document.body.appendChild(dialog);dialog.querySelector('[data-cancel]').onclick=function(){dialog.close();};dialog.onclose=function(){dialog.remove();restoreFocus();};dialog.addEventListener('keydown',function(e){if(e.key==='Escape')e.stopPropagation();});dialog.showModal();
-    dialog.querySelector('form').onsubmit=async function(e){e.preventDefault();var f=e.currentTarget, data=new FormData(f), submit=f.querySelector('[type=submit]'), error=f.querySelector('.op-error');var payload={id:id,merchant:existing||t.signal_key?t.merchant:data.get('merchant'),assignee:data.get('assignee'),due_ts:data.get('due')?new Date(data.get('due')).getTime():null};if(existing)Object.assign(payload,{version:t.version,status:data.get('status'),outcome:data.get('outcome'),snoozed_until:data.get('snooze')?new Date(data.get('snooze')).getTime():null});else Object.assign(payload,{title:data.get('title'),detail:data.get('detail'),priority:Number(data.get('priority')),signal_key:t.signal_key||null,source_ts:t.source_ts||0});var outcomeEl=f.elements.outcome;error.id='op-dialog-error';function fail(msg,field){error.textContent=msg;if(!field)return;field.setAttribute('aria-invalid','true');var ids=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!==error.id;});ids.push(error.id);field.setAttribute('aria-describedby',ids.join(' '));field.focus();}
-      if(existing&&data.get('status')==='resolved'&&!String(data.get('outcome')||'').trim()){fail(L('Un résultat est requis pour clôturer.'),outcomeEl);return;}
-      submit.disabled=true;error.textContent='';try{var result=await request('/tasks',{method:existing?'PATCH':'POST',body:JSON.stringify(payload)});dialog.close();await load(true);restoreFocus();toast(result.replayed?L('Ce signal dispose déjà d’un suivi.'):L('Suivi enregistré.'));if(result.replayed)taskDialog(result.task);}catch(err){fail(err.message,err.code==='outcome-required'||/résultat est requis/i.test(err.message)?outcomeEl:null);if(err.code==='version-conflict'||/nouvelle version/.test(err.message))load();}finally{submit.disabled=false;}};
-    var outcomeInput=dialog.querySelector('[name="outcome"]');if(outcomeInput)outcomeInput.addEventListener('input',function(){if(!outcomeInput.value.trim())return;outcomeInput.removeAttribute('aria-invalid');var ids=(outcomeInput.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!=='op-dialog-error';});if(ids.length)outcomeInput.setAttribute('aria-describedby',ids.join(' '));else outcomeInput.removeAttribute('aria-describedby');});
+    var g = ++generation, m = state.route === 'merchant' ? state.merchant : '';
+    if (state.data && state.data.merchant !== m)
+      state.data = null;
+    state.loadError = null;
+    state.loading = true;
+    try {
+      var result = await request('/workspace' + (m ? '?merchant=' + encodeURIComponent(m) : ''));
+      if (g !== generation)
+        return;
+      state.data = result;
+      state.more = {};
+    }
+    catch (err) {
+      if (g !== generation)
+        return;
+      state.loadError = {
+        code: err.code || 'request-failed',
+        status: err.status || 0,
+        action: err.status === 403 ? L('Accès opérateur refusé ou session expirée. Réauthentifiez-vous puis réessayez.')
+          : err.status === 503 ? L('Service ou base indisponible. Vérifiez le déploiement puis réessayez.')
+            : L('Réessayez ; si le problème persiste, vérifiez l’authentification, le déploiement et le réseau.')
+      };
+    }
+    finally {
+      if (g === generation) {
+        state.loading = false;
+        render();
+      }
+    }
   }
-  document.addEventListener('click',function(e){var b=e.target.closest('[data-op]');if(!b)return;var v=b.dataset.value,action=b.dataset.op;
-    if(action==='merchant')return openMerchant(v,b.dataset.tab);
-    if(action==='dossier-tab')return openMerchant(state.merchant,v);
-    if(action==='filter'){state.filter=v;render();return;}
-    if(action==='new')return taskDialog({merchant:v});
-    if(action==='support')return window.dispatchEvent(new CustomEvent('kiwi:open-support',{detail:{merchant:v}}));
-    if(action==='task'){var t=queue(state.merchant,state.filter).find(function(t){return t.id===v;});if(t)taskDialog(t.tracked||t);return;}
-    if(action==='step'){var step=onboardingSteps((client(v)||{}).type).find(function(s){return s.key===b.dataset.step;}),t=rows('tasks',v).find(function(t){return t.signal_key===step.key;});return taskDialog(t||{merchant:v,title:step.title,detail:step.detail,signal_key:step.key,priority:3});}
-    if(action==='segment'){var cs=state.clients.filter(function(c){return !c.demo&&P.commercial(c,Date.now())===v;});root.innerHTML=notice()+card(labels[v],cs.length?'<div class="op-card-body op-health-list">'+cs.map(function(c){return link(c.merchant,'commercial');}).join('')+'</div>':empty(L('Aucun établissement')))+button(L('Retour à la journée'),'back');return;}
-    if(action==='more')return loadMore(v);
-    if(action==='back')render();
+  async function owners() {
+    try {
+      var body = await request('/operators');
+      if (!body || !Array.isArray(body.operators))
+        throw new Error('malformed');
+      state.operators = body.operators;
+      state.operatorsError = false;
+      render();
+    }
+    catch (_) {
+      state.operators = [];
+      state.operatorsError = true;
+      render();
+    }
+  }
+  function navigate() {
+    var parts = location.hash.slice(1).split('/'), route = parts[0];
+    if (route === 'merchant') {
+      var m;
+      try {
+        m = decodeURIComponent(parts[1] || '');
+      }
+      catch (_) {
+        m = '';
+      }
+      if (!client(m)) {
+        if (state.clients.length)
+          toast(L('Établissement introuvable.'));
+        return;
+      }
+      state.route = 'merchant';
+      state.tab = tabs[parts[2]] ? parts[2] : 'summary';
+      var changed = state.merchant !== m;
+      state.merchant = m;
+      render();
+      if (changed)
+        bridge.open(m);
+      load();
+      return;
+    }
+    state.route = routes[route] ? route : 'today';
+    state.merchant = '';
+    state.filter = state.route === 'fleet' ? 'incidents' : 'all';
+    bridge.close();
+    render();
+    load();
+  }
+  function openMerchant(m, t) {
+    location.hash = 'merchant/' + encodeURIComponent(m) + '/' + (t || 'summary');
+  }
+  function toInput(ts) {
+    if (!ts)
+      return '';
+    var d = new Date(Number(ts));
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  }
+  function field(label, html) {
+    return '<label class="op-field">' + label + html + '</label>';
+  }
+  async function taskDialog(input) {
+    var opener = document.activeElement, visibleTasks = function () {
+      return Array.from(document.querySelectorAll('[data-op="task"]')).filter(function (b) {
+        return !b.closest('[hidden]');
+      });
+    }, openerAt = visibleTasks().indexOf(opener);
+    function restoreFocus() {
+      var list = visibleTasks(), replacement = existing && list.find(function (b) {
+        return b.dataset.value === t.id;
+      });
+      var next = openerAt >= 0 && list.length ? list[Math.min(openerAt, list.length - 1)] : null;
+      var target = opener && opener.isConnected && !opener.closest('[hidden]') ? opener : replacement || next || document.getElementById('op-new-task');
+      if (target)
+        target.focus();
+    }
+    var t = input || {}, existing = !!t.version, id = t.id && existing ? t.id : crypto.randomUUID(), merchant = t.merchant || state.merchant;
+    var dialog = document.createElement('dialog');
+    dialog.className = 'op-dialog';
+    dialog.setAttribute('aria-labelledby', 'op-dialog-title');
+    var options = state.clients.filter(function (c) {
+      return !c.demo;
+    }).map(function (c) {
+      return '<option value="' + esc(c.merchant) + '" ' + (c.merchant === merchant ? 'selected' : '') + '>' + esc(c.business || c.merchant) + '</option>';
+    }).join('');
+    var ownersHtml = L('<option value="">Sans responsable</option>')
+      + (state.operatorsError && t.assignee ? '<option value="' + esc(t.assignee) + '" selected>' + esc(t.assignee) + '</option>' : '')
+      + state.operators.map(function (o) {
+      return '<option value="' + esc(o.id) + '" ' + (o.id === t.assignee ? 'selected' : '') + '>' + esc(o.label) + '</option>';
+    }).join('');
+    dialog.innerHTML = '<h2 id="op-dialog-title">' + (existing ? L('Mettre à jour le suivi') : L('Nouveau suivi'))
+      + L('</h2><p>Une prochaine étape, un responsable, un résultat.</p><form class="op-form">')
+      + field(L('Établissement'), '<select name="merchant" required ' + (existing || t.signal_key ? 'disabled' : '') + '>' + options + '</select>')
+      + (existing
+        ? '<p class="op-info">' + esc(t.title) + '</p>'
+        : field(L('Prochaine étape'), '<input name="title" required maxlength="160" value="' + esc(t.title || '') + '">')
+          + field(L('Contexte'), '<textarea name="detail" maxlength="2000">' + esc(t.detail || '') + '</textarea>'))
+      + '<div class="op-form-row">'
+      + field(L('Responsable'), '<select name="assignee">' + ownersHtml + '</select>')
+      + field(L('Échéance'), '<input type="datetime-local" name="due" value="' + toInput(t.due_ts) + '">')
+      + '</div>'
+      + (existing
+        ? field(L('État'), '<select name="status">' + ['open', 'in_progress', 'snoozed', 'resolved'].map(function (s) {
+          return '<option value="' + s + '" ' + (s === t.status ? 'selected' : '') + '>' + labels[s] + '</option>';
+        }).join('') + '</select>')
+          + field(L('Reprendre le suivi le (si reporté)'), '<input type="datetime-local" name="snooze" value="' + toInput(t.snoozed_until) + '">')
+          + field(L('Résultat / preuve (requis pour résoudre)'), '<textarea name="outcome" maxlength="2000">' + esc(t.outcome || '') + '</textarea>')
+        : field(L('Priorité'), '<select name="priority">' + [1, 2, 3, 4].map(function (p) {
+          return '<option value="' + p + '" ' + (p === (t.priority || 3) ? 'selected' : '') + '>'
+            + ['', L('1 · Bloquant'), L('2 · À traiter'), L('3 · Suivi'), L('4 · Données à compléter')][p] + '</option>';
+        }).join('') + '</select>'))
+      + L('<p class="op-error" role="alert"></p><div class="op-form-actions"><button class="op-btn" type="button" data-cancel>Annuler</button><button class="op-btn primary" type="submit">Enregistrer</button></div></form>');
+    document.body.appendChild(dialog);
+    dialog.querySelector('[data-cancel]').onclick = function () {
+      dialog.close();
+    };
+    dialog.onclose = function () {
+      dialog.remove();
+      restoreFocus();
+    };
+    dialog.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape')
+        e.stopPropagation();
+    });
+    dialog.showModal();
+    dialog.querySelector('form').onsubmit = async function (e) {
+      e.preventDefault();
+      var f = e.currentTarget, data = new FormData(f), submit = f.querySelector('[type=submit]'), error = f.querySelector('.op-error');
+      var payload = {
+        id: id,
+        merchant: existing || t.signal_key ? t.merchant : data.get('merchant'),
+        assignee: data.get('assignee'),
+        due_ts: data.get('due') ? new Date(data.get('due')).getTime() : null
+      };
+      if (existing)
+        Object.assign(payload, {
+          version: t.version,
+          status: data.get('status'),
+          outcome: data.get('outcome'),
+          snoozed_until: data.get('snooze') ? new Date(data.get('snooze')).getTime() : null
+        });
+      else
+        Object.assign(payload, {
+          title: data.get('title'),
+          detail: data.get('detail'),
+          priority: Number(data.get('priority')),
+          signal_key: t.signal_key || null,
+          source_ts: t.source_ts || 0
+        });
+      var outcomeEl = f.elements.outcome;
+      error.id = 'op-dialog-error';
+      function fail(msg, field) {
+        error.textContent = msg;
+        if (!field)
+          return;
+        field.setAttribute('aria-invalid', 'true');
+        var ids = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (x) {
+          return x && x !== error.id;
+        });
+        ids.push(error.id);
+        field.setAttribute('aria-describedby', ids.join(' '));
+        field.focus();
+      }
+      if (existing && data.get('status') === 'resolved' && !String(data.get('outcome') || '').trim()) {
+        fail(L('Un résultat est requis pour clôturer.'), outcomeEl);
+        return;
+      }
+      submit.disabled = true;
+      error.textContent = '';
+      try {
+        var result = await request('/tasks', { method: existing ? 'PATCH' : 'POST', body: JSON.stringify(payload) });
+        dialog.close();
+        await load(true);
+        restoreFocus();
+        toast(result.replayed ? L('Ce signal dispose déjà d’un suivi.') : L('Suivi enregistré.'));
+        if (result.replayed)
+          taskDialog(result.task);
+      }
+      catch (err) {
+        fail(err.message, err.code === 'outcome-required' || /résultat est requis/i.test(err.message) ? outcomeEl : null);
+        if (err.code === 'version-conflict' || /nouvelle version/.test(err.message))
+          load();
+      }
+      finally {
+        submit.disabled = false;
+      }
+    };
+    var outcomeInput = dialog.querySelector('[name="outcome"]');
+    if (outcomeInput)
+      outcomeInput.addEventListener('input', function () {
+        if (!outcomeInput.value.trim())
+          return;
+        outcomeInput.removeAttribute('aria-invalid');
+        var ids = (outcomeInput.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (x) {
+          return x && x !== 'op-dialog-error';
+        });
+        if (ids.length)
+          outcomeInput.setAttribute('aria-describedby', ids.join(' '));
+        else
+          outcomeInput.removeAttribute('aria-describedby');
+      });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-op]');
+    if (!b)
+      return;
+    var v = b.dataset.value, action = b.dataset.op;
+    if (action === 'merchant')
+      return openMerchant(v, b.dataset.tab);
+    if (action === 'dossier-tab')
+      return openMerchant(state.merchant, v);
+    if (action === 'filter') {
+      state.filter = v;
+      render();
+      return;
+    }
+    if (action === 'new')
+      return taskDialog({ merchant: v });
+    if (action === 'support')
+      return window.dispatchEvent(new CustomEvent('kiwi:open-support', { detail: { merchant: v } }));
+    if (action === 'task') {
+      var t = queue(state.merchant, state.filter).find(function (t) {
+        return t.id === v;
+      });
+      if (t)
+        taskDialog(t.tracked || t);
+      return;
+    }
+    if (action === 'step') {
+      var step = onboardingSteps((client(v) || {}).type).find(function (s) {
+        return s.key === b.dataset.step;
+      }), t = rows('tasks', v).find(function (t) {
+        return t.signal_key === step.key;
+      });
+      return taskDialog(t || { merchant: v, title: step.title, detail: step.detail, signal_key: step.key, priority: 3 });
+    }
+    if (action === 'segment') {
+      var cs = state.clients.filter(function (c) {
+        return !c.demo && P.commercial(c, Date.now()) === v;
+      });
+      root.innerHTML = notice() + card(labels[v], cs.length ? '<div class="op-card-body op-health-list">' + cs.map(function (c) {
+        return link(c.merchant, 'commercial');
+      }).join('') + '</div>' : empty(L('Aucun établissement'))) + button(L('Retour à la journée'), 'back');
+      return;
+    }
+    if (action === 'more')
+      return loadMore(v);
+    if (action === 'back')
+      render();
   });
-  document.addEventListener('submit',async function(e){var f=e.target.closest('[data-note]');if(!f)return;e.preventDefault();var merchant=f.dataset.note, body=f.elements.body.value.trim(), submit=f.querySelector('[type=submit]');if(!body)return;submit.disabled=true;try{await request('/notes',{method:'POST',body:JSON.stringify({id:pendingId('note',[merchant,body]),merchant:merchant,body:body})});f.elements.body.value='';settledId('note',[merchant,body]);await load(true);toast(L('Note enregistrée.'));var again=document.querySelector('#op-dossier-summary form[data-note] textarea[name="body"]');if(again)again.focus();}catch(err){var noteError=f.querySelector('.op-error'),field=f.elements.body;noteError.textContent=err.message;field.setAttribute('aria-describedby','op-note-help op-note-error');field.focus();submit.disabled=false;}});
-  document.getElementById('op-new-task').onclick=function(){taskDialog();};
-  function search(){location.hash='clients';setTimeout(function(){var input=document.getElementById('cli-q');if(input)input.focus();},80);}
-  document.getElementById('op-search-shortcut').onclick=search;
-  document.addEventListener('keydown',function(e){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search();}});
-  window.addEventListener('hashchange',navigate);
-  window.addEventListener('kiwi:operator-data',function(e){var initial=state.live===null;state.clients=e.detail.clients;state.now=e.detail.now;state.live=e.detail.live;if(state.route!=='merchant')render();if(initial){navigate();owners();}});
-  window.addEventListener('kiwi:operator-overview',function(e){state.overview=e.detail;if(state.route!=='merchant')render();});
-  window.addEventListener('kiwi:operator-select',function(e){if(state.merchant!==e.detail.merchant)openMerchant(e.detail.merchant,'summary');else{var key=focusKey(document.activeElement);dossierView();refocus(key);}});
-  window.addEventListener('kiwi:operator-close',function(){if(state.route==='merchant')location.hash='clients';});
-  window.KiwiOperatorWorkspace={refresh:load,untranslated:function(){return Object.keys(missed);}};
-  Object.assign(state,bridge.snapshot());navigate();owners();
-  document.getElementById('refresh').addEventListener('click',load);
-  /* Téléphone : la barre du bas et les boutons du haut défilent de côté (admin-workspace.css). Ce que le clavier atteint s'y ramène dans l'écran, sinon le focus part hors champ (« Équipe », « Support »). */
-  document.addEventListener('focusin',function(e){var a=e.target&&e.target.closest&&e.target.closest('.op-navigation a, .operator-workspace .top-actions > *');if(!a)return;var n=a.parentElement,r=a.getBoundingClientRect(),nr=n.getBoundingClientRect();if(r.left<nr.left||r.right>nr.right)a.scrollIntoView({block:'nearest',inline:'nearest'});});
-  function refreshSources(){if(state.operatorsError)owners();if(state.route==='merchant'){if(bridge.refreshMetrics)bridge.refreshMetrics();}else bridge.refresh();load();}
-  setInterval(function(){freshness();if(!document.hidden&&!document.querySelector('dialog[open]')){refreshSources();}},30000);
-  document.addEventListener('visibilitychange',function(){freshness();if(!document.hidden&&!document.querySelector('dialog[open]')){refreshSources();}});
+  document.addEventListener('submit', async function (e) {
+    var f = e.target.closest('[data-note]');
+    if (!f)
+      return;
+    e.preventDefault();
+    var merchant = f.dataset.note, body = f.elements.body.value.trim(), submit = f.querySelector('[type=submit]');
+    if (!body)
+      return;
+    submit.disabled = true;
+    try {
+      await request('/notes', { method: 'POST', body: JSON.stringify({ id: pendingId('note', [merchant, body]), merchant: merchant, body: body }) });
+      f.elements.body.value = '';
+      settledId('note', [merchant, body]);
+      await load(true);
+      toast(L('Note enregistrée.'));
+      var again = document.querySelector('#op-dossier-summary form[data-note] textarea[name="body"]');
+      if (again)
+        again.focus();
+    }
+    catch (err) {
+      var noteError = f.querySelector('.op-error'), field = f.elements.body;
+      noteError.textContent = err.message;
+      field.setAttribute('aria-describedby', 'op-note-help op-note-error');
+      field.focus();
+      submit.disabled = false;
+    }
+  });
+  document.getElementById('op-new-task').onclick = function () {
+    taskDialog();
+  };
+  function search() {
+    location.hash = 'clients';
+    setTimeout(function () {
+      var input = document.getElementById('cli-q');
+      if (input)
+        input.focus();
+    }, 80);
+  }
+  document.getElementById('op-search-shortcut').onclick = search;
+  document.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      search();
+    }
+  });
+  window.addEventListener('hashchange', navigate);
+  window.addEventListener('kiwi:operator-data', function (e) {
+    var initial = state.live === null;
+    state.clients = e.detail.clients;
+    state.now = e.detail.now;
+    state.live = e.detail.live;
+    if (state.route !== 'merchant')
+      render();
+    if (initial) {
+      navigate();
+      owners();
+    }
+  });
+  window.addEventListener('kiwi:operator-overview', function (e) {
+    state.overview = e.detail;
+    if (state.route !== 'merchant')
+      render();
+  });
+  window.addEventListener('kiwi:operator-select', function (e) {
+    if (state.merchant !== e.detail.merchant)
+      openMerchant(e.detail.merchant, 'summary');
+    else {
+      var key = focusKey(document.activeElement);
+      dossierView();
+      refocus(key);
+    }
+  });
+  window.addEventListener('kiwi:operator-close', function () {
+    if (state.route === 'merchant')
+      location.hash = 'clients';
+  });
+  window.KiwiOperatorWorkspace = { refresh: load, untranslated: function () {
+      return Object.keys(missed);
+    } };
+  Object.assign(state, bridge.snapshot());
+  navigate();
+  owners();
+  document.getElementById('refresh').addEventListener('click', load);
+  /* Téléphone : la barre du bas et les boutons du haut défilent de côté (admin-workspace.css).
+     Ce que le clavier atteint s'y ramène dans l'écran, sinon le focus part hors champ (« Équipe », « Support »). */
+  document.addEventListener('focusin', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('.op-navigation a, .operator-workspace .top-actions > *');
+    if (!a)
+      return;
+    var n = a.parentElement, r = a.getBoundingClientRect(), nr = n.getBoundingClientRect();
+    if (r.left < nr.left || r.right > nr.right)
+      a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+  function refreshSources() {
+    if (state.operatorsError)
+      owners();
+    if (state.route === 'merchant') {
+      if (bridge.refreshMetrics)
+        bridge.refreshMetrics();
+    }
+    else
+      bridge.refresh();
+    load();
+  }
+  setInterval(function () {
+    freshness();
+    if (!document.hidden && !document.querySelector('dialog[open]')) {
+      refreshSources();
+    }
+  }, 30000);
+  document.addEventListener('visibilitychange', function () {
+    freshness();
+    if (!document.hidden && !document.querySelector('dialog[open]')) {
+      refreshSources();
+    }
+  });
 })();

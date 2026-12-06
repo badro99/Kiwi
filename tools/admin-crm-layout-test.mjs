@@ -2,6 +2,9 @@ import fs from 'node:fs';
 
 const html = fs.readFileSync(new URL('../kiwi-admin.html', import.meta.url), 'utf8');
 const workspace = fs.readFileSync(new URL('../assets/admin-workspace-copy.js', import.meta.url), 'utf8') + ';' + fs.readFileSync(new URL('../assets/admin-workspace.js', import.meta.url), 'utf8');
+/* The operator actions are laid out one statement per line (r22, console#B2): code anchors compare without whitespace. */
+const bare = (text) => text.replace(/\s+/g, '');
+const code = (needle) => bare(workspace).includes(bare(needle));
 const workspaceApi = fs.readFileSync(new URL('../functions/api/admin/_workspace.js', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../assets/admin-workspace.css', import.meta.url), 'utf8');
 const policy = fs.readFileSync(new URL('../assets/admin-policy.js', import.meta.url), 'utf8');
@@ -40,12 +43,12 @@ check('user-visible business copy hides raw SQL', !html.includes("hint.textConte
 check('CRM preserves honest metric wording', html.includes('Signal portefeuille, jamais un revenu Kiwi'));
 check('dossier tools are separated into focused tabs', html.includes('data-dossier-panel="configuration"') && workspace.includes("onboarding:L('Mise en route')"));
 check('notes are append-only server requests', workspace.includes("request('/notes'") && workspace.includes('crypto.randomUUID()'));
-check('forms are protected from automatic polling', workspace.includes("state.route!=='merchant'") && workspace.includes("dialog[open]"));
+check('forms are protected from automatic polling', code("state.route!=='merchant'") && workspace.includes("dialog[open]"));
 check('freshness is explicit', html.includes('id="op-freshness"') && workspace.includes('données anciennes'));
 check('portfolio revenue refreshes automatically from coherent roster and overview responses', html.includes('refreshPortfolioMetrics') && html.includes("Promise.all([api('/clients'), store.overview()])") && html.includes('setInterval(function(){ if (portfolioRefreshAllowed()) refreshPortfolioMetrics(); }, 30000)'));
 check('Hospitality+ new-client action has a visible label and late primary-button styling', clients.includes('id="cd-new"') && clients.includes("newClient: '+ Nouveau client'") && design.split('.cd-exp.cd-new').length >= 3);
 check('missing fleet coverage is never healthy', workspace.includes('Un résultat absent n’est pas un résultat sain'));
-check('keyboard search available', workspace.includes("e.key.toLowerCase()==='k'"));
+check('keyboard search available', code("e.key.toLowerCase()==='k'"));
 check('unattributed telemetry has an explicit diagnostic view', workspace.includes('errorList(m)') && workspace.includes('aucun client n’est deviné'));
 check('God Mode distinguishes caisse reachability from financial sync',
   workspaceApi.includes("action='heartbeat'") && workspace.includes('financialFleet(m)')
