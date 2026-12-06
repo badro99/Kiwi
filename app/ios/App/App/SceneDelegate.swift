@@ -10,7 +10,7 @@ final class KiwiBridgeViewController: CAPBridgeViewController {
     /// natively. Pages built for an older host simply never see the flag.
     override func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
         let configuration = super.webViewConfiguration(for: instanceConfiguration)
-        let caps = WKUserScript(source: "window.__kiwiHostCaps=Object.freeze({sheet:1,push:1,scan:1});", injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        let caps = WKUserScript(source: "window.__kiwiHostCaps=Object.freeze({sheet:2,push:1,scan:1});", injectionTime: .atDocumentStart, forMainFrameOnly: true)
         configuration.userContentController.addUserScript(caps)
         return configuration
     }

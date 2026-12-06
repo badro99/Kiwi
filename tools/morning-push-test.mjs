@@ -348,7 +348,7 @@ try {
       /case "enable":[\s\S]*requestAuthorization/.test(shell) && !/requestAuthorization/.test(appDelegate + scene)
       && /registerForRemoteNotifications\(\)/.test(shell) && !/registerForRemoteNotifications/.test(appDelegate));
     ok('AppDelegate remet le jeton en hexadécimal à la coque', /didRegisterForRemoteNotificationsWithDeviceToken/.test(appDelegate) && /%02x/.test(appDelegate));
-    ok('l\'hôte annonce la capacité push avant tout script de page', /Object\.freeze\(\{sheet:1,push:1(,scan:1)?\}\)/.test(scene));
+    ok('l\'hôte annonce la capacité push avant tout script de page', /Object\.freeze\(\{sheet:[12],push:1(,scan:1)?\}\)/.test(scene));
     ok('fond de la vue web aligné sur l\'écran de lancement (WebKit 215479)', /isOpaque = false/.test(scene) && /underPageBackgroundColor = launchGround/.test(scene));
     ok('la page ne parle à la coque qu\'à la demande du propriétaire, en rôle dashboard',
       /'settings-morning'/.test(ui) && /postMessage\(\{ push: 'enable' \}\)/.test(ui) && /role: 'dashboard'/.test(ui) && /action: 'unregister'/.test(ui));

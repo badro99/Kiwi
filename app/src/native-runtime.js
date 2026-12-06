@@ -78,16 +78,29 @@
     delete sheetWaiters[result.id];
     done(String(result.action || 'dismiss'));
   };
+  /* A host at sheet:2 (SceneDelegate.swift) says when the sheet is on screen. */
+  var sheetShown = {};
+  window.KiwiNativeSheetShown = function (id) { var shown = sheetShown[id]; if (shown) shown(); };
+  /* How long a sheet may stay open (r22 app#A2, owner « do what's best », 6 Dec).
+     A sheet the person is reading is never closed under them: once a host at
+     sheet:2 confirms it is on screen, the wait has no deadline, and only the
+     person's answer (a tap, or a swipe that answers "dismiss") or leaving the
+     page releases it. The deadline is kept only for what nobody is looking at:
+     a sheet:2 host that has not confirmed within 8 s never put it up, and an
+     older host that cannot confirm keeps the 60 s expiry. */
   function nativeSheet(spec) {
     return new Promise(function (resolve) {
       var id = 'sheet-' + (++sheetSeq);
-      var timer = setTimeout(expire, 60000), grace;
-      function finish(action) { clearTimeout(timer); clearTimeout(grace); delete sheetWaiters[id]; window.removeEventListener('pagehide', cancel); resolve(action); }
+      var confirms = Number(window.__kiwiHostCaps && window.__kiwiHostCaps.sheet) >= 2;
+      var timer = setTimeout(expire, confirms ? 8000 : 60000), grace;
+      sheetShown[id] = function () { clearTimeout(timer); delete sheetShown[id]; };
+      function finish(action) { clearTimeout(timer); clearTimeout(grace); delete sheetWaiters[id]; delete sheetShown[id]; window.removeEventListener('pagehide', cancel); resolve(action); }
       /* A sheet still on screen is not abandoned silently: the host is asked to
          close it (and answers "dismiss", or the action the person just tapped),
          and the waiter is released by that answer. If the host never answers
          (older shell, lost callback) the grace period releases it anyway. */
       function expire() {
+        delete sheetShown[id];
         try { window.webkit.messageHandlers.kiwiShell.postMessage({ sheetDismiss: id }); } catch (_) {}
         grace = setTimeout(function () { finish('dismiss'); }, 3000);
       }

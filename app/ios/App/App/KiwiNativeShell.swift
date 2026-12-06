@@ -441,12 +441,19 @@ final class KiwiNativeShellCoordinator: NSObject, WKScriptMessageHandler {
     /// detent, grabber, dimming and swipe to dismiss, Liquid Glass on iOS 26.
     /// The page gets one answer back through window.KiwiNativeSheetResult:
     /// the chosen action id, or "dismiss" when the sheet is swiped away.
+    /// Once it is up the host says so (window.KiwiNativeSheetShown, caps sheet:2):
+    /// the page then waits for the person with no deadline (r22 app#A2). A sheet
+    /// that cannot be shown is answered "dismiss" at once instead of leaving the
+    /// page to wait for its fallback.
     private func presentNativeSheet(_ raw: Any) {
         guard JSONSerialization.isValidJSONObject(raw),
               let data = try? JSONSerialization.data(withJSONObject: raw),
-              let spec = try? JSONDecoder().decode(KiwiSheetSpec.self, from: data) else { return }
+              let spec = try? JSONDecoder().decode(KiwiSheetSpec.self, from: data) else {
+            if let id = (raw as? [String: Any])?["id"] as? String { answerSheet(id, "dismiss") }
+            return
+        }
         DispatchQueue.main.async {
-            guard let presenter = self.model.bridge else { return }
+            guard let presenter = self.model.bridge else { self.answerSheet(spec.id, "dismiss"); return }
             guard presenter.presentedViewController == nil else { self.answerSheet(spec.id, "dismiss"); return }
             self.presentedSheetId = spec.id
             var host: UIHostingController<KiwiSheetView>?
@@ -481,10 +488,15 @@ final class KiwiNativeShellCoordinator: NSObject, WKScriptMessageHandler {
             // confirms a destructive act, so the class is the same whether the
             // sheet is drawn by the web or by this host.
             presenter.present(controller, animated: true)
+            if let ack = try? JSONSerialization.data(withJSONObject: [spec.id]),
+               let json = String(data: ack, encoding: .utf8) {
+                self.bridgeEvaluate("window.KiwiNativeSheetShown&&window.KiwiNativeSheetShown(\(json)[0])")
+            }
         }
     }
 
-    /// The page's wait on a sheet expired while the sheet is still up: close it
+    /// The page's wait on a sheet expired (an older host, or one that never
+    /// confirmed showing it) while the sheet is still up: close it
     /// and answer "dismiss", so a late tap can never land on a waiter that is gone.
     private func dismissNativeSheet(_ id: String) {
         DispatchQueue.main.async {
