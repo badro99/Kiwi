@@ -586,8 +586,6 @@
     + '.mr-tbl tr.is-total td{font-weight:600}.mr-tbl td.is-na{color:var(--n-500)}.mr-tbl td small{display:block;color:var(--n-500);font-size:11px;font-weight:400}'
     + '.mr-tag{display:inline-block;margin-inline-start:6px;font-size:11px;color:var(--atlas);font-weight:500}.mr-tag.is-low{color:var(--n-500)}'
     + '.mr-note{font-size:12.5px;color:var(--n-500);line-height:1.5;margin:10px 0 0}'
-    + '.mr-empty{padding:40px 22px;text-align:center;max-width:540px;margin:0 auto;display:grid;gap:8px}'
-    + '.mr-empty b{font-size:17px;font-weight:600;color:var(--ink)}.mr-empty p{margin:0;font-size:13.5px;color:var(--n-600);line-height:1.5}'
     + '@media (max-width:600px){.mr-card{padding:14px}.mr-row{grid-template-columns:minmax(0,1fr) auto;}.mr-row .p{grid-column:2;grid-row:2}.mr-kpi b{font-size:18px}}';
   function style() {
     if (document.getElementById('mr-css')) return;
@@ -746,8 +744,11 @@
     if (d.wf.tooFew) return `<div class="mr-cover is-few">${esc(t('coverFew', { p: pctTxt(s.costedPct || 0) }))}</div>`;
     return `<div class="mr-cover">${esc(s.estimated ? t('cover', { p: pctTxt(s.costedPct) }) : t('coverAll'))}</div>`;
   }
+  /* The shared empty state (.kx-empty, assets/genpage.css): icon, one heading,
+     one sentence (UX pass, 6 Dec 2026). Material Symbols « monitoring ». */
+  const EMPTY_ICON = '<div class="ico" aria-hidden="true"><svg viewBox="0 -960 960 960" fill="currentColor"><path d="M120-120v-80l80-80v160h-80Zm160 0v-240l80-80v320h-80Zm160 0v-320l80 81v239h-80Zm160 0v-239l80-80v319h-80Zm160 0v-400l80-80v480h-80ZM120-327v-113l280-280 160 160 280-280v113L560-447 400-607 120-327Z"/></svg></div>';
   function emptyCard(head, body) {
-    return `<section class="mr-card mr-empty"><b>${esc(head)}</b>${body ? `<p>${esc(body)}</p>` : ''}</section>`;
+    return `<section class="kx-empty">${EMPTY_ICON}<h3>${esc(head)}</h3>${body ? `<p>${esc(body)}</p>` : ''}</section>`;
   }
   /* La page entière, en chaîne : rendue telle quelle par le test. */
   function html(access, d) {

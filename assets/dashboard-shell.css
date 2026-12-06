@@ -3371,7 +3371,7 @@
   }
   /* padding:24px 0 0 overrides the global `section { padding:96px 0 }`
      marketing rule that .dash-equipe (a <section>) would otherwise inherit. */
-  body.page-equipe .dash-equipe { min-width: 0; padding: 24px 0 0; }
+  body.page-equipe .dash-equipe { min-width: 0; padding: 0; }
   /* Paie & planning (assets/team.js → Kiwi.appPage) reuses this whole stylesheet
      by wrapping its body in .dash-equipe · same roster, same tables, same tokens.
      But appPage mounts under body.page-genpage, and the gate above only un-hides
@@ -3388,7 +3388,13 @@
   }
 
   /* ── Page header ──────────────────────────────────────────────────────── */
-  .eq-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 18px 0 20px; }
+  /* Same head as every genpage (genpage.css): title on the same line, the
+     hairline and the short atlas tick under it. Équipe, Menu, Stock and
+     Analyse du menu sat 38px lower with no rule (UX pass, 6 Dec 2026). */
+  .eq-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 24px; }
+  :is(.eq-head, .mi-head, .fin-head, .st-head) { position: relative; padding-bottom: 20px; border-bottom: 1px solid var(--n-200); }
+  :is(.eq-head, .mi-head, .fin-head, .st-head)::after { content: ''; position: absolute; inset-inline-start: 0; bottom: -1px; width: 48px; height: 2px; border-radius: 2px; background: var(--atlas); }
+  html body:not(#kno) :is(.eq-head, .mi-head, .fin-head, .st-head) > div > :is(.eq-title, .mi-title, .fin-title, .st-title) { font: 600 clamp(30px, 3.2vw, 42px)/1.04 var(--sans); letter-spacing: -0.032em; }
   .eq-title { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); line-height: 1.1; }
   .eq-date { font-size: 13.5px; color: var(--n-500); margin-top: 6px; font-family: var(--mono); letter-spacing: 0.01em; }
   .eq-head-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -3492,13 +3498,13 @@
   /* padding:24px 0 0 overrides the global `section { padding:96px 0 }`
      marketing rule that .dash-menu (a <section>) would otherwise inherit ·
      keeps the title close to the topbar. */
-  body.page-menu .dash-menu { display: block; min-width: 0; padding: 24px 0 0; animation: fade-in 220ms ease-out; }
+  body.page-menu .dash-menu { display: block; min-width: 0; padding: 0; animation: fade-in 220ms ease-out; }
   @media (min-width: 1101px) {
     body.page-menu .app { grid-template-columns: 260px minmax(0, 1fr); }
   }
 
   /* ── Header ───────────────────────────────────────────────────────────── */
-  .mi-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 18px 0 16px; }
+  .mi-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 24px; }
   .mi-title { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); line-height: 1.1; }
   .mi-sub { font-size: 13.5px; color: var(--n-500); margin-top: 6px; }
   .mi-head-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -3650,7 +3656,7 @@
   body.page-stock .dash-equipe,
   body.page-stock .dash-menu,
   body.page-stock .dash-finance { display: none !important; }
-  body.page-stock .dash-stock { display: block; min-width: 0; padding: 24px 0 0; animation: fade-in 220ms ease-out; }
+  body.page-stock .dash-stock { display: block; min-width: 0; padding: 0; animation: fade-in 220ms ease-out; }
   @media (min-width: 1101px) {
     body.page-stock .app { grid-template-columns: 260px minmax(0, 1fr); }
   }
@@ -3669,12 +3675,12 @@
   body.page-finance .dash-menu,
   body.page-finance .dash-stock,
   body.page-finance .dash-conformite { display: none !important; }
-  body.page-finance .dash-finance { display: block; min-width: 0; padding: 24px 0 0; animation: fade-in 220ms ease-out; }
+  body.page-finance .dash-finance { display: block; min-width: 0; padding: 0; animation: fade-in 220ms ease-out; }
   @media (min-width: 1101px) {
     body.page-finance .app { grid-template-columns: 260px minmax(0, 1fr); }
   }
   .fin-page { display: flex; flex-direction: column; gap: 18px; padding: 0 0 32px; }
-  .fin-head { display: flex; align-items: flex-end; justify-content: space-between; margin: 18px 0 6px; gap: 16px; flex-wrap: wrap; }
+  .fin-head { display: flex; align-items: flex-end; justify-content: space-between; margin: 4px 0 4px; gap: 16px; flex-wrap: wrap; }
   .fin-title { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); line-height: 1.1; }
   .fin-sub { font-size: 13.5px; color: var(--n-500); margin-top: 6px; font-family: var(--mono); letter-spacing: 0.01em; }
   .fin-card { background: var(--surface); border: 1px solid var(--n-200); border-radius: 14px; padding: 18px 20px; }
@@ -3790,7 +3796,7 @@
 
 
   /* ── Header ───────────────────────────────────────────────────────────── */
-  .st-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 18px 0 20px; }
+  .st-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 24px; }
   .st-title { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); line-height: 1.1; }
   .st-sub { font-size: 13.5px; color: var(--n-500); margin-top: 6px; font-family: var(--mono); letter-spacing: 0.01em; }
   .st-head-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

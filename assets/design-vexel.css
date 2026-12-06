@@ -1008,7 +1008,7 @@ body.design-vexel .vexel-goal-cmp {
   white-space: nowrap;
 }
 body.design-vexel .vexel-goal-cmp span {
-  overflow: hidden;
+  overflow: hidden; text-transform: lowercase; /* « vs hier », as the KPI tiles write it (UX pass) */
   text-overflow: ellipsis;
 }
 body.design-vexel .vexel-goal-cmp b {
@@ -2491,7 +2491,8 @@ body.design-vexel[data-vexel-mode] .dash-more .integ-card {
   }
 }
 
-@media (max-width: 900px) {
+/* 1100, not 900 (UX pass, 6 Dec 2026): at 1024 the 221px side rail wrapped the evening service and stock word by word. */
+@media (max-width: 1100px) {
   body.design-vexel[data-vexel-mode] .dash-standard > .dash-cols:not(.dash-cols--even),
   body.design-vexel[data-vexel-mode] .dash-more .dash-cols--even {
     display: flex;
@@ -4163,7 +4164,7 @@ body.design-vexel[data-vexel-mode="light"] :is(
   .vexel-bottom-row [data-mix-block] .block-head .t,
   .dash-standard .block-head .t,
   .oppo-t,
-  .vexel-rail-label
+  .vexel-rail-label, .vexel-client-label, .dash-standard .settle .lbl
 )::before {
   content: "";
   display: inline-block;
@@ -4270,13 +4271,13 @@ body.design-vexel[data-vexel-mode="light"] .dash-standard > .dash-cols:not(.dash
     linear-gradient(180deg, #ffffff 0%, #fbfcfb 100%) !important;
 }
 
-body.design-vexel[data-vexel-mode] .vexel-rail-label,
-body.design-vexel[data-vexel-mode] .dash-standard .settle .lbl {
-  color: var(--n-500);
-  font-size: 11px;
+body.design-vexel[data-vexel-mode] :is(.vexel-rail-label, .vexel-client-label),
+body.design-vexel[data-vexel-mode] .dash-standard .settle .lbl { /* card titles, sentence case like « Ventes par canal » (UX pass, 6 Dec 2026) */
+  color: var(--ink); font-family: var(--sans);
+  font-size: 17px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: -0.025em;
+  text-transform: none;
 }
 
 body.design-vexel[data-vexel-mode] .vexel-goal-track i {
@@ -4781,7 +4782,7 @@ body.design-vexel[data-vexel-mode] .dash-standard > .dash-cols:not(.dash-cols--e
  * reserves the tall card's height under the short one. Keep the same 2:1
  * desktop rails but let each rail stack independently, so every promoted card
  * sits directly below its actual neighbour. */
-@media (min-width: 901px) {
+@media (min-width: 1101px) {
   body.design-vexel[data-vexel-mode] .dash-standard > .dash-cols:not(.dash-cols--even) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: auto;
@@ -4825,7 +4826,15 @@ body.design-vexel[data-vexel-mode="light"] :is(.vexel-rail-card, .vexel-goals-ca
   /* auto-fit above is !important: without it here a fifth tile sat alone at 768 (audit 17). Phone 2 columns, tablet 3. */
   body.design-vexel[data-vexel-mode] .vexel-kpi-section > [data-kpi-band] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
-@media (min-width: 600px) and (max-width: 1100px) { body.design-vexel[data-vexel-mode] .vexel-kpi-section > [data-kpi-band] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+/* Tablet: three tiles a row on six tracks, so a short last row fills the width instead of leaving an empty cell (UX pass, 6 Dec 2026). */
+@media (min-width: 600px) and (max-width: 1100px) {
+  body.design-vexel[data-vexel-mode] .vexel-kpi-section > [data-kpi-band] { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m { grid-column: span 2; }
+  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band]:has(> .kpi-m:last-child:is([data-kpi="regulars"], [data-kpi="clients"])) > .kpi-m:is(:nth-last-child(2):nth-child(3n+2), :nth-last-child(3):nth-child(3n+1)),
+  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band]:not(:has(> .kpi-m:last-child:is([data-kpi="regulars"], [data-kpi="clients"]))) > .kpi-m:is(:last-child:nth-child(3n+2), :nth-last-child(2):nth-child(3n+1)) { grid-column: span 3; }
+  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band]:has(> .kpi-m:last-child:is([data-kpi="regulars"], [data-kpi="clients"])) > .kpi-m:nth-last-child(2):nth-child(3n+1),
+  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band]:not(:has(> .kpi-m:last-child:is([data-kpi="regulars"], [data-kpi="clients"]))) > .kpi-m:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
+}
 @media (max-width: 1100px) {
 
   body.design-vexel[data-vexel-mode] .vexel-revenue-row {
@@ -4841,10 +4850,10 @@ body.design-vexel[data-vexel-mode="light"] :is(.vexel-rail-card, .vexel-goals-ca
 
   body.design-vexel[data-vexel-mode] .vexel-revenue-rail {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important; /* side by side as meant: the 1fr !important above stacked them, leaving 40px empty under the goal (UX pass) */
     width: 100%;
     height: auto;
-    grid-template-rows: 214px;
+    grid-template-rows: auto;
   }
 
   body.design-vexel[data-vexel-mode] .vexel-bottom-row {
@@ -5245,7 +5254,7 @@ body.design-vexel[data-vexel-mode="dark"] :is(
   .vexel-bottom-row [data-mix-block] .block-head .t,
   .dash-standard .block-head .t,
   .oppo-t,
-  .vexel-rail-label
+  .vexel-rail-label, .vexel-client-label, .dash-standard .settle .lbl
 )::before {
   content: "";
   display: inline-block;
@@ -5946,3 +5955,11 @@ body.design-vexel .fa-kpdisplay {
    keeps that one dot: the skin's square marker made it two side by side.
    :not(#kv) lifts the rule over the marker rules' :is() lists. */
 body.design-vexel .block-head .t:has(> .pulse-dot):not(#kv)::before { display: none; }
+
+/* UX pass, 6 Dec 2026 · home. Four channel rings fell three and one in a narrow card: two by two. The stock count chip
+ * wrapped alone under its summary: it stays on the title row. Phone: the range chip takes its own line under the title. */
+body.design-vexel[data-vexel-mode] .vexel-goals-card { container-type: inline-size; }
+@container (max-width: 420px) { body.design-vexel[data-vexel-mode] .vexel-goals-card .vexel-rings:has(> .vexel-ring-item:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; } }
+body.design-vexel[data-vexel-mode] .dash-standard [data-stock-card] .block-head { flex-wrap: nowrap; }
+body.design-vexel[data-vexel-mode] .dash-standard [data-stock-card] .block-head > div { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 600px) { body.design-vexel[data-vexel-mode] .vexel-revenue-row .hero-left-chart .block-head .t { flex-wrap: wrap; row-gap: 6px; } body.design-vexel[data-vexel-mode] .vexel-revenue-row .hero-left-chart .block-head .t > span { white-space: nowrap; } }
