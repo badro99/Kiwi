@@ -709,6 +709,31 @@ function renderTrade(trade, locale) {
  * « the Shopify of Morocco », disponible, prix sur devis). Le nom d'aucun
  * concurrent n'apparaît ; chaque phrase sur le produit a sa preuve dans
  * tools/web-orders-test.mjs. */
+/* La vitrine en carte : la fiche d'un article (taille, stock lu dans la
+ * caisse, commande payée à la livraison), la commande qui arrive dans Kiwi et
+ * le colis en route. Un dessin d'interface en HTML, lu comme une image. */
+function shopCard(k) {
+  const sizes = ['S', 'M', 'L', 'XL'].map((z) => `<span class="${z === 'M' ? 'on' : z === 'XL' ? 'out' : ''}"${z === 'XL' ? ` title="${esc(k.soldOut)}"` : ''}>${z}</span>`).join('');
+  return `<div class="shop" role="img" aria-label="${esc(k.alt)}" data-reveal>
+          <div class="shop-card" aria-hidden="true">
+            <div class="shop-top"><span class="shop-name">${icon('storefront')}${esc(k.shop)}</span><span class="shop-live">${esc(k.live)}</span></div>
+            <div class="shop-item">
+              <img src="/assets/site/art/djellaba.webp" width="240" height="240" alt="${esc(k.item)}" loading="lazy" decoding="async">
+              <div><p class="shop-title">${esc(k.item)}</p><p class="shop-sub">${esc(k.variant)}</p><p class="shop-price">${esc(k.price)}</p></div>
+            </div>
+            <div class="shop-sizes"><span class="shop-label">${esc(k.size)}</span>${sizes}</div>
+            <div class="shop-stock">${icon('sync_alt')}<span>${esc(k.stockLabel)}</span><b>${esc(k.stock)}</b></div>
+            <span class="shop-cta">${esc(k.cta)}</span>
+          </div>
+          <div class="shop-order" aria-hidden="true">
+            <span class="shop-bell">${icon('notifications_active')}</span>
+            <span class="shop-order-text"><b>${esc(k.order)}</b><span>${esc(k.orderLine)}</span><span>${esc(k.cod)}</span></span>
+            <span class="shop-confirm">${esc(k.confirm)}</span>
+          </div>
+          <div class="shop-ship" aria-hidden="true">${icon('local_shipping')}<span>${esc(k.ship)}</span><b>${esc(k.shipState)}</b></div>
+        </div>`;
+}
+
 function commerceHome(locale) {
   const k = COMMERCE_COPY[locale];
   const hc = k.home;
@@ -721,7 +746,7 @@ function commerceHome(locale) {
           ${points(hc.points)}
           <div class="hero-actions">${arrowButton(COMMERCE.routes[locale], hc.more)}</div>
         </div>
-        <div class="commerce-photo" data-reveal><img src="/assets/site/art/commerce.webp" width="1024" height="1024" alt="${esc(hc.photoAlt)}" loading="lazy" decoding="async"></div>
+        ${shopCard(hc.card)}
       </div>
     </section>`;
 }

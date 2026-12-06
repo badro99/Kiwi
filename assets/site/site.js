@@ -41,6 +41,14 @@
   }
 
   /* ── Défilement : aura et scène du héros ────────────────────────────── */
+  // L'en-tête reste clair en haut de page et prend son verre dès que la page défile.
+  var header = document.querySelector('.site-header');
+  if (header) {
+    var stick = function () { header.classList.toggle('is-stuck', window.scrollY > 8); };
+    stick();
+    window.addEventListener('scroll', stick, { passive: true });
+  }
+
   var stage = document.querySelector('.hero-visual[data-tilt]');
   var ticking = false;
   function onScroll() {

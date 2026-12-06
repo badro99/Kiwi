@@ -94,7 +94,14 @@ export default {
     storeBody: 'L’équipe Kiwi la construit avec vos photos et vos rayons. Vos clients choisissent leur taille et leur ville, puis commandent sans carte : ils paient à la livraison.',
     storeAlt: 'Dessin : la boutique en ligne sur ordinateur et sur téléphone, avec l’annonce du haut, les articles, les tailles, la ville et le bouton Commander.',
     home: {
-      photoAlt: 'Un colis en kraft ouvert, une djellaba pliée dans du papier de soie, à côté d’un téléphone.',
+      // La carte de la vitrine : un article de démonstration, pas une vente réelle.
+      card: {
+        alt: 'Une fiche de la boutique en ligne : une djellaba en lin, sa taille, le stock lu dans la caisse, et la commande qui arrive dans Kiwi.',
+        shop: 'Votre boutique', live: 'En ligne', item: 'Djellaba en lin', variant: 'Beige', price: '480 MAD',
+        size: 'Taille', soldOut: 'épuisé', stockLabel: 'Stock de la caisse', stock: '3 en stock', cta: 'Commander, paiement à la livraison',
+        order: 'Nouvelle commande', orderLine: 'Djellaba en lin · M · 480 MAD', cod: 'Paiement à la livraison', confirm: 'Confirmer',
+        ship: 'Ozon Express', shipState: 'En route',
+      },
       eyebrow: 'Kiwi Commerce',
       title: 'Votre boutique en ligne, sur le même stock.',
       body: 'Vos clients commandent depuis leur téléphone et paient à la livraison. Chaque commande arrive dans Kiwi, et la vitrine lit le stock de votre caisse.',
@@ -195,7 +202,13 @@ export default {
     storeBody: 'The Kiwi team builds it with your photos and your categories. Customers pick their size and their city, then order without a card: they pay on delivery.',
     storeAlt: 'Drawing: the online store on a computer and on a phone, with the top banner, the items, the sizes, the city and the Order button.',
     home: {
-      photoAlt: 'An open kraft parcel with a folded djellaba in tissue paper, next to a phone.',
+      card: {
+        alt: 'An online store product card: a linen djellaba, its size, the stock read from the till, and the order landing in Kiwi.',
+        shop: 'Your store', live: 'Online', item: 'Linen djellaba', variant: 'Beige', price: '480 MAD',
+        size: 'Size', soldOut: 'sold out', stockLabel: 'Till stock', stock: '3 in stock', cta: 'Order, pay on delivery',
+        order: 'New order', orderLine: 'Linen djellaba · M · 480 MAD', cod: 'Pay on delivery', confirm: 'Confirm',
+        ship: 'Ozon Express', shipState: 'On its way',
+      },
       eyebrow: 'Kiwi Commerce',
       title: 'Your online store, on the same stock.',
       body: 'Customers order from their phone and pay on delivery. Every order lands in Kiwi, and the store window reads your till’s stock.',
@@ -296,7 +309,13 @@ export default {
     storeBody: 'فريق Kiwi يبنيه بصورك وأقسامك. يختار زبناؤك المقاس والمدينة، ثم يطلبون دون بطاقة بنكية: الدفع عند الاستلام.',
     storeAlt: 'رسم: المتجر الإلكتروني على الحاسوب وعلى الهاتف، مع الإعلان في الأعلى، والسلع، والمقاسات، والمدينة، وزر الطلب.',
     home: {
-      photoAlt: 'طرد من ورق الكرافت مفتوح، فيه جلابة مطوية في ورق الحرير، بجانب هاتف.',
+      card: {
+        alt: 'بطاقة منتج في المتجر الإلكتروني: جلابة من الكتان، مقاسها، المخزون كما في الكاشير، والطلب يصل إلى Kiwi.',
+        shop: 'متجرك', live: 'مفتوح', item: 'جلابة من الكتان', variant: 'بيج', price: '480 درهم',
+        size: 'المقاس', soldOut: 'نفد', stockLabel: 'مخزون الكاشير', stock: 'باقي 3', cta: 'اطلب وخلّص عند الاستلام',
+        order: 'طلب جديد', orderLine: 'جلابة من الكتان · M\u200f · 480 درهم', cod: 'الدفع عند الاستلام', confirm: 'أكّد',
+        ship: 'Ozon Express', shipState: 'في الطريق',
+      },
       eyebrow: 'Kiwi Commerce',
       title: 'متجرك الإلكتروني، على نفس المخزون.',
       body: 'زبناؤك يطلبون من الهاتف ويدفعون عند الاستلام. كل طلب يصل إلى Kiwi، والواجهة تقرأ مخزون الكاشير.',
