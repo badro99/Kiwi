@@ -1468,8 +1468,8 @@
     "sha": "961f3fedf7e0f0fa"
   },
   "assets/landing-demo-funnel.js": {
-    "v": "10",
-    "sha": "de7060301e895ce4"
+    "v": "11",
+    "sha": "9a2a4041679870d6"
   },
   "assets/landing-es.css": {
     "v": "7",
@@ -1488,8 +1488,8 @@
     "sha": "bea76e906f0af60b"
   },
   "assets/landing-runtime-translations.js": {
-    "v": "20",
-    "sha": "4a5d8e7d9267e980"
+    "v": "21",
+    "sha": "ade4505b5541d987"
   },
   "assets/landing/components.css": {
     "v": "3",
@@ -2880,8 +2880,8 @@
     "sha": "b08da8689e842159"
   },
   "assets/site/site.css": {
-    "v": "220156",
-    "sha": "ab611a53cc0d33f3"
+    "v": "220158",
+    "sha": "33897323d7ab75cb"
   },
   "assets/site/site.js": {
     "v": "374",

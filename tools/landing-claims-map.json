@@ -934,6 +934,20 @@
       "fr": "Bonjour, j’ai une question sur Kiwi.",
       "kind": "copy-only",
       "reason": "Message prérempli ou note de présentation, sans comportement logiciel autonome."
+    },
+    "formRoute": {
+      "fr": "Sans WhatsApp ? Par formulaire",
+      "kind": "contract",
+      "contracts": [
+        {
+          "file": "tools/ultra-form-route-test.mjs",
+          "assertion": "a tap opens the site's form instead of the mail app"
+        },
+        {
+          "file": "tools/landing-demo-funnel-test.mjs",
+          "assertion": "the plan the visitor asked about is written into the note the team receives"
+        }
+      ]
     }
   }
 }

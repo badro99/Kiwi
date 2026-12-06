@@ -102,7 +102,8 @@
       "demo": "Bonjour, je voudrais une démo de Kiwi pour mon commerce.",
       "iq": "Bonjour, je voudrais essayer Kiwi IQ.",
       "write": "Bonjour, j’ai une question sur Kiwi."
-    }
+    },
+    "formRoute": "Sans WhatsApp ? Par formulaire"
   },
   "en": {
     "title": "A subscription. Not a commission.",
@@ -207,7 +208,8 @@
       "demo": "Hello, I would like a demo of Kiwi for my business.",
       "iq": "Hello, I would like to try Kiwi IQ.",
       "write": "Hello, I have a question about Kiwi."
-    }
+    },
+    "formRoute": "No WhatsApp? Use the form"
   },
   "ar": {
     "title": "اشتراك واحد. لا عمولة.",
@@ -312,7 +314,8 @@
       "demo": "مرحبا، أريد عرضا توضيحيا لـ Kiwi لمحلي التجاري.",
       "iq": "مرحبا، أريد تجربة Kiwi IQ.",
       "write": "مرحبا، لدي سؤال عن Kiwi."
-    }
+    },
+    "formRoute": "بدون واتساب؟ عبر الاستمارة"
   },
   "de": {
     "title": "Ein Abonnement. Keine Provision.",
@@ -417,7 +420,8 @@
       "demo": "Hallo, ich möchte eine Demo von Kiwi für mein Geschäft.",
       "iq": "Hallo, ich möchte Kiwi IQ ausprobieren.",
       "write": "Hallo, ich habe eine Frage zu Kiwi."
-    }
+    },
+    "formRoute": "Kein WhatsApp? Per Formular"
   },
   "es": {
     "title": "Una suscripción. Sin comisiones.",
@@ -522,7 +526,8 @@
       "demo": "Hola, me gustaría una demostración de Kiwi para mi negocio.",
       "iq": "Hola, me gustaría probar Kiwi IQ.",
       "write": "Hola, tengo una pregunta sobre Kiwi."
-    }
+    },
+    "formRoute": "¿Sin WhatsApp? Por formulario"
   },
   "it": {
     "title": "Un abbonamento. Non una commissione.",
@@ -627,7 +632,8 @@
       "demo": "Buongiorno, vorrei una demo di Kiwi per la mia attività.",
       "iq": "Buongiorno, vorrei provare Kiwi IQ.",
       "write": "Buongiorno, ho una domanda su Kiwi."
-    }
+    },
+    "formRoute": "Senza WhatsApp? Con il modulo"
   },
   "nl": {
     "title": "Een abonnement. Geen commissie.",
@@ -732,6 +738,7 @@
       "demo": "Goedendag, ik wil graag een demo van Kiwi voor mijn zaak.",
       "iq": "Goedendag, ik wil Kiwi IQ graag proberen.",
       "write": "Goedendag, ik heb een vraag over Kiwi."
-    }
+    },
+    "formRoute": "Geen WhatsApp? Via het formulier"
   }
 }

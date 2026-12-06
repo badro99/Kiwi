@@ -254,6 +254,21 @@ ok('the existing business number is kept, and only demo buttons open the sheet',
   p.F.close();
   assert.equal(p.F._waText('').length > 0 && /^https:\/\/wa\.me\/212624495159\?text=/.test(p.waHref()), true, 'the sheet’s own WhatsApp link goes to the business number');
 });
+ok('a pricing link without WhatsApp opens the form with its plan in the note (owner, 6 Dec 2026)', () => {
+  const p = sheet('fr');
+  const note = 'Bonjour, je souhaite en savoir plus sur Kiwi Ultra.';
+  const ultra = { 'data-kiwi-demo': '', 'data-note': note };
+  assert.equal(p.click({ href: 'mailto:contact@kiwi-os.com?subject=Kiwi%20Ultra', text: 'Pas de WhatsApp ? Écrivez-nous par formulaire', attrs: ultra }), true, 'the mailto link opens the form instead');
+  assert.equal(p.F._state().note, note, 'the plan the visitor asked about is written into the note the team receives');
+  p.F.close();
+  p.F._state().note = 'Trois boutiques à Tanger';
+  p.click({ href: 'mailto:contact@kiwi-os.com', text: 'x', attrs: ultra });
+  assert.equal(p.F._state().note, 'Trois boutiques à Tanger', 'a note the visitor already wrote is never replaced');
+  p.F.close();
+  p.F._state().note = '';
+  p.click({ href: '/fr/essai', text: 'Essayer', attrs: { 'data-kiwi-demo': '' } });
+  assert.equal(p.F._state().note, '', 'a plain demo link leaves the note empty');
+});
 ok('?demo=1 opens the sheet on arrival and closing drops it from the address', () => {
   const p = sheet('fr', { search: '?demo=1&utm=guide' });
   p.timers.splice(0).forEach((f) => f());

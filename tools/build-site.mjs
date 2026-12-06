@@ -46,6 +46,13 @@ const SITE_CSS_V = stamp('assets/site/site.css');
 const SITE_JS_V = stamp('assets/site/site.js');
 
 /* ── Morceaux communs ─────────────────────────────────────────────────── */
+/* For a prospect without WhatsApp (owner, 6 Dec 2026): the same enquiry by the
+ * site's form, which the team receives by e-mail; plain mailto without JS. */
+function formRoute(name, message, label) {
+  const mail = `mailto:contact@kiwi-os.com?subject=${encodeURIComponent(name)}&body=${encodeURIComponent(message)}`;
+  return `<a class="form-route" href="${esc(mail)}" data-kiwi-demo data-note="${esc(message)}">${icon('edit_note')}<span>${esc(label)}</span></a>`;
+}
+
 function arrowButton(href, label, cls = '', attrs = '') {
   return `<a class="button${cls ? ' ' + cls : ''}" href="${esc(href)}"${attrs}>${esc(label)} <span class="arrow" aria-hidden="true">${icon('north_east')}</span></a>`;
 }
@@ -310,7 +317,7 @@ function pricingSection(locale) {
     const contact = !tier.signupPlan;
     const yearlyTotal = price.total ? p.billedYearly.replace('{total}', formatPrice(price.total, locale)) : p.ultraNoAnnual;
     const amount = (value, cls) => `<p class="amount ${cls}"><b>${formatPrice(value, locale)}</b><span>${esc(p.currency)} ${esc(p.monthlySuffix)}</span></p>`;
-    const cta = contact ? arrowButton(wa(tier.contactMessage), tier.cta, 'button--ghost', ' target="_blank" rel="noreferrer"') : arrowButton(signup(tier.signupPlan), tier.cta, price.glow ? 'button--mint' : '');
+    const cta = contact ? `<div class="tier-cta">${arrowButton(wa(tier.contactMessage), tier.cta, 'button--ghost', ' target="_blank" rel="noreferrer"')}${formRoute(tier.name, tier.contactMessage, p.formRoute)}</div>` : arrowButton(signup(tier.signupPlan), tier.cta, price.glow ? 'button--mint' : '');
     const li = (f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`;
     /* Six points visibles, le reste derrière « voir les autres » ; jamais un seul caché. */
     const cut = tier.features.length > 7 ? 6 : tier.features.length;
@@ -334,7 +341,7 @@ function pricingSection(locale) {
           <div class="billing" data-lens-demo role="group" aria-label="${esc(p.billingLabel)}">${p.periods.map((period, i) => `<button type="button" data-lens-item data-period="${period.value}" aria-pressed="${i === 0}"${i === 0 ? ' class="on"' : ''}>${esc(period.label)}</button>`).join('')}</div>
         </div>
         <div class="tiers" data-reveal>${tiers}</div>
-        <div class="ultimate"><div><h3>${esc(p.ultimate.name)} · ${esc(p.quote)}</h3><p>${esc(p.ultimate.description)}</p></div>${arrowButton(wa(p.ultimate.contactMessage), p.ultimate.cta, 'button--ghost', ' target="_blank" rel="noreferrer"')}</div>
+        <div class="ultimate"><div><h3>${esc(p.ultimate.name)} · ${esc(p.quote)}</h3><p>${esc(p.ultimate.description)}</p></div><div class="ultimate-cta">${arrowButton(wa(p.ultimate.contactMessage), p.ultimate.cta, 'button--ghost', ' target="_blank" rel="noreferrer"')}${formRoute(p.ultimate.name, p.ultimate.contactMessage, p.formRoute)}</div></div>
         <p class="trade-more">${esc(c.pricingFoot)}</p>
       </div>
     </section>`;

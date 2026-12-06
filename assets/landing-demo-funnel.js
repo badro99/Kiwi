@@ -651,8 +651,10 @@
     var target = first.matches('input, select, textarea') ? first : first.querySelector('button');
     if (target) { target.focus(); try { target.scrollIntoView({ block: 'center' }); } catch (_) {} }
   }
-  function open() {
+  /* `note`: the plan a pricing link asks about (data-note), written into an empty note. */
+  function open(note) {
     if (el) return;
+    if (typeof note === 'string' && note.trim() && !String(state.note || '').trim()) state.note = note.trim().slice(0, 500);
     lastFocus = document.activeElement;
     if (phase !== 'form') { phase = 'form'; reference = ''; }
     errors = {};
@@ -845,7 +847,7 @@
       if (!DEMO.test(a.textContent || '')) return;
     }
     e.preventDefault();
-    open();
+    open(a.getAttribute('data-note'));
   }, true);
   /* A link to /?demo=1 (the guides use it) opens the sheet on arrival. */
   try {
