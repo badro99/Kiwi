@@ -536,6 +536,8 @@ lines.push('Sale outbox at closing:', ...outboxes.map((l) => `- ${l}`), '');
 /* Every refused API call, per device: one 401 on a till read pauses all its reads for thirty minutes (assets/kiwi-env.js). */
 /* A server phone answers 401 on reads outside its routes by design (kiwi-env.js staffApp): its 401s are left out. */
 { const refused = pages.flatMap((p) => p.calls.filter((c) => c.s >= 400 && c.s < 500 && !(c.s === 401 && /téléphone/.test(p.who))).slice(-30).map((c) => `${p.who} · +${((c.t - t0) / 1000).toFixed(0)}s · ${c.s} ${c.m} ${c.p}${c.q || ''}`)); if (refused.length) lines.push('Refused API calls (4xx):', ...refused.map((l) => `- ${l}`), ''); }
+/* Totals per device and route: the list above keeps only the last 30 of each device. */
+{ const tally = {}; pages.forEach((p) => p.calls.filter((c) => c.s >= 400 && c.s < 500 && !(c.s === 401 && /téléphone/.test(p.who))).forEach((c) => { const k = `${p.who} · ${c.s} ${c.m} ${c.p}${/feature=/.test(c.q || '') ? ' ' + c.q.slice(c.q.indexOf('feature=')) : ''}`; tally[k] = (tally[k] || 0) + 1; })); const rows = Object.entries(tally).sort((a, b) => b[1] - a[1]); if (rows.length) lines.push('Refused API calls, totals:', ...rows.map(([k, n]) => `- ${k} × ${n}`), ''); }
 lines.push('## Invariants', '');
 for (const r of results) {
   lines.push(`- ${r.ok ? 'PASS' : 'FAIL'} · ${r.id} · ${r.title}`);

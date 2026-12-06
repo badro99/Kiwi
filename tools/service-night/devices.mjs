@@ -28,7 +28,9 @@ export async function preparePage(browser, night, { who, viewport, cookies = [],
     try {
       const u = new URL(r.url());
       if (!u.pathname.startsWith('/api/')) return;
-      page.calls.push({ t: Date.now(), m: r.request().method(), p: u.pathname, s: r.status(), ...(r.status() >= 400 ? { q: u.search.slice(0, 160) } : {}) });
+      /* A refused write says which store document it carried (two tills racing on one doc answer 409 stale). */
+      const f = r.status() >= 400 ? (String(r.request().postData() || '').match(/"feature"\s*:\s*"([\w-]+)"/) || [])[1] : '';
+      page.calls.push({ t: Date.now(), m: r.request().method(), p: u.pathname, s: r.status(), ...(r.status() >= 400 ? { q: u.search.slice(0, 160) + (f ? ' feature=' + f : '') } : {}) });
       if (page.calls.length > 4000) page.calls.splice(0, 1000);
     } catch (_) {}
   });
