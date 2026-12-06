@@ -150,6 +150,7 @@ function fragments(lits) {
 const NOT_UI = new Map([
   ['A-04', 'Demo storage slot identifier'], ['B-07', 'Demo storage slot identifier'],
   ['05 39 94 XX XX', 'Demo venue phone number'],
+  ['DOMContentLoaded', 'DOM event name (pressing-ops.js waits for the page before binding)'],
 ]);
 ["Pressing Marshan", "Tanger", "Marshan", "Rue Assad Ibn Al Fourat, Tanger", "Riad Yasmina", "Kasbah", "7, Rue de la Kasbah, Tanger", "Booking.com", "Airbnb", "Ibn Battouta", "Chambre Patio", "Confort Médina", "Suite Yasmina"].forEach(s => NOT_UI.set(s, "Brand or demo venue/location"));
 ["Amal Berrada", "Youssef El Khattabi", "Hôtel Bab El Bahr", "Mme Rkia", "Fatima-Zahra Lamrani", "Mehdi Bennani", "Khadija Tazi", "Omar Sefrioui", "Naima Bouziane", "Fatiha Zerouali", "Hind & Omar Bennani", "Karim Bennis", "Ahmed & Leila El Fassi", "Awa Diallo", "Sophie Marceau", "Famille Rossi", "Marta & Diego Gómez", "Lucía Marín", "Claire Dubois"].forEach(s => NOT_UI.set(s, "Demo customer identity"));

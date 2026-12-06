@@ -85,7 +85,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
           `<img src="${escapeHtml(m.photo)}" alt="" loading="lazy" decoding="async" /></div>`;
       }
       return `<div class="dish-media is-plain ${ICON_CLASS[m.icon] || 'coffee'}">${dishTag(m)}` +
-        (window.KiwiIcon ? window.KiwiIcon.svg(m.icon || 'utensils') : '') + '</div>';
+        (window.KiwiIcon ? window.KiwiIcon.svg(window.KiwiIcon.resolve(m.icon || 'utensils')) : '') + '</div>';
     }
 
     function dishTag(m) {
@@ -313,7 +313,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
       nutritionEl.hidden = !nutritionHtml;
       const imgEl = $('#custom-img');
       imgEl.className = 'custom-img ' + (ICON_CLASS[item.icon] || 'coffee');
-      imgEl.innerHTML = window.KiwiIcon ? window.KiwiIcon.svg(item.icon || 'utensils') : '';
+      imgEl.innerHTML = window.KiwiIcon ? window.KiwiIcon.svg(window.KiwiIcon.resolve(item.icon || 'utensils')) : '';
 
       // Render option groups
       const opts = $('#custom-options');

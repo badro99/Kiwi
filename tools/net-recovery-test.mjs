@@ -30,12 +30,15 @@ for(const saved of [false,true])for(const stored of [false,true]) {
   assert.equal(persistence.a,[saved?'':'localStorage',stored?'':'IndexedDB'].filter(Boolean).join(', '));assert.ok(calls.length);
 }
 for(const lang of ['fr','en','ar']) {
-  const notifications=Array.from({length:101},(_,id)=>({id})),warnings=[];
-  const c=vm.createContext({serviceHistoryKey:'a',serviceNotifications:notifications,employeeLanguage:lang,
-    employeePick:(fr,en,ar)=>lang==='ar'?ar:lang==='en'?en:fr,
+  const notifications=Array.from({length:101},(_,id)=>({id})),warnings=[],events=[];
+  const c=vm.createContext({serviceHistoryKey:'a',serviceNotifications:notifications,employeeLanguage:lang,serviceHistoryDurable:true,
+    employeePick:(fr,en,ar)=>lang==='ar'?ar:lang==='en'?en:fr,CustomEvent:class{constructor(type,init){this.type=type;this.detail=init&&init.detail;}},
+    window:{dispatchEvent:(e)=>events.push(e.detail)},
     localStorage:{getItem:()=>null,setItem(){throw Error('quota');}},toast:s=>warnings.push(s)});
   vm.runInContext(fn('assets/serveur/service-runtime.js','saveServiceHistory'),c);c.saveServiceHistory();
   assert.equal(notifications.length,101);assert.ok(warnings.length);assert.ok(warnings.every(x=>x.length>10));
+  /* r22 serveur#B0 : the refused history is announced as not durable once, not on every save. */
+  c.saveServiceHistory();assert.deepEqual(events.map(e=>e.durable),[false]);
 }
 // Execute the real registered restore method: an open history is refreshed after sync.
 {

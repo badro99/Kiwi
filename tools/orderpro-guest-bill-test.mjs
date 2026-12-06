@@ -25,6 +25,8 @@ function slice(start, end) {
 const moneySource = slice('    const cur = () => ', '\n    function lineKey(');
 const sentSource = slice('    const ORDER_DONE = new Set', '    /* Aucun pourboire présélectionné');
 const statusSource = slice('    function onOrderStatus(id, status) {', '    function applyOrderStatus(status) {');
+/* r22 · onOrderStatus rebuilds the bill through keepSplitAcross (the split sheet keeps its owners). */
+const keepSplitSource = slice('    function keepSplitAcross(rebuild) {', '    function confirmSplit() {');
 
 let passed = 0, failed = 0;
 function ok(name, run) {
@@ -50,7 +52,7 @@ function guest(storage = new Map(), lang = 'fr') {
     showToast: (m) => toasts.push(m), applyOrderStatus: (s) => applied.push(s),
     currentOrderId: '', sentOrders: [], sentLines: [], sessionTotal: 0,
   });
-  vm.runInContext(moneySource + sentSource + statusSource
+  vm.runInContext(moneySource + sentSource + statusSource + keepSplitSource
     + '\nglobalThis.api = { fmtAmount, money, toCents, rebuildSent, saveSent, loadSent, clearSent, onOrderStatus };', ctx);
   return { ctx, api: ctx.api, toasts, applied, rendered, storage };
 }
