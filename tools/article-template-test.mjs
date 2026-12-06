@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { CATEGORIES, FEATURED, GOALS, HUBS, PATHS, PUBLISHED_LOCALES, TOPIC_CARDS, TOPIC_CATEGORY, TOPICS } from '../content/guides/manifest.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES } from '../content/features/manifest.mjs';
-import { SITE_LOCALES, TRADES } from '../content/site/manifest.mjs';
+import { SITE_LOCALES, TRADES, COMMERCE } from '../content/site/manifest.mjs';
 import { landingFooter as frozenLandingFooter } from './site-chrome.mjs';
 
 const read = (path) => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -339,7 +339,7 @@ for (const locale of LANDING_LOCALES) {
 /* Les pages Fonctionnalités partagent le sitemap (tools/features-pages-test.mjs tient leurs lignes). */
 const featureRows = (FEATURE_PAGES.length + 1) * FEATURE_LOCALES.length;
 /* Les pages par métier du site (tools/build-site.mjs, tenues par tools/site-pages-test.mjs). */
-const tradeRows = TRADES.length * SITE_LOCALES.length;
+const tradeRows = [...TRADES, COMMERCE].length * SITE_LOCALES.length;
 ok(sitemapRows.length === published.length + LANDING_LOCALES.length + featureRows + tradeRows, 'sitemap contains only the manifested landings, trade pages, guide hubs, localized articles and feature pages');
 ok(!/<loc>https:\/\/kiwi-os\.com\/(?:fr|en|ar)<\/loc>/.test(sitemap), 'sitemap contains no redirecting slashless locale URL');
 

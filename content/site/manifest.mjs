@@ -14,7 +14,7 @@ export const OTHER_HOMES = Object.freeze({ de: '/de/', es: '/es/', it: '/it/', n
 export const OTHER_NAMES = Object.freeze({ de: 'Deutsch', es: 'Español', it: 'Italiano', nl: 'Nederlands' });
 
 export const SITE_PUBLISHED = '2026-12-05T22:00:00+00:00';
-export const SITE_MODIFIED = '2026-12-05T22:00:00+00:00';
+export const SITE_MODIFIED = '2026-12-06T16:00:00+00:00';
 
 export const HOME = Object.freeze({
   id: 'home',
@@ -34,6 +34,14 @@ export const TRADES = Object.freeze([
   { id: 'hotel', icon: 'hotel', plan: 'any', routes: { fr: '/fr/logiciel-hotel/', en: '/en/hotel-software/', ar: '/ar/برنامج-الفندق/' } },
   { id: 'pressing', icon: 'local_laundry_service', plan: 'any', routes: { fr: '/fr/logiciel-pressing/', en: '/en/dry-cleaning-software/', ar: '/ar/برنامج-المصبنة/' } },
 ]);
+
+/* Kiwi Commerce, la boutique en ligne branchée sur la caisse (propriétaire,
+ * 6 déc. 2026 : à mettre en avant, « disponible », prix sur devis). La page
+ * renvoie à la caisse dès Basic : la boutique lit son catalogue et son stock. */
+export const COMMERCE = Object.freeze({
+  id: 'commerce', icon: 'storefront', plan: 'any',
+  routes: { fr: '/fr/boutique-en-ligne/', en: '/en/online-store/', ar: '/ar/متجر-إلكتروني/' },
+});
 
 export const PLAN_INDEX = Object.freeze({ basic: 0, plus: 1, pro: 2, ultra: 3, any: 0 });
 

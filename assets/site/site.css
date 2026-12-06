@@ -687,6 +687,32 @@ html[lang="ar"] .day h3 { letter-spacing: 0; font-weight: 600; }
 html[lang="ar"] .also h3 { letter-spacing: 0; font-weight: 600; }
 .also p { color: var(--text-soft); font-size: 15px; }
 
+/* ── Kiwi Commerce (la boutique en ligne) ────────────────────────────────── */
+/* Le texte à gauche, la vitrine dessinée à droite ; au téléphone, l'un sous l'autre. */
+.commerce-hero { display: grid; gap: clamp(36px, 5vw, 64px); align-items: center; }
+@media (min-width: 993px) {
+  .commerce-hero { grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); }
+  .commerce-hero .hero-copy { justify-items: start; margin: 0; text-align: start; }
+  .commerce-hero .hero-copy .hero-actions, .commerce-hero .crumbs ol { justify-content: flex-start; }
+}
+.commerce-hero .hero-actions { align-items: center; }
+.commerce-stage .fx-stage { border-color: var(--mint-line); box-shadow: var(--card-edge), 0 50px 90px -50px rgba(125, 242, 176, .32); }
+.commerce-split .hero-actions { margin-block-start: 8px; }
+/* La rangée paire garde le dessin dans la grande colonne. */
+@media (min-width: 993px) { .rows--commerce .row:nth-child(even) { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+/* Le parcours d'une commande : quatre étapes numérotées sur un filet. */
+.flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+.flow li { display: grid; gap: 10px; align-content: start; padding-block-start: 22px; border-block-start: 1px solid var(--line); }
+.flow li:first-child { border-block-start-color: var(--mint); }
+.flow-num { color: var(--mint); font-family: var(--mono, ui-monospace, monospace); font-size: 14px; letter-spacing: .12em; }
+.flow h3 { font-size: 19px; font-weight: 500; letter-spacing: -.02em; line-height: 1.25; }
+html[lang="ar"] .flow h3 { letter-spacing: 0; font-weight: 600; }
+.flow p { color: var(--text-soft); font-size: 15px; }
+@media (max-width: 992px) { .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 40px; } }
+@media (max-width: 600px) { .flow { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+.plan-box--quote .title + .muted { margin-block: 16px 26px; max-width: 560px; }
+@media (max-width: 600px) { .commerce-stage .fx-stage { padding: 2%; } .commerce-stage .fx-svg { width: 100%; height: 96%; } }
+
 /* ── Plan conseillé ──────────────────────────────────────────────────────── */
 .plan-box {
   display: grid;
@@ -1022,9 +1048,9 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
 .js [data-reveal].is-in { opacity: 1; transform: none; }
 /* Les grilles arrivent carte par carte, 60 ms d'écart (--i posé par site.js),
  * avec le ressort de la marque. */
-.js :is(.trade-grid, .pillars, .tiers, .also, .day, .proof-list, .logos, .secure-list)[data-reveal] { opacity: 1; transform: none; }
-.js :is(.trade-grid, .pillars, .tiers, .also, .day, .proof-list, .logos, .secure-list)[data-reveal] > * { opacity: 0; transform: translateY(28px); transition: opacity 560ms var(--ease), transform 700ms var(--spring); transition-delay: calc(var(--i, 0) * 60ms); }
-.js :is(.trade-grid, .pillars, .tiers, .also, .day, .proof-list, .logos, .secure-list).is-in > * { opacity: 1; transform: none; }
+.js :is(.trade-grid, .pillars, .tiers, .also, .day, .flow, .proof-list, .logos, .secure-list)[data-reveal] { opacity: 1; transform: none; }
+.js :is(.trade-grid, .pillars, .tiers, .also, .day, .flow, .proof-list, .logos, .secure-list)[data-reveal] > * { opacity: 0; transform: translateY(28px); transition: opacity 560ms var(--ease), transform 700ms var(--spring); transition-delay: calc(var(--i, 0) * 60ms); }
+.js :is(.trade-grid, .pillars, .tiers, .also, .day, .flow, .proof-list, .logos, .secure-list).is-in > * { opacity: 1; transform: none; }
 /* Les coches se tracent de gauche à droite (de droite à gauche en arabe). */
 .js [data-reveal] .points .ms { clip-path: inset(0 100% 0 0); transition: clip-path 420ms var(--ease) calc(240ms + var(--i, 0) * 60ms); }
 [dir="rtl"].js [data-reveal] .points .ms, [dir="rtl"] .js [data-reveal] .points .ms { clip-path: inset(0 0 0 100%); }
@@ -1117,7 +1143,7 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
   .stage--pair .device--desk img { aspect-ratio: 1; object-position: 40% 0; }
   [dir="rtl"] .stage--pair .device--desk img { object-position: 58% 0; }
   /* L'apparition ne fait plus attendre : chaque bloc arrive presque d'un coup. */
-  .js :is(.trade-grid, .pillars, .tiers, .also, .day, .proof-list, .logos, .secure-list)[data-reveal] > * { transition-delay: calc(min(var(--i, 0), 3) * 40ms); }
+  .js :is(.trade-grid, .pillars, .tiers, .also, .day, .flow, .proof-list, .logos, .secure-list)[data-reveal] > * { transition-delay: calc(min(var(--i, 0), 3) * 40ms); }
   .js .proof-list[data-reveal] .step-ui .to { transition-delay: calc(300ms + var(--i, 0) * 120ms); }
   .js .proof-list[data-reveal] .step-ui .from { transition-delay: calc(260ms + var(--i, 0) * 120ms); }
   .js .proof-list[data-reveal] .step-ui .to--type { transition-delay: calc(300ms + var(--i, 0) * 120ms); }

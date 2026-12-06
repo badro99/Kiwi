@@ -24,8 +24,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { ROOT, SITE, esc, json, absolute, stamp, icon, LEGACY_FACES_V } from './site-chrome.mjs';
-import { SITE_LOCALES, OTHER_HOMES, OTHER_NAMES, HOME, TRADES, PLAN_INDEX, FEATURE_LINKS, SITE_PUBLISHED, SITE_MODIFIED } from '../content/site/manifest.mjs';
+import { SITE_LOCALES, OTHER_HOMES, OTHER_NAMES, HOME, TRADES, COMMERCE, PLAN_INDEX, FEATURE_LINKS, SITE_PUBLISHED, SITE_MODIFIED } from '../content/site/manifest.mjs';
 import HOME_COPY from '../content/site/home.mjs';
+import COMMERCE_COPY from '../content/site/commerce.mjs';
 import CHROME from '../content/site/chrome.mjs';
 import { figure } from './site-figures.mjs';
 import { emblem } from './site-emblems.mjs';
@@ -131,6 +132,7 @@ function header(locale, routes, active, isHome) {
   const home = HOME.routes[locale];
   const links = [
     [`${home}#metiers`, c.trades, active === 'trade'],
+    [COMMERCE.routes[locale], c.commerce, active === 'commerce'],
     [FEATURE_LINKS.hub[locale], c.features],
     [`${home}#pricing`, c.pricing],
     [FEATURE_LINKS.guides[locale], c.guides],
@@ -168,6 +170,7 @@ function footer(locale) {
         <nav aria-label="${esc(c.trades)}"><h2>${esc(c.trades)}</h2><ul>${tradeLinks}</ul></nav>
         <nav aria-label="${esc(c.product)}"><h2>${esc(c.product)}</h2><ul>
           <li><a href="${esc(FEATURE_LINKS.hub[locale])}">${esc(c.features)}</a></li>
+          <li><a href="${esc(COMMERCE.routes[locale])}">Kiwi Commerce</a></li>
           <li><a href="${esc(FEATURE_LINKS.caisse[locale])}">${esc(c.featureCaisse)}</a></li>
           <li><a href="${esc(FEATURE_LINKS.stock[locale])}">${esc(c.featureStock)}</a></li>
           <li><a href="${esc(FEATURE_LINKS.orderpro[locale])}">OrderPro</a></li>
@@ -427,6 +430,8 @@ function renderHome(locale) {
       </div>
     </section>
 
+    ${commerceHome(locale)}
+
     <section class="section section--art" id="features" aria-labelledby="pillars-title">
       ${art('ribbon', 'section-art')}
       <div class="wrap">
@@ -593,12 +598,135 @@ function renderTrade(trade, locale) {
 `;
 }
 
+/* ── Kiwi Commerce ────────────────────────────────────────────────────── */
+/* La boutique en ligne branchée sur la caisse (propriétaire, 6 déc. 2026 :
+ * « the Shopify of Morocco », disponible, prix sur devis). Le nom d'aucun
+ * concurrent n'apparaît ; chaque phrase sur le produit a sa preuve dans
+ * tools/web-orders-test.mjs. */
+function commerceHome(locale) {
+  const k = COMMERCE_COPY[locale];
+  const hc = k.home;
+  return `<section class="section section--commerce" id="commerce" aria-labelledby="commerce-title">
+      <div class="wrap split commerce-split">
+        <div class="row-copy">
+          <p class="eyebrow">${esc(hc.eyebrow)}</p>
+          <h2 class="title" id="commerce-title">${esc(hc.title)}</h2>
+          <p class="lede">${esc(hc.body)}</p>
+          ${points(hc.points)}
+          <div class="hero-actions">${arrowButton(COMMERCE.routes[locale], hc.more, 'button--mint')}</div>
+        </div>
+        <div class="commerce-stage" data-reveal>${emblem('vitrine', locale, k.heroAlt, 'fx--stage')}</div>
+      </div>
+    </section>`;
+}
+
+function renderCommerce(locale) {
+  const k = COMMERCE_COPY[locale];
+  const c = CHROME[locale];
+  const id = absolute(COMMERCE.routes[locale]);
+  const from = formatPrice(prices[0].monthly, locale);
+  const page = {
+    routes: COMMERCE.routes, meta: k.meta, ogShot: TRADE_COPY.boutique.shots.hero,
+    ld: { '@context': 'https://schema.org', '@graph': [
+      ORG,
+      { '@type': 'WebPage', '@id': `${id}#webpage`, url: id, name: k.meta.title, description: k.meta.description, inLanguage: c.language, about: { '@id': `${id}#software` }, breadcrumb: { '@id': `${id}#breadcrumb` }, datePublished: SITE_PUBLISHED, dateModified: SITE_MODIFIED },
+      { '@type': 'BreadcrumbList', '@id': `${id}#breadcrumb`, itemListElement: [
+        { '@type': 'ListItem', position: 1, name: c.home, item: absolute(HOME.routes[locale]) },
+        { '@type': 'ListItem', position: 2, name: k.name, item: id },
+      ] },
+      software(locale, id, k.meta.description, prices[0].monthly),
+      faqLd(id, k.faq),
+    ] },
+  };
+  const ask = (cls) => arrowButton(wa(k.askMessage), k.ask, cls, ' target="_blank" rel="noreferrer"');
+  const flow = k.flow.map(([num, title, text, claim]) => `<li data-claim="${esc(claim)}"><span class="flow-num">${esc(num)}</span><h3>${esc(title)}</h3><p>${esc(text)}</p></li>`).join('');
+  const rows = k.rows.map((row) => `<article class="row" data-reveal>
+          <div class="row-copy"><h2 class="subtitle">${esc(row.title)}</h2><p class="muted">${esc(row.body)}</p>${points(row.points)}</div>
+          <div class="commerce-stage">${emblem(row.fig, locale, row.alt, 'fx--stage')}</div>
+        </article>`).join('');
+  const also = k.also.map(([ic, title, text, claim]) => `<li data-claim="${esc(claim)}">${icon(ic)}<h3>${esc(title)}</h3><p>${esc(text)}</p></li>`).join('');
+
+  return `${head(locale, page)}
+<body>
+  ${AURA}
+  ${header(locale, COMMERCE.routes, 'commerce', false)}
+  <main id="main">
+    <section class="hero hero--trade hero--commerce" aria-labelledby="hero-title">
+      <div class="wrap commerce-hero">
+        <div class="hero-copy">
+          <nav class="crumbs" aria-label="${esc(c.breadcrumb)}"><ol><li><a href="${esc(HOME.routes[locale])}">${esc(c.home)}</a></li><li aria-current="page">${esc(k.name)}</li></ol></nav>
+          <p class="eyebrow">${esc(k.eyebrow)}</p>
+          <h1 class="display display--trade" id="hero-title">${esc(k.h1)}</h1>
+          <p class="lede">${esc(k.deck)}</p>
+          <div class="hero-actions">${ask('')}${formRoute(k.name, k.askMessage, k.formLabel)}</div>
+          <p class="hero-note">${esc(k.note.replace('{price}', from))}</p>
+        </div>
+        <div class="commerce-stage commerce-stage--hero">${emblem('vitrine', locale, k.heroAlt, 'fx--stage')}</div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="flow-title">
+      <div class="wrap">
+        <div class="section-head"><p class="eyebrow">${esc(k.flowEyebrow)}</p><h2 class="title" id="flow-title">${esc(k.flowTitle)}</h2></div>
+        <ol class="flow" data-reveal>${flow}</ol>
+      </div>
+    </section>
+
+    <section class="section" aria-label="${esc(k.name)}">
+      <div class="wrap rows rows--commerce">${rows}</div>
+    </section>
+
+    <section class="section" aria-labelledby="also-title">
+      <div class="wrap">
+        <div class="section-head"><h2 class="title" id="also-title">${esc(k.alsoTitle)}</h2></div>
+        <ul class="also" data-reveal>${also}</ul>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="plan-title">
+      <div class="wrap"><div class="plan-box plan-box--quote" data-reveal>
+        <div>
+          <p class="eyebrow">${esc(k.planEyebrow)}</p>
+          <h2 class="title" id="plan-title">${esc(k.planTitle)}</h2>
+          <p class="muted">${esc(k.planBody.replace('{price}', from))}</p>
+          <div class="actions">${ask('button--mint')}${arrowButton(signup('basic'), c.start, 'button--ghost')}</div>
+        </div>
+        <div><ul class="points">${k.planPoints.map((f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`).join('')}</ul></div>
+      </div></div>
+    </section>
+
+    ${faqBlock(k.faq, k.faqTitle, locale)}
+
+    <section class="section" aria-labelledby="more-title">
+      <div class="wrap">
+        <div class="section-head"><h2 class="title" id="more-title">${esc(k.tradesTitle)}</h2></div>
+        <div class="trade-grid" data-reveal>${tradeCards(locale)}</div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="cta-title">
+      <div class="wrap"><div class="cta" data-reveal>
+        ${art('dome', 'cta-art')}
+        <h2 class="title" id="cta-title">${esc(k.cta.title)}</h2>
+        <p class="lede">${esc(k.cta.body)}</p>
+        <div class="hero-actions">${ask('')}${arrowButton(`${HOME.routes[locale]}?demo=1`, c.demo, 'button--ghost', ' data-kiwi-demo')}</div>
+      </div></div>
+    </section>
+  </main>
+  ${footer(locale)}
+  ${scripts()}
+</body>
+</html>
+`;
+}
+
 /* ── Sortie ───────────────────────────────────────────────────────────── */
 export function sitePages() {
   const pages = [];
   for (const locale of SITE_LOCALES) {
     pages.push({ route: HOME.routes[locale], html: renderHome(locale) });
     for (const trade of TRADES) pages.push({ route: trade.routes[locale], html: renderTrade(trade, locale) });
+    pages.push({ route: COMMERCE.routes[locale], html: renderCommerce(locale) });
   }
   return pages;
 }

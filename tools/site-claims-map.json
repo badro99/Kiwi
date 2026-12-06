@@ -331,6 +331,159 @@
           "assertion": "ten centimes short: Remettre stays disabled"
         }
       ]
+    },
+    "commerce.bundles": {
+      "fr": "Remises de packs à 2 et 3 pièces.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "réglages : packs 2 et 3 pièces seulement"
+        }
+      ]
+    },
+    "commerce.catalog": {
+      "fr": "La boutique en ligne lit les articles et leurs tailles tels que la caisse les connaît.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "catalogue : les articles et leurs tailles, tels que la caisse les connaît"
+        }
+      ]
+    },
+    "commerce.confirm": {
+      "fr": "Confirmée, la commande en ligne devient une vente en livraison, à 0 MAD encaissé jusqu’à la réception.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "la vente est une livraison à 0 MAD encaissé"
+        }
+      ]
+    },
+    "commerce.coupons": {
+      "fr": "Codes promo du commerçant, de 1 à 90 % de remise.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "réglages : codes promo en majuscules"
+        }
+      ]
+    },
+    "commerce.decline": {
+      "fr": "Le commerçant peut refuser une commande en ligne avec un motif.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "refuser : la commande est refusée avec son motif"
+        }
+      ]
+    },
+    "commerce.dup": {
+      "fr": "Une commande envoyée deux fois avec la même référence n’est comptée qu’une fois.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "même ref rejouée : même commande, pas de doublon"
+        }
+      ]
+    },
+    "commerce.nocost": {
+      "fr": "Le catalogue public ne contient aucun prix d’achat.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "catalogue : aucun prix d’achat ne sort"
+        }
+      ]
+    },
+    "commerce.online": {
+      "fr": "Une pièce retirée de la boutique en ligne ne peut plus être commandée.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "une pièce retirée de la boutique en ligne est refusée"
+        }
+      ]
+    },
+    "commerce.ozon": {
+      "fr": "La ville Ozon Express choisie par le client suit la commande jusqu’à la fiche de livraison.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "à la confirmation, la fiche de livraison porte la ville Ozon"
+        }
+      ]
+    },
+    "commerce.price": {
+      "fr": "Chaque ligne d’une commande en ligne est vérifiée contre le catalogue : un prix modifié dans la page est refusé.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "un prix modifié dans la page est refusé"
+        }
+      ]
+    },
+    "commerce.privacy": {
+      "fr": "La page de suivi ne renvoie ni téléphone ni adresse.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "suivi : ni téléphone ni adresse dans la réponse"
+        }
+      ]
+    },
+    "commerce.settings": {
+      "fr": "Le propriétaire règle le nom, l’annonce, WhatsApp, Instagram et la couleur de sa boutique.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "réglages : le propriétaire les enregistre"
+        }
+      ]
+    },
+    "commerce.settingslock": {
+      "fr": "La caisse appairée lit les réglages de la boutique mais ne peut pas les écrire.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "réglages : la caisse appairée ne les écrit pas"
+        }
+      ]
+    },
+    "commerce.shipping": {
+      "fr": "Frais de livraison et seuil de livraison offerte réglés par le commerçant.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "réglages : livraison bornée à 500 MAD"
+        }
+      ]
+    },
+    "commerce.short": {
+      "fr": "Si le stock ne suffit pas, la boutique est prévenue avant la confirmation et rien n’est écrit.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "stock insuffisant : la boutique est prévenue"
+        }
+      ]
+    },
+    "commerce.stock": {
+      "fr": "Les pièces d’une commande en ligne sortent du stock au règlement du livreur, sur le même stock que la caisse.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "au règlement, 2 robes sortent du stock"
+        }
+      ]
+    },
+    "commerce.track": {
+      "fr": "La page de suivi montre au client sa commande, son état et son colis.",
+      "contracts": [
+        {
+          "file": "tools/web-orders-test.mjs",
+          "assertion": "suivi : la cliente voit sa commande confirmée"
+        }
+      ]
     }
   }
 }
