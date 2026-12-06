@@ -691,14 +691,14 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     /* Le filtre sur la journée commerciale. Dédoublonné par id : la caisse
        garde son journal ET reçoit l'écho serveur de ses propres ventes, et une
        vente comptée deux fois est exactement ce que ce rapport doit empêcher. */
-    var seen = Object.create(null);
+    var seen = Object.create(null), from = num(opts.shiftFrom) > 0 && num(opts.shiftFrom) < b.from ? num(opts.shiftFrom) : b.from;   // le Z d'une caisse couvre son SERVICE, même ouvert avant 5 h : le tiroir tient tout
     var seenSettlement = Object.create(null);
     var dupN = 0, dupAmt = 0;
     var rows = [];
     (opts.sales || []).forEach(function (raw) {
       if (raw && (raw.voided || raw.void_ts)) return;
       var s = normSale(raw);
-      if (!s || s.voided || s.ts < Math.max(b.from, num(opts.since)) || s.ts >= b.to) return;
+      if (!s || s.voided || s.ts < Math.max(from, num(opts.since)) || s.ts >= b.to) return;
       /* /api/sale can acknowledge the same bill under an earlier server id
          when waiter and till settle concurrently. Use that canonical identity
          before the Z dedup, just as the reconciliation manifest does. */

@@ -127,7 +127,7 @@ export function serviceVisitGuard(merchant, table, visit) {
   };
 }
 
-async function syncTableSnapshot(env, merchant, rawTables, source, visit) {
+export async function syncTableSnapshot(env, merchant, rawTables, source, visit) {
   const targets = await floorTargets(env, merchant);
   const reopening = !!(visit && visit.reopening);
   const incoming = Object.create(null);
@@ -165,6 +165,22 @@ async function syncTableSnapshot(env, merchant, rawTables, source, visit) {
     const states = { ...previous };
     const events = Array.isArray(row.data.events) ? row.data.events.slice(-MAX_EVENTS) : [];
     const emitted = [];
+    /* A phone's state waiting for the caisse's echo (below) can belong to the
+       PREVIOUS party: paid on the phone, the table stays « Réglée », and the
+       caisse seats the next guests at once, so it never echoes « Réglée ».
+       The phone's state then outlived its visit and every caisse snapshot was
+       ignored. A visit opened after that state was written (both times come
+       from this server) settles it: the caisse is right about the new party.
+       Only read when a caisse snapshot meets a waiting phone state. */
+    const reseated = Object.create(null);
+    if (source === 'caisse' && Object.keys(incoming).some((t) => previous[t] && (previous[t].source === 'employee' || previous[t].source === 'guest')
+      && previous[t].status !== incoming[t].status)) {
+      try {
+        const open = await env.DB.prepare("SELECT table_no, opened_ts FROM table_sessions WHERE merchant = ? AND mode = 'table' AND status = 'open'")
+          .bind(merchant).all();
+        ((open && open.results) || []).forEach((r) => { const k = tableKey(r.table_no); if (k) reseated[k] = Math.max(reseated[k] || 0, Number(r.opened_ts) || 0); });
+      } catch (_) {}
+    }
     Object.keys(incoming).forEach((table) => {
       const next = incoming[table], before = previous[table];
       const stateChanged = !before || before.status !== next.status || Number(before.covers || 0) !== next.covers;
@@ -185,7 +201,7 @@ async function syncTableSnapshot(env, merchant, rawTables, source, visit) {
          which the next legitimate visit may change the table normally. */
       const operationalAwaitingAck = source === 'caisse' && before
         && (before.source === 'employee' || before.source === 'guest');
-      if (operationalAwaitingAck && stateChanged) return;
+      if (operationalAwaitingAck && stateChanged && !(reseated[table] > (Number(before.ts) || 0))) return;
       const sourceChanged = !!before && before.source !== (source || 'caisse');
       const changed = stateChanged || versionChanged || sourceChanged;
       if (!changed) return;

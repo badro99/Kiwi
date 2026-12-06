@@ -2195,7 +2195,7 @@
       }
       const pv = storePaired() || {};
       const report = DR.build({
-        day: currentBusinessDay(),
+        day: currentBusinessDay(), shiftFrom: shiftOpenedAt ? shiftOpenedAt.getTime() : 0,   // tout le service, même commencé avant 5 h
         sales: journal.filter(isReportableJournalEntry),
         session: sess,
         store: { slug: DR.storeSlug(), name: storeName(), location: storeCity(), type: pv.type || '' },

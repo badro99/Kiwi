@@ -240,8 +240,8 @@
     "sha": "f3ffbff952ccce15"
   },
   "assets/caisse-accounting.js": {
-    "v": "71",
-    "sha": "81981587d82a229e"
+    "v": "72",
+    "sha": "8b33d421b052a00f"
   },
   "assets/caisse-app.js": {
     "v": "74",
@@ -696,8 +696,8 @@
     "sha": "c249baa4e29df239"
   },
   "assets/day-report.js": {
-    "v": "65",
-    "sha": "daed3d79aba8dcf8"
+    "v": "66",
+    "sha": "dd45ccb1c31db658"
   },
   "assets/delivery-collect.js": {
     "v": "4",
@@ -1940,8 +1940,8 @@
     "sha": "f1887ce86784d47b"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "538",
-    "sha": "976817cc311a1039"
+    "v": "539",
+    "sha": "543ce7718be64dff"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2828,8 +2828,8 @@
     "sha": "500072ae7c6ec283"
   },
   "assets/serveur-app.js": {
-    "v": "56",
-    "sha": "ce235239efa888a6"
+    "v": "57",
+    "sha": "3e218dd2fbe8007d"
   },
   "assets/serveur-courses.js": {
     "v": "1",
@@ -2864,8 +2864,8 @@
     "sha": "8b9d4169cbf65676"
   },
   "assets/serveur/service.js": {
-    "v": "89",
-    "sha": "493bf33921d1d97b"
+    "v": "91",
+    "sha": "c2ec7ea621ac8651"
   },
   "assets/service-requests.js": {
     "v": "7",

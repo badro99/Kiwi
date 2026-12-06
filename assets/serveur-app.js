@@ -358,6 +358,7 @@
       'no-merchant':        'aucun commerce appairé · commande NON envoyée',
       'offline':            'hors ligne · commande gardée, elle partira seule au retour du réseau',   // svDrainPendingBatches la renvoie, même référence
       'timeout':            'réponse perdue · commande gardée, elle repartira seule sans doublon',   // délai, 5xx ou connexion coupée : le lot a pu arriver
+      'stale-table-visit':  'la table vient de changer (réglée ou réinstallée) · commande gardée, vérifiez-la puis relancez',   // la visite est relue tout de suite : le second « Lancer » part vers la tablée présente
     };
     /* « Lancer » ne reste jamais grisé sans fin : au-delà, la réponse est un
        échec lisible et la commande reste à envoyer. */
@@ -931,6 +932,7 @@
                sur la table, voit pourquoi, et peut relancer. */
             btn.disabled = false;
             renderTableDetail();
+            if (res.error === 'stale-table-visit') try { pollServiceSync(); } catch (_) {}   // sans attendre les six secondes : la visite présente est connue avant le second « Lancer »
             toast(`Table ${sentId} · ${SV_SEND_MSG[res.error] || 'envoi impossible'}${res.names && res.names.length ? ' : ' + [...new Set(res.names)].join(', ') : ''}`, res.names && res.names.length ? 6000 : 4200);
           }
         });

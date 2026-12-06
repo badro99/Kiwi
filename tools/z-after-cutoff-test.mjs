@@ -83,4 +83,22 @@ const out = [{ id: 'cm1', time: new Date(T('2026-11-20T22:00:00Z')), type: 'out'
   const z = build(500, NOW);
   ok(z.day === '2026-11-20' && z.gross === 80, 'a fast till near 05:00 reports the sales of its service', JSON.stringify({ day: z.day, gross: z.gross }));
 }
+{
+  // Un service qui TRAVERSE la bascule : vendu avant et après 5 h, fermé après. Le tiroir tient tout le
+  // service ; le Z ne gardait que les ventes d'après 5 h (nuit simulée : carte 5 067 au Z, 7 777,50 au service),
+  // et un tiroir juste lisait un écart de + 100 (suite du rework serveur, 6 déc. 2026).
+  let CUT = T('2026-11-21T02:00:00Z');
+  while (ctx.window.KiwiDayReport.businessDay(CUT) === '2026-11-20') CUT += 60000;
+  const across = [
+    { id: 'b1', time: new Date(CUT - 30 * 60000), amount: 100, method: 'cash', label: 'Table 4', ref: 'b1', tip: 0 },
+    { id: 'b2', time: new Date(CUT - 20 * 60000), amount: 70, method: 'card', label: 'Table 5', ref: 'b2', tip: 0 },
+    { id: 'b3', time: new Date(CUT + 10 * 60000), amount: 50, method: 'card', label: 'Table 6', ref: 'b3', tip: 0 },
+  ];
+  const build = till(across, [], CUT - 60 * 60000);
+  NOW = CUT + 20 * 60000;
+  const z = build(600, NOW);
+  ok(z.day === '2026-11-21', 'closed after the cutoff: the Z carries the day it was closed on', z.day);
+  ok(z.gross === 220 && z.txns === 3, 'every sale of the service is on its Z, before and after 05:00', JSON.stringify({ gross: z.gross, txns: z.txns }));
+  ok(z.cash.expected === 600 && z.cash.ecart === 0, 'the drawer that holds the whole service balances (500 float + 100 cash)', JSON.stringify(z.cash));
+}
 console.log(`✓ z-after-cutoff-test : ${checks} contrôles (une caisse fermée après la bascule garde le Z de son service)`);

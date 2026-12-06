@@ -1690,7 +1690,8 @@ async function confirmTransferTable() {
       }
 
       // Local State Migration
-      svSetTable(to, { status: fromT.status, covers: fromT.covers, elapsed: fromT.elapsed, orderNo: fromT.orderNo });
+      const source = tables[from] || fromT;   // relue après l'attente réseau : la table vivante, pas la copie d'avant l'envoi
+      const moved = svSetTable(to, { status: source.status, covers: source.covers, elapsed: source.elapsed, orderNo: source.orderNo }) || source;
       svMoveTableVisit(from, to, movedRevision);   // lignes, « à envoyer », partage, acompte, session, commandes de la file
       /* Le « Lancer » resté sans réponse suit la table : laissé sous l'ancien numéro, il repartait vers la
          table vide au retour du réseau, et la nouvelle table renvoyait les mêmes plats sous une autre référence. */
@@ -1701,7 +1702,7 @@ async function confirmTransferTable() {
       svSetTable(from, { status: 'khawya', covers: 0, elapsed: 0, orderNo: undefined });
 
       publishServiceTableState(from, 'khawya', 0, false);
-      publishServiceTableState(to, toT.status, toT.covers, false);
+      publishServiceTableState(to, moved.status, moved.covers, false);
 
       $('#transfer-table-modal').classList.remove('is-open');
       activeTableId = to;
