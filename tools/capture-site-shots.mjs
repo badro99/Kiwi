@@ -51,12 +51,13 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await puppeteer.launch({ executablePath: bin, headless: true, args: ['--no-sandbox', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
 
-async function open(locale, url = '/kiwi-caisse.html?demo&skin=2027') {
+async function open(locale, url = '/kiwi-caisse.html?demo&skin=2027', view = { width: 1280, height: 800 }, keys = {}) {
   const ctx = await browser.createBrowserContext();
   const page = await ctx.newPage();
   page.ctx = ctx;
   await pinTradingHour(page);
-  await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 2 });
+  await page.setViewport({ ...view, deviceScaleFactor: 2 });
+  page.view = view;
   await page.setBypassServiceWorker(true);
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'dark' }]);
   await page.setRequestInterception(true);
@@ -67,19 +68,20 @@ async function open(locale, url = '/kiwi-caisse.html?demo&skin=2027') {
     return u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort();
   });
   page.on('pageerror', (e) => console.log('    page error:', String(e.message).slice(0, 140)));
-  await page.evaluateOnNewDocument((lang) => {
-    for (const [k, v] of Object.entries({ kiwiLang: lang, kiwiCaisseLang: lang, orderProLang: lang, 'kiwiSkin2027:till': '1', kiwiSkin2027: '1' })) localStorage.setItem(k, v);
+  await page.evaluateOnNewDocument((lang, extra) => {
+    for (const [k, v] of Object.entries({ kiwiLang: lang, kiwiCaisseLang: lang, orderProLang: lang, 'kiwiSkin2027:till': '1', kiwiSkin2027: '1', ...extra })) localStorage.setItem(k, v);
     try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => new Promise(() => {}), configurable: true }); } catch (_) {}
-  }, locale);
+  }, locale, keys);
   await page.goto(base + url, { waitUntil: 'load', timeout: 60000 });
   return page;
 }
 
 /* La caisse démo, service ouvert, sur le métier demandé (rien = restaurant). */
-async function till(locale, vertical) {
-  const page = await open(locale);
+async function till(locale, vertical, view, { open: opened = true } = {}) {
+  const page = await open(locale, undefined, view);
   await page.waitForFunction(() => !!window.KiwiPosDispatch && typeof doOpenService === 'function', { timeout: 30000 });
   await sleep(500);
+  if (!opened) return page;
   await page.evaluate(() => doOpenService());
   await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 20000 });
   await sleep(800);
@@ -112,11 +114,11 @@ const press = (page, texts) => page.evaluate((list) => {
   return null;
 }, texts);
 
-function toWebp(png, name) {
+function toWebp(png, name, width = 1280) {
   const target = path.join(OUT, name + '.webp');
   for (const scale of [1, 0.75]) {
     for (const q of [80, 74, 68, 62, 56]) {
-      const resize = scale === 1 ? [] : ['-resize', String(Math.round(2560 * scale)), '0'];
+      const resize = scale === 1 ? [] : ['-resize', String(Math.round(2 * width * scale)), '0'];
       const r = spawnSync('cwebp', ['-quiet', '-q', String(q), '-m', '6', '-sharp_yuv', ...resize, png, '-o', target]);
       if (r.status !== 0) throw new Error('cwebp failed for ' + name + ': ' + r.stderr);
       const size = fs.statSync(target).size;
@@ -133,7 +135,7 @@ async function shoot(page, name) {
   await sleep(600);
   const png = path.join(TMP, name + '.png');
   await page.screenshot({ path: png });
-  toWebp(png, name);
+  toWebp(png, name, page.view.width);
   await page.ctx.close();
 }
 
@@ -151,7 +153,28 @@ async function tap(page, selector, indices) {
   await sleep(700);
 }
 
+/* Le tableau de bord démo, en Design 2027, la visite d'accueil fermée. */
+async function dash(locale, view) {
+  const page = await open(locale, '/dashboard.html', view, { 'kiwiSkin2027:dashboard': '1', kiwiSkipOnboard: '1', kiwiDashTheme: 'dark' });
+  await page.evaluate(() => { const b = [...document.querySelectorAll('button,a')].find((x) => /Explorer la d|Explore the d|استكشف/.test(x.textContent)); if (b) b.click(); });
+  await sleep(800);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !!document.querySelector('[data-kpi-band] .kpi-m'), { timeout: 30000 });
+  await sleep(1200);
+  return page;
+}
+
+/* La journée de l'accueil passe d'un appareil à l'autre : chaque écran est pris
+ * à la taille de l'appareil qui le montre (téléphone, vieux PC en 4/3, tablette). */
+const PHONE = { width: 390, height: 844 };
+const OLD_PC = { width: 1024, height: 768 };
+
 const SCENES = {
+  'epicerie-ouverture': async (l) => { const p = await till(l, null, undefined, { open: false }); await sleep(1200); await press(p, ['Ouvrir la caisse', 'Open till', 'افتح الصندوق']); await sleep(1500); await shoot(p, `epicerie-ouverture-${l}`); },
+  'epicerie-stock-phone': async (l) => { const p = await till(l, 'epicerie', PHONE); await tap(p, 'button.ep-card[data-ep-item]', [1, 1, 3]); await shoot(p, `epicerie-stock-phone-${l}`); },
+  'epicerie-carnet-pc': async (l) => { const p = await till(l, 'epicerie', OLD_PC); await rail(p, 'carnet'); await sleep(1500); await shoot(p, `epicerie-carnet-pc-${l}`); },
+  'epicerie-horsligne': async (l) => { const p = await till(l, 'epicerie'); await tap(p, 'button.ep-card[data-ep-item]', [2, 3, 3]); await p.setOfflineMode(true); await p.evaluate(() => window.dispatchEvent(new Event('offline'))); await sleep(2500); await shoot(p, `epicerie-horsligne-${l}`); },
+  'dashboard-phone': async (l) => { const p = await dash(l, PHONE); await shoot(p, `dashboard-phone-${l}`); },
   'resto-salle': async (l) => { const p = await till(l); await p.mouse.click(22, 32); await sleep(1500); await shoot(p, `resto-salle-${l}`); },
   'resto-ticket': async (l) => { const p = await till(l); await restaurantTicket(p); await shoot(p, `resto-ticket-${l}`); },
   // L'écran cuisine de la démo : les bons nouveaux, en préparation, en retard.

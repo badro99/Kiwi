@@ -400,25 +400,42 @@ function tradeIndex(locale) {
       </div>`;
 }
 
-/* La journée de la phrase, sur une vraie caisse d'épicerie : chaque écran
- * s'allume quand la phrase atteint son mot (la vente, le stock, le carnet,
- * puis le soir sur le tableau de bord). site.js lit data-at, une fraction
- * des mots de la phrase. */
-function statementScreens(locale, text, dashAlt) {
-  // Les textes de remplacement sont ceux des rangées de la page épicerie.
-  const ep = TRADE_COPY.epicerie;
-  const rowAlt = (name) => ep[locale].rows[ep.shots.rows.findIndex(([n]) => n === name)].alt;
+/* La journée de la phrase passe d'un appareil à l'autre, parce que la même
+ * caisse tourne sur chacun : l'ouverture sur un iPad, la vente sur un terminal
+ * Android à imprimante, le stock sur un téléphone, le carnet sur un vieux PC de
+ * caisse, la panne d'Internet sur une tablette Android, le soir sur un iPhone.
+ * Chaque écran est une vraie capture de la démo, prise à la taille de
+ * l'appareil (tools/capture-site-shots.mjs). site.js lit data-at, une fraction
+ * des mots de la phrase. Les cadres sont dessinés en CSS (site.css). */
+const DEVICES = [
+  { kind: 'ipad', shot: 'epicerie-ouverture', w: 1280, h: 800, word: null },
+  { kind: 'terminal', shot: 'epicerie-caisse', w: 1280, h: 800, word: /^(encaisse|rings|يسجّل)/i },
+  { kind: 'android', shot: 'epicerie-stock-phone', w: 390, h: 844, word: /^(stock|المخزون)/i },
+  { kind: 'pc', shot: 'epicerie-carnet-pc', w: 1024, h: 768, word: /^(note|notes|ويقيّد|يقيّد)/i },
+  { kind: 'tablet', shot: 'epicerie-horsligne', w: 1280, h: 800, word: /^(internet|انقطع)/i },
+  { kind: 'iphone', shot: 'dashboard-phone', w: 390, h: 844, word: /^(soir|night|المساء)/i },
+];
+function statementScreens(locale, text) {
+  const names = HOME_COPY[locale].statement.devices;
   const words = String(text).split(/\s+/);
-  const at = (re) => { const i = words.findIndex((w) => re.test(w)); return i < 0 ? 0 : i / words.length; };
-  const screens = [
-    ['epicerie-caisse', 0, rowAlt('epicerie-caisse')],
-    ['epicerie-stock', at(/^(stock|المخزون)/i), rowAlt('epicerie-stock')],
-    ['epicerie-carnet', at(/^(note|notes|ويقيّد|يقيّد)/i), rowAlt('epicerie-carnet')],
-    ['dashboard', at(/^(soir|night|المساء)/i), dashAlt],
-  ];
-  // Chaque écran reste au moins un huitième de la phrase.
-  for (let i = 1; i < screens.length; i++) screens[i][1] = Math.min(0.9, Math.max(screens[i][1], screens[i - 1][1] + 0.13));
-  return `<figure class="statement-device">${screens.map(([name, a, alt], i) => `<img src="${esc(shotSrc(name, locale))}" width="1280" height="800" alt="${esc(alt)}" loading="lazy" decoding="async" data-at="${a.toFixed(3)}"${i ? '' : ' class="is-on"'}>`).join('')}</figure>`;
+  // Chaque appareil arrive à mi-chemin entre son mot et une cadence régulière,
+  // pour que la phrase et les six appareils avancent ensemble sans qu'aucun ne
+  // passe en coup de vent. La phrase entière s'allume sur 1,25 de cette échelle.
+  const at = DEVICES.map((d, k) => { if (!d.word) return 0; const i = words.findIndex((w) => d.word.test(w)); return ((i < 0 ? 0 : i / words.length) + k * 0.19) / 2; });
+  for (let i = 1; i < at.length; i++) at[i] = Math.min(1.05, Math.max(at[i], at[i - 1] + 0.13));
+  const clock = '<span class="dev-bar" aria-hidden="true"><b>15:00</b>' + icon('wifi_off') + icon('battery_5_bar') + '</span>';
+  const devs = DEVICES.map((d, i) => {
+    const [, alt] = names[i];
+    const img = `<img src="${esc(shotSrc(d.shot, locale))}" width="${d.w}" height="${d.h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+    const extra = d.kind === 'terminal' ? '<span class="dev-base" aria-hidden="true"><span class="dev-paper"></span></span>'
+      : d.kind === 'pc' ? '<span class="dev-stand" aria-hidden="true"></span><span class="dev-drawer" aria-hidden="true"></span>' : '';
+    return `<div class="dev dev--${d.kind}${i ? '' : ' is-on'}" data-dev data-at="${at[i].toFixed(3)}"><div class="dev-body"><div class="dev-screen">${d.kind === 'tablet' ? clock : ''}${img}</div></div>${extra}</div>`;
+  }).join('');
+  const caption = names.map(([name], i) => `<span${i ? '' : ' class="is-on"'}><b>${String(i + 1).padStart(2, '0')}</b>${esc(name)}</span>`).join('');
+  return `<figure class="statement-device devices">
+              <div class="devices-stage">${devs}</div>
+              <figcaption class="devices-name">${caption}</figcaption>
+            </figure>`;
 }
 
 function renderHome(locale) {
@@ -503,7 +520,7 @@ function renderHome(locale) {
               <p class="eyebrow" id="statement-title">${esc(h.statement.eyebrow)}</p>
               <p class="statement-text" data-claim="caisse.offline" data-words>${esc(h.statement.text)}</p>
             </div>
-            ${statementScreens(locale, h.statement.text, h.hero.dashAlt)}
+            ${statementScreens(locale, h.statement.text)}
           </div>
         </div>
       </div>

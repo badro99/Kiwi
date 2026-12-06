@@ -1707,3 +1707,149 @@ html[lang="ar"] :is(.trade-card, .secure-list, .pillar-list li, .pillar, .proof-
   .feat-pin.is-pinned .feat-fig { padding-inline-end: 44px; }
   .feat-pin.is-pinned .feat { gap: 28px; }
 }
+
+/* ── La journée passe d'un appareil à l'autre ───────────────────────────── */
+/* La même caisse sur six appareils : chacun dessiné en CSS autour d'une vraie
+ * capture prise à sa taille. Les mesures sont en cqw, la largeur de la scène,
+ * pour que chaque cadre garde ses proportions de 320 à 1600 px. */
+.statement-device.devices { aspect-ratio: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.devices-stage { position: relative; container-type: inline-size; aspect-ratio: 16 / 11; display: grid; place-items: center; }
+.devices-stage::before {
+  content: ""; position: absolute; inset: 8% 12%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(125, 242, 176, .13), transparent); filter: blur(30px); pointer-events: none;
+}
+.dev {
+  grid-area: 1 / 1; position: relative; display: flex; flex-direction: column; align-items: center;
+  opacity: 0; transform: translate3d(0, 5%, 0) scale(.94); pointer-events: none;
+  transition: opacity 480ms var(--ease), transform 760ms var(--ease);
+}
+.dev.is-on { opacity: 1; transform: none; }
+.dev-body {
+  position: relative; background: linear-gradient(160deg, #1d201f, #0b0c0c 60%);
+  border: 1px solid rgba(255, 255, 255, .13);
+  box-shadow: 0 4cqw 9cqw -2cqw rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.dev-screen { position: relative; overflow: hidden; background: #000; }
+.devices .dev-screen img {
+  position: static; display: block; inset: auto; width: 100%; height: auto; border-radius: 0;
+  opacity: 1; transform: none; transition: none; object-fit: cover;
+}
+
+/* iPad : bord égal, coins ronds. */
+.dev--ipad .dev-body { width: 90cqw; padding: 1.6cqw; border-radius: 3.4cqw; }
+.dev--ipad .dev-screen { border-radius: 1.8cqw; }
+
+/* Terminal Android : l'écran sur son pied, l'imprimante à côté, un ticket qui sort. */
+.dev--terminal { align-items: flex-start; }
+.dev--terminal .dev-body { width: 62cqw; padding: 1.2cqw; border-radius: 1.6cqw; }
+.dev--terminal .dev-screen { border-radius: .6cqw; }
+.dev-base {
+  position: relative; width: 86cqw; height: 12cqw; margin-top: 3cqw; border-radius: 1.8cqw 1.8cqw 1.2cqw 1.2cqw;
+  background: linear-gradient(180deg, #242726, #0d0e0e); border: 1px solid rgba(255, 255, 255, .11);
+}
+.dev-base::before {
+  content: ""; position: absolute; inset-inline-start: 26cqw; top: -3.1cqw; width: 10cqw; height: 3.1cqw;
+  background: linear-gradient(90deg, #121413, #2a2d2c 50%, #121413);
+}
+.dev-base::after {
+  content: ""; position: absolute; inset-inline-end: -1px; bottom: -1px; width: 20cqw; height: 19cqw; border-radius: 1.6cqw;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: linear-gradient(#050606, #050606) 50% 1.8cqw / 14cqw .5cqw no-repeat, linear-gradient(180deg, #2a2e2c, #111312);
+}
+.dev-paper {
+  position: absolute; inset-inline-end: 4cqw; bottom: 17cqw; width: 12cqw; height: 0; z-index: 0;
+  background: repeating-linear-gradient(180deg, transparent 0 1.3cqw, rgba(10, 15, 13, .22) 1.3cqw 1.55cqw) 1.6cqw 2cqw / 7cqw 100% no-repeat, var(--bone, #F7F5F0);
+  clip-path: polygon(0 1cqw, 1.5cqw 0, 3cqw 1cqw, 4.5cqw 0, 6cqw 1cqw, 7.5cqw 0, 9cqw 1cqw, 10.5cqw 0, 12cqw 1cqw, 12cqw 100%, 0 100%);
+  transition: height 900ms var(--ease) 260ms;
+}
+.dev--terminal.is-on .dev-paper { height: 9cqw; }
+
+/* Téléphone Android : bord fin, caméra dans l'écran. */
+.dev--android .dev-body { width: 30cqw; padding: .9cqw; border-radius: 3.2cqw; }
+.dev--android .dev-screen { border-radius: 2.4cqw; }
+.dev--android .dev-screen::after {
+  content: ""; position: absolute; top: 1.3cqw; left: 50%; width: 1.5cqw; height: 1.5cqw; margin-left: -.75cqw;
+  border-radius: 50%; background: #000; box-shadow: 0 0 0 .3cqw #121414;
+}
+
+/* Le vieux PC de caisse : écran 4/3 dans un gros cadre, pied, tiroir-caisse. */
+.dev--pc .dev-body {
+  width: 58cqw; padding: 2.6cqw 2.6cqw 4.2cqw; border-radius: 1cqw;
+  background: linear-gradient(170deg, #2b2e2d, #151716 70%);
+}
+.dev--pc .dev-screen { border-radius: .3cqw; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .8); }
+.dev--pc .dev-body::after {
+  content: ""; position: absolute; inset-inline-end: 3cqw; bottom: 1.7cqw; width: .8cqw; height: .8cqw; border-radius: 50%;
+  background: rgba(255, 255, 255, .55); box-shadow: 0 0 1.2cqw rgba(255, 255, 255, .35);
+}
+.dev-stand { width: 9cqw; height: 4cqw; background: linear-gradient(90deg, #121413, #262928 50%, #121413); }
+.dev-drawer {
+  position: relative; width: 68cqw; height: 9.5cqw; border-radius: .8cqw;
+  background: linear-gradient(180deg, #252827, #0f1110); border: 1px solid rgba(255, 255, 255, .1);
+}
+.dev-drawer::before {
+  content: ""; position: absolute; left: 50%; top: 4cqw; width: 18cqw; height: .7cqw; margin-left: -9cqw; border-radius: .35cqw;
+  background: #060707; box-shadow: 0 1px 0 rgba(255, 255, 255, .08);
+}
+.dev-drawer::after {
+  content: ""; position: absolute; inset-inline-end: 4cqw; top: 3.4cqw; width: 2cqw; height: 2cqw; border-radius: 50%;
+  background: radial-gradient(circle, #050606 22%, #3a3e3c 26%, #1a1c1b 70%);
+}
+
+/* Tablette Android : bord épais, caméra au milieu du bord, barre d'état sans réseau. */
+.dev--tablet .dev-body { width: 88cqw; padding: 2.6cqw; border-radius: 2.4cqw; }
+.dev--tablet .dev-body::after {
+  content: ""; position: absolute; top: 1cqw; left: 50%; width: .7cqw; height: .7cqw; margin-left: -.35cqw; border-radius: 50%;
+  background: #050606; box-shadow: 0 0 0 .2cqw #1c1f1e;
+}
+.dev--tablet .dev-screen { border-radius: .8cqw; }
+.dev-bar {
+  display: flex; align-items: center; gap: .9cqw; height: 2.8cqw; padding-inline: 1.6cqw;
+  background: #000; color: rgba(255, 255, 255, .82); font-size: 1.25cqw; line-height: 1;
+}
+.dev-bar b { font-weight: 500; margin-inline-end: auto; font-variant-numeric: tabular-nums; }
+.dev-bar .ms { width: 1.6cqw; height: 1.6cqw; }
+
+/* iPhone : coins très ronds, l'îlot en haut, les boutons sur le côté. */
+.dev--iphone .dev-body { width: 30.5cqw; padding: 1cqw; border-radius: 5cqw; }
+.dev--iphone .dev-screen { border-radius: 4.1cqw; }
+.dev--iphone .dev-screen::after {
+  content: ""; position: absolute; top: 1.2cqw; left: 50%; width: 8.4cqw; height: 2.4cqw; margin-left: -4.2cqw;
+  border-radius: 1.2cqw; background: #000;
+}
+.dev--iphone .dev-body::before {
+  content: ""; position: absolute; inset-inline-end: -.45cqw; top: 15cqw; width: .45cqw; height: 9cqw; border-radius: 0 .3cqw .3cqw 0;
+  background: #2a2d2c;
+}
+
+/* Le nom de l'appareil sous la scène, qui change avec lui. */
+.devices-name { display: grid; margin-top: clamp(10px, 1.4vw, 20px); font-size: 16px; color: var(--text-soft); }
+.devices-name span { grid-area: 1 / 1; opacity: 0; transform: translate3d(0, 6px, 0); transition: opacity 400ms var(--ease), transform 500ms var(--ease); }
+.devices-name span.is-on { opacity: 1; transform: none; }
+.devices-name b { font-weight: 400; color: var(--text-faint); margin-inline-end: 12px; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  .dev, .devices-name span, .dev-paper { transition: none; }
+}
+/* La scène est carrée : les téléphones y prennent toute leur hauteur, les écrans
+ * couchés s'y centrent. Sur téléphone elle se tasse pour laisser la phrase. */
+.devices-stage { aspect-ratio: 1 / .96; }
+.dev--android .dev-body { width: 40cqw; }
+.dev--iphone .dev-body { width: 40cqw; border-radius: 6.4cqw; }
+.dev--iphone .dev-screen { border-radius: 5.4cqw; }
+.dev--iphone .dev-screen::after { width: 11cqw; height: 3.1cqw; margin-left: -5.5cqw; border-radius: 1.6cqw; top: 1.5cqw; }
+.dev--iphone .dev-body::before { top: 20cqw; height: 12cqw; }
+.dev--android .dev-screen::after { top: 1.7cqw; width: 2cqw; height: 2cqw; margin-left: -1cqw; }
+.devices-name { justify-items: center; text-align: center; }
+@media (max-width: 992px) {
+  .devices-stage { aspect-ratio: 1 / .8; }
+  .dev--android .dev-body, .dev--iphone .dev-body { width: 34cqw; }
+}
+/* Six appareils demandent plus de course : chacun reste à l'écran un bon tiers d'écran de défilement. */
+.statement.is-live .statement-track { height: 380vh; }
+@media (max-width: 992px) { .statement.is-live .statement-track { height: 330vh; } }
+.devices-stage { aspect-ratio: 1 / .84; }
+.dev--android .dev-body, .dev--iphone .dev-body { width: 38cqw; }
+@media (max-width: 992px) {
+  .devices-stage { aspect-ratio: 1 / .8; }
+  .dev--android .dev-body, .dev--iphone .dev-body { width: 34cqw; }
+}
