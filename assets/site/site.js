@@ -169,11 +169,21 @@
         }
       };
       if (reduce) { swap(); return; }
-      till.classList.add('is-swapping');
+      /* L'image suivante est décodée avant que l'écran ne s'éteigne : la
+       * tablette n'est jamais vide plus que le temps du fondu. */
       var ready = next.decode ? next.decode() : Promise.resolve();
-      Promise.all([ready.catch(function () {}), new Promise(function (r) { setTimeout(r, 280); })]).then(swap);
+      ready.catch(function () {}).then(function () {
+        if (mine !== token) return;
+        till.classList.add('is-swapping');
+        setTimeout(swap, 280);
+      });
     };
-    var tick = function () { if (!held && !chosen && !document.hidden) show((current + 1) % buttons.length); };
+    /* Le tour des métiers ne tourne que quand le héros est à l'écran. */
+    var inView = true;
+    if ('IntersectionObserver' in window && heroVisual) {
+      new IntersectionObserver(function (e) { inView = e[0].isIntersecting; }, { threshold: 0.35 }).observe(heroVisual);
+    }
+    var tick = function () { if (inView && !held && !chosen && !document.hidden) show((current + 1) % buttons.length); };
     buttons.forEach(function (b, i) {
       b.addEventListener('click', function () { chosen = true; clearInterval(timer); show(i); });
     });
@@ -529,4 +539,33 @@
     entries.forEach(function (e) { if (e.isIntersecting) show(Number(e.target.getAttribute('data-i'))); });
   }, { rootMargin: '-46% 0px -46% 0px' });
   rows.forEach(function (r) { io.observe(r); });
+})();
+
+/* Les cinq essais : la ligne se remplit avec le défilement et chaque essai
+ * s'allume quand on l'atteint (de gauche à droite sur une rangée, de haut en
+ * bas quand ils s'empilent). Sans mouvement, tout est allumé d'emblée. */
+(function () {
+  var list = document.querySelector('.proof-list');
+  if (!list || !('requestAnimationFrame' in window)) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var items = Array.prototype.slice.call(list.children);
+  list.classList.add('is-scrub');
+  var queued = false;
+  function paint() {
+    queued = false;
+    var vh = window.innerHeight;
+    var r = list.getBoundingClientRect();
+    var p = Math.max(0, Math.min(1, (vh * 0.85 - r.top) / (vh * 0.55)));
+    list.style.setProperty('--p', p.toFixed(3));
+    var rowTop = null, k = 0;
+    items.forEach(function (li) {
+      var t = li.getBoundingClientRect().top;
+      if (rowTop === null || Math.abs(t - rowTop) > 4) { rowTop = t; k = 0; } else { k += 1; }
+      li.classList.toggle('is-lit', t < vh * 0.78 - k * vh * 0.09);
+    });
+  }
+  function ask() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
+  window.addEventListener('scroll', ask, { passive: true });
+  window.addEventListener('resize', ask, { passive: true });
+  paint();
 })();

@@ -1420,9 +1420,10 @@ html[lang="ar"] .title { font-weight: 500; }
 /* La bande riad de la phrase arrive en fondu, jamais en arête nette. */
 .statement.is-live .statement-stage { -webkit-mask-image: linear-gradient(180deg, transparent, #000 140px); mask-image: linear-gradient(180deg, transparent, #000 140px); }
 /* Fonctionnalités : dessins plus grands, lignes plus serrées, liste en deux colonnes. */
-.feat { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); padding-block: clamp(32px, 4vw, 56px); }
+.feat { padding-block: clamp(32px, 4vw, 56px); }
+@media (min-width: 993px) { .feat { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
 .feat-fig .pillar-shot { height: clamp(320px, 34vw, 480px); }
-.feat-fig .fx--pillar .fx-svg { width: 100%; height: 100%; }
+@media (min-width: 993px) { .feat-fig .fx--pillar .fx-svg { width: 100%; height: 100%; } }
 .feat-more { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block-start: clamp(24px, 3vw, 40px); }
 .feat-more li { padding-block: 36px 40px; }
 .feat-more h3 { font-size: clamp(20px, 1.8vw, 24px); font-weight: 450; letter-spacing: -.025em; }
@@ -1438,7 +1439,7 @@ html[lang="ar"] .title { font-weight: 500; }
 .ask .button { margin-block-start: 0; }
 /* Les cinq essais sur la bande riad : le rythme sombre / clair continue. */
 #stats.section--band .proof-list li::before { color: rgba(125, 242, 176, .28); }
-#stats.section--band .proof-list.is-in li::before { color: var(--mint); }
+#stats.section--band .proof-list.is-in:not(.is-scrub) li::before, #stats.section--band .proof-list.is-scrub li.is-lit::before { color: var(--mint); }
 @media (max-width: 992px) { .feat-more { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 993px) { .proof, .quote, .ask { -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (min-width: 993px) { .faq-grid > .section-head { position: sticky; inset-block-start: 128px; } }
@@ -1457,3 +1458,42 @@ html[lang="ar"] .title { font-weight: 500; }
     opacity: calc(var(--tilt, 0) * 1.4);
   }
 }
+
+/* ── Cinquième passe ───────────────────────────────────────────────────── */
+/* Le libellé du héros : petit texte gris, sans pastille. */
+.hero--home .eyebrow { color: var(--text-faint); font-size: 13px; letter-spacing: .04em; }
+.hero--home .eyebrow::before { content: none; }
+/* Dessins des fonctionnalités : plus de présence, la ligne tient l'écran. */
+@media (min-width: 993px) {
+  .feat { min-height: min(78vh, 760px); }
+  .feat-fig .pillar-shot { height: clamp(380px, 44vw, 600px); }
+}
+/* Tarifs : plus de cartes. Des colonnes séparées par un filet, Pro posé sur le riad. */
+.tiers { gap: 0; }
+.tier { border: 0; border-radius: 0; background: none; box-shadow: none; padding: 8px clamp(18px, 2vw, 28px) 28px; }
+.tier + .tier { border-inline-start: 1px solid var(--line); }
+.tier--glow { border-radius: var(--radius); background: radial-gradient(120% 60% at 50% 0%, rgba(11, 110, 79, .55), transparent 75%), #032a1f; box-shadow: inset 0 0 0 1px var(--mint-line); padding-block-start: 28px; }
+.tier--glow + .tier { border-inline-start-color: transparent; }
+.tier--glow::before { inset-inline: 30%; }
+@media (min-width: 993px) { .tier { -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.ultimate { margin-block-start: 40px; padding: 28px 0 0; border: 0; border-block-start: 1px solid var(--line); border-radius: 0; background: none; }
+@media (max-width: 992px) {
+  .tier + .tier { border-inline-start: 0; border-block-start: 1px solid var(--line); }
+  .tier--glow + .tier { border-block-start-color: transparent; }
+}
+/* Les cinq essais s'allument un par un au défilement (site.js pose is-scrub, is-lit et --p). */
+.js .proof-list.is-scrub::before { transform: scaleX(var(--p, 0)); transition: transform 120ms linear; }
+.js .proof-list.is-scrub > li { transition-delay: 0ms; }
+.js .proof-list.is-scrub li::before { color: rgba(125, 242, 176, .2); transition: color 500ms var(--ease); }
+.js .proof-list.is-scrub li.is-lit::before { color: var(--mint); }
+.js .proof-list.is-scrub li .step-ui .to { transition-delay: 180ms; }
+.js .proof-list.is-scrub li .step-ui .from { transition-delay: 140ms; }
+.js .proof-list.is-scrub li .step-ui .from--caret { transition-delay: 1000ms; }
+.js .proof-list.is-scrub li .step-ui .to--type { transition-delay: 180ms; }
+.js .proof-list.is-scrub li:not(.is-lit) .step-ui .to { opacity: 0; transform: translateY(6px) scale(.96); }
+.js .proof-list.is-scrub li:not(.is-lit) .step-ui .from { opacity: 1; }
+.js .proof-list.is-scrub li:not(.is-lit) .step-ui .from--caret { opacity: 1; }
+.js .proof-list.is-scrub li:not(.is-lit) .step-ui .to--type { opacity: 1; transform: none; clip-path: inset(0 100% 0 0); }
+[dir="rtl"] .js .proof-list.is-scrub li:not(.is-lit) .step-ui .to--type, [dir="rtl"].js .proof-list.is-scrub li:not(.is-lit) .step-ui .to--type { clip-path: inset(0 0 0 100%); }
+.js .proof-list.is-scrub li:not(.is-lit) h3, .js .proof-list.is-scrub li:not(.is-lit) p { opacity: .45; }
+.js .proof-list.is-scrub li h3, .js .proof-list.is-scrub li p { transition: opacity 500ms var(--ease); }
