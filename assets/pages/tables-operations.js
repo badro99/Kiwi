@@ -1908,7 +1908,28 @@ case 'open-templates':
           state.activeZone = p.zones[0].id;
           state.v = 2;
           selection.clear();
-          try { pdsSave(state); } catch (_) {}
+          /* r22 floor#B0 · pdsWriteLocal (tables-drawing.js, held byte for byte
+             by the move proof) swallows a refused device write, and this call
+             site swallowed the rest: « Plan composé » was announced for a plan
+             that was not on this device. The save is watched, and a refused one
+             says so with « Réessayer » instead of the success. */
+          const saveNow = () => {
+            const S = typeof Storage !== 'undefined' && Storage.prototype, set = S && S.setItem;
+            let refused = false;
+            if (set) S.setItem = function () { try { return set.apply(this, arguments); } catch (e) { refused = true; throw e; } };
+            try { pdsSave(state); } catch (_) { refused = true; } finally { if (set) S.setItem = set; }
+            return !refused;
+          };
+          const unsaved = { fr: ['Plan non enregistré sur cet appareil', 'Le stockage a refusé l’écriture. Le plan reste à l’écran : réessayez avant de quitter.', 'Réessayer'], en: ['Plan not saved on this device', 'Storage refused the write. The plan stays on screen: try again before leaving.', 'Try again'], ar: ['لم يُحفظ المخطط على هذا الجهاز', 'رفض التخزين الحفظ. يبقى المخطط على الشاشة: أعد المحاولة قبل المغادرة.', 'أعد المحاولة'] };
+          const done = () => toast(T.wizDone(p.covers), {
+            type: 'success',
+            desc: p.shortfall ? T.wizShort(p.shortfall, p.requested) : T.wizDoneDesc(p.tableCount, p.aisle),
+          });
+          const refusedToast = () => {
+            const w = unsaved[trLang()] || unsaved.fr;
+            toast(w[0], { type: 'danger', desc: w[1], duration: 600000, force: true, action: { label: w[2], onClick: () => { if (saveNow()) done(); else refusedToast(); } } });
+          };
+          const saved = saveNow();
           /* Closing this drawer takes the plan drawer underneath with it, so
              the merchant would land back on the dashboard having never seen
              the room they just built — the one moment it most needs to be on
@@ -1919,10 +1940,7 @@ case 'open-templates':
             if (!document.querySelector('[data-pds-canvas]')) {
               try { handlers['nav-tables'](); } catch (_) {}
             }
-            toast(T.wizDone(p.covers), {
-              type: 'success',
-              desc: p.shortfall ? T.wizShort(p.shortfall, p.requested) : T.wizDoneDesc(p.tableCount, p.aisle),
-            });
+            if (saved) done(); else refusedToast();
           }, 60);
         };
       };

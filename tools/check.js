@@ -790,7 +790,7 @@ for (const test of [
   'ownership-test.mjs',
   'pages-pro-lazy-registry-test.mjs',
   'pages-workflow-split-test.mjs',
-  'pages-tables-browser-test.mjs',
+  'pages-tables-browser-test.mjs', 'floor-wizard-save-refused-browser-test.mjs',
   'pages-pro-lazy-test.mjs',
   'team-added-toast-test.mjs',
   'team-removal-shift-test.mjs',

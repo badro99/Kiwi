@@ -471,7 +471,14 @@
   /* `orderStatus` is exported so the owner dashboard derives readiness the same
      way `summary()` does. The snapshot's stored `status` is frozen at sync time;
      anything reading it after an order crosses `readyAt` gets a stale answer. */
-  var reserveBack = recoverReserve();
+  /* Lancée une fois la page chargée : scope() lit KiwiPlatform, que le tableau de bord
+     charge après ce fichier (ordre tenu par tools/ownership-test.mjs). La réserve est
+     lue en IndexedDB, donc asynchrone de toute façon. */
+  var reserveBack = new Promise(function (resolve) {
+    var go = function () { resolve(recoverReserve()); };
+    try { if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', go, { once: true }); return; } } catch (_) {}
+    try { setTimeout(go, 0); } catch (_) { go(); }
+  });
   window.KiwiPressingOps = { now: storeNow, reserveBack: function () { return reserveBack; }, configureNumbering: configureNumbering, numbering: function () { return numbering; }, openNotification: openNotification, notification: notification, notificationLine: notificationLine, markNotified: markNotified, read: read, loaded: loaded, replace: replace, summary: summary, subscribe: subscribe, scope: scope, bindCloud: bindCloud, cancelOrder: cancelOrder, orderStatus: orderStatus, dropoffStats: dropoffStats, mergeDocuments: mergeDocuments };
 })();
 
