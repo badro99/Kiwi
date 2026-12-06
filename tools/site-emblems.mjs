@@ -9,7 +9,7 @@
  * d'œil, à 360 px de large comme à 700. Même nécessaire à dessin (kit), même
  * miroir en arabe, même horloge de 9 s ; au repos, l'image finale. */
 import { esc } from './site-chrome.mjs';
-import { kit, wa, ma, MINT, INK, robe, vase } from './site-figures.mjs';
+import { kit, wa, ma, MINT, INK, robe, vase, tw } from './site-figures.mjs';
 import WORDS from '../content/site/figures.mjs';
 
 const ARABIC = /[\u0600-\u06FF]/;
@@ -73,79 +73,76 @@ export function emblem(name, locale, alt, cls = '') {
   const w = WORDS[locale];
 
   const EMB = {
-    /* Restaurant : le plan de salle de l'ancienne landing (« Your floor plan in
-     * one move »), remis au format des cartes. La banquette et ses tables pour
-     * deux, la ronde pour six, la 05 qui demande l'addition, la 06 et la 07
-     * réunies sous le curseur, le bar, la caisse, la porte ; chaque table
-     * montre son état : libre, en attente, à table, addition. */
+    /* Restaurant : le plan de salle de la caisse, dessiné comme elle le
+     * dessine (caisse-floor.js) et dans ses couleurs d'état (CAISSE_RING_NOIR,
+     * caisse-app.js) : libre, à commander en ambre, en cours en menthe,
+     * addition en rose, réglée en pointillé. Pas de salle encadrée : les
+     * tables flottent sur le quadrillage qui s'efface, la légende de la caisse
+     * dessous. */
     salle() {
       const s = w.salle;
       const k = kit(locale, 480, 260);
+      const e = vocab(k);
       const { id } = k;
-      const ST = {
-        free: { fill: wa(0.012), stroke: wa(0.19), text: wa(0.22), chair: wa(0.12) },
-        wait: { fill: wa(0.035), stroke: wa(0.4), text: wa(0.4), chair: wa(0.3) },
-        eat: { fill: wa(0.075), stroke: wa(0.6), text: wa(0.55), chair: wa(0.44) },
-        bill: { fill: ma(0.11), stroke: MINT, text: MINT, chair: ma(0.55) },
+      const RING = {
+        free: { s: 'rgba(255,255,255,0.30)', fill: 'rgba(255,255,255,0.02)', chair: 'rgba(255,255,255,0.20)', text: wa(0.5) },
+        order: { s: '#E8C067', fill: 'rgba(232,192,103,0.08)', chair: 'rgba(232,192,103,0.50)', text: '#E8C067' },
+        on: { s: '#00FFAE', fill: 'rgba(0,255,174,0.14)', chair: 'rgba(0,255,174,0.70)', text: '#00FFAE' },
+        bill: { s: '#FF7DA9', fill: 'rgba(255,125,169,0.12)', chair: 'rgba(255,125,169,0.60)', text: '#FF7DA9' },
+        paid: { s: 'rgba(255,255,255,0.40)', fill: 'rgba(255,255,255,0.02)', chair: 'rgba(255,255,255,0.20)', text: wa(0.4), dash: '1.5 3.5' },
       };
-      const chair = (x, y, rot, fill) => k.raw(`<rect x="-9" y="-3" width="18" height="6" rx="3" fill="${fill}" transform="translate(${x} ${y}) rotate(${rot})"/>`);
-      const lift = (shape) => k.raw(shape.replace('/>', ` fill="#000" filter="url(#${id}-l)"/>`) + shape.replace('/>', ` fill="url(#${id}-b)"/>`));
-      const table = (x, y, wd, ht, st, label, seats) => {
-        const c = ST[st];
-        seats.forEach(([cx, cy, r]) => chair(cx, cy, r, c.chair));
-        const r = `<rect x="${x}" y="${y}" width="${wd}" height="${ht}" rx="8"/>`;
-        lift(r);
-        k.raw(r.replace('/>', ` fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.25"/>`));
-        k.t(x + wd / 2, y + ht / 2 + 0.5, label, { size: 10.5, mono: true, anchor: 'middle', mid: true, fill: c.text, weight: 500 });
+      k.raw(`<defs><radialGradient id="${id}-fm" cx=".5" cy=".46" r=".56"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="${id}-fk"><rect width="480" height="260" fill="url(#${id}-fm)"/></mask>
+<radialGradient id="${id}-cm"><stop offset="0" stop-color="#00FFAE" stop-opacity=".2"/><stop offset="1" stop-color="#00FFAE" stop-opacity="0"/></radialGradient>
+<radialGradient id="${id}-cr"><stop offset="0" stop-color="#FF7DA9" stop-opacity=".2"/><stop offset="1" stop-color="#FF7DA9" stop-opacity="0"/></radialGradient>
+<linearGradient id="${id}-tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101312"/><stop offset="1" stop-color="#050605"/></linearGradient></defs>`);
+      // Le sol de la caisse : quadrillage de 31, qui s'efface vers les bords.
+      k.raw(`<g mask="url(#${id}-fk)"><rect x="0" y="0" width="480" height="206" fill="url(#${id}-q)"/><rect x="0" y="0" width="480" height="206" fill="url(#${id}-f)"/></g>`);
+      const tick = (x, y, deg, fill) => k.raw(`<rect x="-9" y="-3" width="18" height="6" rx="3" fill="${fill}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${deg.toFixed(1)})"/>`);
+      const table = (st, label, { cx, cy, w: tw0, h: th, round = false, seats = 4 }) => {
+        const r = RING[st];
+        const hot = st === 'on' || st === 'bill';
+        if (hot) k.raw(`<circle cx="${cx}" cy="${cy}" r="${(Math.max(tw0, th) * 1.45).toFixed(0)}" fill="url(#${id}-${st === 'bill' ? 'cr' : 'cm'})"/>`);
+        if (round) {
+          const rr = tw0 / 2 + 12;
+          for (let i = 0; i < seats; i++) {
+            const deg = -90 + (360 * i) / seats;
+            const rad = (deg * Math.PI) / 180;
+            tick(cx + rr * Math.cos(rad), cy + rr * Math.sin(rad), deg + 90, r.chair);
+          }
+        } else {
+          const top = Math.ceil(seats / 2);
+          const bot = seats - top;
+          for (let j = 0; j < top; j++) tick(cx - tw0 / 2 + (tw0 * (j + 1)) / (top + 1), cy - th / 2 - 12, 0, r.chair);
+          for (let j = 0; j < bot; j++) tick(cx - tw0 / 2 + (tw0 * (j + 1)) / (bot + 1), cy + th / 2 + 12, 0, r.chair);
+        }
+        const shape = round
+          ? `<circle cx="${cx}" cy="${cy}" r="${tw0 / 2}"/>`
+          : `<rect x="${cx - tw0 / 2}" y="${cy - th / 2}" width="${tw0}" height="${th}" rx="8"/>`;
+        k.raw(shape.replace('/>', ` fill="url(#${id}-tb)" filter="url(#${id}-l)"/>`));
+        k.raw(shape.replace('/>', ` fill="${r.fill}" stroke="${r.s}" stroke-width="1.25"${r.dash ? ` stroke-dasharray="${r.dash}"` : ''}/>`));
+        if (hot) k.raw(shape.replace('/>', ` fill="none" stroke="${r.s}" stroke-width="1.25" class="k-ring"/>`));
+        k.t(cx, cy + 0.5, label, { size: 11.5, anchor: 'middle', mid: true, fill: r.text, weight: 500 });
       };
-      // La salle : sol éclairé, quadrillage, murs.
-      k.rect(10, 10, 460, 214, { r: 16, fill: `url(#${id}-f)` });
-      k.rect(10, 10, 460, 214, { r: 16, fill: `url(#${id}-q)` });
-      k.rect(10, 10, 460, 214, { r: 16, stroke: wa(0.13), sw: 1.5 });
-      // La porte, dans le mur du bas.
-      k.rect(262, 221, 40, 6, { fill: '#000' });
-      k.path('M262 224 L262 186', { stroke: wa(0.28), sw: 1.5 });
-      k.path('M262 186 A38 38 0 0 1 300 224', { stroke: wa(0.14), dash: '3 3' });
-      // Le bar et ses tabourets, la caisse et son écran.
-      k.rect(344, 22, 114, 22, { r: 11, fill: wa(0.035), stroke: wa(0.13) });
-      [362, 388, 414, 440].forEach((x) => k.circ(x, 58, 6.5, { stroke: wa(0.22), sw: 1.25 }));
-      k.t(358, 33.5, s.bar, { size: 9, caps: true, mid: true, op: 0.36, weight: 500 });
-      k.rect(344, 190, 114, 22, { r: 11, fill: wa(0.035), stroke: wa(0.13) });
-      k.t(358, 201.5, s.till, { size: 9, caps: true, mid: true, op: 0.36, weight: 500 });
-      k.rect(426, 194, 22, 14, { r: 3, fill: ma(0.14), stroke: ma(0.5) });
-      // La banquette et ses trois tables pour deux.
-      k.rect(20, 26, 10, 160, { r: 5, fill: wa(0.05), stroke: wa(0.13) });
-      table(40, 28, 52, 38, 'eat', '01', [[104, 47, 90]]);
-      table(40, 86, 52, 38, 'wait', '02', [[104, 105, 90]]);
-      table(40, 144, 52, 38, 'free', '03', [[104, 163, 90]]);
-      k.pill(66, 70, s.wait, { kind: 'line', anchor: 'middle', size: 9, h: 15, caps: false, pad: 7 });
-      // La ronde pour six, à table.
-      for (let i = 0; i < 6; i++) {
-        const a = (i * 60 * Math.PI) / 180;
-        chair((168 + Math.sin(a) * 47).toFixed(2), (78 - Math.cos(a) * 47).toFixed(2), i * 60, ST.eat.chair);
-      }
-      lift('<circle cx="168" cy="78" r="36"/>');
-      k.circ(168, 78, 36, { fill: ST.eat.fill, stroke: ST.eat.stroke, sw: 1.25 });
-      k.t(168, 78.5, '04', { size: 10.5, mono: true, anchor: 'middle', mid: true, fill: ST.eat.text, weight: 500 });
-      // La 05 demande l'addition : la seule chose allumée.
-      k.raw(`<circle cx="168" cy="178" r="84" fill="url(#${id}-g)"/>`);
-      table(136, 156, 64, 44, 'bill', '05', [[168, 144, 0], [168, 212, 0], [124, 178, 90], [212, 178, 90]]);
-      k.rect(136, 156, 64, 44, { r: 8, stroke: MINT, sw: 1.25, cls: 'k-ring' });
-      // La 06 et la 07 réunies d'un geste, le curseur encore dessus.
-      k.raw(`<circle cx="280" cy="96" r="80" fill="url(#${id}-g)" opacity=".55"/>`);
-      k.rect(246, 44, 68, 104, { r: 18, fill: ma(0.08), stroke: ma(0.5), sw: 1.25 });
-      table(254, 52, 52, 40, 'wait', '06', [[242, 72, 90], [318, 72, 90]]);
-      table(254, 100, 52, 40, 'wait', '07', [[242, 120, 90], [318, 120, 90]]);
-      k.pill(280, 18, '06 + 07', { kind: 'acc', anchor: 'middle', size: 9.5, h: 18, caps: false, pad: 9 });
-      k.raw('<path d="M0 0 L0 15.5 L4 11.9 L6.7 17.6 L9.6 16.2 L6.9 10.8 L12.2 10.4 Z" transform="translate(292 126)" fill="#f2f5f3" stroke="rgba(0,0,0,.55)" stroke-linejoin="round"/>', { front: true });
-      // La 08 pour quatre, à table.
-      table(368, 98, 64, 44, 'eat', '08', [[400, 86, 0], [400, 154, 0], [356, 120, 90], [444, 120, 90]]);
-      // La légende des états.
-      const legend = [['free', s.free], ['wait', s.waiting], ['eat', s.eating], ['bill', s.paying]];
-      legend.forEach(([st, label], i) => {
-        const x = 14 + i * 116;
-        k.rect(x, 239, 17, 13, { r: 4, fill: ST[st].fill, stroke: ST[st].stroke, sw: 1.25 });
-        k.t(x + 25, 246, label, { size: 10.5, op: 0.5, mid: true });
+      table('free', 'T7', { cx: 74, cy: 58, w: 50, round: true, seats: 2 });
+      table('order', 'T8', { cx: 80, cy: 164, w: 70, h: 46, seats: 4 });
+      table('on', 'T22', { cx: 210, cy: 104, w: 86, round: true, seats: 6 });
+      table('bill', 'T9', { cx: 346, cy: 56, w: 84, h: 50, seats: 4 });
+      table('paid', 'T12', { cx: 352, cy: 166, w: 70, h: 46, seats: 4 });
+      table('free', 'T5', { cx: 438, cy: 112, w: 38, round: true, seats: 2 });
+      // La légende de la caisse, dans sa capsule.
+      const L = [['free', s.free], ['order', s.toOrder], ['on', s.ongoing], ['bill', s.paying], ['paid', s.paid]];
+      const size = 10.5;
+      const widths = L.map(([, t]) => 14 + 6 + tw(t, size + (ARABIC.test(t) ? 1.5 : 0)));
+      const gap = 14;
+      const total = widths.reduce((a, b) => a + b, 0) + gap * (L.length - 1) + 28;
+      let x = 240 - total / 2;
+      k.rect(x, 216, total, 30, { r: 15, fill: 'rgba(255,255,255,0.025)', stroke: 'rgba(255,255,255,0.10)' });
+      x += 14;
+      L.forEach(([st, t], i) => {
+        const r = RING[st];
+        k.raw(`<rect x="${x.toFixed(1)}" y="225.5" width="14" height="11" rx="3" fill="${r.fill}" stroke="${r.s}" stroke-width="1.1"${r.dash ? ' stroke-dasharray="1.5 2.5"' : ''}/>`);
+        e.t(x + 20, 231.5, t, { size, op: 0.62, mid: true });
+        x += widths[i] + gap;
       });
       return k.svg();
     },

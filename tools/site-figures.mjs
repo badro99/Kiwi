@@ -52,7 +52,7 @@ export function num(n, locale, dec = 0) {
 }
 
 /* La largeur d'un mot, à peu près : de quoi tailler une pastille autour. */
-function tw(s, size, { caps = false, mono = false } = {}) {
+export function tw(s, size, { caps = false, mono = false } = {}) {
   const str = String(s);
   if (ARABIC.test(str)) return str.length * size * 0.5;
   let w = 0;
