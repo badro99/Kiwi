@@ -746,6 +746,10 @@ html[data-skin-2027="till"] #pos-boutique .bq-card-flag {
 }
 html[data-skin-2027="till"] #pos-boutique .bq-card.is-promo .bq-card-flag { max-width: calc(55% - 12px); }
 html[data-skin-2027="till"] #pos-boutique .bq-card-flag::first-letter { text-transform: uppercase; }
+/* Avec un badge, la photo descend sous lui et se réduit un peu (52 au lieu
+   de 64) : le détourage ne passe plus sous le badge (juge, 2e tour). */
+html[data-skin-2027="till"] #pos-boutique .bq-card:has(.bq-card-flag) .bq-card-art { margin-block-start: 20px; width: 52px; height: 52px; }
+html[data-skin-2027="till"] #pos-boutique .bq-card:has(.bq-card-flag) :is(.bq-art-photo, .bq-product-photo) { width: 52px; height: 52px; }
 /* Sans photo (téléphone couché), le coin est le nom : le badge revient sous le prix. */
 @media (max-height: 500px) {
   html[data-skin-2027="till"] #pos-boutique .bq-card-flag { position: static; align-self: flex-start; }

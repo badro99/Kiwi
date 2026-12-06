@@ -727,6 +727,10 @@ html[data-skin-2027="till"] #pos-maison .mz-card-flag {
 }
 html[data-skin-2027="till"] #pos-maison .mz-card.is-promo .mz-card-flag { max-width: calc(55% - 12px); }
 html[data-skin-2027="till"] #pos-maison .mz-card-flag::first-letter { text-transform: uppercase; }
+/* Avec un badge, la photo descend sous lui et se réduit un peu (52 au lieu
+   de 64) : le détourage ne passe plus sous le badge (juge, 2e tour). */
+html[data-skin-2027="till"] #pos-maison .mz-card:has(.mz-card-flag) .mz-card-art { margin-block-start: 20px; width: 52px; height: 52px; }
+html[data-skin-2027="till"] #pos-maison .mz-card:has(.mz-card-flag) :is(.mz-art-photo, .mz-product-photo) { width: 52px; height: 52px; }
 /* Sans photo (téléphone couché), le coin est le nom : le badge revient sous le prix. */
 @media (max-height: 500px) {
   html[data-skin-2027="till"] #pos-maison .mz-card-flag { position: static; align-self: flex-start; }
@@ -1194,3 +1198,39 @@ html[data-skin-2027="till"] #pos-maison .mz-invm .mzi-modfoot:has(> .mzi-dashboa
    2026-12-03). Elles prennent le fond du skin, comme la boutique. */
 html[data-skin-2027="till"] #pos-maison .mz-view:not([data-mz-panel="vente"]) { background: var(--k-bg); }
 
+/* Les axes de la maison (Rayons, Marques, Motifs, Fragile…) prennent la
+   sélection du kit, comme les pastilles de la boutique : fond k-select et
+   liseré, cible de 44. pos-maison/sales.js est sous preuve d'octets
+   (pos-maison-split-test) : peinture seule, pas de lentille. */
+html[data-skin-2027="till"] #pos-maison .mz-filter-axis { gap: 8px; }
+html[data-skin-2027="till"] #pos-maison .mz-axis-btn {
+  min-height: 44px; padding: 0 16px; gap: 8px; border: 0; border-radius: 999px;
+  background-color: var(--k-surface-2); color: var(--k-ink-2); box-shadow: none;
+  font-family: var(--k-font); font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout);
+}
+html[data-skin-2027="till"] #pos-maison .mz-axis-btn:hover { border: 0; background-color: var(--k-surface-3); }
+html[data-skin-2027="till"] #pos-maison .mz-axis-btn.on {
+  background-color: var(--k-select); color: var(--k-ink-1); font-weight: var(--k-fw-callout-strong);
+  box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong);
+}
+html[data-skin-2027="till"] #pos-maison .mz-axis-btn svg,
+html[data-skin-2027="till"] #pos-maison .mz-axis-btn.on svg { width: 18px; height: 18px; color: currentColor; }
+/* Les capitales de l'ancienne caisse (« VOGUE TABLE », « FRAGILE ») en
+   casse normale, au pas Footnote, comme les badges de la boutique. */
+html[data-skin-2027="till"] #pos-maison :is(.mz-card-brand, .mz-line-brand) {
+  font-family: var(--k-font); font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote);
+  font-weight: var(--k-fw-footnote-strong); letter-spacing: 0; text-transform: none; color: var(--k-ink-2);
+}
+html[data-skin-2027="till"] #pos-maison :is(.mz-card-motif, .mz-card-fmt, .mz-card-fragile) {
+  margin-top: 4px; padding: 2px 8px; border-radius: 999px;
+  font-family: var(--k-font); font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote);
+  font-weight: var(--k-fw-footnote-strong); letter-spacing: 0; text-transform: none;
+  background-color: var(--k-surface-2); color: var(--k-ink-2);
+}
+html[data-skin-2027="till"] #pos-maison .mz-card-fragile { gap: 4px; background-color: var(--k-warning-tint); color: var(--k-warning); }
+html[data-skin-2027="till"] #pos-maison .mz-card-fragile svg { width: 14px; height: 14px; }
+html[data-skin-2027="till"] #pos-maison :is(.mz-line-fragile, .mz-line-fmt, .mz-line-reg) {
+  font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong); text-transform: none; letter-spacing: 0;
+}
+html[data-skin-2027="till"] #pos-maison .mz-line-fragile { color: var(--k-warning); }
+html[data-skin-2027="till"] #pos-maison .mz-line-motif { font-size: var(--k-fs-footnote); background-color: var(--k-surface-2); color: var(--k-ink-2); border-radius: 999px; padding: 0 8px; }
