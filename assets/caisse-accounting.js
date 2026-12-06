@@ -916,7 +916,7 @@
            autre poste gardait 0 de pourboire ici, au Z comme au tiroir. */
         tip: Number.isSafeInteger(Number(sale.tipCents)) && Number(sale.tipCents) > 0 ? Number(sale.tipCents) / 100 : 0,
         cashier: String(sale.server || sourceLabel),
-        channel: String(sale.channel || ''), origin: origin,
+        channel: String(sale.channel || ''), origin: origin, ...(sale.otherTill === true ? { otherTill: true } : {}),   // encaissée par une autre caisse, dans son tiroir (two-tills.js)
       };
       if (Array.isArray(sale.lines) && sale.lines.length) {
         entry.lines = sale.lines.map((line) => ({
@@ -983,7 +983,7 @@
          already persisted Pasta Corner pairs when the day sync replays them. */
       const keepIndex = matches.find((index) => !journal[index].origin) ?? matches[0];
       const keep = journal[keepIndex];
-      keep.serverSaleId = String(sale.id || sale.saleId || keep.serverSaleId || '');
+      keep.serverSaleId = String(sale.id || sale.saleId || keep.serverSaleId || ''); if (keep.origin && sale.otherTill === true) keep.otherTill = true;
       if (keep.voided) {
         if (keep.voidConfirmed || keep.voidAuthority === 'ref' || keep.voidAt || keep.voidTs) {
           // A confirmed server void must NEVER be resurrected by an older active-sale feed response.
@@ -2086,6 +2086,7 @@
         ["Fond d'ouverture",   fmtMAD(openingFloat),    ''],
         ['Espèces encaissées', '+ ' + fmtMAD(tot.cash), ''],
       ];
+      if (typeof otherTillCashCents === 'function' && otherTillCashCents() > 0) dLines.push(["Espèces de l'autre caisse (son tiroir)", '− ' + fmtMAD(otherTillCashCents() / 100), '']);
       if (tot.cashTips > 0) dLines.push(['Pourboires espèces', '+ ' + fmtMAD(tot.cashTips), '']);
       if (tot.movesIn  > 0) dLines.push(['Entrées de caisse', '+ ' + fmtMAD(tot.movesIn),  '']);
       if (tot.movesOut > 0) dLines.push(['Sorties de caisse', '− ' + fmtMAD(tot.movesOut), '']);
@@ -2165,7 +2166,7 @@
         discounts: shift.discounts,
         discountsCount: shift.discountsCount,
         cancels: shift.cancels,
-        countedCash: counted,
+        countedCash: counted, otherTillCash: typeof otherTillCashCents === 'function' ? otherTillCashCents() / 100 : 0,   // dans le tiroir de l'autre caisse (two-tills.js, day-report.js)
         terminalCardTotal: typeof terminalCardTotal === 'number' ? terminalCardTotal : null,
         cardReconciliationSource: 'manual-z',
       };
@@ -2941,7 +2942,7 @@
         return { ledgerFigures, reportFigures, expectedCash, expectedCashCents };
       })();
       /* GENERATED SHARED KiwiDrawerReportModel END */
-      const t = journalTotals();
+      const t = journalTotals(); if (typeof otherTillCashCents === 'function') t.cashC -= otherTillCashCents();   // l'argent d'une autre caisse est dans son tiroir (two-tills.js)
       /* Once a signed handover has counted the physical drawer, its gap is no
          longer the incoming cashier's responsibility. Carry every signed gap
          into the final expected amount so the passation slips and Z reconcile

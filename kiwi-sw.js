@@ -191,7 +191,7 @@ var SHELL = [
   '/assets/dashboard-shell.css?v=26',
   '/kiwi-caisse.html',
   '/assets/caisse/table-settlement.js?v=4',
-  '/assets/caisse-accounting.js?v=72',
+  '/assets/caisse-accounting.js?v=73',
   '/assets/caisse-floor.js?v=37', '/assets/caisse-reservations.js?v=5', '/assets/caisse-waitlist-sync.js?v=2',
   '/assets/caisse-kitchen.js?v=64',
   '/assets/caisse/receipts.js?v=12',
@@ -209,7 +209,7 @@ var SHELL = [
   '/assets/caisse/shift.js?v=6',
   '/assets/caisse/settings.js?v=4',
   '/assets/caisse/held-sales.js?v=8',
-  '/assets/caisse/two-tills.js?v=2',
+  '/assets/caisse/two-tills.js?v=3',
   '/assets/caisse/discounts.js?v=11',
   '/assets/caisse/returns.js?v=5',
   '/assets/caisse/handover.js?v=8',
@@ -288,7 +288,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
-  '/assets/pages/dashboard-startup.js?v=540',
+  '/assets/pages/dashboard-startup.js?v=541',
   '/assets/pages/dashboard-loader.js?v=199',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=15',
@@ -458,7 +458,7 @@ var SHELL = [
      peut pas dépendre du réseau : un commerçant ferme sa caisse le soir, parfois
      dans un sous-sol sans wifi, et c'est précisément le moment où le Z doit
      s'écrire et s'imprimer. La remontée serveur, elle, retentera plus tard. */
-  '/assets/day-report.js?v=67', '/assets/day-report-archive.js?v=7', '/assets/plan-request.js?v=2',
+  '/assets/day-report.js?v=68', '/assets/day-report-archive.js?v=7', '/assets/plan-request.js?v=2',
   '/assets/report.js?v=12',
   '/assets/day-report-dash.js?v=63',
   '/assets/day-report-export.js?v=33',
@@ -473,7 +473,7 @@ var SHELL = [
   /* Le reçu de caisse. Dans la coquille hors-ligne pour la même raison que le
      rapport journalier : un ticket s'imprime au comptoir, parfois sans réseau,
      et un client qui repart sans reçu ne revient pas le chercher. */
-  '/assets/receipt.js?v=57', '/assets/receipt-social.js?v=5', '/assets/close-hours.js?v=3', '/assets/receipt-country.js?v=2', '/assets/receipt-gift.js?v=4',
+  '/assets/receipt.js?v=58', '/assets/receipt-social.js?v=5', '/assets/close-hours.js?v=3', '/assets/receipt-country.js?v=2', '/assets/receipt-gift.js?v=4',
   '/assets/receipt-ui.js?v=7',
   '/assets/invoice.js?v=31',
   '/assets/merchant-config.js?v=309', '/assets/kiwi-country.js?v=5',

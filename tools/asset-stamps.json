@@ -240,8 +240,8 @@
     "sha": "f3ffbff952ccce15"
   },
   "assets/caisse-accounting.js": {
-    "v": "72",
-    "sha": "8b33d421b052a00f"
+    "v": "73",
+    "sha": "76267a41cafd3af6"
   },
   "assets/caisse-app.js": {
     "v": "75",
@@ -460,8 +460,8 @@
     "sha": "34b222519cc6c313"
   },
   "assets/caisse/two-tills.js": {
-    "v": "2",
-    "sha": "4ea74ad73f131877"
+    "v": "3",
+    "sha": "7fa3fbe29cd082d5"
   },
   "assets/caisse/workflows-loader.js": {
     "v": "3",
@@ -696,8 +696,8 @@
     "sha": "c249baa4e29df239"
   },
   "assets/day-report.js": {
-    "v": "67",
-    "sha": "41c916097b1b211d"
+    "v": "68",
+    "sha": "86f1206220085db9"
   },
   "assets/delivery-collect.js": {
     "v": "4",
@@ -1940,8 +1940,8 @@
     "sha": "f1887ce86784d47b"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "540",
-    "sha": "8c70ce885def46c3"
+    "v": "541",
+    "sha": "40ef0706f7f326c3"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2696,8 +2696,8 @@
     "sha": "f766fadc700734b9"
   },
   "assets/receipt.js": {
-    "v": "57",
-    "sha": "16f3f3da4026de3d"
+    "v": "58",
+    "sha": "4c5774c38fb1fba9"
   },
   "assets/reception-view.js": {
     "v": "4",

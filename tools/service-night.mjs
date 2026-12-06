@@ -402,10 +402,14 @@ const FLOAT_CENTS = 30000;   // openServiceFloat(page, 300)
    (day-report.js · shiftFrom, 6 Dec 2026). So each till is judged against the
    server's ledger over that same window. */
 const reportFrom = (win) => (win.opened > 0 ? win.opened : win.from);
-const storeLedger = (from, to) => night.db.prepare(`SELECT COALESCE(SUM(amount_cents),0) AS net,
+/* drawerCash: the cash in ONE till's drawer, its own sales plus the cash no till device took
+   (waiter app, OrderPro). Each till runs its own service and float (two-tills.js otherTillCashCents). */
+const storeLedger = (from, to, device = '') => night.db.prepare(`SELECT COALESCE(SUM(amount_cents),0) AS net,
   COALESCE(SUM(CASE WHEN method = 'cash' THEN amount_cents ELSE 0 END),0) AS cash,
+  COALESCE(SUM(CASE WHEN method = 'cash' AND ((COALESCE(written_by, '') NOT GLOB 'till:*' AND COALESCE(written_by, '') NOT GLOB 'shared:*')
+    OR written_by IN ('till:' || ?, 'shared:' || ?)) THEN amount_cents ELSE 0 END),0) AS drawerCash,
   COALESCE(SUM(CASE WHEN method = 'card' THEN amount_cents ELSE 0 END),0) AS card, COUNT(*) AS n
-  FROM sales WHERE merchant = ? AND void_ts IS NULL AND ts >= ? AND ts < ?`).get(night.merchant, from, to);
+  FROM sales WHERE merchant = ? AND void_ts IS NULL AND ts >= ? AND ts < ?`).get(device, device, night.merchant, from, to);
 const tillWindow = (page) => page.evaluate(() => {
   const day = currentBusinessDay();
   const b = window.KiwiDayReport.dayBounds(day);
@@ -465,8 +469,8 @@ for (const [p, w, deviceId] of TILLS) {
 const zReports = [];
 for (const [p, w, deviceId] of TILLS) {
   const win = windows[deviceId] || { opened: 0 };
-  const led = storeLedger(win.opened, Date.now() + clockOffsetMs + 86400e3);   // the whole service, store-wide (see above)
-  const r = await w('Z (clôture)', (page) => D.tillCloseZ(page, { countedCents: FLOAT_CENTS + Number(led.cash), cardCents: Number(led.card) }));
+  const led = storeLedger(win.opened, Date.now() + clockOffsetMs + 86400e3, deviceId);   // the whole service; the drawer is this till's own
+  const r = await w('Z (clôture)', (page) => D.tillCloseZ(page, { countedCents: FLOAT_CENTS + Number(led.drawerCash), cardCents: Number(led.card) }));
   if (r && r.failed) { zReports.push({ who: p.who, ok: false, detail: 'the close did not run · ' + String(r.error).slice(0, 160) }); continue; }
   await sleep(4000);
   /* The Z travels through the till's outbox after the reload: give it time. */
@@ -479,7 +483,7 @@ for (const [p, w, deviceId] of TILLS) {
   const close = night.db.prepare("SELECT * FROM cash_session_events WHERE merchant = ? AND terminal_id = ? AND event_type = 'close' ORDER BY occurred_ts DESC LIMIT 1").get(night.merchant, deviceId);
   const problems = [];
   if (r.openBills && r.openBills.length) problems.push(`closed with open bills on tables ${r.openBills.join(', ')}`);
-  if (r.expectedCash !== FLOAT_CENTS + Number(led.cash)) problems.push(`drawer expected ${(r.expectedCash / 100).toFixed(2)} MAD, the server's store cash since this service opened is ${((FLOAT_CENTS + Number(led.cash)) / 100).toFixed(2)} MAD (float included)`);
+  if (r.expectedCash !== FLOAT_CENTS + Number(led.drawerCash)) problems.push(`drawer expected ${(r.expectedCash / 100).toFixed(2)} MAD, the server's cash for this drawer since this service opened is ${((FLOAT_CENTS + Number(led.drawerCash)) / 100).toFixed(2)} MAD (float included; store cash ${(Number(led.cash) / 100).toFixed(2)})`);
   if (Number.isFinite(r.expectedCard) && r.expectedCard !== Number(led.card)) problems.push(`card total expected ${(r.expectedCard / 100).toFixed(2)} MAD, server ${(Number(led.card) / 100).toFixed(2)} MAD`);
   if (!close) problems.push('no cash-session close event reached the server');
   else if (Number(close.gap_cents) !== 0) problems.push(`close event gap ${(Number(close.gap_cents) / 100).toFixed(2)} MAD (expected ${(close.expected_cents / 100).toFixed(2)}, counted ${(close.counted_cents / 100).toFixed(2)})`);

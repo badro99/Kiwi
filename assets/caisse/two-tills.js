@@ -78,3 +78,17 @@
       b.total = money(Math.max(0, Number(b.total) - cents / 100));
       return b;
     }
+
+    /* 3 · ONE DRAWER PER TILL. Each till opens its own service with its own
+       float, so each counts its own drawer. Its journal still holds the whole
+       store's sales (the day report stays the store's), and its expected cash
+       used to count the cash the OTHER till put in the other drawer: both Z
+       showed a surplus the size of the other till's takings. /api/feed marks a
+       sale another till took (`otherTill`, functions/api/feed.js); this is the
+       cash and cash tip of those sales, which drawerExpected leaves out.
+       Waiter-app and OrderPro cash stays in every drawer, as before. */
+    function otherTillCashCents() {
+      const minor = (n) => Math.round(((Number(n) || 0) + Number.EPSILON) * 100);
+      return (Array.isArray(journal) ? journal : []).reduce((sum, e) => sum
+        + (e && e.otherTill === true && !e.voided && e.method === 'cash' ? minor(e.amount) + minor(e.tip) : 0), 0);
+    }

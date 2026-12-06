@@ -451,71 +451,18 @@ section('Live sale resilience (tools/live-link-test.js)');
 /* A synchronous write-ahead copy closes the tiny but real gap between payment
  * confirmation and the asynchronous IndexedDB commit. Closing/reloading the
  * till inside that gap must leave a replayable sale, never only a larger Z. */
-section('Live sale write-ahead durability');
-{
-  const { spawnSync } = require('child_process');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'live-link-write-ahead-test.mjs')], { encoding: 'utf8' });
-  const out = (r.stdout || '') + (r.stderr || '');
-  if (r.status === 0) ok(`live sale write-ahead green (${(out.match(/✓/g) || []).length} crash-window checks)`);
-  else fail(`live-link-write-ahead-test.mjs exited ${r.status} — ${out.trim().split('\n').slice(-3).join(' | ')}`);
-}
+const runSuite = require('./check-run-suite.cjs')({ ROOT, ok, fail, section });
+runSuite('Live sale write-ahead durability', 'live-link-write-ahead-test.mjs', (n) => `live sale write-ahead green (${n} crash-window checks)`);
 
 /* Refunds are immutable negative financial events. Exercise the real Worker
  * route against SQLite plus the shipped browser queue so Caisse, Dashboard and
  * God Mode cannot silently disagree again. */
-section('Refund reporting ledger');
-{
-  const { spawnSync } = require('child_process');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'refund-reporting-test.mjs')], { encoding: 'utf8' });
-  const out = (r.stdout || '') + (r.stderr || '');
-  if (r.status === 0) ok(`refund reporting green (${(out.match(/\u2713/g) || []).length - 1} route/queue/reporting checks)`);
-  else fail(`refund-reporting-test.mjs exited ${r.status} — ${out.trim().split('\n').slice(-3).join(' | ')}`);
-}
-
-section('Caisse service ledger scope');
-{
-  const { spawnSync } = require('child_process');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'caisse-service-ledger-scope-test.mjs')], { encoding: 'utf8' });
-  const out = (r.stdout || '') + (r.stderr || '');
-  if (r.status === 0) ok(`caisse service scope green (${(out.match(/✓/g) || []).length} close/reopen checks)`);
-  else fail(`caisse-service-ledger-scope-test.mjs exited ${r.status} — ${out.trim().split('\n').slice(-3).join(' | ')}`);
-}
-
-section('Financial ledger invariant');
-{
-  const { spawnSync } = require('child_process');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'financial-ledger-invariant-test.mjs')], { encoding: 'utf8' });
-  const out = (r.stdout || '') + (r.stderr || '');
-  if (r.status === 0) ok('financial surfaces use the central ledger');
-  else fail(`financial-ledger-invariant-test.mjs exited ${r.status} — ${out.trim().split('\n').slice(-3).join(' | ')}`);
-}
-
-section('Caisse handover & closure accounting');
-{
-  const { spawnSync } = require('child_process');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'caisse-accounting-handover-test.mjs')], { encoding: 'utf8' });
-  const out = (r.stdout || '') + (r.stderr || '');
-  if (r.status === 0) ok(`caisse handover & closure accounting green (${(out.match(/✓/g) || []).length} controls)`);
-  else fail(`caisse-accounting-handover-test.mjs exited ${r.status} — ${out.trim().split('\n').slice(-3).join(' | ')}`);
-}
-
-section('MixMax reconciliation, Gap A & Gap B repair');
-{
-  const { spawnSync } = require('child_process');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'mixmax-reconciliation-repair-test.mjs')], { encoding: 'utf8' });
-  const out = (r.stdout || '') + (r.stderr || '');
-  if (r.status === 0) ok(`mixmax reconciliation repair green (${(out.match(/✓/g) || []).length} controls)`);
-  else fail(`mixmax-reconciliation-repair-test.mjs exited ${r.status} - ${out.trim().split('\n').slice(-3).join(' | ')}`);
-}
-
-section('Production split payment, authoritative void & menu resolution');
-{
-  const { spawnSync } = require('child_process');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'production-split-void-menu-test.mjs')], { encoding: 'utf8' });
-  const out = (r.stdout || '') + (r.stderr || '');
-  if (r.status === 0) ok(`production split, void & menu resolution green (${(out.match(/✓/g) || []).length} controls)`);
-  else fail(`production-split-void-menu-test.mjs exited ${r.status} - ${out.trim().split('\n').slice(-3).join(' | ')}`);
-}
+runSuite('Refund reporting ledger', 'refund-reporting-test.mjs', (n) => `refund reporting green (${n} route/queue/reporting checks)`, 1);
+runSuite('Caisse service ledger scope', 'caisse-service-ledger-scope-test.mjs', (n) => `caisse service scope green (${n} close/reopen checks)`);
+runSuite('Financial ledger invariant', 'financial-ledger-invariant-test.mjs', () => 'financial surfaces use the central ledger');
+runSuite('Caisse handover & closure accounting', 'caisse-accounting-handover-test.mjs', (n) => `caisse handover & closure accounting green (${n} controls)`);
+runSuite('MixMax reconciliation, Gap A & Gap B repair', 'mixmax-reconciliation-repair-test.mjs', (n) => `mixmax reconciliation repair green (${n} controls)`);
+runSuite('Production split payment, authoritative void & menu resolution', 'production-split-void-menu-test.mjs', (n) => `production split, void & menu resolution green (${n} controls)`);
 
 /* ── 4e · durable browser outbox wiring ────────────────────────────────────
  * The behavioral fixtures run in a real browser; this zero-dependency gate
@@ -721,7 +668,7 @@ for (const test of [
      du journal… » sans bandeau. */
   'identity-me-timeout-test.mjs',
   'z-alert-copy-test.mjs',
-  'z-reconciliation-client-test.mjs', 'z-cross-cutoff-client-test.mjs', 'queue-closed-visits-test.mjs', 'close-declared-paid-test.mjs', 'till-shared-paths-test.mjs', 'till-refused-read-test.mjs', 'till-pay-next-bill-browser-test.mjs',
+  'z-reconciliation-client-test.mjs', 'z-cross-cutoff-client-test.mjs', 'queue-closed-visits-test.mjs', 'close-declared-paid-test.mjs', 'till-shared-paths-test.mjs', 'till-refused-read-test.mjs', 'till-pay-next-bill-browser-test.mjs', 'till-own-drawer-test.mjs',
   'retail-z-reconciliation-test.mjs',
   'retail-basket-cents-test.mjs',
   'retail-sale-hold-test.mjs',

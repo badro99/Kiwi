@@ -142,6 +142,7 @@
         ["Fond d'ouverture",   fmtMAD(openingFloat),    ''],
         ['Espèces encaissées', '+ ' + fmtMAD(tot.cash), ''],
       ];
+      if (typeof otherTillCashCents === 'function' && otherTillCashCents() > 0) dLines.push(["Espèces de l'autre caisse (son tiroir)", '− ' + fmtMAD(otherTillCashCents() / 100), '']);
       if (tot.cashTips > 0) dLines.push(['Pourboires espèces', '+ ' + fmtMAD(tot.cashTips), '']);
       if (tot.movesIn  > 0) dLines.push(['Entrées de caisse', '+ ' + fmtMAD(tot.movesIn),  '']);
       if (tot.movesOut > 0) dLines.push(['Sorties de caisse', '− ' + fmtMAD(tot.movesOut), '']);
@@ -221,7 +222,7 @@
         discounts: shift.discounts,
         discountsCount: shift.discountsCount,
         cancels: shift.cancels,
-        countedCash: counted,
+        countedCash: counted, otherTillCash: typeof otherTillCashCents === 'function' ? otherTillCashCents() / 100 : 0,   // dans le tiroir de l'autre caisse (two-tills.js, day-report.js)
         terminalCardTotal: typeof terminalCardTotal === 'number' ? terminalCardTotal : null,
         cardReconciliationSource: 'manual-z',
       };

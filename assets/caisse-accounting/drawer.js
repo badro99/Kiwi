@@ -96,7 +96,7 @@
         return { ledgerFigures, reportFigures, expectedCash, expectedCashCents };
       })();
       /* GENERATED SHARED KiwiDrawerReportModel END */
-      const t = journalTotals();
+      const t = journalTotals(); if (typeof otherTillCashCents === 'function') t.cashC -= otherTillCashCents();   // l'argent d'une autre caisse est dans son tiroir (two-tills.js)
       /* Once a signed handover has counted the physical drawer, its gap is no
          longer the incoming cashier's responsibility. Carry every signed gap
          into the final expected amount so the passation slips and Z reconcile

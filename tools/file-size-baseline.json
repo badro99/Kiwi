@@ -60,7 +60,7 @@
     "assets/pos-spa.js": 2082,
     "assets/pos-fleuriste.js": 1974,
     "assets/agent-voice.js": 1247,
-    "assets/receipt.js": 1634,
+    "assets/receipt.js": 1601,
     "assets/i18n.js": 1727,
     "assets/caisse-kitchen.js": 2722,
     "assets/caisse-accounting.js": 3008,
@@ -218,6 +218,6 @@
     "assets/ux.css": 324
   },
   "toolLines": {
-    "tools/check.js": 3235
+    "tools/check.js": 3233
   }
 }

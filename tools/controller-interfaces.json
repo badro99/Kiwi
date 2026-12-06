@@ -754,7 +754,7 @@
     ]
   },
   "assets/receipt.js": {
-    "entryPoints": 69,
+    "entryPoints": 63,
     "owners": [
       "KiwiReceipt"
     ]

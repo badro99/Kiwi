@@ -1,5 +1,6 @@
 import { enrichRecipeRefunds } from './_recipe-refunds.js';
 import { hmacKey } from '../auth/_crypto.js';
+import { tillVerification } from '../auth/_lib.js';
 // GET /api/feed?merchant=<id>&since=<cursor> — real sales after a cursor.
 //
 // The dashboard polls this every few seconds; `since` is the last rowid it saw,
@@ -552,6 +553,29 @@ export async function onRequestGet({ request, env }) {
         }
       });
     } catch (_) { /* Optional order metadata never hides the financial feed. */ }
+  }
+  /* UN TIROIR PAR CAISSE. Deux caisses ouvrent chacune leur service, avec leur
+   * fond : chacune compte son tiroir. Le journal d'une caisse reçoit pourtant
+   * toutes les ventes du magasin (le rapport du jour reste celui du magasin), et
+   * son « espèces attendues » comptait aussi l'argent rangé dans l'AUTRE tiroir.
+   * Une caisse qui lit le flux apprend ici quelles ventes une autre caisse a
+   * encaissées (sales.written_by 'till:<appareil>' ou 'shared:<appareil>',
+   * functions/api/sale.js), sans que l'identifiant d'un appareil quitte le
+   * serveur. Les ventes de l'app serveur et d'OrderPro restent à toutes. */
+  if (rows.length) {
+    try {
+      const reader = await tillVerification(request, env, merchant);
+      const own = reader && reader.ok && reader.deviceId ? String(reader.deviceId) : '';
+      const ids = own ? rows.filter((r) => r && r.id).map((r) => String(r.id)) : [];
+      const other = new Set();
+      for (let offset = 0; offset < ids.length; offset += 75) {
+        const batch = ids.slice(offset, offset + 75);
+        const rs = await env.DB.prepare(`SELECT id, written_by FROM sales WHERE merchant IN (?, ?) AND id IN (${batch.map(() => '?').join(',')})`)
+          .bind(merchant, legacy || merchant, ...batch).all();
+        (rs.results || []).forEach((r) => { const m = /^(?:till|shared):(.+)$/.exec(String(r.written_by || '')); if (m && m[1] !== own) other.add(String(r.id)); });
+      }
+      rows.forEach((sale) => { if (sale && other.has(String(sale.id))) sale.otherTill = true; });
+    } catch (_) { /* Sans l'auteur, la caisse garde l'ancien compte : tout le magasin. */ }
   }
   rows.forEach((sale) => {
     if (!sale) return;

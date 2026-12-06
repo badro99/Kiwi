@@ -1,0 +1,118 @@
+#!/usr/bin/env node
+/* tools/till-own-drawer-test.mjs · deux caisses, deux tiroirs : chacune compte le sien.
+ *
+ *   node tools/till-own-drawer-test.mjs
+ *
+ * Nuits simulées 5 à 9 (6 et 7 déc.) : deux caisses ouvrent chacune leur
+ * service, chacune avec son fond. Le journal d'une caisse reçoit toutes les
+ * ventes du magasin par /api/feed (le rapport du jour reste celui du magasin),
+ * et son « espèces attendues » (drawerExpected, au Z, à la passation, aux
+ * mouvements) comptait aussi l'argent que l'AUTRE caisse avait rangé dans
+ * l'autre tiroir : chaque Z attendait le fond plus toutes les espèces du
+ * magasin, et le caissier honnête voyait un manquant de la taille des ventes
+ * de sa voisine.
+ *
+ * Le serveur sait qui a écrit chaque vente (sales.written_by, sale.js). Le flux
+ * dit maintenant à une caisse quelles ventes une AUTRE caisse a encaissées
+ * (`otherTill`), sans livrer l'identifiant d'un appareil ; la caisse laisse
+ * leurs espèces hors de son tiroir. L'app serveur et OrderPro, sans tiroir à
+ * eux, restent comptés partout, comme avant. */
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+import caisseTestSource from './caisse-test-source.cjs';
+import { TILL_COOKIE, tillDeviceToken, makeSession, SESS_COOKIE } from '../functions/auth/_lib.js';
+import { onRequestGet } from '../functions/api/feed.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let failures = 0, checks = 0;
+const check = (label, cond, detail) => { checks++; if (cond) console.log('  ✓ ' + label); else { failures++; console.log('  ✗ ' + label + (detail ? '\n      ' + detail : '')); } };
+
+/* ── Le flux ─────────────────────────────────────────────────────────────── */
+const sql = new DatabaseSync(':memory:');
+sql.exec(fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8'));
+const SHOP = 'two-drawers', SECRET = 'two-drawers-fixture-only', now = Date.now();
+sql.prepare("INSERT INTO accounts (id, email, business, salt, hash, created_ts, status) VALUES ('acc-td', 'owner@drawers.invalid', 'Two Drawers', 'x', 'y', ?, 'active')").run(now);
+sql.prepare("INSERT INTO merchant_config (merchant, features, status, account_id, plan, updated_ts) VALUES (?, '{}', 'active', 'acc-td', 'pro', ?)").run(SHOP, now);
+const A = 'term_drawerA0000000001', B = 'term_drawerB0000000002';
+const sale = sql.prepare('INSERT INTO sales (id, merchant, amount, amount_cents, method, label, ref, ts, written_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+sale.run('s-a', SHOP, 100, 10000, 'cash', 'À emporter #1', '1', now - 5000, 'till:' + A);
+sale.run('s-b', SHOP, 40, 4000, 'cash', 'À emporter #2', '2', now - 4000, 'till:' + B);
+sale.run('s-b2', SHOP, 15, 1500, 'cash', 'À emporter #3', '3', now - 3500, 'shared:' + B);
+sale.run('s-emp', SHOP, 60, 6000, 'cash', 'Table 4', '4', now - 3000, 'employee');
+sale.run('s-old', SHOP, 25, 2500, 'cash', 'À emporter #5', '5', now - 2000, 'till');
+const DB = { prepare(q) { let a = []; return {
+  bind(...v) { a = v.map((x) => (x === undefined ? null : x)); return this; },
+  async first() { return sql.prepare(q).get(...a) ?? null; },
+  async all() { return { results: sql.prepare(q).all(...a) }; },
+  async run() { const r = sql.prepare(q).run(...a); return { success: true, meta: { changes: Number(r.changes) } }; },
+}; }, async batch(list) { const out = []; for (const s of list) out.push(await s.run()); return out; } };
+const env = { DB, AUTH_SECRET: SECRET };
+async function feed(cookie, params) {
+  const res = await onRequestGet({ request: new Request(`https://k.invalid/api/feed?merchant=${SHOP}${params}`, { headers: { Cookie: cookie, Accept: 'application/json' } }), env });
+  const body = await res.json();
+  return { status: res.status, sales: body.sales || body.changes || [], raw: JSON.stringify(body) };
+}
+const tillA = `${TILL_COOKIE}=${await tillDeviceToken(SECRET, SHOP, 0, A)}`;
+const owner = `${SESS_COOKIE}=${await makeSession('acc-td', SECRET)}`;
+console.log('Le flux dit à une caisse ce que l\'autre caisse a encaissé');
+for (const [label, params] of [['la journée (from=)', `&from=${now - 60000}`], ['le curseur (since=)', '&since=0'], ['la fenêtre (window=1)', `&window=1&from=${now - 60000}&to=${now + 60000}`]]) {
+  const r = await feed(tillA, params);
+  const other = new Set(r.sales.filter((s) => s.otherTill === true).map((s) => s.id));
+  check(`${label} : les ventes de la caisse B, et elles seules, sont marquées`, r.status === 200 && other.size === 2 && other.has('s-b') && other.has('s-b2'), r.status + ' ' + [...other].join(','));
+  check(`${label} : aucun identifiant d'appareil ne sort`, !r.raw.includes(A) && !r.raw.includes(B) && !r.raw.includes('written_by'));
+}
+const own = await feed(owner, `&from=${now - 60000}`);
+check('le patron voit le magasin sans marque (aucun tiroir n\'est le sien)', own.status === 200 && own.sales.length === 5 && !own.sales.some((s) => 'otherTill' in s), own.status + ' ' + own.sales.length);
+
+/* ── Le tiroir ───────────────────────────────────────────────────────────── */
+const code = caisseTestSource.declarations('money', 'minor', 'major', 'rollupLedger', 'journalTotals', 'handoverGapCents', 'drawerExpected', 'cloudSaleJournalEntry', 'otherTillCashCents');
+function drawer(feedRows, local) {
+  const ctx = { window: {}, console, Date, Math, Number, String, Array, Object, Set, Map, Intl, JSON,
+    journal: [...local], cashMovements: [], handovers: [], openingFloat: 500 };
+  vm.createContext(ctx);
+  vm.runInContext(code + '\nglobalThis.__d = drawerExpected; globalThis.__e = cloudSaleJournalEntry;', ctx);
+  for (const s of feedRows) ctx.journal.push(ctx.__e(s));
+  return ctx.__d();
+}
+console.log('\nChaque caisse compte son tiroir');
+const atA = (await feed(tillA, `&from=${now - 60000}`)).sales;
+const mine = [{ id: 's-a', time: new Date(now - 5000), amount: 100, method: 'cash', ref: '1', label: 'À emporter #1' }];
+const fromFeed = atA.filter((s) => s.id !== 's-a');
+check('la caisse A attend son fond, ses espèces, et celles de l\'app serveur et d\'une caisse sans appareil (685)', drawer(fromFeed, mine) === 500 + 100 + 60 + 25, String(drawer(fromFeed, mine)));
+check('sans marque (ancien serveur), rien ne change : tout le magasin (740)', drawer(fromFeed.map(({ otherTill, ...s }) => s), mine) === 740);
+const tipped = fromFeed.map((s) => (s.id === 's-b' ? { ...s, tipCents: 500 } : s));
+check('le pourboire en espèces de l\'autre caisse reste aussi dans son tiroir', drawer(tipped, mine) === 685, String(drawer(tipped, mine)));
+const card = fromFeed.map((s) => (s.id === 's-b' ? { ...s, method: 'card' } : s));
+check('une vente carte de l\'autre caisse ne touche pas au tiroir', drawer(card, mine) === 685, String(drawer(card, mine)));
+
+
+/* ── Le Z ────────────────────────────────────────────────────────────────── */
+console.log('\nLe Z de la caisse dit le même tiroir');
+{
+  const node = () => ({ dataset: {}, style: {}, classList: { add() {}, remove() {}, toggle() {} }, addEventListener() {}, appendChild() {}, setAttribute() {}, querySelector() { return null; }, querySelectorAll() { return []; } });
+  const memory = new Map();
+  const storage = { getItem: (k) => memory.get(k) || null, setItem: (k, v) => memory.set(k, String(v)), removeItem: (k) => memory.delete(k) };
+  const document = { head: node(), body: node(), documentElement: node(), readyState: 'loading', addEventListener() {}, createElement: node, getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; } };
+  const win = { localStorage: storage, KiwiEnv: { isReal: () => true }, addEventListener() {}, KiwiI18n: { getLang: () => 'fr' },
+    KiwiVenue: { isCustom: () => true, getCurrentVenue: () => SHOP, getCurrentVenueData: () => ({ slug: SHOP, name: 'Two Drawers' }) } };
+  const c = { console, Date, Intl, localStorage: storage, setTimeout() {}, document, window: win };
+  vm.createContext(c);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/day-report.js'), 'utf8'), c);
+  const ts = (h) => Date.parse('2026-12-06T' + h + ':00Z');
+  const sales = [{ id: 'a', amount: 100, ts: ts('19:05'), method: 'cash' }, { id: 'b', amount: 40, ts: ts('19:10'), method: 'cash', tip: 5 }, { id: 'e', amount: 60, ts: ts('19:20'), method: 'cash' }];
+  const session = { sessionId: 's1', openedAt: ts('19:00'), openingFloat: 500, countedCash: 660 };
+  const z = c.window.KiwiDayReport.build({ day: '2026-12-06', store: { slug: SHOP, name: 'Two Drawers' }, sales, session: { ...session, otherTillCash: 45 } });
+  check('attendu au Z : fond + espèces de ce tiroir (+ pourboire de l\'autre caisse retiré avec elle)', Math.round(z.cash.expected * 100) === (500 + 100 + 60) * 100, JSON.stringify(z.cash));
+  check('compté 660 : écart nul', z.cash.ecart === 0, String(z.cash.ecart));
+  check('le chiffre du jour, lui, reste celui du magasin', Math.round(z.net * 100) === 20000 && Math.round((z.methods.cash || 0) * 100) === 20000, JSON.stringify(z.methods));
+  const before = c.window.KiwiDayReport.build({ day: '2026-12-06', store: { slug: SHOP, name: 'Two Drawers' }, sales, session });
+  check('sans autre caisse, l\'attendu ne bouge pas', Math.round(before.cash.expected * 100) === (500 + 200 + 5) * 100, String(before.cash.expected));
+}
+const closing = fs.readFileSync(path.join(ROOT, 'assets/caisse-accounting/closing.js'), 'utf8');
+check('la caisse passe ce montant à son Z (dayReportSession)', /otherTillCash: typeof otherTillCashCents === 'function' \? otherTillCashCents\(\) \/ 100 : 0/.test(closing));
+
+if (failures) { console.log(`\ntill-own-drawer : ${failures} échec(s) sur ${checks}`); process.exit(1); }
+console.log(`✓ till-own-drawer : ${checks} contrôles`);

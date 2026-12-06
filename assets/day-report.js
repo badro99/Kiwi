@@ -824,7 +824,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     var movesIn = 0, movesOut = 0;
     moves.forEach(function (m) { if (m.type === 'in') movesIn += m.amount; else movesOut += m.amount; });
 
-    var cashSales = round2(num(methods.cash));   /* déjà net des remboursements espèces */
+    var cashSales = round2(num(methods.cash) - num(sess.otherTillCash));   /* déjà net des remboursements espèces ; sans l'argent (pourboires compris) qu'une autre caisse a rangé dans SON tiroir (two-tills.js otherTillCashCents) */
     var opening = num(sess.openingFloat);
     /* Une passation signée a compté le tiroir : son écart passe dans l'attendu,
        comme sur le tiroir de la caisse (drawerExpected). Sans lui, la caisse
