@@ -101,5 +101,32 @@ await ok('a listing carries LocalBusiness data built only from real fields', asy
   assert.ok(ld.some((x) => x['@type'] === 'BreadcrumbList'));
 });
 
+await ok('a business text is isolated in <bdi>, blocks follow the page direction, Arabic reads « address، city »', async () => {
+  for (const lang of ['fr', 'en', 'ar']) {
+    for (const rel of ['', 'cafe-atlas-casablanca/', 'cafe-atlas-casablanca/' + REPORT[lang] + '/', SLUG[lang] + '/']) {
+      assert.doesNotMatch((await render(lang, rel)).html, /dir="auto"/, `${lang} ${rel || 'hub'}: no dir="auto" block`);
+    }
+  }
+  const ar = (await render('ar', 'cafe-atlas-casablanca/')).html;
+  assert.match(ar, /<h1 class="dir-name"><bdi>Café Atlas<\/bdi><\/h1>/);
+  assert.match(ar, /<p class="dir-desc"><bdi>Café de quartier/);
+  assert.match(ar, /<bdi>24 boulevard Ghandi, Maârif<\/bdi>، الدار البيضاء/, 'address first, then the city, Arabic comma');
+  const fr = (await render('fr', 'cafe-atlas-casablanca/')).html;
+  assert.match(fr, /<bdi>24 boulevard Ghandi, Maârif<\/bdi>, Casablanca/);
+  const hub = (await render('ar', '')).html;
+  assert.match(hub, /<h3 class="card-title" id="dir-cafe-atlas-casablanca"><bdi>Café Atlas<\/bdi><\/h3>/);
+});
+await ok('the empty hub asks once to add a business, not twice', async () => {
+  const empty = directoryDb({ seed: false });
+  for (const lang of ['fr', 'en', 'ar']) {
+    const r = await directoryPage({ env: { DB: empty.DB }, request: new Request('https://kiwi-os.com' + BASE[lang]) }, lang);
+    const html = await r.text();
+    const adds = html.match(new RegExp(`<main[\\s\\S]*?href="${BASE[lang]}${SLUG[lang]}/"`, 'g')) || [];
+    const n = (html.split('<main')[1].match(new RegExp(`href="${BASE[lang]}${SLUG[lang]}/"`, 'g')) || []).length;
+    assert.ok(adds.length, `${lang}: the add form is linked`);
+    assert.equal(n, 1, `${lang}: one link to the add form in the page body, got ${n}`);
+  }
+});
+
 console.log(`\n${failed ? '✗' : '✓'} directory pages · ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

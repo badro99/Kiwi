@@ -47,10 +47,10 @@ ok(!isPublicDirectoryRequest('POST', '/api/directory/logo'), 'not for writing');
 /* The page */
 const page = async (slug, lang = 'fr') => (await (await directoryPage({ env: { DB }, request: new Request('https://kiwi-os.com' + BASE[lang] + slug + '/') }, lang)).text());
 let html = await page('cafe-atlas-casablanca');
-ok(/<img class="dir-logo" src="\/api\/directory\/logo\?slug=cafe-atlas-casablanca&amp;v=\d+" alt="" width="64" height="64"/.test(html), 'the listing shows it');
+ok(/<img class="dir-logo" src="\/api\/directory\/logo\?slug=cafe-atlas-casablanca&amp;v=\d+" alt="" width="72" height="72"/.test(html), 'the listing shows it');
 ok(/"logo":"https:\/\/kiwi-os\.com\/api\/directory\/logo\?slug=cafe-atlas-casablanca/.test(html), 'and names it in its structured data');
 sql.prepare("DELETE FROM store_docs WHERE merchant = 'fixture-cafe-atlas' AND feature IN ('receipt','business')").run();
 html = await page('cafe-atlas-casablanca');
-ok(!/dir-logo/.test(html), 'no logo, no image');
-ok(!/dir-logo/.test(await page('epicerie-al-baraka-casablanca')), 'a public listing never shows one');
+ok(!/<img class="dir-logo"/.test(html), 'no logo, no image');
+ok(!/<img class="dir-logo"/.test(await page('epicerie-al-baraka-casablanca')), 'a public listing never shows one');
 console.log('✓ directory-logo: ' + n + ' checks');
