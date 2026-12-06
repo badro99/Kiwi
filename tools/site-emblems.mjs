@@ -73,29 +73,51 @@ export function emblem(name, locale, alt, cls = '') {
   const w = WORDS[locale];
 
   const EMB = {
-    /* Restaurant : la salle vue du plafond, la table 4 demande l'addition. */
+    /* Restaurant : le plan de salle et le ticket de la table 4, comme la carte
+     * de l'ancienne landing. Six tables et leurs couverts, la 4 allumée ; sa
+     * commande part en cuisine, son ticket attend l'addition. */
     salle() {
       const s = w.salle;
       const k = kit(locale, 480, 260);
       const e = vocab(k);
-      e.wash(240, 132, 240, 130);
-      const arc = (cx, cy, rad, deg, stroke) => {
-        const p = (d) => { const a = d * Math.PI / 180; return `${(cx + Math.sin(a) * rad).toFixed(1)} ${(cy - Math.cos(a) * rad).toFixed(1)}`; };
-        k.path(`M${p(deg - 15)} A${rad} ${rad} 0 0 1 ${p(deg + 15)}`, { stroke, sw: 5, cap: 'round' });
-      };
-      [[88, 80, '01'], [88, 196, '02'], [392, 80, '06'], [392, 196, '07']].forEach(([cx, cy, label]) => {
-        [0, 180].forEach((d) => arc(cx, cy, 32, d, wa(0.2)));
-        e.node(cx, cy, 27, null);
-        e.t(cx, cy + 0.5, label, { size: 12, mono: true, anchor: 'middle', mid: true, op: 0.55, cls: 'mn' });
+      e.wash(150, 110, 200, 120);
+      const covers = [2, 4, 2, 2, 6, 4];
+      covers.forEach((n, i) => {
+        const x = 22 + (i % 3) * 86;
+        const y = 22 + Math.floor(i / 3) * 80;
+        const on = i === 3;
+        const cx = x + 38;
+        if (on) e.halo(cx, y + 35, 92);
+        e.chip(x, y, 76, 70, { r: 13, on });
+        const rows = n / 2;
+        for (let r = 0; r < rows; r++) {
+          [-4.5, 4.5].forEach((dx) => k.circ(cx + dx, y + 27 - (rows - 1) * 4.5 + r * 9, 2.6, { fill: on ? MINT : wa(0.24) }));
+        }
+        e.t(cx, y + 53, `${s.t}${locale === 'ar' ? ' ' : ''}${i + 1}`, { size: 12.5, mono: true, anchor: 'middle', mid: true, fill: on ? MINT : wa(0.45), weight: on ? 500 : undefined });
+        if (on) k.rect(x, y, 76, 70, { r: 13, stroke: MINT, sw: 1.4, cls: 'k-ring' });
       });
-      // La table 4 : la même table, six couverts, allumée.
-      e.halo(240, 126, 124);
-      for (let i = 0; i < 6; i++) arc(240, 126, 50, i * 60 + 30, ma(0.62));
-      e.node(240, 126, 38, null, { on: true, ring: false });
-      k.circ(240, 126, 38, { stroke: MINT, sw: 1.4, cls: 'k-ring' });
-      e.t(240, 127, '04', { size: 16, mono: true, anchor: 'middle', mid: true, fill: MINT, weight: 500 });
-      k.line(240, 178, 240, 198, { stroke: ma(0.4) });
-      k.g('k-in', () => k.pill(240, 200, `${s.table} · ${s.bill}`, { kind: 'acc', anchor: 'middle', size: 13, h: 30, caps: false, pad: 16 }));
+      // La commande de la table 4 part en cuisine.
+      e.t(22, 194, `${s.table} · ${s.covers}`, { size: 11.5, op: 0.6 });
+      const pw = k.pill(146, 204, s.kitchen, { kind: 'acc', anchor: 'middle', size: 10.5, h: 24, pad: 12 });
+      e.link(`M22 216 H${(146 - pw / 2 - 6).toFixed(1)}`, { on: true });
+      e.link(`M${(146 + pw / 2 + 6).toFixed(1)} 216 H244`, { on: true, cls: 'k-b' });
+      k.ico('room_service', 260, 216, 20, MINT);
+      // Le ticket de la table 4.
+      e.chip(292, 22, 166, 206, { r: 15 });
+      e.cap(308, 45, s.ticket, { size: 9.5 });
+      e.cap(442, 45, `${s.t}${locale === 'ar' ? ' ' : ''}4`, { size: 9.5, anchor: 'end' });
+      s.items.forEach(([name, n], i) => {
+        const y = 78 + i * 24;
+        e.t(308, y, name, { size: 12.5, op: 0.85 });
+        k.t(442, y, k.n(n), { size: 12.5, mono: true, anchor: 'end', op: 0.75 });
+      });
+      k.line(308, 118, 442, 118, { stroke: wa(0.16), dash: '2 4' });
+      e.cap(308, 147, s.total, { size: 9.5 });
+      k.t(442, 150, k.mad(103), { raw: true, size: 21, mono: true, anchor: 'end', op: 0.95, weight: 500 });
+      k.g('k-in', () => {
+        e.chip(308, 172, 134, 38, { r: 19, flat: true, fill: MINT, stroke: MINT });
+        e.t(375, 191.5, s.bill, { size: 13, anchor: 'middle', mid: true, fill: INK, weight: 600 });
+      });
       return k.svg();
     },
 
