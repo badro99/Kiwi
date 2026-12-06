@@ -133,7 +133,9 @@
     ['u_res', 'u_time', 'u_kind', 'u_scroll', 'u_beams'].forEach(function (n) { U[n] = gl.getUniformLocation(p, n); });
     gl.uniform1f(U.u_kind, kind);
     // Immobiles, les faisceaux barreraient le texte : on ne les garde qu'en mouvement.
-    gl.uniform1f(U.u_beams, reduce ? 0 : 1);
+    // Au téléphone, le texte des essais occupe toute la largeur : les faisceaux
+    // le traversaient en plein, ils passent à un tiers de leur éclat.
+    gl.uniform1f(U.u_beams, reduce ? 0 : (window.innerWidth < 700 ? 0.35 : 1));
 
     host.insertBefore(wrap, host.firstChild);
     host.classList.add('has-band-fx');
