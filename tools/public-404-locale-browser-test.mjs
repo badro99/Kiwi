@@ -12,7 +12,11 @@
  *   - un lien mort sans langue reste en français ;
  *   - chaque version propose Se connecter (/dashboard.html), la démo (le même
  *     lien WhatsApp que la page d'accueil de cette langue) et l'assistance ;
- *   - les deux fichiers 404 restent identiques ; aucune erreur de script. */
+ *   - les deux fichiers 404 restent identiques ; aucune erreur de script ;
+ *   - la page porte l'en-tête et le pied de page du site (revue du 7 déc. 2026),
+ *     un seul de chaque, dans la langue du chemin : arabe sous /ar/, anglais
+ *     sous /en/ (et /de/, /es/, /it/, /nl/, dont le logo mène à leur accueil),
+ *     français ailleurs. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -67,7 +71,11 @@ async function look(t, p404) {
     lang: document.documentElement.lang, dir: document.documentElement.dir, title: document.title,
     h1: document.querySelector('h1').textContent,
     links: [...document.querySelectorAll('.actions a')].map((a) => ({ text: a.textContent.trim(), href: a.getAttribute('href') })),
-    home: document.querySelector('.logo').getAttribute('href'),
+    home: document.querySelector('.site-header .brand').getAttribute('href'),
+    headers: document.querySelectorAll('.site-header').length,
+    footers: document.querySelectorAll('.site-footer').length,
+    chrome: [...document.querySelectorAll('[data-chrome]')].map((el) => el.getAttribute('data-chrome')),
+    signin: document.querySelector('.site-header .nav-signin').textContent.trim(),
   }));
   v.errors = errors;
   return v;
@@ -99,6 +107,11 @@ for (const c of CASES) {
     assert.equal(login.text, c.login, 'the sign-in label matches the landing page');
     assert.ok(has(v, demoLink(loc)), 'the demo button is the landing page’s own WhatsApp demo link');
     assert.ok(has(v, '/support'), 'the support button stays');
+    assert.equal(v.headers, 1, 'one site header');
+    assert.equal(v.footers, 1, 'one site footer');
+    const chrome = c.lang === 'fr' || c.lang === 'ar' ? c.lang : 'en';
+    assert.deepEqual(v.chrome, [chrome, chrome], `the header and footer of the ${chrome} site`);
+    assert.equal(v.signin, { fr: 'Se connecter', en: 'Sign in', ar: 'تسجيل الدخول' }[chrome], 'the header speaks that language');
     if (c.lang !== 'fr') assert.ok(!/introuvable|ERREUR|Retour/.test(v.title + v.links.map((l) => l.text).join(' ')), 'no French left in the title or buttons');
     assert.deepEqual(v.errors, []);
   });

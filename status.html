@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Statut · Kiwi</title>
-<meta name="description" content="Statut opérationnel des services Kiwi, mesuré en direct : tableau de bord, caisse, prise de commande serveur, synchronisation Live Link et pont d'impression.">
+<title>État des services · Kiwi</title>
+<meta name="description" content="État des services Kiwi, mesuré en direct à chaque visite : tableau de bord, caisse, prise de commande serveur, synchronisation Live Link et pont d'impression.">
 <meta name="theme-color" content="#000000">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://kiwi-os.com/status">
@@ -20,6 +20,7 @@
 </head>
 <body class="legal-page">
 <!-- legal:header -->
+<div data-chrome="fr" lang="fr" dir="ltr">
 <a class="skip-link" href="#main">Aller au contenu</a>
   <header class="site-header">
     <div class="nav-shell">
@@ -31,7 +32,7 @@
         <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=basic&amp;period=monthly">Essai gratuit</a>
         <details class="language-menu">
           <summary aria-label="FR, Choisir la langue"><span>FR</span><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/expand_more.svg)"></i></summary>
-          <div class="menu-pop" role="group" aria-label="Choisir la langue"><a href="/status.html" hreflang="fr" lang="fr" aria-current="true"><b>FR</b>Français</a><a href="/en/" hreflang="en" lang="en"><b>EN</b>English</a><a href="/ar/" hreflang="ar" lang="ar"><b>AR</b>العربية</a></div>
+          <div class="menu-pop" role="group" aria-label="Choisir la langue"><a href="/status.html?lang=fr" hreflang="fr" lang="fr" aria-current="true"><b>FR</b>Français</a><a href="/status.html?lang=en" hreflang="en" lang="en"><b>EN</b>English</a><a href="/status.html?lang=ar" hreflang="ar" lang="ar"><b>AR</b>العربية</a></div>
         </details>
         <details class="nav-menu">
           <summary aria-label="Menu"><i class="ms when-closed" aria-hidden="true" style="--ms:url(/assets/icons/material/menu.svg)"></i><i class="ms when-open" aria-hidden="true" style="--ms:url(/assets/icons/material/close.svg)"></i></summary>
@@ -40,82 +41,130 @@
       </div>
     </div>
   </header>
+</div>
+<div data-chrome="en" lang="en" dir="ltr">
+<a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="brand" href="/en/" aria-label="Kiwi · Home"><img src="/images/kiwi-logo.svg" width="855" height="455" alt=""></a>
+      <nav class="nav-center" data-lens-demo aria-label="Main navigation"><a data-lens-item class="nav-trades" href="/en/#metiers">Businesses</a><div class="menu-pop trades-pop"><a href="/en/restaurant-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i>Restaurants and cafés</a><a href="/en/boutique-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i>Fashion boutiques</a><a href="/en/grocery-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i>Grocery stores</a><a href="/en/home-decor-store-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i>Home and décor</a><a href="/en/hotel-software/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i>Hotels and riads</a><a href="/en/dry-cleaning-software/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i>Dry cleaners</a><a href="/en/online-store/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/storefront.svg)"></i>Online store</a></div><a data-lens-item href="/en/online-store/">Online store</a><a data-lens-item href="/en/features/">Features</a><a data-lens-item href="/en/#pricing">Pricing</a><a data-lens-item href="/en/guides/">Guides</a></nav>
+      <div class="nav-end">
+        <a class="nav-signin" href="/dashboard.html">Sign in</a>
+        <a class="button button--small" href="/en/?demo=1" data-kiwi-demo>Book a demo <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a>
+        <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=basic&amp;period=monthly">Free trial</a>
+        <details class="language-menu">
+          <summary aria-label="EN, Choose language"><span>EN</span><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/expand_more.svg)"></i></summary>
+          <div class="menu-pop" role="group" aria-label="Choose language"><a href="/status.html?lang=fr" hreflang="fr" lang="fr"><b>FR</b>Français</a><a href="/status.html?lang=en" hreflang="en" lang="en" aria-current="true"><b>EN</b>English</a><a href="/status.html?lang=ar" hreflang="ar" lang="ar"><b>AR</b>العربية</a></div>
+        </details>
+        <details class="nav-menu">
+          <summary aria-label="Menu"><i class="ms when-closed" aria-hidden="true" style="--ms:url(/assets/icons/material/menu.svg)"></i><i class="ms when-open" aria-hidden="true" style="--ms:url(/assets/icons/material/close.svg)"></i></summary>
+          <div class="menu-pop menu-sheet"><nav aria-label="Main navigation"><p>Businesses</p><a href="/en/restaurant-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i>Restaurants and cafés</a><a href="/en/boutique-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i>Fashion boutiques</a><a href="/en/grocery-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i>Grocery stores</a><a href="/en/home-decor-store-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i>Home and décor</a><a href="/en/hotel-software/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i>Hotels and riads</a><a href="/en/dry-cleaning-software/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i>Dry cleaners</a><p>Kiwi</p><a href="/en/online-store/">Online store</a><a href="/en/features/">Features</a><a href="/en/#pricing">Pricing</a><a href="/en/guides/">Guides</a><a href="/dashboard.html">Sign in</a></nav><a class="button" href="/en/?demo=1" data-kiwi-demo>Book a demo <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></div>
+        </details>
+      </div>
+    </div>
+  </header>
+</div>
+<div data-chrome="ar" lang="ar" dir="rtl">
+<a class="skip-link" href="#main">انتقل إلى المحتوى</a>
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="brand" href="/ar/" aria-label="Kiwi · الرئيسية"><img src="/images/kiwi-logo.svg" width="855" height="455" alt=""></a>
+      <nav class="nav-center" data-lens-demo aria-label="التنقل الرئيسي"><a data-lens-item class="nav-trades" href="/ar/#metiers">المهن</a><div class="menu-pop trades-pop"><a href="/ar/كاشير-المطعم/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i>المطاعم والمقاهي</a><a href="/ar/كاشير-متجر-الملابس/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i>متاجر الملابس</a><a href="/ar/كاشير-البقالة/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i>البقالة والسوبيرات</a><a href="/ar/كاشير-متجر-الديكور/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i>الديكور والأثاث المنزلي</a><a href="/ar/برنامج-الفندق/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i>الفنادق والرياضات</a><a href="/ar/برنامج-المصبنة/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i>المصبنات</a><a href="/ar/متجر-إلكتروني/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/storefront.svg)"></i>المتجر الإلكتروني</a></div><a data-lens-item href="/ar/متجر-إلكتروني/">المتجر الإلكتروني</a><a data-lens-item href="/ar/features/">الخصائص</a><a data-lens-item href="/ar/#pricing">الأسعار</a><a data-lens-item href="/ar/guides/">الأدلة</a></nav>
+      <div class="nav-end">
+        <a class="nav-signin" href="/dashboard.html">تسجيل الدخول</a>
+        <a class="button button--small" href="/ar/?demo=1" data-kiwi-demo>اطلب عرضا توضيحيا <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a>
+        <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=basic&amp;period=monthly">جرّب مجانا</a>
+        <details class="language-menu">
+          <summary aria-label="AR, اختر اللغة"><span>AR</span><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/expand_more.svg)"></i></summary>
+          <div class="menu-pop" role="group" aria-label="اختر اللغة"><a href="/status.html?lang=fr" hreflang="fr" lang="fr"><b>FR</b>Français</a><a href="/status.html?lang=en" hreflang="en" lang="en"><b>EN</b>English</a><a href="/status.html?lang=ar" hreflang="ar" lang="ar" aria-current="true"><b>AR</b>العربية</a></div>
+        </details>
+        <details class="nav-menu">
+          <summary aria-label="القائمة"><i class="ms when-closed" aria-hidden="true" style="--ms:url(/assets/icons/material/menu.svg)"></i><i class="ms when-open" aria-hidden="true" style="--ms:url(/assets/icons/material/close.svg)"></i></summary>
+          <div class="menu-pop menu-sheet"><nav aria-label="التنقل الرئيسي"><p>المهن</p><a href="/ar/كاشير-المطعم/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i>المطاعم والمقاهي</a><a href="/ar/كاشير-متجر-الملابس/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i>متاجر الملابس</a><a href="/ar/كاشير-البقالة/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i>البقالة والسوبيرات</a><a href="/ar/كاشير-متجر-الديكور/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i>الديكور والأثاث المنزلي</a><a href="/ar/برنامج-الفندق/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i>الفنادق والرياضات</a><a href="/ar/برنامج-المصبنة/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i>المصبنات</a><p>Kiwi</p><a href="/ar/متجر-إلكتروني/">المتجر الإلكتروني</a><a href="/ar/features/">الخصائص</a><a href="/ar/#pricing">الأسعار</a><a href="/ar/guides/">الأدلة</a><a href="/dashboard.html">تسجيل الدخول</a></nav><a class="button" href="/ar/?demo=1" data-kiwi-demo>اطلب عرضا توضيحيا <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></div>
+        </details>
+      </div>
+    </div>
+  </header>
+</div>
 <!-- /legal:header -->
 
 <main id="main" class="legal status-page">
   <div class="wrap legal-hero">
     <p class="eyebrow">kiwi-os.com/status</p>
-    <h1 class="legal-title">Statut opérationnel.</h1>
+    <h1 class="legal-title" data-st="title">État des services.</h1>
   </div>
 
   <div class="wrap status-wrap">
-    <!-- L'état d'ensemble, mesuré à chaque visite (assets/status-live.js). -->
-    <div class="status-hero" data-status-hero aria-live="polite">
+    <!-- L'état d'ensemble, mesuré à chaque visite (assets/status-live.js).
+         Tant que la mesure n'est pas revenue, rien n'est affirmé : la page dit
+         « Mesure en cours », jamais « Opérationnel ». -->
+    <div class="status-hero pending" data-status-hero aria-live="polite">
       <span class="status-hero-dot" aria-hidden="true"></span>
-      <span class="status-hero-text" data-status-text>Vérification en cours&hellip;</span>
-      <span class="status-hero-meta" data-status-meta>Mesure en direct du serveur Kiwi et de sa base de données</span>
+      <span class="status-hero-text" data-status-text data-st="checking">Vérification en cours&hellip;</span>
+      <span class="status-hero-meta" data-status-meta data-st="live">Mesure en direct du serveur Kiwi et de sa base de données</span>
     </div>
 
-    <!-- Service par service. -->
+    <!-- Service par service. Le texte de chaque ligne vient de status-live.js
+         en anglais et en arabe (data-st). -->
     <div class="status-list">
-      <div class="status-row" data-status-key="dashboard">
+      <div class="status-row pending" data-status-key="dashboard">
         <span class="status-dot" aria-hidden="true"></span>
         <div class="status-name">
-          Tableau de bord
-          <span class="desc">Pilotage, ventes, stock, équipe · web et mobile</span>
+          <span data-st="dashboard">Tableau de bord</span>
+          <span class="desc" data-st="dashboardDesc">Pilotage, ventes, stock, équipe · web et mobile</span>
         </div>
-        <span class="status-tag">Opérationnel</span>
+        <span class="status-tag" data-st="pending">Mesure en cours</span>
       </div>
-      <div class="status-row" data-status-key="caisse">
+      <div class="status-row pending" data-status-key="caisse">
         <span class="status-dot" aria-hidden="true"></span>
         <div class="status-name">
-          Caisse
-          <span class="desc">Encaissement et tickets · fonctionne hors-ligne</span>
+          <span data-st="caisse">Caisse</span>
+          <span class="desc" data-st="caisseDesc">Encaissement et tickets · fonctionne hors ligne</span>
           <span class="desc" data-status-note></span>
         </div>
-        <span class="status-tag">Opérationnel</span>
+        <span class="status-tag" data-st="pending">Mesure en cours</span>
       </div>
-      <div class="status-row" data-status-key="serveur">
+      <div class="status-row pending" data-status-key="serveur">
         <span class="status-dot" aria-hidden="true"></span>
         <div class="status-name">
-          Prise de commande serveur
-          <span class="desc">Commande en salle depuis le téléphone du serveur</span>
+          <span data-st="serveur">Prise de commande serveur</span>
+          <span class="desc" data-st="serveurDesc">Commande en salle depuis le téléphone du serveur</span>
         </div>
-        <span class="status-tag">Opérationnel</span>
+        <span class="status-tag" data-st="pending">Mesure en cours</span>
       </div>
-      <div class="status-row" data-status-key="livelink">
+      <div class="status-row pending" data-status-key="livelink">
         <span class="status-dot" aria-hidden="true"></span>
         <div class="status-name">
-          Synchronisation Live Link
-          <span class="desc">Remontée des ventes caisse et serveur vers le tableau de bord</span>
+          <span data-st="livelink">Synchronisation Live Link</span>
+          <span class="desc" data-st="livelinkDesc">Remontée des ventes caisse et serveur vers le tableau de bord</span>
           <span class="desc" data-status-note></span>
         </div>
-        <span class="status-tag">Opérationnel</span>
+        <span class="status-tag" data-st="pending">Mesure en cours</span>
       </div>
-      <div class="status-row" data-status-key="print">
+      <div class="status-row pending" data-status-key="print">
         <span class="status-dot" aria-hidden="true"></span>
         <div class="status-name">
-          Pont d&rsquo;impression
-          <span class="desc">Relais vers les imprimantes thermiques du réseau local</span>
+          <span data-st="print">Pont d&rsquo;impression</span>
+          <span class="desc" data-st="printDesc">Relais vers les imprimantes thermiques du réseau local</span>
         </div>
-        <span class="status-tag">Opérationnel</span>
+        <span class="status-tag" data-st="pending">Mesure en cours</span>
       </div>
       <div class="status-row status-row--people">
         <span class="status-dot" aria-hidden="true"></span>
         <div class="status-name">
-          Support
-          <span class="desc">WhatsApp · français, arabe (darija ou arabe classique), anglais</span>
+          <span data-st="people">Support</span>
+          <span class="desc" data-st="peopleDesc">WhatsApp · français, arabe (darija ou arabe classique), anglais</span>
         </div>
-        <span class="status-tag">Sur WhatsApp</span>
+        <span class="status-tag" data-st="peopleTag">Sur WhatsApp</span>
       </div>
     </div>
 
     <!-- Incidents récents (functions/api/_status-incidents.js). -->
     <section class="status-incidents" aria-labelledby="incidents-title">
-      <h2 id="incidents-title">Incidents</h2>
+      <h2 id="incidents-title" data-st="incidents">Incidents</h2>
       <div data-status-incidents>
         <div class="incident">
-          <div class="incident-body">
+          <div class="incident-body" data-st="incidentsIntro">
             Les états ci-dessus sont mesurés en direct à chaque visite. Si un service
             vous semble indisponible, écrivez-nous sur WhatsApp&nbsp;: nous répondons
             pendant les heures de support.
@@ -124,11 +173,12 @@
       </div>
     </section>
 
-    <p class="status-help"><a class="button button--ghost" href="/support">Assistance <span class="arrow" aria-hidden="true"><i class="ms ms--north-east"></i></span></a></p>
+    <p class="status-help"><a class="button button--ghost" href="/support" data-st-href="supportHref"><span data-st="support">Assistance</span> <span class="arrow" aria-hidden="true"><i class="ms ms--north-east"></i></span></a></p>
   </div>
 </main>
 
 <!-- legal:footer -->
+<div data-chrome="fr" lang="fr" dir="ltr">
 <footer class="site-footer">
     <div class="wrap">
       <div class="footer-grid">
@@ -160,6 +210,86 @@
     </div>
     <div class="footer-mark" aria-hidden="true"><span></span></div>
   </footer>
+</div>
+<div data-chrome="en" lang="en" dir="ltr">
+<footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand"><img src="/images/kiwi-mark.svg" width="902" height="1197" alt="Kiwi"><p>Point-of-sale and management software for businesses in Morocco: restaurants, boutiques, grocery stores, home décor shops, hotels and dry cleaners. In French, Arabic and English.</p><p>Designed in Cologne, built for Morocco.</p></div>
+        <nav aria-label="Businesses"><p class="foot-h">Businesses</p><ul><li><a href="/en/restaurant-pos/">Restaurants and cafés</a></li><li><a href="/en/boutique-pos/">Fashion boutiques</a></li><li><a href="/en/grocery-pos/">Grocery stores</a></li><li><a href="/en/home-decor-store-pos/">Home and décor</a></li><li><a href="/en/hotel-software/">Hotels and riads</a></li><li><a href="/en/dry-cleaning-software/">Dry cleaners</a></li></ul></nav>
+        <nav aria-label="Product"><p class="foot-h">Product</p><ul>
+          <li><a href="/en/features/">Features</a></li>
+          <li><a href="/en/online-store/">Kiwi Commerce</a></li>
+          <li><a href="/en/features/point-of-sale/">The till</a></li>
+          <li><a href="/en/features/inventory-catalog/">Inventory and catalogue</a></li>
+          <li><a href="/en/features/orderpro/">OrderPro</a></li>
+          <li><a href="/en/#pricing">Pricing</a></li>
+          <li><a href="/en/#security">Security</a></li>
+          <li><a href="/en/guides/">Guides</a></li>
+        </ul></nav>
+        <nav aria-label="Legal"><p class="foot-h">Legal</p><ul>
+          <li><a href="/mentions-legales.html">Legal notice</a></li>
+          <li><a href="/privacy.html">Privacy</a></li>
+          <li><a href="/terms.html">Terms</a></li>
+          <li><a href="/cookies.html">Cookies</a></li>
+        </ul></nav>
+        <div><p class="foot-h">Talk to someone</p><ul>
+          <li><a href="tel:+212624495159" dir="ltr">+212 624 495 159</a></li>
+          <li><a href="mailto:contact@kiwi-os.com" dir="ltr">contact@kiwi-os.com</a></li>
+          <li><a href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20Kiwi%20for%20my%20business." target="_blank" rel="noreferrer">WhatsApp</a></li>
+        </ul></div>
+      </div>
+      <div class="footer-base"><p>© 2026 · Kiwi. All rights reserved.</p><p>15-day free trial, no commitment.</p></div>
+    </div>
+    <div class="footer-mark" aria-hidden="true"><span></span></div>
+  </footer>
+</div>
+<div data-chrome="ar" lang="ar" dir="rtl">
+<footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand"><img src="/images/kiwi-mark.svg" width="902" height="1197" alt="Kiwi"><p>برنامج الكاشير والتسيير للتجارة في المغرب: المطاعم، متاجر الملابس، البقالة، متاجر الديكور، الفنادق والمصبنات. بالعربية والفرنسية والإنجليزية.</p><p>صُمّم في كولونيا، وصُنع للمغرب.</p></div>
+        <nav aria-label="المهن"><p class="foot-h">المهن</p><ul><li><a href="/ar/كاشير-المطعم/">المطاعم والمقاهي</a></li><li><a href="/ar/كاشير-متجر-الملابس/">متاجر الملابس</a></li><li><a href="/ar/كاشير-البقالة/">البقالة والسوبيرات</a></li><li><a href="/ar/كاشير-متجر-الديكور/">الديكور والأثاث المنزلي</a></li><li><a href="/ar/برنامج-الفندق/">الفنادق والرياضات</a></li><li><a href="/ar/برنامج-المصبنة/">المصبنات</a></li></ul></nav>
+        <nav aria-label="المنتج"><p class="foot-h">المنتج</p><ul>
+          <li><a href="/ar/features/">الخصائص</a></li>
+          <li><a href="/ar/متجر-إلكتروني/">Kiwi Commerce</a></li>
+          <li><a href="/ar/features/نظام-الكاشير/">الكاشير</a></li>
+          <li><a href="/ar/features/المخزون-والكتالوج/">المخزون والكتالوج</a></li>
+          <li><a href="/ar/features/orderpro/">OrderPro</a></li>
+          <li><a href="/ar/#pricing">الأسعار</a></li>
+          <li><a href="/ar/#security">الأمان</a></li>
+          <li><a href="/ar/guides/">الأدلة</a></li>
+        </ul></nav>
+        <nav aria-label="قانوني"><p class="foot-h">قانوني</p><ul>
+          <li><a href="/mentions-legales.html">الإشعار القانوني</a></li>
+          <li><a href="/privacy.html">الخصوصية</a></li>
+          <li><a href="/terms.html">الشروط العامة</a></li>
+          <li><a href="/cookies.html">ملفات تعريف الارتباط</a></li>
+        </ul></nav>
+        <div><p class="foot-h">تكلّم مع شخص منّا</p><ul>
+          <li><a href="tel:+212624495159" dir="ltr">+212 624 495 159</a></li>
+          <li><a href="mailto:contact@kiwi-os.com" dir="ltr">contact@kiwi-os.com</a></li>
+          <li><a href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A." target="_blank" rel="noreferrer">WhatsApp</a></li>
+        </ul></div>
+      </div>
+      <div class="footer-base"><p>© 2026 · Kiwi. جميع الحقوق محفوظة.</p><p>تجربة مجانية لمدة 15 يوما، بلا التزام.</p></div>
+    </div>
+    <div class="footer-mark" aria-hidden="true"><span></span></div>
+  </footer>
+</div>
+<script>
+(function () {
+  var d = document, h = d.documentElement, L = ['fr', 'en', 'ar'], pick = null;
+  try { var q = new URLSearchParams(location.search).get('lang'); if (L.indexOf(q) >= 0) pick = q; } catch (_) {}
+  if (!pick) { var m = /^#sup-(fr|en|ar)$/.exec(location.hash); if (m) pick = m[1]; }
+  if (!pick) { try { var r = new URL(d.referrer); var p = r.origin === location.origin && /^\/(en|ar)(\/|$)/.exec(r.pathname); if (p) pick = p[1]; } catch (_) {} }
+  pick = pick || 'fr';
+  h.setAttribute('data-page-lang', pick);
+  var TITLE = {"fr":"État des services · Kiwi","en":"Service status · Kiwi","ar":"حالة الخدمات · Kiwi"};
+  h.lang = pick; h.dir = pick === 'ar' ? 'rtl' : 'ltr'; d.title = TITLE[pick];
+  [].forEach.call(d.querySelectorAll('[data-chrome]'), function (el) { if (el.getAttribute('data-chrome') !== pick) el.remove(); });
+})();
+</script>
 <script src="/assets/liquid-lens.js?v=13" defer></script>
 <script src="/assets/site/site.js?v=401" defer></script>
 <!-- /legal:footer -->

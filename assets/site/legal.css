@@ -20,6 +20,45 @@
 .ms--expand { --ms: url(/assets/icons/material/expand_more.svg); }
 .ms--north-east { --ms: url(/assets/icons/material/north_east.svg); }
 .ms--arrow { --ms: url(/assets/icons/material/arrow_forward.svg); }
+.ms--translate { --ms: url(/assets/icons/material/translate.svg); }
+
+/* ── Les langues ──────────────────────────────────────────────────────── */
+/* Les pages à trois langues (assistance, état du service, 404) portent un
+ * en-tête et un pied de page par langue (data-chrome). Sans script, le
+ * français ; avec, le script de la page pose html[data-page-lang] et retire
+ * les deux autres. */
+[data-chrome] { display: contents; }
+html:not([data-page-lang]) [data-chrome]:not([data-chrome="fr"]) { display: none; }
+
+/* Document en français seul : dans le menu de langue, l'anglais et l'arabe
+ * disent qu'il n'existe qu'en français, et restent sur la page. */
+.legal-page .language-menu .menu-pop { min-width: 248px; }
+.language-menu .lang-fr-only { align-items: flex-start; padding-block: 10px; }
+.lang-fr-only b { padding-block-start: 2px; }
+.lang-fr-only > span { display: grid; gap: 3px; min-width: 0; }
+.lang-fr-only small { color: var(--text-faint); font-size: 12.5px; line-height: 1.35; }
+.lang-fr-only[lang="ar"] > span { font-family: var(--font-ar); }
+
+/* L'avis en tête du document, dans la langue du visiteur. */
+.lang-notes:has(.lang-note:not([hidden])) { padding-block-end: 28px; }
+.lang-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 720px;
+  padding: 16px 20px;
+  border: 1px solid var(--mint-line);
+  border-radius: 18px;
+  background: var(--mint-wash);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.lang-note[hidden] { display: none; }
+.lang-note .ms { flex: none; width: 20px; height: 20px; margin-block-start: 2px; color: var(--mint); }
+.lang-note a { color: var(--text); text-decoration: underline; text-decoration-color: var(--mint-line); text-underline-offset: 3px; transition: color 180ms var(--ease); }
+.lang-note a:hover { color: var(--mint); }
+.lang-note[lang="ar"] { font-family: var(--font-ar); line-height: 1.8; }
 
 /* ── Le cadre de la page ──────────────────────────────────────────────── */
 /* Une seule lueur menthe derrière le titre, comme l'horizon de l'accueil. */
@@ -280,6 +319,9 @@ html[lang="ar"] :is(.legal-body h2, .legal-body h3), [lang="ar"] :is(.legal-body
 .legal-card .row:nth-last-child(-n + 2) { border-block-end: 0; }
 .legal-card .label { color: var(--text-faint); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .legal-card .value { color: var(--text); font-size: 16px; line-height: 1.5; }
+/* Des liens qu'on touche au téléphone : 44 px de haut, un par ligne. */
+.legal-card .value--links { display: grid; justify-items: start; margin-block: -10px; }
+.legal-card .value--links a { min-block-size: 44px; display: inline-flex; align-items: center; }
 
 /* Cookies : quatre colonnes sur ordinateur, des fiches étiquetées au téléphone. */
 .legal-body table {
@@ -324,42 +366,13 @@ html[lang="ar"] :is(.legal-body h2, .legal-body h3), [lang="ar"] :is(.legal-body
 
 /* ── Assistance ───────────────────────────────────────────────────────── */
 /* Trois langues, une adresse : sans script, le français et l'ancre ouverte ;
- * avec script, la langue choisie (html[data-sup]). Le cadre de chaque langue
- * (data-chrome) suit la même règle ; le script retire ceux qui ne servent pas. */
-[data-chrome] { display: contents; }
-[data-chrome]:not([data-chrome="fr"]) { display: none; }
-html[data-sup="en"] [data-chrome="en"], html[data-sup="ar"] [data-chrome="ar"] { display: contents; }
-html[data-sup="en"] [data-chrome="fr"], html[data-sup="ar"] [data-chrome="fr"] { display: none; }
+ * avec script, la langue choisie (html[data-sup]). */
 [data-sup-lang] { display: none; }
 #sup-fr, [data-sup-lang]:target { display: block; }
 main:has([data-sup-lang]:target) #sup-fr:not(:target) { display: none; }
 html[data-sup] main #sup-fr, html[data-sup] main #sup-en, html[data-sup] main #sup-ar { display: none; }
 html[data-sup="fr"] main #sup-fr, html[data-sup="en"] main #sup-en, html[data-sup="ar"] main #sup-ar { display: block; }
-#sup-ar, #sup-ar :is(h1, h2, h3, p, li, a, span), .sup-langs [lang="ar"] { font-family: var(--font-ar); letter-spacing: 0; }
-
-.sup-langs {
-  width: fit-content;
-  display: flex;
-  gap: 4px;
-  margin-block-end: 36px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(242, 245, 243, .03);
-}
-.sup-langs a {
-  min-height: 40px;
-  min-width: 44px;
-  display: inline-flex;
-  align-items: center;
-  padding-inline: 16px;
-  border-radius: 999px;
-  color: var(--text-soft);
-  font-size: 14px;
-  transition: color 180ms var(--ease), background-color 180ms var(--ease);
-}
-.sup-langs a:hover { color: var(--text); }
-.sup-langs a[aria-current] { background: rgba(242, 245, 243, .1); color: var(--text); }
+#sup-ar, #sup-ar :is(h1, h2, h3, p, li, a, span) { font-family: var(--font-ar); letter-spacing: 0; }
 
 .sup-hero { display: grid; justify-items: start; gap: 22px; padding-block-end: clamp(48px, 6vw, 80px); }
 .sup-section {
@@ -541,6 +554,13 @@ html[lang="ar"] .sup-way-p, [lang="ar"] .sup-way-p { letter-spacing: 0; line-hei
 .status-row.warn .status-tag { border-color: rgba(233, 180, 90, .36); background: rgba(233, 180, 90, .1); color: var(--warn); }
 .status-row.down .status-tag { border-color: rgba(240, 138, 122, .38); background: rgba(240, 138, 122, .1); color: var(--down); }
 .status-row--people .status-tag { border-color: var(--line); background: rgba(242, 245, 243, .04); color: var(--text-soft); }
+/* Mesure en cours, ou non mesuré : ni vert ni rouge, la page n'affirme rien. */
+.status-hero.pending { border-color: var(--line); background: var(--card); }
+.status-hero.pending .status-hero-dot { background: var(--text-faint); }
+.status-hero.pending .status-hero-dot::after { border-color: var(--text-faint); }
+.status-row.pending .status-dot { background: var(--text-faint); box-shadow: 0 0 0 4px rgba(242, 245, 243, .08); }
+.status-row.pending .status-tag { border-color: var(--line); background: rgba(242, 245, 243, .04); color: var(--text-soft); }
+html[lang="ar"] .status-name, html[lang="ar"] .status-hero-text, html[lang="ar"] .status-incidents h2 { letter-spacing: 0; }
 
 .status-incidents { display: grid; gap: 14px; margin-block-start: clamp(32px, 4vw, 56px); }
 .status-incidents h2 { color: var(--text); font-size: clamp(25px, 2.3vw, 32px); font-weight: 500; letter-spacing: -.028em; }
@@ -557,10 +577,7 @@ html[lang="ar"] .sup-way-p, [lang="ar"] .sup-way-p { letter-spacing: 0; line-hei
 }
 
 /* ── 404 ──────────────────────────────────────────────────────────────── */
-.lost-page { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
-.lost-bar { width: min(100%, 1440px); margin-inline: auto; padding: 22px clamp(20px, 3vw, 40px); }
-.lost-bar .brand img { height: 30px; width: auto; }
-.lost { position: relative; flex: 1; display: grid; align-items: center; padding-block: clamp(24px, 6vh, 72px) clamp(160px, 26vh, 300px); overflow: hidden; isolation: isolate; }
+.lost { position: relative; min-height: calc(100vh - 76px); min-height: calc(100dvh - 76px); display: grid; align-items: center; padding-block: clamp(24px, 6vh, 72px) clamp(160px, 26vh, 300px); overflow: hidden; isolation: isolate; }
 .lost::before { display: none; }
 .lost-sky { position: absolute; inset: auto 0 0; z-index: -1; display: flex; justify-content: center; pointer-events: none; }
 .lost-art { width: max(1200px, 112vw); max-width: none; height: auto; opacity: .9; -webkit-mask: linear-gradient(180deg, #000 60%, transparent); mask: linear-gradient(180deg, #000 60%, transparent); }
@@ -580,10 +597,6 @@ html[lang="ar"] .lost-copy .legal-title { letter-spacing: 0; line-height: 1.3; f
 .lost-copy .lede { max-width: 560px; }
 .lost .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-block-start: 8px; }
 .lost .actions .button--ghost { padding-inline: 22px; }
-.lost .other { display: grid; gap: 8px; margin-block-start: 20px; color: var(--text-faint); font-size: 15px; }
-.lost .other a { color: var(--text-soft); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; transition: color 180ms var(--ease); }
-.lost .other a:hover { color: var(--mint); }
-.lost .other [lang="ar"] { font-family: var(--font-ar); }
 @media (max-width: 600px) {
   .lost .actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; }
   .lost .actions .button:nth-child(-n + 2) { grid-column: 1 / -1; }
