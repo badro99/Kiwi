@@ -198,10 +198,10 @@ html[data-skin-2027="team"] .td-total-row .val {
 }
 
 /* ── 5 · Pastilles : une seule anatomie (k-chip) ───────────────────────────
- * Filtres des tables, catégories du menu, options d'un plat, langue et
- * climat du profil. Repos : creux, encre. Choisie : la surface de sélection
+ * Filtres des tables, catégories du menu, options d'un plat, parts et
+ * pourboire du partage, langue et climat du profil. Repos : creux, encre. Choisie : la surface de sélection
  * et un liseré, en 600 ; plus d'aplat noir ici, vert là, menthe ailleurs. */
-html[data-skin-2027="team"] :is(.filter-chip, .cat-pill, .opt-pill) {
+html[data-skin-2027="team"] :is(.filter-chip, .cat-pill, .opt-pill, .split-chip) {
   min-height: 44px;
   padding: 8px 16px;
   border: 0; border-radius: 999px;
@@ -212,11 +212,11 @@ html[data-skin-2027="team"] :is(.filter-chip, .cat-pill, .opt-pill) {
   font-weight: var(--k-fw-callout); letter-spacing: 0;
   transition: background-color var(--k-dur-2) var(--k-glide), color var(--k-dur-2) var(--k-glide);
 }
-html[data-skin-2027="team"] :is(.filter-chip, .cat-pill, .opt-pill):active {
+html[data-skin-2027="team"] :is(.filter-chip, .cat-pill, .opt-pill, .split-chip):active {
   background-color: var(--k-surface-3); transform: none;
   transition-duration: var(--k-dur-1);
 }
-html[data-skin-2027="team"] :is(.filter-chip, .cat-pill).is-active,
+html[data-skin-2027="team"] :is(.filter-chip, .cat-pill, .split-chip).is-active,
 html[data-skin-2027="team"] .opt-pill.on {
   background-color: var(--k-select); color: var(--k-ink-1);
   box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong);
@@ -549,7 +549,8 @@ html[data-skin-2027="team"] .kep-btn {
 }
 html[data-skin-2027="team"] .kep-btn.primary { background-color: var(--k-accent); color: var(--k-on-accent); }
 html[data-skin-2027="team"] .kep-btn:disabled { opacity: 1; background-color: var(--k-surface-3); color: var(--k-ink-3); }
-html[data-skin-2027="team"] .kep-actions .kep-btn { flex: 1 1 0; }
+html[data-skin-2027="team"] .kep-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+html[data-skin-2027="team"] .kep-actions .kep-btn { flex: 1 1 auto; white-space: nowrap; }
 html[data-skin-2027="team"] .kep-row-actions .kep-btn { min-height: 44px; padding: 8px 16px; font-size: var(--k-fs-footnote); }
 html[data-skin-2027="team"] .kep-metrics { border-radius: var(--k-r-2); border-color: var(--k-line); background-color: var(--k-line); }
 html[data-skin-2027="team"] .kep-metric { padding: 12px 16px; background-color: var(--k-surface-1); }
@@ -583,3 +584,88 @@ html[data-skin-2027="team"] .kep-day.on {
   border-color: var(--k-line-strong);
 }
 html[data-skin-2027="team"] .kep-close { border: 0; border-radius: 999px; background-color: var(--k-surface-2); }
+
+/* ── 12 · Les dernières étiquettes en capitales espacées ───────────────────
+ * Badges de feuille (« Nouvelle table », « Partager l'addition »), titres de
+ * section du partage, libellés des heures et des records, rendu au client,
+ * sous-titre d'accueil : leur texte est déjà en casse de phrase, seule la
+ * feuille le criait. Les jours abrégés du calendrier (LUN., MAR.) restent
+ * en capitales : c'est l'usage d'un calendrier. */
+html[data-skin-2027="team"] :is(.fml-slot-badge, .kg-hours-label, .kg-rec-label, .cash-success-label,
+  .split-section-label, .split-convive-total .lbl, .kg-sc-eyebrow, .kg-sc-hl-label, .kiwi-greet-sub,
+  .split-conv-tab-label, .split-convive-cart-title, .split-item-card-prompt, .notif-app-name) {
+  font-family: inherit;
+  font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote);
+  font-weight: var(--k-fw-footnote-strong);
+  letter-spacing: 0; text-transform: none;
+}
+html[data-skin-2027="team"] .split-badge {
+  padding: 4px 12px;
+  border: 0; border-radius: 999px;
+  background-color: var(--k-accent-tint); color: var(--k-accent-ink);
+  font-family: inherit;
+  font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote);
+  font-weight: var(--k-fw-footnote-strong);
+  letter-spacing: 0; text-transform: none;
+}
+
+/* ── 13 · Partage de l'addition ───────────────────────────────────────────
+ * Le mode choisi prend la surface de sélection (pas un aplat menthe à
+ * bordure verte), le bouton de lancement est la capsule pleine du kit : il
+ * reste le seul vert plein de la feuille. */
+html[data-skin-2027="team"] .split-tab {
+  border: 0; border-radius: var(--k-r-3);
+  background-color: var(--k-surface-1);
+  box-shadow: inset 0 0 0 1px var(--k-line);
+}
+html[data-skin-2027="team"] .split-tab.is-active {
+  background-color: var(--k-select);
+  box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong);
+}
+html[data-skin-2027="team"] .split-tab-icon { border-radius: var(--k-r-2); background-color: var(--k-surface-2); }
+html[data-skin-2027="team"] .split-tab.is-active .split-tab-icon { background-color: var(--k-surface-1); }
+html[data-skin-2027="team"] .split-tab.is-active .split-tab-icon svg { color: var(--k-ink-1); }
+html[data-skin-2027="team"] .split-launch {
+  min-height: 56px; height: auto;
+  border-radius: 999px; box-shadow: none;
+  background-color: var(--k-accent); color: var(--k-on-accent);
+  font-size: var(--k-fs-body); font-weight: var(--k-fw-body-strong);
+}
+html[data-skin-2027="team"] .split-launch:disabled {
+  background-color: var(--k-surface-3); color: var(--k-ink-3); opacity: 1;
+}
+
+/* ── 14 · Ouvrir une table : les couverts ─────────────────────────────────
+ * Des touches de 64 (taille K du kit) au lieu de carrés de 80 en 700 ; le
+ * nombre choisi prend la sélection, « Ouvrir » reste le seul vert plein. */
+html[data-skin-2027="team"] .nt-chips { gap: 8px; margin: 16px 0; }
+html[data-skin-2027="team"] .nt-chip {
+  aspect-ratio: auto; min-height: 64px;
+  border: 0; border-radius: var(--k-r-3);
+  background-color: var(--k-surface-2); color: var(--k-ink-1);
+  font-size: var(--k-fs-heading); font-weight: var(--k-fw-heading);
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--k-dur-2) var(--k-glide);
+}
+html[data-skin-2027="team"] .nt-chip:hover { transform: none; }
+html[data-skin-2027="team"] .nt-chip:active { transform: none; background-color: var(--k-surface-3); }
+html[data-skin-2027="team"] .nt-chip.is-active {
+  background-color: var(--k-select); color: var(--k-ink-1);
+  box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong);
+}
+
+/* ── 15 · Formule : les étapes ─────────────────────────────────────────────
+ * Une étape en attente était peinte de la même surface que ses pastilles,
+ * qui disparaissaient. Chaque étape est une carte claire à liseré ; celle en
+ * cours prend le liseré fort, sans ombre. */
+html[data-skin-2027="team"] .fml-slot {
+  border-radius: var(--k-r-3);
+  border-color: var(--k-line);
+  background-color: var(--k-surface-1);
+}
+html[data-skin-2027="team"] .fml-slot.active {
+  border-color: var(--k-line-strong);
+  background-color: var(--k-surface-1);
+  box-shadow: none;
+}
+html[data-skin-2027="team"] .fml-slot.missing { border-color: var(--k-danger); }
