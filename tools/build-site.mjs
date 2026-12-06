@@ -217,7 +217,7 @@ function faqBlock(list, title, locale, message) {
         <div class="section-head"><h2 class="title" id="faq-title">${esc(title)}</h2></div>
         <div>
           <div class="faq">${list.map(([q, a]) => `<details><summary>${esc(q)}${icon('add')}</summary><p>${a}</p></details>`).join('')}</div>
-          <aside class="ask"><div><h3>${esc(c.askTitle)}</h3><p>${esc(c.askBody)}</p></div>${chatButton(wa(message ?? pricingCopy[locale].demoMessages.demo), c.askCta, 'button--mint')}</aside>
+          <aside class="ask"><div><h3>${esc(c.askTitle)}</h3><p>${esc(c.askBody)}</p></div>${chatButton(wa(message ?? pricingCopy[locale].demoMessages.demo), c.askCta)}</aside>
         </div>
       </div>
     </section>`;
@@ -315,7 +315,7 @@ function pricingSection(locale) {
     const contact = !tier.signupPlan;
     const yearlyTotal = price.total ? p.billedYearly.replace('{total}', formatPrice(price.total, locale)) : p.ultraNoAnnual;
     const amount = (value, cls) => `<p class="amount ${cls}"><b>${formatPrice(value, locale)}</b><span>${esc(p.currency)} ${esc(p.monthlySuffix)}</span></p>`;
-    const cta = contact ? `<div class="tier-cta">${arrowButton(wa(tier.contactMessage), tier.cta, '', ' target="_blank" rel="noreferrer"')}${formRoute(tier.name, tier.contactMessage, p.formRoute)}</div>` : arrowButton(signup(tier.signupPlan), tier.cta, price.glow ? 'button--mint' : '');
+    const cta = contact ? `<div class="tier-cta">${arrowButton(wa(tier.contactMessage), tier.cta, '', ' target="_blank" rel="noreferrer"')}${formRoute(tier.name, tier.contactMessage, p.formRoute)}</div>` : arrowButton(signup(tier.signupPlan), tier.cta, '');
     const li = (f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`;
     /* Six points visibles, le reste derrière « voir les autres » ; jamais un seul caché. */
     const cut = tier.features.length > 7 ? 6 : tier.features.length;
@@ -513,7 +513,7 @@ function renderHome(locale) {
     <section class="section section--band" id="stats" aria-labelledby="proof-title">
       <div class="wrap"><div class="proof" data-reveal>
         <div class="section-head"><h2 class="title" id="proof-title">${esc(h.proof.title)}</h2><p class="lede">${esc(h.proof.body)}</p></div>
-        <ol class="proof-list" data-reveal>${proof}</ol>
+        <div class="proof-pin" data-proof-pin><div class="proof-stage"><ol class="proof-list" data-reveal>${proof}</ol></div></div>
       </div></div>
     </section>
 
@@ -681,7 +681,7 @@ function commerceHome(locale) {
           <h2 class="title" id="commerce-title">${esc(hc.title)}</h2>
           <p class="lede">${esc(hc.body)}</p>
           ${points(hc.points)}
-          <div class="hero-actions">${arrowButton(COMMERCE.routes[locale], hc.more, 'button--mint')}</div>
+          <div class="hero-actions">${arrowButton(COMMERCE.routes[locale], hc.more)}</div>
         </div>
         <div class="commerce-stage" data-reveal>${emblem('vitrine', locale, k.heroAlt, 'fx--stage')}</div>
       </div>

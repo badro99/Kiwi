@@ -557,8 +557,10 @@
   var items = Array.prototype.slice.call(list.children);
   list.classList.add('is-scrub');
   var queued = false;
+  var proofPin = list.closest('[data-proof-pin]');
   function paint() {
     queued = false;
+    if (proofPin && proofPin.classList.contains('is-pinned')) return;
     var vh = window.innerHeight;
     var r = list.getBoundingClientRect();
     var p = Math.max(0, Math.min(1, (vh * 0.85 - r.top) / (vh * 0.55)));
@@ -601,6 +603,68 @@
     pin.classList.toggle('is-pinned', mq.matches);
     if (!mq.matches) feats.forEach(function (f) { f.classList.remove('is-on'); });
     on = -1; ask();
+  }
+  if (mq.addEventListener) mq.addEventListener('change', apply);
+  window.addEventListener('scroll', ask, { passive: true });
+  window.addEventListener('resize', ask, { passive: true });
+  apply();
+})();
+
+/* Les bandes s'ouvrent : tant qu'une bande riad ou bone entre à l'écran, elle
+ * reste un panneau en retrait ; elle atteint le plein écran aux deux tiers. */
+(function () {
+  if (!window.matchMedia) return;
+  var mq = window.matchMedia('(min-width: 993px) and (prefers-reduced-motion: no-preference)');
+  var bands = document.querySelectorAll('.section--band, .section--paper');
+  if (!bands.length) return;
+  var queued = false;
+  function paint() {
+    queued = false;
+    var vh = window.innerHeight;
+    bands.forEach(function (b) {
+      if (!mq.matches) { b.classList.remove('is-wipe'); return; }
+      b.classList.add('is-wipe');
+      var top = b.getBoundingClientRect().top;
+      var p = Math.max(0, Math.min(1, (vh - top) / (vh * 0.66)));
+      b.style.setProperty('--wipe', (1 - p).toFixed(3));
+    });
+  }
+  function ask() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
+  window.addEventListener('scroll', ask, { passive: true });
+  window.addEventListener('resize', ask, { passive: true });
+  if (mq.addEventListener) mq.addEventListener('change', ask);
+  paint();
+})();
+
+/* Les cinq essais : sur grand écran, une scène épinglée. Un essai à la fois,
+ * son numéro en très grand ; sa pastille bascule pendant qu'il reste à l'écran. */
+(function () {
+  var pin = document.querySelector('[data-proof-pin]');
+  if (!pin || !window.matchMedia) return;
+  var mq = window.matchMedia('(min-width: 993px) and (prefers-reduced-motion: no-preference)');
+  var list = pin.querySelector('.proof-list');
+  var items = list ? list.children : [];
+  if (items.length < 2) return;
+  var queued = false;
+  function paint() {
+    queued = false;
+    if (!pin.classList.contains('is-pinned')) return;
+    var r = pin.getBoundingClientRect();
+    var span = r.height - window.innerHeight;
+    var p = span > 0 ? Math.max(0, Math.min(0.9999, -r.top / span)) : 0;
+    var x = p * items.length, i = Math.floor(x), f = x - i;
+    list.style.setProperty('--p', p.toFixed(3));
+    for (var k = 0; k < items.length; k++) {
+      items[k].classList.toggle('is-on', k === i);
+      items[k].classList.toggle('is-lit', k < i || (k === i && f > 0.3));
+    }
+  }
+  function ask() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
+  function apply() {
+    pin.classList.toggle('is-pinned', mq.matches);
+    if (!mq.matches) for (var k = 0; k < items.length; k++) items[k].classList.remove('is-on');
+    ask();
+    window.dispatchEvent(new Event('scroll'));
   }
   if (mq.addEventListener) mq.addEventListener('change', apply);
   window.addEventListener('scroll', ask, { passive: true });
