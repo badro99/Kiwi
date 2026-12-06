@@ -49,7 +49,7 @@
     root.style.setProperty('--scroll', (Math.min(1, window.scrollY / max)).toFixed(4));
     if (stage) {
       var top = stage.getBoundingClientRect().top;
-      var t = Math.max(0, Math.min(1, top / (window.innerHeight * 0.7)));
+      var t = Math.max(0, Math.min(1, top / (window.innerHeight * 0.62)));
       stage.style.setProperty('--tilt', t.toFixed(3));
     }
   }

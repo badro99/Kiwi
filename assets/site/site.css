@@ -1442,3 +1442,18 @@ html[lang="ar"] .title { font-weight: 500; }
 @media (max-width: 992px) { .feat-more { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 993px) { .proof, .quote, .ask { -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (min-width: 993px) { .faq-grid > .section-head { position: sticky; inset-block-start: 128px; } }
+
+/* ── Le moment du héros ────────────────────────────────────────────────── */
+/* Sur grand écran, la tablette est couchée vers l'arrière au chargement et
+ * se redresse avec le défilement ; la caisse monte se poser un temps après,
+ * et un reflet traverse l'écran pendant qu'il tourne. --tilt va de 1 à 0. */
+@media (min-width: 993px) and (prefers-reduced-motion: no-preference) {
+  .hero-visual[data-tilt] .stage { transform: perspective(1500px) rotateX(calc(var(--tilt, 0) * 24deg)) scale(calc(1 - var(--tilt, 0) * .1)); will-change: transform; }
+  .hero-visual[data-tilt] .stage--pair .device--till { translate: 0 calc(var(--tilt, 0) * 180px); rotate: calc(var(--tilt, 0) * -5deg); opacity: calc(1.6 - var(--tilt, 0) * 1.2); }
+  .hero-visual[data-tilt] .device--desk::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(100deg, transparent 38%, rgba(242, 245, 243, .09) 48%, rgba(125, 242, 176, .06) 52%, transparent 62%) no-repeat;
+    background-size: 260% 100%; background-position: calc(var(--tilt, 0) * 100%) 0;
+    opacity: calc(var(--tilt, 0) * 1.4);
+  }
+}
