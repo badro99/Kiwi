@@ -60,6 +60,10 @@ html[data-skin-2027="ordering"] .cart-row { border-radius: var(--k-r-2); }
    painted and then folded, it moved under the reader (0.0047 of the first
    load's layout shift on the Android emulator, spec §6.1). */
 html[data-skin-2027="ordering"] .lang-picker:not(.is-globe) { visibility: hidden; }
+/* Chrome on the kit's ladder: the globe and the back button are both 48,
+   16 from the edge, with a 24 icon. The hairline is a ring, so it does not
+   add to the 48. */
+html[data-skin-2027="ordering"] .lang-picker { inset-inline-end: var(--k-space-4); inset-inline-start: auto; }
 html[data-skin-2027="ordering"] .lang-picker.is-globe {
   flex-direction: column;
   align-items: stretch;
@@ -67,14 +71,14 @@ html[data-skin-2027="ordering"] .lang-picker.is-globe {
   padding: 0;
   border-radius: var(--k-r-4);
   background: var(--k-surface-1);
-  border-color: var(--k-line);
-  box-shadow: var(--k-shadow-1);
+  border: 0;
+  box-shadow: 0 0 0 1px var(--k-line), var(--k-shadow-1);
   max-width: none;
   overflow: visible;
 }
 html[data-skin-2027="ordering"] .lang-globe {
-  width: 44px;
-  min-height: 44px;
+  width: var(--k-space-12);
+  min-height: var(--k-space-12);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -82,7 +86,7 @@ html[data-skin-2027="ordering"] .lang-globe {
   border-radius: var(--k-r-4);
   color: var(--k-ink-1);
 }
-html[data-skin-2027="ordering"] .lang-globe svg { width: 22px; height: 22px; }
+html[data-skin-2027="ordering"] .lang-globe svg { width: 24px; height: 24px; }
 html[data-skin-2027="ordering"] .lang-picker.is-globe .lang-btn { display: none; min-height: 44px; }
 html[data-skin-2027="ordering"] .lang-picker.is-globe.is-open .lang-btn { display: flex; }
 html[data-skin-2027="ordering"] .lang-btn.is-active { background: var(--k-accent); color: var(--k-on-accent); }
@@ -107,13 +111,13 @@ html[data-skin-2027="ordering"] .lang-btn:focus-visible { outline: var(--k-focus
     border-radius: 0;
     box-shadow: none;
     border-inline-start: 1px solid var(--k-line);
-    padding-top: calc(var(--safe-top) + 56px);
+    padding-top: calc(var(--safe-top) + var(--k-space-4));
   }
   html[data-skin-2027="ordering"] #screen-menu.is-active ~ .cart-sheet .cart-handle { display: none; }
   html[data-skin-2027="ordering"] #screen-menu.is-active .cart-pill { display: none; }
   /* The globe sits over the menu, not over the pane. */
-  html[data-skin-2027="ordering"] .lang-picker { right: calc(340px + 14px); }
-  html[data-skin-2027="ordering"][dir="rtl"] .lang-picker { right: auto; left: calc(340px + 14px); }
+  html[data-skin-2027="ordering"] .lang-picker { right: calc(340px + var(--k-space-4)); }
+  html[data-skin-2027="ordering"][dir="rtl"] .lang-picker { right: auto; left: calc(340px + var(--k-space-4)); }
   /* A dish's options open as a form sheet in the middle (§10.3, iPad and
      desktop: 540 wide, centred, radius 28), never as a stretched phone sheet. */
   html[data-skin-2027="ordering"] .custom-sheet-panel {
@@ -134,12 +138,14 @@ html[data-skin-2027="ordering"] .lang-btn:focus-visible { outline: var(--k-focus
 }
 
 /* ── Desktop (≥ 1000): a centred column of 1000, the menu in 3 columns ──── */
-@media (min-width: 1000px) {
+@media (min-width: 1100px) {
   html[data-skin-2027="ordering"] .app {
     max-width: 1000px;
     margin-inline: auto;
     border-inline: 1px solid var(--k-line);
   }
+}
+@media (min-width: 1000px) {
   html[data-skin-2027="ordering"] .menu-list.is-feed { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
@@ -155,9 +161,9 @@ html[data-skin-2027="ordering"] body { font-variant-numeric: tabular-nums; }
 
 /* ── Menu header: the store name on the globe's centre line ───────────────── */
 html[data-skin-2027="ordering"] .menu-top {
-  min-height: 60px;
-  padding: var(--k-space-2) 16px var(--k-space-2);
-  padding-inline-end: calc(44px + 14px + var(--k-space-3));
+  min-height: var(--k-space-16);
+  padding: var(--k-space-2) var(--k-space-4) var(--k-space-2);
+  padding-inline-end: calc(var(--k-space-12) + var(--k-space-4) + var(--k-space-3));
   align-items: center;
 }
 html[data-skin-2027="ordering"] .menu-cafe .name {
@@ -276,7 +282,7 @@ html[data-skin-2027="ordering"] .custom-img:not(:has(img, video)) {
   background: var(--k-surface-2);
   color: var(--k-ink-3);
 }
-html[data-skin-2027="ordering"] .dish-media.is-plain svg { width: 26%; height: 26%; opacity: 1; }
+html[data-skin-2027="ordering"] .dish-media.is-plain svg { width: 22%; height: 22%; opacity: 1; color: var(--k-line-strong); }
 html[data-skin-2027="ordering"] .custom-img { border-radius: var(--k-r-2); }
 
 /* ── Sheets (§10.3): radius 28, grabber 36 × 5, a close button on the
@@ -342,16 +348,19 @@ html[data-skin-2027="ordering"] .option-chip.is-active {
 html[data-skin-2027="ordering"] .option-chip .delta { font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
 html[data-skin-2027="ordering"] .option-chip.is-active .delta { color: var(--k-accent-ink); }
 
-/* Primaries (§10.1): accent, flat, 52 at least. */
+/* Primaries (§10.1): accent, flat, k-btn L (56) like every guest primary. */
 html[data-skin-2027="ordering"] .custom-add-btn,
 html[data-skin-2027="ordering"] .send-btn {
-  min-height: 52px;
+  min-height: 56px;
   background: var(--k-accent);
   color: var(--k-on-accent);
   border-radius: 999px;
   font-size: var(--k-fs-body);
 }
-html[data-skin-2027="ordering"] .custom-add-btn { padding-inline: var(--k-space-6); margin-inline-start: auto; margin-left: 0; }
+/* The primary takes the rest of the row, beside its price (it floated in the
+   middle: margin-left: 0 undid margin-inline-start: auto in French). */
+html[data-skin-2027="ordering"] .custom-add-btn { flex: 1 1 auto; justify-content: center; padding-inline: var(--k-space-6); margin: 0; }
+html[data-skin-2027="ordering"] .custom-footer { gap: var(--k-space-4); padding-top: var(--k-space-4); }
 html[data-skin-2027="ordering"] .custom-add-btn:disabled,
 html[data-skin-2027="ordering"] .send-btn:disabled { background: var(--k-surface-3); color: var(--k-ink-3); opacity: 1; }
 html[data-skin-2027="ordering"] .custom-price-value { font-size: var(--k-fs-heading); font-weight: 600; }

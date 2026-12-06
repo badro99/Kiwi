@@ -56,7 +56,7 @@
       font-size: clamp(14px, 1.5vw, 26px); font-weight: 500; white-space: nowrap;
     }
     .ftour svg { width: 1.2em; height: 1.2em; color: var(--mint); }
-    .ftour b { font-family: var(--mono); font-weight: 600; }
+    .ftour b { font-weight: 600; font-variant-numeric: tabular-nums; }
     main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; gap: clamp(16px, 2.5vw, 48px); }
     main.has-round { grid-template-columns: 1.15fr 1fr; }
     .panel {
@@ -67,20 +67,27 @@
     .panel h2 { margin: 0; display: flex; align-items: center; gap: .5em; font-size: clamp(18px, 2vw, 36px); font-weight: 600; letter-spacing: -0.02em; }
     .panel h2 svg { width: 1.1em; height: 1.1em; color: var(--mint); }
     .panel .meta { margin-top: .35em; font-size: clamp(13px, 1.2vw, 20px); color: var(--paper-3); }
-    .live { display: inline-flex; align-items: center; gap: .45em; padding: .25em .7em; border-radius: 999px; background: var(--mint); color: var(--riad); font-size: .55em; font-weight: 650; letter-spacing: .02em; }
+    .live { display: inline-flex; align-items: center; gap: .45em; padding: .25em .7em; border-radius: 999px; background: var(--mint); color: var(--riad); font-size: .55em; font-weight: 600; letter-spacing: .02em; }
     .live::before { content: ''; width: .55em; height: .55em; border-radius: 50%; background: var(--riad); animation: pulse 1.6s ease-in-out infinite; }
     @keyframes pulse { 50% { opacity: .25; } }
     @media (prefers-reduced-motion: reduce) { .live::before { animation: none; } }
-    ol { list-style: none; margin: clamp(12px, 2vh, 28px) 0 0; padding: 0; display: flex; flex-direction: column; gap: clamp(6px, 1vh, 14px); overflow: hidden; }
+    /* La liste prend la hauteur du panneau. Une rangée qui ne tient plus
+       passe dans une colonne hors champ (wrap) au lieu d'être coupée net au
+       milieu : une télé ne défile pas. */
+    ol { list-style: none; margin: clamp(12px, 2vh, 28px) 0 0; padding: 0; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start;
+      row-gap: clamp(6px, 1vh, 14px); column-gap: 100vw; overflow: hidden; flex: 1; min-height: 0; }
+    li { flex: none; width: 100%; }
     li {
-      display: grid; grid-template-columns: 2.2em 1fr auto auto; align-items: center; gap: .8em;
+      display: grid; grid-template-columns: 1.4em 1fr auto auto; align-items: center; gap: .8em;
       padding: .55em .8em; border-radius: .6em; background: rgba(247,245,240,.04);
       font-size: clamp(16px, 1.9vw, 34px);
     }
-    li .rank { font-family: var(--mono); color: var(--paper-3); font-weight: 500; }
+    /* Rangs et points : des chiffres de tableau, pas du code. Inter Tight à
+       chasse fixe, la mono reste aux codes. */
+    li .rank { color: var(--paper-3); font-weight: 500; font-variant-numeric: tabular-nums; text-align: center; }
     li .nick { font-weight: 600; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     li .table { font-size: .62em; color: var(--paper-3); white-space: nowrap; }
-    li .score { font-family: var(--mono); font-weight: 600; }
+    li .score { font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
     li.is-first { background: rgba(125,242,176,.12); }
     li.is-first .rank, li.is-first .score { color: var(--mint); }
     .empty { margin-top: clamp(16px, 3vh, 40px); font-size: clamp(16px, 1.7vw, 30px); color: var(--paper-2); }

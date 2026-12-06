@@ -47,7 +47,7 @@
         var go = function () { var c = d.getElementById('k-cloak'); if (c) c.remove(); };
         d.addEventListener('DOMContentLoaded', function () { requestAnimationFrame(function () { requestAnimationFrame(go); }); }); setTimeout(go, 500); })(document);
       d.documentElement.setAttribute('data-theme', 'light');
-      d.write('<link rel="stylesheet" href="assets/kit/tokens-2027.css?v=2"><link rel="stylesheet" href="assets/kit/ordering.css?v=7">');
+      d.write('<link rel="stylesheet" href="assets/kit/tokens-2027.css?v=2"><link rel="stylesheet" href="assets/kit/ordering.css?v=7"><link rel="stylesheet" href="assets/kit/ordering-moments.css?v=1">');
     })(document, location.search);
   </script>
   <title>OrderPro</title>
@@ -220,11 +220,7 @@
     <!-- ============ SUCCESS (order sent to kitchen) ============ -->
     <section class="screen screen-success" id="screen-success">
       <div class="success-top">
-        <div class="success-check">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12"/>
-          </svg>
-        </div>
+        <div class="success-check"><i data-icon="check"></i></div>
         <h1 class="success-title"><span data-i18n="success_title_a">Commande envoyée</span><br/><em data-i18n="success_title_em">à l’équipe.</em></h1>
         <div class="success-eta"><span data-i18n="success_eta_pre">Table</span> <span id="success-table"></span> <span data-i18n="success_eta_mid">·</span> <em data-i18n="success_eta_em">En attente de la caisse</em></div>
         <div class="success-recap">
@@ -279,12 +275,7 @@
       </div>
 
       <div class="prep-mid">
-        <div class="prep-ring" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/>
-            <line x1="6" y1="17" x2="18" y2="17"/>
-          </svg>
-        </div>
+        <div class="prep-ring" aria-hidden="true"><i data-icon="restaurant"></i></div>
         <h1 class="prep-title"><span data-i18n="prep_title_pre">En préparation</span> <em data-i18n="prep_title_em">en cuisine.</em></h1>
         <div class="prep-eta-row">
           <div class="prep-eta"><span data-i18n="prep_ready_in">Prêt dans</span> <strong id="prep-eta">8 s</strong></div>
@@ -305,15 +296,9 @@
     <!-- ============ READY (takeout: prêt !) ============ -->
     <section class="screen screen-ready" id="screen-ready">
       <div class="ready-top">
-        <div class="ready-pulse" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6 2 L3 6 V20 a2 2 0 0 0 2 2 h14 a2 2 0 0 0 2 -2 V6 L18 2 Z"/>
-            <line x1="3" y1="6" x2="21" y2="6"/>
-            <path d="M16 10 a4 4 0 0 1 -8 0"/>
-          </svg>
-        </div>
+        <div class="ready-pulse" aria-hidden="true"><i data-icon="shopping_bag"></i></div>
         <h1 class="ready-title"><span data-i18n="ready_title_a">Votre commande est</span> <em data-i18n="ready_title_em">prête.</em></h1>
-        <div class="ready-sub">#<span id="ready-number">000</span><span data-i18n="ready_loc_post"></span></div>
+        <div class="ready-sub"><bdi dir="ltr">#<span id="ready-number">000</span></bdi><span data-i18n="ready_loc_post"></span></div>
       </div>
       <div class="ready-bottom">
         <button class="ready-cta" type="button" id="ready-cta">
@@ -331,11 +316,7 @@
          reposer le téléphone sur le tag, ce qui suppose d'être revenu. -->
     <section class="screen screen-thanks" id="screen-thanks">
       <div class="ready-top">
-        <div class="ready-pulse is-calm" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-          </svg>
-        </div>
+        <div class="ready-pulse is-calm" aria-hidden="true"><i data-icon="check"></i></div>
         <h1 class="ready-title"><span data-i18n="thanks_title_a">Merci de votre</span> <em data-i18n="thanks_title_em">visite.</em></h1>
         <div class="ready-sub" id="thanks-sub" data-i18n="thanks_sub">Votre addition est réglée. À très bientôt.</div>
       </div>
