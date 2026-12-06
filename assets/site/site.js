@@ -266,6 +266,33 @@
     });
   }
 
+  /* ── Le ticket se réimprime avec le montant tapé, au format de chaque langue ── */
+  var amountIn = document.querySelector('[data-amount]');
+  if (amountIn && langTill) {
+    var group = { fr: '\u00A0', en: ',', ar: '.' };
+    var fmt = function (n, lang) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, group[lang] || ' '); };
+    var reprint = null;
+    amountIn.addEventListener('input', function () {
+      var digits = amountIn.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 6);
+      if (amountIn.value !== digits) amountIn.value = digits;
+      var n = digits ? Number(digits) : 0;
+      langTill.querySelectorAll('.fx-ticket').forEach(function (tk) {
+        var lang = tk.getAttribute('data-lang');
+        tk.querySelectorAll('.fx-mad').forEach(function (m) { if (m.firstChild) m.firstChild.nodeValue = fmt(n, lang); });
+      });
+      if (langs) langs.querySelectorAll('button').forEach(function (bt) {
+        var bd = bt.querySelector('.sample bdi');
+        if (bd) bd.textContent = fmt(n, bt.getAttribute('data-lang')) + ' MAD';
+      });
+      clearTimeout(reprint);
+      reprint = setTimeout(function () {
+        var on = langTill.querySelector('.fx-ticket.is-top') || langTill.querySelector('.fx-ticket.is-on');
+        if (!on || reduce || !on.animate) return;
+        on.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 560, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+      }, 380);
+    });
+  }
+
   /* ── Les figures dessinées ne bougent qu'à l'écran ──────────────────── */
   var figures = document.querySelectorAll('.fx');
   if (!reduce && 'IntersectionObserver' in window) {

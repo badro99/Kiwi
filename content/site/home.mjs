@@ -55,6 +55,7 @@ export default {
     },
     languages: {
       eyebrow: 'Vos langues',
+      amount: 'Essayez un montant',
       title: 'Trois langues.',
       body: 'Chaque employé choisit sa langue, et les tickets s’impriment en arabe en vraies lettres.',
       rows: [['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar'], ['Amount due · 1,850 MAD', 'English', 'en']],
@@ -139,6 +140,7 @@ export default {
     },
     languages: {
       eyebrow: 'Your languages',
+      amount: 'Try an amount',
       title: 'Three languages.',
       body: 'Each employee picks a language, and receipts print in Arabic in real letters.',
       rows: [['Amount due · 1,850 MAD', 'English', 'en'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar']],
@@ -223,6 +225,7 @@ export default {
     },
     languages: {
       eyebrow: 'لغاتك',
+      amount: 'جرّب مبلغا',
       title: 'ثلاث لغات.',
       body: 'كل موظف يختار لغته، والتذاكر تُطبع بالعربية بحروف حقيقية.',
       rows: [['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['Amount due · 1,850 MAD', 'English', 'en']],

@@ -521,7 +521,7 @@ function renderHome(locale) {
 
     <section class="section" aria-labelledby="lang-title">
       <div class="wrap split">
-        <div class="row-copy"><h2 class="title" id="lang-title">${esc(h.languages.title)}</h2><p class="lede">${esc(h.languages.body)}</p><ul class="scripts" data-claim="caisse.arabic" data-langs aria-label="${esc(h.languages.eyebrow)}">${scriptsList}</ul></div>
+        <div class="row-copy"><h2 class="title" id="lang-title">${esc(h.languages.title)}</h2><p class="lede">${esc(h.languages.body)}</p><ul class="scripts" data-claim="caisse.arabic" data-langs aria-label="${esc(h.languages.eyebrow)}">${scriptsList}</ul><label class="amount-field"><span>${esc(h.languages.amount)}</span><span class="amount-input"><input type="text" inputmode="numeric" autocomplete="off" maxlength="6" value="1850" data-amount dir="ltr"><b>MAD</b></span></label></div>
         <div class="lang-fig" id="lang-till" data-reveal>${figure('langs', locale, h.languages.figAlt)}</div>
       </div>
     </section>
