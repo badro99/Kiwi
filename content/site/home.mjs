@@ -75,6 +75,19 @@ export default {
       body: 'Restauration et commerce de détail, à Tanger et ailleurs.',
       quote: '« Avant, je travaillais au carnet et sur WhatsApp. Maintenant avec Kiwi, les commandes, le stock et le service sont tous visibles, sauf ce qu’on ne veut pas montrer. »',
       author: 'Yassine', place: 'Riad dans la médina · Tanger',
+      // L'annuaire Kiwi (functions/api/_directory-strings.js) : gratuit, relu à la main, premium pour les clients.
+      directory: {
+        eyebrow: 'Annuaire Kiwi · Maroc',
+        title: 'Votre commerce aussi, dans l’annuaire Kiwi.',
+        body: 'Une fiche gratuite, relue par une personne de l’équipe Kiwi avant publication. Les clients Kiwi y montrent leurs horaires, leur carte et la réservation en ligne, tirés de leur caisse.',
+        add: 'Ajouter mon commerce, gratuitement', browse: 'Découvrir l’annuaire',
+        points: [
+          ['volunteer_activism', 'Gratuit pour tous', 'Sans compte et sans frais.'],
+          ['how_to_reg', 'Vérifié par une personne', 'Chaque demande est relue avant publication.'],
+          ['verified', 'Premium pour les clients Kiwi', 'Horaires, carte et réservation, sans rien payer de plus.'],
+        ],
+        sample: { label: 'Exemple de fiche', name: 'Votre commerce', meta: 'Café · Tanger', badge: 'Client Kiwi', open: 'Ouvert · jusqu’à {t}', rows: ['Voir la carte', 'Réserver', 'Itinéraire'] },
+      },
     },
     security: {
       title: 'Vos chiffres, à vous.',
@@ -169,6 +182,18 @@ export default {
       body: 'Restaurants and retail, in Tangier and beyond.',
       quote: '“I used to work with a notebook and WhatsApp. Now with Kiwi, the orders, stock and service are all visible, except what we choose not to show.”',
       author: 'Yassine', place: 'Riad in the medina · Tangier',
+      directory: {
+        eyebrow: 'Kiwi directory · Morocco',
+        title: 'Your business belongs in the Kiwi directory too.',
+        body: 'A free listing, read by a person on the Kiwi team before it goes live. Kiwi clients show their opening hours, menu and online booking, straight from their till.',
+        add: 'List my business for free', browse: 'Explore the directory',
+        points: [
+          ['volunteer_activism', 'Free for everyone', 'No account, no fee.'],
+          ['how_to_reg', 'Reviewed by a person', 'Every request is read before it goes live.'],
+          ['verified', 'Premium for Kiwi clients', 'Hours, menu and booking, at no extra cost.'],
+        ],
+        sample: { label: 'Sample listing', name: 'Your business', meta: 'Café · Tangier', badge: 'Kiwi client', open: 'Open · until {t}', rows: ['See the menu', 'Book', 'Directions'] },
+      },
     },
     security: {
       title: 'Your numbers stay yours.',
@@ -263,6 +288,18 @@ export default {
       body: 'مطاعم وتجارة بالتقسيط، في طنجة وخارجها.',
       quote: '«في السابق، كنت أعمل بالدفتر وعلى WhatsApp. أما الآن، فمع Kiwi أصبحت الطلبات والمخزون والخدمة كلها واضحة، باستثناء ما لا نريد إظهاره.»',
       author: 'ياسين', place: 'دار ضيافة (رياض) في المدينة العتيقة · طنجة',
+      directory: {
+        eyebrow: 'دليل Kiwi · المغرب',
+        title: 'محلك أيضا مكانه في دليل Kiwi.',
+        body: 'بطاقة مجانية، يقرؤها شخص من فريق Kiwi قبل نشرها. ويعرض فيها عملاء Kiwi مواعيد عملهم وقائمتهم والحجز عبر الإنترنت، مباشرة من صندوقهم.',
+        add: 'أضف محلك مجانا', browse: 'اكتشف الدليل',
+        points: [
+          ['volunteer_activism', 'مجاني للجميع', 'دون حساب ودون رسوم.'],
+          ['how_to_reg', 'مراجعة بشرية', 'نقرأ كل طلب قبل نشره.'],
+          ['verified', 'مزايا لعملاء Kiwi', 'المواعيد والقائمة والحجز، دون أي تكلفة إضافية.'],
+        ],
+        sample: { label: 'مثال لبطاقة', name: 'محلك', meta: 'مقهى · طنجة', badge: 'عميل Kiwi', open: 'مفتوح · حتى {t}', rows: ['اطّلع على القائمة', 'احجز', 'الاتجاهات'] },
+      },
     },
     security: {
       title: 'أرقامك تبقى لك.',

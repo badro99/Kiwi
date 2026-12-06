@@ -39,6 +39,10 @@ async function open(t, url, view) {
   t.defer(() => ctx.close());
   const page = t.watch(await ctx.newPage());
   await page.setViewport(VIEWS[view]);
+  // The site chrome runs a cross-document view transition between pages;
+  // while it plays, clicks land on the transition layer. Suites run with
+  // reduced motion, which turns it off, like a visitor who asked for it.
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url()) && !r.url().includes('/annuaire/nexiste-pas')) errors.push(r.status() + ' ' + r.url()); });
