@@ -440,15 +440,6 @@
         }
       ]
     },
-    "commerce.settingslock": {
-      "fr": "La caisse appairée lit les réglages de la boutique mais ne peut pas les écrire.",
-      "contracts": [
-        {
-          "file": "tools/web-orders-test.mjs",
-          "assertion": "réglages : la caisse appairée ne les écrit pas"
-        }
-      ]
-    },
     "commerce.shipping": {
       "fr": "Frais de livraison et seuil de livraison offerte réglés par le commerçant.",
       "contracts": [

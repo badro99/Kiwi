@@ -60,6 +60,11 @@ function arrowButton(href, label, cls = '', attrs = '') {
   return `<a class="button${cls ? ' ' + cls : ''}" href="${esc(href)}"${attrs}>${esc(label)} <span class="arrow" aria-hidden="true">${icon('north_east')}</span></a>`;
 }
 
+/* A WhatsApp enquiry: the chat glyph instead of the arrow (Kiwi Commerce, 6 Dec 2026). */
+function chatButton(href, label, cls = '', attrs = ' target="_blank" rel="noreferrer"') {
+  return `<a class="button${cls ? ' ' + cls : ''}" href="${esc(href)}"${attrs}>${esc(label)} <span class="arrow arrow--chat" aria-hidden="true">${icon('chat')}</span></a>`;
+}
+
 function points(list) {
   return `<ul class="points">${list.map(([claim, text]) => `<li data-claim="${esc(claim)}">${icon('check')}<span>${text}</span></li>`).join('')}</ul>`;
 }
@@ -127,7 +132,7 @@ function languageMenu(locale, routes, includeOthers) {
         </details>`;
 }
 
-function header(locale, routes, active, isHome) {
+function header(locale, routes, active, isHome, ask) {
   const c = CHROME[locale];
   const home = HOME.routes[locale];
   const links = [
@@ -137,10 +142,13 @@ function header(locale, routes, active, isHome) {
     [`${home}#pricing`, c.pricing],
     [FEATURE_LINKS.guides[locale], c.guides],
   ];
-  const lens = links.map(([href, label, on]) => `<a data-lens-item${on ? ' class="on"' : ''} href="${esc(href)}">${esc(label)}</a>`).join('');
   const tradeLinks = TRADES.map((t) => `<a href="${esc(t.routes[locale])}">${icon(t.icon)}${esc(TRADE_COPY[t.id][locale].name)}</a>`).join('');
+  /* Sur ordinateur, « Métiers » ouvre au survol (ou au clavier) la liste des
+   * six métiers et de la boutique en ligne ; le lien reste l'ancre de l'accueil. */
+  const tradesPop = `<div class="menu-pop trades-pop">${tradeLinks}<a href="${esc(COMMERCE.routes[locale])}">${icon(COMMERCE.icon)}${esc(c.commerce)}</a></div>`;
+  const lens = links.map(([href, label, on], i) => `<a data-lens-item class="${[i === 0 ? 'nav-trades' : '', on ? 'on' : ''].filter(Boolean).join(' ')}" href="${esc(href)}">${esc(label)}</a>${i === 0 ? tradesPop : ''}`).join('').replace(/ class=""/g, '');
   const sheet = links.slice(1).map(([href, label]) => `<a href="${esc(href)}">${esc(label)}</a>`).join('');
-  const demo = (cls) => arrowButton(`${home}?demo=1`, c.demo, cls, ' data-kiwi-demo');
+  const demo = (cls) => (ask ? chatButton(ask.href, ask.label, cls) : arrowButton(`${home}?demo=1`, c.demo, cls, ' data-kiwi-demo'));
   return `<a class="skip-link" href="#main">${esc(c.skip)}</a>
   <header class="site-header">
     <div class="nav-shell">
@@ -149,6 +157,7 @@ function header(locale, routes, active, isHome) {
       <div class="nav-end">
         <a class="nav-signin" href="/dashboard.html">${esc(c.signIn)}</a>
         ${demo('button--small')}
+        ${ask ? '' : `<a class="button button--mint button--small nav-trial" href="${esc(signup('basic'))}">${esc(c.trial)}</a>`}
         ${languageMenu(locale, routes, isHome)}
         <details class="nav-menu">
           <summary aria-label="${esc(c.menu)}">${icon('menu', 'when-closed')}${icon('close', 'when-open')}</summary>
@@ -167,8 +176,8 @@ function footer(locale) {
     <div class="wrap">
       <div class="footer-grid">
         <div class="footer-brand"><img src="/images/kiwi-mark.svg" width="902" height="1197" alt="Kiwi"><p>${esc(c.footerLine)}</p><p>${esc(c.madeIn)}</p></div>
-        <nav aria-label="${esc(c.trades)}"><h2>${esc(c.trades)}</h2><ul>${tradeLinks}</ul></nav>
-        <nav aria-label="${esc(c.product)}"><h2>${esc(c.product)}</h2><ul>
+        <nav aria-label="${esc(c.trades)}"><p class="foot-h">${esc(c.trades)}</p><ul>${tradeLinks}</ul></nav>
+        <nav aria-label="${esc(c.product)}"><p class="foot-h">${esc(c.product)}</p><ul>
           <li><a href="${esc(FEATURE_LINKS.hub[locale])}">${esc(c.features)}</a></li>
           <li><a href="${esc(COMMERCE.routes[locale])}">Kiwi Commerce</a></li>
           <li><a href="${esc(FEATURE_LINKS.caisse[locale])}">${esc(c.featureCaisse)}</a></li>
@@ -178,13 +187,13 @@ function footer(locale) {
           <li><a href="${esc(home)}#security">${esc(c.security)}</a></li>
           <li><a href="${esc(FEATURE_LINKS.guides[locale])}">${esc(c.guides)}</a></li>
         </ul></nav>
-        <nav aria-label="${esc(c.legal)}"><h2>${esc(c.legal)}</h2><ul>
+        <nav aria-label="${esc(c.legal)}"><p class="foot-h">${esc(c.legal)}</p><ul>
           <li><a href="/mentions-legales.html">${esc(c.legalNotice)}</a></li>
           <li><a href="/privacy.html">${esc(c.privacy)}</a></li>
           <li><a href="/terms.html">${esc(c.terms)}</a></li>
           <li><a href="/cookies.html">${esc(c.cookies)}</a></li>
         </ul></nav>
-        <div><h2>${esc(c.talk)}</h2><ul>
+        <div><p class="foot-h">${esc(c.talk)}</p><ul>
           <li><a href="tel:+212624495159" dir="ltr">+212 624 495 159</a></li>
           <li><a href="mailto:contact@kiwi-os.com" dir="ltr">contact@kiwi-os.com</a></li>
           <li><a href="${esc(wa(pricingCopy[locale].demoMessages.demo))}" target="_blank" rel="noreferrer">WhatsApp</a></li>
@@ -196,7 +205,7 @@ function footer(locale) {
   </footer>`;
 }
 
-function faqBlock(list, title, locale) {
+function faqBlock(list, title, locale, message) {
   const c = CHROME[locale];
   return `<section class="section" aria-labelledby="faq-title">
       <div class="wrap faq-grid">
@@ -204,7 +213,7 @@ function faqBlock(list, title, locale) {
           <div class="section-head"><h2 class="title" id="faq-title">${esc(title)}</h2></div>
           <div class="faq">${list.map(([q, a]) => `<details><summary>${esc(q)}${icon('add')}</summary><p>${a}</p></details>`).join('')}</div>
         </div>
-        <aside class="ask" data-reveal><span class="pillar-icon">${icon('chat')}</span><h3>${esc(c.askTitle)}</h3><p>${esc(c.askBody)}</p>${arrowButton(wa(pricingCopy[locale].demoMessages.demo), c.askCta, 'button--mint', ' target="_blank" rel="noreferrer"')}</aside>
+        <aside class="ask" data-reveal><span class="pillar-icon">${icon('chat')}</span><h3>${esc(c.askTitle)}</h3><p>${esc(c.askBody)}</p>${chatButton(wa(message ?? pricingCopy[locale].demoMessages.demo), c.askCta, 'button--mint')}</aside>
       </div>
     </section>`;
 }
@@ -579,8 +588,8 @@ function renderTrade(trade, locale) {
 
     <section class="section" aria-labelledby="more-title">
       <div class="wrap">
-        <div class="section-head"><h2 class="title" id="more-title">${esc(c.otherTrades)}</h2></div>
-        <div class="trade-grid" data-reveal>${tradeCards(locale, trade.id)}</div>
+        <div class="section-head"><h2 class="subtitle also-title" id="more-title">${esc(c.otherTrades)}</h2></div>
+        <div class="chips chips--trades" data-reveal>${TRADES.filter((t) => t.id !== trade.id).map((t) => `<a class="chip" href="${esc(t.routes[locale])}">${icon(t.icon)}${esc(TRADE_COPY[t.id][locale].name)}</a>`).join('')}<a class="chip" href="${esc(COMMERCE.routes[locale])}">${icon(COMMERCE.icon)}${esc(c.commerce)}</a></div>
         <div class="links"><div><h3>${esc(c.readMore)}</h3><ul>${related}</ul></div><div><h3>${esc(c.features)}</h3><ul>
           <li><a href="${esc(FEATURE_LINKS.caisse[locale])}">${icon('arrow_forward', 'flip')}${esc(c.featureCaisse)}</a></li>
           <li><a href="${esc(FEATURE_LINKS.stock[locale])}">${icon('arrow_forward', 'flip')}${esc(c.featureStock)}</a></li>
@@ -638,10 +647,10 @@ function renderCommerce(locale) {
       faqLd(id, k.faq),
     ] },
   };
-  const ask = (cls) => arrowButton(wa(k.askMessage), k.ask, cls, ' target="_blank" rel="noreferrer"');
+  const ask = (cls) => chatButton(wa(k.askMessage), k.ask, cls);
   const flow = k.flow.map(([num, title, text, claim]) => `<li data-claim="${esc(claim)}"><span class="flow-num">${esc(num)}</span><h3>${esc(title)}</h3><p>${esc(text)}</p></li>`).join('');
   const rows = k.rows.map((row) => `<article class="row" data-reveal>
-          <div class="row-copy"><h2 class="subtitle">${esc(row.title)}</h2><p class="muted">${esc(row.body)}</p>${points(row.points)}</div>
+          <div class="row-copy"><p class="eyebrow">${esc(row.eyebrow)}</p><h2 class="subtitle">${esc(row.title)}</h2><p class="muted">${esc(row.body)}</p>${points(row.points)}</div>
           <div class="commerce-stage">${emblem(row.fig, locale, row.alt, 'fx--stage')}</div>
         </article>`).join('');
   const also = k.also.map(([ic, title, text, claim]) => `<li data-claim="${esc(claim)}">${icon(ic)}<h3>${esc(title)}</h3><p>${esc(text)}</p></li>`).join('');
@@ -649,16 +658,16 @@ function renderCommerce(locale) {
   return `${head(locale, page)}
 <body>
   ${AURA}
-  ${header(locale, COMMERCE.routes, 'commerce', false)}
+  ${header(locale, COMMERCE.routes, 'commerce', false, { href: wa(k.askMessage), label: k.navAsk })}
   <main id="main">
     <section class="hero hero--trade hero--commerce" aria-labelledby="hero-title">
       <div class="wrap commerce-hero">
         <div class="hero-copy">
           <nav class="crumbs" aria-label="${esc(c.breadcrumb)}"><ol><li><a href="${esc(HOME.routes[locale])}">${esc(c.home)}</a></li><li aria-current="page">${esc(k.name)}</li></ol></nav>
           <p class="eyebrow">${esc(k.eyebrow)}</p>
-          <h1 class="display display--trade" id="hero-title">${esc(k.h1)}</h1>
+          <h1 class="display display--trade" id="hero-title">${k.h1.split('|').map((l) => `<span class="l">${esc(l)}</span>`).join(' ')}</h1>
           <p class="lede">${esc(k.deck)}</p>
-          <div class="hero-actions">${ask('')}${formRoute(k.name, k.askMessage, k.formLabel)}</div>
+          <div class="hero-actions">${ask('button--mint')}${formRoute(k.name, k.askMessage, k.formLabel)}</div>
           <p class="hero-note">${esc(k.note.replace('{price}', from))}</p>
         </div>
         <div class="commerce-stage commerce-stage--hero">${emblem('vitrine', locale, k.heroAlt, 'fx--stage')}</div>
@@ -673,46 +682,42 @@ function renderCommerce(locale) {
     </section>
 
     <section class="section" aria-label="${esc(k.name)}">
-      <div class="wrap rows rows--commerce">${rows}</div>
+      <div class="wrap rows rows--commerce"><article class="row row--store" data-reveal>
+        <div class="row-copy"><p class="eyebrow">${esc(k.storeEyebrow)}</p><h2 class="subtitle">${esc(k.storeTitle)}</h2><p class="muted">${esc(k.storeBody)}</p></div>
+        <div class="commerce-stage">${emblem('boutique', locale, k.storeAlt, 'fx--stage')}</div>
+      </article>${rows}</div>
     </section>
 
     <section class="section" aria-labelledby="also-title">
       <div class="wrap">
-        <div class="section-head"><h2 class="title" id="also-title">${esc(k.alsoTitle)}</h2></div>
+        <div class="section-head"><h2 class="subtitle also-title" id="also-title">${esc(k.alsoTitle)}</h2></div>
         <ul class="also" data-reveal>${also}</ul>
       </div>
     </section>
 
     <section class="section" aria-labelledby="plan-title">
       <div class="wrap"><div class="plan-box plan-box--quote" data-reveal>
-        <div>
+        <div class="plan-lead">
           <p class="eyebrow">${esc(k.planEyebrow)}</p>
           <h2 class="title" id="plan-title">${esc(k.planTitle)}</h2>
-          <p class="muted">${esc(k.planBody.replace('{price}', from))}</p>
-          <div class="actions">${ask('button--mint')}${arrowButton(signup('basic'), c.start, 'button--ghost')}</div>
+          <div class="actions plan-actions">${ask('button--mint')}${arrowButton(signup('basic'), c.start, 'button--ghost')}</div>
         </div>
-        <div><ul class="points">${k.planPoints.map((f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`).join('')}</ul></div>
+        <div><p class="muted plan-body">${esc(k.planBody.replace('{price}', from))}</p><ul class="points">${k.planPoints.map((f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`).join('')}</ul></div>
       </div></div>
     </section>
 
-    ${faqBlock(k.faq, k.faqTitle, locale)}
-
-    <section class="section" aria-labelledby="more-title">
-      <div class="wrap">
-        <div class="section-head"><h2 class="title" id="more-title">${esc(k.tradesTitle)}</h2></div>
-        <div class="trade-grid" data-reveal>${tradeCards(locale)}</div>
-      </div>
-    </section>
+    ${faqBlock(k.faq, k.faqTitle, locale, k.askMessage)}
 
     <section class="section" aria-labelledby="cta-title">
       <div class="wrap"><div class="cta" data-reveal>
         ${art('dome', 'cta-art')}
         <h2 class="title" id="cta-title">${esc(k.cta.title)}</h2>
         <p class="lede">${esc(k.cta.body)}</p>
-        <div class="hero-actions">${ask('')}${arrowButton(`${HOME.routes[locale]}?demo=1`, c.demo, 'button--ghost', ' data-kiwi-demo')}</div>
+        <div class="hero-actions">${ask('button--mint')}${arrowButton(signup('basic'), c.start, 'button--ghost')}</div>
       </div></div>
     </section>
   </main>
+  <div class="commerce-bar" data-commerce-bar>${ask('button--mint')}</div>
   ${footer(locale)}
   ${scripts()}
 </body>

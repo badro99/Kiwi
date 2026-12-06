@@ -324,3 +324,24 @@
     });
   });
 })();
+
+/* Kiwi Commerce, au téléphone : la barre du devis WhatsApp monte quand les
+ * boutons du héros sortent de l'écran, et redescend sur le devis final. */
+(function () {
+  var bar = document.querySelector('[data-commerce-bar]');
+  var hero = document.querySelector('.hero--commerce .hero-actions');
+  var end = document.querySelector('#cta-title');
+  if (!bar || !hero || !('IntersectionObserver' in window)) return;
+  /* Montée entre le héros et le devis final : ni avant, ni après. */
+  var seen = { hero: true, end: false };
+  var sync = function () { bar.classList.toggle('is-on', !seen.hero && !seen.end); };
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (en.target === hero) seen.hero = en.isIntersecting;
+      else seen.end = en.isIntersecting || en.boundingClientRect.top < 0;
+    });
+    sync();
+  });
+  io.observe(hero);
+  if (end) io.observe(end.closest('.cta') || end);
+})();

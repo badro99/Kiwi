@@ -144,6 +144,15 @@ ul, ol { padding: 0; list-style: none; }
   border-radius: 999px;
   background: rgba(20, 20, 20, .4);
 }
+/* La liste des métiers sous « Métiers » : au survol, au clavier ; un pont
+ * transparent garde le survol entre le lien et la liste. */
+.nav-center { position: relative; }
+.nav-center > .menu-pop.trades-pop { position: absolute; z-index: 3; inset-inline: 6px auto; }
+.trades-pop { inset-inline: 6px auto; min-width: 250px; visibility: hidden; opacity: 0; transform: translateY(-4px); transition: opacity 160ms var(--ease), transform 160ms var(--ease), visibility 0s 160ms; }
+.trades-pop::before { content: ""; position: absolute; inset: -12px 0 auto; height: 12px; }
+.trades-pop .ms { width: 18px; height: 18px; color: var(--mint); }
+.nav-trades:hover + .trades-pop, .nav-trades:focus-visible + .trades-pop, .trades-pop:hover, .trades-pop:focus-within { visibility: visible; opacity: 1; transform: none; transition: opacity 160ms var(--ease), transform 160ms var(--ease), visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .trades-pop, .nav-trades:hover + .trades-pop, .trades-pop:hover, .trades-pop:focus-within { transition: none; transform: none; } }
 .nav-center .kw-lens, .nav-center .kw-lens--brand { background: rgba(242, 245, 243, .1); box-shadow: inset 0 0 0 1px rgba(242, 245, 243, .08); }
 .nav-center > a {
   position: relative;
@@ -204,6 +213,7 @@ ul, ol { padding: 0; list-style: none; }
 .button--mint { background: var(--mint); color: var(--night); }
 .button--mint:hover { background: #9af6c4; }
 .button--small { min-height: 44px; font-size: 15px; padding-inline: 18px 10px; }
+.nav-trial { display: none; }
 
 .language-menu, .nav-menu { position: relative; }
 .language-menu > summary, .nav-menu > summary { list-style: none; cursor: pointer; }
@@ -554,6 +564,8 @@ html[lang="ar"] .trade-card h3 { letter-spacing: 0; font-weight: 600; }
 .section-art { position: absolute; inset-block-start: 0; inset-inline-end: 0; z-index: -1; width: min(1400px, 100%); height: 100%; object-fit: cover; pointer-events: none; -webkit-mask: linear-gradient(transparent, #000 18%, #000 70%, transparent); mask: linear-gradient(transparent, #000 18%, #000 70%, transparent); }
 .section--art-flip .section-art { inset-inline: 0 auto; transform: scaleX(-1); }
 #security .section-art { inset-block-start: 38%; height: 90%; }
+/* Au téléphone le ruban reste dans sa section : il ne voile plus le titre de la FAQ. */
+@media (max-width: 600px) { #security { overflow: clip; } #security .section-art { inset-block-start: 10%; height: 90%; } }
 .pillars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: dense; gap: 14px; }
 /* La sécurité : le titre à gauche, trois engagements en liste réglée à droite. */
 .secure { display: grid; gap: clamp(28px, 4vw, 64px); }
@@ -685,13 +697,13 @@ html[lang="ar"] .day h3 { letter-spacing: 0; font-weight: 600; }
 .also .ms { grid-row: span 2; width: 24px; height: 24px; margin-block-start: 2px; color: var(--mint); }
 .also h3 { font-size: 17px; font-weight: 500; letter-spacing: -.015em; line-height: 1.3; }
 html[lang="ar"] .also h3 { letter-spacing: 0; font-weight: 600; }
-.also p { color: var(--text-soft); font-size: 15px; }
+.also p { color: var(--text-soft); font-size: 15px; text-wrap: pretty; }
 
 /* ── Kiwi Commerce (la boutique en ligne) ────────────────────────────────── */
 /* Le texte à gauche, la vitrine dessinée à droite ; au téléphone, l'un sous l'autre. */
 .commerce-hero { display: grid; gap: clamp(36px, 5vw, 64px); align-items: center; }
 @media (min-width: 993px) {
-  .commerce-hero { grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); }
+  .commerce-hero { grid-template-columns: minmax(0, 10fr) minmax(0, 11fr); }
   .commerce-hero .hero-copy { justify-items: start; margin: 0; text-align: start; }
   .commerce-hero .hero-copy .hero-actions, .commerce-hero .crumbs ol { justify-content: flex-start; }
 }
@@ -703,14 +715,42 @@ html[lang="ar"] .also h3 { letter-spacing: 0; font-weight: 600; }
 /* Le parcours d'une commande : quatre étapes numérotées sur un filet. */
 .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
 .flow li { display: grid; gap: 10px; align-content: start; padding-block-start: 22px; border-block-start: 1px solid var(--line); }
-.flow li:first-child { border-block-start-color: var(--mint); }
 .flow-num { color: var(--mint); font-family: var(--mono, ui-monospace, monospace); font-size: 14px; letter-spacing: .12em; }
 .flow h3 { font-size: 19px; font-weight: 500; letter-spacing: -.02em; line-height: 1.25; }
 html[lang="ar"] .flow h3 { letter-spacing: 0; font-weight: 600; }
 .flow p { color: var(--text-soft); font-size: 15px; }
 @media (max-width: 992px) { .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 40px; } }
 @media (max-width: 600px) { .flow { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
-.plan-box--quote .title + .muted { margin-block: 16px 26px; max-width: 560px; }
+.plan-box--quote .plan-actions { margin-block-start: 28px; }
+.plan-box--quote .plan-body { margin-block-end: 22px; }
+@media (min-width: 993px) { .plan-box--quote { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } .plan-box.plan-box--quote .points { grid-template-columns: minmax(0, 1fr); } }
+/* Le titre du héros en deux lignes voulues, à partir de 1024 px. */
+/* Le titre court sur toute la largeur ; dessous, le texte à gauche et la vitrine à droite. */
+@media (min-width: 1024px) {
+  .commerce-hero { grid-template-rows: auto auto auto auto auto auto 1fr; justify-items: start; align-items: start; row-gap: 18px; }
+  .commerce-hero .hero-copy { display: contents; }
+  .commerce-hero .crumbs, .commerce-hero .eyebrow, .commerce-hero h1 { grid-column: 1 / -1; }
+  .commerce-hero .lede, .commerce-hero .hero-actions, .commerce-hero .hero-note { grid-column: 1; }
+  .commerce-hero .lede { margin-block-start: clamp(12px, 1.6vw, 24px); }
+  .commerce-hero h1 { max-width: none; font-size: clamp(44px, 4.6vw, 68px); }
+  .commerce-hero h1 .l { display: block; }
+  .commerce-stage--hero { grid-column: 2; grid-row: 4 / -1; align-self: start; width: 100%; margin-block-start: clamp(12px, 1.6vw, 24px); }
+}
+.rows--commerce .row-copy .eyebrow { margin-block-end: 4px; }
+@media (min-width: 993px) { .rows--commerce .row { align-items: start; } .rows--commerce .row-copy { padding-block-start: clamp(24px, 3vw, 48px); } }
+/* Les titres des rangées et de l'annexe partagent une échelle. */
+.rows--commerce .subtitle, .also-title { font-size: clamp(28px, 2.6vw, 36px); }
+/* Le bouton WhatsApp garde sa bulle droite, au survol et en arabe. */
+.button .arrow--chat .ms, [dir="rtl"] .button .arrow--chat .ms { transform: none; }
+.button:hover .arrow--chat, [dir="rtl"] .button:hover .arrow--chat { transform: none; }
+/* Au téléphone, la barre du devis : fixe en bas, montée par site.js hors du héros. */
+.commerce-bar { display: none; }
+@media (max-width: 600px) {
+  .commerce-bar { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 40; display: block; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(2, 3, 2, .92) 30%); transform: translateY(110%); transition: transform 310ms var(--spring); }
+  .commerce-bar.is-on { transform: none; }
+  .commerce-bar .button { width: 100%; min-height: 48px; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .commerce-bar { transition: none; } }
 /* Au téléphone, la figure tombe aux trois quarts : ses mots grossissent
  * (q13 à q18, en unités de la figure), les capitales se resserrent, les
  * pastilles q n grandissent, et la lueur reste dans la scène. */
@@ -728,6 +768,10 @@ html[lang="ar"] .flow h3 { letter-spacing: 0; font-weight: 600; }
   .commerce-stage .fx-svg .ar.q14 { font-size: 15.5px; }
   .commerce-stage .fx-svg .ar.q15 { font-size: 16.5px; }
   .commerce-stage .fx-svg .qn { transform: scale(1.18); }
+  /* La boutique : seul le téléphone reste, ramené au centre (le calque du
+   * texte n'est pas retourné en arabe, d'où le sens inverse). */
+  .commerce-stage .fx-svg .qp { transform: translateX(-148px); }
+  [dir="rtl"] .commerce-stage .fx-svg .fx-t .qp { transform: translateX(148px); }
   .commerce-stage .fx-svg .u { font-size: .78em; }
   .rows--commerce { gap: 56px; }
   .rows--commerce .row { gap: 28px; }
@@ -735,7 +779,6 @@ html[lang="ar"] .flow h3 { letter-spacing: 0; font-weight: 600; }
   .commerce-hero { justify-items: center; row-gap: 18px; text-align: center; }
   .commerce-hero .hero-copy { display: contents; }
   .commerce-stage--hero { order: 1; width: 100%; margin-block-start: 10px; }
-  .commerce-hero .hero-note { order: 2; }
 }
 
 /* ── Plan conseillé ──────────────────────────────────────────────────────── */
@@ -919,9 +962,13 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
 .faq details > p { max-width: 720px; padding-block-end: 24px; color: var(--text-soft); }
 
 /* ── Liens croisés et appel final ────────────────────────────────────────── */
-.links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; margin-block-start: 48px; }
+.chips--trades { justify-content: flex-start; }
+.links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; margin-block-start: 56px; }
+.links ul { margin: 0; padding: 0; list-style: none; border-block-start: 1px solid var(--line); }
+.links li { border-block-end: 1px solid var(--line); }
+.links li a { width: 100%; min-height: 52px; }
 .links h3 { margin-block-end: 12px; color: var(--text-faint); font-size: 14px; font-weight: 500; }
-.links ul { display: grid; gap: 4px; }
+.links ul { display: grid; }
 .links a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: var(--text-soft); }
 .links a:hover { color: var(--text); }
 .links a .ms { width: 18px; height: 18px; color: var(--mint); }
@@ -936,7 +983,7 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
 }
 /* Pas de cadre : le dôme se lève sous les boutons et déborde sous le pied de page. */
 .cta { overflow: visible; padding-block-end: clamp(150px, 15vw, 220px); }
-.cta-art { position: absolute; inset-block-start: calc(100% - clamp(110px, 11vw, 160px)); inset-inline-start: 50%; z-index: -1; width: max(1100px, 115%); max-width: none; transform: translate(-50%, -36%); pointer-events: none; -webkit-mask: radial-gradient(48% 70% at 50% 42%, #000 45%, transparent 100%); mask: radial-gradient(48% 70% at 50% 42%, #000 45%, transparent 100%); animation: dome-breathe 9s ease-in-out infinite; }
+.cta-art { position: absolute; inset-block-start: calc(100% - clamp(110px, 11vw, 160px)); inset-inline-start: 50%; z-index: -1; width: max(1100px, 115%); max-width: none; transform: translate(-50%, -36%); pointer-events: none; -webkit-mask: radial-gradient(48% 70% at 50% 42%, #000 45%, transparent 100%), linear-gradient(transparent, #000 30%); -webkit-mask-composite: source-in; mask: radial-gradient(48% 70% at 50% 42%, #000 45%, transparent 100%) intersect, linear-gradient(transparent, #000 30%); animation: dome-breathe 9s ease-in-out infinite; }
 [dir="rtl"] .cta-art { transform: translate(50%, -36%); }
 /* Le dôme suit le pointeur de quelques pixels (site.js pose --px et --py). */
 .cta-art { translate: calc(var(--px, 0) * 16px) calc(var(--py, 0) * 10px); transition: translate 900ms var(--spring); }
@@ -949,13 +996,13 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
 /* Le grand logo pâle se tient debout sur le trait du bas, derrière les colonnes. */
 /* Le mot Kiwi géant, comme sur l'ancienne landing : le logo sert de masque à un dégradé
    qui monte du vide vers la menthe, et le bas du mot passe sous le bord de la page. */
-.footer-mark { position: relative; height: clamp(112px, 34vw, 340px); margin-block-start: 40px; overflow: hidden; pointer-events: none; }
+.footer-mark { position: relative; height: clamp(96px, 16vw, 200px); margin-block-start: 32px; overflow: hidden; pointer-events: none; }
 .footer-mark::before { content: ""; position: absolute; inset: auto 0 0; height: 100%; background: radial-gradient(60% 100% at 50% 100%, rgba(125, 242, 176, .07), transparent 70%); }
 .footer-mark span { position: absolute; inset-block-start: 0; inset-inline-start: 50%; height: 122%; aspect-ratio: 855 / 455; transform: translateX(-50%); background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 2%, rgba(255, 255, 255, .045) 30%, rgba(125, 242, 176, .12) 62%, rgba(125, 242, 176, .22) 100%); -webkit-mask: url(/images/kiwi-logo.svg) center / 100% 100% no-repeat; mask: url(/images/kiwi-logo.svg) center / 100% 100% no-repeat; }
 [dir="rtl"] .footer-mark span { transform: translateX(50%); }
 .site-footer::before { content: ""; position: absolute; inset-block-start: -1px; inset-inline: 20%; height: 1px; background: linear-gradient(90deg, transparent, var(--mint), transparent); opacity: .7; }
 .footer-grid { display: grid; grid-template-columns: 2fr repeat(4, minmax(0, 1fr)); gap: 32px; }
-.footer-grid h2 { margin-block-end: 12px; color: var(--text); font-size: 14px; font-weight: 500; }
+.footer-grid .foot-h { margin-block-end: 12px; color: var(--text); font-size: 14px; font-weight: 500; }
 .footer-grid ul { display: grid; gap: 6px; }
 .footer-grid a:hover { color: var(--text); }
 .footer-brand img { width: auto; height: 32px; margin-block-end: 16px; }
@@ -1104,6 +1151,8 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
   .nav-shell { display: flex; justify-content: space-between; padding-inline: 20px; }
   .brand img { height: 32px; }
   .nav-center, .nav-end > .button { display: none; }
+  /* Au téléphone, l'essai reste à portée de pouce dans l'en-tête. */
+  .nav-end > .button.nav-trial { display: inline-flex; min-height: 40px; padding-inline: 14px; font-size: 14px; }
   .nav-end { gap: 10px; }
   .nav-menu { display: block; }
   .menu-sheet { position: fixed; inset: 72px 12px auto; min-width: 0; max-height: calc(100dvh - 88px); overflow: auto; padding: 10px; }
@@ -1184,6 +1233,10 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
   .hero-actions .button { flex: 1 1 100%; }
   .shot { border-radius: 14px; }
   .faq summary { font-size: 17px; }
+  /* Métiers et formules défilent de côté, la carte suivante dépasse : l’accueil raccourcit de moitié. */
+  .trade-grid, .tiers { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 84%; gap: 12px; margin-inline: -20px; padding: 2px 20px 6px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; }
+  .trade-grid::-webkit-scrollbar, .tiers::-webkit-scrollbar { display: none; }
+  .trade-grid > *, .tiers > * { scroll-snap-align: start; }
 }
 @media (max-width: 480px) {
   .language-menu > summary { padding-inline: 10px 6px; }

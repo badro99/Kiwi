@@ -587,6 +587,56 @@ export function emblem(name, locale, alt, cls = '') {
      * (« Confirmer la livraison », assets/pos-boutique/web-orders.js).
      * Au téléphone, une carte à part, plus large et plus grosse : sans la
      * ligne du client ni les pastilles de côté. */
+    /* Ce que voit le client : la boutique sur ordinateur, et devant elle la
+     * fiche d'une pièce sur téléphone (taille, ville Ozon, Commander). */
+    boutique() {
+      const m = w.commerce;
+      const k = kit(locale, 480, 300);
+      const e = vocab(k);
+      const d = robe(0, 0, 116);
+      const dress = (cx, top, sc, op) => k.raw(`<path d="${d}" transform="translate(${cx} ${top}) scale(${sc})" fill="url(#${k.id}-eoff)" stroke="${wa(op)}" stroke-width="${(1.4 / sc).toFixed(2)}" stroke-linejoin="round"/>`);
+      e.wash(190, 150, 210, 140);
+      // L'ordinateur : l'annonce, le nom, trois pièces. Au téléphone, il se tait.
+      k.g('mn', () => {
+      e.chip(18, 34, 318, 232, { r: 14 });
+      [32, 42, 52].forEach((x) => k.circ(x, 48, 2.6, { fill: wa(0.18) }));
+      k.line(18, 60, 336, 60, { stroke: wa(0.08) });
+      k.rect(19, 60, 316, 20, { fill: wa(0.035) });
+      e.t(150, 73.5, m.announce, { size: 9.5, anchor: 'middle', op: 0.6 });
+      e.t(34, 103, m.yours, { size: 13, weight: 500, op: 0.85 });
+      k.ico('search', 266, 99, 14, wa(0.45));
+      k.ico('shopping_bag', 288, 99, 14, wa(0.45));
+      [[34, 0.3, 450], [118, 0.22, 380], [202, 0.22, 520]].forEach(([x, op, price]) => {
+        k.rect(x, 116, 76, 82, { r: 10, fill: wa(0.035), stroke: wa(0.09) });
+        dress(x + 38, 124, 0.5, op);
+        e.bar(x + 2, 210, 48, { fill: wa(0.2) });
+        k.t(x + 2, 232, k.mad(price), { raw: true, size: 11, mono: true, op: 0.6 });
+      });
+      });
+      // Le téléphone : la pièce, la taille, la ville, Commander. Au téléphone,
+      // il glisse au centre de la scène (qp).
+      k.g('qp', () => {
+      e.halo(386, 266, 92, 0.9);
+      e.chip(318, 18, 140, 268, { r: 24 });
+      k.rect(330, 32, 116, 12, { r: 6, fill: wa(0.05) });
+      k.rect(330, 50, 116, 92, { r: 14, fill: wa(0.04), stroke: wa(0.1) });
+      k.raw(`<path d="${d}" transform="translate(388 62) scale(.6)" fill="url(#${k.id}-eoff)" stroke="${wa(0.34)}" stroke-width="3" stroke-linejoin="round"/><path d="${d}" transform="translate(388 62) scale(.6)" fill="url(#${k.id}-ev)"/>`);
+      k.t(332, 166, k.mad(450), { raw: true, size: 15, mono: true, op: 0.9, weight: 500, cls: 'q16' });
+      ['S', 'M', 'L'].forEach((sz, i) => {
+        const x = 332 + i * 34;
+        k.rect(x, 176, 28, 22, { r: 7, fill: i === 1 ? wa(0.1) : 'none', stroke: wa(i === 1 ? 0.5 : 0.16) });
+        e.t(x + 14, 187.5, sz, { size: 11, anchor: 'middle', mid: true, op: i === 1 ? 0.9 : 0.5, cls: 'q13' });
+      });
+      k.rect(332, 208, 112, 26, { r: 8, stroke: wa(0.18) });
+      k.ico('location_on', 344, 221, 12, wa(0.45));
+      e.t(354, 221.5, m.city, { size: 11, mid: true, op: 0.75, cls: 'q13' });
+      k.ico('expand_more', 432, 221, 14, wa(0.4));
+      e.chip(332, 244, 112, 30, { r: 11, on: true });
+      e.t(388, 259.5, m.order, { size: 13, anchor: 'middle', mid: true, fill: MINT, weight: 500, cls: 'q15' });
+      });
+      return k.svg();
+    },
+
     webcmd() {
       const m = w.commerce;
       const k = kit(locale, 480, 300);
