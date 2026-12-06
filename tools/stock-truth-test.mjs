@@ -143,7 +143,7 @@ for (const language of ['fr', 'en', 'ar']) for (const shared of [false, true]) {
       assert.equal(parse(display), cents / 100);
       const digits = cents % 100 === 0 ? 0 : 2;
       assert.equal(display, new Intl.NumberFormat(locale, {
-        minimumFractionDigits: digits, maximumFractionDigits: digits }).format(cents / 100) + ' MAD');
+        minimumFractionDigits: digits, maximumFractionDigits: digits }).format(cents / 100).replace(shared ? /\u202f/g : /$^/, '\u00a0') + ' MAD');
     }), { ...options, examples: [[100049], [892040], [100000], [-100049], [0]] });
   });
   ok(`quantités exactes au millième ${language}, service=${shared}`, () => {
@@ -151,7 +151,7 @@ for (const language of ['fr', 'en', 'ar']) for (const shared of [false, true]) {
       const display = c.quantity(milli / 1000, 'kg');
       assert.equal(parse(display), milli / 1000);
       assert.equal(display, new Intl.NumberFormat(locale, {
-        maximumFractionDigits: 3 }).format(milli / 1000) + ' kg');
+        maximumFractionDigits: 3 }).format(milli / 1000).replace(shared ? /\u202f/g : /$^/, '\u00a0') + ' kg');
     }), { ...options, examples: [[12250], [1251], [100001], [12000], [0]] });
   });
 }

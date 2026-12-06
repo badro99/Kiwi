@@ -1,18 +1,18 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=514'; import { tillPriceList as tpl } from './price-list.js?v=3';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=515'; import { tillPriceList as tpl } from './price-list.js?v=3';
 import { cameraOk, makeDetector } from '../cam-decoder.js?v=1';
-import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan } from './checkout.js?v=408';
-import { offerRegister } from './inventory.js?v=408';
+import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan } from './checkout.js?v=409';
+import { offerRegister } from './inventory.js?v=409';
 import { ticketOwner } from './ticket-owner.js?v=10';
 import { ticketRemise } from './ticket-remise.js?v=13';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
 import { mountBargain } from './bargain-ui.js?v=4';
 import { bqKitTicketFoot } from './kit-2027.js?v=33'; import { openTickets } from '../retail-open-tickets.js?v=3'; import { lineGestures } from './line-gestures.js?v=2';
 import { sellSearch } from './search.js?v=29'; import { isLowStock } from './inv-tools.js?v=34';
-import '../money-cents.js?v=7';
+import '../money-cents.js?v=8';
 import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=7'; import { oversellOk } from './oversell.js?v=5';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=170').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=171').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */

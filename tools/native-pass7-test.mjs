@@ -55,8 +55,8 @@ for (const language of ['en', 'fr', 'ar']) {
   const ctx = {window:{},getLang:()=>language,Intl,Number};
   vm.runInNewContext(i18nSource.slice(numberStart, numberEnd), ctx);
   const f = ctx.window.KiwiNumber;
-  ok(f.number(1240) === (language === 'en' ? '1,240' : '1\u202f240'), language+' groups regulars without magnitude loss');
-  ok(f.format(15765.38,{minimumFractionDigits:2,maximumFractionDigits:2}) === (language === 'en' ? '15,765.38' : '15\u202f765,38'), language+' preserves precision and separators');
+  ok(f.number(1240) === (language === 'en' ? '1,240' : '1\u00a0240'), language+' groups regulars without magnitude loss');
+  ok(f.format(15765.38,{minimumFractionDigits:2,maximumFractionDigits:2}) === (language === 'en' ? '15,765.38' : '15\u00a0765,38'), language+' preserves precision and separators');
   ok(f.number(NaN) === '·', language+' rejects non-finite display values');
 }
 ok(read("assets/mobile-nav.js").includes('nav a[data-nav], [data-action="clients-directory"]') && read("assets/mobile-nav.js").includes("true); // Capture before destination"), "all sidebar destinations close the phone menu even when handlers stop propagation");

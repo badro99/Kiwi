@@ -33,7 +33,7 @@ vm.runInNewContext(read('assets/money-cents.js'), { globalThis: window, Intl, Nu
 const M = window.KiwiMoney;
 assert.ok(M, 'KiwiMoney est publié');
 /* La formule d'avant, recopiée de pos-boutique/sales.js, pour prouver que l'affichage ne change pas. */
-const oldFmt = (n) => new Intl.NumberFormat('fr-FR', { useGrouping: true, minimumFractionDigits: Math.round(Number(Math.abs(n).toExponential().replace(/e(.+)$/, (_, e) => 'e' + (+e + 2)))) % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(n);
+const oldFmt = (n) => new Intl.NumberFormat('fr-FR', { useGrouping: true, minimumFractionDigits: Math.round(Number(Math.abs(n).toExponential().replace(/e(.+)$/, (_, e) => 'e' + (+e + 2)))) % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(n).replace(/\u202f/g, '\u00a0'); // 6 déc. 2026 : le groupe U+202F devient U+00A0 (espace fine illisible en Inter Tight)
 const cents = fc.integer({ min: -100000000, max: 100000000 });
 
 await strict('a centime amount survives MAD and back, whatever the float', fc.property(cents, (c) => M.toCents(M.toMad(c)) === c));

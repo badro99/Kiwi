@@ -103,7 +103,7 @@ const numberScope = {
 vm.runInNewContext(read('assets/i18n.js'), numberScope);
 ok(numberScope.window.KiwiNumber.number(15765.38, 2) === '15,765.38', 'English numbers use comma grouping and dot decimals');
 numberScope.localStorage.lang = 'fr';
-ok(numberScope.window.KiwiNumber.number(15765.38, 2) === '15\u202f765,38', 'French numbers use narrow-space grouping and comma decimals');
+ok(numberScope.window.KiwiNumber.number(15765.38, 2) === '15\u00a0765,38', 'French numbers group with a no-break space (U+202F is a hair space in Inter Tight) and comma decimals');
 numberScope.localStorage.lang = 'ar';
 ok(numberScope.window.KiwiNumber.percent(70.2) === '70,2 %', 'Arabic keeps Latin digits with joined-script-safe number punctuation');
 ok([stockTestSource(), read('assets/finance.js'), pagesProSource(), read('assets/dateRange.js'), read('assets/interactive.js'), read('assets/agent.js')]

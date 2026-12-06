@@ -955,7 +955,7 @@ body.design-vexel .vexel-goal-values strong {
   font-size: 25px;
   line-height: 1;
   font-weight: 600;
-  letter-spacing: -.03em;
+  letter-spacing: -.03em; word-spacing: .12em; /* tracking closed the group space: 13065,24 */
   font-variant-numeric: tabular-nums;
 }
 body.design-vexel .vexel-goal-values span {

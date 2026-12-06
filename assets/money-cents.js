@@ -78,7 +78,8 @@
         new Intl.NumberFormat(LOCALE[key], { ...base, minimumFractionDigits: 2 })];
     }
     const n = Number(mad);
-    return formats[key][Number.isFinite(n) && toCents(n) % 100 ? 1 : 0].format(n);
+    // U+202F (fr-FR's group) is a hair space in Inter Tight: 1 450 read as 1450. The kit formatter's U+00A0 instead.
+    return formats[key][Number.isFinite(n) && toCents(n) % 100 ? 1 : 0].format(n).replace(/\u202f/g, '\u00a0');
   }
 
   const api = Object.freeze({ toCents, parseCents, toMad, sumCents, format });
