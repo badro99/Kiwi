@@ -463,3 +463,6 @@ html[data-skin-2027="ordering"] .cart-items { grid-auto-rows: max-content; }
   html[data-skin-2027="ordering"] #screen-menu.is-active { left: var(--kiwi-safe-left, env(safe-area-inset-left, 0px)); right: calc(340px + var(--kiwi-safe-right, env(safe-area-inset-right, 0px))); }
   html[data-skin-2027="ordering"][dir="rtl"] #screen-menu.is-active { left: calc(340px + var(--kiwi-safe-left, env(safe-area-inset-left, 0px))); right: var(--kiwi-safe-right, env(safe-area-inset-right, 0px)); }
 }
+
+/* La lentille (liquid-lens.js, peau « select ») porte l'onglet choisi ; il s'efface dessous. */
+html[data-skin-2027="ordering"] [data-kw-lens] > .menu-tab.is-active { background: transparent; border-color: transparent; box-shadow: none; }

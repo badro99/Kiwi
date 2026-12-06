@@ -875,6 +875,9 @@ html[data-skin-2027="till"] #pos-maison .mz-pay .cash-confirm:active { backgroun
   html[data-skin-2027="till"] #pos-maison .mz-pay-opt .ic { width: 32px; height: 32px; }
 }
 
+/* La lentille (liquid-lens.js, peau « select ») porte le rayon choisi. */
+html[data-skin-2027="till"] #pos-maison #mz-cats[data-kw-lens] :is(.mz-cat.on, .mz-cat.is-promo.on) { background-color: transparent; border-color: transparent; box-shadow: none; color: var(--k-ink-1); }
+
 /* ═══════════════ LA MAISON EN PLUS ═══════════════
    Ce que la boutique n'a pas, ou dessine ailleurs. */
 
@@ -1190,3 +1193,4 @@ html[data-skin-2027="till"] #pos-maison .mz-invm .mzi-modfoot:has(> .mzi-dashboa
    pos-maison.css : titres blancs sur papier, illisibles (audit téléphone,
    2026-12-03). Elles prennent le fond du skin, comme la boutique. */
 html[data-skin-2027="till"] #pos-maison .mz-view:not([data-mz-panel="vente"]) { background: var(--k-bg); }
+

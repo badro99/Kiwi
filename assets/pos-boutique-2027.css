@@ -893,3 +893,6 @@ html[data-skin-2027="till"] #pos-boutique .bq-pay .cash-confirm:active { backgro
   html[data-skin-2027="till"] #pos-boutique .bq-pay-opt { min-height: 52px; padding-block: 6px; }
   html[data-skin-2027="till"] #pos-boutique .bq-pay-opt .ic { width: 32px; height: 32px; }
 }
+
+/* La lentille (liquid-lens.js, peau « select ») porte le rayon choisi. */
+html[data-skin-2027="till"] #pos-boutique #bq-cats[data-kw-lens] :is(.bq-cat.on, .bq-cat.is-promo.on) { background-color: transparent; border-color: transparent; box-shadow: none; color: var(--k-ink-1); }

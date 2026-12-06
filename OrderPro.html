@@ -641,5 +641,7 @@
   </template>
   <script src="assets/orderpro-menu.js?v=11"></script>
   <script src="assets/orderpro-page.js?v=52"></script>
+  <!-- La lentille du kit sur les onglets du menu, chargée après la page : le premier affichage n'attend pas l'animation. -->
+  <script>window.addEventListener('load', function () { ['assets/kit/lens.js?v=1', 'assets/liquid-lens.js?v=12'].forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = false; document.head.appendChild(s); }); });</script>
 </body>
 </html>

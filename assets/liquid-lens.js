@@ -90,6 +90,15 @@
     { sel: 'html[data-skin-2027="team"] .cat-pills', item: '.cat-pill', skin: 'select', active: isActive },
     { sel: 'html[data-skin-2027="team"] .split-tabs', item: '.split-tab', skin: 'select', active: isActive },
     { sel: 'html[data-skin-2027="team"] .profil-language-options', item: '.profil-language-option', skin: 'select', active: isActive },
+    /* The counter tills' category rows (restaurant, boutique, maison). They are
+     * redrawn by innerHTML on every tap; attach() puts the lens back. */
+    { sel: 'html[data-k-till][data-skin-2027] :is(#cat-pills, #subcat-pills)', item: '.cat-pill', skin: 'select', active: isActive },
+    { sel: 'html[data-skin-2027="till"] #pos-boutique #bq-cats', item: '.bq-cat', skin: 'select',
+      active: function (el) { return el.classList.contains('on'); } },
+    { sel: 'html[data-skin-2027="till"] #pos-maison #mz-cats', item: '.mz-cat', skin: 'select',
+      active: function (el) { return el.classList.contains('on'); } },
+    /* OrderPro, the guest's menu (2027 ordering skin). */
+    { sel: 'html[data-skin-2027="ordering"] :is(.menu-tabs, .menu-subtabs)', item: ':scope > .menu-tab', skin: 'select', active: isActive },
     /* brand page demo + any future opt-in markup */
     { sel: '[data-lens-demo]', item: '[data-lens-item]', skin: 'brand',
       active: function (el) { return el.classList.contains('on'); } },
@@ -163,7 +172,18 @@
        stretches along its own axis. */
       var axis = 'x';
       try { if (/^column/.test(getComputedStyle(container).flexDirection)) axis = 'y'; } catch (_) {}
-      window.KiwiLens.attach(container, { item: cfg.item, active: cfg.active, axis: axis, className: 'kw-lens kw-lens--' + cfg.skin });
+      var rec = window.KiwiLens.attach(container, { item: cfg.item, active: cfg.active, axis: axis, className: 'kw-lens kw-lens--' + cfg.skin });
+      /* A row redrawn by innerHTML drops the lens with its old children: put it
+       * back first, then glide it to the new selection. */
+      if (rec && rec.lens) {
+        new MutationObserver(function () {
+          if (rec.lens.parentNode === container) return;
+          container.insertBefore(rec.lens, container.firstChild);
+          var list = container.querySelectorAll(cfg.item), idx = -1;
+          for (var i = 0; i < list.length; i++) { if (cfg.active(list[i])) { idx = i; break; } }
+          window.KiwiLens.move(container, idx);
+        }).observe(container, { childList: true });
+      }
       return;
     }
     var lens = document.createElement('span');
@@ -261,6 +281,10 @@
         batch.forEach(function (n) { if (n.isConnected) scan(n); });
       });
     }).observe(document.body, { childList: true, subtree: true });
+    /* The 2027 groups are scoped by attributes the tills set on <html> while
+     * they boot (data-k-till, data-skin-2027): scan again when one arrives. */
+    new MutationObserver(function () { scan(document); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-k-till', 'data-skin-2027'] });
     window.addEventListener('resize', function () { placeAll(true); });
     window.addEventListener('kiwi:langchange', function () {
       requestAnimationFrame(function () { placeAll(true); });

@@ -598,3 +598,7 @@ html[data-skin-2027="till"] .rightpanel:has(#kit-bill[data-paying]) #rp-peek { d
   html[data-skin-2027="till"] #kcb-root .kcb-top > div:first-child { flex: 1; }
   html[data-skin-2027="till"] #kcb-root .kcb-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* La lentille (liquid-lens.js, peau « select ») porte le rayon choisi ; la
+   pastille s'efface dessous. */
+html[data-k-till][data-skin-2027] :is(#cat-pills, #subcat-pills)[data-kw-lens] > .cat-pill.is-active { background-color: transparent; box-shadow: none; }
