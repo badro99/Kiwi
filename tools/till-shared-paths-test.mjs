@@ -72,14 +72,26 @@ check('et les relit', back.passed, String(back.status));
 const other = await gate('/api/forecast?merchant=' + SHOP, { cookie: `${TILL_COOKIE}=${await tillDeviceToken(SECRET, 'autre-shop', 0, 'term_tillshared000000001')}; ${TILL_STORE_COOKIE}=${SHOP}` });
 check('une preuve d\'un autre magasin reste dehors', !other.passed, String(other.status));
 check('sans aucune preuve : toujours la porte', !(await gate('/api/permissions?merchant=' + SHOP)).passed);
+/* Les routes du patron que la caisse appelle aussi restent fermées à une caisse seule. */
+for (const p of ['/api/notifications', '/api/admin/roster', '/api/stock/lookup', '/api/ozon/account', '/api/me']) {
+  check(`${p} reste au patron`, !(await gate(p + '?merchant=' + SHOP, { cookie: till })).passed);
+}
+/* Et celles que leur handler juge pour une caisse s'ouvrent à elle. */
+for (const p of ['/api/sellers', '/api/commissions', '/api/stock-transfers', '/api/shop/orders', '/api/hotel/stays', '/api/ozon/parcels']) {
+  check(`une caisse seule atteint ${p}`, (await gate(p + '?merchant=' + SHOP, { cookie: till })).passed);
+}
 
 console.log('\nChaque handler juge lui-même la caisse');
 const shared = gateModule.TILL_SHARED_PATHS || new Set();
 check('la liste existe et porte les quatre routes', ['/api/forecast', '/api/approvals', '/api/permissions', '/api/day-reports'].every((p) => shared.has(p)), [...shared].join(', '));
 const TILL_AWARE = /isTillFor|tillVerification|tenantFor\(|allowTill|requireTill/;
 for (const p of shared) {
-  const file = path.join(ROOT, 'functions', p + '.js');
-  check(`${p} reconnaît une caisse`, fs.existsSync(file) && TILL_AWARE.test(fs.readFileSync(file, 'utf8')));
+  const base = path.join(ROOT, 'functions', p);
+  const file = [base + '.js', path.join(base, 'index.js')].find((f) => fs.existsSync(f));
+  const src = file ? fs.readFileSync(file, 'utf8') : '';
+  /* Une règle peut vivre dans un voisin privé (`./_lib.js`) : on le lit aussi. */
+  const siblings = file ? [...src.matchAll(/from '\.\/(_[\w-]+\.js)'/g)].map((m) => path.join(path.dirname(file), m[1])).filter((f) => fs.existsSync(f)) : [];
+  check(`${p} reconnaît une caisse`, [src, ...siblings.map((f) => fs.readFileSync(f, 'utf8'))].some((x) => TILL_AWARE.test(x)), file || 'no handler file');
   check(`${p} reste hors de TILL_PATHS (une session verrouillée n'y passe pas seule)`, !TILL_PATHS.has(p));
 }
 

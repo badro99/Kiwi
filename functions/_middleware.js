@@ -78,7 +78,13 @@ export const TILL_PATHS = new Set([
  * Hors de TILL_PATHS, qui laisse passer une session verrouillée telle quelle.
  * Leur 401 gelait toutes les lectures de la caisse trente minutes (kiwi-env.js,
  * nuit simulée 7) ; tools/till-shared-paths-test.mjs. */
-export const TILL_SHARED_PATHS = new Set(['/api/forecast', '/api/approvals', '/api/permissions', '/api/day-reports']);
+export const TILL_SHARED_PATHS = new Set(['/api/forecast', '/api/approvals', '/api/permissions', '/api/day-reports',
+  '/api/sellers', '/api/commissions', '/api/stock-transfers', '/api/sale/method', '/api/shop/orders', '/api/shop/decide',
+  '/api/media', '/api/wallet/till-token', '/api/hotel/stays', '/api/hotel/stay-payments', '/api/hotel/tourist-tax',
+  '/api/ozon/cities', '/api/ozon/notes', '/api/ozon/exchange', '/api/ozon/parcels']);
+/* Restent au patron (leur handler ne reconnaît jamais une caisse) : /api/notifications,
+ * /api/admin/roster, /api/stock/lookup (la caisse a /api/sister-stock), /api/ozon/account.
+ * Leur refus ne gèle plus la caisse (kiwi-env.js, route par route). */
 function tillStoreOf(request, url) {
   const saved = readCookie(request, TILL_STORE_COOKIE) || '';
   if (TILL_STORE.test(saved)) return saved;
