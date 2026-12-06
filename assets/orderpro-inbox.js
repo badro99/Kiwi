@@ -369,6 +369,7 @@
     if (!m || !detail) return;
     var body = { merchant: m, closedBy: detail.why || 'settle' };
     if (detail.actorProof) body.actorProof = detail.actorProof;
+    if (Number(detail.paidCents) > 0) body.paidCents = Math.round(Number(detail.paidCents));   // ce que cette caisse a encaissé : le serveur ne solde que ce qu'il couvre
     var key = '';
     if (detail.session) { body.closeSession = detail.session; key = 's:' + detail.session; }
     else if (detail.table && detail.expectedSession) {

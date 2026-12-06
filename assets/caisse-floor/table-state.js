@@ -94,12 +94,12 @@
       const session = (seat && seat.session) || String(tables[id]?.timerSession || '');
       phoneSeats.delete(k);
       phonePending.delete(k);
-      /* A caisse may not have observed the phone session yet. A forced
-         release must still close the table remotely, otherwise OrderPro keeps
-         the guest seated after the cashier has made the table free. */
+      /* A caisse may not have observed the phone session yet. A forced release must still close the table
+         remotely, otherwise OrderPro keeps the guest seated after the cashier has made the table free. */
       if (alreadyClosed || (!seat && !force)) return;
+      const paidCents = (why || 'settle') === 'settle' && session && typeof visitCollectedHere === 'function' ? visitCollectedHere(session) : 0;   // ce que cette caisse a encaissé part avec la fermeture : le serveur ne solde que ce qu'il couvre (caisse/two-tills.js)
       document.dispatchEvent(new CustomEvent('kiwi-table-released', {
-        detail: { table: String(id), session, why: why || 'settle', actorProof },
+        detail: { table: String(id), session, why: why || 'settle', actorProof, ...(paidCents > 0 ? { paidCents } : {}) },
       }));
     }
     function markSelectedTable(id) {

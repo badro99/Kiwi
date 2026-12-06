@@ -154,7 +154,7 @@ export async function closeVisit(ctx) {
     let owed = null, settleFailed = false;
     try {
       if (closeSession && why === 'settle') {
-        owed = await settleCoveredOrders(env, merchant, closeSession, now);
+        owed = await settleCoveredOrders(env, merchant, closeSession, now, { declaredCents: Math.round(Number(b && b.paidCents)) || 0 });   // ce que la caisse a encaissé (tools/close-declared-paid-test.mjs)
         if (!owed) {
           await env.DB.prepare(
             `UPDATE orders SET paid_ts = ?, updated_ts = ?

@@ -268,8 +268,8 @@
     "sha": "20476101ff223f1f"
   },
   "assets/caisse-floor.js": {
-    "v": "36",
-    "sha": "0cdb5bb0bd20ac65"
+    "v": "37",
+    "sha": "56ff7dee42052e28"
   },
   "assets/caisse-hardware.js": {
     "v": "20",
@@ -460,8 +460,8 @@
     "sha": "5ad4ac2d50a95972"
   },
   "assets/caisse/two-tills.js": {
-    "v": "1",
-    "sha": "abe5963496c71629"
+    "v": "2",
+    "sha": "4ea74ad73f131877"
   },
   "assets/caisse/workflows-loader.js": {
     "v": "3",
@@ -1744,8 +1744,8 @@
     "sha": "fb3382257132cbd0"
   },
   "assets/orderpro-inbox.js": {
-    "v": "54",
-    "sha": "6e476476ff8a69af"
+    "v": "55",
+    "sha": "8637d6386b9569fe"
   },
   "assets/orderpro-menu.js": {
     "v": "11",
@@ -2864,8 +2864,8 @@
     "sha": "8b9d4169cbf65676"
   },
   "assets/serveur/service.js": {
-    "v": "91",
-    "sha": "c2ec7ea621ac8651"
+    "v": "92",
+    "sha": "31aac79b09218b02"
   },
   "assets/service-requests.js": {
     "v": "7",

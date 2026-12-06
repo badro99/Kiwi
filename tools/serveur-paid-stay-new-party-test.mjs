@@ -83,4 +83,21 @@ const queue = (openedTs) => ({
   ok(c.tables['2'].status === 'ka-yaklo' && total(c, '2') === 90, 'une table libérée puis rouverte affiche la nouvelle tablée et ses 90 MAD');
 }
 
+/* 4. Nuit simulée 6 (6 déc.) : la caisse règle la table 1 et installe la tablée suivante en cinq secondes.
+      Le téléphone n'a jamais lu l'état « Réglée » ; la file d'un serveur ne renvoie que les commandes de la
+      visite OUVERTE, jamais la commande payée de la visite close. La commande d'avant restait donc sur
+      l'addition, et le téléphone a encaissé 427 MAD (245,50 déjà payés + 181,50). La file dit pourtant, à
+      chaque sondage, quelles visites sont fermées (`closedSessions`). */
+{
+  const c = phone({ '2': { status: 'ka-yaklo', covers: 4, seats: 4, elapsed: 3 } });
+  c.__q1 = { ok: true, now: T1, sessions: [{ mode: 'table', table: '2', id: 'visit-old', opened_ts: T1 - 60_000, seen_ts: 7 }],
+    orders: [{ id: 'o-73', mode: 'table', table: '2', session: 'visit-old', status: 'accepted', lines: [{ id: 'pastilla', name: 'Pastilla', unitPrice: 245.5, qty: 1 }] }] };
+  c.__q2 = { ok: true, now: T1 + 30_000, sessions: [{ mode: 'table', table: '2', id: 'visit-new', opened_ts: T1 + 20_000, seen_ts: 7 }],
+    closedSessions: [{ id: 'visit-old', mode: 'table', table: '2', closed_ts: T1 + 15_000, closed_by: 'service-payment' }],
+    orders: [{ id: 'o-82', mode: 'table', table: '2', session: 'visit-new', status: 'accepted', lines: [{ id: 'tajine', name: 'Tajine', unitPrice: 181.5, qty: 1 }] }] };
+  run(c, 'ingestServiceOrders(__q1); ingestServiceOrders(__q2);');
+  ok(total(c, '2') === 181.5, 'réglée à la caisse puis réinstallée aussitôt : la nouvelle tablée ne paie que sa commande (' + total(c, '2') + ' MAD)');
+  ok(!c.serviceCanonicalOrders.has('o-73'), 'la commande de la visite close quitte le téléphone');
+}
+
 console.log(`✓ serveur-paid-stay-new-party-test : ${checks} contrôles`);

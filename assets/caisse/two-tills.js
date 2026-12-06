@@ -46,20 +46,27 @@
       return !o.lines.some(l => held.has(base(l.uid)));
     }
 
+    /* Centimes THIS till collected on a visit. Same measure as the server: the
+       gross of a discounted sale, else its amount (the tip is apart,
+       record-sale.js). Sent with the visit's close, so the server settles only
+       the orders this money covers even when the close overtakes the last
+       share on the network (functions/api/_visit-cover.js, declaredCents). */
+    function visitCollectedHere(visit) {
+      const key = String(visit || '');
+      if (!key) return 0;
+      return (Array.isArray(journal) ? journal : []).reduce((sum, row) => sum
+        + (row && !row.voided && String(row.session || '') === key
+          ? (row.grossAmountCents != null ? Math.round(Number(row.grossAmountCents) || 0) : Math.round((Number(row.amount) || 0) * 100))
+          : 0), 0);
+    }
+
     /* Centimes collected on this table's visit by another device. */
     function visitPaidElsewhere(id) {
       const seat = id != null && typeof phoneSeats !== 'undefined' ? phoneSeats.get(tableKey(id)) : null;
       const credit = Math.max(0, Math.round(Number(seat && seat.creditCents) || 0));
       if (!credit || !seat.session) return 0;
       if (typeof tableHasOpenSplit === 'function' && tableHasOpenSplit(id)) return 0;
-      const visit = String(seat.session);
-      /* Same measure as the server: the gross of a discounted sale, else its
-         amount (the tip is apart, record-sale.js). */
-      const mine = (Array.isArray(journal) ? journal : []).reduce((sum, row) => sum
-        + (row && !row.voided && String(row.session || '') === visit
-          ? (row.grossAmountCents != null ? Math.round(Number(row.grossAmountCents) || 0) : Math.round((Number(row.amount) || 0) * 100))
-          : 0), 0);
-      return Math.max(0, credit - mine);
+      return Math.max(0, credit - visitCollectedHere(seat.session));
     }
 
     /* The 2027 bill: one row « Réglé sur un autre appareil », the total less it. */

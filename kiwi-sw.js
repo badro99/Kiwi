@@ -192,7 +192,7 @@ var SHELL = [
   '/kiwi-caisse.html',
   '/assets/caisse/table-settlement.js?v=4',
   '/assets/caisse-accounting.js?v=72',
-  '/assets/caisse-floor.js?v=36', '/assets/caisse-reservations.js?v=5', '/assets/caisse-waitlist-sync.js?v=2',
+  '/assets/caisse-floor.js?v=37', '/assets/caisse-reservations.js?v=5', '/assets/caisse-waitlist-sync.js?v=2',
   '/assets/caisse-kitchen.js?v=64',
   '/assets/caisse/receipts.js?v=12',
   '/assets/caisse/closing.js?v=2',
@@ -209,7 +209,7 @@ var SHELL = [
   '/assets/caisse/shift.js?v=6',
   '/assets/caisse/settings.js?v=4',
   '/assets/caisse/held-sales.js?v=8',
-  '/assets/caisse/two-tills.js?v=1',
+  '/assets/caisse/two-tills.js?v=2',
   '/assets/caisse/discounts.js?v=11',
   '/assets/caisse/returns.js?v=5',
   '/assets/caisse/handover.js?v=8',
@@ -230,7 +230,7 @@ var SHELL = [
   '/assets/serveur-2027.css?v=1',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
   '/assets/serveur/app.js?v=6',
-  '/assets/serveur/service.js?v=91',
+  '/assets/serveur/service.js?v=92',
   '/assets/serveur-app.js?v=57',
   /* L'écran cuisine. Dans la coquille hors-ligne parce qu'une cuisine est
      l'endroit du commerce où le wifi est le plus mauvais · mur porteur, four,
@@ -611,7 +611,7 @@ var SHELL = [
   // OrderPro · publisher + NFC panel (dashboard), inbox (caisse).
   '/assets/orderpro-publish.js?v=10',
   '/assets/orderpro-panel.js?v=6',
-  '/assets/orderpro-inbox.js?v=54',
+  '/assets/orderpro-inbox.js?v=55',
   '/assets/service-requests.js?v=7',
   '/assets/owner-ask.js?v=4',
   /* Le relais cuisine · la caisse pose ses bons, la tablette du passe les lit.

@@ -234,6 +234,11 @@ function ingestServiceOrders(data) {
           serviceNotify(`Table ${table}`, `commande ${serviceOrderRef(order)} prête`.trim(), { table, type: 'ready', id: 'order-' + order.id + '-ready', ts: order.updated_ts });
         }
       });
+      /* La file d'un serveur ne renvoie que les commandes de la visite OUVERTE : une commande payée avec sa visite n'y revient
+         jamais « payée ». Réglée à la caisse et réinstallée en cinq secondes, la table gardait la commande d'avant, et le téléphone
+         l'encaissait une seconde fois (nuit simulée 6 : 427 MAD pour 181,50). Les visites fermées sont dans chaque réponse. */
+      const closedVisits = new Set((data.closedSessions || []).map((s) => String((s && s.id) || '')).filter(Boolean));
+      if (closedVisits.size) Array.from(serviceCanonicalOrders.entries()).forEach(([orderId, order]) => { if (order && order.session && closedVisits.has(String(order.session))) serviceCanonicalOrders.delete(orderId); });
       /* Rebuild the SENT part of every bill from the canonical order queue.
          Ready/accepted notifications are status changes only; they cannot
          append items. This also removes any old fabricated snapshot that was

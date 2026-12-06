@@ -286,9 +286,9 @@ export async function pollQueue({ env, url, merchant, role, service }) {
     const closed = await env.DB.prepare(
       `SELECT id, mode, table_no, closed_ts, closed_by FROM table_sessions
         WHERE merchant = ? AND status = 'closed' AND closed_ts > ?
-        ORDER BY closed_ts LIMIT 200`
+        ORDER BY closed_ts DESC LIMIT 200`   /* les 200 plus RÉCENTES : passé 200 tablées réglées, la fermeture de la dernière minute tombait de la liste (tools/queue-closed-visits-test.mjs) */
     ).bind(merchant, now - 12 * 60 * 60 * 1000).all();
-    closedSessions = (closed.results || []).map((s) => ({
+    closedSessions = (closed.results || []).reverse().map((s) => ({
       id: s.id, mode: s.mode || 'table', table: s.table_no || '',
       closed_ts: s.closed_ts, closed_by: s.closed_by || '',
     }));

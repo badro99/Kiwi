@@ -107,7 +107,12 @@ vm.runInContext(`
   function vrapDiscountAmount() { return 0; }
   ${lift('canRecoverCaisseTable')}
   ${lift('foreignCaisseTicket')}
+  ${lift('visitCollectedHere')}
   ${lift('visitPaidElsewhere')}
+  var tableClosedAt = {}, phonePending = new Map(), serverClock = { skew: 0 }, released = [];
+  var document = { dispatchEvent: (e) => released.push(e.detail) };
+  function CustomEvent(type, init) { this.type = type; this.detail = init && init.detail; }
+  ${lift('releasePhoneTable')}
   ${lift('tillKitPaidElsewhere')}
   ${lift('currentTotal')}
 `, world);
@@ -154,6 +159,14 @@ run(`journal.push({ id: 'b-disc', session: ${JSON.stringify(session)}, amount: 4
 ok('a discounted sale of B counts at its gross, as the server counts it', run('visitPaidElsewhere("5")') === 12000, run('visitPaidElsewhere("5")'));
 run(`openSplit = true;`);
 ok('while B runs a split of its own, the split decides what is due', run('visitPaidElsewhere("5")') === 0 && run(`tillKitPaidElsewhere({ total: 90, split: { label: 's', amount: -10 } }, '5').total`) === 90);
+/* Its close says what B collected (50 + 50 gross): the server settles only the orders that covers, even when the
+   close overtakes B's last share (chaos night 6, tools/close-declared-paid-test.mjs). */
+run(`released.length = 0; releasePhoneTable('5', 'settle', true);`);
+ok('B’s close of the visit carries what B collected on it (10 000 c: tip apart, voided and other visits ignored)', run('released.length === 1 && released[0].paidCents === 10000 && released[0].why === "settle"'), run('released'));
+run(`phoneSeats.set('T5', { session: ${JSON.stringify(session)}, creditCents: 22000 }); released.length = 0; releasePhoneTable('5', 'caisse', true);`);
+ok('a reset of the table (not a payment) carries no amount', run('released.length === 1 && released[0].paidCents === undefined'), run('released'));
+run(`phoneSeats.set('T5', { session: ${JSON.stringify(session)}, creditCents: 22000 });`);
+ok('the queue outbox sends it with the close', /if \(Number\(detail\.paidCents\) > 0\) body\.paidCents = /.test(fs.readFileSync(path.join(ROOT, 'assets/orderpro-inbox.js'), 'utf8')));
 run(`openSplit = false; cashAmountOverride = 60;`);
 ok('a share being charged keeps its own amount', run('currentTotal()') === 60);
 run(`cashAmountOverride = null; phoneSeats.get('T5').creditCents = 99999999;`);

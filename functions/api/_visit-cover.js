@@ -19,7 +19,10 @@ import { tableAliases } from './service/events.js';
  * settled, the rest stays owed on an open table (judge probes: 14 on a 56
  * bill; 56 on orders of 28 and 40). The till keeps its rule above, because a
  * discount it did not file must still close its table. */
-export async function settleCoveredOrders(env, merchant, sessionId, now, { phone = false } = {}) {
+/* `declaredCents` : ce que la caisse dit avoir encaissé sur la visite, envoyé avec sa fermeture. La fermeture peut doubler
+ * la dernière part sur le réseau ; sans lui, une part manquante faisait solder toute la visite (nuit simulée 6). Il ne sert
+ * qu'à trouver la frontière : un montant qui ne tombe sur aucune commande garde la règle d'avant. */
+export async function settleCoveredOrders(env, merchant, sessionId, now, { phone = false, declaredCents = 0 } = {}) {
   try {
     const money = await env.DB.prepare(
       `SELECT COALESCE(SUM(COALESCE(gross_amount_cents, amount_cents)), 0) AS paid FROM sales
@@ -31,7 +34,8 @@ export async function settleCoveredOrders(env, merchant, sessionId, now, { phone
         ORDER BY created_ts, rowid`
     ).bind(merchant, sessionId).all();
     const orders = (rows && rows.results) || [];
-    const paid = Number(money && money.paid) || 0;
+    const declared = Number.isSafeInteger(declaredCents) && declaredCents > 0 ? declaredCents : 0;
+    const paid = Math.max(Number(money && money.paid) || 0, declared);
     const bill = orders.reduce((sum, o) => sum + (Number(o.cents) || 0), 0);
     if (paid + 1 >= bill) return null;
     let covered = 0, k = 0;
