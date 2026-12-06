@@ -85,7 +85,7 @@ export default {
       ['Quel plan choisir ?', 'Basic pour une caisse simple avec stock et carnet de crédit, Plus pour la boutique (tailles, couleurs, retours, fiches clients), Pro pour le restaurant (salle, cuisine, équipe). Chaque page métier indique le plan qui lui va.'],
       ['Comment commencer ?', 'Créez votre compte : les 15 premiers jours sont gratuits, sans engagement. Le catalogue s’importe depuis un fichier CSV ou Excel. Ou demandez une démo et on vous montre votre métier.'],
     ],
-    cta: { title: '15 jours gratuits.', body: 'Tout Kiwi, sur votre matériel. Sans engagement.' },
+    cta: { title: '15 jours gratuits.', body: 'Tout Kiwi, sur votre matériel. Sans engagement.', receipt: { item: 'Essai Kiwi', days: '15 jours', due: 'À payer aujourd’hui', thanks: 'Sans engagement' } },
   },
 
   en: {
@@ -170,7 +170,7 @@ export default {
       ['Which plan should I choose?', 'Basic for a simple till with stock and a credit book, Plus for boutiques (sizes, colours, returns, customer records), Pro for restaurants (floor, kitchen, staff). Each business page names the plan that fits.'],
       ['How do I start?', 'Create your account: the first 15 days are free, no commitment. Your catalogue imports from a CSV or Excel file. Or book a demo and we’ll show you your trade.'],
     ],
-    cta: { title: '15 days free.', body: 'All of Kiwi, on your hardware. No commitment.' },
+    cta: { title: '15 days free.', body: 'All of Kiwi, on your hardware. No commitment.', receipt: { item: 'Kiwi trial', days: '15 days', due: 'Due today', thanks: 'No commitment' } },
   },
 
   ar: {
@@ -255,6 +255,6 @@ export default {
       ['أي باقة أختار؟', 'Basic لكاشير بسيط مع المخزون وكناش الكريدي، وPlus لمتاجر الملابس (المقاسات، الألوان، الإرجاع، بطاقات الزبناء)، وPro للمطاعم (القاعة، المطبخ، الفريق). وكل صفحة مهنة تذكر الباقة المناسبة لها.'],
       ['كيف أبدأ؟', 'أنشئ حسابك: الأيام الخمسة عشر الأولى مجانية وبلا التزام. ويُستورد الكتالوج من ملف CSV أو Excel. أو اطلب عرضا توضيحيا ونريك مهنتك.'],
     ],
-    cta: { title: '15 يوما مجانا.', body: 'Kiwi كاملا، على أجهزتك. بلا التزام.' },
+    cta: { title: '15 يوما مجانا.', body: 'Kiwi كاملا، على أجهزتك. بلا التزام.', receipt: { item: 'تجربة Kiwi', days: '15 يوما', due: 'المستحق اليوم', thanks: 'بلا التزام' } },
   },
 };

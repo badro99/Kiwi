@@ -223,11 +223,24 @@ function faqBlock(list, title, locale, message) {
     </section>`;
 }
 
+/* Le ticket de l'essai : le même ticket que la section des langues, qui sort
+ * de l'imprimante au défilement (site.js règle --print). 0 à payer, c'est l'essai. */
+function ctaReceipt(locale, r) {
+  const zero = locale === 'en' ? '0.00' : '0,00';
+  return `<div class="cta-receipt" data-cta-receipt aria-hidden="true"><span class="cta-slot"></span><span class="cta-paper"><span class="fx-ticket is-on" lang="${locale}" dir="${locale === 'ar' ? 'rtl' : 'ltr'}">
+    <span class="fx-logo">kiwi</span><span class="fx-bar"></span><span class="fx-rule"></span>
+    <span class="fx-row"><b>${esc(r.item)}</b><span>${esc(r.days)}</span></span>
+    <span class="fx-rule"></span>
+    <span class="fx-row fx-big"><span>${esc(r.due)}</span><bdi dir="ltr" class="fx-mad">${zero}<small>MAD</small></bdi></span>
+    <span class="fx-rule"></span><span class="fx-thanks">${esc(r.thanks)}</span><span class="fx-code"></span>
+  </span></span></div>`;
+}
+
 function ctaBlock(locale, copy, plan = 'basic') {
   const c = CHROME[locale];
   return `<section class="section section--cta" aria-labelledby="cta-title">
       <div class="wrap"><div class="cta" data-reveal>
-        <h2 class="title" id="cta-title">${esc(copy.title)}</h2>
+        ${copy.receipt ? ctaReceipt(locale, copy.receipt) : ''}<h2 class="title" id="cta-title">${esc(copy.title)}</h2>
         <p class="lede">${esc(copy.body)}</p>
         <div class="hero-actions">${arrowButton(signup(plan), c.start)}${arrowButton(`${HOME.routes[locale]}?demo=1`, c.demo, 'button--ghost', ' data-kiwi-demo')}</div>
       </div></div>
@@ -442,7 +455,8 @@ function renderHome(locale) {
     const [, title, text, claim] = byClaim[id];
     /* Une ligne par fonction : la liste ne garde que la première phrase. */
     const first = (String(text).match(/^(.+?[.!?؟])(\s|$)/) || [, text])[1];
-    return `<li data-claim="${esc(claim)}"><h3>${esc(title)}</h3><p>${first}</p></li>`;
+    void first;
+    return `<li data-claim="${esc(claim)}"><h3>${esc(title)}</h3></li>`;
   }).join('')}</ol>`;
   /* Les trois piliers dessinés partagent une scène épinglée sur grand écran :
    * le défilement passe de l'un à l'autre, un rail compte 01 / 03 (site.js). */
@@ -536,7 +550,7 @@ function renderHome(locale) {
           <span class="logo logo--wide"><img src="/images/clients/startoner.png" width="462" height="114" alt="Startoner" loading="lazy"></span>
           <span class="logo logo--wide"><img src="/images/clients/claro.png" width="126" height="38" alt="Claro" loading="lazy"></span>
         </div>
-        <blockquote class="quote" id="testimonials" data-reveal><p>${esc(h.clients.quote)}</p><footer><b>${esc(h.clients.author)}</b><span>${esc(h.clients.place)}</span></footer></blockquote>
+        <blockquote class="quote" id="testimonials" data-reveal><p data-qwords>${h.clients.quote.split(/\s+/).map((w) => `<span class="qw">${esc(w)}</span>`).join(' ')}</p><footer><b>${esc(h.clients.author)}</b><span>${esc(h.clients.place)}</span></footer></blockquote>
         </div>
       </div>
     </section>

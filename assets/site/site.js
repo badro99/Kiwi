@@ -684,6 +684,7 @@
     for (var k = 0; k < items.length; k++) {
       items[k].classList.toggle('is-on', k === i);
       items[k].classList.toggle('is-lit', k < i || (k === i && f > 0.3));
+      items[k].classList.toggle('is-past', k < i);
     }
   }
   function ask() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
@@ -697,4 +698,35 @@
   window.addEventListener('scroll', ask, { passive: true });
   window.addEventListener('resize', ask, { passive: true });
   apply();
+})();
+
+/* Le ticket de l'essai sort de l'imprimante pendant qu'on arrive sur la fin
+ * de page ; la citation d'un client s'allume mot à mot au défilement. */
+(function () {
+  var rec = document.querySelector('[data-cta-receipt]');
+  var q = document.querySelector('[data-qwords]');
+  var words = q ? q.querySelectorAll('.qw') : [];
+  if (!rec && !words.length) return;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) { if (rec) rec.style.setProperty('--print', '1'); return; }
+  if (q) q.classList.add('is-scrub');
+  var queued = false;
+  function paint() {
+    queued = false;
+    var vh = window.innerHeight;
+    if (rec) {
+      var t = rec.getBoundingClientRect().top;
+      rec.style.setProperty('--print', Math.max(0, Math.min(1, (vh * 0.95 - t) / (vh * 0.5))).toFixed(3));
+    }
+    if (words.length) {
+      var r = q.getBoundingClientRect();
+      var p = Math.max(0, Math.min(1, (vh * 0.8 - r.top) / (r.height + vh * 0.3)));
+      var n = Math.round(p * words.length);
+      for (var k = 0; k < words.length; k++) words[k].classList.toggle('is-lit', k < n);
+    }
+  }
+  function ask() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
+  window.addEventListener('scroll', ask, { passive: true });
+  window.addEventListener('resize', ask, { passive: true });
+  paint();
 })();

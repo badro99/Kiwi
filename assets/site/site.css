@@ -1621,3 +1621,25 @@ html[lang="ar"] .statement-text { font-size: clamp(28px, 2.9vw, 42px); }
 .amount-input input { width: 7.5ch; border: 0; background: transparent; color: var(--text); font: 500 24px/1.1 var(--mono); font-variant-numeric: tabular-nums; text-align: end; outline: none; }
 .amount-input b { color: var(--text-faint); font-size: 14px; font-weight: 500; letter-spacing: .06em; }
 .amount-field:focus-within { border-color: rgba(125, 242, 176, .55); box-shadow: 0 0 0 3px rgba(125, 242, 176, .12); }
+/* ── Neuvième passe ────────────────────────────────────────────────────── */
+/* Les essais : le numéro s'allume dès que l'essai arrive, et monte d'un cran. */
+@media (min-width: 993px) and (prefers-reduced-motion: no-preference) {
+  .proof-pin.is-pinned { height: 560vh; }
+  #stats.section--band .proof-pin.is-pinned .proof-list li.is-on::before { color: var(--text); }
+  .proof-pin.is-pinned .proof-list li::before { transform: translate3d(0, .18em, 0); transition: color 600ms var(--ease), transform 900ms cubic-bezier(.16, 1, .3, 1); }
+  .proof-pin.is-pinned .proof-list li.is-on::before { transform: none; }
+}
+/* Les six fonctions de plus : les titres seuls. Les métiers : la description
+ * n'existe que sur la ligne active. */
+.feat-more li p { display: none; }
+.tindex-row:not(.is-on) .tindex-card { visibility: hidden; }
+.scripts button { font-size: clamp(20px, 1.7vw, 24px); }
+/* La citation s'allume mot à mot. */
+.quote p.is-scrub .qw { color: rgba(242, 245, 243, .22); transition: color 300ms var(--ease); }
+.quote p.is-scrub .qw.is-lit { color: var(--text); }
+/* Le ticket de l'essai : une fente d'imprimante, le papier qui en sort. */
+.cta-receipt { display: grid; justify-items: center; width: min(300px, 72vw); margin-block-end: clamp(8px, 2vw, 24px); }
+.cta-slot { display: block; width: 112%; height: 14px; border-radius: 8px; background: #020302; box-shadow: inset 0 0 0 1px rgba(242, 245, 243, .16), 0 10px 30px -10px rgba(125, 242, 176, .25); }
+.cta-paper { display: grid; width: 100%; margin-block-start: -6px; clip-path: inset(0 -20px calc((1 - var(--print, 1)) * 100%) -20px); }
+.cta-paper .fx-ticket { width: 100%; margin: 0; font-size: 15px; text-align: start; transform: translate3d(0, calc((var(--print, 1) - 1) * 70%), 0); }
+.cta-paper .fx-ticket .fx-row > span:last-child { color: rgba(27, 33, 30, .6); }
