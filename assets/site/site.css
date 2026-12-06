@@ -130,7 +130,9 @@ ul, ol { padding: 0; list-style: none; }
 .site-header::before {
   content: "";
   position: absolute;
-  inset: 0;
+  /* Remonte sous la barre d'état : Safari iOS 26 peint la page derrière elle,
+   * et sans ce débord on voyait le contenu défiler au-dessus de l'en-tête. */
+  inset: -120px 0 0;
   z-index: -1;
   background: rgba(0, 0, 0, .74);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
@@ -141,6 +143,8 @@ ul, ol { padding: 0; list-style: none; }
 }
 .site-header.is-stuck { border-block-end-color: var(--line); }
 .site-header.is-stuck::before { opacity: 1; }
+/* La couleur que Safari prend pour teinter la barre d'état quand l'en-tête est collé. */
+.site-header.is-stuck { background-color: rgba(0, 0, 0, .4); }
 .nav-shell {
   height: 100%;
   display: grid;

@@ -61,7 +61,7 @@ function formRoute(name, message, label) {
   return `<a class="form-route" href="${esc(mail)}" data-kiwi-demo data-note="${esc(message)}">${icon('edit_note')}<span>${esc(label)}</span></a>`;
 }
 
-function arrowButton(href, label, cls = '', attrs = '') {
+export function arrowButton(href, label, cls = '', attrs = '') {
   return `<a class="button${cls ? ' ' + cls : ''}" href="${esc(href)}"${attrs}>${esc(label)} <span class="arrow" aria-hidden="true">${icon('north_east')}</span></a>`;
 }
 
@@ -129,7 +129,7 @@ function heroTabs(locale, t, tc) {
   return `<div class="wrap switch-wrap switch-wrap--tabs"><div class="switch switch--tabs" data-lens-demo data-tabs role="group" aria-label="${esc(c.tabsLabel)}">${buttons}</div></div>`;
 }
 
-function languageMenu(locale, routes, includeOthers) {
+export function languageMenu(locale, routes, includeOthers) {
   const c = CHROME[locale];
   const own = SITE_LOCALES.map((code) => `<a href="${esc(routes[code])}" hreflang="${code}" lang="${code}"${code === locale ? ' aria-current="true"' : ''}><b>${code.toUpperCase()}</b>${esc(CHROME[code].languageName)}</a>`);
   const others = includeOthers ? Object.entries(OTHER_HOMES).map(([code, href]) => `<a href="${href}" hreflang="${code}" lang="${code}"><b>${code.toUpperCase()}</b>${esc(OTHER_NAMES[code])}</a>`) : [];
@@ -139,7 +139,7 @@ function languageMenu(locale, routes, includeOthers) {
         </details>`;
 }
 
-function header(locale, routes, active, isHome, ask) {
+export function header(locale, routes, active, isHome, ask) {
   const c = CHROME[locale];
   const home = HOME.routes[locale];
   const links = [
@@ -175,7 +175,7 @@ function header(locale, routes, active, isHome, ask) {
   </header>`;
 }
 
-function footer(locale) {
+export function footer(locale) {
   const c = CHROME[locale];
   const home = HOME.routes[locale];
   const tradeLinks = TRADES.map((t) => `<li><a href="${esc(t.routes[locale])}">${esc(TRADE_COPY[t.id][locale].name)}</a></li>`).join('');
@@ -249,7 +249,7 @@ function ctaBlock(locale, copy, plan = 'basic') {
     </section>`;
 }
 
-function head(locale, page) {
+export function head(locale, page) {
   const c = CHROME[locale];
   const canonical = absolute(page.routes[locale]);
   const alternates = [
@@ -268,6 +268,7 @@ function head(locale, page) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
   <title>${esc(page.meta.title)}</title>
   <meta name="description" content="${esc(page.meta.description)}">
   <meta name="robots" content="index, follow, max-image-preview:large">
@@ -296,7 +297,7 @@ function head(locale, page) {
 
 const OG_OTHER = { de: 'de_DE', es: 'es_ES', it: 'it_IT', nl: 'nl_NL' };
 
-function scripts() {
+export function scripts() {
   return `<script src="/assets/liquid-lens.js?v=${stamp('assets/liquid-lens.js')}" defer></script>
   <script src="/assets/trades.js?v=${stamp('assets/trades.js')}" defer></script>
   <script src="/assets/landing-demo-funnel.js?v=${stamp('assets/landing-demo-funnel.js')}" defer></script>
