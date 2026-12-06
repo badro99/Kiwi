@@ -79,8 +79,7 @@
     done(String(result.action || 'dismiss'));
   };
   /* A host at sheet:2 (SceneDelegate.swift) says when the sheet is on screen. */
-  var sheetShown = {};
-  window.KiwiNativeSheetShown = function (id) { var shown = sheetShown[id]; if (shown) shown(); };
+  window.KiwiNativeSheetShown = function (id) { var waiter = sheetWaiters[id]; if (waiter && waiter.shown) waiter.shown(); };
   /* How long a sheet may stay open (r22 app#A2, owner « do what's best », 6 Dec).
      A sheet the person is reading is never closed under them: once a host at
      sheet:2 confirms it is on screen, the wait has no deadline, and only the
@@ -93,14 +92,14 @@
       var id = 'sheet-' + (++sheetSeq);
       var confirms = Number(window.__kiwiHostCaps && window.__kiwiHostCaps.sheet) >= 2;
       var timer = setTimeout(expire, confirms ? 8000 : 60000), grace;
-      sheetShown[id] = function () { clearTimeout(timer); delete sheetShown[id]; };
-      function finish(action) { clearTimeout(timer); clearTimeout(grace); delete sheetWaiters[id]; delete sheetShown[id]; window.removeEventListener('pagehide', cancel); resolve(action); }
+      function finish(action) { clearTimeout(timer); clearTimeout(grace); delete sheetWaiters[id]; window.removeEventListener('pagehide', cancel); resolve(action); }
+      /* Confirmed on screen before any expiry: the deadline is dropped. */
+      finish.shown = function () { if (!grace) clearTimeout(timer); };
       /* A sheet still on screen is not abandoned silently: the host is asked to
          close it (and answers "dismiss", or the action the person just tapped),
          and the waiter is released by that answer. If the host never answers
          (older shell, lost callback) the grace period releases it anyway. */
       function expire() {
-        delete sheetShown[id];
         try { window.webkit.messageHandlers.kiwiShell.postMessage({ sheetDismiss: id }); } catch (_) {}
         grace = setTimeout(function () { finish('dismiss'); }, 3000);
       }
