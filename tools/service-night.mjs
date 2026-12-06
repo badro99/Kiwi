@@ -417,7 +417,11 @@ const outboxes = [];
 for (const [p] of TILLS) {
   const o = await p.evaluate(async () => {
     const st = window.KiwiSaleQueue ? window.KiwiSaleQueue.status() : null;
-    let probe = 0; try { probe = (await fetch('/api/zz-none', { cache: 'no-store' })).status; } catch (_) { probe = -1; }
+    /* Reachability, read OUTSIDE /api/: a 401 on any /api read pauses every read
+       of the till for thirty minutes (kiwi-env.js), sales feed included. Probing
+       /api/zz-none here silenced both tills a minute before their « Rapport du
+       jour » was judged (third chaos night, 6 Dec 2026). */
+    let probe = 0; try { probe = (await fetch('/kiwi-sw.js?probe=' + Date.now(), { cache: 'no-store' })).status; } catch (_) { probe = -1; }
     return { online: navigator.onLine, probe, pending: st && st.pending, held: st && st.held, blocked: st && st.blocked, sending: st && st.sending,
       total: st && st.total, oldest: st && st.oldestPendingAt, blockedEntries: st && (st.blockedEntries || []).slice(0, 3).map((b) => JSON.stringify(b).slice(0, 160)) };
   }).catch((e) => ({ error: String(e.message || e).slice(0, 160) }));
