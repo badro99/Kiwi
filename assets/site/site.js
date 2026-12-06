@@ -457,6 +457,8 @@
     st.classList.add('is-live');
     var track = st.querySelector('.statement-track');
     var last = -1, queued = false;
+    var shots = st.querySelectorAll('.statement-device img'), shotOn = 0;
+    if (!shots.length) shots = [{ classList: { add: function () {}, remove: function () {} }, getAttribute: function () { return '0'; } }];
     var paint = function () {
       queued = false;
       var r = track.getBoundingClientRect();
@@ -467,6 +469,10 @@
       if (Math.abs(p - last) < 0.001) return;
       last = p;
       for (var i = 0; i < lit.length; i++) lit[i].outer.style.setProperty('--on', Math.max(0, Math.min(1, n - i)).toFixed(2));
+      /* L'écran de la caisse suit la phrase : le dernier dont le mot est allumé. */
+      var frac = n / lit.length, on = 0;
+      for (var k = 0; k < shots.length; k++) if (frac >= Number(shots[k].getAttribute('data-at'))) on = k;
+      if (on !== shotOn) { shots[shotOn].classList.remove('is-on'); shots[on].classList.add('is-on'); shotOn = on; }
       st.style.setProperty('--glow', (0.45 + 0.55 * Math.sin(Math.PI * p)).toFixed(3));
       /* La bande riad monte avec la phrase et redescend avant la sortie. */
       st.style.setProperty('--band', Math.min(1, 1.7 * Math.sin(Math.PI * p)).toFixed(3));

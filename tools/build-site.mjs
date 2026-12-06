@@ -227,7 +227,6 @@ function ctaBlock(locale, copy, plan = 'basic') {
   const c = CHROME[locale];
   return `<section class="section section--cta" aria-labelledby="cta-title">
       <div class="wrap"><div class="cta" data-reveal>
-        ${art('dome', 'cta-art')}
         <h2 class="title" id="cta-title">${esc(copy.title)}</h2>
         <p class="lede">${esc(copy.body)}</p>
         <div class="hero-actions">${arrowButton(signup(plan), c.start)}${arrowButton(`${HOME.routes[locale]}?demo=1`, c.demo, 'button--ghost', ' data-kiwi-demo')}</div>
@@ -388,6 +387,24 @@ function tradeIndex(locale) {
       </div>`;
 }
 
+/* La journée de la phrase, sur une vraie caisse d'épicerie : chaque écran
+ * s'allume quand la phrase atteint son mot (la vente, le stock, le carnet,
+ * puis le soir sur le tableau de bord). site.js lit data-at, une fraction
+ * des mots de la phrase. */
+function statementScreens(locale, text) {
+  const words = String(text).split(/\s+/);
+  const at = (re) => { const i = words.findIndex((w) => re.test(w)); return i < 0 ? 0 : i / words.length; };
+  const screens = [
+    ['epicerie-caisse', 0],
+    ['epicerie-stock', at(/^(stock|المخزون)/i)],
+    ['epicerie-carnet', at(/^(note|notes|ويقيّد|يقيّد)/i)],
+    ['dashboard', at(/^(soir|night|المساء)/i)],
+  ];
+  // Chaque écran reste au moins un huitième de la phrase.
+  for (let i = 1; i < screens.length; i++) screens[i][1] = Math.min(0.9, Math.max(screens[i][1], screens[i - 1][1] + 0.13));
+  return `<figure class="statement-device" aria-hidden="true">${screens.map(([name, a], i) => `<img src="${esc(shotSrc(name, locale))}" width="1280" height="800" alt="" loading="lazy" decoding="async" data-at="${a.toFixed(3)}"${i ? '' : ' class="is-on"'}>`).join('')}</figure>`;
+}
+
 function renderHome(locale) {
   const h = HOME_COPY[locale];
   const c = CHROME[locale];
@@ -411,17 +428,16 @@ function renderHome(locale) {
   // une seule carte en liste réglée, à côté de la carte hors ligne.
   const ordered = [...PILLAR_ORDER.filter((id) => byClaim[id]), ...h.pillars.map((p) => p[3]).filter((id) => !PILLAR_ORDER.includes(id))];
   const listed = ordered.filter((id) => !PILLAR_LAYOUT[id]);
-  let n = 1;
   const cards = ordered.filter((id) => PILLAR_LAYOUT[id]).map((id) => {
     const [ic, title, text, claim] = byClaim[id];
     const [cls, img] = PILLAR_LAYOUT[claim];
     const shotImg = img ? `<span class="pillar-shot" aria-hidden="true">${emblem(img, locale, title, 'fx--pillar')}</span>` : '';
     void cls;
-    return `<article class="feat" data-claim="${esc(claim)}" data-reveal><div class="feat-copy"><span class="feat-n">${String(n++).padStart(2, '0')}</span><h3>${esc(title)}</h3><p>${text}</p></div><div class="feat-fig">${shotImg}</div></article>`;
+    return `<article class="feat" data-claim="${esc(claim)}" data-reveal><div class="feat-copy"><h3>${esc(title)}</h3><p>${text}</p></div><div class="feat-fig">${shotImg}</div></article>`;
   });
   const list = `<ol class="feat-more" data-reveal data-stagger>${listed.map((id) => {
     const [, title, text, claim] = byClaim[id];
-    return `<li data-claim="${esc(claim)}"><span class="feat-n">${String(n++).padStart(2, '0')}</span><h3>${esc(title)}</h3><p>${text}</p></li>`;
+    return `<li data-claim="${esc(claim)}"><h3>${esc(title)}</h3><p>${text}</p></li>`;
   }).join('')}</ol>`;
   const pillars = cards.join('') + (listed.length ? list : '');
   /* Chaque essai porte un petit état de caisse qui bascule quand il entre à l'écran. */
@@ -448,11 +464,10 @@ function renderHome(locale) {
     <section class="hero hero--home" aria-labelledby="hero-title">
       <div class="wrap">
         <div class="hero-copy">
-          <p class="eyebrow">${esc(h.hero.eyebrow)}</p>
+          <p class="visually-hidden">${esc(h.hero.eyebrow)}</p>
           <h1 class="display" id="hero-title">${h.hero.title}</h1>
           <p class="lede">${esc(h.hero.deck)}</p>
           <div class="hero-actions">${arrowButton(signup('basic'), c.start)}${arrowButton(`${HOME.routes[locale]}?demo=1`, c.demo, 'button--ghost', ' data-kiwi-demo')}</div>
-          <p class="hero-note">${esc(h.hero.note)}</p>
         </div>
       </div>
       ${heroVisual(locale, ['dashboard', h.hero.dashAlt], [TRADE_COPY.restaurant.shots.hero, TRADE_COPY.restaurant[locale].heroAlt, { href: TRADES[0].routes[locale], icon: TRADES[0].icon, name: TRADE_COPY.restaurant[locale].name }], h.hero.demoLabel, tradeSwitch(locale))}
@@ -461,9 +476,12 @@ function renderHome(locale) {
     <section class="statement" aria-labelledby="statement-title">
       <div class="statement-track">
         <div class="statement-stage">
-          <div class="wrap">
-            <p class="eyebrow" id="statement-title">${esc(h.statement.eyebrow)}</p>
-            <p class="statement-text" data-claim="caisse.offline" data-words>${esc(h.statement.text)}</p>
+          <div class="wrap statement-grid">
+            <div class="statement-copy">
+              <p class="eyebrow" id="statement-title">${esc(h.statement.eyebrow)}</p>
+              <p class="statement-text" data-claim="caisse.offline" data-words>${esc(h.statement.text)}</p>
+            </div>
+            ${statementScreens(locale, h.statement.text)}
           </div>
         </div>
       </div>
@@ -745,7 +763,6 @@ function renderCommerce(locale) {
 
     <section class="section" aria-labelledby="cta-title">
       <div class="wrap"><div class="cta" data-reveal>
-        ${art('dome', 'cta-art')}
         <h2 class="title" id="cta-title">${esc(k.cta.title)}</h2>
         <p class="lede">${esc(k.cta.body)}</p>
         <div class="hero-actions">${ask('button--mint')}${arrowButton(signup('basic'), c.start, 'button--ghost')}</div>

@@ -1497,3 +1497,40 @@ html[lang="ar"] .title { font-weight: 500; }
 [dir="rtl"] .js .proof-list.is-scrub li:not(.is-lit) .step-ui .to--type, [dir="rtl"].js .proof-list.is-scrub li:not(.is-lit) .step-ui .to--type { clip-path: inset(0 0 0 100%); }
 .js .proof-list.is-scrub li:not(.is-lit) h3, .js .proof-list.is-scrub li:not(.is-lit) p { opacity: .45; }
 .js .proof-list.is-scrub li h3, .js .proof-list.is-scrub li p { transition: opacity 500ms var(--ease); }
+
+/* ── Sixième passe ─────────────────────────────────────────────────────── */
+/* Les bandes riad entrent et sortent en fondu, comme la bande de la phrase,
+ * sur grand écran comme sur mobile : plus d'arête nette nulle part. */
+.section--band {
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 min(140px, var(--section)), #000 calc(100% - min(140px, var(--section))), transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 min(140px, var(--section)), #000 calc(100% - min(140px, var(--section))), transparent);
+}
+/* D'une page à l'autre, un fondu court au lieu d'une coupe sèche. */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 320ms; animation-timing-function: cubic-bezier(.22, .72, .24, 1); }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+/* Le dôme reste au héros : la fin de page n'en refait pas un second. */
+.cta { padding-block-end: clamp(48px, 7vw, 96px); }
+
+/* La journée sur une vraie caisse : la phrase à gauche, la tablette à droite. */
+.statement-grid { display: grid; gap: clamp(28px, 4vw, 72px); align-items: center; }
+@media (min-width: 993px) {
+  .statement-grid { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+  .statement-text { font-size: clamp(28px, 2.9vw, 46px); line-height: 1.14; }
+}
+.statement-device {
+  position: relative; margin: 0; aspect-ratio: 16 / 10; padding: clamp(6px, .7vw, 10px);
+  border: 1px solid var(--line-strong); border-radius: clamp(16px, 1.8vw, 26px); background: #050605;
+  box-shadow: 0 0 0 1px rgba(125, 242, 176, .08), 0 50px 120px -30px rgba(0, 0, 0, .8), 0 0 90px rgba(125, 242, 176, .1);
+}
+.statement-device img {
+  position: absolute; inset: clamp(6px, .7vw, 10px); width: calc(100% - 2 * clamp(6px, .7vw, 10px)); height: calc(100% - 2 * clamp(6px, .7vw, 10px));
+  object-fit: cover; object-position: top; border-radius: clamp(11px, 1.2vw, 17px);
+  opacity: 0; transform: translate3d(0, 10px, 0) scale(.985); transition: opacity 520ms var(--ease), transform 700ms var(--ease);
+}
+.statement-device img.is-on { opacity: 1; transform: none; }
+@media (max-width: 992px) {
+  .statement-device { order: -1; width: min(100%, 520px); }
+  .statement-text { font-size: clamp(24px, 6.4vw, 34px); }
+}
+@media (prefers-reduced-motion: reduce) { .statement-device img { transition: none; } }
