@@ -74,7 +74,7 @@ ok(caisseCss.includes('@media (max-width: 1366px)') && caisseCss.includes('minma
 // Owner ruling: docs/decisions/2026-11-04-owner-delegated.md:18, white workspace becomes --paper.
 ok(caisseCss.includes('body.is-pos-pressing .px-view { padding: 0; }') && caisseCss.includes('html:not([data-caisse-theme="dark"]) body.is-pos-pressing .px-ticket') && /\.px-tk-foot \{\s*background: var\(--paper\);/.test(caisseCss), 'pressing resets landing-page section spacing and uses the warm paper light workspace');
 ok(caisseJs.includes("PRESSING_STORE_PREFIX = 'kiwi:pressing-store:v1:'") && caisseJs.includes("feature: 'pressing-orders'"), 'full garment tickets persist locally and through the tenant cloud document');
-ok(caisseJs.indexOf('ticketSeq = Math.max(ticketSeq, seqAfterOrderNo(ticketSeq, order.id));\n        syncOwnerOps();') > 0, 'the next ticket number is persisted before a pay-at-pickup reload');
+/* Dépôt (pièce, libellé et prix figés, couleur, note, numéro suivant), atelier (« À faire », « Prête », « Prêtes »), rangement, encaissement du solde, remise (pièces remises, heure, cintre libéré, historique) et réouverture : tools/pressing-garment-lifecycle-browser-test.mjs, sur ce que la caisse enregistre (r22, pressing#B2). */
 ok(storeApi.includes("'pressing-orders': { keys: ['customers', 'orders', 'cancellations', 'rackConflicts', 'seq']"), 'the store API accepts bounded pressing tickets, cancellation tombstones and rack conflict evidence');
 ok(storeApi.includes("'pressing-catalog': { keys: ['categories', 'services', 'items']"), 'the store API accepts the bounded pressing catalogue document');
 ok(pressingJs.includes('data-pce-host') && !caisseJs.includes('data-px-view="tarifs"'), 'names and prices are managed from the dashboard, caisse catalog is locked');
@@ -93,7 +93,6 @@ ok(garmentContext.window.KiwiPressingGarmentIcons.render({ id:'costume', variant
 ok(!garmentContext.window.KiwiPressingGarmentIcons.render({ id:'chemise' }).includes('<svg') && garmentContext.window.KiwiPressingGarmentIcons.render({ id:'chemise' }).includes('<img'), 'pressing items render product photos instead of garment icons');
 ['chemise','tshirt','pull','veste','costume-2p','costume-3p','manteau','pantalon','jean','jupe','short','robe','robe-soiree','caftan','drap','housse','couverture','nappe','rideaux','tapis-s','tapis-m','tapis-l','veste-cuir','daim','doudoune','chaussures','baskets','babouches']
   .forEach((id) => ok(fs.existsSync(path.join(root, 'assets/pressing-products/' + id + '.png')), id + ' product photo exists'));
-ok(caisseJs.includes('unitPrice: lineUnit(l)') && caisseJs.includes('label: ITEMS[l.itemId].label') && caisseJs.includes('Number.isFinite(+ln.unitPrice)'), 'confirmed tickets freeze their agreed name and unit price');
 ok(caisseJs.includes("notes: (ln.notes || []).slice(), freeNote: ln.freeNote || ''") && caisseJs.includes('px-dt-care-summary') && caisseJs.includes('px-piece-care') && caisseJs.includes('px-tag-care'), 'care instructions survive into the visible workshop summary, detail and physical labels');
 ok(caisseJs.includes("receiptHTML(order, 'DUPLICATA · ATELIER')") && caisseJs.includes("copy: 'DUPLICATA · ATELIER'") && caisseJs.includes('KP.printReceipt(duplicate)'), 'every pressing print job includes a clearly marked workshop duplicate');
 ok(caisseJs.includes('Imprimer 2 tickets +') && caisseJs.includes('nom du client, commande, pièce, article et service') && caisseJs.includes('<div class="px-tag-client" data-nolang>${dataText(customer.name)}</div>') && caisseJs.includes('hideBarcode: true'), 'garment labels prioritize order number while retaining operational references');
@@ -103,8 +102,6 @@ const whatsappConfirmedAfterOpen = caisseJs.indexOf("KiwiPressingOps.markNotifie
 ok(caisseJs.includes('Marquer prévenu') && whatsappDraftOpen >= 0 && whatsappConfirmedAfterOpen > whatsappDraftOpen, 'WhatsApp notification is confirmed only after opening the draft');
 ok(!caisseJs.includes("jusqu'à 20h00") && !caisseJs.includes('merci envoyé sur WhatsApp'), 'customer messages and handover confirmations make no false claims');
 ok(!caisseJs.includes('Date promise') && !caisseJs.includes('date promise'), 'withdrawal copy is idiomatic French');
-ok(caisseJs.includes('openClient({ onSelected: chooseReady })') && caisseJs.includes('openDate({ onSelected: finalizeTicket })') && caisseJs.includes('function finalizeTicket()'), 'validation guides the cashier through customer and pickup date before printing');
-ok(caisseJs.includes("boardFilter: 'todo'") && caisseJs.includes("['todo', 'À faire']") && caisseJs.includes("['ready', 'Prêtes']") && caisseJs.includes("['history', 'Historique']"), 'the pressing board separates actionable work, ready pickups and completed history');
 ok(caisseJs.includes('Reçu automatiquement') && caisseJs.includes('« En cours » facultatif') && caisseJs.includes('une touche quand c’est prêt'), 'daily workflow records receipt automatically and makes treatment tracking optional');
 ok(caisseJs.includes('data-px-ready=') && caisseJs.includes("setWholeOrderStatus(findOrder(ready.dataset.pxReady), 'pret'") && caisseJs.includes('data-px-batch-ready'), 'one order or a selected batch can be marked ready in one action');
 ok(caisseJs.includes("openScan('workflow')") && caisseJs.includes("state.scanMode === 'workflow'") && caisseJs.includes('Rien ne change sans votre validation'), 'workshop scans open the correct order and next action without silently changing state');
@@ -113,8 +110,6 @@ ok(caisseJs.includes('« Prévenir » reste disponible') && !caisseJs.includes('
 ok(caisseJs.includes("livre: { label: 'Remis'") && caisseJs.includes("? `remis ${fmtDay"), 'completed counter handovers are labelled as handed over, not falsely home-delivered');
 ok(caisseJs.includes("active.filter((o) => orderStatus(o) === 'pret')") && caisseJs.includes('Aucune commande prête à remettre pour le moment.'), 'Retrait automatically presents the ready-order queue without requiring a search');
 ok(caisseJs.includes('id="px-dt-handover"') && caisseJs.includes('state.rtQuery = o.id;') && caisseJs.includes("switchView('retrait')"), 'a ready order opens its exact handover workflow directly from the orders board');
-ok(caisseJs.includes('Remettre au client') && caisseJs.includes("p.status = 'livre'") && caisseJs.includes('o.collectedAt = new Date()') && caisseJs.includes('releaseSlot(o)'), 'confirmed handover closes every piece, timestamps the order and releases its rack');
-ok(caisseJs.includes('aria-pressed="${c.id === sheet.color}"') && caisseJs.includes('aria-pressed="${sheet.notes.includes(n)}"'), 'care selections expose their state to assistive technology');
 ok(/id: '(?:P-)?1031'[\s\S]{0,180}paid: 102/.test(caisseJs), 'delivered demo orders cannot retain an impossible balance');
 
 const store = new Map();
