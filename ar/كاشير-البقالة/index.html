@@ -27,7 +27,7 @@
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
-  <link rel="stylesheet" href="/assets/site/site.css?v=220138">
+  <link rel="stylesheet" href="/assets/site/site.css?v=220156">
   <script>document.documentElement.classList.add('js')</script>
   <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -136,6 +136,7 @@
 }</script>
 </head>
 <body>
+  <div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>
   <a class="skip-link" href="#main">انتقل إلى المحتوى</a>
   <header class="site-header">
     <div class="nav-shell">
@@ -167,10 +168,10 @@
           <p class="hero-note">مع Kiwi Basic، 150 درهم في الشهر. 15 يوما مجانا، بلا التزام.</p>
         </div>
       </div>
-      <div class="hero-visual">
+      <div class="hero-visual" data-tilt>
         <img class="hero-dome" src="/assets/site/art/dome.webp" width="1536" height="624" alt="" aria-hidden="true" decoding="async">
-        <div class="wrap stage">
-          <figure class="device device--desk"><img src="/assets/site/shots/epicerie-caisse-ar.webp" width="1280" height="800" alt="كاشير البقالة في Kiwi: المنتجات حسب الرفوف والتذكرة الجارية بـ53 درهم." fetchpriority="high"></figure>
+        <div class="wrap switch-wrap switch-wrap--tabs"><div class="switch switch--tabs" data-lens-demo data-tabs role="group" aria-label="شاشات الكاشير"><button type="button" data-lens-item class="on" aria-pressed="true" data-src="/assets/site/shots/epicerie-caisse-ar.webp" data-alt="كاشير البقالة في Kiwi: المنتجات حسب الرفوف والتذكرة الجارية بـ53 درهم.">الكاشير</button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/epicerie-carnet-ar.webp" data-alt="كناش الكريدي في البقالة: الزبناء وما عليهم.">كناش الكريدي</button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/epicerie-stock-ar.webp" data-alt="لائحة التعويض: المنتجات التي نزلت تحت الحد.">المخزون</button></div></div><div class="wrap stage">
+          <figure class="device device--desk" id="hero-desk"><img src="/assets/site/shots/epicerie-caisse-ar.webp" width="1280" height="800" alt="كاشير البقالة في Kiwi: المنتجات حسب الرفوف والتذكرة الجارية بـ53 درهم." fetchpriority="high"></figure>
           
         </div>
         <p class="wrap demo-label">شاشات Kiwi الحقيقية، ببيانات تجريبية.</p>
@@ -180,27 +181,27 @@
     <section class="section" aria-labelledby="day-title">
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">يوم مع Kiwi</p><h2 class="title" id="day-title">يوم في الكونطوار.</h2></div>
-        <ol class="day"><li><time>07:30</time><h3>الافتتاح</h3><p>يُحسب رصيد الصندوق، وقارئ الباركود جاهز.</p></li><li><time>11:00</time><h3>وصول السلعة</h3><p>يمرّ المورّد، وتدخل السلعة إلى المخزون.</p></li><li><time>18:00</time><h3>وقت الزحام</h3><p>مسح، تحصيل، درج. وجار يسجّل مقتنياته في الكناش.</p></li><li><time>22:00</time><h3>الإغلاق</h3><p>تقرير اليوم حسب طريقة الأداء، ولائحة ما يجب تعويضه.</p></li></ol>
+        <ol class="day" data-reveal><li><time>07:30</time><h3>الافتتاح</h3><p>يُحسب رصيد الصندوق، وقارئ الباركود جاهز.</p></li><li><time>11:00</time><h3>وصول السلعة</h3><p>يمرّ المورّد، وتدخل السلعة إلى المخزون.</p></li><li><time>18:00</time><h3>وقت الزحام</h3><p>مسح، تحصيل، درج. وجار يسجّل مقتنياته في الكناش.</p></li><li><time>22:00</time><h3>الإغلاق</h3><p>تقرير اليوم حسب طريقة الأداء، ولائحة ما يجب تعويضه.</p></li></ol>
       </div>
     </section>
 
     <section class="section" aria-label="البقالة والسوبيرات">
       <div class="wrap rows"><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">امسح، حصّل، ردّ الصرف.</h2><p class="muted">الكاشير يمشي بسرعة الكونطوار. المنتجات الكثيرة البيع على بعد لمسة، والباقي على رأس قارئ الباركود.</p><ul class="points"><li data-claim="caisse.scan"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>قارئ USB أو كاميرا الهاتف،</b> بما فيها الأصفار في بداية الرمز.</span></li><li data-claim="caisse.drawer"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>الدرج يُفتح</b> عند الأداء نقدا.</span></li><li data-claim="epicerie.split"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>أداء جزئي:</b> القفة كلها تُسجَّل في الكناش، والنقود تُحسب دفعة منه.</span></li></ul></div>
-          <figure class="shot shot--detail" style="--focus: 0% 100%; --zoom: 1.5"><img src="/assets/site/shots/epicerie-caisse-ar.webp" width="1280" height="800" alt="كونطوار البقالة: المشروبات والمواد الجافة، وتذكرة بـ53 درهم." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail shot--cut-right" style="--focus: 0% 100%; --zoom: 1.5"><img src="/assets/site/shots/epicerie-caisse-ar.webp" width="1280" height="800" alt="كونطوار البقالة: المشروبات والمواد الجافة، وتذكرة بـ53 درهم." loading="lazy" decoding="async"></figure>
         </article><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">كناش الكريدي، دون الكناش.</h2><p class="muted">ما على كل زبون، ومنذ متى، وكل دفعة. نفس الحساب في الكاشير وفي هاتفك.</p><ul class="points"><li data-claim="caisse.carnet"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>كل دَين وكل دفعة،</b> كاملة أو جزئية.</span></li><li data-claim="epicerie.creditlimit"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>سقف لكل زبون.</b> ودون شبكة، يواصل الكاشير البيع تحت آخر سقف معروف.</span></li><li data-claim="epicerie.wa"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>تذكير واتساب</b> يُحضَّر بلغة الزبون.</span></li></ul></div>
-          <figure class="shot"><img src="/assets/site/shots/epicerie-carnet-ar.webp" width="1280" height="800" alt="كناش الكريدي في البقالة: الزبناء وما عليهم." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail shot--cut-left" style="--focus: 100% 0%; --zoom: 1.45"><img src="/assets/site/shots/epicerie-carnet-ar.webp" width="1280" height="800" alt="كناش الكريدي في البقالة: الزبناء وما عليهم." loading="lazy" decoding="async"></figure>
         </article><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">المخزون يتبع كل بيعة.</h2><p class="muted">ما يخرج من الكونطوار يخرج من المخزون. ويخبرك Kiwi بما ينقص قبل أن يطلبه الزبون.</p><ul class="points"><li data-claim="stock.sale"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>كل بيعة تُخرج من المخزون</b> السلعة المبيعة.</span></li><li data-claim="stock.lowstock"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>حد أدنى لكل سلعة،</b> وتنبيه حين تنزل تحته.</span></li><li data-claim="stock.expiry"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>تاريخ الصلاحية لكل دفعة،</b> والمنتهية تُرصد.</span></li></ul></div>
-          <figure class="shot"><img src="/assets/site/shots/epicerie-stock-ar.webp" width="1280" height="800" alt="لائحة التعويض: المنتجات التي نزلت تحت الحد." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail shot--cut-left" style="--focus: 100% 0%; --zoom: 1.35"><img src="/assets/site/shots/epicerie-stock-ar.webp" width="1280" height="800" alt="لائحة التعويض: المنتجات التي نزلت تحت الحد." loading="lazy" decoding="async"></figure>
         </article></div>
     </section>
 
     <section class="section" aria-labelledby="also-title">
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="also-title">وفي الكاشير أيضا</h2></div>
-        <ul class="also"><li data-claim="caisse.dayreport"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/bar_chart.svg)"></i><h3>تقرير اليوم</h3><p>المبيعات حسب طريقة الأداء، قابلة للطباعة على الطابعة الحرارية.</p></li><li data-claim="caisse.session"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/payments.svg)"></i><h3>الفتح والإغلاق</h3><p>رصيد عند الفتح، وعدّ عند الإغلاق، والفارق ظاهر.</p></li><li data-claim="stock.suppliers"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_shipping.svg)"></i><h3>المورّدون</h3><p>استلام السلع وإرجاعها للمورّد.</p></li><li data-claim="caisse.devices"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/phonelink.svg)"></i><h3>على الجهاز الذي عندك</h3><p>حاسوب PC أو Mac أو لوحة Android أو آيباد، في المتصفح.</p></li><li data-claim="caisse.receipt"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/print.svg)"></i><h3>تذكرة تلقائية</h3><p>التذكرة تخرج وحدها عند التحصيل.</p></li><li data-claim="caisse.arabic"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/translate.svg)"></i><h3>تذاكر بالعربية</h3><p>بحروف حقيقية، لا بمربعات.</p></li></ul>
+        <ul class="also" data-reveal><li data-claim="caisse.dayreport"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/bar_chart.svg)"></i><h3>تقرير اليوم</h3><p>المبيعات حسب طريقة الأداء، قابلة للطباعة على الطابعة الحرارية.</p></li><li data-claim="caisse.session"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/payments.svg)"></i><h3>الفتح والإغلاق</h3><p>رصيد عند الفتح، وعدّ عند الإغلاق، والفارق ظاهر.</p></li><li data-claim="stock.suppliers"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_shipping.svg)"></i><h3>المورّدون</h3><p>استلام السلع وإرجاعها للمورّد.</p></li><li data-claim="caisse.devices"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/phonelink.svg)"></i><h3>على الجهاز الذي عندك</h3><p>حاسوب PC أو Mac أو لوحة Android أو آيباد، في المتصفح.</p></li><li data-claim="caisse.receipt"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/print.svg)"></i><h3>تذكرة تلقائية</h3><p>التذكرة تخرج وحدها عند التحصيل.</p></li><li data-claim="caisse.arabic"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/translate.svg)"></i><h3>تذاكر بالعربية</h3><p>بحروف حقيقية، لا بمربعات.</p></li></ul>
       </div>
     </section>
 
@@ -217,41 +218,44 @@
       </div></div>
     </section>
     <section class="section" aria-labelledby="faq-title">
-      <div class="wrap">
-        <div class="section-head"><h2 class="title" id="faq-title">أسئلة متكررة</h2></div>
-        <div class="faq"><details><summary>هل يشتغل قارئ الباركود الذي عندي؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. يُوصل قارئ USB ويقرأ الرموز مباشرة في الكاشير. ودون قارئ، تقوم كاميرا الهاتف بالمهمة.</p></details><details><summary>هل يشتغل كناش الكريدي دون إنترنت؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. يواصل الكاشير البيع بالكريدي تحت آخر سقف معروف للزبون، ويُحيَّن الحساب حين تعود الشبكة.</p></details><details><summary>هل أرى الكناش من الدار؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. الكناش والمبيعات وتقرير اليوم في لوحة القيادة، من هاتفك أو حاسوبك.</p></details><details><summary>هل عليّ إدخال كل منتجاتي واحدا واحدا؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>لا. يُستورد الكتالوج من ملف CSV، بما في ذلك ملف Excel بالفرنسية.</p></details></div>
+      <div class="wrap faq-grid">
+        <div>
+          <div class="section-head"><h2 class="title" id="faq-title">أسئلة متكررة</h2></div>
+          <div class="faq"><details><summary>هل يشتغل قارئ الباركود الذي عندي؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. يُوصل قارئ USB ويقرأ الرموز مباشرة في الكاشير. ودون قارئ، تقوم كاميرا الهاتف بالمهمة.</p></details><details><summary>هل يشتغل كناش الكريدي دون إنترنت؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. يواصل الكاشير البيع بالكريدي تحت آخر سقف معروف للزبون، ويُحيَّن الحساب حين تعود الشبكة.</p></details><details><summary>هل أرى الكناش من الدار؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. الكناش والمبيعات وتقرير اليوم في لوحة القيادة، من هاتفك أو حاسوبك.</p></details><details><summary>هل عليّ إدخال كل منتجاتي واحدا واحدا؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>لا. يُستورد الكتالوج من ملف CSV، بما في ذلك ملف Excel بالفرنسية.</p></details></div>
+        </div>
+        <aside class="ask" data-reveal><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chat.svg)"></i></span><h3>عندك سؤال آخر؟</h3><p>راسلنا على واتساب، وفريق Kiwi يجاوبك.</p><a class="button button--mint" href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A." target="_blank" rel="noreferrer">راسلنا على واتساب <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></aside>
       </div>
     </section>
 
     <section class="section" aria-labelledby="more-title">
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="more-title">Kiwi للمهن الأخرى</h2></div>
-        <div class="trade-grid"><a class="trade-card" href="/ar/كاشير-المطعم/">
-          <span class="thumb"><img src="/assets/site/shots/card-resto-salle-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        <div class="trade-grid" data-reveal><a class="trade-card span-6" href="/ar/كاشير-المطعم/">
+          <span class="thumb"><img src="/assets/site/shots/card-restaurant-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i></span>
           <h3>المطاعم والمقاهي</h3>
           <p>مخطط القاعة، النوادل، المطبخ، قائمة QR والوصفات بتكلفتها.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/كاشير-متجر-الملابس/">
-          <span class="thumb"><img src="/assets/site/shots/card-boutique-vente-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-6" href="/ar/كاشير-متجر-الملابس/">
+          <span class="thumb"><img src="/assets/site/shots/card-boutique-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i></span>
           <h3>متاجر الملابس</h3>
           <p>مخزون حسب المقاس واللون، التبديل، الأرصدة، الملصقات والوفاء.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/كاشير-متجر-الديكور/">
-          <span class="thumb"><img src="/assets/site/shots/card-maison-vente-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/ar/كاشير-متجر-الديكور/">
+          <span class="thumb"><img src="/assets/site/shots/card-maison-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i></span>
           <h3>الديكور والأثاث المنزلي</h3>
           <p>الثمن المتفق عليه، بطاقات الزبناء، تبديل الهدايا والملصقات.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/برنامج-الفندق/">
-          <span class="thumb"><img src="/assets/site/shots/card-hotel-reception-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/ar/برنامج-الفندق/">
+          <span class="thumb"><img src="/assets/site/shots/card-hotel-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i></span>
           <h3>الفنادق والرياضات</h3>
           <p>الاستقبال، مخطط الغرف، تقويمات المنصات وحسابات الإقامة.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/برنامج-المصبنة/">
-          <span class="thumb"><img src="/assets/site/shots/card-pressing-depot-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/ar/برنامج-المصبنة/">
+          <span class="thumb"><img src="/assets/site/shots/card-pressing-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i></span>
           <h3>المصبنات</h3>
           <p>إيداع قطعة بقطعة، ملصقات، قائمة العمل، الاستلام والجولات.</p>
@@ -300,12 +304,13 @@
           <li><a href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A." target="_blank" rel="noreferrer">WhatsApp</a></li>
         </ul></div>
       </div>
+      <img class="footer-mark" src="/images/kiwi-logo.svg" width="855" height="455" alt="" aria-hidden="true" loading="lazy" decoding="async">
       <div class="footer-base"><p>© 2026 · Kiwi. جميع الحقوق محفوظة.</p><p>تجربة مجانية لمدة 15 يوما، بلا التزام.</p></div>
     </div>
   </footer>
   <script src="/assets/liquid-lens.js?v=12" defer></script>
   <script src="/assets/trades.js?v=10" defer></script>
   <script src="/assets/landing-demo-funnel.js?v=9" defer></script>
-  <script src="/assets/site/site.js?v=364" defer></script>
+  <script src="/assets/site/site.js?v=374" defer></script>
 </body>
 </html>

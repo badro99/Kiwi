@@ -27,7 +27,7 @@
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
-  <link rel="stylesheet" href="/assets/site/site.css?v=220138">
+  <link rel="stylesheet" href="/assets/site/site.css?v=220156">
   <script>document.documentElement.classList.add('js')</script>
   <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -136,6 +136,7 @@
 }</script>
 </head>
 <body>
+  <div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>
   <a class="skip-link" href="#main">انتقل إلى المحتوى</a>
   <header class="site-header">
     <div class="nav-shell">
@@ -167,10 +168,10 @@
           <p class="hero-note">ابتداء من 150 درهم في الشهر. 15 يوما مجانا، بلا التزام.</p>
         </div>
       </div>
-      <div class="hero-visual">
+      <div class="hero-visual" data-tilt>
         <img class="hero-dome" src="/assets/site/art/dome.webp" width="1536" height="624" alt="" aria-hidden="true" decoding="async">
-        <div class="wrap stage">
-          <figure class="device device--desk"><img src="/assets/site/shots/hotel-chambres-ar.webp" width="1280" height="800" alt="مخطط الغرف في Kiwi: غرف مشغولة، وأخرى في التنظيف، وأخرى فارغة، مع رصيد كل إقامة." fetchpriority="high"></figure>
+        <div class="wrap switch-wrap switch-wrap--tabs"><div class="switch switch--tabs" data-lens-demo data-tabs role="group" aria-label="شاشات الكاشير"><button type="button" data-lens-item class="on" aria-pressed="true" data-src="/assets/site/shots/hotel-chambres-ar.webp" data-alt="مخطط الغرف في Kiwi: غرف مشغولة، وأخرى في التنظيف، وأخرى فارغة، مع رصيد كل إقامة.">الغرف</button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/hotel-reception-ar.webp" data-alt="استقبال Kiwi: وصول اليوم والمغادرة والأرصدة المستحقة.">الاستقبال</button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/hotel-folios-ar.webp" data-alt="حسابات الإقامة المفتوحة: المبلغ والضريبة والباقي لكل واحدة.">حساب الإقامة</button></div></div><div class="wrap stage">
+          <figure class="device device--desk" id="hero-desk"><img src="/assets/site/shots/hotel-chambres-ar.webp" width="1280" height="800" alt="مخطط الغرف في Kiwi: غرف مشغولة، وأخرى في التنظيف، وأخرى فارغة، مع رصيد كل إقامة." fetchpriority="high"></figure>
           
         </div>
         <p class="wrap demo-label">شاشات Kiwi الحقيقية، ببيانات تجريبية.</p>
@@ -180,27 +181,27 @@
     <section class="section" aria-labelledby="day-title">
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">يوم مع Kiwi</p><h2 class="title" id="day-title">يوم في الاستقبال.</h2></div>
-        <ol class="day"><li><time>07:00</time><h3>الفطور</h3><p>وجبة الغرفة 4 تُسجَّل في حسابها، لا في الصندوق.</p></li><li><time>11:00</time><h3>المغادرة</h3><p>الحساب جاهز: الليالي والإضافات وضريبة الإقامة. والنزيل يؤدي.</p></li><li><time>13:00</time><h3>التنظيف</h3><p>الغرفة التي أُخليت تنتقل إلى التنظيف على المخطط.</p></li><li><time>16:00</time><h3>الوصول</h3><p>حجز المنصة موجود مسبقا. تخصّص له الغرفة.</p></li></ol>
+        <ol class="day" data-reveal><li><time>07:00</time><h3>الفطور</h3><p>وجبة الغرفة 4 تُسجَّل في حسابها، لا في الصندوق.</p></li><li><time>11:00</time><h3>المغادرة</h3><p>الحساب جاهز: الليالي والإضافات وضريبة الإقامة. والنزيل يؤدي.</p></li><li><time>13:00</time><h3>التنظيف</h3><p>الغرفة التي أُخليت تنتقل إلى التنظيف على المخطط.</p></li><li><time>16:00</time><h3>الوصول</h3><p>حجز المنصة موجود مسبقا. تخصّص له الغرفة.</p></li></ol>
       </div>
     </section>
 
     <section class="section" aria-label="الفنادق والرياضات">
       <div class="wrap rows"><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">الاستقبال، الوصول، المغادرة.</h2><p class="muted">من يصل اليوم، ومن يغادر، وما بقي للتحصيل. وحجوزات المنصات تجلس بجانب الحجوزات المباشرة.</p><ul class="points"><li data-claim="hotel.channels"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>تقويمات Booking.com وAirbnb وExpedia</b> مربوطة غرفة بغرفة عبر رابط iCal.</span></li><li data-claim="hotel.icalexport"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>Kiwi ينشر تقويمك أيضا،</b> لإغلاق التواريخ المبيعة في مكان آخر.</span></li><li data-claim="hotel.secret"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>الروابط الخاصة للمنصات</b> تُحفظ مشفّرة.</span></li></ul></div>
-          <figure class="shot"><img src="/assets/site/shots/hotel-reception-ar.webp" width="1280" height="800" alt="استقبال Kiwi: وصول اليوم والمغادرة والأرصدة المستحقة." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail shot--cut-left" style="--focus: 60% 0%; --zoom: 1.4"><img src="/assets/site/shots/hotel-reception-ar.webp" width="1280" height="800" alt="استقبال Kiwi: وصول اليوم والمغادرة والأرصدة المستحقة." loading="lazy" decoding="async"></figure>
         </article><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">الغرف، طابقا بطابق.</h2><p class="muted">المخطط يُظهر كل غرفة ونزيلها ورصيدها وحالتها. وتغيير الغرفة لا يُضيع شيئا.</p><ul class="points"><li data-claim="hotel.roomplan"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>الغرف مرتبة حسب الطابق أو المنطقة،</b> مع الإطلالة والتجهيزات.</span></li><li data-claim="hotel.move"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>تغيير الغرفة:</b> الغرفتان تبقيان في تاريخ الإقامة.</span></li><li data-claim="hotel.roomcharge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>وجبة المطعم تُسجَّل في حساب الغرفة،</b> مرة واحدة فقط.</span></li></ul></div>
-          <figure class="shot shot--detail" style="--focus: 25% 40%; --zoom: 1.6"><img src="/assets/site/shots/hotel-chambres-ar.webp" width="1280" height="800" alt="مخطط الغرف حسب الطوابق، مع حالة كل غرفة." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail shot--cut-right" style="--focus: 25% 40%; --zoom: 1.6"><img src="/assets/site/shots/hotel-chambres-ar.webp" width="1280" height="800" alt="مخطط الغرف حسب الطوابق، مع حالة كل غرفة." loading="lazy" decoding="async"></figure>
         </article><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">حساب الإقامة، صحيح من أول مرة.</h2><p class="muted">حساب لكل إقامة: الليالي والإضافات وضريبة الإقامة. ويتوصل النزيل والوكالة كلٌّ بالفاتورة التي تخصه.</p><ul class="points"><li data-claim="hotel.tax"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>ضريبة الإقامة</b> حسب المؤسسة ونوع الغرفة، والمعفيون مستثنون.</span></li><li data-claim="hotel.invoice"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>الوكالة والنزيل</b> يتوصل كل منهما بفاتورته المرقّمة.</span></li><li data-claim="hotel.paper"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>فاتورة أولية A4</b> بسطر لكل ليلة، والأداءات، والـICE للحساب المفوتر.</span></li></ul></div>
-          <figure class="shot"><img src="/assets/site/shots/hotel-folios-ar.webp" width="1280" height="800" alt="حسابات الإقامة المفتوحة: المبلغ والضريبة والباقي لكل واحدة." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail shot--cut-right" style="--focus: 40% 0%; --zoom: 1.5"><img src="/assets/site/shots/hotel-folios-ar.webp" width="1280" height="800" alt="حسابات الإقامة المفتوحة: المبلغ والضريبة والباقي لكل واحدة." loading="lazy" decoding="async"></figure>
         </article></div>
     </section>
 
     <section class="section" aria-labelledby="also-title">
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="also-title">وفي الكاشير أيضا</h2></div>
-        <ul class="also"><li data-claim="caisse.invoice"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/receipt_long.svg)"></i><h3>فواتير بالـICE</h3><p>الـICE والتعريف الضريبي والسجل التجاري، والضريبة بالسنتيم.</p></li><li data-claim="caisse.arabic"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/translate.svg)"></i><h3>تذاكر بالعربية</h3><p>بحروف حقيقية، لا بمربعات.</p></li><li data-claim="caisse.manager"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/key.svg)"></i><h3>رموز الموظفين</h3><p>إلغاء أداء يتطلب رمز المسؤول.</p></li><li data-claim="caisse.session"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/payments.svg)"></i><h3>صندوق الاستقبال</h3><p>رصيد عند الفتح، وعدّ عند الإغلاق.</p></li><li data-claim="caisse.offline"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/wifi_off.svg)"></i><h3>دون إنترنت</h3><p>الكاشير يحصّل دون إنترنت.</p></li><li data-claim="home.approvals"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/smartphone.svg)"></i><h3>موافقتك من هاتفك</h3><p>يمكن أن ينتظر الإلغاء موافقتك من هاتفك.</p></li></ul>
+        <ul class="also" data-reveal><li data-claim="caisse.invoice"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/receipt_long.svg)"></i><h3>فواتير بالـICE</h3><p>الـICE والتعريف الضريبي والسجل التجاري، والضريبة بالسنتيم.</p></li><li data-claim="caisse.arabic"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/translate.svg)"></i><h3>تذاكر بالعربية</h3><p>بحروف حقيقية، لا بمربعات.</p></li><li data-claim="caisse.manager"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/key.svg)"></i><h3>رموز الموظفين</h3><p>إلغاء أداء يتطلب رمز المسؤول.</p></li><li data-claim="caisse.session"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/payments.svg)"></i><h3>صندوق الاستقبال</h3><p>رصيد عند الفتح، وعدّ عند الإغلاق.</p></li><li data-claim="caisse.offline"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/wifi_off.svg)"></i><h3>دون إنترنت</h3><p>الكاشير يحصّل دون إنترنت.</p></li><li data-claim="home.approvals"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/smartphone.svg)"></i><h3>موافقتك من هاتفك</h3><p>يمكن أن ينتظر الإلغاء موافقتك من هاتفك.</p></li></ul>
       </div>
     </section>
 
@@ -217,41 +218,44 @@
       </div></div>
     </section>
     <section class="section" aria-labelledby="faq-title">
-      <div class="wrap">
-        <div class="section-head"><h2 class="title" id="faq-title">أسئلة متكررة</h2></div>
-        <div class="faq"><details><summary>هل يعوّض Kiwi منصة Booking.com أو Airbnb؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>لا. يربط Kiwi تقويماتها غرفة بغرفة: الحجوزات تصل إلى Kiwi، وKiwi ينشر تقويمك لإغلاق التواريخ المبيعة في مكان آخر.</p></details><details><summary>هل تُحسب ضريبة الإقامة؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم، بالسعر الذي تحدده لكل مؤسسة ولكل نوع غرفة. والنزلاء المعفيون مستثنون، ودون سعر محدد لا يُحتسب شيء.</p></details><details><summary>هل يمكن لمطعم الرياض أن يسجّل على الغرفة؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. تُسجَّل الوجبة في حساب الغرفة مرة واحدة، مع نقطة البيع والكاشير الذي أدخلها.</p></details><details><summary>أي باقة لفندق؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>وحدة الفندق متوفرة ابتداء من Kiwi Basic. ونقترح عليك خلال العرض الباقة التي تناسب عدد غرفك ومطعمك.</p></details></div>
+      <div class="wrap faq-grid">
+        <div>
+          <div class="section-head"><h2 class="title" id="faq-title">أسئلة متكررة</h2></div>
+          <div class="faq"><details><summary>هل يعوّض Kiwi منصة Booking.com أو Airbnb؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>لا. يربط Kiwi تقويماتها غرفة بغرفة: الحجوزات تصل إلى Kiwi، وKiwi ينشر تقويمك لإغلاق التواريخ المبيعة في مكان آخر.</p></details><details><summary>هل تُحسب ضريبة الإقامة؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم، بالسعر الذي تحدده لكل مؤسسة ولكل نوع غرفة. والنزلاء المعفيون مستثنون، ودون سعر محدد لا يُحتسب شيء.</p></details><details><summary>هل يمكن لمطعم الرياض أن يسجّل على الغرفة؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. تُسجَّل الوجبة في حساب الغرفة مرة واحدة، مع نقطة البيع والكاشير الذي أدخلها.</p></details><details><summary>أي باقة لفندق؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>وحدة الفندق متوفرة ابتداء من Kiwi Basic. ونقترح عليك خلال العرض الباقة التي تناسب عدد غرفك ومطعمك.</p></details></div>
+        </div>
+        <aside class="ask" data-reveal><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chat.svg)"></i></span><h3>عندك سؤال آخر؟</h3><p>راسلنا على واتساب، وفريق Kiwi يجاوبك.</p><a class="button button--mint" href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A." target="_blank" rel="noreferrer">راسلنا على واتساب <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></aside>
       </div>
     </section>
 
     <section class="section" aria-labelledby="more-title">
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="more-title">Kiwi للمهن الأخرى</h2></div>
-        <div class="trade-grid"><a class="trade-card" href="/ar/كاشير-المطعم/">
-          <span class="thumb"><img src="/assets/site/shots/card-resto-salle-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        <div class="trade-grid" data-reveal><a class="trade-card span-6" href="/ar/كاشير-المطعم/">
+          <span class="thumb"><img src="/assets/site/shots/card-restaurant-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i></span>
           <h3>المطاعم والمقاهي</h3>
           <p>مخطط القاعة، النوادل، المطبخ، قائمة QR والوصفات بتكلفتها.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/كاشير-متجر-الملابس/">
-          <span class="thumb"><img src="/assets/site/shots/card-boutique-vente-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-6" href="/ar/كاشير-متجر-الملابس/">
+          <span class="thumb"><img src="/assets/site/shots/card-boutique-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i></span>
           <h3>متاجر الملابس</h3>
           <p>مخزون حسب المقاس واللون، التبديل، الأرصدة، الملصقات والوفاء.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/كاشير-البقالة/">
-          <span class="thumb"><img src="/assets/site/shots/card-epicerie-caisse-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/ar/كاشير-البقالة/">
+          <span class="thumb"><img src="/assets/site/shots/card-epicerie-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i></span>
           <h3>البقالة والسوبيرات</h3>
           <p>قراءة الباركود، كناش الكريدي، المخزون وتواريخ الصلاحية.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/كاشير-متجر-الديكور/">
-          <span class="thumb"><img src="/assets/site/shots/card-maison-vente-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/ar/كاشير-متجر-الديكور/">
+          <span class="thumb"><img src="/assets/site/shots/card-maison-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i></span>
           <h3>الديكور والأثاث المنزلي</h3>
           <p>الثمن المتفق عليه، بطاقات الزبناء، تبديل الهدايا والملصقات.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/برنامج-المصبنة/">
-          <span class="thumb"><img src="/assets/site/shots/card-pressing-depot-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/ar/برنامج-المصبنة/">
+          <span class="thumb"><img src="/assets/site/shots/card-pressing-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i></span>
           <h3>المصبنات</h3>
           <p>إيداع قطعة بقطعة، ملصقات، قائمة العمل، الاستلام والجولات.</p>
@@ -300,12 +304,13 @@
           <li><a href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A." target="_blank" rel="noreferrer">WhatsApp</a></li>
         </ul></div>
       </div>
+      <img class="footer-mark" src="/images/kiwi-logo.svg" width="855" height="455" alt="" aria-hidden="true" loading="lazy" decoding="async">
       <div class="footer-base"><p>© 2026 · Kiwi. جميع الحقوق محفوظة.</p><p>تجربة مجانية لمدة 15 يوما، بلا التزام.</p></div>
     </div>
   </footer>
   <script src="/assets/liquid-lens.js?v=12" defer></script>
   <script src="/assets/trades.js?v=10" defer></script>
   <script src="/assets/landing-demo-funnel.js?v=9" defer></script>
-  <script src="/assets/site/site.js?v=364" defer></script>
+  <script src="/assets/site/site.js?v=374" defer></script>
 </body>
 </html>

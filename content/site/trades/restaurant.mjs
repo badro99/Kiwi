@@ -6,7 +6,7 @@ const G = {
 };
 
 export default {
-  shots: { hero: 'resto-ticket', rows: ['resto-salle', ['resto-ticket', '100% 0%', 1.6], '/assets/features/orderpro-menu-{locale}.webp'] },
+  shots: { hero: 'resto-ticket', rows: [['resto-salle', '0% 20%', 1.45], ['resto-cuisine', '0% 27.5%', 1.84, 'gutter'], 'orderpro-sheet'] },
   fr: {
     meta: {
       title: 'Logiciel de caisse restaurant au Maroc : salle, cuisine, QR · Kiwi',
@@ -39,7 +39,7 @@ export default {
       {
         title: 'La cuisine reçoit juste.',
         body: 'Le ticket part au bon poste, et une erreur se corrige sans semer la confusion derrière le passe.',
-        alt: 'Le ticket d’une commande à emporter : trois plats, 265 MAD, prêt à partir en cuisine.',
+        alt: 'L’écran cuisine : la commande de la table 9 vient d’arriver, celle de la table 4 est signalée en retard.',
         points: [
           ['resto.void', '<b>Plat annulé après l’envoi :</b> un bon « ANNULÉ » sort sur le seul poste qui le cuisine.'],
           ['resto.recall', '<b>Bon clôturé par erreur</b> sur l’écran cuisine : il revient en préparation.'],
@@ -49,7 +49,7 @@ export default {
       {
         title: 'La carte sur le téléphone du client.',
         body: 'OrderPro met votre carte derrière un QR par table. Le client commande sans application, l’équipe garde la main.',
-        alt: 'La carte OrderPro sur un téléphone : catégories, plats et prix.',
+        alt: 'Un cappuccino ouvert sur OrderPro : le client choisit le sucre, le lait et l’intensité, puis l’ajoute à sa commande.',
         points: [
           ['op.qr', '<b>Un QR par table :</b> le client scanne et commande, sans rien installer.'],
           ['op.inbox', '<b>La commande arrive à la caisse,</b> un membre de l’équipe l’accepte, puis elle part en cuisine.'],
@@ -67,10 +67,10 @@ export default {
     ],
     planWhy: 'Le plan de salle, les serveurs, l’écran cuisine, OrderPro et l’équipe sont dans Kiwi Pro.',
     faq: [
-      ['Les serveurs ont-ils besoin d’une tablette ?', 'Non. Ils prennent les commandes depuis leur téléphone, dans le navigateur. Si vous le souhaitez, chaque commande attend la validation de la caisse avant de partir en cuisine.'],
-      ['Peut-on garder nos imprimantes de cuisine ?', 'Oui. Kiwi imprime sur les imprimantes thermiques que vous avez déjà, en Bluetooth, en USB ou par le pont Kiwi, et chaque plat part au poste qui le prépare.'],
-      ['La commande QR se paie-t-elle en ligne ?', 'Non. Le client commande depuis la table et paie comme d’habitude, à table ou au comptoir. Le prix vient toujours de votre carte publiée, jamais du téléphone.'],
-      ['Et si Internet coupe pendant le service ?', 'La caisse continue d’encaisser et d’imprimer. Les ventes attendent dans l’appareil et remontent dès que le réseau revient.'],
+      ['Les serveurs ont-ils besoin d’une tablette ?', 'Non. Ils prennent les commandes depuis leur téléphone, dans le navigateur. Si vous le souhaitez, chaque commande attend la validation de la caisse avant de partir en cuisine.'],
+      ['Peut-on garder nos imprimantes de cuisine ?', 'Oui. Kiwi imprime sur les imprimantes thermiques que vous avez déjà, en Bluetooth, en USB ou par le pont Kiwi, et chaque plat part au poste qui le prépare.'],
+      ['La commande QR se paie-t-elle en ligne ?', 'Non. Le client commande depuis la table et paie comme d’habitude, à table ou au comptoir. Le prix vient toujours de votre carte publiée, jamais du téléphone.'],
+      ['Et si Internet coupe pendant le service ?', 'La caisse continue d’encaisser et d’imprimer. Les ventes attendent dans l’appareil et remontent dès que le réseau revient.'],
     ],
     related: [[G.fr[0], 'Guide : choisir un logiciel de caisse restaurant au Maroc'], [G.fr[1], 'Guide : calculer le food cost'], [G.fr[2], 'Guide : gérer le stock d’un restaurant'], [G.fr[3], 'OrderPro, la commande par QR code']],
     cta: { title: 'Essayez Kiwi pendant un vrai service.', body: '15 jours gratuits, sur vos tablettes et vos imprimantes. Sans engagement.' },
@@ -107,7 +107,7 @@ export default {
       {
         title: 'The kitchen gets it right.',
         body: 'Each ticket goes to the right station, and a mistake gets fixed without confusion at the pass.',
-        alt: 'A takeaway ticket: three dishes, 265 MAD, ready for the kitchen.',
+        alt: 'The kitchen screen: table 9’s order has just come in, table 4’s is flagged as late.',
         points: [
           ['resto.void', '<b>Dish cancelled after sending:</b> a “CANCELLED” slip prints at the one station that cooks it.'],
           ['resto.recall', '<b>Ticket closed by mistake</b> on the kitchen screen: it goes back into preparation.'],
@@ -117,7 +117,7 @@ export default {
       {
         title: 'The menu on the guest’s phone.',
         body: 'OrderPro puts your menu behind a QR per table. Guests order with no app, your team stays in charge.',
-        alt: 'The OrderPro menu on a phone: categories, dishes and prices.',
+        alt: 'A cappuccino opened in OrderPro: the guest picks sugar, milk and strength, then adds it to the order.',
         points: [
           ['op.qr', '<b>A QR per table:</b> the guest scans and orders, nothing to install.'],
           ['op.inbox', '<b>The order lands at the till,</b> a team member accepts it, then it goes to the kitchen.'],
@@ -175,7 +175,7 @@ export default {
       {
         title: 'المطبخ يتوصّل بالصحيح.',
         body: 'تذهب التذكرة إلى القسم الصحيح، ويُصحَّح الخطأ دون أن يربك من في المطبخ.',
-        alt: 'تذكرة طلب للأخذ: ثلاثة أطباق بـ265 درهم، جاهزة للمطبخ.',
+        alt: 'شاشة المطبخ: طلب الطاولة 9 وصل للتو، وطلب الطاولة 4 ظاهر عليه أنه متأخر.',
         points: [
           ['resto.void', '<b>طبق أُلغي بعد إرساله:</b> تخرج ورقة «ملغى» في القسم الذي يطبخه وحده.'],
           ['resto.recall', '<b>طلب أُغلق خطأ</b> على شاشة المطبخ: يعود إلى التحضير.'],
@@ -185,7 +185,7 @@ export default {
       {
         title: 'القائمة في هاتف الزبون.',
         body: 'يضع OrderPro قائمتك خلف رمز QR لكل طاولة. يطلب الزبون دون تطبيق، ويبقى القرار لفريقك.',
-        alt: 'قائمة OrderPro على هاتف: الأصناف والأطباق والأثمنة.',
+        alt: 'كابتشينو مفتوح في OrderPro: يختار الزبون السكر ونوع الحليب ودرجة التركيز، ثم يضيفه إلى طلبه.',
         points: [
           ['op.qr', '<b>رمز QR لكل طاولة:</b> يمسحه الزبون ويطلب دون تثبيت أي شيء.'],
           ['op.inbox', '<b>الطلب يصل إلى الكاشير،</b> يقبله أحد أفراد الفريق، ثم يذهب إلى المطبخ.'],

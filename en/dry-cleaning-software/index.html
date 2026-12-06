@@ -27,7 +27,7 @@
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
-  <link rel="stylesheet" href="/assets/site/site.css?v=220138">
+  <link rel="stylesheet" href="/assets/site/site.css?v=220156">
   <script>document.documentElement.classList.add('js')</script>
   <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -136,6 +136,7 @@
 }</script>
 </head>
 <body>
+  <div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="nav-shell">
@@ -167,10 +168,10 @@
           <p class="hero-note">From 150 MAD a month. 15 days free, no commitment.</p>
         </div>
       </div>
-      <div class="hero-visual">
+      <div class="hero-visual" data-tilt>
         <img class="hero-dome" src="/assets/site/art/dome.webp" width="1536" height="624" alt="" aria-hidden="true" decoding="async">
-        <div class="wrap stage">
-          <figure class="device device--desk"><img src="/assets/site/shots/pressing-commandes-en.webp" width="1280" height="800" alt="The dry cleaner’s work queue: orders in progress, ready and overdue." fetchpriority="high"></figure>
+        <div class="wrap switch-wrap switch-wrap--tabs"><div class="switch switch--tabs" data-lens-demo data-tabs role="group" aria-label="Till screens"><button type="button" data-lens-item class="on" aria-pressed="true" data-src="/assets/site/shots/pressing-commandes-en.webp" data-alt="The dry cleaner’s work queue: orders in progress, ready and overdue.">Workshop</button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/pressing-depot-en.webp" data-alt="The drop-off counter: items by family and the current ticket.">Drop-off</button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/pressing-retrait-en.webp" data-alt="The pickup screen: the order found by scan, pieces checked.">Pickup</button></div></div><div class="wrap stage">
+          <figure class="device device--desk" id="hero-desk"><img src="/assets/site/shots/pressing-commandes-en.webp" width="1280" height="800" alt="The dry cleaner’s work queue: orders in progress, ready and overdue." fetchpriority="high"></figure>
           
         </div>
         <p class="wrap demo-label">Real Kiwi screens, demo data.</p>
@@ -180,27 +181,27 @@
     <section class="section" aria-labelledby="day-title">
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">A day with Kiwi</p><h2 class="title" id="day-title">A day at the dry cleaner’s.</h2></div>
-        <ol class="day"><li><time>08:30</time><h3>Drop-offs</h3><p>Each piece is entered and tagged, and the ticket gives the pickup date.</p></li><li><time>11:00</time><h3>The round</h3><p>Today’s collections go to the driver, grouped by time slot.</p></li><li><time>15:00</time><h3>The workshop</h3><p>Orders move to “ready”. The customer is told.</p></li><li><time>18:30</time><h3>Pickups</h3><p>Scan the ticket, check the pieces, hand over the order.</p></li></ol>
+        <ol class="day" data-reveal><li><time>08:30</time><h3>Drop-offs</h3><p>Each piece is entered and tagged, and the ticket gives the pickup date.</p></li><li><time>11:00</time><h3>The round</h3><p>Today’s collections go to the driver, grouped by time slot.</p></li><li><time>15:00</time><h3>The workshop</h3><p>Orders move to “ready”. The customer is told.</p></li><li><time>18:30</time><h3>Pickups</h3><p>Scan the ticket, check the pieces, hand over the order.</p></li></ol>
       </div>
     </section>
 
     <section class="section" aria-label="Dry cleaners">
       <div class="wrap rows"><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">Drop-off, piece by piece.</h2><p class="muted">Shirt, suit, duvet, kaftan: each item has its price, each piece its tag, and the ticket says when to come back.</p><ul class="points"><li data-claim="pressing.labels"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>One tag per piece,</b> tied to its ticket.</span></li><li data-claim="pressing.b2b"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>Per-customer rates</b> for hotels and businesses.</span></li><li data-claim="caisse.arabic"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>Receipts in Arabic</b> in real letters.</span></li></ul></div>
-          <figure class="shot"><img src="/assets/site/shots/pressing-depot-en.webp" width="1280" height="800" alt="The drop-off counter: items by family and the current ticket." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail shot--cut-right" style="--focus: 35% 0%; --zoom: 1.4"><img src="/assets/site/shots/pressing-depot-en.webp" width="1280" height="800" alt="The drop-off counter: items by family and the current ticket." loading="lazy" decoding="async"></figure>
         </article><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">The work queue, in order.</h2><p class="muted">To do, ready, history. Overdue orders rise to the top, and every customer who was told is on record.</p><ul class="points"><li data-claim="pressing.notify"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>“Customer notified”</b> says who told them, when and through which channel.</span></li><li data-claim="pressing.rounds"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>Collections and deliveries</b> grouped into rounds by day and time slot.</span></li><li data-claim="pressing.cancel"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>A cancelled order stays visible,</b> with the manager’s name.</span></li></ul></div>
-          <figure class="shot shot--detail" style="--focus: 100% 30%; --zoom: 1.5"><img src="/assets/site/shots/pressing-commandes-en.webp" width="1280" height="800" alt="The dry cleaner’s work queue, order by order." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail shot--cut-left" style="--focus: 100% 30%; --zoom: 1.5"><img src="/assets/site/shots/pressing-commandes-en.webp" width="1280" height="800" alt="The dry cleaner’s work queue, order by order." loading="lazy" decoding="async"></figure>
         </article><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">Pickup, without searching.</h2><p class="muted">The customer hands over the ticket, the camera reads it, and the order opens with its pieces ticked off one by one.</p><ul class="points"><li data-claim="pressing.pickup"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>The camera reads the ticket or tag,</b> then lets go.</span></li><li data-claim="pressing.balance"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>Deposit at drop-off, balance at pickup:</b> while something is owed, the order can’t be handed over.</span></li><li data-claim="caisse.invoice"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>Invoices with ICE</b> for business customers.</span></li></ul></div>
-          <figure class="shot"><img src="/assets/site/shots/pressing-retrait-en.webp" width="1280" height="800" alt="The pickup screen: the order found by scan, pieces checked." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail shot--cut-right" style="--focus: 30% 0%; --zoom: 1.4"><img src="/assets/site/shots/pressing-retrait-en.webp" width="1280" height="800" alt="The pickup screen: the order found by scan, pieces checked." loading="lazy" decoding="async"></figure>
         </article></div>
     </section>
 
     <section class="section" aria-labelledby="also-title">
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="also-title">Also in the till</h2></div>
-        <ul class="also"><li data-claim="caisse.dayreport"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/bar_chart.svg)"></i><h3>Day report</h3><p>Takings by payment method.</p></li><li data-claim="caisse.session"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/payments.svg)"></i><h3>Opening and closing</h3><p>A float at opening, a count at closing.</p></li><li data-claim="caisse.manager"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/key.svg)"></i><h3>Staff codes</h3><p>Cancelling a payment needs a manager’s code.</p></li><li data-claim="caisse.devices"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/phonelink.svg)"></i><h3>On the device you have</h3><p>PC, Mac, Android tablet or iPad.</p></li><li data-claim="caisse.cloudprint"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/tablet_mac.svg)"></i><h3>Till on iPad</h3><p>The ticket goes to the counter printer.</p></li><li data-claim="caisse.offline"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/wifi_off.svg)"></i><h3>Offline</h3><p>The till takes payments without internet.</p></li></ul>
+        <ul class="also" data-reveal><li data-claim="caisse.dayreport"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/bar_chart.svg)"></i><h3>Day report</h3><p>Takings by payment method.</p></li><li data-claim="caisse.session"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/payments.svg)"></i><h3>Opening and closing</h3><p>A float at opening, a count at closing.</p></li><li data-claim="caisse.manager"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/key.svg)"></i><h3>Staff codes</h3><p>Cancelling a payment needs a manager’s code.</p></li><li data-claim="caisse.devices"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/phonelink.svg)"></i><h3>On the device you have</h3><p>PC, Mac, Android tablet or iPad.</p></li><li data-claim="caisse.cloudprint"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/tablet_mac.svg)"></i><h3>Till on iPad</h3><p>The ticket goes to the counter printer.</p></li><li data-claim="caisse.offline"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/wifi_off.svg)"></i><h3>Offline</h3><p>The till takes payments without internet.</p></li></ul>
       </div>
     </section>
 
@@ -217,41 +218,44 @@
       </div></div>
     </section>
     <section class="section" aria-labelledby="faq-title">
-      <div class="wrap">
-        <div class="section-head"><h2 class="title" id="faq-title">Frequently asked questions</h2></div>
-        <div class="faq"><details><summary>Does every piece get its own tag?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Yes. An order of five pieces gives five tags, all tied to the same ticket, so the right piece goes back to the right customer.</p></details><details><summary>Is the customer notified automatically?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Kiwi sends nothing on your behalf. When your team tells the customer, the order records who did it, when and through which channel.</p></details><details><summary>Do you handle hotel rates?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Yes. A rate set for one customer takes priority over the shop’s general rate.</p></details><details><summary>Which plan for a dry cleaner?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>The dry cleaning module is included from Kiwi Basic. We recommend the right plan for your business during the demo.</p></details></div>
+      <div class="wrap faq-grid">
+        <div>
+          <div class="section-head"><h2 class="title" id="faq-title">Frequently asked questions</h2></div>
+          <div class="faq"><details><summary>Does every piece get its own tag?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Yes. An order of five pieces gives five tags, all tied to the same ticket, so the right piece goes back to the right customer.</p></details><details><summary>Is the customer notified automatically?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Kiwi sends nothing on your behalf. When your team tells the customer, the order records who did it, when and through which channel.</p></details><details><summary>Do you handle hotel rates?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Yes. A rate set for one customer takes priority over the shop’s general rate.</p></details><details><summary>Which plan for a dry cleaner?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>The dry cleaning module is included from Kiwi Basic. We recommend the right plan for your business during the demo.</p></details></div>
+        </div>
+        <aside class="ask" data-reveal><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chat.svg)"></i></span><h3>Another question?</h3><p>Message us on WhatsApp and the Kiwi team will answer.</p><a class="button button--mint" href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20Kiwi%20for%20my%20business." target="_blank" rel="noreferrer">Message us on WhatsApp <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></aside>
       </div>
     </section>
 
     <section class="section" aria-labelledby="more-title">
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="more-title">Kiwi for other businesses</h2></div>
-        <div class="trade-grid"><a class="trade-card" href="/en/restaurant-pos/">
-          <span class="thumb"><img src="/assets/site/shots/card-resto-salle-en.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        <div class="trade-grid" data-reveal><a class="trade-card span-6" href="/en/restaurant-pos/">
+          <span class="thumb"><img src="/assets/site/shots/card-restaurant-en.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i></span>
           <h3>Restaurants and cafés</h3>
           <p>Floor plan, waiters, kitchen, QR menu and recipes at food cost.</p>
           <span class="go">See the page <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/en/boutique-pos/">
-          <span class="thumb"><img src="/assets/site/shots/card-boutique-vente-en.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-6" href="/en/boutique-pos/">
+          <span class="thumb"><img src="/assets/site/shots/card-boutique-en.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i></span>
           <h3>Fashion boutiques</h3>
           <p>Stock by size and colour, exchanges, store credit, labels and loyalty.</p>
           <span class="go">See the page <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/en/grocery-pos/">
-          <span class="thumb"><img src="/assets/site/shots/card-epicerie-caisse-en.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/en/grocery-pos/">
+          <span class="thumb"><img src="/assets/site/shots/card-epicerie-en.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i></span>
           <h3>Grocery stores</h3>
           <p>Barcode scanning, credit book, stock and expiry dates.</p>
           <span class="go">See the page <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/en/home-decor-store-pos/">
-          <span class="thumb"><img src="/assets/site/shots/card-maison-vente-en.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/en/home-decor-store-pos/">
+          <span class="thumb"><img src="/assets/site/shots/card-maison-en.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i></span>
           <h3>Home and décor</h3>
           <p>Agreed prices, customer records, gift exchanges and labels.</p>
           <span class="go">See the page <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/en/hotel-software/">
-          <span class="thumb"><img src="/assets/site/shots/card-hotel-reception-en.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/en/hotel-software/">
+          <span class="thumb"><img src="/assets/site/shots/card-hotel-en.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i></span>
           <h3>Hotels and riads</h3>
           <p>Front desk, room plan, platform calendars and stay folios.</p>
@@ -300,12 +304,13 @@
           <li><a href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20Kiwi%20for%20my%20business." target="_blank" rel="noreferrer">WhatsApp</a></li>
         </ul></div>
       </div>
+      <img class="footer-mark" src="/images/kiwi-logo.svg" width="855" height="455" alt="" aria-hidden="true" loading="lazy" decoding="async">
       <div class="footer-base"><p>© 2026 · Kiwi. All rights reserved.</p><p>15-day free trial, no commitment.</p></div>
     </div>
   </footer>
   <script src="/assets/liquid-lens.js?v=12" defer></script>
   <script src="/assets/trades.js?v=10" defer></script>
   <script src="/assets/landing-demo-funnel.js?v=9" defer></script>
-  <script src="/assets/site/site.js?v=364" defer></script>
+  <script src="/assets/site/site.js?v=374" defer></script>
 </body>
 </html>

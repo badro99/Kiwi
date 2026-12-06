@@ -21,6 +21,8 @@ export default {
     heroAny: 'Dès {price} MAD par mois. 15 jours gratuits, sans engagement.',
     dayEyebrow: 'Une journée avec Kiwi', alsoTitle: 'Aussi dans la caisse', faqTitle: 'Questions fréquentes',
     otherTrades: 'Kiwi pour les autres métiers', readMore: 'Pour aller plus loin',
+    switchLabel: 'Voir la caisse de votre métier', openTrade: 'Voir la caisse {name}', seeMore: 'Voir les {n} autres', tierFit: ['Pour les épiceries et petits commerces', 'Pour les boutiques de mode et de déco', 'Pour la salle, la cuisine et l’équipe', 'Pour les groupes à plusieurs établissements'], switchNames: { restaurant: 'Restaurant', boutique: 'Boutique', epicerie: 'Épicerie', maison: 'Déco', hotel: 'Hôtel', pressing: 'Pressing' }, proTag: 'Pour les restaurants', tabsLabel: 'Les écrans de la caisse', heroTabs: { 'resto-ticket': 'La caisse', 'resto-salle': 'La salle', 'resto-cuisine': 'La cuisine', 'boutique-tailles': 'Les tailles', 'epicerie-caisse': 'La caisse', 'epicerie-carnet': 'Le carnet', 'epicerie-stock': 'Le stock', 'maison-vente': 'La vente', 'maison-clients': 'Les clients', 'maison-echanges': 'Les échanges', 'boutique-vente': 'La vente', 'boutique-echanges': 'Les échanges', 'boutique-inventaire': 'Le stock', 'hotel-chambres': 'Les chambres', 'hotel-reception': 'La réception', 'hotel-folios': 'Les notes', 'pressing-commandes': 'L’atelier', 'pressing-depot': 'Le dépôt', 'pressing-retrait': 'Le retrait' },
+    askTitle: 'Une autre question ?', askBody: 'Écrivez-nous sur WhatsApp, l’équipe Kiwi vous répond.', askCta: 'Écrire sur WhatsApp',
   },
   en: {
     dir: 'ltr', language: 'en-MA', ogLocale: 'en_US', languageName: 'English', languagePicker: 'Choose language',
@@ -42,6 +44,8 @@ export default {
     heroAny: 'From {price} MAD a month. 15 days free, no commitment.',
     dayEyebrow: 'A day with Kiwi', alsoTitle: 'Also in the till', faqTitle: 'Frequently asked questions',
     otherTrades: 'Kiwi for other businesses', readMore: 'Read more',
+    switchLabel: 'See the till for your business', openTrade: 'See the {name} till', seeMore: 'See {n} more', tierFit: ['For grocers and small shops', 'For fashion and décor boutiques', 'For the floor, the kitchen and the team', 'For groups with several locations'], switchNames: { restaurant: 'Restaurant', boutique: 'Boutique', epicerie: 'Grocery', maison: 'Home decor', hotel: 'Hotel', pressing: 'Dry cleaning' }, proTag: 'For restaurants', tabsLabel: 'Till screens', heroTabs: { 'resto-ticket': 'Till', 'resto-salle': 'Floor', 'resto-cuisine': 'Kitchen', 'boutique-tailles': 'Sizes', 'epicerie-caisse': 'Till', 'epicerie-carnet': 'Credit book', 'epicerie-stock': 'Stock', 'maison-vente': 'Sale', 'maison-clients': 'Customers', 'maison-echanges': 'Exchanges', 'boutique-vente': 'Sale', 'boutique-echanges': 'Exchanges', 'boutique-inventaire': 'Stock', 'hotel-chambres': 'Rooms', 'hotel-reception': 'Front desk', 'hotel-folios': 'Folios', 'pressing-commandes': 'Workshop', 'pressing-depot': 'Drop-off', 'pressing-retrait': 'Pickup' },
+    askTitle: 'Another question?', askBody: 'Message us on WhatsApp and the Kiwi team will answer.', askCta: 'Message us on WhatsApp',
   },
   ar: {
     dir: 'rtl', language: 'ar-MA', ogLocale: 'ar_MA', languageName: 'العربية', languagePicker: 'اختر اللغة',
@@ -63,5 +67,7 @@ export default {
     heroAny: 'ابتداء من {price} درهم في الشهر. 15 يوما مجانا، بلا التزام.',
     dayEyebrow: 'يوم مع Kiwi', alsoTitle: 'وفي الكاشير أيضا', faqTitle: 'أسئلة متكررة',
     otherTrades: 'Kiwi للمهن الأخرى', readMore: 'للمزيد',
+    switchLabel: 'شوف كاشير مهنتك', openTrade: 'صفحة كاشير {name}', seeMore: 'عرض الباقي ({n})', tierFit: ['للبقالات والمحلات الصغيرة', 'لمتاجر الملابس والديكور', 'للقاعة والمطبخ والفريق', 'للمجموعات ذات عدة فروع'], switchNames: { restaurant: 'مطعم', boutique: 'ملابس', epicerie: 'بقالة', maison: 'ديكور', hotel: 'فندق', pressing: 'مصبنة' }, proTag: 'للمطاعم', tabsLabel: 'شاشات الكاشير', heroTabs: { 'resto-ticket': 'الكاشير', 'resto-salle': 'القاعة', 'resto-cuisine': 'المطبخ', 'boutique-tailles': 'المقاسات', 'epicerie-caisse': 'الكاشير', 'epicerie-carnet': 'كناش الكريدي', 'epicerie-stock': 'المخزون', 'maison-vente': 'البيع', 'maison-clients': 'الزبناء', 'maison-echanges': 'التبديل', 'boutique-vente': 'البيع', 'boutique-echanges': 'التبديل', 'boutique-inventaire': 'المخزون', 'hotel-chambres': 'الغرف', 'hotel-reception': 'الاستقبال', 'hotel-folios': 'حساب الإقامة', 'pressing-commandes': 'قائمة العمل', 'pressing-depot': 'الإيداع', 'pressing-retrait': 'الاستلام' },
+    askTitle: 'عندك سؤال آخر؟', askBody: 'راسلنا على واتساب، وفريق Kiwi يجاوبك.', askCta: 'راسلنا على واتساب',
   },
 };

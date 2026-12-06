@@ -1,6 +1,6 @@
 /* Page métier · épiceries et supérettes (Kiwi Basic). */
 export default {
-  shots: { hero: 'epicerie-caisse', rows: [['epicerie-caisse', '100% 100%', 1.5], 'epicerie-carnet', 'epicerie-stock'] },
+  shots: { hero: 'epicerie-caisse', rows: [['epicerie-caisse', '100% 100%', 1.5], ['epicerie-carnet', '0% 0%', 1.45], ['epicerie-stock', '0% 0%', 1.35]] },
   fr: {
     meta: {
       title: 'Caisse épicerie au Maroc : code-barres, carnet de crédit · Kiwi',
@@ -10,7 +10,7 @@ export default {
     card: 'Scan des codes-barres, carnet de crédit, stock et dates limites.',
     eyebrow: 'Caisse épicerie et supérette',
     h1: 'La caisse épicerie qui tient aussi le carnet.',
-    deck: 'On scanne, on encaisse, le tiroir s’ouvre. Le client du quartier paie à la fin du mois ? Kiwi garde son compte, chaque règlement, et lui prépare le rappel sur WhatsApp. Le stock suit chaque vente.',
+    deck: 'On scanne, on encaisse, le tiroir s’ouvre. Le client du quartier paie à la fin du mois ? Kiwi garde son compte, chaque règlement, et lui prépare le rappel sur WhatsApp. Le stock suit chaque vente.',
     heroAlt: 'La caisse épicerie Kiwi : les produits par rayon et le ticket en cours, 53 MAD.',
     dayTitle: 'Une journée au comptoir.',
     day: [
@@ -61,10 +61,10 @@ export default {
     ],
     planWhy: 'La caisse avec scan, le stock, les tickets, le carnet de crédit et le rapport du jour sont dans Kiwi Basic.',
     faq: [
-      ['Ma douchette actuelle fonctionne-t-elle ?', 'Oui. Une douchette USB se branche et lit les codes-barres directement dans la caisse. Sans douchette, la caméra du téléphone fait le travail.'],
-      ['Le carnet de crédit marche-t-il sans Internet ?', 'Oui. La caisse continue de vendre à crédit sous le dernier plafond connu du client, et le compte se met à jour au retour du réseau.'],
-      ['Puis-je voir le carnet depuis chez moi ?', 'Oui. Le carnet, les ventes et le rapport du jour sont sur votre tableau de bord, depuis votre téléphone ou votre ordinateur.'],
-      ['Faut-il saisir tous mes produits un par un ?', 'Non. Le catalogue s’importe depuis un fichier CSV, y compris un export Excel en français.'],
+      ['Ma douchette actuelle fonctionne-t-elle ?', 'Oui. Une douchette USB se branche et lit les codes-barres directement dans la caisse. Sans douchette, la caméra du téléphone fait le travail.'],
+      ['Le carnet de crédit marche-t-il sans Internet ?', 'Oui. La caisse continue de vendre à crédit sous le dernier plafond connu du client, et le compte se met à jour au retour du réseau.'],
+      ['Puis-je voir le carnet depuis chez moi ?', 'Oui. Le carnet, les ventes et le rapport du jour sont sur votre tableau de bord, depuis votre téléphone ou votre ordinateur.'],
+      ['Faut-il saisir tous mes produits un par un ?', 'Non. Le catalogue s’importe depuis un fichier CSV, y compris un export Excel en français.'],
     ],
     related: [['/fr/fonctionnalites/caisse/', 'La caisse Kiwi, en détail'], ['/fr/fonctionnalites/stock-catalogue/', 'Stock et catalogue, en détail']],
     cta: { title: 'Rangez le cahier, gardez vos clients.', body: '15 jours gratuits, avec votre douchette et votre imprimante. Sans engagement.' },

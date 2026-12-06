@@ -27,7 +27,7 @@
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
-  <link rel="stylesheet" href="/assets/site/site.css?v=220138">
+  <link rel="stylesheet" href="/assets/site/site.css?v=220156">
   <script>document.documentElement.classList.add('js')</script>
   <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -136,6 +136,7 @@
 }</script>
 </head>
 <body>
+  <div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>
   <a class="skip-link" href="#main">انتقل إلى المحتوى</a>
   <header class="site-header">
     <div class="nav-shell">
@@ -167,10 +168,10 @@
           <p class="hero-note">مع Kiwi Pro، 399 درهم في الشهر. 15 يوما مجانا، بلا التزام.</p>
         </div>
       </div>
-      <div class="hero-visual">
+      <div class="hero-visual" data-tilt>
         <img class="hero-dome" src="/assets/site/art/dome.webp" width="1536" height="624" alt="" aria-hidden="true" decoding="async">
-        <div class="wrap stage">
-          <figure class="device device--desk"><img src="/assets/site/shots/resto-ticket-ar.webp" width="1280" height="800" alt="كاشير Kiwi في طلب للأخذ: القائمة حسب الأصناف، والتذكرة مفتوحة وجاهزة للذهاب إلى المطبخ." fetchpriority="high"></figure>
+        <div class="wrap switch-wrap switch-wrap--tabs"><div class="switch switch--tabs" data-lens-demo data-tabs role="group" aria-label="شاشات الكاشير"><button type="button" data-lens-item class="on" aria-pressed="true" data-src="/assets/site/shots/resto-ticket-ar.webp" data-alt="كاشير Kiwi في طلب للأخذ: القائمة حسب الأصناف، والتذكرة مفتوحة وجاهزة للذهاب إلى المطبخ.">الكاشير</button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/resto-salle-ar.webp" data-alt="مخطط القاعة والتراس، وتذكرة الطاولة على الجانب.">القاعة</button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/resto-cuisine-ar.webp" data-alt="شاشة المطبخ: طلب الطاولة 9 وصل للتو، وطلب الطاولة 4 ظاهر عليه أنه متأخر.">المطبخ</button></div></div><div class="wrap stage">
+          <figure class="device device--desk" id="hero-desk"><img src="/assets/site/shots/resto-ticket-ar.webp" width="1280" height="800" alt="كاشير Kiwi في طلب للأخذ: القائمة حسب الأصناف، والتذكرة مفتوحة وجاهزة للذهاب إلى المطبخ." fetchpriority="high"></figure>
           
         </div>
         <p class="wrap demo-label">شاشات Kiwi الحقيقية، ببيانات تجريبية.</p>
@@ -180,27 +181,27 @@
     <section class="section" aria-labelledby="day-title">
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">يوم مع Kiwi</p><h2 class="title" id="day-title">خدمة كاملة، من فتح الصندوق إلى إغلاقه.</h2></div>
-        <ol class="day"><li><time>08:00</time><h3>الافتتاح</h3><p>يُحسب رصيد الصندوق، وكل موظف يسجّل حضوره برمزه.</p></li><li><time>12:30</time><h3>وقت الذروة</h3><p>النوادل يطلبون من هواتفهم، وكل طبق يذهب إلى القسم الذي يحضّره.</p></li><li><time>15:00</time><h3>بين خدمتين</h3><p>الطبق الذي نفد يخرج من قائمة QR، ومخزون المكونات محيَّن.</p></li><li><time>23:30</time><h3>الإغلاق</h3><p>تُعدّ النقود، ويُظهر Kiwi الفارق، وتقرير اليوم جاهز.</p></li></ol>
+        <ol class="day" data-reveal><li><time>08:00</time><h3>الافتتاح</h3><p>يُحسب رصيد الصندوق، وكل موظف يسجّل حضوره برمزه.</p></li><li><time>12:30</time><h3>وقت الذروة</h3><p>النوادل يطلبون من هواتفهم، وكل طبق يذهب إلى القسم الذي يحضّره.</p></li><li><time>15:00</time><h3>بين خدمتين</h3><p>الطبق الذي نفد يخرج من قائمة QR، ومخزون المكونات محيَّن.</p></li><li><time>23:30</time><h3>الإغلاق</h3><p>تُعدّ النقود، ويُظهر Kiwi الفارق، وتقرير اليوم جاهز.</p></li></ol>
       </div>
     </section>
 
     <section class="section" aria-label="المطاعم والمقاهي">
       <div class="wrap rows"><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">القاعة، طاولة بطاولة.</h2><p class="muted">كل طاولة تقول أين وصلت: فارغة، في انتظار الطلب، قيد الخدمة، الحساب. النادل يأخذ الطلب عند الطاولة، والكاشير يراه في اللحظة نفسها.</p><ul class="points"><li data-claim="resto.waiter"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>طلب النادل</b> يذهب مباشرة إلى المطبخ، أو ينتظر مصادقة الكاشير إن فضّلت ذلك.</span></li><li data-claim="op.split"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>تقسيم الحساب</b> حسب الأطباق أو بالتساوي، دون حساب باليد.</span></li><li data-claim="resto.reopen"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>طاولة أُعيد فتحها:</b> يرى النادل ما سبق أداؤه، لا حسابا فارغا.</span></li></ul></div>
-          <figure class="shot"><img src="/assets/site/shots/resto-salle-ar.webp" width="1280" height="800" alt="مخطط القاعة والتراس، وتذكرة الطاولة على الجانب." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail shot--cut-left" style="--focus: 100% 20%; --zoom: 1.45"><img src="/assets/site/shots/resto-salle-ar.webp" width="1280" height="800" alt="مخطط القاعة والتراس، وتذكرة الطاولة على الجانب." loading="lazy" decoding="async"></figure>
         </article><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">المطبخ يتوصّل بالصحيح.</h2><p class="muted">تذهب التذكرة إلى القسم الصحيح، ويُصحَّح الخطأ دون أن يربك من في المطبخ.</p><ul class="points"><li data-claim="resto.void"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>طبق أُلغي بعد إرساله:</b> تخرج ورقة «ملغى» في القسم الذي يطبخه وحده.</span></li><li data-claim="resto.recall"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>طلب أُغلق خطأ</b> على شاشة المطبخ: يعود إلى التحضير.</span></li><li data-claim="stock.recipes"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>بطاقة وصفة لكل طبق،</b> وتكلفة مكوناته محسوبة من أثمنة مشترياتك.</span></li></ul></div>
-          <figure class="shot shot--detail" style="--focus: 0% 0%; --zoom: 1.6"><img src="/assets/site/shots/resto-ticket-ar.webp" width="1280" height="800" alt="تذكرة طلب للأخذ: ثلاثة أطباق بـ265 درهم، جاهزة للمطبخ." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail" style="--focus: 100% 27.5%; --zoom: 1.84"><img src="/assets/site/shots/resto-cuisine-ar.webp" width="1280" height="800" alt="شاشة المطبخ: طلب الطاولة 9 وصل للتو، وطلب الطاولة 4 ظاهر عليه أنه متأخر." loading="lazy" decoding="async"></figure>
         </article><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">القائمة في هاتف الزبون.</h2><p class="muted">يضع OrderPro قائمتك خلف رمز QR لكل طاولة. يطلب الزبون دون تطبيق، ويبقى القرار لفريقك.</p><ul class="points"><li data-claim="op.qr"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>رمز QR لكل طاولة:</b> يمسحه الزبون ويطلب دون تثبيت أي شيء.</span></li><li data-claim="op.inbox"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>الطلب يصل إلى الكاشير،</b> يقبله أحد أفراد الفريق، ثم يذهب إلى المطبخ.</span></li><li data-claim="op.langs"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>القائمة بالعربية والفرنسية والإنجليزية،</b> وبلغات أخرى إن نشرت ترجمتها.</span></li></ul></div>
-          <figure class="shot shot--phone"><img src="/assets/features/orderpro-menu-ar.webp" width="780" height="1688" alt="قائمة OrderPro على هاتف: الأصناف والأطباق والأثمنة." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--phone"><img src="/assets/site/shots/orderpro-sheet-ar.webp" width="780" height="1262" alt="كابتشينو مفتوح في OrderPro: يختار الزبون السكر ونوع الحليب ودرجة التركيز، ثم يضيفه إلى طلبه." loading="lazy" decoding="async"></figure>
         </article></div>
     </section>
 
     <section class="section" aria-labelledby="also-title">
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="also-title">وفي الكاشير أيضا</h2></div>
-        <ul class="also"><li data-claim="op.booking"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/event_available.svg)"></i><h3>رابط الحجز</h3><p>مواعيد تُحسب من طاولاتك وأوقات عملك.</p></li><li data-claim="resto.hours"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/schedule.svg)"></i><h3>الحضور والأجور</h3><p>كل موظف يسجّل حضوره برمزه، والساعات تنتقل إلى الأجور مرة واحدة.</p></li><li data-claim="caisse.offline"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/wifi_off.svg)"></i><h3>دون إنترنت</h3><p>دون إنترنت، يبيع الكاشير ويطبع. وكل شيء يصعد حين تعود الشبكة.</p></li><li data-claim="caisse.cloudprint"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/tablet_mac.svg)"></i><h3>الكاشير على الآيباد</h3><p>الآيباد يرسل التذكرة، وجسر الكونطوار يطبعها.</p></li><li data-claim="stock.sale"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/inventory_2.svg)"></i><h3>مخزون المكونات</h3><p>كل طبق يُباع يُخرج مكونات وصفته من المخزون.</p></li><li data-claim="op.soldout"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/block.svg)"></i><h3>طبق نفد</h3><p>يُسحب من قائمة QR، وإن شئت إلى ساعة محددة.</p></li></ul>
+        <ul class="also" data-reveal><li data-claim="op.booking"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/event_available.svg)"></i><h3>رابط الحجز</h3><p>مواعيد تُحسب من طاولاتك وأوقات عملك.</p></li><li data-claim="resto.hours"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/schedule.svg)"></i><h3>الحضور والأجور</h3><p>كل موظف يسجّل حضوره برمزه، والساعات تنتقل إلى الأجور مرة واحدة.</p></li><li data-claim="caisse.offline"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/wifi_off.svg)"></i><h3>دون إنترنت</h3><p>دون إنترنت، يبيع الكاشير ويطبع. وكل شيء يصعد حين تعود الشبكة.</p></li><li data-claim="caisse.cloudprint"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/tablet_mac.svg)"></i><h3>الكاشير على الآيباد</h3><p>الآيباد يرسل التذكرة، وجسر الكونطوار يطبعها.</p></li><li data-claim="stock.sale"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/inventory_2.svg)"></i><h3>مخزون المكونات</h3><p>كل طبق يُباع يُخرج مكونات وصفته من المخزون.</p></li><li data-claim="op.soldout"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/block.svg)"></i><h3>طبق نفد</h3><p>يُسحب من قائمة QR، وإن شئت إلى ساعة محددة.</p></li></ul>
       </div>
     </section>
 
@@ -217,41 +218,44 @@
       </div></div>
     </section>
     <section class="section" aria-labelledby="faq-title">
-      <div class="wrap">
-        <div class="section-head"><h2 class="title" id="faq-title">أسئلة متكررة</h2></div>
-        <div class="faq"><details><summary>هل يحتاج النوادل إلى لوحة إلكترونية؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>لا. يأخذون الطلبات من هواتفهم في المتصفح. وإن شئت، ينتظر كل طلب مصادقة الكاشير قبل أن يذهب إلى المطبخ.</p></details><details><summary>هل نحتفظ بطابعات المطبخ التي عندنا؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. يطبع Kiwi على طابعاتك الحرارية الحالية عبر البلوتوث أو USB أو جسر Kiwi، وكل طبق يذهب إلى القسم الذي يحضّره.</p></details><details><summary>هل يُدفع طلب QR عبر الإنترنت؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>لا. يطلب الزبون من الطاولة ويدفع كالمعتاد، عند الطاولة أو في الكونطوار. والثمن يأتي دائما من قائمتك المنشورة، لا من الهاتف.</p></details><details><summary>وإذا انقطع الإنترنت أثناء الخدمة؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>يواصل الكاشير البيع والطباعة. تبقى المبيعات في الجهاز وتصعد بمجرد عودة الشبكة.</p></details></div>
+      <div class="wrap faq-grid">
+        <div>
+          <div class="section-head"><h2 class="title" id="faq-title">أسئلة متكررة</h2></div>
+          <div class="faq"><details><summary>هل يحتاج النوادل إلى لوحة إلكترونية؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>لا. يأخذون الطلبات من هواتفهم في المتصفح. وإن شئت، ينتظر كل طلب مصادقة الكاشير قبل أن يذهب إلى المطبخ.</p></details><details><summary>هل نحتفظ بطابعات المطبخ التي عندنا؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. يطبع Kiwi على طابعاتك الحرارية الحالية عبر البلوتوث أو USB أو جسر Kiwi، وكل طبق يذهب إلى القسم الذي يحضّره.</p></details><details><summary>هل يُدفع طلب QR عبر الإنترنت؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>لا. يطلب الزبون من الطاولة ويدفع كالمعتاد، عند الطاولة أو في الكونطوار. والثمن يأتي دائما من قائمتك المنشورة، لا من الهاتف.</p></details><details><summary>وإذا انقطع الإنترنت أثناء الخدمة؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>يواصل الكاشير البيع والطباعة. تبقى المبيعات في الجهاز وتصعد بمجرد عودة الشبكة.</p></details></div>
+        </div>
+        <aside class="ask" data-reveal><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chat.svg)"></i></span><h3>عندك سؤال آخر؟</h3><p>راسلنا على واتساب، وفريق Kiwi يجاوبك.</p><a class="button button--mint" href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A." target="_blank" rel="noreferrer">راسلنا على واتساب <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></aside>
       </div>
     </section>
 
     <section class="section" aria-labelledby="more-title">
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="more-title">Kiwi للمهن الأخرى</h2></div>
-        <div class="trade-grid"><a class="trade-card" href="/ar/كاشير-متجر-الملابس/">
-          <span class="thumb"><img src="/assets/site/shots/card-boutique-vente-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        <div class="trade-grid" data-reveal><a class="trade-card span-6" href="/ar/كاشير-متجر-الملابس/">
+          <span class="thumb"><img src="/assets/site/shots/card-boutique-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i></span>
           <h3>متاجر الملابس</h3>
           <p>مخزون حسب المقاس واللون، التبديل، الأرصدة، الملصقات والوفاء.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/كاشير-البقالة/">
-          <span class="thumb"><img src="/assets/site/shots/card-epicerie-caisse-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-6" href="/ar/كاشير-البقالة/">
+          <span class="thumb"><img src="/assets/site/shots/card-epicerie-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i></span>
           <h3>البقالة والسوبيرات</h3>
           <p>قراءة الباركود، كناش الكريدي، المخزون وتواريخ الصلاحية.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/كاشير-متجر-الديكور/">
-          <span class="thumb"><img src="/assets/site/shots/card-maison-vente-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/ar/كاشير-متجر-الديكور/">
+          <span class="thumb"><img src="/assets/site/shots/card-maison-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i></span>
           <h3>الديكور والأثاث المنزلي</h3>
           <p>الثمن المتفق عليه، بطاقات الزبناء، تبديل الهدايا والملصقات.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/برنامج-الفندق/">
-          <span class="thumb"><img src="/assets/site/shots/card-hotel-reception-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/ar/برنامج-الفندق/">
+          <span class="thumb"><img src="/assets/site/shots/card-hotel-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i></span>
           <h3>الفنادق والرياضات</h3>
           <p>الاستقبال، مخطط الغرف، تقويمات المنصات وحسابات الإقامة.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/برنامج-المصبنة/">
-          <span class="thumb"><img src="/assets/site/shots/card-pressing-depot-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/ar/برنامج-المصبنة/">
+          <span class="thumb"><img src="/assets/site/shots/card-pressing-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i></span>
           <h3>المصبنات</h3>
           <p>إيداع قطعة بقطعة، ملصقات، قائمة العمل، الاستلام والجولات.</p>
@@ -300,12 +304,13 @@
           <li><a href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A." target="_blank" rel="noreferrer">WhatsApp</a></li>
         </ul></div>
       </div>
+      <img class="footer-mark" src="/images/kiwi-logo.svg" width="855" height="455" alt="" aria-hidden="true" loading="lazy" decoding="async">
       <div class="footer-base"><p>© 2026 · Kiwi. جميع الحقوق محفوظة.</p><p>تجربة مجانية لمدة 15 يوما، بلا التزام.</p></div>
     </div>
   </footer>
   <script src="/assets/liquid-lens.js?v=12" defer></script>
   <script src="/assets/trades.js?v=10" defer></script>
   <script src="/assets/landing-demo-funnel.js?v=9" defer></script>
-  <script src="/assets/site/site.js?v=364" defer></script>
+  <script src="/assets/site/site.js?v=374" defer></script>
 </body>
 </html>

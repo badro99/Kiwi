@@ -1,6 +1,6 @@
 /* Page métier · boutiques de vêtements et de mode (Kiwi Plus). */
 export default {
-  shots: { hero: 'boutique-vente', rows: [['boutique-vente', '0% 15%', 1.7], 'boutique-echanges', 'boutique-inventaire'] },
+  shots: { hero: 'boutique-vente', rows: [['boutique-tailles', '50% 13.8%', 2.3], ['boutique-echanges', '0% 0%', 1.5], ['boutique-inventaire', '0% 81.8%', 1.44]] },
   fr: {
     meta: {
       title: 'Caisse boutique au Maroc : tailles, couleurs, échanges · Kiwi',
@@ -23,7 +23,7 @@ export default {
       {
         title: 'Le modèle, ses tailles, ses couleurs.',
         body: 'Une seule fiche par modèle, et le stock exact de chaque déclinaison. Vendre le noir en M ne touche pas au beige en S.',
-        alt: 'Le catalogue de la boutique en photos et le ticket de vente.',
+        alt: 'La fiche du Caftan Velours à la caisse : le stock de chaque taille, de S à XL, et la couleur à choisir.',
         points: [
           ['stock.variants', '<b>Un stock par taille et par couleur,</b> sur une seule fiche modèle.'],
           ['boutique.allsizes', '<b>Vente en gros :</b> « Toutes les tailles » ajoute S, M et L en un geste.'],
@@ -61,10 +61,10 @@ export default {
     ],
     planWhy: 'Tailles et couleurs, retours et avoirs, promotions, fidélité et fiches clientes sont dans Kiwi Plus.',
     faq: [
-      ['Faut-il créer une fiche par taille ?', 'Non. Une fiche par modèle suffit : les tailles et les couleurs en sont les déclinaisons, chacune avec son propre stock et son code-barres.'],
-      ['Peut-on imprimer nos propres étiquettes ?', 'Oui. À la réception d’une marchandise, Kiwi prépare autant d’étiquettes code-barres que de pièces reçues.'],
-      ['Comment se passe un échange sans ticket ?', 'Le ticket se retrouve par numéro ou par téléphone de la cliente. L’échange garde le prix payé, le geste éventuel et le nom de qui l’a accordé.'],
-      ['Mes clientes reçoivent-elles leur reçu ?', 'Oui, sur WhatsApp en un geste, ou imprimé sur l’imprimante thermique du comptoir.'],
+      ['Faut-il créer une fiche par taille ?', 'Non. Une fiche par modèle suffit : les tailles et les couleurs en sont les déclinaisons, chacune avec son propre stock et son code-barres.'],
+      ['Peut-on imprimer nos propres étiquettes ?', 'Oui. À la réception d’une marchandise, Kiwi prépare autant d’étiquettes code-barres que de pièces reçues.'],
+      ['Comment se passe un échange sans ticket ?', 'Le ticket se retrouve par numéro ou par téléphone de la cliente. L’échange garde le prix payé, le geste éventuel et le nom de qui l’a accordé.'],
+      ['Mes clientes reçoivent-elles leur reçu ?', 'Oui, sur WhatsApp en un geste, ou imprimé sur l’imprimante thermique du comptoir.'],
     ],
     related: [['/fr/fonctionnalites/stock-catalogue/', 'Stock et catalogue, en détail'], ['/fr/fonctionnalites/caisse/', 'La caisse Kiwi, en détail'], ['/fr/guides/fidelisation-client-remises-restaurant/', 'Guide : fidéliser sans brader']],
     cta: { title: 'Mettez votre collection dans Kiwi.', body: '15 jours gratuits. Importez votre catalogue et vendez dès le premier jour.' },
@@ -91,7 +91,7 @@ export default {
       {
         title: 'The style, its sizes, its colours.',
         body: 'One record per style, and exact stock for every variant. Selling black in M doesn’t touch beige in S.',
-        alt: 'The boutique’s photo catalogue and the sales ticket.',
+        alt: 'The Caftan Velours sheet at the till: stock for each size, S to XL, and the colour to pick.',
         points: [
           ['stock.variants', '<b>Stock per size and colour,</b> on a single style record.'],
           ['boutique.allsizes', '<b>Wholesale:</b> “All sizes” adds S, M and L in one tap.'],
@@ -159,7 +159,7 @@ export default {
       {
         title: 'الموديل، بمقاساته وألوانه.',
         body: 'بطاقة واحدة لكل موديل، والمخزون الدقيق لكل نسخة منه. بيع الأسود بمقاس M لا يمسّ البيج بمقاس S.',
-        alt: 'كتالوج المتجر بالصور وتذكرة البيع.',
+        alt: 'بطاقة Caftan Velours في الكاشير: مخزون كل مقاس من S إلى XL، واللون المطلوب.',
         points: [
           ['stock.variants', '<b>مخزون لكل مقاس ولكل لون،</b> في بطاقة موديل واحدة.'],
           ['boutique.allsizes', '<b>البيع بالجملة:</b> زر «كل المقاسات» يضيف S وM وL بلمسة.'],

@@ -1,6 +1,6 @@
 /* Page métier · hôtels, riads et maisons d'hôtes (module hôtel). */
 export default {
-  shots: { hero: 'hotel-chambres', rows: ['hotel-reception', ['hotel-chambres', '75% 40%', 1.6], 'hotel-folios'] },
+  shots: { hero: 'hotel-chambres', rows: [['hotel-reception', '40% 0%', 1.4], ['hotel-chambres', '75% 40%', 1.6], ['hotel-folios', '60% 0%', 1.5]] },
   fr: {
     meta: {
       title: 'Logiciel hôtel et riad au Maroc : réception, chambres, séjours · Kiwi',
@@ -61,10 +61,10 @@ export default {
     ],
     planWhy: 'Le module hôtel s’ajoute à votre caisse Kiwi. Le restaurant de la maison, s’il y en a un, utilise les outils de Kiwi Pro.',
     faq: [
-      ['Kiwi remplace-t-il Booking.com ou Airbnb ?', 'Non. Kiwi relie leurs calendriers chambre par chambre : les réservations arrivent dans Kiwi, et Kiwi publie votre propre calendrier pour fermer les dates vendues ailleurs.'],
-      ['La taxe de séjour est-elle calculée ?', 'Oui, au taux que vous fixez par établissement et par type de chambre. Les clients exonérés en sont exclus, et sans taux réglé rien n’est facturé.'],
-      ['Le restaurant du riad peut-il facturer sur la chambre ?', 'Oui. Le repas passe sur la note de la chambre, une seule fois, avec le point de vente et le caissier qui l’ont saisi.'],
-      ['Quel plan pour un hôtel ?', 'Le module hôtel est inclus dès Kiwi Basic. On vous conseille le plan adapté à votre nombre de chambres et à votre restaurant pendant la démo.'],
+      ['Kiwi remplace-t-il Booking.com ou Airbnb ?', 'Non. Kiwi relie leurs calendriers chambre par chambre : les réservations arrivent dans Kiwi, et Kiwi publie votre propre calendrier pour fermer les dates vendues ailleurs.'],
+      ['La taxe de séjour est-elle calculée ?', 'Oui, au taux que vous fixez par établissement et par type de chambre. Les clients exonérés en sont exclus, et sans taux réglé rien n’est facturé.'],
+      ['Le restaurant du riad peut-il facturer sur la chambre ?', 'Oui. Le repas passe sur la note de la chambre, une seule fois, avec le point de vente et le caissier qui l’ont saisi.'],
+      ['Quel plan pour un hôtel ?', 'Le module hôtel est inclus dès Kiwi Basic. On vous conseille le plan adapté à votre nombre de chambres et à votre restaurant pendant la démo.'],
     ],
     related: [['/fr/fonctionnalites/caisse/', 'La caisse Kiwi, en détail'], ['/fr/caisse-restaurant/', 'Le restaurant de la maison avec Kiwi']],
     cta: { title: 'Votre riad, chambre par chambre.', body: '15 jours gratuits. On vous montre vos chambres et vos plateformes pendant la démo.' },

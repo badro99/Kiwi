@@ -27,7 +27,7 @@
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
-  <link rel="stylesheet" href="/assets/site/site.css?v=220138">
+  <link rel="stylesheet" href="/assets/site/site.css?v=220156">
   <script>document.documentElement.classList.add('js')</script>
   <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -136,6 +136,7 @@
 }</script>
 </head>
 <body>
+  <div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>
   <a class="skip-link" href="#main">انتقل إلى المحتوى</a>
   <header class="site-header">
     <div class="nav-shell">
@@ -167,10 +168,10 @@
           <p class="hero-note">ابتداء من 150 درهم في الشهر. 15 يوما مجانا، بلا التزام.</p>
         </div>
       </div>
-      <div class="hero-visual">
+      <div class="hero-visual" data-tilt>
         <img class="hero-dome" src="/assets/site/art/dome.webp" width="1536" height="624" alt="" aria-hidden="true" decoding="async">
-        <div class="wrap stage">
-          <figure class="device device--desk"><img src="/assets/site/shots/pressing-commandes-ar.webp" width="1280" height="800" alt="قائمة العمل في المصبنة: طلبات قيد الإنجاز، وجاهزة، ومتأخرة." fetchpriority="high"></figure>
+        <div class="wrap switch-wrap switch-wrap--tabs"><div class="switch switch--tabs" data-lens-demo data-tabs role="group" aria-label="شاشات الكاشير"><button type="button" data-lens-item class="on" aria-pressed="true" data-src="/assets/site/shots/pressing-commandes-ar.webp" data-alt="قائمة العمل في المصبنة: طلبات قيد الإنجاز، وجاهزة، ومتأخرة.">قائمة العمل</button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/pressing-depot-ar.webp" data-alt="شباك الإيداع: الأصناف حسب الفئات والتذكرة الجارية.">الإيداع</button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/pressing-retrait-ar.webp" data-alt="شاشة الاستلام: الطلب وُجد بالمسح، والقطع مُراجَعة.">الاستلام</button></div></div><div class="wrap stage">
+          <figure class="device device--desk" id="hero-desk"><img src="/assets/site/shots/pressing-commandes-ar.webp" width="1280" height="800" alt="قائمة العمل في المصبنة: طلبات قيد الإنجاز، وجاهزة، ومتأخرة." fetchpriority="high"></figure>
           
         </div>
         <p class="wrap demo-label">شاشات Kiwi الحقيقية، ببيانات تجريبية.</p>
@@ -180,27 +181,27 @@
     <section class="section" aria-labelledby="day-title">
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">يوم مع Kiwi</p><h2 class="title" id="day-title">يوم في المصبنة.</h2></div>
-        <ol class="day"><li><time>08:30</time><h3>الإيداع</h3><p>كل قطعة تُسجَّل ويوضع عليها ملصق، والتذكرة تحدد تاريخ الاستلام.</p></li><li><time>11:00</time><h3>الجولة</h3><p>طلبات الجمع لليوم تذهب إلى السائق، مجمّعة حسب الوقت.</p></li><li><time>15:00</time><h3>الورشة</h3><p>الطلبات تصبح «جاهزة»، والزبون يُخبَر.</p></li><li><time>18:30</time><h3>الاستلام</h3><p>تُمسح التذكرة، وتُراجع القطع، ويُسلَّم الطلب.</p></li></ol>
+        <ol class="day" data-reveal><li><time>08:30</time><h3>الإيداع</h3><p>كل قطعة تُسجَّل ويوضع عليها ملصق، والتذكرة تحدد تاريخ الاستلام.</p></li><li><time>11:00</time><h3>الجولة</h3><p>طلبات الجمع لليوم تذهب إلى السائق، مجمّعة حسب الوقت.</p></li><li><time>15:00</time><h3>الورشة</h3><p>الطلبات تصبح «جاهزة»، والزبون يُخبَر.</p></li><li><time>18:30</time><h3>الاستلام</h3><p>تُمسح التذكرة، وتُراجع القطع، ويُسلَّم الطلب.</p></li></ol>
       </div>
     </section>
 
     <section class="section" aria-label="المصبنات">
       <div class="wrap rows"><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">الإيداع، قطعة بقطعة.</h2><p class="muted">قميص، بذلة، لحاف، قفطان: لكل صنف ثمنه، ولكل قطعة ملصقها، والتذكرة تقول متى ترجع.</p><ul class="points"><li data-claim="pressing.labels"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>ملصق لكل قطعة،</b> مربوط بتذكرتها.</span></li><li data-claim="pressing.b2b"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>ثمن خاص لكل زبون</b> للفنادق والشركات.</span></li><li data-claim="caisse.arabic"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>تذاكر بالعربية</b> بحروف حقيقية.</span></li></ul></div>
-          <figure class="shot"><img src="/assets/site/shots/pressing-depot-ar.webp" width="1280" height="800" alt="شباك الإيداع: الأصناف حسب الفئات والتذكرة الجارية." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail shot--cut-left" style="--focus: 65% 0%; --zoom: 1.4"><img src="/assets/site/shots/pressing-depot-ar.webp" width="1280" height="800" alt="شباك الإيداع: الأصناف حسب الفئات والتذكرة الجارية." loading="lazy" decoding="async"></figure>
         </article><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">قائمة العمل، بالترتيب.</h2><p class="muted">للإنجاز، جاهزة، السجل. الطلبات المتأخرة تصعد إلى الأعلى، وكل زبون أُخبر يبقى ذلك مكتوبا.</p><ul class="points"><li data-claim="pressing.notify"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>«تم إخبار الزبون»</b> يقول من أخبره، ومتى، وعبر أي وسيلة.</span></li><li data-claim="pressing.rounds"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>الجمع والتوصيل</b> مجمّعان في جولات حسب اليوم والوقت.</span></li><li data-claim="pressing.cancel"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>الطلب الملغى يبقى ظاهرا،</b> مع اسم المسؤول.</span></li></ul></div>
-          <figure class="shot shot--detail" style="--focus: 0% 30%; --zoom: 1.5"><img src="/assets/site/shots/pressing-commandes-ar.webp" width="1280" height="800" alt="قائمة العمل في المصبنة، طلبا بطلب." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail shot--cut-right" style="--focus: 0% 30%; --zoom: 1.5"><img src="/assets/site/shots/pressing-commandes-ar.webp" width="1280" height="800" alt="قائمة العمل في المصبنة، طلبا بطلب." loading="lazy" decoding="async"></figure>
         </article><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">الاستلام، دون بحث.</h2><p class="muted">يمدّ الزبون تذكرته، فتقرأها الكاميرا، ويُفتح الطلب بقطعه تُراجَع واحدة واحدة.</p><ul class="points"><li data-claim="pressing.pickup"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>الكاميرا تقرأ التذكرة أو الملصق،</b> ثم تُغلق.</span></li><li data-claim="pressing.balance"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>تسبيق عند الإيداع، والباقي عند الاستلام:</b> ما دام هناك مبلغ مستحق، لا يُسلَّم الطلب.</span></li><li data-claim="caisse.invoice"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>فواتير بالـICE</b> للزبناء المهنيين.</span></li></ul></div>
-          <figure class="shot"><img src="/assets/site/shots/pressing-retrait-ar.webp" width="1280" height="800" alt="شاشة الاستلام: الطلب وُجد بالمسح، والقطع مُراجَعة." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail shot--cut-left" style="--focus: 70% 0%; --zoom: 1.4"><img src="/assets/site/shots/pressing-retrait-ar.webp" width="1280" height="800" alt="شاشة الاستلام: الطلب وُجد بالمسح، والقطع مُراجَعة." loading="lazy" decoding="async"></figure>
         </article></div>
     </section>
 
     <section class="section" aria-labelledby="also-title">
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="also-title">وفي الكاشير أيضا</h2></div>
-        <ul class="also"><li data-claim="caisse.dayreport"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/bar_chart.svg)"></i><h3>تقرير اليوم</h3><p>المداخيل حسب طريقة الأداء.</p></li><li data-claim="caisse.session"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/payments.svg)"></i><h3>الفتح والإغلاق</h3><p>رصيد عند الفتح، وعدّ عند الإغلاق.</p></li><li data-claim="caisse.manager"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/key.svg)"></i><h3>رموز الموظفين</h3><p>إلغاء أداء يتطلب رمز المسؤول.</p></li><li data-claim="caisse.devices"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/phonelink.svg)"></i><h3>على الجهاز الذي عندك</h3><p>حاسوب PC أو Mac أو لوحة Android أو آيباد.</p></li><li data-claim="caisse.cloudprint"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/tablet_mac.svg)"></i><h3>الكاشير على الآيباد</h3><p>التذكرة تذهب إلى طابعة الكونطوار.</p></li><li data-claim="caisse.offline"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/wifi_off.svg)"></i><h3>دون إنترنت</h3><p>الكاشير يحصّل دون إنترنت.</p></li></ul>
+        <ul class="also" data-reveal><li data-claim="caisse.dayreport"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/bar_chart.svg)"></i><h3>تقرير اليوم</h3><p>المداخيل حسب طريقة الأداء.</p></li><li data-claim="caisse.session"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/payments.svg)"></i><h3>الفتح والإغلاق</h3><p>رصيد عند الفتح، وعدّ عند الإغلاق.</p></li><li data-claim="caisse.manager"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/key.svg)"></i><h3>رموز الموظفين</h3><p>إلغاء أداء يتطلب رمز المسؤول.</p></li><li data-claim="caisse.devices"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/phonelink.svg)"></i><h3>على الجهاز الذي عندك</h3><p>حاسوب PC أو Mac أو لوحة Android أو آيباد.</p></li><li data-claim="caisse.cloudprint"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/tablet_mac.svg)"></i><h3>الكاشير على الآيباد</h3><p>التذكرة تذهب إلى طابعة الكونطوار.</p></li><li data-claim="caisse.offline"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/wifi_off.svg)"></i><h3>دون إنترنت</h3><p>الكاشير يحصّل دون إنترنت.</p></li></ul>
       </div>
     </section>
 
@@ -217,41 +218,44 @@
       </div></div>
     </section>
     <section class="section" aria-labelledby="faq-title">
-      <div class="wrap">
-        <div class="section-head"><h2 class="title" id="faq-title">أسئلة متكررة</h2></div>
-        <div class="faq"><details><summary>هل لكل قطعة ملصقها الخاص؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. طلب من خمس قطع يعطي خمسة ملصقات، كلها مربوطة بنفس التذكرة، لتعود كل قطعة إلى صاحبها.</p></details><details><summary>هل يُخبَر الزبون تلقائيا؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>لا يرسل Kiwi شيئا نيابة عنك. وحين يُخبر فريقك الزبون، يحفظ الطلب من أخبره، ومتى، وعبر أي وسيلة.</p></details><details><summary>هل لديكم أثمنة للفنادق؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. الثمن الخاص بزبون معيّن يتقدّم على الثمن العام للمصبنة.</p></details><details><summary>أي باقة لمصبنة؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>وحدة المصبنة متوفرة ابتداء من Kiwi Basic. ونقترح عليك خلال العرض الباقة التي تناسب نشاطك.</p></details></div>
+      <div class="wrap faq-grid">
+        <div>
+          <div class="section-head"><h2 class="title" id="faq-title">أسئلة متكررة</h2></div>
+          <div class="faq"><details><summary>هل لكل قطعة ملصقها الخاص؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. طلب من خمس قطع يعطي خمسة ملصقات، كلها مربوطة بنفس التذكرة، لتعود كل قطعة إلى صاحبها.</p></details><details><summary>هل يُخبَر الزبون تلقائيا؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>لا يرسل Kiwi شيئا نيابة عنك. وحين يُخبر فريقك الزبون، يحفظ الطلب من أخبره، ومتى، وعبر أي وسيلة.</p></details><details><summary>هل لديكم أثمنة للفنادق؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. الثمن الخاص بزبون معيّن يتقدّم على الثمن العام للمصبنة.</p></details><details><summary>أي باقة لمصبنة؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>وحدة المصبنة متوفرة ابتداء من Kiwi Basic. ونقترح عليك خلال العرض الباقة التي تناسب نشاطك.</p></details></div>
+        </div>
+        <aside class="ask" data-reveal><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chat.svg)"></i></span><h3>عندك سؤال آخر؟</h3><p>راسلنا على واتساب، وفريق Kiwi يجاوبك.</p><a class="button button--mint" href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A." target="_blank" rel="noreferrer">راسلنا على واتساب <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></aside>
       </div>
     </section>
 
     <section class="section" aria-labelledby="more-title">
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="more-title">Kiwi للمهن الأخرى</h2></div>
-        <div class="trade-grid"><a class="trade-card" href="/ar/كاشير-المطعم/">
-          <span class="thumb"><img src="/assets/site/shots/card-resto-salle-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        <div class="trade-grid" data-reveal><a class="trade-card span-6" href="/ar/كاشير-المطعم/">
+          <span class="thumb"><img src="/assets/site/shots/card-restaurant-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i></span>
           <h3>المطاعم والمقاهي</h3>
           <p>مخطط القاعة، النوادل، المطبخ، قائمة QR والوصفات بتكلفتها.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/كاشير-متجر-الملابس/">
-          <span class="thumb"><img src="/assets/site/shots/card-boutique-vente-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-6" href="/ar/كاشير-متجر-الملابس/">
+          <span class="thumb"><img src="/assets/site/shots/card-boutique-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i></span>
           <h3>متاجر الملابس</h3>
           <p>مخزون حسب المقاس واللون، التبديل، الأرصدة، الملصقات والوفاء.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/كاشير-البقالة/">
-          <span class="thumb"><img src="/assets/site/shots/card-epicerie-caisse-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/ar/كاشير-البقالة/">
+          <span class="thumb"><img src="/assets/site/shots/card-epicerie-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i></span>
           <h3>البقالة والسوبيرات</h3>
           <p>قراءة الباركود، كناش الكريدي، المخزون وتواريخ الصلاحية.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/كاشير-متجر-الديكور/">
-          <span class="thumb"><img src="/assets/site/shots/card-maison-vente-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/ar/كاشير-متجر-الديكور/">
+          <span class="thumb"><img src="/assets/site/shots/card-maison-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i></span>
           <h3>الديكور والأثاث المنزلي</h3>
           <p>الثمن المتفق عليه، بطاقات الزبناء، تبديل الهدايا والملصقات.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/برنامج-الفندق/">
-          <span class="thumb"><img src="/assets/site/shots/card-hotel-reception-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/ar/برنامج-الفندق/">
+          <span class="thumb"><img src="/assets/site/shots/card-hotel-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i></span>
           <h3>الفنادق والرياضات</h3>
           <p>الاستقبال، مخطط الغرف، تقويمات المنصات وحسابات الإقامة.</p>
@@ -300,12 +304,13 @@
           <li><a href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A." target="_blank" rel="noreferrer">WhatsApp</a></li>
         </ul></div>
       </div>
+      <img class="footer-mark" src="/images/kiwi-logo.svg" width="855" height="455" alt="" aria-hidden="true" loading="lazy" decoding="async">
       <div class="footer-base"><p>© 2026 · Kiwi. جميع الحقوق محفوظة.</p><p>تجربة مجانية لمدة 15 يوما، بلا التزام.</p></div>
     </div>
   </footer>
   <script src="/assets/liquid-lens.js?v=12" defer></script>
   <script src="/assets/trades.js?v=10" defer></script>
   <script src="/assets/landing-demo-funnel.js?v=9" defer></script>
-  <script src="/assets/site/site.js?v=364" defer></script>
+  <script src="/assets/site/site.js?v=374" defer></script>
 </body>
 </html>

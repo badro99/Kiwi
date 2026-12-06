@@ -54,18 +54,23 @@ function points(list) {
   return `<ul class="points">${list.map(([claim, text]) => `<li data-claim="${esc(claim)}">${icon('check')}<span>${text}</span></li>`).join('')}</ul>`;
 }
 
-/* Une capture de tablette (1280 × 800) ou, pour OrderPro, l'écran du
- * téléphone du client (780 × 1688, assets/features/). */
+/* Une capture de tablette (1280 × 800) ou, pour OrderPro, la fiche produit
+ * ouverte sur le téléphone du client (780 × 1262, recadrée de la vraie
+ * capture assets/features/orderpro-options : la fiche seule, sans la carte
+ * grisée derrière). */
 // Une ligne peut reprendre l'écran du héros : elle en montre alors un
 // détail, [nom, point fixe, zoom], pour ne pas répéter la même image.
 function shot(spec, locale, alt, eager = false) {
-  const [name, focus, zoom] = Array.isArray(spec) ? spec : [spec];
+  // `gutter` : le cadre finit dans une gouttière de la capture, rien à estomper sur le côté.
+  const [name, focus, zoom, edge] = Array.isArray(spec) ? spec : [spec];
   const phone = name.includes('orderpro');
-  const [w, h] = phone ? [780, 1688] : [1280, 800];
+  const [w, h] = phone ? [780, 1262] : [1280, 800];
   // La caisse arabe est en miroir : le point fixe change de côté avec elle.
   const [fx, fy] = focus ? focus.split(' ').map(parseFloat) : [];
   const at = locale === 'ar' ? 100 - fx : fx;
-  const detail = focus ? ` shot--detail" style="--focus: ${at}% ${fy}%; --zoom: ${Number(zoom)}` : '';
+  // Le côté coupé par le zoom s'efface dans le fond au lieu de trancher un mot.
+  const cut = edge === 'gutter' ? '' : at < 50 ? ' shot--cut-right' : at > 50 ? ' shot--cut-left' : '';
+  const detail = focus ? ` shot--detail${cut}" style="--focus: ${at}% ${fy}%; --zoom: ${Number(zoom)}` : '';
   return `<figure class="shot${phone ? ' shot--phone' : ''}${detail}"><img src="${esc(shotSrc(name, locale))}" width="${w}" height="${h}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}></figure>`;
 }
 
@@ -80,16 +85,46 @@ function art(name, cls) {
 
 /* Le héros : la vraie capture sur le dôme, avec la caisse posée devant.
  * `desk` et `till` sont des captures de assets/site/shots/. */
-function heroVisual(locale, desk, till, label) {
+function heroVisual(locale, desk, till, label, picker = '') {
   const img = (name, alt, eager) => `<img src="${esc(shotSrc(name, locale))}" width="1280" height="800" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' decoding="async"'}>`;
-  return `<div class="hero-visual">
+  const tag = till && till[2] ? `<a class="till-tag" href="${esc(till[2].href)}">${icon(till[2].icon)}<span>${esc(till[2].name)}</span>${icon('arrow_forward', 'flip')}</a>` : '';
+  return `<div class="hero-visual" data-tilt>
         ${art('dome', 'hero-dome').replace(' loading="lazy"', '')}
-        <div class="wrap stage${till ? ' stage--pair' : ''}">
-          <figure class="device device--desk">${img(desk[0], desk[1], true)}</figure>
-          ${till ? `<figure class="device device--till">${img(till[0], till[1], false)}</figure>` : ''}
+        ${picker.includes('data-switch') ? '<span class="dome-light" aria-hidden="true"></span>' : ''}${picker}<div class="wrap stage${till ? ' stage--pair' : ''}">
+          <figure class="device device--desk" id="hero-desk">${img(desk[0], desk[1], true)}</figure>
+          ${till ? `<figure class="device device--till" id="hero-till">${img(till[0], till[1], false)}${tag}</figure>` : ''}
         </div>
         <p class="wrap demo-label">${esc(label)}</p>
       </div>`;
+}
+
+/* Le fond de toute la page : halos menthe qui glissent avec le défilement
+ * et une poussière de points dessinée par site.js (immobile en mouvement réduit). */
+const AURA = '<div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>';
+
+/* Le sélecteur de métier du héros : chaque bouton montre la vraie caisse du
+ * métier sur la tablette (site.js), et la lentille liquide suit le choix. */
+function tradeSwitch(locale) {
+  const c = CHROME[locale];
+  const buttons = TRADES.map((t, i) => {
+    const tc = TRADE_COPY[t.id][locale];
+    return `<button type="button" data-lens-item${i === 0 ? ' class="on"' : ''} aria-pressed="${i === 0}" data-src="${esc(shotSrc(TRADE_COPY[t.id].shots.hero, locale))}" data-alt="${esc(tc.heroAlt)}" data-href="${esc(t.routes[locale])}" data-icon="${esc(t.icon)}" data-name="${esc(tc.name)}">${icon(t.icon)}<span>${esc(c.switchNames[t.id])}</span></button>`;
+  }).join('');
+  return `<div class="wrap switch-wrap"><div class="switch" data-lens-demo data-switch role="group" aria-label="${esc(c.switchLabel)}">${buttons}</div></div>`;
+}
+
+/* Les onglets du héros d'une page métier : chaque vraie capture du métier
+ * (la caisse puis les écrans des rangées, sans les détails ni le téléphone)
+ * passe sur la tablette, avec la même lentille que le sélecteur de l'accueil. */
+function heroTabs(locale, t, tc) {
+  const c = CHROME[locale];
+  // Les fiches (OrderPro, tailles) tiennent entières dans leur rangée : pas d'onglet en double.
+  const rowName = (r) => (Array.isArray(r) ? r[0] : r);
+  const names = [t.shots.hero, ...t.shots.rows.map(rowName).filter((n) => !/orderpro|tailles/.test(n))].filter((n, i, all) => all.indexOf(n) === i);
+  if (names.length < 2) return '';
+  const alt = (n) => (n === t.shots.hero ? tc.heroAlt : tc.rows[t.shots.rows.findIndex((r) => rowName(r) === n)].alt);
+  const buttons = names.map((n, i) => `<button type="button" data-lens-item${i === 0 ? ' class="on"' : ''} aria-pressed="${i === 0}" data-src="${esc(shotSrc(n, locale))}" data-alt="${esc(alt(n))}">${esc(c.heroTabs[n])}</button>`).join('');
+  return `<div class="wrap switch-wrap switch-wrap--tabs"><div class="switch switch--tabs" data-lens-demo data-tabs role="group" aria-label="${esc(c.tabsLabel)}">${buttons}</div></div>`;
 }
 
 function languageMenu(locale, routes, includeOthers) {
@@ -163,16 +198,21 @@ function footer(locale) {
           <li><a href="${esc(wa(pricingCopy[locale].demoMessages.demo))}" target="_blank" rel="noreferrer">WhatsApp</a></li>
         </ul></div>
       </div>
+      <img class="footer-mark" src="/images/kiwi-logo.svg" width="855" height="455" alt="" aria-hidden="true" loading="lazy" decoding="async">
       <div class="footer-base"><p>© 2026 · Kiwi. ${esc(c.rights)}</p><p>${esc(c.trial)}</p></div>
     </div>
   </footer>`;
 }
 
-function faqBlock(list, title) {
+function faqBlock(list, title, locale) {
+  const c = CHROME[locale];
   return `<section class="section" aria-labelledby="faq-title">
-      <div class="wrap">
-        <div class="section-head"><h2 class="title" id="faq-title">${esc(title)}</h2></div>
-        <div class="faq">${list.map(([q, a]) => `<details><summary>${esc(q)}${icon('add')}</summary><p>${a}</p></details>`).join('')}</div>
+      <div class="wrap faq-grid">
+        <div>
+          <div class="section-head"><h2 class="title" id="faq-title">${esc(title)}</h2></div>
+          <div class="faq">${list.map(([q, a]) => `<details><summary>${esc(q)}${icon('add')}</summary><p>${a}</p></details>`).join('')}</div>
+        </div>
+        <aside class="ask" data-reveal><span class="pillar-icon">${icon('chat')}</span><h3>${esc(c.askTitle)}</h3><p>${esc(c.askBody)}</p>${arrowButton(wa(pricingCopy[locale].demoMessages.demo), c.askCta, 'button--mint', ' target="_blank" rel="noreferrer"')}</aside>
       </div>
     </section>`;
 }
@@ -271,12 +311,19 @@ function pricingSection(locale) {
     const yearlyTotal = price.total ? p.billedYearly.replace('{total}', formatPrice(price.total, locale)) : p.ultraNoAnnual;
     const amount = (value, cls) => `<p class="amount ${cls}"><b>${formatPrice(value, locale)}</b><span>${esc(p.currency)} ${esc(p.monthlySuffix)}</span></p>`;
     const cta = contact ? arrowButton(wa(tier.contactMessage), tier.cta, 'button--ghost', ' target="_blank" rel="noreferrer"') : arrowButton(signup(tier.signupPlan), tier.cta, price.glow ? 'button--mint' : '');
+    const li = (f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`;
+    /* Six points visibles, le reste derrière « voir les autres » ; jamais un seul caché. */
+    const cut = tier.features.length > 7 ? 6 : tier.features.length;
+    const shown = tier.features.slice(0, cut);
+    const rest = tier.features.slice(cut);
+    const more = rest.length ? `<details class="more"><summary>${esc(c.seeMore.replace('{n}', rest.length))}${icon('expand_more')}</summary><ul class="points">${rest.map(li).join('')}</ul></details>` : '<span class="more"></span>';
     return `<article class="tier${price.glow ? ' tier--glow' : ''}">
-          <h3>${esc(tier.name)}</h3>
-          ${amount(price.monthly, 'is-monthly')}${amount(price.annual || price.monthly, 'is-yearly')}
-          <p class="bill is-monthly">${esc(p.billedMonthly)}</p><p class="bill is-yearly">${esc(yearlyTotal)}</p>
+          <h3>${esc(tier.name)}${price.glow ? `<span class="tag">${esc(c.proTag)}</span>` : ''}</h3>
+          <div class="amounts">${amount(price.monthly, 'is-monthly')}${amount(price.annual || price.monthly, 'is-yearly')}<p class="bill is-monthly">${esc(p.billedMonthly)}</p><p class="bill is-yearly">${esc(yearlyTotal)}</p></div>
           ${cta}
-          <ul class="points">${tier.features.map((f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`).join('')}</ul>
+          <ul class="points">${shown.map(li).join('')}</ul>
+          ${more}
+          <p class="fit">${icon('storefront')}<span>${esc(c.tierFit[i])}</span></p>
         </article>`;
   }).join('');
   return `<section class="section" id="pricing" aria-labelledby="pricing-title" data-period="mensuel">
@@ -286,7 +333,7 @@ function pricingSection(locale) {
           <p class="lede">${esc(p.body)}</p>
           <div class="billing" data-lens-demo role="group" aria-label="${esc(p.billingLabel)}">${p.periods.map((period, i) => `<button type="button" data-lens-item data-period="${period.value}" aria-pressed="${i === 0}"${i === 0 ? ' class="on"' : ''}>${esc(period.label)}</button>`).join('')}</div>
         </div>
-        <div class="tiers">${tiers}</div>
+        <div class="tiers" data-reveal>${tiers}</div>
         <div class="ultimate"><div><h3>${esc(p.ultimate.name)} · ${esc(p.quote)}</h3><p>${esc(p.ultimate.description)}</p></div>${arrowButton(wa(p.ultimate.contactMessage), p.ultimate.cta, 'button--ghost', ' target="_blank" rel="noreferrer"')}</div>
         <p class="trade-more">${esc(c.pricingFoot)}</p>
       </div>
@@ -294,14 +341,17 @@ function pricingSection(locale) {
 }
 
 /* ── Accueil ──────────────────────────────────────────────────────────── */
+/* Les cartes métier en bento : 7/5, 5/7, 6/6 sur l'accueil (six cartes),
+ * 6/6 puis 4/4/4 sur une page métier (les cinq autres). Chaque vignette est
+ * le tiers parlant de la vraie caisse (plan de salle, grille de caftans…). */
+const BENTO = { 6: [7, 5, 5, 7, 6, 6], 5: [6, 6, 4, 4, 4] };
 function tradeCards(locale, exclude) {
   const c = CHROME[locale];
-  return TRADES.filter((t) => t.id !== exclude).map((t) => {
+  const list = TRADES.filter((t) => t.id !== exclude);
+  return list.map((t, i) => {
     const tc = TRADE_COPY[t.id][locale];
-    const first = TRADE_COPY[t.id].shots.rows[0];
-    const card = Array.isArray(first) ? first[0] : first;
-    return `<a class="trade-card" href="${esc(t.routes[locale])}">
-          <span class="thumb"><img src="/assets/site/shots/card-${card}-${locale}.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+    return `<a class="trade-card span-${BENTO[list.length][i]}" href="${esc(t.routes[locale])}">
+          <span class="thumb"><img src="/assets/site/shots/card-${t.id}-${locale}.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge">${icon(t.icon)}</span>
           <h3>${esc(tc.name)}</h3>
           <p>${esc(tc.card)}</p>
@@ -324,14 +374,47 @@ function renderHome(locale) {
       faqLd(id, h.faq),
     ] },
   };
-  const chips = TRADES.map((t) => `<a class="chip" href="${esc(t.routes[locale])}">${icon(t.icon)}${esc(TRADE_COPY[t.id][locale].name)}</a>`).join('');
-  const pillars = h.pillars.map(([ic, title, text, claim]) => `<article class="pillar" data-claim="${esc(claim)}"><span class="pillar-icon">${icon(ic)}</span><h3>${esc(title)}</h3><p>${text}</p></article>`).join('');
-  const proof = h.proof.items.map(([title, text, claim]) => `<li data-claim="${esc(claim)}"><h3>${esc(title)}</h3><p>${text}</p></li>`).join('');
-  const security = h.security.items.map(([ic, title, text]) => `<article class="pillar"><span class="pillar-icon">${icon(ic)}</span><h3>${esc(title)}</h3><p>${esc(text)}</p></article>`).join('');
-  const scriptsList = h.languages.rows.map(([sample, label, lang]) => `<li><span${lang ? ` lang="${lang}"` : ''} class="sample">${esc(sample)}</span><span>${esc(label)}</span></li>`).join('');
+  /* Les piliers en bento : deux portent la vraie capture (carnet, stock), la
+   * caisse hors ligne a sa grande carte animée, les autres restent du texte. */
+  const PILLAR_LAYOUT = { 'caisse.carnet': ['span-7 pillar--shot', 'pillar-carnet'], 'stock.sale': ['span-5 pillar--shot', 'pillar-stock'], 'caisse.offline': ['span-4 pillar--tall'] };
+  const PILLAR_ORDER = ['caisse.carnet', 'stock.sale', 'caisse.offline', 'caisse.manager', 'caisse.invoice', 'op.qr', 'caisse.cloudprint', 'home.approvals', 'epicerie.wa'];
+  const byClaim = Object.fromEntries(h.pillars.map((p) => [p[3], p]));
+  // Les piliers sans capture ne refont pas une grille de cartes : ils forment
+  // une seule carte en liste réglée, à côté de la carte hors ligne.
+  const ordered = [...PILLAR_ORDER.filter((id) => byClaim[id]), ...h.pillars.map((p) => p[3]).filter((id) => !PILLAR_ORDER.includes(id))];
+  const listed = ordered.filter((id) => !PILLAR_LAYOUT[id]);
+  const cards = ordered.filter((id) => PILLAR_LAYOUT[id]).map((id) => {
+    const [ic, title, text, claim] = byClaim[id];
+    const [cls, img] = PILLAR_LAYOUT[claim];
+    const shotImg = img ? `<span class="pillar-shot"><img src="/assets/site/shots/${img}-${locale}.webp" width="1200" height="540" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>` : '';
+    const rings = cls.includes('pillar--tall') ? '<span class="rings" aria-hidden="true"><span></span><span></span><span></span></span>' : '';
+    return `<article class="pillar ${cls}" data-claim="${esc(claim)}">${rings}<span class="pillar-icon">${icon(ic)}</span><h3>${esc(title)}</h3><p>${text}</p>${shotImg}</article>`;
+  });
+  const list = `<div class="pillar pillar--list span-8"><ul class="pillar-list">${listed.map((id) => {
+    const [ic, title, text, claim] = byClaim[id];
+    return `<li data-claim="${esc(claim)}">${icon(ic)}<div><h3>${esc(title)}</h3><p>${text}</p></div></li>`;
+  }).join('')}</ul></div>`;
+  const pillars = cards.join('') + (listed.length ? list : '');
+  /* Chaque essai porte un petit état de caisse qui bascule quand il entre à l'écran. */
+  const stepUi = (ui) => {
+    if (!ui) return '';
+    const ar = (t) => /[\u0600-\u06FF]/.test(t) && locale !== 'ar' ? ' lang="ar" dir="rtl"' : '';
+    // Sans état de départ, la puce est réservée dès la première image (un
+    // contour et un curseur), puis le texte s'y tape.
+    const from = ui[0] ? `<span class="from"${ar(ui[0])}>${esc(ui[0])}</span>` : `<span class="from from--caret"${ar(ui[1])}></span>`;
+    return `<span class="step-ui" aria-hidden="true">${from}<span class="to${ui[0] ? '' : ' to--type'}"${ar(ui[1])}>${esc(ui[1])}</span></span>`;
+  };
+  const proof = h.proof.items.map(([title, text, claim, ui]) => `<li data-claim="${esc(claim)}">${stepUi(ui)}<h3>${esc(title)}</h3><p>${text}</p></li>`).join('');
+  const security = h.security.items.map(([ic, title, text]) => `<li>${icon(ic)}<div><h3>${esc(title)}</h3><p>${esc(text)}</p></div></li>`).join('');
+  // Le montant reste une suite latine isolée : sans <bdi>, « MAD » saute de côté dans la ligne arabe.
+  const sampleHtml = (sample) => sample.split(' · ').map((part, i) => (i && /\d/.test(part) ? `<bdi dir="ltr">${esc(part)}</bdi>` : esc(part))).join(' · ');
+  // La même fiche boutique dans chaque langue : elle ne paraît nulle part ailleurs sur l'accueil.
+  const langAlt = (lang) => (lang === 'ar' ? h.hero.langAlt : TRADE_COPY.boutique[locale].rows[0].alt);
+  const scriptsList = h.languages.rows.map(([sample, label, lang]) => `<li><button type="button"${lang === 'ar' ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'} data-src="${esc(shotSrc('boutique-tailles', lang))}" data-alt="${esc(langAlt(lang))}"><span${lang ? ` lang="${lang}"` : ''}${lang ? ` dir="${lang === 'ar' ? 'rtl' : 'ltr'}"` : ''} class="sample">${sampleHtml(sample)}</span><span>${esc(label)}</span></button></li>`).join('');
 
   return `${head(locale, page)}
 <body>
+  ${AURA}
   ${header(locale, HOME.routes, null, true)}
   <main id="main">
     <section class="hero hero--home" aria-labelledby="hero-title">
@@ -344,14 +427,13 @@ function renderHome(locale) {
           <p class="hero-note">${esc(h.hero.note)}</p>
         </div>
       </div>
-      ${heroVisual(locale, ['dashboard', h.hero.dashAlt], ['resto-ticket', h.hero.shotAlt], h.hero.demoLabel)}
-      <div class="wrap"><nav class="chips" aria-label="${esc(h.hero.chooser)}">${chips}</nav></div>
+      ${heroVisual(locale, ['dashboard', h.hero.dashAlt], [TRADE_COPY.restaurant.shots.hero, TRADE_COPY.restaurant[locale].heroAlt, { href: TRADES[0].routes[locale], icon: TRADES[0].icon, name: TRADE_COPY.restaurant[locale].name }], h.hero.demoLabel, tradeSwitch(locale))}
     </section>
 
     <section class="section" id="metiers" aria-labelledby="trades-title">
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">${esc(h.trades.eyebrow)}</p><h2 class="title" id="trades-title">${esc(h.trades.title)}</h2><p class="lede">${esc(h.trades.body)}</p></div>
-        <div class="trade-grid">${tradeCards(locale)}</div>
+        <div class="trade-grid" data-reveal>${tradeCards(locale)}</div>
         <p class="trade-more">${esc(h.trades.more)}</p>
       </div>
     </section>
@@ -360,34 +442,37 @@ function renderHome(locale) {
       ${art('ribbon', 'section-art')}
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">${esc(h.pillarsHead.eyebrow)}</p><h2 class="title" id="pillars-title">${esc(h.pillarsHead.title)}</h2><p class="lede">${esc(h.pillarsHead.body)}</p></div>
-        <div class="pillars">${pillars}</div>
+        <div class="pillars" data-reveal>${pillars}</div>
       </div>
     </section>
 
     <section class="section" id="stats" aria-labelledby="proof-title">
       <div class="wrap"><div class="proof" data-reveal>
         <div class="section-head"><p class="eyebrow">${esc(h.proof.eyebrow)}</p><h2 class="title" id="proof-title">${esc(h.proof.title)}</h2><p class="lede">${esc(h.proof.body)}</p></div>
-        <ol class="proof-list">${proof}</ol>
+        <ol class="proof-list" data-reveal>${proof}</ol>
       </div></div>
     </section>
 
     <section class="section" aria-labelledby="lang-title">
       <div class="wrap split">
-        <div class="row-copy"><p class="eyebrow">${esc(h.languages.eyebrow)}</p><h2 class="title" id="lang-title">${esc(h.languages.title)}</h2><p class="lede">${esc(h.languages.body)}</p><ul class="scripts" data-claim="caisse.arabic">${scriptsList}</ul></div>
-        <figure class="shot lang-shot" data-reveal><img src="${esc(shotSrc('resto-ticket', locale === 'ar' ? 'fr' : 'ar'))}" width="1280" height="800" alt="${esc(h.hero.langAlt)}" loading="lazy" decoding="async"></figure>
+        <div class="row-copy"><p class="eyebrow">${esc(h.languages.eyebrow)}</p><h2 class="title" id="lang-title">${esc(h.languages.title)}</h2><p class="lede">${esc(h.languages.body)}</p><ul class="scripts" data-claim="caisse.arabic" data-langs aria-label="${esc(h.languages.eyebrow)}">${scriptsList}</ul></div>
+        <figure class="shot lang-shot" id="lang-till" data-reveal><span class="lang-crop"><img src="${esc(shotSrc('boutique-tailles', 'ar'))}" width="1280" height="800" alt="${esc(h.hero.langAlt)}" loading="lazy" decoding="async"></span></figure>
       </div>
     </section>
 
     <section class="section" id="clients" aria-labelledby="clients-title">
       <div class="wrap">
         <div class="section-head section-head--center"><h2 class="title" id="clients-title">${esc(h.clients.title)}</h2><p class="lede">${esc(h.clients.body)}</p></div>
+        <div class="clients-stage">
+        ${art('dome', 'clients-dome')}
         <div class="logos" data-reveal>
           <img src="/images/clients/mix-restaurant.png" width="184" height="186" alt="MIX Restaurant" loading="lazy">
           <img src="/images/clients/pasta-corner.png" width="206" height="168" alt="Pasta Corner" loading="lazy">
           <img class="wide" src="/images/clients/startoner.png" width="462" height="114" alt="Startoner" loading="lazy">
           <img class="wide" src="/images/clients/claro.png" width="126" height="38" alt="Claro" loading="lazy">
         </div>
-        <blockquote class="quote" id="testimonials"><p>${esc(h.clients.quote)}</p><footer><b>${esc(h.clients.author)}</b> · ${esc(h.clients.place)}</footer></blockquote>
+        <blockquote class="quote" id="testimonials" data-reveal><span class="quote-mark" aria-hidden="true">${icon('format_quote')}</span><p>${esc(h.clients.quote)}</p><footer><b>${esc(h.clients.author)}</b><span>${esc(h.clients.place)}</span></footer></blockquote>
+        </div>
       </div>
     </section>
 
@@ -396,12 +481,14 @@ function renderHome(locale) {
     <section class="section section--art section--art-flip" id="security" aria-labelledby="security-title">
       ${art('ribbon', 'section-art')}
       <div class="wrap">
-        <div class="section-head"><h2 class="title" id="security-title">${esc(h.security.title)}</h2><p class="lede">${esc(h.security.body)}</p></div>
-        <div class="pillars">${security}</div>
+        <div class="secure">
+          <div class="section-head"><h2 class="title" id="security-title">${esc(h.security.title)}</h2><p class="lede">${esc(h.security.body)}</p></div>
+          <ul class="secure-list" data-reveal>${security}</ul>
+        </div>
       </div>
     </section>
 
-    ${faqBlock(h.faq, h.faqTitle)}
+    ${faqBlock(h.faq, h.faqTitle, locale)}
     ${ctaBlock(locale, h.cta)}
   </main>
   ${footer(locale)}
@@ -458,6 +545,7 @@ function renderTrade(trade, locale) {
 
   return `${head(locale, page)}
 <body>
+  ${AURA}
   ${header(locale, trade.routes, 'trade', false)}
   <main id="main">
     <section class="hero hero--trade" aria-labelledby="hero-title">
@@ -471,13 +559,13 @@ function renderTrade(trade, locale) {
           <p class="hero-note">${esc(planName ? c.heroPlan.replace('{plan}', `Kiwi ${planName}`).replace('{price}', formatPrice(planPrice.monthly, locale)) : c.heroAny.replace('{price}', formatPrice(prices[0].monthly, locale)))}</p>
         </div>
       </div>
-      ${heroVisual(locale, [t.shots.hero, tc.heroAlt], null, HOME_COPY[locale].hero.demoLabel)}
+      ${heroVisual(locale, [t.shots.hero, tc.heroAlt], null, HOME_COPY[locale].hero.demoLabel, heroTabs(locale, t, tc))}
     </section>
 
     <section class="section" aria-labelledby="day-title">
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">${esc(c.dayEyebrow)}</p><h2 class="title" id="day-title">${esc(tc.dayTitle)}</h2></div>
-        <ol class="day">${day}</ol>
+        <ol class="day" data-reveal>${day}</ol>
       </div>
     </section>
 
@@ -488,17 +576,17 @@ function renderTrade(trade, locale) {
     <section class="section" aria-labelledby="also-title">
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="also-title">${esc(c.alsoTitle)}</h2></div>
-        <ul class="also">${also}</ul>
+        <ul class="also" data-reveal>${also}</ul>
       </div>
     </section>
 
     ${planBlock}
-    ${faqBlock(tc.faq, c.faqTitle)}
+    ${faqBlock(tc.faq, c.faqTitle, locale)}
 
     <section class="section" aria-labelledby="more-title">
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="more-title">${esc(c.otherTrades)}</h2></div>
-        <div class="trade-grid">${tradeCards(locale, trade.id)}</div>
+        <div class="trade-grid" data-reveal>${tradeCards(locale, trade.id)}</div>
         <div class="links"><div><h3>${esc(c.readMore)}</h3><ul>${related}</ul></div><div><h3>${esc(c.features)}</h3><ul>
           <li><a href="${esc(FEATURE_LINKS.caisse[locale])}">${icon('arrow_forward', 'flip')}${esc(c.featureCaisse)}</a></li>
           <li><a href="${esc(FEATURE_LINKS.stock[locale])}">${icon('arrow_forward', 'flip')}${esc(c.featureStock)}</a></li>

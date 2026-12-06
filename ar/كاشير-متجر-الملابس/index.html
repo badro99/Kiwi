@@ -27,7 +27,7 @@
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
-  <link rel="stylesheet" href="/assets/site/site.css?v=220138">
+  <link rel="stylesheet" href="/assets/site/site.css?v=220156">
   <script>document.documentElement.classList.add('js')</script>
   <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -136,6 +136,7 @@
 }</script>
 </head>
 <body>
+  <div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>
   <a class="skip-link" href="#main">انتقل إلى المحتوى</a>
   <header class="site-header">
     <div class="nav-shell">
@@ -167,10 +168,10 @@
           <p class="hero-note">مع Kiwi Plus، 300 درهم في الشهر. 15 يوما مجانا، بلا التزام.</p>
         </div>
       </div>
-      <div class="hero-visual">
+      <div class="hero-visual" data-tilt>
         <img class="hero-dome" src="/assets/site/art/dome.webp" width="1536" height="624" alt="" aria-hidden="true" decoding="async">
-        <div class="wrap stage">
-          <figure class="device device--desk"><img src="/assets/site/shots/boutique-vente-ar.webp" width="1280" height="800" alt="كاشير المتجر في Kiwi: الكتالوج بالصور على جهة، والتذكرة على الجهة الأخرى." fetchpriority="high"></figure>
+        <div class="wrap switch-wrap switch-wrap--tabs"><div class="switch switch--tabs" data-lens-demo data-tabs role="group" aria-label="شاشات الكاشير"><button type="button" data-lens-item class="on" aria-pressed="true" data-src="/assets/site/shots/boutique-vente-ar.webp" data-alt="كاشير المتجر في Kiwi: الكتالوج بالصور على جهة، والتذكرة على الجهة الأخرى.">البيع</button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/boutique-echanges-ar.webp" data-alt="شاشة التبديل والأرصدة: تذاكر اليوم جاهزة للاسترجاع.">التبديل</button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/boutique-inventaire-ar.webp" data-alt="جرد المتجر: الموديلات والنسخ والكميات.">المخزون</button></div></div><div class="wrap stage">
+          <figure class="device device--desk" id="hero-desk"><img src="/assets/site/shots/boutique-vente-ar.webp" width="1280" height="800" alt="كاشير المتجر في Kiwi: الكتالوج بالصور على جهة، والتذكرة على الجهة الأخرى." fetchpriority="high"></figure>
           
         </div>
         <p class="wrap demo-label">شاشات Kiwi الحقيقية، ببيانات تجريبية.</p>
@@ -180,27 +181,27 @@
     <section class="section" aria-labelledby="day-title">
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">يوم مع Kiwi</p><h2 class="title" id="day-title">يوم في المتجر.</h2></div>
-        <ol class="day"><li><time>10:00</time><h3>الافتتاح</h3><p>يُحسب رصيد الصندوق. وسلعة الأمس ملصقاتها جاهزة.</p></li><li><time>13:00</time><h3>القياس</h3><p>زبونة مترددة بين مقاسين. مخزون كل واحد يظهر بلمسة.</p></li><li><time>17:30</time><h3>التبديل</h3><p>فستان يرجع وآخر يخرج. والتذكرة تحفظ الفرق ومن قام به.</p></li><li><time>20:00</time><h3>الإغلاق</h3><p>عدّ الصندوق، وتقرير اليوم، والسلع التي يجب إعادة طلبها.</p></li></ol>
+        <ol class="day" data-reveal><li><time>10:00</time><h3>الافتتاح</h3><p>يُحسب رصيد الصندوق. وسلعة الأمس ملصقاتها جاهزة.</p></li><li><time>13:00</time><h3>القياس</h3><p>زبونة مترددة بين مقاسين. مخزون كل واحد يظهر بلمسة.</p></li><li><time>17:30</time><h3>التبديل</h3><p>فستان يرجع وآخر يخرج. والتذكرة تحفظ الفرق ومن قام به.</p></li><li><time>20:00</time><h3>الإغلاق</h3><p>عدّ الصندوق، وتقرير اليوم، والسلع التي يجب إعادة طلبها.</p></li></ol>
       </div>
     </section>
 
     <section class="section" aria-label="متاجر الملابس">
       <div class="wrap rows"><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">الموديل، بمقاساته وألوانه.</h2><p class="muted">بطاقة واحدة لكل موديل، والمخزون الدقيق لكل نسخة منه. بيع الأسود بمقاس M لا يمسّ البيج بمقاس S.</p><ul class="points"><li data-claim="stock.variants"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>مخزون لكل مقاس ولكل لون،</b> في بطاقة موديل واحدة.</span></li><li data-claim="boutique.allsizes"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>البيع بالجملة:</b> زر «كل المقاسات» يضيف S وM وL بلمسة.</span></li><li data-claim="caisse.scan"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>قارئ الباركود أو كاميرا الهاتف</b> لقراءة الرموز.</span></li></ul></div>
-          <figure class="shot shot--detail" style="--focus: 100% 15%; --zoom: 1.7"><img src="/assets/site/shots/boutique-vente-ar.webp" width="1280" height="800" alt="كتالوج المتجر بالصور وتذكرة البيع." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail" style="--focus: 50% 13.8%; --zoom: 2.3"><img src="/assets/site/shots/boutique-tailles-ar.webp" width="1280" height="800" alt="بطاقة Caftan Velours في الكاشير: مخزون كل مقاس من S إلى XL، واللون المطلوب." loading="lazy" decoding="async"></figure>
         </article><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">التبديل، دون صراع مع الكاشير.</h2><p class="muted">إرجاع، تبديل، رصيد أو بطاقة هدية: لكل حالة زرّها، والتذكرة تحفظ أثر كل شيء.</p><ul class="points"><li data-claim="caisse.returns"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>الإرجاع والتبديل والأرصدة،</b> بما فيها الاسترداد الجزئي.</span></li><li data-claim="boutique.exchangecut"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>تخفيض عند التبديل</b> يبقى مكتوبا في التذكرة، مع اسم من منحه.</span></li><li data-claim="boutique.giftcard"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>بطاقة هدية</b> تُباع في الكاشير بموافقة المسؤول.</span></li></ul></div>
-          <figure class="shot"><img src="/assets/site/shots/boutique-echanges-ar.webp" width="1280" height="800" alt="شاشة التبديل والأرصدة: تذاكر اليوم جاهزة للاسترجاع." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail shot--cut-left" style="--focus: 100% 0%; --zoom: 1.5"><img src="/assets/site/shots/boutique-echanges-ar.webp" width="1280" height="800" alt="شاشة التبديل والأرصدة: تذاكر اليوم جاهزة للاسترجاع." loading="lazy" decoding="async"></figure>
         </article><article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">المخزون، قطعة بقطعة.</h2><p class="muted">عند الاستلام، تأخذ كل قطعة ملصقها. وبعدها يخبرك Kiwi بما يُباع، وما يبقى، وما يربحك.</p><ul class="points"><li data-claim="stock.labels"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>ملصق باركود لكل قطعة مستلمة،</b> جاهز للطباعة.</span></li><li data-claim="stock.lowstock"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>تنبيه عند نقص المخزون</b> لكل سلعة، ومرة أخرى عند نفادها.</span></li><li data-claim="stock.margin"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span><b>ثمن الشراء والهامش</b> لكل سلعة.</span></li></ul></div>
-          <figure class="shot"><img src="/assets/site/shots/boutique-inventaire-ar.webp" width="1280" height="800" alt="جرد المتجر: الموديلات والنسخ والكميات." loading="lazy" decoding="async"></figure>
+          <figure class="shot shot--detail shot--cut-left" style="--focus: 100% 81.8%; --zoom: 1.44"><img src="/assets/site/shots/boutique-inventaire-ar.webp" width="1280" height="800" alt="جرد المتجر: الموديلات والنسخ والكميات." loading="lazy" decoding="async"></figure>
         </article></div>
     </section>
 
     <section class="section" aria-labelledby="also-title">
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="also-title">وفي الكاشير أيضا</h2></div>
-        <ul class="also"><li data-claim="boutique.wareceipt"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chat.svg)"></i><h3>وصل واتساب</h3><p>يُرسل الوصل عبر واتساب، والتخفيض مكتوب قبل المجموع مباشرة.</p></li><li data-claim="loyalty.wallet"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/redeem.svg)"></i><h3>بطاقة وفاء في الهاتف</h3><p>بطاقة في هاتف الزبونة تمتلئ مع كل شراء.</p></li><li data-claim="caisse.discount"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/percent.svg)"></i><h3>تخفيضات مضبوطة</h3><p>لكل تخفيض سببه. والتخفيض الذي يخرج عن قواعدك يُنبَّه إليه.</p></li><li data-claim="stock.import"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/upload.svg)"></i><h3>استيراد الكتالوج</h3><p>من ملف CSV أو ملف Excel بالفرنسية.</p></li><li data-claim="caisse.invoice"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/receipt_long.svg)"></i><h3>فواتير بالـICE</h3><p>الـICE والتعريف الضريبي والسجل التجاري في الفاتورة، والضريبة بالسنتيم.</p></li><li data-claim="caisse.offline"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/wifi_off.svg)"></i><h3>دون إنترنت</h3><p>الكاشير يبيع دون إنترنت، وكل شيء يصعد حين تعود الشبكة.</p></li></ul>
+        <ul class="also" data-reveal><li data-claim="boutique.wareceipt"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chat.svg)"></i><h3>وصل واتساب</h3><p>يُرسل الوصل عبر واتساب، والتخفيض مكتوب قبل المجموع مباشرة.</p></li><li data-claim="loyalty.wallet"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/redeem.svg)"></i><h3>بطاقة وفاء في الهاتف</h3><p>بطاقة في هاتف الزبونة تمتلئ مع كل شراء.</p></li><li data-claim="caisse.discount"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/percent.svg)"></i><h3>تخفيضات مضبوطة</h3><p>لكل تخفيض سببه. والتخفيض الذي يخرج عن قواعدك يُنبَّه إليه.</p></li><li data-claim="stock.import"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/upload.svg)"></i><h3>استيراد الكتالوج</h3><p>من ملف CSV أو ملف Excel بالفرنسية.</p></li><li data-claim="caisse.invoice"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/receipt_long.svg)"></i><h3>فواتير بالـICE</h3><p>الـICE والتعريف الضريبي والسجل التجاري في الفاتورة، والضريبة بالسنتيم.</p></li><li data-claim="caisse.offline"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/wifi_off.svg)"></i><h3>دون إنترنت</h3><p>الكاشير يبيع دون إنترنت، وكل شيء يصعد حين تعود الشبكة.</p></li></ul>
       </div>
     </section>
 
@@ -217,41 +218,44 @@
       </div></div>
     </section>
     <section class="section" aria-labelledby="faq-title">
-      <div class="wrap">
-        <div class="section-head"><h2 class="title" id="faq-title">أسئلة متكررة</h2></div>
-        <div class="faq"><details><summary>هل أحتاج إلى بطاقة لكل مقاس؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>لا. تكفي بطاقة واحدة لكل موديل، والمقاسات والألوان نسخ منها، لكل واحدة مخزونها وباركودها.</p></details><details><summary>هل نطبع ملصقاتنا بأنفسنا؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. عند استلام السلعة، يحضّر Kiwi عددا من ملصقات الباركود بقدر القطع المستلمة.</p></details><details><summary>كيف يتم التبديل دون تذكرة؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>تُسترجع التذكرة برقمها أو بهاتف الزبونة. ويحفظ التبديل الثمن المدفوع، والتخفيض إن وُجد، واسم من منحه.</p></details><details><summary>هل تتوصل زبوناتي بالوصل؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم، عبر واتساب بلمسة واحدة، أو مطبوعا على طابعة الكونطوار الحرارية.</p></details></div>
+      <div class="wrap faq-grid">
+        <div>
+          <div class="section-head"><h2 class="title" id="faq-title">أسئلة متكررة</h2></div>
+          <div class="faq"><details><summary>هل أحتاج إلى بطاقة لكل مقاس؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>لا. تكفي بطاقة واحدة لكل موديل، والمقاسات والألوان نسخ منها، لكل واحدة مخزونها وباركودها.</p></details><details><summary>هل نطبع ملصقاتنا بأنفسنا؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم. عند استلام السلعة، يحضّر Kiwi عددا من ملصقات الباركود بقدر القطع المستلمة.</p></details><details><summary>كيف يتم التبديل دون تذكرة؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>تُسترجع التذكرة برقمها أو بهاتف الزبونة. ويحفظ التبديل الثمن المدفوع، والتخفيض إن وُجد، واسم من منحه.</p></details><details><summary>هل تتوصل زبوناتي بالوصل؟<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>نعم، عبر واتساب بلمسة واحدة، أو مطبوعا على طابعة الكونطوار الحرارية.</p></details></div>
+        </div>
+        <aside class="ask" data-reveal><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chat.svg)"></i></span><h3>عندك سؤال آخر؟</h3><p>راسلنا على واتساب، وفريق Kiwi يجاوبك.</p><a class="button button--mint" href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A." target="_blank" rel="noreferrer">راسلنا على واتساب <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></aside>
       </div>
     </section>
 
     <section class="section" aria-labelledby="more-title">
       <div class="wrap">
         <div class="section-head"><h2 class="title" id="more-title">Kiwi للمهن الأخرى</h2></div>
-        <div class="trade-grid"><a class="trade-card" href="/ar/كاشير-المطعم/">
-          <span class="thumb"><img src="/assets/site/shots/card-resto-salle-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        <div class="trade-grid" data-reveal><a class="trade-card span-6" href="/ar/كاشير-المطعم/">
+          <span class="thumb"><img src="/assets/site/shots/card-restaurant-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i></span>
           <h3>المطاعم والمقاهي</h3>
           <p>مخطط القاعة، النوادل، المطبخ، قائمة QR والوصفات بتكلفتها.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/كاشير-البقالة/">
-          <span class="thumb"><img src="/assets/site/shots/card-epicerie-caisse-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-6" href="/ar/كاشير-البقالة/">
+          <span class="thumb"><img src="/assets/site/shots/card-epicerie-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i></span>
           <h3>البقالة والسوبيرات</h3>
           <p>قراءة الباركود، كناش الكريدي، المخزون وتواريخ الصلاحية.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/كاشير-متجر-الديكور/">
-          <span class="thumb"><img src="/assets/site/shots/card-maison-vente-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/ar/كاشير-متجر-الديكور/">
+          <span class="thumb"><img src="/assets/site/shots/card-maison-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i></span>
           <h3>الديكور والأثاث المنزلي</h3>
           <p>الثمن المتفق عليه، بطاقات الزبناء، تبديل الهدايا والملصقات.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/برنامج-الفندق/">
-          <span class="thumb"><img src="/assets/site/shots/card-hotel-reception-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/ar/برنامج-الفندق/">
+          <span class="thumb"><img src="/assets/site/shots/card-hotel-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i></span>
           <h3>الفنادق والرياضات</h3>
           <p>الاستقبال، مخطط الغرف، تقويمات المنصات وحسابات الإقامة.</p>
           <span class="go">اكتشف الصفحة <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/ar/برنامج-المصبنة/">
-          <span class="thumb"><img src="/assets/site/shots/card-pressing-depot-ar.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-4" href="/ar/برنامج-المصبنة/">
+          <span class="thumb"><img src="/assets/site/shots/card-pressing-ar.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i></span>
           <h3>المصبنات</h3>
           <p>إيداع قطعة بقطعة، ملصقات، قائمة العمل، الاستلام والجولات.</p>
@@ -300,12 +304,13 @@
           <li><a href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A." target="_blank" rel="noreferrer">WhatsApp</a></li>
         </ul></div>
       </div>
+      <img class="footer-mark" src="/images/kiwi-logo.svg" width="855" height="455" alt="" aria-hidden="true" loading="lazy" decoding="async">
       <div class="footer-base"><p>© 2026 · Kiwi. جميع الحقوق محفوظة.</p><p>تجربة مجانية لمدة 15 يوما، بلا التزام.</p></div>
     </div>
   </footer>
   <script src="/assets/liquid-lens.js?v=12" defer></script>
   <script src="/assets/trades.js?v=10" defer></script>
   <script src="/assets/landing-demo-funnel.js?v=9" defer></script>
-  <script src="/assets/site/site.js?v=364" defer></script>
+  <script src="/assets/site/site.js?v=374" defer></script>
 </body>
 </html>

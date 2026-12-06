@@ -1,6 +1,6 @@
 /* Page métier · pressings et blanchisseries (module pressing). */
 export default {
-  shots: { hero: 'pressing-commandes', rows: ['pressing-depot', ['pressing-commandes', '100% 30%', 1.5], 'pressing-retrait'] },
+  shots: { hero: 'pressing-commandes', rows: [['pressing-depot', '35% 0%', 1.4], ['pressing-commandes', '100% 30%', 1.5], ['pressing-retrait', '30% 0%', 1.4]] },
   fr: {
     meta: {
       title: 'Logiciel pressing au Maroc : dépôt, étiquettes, retrait · Kiwi',
@@ -61,10 +61,10 @@ export default {
     ],
     planWhy: 'Le module pressing s’ajoute à votre caisse Kiwi : dépôt, file de travail, retrait et tournées.',
     faq: [
-      ['Chaque pièce a-t-elle sa propre étiquette ?', 'Oui. Une commande de cinq pièces donne cinq étiquettes, toutes rattachées au même ticket, pour rendre la bonne pièce au bon client.'],
-      ['Le client est-il prévenu automatiquement ?', 'Kiwi n’envoie rien à votre place. Quand l’équipe prévient le client, la commande garde qui l’a fait, quand et par quel canal.'],
-      ['Faites-vous des tarifs pour les hôtels ?', 'Oui. Un tarif propre à un client passe avant le tarif général du pressing.'],
-      ['Quel plan pour un pressing ?', 'Le module pressing est inclus dès Kiwi Basic. On vous conseille le plan adapté à votre activité pendant la démo.'],
+      ['Chaque pièce a-t-elle sa propre étiquette ?', 'Oui. Une commande de cinq pièces donne cinq étiquettes, toutes rattachées au même ticket, pour rendre la bonne pièce au bon client.'],
+      ['Le client est-il prévenu automatiquement ?', 'Kiwi n’envoie rien à votre place. Quand l’équipe prévient le client, la commande garde qui l’a fait, quand et par quel canal.'],
+      ['Faites-vous des tarifs pour les hôtels ?', 'Oui. Un tarif propre à un client passe avant le tarif général du pressing.'],
+      ['Quel plan pour un pressing ?', 'Le module pressing est inclus dès Kiwi Basic. On vous conseille le plan adapté à votre activité pendant la démo.'],
     ],
     related: [['/fr/fonctionnalites/caisse/', 'La caisse Kiwi, en détail']],
     cta: { title: 'Chaque pièce à sa place.', body: '15 jours gratuits, avec votre imprimante de tickets. Sans engagement.' },

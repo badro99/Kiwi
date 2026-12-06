@@ -35,7 +35,7 @@
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
-  <link rel="stylesheet" href="/assets/site/site.css?v=220138">
+  <link rel="stylesheet" href="/assets/site/site.css?v=220156">
   <script>document.documentElement.classList.add('js')</script>
   <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -104,7 +104,7 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Kiwi fonctionne-t-il sans Internet ?",
+          "name": "Kiwi fonctionne-t-il sans Internet ?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Oui. La caisse continue d’encaisser et d’imprimer. Les ventes attendent dans l’appareil et partent dès que le réseau revient."
@@ -112,7 +112,7 @@
         },
         {
           "@type": "Question",
-          "name": "Sur quel matériel tourne Kiwi ?",
+          "name": "Sur quel matériel tourne Kiwi ?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Dans le navigateur d’un PC, d’un Mac, d’une tablette Android ou d’un iPad, sans rien installer pour vendre. Le ticket sort sur votre imprimante thermique, en Bluetooth, en USB ou par le pont Kiwi du comptoir."
@@ -120,7 +120,7 @@
         },
         {
           "@type": "Question",
-          "name": "Prenez-vous une commission sur les ventes ?",
+          "name": "Prenez-vous une commission sur les ventes ?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Non. Kiwi est un abonnement fixe, de 150 à 1 499 MAD par mois selon le plan. Nous ne prenons jamais une part de vos ventes."
@@ -128,7 +128,7 @@
         },
         {
           "@type": "Question",
-          "name": "Les factures sont-elles conformes au Maroc ?",
+          "name": "Les factures sont-elles conformes au Maroc ?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Les factures portent l’ICE, l’IF et le RC de votre commerce, et la TVA de la facture est celle du ticket, au centime près. Elles sont numérotées en série par année."
@@ -136,7 +136,7 @@
         },
         {
           "@type": "Question",
-          "name": "Quel plan choisir ?",
+          "name": "Quel plan choisir ?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Basic pour une caisse simple avec stock et carnet de crédit, Plus pour la boutique (tailles, couleurs, retours, fiches clients), Pro pour le restaurant (salle, cuisine, équipe). Chaque page métier indique le plan qui lui va."
@@ -144,7 +144,7 @@
         },
         {
           "@type": "Question",
-          "name": "Comment commencer ?",
+          "name": "Comment commencer ?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Créez votre compte : les 15 premiers jours sont gratuits, sans engagement. Le catalogue s’importe depuis un fichier CSV ou Excel. Ou demandez une démo et on vous montre votre métier."
@@ -156,6 +156,7 @@
 }</script>
 </head>
 <body>
+  <div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>
   <a class="skip-link" href="#main">Aller au contenu</a>
   <header class="site-header">
     <div class="nav-shell">
@@ -181,63 +182,62 @@
         <div class="hero-copy">
           <p class="eyebrow">Logiciel de caisse et de gestion · Maroc</p>
           <h1 class="display" id="hero-title">Tout votre commerce, <span class="accent">une seule caisse.</span></h1>
-          <p class="lede">Restaurant, boutique, épicerie, magasin de déco, hôtel ou pressing : Kiwi encaisse, tient le stock, l’équipe et les clients, même quand Internet tombe. En français et en arabe, pour un abonnement fixe, sans commission sur vos ventes.</p>
+          <p class="lede">Kiwi encaisse, tient le stock, l’équipe et les clients, même quand Internet tombe. En français et en arabe, sans commission sur vos ventes.</p>
           <div class="hero-actions"><a class="button" href="/dashboard.html?plan=basic&amp;period=monthly">Commencer mes 15 jours <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a><a class="button button--ghost" href="/fr/?demo=1" data-kiwi-demo>Demander une démo <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></div>
           <p class="hero-note">Dès 150 MAD par mois. 15 jours d’essai gratuit, sans engagement.</p>
         </div>
       </div>
-      <div class="hero-visual">
+      <div class="hero-visual" data-tilt>
         <img class="hero-dome" src="/assets/site/art/dome.webp" width="1536" height="624" alt="" aria-hidden="true" decoding="async">
-        <div class="wrap stage stage--pair">
-          <figure class="device device--desk"><img src="/assets/site/shots/dashboard-fr.webp" width="1280" height="800" alt="Le tableau de bord Kiwi : commandes, panier moyen, marge et revenu du jour, heure par heure." fetchpriority="high"></figure>
-          <figure class="device device--till"><img src="/assets/site/shots/resto-ticket-fr.webp" width="1280" height="800" alt="La caisse Kiwi en restaurant : la carte à gauche, le ticket en cours à droite, prêt à partir en cuisine." decoding="async"></figure>
+        <span class="dome-light" aria-hidden="true"></span><div class="wrap switch-wrap"><div class="switch" data-lens-demo data-switch role="group" aria-label="Voir la caisse de votre métier"><button type="button" data-lens-item class="on" aria-pressed="true" data-src="/assets/site/shots/resto-ticket-fr.webp" data-alt="La caisse Kiwi en vente à emporter : la carte par catégories et le ticket en cours, prêt à partir en cuisine." data-href="/fr/caisse-restaurant/" data-icon="restaurant" data-name="Restaurants et cafés"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i><span>Restaurant</span></button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/boutique-vente-fr.webp" data-alt="La caisse boutique Kiwi : le catalogue en photos à gauche, le ticket à droite." data-href="/fr/caisse-boutique/" data-icon="checkroom" data-name="Boutiques de mode"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i><span>Boutique</span></button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/epicerie-caisse-fr.webp" data-alt="La caisse épicerie Kiwi : les produits par rayon et le ticket en cours, 53 MAD." data-href="/fr/caisse-epicerie/" data-icon="local_grocery_store" data-name="Épiceries et supérettes"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i><span>Épicerie</span></button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/maison-vente-fr.webp" data-alt="La caisse maison et décoration Kiwi : le catalogue en photos et le ticket en cours." data-href="/fr/caisse-magasin-deco/" data-icon="chair" data-name="Maison et décoration"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i><span>Déco</span></button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/hotel-chambres-fr.webp" data-alt="Le plan des chambres Kiwi : occupées, en ménage, libres, avec le solde de chaque séjour." data-href="/fr/logiciel-hotel/" data-icon="hotel" data-name="Hôtels et riads"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i><span>Hôtel</span></button><button type="button" data-lens-item aria-pressed="false" data-src="/assets/site/shots/pressing-commandes-fr.webp" data-alt="La file de travail du pressing : commandes en cours, prêtes et en retard." data-href="/fr/logiciel-pressing/" data-icon="local_laundry_service" data-name="Pressings"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i><span>Pressing</span></button></div></div><div class="wrap stage stage--pair">
+          <figure class="device device--desk" id="hero-desk"><img src="/assets/site/shots/dashboard-fr.webp" width="1280" height="800" alt="Le tableau de bord Kiwi : commandes, panier moyen, marge et revenu du jour, heure par heure." fetchpriority="high"></figure>
+          <figure class="device device--till" id="hero-till"><img src="/assets/site/shots/resto-ticket-fr.webp" width="1280" height="800" alt="La caisse Kiwi en vente à emporter : la carte par catégories et le ticket en cours, prêt à partir en cuisine." decoding="async"><a class="till-tag" href="/fr/caisse-restaurant/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i><span>Restaurants et cafés</span><i class="ms flip" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></a></figure>
         </div>
         <p class="wrap demo-label">Écrans réels de Kiwi, données de démonstration.</p>
       </div>
-      <div class="wrap"><nav class="chips" aria-label="Choisir votre métier"><a class="chip" href="/fr/caisse-restaurant/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i>Restaurants et cafés</a><a class="chip" href="/fr/caisse-boutique/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i>Boutiques de mode</a><a class="chip" href="/fr/caisse-epicerie/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i>Épiceries et supérettes</a><a class="chip" href="/fr/caisse-magasin-deco/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i>Maison et décoration</a><a class="chip" href="/fr/logiciel-hotel/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i>Hôtels et riads</a><a class="chip" href="/fr/logiciel-pressing/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i>Pressings</a></nav></div>
     </section>
 
     <section class="section" id="metiers" aria-labelledby="trades-title">
       <div class="wrap">
-        <div class="section-head"><p class="eyebrow">Pour quel commerce ?</p><h2 class="title" id="trades-title">Votre métier a déjà son écran.</h2><p class="lede">Kiwi ouvre la caisse de votre métier, pas celle d’un autre. Choisissez le vôtre pour voir ses écrans, ses outils et le plan qui lui va.</p></div>
-        <div class="trade-grid"><a class="trade-card" href="/fr/caisse-restaurant/">
-          <span class="thumb"><img src="/assets/site/shots/card-resto-salle-fr.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        <div class="section-head"><p class="eyebrow">Pour quel commerce ?</p><h2 class="title" id="trades-title">Votre métier a déjà son écran.</h2><p class="lede">Kiwi ouvre la caisse de votre métier, pas celle d’un autre. Choisissez le vôtre pour voir ses écrans, ses outils et le plan qui lui va.</p></div>
+        <div class="trade-grid" data-reveal><a class="trade-card span-7" href="/fr/caisse-restaurant/">
+          <span class="thumb"><img src="/assets/site/shots/card-restaurant-fr.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i></span>
           <h3>Restaurants et cafés</h3>
           <p>Plan de salle, serveurs, cuisine, carte QR et recettes au coût matière.</p>
           <span class="go">Voir la page <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/fr/caisse-boutique/">
-          <span class="thumb"><img src="/assets/site/shots/card-boutique-vente-fr.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-5" href="/fr/caisse-boutique/">
+          <span class="thumb"><img src="/assets/site/shots/card-boutique-fr.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i></span>
           <h3>Boutiques de mode</h3>
           <p>Stock par taille et couleur, échanges, avoirs, étiquettes et fidélité.</p>
           <span class="go">Voir la page <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/fr/caisse-epicerie/">
-          <span class="thumb"><img src="/assets/site/shots/card-epicerie-caisse-fr.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-5" href="/fr/caisse-epicerie/">
+          <span class="thumb"><img src="/assets/site/shots/card-epicerie-fr.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i></span>
           <h3>Épiceries et supérettes</h3>
           <p>Scan des codes-barres, carnet de crédit, stock et dates limites.</p>
           <span class="go">Voir la page <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/fr/caisse-magasin-deco/">
-          <span class="thumb"><img src="/assets/site/shots/card-maison-vente-fr.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-7" href="/fr/caisse-magasin-deco/">
+          <span class="thumb"><img src="/assets/site/shots/card-maison-fr.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i></span>
           <h3>Maison et décoration</h3>
           <p>Prix négocié, fiches clients, échanges de cadeaux et étiquettes.</p>
           <span class="go">Voir la page <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/fr/logiciel-hotel/">
-          <span class="thumb"><img src="/assets/site/shots/card-hotel-reception-fr.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-6" href="/fr/logiciel-hotel/">
+          <span class="thumb"><img src="/assets/site/shots/card-hotel-fr.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i></span>
           <h3>Hôtels et riads</h3>
           <p>Réception, plan des chambres, calendriers des plateformes et notes de séjour.</p>
           <span class="go">Voir la page <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
-        </a><a class="trade-card" href="/fr/logiciel-pressing/">
-          <span class="thumb"><img src="/assets/site/shots/card-pressing-depot-fr.webp" width="760" height="475" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+        </a><a class="trade-card span-6" href="/fr/logiciel-pressing/">
+          <span class="thumb"><img src="/assets/site/shots/card-pressing-fr.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <span class="badge"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i></span>
           <h3>Pressings</h3>
           <p>Dépôt pièce par pièce, étiquettes, file de travail, retrait et tournées.</p>
           <span class="go">Voir la page <i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/arrow_forward.svg)"></i></span>
         </a></div>
-        <p class="trade-more">Café, boulangerie, pharmacie, salon, librairie : Kiwi couvre dix-huit métiers. Le vôtre n’est pas dans la liste ? Demandez une démo.</p>
+        <p class="trade-more">Café, boulangerie, pharmacie, salon, librairie : Kiwi couvre dix-huit métiers. Le vôtre n’est pas dans la liste ? Demandez une démo.</p>
       </div>
     </section>
 
@@ -245,34 +245,37 @@
       <img class="section-art" src="/assets/site/art/ribbon.webp" width="1536" height="1024" alt="" aria-hidden="true" loading="lazy" decoding="async">
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">Ce que fait Kiwi</p><h2 class="title" id="pillars-title">Un logiciel, pas six abonnements.</h2><p class="lede">La caisse, le stock, l’équipe, les clients et les commandes en ligne partagent les mêmes chiffres. Ce qui se vend au comptoir se voit au bureau.</p></div>
-        <div class="pillars"><article class="pillar" data-claim="caisse.offline"><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/wifi_off.svg)"></i></span><h3>Une caisse qui ne s’arrête pas</h3><p>Sans Internet, Kiwi continue d’encaisser et d’imprimer. Les ventes attendent dans l’appareil et partent dès que le réseau revient.</p></article><article class="pillar" data-claim="stock.sale"><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/inventory_2.svg)"></i></span><h3>Le stock qui suit les ventes</h3><p>Chaque vente sort l’article du stock. Au restaurant, elle sort aussi les ingrédients de la recette.</p></article><article class="pillar" data-claim="caisse.manager"><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/groups.svg)"></i></span><h3>Une équipe, des codes</h3><p>Chaque employé a son code. Annuler une vente encaissée demande le code d’un responsable.</p></article><article class="pillar" data-claim="caisse.carnet"><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/menu_book.svg)"></i></span><h3>Le carnet de crédit</h3><p>Kiwi garde ce que doit chaque client, et chaque règlement, total ou partiel. Fini le cahier sous le comptoir.</p></article><article class="pillar" data-claim="op.qr"><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/qr_code_2.svg)"></i></span><h3>Les commandes en ligne</h3><p>Un QR par table ou un lien à emporter. Le client commande depuis son téléphone, sans application, et la commande arrive à la caisse.</p></article><article class="pillar" data-claim="caisse.invoice"><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/receipt_long.svg)"></i></span><h3>Factures ICE et TVA</h3><p>Les factures portent l’ICE, l’IF et le RC du commerce. La TVA est celle du ticket, au centime près.</p></article><article class="pillar" data-claim="caisse.cloudprint"><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/print.svg)"></i></span><h3>Votre imprimante, telle quelle</h3><p>Bluetooth ou USB depuis le navigateur, le pont Kiwi au comptoir, ou l’iPad qui envoie le ticket à l’imprimante du comptoir.</p></article><article class="pillar" data-claim="home.approvals"><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/smartphone.svg)"></i></span><h3>Les accords sur votre téléphone</h3><p>Une annulation ou une sortie d’espèces peut attendre votre accord, depuis votre téléphone. Le montant affiché est celui de la vente.</p></article><article class="pillar" data-claim="epicerie.wa"><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chat.svg)"></i></span><h3>WhatsApp, sans copier-coller</h3><p>Le rappel du carnet de crédit se prépare pour WhatsApp, déjà écrit dans la langue du client. Rien à recopier.</p></article></div>
+        <div class="pillars" data-reveal><article class="pillar span-7 pillar--shot" data-claim="caisse.carnet"><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/menu_book.svg)"></i></span><h3>Le carnet de crédit</h3><p>Kiwi garde ce que doit chaque client, et chaque règlement, total ou partiel. Fini le cahier sous le comptoir.</p><span class="pillar-shot"><img src="/assets/site/shots/pillar-carnet-fr.webp" width="1200" height="540" alt="" aria-hidden="true" loading="lazy" decoding="async"></span></article><article class="pillar span-5 pillar--shot" data-claim="stock.sale"><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/inventory_2.svg)"></i></span><h3>Le stock qui suit les ventes</h3><p>Chaque vente sort l’article du stock. Au restaurant, elle sort aussi les ingrédients de la recette.</p><span class="pillar-shot"><img src="/assets/site/shots/pillar-stock-fr.webp" width="1200" height="540" alt="" aria-hidden="true" loading="lazy" decoding="async"></span></article><article class="pillar span-4 pillar--tall" data-claim="caisse.offline"><span class="rings" aria-hidden="true"><span></span><span></span><span></span></span><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/wifi_off.svg)"></i></span><h3>Une caisse qui ne s’arrête pas</h3><p>Sans Internet, Kiwi continue d’encaisser et d’imprimer. Les ventes attendent dans l’appareil et partent dès que le réseau revient.</p></article><div class="pillar pillar--list span-8"><ul class="pillar-list"><li data-claim="caisse.manager"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/groups.svg)"></i><div><h3>Une équipe, des codes</h3><p>Chaque employé a son code. Annuler une vente encaissée demande le code d’un responsable.</p></div></li><li data-claim="caisse.invoice"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/receipt_long.svg)"></i><div><h3>Factures ICE et TVA</h3><p>Les factures portent l’ICE, l’IF et le RC du commerce. La TVA est celle du ticket, au centime près.</p></div></li><li data-claim="op.qr"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/qr_code_2.svg)"></i><div><h3>Les commandes en ligne</h3><p>Un QR par table ou un lien à emporter. Le client commande depuis son téléphone, sans application, et la commande arrive à la caisse.</p></div></li><li data-claim="caisse.cloudprint"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/print.svg)"></i><div><h3>Votre imprimante, telle quelle</h3><p>Bluetooth ou USB depuis le navigateur, le pont Kiwi au comptoir, ou l’iPad qui envoie le ticket à l’imprimante du comptoir.</p></div></li><li data-claim="home.approvals"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/smartphone.svg)"></i><div><h3>Les accords sur votre téléphone</h3><p>Une annulation ou une sortie d’espèces peut attendre votre accord, depuis votre téléphone. Le montant affiché est celui de la vente.</p></div></li><li data-claim="epicerie.wa"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chat.svg)"></i><div><h3>WhatsApp, sans copier-coller</h3><p>Le rappel du carnet de crédit se prépare pour WhatsApp, déjà écrit dans la langue du client. Rien à recopier.</p></div></li></ul></div></div>
       </div>
     </section>
 
     <section class="section" id="stats" aria-labelledby="proof-title">
       <div class="wrap"><div class="proof" data-reveal>
         <div class="section-head"><p class="eyebrow">Testez-nous</p><h2 class="title" id="proof-title">Faites ces cinq essais pendant la démo.</h2><p class="lede">Ce sont les moments où une caisse lâche d’habitude. Demandez-les, on les fait devant vous.</p></div>
-        <ol class="proof-list"><li data-claim="caisse.offline"><h3>Débranchez Internet</h3><p>Continuez à vendre et à imprimer. Rebranchez : les ventes remontent, sans doublon.</p></li><li data-claim="caisse.arabic"><h3>Imprimez un ticket en arabe</h3><p>Il sort en vraies lettres. Si l’appareil ne sait pas les dessiner, Kiwi refuse plutôt que d’imprimer des carrés.</p></li><li data-claim="op.split"><h3>Partagez une addition</h3><p>Par article ou en parts égales. Un plat que personne n’a pris ne se répartit jamais en silence.</p></li><li data-claim="resto.void"><h3>Annulez un plat parti en cuisine</h3><p>Un bon « ANNULÉ » sort sur le seul poste qui le préparait, pas dans toute la cuisine.</p></li><li data-claim="home.closegap"><h3>Fermez la caisse avec un écart</h3><p>L’écart s’affiche, le propriétaire est prévenu, et la clôture n’est jamais bloquée.</p></li></ol>
+        <ol class="proof-list" data-reveal><li data-claim="caisse.offline"><span class="step-ui" aria-hidden="true"><span class="from">Hors ligne</span><span class="to">Ventes remontées</span></span><h3>Débranchez Internet</h3><p>Continuez à vendre et à imprimer. Rebranchez : les ventes remontent, sans doublon.</p></li><li data-claim="caisse.arabic"><span class="step-ui" aria-hidden="true"><span class="from from--caret" lang="ar" dir="rtl"></span><span class="to to--type" lang="ar" dir="rtl">المجموع 53,00 درهم</span></span><h3>Imprimez un ticket en arabe</h3><p>Il sort en vraies lettres. Si l’appareil ne sait pas les dessiner, Kiwi refuse plutôt que d’imprimer des carrés.</p></li><li data-claim="op.split"><span class="step-ui" aria-hidden="true"><span class="from">Addition</span><span class="to">Partagée</span></span><h3>Partagez une addition</h3><p>Par article ou en parts égales. Un plat que personne n’a pris ne se répartit jamais en silence.</p></li><li data-claim="resto.void"><span class="step-ui" aria-hidden="true"><span class="from">En cuisine</span><span class="to">Annulé</span></span><h3>Annulez un plat parti en cuisine</h3><p>Un bon « ANNULÉ » sort sur le seul poste qui le préparait, pas dans toute la cuisine.</p></li><li data-claim="home.closegap"><span class="step-ui" aria-hidden="true"><span class="from">Clôture</span><span class="to">Écart signalé</span></span><h3>Fermez la caisse avec un écart</h3><p>L’écart s’affiche, le propriétaire est prévenu, et la clôture n’est jamais bloquée.</p></li></ol>
       </div></div>
     </section>
 
     <section class="section" aria-labelledby="lang-title">
       <div class="wrap split">
-        <div class="row-copy"><p class="eyebrow">Vos langues</p><h2 class="title" id="lang-title">La caisse parle comme votre équipe.</h2><p class="lede">Chaque employé choisit sa langue à la caisse. Les tickets s’impriment en arabe en vraies lettres, et la carte QR se lit dans la langue du client.</p><ul class="scripts" data-claim="caisse.arabic"><li><span lang="fr" class="sample">Total 103,00 MAD</span><span>Français</span></li><li><span lang="ar" class="sample">المجموع 103,00 درهم</span><span>العربية</span></li><li><span lang="en" class="sample">Total 103.00 MAD</span><span>English</span></li></ul></div>
-        <figure class="shot lang-shot" data-reveal><img src="/assets/site/shots/resto-ticket-ar.webp" width="1280" height="800" alt="La même caisse en arabe : la carte et le ticket en cours, en vraies lettres." loading="lazy" decoding="async"></figure>
+        <div class="row-copy"><p class="eyebrow">Vos langues</p><h2 class="title" id="lang-title">La caisse parle comme votre équipe.</h2><p class="lede">Chaque employé choisit sa langue à la caisse. Les tickets s’impriment en arabe en vraies lettres, et la carte QR se lit dans la langue du client.</p><ul class="scripts" data-claim="caisse.arabic" data-langs aria-label="Vos langues"><li><button type="button" aria-pressed="false" data-src="/assets/site/shots/boutique-tailles-fr.webp" data-alt="La fiche du Caftan Velours à la caisse : le stock de chaque taille, de S à XL, et la couleur à choisir."><span lang="fr" dir="ltr" class="sample">Ajouter au ticket · <bdi dir="ltr">1850 MAD</bdi></span><span>Français</span></button></li><li><button type="button" class="on" aria-pressed="true" data-src="/assets/site/shots/boutique-tailles-ar.webp" data-alt="La fiche du Caftan Velours en arabe : les tailles et leur stock, la couleur, la remise et le bouton pour l’ajouter au ticket."><span lang="ar" dir="rtl" class="sample">أضف إلى التذكرة · <bdi dir="ltr">1.850 MAD</bdi></span><span>العربية</span></button></li><li><button type="button" aria-pressed="false" data-src="/assets/site/shots/boutique-tailles-en.webp" data-alt="La fiche du Caftan Velours à la caisse : le stock de chaque taille, de S à XL, et la couleur à choisir."><span lang="en" dir="ltr" class="sample">Add to the sale · <bdi dir="ltr">1,850 MAD</bdi></span><span>English</span></button></li></ul></div>
+        <figure class="shot lang-shot" id="lang-till" data-reveal><span class="lang-crop"><img src="/assets/site/shots/boutique-tailles-ar.webp" width="1280" height="800" alt="La fiche du Caftan Velours en arabe : les tailles et leur stock, la couleur, la remise et le bouton pour l’ajouter au ticket." loading="lazy" decoding="async"></span></figure>
       </div>
     </section>
 
     <section class="section" id="clients" aria-labelledby="clients-title">
       <div class="wrap">
         <div class="section-head section-head--center"><h2 class="title" id="clients-title">Ils tournent déjà sur Kiwi.</h2><p class="lede">Restauration et commerce de détail, à Tanger et ailleurs.</p></div>
+        <div class="clients-stage">
+        <img class="clients-dome" src="/assets/site/art/dome.webp" width="1536" height="624" alt="" aria-hidden="true" loading="lazy" decoding="async">
         <div class="logos" data-reveal>
           <img src="/images/clients/mix-restaurant.png" width="184" height="186" alt="MIX Restaurant" loading="lazy">
           <img src="/images/clients/pasta-corner.png" width="206" height="168" alt="Pasta Corner" loading="lazy">
           <img class="wide" src="/images/clients/startoner.png" width="462" height="114" alt="Startoner" loading="lazy">
           <img class="wide" src="/images/clients/claro.png" width="126" height="38" alt="Claro" loading="lazy">
         </div>
-        <blockquote class="quote" id="testimonials"><p>« Avant, je travaillais au carnet et sur WhatsApp. Maintenant avec Kiwi, les commandes, le stock et le service sont tous visibles, sauf ce qu’on ne veut pas montrer. »</p><footer><b>Yassine</b> · Riad dans la médina · Tanger</footer></blockquote>
+        <blockquote class="quote" id="testimonials" data-reveal><span class="quote-mark" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/format_quote.svg)"></i></span><p>« Avant, je travaillais au carnet et sur WhatsApp. Maintenant avec Kiwi, les commandes, le stock et le service sont tous visibles, sauf ce qu’on ne veut pas montrer. »</p><footer><b>Yassine</b><span>Riad dans la médina · Tanger</span></footer></blockquote>
+        </div>
       </div>
     </section>
 
@@ -283,30 +286,34 @@
           <p class="lede">Kiwi facture son logiciel et ne prend jamais une part de vos ventes. 15 jours d’essai gratuit, sans engagement.</p>
           <div class="billing" data-lens-demo role="group" aria-label="Périodicité de facturation"><button type="button" data-lens-item data-period="mensuel" aria-pressed="true" class="on">Mensuel</button><button type="button" data-lens-item data-period="annuel" aria-pressed="false">Annuel</button></div>
         </div>
-        <div class="tiers"><article class="tier">
+        <div class="tiers" data-reveal><article class="tier">
           <h3>Basic</h3>
-          <p class="amount is-monthly"><b>150</b><span>MAD /mois</span></p><p class="amount is-yearly"><b>99</b><span>MAD /mois</span></p>
-          <p class="bill is-monthly">15 jours gratuits, puis facturé chaque mois.</p><p class="bill is-yearly">15 jours offerts, puis 1 188 MAD par an, en un seul paiement.</p>
+          <div class="amounts"><p class="amount is-monthly"><b>150</b><span>MAD /mois</span></p><p class="amount is-yearly"><b>99</b><span>MAD /mois</span></p><p class="bill is-monthly">15 jours gratuits, puis facturé chaque mois.</p><p class="bill is-yearly">15 jours offerts, puis 1 188 MAD par an, en un seul paiement.</p></div>
           <a class="button" href="/dashboard.html?plan=basic&amp;period=monthly">Obtenir mon Kiwi <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a>
           <ul class="points"><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Carnet de crédit client : plafond par client, relevé WhatsApp</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Caisse avec scan de codes-barres</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Suivi du stock</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Tickets de caisse</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Rapport journalier</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Caisse utilisable hors ligne</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Un établissement</span></li></ul>
+          <span class="more"></span>
+          <p class="fit"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/storefront.svg)"></i><span>Pour les épiceries et petits commerces</span></p>
         </article><article class="tier">
           <h3>Plus</h3>
-          <p class="amount is-monthly"><b>300</b><span>MAD /mois</span></p><p class="amount is-yearly"><b>249</b><span>MAD /mois</span></p>
-          <p class="bill is-monthly">15 jours gratuits, puis facturé chaque mois.</p><p class="bill is-yearly">15 jours offerts, puis 2 988 MAD par an, en un seul paiement.</p>
+          <div class="amounts"><p class="amount is-monthly"><b>300</b><span>MAD /mois</span></p><p class="amount is-yearly"><b>249</b><span>MAD /mois</span></p><p class="bill is-monthly">15 jours gratuits, puis facturé chaque mois.</p><p class="bill is-yearly">15 jours offerts, puis 2 988 MAD par an, en un seul paiement.</p></div>
           <a class="button" href="/dashboard.html?plan=plus&amp;period=monthly">Obtenir mon Kiwi <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a>
-          <ul class="points"><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Tout Basic</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Catalogue par tailles et couleurs</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Retours, échanges et avoirs</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Promotions et offres</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Loyalty+ : carte Wallet et relances WhatsApp</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Fiches clients</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Suivi des ventes et des marges</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Un établissement</span></li></ul>
+          <ul class="points"><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Tout Basic</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Catalogue par tailles et couleurs</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Retours, échanges et avoirs</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Promotions et offres</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Loyalty+ : carte Wallet et relances WhatsApp</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Fiches clients</span></li></ul>
+          <details class="more"><summary>Voir les 2 autres<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/expand_more.svg)"></i></summary><ul class="points"><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Suivi des ventes et des marges</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Un établissement</span></li></ul></details>
+          <p class="fit"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/storefront.svg)"></i><span>Pour les boutiques de mode et de déco</span></p>
         </article><article class="tier tier--glow">
-          <h3>Pro</h3>
-          <p class="amount is-monthly"><b>399</b><span>MAD /mois</span></p><p class="amount is-yearly"><b>349</b><span>MAD /mois</span></p>
-          <p class="bill is-monthly">15 jours gratuits, puis facturé chaque mois.</p><p class="bill is-yearly">15 jours offerts, puis 4 188 MAD par an, en un seul paiement.</p>
+          <h3>Pro<span class="tag">Pour les restaurants</span></h3>
+          <div class="amounts"><p class="amount is-monthly"><b>399</b><span>MAD /mois</span></p><p class="amount is-yearly"><b>349</b><span>MAD /mois</span></p><p class="bill is-monthly">15 jours gratuits, puis facturé chaque mois.</p><p class="bill is-yearly">15 jours offerts, puis 4 188 MAD par an, en un seul paiement.</p></div>
           <a class="button button--mint" href="/dashboard.html?plan=pro&amp;period=monthly">Obtenir mon Kiwi <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a>
-          <ul class="points"><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Tout Plus</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Plan de salle interactif</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Prise de commande par les serveurs</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Écran cuisine</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>OrderPro Restaurant</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Carte multilingue</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Lien de réservation</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Recettes, ingrédients et coût matière</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Accès employés avec permissions</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Planning, pointage et paie</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Kiwi IQ avancé</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Support prioritaire sur WhatsApp</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Un établissement</span></li></ul>
+          <ul class="points"><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Tout Plus</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Plan de salle interactif</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Prise de commande par les serveurs</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Écran cuisine</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>OrderPro Restaurant</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Carte multilingue</span></li></ul>
+          <details class="more"><summary>Voir les 7 autres<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/expand_more.svg)"></i></summary><ul class="points"><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Lien de réservation</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Recettes, ingrédients et coût matière</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Accès employés avec permissions</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Planning, pointage et paie</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Kiwi IQ avancé</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Support prioritaire sur WhatsApp</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Un établissement</span></li></ul></details>
+          <p class="fit"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/storefront.svg)"></i><span>Pour la salle, la cuisine et l’équipe</span></p>
         </article><article class="tier">
           <h3>Ultra</h3>
-          <p class="amount is-monthly"><b>1 499</b><span>MAD /mois</span></p><p class="amount is-yearly"><b>1 499</b><span>MAD /mois</span></p>
-          <p class="bill is-monthly">15 jours gratuits, puis facturé chaque mois.</p><p class="bill is-yearly">Sans formule annuelle.</p>
+          <div class="amounts"><p class="amount is-monthly"><b>1 499</b><span>MAD /mois</span></p><p class="amount is-yearly"><b>1 499</b><span>MAD /mois</span></p><p class="bill is-monthly">15 jours gratuits, puis facturé chaque mois.</p><p class="bill is-yearly">Sans formule annuelle.</p></div>
           <a class="button button--ghost" href="https://wa.me/212624495159?text=Bonjour%2C%20je%20souhaite%20en%20savoir%20plus%20sur%20Kiwi%20Ultra." target="_blank" rel="noreferrer">Parler à un conseiller <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a>
           <ul class="points"><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Tout Pro</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Établissements illimités</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Pilotage multi-établissements</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Gestion multi-pays</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>API entreprise</span></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/check.svg)"></i><span>Account manager dédié</span></li></ul>
+          <span class="more"></span>
+          <p class="fit"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/storefront.svg)"></i><span>Pour les groupes à plusieurs établissements</span></p>
         </article></div>
         <div class="ultimate"><div><h3>Ultimate · Sur devis</h3><p>Un périmètre sur mesure, pour un besoin qu’aucun palier ne couvre.</p></div><a class="button button--ghost" href="https://wa.me/212624495159?text=Bonjour%2C%20je%20voudrais%20un%20devis%20pour%20Kiwi%20Ultimate." target="_blank" rel="noreferrer">Contactez-nous <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></div>
         <p class="trade-more">Prix hors taxes. Le même abonnement, quel que soit votre chiffre d’affaires.</p>
@@ -316,15 +323,20 @@
     <section class="section section--art section--art-flip" id="security" aria-labelledby="security-title">
       <img class="section-art" src="/assets/site/art/ribbon.webp" width="1536" height="1024" alt="" aria-hidden="true" loading="lazy" decoding="async">
       <div class="wrap">
-        <div class="section-head"><h2 class="title" id="security-title">Vos chiffres restent les vôtres.</h2><p class="lede">Chiffrement en transit et au repos, aucune revente de données, et un logiciel qui parle au matériel que vous avez déjà.</p></div>
-        <div class="pillars"><article class="pillar"><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/lock.svg)"></i></span><h3>Chiffré en transit et au repos</h3><p>Chaque ticket, chaque fiche client et chaque écriture sont chiffrés sur le réseau comme sur le disque.</p></article><article class="pillar"><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/shield.svg)"></i></span><h3>Jamais revendues</h3><p>Vos ventes, vos clients, vos chiffres : jamais vendus, loués ni partagés. Ils ne servent qu’à vous.</p></article><article class="pillar"><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/usb.svg)"></i></span><h3>Votre matériel, reconnu</h3><p>Imprimantes thermiques, tiroirs-caisses, douchettes, tablettes et écrans de cuisine : Kiwi travaille avec ce qui est déjà sur le comptoir.</p></article></div>
+        <div class="secure">
+          <div class="section-head"><h2 class="title" id="security-title">Vos chiffres restent les vôtres.</h2><p class="lede">Chiffrement en transit et au repos, aucune revente de données, et un logiciel qui parle au matériel que vous avez déjà.</p></div>
+          <ul class="secure-list" data-reveal><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/lock.svg)"></i><div><h3>Chiffré en transit et au repos</h3><p>Chaque ticket, chaque fiche client et chaque écriture sont chiffrés sur le réseau comme sur le disque.</p></div></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/shield.svg)"></i><div><h3>Jamais revendues</h3><p>Vos ventes, vos clients, vos chiffres : jamais vendus, loués ni partagés. Ils ne servent qu’à vous.</p></div></li><li><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/usb.svg)"></i><div><h3>Votre matériel, reconnu</h3><p>Imprimantes thermiques, tiroirs-caisses, douchettes, tablettes et écrans de cuisine : Kiwi travaille avec ce qui est déjà sur le comptoir.</p></div></li></ul>
+        </div>
       </div>
     </section>
 
     <section class="section" aria-labelledby="faq-title">
-      <div class="wrap">
-        <div class="section-head"><h2 class="title" id="faq-title">Questions fréquentes</h2></div>
-        <div class="faq"><details><summary>Kiwi fonctionne-t-il sans Internet ?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Oui. La caisse continue d’encaisser et d’imprimer. Les ventes attendent dans l’appareil et partent dès que le réseau revient.</p></details><details><summary>Sur quel matériel tourne Kiwi ?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Dans le navigateur d’un PC, d’un Mac, d’une tablette Android ou d’un iPad, sans rien installer pour vendre. Le ticket sort sur votre imprimante thermique, en Bluetooth, en USB ou par le pont Kiwi du comptoir.</p></details><details><summary>Prenez-vous une commission sur les ventes ?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Non. Kiwi est un abonnement fixe, de 150 à 1 499 MAD par mois selon le plan. Nous ne prenons jamais une part de vos ventes.</p></details><details><summary>Les factures sont-elles conformes au Maroc ?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Les factures portent l’ICE, l’IF et le RC de votre commerce, et la TVA de la facture est celle du ticket, au centime près. Elles sont numérotées en série par année.</p></details><details><summary>Quel plan choisir ?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Basic pour une caisse simple avec stock et carnet de crédit, Plus pour la boutique (tailles, couleurs, retours, fiches clients), Pro pour le restaurant (salle, cuisine, équipe). Chaque page métier indique le plan qui lui va.</p></details><details><summary>Comment commencer ?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Créez votre compte : les 15 premiers jours sont gratuits, sans engagement. Le catalogue s’importe depuis un fichier CSV ou Excel. Ou demandez une démo et on vous montre votre métier.</p></details></div>
+      <div class="wrap faq-grid">
+        <div>
+          <div class="section-head"><h2 class="title" id="faq-title">Questions fréquentes</h2></div>
+          <div class="faq"><details><summary>Kiwi fonctionne-t-il sans Internet ?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Oui. La caisse continue d’encaisser et d’imprimer. Les ventes attendent dans l’appareil et partent dès que le réseau revient.</p></details><details><summary>Sur quel matériel tourne Kiwi ?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Dans le navigateur d’un PC, d’un Mac, d’une tablette Android ou d’un iPad, sans rien installer pour vendre. Le ticket sort sur votre imprimante thermique, en Bluetooth, en USB ou par le pont Kiwi du comptoir.</p></details><details><summary>Prenez-vous une commission sur les ventes ?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Non. Kiwi est un abonnement fixe, de 150 à 1 499 MAD par mois selon le plan. Nous ne prenons jamais une part de vos ventes.</p></details><details><summary>Les factures sont-elles conformes au Maroc ?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Les factures portent l’ICE, l’IF et le RC de votre commerce, et la TVA de la facture est celle du ticket, au centime près. Elles sont numérotées en série par année.</p></details><details><summary>Quel plan choisir ?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Basic pour une caisse simple avec stock et carnet de crédit, Plus pour la boutique (tailles, couleurs, retours, fiches clients), Pro pour le restaurant (salle, cuisine, équipe). Chaque page métier indique le plan qui lui va.</p></details><details><summary>Comment commencer ?<i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/add.svg)"></i></summary><p>Créez votre compte : les 15 premiers jours sont gratuits, sans engagement. Le catalogue s’importe depuis un fichier CSV ou Excel. Ou demandez une démo et on vous montre votre métier.</p></details></div>
+        </div>
+        <aside class="ask" data-reveal><span class="pillar-icon"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chat.svg)"></i></span><h3>Une autre question ?</h3><p>Écrivez-nous sur WhatsApp, l’équipe Kiwi vous répond.</p><a class="button button--mint" href="https://wa.me/212624495159?text=Bonjour%2C%20je%20voudrais%20une%20d%C3%A9mo%20de%20Kiwi%20pour%20mon%20commerce." target="_blank" rel="noreferrer">Écrire sur WhatsApp <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></aside>
       </div>
     </section>
     <section class="section" aria-labelledby="cta-title">
@@ -362,12 +374,13 @@
           <li><a href="https://wa.me/212624495159?text=Bonjour%2C%20je%20voudrais%20une%20d%C3%A9mo%20de%20Kiwi%20pour%20mon%20commerce." target="_blank" rel="noreferrer">WhatsApp</a></li>
         </ul></div>
       </div>
+      <img class="footer-mark" src="/images/kiwi-logo.svg" width="855" height="455" alt="" aria-hidden="true" loading="lazy" decoding="async">
       <div class="footer-base"><p>© 2026 · Kiwi. Tous droits réservés.</p><p>15 jours d’essai gratuit, sans engagement.</p></div>
     </div>
   </footer>
   <script src="/assets/liquid-lens.js?v=12" defer></script>
   <script src="/assets/trades.js?v=10" defer></script>
   <script src="/assets/landing-demo-funnel.js?v=9" defer></script>
-  <script src="/assets/site/site.js?v=364" defer></script>
+  <script src="/assets/site/site.js?v=374" defer></script>
 </body>
 </html>

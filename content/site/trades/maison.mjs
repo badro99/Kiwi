@@ -1,6 +1,6 @@
 /* Page métier · magasins de maison et de décoration (Kiwi Plus). */
 export default {
-  shots: { hero: 'maison-vente', rows: [['maison-vente', '100% 10%', 1.35], 'maison-clients', 'maison-echanges'] },
+  shots: { hero: 'maison-vente', rows: [['maison-vente', '100% 10%', 1.35], ['maison-clients', '0% 0%', 1.7], ['maison-echanges', '0% 0%', 1.35]] },
   fr: {
     meta: {
       title: 'Logiciel de caisse magasin de décoration au Maroc · Kiwi',
@@ -61,10 +61,10 @@ export default {
     ],
     planWhy: 'Retours et avoirs, fiches clients, fidélité, promotions et marges sont dans Kiwi Plus.',
     faq: [
-      ['Mes vendeurs peuvent-ils négocier sans limite ?', 'Chaque remise porte un motif, et une remise qui sort de vos règles vous est signalée. Le ticket garde le prix affiché et le prix convenu.'],
-      ['Comment reprendre un cadeau sans ticket ?', 'L’échange se fait depuis la caisse : la pièce rendue remonte en stock, la nouvelle sort, et l’échange est visible du propriétaire.'],
-      ['Puis-je faire une facture à un professionnel ?', 'Oui. La facture porte l’ICE, l’IF et le RC de votre magasin, et la TVA est celle du ticket, au centime près.'],
-      ['Mes pièces uniques ont-elles un code-barres ?', 'Oui. À la réception, Kiwi prépare une étiquette code-barres par pièce reçue.'],
+      ['Mes vendeurs peuvent-ils négocier sans limite ?', 'Chaque remise porte un motif, et une remise qui sort de vos règles vous est signalée. Le ticket garde le prix affiché et le prix convenu.'],
+      ['Comment reprendre un cadeau sans ticket ?', 'L’échange se fait depuis la caisse : la pièce rendue remonte en stock, la nouvelle sort, et l’échange est visible du propriétaire.'],
+      ['Puis-je faire une facture à un professionnel ?', 'Oui. La facture porte l’ICE, l’IF et le RC de votre magasin, et la TVA est celle du ticket, au centime près.'],
+      ['Mes pièces uniques ont-elles un code-barres ?', 'Oui. À la réception, Kiwi prépare une étiquette code-barres par pièce reçue.'],
     ],
     related: [['/fr/fonctionnalites/stock-catalogue/', 'Stock et catalogue, en détail'], ['/fr/fonctionnalites/caisse/', 'La caisse Kiwi, en détail']],
     cta: { title: 'Votre magasin, ses prix, ses clients.', body: '15 jours gratuits. Importez votre catalogue, Kiwi s’occupe du reste.' },
