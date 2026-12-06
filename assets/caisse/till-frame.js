@@ -409,8 +409,13 @@
       }
       if (sale) printSaleTicket(sale);
       resetPayTip();
+      /* Le moment payé se ferme seul, mais seulement s'il est encore à l'écran :
+         avec de la monnaie à rendre, l'écran part tout de suite et le caissier
+         ouvre déjà l'addition suivante, que ce minuteur refermait sous ses
+         doigts (nuit de chaos 8, table QR 11 restée due). */
+      const turn = typeof window.KiwiTillFrame.payTurn === 'function' ? window.KiwiTillFrame.payTurn() : -1;
       setTimeout(() => {
-        window.KiwiTillFrame.closePay();
+        if (turn < 0 || window.KiwiTillFrame.payTurn() === turn) window.KiwiTillFrame.closePay();
         if (share) tillKitAfterShare();
         try { tillKitPaint(); } catch (_) {}
       }, change > 0 ? 4000 : 1200);

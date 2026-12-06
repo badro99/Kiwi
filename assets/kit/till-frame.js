@@ -225,8 +225,12 @@
 
   /* The payment pushes inside the pane (§18.3, --k-dur-5); the bill waits
      under it and comes back as it was. */
+  /* Counts the payments opened: a timer set for one payment (the paid moment
+     closing itself) checks it still owns the pane before closing it. */
+  var payTurn = 0;
   function openPay(p) {
     if (!pay) return;
+    payTurn++;
     Object.keys(panes).forEach(function (k) { if (k !== 'pay') panes[k].hidden = true; });
     pay.removeAttribute('state');
     /* One <k-pay> serves every sale: what the last cashier typed (cash
@@ -366,6 +370,7 @@
     capsule: capsuleOn,
     mount: mount, paint: paint, openPay: openPay, closePay: closePay, openPane: openPane, closePane: closePane,
     paying: function () { return !!(pay && !pay.hidden); },
+    payTurn: function () { return payTurn; },
     /* any pane out over the bill: the menu and the bill take no gesture */
     busy: function () { return Object.keys(panes).some(function (k) { return !panes[k].hidden; }); },
     pane: function (k) { return panes[k] || null; },
