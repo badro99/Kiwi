@@ -300,6 +300,9 @@ export async function sessionMay(request, env, merchant, perm, legacy = true) {
   if (!who || who.owner) return { ok: true, owner: !!(who && who.owner) };
   if (who.unavailable) return { ok: false, unavailable: true };
   if (!who.staff) {
+    /* Verrouillée et sans commerce nommé : rien à juger au rôle du comptoir,
+     * donc non (la caisse nomme toujours son commerce). */
+    if (!merchant && who.tier === 'locked') return { ok: false, tier: who.tier };
     if (!merchant) return { ok: !!legacy, tier: who.tier };
     const role = who.tier === 'manager' ? 'manager' : 'service';
     return { ...(await decide(env, merchant, { name: '', role }, perm, legacy)), tier: who.tier };

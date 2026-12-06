@@ -33,6 +33,7 @@ import { onRequestPost as pinVerify } from '../functions/api/pin/verify.js';
 import { onRequestPost as faceUnlock } from '../functions/api/pin/face.js';
 import { onRequestGet as storeGet } from '../functions/api/store.js';
 import { sessionTier } from '../functions/auth/_session-tier.js';
+import { sessionMay } from '../functions/api/_permissions.js';
 
 let failures = 0;
 function ok(label, cond, detail) {
@@ -144,6 +145,8 @@ const locked = (r) => r.status === 423 && r.body && r.body.error === 'locked';
   ok('verrouillée : la déconnexion reste ouverte', (await through(env, a('/auth/logout'))).passed);
   ok('verrouillée : une autre page (la caisse) se charge', (await load(env, a, '/kiwi-caisse.html')).passed);
   ok('verrouillée : le palier lu par les routes est « locked »', (await sessionTier(a('/api/me'), env)).tier === 'locked');
+  ok('verrouillée : une permission demandée sans commerce est refusée', (await sessionMay(a('/api/me'), env, '', 'team.manage', true)).ok === false);
+  ok('verrouillée : avec le commerce, elle se juge au rôle du comptoir (gestion d\'équipe refusée)', (await sessionMay(a('/api/me'), env, SHOP, 'team.manage', false)).ok === false);
 
   const team = await storeGet({ request: a('/api/store?feature=team&merchant=' + SHOP), env });
   const teamText = await team.text();
