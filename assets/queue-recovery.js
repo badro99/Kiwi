@@ -4,9 +4,9 @@
   'use strict';
   var box;
   var words = {
-    fr: ['Copies de ventes à vérifier', 'Exporter', 'Accuser réception et supprimer', 'Confirmer la suppression de cette copie ? Vérifiez sa récupération avant de continuer.', 'Stockage des copies presque plein. Exportez et vérifiez les copies avant de les supprimer.', 'Copie de ventes', 'Bons de cuisine', 'Fiches et achats clients', 'Annuler', 'Confirmer la suppression', 'Ventes clients gardées en mémoire seulement : le stockage est plein. Ne fermez pas l’application avant la synchronisation.', 'File de ventes active illisible', 'Bons de cuisine non envoyés, expirés après 6 h', 'File de bons de cuisine illisible', 'Pointages à vérifier', 'Copies à vérifier', 'Événements de caisse (ouverture, remise, clôture)', 'Export impossible sur cet appareil. Le texte de la copie est affiché ci-dessous : copiez-le et conservez-le avant toute suppression.', 'Copié dans le presse-papiers.', 'Promotions illisibles sur cet appareil, copie gardée', 'Briefing du jour illisible sur cet appareil, copie gardée'],
-    en: ['Sale copies to review', 'Export', 'Acknowledge and delete', 'Confirm deletion of this copy? Verify its recovery before continuing.', 'Copy storage nearly full. Export and verify copies before deleting them.', 'Sales copy', 'Kitchen tickets', 'Customer records and purchases', 'Cancel', 'Confirm deletion', 'Customer sales are held in memory only: storage is full. Do not close the app before they sync.', 'Active sales queue unreadable', 'Kitchen tickets never sent, expired after 6 h', 'Kitchen ticket queue unreadable', 'Punches to review', 'Copies to review', 'Cash session events (opening, handover, close)', 'Export is not possible on this device. The copy text is shown below: copy and keep it before deleting anything.', 'Copied to the clipboard.', 'Promotions unreadable on this device, copy kept', 'Daily briefing unreadable on this device, copy kept'],
-    ar: ['نسخ المبيعات للمراجعة', 'تصدير', 'إقرار وحذف', 'تأكيد حذف هذه النسخة؟ تحقق من استعادتها قبل المتابعة.', 'مساحة النسخ ممتلئة تقريباً. صدّر النسخ وتحقق منها قبل حذفها.', 'نسخة مبيعات', 'تذاكر المطبخ', 'بطاقات العملاء ومشترياتهم', 'إلغاء', 'تأكيد الحذف', 'مبيعات العملاء محفوظة في الذاكرة فقط: التخزين ممتلئ. لا تغلق التطبيق قبل المزامنة.', 'طابور المبيعات النشط غير قابل للقراءة', 'تذاكر مطبخ لم تُرسل وانتهت صلاحيتها بعد 6 ساعات', 'طابور تذاكر المطبخ غير قابل للقراءة', 'تسجيلات حضور للمراجعة', 'نسخ للمراجعة', 'أحداث الصندوق (فتح، تسليم، إغلاق)', 'التصدير غير ممكن على هذا الجهاز. نص النسخة معروض أدناه: انسخه واحتفظ به قبل أي حذف.', 'تم النسخ إلى الحافظة.', 'العروض غير مقروءة على هذا الجهاز، حُفظت نسخة', 'ملخص اليوم غير مقروء على هذا الجهاز، حُفظت نسخة']
+    fr: ['Copies de ventes à vérifier', 'Exporter', 'Accuser réception et supprimer', 'Confirmer la suppression de cette copie ? Vérifiez sa récupération avant de continuer.', 'Stockage des copies presque plein. Exportez et vérifiez les copies avant de les supprimer.', 'Copie de ventes', 'Bons de cuisine', 'Fiches et achats clients', 'Annuler', 'Confirmer la suppression', 'Ventes clients gardées en mémoire seulement : le stockage est plein. Ne fermez pas l’application avant la synchronisation.', 'File de ventes active illisible', 'Bons de cuisine non envoyés, expirés après 6 h', 'File de bons de cuisine illisible', 'Pointages à vérifier', 'Copies à vérifier', 'Événements de caisse (ouverture, remise, clôture)', 'Export impossible sur cet appareil. Le texte de la copie est affiché ci-dessous : copiez-le et conservez-le avant toute suppression.', 'Copié dans le presse-papiers.', 'Promotions illisibles sur cet appareil, copie gardée', 'Briefing du jour illisible sur cet appareil, copie gardée', 'Catalogue des articles illisible sur cet appareil, copie gardée'],
+    en: ['Sale copies to review', 'Export', 'Acknowledge and delete', 'Confirm deletion of this copy? Verify its recovery before continuing.', 'Copy storage nearly full. Export and verify copies before deleting them.', 'Sales copy', 'Kitchen tickets', 'Customer records and purchases', 'Cancel', 'Confirm deletion', 'Customer sales are held in memory only: storage is full. Do not close the app before they sync.', 'Active sales queue unreadable', 'Kitchen tickets never sent, expired after 6 h', 'Kitchen ticket queue unreadable', 'Punches to review', 'Copies to review', 'Cash session events (opening, handover, close)', 'Export is not possible on this device. The copy text is shown below: copy and keep it before deleting anything.', 'Copied to the clipboard.', 'Promotions unreadable on this device, copy kept', 'Daily briefing unreadable on this device, copy kept', 'Product catalogue unreadable on this device, copy kept'],
+    ar: ['نسخ المبيعات للمراجعة', 'تصدير', 'إقرار وحذف', 'تأكيد حذف هذه النسخة؟ تحقق من استعادتها قبل المتابعة.', 'مساحة النسخ ممتلئة تقريباً. صدّر النسخ وتحقق منها قبل حذفها.', 'نسخة مبيعات', 'تذاكر المطبخ', 'بطاقات العملاء ومشترياتهم', 'إلغاء', 'تأكيد الحذف', 'مبيعات العملاء محفوظة في الذاكرة فقط: التخزين ممتلئ. لا تغلق التطبيق قبل المزامنة.', 'طابور المبيعات النشط غير قابل للقراءة', 'تذاكر مطبخ لم تُرسل وانتهت صلاحيتها بعد 6 ساعات', 'طابور تذاكر المطبخ غير قابل للقراءة', 'تسجيلات حضور للمراجعة', 'نسخ للمراجعة', 'أحداث الصندوق (فتح، تسليم، إغلاق)', 'التصدير غير ممكن على هذا الجهاز. نص النسخة معروض أدناه: انسخه واحتفظ به قبل أي حذف.', 'تم النسخ إلى الحافظة.', 'العروض غير مقروءة على هذا الجهاز، حُفظت نسخة', 'ملخص اليوم غير مقروء على هذا الجهاز، حُفظت نسخة', 'كتالوج المنتجات غير مقروء على هذا الجهاز، حُفظت نسخة']
   };
   function text(i) {
     var C = window.KiwiCaisseLang, I = window.KiwiI18n;
@@ -29,6 +29,7 @@
     if (source === 'cash') return text(16);
     if (source === 'promos') return text(19);
     if (source === 'briefing') return text(20);
+    if (source === 'catalog') return text(21);
     var m = /:quarantine:(\d+)$/.exec(key);
     if (!m) return source === 'punches' ? text(14) : text(11);
     var d = new Date(Number(m[1]));
@@ -49,6 +50,8 @@
     if (PR && PR.recoveryCopies) out.push({ id: 'promos', api: PR.recoveryCopies });
     var BR = window.KiwiBriefingPersistence;
     if (BR && BR.recoveryCopies) out.push({ id: 'briefing', api: BR.recoveryCopies });
+    var CA = window.KiwiBoutiqueCatalog;
+    if (CA && CA.recoveryCopies) out.push({ id: 'catalog', api: CA.recoveryCopies });
     return out;
   }
   function el(tag, css, content) { var n = document.createElement(tag); if (css) n.style.cssText = css; if (content !== undefined) n.textContent = content; return n; }
@@ -117,6 +120,6 @@
     (target || document.body).append(box);
   }
   window.addEventListener('kiwi:quarantine-review', function (event) { paint(event.detail); });
-  ['kiwi:sale-queue', 'storage', 'kiwi:langchange', 'kiwi:clients-quarantine', 'kiwi:clients-outbox', 'kiwi:kitchen-print-corrupt', 'kiwi:kitchen-relay-evidence', 'kiwi:punch-quarantine', 'kiwi:cash-sessions-corrupt', 'kiwi:promos-corrupt', 'kiwi:briefing-corrupt'].forEach(function (name) { window.addEventListener(name, function () { paint(); }); });
+  ['kiwi:sale-queue', 'storage', 'kiwi:langchange', 'kiwi:clients-quarantine', 'kiwi:clients-outbox', 'kiwi:kitchen-print-corrupt', 'kiwi:kitchen-relay-evidence', 'kiwi:punch-quarantine', 'kiwi:cash-sessions-corrupt', 'kiwi:promos-corrupt', 'kiwi:briefing-corrupt', 'kiwi:catalog-corrupt'].forEach(function (name) { window.addEventListener(name, function () { paint(); }); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paint); else paint();
 })();

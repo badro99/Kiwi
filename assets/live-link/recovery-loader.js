@@ -25,7 +25,7 @@
     document.head.appendChild(script);
   }
   function load(attempt) {
-    import('../queue-recovery.js?v=17' + (attempt ? '&retry=' + attempt : '')).catch(function () {
+    import('../queue-recovery.js?v=18' + (attempt ? '&retry=' + attempt : '')).catch(function () {
       if (attempt < 3) return void setTimeout(function () { load(attempt + 1); }, 1000 * Math.pow(2, attempt + 1));
       window.addEventListener('online', function () { load(attempt + 1); }, { once: true });
       tell();

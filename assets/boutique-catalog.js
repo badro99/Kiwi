@@ -202,7 +202,7 @@
    * démarrage et des écouteurs reste celui d'un seul fichier. `core` est tout ce
    * qu'ils voient d'ici : le document et le magasin actif, lus et écrits en
    * direct, et les quelques fonctions du noyau qu'ils appellent. */
-  const PARTS = window.__kiwiBoutiqueCatalogParts || {};
+  const PARTS = window.__kiwiBoutiqueCatalogParts || {}, recovery = PARTS.corrupt ? PARTS.corrupt() : { keep() {}, held: () => false, copies: () => [] };
   function part(name, file) {
     if (typeof PARTS[name] !== 'function') throw new Error('KiwiBoutiqueCatalog : ' + file + ' doit être chargé avant assets/boutique-catalog.js');
     return PARTS[name];
@@ -265,7 +265,7 @@
     let raw = null;
     try { raw = localStorage.getItem(KEY); } catch (e) {}
     if (raw) {
-      try { db = JSON.parse(raw); } catch (e) { db = null; } if (db && db._shelf) { delete db._shelf; partial = true; }
+      try { db = JSON.parse(raw); } catch (e) { db = null; } if (!db || !db.products) recovery.keep(KEY, raw); if (db && db._shelf) { delete db._shelf; partial = true; }
     }
     if (!db || !db.products) {
       db = blank();
@@ -323,7 +323,7 @@
   }
   function persist(startingEmpty) {
     const out = shelf ? shelf.text(db, partial) : { text: JSON.stringify(db) }; let ok = false;
-    try { localStorage.setItem(KEY, out.text); ok = true; } catch (e) {}
+    try { if (recovery.held(KEY)) throw new Error('corrupt-held'); localStorage.setItem(KEY, out.text); ok = true; } catch (e) {}
     const key = KEY, epoch = ++saveEpoch, load = loadEpoch;
     sayKept(ok, !ok && (startingEmpty || !(out.split && partial)));   // le vide du démarrage n'a rien à perdre
     if (out.split) return (partial || startingEmpty) ? ok : shelf.keep(well, key, db, wellOwner(), (kept) => { if (key === KEY && epoch === saveEpoch && load === loadEpoch && (!ok || !kept)) sayKept(kept); }, ok);
@@ -1320,7 +1320,7 @@
     /* Faux tant que la dernière écriture n'a pas pris sur cet appareil : un
        abonné qui vient d'être prévenu sait si ce qu'il affiche survivra à un
        rechargement. */
-    durable: () => localKept,
+    durable: () => localKept, recoveryCopies: recovery.copies,
     // reference data — one palette, the general families, shared with the caisse
     // and the public page. `colorsInUse` is what a filter row should offer: only
     // the families this store actually stocks, which is also how "transparent"

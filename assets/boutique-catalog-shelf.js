@@ -84,3 +84,42 @@ window.__kiwiBoutiqueCatalogParts.shelf = function () {
 
   return { SPLIT_AT, FULL_KEY, shelfOf, text, keep };
 };
+
+/* ── Un catalogue illisible n'est plus recouvert (r22, catalogue#B0) ─────────
+ * load() lisait un document coupé (stockage plein en pleine écriture, autre
+ * version) comme « pas de catalogue », démarrait un document vide et l'écrivait
+ * à la place : les modifications d'articles pas encore remontées disparaissaient
+ * sans trace. Les octets bruts sont mis de côté avant toute écriture, sous
+ * <clé>:corrupt:<empreinte>, annoncés (kiwi:catalog-corrupt) et rendus au
+ * panneau des copies à vérifier (assets/queue-recovery.js) par recoveryCopies().
+ * Sans place pour la copie, elle reste en mémoire et l'original illisible n'est
+ * pas réécrit (held) : les écritures suivantes partent au secours IndexedDB,
+ * qui survit au rechargement. tools/catalog-corrupt-recovery-test.mjs. */
+window.__kiwiBoutiqueCatalogParts.corrupt = function () {
+  'use strict';
+  const PREFIX = 'kiwiBoutiqueCatalog:v1:', MARK = ':corrupt:';
+  const memory = {}, held = {};
+  function hash(raw) { let h = 2166136261; for (let i = 0; i < raw.length; i++) { h ^= raw.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + raw.length.toString(36); }
+  function keep(key, raw) {
+    if (!raw) return;
+    const copy = key + MARK + hash(raw);
+    let kept = 'local';
+    try { if (localStorage.getItem(copy) !== raw) localStorage.setItem(copy, raw); } catch (e) { kept = 'memory'; memory[copy] = raw; held[key] = copy; }
+    try { window.dispatchEvent(new CustomEvent('kiwi:catalog-corrupt', { detail: { doc: key, key: copy, kept } })); } catch (e) {}
+  }
+  function stored() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(PREFIX) === 0 && k.indexOf(MARK) > 0) out.push(k); } } catch (e) {} return out; }
+  /* () → la liste ; (copie) → ses octets ; (copie, true) → l'accusé efface la copie. */
+  function copies(copy, acknowledge) {
+    if (copy === undefined) {
+      const list = stored().map((k) => { let raw = ''; try { raw = localStorage.getItem(k) || ''; } catch (e) {} return { key: k, doc: k.slice(0, k.indexOf(MARK)), kept: 'local', bytes: 2 * raw.length }; });
+      Object.keys(memory).forEach((k) => list.push({ key: k, doc: k.slice(0, k.indexOf(MARK)), kept: 'memory', bytes: 2 * memory[k].length }));
+      return list;
+    }
+    if (acknowledge !== true) { if (memory[copy] !== undefined) return memory[copy]; try { return localStorage.getItem(copy); } catch (e) { return null; } }
+    delete memory[copy];
+    Object.keys(held).forEach((doc) => { if (held[doc] === copy) delete held[doc]; });
+    try { localStorage.removeItem(copy); } catch (e) {}
+    return true;
+  }
+  return { keep, held: (key) => !!held[key], copies };
+};
