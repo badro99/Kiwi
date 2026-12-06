@@ -101,7 +101,7 @@ export function emblem(name, locale, alt, cls = '') {
       const table = (st, label, { cx, cy, w: tw0, h: th, round = false, seats = 4 }) => {
         const r = RING[st];
         const hot = st === 'on' || st === 'bill';
-        if (hot) k.raw(`<circle cx="${cx}" cy="${cy}" r="${(Math.max(tw0, th) * 1.45).toFixed(0)}" fill="url(#${id}-${st === 'bill' ? 'cr' : 'cm'})"/>`);
+        if (hot) k.raw(`<circle cx="${cx}" cy="${cy}" r="${(Math.max(tw0, th ?? tw0) * 1.45).toFixed(0)}" fill="url(#${id}-${st === 'bill' ? 'cr' : 'cm'})"/>`);
         if (round) {
           const rr = tw0 / 2 + 12;
           for (let i = 0; i < seats; i++) {

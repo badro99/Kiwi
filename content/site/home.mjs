@@ -18,6 +18,7 @@ export default {
       dashAlt: 'Le tableau de bord Kiwi : commandes, panier moyen, marge et revenu du jour, heure par heure.',
       demoLabel: 'Écrans réels de Kiwi, données de démonstration.',
     },
+    statement: { eyebrow: 'Une journée sur Kiwi', text: 'Le matin, vous ouvrez la caisse. Toute la journée, Kiwi encaisse, sort le stock et note qui vous doit quoi, même quand Internet tombe. Le soir, vous savez au dirham près ce que la journée a rapporté.' },
     trades: {
       eyebrow: 'Pour quel commerce ?',
       title: 'Votre métier a déjà son écran.',
@@ -101,6 +102,7 @@ export default {
       dashAlt: 'The Kiwi dashboard: orders, average basket, margin and today’s revenue, hour by hour.',
       demoLabel: 'Real Kiwi screens, demo data.',
     },
+    statement: { eyebrow: 'A day on Kiwi', text: 'In the morning, you open the till. All day, Kiwi rings up sales, takes stock out and notes who owes you what, even when the internet drops. At night, you know to the dirham what the day brought in.' },
     trades: {
       eyebrow: 'Which business?',
       title: 'Your trade already has its screen.',
@@ -184,6 +186,7 @@ export default {
       dashAlt: 'لوحة تحكم Kiwi: الطلبات، متوسط السلة، الهامش ومداخيل اليوم ساعة بساعة.',
       demoLabel: 'شاشات Kiwi الحقيقية، ببيانات تجريبية.',
     },
+    statement: { eyebrow: 'يوم مع Kiwi', text: 'في الصباح تفتح الكاشير. وطوال اليوم يسجّل Kiwi المبيعات، وينقص من المخزون، ويقيّد من عليه الكريدي، حتى إذا انقطع الإنترنت. وفي المساء تعرف مداخيل يومك بالدرهم.' },
     trades: {
       eyebrow: 'لأي تجارة؟',
       title: 'لكل مهنة شاشتها.',

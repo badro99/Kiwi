@@ -431,6 +431,17 @@ function renderHome(locale) {
       ${heroVisual(locale, ['dashboard', h.hero.dashAlt], [TRADE_COPY.restaurant.shots.hero, TRADE_COPY.restaurant[locale].heroAlt, { href: TRADES[0].routes[locale], icon: TRADES[0].icon, name: TRADE_COPY.restaurant[locale].name }], h.hero.demoLabel, tradeSwitch(locale))}
     </section>
 
+    <section class="statement" aria-labelledby="statement-title">
+      <div class="statement-track">
+        <div class="statement-stage">
+          <div class="wrap">
+            <p class="eyebrow" id="statement-title">${esc(h.statement.eyebrow)}</p>
+            <p class="statement-text" data-claim="caisse.offline" data-words>${esc(h.statement.text)}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="section" id="metiers" aria-labelledby="trades-title">
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">${esc(h.trades.eyebrow)}</p><h2 class="title" id="trades-title">${esc(h.trades.title)}</h2><p class="lede">${esc(h.trades.body)}</p></div>

@@ -357,3 +357,143 @@
   io.observe(hero);
   if (end) io.observe(end.closest('.cta') || end);
 })();
+
+/* ── Mouvement de studio (docs/research/awwwards-2026-12) ─────────────────
+ *   · la molette glisse vers sa cible au lieu de sauter (souris seulement ;
+ *     clavier, tactile, ancres et zones qui défilent seules restent natifs) ;
+ *   · les titres montent ligne par ligne dans leur fente, une seule fois ;
+ *   · la phrase « une journée » s'allume mot à mot pendant que la page se
+ *     tient. Rien de tout cela sous « réduire les animations ». */
+(function () {
+  'use strict';
+  var mq = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
+  if (mq('(prefers-reduced-motion: reduce)')) return;
+  var root = document.documentElement;
+
+  /* Chaque mot d'un texte passe dans son élément ; les balises internes
+   * (accent, bdi) gardent les leurs. Seules les vraies espaces coupent :
+   * l'espace insécable française reste dans le mot. */
+  function words(el, make) {
+    var out = [];
+    var walk = function (node) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (n) {
+        if (n.nodeType === 1) { walk(n); return; }
+        if (n.nodeType !== 3 || !/\S/.test(n.nodeValue)) return;
+        var frag = document.createDocumentFragment();
+        n.nodeValue.split(/([ \t\n\r]+)/).forEach(function (part) {
+          if (!part) return;
+          if (/^[ \t\n\r]+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+          var w = make(part);
+          frag.appendChild(w.outer);
+          out.push(w);
+        });
+        n.parentNode.replaceChild(frag, n);
+      });
+    };
+    walk(el);
+    return out;
+  }
+
+  /* ── Titres en fente ──────────────────────────────────────────────── */
+  var titles = Array.prototype.slice.call(document.querySelectorAll('.display, main .title'));
+  if (titles.length && 'IntersectionObserver' in window) {
+    var cut = titles.map(function (el) {
+      var list = words(el, function (t) {
+        var outer = document.createElement('span'); outer.className = 'wd';
+        var inner = document.createElement('span'); inner.className = 'wi'; inner.textContent = t;
+        outer.appendChild(inner);
+        return { outer: outer, inner: inner };
+      });
+      el.classList.add('is-lined');
+      return list;
+    });
+    /* Les lignes se comptent une fois la police posée : la cascade suit la
+     * ligne lue, pas le mot. */
+    var count = function () {
+      cut.forEach(function (list) {
+        var top = null, line = -1;
+        list.forEach(function (w) {
+          var y = w.outer.offsetTop;
+          if (top === null || Math.abs(y - top) > 4) { top = y; line++; }
+          w.inner.style.setProperty('--l', String(line));
+        });
+      });
+    };
+    count();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(count);
+    var up = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        en.target.classList.add('is-up');
+        up.unobserve(en.target);
+      });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    titles.forEach(function (el) { up.observe(el); });
+  }
+
+  /* ── La phrase qui s'allume ──────────────────────────────────────── */
+  var st = document.querySelector('.statement');
+  var stText = st && st.querySelector('[data-words]');
+  if (st && stText) {
+    var lit = words(stText, function (t) {
+      var s = document.createElement('span');
+      s.className = /^Kiwi/.test(t) ? 'sw is-brand' : 'sw';
+      s.textContent = t;
+      return { outer: s };
+    });
+    st.classList.add('is-live');
+    var track = st.querySelector('.statement-track');
+    var last = -1, queued = false;
+    var paint = function () {
+      queued = false;
+      var r = track.getBoundingClientRect();
+      var lead = window.innerHeight * 0.4;
+      var span = r.height - window.innerHeight + lead;
+      var p = span > 0 ? Math.min(1, Math.max(0, (lead - r.top) / span)) : 1;
+      var n = Math.min(lit.length, p * 1.25 * lit.length);
+      if (Math.abs(n - last) < 0.02) return;
+      last = n;
+      for (var i = 0; i < lit.length; i++) lit[i].outer.style.setProperty('--on', Math.max(0, Math.min(1, n - i)).toFixed(2));
+      st.style.setProperty('--glow', (0.45 + 0.55 * Math.sin(Math.PI * p)).toFixed(3));
+    };
+    var ask = function () { if (!queued) { queued = true; requestAnimationFrame(paint); } };
+    window.addEventListener('scroll', ask, { passive: true });
+    window.addEventListener('resize', ask, { passive: true });
+    paint();
+  }
+
+  /* ── Molette amortie ──────────────────────────────────────────────── */
+  if (!mq('(pointer: fine)') || !mq('(hover: hover)')) return;
+  var target = window.scrollY, cur = target, raf = 0, moving = false, then = 0;
+  var maxY = function () { return Math.max(0, root.scrollHeight - window.innerHeight); };
+  var ownScroller = function (n) {
+    for (; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) {
+      var oy = getComputedStyle(n).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight + 1) return true;
+    }
+    return false;
+  };
+  var halt = function () { if (raf) cancelAnimationFrame(raf); raf = 0; moving = false; then = 0; };
+  var step = function (now) {
+    var dt = then ? Math.min(64, now - then) : 16.7;
+    then = now;
+    cur += (target - cur) * (1 - Math.pow(0.9, dt / 16.7));
+    if (Math.abs(target - cur) < 0.4) cur = target;
+    window.scrollTo({ top: cur, behavior: 'instant' });
+    if (cur !== target) raf = requestAnimationFrame(step); else halt();
+  };
+  window.addEventListener('wheel', function (e) {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey) return;
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (ownScroller(e.target)) return;
+    if (getComputedStyle(document.body).overflowY === 'hidden') return;
+    e.preventDefault();
+    if (!moving) { target = cur = window.scrollY; moving = true; }
+    var d = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1);
+    target = Math.max(0, Math.min(maxY(), target + d));
+    if (!raf) raf = requestAnimationFrame(step);
+  }, { passive: false });
+  /* Le clavier, un clic sur une ancre ou la barre de défilement reprennent la main. */
+  ['keydown', 'pointerdown'].forEach(function (type) { window.addEventListener(type, halt, { passive: true }); });
+  window.addEventListener('scroll', function () { if (!moving) target = cur = window.scrollY; }, { passive: true });
+})();
