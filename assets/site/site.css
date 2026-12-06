@@ -1643,3 +1643,24 @@ html[lang="ar"] .statement-text { font-size: clamp(28px, 2.9vw, 42px); }
 .cta-paper { display: grid; width: 100%; margin-block-start: -6px; clip-path: inset(0 -20px calc((1 - var(--print, 1)) * 100%) -20px); }
 .cta-paper .fx-ticket { width: 100%; margin: 0; font-size: 15px; text-align: start; transform: translate3d(0, calc((var(--print, 1) - 1) * 70%), 0); }
 .cta-paper .fx-ticket .fx-row > span:last-child { color: rgba(27, 33, 30, .6); }
+/* ── Dixième passe ─────────────────────────────────────────────────────── */
+/* Les liens secondaires en clair, soulignés en gris : le menthe reste au bouton d'essai. */
+.tier details.more summary, .form-route { color: var(--text); text-decoration-color: rgba(242, 245, 243, .35); }
+/* Le ticket de l'essai sort d'une vraie imprimante, le haut d'abord. */
+.cta-slot { position: relative; width: 116%; height: 58px; border-radius: 16px; background: linear-gradient(#1a201d, #070908); box-shadow: inset 0 0 0 1.25px rgba(242, 245, 243, .28), 0 18px 40px -18px rgba(125, 242, 176, .3); }
+.cta-slot::before { content: ""; position: absolute; inset-inline: 12%; inset-block-end: 12px; height: 8px; border-radius: 4px; background: #020302; box-shadow: inset 0 0 0 1px rgba(242, 245, 243, .16); }
+.cta-slot::after { content: ""; position: absolute; inset-inline-end: 22px; inset-block-start: 16px; width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 5px rgba(125, 242, 176, .16); }
+.cta-paper { margin-block-start: -16px; }
+.cta-paper .fx-ticket { transform: none; }
+/* Moins de vide : après le cinquième essai, et sous la fin de page. */
+@media (min-width: 993px) and (prefers-reduced-motion: no-preference) {
+  .proof-pin.is-pinned { margin-block-end: -34vh; }
+}
+.section--cta .cta { padding-block-end: 24px; }
+/* Sur téléphone, la même échelle : 14 · 16 · 20 · 24 · 36 et les titres. */
+@media (max-width: 992px) {
+  #main :is(.lede, .proof-list h3) { font-size: 20px; }
+  #main :is(.proof-list p, .amount span) { font-size: 16px; }
+  #main :is(.statement-text, .feat-copy h3, .quote p) { font-size: 24px; }
+  #main .tindex-name { font-size: 36px; }
+}
