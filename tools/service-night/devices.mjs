@@ -28,10 +28,13 @@ export async function preparePage(browser, night, { who, viewport, cookies = [],
     try {
       const u = new URL(r.url());
       if (!u.pathname.startsWith('/api/')) return;
-      page.calls.push({ t: Date.now(), m: r.request().method(), p: u.pathname, s: r.status() });
+      page.calls.push({ t: Date.now(), m: r.request().method(), p: u.pathname, s: r.status(), ...(r.status() >= 400 ? { q: u.search.slice(0, 160) } : {}) });
       if (page.calls.length > 4000) page.calls.splice(0, 1000);
     } catch (_) {}
   });
+  /* Sales-feed requests as they LEAVE the page: a feed that stops asking and one that asks and never hears back look the same in page.calls. */
+  page.feedAsked = [];
+  page.on('request', (r) => { try { const u = new URL(r.url()); if (u.pathname === '/api/feed') { page.feedAsked.push(Date.now()); if (page.feedAsked.length > 200) page.feedAsked.splice(0, 100); } } catch (_) {} });
   page.on('dialog', (d) => d.dismiss().catch(() => {}));
   await page.setViewport(viewport || { width: 1366, height: 900 });
   /* A device with `sw` runs the real service worker (kiwi-sw.js), the way a
@@ -228,9 +231,26 @@ export async function tillOrder(page, table, items) {
 
 /* Cash or card on <k-pay>, the bill already open. */
 async function tender(page, kind) {
-  await kitClick(page, `k-pay >>> [data-method="${kind}"]`, 10000);
-  if (kind === 'cash') await kitClick(page, 'k-pay >>> [data-chip]', 10000);
-  await kitClick(page, 'k-pay >>> [data-w="confirm"]', 10000);
+  /* Who closes the payment under the cashier (chaos night 5: QR tables 11 and 12, the pane shut before « Valider »). */
+  await page.evaluate(() => {
+    const F = window.KiwiTillFrame; if (!F || F.__watched) return; F.__watched = true;
+    const close = F.closePay;
+    F.closePay = function () {
+      if (F.paying() && !window.__tenderOk) window.__payClosedBy = { at: Date.now(), sel: String(selectedId), mode, rpHidden: !!(document.getElementById('rp-active') || {}).hidden, total: currentTotal(), stack: String(new Error().stack).split('\n').slice(1, 7).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\//, '').replace(/\?v=\d+/, '')).join(' < ') };
+      return close.apply(this, arguments);
+    };
+  }).catch(() => {});
+  await page.evaluate(() => { window.__payClosedBy = null; window.__tenderOk = false; }).catch(() => {});
+  try {
+    await kitClick(page, `k-pay >>> [data-method="${kind}"]`, 10000);
+    if (kind === 'cash') await kitClick(page, 'k-pay >>> [data-chip]', 10000);
+    await kitClick(page, 'k-pay >>> [data-w="confirm"]', 10000);
+    await page.evaluate(() => { window.__tenderOk = true; }).catch(() => {});
+  } catch (e) {
+    const by = await page.evaluate(() => window.__payClosedBy).catch(() => null);
+    if (by) e.message += ' · the payment was closed under the cashier: ' + JSON.stringify(by);
+    throw e;
+  }
 }
 async function payOpen(page) {
   for (let i = 0; i < 4 && !(await page.evaluate(() => window.KiwiTillFrame.paying())); i++) {
@@ -289,6 +309,20 @@ export async function tillTakeaway(page, items, how) {
   const fresh = await page.$('#vrap-new-order');
   if (fresh && await fresh.evaluate((e) => e.offsetWidth > 0)) { await fresh.click(); await sleep(300); }
   for (const id of items) { await kitClick(page, `k-menu-grid >>> [data-item="${id}"]`, 10000); await sleep(120); }
+  /* A tap the grid did not take leaves a dish off the ticket: the guest pays
+     less than the sim rang (chaos night 4: one orange juice, 22,50 MAD). Tap
+     again what is missing, so I1 judges the till and not the mouse. */
+  const want = items.reduce((m, id) => ((m[id] = (m[id] || 0) + 1), m), {});
+  const missing = () => page.evaluate((w) => { const have = {}; cart.forEach((l) => { have[l.id] = (have[l.id] || 0) + l.qty; }); return Object.entries(w).flatMap(([id, n]) => Array(Math.max(0, n - (have[id] || 0))).fill(id)).concat(Object.keys(have).filter((id) => have[id] > (w[id] || 0)).map((id) => '+' + id)); }, want);
+  for (let i = 0; i < 2; i++) {
+    const miss = await page.waitForFunction((w) => { const have = {}; cart.forEach((l) => { have[l.id] = (have[l.id] || 0) + l.qty; }); return Object.keys(w).every((id) => have[id] === w[id]) && Object.keys(have).every((id) => w[id]); }, { timeout: 2500 }, want).then(() => [], () => missing());
+    if (!miss.length) break;
+    (page.tapLog = page.tapLog || []).push(`à emporter · the ticket ${miss.some((m) => m[0] === '+') ? 'has extra' : 'lacks'} ${miss.join(', ')} after the taps${i ? ' (again)' : ''}`);
+    page.tapMisses = (page.tapMisses || 0) + 1;
+    if (miss.some((m) => m[0] === '+')) throw new Error('the takeaway ticket holds a dish nobody tapped: ' + miss.join(', '));
+    for (const id of miss) { await kitClick(page, `k-menu-grid >>> [data-item="${id}"]`, 10000); await sleep(150); }
+  }
+  { const left = await missing(); if (left.length) throw new Error('the takeaway ticket never matched the taps: ' + left.join(', ')); }
   await payOpen(page);
   await tender(page, how);
   await page.waitForFunction(() => !window.KiwiTillFrame.paying(), { timeout: 15000 }).catch(() => {});

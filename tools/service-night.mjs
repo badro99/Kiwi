@@ -454,6 +454,8 @@ for (const [p, w, deviceId] of TILLS) {
       /* Is the till's sales feed (/api/feed, live-link.js watchFeed) still alive? */
       const feed = await page.evaluate(() => { const st = window.KiwiLive && window.KiwiLive.status ? window.KiwiLive.status() : null;
         return st ? { lastSyncAgoS: st.lastSync ? Math.round((Date.now() - st.lastSync) / 1000) : null, error: st.feedError || '', bridged: st.bridged, hidden: document.hidden } : null; }).catch(() => null);
+      const rel = (t) => '+' + ((t - t0) / 1000).toFixed(0) + 's';
+      if (feed) { feed.asked = (page.feedAsked || []).slice(-6).map(rel); feed.answered = page.calls.filter((c) => c.p === '/api/feed').slice(-6).map((c) => rel(c.t) + (c.s === 200 ? '' : ' ' + c.s)); feed.poll = await page.evaluate(() => window.KiwiPoll && window.KiwiPoll.mode()).catch(() => null); }
       diff.unshift('feed ' + JSON.stringify(feed));
     }
     return { who: page.who, net, want, day: win.day, diff: diff.slice(0, 13) };
@@ -531,6 +533,9 @@ lines.push(`${counts.parties} parties (${counts.paid} paid) · ${counts.orders} 
 if (dashboard) lines.push('Dashboard days: ' + dashboard.days.join(' · '), '');
 lines.push('Sale outbox at closing:', ...outboxes.map((l) => `- ${l}`), '');
 { const taps = pages.flatMap((p) => (p.tapLog || []).map((l) => `${p.who} · ${l}`)); if (taps.length) lines.push('Taps the till missed:', ...taps.slice(0, 20).map((l) => `- ${l}`), ''); }
+/* Every refused API call, per device: one 401 on a till read pauses all its reads for thirty minutes (assets/kiwi-env.js). */
+/* A server phone answers 401 on reads outside its routes by design (kiwi-env.js staffApp): its 401s are left out. */
+{ const refused = pages.flatMap((p) => p.calls.filter((c) => c.s >= 400 && c.s < 500 && !(c.s === 401 && /téléphone/.test(p.who))).slice(-30).map((c) => `${p.who} · +${((c.t - t0) / 1000).toFixed(0)}s · ${c.s} ${c.m} ${c.p}${c.q || ''}`)); if (refused.length) lines.push('Refused API calls (4xx):', ...refused.map((l) => `- ${l}`), ''); }
 lines.push('## Invariants', '');
 for (const r of results) {
   lines.push(`- ${r.ok ? 'PASS' : 'FAIL'} · ${r.id} · ${r.title}`);
@@ -544,7 +549,7 @@ if (!expected.length) lines.push('- none');
 for (const f of expected.slice(0, 30)) lines.push('- ' + f);
 lines.push('', '## Chaos', '');
 for (const c of chaos) lines.push(`- ${c.name}: ${c.result || 'not reached'}`);
-lines.push('', '## Timeline', '', '```', ...timeline.slice(-400), '```');
+lines.push('', '## Timeline', '', '```', ...timeline.slice(-3000), '```');
 const outDir = OUT_DIR;
 fs.writeFileSync(path.join(outDir, 'report.md'), lines.join('\n') + '\n');
 fs.writeFileSync(path.join(outDir, 'printed.json'), JSON.stringify(printed.map((p) => ({ at: p.at, bridge: p.bridge, kind: p.kind, target: p.target, text: p.text })), null, 1));
