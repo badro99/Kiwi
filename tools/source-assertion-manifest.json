@@ -73,6 +73,7 @@
   "style": {
     "search-pill-test.mjs": "layout, contrast or copy in CSS/markup",
     "admin-crm-layout-test.mjs": "layout, contrast or copy in CSS/markup",
+    "admin-workspace-actions-layout-test.mjs": "source layout of the console actions: line length and one statement per line; behaviour held by operator-workspace-test, console-*-test and console-dossier-keyboard-browser-test",
     "boutique-rtl-css-test.mjs": "layout, contrast or copy in CSS/markup",
     "rtl-css-lint-test.mjs": "layout, contrast or copy in CSS/markup",
     "caisse-color-picker-language-test.mjs": "layout, contrast or copy in CSS/markup",
