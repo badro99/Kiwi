@@ -9,7 +9,7 @@ import {
   icon, json, localizeFooterAnchors, plainText, sitemapRow as chromeSitemapRow, stamp, writeOrCheck as chromeWriteOrCheck,
 } from './site-chrome.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES, FEATURES_MODIFIED } from '../content/features/manifest.mjs';
-import { SITE_LOCALES, SITE_MODIFIED, TRADES } from '../content/site/manifest.mjs';
+import { SITE_LOCALES, SITE_MODIFIED, TRADES, COMMERCE } from '../content/site/manifest.mjs';
 
 import {
   ASSET_VERSIONS, CATEGORIES, FEATURED, GOALS, HUBS, LANDING_LOCALES, PATHS, PUBLISHED_LOCALES,
@@ -707,9 +707,9 @@ function renderSitemap() {
   const featureLastmod = FEATURES_MODIFIED.slice(0, 10);
   const featureRows = [FEATURE_HUB, ...FEATURE_PAGES].flatMap((entry) => FEATURE_LOCALES
     .map((locale) => sitemapRow(entry.routes[locale], entry.routes, featureLastmod, FEATURE_LOCALES)));
-  /* Les pages par métier du site (tools/build-site.mjs). Les accueils sont
-   * déjà dans landingRows, avec leurs sept langues. */
-  const tradeRows = TRADES.flatMap((trade) => SITE_LOCALES
+  /* Les pages par métier du site et Kiwi Commerce (tools/build-site.mjs). Les
+   * accueils sont déjà dans landingRows, avec leurs sept langues. */
+  const tradeRows = [...TRADES, COMMERCE].flatMap((trade) => SITE_LOCALES
     .map((locale) => sitemapRow(trade.routes[locale], trade.routes, SITE_MODIFIED.slice(0, 10), SITE_LOCALES)));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...landingRows, ...tradeRows, ...guideRows, ...featureRows].join('\n')}\n</urlset>\n`;
 }

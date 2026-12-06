@@ -4,7 +4,7 @@ export default {
   fr: {
     dir: 'ltr', language: 'fr-MA', ogLocale: 'fr_MA', languageName: 'Français', languagePicker: 'Choisir la langue',
     skip: 'Aller au contenu', brandLabel: 'Kiwi · accueil', navLabel: 'Navigation principale', menu: 'Menu',
-    trades: 'Métiers', features: 'Fonctionnalités', pricing: 'Tarifs', guides: 'Guides', security: 'Sécurité',
+    trades: 'Métiers', commerce: 'Boutique en ligne', features: 'Fonctionnalités', pricing: 'Tarifs', guides: 'Guides', security: 'Sécurité',
     signIn: 'Se connecter', demo: 'Demander une démo', start: 'Commencer mes 15 jours',
     footerLine: 'Le logiciel de caisse et de gestion des commerces marocains : restaurants, boutiques, épiceries, magasins de décoration, hôtels et pressings. En français et en arabe.',
     madeIn: 'Conçu à Cologne, au service du Maroc.',
@@ -27,7 +27,7 @@ export default {
   en: {
     dir: 'ltr', language: 'en-MA', ogLocale: 'en_US', languageName: 'English', languagePicker: 'Choose language',
     skip: 'Skip to content', brandLabel: 'Kiwi · Home', navLabel: 'Main navigation', menu: 'Menu',
-    trades: 'Businesses', features: 'Features', pricing: 'Pricing', guides: 'Guides', security: 'Security',
+    trades: 'Businesses', commerce: 'Online store', features: 'Features', pricing: 'Pricing', guides: 'Guides', security: 'Security',
     signIn: 'Sign in', demo: 'Book a demo', start: 'Start my 15 days',
     footerLine: 'Point-of-sale and management software for businesses in Morocco: restaurants, boutiques, grocery stores, home décor shops, hotels and dry cleaners. In French, Arabic and English.',
     madeIn: 'Designed in Cologne, built for Morocco.',
@@ -50,7 +50,7 @@ export default {
   ar: {
     dir: 'rtl', language: 'ar-MA', ogLocale: 'ar_MA', languageName: 'العربية', languagePicker: 'اختر اللغة',
     skip: 'انتقل إلى المحتوى', brandLabel: 'Kiwi · الرئيسية', navLabel: 'التنقل الرئيسي', menu: 'القائمة',
-    trades: 'المهن', features: 'الخصائص', pricing: 'الأسعار', guides: 'الأدلة', security: 'الأمان',
+    trades: 'المهن', commerce: 'المتجر الإلكتروني', features: 'الخصائص', pricing: 'الأسعار', guides: 'الأدلة', security: 'الأمان',
     signIn: 'تسجيل الدخول', demo: 'اطلب عرضا توضيحيا', start: 'ابدأ تجربتي لـ15 يوما',
     footerLine: 'برنامج الكاشير والتسيير للتجارة في المغرب: المطاعم، متاجر الملابس، البقالة، متاجر الديكور، الفنادق والمصبنات. بالعربية والفرنسية.',
     madeIn: 'صُمّم في كولونيا، وصُنع للمغرب.',
