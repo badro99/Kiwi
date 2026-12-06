@@ -47,6 +47,29 @@
     var stick = function () { header.classList.toggle('is-stuck', window.scrollY > 8); };
     stick();
     window.addEventListener('scroll', stick, { passive: true });
+
+    /* Les menus de l'en-tête (langue, menu du téléphone) sont des <details> :
+     * un seul ouvert à la fois, et il se ferme d'un toucher à côté, sur Échap,
+     * ou quand on choisit un lien (une ancre de l'accueil ne laisse plus la
+     * feuille ouverte par-dessus la section). */
+    var menus = Array.prototype.slice.call(header.querySelectorAll('details'));
+    var closeAll = function (except) { menus.forEach(function (d) { if (d !== except && d.open) d.open = false; }); };
+    menus.forEach(function (d) {
+      d.addEventListener('toggle', function () {
+        if (d.open) closeAll(d);
+        root.classList.toggle('menu-open', menus.some(function (m) { return m.open && m.classList.contains('nav-menu'); }));
+      });
+      d.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a[href]')) d.open = false; });
+    });
+    document.addEventListener('click', function (e) { if (!header.contains(e.target)) closeAll(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var open = menus.filter(function (d) { return d.open; })[0];
+      if (!open) return;
+      open.open = false;
+      var s = open.querySelector('summary');
+      if (s) s.focus();
+    });
   }
 
   var stage = document.querySelector('.hero-visual[data-tilt]');

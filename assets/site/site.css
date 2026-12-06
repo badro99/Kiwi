@@ -130,9 +130,13 @@ ul, ol { padding: 0; list-style: none; }
 .site-header::before {
   content: "";
   position: absolute;
-  inset: 0;
+  /* Remonte sous la barre d'état : Safari iOS 26 peint la page derrière elle,
+   * et sans ce débord on voyait le contenu défiler au-dessus de l'en-tête. */
+  inset: -120px 0 0;
   z-index: -1;
-  background: rgba(0, 0, 0, .74);
+  /* Les 120 px du débord sont aussi sombres que l'en-tête collé (son fond
+   * propre plus ce verre) : aucune couture sous la barre d'état. */
+  background: linear-gradient(rgba(0, 0, 0, .84) 120px, rgba(0, 0, 0, .74) 120px);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
   backdrop-filter: blur(20px) saturate(140%);
   opacity: 0;
@@ -141,6 +145,8 @@ ul, ol { padding: 0; list-style: none; }
 }
 .site-header.is-stuck { border-block-end-color: var(--line); }
 .site-header.is-stuck::before { opacity: 1; }
+/* La couleur que Safari prend pour teinter la barre d'état quand l'en-tête est collé. */
+.site-header.is-stuck { background-color: rgba(0, 0, 0, .4); }
 .nav-shell {
   height: 100%;
   display: grid;
@@ -299,6 +305,8 @@ ul, ol { padding: 0; list-style: none; }
 .menu-sheet nav { display: grid; gap: 2px; }
 .menu-sheet nav p { margin: 10px 12px 4px; color: var(--text-faint); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 html[lang="ar"] .menu-sheet nav p { letter-spacing: 0; }
+@keyframes sheet-in { from { opacity: 0; transform: translate3d(0, -8px, 0); } }
+@media (prefers-reduced-motion: reduce) { .nav-menu[open] .menu-sheet { animation: none; } }
 
 /* ── Titres et texte ─────────────────────────────────────────────────────── */
 .eyebrow {
@@ -1185,9 +1193,49 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
   .nav-end > .button.nav-trial { display: inline-flex; min-height: 40px; padding-inline: 14px; font-size: 14px; }
   .nav-end { gap: 10px; }
   .nav-menu { display: block; }
-  .menu-sheet { position: fixed; inset: 64px 12px auto; min-width: 0; max-height: calc(100dvh - 88px); overflow: auto; padding: 10px; }
-  .menu-sheet nav a { min-height: 50px; font-size: 17px; }
-  .menu-sheet .button { width: 100%; }
+  /* Chaque commande de l'en-tête se touche sur 44 px ; la pastille d'essai
+   * garde sa silhouette de 40 px et prend 2 px de marge invisible. */
+  .language-menu > summary { height: 44px; }
+  .nav-menu > summary { width: 44px; height: 44px; }
+  .nav-end > .button.nav-trial { position: relative; }
+  .nav-end > .button.nav-trial::after { content: ""; position: absolute; inset: -2px 0; }
+  /* Le pied de page : des lignes de 40 px au pouce, plus des mots serrés. */
+  .footer-grid ul { gap: 0; }
+  .footer-grid li a { display: inline-flex; align-items: center; min-height: 40px; }
+  /* Les six fonctions de plus, numérotées à la suite des trois dessins. */
+  .feat-more { counter-reset: feat 3; }
+  .feats .feat-more li { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: baseline; padding-block: 24px; counter-increment: feat; }
+  .feats .feat-more li::before { content: counter(feat, decimal-leading-zero); color: var(--text-faint); font-size: 14px; font-variant-numeric: tabular-nums; }
+  /* Le menu du téléphone est une page à lui : il prend tout l'écran sous
+   * l'en-tête, les métiers en tuiles de deux colonnes, les pages de Kiwi en
+   * grandes lignes réglées, la démo au pied. La page dessous ne défile plus. */
+  .menu-pop.menu-sheet {
+    position: fixed; inset: 64px 0 auto; display: flex; flex-direction: column; gap: 20px;
+    min-width: 0; height: calc(100dvh - 64px); max-height: none; overflow: auto; overscroll-behavior: contain;
+    padding: 8px 20px calc(20px + env(safe-area-inset-bottom));
+    border: 0; border-block-start: 1px solid var(--line); border-radius: 0; background: var(--night); box-shadow: none;
+  }
+  .nav-menu[open] .menu-sheet { animation: sheet-in 320ms var(--ease) both; }
+  .menu-sheet nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .menu-sheet nav > :not(a:has(> .ms)) { grid-column: 1 / -1; }
+  .menu-sheet nav p { margin: 14px 0 2px; }
+  .menu-pop.menu-sheet nav a:not(.button):has(> .ms) {
+    min-height: 72px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px;
+    padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--glass);
+    color: var(--text); font-size: 15px; line-height: 1.25;
+  }
+  .menu-sheet nav a:has(> .ms) .ms { width: 22px; height: 22px; color: var(--mint); }
+  .menu-pop.menu-sheet nav a:not(.button):not(:has(> .ms)) {
+    min-height: 52px; padding-inline: 0; border-radius: 0; border-block-end: 1px solid var(--line);
+    color: var(--text); font-size: 24px; letter-spacing: -.02em;
+  }
+  .menu-pop.menu-sheet nav a:not(.button):not(:has(> .ms)):hover { background: none; color: var(--mint); }
+  html[lang="ar"] .menu-pop.menu-sheet nav a:not(.button) { letter-spacing: 0; }
+  .menu-sheet > .button { width: 100%; min-height: 52px; margin-block-start: auto; }
+  /* Sur <html> seulement : un body en overflow caché deviendrait le conteneur
+   * de défilement de l'en-tête collant, qui remonterait hors de l'écran. */
+  html.menu-open { overflow: hidden; }
+  .site-header:has(.nav-menu[open])::before { opacity: 1; }
   .trade-grid, .also { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .trade-grid > *, .pillars > * { grid-column: auto; }
@@ -1263,6 +1311,25 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
   .hero-actions .button { flex: 1 1 100%; }
   .shot { border-radius: 14px; }
   .faq summary { font-size: 17px; }
+  /* Pages métier et boutique en ligne : au téléphone, le héros se lit comme
+   * une page, aligné au bord de lecture ; centré, son long paragraphe
+   * faisait six lignes en drapeau des deux côtés. */
+  .hero--trade .hero-copy, .commerce-hero { justify-items: start; text-align: start; }
+  .hero--trade .crumbs ol { justify-content: flex-start; }
+  .hero--trade .hero-copy .hero-actions { justify-content: stretch; }
+  #main .hero--trade .lede { font-size: 18px; line-height: 1.55; }
+  .hero--trade .hero-note { font-size: 14px; }
+  .commerce-hero .hero-actions { justify-content: stretch; width: 100%; }
+  .commerce-hero .hero-actions .form-route { justify-content: flex-start; }
+  /* L'offre conseillée : deux boutons pleine largeur, comme le héros. */
+  .plan-box { padding: 28px 22px; border-radius: 28px; }
+  .plan-box .actions .button { flex: 1 1 100%; }
+  /* Les autres métiers : une liste réglée au pouce, pas un nuage de pastilles. */
+  .chips--trades { display: grid; gap: 0; border-block-start: 1px solid var(--line); }
+  .chips--trades .chip { min-height: 56px; padding-inline: 0; border: 0; border-block-end: 1px solid var(--line); border-radius: 0; color: var(--text); font-size: 17px; gap: 14px; }
+  .chips--trades .chip:hover { background: none; color: var(--mint); }
+  .chips--trades .chip .ms { width: 20px; height: 20px; }
+  .links { margin-block-start: 40px; }
   /* Métiers et formules défilent de côté, la carte suivante dépasse : l’accueil raccourcit de moitié. */
   .trade-grid, .tiers { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 84%; gap: 12px; margin-inline: -20px; padding: 2px 20px 6px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; }
   .trade-grid::-webkit-scrollbar, .tiers::-webkit-scrollbar { display: none; }
@@ -1679,7 +1746,10 @@ html[lang="ar"] .statement-text { font-size: clamp(28px, 2.9vw, 42px); }
 @media (max-width: 992px) {
   #main :is(.lede, .proof-list h3) { font-size: 20px; }
   #main :is(.proof-list p, .amount span) { font-size: 16px; }
-  #main :is(.statement-text, .feat-copy h3, .quote p) { font-size: 24px; }
+  #main .quote p { font-size: 24px; }
+  /* 24 px au téléphone, jusqu'à 34 px sur tablette : à 768 px, 24 px faisait
+   * une phrase maigre étalée sur toute la largeur. */
+  #main :is(.statement-text, .feat-copy h3) { font-size: clamp(24px, 4.2vw, 34px); }
   #main .tindex-name { font-size: 36px; }
 }
 /* ── Onzième passe ─────────────────────────────────────────────────────── */
@@ -1724,6 +1794,10 @@ html[lang="ar"] :is(.trade-card, .secure-list, .pillar-list li, .pillar, .proof-
   .feat-pin.is-pinned .feat-fig .fx--pillar .fx-svg { width: 100%; height: 100%; }
   .feat-pin.is-pinned .feat-fig { padding-inline-end: 44px; }
   .feat-pin.is-pinned .feat { gap: 28px; }
+  /* Les scènes tenues remontent sous leur titre : centré dans un écran entier,
+   * le premier pilier (ou le premier essai) arrivait après un demi-écran vide. */
+  .feat-pin.is-pinned { margin-block-start: calc(-1 * min(18svh, 160px)); }
+  .proof-pin.is-pinned { margin-block: calc(-1 * min(24svh, 220px)) calc(-1 * min(20svh, 180px)); }
 }
 
 /* ── La journée passe d'un appareil à l'autre ───────────────────────────── */
@@ -1785,6 +1859,22 @@ html[lang="ar"] :is(.trade-card, .secure-list, .pillar-list li, .pillar, .proof-
   .statement.is-live .statement-track { height: 330vh; }
   .devices-stage { aspect-ratio: 1 / .8; }
   .dev--android, .dev--iphone { width: 39cqw; }
+  /* La scène tenue commence sous l'en-tête (64 px) : l'appareil ne passe plus dessous. */
+  .statement.is-live .statement-stage { padding-block-start: 64px; }
+}
+/* Au téléphone, les appareils prennent toute la largeur de lecture : les
+ * téléphones montent à la hauteur de la tablette au lieu d'y flotter, petits. */
+@media (max-width: 600px) {
+  .statement.is-live { margin-block-start: -8svh; }
+  .statement-grid { gap: 20px; }
+  .statement-device { width: 100%; }
+  .devices-stage { aspect-ratio: 1 / .9; }
+  .dev--ipad, .dev--tablet { width: 100cqw; }
+  .dev--terminal { width: 90cqw; }
+  .dev--pc { width: 84cqw; }
+  .dev--android, .dev--iphone { width: 45cqw; }
+  .statement .eyebrow { margin-block-end: 14px; }
+  .devices-name { margin-top: 6px; }
 }
 
 /* Les métiers et la boutique en ligne en natures mortes : une photographie par
