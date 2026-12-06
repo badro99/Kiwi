@@ -3024,8 +3024,8 @@
     "sha": "e11640f9441b2fc5"
   },
   "assets/tickets-board.js": {
-    "v": "8",
-    "sha": "cc9bc8973b05fc6a"
+    "v": "9",
+    "sha": "d4265c8c97e8e63f"
   },
   "assets/tickets-composer.js": {
     "v": "5",
@@ -3048,8 +3048,8 @@
     "sha": "09b79e5683aa1755"
   },
   "assets/tickets.js": {
-    "v": "50",
-    "sha": "fb71387930cb886b"
+    "v": "51",
+    "sha": "a5e86a24e6d85baf"
   },
   "assets/till-auto-update.js": {
     "v": "2",

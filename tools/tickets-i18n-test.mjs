@@ -74,6 +74,16 @@ class Node_ {
       this.children.push(child);
     });
   }
+  get firstChild() { return this.children[0] || null; }
+  get nextSibling() { const list = this.parentNode ? this.parentNode.children : []; return list[list.indexOf(this) + 1] || null; }
+  insertBefore(node, ref) {
+    if (node.parentNode) node.parentNode.children = node.parentNode.children.filter((c) => c !== node);
+    node.parentNode = this;
+    const at = ref ? this.children.indexOf(ref) : -1;
+    if (at < 0) this.children.push(node); else this.children.splice(at, 0, node);
+    return node;
+  }
+  contains(node) { for (let n = node; n; n = n.parentNode) if (n === this) return true; return false; }
   replaceChildren(...nodes) { this.children = []; this._text = ''; this.rawHTML = ''; this.append(...nodes); }
   remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter((c) => c !== this); }
   get isConnected() { return true; }
@@ -101,7 +111,10 @@ class Node_ {
     });
   }
   *walk() { for (const child of this.children) { yield child; yield* child.walk(); } }
-  querySelectorAll(selector) { return [...this.walk()].filter((n) => n.tagName !== '#TEXT' && n.matches(selector)); }
+  querySelectorAll(selector) {
+    if (selector.startsWith(':scope > ')) return this.children.filter((n) => n.tagName !== '#TEXT' && n.matches(selector.slice(9)));
+    return [...this.walk()].filter((n) => n.tagName !== '#TEXT' && n.matches(selector));
+  }
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
   closest(selector) { let n = this; while (n) { if (n.tagName !== '#TEXT' && n.matches(selector)) return n; n = n.parentNode; } return null; }
   focus() {} select() {} setSelectionRange() {} showModal() { this.open = true; } close() { this.open = false; } reset() {}

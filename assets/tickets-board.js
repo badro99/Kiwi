@@ -289,18 +289,47 @@ export function createBoard({ $, FILTER_KEY, LANG, LOCALE, TAXONOMY_AR, board, f
     return true;
   }
 
+  /* r22 tickets#B1 · a quiet refresh (every 30 s, on coming back to the tab, after an action) rebuilt
+     every card under the reviewer: an open classification editor closed with its choices, the focus
+     fell to the page. Cards are keyed by ticket: an unchanged ticket keeps its very node (focus, open
+     editor, choices), a changed one is rebuilt and the focus goes back to the same control in it. */
   function render() {
+    function focusKey(el, card) {
+      if (!el || el === card || !card.contains(el)) return null;
+      if (el.dataset.action) return '[data-action="' + el.dataset.action + '"]';
+      if (el.name) return '[name="' + el.name + '"]';
+      return el.classList[0] ? '.' + el.classList[0] : null;
+    }
+    const day = new Date().toDateString(), taxonomy = JSON.stringify(state.taxonomy || null);
+    const active = document.activeElement, cards = Object.create(null);
+    Object.values(lists).forEach((list) => list.querySelectorAll(':scope > .ticket-card').forEach((card) => (cards[card.dataset.ticketId] = card)));
+    let refocus = null;
     ['problem', 'testing', 'done'].forEach((status) => {
+      const list = lists[status];
       const tickets = state.tickets
         .filter((ticket) => ticket.status === status && ticketMatchesFilters(ticket))
         .sort((a, b) => Number(b.moneyAtRisk) - Number(a.moneyAtRisk) || b.id - a.id);
-      lists[status].replaceChildren();
-      if (!tickets.length) lists[status].append(emptyState(status));
-      else tickets.forEach((ticket) => lists[status].append(ticketCard(ticket)));
+      const nodes = tickets.map((ticket) => {
+        const sig = JSON.stringify(ticket) + '|' + day + '|' + taxonomy, old = cards[ticket.id];
+        if (old && old.parentNode === list && old.kiwiSig === sig) return old;
+        const card = ticketCard(ticket);
+        card.kiwiSig = sig;
+        if (old && old.contains(active)) refocus = { card, key: focusKey(active, old) };
+        return card;
+      });
+      if (!nodes.length) nodes.push(emptyState(status));
+      [...list.children].forEach((node) => { if (!nodes.includes(node)) node.remove(); });
+      let ref = list.firstChild;
+      nodes.forEach((node) => { if (node === ref) ref = ref.nextSibling; else list.insertBefore(node, ref); });
       const suffix = status === 'problem' ? 'Problem' : status === 'testing' ? 'Testing' : 'Done';
       $('count' + suffix).textContent = String(tickets.length);
       $('tabCount' + suffix).textContent = String(tickets.length);
     });
+    if (refocus) {
+      const same = refocus.key && refocus.card.querySelector(refocus.key);
+      const target = same && !same.closest('[hidden]') ? same : refocus.card.querySelector('.classify-button');
+      if (target) target.focus();
+    }
     renderFilters();
   }
 

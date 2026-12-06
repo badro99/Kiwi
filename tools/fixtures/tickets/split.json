@@ -1,5 +1,5 @@
 {
-  "sha256": "9d4a1c8f94447e4891397fec2a31cee0b36132b56167332509aeca2f0bc1625a",
+  "sha256": "f8ea0baf82ca46b927b91aebfdbab53c0a19a75702fcfbf5713b3c174b290747",
   "parts": [
     {
       "name": "data",
@@ -38,48 +38,48 @@
       "fragments": [
         {
           "name": "loadTickets",
-          "start": 40616,
-          "end": 43523,
+          "start": 42459,
+          "end": 45366,
           "offset": 741,
           "length": 2348,
           "replacement": "  function loadTickets(...args) { return dataPart.loadTickets(...args); }"
         },
         {
           "name": "newIdempotencyKey",
-          "start": 49485,
-          "end": 49699,
+          "start": 51328,
+          "end": 51542,
           "offset": 3091,
           "length": 213,
           "replacement": "  function newIdempotencyKey(...args) { return dataPart.newIdempotencyKey(...args); }"
         },
         {
           "name": "publish",
-          "start": 49701,
-          "end": 52087,
+          "start": 51544,
+          "end": 53930,
           "offset": 3306,
           "length": 2721,
           "replacement": "  function publish(...args) { return dataPart.publish(...args); }"
         },
         {
           "name": "publishFollowup",
-          "start": 52089,
-          "end": 53810,
+          "start": 53932,
+          "end": 55653,
           "offset": 6029,
           "length": 2073,
           "replacement": "  function publishFollowup(...args) { return dataPart.publishFollowup(...args); }"
         },
         {
           "name": "moveTicket",
-          "start": 56288,
-          "end": 57157,
+          "start": 58131,
+          "end": 59000,
           "offset": 8104,
           "length": 1221,
           "replacement": "  function moveTicket(...args) { return dataPart.moveTicket(...args); }"
         },
         {
           "name": "saveClassification",
-          "start": 57547,
-          "end": 59140,
+          "start": 59390,
+          "end": 60983,
           "offset": 9327,
           "length": 1945,
           "replacement": "  function saveClassification(...args) { return dataPart.saveClassification(...args); }"
@@ -312,39 +312,39 @@
         {
           "name": "render",
           "start": 38777,
-          "end": 39518,
+          "end": 41361,
           "offset": 12691,
           "length": 740,
           "replacement": "  function render(...args) { return boardPart.render(...args); }"
         },
         {
           "name": "renderLoading",
-          "start": 39520,
-          "end": 39763,
+          "start": 41363,
+          "end": 41606,
           "offset": 13433,
           "length": 242,
           "replacement": "  function renderLoading(...args) { return boardPart.renderLoading(...args); }"
         },
         {
           "name": "toggleClassification",
-          "start": 57159,
-          "end": 57545,
+          "start": 59002,
+          "end": 59388,
           "offset": 13677,
           "length": 385,
           "replacement": "  function toggleClassification(...args) { return boardPart.toggleClassification(...args); }"
         },
         {
           "name": "applyFilter",
-          "start": 59142,
-          "end": 59479,
+          "start": 60985,
+          "end": 61322,
           "offset": 14064,
           "length": 336,
           "replacement": "  function applyFilter(...args) { return boardPart.applyFilter(...args); }"
         },
         {
           "name": "activateTab",
-          "start": 59481,
-          "end": 59792,
+          "start": 61324,
+          "end": 61635,
           "offset": 14402,
           "length": 310,
           "replacement": "  function activateTab(...args) { return boardPart.activateTab(...args); }"
@@ -409,104 +409,104 @@
       "fragments": [
         {
           "name": "syncComposerSubkinds",
-          "start": 40079,
-          "end": 40363,
+          "start": 41922,
+          "end": 42206,
           "offset": 740,
           "length": 283,
           "replacement": "  function syncComposerSubkinds(...args) { return composerPart.syncComposerSubkinds(...args); }"
         },
         {
           "name": "configureComposerClassification",
-          "start": 40365,
-          "end": 40614,
+          "start": 42208,
+          "end": 42457,
           "offset": 1025,
           "length": 248,
           "replacement": "  function configureComposerClassification(...args) { return composerPart.configureComposerClassification(...args); }"
         },
         {
           "name": "openComposer",
-          "start": 43999,
-          "end": 44257,
+          "start": 45842,
+          "end": 46100,
           "offset": 1275,
           "length": 257,
           "replacement": "  function openComposer(...args) { return composerPart.openComposer(...args); }"
         },
         {
           "name": "resetComposer",
-          "start": 44259,
-          "end": 44683,
+          "start": 46102,
+          "end": 46526,
           "offset": 1534,
           "length": 423,
           "replacement": "  function resetComposer(...args) { return composerPart.resetComposer(...args); }"
         },
         {
           "name": "closeComposer",
-          "start": 44685,
-          "end": 44788,
+          "start": 46528,
+          "end": 46631,
           "offset": 1959,
           "length": 102,
           "replacement": "  function closeComposer(...args) { return composerPart.closeComposer(...args); }"
         },
         {
           "name": "fileKey",
-          "start": 45557,
-          "end": 45652,
+          "start": 47400,
+          "end": 47495,
           "offset": 2063,
           "length": 94,
           "replacement": "  function fileKey(...args) { return composerPart.fileKey(...args); }"
         },
         {
           "name": "renderSelectedImages",
-          "start": 45654,
-          "end": 46557,
+          "start": 47497,
+          "end": 48400,
           "offset": 2159,
           "length": 902,
           "replacement": "  function renderSelectedImages(...args) { return composerPart.renderSelectedImages(...args); }"
         },
         {
           "name": "addFiles",
-          "start": 46559,
-          "end": 47565,
+          "start": 48402,
+          "end": 49408,
           "offset": 3063,
           "length": 912,
           "replacement": "  function addFiles(...args) { return composerPart.addFiles(...args); }"
         },
         {
           "name": "fallbackCopyText",
-          "start": 53812,
-          "end": 54220,
+          "start": 55655,
+          "end": 56063,
           "offset": 3977,
           "length": 407,
           "replacement": "  function fallbackCopyText(...args) { return composerPart.fallbackCopyText(...args); }"
         },
         {
           "name": "copyText",
-          "start": 54222,
-          "end": 54596,
+          "start": 56065,
+          "end": 56439,
           "offset": 4386,
           "length": 373,
           "replacement": "  function copyText(...args) { return composerPart.copyText(...args); }"
         },
         {
           "name": "blobToPng",
-          "start": 54598,
-          "end": 55344,
+          "start": 56441,
+          "end": 57187,
           "offset": 4761,
           "length": 745,
           "replacement": "  function blobToPng(...args) { return composerPart.blobToPng(...args); }"
         },
         {
           "name": "showImageCopyFallback",
-          "start": 55346,
-          "end": 55468,
+          "start": 57189,
+          "end": 57311,
           "offset": 5508,
           "length": 121,
           "replacement": "  function showImageCopyFallback(...args) { return composerPart.showImageCopyFallback(...args); }"
         },
         {
           "name": "copyImage",
-          "start": 55470,
-          "end": 56286,
+          "start": 57313,
+          "end": 58129,
           "offset": 5631,
           "length": 815,
           "replacement": "  function copyImage(...args) { return composerPart.copyImage(...args); }"
@@ -571,40 +571,40 @@
         },
         {
           "name": "openFollowup",
-          "start": 44790,
-          "end": 45062,
+          "start": 46633,
+          "end": 46905,
           "offset": 1358,
           "length": 271,
           "replacement": "  function openFollowup(...args) { return threadPart.openFollowup(...args); }"
         },
         {
           "name": "resetFollowup",
-          "start": 45064,
-          "end": 45431,
+          "start": 46907,
+          "end": 47274,
           "offset": 1631,
           "length": 366,
           "replacement": "  function resetFollowup(...args) { return threadPart.resetFollowup(...args); }"
         },
         {
           "name": "closeFollowup",
-          "start": 45433,
-          "end": 45555,
+          "start": 47276,
+          "end": 47398,
           "offset": 1999,
           "length": 121,
           "replacement": "  function closeFollowup(...args) { return threadPart.closeFollowup(...args); }"
         },
         {
           "name": "renderFollowupImages",
-          "start": 47567,
-          "end": 48534,
+          "start": 49410,
+          "end": 50377,
           "offset": 2122,
           "length": 966,
           "replacement": "  function renderFollowupImages(...args) { return threadPart.renderFollowupImages(...args); }"
         },
         {
           "name": "addFollowupFiles",
-          "start": 48536,
-          "end": 49483,
+          "start": 50379,
+          "end": 51326,
           "offset": 3090,
           "length": 946,
           "replacement": "  function addFollowupFiles(...args) { return threadPart.addFollowupFiles(...args); }"
