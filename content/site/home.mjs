@@ -16,7 +16,6 @@ export default {
       chooser: 'Choisir votre métier',
       shotAlt: 'La caisse Kiwi en restaurant : la carte à gauche, le ticket en cours à droite, prêt à partir en cuisine.',
       dashAlt: 'Le tableau de bord Kiwi : commandes, panier moyen, marge et revenu du jour, heure par heure.',
-      langAlt: 'La fiche du Caftan Velours en arabe : les tailles et leur stock, la couleur, la remise et le bouton pour l’ajouter au ticket.',
       demoLabel: 'Écrans réels de Kiwi, données de démonstration.',
     },
     trades: {
@@ -57,7 +56,8 @@ export default {
       eyebrow: 'Vos langues',
       title: 'La caisse parle comme votre équipe.',
       body: 'Chaque employé choisit sa langue à la caisse. Les tickets s’impriment en arabe en vraies lettres, et la carte QR se lit dans la langue du client.',
-      rows: [['Ajouter au ticket · 1850 MAD', 'Français', 'fr'], ['أضف إلى التذكرة · 1.850 MAD', 'العربية', 'ar'], ['Add to the sale · 1,850 MAD', 'English', 'en']],
+      rows: [['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar'], ['Amount due · 1,850 MAD', 'English', 'en']],
+      figAlt: 'Le même ticket imprimé en arabe, en français ou en anglais : le Caftan Velours, taille S, 1 850 MAD à payer.',
     },
     clients: {
       title: 'Ils tournent déjà sur Kiwi.',
@@ -99,7 +99,6 @@ export default {
       chooser: 'Choose your business',
       shotAlt: 'The Kiwi till in a restaurant: the menu on the left, the current ticket on the right, ready for the kitchen.',
       dashAlt: 'The Kiwi dashboard: orders, average basket, margin and today’s revenue, hour by hour.',
-      langAlt: 'The Caftan Velours sheet in Arabic: sizes and their stock, colour, discount and the button to add it to the sale.',
       demoLabel: 'Real Kiwi screens, demo data.',
     },
     trades: {
@@ -140,7 +139,8 @@ export default {
       eyebrow: 'Your languages',
       title: 'The till speaks like your team.',
       body: 'Each employee picks a language at the till. Receipts print in Arabic in real letters, and the QR menu reads in the customer’s language.',
-      rows: [['Add to the sale · 1,850 MAD', 'English', 'en'], ['Ajouter au ticket · 1850 MAD', 'Français', 'fr'], ['أضف إلى التذكرة · 1.850 MAD', 'العربية', 'ar']],
+      rows: [['Amount due · 1,850 MAD', 'English', 'en'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar']],
+      figAlt: 'The same receipt printed in Arabic, French or English: the Caftan Velours, size S, 1,850 MAD due.',
     },
     clients: {
       title: 'Already running on Kiwi.',
@@ -182,7 +182,6 @@ export default {
       chooser: 'اختر مهنتك',
       shotAlt: 'كاشير Kiwi في مطعم: قائمة الأطباق على جهة، والتذكرة الجارية على الجهة الأخرى، جاهزة للإرسال إلى المطبخ.',
       dashAlt: 'لوحة تحكم Kiwi: الطلبات، متوسط السلة، الهامش ومداخيل اليوم ساعة بساعة.',
-      langAlt: 'بطاقة Caftan Velours بالعربية: المقاسات ومخزون كل منها، واللون، والتخفيض، وزر الإضافة إلى التذكرة.',
       demoLabel: 'شاشات Kiwi الحقيقية، ببيانات تجريبية.',
     },
     trades: {
@@ -223,7 +222,8 @@ export default {
       eyebrow: 'لغاتك',
       title: 'الكاشير يتكلم لغة فريقك.',
       body: 'كل موظف يختار لغته في الكاشير. التذاكر تُطبع بالعربية بحروف حقيقية، وقائمة QR يقرأها الزبون بلغته.',
-      rows: [['أضف إلى التذكرة · 1.850 MAD', 'العربية', 'ar'], ['Ajouter au ticket · 1850 MAD', 'Français', 'fr'], ['Add to the sale · 1,850 MAD', 'English', 'en']],
+      rows: [['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['Amount due · 1,850 MAD', 'English', 'en']],
+      figAlt: 'التذكرة نفسها مطبوعة بالعربية أو الفرنسية أو الإنجليزية: Caftan Velours، المقاس S، والمبلغ المستحق 1.850 MAD.',
     },
     clients: {
       title: 'يشتغلون بـKiwi منذ الآن.',

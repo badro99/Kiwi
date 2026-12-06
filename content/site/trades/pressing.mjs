@@ -1,5 +1,7 @@
 /* Page métier · pressings et blanchisseries (module pressing). */
 export default {
+  // Les rangées se montrent en figures dessinées (tools/site-figures.mjs).
+  figures: ['depot', 'file', 'retrait'],
   shots: { hero: 'pressing-commandes', rows: [['pressing-depot', '35% 0%', 1.4], ['pressing-commandes', '100% 30%', 1.5], ['pressing-retrait', '30% 0%', 1.4]] },
   fr: {
     meta: {

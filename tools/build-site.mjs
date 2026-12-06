@@ -27,6 +27,7 @@ import { ROOT, SITE, esc, json, absolute, stamp, icon, LEGACY_FACES_V } from './
 import { SITE_LOCALES, OTHER_HOMES, OTHER_NAMES, HOME, TRADES, PLAN_INDEX, FEATURE_LINKS, SITE_PUBLISHED, SITE_MODIFIED } from '../content/site/manifest.mjs';
 import HOME_COPY from '../content/site/home.mjs';
 import CHROME from '../content/site/chrome.mjs';
+import { figure } from './site-figures.mjs';
 
 process.chdir(ROOT);
 const { pricingCopy, prices, formatPrice } = await import('./landing-pricing.mjs');
@@ -59,26 +60,6 @@ function arrowButton(href, label, cls = '', attrs = '') {
 
 function points(list) {
   return `<ul class="points">${list.map(([claim, text]) => `<li data-claim="${esc(claim)}">${icon('check')}<span>${text}</span></li>`).join('')}</ul>`;
-}
-
-/* Une capture de tablette (1280 × 800) ou, pour OrderPro, la fiche produit
- * ouverte sur le téléphone du client (780 × 1262, recadrée de la vraie
- * capture assets/features/orderpro-options : la fiche seule, sans la carte
- * grisée derrière). */
-// Une ligne peut reprendre l'écran du héros : elle en montre alors un
-// détail, [nom, point fixe, zoom], pour ne pas répéter la même image.
-function shot(spec, locale, alt, eager = false) {
-  // `gutter` : le cadre finit dans une gouttière de la capture, rien à estomper sur le côté.
-  const [name, focus, zoom, edge] = Array.isArray(spec) ? spec : [spec];
-  const phone = name.includes('orderpro');
-  const [w, h] = phone ? [780, 1262] : [1280, 800];
-  // La caisse arabe est en miroir : le point fixe change de côté avec elle.
-  const [fx, fy] = focus ? focus.split(' ').map(parseFloat) : [];
-  const at = locale === 'ar' ? 100 - fx : fx;
-  // Le côté coupé par le zoom s'efface dans le fond au lieu de trancher un mot.
-  const cut = edge === 'gutter' ? '' : at < 50 ? ' shot--cut-right' : at > 50 ? ' shot--cut-left' : '';
-  const detail = focus ? ` shot--detail${cut}" style="--focus: ${at}% ${fy}%; --zoom: ${Number(zoom)}` : '';
-  return `<figure class="shot${phone ? ' shot--phone' : ''}${detail}"><img src="${esc(shotSrc(name, locale))}" width="${w}" height="${h}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}></figure>`;
 }
 
 /* L'art du fond (assets/site/art/) : peint par GPT d'après la scène 3D de
@@ -352,13 +333,15 @@ function pricingSection(locale) {
  * 6/6 puis 4/4/4 sur une page métier (les cinq autres). Chaque vignette est
  * le tiers parlant de la vraie caisse (plan de salle, grille de caftans…). */
 const BENTO = { 6: [7, 5, 5, 7, 6, 6], 5: [6, 6, 4, 4, 4] };
+// La vignette de chaque carte est la figure dessinée la plus parlante du métier.
+const CARD_FIGURE = { restaurant: 'salle', boutique: 'tailles', epicerie: 'scan', maison: 'prix', hotel: 'chambres', pressing: 'file' };
 function tradeCards(locale, exclude) {
   const c = CHROME[locale];
   const list = TRADES.filter((t) => t.id !== exclude);
   return list.map((t, i) => {
     const tc = TRADE_COPY[t.id][locale];
     return `<a class="trade-card span-${BENTO[list.length][i]}" href="${esc(t.routes[locale])}">
-          <span class="thumb"><img src="/assets/site/shots/card-${t.id}-${locale}.webp" width="1120" height="700" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+          <span class="thumb" aria-hidden="true">${figure(CARD_FIGURE[t.id], locale, tc.name, 'fx--thumb')}</span>
           <span class="badge">${icon(t.icon)}</span>
           <h3>${esc(tc.name)}</h3>
           <p>${esc(tc.card)}</p>
@@ -381,9 +364,9 @@ function renderHome(locale) {
       faqLd(id, h.faq),
     ] },
   };
-  /* Les piliers en bento : deux portent la vraie capture (carnet, stock), la
+  /* Les piliers en bento : deux portent leur figure dessinée (carnet, stock), la
    * caisse hors ligne a sa grande carte animée, les autres restent du texte. */
-  const PILLAR_LAYOUT = { 'caisse.carnet': ['span-7 pillar--shot', 'pillar-carnet'], 'stock.sale': ['span-5 pillar--shot', 'pillar-stock'], 'caisse.offline': ['span-4 pillar--tall'] };
+  const PILLAR_LAYOUT = { 'caisse.carnet': ['span-7 pillar--shot', 'carnet'], 'stock.sale': ['span-5 pillar--shot', 'stock'], 'caisse.offline': ['span-4 pillar--tall'] };
   const PILLAR_ORDER = ['caisse.carnet', 'stock.sale', 'caisse.offline', 'caisse.manager', 'caisse.invoice', 'op.qr', 'caisse.cloudprint', 'home.approvals', 'epicerie.wa'];
   const byClaim = Object.fromEntries(h.pillars.map((p) => [p[3], p]));
   // Les piliers sans capture ne refont pas une grille de cartes : ils forment
@@ -393,7 +376,7 @@ function renderHome(locale) {
   const cards = ordered.filter((id) => PILLAR_LAYOUT[id]).map((id) => {
     const [ic, title, text, claim] = byClaim[id];
     const [cls, img] = PILLAR_LAYOUT[claim];
-    const shotImg = img ? `<span class="pillar-shot"><img src="/assets/site/shots/${img}-${locale}.webp" width="1200" height="540" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>` : '';
+    const shotImg = img ? `<span class="pillar-shot" aria-hidden="true">${figure(img, locale, title, 'fx--pillar')}</span>` : '';
     const rings = cls.includes('pillar--tall') ? '<span class="rings" aria-hidden="true"><span></span><span></span><span></span></span>' : '';
     return `<article class="pillar ${cls}" data-claim="${esc(claim)}">${rings}<span class="pillar-icon">${icon(ic)}</span><h3>${esc(title)}</h3><p>${text}</p>${shotImg}</article>`;
   });
@@ -415,9 +398,8 @@ function renderHome(locale) {
   const security = h.security.items.map(([ic, title, text]) => `<li>${icon(ic)}<div><h3>${esc(title)}</h3><p>${esc(text)}</p></div></li>`).join('');
   // Le montant reste une suite latine isolée : sans <bdi>, « MAD » saute de côté dans la ligne arabe.
   const sampleHtml = (sample) => sample.split(' · ').map((part, i) => (i && /\d/.test(part) ? `<bdi dir="ltr">${esc(part)}</bdi>` : esc(part))).join(' · ');
-  // La même fiche boutique dans chaque langue : elle ne paraît nulle part ailleurs sur l'accueil.
-  const langAlt = (lang) => (lang === 'ar' ? h.hero.langAlt : TRADE_COPY.boutique[locale].rows[0].alt);
-  const scriptsList = h.languages.rows.map(([sample, label, lang]) => `<li><button type="button"${lang === 'ar' ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'} data-src="${esc(shotSrc('boutique-tailles', lang))}" data-alt="${esc(langAlt(lang))}"><span${lang ? ` lang="${lang}"` : ''}${lang ? ` dir="${lang === 'ar' ? 'rtl' : 'ltr'}"` : ''} class="sample">${sampleHtml(sample)}</span><span>${esc(label)}</span></button></li>`).join('');
+  // Le même ticket, imprimé dans la langue choisie (figure « langs », site.js).
+  const scriptsList = h.languages.rows.map(([sample, label, lang]) => `<li><button type="button"${lang === 'ar' ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'} data-lang="${lang}"><span${lang ? ` lang="${lang}"` : ''}${lang ? ` dir="${lang === 'ar' ? 'rtl' : 'ltr'}"` : ''} class="sample">${sampleHtml(sample)}</span><span>${esc(label)}</span></button></li>`).join('');
 
   return `${head(locale, page)}
 <body>
@@ -463,7 +445,7 @@ function renderHome(locale) {
     <section class="section" aria-labelledby="lang-title">
       <div class="wrap split">
         <div class="row-copy"><p class="eyebrow">${esc(h.languages.eyebrow)}</p><h2 class="title" id="lang-title">${esc(h.languages.title)}</h2><p class="lede">${esc(h.languages.body)}</p><ul class="scripts" data-claim="caisse.arabic" data-langs aria-label="${esc(h.languages.eyebrow)}">${scriptsList}</ul></div>
-        <figure class="shot lang-shot" id="lang-till" data-reveal><span class="lang-crop"><img src="${esc(shotSrc('boutique-tailles', 'ar'))}" width="1280" height="800" alt="${esc(h.hero.langAlt)}" loading="lazy" decoding="async"></span></figure>
+        <div class="lang-fig" id="lang-till" data-reveal>${figure('langs', locale, h.languages.figAlt)}</div>
       </div>
     </section>
 
@@ -531,7 +513,7 @@ function renderTrade(trade, locale) {
   const day = tc.day.map(([time, title, text]) => `<li><time>${esc(time)}</time><h3>${esc(title)}</h3><p>${esc(text)}</p></li>`).join('');
   const rows = tc.rows.map((row, i) => `<article class="row" data-reveal>
           <div class="row-copy"><h2 class="subtitle">${esc(row.title)}</h2><p class="muted">${esc(row.body)}</p>${points(row.points)}</div>
-          ${shot(t.shots.rows[i], locale, row.alt)}
+          ${figure(t.figures[i], locale, row.alt)}
         </article>`).join('');
   const also = tc.also.map(([ic, title, text, claim]) => `<li${claim ? ` data-claim="${esc(claim)}"` : ''}>${icon(ic)}<h3>${esc(title)}</h3><p>${esc(text)}</p></li>`).join('');
   const tierFeatures = pricingCopy[locale].tiers[planIdx].features;

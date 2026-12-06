@@ -1,5 +1,7 @@
 /* Page métier · hôtels, riads et maisons d'hôtes (module hôtel). */
 export default {
+  // Les rangées se montrent en figures dessinées (tools/site-figures.mjs).
+  figures: ['canaux', 'chambres', 'note'],
   shots: { hero: 'hotel-chambres', rows: [['hotel-reception', '40% 0%', 1.4], ['hotel-chambres', '75% 40%', 1.6], ['hotel-folios', '60% 0%', 1.5]] },
   fr: {
     meta: {

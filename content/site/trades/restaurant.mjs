@@ -6,6 +6,8 @@ const G = {
 };
 
 export default {
+  // Les rangées se montrent en figures dessinées (tools/site-figures.mjs).
+  figures: ['salle', 'cuisine', 'qr'],
   shots: { hero: 'resto-ticket', rows: [['resto-salle', '0% 20%', 1.45], ['resto-cuisine', '0% 27.5%', 1.84, 'gutter'], 'orderpro-sheet'] },
   fr: {
     meta: {

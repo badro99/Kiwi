@@ -1,5 +1,7 @@
 /* Page métier · boutiques de vêtements et de mode (Kiwi Plus). */
 export default {
+  // Les rangées se montrent en figures dessinées (tools/site-figures.mjs).
+  figures: ['tailles', 'echange', 'etiquettes'],
   shots: { hero: 'boutique-vente', rows: [['boutique-tailles', '50% 13.8%', 2.3], ['boutique-echanges', '0% 0%', 1.5], ['boutique-inventaire', '0% 81.8%', 1.44]] },
   fr: {
     meta: {

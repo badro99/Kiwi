@@ -1,5 +1,7 @@
 /* Page métier · épiceries et supérettes (Kiwi Basic). */
 export default {
+  // Les rangées se montrent en figures dessinées (tools/site-figures.mjs).
+  figures: ['scan', 'carnet', 'stock'],
   shots: { hero: 'epicerie-caisse', rows: [['epicerie-caisse', '100% 100%', 1.5], ['epicerie-carnet', '0% 0%', 1.45], ['epicerie-stock', '0% 0%', 1.35]] },
   fr: {
     meta: {

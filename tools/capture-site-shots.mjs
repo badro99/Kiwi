@@ -157,7 +157,6 @@ const SCENES = {
   // L'écran cuisine de la démo : les bons nouveaux, en préparation, en retard.
   'resto-cuisine': async (l) => { const p = await till(l); await rail(p, 'kitchen'); await sleep(1800); await shoot(p, `resto-cuisine-${l}`); },
   // La fiche d'un modèle : taille avec le stock de chacune, couleur.
-  'boutique-tailles': async (l) => { const p = await till(l, 'boutique'); await press(p, ['Caftan Velours']); await sleep(1500); await shoot(p, `boutique-tailles-${l}`); },
   'boutique-vente': async (l) => { const p = await till(l, 'boutique'); await shoot(p, `boutique-vente-${l}`); },
   'boutique-echanges': async (l) => { const p = await till(l, 'boutique'); await rail(p, 'echanges'); await sleep(1500); await shoot(p, `boutique-echanges-${l}`); },
   'boutique-inventaire': async (l) => { const p = await till(l, 'boutique'); await rail(p, 'inventaire'); await sleep(1500); await shoot(p, `boutique-inventaire-${l}`); },

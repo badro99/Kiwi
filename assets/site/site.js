@@ -10,6 +10,8 @@
  *     s'arrête au survol ou au focus, et pour de bon après un choix ; les
  *     onglets d'une page métier font de même avec les écrans du métier ;
  *   · le dôme de l'appel final suit le pointeur de quelques pixels ;
+ *   · les figures dessinées battent sur l'horloge de 9 s tant qu'elles sont
+ *     à l'écran, et le ticket des langues change de langue au choix ;
  *   · la navigation suit la section lue ; le choix mensuel / annuel compte
  *     les prix jusqu'à leur nouvelle valeur. */
 (function () {
@@ -226,55 +228,41 @@
     }
   }
 
-  /* ── Les langues : chaque ligne montre la caisse dans sa langue ─────── */
+  /* ── Les langues : chaque ligne imprime le même ticket dans sa langue ── */
   var langs = document.querySelector('[data-langs]');
   var langTill = document.getElementById('lang-till');
   if (langs && langTill) {
-    var langImg = langTill.querySelector('img');
     var langButtons = Array.prototype.slice.call(langs.querySelectorAll('button'));
+    var tickets = Array.prototype.slice.call(langTill.querySelectorAll('.fx-ticket'));
     langButtons.forEach(function (b) {
       b.addEventListener('click', function () {
         if (b.classList.contains('on')) return;
         langButtons.forEach(function (o) { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); });
-        var next = new Image();
-        next.src = b.getAttribute('data-src');
-        var put = function () { langImg.src = next.src; langImg.alt = b.getAttribute('data-alt'); };
-        if (reduce) { put(); return; }
-        /* La nouvelle caisse passe par-dessus dans le sens de sa lecture :
+        var lang = b.getAttribute('data-lang');
+        var next = tickets.filter(function (tk) { return tk.getAttribute('data-lang') === lang; })[0];
+        if (!next) return;
+        tickets.forEach(function (tk) { tk.classList.remove('is-top'); });
+        next.classList.add('is-on', 'is-top');
+        var done = function () { tickets.forEach(function (tk) { if (tk !== next) tk.classList.remove('is-on'); }); };
+        if (reduce || !next.animate) { done(); return; }
+        /* Le nouveau ticket sort de l'imprimante dans le sens de sa lecture :
          * de gauche à droite en français et en anglais, de droite à gauche en arabe. */
-        (next.decode ? next.decode() : Promise.resolve()).catch(function () {}).then(function () {
-          var old = langTill.querySelector('.lang-wipe');
-          if (old) old.remove();
-          var cover = next.cloneNode();
-          cover.className = 'lang-wipe';
-          cover.alt = '';
-          cover.setAttribute('aria-hidden', 'true');
-          cover.style.cssText = 'top:' + langImg.offsetTop + 'px;left:' + langImg.offsetLeft + 'px;width:' + langImg.offsetWidth + 'px;height:' + langImg.offsetHeight + 'px';
-          var rtl = /-ar\.webp/.test(next.src);
-          var crop = langImg.parentNode;
-          crop.appendChild(cover);
-          var timing = { duration: 310, easing: 'cubic-bezier(0.34, 1.45, 0.5, 1)', fill: 'forwards' };
-          var anim = cover.animate([
-            { clipPath: rtl ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' },
-            { clipPath: 'inset(0 0 0 0)' },
-          ], timing);
-          /* Un fil menthe tient le bord de la nouvelle image : la page est zoomée
-           * autour du centre, donc le bord visible part de c(1-z) et finit à c(1+z). */
-          var z = parseFloat(getComputedStyle(crop).getPropertyValue('--zoom')) || 1;
-          var half = langImg.offsetWidth / 2;
-          var from = half * (1 - z), to = half * (1 + z);
-          var edge = document.createElement('span');
-          edge.className = 'lang-edge';
-          crop.appendChild(edge);
-          edge.animate([
-            { transform: 'translateX(' + (rtl ? to : from) + 'px)', opacity: 1 },
-            { transform: 'translateX(' + (rtl ? from : to) + 'px)', opacity: 1, offset: .85 },
-            { transform: 'translateX(' + (rtl ? from : to) + 'px)', opacity: 0 },
-          ], timing);
-          anim.onfinish = function () { put(); cover.remove(); edge.remove(); };
-        });
+        var rtl = lang === 'ar';
+        next.animate([
+          { clipPath: rtl ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' },
+          { clipPath: 'inset(0 0 0 0)' },
+        ], { duration: 520, easing: 'cubic-bezier(0.34, 1.45, 0.5, 1)' }).onfinish = done;
       });
     });
+  }
+
+  /* ── Les figures dessinées ne bougent qu'à l'écran ──────────────────── */
+  var figures = document.querySelectorAll('.fx');
+  if (!reduce && 'IntersectionObserver' in window) {
+    var live = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) { entry.target.classList.toggle('is-live', entry.isIntersecting); });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    figures.forEach(function (el) { live.observe(el); });
   }
 
   /* ── La navigation suit la section lue (accueil) ────────────────────── */

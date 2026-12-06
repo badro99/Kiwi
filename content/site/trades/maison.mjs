@@ -1,5 +1,7 @@
 /* Page métier · magasins de maison et de décoration (Kiwi Plus). */
 export default {
+  // Les rangées se montrent en figures dessinées (tools/site-figures.mjs).
+  figures: ['prix', 'client', 'cadeau'],
   shots: { hero: 'maison-vente', rows: [['maison-vente', '100% 10%', 1.35], ['maison-clients', '0% 0%', 1.7], ['maison-echanges', '0% 0%', 1.35]] },
   fr: {
     meta: {
