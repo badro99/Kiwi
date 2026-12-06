@@ -507,36 +507,41 @@ html[lang="ar"] :is(.proof-list h3, .tier h3, .day time, .quote footer b) { lett
 .trade-card {
   position: relative;
   display: grid;
-  grid-template-rows: auto auto auto 1fr auto;
-  gap: 12px;
-  padding: 10px 10px 26px;
+  grid-template-rows: auto 1fr;
+  gap: 18px;
+  padding: 10px 10px 24px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--card);
   box-shadow: var(--card-edge);
-  transition: border-color 180ms var(--ease), background-color 180ms var(--ease);
+  transition: border-color 310ms var(--ease), background-color 310ms var(--ease);
 }
 .trade-card:hover { border-color: var(--mint-line); background: rgba(16, 24, 20, .7); }
-.trade-card > :not(.thumb) { margin-inline: 18px; }
-.trade-card .thumb { position: relative; overflow: hidden; margin-block-end: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--night); }
-.trade-card .thumb { height: clamp(200px, 21vw, 300px); }
-.trade-card .thumb .fx { transition: transform 600ms var(--ease); }
-.trade-card:hover .thumb .fx { transform: scale(1.03); }
-.trade-card .badge { position: relative; z-index: 1; margin-block-start: 6px; }
+.trade-card .thumb { position: relative; isolation: isolate; overflow: hidden; height: clamp(220px, 21vw, 300px); border: 1px solid var(--line); border-radius: 16px; background: var(--night); transition: border-color 310ms var(--ease); }
+/* Au survol : la lumière monte sous la figure et le filet du haut s'allume ; rien ne grossit. */
+.trade-card .thumb::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(55% 60% at 50% 55%, rgba(125, 242, 176, .14), transparent 70%); opacity: 0; transition: opacity 310ms var(--ease); }
+.trade-card .thumb .fx { position: relative; }
+.trade-card .thumb .fx::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: 12% 12%; z-index: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(125, 242, 176, .7), transparent); opacity: 0; transition: opacity 310ms var(--ease); }
+.trade-card:hover .thumb { border-color: rgba(125, 242, 176, .28); }
+.trade-card:hover .thumb::before, .trade-card:hover .thumb .fx::before { opacity: 1; }
+.trade-card .card-body { display: grid; align-content: start; gap: 10px; padding-inline: 16px; }
+.trade-card .card-title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
 .trade-card .badge {
-  width: 48px;
-  height: 48px;
+  flex: none;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
-  border-radius: 14px;
+  border: 1px solid var(--mint-line);
+  border-radius: 12px;
   background: var(--mint-wash);
   color: var(--mint);
 }
-.trade-card .badge .ms { width: 24px; height: 24px; }
-.trade-card h3 { font-size: 22px; font-weight: 500; letter-spacing: -.02em; line-height: 1.2; }
+.trade-card .badge .ms { width: 22px; height: 22px; }
+.trade-card h3 { flex: 1 1 auto; font-size: 22px; font-weight: 500; letter-spacing: -.02em; line-height: 1.2; }
 html[lang="ar"] .trade-card h3 { letter-spacing: 0; font-weight: 600; }
-.trade-card p { color: var(--text-soft); font-size: 16px; }
-.trade-card .go { display: inline-flex; align-items: center; gap: 8px; color: var(--mint); font-size: 15px; font-weight: 500; }
+.trade-card p { max-width: 58ch; color: var(--text-soft); font-size: 16px; }
+.trade-card .go { display: inline-flex; flex: none; align-items: center; gap: 8px; color: var(--mint); font-size: 15px; font-weight: 500; }
 .trade-card .go .ms { width: 18px; height: 18px; transition: transform 310ms var(--spring); }
 .trade-card:hover .go .ms { transform: translateX(4px); }
 [dir="rtl"] .trade-card .go .ms { transform: scaleX(-1); }
@@ -579,33 +584,29 @@ html[lang="ar"] .secure-list h3 { letter-spacing: 0; font-weight: 600; }
   box-shadow: var(--card-edge);
   transition: border-color 180ms var(--ease);
 }
-/* Trois piliers portent un vrai bout d'écran ; le pilier hors ligne, haut de
- * deux rangées, montre le réseau qui part et revient (anneaux sur 9 s). */
-.pillar--shot { grid-template-rows: auto auto 1fr auto; }
+/* Trois piliers portent leur figure dessinée sous le texte : carnet, stock et
+ * caisse hors ligne. Le fond est presque plein, le ruban peint ne passe pas dessous. */
+.pillar--shot { grid-template-rows: auto auto 1fr auto; background: rgba(8, 11, 10, .94); }
 .pillar-shot { display: block; margin: 14px -28px -28px; border-block-start: 1px solid var(--line); }
 .pillar-shot { height: clamp(200px, 19vw, 270px); }
 .pillar--shot { box-shadow: var(--card-edge), 0 40px 80px -40px rgba(125, 242, 176, .22); }
 .pillar-shot { position: relative; }
 .pillar-shot::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: 0; z-index: 1; height: 1px; background: linear-gradient(90deg, rgba(125, 242, 176, .5), transparent 70%); }
 [dir="rtl"] .pillar-shot::before { background: linear-gradient(-90deg, rgba(125, 242, 176, .5), transparent 70%); }
-.pillar--tall { align-content: end; min-height: 420px; }
+.pillar--tall { grid-template-rows: auto auto auto 1fr; }
+.pillar--tall .pillar-shot { height: auto; min-height: clamp(220px, 18vw, 260px); }
 /* Les piliers sans capture : une seule carte, deux colonnes réglées. */
-.pillar--list { padding-block: 8px; }
+.pillar--list { align-content: center; padding-block: 8px; background: rgba(8, 11, 10, .94); }
 .pillar-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
-.pillar-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 14px; padding-block: 22px; border-block-end: 1px solid var(--line); }
+.pillar-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 16px; padding-block: 22px; border-block-end: 1px solid var(--line); }
 .pillar-list li:nth-last-child(-n + 2) { border-block-end: 0; }
-.pillar-list .ms { width: 22px; height: 22px; margin-block-start: 2px; color: var(--mint); }
+.pillar-list .tile { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: rgba(242, 245, 243, .04); color: var(--text); }
+.pillar-list .tile .ms { width: 20px; height: 20px; }
 .pillar-list li h3 { margin-block-end: 4px; color: var(--text); font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
 html[lang="ar"] .pillar-list li h3 { letter-spacing: 0; font-weight: 600; }
-.pillar-list li p { color: var(--text-soft); font-size: 15px; }
+.pillar-list li h3 { margin-block-start: 6px; }
+.pillar-list li p { color: var(--text-soft); font-size: 15px; line-height: 1.5; }
 .span-8 { grid-column: span 8; }
-.rings { position: absolute; inset-block-start: 150px; inset-inline-start: 50%; width: 0; height: 0; }
-.rings span { position: absolute; inset-block-start: -110px; inset-inline-start: -110px; width: 220px; height: 220px; border: 1px solid var(--mint); border-radius: 50%; opacity: 0; animation: ring 9s var(--ease) infinite; }
-.rings span:nth-child(2) { animation-delay: 3s; }
-.rings span:nth-child(3) { animation-delay: 6s; }
-@keyframes ring { 0% { transform: scale(.25); opacity: 0; } 12% { opacity: .7; } 100% { transform: scale(1.5); opacity: 0; } }
-.pillar--tall .pillar-icon { position: absolute; inset-block-start: 122px; inset-inline-start: calc(50% - 28px); width: 56px; height: 56px; margin: 0; background: radial-gradient(circle, rgba(0, 255, 174, .22), rgba(4, 8, 6, .9) 70%); }
-.pillar--tall .pillar-icon .ms { width: 26px; height: 26px; }
 .pillar:hover { border-color: var(--mint-line); }
 .pillar-icon { width: 44px; height: 44px; display: grid; place-items: center; margin-block-end: 8px; border: 1px solid var(--mint-line); border-radius: 50%; background: radial-gradient(circle, rgba(0, 255, 174, .14), transparent 70%); color: var(--mint); }
 .pillar-icon .ms { width: 22px; height: 22px; }
@@ -787,10 +788,20 @@ html[lang="ar"] .also h3 { letter-spacing: 0; font-weight: 600; }
   margin-block-end: clamp(40px, 5vw, 64px);
   border-block: 1px solid var(--line);
 }
-.logos img + img { border-inline-start: 1px solid var(--line); }
-.logos img { width: 100%; height: clamp(120px, 12vw, 168px); padding: clamp(28px, 3vw, 40px) clamp(24px, 4vw, 64px); object-fit: contain; filter: grayscale(1) brightness(1.8); opacity: .8; transition: opacity 180ms var(--ease); }
-.logos img.wide { padding-block: clamp(44px, 4.6vw, 60px); }
-.logos img:hover { opacity: 1; }
+/* Au repos, les logos sont gris ; au survol, chacun reprend ses couleurs (l'étoile de
+   Startoner, le o rose de Claro) et sa case s'allume. MIX et Pasta Corner sont blancs par
+   nature : leur dessin, posé en masque, se teinte de menthe. */
+.logos .logo { position: relative; display: block; height: clamp(120px, 12vw, 168px); padding: clamp(28px, 3vw, 40px) clamp(24px, 4vw, 64px); isolation: isolate; }
+.logos .logo + .logo { border-inline-start: 1px solid var(--line); }
+.logos .logo--wide { padding-block: clamp(44px, 4.6vw, 60px); }
+.logos .logo::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 70% at 50% 55%, rgba(125, 242, 176, .12), transparent 72%); opacity: 0; transition: opacity 320ms var(--ease); }
+.logos img { display: block; width: 100%; height: 100%; object-fit: contain; filter: grayscale(1) brightness(1.8); opacity: .8; transition: filter 320ms var(--ease), opacity 320ms var(--ease); }
+.logos .logo--mono::after { content: ""; position: absolute; inset: clamp(28px, 3vw, 40px) clamp(24px, 4vw, 64px); background: linear-gradient(160deg, var(--mint), #2fbf86); -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; opacity: 0; transition: opacity 320ms var(--ease); pointer-events: none; }
+.logos .logo:hover::before, .logos .logo:hover::after { opacity: 1; }
+.logos .logo:hover img { filter: none; opacity: 1; }
+.logos .logo--mono:hover img { opacity: 0; }
+.logos .logo--mix-restaurant { --logo: url(/images/clients/mix-restaurant.png); }
+.logos .logo--pasta-corner { --logo: url(/images/clients/pasta-corner.png); }
 .quote {
   position: relative;
   display: grid;
@@ -927,9 +938,8 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
 /* Dans une carte ou un pilier, la figure prend toute la vignette, sans cadre. */
 .fx--thumb, .fx--pillar { height: 100%; }
 .fx--thumb .fx-stage, .fx--pillar .fx-stage { height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; }
-.fx--thumb .fx-svg, .fx--pillar .fx-svg { width: 92%; height: 88%; }
+.fx--thumb .fx-svg, .fx--pillar .fx-svg { width: 96%; height: 92%; }
 .fx--pillar .fx-stage { background: radial-gradient(70% 90% at 50% 10%, rgba(125, 242, 176, .08), transparent 70%); }
-.trade-card .thumb::after { content: ""; position: absolute; inset: 70% 0 0; background: linear-gradient(transparent, rgba(10, 13, 12, .7)); pointer-events: none; }
 
 /* Le ticket des langues : une imprimante dessinée, le ticket en sort sur
  * papier clair, la seule surface claire de la page. */
@@ -965,7 +975,7 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
 /* L'horloge de 9 s : tout ce qui bouge part et revient au même battement.
  * Au repos, chaque pièce montre son état final. */
 .fx-svg .k-a, .fx-svg .k-out, .fx-svg .k-leave, .fx-svg .k-ring { opacity: 0; }
-.fx-svg .k-flow { stroke-dasharray: 12 120; stroke-dashoffset: -44; }
+.fx-svg .k-flow { stroke-dasharray: 12 120; stroke-dashoffset: -44; opacity: 0; }
 .fx-svg :is(.k-ring, .k-spin) { transform-box: fill-box; transform-origin: center; }
 .fx-svg :is(.k-drain, .k-strike) { transform-box: fill-box; transform-origin: left center; }
 .fx-svg .k-slide { --from: -40px; }
@@ -1073,7 +1083,7 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
   .trade-grid, .also, .pillars { grid-template-columns: minmax(0, 1fr); }
   .pillar { padding: 24px; }
   .pillar-shot { margin: 12px -24px -24px; }
-  .pillar--tall { grid-row: auto; min-height: 360px; }
+  .pillar--tall { grid-row: auto; }
   /* La journée devient verticale : la ligne descend le long du bord. */
   .day { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block-start: 0; padding-inline-start: 40px; }
   .day::before { inset-block: 8px 8px; inset-inline: 8px auto; width: 2px; height: auto; background: linear-gradient(180deg, var(--mint), rgba(125, 242, 176, .25)); }
@@ -1082,13 +1092,15 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
   .tier { padding: 24px; }
   .ask { padding: 24px; }
   .quote { padding: 36px 22px; border-radius: 24px; }
-  .trade-card .thumb { height: 200px; }
+  .trade-card .thumb { height: auto; aspect-ratio: 16 / 9.4; }
+  .trade-card .fx--thumb .fx-svg { width: 100%; height: 100%; }
   .logos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .switch-wrap { width: 100%; }
-  .logos img:nth-child(3) { border-inline-start: 0; }
-  .logos img:nth-child(n + 3) { border-block-start: 1px solid var(--line); }
-  .logos img { height: 104px; padding: 22px 20px; }
-  .logos img.wide { padding-block: 34px; }
+  .logos .logo:nth-child(3) { border-inline-start: 0; }
+  .logos .logo:nth-child(n + 3) { border-block-start: 1px solid var(--line); }
+  .logos .logo { height: 104px; padding: 22px 20px; }
+  .logos .logo--mono::after { inset: 22px 20px; }
+  .logos .logo--wide { padding-block: 34px; }
   .stage--pair .device--desk { width: 100%; }
   /* Sur téléphone, la caisse passe devant (lisible à cette taille) et le
    * tableau de bord se montre en gros plan : les chiffres du jour. */
@@ -1104,7 +1116,13 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
   .js .proof-list[data-reveal] .step-ui .to--type { transition-delay: calc(300ms + var(--i, 0) * 120ms); }
   .js .proof-list.is-in .step-ui .from--caret { transition-delay: calc(1300ms + var(--i, 0) * 120ms); }
   .hero-dome { width: 220%; }
-  .trade-card { padding: 24px; }
+  .trade-card { padding: 8px 8px 20px; }
+  .trade-card .card-body { padding-inline: 12px; }
+  /* Au téléphone, le lien passe toujours sous le texte, sur chaque carte. */
+  .trade-card .card-title { display: contents; }
+  .trade-card .card-body { grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; align-items: center; }
+  .trade-card .card-body > p, .trade-card .go { grid-column: 1 / -1; }
+  .trade-card .go { order: 1; }
   .hero-actions .button { flex: 1 1 100%; }
   .shot { border-radius: 14px; }
   .faq summary { font-size: 17px; }
@@ -1121,13 +1139,10 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
   .proof-list li::before { color: var(--mint); transition: none; }
   .js .proof-list[data-reveal] .step-ui .to { opacity: 1; transform: none; clip-path: none; transition: none; }
   .js .proof-list[data-reveal] .step-ui .from { opacity: 0; transition: none; }
-  .button .arrow, .faq summary .ms, .trade-card .go .ms, .trade-card .thumb .fx, #hero-till img { transition: none; }
+  .button .arrow, .faq summary .ms, .trade-card .go .ms, #hero-till img { transition: none; }
   .hero-dome, .cta-art, .clients-dome, .aura-glow, .step-ui .from--caret::before { animation: none; }
   .dome-light, .hero-dome { transition: none; }
   .cta-art { transition: none; }
   .hero-visual[data-tilt] .stage { transform: none; }
   /* Les anneaux s'arrêtent sur une vraie image : trois cercles, du plus net au plus pâle. */
-  .rings span { animation: none; opacity: .55; transform: scale(.5); }
-  .rings span:nth-child(2) { opacity: .32; transform: scale(.85); }
-  .rings span:nth-child(3) { opacity: .16; transform: scale(1.2); }
 }

@@ -342,10 +342,10 @@ function tradeCards(locale, exclude) {
     const tc = TRADE_COPY[t.id][locale];
     return `<a class="trade-card span-${BENTO[list.length][i]}" href="${esc(t.routes[locale])}">
           <span class="thumb" aria-hidden="true">${figure(CARD_FIGURE[t.id], locale, tc.name, 'fx--thumb')}</span>
-          <span class="badge">${icon(t.icon)}</span>
-          <h3>${esc(tc.name)}</h3>
-          <p>${esc(tc.card)}</p>
-          <span class="go">${esc(c.seePage)} ${icon('arrow_forward')}</span>
+          <div class="card-body">
+            <div class="card-title"><span class="badge">${icon(t.icon)}</span><h3>${esc(tc.name)}</h3><span class="go">${esc(c.seePage)} ${icon('arrow_forward')}</span></div>
+            <p>${esc(tc.card)}</p>
+          </div>
         </a>`;
   }).join('');
 }
@@ -364,9 +364,9 @@ function renderHome(locale) {
       faqLd(id, h.faq),
     ] },
   };
-  /* Les piliers en bento : deux portent leur figure dessinée (carnet, stock), la
-   * caisse hors ligne a sa grande carte animée, les autres restent du texte. */
-  const PILLAR_LAYOUT = { 'caisse.carnet': ['span-7 pillar--shot', 'carnet'], 'stock.sale': ['span-5 pillar--shot', 'stock'], 'caisse.offline': ['span-4 pillar--tall'] };
+  /* Les piliers en bento : trois portent leur figure dessinée (carnet, stock,
+   * caisse hors ligne), les autres forment une liste réglée. */
+  const PILLAR_LAYOUT = { 'caisse.carnet': ['span-7 pillar--shot', 'carnet'], 'stock.sale': ['span-5 pillar--shot', 'stock'], 'caisse.offline': ['span-4 pillar--shot pillar--tall', 'offline'] };
   const PILLAR_ORDER = ['caisse.carnet', 'stock.sale', 'caisse.offline', 'caisse.manager', 'caisse.invoice', 'op.qr', 'caisse.cloudprint', 'home.approvals', 'epicerie.wa'];
   const byClaim = Object.fromEntries(h.pillars.map((p) => [p[3], p]));
   // Les piliers sans capture ne refont pas une grille de cartes : ils forment
@@ -377,12 +377,11 @@ function renderHome(locale) {
     const [ic, title, text, claim] = byClaim[id];
     const [cls, img] = PILLAR_LAYOUT[claim];
     const shotImg = img ? `<span class="pillar-shot" aria-hidden="true">${figure(img, locale, title, 'fx--pillar')}</span>` : '';
-    const rings = cls.includes('pillar--tall') ? '<span class="rings" aria-hidden="true"><span></span><span></span><span></span></span>' : '';
-    return `<article class="pillar ${cls}" data-claim="${esc(claim)}">${rings}<span class="pillar-icon">${icon(ic)}</span><h3>${esc(title)}</h3><p>${text}</p>${shotImg}</article>`;
+    return `<article class="pillar ${cls}" data-claim="${esc(claim)}"><span class="pillar-icon">${icon(ic)}</span><h3>${esc(title)}</h3><p>${text}</p>${shotImg}</article>`;
   });
   const list = `<div class="pillar pillar--list span-8"><ul class="pillar-list">${listed.map((id) => {
     const [ic, title, text, claim] = byClaim[id];
-    return `<li data-claim="${esc(claim)}">${icon(ic)}<div><h3>${esc(title)}</h3><p>${text}</p></div></li>`;
+    return `<li data-claim="${esc(claim)}"><span class="tile">${icon(ic)}</span><div><h3>${esc(title)}</h3><p>${text}</p></div></li>`;
   }).join('')}</ul></div>`;
   const pillars = cards.join('') + (listed.length ? list : '');
   /* Chaque essai porte un petit état de caisse qui bascule quand il entre à l'écran. */
@@ -455,10 +454,10 @@ function renderHome(locale) {
         <div class="clients-stage">
         ${art('dome', 'clients-dome')}
         <div class="logos" data-reveal>
-          <img src="/images/clients/mix-restaurant.png" width="184" height="186" alt="MIX Restaurant" loading="lazy">
-          <img src="/images/clients/pasta-corner.png" width="206" height="168" alt="Pasta Corner" loading="lazy">
-          <img class="wide" src="/images/clients/startoner.png" width="462" height="114" alt="Startoner" loading="lazy">
-          <img class="wide" src="/images/clients/claro.png" width="126" height="38" alt="Claro" loading="lazy">
+          <span class="logo logo--mono logo--mix-restaurant"><img src="/images/clients/mix-restaurant.png" width="184" height="186" alt="MIX Restaurant" loading="lazy"></span>
+          <span class="logo logo--mono logo--pasta-corner"><img src="/images/clients/pasta-corner.png" width="206" height="168" alt="Pasta Corner" loading="lazy"></span>
+          <span class="logo logo--wide"><img src="/images/clients/startoner.png" width="462" height="114" alt="Startoner" loading="lazy"></span>
+          <span class="logo logo--wide"><img src="/images/clients/claro.png" width="126" height="38" alt="Claro" loading="lazy"></span>
         </div>
         <blockquote class="quote" id="testimonials" data-reveal><span class="quote-mark" aria-hidden="true">${icon('format_quote')}</span><p>${esc(h.clients.quote)}</p><footer><b>${esc(h.clients.author)}</b><span>${esc(h.clients.place)}</span></footer></blockquote>
         </div>
