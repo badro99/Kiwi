@@ -624,6 +624,8 @@
       var recv = this.recv(), owed = this.owed();
       if (d) d.innerHTML = '<span class="k-heading k-num">' + th('pay.received', { amount: money(recv) }) + '</span>';
       if (ch) ch.textContent = recv >= owed ? t('pay.change', { amount: money(fromCents(cents(recv) - cents(owed))) }) : '';
+      /* Change to hand back reads in the accent ink, the one figure the cashier acts on (UI pass, 2026-12-06). */
+      if (ch) ch.classList.toggle('due', recv > owed);
       if (ft) ft.innerHTML = C.button.render({ variant: 'primary', size: 'L', full: true, id: 'cf', attrs: ' data-w="confirm"', label: t('pay.cash.confirm'),
         disabled: recv < owed, reason: recv < owed ? t('pay.cash.short', { amount: money(owed) }) : '', error: this.str('state') === 'not-recorded' ? t('pay.not_recorded') : '' });
       if (ft) { var cb = ft.querySelector('[data-w=confirm]'); if (cb) cb.insertAdjacentHTML('beforeend', '<kbd class="keyhint" aria-hidden="true">↵</kbd>'); }
@@ -727,7 +729,7 @@
       '.row,.mt{display:flex;align-items:center;gap:12px;min-height:64px;padding-inline:16px;border-radius:var(--k-r-2);background-color:var(--k-surface-1);color:var(--k-ink-1);text-align:start}' +
       '.row span:first-child{flex:1}.ms{display:flex;flex-direction:column;gap:8px}' +
       '.mt[aria-checked="true"]{background-color:var(--k-select);box-shadow:inset 0 0 0 var(--k-select-edge-w) var(--k-accent)}' +
-      '.cash,.card{display:flex;flex-direction:column;gap:12px}.disp{display:flex;flex-direction:column;min-height:32px}.chips{min-height:44px}.chg{margin:0;min-height:26px}' +
+      '.cash,.card{display:flex;flex-direction:column;gap:12px}.disp{display:flex;flex-direction:column;min-height:32px}.chips{min-height:44px}.chg{margin:0;min-height:26px}.chg.due{color:var(--k-accent-ink)}' +
       '.done .ms,.done .cash,.done .card{visibility:hidden}' +
       /* One column (phone, upright iPad): the hidden keypad kept its room, so
          « Payé » and the change to hand back sat below it, off the screen
@@ -1181,6 +1183,9 @@
   K.define('k-discount', KDiscount, {
     props: ['bill', 'policy'],
     css: C.button.css + C.chip.css + C.keypad.css + ':host{display:block}.hd{display:flex;align-items:center;gap:4px;margin-inline-start:-12px}.dc{display:flex;flex-direction:column;gap:12px}.ti,.disp,.pv{margin:0}.er{margin:0;color:var(--k-danger)}' +
+      /* Presets as an even grid: six percentages wrapped to five and a lone « 100 % »,
+         four reasons to three and a lone « Autre » (UI pass, 2026-12-06). */
+      '.dc>.k-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}[data-reasons] .k-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}' +
       /* A phone: Appliquer rests at the sheet's foot as the payment's confirm does, over what scrolls (audit 2026-12-01). */
       /* Pinned at every width: on an iPad in landscape the panel ran to 844 on an 820 screen and
          Appliquer sat out of sight once a percentage was picked (launch audit, 2026-12-02). */

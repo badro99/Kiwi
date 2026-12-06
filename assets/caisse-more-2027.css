@@ -1,6 +1,8 @@
-/* Kiwi · caisse-more-2027.css · le panneau Plus du restaurant sur la peau 2027.
-   Chargée seulement sous html[data-skin-2027="till"] (kiwi-caisse.html, le
-   bloc du kit), à côté des feuilles boutique et maison. */
+/* Kiwi · caisse-more-2027.css · le restaurant sur la peau 2027 : le panneau
+   Plus, puis (passe UI/UX du 6 déc. 2026) le tableau À emporter, la liste
+   d'attente et deux bugs du plan de salle. Chargée seulement sous
+   html[data-skin-2027="till"] (kiwi-caisse.html, le bloc du kit), à côté
+   des feuilles boutique et maison. */
 /* Plus, rangé comme le tiroir de la boutique (propriétaire, 2026-10-31) : le
    <k-sidebar> du kit porte toutes les commandes en sections nommées
    (assets/caisse/till-frame.js, tillKitDrawerSections) ; les cartes livrées
@@ -39,3 +41,131 @@ html[data-skin-2027="till"][data-k-till-more] #kit-more-close svg { width: 22px;
   html[data-skin-2027="till"][data-k-till-more] #kit-more-close { animation: k-more-close-in var(--k-dur-4) var(--k-glide) both; }
 }
 @keyframes k-more-close-in { from { opacity: 0; transform: scale(0.85); } }
+
+/* ═══ À emporter · le tableau des commandes au dessin du kit (passe UI/UX,
+   6 déc. 2026). Il gardait la caisse d'avant : intitulés en capitales
+   mono, cartes bordées avec une barre verte au bord, ombre, et un
+   « Encaisser » plein sur chaque carte, donc trois ou quatre verts pleins
+   à l'écran avec « Nouvelle commande ». Ici une seule action pleine
+   (Nouvelle commande), les gestes des cartes en secondaire du kit, les
+   états en pastilles teintées. Peinture seule : le DOM vient de
+   caisse-kitchen.js, rien ne bouge. */
+html[data-skin-2027="till"] #vrap-board { padding: 8px 0 32px; }
+html[data-skin-2027="till"] .vrap-board-head { margin-block-end: 24px; }
+html[data-skin-2027="till"] .vrap-board-count {
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong, 600); color: var(--k-ink-2);
+  font-feature-settings: "tnum" 1;
+}
+html[data-skin-2027="till"] .vrap-new-btn {
+  min-height: 44px; padding: 0 20px; border-radius: 999px;
+  background: var(--k-accent); color: var(--k-on-accent); box-shadow: none;
+  font-size: var(--k-fs-callout); font-weight: 600;
+}
+html[data-skin-2027="till"] .vrap-new-btn:hover { transform: none; filter: brightness(1.05); }
+html[data-skin-2027="till"] .vrap-section { margin-block-end: 32px; }
+html[data-skin-2027="till"] .vrap-section-label {
+  font-family: inherit; font-size: var(--k-fs-footnote); font-weight: 600;
+  letter-spacing: 0; text-transform: none; color: var(--k-ink-2); margin-block-end: 12px;
+}
+html[data-skin-2027="till"] .vrap-orders { gap: 16px; }
+html[data-skin-2027="till"] .vrap-order {
+  display: flex; flex-direction: column;
+  background: var(--k-surface-1); border: 0; border-radius: var(--k-r-3);
+  padding: 20px; box-shadow: none;
+}
+html[data-skin-2027="till"] .vrap-order.is-open:hover,
+html[data-skin-2027="till"] .vrap-order.is-paid:hover { transform: none; background: var(--k-surface-2); }
+html[data-skin-2027="till"] .vrap-order-head { margin-block-end: 12px; }
+html[data-skin-2027="till"] .vrap-order-num {
+  font-size: var(--k-fs-heading); font-weight: 600; letter-spacing: 0; color: var(--k-ink-1);
+  font-feature-settings: "tnum" 1;
+}
+html[data-skin-2027="till"] .vrap-order-time {
+  font-family: inherit; font-size: var(--k-fs-footnote); color: var(--k-ink-3);
+  font-feature-settings: "tnum" 1;
+}
+html[data-skin-2027="till"] .vrap-order-badges { gap: 8px; margin-block-end: 12px; }
+html[data-skin-2027="till"] .vrap-badge {
+  font-size: var(--k-fs-footnote); font-weight: 600; padding: 2px 10px; line-height: 20px;
+}
+html[data-skin-2027="till"] .vrap-badge.k-cooking { background: var(--k-warning-tint); color: var(--k-warning); }
+html[data-skin-2027="till"] :is(.vrap-badge.k-ready, .vrap-badge.p-paid) { background: var(--k-accent-tint); color: var(--k-accent-ink); }
+html[data-skin-2027="till"] .vrap-badge.p-unpaid { background: var(--k-surface-2); color: var(--k-ink-2); }
+html[data-skin-2027="till"] .vrap-order-items { font-size: var(--k-fs-callout); color: var(--k-ink-2); line-height: 1.45; }
+html[data-skin-2027="till"] .vrap-order-note {
+  font-size: var(--k-fs-footnote); background: var(--k-warning-tint); color: var(--k-ink-1);
+  border-radius: var(--k-r-1); padding: 8px 12px; margin-block-start: 12px;
+}
+html[data-skin-2027="till"] .vrap-order-note :is(b, strong) { color: var(--k-warning); }
+html[data-skin-2027="till"] .vrap-order-details {
+  margin-block-start: 12px; padding: 12px; border-radius: var(--k-r-1);
+  background: var(--k-surface-2); color: var(--k-ink-2); font-size: var(--k-fs-footnote);
+}
+html[data-skin-2027="till"] .vrap-order-details strong { color: var(--k-ink-1); }
+/* Le pied tombe au bas de la carte : deux cartes voisines alignent leur
+   total et leur bouton, quelle que soit la longueur de la commande. */
+html[data-skin-2027="till"] .vrap-order-foot {
+  margin-block-start: auto; padding-block-start: 16px; gap: 12px;
+  border-top: 0; box-shadow: inset 0 1px 0 var(--k-line);
+}
+html[data-skin-2027="till"] .vrap-order > :not(.vrap-order-foot):has(+ .vrap-order-foot) { margin-block-end: 16px; }
+html[data-skin-2027="till"] .vrap-order-total {
+  font-size: var(--k-fs-body); font-weight: 600; color: var(--k-ink-1);
+}
+html[data-skin-2027="till"] .vrap-act,
+html[data-skin-2027="till"] .vrap-order-acts .vrap-act,
+html[data-skin-2027="till"] .vrap-order-acts .vrap-act-pay {
+  min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
+  background: var(--k-surface-2); color: var(--k-ink-1); box-shadow: none;
+  font-size: var(--k-fs-callout); font-weight: 600;
+}
+html[data-skin-2027="till"] .vrap-act:hover { transform: none; background: var(--k-surface-3); }
+html[data-skin-2027="till"] .vrap-act.vrap-act-ready { background: var(--k-accent-tint); color: var(--k-accent-ink); border: 0; }
+html[data-skin-2027="till"] .vrap-act.vrap-act-send { background: var(--k-surface-2); color: var(--k-ink-1); border: 0; }
+html[data-skin-2027="till"] .vrap-act.vrap-act-cancel { background: transparent; color: var(--k-danger); border: 0; }
+html[data-skin-2027="till"] .vrap-act.vrap-act-cancel:hover { background: var(--k-danger-tint); }
+html[data-skin-2027="till"] .vrap-act.vrap-act-archive { background: transparent; color: var(--k-ink-2); border: 0; }
+html[data-skin-2027="till"] .vrap-act:focus-visible { outline: none; box-shadow: 0 0 0 var(--k-focus-w) var(--k-focus); }
+html[data-skin-2027="till"] .vrap-hrows { gap: 8px; }
+html[data-skin-2027="till"] .vrap-hrow {
+  min-height: 56px; gap: 16px; padding: 8px 16px; border: 0; border-radius: var(--k-r-2);
+  background: var(--k-surface-1);
+}
+html[data-skin-2027="till"] .vrap-hrow-num { font-size: var(--k-fs-callout); font-weight: 600; color: var(--k-ink-1); font-feature-settings: "tnum" 1; }
+html[data-skin-2027="till"] .vrap-hrow-items { font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
+html[data-skin-2027="till"] .vrap-hrow-total { font-size: var(--k-fs-callout); font-weight: 600; color: var(--k-ink-1); }
+html[data-skin-2027="till"] .vrap-hrow-done { font-size: var(--k-fs-footnote); color: var(--k-accent-ink); }
+html[data-skin-2027="till"] .vrap-empty { padding: 48px 24px; color: var(--k-ink-2); }
+html[data-skin-2027="till"] .vrap-empty span { font-size: var(--k-fs-callout); }
+
+/* Plan de salle · corrections de bugs seulement (propriétaire : pas de
+   nouveau dessin). Le titre « Terrasse · extérieur » était posé sur les
+   plantes et la pastille du serveur de T12 : la zone lui réserve sa ligne.
+   Le compteur « 5 / 9 occupées » commençait par un point séparateur qui ne
+   sépare rien. */
+html[data-skin-2027="till"] .plan-zone-terrasse { padding-block-start: 36px; }
+html[data-skin-2027="till"] .plan-floor-count::before { content: none; }
+html[data-skin-2027="till"] .plan-footer { font-size: var(--k-fs-footnote); letter-spacing: 0; color: var(--k-ink-3); }
+
+/* Liste d'attente vide : l'état vide porte déjà « Ajouter à la file » ; le
+   même bouton plein dans la tête faisait deux actions principales pour un
+   seul geste. Il revient dès que la file a quelqu'un. Les deux boutons en
+   pilule, comme ceux du kit. */
+html[data-skin-2027="till"] body:has(#waitlist-list > .wl-empty) #wl-add-btn { display: none; }
+html[data-skin-2027="till"] :is(#wl-add-btn, #waitlist-list .wl-empty-add) {
+  min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; box-shadow: none;
+  background: var(--k-accent); color: var(--k-on-accent);
+  font-size: var(--k-fs-callout); font-weight: 600;
+}
+/* L'état vide au gabarit de <k-empty> (assets/kit/elements.js) : rond de 72
+   en surface 2, pictogramme de 40 en encre 2, titre Heading, phrase Callout
+   de 320 au plus, écarts de 8. */
+html[data-skin-2027="till"] #waitlist-list .wl-empty { gap: 8px; padding: 24px 16px; }
+html[data-skin-2027="till"] #waitlist-list .wl-empty-ic {
+  width: 72px; height: 72px; margin: 0 0 8px; border-radius: 50%;
+  background-color: var(--k-surface-2); color: var(--k-ink-2);
+}
+html[data-skin-2027="till"] #waitlist-list .wl-empty-ic svg { width: 40px; height: 40px; }
+html[data-skin-2027="till"] #waitlist-list .wl-empty-title { margin: 0; font-size: var(--k-fs-heading); line-height: var(--k-lh-heading); font-weight: var(--k-fw-heading); letter-spacing: 0; color: var(--k-ink-1); }
+html[data-skin-2027="till"] #waitlist-list .wl-empty-sub { margin: 0; max-width: 320px; font-size: var(--k-fs-callout); line-height: var(--k-lh-callout); color: var(--k-ink-2); }
+html[data-skin-2027="till"] #waitlist-list .wl-empty-add { height: auto; margin-top: 0; }

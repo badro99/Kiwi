@@ -645,6 +645,236 @@ html[data-skin-2027="till"] .mz-bargain-modes [data-mz-bmode="amount"] { directi
   html[data-skin-2027="till"] .mz-line-qty button::after { inset: -6px; }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   UN SEUL SYSTÈME AVEC LE RESTAURANT (passe UI/UX, 6 déc. 2026)
+   Mesuré côte à côte avec la caisse restaurant du kit : la boutique gardait
+   sa propre sélection (dalle verte pleine), ses petites étiquettes en
+   capitales espacées, des boutons à coins de 12 et un ticket en 13 / 10,5 px.
+   Peinture seule, comme le reste de la feuille.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* La sélection du kit (§10.7, kit.css › #cat-pills) : au repos une marche
+   sous le papier (surface-2), sans filet ; choisie, la peinture de la
+   lentille avec son filet fort et l'encre 1. Une seule façon de dire
+   « choisi » dans toute la caisse. */
+html[data-skin-2027="till"] #pos-maison :is(.mz-cat, .bqi-pill, .mz-chip, .mz-ret-bar button.mz-pill, .ksold .ksold-days button) {
+  min-height: 44px; padding-inline: 16px; border-radius: 999px;
+  border: 0; box-shadow: none;
+  background-color: var(--k-surface-2); color: var(--k-ink-2);
+  font-family: var(--k-font); font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout);
+}
+html[data-skin-2027="till"] #pos-maison :is(.mz-cat, .bqi-pill, .mz-chip, .mz-ret-bar button.mz-pill, .ksold .ksold-days button):active { background-color: var(--k-surface-3); }
+html[data-skin-2027="till"] #pos-maison :is(.mz-cat.on, .mz-cat.is-promo.on, .bqi-pill.on, .mz-chip.on, .mz-ret-bar button.mz-pill.ok, .ksold .ksold-days button.on),
+html[data-skin-2027="till"] #pos-maison :is(.mz-seg-it.on, .mz-split-c.is-on, .mz-reward-row.is-on, .mz-prc-scope.on) {
+  background-color: var(--k-select); color: var(--k-ink-1);
+  box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong);
+  border-color: transparent;
+  font-weight: var(--k-fw-callout-strong);
+}
+html[data-skin-2027="till"] #pos-maison .mz-cat-ct,
+html[data-skin-2027="till"] #pos-maison .mz-cat.on .mz-cat-ct {
+  background: none; padding: 0; color: var(--k-ink-3);
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout);
+}
+html[data-skin-2027="till"] #pos-maison .mz-cat.on .mz-cat-ct { color: var(--k-ink-2); }
+html[data-skin-2027="till"] #pos-maison .mz-prc-scope.on svg { color: var(--k-accent-ink); }
+html[data-skin-2027="till"] #pos-maison .mz-reward-row.is-on .l span,
+html[data-skin-2027="till"] #pos-maison .mz-seg-it.on small { color: var(--k-ink-2); opacity: 1; }
+/* La piste d'un segment (taille, mode de remise) : le fond du kit. */
+html[data-skin-2027="till"] #pos-maison .mz-seg { background-color: var(--k-surface-2); border-radius: var(--k-r-2); }
+html[data-skin-2027="till"] #pos-maison .mz-seg-it { min-height: 44px; justify-content: center; border-radius: var(--k-r-1); color: var(--k-ink-2); font-family: var(--k-font); }
+html[data-skin-2027="till"] #pos-maison .mz-seg-it small { font-family: var(--k-font); font-size: var(--k-fs-footnote); font-variant-numeric: tabular-nums; }
+html[data-skin-2027="till"] #pos-maison .mz-seg[data-kw-lens] .kw-lens {
+  border-radius: var(--k-r-1); background: var(--k-select);   /* le raccourci : la lentille « brand » peint un dégradé */
+  box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong);
+}
+html[data-skin-2027="till"] #pos-maison .mz-seg[data-kw-lens] .mz-seg-it.on { background-color: transparent; box-shadow: none; }
+
+/* Les étiquettes de section en casse normale, au pas Footnote (13), comme
+   « Non envoyé · 3 » sur l'addition du restaurant. Les capitales espacées
+   à 10 px étaient la dernière trace de l'ancienne peau. */
+html[data-skin-2027="till"] #pos-maison :is(.mz-f-lbl, .mz-ret-bar-lbl, .bqi-kpi .l, .ksold-kpi3 .kx-kpi .l) {
+  font-family: var(--k-font); font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote);
+  font-weight: var(--k-fw-footnote-strong); letter-spacing: var(--k-track-footnote);
+  text-transform: none; color: var(--k-ink-2);
+}
+html[data-skin-2027="till"] #pos-maison .mz-f-lbl .opt { font-weight: var(--k-fw-footnote); color: var(--k-ink-3); }
+/* Le badge d'une carte (« Brodé main », « Stock bas ») : 9,5 px en capitales,
+   illisible à un bras de la tablette. */
+html[data-skin-2027="till"] #pos-maison .mz-card-flag {
+  align-self: flex-start; padding: 2px 8px; border: 0; border-radius: 999px;
+  background-color: var(--k-surface-2); color: var(--k-ink-2);
+  font-family: var(--k-font); font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote);
+  font-weight: var(--k-fw-footnote-strong); letter-spacing: 0; text-transform: none;
+}
+html[data-skin-2027="till"] #pos-maison .mz-card-flag.low { background-color: var(--k-warning-tint); color: var(--k-warning); }
+html[data-skin-2027="till"] #pos-maison .mz-card-flag.out { background-color: var(--k-danger-tint); color: var(--k-danger); }
+
+/* Les cartes : le nom sous la photo, le prix et son badge posés en bas. Au
+   centre de la carte, deux noms de longueur différente mettaient les prix
+   d'une même rangée à trois hauteurs (421, 428, 453 px). */
+html[data-skin-2027="till"] #pos-maison .mz-card { justify-content: flex-start; }
+html[data-skin-2027="till"] #pos-maison .mz-card-name { margin-block-start: 4px; }
+html[data-skin-2027="till"] #pos-maison .mz-card-price { margin-block-start: auto; font-variant-numeric: tabular-nums; }
+/* Le badge se pose sur le coin de la photo, hors du flux : le prix est le
+   dernier élément de chaque carte, à la même ligne dans toute la rangée,
+   et une carte sans badge n'a pas de bande vide (juge, passe UI/UX). Le
+   texte vient en minuscules (« stock bas », l'étiquette de l'article) :
+   la première lettre se lève. */
+html[data-skin-2027="till"] #pos-maison .mz-card-flag {
+  display: block; position: absolute; inset-block-start: 12px; inset-inline-start: 12px; z-index: 1;
+  max-width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+html[data-skin-2027="till"] #pos-maison .mz-card.is-promo .mz-card-flag { max-width: calc(55% - 12px); }
+html[data-skin-2027="till"] #pos-maison .mz-card-flag::first-letter { text-transform: uppercase; }
+/* Sans photo (téléphone couché), le coin est le nom : le badge revient sous le prix. */
+@media (max-height: 500px) {
+  html[data-skin-2027="till"] #pos-maison .mz-card-flag { position: static; align-self: flex-start; }
+}
+
+/* Les boutons ont la forme du kit (controls/button.js) : une pilule, comme
+   « Diviser », « Remise » et « Encaisser » du restaurant. */
+html[data-skin-2027="till"] #pos-maison :is(.mz-btn, .mz-validate) { border-radius: 999px; }
+html[data-skin-2027="till"] #pos-maison .mz-btn.primary { box-shadow: none; }
+html[data-skin-2027="till"] #pos-maison .mz-btn:not(.primary):not(.is-done) { border-color: transparent; }
+
+/* ── Le ticket : les lignes de l'addition du restaurant (<k-bill> .ln) ──
+   Des rangées séparées par un filet, pas des cartes encadrées ; le nom au pas
+   Callout, le prix en chiffres tabulaires, le − / + en ronds de 36 (44 au
+   doigt avec leur marge). */
+html[data-skin-2027="till"] #pos-maison .mz-tk-lines { padding: 8px 24px; gap: 0; }
+html[data-skin-2027="till"] #pos-maison #mz-tk-lines .mz-line {
+  gap: 12px; min-height: 64px; padding: 12px 0;
+  border: 0; border-radius: 0; background: none;
+  box-shadow: inset 0 -1px 0 var(--k-line);
+}
+html[data-skin-2027="till"] #pos-maison #mz-tk-lines .mz-line:hover { background: none; }
+html[data-skin-2027="till"] #pos-maison .mz-line-art { width: 40px; height: 40px; border-radius: var(--k-r-1); background-color: var(--k-surface-2); }
+html[data-skin-2027="till"] #pos-maison .mz-line-name {
+  font-family: var(--k-font); font-size: var(--k-fs-callout); line-height: var(--k-lh-callout);
+  font-weight: var(--k-fw-callout-strong); letter-spacing: 0; color: var(--k-ink-1);
+}
+html[data-skin-2027="till"] #pos-maison .mz-line-sub { gap: 6px; margin-top: 2px; font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
+html[data-skin-2027="till"] #pos-maison .mz-line-sub .sz { font-family: var(--k-font); font-weight: var(--k-fw-footnote-strong); color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-maison .mz-line-right { gap: 8px; }
+html[data-skin-2027="till"] #pos-maison .mz-line-price {
+  font-family: var(--k-font); font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong);
+  font-variant-numeric: tabular-nums; color: var(--k-ink-1); white-space: nowrap;
+}
+html[data-skin-2027="till"] #pos-maison .mz-line-price .was { font-size: var(--k-fs-footnote); color: var(--k-ink-3); }
+html[data-skin-2027="till"] #pos-maison .mz-line-qty { gap: 4px; }
+html[data-skin-2027="till"] #pos-maison .mz-line-qty button {
+  position: relative; width: 36px; height: 36px; border: 0; border-radius: 50%;
+  background-color: var(--k-surface-2); color: var(--k-ink-1); font-size: var(--k-fs-body);
+}
+html[data-skin-2027="till"] #pos-maison .mz-line-qty button:active { background-color: var(--k-surface-3); }
+html[data-skin-2027="till"] #pos-maison .mz-line-qty button::after { content: ""; position: absolute; inset: -4px; }
+html[data-skin-2027="till"] #pos-maison .mz-line-qty b {
+  min-width: 24px; font-family: var(--k-font); font-size: var(--k-fs-callout);
+  font-weight: var(--k-fw-callout-strong); font-variant-numeric: tabular-nums;
+}
+html[data-skin-2027="till"] #pos-maison .mz-line-remb {
+  min-height: 32px; margin-top: 8px; padding: 0 12px; gap: 6px;
+  border: 0; border-radius: 999px; background-color: var(--k-surface-2); color: var(--k-ink-2);
+  font-family: var(--k-font); font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong);
+}
+html[data-skin-2027="till"] #pos-maison .mz-line-remb svg { width: 16px; height: 16px; }
+html[data-skin-2027="till"] #pos-maison .mz-line-remb.on { background-color: var(--k-warning-tint); color: var(--k-warning); }
+/* « Vider » : un bouton tertiaire du kit, plus un lien de 11,5 px. */
+html[data-skin-2027="till"] #pos-maison .mz-tk-head:has(button) { padding: 8px 12px 0; }
+html[data-skin-2027="till"] #pos-maison .mz-tk-reset {
+  min-height: 44px; padding-inline: 12px; border-radius: 999px;
+  font-family: var(--k-font); font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); color: var(--k-ink-2);
+}
+/* La recherche de l'inventaire est la barre de la Vente (.mz-sell-scan) :
+   le papier, sans le cadre vert qui faisait d'elle un second primaire à
+   côté de « Inventaire physique ». */
+html[data-skin-2027="till"] #pos-maison .bqi-scan {
+  min-height: 52px; border: 0; border-radius: var(--k-r-3);
+  background-color: var(--k-surface-1); transition: box-shadow var(--k-dur-2) var(--k-glide);
+}
+html[data-skin-2027="till"] #pos-maison .bqi-scan:focus-within { box-shadow: 0 0 0 var(--k-focus-w) var(--k-focus); }
+html[data-skin-2027="till"] #pos-maison .bqi-scan svg { color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-maison .bqi-scan input { font-family: var(--k-font); font-size: var(--k-fs-body); color: var(--k-ink-1); }
+
+/* ── Encaissement : les rangées du paiement du restaurant (<k-pay> .mt) ──
+   64 de haut, sans filet, un pas sous la feuille ; le titre au pas Body,
+   la ligne d'aide en Footnote. Le montant dû en encre 1, poids 600 : le
+   kit ne met jamais un grand chiffre en gras vert. */
+html[data-skin-2027="till"] #pos-maison .modal :is(.modal-title) {
+  font-family: var(--k-font); font-size: var(--k-fs-heading); line-height: var(--k-lh-heading);
+  font-weight: var(--k-fw-heading); letter-spacing: 0; color: var(--k-ink-1);
+}
+html[data-skin-2027="till"] #pos-maison .modal .modal-subtle { font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
+html[data-skin-2027="till"] #pos-maison .mz-pay .modal-amount {
+  font-family: var(--k-font); font-size: var(--k-fs-display); line-height: var(--k-lh-display);
+  font-weight: var(--k-fw-display); letter-spacing: var(--k-track-display);
+  font-variant-numeric: tabular-nums; color: var(--k-ink-1);
+}
+html[data-skin-2027="till"] #pos-maison .mz-split { gap: 8px; margin-bottom: 16px; }
+html[data-skin-2027="till"] #pos-maison .mz-split-l { font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong); color: var(--k-ink-2); margin-inline-end: 4px; }
+html[data-skin-2027="till"] #pos-maison :is(.mz-split-c, .mz-split-in) {
+  min-height: 44px; padding-inline: 16px; border: 0; border-radius: 999px;
+  background-color: var(--k-surface-2); color: var(--k-ink-2);
+  font-family: var(--k-font); font-size: var(--k-fs-callout);
+}
+html[data-skin-2027="till"] #pos-maison .mz-split-in { color: var(--k-ink-1); width: 120px; }
+html[data-skin-2027="till"] #pos-maison .mz-pay-opts { gap: 8px; }
+html[data-skin-2027="till"] #pos-maison .mz-pay-opt {
+  gap: 16px; min-height: 64px; padding: 12px 16px;
+  border: 0; border-radius: var(--k-r-2); background-color: var(--k-bg); color: var(--k-ink-1);
+}
+html[data-skin-2027="till"] #pos-maison .mz-pay-opt:hover { background-color: var(--k-surface-2); border: 0; }
+html[data-skin-2027="till"] #pos-maison .mz-pay-opt:active { background-color: var(--k-surface-3); }
+html[data-skin-2027="till"] #pos-maison .mz-pay-opt .ic { width: 40px; height: 40px; border-radius: var(--k-r-1); background-color: var(--k-surface-1); color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-maison .mz-pay-opt .ic :is(svg, img) { width: 24px; height: 24px; }
+html[data-skin-2027="till"] #pos-maison .mz-pay-opt .l b { font-size: var(--k-fs-body); font-weight: var(--k-fw-body); color: var(--k-ink-1); }
+html[data-skin-2027="till"] #pos-maison .mz-pay-opt .l span { font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
+html[data-skin-2027="till"] #pos-maison .mz-pay-opt .amt {
+  font-family: var(--k-font); font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong);
+  font-variant-numeric: tabular-nums; color: var(--k-ink-1);
+}
+/* Espèces : le champ, les ajouts rapides, le rendu et Confirmer au dessin du
+   kit (le vert livré #0E805C et ses coins de 12 n'étaient pas l'accent). */
+html[data-skin-2027="till"] #pos-maison .mz-pay .cash-input-label { font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong); color: var(--k-ink-2); letter-spacing: 0; text-transform: none; }
+html[data-skin-2027="till"] #pos-maison .mz-pay .cash-input {
+  min-height: 56px; border: 0; border-radius: var(--k-r-2); background-color: var(--k-surface-2); color: var(--k-ink-1);
+  font-family: var(--k-font); font-size: var(--k-fs-heading); font-weight: var(--k-fw-heading); font-variant-numeric: tabular-nums;
+}
+html[data-skin-2027="till"] #pos-maison .mz-pay .cash-input:focus-visible { outline: var(--k-focus-w) solid var(--k-focus); outline-offset: 2px; }
+html[data-skin-2027="till"] #pos-maison .mz-pay .cash-presets { gap: 8px; }
+html[data-skin-2027="till"] #pos-maison .mz-pay .cash-preset {
+  min-height: 44px; padding-inline: 16px; border: 0; border-radius: 999px;
+  background-color: var(--k-surface-2); color: var(--k-ink-1);
+  font-family: var(--k-font); font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); font-variant-numeric: tabular-nums;
+}
+html[data-skin-2027="till"] #pos-maison .mz-pay .cash-preset:active { background-color: var(--k-surface-3); }
+html[data-skin-2027="till"] #pos-maison .mz-pay .cash-rendu { border: 0; border-radius: var(--k-r-2); background-color: var(--k-bg); }
+html[data-skin-2027="till"] #pos-maison .mz-pay .cash-rendu .lbl { font-size: var(--k-fs-callout); color: var(--k-ink-2); }
+html[data-skin-2027="till"] #pos-maison .mz-pay .cash-rendu .val {
+  font-family: var(--k-font); font-size: var(--k-fs-title); font-weight: var(--k-fw-title);
+  letter-spacing: var(--k-track-title); font-variant-numeric: tabular-nums; color: var(--k-ink-1);
+}
+html[data-skin-2027="till"] #pos-maison .mz-pay .cash-confirm {
+  min-height: 56px; border: 0; border-radius: 999px; box-shadow: none;
+  background-color: var(--k-accent); color: var(--k-on-accent);
+  font-family: var(--k-font); font-size: var(--k-fs-body); font-weight: var(--k-fw-body-strong);
+}
+html[data-skin-2027="till"] #pos-maison .mz-pay .cash-confirm:active { background-color: var(--k-accent-pressed); }
+/* Téléphone couché (390 de haut) : la feuille de paiement tenait ses
+   moyens sur un écran avant cette passe ; elle les y garde (caisse-phone
+   « paying sideways »). Montant en Title, rangées et pastilles resserrées. */
+@media (max-height: 500px) {
+  html[data-skin-2027="till"] #pos-maison .mz-pay .modal-amount { font-size: var(--k-fs-title); line-height: var(--k-lh-title); }
+  html[data-skin-2027="till"] #pos-maison :is(.mz-split-c, .mz-split-in) { min-height: 36px; }
+  /* Dessinée à 36, la pastille garde une cible de 44 : la zone de toucher déborde de 4. */
+  html[data-skin-2027="till"] #pos-maison .mz-split-c { position: relative; }
+  html[data-skin-2027="till"] #pos-maison .mz-split-c::after { content: ""; position: absolute; inset: -4px 0; }
+  html[data-skin-2027="till"] #pos-maison .mz-split { margin-bottom: 8px; }
+  html[data-skin-2027="till"] #pos-maison .mz-pay-opt { min-height: 52px; padding-block: 6px; }
+  html[data-skin-2027="till"] #pos-maison .mz-pay-opt .ic { width: 32px; height: 32px; }
+}
+
 /* ═══════════════ LA MAISON EN PLUS ═══════════════
    Ce que la boutique n'a pas, ou dessine ailleurs. */
 
