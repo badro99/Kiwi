@@ -34,7 +34,7 @@ check(relay.includes('new InetSocketAddress(ip, port)') && /PRINT_CONNECT_MS = 5
 check(/writeWithDeadline\(PRINTER_PROBE_BYTES, PROBE_WRITE_DEADLINE_MS\)/.test(relay) && !/printerOutput\.write\(data\)/.test(relay),
   'no printer write (ticket or warm probe) bypasses the deadline');
 check(service.includes('RelayClient.ack') && service.includes('BridgeStore.clearPair'), 'jobs are acknowledged and revoked credentials are cleared');
-check(relay.includes('VERSION = "1.0.8"') && relay.includes('PRINTER_KEEPALIVE_MS = 10000'), 'RelayClient is v1.0.8 with 10s keepalive interval');
+check(relay.includes('VERSION = "1.0.9"') && relay.includes('PRINTER_KEEPALIVE_MS = 10000'), 'RelayClient is v1.0.9 with 10s keepalive interval');
 // 1.0.7 and 1.0.8 · the watchdog, the deadlines and the self-update policy run on
 // a JVM against fake printers (android-bridge-jvm-test, CI on every bridge change);
 // the Android wiring no JVM can load is held in android-bridge-wiring-test.
