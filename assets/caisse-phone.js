@@ -384,7 +384,19 @@
     if (sig === lastSig && box.childNodes.length) return;
     lastSig = sig;
     var groups = [], seen = {};
-    [].forEach.call(view.querySelectorAll('.plan-canvas'), function (canvas) {
+    /* A store's own drawn plan (.plan-real, caisse-floor.js renderRealGrid)
+       gave a phone no cards: the room, 880 px wide, shrank into the screen
+       (owner, 6 Dec 2026, « fix »). Its zones become groups of cards too, each
+       under the zone's name; the plan stays the source and a tap clicks its
+       table. The demo canvases are hidden on a real store and not read. */
+    [].forEach.call(view.querySelectorAll('.plan-real .cplan-zone, .plan-real .plan-real-zone'), function (zone) {
+      var cells = [].filter.call(zone.querySelectorAll(TBL), function (t) { return !seen[t.dataset.table]; });
+      if (!cells.length) return;
+      cells.forEach(function (t) { seen[t.dataset.table] = 1; });
+      var h = zone.querySelector('.plan-real-zone-h');
+      groups.push({ title: h && h.firstChild ? String(h.firstChild.textContent || '').replace(/\s+/g, ' ').trim() : '', cells: cells });
+    });
+    if (!view.classList.contains('has-real-plan')) [].forEach.call(view.querySelectorAll('.plan-canvas'), function (canvas) {
       var layers = canvas.querySelectorAll('[data-zone]');
       var parts = layers.length ? [].slice.call(layers) : [canvas];
       parts.forEach(function (layer) {

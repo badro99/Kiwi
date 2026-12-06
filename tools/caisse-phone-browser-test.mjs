@@ -431,6 +431,44 @@ await S.run('native feel: press, pull a sheet down, flick the bill', async (t) =
   assert.equal(await pull(320), false, 'a long pull closes');
 });
 
+/* r22 (owner, 6 Dec 2026, « fix »): a store's own drawn plan (.plan-real) had
+   no cards on a phone, its 880-wide room shrunk into the screen. The real
+   floor code paints it here from a designer plan (setupRealSalle), as on a
+   paired store. */
+await S.run('a store’s own drawn plan: its tables are cards too', async (t) => {
+  const page = await openTill(t, IPHONE);
+  await tapText(page, 'Salle', '[data-id]');
+  await page.evaluate(() => {
+    window.storeIsReal = () => true;
+    window.KiwiFloorPlan = {
+      zones: [{ id: 'z1', name: 'Grande salle', room: { w: 880, h: 540 } }, { id: 'z2', name: 'Terrasse', room: { w: 880, h: 540 } }],
+      tables: [
+        { num: '11', zone: 'z1', x: 120, y: 120, w: 90, h: 90, shape: 'rect', seats: 4 },
+        { num: '12', zone: 'z1', x: 320, y: 120, w: 90, h: 90, shape: 'round', seats: 2 },
+        { num: '21', zone: 'z2', x: 120, y: 300, w: 90, h: 90, shape: 'rect', seats: 6 },
+      ], elements: [], staff: [],
+    };
+    setupRealSalle();
+  });
+  await page.waitForFunction(() => document.querySelectorAll('.kq-table').length === 3);
+  const real = await page.evaluate(() => ({
+    cards: [...document.querySelectorAll('.kq-table')].map((c) => c.getAttribute('data-for')),
+    heads: [...document.querySelectorAll('.kq-tables-h')].map((h) => h.textContent),
+    room: [...document.querySelectorAll('.view-salle > .plan-real')].some((c) => c.getBoundingClientRect().height > 0),
+    demo: [...document.querySelectorAll('.kq-table')].some((c) => !/^(11|12|21)$/.test(c.getAttribute('data-for'))),
+    sw: document.documentElement.scrollWidth,
+  }));
+  assert.deepEqual(real.cards, ['11', '12', '21'], 'one card per table of the drawn plan, in its order');
+  assert.deepEqual(real.heads, ['Grande salle', 'Terrasse'], 'grouped under the plan’s own zone names');
+  assert.equal(real.demo, false, 'no card from the hidden demo room');
+  assert.equal(real.room, false, 'the drawn room steps aside on a phone');
+  assert.equal(real.sw, 390, 'no sideways scroll');
+  await page.tap('.kq-table[data-for="12"]');
+  await wait(800);
+  assert.ok(await page.evaluate(() => !!document.querySelector('.modal-veil.is-open') || document.querySelector('.cplan-tbl[data-table="12"]')?.matches('.is-selected')),
+    'a card opens its table like a tap on the plan');
+});
+
 await S.run('a tablet keeps the drawn room', async (t) => {
   const page = await openTill(t, { width: 1024, height: 768, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   await tapText(page, 'Salle', '[data-id]');

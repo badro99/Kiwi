@@ -118,6 +118,8 @@
   html[data-skin-2027] .view-salle { overflow-x: hidden; }
   html[data-skin-2027] .view-salle > .plan-canvas.is-active,
   html[data-skin-2027] .view-salle > .plan-canvas { display: none; }
+  /* The drawn plan too, once its tables are cards (an empty plan keeps its message). */
+  html[data-skin-2027] .view-salle:has(> .kq-tables .kq-table) > .plan-real { display: none; }
   html[data-skin-2027] .main-head[data-mode-section="salle"] :is(.floor-toggle, .legend) { display: none; }
   .kq-tables { display: block; padding: 4px 16px 16px; }
   .kq-tables-h {
