@@ -1499,10 +1499,6 @@
     "v": "21",
     "sha": "ade4505b5541d987"
   },
-  "assets/landing/components.css": {
-    "v": "3",
-    "sha": "49ae79a906bf4639"
-  },
   "assets/librairie-loyalty.js": {
     "v": "26",
     "sha": "429f4b744b55fe38"
@@ -2896,28 +2892,24 @@
     "sha": "b08da8689e842159"
   },
   "assets/site/bands.js": {
-    "v": "1",
-    "sha": "e91a45e47ef325f1"
-  },
-  "assets/site/editorial.css": {
-    "v": "1",
-    "sha": "0"
+    "v": "2",
+    "sha": "231da56c6416ecb6"
   },
   "assets/site/globe.js": {
     "v": "13",
     "sha": "3cda27ac8ca20763"
   },
   "assets/site/legal.css": {
-    "v": "1",
-    "sha": "0"
+    "v": "2",
+    "sha": "41155fe855921cfa"
   },
   "assets/site/site.css": {
-    "v": "220246",
-    "sha": "a578e78dbdf0c509"
+    "v": "220247",
+    "sha": "d6be3841b63b424a"
   },
   "assets/site/site.js": {
-    "v": "400",
-    "sha": "492565aed1de9637"
+    "v": "401",
+    "sha": "b54f0269965ef4fb"
   },
   "assets/smart-inventory.js": {
     "v": "2",

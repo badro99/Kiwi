@@ -4,7 +4,7 @@ import { CATEGORIES, FEATURED, GOALS, HUBS, PATHS, PUBLISHED_LOCALES, TOPIC_CARD
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES } from '../content/features/manifest.mjs';
 import { SITE_LOCALES, TRADES, COMMERCE } from '../content/site/manifest.mjs';
 import { landingFooter as frozenLandingFooter } from './site-chrome.mjs';
-import { subpageFooter } from './subpage-chrome.mjs';
+import { subpageFooter, contentStamp } from './subpage-chrome.mjs';
 
 const read = (path) => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const html = read('docs/templates/article.html');
@@ -241,7 +241,7 @@ for (const locale of PUBLISHED_LOCALES) {
   ok(stronglyConnected, `${locale.toUpperCase()} article graph is strongly connected`);
 }
 ok(publishedImages.size === published.length, 'every published locale page has its own social image path');
-ok(publishedVersions.size === 1 && publishedVersions.has(`${stamps['assets/site/editorial.css'].v}:5`), 'all published guides use the current shared asset versions');
+ok(publishedVersions.size === 1 && publishedVersions.has(`${contentStamp('assets/site/editorial.css')}:5`), 'all published guides use the current shared asset versions');
 ok(published.every((page) => { const source = read(page.path); return /<link rel="stylesheet" href="\/assets\/site\/site\.css\?v=\d+">/.test(source) && !source.includes('article.css'); }), 'published guides load the home stylesheet and no longer load article.css');
 
 /* ── La bibliothèque · une page de centre de ressources, pas une liste ─────

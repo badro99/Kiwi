@@ -14,7 +14,18 @@
  * importe site-chrome.mjs : l'inverse ferait un cycle d'import qui casse au
  * premier `stamp()` évalué au chargement. */
 import { header as siteHeader, footer as siteFooter, scripts as siteScripts, arrowButton } from './build-site.mjs';
-import { esc, stamp, LEGACY_FACES_V } from './site-chrome.mjs';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT, esc, stamp, LEGACY_FACES_V } from './site-chrome.mjs';
+
+/* editorial.css n'est lié que par les guides et les fonctionnalités, pages que
+ * tools/stamps.js ne parcourt pas : bump-stamp retirerait son entrée du
+ * manifeste. Son estampille suit donc son contenu, comme l'annuaire. */
+export function contentStamp(rel) {
+  const digest = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, rel))).digest('hex');
+  return parseInt(digest.slice(0, 7), 16);
+}
 import HOME_COPY from '../content/site/home.mjs';
 import CHROME from '../content/site/chrome.mjs';
 import { FEATURE_LINKS, HOME } from '../content/site/manifest.mjs';
@@ -32,7 +43,7 @@ export function subpageStyles() {
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=${LEGACY_FACES_V}">
   <link rel="stylesheet" href="/assets/site/site.css?v=${stamp('assets/site/site.css')}">
-  <link rel="stylesheet" href="/assets/site/editorial.css?v=${stamp('assets/site/editorial.css')}">
+  <link rel="stylesheet" href="/assets/site/editorial.css?v=${contentStamp('assets/site/editorial.css')}">
   <script>document.documentElement.classList.add('js')</script>`;
 }
 

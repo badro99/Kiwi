@@ -5,12 +5,12 @@
 export const DIRECTORY_ROUTES = {"fr":"/fr/annuaire/","en":"/en/directory/","ar":"/ar/annuaire/"};
 export const ASSETS = {
   "legacyFaces": "/assets/fonts/legacy-faces.css?v=1",
-  "siteCss": "/assets/site/site.css?v=220245",
+  "siteCss": "/assets/site/site.css?v=220247",
   "directoryCss": "/assets/directory/directory.css?v=53326662",
   "lens": "/assets/liquid-lens.js?v=13",
   "trades": "/assets/trades.js?v=10",
   "demoFunnel": "/assets/landing-demo-funnel.js?v=11",
-  "siteJs": "/assets/site/site.js?v=400",
+  "siteJs": "/assets/site/site.js?v=401",
   "directoryJs": "/assets/directory/directory.js?v=21905994"
 };
 export const CHROME = {
