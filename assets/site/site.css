@@ -383,6 +383,10 @@ html[lang="ar"] :is(.proof-list h3, .tier h3, .day time, .quote footer b) { lett
 .hero-visual[style*="--light-x"] .dome-light { opacity: 1; }
 .hero-visual.is-flare .hero-dome { filter: brightness(1.35) saturate(1.15); transition: translate 900ms var(--spring), filter 140ms var(--ease); }
 @keyframes dome-breathe { 50% { opacity: .78; } }
+/* Le globe WebGL (assets/site/globe.js) prend la place de l'image quand le
+ * navigateur sait le dessiner ; il garde son cadre, son masque et son glissement. */
+.hero-globe { aspect-ratio: 1536 / 624; height: auto; animation: none; }
+.has-globe img.hero-dome { display: none; }
 .stage { position: relative; }
 /* La scène se couche légèrement vers l'arrière, puis se redresse au défilement
  * (--tilt, de 1 à 0, posé par site.js). */

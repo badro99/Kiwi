@@ -300,7 +300,8 @@ function scripts() {
   return `<script src="/assets/liquid-lens.js?v=${stamp('assets/liquid-lens.js')}" defer></script>
   <script src="/assets/trades.js?v=${stamp('assets/trades.js')}" defer></script>
   <script src="/assets/landing-demo-funnel.js?v=${stamp('assets/landing-demo-funnel.js')}" defer></script>
-  <script src="/assets/site/site.js?v=${SITE_JS_V}" defer></script>`;
+  <script src="/assets/site/site.js?v=${SITE_JS_V}" defer></script>
+  <script src="/assets/site/globe.js?v=${stamp('assets/site/globe.js')}" defer></script>`;
 }
 
 const ORG = {
