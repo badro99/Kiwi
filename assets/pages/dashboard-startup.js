@@ -69,7 +69,7 @@
     'assets/cash-sessions.js?v=19',
     'assets/weather.js?v=1',
     'assets/briefing-rules.js?v=7',
-    'assets/briefing-persistence.js?v=23',
+    'assets/briefing-persistence.js?v=24',
     'assets/briefing.js?v=54',
     'assets/simple-food-cost.js?v=30',
     'assets/finance.js?v=26',

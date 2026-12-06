@@ -224,8 +224,8 @@
     "sha": "75fc4494935af382"
   },
   "assets/briefing-persistence.js": {
-    "v": "23",
-    "sha": "7a802156cd62c526"
+    "v": "24",
+    "sha": "7300ce185adc0b81"
   },
   "assets/briefing-rules.js": {
     "v": "7",
@@ -1504,16 +1504,16 @@
     "sha": "d9869db7d4b5ea62"
   },
   "assets/live-link.js": {
-    "v": "147",
-    "sha": "62ff9e4a31552cfb"
+    "v": "148",
+    "sha": "d956a17552ad3cb2"
   },
   "assets/live-link/queue-store.js": {
     "v": "34",
     "sha": "074e064743b8f947"
   },
   "assets/live-link/recovery-loader.js": {
-    "v": "1",
-    "sha": "843e668e8ec00d46"
+    "v": "2",
+    "sha": "4151a15353268e0d"
   },
   "assets/live-link/sale-identity.js": {
     "v": "4",
@@ -1928,8 +1928,8 @@
     "sha": "8c20d0e41bbc412e"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "528",
-    "sha": "64688b3786e328b7"
+    "v": "529",
+    "sha": "aa12a50d75e489db"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2656,8 +2656,8 @@
     "sha": "bd10177ac673f7ac"
   },
   "assets/queue-recovery.js": {
-    "v": "16",
-    "sha": "1d10f6cdb293af0d"
+    "v": "17",
+    "sha": "f471b20a4c81b4f0"
   },
   "assets/ramadan.js": {
     "v": "3",

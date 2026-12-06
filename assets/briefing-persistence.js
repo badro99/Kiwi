@@ -7,7 +7,7 @@
   var slug = deps.slug, localKey = deps.localKey, validSettings = deps.validSettings;
   var render = deps.render, compute = deps.compute, isReal = deps.isReal, localStorage = deps.localStorage;
   var LIMITS = deps.limits, MAX_DAYS = 370, CLOCK_SKEW = 86400000, FEATURE = 'briefing';
-  var doc = { days: [] }, docSlug = '', localKept = true, cloud = null;
+  var doc = { days: [] }, docSlug = '', localKept = true, cloud = null, corrupt = {};
   function stableJSON(value) {
     if (!value || typeof value !== 'object') return JSON.stringify(value);
     if (Array.isArray(value)) return '[' + value.map(stableJSON).join(',') + ']';
@@ -81,12 +81,44 @@
     perDay.map(function (row) { return String(row.day); }).sort().reverse().slice(0, MAX_DAYS).forEach(function (d) { keepDays[d] = true; });
     return { settings: settings, settingsAt: Number(value.settingsAt) || 0, settingsFieldsAt: clocks, days: perDay.filter(function (row) { return keepDays[String(row.day)]; }) };
   }
+  /* r22 briefing#B0 · an unreadable briefing (a write cut by a full quota, another
+     version) held the cards the cashier handled. Its raw bytes are set aside under
+     <key>:corrupt:<hash> before any write, announced (kiwi:briefing-corrupt) and
+     listed by assets/queue-recovery.js; while that copy has no room on the device,
+     the unreadable original is not overwritten. */
+  function quarantine(key, raw) {
+    if (raw == null) return;
+    var sum = 0; for (var i = 0; i < raw.length; i++) sum = (sum * 31 + raw.charCodeAt(i)) | 0;
+    var id = key + ':corrupt:' + (sum >>> 0), kept = 'memory';
+    if (corrupt[key] && corrupt[key].key === id) return;
+    try { localStorage.setItem(id, raw); kept = 'local'; } catch (_) {}
+    corrupt[key] = { key: id, raw: raw, kept: kept };
+    try { if (deps.canDispatch && deps.canDispatch()) deps.dispatch({ store: 'briefing', key: key, durable: false, corrupt: true, kept: kept }); } catch (_) {}
+    try { if (typeof window !== 'undefined' && window.dispatchEvent) window.dispatchEvent(new CustomEvent('kiwi:briefing-corrupt', { detail: { key: id, doc: key, kept: kept } })); } catch (_) {}
+  }
+  function recoveryCopies(key, acknowledge) {
+    var rows = Object.keys(corrupt).map(function (doc) { var c = corrupt[doc]; return { key: c.key, doc: doc, kept: c.kept, raw: c.raw }; });
+    var stored = []; try { stored = (deps.keys ? deps.keys() : Object.keys(globalThis.localStorage || {})) || []; } catch (_) {}
+    stored.forEach(function (k) {
+      var m = /^(.+):corrupt:\d+$/.exec(String(k));
+      if (!m || m[1].indexOf('kiwi:' + FEATURE + ':') !== 0 || rows.some(function (r) { return r.key === k; })) return;
+      var raw = null; try { raw = localStorage.getItem(k); } catch (_) {}
+      if (raw != null) rows.push({ key: k, doc: m[1], kept: 'local', raw: raw });
+    });
+    if (key === undefined) return rows.map(function (r) { return { key: r.key, doc: r.doc, kept: r.kept, bytes: 2 * (r.key.length + r.raw.length) }; });
+    var row = rows.filter(function (r) { return r.key === key; })[0];
+    if (!row) return null;
+    if (acknowledge) { if (corrupt[row.doc] && corrupt[row.doc].key === key) delete corrupt[row.doc]; try { localStorage.removeItem(key); } catch (_) {} }
+    return row.raw;
+  }
   function readLocal() {
     var venue = slug();
     docSlug = venue;
     if (!venue) return { days: [] };
-    try { var raw = localStorage.getItem(localKey()), parsed = raw === null ? { days: [] } : JSON.parse(raw); if (!parsed || !Array.isArray(parsed.days)) throw new Error('invalid-document'); localKept = true; return safeDoc(parsed, venue); }
-    catch (_) { localKept = false; return { days: [], error: 'local-read-unavailable' }; }
+    var key = localKey(), raw = null;
+    try { raw = localStorage.getItem(key); } catch (_) { localKept = false; return { days: [], error: 'local-read-unavailable' }; }
+    try { var parsed = raw === null ? { days: [] } : JSON.parse(raw); if (!parsed || !Array.isArray(parsed.days)) throw new Error('invalid-document'); localKept = true; return safeDoc(parsed, venue); }
+    catch (_) { quarantine(key, raw); localKept = false; return { days: [], error: 'local-read-unavailable' }; }
   }
   function own() {
     if (docSlug !== slug()) doc = readLocal();
@@ -97,7 +129,8 @@
     doc = safeDoc(value, venue); docSlug = venue;
     if (venue) {
       var ok = false;
-      try { localStorage.setItem(localKey(), JSON.stringify(doc)); ok = true; } catch (_) { console.warn("[briefing] writeLocal failed"); }
+      var guard = corrupt[localKey()];
+      if (!(guard && guard.kept !== 'local')) { try { localStorage.setItem(localKey(), JSON.stringify(doc)); ok = true; } catch (_) { console.warn("[briefing] writeLocal failed"); } }
       var was = localKept;
       localKept = ok;
       if (!(ok && was)) {
@@ -164,7 +197,10 @@
       onPulled: function () { compute(); }
     });
   }
-  return { own: own, writeLocal: writeLocal, mergeDocs: mergeDocs, save: save, attachCloud: attachCloud, reload: function () { doc = readLocal(); }, bind: function () { return cloud && cloud.bind ? cloud.bind() : false; }, durable: function () { return localKept; }, cloudFailed: function () { try { return !localKept || (!held() && !!localStorage.getItem(localKey() + ':cloud-save')); } catch (_) { localKept = false; return true; } } };
+  last = recoveryCopies;
+  return { own: own, writeLocal: writeLocal, recoveryCopies: recoveryCopies, mergeDocs: mergeDocs, save: save, attachCloud: attachCloud, reload: function () { doc = readLocal(); }, bind: function () { return cloud && cloud.bind ? cloud.bind() : false; }, durable: function () { return localKept; }, cloudFailed: function () { try { return !localKept || (!held() && !!localStorage.getItem(localKey() + ':cloud-save')); } catch (_) { localKept = false; return true; } } };
   }
-  return { createPersistence: createPersistence };
+  /* The page's briefing copies, at the contract of the recovery panel (assets/queue-recovery.js). */
+  var last = null;
+  return { createPersistence: createPersistence, recoveryCopies: function (key, acknowledge) { return last ? last(key, acknowledge) : (key === undefined ? [] : null); } };
 }));
