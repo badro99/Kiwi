@@ -41,7 +41,9 @@
     ['drink', 'Boissons', 'Drinks', 'مشروبات']
   ].map(function (c) {
     var h = hash(c[1], '');
-    return { id: c[0], name: c[1], i18n: { en: { name: c[2], h: h }, ar: { name: c[3], h: h } } };
+    /* m: 1 like the dishes: a category name only changes language when
+       someone wrote it out, so without it the Arabic demo kept French tabs. */
+    return { id: c[0], name: c[1], i18n: { en: { name: c[2], h: h, m: 1 }, ar: { name: c[3], h: h, m: 1 } } };
   });
 
   function group(id, name, kind, choices, required) {

@@ -1,0 +1,290 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+ * Kiwi · assets/kit/ordering-moments.css · the guest app's screens around the
+ * menu, in the 2027 skin (UI pass of 2026-12-06). Loaded with ordering.css,
+ * behind the same flag; OrderPro.html is its only reader.
+ *
+ * ordering.css dressed the menu, the sheets and the table keypad. The screens
+ * a guest meets before and after them (the welcome choice, the waiting and
+ * empty states, order sent, pay at the counter, in the kitchen, ready, thank
+ * you) still spoke the shipped page's own sizes: 12 px notes, 14 px corners,
+ * rectangular buttons beside capsule ones. Here they take the kit's six type
+ * steps, its radii and its one button shape, so the whole visit reads as one
+ * product. Tokens only, logical properties only, no script.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── One top bar: the back button is the globe's twin (same size, same
+   ground, same line), on the same centre line, and the store's name sits
+   between them on the table screen instead of under the back button. ───── */
+html[data-skin-2027="ordering"] .back-affordance {
+  top: calc(var(--safe-top) + var(--k-space-2));
+  inset-inline-start: 14px;
+  width: 46px;
+  height: 46px;
+  background: var(--k-surface-1);
+  border: 1px solid var(--k-line);
+  box-shadow: var(--k-shadow-1);
+  color: var(--k-ink-1);
+  backdrop-filter: none;
+  transition: transform var(--k-dur-2) var(--k-glide);
+}
+html[data-skin-2027="ordering"] .back-affordance svg { width: 22px; height: 22px; }
+html[data-skin-2027="ordering"] .back-affordance:focus-visible { outline: var(--k-focus-w) solid var(--k-focus); outline-offset: 2px; }
+html[data-skin-2027="ordering"] .screen-table .table-top {
+  margin-top: var(--k-space-2);
+  min-height: 46px;
+  padding-inline: 60px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+html[data-skin-2027="ordering"] .brand-mark {
+  font-size: var(--k-fs-heading);
+  line-height: var(--k-lh-heading);
+  font-weight: var(--k-fw-heading);
+  letter-spacing: var(--k-track-title);
+  align-items: center;
+  gap: var(--k-space-1);
+}
+html[data-skin-2027="ordering"] .brand-mark i { margin-bottom: 0; }
+/* A long store name stops short of the globe. */
+html[data-skin-2027="ordering"] :is(.screen-mode, .screen-cashier, .screen-preparing) :is(.table-top, .cashier-top, .prep-top) { padding-inline-end: 60px; }
+html[data-skin-2027="ordering"] .screen-table .table-hint,
+html[data-skin-2027="ordering"] .cashier-eyebrow { font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
+html[data-skin-2027="ordering"] .table-ask {
+  text-wrap: balance;
+  font-size: var(--k-fs-title);
+  line-height: var(--k-lh-title);
+  letter-spacing: var(--k-track-title);
+  font-weight: var(--k-fw-title);
+}
+/* The welcome question one step down: at the title step the French
+   "commandez-vous" broke at its hyphen on every phone width. */
+html[data-skin-2027="ordering"] .mode-ask {
+  font-size: var(--k-fs-heading);
+  line-height: var(--k-lh-heading);
+  font-weight: var(--k-fw-heading);
+}
+
+/* ── Welcome: how are you ordering ─────────────────────────────────────── */
+html[data-skin-2027="ordering"] .screen-mode { padding-inline: var(--k-space-6); }
+html[data-skin-2027="ordering"] .mode-mid { margin-bottom: var(--k-space-6); padding-inline: 0; }
+html[data-skin-2027="ordering"] .mode-sub { font-size: var(--k-fs-callout); color: var(--k-ink-2); margin-top: var(--k-space-2); }
+html[data-skin-2027="ordering"] .mode-cards { gap: var(--k-space-3); }
+html[data-skin-2027="ordering"] .mode-card {
+  border-radius: var(--k-r-3);
+  border-color: var(--k-line);
+  padding: var(--k-space-4);
+  gap: var(--k-space-4);
+  box-shadow: var(--k-shadow-1);
+  text-align: start;
+  transition: transform var(--k-dur-2) var(--k-glide), border-color var(--k-dur-2) var(--k-glide);
+}
+html[data-skin-2027="ordering"] .mode-card:active { border-color: var(--k-accent); }
+html[data-skin-2027="ordering"] .mode-card:focus-visible { outline: var(--k-focus-w) solid var(--k-focus); outline-offset: 2px; }
+html[data-skin-2027="ordering"] .mode-card .mode-icon { border-radius: var(--k-r-2); background: var(--k-accent-tint); color: var(--k-accent-ink); }
+html[data-skin-2027="ordering"] .mode-card .mode-label { font-size: var(--k-fs-body); line-height: var(--k-lh-body); font-weight: var(--k-fw-body-strong); letter-spacing: 0; }
+html[data-skin-2027="ordering"] .mode-card .mode-desc { font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote); color: var(--k-ink-2); margin-top: var(--k-space-1); }
+html[data-skin-2027="ordering"] .mode-card .mode-chev { color: var(--k-ink-3); }
+html[data-skin-2027="ordering"] .mode-card .mode-chev svg { width: 20px; height: 20px; }
+html[data-skin-2027="ordering"] .mode-foot { font-size: var(--k-fs-footnote); color: var(--k-ink-3); padding-bottom: var(--k-space-2); }
+
+/* ── Empty and waiting states, one recipe (icon tile, one heading, one
+   sentence, at most one action): the boot screen and the empty cart. ───── */
+html[data-skin-2027="ordering"] .boot-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--k-r-2);
+  background: var(--k-surface-1);
+  border-color: var(--k-line);
+  box-shadow: var(--k-shadow-1);
+  color: var(--k-ink-2);
+  margin-bottom: var(--k-space-4);
+}
+html[data-skin-2027="ordering"] .boot-icon svg { width: 24px; height: 24px; }
+html[data-skin-2027="ordering"] .boot-title { font-size: var(--k-fs-heading); line-height: var(--k-lh-heading); letter-spacing: 0; margin-bottom: var(--k-space-2); }
+html[data-skin-2027="ordering"] .boot-body { font-size: var(--k-fs-callout); line-height: var(--k-lh-callout); color: var(--k-ink-2); }
+html[data-skin-2027="ordering"] .boot-retry {
+  min-height: 52px;
+  padding-inline: var(--k-space-8);
+  border-radius: 999px;
+  font-size: var(--k-fs-body);
+  font-weight: var(--k-fw-body-strong);
+  background: var(--k-accent);
+  color: var(--k-on-accent);
+  margin-top: var(--k-space-6);
+}
+/* The empty cart was one grey sentence floating in the pane: it gets the
+   same tile and icon as every other empty state (no new words). */
+html[data-skin-2027="ordering"] .cart-empty {
+  position: relative;
+  padding: calc(56px + var(--k-space-8) + var(--k-space-4)) var(--k-space-6) var(--k-space-8);
+  font-size: var(--k-fs-callout);
+  line-height: var(--k-lh-callout);
+  color: var(--k-ink-2);
+}
+html[data-skin-2027="ordering"] .cart-empty::before,
+html[data-skin-2027="ordering"] .cart-empty::after {
+  content: "";
+  position: absolute;
+  top: var(--k-space-8);
+  inset-inline-start: calc(50% - 28px);
+  width: 56px;
+  height: 56px;
+}
+html[data-skin-2027="ordering"] .cart-empty::before {
+  border-radius: var(--k-r-2);
+  background: var(--k-surface-1);
+  border: 1px solid var(--k-line);
+  box-shadow: var(--k-shadow-1);
+  box-sizing: border-box;
+}
+html[data-skin-2027="ordering"] .cart-empty::after {
+  background: var(--k-ink-2);
+  -webkit-mask: url("../icons/material/shopping_bag.svg") center / 24px no-repeat;
+  mask: url("../icons/material/shopping_bag.svg") center / 24px no-repeat;
+}
+
+/* ── The cart's foot: the total reads on one line, its note under it on the
+   same edge (it was centred under a left-and-right row). ──────────────── */
+html[data-skin-2027="ordering"] .cart-title { font-size: var(--k-fs-heading); line-height: var(--k-lh-heading); letter-spacing: 0; }
+html[data-skin-2027="ordering"] .cart-subtitle { font-size: var(--k-fs-footnote); color: var(--k-ink-2); margin-bottom: var(--k-space-4); }
+html[data-skin-2027="ordering"] .cart-totals { margin-top: var(--k-space-4); padding-top: var(--k-space-4); align-items: center; font-size: var(--k-fs-body); }
+html[data-skin-2027="ordering"] .cart-note { text-align: start; margin-top: var(--k-space-1); }
+html[data-skin-2027="ordering"] .send-btn { margin-top: var(--k-space-4); }
+
+/* ── Order sent, ready, thank you: the accent ground. One capsule button
+   (the shape every primary has), the kit's steps for every line. ──────── */
+html[data-skin-2027="ordering"] :is(.screen-success, .screen-ready, .screen-thanks) { padding-inline: var(--k-space-6); }
+html[data-skin-2027="ordering"] .success-top { gap: var(--k-space-5); }
+html[data-skin-2027="ordering"] .success-check { width: 88px; height: 88px; background: color-mix(in srgb, var(--k-on-accent) 16%, transparent); }
+html[data-skin-2027="ordering"] .success-check svg { width: 44px; height: 44px; }
+html[data-skin-2027="ordering"] :is(.success-title, .ready-title) {
+  font-size: var(--k-fs-title);
+  line-height: var(--k-lh-title);
+  letter-spacing: var(--k-track-title);
+  font-weight: var(--k-fw-title);
+}
+html[data-skin-2027="ordering"] :is(.success-title, .ready-title) em { color: var(--k-inverse-accent); }
+html[data-skin-2027="ordering"] .success-eta,
+html[data-skin-2027="ordering"] .ready-sub { font-size: var(--k-fs-callout); line-height: var(--k-lh-callout); opacity: 1; color: color-mix(in srgb, var(--k-on-accent) 86%, transparent); }
+html[data-skin-2027="ordering"] .success-eta em { font-size: inherit; color: var(--k-inverse-accent); }
+html[data-skin-2027="ordering"] .success-recap {
+  max-width: 340px;
+  padding: var(--k-space-4);
+  border-radius: var(--k-r-3);
+  background: color-mix(in srgb, var(--k-on-accent) 10%, transparent);
+  font-size: var(--k-fs-callout);
+  line-height: var(--k-lh-callout);
+  text-wrap: balance;
+  backdrop-filter: none;
+}
+html[data-skin-2027="ordering"] .success-recap .recap-title { font-size: var(--k-fs-footnote); margin-bottom: var(--k-space-2); }
+html[data-skin-2027="ordering"] :is(.success-note, .thanks-note) {
+  font-size: var(--k-fs-footnote);
+  line-height: var(--k-lh-footnote);
+  color: color-mix(in srgb, var(--k-on-accent) 80%, transparent);
+  margin-bottom: var(--k-space-3);
+}
+html[data-skin-2027="ordering"] :is(.success-cta, .ready-cta, .thanks-reorder-btn) {
+  min-height: 56px;
+  padding-block: 0;
+  border-radius: 999px;
+  background: var(--k-surface-1);
+  color: var(--k-accent-ink);
+  font-family: var(--k-font);
+  font-size: var(--k-fs-body);
+  font-weight: var(--k-fw-body-strong);
+  box-shadow: none;
+  margin-bottom: var(--k-space-2);
+  transition: transform var(--k-dur-2) var(--k-glide);
+}
+html[data-skin-2027="ordering"] :is(.success-cta, .ready-cta) svg { width: 20px; height: 20px; }
+html[data-skin-2027="ordering"] :is(.success-cta, .ready-cta, .thanks-reorder-btn, .cashier-confirm-btn, .prep-perm-btn):focus-visible { outline: var(--k-focus-w) solid var(--k-on-accent); outline-offset: 2px; }
+html[data-skin-2027="ordering"] .ready-pulse { background: color-mix(in srgb, var(--k-on-accent) 16%, transparent); }
+html[data-skin-2027="ordering"] .ready-pulse svg { width: 56px; height: 56px; }
+html[data-skin-2027="ordering"] .ready-top { gap: var(--k-space-8); }
+/* Reduced motion parks the two rings out of sight: frozen mid-swell, the
+   outer one cut through the title. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin-2027="ordering"] .ready-pulse { animation: none; }
+  html[data-skin-2027="ordering"] .ready-pulse::before,
+  html[data-skin-2027="ordering"] .ready-pulse::after { animation: none; opacity: 0; }
+}
+
+/* ── Takeaway: the counter number and the kitchen wait, on the page's
+   ground, in the same cards as the cart. ──────────────────────────────── */
+html[data-skin-2027="ordering"] :is(.screen-cashier, .screen-preparing) { padding-inline: var(--k-space-6); }
+html[data-skin-2027="ordering"] .cashier-mid { gap: var(--k-space-4); }
+html[data-skin-2027="ordering"] .cashier-number { color: var(--k-accent-ink); font-weight: var(--k-fw-display); }
+html[data-skin-2027="ordering"] .cashier-number .hash { color: var(--k-ink-3); opacity: 1; font-weight: var(--k-fw-body); }
+html[data-skin-2027="ordering"] :is(.cashier-instruction, .prep-title) {
+  font-size: var(--k-fs-heading);
+  line-height: var(--k-lh-heading);
+  font-weight: var(--k-fw-heading);
+  letter-spacing: 0;
+  max-width: 320px;
+}
+html[data-skin-2027="ordering"] :is(.cashier-instruction, .prep-title, .prep-note) em { color: var(--k-accent-ink); }
+html[data-skin-2027="ordering"] :is(.cashier-recap, .prep-perm) {
+  max-width: 340px;
+  padding: var(--k-space-4);
+  border-radius: var(--k-r-3);
+  border-color: var(--k-line);
+  background: var(--k-surface-1);
+  box-shadow: var(--k-shadow-1);
+  text-align: start;
+}
+html[data-skin-2027="ordering"] .cashier-recap-title { font-size: var(--k-fs-footnote); color: var(--k-ink-2); margin-bottom: var(--k-space-2); }
+html[data-skin-2027="ordering"] .cashier-recap-items { font-size: var(--k-fs-callout); line-height: var(--k-lh-callout); color: var(--k-ink-1); }
+html[data-skin-2027="ordering"] .cashier-recap-total { margin-top: var(--k-space-3); padding-top: var(--k-space-3); border-top-color: var(--k-line); align-items: center; font-size: var(--k-fs-callout); color: var(--k-ink-2); }
+html[data-skin-2027="ordering"] .cashier-recap-total strong { font-size: var(--k-fs-heading); font-weight: var(--k-fw-heading); color: var(--k-ink-1); }
+html[data-skin-2027="ordering"] .cashier-bottom { gap: var(--k-space-3); padding-bottom: var(--k-space-2); }
+html[data-skin-2027="ordering"] .cashier-confirm-btn { font-weight: var(--k-fw-body-strong); transition: transform var(--k-dur-2) var(--k-glide); }
+html[data-skin-2027="ordering"] .cashier-confirm-btn svg { width: 20px; height: 20px; }
+html[data-skin-2027="ordering"] :is(.cashier-hint, .prep-note) { font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote); color: var(--k-ink-2); }
+html[data-skin-2027="ordering"] .prep-bottom { padding-bottom: var(--k-space-4); }
+html[data-skin-2027="ordering"] .prep-ring { background: var(--k-accent-tint); border-color: var(--k-line); color: var(--k-accent-ink); }
+html[data-skin-2027="ordering"] .prep-ring::before { border-top-color: var(--k-accent); }
+html[data-skin-2027="ordering"] .prep-ring svg { color: var(--k-accent-ink); }
+html[data-skin-2027="ordering"] .prep-eta { font-size: var(--k-fs-callout); color: var(--k-ink-2); }
+html[data-skin-2027="ordering"] .prep-eta strong { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); color: var(--k-ink-1); margin-inline-start: var(--k-space-1); margin-left: 0; }
+html[data-skin-2027="ordering"] .prep-bar { height: 6px; background: var(--k-surface-3); }
+html[data-skin-2027="ordering"] .prep-bar-fill { background: var(--k-accent); }
+html[data-skin-2027="ordering"] .prep-perm { gap: var(--k-space-3); font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote); color: var(--k-ink-2); }
+html[data-skin-2027="ordering"] .prep-perm .perm-icon { width: 36px; height: 36px; flex-basis: 36px; background: var(--k-accent-tint); color: var(--k-accent-ink); }
+html[data-skin-2027="ordering"] .prep-perm .perm-icon svg { width: 20px; height: 20px; }
+html[data-skin-2027="ordering"] .prep-perm-btn {
+  min-height: 44px;
+  padding-inline: var(--k-space-4);
+  border: 1px solid var(--k-line);
+  background: var(--k-surface-1);
+  color: var(--k-accent-ink);
+  font-size: var(--k-fs-callout);
+  font-weight: var(--k-fw-callout-strong);
+}
+html[data-skin-2027="ordering"] .prep-perm.is-granted { background: var(--k-accent-tint); border-color: transparent; color: var(--k-accent-ink); }
+html[data-skin-2027="ordering"] .prep-perm.is-granted .perm-icon { background: var(--k-accent); color: var(--k-on-accent); }
+
+/* ── Pressed, the same everywhere (§10.1): a small settle, no spring. ──── */
+html[data-skin-2027="ordering"] :is(.back-affordance, .mode-card, .success-cta, .ready-cta, .thanks-reorder-btn, .cashier-confirm-btn, .boot-retry):active { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin-2027="ordering"] :is(.back-affordance, .mode-card, .success-cta, .ready-cta, .thanks-reorder-btn, .cashier-confirm-btn, .boot-retry) { transition: none; }
+}
+
+/* ── The menu's two rails on a phone: a pill cut by the screen's edge read
+   as broken ("Demand", "Boiss"). The rail now fades out at its trailing
+   edge, the way a list says "there is more this way". ───────────────────── */
+@media (max-width: 767px) {
+  /* A closed sheet parks a little past the bottom edge: at translateY(100%)
+     its top line rounded into the last pixel row, a pale hairline across
+     the green "order sent" screen. */
+  html[data-skin-2027="ordering"] :is(.cart-sheet, .custom-sheet, .bill-sheet, .split-sheet, .gx-sheet):not(.is-open) :is(.cart-sheet-panel, .custom-sheet-panel, .bill-sheet-panel, .split-sheet-panel, .gx-sheet-panel) { transform: translateY(calc(100% + var(--k-space-2))); }
+  html[data-skin-2027="ordering"] :is(.service-bar, .menu-tabs, .menu-subtabs) {
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - var(--k-space-8)), transparent);
+    mask-image: linear-gradient(to right, black calc(100% - var(--k-space-8)), transparent);
+  }
+  html[data-skin-2027="ordering"][dir="rtl"] :is(.service-bar, .menu-tabs, .menu-subtabs) {
+    -webkit-mask-image: linear-gradient(to left, black calc(100% - var(--k-space-8)), transparent);
+    mask-image: linear-gradient(to left, black calc(100% - var(--k-space-8)), transparent);
+  }
+}
