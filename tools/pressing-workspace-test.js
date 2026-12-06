@@ -15,16 +15,17 @@ function ok(value, label) {
   n++; console.log('  ✓ ' + label);
 }
 
+/* Le comptoir lui-même (recherche, nettoyage à sec, photo, ticket + duplicata +
+   étiquettes, file des prêtes, brouillon WhatsApp, thème) se juge en Chromium :
+   tools/pressing-counter-browser-test.mjs (r22, gate#B1). */
 const venues = read('assets/venues.js');
 const dashboard = read('dashboard.html');
 const caisse = caisseTestSource(read('kiwi-caisse.html'));
-const sw = read('kiwi-sw.js');
 const css = read('assets/pressing-dashboard.css');
 const caisseCss = read('assets/pressing-caisse.css');
 const pressingJs = read('assets/pressing-dashboard.js');
 const caisseJs = read('assets/pressing-caisse.js');
 const pairingJs = read('assets/caisse-pairing.js');
-const dispatchJs = read('assets/pos-dispatch.js');
 const storeApi = read('functions/api/store.js');
 const catalogJs = read('assets/pressing-catalog.js');
 const catalogCss = read('assets/pressing-catalog.css');
@@ -39,37 +40,14 @@ ok(/pressing:\s*\{\s*base:\s*'boutique'/.test(venues), 'pressing has an exact su
 ok(venues.includes("v.subtype !== 'pressing'"), 'generic boutique Sold is not appended to pressing');
 ok(venues.includes('active.subtype = exactSubtype'), 'server type keeps the exact pressing subtype');
 ok(pairingJs.includes("if (t && ids[t]) return { kind: 'vertical', id: t }"), 'operator hand-off routes an exact pressing type into the pressing till');
-const pairingMatch = caisse.match(/assets\/caisse-pairing\.js\?v=(\d+)/);
-ok(pairingMatch && sw.includes(`'/assets/caisse-pairing.js?v=${pairingMatch[1]}'`), 'pressing route fix bypasses the old cached pairing router');
-const dispatchMatch = caisse.match(/assets\/pos-dispatch\.js\?v=(\d+)/);
-const pressingRevMatch = dispatchJs.match(/file:\s*'pressing-caisse',\s*rev:\s*'([^']+)'/);
-ok(dispatchMatch && sw.includes(`'/assets/pos-dispatch.js?v=${dispatchMatch[1]}'`) &&
-   pressingRevMatch && sw.includes(`'/assets/pressing-caisse.js?v=${pressingRevMatch[1]}'`) &&
-   sw.includes(`'/assets/pressing-caisse.css?v=${pressingRevMatch[1]}'`),
-   'pressing loader and lazy assets use deploy-stable cache revisions');
-/* Read the stamp rather than pinning it: this assertion is about the dashboard
-   and the service worker agreeing, not about any particular version number.
-   A hardcoded literal here goes red on every legitimate bump-stamp run. */
-const pdMatch = dashboard.match(/assets\/pressing-dashboard\.js\?v=(\d+)/);
-ok(pdMatch, 'dashboard loads the pressing subpages');
-ok(pdMatch && sw.includes(`'/assets/pressing-dashboard.js?v=${pdMatch[1]}'`), 'pressing dashboard shell and service worker agree on one stamp');
-/* The claim is that both surfaces load the SAME bridge — pinning a number
-   asserts something weaker and breaks on every bump. Extract, then compare. */
-const opsMatch = dashboard.match(/assets\/pressing-ops\.js\?v=(\d+)/);
-ok(opsMatch && caisse.includes(`assets/pressing-ops.js?v=${opsMatch[1]}`), 'dashboard and till share the same operations bridge');
-/* Offline means the service worker precaches whatever the shell actually asks
-   for. Compare the two, don't freeze the numbers. */
-const pdCssMatch = dashboard.match(/assets\/pressing-dashboard\.css\?v=(\d+)/);
-ok(pdCssMatch && sw.includes(`'/assets/pressing-dashboard.css?v=${pdCssMatch[1]}'`)
-  && pdMatch && sw.includes(`'/assets/pressing-dashboard.js?v=${pdMatch[1]}'`), 'pressing workspace is available offline');
-const catMatch = dashboard.match(/assets\/pressing-catalog\.js\?v=(\d+)/);
-ok(catMatch && caisse.includes(`assets/pressing-catalog.js?v=${catMatch[1]}`) && sw.includes(`'/assets/pressing-catalog.js?v=${catMatch[1]}'`), 'dashboard and till load the same offline pressing catalogue');
-ok(garmentIcons.startsWith('/* ── Garment product art') && opsMatch && sw.includes(`'/assets/pressing-ops.js?v=${opsMatch[1]}'`) && !dashboard.includes('pressing-garment-icons.js') && !caisse.includes('pressing-garment-icons.js'), 'dashboard and till load the same product artwork');
+/* Les estampilles (routeur d'appairage, chargeur pressing et ses révisions,
+   pages du tableau de bord, pont d'opérations, catalogue, art des articles)
+   sont tenues par pwa-shell-test : chaque balise d'un shell contre le SHELL du
+   service worker et la REGISTRY de pos-dispatch (r22, gate#B1). */
 ok(!css.includes('body.is-pressing .page-head') && css.includes('.pressing-home { display: none !important; }'), 'pressing keeps the shared dashboard visible');
 ok(pressingJs.includes("window.addEventListener('click'") && pressingJs.includes('open.dataset.pxdOpen') && pressingJs.includes('page.dataset.pxdPage'), 'pressing subpage actions claim sidebar routing before the generic dashboard');
 ok(css.includes('@media (max-width: 390px)') && css.includes('@media (max-width: 760px)'), 'phone breakpoints cover narrow screens');
 ok(!/font-style\s*:\s*italic/.test(css + catalogCss), 'pressing workspace uses roman type only');
-ok(caisseJs.includes("catalogQuery: ''") && caisseJs.includes('px-catalog-search') && caisseJs.includes('cats.flatMap'), 'pressing counter exposes fast search and packs every visible garment into one continuous grid');
 ok(caisseCss.includes('@media (max-width: 1366px)') && caisseCss.includes('minmax(96px, 1fr)') && caisseCss.includes('.px-grid-all') && caisseCss.includes('min-height: 142px'), 'common terminals show an extra garment column without shrinking touch cards below a safe height');
 // Owner ruling: docs/decisions/2026-11-04-owner-delegated.md:18, white workspace becomes --paper.
 ok(caisseCss.includes('body.is-pos-pressing .px-view { padding: 0; }') && caisseCss.includes('html:not([data-caisse-theme="dark"]) body.is-pos-pressing .px-ticket') && /\.px-tk-foot \{\s*background: var\(--paper\);/.test(caisseCss), 'pressing resets landing-page section spacing and uses the warm paper light workspace');
@@ -80,8 +58,6 @@ ok(storeApi.includes("'pressing-catalog': { keys: ['categories', 'services', 'it
 ok(pressingJs.includes('data-pce-host') && !caisseJs.includes('data-px-view="tarifs"'), 'names and prices are managed from the dashboard, caisse catalog is locked');
 ok(catalogJs.includes('data-pce-search') && catalogJs.includes('data-pce-filter') && catalogJs.includes('var pageSize = 8') && catalogJs.includes('class="pce-summary"'), 'the catalogue is searchable, filterable, paged and collapsed by default');
 ok(catalogJs.includes('HIDDEN_SERVICE_IDS = { sec: true }') && catalogJs.includes('services: doc.services.filter(function (s) { return !HIDDEN_SERVICE_IDS[s.id]; })'), 'dashboard keeps dry-cleaning history but removes it from editable treatments');
-ok(caisseJs.includes("HIDDEN_SERVICE_IDS = new Set(['sec'])") && caisseJs.includes('SERVICES = allServices.filter((s) => !HIDDEN_SERVICE_IDS.has(s.id))'), 'the pressing till does not offer dry-cleaning for new deposits');
-ok(!caisseJs.includes('id="px-photo-add"') && !caisseJs.includes("$('#px-photo-add', el).onclick"), 'the pressing till no longer offers condition-photo capture');
 ok(catalogCss.includes('grid-template-columns: repeat(2,minmax(0,1fr))') && catalogCss.includes('.pce-item.is-open { grid-column: 1/-1;'), 'compact rows use the available width and expand only on demand');
 ok(venues.includes('MATERIAL_PRESSING') && dashboard.includes('viewBox="0 -960 960 960"') && caisseJs.includes('const garmentIcon ='), 'pressing navigation uses official Material Symbols');
 ok(garmentIcons.includes('KiwiPressingGarmentIcons') && garmentIcons.includes("['caftan', /caftan|takchita/") && garmentIcons.includes("['jupe', /jupe|skirt/"), 'the shared artwork resolves product-specific photography');
@@ -94,12 +70,6 @@ ok(!garmentContext.window.KiwiPressingGarmentIcons.render({ id:'chemise' }).incl
 ['chemise','tshirt','pull','veste','costume-2p','costume-3p','manteau','pantalon','jean','jupe','short','robe','robe-soiree','caftan','drap','housse','couverture','nappe','rideaux','tapis-s','tapis-m','tapis-l','veste-cuir','daim','doudoune','chaussures','baskets','babouches']
   .forEach((id) => ok(fs.existsSync(path.join(root, 'assets/pressing-products/' + id + '.png')), id + ' product photo exists'));
 ok(caisseJs.includes("notes: (ln.notes || []).slice(), freeNote: ln.freeNote || ''") && caisseJs.includes('px-dt-care-summary') && caisseJs.includes('px-piece-care') && caisseJs.includes('px-tag-care'), 'care instructions survive into the visible workshop summary, detail and physical labels');
-ok(caisseJs.includes("receiptHTML(order, 'DUPLICATA · ATELIER')") && caisseJs.includes("copy: 'DUPLICATA · ATELIER'") && caisseJs.includes('KP.printReceipt(duplicate)'), 'every pressing print job includes a clearly marked workshop duplicate');
-ok(caisseJs.includes('Imprimer 2 tickets +') && caisseJs.includes('nom du client, commande, pièce, article et service') && caisseJs.includes('<div class="px-tag-client" data-nolang>${dataText(customer.name)}</div>') && caisseJs.includes('hideBarcode: true'), 'garment labels prioritize order number while retaining operational references');
-ok(caisseCss.includes('--kiwi-dna-rail-w: 272px') && caisseJs.includes('id="px-theme"') && caisseJs.includes('KiwiCaisseTheme.toggle()') && caisseJs.includes('id="px-fullscreen"'), 'pressing uses a full-width rail with theme and fullscreen terminal controls');
-const whatsappDraftOpen = caisseJs.indexOf("window.open('', '_blank')");
-const whatsappConfirmedAfterOpen = caisseJs.indexOf("KiwiPressingOps.markNotified", whatsappDraftOpen);
-ok(caisseJs.includes('Marquer prévenu') && whatsappDraftOpen >= 0 && whatsappConfirmedAfterOpen > whatsappDraftOpen, 'WhatsApp notification is confirmed only after opening the draft');
 ok(!caisseJs.includes("jusqu'à 20h00") && !caisseJs.includes('merci envoyé sur WhatsApp'), 'customer messages and handover confirmations make no false claims');
 ok(!caisseJs.includes('Date promise') && !caisseJs.includes('date promise'), 'withdrawal copy is idiomatic French');
 ok(caisseJs.includes('Reçu automatiquement') && caisseJs.includes('« En cours » facultatif') && caisseJs.includes('une touche quand c’est prêt'), 'daily workflow records receipt automatically and makes treatment tracking optional');
@@ -108,7 +78,6 @@ ok(caisseJs.includes("openScan('workflow')") && caisseJs.includes("state.scanMod
 ok(caisseJs.includes('px-piece-exceptions') && caisseJs.includes('suivi détaillé facultatif'), 'piece-by-piece status tracking is reserved for care exceptions instead of mandatory administration');
 ok(caisseJs.includes('« Prévenir » reste disponible') && !caisseJs.includes('setTimeout(() => openWa(o)'), 'marking an order ready never forces the multitasking worker into WhatsApp');
 ok(caisseJs.includes("livre: { label: 'Remis'") && caisseJs.includes("? `remis ${fmtDay"), 'completed counter handovers are labelled as handed over, not falsely home-delivered');
-ok(caisseJs.includes("active.filter((o) => orderStatus(o) === 'pret')") && caisseJs.includes('Aucune commande prête à remettre pour le moment.'), 'Retrait automatically presents the ready-order queue without requiring a search');
 ok(caisseJs.includes('id="px-dt-handover"') && caisseJs.includes('state.rtQuery = o.id;') && caisseJs.includes("switchView('retrait')"), 'a ready order opens its exact handover workflow directly from the orders board');
 ok(/id: '(?:P-)?1031'[\s\S]{0,180}paid: 102/.test(caisseJs), 'delivered demo orders cannot retain an impossible balance');
 
@@ -175,7 +144,5 @@ newer.items.find((x) => x.id === 'chemise').label = 'Nom récent';
 newer.items.find((x) => x.id === 'chemise').updatedAt = 20;
 ok(context.KiwiPressingCatalog._merge(older,newer).items.find((x) => x.id === 'chemise').label === 'Nom récent', 'cross-device catalogue merge keeps the latest row');
 
-const waBody = caisseJs.slice(caisseJs.indexOf('function waMessage'), caisseJs.indexOf('function openWa'));
-ok(waBody.includes('Bonjour ${first}') && !waBody.includes('KiwiCaisseLang'), 'the ready message goes to the customer in French, whatever language the cashier\'s screen uses');
 
 console.log('\n✓ pressing workspace gate green (' + n + ' checks)');

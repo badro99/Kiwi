@@ -336,8 +336,7 @@ ok('every landing page loads trades.js, the sheet script and its stylesheet', ()
     assert.match(h, /<script src="\/assets\/trades\.js\?v=\d+" defer><\/script>\s*<script src="\/assets\/landing-demo-funnel\.js\?v=\d+" defer><\/script>/, p);
     // Les pages Next lient la feuille ; le nouveau site la laisse au script, qui
     // la charge à la première ouverture (kdf-css), pour garder la page légère.
-    if (/\/assets\/site\/site\.css/.test(h)) assert.match(src, /document\.getElementById\('kdf-css'\)/, p);
-    else assert.match(h, /href="\/assets\/landing-demo-funnel\.css\?v=\d+"/, p);
+    assert.match(/\/assets\/site\/site\.css/.test(h) ? src : h, /\/assets\/site\/site\.css/.test(h) ? /document\.getElementById\('kdf-css'\)/ : /href="\/assets\/landing-demo-funnel\.css\?v=\d+"/, p);
   }
 });
 
