@@ -683,7 +683,7 @@
     list.style.setProperty('--p', p.toFixed(3));
     for (var k = 0; k < items.length; k++) {
       items[k].classList.toggle('is-on', k === i);
-      items[k].classList.toggle('is-lit', k < i || (k === i && f > 0.3));
+      items[k].classList.toggle('is-lit', k < i || (k === i && f > 0.12));
       items[k].classList.toggle('is-past', k < i);
     }
   }
