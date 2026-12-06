@@ -119,7 +119,7 @@ ul, ol { padding: 0; list-style: none; }
   inset-block-start: 0;
   z-index: 1000;
   height: 88px;
-  background: rgba(0, 0, 0, .78);
+  background: rgba(0, 0, 0, .9);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-block-end: 1px solid var(--line);
@@ -290,18 +290,18 @@ html[lang="ar"] .menu-sheet nav p { letter-spacing: 0; }
 }
 .eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--mint); }
 .display {
-  font-size: clamp(42px, 5.8vw, 80px);
-  font-weight: 500;
-  line-height: 1.02;
-  letter-spacing: -.035em;
+  font-size: clamp(46px, 8.2vw, 124px);
+  font-weight: 450;
+  line-height: .98;
+  letter-spacing: -.045em;
   font-kerning: normal;
   text-wrap: balance;
 }
 .title {
-  font-size: clamp(32px, 4.2vw, 56px);
-  font-weight: 500;
-  line-height: 1.06;
-  letter-spacing: -.032em;
+  font-size: clamp(34px, 5vw, 70px);
+  font-weight: 450;
+  line-height: 1.02;
+  letter-spacing: -.04em;
   text-wrap: balance;
 }
 .subtitle { font-size: clamp(22px, 2.2vw, 28px); font-weight: 500; line-height: 1.18; letter-spacing: -.02em; text-wrap: balance; }
@@ -835,6 +835,7 @@ html[lang="ar"] .plan-box--quote .plan-lead h2 { font-size: clamp(34px, 3.6vw, 5
 .tier .amount b { font-size: 48px; font-weight: 500; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
 .tier .amount span { color: var(--text-soft); font-size: 15px; }
 .tier .bill { color: var(--text-faint); font-size: 14px; }
+.bill-note { color: var(--text-faint); font-size: 14px; }
 .tier .points { align-content: start; margin: 0; }
 .tier .fit { display: flex; align-items: center; gap: 10px; padding-block-start: 16px; border-block-start: 1px solid var(--line); color: var(--text); font-size: 14px; font-weight: 500; }
 .tier .fit .ms { width: 18px; height: 18px; color: var(--mint); }
@@ -908,20 +909,15 @@ html[lang="ar"] .plan-box--quote .plan-lead h2 { font-size: clamp(34px, 3.6vw, 5
   max-width: 980px;
   margin-inline: auto;
   padding: clamp(40px, 5.5vw, 80px) clamp(28px, 6vw, 96px);
-  border: 1px solid var(--line);
-  border-radius: 32px;
-  background: radial-gradient(70% 60% at 50% 0%, rgba(0, 255, 174, .09), transparent 70%), var(--card);
-  box-shadow: var(--card-edge), 0 40px 100px rgba(0, 0, 0, .45);
   text-align: center;
   justify-items: center;
 }
 .quote-mark { width: 56px; height: 56px; display: grid; place-items: center; border: 1px solid var(--mint-line); border-radius: 50%; background: var(--mint-wash); color: var(--mint); }
 .quote-mark .ms { width: 28px; height: 28px; }
 [dir="rtl"] .quote-mark .ms { transform: scaleX(-1); }
-.quote p { font-size: clamp(24px, 2.8vw, 36px); font-weight: 500; line-height: 1.28; letter-spacing: -.02em; text-wrap: balance; }
+.quote p { font-size: clamp(30px, 4.4vw, 64px); font-weight: 450; line-height: 1.1; letter-spacing: -.035em; text-wrap: balance; }
 html[lang="ar"] .quote p { letter-spacing: 0; line-height: 1.6; }
-.quote footer { position: relative; display: grid; gap: 4px; justify-items: center; color: var(--text-soft); font-size: 15px; text-shadow: 0 1px 12px #000, 0 0 2px #000; }
-.quote footer::before { content: ""; position: absolute; inset: -24px -60px; z-index: -1; background: radial-gradient(closest-side, rgba(0, 0, 0, .6), transparent); }
+.quote footer { position: relative; display: grid; gap: 4px; justify-items: center; padding-block-start: 22px; border-block-start: 1px solid var(--mint-line); color: var(--text-soft); font-size: 15px; }
 .quote footer b { color: var(--text); font-size: 20px; font-weight: 500; letter-spacing: -.01em; }
 .quote footer b::before { content: ""; display: block; width: 40px; height: 2px; margin: 0 auto 14px; border-radius: 2px; background: var(--mint); }
 
@@ -1003,7 +999,7 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
    qui monte du vide vers la menthe, et le bas du mot passe sous le bord de la page. */
 .footer-mark { position: relative; height: clamp(96px, 16vw, 200px); margin-block-start: 32px; overflow: hidden; pointer-events: none; }
 .footer-mark::before { content: ""; position: absolute; inset: auto 0 0; height: 100%; background: radial-gradient(60% 100% at 50% 100%, rgba(125, 242, 176, .07), transparent 70%); }
-.footer-mark span { position: absolute; inset-block-start: 0; inset-inline-start: 50%; height: 122%; aspect-ratio: 855 / 455; transform: translateX(-50%); background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 2%, rgba(255, 255, 255, .045) 30%, rgba(125, 242, 176, .12) 62%, rgba(125, 242, 176, .22) 100%); -webkit-mask: url(/images/kiwi-logo.svg) center / 100% 100% no-repeat; mask: url(/images/kiwi-logo.svg) center / 100% 100% no-repeat; }
+.footer-mark span { position: absolute; inset-block-start: 0; inset-inline-start: 50%; height: 100%; aspect-ratio: 855 / 455; transform: translateX(-50%); background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 2%, rgba(255, 255, 255, .045) 30%, rgba(125, 242, 176, .12) 62%, rgba(125, 242, 176, .22) 100%); -webkit-mask: url(/images/kiwi-logo.svg) center / 100% 100% no-repeat; mask: url(/images/kiwi-logo.svg) center / 100% 100% no-repeat; }
 [dir="rtl"] .footer-mark span { transform: translateX(50%); }
 .site-footer::before { content: ""; position: absolute; inset-block-start: -1px; inset-inline: 20%; height: 1px; background: linear-gradient(90deg, transparent, var(--mint), transparent); opacity: .7; }
 .footer-grid { display: grid; grid-template-columns: 2fr repeat(4, minmax(0, 1fr)); gap: 32px; }
@@ -1271,14 +1267,17 @@ body::after {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 2000;
   pointer-events: none;
-  opacity: .06;
+  opacity: .035;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 180px 180px;
 }
 
 .statement { position: relative; isolation: isolate; }
+.statement.is-live { margin-block-start: -22vh; }
+.statement.is-live .statement-track { pointer-events: none; }
+.statement.is-live .statement-stage { background: rgba(3, 36, 27, calc(var(--band, 0) * .92)); }
 .statement-stage { position: relative; display: grid; align-items: center; padding-block: var(--section) 0; }
 .statement.is-live .statement-track { height: 250vh; }
 .statement.is-live .statement-stage { position: sticky; inset-block-start: 0; height: 100vh; height: 100svh; padding-block: 0; overflow: clip; }
@@ -1311,3 +1310,24 @@ html[lang="ar"] .statement-text { font-size: clamp(28px, 3.8vw, 54px); font-weig
 .is-lined .wd { display: inline-block; overflow: clip; vertical-align: top; padding-block: .1em .18em; margin-block: -.1em -.18em; }
 .is-lined .wi { display: inline-block; transform: translate3d(0, 112%, 0); transition: transform 1100ms cubic-bezier(.16, 1, .3, 1) calc(var(--l, 0) * 95ms); }
 .is-lined.is-up .wi { transform: none; }
+
+/* Le rythme : la sécurité passe sur le papier, la citation sur une bande riad,
+ * l'appel final ne déborde plus sur le pied de page. */
+.section--paper { margin-block-start: var(--section); padding-block: var(--section); background: var(--bone); color: #0A0F0D; }
+.section--paper .title { color: #0A0F0D; }
+.section--paper .lede { color: rgba(10, 15, 13, .7); text-shadow: none; }
+.section--paper .secure-list { border-color: rgba(10, 15, 13, .14); }
+.section--paper .secure-list li { border-color: rgba(10, 15, 13, .14); }
+.section--paper .secure-list li::before { border-color: rgba(11, 110, 79, .3); background: rgba(11, 110, 79, .08); }
+.section--paper .secure-list li > .ms { color: var(--atlas); }
+.section--paper .secure-list h3 { color: #0A0F0D; }
+.section--paper .secure-list p { color: rgba(10, 15, 13, .7); }
+.section--band { margin-block-start: var(--section); padding-block: var(--section); background: radial-gradient(70% 90% at 50% 0%, rgba(11, 110, 79, .4), transparent 70%), #021d15; }
+.section--band .clients-stage { padding-block-end: 0; }
+.section--cta { overflow: clip; }
+/* Le titre d'accueil tient en deux lignes nettes : la promesse, puis l'accent. */
+.hero--home .hero-copy { max-width: 1240px; }
+.hero--home .display { font-size: clamp(46px, 7.4vw, 112px); }
+.hero--home .display .accent { display: block; }
+.hero--home .hero-copy .lede { max-width: 640px; }
+.title .sent { display: inline-block; }

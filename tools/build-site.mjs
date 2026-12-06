@@ -51,6 +51,11 @@ const SITE_JS_V = stamp('assets/site/site.js');
 /* ── Morceaux communs ─────────────────────────────────────────────────── */
 /* For a prospect without WhatsApp (owner, 6 Dec 2026): the same enquiry by the
  * site's form, which the team receives by e-mail; plain mailto without JS. */
+// Une phrase par ligne quand le titre ne tient pas sur une seule : jamais un mot orphelin.
+function sentences(t) {
+  return String(t).split(/(?<=[.!?؟])\s+/).map((x) => `<span class="sent">${esc(x)}</span>`).join(" ");
+}
+
 function formRoute(name, message, label) {
   const mail = `mailto:contact@kiwi-os.com?subject=${encodeURIComponent(name)}&body=${encodeURIComponent(message)}`;
   return `<a class="form-route" href="${esc(mail)}" data-kiwi-demo data-note="${esc(message)}">${icon('edit_note')}<span>${esc(label)}</span></a>`;
@@ -220,7 +225,7 @@ function faqBlock(list, title, locale, message) {
 
 function ctaBlock(locale, copy, plan = 'basic') {
   const c = CHROME[locale];
-  return `<section class="section" aria-labelledby="cta-title">
+  return `<section class="section section--cta" aria-labelledby="cta-title">
       <div class="wrap"><div class="cta" data-reveal>
         ${art('dome', 'cta-art')}
         <h2 class="title" id="cta-title">${esc(copy.title)}</h2>
@@ -320,7 +325,7 @@ function pricingSection(locale) {
     const more = rest.length ? `<details class="more"><summary>${esc(c.seeMore.replace('{n}', rest.length))}${icon('expand_more')}</summary><ul class="points">${rest.map(li).join('')}</ul></details>` : '<span class="more"></span>';
     return `<article class="tier${price.glow ? ' tier--glow' : ''}">
           <h3>${esc(tier.name)}${price.glow ? `<span class="tag">${esc(c.proTag)}</span>` : ''}</h3>
-          <div class="amounts">${amount(price.monthly, 'is-monthly')}${amount(price.annual || price.monthly, 'is-yearly')}<p class="bill is-monthly">${esc(p.billedMonthly)}</p><p class="bill is-yearly">${esc(yearlyTotal)}</p></div>
+          <div class="amounts">${amount(price.monthly, 'is-monthly')}${amount(price.annual || price.monthly, 'is-yearly')}<p class="bill is-yearly">${esc(yearlyTotal)}</p></div>
           ${cta}
           <ul class="points">${shown.map(li).join('')}</ul>
           ${more}
@@ -330,9 +335,10 @@ function pricingSection(locale) {
   return `<section class="section" id="pricing" aria-labelledby="pricing-title" data-period="mensuel">
       <div class="wrap">
         <div class="section-head section-head--center">
-          <h2 class="title" id="pricing-title">${esc(p.title)}</h2>
+          <h2 class="title" id="pricing-title">${sentences(p.title)}</h2>
           <p class="lede">${esc(p.body)}</p>
           <div class="billing" data-lens-demo role="group" aria-label="${esc(p.billingLabel)}">${p.periods.map((period, i) => `<button type="button" data-lens-item data-period="${period.value}" aria-pressed="${i === 0}"${i === 0 ? ' class="on"' : ''}>${esc(period.label)}</button>`).join('')}</div>
+          <p class="bill-note is-monthly">${esc(p.billedMonthly)}</p>
         </div>
         <div class="tiers" data-reveal>${tiers}</div>
         <div class="ultimate"><div><h3>${esc(p.ultimate.name)} · ${esc(p.quote)}</h3><p>${esc(p.ultimate.description)}</p></div><div class="ultimate-cta">${arrowButton(wa(p.ultimate.contactMessage), p.ultimate.cta, 'button--ghost', ' target="_blank" rel="noreferrer"')}${formRoute(p.ultimate.name, p.ultimate.contactMessage, p.formRoute)}</div></div>
@@ -474,26 +480,24 @@ function renderHome(locale) {
       </div>
     </section>
 
-    <section class="section" id="clients" aria-labelledby="clients-title">
+    <section class="section section--band" id="clients" aria-labelledby="clients-title">
       <div class="wrap">
         <div class="section-head section-head--center"><h2 class="title" id="clients-title">${esc(h.clients.title)}</h2><p class="lede">${esc(h.clients.body)}</p></div>
         <div class="clients-stage">
-        ${art('dome', 'clients-dome')}
         <div class="logos" data-reveal>
           <span class="logo logo--mono logo--mix-restaurant"><img src="/images/clients/mix-restaurant.png" width="184" height="186" alt="MIX Restaurant" loading="lazy"></span>
           <span class="logo logo--mono logo--pasta-corner"><img src="/images/clients/pasta-corner.png" width="206" height="168" alt="Pasta Corner" loading="lazy"></span>
           <span class="logo logo--wide"><img src="/images/clients/startoner.png" width="462" height="114" alt="Startoner" loading="lazy"></span>
           <span class="logo logo--wide"><img src="/images/clients/claro.png" width="126" height="38" alt="Claro" loading="lazy"></span>
         </div>
-        <blockquote class="quote" id="testimonials" data-reveal><span class="quote-mark" aria-hidden="true">${icon('format_quote')}</span><p>${esc(h.clients.quote)}</p><footer><b>${esc(h.clients.author)}</b><span>${esc(h.clients.place)}</span></footer></blockquote>
+        <blockquote class="quote" id="testimonials" data-reveal><p>${esc(h.clients.quote)}</p><footer><b>${esc(h.clients.author)}</b><span>${esc(h.clients.place)}</span></footer></blockquote>
         </div>
       </div>
     </section>
 
     ${pricingSection(locale)}
 
-    <section class="section section--art section--art-flip" id="security" aria-labelledby="security-title">
-      ${art('ribbon', 'section-art')}
+    <section class="section section--paper" id="security" aria-labelledby="security-title">
       <div class="wrap">
         <div class="secure">
           <div class="section-head"><h2 class="title" id="security-title">${esc(h.security.title)}</h2><p class="lede">${esc(h.security.body)}</p></div>

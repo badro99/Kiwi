@@ -421,6 +421,9 @@
     };
     count();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(count);
+    /* Une rotation ou une fenêtre redimensionnée recoupe les lignes. */
+    var recount = 0;
+    window.addEventListener('resize', function () { clearTimeout(recount); recount = setTimeout(count, 160); }, { passive: true });
     var up = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
@@ -451,10 +454,12 @@
       var span = r.height - window.innerHeight + lead;
       var p = span > 0 ? Math.min(1, Math.max(0, (lead - r.top) / span)) : 1;
       var n = Math.min(lit.length, p * 1.25 * lit.length);
-      if (Math.abs(n - last) < 0.02) return;
-      last = n;
+      if (Math.abs(p - last) < 0.001) return;
+      last = p;
       for (var i = 0; i < lit.length; i++) lit[i].outer.style.setProperty('--on', Math.max(0, Math.min(1, n - i)).toFixed(2));
       st.style.setProperty('--glow', (0.45 + 0.55 * Math.sin(Math.PI * p)).toFixed(3));
+      /* La bande riad monte avec la phrase et redescend avant la sortie. */
+      st.style.setProperty('--band', Math.min(1, 1.7 * Math.sin(Math.PI * p)).toFixed(3));
     };
     var ask = function () { if (!queued) { queued = true; requestAnimationFrame(paint); } };
     window.addEventListener('scroll', ask, { passive: true });

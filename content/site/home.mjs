@@ -11,8 +11,8 @@ export default {
     hero: {
       eyebrow: 'Logiciel de caisse et de gestion · Maroc',
       title: 'Tout votre commerce, <span class="accent">une seule caisse.</span>',
-      deck: 'Kiwi encaisse, tient le stock, l’équipe et les clients, même quand Internet tombe. En français, en arabe et en anglais, sans commission sur vos ventes.',
-      note: 'Dès 150 MAD par mois. 15 jours d’essai gratuit, sans engagement.',
+      deck: 'Ventes, stock, équipe et crédit client sur un seul écran, en français, en arabe ou en anglais. Sans commission sur vos ventes.',
+      note: 'Dès 150 MAD par mois, sans engagement.',
       chooser: 'Choisir votre métier',
       shotAlt: 'La caisse Kiwi en restaurant : la carte à gauche, le ticket en cours à droite, prêt à partir en cuisine.',
       dashAlt: 'Le tableau de bord Kiwi : commandes, panier moyen, marge et revenu du jour, heure par heure.',
@@ -95,8 +95,8 @@ export default {
     hero: {
       eyebrow: 'Point of sale and management · Morocco',
       title: 'Your whole business, <span class="accent">one till.</span>',
-      deck: 'Kiwi takes payments and keeps stock, staff and customers in order, even when the internet drops. In French, Arabic and English, with no commission on your sales.',
-      note: 'From 150 MAD a month. 15-day free trial, no commitment.',
+      deck: 'Sales, stock, staff and customer credit on one screen, in French, Arabic or English. No commission on your sales.',
+      note: 'From 150 MAD a month, no commitment.',
       chooser: 'Choose your business',
       shotAlt: 'The Kiwi till in a restaurant: the menu on the left, the current ticket on the right, ready for the kitchen.',
       dashAlt: 'The Kiwi dashboard: orders, average basket, margin and today’s revenue, hour by hour.',
@@ -179,8 +179,8 @@ export default {
     hero: {
       eyebrow: 'برنامج الكاشير والتسيير · المغرب',
       title: 'تجارتك كلها، <span class="accent">في كاشير واحد</span>',
-      deck: 'Kiwi يحصّل المبيعات ويضبط المخزون والفريق والزبناء، حتى حين ينقطع الإنترنت. بالعربية والفرنسية والإنجليزية، ودون أي عمولة على مبيعاتك.',
-      note: 'ابتداء من 150 درهم في الشهر. تجربة مجانية لمدة 15 يوما، بلا التزام.',
+      deck: 'المبيعات والمخزون والفريق وكريدي الزبناء في شاشة واحدة، بالعربية أو الفرنسية أو الإنجليزية. ودون أي عمولة على مبيعاتك.',
+      note: 'ابتداء من 150 درهم في الشهر، بلا التزام.',
       chooser: 'اختر مهنتك',
       shotAlt: 'كاشير Kiwi في مطعم: قائمة الأطباق على جهة، والتذكرة الجارية على الجهة الأخرى، جاهزة للإرسال إلى المطبخ.',
       dashAlt: 'لوحة تحكم Kiwi: الطلبات، متوسط السلة، الهامش ومداخيل اليوم ساعة بساعة.',
