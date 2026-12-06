@@ -369,6 +369,26 @@ function tradeCards(locale, exclude) {
   }).join('');
 }
 
+/* Accueil : les métiers en index numéroté. La liste défile, le dessin du
+ * métier actif reste posé à côté (survol, focus ou ligne au centre de l'écran). */
+function tradeIndex(locale) {
+  const c = CHROME[locale];
+  const rows = TRADES.map((t, i) => {
+    const tc = TRADE_COPY[t.id][locale];
+    return `<li><a class="tindex-row${i ? '' : ' is-on'}" href="${esc(t.routes[locale])}" data-i="${i}">
+            <span class="tindex-n">${String(i + 1).padStart(2, '0')}</span>
+            <span class="tindex-name">${esc(tc.name)}</span>
+            <span class="tindex-card"><span>${esc(tc.card)}</span></span>
+            <span class="tindex-go"><span class="visually-hidden">${esc(c.seePage)}</span>${icon('arrow_forward')}</span>
+          </a></li>`;
+  }).join('');
+  const figs = TRADES.map((t, i) => `<div class="tindex-fig${i ? '' : ' is-on'}" data-i="${i}">${emblem(CARD_FIGURE[t.id], locale, TRADE_COPY[t.id][locale].name, 'fx--thumb')}</div>`).join('');
+  return `<div class="tindex" data-tindex>
+        <ol class="tindex-list" data-reveal>${rows}</ol>
+        <div class="tindex-stage" aria-hidden="true">${figs}</div>
+      </div>`;
+}
+
 function renderHome(locale) {
   const h = HOME_COPY[locale];
   const c = CHROME[locale];
@@ -392,16 +412,18 @@ function renderHome(locale) {
   // une seule carte en liste réglée, à côté de la carte hors ligne.
   const ordered = [...PILLAR_ORDER.filter((id) => byClaim[id]), ...h.pillars.map((p) => p[3]).filter((id) => !PILLAR_ORDER.includes(id))];
   const listed = ordered.filter((id) => !PILLAR_LAYOUT[id]);
+  let n = 1;
   const cards = ordered.filter((id) => PILLAR_LAYOUT[id]).map((id) => {
     const [ic, title, text, claim] = byClaim[id];
     const [cls, img] = PILLAR_LAYOUT[claim];
     const shotImg = img ? `<span class="pillar-shot" aria-hidden="true">${emblem(img, locale, title, 'fx--pillar')}</span>` : '';
-    return `<article class="pillar ${cls}" data-claim="${esc(claim)}"><span class="pillar-icon">${icon(ic)}</span><h3>${esc(title)}</h3><p>${text}</p>${shotImg}</article>`;
+    void cls;
+    return `<article class="feat" data-claim="${esc(claim)}" data-reveal><div class="feat-copy"><span class="feat-n">${String(n++).padStart(2, '0')}</span><h3>${esc(title)}</h3><p>${text}</p></div><div class="feat-fig">${shotImg}</div></article>`;
   });
-  const list = `<div class="pillar pillar--list span-8"><ul class="pillar-list">${listed.map((id) => {
-    const [ic, title, text, claim] = byClaim[id];
-    return `<li data-claim="${esc(claim)}"><span class="tile">${icon(ic)}</span><div><h3>${esc(title)}</h3><p>${text}</p></div></li>`;
-  }).join('')}</ul></div>`;
+  const list = `<ol class="feat-more" data-reveal data-stagger>${listed.map((id) => {
+    const [, title, text, claim] = byClaim[id];
+    return `<li data-claim="${esc(claim)}"><span class="feat-n">${String(n++).padStart(2, '0')}</span><h3>${esc(title)}</h3><p>${text}</p></li>`;
+  }).join('')}</ol>`;
   const pillars = cards.join('') + (listed.length ? list : '');
   /* Chaque essai porte un petit état de caisse qui bascule quand il entre à l'écran. */
   const stepUi = (ui) => {
@@ -450,19 +472,18 @@ function renderHome(locale) {
 
     <section class="section" id="metiers" aria-labelledby="trades-title">
       <div class="wrap">
-        <div class="section-head"><p class="eyebrow">${esc(h.trades.eyebrow)}</p><h2 class="title" id="trades-title">${esc(h.trades.title)}</h2><p class="lede">${esc(h.trades.body)}</p></div>
-        <div class="trade-grid" data-reveal>${tradeCards(locale)}</div>
+        <div class="section-head section-head--wide"><h2 class="title" id="trades-title">${esc(h.trades.title)}</h2><p class="lede">${esc(h.trades.body)}</p></div>
+        ${tradeIndex(locale)}
         <p class="trade-more">${esc(h.trades.more)}</p>
       </div>
     </section>
 
     ${commerceHome(locale)}
 
-    <section class="section section--art" id="features" aria-labelledby="pillars-title">
-      ${art('ribbon', 'section-art')}
+    <section class="section" id="features" aria-labelledby="pillars-title">
       <div class="wrap">
-        <div class="section-head"><p class="eyebrow">${esc(h.pillarsHead.eyebrow)}</p><h2 class="title" id="pillars-title">${esc(h.pillarsHead.title)}</h2><p class="lede">${esc(h.pillarsHead.body)}</p></div>
-        <div class="pillars" data-reveal>${pillars}</div>
+        <div class="section-head section-head--wide"><p class="eyebrow">${esc(h.pillarsHead.eyebrow)}</p><h2 class="title" id="pillars-title">${esc(h.pillarsHead.title)}</h2><p class="lede">${esc(h.pillarsHead.body)}</p></div>
+        <div class="feats">${pillars}</div>
       </div>
     </section>
 

@@ -1331,3 +1331,83 @@ html[lang="ar"] .statement-text { font-size: clamp(28px, 3.8vw, 54px); font-weig
 .hero--home .display .accent { display: block; }
 .hero--home .hero-copy .lede { max-width: 640px; }
 .title .sent { display: inline-block; }
+
+/* ── Troisième passe : index des métiers, fonctionnalités en lignes ───────── */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.section-head--wide { max-width: 980px; }
+
+/* Index des métiers : la liste défile, le dessin du métier actif reste posé. */
+.tindex { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 80px); align-items: start; }
+.tindex-list { list-style: none; margin: 0; padding: 0; border-block-end: 1px solid var(--line); }
+.tindex-row {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; column-gap: 20px; row-gap: 0;
+  align-items: baseline; padding-block: clamp(22px, 2.4vw, 32px);
+  border-block-start: 1px solid var(--line); color: var(--text-faint); text-decoration: none;
+  transition: color 420ms var(--ease);
+}
+.tindex-n { font-size: 14px; font-variant-numeric: tabular-nums; letter-spacing: .02em; color: var(--text-faint); transition: color 420ms var(--ease); }
+.tindex-name { font-size: clamp(30px, 3.6vw, 52px); font-weight: 450; line-height: 1.02; letter-spacing: -.04em; }
+.tindex-card {
+  grid-column: 2 / 3; max-width: 52ch; color: var(--text-soft); font-size: 16px; line-height: 1.5;
+  display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 520ms var(--ease), opacity 420ms var(--ease), margin 520ms var(--ease);
+}
+.tindex-card > span { min-height: 0; overflow: hidden; }
+.tindex-go { grid-row: 1; grid-column: 3; align-self: center; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 999px; color: var(--text-faint); transition: color 420ms var(--ease), border-color 420ms var(--ease), background-color 420ms var(--ease); }
+.tindex-go .ms { width: 20px; height: 20px; transition: transform 310ms var(--spring); }
+[dir="rtl"] .tindex-go .ms { transform: scaleX(-1); }
+.tindex-row.is-on, .tindex-row:focus-visible { color: var(--text); }
+.tindex-row.is-on .tindex-n { color: var(--mint); }
+.tindex-row.is-on .tindex-card { grid-template-rows: 1fr; opacity: 1; margin-block-start: 14px; }
+.tindex-row.is-on .tindex-go { color: var(--night); border-color: var(--mint); background: var(--mint); }
+.tindex-row:hover .tindex-go .ms { transform: translateX(4px); }
+[dir="rtl"] .tindex-row:hover .tindex-go .ms { transform: scaleX(-1) translateX(4px); }
+.tindex-stage {
+  position: sticky; top: calc(50svh - min(260px, 22vw)); aspect-ratio: 1 / 1; isolation: isolate;
+  border-radius: var(--radius); background: radial-gradient(70% 70% at 50% 55%, rgba(5, 59, 44, .9), rgba(2, 18, 13, .95) 70%);
+  box-shadow: inset 0 0 0 1px rgba(125, 242, 176, .14), 0 60px 120px -60px rgba(125, 242, 176, .35);
+  overflow: clip;
+}
+.tindex-fig { position: absolute; inset: 0; display: grid; place-items: center; padding: 8%; opacity: 0; transform: translate3d(0, 18px, 0); transition: opacity 520ms var(--ease), transform 720ms var(--ease); }
+.tindex-fig.is-on { opacity: 1; transform: none; }
+.tindex-fig .fx { width: 100%; height: 100%; }
+
+/* Fonctionnalités : trois lignes dessinées qui alternent, puis une liste numérotée. */
+.feats { display: grid; }
+.feat { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 96px); align-items: center; padding-block: clamp(40px, 6vw, 88px); border-block-start: 1px solid var(--line); }
+.feat:nth-child(2) .feat-copy { order: 2; }
+.feat-n { display: block; margin-block-end: 18px; color: var(--mint); font-size: 14px; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.feat h3 { font-size: clamp(28px, 3vw, 42px); font-weight: 450; line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
+.feat p { margin-block-start: 16px; max-width: 46ch; color: var(--text-soft); font-size: 18px; line-height: 1.55; text-wrap: pretty; }
+.feat-fig .pillar-shot { margin: 0; height: clamp(280px, 30vw, 420px); border: 0; border-radius: var(--radius); background: radial-gradient(60% 70% at 50% 55%, rgba(5, 59, 44, .7), transparent 72%); overflow: visible; }
+.feat-fig .pillar-shot::before { inset-inline: 10% 10%; background: linear-gradient(90deg, transparent, rgba(125, 242, 176, .55), transparent); }
+.feat-more { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: clamp(24px, 3vw, 48px); border-block-start: 1px solid var(--line); }
+.feat-more li { padding-block: 32px 36px; border-block-end: 1px solid var(--line); }
+.feat-more .feat-n { margin-block-end: 14px; }
+.feat-more h3 { font-size: 20px; font-weight: 500; letter-spacing: -.02em; line-height: 1.25; }
+.feat-more p { margin-block-start: 10px; color: var(--text-soft); font-size: 15px; line-height: 1.55; }
+
+/* Apparition ligne par ligne pour les listes marquées data-stagger. */
+.js [data-reveal][data-stagger] { opacity: 1; transform: none; }
+.js [data-reveal][data-stagger] > * { opacity: 0; transform: translate3d(0, 24px, 0); transition: opacity 700ms var(--ease) calc(var(--i, 0) * 70ms), transform 900ms cubic-bezier(.16, 1, .3, 1) calc(var(--i, 0) * 70ms); }
+.js [data-reveal][data-stagger].is-in > * { opacity: 1; transform: none; }
+
+@media (max-width: 992px) {
+  .tindex { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .tindex-stage { order: -1; position: sticky; top: 76px; z-index: 2; aspect-ratio: auto; height: min(52vw, 300px); }
+  .tindex-row { grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 14px; }
+  .feat { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .feat:nth-child(2) .feat-copy { order: 0; }
+  .feat-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .feat-more { grid-template-columns: minmax(0, 1fr); }
+  .tindex-go { width: 36px; height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tindex-fig, .tindex-card, .tindex-row { transition: none; }
+}
+.tindex-fig .fx-stage, .feat-fig .fx-stage { background: transparent; }
+.tindex-row:not(.is-on) { color: rgba(242, 245, 243, .38); }
+/* Les cinq essais sortent de leur carte : la ligne qui se remplit suffit. */
+.proof { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.feat-fig .pillar-shot::before { content: none; }

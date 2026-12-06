@@ -502,3 +502,31 @@
   ['keydown', 'pointerdown'].forEach(function (type) { window.addEventListener(type, halt, { passive: true }); });
   window.addEventListener('scroll', function () { if (!moving) target = cur = window.scrollY; }, { passive: true });
 })();
+
+/* Index des métiers : la ligne active (survol, focus, ou ligne qui passe au
+ * centre de l'écran) allume son numéro et montre son dessin sur la scène. */
+(function () {
+  var root = document.querySelector('[data-tindex]');
+  if (!root) return;
+  var rows = root.querySelectorAll('.tindex-row');
+  var figs = root.querySelectorAll('.tindex-fig');
+  var current = 0;
+  var hovering = false;
+  function show(i) {
+    if (i === current) return;
+    current = i;
+    rows.forEach(function (r, k) { r.classList.toggle('is-on', k === i); });
+    figs.forEach(function (f, k) { f.classList.toggle('is-on', k === i); });
+  }
+  rows.forEach(function (row, i) {
+    row.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { hovering = true; show(i); } });
+    row.addEventListener('pointerleave', function () { hovering = false; });
+    row.addEventListener('focus', function () { show(i); });
+  });
+  if (!('IntersectionObserver' in window)) return;
+  var io = new IntersectionObserver(function (entries) {
+    if (hovering) return;
+    entries.forEach(function (e) { if (e.isIntersecting) show(Number(e.target.getAttribute('data-i'))); });
+  }, { rootMargin: '-46% 0px -46% 0px' });
+  rows.forEach(function (r) { io.observe(r); });
+})();
