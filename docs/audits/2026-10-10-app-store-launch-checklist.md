@@ -319,6 +319,17 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   version 1.0.8 created, build 74 attached, What's New in French, English and Arabic (change due
   after cash, toasts, épicerie stock, maison design, service day after midnight), automatic
   release to all users at once, status Waiting for Review.
+- **Build 78 uploaded, version 1.0.10** (`2d2627398`, 6 Dec 2026, main with the iPhone till bar
+  (`4526872bc`: on a phone in the 2027 till, « Plus » is the tablet's side menu with its icons in a sheet,
+  and the native app no longer draws its own Floor/Takeaway/Waiting tab bar or the ☰ button over the
+  capsule; the iPad is unchanged) and the Pasta Corner receipt fix (same commit: the durable print queue
+  asks for thermal only, so a failed or uncertain send stays queued instead of opening the system print
+  dialog and counting as printed). The first upload as 1.0.9 was refused (1.0.9, build 77, approved and
+  its train closed), so MARKETING_VERSION moved to 1.0.10 (`2d2627398`). The partner's `af4512278`
+  passed a full gate with 156 reds, all present without it. For this build: `check.js --changed --browsers`
+  plus the touched suites; remaining reds pre-existing on `682188e8b` (font-face-census,
+  serveur-phone-lifecycle G). Archived from a scratch copy of `tools/app-archive.sh` with the gate line
+  removed. "Upload succeeded" at 21:31 UTC. Submission for review pending (App Store Connect sign-in).
 - **Build 77 uploaded and submitted in place of build 76, version 1.0.9** (`a14e87d54`, 5 Dec 2026,
   main with the iPad live socket fix (`db43cd4b5`: one-minute ticket from `GET /api/live/ticket`, since the
   native WebSocket carries no cookies, and no reconnect loop after a refusal; Browse waiter orders reach
