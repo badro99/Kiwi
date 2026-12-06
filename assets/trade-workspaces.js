@@ -392,7 +392,7 @@
     const owed = cards.reduce((n, c) => n + Math.max(0, +c.owed || 0), 0);
     const note=cfg.nav==='credit'?REFUND.hint:TILL.hint;
     const hint = owed ? cards.filter((c)=>c.owed>0).length + ' · ' + mad(owed) + ' ' + pick(TILL.owedTotal) + ' · ' + pick(note) : pick(note);
-    return `<section class="tw-till" aria-label="${esc(pick(TILL.title))}"><div class="tw-till-h"><strong>${esc(pick(TILL.title))}</strong><span>${esc(hint)}</span></div><div class="tw-grid">${cards.map((c) => `<article class="tw-card tw-card-till${c.alert ? ' has-alert' : ''}"><div class="tw-card-head"><h3>${esc(c.title)}</h3><span class="tw-pill">${esc(c.status)}</span></div>${c.alert ? `<div class="tw-alert">${esc(c.alert)}</div>` : ''}<div class="tw-meta">${c.meta.filter((m) => m[1] !== '' && m[1] != null).map((m) => `<span><b>${esc(pick(m[0]))}</b>${esc(m[1])}</span>`).join('')}</div>${c.refunds?.length ? `<div class="tw-meta"><b>${esc(pick(REFUND.history))}</b>${c.refunds.map((h)=>`<span>${esc(when(h.at,true))} · ${esc(mad(h.amt))}</span>`).join('')}</div>` : ''}${c.refundable>0 && refundAllowed() ? `<button type="button" class="tw-action" data-tw-refund="${esc(c.refundClient)}">${esc(pick(REFUND.action))}</button>` : ''}</article>`).join('')}</div></section>`;
+    return `<section class="tw-till" aria-label="${esc(pick(TILL.title))}"><div class="tw-till-h"><strong>${esc(pick(TILL.title))}</strong><span>${esc(hint)}</span></div><div class="tw-grid">${cards.map((c) => `<article class="tw-card tw-card-till${c.alert ? ' has-alert' : ''}"${c.refundClient ? ` data-tw-client="${esc(c.refundClient)}" tabindex="-1"` : ''}><div class="tw-card-head"><h3>${esc(c.title)}</h3><span class="tw-pill">${esc(c.status)}</span></div>${c.alert ? `<div class="tw-alert">${esc(c.alert)}</div>` : ''}<div class="tw-meta">${c.meta.filter((m) => m[1] !== '' && m[1] != null).map((m) => `<span><b>${esc(pick(m[0]))}</b>${esc(m[1])}</span>`).join('')}</div>${c.refunds?.length ? `<div class="tw-meta"><b>${esc(pick(REFUND.history))}</b>${c.refunds.map((h)=>`<span>${esc(when(h.at,true))} · ${esc(mad(h.amt))}</span>`).join('')}</div>` : ''}${c.refundable>0 && refundAllowed() ? `<button type="button" class="tw-action" data-tw-refund="${esc(c.refundClient)}">${esc(pick(REFUND.action))}</button>` : ''}</article>`).join('')}</div></section>`;
   }
   function render(nav) {
     const cfg=config(nav); if (!cfg || !window.Kiwi?.appPage) return false;
@@ -414,7 +414,23 @@
       <div class="tw-toolbar"><div class="tw-toolbar-copy"><strong>${esc(pick(cfg.title))}</strong><span>${esc(pick(cfg.subtitle))}</span></div><button data-activation=write class="tw-add" type="button" data-tw-add>${esc(pick(UI.add))} ${esc(pick(cfg.noun))}</button></div>
       <div class="tw-board">${till}${board}</div></section>`;
     const out=window.Kiwi.appPage(nav,{title:pick(cfg.title),subtitle:(venue().name||'')+' · '+pick(cfg.subtitle),body});
-    wire(out?.el || document.querySelector('[data-tw-page]'),cfg); return true;
+    const host=out?.el || document.querySelector('[data-tw-page]');
+    wire(host,cfg); if(nav==='credit')focusCredit(host); return true;
+  }
+  /* « Rembourser l'avance » sur l'alerte de la caisse ouvre dashboard.html#/credit?c=<client> :
+     la fiche de CE client, et son remboursement avec l'avance exacte, pas la liste entière.
+     Gardé jusqu'à ce que la fiche existe (le carnet arrive parfois après la page). */
+  const creditTarget=()=>{try{const m=/^#\/credit\?(.*)$/.exec(location.hash||'');return m?(new URLSearchParams(m[1]).get('c')||''):'';}catch(_){return '';}};
+  let focusClient=creditTarget();
+  window.addEventListener('hashchange',()=>{const id=creditTarget();if(id){focusClient=id;if(openPage?.nav==='credit')render('credit');}});
+  function focusCredit(host){
+    if(!focusClient||!host)return;
+    const card=[...host.querySelectorAll('[data-tw-client]')].find((n)=>n.dataset.twClient===focusClient);
+    if(!card)return;
+    const id=focusClient;focusClient='';
+    card.classList.add('tw-focus');card.setAttribute('aria-current','true');
+    try{card.scrollIntoView({block:'center'});}catch(_){}
+    if(card.querySelector('[data-tw-refund]'))refundModal(id);else card.focus?.();
   }
   function fieldControl(sc,f,r){let hint='';const v=r.values?.[f.id]??r[f.id]??f.default??'',id='tw-'+f.id,req=f.required?' required':'',full=f.full||f.type==='textarea'?' full':'',common=`id="${esc(id)}" name="${esc(f.id)}"${req}`;let control='';
     if(f.type==='textarea')control=`<textarea ${common} maxlength="${f.max||2400}">${esc(v)}</textarea>`;

@@ -108,6 +108,9 @@ export async function refundCreditBook(request, env, merchant, body) {
     const now = Date.now(), saleId = 'crb-' + id;
     hist.push({id:saleId,type:'debt',kind:'advance-refund',refundId:id,amt:amount/100,label:'Remboursement avance',at:new Date(now).toISOString(),method:'transfer'});
     customer.hist = hist;
+    /* Le remboursement change l'avance : les alertes suivent dans la même écriture,
+       pas à la prochaine synchronisation d'une caisse. */
+    creditSettlementAlerts({verticals:{epicerie:{data:{carnet:book}}}});
     const text = JSON.stringify({carnet: book}), rev = row ? Number(row.rev)+1 : 1;
     try {
       const result = await env.DB.batch([
@@ -145,10 +148,6 @@ export function creditSettlementAlerts(doc) {
       g.set(h.id, h); groups.set(h.settlementOf, g);
     }
     const others = (c.creditAlerts || []).filter(a => a && a.kind !== 'offline-double-settlement');
-    const declared = [...groups].filter(([, g]) => g.size > 1).map(([key, g]) => ({
-      id: 'offline-double:' + key, kind: 'offline-double-settlement',
-      advanceCents: [...g.values()].reduce((n, h) => n + cents(h), 0) - Math.max(...[...g.values()].map(cents))
-    }));
     /* Un règlement qui dépasse ce qui restait dû est un état que la caisse ne
      * sait pas produire (commitRepayment refuse un montant au-dessus du solde) :
      * c'est le recouvrement de deux caisses. Un client sans aucune dette avant
@@ -162,6 +161,16 @@ export function creditSettlementAlerts(doc) {
       if (hadDebt && amt > Math.max(0, balance)) excess += amt - Math.max(0, balance);
       balance -= amt;
     }
+    /* Ce qui reste en avance borne les alertes déclarées : un remboursement du
+     * propriétaire les réduit, puis les éteint. Sans ce plafond, l'alerte
+     * « soldé deux fois · 42,50 MAD en avance » restait après le remboursement
+     * complet, avec un lien vers une avance qui n'existait plus. */
+    let left = Math.max(0, -balance);
+    const declared = [...groups].filter(([, g]) => g.size > 1).map(([key, g]) => {
+      const advanceCents = Math.min(left, [...g.values()].reduce((n, h) => n + cents(h), 0) - Math.max(...[...g.values()].map(cents)));
+      left -= advanceCents;
+      return { id: 'offline-double:' + key, kind: 'offline-double-settlement', advanceCents };
+    }).filter(a => a.advanceCents > 0);
     const unexplained = Math.min(excess, Math.max(0, -balance)) - declared.reduce((n, a) => n + a.advanceCents, 0);
     if (unexplained > 0) declared.push({ id: 'overpay:' + c.id, kind: 'offline-double-settlement', advanceCents: unexplained });
     c.creditAlerts = others.concat(declared);

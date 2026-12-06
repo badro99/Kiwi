@@ -31,6 +31,12 @@ ok(a.length === 0, 'once the owner refunds the advance the alert goes away');
 a = alertsOf([debt('d1', 100), pay('p1', 100), pay('p2', 100), debt('r1', 60, { kind: 'advance-refund', refundId: 'x' })]);
 ok(a.length === 1 && a[0].advanceCents === 4000, 'a partial refund leaves the remaining advance on the alert');
 
+/* The case the tills declared (offline + settlementOf) follows the refund too (r22, creditbook#B2). */
+const declared = (...more) => alertsOf([debt('d1', 100), pay('p1', 100, { offline: true, settlementOf: 'd1' }), pay('p2', 100, { offline: true, settlementOf: 'd1' }), ...more]);
+ok(declared(debt('r1', 100, { kind: 'advance-refund', refundId: 'x' })).length === 0, 'a declared double settlement: refunding the whole advance clears the alert');
+a = declared(debt('r1', 60, { kind: 'advance-refund', refundId: 'x' }));
+ok(a.length === 1 && a[0].advanceCents === 4000, 'a declared double settlement: a partial refund leaves the remaining 40 MAD on the alert');
+
 ok(alertsOf([pay('p0', 30)]).length === 0, 'an advance on a customer who never owed anything (imported deposit) is not a double settlement');
 
 const again = creditSettlementAlerts(doc([debt('d1', 100), pay('p1', 100), pay('p2', 100)]));

@@ -2564,7 +2564,7 @@ section('Whole-project regressions');
     'trade-workspaces-test.js',
     'spa-cure-expiry-test.mjs',
     'vertical-state-test.mjs',
-    'credit-book-refund-browser-test.mjs',
+    'credit-book-refund-browser-test.mjs', 'credit-book-double-settlement-browser-test.mjs',
     'credit-book-two-tabs-browser-test.mjs',
     'credit-book-refund-ui-test.mjs', 'credit-book-test.mjs', 'credit-issue-zone-test.mjs', 'epicerie-carnet-test.mjs', 'epicerie-split-pay-test.mjs', 'workspace-breakage-stock-test.mjs', 'payroll-contract-window-test.mjs', 'epicerie-day-margin-test.mjs', 'team-message-sender-test.mjs', 'pay-statement-history-test.mjs', 'epicerie-net-flush-test.mjs', 'epicerie-material-icons-test.mjs', 'legacy-micro-interactions-retired-test.mjs', 'cafe-atlas-poster-retired-test.mjs', 'boutique-low-stock-rule-test.mjs', 'first-sale-celebration-test.mjs', 'liquid-glass-power-test.mjs', 'quick-sale-tenders-test.mjs', 'trial-lifecycle-test.mjs', 'trial-countdown-ui-test.mjs', 'plan-request-test.mjs', 'till-theme-follow-device-test.mjs', 'gift-card-test.mjs', 'avoir-approval-single-use-test.mjs', 'settlements-real-session-test.mjs', 'gift-card-sheet-browser-test.mjs', 'boutique-gift-card-browser-test.mjs', 'reception-shift-test.mjs', 'reception-shift-browser-test.mjs', 'tourist-tax-card-browser-test.mjs',
     'credit-book-dashboard-browser-test.mjs',

@@ -2284,8 +2284,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "695",
-    "sha": "5e52fd03f84eafb2"
+    "v": "696",
+    "sha": "45daf3736b40c941"
   },
   "assets/pos-epicerie-2027.css": {
     "v": "2",
@@ -2300,8 +2300,8 @@
     "sha": "64cd0db0a195e98d"
   },
   "assets/pos-epicerie/carnet.js": {
-    "v": "32",
-    "sha": "7fbb0e0371055083"
+    "v": "33",
+    "sha": "08d5ce2dfb0d4a17"
   },
   "assets/pos-epicerie/kit-2027.js": {
     "v": "1",
@@ -3092,12 +3092,12 @@
     "sha": "1a3ec801b9f2b03e"
   },
   "assets/trade-workspaces.css": {
-    "v": "6",
-    "sha": "6ed04cbae9dd23e3"
+    "v": "7",
+    "sha": "80db09fbea4cfa5e"
   },
   "assets/trade-workspaces.js": {
-    "v": "25",
-    "sha": "cdf8345776260b2d"
+    "v": "26",
+    "sha": "e91d8ee77b032ded"
   },
   "assets/trades.js": {
     "v": "10",
