@@ -4,6 +4,7 @@ import { CATEGORIES, FEATURED, GOALS, HUBS, PATHS, PUBLISHED_LOCALES, TOPIC_CARD
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES } from '../content/features/manifest.mjs';
 import { SITE_LOCALES, TRADES, COMMERCE } from '../content/site/manifest.mjs';
 import { landingFooter as frozenLandingFooter } from './site-chrome.mjs';
+import { subpageFooter } from './subpage-chrome.mjs';
 
 const read = (path) => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const html = read('docs/templates/article.html');
@@ -187,14 +188,13 @@ for (const page of published) {
   ok(graph.some((item) => item['@type'] === page.type), `${page.path} structured data matches its page type`);
   ok(width === 1200 && height === 630, `${page.path} has a unique 1200×630 PNG social image`);
   publishedImages.add(page.image);
-  const localeFooter = landingFooterByLocale[page.locale];
-  /* Le pied de page des guides est celui de la landing, plus un seul lien :
-   * l'Annuaire Kiwi, après « Tarifs » (tools/build-guides.mjs, withDirectoryLink). */
+  /* Le pied de page des guides est celui de l'accueil (tools/build-site.mjs),
+   * plus un seul lien : l'Annuaire Kiwi, après « Tarifs »
+   * (tools/subpage-chrome.mjs, décembre 2026). */
   const directoryLink = new RegExp(`<li><a href="/${page.locale}/(?:annuaire|directory)/"[^>]*>[^<]+</a></li>`);
   const guideFooter = footerFrom(source);
   ok(directoryLink.test(guideFooter), `${page.path} links the Kiwi directory from its footer`);
-  const asLanding = guideFooter.replace(directoryLink, '');
-  ok(footerText(asLanding) === footerText(localeFooter) && JSON.stringify(footerHrefs(asLanding, page.locale)) === JSON.stringify(footerHrefs(localeFooter, page.locale)), `${page.path} preserves the exact ${page.locale.toUpperCase()} landing footer`);
+  ok(guideFooter === footerFrom(subpageFooter(page.locale)), `${page.path} carries the exact ${page.locale.toUpperCase()} home page footer`);
   /* Le pied de page de la landing porte des ancres nues (`#pricing`), justes
    * sur `/fr/` et fausses une fois recopiées dans `/fr/guides/` : le visiteur
    * cliquait « Tarifs » et ne bougeait pas. Le générateur les relocalise, donc
@@ -222,7 +222,7 @@ for (const page of published) {
   ok(sitemap.includes(`<loc>${page.url}</loc>`), `${page.path} is discoverable in sitemap.xml`);
   ok(JSON.stringify(sitemapAlternates) === JSON.stringify(expectedAlternates), `${page.path} sitemap row matches its exact reciprocal locale cluster`);
 
-  const cssVersion = source.match(/article\.css\?v=(\d+)/)?.[1];
+  const cssVersion = source.match(/editorial\.css\?v=(\d+)/)?.[1];
   const jsVersion = source.match(/article\.js\?v=(\d+)/)?.[1];
   publishedVersions.add(`${cssVersion}:${jsVersion}`);
 }
@@ -241,7 +241,8 @@ for (const locale of PUBLISHED_LOCALES) {
   ok(stronglyConnected, `${locale.toUpperCase()} article graph is strongly connected`);
 }
 ok(publishedImages.size === published.length, 'every published locale page has its own social image path');
-ok(publishedVersions.size === 1 && publishedVersions.has('13:5'), 'all published guides use the current shared asset versions');
+ok(publishedVersions.size === 1 && publishedVersions.has(`${stamps['assets/site/editorial.css'].v}:5`), 'all published guides use the current shared asset versions');
+ok(published.every((page) => { const source = read(page.path); return /<link rel="stylesheet" href="\/assets\/site\/site\.css\?v=\d+">/.test(source) && !source.includes('article.css'); }), 'published guides load the home stylesheet and no longer load article.css');
 
 /* ── La bibliothèque · une page de centre de ressources, pas une liste ─────
  * Ces contrôles tiennent la promesse du redesign : la page des guides offre
@@ -274,7 +275,7 @@ for (const locale of PUBLISHED_LOCALES) {
 
   ok(/data-guides-search/.test(hub) && /role="search"/.test(hub), `${label} library offers an accessible search field`);
   ok(!/data-guides-sort|filter-pill|data-category="all"/.test(hub) && /<button type="button" class="goal-pill" data-goal="" aria-pressed="true">/.test(hub), `${label} library has one filter, by problem, with an "all guides" entry (audit H5)`);
-  ok(hub.includes(`<a class="button nav-demo" href="/${locale}/?demo=1" data-kiwi-demo>`) && hub.includes(`<script src="/assets/trades.js?v=${stamps['assets/trades.js'].v}" defer></script>`) && hub.includes(`<script src="/assets/landing-demo-funnel.js?v=${stamps['assets/landing-demo-funnel.js'].v}" defer></script>`), `${label} demo button opens the landing's demo sheet in place`);
+  ok(hub.includes(`<a class="button button--small" href="/${locale}/?demo=1" data-kiwi-demo>`) && hub.includes(`<script src="/assets/trades.js?v=${stamps['assets/trades.js'].v}" defer></script>`) && hub.includes(`<script src="/assets/landing-demo-funnel.js?v=${stamps['assets/landing-demo-funnel.js'].v}" defer></script>`), `${label} demo button opens the landing's demo sheet in place`);
   ok(/<details class="language-menu">/.test(hub) && PUBLISHED_LOCALES.every((code) => hub.includes(`hreflang="${code}" lang="${code}"`)) && /<details class="nav-menu">/.test(hub) && hub.includes(`href="/${locale}/#security"`), `${label} header keeps languages, Sécurité and a phone menu`);
   ok(/data-guides-empty/.test(hub) && /data-guides-reset/.test(hub), `${label} library has an empty state with a reset control`);
   ok(/data-guides-count/.test(hub) && /aria-live="polite"/.test(hub), `${label} library announces how many guides are shown`);
@@ -304,9 +305,9 @@ for (const locale of PUBLISHED_LOCALES) {
   /* CLAUDE.md §4 : la sélection passe par la lentille liquide partagée, jamais
    * par un style de sélection inventé pour cette surface. */
   ok(/<nav class="nav-center" data-lens-demo/.test(hub)
-    && (hub.match(/data-lens-item/g) || []).length === 4
-    && /<a data-lens-item class="on"[^>]*aria-current="page"/.test(hub)
-    && /src="\/assets\/liquid-lens\.js"/.test(hub),
+    && (hub.match(/data-lens-item/g) || []).length === 5
+    && hub.includes(`<a data-lens-item class="on" href="/${locale}/guides/" aria-current="page">`)
+    && /src="\/assets\/liquid-lens\.js\?v=\d+"/.test(hub),
     `${label} navigation marks its active item with the shared liquid lens`);
   ok(hub.includes(`>${TOPICS.length}<`) || hub.includes(`<bdi dir="ltr">${TOPICS.length}</bdi>`), `${label} library hero publishes the real number of guides`);
 
