@@ -684,6 +684,31 @@ html[data-skin-2027="team"] .scope-btn { white-space: nowrap; min-width: 0; padd
   html[data-k-team-split][data-skin-2027="team"] .td-item-name { order: 1; flex: 1 1 60%; }
   html[data-k-team-split][data-skin-2027="team"] .td-item-price { order: 2; }
   html[data-k-team-split][data-skin-2027="team"] .td-item-qty { order: 3; }
-  html[data-k-team-split][data-skin-2027="team"] .td-item-note { order: 4; flex: 1 1 96px; min-width: 0; }
+  html[data-k-team-split][data-skin-2027="team"] .td-item-note { order: 4; flex: 1 0 100%; }
   html[data-k-team-split][data-skin-2027="team"] :is(.td-item-optline, .td-item-promoline, .td-item-noteline) { order: 2; }
 }
+
+/* ── 17 · Un seul « choisi » partout ───────────────────────────────────────
+ * Plats d'une formule, onglets d'unité, motifs d'annulation, convives du
+ * partage : leur état choisi était un aplat menthe à liseré vert. Il prend
+ * la même sélection que les pastilles (surface de sélection + liseré). */
+html[data-skin-2027="team"] :is(.fml-chip, .fml-unit-tab, .void-reason-chip) {
+  border-color: transparent;
+  background-color: var(--k-surface-2); color: var(--k-ink-1);
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout);
+}
+html[data-skin-2027="team"] :is(.fml-chip, .fml-unit-tab) { border-radius: 999px; min-height: 44px; padding-inline: 16px; }
+html[data-skin-2027="team"] .void-reason-chip { border-radius: var(--k-r-3); }
+html[data-skin-2027="team"] .void-reason-chip:hover { border-color: transparent; background-color: var(--k-surface-2); }
+html[data-skin-2027="team"] :is(.fml-chip.on, .fml-unit-tab.active, .void-reason-chip.is-active, .split-conv-tab.is-active) {
+  border-color: transparent;
+  background-color: var(--k-select); color: var(--k-ink-1);
+  box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong);
+  font-weight: var(--k-fw-callout-strong);
+}
+html[data-skin-2027="team"] .void-reason-chip svg { color: var(--k-ink-2); }
+html[data-skin-2027="team"] .split-conv-tab.is-active .split-conv-tab-label { color: var(--k-ink-2); }
+html[data-skin-2027="team"] .split-conv-tab.is-active .split-conv-tab-total { color: var(--k-ink-1); }
+/* La note garde 16 px (sinon iOS zoome) : quand la colonne est trop étroite
+   pour tout l'exemple, il finit sur des points de suspension, pas coupé net. */
+html[data-skin-2027="team"] .td-item-note { text-overflow: ellipsis; }
