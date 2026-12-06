@@ -1,0 +1,417 @@
+{
+  "note": "Qui écrit chaque variable d'état du noyau serveur (assets/serveur-app.js), par fichier. Tenu par tools/serveur-state-owners-test.mjs ; ne fait que descendre (KIWI_UPDATE_SERVEUR_OWNERS=1).",
+  "writers": {
+    "activeCat": [
+      "carte.js",
+      "serveur-app.js"
+    ],
+    "activeFilter": [
+      "serveur-app.js"
+    ],
+    "activeRole": [
+      "session.js",
+      "sync.js"
+    ],
+    "activeSub": [
+      "menu.js",
+      "serveur-app.js"
+    ],
+    "activeTableId": [
+      "serveur-app.js",
+      "session.js",
+      "table-moves.js",
+      "table.js"
+    ],
+    "attendanceAction": [
+      "session.js"
+    ],
+    "attendanceCode": [
+      "serveur-app.js",
+      "session.js"
+    ],
+    "btPillLeft": [
+      "floor.js"
+    ],
+    "btPillW": [
+      "floor.js"
+    ],
+    "cardApproved": [
+      "payments.js"
+    ],
+    "cardConfirmBtn": [
+      "payments.js"
+    ],
+    "cardFootTimer": [
+      "payments.js"
+    ],
+    "cardModal": [
+      "payments.js"
+    ],
+    "cardSuccessTimer": [
+      "payments.js"
+    ],
+    "cashAmountOverride": [
+      "payments.js"
+    ],
+    "cashConfirm": [
+      "payments.js"
+    ],
+    "cashInput": [
+      "payments.js"
+    ],
+    "cashModal": [
+      "payments.js"
+    ],
+    "cashPay": [
+      "payments.js"
+    ],
+    "cashRendu": [
+      "payments.js"
+    ],
+    "cashRenduVal": [
+      "payments.js"
+    ],
+    "cashSettled": [
+      "payments.js"
+    ],
+    "cashStepInput": [
+      "payments.js"
+    ],
+    "cashStepSuccess": [
+      "payments.js"
+    ],
+    "cashSuccessRendu": [
+      "payments.js"
+    ],
+    "catLabels": [
+      "carte.js"
+    ],
+    "catOrder": [
+      "carte.js"
+    ],
+    "currentScope": [
+      "serveur-app.js"
+    ],
+    "currentTab": [
+      "floor.js"
+    ],
+    "currentUser": [
+      "session.js"
+    ],
+    "dirtyOrders": [
+      "orders.js",
+      "serveur-app.js",
+      "session.js",
+      "sync.js"
+    ],
+    "employeeI18nAttrs": [
+      "basics.js"
+    ],
+    "employeeI18nLast": [
+      "basics.js"
+    ],
+    "employeeI18nOriginal": [
+      "basics.js"
+    ],
+    "employeeLanguage": [
+      "basics.js"
+    ],
+    "employeePaymentRefs": [
+      "payments.js"
+    ],
+    "employeePaymentsInFlight": [
+      "payments.js"
+    ],
+    "employeeStoreZone": [
+      "session.js"
+    ],
+    "fmlDraft": [
+      "menu.js",
+      "serveur-app.js"
+    ],
+    "hoursHistoryCursor": [
+      "serveur-app.js"
+    ],
+    "itemOptions": [
+      "carte.js"
+    ],
+    "lineSeq": [
+      "orders.js",
+      "serveur-app.js"
+    ],
+    "liveEmployeeState": [
+      "serveur-app.js",
+      "session.js"
+    ],
+    "menuContextId": [
+      "serveur-app.js",
+      "session.js",
+      "table.js"
+    ],
+    "menuItems": [
+      "carte.js"
+    ],
+    "mrgSelectedTargetId": [
+      "serveur-app.js",
+      "sync.js",
+      "table-moves.js"
+    ],
+    "mrgSourceId": [
+      "sync.js",
+      "table-moves.js"
+    ],
+    "newTableCovers": [
+      "serveur-app.js",
+      "table-moves.js"
+    ],
+    "newTableId": [
+      "table-moves.js"
+    ],
+    "nfcTapped": [
+      "session.js"
+    ],
+    "optDraft": [
+      "menu.js",
+      "serveur-app.js"
+    ],
+    "optionGroups": [
+      "carte.js"
+    ],
+    "payTableId": [
+      "payments.js"
+    ],
+    "pinBusy": [
+      "serveur-app.js",
+      "session.js"
+    ],
+    "pinInput": [
+      "serveur-app.js",
+      "session.js"
+    ],
+    "reader": [
+      "payments.js"
+    ],
+    "ROLES": [
+      "serveur-app.js"
+    ],
+    "SCHEDULE_DATA": [
+      "session.js"
+    ],
+    "scheduleMonthCursor": [
+      "serveur-app.js"
+    ],
+    "seedOrders": [
+      "serveur-app.js"
+    ],
+    "selectedVoidIsWaste": [
+      "serveur-app.js",
+      "table.js"
+    ],
+    "selectedVoidReason": [
+      "serveur-app.js",
+      "table.js"
+    ],
+    "servers": [
+      "serveur-app.js",
+      "session.js"
+    ],
+    "serviceBillAwaiting": [
+      "orders.js",
+      "session.js",
+      "sync.js"
+    ],
+    "serviceCanonicalOrders": [
+      "payments.js",
+      "sync.js"
+    ],
+    "serviceCanonicalReady": [
+      "sync.js"
+    ],
+    "serviceClientRows": [
+      "payments.js"
+    ],
+    "serviceDraftTimers": [
+      "orders.js",
+      "session.js"
+    ],
+    "serviceEventSeen": [
+      "sync.js"
+    ],
+    "serviceEventSince": [
+      "sync.js"
+    ],
+    "serviceHistoryDurable": [
+      "sync.js"
+    ],
+    "serviceHistoryKey": [
+      "sync.js"
+    ],
+    "serviceMineTables": [
+      "sync.js"
+    ],
+    "serviceNotifications": [
+      "sync.js"
+    ],
+    "serviceOrderSince": [
+      "sync.js"
+    ],
+    "serviceOrderStatus": [
+      "serveur-app.js",
+      "sync.js"
+    ],
+    "servicePausedTables": [
+      "sync.js"
+    ],
+    "servicePaymentTally": [
+      "shift-report.js"
+    ],
+    "servicePlanTick": [
+      "sync.js"
+    ],
+    "serviceReopenedBills": [
+      "sync.js"
+    ],
+    "serviceReopenedBillsAvailable": [
+      "sync.js"
+    ],
+    "serviceStateVersion": [
+      "sync.js"
+    ],
+    "serviceSyncTimer": [
+      "sync.js"
+    ],
+    "serviceTableLocks": [
+      "sync.js"
+    ],
+    "serviceTableSessionRevisions": [
+      "session.js",
+      "sync.js"
+    ],
+    "serviceTableSessions": [
+      "sync.js"
+    ],
+    "serviceUnread": [
+      "floor.js",
+      "sync.js"
+    ],
+    "serviceVisitCredit": [
+      "sync.js"
+    ],
+    "shiftStart": [
+      "session.js"
+    ],
+    "splitPayCallback": [
+      "payments.js"
+    ],
+    "splitState": [
+      "payments.js"
+    ],
+    "svCarteAt": [
+      "carte.js"
+    ],
+    "svCarteFlight": [
+      "carte.js"
+    ],
+    "svCarteSlug": [
+      "carte.js"
+    ],
+    "svCarteState": [
+      "carte.js"
+    ],
+    "svCarteText": [
+      "carte.js"
+    ],
+    "svCats": [
+      "carte.js"
+    ],
+    "svDeferred": [
+      "basics.js"
+    ],
+    "svDraftTimer": [
+      "orders.js"
+    ],
+    "svDrainAt": [
+      "sync.js"
+    ],
+    "svDrainTimer": [
+      "sync.js"
+    ],
+    "svFormulaItems": [
+      "carte.js"
+    ],
+    "svLastTouch": [
+      "serveur-app.js"
+    ],
+    "svPendingBatches": [
+      "orders.js",
+      "session.js"
+    ],
+    "svPendingRef": [
+      "orders.js",
+      "session.js"
+    ],
+    "svPromos": [
+      "carte.js"
+    ],
+    "svSendFlights": [
+      "orders.js"
+    ],
+    "svStations": [
+      "carte.js"
+    ],
+    "svStoreName": [
+      "session.js"
+    ],
+    "svSync": [
+      "serveur-app.js",
+      "sync.js"
+    ],
+    "svTouching": [
+      "serveur-app.js"
+    ],
+    "tableClients": [
+      "payments.js",
+      "session.js"
+    ],
+    "tableOrders": [
+      "menu.js",
+      "orders.js",
+      "session.js",
+      "sync.js",
+      "table.js"
+    ],
+    "tables": [
+      "orders.js",
+      "payments.js",
+      "serveur-app.js",
+      "session.js",
+      "sync.js"
+    ],
+    "tablesPaid": [
+      "payments.js",
+      "session.js",
+      "shift-report.js"
+    ],
+    "tableSplits": [
+      "payments.js",
+      "serveur-app.js",
+      "sync.js"
+    ],
+    "teamMessageSeen": [
+      "session.js"
+    ],
+    "trfFromId": [
+      "sync.js",
+      "table-moves.js"
+    ],
+    "trfSelectedToId": [
+      "serveur-app.js",
+      "sync.js",
+      "table-moves.js"
+    ],
+    "voidLineTarget": [
+      "serveur-app.js",
+      "table.js"
+    ]
+  }
+}

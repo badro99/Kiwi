@@ -2832,8 +2832,8 @@
     "sha": "500072ae7c6ec283"
   },
   "assets/serveur-app.js": {
-    "v": "52",
-    "sha": "a0f9302a349ffa72"
+    "v": "53",
+    "sha": "8013f3df0a078f11"
   },
   "assets/serveur-courses.js": {
     "v": "1",
@@ -2860,20 +2860,16 @@
     "sha": "d8e9cb7fea38589b"
   },
   "assets/serveur/open-table-follow.mjs": {
-    "v": "1",
-    "sha": "359c3391f799e1ee"
-  },
-  "assets/serveur/reopened-bill.mjs": {
-    "v": "1",
-    "sha": "5911048d786d702a"
+    "v": "2",
+    "sha": "bebdb7011aa3e9e2"
   },
   "assets/serveur/sale-post.mjs": {
-    "v": "3",
-    "sha": "91473515fc57a750"
+    "v": "4",
+    "sha": "8b9d4169cbf65676"
   },
   "assets/serveur/service.js": {
-    "v": "82",
-    "sha": "2983fbf2932c0652"
+    "v": "84",
+    "sha": "7f9190ad1f8a6873"
   },
   "assets/service-requests.js": {
     "v": "7",

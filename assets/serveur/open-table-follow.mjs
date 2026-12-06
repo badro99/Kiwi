@@ -19,10 +19,10 @@
  * La première lecture après l'ouverture d'une table ne fait que retenir son
  * état : pas de second dessin juste après l'ouverture.
  *
- * Module à part : assets/serveur/service-runtime.js est gelé à sa taille
- * (tools/file-size-baseline.json) et sa preuve de découpe n'accepte pas de
- * nouvelle fonction. Il lit les liaisons globales des scripts classiques
- * (tables, activeTableId, serviceTableSessions…) comme ./reopened-bill.mjs. */
+ * Module à part, chargé à la demande : écrit quand l'app serveur n'acceptait
+ * aucune nouvelle fonction (avant l'étape 3 du rework serveur). Il lit les
+ * liaisons globales des scripts classiques (tables, activeTableId,
+ * serviceTableSessions…) comme n'importe quel script. */
 
 const seen = { table: null, visit: '', sig: '' };
 

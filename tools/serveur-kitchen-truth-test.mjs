@@ -181,15 +181,16 @@ function grab(src, startRe, label) {
 
 /* ── 4b. Espèces : « Confirmer » enregistre, « Fermer » ne fait que fermer ── */
 {
-  /* L'état vit dans le noyau, l'écouteur de « Confirmer » dans payments.js. */
-  const block = serveurSource.core('    let cashSettled = false;', '    serveurPaymentEvents8();')
-    + serveurSource.functions(['serveurPaymentEvents8']) + '\nserveurPaymentEvents8();';
+  /* L'état vit dans le noyau, les écouteurs de la feuille espèces dans payments.js
+     (serveurCashEvents, rework étape 5 : une fonction par feuille). */
+  const block = serveurSource.core('    let cashSettled = false;', '    serveurCashEvents();')
+    + serveurSource.functions(['serveurCashEvents']) + '\nserveurCashEvents();';
   ok(/cashConfirm\.addEventListener\('click'/.test(block), 'le bloc de confirmation espèces existe');
   const run = async (payResult) => {
-    const handlers = {};
-    const el = () => ({ hidden: false, disabled: false, dataset: {}, textContent: '', value: '',
-      addEventListener(t, fn) { handlers[t] = fn; } });
+    const el = () => ({ hidden: false, disabled: false, dataset: {}, textContent: '', value: '', on: {},
+      addEventListener(t, fn) { this.on[t] = fn; } });
     const c = vm.createContext({
+      $$: () => [], cashModal: el(),
       cashConfirm: el(), cashInput: Object.assign(el(), { value: '200' }),
       cashStepInput: el(), cashStepSuccess: Object.assign(el(), { hidden: true }), cashSuccessRendu: el(),
       payTableId: 'T4', calls: [], renduCalls: 0,
@@ -203,8 +204,8 @@ function grab(src, startRe, label) {
       function updateRendu() { renduCalls++; }
       ${block}
       globalThis.__state = () => ({ cashSettled });`, c);
-    await c.cashConfirm && handlers.click();
-    return { c, h: handlers };
+    await c.cashConfirm.on.click();
+    return { c, h: c.cashConfirm.on };
   };
   const good = await run('true');
   ok(good.c.calls.length === 1 && good.c.calls[0][1] === 'cash', '« Confirmer » enregistre la vente une fois', good.c.calls);

@@ -879,7 +879,7 @@
     ]
   },
   "assets/serveur/service.js": {
-    "entryPoints": 163,
+    "entryPoints": 162,
     "owners": [
       "__kiwiShiftProgress",
       "kgRenderProfil",
@@ -895,7 +895,7 @@
     ]
   },
   "assets/serveur/payments.js": {
-    "entryPoints": 56,
+    "entryPoints": 51,
     "owners": []
   },
   "assets/team/profile-ui.js": {

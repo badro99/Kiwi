@@ -18,8 +18,8 @@
 'use strict';
 var CACHE = 'kiwi-app-v674';
 var SHELL = [
-  '/assets/serveur/open-table-follow.mjs?v=1',
-  '/assets/serveur/sale-post.mjs?v=3',
+  '/assets/serveur/open-table-follow.mjs?v=2',
+  '/assets/serveur/sale-post.mjs?v=4',
   '/assets/caisse/deals.js?v=5',
   '/assets/menu-promos-studio.js?v=4',
   '/assets/hotel/stay-invoice.mjs?v=2',
@@ -52,7 +52,6 @@ var SHELL = [
   '/assets/retail-avance.js?v=7',
   '/assets/retail-open-tickets.js?v=3',
   '/assets/request-deadline.mjs?v=1',
-  '/assets/serveur/reopened-bill.mjs?v=1',
   '/assets/pos-maison/cash-moves.js?v=10',
   '/assets/pos-maison/drawer.js?v=2',
   '/assets/pos-maison/avoir-sheet.js?v=10', '/assets/pos-maison/gift-exchange.js?v=92', '/assets/pos-maison/gift-exchange-entry.js?v=92', '/assets/pos-maison/gift-exchange-core.js?v=2',
@@ -231,8 +230,8 @@ var SHELL = [
   '/assets/serveur-2027.css?v=1',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
   '/assets/serveur/app.js?v=2',
-  '/assets/serveur/service.js?v=82',
-  '/assets/serveur-app.js?v=52',
+  '/assets/serveur/service.js?v=84',
+  '/assets/serveur-app.js?v=53',
   /* L'écran cuisine. Dans la coquille hors-ligne parce qu'une cuisine est
      l'endroit du commerce où le wifi est le plus mauvais · mur porteur, four,
      sous-sol. La tablette doit au minimum se rouvrir sur son dernier tableau

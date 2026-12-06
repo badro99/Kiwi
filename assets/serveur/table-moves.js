@@ -19,6 +19,7 @@ async function confirmNewTable() {
       const id = newTableId;
       const confirm = $('#nt-confirm');
       if (confirm) confirm.disabled = true;
+      let opened = null;
       if (!SV_DEMO) {
         try {
           const response = await svFetchJson('/api/order/queue', {   // délai réel : « Installer » ne reste jamais grisé
@@ -28,8 +29,7 @@ async function confirmNewTable() {
           });
           const saved = response.data;
           if (!response.ok || !saved || !saved.ok || !saved.session) throw new Error('open-failed');
-          serviceTableSessions.set(id, String(saved.session));
-          serviceTableSessionRevisions.set(id, Number(saved.revision) || 0);
+          opened = saved;
         } catch (_) {
           if (confirm) confirm.disabled = false;
           toast(`Table ${id} · ouverture non enregistrée, réessayez`, 4800);
@@ -41,13 +41,9 @@ async function confirmNewTable() {
       t.covers = newTableCovers;
       t.status = 'ka-yaklo';
       t.elapsed = 0;
-      /* A physical table is reusable; its previous visit is not. Drop any
-         canonical rows still cached on this phone before creating the next
-         bill. The new visit has no order yet, so nothing legitimate is lost. */
-      Array.from(serviceCanonicalOrders.entries()).forEach(([orderId, order]) => {
-        if (String(order.table) === String(id)) serviceCanonicalOrders.delete(orderId);
-      });
-      tableOrders[id] = [];
+      /* A physical table is reusable; its previous visit is not: whatever this
+         phone still held for it goes before the next bill (svStartTableVisit). */
+      svStartTableVisit(id, opened && opened.session, opened && opened.revision);
       publishServiceTableState(id, t.status, t.covers, false);
       activeTableId = id;
       newTableId = null;
@@ -101,6 +97,7 @@ async function confirmTransferTable() {
       const toT = tables[to];
       if (!fromT || !toT) return;
 
+      let movedRevision = 0;
       if (!SV_DEMO) {
         /* Un geste, une opération : renvoyé après une réponse perdue, le même
            identifiant fait rejouer au serveur le déplacement déjà fait au lieu
@@ -126,7 +123,7 @@ async function confirmTransferTable() {
             throw new Error((data && data.error) || 'transfer-failed');
           }
           delete confirmTransferTable.pendingIntent;
-          serviceTableSessionRevisions.set(to, Number(data.revision) || (serviceTableSessionRevisions.get(from) || 0));
+          movedRevision = Number(data.revision) || 0;
         } catch (err) {
           if (confirmBtn) confirmBtn.disabled = false;
           if (err && err.lost) return;
@@ -140,42 +137,17 @@ async function confirmTransferTable() {
       toT.covers = fromT.covers;
       toT.elapsed = fromT.elapsed;
       toT.orderNo = fromT.orderNo;
-      tableOrders[to] = tableOrders[from] || [];
-      if (dirtyOrders.has(from)) {
-        dirtyOrders.delete(from);
-        dirtyOrders.add(to);
-      }
-      if (tableSplits.has(from)) {
-        tableSplits.set(to, tableSplits.get(from));
-        tableSplits.delete(from);
-      }
+      svMoveTableVisit(from, to, movedRevision);   // lignes, « à envoyer », partage, acompte, session, commandes de la file
       /* Le « Lancer » resté sans réponse suit la table : laissé sous l'ancien numéro, il repartait vers la
          table vide au retour du réseau, et la nouvelle table renvoyait les mêmes plats sous une autre référence. */
       const movedBatch = svReadPending(from);
       if (movedBatch) { svForgetPending(from); svWritePending(to, movedBatch); }
-      // L'acompte suit la visite déplacée, comme son partage.
-      if (serviceVisitCredit.has(from)) serviceVisitCredit.set(to, serviceVisitCredit.get(from));
-      else serviceVisitCredit.delete(to);
-      serviceVisitCredit.delete(from);
-      if (serviceTableSessions.has(from)) {
-        const movedRevision = serviceTableSessionRevisions.get(to) || serviceTableSessionRevisions.get(from) || 0;
-        serviceTableSessions.set(to, serviceTableSessions.get(from));
-        serviceTableSessionRevisions.set(to, movedRevision);
-        serviceTableSessions.delete(from);
-        serviceTableSessionRevisions.delete(from);
-      }
 
       // Reset Source Table
       fromT.status = 'khawya';
       fromT.covers = 0;
       fromT.elapsed = 0;
       delete fromT.orderNo;
-      delete tableOrders[from];
-
-      // Update Canonical Orders cached on this device
-      Array.from(serviceCanonicalOrders.values()).forEach(order => {
-        if (order && String(order.table) === String(from)) order.table = to;
-      });
 
       publishServiceTableState(from, 'khawya', 0, false);
       publishServiceTableState(to, toT.status, toT.covers, false);
@@ -268,49 +240,16 @@ async function confirmMergeTable() {
         }
       }
 
-      // Merge order lines
-      const sourceLines = tableOrders[source] || [];
-      const targetLines = tableOrders[target] || [];
-      tableOrders[target] = targetLines.concat(sourceLines);
       targetT.covers = (targetT.covers || 0) + (sourceT.covers || 0);
-
-      if (dirtyOrders.has(source)) {
-        dirtyOrders.delete(source);
-        dirtyOrders.add(target);
-      }
       const mergedBatch = svReadPending(source);   // même règle qu'au déplacement (deux lots en attente : fusion refusée plus haut)
       if (mergedBatch) { svForgetPending(source); svWritePending(target, mergedBatch); }
 
-      /* Ce qui a déjà été payé sur l'une ou l'autre table suit la visite
-         fusionnée : on facture le reste que le serveur vient de calculer, et
-         les partages en cours, bâtis sur l'ancienne addition de chaque table,
-         n'ont plus de sens. Un partage repris rejouerait des parts déjà
-         payées ; un nouveau partage se fait sur le reste. */
-      if (merged && Number.isFinite(Number(merged.creditCents))) {
-        if (Number(merged.creditCents) > 0) serviceVisitCredit.set(target, Math.round(Number(merged.creditCents)));
-        else serviceVisitCredit.delete(target);
-      }
-      serviceVisitCredit.delete(source);
-      [source, target].forEach((id) => {
-        tableSplits.delete(id);
-        const session = serviceTableSessions.get(id);
-        if (!session || SV_DEMO) return;
-        try {
-          const refs = empPayRefsRead(), key = 'split:' + empPayRefKey('visit') + ':' + session;
-          if (refs[key]) { delete refs[key]; localStorage.setItem(EMP_PAY_REFS_KEY, JSON.stringify(refs)); }
-        } catch (_) {}
-      });
+      /* Lignes, « à envoyer », acompte, partages, session et commandes de la file
+         passent à la table d'arrivée (svMergeTableVisit). */
+      svMergeTableVisit(source, target, merged ? Number(merged.creditCents) : NaN);
 
       sourceT.status = 'khawya'; sourceT.covers = 0; sourceT.elapsed = 0;   // la table d'origine est libre
       delete sourceT.orderNo;
-      delete tableOrders[source];
-      serviceTableSessions.delete(source);
-      serviceTableSessionRevisions.delete(source);
-
-      // Update Canonical Orders cached on this device
-      Array.from(serviceCanonicalOrders.values()).forEach(order => {
-        if (order && String(order.table) === String(source)) order.table = target;
-      });
 
       /* La fusion a déjà fermé la visite d'origine côté serveur : redemander sa fermeture était refusé
          (409 session-required) et la table restait « En cours » partout. On publie seulement « libre ». */

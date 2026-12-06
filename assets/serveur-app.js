@@ -579,22 +579,7 @@
     let serviceUnread = 0;
     let serviceHistoryKey = '', serviceHistoryDurable = true;
 
-
-
-
-
-
-
-
     let serviceTableLocks = {};
-
-
-
-
-
-
-
-
 
     /* ── Ce que l'app sait, et depuis quand ──────────────────────────────────
      * Les erreurs de synchro étaient avalées (`.catch(() => {})`) : sans
@@ -606,10 +591,6 @@
     const SV_POLL_TIMEOUT_MS = 10000;
     const SV_POLL_SKIP = {};
     const svSync = { lastOkAt: 0, failing: false, resumedAt: 0 };
-
-
-
-
 
     window.addEventListener('online', () => { svRenderSyncStatus(); if (shiftStart && !SV_DEMO) { try { pollServiceSync(); } catch (_) {} } });
     window.addEventListener('offline', () => {
@@ -638,7 +619,6 @@
        une ligne le dit au-dessus du plan, et un plan vide distingue
        « chargement », « injoignable » et « réellement vide ». */
 
-
     /* Six secondes restent la cadence de référence : c'est elle qui tient
        partout tant que le concentrateur temps réel n'est pas déployé, et c'est
        elle qui revient d'elle-même à la moindre coupure de socket. Quand une
@@ -666,7 +646,6 @@
      * commande, pas une seconde. */
     let svDrainAt = 0, svDrainTimer = 0; // fenêtre de 4 s, et le vidage reporté à sa fin
 
-
     window.addEventListener('online', () => { try { svDrainPendingBatches(); } catch (_) {} });
     /* Le dernier instant où l'on peut encore écrire : l'onglet que l'iOS
        recycle ne repasse pas par un événement plus tardif. */
@@ -675,14 +654,12 @@
       if (document.visibilityState === 'hidden') { try { svSaveDrafts(); } catch (_) {} }
     });
 
-
     /* A service login is an identity boundary, not just a different name in
        the header. Table drafts live in memory so they survive navigation inside
        one shift, but they must NEVER survive logout / clock-out and become the
        next employee's bill. In particular, cancel every delayed state upload
        before clearing the lines: otherwise a 300 ms timer created by employee A
        fires after employee B logs in and republishes A's bill with B's session. */
-
 
     /* ===========================================================
        Six-digit caisse code — gates "Pointer l'arrivée"
@@ -691,8 +668,6 @@
        shown by the paired caisse proves they are inside the store.
        =========================================================== */
     let nfcTapped = false;
-
-
 
     $('#attendance-code').addEventListener('input', (event) => {
       const value = String(event.target.value || '').replace(/\D/g, '').slice(0, 6);
@@ -736,7 +711,6 @@
     /* The shift is open: the same entry whether the code came from the field
        above or from the kit's pad (kiwiSkin2027:team). */
 
-
     /* ===========================================================
        BROWSE MODE — consult schedule from home without clocking in
        -----------------------------------------------------------
@@ -748,9 +722,6 @@
            returns to the normal clock-in flow if they're actually
            at the restaurant.
        =========================================================== */
-
-
-
 
     // Entry point on clock-in screen
     $('#ci-browse-link').addEventListener('click', () => {
@@ -773,12 +744,6 @@
 
     /* ---------- Greeting flash sequence (post clock-in) ---------- */
 
-
-
-
-
-
-
     /* The lock names nobody until someone has signed in on this phone: on a
        fresh install it greeted "Yassir", a stranger to whoever holds it. Once
        an employee has used the device we greet them, with a way to hand over. */
@@ -790,9 +755,6 @@
       pinInput = ''; renderPinDots();
     });
 
-
-
-
     /* Pointage gardé sur le téléphone (réseau coupé) : l'employé le sait, puis
        apprend qu'il est parti, ou qu'il a été refusé (assets/employee-live.js). */
     const PUNCH_SAVED = 'Pointage enregistré sur ce téléphone · envoi dès le retour du réseau';
@@ -803,7 +765,6 @@
       else if (d.sent && !d.pending) toast('Pointage du téléphone envoyé', 2400);
     });
 
-
     /* ---------- Design 2027 (kiwiSkin2027:team) ----------
        The sign-in and the attendance code on the kit's pad
        (assets/kit/team-pin.js), judged by KiwiPinFlow's team and clock rows.
@@ -811,12 +772,8 @@
        decide stays here: loading the session, and what follows a recorded
        clock-in or clock-out. Flag off, KiwiTeamPin never exists. */
 
-
-
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountTeamSignIn);
     else mountTeamSignIn();
-
-
 
     $('#profil-clockout').addEventListener('click', () => {
       clockOut();
@@ -827,8 +784,6 @@
     let btPillLeft = null, btPillW = null;
 
     window.addEventListener('resize', () => moveBtPill(true));
-
-
 
     $$('.bt-btn').forEach(btn => {
       btn.addEventListener('click', () => setTab(btn.dataset.tab));
@@ -843,22 +798,6 @@
       'ka-tkhdam':    'Paiement…',
       'khlass':       'Réglée',
     };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     $('#scope-toggle').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-scope]');
@@ -898,11 +837,7 @@
 
     /* ---------- Table Detail Screen ---------- */
 
-
-
-
     /* Special table detail view when a split is in progress */
-
 
     /* Leave the table-detail screen and land cleanly on the FLOOR.
        Bug fix: the back arrow / "Lancer" used to call showScreen('screen-main')
@@ -911,7 +846,6 @@
        currentTab is 'menu') you were dropped onto the Menu panel still showing
        "Commande pour Tx", with no back affordance. The screen felt frozen.
        Always return to the Tables floor and clear the lingering order context. */
-
 
     /* ---- back button ---- */
     $('#td-back').addEventListener('click', returnToFloor);
@@ -1094,15 +1028,8 @@
         tables[id].status = 'khawya';
         tables[id].covers = 0;
         tables[id].elapsed = 0;
-        delete tableOrders[id];
         delete tables[id].orderNo;
-        dirtyOrders.delete(id);
-        tableSplits.delete(id);
-        serviceTableSessions.delete(id);
-        serviceTableSessionRevisions.delete(id);
-        Array.from(serviceCanonicalOrders.entries()).forEach(([orderId, order]) => {
-          if (String(order.table) === String(id)) serviceCanonicalOrders.delete(orderId);
-        });
+        svDropTableVisit(id);
         returnToFloor();
         if (!result.ok) toast(`Table ${id} annulée · cuisine prévenue · plan en cours de synchronisation`, 5200);
         else toast(`Table ${id} annulée · ${result.cancelled} commande${result.cancelled > 1 ? 's' : ''} retirée${result.cancelled > 1 ? 's' : ''} · cuisine prévenue`);
@@ -1136,7 +1063,6 @@
     /* ── LA COMMANDE EN ATTENTE DE CETTE TABLE ────────────────────────────
      * `serviceCanonicalOrders` porte déjà tout ce qui vit sur le plancher,
      * statut compris. On ne garde que ce qui attend vraiment une décision. */
-
 
     /* ── ACCEPTER DEPUIS LA SALLE ─────────────────────────────────────────
      * Le serveur engage la cuisine et signe de son nom : `server` voyage avec
@@ -1242,11 +1168,6 @@
     /* Le parent facturé et les composants gratuits sont atomiques. Le lien
        formulaUid évite de toucher une boisson identique ajoutée hors formule. */
 
-
-
-
-
-
     $('#void-reasons-chips') && $('#void-reasons-chips').addEventListener('click', (e) => {
       const chip = e.target.closest('.void-reason-chip');
       if (!chip) return;
@@ -1266,14 +1187,9 @@
       }
     });
 
-
-
     /* ---------- New Table modal ---------- */
     let newTableId = null;
     let newTableCovers = 2;
-
-
-
 
     $('#new-table-modal').addEventListener('click', (e) => {
       const chip = e.target.closest('[data-nt-covers]');
@@ -1286,14 +1202,6 @@
     /* ---------- Transfer Table modal ---------- */
     let trfFromId = null;
     let trfSelectedToId = null;
-
-
-
-
-
-
-
-
 
     $('#transfer-table-modal').addEventListener('click', (e) => {
       const card = e.target.closest('[data-trf-to]');
@@ -1317,12 +1225,6 @@
     let mrgSourceId = null;
     let mrgSelectedTargetId = null;
 
-
-
-
-
-
-
     $('#merge-table-modal').addEventListener('click', (e) => {
       const card = e.target.closest('[data-mrg-target]');
       if (card) {
@@ -1343,19 +1245,11 @@
 
     /* ---------- Menu tab ---------- */
 
-
     /* ── Une carte vide n'est pas une carte pas encore arrivée ─────────────
        « Carte pas encore composée » s'affichait AVANT la première réponse,
        et aussi quand le serveur était injoignable : le serveur lisait qu'il
        n'y avait rien à vendre. Trois états désormais : en chargement,
        injoignable, et réellement vide (le serveur a répondu sans plat). */
-
-
-
-
-
-
-
 
     /* « Souvent avec… » : l'article que les tickets de ce commerce associent
        le plus souvent au dernier plat pris pour cette table (calcul serveur
@@ -1363,23 +1257,10 @@
        la table, jamais un article qu'on ne peut pas vendre seul en ce moment.
        Le « + » passe par le même chemin qu'un toucher sur la carte du plat. */
 
-
-
-
-
     /* ---------- Options sheet — forced before a dish with groups joins the order ---------- */
     let optDraft = null;  // { itemId, sel: { groupId: value | Set | bool } }
 
-
-
-
-
-
-
-
-
     /* Push a configured line (stacking identical configs that have no manual note). */
-
 
     $('#opt-modal').addEventListener('click', (e) => {
       if (e.target === $('#opt-modal') || e.target.closest('#opt-cancel')) { closeOptionsSheet(); return; }
@@ -1396,12 +1277,6 @@
     /* ---------- Formule / Menus Composés Sheet ---------- */
     let fmlDraft = null;
 
-
-
-
-
-
-
     /* ── LE CAFÉ INCLUS A AUSSI SA QUESTION ─────────────────────────────
        Browse, 2026-10-05 : l'Espresso d'une formule brunch porte, vendu seul,
        un choix obligatoire « Hot or Ice ». La feuille de formule ne le posait
@@ -1410,22 +1285,6 @@
        ici, sous le choix, pour chaque article inclus qui porte un choix unique
        obligatoire. Pas de prix affiché : un article inclus ne facture pas ses
        options (functions/api/order/_lib.js · formula-part à 0). */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     $('#formula-modal').addEventListener('click', (e) => {
       if (e.target === $('#formula-modal') || e.target.closest('#fml-cancel')) {
@@ -1523,7 +1382,6 @@
     });
 
     /* Menu-card +/- — + adds a unit, - removes from the plain line (else the last). */
-
 
     $('#menu-grid').addEventListener('click', (e) => {
       const step = e.target.closest('.step-btn');
@@ -1693,11 +1551,8 @@
      * exactement le moment où il faut le garder. */
     const EMP_PAY_REFS_KEY = 'kiwiEmployeePaymentRefs';
 
-
     /* Une clé par établissement : un serveur qui change de boutique ne doit pas
        rejouer l'identifiant d'une table portant le même numéro ailleurs. */
-
-
 
     /* Le serveur a encaissé ce qui était dû au moment du paiement, mais une
        commande est arrivée entre-temps (un dessert entre deux parts d'un
@@ -1707,16 +1562,9 @@
        encaissement prend un identifiant neuf (rejouer l'ancien serait
        dédupliqué comme la même vente). */
 
-
     let serviceClientRows = [];
 
-
-
-
-
-    serveurPaymentEvents1();
-    serveurPaymentEvents2();
-    serveurPaymentEvents3();
+    serveurPayChoiceEvents();
 
     /* ---------- CARD modal ---------- */
     let splitPayCallback = null;
@@ -1743,14 +1591,7 @@
     let cardApproved = false;
     const cardConfirmBtn = $('#card-confirm');
 
-    serveurPaymentEvents4();
-
-
-
-
-
-
-    serveurPaymentEvents5();
+    serveurCardEvents();
 
     /* ---------- CASH modal ---------- */
     let cashAmountOverride = null;
@@ -1763,13 +1604,6 @@
     const cashStepSuccess = $('#cash-step-success');
     const cashSuccessRendu = $('#cash-success-rendu');
 
-
-
-
-
-
-    serveurPaymentEvents6();
-    serveurPaymentEvents7();
     /* « Confirmer » ENREGISTRE la vente ; « Fermer » ne fait que fermer.
        Avant, l'écran disait « Espèces confirmées » dès « Confirmer », et la
        vente ne partait qu'au « Fermer » suivant : une app fermée, un
@@ -1778,12 +1612,10 @@
        d'accord ; un refus laisse la feuille ouverte, montant intact. */
     let cashSettled = false;
     let cashPay = null;                      // paiement d'une part (addition partagée)
-    serveurPaymentEvents8();
-    serveurPaymentEvents9();
+    serveurCashEvents();
 
     /* ---------- Mark paid ---------- */
     const employeePaymentsInFlight = new Set();
-
 
     /* ---------- SPLIT BILL ---------- */
     /* Regroupe l'addition par plat pour le partage. Deux plats du même nom à
@@ -1814,46 +1646,13 @@
        customers, and come back to keep encaisser. */
     const tableSplits = new Map();  // tableId → { mode, parts, paidCount, total }
 
-
-
-
-
-
-
-
-
     /* ---- Par article helpers ---- */
-
-
-
-
 
     /* ---- Par article renderers ---- */
 
-
-
-
-
-
-
-
-
-
     /* Backward-compat stubs (legacy callers no-op) */
 
-
-
-
-
-
-
-
-
-
-
-
-    serveurPaymentEvents10();
-    serveurPaymentEvents11();
+    serveurSplitEvents();
 
     /* ---------- Bootstrap ---------- */
     /* La carte d'abord depuis le miroir (instantanée, hors ligne comprise), puis

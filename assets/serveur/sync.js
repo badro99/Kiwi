@@ -237,7 +237,7 @@ function ingestServiceOrders(data) {
          append items. This also removes any old fabricated snapshot that was
          already stored in service-events but has no KDS/order counterpart. */
       Object.keys(tables).forEach((table) => reconcileCanonicalServiceBill(table));
-      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=1').then((m) => m.followOpenTable()).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
+      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=2').then((m) => m.followOpenTable()).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
     }
 
 function reconcileCanonicalServiceBill(table) {
@@ -630,4 +630,82 @@ function svRecoverAfterIngest() {
       settle(confirmTransferTable, (from, to) => { trfFromId = from; trfSelectedToId = to; });
       settle(confirmMergeTable, (from, to) => { mrgSourceId = from; mrgSelectedTargetId = to; });
     }
+/* ── LA VISITE D'UNE TABLE, SUR CE TÉLÉPHONE (rework serveur, étape 5) ──
+   Ce que ce téléphone tient d'une visite : sa session et sa révision, son
+   acompte, ses commandes de la file, ses lignes, son « à envoyer » et son
+   partage. La relecture (ingestServiceOrders) la réécrit ; les gestes du
+   téléphone (ouvrir, encaisser, annuler, note rouverte, déplacer, fusionner)
+   passent par les quatre fonctions ci-dessous. Avant, chacun écrivait ces
+   registres à la main, chacun un sous-ensemble différent : la session oubliée
+   ici, les commandes de la file là. tools/serveur-state-owners-test.mjs tient
+   la règle. */
+function svDropTableVisit(id) {
+      serviceTableSessions.delete(id);
+      serviceTableSessionRevisions.delete(id);
+      serviceVisitCredit.delete(id);
+      Array.from(serviceCanonicalOrders.entries()).forEach(([orderId, order]) => {
+        if (order && String(order.table) === String(id)) serviceCanonicalOrders.delete(orderId);
+      });
+      delete tableOrders[id];
+      dirtyOrders.delete(id);
+      tableSplits.delete(id);
+    }
+/* Une visite qui commence : rien de la précédente ne reste, puis la session que
+   le serveur vient d'ouvrir (aucune en démo) et une addition vide. */
+function svStartTableVisit(id, session, revision) {
+      svDropTableVisit(id);
+      if (session) {
+        serviceTableSessions.set(id, String(session));
+        serviceTableSessionRevisions.set(id, Number(revision) || 0);
+      }
+      tableOrders[id] = [];
+    }
+/* Un déplacement : toute la visite suit la table. La révision que le serveur a
+   répondue (revision, 0 en démo) l'emporte sur l'ancienne. */
+function svMoveTableVisit(from, to, revision) {
+      tableOrders[to] = tableOrders[from] || [];
+      delete tableOrders[from];
+      if (dirtyOrders.has(from)) { dirtyOrders.delete(from); dirtyOrders.add(to); }
+      if (tableSplits.has(from)) { tableSplits.set(to, tableSplits.get(from)); tableSplits.delete(from); }
+      if (serviceVisitCredit.has(from)) serviceVisitCredit.set(to, serviceVisitCredit.get(from));
+      else serviceVisitCredit.delete(to);
+      serviceVisitCredit.delete(from);
+      if (serviceTableSessions.has(from)) {
+        const movedRevision = Number(revision) || serviceTableSessionRevisions.get(to) || serviceTableSessionRevisions.get(from) || 0;
+        serviceTableSessions.set(to, serviceTableSessions.get(from));
+        serviceTableSessionRevisions.set(to, movedRevision);
+        serviceTableSessions.delete(from);
+        serviceTableSessionRevisions.delete(from);
+      }
+      serviceCanonicalOrders.forEach((order) => { if (order && String(order.table) === String(from)) order.table = to; });
+    }
+/* Une fusion : les lignes s'ajoutent à celles de la table d'arrivée, qui garde
+   sa visite. Ce qui a déjà été payé sur l'une ou l'autre table suit la visite
+   fusionnée : l'acompte est celui que le serveur vient de calculer
+   (creditCents, NaN en démo), et les partages en cours, bâtis sur l'ancienne
+   addition de chaque table, n'ont plus de sens. Un partage repris rejouerait
+   des parts déjà payées ; un nouveau partage se fait sur le reste. */
+function svMergeTableVisit(source, target, creditCents) {
+      tableOrders[target] = (tableOrders[target] || []).concat(tableOrders[source] || []);
+      delete tableOrders[source];
+      if (dirtyOrders.has(source)) { dirtyOrders.delete(source); dirtyOrders.add(target); }
+      if (Number.isFinite(creditCents)) {
+        if (creditCents > 0) serviceVisitCredit.set(target, Math.round(creditCents));
+        else serviceVisitCredit.delete(target);
+      }
+      serviceVisitCredit.delete(source);
+      [source, target].forEach((id) => {
+        tableSplits.delete(id);
+        const session = serviceTableSessions.get(id);
+        if (!session || SV_DEMO) return;
+        try {
+          const refs = empPayRefsRead(), key = 'split:' + empPayRefKey('visit') + ':' + session;
+          if (refs[key]) { delete refs[key]; localStorage.setItem(EMP_PAY_REFS_KEY, JSON.stringify(refs)); }
+        } catch (_) {}
+      });
+      serviceTableSessions.delete(source);
+      serviceTableSessionRevisions.delete(source);
+      serviceCanonicalOrders.forEach((order) => { if (order && String(order.table) === String(source)) order.table = target; });
+    }
+
 

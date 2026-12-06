@@ -138,7 +138,16 @@ export async function harness({ menu = DEFAULT_MENU, plan = DEFAULT_PLAN, browse
      hors champ) ; un nœud que le plan vient de repeindre se retape un instant plus tard. */
   const still = (page, sel) => page.waitForFunction((q) => new Promise((done) => { const at = () => JSON.stringify(document.querySelector(q)?.getBoundingClientRect());
     const a = at(); requestAnimationFrame(() => requestAnimationFrame(() => done(a === at()))); }), { timeout: 10000, polling: 'raf' }, sel);
-  const tap = async (page, sel) => { for (let i = 0; ; i++) { try { await page.waitForSelector(sel, { visible: true, timeout: 10000 }); await still(page, sel); await page.click(sel); return; } catch (e) { if (i >= 4) throw e; await sleep(150); } } };
+  /* Une carte de la liste que la barre flottante du bas recouvre se fait d'abord défiler au milieu,
+     comme le ferait le doigt. Seulement quand un autre nœud la couvre (une feuille qui glisse encore est
+     hors champ : on l'attend) et qu'elle défile avec la page (une barre fixe ne bouge pas). */
+  const uncover = (page, sel) => page.$eval(sel, (el) => {
+    const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    if (!hit || el.contains(hit) || hit.contains(el)) return;
+    for (let n = el; n; n = n.parentElement) if (/fixed|sticky/.test(getComputedStyle(n).position)) return;
+    el.scrollIntoView({ block: 'center' });
+  });
+  const tap = async (page, sel) => { for (let i = 0; ; i++) { try { await page.waitForSelector(sel, { visible: true, timeout: 10000 }); await uncover(page, sel); await still(page, sel); await page.click(sel); return; } catch (e) { if (i >= 4) throw e; await sleep(150); } } };
   /* `drop` : la requête n'arrive jamais (paquet perdu) ; rend de quoi lever la panne. */
   const drops = [];
   const drop = (fn) => { drops.push(fn); return () => { const i = drops.indexOf(fn); if (i >= 0) drops.splice(i, 1); }; };

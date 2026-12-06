@@ -237,7 +237,7 @@ function ingestServiceOrders(data) {
          append items. This also removes any old fabricated snapshot that was
          already stored in service-events but has no KDS/order counterpart. */
       Object.keys(tables).forEach((table) => reconcileCanonicalServiceBill(table));
-      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=1').then((m) => m.followOpenTable()).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
+      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=2').then((m) => m.followOpenTable()).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
     }
 
 function reconcileCanonicalServiceBill(table) {
@@ -630,6 +630,84 @@ function svRecoverAfterIngest() {
       settle(confirmTransferTable, (from, to) => { trfFromId = from; trfSelectedToId = to; });
       settle(confirmMergeTable, (from, to) => { mrgSourceId = from; mrgSelectedTargetId = to; });
     }
+/* ── LA VISITE D'UNE TABLE, SUR CE TÉLÉPHONE (rework serveur, étape 5) ──
+   Ce que ce téléphone tient d'une visite : sa session et sa révision, son
+   acompte, ses commandes de la file, ses lignes, son « à envoyer » et son
+   partage. La relecture (ingestServiceOrders) la réécrit ; les gestes du
+   téléphone (ouvrir, encaisser, annuler, note rouverte, déplacer, fusionner)
+   passent par les quatre fonctions ci-dessous. Avant, chacun écrivait ces
+   registres à la main, chacun un sous-ensemble différent : la session oubliée
+   ici, les commandes de la file là. tools/serveur-state-owners-test.mjs tient
+   la règle. */
+function svDropTableVisit(id) {
+      serviceTableSessions.delete(id);
+      serviceTableSessionRevisions.delete(id);
+      serviceVisitCredit.delete(id);
+      Array.from(serviceCanonicalOrders.entries()).forEach(([orderId, order]) => {
+        if (order && String(order.table) === String(id)) serviceCanonicalOrders.delete(orderId);
+      });
+      delete tableOrders[id];
+      dirtyOrders.delete(id);
+      tableSplits.delete(id);
+    }
+/* Une visite qui commence : rien de la précédente ne reste, puis la session que
+   le serveur vient d'ouvrir (aucune en démo) et une addition vide. */
+function svStartTableVisit(id, session, revision) {
+      svDropTableVisit(id);
+      if (session) {
+        serviceTableSessions.set(id, String(session));
+        serviceTableSessionRevisions.set(id, Number(revision) || 0);
+      }
+      tableOrders[id] = [];
+    }
+/* Un déplacement : toute la visite suit la table. La révision que le serveur a
+   répondue (revision, 0 en démo) l'emporte sur l'ancienne. */
+function svMoveTableVisit(from, to, revision) {
+      tableOrders[to] = tableOrders[from] || [];
+      delete tableOrders[from];
+      if (dirtyOrders.has(from)) { dirtyOrders.delete(from); dirtyOrders.add(to); }
+      if (tableSplits.has(from)) { tableSplits.set(to, tableSplits.get(from)); tableSplits.delete(from); }
+      if (serviceVisitCredit.has(from)) serviceVisitCredit.set(to, serviceVisitCredit.get(from));
+      else serviceVisitCredit.delete(to);
+      serviceVisitCredit.delete(from);
+      if (serviceTableSessions.has(from)) {
+        const movedRevision = Number(revision) || serviceTableSessionRevisions.get(to) || serviceTableSessionRevisions.get(from) || 0;
+        serviceTableSessions.set(to, serviceTableSessions.get(from));
+        serviceTableSessionRevisions.set(to, movedRevision);
+        serviceTableSessions.delete(from);
+        serviceTableSessionRevisions.delete(from);
+      }
+      serviceCanonicalOrders.forEach((order) => { if (order && String(order.table) === String(from)) order.table = to; });
+    }
+/* Une fusion : les lignes s'ajoutent à celles de la table d'arrivée, qui garde
+   sa visite. Ce qui a déjà été payé sur l'une ou l'autre table suit la visite
+   fusionnée : l'acompte est celui que le serveur vient de calculer
+   (creditCents, NaN en démo), et les partages en cours, bâtis sur l'ancienne
+   addition de chaque table, n'ont plus de sens. Un partage repris rejouerait
+   des parts déjà payées ; un nouveau partage se fait sur le reste. */
+function svMergeTableVisit(source, target, creditCents) {
+      tableOrders[target] = (tableOrders[target] || []).concat(tableOrders[source] || []);
+      delete tableOrders[source];
+      if (dirtyOrders.has(source)) { dirtyOrders.delete(source); dirtyOrders.add(target); }
+      if (Number.isFinite(creditCents)) {
+        if (creditCents > 0) serviceVisitCredit.set(target, Math.round(creditCents));
+        else serviceVisitCredit.delete(target);
+      }
+      serviceVisitCredit.delete(source);
+      [source, target].forEach((id) => {
+        tableSplits.delete(id);
+        const session = serviceTableSessions.get(id);
+        if (!session || SV_DEMO) return;
+        try {
+          const refs = empPayRefsRead(), key = 'split:' + empPayRefKey('visit') + ':' + session;
+          if (refs[key]) { delete refs[key]; localStorage.setItem(EMP_PAY_REFS_KEY, JSON.stringify(refs)); }
+        } catch (_) {}
+      });
+      serviceTableSessions.delete(source);
+      serviceTableSessionRevisions.delete(source);
+      serviceCanonicalOrders.forEach((order) => { if (order && String(order.table) === String(source)) order.table = target; });
+    }
+
 
     function tableSeats(t) {
       if (+t.seats > 0) return +t.seats;
@@ -1493,6 +1571,7 @@ async function confirmNewTable() {
       const id = newTableId;
       const confirm = $('#nt-confirm');
       if (confirm) confirm.disabled = true;
+      let opened = null;
       if (!SV_DEMO) {
         try {
           const response = await svFetchJson('/api/order/queue', {   // délai réel : « Installer » ne reste jamais grisé
@@ -1502,8 +1581,7 @@ async function confirmNewTable() {
           });
           const saved = response.data;
           if (!response.ok || !saved || !saved.ok || !saved.session) throw new Error('open-failed');
-          serviceTableSessions.set(id, String(saved.session));
-          serviceTableSessionRevisions.set(id, Number(saved.revision) || 0);
+          opened = saved;
         } catch (_) {
           if (confirm) confirm.disabled = false;
           toast(`Table ${id} · ouverture non enregistrée, réessayez`, 4800);
@@ -1515,13 +1593,9 @@ async function confirmNewTable() {
       t.covers = newTableCovers;
       t.status = 'ka-yaklo';
       t.elapsed = 0;
-      /* A physical table is reusable; its previous visit is not. Drop any
-         canonical rows still cached on this phone before creating the next
-         bill. The new visit has no order yet, so nothing legitimate is lost. */
-      Array.from(serviceCanonicalOrders.entries()).forEach(([orderId, order]) => {
-        if (String(order.table) === String(id)) serviceCanonicalOrders.delete(orderId);
-      });
-      tableOrders[id] = [];
+      /* A physical table is reusable; its previous visit is not: whatever this
+         phone still held for it goes before the next bill (svStartTableVisit). */
+      svStartTableVisit(id, opened && opened.session, opened && opened.revision);
       publishServiceTableState(id, t.status, t.covers, false);
       activeTableId = id;
       newTableId = null;
@@ -1575,6 +1649,7 @@ async function confirmTransferTable() {
       const toT = tables[to];
       if (!fromT || !toT) return;
 
+      let movedRevision = 0;
       if (!SV_DEMO) {
         /* Un geste, une opération : renvoyé après une réponse perdue, le même
            identifiant fait rejouer au serveur le déplacement déjà fait au lieu
@@ -1600,7 +1675,7 @@ async function confirmTransferTable() {
             throw new Error((data && data.error) || 'transfer-failed');
           }
           delete confirmTransferTable.pendingIntent;
-          serviceTableSessionRevisions.set(to, Number(data.revision) || (serviceTableSessionRevisions.get(from) || 0));
+          movedRevision = Number(data.revision) || 0;
         } catch (err) {
           if (confirmBtn) confirmBtn.disabled = false;
           if (err && err.lost) return;
@@ -1614,42 +1689,17 @@ async function confirmTransferTable() {
       toT.covers = fromT.covers;
       toT.elapsed = fromT.elapsed;
       toT.orderNo = fromT.orderNo;
-      tableOrders[to] = tableOrders[from] || [];
-      if (dirtyOrders.has(from)) {
-        dirtyOrders.delete(from);
-        dirtyOrders.add(to);
-      }
-      if (tableSplits.has(from)) {
-        tableSplits.set(to, tableSplits.get(from));
-        tableSplits.delete(from);
-      }
+      svMoveTableVisit(from, to, movedRevision);   // lignes, « à envoyer », partage, acompte, session, commandes de la file
       /* Le « Lancer » resté sans réponse suit la table : laissé sous l'ancien numéro, il repartait vers la
          table vide au retour du réseau, et la nouvelle table renvoyait les mêmes plats sous une autre référence. */
       const movedBatch = svReadPending(from);
       if (movedBatch) { svForgetPending(from); svWritePending(to, movedBatch); }
-      // L'acompte suit la visite déplacée, comme son partage.
-      if (serviceVisitCredit.has(from)) serviceVisitCredit.set(to, serviceVisitCredit.get(from));
-      else serviceVisitCredit.delete(to);
-      serviceVisitCredit.delete(from);
-      if (serviceTableSessions.has(from)) {
-        const movedRevision = serviceTableSessionRevisions.get(to) || serviceTableSessionRevisions.get(from) || 0;
-        serviceTableSessions.set(to, serviceTableSessions.get(from));
-        serviceTableSessionRevisions.set(to, movedRevision);
-        serviceTableSessions.delete(from);
-        serviceTableSessionRevisions.delete(from);
-      }
 
       // Reset Source Table
       fromT.status = 'khawya';
       fromT.covers = 0;
       fromT.elapsed = 0;
       delete fromT.orderNo;
-      delete tableOrders[from];
-
-      // Update Canonical Orders cached on this device
-      Array.from(serviceCanonicalOrders.values()).forEach(order => {
-        if (order && String(order.table) === String(from)) order.table = to;
-      });
 
       publishServiceTableState(from, 'khawya', 0, false);
       publishServiceTableState(to, toT.status, toT.covers, false);
@@ -1742,49 +1792,16 @@ async function confirmMergeTable() {
         }
       }
 
-      // Merge order lines
-      const sourceLines = tableOrders[source] || [];
-      const targetLines = tableOrders[target] || [];
-      tableOrders[target] = targetLines.concat(sourceLines);
       targetT.covers = (targetT.covers || 0) + (sourceT.covers || 0);
-
-      if (dirtyOrders.has(source)) {
-        dirtyOrders.delete(source);
-        dirtyOrders.add(target);
-      }
       const mergedBatch = svReadPending(source);   // même règle qu'au déplacement (deux lots en attente : fusion refusée plus haut)
       if (mergedBatch) { svForgetPending(source); svWritePending(target, mergedBatch); }
 
-      /* Ce qui a déjà été payé sur l'une ou l'autre table suit la visite
-         fusionnée : on facture le reste que le serveur vient de calculer, et
-         les partages en cours, bâtis sur l'ancienne addition de chaque table,
-         n'ont plus de sens. Un partage repris rejouerait des parts déjà
-         payées ; un nouveau partage se fait sur le reste. */
-      if (merged && Number.isFinite(Number(merged.creditCents))) {
-        if (Number(merged.creditCents) > 0) serviceVisitCredit.set(target, Math.round(Number(merged.creditCents)));
-        else serviceVisitCredit.delete(target);
-      }
-      serviceVisitCredit.delete(source);
-      [source, target].forEach((id) => {
-        tableSplits.delete(id);
-        const session = serviceTableSessions.get(id);
-        if (!session || SV_DEMO) return;
-        try {
-          const refs = empPayRefsRead(), key = 'split:' + empPayRefKey('visit') + ':' + session;
-          if (refs[key]) { delete refs[key]; localStorage.setItem(EMP_PAY_REFS_KEY, JSON.stringify(refs)); }
-        } catch (_) {}
-      });
+      /* Lignes, « à envoyer », acompte, partages, session et commandes de la file
+         passent à la table d'arrivée (svMergeTableVisit). */
+      svMergeTableVisit(source, target, merged ? Number(merged.creditCents) : NaN);
 
       sourceT.status = 'khawya'; sourceT.covers = 0; sourceT.elapsed = 0;   // la table d'origine est libre
       delete sourceT.orderNo;
-      delete tableOrders[source];
-      serviceTableSessions.delete(source);
-      serviceTableSessionRevisions.delete(source);
-
-      // Update Canonical Orders cached on this device
-      Array.from(serviceCanonicalOrders.values()).forEach(order => {
-        if (order && String(order.table) === String(source)) order.table = target;
-      });
 
       /* La fusion a déjà fermé la visite d'origine côté serveur : redemander sa fermeture était refusé
          (409 session-required) et la table restait « En cours » partout. On publie seulement « libre ». */
@@ -2491,6 +2508,71 @@ function changeMenuQty(tableId, itemId, delta) {
       toast(employeePick( `Table ${tableId} · reste ${fmtMADcents(rest)} : une commande est arrivée pendant l'encaissement`, `Table ${tableId} · ${fmtMADcents(rest)} left: an order arrived during payment`, `الطاولة ${tableId} · المتبقي ${fmtMADcents(rest)} : وصل طلب أثناء الدفع`), 6500);
     }
 
+    /* Une table soldée sur ce téléphone : libre, ou « Réglée » quand le commerce
+       garde les tables payées (God mode › tableStaysPaid, clients encore assis),
+       et sa visite oubliée (svDropTableVisit). Rend vrai si la table reste
+       « Réglée ». Le paiement entier et la dernière part d'un partage passent
+       tous deux par ici. */
+    function svReleasePaidTable(id) {
+      const stay = liveEmployeeState?.store?.tablesStayPaid === true;
+      tableClients.delete(id);
+      const t = tables[id];
+      if (t) {
+        t.status = stay ? 'khlass' : 'khawya'; if (stay) t.paidAt = Date.now();
+        if (!stay) t.covers = 0;
+        t.elapsed = 0;
+        delete t.orderNo;
+      }
+      svDropTableVisit(id);
+      return stay;
+    }
+
+    /* Table rouverte pendant l'encaissement. Le serveur refuse un paiement du
+       téléphone (409, `reopened`) quand la visite qu'il vise est soldée et que la
+       table a rouvert sous une nouvelle visite, ou quand une part de partage
+       appartient à une autre visite (functions/api/_visit-cover.js,
+       functions/api/_split-visit.js). Rien n'a été écrit. Le téléphone jette tout
+       ce qui appartenait à l'ancienne note, puis relit : la relance part contre la
+       nouvelle note, à son montant.
+       · le partage (feuille, parts, leurs identifiants de vente, sa copie
+         enregistrée) : sinon la part suivante repartait contre la nouvelle visite
+         avec le flux de l'ancienne ;
+       · la visite, ses lignes et ses commandes : sinon, relue, l'addition gardait
+         la ligne déjà payée de l'ancienne visite (64,00 au lieu de 50,00).
+       Rework serveur, étape 5 : c'était un module chargé à la demande
+       (reopened-bill.mjs), avec une copie de secours ici pour le cas où il ne se
+       chargeait pas ; une seule version maintenant. */
+    function svDropReopenedBill(tableId, method) {
+      // Lu avant keepServiceBillOpen, qui efface le partage de la table.
+      const oldSplit = tableSplits.get(tableId)
+        || (splitState.tableId === tableId ? splitState.flow : null);
+      keepServiceBillOpen(tableId, {});
+      const partCount = Math.max(oldSplit && oldSplit.parts ? oldSplit.parts.length : 0, 12);
+      for (let i = 0; i < partCount; i++) employeePaymentRefForget(tableId + ':split:' + i);
+      svDropTableVisit(tableId);
+      if (splitState.tableId === tableId) {
+        // Toujours, même feuille masquée : pendant l'encaissement d'une part, la feuille de partage est
+        // cachée sous celle des espèces, et fermer celle-ci la rouvrait (splitPayCallback) sur l'ancien partage.
+        splitState.flow = null;
+        closeSplitModal({ skipRevert: true });
+      }
+      if (method === 'card') {
+        // Le terminal a pu débiter la carte avant le refus : la repasser la débiterait deux fois.
+        toast(employeePick(
+          `Table ${tableId} · la note a changé. La carte a pu être débitée : ne la repassez pas, vérifiez le ticket du terminal avant de réessayer`,
+          `Table ${tableId} · the bill changed. The card may already have been charged: do not run it again, check the terminal slip before retrying`,
+          `الطاولة ${tableId} · تغيّرت الفاتورة. ربما خُصم المبلغ من البطاقة: لا تمرّرها مجدداً، تحقّق من وصل الجهاز قبل إعادة المحاولة`,
+        ), 9000);
+      } else {
+        toast(employeePick(
+          `Table ${tableId} · la note a changé, vérifiez le total puis réessayez`,
+          `Table ${tableId} · the bill changed, check the total then try again`,
+          `الطاولة ${tableId} · تغيّرت الفاتورة، تحقّق من المجموع ثم أعد المحاولة`,
+        ), 6000);
+      }
+      try { pollServiceSync(); } catch (_) {}
+    }
+
     function employeePaymentRefsForgetAll() {
       employeePaymentRefs.clear();
       try { localStorage.removeItem(EMP_PAY_REFS_KEY); } catch (_) {}
@@ -2539,8 +2621,8 @@ function changeMenuQty(tableId, itemId, delta) {
     function closePayChoice() {
       $('#pay-choice-modal').classList.remove('is-open');
     }
-
-function serveurPaymentEvents1() {
+/* La feuille « Encaisser » (choix du moyen) et la recherche d'un client. */
+function serveurPayChoiceEvents() {
 $('#pay-choice-modal').addEventListener('click', (e) => {
       if (e.target.closest('#pc-client')) { openServiceClients(); return; }
       const choice = e.target.closest('[data-pay]');
@@ -2556,13 +2638,7 @@ $('#pay-choice-modal').addEventListener('click', (e) => {
         closePayChoice();
       }
     });
-}
-
-function serveurPaymentEvents2() {
 $('#service-client-search').addEventListener('input', renderServiceClients);
-}
-
-function serveurPaymentEvents3() {
 $('#service-client-modal').addEventListener('click', (e) => {
       const choice = e.target.closest('[data-service-client]');
       if (choice && payTableId) {
@@ -2591,9 +2667,15 @@ $('#service-client-modal').addEventListener('click', (e) => {
       reader.method.style.display = 'none';
       if (cardConfirmBtn) cardConfirmBtn.hidden = false;
     }
-
-function serveurPaymentEvents4() {
+/* La feuille carte : confirmation du terminal, fond et boutons. */
+function serveurCardEvents() {
 if (cardConfirmBtn) cardConfirmBtn.addEventListener('click', () => triggerCardSuccess(payTableId));
+cardModal.addEventListener('click', (e) => {
+      const action = e.target.closest('[data-modal-action]')?.dataset.modalAction;
+      const tableId = payTableId;
+      if (e.target === cardModal && !splitPayCallback) closeCardModal({ paid: cardApproved, tableId });
+      if (action === 'close') closeCardModal({ paid: true, tableId });
+    });
 }
 
     function openCardModal(tableId) {
@@ -2680,15 +2762,6 @@ if (cardConfirmBtn) cardConfirmBtn.addEventListener('click', () => triggerCardSu
       if (tableId) markTablePaid(tableId, 'card');
     }
 
-function serveurPaymentEvents5() {
-cardModal.addEventListener('click', (e) => {
-      const action = e.target.closest('[data-modal-action]')?.dataset.modalAction;
-      const tableId = payTableId;
-      if (e.target === cardModal && !splitPayCallback) closeCardModal({ paid: cardApproved, tableId });
-      if (action === 'close') closeCardModal({ paid: true, tableId });
-    });
-}
-
     function currentPayAmount(tableId) {
       if (cashAmountOverride !== null) return cashAmountOverride;
       if (!tableId) return 0;
@@ -2767,19 +2840,13 @@ cardModal.addEventListener('click', (e) => {
       }
       /* La vente est déjà enregistrée par « Confirmer ». */
     }
-
-function serveurPaymentEvents6() {
+/* La feuille espèces : montant reçu, billets rapides, « Confirmer » qui enregistre, fond et boutons. */
+function serveurCashEvents() {
 cashInput.addEventListener('input', updateRendu);
-}
-
-function serveurPaymentEvents7() {
 $$('.cash-preset').forEach(b => b.addEventListener('click', () => {
       cashInput.value = svMoneyText(svMoneyInput(cashInput.value) + parseFloat(b.dataset.add));
       updateRendu();
     }));
-}
-
-function serveurPaymentEvents8() {
 cashConfirm.addEventListener('click', async () => {
       if (cashConfirm.dataset.busy === '1' || cashSettled) return;
       const tableId = payTableId;
@@ -2798,9 +2865,6 @@ cashConfirm.addEventListener('click', async () => {
       cashSuccessRendu.textContent = fmtMADcents(got - total);
       lucide.createIcons();
     });
-}
-
-function serveurPaymentEvents9() {
 cashModal.addEventListener('click', (e) => {
       const action = e.target.closest('[data-modal-action]')?.dataset.modalAction;
       const tableId = payTableId;
@@ -2865,7 +2929,7 @@ cashModal.addEventListener('click', (e) => {
       const payCtl = (typeof AbortController === 'function') ? new AbortController() : null;
       const payTimer = null;
       try {
-        saved = await (await import('./sale-post.mjs?v=3')).postSale(JSON.stringify({
+        saved = await (await import('./sale-post.mjs?v=4')).postSale(JSON.stringify({
           id: paymentId, merchant, table: id, session, surface: 'serveur', amount: paidAmount,
           amountCents: Math.round(paidAmount * 100),
           method: method || 'card', ts: Date.now(),
@@ -2888,17 +2952,8 @@ cashModal.addEventListener('click', (e) => {
         /* Déjà soldée (la caisse, un autre téléphone, ou une note rouverte sous une autre visite) : rien
            à encaisser ici, la salle est relue. Le message ne nomme pas qui l'a réglée, il ne le sait pas. */
         /* Table rouverte sous une autre visite : rien n'est écrit, l'ancienne note est jetée
-           (assets/serveur/reopened-bill.mjs). Visite soldée : rien à encaisser. */
-        else if (err.reopened) {
-          try { (await import('./reopened-bill.mjs?v=1')).dropReopenedBill(id, method || 'card'); }
-          catch (_) {
-            /* Module injoignable (hors ligne, cache vidé) : le même ménage que dropReopenedBill. Sans lui, la relecture
-               ajoutait les lignes de l'ancienne visite à la nouvelle note (64,00 au lieu de 50,00). */
-            keepServiceBillOpen(id, {}); serviceTableSessions.delete(id); delete tableOrders[id]; for (let i = 0; i < 12; i++) employeePaymentRefForget(id + ':split:' + i);
-            serviceCanonicalOrders.forEach((o, k) => { if (o && String(o.table) === String(id)) serviceCanonicalOrders.delete(k); }); if (splitState.tableId === id) { splitState.flow = null; closeSplitModal({ skipRevert: true }); }
-            toast(employeePick(`Table ${id} · la note a changé. Vérifiez le total et le ticket du terminal avant de réessayer`, `Table ${id} · the bill changed. Check the total and the terminal slip before retrying`, `الطاولة ${id} · تغيّرت الفاتورة. تحقّق من المجموع ومن وصل الجهاز قبل إعادة المحاولة`), 9000); try { pollServiceSync(); } catch (__) {}
-          }
-        }
+           (svDropReopenedBill). Visite soldée : rien à encaisser. */
+        else if (err.reopened) svDropReopenedBill(id, method || 'card');
         else if (err.message === 'visit-already-settled') { toast(employeePick(`Table ${id} · déjà réglée, rien à encaisser`, `Table ${id} · already settled, nothing to collect`, `الطاولة ${id} · سبق دفعها، لا شيء للتحصيل`), 5200); try { pollServiceSync(); } catch (_) {} }
         else if (err.message === 'server-payments-off') toast(employeePick(`Table ${id} · l'encaissement se fait à la caisse`, `Table ${id} · payment is taken at the till`, `الطاولة ${id} · الدفع يتم في الصندوق`), 5200); else toast(employeePick(`Table ${id} · paiement non enregistré, réessayez`, `Table ${id} · payment not saved, try again`, `الطاولة ${id} · لم يُسجَّل الدفع، أعد المحاولة`), 5200);
         return false;
@@ -2913,15 +2968,7 @@ cashModal.addEventListener('click', (e) => {
         keepServiceBillOpen(id, saved);
         return true;
       }
-      const svPaidStay = liveEmployeeState?.store?.tablesStayPaid === true; tableClients.delete(id);   // God mode › tableStaysPaid : payée, la table reste « Réglée » (clients encore assis)
-      t.status = svPaidStay ? 'khlass' : 'khawya'; if (svPaidStay) t.paidAt = Date.now();
-      if (!svPaidStay) t.covers = 0;
-      t.elapsed = 0;
-      delete t.orderNo;
-      serviceTableSessions.delete(id);
-      delete tableOrders[id];
-      dirtyOrders.delete(id);
-      tableSplits.delete(id);
+      const svPaidStay = svReleasePaidTable(id);
       /* La vente est enregistrée mais l'état du plan de salle n'a pas pu
          s'écrire (verrou optimiste perdu sous charge). L'argent est en sécurité
          — c'est pour ça que le serveur répond désormais 200 — et il ne reste
@@ -3477,7 +3524,7 @@ cashModal.addEventListener('click', (e) => {
           /* Délai réel (15 s) : l'identifiant de la part est stable, une
              relance après délai rejoue la même vente, jamais une seconde. */
 
-          saved = await (await import('./sale-post.mjs?v=3')).postSale(JSON.stringify({
+          saved = await (await import('./sale-post.mjs?v=4')).postSale(JSON.stringify({
               id: partPaymentId,
               merchant,
               table: tableId,
@@ -3504,16 +3551,8 @@ cashModal.addEventListener('click', (e) => {
           else toast(employeePick(`Table ${tableId || ''} · part ${partIdx + 1} non confirmée, réessayez`, `Table ${tableId || ''} · share ${partIdx + 1} not confirmed, try again`, `الطاولة ${tableId || ''} · لم يتأكد الجزء ${partIdx + 1}، أعد المحاولة`), 6000);
         } else if (err && !err.refused) toast(employeePick("Pas de réseau. Le paiement n'est pas enregistré, réessayez au retour du réseau.", 'No network. The payment is not recorded, try again when the network is back.', 'لا توجد شبكة. لم يُسجَّل الدفع، أعد المحاولة عند عودة الشبكة.'), 6000);
         /* Table rouverte sous une autre visite : rien n'est écrit, l'ancienne note est jetée
-           (assets/serveur/reopened-bill.mjs). Visite soldée : rien à encaisser. */
-        else if (err.reopened && tableId) {
-          try { (await import('./reopened-bill.mjs?v=1')).dropReopenedBill(tableId, payMethod); }
-          catch (_) {
-            // Module injoignable : le même ménage que dropReopenedBill (voir markTablePaid).
-            keepServiceBillOpen(tableId, {}); serviceTableSessions.delete(tableId); delete tableOrders[tableId]; for (let i = 0; i < 12; i++) employeePaymentRefForget(tableId + ':split:' + i);
-            serviceCanonicalOrders.forEach((o, k) => { if (o && String(o.table) === String(tableId)) serviceCanonicalOrders.delete(k); }); if (splitState.tableId === tableId) { splitState.flow = null; closeSplitModal({ skipRevert: true }); }
-            toast(employeePick(`Table ${tableId} · la note a changé. Vérifiez le total et le ticket du terminal avant de réessayer`, `Table ${tableId} · the bill changed. Check the total and the terminal slip before retrying`, `الطاولة ${tableId} · تغيّرت الفاتورة. تحقّق من المجموع ومن وصل الجهاز قبل إعادة المحاولة`), 9000); try { pollServiceSync(); } catch (__) {}
-          }
-        }
+           (svDropReopenedBill). Visite soldée : rien à encaisser. */
+        else if (err.reopened && tableId) svDropReopenedBill(tableId, payMethod);
         else if (err.message === 'visit-already-settled') { toast(employeePick(`Table ${tableId || ''} · déjà réglée, rien à encaisser`, `Table ${tableId || ''} · already settled, nothing to collect`, `الطاولة ${tableId || ''} · سبق دفعها، لا شيء للتحصيل`), 5200); try { pollServiceSync(); } catch (_) {} }
         else toast(employeePick(`Table ${tableId || ''} · part ${partIdx + 1} non enregistrée, réessayez`, `Table ${tableId || ''} · share ${partIdx + 1} not saved, try again`, `الطاولة ${tableId || ''} · لم يُسجَّل الجزء ${partIdx + 1}، أعد المحاولة`), 5200);
         return false;
@@ -3556,17 +3595,7 @@ cashModal.addEventListener('click', (e) => {
         }
 
         if (tableId) {
-          const svPaidStay = liveEmployeeState?.store?.tablesStayPaid === true; tableClients.delete(tableId);   // God mode › tableStaysPaid
-          if (t) {
-            t.status = svPaidStay ? 'khlass' : 'khawya'; if (svPaidStay) t.paidAt = Date.now();
-            if (!svPaidStay) t.covers = 0;
-            t.elapsed = 0;
-            delete t.orderNo;
-          }
-          serviceTableSessions.delete(tableId);
-          delete tableOrders[tableId];
-          dirtyOrders.delete(tableId);
-          tableSplits.delete(tableId);
+          const svPaidStay = svReleasePaidTable(tableId);
           if (saved && saved.settlementPending) {
             publishServiceTableState(tableId, svPaidStay ? 'khlass' : 'khawya', svPaidStay && t ? t.covers : 0, true);
           }
@@ -3590,8 +3619,8 @@ cashModal.addEventListener('click', (e) => {
       }
       return true;
     }
-
-function serveurPaymentEvents10() {
+/* La feuille de partage : onglets, parts, pourboire. */
+function serveurSplitEvents() {
 $('#split-modal').addEventListener('click', (e) => {
       const tab = e.target.closest('[data-split-tab]');
       if (tab) { splitState.splitMode = tab.dataset.splitTab; renderSplitSetup(); return; }
@@ -3639,9 +3668,6 @@ $('#split-modal').addEventListener('click', (e) => {
       // Tap on backdrop — always allowed now (progress persists per-table)
       if (e.target === $('#split-modal')) closeSplitModal();
     });
-}
-
-function serveurPaymentEvents11() {
 document.addEventListener('input', (e) => {
       if (e.target.id === 'split-tip-input') {
         splitState.customTipPct = parseFloat(e.target.value) || 0;

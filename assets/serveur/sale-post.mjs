@@ -18,8 +18,8 @@
  * avant tout envoi (ce module injoignable) reste un échec hors ligne côté
  * appelant : rien n'est parti.
  *
- * Module à part pour la même raison que ./reopened-bill.mjs : la preuve de
- * découpe de assets/serveur/service.js n'accepte pas de nouvelle fonction.
+ * Module à part, chargé à la demande : écrit quand assets/serveur/service.js
+ * n'acceptait aucune nouvelle fonction (avant l'étape 3 du rework serveur).
  * Appelé depuis payments.js (markTablePaid, markSplitPartPaid). */
 
 export async function postSale(body, { signal, timeoutMs = 15000, offline = () => false, pause = 1200 } = {}) {

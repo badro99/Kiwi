@@ -77,8 +77,11 @@ check('téléphone : /api/employee donne store.tablesStayPaid par la règle du s
   /tablesStayPaid:\s*tablesStayPaidOn\(cfg, merchant\)/.test(employeeSrc)
   && /function tablesStayPaidOn\(cfg, merchant\)[\s\S]{0,200}paidStayOn\(/.test(employeeSrc));
 const phoneSrc = read(serveurSource.fileOf('renderServiceClients'));
-check('téléphone : le paiement lit store.tablesStayPaid === true, rien d’autre',
-  (phoneSrc.match(/liveEmployeeState\?\.store\?\.tablesStayPaid === true/g) || []).length === 2);
+/* Étape 5 du rework : le paiement entier et la dernière part d'un partage
+   passent par svReleasePaidTable, seul lecteur de la règle. */
+check('téléphone : le paiement lit store.tablesStayPaid === true, rien d’autre, à un seul endroit',
+  (phoneSrc.match(/liveEmployeeState\?\.store\?\.tablesStayPaid === true/g) || []).length === 1
+  && (phoneSrc.match(/svReleasePaidTable\(/g) || []).length === 3);
 check('téléphone : la bundle serveur porte les mêmes parties',
   serveurSource.bundlesMatch());
 
