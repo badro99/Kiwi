@@ -31,7 +31,7 @@
       sideService:'Côté service', sideEconomat:'Côté économat',
       requested:'Demandé', approved:'Accordé', prepared:'Préparé', received:'Reçu', available:'En stock',
       resApproved:'Accorder', resReduced:'Réduire', resRefused:'Refuser', resSubstituted:'Substituer', substitute:'Article de remplacement', substituteUnit:'Unité', reason:'Motif', reasonPh:'Rupture, format indisponible…',
-      review:'Valider et réserver le stock', reviewHint:'La validation réserve le stock à l’économat : une autre demande ne peut plus le prendre.', reviewed:'Demande validée, stock réservé', insufficient:'Stock insuffisant à l’économat : rien n’a été réservé. Réduisez ou substituez.', badSubstitute:'Choisissez l’article, l’unité et le motif de la substitution.', badReduce:'Une quantité réduite doit rester entre zéro et la quantité demandée.',
+      review:'Valider et réserver le stock', reviewHint:'La validation réserve le stock à l’économat : une autre demande ne peut plus le prendre.', reviewed:'Demande validée, stock réservé', insufficient:'Stock insuffisant à l’économat : rien n’a été réservé. Réduisez ou substituez.', badSubstitute:'Choisissez l’article, l’unité et le motif de la substitution.', badReduce:'Une quantité réduite doit rester entre zéro et la quantité demandée.', badConversion:'Conversion inconnue pour cette unité : complétez-la dans le catalogue de l’économat avant de substituer.',
       accept:'Accepter les changements', acceptHint:'L’économat a modifié la demande. Le service accepte avant la préparation.', accepted:'Changements acceptés',
       method:'Remise', pickup:'Retrait à l’économat', delivery:'Livraison au service', handover:'Remettre au service', prepareHint:'Indiquez ce qui part réellement. La garde reste à l’économat jusqu’à la réception.', handedOver:'Remise enregistrée. Après une perte de connexion, rouvrez cette demande pour compter et confirmer la réception. En cas d’écart, avertissez le responsable.',
       confirm:'Confirmer la réception', confirmHint:'Comptez ce qui est arrivé. La confirmation transfère la garde au service.', confirmed:'Réception confirmée, garde transférée', badReceived:'Quantité reçue invalide.',
@@ -50,7 +50,7 @@
       sideService:'Department side', sideEconomat:'Storeroom side',
       requested:'Requested', approved:'Approved', prepared:'Prepared', received:'Received', available:'In stock',
       resApproved:'Approve', resReduced:'Reduce', resRefused:'Refuse', resSubstituted:'Substitute', substitute:'Replacement item', substituteUnit:'Unit', reason:'Reason', reasonPh:'Out of stock, size unavailable…',
-      review:'Approve and reserve stock', reviewHint:'Approval reserves the stock in the storeroom: no other request can take it.', reviewed:'Request approved, stock reserved', insufficient:'Not enough stock in the storeroom: nothing was reserved. Reduce or substitute.', badSubstitute:'Choose the replacement item, unit and reason.', badReduce:'A reduced quantity must stay between zero and the requested quantity.',
+      review:'Approve and reserve stock', reviewHint:'Approval reserves the stock in the storeroom: no other request can take it.', reviewed:'Request approved, stock reserved', insufficient:'Not enough stock in the storeroom: nothing was reserved. Reduce or substitute.', badSubstitute:'Choose the replacement item, unit and reason.', badReduce:'A reduced quantity must stay between zero and the requested quantity.', badConversion:'Unknown conversion for this unit: complete it in the storeroom catalogue before substituting.',
       accept:'Accept the changes', acceptHint:'The storeroom changed this request. The department accepts before preparation.', accepted:'Changes accepted',
       method:'Handover', pickup:'Collected at the storeroom', delivery:'Delivered to the department', handover:'Hand over to the department', prepareHint:'Enter what actually leaves. Custody stays with the storeroom until receipt.', handedOver:'Handover recorded. After losing connection, reopen this request to count and confirm receipt. Report discrepancies to the manager.',
       confirm:'Confirm receipt', confirmHint:'Count what arrived. Confirming transfers custody to the department.', confirmed:'Receipt confirmed, custody transferred', badReceived:'Invalid received quantity.',
@@ -69,7 +69,7 @@
       sideService:'جهة القسم', sideEconomat:'جهة المخزن',
       requested:'المطلوب', approved:'المقبول', prepared:'المُحضَّر', received:'المستلم', available:'في المخزون',
       resApproved:'قبول', resReduced:'تخفيض', resRefused:'رفض', resSubstituted:'استبدال', substitute:'مادة بديلة', substituteUnit:'الوحدة', reason:'السبب', reasonPh:'نفاد، مقاس غير متوفر…',
-      review:'المصادقة وحجز المخزون', reviewHint:'المصادقة تحجز المخزون في المخزن: لا يمكن لطلب آخر أخذه.', reviewed:'تمت المصادقة وحُجز المخزون', insufficient:'المخزون غير كافٍ في المخزن: لم يُحجز شيء. خفّض أو استبدل.', badSubstitute:'اختر المادة البديلة والوحدة والسبب.', badReduce:'يجب أن تبقى الكمية المخفّضة بين الصفر والكمية المطلوبة.',
+      review:'المصادقة وحجز المخزون', reviewHint:'المصادقة تحجز المخزون في المخزن: لا يمكن لطلب آخر أخذه.', reviewed:'تمت المصادقة وحُجز المخزون', insufficient:'المخزون غير كافٍ في المخزن: لم يُحجز شيء. خفّض أو استبدل.', badSubstitute:'اختر المادة البديلة والوحدة والسبب.', badReduce:'يجب أن تبقى الكمية المخفّضة بين الصفر والكمية المطلوبة.', badConversion:'تحويل غير معروف لهذه الوحدة: أكمله في كتالوج المخزن قبل الاستبدال.',
       accept:'قبول التغييرات', acceptHint:'عدّل المخزن هذا الطلب. يقبل القسم قبل التحضير.', accepted:'تم قبول التغييرات',
       method:'التسليم', pickup:'استلام من المخزن', delivery:'توصيل إلى القسم', handover:'التسليم إلى القسم', prepareHint:'أدخل ما يخرج فعلًا. تبقى العهدة لدى المخزن حتى الاستلام.', handedOver:'سُجّل التسليم. بعد انقطاع الاتصال، افتح هذا الطلب لعد المواد وتأكيد الاستلام. أبلغ المسؤول بأي فرق.',
       confirm:'تأكيد الاستلام', confirmHint:'عدّ ما وصل. التأكيد ينقل العهدة إلى القسم.', confirmed:'تم تأكيد الاستلام ونُقلت العهدة', badReceived:'كمية مستلمة غير صالحة.',
@@ -89,18 +89,19 @@
   var S = { stale:null, loaded:false, loading:false, error:'', requests:[], units:[], catalogue:[], side:'recipient', actor:null, host:null };
   var sheet = null;      // { ref, id, mode }
   var createRef = null;
-  var pending = false, outbox = [], outboxReady = false, outboxMerchant = '';
+  var pending = false, outbox = [], outboxReady = false, outboxMerchant = '', outboxFailed = false;
   async function syncOutbox() {
     var api = await transport(), m = merchant();
     if (!api.snapshot) return;
-    if (!outboxReady) { api.subscribe(function (owner, rows) { if (owner === merchant()) { outbox = rows; outboxMerchant = owner; paint(); } }); outboxReady = true; }
-    try { outbox = await api.snapshot(m); outboxMerchant = m; } catch (_) { outbox = []; } paint();
+    if (!outboxReady) { api.subscribe(function (owner, rows) { if (owner === merchant()) { outbox = rows; outboxMerchant = owner; outboxFailed = false; paint(); } }); outboxReady = true; }
+    /* r22 · economat#B0 : une lecture locale ratée n'est pas une file vide ; les lignes déjà lues restent, une alerte le dit. */
+    try { outbox = await api.snapshot(m); outboxFailed = false; } catch (_) { outboxFailed = true; if (outboxMerchant !== m) outbox = []; } outboxMerchant = m; paint();
     api.replay(m).catch(function () {});
   }
   function outboxHtml() {
     if (outboxMerchant !== merchant()) return '';
-    var text = { fr:{ pending:'En attente de connexion', sent:'Envoyée', refused:'Refusée', discard:'Retirer' }, en:{ pending:'Pending connection', sent:'Sent', refused:'Refused', discard:'Remove' }, ar:{ pending:'في انتظار الاتصال', sent:'مُرسل', refused:'مرفوض', discard:'إزالة' } }[lang()];
-    return '<div role="status">' + outbox.map(function (row) { return '<p>' + esc(shortRef(row.body.id)) + ' · ' + esc(text[row.state]) + (row.state === 'refused' ? ' · ' + esc(errorText({ message:row.error })) + ' <button type="button" class="hx-btn ghost" data-action="eco-req-discard" data-key="' + esc(row.body.idempotencyKey) + '">' + esc(text.discard) + '</button>' : '') + '</p>'; }).join('') + '</div>';
+    var text = { fr:{ pending:'En attente de connexion', sent:'Envoyée', refused:'Refusée', discard:'Retirer', unreadable:'Les demandes gardées sur cet appareil n’ont pas pu être lues' }, en:{ pending:'Pending connection', sent:'Sent', refused:'Refused', discard:'Remove', unreadable:'Requests kept on this device could not be read' }, ar:{ pending:'في انتظار الاتصال', sent:'مُرسل', refused:'مرفوض', discard:'إزالة', unreadable:'تعذّرت قراءة الطلبات المحفوظة على هذا الجهاز' } }[lang()];
+    return (outboxFailed ? '<div role="alert" data-eco-outbox-unreadable>' + esc(text.unreadable) + ' <button type="button" class="hx-btn ghost" data-action="eco-req-refresh">' + esc(T().retry) + '</button></div>' : '') + '<div role="status">' + outbox.map(function (row) { return '<p>' + esc(shortRef(row.body.id)) + ' · ' + esc(text[row.state]) + (row.state === 'refused' ? ' · ' + esc(errorText({ message:row.error })) + ' <button type="button" class="hx-btn ghost" data-action="eco-req-discard" data-key="' + esc(row.body.idempotencyKey) + '">' + esc(text.discard) + '</button>' : '') + '</p>'; }).join('') + '</div>';
   }
 
   function lang() { var l = window.KiwiI18n && window.KiwiI18n.getLang ? window.KiwiI18n.getLang() : 'fr'; return STR[l] ? l : 'fr'; }
@@ -162,7 +163,8 @@
   function snapshotFor(it, unit) {
     if (!it) return null;
     var pairs = [['purchaseUnit','purchaseToBase'], ['issueUnit','issueToBase'], ['consumptionUnit','consumptionToBase']];
-    for (var i = 0; i < pairs.length; i++) if (it[pairs[i][0]] === unit) return { unit:unit, baseUnit:it.baseUnit, basePerUnit:Number(it[pairs[i][1]]) || 1 };
+    /* r22 · economat#B1 : le serveur réserve avec ce facteur ; un facteur absent ou faux n'est plus « 1 », sauf pour l'unité de base elle-même. */
+    for (var i = 0; i < pairs.length; i++) if (it[pairs[i][0]] === unit) { var f = Number(it[pairs[i][1]]); if (!(f > 0 && f <= 1e9) && unit === it.baseUnit) f = 1; return f > 0 && f <= 1e9 ? { unit:unit, baseUnit:it.baseUnit, basePerUnit:f } : { unit:unit, unknown:true }; }
     return null;
   }
   /* Stock lu par la page Économat (même registre), pour aider la validation. */
@@ -431,6 +433,7 @@
       }
       var subId = box.querySelector('[data-rv-item]').value, subUnit = box.querySelector('[data-rv-unit]').value, reason = String(box.querySelector('[data-rv-reason]').value || '').trim();
       var snap = snapshotFor(item(subId), subUnit);
+      if (snap && snap.unknown) { Kiwi.toast(t.badConversion, { type:'warning' }); return null; }
       if (!subId || !snap || !reason || !(qty > 0)) { Kiwi.toast(t.badSubstitute, { type:'warning' }); return null; }
       lines.push({ itemId:l.itemId, qtyApproved:qty, resolution:'substituted', substituteFor:subId, substituteUnit:subUnit, substituteConversionSnapshot:snap, substituteReason:reason });
     }

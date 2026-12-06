@@ -3,10 +3,10 @@
  * rack allocation, numbering, persistence and existing centime calculations.
  * Browser reads: KiwiCaisseLang, KiwiCaissePairing, KiwiCaisseTheme, KiwiClients, KiwiCloudDoc, KiwiConfig, KiwiEnv, KiwiEscPos, KiwiHardware, KiwiPhone, KiwiPlatform, KiwiPosDispatch, KiwiPosSale, KiwiPressing, KiwiPressingCatalog, KiwiPressingGarmentIcons, KiwiPressingOps, KiwiPrinter, KiwiReceipt, KiwiVerticalState, KiwiZoneLaw, __kiwiPinReset, addEventListener, lucide.
  * UI imports below supply factories only; state never enters a window global. */
-import { create as createDeposit } from './deposit.js?v=58';
-import { create as createWorkshop } from './workshop.js?v=58';
-import { create as createPickup } from './pickup.js?v=58';
-import { create as createRack } from './rack.js?v=58';
+import { create as createDeposit } from './deposit.js?v=59';
+import { create as createWorkshop } from './workshop.js?v=59';
+import { create as createPickup } from './pickup.js?v=59';
+import { create as createRack } from './rack.js?v=59';
 import '../merchant-policies.js?v=4';
 /* ═══════════════════════════════════════════════════════════════════════════
  * Kiwi · PRESSING MODE — the laundry counter app inside kiwi-caisse.html
@@ -1148,7 +1148,7 @@ import '../merchant-policies.js?v=4';
       spill(k, doc).then((kept) => {
         const say = kept ? 'Mémoire de la caisse pleine : le bon est gardé en réserve sur l’appareil et sera envoyé.'
           : 'Bon non enregistré sur cet appareil : gardez la caisse ouverte jusqu’au retour du réseau.';
-        if (spillSaid !== say) { spillSaid = say; toast(say, 6000); }
+        if (spillSaid !== say) { spillSaid = say; const tr = (x) => (window.KiwiCaisseLang ? window.KiwiCaisseLang.tr(x) : x); toast(tr(say), 6000); }
       });
       return false;
     }

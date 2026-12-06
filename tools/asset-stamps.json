@@ -924,8 +924,8 @@
     "sha": "db6d66f8c079e758"
   },
   "assets/hotel-economat-requests.js": {
-    "v": "47",
-    "sha": "4e81f69ca5d46f57"
+    "v": "48",
+    "sha": "ca1005760a9039ec"
   },
   "assets/hotel-economat-store.js": {
     "v": "2",
@@ -936,8 +936,8 @@
     "sha": "c757432ab62b1f2c"
   },
   "assets/hotel-economat.js": {
-    "v": "65",
-    "sha": "43c244b46e8787e2"
+    "v": "66",
+    "sha": "6e71f4db85d6f904"
   },
   "assets/hotel-folio.js": {
     "v": "11",
@@ -1924,8 +1924,8 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "195",
-    "sha": "8c20d0e41bbc412e"
+    "v": "196",
+    "sha": "b1efd234b8ff9831"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "530",
@@ -2284,8 +2284,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "694",
-    "sha": "700ec1ca033fb152"
+    "v": "695",
+    "sha": "5e52fd03f84eafb2"
   },
   "assets/pos-epicerie-2027.css": {
     "v": "2",
@@ -2528,12 +2528,12 @@
     "sha": "48d827135e45880c"
   },
   "assets/pressing-caisse.css": {
-    "v": "136",
+    "v": "137",
     "sha": "a12cde8a37dd2fcc"
   },
   "assets/pressing-caisse.js": {
-    "v": "136",
-    "sha": "a9bb037f80cf99cf"
+    "v": "137",
+    "sha": "b396117de8b4f59f"
   },
   "assets/pressing-catalog.css": {
     "v": "6",
@@ -2568,28 +2568,28 @@
     "sha": "6562742da5d863d1"
   },
   "assets/pressing/custody.js": {
-    "v": "59",
-    "sha": "ca7293ef21fc99f9"
+    "v": "60",
+    "sha": "2899b638a9e9008b"
   },
   "assets/pressing/deposit.js": {
-    "v": "58",
-    "sha": "a261b09b8987525a"
+    "v": "59",
+    "sha": "8b54dde97981ff52"
   },
   "assets/pressing/manager-approval.js": {
     "v": "5",
     "sha": "59efae8c97be6f27"
   },
   "assets/pressing/pickup.js": {
-    "v": "58",
-    "sha": "3f2ab3abd664b08e"
+    "v": "59",
+    "sha": "60d8384db34a5f90"
   },
   "assets/pressing/rack.js": {
-    "v": "58",
-    "sha": "6ccf2fbfad2665bb"
+    "v": "59",
+    "sha": "7df97da0cc6f4cec"
   },
   "assets/pressing/workshop.js": {
-    "v": "58",
-    "sha": "6a67611a342e9a2c"
+    "v": "59",
+    "sha": "3ff31f35b5c8bbed"
   },
   "assets/price-lists.js": {
     "v": "6",
