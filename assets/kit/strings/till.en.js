@@ -51,6 +51,7 @@
   "split.the_rest": "The rest of the bill",
   "split.amount_hint": "Tap a share, type what the guest pays. The last share takes the rest.",
   "split.amount_over": "The amounts exceed the bill",
+  "bill.paid_elsewhere": "Paid on another device",
   "bill.split_paid": "Already paid · {paid} of {total} shares",
   "discount.title": "Add discount",
   "discount.percent": "Percent",

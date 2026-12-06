@@ -306,8 +306,10 @@ export async function pollQueue({ env, url, merchant, role, service }) {
   /* Ce qui a déjà été encaissé sur une visite ouverte sans solder de commande
    * (parts d'une addition partagée, acomptes d'une table fusionnée ici). Le
    * téléphone le retranche de l'addition : sans ce chiffre, une table
-   * fusionnée après un paiement partiel proposait de nouveau le total. */
-  if (service) {
+   * fusionnée après un paiement partiel proposait de nouveau le total.
+   * Une caisse le reçoit aussi (6 déc. 2026, deux caisses sur une table) :
+   * la part réglée sur l'autre caisse quitte son addition (caisse/two-tills.js). */
+  if ((service || tillRole) && sessions.length) {
     const credits = await visitCredits(env, merchant, sessions.map((s) => s.id));
     if (credits) sessions.forEach((s) => { if (credits.has(String(s.id))) s.creditCents = credits.get(String(s.id)); });
   }

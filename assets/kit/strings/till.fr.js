@@ -51,6 +51,7 @@
   "split.the_rest": "Le reste de l'addition",
   "split.amount_hint": "Touchez une part, tapez ce que paie le convive. La dernière part prend le reste.",
   "split.amount_over": "Les montants dépassent l'addition",
+  "bill.paid_elsewhere": "Réglé sur un autre appareil",
   "bill.split_paid": "Déjà réglé · {paid} sur {total} parts",
   "discount.title": "Ajouter une remise",
   "discount.percent": "Pourcentage",

@@ -3471,7 +3471,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
             }
             return;
           }
-          seats.set(k, { session: s.id, since: s.opened_ts, revision: Number(s.seen_ts) });
+          seats.set(k, { session: s.id, since: s.opened_ts, revision: Number(s.seen_ts), creditCents: Math.max(0, Number(s.creditCents) || 0) });   /* payé sur un autre appareil (caisse/two-tills.js) */
           /* S'asseoir depuis OrderPro réserve déjà réellement la table. Même
              avant l'acceptation du bon, le prochain tap doit ouvrir cette
              table et surtout pas recommencer par le nombre de couverts. */

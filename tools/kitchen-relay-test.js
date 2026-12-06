@@ -300,7 +300,8 @@ const SW = fs.readFileSync(path.join(ROOT, 'kiwi-sw.js'), 'utf8');
     /kdsOrders\.find\(t => t && t\.opId === o\.id\)/.test(CAISSE));
   ok('un bon revenu de cette caisse ne double jamais la ligne de la table',
     /if \(o\.channel !== 'caisse' \|\| canRecoverCaisseTable\(o\)\)\s*\{\s*attachOrderProTable\(o\)/.test(CAISSE)
-      && /function canRecoverCaisseTable\(o\)[\s\S]{0,1000}?\(orders\[id\] \|\| \[\]\)\.length \|\| \(tableOrders\[id\] \|\| \[\]\)\.some\(l => !l\.orderProLine\)\) return false/.test(CAISSE));
+      && /function canRecoverCaisseTable\(o\)[\s\S]{0,1000}?\(\(orders\[id\] \|\| \[\]\)\.length \|\| \(tableOrders\[id\] \|\| \[\]\)\.some\(l => !l\.orderProLine\)\) && !\(typeof foreignCaisseTicket === 'function' && foreignCaisseTicket\(o, id\)\)\) return false/.test(CAISSE)
+      && /function foreignCaisseTicket\(o, id\)[\s\S]{0,400}?if \(mine && Array\.isArray\(mine\.relayLines\)\) return false;[\s\S]{0,600}?return !o\.lines\.some\(l => held\.has\(base\(l\.uid\)\)\);/.test(fs.readFileSync(path.join(ROOT, 'assets/caisse/two-tills.js'), 'utf8')));   /* deux caisses (6 déc.) : un bon étranger entier se joint, le nôtre jamais */
   ok('la récupération caisse vérifie visite, paiement et montant canonique',
     /function canRecoverCaisseTable\(o\)[\s\S]{0,550}?o\.paid[\s\S]{0,550}?String\(seat\.session\) !== String\(o\.session\)/.test(CAISSE)
       && /Math\.round\(total \* 100\) === Math\.round\(o\.total \* 100\)/.test(CAISSE));

@@ -217,8 +217,8 @@
       if (!selectedId) return 0;
       const lines = generateOrder(selectedId, tables[selectedId]);
       const gross = lines.reduce((s, l) => s + l.total, 0);
-      // Net of any manager-approved remise on this table.
-      return Math.max(0, gross - discountAmountFor(selectedId, gross));
+      // Net of any manager-approved remise on this table, and of what another till or phone already took on this visit.
+      return Math.max(0, gross - discountAmountFor(selectedId, gross) - (typeof visitPaidElsewhere === 'function' ? visitPaidElsewhere(selectedId) / 100 : 0));
     }
     /* Commit at the payment truth boundary, not when a decorative success modal
        is later dismissed. A reload/Escape after cash was accepted or the reader

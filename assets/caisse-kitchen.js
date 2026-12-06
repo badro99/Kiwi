@@ -2433,9 +2433,9 @@
       const id = caisseTableId(o.table);
       const seat = id && phoneSeats.get(tableKey(id));
       if (!seat || String(seat.session) !== String(o.session)) return false;
-      // Unmarked local lines cannot be safely matched to a canonical ticket by
-      // product/price alone. Leave that ambiguous bill intact, without importing.
-      if ((orders[id] || []).length || (tableOrders[id] || []).some(l => !l.orderProLine)) return false;
+      // Unmarked local lines cannot be matched to a canonical ticket by product/price alone: keep that
+      // bill intact, unless every line's uid is another till's (caisse/two-tills.js, owner 6 Dec 2026).
+      if (((orders[id] || []).length || (tableOrders[id] || []).some(l => !l.orderProLine)) && !(typeof foreignCaisseTicket === 'function' && foreignCaisseTicket(o, id))) return false;
       if (!Array.isArray(o.lines) || !o.lines.length || !Number.isFinite(o.total) || o.total <= 0) return false;
       if (!o.lines.every(l => l && Number.isFinite(l.unitPrice) && l.unitPrice >= 0
           && Number.isInteger(l.qty) && l.qty > 0)) return false;

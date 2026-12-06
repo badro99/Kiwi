@@ -213,6 +213,7 @@
         const sentAt = first ? String(first.getHours()).padStart(2, '0') + ':' + String(first.getMinutes()).padStart(2, '0') : '';
         const bill = tillKitSplitRest({ title, meta, lines: lines.map((l, i) => Object.assign(tillKitLine(l, i), l.sent ? { sentAt } : {})), discount: tillKitDiscount(tables[selectedId].discount, disc),
           total: Math.max(0, gross - disc), sendOnPay: true, sendLabel: tillKitShippedSend(), addLabel: tillKitShippedLabel('#rp-add-items'), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), ...loyalty });
+        if (typeof tillKitPaidElsewhere === 'function') tillKitPaidElsewhere(bill, selectedId);   /* une part prise sur l'autre caisse (caisse/two-tills.js) */
         return typeof courseDecorate === 'function' ? courseDecorate(bill, selectedId) : bill;
       }
       return empty;

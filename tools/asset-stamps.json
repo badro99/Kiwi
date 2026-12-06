@@ -244,8 +244,8 @@
     "sha": "bfa9b121a9f272fb"
   },
   "assets/caisse-app.js": {
-    "v": "73",
-    "sha": "11ade431030e954d"
+    "v": "74",
+    "sha": "9a5a9191d5dd7def"
   },
   "assets/caisse-cash-recovery.js": {
     "v": "1",
@@ -280,8 +280,8 @@
     "sha": "833b9fcb328b1d2a"
   },
   "assets/caisse-kitchen.js": {
-    "v": "63",
-    "sha": "c34ba728b068d88b"
+    "v": "64",
+    "sha": "2cf00c06a1512754"
   },
   "assets/caisse-lang.js": {
     "v": "254",
@@ -428,8 +428,8 @@
     "sha": "ce38a5ffbfba2755"
   },
   "assets/caisse/payment.js": {
-    "v": "16",
-    "sha": "f2e0df51e3abbe51"
+    "v": "17",
+    "sha": "6834701f69970c7f"
   },
   "assets/caisse/receipts.js": {
     "v": "12",
@@ -456,8 +456,12 @@
     "sha": "13157a739a91bf8b"
   },
   "assets/caisse/till-frame.js": {
-    "v": "55",
-    "sha": "dab231e325ed7505"
+    "v": "56",
+    "sha": "c5859ded46445150"
+  },
+  "assets/caisse/two-tills.js": {
+    "v": "1",
+    "sha": "abe5963496c71629"
   },
   "assets/caisse/workflows-loader.js": {
     "v": "3",
@@ -1356,16 +1360,16 @@
     "sha": "a68d039544744c02"
   },
   "assets/kit/strings/till.ar.js": {
-    "v": "27",
-    "sha": "350a02922d814acc"
+    "v": "28",
+    "sha": "21d13f415fefa689"
   },
   "assets/kit/strings/till.en.js": {
-    "v": "27",
-    "sha": "8b5459a5dd76d6f4"
+    "v": "28",
+    "sha": "5908638e28f0f8a6"
   },
   "assets/kit/strings/till.fr.js": {
-    "v": "27",
-    "sha": "4c72b03fa5dee3f2"
+    "v": "28",
+    "sha": "6175c3c770de7487"
   },
   "assets/kit/team-pin.js": {
     "v": "5",

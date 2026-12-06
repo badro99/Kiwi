@@ -51,6 +51,7 @@
   "split.the_rest": "باقي الحساب",
   "split.amount_hint": "اضغط على حصة واكتب ما يدفعه الضيف. الحصة الأخيرة تأخذ الباقي.",
   "split.amount_over": "المبالغ تتجاوز الحساب",
+  "bill.paid_elsewhere": "مدفوع من جهاز آخر",
   "bill.split_paid": "مدفوع مسبقًا · {paid} من {total} حصص",
   "discount.title": "إضافة خصم",
   "discount.percent": "نسبة",
