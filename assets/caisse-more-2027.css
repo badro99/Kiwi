@@ -157,5 +157,15 @@ html[data-skin-2027="till"] :is(#wl-add-btn, #waitlist-list .wl-empty-add) {
   background: var(--k-accent); color: var(--k-on-accent);
   font-size: var(--k-fs-callout); font-weight: 600;
 }
-html[data-skin-2027="till"] #waitlist-list .wl-empty-title { font-size: var(--k-fs-heading); font-weight: 600; letter-spacing: 0; color: var(--k-ink-1); }
-html[data-skin-2027="till"] #waitlist-list .wl-empty-sub { font-size: var(--k-fs-callout); color: var(--k-ink-2); }
+/* L'état vide au gabarit de <k-empty> (assets/kit/elements.js) : rond de 72
+   en surface 2, pictogramme de 40 en encre 2, titre Heading, phrase Callout
+   de 320 au plus, écarts de 8. */
+html[data-skin-2027="till"] #waitlist-list .wl-empty { gap: 8px; padding: 24px 16px; }
+html[data-skin-2027="till"] #waitlist-list .wl-empty-ic {
+  width: 72px; height: 72px; margin: 0 0 8px; border-radius: 50%;
+  background-color: var(--k-surface-2); color: var(--k-ink-2);
+}
+html[data-skin-2027="till"] #waitlist-list .wl-empty-ic svg { width: 40px; height: 40px; }
+html[data-skin-2027="till"] #waitlist-list .wl-empty-title { margin: 0; font-size: var(--k-fs-heading); line-height: var(--k-lh-heading); font-weight: var(--k-fw-heading); letter-spacing: 0; color: var(--k-ink-1); }
+html[data-skin-2027="till"] #waitlist-list .wl-empty-sub { margin: 0; max-width: 320px; font-size: var(--k-fs-callout); line-height: var(--k-lh-callout); color: var(--k-ink-2); }
+html[data-skin-2027="till"] #waitlist-list .wl-empty-add { height: auto; margin-top: 0; }

@@ -716,10 +716,21 @@ html[data-skin-2027="till"] #pos-maison .mz-card-flag.out { background-color: va
 html[data-skin-2027="till"] #pos-maison .mz-card { justify-content: flex-start; }
 html[data-skin-2027="till"] #pos-maison .mz-card-name { margin-block-start: 4px; }
 html[data-skin-2027="till"] #pos-maison .mz-card-price { margin-block-start: auto; font-variant-numeric: tabular-nums; }
-/* Une carte sans badge garde la place d'un badge : toutes les cartes ont la
-   même hauteur et tous les prix d'une rangée la même ligne. */
-html[data-skin-2027="till"] #pos-maison .mz-card-flag { height: 22px; line-height: 18px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-html[data-skin-2027="till"] #pos-maison .mz-card:not(:has(.mz-card-flag))::after { content: ""; height: 22px; flex: none; }
+/* Le badge se pose sur le coin de la photo, hors du flux : le prix est le
+   dernier élément de chaque carte, à la même ligne dans toute la rangée,
+   et une carte sans badge n'a pas de bande vide (juge, passe UI/UX). Le
+   texte vient en minuscules (« stock bas », l'étiquette de l'article) :
+   la première lettre se lève. */
+html[data-skin-2027="till"] #pos-maison .mz-card-flag {
+  display: block; position: absolute; inset-block-start: 12px; inset-inline-start: 12px; z-index: 1;
+  max-width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+html[data-skin-2027="till"] #pos-maison .mz-card.is-promo .mz-card-flag { max-width: calc(55% - 12px); }
+html[data-skin-2027="till"] #pos-maison .mz-card-flag::first-letter { text-transform: uppercase; }
+/* Sans photo (téléphone couché), le coin est le nom : le badge revient sous le prix. */
+@media (max-height: 500px) {
+  html[data-skin-2027="till"] #pos-maison .mz-card-flag { position: static; align-self: flex-start; }
+}
 
 /* Les boutons ont la forme du kit (controls/button.js) : une pilule, comme
    « Diviser », « Remise » et « Encaisser » du restaurant. */
@@ -856,6 +867,9 @@ html[data-skin-2027="till"] #pos-maison .mz-pay .cash-confirm:active { backgroun
 @media (max-height: 500px) {
   html[data-skin-2027="till"] #pos-maison .mz-pay .modal-amount { font-size: var(--k-fs-title); line-height: var(--k-lh-title); }
   html[data-skin-2027="till"] #pos-maison :is(.mz-split-c, .mz-split-in) { min-height: 36px; }
+  /* Dessinée à 36, la pastille garde une cible de 44 : la zone de toucher déborde de 4. */
+  html[data-skin-2027="till"] #pos-maison .mz-split-c { position: relative; }
+  html[data-skin-2027="till"] #pos-maison .mz-split-c::after { content: ""; position: absolute; inset: -4px 0; }
   html[data-skin-2027="till"] #pos-maison .mz-split { margin-bottom: 8px; }
   html[data-skin-2027="till"] #pos-maison .mz-pay-opt { min-height: 52px; padding-block: 6px; }
   html[data-skin-2027="till"] #pos-maison .mz-pay-opt .ic { width: 32px; height: 32px; }
