@@ -44,23 +44,34 @@ assert.equal((await fresh.snapshot(MERCHANT))[0].state, 'sent');
 navigator.onLine = false;
 await api.enqueueRequest(body('refused'), MERCHANT);
 await api.enqueueRequest(body('after-refusal'), MERCHANT);
+/* A later row of the SAME request (a new revision of `refused`) keeps its place behind it. */
+await api.enqueueRequest({ ...body('refused'), idempotencyKey:'ui:refused:create:r2' }, MERCHANT);
 await api.replay(MERCHANT);
-globalThis.fetch = async () => ({ ok:false, status:403, json:async()=>({error:'unit-forbidden'}) });
+const sentNow = [];
+globalThis.fetch = async (url, options) => {
+  const data = JSON.parse(options.body); sentNow.push(data.idempotencyKey);
+  if (data.id === 'refused') return { ok:false, status:403, json:async()=>({error:'unit-forbidden'}) };
+  return h.post(data);
+};
 navigator.onLine = true;
 await api.replay(MERCHANT, true);
 const refused = await api.snapshot(MERCHANT);
 assert.equal(refused[1].state, 'refused');
 assert.equal(refused[1].error, 'unit-forbidden');
-assert.equal(refused[2].state, 'pending', 'refusal stops later requests');
+assert.equal(refused.find(row => row.body.id === 'after-refusal').state, 'sent', 'a refused request no longer holds back another department’s request (owner, 6 Dec 2026)');
+assert.equal(refused.find(row => row.body.idempotencyKey === 'ui:refused:create:r2').state, 'pending', 'a later row of the same request still waits behind its refusal');
+assert.ok(!sentNow.includes('ui:refused:create:r2'), 'and is not even tried');
 const before = JSON.stringify(refused);
+sentNow.length = 0;
 await api.replay(MERCHANT, true);
 assert.equal(JSON.stringify(await api.snapshot(MERCHANT)), before);
-// Removing the refused request lets the one behind it go out.
+assert.deepEqual(sentNow, [], 'a refusal is final: replaying sends nothing again');
+// Removing the refused request lets its own later row go out.
 globalThis.fetch = async (url, options) => h.post(JSON.parse(options.body));
 await api.discard(MERCHANT, 'ui:refused:create');
 const unblocked = await api.snapshot(MERCHANT);
-assert.ok(!unblocked.some(row => row.body.id === 'refused'), 'discard removes the refused request');
-assert.equal(unblocked.find(row => row.body.id === 'after-refusal').state, 'sent', 'the next request is sent after the discard');
+assert.ok(!unblocked.some(row => row.body.idempotencyKey === 'ui:refused:create'), 'discard removes the refused request');
+assert.notEqual(unblocked.find(row => row.body.idempotencyKey === 'ui:refused:create:r2').state, 'pending', 'its later row is tried once the refusal is removed');
 // A row queued under one account never replays under another one.
 memory.set('kiwiAccountKey', 'reception@hotel.test');
 await api.enqueueRequest(body('other-account'), MERCHANT);

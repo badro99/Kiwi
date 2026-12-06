@@ -38,7 +38,7 @@ export async function enqueueRequest(body, merchant) {
   });
   void replay(merchant).catch(() => {});
 }
-// A refused request blocks the ones behind it until staff remove it.
+// A refused request waits for staff (fix and resend, or remove); it holds back only later rows of the same request.
 export async function discard(merchant, key) {
   await serial(merchant, async () => {
     const rows = await mutate(merchant, latest => latest.filter(row => !(row.state === 'refused' && row.body.idempotencyKey === key)));
@@ -52,10 +52,15 @@ export function replay(merchant, reconnect = false) {
     clearTimeout(timers.get(merchant));
     const rows = await stored(merchant);
     let view = rows;
+    /* A refusal (4xx) is final for that request: replaying it changes nothing,
+       so it is set aside instead of holding every other department's request
+       behind it (owner, 6 Dec 2026). Order still holds inside one request:
+       a later row for the same request id waits behind its refused row. */
+    const held = new Set();
     for (const row of rows) {
       if (row.state === 'sent') continue;
       if ((row.account || '') !== account()) continue;
-      if (row.state === 'refused') break;
+      if (row.state === 'refused' || held.has(row.body.id)) { held.add(row.body.id); continue; }
       if (globalThis.navigator?.onLine === false) break;
       if (!reconnect && row.next > Date.now()) { schedule(merchant, row.next - Date.now()); break; }
       try {
@@ -76,7 +81,8 @@ export function replay(merchant, reconnect = false) {
         if (e.status >= 400 && e.status < 500 && ![401, 408, 429].includes(e.status)) row.state = 'refused';
         else { row.attempts++; row.next = Date.now() + Math.min(60000, 1000 * 2 ** Math.min(row.attempts - 1, 6)); }
         view = await persist(merchant, row);
-        if (row.state === 'pending') schedule(merchant, row.next - Date.now());
+        if (row.state === 'refused') { held.add(row.body.id); continue; }
+        schedule(merchant, row.next - Date.now());
         break;
       }
     }

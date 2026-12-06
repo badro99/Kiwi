@@ -35,7 +35,7 @@
       'assets/hotel-paper.js?v=3',
     ] },
     groups: { dependencies: ['hotel'], scripts: ['assets/hotel/groups.js?v=11'] },
-    economat: { dependencies: ['hotel'], scripts: ['assets/hotel-economat.js?v=67'] },
+    economat: { dependencies: ['hotel'], scripts: ['assets/hotel-economat.js?v=68'] },
     /* « Ouvrir la caisse » on the PIN lock: the store picker and the opening ticket. */
     lock: { dependencies: [], scripts: ['assets/lock-till.js?v=3'] },
     /* Paramètres → « Annuaire Kiwi »: the opt-in sheet, fetched on first open. */
