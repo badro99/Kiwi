@@ -91,14 +91,11 @@
 <main id="main" class="legal sup">
   <div class="wrap">
     <!-- Une seule adresse (/support, celle qu'Apple et Google lisent), trois
-         langues. Le script en bas de page choisit : ancre, ?lang=, langue
-         choisie dans Kiwi, langue du navigateur. Sans script, le français
-         s'affiche et ces liens ouvrent l'autre langue par leur ancre (:target). -->
-    <nav class="sup-langs" aria-label="Langue · Language · اللغة">
-      <a href="?lang=fr#sup-fr" lang="fr" data-sup-pick="fr">Français</a>
-      <a href="?lang=en#sup-en" lang="en" data-sup-pick="en">English</a>
-      <a href="?lang=ar#sup-ar" lang="ar" dir="rtl" data-sup-pick="ar">العربية</a>
-    </nav>
+         langues, un seul sélecteur : le menu de langue de l'en-tête. La langue
+         suit l'adresse (?lang=, ancre #sup-xx), sinon la page du site d'où l'on
+         vient, sinon le français (tools/build-legal.mjs, script du pied de page).
+         Sans script, le français s'affiche et l'ancre ouvre l'autre langue
+         (:target). Un seul <h1> : celui de la langue affichée. -->
 
     <article id="sup-fr" data-sup-lang="fr" lang="fr">
       <div class="sup-hero">
@@ -204,10 +201,10 @@
         <div class="sup-head"><h2>4. Documents utiles</h2></div>
         <div class="sup-main">
           <ul class="sup-docs">
-            <li><a href="privacy.html">Politique de confidentialité</a></li>
-            <li><a href="terms.html">Conditions générales</a></li>
-            <li><a href="mentions-legales.html">Mentions légales</a></li>
-            <li><a href="cookies.html">Politique cookies</a></li>
+            <li><a href="/privacy.html">Politique de confidentialité</a></li>
+            <li><a href="/terms.html">Conditions générales</a></li>
+            <li><a href="/mentions-legales.html">Mentions légales</a></li>
+            <li><a href="/cookies.html">Politique cookies</a></li>
           </ul>
         </div>
       </section>
@@ -216,7 +213,7 @@
     <article id="sup-en" data-sup-lang="en" lang="en">
       <div class="sup-hero">
         <p class="eyebrow">Support · Kiwi website and app</p>
-        <h1 class="legal-title">Need help?</h1>
+        <h2 class="legal-title">Need help?</h2>
         <p class="lede">
           A question, a problem at the counter, a receipt that will not print: the Kiwi
           team answers you directly, in English, French and Arabic (Darija or Modern Standard).
@@ -316,10 +313,10 @@
         <div class="sup-head"><h2>4. Useful documents (in French)</h2></div>
         <div class="sup-main">
           <ul class="sup-docs">
-            <li><a href="privacy.html" hreflang="fr">Privacy policy</a></li>
-            <li><a href="terms.html" hreflang="fr">Terms and conditions</a></li>
-            <li><a href="mentions-legales.html" hreflang="fr">Legal notice</a></li>
-            <li><a href="cookies.html" hreflang="fr">Cookie policy</a></li>
+            <li><a href="/privacy.html?lang=en" hreflang="fr">Privacy policy</a></li>
+            <li><a href="/terms.html?lang=en" hreflang="fr">Terms and conditions</a></li>
+            <li><a href="/mentions-legales.html?lang=en" hreflang="fr">Legal notice</a></li>
+            <li><a href="/cookies.html?lang=en" hreflang="fr">Cookie policy</a></li>
           </ul>
         </div>
       </section>
@@ -328,7 +325,7 @@
     <article id="sup-ar" data-sup-lang="ar" lang="ar" dir="rtl">
       <div class="sup-hero">
         <p class="eyebrow">المساعدة · موقع Kiwi وتطبيقه</p>
-        <h1 class="legal-title">تحتاج مساعدة؟</h1>
+        <h2 class="legal-title">تحتاج مساعدة؟</h2>
         <p class="lede">
           سؤال، عطل عند الصندوق، تذكرة لا تخرج من الطابعة: فريق Kiwi يجيبك مباشرة،
           بالدارجة أو بالعربية الفصحى، وبالفرنسية والإنجليزية.
@@ -425,10 +422,10 @@
         <div class="sup-head"><h2>4. وثائق مفيدة (بالفرنسية)</h2></div>
         <div class="sup-main">
           <ul class="sup-docs">
-            <li><a href="privacy.html" hreflang="fr">سياسة الخصوصية</a></li>
-            <li><a href="terms.html" hreflang="fr">الشروط العامة</a></li>
-            <li><a href="mentions-legales.html" hreflang="fr">البيانات القانونية</a></li>
-            <li><a href="cookies.html" hreflang="fr">سياسة ملفات تعريف الارتباط</a></li>
+            <li><a href="/privacy.html?lang=ar" hreflang="fr">سياسة الخصوصية</a></li>
+            <li><a href="/terms.html?lang=ar" hreflang="fr">الشروط العامة</a></li>
+            <li><a href="/mentions-legales.html?lang=ar" hreflang="fr">البيانات القانونية</a></li>
+            <li><a href="/cookies.html?lang=ar" hreflang="fr">سياسة ملفات تعريف الارتباط</a></li>
           </ul>
         </div>
       </section>
@@ -536,24 +533,40 @@
     <div class="footer-mark" aria-hidden="true"><span></span></div>
   </footer>
 </div>
+<script>
+(function () {
+  var d = document, h = d.documentElement, L = ['fr', 'en', 'ar'], pick = null;
+  try { var q = new URLSearchParams(location.search).get('lang'); if (L.indexOf(q) >= 0) pick = q; } catch (_) {}
+  if (!pick) { var m = /^#sup-(fr|en|ar)$/.exec(location.hash); if (m) pick = m[1]; }
+  if (!pick) { try { var r = new URL(d.referrer); var p = r.origin === location.origin && /^\/(en|ar)(\/|$)/.exec(r.pathname); if (p) pick = p[1]; } catch (_) {} }
+  pick = pick || 'fr';
+  h.setAttribute('data-page-lang', pick);
+  var TITLE = {"fr":"Assistance · Kiwi","en":"Support · Kiwi","ar":"المساعدة · Kiwi"};
+  h.lang = pick; h.dir = pick === 'ar' ? 'rtl' : 'ltr'; d.title = TITLE[pick];
+  [].forEach.call(d.querySelectorAll('[data-chrome]'), function (el) { if (el.getAttribute('data-chrome') !== pick) el.remove(); });
+})();
+</script>
 <script src="/assets/liquid-lens.js?v=13" defer></script>
 <script src="/assets/site/site.js?v=401" defer></script>
 <!-- /legal:footer -->
 <script>
-/* Pick the language: the anchor (#sup-en), then ?lang=, then the language
-   chosen in Kiwi, then the browser's. Only the picked block paints, and only
-   the header and footer of that language stay in the page. */
+/* The footer's chooser (tools/build-legal.mjs) has picked the language on
+   <html data-page-lang> and kept that language's header and footer. Here: only
+   the picked block paints, and its heading is the page's single <h1> (the
+   other two blocks keep an <h2>, hidden with them). */
 (function () {
-  var L = ['fr', 'en', 'ar'], d = document, h = d.documentElement, pick = null;
-  var m = /^#sup-(fr|en|ar)$/.exec(location.hash); if (m) pick = m[1];
-  if (!pick) { try { var q = new URLSearchParams(location.search).get('lang'); if (L.indexOf(q) >= 0) pick = q; } catch (_) {} }
-  if (!pick) { try { var s = localStorage.getItem('kiwiLang'); if (L.indexOf(s) >= 0) pick = s; } catch (_) {} }
-  if (!pick) { var n = String(navigator.language || '').slice(0, 2).toLowerCase(); pick = L.indexOf(n) >= 0 ? n : 'fr'; }
-  var TITLE = { fr: 'Assistance · Kiwi', en: 'Support · Kiwi', ar: 'المساعدة · Kiwi' };
-  h.setAttribute('data-sup', pick); h.lang = pick; h.dir = pick === 'ar' ? 'rtl' : 'ltr'; d.title = TITLE[pick];
-  [].forEach.call(d.querySelectorAll('[data-chrome]'), function (el) { if (el.getAttribute('data-chrome') !== pick) el.remove(); });
-  [].forEach.call(d.querySelectorAll('[data-sup-pick]'), function (a) {
-    if (a.getAttribute('data-sup-pick') === pick) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  var d = document, h = d.documentElement, pick = h.getAttribute('data-page-lang') || 'fr';
+  h.setAttribute('data-sup', pick);
+  var retag = function (el, tag) {
+    if (el.tagName.toLowerCase() === tag) return;
+    var n = d.createElement(tag);
+    [].forEach.call(el.attributes, function (a) { n.setAttribute(a.name, a.value); });
+    while (el.firstChild) n.appendChild(el.firstChild);
+    el.parentNode.replaceChild(n, el);
+  };
+  [].forEach.call(d.querySelectorAll('[data-sup-lang]'), function (block) {
+    var title = block.querySelector('.sup-hero .legal-title');
+    if (title) retag(title, block.getAttribute('data-sup-lang') === pick ? 'h1' : 'h2');
   });
 })();
 </script>

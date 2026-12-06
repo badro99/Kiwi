@@ -17,7 +17,7 @@ import { onRequest } from '../functions/_middleware.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
-const { view, T } = require('../assets/status-live.js');
+const { view, T, KEYS } = require('../assets/status-live.js');
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
 const db = (fn) => ({ prepare: () => ({ first: fn }) });
@@ -52,6 +52,8 @@ for (const lang of ['fr', 'en', 'ar']) {
   ok(v.hero === 'operational' && v.text === T[lang].allOk && v.meta.includes('ms'), `${lang}: all good says so, with the measured time`);
   ok(d.hero === 'down' && d.rows.caisse.tag === T[lang].offline && d.text === T[lang].someDown, `${lang}: an outage is said, the till reads offline mode`);
   ok(u.hero === 'down' && u.text === T[lang].noReach, `${lang}: unreachable says Kiwi does not answer from this connection`);
+  ok(KEYS.every((k) => u.rows[k] && u.rows[k].state === 'unknown' && u.rows[k].tag === T[lang].unknown), `${lang}: unreachable turns every row to « ${T[lang].unknown} », never operational`);
+  ok(view({ ok: true, ...up, components: { dashboard: 'operational' } }, lang).fallback.tag === T[lang].unknown, `${lang}: a row the server did not report reads « ${T[lang].unknown} »`);
 }
 const all = JSON.stringify(T);
 ok(!all.includes('—'), 'no em dash in the page copy');
@@ -59,5 +61,11 @@ ok(!all.includes('—'), 'no em dash in the page copy');
 const html = fs.readFileSync(path.join(root, 'status.html'), 'utf8');
 const keys = [...html.matchAll(/data-status-key="([a-z]+)"/g)].map((m) => m[1]);
 ok(keys.length === 5 && keys.every((k) => k in up.components), 'every status.html row is a measured component: ' + keys.join(', '));
+const main = html.slice(html.indexOf('<main'), html.indexOf('</main>')).replace(/<!--[\s\S]*?-->/g, '');
+ok(!/Opérationnel|Statut opérationnel/.test(main) && /État des services/.test(main) && (main.match(/Mesure en cours/g) || []).length === 5, 'before the measure comes back the page affirms nothing: a neutral title, every row « Mesure en cours »');
+for (const lang of ['en', 'ar']) {
+  const keys = [...main.matchAll(/data-st(?:-href)?="([a-zA-Z]+)"/g)].map((m) => m[1]);
+  ok(keys.every((k) => T[lang].page[k]), `${lang}: every French text of the page has its ${lang} version in status-live.js`);
+}
 ok(/assets\/status-live\.js\?v=\d+/.test(html) && !/tenue à jour manuellement/.test(html) && !/9 novembre 2026/.test(html), 'the page loads the live script and no longer claims a hand-typed date');
 console.log(`status-live: ${n} passed`);

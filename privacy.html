@@ -31,7 +31,7 @@
         <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=basic&amp;period=monthly">Essai gratuit</a>
         <details class="language-menu">
           <summary aria-label="FR, Choisir la langue"><span>FR</span><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/expand_more.svg)"></i></summary>
-          <div class="menu-pop" role="group" aria-label="Choisir la langue"><a href="/privacy.html" hreflang="fr" lang="fr" aria-current="true"><b>FR</b>Français</a><a href="/en/" hreflang="en" lang="en"><b>EN</b>English</a><a href="/ar/" hreflang="ar" lang="ar"><b>AR</b>العربية</a></div>
+          <div class="menu-pop" role="group" aria-label="Choisir la langue"><a href="/privacy.html" hreflang="fr" lang="fr" aria-current="true"><b>FR</b>Français</a><a class="lang-fr-only" href="/privacy.html?lang=en" lang="en"><b>EN</b><span dir="ltr"><span>English</span><small>This document is in French only</small></span></a><a class="lang-fr-only" href="/privacy.html?lang=ar" lang="ar"><b>AR</b><span dir="rtl"><span>العربية</span><small>هذه الوثيقة متوفرة بالفرنسية فقط</small></span></a></div>
         </details>
         <details class="nav-menu">
           <summary aria-label="Menu"><i class="ms when-closed" aria-hidden="true" style="--ms:url(/assets/icons/material/menu.svg)"></i><i class="ms when-open" aria-hidden="true" style="--ms:url(/assets/icons/material/close.svg)"></i></summary>
@@ -43,6 +43,9 @@
 <!-- /legal:header -->
 
 <main id="main" class="legal">
+<!-- legal:notice -->
+<div class="wrap lang-notes"><p class="lang-note" data-lang-note="en" lang="en" dir="ltr" role="note" hidden><i class="ms ms--translate" aria-hidden="true"></i><span>This document is available in French only. Questions about it? <a href="/support?lang=en">Our team answers in English</a>.</span></p><p class="lang-note" data-lang-note="ar" lang="ar" dir="rtl" role="note" hidden><i class="ms ms--translate" aria-hidden="true"></i><span>هذه الوثيقة متوفرة بالفرنسية فقط. لديك سؤال حولها؟ <a href="/support?lang=ar">فريقنا يجيبك بالعربية</a>.</span></p></div>
+<!-- /legal:notice -->
   <div class="wrap legal-hero">
     <p class="eyebrow">Légal · loi 09-08</p>
     <h1 class="legal-title">Politique de confidentialité</h1>
@@ -300,6 +303,21 @@
     </div>
     <div class="footer-mark" aria-hidden="true"><span></span></div>
   </footer>
+<script>
+(function () {
+  var d = document, h = d.documentElement, L = ['fr', 'en', 'ar'], pick = null;
+  try { var q = new URLSearchParams(location.search).get('lang'); if (L.indexOf(q) >= 0) pick = q; } catch (_) {}
+  if (!pick) { var m = /^#sup-(fr|en|ar)$/.exec(location.hash); if (m) pick = m[1]; }
+  if (!pick) { try { var r = new URL(d.referrer); var p = r.origin === location.origin && /^\/(en|ar)(\/|$)/.exec(r.pathname); if (p) pick = p[1]; } catch (_) {} }
+  pick = pick || 'fr';
+  h.setAttribute('data-page-lang', pick);
+  if (pick === 'fr') return;
+  var note = d.querySelector('[data-lang-note="' + pick + '"]'); if (note) note.hidden = false;
+  [].forEach.call(d.querySelectorAll('a[href]'), function (a) {
+    if (/^\/(mentions-legales|privacy|terms|cookies)\.html$/.test(a.getAttribute('href'))) a.setAttribute('href', a.getAttribute('href') + '?lang=' + pick);
+  });
+})();
+</script>
 <script src="/assets/liquid-lens.js?v=13" defer></script>
 <script src="/assets/site/site.js?v=401" defer></script>
 <script>

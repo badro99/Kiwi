@@ -5,8 +5,14 @@
  * que l'équipe répond en arabe et en anglais et que la plupart des pannes
  * arrivent par WhatsApp (note Fable du 30 nov. 2026, 5,5/10). Tenu ici :
  *   - la même adresse (/support, celle qu'Apple et Google lisent) parle
- *     français, anglais ou arabe : ?lang=, sinon la langue choisie dans Kiwi,
- *     sinon celle du navigateur ; l'arabe se lit de droite à gauche ;
+ *     français, anglais ou arabe ; l'arabe se lit de droite à gauche ;
+ *   - la langue suit l'adresse : ?lang=, l'ancre #sup-xx, sinon la page du
+ *     site d'où l'on arrive (/en/…, /ar/…), sinon le français. Ni la langue
+ *     du navigateur ni celle choisie dans Kiwi ne changent une adresse
+ *     française (revue du 7 déc. 2026 : un navigateur anglais ouvrait /support
+ *     en anglais ; ce test l'exigeait avant) ;
+ *   - un seul sélecteur de langue (le menu de l'en-tête) et un seul <h1>,
+ *     celui de la langue affichée ;
  *   - sans JavaScript, le français s'affiche et les liens de langue marchent
  *     quand même (ancre #sup-en / #sup-ar) ;
  *   - chaque version a les trois pannes courantes, l'adresse de contact et un
@@ -45,7 +51,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await puppeteer.launch({ executablePath: bin, headless: true, args: ['--no-sandbox'] });
 const T = suite('support-page-languages', { browser });
 
-async function open(t, url, { js = true, store, acceptLang, width = 1280 } = {}) {
+async function open(t, url, { js = true, store, acceptLang, referer, width = 1280 } = {}) {
   const ctx = await browser.createBrowserContext();
   t.defer(() => ctx.close());
   const page = t.watch(await ctx.newPage());
@@ -56,7 +62,7 @@ async function open(t, url, { js = true, store, acceptLang, width = 1280 } = {})
   if (acceptLang) await page.setExtraHTTPHeaders({ 'Accept-Language': acceptLang });
   if (acceptLang) await page.evaluateOnNewDocument((l) => { Object.defineProperty(navigator, 'language', { get: () => l }); Object.defineProperty(navigator, 'languages', { get: () => [l] }); }, acceptLang);
   if (store) await page.evaluateOnNewDocument((v) => { try { localStorage.setItem('kiwiLang', v); } catch (_) {} }, store);
-  await page.goto(base + url, { waitUntil: 'networkidle0' });
+  await page.goto(base + url, { waitUntil: 'networkidle0', ...(referer ? { referer: base + referer } : {}) });
   page.errors = errors;
   return page;
 }
@@ -68,7 +74,9 @@ const look = (page) => page.evaluate(() => {
   return {
     shown: shown.map((x) => x.getAttribute('data-sup-lang')),
     lang: document.documentElement.lang, dir: document.documentElement.dir || 'ltr',
-    h1: b && b.querySelector('h1').textContent.trim(),
+    h1: b && (b.querySelector('h1') || b.querySelector('h2.legal-title')).textContent.trim(),
+    h1s: [...document.querySelectorAll('h1')].map((h) => h.closest('[data-sup-lang]')?.getAttribute('data-sup-lang') || 'outside'),
+    pickers: document.querySelectorAll('.language-menu, .sup-langs').length,
     h3: b ? b.querySelectorAll('h3').length : 0,
     contact: !!(b && b.querySelector('a[href="mailto:contact@kiwi-os.com"]')),
     wa: wa && wa.getAttribute('href'), waVisible: !!(wa && wa.getClientRects().length),
@@ -89,6 +97,8 @@ await T.run('par défaut · français, trois pannes, WhatsApp avec un message qu
   assert.ok(v.waVisible && v.wa.startsWith('https://wa.me/212624495159?text='), 'a WhatsApp button to the support number');
   assert.match(waText(v.wa), /établissement/i); assert.match(waText(v.wa), /appareil/i); assert.match(waText(v.wa), /écran/i);
   assert.ok(await page.$('#mot-de-passe-oublie'), 'the forgotten-password anchor stays');
+  assert.deepEqual(v.h1s, ['fr'], 'a single <h1>, the French one');
+  assert.equal(v.pickers, 1, 'one language switcher: the header menu');
   assert.deepEqual(page.errors, []);
 });
 
@@ -101,6 +111,7 @@ await T.run('?lang=en · la version anglaise, navigation comprise', async (t) =>
   assert.ok(v.contact);
   assert.match(waText(v.wa), /business/i); assert.match(waText(v.wa), /device/i);
   assert.match(v.back, /Sign in/);
+  assert.deepEqual(v.h1s, ['en'], 'a single <h1>, the English one');
 });
 
 await T.run('?lang=ar · la version arabe, de droite à gauche, sans débordement sur téléphone', async (t) => {
@@ -114,10 +125,11 @@ await T.run('?lang=ar · la version arabe, de droite à gauche, sans débordemen
   assert.ok(v.overflow <= 0, `no horizontal scroll at 375 px (overflow ${v.overflow})`);
 });
 
-await T.run('langue choisie dans Kiwi, puis langue du navigateur', async (t) => {
-  assert.deepEqual((await look(await open(t, '/support', { store: 'ar', acceptLang: 'fr-FR' }))).shown, ['ar'], 'kiwiLang wins over the browser');
-  assert.deepEqual((await look(await open(t, '/support', { acceptLang: 'en-US' }))).shown, ['en'], 'an English browser gets English');
-  assert.deepEqual((await look(await open(t, '/support?lang=fr', { store: 'en' }))).shown, ['fr'], '?lang= wins over everything');
+await T.run('la langue de l’adresse, pas celle du navigateur', async (t) => {
+  assert.deepEqual((await look(await open(t, '/support', { acceptLang: 'en-US' }))).shown, ['fr'], 'an English browser on the French address reads French');
+  assert.deepEqual((await look(await open(t, '/support', { store: 'ar', acceptLang: 'fr-FR' }))).shown, ['fr'], 'a language chosen in Kiwi does not change the French address');
+  assert.deepEqual((await look(await open(t, '/support?lang=fr', { store: 'en', acceptLang: 'en-US' }))).shown, ['fr'], '?lang=fr stays French');
+  assert.deepEqual((await look(await open(t, '/support', { referer: '/ar/' }))).shown, ['ar'], 'arriving from an Arabic page of the site opens Arabic');
 });
 
 await T.run('sans JavaScript · le français, et les liens de langue marchent par ancre', async (t) => {
@@ -125,6 +137,51 @@ await T.run('sans JavaScript · le français, et les liens de langue marchent pa
   assert.deepEqual(v.shown, ['fr']);
   v = await look(await open(t, '/support?lang=ar#sup-ar', { js: false }));
   assert.deepEqual(v.shown, ['ar'], 'the anchor alone shows the Arabic block');
+});
+
+/* Les documents juridiques n'existent qu'en français et ne sont pas traduits à
+ * la machine : ils le disent, dans la langue du visiteur, sans l'envoyer
+ * ailleurs (revue du 7 déc. 2026). */
+const legal = (page) => page.evaluate(() => ({
+  lang: document.documentElement.lang,
+  notes: [...document.querySelectorAll('[data-lang-note]')].filter((n) => n.getClientRects().length).map((n) => ({ lang: n.lang, dir: n.dir, text: n.textContent })),
+  menu: [...document.querySelectorAll('.language-menu .menu-pop a')].map((a) => ({ lang: a.lang, href: a.getAttribute('href'), text: a.textContent })),
+  docs: [...document.querySelectorAll('.docs-nav a')].map((a) => a.getAttribute('href')),
+  overflow: document.documentElement.scrollWidth - innerWidth,
+}));
+await T.run('documents en français seul · le menu reste sur la page et le dit, ?lang=ar affiche l’avis arabe', async (t) => {
+  let v = await legal(await open(t, '/privacy.html', { acceptLang: 'en-US' }));
+  assert.equal(v.lang, 'fr');
+  assert.deepEqual(v.notes, [], 'no notice on the French page, whatever the browser language');
+  assert.ok(v.menu.every((a) => a.href.startsWith('/privacy.html')), 'every language choice stays on the document: ' + v.menu.map((a) => a.href).join(' '));
+  assert.match(v.menu.find((a) => a.lang === 'en').text, /French only/);
+  assert.match(v.menu.find((a) => a.lang === 'ar').text, /بالفرنسية فقط/);
+  const page = await open(t, '/privacy.html?lang=ar', { width: 360 });
+  v = await legal(page);
+  assert.equal(v.lang, 'fr', 'the document itself stays French');
+  assert.equal(v.notes.length, 1);
+  assert.equal(v.notes[0].lang, 'ar'); assert.equal(v.notes[0].dir, 'rtl');
+  assert.match(v.notes[0].text, /بالفرنسية فقط/);
+  assert.ok(v.docs.every((h) => h.endsWith('?lang=ar')), 'the other documents keep the notice: ' + v.docs.join(' '));
+  assert.ok(v.overflow <= 0, `no horizontal scroll at 360 px (overflow ${v.overflow})`);
+  assert.deepEqual(page.errors, []);
+  v = await legal(await open(t, '/terms.html', { referer: '/en/' }));
+  assert.deepEqual(v.notes.map((n) => n.lang), ['en'], 'arriving from the English site shows the English notice');
+});
+
+await T.run('état du service · ?lang=ar traduit la page, une mesure injoignable n’affirme rien', async (t) => {
+  const page = await open(t, '/status.html?lang=ar', { width: 390 });
+  await page.waitForFunction(() => !document.querySelector('[data-status-hero]').classList.contains('pending'));
+  const v = await page.evaluate(() => ({
+    lang: document.documentElement.lang, dir: document.documentElement.dir,
+    h1: document.querySelector('h1').textContent.trim(),
+    tags: [...document.querySelectorAll('[data-status-key] .status-tag')].map((x) => x.textContent.trim()),
+    headers: document.querySelectorAll('.site-header').length,
+  }));
+  assert.equal(v.lang, 'ar'); assert.equal(v.dir, 'rtl');
+  assert.equal(v.h1, 'حالة الخدمات');
+  assert.equal(v.headers, 1, 'one header, the Arabic one');
+  assert.deepEqual(v.tags, Array(5).fill('غير مقاس'), '/api/status is unreachable here: every row reads « not measured »');
 });
 
 await browser.close();
