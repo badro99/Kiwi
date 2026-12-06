@@ -456,8 +456,8 @@
     "sha": "5c6725efbe2d4956"
   },
   "assets/caisse/till-frame.js": {
-    "v": "59",
-    "sha": "800309b7921d386b"
+    "v": "60",
+    "sha": "5ad4ac2d50a95972"
   },
   "assets/caisse/two-tills.js": {
     "v": "1",
@@ -1364,16 +1364,16 @@
     "sha": "a68d039544744c02"
   },
   "assets/kit/strings/till.ar.js": {
-    "v": "29",
-    "sha": "6a0ca53c078944cc"
+    "v": "30",
+    "sha": "7208263fb4b38919"
   },
   "assets/kit/strings/till.en.js": {
-    "v": "29",
-    "sha": "27a8174de0b34e0b"
+    "v": "30",
+    "sha": "a2ec75a7e1db72b8"
   },
   "assets/kit/strings/till.fr.js": {
-    "v": "29",
-    "sha": "2919548bf2673d6d"
+    "v": "30",
+    "sha": "7a4473a2cab2c095"
   },
   "assets/kit/team-pin.js": {
     "v": "5",
@@ -1520,12 +1520,12 @@
     "sha": "8ab9b0cbb39f99cb"
   },
   "assets/live-link.js": {
-    "v": "151",
-    "sha": "7640957110b64488"
+    "v": "152",
+    "sha": "3875a2950155c0e8"
   },
   "assets/live-link/queue-store.js": {
-    "v": "35",
-    "sha": "e7219ff16381b13d"
+    "v": "36",
+    "sha": "011878e85afe0ba9"
   },
   "assets/live-link/recovery-loader.js": {
     "v": "3",
@@ -1688,8 +1688,8 @@
     "sha": "b1f3397513b77a93"
   },
   "assets/offline-db.js": {
-    "v": "13",
-    "sha": "62dc1ae32642c0d8"
+    "v": "14",
+    "sha": "7bb034edb329d7f9"
   },
   "assets/onboarding-data.js": {
     "v": "20",

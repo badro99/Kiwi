@@ -102,6 +102,7 @@
   "sync.all_sent": "Toutes les ventes sont envoyées",
   "sync.blocked": "{n, plural, one {{n} vente refusée. Ouvrez pour voir pourquoi.} many {{n} ventes refusées. Ouvrez pour voir pourquoi.} other {{n} ventes refusées. Ouvrez pour voir pourquoi.}}",
   "sync.storage_error": "Le stockage de cette caisse est plein : les nouvelles ventes peuvent n'exister que sur cet écran jusqu'à leur envoi. Gardez cette caisse ouverte et ne la rechargez pas.",
+  "sync.storage_reconnect": "Cette caisse a perdu l'accès à sa mémoire locale. Aucune vente n'est en attente : rechargez la page, ou patientez, elle se reconnecte seule.",
   "sync.not_synced": "{n, plural, one {{n} vente sur cette caisse seulement, non envoyée} many {{n} ventes sur cette caisse seulement, non envoyées} other {{n} ventes sur cette caisse seulement, non envoyées}}",
   "sync.send_now": "Envoyer maintenant",
   "sync.off": "Les ventes de cette caisse ne sont pas envoyées au tableau de bord. Elles restent sur cette caisse.",

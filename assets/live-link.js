@@ -1,4 +1,4 @@
-import {} from './live-link/queue-store.js?v=35';
+import {} from './live-link/queue-store.js?v=36';
 import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/recovery-loader.js?v=3';
 /* Kiwi Live Link — le pont ventes ↔ serveur (Cloudflare Pages Functions + D1).
  *

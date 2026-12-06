@@ -940,7 +940,13 @@
       const rows = [];
       const add = (n, key, icon, tone, count) => rows.push({ n, key, icon, tone, count: count || 0,
         text: count != null ? kkt(key, { n: count }) : kkt(key) });
-      if (q.storageError || sales.some((e) => e.saleSyncError === 'queue-storage-full')) add(1, 'sync.storage_error', 'error', 'danger');
+      const stuck = sales.some((e) => e.saleSyncError === 'queue-storage-full');
+      if (q.storageError || stuck) {
+        /* Jon's Burgers, 6 déc. 2026 : la base perdue n'est pas un stockage
+           plein. Sans vente en attente ni bloquée, recharger ne perd rien. */
+        const lost = !stuck && q.storageCause === 'connection' && !(q.pending > 0) && !(q.blocked > 0) && !(q.held > 0);
+        add(1, lost ? 'sync.storage_reconnect' : 'sync.storage_error', 'error', lost ? 'warning' : 'danger');
+      }
       if (tillKitSave === false) add(2, 'sync.not_saved', 'error', 'danger');
       if ((q.blocked || 0) > 0) add(3, 'sync.blocked', 'error', 'danger', q.blocked);
       if (on) {

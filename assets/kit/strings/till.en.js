@@ -102,6 +102,7 @@
   "sync.all_sent": "All sales sent",
   "sync.blocked": "{n, plural, one {{n} sale not accepted. Open to see why.} other {{n} sales not accepted. Open to see why.}}",
   "sync.storage_error": "This till's storage is full, so new sales may be held only on this screen until they're sent. Keep this till open and don't reload it.",
+  "sync.storage_reconnect": "This till lost access to its local memory. No sale is waiting: reload the page, or wait, it reconnects by itself.",
   "sync.not_synced": "{n, plural, one {{n} sale on this till only, not sent} other {{n} sales on this till only, not sent}}",
   "sync.send_now": "Send now",
   "sync.off": "Sales from this till aren't sent to the dashboard. They stay on this till.",

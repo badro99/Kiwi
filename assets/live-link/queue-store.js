@@ -136,6 +136,28 @@ function qRead() {
 /* <<queue:queueSignal>> */
 function queueSignal() {
     try { window.dispatchEvent(new CustomEvent('kiwi:sale-queue', { detail: queueStatus() })); } catch (_) {}
+    dbRetrySoon();
+  }
+  /* LA BASE PERDUE SE REPREND SEULE (Jon's Burgers, 6 déc. 2026). Un onglet
+     Safari ouvert depuis neuf heures a perdu sa base IndexedDB à 23 h : la
+     relecture a échoué, outboxStatus.storageError est resté vrai et la caisse a
+     affiché « stockage plein » toute la soirée, sans vente en attente. Tant que
+     l'erreur vient de la base (et seulement d'elle), on rouvre la base et on
+     relit la file chaque minute ; une lecture réussie efface l'erreur. Une
+     écriture refusée par le stockage local (queueStorageError) n'est pas
+     touchée ici : elle reste jusqu'à une écriture réussie. */
+  var dbRetryTimer = null;
+  function dbRetrySoon() {
+    if (dbRetryTimer || !outboxStatus.storageError) return;
+    var O = window.KiwiOffline;
+    if (!O || typeof O.reconnect !== 'function') return;
+    dbRetryTimer = setTimeout(function () {
+      dbRetryTimer = null;
+      Promise.resolve().then(function () { return O.reconnect(); })
+        .then(function () { return refreshOutboxStatus(); })
+        .then(function () { queueSignal(); }, function () { queueSignal(); });
+    }, 60000);
+    if (dbRetryTimer && typeof dbRetryTimer.unref === 'function') dbRetryTimer.unref();
   }
 /* <</queue:queueSignal>> */
 /* <<queue:qWrite>> */
@@ -218,6 +240,9 @@ function queueStatus() {
         foreign: fallback.length - localDebt.length,
         total: (outboxStatus.total || 0) + localDebt.length,
         storageError: !!(outboxStatus.storageError || queueReadError || queueStorageError || queueRecoveryError || quarantined()),
+        /* Ce qui a échoué : 'full' (le stockage refuse d'écrire, ne pas
+           recharger), 'connection' (seule la base est perdue, elle se reprend). */
+        storageCause: queueReadError ? 'read' : queueStorageError ? 'full' : (queueRecoveryError || quarantined()) ? 'recovery' : outboxStatus.storageError ? 'connection' : '',
         engine: 'indexeddb',
         lastStatus: outboxStatus.lastStatus || lastSyncStatus || 0,
         lastError: queueReadError ? 'queue-read-unavailable' : (queueRecoveryError || quarantined()) ? 'queue-recovery-required' : queueStorageError ? 'queue-storage-full' : (outboxStatus.lastError || lastSyncError || ''),
@@ -238,6 +263,7 @@ function queueStatus() {
       foreign: q.length - current.length,
       total: current.length,
       storageError: !!(queueReadError || queueStorageError || queueRecoveryError || quarantined()),
+      storageCause: queueReadError ? 'read' : queueStorageError ? 'full' : (queueRecoveryError || quarantined()) ? 'recovery' : '',
       engine: 'localstorage',
       lastStatus: lastSyncStatus || 0,
       lastError: queueReadError ? 'queue-read-unavailable' : (queueRecoveryError || quarantined()) ? 'queue-recovery-required' : (lastSyncError || ''),

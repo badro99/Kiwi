@@ -437,6 +437,9 @@
     reactivate: reactivate,
     list: list,
     stats: stats,
+    /* Rouvre la base sans attendre une erreur reconnue (live-link/queue-store.js
+       › dbRetrySoon, une fois par minute tant que la file ne se lit pas). */
+    reconnect: function () { return reopen(); },
     quarantineState: quarantineState,
     migrateLegacy: migrateLegacy,
     getMeta: getMeta,
