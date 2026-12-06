@@ -83,17 +83,6 @@
       try { localStorage.removeItem(svPendingKey(id)); } catch (_) {}
     }
 
-    function svRefFor(id) {
-      const pending = svReadPending(id);
-      if (pending) return pending.ref;
-      let r = svPendingRef.get(id);
-      if (!r) {
-        r = 'sv-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-        svPendingRef.set(id, r);
-      }
-      return r;
-    }
-
     function serviceOrderInitials(name) {
       const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
       if (!parts.length) return '';
@@ -329,6 +318,23 @@
         if (t) publishServiceTableState(tableId, t.status, t.covers, false);
       }, 300));
     }
+
+    /* LES LIGNES D'UNE TABLE ONT UN PROPRIÉTAIRE (rework serveur, étape 6). Le menu, la fiche de
+       table, l'annulation d'une ligne, « Lancer » et la fin de service écrivaient chacun tableOrders
+       et dirtyOrders à la main. Ils passent ici : poser les lignes (null les oublie avec leur
+       « à envoyer »), en ajouter une, dire qu'elles sont parties ; markDirty dit qu'elles attendent.
+       La relecture et la vie d'une visite (sync.js) restent l'autre écrivain : elles posent ce que
+       la caisse sait. tools/serveur-state-owners-test.mjs tient les deux. */
+    function svSetTableLines(tableId, lines) {
+      if (lines == null) { delete tableOrders[tableId]; dirtyOrders.delete(tableId); return []; }
+      tableOrders[tableId] = lines;
+      return lines;
+    }
+    function svAddLine(tableId, line) {
+      (tableOrders[tableId] || (tableOrders[tableId] = [])).push(line);
+      return line;
+    }
+    function svLinesSent(tableId) { dirtyOrders.delete(tableId); }
 
     function ensureTableOrder(id) {
       if (!tableOrders[id]) {

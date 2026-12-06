@@ -1419,7 +1419,7 @@ async function confirmVoidLine() {
         }
       }
 
-      tableOrders[tableId] = applyGroupedLineQtyDelta(tableOrders[tableId] || [], line, -1, true);
+      svSetTableLines(tableId, applyGroupedLineQtyDelta(tableOrders[tableId] || [], line, -1, true));
       markDirty(tableId);
       $('#void-reason-modal').classList.remove('is-open');
       if (confirmBtn) confirmBtn.disabled = false;
@@ -1450,7 +1450,7 @@ async function changeOrderQty(tableId, uid, delta) {
 
       // Pre-send local modification
       if (!line.sentQty || (line.qty > line.sentQty && (delta > 0 || line.qty - 1 >= line.sentQty))) {   // une unité attend encore « Lancer » : le geste reste ici
-        tableOrders[tableId] = applyGroupedLineQtyDelta(order, line, delta, false);
+        svSetTableLines(tableId, applyGroupedLineQtyDelta(order, line, delta, false));
         markDirty(tableId);
         renderTableDetail();
         return;
@@ -1520,7 +1520,7 @@ async function changeOrderQty(tableId, uid, delta) {
           }
           if (data.action === 'appended' && data.appendedLine) {
             if (data.replayed && (tableOrders[tableId] || []).some(l => l.uid === data.appendedLine.uid || l.canonicalUid === data.appendedLine.uid)) return;
-            tableOrders[tableId].push({
+            svAddLine(tableId, {
               uid: data.appendedLine.uid || newLineUid(),
               id: line.id,
               name: line.name,
@@ -1995,7 +1995,6 @@ function svRenderPair(order) {
     }
 
 function addToTableOrder(tableId, itemId) {
-      if (!tableOrders[tableId]) tableOrders[tableId] = [];
       const source = svFormulaItems.find(m => String(m.id) === String(itemId)) || menuItems.find(m => String(m.id) === String(itemId));
       if (source && (source.archived || source.formulaOnly || source.avail === false)) { toast('Article non vendable individuellement'); return; }
       const item = menuItems.find(m => m.id === itemId);
@@ -2006,10 +2005,10 @@ function addToTableOrder(tableId, itemId) {
          disappear or be re-counted. New taps live in an explicit local draft
          until their own canonical ticket returns from /api/order/queue. */
       const priced = svPromoPrice(item, item.price);
-      const line = tableOrders[tableId].find(l => l.sourceLocal === true && l.id === itemId && !(l.note || '').trim() && !l.kind
+      const line = (tableOrders[tableId] || []).find(l => l.sourceLocal === true && l.id === itemId && !(l.note || '').trim() && !l.kind
         && svPromoKey(l.promo) === svPromoKey(priced.promo) && !(+l.sentQty > 0 && window.KiwiMenuPromos && window.KiwiMenuPromos.deals && window.KiwiMenuPromos.deals.covers(itemId)));
       if (line) line.qty++;
-      else tableOrders[tableId].push(Object.assign({ uid: newLineUid(), id: itemId, name: item.name, price: priced.price, basePrice: item.price, qty: 1, sentQty: 0, note: '', sourceLocal: true },
+      else svAddLine(tableId, Object.assign({ uid: newLineUid(), id: itemId, name: item.name, price: priced.price, basePrice: item.price, qty: 1, sentQty: 0, note: '', sourceLocal: true },
         priced.promo ? { promo: priced.promo } : null));
       markDirty(tableId);
       const card = document.querySelector(`.menu-item[data-menu-id="${itemId}"]`);
@@ -2082,14 +2081,13 @@ function confirmOptions() {
     }
 
 function addConfiguredLine(tableId, item, opts) {
-      if (!tableOrders[tableId]) tableOrders[tableId] = [];
       const priced = svPromoPrice(item, item.price + optsExtra(opts));
       const price = priced.price;
       const sig = optsSig(opts);
-      const line = tableOrders[tableId].find(l => l.sourceLocal === true && l.id === item.id && !(l.note || '').trim() && !l.kind && (l.optsSig || '') === sig
+      const line = (tableOrders[tableId] || []).find(l => l.sourceLocal === true && l.id === item.id && !(l.note || '').trim() && !l.kind && (l.optsSig || '') === sig
         && svPromoKey(l.promo) === svPromoKey(priced.promo));
       if (line) line.qty++;
-      else tableOrders[tableId].push(Object.assign({ uid: newLineUid(), id: item.id, name: item.name, price, basePrice: item.price, qty: 1, sentQty: 0, note: '', opts, optsSig: sig, sourceLocal: true },
+      else svAddLine(tableId, Object.assign({ uid: newLineUid(), id: item.id, name: item.name, price, basePrice: item.price, qty: 1, sentQty: 0, note: '', opts, optsSig: sig, sourceLocal: true },
         priced.promo ? { promo: priced.promo } : null));
       markDirty(tableId);
       const card = Array.from(document.querySelectorAll('.menu-item'))
@@ -2357,8 +2355,6 @@ function confirmFormula() {
         renderFormulaSheet(true); toast('Choisissez les options obligatoires'); return;
       }
 
-      if (!tableOrders[tableId]) tableOrders[tableId] = [];
-
       fmlDraft.units.forEach((uSlots, uIdx) => {
         const unitExtra = computeFmlUnitExtra(slots, uSlots);
         const rawUid = 'fml-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
@@ -2382,7 +2378,7 @@ function confirmFormula() {
           optsSig: typeof optsSig === 'function' ? optsSig(opts) : '',
           sourceLocal: true,
         };
-        tableOrders[tableId].push(parentLine);
+        svAddLine(tableId, parentLine);
 
         // 2. Children lines (one per chosen item)
         slots.forEach(s => {
@@ -2416,7 +2412,7 @@ function confirmFormula() {
               optsSig: typeof optsSig === 'function' ? optsSig(childOpts) : '',
               sourceLocal: true,
             };
-            tableOrders[tableId].push(childLine);
+            svAddLine(tableId, childLine);
           });
         });
       });
@@ -2438,7 +2434,7 @@ function changeMenuQty(tableId, itemId, delta) {
       const lines = (tableOrders[tableId] || []).filter(l => l.id === itemId && l.kind !== 'formula-part');
       const line = lines.find(l => !(l.note || '').trim()) || lines[lines.length - 1];
       if (!line) return;
-      tableOrders[tableId] = applyGroupedLineQtyDelta(tableOrders[tableId], line, -1);
+      svSetTableLines(tableId, applyGroupedLineQtyDelta(tableOrders[tableId], line, -1));
       markDirty(tableId);
       renderMenu();
       renderCartBar();

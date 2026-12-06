@@ -421,7 +421,7 @@ async function confirmVoidLine() {
         }
       }
 
-      tableOrders[tableId] = applyGroupedLineQtyDelta(tableOrders[tableId] || [], line, -1, true);
+      svSetTableLines(tableId, applyGroupedLineQtyDelta(tableOrders[tableId] || [], line, -1, true));
       markDirty(tableId);
       $('#void-reason-modal').classList.remove('is-open');
       if (confirmBtn) confirmBtn.disabled = false;
@@ -452,7 +452,7 @@ async function changeOrderQty(tableId, uid, delta) {
 
       // Pre-send local modification
       if (!line.sentQty || (line.qty > line.sentQty && (delta > 0 || line.qty - 1 >= line.sentQty))) {   // une unité attend encore « Lancer » : le geste reste ici
-        tableOrders[tableId] = applyGroupedLineQtyDelta(order, line, delta, false);
+        svSetTableLines(tableId, applyGroupedLineQtyDelta(order, line, delta, false));
         markDirty(tableId);
         renderTableDetail();
         return;
@@ -522,7 +522,7 @@ async function changeOrderQty(tableId, uid, delta) {
           }
           if (data.action === 'appended' && data.appendedLine) {
             if (data.replayed && (tableOrders[tableId] || []).some(l => l.uid === data.appendedLine.uid || l.canonicalUid === data.appendedLine.uid)) return;
-            tableOrders[tableId].push({
+            svAddLine(tableId, {
               uid: data.appendedLine.uid || newLineUid(),
               id: line.id,
               name: line.name,

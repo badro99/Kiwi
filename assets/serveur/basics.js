@@ -18,8 +18,6 @@
       try { return String(localStorage.getItem('kiwiEmployeeMerchant') || localStorage.getItem('kiwiLiveMerchant') || '').toLowerCase(); } catch (_) { return ''; }
     }
 
-    function svHosted() { return window.KiwiEnv.hosted; }
-
     function svReal() { return window.KiwiEnv.isReal(); }
 
     function svName(demo) {

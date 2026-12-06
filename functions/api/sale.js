@@ -609,12 +609,12 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
     }
     stored = true;
   }
-  /* The waiter app (an employee, or the owner using it) paying from a stale
-     screen: a visit already settled, or a split part paid on another visit,
-     is refused and nothing is written (functions/api/_visit-cover.js,
-     functions/api/_split-visit.js). A replay of a stored sale is never refused. */
-  if (!stored && phonePayment && requestedSession) {
-    const refused = await staleVisitPayment(env, merchant, serviceSession, employeeTable);
+  /* A stale screen paying a visit already settled is refused and nothing is
+     written: the phone on any settled visit, the till only when other sales
+     already cover the bill (functions/api/_visit-cover.js; a split part paid on
+     another visit: _split-visit.js). A replay of a stored sale is never refused. */
+  if (!stored && requestedSession) {
+    const refused = await staleVisitPayment(env, merchant, serviceSession, employeeTable, phonePayment ? null : { id, amountCents, method, split: !!split, lines: b.lines });
     if (refused) return json(refused.body, refused.status);
   }
   const splitVisit = await splitVisitCheck(env, merchant, { splitFlowId, sessionId: effectiveSessionId, stored, table: employeeTable });

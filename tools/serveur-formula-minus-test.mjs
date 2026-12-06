@@ -33,6 +33,7 @@ const make = new Function('tableOrders', `
   const openFormulaSheet = () => {}, openOptionsSheet = () => {}, addToTableOrder = () => {};
   const markDirty = () => {}, renderMenu = () => {}, renderCartBar = () => {};
   ${fn('applyGroupedLineQtyDelta')}
+  ${fn('svSetTableLines')}
   ${fn('changeMenuQty')}
   return changeMenuQty;`);
 

@@ -17,7 +17,9 @@
  *   · une autre boutique ne voit rien de la visite (409 jamais par erreur) ;
  *   · table rouverte sous une autre visite (alias compris) ⇒ 409 qui la nomme, rien sur l'ancienne ;
  *   · une part d'un partage d'une autre visite ⇒ 409 split-flow-other-visit, la nouvelle reste due ;
- *   · un paiement du téléphone sous la note (même entre deux totaux de commandes) ne solde pas la visite. */
+ *   · un paiement du téléphone sous la note (même entre deux totaux de commandes) ne solde pas la visite ;
+ *   · la caisse qui répète la note d'une visite close que d'autres ventes couvrent déjà ⇒ 409 sale-conflict,
+ *     rien d'écrit ; un dessert du comptoir, un panier plus grand ou illisible passent comme avant. */
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -189,6 +191,58 @@ check(r.status === 200 && !r.body.billOpen && sql.prepare('SELECT status FROM ta
 twoOrders('tsx-between-till-000013', '17');
 r = await pay(till, { id: 'till-between-13', table: '17', session: 'tsx-between-till-000013', amount: 56, amountCents: 5600, ref: 'T17', label: 'T17' });
 check(r.status === 200 && !r.body.billOpen && sql.prepare('SELECT status FROM table_sessions WHERE id = ?').get('tsx-between-till-000013').status === 'closed', `la caisse, même montant : sa règle reste, la visite se solde (${r.status})`);
+
+/* 14 · la caisse encaisse une visite que le téléphone a déjà payée (rework serveur, étape 6). La vente
+ * du téléphone est écrite et clôt la visite, sa réponse se perd avec le téléphone gelé ; la caisse, qui
+ * n'a pas relu, encaisse la même note sous son propre identifiant. Avant : 200, deux ventes pour une
+ * note. Maintenant : 409 sale-conflict (que la file de la caisse garde, bloquée et visible, sans la
+ * rejouer), aucune ligne, le conflit est consigné. La règle de la caisse reste pour tout le reste. */
+const conflicts = (id) => sql.prepare('SELECT sale_id FROM sale_sync_conflicts WHERE merchant = ? AND sale_id = ?').all(merchant, id).length;
+openVisit('tsx-phone-paid-first-0014', '18');
+sql.prepare("INSERT INTO orders (id, merchant, number, mode, table_no, total, lines, status, created_ts, updated_ts, session_id) VALUES ('phone-first-o1', ?, 400, 'table', '18', 56, ?, 'served', ?, ?, 'tsx-phone-paid-first-0014')")
+  .run(merchant, JSON.stringify([{ id: 'it_msemen', name: 'Msemen', qty: 4, unitPrice: 14 }]), now - 1700e3, now - 60e3);
+const theBill = [{ i: 'it_msemen', name: 'Msemen', qty: 4, total: 56 }];
+r = await pay(waiter, { id: 'emp-paid-first-14', table: '18', session: 'tsx-phone-paid-first-0014', amount: 56, amountCents: 5600, ref: 'ST-111', label: 'ST-111' });
+check(r.status === 200 && sql.prepare('SELECT status FROM table_sessions WHERE id = ?').get('tsx-phone-paid-first-0014').status === 'closed', `le téléphone encaisse 56,00 et clôt la visite (${r.status})`);
+r = await pay(till, { id: 'till-again-14', table: '18', session: 'tsx-phone-paid-first-0014', amount: 56, amountCents: 5600, ref: 'T18', label: 'T18', lines: theBill });
+check(r.status === 409 && r.body.error === 'sale-conflict' && r.body.detail === 'visit-already-paid' && r.body.billCents === 5600 && r.body.paidCents === 5600,
+  `la caisse sur la visite déjà payée : 409 sale-conflict visit-already-paid (${r.status} ${r.body.error || ''} ${r.body.detail || ''})`);
+check(salesById('till-again-14') === 0 && salesOn('tsx-phone-paid-first-0014') === 1, 'aucune seconde vente : la note garde la seule vente du téléphone');
+check(conflicts('till-again-14') === 1, 'le refus est consigné pour le patron (sale_sync_conflicts)');
+r = await pay(till, { id: 'till-again-14', table: '18', session: 'tsx-phone-paid-first-0014', amount: 56, amountCents: 5600, ref: 'T18', label: 'T18', lines: theBill });
+check(r.status === 409 && r.body.error === 'sale-conflict' && salesById('till-again-14') === 0 && conflicts('till-again-14') === 1, `rejouée, la même vente reçoit le même refus, toujours rien d'écrit (${r.status})`);
+r = await pay(owner, { id: 'own-till-again-14', table: '18', session: 'tsx-phone-paid-first-0014', amount: 56, amountCents: 5600, ref: 'T18', label: 'T18', lines: theBill });
+check(r.status === 409 && r.body.detail === 'visit-already-paid' && salesById('own-till-again-14') === 0, `le patron à la caisse : même refus (${r.status})`);
+
+/* Ce que la caisse ne répète pas passe : un dessert pris au comptoir sur la même visite, une vente sans panier lisible. */
+r = await pay(till, { id: 'till-dessert-14', table: '18', session: 'tsx-phone-paid-first-0014', amount: 30, amountCents: 3000, ref: 'T18-b', label: 'T18-b', lines: [{ i: 'it_cornes', name: 'Cornes de gazelle', qty: 1, total: 30 }] });
+check(r.status === 200 && salesById('till-dessert-14') === 1, `un dessert que la visite n'avait pas commandé : la caisse l'encaisse (${r.status} ${r.body.error || ''})`);
+r = await pay(till, { id: 'till-more-14', table: '18', session: 'tsx-phone-paid-first-0014', amount: 70, amountCents: 7000, ref: 'T18-c', label: 'T18-c', lines: [{ i: 'it_msemen', name: 'Msemen', qty: 5, total: 70 }] });
+check(r.status === 200 && salesById('till-more-14') === 1, `plus de msemen que la visite n'en a commandé : ce n'est pas la même note, encaissé (${r.status} ${r.body.error || ''})`);
+r = await pay(till, { id: 'till-nolines-14', table: '18', session: 'tsx-phone-paid-first-0014', amount: 56, amountCents: 5600, ref: 'T18-d', label: 'T18-d', lines: [] });
+check(r.status === 200 && salesById('till-nolines-14') === 1, `sans panier, rien ne prouve le doublon : encaissé comme avant (${r.status} ${r.body.error || ''})`);
+
+/* La règle de la caisse reste : une visite close que les autres ventes ne couvrent PAS s'encaisse. */
+visit('tsx-till-part-paid-0015', '19', { paid: [true, true] });
+sql.prepare("INSERT INTO sales (id, merchant, amount, amount_cents, method, label, ref, ts, lines, channel, session_id) VALUES ('emp-part-15', ?, 28, 2800, 'card', 'ST', 'ST', ?, '[]', 'table', 'tsx-till-part-paid-0015')").run(merchant, now - 40e3);
+r = await pay(till, { id: 'till-rest-15', table: '19', session: 'tsx-till-part-paid-0015', amount: 28, amountCents: 2800, ref: 'T19', label: 'T19' });
+check(r.status === 200 && r.body.ok && salesById('till-rest-15') === 1, `28,00 déjà payés sur 56,00 : la caisse encaisse le reste (${r.status} ${r.body.error || ''})`);
+r = await pay(till, { id: 'till-pay-4', table: '7', session: 'tsx-till-closed-first-04', amount: 28, amountCents: 2800, ref: 'T7', label: 'T7' });
+check(r.status === 200 && r.body.ok && salesById('till-pay-4') === 1, `le rejeu d'une vente de la caisse déjà écrite reste accepté, une ligne (${r.status} ${r.body.error || ''})`);
+/* Une vente annulée ne couvre rien. */
+visit('tsx-voided-phone-000016', '20');
+sql.prepare("INSERT INTO sales (id, merchant, amount, amount_cents, method, label, ref, ts, lines, channel, session_id, void_ts) VALUES ('emp-void-16', ?, 28, 2800, 'card', 'ST', 'ST', ?, '[]', 'table', 'tsx-voided-phone-000016', ?)").run(merchant, now - 40e3, now - 20e3);
+r = await pay(till, { id: 'till-after-void-16', table: '20', session: 'tsx-voided-phone-000016', amount: 28, amountCents: 2800, ref: 'T20', label: 'T20' });
+check(r.status === 200 && salesById('till-after-void-16') === 1, `la vente du téléphone annulée : la caisse encaisse (${r.status} ${r.body.error || ''})`);
+/* Une nouvelle tablée déjà ouverte : le paiement de la caisse est sans doute le sien, il passe comme avant. */
+visit('tsx-paid-then-new-00017', '21');
+sql.prepare("INSERT INTO sales (id, merchant, amount, amount_cents, method, label, ref, ts, lines, channel, session_id) VALUES ('emp-17', ?, 28, 2800, 'card', 'ST', 'ST', ?, '[]', 'table', 'tsx-paid-then-new-00017')").run(merchant, now - 40e3);
+openVisit('tsx-new-party-00000017', 'T21');
+r = await pay(till, { id: 'till-new-party-17', table: '21', session: 'tsx-paid-then-new-00017', amount: 28, amountCents: 2800, ref: 'T21', label: 'T21' });
+check(r.status === 200 && salesById('till-new-party-17') === 1, `table rouverte (alias T21) : la caisse n'est pas refusée, rien n'est perdu (${r.status} ${r.body.error || ''})`);
+/* Une part d'un partage de la caisse garde ses propres contrôles. */
+r = await pay(till, { id: 'till-split-18', table: '18', session: 'tsx-phone-paid-first-0014', amount: 28, amountCents: 2800, ref: 'T18 · Part 1', label: 'Part 1', split: { index: 0, count: 2, flowId: 'flow-till-split-00018' } });
+check(!(r.status === 409 && r.body.detail === 'visit-already-paid'), `une part de partage de la caisse n'est pas jugée ici (${r.status} ${r.body.error || ''})`);
 
 f.close();
 console.log(`serveur-stale-visit-payment-test: ${checks} checks passed`);

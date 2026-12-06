@@ -53,6 +53,7 @@
     "schema-minimum-test.mjs": "SQL preparation against the repository migration floor, not a runtime schema health proof",
     "security-regression-test.js": "bans on known unsafe patterns",
     "serveur-split-test.mjs": "byte-exact split reconstruction and syntax only",
+    "serveur-state-owners-test.mjs": "which file writes each serveur core state variable (AST write sites per file), a ratchet on the repository's own shape",
     "simple-food-cost-split-test.mjs": "byte-exact concatenation of the food-cost parts, the names each part owns, and a pure calculation part",
     "skin-cloak-test.mjs": "each shell hides itself until its skin is ready",
     "staff-publication-split-test.mjs": "byte-exact split proof",

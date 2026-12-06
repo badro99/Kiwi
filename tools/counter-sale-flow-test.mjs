@@ -57,13 +57,13 @@ await check('"Lancer la commande" only announces the kitchen when something left
 });
 
 await check('the dirty flag survives a send that sent nothing', () => {
-  /* Le retour anticipé doit rendre la main AVANT `dirtyOrders.delete`. */
+  /* Le retour anticipé doit rendre la main AVANT `svLinesSent` (qui retire le drapeau « à envoyer », orders.js). */
   /* On part de l'appel réseau, pas du début de la branche : le chemin de
    * démonstration (SV_DEMO) efface lui aussi le drapeau, plus haut, et
    * fausserait la comparaison de position. */
   const handler = serveur.slice(serveur.indexOf('svSendOrder(sentId).then((res) => {'));
   const nothingAt = handler.indexOf('res.ok && res.nothing');
-  const clearAt = handler.indexOf('dirtyOrders.delete(sentId)');
+  const clearAt = handler.indexOf('svLinesSent(sentId)');
   assert.ok(nothingAt > 0 && clearAt > 0 && nothingAt < clearAt,
     'the nothing-sent branch must return before the table is marked sent');
 });

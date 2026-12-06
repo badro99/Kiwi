@@ -780,7 +780,8 @@ ok(!/serviceEventSeen\.add\(event\.id\);\s*const id = serviceTableId/.test(servi
   "la notification de placement n'est pas marquée lue avant d'être affichée");
 ok(serviceSource.includes('function clearEmployeeOperationalState()')
   && serviceSource.includes('serviceDraftTimers.forEach((timer) => clearTimeout(timer))')
-  && serviceSource.includes('Object.keys(tableOrders).forEach((id) => delete tableOrders[id])')
+  && serviceSource.includes('new Set([...Object.keys(tableOrders), ...dirtyOrders]).forEach((id) => svSetTableLines(id, null))')
+  && /function svSetTableLines\(tableId, lines\) \{\s*if \(lines == null\) \{ delete tableOrders\[tableId\]; dirtyOrders\.delete\(tableId\)/.test(serviceSource)
   && /function resetToEmployeePortal[\s\S]*?clearEmployeeOperationalState\(\)/.test(serviceSource)
   && /function logoutEmployeeSession[\s\S]*?clearEmployeeOperationalState\(\)/.test(serviceSource),
   "changer de compte annule les uploads différés et efface l'addition mémoire de l'employé précédent");

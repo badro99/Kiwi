@@ -18,8 +18,9 @@
  *     rougit ; un écrivain disparu se retire avec KIWI_UPDATE_SERVEUR_OWNERS=1,
  *     qui n'ajoute jamais personne ;
  *   · la visite d'une table a un propriétaire : sync.js (relecture, et
- *     svDropTableVisit, svStartTableVisit, svMoveTableVisit, svMergeTableVisit).
- *     Les autres gestes passent par ces fonctions. */
+ *     svDropTableVisit, svStartTableVisit, svMoveTableVisit, svMergeTableVisit) ;
+ *     ses lignes aussi : orders.js pour les gestes du serveur, sync.js pour la
+ *     relecture (étape 6). Les autres gestes passent par ces fonctions. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -105,6 +106,11 @@ only('serviceTableSessions', ['sync.js'], 'la visite de chaque table');
 only('serviceVisitCredit', ['sync.js'], 'l\'acompte déjà payé sur la visite');
 only('serviceTableSessionRevisions', ['sync.js', 'session.js'], 'session.js : tout effacer à la fin du service');
 only('serviceCanonicalOrders', ['sync.js', 'payments.js'], 'payments.js : les commandes qu\'un encaissement vient de solder');
+/* Les lignes d'une table (rework serveur, étape 6) : orders.js les pose, les ajoute, les oublie et les
+   dit parties (svSetTableLines, svAddLine, svLinesSent, markDirty) ; sync.js pose ce que la caisse sait
+   et fait vivre la visite. Le menu, la fiche de table, « Lancer » et la fin de service passent par eux. */
+only('tableOrders', ['orders.js', 'sync.js'], 'les lignes de chaque table');
+only('dirtyOrders', ['orders.js', 'sync.js'], 'les lignes qui attendent « Lancer »');
 /* Le paiement n'écrit ni les lignes d'une table, ni sa visite : il passe par
    svReleasePaidTable, svDropReopenedBill, et de là par sync.js. */
 for (const name of ['tableOrders', 'dirtyOrders', 'serviceTableSessions', 'serviceTableSessionRevisions', 'serviceVisitCredit']) {

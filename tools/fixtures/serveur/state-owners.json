@@ -100,8 +100,6 @@
     ],
     "dirtyOrders": [
       "orders.js",
-      "serveur-app.js",
-      "session.js",
       "sync.js"
     ],
     "employeeI18nAttrs": [
@@ -374,11 +372,8 @@
       "session.js"
     ],
     "tableOrders": [
-      "menu.js",
       "orders.js",
-      "session.js",
-      "sync.js",
-      "table.js"
+      "sync.js"
     ],
     "tables": [
       "orders.js",

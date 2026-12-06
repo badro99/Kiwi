@@ -341,6 +341,7 @@ if (
       ${isFmlDraftSatisfiedMatch[0]}
       ${computeFmlUnitExtraMatch[0]}
       ${openFormulaSheetMatch[0]}
+      ${serveurSource.match(/function svAddLine\([\s\S]*?\n    \}/)[0]}
       ${confirmFormulaMatch[0]}
 
       return {
@@ -692,6 +693,8 @@ if (!serveurGroupedDeltaMatch || !confirmVoidLineMatch || !changeOrderQtyMatch) 
       voidLineTarget = { tableId, line };
     };
 
+    ${serveurSource.match(/function svSetTableLines\([\s\S]*?\n    \}/)[0]}
+    ${serveurSource.match(/function svAddLine\([\s\S]*?\n    \}/)[0]}
     ${serveurGroupedDeltaMatch[0]}
     ${confirmVoidLineMatch[0]}
     ${changeOrderQtyMatch[0]}

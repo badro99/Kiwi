@@ -887,7 +887,7 @@
         /* La vitrine n'a pas de commerce derrière : rien à envoyer, et le
            parcours de démonstration doit rester instantané. */
         if (SV_DEMO) {
-          order.forEach((l) => { l.sentQty = l.qty; }); dirtyOrders.delete(sentId);   // partie, pour la vitrine : « Encaisser » la refusait sinon
+          order.forEach((l) => { l.sentQty = l.qty; }); svLinesSent(sentId);   // partie, pour la vitrine : « Encaisser » la refusait sinon
           returnToFloor();
           toast(msg);
           return;
@@ -917,7 +917,7 @@
           }
           if (res.ok) {
             publishServiceTableState(sentId, tables[sentId].status, tables[sentId].covers, false);
-            dirtyOrders.delete(sentId);
+            svLinesSent(sentId);
             returnToFloor();
             const base = res.awaitingTill ? employeeTranslation('Envoyée à la caisse · en attente de validation') : msg, sentMsg = res.reference ? `${base} · ticket ${res.reference}` : base;
             /* Envoi partiel : ce qui est parti est parti, mais le serveur doit

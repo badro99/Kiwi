@@ -2832,8 +2832,8 @@
     "sha": "500072ae7c6ec283"
   },
   "assets/serveur-app.js": {
-    "v": "53",
-    "sha": "8013f3df0a078f11"
+    "v": "54",
+    "sha": "943908c2eef2ba61"
   },
   "assets/serveur-courses.js": {
     "v": "1",
@@ -2852,8 +2852,8 @@
     "sha": "46fb9b812b543c98"
   },
   "assets/serveur/app.js": {
-    "v": "2",
-    "sha": "63f36fcff4d68615"
+    "v": "3",
+    "sha": "6862adcff70d697d"
   },
   "assets/serveur/my-commission.js": {
     "v": "1",
@@ -2868,8 +2868,8 @@
     "sha": "8b9d4169cbf65676"
   },
   "assets/serveur/service.js": {
-    "v": "84",
-    "sha": "7f9190ad1f8a6873"
+    "v": "85",
+    "sha": "fc9747cf3c22a6e4"
   },
   "assets/service-requests.js": {
     "v": "7",

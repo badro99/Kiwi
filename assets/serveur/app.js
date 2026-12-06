@@ -269,8 +269,6 @@ function svMoneyText(amount) {
       try { return String(localStorage.getItem('kiwiEmployeeMerchant') || localStorage.getItem('kiwiLiveMerchant') || '').toLowerCase(); } catch (_) { return ''; }
     }
 
-    function svHosted() { return window.KiwiEnv.hosted; }
-
     function svReal() { return window.KiwiEnv.isReal(); }
 
     function svName(demo) {
@@ -863,11 +861,10 @@ function svMoneyText(amount) {
 function clearEmployeeOperationalState() {
       serviceDraftTimers.forEach((timer) => clearTimeout(timer));
       serviceDraftTimers.clear();
-      dirtyOrders.clear();
       svPendingRef.clear();
       svPendingBatches.clear();
       serviceTableSessionRevisions.clear();
-      Object.keys(tableOrders).forEach((id) => delete tableOrders[id]);
+      new Set([...Object.keys(tableOrders), ...dirtyOrders]).forEach((id) => svSetTableLines(id, null));
       tableClients.clear();
       /* Effacé AUSSI du stockage : un identifiant de paiement laissé derrière
          soi appartiendrait à l'employé suivant qui ouvre la même table. */
@@ -1082,16 +1079,6 @@ function updateWelcomeCopy() {
         line2 = `${employeeTableCount(myCount)} ${tod} · ${paused[0][1].name.split(' ')[0]} ${employeeLanguage === 'ar' ? 'في استراحة' : employeeLanguage === 'en' ? 'on break' : 'en pause'}`;
       }
       $('#wb-line2').textContent = line2;
-    }
-
-function showWelcomeBanner() {
-      updateWelcomeCopy();
-      const banner = $('#welcome-banner');
-      // restart animation
-      banner.classList.remove('is-visible');
-      void banner.offsetWidth;
-      banner.classList.add('is-visible');
-      lucide.createIcons();
     }
 
 function resetToEmployeePortal(message) {
@@ -1519,17 +1506,6 @@ function clockOut() {
       try { localStorage.removeItem(svPendingKey(id)); } catch (_) {}
     }
 
-    function svRefFor(id) {
-      const pending = svReadPending(id);
-      if (pending) return pending.ref;
-      let r = svPendingRef.get(id);
-      if (!r) {
-        r = 'sv-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-        svPendingRef.set(id, r);
-      }
-      return r;
-    }
-
     function serviceOrderInitials(name) {
       const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
       if (!parts.length) return '';
@@ -1765,6 +1741,23 @@ function clockOut() {
         if (t) publishServiceTableState(tableId, t.status, t.covers, false);
       }, 300));
     }
+
+    /* LES LIGNES D'UNE TABLE ONT UN PROPRIÉTAIRE (rework serveur, étape 6). Le menu, la fiche de
+       table, l'annulation d'une ligne, « Lancer » et la fin de service écrivaient chacun tableOrders
+       et dirtyOrders à la main. Ils passent ici : poser les lignes (null les oublie avec leur
+       « à envoyer »), en ajouter une, dire qu'elles sont parties ; markDirty dit qu'elles attendent.
+       La relecture et la vie d'une visite (sync.js) restent l'autre écrivain : elles posent ce que
+       la caisse sait. tools/serveur-state-owners-test.mjs tient les deux. */
+    function svSetTableLines(tableId, lines) {
+      if (lines == null) { delete tableOrders[tableId]; dirtyOrders.delete(tableId); return []; }
+      tableOrders[tableId] = lines;
+      return lines;
+    }
+    function svAddLine(tableId, line) {
+      (tableOrders[tableId] || (tableOrders[tableId] = [])).push(line);
+      return line;
+    }
+    function svLinesSent(tableId) { dirtyOrders.delete(tableId); }
 
     function ensureTableOrder(id) {
       if (!tableOrders[id]) {

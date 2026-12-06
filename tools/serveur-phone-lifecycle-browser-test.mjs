@@ -22,11 +22,11 @@
  *       un plat à la même table : au dégel, chaque plat une fois partout.
  *   F · un encaissement parti, le téléphone gelé avant que la vente arrive ; la
  *       caisse solde la table : au dégel, une seule vente, et le téléphone le dit.
- * Pas encore ici : la vente du téléphone écrite, sa réponse gelée avec lui, et une
- * caisse qui n'a pas relu encaisse la même table. /api/sale accepte cette seconde
- * vente (la caisse garde le droit d'écrire sur une visite close, sa propre clôture
- * peut arriver avant sa vente) : refuser, ou écrire et signaler, est une décision
- * du propriétaire, et la file de la caisse rejoue tout 409 de vente sans fin. */
+ *   G · la vente du téléphone écrite, sa réponse gelée avec lui ; la caisse, qui n'a
+ *       pas relu, encaisse la même table : le serveur refuse (409 sale-conflict,
+ *       visit-already-paid, functions/api/_visit-cover.js), les livres gardent une
+ *       vente, la caisse garde la sienne bloquée et visible sans la rejouer (étape 6,
+ *       « do what's best » du propriétaire). */
 import assert from 'node:assert/strict';
 import { harness, chromium } from './serveur-live-harness.mjs';
 import { suite } from './browser-trace.mjs';
@@ -58,7 +58,9 @@ h = await harness({ handlers: {
 } });
 const S = suite('serveur-phone-lifecycle', { browser: h.browser });
 /* KIWI_ONLY=D2 : un seul scénario, pour travailler dessus (le banc complet les passe tous). */
-const run = (name, fn) => (!process.env.KIWI_ONLY || name.startsWith(process.env.KIWI_ONLY + ' ')) ? S.run(name, fn) : null;
+/* Chaque scénario part sans panne : une porte ouverte d'un scénario précédent
+   attraperait sinon la requête que le suivant veut retenir. */
+const run = (name, fn) => (!process.env.KIWI_ONLY || name.startsWith(process.env.KIWI_ONLY + ' ')) ? S.run(name, (t) => { rules.length = 0; return fn(t); }) : null;
 let checks = 0;
 const check = (yes, msg) => { assert.ok(yes, msg); checks++; console.log('  ✓ ' + msg); };
 const toasts = (page) => page.evaluate(() => [...document.querySelectorAll('#toast-stack .toast')].map((x) => x.textContent.trim()).join(' | '));
@@ -364,6 +366,46 @@ try {
     await page.evaluate(() => pollServiceSync());
     await page.waitForFunction(() => tables['4'] && tables['4'].status === 'khawya', { timeout: 12000 }).catch(() => {});
     check(await page.evaluate(() => tables['4'].status === 'khawya'), 'la table 4 est libre sur le téléphone');
+    noErrors(page, till);
+  });
+
+  await run('G · vente du téléphone écrite, réponse gelée ; la caisse, sans relire, encaisse la même table', async (t) => {
+    const page = await h.openWaiter(t);
+    const till = await h.openTill(t);
+    await sends(page, '6', ['it_omelette']);
+    const visit = visitOf('6');
+    await tillSees(till, '6', (id) => (tableOrders[id] || []).length === 1, 'la caisse voit la table 6');
+    t.step('la caisse ne relit plus (réseau lent) ; le téléphone encaisse, la vente est écrite, sa réponse gelée avec lui');
+    const reads = ['GET /api/order/queue', 'GET /api/service/events', 'GET /api/feed'];
+    reads.forEach((key) => h.hold(key));
+    const frozen = fault({ route: 'POST /api/sale', gate: gate(), after: true });
+    await h.tap(page, '.table-card[data-table="6"]');
+    await h.tap(page, '#td-footer [data-action="pay"]');
+    await h.tap(page, '#pay-choice-modal [data-pay="cash"]');
+    await h.tap(page, '#cash-confirm');
+    await h.until(() => frozen.hit === 1, 'la vente du téléphone est écrite', 10000);
+    await freeze(page);
+    check(JSON.stringify(salesOfVisit(visit).map((s) => s.amount_cents)) === '[2500]', 'la vente du téléphone est dans les livres · ' + JSON.stringify(salesOfVisit(visit)));
+    t.step('le caissier, qui voit encore la table 6 ouverte, l’encaisse en espèces');
+    check(await till.evaluate(() => (tableOrders['6'] || []).length === 1), 'la caisse montre encore la table 6 à encaisser');
+    await tillPaysCash(till, '6');
+    await h.until(() => h.calls.some((c) => c.who === 'caisse' && c.method === 'POST' && c.path === '/api/sale' && c.status === 409), 'la caisse envoie sa vente et le serveur répond', 15000);
+    const tillSale = h.calls.find((c) => c.who === 'caisse' && c.method === 'POST' && c.path === '/api/sale' && c.status === 409);
+    const answer = (() => { try { return JSON.parse(tillSale.body); } catch (_) { return {}; } })();
+    check(answer.error === 'sale-conflict' && answer.detail === 'visit-already-paid', 'le serveur refuse : déjà payée (' + (answer.error || '') + ' ' + (answer.detail || '') + ')');
+    check(JSON.stringify(salesOfVisit(visit).map((s) => s.amount_cents)) === '[2500]', 'les livres gardent une seule vente de 25,00 · ' + JSON.stringify(salesOfVisit(visit)));
+    check(h.sql.prepare('SELECT COUNT(*) AS n FROM sale_sync_conflicts WHERE merchant = ?').get(h.merchant).n >= 1, 'le refus est consigné pour le patron');
+    await till.waitForFunction(() => { const q = window.KiwiLive && window.KiwiLive.queueStatus && window.KiwiLive.queueStatus(); return !!(q && q.blocked > 0); }, { timeout: 15000 }).catch(() => {});
+    check(await till.evaluate(() => { const q = window.KiwiLive.queueStatus(); return q.blocked > 0; }), 'la caisse garde sa vente refusée, bloquée et visible (« vente refusée »), sans la rejouer');
+    const sent = h.calls.filter((c) => c.who === 'caisse' && c.method === 'POST' && c.path === '/api/sale').length;
+    await h.sleep(4000);
+    check(h.calls.filter((c) => c.who === 'caisse' && c.method === 'POST' && c.path === '/api/sale').length === sent, 'et ne la renvoie pas en boucle');
+    t.step('les relectures reprennent, le téléphone se réveille');
+    reads.forEach((key) => h.release(key));
+    frozen.gate.open();
+    await thaw(page);
+    for (let i = 0; i < 2; i++) { await page.evaluate(() => pollServiceSync()); await h.sleep(900); }
+    check(JSON.stringify(salesOfVisit(visit).map((s) => s.amount_cents)) === '[2500]', 'toujours une seule vente après le réveil');
     noErrors(page, till);
   });
 

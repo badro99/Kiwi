@@ -293,11 +293,10 @@
 function clearEmployeeOperationalState() {
       serviceDraftTimers.forEach((timer) => clearTimeout(timer));
       serviceDraftTimers.clear();
-      dirtyOrders.clear();
       svPendingRef.clear();
       svPendingBatches.clear();
       serviceTableSessionRevisions.clear();
-      Object.keys(tableOrders).forEach((id) => delete tableOrders[id]);
+      new Set([...Object.keys(tableOrders), ...dirtyOrders]).forEach((id) => svSetTableLines(id, null));
       tableClients.clear();
       /* Effacé AUSSI du stockage : un identifiant de paiement laissé derrière
          soi appartiendrait à l'employé suivant qui ouvre la même table. */
@@ -512,16 +511,6 @@ function updateWelcomeCopy() {
         line2 = `${employeeTableCount(myCount)} ${tod} · ${paused[0][1].name.split(' ')[0]} ${employeeLanguage === 'ar' ? 'في استراحة' : employeeLanguage === 'en' ? 'on break' : 'en pause'}`;
       }
       $('#wb-line2').textContent = line2;
-    }
-
-function showWelcomeBanner() {
-      updateWelcomeCopy();
-      const banner = $('#welcome-banner');
-      // restart animation
-      banner.classList.remove('is-visible');
-      void banner.offsetWidth;
-      banner.classList.add('is-visible');
-      lucide.createIcons();
     }
 
 function resetToEmployeePortal(message) {

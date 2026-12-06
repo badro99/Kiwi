@@ -287,7 +287,7 @@ function sender({ fetch, online = true }) {
   ctx.window = ctx;
   vm.runInNewContext(serveurSource.core('    const svPendingRef = new Map();', '    /* tableOrders is the editable store')
     + serveurSource.functions(['svFetchJson', 'svKnownOffline', 'svPendingKey', 'svReadPending', 'svWritePending',
-      'svDraftsKey', 'svDraftLines', 'svSaveDrafts', 'svTouchDrafts', 'svRestoreDrafts', 'svForgetPending', 'svRefFor',
+      'svDraftsKey', 'svDraftLines', 'svSaveDrafts', 'svTouchDrafts', 'svRestoreDrafts', 'svForgetPending',
       'serviceOrderInitials', 'serviceOrderRef', 'serviceTableOrderRef', 'svSendOrderBatch', 'svSendOrder']), ctx);
   return { ctx, timers, tableOrders };
 }
