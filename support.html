@@ -1,352 +1,557 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" dir="ltr">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Assistance · Kiwi</title>
-<meta name="description" content="Assistance Kiwi : joindre l'équipe, résoudre les pannes courantes de la caisse, de l'imprimante et de l'application Kiwi Pro." />
-<meta name="theme-color" content="#0B6E4F" />
-<meta name="robots" content="index, follow" />
-<link rel="canonical" href="https://kiwi-os.com/support" />
-
-<link rel="icon" href="assets/kiwi-favicon-new.svg" type="image/svg+xml" />
-<link rel="apple-touch-icon" href="assets/landing/kiwi-mark-app-icon.png" />
-
-<link rel="stylesheet" href="assets/fonts/legacy-faces.css?v=1" />
-<style>
-  /* Polices auto-hébergées : aucune requête vers Google (voir privacy.html). */
-  @font-face { font-family: "Inter Tight"; src: url("/assets/fonts/inter-tight-latin-ext.woff2") format("woff2"); font-style: normal; font-weight: 400 800; font-display: swap;
-    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-  @font-face { font-family: "Inter Tight"; src: url("/assets/fonts/inter-tight-latin.woff2") format("woff2"); font-style: normal; font-weight: 400 800; font-display: swap;
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-</style>
-
-<link rel="stylesheet" href="assets/landing/tokens.css" />
-<link rel="stylesheet" href="assets/landing/base.css" />
-<link rel="stylesheet" href="assets/landing/components.css?v=3" />
-
-<style>
-  body { background: var(--paper); }
-  .legal { padding: var(--s-16) 0 var(--s-24); }
-  .legal h1 {
-    font-family: var(--font-display);
-    font-size: clamp(36px, 4.4vw, 56px);
-    font-weight: var(--w-medium); letter-spacing: -0.028em;
-    line-height: 1.05; max-width: 22ch;
-  }
-  .legal .lede {
-    margin-top: var(--s-6); max-width: 64ch;
-    font-size: 18px; line-height: 1.55; color: var(--n-600);
-  }
-  .legal .meta {
-    margin-top: var(--s-6);
-    display: flex; gap: 24px; flex-wrap: wrap;
-    font-family: var(--font-mono); font-size: 12px;
-    color: var(--n-500); letter-spacing: 0.06em;
-    padding-bottom: var(--s-8);
-    border-bottom: 1px solid var(--paper-line);
-  }
-  .legal .meta b { color: var(--ink); font-weight: var(--w-medium); }
-  .legal h2 {
-    font-family: var(--font-display);
-    font-size: 24px; font-weight: var(--w-medium); letter-spacing: -0.018em;
-    margin-top: var(--s-12);
-  }
-  .legal h3 {
-    font-family: var(--font-display);
-    font-size: 17px; font-weight: var(--w-medium); letter-spacing: -0.014em;
-    margin-top: var(--s-6);
-  }
-  .legal p, .legal li {
-    font-size: 16px; line-height: 1.65; color: var(--n-700);
-    max-width: 72ch;
-  }
-  .legal p { margin-top: var(--s-3); }
-  .legal ul { margin-top: var(--s-3); padding-inline-start: 22px; }
-  .legal li { margin-top: 6px; }
-  .legal b { color: var(--ink); font-weight: var(--w-medium); }
-  /* Précision de second plan : ce que Kiwi ne fait PAS. Utile au lecteur, mais
-     ne doit pas peser autant que l'engagement qu'elle nuance. */
-  .legal p.note {
-    color: var(--n-600); font-size: 0.94em;
-    border-inline-start: 2px solid var(--n-200); padding-inline-start: 12px;
-  }
-  .legal a { color: var(--atlas); border-bottom: 1px solid currentColor; }
-  .legal a:hover { color: var(--atlas-700); }
-  .legal-back {
-    display: flex; width: fit-content; min-height: 44px; align-items: center; gap: 8px;
-    font-family: var(--font-mono); font-size: 12px;
-    color: var(--n-500); letter-spacing: 0.04em;
-    margin-bottom: var(--s-6);
-    transition: color var(--d-quick) var(--ease-glide);
-  }
-  .legal-back:hover { color: var(--atlas); }
-  /* Trois langues, une adresse : sans script, le français et l'ancre ouverte ;
-     avec script, la langue choisie (html[data-sup]). */
-  [data-sup-lang] { display: none; }
-  #sup-fr, [data-sup-lang]:target { display: block; }
-  main:has([data-sup-lang]:target) #sup-fr:not(:target) { display: none; }
-  html[data-sup] main #sup-fr, html[data-sup] main #sup-en, html[data-sup] main #sup-ar { display: none; }
-  html[data-sup="fr"] main #sup-fr, html[data-sup="en"] main #sup-en, html[data-sup="ar"] main #sup-ar { display: block; }
-  .sup-langs { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 var(--s-6);
-    font-size: 14px; color: var(--n-500); }
-  .legal .sup-langs a { border-bottom: 0; color: var(--n-600); display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
-  .legal .sup-langs a[aria-current] { color: var(--ink); font-weight: var(--w-medium); }
-  .legal .sup-wa { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; margin-top: var(--s-6); }
-  .legal .sup-wa a.btn { border-bottom: 0; color: var(--paper); }
-  .legal .sup-wa span { font-size: 14px; color: var(--n-600); flex: 1 1 220px; }
-  #sup-ar, #sup-ar h1, #sup-ar h2, #sup-ar h3, .sup-langs [lang="ar"] { font-family: var(--font-arabic); letter-spacing: 0; }
-  #sup-ar p, #sup-ar li { line-height: 1.85; }
-</style>
+<meta name="description" content="Assistance Kiwi : joindre l'équipe, résoudre les pannes courantes de la caisse, de l'imprimante et de l'application Kiwi Pro.">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://kiwi-os.com/support">
+<link rel="icon" href="/assets/kiwi-favicon-new.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/landing/kiwi-mark-app-icon.png">
+<!-- legal:head -->
+<link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
+<link rel="stylesheet" href="/assets/site/site.css?v=220245">
+<link rel="stylesheet" href="/assets/site/legal.css?v=1">
+<script>document.documentElement.classList.add('js')</script>
+<!-- /legal:head -->
 </head>
-<body>
-<!-- Minimal nav -->
-<nav class="nav" aria-label="Navigation principale">
-  <div class="nav-inner">
-    <a href="/" class="nav-logo"><img src="assets/kiwi-newlogo-inverse.svg" alt="Kiwi" /></a>
-    <div class="nav-actions">
-      <a class="btn btn-ghost btn-sm" href="/" data-sup-back>Retour au site</a>
+<body class="legal-page">
+<!-- legal:header -->
+<div data-chrome="fr" lang="fr" dir="ltr">
+<a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="brand" href="/fr/" aria-label="Kiwi · accueil"><img src="/images/kiwi-logo.svg" width="855" height="455" alt=""></a>
+      <nav class="nav-center" data-lens-demo aria-label="Navigation principale"><a data-lens-item class="nav-trades" href="/fr/#metiers">Métiers</a><div class="menu-pop trades-pop"><a href="/fr/caisse-restaurant/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i>Restaurants et cafés</a><a href="/fr/caisse-boutique/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i>Boutiques de mode</a><a href="/fr/caisse-epicerie/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i>Épiceries et supérettes</a><a href="/fr/caisse-magasin-deco/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i>Maison et décoration</a><a href="/fr/logiciel-hotel/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i>Hôtels et riads</a><a href="/fr/logiciel-pressing/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i>Pressings</a><a href="/fr/boutique-en-ligne/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/storefront.svg)"></i>Boutique en ligne</a></div><a data-lens-item href="/fr/boutique-en-ligne/">Boutique en ligne</a><a data-lens-item href="/fr/fonctionnalites/">Fonctionnalités</a><a data-lens-item href="/fr/#pricing">Tarifs</a><a data-lens-item href="/fr/guides/">Guides</a></nav>
+      <div class="nav-end">
+        <a class="nav-signin" href="/dashboard.html">Se connecter</a>
+        <a class="button button--small" href="/fr/?demo=1" data-kiwi-demo>Demander une démo <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a>
+        <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=basic&amp;period=monthly">Essai gratuit</a>
+        <details class="language-menu">
+          <summary aria-label="FR, Choisir la langue"><span>FR</span><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/expand_more.svg)"></i></summary>
+          <div class="menu-pop" role="group" aria-label="Choisir la langue"><a href="/support?lang=fr#sup-fr" hreflang="fr" lang="fr" aria-current="true"><b>FR</b>Français</a><a href="/support?lang=en#sup-en" hreflang="en" lang="en"><b>EN</b>English</a><a href="/support?lang=ar#sup-ar" hreflang="ar" lang="ar"><b>AR</b>العربية</a></div>
+        </details>
+        <details class="nav-menu">
+          <summary aria-label="Menu"><i class="ms when-closed" aria-hidden="true" style="--ms:url(/assets/icons/material/menu.svg)"></i><i class="ms when-open" aria-hidden="true" style="--ms:url(/assets/icons/material/close.svg)"></i></summary>
+          <div class="menu-pop menu-sheet"><nav aria-label="Navigation principale"><p>Métiers</p><a href="/fr/caisse-restaurant/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i>Restaurants et cafés</a><a href="/fr/caisse-boutique/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i>Boutiques de mode</a><a href="/fr/caisse-epicerie/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i>Épiceries et supérettes</a><a href="/fr/caisse-magasin-deco/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i>Maison et décoration</a><a href="/fr/logiciel-hotel/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i>Hôtels et riads</a><a href="/fr/logiciel-pressing/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i>Pressings</a><p>Kiwi</p><a href="/fr/boutique-en-ligne/">Boutique en ligne</a><a href="/fr/fonctionnalites/">Fonctionnalités</a><a href="/fr/#pricing">Tarifs</a><a href="/fr/guides/">Guides</a><a href="/dashboard.html">Se connecter</a></nav><a class="button" href="/fr/?demo=1" data-kiwi-demo>Demander une démo <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></div>
+        </details>
+      </div>
     </div>
-  </div>
-</nav>
+  </header>
+</div>
+<div data-chrome="en" lang="en" dir="ltr">
+<a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="brand" href="/en/" aria-label="Kiwi · Home"><img src="/images/kiwi-logo.svg" width="855" height="455" alt=""></a>
+      <nav class="nav-center" data-lens-demo aria-label="Main navigation"><a data-lens-item class="nav-trades" href="/en/#metiers">Businesses</a><div class="menu-pop trades-pop"><a href="/en/restaurant-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i>Restaurants and cafés</a><a href="/en/boutique-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i>Fashion boutiques</a><a href="/en/grocery-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i>Grocery stores</a><a href="/en/home-decor-store-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i>Home and décor</a><a href="/en/hotel-software/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i>Hotels and riads</a><a href="/en/dry-cleaning-software/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i>Dry cleaners</a><a href="/en/online-store/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/storefront.svg)"></i>Online store</a></div><a data-lens-item href="/en/online-store/">Online store</a><a data-lens-item href="/en/features/">Features</a><a data-lens-item href="/en/#pricing">Pricing</a><a data-lens-item href="/en/guides/">Guides</a></nav>
+      <div class="nav-end">
+        <a class="nav-signin" href="/dashboard.html">Sign in</a>
+        <a class="button button--small" href="/en/?demo=1" data-kiwi-demo>Book a demo <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a>
+        <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=basic&amp;period=monthly">Free trial</a>
+        <details class="language-menu">
+          <summary aria-label="EN, Choose language"><span>EN</span><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/expand_more.svg)"></i></summary>
+          <div class="menu-pop" role="group" aria-label="Choose language"><a href="/support?lang=fr#sup-fr" hreflang="fr" lang="fr"><b>FR</b>Français</a><a href="/support?lang=en#sup-en" hreflang="en" lang="en" aria-current="true"><b>EN</b>English</a><a href="/support?lang=ar#sup-ar" hreflang="ar" lang="ar"><b>AR</b>العربية</a></div>
+        </details>
+        <details class="nav-menu">
+          <summary aria-label="Menu"><i class="ms when-closed" aria-hidden="true" style="--ms:url(/assets/icons/material/menu.svg)"></i><i class="ms when-open" aria-hidden="true" style="--ms:url(/assets/icons/material/close.svg)"></i></summary>
+          <div class="menu-pop menu-sheet"><nav aria-label="Main navigation"><p>Businesses</p><a href="/en/restaurant-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i>Restaurants and cafés</a><a href="/en/boutique-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i>Fashion boutiques</a><a href="/en/grocery-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i>Grocery stores</a><a href="/en/home-decor-store-pos/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i>Home and décor</a><a href="/en/hotel-software/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i>Hotels and riads</a><a href="/en/dry-cleaning-software/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i>Dry cleaners</a><p>Kiwi</p><a href="/en/online-store/">Online store</a><a href="/en/features/">Features</a><a href="/en/#pricing">Pricing</a><a href="/en/guides/">Guides</a><a href="/dashboard.html">Sign in</a></nav><a class="button" href="/en/?demo=1" data-kiwi-demo>Book a demo <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></div>
+        </details>
+      </div>
+    </div>
+  </header>
+</div>
+<div data-chrome="ar" lang="ar" dir="rtl">
+<a class="skip-link" href="#main">انتقل إلى المحتوى</a>
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="brand" href="/ar/" aria-label="Kiwi · الرئيسية"><img src="/images/kiwi-logo.svg" width="855" height="455" alt=""></a>
+      <nav class="nav-center" data-lens-demo aria-label="التنقل الرئيسي"><a data-lens-item class="nav-trades" href="/ar/#metiers">المهن</a><div class="menu-pop trades-pop"><a href="/ar/كاشير-المطعم/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i>المطاعم والمقاهي</a><a href="/ar/كاشير-متجر-الملابس/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i>متاجر الملابس</a><a href="/ar/كاشير-البقالة/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i>البقالة والسوبيرات</a><a href="/ar/كاشير-متجر-الديكور/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i>الديكور والأثاث المنزلي</a><a href="/ar/برنامج-الفندق/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i>الفنادق والرياضات</a><a href="/ar/برنامج-المصبنة/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i>المصبنات</a><a href="/ar/متجر-إلكتروني/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/storefront.svg)"></i>المتجر الإلكتروني</a></div><a data-lens-item href="/ar/متجر-إلكتروني/">المتجر الإلكتروني</a><a data-lens-item href="/ar/features/">الخصائص</a><a data-lens-item href="/ar/#pricing">الأسعار</a><a data-lens-item href="/ar/guides/">الأدلة</a></nav>
+      <div class="nav-end">
+        <a class="nav-signin" href="/dashboard.html">تسجيل الدخول</a>
+        <a class="button button--small" href="/ar/?demo=1" data-kiwi-demo>اطلب عرضا توضيحيا <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a>
+        <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=basic&amp;period=monthly">جرّب مجانا</a>
+        <details class="language-menu">
+          <summary aria-label="AR, اختر اللغة"><span>AR</span><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/expand_more.svg)"></i></summary>
+          <div class="menu-pop" role="group" aria-label="اختر اللغة"><a href="/support?lang=fr#sup-fr" hreflang="fr" lang="fr"><b>FR</b>Français</a><a href="/support?lang=en#sup-en" hreflang="en" lang="en"><b>EN</b>English</a><a href="/support?lang=ar#sup-ar" hreflang="ar" lang="ar" aria-current="true"><b>AR</b>العربية</a></div>
+        </details>
+        <details class="nav-menu">
+          <summary aria-label="القائمة"><i class="ms when-closed" aria-hidden="true" style="--ms:url(/assets/icons/material/menu.svg)"></i><i class="ms when-open" aria-hidden="true" style="--ms:url(/assets/icons/material/close.svg)"></i></summary>
+          <div class="menu-pop menu-sheet"><nav aria-label="التنقل الرئيسي"><p>المهن</p><a href="/ar/كاشير-المطعم/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i>المطاعم والمقاهي</a><a href="/ar/كاشير-متجر-الملابس/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i>متاجر الملابس</a><a href="/ar/كاشير-البقالة/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i>البقالة والسوبيرات</a><a href="/ar/كاشير-متجر-الديكور/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i>الديكور والأثاث المنزلي</a><a href="/ar/برنامج-الفندق/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i>الفنادق والرياضات</a><a href="/ar/برنامج-المصبنة/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i>المصبنات</a><p>Kiwi</p><a href="/ar/متجر-إلكتروني/">المتجر الإلكتروني</a><a href="/ar/features/">الخصائص</a><a href="/ar/#pricing">الأسعار</a><a href="/ar/guides/">الأدلة</a><a href="/dashboard.html">تسجيل الدخول</a></nav><a class="button" href="/ar/?demo=1" data-kiwi-demo>اطلب عرضا توضيحيا <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></div>
+        </details>
+      </div>
+    </div>
+  </header>
+</div>
+<!-- /legal:header -->
 
-<section class="slab-paper legal">
-  <main class="wrap-narrow" id="main">
+<main id="main" class="legal sup">
+  <div class="wrap">
     <!-- Une seule adresse (/support, celle qu'Apple et Google lisent), trois
-         langues. Le script choisit : ancre, ?lang=, langue choisie dans Kiwi,
-         langue du navigateur. Sans script, le français s'affiche et les liens
-         ci-dessous ouvrent l'autre langue par leur ancre (:target). -->
-    <p class="sup-langs" aria-label="Langue · Language · اللغة">
+         langues. Le script en bas de page choisit : ancre, ?lang=, langue
+         choisie dans Kiwi, langue du navigateur. Sans script, le français
+         s'affiche et ces liens ouvrent l'autre langue par leur ancre (:target). -->
+    <nav class="sup-langs" aria-label="Langue · Language · اللغة">
       <a href="?lang=fr#sup-fr" lang="fr" data-sup-pick="fr">Français</a>
-      <span aria-hidden="true">·</span>
       <a href="?lang=en#sup-en" lang="en" data-sup-pick="en">English</a>
-      <span aria-hidden="true">·</span>
       <a href="?lang=ar#sup-ar" lang="ar" dir="rtl" data-sup-pick="ar">العربية</a>
-    </p>
+    </nav>
 
     <article id="sup-fr" data-sup-lang="fr" lang="fr">
-    <a href="/fr/" class="legal-back">← Retour à kiwi-os.com</a>
-    <span class="pill pill-paper pill-dot">Assistance · site et application Kiwi</span>
+      <div class="sup-hero">
+        <p class="eyebrow">Assistance · site et application Kiwi</p>
+        <h1 class="legal-title">Besoin d'aide ?</h1>
+        <p class="lede">
+          Une question, une panne au comptoir, un ticket qui ne sort pas : l'équipe Kiwi
+          répond directement, en français, arabe (darija ou arabe classique) et anglais.
+        </p>
+      </div>
 
-    <h1 style="margin-top: var(--s-4);">Besoin d'aide ?</h1>
-    <p class="lede">
-      Une question, une panne au comptoir, un ticket qui ne sort pas : l'équipe Kiwi
-      répond directement, en français, arabe (darija ou arabe classique) et anglais.
-    </p>
-    <div class="meta">
-      <span><b>E-mail</b> : <a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a></span>
-      <span><b>Téléphone · WhatsApp</b> : <a href="tel:+212624495159">+212 6 24 49 51 59</a></span>
-    </div>
+      <section class="sup-section">
+        <div class="sup-head"><h2>1. Nous joindre</h2></div>
+        <div class="sup-main">
+          <div class="sup-ways">
+            <div class="sup-way sup-way--wa">
+              <span class="sup-tile" aria-hidden="true"><i class="ms ms--chat"></i></span>
+              <p class="sup-way-h">WhatsApp</p>
+              <p class="sup-way-p">Le message est prêt : complétez les trois lignes et joignez une photo de l'écran.</p>
+              <p class="sup-wa"><a class="button button--mint" href="https://wa.me/212624495159?text=Bonjour%20Kiwi%2C%20j'ai%20besoin%20d'aide.%0A%C3%89tablissement%20%3A%20%0AAppareil%20(iPad%2C%20tablette%20Android%2C%20ordinateur)%20%3A%20%0ACe%20que%20je%20vois%20%C3%A0%20l'%C3%A9cran%20%3A%20" target="_blank" rel="noopener">Écrire sur WhatsApp <span class="arrow" aria-hidden="true"><i class="ms ms--chat"></i></span></a></p>
+            </div>
+            <a class="sup-way" href="tel:+212624495159">
+              <span class="sup-tile" aria-hidden="true"><i class="ms ms--call"></i></span>
+              <span class="sup-way-h">Téléphone · WhatsApp</span>
+              <span class="sup-way-v" dir="ltr">+212 6 24 49 51 59</span>
+            </a>
+            <a class="sup-way" href="mailto:contact@kiwi-os.com">
+              <span class="sup-tile" aria-hidden="true"><i class="ms ms--send"></i></span>
+              <span class="sup-way-h">E-mail</span>
+              <span class="sup-way-v" dir="ltr">contact@kiwi-os.com</span>
+            </a>
+          </div>
+          <div class="legal-body">
+            <p>
+              Écrivez à <a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a> ou
+              appelez le <a href="tel:+212624495159">+212 6 24 49 51 59</a> (WhatsApp compris).
+              Pour aller vite, indiquez le nom de votre établissement, l'appareil concerné
+              (iPad, tablette Android, ordinateur) et ce que vous voyez à l'écran ; une photo
+              ou une capture d'écran aide toujours.
+            </p>
+            <p class="note note--lock">
+              Ne nous envoyez jamais votre mot de passe ni vos codes d'accès. Personne chez
+              Kiwi ne vous les demandera.
+            </p>
+          </div>
+        </div>
+      </section>
 
-    <h2>1. Nous joindre</h2>
-    <p>
-      Écrivez à <a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a> ou
-      appelez le <a href="tel:+212624495159">+212 6 24 49 51 59</a> (WhatsApp compris).
-      Pour aller vite, indiquez le nom de votre établissement, l'appareil concerné
-      (iPad, tablette Android, ordinateur) et ce que vous voyez à l'écran ; une photo
-      ou une capture d'écran aide toujours.
-    </p>
-    <p class="sup-wa"><a class="btn btn-primary" href="https://wa.me/212624495159?text=Bonjour%20Kiwi%2C%20j'ai%20besoin%20d'aide.%0A%C3%89tablissement%20%3A%20%0AAppareil%20(iPad%2C%20tablette%20Android%2C%20ordinateur)%20%3A%20%0ACe%20que%20je%20vois%20%C3%A0%20l'%C3%A9cran%20%3A%20" target="_blank" rel="noopener">Écrire sur WhatsApp</a>
-      <span>Le message est prêt : complétez les trois lignes et joignez une photo de l'écran.</span></p>
-    <p class="note">
-      Ne nous envoyez jamais votre mot de passe ni vos codes d'accès. Personne chez
-      Kiwi ne vous les demandera.
-    </p>
+      <section class="sup-section">
+        <div class="sup-head"><h2>2. Les pannes les plus courantes</h2></div>
+        <div class="sup-main sup-cases">
+          <div class="sup-case legal-body">
+            <span class="sup-tile" aria-hidden="true"><i class="ms ms--print"></i></span>
+            <h3>2.1 L'imprimante ne sort plus les tickets</h3>
+            <ul>
+              <li>Vérifiez que l'imprimante est allumée et reliée au même réseau Wi-Fi que la caisse.</li>
+              <li>Dans la caisse, ouvrez <b>Imprimante</b> puis <b>Tester</b>. Si le test échoue, <b>Rechercher sur le réseau</b> retrouve une imprimante dont l'adresse a changé après un redémarrage de la box.</li>
+              <li>Sur iPad, si Kiwi Pro n'a pas l'autorisation réseau local : <b>Réglages › Kiwi Pro › Réseau local</b>, puis revenez dans l'app.</li>
+              <li>Les tickets en attente ne sont pas perdus : ils partent d'eux-mêmes dès que l'imprimante répond, sans doublon.</li>
+            </ul>
+          </div>
+          <div class="sup-case legal-body">
+            <span class="sup-tile" aria-hidden="true"><i class="ms ms--sync"></i></span>
+            <h3>2.2 La caisse ne se connecte plus au tableau de bord</h3>
+            <ul>
+              <li>Depuis le tableau de bord, générez un code d'appairage à six chiffres et saisissez-le dans la caisse ou la cuisine ; le code expire vite, refaites-en un s'il est refusé.</li>
+              <li>Un appareil appairé reste appairé après un redémarrage ; si ce n'est plus le cas, appairez-le à nouveau, vos ventes locales sont conservées.</li>
+            </ul>
+          </div>
+          <div class="sup-case legal-body">
+            <span class="sup-tile" aria-hidden="true"><i class="ms ms--key"></i></span>
+            <h3 id="mot-de-passe-oublie">2.3 Mot de passe oublié</h3>
+            <p>
+              Sur l'écran de connexion, touchez « Mot de passe oublié ? » et saisissez
+              l'adresse e-mail du compte : un lien de réinitialisation y est envoyé, et
+              uniquement à celle-ci. Si l'e-mail n'arrive pas, écrivez-nous ou appelez-nous
+              et nous l'envoyons pour vous. Le lien est valable une heure et ne sert
+              qu'une fois. Personne chez Kiwi ne voit ni ne choisit votre mot de passe.
+            </p>
+          </div>
+        </div>
+      </section>
 
-    <h2>2. Les pannes les plus courantes</h2>
-    <h3>2.1 L'imprimante ne sort plus les tickets</h3>
-    <ul>
-      <li>Vérifiez que l'imprimante est allumée et reliée au même réseau Wi-Fi que la caisse.</li>
-      <li>Dans la caisse, ouvrez <b>Imprimante</b> puis <b>Tester</b>. Si le test échoue, <b>Rechercher sur le réseau</b> retrouve une imprimante dont l'adresse a changé après un redémarrage de la box.</li>
-      <li>Sur iPad, si Kiwi Pro n'a pas l'autorisation réseau local : <b>Réglages › Kiwi Pro › Réseau local</b>, puis revenez dans l'app.</li>
-      <li>Les tickets en attente ne sont pas perdus : ils partent d'eux-mêmes dès que l'imprimante répond, sans doublon.</li>
-    </ul>
-    <h3>2.2 La caisse ne se connecte plus au tableau de bord</h3>
-    <ul>
-      <li>Depuis le tableau de bord, générez un code d'appairage à six chiffres et saisissez-le dans la caisse ou la cuisine ; le code expire vite, refaites-en un s'il est refusé.</li>
-      <li>Un appareil appairé reste appairé après un redémarrage ; si ce n'est plus le cas, appairez-le à nouveau, vos ventes locales sont conservées.</li>
-    </ul>
-    <h3 id="mot-de-passe-oublie">2.3 Mot de passe oublié</h3>
-    <p>
-      Sur l'écran de connexion, touchez « Mot de passe oublié ? » et saisissez
-      l'adresse e-mail du compte : un lien de réinitialisation y est envoyé, et
-      uniquement à celle-ci. Si l'e-mail n'arrive pas, écrivez-nous ou appelez-nous
-      et nous l'envoyons pour vous. Le lien est valable une heure et ne sert
-      qu'une fois. Personne chez Kiwi ne voit ni ne choisit votre mot de passe.
-    </p>
+      <section class="sup-section">
+        <div class="sup-head"><h2>3. L'application Kiwi Pro</h2></div>
+        <div class="sup-main">
+          <div class="sup-case legal-body">
+            <span class="sup-tile" aria-hidden="true"><i class="ms ms--phone"></i></span>
+            <p>
+              L'application s'appelle « Kiwi Pro » sur l'App Store. Elle est gratuite à
+              télécharger et fonctionne avec toutes les formules (Basic, Plus, Pro, Ultra) ;
+              son nom ne désigne pas la formule Kiwi Pro. Kiwi Pro (iPad, iPhone, Android) contient la caisse, le tableau de bord,
+              l'app équipe et l'écran cuisine. Elle se connecte avec le même compte que le
+              site. Elle ne vend rien et ne contient aucun achat intégré : l'abonnement se
+              règle entre Kiwi et le commerçant. Pour supprimer un compte ou exporter ses
+              données, écrivez à <a href="mailto:dpo@kiwi-os.com">dpo@kiwi-os.com</a>.
+            </p>
+          </div>
+        </div>
+      </section>
 
-    <h2>3. L'application Kiwi Pro</h2>
-    <p>
-      L'application s'appelle « Kiwi Pro » sur l'App Store. Elle est gratuite à
-      télécharger et fonctionne avec toutes les formules (Basic, Plus, Pro, Ultra) ;
-      son nom ne désigne pas la formule Kiwi Pro. Kiwi Pro (iPad, iPhone, Android) contient la caisse, le tableau de bord,
-      l'app équipe et l'écran cuisine. Elle se connecte avec le même compte que le
-      site. Elle ne vend rien et ne contient aucun achat intégré : l'abonnement se
-      règle entre Kiwi et le commerçant. Pour supprimer un compte ou exporter ses
-      données, écrivez à <a href="mailto:dpo@kiwi-os.com">dpo@kiwi-os.com</a>.
-    </p>
-
-    <h2>4. Documents utiles</h2>
-    <ul>
-      <li><a href="privacy.html">Politique de confidentialité</a></li>
-      <li><a href="terms.html">Conditions générales</a></li>
-      <li><a href="mentions-legales.html">Mentions légales</a></li>
-      <li><a href="cookies.html">Politique cookies</a></li>
-    </ul>
+      <section class="sup-section">
+        <div class="sup-head"><h2>4. Documents utiles</h2></div>
+        <div class="sup-main">
+          <ul class="sup-docs">
+            <li><a href="privacy.html">Politique de confidentialité</a></li>
+            <li><a href="terms.html">Conditions générales</a></li>
+            <li><a href="mentions-legales.html">Mentions légales</a></li>
+            <li><a href="cookies.html">Politique cookies</a></li>
+          </ul>
+        </div>
+      </section>
     </article>
 
     <article id="sup-en" data-sup-lang="en" lang="en">
-    <a href="/en/" class="legal-back">← Back to kiwi-os.com</a>
-    <span class="pill pill-paper pill-dot">Support · Kiwi website and app</span>
+      <div class="sup-hero">
+        <p class="eyebrow">Support · Kiwi website and app</p>
+        <h1 class="legal-title">Need help?</h1>
+        <p class="lede">
+          A question, a problem at the counter, a receipt that will not print: the Kiwi
+          team answers you directly, in English, French and Arabic (Darija or Modern Standard).
+        </p>
+      </div>
 
-    <h1 style="margin-top: var(--s-4);">Need help?</h1>
-    <p class="lede">
-      A question, a problem at the counter, a receipt that will not print: the Kiwi
-      team answers you directly, in English, French and Arabic (Darija or Modern Standard).
-    </p>
-    <div class="meta">
-      <span><b>Email</b>: <a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a></span>
-      <span><b>Phone · WhatsApp</b>: <a href="tel:+212624495159">+212 6 24 49 51 59</a></span>
-    </div>
+      <section class="sup-section">
+        <div class="sup-head"><h2>1. Reach us</h2></div>
+        <div class="sup-main">
+          <div class="sup-ways">
+            <div class="sup-way sup-way--wa">
+              <span class="sup-tile" aria-hidden="true"><i class="ms ms--chat"></i></span>
+              <p class="sup-way-h">WhatsApp</p>
+              <p class="sup-way-p">The message is ready: fill in the three lines and attach a photo of the screen.</p>
+              <p class="sup-wa"><a class="button button--mint" href="https://wa.me/212624495159?text=Hello%20Kiwi%2C%20I%20need%20help.%0ABusiness%20name%3A%20%0ADevice%20(iPad%2C%20Android%20tablet%2C%20computer)%3A%20%0AWhat%20I%20see%20on%20the%20screen%3A%20" target="_blank" rel="noopener">Message us on WhatsApp <span class="arrow" aria-hidden="true"><i class="ms ms--chat"></i></span></a></p>
+            </div>
+            <a class="sup-way" href="tel:+212624495159">
+              <span class="sup-tile" aria-hidden="true"><i class="ms ms--call"></i></span>
+              <span class="sup-way-h">Phone · WhatsApp</span>
+              <span class="sup-way-v" dir="ltr">+212 6 24 49 51 59</span>
+            </a>
+            <a class="sup-way" href="mailto:contact@kiwi-os.com">
+              <span class="sup-tile" aria-hidden="true"><i class="ms ms--send"></i></span>
+              <span class="sup-way-h">Email</span>
+              <span class="sup-way-v" dir="ltr">contact@kiwi-os.com</span>
+            </a>
+          </div>
+          <div class="legal-body">
+            <p>
+              Write to <a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a> or
+              call <a href="tel:+212624495159">+212 6 24 49 51 59</a> (WhatsApp too).
+              To get help faster, tell us your business name, the device involved
+              (iPad, Android tablet, computer) and what you see on the screen. A photo or a
+              screenshot always helps.
+            </p>
+            <p class="note note--lock">
+              Never send us your password or your access codes. Nobody at Kiwi will ever
+              ask you for them.
+            </p>
+          </div>
+        </div>
+      </section>
 
-    <h2>1. Reach us</h2>
-    <p>
-      Write to <a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a> or
-      call <a href="tel:+212624495159">+212 6 24 49 51 59</a> (WhatsApp too).
-      To get help faster, tell us your business name, the device involved
-      (iPad, Android tablet, computer) and what you see on the screen. A photo or a
-      screenshot always helps.
-    </p>
-    <p class="sup-wa"><a class="btn btn-primary" href="https://wa.me/212624495159?text=Hello%20Kiwi%2C%20I%20need%20help.%0ABusiness%20name%3A%20%0ADevice%20(iPad%2C%20Android%20tablet%2C%20computer)%3A%20%0AWhat%20I%20see%20on%20the%20screen%3A%20" target="_blank" rel="noopener">Message us on WhatsApp</a>
-      <span>The message is ready: fill in the three lines and attach a photo of the screen.</span></p>
-    <p class="note">
-      Never send us your password or your access codes. Nobody at Kiwi will ever
-      ask you for them.
-    </p>
+      <section class="sup-section">
+        <div class="sup-head"><h2>2. The most common problems</h2></div>
+        <div class="sup-main sup-cases">
+          <div class="sup-case legal-body">
+            <span class="sup-tile" aria-hidden="true"><i class="ms ms--print"></i></span>
+            <h3>2.1 The printer no longer prints receipts</h3>
+            <ul>
+              <li>Check that the printer is switched on and on the same Wi-Fi network as the till.</li>
+              <li>In the till, open <b>Imprimante</b> (Printer), then <b>Tester</b> (Test). If the test fails, <b>Rechercher sur le réseau</b> (Search the network) finds a printer whose address changed after the router restarted.</li>
+              <li>On iPad, if Kiwi Pro is not allowed on the local network: <b>Settings › Kiwi Pro › Local Network</b>, then go back to the app.</li>
+              <li>Waiting receipts are not lost: they print by themselves as soon as the printer answers, with no duplicates.</li>
+            </ul>
+          </div>
+          <div class="sup-case legal-body">
+            <span class="sup-tile" aria-hidden="true"><i class="ms ms--sync"></i></span>
+            <h3>2.2 The till no longer connects to the dashboard</h3>
+            <ul>
+              <li>From the dashboard, create a six-digit pairing code and enter it on the till or the kitchen screen. The code expires quickly: make a new one if it is refused.</li>
+              <li>A paired device stays paired after a restart. If it does not, pair it again: the sales saved on the device are kept.</li>
+            </ul>
+          </div>
+          <div class="sup-case legal-body">
+            <span class="sup-tile" aria-hidden="true"><i class="ms ms--key"></i></span>
+            <h3 id="forgot-password">2.3 Forgotten password</h3>
+            <p>
+              On the sign-in screen, tap “Forgot password?” and enter the account's email
+              address: a reset link is sent there, and only there. If the email does not
+              arrive, write to us or call us and we will send it for you. The link is valid
+              for one hour and works once. Nobody at Kiwi sees or chooses your password.
+            </p>
+          </div>
+        </div>
+      </section>
 
-    <h2>2. The most common problems</h2>
-    <h3>2.1 The printer no longer prints receipts</h3>
-    <ul>
-      <li>Check that the printer is switched on and on the same Wi-Fi network as the till.</li>
-      <li>In the till, open <b>Imprimante</b> (Printer), then <b>Tester</b> (Test). If the test fails, <b>Rechercher sur le réseau</b> (Search the network) finds a printer whose address changed after the router restarted.</li>
-      <li>On iPad, if Kiwi Pro is not allowed on the local network: <b>Settings › Kiwi Pro › Local Network</b>, then go back to the app.</li>
-      <li>Waiting receipts are not lost: they print by themselves as soon as the printer answers, with no duplicates.</li>
-    </ul>
-    <h3>2.2 The till no longer connects to the dashboard</h3>
-    <ul>
-      <li>From the dashboard, create a six-digit pairing code and enter it on the till or the kitchen screen. The code expires quickly: make a new one if it is refused.</li>
-      <li>A paired device stays paired after a restart. If it does not, pair it again: the sales saved on the device are kept.</li>
-    </ul>
-    <h3 id="forgot-password">2.3 Forgotten password</h3>
-    <p>
-      On the sign-in screen, tap “Forgot password?” and enter the account's email
-      address: a reset link is sent there, and only there. If the email does not
-      arrive, write to us or call us and we will send it for you. The link is valid
-      for one hour and works once. Nobody at Kiwi sees or chooses your password.
-    </p>
+      <section class="sup-section">
+        <div class="sup-head"><h2>3. The Kiwi Pro app</h2></div>
+        <div class="sup-main">
+          <div class="sup-case legal-body">
+            <span class="sup-tile" aria-hidden="true"><i class="ms ms--phone"></i></span>
+            <p>
+              The app is called “Kiwi Pro” on the App Store. It is free to download and works
+              with every plan (Basic, Plus, Pro, Ultra); its name does not mean the Kiwi Pro
+              plan. Kiwi Pro (iPad, iPhone, Android) holds the till, the dashboard, the team
+              app and the kitchen screen, and signs in with the same account as the website.
+              It sells nothing and has no in-app purchase: the subscription is settled
+              between Kiwi and the merchant. To delete an account or export its data, write
+              to <a href="mailto:dpo@kiwi-os.com">dpo@kiwi-os.com</a>.
+            </p>
+          </div>
+        </div>
+      </section>
 
-    <h2>3. The Kiwi Pro app</h2>
-    <p>
-      The app is called “Kiwi Pro” on the App Store. It is free to download and works
-      with every plan (Basic, Plus, Pro, Ultra); its name does not mean the Kiwi Pro
-      plan. Kiwi Pro (iPad, iPhone, Android) holds the till, the dashboard, the team
-      app and the kitchen screen, and signs in with the same account as the website.
-      It sells nothing and has no in-app purchase: the subscription is settled
-      between Kiwi and the merchant. To delete an account or export its data, write
-      to <a href="mailto:dpo@kiwi-os.com">dpo@kiwi-os.com</a>.
-    </p>
-
-    <h2>4. Useful documents (in French)</h2>
-    <ul>
-      <li><a href="privacy.html" hreflang="fr">Privacy policy</a></li>
-      <li><a href="terms.html" hreflang="fr">Terms and conditions</a></li>
-      <li><a href="mentions-legales.html" hreflang="fr">Legal notice</a></li>
-      <li><a href="cookies.html" hreflang="fr">Cookie policy</a></li>
-    </ul>
+      <section class="sup-section">
+        <div class="sup-head"><h2>4. Useful documents (in French)</h2></div>
+        <div class="sup-main">
+          <ul class="sup-docs">
+            <li><a href="privacy.html" hreflang="fr">Privacy policy</a></li>
+            <li><a href="terms.html" hreflang="fr">Terms and conditions</a></li>
+            <li><a href="mentions-legales.html" hreflang="fr">Legal notice</a></li>
+            <li><a href="cookies.html" hreflang="fr">Cookie policy</a></li>
+          </ul>
+        </div>
+      </section>
     </article>
 
     <article id="sup-ar" data-sup-lang="ar" lang="ar" dir="rtl">
-    <a href="/ar/" class="legal-back">→ العودة إلى kiwi-os.com</a>
-    <span class="pill pill-paper pill-dot">المساعدة · موقع Kiwi وتطبيقه</span>
+      <div class="sup-hero">
+        <p class="eyebrow">المساعدة · موقع Kiwi وتطبيقه</p>
+        <h1 class="legal-title">تحتاج مساعدة؟</h1>
+        <p class="lede">
+          سؤال، عطل عند الصندوق، تذكرة لا تخرج من الطابعة: فريق Kiwi يجيبك مباشرة،
+          بالدارجة أو بالعربية الفصحى، وبالفرنسية والإنجليزية.
+        </p>
+      </div>
 
-    <h1 style="margin-top: var(--s-4);">تحتاج مساعدة؟</h1>
-    <p class="lede">
-      سؤال، عطل عند الصندوق، تذكرة لا تخرج من الطابعة: فريق Kiwi يجيبك مباشرة،
-      بالدارجة أو بالعربية الفصحى، وبالفرنسية والإنجليزية.
-    </p>
-    <div class="meta">
-      <span><b>البريد الإلكتروني</b>: <a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a></span>
-      <span><b>الهاتف · واتساب</b>: <a href="tel:+212624495159" dir="ltr">+212 6 24 49 51 59</a></span>
-    </div>
+      <section class="sup-section">
+        <div class="sup-head"><h2>1. تواصل معنا</h2></div>
+        <div class="sup-main">
+          <div class="sup-ways">
+            <div class="sup-way sup-way--wa">
+              <span class="sup-tile" aria-hidden="true"><i class="ms ms--chat"></i></span>
+              <p class="sup-way-h">واتساب</p>
+              <p class="sup-way-p">الرسالة جاهزة: أكمل الأسطر الثلاثة وأرفق صورة للشاشة.</p>
+              <p class="sup-wa"><a class="button button--mint" href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%20Kiwi%D8%8C%20%D8%A3%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9.%0A%D8%A7%D8%B3%D9%85%20%D8%A7%D9%84%D9%85%D8%AD%D9%84%3A%20%0A%D8%A7%D9%84%D8%AC%D9%87%D8%A7%D8%B2%20(%D8%A2%D9%8A%D8%A8%D8%A7%D8%AF%D8%8C%20%D9%84%D9%88%D8%AD%D8%A9%20%D8%A3%D9%86%D8%AF%D8%B1%D9%88%D9%8A%D8%AF%D8%8C%20%D8%AD%D8%A7%D8%B3%D9%88%D8%A8)%3A%20%0A%D9%85%D8%A7%20%D9%8A%D8%B8%D9%87%D8%B1%20%D8%B9%D9%84%D9%89%20%D8%A7%D9%84%D8%B4%D8%A7%D8%B4%D8%A9%3A%20" target="_blank" rel="noopener">راسلنا على واتساب <span class="arrow" aria-hidden="true"><i class="ms ms--chat"></i></span></a></p>
+            </div>
+            <a class="sup-way" href="tel:+212624495159">
+              <span class="sup-tile" aria-hidden="true"><i class="ms ms--call"></i></span>
+              <span class="sup-way-h">الهاتف · واتساب</span>
+              <span class="sup-way-v" dir="ltr">+212 6 24 49 51 59</span>
+            </a>
+            <a class="sup-way" href="mailto:contact@kiwi-os.com">
+              <span class="sup-tile" aria-hidden="true"><i class="ms ms--send"></i></span>
+              <span class="sup-way-h">البريد الإلكتروني</span>
+              <span class="sup-way-v" dir="ltr">contact@kiwi-os.com</span>
+            </a>
+          </div>
+          <div class="legal-body">
+            <p>
+              راسلنا على <a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a> أو اتصل
+              بالرقم <a href="tel:+212624495159" dir="ltr">+212 6 24 49 51 59</a> (عبر واتساب أيضا).
+              لنساعدك بسرعة، اذكر اسم محلك، والجهاز المعني (آيباد، لوحة أندرويد، حاسوب)،
+              وما يظهر لك على الشاشة. صورة أو لقطة شاشة تفيد دائما.
+            </p>
+            <p class="note note--lock">
+              لا ترسل لنا أبدا كلمة المرور أو رموز الدخول. لن يطلبها منك أحد في Kiwi.
+            </p>
+          </div>
+        </div>
+      </section>
 
-    <h2>1. تواصل معنا</h2>
-    <p>
-      راسلنا على <a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a> أو اتصل
-      بالرقم <a href="tel:+212624495159" dir="ltr">+212 6 24 49 51 59</a> (عبر واتساب أيضا).
-      لنساعدك بسرعة، اذكر اسم محلك، والجهاز المعني (آيباد، لوحة أندرويد، حاسوب)،
-      وما يظهر لك على الشاشة. صورة أو لقطة شاشة تفيد دائما.
-    </p>
-    <p class="sup-wa"><a class="btn btn-primary" href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%20Kiwi%D8%8C%20%D8%A3%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9.%0A%D8%A7%D8%B3%D9%85%20%D8%A7%D9%84%D9%85%D8%AD%D9%84%3A%20%0A%D8%A7%D9%84%D8%AC%D9%87%D8%A7%D8%B2%20(%D8%A2%D9%8A%D8%A8%D8%A7%D8%AF%D8%8C%20%D9%84%D9%88%D8%AD%D8%A9%20%D8%A3%D9%86%D8%AF%D8%B1%D9%88%D9%8A%D8%AF%D8%8C%20%D8%AD%D8%A7%D8%B3%D9%88%D8%A8)%3A%20%0A%D9%85%D8%A7%20%D9%8A%D8%B8%D9%87%D8%B1%20%D8%B9%D9%84%D9%89%20%D8%A7%D9%84%D8%B4%D8%A7%D8%B4%D8%A9%3A%20" target="_blank" rel="noopener">راسلنا على واتساب</a>
-      <span>الرسالة جاهزة: أكمل الأسطر الثلاثة وأرفق صورة للشاشة.</span></p>
-    <p class="note">
-      لا ترسل لنا أبدا كلمة المرور أو رموز الدخول. لن يطلبها منك أحد في Kiwi.
-    </p>
+      <section class="sup-section">
+        <div class="sup-head"><h2>2. الأعطال الأكثر شيوعا</h2></div>
+        <div class="sup-main sup-cases">
+          <div class="sup-case legal-body">
+            <span class="sup-tile" aria-hidden="true"><i class="ms ms--print"></i></span>
+            <h3>2.1 الطابعة لم تعد تطبع التذاكر</h3>
+            <ul>
+              <li>تأكد أن الطابعة مشغّلة ومتصلة بشبكة الواي فاي نفسها التي يتصل بها الصندوق.</li>
+              <li>في الصندوق، افتح <b>Imprimante</b> (الطابعة) ثم <b>Tester</b> (تجربة). إذا فشلت التجربة، فزر <b>Rechercher sur le réseau</b> (البحث في الشبكة) يعثر على الطابعة التي تغيّر عنوانها بعد إعادة تشغيل الراوتر.</li>
+              <li>على الآيباد، إذا لم يكن لتطبيق Kiwi Pro إذن الوصول إلى الشبكة المحلية: <b>الإعدادات › Kiwi Pro › الشبكة المحلية</b>، ثم ارجع إلى التطبيق.</li>
+              <li>التذاكر المنتظرة لا تضيع: تُطبع وحدها بمجرد أن تستجيب الطابعة، ومن دون تكرار.</li>
+            </ul>
+          </div>
+          <div class="sup-case legal-body">
+            <span class="sup-tile" aria-hidden="true"><i class="ms ms--sync"></i></span>
+            <h3>2.2 الصندوق لم يعد متصلا بلوحة التحكم</h3>
+            <ul>
+              <li>من لوحة التحكم، أنشئ رمز ربط من ستة أرقام وأدخله في الصندوق أو في شاشة المطبخ. الرمز تنتهي صلاحيته بسرعة، فأنشئ رمزا جديدا إذا رُفض.</li>
+              <li>الجهاز المربوط يبقى مربوطا بعد إعادة التشغيل. إذا لم يعد كذلك، فاربطه من جديد، ومبيعاتك المحفوظة على الجهاز لا تضيع.</li>
+            </ul>
+          </div>
+          <div class="sup-case legal-body">
+            <span class="sup-tile" aria-hidden="true"><i class="ms ms--key"></i></span>
+            <h3 id="ar-forgot-password">2.3 نسيت كلمة المرور</h3>
+            <p>
+              في شاشة الدخول، اضغط على «نسيت كلمة المرور؟» وأدخل البريد الإلكتروني للحساب:
+              يصله رابط لإعادة التعيين، ولا يُرسل إلى أي عنوان آخر. إذا لم تصل الرسالة،
+              راسلنا أو اتصل بنا ونرسلها لك. الرابط صالح لساعة واحدة ويُستعمل مرة واحدة.
+              لا أحد في Kiwi يرى كلمة مرورك أو يختارها.
+            </p>
+          </div>
+        </div>
+      </section>
 
-    <h2>2. الأعطال الأكثر شيوعا</h2>
-    <h3>2.1 الطابعة لم تعد تطبع التذاكر</h3>
-    <ul>
-      <li>تأكد أن الطابعة مشغّلة ومتصلة بشبكة الواي فاي نفسها التي يتصل بها الصندوق.</li>
-      <li>في الصندوق، افتح <b>Imprimante</b> (الطابعة) ثم <b>Tester</b> (تجربة). إذا فشلت التجربة، فزر <b>Rechercher sur le réseau</b> (البحث في الشبكة) يعثر على الطابعة التي تغيّر عنوانها بعد إعادة تشغيل الراوتر.</li>
-      <li>على الآيباد، إذا لم يكن لتطبيق Kiwi Pro إذن الوصول إلى الشبكة المحلية: <b>الإعدادات › Kiwi Pro › الشبكة المحلية</b>، ثم ارجع إلى التطبيق.</li>
-      <li>التذاكر المنتظرة لا تضيع: تُطبع وحدها بمجرد أن تستجيب الطابعة، ومن دون تكرار.</li>
-    </ul>
-    <h3>2.2 الصندوق لم يعد متصلا بلوحة التحكم</h3>
-    <ul>
-      <li>من لوحة التحكم، أنشئ رمز ربط من ستة أرقام وأدخله في الصندوق أو في شاشة المطبخ. الرمز تنتهي صلاحيته بسرعة، فأنشئ رمزا جديدا إذا رُفض.</li>
-      <li>الجهاز المربوط يبقى مربوطا بعد إعادة التشغيل. إذا لم يعد كذلك، فاربطه من جديد، ومبيعاتك المحفوظة على الجهاز لا تضيع.</li>
-    </ul>
-    <h3 id="ar-forgot-password">2.3 نسيت كلمة المرور</h3>
-    <p>
-      في شاشة الدخول، اضغط على «نسيت كلمة المرور؟» وأدخل البريد الإلكتروني للحساب:
-      يصله رابط لإعادة التعيين، ولا يُرسل إلى أي عنوان آخر. إذا لم تصل الرسالة،
-      راسلنا أو اتصل بنا ونرسلها لك. الرابط صالح لساعة واحدة ويُستعمل مرة واحدة.
-      لا أحد في Kiwi يرى كلمة مرورك أو يختارها.
-    </p>
+      <section class="sup-section">
+        <div class="sup-head"><h2>3. تطبيق Kiwi Pro</h2></div>
+        <div class="sup-main">
+          <div class="sup-case legal-body">
+            <span class="sup-tile" aria-hidden="true"><i class="ms ms--phone"></i></span>
+            <p>
+              اسم التطبيق على App Store هو «Kiwi Pro». تحميله مجاني ويعمل مع كل الباقات
+              (Basic وPlus وPro وUltra)، واسمه لا يعني باقة Kiwi Pro. يجمع Kiwi Pro
+              (آيباد، آيفون، أندرويد) الصندوق ولوحة التحكم وتطبيق الفريق وشاشة المطبخ،
+              ويدخل بالحساب نفسه الذي تستعمله على الموقع. لا يبيع شيئا ولا يحتوي على أي
+              شراء داخل التطبيق: الاشتراك يُسوّى مباشرة بين Kiwi والتاجر. لحذف حساب أو
+              تصدير بياناته، راسل <a href="mailto:dpo@kiwi-os.com">dpo@kiwi-os.com</a>.
+            </p>
+          </div>
+        </div>
+      </section>
 
-    <h2>3. تطبيق Kiwi Pro</h2>
-    <p>
-      اسم التطبيق على App Store هو «Kiwi Pro». تحميله مجاني ويعمل مع كل الباقات
-      (Basic وPlus وPro وUltra)، واسمه لا يعني باقة Kiwi Pro. يجمع Kiwi Pro
-      (آيباد، آيفون، أندرويد) الصندوق ولوحة التحكم وتطبيق الفريق وشاشة المطبخ،
-      ويدخل بالحساب نفسه الذي تستعمله على الموقع. لا يبيع شيئا ولا يحتوي على أي
-      شراء داخل التطبيق: الاشتراك يُسوّى مباشرة بين Kiwi والتاجر. لحذف حساب أو
-      تصدير بياناته، راسل <a href="mailto:dpo@kiwi-os.com">dpo@kiwi-os.com</a>.
-    </p>
-
-    <h2>4. وثائق مفيدة (بالفرنسية)</h2>
-    <ul>
-      <li><a href="privacy.html" hreflang="fr">سياسة الخصوصية</a></li>
-      <li><a href="terms.html" hreflang="fr">الشروط العامة</a></li>
-      <li><a href="mentions-legales.html" hreflang="fr">البيانات القانونية</a></li>
-      <li><a href="cookies.html" hreflang="fr">سياسة ملفات تعريف الارتباط</a></li>
-    </ul>
+      <section class="sup-section">
+        <div class="sup-head"><h2>4. وثائق مفيدة (بالفرنسية)</h2></div>
+        <div class="sup-main">
+          <ul class="sup-docs">
+            <li><a href="privacy.html" hreflang="fr">سياسة الخصوصية</a></li>
+            <li><a href="terms.html" hreflang="fr">الشروط العامة</a></li>
+            <li><a href="mentions-legales.html" hreflang="fr">البيانات القانونية</a></li>
+            <li><a href="cookies.html" hreflang="fr">سياسة ملفات تعريف الارتباط</a></li>
+          </ul>
+        </div>
+      </section>
     </article>
-  </main>
-</section>
+  </div>
+</main>
 
+<!-- legal:footer -->
+<div data-chrome="fr" lang="fr" dir="ltr">
+<footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand"><img src="/images/kiwi-mark.svg" width="902" height="1197" alt="Kiwi"><p>Le logiciel de caisse et de gestion des commerces marocains : restaurants, boutiques, épiceries, magasins de décoration, hôtels et pressings. En français, en arabe et en anglais.</p><p>Conçu à Cologne, au service du Maroc.</p></div>
+        <nav aria-label="Métiers"><p class="foot-h">Métiers</p><ul><li><a href="/fr/caisse-restaurant/">Restaurants et cafés</a></li><li><a href="/fr/caisse-boutique/">Boutiques de mode</a></li><li><a href="/fr/caisse-epicerie/">Épiceries et supérettes</a></li><li><a href="/fr/caisse-magasin-deco/">Maison et décoration</a></li><li><a href="/fr/logiciel-hotel/">Hôtels et riads</a></li><li><a href="/fr/logiciel-pressing/">Pressings</a></li></ul></nav>
+        <nav aria-label="Le produit"><p class="foot-h">Le produit</p><ul>
+          <li><a href="/fr/fonctionnalites/">Fonctionnalités</a></li>
+          <li><a href="/fr/boutique-en-ligne/">Kiwi Commerce</a></li>
+          <li><a href="/fr/fonctionnalites/caisse/">La caisse</a></li>
+          <li><a href="/fr/fonctionnalites/stock-catalogue/">Stock et catalogue</a></li>
+          <li><a href="/fr/fonctionnalites/orderpro/">OrderPro</a></li>
+          <li><a href="/fr/#pricing">Tarifs</a></li>
+          <li><a href="/fr/#security">Sécurité</a></li>
+          <li><a href="/fr/guides/">Guides</a></li>
+        </ul></nav>
+        <nav aria-label="Légal"><p class="foot-h">Légal</p><ul>
+          <li><a href="/mentions-legales.html">Mentions légales</a></li>
+          <li><a href="/privacy.html">Confidentialité</a></li>
+          <li><a href="/terms.html">Conditions générales</a></li>
+          <li><a href="/cookies.html">Cookies</a></li>
+        </ul></nav>
+        <div><p class="foot-h">Parler à quelqu’un</p><ul>
+          <li><a href="tel:+212624495159" dir="ltr">+212 624 495 159</a></li>
+          <li><a href="mailto:contact@kiwi-os.com" dir="ltr">contact@kiwi-os.com</a></li>
+          <li><a href="https://wa.me/212624495159?text=Bonjour%2C%20je%20voudrais%20une%20d%C3%A9mo%20de%20Kiwi%20pour%20mon%20commerce." target="_blank" rel="noreferrer">WhatsApp</a></li>
+        </ul></div>
+      </div>
+      <div class="footer-base"><p>© 2026 · Kiwi. Tous droits réservés.</p><p>15 jours d’essai gratuit, sans engagement.</p></div>
+    </div>
+    <div class="footer-mark" aria-hidden="true"><span></span></div>
+  </footer>
+</div>
+<div data-chrome="en" lang="en" dir="ltr">
+<footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand"><img src="/images/kiwi-mark.svg" width="902" height="1197" alt="Kiwi"><p>Point-of-sale and management software for businesses in Morocco: restaurants, boutiques, grocery stores, home décor shops, hotels and dry cleaners. In French, Arabic and English.</p><p>Designed in Cologne, built for Morocco.</p></div>
+        <nav aria-label="Businesses"><p class="foot-h">Businesses</p><ul><li><a href="/en/restaurant-pos/">Restaurants and cafés</a></li><li><a href="/en/boutique-pos/">Fashion boutiques</a></li><li><a href="/en/grocery-pos/">Grocery stores</a></li><li><a href="/en/home-decor-store-pos/">Home and décor</a></li><li><a href="/en/hotel-software/">Hotels and riads</a></li><li><a href="/en/dry-cleaning-software/">Dry cleaners</a></li></ul></nav>
+        <nav aria-label="Product"><p class="foot-h">Product</p><ul>
+          <li><a href="/en/features/">Features</a></li>
+          <li><a href="/en/online-store/">Kiwi Commerce</a></li>
+          <li><a href="/en/features/point-of-sale/">The till</a></li>
+          <li><a href="/en/features/inventory-catalog/">Inventory and catalogue</a></li>
+          <li><a href="/en/features/orderpro/">OrderPro</a></li>
+          <li><a href="/en/#pricing">Pricing</a></li>
+          <li><a href="/en/#security">Security</a></li>
+          <li><a href="/en/guides/">Guides</a></li>
+        </ul></nav>
+        <nav aria-label="Legal"><p class="foot-h">Legal</p><ul>
+          <li><a href="/mentions-legales.html">Legal notice</a></li>
+          <li><a href="/privacy.html">Privacy</a></li>
+          <li><a href="/terms.html">Terms</a></li>
+          <li><a href="/cookies.html">Cookies</a></li>
+        </ul></nav>
+        <div><p class="foot-h">Talk to someone</p><ul>
+          <li><a href="tel:+212624495159" dir="ltr">+212 624 495 159</a></li>
+          <li><a href="mailto:contact@kiwi-os.com" dir="ltr">contact@kiwi-os.com</a></li>
+          <li><a href="https://wa.me/212624495159?text=Hello%2C%20I%20would%20like%20a%20demo%20of%20Kiwi%20for%20my%20business." target="_blank" rel="noreferrer">WhatsApp</a></li>
+        </ul></div>
+      </div>
+      <div class="footer-base"><p>© 2026 · Kiwi. All rights reserved.</p><p>15-day free trial, no commitment.</p></div>
+    </div>
+    <div class="footer-mark" aria-hidden="true"><span></span></div>
+  </footer>
+</div>
+<div data-chrome="ar" lang="ar" dir="rtl">
+<footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand"><img src="/images/kiwi-mark.svg" width="902" height="1197" alt="Kiwi"><p>برنامج الكاشير والتسيير للتجارة في المغرب: المطاعم، متاجر الملابس، البقالة، متاجر الديكور، الفنادق والمصبنات. بالعربية والفرنسية والإنجليزية.</p><p>صُمّم في كولونيا، وصُنع للمغرب.</p></div>
+        <nav aria-label="المهن"><p class="foot-h">المهن</p><ul><li><a href="/ar/كاشير-المطعم/">المطاعم والمقاهي</a></li><li><a href="/ar/كاشير-متجر-الملابس/">متاجر الملابس</a></li><li><a href="/ar/كاشير-البقالة/">البقالة والسوبيرات</a></li><li><a href="/ar/كاشير-متجر-الديكور/">الديكور والأثاث المنزلي</a></li><li><a href="/ar/برنامج-الفندق/">الفنادق والرياضات</a></li><li><a href="/ar/برنامج-المصبنة/">المصبنات</a></li></ul></nav>
+        <nav aria-label="المنتج"><p class="foot-h">المنتج</p><ul>
+          <li><a href="/ar/features/">الخصائص</a></li>
+          <li><a href="/ar/متجر-إلكتروني/">Kiwi Commerce</a></li>
+          <li><a href="/ar/features/نظام-الكاشير/">الكاشير</a></li>
+          <li><a href="/ar/features/المخزون-والكتالوج/">المخزون والكتالوج</a></li>
+          <li><a href="/ar/features/orderpro/">OrderPro</a></li>
+          <li><a href="/ar/#pricing">الأسعار</a></li>
+          <li><a href="/ar/#security">الأمان</a></li>
+          <li><a href="/ar/guides/">الأدلة</a></li>
+        </ul></nav>
+        <nav aria-label="قانوني"><p class="foot-h">قانوني</p><ul>
+          <li><a href="/mentions-legales.html">الإشعار القانوني</a></li>
+          <li><a href="/privacy.html">الخصوصية</a></li>
+          <li><a href="/terms.html">الشروط العامة</a></li>
+          <li><a href="/cookies.html">ملفات تعريف الارتباط</a></li>
+        </ul></nav>
+        <div><p class="foot-h">تكلّم مع شخص منّا</p><ul>
+          <li><a href="tel:+212624495159" dir="ltr">+212 624 495 159</a></li>
+          <li><a href="mailto:contact@kiwi-os.com" dir="ltr">contact@kiwi-os.com</a></li>
+          <li><a href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%80%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A." target="_blank" rel="noreferrer">WhatsApp</a></li>
+        </ul></div>
+      </div>
+      <div class="footer-base"><p>© 2026 · Kiwi. جميع الحقوق محفوظة.</p><p>تجربة مجانية لمدة 15 يوما، بلا التزام.</p></div>
+    </div>
+    <div class="footer-mark" aria-hidden="true"><span></span></div>
+  </footer>
+</div>
+<script src="/assets/liquid-lens.js?v=13" defer></script>
+<script src="/assets/site/site.js?v=400" defer></script>
+<!-- /legal:footer -->
 <script>
 /* Pick the language: the anchor (#sup-en), then ?lang=, then the language
-   chosen in Kiwi, then the browser's. Only the picked block paints. */
+   chosen in Kiwi, then the browser's. Only the picked block paints, and only
+   the header and footer of that language stay in the page. */
 (function () {
   var L = ['fr', 'en', 'ar'], d = document, h = d.documentElement, pick = null;
   var m = /^#sup-(fr|en|ar)$/.exec(location.hash); if (m) pick = m[1];
   if (!pick) { try { var q = new URLSearchParams(location.search).get('lang'); if (L.indexOf(q) >= 0) pick = q; } catch (_) {} }
   if (!pick) { try { var s = localStorage.getItem('kiwiLang'); if (L.indexOf(s) >= 0) pick = s; } catch (_) {} }
   if (!pick) { var n = String(navigator.language || '').slice(0, 2).toLowerCase(); pick = L.indexOf(n) >= 0 ? n : 'fr'; }
-  var BACK = { fr: ['Retour au site', '/fr/'], en: ['Back to the site', '/en/'], ar: ['العودة إلى الموقع', '/ar/'] };
   var TITLE = { fr: 'Assistance · Kiwi', en: 'Support · Kiwi', ar: 'المساعدة · Kiwi' };
   h.setAttribute('data-sup', pick); h.lang = pick; h.dir = pick === 'ar' ? 'rtl' : 'ltr'; d.title = TITLE[pick];
-  var back = d.querySelector('[data-sup-back]'); back.textContent = BACK[pick][0]; back.setAttribute('href', BACK[pick][1]);
+  [].forEach.call(d.querySelectorAll('[data-chrome]'), function (el) { if (el.getAttribute('data-chrome') !== pick) el.remove(); });
   [].forEach.call(d.querySelectorAll('[data-sup-pick]'), function (a) {
     if (a.getAttribute('data-sup-pick') === pick) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });

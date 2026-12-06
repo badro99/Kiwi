@@ -1,106 +1,51 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" dir="ltr">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Confidentialité · Kiwi</title>
-<meta name="description" content="Politique de confidentialité Kiwi. Logiciel de caisse et de gestion · Kiwi n'encaisse pas les paiements par carte." />
-<meta name="theme-color" content="#0B6E4F" />
-<meta name="robots" content="index, follow" />
-<link rel="canonical" href="https://kiwi-os.com/privacy" />
-
-<link rel="icon" href="assets/kiwi-favicon-new.svg" type="image/svg+xml" />
-<link rel="apple-touch-icon" href="assets/landing/kiwi-mark-app-icon.png" />
-
-<link rel="stylesheet" href="assets/fonts/legacy-faces.css?v=1" />
-<style>
-  /* Polices auto-hébergées : aucune requête vers Google (voir privacy.html). */
-  @font-face { font-family: "Inter Tight"; src: url("/assets/fonts/inter-tight-latin-ext.woff2") format("woff2"); font-style: normal; font-weight: 400 800; font-display: swap;
-    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-  @font-face { font-family: "Inter Tight"; src: url("/assets/fonts/inter-tight-latin.woff2") format("woff2"); font-style: normal; font-weight: 400 800; font-display: swap;
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-</style>
-
-<link rel="stylesheet" href="assets/landing/tokens.css" />
-<link rel="stylesheet" href="assets/landing/base.css" />
-<link rel="stylesheet" href="assets/landing/components.css?v=3" />
-
-<style>
-  body { background: var(--paper); }
-  .legal { padding: var(--s-16) 0 var(--s-24); }
-  .legal h1 {
-    font-family: var(--font-display);
-    font-size: clamp(36px, 4.4vw, 56px);
-    font-weight: var(--w-medium); letter-spacing: -0.028em;
-    line-height: 1.05; max-width: 22ch;
-  }
-  .legal .lede {
-    margin-top: var(--s-6); max-width: 64ch;
-    font-size: 18px; line-height: 1.55; color: var(--n-600);
-  }
-  .legal .meta {
-    margin-top: var(--s-6);
-    display: flex; gap: 24px; flex-wrap: wrap;
-    font-family: var(--font-mono); font-size: 12px;
-    color: var(--n-500); letter-spacing: 0.06em;
-    padding-bottom: var(--s-8);
-    border-bottom: 1px solid var(--paper-line);
-  }
-  .legal .meta b { color: var(--ink); font-weight: var(--w-medium); }
-  .legal h2 {
-    font-family: var(--font-display);
-    font-size: 24px; font-weight: var(--w-medium); letter-spacing: -0.018em;
-    margin-top: var(--s-12);
-  }
-  .legal h3 {
-    font-family: var(--font-display);
-    font-size: 17px; font-weight: var(--w-medium); letter-spacing: -0.014em;
-    margin-top: var(--s-6);
-  }
-  .legal p, .legal li {
-    font-size: 16px; line-height: 1.65; color: var(--n-700);
-    max-width: 72ch;
-  }
-  .legal p { margin-top: var(--s-3); }
-  .legal ul { margin-top: var(--s-3); padding-left: 22px; }
-  .legal li { margin-top: 6px; }
-  .legal b { color: var(--ink); font-weight: var(--w-medium); }
-  /* Précision de second plan : ce que Kiwi ne fait PAS. Utile au lecteur, mais
-     ne doit pas peser autant que l'engagement qu'elle nuance. */
-  .legal p.note {
-    color: var(--n-600); font-size: 0.94em;
-    border-left: 2px solid var(--n-200); padding-left: 12px;
-  }
-  .legal a { color: var(--atlas); border-bottom: 1px solid currentColor; }
-  .legal a:hover { color: var(--atlas-700); }
-  .legal-back {
-    display: flex; width: fit-content; align-items: center; gap: 8px;
-    font-family: var(--font-mono); font-size: 12px;
-    color: var(--n-500); letter-spacing: 0.04em;
-    margin-bottom: var(--s-6);
-    transition: color var(--d-quick) var(--ease-glide);
-  }
-  .legal-back:hover { color: var(--atlas); }
-</style>
+<meta name="description" content="Politique de confidentialité Kiwi. Logiciel de caisse et de gestion · Kiwi n'encaisse pas les paiements par carte.">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://kiwi-os.com/privacy">
+<link rel="icon" href="/assets/kiwi-favicon-new.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/landing/kiwi-mark-app-icon.png">
+<!-- legal:head -->
+<link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
+<link rel="stylesheet" href="/assets/site/site.css?v=220245">
+<link rel="stylesheet" href="/assets/site/legal.css?v=1">
+<script>document.documentElement.classList.add('js')</script>
+<!-- /legal:head -->
 </head>
-<body>
-
-<!-- Minimal nav -->
-<nav class="nav" aria-label="Navigation principale">
-  <div class="nav-inner">
-    <a href="/" class="nav-logo"><img src="assets/kiwi-newlogo-inverse.svg" alt="Kiwi" /></a>
-    <div class="nav-actions">
-      <a class="btn btn-ghost btn-sm" href="/">Retour au site</a>
+<body class="legal-page">
+<!-- legal:header -->
+<a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="brand" href="/fr/" aria-label="Kiwi · accueil"><img src="/images/kiwi-logo.svg" width="855" height="455" alt=""></a>
+      <nav class="nav-center" data-lens-demo aria-label="Navigation principale"><a data-lens-item class="nav-trades" href="/fr/#metiers">Métiers</a><div class="menu-pop trades-pop"><a href="/fr/caisse-restaurant/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i>Restaurants et cafés</a><a href="/fr/caisse-boutique/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i>Boutiques de mode</a><a href="/fr/caisse-epicerie/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i>Épiceries et supérettes</a><a href="/fr/caisse-magasin-deco/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i>Maison et décoration</a><a href="/fr/logiciel-hotel/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i>Hôtels et riads</a><a href="/fr/logiciel-pressing/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i>Pressings</a><a href="/fr/boutique-en-ligne/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/storefront.svg)"></i>Boutique en ligne</a></div><a data-lens-item href="/fr/boutique-en-ligne/">Boutique en ligne</a><a data-lens-item href="/fr/fonctionnalites/">Fonctionnalités</a><a data-lens-item href="/fr/#pricing">Tarifs</a><a data-lens-item href="/fr/guides/">Guides</a></nav>
+      <div class="nav-end">
+        <a class="nav-signin" href="/dashboard.html">Se connecter</a>
+        <a class="button button--small" href="/fr/?demo=1" data-kiwi-demo>Demander une démo <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a>
+        <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=basic&amp;period=monthly">Essai gratuit</a>
+        <details class="language-menu">
+          <summary aria-label="FR, Choisir la langue"><span>FR</span><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/expand_more.svg)"></i></summary>
+          <div class="menu-pop" role="group" aria-label="Choisir la langue"><a href="/privacy.html" hreflang="fr" lang="fr" aria-current="true"><b>FR</b>Français</a><a href="/en/" hreflang="en" lang="en"><b>EN</b>English</a><a href="/ar/" hreflang="ar" lang="ar"><b>AR</b>العربية</a></div>
+        </details>
+        <details class="nav-menu">
+          <summary aria-label="Menu"><i class="ms when-closed" aria-hidden="true" style="--ms:url(/assets/icons/material/menu.svg)"></i><i class="ms when-open" aria-hidden="true" style="--ms:url(/assets/icons/material/close.svg)"></i></summary>
+          <div class="menu-pop menu-sheet"><nav aria-label="Navigation principale"><p>Métiers</p><a href="/fr/caisse-restaurant/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i>Restaurants et cafés</a><a href="/fr/caisse-boutique/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i>Boutiques de mode</a><a href="/fr/caisse-epicerie/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i>Épiceries et supérettes</a><a href="/fr/caisse-magasin-deco/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i>Maison et décoration</a><a href="/fr/logiciel-hotel/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i>Hôtels et riads</a><a href="/fr/logiciel-pressing/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i>Pressings</a><p>Kiwi</p><a href="/fr/boutique-en-ligne/">Boutique en ligne</a><a href="/fr/fonctionnalites/">Fonctionnalités</a><a href="/fr/#pricing">Tarifs</a><a href="/fr/guides/">Guides</a><a href="/dashboard.html">Se connecter</a></nav><a class="button" href="/fr/?demo=1" data-kiwi-demo>Demander une démo <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></div>
+        </details>
+      </div>
     </div>
-  </div>
-</nav>
+  </header>
+<!-- /legal:header -->
 
-<section class="slab-paper legal">
-  <main class="wrap-narrow" id="main">
-    <a href="/" class="legal-back">← Retour à kiwi-os.com</a>
-    <span class="pill pill-paper pill-dot">Légal · loi 09-08</span>
-
-    <h1 style="margin-top: var(--s-4);">Politique de confidentialité</h1>
+<main id="main" class="legal">
+  <div class="wrap legal-hero">
+    <p class="eyebrow">Légal · loi 09-08</p>
+    <h1 class="legal-title">Politique de confidentialité</h1>
     <p class="lede">
       Kiwi traite vos données personnelles dans le respect de la loi 09-08
       relative à la protection des personnes physiques à l'égard du traitement
@@ -113,198 +58,265 @@
       <span><b>Version</b> : 2.5</span>
       <span><b>Déclaration CNDP</b> : n° en cours d'attribution</span>
     </div>
+  </div>
+  <div class="wrap legal-layout">
+    <!-- legal:aside -->
+<aside class="legal-aside">
+      <div class="legal-aside-inner">
+        <nav class="docs-nav" aria-label="Documents légaux"><p class="aside-h" aria-hidden="true">Documents légaux</p><ul><li><a href="/mentions-legales.html">Mentions légales</a></li><li><a href="/privacy.html" aria-current="page">Confidentialité</a></li><li><a href="/terms.html">Conditions générales</a></li><li><a href="/cookies.html">Cookies</a></li></ul></nav>
+        <nav class="toc toc--rail" aria-label="Sur cette page"><p class="aside-h" aria-hidden="true">Sur cette page</p><ol><li><a href="#responsable-de-traitement"><span class="toc-n" aria-hidden="true">01</span><span>Responsable de traitement</span></a></li><li><a href="#donnees-collectees"><span class="toc-n" aria-hidden="true">02</span><span>Données collectées</span></a></li><li><a href="#kiwi-ai-et-dictee"><span class="toc-n" aria-hidden="true">·</span><span>Kiwi AI et dictée</span></a></li><li><a href="#annuaire"><span class="toc-n" aria-hidden="true">·</span><span>Annuaire Kiwi</span></a></li><li><a href="#finalites-du-traitement"><span class="toc-n" aria-hidden="true">03</span><span>Finalités du traitement</span></a></li><li><a href="#hebergement-et-localisation"><span class="toc-n" aria-hidden="true">04</span><span>Hébergement et localisation</span></a></li><li><a href="#duree-de-conservation"><span class="toc-n" aria-hidden="true">05</span><span>Durée de conservation</span></a></li><li><a href="#vos-droits"><span class="toc-n" aria-hidden="true">06</span><span>Vos droits</span></a></li><li><a href="#cookies"><span class="toc-n" aria-hidden="true">07</span><span>Cookies</span></a></li><li><a href="#modifications"><span class="toc-n" aria-hidden="true">08</span><span>Modifications</span></a></li><li><a href="#contact"><span class="toc-n" aria-hidden="true">09</span><span>Contact</span></a></li></ol></nav>
+        <p class="aside-help">Une question ? <a href="/support">Assistance</a> · <a href="/status.html">État du service</a></p>
+      </div>
+    </aside>
+    <details class="toc toc--sheet">
+      <summary><span>Sur cette page</span><span class="toc-count">11 sections</span><i class="ms ms--expand" aria-hidden="true"></i></summary>
+      <nav aria-label="Sur cette page"><ol><li><a href="#responsable-de-traitement"><span class="toc-n" aria-hidden="true">01</span><span>Responsable de traitement</span></a></li><li><a href="#donnees-collectees"><span class="toc-n" aria-hidden="true">02</span><span>Données collectées</span></a></li><li><a href="#kiwi-ai-et-dictee"><span class="toc-n" aria-hidden="true">·</span><span>Kiwi AI et dictée</span></a></li><li><a href="#annuaire"><span class="toc-n" aria-hidden="true">·</span><span>Annuaire Kiwi</span></a></li><li><a href="#finalites-du-traitement"><span class="toc-n" aria-hidden="true">03</span><span>Finalités du traitement</span></a></li><li><a href="#hebergement-et-localisation"><span class="toc-n" aria-hidden="true">04</span><span>Hébergement et localisation</span></a></li><li><a href="#duree-de-conservation"><span class="toc-n" aria-hidden="true">05</span><span>Durée de conservation</span></a></li><li><a href="#vos-droits"><span class="toc-n" aria-hidden="true">06</span><span>Vos droits</span></a></li><li><a href="#cookies"><span class="toc-n" aria-hidden="true">07</span><span>Cookies</span></a></li><li><a href="#modifications"><span class="toc-n" aria-hidden="true">08</span><span>Modifications</span></a></li><li><a href="#contact"><span class="toc-n" aria-hidden="true">09</span><span>Contact</span></a></li></ol></nav>
+    </details>
+<!-- /legal:aside -->
+    <article class="legal-body">
+      <h2 id="responsable-de-traitement">1. Responsable de traitement</h2>
+      <p>
+        L'éditeur de Kiwi (identité complète et coordonnées : voir les
+        <a href="mentions-legales.html">mentions légales</a>) agit en qualité de
+        responsable de traitement au sens de la loi 09-08.
+      </p>
+      <p>
+        Délégué à la protection des données : <a href="mailto:dpo@kiwi-os.com">dpo@kiwi-os.com</a>.
+      </p>
 
-    <h2>1. Responsable de traitement</h2>
-    <p>
-      L'éditeur de Kiwi (identité complète et coordonnées : voir les
-      <a href="mentions-legales.html">mentions légales</a>) agit en qualité de
-      responsable de traitement au sens de la loi 09-08.
-    </p>
-    <p>
-      Délégué à la protection des données : <a href="mailto:dpo@kiwi-os.com">dpo@kiwi-os.com</a>.
-    </p>
+      <h2 id="donnees-collectees">2. Données collectées</h2>
+      <p>
+        Kiwi est un logiciel de caisse et de gestion. <b>Kiwi n'encaisse pas les
+        paiements par carte</b> : le paiement carte se fait sur le terminal de la
+        banque ou du prestataire du commerçant. Kiwi ne voit donc, ne reçoit ni ne
+        conserve aucun numéro de carte, aucun BIN, aucune donnée de porteur.
+      </p>
+      <h3>2.1 Données du compte commerçant</h3>
+      <ul>
+        <li>Adresse e-mail (identifiant de connexion) et nom du contact.</li>
+        <li>Nom de l'établissement et type d'activité déclarés à l'inscription.</li>
+        <li>Mot de passe, jamais conservé en clair : seule une empreinte PBKDF2 salée est stockée.</li>
+      </ul>
+      <p class="note">
+        La création du compte commerçant ne demande pas de pièce d’identité. Les fiches
+        clients et voyageurs peuvent toutefois contenir les informations décrites ci-dessous.
+        Le déverrouillage biométrique facultatif utilise le système de l’appareil ;
+        Kiwi ne reçoit pas les empreintes ni les données faciales.
+      </p>
+      <h3>2.2 Données d'exploitation</h3>
+      <ul>
+        <li>Ventes enregistrées à la caisse : montant en dirhams, mode de règlement, libellé, référence de ticket, horodatage.</li>
+        <li>Réglages de l’établissement : modules activés, formule, codes d’accès du personnel ; messages d’équipe et leurs destinataires.</li>
+        <li>Commandes passées par les clients via le QR de table, le temps de leur préparation.</li>
+      </ul>
+      <p class="note">
+        Kiwi ne demande pas la position GPS ni les identifiants matériels IMEI ou numéro
+        de série. Le catalogue, l’équipe, le stock et les opérations peuvent être
+        conservés localement pour le fonctionnement hors connexion et synchronisés
+        avec les serveurs Kiwi selon les modules et l’état de connexion.
+      </p>
+      <h3>2.3 Client final du commerçant</h3>
+      <p>
+        Les données dépendent du parcours utilisé. Une commande QR peut contenir les articles,
+        la table et le montant. Les fiches clients, la fidélité et les réservations peuvent
+        aussi enregistrer le nom, le téléphone, l’e-mail, l’adresse, la date de naissance,
+        le genre, les notes et l’historique d’achats, de visites et de fidélité.
+      </p>
+      <p>
+        Dans les modules d’hébergement, le commerçant peut renseigner le type et le numéro
+        de document d’identité, la nationalité, la langue, les préférences de chambre et
+        alimentaires, les allergies et les besoins d’accessibilité d’un voyageur.
+        Ces deux derniers champs peuvent contenir des données de santé ou de handicap.
+        Kiwi ne lit pas HealthKit ni les dossiers médicaux de l’appareil. Le commerçant
+        doit limiter ces informations au nécessaire et disposer des autorisations requises.
+      </p>
 
-    <h2>2. Données collectées</h2>
-    <p>
-      Kiwi est un logiciel de caisse et de gestion. <b>Kiwi n'encaisse pas les
-      paiements par carte</b> : le paiement carte se fait sur le terminal de la
-      banque ou du prestataire du commerçant. Kiwi ne voit donc, ne reçoit ni ne
-      conserve aucun numéro de carte, aucun BIN, aucune donnée de porteur.
-    </p>
-    <h3>2.1 Données du compte commerçant</h3>
-    <ul>
-      <li>Adresse e-mail (identifiant de connexion) et nom du contact.</li>
-      <li>Nom de l'établissement et type d'activité déclarés à l'inscription.</li>
-      <li>Mot de passe, jamais conservé en clair : seule une empreinte PBKDF2 salée est stockée.</li>
-    </ul>
-    <p class="note">
-      La création du compte commerçant ne demande pas de pièce d’identité. Les fiches
-      clients et voyageurs peuvent toutefois contenir les informations décrites ci-dessous.
-      Le déverrouillage biométrique facultatif utilise le système de l’appareil ;
-      Kiwi ne reçoit pas les empreintes ni les données faciales.
-    </p>
-    <h3>2.2 Données d'exploitation</h3>
-    <ul>
-      <li>Ventes enregistrées à la caisse : montant en dirhams, mode de règlement, libellé, référence de ticket, horodatage.</li>
-      <li>Réglages de l’établissement : modules activés, formule, codes d’accès du personnel ; messages d’équipe et leurs destinataires.</li>
-      <li>Commandes passées par les clients via le QR de table, le temps de leur préparation.</li>
-    </ul>
-    <p class="note">
-      Kiwi ne demande pas la position GPS ni les identifiants matériels IMEI ou numéro
-      de série. Le catalogue, l’équipe, le stock et les opérations peuvent être
-      conservés localement pour le fonctionnement hors connexion et synchronisés
-      avec les serveurs Kiwi selon les modules et l’état de connexion.
-    </p>
-    <h3>2.3 Client final du commerçant</h3>
-    <p>
-      Les données dépendent du parcours utilisé. Une commande QR peut contenir les articles,
-      la table et le montant. Les fiches clients, la fidélité et les réservations peuvent
-      aussi enregistrer le nom, le téléphone, l’e-mail, l’adresse, la date de naissance,
-      le genre, les notes et l’historique d’achats, de visites et de fidélité.
-    </p>
-    <p>
-      Dans les modules d’hébergement, le commerçant peut renseigner le type et le numéro
-      de document d’identité, la nationalité, la langue, les préférences de chambre et
-      alimentaires, les allergies et les besoins d’accessibilité d’un voyageur.
-      Ces deux derniers champs peuvent contenir des données de santé ou de handicap.
-      Kiwi ne lit pas HealthKit ni les dossiers médicaux de l’appareil. Le commerçant
-      doit limiter ces informations au nécessaire et disposer des autorisations requises.
-    </p>
+      <h3>2.4 Application Kiwi Pro (iPad, iPhone, Android)</h3>
+      <p>
+        L’application s’appelle « Kiwi Pro » sur l’App Store ; elle est gratuite à
+        télécharger et fonctionne avec toutes les formules (Basic, Plus, Pro, Ultra),
+        son nom ne désigne pas la formule Kiwi Pro. Elle est la même caisse, le même tableau de bord et la même cuisine,
+        installés sur l’appareil du commerçant. Les données fonctionnelles décrites ici
+        concernent aussi l’application, avec les permissions et diagnostics ci-dessous.
+        Elle ne contient pas de traceur publicitaire.
+      </p>
+      <ul>
+        <li><b>Réseau local</b> : l'app demande l'accès au réseau local uniquement pour
+          envoyer les tickets à l'imprimante thermique du comptoir et, à la demande du
+          commerçant, pour la retrouver sur le Wi-Fi. Rien de ce qui transite vers
+          l'imprimante n'est envoyé à Kiwi.</li>
+        <li><b>Identité de l'appareil</b> : l'appairage de la caisse et un identifiant
+          d'appareil généré par Kiwi (sans lien avec le numéro de série ni l'IDFA) sont
+          conservés dans le stockage sécurisé du système (Trousseau iOS, Keystore
+          Android) pour que la caisse reprenne son service après un redémarrage.</li>
+        <li><b>Diagnostic</b> : en cas d'erreur de l'app, un rapport technique
+          (type d'erreur, page, version de l'app, plateforme) est envoyé à Kiwi. Il est
+          expurgé avant envoi : aucun contenu de ticket, aucun code d'accès, aucune
+          adresse e-mail n'y figure.</li>
+        <li><b>Appareil photo</b> : demandée uniquement quand le commerçant lance
+          le scan d'un code-barres à la caisse ou photographie un bon de livraison
+          pour son stock. Le flux vidéo est traité sur l'appareil ; seule la photo
+          ou le document choisi par le commerçant peut être envoyé à Kiwi et à son
+          prestataire Cloudflare pour stockage et, si demandé, traitement par IA.</li>
+      </ul>
+      <p class="note">
+        Aucun achat intégré, aucun abonnement vendu dans l'app : la facturation se fait
+        entre Kiwi et le commerçant, hors des boutiques d'applications.
+      </p>
 
-    <h3>2.4 Application Kiwi Pro (iPad, iPhone, Android)</h3>
-    <p>
-      L’application s’appelle « Kiwi Pro » sur l’App Store ; elle est gratuite à
-      télécharger et fonctionne avec toutes les formules (Basic, Plus, Pro, Ultra),
-      son nom ne désigne pas la formule Kiwi Pro. Elle est la même caisse, le même tableau de bord et la même cuisine,
-      installés sur l’appareil du commerçant. Les données fonctionnelles décrites ici
-      concernent aussi l’application, avec les permissions et diagnostics ci-dessous.
-      Elle ne contient pas de traceur publicitaire.
-    </p>
-    <ul>
-      <li><b>Réseau local</b> : l'app demande l'accès au réseau local uniquement pour
-        envoyer les tickets à l'imprimante thermique du comptoir et, à la demande du
-        commerçant, pour la retrouver sur le Wi-Fi. Rien de ce qui transite vers
-        l'imprimante n'est envoyé à Kiwi.</li>
-      <li><b>Identité de l'appareil</b> : l'appairage de la caisse et un identifiant
-        d'appareil généré par Kiwi (sans lien avec le numéro de série ni l'IDFA) sont
-        conservés dans le stockage sécurisé du système (Trousseau iOS, Keystore
-        Android) pour que la caisse reprenne son service après un redémarrage.</li>
-      <li><b>Diagnostic</b> : en cas d'erreur de l'app, un rapport technique
-        (type d'erreur, page, version de l'app, plateforme) est envoyé à Kiwi. Il est
-        expurgé avant envoi : aucun contenu de ticket, aucun code d'accès, aucune
-        adresse e-mail n'y figure.</li>
-      <li><b>Appareil photo</b> : demandée uniquement quand le commerçant lance
-        le scan d'un code-barres à la caisse ou photographie un bon de livraison
-        pour son stock. Le flux vidéo est traité sur l'appareil ; seule la photo
-        ou le document choisi par le commerçant peut être envoyé à Kiwi et à son
-        prestataire Cloudflare pour stockage et, si demandé, traitement par IA.</li>
-    </ul>
-    <p class="note">
-      Aucun achat intégré, aucun abonnement vendu dans l'app : la facturation se fait
-      entre Kiwi et le commerçant, hors des boutiques d'applications.
-    </p>
+      <h3>2.5 Assistance</h3>
+      <p>Les demandes d’assistance enregistrent les coordonnées de réponse, le message,
+        les pièces jointes choisies, les échanges et un diagnostic technique de l’incident.
+        Les recherches dans l’aide et les avis sur les articles peuvent être enregistrés
+        pour améliorer l’assistance, avec la langue et le type d’établissement.
+        Les adresses e-mail et suites de chiffres sont masquées dans les termes de recherche
+        avant enregistrement ; évitez néanmoins d’y saisir des informations personnelles.</p>
 
-    <h3>2.5 Assistance</h3>
-    <p>Les demandes d’assistance enregistrent les coordonnées de réponse, le message,
-      les pièces jointes choisies, les échanges et un diagnostic technique de l’incident.
-      Les recherches dans l’aide et les avis sur les articles peuvent être enregistrés
-      pour améliorer l’assistance, avec la langue et le type d’établissement.
-      Les adresses e-mail et suites de chiffres sont masquées dans les termes de recherche
-      avant enregistrement ; évitez néanmoins d’y saisir des informations personnelles.</p>
+      <h2 id="kiwi-ai-et-dictee">Kiwi AI et dictée</h2>
+      <p>Les fonctions IA traitent les messages, le contexte d’activité pertinent et les
+        photos, documents ou enregistrements audio sélectionnés via <b>Cloudflare Workers AI</b>
+        et sa passerelle AI Gateway. Ces données peuvent inclure des informations sur les
+        clients ou les employés. Ne transmettez que les données que vous êtes autorisé à partager.
+        Les résultats peuvent être inexacts et doivent être vérifiés avant toute action.</p>
+      <p>Dans Kiwi Pro, une autorisation distincte est demandée avant l’envoi à l’IA.
+        Vous pouvez refuser et continuer à utiliser la caisse, ou modifier votre choix
+        dans <b>Plus → Confidentialité Kiwi AI</b>. Ce choix vaut pour la session en cours.
+        Le texte dicté reste modifiable avant l’envoi du message à l’assistant.
+        Retirer l’autorisation bloque les nouveaux envois, sans rappeler les données déjà transmises.</p>
 
-    <h2>Kiwi AI et dictée</h2>
-    <p>Les fonctions IA traitent les messages, le contexte d’activité pertinent et les
-      photos, documents ou enregistrements audio sélectionnés via <b>Cloudflare Workers AI</b>
-      et sa passerelle AI Gateway. Ces données peuvent inclure des informations sur les
-      clients ou les employés. Ne transmettez que les données que vous êtes autorisé à partager.
-      Les résultats peuvent être inexacts et doivent être vérifiés avant toute action.</p>
-    <p>Dans Kiwi Pro, une autorisation distincte est demandée avant l’envoi à l’IA.
-      Vous pouvez refuser et continuer à utiliser la caisse, ou modifier votre choix
-      dans <b>Plus → Confidentialité Kiwi AI</b>. Ce choix vaut pour la session en cours.
-      Le texte dicté reste modifiable avant l’envoi du message à l’assistant.
-      Retirer l’autorisation bloque les nouveaux envois, sans rappeler les données déjà transmises.</p>
+      <h2 id="annuaire">Annuaire Kiwi</h2>
+      <p>L’annuaire public de kiwi-os.com (<a href="/fr/annuaire/">/fr/annuaire/</a>) publie des
+        informations sur des <b>commerces</b> : nom, métier, ville, adresse, présentation et site web.
+        Un commerce qui demande sa fiche laisse aussi un nom, un e-mail ou un téléphone de contact :
+        ces coordonnées servent uniquement à vérifier la demande et à le joindre à ce sujet, ne sont
+        lues que par l’équipe Kiwi et ne sont jamais publiées, sauf le téléphone si la case
+        « afficher » est cochée. Un client Kiwi n’apparaît dans l’annuaire que s’il l’active lui-même
+        depuis son tableau de bord ; ses ventes, son équipe et ses clients n’y figurent jamais.
+        Chaque fiche porte un lien pour demander sa correction ou sa suppression, et vous pouvez
+        aussi écrire à l’adresse de la section Contact.</p>
 
-    <h2 id="annuaire">Annuaire Kiwi</h2>
-    <p>L’annuaire public de kiwi-os.com (<a href="/fr/annuaire/">/fr/annuaire/</a>) publie des
-      informations sur des <b>commerces</b> : nom, métier, ville, adresse, présentation et site web.
-      Un commerce qui demande sa fiche laisse aussi un nom, un e-mail ou un téléphone de contact :
-      ces coordonnées servent uniquement à vérifier la demande et à le joindre à ce sujet, ne sont
-      lues que par l’équipe Kiwi et ne sont jamais publiées, sauf le téléphone si la case
-      « afficher » est cochée. Un client Kiwi n’apparaît dans l’annuaire que s’il l’active lui-même
-      depuis son tableau de bord ; ses ventes, son équipe et ses clients n’y figurent jamais.
-      Chaque fiche porte un lien pour demander sa correction ou sa suppression, et vous pouvez
-      aussi écrire à l’adresse de la section Contact.</p>
+      <h2 id="finalites-du-traitement">3. Finalités du traitement</h2>
+      <ul>
+        <li><b>Fourniture du service</b> : faire fonctionner la caisse, le tableau de bord et la prise de commande.</li>
+        <li><b>Sécurité des comptes</b> : authentification, limitation des tentatives de connexion, cloisonnement entre commerçants.</li>
+        <li><b>Support</b> : diagnostic d’un incident signalé par le commerçant et amélioration des articles d’aide à partir des recherches et avis.</li>
+      </ul>
+      <p class="note">
+        Kiwi ne revend aucune donnée, ne fait aucune publicité ciblée et ne partage
+        les données d'un commerçant avec aucun autre commerçant.
+      </p>
 
-    <h2>3. Finalités du traitement</h2>
-    <ul>
-      <li><b>Fourniture du service</b> : faire fonctionner la caisse, le tableau de bord et la prise de commande.</li>
-      <li><b>Sécurité des comptes</b> : authentification, limitation des tentatives de connexion, cloisonnement entre commerçants.</li>
-      <li><b>Support</b> : diagnostic d’un incident signalé par le commerçant et amélioration des articles d’aide à partir des recherches et avis.</li>
-    </ul>
-    <p class="note">
-      Kiwi ne revend aucune donnée, ne fait aucune publicité ciblée et ne partage
-      les données d'un commerçant avec aucun autre commerçant.
-    </p>
+      <h2 id="hebergement-et-localisation">4. Hébergement et localisation</h2>
+      <p>
+        Kiwi s'appuie sur l'infrastructure de <b>Cloudflare</b> (pages, fonctions et
+        base de données D1). Les données sont donc hébergées sur le réseau mondial de
+        ce prestataire et <b>peuvent être traitées hors du Maroc</b>, notamment au sein
+        de l'Union européenne et aux États-Unis, dans le cadre des engagements
+        contractuels de Cloudflare en matière de protection des données.
+      </p>
+      <p class="note">
+        Nous préférons l'écrire clairement plutôt que de laisser croire à un
+        hébergement local que nous n'assurons pas. Un hébergement au Maroc est une
+        évolution envisagée ; cette page sera mise à jour le jour où elle sera vraie,
+        et pas avant.
+      </p>
 
-    <h2>4. Hébergement et localisation</h2>
-    <p>
-      Kiwi s'appuie sur l'infrastructure de <b>Cloudflare</b> (pages, fonctions et
-      base de données D1). Les données sont donc hébergées sur le réseau mondial de
-      ce prestataire et <b>peuvent être traitées hors du Maroc</b>, notamment au sein
-      de l'Union européenne et aux États-Unis, dans le cadre des engagements
-      contractuels de Cloudflare en matière de protection des données.
-    </p>
-    <p class="note">
-      Nous préférons l'écrire clairement plutôt que de laisser croire à un
-      hébergement local que nous n'assurons pas. Un hébergement au Maroc est une
-      évolution envisagée ; cette page sera mise à jour le jour où elle sera vraie,
-      et pas avant.
-    </p>
+      <h2 id="duree-de-conservation">5. Durée de conservation</h2>
+      <ul>
+        <li>Compte commerçant : conservé tant que le compte est ouvert, supprimé sur demande.</li>
+        <li>Ventes et commandes : conservées pour l'historique du commerçant, qui en reste propriétaire.</li>
+        <li>Compteur de tentatives de connexion : effacé après 15 minutes ou dès la première connexion réussie.</li>
+      </ul>
+      <p class="note">
+        Le commerçant reste responsable de ses propres obligations de conservation
+        comptable et fiscale ; Kiwi lui fournit l'export de ses données à la demande.
+      </p>
 
-    <h2>5. Durée de conservation</h2>
-    <ul>
-      <li>Compte commerçant : conservé tant que le compte est ouvert, supprimé sur demande.</li>
-      <li>Ventes et commandes : conservées pour l'historique du commerçant, qui en reste propriétaire.</li>
-      <li>Compteur de tentatives de connexion : effacé après 15 minutes ou dès la première connexion réussie.</li>
-    </ul>
-    <p class="note">
-      Le commerçant reste responsable de ses propres obligations de conservation
-      comptable et fiscale ; Kiwi lui fournit l'export de ses données à la demande.
-    </p>
+      <h2 id="vos-droits">6. Vos droits</h2>
+      <p>Vous disposez à tout moment des droits suivants, exerçables auprès de notre DPO :</p>
+      <ul>
+        <li>Droit d'accès aux données vous concernant.</li>
+        <li>Droit de rectification.</li>
+        <li>Droit à l'effacement, dans les limites des obligations légales de conservation.</li>
+        <li>Droit à la portabilité : utilisez les exports disponibles dans l’application ou contactez-nous pour demander les autres données vous concernant.</li>
+        <li>Droit d'opposition au traitement à des fins commerciales.</li>
+      </ul>
+      <p>
+        En cas de désaccord, vous pouvez saisir la <a href="https://www.cndp.ma" target="_blank" rel="noopener">CNDP</a>
+        (Commission Nationale de contrôle de la protection des Données à caractère Personnel).
+      </p>
 
-    <h2>6. Vos droits</h2>
-    <p>Vous disposez à tout moment des droits suivants, exerçables auprès de notre DPO :</p>
-    <ul>
-      <li>Droit d'accès aux données vous concernant.</li>
-      <li>Droit de rectification.</li>
-      <li>Droit à l'effacement, dans les limites des obligations légales de conservation.</li>
-      <li>Droit à la portabilité : utilisez les exports disponibles dans l’application ou contactez-nous pour demander les autres données vous concernant.</li>
-      <li>Droit d'opposition au traitement à des fins commerciales.</li>
-    </ul>
-    <p>
-      En cas de désaccord, vous pouvez saisir la <a href="https://www.cndp.ma" target="_blank" rel="noopener">CNDP</a>
-      (Commission Nationale de contrôle de la protection des Données à caractère Personnel).
-    </p>
+      <h2 id="cookies">7. Cookies</h2>
+      <p>
+        Le site kiwi-os.com utilise un nombre minimal de cookies techniques. Voir la
+        <a href="cookies.html">politique cookies</a> pour le détail.
+      </p>
 
-    <h2>7. Cookies</h2>
-    <p>
-      Le site kiwi-os.com utilise un nombre minimal de cookies techniques. Voir la
-      <a href="cookies.html">politique cookies</a> pour le détail.
-    </p>
+      <h2 id="modifications">8. Modifications</h2>
+      <p>
+        La présente politique peut évoluer. Toute modification substantielle est notifiée
+        par email aux commerçants actifs avec un préavis de 30 jours.
+      </p>
 
-    <h2>8. Modifications</h2>
-    <p>
-      La présente politique peut évoluer. Toute modification substantielle est notifiée
-      par email aux commerçants actifs avec un préavis de 30 jours.
-    </p>
+      <h2 id="contact">9. Contact</h2>
+      <p>
+        Pour toute question : <a href="mailto:dpo@kiwi-os.com">dpo@kiwi-os.com</a>
+        ou par courrier postal à l'adresse indiquée dans les <a href="mentions-legales.html">mentions légales</a>.
+      </p>
+  
+    </article>
+  </div>
+</main>
 
-    <h2>9. Contact</h2>
-    <p>
-      Pour toute question : <a href="mailto:dpo@kiwi-os.com">dpo@kiwi-os.com</a>
-      ou par courrier postal à l'adresse indiquée dans les <a href="mentions-legales.html">mentions légales</a>.
-    </p>
-  </main>
-</section>
-
+<!-- legal:footer -->
+<footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand"><img src="/images/kiwi-mark.svg" width="902" height="1197" alt="Kiwi"><p>Le logiciel de caisse et de gestion des commerces marocains : restaurants, boutiques, épiceries, magasins de décoration, hôtels et pressings. En français, en arabe et en anglais.</p><p>Conçu à Cologne, au service du Maroc.</p></div>
+        <nav aria-label="Métiers"><p class="foot-h">Métiers</p><ul><li><a href="/fr/caisse-restaurant/">Restaurants et cafés</a></li><li><a href="/fr/caisse-boutique/">Boutiques de mode</a></li><li><a href="/fr/caisse-epicerie/">Épiceries et supérettes</a></li><li><a href="/fr/caisse-magasin-deco/">Maison et décoration</a></li><li><a href="/fr/logiciel-hotel/">Hôtels et riads</a></li><li><a href="/fr/logiciel-pressing/">Pressings</a></li></ul></nav>
+        <nav aria-label="Le produit"><p class="foot-h">Le produit</p><ul>
+          <li><a href="/fr/fonctionnalites/">Fonctionnalités</a></li>
+          <li><a href="/fr/boutique-en-ligne/">Kiwi Commerce</a></li>
+          <li><a href="/fr/fonctionnalites/caisse/">La caisse</a></li>
+          <li><a href="/fr/fonctionnalites/stock-catalogue/">Stock et catalogue</a></li>
+          <li><a href="/fr/fonctionnalites/orderpro/">OrderPro</a></li>
+          <li><a href="/fr/#pricing">Tarifs</a></li>
+          <li><a href="/fr/#security">Sécurité</a></li>
+          <li><a href="/fr/guides/">Guides</a></li>
+        </ul></nav>
+        <nav aria-label="Légal"><p class="foot-h">Légal</p><ul>
+          <li><a href="/mentions-legales.html">Mentions légales</a></li>
+          <li><a href="/privacy.html">Confidentialité</a></li>
+          <li><a href="/terms.html">Conditions générales</a></li>
+          <li><a href="/cookies.html">Cookies</a></li>
+        </ul></nav>
+        <div><p class="foot-h">Parler à quelqu’un</p><ul>
+          <li><a href="tel:+212624495159" dir="ltr">+212 624 495 159</a></li>
+          <li><a href="mailto:contact@kiwi-os.com" dir="ltr">contact@kiwi-os.com</a></li>
+          <li><a href="https://wa.me/212624495159?text=Bonjour%2C%20je%20voudrais%20une%20d%C3%A9mo%20de%20Kiwi%20pour%20mon%20commerce." target="_blank" rel="noreferrer">WhatsApp</a></li>
+        </ul></div>
+      </div>
+      <div class="footer-base"><p>© 2026 · Kiwi. Tous droits réservés.</p><p>15 jours d’essai gratuit, sans engagement.</p></div>
+    </div>
+    <div class="footer-mark" aria-hidden="true"><span></span></div>
+  </footer>
+<script src="/assets/liquid-lens.js?v=13" defer></script>
+<script src="/assets/site/site.js?v=400" defer></script>
+<script>
+/* Le sommaire : le menu du téléphone se referme au choix d'une section, et le
+   rail de l'ordinateur marque la section en cours de lecture. */
+(function () {
+  var sheet = document.querySelector('.toc--sheet');
+  if (sheet) sheet.addEventListener('click', function (e) { if (e.target.closest('a')) sheet.open = false; });
+  var links = [].slice.call(document.querySelectorAll('.toc--rail a'));
+  if (!links.length || !('IntersectionObserver' in window)) return;
+  var mark = function (id) { links.forEach(function (a) { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); }); };
+  var seen = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) { if (entry.isIntersecting) mark(entry.target.id); });
+  }, { rootMargin: '-110px 0px -65% 0px' });
+  [].forEach.call(document.querySelectorAll('.legal-body h2[id]'), function (h) { seen.observe(h); });
+})();
+</script>
+<!-- /legal:footer -->
 </body>
 </html>

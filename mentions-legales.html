@@ -1,182 +1,198 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" dir="ltr">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mentions légales · Kiwi</title>
-<meta name="description" content="Mentions légales Kiwi. Éditeur, hébergeur, nature de l'activité." />
-<meta name="theme-color" content="#0B6E4F" />
-<meta name="robots" content="index, follow" />
-<link rel="canonical" href="https://kiwi-os.com/mentions-legales" />
-
-<link rel="icon" href="assets/kiwi-favicon-new.svg" type="image/svg+xml" />
-<link rel="apple-touch-icon" href="assets/landing/kiwi-mark-app-icon.png" />
-
-<link rel="stylesheet" href="assets/fonts/legacy-faces.css?v=1" />
-<style>
-  /* Polices auto-hébergées : aucune requête vers Google (voir privacy.html). */
-  @font-face { font-family: "Inter Tight"; src: url("/assets/fonts/inter-tight-latin-ext.woff2") format("woff2"); font-style: normal; font-weight: 400 800; font-display: swap;
-    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-  @font-face { font-family: "Inter Tight"; src: url("/assets/fonts/inter-tight-latin.woff2") format("woff2"); font-style: normal; font-weight: 400 800; font-display: swap;
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-</style>
-
-<link rel="stylesheet" href="assets/landing/tokens.css" />
-<link rel="stylesheet" href="assets/landing/base.css" />
-<link rel="stylesheet" href="assets/landing/components.css?v=3" />
-
-<style>
-  body { background: var(--paper); }
-  .legal { padding: var(--s-16) 0 var(--s-24); }
-  .legal h1 {
-    font-family: var(--font-display);
-    font-size: clamp(36px, 4.4vw, 56px);
-    font-weight: var(--w-medium); letter-spacing: -0.028em;
-    line-height: 1.05; max-width: 22ch;
-  }
-  .legal h2 {
-    font-family: var(--font-display);
-    font-size: 24px; font-weight: var(--w-medium); letter-spacing: -0.018em;
-    margin-top: var(--s-12);
-  }
-  .legal p, .legal li {
-    font-size: 16px; line-height: 1.65; color: var(--n-700);
-    max-width: 72ch;
-  }
-  .legal p { margin-top: var(--s-3); }
-  .legal ul { margin-top: var(--s-3); padding-left: 22px; }
-  .legal li { margin-top: 6px; }
-  .legal b { color: var(--ink); font-weight: var(--w-medium); }
-  .legal a { color: var(--atlas); border-bottom: 1px solid currentColor; }
-  .legal-card {
-    margin-top: var(--s-8);
-    padding: var(--s-8);
-    background: var(--surface);
-    border-radius: var(--r-2xl);
-    box-shadow: inset 0 0 0 1px var(--hairline-light);
-    display: grid; grid-template-columns: 1fr 1fr;
-    gap: var(--s-6) var(--s-8);
-  }
-  .legal-card .row { display: flex; flex-direction: column; gap: 6px; }
-  .legal-card .label {
-    font-family: var(--font-mono); font-size: 11px;
-    color: var(--n-500); letter-spacing: 0.10em;
-    text-transform: uppercase; font-weight: var(--w-medium);
-  }
-  .legal-card .value {
-    font-family: var(--font-body); font-size: 15.5px;
-    color: var(--ink);
-  }
-  @media (max-width: 720px) {
-    .legal-card { grid-template-columns: 1fr; padding: var(--s-6); }
-  }
-  .legal-back {
-    display: flex; width: fit-content; align-items: center; gap: 8px;
-    font-family: var(--font-mono); font-size: 12px;
-    color: var(--n-500); letter-spacing: 0.04em;
-    margin-bottom: var(--s-6);
-    transition: color var(--d-quick) var(--ease-glide);
-  }
-  .legal-back:hover { color: var(--atlas); }
-</style>
+<meta name="description" content="Mentions légales Kiwi. Éditeur, hébergeur, nature de l'activité.">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://kiwi-os.com/mentions-legales">
+<link rel="icon" href="/assets/kiwi-favicon-new.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/landing/kiwi-mark-app-icon.png">
+<!-- legal:head -->
+<link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
+<link rel="stylesheet" href="/assets/site/site.css?v=220245">
+<link rel="stylesheet" href="/assets/site/legal.css?v=1">
+<script>document.documentElement.classList.add('js')</script>
+<!-- /legal:head -->
 </head>
-<body>
-
-<nav class="nav" aria-label="Navigation principale">
-  <div class="nav-inner">
-    <a href="/" class="nav-logo"><img src="assets/kiwi-newlogo-inverse.svg" alt="Kiwi" /></a>
-    <div class="nav-actions">
-      <a class="btn btn-ghost btn-sm" href="/">Retour au site</a>
+<body class="legal-page">
+<!-- legal:header -->
+<a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="brand" href="/fr/" aria-label="Kiwi · accueil"><img src="/images/kiwi-logo.svg" width="855" height="455" alt=""></a>
+      <nav class="nav-center" data-lens-demo aria-label="Navigation principale"><a data-lens-item class="nav-trades" href="/fr/#metiers">Métiers</a><div class="menu-pop trades-pop"><a href="/fr/caisse-restaurant/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i>Restaurants et cafés</a><a href="/fr/caisse-boutique/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i>Boutiques de mode</a><a href="/fr/caisse-epicerie/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i>Épiceries et supérettes</a><a href="/fr/caisse-magasin-deco/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i>Maison et décoration</a><a href="/fr/logiciel-hotel/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i>Hôtels et riads</a><a href="/fr/logiciel-pressing/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i>Pressings</a><a href="/fr/boutique-en-ligne/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/storefront.svg)"></i>Boutique en ligne</a></div><a data-lens-item href="/fr/boutique-en-ligne/">Boutique en ligne</a><a data-lens-item href="/fr/fonctionnalites/">Fonctionnalités</a><a data-lens-item href="/fr/#pricing">Tarifs</a><a data-lens-item href="/fr/guides/">Guides</a></nav>
+      <div class="nav-end">
+        <a class="nav-signin" href="/dashboard.html">Se connecter</a>
+        <a class="button button--small" href="/fr/?demo=1" data-kiwi-demo>Demander une démo <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a>
+        <a class="button button--mint button--small nav-trial" href="/dashboard.html?plan=basic&amp;period=monthly">Essai gratuit</a>
+        <details class="language-menu">
+          <summary aria-label="FR, Choisir la langue"><span>FR</span><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/expand_more.svg)"></i></summary>
+          <div class="menu-pop" role="group" aria-label="Choisir la langue"><a href="/mentions-legales.html" hreflang="fr" lang="fr" aria-current="true"><b>FR</b>Français</a><a href="/en/" hreflang="en" lang="en"><b>EN</b>English</a><a href="/ar/" hreflang="ar" lang="ar"><b>AR</b>العربية</a></div>
+        </details>
+        <details class="nav-menu">
+          <summary aria-label="Menu"><i class="ms when-closed" aria-hidden="true" style="--ms:url(/assets/icons/material/menu.svg)"></i><i class="ms when-open" aria-hidden="true" style="--ms:url(/assets/icons/material/close.svg)"></i></summary>
+          <div class="menu-pop menu-sheet"><nav aria-label="Navigation principale"><p>Métiers</p><a href="/fr/caisse-restaurant/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/restaurant.svg)"></i>Restaurants et cafés</a><a href="/fr/caisse-boutique/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/checkroom.svg)"></i>Boutiques de mode</a><a href="/fr/caisse-epicerie/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_grocery_store.svg)"></i>Épiceries et supérettes</a><a href="/fr/caisse-magasin-deco/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/chair.svg)"></i>Maison et décoration</a><a href="/fr/logiciel-hotel/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/hotel.svg)"></i>Hôtels et riads</a><a href="/fr/logiciel-pressing/"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/local_laundry_service.svg)"></i>Pressings</a><p>Kiwi</p><a href="/fr/boutique-en-ligne/">Boutique en ligne</a><a href="/fr/fonctionnalites/">Fonctionnalités</a><a href="/fr/#pricing">Tarifs</a><a href="/fr/guides/">Guides</a><a href="/dashboard.html">Se connecter</a></nav><a class="button" href="/fr/?demo=1" data-kiwi-demo>Demander une démo <span class="arrow" aria-hidden="true"><i class="ms" aria-hidden="true" style="--ms:url(/assets/icons/material/north_east.svg)"></i></span></a></div>
+        </details>
+      </div>
     </div>
+  </header>
+<!-- /legal:header -->
+
+<main id="main" class="legal">
+  <div class="wrap legal-hero">
+    <p class="eyebrow">Légal</p>
+    <h1 class="legal-title">Mentions légales.</h1>
   </div>
-</nav>
-
-<section class="slab-paper legal">
-  <main class="wrap-narrow" id="main">
-    <a href="/" class="legal-back">← Retour à kiwi-os.com</a>
-    <span class="pill pill-paper pill-dot">Légal</span>
-
-    <h1 style="margin-top: var(--s-4);">Mentions légales.</h1>
-
-    <p>
-      Kiwi est, à ce jour, édité par une <b>personne physique</b> ; la société en
-      cours de constitution reprendra l'édition, et ses identifiants (forme
-      juridique, capital, siège, RC, IF, TP, ICE) seront publiés ici dès
-      l'immatriculation.
-    </p>
-
-    <div class="legal-card">
-      <div class="row">
-        <span class="label">Éditeur</span>
-        <span class="value">Badr-Eddin Bakkioui Oufrassi</span>
+  <div class="wrap legal-layout">
+    <!-- legal:aside -->
+<aside class="legal-aside">
+      <div class="legal-aside-inner">
+        <nav class="docs-nav" aria-label="Documents légaux"><p class="aside-h" aria-hidden="true">Documents légaux</p><ul><li><a href="/mentions-legales.html" aria-current="page">Mentions légales</a></li><li><a href="/privacy.html">Confidentialité</a></li><li><a href="/terms.html">Conditions générales</a></li><li><a href="/cookies.html">Cookies</a></li></ul></nav>
+        <nav class="toc toc--rail" aria-label="Sur cette page"><p class="aside-h" aria-hidden="true">Sur cette page</p><ol><li><a href="#hebergement"><span class="toc-n" aria-hidden="true">·</span><span>Hébergement</span></a></li><li><a href="#nature-de-l-activite"><span class="toc-n" aria-hidden="true">·</span><span>Nature de l'activité</span></a></li><li><a href="#conception-et-developpement"><span class="toc-n" aria-hidden="true">·</span><span>Conception et développement</span></a></li><li><a href="#propriete-intellectuelle"><span class="toc-n" aria-hidden="true">·</span><span>Propriété intellectuelle</span></a></li><li><a href="#credits"><span class="toc-n" aria-hidden="true">·</span><span>Crédits</span></a></li><li><a href="#signaler-un-abus"><span class="toc-n" aria-hidden="true">·</span><span>Signaler un abus</span></a></li></ol></nav>
+        <p class="aside-help">Une question ? <a href="/support">Assistance</a> · <a href="/status.html">État du service</a></p>
       </div>
-      <div class="row">
-        <span class="label">Adresse</span>
-        <span class="value">4 avenue Prince Héritier, 90000 Tanger, Maroc</span>
+    </aside>
+    <details class="toc toc--sheet">
+      <summary><span>Sur cette page</span><span class="toc-count">6 sections</span><i class="ms ms--expand" aria-hidden="true"></i></summary>
+      <nav aria-label="Sur cette page"><ol><li><a href="#hebergement"><span class="toc-n" aria-hidden="true">·</span><span>Hébergement</span></a></li><li><a href="#nature-de-l-activite"><span class="toc-n" aria-hidden="true">·</span><span>Nature de l'activité</span></a></li><li><a href="#conception-et-developpement"><span class="toc-n" aria-hidden="true">·</span><span>Conception et développement</span></a></li><li><a href="#propriete-intellectuelle"><span class="toc-n" aria-hidden="true">·</span><span>Propriété intellectuelle</span></a></li><li><a href="#credits"><span class="toc-n" aria-hidden="true">·</span><span>Crédits</span></a></li><li><a href="#signaler-un-abus"><span class="toc-n" aria-hidden="true">·</span><span>Signaler un abus</span></a></li></ol></nav>
+    </details>
+<!-- /legal:aside -->
+    <article class="legal-body">
+      <p>
+        Kiwi est, à ce jour, édité par une <b>personne physique</b> ; la société en
+        cours de constitution reprendra l'édition, et ses identifiants (forme
+        juridique, capital, siège, RC, IF, TP, ICE) seront publiés ici dès
+        l'immatriculation.
+      </p>
+
+      <div class="legal-card">
+        <div class="row">
+          <span class="label">Éditeur</span>
+          <span class="value">Badr-Eddin Bakkioui Oufrassi</span>
+        </div>
+        <div class="row">
+          <span class="label">Adresse</span>
+          <span class="value">4 avenue Prince Héritier, 90000 Tanger, Maroc</span>
+        </div>
+        <div class="row">
+          <span class="label">Directeur de la publication</span>
+          <span class="value">Badr-Eddin Bakkioui Oufrassi</span>
+        </div>
+        <div class="row">
+          <span class="label">Contact</span>
+          <span class="value"><a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a> · +212 6 24 49 51 59</span>
+        </div>
       </div>
-      <div class="row">
-        <span class="label">Directeur de la publication</span>
-        <span class="value">Badr-Eddin Bakkioui Oufrassi</span>
+
+      <h2 id="hebergement">Hébergement</h2>
+      <p>
+        Le site et l'application sont hébergés par <b>Cloudflare, Inc.</b>,
+        101 Townsend Street, San Francisco, CA 94107, États-Unis
+        (<a href="https://www.cloudflare.com" target="_blank" rel="noopener">cloudflare.com</a>),
+        sur son réseau mondial. Les données peuvent donc être traitées hors du Maroc.
+      </p>
+
+      <h2 id="nature-de-l-activite">Nature de l'activité</h2>
+      <p>
+        Kiwi édite un <b>logiciel de caisse et de gestion</b> vendu par abonnement.
+        Kiwi n'encaisse pas les paiements par carte : le règlement carte se fait sur
+        le terminal de la banque ou du prestataire du commerçant, et Kiwi ne reçoit
+        aucune donnée de porteur.
+      </p>
+      <p>
+        Kiwi n'est <b>pas un établissement de paiement</b> au sens de la loi 103-12,
+        n'est pas agréé par Bank Al-Maghrib et ne détient aucun fonds pour le compte
+        de ses clients.
+      </p>
+
+      <h2 id="conception-et-developpement">Conception et développement</h2>
+      <p>
+        Kiwi est <b>conçu et développé à Cologne, en Allemagne</b>, et fait pour le
+        Maroc. Le lieu de développement ne modifie ni la loi applicable ni la
+        juridiction compétente, précisées dans les
+        <a href="terms.html">conditions générales</a>.
+      </p>
+
+      <h2 id="propriete-intellectuelle">Propriété intellectuelle</h2>
+      <p>
+        L'ensemble des contenus du site kiwi-os.com (textes, images, marques, logos,
+        typographies, mises en page) est la propriété exclusive de l'éditeur de Kiwi
+        ou utilisé sous licence. Marque <b>Kiwi™</b> déposée auprès de l'OMPIC sous
+        les classes 36 (services financiers), 9 (logiciels) et 42 (services de
+        conception).
+      </p>
+
+      <h2 id="credits">Crédits</h2>
+      <ul>
+        <li>Typographies : Inter Tight (Rasmus Andersson, OFL), IBM Plex Sans Arabic (IBM, OFL).</li>
+        <li>Photographies de zellij : commande propriétaire, Tanger, octobre 2025.</li>
+        <li>Identité visuelle : Kiwi Studio interne, 2025–2026.</li>
+      </ul>
+
+      <h2 id="signaler-un-abus">Signaler un abus</h2>
+      <p>
+        Toute utilisation frauduleuse du nom ou de la marque Kiwi peut être signalée à
+        <a href="mailto:abuse@kiwi-os.com">abuse@kiwi-os.com</a>. Nous traitons chaque signalement
+        sous 48 h ouvrées.
+      </p>
+  
+    </article>
+  </div>
+</main>
+
+<!-- legal:footer -->
+<footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand"><img src="/images/kiwi-mark.svg" width="902" height="1197" alt="Kiwi"><p>Le logiciel de caisse et de gestion des commerces marocains : restaurants, boutiques, épiceries, magasins de décoration, hôtels et pressings. En français, en arabe et en anglais.</p><p>Conçu à Cologne, au service du Maroc.</p></div>
+        <nav aria-label="Métiers"><p class="foot-h">Métiers</p><ul><li><a href="/fr/caisse-restaurant/">Restaurants et cafés</a></li><li><a href="/fr/caisse-boutique/">Boutiques de mode</a></li><li><a href="/fr/caisse-epicerie/">Épiceries et supérettes</a></li><li><a href="/fr/caisse-magasin-deco/">Maison et décoration</a></li><li><a href="/fr/logiciel-hotel/">Hôtels et riads</a></li><li><a href="/fr/logiciel-pressing/">Pressings</a></li></ul></nav>
+        <nav aria-label="Le produit"><p class="foot-h">Le produit</p><ul>
+          <li><a href="/fr/fonctionnalites/">Fonctionnalités</a></li>
+          <li><a href="/fr/boutique-en-ligne/">Kiwi Commerce</a></li>
+          <li><a href="/fr/fonctionnalites/caisse/">La caisse</a></li>
+          <li><a href="/fr/fonctionnalites/stock-catalogue/">Stock et catalogue</a></li>
+          <li><a href="/fr/fonctionnalites/orderpro/">OrderPro</a></li>
+          <li><a href="/fr/#pricing">Tarifs</a></li>
+          <li><a href="/fr/#security">Sécurité</a></li>
+          <li><a href="/fr/guides/">Guides</a></li>
+        </ul></nav>
+        <nav aria-label="Légal"><p class="foot-h">Légal</p><ul>
+          <li><a href="/mentions-legales.html">Mentions légales</a></li>
+          <li><a href="/privacy.html">Confidentialité</a></li>
+          <li><a href="/terms.html">Conditions générales</a></li>
+          <li><a href="/cookies.html">Cookies</a></li>
+        </ul></nav>
+        <div><p class="foot-h">Parler à quelqu’un</p><ul>
+          <li><a href="tel:+212624495159" dir="ltr">+212 624 495 159</a></li>
+          <li><a href="mailto:contact@kiwi-os.com" dir="ltr">contact@kiwi-os.com</a></li>
+          <li><a href="https://wa.me/212624495159?text=Bonjour%2C%20je%20voudrais%20une%20d%C3%A9mo%20de%20Kiwi%20pour%20mon%20commerce." target="_blank" rel="noreferrer">WhatsApp</a></li>
+        </ul></div>
       </div>
-      <div class="row">
-        <span class="label">Contact</span>
-        <span class="value"><a href="mailto:contact@kiwi-os.com">contact@kiwi-os.com</a> · +212 6 24 49 51 59</span>
-      </div>
+      <div class="footer-base"><p>© 2026 · Kiwi. Tous droits réservés.</p><p>15 jours d’essai gratuit, sans engagement.</p></div>
     </div>
-
-    <h2>Hébergement</h2>
-    <p>
-      Le site et l'application sont hébergés par <b>Cloudflare, Inc.</b>,
-      101 Townsend Street, San Francisco, CA 94107, États-Unis
-      (<a href="https://www.cloudflare.com" target="_blank" rel="noopener">cloudflare.com</a>),
-      sur son réseau mondial. Les données peuvent donc être traitées hors du Maroc.
-    </p>
-
-    <h2>Nature de l'activité</h2>
-    <p>
-      Kiwi édite un <b>logiciel de caisse et de gestion</b> vendu par abonnement.
-      Kiwi n'encaisse pas les paiements par carte : le règlement carte se fait sur
-      le terminal de la banque ou du prestataire du commerçant, et Kiwi ne reçoit
-      aucune donnée de porteur.
-    </p>
-    <p>
-      Kiwi n'est <b>pas un établissement de paiement</b> au sens de la loi 103-12,
-      n'est pas agréé par Bank Al-Maghrib et ne détient aucun fonds pour le compte
-      de ses clients.
-    </p>
-
-    <h2>Conception et développement</h2>
-    <p>
-      Kiwi est <b>conçu et développé à Cologne, en Allemagne</b>, et fait pour le
-      Maroc. Le lieu de développement ne modifie ni la loi applicable ni la
-      juridiction compétente, précisées dans les
-      <a href="terms.html">conditions générales</a>.
-    </p>
-
-    <h2>Propriété intellectuelle</h2>
-    <p>
-      L'ensemble des contenus du site kiwi-os.com (textes, images, marques, logos,
-      typographies, mises en page) est la propriété exclusive de l'éditeur de Kiwi
-      ou utilisé sous licence. Marque <b>Kiwi™</b> déposée auprès de l'OMPIC sous
-      les classes 36 (services financiers), 9 (logiciels) et 42 (services de
-      conception).
-    </p>
-
-    <h2>Crédits</h2>
-    <ul>
-      <li>Typographies : Inter Tight (Rasmus Andersson, OFL), IBM Plex Sans Arabic (IBM, OFL).</li>
-      <li>Photographies de zellij : commande propriétaire, Tanger, octobre 2025.</li>
-      <li>Identité visuelle : Kiwi Studio interne, 2025–2026.</li>
-    </ul>
-
-    <h2>Signaler un abus</h2>
-    <p>
-      Toute utilisation frauduleuse du nom ou de la marque Kiwi peut être signalée à
-      <a href="mailto:abuse@kiwi-os.com">abuse@kiwi-os.com</a>. Nous traitons chaque signalement
-      sous 48 h ouvrées.
-    </p>
-  </main>
-</section>
-
+    <div class="footer-mark" aria-hidden="true"><span></span></div>
+  </footer>
+<script src="/assets/liquid-lens.js?v=13" defer></script>
+<script src="/assets/site/site.js?v=400" defer></script>
+<script>
+/* Le sommaire : le menu du téléphone se referme au choix d'une section, et le
+   rail de l'ordinateur marque la section en cours de lecture. */
+(function () {
+  var sheet = document.querySelector('.toc--sheet');
+  if (sheet) sheet.addEventListener('click', function (e) { if (e.target.closest('a')) sheet.open = false; });
+  var links = [].slice.call(document.querySelectorAll('.toc--rail a'));
+  if (!links.length || !('IntersectionObserver' in window)) return;
+  var mark = function (id) { links.forEach(function (a) { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); }); };
+  var seen = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) { if (entry.isIntersecting) mark(entry.target.id); });
+  }, { rootMargin: '-110px 0px -65% 0px' });
+  [].forEach.call(document.querySelectorAll('.legal-body h2[id]'), function (h) { seen.observe(h); });
+})();
+</script>
+<!-- /legal:footer -->
 </body>
 </html>
