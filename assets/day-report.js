@@ -862,7 +862,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
 
     return (window.KiwiDayReportVat && window.KiwiDayReportVat.sale ? window.KiwiDayReportVat.sale.apply : function (x) { return x; })({
       v: VER,
-      day: day,
+      day: day, from: from,   // début de la fenêtre comptée : l'ouverture du service quand elle précède 5 h (le Z la déclare au serveur, z-reconciliation.js)
       cutoff: cutoff(slug),
       store: {
         slug: slug,

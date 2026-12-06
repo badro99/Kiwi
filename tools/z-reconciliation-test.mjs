@@ -233,5 +233,24 @@ const staleSummary = (await staleRead.json()).daySummary;
 assert.equal(staleSummary.cutoff, 7);
 assert.equal(staleSummary.ambiguousReason, 'cutoff-conflict', 'the dashboard names the stale boundary');
 assert.equal(staleSummary.gapCents, null, 'and offers no trusted numeric gap for it');
+// A service opened before the cutoff and closed after it (chaos night, 6 Dec 2026): the
+// till's Z counts the whole drawer and says from when (day-report.js · from).
+// The server compares that same window: the receipt before the cutoff is found.
+{
+  const crossDay = '2026-03-10', edge = businessBoundary(crossDay, 7);   // the store's hours (set above): 07:00
+  db.prepare("INSERT INTO sales(id,merchant,amount,amount_cents,method,ts) VALUES(?,?,30,3000,'cash',?)").run('before-five', merchant, edge - 5 * 60000);
+  db.prepare("INSERT INTO sales(id,merchant,amount,amount_cents,method,ts) VALUES(?,?,20,2000,'cash',?)").run('after-five', merchant, edge + 15 * 60000);
+  const z = { day: crossDay, terminalId: 'till-cross', cutoff: 7, sales: [
+    { id: 'before-five', amountCents: 3000, method: 'cash' }, { id: 'after-five', amountCents: 2000, method: 'cash' }], count: 2, totalCents: 5000 };
+  let r = await post({ ...z, from: edge - 10 * 60000 });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body.missing, [], 'a receipt from before 05:00 of the same service is found');
+  assert.equal(r.body.status, 'matched', 'a service crossing 05:00 reconciles to the centime');
+  assert.equal(r.body.from, edge - 10 * 60000, 'the compared window is on record');
+  r = await post({ ...z, from: edge - 30 * 3600000 });
+  assert.deepEqual(r.body.missing, ['before-five'], 'a window reaching more than a day back is ignored: the business day is compared');
+  r = await post(z);
+  assert.deepEqual(r.body.missing, ['before-five'], 'without `from` the business day is compared, as before');
+}
 db.close();
-console.log('✓ Z reconciliation: till auth, missing receipt, repair, idempotent upsert, winter boundary');
+console.log('✓ Z reconciliation: till auth, missing receipt, repair, idempotent upsert, winter boundary, service across 05:00');

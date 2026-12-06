@@ -284,11 +284,11 @@ var SHELL = [
   '/assets/menu-nutrition.js?v=4',
   '/assets/kiwi-select.js?v=5',
   '/assets/food-trade-settings.js?v=2',
-  '/assets/z-reconciliation.js?v=38',
+  '/assets/z-reconciliation.js?v=39',
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
-  '/assets/pages/dashboard-startup.js?v=539',
+  '/assets/pages/dashboard-startup.js?v=540',
   '/assets/pages/dashboard-loader.js?v=199',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=15',
@@ -458,7 +458,7 @@ var SHELL = [
      peut pas dépendre du réseau : un commerçant ferme sa caisse le soir, parfois
      dans un sous-sol sans wifi, et c'est précisément le moment où le Z doit
      s'écrire et s'imprimer. La remontée serveur, elle, retentera plus tard. */
-  '/assets/day-report.js?v=66', '/assets/day-report-archive.js?v=7', '/assets/plan-request.js?v=2',
+  '/assets/day-report.js?v=67', '/assets/day-report-archive.js?v=7', '/assets/plan-request.js?v=2',
   '/assets/report.js?v=12',
   '/assets/day-report-dash.js?v=63',
   '/assets/day-report-export.js?v=33',

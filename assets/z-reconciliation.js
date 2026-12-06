@@ -13,7 +13,7 @@
     var DR = window.KiwiDayReport, Live = window.KiwiLive;
     var slug = report && report.store && report.store.slug;
     if (!DR || !Live || !slug || !Array.isArray(journal)) return null;
-    var bounds = DR.dayBounds(report.day, slug);
+    var bounds = DR.dayBounds(report.day, slug), lo = Number(report.from) > 0 && Number(report.from) < bounds.from ? Number(report.from) : bounds.from;   // un service ouvert avant 5 h : son Z le couvre en entier (day-report.js · from)
     var seenIds = Object.create(null), seenSettlements = Object.create(null);
     return journal.filter(function (entry) {
       if (!entry || entry.voided || entry.void_ts) return false;
@@ -21,7 +21,7 @@
         && !(entry.cashHandedOut === true || Number(entry.cashHandedOutAt) > 0
           || entry.refundReconciliation === 'cash-handed-out')) return false;
       var ts = new Date(entry.time).getTime();
-      return ts >= bounds.from && ts < bounds.to;
+      return ts >= lo && ts < bounds.to;
     }).map(function (entry) {
       var requested = String(entry.serverSaleId || (entry.origin ? entry.id : Live.saleIdFor(entry, slug)) || '');
       var id = Live.canonicalSaleId ? Live.canonicalSaleId(slug, requested) : requested;
@@ -94,7 +94,7 @@
     for (var i = 0; i < source.length; i++) { hash ^= source.charCodeAt(i); hash = Math.imul(hash, 16777619); }
     var id = 'z:' + (hash >>> 0).toString(16) + ':' + report.day;
     var payload = { id: id, merchant: slug, day: report.day,
-      terminalId: terminalId, cutoff: report.cutoff, closed: !!closed, entries: entries,
+      terminalId: terminalId, cutoff: report.cutoff, from: Number(report.from) || 0, closed: !!closed, entries: entries,
       unqueuedCount: unqueuedCount, unqueuedCents: unqueuedCents };
     return O.enqueue(CHANNEL, slug, payload, { id: id, replaceExisting: true })
       .then(function () {
@@ -114,7 +114,7 @@
       if (!row) return;
       var payload = row.payload;
       var body = { merchant: slug, day: payload.day, terminalId: payload.terminalId,
-        closed: !!payload.closed, cutoff: payload.cutoff,
+        closed: !!payload.closed, cutoff: payload.cutoff, ...(payload.from > 0 ? { from: payload.from } : {}),
         unqueuedCount: payload.unqueuedCount || 0, unqueuedCents: payload.unqueuedCents || 0,
         blocked: window.KiwiLive && KiwiLive.queueStatus ? (KiwiLive.queueStatus().blockedEntries || []) : [],
         sales: payload.entries.map(function (entry) {

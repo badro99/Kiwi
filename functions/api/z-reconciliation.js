@@ -66,8 +66,14 @@ export async function onRequestPost({ request, env }) {
   const tillCutoff = body.cutoff == null ? null : body.cutoff;
   const cutoff = tillCutoff == null ? 5 : await merchantCutoff(env, merchant);
   const staleCutoff = tillCutoff != null && tillCutoff !== cutoff;
-  const from = businessBoundary(day, cutoff, zone);
+  const dayFrom = businessBoundary(day, cutoff, zone);
   const to = businessBoundary(addBusinessDays(day, 1), cutoff, zone);
+  /* Un service ouvert avant l'heure de bascule (04:50 → 05:20) : son Z compte
+     tout le tiroir, depuis l'ouverture (day-report.js · from). Le serveur
+     compare la même fenêtre, jamais plus d'un jour en arrière ; sinon les
+     ventes d'avant 5 h passaient pour « non transmises ». */
+  const opened = Number(body.from);
+  const from = Number.isSafeInteger(opened) && opened < dayFrom && opened >= businessBoundary(addBusinessDays(day, -1), cutoff, zone) ? opened : dayFrom;
   let remote;
   const readDay = columns => env.DB.prepare(`SELECT ${columns} FROM sales
       WHERE merchant = ? AND ts >= ? AND ts < ? AND void_ts IS NULL ORDER BY ts LIMIT 5001`)
@@ -156,7 +162,7 @@ export async function onRequestPost({ request, env }) {
     && [404,409].includes(row.status)).map(row => ({ id: row.id, reason: row.reason,
       status: row.status, comparisonId, comparedAt, merchant, changed: 'visit-rule-relaxed' }));
   const result = { comparisonId, blocked, retryable,
-    manifest: sales.map(row => ({ id: row.id, amountCents: row.amountCents, method: row.method })), day, terminalId, cutoff,
+    manifest: sales.map(row => ({ id: row.id, amountCents: row.amountCents, method: row.method })), day, terminalId, cutoff, ...(from !== dayFrom ? { from } : {}),
     ...(tillCutoff != null ? { tillCutoff } : {}), staleCutoff,
     unqueuedCount, unqueuedCents, reportedCount: body.count, reportedCents: body.totalCents,
     serverCount, serverCents, missing, missingCents, mismatched, extra, omitted, omittedCents,

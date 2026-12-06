@@ -447,8 +447,12 @@ for (const [p, w, deviceId] of TILLS) {
       }
       const ids = new Set(mine.map((e) => e.id));
       for (const r of rows) if (!ids.has(String(r.id))) diff.push(`server only: ${r.label} ${(r.amount_cents / 100).toFixed(2)} ${r.method} (${r.written_by})`);
+      /* Is the till's sales feed (/api/feed, live-link.js watchFeed) still alive? */
+      const feed = await page.evaluate(() => { const st = window.KiwiLive && window.KiwiLive.status ? window.KiwiLive.status() : null;
+        return st ? { lastSyncAgoS: st.lastSync ? Math.round((Date.now() - st.lastSync) / 1000) : null, error: st.feedError || '', bridged: st.bridged, hidden: document.hidden } : null; }).catch(() => null);
+      diff.unshift('feed ' + JSON.stringify(feed));
     }
-    return { who: page.who, net, want, day: win.day, diff: diff.slice(0, 12) };
+    return { who: page.who, net, want, day: win.day, diff: diff.slice(0, 13) };
   });
   tillReports.push(r && r.failed ? { who: p.who, error: r.error } : r);
 }
