@@ -213,7 +213,7 @@ function paymentHarness(source = paymentSource, overrides = {}) {
     employeePaymentsInFlight: new Set(), liveEmployeeState: { merchant: 'test-restaurant' },
     svSlug: () => '', serviceCanonicalOrders: new Map(), serviceTableSessions: new Map([['3', 'visit-test']]),
     serviceTableOrderRef: () => 'T-3', employeePaymentId: key => key + '-emp',
-    SV_DEMO: false, currentTab: 'tables', activeTableId: null,
+    SV_DEMO: false, currentTab: 'tables', activeTableId: null, SV_PAY_TIMEOUT_MS: 15000, svKnownOffline: () => false,
     tableClients: new Map(), tableOrders: { '3': [{ qty: 1 }] }, dirtyOrders: new Set(),
     tableSplits: new Map(), tablesPaid: 0, employeePaymentRefForget() {},
     localStorage: { setItem() {} }, EMP_PAY_REFS_KEY: 'test-payment-refs',
@@ -274,14 +274,19 @@ for (const networkError of [false, true]) {
   const h = paymentHarness();
   const result = h.ctx.markSplitPartPaid(0, 'cash');
   await transportTick();
-  if (networkError) h.pending[0].reject(new Error('offline')); else h.answer(0, false);
+  /* A lost connection is replayed once by the phone (assets/serveur/sale-post.mjs), under the
+     same id; only a second loss hands it back to the waiter. A refusal (409) is never replayed. */
+  if (networkError) { h.pending[0].reject(new Error('offline')); await transportTick(); assert.equal(h.pending.length, 2, 'replayed once'); h.pending[1].reject(new Error('offline')); }
+  else h.answer(0, false);
   assert.equal(await result, false);
+  assert.equal(h.pending.length, networkError ? 2 : 1, 'a refusal is not replayed');
   assert.equal(h.state.flow.parts[0].paid, false);
   assert.equal(h.ctx.employeePaymentsInFlight.size, 0);
   const retry = h.ctx.markSplitPartPaid(0, 'cash');
   await transportTick();
-  assert.equal(h.pending[0].body.id, h.pending[1].body.id);
-  h.answer(1);
+  const last = h.pending.length - 1;
+  assert.ok(h.pending.every((p) => p.body.id === h.pending[0].body.id), 'every send carries the same payment id');
+  h.answer(last);
   assert.equal(await retry, true);
 }
 ok('rejected and offline payments retain unpaid state and allow a stable retry', true);

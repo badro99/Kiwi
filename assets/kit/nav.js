@@ -219,6 +219,44 @@
     L.move(trk, idx, { phase: el.__navPlaced ? undefined : 'instant' });
     el.__navPlaced = true;
   }
+  /* Repaint in place (serveur rework, 6 Dec 2026). The tab bar, the rail
+     and the sidebar rewrote their whole shadow DOM on every change, a badge,
+     the sync dot or the selection itself; a press that began on a button
+     and ended on its replacement fired no click (K.tap listens to click),
+     and after a reload, while the badges and the sync state settle, the
+     first tap on « Salle » was lost. Same items in the same order: every
+     button keeps its node and only its attributes and contents move; the
+     lens and the label HUD keep their node and state. A new or moved item
+     rebuilds. */
+  function navKey(n) { return n.nodeType === 1 ? n.nodeName + '|' + (n.getAttribute('data-id') || '') + '|' + (n.getAttribute('data-r') || '') : String(n.nodeType); }
+  function navLeaf(n) { return n.nodeType !== 1 || n.hasAttribute('data-id') || n.hasAttribute('data-r') || n.classList.contains('lens') || n.classList.contains('hud'); }
+  function navSame(a, b) {
+    if (navKey(a) !== navKey(b)) return false;
+    if (navLeaf(a)) return true;
+    var x = a.childNodes, y = b.childNodes;
+    if (x.length !== y.length) return false;
+    for (var i = 0; i < x.length; i++) if (!navSame(x[i], y[i])) return false;
+    return true;
+  }
+  function navMorph(a, b) {
+    if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    if (a.classList.contains('lens') || a.classList.contains('hud')) return;   // both keep their own state
+    [].slice.call(a.attributes).forEach(function (at) { if (!b.hasAttribute(at.name)) a.removeAttribute(at.name); });
+    [].slice.call(b.attributes).forEach(function (at) { if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value); });
+    if (navLeaf(a)) { if (a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; return; }
+    for (var i = 0; i < a.childNodes.length; i++) navMorph(a.childNodes[i], b.childNodes[i]);
+  }
+  function navPaint(el, html, axis, itemSel) {
+    var old = el.shadowRoot.querySelector('nav');
+    var tpl = root.document.createElement('template');
+    tpl.innerHTML = html;
+    var nu = tpl.content.firstElementChild;
+    if (!old || !nu || !el.__navPlaced || !navSame(old, nu)) { el.shadowRoot.innerHTML = html; navAttach(el, axis, itemSel); return; }
+    navMorph(old, nu);
+    var L = lensApi(), trk = el.$('.trk'), idx = -1;
+    el.$$(itemSel).forEach(function (x, i) { if (x.closest('[aria-current="page"]')) idx = i; });
+    if (L && trk) L.move(trk, idx, {});
+  }
   function navLabelFor(it) {
     if (it.a11y) return it.a11y;
     return it.badge ? t('badge.new', { label: it.label, n: it.badge }) : it.label;
@@ -295,7 +333,7 @@
     attr: function () { this.render(); },
     render: function () {
       var v = this.value;
-      this.shadowRoot.innerHTML = '<nav class="cap"' + (this.str('label') ? ' aria-label="' + esc(this.str('label')) + '"' : '') + '><div class="trk">' +
+      navPaint(this, '<nav class="cap"' + (this.str('label') ? ' aria-label="' + esc(this.str('label')) + '"' : '') + '><div class="trk">' +
         '<span class="lens" aria-hidden="true"></span>' +
         (this.items || []).map(function (it) {
           var cur = it.id === v;
@@ -305,8 +343,7 @@
              name "Orders, 3 new" contains (WCAG 2.5.3, 2026-10-25). */
           return navItem(it, cur, '<span class="k-foot lb">' + esc(it.label) + '</span> <span class="pill">' + icon(it.icon, 24, 'ic') + badgeHtml(it.badge, it.badgeTone) + dot + '</span>')
             .replace(' class="it k-in"', ' class="it k-in" data-icon="' + esc(it.icon) + '"');
-        }).join('') + '</div><div class="hud" aria-hidden="true"></div></nav>';
-      navAttach(this, 'x', '.it');
+        }).join('') + '</div><div class="hud" aria-hidden="true"></div></nav>', 'x', '.it');
       this.fit();
     }
   });
@@ -358,12 +395,11 @@
       var cashier = f.cashier ? '<button type="button" class="ca k-in" data-r="cashier">' +
         '<span class="av k-foot-s" aria-hidden="true">' + esc(String(f.cashier).trim().split(/\s+/).map(function (w) { return w.charAt(0); }).slice(0, 2).join('').toUpperCase()) + '</span>' +
         '<span class="k-foot cn" dir="auto">' + esc(f.cashier) + '</span></button>' : '';
-      this.shadowRoot.innerHTML = '<nav class="rail"' + (this.str('label') ? ' aria-label="' + esc(this.str('label')) + '"' : '') + '><div class="trk">' +
+      navPaint(this, '<nav class="rail"' + (this.str('label') ? ' aria-label="' + esc(this.str('label')) + '"' : '') + '><div class="trk">' +
         '<span class="lens" aria-hidden="true"></span>' +
         (this.items || []).map(function (it) {
           return navItem(it, it.id === v, '<span class="pill">' + icon(it.icon, 24, 'ic') + '<span class="k-foot lb">' + esc(it.label) + '</span>' + (it.badge ? ' <span class="bdw">' + badgeHtml(it.badge, it.badgeTone) + '</span>' : '') + '</span>');
-        }).join('') + '</div><div class="foot">' + sync + cashier + '</div></nav>';
-      navAttach(this, 'y', '.pill');
+        }).join('') + '</div><div class="foot">' + sync + cashier + '</div></nav>', 'y', '.pill');
     }
   });
   K.define('k-rail', KRail, {
@@ -399,15 +435,14 @@
     attr: function () { this.render(); },
     render: function () {
       var v = this.value, col = this.flag('collapsed');
-      this.shadowRoot.innerHTML = '<nav class="sb' + (col ? ' col' : '') + (this.flag('flush') ? ' flush' : '') + '"' + (this.str('label') ? ' aria-label="' + esc(this.str('label')) + '"' : '') + '><div class="trk">' +
+      navPaint(this, '<nav class="sb' + (col ? ' col' : '') + (this.flag('flush') ? ' flush' : '') + '"' + (this.str('label') ? ' aria-label="' + esc(this.str('label')) + '"' : '') + '><div class="trk">' +
         '<span class="lens" aria-hidden="true"></span>' +
         (this.sections || []).map(function (s) {
           return (s.label && !col ? '<h2 class="k-foot-s k-ink2 sec">' + esc(s.label) + '</h2>' : '') +
             (s.items || []).map(function (it) {
               return navItem(it, it.id === v, icon(it.icon, 24, 'ic') + '<span class="k-body lb' + (col ? ' k-vh' : '') + '">' + esc(it.label) + '</span>' + (it.badge ? ' ' + badgeHtml(it.badge, it.badgeTone) : ''));
             }).join('');
-        }).join('') + '</div></nav>';
-      navAttach(this, 'y', '.it');
+        }).join('') + '</div></nav>', 'y', '.it');
     }
   });
   K.define('k-sidebar', KSidebar, {

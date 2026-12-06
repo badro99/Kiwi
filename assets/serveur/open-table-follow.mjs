@@ -1,0 +1,70 @@
+/* L'écran de table ouvert suit la salle (rework serveur, 6 déc. 2026).
+ *
+ * Le serveur a une table ouverte à l'écran, pose son téléphone (iPhone en
+ * veille) ; pendant ce temps la caisse encaisse la table, ou un collègue y
+ * ajoute un café. Les sondages du téléphone mettaient bien à jour la salle
+ * et l'addition en mémoire, mais rien ne redessinait l'écran de table : au
+ * réveil il montrait toujours l'ancienne addition et le bouton « Encaisser »
+ * d'une table déjà réglée (seul un minuteur d'une minute le repeignait). Un
+ * serveur qui encaisse depuis cet écran fait payer le client deux fois.
+ *
+ * Appelé après chaque lecture de la file des commandes (ingestServiceOrders) :
+ *   · la visite que cet écran montrait est close ailleurs (plus de visite, la
+ *     table libre ou réglée), sans paiement de ce téléphone en cours ni
+ *     fenêtre ouverte : retour à la salle, avec un mot qui ne prétend pas
+ *     savoir qui l'a fermée ;
+ *   · sinon, si ce que l'écran montre a changé (lignes, statut, couverts,
+ *     part déjà réglée, note rouverte, partage), il est redessiné quand le
+ *     serveur ne touche pas l'écran (svWhenIdle), jamais sous son doigt.
+ * La première lecture après l'ouverture d'une table ne fait que retenir son
+ * état : pas de second dessin juste après l'ouverture.
+ *
+ * Module à part : assets/serveur/service-runtime.js est gelé à sa taille
+ * (tools/file-size-baseline.json) et sa preuve de découpe n'accepte pas de
+ * nouvelle fonction. Il lit les liaisons globales des scripts classiques
+ * (tables, activeTableId, serviceTableSessions…) comme ./reopened-bill.mjs. */
+
+const seen = { table: null, visit: '', sig: '' };
+
+function forget() { seen.table = null; seen.visit = ''; seen.sig = ''; }
+
+function shownState(id) {
+  const t = tables[id] || {};
+  const lines = (tableOrders[id] || [])
+    .map((l) => [l.uid, l.name, l.qty, l.sentQty, l.price, l.note || ''].join(':')).join('|');
+  return [t.status, t.covers, lines, serviceVisitCredit.get(id) || 0,
+    serviceReopenedBillsAvailable ? 1 : 0, serviceReopenedBills.has(id) ? 1 : 0, tableSplits.has(id) ? 1 : 0].join('#');
+}
+
+export function followOpenTable() {
+  const screen = document.getElementById('screen-table');
+  const id = activeTableId;
+  if (!id || !screen || !screen.classList.contains('is-active') || !tables[id]) return forget();
+  const visit = serviceTableSessions.get(id) || '';
+  if (seen.table !== id) { seen.table = id; seen.visit = visit; seen.sig = shownState(id); return; }
+  const t = tables[id];
+  /* La visite a disparu : table libre ou réglée, ou plus rien à régler (la caisse l'a soldée
+     sans que l'état de salle soit encore arrivé). */
+  const closed = !!seen.visit && !visit
+    && (t.status === 'khawya' || t.status === 'khlass' || !(tableOrders[id] || []).length);
+  if (closed) {
+    const draft = (tableOrders[id] || []).some((l) => Number(l.sentQty || 0) < Number(l.qty || 0));
+    /* Une fenêtre de paiement ouverte attend sa propre réponse (« déjà réglée ») ;
+       la visite retenue reste, le prochain sondage ramène l'écran à la salle. */
+    if (employeePaymentsInFlight.has(id) || draft || document.querySelector('.modal-veil.is-open')) return;
+    forget();
+    returnToFloor();
+    toast(employeePick(
+      `Table ${id} · fermée sur un autre appareil, rien à encaisser ici`,
+      `Table ${id} · closed on another device, nothing to collect here`,
+      `الطاولة ${id} · أُغلقت من جهاز آخر، لا شيء للتحصيل هنا`), 5200);
+    return;
+  }
+  if (visit) seen.visit = visit;
+  const sig = shownState(id);
+  if (sig === seen.sig) return;
+  seen.sig = sig;
+  svWhenIdle('detail', () => {
+    if (activeTableId === id && screen.classList.contains('is-active')) renderTableDetail();
+  });
+}

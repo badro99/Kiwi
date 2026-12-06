@@ -463,10 +463,20 @@ await S.run('a store’s own drawn plan: its tables are cards too', async (t) =>
   assert.equal(real.demo, false, 'no card from the hidden demo room');
   assert.equal(real.room, false, 'the drawn room steps aside on a phone');
   assert.equal(real.sw, 390, 'no sideways scroll');
-  await page.tap('.kq-table[data-for="12"]');
+  /* A press held on table 12 while table 11 changes on the plan (a status, the
+     minutes of a seated table): the cards repaint under the finger. They used to
+     be rebuilt, the press began on one node and ended on another, and the tap
+     was lost; they now repaint in place (serveur rework, 6 Dec 2026). */
+  const c12 = await page.$eval('.kq-table[data-for="12"]', (c) => { window.__card12 = c; const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page.mouse.move(c12.x, c12.y);
+  await page.mouse.down();
+  await page.evaluate(() => { const t = document.querySelector('.view-salle .plan-real [data-table="11"]') || document.querySelector('.view-salle [data-table="11"]:not(.kq-table)'); t.setAttribute('aria-label', 'Table 11 · occupée depuis 12 min'); });
+  await page.waitForFunction(() => /12 min/.test(document.querySelector('.kq-table[data-for="11"]').getAttribute('aria-label') || ''), { timeout: 3000 });
+  assert.ok(await page.evaluate(() => document.querySelector('.kq-table[data-for="12"]') === window.__card12), 'the pressed card keeps its node while table 11 repaints');
+  await page.mouse.up();
   await wait(800);
   assert.ok(await page.evaluate(() => !!document.querySelector('.modal-veil.is-open') || document.querySelector('.cplan-tbl[data-table="12"]')?.matches('.is-selected')),
-    'a card opens its table like a tap on the plan');
+    'a card opens its table like a tap on the plan, even with the cards repainting under the finger');
 });
 
 await S.run('a tablet keeps the drawn room', async (t) => {

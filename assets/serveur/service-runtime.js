@@ -236,7 +236,7 @@
          append items. This also removes any old fabricated snapshot that was
          already stored in service-events but has no KDS/order counterpart. */
       Object.keys(tables).forEach((table) => reconcileCanonicalServiceBill(table));
-      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} });   // repeint sous le doigt, la table ou le plat touché était perdu
+      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=1').then((m) => m.followOpenTable()).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
     }
 
     function reconcileCanonicalServiceBill(table) {

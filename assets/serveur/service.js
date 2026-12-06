@@ -236,7 +236,7 @@
          append items. This also removes any old fabricated snapshot that was
          already stored in service-events but has no KDS/order counterpart. */
       Object.keys(tables).forEach((table) => reconcileCanonicalServiceBill(table));
-      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} });   // repeint sous le doigt, la table ou le plat touché était perdu
+      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=1').then((m) => m.followOpenTable()).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
     }
 
     function reconcileCanonicalServiceBill(table) {
@@ -3161,20 +3161,13 @@ cashModal.addEventListener('click', (e) => {
       const payCtl = (typeof AbortController === 'function') ? new AbortController() : null;
       const payTimer = null;
       try {
-        const response = await (await import('../request-deadline.mjs?v=1')).deadlineFetch('/api/sale', {
-          method: 'POST', credentials: 'same-origin', cache: 'no-store',
-          headers: { 'Content-Type': 'application/json' },
-          signal: payCtl ? payCtl.signal : undefined,
-          body: JSON.stringify({
-            id: paymentId, merchant, table: id, session, surface: 'serveur', amount: paidAmount,
-            amountCents: Math.round(paidAmount * 100),
-            method: method || 'card', ts: Date.now(),
-            label: orderRef,
-            ref: orderRef, lines: paidLines,
-          }),
-        }, SV_PAY_TIMEOUT_MS);
-        saved = await response.json().catch(() => null);
-        if (!response.ok || !saved || !saved.ok) throw Object.assign(new Error((saved && saved.error) || ('http-' + response.status)), { refused: true, reopened: !!(saved && saved.reopened) });
+        saved = await (await import('./sale-post.mjs?v=3')).postSale(JSON.stringify({
+          id: paymentId, merchant, table: id, session, surface: 'serveur', amount: paidAmount,
+          amountCents: Math.round(paidAmount * 100),
+          method: method || 'card', ts: Date.now(),
+          label: orderRef,
+          ref: orderRef, lines: paidLines,
+        }), { signal: payCtl ? payCtl.signal : undefined, timeoutMs: SV_PAY_TIMEOUT_MS, offline: svKnownOffline });
       } catch (err) {
         t.status = previousStatus === 'ka-tkhdam' ? 'bgha-ykhlass' : previousStatus;
         employeePaymentsInFlight.delete(id);
@@ -3184,7 +3177,7 @@ cashModal.addEventListener('click', (e) => {
            on ne dit pas « non enregistré »), ou réseau tombé avant l'envoi. */
         /* Une carte a peut-être déjà été débitée au terminal : la relance rejoue
            la même vente (identifiant stable), repasser la carte la débiterait deux fois. */
-        if (err?.code === 'request-timeout' || (payCtl && payCtl.signal.aborted)) {
+        if (err?.code === 'request-timeout' || err?.unconfirmed || (payCtl && payCtl.signal.aborted)) {
           if ((method || 'card') === 'card') toast(employeePick(`Table ${id} · paiement non confirmé, ne repassez pas la carte, réessayez`, `Table ${id} · payment not confirmed, do not run the card again, just retry`, `الطاولة ${id} · لم يتأكد الدفع، لا تمرّر البطاقة مرة أخرى، أعد المحاولة فقط`), 6000);
           else toast(employeePick(`Table ${id} · paiement non confirmé, réessayez`, `Table ${id} · payment not confirmed, try again`, `الطاولة ${id} · لم يتأكد الدفع، أعد المحاولة`), 6000);
         } else if (err && !err.refused) toast(SV_PAY_OFFLINE_MSG, 6000);
@@ -3825,11 +3818,7 @@ cashModal.addEventListener('click', (e) => {
           /* Délai réel (15 s) : l'identifiant de la part est stable, une
              relance après délai rejoue la même vente, jamais une seconde. */
 
-          const response = await (await import('../request-deadline.mjs?v=1')).deadlineFetch('/api/sale', {
-            ...(payCtl ? { signal: payCtl.signal } : {}),
-            method: 'POST', credentials: 'same-origin', cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
+          saved = await (await import('./sale-post.mjs?v=3')).postSale(JSON.stringify({
               id: partPaymentId,
               merchant,
               table: tableId,
@@ -3848,17 +3837,10 @@ cashModal.addEventListener('click', (e) => {
                 total: p.amountCents / 100,
                 cat: '',
               }],
-            }),
-          });
-          saved = await response.json().catch(() => null);
-          if (!response.ok || !saved || !saved.ok) {
-            const refused = new Error((saved && saved.error) || ('http-' + response.status));
-            refused.refused = true; refused.reopened = !!(saved && saved.reopened);
-            throw refused;
-          }
+            }), { signal: payCtl ? payCtl.signal : undefined, timeoutMs: SV_PAY_TIMEOUT_MS, offline: svKnownOffline });
         }
       } catch (err) {
-        if (err?.code === 'request-timeout' || (payCtl && payCtl.signal.aborted)) {
+        if (err?.code === 'request-timeout' || err?.unconfirmed || (payCtl && payCtl.signal.aborted)) {
           if (payMethod === 'card') toast(employeePick(`Table ${tableId || ''} · part ${partIdx + 1} non confirmée, ne repassez pas la carte, réessayez`, `Table ${tableId || ''} · share ${partIdx + 1} not confirmed, do not run the card again, just retry`, `الطاولة ${tableId || ''} · لم يتأكد الجزء ${partIdx + 1}، لا تمرّر البطاقة مرة أخرى، أعد المحاولة فقط`), 6000);
           else toast(employeePick(`Table ${tableId || ''} · part ${partIdx + 1} non confirmée, réessayez`, `Table ${tableId || ''} · share ${partIdx + 1} not confirmed, try again`, `الطاولة ${tableId || ''} · لم يتأكد الجزء ${partIdx + 1}، أعد المحاولة`), 6000);
         } else if (err && !err.refused) toast(employeePick("Pas de réseau. Le paiement n'est pas enregistré, réessayez au retour du réseau.", 'No network. The payment is not recorded, try again when the network is back.', 'لا توجد شبكة. لم يُسجَّل الدفع، أعد المحاولة عند عودة الشبكة.'), 6000);

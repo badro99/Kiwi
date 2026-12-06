@@ -406,13 +406,13 @@
         groups.push({ title: layer === canvas ? '' : zoneTitle(layer), cells: cells });
       });
     });
-    box.textContent = '';
+    var next = doc.createElement('div');
     groups.forEach(function (g) {
       if (g.title) {
         var h = doc.createElement('h3');
         h.className = 'kq-tables-h';
         h.textContent = g.title;
-        box.appendChild(h);
+        next.appendChild(h);
       }
       var grid = doc.createElement('div');
       grid.className = 'kq-tables-grid';
@@ -435,7 +435,36 @@
         if (t.querySelector('.urgent-dot, .cplan-order')) card.classList.add('has-call');
         grid.appendChild(card);
       });
-      box.appendChild(grid);
+      next.appendChild(grid);
+    });
+    morphCards(box, next);
+  }
+  /* Repaint in place (r22 serveur rework, 6 Dec 2026). Any change on the
+     plan (a status, the minutes of a seated table) rebuilt every card: a
+     thumb pressing a card during that repaint pressed a node that was gone,
+     and the tap was lost (CLAUDE.md, « rendering under a poller »). Same
+     groups, same tables in the same order: every card keeps its node and
+     only its class, label and text move. A new table or zone rebuilds. */
+  function morphCards(box, next) {
+    var a = box.children, b = next.children;
+    var same = a.length === b.length && [].every.call(b, function (n, i) {
+      var o = a[i];
+      if (o.tagName !== n.tagName || o.className !== n.className) return false;
+      if (n.tagName === 'H3') return true;
+      return o.children.length === n.children.length && [].every.call(n.children, function (c, j) {
+        return o.children[j].getAttribute('data-for') === c.getAttribute('data-for');
+      });
+    });
+    if (!same) { box.textContent = ''; while (next.firstChild) box.appendChild(next.firstChild); return; }
+    [].forEach.call(b, function (n, i) {
+      var o = a[i];
+      if (n.tagName === 'H3') { if (o.textContent !== n.textContent) o.textContent = n.textContent; return; }
+      [].forEach.call(n.children, function (c, j) {
+        var card = o.children[j];
+        if (card.className !== c.className) card.className = c.className;
+        if (card.getAttribute('aria-label') !== c.getAttribute('aria-label')) card.setAttribute('aria-label', c.getAttribute('aria-label'));
+        if (card.innerHTML !== c.innerHTML) card.innerHTML = c.innerHTML;
+      });
     });
   }
   var paintQueued = false;

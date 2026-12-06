@@ -23,6 +23,8 @@
  *   · six labels do not fit 358 in FR: every item is icon only at once, its
  *     label kept for screen readers, and a 500 ms still press shows the label
  *     HUD without navigating;
+ *   · a press held on Floor while the sync dot appears on More still lands:
+ *     the bar repaints in place, the button under the finger stays;
  *   · the sync state on a phone: a dot on More, its words in More's name, a
  *     row at the top of More that opens the indicator's popover;
  *   · 390 × 844, AR, dark: the capsule is mirrored (Floor at the right), on the
@@ -203,6 +205,36 @@ try {
     check(s.value === 'floor', `More is not a destination: the lens stays on Floor (${s.value})`);
     await page.evaluate(() => document.querySelector('k-sheet[open]').removeAttribute('open'));
     check(errors.length === 0, 'tabs: no page error' + (errors.length ? ' · ' + errors.join(' | ') : ''));
+  });
+
+  /* Serveur rework, 6 Dec 2026: the bar rewrote its whole shadow DOM on every
+     change (a badge, the sync dot on More, the selection itself); a press that
+     began on Floor and ended on Floor's replacement fired no click, and after a
+     reload, while the sync state settles, the first press on Floor was lost
+     (shared-table-two-devices C). The press is held while the sync dot appears
+     on More, then released: the same button, and the floor opens. */
+  await S.run('390 × 844 · a press held while the bar repaints still lands', async (tr) => {
+    // coverage: surface=caisse-restaurant locale=fr viewport=phone
+    const { page, errors } = await open(tr, { width: 390, height: 844 });
+    await tapTab(page, 'takeaway');
+    check((await state(page)).mode === 'vrap', 'the till starts on Takeaway');
+    const p = await tabAt(page, 'floor');
+    await page.evaluate(() => { window.__floorTab = document.querySelector('k-tabbar').shadowRoot.querySelector('.it[data-id="floor"]'); });
+    await page.mouse.move(p.x, p.y);
+    await page.mouse.down();
+    await page.evaluate(() => { window.KiwiLive.queueStatus = () => ({ blocked: 2, total: 2 }); tillKitSync(); });
+    await sleep(150);
+    const mid = await page.evaluate(() => {
+      const bar = document.querySelector('k-tabbar').shadowRoot;
+      return { dot: !!bar.querySelector('.it[data-id="more"] [data-dot]'), same: bar.querySelector('.it[data-id="floor"]') === window.__floorTab };
+    });
+    check(mid.dot, 'under the finger, the bar repaints: a danger dot on More');
+    check(mid.same, 'Floor keeps its button through the repaint');
+    await page.mouse.up();
+    await sleep(450);
+    const s = await state(page);
+    check(s.value === 'floor' && s.mode === 'salle', `the press lands: the floor plan (${s.value}, ${s.mode})`);
+    check(errors.length === 0, 'held press: no page error' + (errors.length ? ' · ' + errors.join(' | ') : ''));
   });
 
   await S.run('390 × 844 · the bill bar above the capsule', async (tr) => {

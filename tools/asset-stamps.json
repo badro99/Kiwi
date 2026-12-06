@@ -320,12 +320,12 @@
     "sha": "2b16f407897e2e9e"
   },
   "assets/caisse-phone.css": {
-    "v": "28",
-    "sha": "4c1fae7813db6826"
+    "v": "29",
+    "sha": "8e8da2b53bb2d46f"
   },
   "assets/caisse-phone.js": {
-    "v": "17",
-    "sha": "23cb2dd69e1edb37"
+    "v": "18",
+    "sha": "79d595876dd7b0a7"
   },
   "assets/caisse-print-recovery.js": {
     "v": "12",
@@ -1272,8 +1272,8 @@
     "sha": "950320329471314e"
   },
   "assets/kit/nav.js": {
-    "v": "11",
-    "sha": "3cc35349a4d5f06b"
+    "v": "12",
+    "sha": "acf46f04f8680997"
   },
   "assets/kit/ordering.css": {
     "v": "7",
@@ -2824,16 +2824,16 @@
     "sha": "f5b140fee5f04dc7"
   },
   "assets/serveur-app.js": {
-    "v": "50",
-    "sha": "4c2c77958a92dba6"
+    "v": "51",
+    "sha": "e6ba03c9b7404785"
   },
   "assets/serveur-courses.js": {
     "v": "1",
     "sha": "557630f38b3e26c5"
   },
   "assets/serveur-lang.js": {
-    "v": "23",
-    "sha": "6276f2f4f2c91287"
+    "v": "24",
+    "sha": "bfd31f30a5334aaf"
   },
   "assets/serveur-paid-stay.js": {
     "v": "2",
@@ -2847,6 +2847,10 @@
     "v": "1",
     "sha": "d8e9cb7fea38589b"
   },
+  "assets/serveur/open-table-follow.mjs": {
+    "v": "1",
+    "sha": "359c3391f799e1ee"
+  },
   "assets/serveur/payment-support.js": {
     "v": "13",
     "sha": "f8a5b668e7497456"
@@ -2855,9 +2859,13 @@
     "v": "1",
     "sha": "5911048d786d702a"
   },
+  "assets/serveur/sale-post.mjs": {
+    "v": "3",
+    "sha": "91473515fc57a750"
+  },
   "assets/serveur/service.js": {
-    "v": "74",
-    "sha": "3ba6aaae819ab3ba"
+    "v": "79",
+    "sha": "ea3f85b6623f5ede"
   },
   "assets/service-requests.js": {
     "v": "7",

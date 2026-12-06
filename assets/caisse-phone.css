@@ -144,6 +144,7 @@
     transition: transform var(--k-dur-1, 90ms) var(--k-glide, ease);
   }
   .kq-table:active { transform: scale(.97); }
+  .kq-table > * { pointer-events: none; }   /* the press is always on the card: its text is redrawn in place */
   .kq-table-num { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.15; }
   .kq-table-st { font-size: 13px; font-weight: 600; }
   .kq-table-meta { font-size: 12px; color: var(--k-ink-3); }

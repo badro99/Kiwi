@@ -18,6 +18,8 @@
 'use strict';
 var CACHE = 'kiwi-app-v674';
 var SHELL = [
+  '/assets/serveur/open-table-follow.mjs?v=1',
+  '/assets/serveur/sale-post.mjs?v=3',
   '/assets/caisse/deals.js?v=5',
   '/assets/menu-promos-studio.js?v=4',
   '/assets/hotel/stay-invoice.mjs?v=2',
@@ -228,8 +230,8 @@ var SHELL = [
   '/assets/serveur-shell.css?v=17',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
   '/assets/serveur/payment-support.js?v=13',
-  '/assets/serveur/service.js?v=74',
-  '/assets/serveur-app.js?v=50',
+  '/assets/serveur/service.js?v=79',
+  '/assets/serveur-app.js?v=51',
   /* L'écran cuisine. Dans la coquille hors-ligne parce qu'une cuisine est
      l'endroit du commerce où le wifi est le plus mauvais · mur porteur, four,
      sous-sol. La tablette doit au minimum se rouvrir sur son dernier tableau
@@ -497,7 +499,7 @@ var SHELL = [
   '/assets/device-access.js?v=4',
   '/assets/operator-access.js?v=2',
   '/assets/auth-guard.js?v=2',
-  '/assets/serveur-lang.js?v=23',
+  '/assets/serveur-lang.js?v=24',
   '/assets/idle-lock.js?v=2',
   '/assets/caisse-hardware.js?v=20',
   '/assets/live-socket.js?v=7',
@@ -638,8 +640,8 @@ var SHELL = [
   '/assets/pos-epicerie-2027.css?v=2',
   '/assets/caisse-more-2027.css?v=4',
   '/assets/caisse-options-2027.css?v=3',
-  '/assets/caisse-phone.css?v=28',
-  '/assets/caisse-phone.js?v=17',
+  '/assets/caisse-phone.css?v=29',
+  '/assets/caisse-phone.js?v=18',
   '/assets/pos-maison/kit-2027.js?v=20',
   '/assets/kit/strings/kit.fr.js?v=2',
   '/assets/kit/strings/kit.en.js?v=2',
@@ -683,7 +685,7 @@ var SHELL = [
   '/assets/kit/controls/switch.js?v=1',
   '/assets/kit/elements.js?v=4',
   '/assets/kit/layout.js?v=1',
-  '/assets/kit/nav.js?v=11',
+  '/assets/kit/nav.js?v=12',
   '/assets/kit/till.js?v=71',
   '/assets/kit/till-frame.js?v=20',
   '/assets/kit/till-attendance.js?v=1',

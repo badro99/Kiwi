@@ -301,7 +301,7 @@ function sender({ fetch, online = true }) {
 }
 ok('« Lancer » montre qu’il travaille', /btn\.classList\.add\('is-busy'\);\s*btn\.setAttribute\('aria-busy', 'true'\);/.test(html)
   && html.includes("employeeTranslation('Envoi en cours…')"));
-ok('un délai d’envoi a son message', /'timeout':\s*'pas de réponse du serveur · commande NON confirmée, réessayez'/.test(html));
+ok('un délai d’envoi a son message', /'timeout':\s*'réponse perdue · commande gardée, elle repartira seule sans doublon'/.test(html));
 
 /* ══ 6 · Encaisser ou demander l'addition hors ligne ═════════════════════ */
 function payer({ fetch, offline = false }) {
@@ -333,9 +333,16 @@ function payer({ fetch, offline = false }) {
   ok('le message dit qu’il n’est pas enregistré', p.toasts[0] === OFFLINE_PAY);
   ok('la table revient à « addition demandée »', p.t.status === 'bgha-ykhlass' && p.ctx.employeePaymentsInFlight.size === 0);
 
-  const net = payer({ fetch: () => Promise.reject(new TypeError('Failed to fetch')) });
+  /* Rework serveur, 6 déc. 2026 (assets/serveur/sale-post.mjs) : la requête a pu
+     partir avant la coupure. Le téléphone rejoue la même vente une fois ; muette
+     deux fois, elle est « non confirmée », jamais « pas enregistrée » : la carte
+     a peut-être déjà été débitée au terminal. */
+  let tries = 0;
+  const net = payer({ fetch: () => { tries++; return Promise.reject(new TypeError('Failed to fetch')); } });
   await net.ctx.markTablePaid('3', 'card');
-  ok('réseau tombé pendant l’envoi : même message, même retour arrière', net.toasts[0] === OFFLINE_PAY && net.t.status === 'bgha-ykhlass');
+  ok('réseau tombé pendant l’envoi : la même vente est rejouée une fois', tries === 2);
+  ok('puis « non confirmé, ne repassez pas la carte », jamais « pas enregistré », et la table revient',
+    /non confirmé, ne repassez pas la carte/.test(net.toasts[0] || '') && net.toasts[0] !== OFFLINE_PAY && net.t.status === 'bgha-ykhlass');
 
   const log = [];
   const slow = payer({ fetch: hanging(log) });
@@ -398,7 +405,7 @@ ok('une addition demandée hors ligne échoue tout de suite, sans basculer la ta
   ok('les messages par table ont leur patron',
     tr('Table 3 · paiement non confirmé, réessayez', 'en') === 'Table 3 · payment not confirmed, try again'
     && tr('Table 3 · paiement non confirmé, ne repassez pas la carte, réessayez', 'en') === 'Table 3 · payment not confirmed, do not run the card again, just retry'
-    && !!tr('Table 3 · pas de réponse du serveur · commande NON confirmée, réessayez', 'ar')
+    && !!tr('Table 3 · réponse perdue · commande gardée, elle repartira seule sans doublon', 'ar')
     && !!tr('Table 3 · part 2 non confirmée, réessayez', 'en')
     && tr('Table 3 · part 2 non confirmée, ne repassez pas la carte, réessayez', 'en') === 'Table 3 · share 2 not confirmed, do not run the card again, just retry');
   ok('aucun tiret cadratin dans les nouveaux textes', fr.every((s) => !s.includes('—')));

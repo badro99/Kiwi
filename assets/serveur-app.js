@@ -897,8 +897,8 @@
       'unsendable-lines':   'lignes non identifiées · commande NON envoyée, retirez-les et resaisissez',
       'not-configured':     'service indisponible · commande NON envoyée',
       'no-merchant':        'aucun commerce appairé · commande NON envoyée',
-      'offline':            'hors ligne · commande NON envoyée, réessayez',
-      'timeout':            'pas de réponse du serveur · commande NON confirmée, réessayez',
+      'offline':            'hors ligne · commande gardée, elle partira seule au retour du réseau',   // svDrainPendingBatches la renvoie, même référence
+      'timeout':            'réponse perdue · commande gardée, elle repartira seule sans doublon',   // délai, 5xx ou connexion coupée : le lot a pu arriver
     };
     function serviceOrderInitials(name) {
       const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
@@ -1075,11 +1075,11 @@
             return svSendOrderBatch(tableId).then((nextResult) => nextResult.ok ? result : nextResult);
           }
           if (status === 400 || (status === 409 && !(j && j.retry))) svForgetPending(tableId);   // refus définitif : rien n'est écrit, et ce lot figé échouerait pareil à chaque « Lancer » ; le prochain envoi part de l'écran, le toast nomme le plat
-          return { ok: false, error: (j && j.error) || ('http-' + status), names: ['unknown', 'unavailable', 'invalidOptions', 'archived', 'formulaOnly'].flatMap((k) => (j && Array.isArray(j[k]) ? j[k] : [])).filter(Boolean) };
+          return { ok: false, error: status >= 500 ? 'timeout' : ((j && j.error) || ('http-' + status)), names: ['unknown', 'unavailable', 'invalidOptions', 'archived', 'formulaOnly'].flatMap((k) => (j && Array.isArray(j[k]) ? j[k] : [])).filter(Boolean) };
         })
         /* Délai dépassé : le serveur a peut-être reçu le lot. Le lot garde sa
            référence, un nouvel essai sera reconnu comme le même envoi. */
-        .catch((err) => ({ ok: false, error: err && err.timeout ? 'timeout' : 'offline' }));
+        .catch((err) => ({ ok: false, error: (err && err.timeout) || !svKnownOffline() ? 'timeout' : 'offline' }));   // en ligne, une requête coupée a pu arriver : « gardée », jamais « NON envoyée »
     }
     /* « Lancer » ne reste jamais grisé sans fin : au-delà, la réponse est un
        échec lisible et la commande reste à envoyer. */

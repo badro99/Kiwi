@@ -265,10 +265,11 @@ async function tillAdds(page, itemId) {
 }
 /* ── La caisse sur un téléphone (r22, tables#A2) ──────────────────────────
    L'addition y est une feuille sous la barre « Addition » ; le pouce touche
-   la table sur le plan, puis le bouton de l'addition. */
+   la carte de la table (sur un téléphone le plan devient des cartes,
+   assets/caisse-phone.js, 6 déc. 2026), puis le bouton de l'addition. */
 async function phoneTable(page) {
   if (await page.evaluate(() => mode !== 'salle')) { await page.click('k-tabbar >>> .it[data-id="floor"]'); await page.waitForFunction(() => mode === 'salle', { timeout: 8000 }); }
-  const cell = `.cplan-tbl[data-table="${T}"]`;
+  const cell = `.kq-tables .kq-table[data-for="${T}"]`;
   await page.waitForSelector(cell, { visible: true, timeout: 10000 });
   await page.$eval(cell, (c) => c.scrollIntoView({ block: 'center' }));
   await page.click(cell);
