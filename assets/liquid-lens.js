@@ -179,9 +179,19 @@
         new MutationObserver(function () {
           if (rec.lens.parentNode === container) return;
           container.insertBefore(rec.lens, container.firstChild);
-          var list = container.querySelectorAll(cfg.item), idx = -1;
-          for (var i = 0; i < list.length; i++) { if (cfg.active(list[i])) { idx = i; break; } }
-          window.KiwiLens.move(container, idx);
+          var idx = function () {
+            var list = container.querySelectorAll(cfg.item);
+            for (var i = 0; i < list.length; i++) { if (cfg.active(list[i])) return i; }
+            return -1;
+          };
+          window.KiwiLens.move(container, idx());
+          /* The new row can still shift a pixel or two once it is laid out
+           * (seen in Arabic): settle on the final box after the glide. */
+          setTimeout(function () {
+            var calm = false;
+            try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) {}
+            window.KiwiLens.move(container, idx(), { phase: calm ? 'instant' : 'settle' });
+          }, 450);
         }).observe(container, { childList: true });
       }
       return;
