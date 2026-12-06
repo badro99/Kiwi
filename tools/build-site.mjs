@@ -164,7 +164,7 @@ export function header(locale, routes, active, isHome, ask) {
       <div class="nav-end">
         <a class="nav-signin" href="/dashboard.html">${esc(c.signIn)}</a>
         ${demo('button--small')}
-        ${ask ? '' : `<a class="button button--mint button--small nav-trial" href="${esc(signup('basic'))}">${esc(c.navTrial)}</a>`}
+        <a class="button button--mint button--small nav-trial" href="${esc(signup('basic'))}">${esc(c.navTrial)}</a>
         ${languageMenu(locale, routes, isHome)}
         <details class="nav-menu">
           <summary aria-label="${esc(c.menu)}">${icon('menu', 'when-closed')}${icon('close', 'when-open')}</summary>
@@ -193,6 +193,7 @@ export function footer(locale) {
           <li><a href="${esc(home)}#pricing">${esc(c.pricing)}</a></li>
           <li><a href="${esc(home)}#security">${esc(c.security)}</a></li>
           <li><a href="${esc(FEATURE_LINKS.guides[locale])}">${esc(c.guides)}</a></li>
+          <li><a href="${esc(DIRECTORY_HOME[locale])}">${esc(c.directory)}</a></li>
         </ul></nav>
         <nav aria-label="${esc(c.legal)}"><p class="foot-h">${esc(c.legal)}</p><ul>
           <li><a href="/mentions-legales.html">${esc(c.legalNotice)}</a></li>
@@ -200,11 +201,13 @@ export function footer(locale) {
           <li><a href="/terms.html">${esc(c.terms)}</a></li>
           <li><a href="/cookies.html">${esc(c.cookies)}</a></li>
         </ul></nav>
-        <div><p class="foot-h">${esc(c.talk)}</p><ul>
+        <nav aria-label="${esc(c.talk)}"><p class="foot-h">${esc(c.talk)}</p><ul>
+          <li><a href="/support.html">${esc(c.support)}</a></li>
+          <li><a href="/status.html">${esc(c.status)}</a></li>
           <li><a href="tel:+212624495159" dir="ltr">+212 624 495 159</a></li>
           <li><a href="mailto:contact@kiwi-os.com" dir="ltr">contact@kiwi-os.com</a></li>
           <li><a href="${esc(wa(pricingCopy[locale].demoMessages.demo))}" target="_blank" rel="noreferrer">WhatsApp</a></li>
-        </ul></div>
+        </ul></nav>
       </div>
       <div class="footer-base"><p>© 2026 · Kiwi. ${esc(c.rights)}</p><p>${esc(c.trial)}</p></div>
     </div>
@@ -290,6 +293,7 @@ export function head(locale, page) {
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=${LEGACY_FACES_V}">
   <link rel="stylesheet" href="/assets/site/site.css?v=${SITE_CSS_V}">
+  <link rel="stylesheet" href="/assets/site/icons.css?v=${stamp('assets/site/icons.css')}">
   <script>document.documentElement.classList.add('js')</script>
   <script type="application/ld+json">${json(page.ld)}</script>
 </head>`;

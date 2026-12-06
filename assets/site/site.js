@@ -19,6 +19,20 @@
   var root = document.documentElement;
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* ── Indication courte au téléphone ─────────────────────────────────
+   * Un champ qui porte data-placeholder-short (la recherche des guides)
+   * prend l'indication courte sous 600 px : la longue y était coupée. */
+  var narrow = window.matchMedia && window.matchMedia('(max-width: 600px)');
+  var shortFields = Array.prototype.slice.call(document.querySelectorAll('[data-placeholder-short]'));
+  if (narrow && shortFields.length) {
+    shortFields.forEach(function (f) { f.setAttribute('data-placeholder-long', f.getAttribute('placeholder') || ''); });
+    var fitHint = function () {
+      shortFields.forEach(function (f) { f.setAttribute('placeholder', f.getAttribute(narrow.matches ? 'data-placeholder-short' : 'data-placeholder-long')); });
+    };
+    fitHint();
+    if (narrow.addEventListener) narrow.addEventListener('change', fitHint);
+  }
+
   /* ── Apparition ─────────────────────────────────────────────────────── */
   var blocks = document.querySelectorAll('[data-reveal]');
   blocks.forEach(function (el) {
@@ -147,6 +161,32 @@
     cta.addEventListener('pointerleave', function () { cta.style.setProperty('--px', '0'); cta.style.setProperty('--py', '0'); });
   }
 
+  /* ── Bords du sélecteur qui défile (téléphone) ───────────────────────
+   * Quand les libellés débordent, data-scroll dit quel bord cache encore
+   * quelque chose (site.css efface ce bord) : start, mid, end, ou fit quand
+   * tout tient. En arabe, scrollLeft va de 0 à -max : on compare sa valeur
+   * absolue. `bring` ramène un bouton choisi (ou passé par le tour
+   * automatique) au milieu du sélecteur, sans faire défiler la page. */
+  var switches = Array.prototype.slice.call(document.querySelectorAll('.switch'));
+  var edge = function (el) {
+    var max = el.scrollWidth - el.clientWidth;
+    var x = Math.abs(el.scrollLeft);
+    el.setAttribute('data-scroll', max <= 1 ? 'fit' : x <= 1 ? 'start' : x >= max - 1 ? 'end' : 'mid');
+  };
+  switches.forEach(function (el) {
+    edge(el);
+    el.addEventListener('scroll', function () { edge(el); }, { passive: true });
+  });
+  window.addEventListener('resize', function () { switches.forEach(edge); }, { passive: true });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { switches.forEach(edge); });
+  var bring = function (el, b) {
+    if (!el || el.scrollWidth - el.clientWidth <= 1) return;
+    var box = el.getBoundingClientRect();
+    var r = b.getBoundingClientRect();
+    if (r.left >= box.left + 44 && r.right <= box.right - 44) return;
+    el.scrollBy({ left: (r.left + r.width / 2) - (box.left + box.width / 2), behavior: reduce ? 'auto' : 'smooth' });
+  };
+
   /* ── Sélecteur de métier ────────────────────────────────────────────── */
   var picker = document.querySelector('[data-switch]');
   var till = document.getElementById('hero-till');
@@ -173,6 +213,7 @@
       if (index === current) return;
       current = index;
       var b = buttons[index];
+      bring(picker, b);
       buttons.forEach(function (other, i) {
         other.classList.toggle('on', i === index);
         other.setAttribute('aria-pressed', String(i === index));
@@ -190,7 +231,9 @@
         if (tag) {
           tag.href = b.getAttribute('data-href');
           tag.querySelector('span').textContent = b.getAttribute('data-name');
-          tag.querySelector('.ms').style.setProperty('--ms', 'url(/assets/icons/material/' + b.getAttribute('data-icon') + '.svg)');
+          /* L'icône est une classe (.ms--<nom>, assets/site/icons.css), jamais un style en ligne. */
+          var ms = tag.querySelector('.ms');
+          ms.className = ms.className.replace(/\bms--[a-z0-9_]+/, 'ms--' + b.getAttribute('data-icon'));
         }
         till.classList.remove('is-swapping');
         /* Le dôme s'éclaire au moment où la nouvelle caisse se pose. */
@@ -246,6 +289,7 @@
       if (index === at) return;
       at = index;
       var b = tabButtons[index];
+      bring(tabs, b);
       tabButtons.forEach(function (o, i) { o.classList.toggle('on', i === index); o.setAttribute('aria-pressed', String(i === index)); });
       var mine = ++tabToken;
       var next = new Image();

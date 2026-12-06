@@ -33,7 +33,7 @@ export const WORDS = { fr: { add: 'ajouter', report: 'signaler' }, en: { add: 'a
 
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ldJson = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-const icon = (name, extra = '') => `<i class="ms${extra ? ' ' + extra : ''}" aria-hidden="true" style="--ms:url(/assets/icons/material/${name}.svg)"></i>`;
+const icon = (name, extra = '') => `<i class="ms ms--${name}${extra ? ' ' + extra : ''}" aria-hidden="true"></i>`;
 const num = (n, lang) => (lang === 'ar' ? `<bdi dir="ltr">${n}</bdi>` : String(n));
 const two = (i) => String(i + 1).padStart(2, '0');
 const cityName = (slug, lang) => { const c = cityBySlug(slug); return c ? c.label[lang] : slug; };
@@ -87,6 +87,7 @@ ${canonical && !noindex ? `  <link rel="canonical" href="${esc(url)}">\n${altern
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${ASSETS.legacyFaces}">
   <link rel="stylesheet" href="${ASSETS.siteCss}">
+  <link rel="stylesheet" href="${ASSETS.iconsCss}">
   <link rel="stylesheet" href="${ASSETS.directoryCss}">
   <script>document.documentElement.classList.add('js')</script>
 ${ld.map((x) => `  <script type="application/ld+json">${ldJson(x)}</script>`).join('\n')}

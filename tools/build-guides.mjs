@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
-  LEGACY_FACES_V, ROOT, SITE, UI, absolute, alternateLinks as chromeAlternates, esc, landingFooter, header as chromeHeader,
+  LEGACY_FACES_V, ROOT, SITE, UI, absolute, alternateLinks as chromeAlternates, esc, header as chromeHeader,
   icon, json, localizeFooterAnchors, plainText, sitemapRow as chromeSitemapRow, stamp, writeOrCheck as chromeWriteOrCheck,
 } from './site-chrome.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES, FEATURES_MODIFIED } from '../content/features/manifest.mjs';
@@ -27,11 +27,17 @@ const CHECK = process.argv.includes('--check');
  * filtres, états vides et parcours. Les trois langues sont rédigées, pas
  * traduites mot à mot, et l'arabe isole chaque nombre avec <bdi dir="ltr">
  * pour que « 9 min » ne se réordonne pas au milieu d'une phrase RTL. */
+/* Un nombre arabe et son nom accordé : un, deux (le duel, sans chiffre),
+ * 3 à 10 (pluriel), 11 et plus (singulier accusatif). Le chiffre est isolé
+ * dans <bdi dir="ltr"> comme partout ailleurs. */
+const arCount = (n, [one, two, few, many]) => (n === 1 ? one : n === 2 ? two : `<bdi dir="ltr">${n}</bdi> ${n >= 3 && n <= 10 ? few : many}`);
+
 const LIB = Object.freeze({
   fr: {
     toolsLabel: 'Rechercher et filtrer les guides',
     searchLabel: 'Rechercher un guide',
     searchPlaceholder: 'Rechercher un sujet, une question ou un guide…',
+    searchPlaceholderShort: 'Un sujet, une question…',
     searchHelp: 'La recherche porte sur les titres, les résumés, les catégories et les mots-clés. Tout se passe dans votre navigateur, sans compte ni envoi de données.',
     goalsTitle: 'Commencez par le problème à régler',
     goalsLabel: 'Filtrer les guides par problème',
@@ -60,6 +66,7 @@ const LIB = Object.freeze({
     toolsLabel: 'Search and filter the guides',
     searchLabel: 'Search a guide',
     searchPlaceholder: 'Search a topic, a question or a guide…',
+    searchPlaceholderShort: 'A topic, a question…',
     searchHelp: 'Search covers titles, summaries, categories and keywords. It runs in your browser, with no account and nothing sent anywhere.',
     goalsTitle: 'Start from the problem to solve',
     goalsLabel: 'Filter the guides by problem',
@@ -88,6 +95,7 @@ const LIB = Object.freeze({
     toolsLabel: 'ابحث في الأدلة وصنفها',
     searchLabel: 'ابحث عن دليل',
     searchPlaceholder: 'ابحث عن موضوع أو سؤال أو دليل…',
+    searchPlaceholderShort: 'موضوع أو سؤال…',
     searchHelp: 'يشمل البحث العناوين والملخصات والتصنيفات والكلمات المفتاحية. يعمل داخل متصفحك، دون حساب ودون إرسال أي بيانات.',
     goalsTitle: 'ابدأ من المشكلة التي تريد حلها',
     goalsLabel: 'تصفية الأدلة حسب المشكلة',
@@ -96,19 +104,21 @@ const LIB = Object.freeze({
     gridTitle: 'المكتبة',
     read: 'اقرأ الدليل',
     category: 'التصنيف',
-    minutes: (n) => `<bdi dir="ltr">${n}</bdi> دقيقة قراءة`,
+    /* L'arabe accorde le nom au nombre : 3 à 10 au pluriel, 11 et plus au
+     * singulier accusatif. « دقيقة قراءة » était un calque de « min de lecture ». */
+    minutes: (n) => `تُقرأ في ${arCount(n, ['دقيقة', 'دقيقتين', 'دقائق', 'دقيقة'])}`,
     updated: (d) => `حُدّث في ${d}`,
     published: (d) => `نُشر في ${d}`,
-    total: (n) => `<bdi dir="ltr">${n}</bdi> أدلة منشورة`,
-    filteredOne: (total) => `<bdi dir="ltr">{n}</bdi> من <bdi dir="ltr">${total}</bdi> دليل معروض`,
-    filteredMany: (total) => `<bdi dir="ltr">{n}</bdi> من <bdi dir="ltr">${total}</bdi> أدلة معروضة`,
-    emptyTitle: 'لا يوجد دليل يطابق هذه التصفية.',
-    emptyBody: 'جرب كلمة أخرى أو تصنيفا آخر، أو عد إلى المكتبة الكاملة.',
-    reset: 'إعادة ضبط التصفية',
-    pathsTitle: 'مسارات موجهة',
-    pathsDeck: 'الأدلة نفسها، مرتبة حسب تسلسل اتخاذ القرار.',
+    total: (n) => arCount(n, ['دليل واحد منشور', 'دليلان منشوران', 'أدلة منشورة', 'دليلا منشورا']),
+    filteredOne: (total) => `النتائج: <bdi dir="ltr">{n}</bdi> من أصل <bdi dir="ltr">${total}</bdi>`,
+    filteredMany: (total) => `النتائج: <bdi dir="ltr">{n}</bdi> من أصل <bdi dir="ltr">${total}</bdi>`,
+    emptyTitle: 'لا يوجد دليل بهذه المعايير.',
+    emptyBody: 'جرّب كلمة أخرى أو تصنيفا آخر، أو ارجع إلى المكتبة كاملة.',
+    reset: 'إلغاء التصفية',
+    pathsTitle: 'مسارات قراءة',
+    pathsDeck: 'نفس الأدلة، بالترتيب الذي يُتّخذ به القرار.',
     step: (n) => `الخطوة <bdi dir="ltr">${n}</bdi>`,
-    pathLength: (n) => `<bdi dir="ltr">${n}</bdi> أدلة`,
+    pathLength: (n) => arCount(n, ['دليل واحد', 'دليلان', 'أدلة', 'دليلا']),
     factGuides: 'أدلة منشورة', factLanguages: 'اللغات', factUpdated: 'آخر مراجعة',
     ctaDemo: 'شاهد Kiwi في مطعمك',
   },
@@ -347,7 +357,7 @@ function searchMarkup(locale) {
   return `<div class="library-tools" data-library-tools role="search" aria-label="${esc(lib.toolsLabel)}">
 <div class="search-field"><label class="visually-hidden" for="guides-search">${esc(lib.searchLabel)}</label>
 ${icon('search', 'search-icon')}
-<input type="search" id="guides-search" data-guides-search placeholder="${esc(lib.searchPlaceholder)}" autocomplete="off" spellcheck="false" aria-describedby="guides-search-help"></div>
+<input type="search" id="guides-search" data-guides-search placeholder="${esc(lib.searchPlaceholder)}" data-placeholder-short="${esc(lib.searchPlaceholderShort)}" autocomplete="off" spellcheck="false" aria-describedby="guides-search-help"></div>
 <p class="visually-hidden" id="guides-search-help">${esc(lib.searchHelp)}</p>
 <nav class="goal-rail" aria-labelledby="goals-title">
 <h2 class="rail-title" id="goals-title">${esc(lib.goalsTitle)}</h2>
@@ -568,10 +578,23 @@ function dressMain(markup, id, locale) {
   const open = `<main id="${id}">`;
   if (!markup.startsWith(open)) throw new Error(`${id}/${locale}: le fragment doit s'ouvrir sur ${open}`);
   const kind = id === 'article' ? 'ed--article' : 'ed--hub';
-  return `<main id="${id}" class="ed ${kind}">` + markup.slice(open.length)
+  const dressed = `<main id="${id}" class="ed ${kind}">` + markup.slice(open.length)
     .replace(/<h1 class="(article-title|library-title)"/, '<h1 class="$1 display"')
     .replaceAll(ARROW_TEXT, `<span class="arrow" aria-hidden="true">${icon('north_east')}</span>`)
     .replace(/<\/main>$/, `${trialCta(locale)}\n</main>`);
+  return locale === 'fr' ? frenchSpacing(dressed) : dressed;
+}
+
+/* La typographie française : une espace insécable avant « : ; ! ? » et à
+ * l'intérieur des guillemets, pour qu'un titre ne commence jamais une ligne
+ * par « : formule » (revue du 7 déc. 2026, point 7). Posée ici, au rendu, sur
+ * les seuls nœuds de texte (jamais dans une balise ni un attribut), pour que
+ * les textes sources restent écrits simplement. */
+function frenchSpacing(html) {
+  return html.replace(/(<(script|style)\b[\s\S]*?<\/\2>)|>([^<]+)</g, (whole, raw, _tag, text) => {
+    if (raw) return raw;
+    return `>${text.replace(/ ([:;!?»])/g, ' $1').replace(/« /g, '« ')}<`;
+  });
 }
 
 function structuredData(cluster, locale) {
@@ -752,29 +775,24 @@ const writeOrCheck = (file, expected, drift) => chromeWriteOrCheck(file, expecte
  * page de guide. Les liens de langue de l'en-tête sont des jetons
  * (%%ROUTE_fr%%) que la page remplace par ses propres adresses. */
 const DIRECTORY_ROUTES = Object.freeze({ fr: '/fr/annuaire/', en: '/en/directory/', ar: '/ar/annuaire/' });
-const DIRECTORY_LABEL = Object.freeze({ fr: 'Annuaire Kiwi', en: 'Kiwi directory', ar: 'دليل Kiwi' });
-function withDirectoryLink(footer, locale) {
-  const pricing = /<li><a href="[^"]*#pricing"([^>]*)>[^<]*<\/a><\/li>/;
-  if (!pricing.test(footer)) throw new Error(`${locale}: footer has no #pricing link to place the directory after`);
-  return footer.replace(pricing, (li, attrs) => `${li}<li><a href="${DIRECTORY_ROUTES[locale]}"${attrs}>${esc(DIRECTORY_LABEL[locale])}</a></li>`);
-}
 function contentStamp(rel) {
   const digest = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, rel))).digest('hex');
   return parseInt(digest.slice(0, 7), 16);
 }
 /* Depuis le 7 déc. 2026, l'annuaire porte le cadre de l'accueil (tools/build-site.mjs) :
- * même en-tête, même pied de page (avec le lien de l'annuaire), site.css et site.js.
- * `footerByLocale` (le pied des guides) n'est plus lu ici. */
+ * même en-tête, même pied de page, site.css et site.js. Le pied de l'accueil
+ * porte lui-même le lien de l'annuaire (revue du 7 déc., point 10) : plus d'ajout ici. */
 import { header as siteHeader, footer as siteFooter } from './build-site.mjs';
 function directoryChrome() {
   const tokens = Object.fromEntries(PUBLISHED_LOCALES.map((code) => [code, `%%ROUTE_${code}%%`]));
   const chrome = Object.fromEntries(PUBLISHED_LOCALES.map((locale) => [locale, {
     header: siteHeader(locale, tokens, 'directory', false),
-    footer: withDirectoryLink(siteFooter(locale), locale),
+    footer: siteFooter(locale),
   }]));
   const assets = {
     legacyFaces: `/assets/fonts/legacy-faces.css?v=${LEGACY_FACES_V}`,
     siteCss: `/assets/site/site.css?v=${stamp('assets/site/site.css')}`,
+    iconsCss: `/assets/site/icons.css?v=${stamp('assets/site/icons.css')}`,
     directoryCss: `/assets/directory/directory.css?v=${contentStamp('assets/directory/directory.css')}`,
     lens: `/assets/liquid-lens.js?v=${stamp('assets/liquid-lens.js')}`,
     trades: `/assets/trades.js?v=${stamp('assets/trades.js')}`,
@@ -797,9 +815,6 @@ const expectedOutputs = new Set(clusters.flatMap((cluster) => PUBLISHED_LOCALES.
 const unexpected = listPublishedGuideFiles().filter((file) => !expectedOutputs.has(file));
 if (unexpected.length) throw new Error(`published guide pages missing from manifest:\n${unexpected.map((file) => '  ' + path.relative(ROOT, file)).join('\n')}`);
 
-const footers = Object.fromEntries(PUBLISHED_LOCALES.map((locale) => {
-  return [locale, withDirectoryLink(landingFooter(locale), locale)];
-}));
 const drift = [];
 for (const cluster of clusters) {
   for (const locale of PUBLISHED_LOCALES) {
@@ -807,7 +822,7 @@ for (const cluster of clusters) {
   }
 }
 writeOrCheck(path.join(ROOT, 'sitemap.xml'), renderSitemap(), drift);
-writeOrCheck(path.join(ROOT, 'functions', 'api', '_directory-chrome.js'), directoryChrome(footers), drift);
+writeOrCheck(path.join(ROOT, 'functions', 'api', '_directory-chrome.js'), directoryChrome(), drift);
 
 if (drift.length) {
   console.error('generated guide files are stale:');

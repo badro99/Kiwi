@@ -56,6 +56,13 @@ const titles = new Map();
 const descriptions = new Map();
 const routeSet = new Set(pages.map((p) => p.route));
 
+const { iconsCss } = await import('./build-icons.mjs');
+const ICONS = read('assets/site/icons.css');
+ok(ICONS === iconsCss(), 'assets/site/icons.css : à jour (node tools/build-icons.mjs)');
+const iconRules = new Set(all(ICONS, /^\.ms--([a-z0-9_]+)\{--ms:url\(\/assets\/icons\/material\/\1\.svg\)\}$/gm).map((m) => m[1]));
+ok(iconRules.size > 0 && [...iconRules].every((n) => fs.existsSync(path.join(ROOT, 'assets/icons/material', `${n}.svg`))), 'icons.css : chaque règle vise un dessin vendu');
+const DIRECTORY = { fr: '/fr/annuaire/', en: '/en/directory/', ar: '/ar/annuaire/' };
+
 const familyOf = (route) => [HOME, ...TRADES, COMMERCE].find((page) => Object.values(page.routes).includes(route));
 
 function internalTargetExists(href) {
@@ -126,7 +133,16 @@ for (const { route, html } of pages) {
   // Kiwi Commerce se présente seul (propriétaire, 6 déc. 2026) : aucun concurrent nommé.
   ok(!/shopify|youcan|woocommerce/i.test(html), `${at} : aucun concurrent nommé`);
   ok(!/font-style:\s*italic/i.test(html) && !/<em[\s>]|<i(?![^>]*\bclass="ms\b)[\s>]/.test(html), `${at} : aucun italique`);
-  for (const m of all(html, /\sstyle="([^"]*)"/g)) ok(/^--focus: [\d.]+% [\d.]+%; --zoom: [\d.]+$/.test(m[1]) || /^--ms:url\(\/assets\/icons\/material\/[\w-]+\.svg\)$/.test(m[1]), `${at} : style en ligne limité au détail de capture et à l'icône (${m[1]})`);
+  for (const m of all(html, /\sstyle="([^"]*)"/g)) ok(/^--focus: [\d.]+% [\d.]+%; --zoom: [\d.]+$/.test(m[1]), `${at} : style en ligne limité au détail de capture (${m[1]})`);
+  /* Les icônes sont des classes (revue du 7 déc. 2026, point 12) : chaque
+   * .ms--<nom> a son dessin vendu et sa règle dans assets/site/icons.css. */
+  ok(!html.includes('--ms:'), `${at} : aucune icône en style en ligne`);
+  for (const m of all(html, /class="ms ms--([a-z0-9_]+)/g)) ok(iconRules.has(m[1]), `${at} : l'icône ${m[1]} a sa règle dans icons.css`);
+  ok(html.includes('/assets/site/icons.css?v='), `${at} : charge icons.css`);
+  /* Un seul jeu de liens au pied de chaque page (point 10). */
+  const foot = (html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/) || [''])[0];
+  for (const href of [DIRECTORY[locale], '/support.html', '/status.html']) ok(all(foot, new RegExp(`href="${href}"`, 'g')).length === 1, `${at} : le pied mène une fois à ${href}`);
+  ok(html.includes('class="button button--mint button--small nav-trial"'), `${at} : l'en-tête porte l'essai gratuit`);
 
   for (const m of all(html, /<img\b[^>]*>/g)) {
     const tag = m[0];
@@ -190,7 +206,7 @@ for (const dir of ['content/site', 'content/site/trades']) {
 /* Les deux fichiers du site portent l'estampille du manifeste (tools/asset-stamps.json) :
  * stamp-drift-test exige qu'elle bouge avec le contenu (node tools/bump-stamp.js). */
 const STAMPS = JSON.parse(read('tools/asset-stamps.json'));
-for (const rel of ['assets/site/site.css', 'assets/site/site.js']) {
+for (const rel of ['assets/site/site.css', 'assets/site/site.js', 'assets/site/icons.css']) {
   const v = STAMPS[rel] && STAMPS[rel].v;
   ok(Boolean(v) && pages.every(({ html }) => html.includes(`/${rel}?v=${v}`)), `${rel} : chaque page charge l'estampille du manifeste (${v})`);
 }
