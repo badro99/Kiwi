@@ -51,11 +51,11 @@ for (const viewport of ['tablet', 'phone']) {
     const { page, ctx } = await realPage(h, 'fr', viewport, routes);
     t.defer(() => ctx.close()); t.watch(page);
     const errs = []; page.on('pageerror', (e) => errs.push(e.message));
-    // coverage: surface=console locale=fr viewport=tablet
-    // coverage: surface=console locale=fr viewport=phone
     const small = [], tiny = [];
     for (const hash of ['#today', '#fleet', '#merchant/' + merchant]) {
       t.step(hash);
+      // coverage: surface=console locale=fr viewport=tablet
+      // coverage: surface=console locale=fr viewport=phone
       await page.goto(h.base + '/kiwi-admin.html' + hash, { waitUntil: 'load' });
       await page.waitForFunction(() => document.querySelector('#op-freshness') && !/Connexion aux données/.test(document.querySelector('#op-freshness').textContent), { timeout: 30000 });
       await sleep(500);

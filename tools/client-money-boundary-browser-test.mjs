@@ -62,7 +62,7 @@ try {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewport({ width: 1280, height: 860 });
-  // coverage: surface=caisse locale=fr viewport=desktop
+  // coverage: surface=caisse-boutique locale=fr viewport=desktop
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForFunction(() => window.KiwiClients && KiwiClients.list().length > 0);
   // Un avoir de 90 MAD au nom de d2 : le panneau « Argent en cours » a quelque chose à montrer.
