@@ -366,9 +366,6 @@ html[lang="ar"] :is(.proof-list h3, .tier h3, .day time, .quote footer b) { lett
  * est coupé sous sa rangée de chiffres et s'efface, la caisse s'y pose. */
 .stage--pair .device--desk { -webkit-mask: linear-gradient(#000 62%, rgba(0, 0, 0, .3) 80%, transparent 92%); mask: linear-gradient(#000 62%, rgba(0, 0, 0, .3) 80%, transparent 92%); }
 .stage--pair .device--desk img { aspect-ratio: 16 / 9.6; }
-/* Le sélecteur fait partie du cadre : il est posé sur son bord haut, et le
- * cadre garde une bande vide dessous, rien de l'écran n'est caché. */
-.switch-wrap + .stage .device--desk { padding-block-start: clamp(40px, 3.4vw, 46px); background: linear-gradient(rgba(125, 242, 176, .06), transparent 46px), rgba(10, 13, 12, .7); }
 .device {
   position: relative;
   padding: clamp(6px, .8vw, 10px);
@@ -433,7 +430,8 @@ html[lang="ar"] :is(.proof-list h3, .tier h3, .day time, .quote footer b) { lett
 
 /* Le sélecteur de métier : la lentille passe d'un métier à l'autre et change
  * la caisse posée devant le tableau de bord. */
-.switch-wrap { position: relative; z-index: 3; display: flex; justify-content: center; margin-block-end: -29px; }
+/* Le sélecteur se tient au-dessus du cadre, à distance : il ne coupe plus son bord. */
+.switch-wrap { position: relative; z-index: 3; display: flex; justify-content: center; margin-block-end: clamp(18px, 2.2vw, 28px); }
 .switch {
   display: inline-flex;
   flex-wrap: wrap;
@@ -463,12 +461,13 @@ html[lang="ar"] :is(.proof-list h3, .tier h3, .day time, .quote footer b) { lett
   cursor: pointer;
   transition: color 180ms var(--ease);
 }
-.switch button .ms { width: 18px; height: 18px; color: var(--mint); }
+.switch button .ms { width: 18px; height: 18px; color: inherit; }
+.switch button.on .ms { color: var(--mint); }
 .switch button:hover, .switch button.on { color: var(--text); }
 .switch:not([data-kw-lens]) button.on { background: var(--mint-wash); }
 .switch .kw-lens, .switch .kw-lens--brand { background: var(--mint-wash); box-shadow: inset 0 0 0 1px var(--mint-line), 0 0 24px rgba(0, 255, 174, .12); }
 /* Dans le héros, la pastille prend la lumière du dôme qui se lève derrière elle. */
-.hero-visual .switch .kw-lens { box-shadow: inset 0 0 0 1px rgba(125, 242, 176, .5), inset 0 1px 0 rgba(125, 242, 176, .85), 0 -6px 22px -4px rgba(0, 255, 174, .38), 0 0 28px rgba(0, 255, 174, .16); }
+.hero-visual .switch .kw-lens { box-shadow: inset 0 0 0 1px rgba(125, 242, 176, .34), 0 0 18px rgba(0, 255, 174, .1); }
 .demo-label { margin-block-start: 18px; color: var(--text-faint); font-size: 13px; text-align: center; }
 
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
@@ -1218,8 +1217,8 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
   /* Sur téléphone, la caisse passe devant (lisible à cette taille) et le
    * tableau de bord se montre en gros plan : les chiffres du jour. */
   .stage--pair { display: flex; flex-direction: column; padding-block-end: 0; }
-  .device--till { position: relative; order: -1; width: 100%; inset: auto; margin: 0; padding-block-start: 40px; background: linear-gradient(rgba(125, 242, 176, .06), transparent 40px), #050605; }
-  .switch-wrap + .stage .device--desk { margin-block-start: 34px; padding-block-start: clamp(6px, .8vw, 10px); background: rgba(10, 13, 12, .7); }
+  .device--till { position: relative; order: -1; width: 100%; inset: auto; margin: 0; background: #050605; }
+  .switch-wrap + .stage .device--desk { margin-block-start: 20px; }
   .stage--pair .device--desk img { aspect-ratio: 1; object-position: 40% 0; }
   [dir="rtl"] .stage--pair .device--desk img { object-position: 58% 0; }
   /* L'apparition ne fait plus attendre : chaque bloc arrive presque d'un coup. */
