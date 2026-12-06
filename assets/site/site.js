@@ -610,7 +610,7 @@
 (function () {
   var pin = document.querySelector('[data-feat-pin]');
   if (!pin || !window.matchMedia) return;
-  var mq = window.matchMedia('(min-width: 993px) and (prefers-reduced-motion: no-preference)');
+  var mq = window.matchMedia('(prefers-reduced-motion: no-preference)');
   var feats = pin.querySelectorAll('.feat');
   var ticks = pin.querySelectorAll('.feat-tick');
   if (feats.length < 2) return;
@@ -668,7 +668,7 @@
 (function () {
   var pin = document.querySelector('[data-proof-pin]');
   if (!pin || !window.matchMedia) return;
-  var mq = window.matchMedia('(min-width: 993px) and (prefers-reduced-motion: no-preference)');
+  var mq = window.matchMedia('(prefers-reduced-motion: no-preference)');
   var list = pin.querySelector('.proof-list');
   var items = list ? list.children : [];
   if (items.length < 2) return;
