@@ -2896,12 +2896,12 @@
     "sha": "b08da8689e842159"
   },
   "assets/site/site.css": {
-    "v": "220208",
-    "sha": "41a2b2fda44ca386"
+    "v": "220212",
+    "sha": "2cb67de4f0e6052f"
   },
   "assets/site/site.js": {
-    "v": "387",
-    "sha": "dbb96dad07fce2b2"
+    "v": "389",
+    "sha": "97c6d8582a7d34ec"
   },
   "assets/smart-inventory.js": {
     "v": "2",

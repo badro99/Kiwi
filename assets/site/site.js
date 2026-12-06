@@ -575,3 +575,35 @@
   window.addEventListener('resize', ask, { passive: true });
   paint();
 })();
+
+/* Les trois piliers dessinés : sur grand écran, une scène épinglée que le
+ * défilement fait passer d'un pilier à l'autre ; le rail se remplit. */
+(function () {
+  var pin = document.querySelector('[data-feat-pin]');
+  if (!pin || !window.matchMedia) return;
+  var mq = window.matchMedia('(min-width: 993px) and (prefers-reduced-motion: no-preference)');
+  var feats = pin.querySelectorAll('.feat');
+  var ticks = pin.querySelectorAll('.feat-tick');
+  if (feats.length < 2) return;
+  var on = -1, queued = false;
+  function paint() {
+    queued = false;
+    if (!pin.classList.contains('is-pinned')) return;
+    var r = pin.getBoundingClientRect();
+    var span = r.height - window.innerHeight;
+    var p = span > 0 ? Math.max(0, Math.min(0.9999, -r.top / span)) : 0;
+    var x = p * feats.length, i = Math.floor(x);
+    ticks.forEach(function (t, k) { t.querySelector('.feat-bar').style.setProperty('--fill', String(k < i ? 1 : k > i ? 0 : (x - i).toFixed(3))); t.classList.toggle('is-on', k === i); });
+    if (i !== on) { feats.forEach(function (f, k) { f.classList.toggle('is-on', k === i); }); on = i; }
+  }
+  function ask() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
+  function apply() {
+    pin.classList.toggle('is-pinned', mq.matches);
+    if (!mq.matches) feats.forEach(function (f) { f.classList.remove('is-on'); });
+    on = -1; ask();
+  }
+  if (mq.addEventListener) mq.addEventListener('change', apply);
+  window.addEventListener('scroll', ask, { passive: true });
+  window.addEventListener('resize', ask, { passive: true });
+  apply();
+})();

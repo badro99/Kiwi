@@ -442,7 +442,10 @@ function renderHome(locale) {
     const [, title, text, claim] = byClaim[id];
     return `<li data-claim="${esc(claim)}"><h3>${esc(title)}</h3><p>${text}</p></li>`;
   }).join('')}</ol>`;
-  const pillars = cards.join('') + (listed.length ? list : '');
+  /* Les trois piliers dessinés partagent une scène épinglée sur grand écran :
+   * le défilement passe de l'un à l'autre, un rail compte 01 / 03 (site.js). */
+  const rail = `<div class="feat-rail" aria-hidden="true">${cards.map((_, i) => `<span class="feat-tick"><b>${String(i + 1).padStart(2, '0')}</b><span class="feat-bar"></span></span>`).join('')}</div>`;
+  const pillars = `<div class="feat-pin" data-feat-pin><div class="feat-stage">${cards.join('')}${rail}</div></div>` + (listed.length ? list : '');
   /* Chaque essai porte un petit état de caisse qui bascule quand il entre à l'écran. */
   const stepUi = (ui) => {
     if (!ui) return '';
