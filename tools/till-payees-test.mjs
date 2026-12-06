@@ -17,6 +17,7 @@ import { onRequestPost as postCash } from '../functions/api/cash-sessions.js';
 import { onRequestGet as getPayees, onRequestPost as postPayees, staffFromTeam } from '../functions/api/till-payees.js';
 import { onRequestGet as getPay } from '../functions/api/pay-statements.js';
 import { readPayee } from '../functions/api/_till-payee.js';
+import { onRequest as middleware, TILL_PATHS } from '../functions/_middleware.js';
 
 const M = 'payee-cafe', OTHER = 'payee-other', SECRET = 'till-payees-test-secret-0123456789';
 const sqlite = new DatabaseSync(':memory:');
@@ -75,6 +76,19 @@ await ok('the till reads names and roles, never a code, a password or a phone', 
   const raw = JSON.stringify(r.body);
   for (const secret of ['9911', 'hunter2', '0600000000', 'pinCode', 'password']) assert.ok(!raw.includes(secret), secret);
   assert.deepEqual(r.body.suppliers, [{ id: 'sup-boucher', name: 'Boucherie Atlas' }], 'archived suppliers stay out');
+});
+/* Jon's Burgers, 6 déc. 2026 : la caisse du comptoir (appairée, sans session
+   du patron) affichait « Liste indisponible » devant 13 fournisseurs. La porte
+   du site (functions/_middleware.js › TILL_PATHS) ne laissait pas passer
+   /api/till-payees : le handler n'était jamais atteint. */
+await ok('a paired till with no owner session gets through the site gate', async () => {
+  assert.ok(TILL_PATHS.has('/api/till-payees'), 'listed in TILL_PATHS');
+  let passed = false;
+  const r = await middleware({ request: new Request('https://kiwi.test/api/till-payees?merchant=' + M, { headers: { Accept: 'application/json', Cookie: till } }), env, next: async () => { passed = true; return new Response('{}'); } });
+  assert.ok(passed, 'gate status ' + r.status);
+  let stranger = false;
+  await middleware({ request: new Request('https://kiwi.test/api/till-payees?merchant=' + M, { headers: { Accept: 'application/json' } }), env, next: async () => { stranger = true; return new Response('{}'); } });
+  assert.ok(!stranger, 'no cookie stays out');
 });
 await ok('the owner reads it too; another shop’s till, a stranger and no cookie do not', async () => {
   assert.equal((await get(getPayees, '/api/till-payees?merchant=' + M, owner)).status, 200);

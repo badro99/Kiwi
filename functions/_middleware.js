@@ -70,6 +70,7 @@ export const TILL_PATHS = new Set([
   '/api/store-credits', '/api/receivables', '/api/retail-balances', '/api/invoice',
   '/api/pin/verify', '/api/pair/state', '/api/pair/create', '/api/pairs', '/api/print/bridges', '/api/print/jobs',
   '/api/hotel/room-charges', '/api/sister-stock', '/api/bestsellers', '/api/price-lists/snapshot', '/api/credit/till', '/api/cheques', '/api/channel/glovo/till',
+  '/api/till-payees',
 ]);
 function tillStoreOf(request, url) {
   const saved = readCookie(request, TILL_STORE_COOKIE) || '';
