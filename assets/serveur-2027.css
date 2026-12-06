@@ -1,0 +1,714 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+ * Kiwi Équipe · la couche 2027 de l'app serveur (passe UX du 6 déc. 2026).
+ *
+ * Le téléphone du serveur doit se lire comme la caisse 2027 dans la poche :
+ * mêmes jetons --k-* (assets/kit/tokens-2027.css), mêmes boutons en capsule,
+ * mêmes pastilles, même pas-à-pas, même échelle de type (§6.2), dans les deux
+ * climats. Ce fichier ne fait que peindre : aucune logique, aucun texte.
+ *
+ * Il se charge APRÈS serveur-shell.css et chaque règle est posée sous
+ * html[data-skin-2027="team"] (toujours présent depuis le 1er déc.) : elle
+ * gagne par la cascade, jamais par !important. Le plan de salle (les cartes
+ * de table) n'est pas restylé ici : seuls les titres au-dessus bougent.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1 · Une seule palette : celle du kit ──────────────────────────────────
+ * Les surfaces, le filet et les deux premières encres de l'app SONT les
+ * jetons de la caisse, jour et nuit (les --k-* suivent html[data-theme], le
+ * même attribut que l'app pose avant la première peinture). Les valeurs
+ * bougeaient d'un ou deux points ; désormais elles ne peuvent plus dériver.
+ * --ink-3 et --ink-4 restent les leurs : ils sont mesurés sur les fonds
+ * teintés de l'app. */
+html[data-skin-2027="team"] {
+  --bg: var(--k-bg);
+  --surface: var(--k-surface-1);
+  --surface-2: var(--k-surface-2);
+  --surface-3: var(--k-surface-3);
+  --paper-mute: var(--k-surface-2);
+  --line: var(--k-line);
+  --ink: var(--k-ink-1);
+  --ink-2: var(--k-ink-2);
+}
+
+/* La marge de page est celle de la grille du kit : 16 sur un petit
+   téléphone, 20 dès 402 px, 24 sur tablette. */
+html[data-skin-2027="team"] :is(.tab-tables, .tab-menu, .tab-notifications, .tab-profil) {
+  padding-inline: var(--k-grid-margin);
+}
+html[data-skin-2027="team"] .tab-tables { gap: 16px; }
+
+/* ── 2 · Boutons : l'anatomie du k-button ─────────────────────────────────
+ * Capsule, 56 de haut pour l'action d'une vue, 44 pour le reste. Un seul
+ * plein vert par vue : celui que le code marque .primary. « Addition » et
+ * « Encaisser » étaient vert et noir à côté de lui (trois aplats, trois
+ * couleurs) : ils deviennent secondaires, surface et encre. */
+html[data-skin-2027="team"] .td-btn {
+  height: auto; min-height: 56px;
+  padding: 8px 20px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: var(--k-fs-body); line-height: var(--k-lh-body);
+  font-weight: var(--k-fw-body-strong); letter-spacing: 0;
+  background-color: var(--k-surface-2); color: var(--k-ink-1);
+  box-shadow: none;
+  transition: transform var(--k-dur-4) var(--k-spring),
+              background-color var(--k-dur-2) var(--k-glide),
+              color var(--k-dur-2) var(--k-glide);
+}
+html[data-skin-2027="team"] .td-btn:active {
+  transform: scale(0.97);
+  background-color: var(--k-surface-3);
+  transition-duration: var(--k-dur-1); transition-timing-function: var(--k-glide);
+}
+html[data-skin-2027="team"] .td-btn svg { width: 20px; height: 20px; flex: 0 0 20px; }
+html[data-skin-2027="team"] .td-btn.primary { background-color: var(--k-accent); color: var(--k-on-accent); }
+html[data-skin-2027="team"] .td-btn.primary:active { background-color: var(--k-accent-pressed); }
+html[data-skin-2027="team"] :is(.td-btn.dark, .td-btn.warn, .td-btn.ghost) {
+  background-color: var(--k-surface-2); color: var(--k-ink-1);
+}
+html[data-skin-2027="team"] :is(.td-btn.sm, .td-btn.row-pair) {
+  min-height: 44px;
+  font-size: var(--k-fs-callout); line-height: var(--k-lh-callout);
+}
+/* « Ajouter encore », secondaire quand l'envoi est l'action du moment. */
+html[data-skin-2027="team"] .td-btn.ghost[data-action="take-order"] { min-height: 44px; }
+html[data-skin-2027="team"] .td-btn:disabled,
+html[data-skin-2027="team"] .td-btn[aria-disabled="true"] {
+  opacity: 1; transform: none;
+  background-color: var(--k-surface-3); color: var(--k-ink-3);
+}
+/* Le battement de « Lancer la commande » garde son rythme, sur la teinte
+   d'accent au lieu d'un halo vert en dur. */
+html[data-skin-2027="team"] .td-btn.lancer-btn { box-shadow: none; }
+html[data-skin-2027="team"] .td-btn.lancer-btn::after { box-shadow: 0 0 0 4px var(--k-accent-tint); }
+
+/* Le geste destructeur est un bouton texte (tertiaire) en bas de la pile,
+   pas un pavé rose au milieu des actions. */
+html[data-skin-2027="team"] .td-btn.danger {
+  min-height: 44px;
+  background-color: transparent; color: var(--k-danger);
+  font-size: var(--k-fs-callout); line-height: var(--k-lh-callout);
+}
+html[data-skin-2027="team"] .td-btn.danger:active { background-color: var(--k-danger-tint); }
+
+/* ── 3 · Le pied de la table ──────────────────────────────────────────────
+ * Ordre : l'action, la paire secondaire, les outils, puis l'annulation. Les
+ * outils (changer de table, fusionner) sont des boutons texte : deux
+ * capsules de plus faisaient quatre rangées de pavés sous la commande. */
+html[data-skin-2027="team"] .td-footer {
+  gap: 8px;
+  padding: 16px 16px max(16px, var(--kiwi-safe-bottom, env(safe-area-inset-bottom)));
+  background-color: var(--k-surface-1);
+  border-top: 1px solid var(--k-line);
+}
+html[data-skin-2027="team"] .td-footer > .td-extra-row { order: 1; }
+html[data-skin-2027="team"] .td-footer > .td-btn.danger { order: 2; }
+html[data-skin-2027="team"] .td-btn-row { gap: 8px; }
+html[data-skin-2027="team"] .td-extra-row { gap: 8px; margin-top: 0; }
+html[data-skin-2027="team"] .td-extra-btn {
+  min-height: 44px; height: auto;
+  border: 0; border-radius: 999px;
+  background-color: transparent; box-shadow: none;
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-callout); line-height: var(--k-lh-callout); font-weight: var(--k-fw-callout-strong);
+  gap: 8px;
+  transition: background-color var(--k-dur-2) var(--k-glide);
+}
+html[data-skin-2027="team"] .td-extra-btn:hover { background-color: var(--k-surface-2); border-color: transparent; transform: none; }
+html[data-skin-2027="team"] .td-extra-btn:active { background-color: var(--k-surface-2); transform: none; }
+html[data-skin-2027="team"] .td-extra-btn svg { width: 18px; height: 18px; }
+@media (max-height: 700px) {
+  html[data-skin-2027="team"] .td-footer { gap: 4px; padding-top: 8px; }
+  html[data-skin-2027="team"] .td-footer .td-btn { min-height: 44px; }
+}
+@media (max-height: 500px) {
+  html[data-skin-2027="team"] .td-footer :is(.td-btn, .td-extra-btn) { min-height: 44px; }
+}
+
+/* ── 4 · Une ligne de commande ─────────────────────────────────────────────
+ * Le pas-à-pas est celui du kit : deux cercles neutres de 44, l'encre au
+ * centre. Le moins rose et le plus vert vif disaient « danger » et « valider »
+ * pour un simple compte. La note cuisine recule d'un cran : un creux sans
+ * filet, sous le plat, et non un champ qui pèse autant que lui. Elle garde
+ * ses 16 px (en dessous, iOS zoome sur le champ). */
+html[data-skin-2027="team"] .td-item {
+  gap: 8px 12px;
+  padding: 12px 16px;
+  border-radius: var(--k-r-3);
+  border-color: var(--k-line);
+  background-color: var(--k-surface-1);
+  box-shadow: none;
+}
+html[data-skin-2027="team"] .td-item-qty { gap: 4px; padding: 0; background-color: transparent; }
+html[data-skin-2027="team"] :is(.td-qty-btn, .step-btn) {
+  background-color: var(--k-surface-2); color: var(--k-ink-1);
+  font-weight: var(--k-fw-body-strong);
+  transition: background-color var(--k-dur-2) var(--k-glide), transform var(--k-dur-4) var(--k-spring);
+}
+html[data-skin-2027="team"] :is(.td-qty-btn, .step-btn):active {
+  background-color: var(--k-surface-3); transform: scale(0.94);
+  transition-duration: var(--k-dur-1);
+}
+html[data-skin-2027="team"] :is(.td-qty-btn.minus, .td-qty-btn.plus, .step-btn.step-minus, .step-btn.step-plus) {
+  background-color: var(--k-surface-2); color: var(--k-ink-1);
+}
+html[data-skin-2027="team"] :is(.td-qty-num, .step-num) {
+  min-width: 28px;
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong);
+  font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1;
+  color: var(--k-ink-1);
+}
+html[data-skin-2027="team"] .td-item-name {
+  font-size: var(--k-fs-callout); line-height: var(--k-lh-callout);
+  font-weight: var(--k-fw-callout); letter-spacing: 0;
+  color: var(--k-ink-1);
+}
+html[data-skin-2027="team"] .td-item-price {
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong);
+  font-variant-numeric: tabular-nums; color: var(--k-ink-1);
+}
+html[data-skin-2027="team"] .td-item-note {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid transparent; border-radius: var(--k-r-2);
+  background-color: var(--k-surface-2); color: var(--k-ink-1);
+  font-family: inherit;
+}
+html[data-skin-2027="team"] .td-item-note::placeholder { color: var(--k-ink-3); }
+html[data-skin-2027="team"] .td-item-note:focus { border-color: var(--k-accent); background-color: var(--k-surface-1); }
+html[data-skin-2027="team"] .td-item-note.has-note {
+  border-color: transparent;
+  background-color: var(--k-accent-tint); color: var(--k-accent-ink);
+  font-weight: var(--k-fw-callout);
+}
+html[data-skin-2027="team"] .td-summary {
+  gap: 8px; padding: 16px;
+  border-radius: var(--k-r-3); border-color: var(--k-line);
+  background-color: var(--k-surface-1); box-shadow: none;
+}
+html[data-skin-2027="team"] .td-row { font-size: var(--k-fs-footnote); color: var(--k-ink-2); font-variant-numeric: tabular-nums; }
+html[data-skin-2027="team"] .td-total-row { border-top-color: var(--k-line); }
+html[data-skin-2027="team"] .td-total-row .lbl {
+  font-family: inherit; font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout); color: var(--k-ink-2);
+}
+html[data-skin-2027="team"] .td-total-row .val {
+  font-size: var(--k-fs-title); line-height: var(--k-lh-title);
+  font-weight: var(--k-fw-title); letter-spacing: var(--k-track-title);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 5 · Pastilles : une seule anatomie (k-chip) ───────────────────────────
+ * Filtres des tables, catégories du menu, options d'un plat, parts et
+ * pourboire du partage, langue et climat du profil. Repos : creux, encre. Choisie : la surface de sélection
+ * et un liseré, en 600 ; plus d'aplat noir ici, vert là, menthe ailleurs. */
+html[data-skin-2027="team"] :is(.filter-chip, .cat-pill, .opt-pill, .split-chip) {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0; border-radius: 999px;
+  background-color: var(--k-surface-2); color: var(--k-ink-1);
+  box-shadow: none;
+  font-family: inherit;
+  font-size: var(--k-fs-callout); line-height: var(--k-lh-callout);
+  font-weight: var(--k-fw-callout); letter-spacing: 0;
+  transition: background-color var(--k-dur-2) var(--k-glide), color var(--k-dur-2) var(--k-glide);
+}
+html[data-skin-2027="team"] :is(.filter-chip, .cat-pill, .opt-pill, .split-chip):active {
+  background-color: var(--k-surface-3); transform: none;
+  transition-duration: var(--k-dur-1);
+}
+html[data-skin-2027="team"] :is(.filter-chip, .cat-pill, .split-chip).is-active,
+html[data-skin-2027="team"] .opt-pill.on {
+  background-color: var(--k-select); color: var(--k-ink-1);
+  box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong);
+  font-weight: var(--k-fw-callout-strong);
+  transform: none;
+}
+html[data-skin-2027="team"] .cat-pill:hover { border-color: transparent; }
+html[data-skin-2027="team"] :is(.filter-chip, .cat-pill) .count {
+  font-family: inherit; font-size: var(--k-fs-footnote);
+  font-weight: var(--k-fw-footnote); font-variant-numeric: tabular-nums;
+  color: var(--k-ink-3); opacity: 1;
+}
+html[data-skin-2027="team"] :is(.filter-chip, .cat-pill).is-active .count { color: var(--k-ink-2); opacity: 1; }
+html[data-skin-2027="team"] .opt-pill .opt-pr,
+html[data-skin-2027="team"] .opt-pill.on .opt-pr {
+  font-size: var(--k-fs-footnote); color: var(--k-ink-2); font-variant-numeric: tabular-nums;
+}
+/* Les rangées défilent jusqu'au bord de l'écran : une pastille coupée par
+   la marge de la page avait l'air d'un bug, coupée par le bord elle dit
+   « il y en a d'autres ». */
+html[data-skin-2027="team"] :is(.filter-chips, .cat-pills) {
+  gap: 8px;
+  margin: 0 calc(-1 * var(--k-grid-margin)) 8px;
+  padding: 2px var(--k-grid-margin) 4px;
+  scroll-padding-inline: var(--k-grid-margin);
+}
+
+/* Le commutateur « Mes tables · Toutes les tables » : le segmenté du kit. */
+html[data-skin-2027="team"] .scope-toggle {
+  padding: 4px; gap: 4px;
+  border-radius: 999px;
+  background-color: var(--k-surface-2);
+  margin-bottom: 12px;
+}
+html[data-skin-2027="team"] .scope-btn {
+  border-radius: 999px;
+  font-size: var(--k-fs-callout); line-height: var(--k-lh-callout);
+  font-weight: var(--k-fw-callout); letter-spacing: 0;
+  color: var(--k-ink-2);
+  gap: 8px;
+}
+html[data-skin-2027="team"] .scope-btn.is-active {
+  background-color: var(--k-select); color: var(--k-ink-1);
+  font-weight: var(--k-fw-callout-strong);
+  box-shadow: var(--k-shadow-1), inset 0 0 0 var(--k-select-edge-w) var(--k-line);
+}
+html[data-skin-2027="team"] .scope-btn .scope-count {
+  font-size: var(--k-fs-footnote); font-variant-numeric: tabular-nums;
+  color: var(--k-ink-3); letter-spacing: 0;
+}
+html[data-skin-2027="team"] .scope-btn.is-active .scope-count { color: var(--k-ink-2); opacity: 1; }
+
+/* Langue et climat : des pastilles posées dans un panneau creux, donc sur
+   la surface claire (k-chips--s2). */
+html[data-skin-2027="team"] :is(.profil-language-option, .profil-theme-option) {
+  height: auto; min-height: 44px;
+  border: 0; border-radius: 999px;
+  background-color: var(--k-surface-1); color: var(--k-ink-1);
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout); letter-spacing: 0;
+  gap: 8px;
+  transition: background-color var(--k-dur-2) var(--k-glide), color var(--k-dur-2) var(--k-glide);
+}
+html[data-skin-2027="team"] .profil-language-option.is-active,
+html[data-skin-2027="team"] .profil-theme-option[aria-pressed="true"] {
+  background-color: var(--k-select); color: var(--k-ink-1);
+  box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong);
+  font-weight: var(--k-fw-callout-strong);
+}
+html[data-skin-2027="team"] .profil-theme-option svg { width: 18px; height: 18px; }
+html[data-skin-2027="team"] .profil-language {
+  gap: 12px; padding: 16px;
+  border-radius: var(--k-r-3);
+  background-color: var(--k-surface-2);
+}
+html[data-skin-2027="team"] .profil-language-head {
+  gap: 8px;
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong);
+  color: var(--k-ink-1);
+}
+html[data-skin-2027="team"] .profil-language-head svg { color: var(--k-accent-ink); }
+
+/* ── 6 · Le menu : la tuile du kit ────────────────────────────────────────
+ * Nom en 600, prix en encre (le vert gras sur chaque tuile faisait seize
+ * accents à l'écran), étiquettes en minuscules lisibles et non en capitales
+ * espacées de 9 px. Le « + » noir devient le cercle neutre du pas-à-pas :
+ * la tuile entière ajoute déjà le plat. */
+html[data-skin-2027="team"] .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 600px) {
+  html[data-skin-2027="team"] .menu-grid { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); }
+}
+html[data-skin-2027="team"] .menu-item {
+  padding: 16px;
+  border-radius: var(--k-r-3);
+  border-color: var(--k-line);
+  background-color: var(--k-surface-1);
+  box-shadow: none;
+}
+html[data-skin-2027="team"] .menu-item:hover { transform: none; box-shadow: none; border-color: var(--k-line-strong); }
+html[data-skin-2027="team"] .menu-item.is-in-cart {
+  background-color: var(--k-accent-tint);
+  border-color: transparent;
+}
+html[data-skin-2027="team"] .menu-item-cat {
+  margin-bottom: 4px;
+  font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote);
+  font-weight: var(--k-fw-footnote);
+  letter-spacing: 0; text-transform: none;
+  color: var(--k-ink-3);
+}
+html[data-skin-2027="team"] .menu-item-name {
+  font-size: var(--k-fs-callout); line-height: var(--k-lh-callout);
+  font-weight: var(--k-fw-callout-strong); letter-spacing: 0;
+  color: var(--k-ink-1);
+}
+/* Le prix et le pas-à-pas partagent une ligne quand elle les tient ; sinon
+   le pas-à-pas passe dessous, au bout, au lieu de pousser la tuile hors de
+   l'écran (« 180 MAD » et « − 1 + » ne tiennent pas dans 141 px). */
+html[data-skin-2027="team"] .menu-item { min-width: 0; }
+html[data-skin-2027="team"] .menu-item-foot { margin-top: 12px; flex-wrap: wrap; row-gap: 8px; }
+html[data-skin-2027="team"] .menu-item-foot > :is(.menu-item-add, .menu-item-stepper) { margin-inline-start: auto; }
+html[data-skin-2027="team"] .menu-item-price {
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout);
+  font-variant-numeric: tabular-nums; letter-spacing: 0;
+  color: var(--k-ink-1);
+}
+html[data-skin-2027="team"] .menu-item-add {
+  position: relative;
+  width: 36px; height: 36px; flex: 0 0 36px;
+  background-color: var(--k-surface-2); color: var(--k-ink-1);
+  font-size: var(--k-fs-heading); font-weight: var(--k-fw-body);
+}
+html[data-skin-2027="team"] .menu-item-add::after { content: ""; position: absolute; inset: -4px; }
+html[data-skin-2027="team"] .menu-item.is-in-cart .menu-item-add { background-color: var(--k-surface-1); }
+/* Au panier, le pas-à-pas prend sa propre ligne, d'un bord à l'autre de la
+   tuile, avec des cercles de 36 comme le « + » : toutes les tuiles au panier
+   ont la même forme, et le moins ne se touche plus du bout de l'ongle. */
+html[data-skin-2027="team"] .menu-item-stepper {
+  flex: 1 0 100%;
+  justify-content: space-between;
+  padding: 0;
+  background-color: transparent;
+}
+html[data-skin-2027="team"] .menu-item-stepper .step-btn {
+  width: 36px; height: 36px; flex: 0 0 36px;
+  background-color: var(--k-surface-1);
+  font-size: var(--k-fs-heading); font-weight: var(--k-fw-body);
+}
+html[data-skin-2027="team"] .menu-item-stepper .step-btn::after { inset: -4px; }
+html[data-skin-2027="team"] .menu-item-optflag {
+  top: 12px; inset-inline-end: 12px;
+  gap: 4px; padding: 4px 8px;
+  border: 0;
+  font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong);
+  letter-spacing: 0; text-transform: none;
+  background-color: var(--k-accent-tint); color: var(--k-accent-ink);
+}
+html[data-skin-2027="team"] .menu-item-optflag svg { width: 12px; height: 12px; }
+html[data-skin-2027="team"] .menu-item.is-in-cart .menu-item-optflag { background-color: var(--k-surface-1); }
+
+/* ── 7 · Titres : l'échelle du kit, sans capitales espacées ────────────────
+ * « Vos tables cet après-midi » était l'ancien titre éditorial, en 400 ;
+ * « Salle », « Cette semaine », « Défi du soir », « Optionnel » étaient des
+ * capitales espacées de 9 à 11 px. Le kit n'en a pas : un titre en 600, des
+ * étiquettes en note de bas (13 px, 600), dans la casse de leur texte.
+ * Le compteur à côté du titre répétait « Mes tables 5 » juste au-dessus. */
+html[data-skin-2027="team"] .scope-title {
+  margin: 24px 0 12px;
+  font-family: inherit;
+  font-size: var(--k-fs-heading); line-height: var(--k-lh-heading);
+  font-weight: var(--k-fw-heading); letter-spacing: var(--k-track-heading);
+  color: var(--k-ink-1);
+}
+html[data-skin-2027="team"] .scope-title .scope-count-pill { display: none; }
+html[data-skin-2027="team"] :is(.section-title, .kg-eyebrow, .opt-group-tag) {
+  font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote);
+  font-weight: var(--k-fw-footnote-strong);
+  letter-spacing: 0; text-transform: none;
+  color: var(--k-ink-2);
+}
+html[data-skin-2027="team"] .opt-group-tag.opt { color: var(--k-ink-3); }
+html[data-skin-2027="team"] .opt-group-tag.req { color: var(--k-accent-ink); }
+html[data-skin-2027="team"] .opt-group.missing .opt-group-tag.req { color: var(--k-danger); }
+html[data-skin-2027="team"] .section-count {
+  font-size: var(--k-fs-footnote); color: var(--k-ink-3); font-variant-numeric: tabular-nums;
+}
+html[data-skin-2027="team"] .zone-block { margin-bottom: 24px; }
+html[data-skin-2027="team"] .zone-block .section-title-row { margin-bottom: 8px; }
+html[data-skin-2027="team"] .opt-group { margin-bottom: 20px; }
+html[data-skin-2027="team"] .opt-group-head { margin-bottom: 8px; align-items: baseline; }
+html[data-skin-2027="team"] .opt-group-name {
+  font-size: var(--k-fs-callout); line-height: var(--k-lh-callout);
+  font-weight: var(--k-fw-callout-strong); letter-spacing: 0;
+}
+
+/* Notifications : le titre et sa ligne sur la même ligne de base. */
+html[data-skin-2027="team"] .notification-head {
+  align-items: baseline;
+  margin-bottom: 16px;
+}
+html[data-skin-2027="team"] .notification-head h2 {
+  font-size: var(--k-fs-heading); line-height: var(--k-lh-heading);
+  font-weight: var(--k-fw-heading); letter-spacing: var(--k-track-heading);
+}
+html[data-skin-2027="team"] .notification-head span {
+  font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote); color: var(--k-ink-3);
+}
+
+/* ── 8 · Pointage ─────────────────────────────────────────────────────────
+ * La consigne était une phrase entière en capitales mono espacées : elle se
+ * lit comme une phrase. Le rôle aussi. Le bouton a la capsule du kit, et
+ * son état éteint est celui du kit (surface 3, encre 3), pas un fantôme à
+ * 58 % d'opacité. */
+html[data-skin-2027="team"] .nfc-caption {
+  max-width: 30ch;
+  font-family: inherit;
+  font-size: var(--k-fs-callout); line-height: var(--k-lh-callout);
+  font-weight: var(--k-fw-callout);
+  letter-spacing: 0; text-transform: none;
+  color: var(--k-ink-2);
+  text-wrap: balance;
+}
+html[data-skin-2027="team"] .ci-role {
+  font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote);
+  letter-spacing: 0; text-transform: none;
+  color: var(--k-ink-3);
+}
+html[data-skin-2027="team"] .ci-greeting { font-size: var(--k-fs-title); line-height: var(--k-lh-title); letter-spacing: var(--k-track-title); }
+html[data-skin-2027="team"] .ci-greeting em { font-family: inherit; font-weight: inherit; color: var(--k-accent-ink); }
+html[data-skin-2027="team"] .ci-clock-time { font-weight: var(--k-fw-display); }
+html[data-skin-2027="team"] .ci-clock-date { font-size: var(--k-fs-footnote); letter-spacing: 0; color: var(--k-ink-3); }
+html[data-skin-2027="team"] .ci-btn {
+  height: auto; min-height: 56px;
+  border-radius: 999px;
+  background-color: var(--k-accent); color: var(--k-on-accent);
+  font-size: var(--k-fs-body); font-weight: var(--k-fw-body-strong);
+  box-shadow: none;
+}
+html[data-skin-2027="team"] .ci-btn:disabled,
+html[data-skin-2027="team"] .ci-btn[disabled] {
+  opacity: 1;
+  background-color: var(--k-surface-3); color: var(--k-ink-3);
+}
+
+/* ── 9 · Encaisser : deux choix nommés ─────────────────────────────────────
+ * Carte et espèces n'étaient que deux icônes, l'une noire, l'autre en
+ * dégradé : il fallait deviner laquelle est laquelle, à table, devant le
+ * client. Chaque tuile porte son nom (son aria-label, déjà traduit par
+ * serveur-lang.js) ; les deux sont égales, ce sont deux réponses à une
+ * question. « Annuler » est un bouton texte. */
+html[data-skin-2027="team"] .pay-choice { gap: 8px; }
+html[data-skin-2027="team"] .pay-row { gap: 8px; }
+html[data-skin-2027="team"] .pay-icon {
+  height: auto; min-height: 96px;
+  flex-direction: column; gap: 8px;
+  padding: 16px;
+  border-radius: var(--k-r-3);
+  background: var(--k-surface-2); color: var(--k-ink-1);
+  box-shadow: none;
+  font-family: inherit;
+  font-size: var(--k-fs-callout); line-height: var(--k-lh-callout);
+  font-weight: var(--k-fw-callout-strong);
+  transition: transform var(--k-dur-4) var(--k-spring), background-color var(--k-dur-2) var(--k-glide);
+}
+html[data-skin-2027="team"] .pay-icon::after { content: attr(aria-label); }
+html[data-skin-2027="team"] .pay-icon:active {
+  transform: scale(0.97); background-color: var(--k-surface-3);
+  transition-duration: var(--k-dur-1);
+}
+html[data-skin-2027="team"] .pay-icon svg { width: 28px; height: 28px; color: var(--k-accent-ink); }
+html[data-skin-2027="team"] #pc-cancel {
+  min-height: 44px; margin-top: 0;
+  background-color: transparent; color: var(--k-ink-2);
+}
+
+/* ── 10 · Profil : un état n'est pas un bouton ─────────────────────────────
+ * « Pause gérée depuis la caisse » est un statut (role=status), dessiné
+ * comme un gros bouton blanc cerné qu'on touchait pour rien. Il devient une
+ * ligne d'information, comme les panneaux autour. Le départ prend la
+ * capsule tonale du kit. */
+html[data-skin-2027="team"] .profil-pause {
+  height: auto; min-height: 52px;
+  padding: 12px 16px;
+  border: 0; border-radius: var(--k-r-3);
+  background-color: var(--k-surface-2); color: var(--k-ink-2);
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout);
+}
+html[data-skin-2027="team"] .profil-pause.is-paused { background-color: var(--k-accent-tint); color: var(--k-accent-ink); }
+html[data-skin-2027="team"] .profil-clockout {
+  height: auto; min-height: 56px;
+  border: 0; border-radius: 999px;
+  background-color: var(--k-danger-tint); color: var(--k-danger);
+  font-size: var(--k-fs-body); font-weight: var(--k-fw-body-strong);
+  box-shadow: none;
+}
+
+/* Le service en cours : quatre lignes de liste, et non quatre rangées de
+   53 px avec un chiffre en 700. */
+html[data-skin-2027="team"] .shift-card { gap: 0; padding: 4px 16px; border-radius: var(--k-r-3); }
+html[data-skin-2027="team"] .shift-row { min-height: 44px; align-items: center; padding: 12px 0; }
+html[data-skin-2027="team"] .shift-row + .shift-row { padding-top: 12px; border-top-color: var(--k-line); }
+html[data-skin-2027="team"] .shift-label { font-size: var(--k-fs-callout); letter-spacing: 0; color: var(--k-ink-2); }
+html[data-skin-2027="team"] .shift-value {
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong);
+  letter-spacing: 0; font-variant-numeric: tabular-nums;
+}
+html[data-skin-2027="team"] :is(.kg-month-open, .kg-hours-open) {
+  min-height: 44px; padding: 8px 16px; gap: 8px;
+  border: 0; border-radius: 999px;
+  background-color: var(--k-surface-1); color: var(--k-ink-1);
+  font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong);
+}
+html[data-skin-2027="team"] :is(.kg-month-open, .kg-hours-open) svg { color: var(--k-accent-ink); }
+html[data-skin-2027="team"] :is(.kg-card, .profil-head) { border-radius: var(--k-r-3); }
+
+/* ── 11 · Planning & demandes (employee-planning.js, hôte unique : cette app)
+ * Sa feuille injectée parlait l'ancienne langue : boutons rectangulaires
+ * cernés, « Demander un congé » en aplat noir, chiffres titrés en capitales
+ * de 10 px. Mêmes boutons, mêmes étiquettes, même bandeau qu'ailleurs ; le
+ * planning périmé est un avertissement, il en prend la teinte. */
+html[data-skin-2027="team"] .kep-card { border-radius: var(--k-r-3); border-color: var(--k-line); box-shadow: none; padding: 20px 16px; }
+html[data-skin-2027="team"] .kep-title {
+  font-size: var(--k-fs-heading); line-height: var(--k-lh-heading); font-weight: var(--k-fw-heading);
+}
+html[data-skin-2027="team"] .kep-sub { font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
+html[data-skin-2027="team"] .kep-btn {
+  min-height: 44px; padding: 8px 16px;
+  border: 0; border-radius: 999px;
+  background-color: var(--k-surface-2); color: var(--k-ink-1);
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong);
+}
+html[data-skin-2027="team"] .kep-btn.primary { background-color: var(--k-accent); color: var(--k-on-accent); }
+html[data-skin-2027="team"] .kep-btn:disabled { opacity: 1; background-color: var(--k-surface-3); color: var(--k-ink-3); }
+html[data-skin-2027="team"] .kep-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+html[data-skin-2027="team"] .kep-actions .kep-btn { flex: 1 1 auto; white-space: nowrap; }
+html[data-skin-2027="team"] .kep-row-actions .kep-btn { min-height: 44px; padding: 8px 16px; font-size: var(--k-fs-footnote); }
+html[data-skin-2027="team"] .kep-metrics { border-radius: var(--k-r-2); border-color: var(--k-line); background-color: var(--k-line); }
+html[data-skin-2027="team"] .kep-metric { padding: 12px 16px; background-color: var(--k-surface-1); }
+html[data-skin-2027="team"] .kep-metric b { font-size: var(--k-fs-heading); font-weight: var(--k-fw-heading); font-variant-numeric: tabular-nums; }
+html[data-skin-2027="team"] :is(.kep-metric span, .kep-field label, .kep-label) {
+  font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote);
+  letter-spacing: 0; text-transform: none; color: var(--k-ink-2);
+}
+html[data-skin-2027="team"] .kep-section-head b { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); }
+html[data-skin-2027="team"] .kep-count {
+  min-width: 28px; height: 28px; padding: 0 8px;
+  background-color: var(--k-surface-2); color: var(--k-ink-2);
+  font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong); font-variant-numeric: tabular-nums;
+}
+html[data-skin-2027="team"] :is(.kep-row, .kep-request) { border-radius: var(--k-r-2); border-color: var(--k-line); padding: 12px 16px; }
+html[data-skin-2027="team"] :is(.kep-row b, .kep-request b) { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); }
+html[data-skin-2027="team"] :is(.kep-row span, .kep-request span) { font-size: var(--k-fs-footnote); color: var(--k-ink-2); font-variant-numeric: tabular-nums; }
+html[data-skin-2027="team"] .kep-status {
+  font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong);
+  letter-spacing: 0; text-transform: none;
+}
+html[data-skin-2027="team"] p.kep-status {
+  gap: 8px 12px; padding: 12px 16px;
+  border-radius: var(--k-r-2);
+  background-color: var(--k-warning-tint); color: var(--k-warning);
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout);
+}
+html[data-skin-2027="team"] p.kep-status .kep-btn { background-color: var(--k-surface-1); color: var(--k-ink-1); }
+html[data-skin-2027="team"] .kep-day.on {
+  background-color: var(--k-select); color: var(--k-ink-1);
+  border-color: var(--k-line-strong);
+}
+html[data-skin-2027="team"] .kep-close { border: 0; border-radius: 999px; background-color: var(--k-surface-2); }
+
+/* ── 12 · Les dernières étiquettes en capitales espacées ───────────────────
+ * Badges de feuille (« Nouvelle table », « Partager l'addition »), titres de
+ * section du partage, libellés des heures et des records, rendu au client,
+ * sous-titre d'accueil : leur texte est déjà en casse de phrase, seule la
+ * feuille le criait. Les jours abrégés du calendrier (LUN., MAR.) restent
+ * en capitales : c'est l'usage d'un calendrier. */
+html[data-skin-2027="team"] :is(.fml-slot-badge, .kg-hours-label, .kg-rec-label, .cash-success-label,
+  .split-section-label, .split-convive-total .lbl, .kg-sc-eyebrow, .kg-sc-hl-label, .kiwi-greet-sub,
+  .split-conv-tab-label, .split-convive-cart-title, .split-item-card-prompt, .notif-app-name) {
+  font-family: inherit;
+  font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote);
+  font-weight: var(--k-fw-footnote-strong);
+  letter-spacing: 0; text-transform: none;
+}
+html[data-skin-2027="team"] .split-badge {
+  padding: 4px 12px;
+  border: 0; border-radius: 999px;
+  background-color: var(--k-accent-tint); color: var(--k-accent-ink);
+  font-family: inherit;
+  font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote);
+  font-weight: var(--k-fw-footnote-strong);
+  letter-spacing: 0; text-transform: none;
+}
+
+/* ── 13 · Partage de l'addition ───────────────────────────────────────────
+ * Le mode choisi prend la surface de sélection (pas un aplat menthe à
+ * bordure verte), le bouton de lancement est la capsule pleine du kit : il
+ * reste le seul vert plein de la feuille. */
+html[data-skin-2027="team"] .split-tab {
+  border: 0; border-radius: var(--k-r-3);
+  background-color: var(--k-surface-1);
+  box-shadow: inset 0 0 0 1px var(--k-line);
+}
+html[data-skin-2027="team"] .split-tab.is-active {
+  background-color: var(--k-select);
+  box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong);
+}
+html[data-skin-2027="team"] .split-tab-icon { border-radius: var(--k-r-2); background-color: var(--k-surface-2); }
+html[data-skin-2027="team"] .split-tab.is-active .split-tab-icon { background-color: var(--k-surface-1); }
+html[data-skin-2027="team"] .split-tab.is-active .split-tab-icon svg { color: var(--k-ink-1); }
+html[data-skin-2027="team"] .split-launch {
+  min-height: 56px; height: auto;
+  border-radius: 999px; box-shadow: none;
+  background-color: var(--k-accent); color: var(--k-on-accent);
+  font-size: var(--k-fs-body); font-weight: var(--k-fw-body-strong);
+}
+html[data-skin-2027="team"] .split-launch:disabled {
+  background-color: var(--k-surface-3); color: var(--k-ink-3); opacity: 1;
+}
+
+/* ── 14 · Ouvrir une table : les couverts ─────────────────────────────────
+ * Des touches de 64 (taille K du kit) au lieu de carrés de 80 en 700 ; le
+ * nombre choisi prend la sélection, « Ouvrir » reste le seul vert plein. */
+html[data-skin-2027="team"] .nt-chips { gap: 8px; margin: 16px 0; }
+html[data-skin-2027="team"] .nt-chip {
+  aspect-ratio: auto; min-height: 64px;
+  border: 0; border-radius: var(--k-r-3);
+  background-color: var(--k-surface-2); color: var(--k-ink-1);
+  font-size: var(--k-fs-heading); font-weight: var(--k-fw-heading);
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--k-dur-2) var(--k-glide);
+}
+html[data-skin-2027="team"] .nt-chip:hover { transform: none; }
+html[data-skin-2027="team"] .nt-chip:active { transform: none; background-color: var(--k-surface-3); }
+html[data-skin-2027="team"] .nt-chip.is-active {
+  background-color: var(--k-select); color: var(--k-ink-1);
+  box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong);
+}
+
+/* ── 15 · Formule : les étapes ─────────────────────────────────────────────
+ * Une étape en attente était peinte de la même surface que ses pastilles,
+ * qui disparaissaient. Chaque étape est une carte claire à liseré ; celle en
+ * cours prend le liseré fort, sans ombre. */
+html[data-skin-2027="team"] .fml-slot {
+  border-radius: var(--k-r-3);
+  border-color: var(--k-line);
+  background-color: var(--k-surface-1);
+}
+html[data-skin-2027="team"] .fml-slot.active {
+  border-color: var(--k-line-strong);
+  background-color: var(--k-surface-1);
+  box-shadow: none;
+}
+html[data-skin-2027="team"] .fml-slot.missing { border-color: var(--k-danger); }
+
+/* ── 16 · iPad, deux colonnes ──────────────────────────────────────────────
+ * La fiche de table ne fait que 320 de large à côté de la liste : le nom du
+ * plat se replie sur lui-même au lieu de chasser le prix à la ligne, et la
+ * bascule « Mes tables / Toutes les tables » ne coupe plus ses libellés. */
+html[data-skin-2027="team"] .td-item-name { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; }
+html[data-skin-2027="team"] .td-item-price { white-space: nowrap; }
+html[data-skin-2027="team"] .scope-btn { white-space: nowrap; min-width: 0; padding-inline: 12px; gap: 4px; }
+@media (min-width: 768px) {
+  html[data-k-team-split][data-skin-2027="team"] .scope-btn { font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote); }
+  /* Dans la colonne de 320 : le plat et son prix sur la première ligne, le
+     pas-à-pas et la note cuisine dessous. Rien ne change d'ordre au clavier. */
+  html[data-k-team-split][data-skin-2027="team"] .td-item-name { order: 1; flex: 1 1 60%; }
+  html[data-k-team-split][data-skin-2027="team"] .td-item-price { order: 2; }
+  html[data-k-team-split][data-skin-2027="team"] .td-item-qty { order: 3; }
+  html[data-k-team-split][data-skin-2027="team"] .td-item-note { order: 4; flex: 1 0 100%; }
+  html[data-k-team-split][data-skin-2027="team"] :is(.td-item-optline, .td-item-promoline, .td-item-noteline) { order: 2; }
+}
+
+/* ── 17 · Un seul « choisi » partout ───────────────────────────────────────
+ * Plats d'une formule, onglets d'unité, motifs d'annulation, convives du
+ * partage : leur état choisi était un aplat menthe à liseré vert. Il prend
+ * la même sélection que les pastilles (surface de sélection + liseré). */
+html[data-skin-2027="team"] :is(.fml-chip, .fml-unit-tab, .void-reason-chip) {
+  border-color: transparent;
+  background-color: var(--k-surface-2); color: var(--k-ink-1);
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout);
+}
+html[data-skin-2027="team"] :is(.fml-chip, .fml-unit-tab) { border-radius: 999px; min-height: 44px; padding-inline: 16px; }
+html[data-skin-2027="team"] .void-reason-chip { border-radius: var(--k-r-3); }
+html[data-skin-2027="team"] .void-reason-chip:hover { border-color: transparent; background-color: var(--k-surface-2); }
+html[data-skin-2027="team"] :is(.fml-chip.on, .fml-unit-tab.active, .void-reason-chip.is-active, .split-conv-tab.is-active) {
+  border-color: transparent;
+  background-color: var(--k-select); color: var(--k-ink-1);
+  box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong);
+  font-weight: var(--k-fw-callout-strong);
+}
+html[data-skin-2027="team"] .void-reason-chip svg { color: var(--k-ink-2); }
+html[data-skin-2027="team"] .split-conv-tab.is-active .split-conv-tab-label { color: var(--k-ink-2); }
+html[data-skin-2027="team"] .split-conv-tab.is-active .split-conv-tab-total { color: var(--k-ink-1); }
+/* La note garde 16 px (sinon iOS zoome) : quand la colonne est trop étroite
+   pour tout l'exemple, il finit sur des points de suspension, pas coupé net. */
+html[data-skin-2027="team"] .td-item-note { text-overflow: ellipsis; }
