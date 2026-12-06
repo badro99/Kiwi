@@ -597,19 +597,27 @@ function retryDelay(attempts) {
 export async function flushShopifyOutbox(env, merchant, limit = 10) {
   if (!env.DB) return { processed: 0, failed: 0 };
   const now = Date.now();
+  const cap = Math.max(1, Math.min(50, Number(limit) || 10));
   let rs;
   try {
+    /* Chaque commerce a son tour. La minute du cron sert toute la plateforme :
+       triée par ancienneté seule, la file d'une grosse boutique (un import, une
+       reprise de stock) prenait les 50 places et les autres attendaient qu'elle
+       se vide. `turn` numérote les lignes de CHAQUE commerce, la plus ancienne
+       d'abord : la première ligne de chacun passe avant la deuxième de qui que
+       ce soit. Pour un seul commerce, c'est l'ordre d'avant. */
     rs = await env.DB.prepare(
       `SELECT o.id, o.merchant, o.kiwi_variant_id, o.target_quantity, o.attempts,
-              l.inventory_item_id, l.location_id, l.last_shopify_quantity
+              l.inventory_item_id, l.location_id, l.last_shopify_quantity,
+              ROW_NUMBER() OVER (PARTITION BY o.merchant ORDER BY o.updated_ts, o.id) AS turn
          FROM shopify_sync_outbox o
          JOIN shopify_variant_links l
            ON l.merchant = o.merchant AND l.kiwi_variant_id = o.kiwi_variant_id
         WHERE ((o.status IN ('pending','failed') AND o.next_attempt_ts <= ?)
                OR (o.status = 'processing' AND o.updated_ts < ?))
           AND l.status = 'active' AND (? = '' OR o.merchant = ?)
-        ORDER BY o.updated_ts LIMIT ?`
-    ).bind(now, now - 5 * 60 * 1000, merchant || '', merchant || '', Math.max(1, Math.min(50, Number(limit) || 10))).all();
+        ORDER BY turn, o.updated_ts, o.id LIMIT ?`
+    ).bind(now, now - 5 * 60 * 1000, merchant || '', merchant || '', cap * 4).all();
   } catch (_) {
     /* A read that fails is not an empty queue: the caller must be able to tell. */
     return { processed: 0, failed: 0, error: 'outbox-read-failed' };
@@ -617,12 +625,25 @@ export async function flushShopifyOutbox(env, merchant, limit = 10) {
   let processed = 0, failed = 0, unrecorded = 0;
   /** @type {{ merchant: string, outcome: string, id: string, cause?: string }[]} */
   const log = [];
+  /* Un commerce dont Shopify ne répond pas (panne, quota, jeton refusé) n'use
+     pas la minute des autres : après son premier échec de transport, ses lignes
+     suivantes ne sont pas prises ce tour-ci. Elles restent « pending », sans
+     tentative comptée, et reviennent à la minute suivante. La sélection prend
+     quatre fois la taille du lot : les lignes laissées ainsi ne coûtent pas de
+     place, le lot s'arrête à `cap` lignes réellement tentées. Seulement pour le
+     cron de toute la plateforme : « Synchroniser » d'un seul commerce essaie
+     chacune de ses lignes et rend la cause de chaque échec. */
+  const resting = new Set();
+  let attempted = 0;
   for (const row of rs.results || []) {
+    if (attempted >= cap) break;
+    if (resting.has(row.merchant)) continue;
     const claimed = await env.DB.prepare(
       `UPDATE shopify_sync_outbox SET status = 'processing', updated_ts = ?
         WHERE id = ? AND (status IN ('pending','failed') OR (status = 'processing' AND updated_ts < ?))`
     ).bind(Date.now(), row.id, Date.now() - 5 * 60 * 1000).run();
     if (!claimed || !claimed.meta || Number(claimed.meta.changes) !== 1) continue;
+    attempted++;
     const key = String(row.id);
     const input = {
       name: 'available',
@@ -696,6 +717,7 @@ export async function flushShopifyOutbox(env, merchant, limit = 10) {
       if (!recorded) unrecorded++;
       log.push({ merchant: row.merchant, outcome: 'failed', id: row.kiwi_variant_id, cause: failureCause(e) });
       failed++;
+      if (!merchant) resting.add(row.merchant);
     }
   }
   /* The history the activity feed reads; after the queue, never part of it. */
