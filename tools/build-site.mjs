@@ -391,18 +391,21 @@ function tradeIndex(locale) {
  * s'allume quand la phrase atteint son mot (la vente, le stock, le carnet,
  * puis le soir sur le tableau de bord). site.js lit data-at, une fraction
  * des mots de la phrase. */
-function statementScreens(locale, text) {
+function statementScreens(locale, text, dashAlt) {
+  // Les textes de remplacement sont ceux des rangées de la page épicerie.
+  const ep = TRADE_COPY.epicerie;
+  const rowAlt = (name) => ep[locale].rows[ep.shots.rows.findIndex(([n]) => n === name)].alt;
   const words = String(text).split(/\s+/);
   const at = (re) => { const i = words.findIndex((w) => re.test(w)); return i < 0 ? 0 : i / words.length; };
   const screens = [
-    ['epicerie-caisse', 0],
-    ['epicerie-stock', at(/^(stock|المخزون)/i)],
-    ['epicerie-carnet', at(/^(note|notes|ويقيّد|يقيّد)/i)],
-    ['dashboard', at(/^(soir|night|المساء)/i)],
+    ['epicerie-caisse', 0, rowAlt('epicerie-caisse')],
+    ['epicerie-stock', at(/^(stock|المخزون)/i), rowAlt('epicerie-stock')],
+    ['epicerie-carnet', at(/^(note|notes|ويقيّد|يقيّد)/i), rowAlt('epicerie-carnet')],
+    ['dashboard', at(/^(soir|night|المساء)/i), dashAlt],
   ];
   // Chaque écran reste au moins un huitième de la phrase.
   for (let i = 1; i < screens.length; i++) screens[i][1] = Math.min(0.9, Math.max(screens[i][1], screens[i - 1][1] + 0.13));
-  return `<figure class="statement-device" aria-hidden="true">${screens.map(([name, a], i) => `<img src="${esc(shotSrc(name, locale))}" width="1280" height="800" alt="" loading="lazy" decoding="async" data-at="${a.toFixed(3)}"${i ? '' : ' class="is-on"'}>`).join('')}</figure>`;
+  return `<figure class="statement-device">${screens.map(([name, a, alt], i) => `<img src="${esc(shotSrc(name, locale))}" width="1280" height="800" alt="${esc(alt)}" loading="lazy" decoding="async" data-at="${a.toFixed(3)}"${i ? '' : ' class="is-on"'}>`).join('')}</figure>`;
 }
 
 function renderHome(locale) {
@@ -481,7 +484,7 @@ function renderHome(locale) {
               <p class="eyebrow" id="statement-title">${esc(h.statement.eyebrow)}</p>
               <p class="statement-text" data-claim="caisse.offline" data-words>${esc(h.statement.text)}</p>
             </div>
-            ${statementScreens(locale, h.statement.text)}
+            ${statementScreens(locale, h.statement.text, h.hero.dashAlt)}
           </div>
         </div>
       </div>
