@@ -334,7 +334,7 @@ html[lang="ar"] :is(.proof-list h3, .tier h3, .day time, .quote footer b) { lett
 .crumbs li + li::before { content: ""; display: inline-block; width: 4px; height: 4px; margin-inline-end: 8px; border-radius: 50%; background: currentColor; vertical-align: middle; opacity: .6; }
 .crumbs a:hover { color: var(--text); }
 
-/* Le dôme peint (assets/site/art/dome.webp) se lève derrière les vraies
+/* L'horizon peint (assets/site/art/horizon.webp) se lève derrière les vraies
  * captures, comme la scène 3D de l'ancienne landing, sans son poids. Il
  * respire sur l'horloge de 9 s de la marque. */
 .hero-visual { position: relative; isolation: isolate; padding-block-start: clamp(32px, 3vw, 44px); }
@@ -346,8 +346,11 @@ html[lang="ar"] :is(.proof-list h3, .tier h3, .day time, .quote footer b) { lett
   width: max(1500px, 135%);
   max-width: none;
   transform: translate(-50%, -40%);
-  -webkit-mask: radial-gradient(60% 75% at 50% 40%, #000 55%, transparent 100%);
-  mask: radial-gradient(60% 75% at 50% 40%, #000 55%, transparent 100%);
+  /* Le bord haut de l'image fond aussi dans la page : sans ce dégradé, son
+   * ciel noir coupait la lueur de la page d'une ligne nette sous l'en-tête. */
+  -webkit-mask: radial-gradient(60% 75% at 50% 40%, #000 55%, transparent 100%), linear-gradient(transparent, #000 32%);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(60% 75% at 50% 40%, #000 55%, transparent 100%) intersect, linear-gradient(transparent, #000 32%);
   pointer-events: none;
   animation: dome-breathe 9s ease-in-out infinite;
 }

@@ -77,7 +77,9 @@ function points(list) {
 /* L'art du fond (assets/site/art/) : peint par GPT d'après la scène 3D de
  * l'ancienne landing, une image fixe de quelques dizaines de Ko au lieu de
  * three.js. Décor seulement : aucune donnée, aucun texte. */
-const ART = { dome: [1536, 624], ribbon: [1536, 1024] };
+// horizon : l'horizon d'une planète sombre au liseré menthe (GPT, 6 déc.), qui
+// remplace le dôme en maillage néon, trop « globe tech ».
+const ART = { horizon: [1536, 624], ribbon: [1536, 1024] };
 function art(name, cls) {
   const [w, h] = ART[name];
   return `<img class="${cls}" src="/assets/site/art/${name}.webp" width="${w}" height="${h}" alt="" aria-hidden="true" loading="lazy" decoding="async">`;
@@ -89,7 +91,7 @@ function heroVisual(locale, desk, till, label, picker = '') {
   const img = (name, alt, eager) => `<img src="${esc(shotSrc(name, locale))}" width="1280" height="800" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' decoding="async"'}>`;
   const tag = till && till[2] ? `<a class="till-tag" href="${esc(till[2].href)}">${icon(till[2].icon)}<span>${esc(till[2].name)}</span>${icon('arrow_forward', 'flip')}</a>` : '';
   return `<div class="hero-visual" data-tilt>
-        ${art('dome', 'hero-dome').replace(' loading="lazy"', '')}
+        ${art('horizon', 'hero-dome').replace(' loading="lazy"', '')}
         ${picker.includes('data-switch') ? '<span class="dome-light" aria-hidden="true"></span>' : ''}${picker}<div class="wrap stage${till ? ' stage--pair' : ''}">
           <figure class="device device--desk" id="hero-desk">${img(desk[0], desk[1], true)}</figure>
           ${till ? `<figure class="device device--till" id="hero-till">${img(till[0], till[1], false)}${tag}</figure>` : ''}
