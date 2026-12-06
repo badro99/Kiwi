@@ -711,7 +711,32 @@ html[lang="ar"] .flow h3 { letter-spacing: 0; font-weight: 600; }
 @media (max-width: 992px) { .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 40px; } }
 @media (max-width: 600px) { .flow { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
 .plan-box--quote .title + .muted { margin-block: 16px 26px; max-width: 560px; }
-@media (max-width: 600px) { .commerce-stage .fx-stage { padding: 2%; } .commerce-stage .fx-svg { width: 100%; height: 96%; } }
+/* Au téléphone, la figure tombe aux trois quarts : ses mots grossissent
+ * (q13 à q18, en unités de la figure), les capitales se resserrent, les
+ * pastilles q n grandissent, et la lueur reste dans la scène. */
+.commerce-stage .fx-svg .qn { transform-box: fill-box; transform-origin: center; }
+@media (max-width: 600px) {
+  .commerce-stage .fx-stage { padding: 2%; box-shadow: var(--card-edge); }
+  .commerce-stage .fx-svg { width: 100%; height: 96%; }
+  .commerce-stage .fx-svg [letter-spacing] { letter-spacing: .08em; }
+  .commerce-stage .fx-svg .q13 { font-size: 13px; }
+  .commerce-stage .fx-svg .q14 { font-size: 14px; }
+  .commerce-stage .fx-svg .q15 { font-size: 15px; }
+  .commerce-stage .fx-svg .q16 { font-size: 16px; }
+  .commerce-stage .fx-svg .q18 { font-size: 18px; }
+  .commerce-stage .fx-svg .ar.q13 { font-size: 14.5px; }
+  .commerce-stage .fx-svg .ar.q14 { font-size: 15.5px; }
+  .commerce-stage .fx-svg .ar.q15 { font-size: 16.5px; }
+  .commerce-stage .fx-svg .qn { transform: scale(1.18); }
+  .commerce-stage .fx-svg .u { font-size: .78em; }
+  .rows--commerce { gap: 56px; }
+  .rows--commerce .row { gap: 28px; }
+  /* Le dessin monte sous les boutons ; la note du prix passe dessous. */
+  .commerce-hero { justify-items: center; row-gap: 18px; text-align: center; }
+  .commerce-hero .hero-copy { display: contents; }
+  .commerce-stage--hero { order: 1; width: 100%; margin-block-start: 10px; }
+  .commerce-hero .hero-note { order: 2; }
+}
 
 /* ── Plan conseillé ──────────────────────────────────────────────────────── */
 .plan-box {

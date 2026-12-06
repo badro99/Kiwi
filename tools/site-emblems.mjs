@@ -487,7 +487,9 @@ export function emblem(name, locale, alt, cls = '') {
       return k.svg();
     },
     /* Kiwi Commerce. La vitrine : le téléphone du client commande, la commande
-     * arrive dans Kiwi, passe à la caisse puis part en livraison. */
+     * arrive dans Kiwi, passe à la caisse puis part en livraison.
+     * Au téléphone (classes q13 à q16, site.css), les mots grossissent pour
+     * rester lisibles une fois la figure réduite ; mn s'efface, ph apparaît. */
     vitrine() {
       const m = w.commerce;
       const k = kit(locale, 480, 300);
@@ -495,142 +497,188 @@ export function emblem(name, locale, alt, cls = '') {
       e.wash(118, 170, 150, 140);
       e.wash(344, 150, 150, 140, 0.55);
       // Le téléphone : la pièce, son prix, ses tailles, le bouton.
-      e.halo(118, 258, 116, 0.85);
-      e.chip(50, 20, 136, 266, { r: 24 });
-      e.bar(102, 32, 32, { h: 4, fill: wa(0.2) });
-      e.chip(62, 46, 112, 116, { r: 14, flat: true, fill: wa(0.04) });
+      e.halo(118, 254, 116, 0.85);
+      e.chip(50, 16, 136, 266, { r: 24 });
+      k.rect(62, 30, 112, 122, { r: 14, fill: wa(0.04), stroke: wa(0.1) });
       const d = robe(0, 0, 116);
-      k.raw(`<path d="${d}" transform="translate(118 58) scale(.74)" fill="url(#${k.id}-eoff)" stroke="${wa(0.32)}" stroke-width="1.8" stroke-linejoin="round"/><path d="${d}" transform="translate(118 58) scale(.74)" fill="url(#${k.id}-ev)"/>`);
-      e.bar(66, 174, 62, { fill: wa(0.3) });
-      k.t(66, 202, k.mad(450), { raw: true, size: 15, mono: true, op: 0.9, weight: 500 });
+      k.raw(`<path d="${d}" transform="translate(118 46) scale(.74)" fill="url(#${k.id}-eoff)" stroke="${wa(0.32)}" stroke-width="1.8" stroke-linejoin="round"/><path d="${d}" transform="translate(118 46) scale(.74)" fill="url(#${k.id}-ev)"/>`);
+      e.bar(66, 164, 62, { fill: wa(0.3), cls: 'mn' });
+      k.t(66, 190, k.mad(450), { raw: true, size: 16, mono: true, op: 0.9, weight: 500, cls: 'q16' });
       ['S', 'M', 'L'].forEach((sz, i) => {
         const x = 66 + i * 36;
-        k.rect(x, 214, 30, 22, { r: 8, fill: i === 1 ? wa(0.1) : 'none', stroke: wa(i === 1 ? 0.5 : 0.16) });
-        e.t(x + 15, 225.5, sz, { size: 11, anchor: 'middle', mid: true, op: i === 1 ? 0.9 : 0.5 });
+        k.rect(x, 204, 30, 24, { r: 8, fill: i === 1 ? wa(0.1) : 'none', stroke: wa(i === 1 ? 0.5 : 0.16) });
+        e.t(x + 15, 216.5, sz, { size: 12, anchor: 'middle', mid: true, op: i === 1 ? 0.9 : 0.5, cls: 'q13' });
       });
-      e.chip(62, 246, 112, 30, { r: 12, on: true });
-      e.t(118, 261.5, m.order, { size: 13, anchor: 'middle', mid: true, fill: MINT, weight: 500 });
-      // La commande arrive dans Kiwi.
-      e.link('M186 150 C 214 150 212 92 240 92', { on: true });
+      e.chip(62, 240, 112, 32, { r: 12, on: true });
+      e.t(118, 256.5, m.order, { size: 13.5, anchor: 'middle', mid: true, fill: MINT, weight: 500, cls: 'q15' });
+      // Le bouton envoie la commande dans Kiwi.
+      e.link('M186 256 C 222 256 204 118 238 118', { on: true });
       k.g('k-in', () => {
-        e.chip(240, 40, 210, 104, { r: 14 });
-        k.circ(258, 61, 3, { fill: wa(0.5) });
-        e.cap(268, 64.5, m.newOrder, { size: 10 });
-        e.t(256, 94, 'W-4K2QX', { size: 13, mono: true, op: 0.85, weight: 500 });
-        k.t(434, 94, k.mad(450), { raw: true, size: 14, mono: true, anchor: 'end', op: 0.9 });
-        e.t(256, 124, m.cod, { size: 11.5, op: 0.55 });
+        e.chip(238, 36, 214, 108, { r: 14 });
+        k.circ(256, 57, 3, { fill: wa(0.5) });
+        e.cap(266, 60.5, m.newOrder, { size: 10.5, cls: 'q13' });
+        e.t(256, 92, 'W-4K2QX', { size: 14, mono: true, op: 0.85, weight: 500, cls: 'q16' });
+        k.t(436, 92, k.mad(450), { raw: true, size: 15, mono: true, anchor: 'end', op: 0.9, cls: 'q16' });
+        e.t(256, 122, m.cod, { size: 12.5, op: 0.6, cls: 'q14' });
       });
-      // Puis la caisse, puis la livraison.
-      e.link('M292 144 L292 190', { on: true, cls: 'd1' });
-      e.link('M318 214 L380 214', { on: true, cls: 'd2' });
-      e.node(292, 214, 24, 'point_of_sale');
-      e.node(406, 214, 24, 'local_shipping');
-      e.cap(292, 262, m.till, { anchor: 'middle', size: 11 });
-      e.cap(406, 262, m.ship, { anchor: 'middle', size: 11 });
+      // Puis la caisse, puis la livraison : le fil part du milieu de la commande.
+      e.link('M345 144 L345 156 Q345 164 337 164 L304 164 Q296 164 296 172 L296 182', { on: true, cls: 'd1' });
+      e.link('M320 206 L380 206', { on: true, cls: 'd2' });
+      k.g('qn', () => e.node(296, 206, 24, 'point_of_sale'));
+      k.g('qn', () => e.node(404, 206, 24, 'local_shipping'));
+      e.cap(296, 252, m.till, { anchor: 'middle', size: 11.5, cls: 'q13' });
+      e.cap(404, 252, m.ship, { anchor: 'middle', size: 11.5, cls: 'q13' });
+      e.t(296, 271, m.held, { anchor: 'middle', size: 11, op: 0.35, cls: 'mn' });
+      e.t(404, 271, 'Ozon Express', { anchor: 'middle', size: 11, op: 0.35, cls: 'mn' });
       return k.svg();
     },
 
     /* Un seul catalogue : le stock de la caisse, la vitrine qui le lit ; la
-     * pièce à zéro y est marquée épuisée. */
+     * pièce à zéro y est marquée épuisée. La ligne et la pièce allumées sont
+     * les deux bouts du même fil. */
     sync() {
       const m = w.commerce;
       const k = kit(locale, 480, 300);
       const e = vocab(k);
-      e.wash(340, 150, 160, 140);
-      e.chip(24, 40, 176, 222, { r: 16 });
-      e.cap(42, 66, m.till, { size: 10 });
-      const stock = [3, 0, 5, 2];
-      stock.forEach((n, i) => {
-        const y = 84 + i * 42;
-        e.chip(36, y, 152, 34, { r: 9, flat: true, fill: wa(0.035) });
-        k.circ(54, y + 17, 7, { fill: wa(0.1) });
-        e.bar(68, y + 14.5, 56 - (i % 2) * 14, { fill: wa(0.16) });
-        e.t(176, y + 17.5, k.n(n), { size: 14, mono: true, anchor: 'end', mid: true, op: n ? 0.7 : 0.3 });
+      e.wash(250, 150, 230, 140);
+      e.chip(24, 28, 176, 244, { r: 16 });
+      k.ico('point_of_sale', 47, 54, 16, wa(0.45));
+      e.cap(61, 58.5, m.till, { size: 10.5, cls: 'q13' });
+      [3, 0, 5, 2].forEach((n, i) => {
+        const y = 72 + i * 46;
+        const on = i === 0;
+        e.chip(36, y, 152, 38, { r: 9, flat: true, fill: on ? ma(0.06) : wa(0.035), stroke: on ? ma(0.42) : undefined });
+        k.circ(54, y + 19, 7, { fill: on ? ma(0.3) : wa(0.1) });
+        e.bar(68, y + 16.5, 56 - (i % 2) * 14, { fill: on ? wa(0.3) : wa(0.16) });
+        e.t(176, y + 19.5, String(n), { size: 16, anchor: 'end', mid: true, weight: 500, fill: on ? MINT : undefined, op: on ? 1 : n ? 0.7 : 0.3, cls: 'q18' });
       });
-      // La vitrine, dans sa fenêtre.
-      e.chip(268, 40, 188, 222, { r: 16 });
-      [0, 1, 2].forEach((i) => k.circ(286 + i * 10, 57, 3, { fill: wa(0.2) }));
-      e.cap(318, 60.5, m.shop, { size: 9.5, cls: 'mn' });
+      // La vitrine, dans sa fenêtre ; au téléphone son titre se raccourcit.
+      e.chip(268, 28, 188, 244, { r: 16 });
+      k.ico('storefront', 291, 54, 16, wa(0.45));
+      e.cap(305, 58.5, m.shop, { size: 10.5, cls: 'mn' });
+      e.cap(305, 58.5, m.store, { size: 13, cls: 'ph' });
       const tile = (x, y, state) => {
         const on = state === 'on';
         const out = state === 'out';
-        if (on) e.halo(x + 39, y + 41, 96);
-        e.chip(x, y, 78, 88, { r: 12, on, dash: out ? '3 3' : undefined, flat: !on });
-        if (out) { e.t(x + 39, y + 44.5, m.soldout, { size: 11, anchor: 'middle', mid: true, op: 0.5 }); return; }
-        e.chip(x + 8, y + 8, 62, 40, { r: 7, flat: true, fill: wa(on ? 0.07 : 0.045) });
-        k.circ(x + 39, y + 28, 9, { fill: wa(on ? 0.16 : 0.08) });
-        e.bar(x + 8, y + 56, 44, { h: 4, fill: wa(on ? 0.34 : 0.14) });
-        e.bar(x + 8, y + 70, 28, { h: 4, fill: on ? ma(0.6) : wa(0.1) });
+        if (on) e.halo(x + 39, y + 46, 96);
+        e.chip(x, y, 78, 92, { r: 12, on, dash: out ? '3 3' : undefined, flat: !on });
+        if (out) {
+          k.rect(x + 8, y + 8, 62, 42, { r: 7, stroke: wa(0.16), dash: '3 3' });
+          k.circ(x + 39, y + 29, 9, { stroke: wa(0.16), dash: '2 3' });
+          e.t(x + 39, y + 70, m.soldout, { size: 11.5, anchor: 'middle', mid: true, op: 0.6, cls: 'q14' });
+          return;
+        }
+        e.chip(x + 8, y + 8, 62, 42, { r: 7, flat: true, fill: wa(on ? 0.07 : 0.045) });
+        k.circ(x + 39, y + 29, 9, { fill: wa(on ? 0.16 : 0.08) });
+        e.bar(x + 8, y + 60, 44, { h: 4, fill: wa(on ? 0.34 : 0.14) });
+        e.bar(x + 8, y + 74, 28, { h: 4, fill: on ? ma(0.6) : wa(0.1), cls: on ? undefined : 'mn' });
       };
-      tile(280, 76, 'on');
-      tile(280, 168, 'out');
-      tile(366, 76);
-      tile(366, 168);
-      e.link('M188 101 C 236 101 232 120 280 120', { on: true });
-      e.link('M188 143 C 236 143 232 212 280 212');
+      tile(280, 72, 'on');
+      tile(280, 172, 'out');
+      tile(366, 72);
+      tile(366, 172);
+      e.link('M188 91 C 236 91 232 101 280 101', { on: true });
+      k.raw(`<path d="M188 137 C 236 137 232 201 280 201" fill="none" stroke="${wa(0.4)}" stroke-width="1.5" stroke-dasharray="2 4" stroke-linecap="round"/>`);
       return k.svg();
     },
 
-    /* Une commande en ligne à confirmer : ses lignes, la livraison, le total,
-     * et les deux boutons ; confirmer est la seule chose allumée. */
+    /* Une commande en ligne à confirmer : elle arrive de la boutique, et le
+     * bouton allumé l'envoie en livraison. Le mot est celui du produit
+     * (« Confirmer la livraison », assets/pos-boutique/web-orders.js).
+     * Au téléphone, une carte à part, plus large et plus grosse : sans la
+     * ligne du client ni les pastilles de côté. */
     webcmd() {
       const m = w.commerce;
       const k = kit(locale, 480, 300);
       const e = vocab(k);
-      e.wash(240, 240, 220, 90);
-      e.chip(80, 22, 320, 256, { r: 18 });
-      e.cap(102, 50, m.newOrder, { size: 10 });
-      e.t(378, 50, 'W-4K2QX', { size: 12, mono: true, anchor: 'end', op: 0.7 });
-      k.line(100, 64, 380, 64, { stroke: wa(0.1) });
-      k.ico('person', 112, 88, 18, wa(0.45));
-      e.bar(128, 82, 92, { fill: wa(0.3) });
-      e.bar(128, 94, 58, { h: 4, fill: wa(0.12) });
-      e.node(366, 88, 14, 'call', { size: 15 });
-      e.bar(102, 122, 110, { fill: wa(0.2) });
-      e.t(222, 126, '× 2', { size: 11, mono: true, op: 0.5 });
-      k.t(378, 127, k.n(900, 2), { size: 12.5, mono: true, anchor: 'end', op: 0.7 });
-      e.t(102, 153, m.ship, { size: 11.5, op: 0.55 });
-      k.t(378, 154, k.n(19, 2), { size: 12.5, mono: true, anchor: 'end', op: 0.7 });
-      k.line(100, 170, 380, 170, { stroke: wa(0.14), dash: '3 4' });
-      e.cap(102, 196, m.total, { size: 10 });
-      k.t(378, 198, k.mad(919, 2), { raw: true, size: 19, mono: true, anchor: 'end', op: 0.95, weight: 500 });
-      e.chip(100, 220, 92, 36, { r: 12, flat: true, fill: 'none', stroke: wa(0.22) });
-      e.t(146, 238.5, m.decline, { size: 12, anchor: 'middle', mid: true, op: 0.6 });
-      e.halo(290, 238, 120, 0.9);
-      e.chip(202, 220, 178, 36, { r: 12, on: true });
-      e.t(291, 238.5, m.confirm, { size: 12.5, anchor: 'middle', mid: true, fill: MINT, weight: 500 });
+      e.wash(280, 236, 220, 90);
+      k.g('mn', () => {
+        // La boutique en ligne envoie la commande.
+        e.link('M64 54 L96 54', { solid: true });
+        e.node(42, 54, 22, 'storefront', { size: 20 });
+        e.cap(42, 100, m.store, { anchor: 'middle', size: 10.5 });
+        e.t(42, 119, m.web, { anchor: 'middle', size: 11, op: 0.35 });
+        e.chip(96, 22, 288, 252, { r: 18 });
+        e.cap(116, 50, m.newOrder, { size: 10.5 });
+        e.t(364, 50, 'W-4K2QX', { size: 12.5, mono: true, anchor: 'end', op: 0.7 });
+        k.ico('person', 126, 84, 18, wa(0.45));
+        e.bar(142, 78, 88, { fill: wa(0.3) });
+        e.bar(142, 90, 54, { h: 4, fill: wa(0.12) });
+        e.node(348, 84, 14, 'call', { size: 15 });
+        e.bar(116, 120, 96, { fill: wa(0.2) });
+        e.t(220, 124, '× 2', { size: 11.5, mono: true, op: 0.5 });
+        k.t(364, 125, k.n(900, 2), { size: 13, mono: true, anchor: 'end', op: 0.7 });
+        e.t(116, 152, m.ship, { size: 12, op: 0.55 });
+        k.t(364, 153, k.n(19, 2), { size: 13, mono: true, anchor: 'end', op: 0.7 });
+        k.line(114, 170, 366, 170, { stroke: wa(0.14), dash: '3 4' });
+        e.cap(116, 197, m.total, { size: 10.5 });
+        k.t(364, 199, k.mad(919, 2), { raw: true, size: 15.5, mono: true, anchor: 'end', op: 0.8, weight: 500 });
+        e.chip(114, 216, 80, 36, { r: 12, flat: true, fill: 'none', stroke: wa(0.22) });
+        e.t(154, 234.5, m.decline, { size: 12, anchor: 'middle', mid: true, op: 0.6 });
+        e.halo(292, 244, 104, 0.95);
+        e.chip(202, 216, 164, 36, { r: 12, on: true });
+        e.t(284, 234.5, m.confirm, { size: 12.5, anchor: 'middle', mid: true, fill: MINT, weight: 500 });
+        // Confirmée, elle part en livraison.
+        e.link('M366 234 C 392 234 394 222 416 222', { on: true, cls: 'd1' });
+        e.node(438, 222, 22, 'local_shipping', { size: 20 });
+        e.cap(438, 268, m.ship, { anchor: 'middle', size: 10.5 });
+        e.t(438, 287, 'Ozon Express', { anchor: 'middle', size: 11, op: 0.35 });
+      });
+      k.g('ph', () => {
+        e.chip(40, 28, 400, 244, { r: 18 });
+        k.ico('storefront', 72, 57, 16, wa(0.5));
+        e.cap(88, 62, m.newOrder, { size: 13 });
+        e.t(416, 62, 'W-4K2QX', { size: 15, mono: true, anchor: 'end', op: 0.75 });
+        e.bar(64, 95, 120, { h: 6, fill: wa(0.22) });
+        e.t(196, 100, '× 2', { size: 14, mono: true, op: 0.55 });
+        k.t(416, 102, k.n(900, 2), { size: 15, mono: true, anchor: 'end', op: 0.75 });
+        e.t(64, 134, m.ship, { size: 14, op: 0.6 });
+        k.t(416, 135, k.n(19, 2), { size: 15, mono: true, anchor: 'end', op: 0.75 });
+        k.line(62, 154, 418, 154, { stroke: wa(0.16), dash: '3 4' });
+        e.cap(64, 186, m.total, { size: 13 });
+        k.t(416, 188, k.mad(919, 2), { raw: true, size: 18, mono: true, anchor: 'end', op: 0.85, weight: 500 });
+        e.chip(62, 206, 112, 44, { r: 13, flat: true, fill: 'none', stroke: wa(0.24) });
+        e.t(118, 228.5, m.decline, { size: 14, anchor: 'middle', mid: true, op: 0.65 });
+        e.halo(301, 232, 120, 0.95);
+        e.chip(184, 206, 234, 44, { r: 13, on: true });
+        e.t(301, 228.5, m.confirm, { size: 14.5, anchor: 'middle', mid: true, fill: MINT, weight: 500 });
+      });
       return k.svg();
     },
 
-    /* Le suivi : confirmée, colis prêt, expédiée, livrée ; la page de suivi
-     * montre l'état et le colis, sans téléphone ni adresse. */
+    /* Le suivi : confirmée, colis prêt, expédiée, livrée ; la page de suivi,
+     * reliée à l'étape allumée, montre où en est le colis, sans téléphone ni
+     * adresse. */
     suivi() {
       const m = w.commerce;
       const k = kit(locale, 480, 300);
       const e = vocab(k);
-      e.wash(296, 110, 150, 110);
+      e.wash(270, 130, 190, 130);
+      const Y = 74;
       const xs = [72, 184, 296, 408];
-      const icons = ['check', 'inventory_2', 'local_shipping', 'check_circle'];
-      k.line(96, 100, 160, 100, { stroke: wa(0.3), sw: 1.4 });
-      k.line(208, 100, 272, 100, { stroke: wa(0.3), sw: 1.4 });
-      e.link('M320 100 L384 100');
+      const icons = ['check', 'inventory_2', 'local_shipping', 'location_on'];
+      k.line(96, Y, 160, Y, { stroke: wa(0.5), sw: 1.4 });
+      k.line(208, Y, 272, Y, { stroke: wa(0.5), sw: 1.4 });
+      e.link(`M320 ${Y} L384 ${Y}`);
       xs.forEach((x, i) => {
         const on = i === 2;
         if (i === 3) {
-          k.circ(x, 100, 24, { stroke: wa(0.24), dash: '3 4' });
-          k.ico(icons[i], x, 100, 22, wa(0.3));
-        } else e.node(x, 100, 24, icons[i], { on, size: on ? 24 : 20 });
-        if (on) k.circ(x, 100, 24, { stroke: MINT, sw: 1.3, cls: 'k-ring' });
-        e.cap(x, 150, m.steps[i], { anchor: 'middle', size: 10.5, fill: on ? ma(0.85) : undefined, op: i === 3 ? 0.3 : 0.45 });
+          k.circ(x, Y, 24, { stroke: wa(0.24), dash: '3 4' });
+          k.ico(icons[i], x, Y, 22, wa(0.3));
+        } else e.node(x, Y, 24, icons[i], { on, size: on ? 24 : 20 });
+        if (on) k.circ(x, Y, 24, { stroke: MINT, sw: 1.3, cls: 'k-ring' });
+        e.cap(x, Y + 50, m.steps[i], { anchor: 'middle', size: 11, fill: on ? ma(0.85) : undefined, op: i === 3 ? 0.3 : 0.45, cls: 'q13' });
       });
-      // La page de suivi du client.
+      // La page de suivi du client, reliée à l'étape où il en est.
+      e.link(`M296 ${Y + 60} L296 ${Y + 66} Q296 ${Y + 74} 288 ${Y + 74} L248 ${Y + 74} Q240 ${Y + 74} 240 ${Y + 82} L240 ${Y + 88}`, { on: true, cls: 'd1' });
       k.g('k-in', () => {
-        e.chip(120, 182, 240, 92, { r: 14 });
-        e.cap(140, 207, m.track, { size: 10 });
-        k.ico('lock', 340, 203, 14, wa(0.4));
-        e.t(140, 240, 'W-4K2QX', { size: 13, mono: true, op: 0.85, weight: 500 });
-        e.t(340, 240, m.steps[2], { size: 12, anchor: 'end', op: 0.75 });
-        e.bar(140, 254, 120, { h: 4, fill: wa(0.12) });
+        const top = Y + 88;
+        e.chip(120, top, 240, 92, { r: 14 });
+        e.cap(140, top + 25, m.track, { size: 10.5, cls: 'q13' });
+        k.ico('lock', 340, top + 21, 14, wa(0.25), { cls: 'mn' });
+        e.t(140, top + 56, 'W-4K2QX', { size: 14, mono: true, op: 0.85, weight: 500, cls: 'q16' });
+        e.bar(140, top + 74, 200, { h: 4, fill: wa(0.07) });
+        e.bar(140, top + 74, 150, { h: 4, fill: wa(0.45) });
       });
       return k.svg();
     },
