@@ -35,6 +35,7 @@
 
   var SPRING = 'cubic-bezier(0.34, 1.45, 0.5, 1)';
 
+  function isActive(el) { return el.classList.contains('is-active'); }
   var GROUPS = [
     /* dashboard date range — brand gradient lens */
     { sel: '.dr-pills', item: '.dr-pill', skin: 'brand',
@@ -81,6 +82,14 @@
       active: function (el) { return el.classList.contains('on'); } },
     { sel: '.bk-date-row', item: '.bk-date', skin: 'brand',
       active: function (el) { return el.classList.contains('on'); } },
+    /* Design 2027 tills: single-choice rows, painted with the kit's selection
+     * (skin "select"). Scoped to the waiter app's skin so the same class names
+     * on the caisse, the hotel or the dashboard are never picked up. */
+    { sel: 'html[data-skin-2027="team"] .scope-toggle', item: '.scope-btn', skin: 'select', active: isActive },
+    { sel: 'html[data-skin-2027="team"] .filter-chips', item: '.filter-chip', skin: 'select', active: isActive },
+    { sel: 'html[data-skin-2027="team"] .cat-pills', item: '.cat-pill', skin: 'select', active: isActive },
+    { sel: 'html[data-skin-2027="team"] .split-tabs', item: '.split-tab', skin: 'select', active: isActive },
+    { sel: 'html[data-skin-2027="team"] .profil-language-options', item: '.profil-language-option', skin: 'select', active: isActive },
     /* brand page demo + any future opt-in markup */
     { sel: '[data-lens-demo]', item: '[data-lens-item]', skin: 'brand',
       active: function (el) { return el.classList.contains('on'); } },
@@ -95,6 +104,8 @@
         'top .15s ease,height .15s ease;}' +
     '.kw-lens--brand{background:linear-gradient(135deg,var(--atlas) 0%,var(--riad) 100%);' +
       'box-shadow:0 4px 14px -4px rgba(11,110,79,0.45),inset 0 1px 0 rgba(255,255,255,0.16);}' +
+    '.kw-lens--select{background:var(--k-select);' +
+      'box-shadow:inset 0 0 0 var(--k-select-edge-w,1px) var(--k-line-strong);}' +
     '.kw-lens--surface{background:var(--surface);' +
       'box-shadow:0 1px 2px rgba(0,0,0,0.05),inset 0 1px 0 rgba(255,255,255,0.35);}' +
     'html[data-theme="dark"] .kw-lens--surface{background:var(--ink-soft,#1c2420);' +

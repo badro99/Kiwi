@@ -712,3 +712,11 @@ html[data-skin-2027="team"] .split-conv-tab.is-active .split-conv-tab-total { co
 /* La note garde 16 px (sinon iOS zoome) : quand la colonne est trop étroite
    pour tout l'exemple, il finit sur des points de suspension, pas coupé net. */
 html[data-skin-2027="team"] .td-item-note { text-overflow: ellipsis; }
+
+/* La lentille (assets/liquid-lens.js, peau « select ») porte la sélection des
+   rangées à choix unique : l'élément choisi s'efface dessous. */
+html[data-skin-2027="team"] [data-kw-lens="select"] :is(.scope-btn, .filter-chip, .cat-pill, .split-tab, .profil-language-option).is-active {
+  background-color: transparent;
+  box-shadow: none;
+  border-color: transparent;
+}
