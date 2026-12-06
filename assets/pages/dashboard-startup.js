@@ -20,7 +20,7 @@
   }
   const scripts = [
     'assets/pages-pro-office.js?v=48',
-    'assets/pages-pro.js?v=2284',
+    'assets/pages-pro.js?v=2285',
     'assets/pages-pro-boutique.js?v=80',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',
@@ -39,11 +39,11 @@
     'assets/menu-promos.js?v=31',
     'assets/menu-promos-dashboard.js?v=12',
     'assets/menu-promos-studio.js?v=4',
-    'assets/restaurant-menu/strings.js?v=40',
+    'assets/restaurant-menu/strings.js?v=41',
     'assets/restaurant-menu/recipes.js?v=26',
     'assets/restaurant-menu/styles.js?v=23',
     'assets/restaurant-menu/fiche.js?v=5',
-    'assets/restaurant-menu-workspace.js?v=151',
+    'assets/restaurant-menu-workspace.js?v=152',
     'assets/sold-insights.js?v=25',
     'assets/boutique-promos-dashboard.js?v=39',
     'assets/day-report.js?v=65',
