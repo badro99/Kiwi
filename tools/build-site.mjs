@@ -301,7 +301,8 @@ function scripts() {
   <script src="/assets/trades.js?v=${stamp('assets/trades.js')}" defer></script>
   <script src="/assets/landing-demo-funnel.js?v=${stamp('assets/landing-demo-funnel.js')}" defer></script>
   <script src="/assets/site/site.js?v=${SITE_JS_V}" defer></script>
-  <script src="/assets/site/globe.js?v=${stamp('assets/site/globe.js')}" defer></script>`;
+  <script src="/assets/site/globe.js?v=${stamp('assets/site/globe.js')}" defer></script>
+  <script src="/assets/site/bands.js?v=${stamp('assets/site/bands.js')}" defer></script>`;
 }
 
 const ORG = {

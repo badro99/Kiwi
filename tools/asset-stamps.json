@@ -2895,13 +2895,17 @@
     "v": "12",
     "sha": "b08da8689e842159"
   },
+  "assets/site/bands.js": {
+    "v": "1",
+    "sha": "e91a45e47ef325f1"
+  },
   "assets/site/globe.js": {
     "v": "13",
     "sha": "3cda27ac8ca20763"
   },
   "assets/site/site.css": {
-    "v": "220244",
-    "sha": "ec4f67dea06de91d"
+    "v": "220245",
+    "sha": "f98064a93c2ac126"
   },
   "assets/site/site.js": {
     "v": "400",
