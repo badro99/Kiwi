@@ -143,7 +143,7 @@ class DeviceClock extends RealDate { constructor(...a) { super(...(a.length ? a 
   globalThis.document = { addEventListener: (n, f) => listeners.set(n, f), documentElement: { lang: 'fr' } };
   globalThis.window = { KiwiCloudDoc: { currentSlug: () => 'shop' }, KiwiVenue: { getVenue: () => 'v' } };
   let serverList = [];
-  globalThis.fetch = async () => ({ ok: true, json: async () => ({ ok: true, list: serverList, next: null }) });
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ ok: true, summary: 'avoirs', list: serverList, next: null }) });
   const ledger = await import('../assets/returns-ledger.js?r20=7');
   eq(await ledger.warmCreditReturns(null), true, 'first read');
   // another device refunds; this tablet read less than a minute ago

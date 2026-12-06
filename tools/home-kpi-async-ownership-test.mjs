@@ -52,7 +52,9 @@ w.c.vData = () => ({ tx: {}, panier: {}, tauxRetour: { value: 0, unit: '%', fmt:
 const sale = (cents) => ({ id: 'r1', cursor: 1, ref: 't1', ts: NOW - 3600000, amountCents: cents, method: 'cash', channel: 'counter', tipCents: 0, voided: false });
 const tile = () => w.tiles('aujourdhui').tauxRetour;
 const ts = NOW - 1800000;
-const reply = (list) => ({ ok: true, json: async () => ({ ok: true, list, next: null }) });
+/* One avoir per row: the same answer reads as a register page and as the
+   tile's per-quarter-hour summary (summary=avoirs, r22 returns#A1). */
+const reply = (list) => ({ ok: true, json: async () => ({ ok: true, list, next: null, summary: 'avoirs' }) });
 const gated = () => { let release; const gate = new Promise((r) => { release = r; }); return { gate, release }; };
 
 w.reset();

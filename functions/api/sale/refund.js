@@ -401,6 +401,23 @@ export async function onRequestGet({ request, env }) {
   if (period.since != null && period.until != null && period.since >= period.until) return json({ error: 'bad-period' }, 400);
   const filter = alias => (period.since == null ? '' : ` AND ${alias}.ts >= ?`) + (period.until == null ? '' : ` AND ${alias}.ts < ?`);
   const bounds = ['since', 'until'].filter(key => period[key] != null).map(key => period[key]);
+  /* La tuile « Taux retour » ne veut que les avoirs émis, additionnés : sur
+     tout l'historique d'une boutique ancienne, relire chaque retour page par
+     page pour les sommer coûtait des dizaines de requêtes. `summary=avoirs` rend
+     la somme par quart d'heure (un quart d'heure tombe juste sur le début de
+     journée de tous les fuseaux réels), en une requête, sans lignes. */
+  if (params.get('summary') === 'avoirs') {
+    try {
+      const rows = (await env.DB.prepare(`
+        SELECT (e.ts / 900000) * 900000 AS ts, SUM(e.amount_cents) AS cents, COUNT(*) AS n
+          FROM store_credit_events e JOIN sales s ON s.merchant = e.merchant AND s.id = e.ref_id
+          JOIN store_credits c ON c.merchant = e.merchant AND c.id = e.credit_id
+         WHERE e.merchant = ? AND e.action = 'issue' AND s.void_ts IS NULL${filter('e')}
+         GROUP BY (e.ts / 900000) ORDER BY ts
+      `).bind(merchant, ...bounds).all()).results || [];
+      return json({ ok: true, summary: 'avoirs', bucket: 900000, list: rows.map((r) => ({ ts: Number(r.ts), amount: Number(r.cents) / 100, n: Number(r.n) })) });
+    } catch (_) { return json({ error: 'returns-read-failed' }, 503); }
+  }
   try {
     const rows = (await env.DB.prepare(`
       SELECT * FROM (

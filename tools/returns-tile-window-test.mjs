@@ -8,7 +8,8 @@ const ledger = await import('../assets/returns-ledger.js');
 globalThis.fetch = async url => {
  requests.push(new URL(url, 'https://local'));
  const since = Number(requests.at(-1).searchParams.get('since') || 0);
- return { ok: true, json: async () => ({ ok: true, list: [{ kind: 'avoir', ts: 220, amount: 12.34 }, ...(since <= 150 ? [{ kind: 'avoir', ts: 150, amount: 5.67 }] : [])], next: null }) };
+ // The tile asks summary=avoirs (one row per quarter hour, r22 returns#A1); the page asks the rows.
+ return { ok: true, json: async () => ({ ok: true, summary: requests.at(-1).searchParams.get('summary') || undefined, list: [{ kind: 'avoir', ts: 220, amount: 12.34 }, ...(since <= 150 ? [{ kind: 'avoir', ts: 150, amount: 5.67 }] : [])], next: null }) };
 };
 await ledger.readReturnsLedger('shop', ledger.selectedPeriod());
 let d = JSON.parse(cache.get('kiwi:returnsLedger'));
@@ -25,6 +26,7 @@ assert.ok(Number.isNaN(ctx.stats(100,400).credited), 'narrow cache is unknown, n
 await new Promise(resolve => setTimeout(resolve, 0));
 assert.deepEqual(Array.from(warms[0]), [100,400], 'tile requests the whole summed window');
 await ledger.warmCreditReturns([100,400]);
+assert.equal(requests.at(-1).searchParams.get('summary'), 'avoirs', 'the tile reads the summed credit notes, not the register rows');
 d = JSON.parse(cache.get('kiwi:returnsLedger'));
 assert.deepEqual(d.window, [100,400], 'fresh narrow cache cannot block wider read');
 assert.equal(ctx.stats(100,400).credited, 18.01, 'covered cache preserves centimes');
@@ -69,7 +71,7 @@ assert.equal(requests.length, readsBeforeTick, 'clock tick reuses the fresh live
   cache.clear();
   let release;
   const gate = new Promise(r => { release = r; });
-  globalThis.fetch = async () => { await gate; return { ok: true, json: async () => ({ ok: true, list: [{ kind: 'avoir', ts: 10, amount: 99 }], next: null }) }; };
+  globalThis.fetch = async () => { await gate; return { ok: true, json: async () => ({ ok: true, summary: 'avoirs', list: [{ kind: 'avoir', ts: 10, amount: 99 }], next: null }) }; };
   const late = ledger.readReturnsLedger('shopA');
   venue = 'shopB'; slug = 'shopB';
   release();
@@ -87,7 +89,7 @@ assert.equal(requests.length, readsBeforeTick, 'clock tick reuses the fresh live
   const saved = globalThis.localStorage;
   globalThis.localStorage = failing;
   cache.clear();
-  globalThis.fetch = async () => ({ ok: true, json: async () => ({ ok: true, list: [{ kind: 'avoir', ts: 10, amount: 12.5 }], next: null }) });
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ ok: true, summary: 'avoirs', list: [{ kind: 'avoir', ts: 10, amount: 12.5 }], next: null }) });
   await ledger.readReturnsLedger('shopB');
   assert.equal(ledger.ledgerPersisted(), false, 'persistence degradation is exposed');
   const fresh = ledger.ledgerFor('shopB');

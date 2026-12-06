@@ -77,8 +77,12 @@ function currentIdentity() {
   return { slug, venue };
 }   // « ms@slug » : un échec ne relance pas à chaque rendu
 
-/* Toutes les pages du registre serveur. Lève une erreur si une page manque :
-   un registre incomplet ne doit pas se lire comme un registre vide. */
+/* Les pages du registre serveur, les plus récentes d'abord. Lève une erreur si
+   une page manque : un registre incomplet ne doit pas se lire comme un registre
+   vide. La page « Retours & échanges » s'arrête à MAX_PAGES pages (5 000
+   retours) : sur tout l'historique d'une boutique ancienne, la liste rendue
+   porte `truncated` et la page le dit, au lieu de tout charger en mémoire. */
+export const MAX_PAGES = 10;
 export async function readReturnsLedger(slug, period = null) {
   const { deadlineFetch } = await import('./request-deadline.mjs');
   /* L'identité est prise AVANT la requête : un retour tardif d'un commerce
@@ -86,8 +90,9 @@ export async function readReturnsLedger(slug, period = null) {
   const asked = currentIdentity(), started = generation;
   const query = period ? '&since=' + period[0] + (Number.isFinite(period[1]) ? '&until=' + period[1] : '') : '';
   const list = [], seen = new Set();
-  let offset = 0, after = null;
+  let offset = 0, after = null, pages = 0;
   do {
+    if (pages++ >= MAX_PAGES) { Object.defineProperty(list, 'truncated', { value: true }); break; }
     const page = after ? '&after=' + encodeURIComponent(after) : '&offset=' + offset;
     const response = await deadlineFetch('/api/sale/refund?merchant=' + encodeURIComponent(slug) + page + query, { credentials: 'same-origin', cache: 'no-store' });
     const data = await response.json();
@@ -104,8 +109,27 @@ export async function readReturnsLedger(slug, period = null) {
   } while (offset !== null);
   const now = currentIdentity();
   const sameStore = (!asked.slug || !now.slug || now.slug === slug) && now.venue === asked.venue;
-  lastChanged = sameStore ? remember(slug, list, period, asked.venue) : false;
+  /* Une liste coupée ne dit pas tous les avoirs : la tuile garde sa somme. */
+  lastChanged = sameStore && !list.truncated ? remember(slug, list, period, asked.venue) : false;
   if (started !== generation) { const fresh = cachedLedger(); if (fresh) saveLedger({ ...fresh, at: 0 }); }   // un retour est arrivé pendant la lecture : elle est déjà périmée
+  return list;
+}
+
+/* La tuile n'a besoin que des avoirs émis, additionnés : une requête, la somme
+   par quart d'heure (`summary=avoirs`), quelle que soit la longueur de
+   l'historique. Même mémoire que la lecture complète (remember). */
+export async function readCreditSummary(slug, period = null) {
+  const { deadlineFetch } = await import('./request-deadline.mjs');
+  const asked = currentIdentity(), started = generation;
+  const query = period ? '&since=' + period[0] + (Number.isFinite(period[1]) ? '&until=' + period[1] : '') : '';
+  const response = await deadlineFetch('/api/sale/refund?merchant=' + encodeURIComponent(slug) + '&summary=avoirs' + query, { credentials: 'same-origin', cache: 'no-store' });
+  const data = await response.json();
+  if (!response.ok || !data.ok || data.summary !== 'avoirs' || !Array.isArray(data.list)) throw new Error('returns-read');
+  const list = data.list.map((r) => ({ ts: Number(r.ts) || 0, amount: Number(r.amount) || 0, kind: 'avoir' }));
+  const now = currentIdentity();
+  const sameStore = (!asked.slug || !now.slug || now.slug === slug) && now.venue === asked.venue;
+  lastChanged = sameStore ? remember(slug, list, period, asked.venue) : false;
+  if (started !== generation) { const fresh = cachedLedger(); if (fresh) saveLedger({ ...fresh, at: 0 }); }
   return list;
 }
 
@@ -155,7 +179,7 @@ export function warmCreditReturns(period = selectedPeriod()) {
     // Keep the previous read when widening, so current and comparison periods coexist.
     if (period && prev && prev.m === slug && Date.now() - (Number(prev.at) || 0) < MAX_AGE && Array.isArray(prev.window)) period = [Math.min(period[0], prev.window[0]), Math.max(period[1], prev.window[1] == null ? Infinity : prev.window[1])];
   } catch (_) {}
-  warming = readReturnsLedger(slug, period).then(() => lastChanged, () => {
+  warming = readCreditSummary(slug, period).then(() => lastChanged, () => {
     try {
       const cached = cachedLedger();
       if (cached && cached.m === slug) { const changed = !cached.stale; cached.stale = true; saveLedger(cached); return changed; }
