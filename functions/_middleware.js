@@ -72,6 +72,13 @@ export const TILL_PATHS = new Set([
   '/api/hotel/room-charges', '/api/sister-stock', '/api/bestsellers', '/api/price-lists/snapshot', '/api/credit/till', '/api/cheques', '/api/channel/glovo/till',
   '/api/till-payees',
 ]);
+/* Routes que la caisse appelle elle-même mais que le tableau de bord du patron
+ * modifie aussi (droits, réglages d'accord) : une caisse appairée y passe, une
+ * session verrouillée seulement avec une preuve de caisse et SANS sa session.
+ * Hors de TILL_PATHS, qui laisse passer une session verrouillée telle quelle.
+ * Leur 401 gelait toutes les lectures de la caisse trente minutes (kiwi-env.js,
+ * nuit simulée 7) ; tools/till-shared-paths-test.mjs. */
+export const TILL_SHARED_PATHS = new Set(['/api/forecast', '/api/approvals', '/api/permissions', '/api/day-reports']);
 function tillStoreOf(request, url) {
   const saved = readCookie(request, TILL_STORE_COOKIE) || '';
   if (TILL_STORE.test(saved)) return saved;
@@ -698,13 +705,14 @@ async function routeRequest(context) {
   // 4. Paired till? See TILL_PATHS above: the caisse page and its own APIs only.
   let tillUnavailable = false;
   let liveTill = false;
-  const tillPath = TILL_PAGES.has(path) || TILL_PATHS.has(path);
+  const shared = TILL_SHARED_PATHS.has(path);
+  const tillPath = TILL_PAGES.has(path) || TILL_PATHS.has(path) || shared;
   if (authSecret && readCookie(request, TILL_COOKIE) && (tillPath || sessionRevoked)) {
     const store = tillStoreOf(request, url);
     if (store) {
       const till = await tillVerification(request, env, store);
       if (till.ok && tillPath) {
-        if (!sessionRevoked) return next();
+        if (!sessionRevoked) return sessionLocked && shared ? next(withoutSession(request)) : next();
         /* Le cookie du patron est mort : on l'efface au passage, sinon chaque
          * requête de la caisse le refait vérifier en base. Jamais sur une
          * réponse 101 : la reconstruire tue la bascule WebSocket. */

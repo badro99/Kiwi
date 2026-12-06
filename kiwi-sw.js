@@ -248,7 +248,7 @@ var SHELL = [
   '/assets/booking.css?v=27',
   '/assets/phone.js?v=1',
   '/assets/err-reporter.js?v=2',
-  '/assets/kiwi-env.js?v=13',
+  '/assets/kiwi-env.js?v=14',
   '/dashboard.webmanifest',
   '/manifest.webmanifest',
   '/cuisine.webmanifest',

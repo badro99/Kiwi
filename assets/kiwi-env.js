@@ -160,6 +160,13 @@
   if (!window.fetch || window.KiwiPoll) return;
   var original = window.fetch.bind(window), mode = 'live', reads = new Map(), bootRetries = new Set();
   var activeUntil = 0, refusedUntil = 0, discovered = false, configTicket = 0;
+  /* On a paired till or kitchen screen, a 401 says "this route is not for a
+     till" (forecast, notifications…), not "the session is gone": pause that
+     route only. The device-wide pause froze the sales feed and the order queue
+     for thirty minutes (simulated night 7, tools/till-refused-read-test.mjs). */
+  var refusedRoutes = new Map();
+  function tillPage() { return /^\/kiwi-(?:caisse|cuisine)(?:\.html)?$/.test(location.pathname); }
+  function routeRefused(path) { return Date.now() < (refusedRoutes.get(path) || 0); }
   function demo() {
     // A kitchen binding and the employee sign-in surface can be real before
     // owner identity or the full paired venue has been restored.
@@ -186,7 +193,7 @@
   window.KiwiPoll = { mode: currentMode, hint: hint,
     retryAfter: function () { return Math.max(0, refusedUntil - Date.now()); },
     delay: function (base) { return Math.max(base, refusedUntil - Date.now(), currentMode() === 'live' ? 0 : 600000); } };
-  document.addEventListener('kiwi-paired', function () { refusedUntil = 0; reads.clear(); bootRetries.clear(); });
+  document.addEventListener('kiwi-paired', function () { refusedUntil = 0; refusedRoutes.clear(); reads.clear(); bootRetries.clear(); });
   ['pointerdown', 'keydown'].forEach(function (name) { document.addEventListener(name, wake, true); });
   ['kiwi:sale-paid', 'kiwi:order'].forEach(function (name) { window.addEventListener(name, function () { wake(); }); });
   /* A floor cancellation the owner keeps for approval answers 403
@@ -224,14 +231,14 @@
        table, cancel a line) and reports its own refusal: blocking it here
        made one refused background read silence every action on the server
        phone for thirty minutes. */
-    if (!identity && method === 'GET' && Date.now() < refusedUntil && !urgent) {
+    if (!identity && method === 'GET' && (Date.now() < refusedUntil || routeRefused(url.pathname)) && !urgent) {
       return Promise.reject(new Error('Authentication retry paused for thirty minutes'));
     }
     // A refused action reports its own failure; it must not suspend unrelated
     // boot reads (onboarding may still be creating the merchant).
     if (method !== 'GET' || urgent) return original(input, options).then(function (response) {
       if (method !== 'GET' && response.ok) {
-        refusedUntil = 0; reads.clear(); bootRetries.clear();
+        refusedUntil = 0; refusedRoutes.clear(); reads.clear(); bootRetries.clear();
         wake();
       }
       return response.status === 403 && url.pathname === '/api/order/queue' ? ownerApproval(input, options, response) : response;
@@ -265,7 +272,10 @@
          minutes, and only a clock-out/in (a successful write) brought it back.
          That app checks its own session through /api/employee. */
       var staffApp = /kiwi-serveur/.test(location.pathname);
-      if (response.status === 401 && !probe && !staffApp && !/^\/api\/(?:me|employee|auth|config)(?:\/|$)/.test(url.pathname)) refusedUntil = Date.now() + 1800000;
+      if (response.status === 401 && !probe && !staffApp && !/^\/api\/(?:me|employee|auth|config)(?:\/|$)/.test(url.pathname)) {
+        if (tillPage()) refusedRoutes.set(url.pathname, Date.now() + 1800000);
+        else refusedUntil = Date.now() + 1800000;
+      }
       // A confirmed identity proves the session works: lift any pause.
       if (response.ok && url.pathname === '/api/employee') refusedUntil = 0;
       if (response.ok && (url.pathname === '/api/config' || url.pathname === '/api/me')) {
