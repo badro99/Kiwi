@@ -73,50 +73,79 @@ export function emblem(name, locale, alt, cls = '') {
   const w = WORDS[locale];
 
   const EMB = {
-    /* Restaurant : le plan de salle et le ticket de la table 4, comme la carte
-     * de l'ancienne landing. Six tables et leurs couverts, la 4 allumée ; sa
-     * commande part en cuisine, son ticket attend l'addition. */
+    /* Restaurant : le plan de salle de l'ancienne landing (« Your floor plan in
+     * one move »), remis au format des cartes. La banquette et ses tables pour
+     * deux, la ronde pour six, la 05 qui demande l'addition, la 06 et la 07
+     * réunies sous le curseur, le bar, la caisse, la porte ; chaque table
+     * montre son état : libre, en attente, à table, addition. */
     salle() {
       const s = w.salle;
       const k = kit(locale, 480, 260);
-      const e = vocab(k);
-      e.wash(150, 110, 200, 120);
-      const covers = [2, 4, 2, 2, 6, 4];
-      covers.forEach((n, i) => {
-        const x = 22 + (i % 3) * 86;
-        const y = 22 + Math.floor(i / 3) * 80;
-        const on = i === 3;
-        const cx = x + 38;
-        if (on) e.halo(cx, y + 35, 92);
-        e.chip(x, y, 76, 70, { r: 13, on });
-        const rows = n / 2;
-        for (let r = 0; r < rows; r++) {
-          [-4.5, 4.5].forEach((dx) => k.circ(cx + dx, y + 27 - (rows - 1) * 4.5 + r * 9, 2.6, { fill: on ? MINT : wa(0.24) }));
-        }
-        e.t(cx, y + 53, `${s.t}${locale === 'ar' ? ' ' : ''}${i + 1}`, { size: 12.5, mono: true, anchor: 'middle', mid: true, fill: on ? MINT : wa(0.45), weight: on ? 500 : undefined });
-        if (on) k.rect(x, y, 76, 70, { r: 13, stroke: MINT, sw: 1.4, cls: 'k-ring' });
-      });
-      // La commande de la table 4 part en cuisine.
-      e.t(22, 194, `${s.table} · ${s.covers}`, { size: 11.5, op: 0.6 });
-      const pw = k.pill(146, 204, s.kitchen, { kind: 'acc', anchor: 'middle', size: 10.5, h: 24, pad: 12 });
-      e.link(`M22 216 H${(146 - pw / 2 - 6).toFixed(1)}`, { on: true });
-      e.link(`M${(146 + pw / 2 + 6).toFixed(1)} 216 H244`, { on: true, cls: 'k-b' });
-      k.ico('room_service', 260, 216, 20, MINT);
-      // Le ticket de la table 4.
-      e.chip(292, 22, 166, 206, { r: 15 });
-      e.cap(308, 45, s.ticket, { size: 9.5 });
-      e.cap(442, 45, `${s.t}${locale === 'ar' ? ' ' : ''}4`, { size: 9.5, anchor: 'end' });
-      s.items.forEach(([name, n], i) => {
-        const y = 78 + i * 24;
-        e.t(308, y, name, { size: 12.5, op: 0.85 });
-        k.t(442, y, k.n(n), { size: 12.5, mono: true, anchor: 'end', op: 0.75 });
-      });
-      k.line(308, 118, 442, 118, { stroke: wa(0.16), dash: '2 4' });
-      e.cap(308, 147, s.total, { size: 9.5 });
-      k.t(442, 150, k.mad(103), { raw: true, size: 21, mono: true, anchor: 'end', op: 0.95, weight: 500 });
-      k.g('k-in', () => {
-        e.chip(308, 172, 134, 38, { r: 19, flat: true, fill: MINT, stroke: MINT });
-        e.t(375, 191.5, s.bill, { size: 13, anchor: 'middle', mid: true, fill: INK, weight: 600 });
+      const { id } = k;
+      const ST = {
+        free: { fill: wa(0.012), stroke: wa(0.19), text: wa(0.22), chair: wa(0.12) },
+        wait: { fill: wa(0.035), stroke: wa(0.4), text: wa(0.4), chair: wa(0.3) },
+        eat: { fill: wa(0.075), stroke: wa(0.6), text: wa(0.55), chair: wa(0.44) },
+        bill: { fill: ma(0.11), stroke: MINT, text: MINT, chair: ma(0.55) },
+      };
+      const chair = (x, y, rot, fill) => k.raw(`<rect x="-9" y="-3" width="18" height="6" rx="3" fill="${fill}" transform="translate(${x} ${y}) rotate(${rot})"/>`);
+      const lift = (shape) => k.raw(shape.replace('/>', ` fill="#000" filter="url(#${id}-l)"/>`) + shape.replace('/>', ` fill="url(#${id}-b)"/>`));
+      const table = (x, y, wd, ht, st, label, seats) => {
+        const c = ST[st];
+        seats.forEach(([cx, cy, r]) => chair(cx, cy, r, c.chair));
+        const r = `<rect x="${x}" y="${y}" width="${wd}" height="${ht}" rx="8"/>`;
+        lift(r);
+        k.raw(r.replace('/>', ` fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.25"/>`));
+        k.t(x + wd / 2, y + ht / 2 + 0.5, label, { size: 10.5, mono: true, anchor: 'middle', mid: true, fill: c.text, weight: 500 });
+      };
+      // La salle : sol éclairé, quadrillage, murs.
+      k.rect(10, 10, 460, 214, { r: 16, fill: `url(#${id}-f)` });
+      k.rect(10, 10, 460, 214, { r: 16, fill: `url(#${id}-q)` });
+      k.rect(10, 10, 460, 214, { r: 16, stroke: wa(0.13), sw: 1.5 });
+      // La porte, dans le mur du bas.
+      k.rect(262, 221, 40, 6, { fill: '#000' });
+      k.path('M262 224 L262 186', { stroke: wa(0.28), sw: 1.5 });
+      k.path('M262 186 A38 38 0 0 1 300 224', { stroke: wa(0.14), dash: '3 3' });
+      // Le bar et ses tabourets, la caisse et son écran.
+      k.rect(344, 22, 114, 22, { r: 11, fill: wa(0.035), stroke: wa(0.13) });
+      [362, 388, 414, 440].forEach((x) => k.circ(x, 58, 6.5, { stroke: wa(0.22), sw: 1.25 }));
+      k.t(358, 33.5, s.bar, { size: 9, caps: true, mid: true, op: 0.36, weight: 500 });
+      k.rect(344, 190, 114, 22, { r: 11, fill: wa(0.035), stroke: wa(0.13) });
+      k.t(358, 201.5, s.till, { size: 9, caps: true, mid: true, op: 0.36, weight: 500 });
+      k.rect(426, 194, 22, 14, { r: 3, fill: ma(0.14), stroke: ma(0.5) });
+      // La banquette et ses trois tables pour deux.
+      k.rect(20, 26, 10, 160, { r: 5, fill: wa(0.05), stroke: wa(0.13) });
+      table(40, 28, 52, 38, 'eat', '01', [[104, 47, 90]]);
+      table(40, 86, 52, 38, 'wait', '02', [[104, 105, 90]]);
+      table(40, 144, 52, 38, 'free', '03', [[104, 163, 90]]);
+      k.pill(66, 70, s.wait, { kind: 'line', anchor: 'middle', size: 9, h: 15, caps: false, pad: 7 });
+      // La ronde pour six, à table.
+      for (let i = 0; i < 6; i++) {
+        const a = (i * 60 * Math.PI) / 180;
+        chair((168 + Math.sin(a) * 47).toFixed(2), (78 - Math.cos(a) * 47).toFixed(2), i * 60, ST.eat.chair);
+      }
+      lift('<circle cx="168" cy="78" r="36"/>');
+      k.circ(168, 78, 36, { fill: ST.eat.fill, stroke: ST.eat.stroke, sw: 1.25 });
+      k.t(168, 78.5, '04', { size: 10.5, mono: true, anchor: 'middle', mid: true, fill: ST.eat.text, weight: 500 });
+      // La 05 demande l'addition : la seule chose allumée.
+      k.raw(`<circle cx="168" cy="178" r="84" fill="url(#${id}-g)"/>`);
+      table(136, 156, 64, 44, 'bill', '05', [[168, 144, 0], [168, 212, 0], [124, 178, 90], [212, 178, 90]]);
+      k.rect(136, 156, 64, 44, { r: 8, stroke: MINT, sw: 1.25, cls: 'k-ring' });
+      // La 06 et la 07 réunies d'un geste, le curseur encore dessus.
+      k.raw(`<circle cx="280" cy="96" r="80" fill="url(#${id}-g)" opacity=".55"/>`);
+      k.rect(246, 44, 68, 104, { r: 18, fill: ma(0.08), stroke: ma(0.5), sw: 1.25 });
+      table(254, 52, 52, 40, 'wait', '06', [[242, 72, 90], [318, 72, 90]]);
+      table(254, 100, 52, 40, 'wait', '07', [[242, 120, 90], [318, 120, 90]]);
+      k.pill(280, 18, '06 + 07', { kind: 'acc', anchor: 'middle', size: 9.5, h: 18, caps: false, pad: 9 });
+      k.raw('<path d="M0 0 L0 15.5 L4 11.9 L6.7 17.6 L9.6 16.2 L6.9 10.8 L12.2 10.4 Z" transform="translate(292 126)" fill="#f2f5f3" stroke="rgba(0,0,0,.55)" stroke-linejoin="round"/>', { front: true });
+      // La 08 pour quatre, à table.
+      table(368, 98, 64, 44, 'eat', '08', [[400, 86, 0], [400, 154, 0], [356, 120, 90], [444, 120, 90]]);
+      // La légende des états.
+      const legend = [['free', s.free], ['wait', s.waiting], ['eat', s.eating], ['bill', s.paying]];
+      legend.forEach(([st, label], i) => {
+        const x = 14 + i * 116;
+        k.rect(x, 239, 17, 13, { r: 4, fill: ST[st].fill, stroke: ST[st].stroke, sw: 1.25 });
+        k.t(x + 25, 246, label, { size: 10.5, op: 0.5, mid: true });
       });
       return k.svg();
     },
