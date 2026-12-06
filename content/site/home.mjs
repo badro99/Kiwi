@@ -57,7 +57,7 @@ export default {
       eyebrow: 'Vos langues',
       title: 'La caisse parle comme votre équipe.',
       body: 'Chaque employé choisit sa langue à la caisse. Les tickets s’impriment en arabe en vraies lettres, et la carte QR se lit dans la langue du client.',
-      rows: [['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar'], ['Amount due · 1,850 MAD', 'English', 'en']],
+      rows: [['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar'], ['Amount due · 1,850 MAD', 'English', 'en']],
       figAlt: 'Le même ticket imprimé en arabe, en français ou en anglais : le Caftan Velours, taille S, 1 850 MAD à payer.',
     },
     clients: {
@@ -141,7 +141,7 @@ export default {
       eyebrow: 'Your languages',
       title: 'The till speaks like your team.',
       body: 'Each employee picks a language at the till. Receipts print in Arabic in real letters, and the QR menu reads in the customer’s language.',
-      rows: [['Amount due · 1,850 MAD', 'English', 'en'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar']],
+      rows: [['Amount due · 1,850 MAD', 'English', 'en'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar']],
       figAlt: 'The same receipt printed in Arabic, French or English: the Caftan Velours, size S, 1,850 MAD due.',
     },
     clients: {
@@ -225,7 +225,7 @@ export default {
       eyebrow: 'لغاتك',
       title: 'الكاشير يتكلم لغة فريقك.',
       body: 'كل موظف يختار لغته في الكاشير. التذاكر تُطبع بالعربية بحروف حقيقية، وقائمة QR يقرأها الزبون بلغته.',
-      rows: [['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['Amount due · 1,850 MAD', 'English', 'en']],
+      rows: [['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['Amount due · 1,850 MAD', 'English', 'en']],
       figAlt: 'التذكرة نفسها مطبوعة بالعربية أو الفرنسية أو الإنجليزية: Caftan Velours، المقاس S، والمبلغ المستحق 1.850 MAD.',
     },
     clients: {

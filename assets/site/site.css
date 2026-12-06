@@ -1050,7 +1050,7 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
 /* Le ticket des langues : une imprimante dessinée, le ticket en sort sur
  * papier clair, la seule surface claire de la page. */
 .lang-fig .fx-stage { aspect-ratio: 1.08; place-items: start center; padding: 0; }
-@media (min-width: 993px) { .lang-fig { margin-inline-end: -24px; } }
+/* La figure des langues s'arrête sur le bord de la colonne, comme le reste. */
 .fx-printer { position: absolute; inset-block-start: 7%; inset-inline-start: 50%; z-index: 2; width: 68%; translate: -50% 0; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .7)); }
 [dir="rtl"] .fx-printer { translate: 50% 0; }
 .fx-ticket {
@@ -1411,3 +1411,34 @@ html[lang="ar"] .statement-text { font-size: clamp(28px, 3.8vw, 54px); font-weig
 /* Les cinq essais sortent de leur carte : la ligne qui se remplit suffit. */
 .proof { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .feat-fig .pillar-shot::before { content: none; }
+
+/* ── Quatrième passe ───────────────────────────────────────────────────── */
+/* En-tête opaque : le flou d'arrière-plan ramassait les halos en tache. */
+.site-header { background: #000; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.title { font-weight: 400; font-size: clamp(36px, 5.2vw, 74px); letter-spacing: -.042em; }
+html[lang="ar"] .title { font-weight: 500; }
+/* La bande riad de la phrase arrive en fondu, jamais en arête nette. */
+.statement.is-live .statement-stage { -webkit-mask-image: linear-gradient(180deg, transparent, #000 140px); mask-image: linear-gradient(180deg, transparent, #000 140px); }
+/* Fonctionnalités : dessins plus grands, lignes plus serrées, liste en deux colonnes. */
+.feat { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); padding-block: clamp(32px, 4vw, 56px); }
+.feat-fig .pillar-shot { height: clamp(320px, 34vw, 480px); }
+.feat-fig .fx--pillar .fx-svg { width: 100%; height: 100%; }
+.feat-more { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block-start: clamp(24px, 3vw, 40px); }
+.feat-more li { padding-block: 36px 40px; }
+.feat-more h3 { font-size: clamp(20px, 1.8vw, 24px); font-weight: 450; letter-spacing: -.025em; }
+.feat-more p { font-size: 16px; max-width: 48ch; }
+/* FAQ : titre à gauche, questions à droite, l'offre WhatsApp en dernière ligne. */
+@media (min-width: 993px) { .faq-grid { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); } }
+.faq-grid .section-head { margin-block-end: 0; }
+.faq summary { font-size: clamp(19px, 1.7vw, 23px); font-weight: 450; min-height: 84px; padding-block: 22px; }
+.faq details > p { font-size: 17px; }
+.ask { position: static; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 28px 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.ask h3 { font-size: 20px; }
+.ask p { margin-block-start: 4px; }
+.ask .button { margin-block-start: 0; }
+/* Les cinq essais sur la bande riad : le rythme sombre / clair continue. */
+#stats.section--band .proof-list li::before { color: rgba(125, 242, 176, .28); }
+#stats.section--band .proof-list.is-in li::before { color: var(--mint); }
+@media (max-width: 992px) { .feat-more { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 993px) { .proof, .quote, .ask { -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (min-width: 993px) { .faq-grid > .section-head { position: sticky; inset-block-start: 128px; } }

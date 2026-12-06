@@ -214,11 +214,11 @@ function faqBlock(list, title, locale, message) {
   const c = CHROME[locale];
   return `<section class="section" aria-labelledby="faq-title">
       <div class="wrap faq-grid">
+        <div class="section-head"><h2 class="title" id="faq-title">${esc(title)}</h2></div>
         <div>
-          <div class="section-head"><h2 class="title" id="faq-title">${esc(title)}</h2></div>
           <div class="faq">${list.map(([q, a]) => `<details><summary>${esc(q)}${icon('add')}</summary><p>${a}</p></details>`).join('')}</div>
+          <aside class="ask"><div><h3>${esc(c.askTitle)}</h3><p>${esc(c.askBody)}</p></div>${chatButton(wa(message ?? pricingCopy[locale].demoMessages.demo), c.askCta, 'button--mint')}</aside>
         </div>
-        <aside class="ask" data-reveal><span class="pillar-icon">${icon('chat')}</span><h3>${esc(c.askTitle)}</h3><p>${esc(c.askBody)}</p>${chatButton(wa(message ?? pricingCopy[locale].demoMessages.demo), c.askCta, 'button--mint')}</aside>
       </div>
     </section>`;
 }
@@ -316,7 +316,7 @@ function pricingSection(locale) {
     const contact = !tier.signupPlan;
     const yearlyTotal = price.total ? p.billedYearly.replace('{total}', formatPrice(price.total, locale)) : p.ultraNoAnnual;
     const amount = (value, cls) => `<p class="amount ${cls}"><b>${formatPrice(value, locale)}</b><span>${esc(p.currency)} ${esc(p.monthlySuffix)}</span></p>`;
-    const cta = contact ? `<div class="tier-cta">${arrowButton(wa(tier.contactMessage), tier.cta, 'button--ghost', ' target="_blank" rel="noreferrer"')}${formRoute(tier.name, tier.contactMessage, p.formRoute)}</div>` : arrowButton(signup(tier.signupPlan), tier.cta, price.glow ? 'button--mint' : '');
+    const cta = contact ? `<div class="tier-cta">${arrowButton(wa(tier.contactMessage), tier.cta, '', ' target="_blank" rel="noreferrer"')}${formRoute(tier.name, tier.contactMessage, p.formRoute)}</div>` : arrowButton(signup(tier.signupPlan), tier.cta, price.glow ? 'button--mint' : '');
     const li = (f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`;
     /* Six points visibles, le reste derrière « voir les autres » ; jamais un seul caché. */
     const cut = tier.features.length > 7 ? 6 : tier.features.length;
@@ -338,7 +338,6 @@ function pricingSection(locale) {
           <h2 class="title" id="pricing-title">${sentences(p.title)}</h2>
           <p class="lede">${esc(p.body)}</p>
           <div class="billing" data-lens-demo role="group" aria-label="${esc(p.billingLabel)}">${p.periods.map((period, i) => `<button type="button" data-lens-item data-period="${period.value}" aria-pressed="${i === 0}"${i === 0 ? ' class="on"' : ''}>${esc(period.label)}</button>`).join('')}</div>
-          <p class="bill-note is-monthly">${esc(p.billedMonthly)}</p>
         </div>
         <div class="tiers" data-reveal>${tiers}</div>
         <div class="ultimate"><div><h3>${esc(p.ultimate.name)} · ${esc(p.quote)}</h3><p>${esc(p.ultimate.description)}</p></div><div class="ultimate-cta">${arrowButton(wa(p.ultimate.contactMessage), p.ultimate.cta, 'button--ghost', ' target="_blank" rel="noreferrer"')}${formRoute(p.ultimate.name, p.ultimate.contactMessage, p.formRoute)}</div></div>
@@ -482,21 +481,21 @@ function renderHome(locale) {
 
     <section class="section" id="features" aria-labelledby="pillars-title">
       <div class="wrap">
-        <div class="section-head section-head--wide"><p class="eyebrow">${esc(h.pillarsHead.eyebrow)}</p><h2 class="title" id="pillars-title">${esc(h.pillarsHead.title)}</h2><p class="lede">${esc(h.pillarsHead.body)}</p></div>
+        <div class="section-head section-head--wide"><h2 class="title" id="pillars-title">${esc(h.pillarsHead.title)}</h2><p class="lede">${esc(h.pillarsHead.body)}</p></div>
         <div class="feats">${pillars}</div>
       </div>
     </section>
 
-    <section class="section" id="stats" aria-labelledby="proof-title">
+    <section class="section section--band" id="stats" aria-labelledby="proof-title">
       <div class="wrap"><div class="proof" data-reveal>
-        <div class="section-head"><p class="eyebrow">${esc(h.proof.eyebrow)}</p><h2 class="title" id="proof-title">${esc(h.proof.title)}</h2><p class="lede">${esc(h.proof.body)}</p></div>
+        <div class="section-head"><h2 class="title" id="proof-title">${esc(h.proof.title)}</h2><p class="lede">${esc(h.proof.body)}</p></div>
         <ol class="proof-list" data-reveal>${proof}</ol>
       </div></div>
     </section>
 
     <section class="section" aria-labelledby="lang-title">
       <div class="wrap split">
-        <div class="row-copy"><p class="eyebrow">${esc(h.languages.eyebrow)}</p><h2 class="title" id="lang-title">${esc(h.languages.title)}</h2><p class="lede">${esc(h.languages.body)}</p><ul class="scripts" data-claim="caisse.arabic" data-langs aria-label="${esc(h.languages.eyebrow)}">${scriptsList}</ul></div>
+        <div class="row-copy"><h2 class="title" id="lang-title">${esc(h.languages.title)}</h2><p class="lede">${esc(h.languages.body)}</p><ul class="scripts" data-claim="caisse.arabic" data-langs aria-label="${esc(h.languages.eyebrow)}">${scriptsList}</ul></div>
         <div class="lang-fig" id="lang-till" data-reveal>${figure('langs', locale, h.languages.figAlt)}</div>
       </div>
     </section>
