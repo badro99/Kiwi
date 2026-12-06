@@ -850,6 +850,16 @@ html[data-skin-2027="till"] #pos-maison .mz-pay .cash-confirm {
   font-family: var(--k-font); font-size: var(--k-fs-body); font-weight: var(--k-fw-body-strong);
 }
 html[data-skin-2027="till"] #pos-maison .mz-pay .cash-confirm:active { background-color: var(--k-accent-pressed); }
+/* Téléphone couché (390 de haut) : la feuille de paiement tenait ses
+   moyens sur un écran avant cette passe ; elle les y garde (caisse-phone
+   « paying sideways »). Montant en Title, rangées et pastilles resserrées. */
+@media (max-height: 500px) {
+  html[data-skin-2027="till"] #pos-maison .mz-pay .modal-amount { font-size: var(--k-fs-title); line-height: var(--k-lh-title); }
+  html[data-skin-2027="till"] #pos-maison :is(.mz-split-c, .mz-split-in) { min-height: 36px; }
+  html[data-skin-2027="till"] #pos-maison .mz-split { margin-bottom: 8px; }
+  html[data-skin-2027="till"] #pos-maison .mz-pay-opt { min-height: 52px; padding-block: 6px; }
+  html[data-skin-2027="till"] #pos-maison .mz-pay-opt .ic { width: 32px; height: 32px; }
+}
 
 /* ═══════════════ LA MAISON EN PLUS ═══════════════
    Ce que la boutique n'a pas, ou dessine ailleurs. */
