@@ -5,11 +5,12 @@
 // Paid money is never refused for either reason. The customer has paid and the
 // takings must reach the books, so a basket that disagrees with the amount, or
 // a till with a wrong clock, is booked as sent and RECORDED in sale_audit
-// (action 'basket-flag' / 'clock-flag', one row per sale). No schema change:
+// (action 'basket-flag' / 'clock-flag' / 'formula-flag', one row per sale). No schema change:
 // the operator console reads those rows (functions/api/admin/_workspace.js).
 
 import { businessDate, merchantCutoff, merchantZone } from './_business-day.js';
 import { flagDiscountPermission, provenActor } from './_permissions.js';
+import { formulaFlags, raiseFormulaIncident } from './_formula-watch.js';
 /* La remise au-delà du seuil libre, sans le droit : inscrite au journal des
    droits, jamais refusée (functions/api/_permissions.js). L'auteur jugé est
    celui d'une preuve signée par /api/pin/verify : `actorProof` du responsable
@@ -142,4 +143,13 @@ export async function recordSaleFlag(env, merchant, saleId, action, flags, row) 
       JSON.stringify({ flags, receivedTs: row.receivedTs }), row.receivedTs, merchant, saleId, action).run();
     return true;
   } catch (_) { return false; }
+}
+
+/* Plate choices that disagree with the kitchen order (functions/api/_formula-watch.js):
+ * one 'formula-flag' row and one operator task per sale. Returns the codes. */
+export async function watchFormulas(env, merchant, saleId, linesText, ctx, row) {
+  const flags = await formulaFlags(env, merchant, saleId, linesText, ctx);
+  if (!(await recordSaleFlag(env, merchant, saleId, 'formula-flag', flags, row))) return [];
+  await raiseFormulaIncident(env, merchant, saleId, flags, row, row.receivedTs);
+  return flags.map((f) => f.code);
 }

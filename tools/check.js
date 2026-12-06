@@ -1953,7 +1953,7 @@ section('Whole-project regressions');
     'discount-policy-api-test.mjs', 'counter-policy-store-test.mjs', 'mall-restaurant-test.mjs', 'course-menu-test.mjs', 'course-menu-tablet-test.mjs', 'kds-reminder-test.mjs', 'stock-cover-test.mjs', 'sales-xlsx-export-test.mjs', 'caisse-client-note-test.mjs', 'till-fullscreen-resume-test.mjs', 'course-menu-serveur-test.mjs', 'course-menu-dashboard-test.mjs', 'dish-note-test.mjs',
     'discount-policy-browser-test.mjs',
     'discount-policy-cloud-test.mjs',
-    'sale-server-truth-test.mjs',
+    'sale-server-truth-test.mjs', 'formula-mix-watch-test.mjs',
     'trusted-clock-test.mjs',
     'discount-policy-live-browser-test.mjs',
     'caisse-viewport-guard-test.mjs',

@@ -193,7 +193,7 @@ var SHELL = [
   '/assets/caisse-accounting.js?v=70',
   '/assets/caisse-floor.js?v=36', '/assets/caisse-reservations.js?v=5', '/assets/caisse-waitlist-sync.js?v=2',
   '/assets/caisse-kitchen.js?v=63',
-  '/assets/caisse/receipts.js?v=11',
+  '/assets/caisse/receipts.js?v=12',
   '/assets/caisse/closing.js?v=2',
   '/assets/caisse/delivery.js?v=20', '/assets/caisse/counter-flow.js?v=9', '/assets/kds-pair.js?v=4', '/assets/caisse/courses.js?v=4', '/assets/kitchen-table-void.js?v=1', '/assets/caisse/paid-stay.js?v=3', '/assets/caisse-cash-recovery.js?v=1', '/assets/caisse-cash-refund.js?v=2',
   '/assets/caisse/workflows-loader.js?v=3',

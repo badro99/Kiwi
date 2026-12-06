@@ -113,4 +113,16 @@ c.openVrapOrder(95);
 const fresh = Array.from({ length: 30 }, () => c.newLineUid());
 assert.ok(!fresh.includes('ln23'), 'the counter skips past the reopened order\'s ids (lineSeq ' + c.lineSeq + ')');
 pass('after a reload, new lines never reuse a reopened order\'s ids (next ' + fresh[0] + ')');
+// Defence in depth: a cart whose plates all carry one id (the shape #94 was
+// paid with) must still put each choice under the plate it follows.
+const broken = cart.map((l) => (l.kind ? Object.assign({}, l, { formulaUid: 'ln5' }) : l));
+assert.deepEqual(c.receiptLinesFromOrder(broken).filter((l) => l.kind === 'formula').map((l) => l.formulaChoices.map((x) => x.name).join(' / ')), [
+  'Penne / Sauce Champignon / Poulet',
+  'Spaghetti / Rosa Pomodoro / Crema di Fromaggi / Boulettes de viande & épinard',
+  'Penne / Sauce Champignon / Poulet',
+]);
+// A part whose id matches no plate follows the plate before it too.
+const orphan = cart.map((l, k) => (k === 6 ? Object.assign({}, l, { formulaUid: 'ln404' }) : l));
+assert.equal(c.receiptLinesFromOrder(orphan).filter((l) => l.kind === 'formula')[1].formulaChoices.length, 4, 'the orphan part stays on its plate');
+pass('shared or unknown plate ids fall back to line order: each plate keeps its choices');
 console.log('✓ takeaway-reopen-formula · ' + checks + ' checks');

@@ -80,7 +80,7 @@ for (const lang of ['en', 'ar']) {
     errors: [{ merchant: 'm1', message: 'boom', ts: now - 3600e3, count: 3 }],
     bridges: [{ merchant: 'm0', last_seen: now - 2 * DAY, version: '1.3.0' }],
     print: [{ merchant: 'm0', status: 'failed', ts: now - 3600e3 }],
-    saleFlags: [{ merchant: 'm1', id: 'f1', action: 'basket-flag', note: 'basket-mismatch', amount_cents: 1200, sale_ts: now, updated_ts: now }],
+    saleFlags: [{ merchant: 'm1', id: 'f1', action: 'basket-flag', note: 'basket-mismatch', amount_cents: 1200, sale_ts: now, updated_ts: now }, { merchant: 'm1', id: 'f2', action: 'formula-flag', note: 'formula-mismatch', amount_cents: 8500, sale_ts: now, updated_ts: now }],
   }]) {
     t.state.data = data(now, rows);
     for (const route of Object.keys(t.routes)) { t.state.route = route; t.state.merchant = ''; look('page ' + route, () => { t.render(); return t.routes[route].join(' '); }); }
