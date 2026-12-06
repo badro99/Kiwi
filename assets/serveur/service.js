@@ -204,6 +204,7 @@ function ingestServiceOrders(data) {
           tables[id].status = 'ka-yaklo';
         }
       });
+      try { svRecoverAfterIngest(); } catch (_) {}
       serviceReopenedBills.clear();
       serviceReopenedBillsAvailable = data.reopenedBillsAvailable !== false;
       (data.reopenedBills || []).forEach((bill) => {
@@ -596,6 +597,38 @@ function stopServiceSync() {
       serviceMineTables.clear();
       servicePausedTables.clear();
       try { svSyncReset(); } catch (_) {}
+    }
+/* Après chaque relecture des visites, ce qu'un rechargement ou une réponse
+   perdue a laissé en route (rework serveur, étape 4).
+   · Un onglet qu'iOS a recyclé repart sans partage en mémoire : la table montrait
+     l'addition entière et « Encaisser » ouvrait un nouvel encaissement, alors
+     qu'une part était peut-être déjà au serveur. Chaque partage enregistré et pas
+     fini revient : « Split en cours », la pastille de la salle, et les parts avec
+     leurs identifiants (une part rejouée n'est jamais écrite deux fois).
+   · Un déplacement ou une fusion dont les réponses se sont perdues, et que le
+     serveur montre fait (plus de visite à la table d'origine, une à la table
+     d'arrivée), est rejoué avec le même identifiant : le serveur répond « déjà
+     fait » et le téléphone applique le geste comme après une réponse reçue. Sans
+     cela la table d'origine restait occupée et vide, la table d'arrivée libre. */
+function svRecoverAfterIngest() {
+      if (SV_DEMO) return;
+      let refs = null;
+      try { refs = empPayRefsRead(); } catch (_) {}
+      if (refs) serviceTableSessions.forEach((session, tableId) => {
+        if (tableSplits.has(tableId)) return;
+        const saved = svSavedSplit(refs, session);
+        if (saved && !saved.parts.every(p => p.paid)) tableSplits.set(tableId, saved);
+      });
+      const settle = (confirm, setTables) => {
+        const intent = confirm.pendingIntent;
+        if (!intent || !intent.lost || intent.settling || intent.merchant !== svSlug()) return;
+        if (serviceTableSessions.get(intent.from) || !serviceTableSessions.get(intent.to)) return;
+        intent.settling = true;
+        setTables(intent.from, intent.to);
+        Promise.resolve().then(confirm).catch(() => {}).finally(() => { intent.settling = false; });
+      };
+      settle(confirmTransferTable, (from, to) => { trfFromId = from; trfSelectedToId = to; });
+      settle(confirmMergeTable, (from, to) => { mrgSourceId = from; mrgSelectedTargetId = to; });
     }
 
     function tableSeats(t) {
@@ -1498,12 +1531,6 @@ async function confirmNewTable() {
       lucide.createIcons();
     }
 
-function serviceTableKitchenLocked(id) {
-      return Array.from(serviceCanonicalOrders.values()).some(order =>
-        String(order.table) === String(id) && ['accepted', 'ready', 'served'].includes(order.status))
-        || (tableOrders[id] || []).some(line => !line.sourceCanonical && Number(line.sentQty) > 0);
-    }
-
 function openTransferTableModal(tableId) {
       trfFromId = tableId;
       trfSelectedToId = null;
@@ -1560,17 +1587,13 @@ async function confirmTransferTable() {
             expectedRevision: serviceTableSessionRevisions.get(from) || 0 };
         }
         try {
-          const res = await svFetchJson('/api/order/queue', {
-            method: 'POST', credentials: 'same-origin', cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
+          const res = await svPostTableMove(intent, {
               merchant: svSlug(),
               transferTable: { from, to, covers: fromT.covers, server: activeRole.fullName || activeRole.name || '',
                 operationId: intent.operationId,
                 expectedSession: intent.expectedSession,
                 expectedRevision: intent.expectedRevision }
-            })
-          });
+            });
           const data = res.data;
           if (!res.ok || !data || !data.ok) {
             if (res.status >= 400 && res.status < 500) delete confirmTransferTable.pendingIntent;
@@ -1580,6 +1603,7 @@ async function confirmTransferTable() {
           serviceTableSessionRevisions.set(to, Number(data.revision) || (serviceTableSessionRevisions.get(from) || 0));
         } catch (err) {
           if (confirmBtn) confirmBtn.disabled = false;
+          if (err && err.lost) return;
           toast(`Déplacement impossible : ${err.message === 'table-kitchen-locked' ? 'commande déjà envoyée en cuisine' : svErrLabel(err.message)}`, 4800);
           return;
         }
@@ -1696,17 +1720,13 @@ async function confirmMergeTable() {
             expectedRevision: serviceTableSessionRevisions.get(source) || 0 };
         }
         try {
-          const res = await svFetchJson('/api/order/queue', {
-            method: 'POST', credentials: 'same-origin', cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
+          const res = await svPostTableMove(intent, {
               merchant: svSlug(),
               mergeTables: { targetTable: target, sourceTable: source, server: activeRole.fullName || activeRole.name || '',
                 operationId: intent.operationId,
                 expectedSession: intent.expectedSession,
                 expectedRevision: intent.expectedRevision }
-            })
-          });
+            });
           const data = res.data;
           if (!res.ok || !data || !data.ok) {
             if (res.status >= 400 && res.status < 500) delete confirmMergeTable.pendingIntent;
@@ -1716,6 +1736,7 @@ async function confirmMergeTable() {
           merged = data;
         } catch (err) {
           if (confirmBtn) confirmBtn.disabled = false;
+          if (err && err.lost) return;
           toast(`Fusion impossible : ${err.message === 'table-kitchen-locked' ? 'commande déjà envoyée en cuisine' : svErrLabel(err.message)}`, 4800);
           return;
         }
@@ -1775,6 +1796,30 @@ async function confirmMergeTable() {
       toast(`Table ${source} fusionnée dans Table ${target}`);
       renderTableDetail();
       if (currentTab === 'tables') renderTables();
+    }
+/* Déplacer ou fusionner une table (rework serveur, étape 4). La réponse se perd
+   (5xx du bord, connexion coupée) alors que le serveur a souvent déjà fait le
+   geste : le téléphone disait « Fusion impossible, réessayez », et la table
+   d'origine, libérée au sondage suivant, ne se laissait plus refusionner. Le
+   même identifiant d'opération est rejoué une fois (le serveur répond « déjà
+   fait », functions/api/order/_queue-tables.js). Un refus net (4xx) n'est
+   jamais rejoué. Deux réponses perdues : ni « impossible » ni « fait », le
+   téléphone fait relire la salle ; l'intention reste, marquée perdue, et
+   svRecoverAfterIngest la termine dès que la salle relue montre le geste fait. */
+async function svPostTableMove(intent, body) {
+      const once = () => svFetchJson('/api/order/queue', {
+        method: 'POST', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }).catch((err) => { if (!err || err.timeout || !svKnownOffline()) return { ok: false, status: 0, data: null }; throw err; });
+      const lost = (res) => !res.ok && !(res.status >= 400 && res.status < 500);
+      let res = await once();
+      if (lost(res)) res = await once();
+      if (!lost(res)) return res;
+      if (intent) intent.lost = true;
+      toast(employeePick('Réponse perdue · vérifiez la salle avant de recommencer', 'Answer lost · check the floor before trying again', 'ضاع الرد · تحقّق من القاعة قبل إعادة المحاولة'), 6000);
+      try { pollServiceSync(); } catch (_) {}
+      const err = new Error('lost'); err.lost = true; throw err;
     }
 
 function renderMenuContext() {
@@ -2941,12 +2986,7 @@ cashModal.addEventListener('click', (e) => {
     function loadSplitFlow(tableId) {
       let saved = tableSplits.get(tableId);
       if (!saved && !SV_DEMO) {
-        const session = serviceTableSessions.get(tableId);
-        saved = session && empPayRefsRead()['split:' + empPayRefKey('visit') + ':' + session];
-        /* Enregistré avant les centimes (v absent) : montants en dirhams, convertis une fois à la lecture. */
-        if (saved && saved.v !== 2) saved = { ...saved, v: 2, totalCents: Math.round(saved.total * 100), parts: Array.isArray(saved.parts) ? saved.parts.map(p => p && { ...p, amountCents: Math.round(p.amount * 100) }) : saved.parts };
-        if (saved && (!Array.isArray(saved.parts) || !saved.id || !saved.parts.length || !Number.isInteger(saved.totalCents)
-          || saved.parts.some(p => !p || !Number.isInteger(p.amountCents) || p.amountCents < 0))) saved = null;
+        saved = svSavedSplit(empPayRefsRead(), serviceTableSessions.get(tableId));
         if (saved) tableSplits.set(tableId, saved);
       }
       if (!saved) return false;
@@ -2959,6 +2999,17 @@ cashModal.addEventListener('click', (e) => {
         id: saved.id,
       };
       return true;
+    }
+
+    /* Le partage enregistré pour une visite (saveSplitFlow), validé, ou null :
+       loadSplitFlow et la reprise après rechargement (svRecoverAfterIngest). */
+    function svSavedSplit(refs, session) {
+      let saved = session && refs && refs['split:' + empPayRefKey('visit') + ':' + session];
+      /* Enregistré avant les centimes (v absent) : montants en dirhams, convertis une fois à la lecture. */
+      if (saved && saved.v !== 2) saved = { ...saved, v: 2, totalCents: Math.round(saved.total * 100), parts: Array.isArray(saved.parts) ? saved.parts.map(p => p && { ...p, amountCents: Math.round(p.amount * 100) }) : saved.parts };
+      if (saved && (!Array.isArray(saved.parts) || !saved.id || !saved.parts.length || !Number.isInteger(saved.totalCents)
+        || saved.parts.some(p => !p || !Number.isInteger(p.amountCents) || p.amountCents < 0))) saved = null;
+      return saved || null;
     }
 
     function effectiveTipPct() {
@@ -3225,53 +3276,6 @@ cashModal.addEventListener('click', (e) => {
       $('#split-convives-chips').innerHTML = [2,3,4,5,6,8].map(n =>
         `<button class="split-chip ${n === splitState.numConvives ? 'is-active' : ''}" data-convives="${n}">${n}</button>`
       ).join('');
-    }
-
-    function renderArticleItems() {
-      const n = splitState.numConvives;
-      $('#split-items-list').innerHTML = splitState.lines.map((l, idx) => {
-        const assigned = splitState.assignments[idx] || 0;
-        const isAssigned = assigned > 0;
-        const chips = Array.from({length: n}, (_, i) => {
-          const c = i + 1;
-          return `<button class="split-convive-pick ${assigned === c ? 'is-assigned' : ''}" data-item="${idx}" data-convive="${c}" aria-label="Convive ${c}">${c}</button>`;
-        }).join('');
-        return `
-          <div class="split-item-card ${isAssigned ? 'is-assigned' : ''}">
-            <div class="split-item-card-head">
-              <div class="split-item-card-name">${l.qty > 1 ? `${l.qty}× ` : ''}${esc(l.name)}</div>
-              <div class="split-item-card-price">${fmtMAD(l.total)}</div>
-            </div>
-            <div class="split-item-card-body">
-              <span class="split-item-card-prompt">Pour qui?</span>
-              <div class="split-convive-chips-row">${chips}</div>
-            </div>
-          </div>`;
-      }).join('');
-    }
-
-    function updateArticleTotals() {
-      const n = splitState.numConvives;
-      const totals = {};
-      for (let c = 1; c <= n; c++) totals[c] = 0;
-      splitState.lines.forEach((l, idx) => {
-        const c = splitState.assignments[idx] || 0;
-        if (c >= 1 && c <= n) totals[c] += l.total;
-      });
-      const unassigned = splitState.lines.reduce((s, l, idx) =>
-        (splitState.assignments[idx] || 0) === 0 ? s + l.total : s, 0);
-      $('#split-article-totals').innerHTML =
-        Array.from({length: n}, (_, i) => {
-          const c = i + 1;
-          return `<div class="split-convive-total">
-            <div class="lbl">Conv. ${c}</div>
-            <div class="val">${fmtMAD(totals[c])}</div>
-          </div>`;
-        }).join('') +
-        (unassigned > 0 ? `<div class="split-convive-total is-unassigned">
-            <div class="lbl">Non assigné</div>
-            <div class="val">${fmtMAD(unassigned)}</div>
-          </div>` : '');
     }
 
     function launchSplitFlow() {

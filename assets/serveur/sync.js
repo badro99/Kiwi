@@ -204,6 +204,7 @@ function ingestServiceOrders(data) {
           tables[id].status = 'ka-yaklo';
         }
       });
+      try { svRecoverAfterIngest(); } catch (_) {}
       serviceReopenedBills.clear();
       serviceReopenedBillsAvailable = data.reopenedBillsAvailable !== false;
       (data.reopenedBills || []).forEach((bill) => {
@@ -596,5 +597,37 @@ function stopServiceSync() {
       serviceMineTables.clear();
       servicePausedTables.clear();
       try { svSyncReset(); } catch (_) {}
+    }
+/* Après chaque relecture des visites, ce qu'un rechargement ou une réponse
+   perdue a laissé en route (rework serveur, étape 4).
+   · Un onglet qu'iOS a recyclé repart sans partage en mémoire : la table montrait
+     l'addition entière et « Encaisser » ouvrait un nouvel encaissement, alors
+     qu'une part était peut-être déjà au serveur. Chaque partage enregistré et pas
+     fini revient : « Split en cours », la pastille de la salle, et les parts avec
+     leurs identifiants (une part rejouée n'est jamais écrite deux fois).
+   · Un déplacement ou une fusion dont les réponses se sont perdues, et que le
+     serveur montre fait (plus de visite à la table d'origine, une à la table
+     d'arrivée), est rejoué avec le même identifiant : le serveur répond « déjà
+     fait » et le téléphone applique le geste comme après une réponse reçue. Sans
+     cela la table d'origine restait occupée et vide, la table d'arrivée libre. */
+function svRecoverAfterIngest() {
+      if (SV_DEMO) return;
+      let refs = null;
+      try { refs = empPayRefsRead(); } catch (_) {}
+      if (refs) serviceTableSessions.forEach((session, tableId) => {
+        if (tableSplits.has(tableId)) return;
+        const saved = svSavedSplit(refs, session);
+        if (saved && !saved.parts.every(p => p.paid)) tableSplits.set(tableId, saved);
+      });
+      const settle = (confirm, setTables) => {
+        const intent = confirm.pendingIntent;
+        if (!intent || !intent.lost || intent.settling || intent.merchant !== svSlug()) return;
+        if (serviceTableSessions.get(intent.from) || !serviceTableSessions.get(intent.to)) return;
+        intent.settling = true;
+        setTables(intent.from, intent.to);
+        Promise.resolve().then(confirm).catch(() => {}).finally(() => { intent.settling = false; });
+      };
+      settle(confirmTransferTable, (from, to) => { trfFromId = from; trfSelectedToId = to; });
+      settle(confirmMergeTable, (from, to) => { mrgSourceId = from; mrgSelectedTargetId = to; });
     }
 

@@ -57,12 +57,6 @@ async function confirmNewTable() {
       lucide.createIcons();
     }
 
-function serviceTableKitchenLocked(id) {
-      return Array.from(serviceCanonicalOrders.values()).some(order =>
-        String(order.table) === String(id) && ['accepted', 'ready', 'served'].includes(order.status))
-        || (tableOrders[id] || []).some(line => !line.sourceCanonical && Number(line.sentQty) > 0);
-    }
-
 function openTransferTableModal(tableId) {
       trfFromId = tableId;
       trfSelectedToId = null;
@@ -119,17 +113,13 @@ async function confirmTransferTable() {
             expectedRevision: serviceTableSessionRevisions.get(from) || 0 };
         }
         try {
-          const res = await svFetchJson('/api/order/queue', {
-            method: 'POST', credentials: 'same-origin', cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
+          const res = await svPostTableMove(intent, {
               merchant: svSlug(),
               transferTable: { from, to, covers: fromT.covers, server: activeRole.fullName || activeRole.name || '',
                 operationId: intent.operationId,
                 expectedSession: intent.expectedSession,
                 expectedRevision: intent.expectedRevision }
-            })
-          });
+            });
           const data = res.data;
           if (!res.ok || !data || !data.ok) {
             if (res.status >= 400 && res.status < 500) delete confirmTransferTable.pendingIntent;
@@ -139,6 +129,7 @@ async function confirmTransferTable() {
           serviceTableSessionRevisions.set(to, Number(data.revision) || (serviceTableSessionRevisions.get(from) || 0));
         } catch (err) {
           if (confirmBtn) confirmBtn.disabled = false;
+          if (err && err.lost) return;
           toast(`Déplacement impossible : ${err.message === 'table-kitchen-locked' ? 'commande déjà envoyée en cuisine' : svErrLabel(err.message)}`, 4800);
           return;
         }
@@ -255,17 +246,13 @@ async function confirmMergeTable() {
             expectedRevision: serviceTableSessionRevisions.get(source) || 0 };
         }
         try {
-          const res = await svFetchJson('/api/order/queue', {
-            method: 'POST', credentials: 'same-origin', cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
+          const res = await svPostTableMove(intent, {
               merchant: svSlug(),
               mergeTables: { targetTable: target, sourceTable: source, server: activeRole.fullName || activeRole.name || '',
                 operationId: intent.operationId,
                 expectedSession: intent.expectedSession,
                 expectedRevision: intent.expectedRevision }
-            })
-          });
+            });
           const data = res.data;
           if (!res.ok || !data || !data.ok) {
             if (res.status >= 400 && res.status < 500) delete confirmMergeTable.pendingIntent;
@@ -275,6 +262,7 @@ async function confirmMergeTable() {
           merged = data;
         } catch (err) {
           if (confirmBtn) confirmBtn.disabled = false;
+          if (err && err.lost) return;
           toast(`Fusion impossible : ${err.message === 'table-kitchen-locked' ? 'commande déjà envoyée en cuisine' : svErrLabel(err.message)}`, 4800);
           return;
         }
@@ -334,5 +322,29 @@ async function confirmMergeTable() {
       toast(`Table ${source} fusionnée dans Table ${target}`);
       renderTableDetail();
       if (currentTab === 'tables') renderTables();
+    }
+/* Déplacer ou fusionner une table (rework serveur, étape 4). La réponse se perd
+   (5xx du bord, connexion coupée) alors que le serveur a souvent déjà fait le
+   geste : le téléphone disait « Fusion impossible, réessayez », et la table
+   d'origine, libérée au sondage suivant, ne se laissait plus refusionner. Le
+   même identifiant d'opération est rejoué une fois (le serveur répond « déjà
+   fait », functions/api/order/_queue-tables.js). Un refus net (4xx) n'est
+   jamais rejoué. Deux réponses perdues : ni « impossible » ni « fait », le
+   téléphone fait relire la salle ; l'intention reste, marquée perdue, et
+   svRecoverAfterIngest la termine dès que la salle relue montre le geste fait. */
+async function svPostTableMove(intent, body) {
+      const once = () => svFetchJson('/api/order/queue', {
+        method: 'POST', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }).catch((err) => { if (!err || err.timeout || !svKnownOffline()) return { ok: false, status: 0, data: null }; throw err; });
+      const lost = (res) => !res.ok && !(res.status >= 400 && res.status < 500);
+      let res = await once();
+      if (lost(res)) res = await once();
+      if (!lost(res)) return res;
+      if (intent) intent.lost = true;
+      toast(employeePick('Réponse perdue · vérifiez la salle avant de recommencer', 'Answer lost · check the floor before trying again', 'ضاع الرد · تحقّق من القاعة قبل إعادة المحاولة'), 6000);
+      try { pollServiceSync(); } catch (_) {}
+      const err = new Error('lost'); err.lost = true; throw err;
     }
 
