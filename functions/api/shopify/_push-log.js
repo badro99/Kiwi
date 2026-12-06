@@ -43,8 +43,8 @@ const QUOTA_CODE = /^THROTTLED$/;
 const QUOTA_TEXT = /throttl|rate.?limit|too many requests|exceeded .*(cost|limit)/i;
 const MISSING_CODE = /^NOT_FOUND$/;
 const MISSING_TEXT = /not found|could not be found|does not exist|introuvable/i;
-/* Une panne de Shopify n'est pas un refus : ces codes restent « sans raison ». */
-const OUTAGE_CODE = /^(INTERNAL_SERVER_ERROR|SERVICE_UNAVAILABLE|TIMEOUT|BAD_GATEWAY|GATEWAY_TIMEOUT|MAX_COST_EXCEEDED_ERROR)$/;
+/* Une panne de Shopify n'est pas un refus : ces codes restent « sans raison ». MAX_COST_EXCEEDED est le code que l'Admin API écrit vraiment (r22, shopify#B2) : une requête de Kiwi trop chère, pas un refus de la boutique. */
+const OUTAGE_CODE = /^(INTERNAL_SERVER_ERROR|SERVICE_UNAVAILABLE|TIMEOUT|BAD_GATEWAY|GATEWAY_TIMEOUT|MAX_COST_EXCEEDED(_ERROR)?)$/;
 /* Ce que Shopify écrit quand il refuse une quantité (le texte seul reste après coup, dans last_error). */
 const REFUSED_TEXT = /not stocked at|isn'?t stocked|not tracked|invalid quantity|quantity (must|cannot|is invalid)|cannot be (set|adjusted|changed)|not allowed/i;
 

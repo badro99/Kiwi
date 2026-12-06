@@ -804,7 +804,7 @@ for (const test of [
   'store-cas-test.mjs',
   /* Shopify « don d'identifiants » : les webhooks se vérifient avec le secret de l'app. */
   'shopify-direct-webhook-test.mjs', 'shopify-foreign-sales-test.mjs',
-  'shopify-shop-domain-test.mjs', 'shopify-extra-apps-test.mjs' /* une app Shopify par organisation (SHOPIFY_EXTRA_APPS) */, 'shopify-provider-unreadable-test.mjs',
+  'shopify-shop-domain-test.mjs', 'shopify-extra-apps-test.mjs' /* une app Shopify par organisation (SHOPIFY_EXTRA_APPS) */, 'shopify-provider-unreadable-test.mjs', 'shopify-graphql-envelopes-test.mjs',
   'shopify-replay-orders-test.mjs',
   // Les identifiants de mouvement Shopify n'ont qu'un constructeur, compatible avec les journaux stockés (note 13).
   'shopify-move-ids-test.mjs',

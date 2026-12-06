@@ -387,14 +387,19 @@ export async function shopifyGraphQL(env, merchant, query, variables) {
     body: JSON.stringify({ query, variables: variables || {} }),
   }, providerDeadline(env));
   const payload = await readJson(res, 'graphql');
-  if (!res.ok || (Array.isArray(payload.errors) && payload.errors.length)) {
-    const message = (payload.errors || []).map((e) => e && e.message).filter(Boolean).join(' · ');
+  /* r22 · shopify#B2. A 401 or 429 from the Admin API can carry the REST shape,
+     `errors` as a STRING ("[API] Invalid API key or access token…"): `.map`
+     on it threw a TypeError that lost the status and Shopify's own words. */
+  const errors = Array.isArray(payload.errors) ? payload.errors
+    : (typeof payload.errors === 'string' && payload.errors ? [{ message: payload.errors }] : []);
+  if (!res.ok || errors.length) {
+    const message = errors.map((e) => e && e.message).filter(Boolean).join(' · ');
     /* Le statut HTTP et les codes Shopify (THROTTLED, ACCESS_DENIED…) suivent
        l'erreur : failureCause (_push-log.js) dit pourquoi un envoi a échoué,
        sans que le message brut sorte jamais vers le navigateur. */
     const err = /** @type {Error & { status?: number, codes?: string[] }} */ (new Error(small(message || `shopify-graphql-${res.status}`, 300)));
     err.status = res.status;
-    err.codes = (payload.errors || []).map((e) => e && e.extensions && e.extensions.code).filter((c) => typeof c === 'string').slice(0, 5);
+    err.codes = errors.map((e) => e && e.extensions && e.extensions.code).filter((c) => typeof c === 'string').slice(0, 5);
     throw err;
   }
   /* HTTP 200 with no data and no errors is a malformed reply, not an empty shop. */
