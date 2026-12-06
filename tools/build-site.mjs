@@ -440,7 +440,9 @@ function renderHome(locale) {
   });
   const list = `<ol class="feat-more" data-reveal data-stagger>${listed.map((id) => {
     const [, title, text, claim] = byClaim[id];
-    return `<li data-claim="${esc(claim)}"><h3>${esc(title)}</h3><p>${text}</p></li>`;
+    /* Une ligne par fonction : la liste ne garde que la première phrase. */
+    const first = (String(text).match(/^(.+?[.!?؟])(\s|$)/) || [, text])[1];
+    return `<li data-claim="${esc(claim)}"><h3>${esc(title)}</h3><p>${first}</p></li>`;
   }).join('')}</ol>`;
   /* Les trois piliers dessinés partagent une scène épinglée sur grand écran :
    * le défilement passe de l'un à l'autre, un rail compte 01 / 03 (site.js). */

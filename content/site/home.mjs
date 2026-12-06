@@ -21,14 +21,14 @@ export default {
     statement: { eyebrow: 'Une journée sur Kiwi', text: 'Le matin, vous ouvrez la caisse. Toute la journée, Kiwi encaisse, sort le stock et note qui vous doit quoi, même quand Internet tombe. Le soir, vous savez au dirham près ce que la journée a rapporté.' },
     trades: {
       eyebrow: 'Pour quel commerce ?',
-      title: 'Votre métier a déjà son écran.',
-      body: 'Kiwi ouvre la caisse de votre métier, pas celle d’un autre. Choisissez le vôtre pour voir ses écrans, ses outils et le plan qui lui va.',
+      title: 'Votre métier, son écran.',
+      body: 'Choisissez le vôtre pour voir ses écrans, ses outils et le plan qui lui va.',
       more: 'Café, boulangerie, pharmacie, salon, librairie : Kiwi couvre dix-huit métiers. Le vôtre n’est pas dans la liste ? Demandez une démo.',
     },
     pillarsHead: {
       eyebrow: 'Ce que fait Kiwi',
-      title: 'Un logiciel, pas six abonnements.',
-      body: 'La caisse, le stock, l’équipe, les clients et les commandes en ligne partagent les mêmes chiffres. Ce qui se vend au comptoir se voit au bureau.',
+      title: 'Un seul logiciel.',
+      body: 'La caisse, le stock, l’équipe, les clients et les commandes en ligne partagent les mêmes chiffres.',
     },
     pillars: [
       ['wifi_off', 'Une caisse qui ne s’arrête pas', 'Sans Internet, Kiwi continue d’encaisser et d’imprimer. Les ventes attendent dans l’appareil et partent dès que le réseau revient.', 'caisse.offline'],
@@ -43,8 +43,8 @@ export default {
     ],
     proof: {
       eyebrow: 'Testez-nous',
-      title: 'Faites ces cinq essais pendant la démo.',
-      body: 'Ce sont les moments où une caisse lâche d’habitude. Demandez-les, on les fait devant vous.',
+      title: 'Cinq essais.',
+      body: 'Les moments où une caisse lâche d’habitude, faits devant vous pendant la démo.',
       items: [
         ['Débranchez Internet', 'Continuez à vendre et à imprimer. Rebranchez : les ventes remontent, sans doublon.', 'caisse.offline', ['Hors ligne', 'Ventes remontées']],
         ['Imprimez un ticket en arabe', 'Il sort en vraies lettres. Si l’appareil ne sait pas les dessiner, Kiwi refuse plutôt que d’imprimer des carrés.', 'caisse.arabic', ['', 'المجموع 53,00 درهم']],
@@ -55,20 +55,20 @@ export default {
     },
     languages: {
       eyebrow: 'Vos langues',
-      title: 'La caisse parle comme votre équipe.',
-      body: 'Chaque employé choisit sa langue à la caisse. Les tickets s’impriment en arabe en vraies lettres, et la carte QR se lit dans la langue du client.',
+      title: 'Trois langues.',
+      body: 'Chaque employé choisit sa langue, et les tickets s’impriment en arabe en vraies lettres.',
       rows: [['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar'], ['Amount due · 1,850 MAD', 'English', 'en']],
       figAlt: 'Le même ticket imprimé en arabe, en français ou en anglais : le Caftan Velours, taille S, 1 850 MAD à payer.',
     },
     clients: {
-      title: 'Ils tournent déjà sur Kiwi.',
+      title: 'Déjà sur Kiwi.',
       body: 'Restauration et commerce de détail, à Tanger et ailleurs.',
       quote: '« Avant, je travaillais au carnet et sur WhatsApp. Maintenant avec Kiwi, les commandes, le stock et le service sont tous visibles, sauf ce qu’on ne veut pas montrer. »',
       author: 'Yassine', place: 'Riad dans la médina · Tanger',
     },
     security: {
-      title: 'Vos chiffres restent les vôtres.',
-      body: 'Chiffrement en transit et au repos, aucune revente de données, et un logiciel qui parle au matériel que vous avez déjà.',
+      title: 'Vos chiffres, à vous.',
+      body: 'Chiffrement en transit et au repos, et aucune revente de données.',
       items: [
         ['lock', 'Chiffré en transit et au repos', 'Chaque ticket, chaque fiche client et chaque écriture sont chiffrés sur le réseau comme sur le disque.'],
         ['shield', 'Jamais revendues', 'Vos ventes, vos clients, vos chiffres : jamais vendus, loués ni partagés. Ils ne servent qu’à vous.'],
@@ -84,7 +84,7 @@ export default {
       ['Quel plan choisir ?', 'Basic pour une caisse simple avec stock et carnet de crédit, Plus pour la boutique (tailles, couleurs, retours, fiches clients), Pro pour le restaurant (salle, cuisine, équipe). Chaque page métier indique le plan qui lui va.'],
       ['Comment commencer ?', 'Créez votre compte : les 15 premiers jours sont gratuits, sans engagement. Le catalogue s’importe depuis un fichier CSV ou Excel. Ou demandez une démo et on vous montre votre métier.'],
     ],
-    cta: { title: '15 jours gratuits. Tout Kiwi, sur votre matériel.', body: 'Sans engagement. On s’arrête quand vous voulez.' },
+    cta: { title: '15 jours gratuits.', body: 'Tout Kiwi, sur votre matériel. Sans engagement.' },
   },
 
   en: {
@@ -105,14 +105,14 @@ export default {
     statement: { eyebrow: 'A day on Kiwi', text: 'In the morning, you open the till. All day, Kiwi rings up sales, takes stock out and notes who owes you what, even when the internet drops. At night, you know to the dirham what the day brought in.' },
     trades: {
       eyebrow: 'Which business?',
-      title: 'Your trade already has its screen.',
-      body: 'Kiwi opens the till built for your trade, not someone else’s. Pick yours to see its screens, its tools and the plan that fits.',
+      title: 'Your trade, its screen.',
+      body: 'Pick yours to see its screens, its tools and the plan that fits.',
       more: 'Café, bakery, pharmacy, salon, bookshop: Kiwi covers eighteen trades. Yours isn’t listed? Book a demo.',
     },
     pillarsHead: {
       eyebrow: 'What Kiwi does',
-      title: 'One app, not six subscriptions.',
-      body: 'Till, stock, staff, customers and online orders share the same numbers. What sells at the counter shows up in the back office.',
+      title: 'One app.',
+      body: 'Till, stock, staff, customers and online orders share the same numbers.',
     },
     pillars: [
       ['wifi_off', 'A till that keeps going', 'Without internet, Kiwi keeps selling and printing. Sales wait on the device and go up as soon as the network is back.', 'caisse.offline'],
@@ -127,8 +127,8 @@ export default {
     ],
     proof: {
       eyebrow: 'Test us',
-      title: 'Try these five things during the demo.',
-      body: 'These are the moments when a till usually gives up. Ask for them and we’ll do them in front of you.',
+      title: 'Five tests.',
+      body: 'The moments a till usually gives up, done in front of you during the demo.',
       items: [
         ['Unplug the internet', 'Keep selling and printing. Plug it back in: sales go up, with no duplicates.', 'caisse.offline', ['Offline', 'Back online']],
         ['Print a receipt in Arabic', 'It prints in real letters. If the device can’t draw them, Kiwi refuses rather than print boxes.', 'caisse.arabic', ['', 'المجموع 53,00 درهم']],
@@ -139,20 +139,20 @@ export default {
     },
     languages: {
       eyebrow: 'Your languages',
-      title: 'The till speaks like your team.',
-      body: 'Each employee picks a language at the till. Receipts print in Arabic in real letters, and the QR menu reads in the customer’s language.',
+      title: 'Three languages.',
+      body: 'Each employee picks a language, and receipts print in Arabic in real letters.',
       rows: [['Amount due · 1,850 MAD', 'English', 'en'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar']],
       figAlt: 'The same receipt printed in Arabic, French or English: the Caftan Velours, size S, 1,850 MAD due.',
     },
     clients: {
-      title: 'Already running on Kiwi.',
+      title: 'Already on Kiwi.',
       body: 'Restaurants and retail, in Tangier and beyond.',
       quote: '“I used to work with a notebook and WhatsApp. Now with Kiwi, the orders, stock and service are all visible, except what we choose not to show.”',
       author: 'Yassine', place: 'Riad in the medina · Tangier',
     },
     security: {
       title: 'Your numbers stay yours.',
-      body: 'Encryption in transit and at rest, no data resale, and software that talks to the hardware you already own.',
+      body: 'Encryption in transit and at rest, and no data resale.',
       items: [
         ['lock', 'Encrypted in transit and at rest', 'Every receipt, every customer record and every entry is encrypted on the network and on disk.'],
         ['shield', 'Never resold', 'Your sales, your customers, your numbers: never sold, rented or shared. They serve you only.'],
@@ -168,7 +168,7 @@ export default {
       ['Which plan should I choose?', 'Basic for a simple till with stock and a credit book, Plus for boutiques (sizes, colours, returns, customer records), Pro for restaurants (floor, kitchen, staff). Each business page names the plan that fits.'],
       ['How do I start?', 'Create your account: the first 15 days are free, no commitment. Your catalogue imports from a CSV or Excel file. Or book a demo and we’ll show you your trade.'],
     ],
-    cta: { title: '15 days free. All of Kiwi, on your hardware.', body: 'No commitment. Stop whenever you like.' },
+    cta: { title: '15 days free.', body: 'All of Kiwi, on your hardware. No commitment.' },
   },
 
   ar: {
@@ -190,13 +190,13 @@ export default {
     trades: {
       eyebrow: 'لأي تجارة؟',
       title: 'لكل مهنة شاشتها.',
-      body: 'يفتح لك Kiwi كاشير مهنتك أنت، لا كاشيرا صُمّم لغيرها. اختر مهنتك لترى شاشاتها وأدواتها والباقة التي تناسبها.',
+      body: 'اختر مهنتك لترى شاشاتها وأدواتها والباقة التي تناسبها.',
       more: 'مقهى، مخبزة، صيدلية، صالون، مكتبة: Kiwi يغطي ثماني عشرة مهنة. مهنتك ليست في اللائحة؟ اطلب عرضا توضيحيا.',
     },
     pillarsHead: {
       eyebrow: 'ماذا يفعل Kiwi',
-      title: 'برنامج واحد، لا ستة اشتراكات.',
-      body: 'الكاشير والمخزون والفريق والزبناء والطلبات عبر الإنترنت تشتغل على نفس الأرقام. ما يُباع في الكونطوار تراه في المكتب.',
+      title: 'برنامج واحد.',
+      body: 'الكاشير والمخزون والفريق والزبناء والطلبات عبر الإنترنت تشتغل على نفس الأرقام.',
     },
     pillars: [
       ['wifi_off', 'كاشير لا يتوقف', 'دون إنترنت، يواصل Kiwi البيع والطباعة. تبقى المبيعات في الجهاز وتُرسل بمجرد عودة الشبكة.', 'caisse.offline'],
@@ -211,8 +211,8 @@ export default {
     ],
     proof: {
       eyebrow: 'جرّبونا',
-      title: 'اطلب هذه التجارب الخمس خلال العرض.',
-      body: 'هذه هي اللحظات التي يخذلك فيها الكاشير عادة. اطلبها، ونقوم بها أمامك.',
+      title: 'خمس تجارب.',
+      body: 'اللحظات التي يخذلك فيها الكاشير عادة، نقوم بها أمامك خلال العرض.',
       items: [
         ['اقطع الإنترنت', 'واصل البيع والطباعة. أعد الاتصال: تصعد المبيعات دون أي تكرار.', 'caisse.offline', ['بدون إنترنت', 'عاد الاتصال']],
         ['اطبع تذكرة بالعربية', 'تخرج بحروف حقيقية. وإذا كان الجهاز لا يعرف رسمها، يرفض Kiwi الطباعة بدل أن يطبع مربعات.', 'caisse.arabic', ['', 'المجموع 53,00 درهم']],
@@ -223,8 +223,8 @@ export default {
     },
     languages: {
       eyebrow: 'لغاتك',
-      title: 'الكاشير يتكلم لغة فريقك.',
-      body: 'كل موظف يختار لغته في الكاشير. التذاكر تُطبع بالعربية بحروف حقيقية، وقائمة QR يقرأها الزبون بلغته.',
+      title: 'ثلاث لغات.',
+      body: 'كل موظف يختار لغته، والتذاكر تُطبع بالعربية بحروف حقيقية.',
       rows: [['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['Amount due · 1,850 MAD', 'English', 'en']],
       figAlt: 'التذكرة نفسها مطبوعة بالعربية أو الفرنسية أو الإنجليزية: Caftan Velours، المقاس S، والمبلغ المستحق 1.850 MAD.',
     },
@@ -236,7 +236,7 @@ export default {
     },
     security: {
       title: 'أرقامك تبقى لك.',
-      body: 'تشفير أثناء النقل وأثناء التخزين، لا بيع للبيانات، وبرنامج يتعامل مع الأجهزة التي عندك أصلا.',
+      body: 'تشفير أثناء النقل وأثناء التخزين، ولا بيع للبيانات.',
       items: [
         ['lock', 'مشفّرة أثناء النقل والتخزين', 'كل تذكرة وكل بطاقة زبون وكل عملية مشفّرة على الشبكة وعلى القرص.'],
         ['shield', 'لا تُباع أبدا', 'مبيعاتك وزبناؤك وأرقامك: لا تُباع ولا تُكرى ولا تُشارك. هي لك وحدك.'],
@@ -252,6 +252,6 @@ export default {
       ['أي باقة أختار؟', 'Basic لكاشير بسيط مع المخزون وكناش الكريدي، وPlus لمتاجر الملابس (المقاسات، الألوان، الإرجاع، بطاقات الزبناء)، وPro للمطاعم (القاعة، المطبخ، الفريق). وكل صفحة مهنة تذكر الباقة المناسبة لها.'],
       ['كيف أبدأ؟', 'أنشئ حسابك: الأيام الخمسة عشر الأولى مجانية وبلا التزام. ويُستورد الكتالوج من ملف CSV أو Excel. أو اطلب عرضا توضيحيا ونريك مهنتك.'],
     ],
-    cta: { title: '15 يوما مجانا. Kiwi كاملا، على أجهزتك.', body: 'بلا التزام. توقّف متى شئت.' },
+    cta: { title: '15 يوما مجانا.', body: 'Kiwi كاملا، على أجهزتك. بلا التزام.' },
   },
 };

@@ -1601,3 +1601,17 @@ html[lang="ar"] :is(.title, .subtitle, .statement-text) { font-weight: 400; }
   #stats.section--band .proof-pin.is-pinned .proof-list li::before { color: rgba(242, 245, 243, .12); }
   #stats.section--band .proof-pin.is-pinned .proof-list li.is-lit::before { color: var(--text); }
 }
+/* Huit tailles de texte, pas seize : 14 · 16 · 20 · 24 · 42 · 56 · 74 · 107.
+ * Les corps à 15 et 17 rejoignent 16, ceux à 18 rejoignent 20. */
+.tier .points li, .points li, .footer-grid :is(p, li a), .menu-pop.menu-sheet nav a, .trade-more, .faq details p, .secure-list p { font-size: 16px; }
+.feat-copy p { font-size: 20px; }
+.faq summary { font-size: 24px; }
+.tindex-name { font-size: clamp(32px, 3.9vw, 56px); }
+.quote p { font-size: clamp(30px, 3.9vw, 56px); }
+.demo-label { font-size: 14px; }
+@media (min-width: 993px) and (prefers-reduced-motion: no-preference) {
+  .proof-pin.is-pinned .proof-list h3 { font-size: clamp(32px, 2.9vw, 42px); }
+  .proof-pin.is-pinned .proof-list p { font-size: 20px; }
+}
+.ultimate p, .nav-center a, .language-menu .menu-pop a, .switch button, .quote footer span { font-size: 16px; }
+html[lang="ar"] .statement-text { font-size: clamp(28px, 2.9vw, 42px); }
