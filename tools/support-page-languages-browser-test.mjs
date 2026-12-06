@@ -72,7 +72,7 @@ const look = (page) => page.evaluate(() => {
     h3: b ? b.querySelectorAll('h3').length : 0,
     contact: !!(b && b.querySelector('a[href="mailto:contact@kiwi-os.com"]')),
     wa: wa && wa.getAttribute('href'), waVisible: !!(wa && wa.getClientRects().length),
-    back: document.querySelector('.nav-actions a').textContent.trim(),
+    back: document.querySelector('.site-header .nav-signin').textContent.trim(),
     overflow: document.documentElement.scrollWidth - innerWidth,
   };
 });
@@ -100,7 +100,7 @@ await T.run('?lang=en · la version anglaise, navigation comprise', async (t) =>
   assert.equal(v.h3, 3);
   assert.ok(v.contact);
   assert.match(waText(v.wa), /business/i); assert.match(waText(v.wa), /device/i);
-  assert.match(v.back, /Back/);
+  assert.match(v.back, /Sign in/);
 });
 
 await T.run('?lang=ar · la version arabe, de droite à gauche, sans débordement sur téléphone', async (t) => {

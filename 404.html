@@ -4,57 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
 <title>Page introuvable · Kiwi</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<!-- legal:head -->
+<link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=1">
-<style>
-  @font-face { font-family: "Inter Tight"; src: url("/assets/fonts/inter-tight-latin.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
-  :root { --paper: #F7F5F0; --ink: #0A0F0D; --atlas: #0B6E4F; --riad: #053B2C; --mint: #7DF2B0; color-scheme: light dark; }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 32px 16px;
-    background: var(--paper); color: var(--ink);
-    font: 400 17px/1.55 "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { width: 100%; max-width: 40rem; }
-  .logo { display: inline-block; margin-bottom: 40px; }
-  .logo img { height: 34px; width: auto; display: block; }
-  .code { font: 600 13px/1 ui-monospace, "JetBrains Mono", monospace; letter-spacing: .12em; color: var(--atlas); margin: 0 0 14px; }
-  h1 { font-size: clamp(30px, 6vw, 44px); line-height: 1.08; letter-spacing: -.03em; font-weight: 600; margin: 0 0 14px; }
-  p { margin: 0 0 28px; opacity: .74; }
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 48px; }
-  .btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 999px;
-    font-weight: 600; font-size: 15px; text-decoration: none; }
-  .btn-primary { background: var(--riad); color: var(--paper); }
-  .btn-ghost { border: 1px solid rgba(10, 15, 13, .18); color: var(--ink); }
-  .btn:focus-visible { outline: 3px solid var(--atlas); outline-offset: 3px; }
-  .other { border-top: 1px solid rgba(10, 15, 13, .12); padding-top: 22px; display: grid; gap: 14px; font-size: 15px; }
-  .other a { color: var(--atlas); font-weight: 600; }
-  .other p { margin: 0; opacity: .8; }
-  [lang="ar"] { font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; }
-  @media (prefers-color-scheme: dark) {
-    body { background: var(--ink); color: var(--paper); }
-    .code, .other a { color: var(--mint); }
-    .btn-primary { background: var(--mint); color: var(--ink); }
-    .btn-ghost { border-color: rgba(247, 245, 240, .22); color: var(--paper); }
-    .other { border-top-color: rgba(247, 245, 240, .14); }
-  }
-</style>
+<link rel="stylesheet" href="/assets/site/site.css?v=220245">
+<link rel="stylesheet" href="/assets/site/legal.css?v=1">
+<script>document.documentElement.classList.add('js')</script>
+<!-- /legal:head -->
 </head>
-<body>
-<main>
-  <a class="logo" href="/fr/" aria-label="Kiwi · accueil"><picture><source media="(prefers-color-scheme: dark)" srcset="/images/kiwi-logo.svg"><img src="/images/kiwi-logo-ink.svg" alt="Kiwi" width="96" height="34"></picture></a>
-  <p class="code" data-k="c">ERREUR 404</p>
-  <h1 data-k="h">Cette page n’existe pas, ou plus.</h1>
-  <p data-k="p">Le lien est peut-être incomplet ou la page a changé d’adresse. Tout le reste de Kiwi est toujours là.</p>
-  <div class="actions">
-    <a class="btn btn-primary" data-k="home" href="/fr/">Retour à l’accueil</a>
-    <a class="btn btn-ghost" data-k="login" href="/dashboard.html">Se connecter</a>
-    <a class="btn btn-ghost" data-k="demo" href="https://wa.me/212624495159?text=Bonjour%2C%20je%20voudrais%20une%20d%C3%A9mo%20de%20Kiwi%20pour%20mon%20commerce." target="_blank" rel="noopener">Demander une démo</a>
-    <a class="btn btn-ghost" data-k="help" href="/support">Assistance</a>
-  </div>
-  <div class="other">
-    <p lang="en" dir="ltr" data-alt="en">This page does not exist. <a href="/en/">Go to the Kiwi homepage</a></p>
-    <p lang="ar" dir="rtl" data-alt="ar">هذه الصفحة غير موجودة. <a href="/ar/">العودة إلى الصفحة الرئيسية</a></p>
-    <p lang="fr" dir="ltr" data-alt="fr" hidden>Cette page n’existe pas. <a href="/fr/">Aller à l’accueil de Kiwi</a></p>
+<body class="legal-page lost-page">
+<header class="lost-bar">
+  <a class="brand logo" href="/fr/" aria-label="Kiwi · accueil"><img src="/images/kiwi-logo.svg" width="855" height="455" alt=""></a>
+</header>
+<main id="main" class="lost">
+  <div class="lost-sky" aria-hidden="true"><img class="lost-art" src="/assets/site/art/horizon.webp" width="1536" height="624" alt=""></div>
+  <div class="wrap lost-copy">
+    <p class="lost-code" aria-hidden="true">404</p>
+    <p class="eyebrow" data-k="c">ERREUR 404</p>
+    <h1 class="legal-title" data-k="h">Cette page n’existe pas, ou plus.</h1>
+    <p class="lede" data-k="p">Le lien est peut-être incomplet ou la page a changé d’adresse. Tout le reste de Kiwi est toujours là.</p>
+    <div class="actions">
+      <a class="button" data-h="home" href="/fr/"><span data-k="home">Retour à l’accueil</span> <span class="arrow" aria-hidden="true"><i class="ms ms--north-east"></i></span></a>
+      <a class="button button--ghost" data-h="demo" href="https://wa.me/212624495159?text=Bonjour%2C%20je%20voudrais%20une%20d%C3%A9mo%20de%20Kiwi%20pour%20mon%20commerce." target="_blank" rel="noopener"><span data-k="demo">Demander une démo</span></a>
+      <a class="button button--ghost" href="/dashboard.html"><span data-k="login">Se connecter</span></a>
+      <a class="button button--ghost" href="/support"><span data-k="help">Assistance</span></a>
+    </div>
+    <div class="other">
+      <p lang="en" dir="ltr" data-alt="en">This page does not exist. <a href="/en/">Go to the Kiwi homepage</a></p>
+      <p lang="ar" dir="rtl" data-alt="ar">هذه الصفحة غير موجودة. <a href="/ar/">العودة إلى الصفحة الرئيسية</a></p>
+      <p lang="fr" dir="ltr" data-alt="fr" hidden>Cette page n’existe pas. <a href="/fr/">Aller à l’accueil de Kiwi</a></p>
+    </div>
   </div>
 </main>
 <script>
@@ -67,8 +49,8 @@
   var d = document, h = d.documentElement;
   h.lang = l; h.dir = l === 'ar' ? 'rtl' : 'ltr'; d.title = k.t;
   [].forEach.call(d.querySelectorAll('[data-k]'), function (el) { el.textContent = k[el.getAttribute('data-k')]; });
-  d.querySelector('[data-k="home"]').setAttribute('href', '/' + l + '/');
-  d.querySelector('[data-k="demo"]').setAttribute('href', k.wa);
+  d.querySelector('[data-h="home"]').setAttribute('href', '/' + l + '/');
+  d.querySelector('[data-h="demo"]').setAttribute('href', k.wa);
   var logo = d.querySelector('.logo'); logo.setAttribute('href', '/' + l + '/'); logo.setAttribute('aria-label', k.logo);
   [].forEach.call(d.querySelectorAll('[data-alt]'), function (el) { el.hidden = el.getAttribute('data-alt') === l; });
 })();
