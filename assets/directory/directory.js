@@ -22,17 +22,28 @@
   var tile = slot('data-p-tile');
   var namePh = card.getAttribute('data-placeholder') || '';
   var metaPh = (card.getAttribute('data-meta-placeholder') || ' · ').split(' · ');
-  var addrPh = addrRow ? addrRow.querySelector('span').textContent : '';
+  var addrSlot = addrRow ? addrRow.querySelector('span') : null;
+  var addrPh = addrSlot ? addrSlot.textContent : '';
+  /* Le texte du commerce s'isole dans un <bdi> (un nom latin dans une page
+   * arabe), et l'adresse se lit « adresse، ville » en arabe. */
+  var sep = document.documentElement.lang === 'ar' ? '، ' : ', ';
+  var descText = descEl ? (descEl.querySelector('bdi') || descEl) : null;
 
   function value(name) { var f = field(name); return f ? String(f.value || '').trim() : ''; }
   function render() {
     var trade = field('trade'), city = field('city');
     if (nameEl) nameEl.textContent = value('name') || namePh;
     if (metaEl) metaEl.textContent = (optionText(trade) || metaPh[0]) + ' · ' + (optionText(city) || metaPh[1] || '');
-    if (descEl) { var d = value('description'); descEl.textContent = d; descEl.hidden = !d; }
-    if (addrRow) {
+    if (descEl) { var d = value('description'); descText.textContent = d; descEl.hidden = !d; }
+    if (addrSlot) {
       var a = value('address'), c = optionText(city);
-      addrRow.querySelector('span').textContent = a ? (c ? a + ', ' + c : a) : addrPh;
+      addrSlot.textContent = a ? '' : addrPh;
+      if (a) {
+        var b = document.createElement('bdi');
+        b.textContent = a;
+        addrSlot.appendChild(b);
+        if (c) addrSlot.appendChild(document.createTextNode(sep + c));
+      }
     }
     if (phoneRow) phoneRow.hidden = !(value('phone') && field('showPhone') && field('showPhone').checked);
     if (webRow) webRow.hidden = !value('website');

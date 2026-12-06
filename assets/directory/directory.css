@@ -19,7 +19,15 @@
 .dir-hero--center .dir-hero-inner { justify-items: center; text-align: center; }
 .dir-hero--center .lede { max-width: 700px; }
 .dir-hero:not(.dir-hero--center) .crumbs ol { justify-content: flex-start; }
-.dir-crumbs { margin-block-end: 4px; }
+.dir-crumbs { margin-block: -12px -8px; }
+/* Chaque point reste collé à l'élément qui le suit : le li est une ligne
+ * flexible, le point en est le premier enfant et le libellé passe à la ligne
+ * dans sa propre boîte. Les liens font 44 px de haut, comme toute cible. */
+.dir-crumbs ol { row-gap: 0; }
+.dir-crumbs li { display: flex; align-items: center; min-width: 0; }
+.dir-crumbs li::before { flex: none; }
+.dir-crumbs a, .dir-crumbs li[aria-current] > bdi { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+.dir-crumbs a { min-width: 44px; }
 .dir-crumbs li[aria-current] { color: var(--text-soft); }
 .dir-display { max-width: 17ch; font-size: clamp(42px, 6.2vw, 92px); }
 .dir-display--sm { max-width: 22ch; font-size: clamp(34px, 4.4vw, 60px); }
@@ -148,7 +156,7 @@ html[lang="ar"] .dir-card .card-title { font-weight: 600; letter-spacing: 0; }
 .dir-card-summary { display: -webkit-box; overflow: hidden; color: var(--text-soft); font-size: 15px; line-height: 1.5; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .dir-card-meta { display: flex; align-items: center; gap: 8px; margin-block-start: auto; padding-block-start: 16px; border-block-start: 1px solid var(--line); color: var(--text-faint); font-size: 14px; line-height: 1.4; }
 .dir-card-meta .ms { width: 18px; height: 18px; }
-.dir-card-meta > span[dir] { min-width: 0; overflow-wrap: anywhere; }
+.dir-card-place { min-width: 0; overflow-wrap: anywhere; }
 .dir-card-go { margin-inline-start: auto; color: var(--mint); transition: transform 310ms var(--spring); }
 .dir-card-link:hover .dir-card-go { transform: translateX(4px); }
 [dir="rtl"] .dir-card-link:hover .dir-card-go { transform: translateX(-4px); }
@@ -201,6 +209,9 @@ html[lang="ar"] .dir-panel h2 { font-weight: 600; letter-spacing: 0; }
 .dir-facts .dir-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .dir-facts dd { margin: 0; color: var(--text); font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
 .dir-facts a, .dir-privacy a { color: var(--mint); text-decoration: underline; text-decoration-color: var(--mint-line); text-underline-offset: 3px; }
+/* Téléphone et site : une cible de 44 px, sans changer la ligne qui les porte. */
+.dir-fact-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; margin-block: -8px; }
+.dir-privacy a { display: inline-block; padding-block: 14px; margin-block: -14px; }
 .dir-hours { width: 100%; border-collapse: collapse; font-size: 15px; }
 .dir-hours th, .dir-hours td { padding: 10px 0; border-block-end: 1px solid var(--line); text-align: start; }
 .dir-hours th { color: var(--text-soft); font-weight: 500; }
@@ -210,7 +221,7 @@ html[lang="ar"] .dir-panel h2 { font-weight: 600; letter-spacing: 0; }
 .dir-note .ms { width: 16px; height: 16px; margin-block-start: 1px; color: var(--mint); }
 .dir-kiwi { border-color: var(--mint-line); background: radial-gradient(90% 90% at 50% 0%, rgba(11, 110, 79, .4), transparent 72%), var(--card); }
 .dir-kiwi .button { margin-block-start: 18px; }
-.dir-report { display: inline-flex; align-items: center; gap: 8px; margin-block-start: 18px; color: var(--text-soft); font-size: 14px; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.dir-report { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-block-start: 8px; color: var(--text-soft); font-size: 14px; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .dir-report:hover { color: var(--mint); }
 .dir-report .ms { width: 18px; height: 18px; }
 
@@ -230,7 +241,9 @@ html[lang="ar"] .dir-panel h2 { font-weight: 600; letter-spacing: 0; }
 .dir-form { display: grid; gap: 30px; padding: clamp(22px, 3vw, 40px); border: 1px solid var(--line); border-radius: 28px; background: var(--card); box-shadow: var(--card-edge), 0 40px 100px -50px rgba(0, 0, 0, .9); }
 .dir-form fieldset, .dir-fieldset { display: grid; gap: 18px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .dir-form fieldset + fieldset, .dir-form fieldset + .dir-fieldset { padding-block-start: 30px; border-block-start: 1px solid var(--line); }
-.dir-form legend { display: flex; align-items: center; gap: 12px; margin-block-end: 8px; padding: 0; color: var(--text); font-size: 20px; font-weight: 500; letter-spacing: -.02em; line-height: 1.3; }
+/* float : la légende quitte le filet du fieldset (sinon elle le perce) et
+ * devient un élément de grille comme un autre. */
+.dir-form legend { float: left; width: 100%; display: flex; align-items: center; gap: 12px; margin-block-end: 8px; padding: 0; color: var(--text); font-size: 20px; font-weight: 500; letter-spacing: -.02em; line-height: 1.3; }
 html[lang="ar"] .dir-form legend { font-weight: 600; letter-spacing: 0; }
 .dir-legend-num { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--mint-line); border-radius: 50%; background: var(--mint-wash); color: var(--mint); font-size: 13px; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .dir-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
@@ -253,6 +266,8 @@ html[lang="ar"] .dir-form legend { font-weight: 600; letter-spacing: 0; }
 .dir-field :is(input, select, textarea):hover { border-color: rgba(242, 245, 243, .32); }
 .dir-field :is(input, select, textarea):focus { outline: none; border-color: var(--mint); background: rgba(242, 245, 243, .06); box-shadow: 0 0 0 4px rgba(125, 242, 176, .16); }
 .dir-field textarea { min-height: 144px; resize: vertical; }
+/* Un nom ou une adresse en lettres latines tapé dans la page arabe garde son ordre. */
+.dir-field :is(input[type="text"], textarea) { unicode-bidi: plaintext; }
 .dir-field-select { position: relative; }
 .dir-field-select select { padding-inline-end: 46px; appearance: none; cursor: pointer; }
 .dir-field-select option { background: var(--night-3); color: var(--text); }
@@ -327,6 +342,10 @@ html[lang="ar"] .dir-form legend { font-weight: 600; letter-spacing: 0; }
   .dir-grid, .dir-row { grid-template-columns: minmax(0, 1fr); }
   .dir-search { grid-template-columns: minmax(0, 1fr); border-radius: 26px; }
   .dir-hero-actions .button, .dir-actions .button, .dir-closing .button { flex: 1 1 100%; }
+  /* La fiche : l'action principale sur toute la largeur, les autres par deux. */
+  .dir-hero-actions--sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .dir-hero-actions--sheet > :first-child, .dir-hero-actions--sheet > :last-child:nth-child(even) { grid-column: 1 / -1; }
+  .dir-hero-actions--sheet .dir-act { padding-inline: 12px; }
   .dir-stats { gap: 12px 28px; }
   .dir-stats dd { font-size: 22px; }
   .dir-launch { border-radius: var(--radius); }
