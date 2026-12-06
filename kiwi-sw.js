@@ -190,7 +190,7 @@ var SHELL = [
   '/dashboard.html',
   '/assets/dashboard-shell.css?v=26',
   '/kiwi-caisse.html',
-  '/assets/caisse/table-settlement.js?v=3',
+  '/assets/caisse/table-settlement.js?v=4',
   '/assets/caisse-accounting.js?v=70',
   '/assets/caisse-floor.js?v=36', '/assets/caisse-reservations.js?v=5', '/assets/caisse-waitlist-sync.js?v=2',
   '/assets/caisse-kitchen.js?v=64',

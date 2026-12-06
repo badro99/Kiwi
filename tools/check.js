@@ -695,7 +695,7 @@ for (const test of [
   'service-settlement-test.mjs', 'paid-stay-test.mjs', 'service-night-invariants-test.mjs', // + le juge de npm run sim:saturday
   'restaurant-payment-identity-test.mjs',
   'table-settlement-browser-test.mjs',
-  'table-settlement-source-test.mjs',
+  'table-settlement-source-test.mjs', 'table-transfer-paid-target-test.mjs',
   'current-order-source-test.mjs',
   'current-order-properties-test.mjs',
   'table-settlement-properties-test.mjs',

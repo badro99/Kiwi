@@ -51,6 +51,10 @@ function createTableSettlement(tables = {}, tableLines = {}, readBill = null, li
   const bill = (ref, input) => {
     let a = account(ref);
     const total = cents(input.totalCents);
+    /* Une note fermée a un solde nul. Un solde ouvert sous « fermée » vient
+       d'une addition transférée sur une table déjà réglée : elle se paie
+       comme une note ouverte (Browse, 6 déc. 2026, table 1 vers 5). */
+    if (a.closed && balance(a) !== 0) a.closed = false;
     if (a.closed) { open(ref, { id: 'bill:' + String(ref) + ':' + (adopt(ref).state.timerSession || a.operations.length), totalCents: 0 }); a = account(ref); }
     if (total < a.totalCents - balance(a)) throw new Error('bill-below-payments');
     a.totalCents = total;
@@ -170,6 +174,8 @@ function createTableSettlement(tables = {}, tableLines = {}, readBill = null, li
     if (new Set(entries.map(e => e.id)).size !== entries.length) throw new Error('Paiement déjà rattaché');
     remember(a, input.id); remember(b, input.id);
     if (!merge && b.entries.length) b.history.push(copy({ ...b, history: [] }));
+    // La table cible reçoit une addition ouverte, même si sa visite d'avant a été réglée.
+    b.closed = false;
     b.totalCents = sum;
     b.entries = copy(entries);
     b.lines = (merge ? b.lines : []).concat(copy(a.lines));
