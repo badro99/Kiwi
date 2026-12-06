@@ -1,5 +1,5 @@
 {
-  "sha256": "159fff161724df25e08e0efe57c225dc750909bb02c684219878c56b6eb5a875",
+  "sha256": "3a176b798201beb4f2dcb577ea7b761fb8647797a5a47307008902d6067ca197",
   "parts": [
     {
       "name": "session",
@@ -64,8 +64,8 @@
         },
         {
           "name": "SESSION",
-          "start": 103250,
-          "end": 111748,
+          "start": 104988,
+          "end": 113486,
           "offset": 2152,
           "length": 8498,
           "marker": "    // OrderPro session: SESSION is supplied by its private factory.\n"
@@ -124,40 +124,40 @@
         },
         {
           "name": "chooseMode",
-          "start": 121467,
-          "end": 121972,
+          "start": 123255,
+          "end": 123760,
           "offset": 1379,
           "length": 505,
           "marker": "    // OrderPro table: chooseMode is supplied by its private factory.\n"
         },
         {
           "name": "seatHere",
-          "start": 122182,
-          "end": 122693,
+          "start": 123970,
+          "end": 124481,
           "offset": 1885,
           "length": 511,
           "marker": "    // OrderPro table: seatHere is supplied by its private factory.\n"
         },
         {
           "name": "applyMenuMode",
-          "start": 122694,
-          "end": 123821,
+          "start": 124482,
+          "end": 125609,
           "offset": 2397,
           "length": 1127,
           "marker": "    // OrderPro table: applyMenuMode is supplied by its private factory.\n"
         },
         {
           "name": "guestLand",
-          "start": 124059,
-          "end": 124338,
+          "start": 125847,
+          "end": 126126,
           "offset": 3525,
           "length": 279,
           "marker": "    // OrderPro table: guestLand is supplied by its private factory.\n"
         },
         {
           "name": "commitTable",
-          "start": 124409,
-          "end": 124623,
+          "start": 126197,
+          "end": 126411,
           "offset": 3805,
           "length": 214,
           "marker": "    // OrderPro table: commitTable is supplied by its private factory.\n"
@@ -411,16 +411,16 @@
         },
         {
           "name": "availabilityOf",
-          "start": 137265,
-          "end": 137563,
+          "start": 139053,
+          "end": 139351,
           "offset": 22090,
           "length": 298,
           "marker": "    // OrderPro menu: availabilityOf is supplied by its private factory.\n"
         },
         {
           "name": "bootRestaurant",
-          "start": 138521,
-          "end": 146134,
+          "start": 140309,
+          "end": 147922,
           "offset": 22389,
           "length": 7613,
           "marker": "    // OrderPro menu: bootRestaurant is supplied by its private factory.\n"
@@ -503,16 +503,16 @@
         },
         {
           "name": "openCart",
-          "start": 90265,
-          "end": 90407,
+          "start": 92003,
+          "end": 92145,
           "offset": 4084,
           "length": 142,
           "marker": "    // OrderPro cart: openCart is supplied by its private factory.\n"
         },
         {
           "name": "closeCart",
-          "start": 90407,
-          "end": 90552,
+          "start": 92145,
+          "end": 92290,
           "offset": 4227,
           "length": 145,
           "marker": "    // OrderPro cart: closeCart is supplied by its private factory.\n"
@@ -739,128 +739,128 @@
         {
           "name": "renderSplitArticle",
           "start": 87122,
-          "end": 88828,
+          "end": 90566,
           "offset": 9726,
-          "length": 1706,
+          "length": 3444,
           "marker": "    // OrderPro payment: renderSplitArticle is supplied by its private factory.\n"
         },
         {
           "name": "confirmSplit",
-          "start": 88829,
-          "end": 89613,
-          "offset": 11433,
+          "start": 90567,
+          "end": 91351,
+          "offset": 13171,
           "length": 784,
           "marker": "    // OrderPro payment: confirmSplit is supplied by its private factory.\n"
         },
         {
           "name": "sendOrder",
-          "start": 91183,
-          "end": 101936,
-          "offset": 12218,
+          "start": 92921,
+          "end": 103674,
+          "offset": 13956,
           "length": 10753,
           "marker": "    // OrderPro payment: sendOrder is supplied by its private factory.\n"
         },
         {
           "name": "onSessionClosed",
-          "start": 112041,
-          "end": 112661,
-          "offset": 22972,
+          "start": 113779,
+          "end": 114399,
+          "offset": 24710,
           "length": 620,
           "marker": "    // OrderPro payment: onSessionClosed is supplied by its private factory.\n"
         },
         {
           "name": "LIVE",
-          "start": 113572,
-          "end": 115663,
-          "offset": 23593,
+          "start": 115310,
+          "end": 117401,
+          "offset": 25331,
           "length": 2091,
           "marker": "    // OrderPro payment: LIVE is supplied by its private factory.\n"
         },
         {
           "name": "onOrderStatus",
-          "start": 115910,
-          "end": 116589,
-          "offset": 25685,
-          "length": 679,
+          "start": 117648,
+          "end": 118377,
+          "offset": 27423,
+          "length": 729,
           "marker": "    // OrderPro payment: onOrderStatus is supplied by its private factory.\n"
         },
         {
           "name": "applyOrderStatus",
-          "start": 116589,
-          "end": 119612,
-          "offset": 26365,
+          "start": 118377,
+          "end": 121400,
+          "offset": 28153,
           "length": 3023,
           "marker": "    // OrderPro payment: applyOrderStatus is supplied by its private factory.\n"
         },
         {
           "name": "watchTableOrder",
-          "start": 119613,
-          "end": 119992,
-          "offset": 29389,
+          "start": 121401,
+          "end": 121780,
+          "offset": 31177,
           "length": 379,
           "marker": "    // OrderPro payment: watchTableOrder is supplied by its private factory.\n"
         },
         {
           "name": "dropUnavailable",
-          "start": 120361,
-          "end": 120994,
-          "offset": 29769,
+          "start": 122149,
+          "end": 122782,
+          "offset": 31557,
           "length": 633,
           "marker": "    // OrderPro payment: dropUnavailable is supplied by its private factory.\n"
         },
         {
           "name": "restartMenu",
-          "start": 121071,
-          "end": 121404,
-          "offset": 30403,
+          "start": 122859,
+          "end": 123192,
+          "offset": 32191,
           "length": 333,
           "marker": "    // OrderPro payment: restartMenu is supplied by its private factory.\n"
         },
         {
           "name": "confirmCashierPayment",
-          "start": 124689,
-          "end": 124823,
-          "offset": 30737,
+          "start": 126477,
+          "end": 126611,
+          "offset": 32525,
           "length": 134,
           "marker": "    // OrderPro payment: confirmCashierPayment is supplied by its private factory.\n"
         },
         {
           "name": "startPreparing",
-          "start": 125347,
-          "end": 126053,
-          "offset": 30872,
+          "start": 127135,
+          "end": 127841,
+          "offset": 32660,
           "length": 706,
           "marker": "    // OrderPro payment: startPreparing is supplied by its private factory.\n"
         },
         {
           "name": "triggerReady",
-          "start": 126128,
-          "end": 126722,
-          "offset": 31579,
+          "start": 127916,
+          "end": 128510,
+          "offset": 33367,
           "length": 594,
           "marker": "    // OrderPro payment: triggerReady is supplied by its private factory.\n"
         },
         {
           "name": "playChime",
-          "start": 126803,
-          "end": 127674,
-          "offset": 32174,
+          "start": 128591,
+          "end": 129462,
+          "offset": 33962,
           "length": 871,
           "marker": "    // OrderPro payment: playChime is supplied by its private factory.\n"
         },
         {
           "name": "refreshPermBanner",
-          "start": 127740,
-          "end": 128725,
-          "offset": 33046,
+          "start": 129528,
+          "end": 130513,
+          "offset": 34834,
           "length": 985,
           "marker": "    // OrderPro payment: refreshPermBanner is supplied by its private factory.\n"
         },
         {
           "name": "askNotificationPermission",
-          "start": 128726,
-          "end": 129216,
-          "offset": 34032,
+          "start": 130514,
+          "end": 131004,
+          "offset": 35820,
           "length": 490,
           "marker": "    // OrderPro payment: askNotificationPermission is supplied by its private factory.\n"
         }

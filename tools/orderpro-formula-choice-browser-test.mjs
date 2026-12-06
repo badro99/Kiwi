@@ -25,16 +25,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
 import { suite } from './browser-trace.mjs';
-import { makeSession, sessionCookie } from '../functions/auth/_lib.js';
-import { onRequestGet as menuGet } from '../functions/api/menu.js';
-import { onRequestPost as sessionPost, onRequestGet as sessionGet } from '../functions/api/order/session.js';
-import { onRequestPost as orderPost, onRequestGet as orderGet } from '../functions/api/order/index.js';
-import { onRequestGet as queueGet } from '../functions/api/order/queue.js';
+import { orderProRoutes, openGuest, tap, settled, sendCart } from './orderpro-routes-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -43,23 +37,8 @@ catch { console.log('○ skip: puppeteer-core unavailable, browser assertions no
 const bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
 if (!bin) { console.log('○ skip: Chromium unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
 
-/* ── La base : le schéma livré, un restaurant OrderPro, sa carte publiée. ── */
-const db = new DatabaseSync(':memory:');
-db.exec(fs.readFileSync(path.join(root, 'schema.sql'), 'utf8'));
-const DB = { prepare(sql) {
-  let args = [];
-  return {
-    bind(...values) { args = values; return this; },
-    async first() { return db.prepare(sql).get(...args) || null; },
-    async all() { return { results: db.prepare(sql).all(...args) }; },
-    async run() { return { meta: { changes: Number(db.prepare(sql).run(...args).changes) } }; },
-  };
-}, async batch(statements) {
-  db.exec('BEGIN IMMEDIATE');
-  try { const out = []; for (const s of statements) out.push(await s.run()); db.exec('COMMIT'); return out; }
-  catch (error) { db.exec('ROLLBACK'); throw error; }
-} };
-const MERCHANT = 'formula-photo-test', env = { DB, AUTH_SECRET: 'formula-photo-test-only' }, now = Date.now();
+/* ── Un restaurant OrderPro et sa carte publiée : une formule, ses pièces. ── */
+const MERCHANT = 'formula-photo-test';
 const carte = {
   cats: [{ id: 'pates', name: 'Pâtes' }],
   items: [
@@ -74,84 +53,16 @@ const carte = {
     { id: 'arrabbiata', catId: 'pates', name: 'Arrabbiata', price: 6, avail: true, formulaOnly: true },
   ],
 };
-db.prepare('INSERT INTO accounts(id,email,name,business,salt,hash,created_ts) VALUES(?,?,?,?,?,?,?)')
-  .run('formula-owner', 'formula@test.invalid', 'Test', 'Test', 's', 'h', now);
-db.prepare('INSERT INTO merchant_config(merchant,features,type,account_id,updated_ts) VALUES(?,?,?,?,?)')
-  .run(MERCHANT, '{"orderpro":true}', 'restaurant', 'formula-owner', now);
-db.prepare('INSERT INTO order_desk(merchant,seen_ts) VALUES(?,?)').run(MERCHANT, now);
-db.prepare('INSERT INTO menus(merchant,name,type,data,updated_ts) VALUES(?,?,?,?,?)')
-  .run(MERCHANT, 'Pasta test', 'restaurant', JSON.stringify(carte), now);
-const ownerCookie = sessionCookie(await makeSession('formula-owner', env.AUTH_SECRET)).split(';')[0];
-
-/* ── Le serveur : fichiers statiques, et /api/* rendu par les vraies routes. ── */
-const ROUTES = {
-  'GET /api/menu': menuGet,
-  'POST /api/order/session': sessionPost, 'GET /api/order/session': sessionGet,
-  'POST /api/order': orderPost, 'GET /api/order': orderGet,
-};
-const PHOTO = fs.readFileSync(path.join(root, 'assets/icons/kiwi-app-180.png'));
-const photosServed = [];
-const orders = [];
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x');
-  if (url.pathname.startsWith('/api/media/')) {
-    photosServed.push(url.pathname);
-    res.writeHead(200, { 'Content-Type': 'image/png' });
-    return res.end(PHOTO);
-  }
-  if (url.pathname.startsWith('/api/')) {
-    const route = ROUTES[req.method + ' ' + url.pathname];
-    if (!route) { res.writeHead(503, { 'Content-Type': 'application/json' }); return res.end('{}'); }
-    const chunks = []; for await (const c of req) chunks.push(c);
-    const body = Buffer.concat(chunks);
-    if (req.method === 'POST' && url.pathname === '/api/order') orders.push(JSON.parse(body.toString('utf8') || '{}'));
-    const request = new Request('https://kiwi.test' + req.url, { method: req.method, headers: req.headers, body: req.method === 'POST' ? body : undefined });
-    const response = await route({ env, request });
-    res.writeHead(response.status, Object.fromEntries(response.headers));
-    return res.end(Buffer.from(await response.arrayBuffer()));
-  }
-  const file = path.join(root, decodeURIComponent(url.pathname));
-  if (!file.startsWith(root)) { res.writeHead(403); return res.end(); }
-  fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' });
-    res.end(data);
-  });
-});
-await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const base = `http://127.0.0.1:${server.address().port}`;
+const api = await orderProRoutes({ root, merchant: MERCHANT, carte });
+const { base, orders, photosServed } = api;
 const browser = await puppeteer.launch({ executablePath: bin, headless: true, args: ['--no-sandbox', '--disable-gpu'] });
 const S = suite('orderpro-formula-choice', { browser });
 let checks = 0;
 const check = (yes, msg, detail) => { assert.ok(yes, msg + (detail === undefined ? '' : ' · ' + JSON.stringify(detail))); checks++; console.log('  ✓ ' + msg); };
-const tap = (page, sel) => page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' }), sel).then(() => page.tap(sel));
-const settled = (page, sel) => page.waitForFunction((s) => {
-  const p = document.querySelector(s); if (!p) return false;
-  const y = Math.round(p.getBoundingClientRect().top); const same = window.__y === y; window.__y = y; return same;
-}, { polling: 120, timeout: 5000 }, sel);
-
-async function queue() {
-  const response = await queueGet({ env, request: new Request(`https://kiwi.test/api/order/queue?merchant=${MERCHANT}&since=0`, { headers: { Cookie: ownerCookie } }) });
-  assert.equal(response.status, 200, 'the owner reads the order queue');
-  return response.json();
-}
-
 try {
   await S.run('phone FR · photo choices in a formula, chosen, sent, accepted', async (tr) => {
-    const ctx = await browser.createBrowserContext(); tr.defer(() => ctx.close());
-    const page = tr.watch(await ctx.newPage());
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
-    await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-    await page.evaluateOnNewDocument(() => {
-      try { localStorage.setItem('kiwiSkin2027:ordering', '1'); localStorage.setItem('orderProLang', 'fr'); } catch (_) {}
-      try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => new Promise(() => {}), configurable: true }); } catch (_) {}
-    });
-    tr.step('open the guest page at table 12');
-    await page.goto(`${base}/OrderPro.html?s=${MERCHANT}&t=12`, { waitUntil: 'load' });
-    await page.waitForSelector('#screen-menu.is-active [data-card="formule"]', { timeout: 15000 });
-    await new Promise((r) => setTimeout(r, 2600)); /* the welcome screen fades out first */
+    const page = await openGuest({ browser, tr, base, merchant: MERCHANT, table: 12, ready: '[data-card="formule"]' });
+    const errors = page.errors;
     check(!(await page.$('[data-card="rigatoni"]')), 'formula-only pieces stay off the carte, only the formula is listed');
 
     tr.step('open the formula');
@@ -193,13 +104,7 @@ try {
     await page.waitForFunction(() => !document.querySelector('#custom-sheet.is-open'), { timeout: 5000 });
 
     tr.step('send the order');
-    await new Promise((r) => setTimeout(r, 400)); /* the options sheet slides away first */
-    await tap(page, '#cart-pill');
-    await page.waitForSelector('#cart-sheet.is-open #send-btn:not([disabled])', { visible: true, timeout: 5000 });
-    await settled(page, '.cart-sheet-panel');
-    await tap(page, '#send-btn');
-    await page.waitForFunction(() => !document.querySelector('#cart-sheet.is-open'), { timeout: 10000 }).catch(() => {});
-    await new Promise((r) => setTimeout(r, 600));
+    await sendCart(page);
 
     const sent = orders[orders.length - 1] || { lines: [] };
     const parent = sent.lines.find((l) => l.id === 'formule');
@@ -208,7 +113,7 @@ try {
     check(JSON.stringify(parts) === JSON.stringify([{ id: 'rigatoni', slot: 'pasta', uid: true }, { id: 'pesto', slot: 'sauce', uid: true }]),
       'under it, the two chosen pieces at their stage, bound to that formula', parts);
 
-    const { orders: accepted = [] } = await queue();
+    const { orders: accepted = [] } = await api.queue();
     const order = accepted[0] || {};
     const lines = (order.lines || order.items || []).map((l) => ({ id: l.id, kind: l.kind || '', slot: l.formulaSlotId || '', price: Number(l.price) }));
     check(accepted.length === 1, 'the merchant’s queue holds the order: the server accepted it', accepted.map((o) => o.status));
@@ -221,7 +126,7 @@ try {
   });
 } finally {
   await browser.close().catch(() => {});
-  server.close();
+  await api.close();
 }
 console.log(`✓ orderpro-formula-choice · ${checks} checks`);
 process.exit(await S.finish({ exit: false }));

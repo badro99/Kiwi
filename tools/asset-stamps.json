@@ -1744,8 +1744,8 @@
     "sha": "5b81cc6579277108"
   },
   "assets/orderpro-page.js": {
-    "v": "49",
-    "sha": "12ba9ebdbd8586ba"
+    "v": "50",
+    "sha": "1d99507a117a3882"
   },
   "assets/orderpro-panel.js": {
     "v": "5",
@@ -1772,8 +1772,8 @@
     "sha": "7c7d440282cde43e"
   },
   "assets/orderpro/payment.js": {
-    "v": "11",
-    "sha": "381f89385b910c0d"
+    "v": "12",
+    "sha": "da50e588c2ae243a"
   },
   "assets/orderpro/session.js": {
     "v": "5",

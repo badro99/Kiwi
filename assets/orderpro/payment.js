@@ -223,6 +223,13 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
       const tabsEl = $('#split-people-tabs');
       const poolEl = $('#split-items-pool');
       if (!tabsEl || !poolEl) return;
+      /* r22 · orderpro#B1. Each render rebuilds the tabs and the pool: the person
+         a guest just chose from the keyboard lost the focus with its button.
+         Whatever split control held the focus gets it back after the rebuild. */
+      const had = document.activeElement;
+      const focusSel = had && had.closest && (had.closest('#split-people-tabs [data-split-person]')
+        ? `#split-people-tabs [data-split-person="${had.getAttribute('data-split-person')}"]`
+        : had.closest('#split-items-pool [data-split-item]') ? `#split-items-pool [data-split-item="${had.getAttribute('data-split-item')}"]` : '');
 
       const people = Array.from({ length: splitState.articleCount }, (_, i) => i);
       const weights = people.map(i => toCents(personSubtotal(i)));
@@ -254,6 +261,28 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
           </div>
         `;
       }).join('');
+      const back = focusSel && document.querySelector(focusSel);
+      if (back && back.focus) back.focus({ preventScroll: true });
+    }
+
+    /* r22 · orderpro#B1. A split assigns lines by their place in sentLines, and a
+       status that comes back while the sheet is open (an order refused at the
+       till) rebuilds that list: a dish then slid to whoever held the next place,
+       and the sheet kept the old amounts. The owners travel with the line itself,
+       a refused line leaves the split, and the open sheet is redrawn. */
+    function keepSplitAcross(rebuild) {
+      const open = $('#split-sheet') && $('#split-sheet').classList.contains('is-open');
+      const owners = open ? sentLines.map((line, idx) => [line, splitState.assignments[idx]]) : null;
+      rebuild();
+      if (!open) return;
+      const next = {};
+      sentLines.forEach((line, idx) => {
+        const hit = owners.find(([was]) => was === line);
+        if (hit && hit[1] != null) next[idx] = hit[1];
+      });
+      splitState.assignments = next;
+      if (sessionTotal === 0) closeSplit();
+      else refreshSplitUI();
     }
 
     function confirmSplit() {
@@ -542,9 +571,11 @@ KiwiOrderMenu.orderProParts.define('payment', ["$","$$","MENU","NET","ORDER_DONE
       const o = sentOrders.find(x => x.id === id);
       if (o && o.status !== status) {
         o.status = status;
-        rebuildSent();
-        saveSent();
-        if ($('#bill-sheet').classList.contains('is-open')) { renderBill(); setTipPercent(tipPercent); }
+        keepSplitAcross(() => {
+          rebuildSent();
+          saveSent();
+          if ($('#bill-sheet').classList.contains('is-open')) { renderBill(); setTipPercent(tipPercent); }
+        });
         /* La commande à l'écran a son propre message (applyOrderStatus) ; une
            commande précédente refusée doit être dite, avec son numéro. */
         if (status === 'rejected' && id !== currentOrderId) {
