@@ -669,3 +669,21 @@ html[data-skin-2027="team"] .fml-slot.active {
   box-shadow: none;
 }
 html[data-skin-2027="team"] .fml-slot.missing { border-color: var(--k-danger); }
+
+/* ── 16 · iPad, deux colonnes ──────────────────────────────────────────────
+ * La fiche de table ne fait que 320 de large à côté de la liste : le nom du
+ * plat se replie sur lui-même au lieu de chasser le prix à la ligne, et la
+ * bascule « Mes tables / Toutes les tables » ne coupe plus ses libellés. */
+html[data-skin-2027="team"] .td-item-name { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; }
+html[data-skin-2027="team"] .td-item-price { white-space: nowrap; }
+html[data-skin-2027="team"] .scope-btn { white-space: nowrap; min-width: 0; padding-inline: 12px; gap: 4px; }
+@media (min-width: 768px) {
+  html[data-k-team-split][data-skin-2027="team"] .scope-btn { font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote); }
+  /* Dans la colonne de 320 : le plat et son prix sur la première ligne, le
+     pas-à-pas et la note cuisine dessous. Rien ne change d'ordre au clavier. */
+  html[data-k-team-split][data-skin-2027="team"] .td-item-name { order: 1; flex: 1 1 60%; }
+  html[data-k-team-split][data-skin-2027="team"] .td-item-price { order: 2; }
+  html[data-k-team-split][data-skin-2027="team"] .td-item-qty { order: 3; }
+  html[data-k-team-split][data-skin-2027="team"] .td-item-note { order: 4; flex: 1 1 96px; min-width: 0; }
+  html[data-k-team-split][data-skin-2027="team"] :is(.td-item-optline, .td-item-promoline, .td-item-noteline) { order: 2; }
+}
