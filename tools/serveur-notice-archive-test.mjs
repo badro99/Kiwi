@@ -40,7 +40,7 @@ function sandbox(key = 'kiwi-service-notifications:amira-cafe:sara') {
     },
     window: {}, document: { visibilityState: 'visible' }, employeeLanguage: 'fr',
     serviceNotifications: [], serviceEventSeen: new Set(), serviceHistoryKey: key,
-    currentTab: 'tables', serviceUnread: 0, tables: {},
+    currentTab: 'tables', serviceUnread: 0, tables: {}, serviceHistoryDurable: true,
     loadServiceHistory() {}, updateNotificationBadge() {}, toast() {}, employeeTranslation: (text) => text,
     $: (sel) => (sel === '#notification-list' ? list : null),
     esc: (s) => String(s), notificationIcon: () => 'bell', notificationOrigin: () => 'Salle',
@@ -131,6 +131,31 @@ function sandbox(key = 'kiwi-service-notifications:amira-cafe:sara') {
   const toastSrc = app.slice(app.indexOf('function toast(msg'), app.indexOf('function toast(msg') + 900);
   assert.match(toastSrc, /stack\.children\.length >= 3/, 'trois toasts au plus');
   assert.match(toastSrc, /addEventListener\('click'/, 'un toucher ferme le toast');
+}
+
+// 7. r22 serveur#B0 · l'historique refusé par l'appareil le dit une fois, son état est
+//    tenu et annoncé (kiwi:local-save), le retour aussi ; sur l'ancien code, rien.
+{
+  const s = sandbox();
+  const said = [], events = [];
+  let refuse = true;
+  s.ctx.toast = (m) => { if (/sauvegard/.test(m)) said.push(m); };
+  s.ctx.window = { dispatchEvent: (e) => events.push(JSON.parse(JSON.stringify(e.detail))) };
+  s.ctx.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } };
+  const set = s.ctx.localStorage.setItem;
+  s.ctx.localStorage.setItem = (k, v) => { if (refuse && k === s.ctx.serviceHistoryKey) throw new Error('QuotaExceededError'); set(k, v); };
+  s.notify(1);
+  assert.deepEqual(said, ['Notifications non sauvegardées sur cet appareil. Gardez cette page ouverte.'], 'un historique refusé le dit à l’employé');
+  assert.equal(s.ctx.serviceHistoryDurable, false, 'et son état est tenu');
+  assert.deepEqual(events, [{ store: 'service-history', key: s.ctx.serviceHistoryKey, durable: false }], 'et annoncé à la page');
+  s.notify(2);
+  assert.equal(said.length, 1, 'un second refus ne répète pas le message');
+  assert.equal(events.length, 1, 'ni l’annonce');
+  refuse = false;
+  s.notify(3);
+  assert.equal(s.ctx.serviceHistoryDurable, true, 'le stockage revenu, l’état repasse à enregistré');
+  assert.deepEqual(events.at(-1), { store: 'service-history', key: s.ctx.serviceHistoryKey, durable: true }, 'et la page l’apprend');
+  assert.deepEqual(JSON.parse(s.store.get(s.ctx.serviceHistoryKey)).map((n) => n.id).sort(), ['n1', 'n2', 'n3'], 'les notices gardées en mémoire sont alors écrites');
 }
 
 console.log('✓ serveur-notice-archive-test : 100 notices vivantes, excédent archivé sans perte ni doublon, « Voir plus » 50 par 50, cloison par employé');

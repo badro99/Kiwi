@@ -2812,8 +2812,8 @@
     "sha": "f5b140fee5f04dc7"
   },
   "assets/serveur-app.js": {
-    "v": "48",
-    "sha": "66779609c1cfe866"
+    "v": "49",
+    "sha": "4c2c77958a92dba6"
   },
   "assets/serveur-courses.js": {
     "v": "1",
@@ -2844,8 +2844,8 @@
     "sha": "5911048d786d702a"
   },
   "assets/serveur/service.js": {
-    "v": "72",
-    "sha": "2bc0b69bfdf04e9f"
+    "v": "73",
+    "sha": "3ba6aaae819ab3ba"
   },
   "assets/service-requests.js": {
     "v": "7",

@@ -49,7 +49,7 @@
           localStorage.setItem(archiveKey, JSON.stringify(moved.concat(kept).slice(0, 500))); serviceNotifications.splice(100);
         } catch (_) { toast(employeePick('Notifications non sauvegardées sur cet appareil. Gardez cette page ouverte.', 'Notifications could not be saved on this device. Keep this page open.', 'تعذر حفظ الإشعارات على هذا الجهاز. أبقِ الصفحة مفتوحة.')); }
       }
-      try { localStorage.setItem(serviceHistoryKey, JSON.stringify(serviceNotifications.slice(0, 100))); } catch (_) {}
+      let durable = true; try { localStorage.setItem(serviceHistoryKey, JSON.stringify(serviceNotifications.slice(0, 100))); } catch (_) { durable = false; } if (durable !== serviceHistoryDurable) { serviceHistoryDurable = durable; if (!durable) toast(employeePick('Notifications non sauvegardées sur cet appareil. Gardez cette page ouverte.', 'Notifications could not be saved on this device. Keep this page open.', 'تعذر حفظ الإشعارات على هذا الجهاز. أبقِ الصفحة مفتوحة.')); try { window.dispatchEvent(new CustomEvent('kiwi:local-save', { detail: { store: 'service-history', key: serviceHistoryKey, durable } })); } catch (_) {} }   // r22 serveur#B0 : l'historique refusé le dit une fois, son état est tenu (serviceHistoryDurable) et annoncé à chaque changement, retour compris
     }
 
     async function publishServiceTableState(id, status, covers, closeSession) {

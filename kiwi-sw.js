@@ -227,8 +227,8 @@ var SHELL = [
   '/assets/serveur-shell.css?v=17',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
   '/assets/serveur/payment-support.js?v=13',
-  '/assets/serveur/service.js?v=72',
-  '/assets/serveur-app.js?v=48',
+  '/assets/serveur/service.js?v=73',
+  '/assets/serveur-app.js?v=49',
   /* L'écran cuisine. Dans la coquille hors-ligne parce qu'une cuisine est
      l'endroit du commerce où le wifi est le plus mauvais · mur porteur, four,
      sous-sol. La tablette doit au minimum se rouvrir sur son dernier tableau

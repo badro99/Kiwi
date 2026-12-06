@@ -1704,7 +1704,7 @@
     const servicePausedTables = new Set();
     const serviceNotifications = [];
     let serviceUnread = 0;
-    let serviceHistoryKey = '';
+    let serviceHistoryKey = '', serviceHistoryDurable = true;
 
 
 
