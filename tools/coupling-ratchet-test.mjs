@@ -49,7 +49,10 @@ function files() {
   // A transport copy has exactly the same owners as its checked sources.
   assert.equal(fs.readFileSync(path.join(ROOT, 'assets/clients-store-vault.js'), 'utf8'), fs.readFileSync(path.join(ROOT, 'assets/clients-outbox-vault.js'), 'utf8') + fs.readFileSync(path.join(ROOT, 'assets/clients-store.js'), 'utf8'));
   assert.equal(fs.readFileSync(path.join(ROOT, 'assets/boutique-catalog-till.js'), 'utf8'), fs.readFileSync(path.join(ROOT, 'assets/boutique-catalog-parts.js'), 'utf8') + fs.readFileSync(path.join(ROOT, 'assets/boutique-catalog-shelf.js'), 'utf8'));
-  return out.filter(f => f !== 'assets/clients-store-vault.js' && f !== 'assets/boutique-catalog-till.js').sort();
+  // The serveur bundles (app.js, service.js) are their parts laid end to end: the parts are counted, not the copy.
+  const serveurBundles = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/fixtures/serveur/split.json'), 'utf8')).bundles || {};
+  for (const [bundle, parts] of Object.entries(serveurBundles)) assert.equal(fs.readFileSync(path.join(ROOT, bundle), 'utf8'), parts.map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')).join(''), bundle + ' is exactly its parts');
+  return out.filter(f => f !== 'assets/clients-store-vault.js' && f !== 'assets/boutique-catalog-till.js' && !serveurBundles[f]).sort();
 }
 
 /* Comments say a lot about globals; they do not couple anything. Strings are

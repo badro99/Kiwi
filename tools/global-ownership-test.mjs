@@ -90,6 +90,12 @@ export function inventory(root = ROOT) {
   // The till's slot-neutral transport contains these same two owners.
   assert.equal(fs.readFileSync(path.join(root, 'assets/clients-store-vault.js'), 'utf8'), fs.readFileSync(path.join(root, 'assets/clients-outbox-vault.js'), 'utf8') + fs.readFileSync(path.join(root, 'assets/clients-store.js'), 'utf8'));
   parts.add('assets/clients-store-vault.js');
+  // The serveur bundles (app.js, service.js) are their files laid end to end: the files are read, not the copy.
+  const serveurMap = path.join(root, 'tools/fixtures/serveur/split.json');
+  for (const [bundle, files] of Object.entries(fs.existsSync(serveurMap) ? JSON.parse(fs.readFileSync(serveurMap, 'utf8')).bundles || {} : {})) {
+    assert.equal(fs.readFileSync(path.join(root, bundle), 'utf8'), files.map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join(''), bundle + ' is exactly its files');
+    parts.add(bundle);
+  }
   for (const f of files) if (!parts.has(rel(f))) sources.set(rel(f), fs.readFileSync(f, 'utf8'));
   for (const p of pages) sources.set(rel(p), inlineScripts(fs.readFileSync(p, 'utf8')));
   // The native shell also injects names from Swift/Kotlin; they count as defined.
@@ -143,7 +149,9 @@ if (gone.length) console.log(`  ! no longer dangling, drop from the baseline: ${
 // 3 · coupling of the very large files
 const size = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/file-size-baseline.json'), 'utf8'));
 // Only browser globals belong to this inventory; server modules use imports.
-const big = Object.keys(size.lines).filter((f) => f.startsWith('assets/') && f.endsWith('.js'));
+// A serveur bundle is its files laid end to end (see inventory): its files are measured, not the copy.
+const serveurBundles = Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/fixtures/serveur/split.json'), 'utf8')).bundles || {});
+const big = Object.keys(size.lines).filter((f) => f.startsWith('assets/') && f.endsWith('.js') && !serveurBundles.includes(f));
 const coupling = {};
 for (const file of big) {
   const src = inv.sources.get(file);

@@ -188,6 +188,18 @@ for (const part of hotelSplit.parts.filter(p => !p.base)) {
   locations['assets/hotel.js'].push(...(locations[part.file] || []));
   delete counts[part.file];
 }
+// The serveur app is one byte-proven controller (tools/fixtures/serveur/split.json):
+// every part keeps the original file's budget, and the two bundles the page loads
+// are those parts laid end to end, so they are not counted a second time. Its pin
+// (138) is the four old ones (136) plus two French-only toasts the old file's
+// name-keyed aliases hid; the scanner now also clears two translated ones.
+const serveurSplit = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/fixtures/serveur/split.json'), 'utf8'));
+for (const bundle of Object.keys(serveurSplit.bundles || {})) { delete counts[bundle]; delete locations[bundle]; }
+for (const part of serveurSplit.parts) {
+  counts['assets/serveur-app.js'] += counts[part] || 0;
+  locations['assets/serveur-app.js'].push(...(locations[part] || []));
+  delete counts[part];
+}
 const baseline = JSON.parse(fs.readFileSync(BASE, 'utf8'));
 const errors = [];
 for (const [file, count] of Object.entries(counts)) {

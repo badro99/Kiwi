@@ -21,6 +21,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import serveurSource from './serveur-source.cjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const mod = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
@@ -382,7 +383,7 @@ let saleApproval, lineApproval;
 }
 
 {
-  const callers = ['assets/serveur/service-runtime.js', 'assets/caisse-floor/cancellations.js'].map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  const callers = [serveurSource.fileOf('postServiceCancellation'), 'assets/caisse-floor/cancellations.js'].map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'));
   ok('K26 un refus du patron arrivé après le délai de l\'appelant se lit comme un refus, pas « délai dépassé » (revue Fable)',
     callers.every((src) => src.includes('ownerAnswer: !!data?.ownerApproval') && src.includes('controller.signal.aborted && !err.ownerAnswer')));
 }

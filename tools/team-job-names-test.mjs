@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import serveurSource from './serveur-source.cjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const src = teamTestSource();
@@ -256,7 +257,7 @@ check(htmlRaw.includes('Chef de rang terrasse'), 'a title with no name shows as 
 }
 
 /* Serveur (restaurant) : employeeRoleName reprend le nom maison, sans ligne de plus. */
-const serveur = fsMod.readFileSync(new URL('../assets/serveur-app.js', import.meta.url), 'utf8');
+const serveur = serveurSource();
 const body = (serveur.match(/function employeeRoleName\(role\) \{([\s\S]*?)\n    \}/) || [])[1] || '';
 /* The body runs below; the file's size is pinned by file-size-ratchet-test (serveur-app.js). */
 /* Le vrai corps, exécuté : la langue de l'app, la session employé, la liste Kiwi d'abord. */

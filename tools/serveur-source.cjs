@@ -20,5 +20,18 @@ function source() {
   }
   return core;
 }
+/* Le fichier livré qui déclare une fonction : sa partie si elle est sortie du
+ * noyau, sinon assets/serveur-app.js. Un test qui lit une fonction passe par
+ * là, il ne casse plus quand l'étape suivante la range ailleurs. */
+function fileOf(name) {
+  const m = map.moved.find(x => x.name === name);
+  return m ? m.file : 'assets/serveur-app.js';
+}
+/* Chaque paquet chargé par la page est exactement la suite de ses fichiers. */
+function bundlesMatch() {
+  return Object.entries(map.bundles || {}).every(([bundle, files]) => read(bundle) === files.map(read).join(''));
+}
 module.exports = source;
 module.exports.fragments = fragments;
+module.exports.fileOf = fileOf;
+module.exports.bundlesMatch = bundlesMatch;

@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import serveurSource from './serveur-source.cjs';
 
 const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 let checks = 0;
@@ -70,12 +71,13 @@ ok(/function arrived\(n, floor, waiter\)/.test(online) && /online\.waiter_sub/.t
 ok(/KiwiTillOnline\.arrived\(n, floorOnly, waiter\)/.test(inbox), 'the inbox passes the waiter to the 2027 till');
 
 /* ── Le téléphone du serveur ── */
-const app = read('assets/serveur-app.js');
+/* Toute l'app, remise dans l'ordre d'origine : le noyau et ses parties. */
+const app = serveurSource();
 ok(/awaitingTill: j\.status === 'pending'/.test(app), 'the phone learns its order waits for the till');
 ok(/res\.awaitingTill \?/.test(app) && /Envoyée à la caisse · en attente de validation/.test(app), 'the phone says « Envoyée à la caisse », not « en cuisine »');
-const runtime = read('assets/serveur/service-runtime.js');
+const runtime = app;
 ok(/pendingOrder\.channel === 'serveur'/.test(runtime) && /En attente de la caisse/.test(runtime), 'the phone shows its own order as waiting for the till, without an accept button');
-ok(read('assets/serveur/service.js').includes(runtime), 'the loaded phone bundle carries the same code');
+ok(serveurSource.bundlesMatch(), 'the loaded phone bundles carry the same code');
 
 /* ── L'option, éteinte par défaut ── */
 const admin = read('kiwi-admin.html');

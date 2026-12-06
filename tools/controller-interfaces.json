@@ -286,11 +286,9 @@
     ]
   },
   "assets/serveur-app.js": {
-    "entryPoints": 101,
+    "entryPoints": 0,
     "owners": [
-      "KiwiPairsMerchant",
-      "KiwiTeamDemoSchedule",
-      "kgRenderProfil"
+      "KiwiPairsMerchant"
     ]
   },
   "assets/restaurant-menu-workspace.js": {
@@ -881,7 +879,7 @@
     ]
   },
   "assets/serveur/service.js": {
-    "entryPoints": 180,
+    "entryPoints": 163,
     "owners": [
       "__kiwiShiftProgress",
       "kgRenderProfil",
@@ -889,12 +887,15 @@
       "shareShiftCard"
     ]
   },
+  "assets/serveur/app.js": {
+    "entryPoints": 140,
+    "owners": [
+      "KiwiTeamDemoSchedule",
+      "kgRenderProfil"
+    ]
+  },
   "assets/serveur/payments.js": {
     "entryPoints": 57,
-    "owners": []
-  },
-  "assets/serveur/service-runtime.js": {
-    "entryPoints": 101,
     "owners": []
   },
   "assets/team/profile-ui.js": {

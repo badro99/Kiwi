@@ -961,10 +961,10 @@
   <script src="assets/auth-guard.js?v=2" defer></script>
   <script src="assets/serveur-lang.js?v=24"></script>
 
-  <script src="assets/serveur/payment-support.js?v=13"></script>
-  <!-- Bundle exact : serveur/service-runtime.js, payments.js et shift-report.js. -->
-  <script src="assets/serveur/service.js?v=79"></script>
-  <script src="assets/serveur-app.js?v=51"></script>
+  <script src="assets/serveur/app.js?v=2"></script>
+  <!-- Paquets exacts (tools/fixtures/serveur/split.json › bundles) : app.js = payment-support.js + identité, session, carte, commandes, équipe ; service.js = file, salle, table, menu, paiements, rapport de service. -->
+  <script src="assets/serveur/service.js?v=80"></script>
+  <script src="assets/serveur-app.js?v=52"></script>
   <!-- Service par plats (God mode › courseMenu) : entrées, plats, desserts. Chargé à la demande, la page est à son plafond de scripts ; éteint, il ne fait rien. -->
   <script>(function () { var s = document.createElement('script'); s.src = 'assets/serveur-courses.js?v=1'; document.head.appendChild(s); })();</script>
   <!-- Table réglée, clients encore assis (God mode › tableStaysPaid) : chargé à la demande comme le service par plats. -->

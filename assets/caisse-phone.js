@@ -444,7 +444,7 @@
      thumb pressing a card during that repaint pressed a node that was gone,
      and the tap was lost (CLAUDE.md, « rendering under a poller »). Same
      groups, same tables in the same order: every card keeps its node and
-     only its class, label and text move. A new table or zone rebuilds. */
+     only its attributes and text move. A new table or zone rebuilds. */
   function morphCards(box, next) {
     var a = box.children, b = next.children;
     var same = a.length === b.length && [].every.call(b, function (n, i) {
@@ -461,8 +461,8 @@
       if (n.tagName === 'H3') { if (o.textContent !== n.textContent) o.textContent = n.textContent; return; }
       [].forEach.call(n.children, function (c, j) {
         var card = o.children[j];
-        if (card.className !== c.className) card.className = c.className;
-        if (card.getAttribute('aria-label') !== c.getAttribute('aria-label')) card.setAttribute('aria-label', c.getAttribute('aria-label'));
+        /* Every attribute of the fresh card (class, label, data-*), already translated by the render. */
+        [].forEach.call(c.attributes, function (at) { if (card.getAttribute(at.name) !== at.value) card.setAttribute(at.name, at.value); });
         if (card.innerHTML !== c.innerHTML) card.innerHTML = c.innerHTML;
       });
     });

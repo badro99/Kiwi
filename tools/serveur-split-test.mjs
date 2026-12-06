@@ -65,9 +65,20 @@ for (const [name, bodies] of beforeBodies) {
 const html = read('kiwi-serveur.html');
 const tags = html.match(/<script\b[^>]*\bsrc=[^>]*><\/script>/g);
 const at = tags.findIndex(tag => tag.includes('assets/serveur-app.js?'));
-assert.equal(read(map.bundle), map.parts.map(read).join(''), 'bundle livré identique aux trois parties ; le refaire : cat ' + map.parts.join(' ') + ' > ' + map.bundle);
-assert.equal(tags[at - 1].match(/src="([^"]+)"/)[1], map.bundle + '?v=' + JSON.parse(read('tools/asset-stamps.json'))[map.bundle].v);
-for (const tag of tags.slice(at - 1, at + 1)) assert.ok(!/\b(?:async|defer|type)\s*(?:=|>)/.test(tag), 'scripts classiques synchrones');
+/* Deux paquets depuis l'étape 2 du rework (6 déc. 2026), chacun la concaténation
+   de ses fichiers (tools/serveur-move.mjs les refait) : app.js (payment-support.js,
+   puis l'identité, la session, la carte, les commandes, l'espace équipe), puis
+   service.js (la file, la salle, la table, le menu, les paiements), puis le noyau. */
+const stamps = JSON.parse(read('tools/asset-stamps.json'));
+const bundles = Object.keys(map.bundles);
+assert.deepEqual(bundles, ['assets/serveur/app.js', 'assets/serveur/service.js'], 'deux paquets, app.js puis service.js');
+for (const [bundle, files] of Object.entries(map.bundles)) {
+  assert.equal(read(bundle), files.map(read).join(''), bundle + ' : livré identique à ses fichiers ; le refaire : cat ' + files.join(' ') + ' > ' + bundle);
+}
+assert.deepEqual(Object.values(map.bundles).flat().filter((f) => map.parts.includes(f)), map.parts, 'les parties, dans l\'ordre de chargement des paquets');
+assert.ok(map.parts.every((f) => Object.values(map.bundles).flat().includes(f)), 'chaque partie est livrée par un paquet');
+bundles.forEach((bundle, i) => assert.equal(tags[at - bundles.length + i].match(/src="([^"]+)"/)[1], bundle + '?v=' + stamps[bundle].v, bundle + ' chargé juste avant le noyau, dans l\'ordre'));
+for (const tag of tags.slice(at - bundles.length, at + 1)) assert.ok(!/\b(?:async|defer|type)\s*(?:=|>)/.test(tag), 'scripts classiques synchrones');
 // 27, moins menu-promos.js chargé avec promo-rules.js par un module (vague I).
 assert.equal(tags.length, 27, 'nombre de scripts de la page serveur');
 console.log(`✓ serveur-split-test : ${map.moved.length} fragments reconstruits, reconstruction, noms et ordre classiques conservés`);

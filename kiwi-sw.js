@@ -229,9 +229,9 @@ var SHELL = [
   '/kiwi-serveur',
   '/assets/serveur-shell.css?v=17',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
-  '/assets/serveur/payment-support.js?v=13',
-  '/assets/serveur/service.js?v=79',
-  '/assets/serveur-app.js?v=51',
+  '/assets/serveur/app.js?v=2',
+  '/assets/serveur/service.js?v=80',
+  '/assets/serveur-app.js?v=52',
   /* L'écran cuisine. Dans la coquille hors-ligne parce qu'une cuisine est
      l'endroit du commerce où le wifi est le plus mauvais · mur porteur, four,
      sous-sol. La tablette doit au minimum se rouvrir sur son dernier tableau
@@ -641,7 +641,7 @@ var SHELL = [
   '/assets/caisse-more-2027.css?v=4',
   '/assets/caisse-options-2027.css?v=3',
   '/assets/caisse-phone.css?v=29',
-  '/assets/caisse-phone.js?v=18',
+  '/assets/caisse-phone.js?v=19',
   '/assets/pos-maison/kit-2027.js?v=20',
   '/assets/kit/strings/kit.fr.js?v=2',
   '/assets/kit/strings/kit.en.js?v=2',

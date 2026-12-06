@@ -22,6 +22,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import serveurSource from './serveur-source.cjs';
 
 import { paidStayOn, expirePaidStates, PAID_STAY_MS } from '../functions/api/_paid-stay.js';
 import { settleServiceTable } from '../functions/api/service/events.js';
@@ -75,11 +76,11 @@ const employeeSrc = read('functions/api/employee.js');
 check('téléphone : /api/employee donne store.tablesStayPaid par la règle du serveur',
   /tablesStayPaid:\s*tablesStayPaidOn\(cfg, merchant\)/.test(employeeSrc)
   && /function tablesStayPaidOn\(cfg, merchant\)[\s\S]{0,200}paidStayOn\(/.test(employeeSrc));
-const phoneSrc = read('assets/serveur/payments.js');
+const phoneSrc = read(serveurSource.fileOf('renderServiceClients'));
 check('téléphone : le paiement lit store.tablesStayPaid === true, rien d’autre',
   (phoneSrc.match(/liveEmployeeState\?\.store\?\.tablesStayPaid === true/g) || []).length === 2);
 check('téléphone : la bundle serveur porte les mêmes parties',
-  read('assets/serveur/service.js') === ['service-runtime.js', 'payments.js', 'shift-report.js'].map((f) => read('assets/serveur/' + f)).join(''));
+  serveurSource.bundlesMatch());
 
 const admin = read('kiwi-admin.html');
 const modLine = (admin.match(/\{ key:'tableStaysPaid'[^\n]*/) || [''])[0];

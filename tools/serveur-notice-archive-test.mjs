@@ -2,7 +2,7 @@
  * n'en perd plus aucune au-delà : l'excédent passe dans l'archive de
  * l'appareil (même cloison marchand + employé, 500 au plus) et « Voir plus »
  * la relit 50 par 50. Le test exécute les vraies fonctions de
- * assets/serveur/service-runtime.js et assets/serveur-app.js dans un bac à
+ * l'app serveur (là où tools/serveur-source.cjs les trouve) dans un bac à
  * sable ; sur l'ancien code, la 101e notice effaçait la plus ancienne. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -19,8 +19,8 @@ function pick(file, names) {
   for (const name of names) assert.ok(out[name], name + ' introuvable dans ' + file);
   return names.map((name) => out[name]).join('\n');
 }
-const code = pick('assets/serveur/service-runtime.js', ['saveServiceHistory', 'serviceNotify'])
-  + '\n' + pick('assets/serveur-app.js', ['renderNotifications', 'employeePick']);
+const serveurSource = require('./serveur-source.cjs');
+const code = ['saveServiceHistory', 'serviceNotify', 'renderNotifications', 'employeePick'].map((name) => pick(serveurSource.fileOf(name), [name])).join('\n');
 
 function sandbox(key = 'kiwi-service-notifications:amira-cafe:sara') {
   const store = new Map();
@@ -121,13 +121,13 @@ function sandbox(key = 'kiwi-service-notifications:amira-cafe:sara') {
   s.ctx.api.serviceNotify('Table 2', 'Addition demandée', { id: 'live', ts: Date.now() });
   assert.equal(toasts, 1, 'un avis en direct fait toujours son toast');
   assert.equal(s.ctx.serviceUnread, 1);
-  const src = fs.readFileSync('assets/serveur/service-runtime.js', 'utf8');
+  const src = fs.readFileSync(serveurSource.fileOf('ingestServiceEvents'), 'utf8');
   const ingest = src.slice(src.indexOf('function ingestServiceEvents'), src.indexOf('function pollServiceSync'));
   assert.ok(ingest.indexOf('const catchUp = !serviceEventSince') < ingest.indexOf('serviceEventSince = data.now'), 'le rattrapage se lit avant de bouger le curseur');
   const calls = ingest.match(/serviceNotify\([^;]*?\}\)/gs) || [];
   assert.equal(calls.length, 3);
   assert.ok(calls.every((c) => /\bquiet\b/.test(c)), 'chaque avis de salle porte quiet');
-  const app = fs.readFileSync('assets/serveur-app.js', 'utf8');
+  const app = fs.readFileSync(serveurSource.fileOf('toast'), 'utf8');
   const toastSrc = app.slice(app.indexOf('function toast(msg'), app.indexOf('function toast(msg') + 900);
   assert.match(toastSrc, /stack\.children\.length >= 3/, 'trois toasts au plus');
   assert.match(toastSrc, /addEventListener\('click'/, 'un toucher ferme le toast');

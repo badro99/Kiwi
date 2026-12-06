@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import serveurSource from './serveur-source.cjs';
 const read = f => fs.readFileSync(f, 'utf8');
 const old = "    /* =========================================================\n       Kiwi Serveur \u2014 demo logic\n       Single-file. No build, no framework.\n       ========================================================= */\n\n    /* Real venue identity for the waiter app. Serveur has no env/identity layer,\n       so derive from the 6-digit pairing (kiwiPairedVenue) or, on a hosted domain,\n       the pinned merchant slug. A real venue shows ITS name \u2014 never the demo\n       \"Caf\u00e9 Atlas \u00b7 Maarif\". Local demo (unpaired localhost) is unchanged. */\n    function svPaired() {\n      try {\n        if (window.KiwiPlatform && typeof window.KiwiPlatform.pairedVenue === 'function') {\n          var pv = window.KiwiPlatform.pairedVenue();\n          if (pv) return pv;\n        }\n      } catch (_) {}\n      try { return JSON.parse(localStorage.getItem('kiwiPairedVenue') || 'null'); } catch (_) { return null; }\n    }\n    function svMerchant() {\n      try {\n        var q = new URLSearchParams(location.search).get('merchant');\n        if (q && /^[a-z0-9][a-z0-9-]{0,63}$/i.test(q)) return q.toLowerCase();\n      } catch (_) {}\n      var p = svPaired();\n      if (p && p.merchant) return String(p.merchant).toLowerCase();\n      try { return String(localStorage.getItem('kiwiEmployeeMerchant') || localStorage.getItem('kiwiLiveMerchant') || '').toLowerCase(); } catch (_) { return ''; }\n    }\n    function svHosted() { try { var h = (location.hostname || '').toLowerCase(); return !(h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '' || /\\.local$/.test(h)); } catch (_) { return false; } }\n    function svReal()   { return !!svMerchant() || svHosted(); }\n";
-const current = read('assets/serveur-app.js').split('    /* « Souvent')[0];
+const current = serveurSource().split('    /* « Souvent')[0];
 // Execute the complete shared runtime, including its lazy session gate.
 const environment = read('assets/kiwi-env.js');
 const platform = read('assets/platform-kernel.js');

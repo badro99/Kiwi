@@ -16,7 +16,7 @@
     "kiwi-caisse.html": 1947,
     "kiwi-serveur.html": 960,
     "assets/caisse-app.js": 3880,
-    "assets/serveur-app.js": 3372,
+    "assets/serveur-app.js": 1898,
     "assets/restaurant-menu-workspace.js": 1354,
     "assets/live-link.js": 1519,
     "assets/orderpro-page.js": 1703,
@@ -75,9 +75,8 @@
     "assets/pages-pro/boutique-promos-returns.js": 754,
     "assets/agent/ui.js": 3574,
     "assets/venues/data.js": 2239,
-    "assets/serveur/service.js": 4417,
+    "assets/serveur/service.js": 4126,
     "assets/serveur/payments.js": 1286,
-    "assets/serveur/service-runtime.js": 2657,
     "assets/team/profile-ui.js": 1633,
     "assets/interactive/handlers.js": 2189,
     "assets/stock/catalog.js": 1099,
@@ -104,7 +103,8 @@
     "kiwi-admin.html": 3833,
     "kiwi-cuisine.html": 2561,
     "assets/briefing.js": 800,
-    "assets/hotel-economat-requests.js": 539
+    "assets/hotel-economat-requests.js": 539,
+    "assets/serveur/app.js": 2188
   },
   "scripts": {
     "dashboard.html": 121,
@@ -130,9 +130,7 @@
     "assets/boutique-catalog-parts.js": 1315,
     "assets/caisse-lang.js": 4247,
     "assets/floorplan-core.js": 1428,
-    "assets/caisse-accounting.js": 3202,
-    "assets/serveur/service.js": 4485,
-    "assets/serveur/service-runtime.js": 2725
+    "assets/caisse-accounting.js": 3202
   },
   "cssLines": {
     "assets/admin-followups.css": 22,

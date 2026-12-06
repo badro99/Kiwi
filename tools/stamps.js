@@ -174,19 +174,32 @@ function cssRefs() {
    parties suivent (bump-stamp les réécrit ensemble). */
 const SERVEUR_BUNDLE = 'assets/serveur/service.js';
 const SERVEUR_IMPORT_RE = () => /import\s*\(\s*'(\.\.?\/[^'?]+\.m?js)(?:\?v=([0-9]+))?'\s*\)/g;
-function serveurBundleParts() {
+/* Depuis l'étape 2 du rework (6 déc. 2026) l'app serveur a deux paquets,
+   assets/serveur/app.js et assets/serveur/service.js (split.json › bundles,
+   chacun la concaténation de ses fichiers). Une carte sans `bundles` (l'ancienne
+   forme) n'en a qu'un : service.js, fait de toutes les parties. */
+function serveurBundles() {
   const map = 'tools/fixtures/serveur/split.json';
-  if (!exists(map)) return [];
-  try { return JSON.parse(read(map)).parts || []; } catch (_) { return []; }
+  if (!exists(map)) return {};
+  try { const m = JSON.parse(read(map)); return m.bundles || { [SERVEUR_BUNDLE]: m.parts || [] }; } catch (_) { return {}; }
 }
-/* Les import() du paquet : [{ asset, written, stamp|null }]. */
+function serveurBundleParts(bundle) {
+  const all = serveurBundles();
+  return bundle ? all[bundle] || [] : [].concat(...Object.values(all));
+}
+/* Les import() des paquets : [{ asset, written, stamp|null, file }]. */
 function serveurImports() {
-  if (!exists(SERVEUR_BUNDLE)) return [];
-  return [...read(SERVEUR_BUNDLE).matchAll(SERVEUR_IMPORT_RE())].map((m) => ({
-    asset: path.posix.normalize(path.posix.join(path.posix.dirname(SERVEUR_BUNDLE), m[1])),
-    written: m[1],
-    stamp: m[2] || null,
-  }));
+  const out = [];
+  for (const bundle of Object.keys(serveurBundles())) {
+    if (!exists(bundle)) continue;
+    for (const m of read(bundle).matchAll(SERVEUR_IMPORT_RE())) out.push({
+      asset: path.posix.normalize(path.posix.join(path.posix.dirname(bundle), m[1])),
+      written: m[1],
+      stamp: m[2] || null,
+      file: bundle,
+    });
+  }
+  return out;
 }
 
 /* LES MODULES DE L'HÔTEL chargés à la demande (checkout-proof.mjs,
@@ -349,7 +362,7 @@ function scan() {
   }
 
   for (const imp of serveurImports()) {
-    if (imp.stamp) note(imp.asset, imp.stamp, { file: SERVEUR_BUNDLE, kind: 'module', stamp: imp.stamp });
+    if (imp.stamp) note(imp.asset, imp.stamp, { file: imp.file, kind: 'module', stamp: imp.stamp });
   }
 
   for (const imp of hotelImports()) {
@@ -392,7 +405,7 @@ function referenceFiles(asset) {
   if (exists('assets/hotel-economat.js') && read('assets/hotel-economat.js').includes(asset + '?v=')) files.push('assets/hotel-economat.js');
   if (exists('assets/pressing-ops.js') && read('assets/pressing-ops.js').includes(asset + '?v=')) files.push('assets/pressing-ops.js');
   if (exists('assets/service-requests.js') && read('assets/service-requests.js').includes(asset + '?v=')) files.push('assets/service-requests.js');
-  if (serveurImports().some((imp) => imp.asset === asset)) files.push(SERVEUR_BUNDLE);
+  for (const file of new Set(serveurImports().filter((imp) => imp.asset === asset).map((imp) => imp.file))) files.push(file);
   for (const file of new Set(hotelImports().filter((imp) => imp.asset === asset).map((imp) => imp.file))) files.push(file);
   if (exists(SW) && read(SW).includes(`/${asset}`)) files.push(SW);
   return files;
@@ -427,4 +440,4 @@ function writeManifest(m) {
   fs.writeFileSync(manifestPath(), JSON.stringify(m, null, 2) + '\n');
 }
 
-module.exports = { ROOT, SW, DISPATCH, MANIFEST, BUNDLE, SERVEUR_BUNDLE, serveurBundleParts, serveurImports, HOTEL_BUNDLE, hotelBundleParts, hotelImporters, hotelImports, read, exists, sha, shellDocs, fontPages, resetFontPages, cssFiles, cssRefs, cssReferences, dispatchRevs, scan, referenceFiles, readManifest, buildManifest, writeManifest };
+module.exports = { ROOT, SW, DISPATCH, MANIFEST, BUNDLE, SERVEUR_BUNDLE, serveurBundles, serveurBundleParts, serveurImports, HOTEL_BUNDLE, hotelBundleParts, hotelImporters, hotelImports, read, exists, sha, shellDocs, fontPages, resetFontPages, cssFiles, cssRefs, cssReferences, dispatchRevs, scan, referenceFiles, readManifest, buildManifest, writeManifest };

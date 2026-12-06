@@ -218,7 +218,7 @@ let total = 0;
 // Count moved waiter call sites at their original path; the split proof checks every byte.
 // Preserve the same icon ceiling across the caisse's byte-exact move.
 const caisseParts = new Set(JSON.parse(read('tools/fixtures/caisse-app/workflows.json')).files);
-const serveurParts = new Set([...serveurSource.fragments().map(m => m.file), JSON.parse(read('tools/fixtures/serveur/split.json')).bundle]);
+const serveurParts = new Set([...serveurSource.fragments().map(m => m.file), ...Object.keys(JSON.parse(read('tools/fixtures/serveur/split.json')).bundles)]);
 // Count extracted caisse and core code at its original owner.
 const pressingSplit = JSON.parse(read('tools/fixtures/pressing/split.json'));
 const coreParts = new Set([pressingSplit.owner.file, ...pressingSplit.parts.map(part => part.file), ...JSON.parse(read('tools/fixtures/home-split/split.json')).parts.map(p => p.file), 'assets/orderpro/session.js', 'assets/orderpro/table.js', 'assets/orderpro/menu.js', 'assets/orderpro/cart.js', 'assets/orderpro/payment.js', 'assets/daterange/renderers.js', 'assets/agent/ui.js',

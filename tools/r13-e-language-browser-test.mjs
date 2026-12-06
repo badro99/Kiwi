@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { harness, demoPage } from './surface-matrix-lib.mjs';
+import serveurSource from './serveur-source.cjs';
 
 const h = await harness('r13-e-language');
 try {
@@ -12,7 +13,7 @@ try {
     assert.equal((controls.match(/data-employee-language=/g) || []).length, 3);
     await page.setContent('<html lang="fr"><body>' + controls + '<main></main></body></html>');
     await page.addScriptTag({ url: h.base + '/assets/serveur-lang.js' });
-    const source = fs.readFileSync('assets/serveur-app.js', 'utf8');
+    const source = serveurSource();
     const code = source.slice(source.indexOf('    const EMPLOYEE_LANGUAGE_KEY'), source.indexOf('    /* ---------- Calendar'));
     await page.evaluate(code => {
       Function(`const svMerchant=()=> 'synthetic-lane-e';

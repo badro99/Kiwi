@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import serveurSource from './serveur-source.cjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -44,7 +45,7 @@ for (const [fn, dept, want] of cases) {
 ok(R.isService('Commis') === false, 'a commis with no department stays off the floor, as before');
 
 console.log('■ the call sites pass the department');
-const app = fs.readFileSync(path.join(root, 'assets/serveur-app.js'), 'utf8');
+const app = serveurSource();
 ok(/R\.isService\(raw, emp\.department\)/.test(app), 'serveur-app.js · resolveRole reads the employee\'s department');
 const lib = fs.readFileSync(path.join(root, 'functions/auth/_lib.js'), 'utf8');
 ok(/employeeWorksFloor\(employee\.member\.function, employee\.member\.department\)/.test(lib), '_lib.js · activeServiceEmployee asks employeeWorksFloor');

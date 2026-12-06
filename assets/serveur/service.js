@@ -1,20 +1,20 @@
-    function serviceNorm(value) {
+function serviceNorm(value) {
       let s = String(value || '').trim().toLowerCase();
       try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (_) {}
       return s.replace(/\s+/g, ' ');
     }
 
-    function serviceTableId(value) {
+function serviceTableId(value) {
       const wanted = serviceNorm(value).replace(/^table\s*/, '').replace(/^t(?=\d+$)/, '');
       return Object.keys(tables).find((id) => serviceNorm(id).replace(/^t(?=\d+$)/, '') === wanted) || '';
     }
 
-    function serviceHistoryStorageKey() {
+function serviceHistoryStorageKey() {
       const merchant = (liveEmployeeState && liveEmployeeState.merchant) || svSlug() || 'store';
       return 'kiwi-service-notifications:' + merchant + ':' + (currentUser || 'employee');
     }
 
-    function loadServiceHistory() {
+function loadServiceHistory() {
       const key = serviceHistoryStorageKey();
       if (serviceHistoryKey === key) return;
       serviceHistoryKey = key;
@@ -31,7 +31,7 @@
       } catch (_) {}
     }
 
-    function saveServiceHistory() {
+function saveServiceHistory() {
       if (!serviceHistoryKey) return;
       /* Au-delà des 100 dernières, les plus anciennes ne disparaissent plus :
          elles passent dans l'archive de cet appareil, même cloison marchand +
@@ -52,7 +52,7 @@
       let durable = true; try { localStorage.setItem(serviceHistoryKey, JSON.stringify(serviceNotifications.slice(0, 100))); } catch (_) { durable = false; } if (durable !== serviceHistoryDurable) { serviceHistoryDurable = durable; if (!durable) toast(employeePick('Notifications non sauvegardées sur cet appareil. Gardez cette page ouverte.', 'Notifications could not be saved on this device. Keep this page open.', 'تعذر حفظ الإشعارات على هذا الجهاز. أبقِ الصفحة مفتوحة.')); try { window.dispatchEvent(new CustomEvent('kiwi:local-save', { detail: { store: 'service-history', key: serviceHistoryKey, durable } })); } catch (_) {} }   // r22 serveur#B0 : l'historique refusé le dit une fois, son état est tenu (serviceHistoryDurable) et annoncé à chaque changement, retour compris
     }
 
-    async function publishServiceTableState(id, status, covers, closeSession) {
+async function publishServiceTableState(id, status, covers, closeSession) {
       if (svBrowseMode()) return { ok: false, error: 'browse-mode' };
       const merchant = (liveEmployeeState && liveEmployeeState.merchant) || svSlug();
       if (!merchant || SV_DEMO) return { ok: !!SV_DEMO, demo: !!SV_DEMO };
@@ -101,7 +101,7 @@
       }
     }
 
-    async function setTableLock(id, action) {
+async function setTableLock(id, action) {
       const merchant = (liveEmployeeState && liveEmployeeState.merchant) || svSlug();
       if (!merchant || SV_DEMO || !id) return;
       try {
@@ -120,7 +120,7 @@
         const data = await response.json(); return { ok: !!(response.ok && data && data.ok), error: response.ok ? data?.error : 'lock-' + response.status }; } catch (error) { return { ok: false, error: error?.code === 'request-timeout' ? 'timeout' : 'offline' }; }
     }
 
-    function serviceNotify(title, body, meta) {
+function serviceNotify(title, body, meta) {
       const noticeId = (meta && meta.id) || ('notice-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7));
       loadServiceHistory();
       if (serviceEventSeen.has(noticeId)) return;
@@ -145,7 +145,7 @@
       } catch (_) {}
     }
 
-    async function pollServiceOrders(merchant, since) {
+async function pollServiceOrders(merchant, since) {
       const orders = [];
       let cursor = null;
       for (let page = 0; page < 100; page++) {
@@ -166,7 +166,7 @@
       return null; // never present a partial queue as a complete one
     }
 
-    function ingestServiceOrders(data) {
+function ingestServiceOrders(data) {
       if (!data || !data.ok || data.ordersAvailable === false) return;
       serviceOrderSince = data.now || serviceOrderSince;
       serviceCanonicalReady = true;
@@ -239,7 +239,7 @@
       svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=1').then((m) => m.followOpenTable()).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
     }
 
-    function reconcileCanonicalServiceBill(table) {
+function reconcileCanonicalServiceBill(table) {
       if (!serviceCanonicalReady || !tables[table]) return;
       const canonical = [];
       serviceCanonicalOrders.forEach((order) => {
@@ -283,7 +283,7 @@
       }
     }
 
-    function ingestServiceEvents(data) {
+function ingestServiceEvents(data) {
       if (!data || !data.ok) return; const catchUp = !serviceEventSince;
       serviceEventSince = data.now || serviceEventSince;
       window.KiwiServiceRequests?.ingest(data, {
@@ -390,7 +390,7 @@
       svWhenIdle('all', () => { try { renderAll(); } catch (_) {} });
     }
 
-    function pollServiceSync() {
+function pollServiceSync() {
       if (SV_DEMO || !shiftStart || !liveEmployeeState) return;
       const merchant = liveEmployeeState.merchant || svSlug();
       if (!merchant) return;
@@ -438,7 +438,7 @@
          broken during service even though the cloud write had succeeded. */
     }
 
-    function svSyncMark(ok) {
+function svSyncMark(ok) {
       const wasFailing = svSync.failing;
       if (ok) { svSync.lastOkAt = Date.now(); svSync.failing = false; }
       else svSync.failing = true;
@@ -450,12 +450,12 @@
       }
     }
 
-    function svSyncReset() {
+function svSyncReset() {
       svSync.lastOkAt = 0; svSync.failing = false; svSync.resumedAt = 0;
       svRenderSyncStatus();
     }
 
-    function svDataStale() {
+function svDataStale() {
       if (SV_DEMO || !shiftStart || !liveEmployeeState) return false;
       if (svKnownOffline() || svSync.failing) return true;
       if (!svSync.lastOkAt) return false;          // premier tour en cours : la ligne des tables le dit
@@ -466,12 +466,12 @@
       return Date.now() - since > cadence * 3 + SV_POLL_TIMEOUT_MS;
     }
 
-    function svClock(ts) {
+function svClock(ts) {
       const d = new Date(ts);
       return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     }
 
-    function svRenderSyncStatus() {
+function svRenderSyncStatus() {
       const el = document.getElementById('tb-sync');
       if (!el) return;
       const stale = svDataStale();
@@ -490,7 +490,7 @@
       el.hidden = false;
     }
 
-    function svFloorNoteHTML() {
+function svFloorNoteHTML() {
       if (SV_DEMO || !shiftStart || !liveEmployeeState || serviceCanonicalReady) return '';
       if (activeRole && activeRole.restricted) return '';
       if (!Object.keys(tables).length) return '';
@@ -499,7 +499,7 @@
         : `<div class="floor-note" role="status">${SV_ICON_SYNC}<span>${esc(employeeTranslation('Synchronisation des tables…'))}</span></div>`;
     }
 
-    function svFloorEmptyHTML() {
+function svFloorEmptyHTML() {
       const floorKnown = SV_DEMO || !!(liveEmployeeState && liveEmployeeState.floor);
       let icon, title, body;
       if (floorKnown) {
@@ -522,7 +522,7 @@
       </div>`;
     }
 
-    function joinServiceSocket() {
+function joinServiceSocket() {
       try {
         if (!window.KiwiLiveSocket || SV_DEMO || !liveEmployeeState) return;
         const merchant = liveEmployeeState.merchant || svSlug();
@@ -530,7 +530,7 @@
       } catch (_) {}
     }
 
-    function svDrainPendingBatches() {
+function svDrainPendingBatches() {
       if (SV_DEMO || svBrowseMode()) return;
       const now = Date.now();
       if (now - svDrainAt < 4000) { if (!svDrainTimer) svDrainTimer = setTimeout(() => { svDrainTimer = 0; try { svDrainPendingBatches(); } catch (_) {} }, 4001 - (now - svDrainAt)); return; }
@@ -561,7 +561,7 @@
       });
     }
 
-    function startServiceSync() {
+function startServiceSync() {
       if (serviceSyncTimer || SV_DEMO) return;
       try { svRestoreDrafts(); } catch (_) {}
       try { svDrainPendingBatches(); } catch (_) {}
@@ -577,7 +577,7 @@
       tick();
     }
 
-    function stopServiceSync() {
+function stopServiceSync() {
       if (serviceSyncTimer) clearTimeout(serviceSyncTimer);
       try { if (window.KiwiLiveSocket) KiwiLiveSocket.stop(); } catch (_) {}
       serviceSyncTimer = null;
@@ -598,363 +598,13 @@
       try { svSyncReset(); } catch (_) {}
     }
 
-    function clearEmployeeOperationalState() {
-      serviceDraftTimers.forEach((timer) => clearTimeout(timer));
-      serviceDraftTimers.clear();
-      dirtyOrders.clear();
-      svPendingRef.clear();
-      svPendingBatches.clear();
-      serviceTableSessionRevisions.clear();
-      Object.keys(tableOrders).forEach((id) => delete tableOrders[id]);
-      tableClients.clear();
-      /* Effacé AUSSI du stockage : un identifiant de paiement laissé derrière
-         soi appartiendrait à l'employé suivant qui ouvre la même table. */
-      employeePaymentRefsForgetAll();
-      serviceBillAwaiting.clear();
-      activeTableId = null; menuContextId = null;
-      svResetSheets();   // aucune feuille ni brouillon ne survit à la session (assets/serveur/payment-support.js)
+    function tableSeats(t) {
+      if (+t.seats > 0) return +t.seats;
+      const m = String(t.type || '').match(/(\d+)/);
+      return m ? +m[1] : 2;
     }
 
-    function prepareAttendanceGate(action) {
-      attendanceAction = action === 'clock-out' ? 'clock-out' : 'clock-in';
-      applyRoleToClockin();
-      resetNfc(); consumeAttendanceCode();   // jamais le code du pointage précédent dans le champ
-      const button = $('#ci-button');
-      const caption = $('#nfc-caption');
-      if (button) {
-        const label = button.querySelector('span');
-        if (label) label.textContent = attendanceAction === 'clock-out' ? 'Pointer le départ' : 'Pointer l’arrivée';
-      }
-      if (caption) caption.textContent = attendanceAction === 'clock-out'
-        ? 'Saisissez le code de la caisse pour terminer le service'
-        : 'Saisissez le code de la caisse pour ouvrir le service';
-      showScreen('screen-clockin');
-      if (teamKit()) { mountTeamClock(); return; }
-      setTimeout(() => { const input = $('#attendance-code'); if (input) input.focus(); }, 80);
-    }
-
-    function resetNfc() {
-      nfcTapped = false;
-      const z = $('#nfc-zone'), c = $('#nfc-caption'), b = $('#ci-button');
-      if (z) z.classList.remove('is-tapped');
-      if (c) c.textContent = attendanceAction === 'clock-out'
-        ? 'Saisissez le code de la caisse pour terminer le service'
-        : 'Saisissez le code de la caisse pour ouvrir le service';
-      if (b) b.disabled = true;
-    }
-
-    function fireNfcTap() {
-      if (nfcTapped) return;
-      if (!SV_DEMO && attendanceCode.length !== 6) return;
-      nfcTapped = true;
-      const z = $('#nfc-zone'), c = $('#nfc-caption'), b = $('#ci-button');
-      if (SV_DEMO) {
-        if (z) z.classList.add('is-tapped');
-        if (c) c.textContent = attendanceAction === 'clock-out'
-          ? `Départ autorisé · ${activeRole.name}`
-          : `Arrivée autorisée · ${activeRole.name}`;
-      } else if (c) {
-        /* Six chiffres tapés ne prouvent rien : « Arrivée autorisée » et la coche
-           s'affichaient avant que le serveur ait comparé le code à celui de la
-           caisse, puis un code faux se faisait refuser après coup. Ici on dit
-           seulement que le code est saisi ; l'autorisation vient de la réponse. */
-        c.textContent = 'Code saisi · il sera vérifié au pointage';
-      }
-      if (b) b.disabled = false;
-    }
-
-    function enterServiceAfterClockIn(btn, cloudStart) {
-      /* New flow — mirrors the dashboard intro sequence:
-       *   0       button morphs into a check
-       *   640     clockin screen leaves (zoom + blur, 380ms)
-       *   1020    GREETING FLASH appears (paper bg fades in, h1 slides up)
-       *   1900    typewriter reveal begins
-       *   2700    caret drops, sentence reads clean
-       *   3300    greeting fades + main screen zooms in (existing animation)
-       *   4000    greeting removed
-       */
-      setTimeout(() => {
-        $('#screen-clockin').classList.add('is-leaving');
-
-        // 380ms later — clockin gone, swap to main (kept hidden) + show greeting
-        setTimeout(() => {
-          shiftStart = cloudStart || new Date();
-          startServiceSync();
-          $$('.screen').forEach(s => s.classList.remove('is-leaving'));
-          showScreen('screen-main');
-          const main = $('#screen-main');
-          main.classList.add('is-pre-hidden');
-          btn.classList.remove('is-loading');
-          // Wire identity + role-restricted tabs BEFORE first paint
-          applyRoleToMain();
-          renderSchedule();
-          renderHours();
-          updateShiftMeta();
-          // Pre-render so the dive-in shows real data, not empty bones.
-          // Restricted roles land straight in the profil tab.
-          setTab(activeRole.defaultTab);
-          renderAll();
-          lucide.createIcons();
-
-          runGreetingFlash(main);
-        }, 380);
-      }, 640);
-    }
-
-    function enterBrowseMode() {
-      document.body.classList.add('is-browse-mode');
-      svApplyBrowseLock(true);
-      // Hard guarantee: no shift in flight when consulting from home.
-      shiftStart = null;
-
-      $$('.screen').forEach(s => s.classList.remove('is-leaving'));
-      showScreen('screen-main');
-      const main = $('#screen-main');
-      main.classList.remove('is-pre-hidden', 'is-entering');
-
-      applyRoleToMain();
-      // Force profil tab — schedule + hours is the only sensible view
-      // when off-shift, regardless of role.
-      setTab('profil');
-      renderSchedule();
-      renderHours();
-      try { renderAll(); } catch (e) {}
-      // Topbar shift-meta: replace "En service · 0h 00" with "Hors service"
-      const tbMeta = $('#tb-shift-meta');
-      if (tbMeta) tbMeta.textContent = 'Hors service';
-      lucide.createIcons();
-    }
-
-    function exitBrowseMode() {
-      document.body.classList.remove('is-browse-mode');
-      svApplyBrowseLock(false);
-      // Reset topbar back to default for the next clock-in cycle.
-      const tbMeta = $('#tb-shift-meta');
-      if (tbMeta) tbMeta.textContent = 'En service · 0h 00';
-    }
-
-    function runGreetingFlash(mainEl) {
-      const greetEl = $('[data-kiwi-greet]');
-      if (!greetEl) {
-        // Fallback: skip flash, just reveal main
-        mainEl.classList.remove('is-pre-hidden');
-        mainEl.classList.add('is-entering');
-        const tab = $('.tab-tables');
-        tab.classList.add('is-fresh');
-        setTimeout(() => tab.classList.remove('is-fresh'), 1300);
-        setTimeout(() => mainEl.classList.remove('is-entering'), 700);
-        return;
-      }
-
-      // --- Dynamic copy — picks per role ---
-      const line1El = $('#greet-line1');
-      const subEl   = $('#greet-sub');
-      if (line1El) line1El.textContent = `${employeeHello(activeRole.name)},`;
-      if (subEl) {
-        if (activeRole.restricted) {
-          // Non-server staff — generic welcome, no table-counting.
-          subEl.textContent = `${svName('Café Atlas') || 'Service'} · ${employeeRoleName(activeRole.role).toLocaleLowerCase(employeeLocale())} · ${employeeShiftWish()}`;
-        } else {
-          const myCount = Object.keys(tables).filter(id => isMineTable(tables[id])).length;
-          const tod = (typeof timeOfDay === 'function') ? timeOfDay() : 'ce soir';
-          const paused = Object.entries(servers).filter(([id, s]) => id !== currentUser && s.status === 'on-pause');
-          let sub = `${employeeTableCount(myCount)} ${tod} · ${employeeShiftWish()}`;
-          if (paused.length > 0) sub = `${employeeTableCount(myCount)} ${tod} · ${paused[0][1].name.split(' ')[0]} ${employeeLanguage === 'ar' ? 'في استراحة' : employeeLanguage === 'en' ? 'on break' : 'en pause'}`;
-          subEl.textContent = sub;
-        }
-      }
-
-      // --- Wrap <em> in .em-clip + measure natural width ---
-      let emClip = null;
-      const greetH1 = greetEl.querySelector('h1');
-      const greetEm = greetH1 && greetH1.querySelector('em');
-      if (greetEm && !greetEm.parentNode.classList.contains('em-clip')) {
-        const naturalW = Math.ceil(greetEm.getBoundingClientRect().width) + 6;
-        emClip = document.createElement('span');
-        emClip.className = 'em-clip';
-        emClip.style.setProperty('--em-w', naturalW + 'px');
-        greetEm.parentNode.insertBefore(emClip, greetEm);
-        emClip.appendChild(greetEm);
-      } else if (greetEm) {
-        // Re-fire path (logout/login): wrapper exists, re-measure
-        emClip = greetEm.parentNode;
-        emClip.classList.remove('is-revealed', 'is-typing');
-        // Force reflow before re-revealing
-        void emClip.offsetWidth;
-      }
-
-      // t=0: show backdrop + slide up h1
-      greetEl.classList.add('is-visible');
-      greetEl.setAttribute('aria-hidden', 'false');
-
-      // t=880: typewriter reveal begins
-      setTimeout(() => emClip && emClip.classList.add('is-revealed', 'is-typing'), 880);
-
-      // t=1680: caret drops
-      setTimeout(() => emClip && emClip.classList.remove('is-typing'), 1680);
-
-      // t=2280: greeting fades + main zooms in
-      setTimeout(() => {
-        greetEl.classList.remove('is-visible');
-        greetEl.setAttribute('aria-hidden', 'true');
-        mainEl.classList.remove('is-pre-hidden');
-        mainEl.classList.add('is-entering');
-        // The "fresh" stagger lives on tab-tables; only fire it if the user
-        // lands there (servers). Restricted roles land on profil.
-        if (!activeRole.restricted) {
-          const tab = $('.tab-tables');
-          tab.classList.add('is-fresh');
-          setTimeout(() => tab.classList.remove('is-fresh'), 1300);
-        }
-        setTimeout(() => mainEl.classList.remove('is-entering'), 700);
-      }, 2280);
-    }
-
-    function updateWelcomeCopy() {
-      const myCount = Object.keys(tables).filter(id => isMineTable(tables[id])).length;
-      const paused = Object.entries(servers).filter(([id, s]) => id !== currentUser && s.status === 'on-pause');
-      $('#wb-line1').textContent = `${employeeHello(activeRole.name)}!`;
-      const tod = timeOfDay();
-      let line2 = `${employeeTableCount(myCount)} ${tod} · ${employeeShiftWish()}`;
-      if (paused.length > 0) {
-        line2 = `${employeeTableCount(myCount)} ${tod} · ${paused[0][1].name.split(' ')[0]} ${employeeLanguage === 'ar' ? 'في استراحة' : employeeLanguage === 'en' ? 'on break' : 'en pause'}`;
-      }
-      $('#wb-line2').textContent = line2;
-    }
-
-    function showWelcomeBanner() {
-      updateWelcomeCopy();
-      const banner = $('#welcome-banner');
-      // restart animation
-      banner.classList.remove('is-visible');
-      void banner.offsetWidth;
-      banner.classList.add('is-visible');
-      lucide.createIcons();
-    }
-
-    function resetToEmployeePortal(message) {
-      window.KiwiServiceRequests?.reset();
-      stopServiceSync();
-      clearEmployeeOperationalState();
-      shiftStart = null;
-      tablesPaid = 0;
-      pinInput = '';
-      renderPinDots();
-      pinGreetLastEmployee();
-      showScreen('screen-pin');
-      if (teamKit()) window.KiwiTeamPin.reset();
-      if (message) toast(message);
-    }
-
-    function pinGreetLastEmployee() {
-      const who = document.querySelector('[data-pin-who]');
-      const sw = document.querySelector('[data-pin-switch]');
-      if (!who || !sw) return;
-      const first = String((document.querySelector('.tb-name') || {}).textContent || '').trim().split(/\s+/)[0];
-      if (!first || first === 'Serveur') return;
-      who.dataset.employee = first;
-      who.dataset.venue = who.dataset.venue || who.textContent;
-      who.textContent = employeeHello(first);
-      sw.hidden = false;
-    }
-
-    function logoutEmployeeSession() {
-      /* Clear synchronously, before the asynchronous cookie logout. A fast
-         second login must not have even one event-loop turn in which the former
-         employee's draft can publish under the new identity. */
-      stopServiceSync();
-      clearEmployeeOperationalState();
-      if (!SV_DEMO && window.KiwiEmployeeLive) {
-        window.KiwiEmployeeLive.logout().catch(() => {});
-      }
-      resetToEmployeePortal('Session fermée');
-    }
-
-    async function finishClockOut() {
-      if (!SV_DEMO && window.KiwiEmployeeLive) {
-        const saved = await window.KiwiEmployeeLive.clockOut(window.__kiwiShiftProgress || null, attendanceCode);
-        if (saved && saved.queued) toast(PUNCH_SAVED, 3200);
-      }
-      await afterClockOut();
-    }
-
-    async function afterClockOut() {
-      if (!SV_DEMO && window.KiwiEmployeeLive) {
-        consumeAttendanceCode();
-        await window.KiwiEmployeeLive.logout();
-      }
-      resetToEmployeePortal(employeeLanguage === 'en' ? 'Shift closed' : employeeLanguage === 'ar' ? 'تم إنهاء الوردية' : 'Fin de service enregistrée');
-    }
-
-    function teamKit() { return !SV_DEMO && !!window.KiwiTeamPin; }
-
-    function mountTeamSignIn() {
-      if (!teamKit()) return;
-      /* The pad only collects the code. The sign-in is the shipped form's
-         KiwiEmployeeLive.login, which also hands the phone's offline punches
-         to whoever signs in (owner, 2026-10-27: 2027 is a skin). */
-      let signedInData = null;
-      window.KiwiTeamPin.signIn($('#screen-pin'), {
-        request: (email, code) => {
-          signedInData = null;
-          return Promise.resolve().then(() => window.KiwiEmployeeLive.login(email, code)).then(
-            (data) => { signedInData = data; return { kind: 'answer', status: 200, json: true, body: Object.assign({ ok: true }, data || {}) }; },
-            (err) => (err && err.status
-              ? { kind: 'answer', status: err.status, json: true, body: { error: err.code || '' } }
-              : { kind: 'network' }));
-        },
-        signedIn: () => Promise.resolve(signedInData || window.KiwiEmployeeLive.refresh()).then(openEmployeeSession),
-      });
-    }
-
-    function mountTeamClock() {
-      window.KiwiTeamPin.clock($('#screen-clockin'), {
-        action: attendanceAction,
-        /* The pad only collects the code. The punch goes through the same
-           KiwiEmployeeLive call as the shipped button, so a punch made without
-           a connection is kept on the phone and sent later (owner, 2026-10-27:
-           2027 is a skin, it must not behave differently). The pad's opId is
-           the punch's identity, so its retries cannot open a second shift. */
-        request: (code, opId) => {
-          const live = window.KiwiEmployeeLive;
-          const punch = attendanceAction === 'clock-out'
-            ? live.clockOut(window.__kiwiShiftProgress || null, code, opId)
-            : live.clockIn(code, opId);
-          return Promise.resolve(punch).then(
-            (saved) => ({ kind: 'answer', status: 200, json: true, body: Object.assign({ ok: true }, saved || {}) }),
-            (err) => (err && err.status
-              ? { kind: 'answer', status: err.status, json: true, body: { error: err.code || '' } }
-              : { kind: 'network' }));
-        },
-        done: (saved) => {
-          if (saved && saved.queued) toast(PUNCH_SAVED, 3200);
-          /* The answer is the session as the server now holds it. */
-          window.KiwiEmployeeLive.refresh().catch(() => {});
-          if (attendanceAction === 'clock-out') {
-            afterClockOut().catch(() => resetToEmployeePortal());
-            return;
-          }
-          const start = saved && saved.entry && saved.entry.inTs ? new Date(saved.entry.inTs) : new Date();
-          if (liveEmployeeState && liveEmployeeState.attendance) liveEmployeeState.attendance.open = (saved && saved.entry) || null;
-          consumeAttendanceCode();
-          enterServiceAfterClockIn($('#ci-button'), start);
-        },
-        signIn: endRevokedSession,
-      });
-    }
-
-    function clockOut() {
-      if (!SV_DEMO && attendanceCode.length !== 6) {
-        prepareAttendanceGate('clock-out');
-        toast('Saisissez le code de la caisse pour pointer le départ');
-        return;
-      }
-      finishClockOut().catch((error) => {
-        if (pinError(error && error.code, error && error.status)) endRevokedSession();
-      });
-    }
-
-    function moveBtPill(forceInstant) {
+function moveBtPill(forceInstant) {
       const cap = $('#bt-capsule'), pill = $('#bt-pill');
       if (!cap || !pill) return;
       const active = cap.querySelector('.bt-btn[aria-pressed="true"]');
@@ -976,7 +626,7 @@
       btPillLeft = left; btPillW = w;
     }
 
-    function setTab(name) {
+function setTab(name) {
       if (svBrowseMode() && name !== 'profil') { svBrowseGuard(); return; }
       const content = $('#main-content');
       if (content && name !== currentTab) content.scrollTop = 0;
@@ -1003,18 +653,18 @@
       lucide.createIcons();
     }
 
-    function updateFilterCounts() {
+function updateFilterCounts() {
       updateNotificationBadge();
     }
 
-    function updateNotificationBadge() {
+function updateNotificationBadge() {
       const badge = $('#bt-notification-badge');
       if (!badge) return;
       badge.textContent = serviceUnread > 99 ? '99+' : String(serviceUnread);
       badge.hidden = serviceUnread < 1;
     }
 
-    function filterMatches(t) {
+function filterMatches(t) {
       if (activeFilter === 'all') return true;
       if (activeFilter === 'occupied') return ['a-commander','ka-yaklo','bgha-ykhlass','ka-tkhdam'].includes(t.status);
       if (activeFilter === 'bgha') return t.status === 'bgha-ykhlass';
@@ -1022,7 +672,7 @@
       return true;
     }
 
-    function tableCardHTML(id, t, opts = {}) {
+function tableCardHTML(id, t, opts = {}) {
       const total = (t.status === 'khawya' || t.status === 'khlass') ? 0 : getTableTotal(id);
       const statusTxt = employeeTranslation(statusLabel[t.status]);
       const split = tableSplits.get(id);
@@ -1066,7 +716,7 @@
       `;
     }
 
-    function zoneDisplayLabel(table) {
+function zoneDisplayLabel(table) {
       const key = String(table && table.zone || 'salle').toLowerCase();
       const labels = employeeLanguage === 'ar'
         ? { salle:'القاعة', terrasse:'الشرفة', etage:'الطابق', étage:'الطابق', comptoir:'المنضدة', patio:'الفناء', jardin:'الحديقة' }
@@ -1082,7 +732,7 @@
       return supplied && !(supplied === 'Salle' && (key !== 'salle' || employeeLanguage !== 'fr')) ? supplied : (labels[key] || supplied || labels.salle);
     }
 
-    function renderTables() {
+function renderTables() {
       updateFilterCounts();
       $$('.scope-btn').forEach(b => {
         const active = b.dataset.scope === currentScope;
@@ -1118,7 +768,7 @@
       lucide.createIcons();
     }
 
-    function renderOwnTables() {
+function renderOwnTables() {
       const myIds = Object.keys(tables).filter(id => isMineTable(tables[id]) && filterMatches(tables[id]));
 
       // Pause-alert banner if any colleague on pause
@@ -1174,7 +824,7 @@
       return alertHTML + titleHTML + zonesHTML + empty;
     }
 
-    function renderAllTables() {
+function renderAllTables() {
       // All 21 tables grouped by server. Order: current user first,
       // then on-pause colleagues (urgent coverage), then other colleagues.
       const filteredCount = Object.keys(tables).filter(id => filterMatches(tables[id])).length;
@@ -1226,7 +876,16 @@
       return titleHTML + sectionsHTML + empty;
     }
 
-    function openTableDetail(id) {
+    /* ---------- Render-all on demand ---------- */
+    function renderAll() {
+      renderTables();
+      renderCatPills();
+      renderMenu();
+      renderNotifications();
+      renderProfil();
+    }
+
+function openTableDetail(id) {
       if (svBrowseGuard()) return;
       const t = tables[id];
       if (!t) return;
@@ -1262,7 +921,7 @@
       lucide.createIcons();
     }
 
-    function renderTableDetail() {
+function renderTableDetail() {
       svTouchDrafts();
       const id = activeTableId;
       if (!id) return;
@@ -1490,7 +1149,7 @@
       lucide.createIcons();
     }
 
-    function renderTableDetailSplit(id) {
+function renderTableDetailSplit(id) {
       const t = tables[id];
       const split = tableSplits.get(id);
       const paidTotal = split.parts.reduce((s, p) => s + (p.paid ? p.amountCents : 0), 0) / 100;
@@ -1545,7 +1204,7 @@
       lucide.createIcons();
     }
 
-    function returnToFloor() {
+function returnToFloor() {
       if (activeTableId) setTableLock(activeTableId, 'release');
       activeTableId = null;
       menuContextId = null;
@@ -1554,7 +1213,7 @@
       lucide.createIcons();
     }
 
-    function svPendingOrderFor(tableId) {
+function svPendingOrderFor(tableId) {
       let found = null;
       serviceCanonicalOrders.forEach((order) => {
         if (found) return;
@@ -1565,7 +1224,7 @@
       return found;
     }
 
-    async function postServiceCancellation(body) {
+async function postServiceCancellation(body) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 12000);
       try {
@@ -1583,7 +1242,7 @@
       } finally { clearTimeout(timer); }
     }
 
-    function applyGroupedLineQtyDelta(lines, line, delta, adjustSentQty) {
+function applyGroupedLineQtyDelta(lines, line, delta, adjustSentQty) {
       if (!line || line.kind === 'formula-part') return lines || [];
       const members = line.formulaUid
         ? (lines || []).filter(candidate => candidate.formulaUid === line.formulaUid)
@@ -1597,7 +1256,7 @@
       return (lines || []).filter(member => (+member.qty || 0) > 0);
     }
 
-    function openVoidReasonModal(tableId, line) {
+function openVoidReasonModal(tableId, line) {
       if (line.voidPending) { toast('Annulation déjà en attente de la cuisine'); return; }
       voidLineTarget = { tableId: tableId, line: line };
       selectedVoidReason = 'client_change';
@@ -1609,7 +1268,7 @@
       lucide.createIcons();
     }
 
-    async function confirmVoidLine() {
+async function confirmVoidLine() {
       if (!voidLineTarget) return;
       const { tableId, line } = voidLineTarget;
       const confirmBtn = $('#void-confirm');
@@ -1657,7 +1316,7 @@
       renderTableDetail();
     }
 
-    async function changeOrderQty(tableId, uid, delta) {
+async function changeOrderQty(tableId, uid, delta) {
       /* One change per line at a time. Two quick taps computed the same target
          from the same line.qty before the first request returned, so one tap
          was lost, and two « − » could open two void requests. */
@@ -1773,7 +1432,14 @@
       } finally { inFlight.delete(flightKey); }
     }
 
-    function openNewTableModal(tableId) {
+function empPayRefsRead() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(EMP_PAY_REFS_KEY) || '{}');
+        return raw && typeof raw === 'object' ? raw : {};
+      } catch (_) { return {}; }
+    }
+
+function openNewTableModal(tableId) {
       if (svBrowseGuard()) return;
       newTableId = tableId;
       newTableCovers = Math.max(2, tables[tableId]?.covers || 2);
@@ -1783,13 +1449,13 @@
       lucide.createIcons();
     }
 
-    function renderNewTableChips() {
+function renderNewTableChips() {
       $('#nt-covers-chips').innerHTML = [1,2,3,4,5,6,7,8].map(n =>
         `<button class="nt-chip ${n === newTableCovers ? 'is-active' : ''}" data-nt-covers="${n}">${n}</button>`
       ).join('');
     }
 
-    async function confirmNewTable() {
+async function confirmNewTable() {
       if (!newTableId) return;
       const id = newTableId;
       const confirm = $('#nt-confirm');
@@ -1832,13 +1498,13 @@
       lucide.createIcons();
     }
 
-    function serviceTableKitchenLocked(id) {
+function serviceTableKitchenLocked(id) {
       return Array.from(serviceCanonicalOrders.values()).some(order =>
         String(order.table) === String(id) && ['accepted', 'ready', 'served'].includes(order.status))
         || (tableOrders[id] || []).some(line => !line.sourceCanonical && Number(line.sentQty) > 0);
     }
 
-    function openTransferTableModal(tableId) {
+function openTransferTableModal(tableId) {
       trfFromId = tableId;
       trfSelectedToId = null;
       $('#trf-from-id').textContent = tableId;
@@ -1851,7 +1517,7 @@
       lucide.createIcons();
     }
 
-    function renderTransferTableGrid() {
+function renderTransferTableGrid() {
       const grid = $('#trf-target-grid');
       if (!grid) return;
       const freeTables = Object.keys(tables).filter(id => id !== trfFromId && tables[id] && tables[id].status === 'khawya');
@@ -1871,7 +1537,7 @@
       }).join('');
     }
 
-    async function confirmTransferTable() {
+async function confirmTransferTable() {
       if (!trfFromId || !trfSelectedToId) return;
       const from = trfFromId;
       const to = trfSelectedToId;
@@ -1971,7 +1637,7 @@
       if (currentTab === 'tables') renderTables();
     }
 
-    function openMergeTableModal(tableId) {
+function openMergeTableModal(tableId) {
       mrgSourceId = tableId;
       mrgSelectedTargetId = null;
       $('#mrg-source-id').textContent = tableId;
@@ -1984,7 +1650,7 @@
       lucide.createIcons();
     }
 
-    function renderMergeTableGrid() {
+function renderMergeTableGrid() {
       const grid = $('#mrg-target-grid');
       if (!grid) return;
       // Other active tables
@@ -2005,7 +1671,7 @@
       }).join('');
     }
 
-    async function confirmMergeTable() {
+async function confirmMergeTable() {
       if (!mrgSourceId || !mrgSelectedTargetId) return;
       const source = mrgSourceId;
       const target = mrgSelectedTargetId;
@@ -2111,7 +1777,7 @@
       if (currentTab === 'tables') renderTables();
     }
 
-    function renderMenuContext() {
+function renderMenuContext() {
       const block = $('#menu-context-block');
       if (menuContextId) {
         const t = tables[menuContextId];
@@ -2138,7 +1804,7 @@
       lucide.createIcons();
     }
 
-    function svMenuEmptyHTML() {
+function svMenuEmptyHTML() {
       const state = SV_DEMO ? 'empty' : svCarteState;
       if (state === 'empty' || state === 'ok') {
         return '<div class="menu-banner"><div class="menu-banner-text">Carte pas encore composée. ' +
@@ -2152,7 +1818,7 @@
         + '<div class="menu-banner-text">' + esc(employeeTranslation('Chargement de la carte…')) + '</div></div>';
     }
 
-    function renderCatPills() {
+function renderCatPills() {
       const counts = { all: menuItems.length };
       menuItems.forEach(m => { counts[m.cat] = (counts[m.cat] || 0) + 1; });
       const cats = catOrder;
@@ -2168,7 +1834,7 @@
       row.innerHTML=row.hidden?'':`<button class="cat-pill ${!activeSub?'is-active':''}" data-subcat="">Tout</button>`+subs.map(s=>`<button class="cat-pill ${activeSub===s.id?'is-active':''}" data-subcat="${esc(s.id)}">${esc(window.KiwiMenuI18n ? window.KiwiMenuI18n.t(s.name, employeeLanguage) : s.name)}<span class="count">${menuItems.filter(m=>m.cat===activeCat&&m.subId===s.id).length}</span></button>`).join('');
     }
 
-    function renderMenu() {
+function renderMenu() {
       if (!menuItems.length) {
         $('#menu-grid').innerHTML = svMenuEmptyHTML();
         return;
@@ -2212,7 +1878,7 @@
       }).join('');
     }
 
-    function renderCartBar() {
+function renderCartBar() {
       svTouchDrafts();
       const bar = $('#menu-cart-bar');
       if (!menuContextId || currentTab !== 'menu') {
@@ -2235,13 +1901,13 @@
       svRenderPair(order);
     }
 
-    function svPairSellable(id) {
+function svPairSellable(id) {
       const src = svFormulaItems.find(m => String(m.id) === String(id)) || menuItems.find(m => String(m.id) === String(id));
       if (!src || src.archived || src.formulaOnly || src.avail === false) return false;
       return !!menuItems.find(m => String(m.id) === String(id));
     }
 
-    function svRenderPair(order) {
+function svRenderPair(order) {
       const chip = $('#menu-pair-chip');
       if (!chip) return;
       let s = null;
@@ -2266,7 +1932,7 @@
       chip.hidden = false;
     }
 
-    function addToTableOrder(tableId, itemId) {
+function addToTableOrder(tableId, itemId) {
       if (!tableOrders[tableId]) tableOrders[tableId] = [];
       const source = svFormulaItems.find(m => String(m.id) === String(itemId)) || menuItems.find(m => String(m.id) === String(itemId));
       if (source && (source.archived || source.formulaOnly || source.avail === false)) { toast('Article non vendable individuellement'); return; }
@@ -2290,7 +1956,7 @@
       renderCartBar();
     }
 
-    function openOptionsSheet(itemId) {
+function openOptionsSheet(itemId) {
       const item = menuItems.find(m => m.id === itemId);
       if (!item || !itemHasOptions(itemId)) return;
       optDraft = { itemId, sel: {} };
@@ -2302,12 +1968,12 @@
       renderOptionsSheet(false);
     }
 
-    function closeOptionsSheet() {
+function closeOptionsSheet() {
       $('#opt-modal').classList.remove('is-open');
       optDraft = null;
     }
 
-    function renderOptionsSheet(showMissing) {
+function renderOptionsSheet(showMissing) {
       if (!optDraft) return;
       const item = menuItems.find(m => m.id === optDraft.itemId);
       const groupsHTML = itemOptions[optDraft.itemId].map(g => {
@@ -2343,7 +2009,7 @@
         </div>`; svOptReserve();
     }
 
-    function confirmOptions() {
+function confirmOptions() {
       if (!optDraft || !menuContextId) return;
       const missing = itemOptions[optDraft.itemId].some(g => isReq(optionGroups[g]) && optDraft.sel[g] == null);
       if (missing) { renderOptionsSheet(true); toast('Choisissez les options obligatoires'); return; }
@@ -2353,7 +2019,7 @@
       closeOptionsSheet();
     }
 
-    function addConfiguredLine(tableId, item, opts) {
+function addConfiguredLine(tableId, item, opts) {
       if (!tableOrders[tableId]) tableOrders[tableId] = [];
       const priced = svPromoPrice(item, item.price + optsExtra(opts));
       const price = priced.price;
@@ -2372,23 +2038,23 @@
       toast(`${item.name} ajouté${opts.length ? ' · ' + optsSummary(opts) : ''}`);
     }
 
-    function itemHasFormula(itemId) {
+function itemHasFormula(itemId) {
       const it = menuItems.find(m => m.id === itemId);
       return !!(it && it.formula && Array.isArray(it.formula.slots) && it.formula.slots.length);
     }
 
-    function isFmlSlotSatisfied(slot, selSet) {
+function isFmlSlotSatisfied(slot, selSet) {
       const count = selSet ? selSet.size : 0;
       const min = slot.min != null ? slot.min : 1;
       return count >= min;
     }
 
-    function isFmlUnitSatisfied(slots, uSlots, uIdx) {
+function isFmlUnitSatisfied(slots, uSlots, uIdx) {
       return slots.every(s => isFmlSlotSatisfied(s, uSlots[s.id]))
         && (uIdx == null || !fmlChildMissing(slots, uSlots, uIdx));
     }
 
-    function fmlChildGroups(chosenId) {
+function fmlChildGroups(chosenId) {
       const pool = typeof svFormulaItems !== 'undefined' ? svFormulaItems : menuItems;
       const it = pool.find(x => x.id === chosenId);
       const groups = typeof optionGroups !== 'undefined' ? optionGroups : {};
@@ -2397,20 +2063,20 @@
       return ids.filter(g => groups[g] && groups[g].kind === 'radio' && isReq(groups[g]));
     }
 
-    function fmlChildSel(uIdx, slotId, itemId) {
+function fmlChildSel(uIdx, slotId, itemId) {
       const unit = (fmlDraft.childSel[uIdx] = fmlDraft.childSel[uIdx] || {});
       const key = slotId + '|' + itemId;
       return (unit[key] = unit[key] || {});
     }
 
-    function fmlChildMissing(slots, uSlots, uIdx) {
+function fmlChildMissing(slots, uSlots, uIdx) {
       return slots.some(s => Array.from(uSlots[s.id] || []).some(itemId => {
         const chosen = fmlChildSel(uIdx, s.id, itemId);
         return fmlChildGroups(itemId).some(g => !chosen[g]);
       }));
     }
 
-    function fmlChildOptsHTML(slot, sel, uIdx, showMissing) {
+function fmlChildOptsHTML(slot, sel, uIdx, showMissing) {
       const pool = typeof svFormulaItems !== 'undefined' ? svFormulaItems : menuItems;
       return Array.from(sel || []).map(itemId => {
         const groups = fmlChildGroups(itemId);
@@ -2425,7 +2091,7 @@
       }).join('');
     }
 
-    function isFmlDraftSatisfied() {
+function isFmlDraftSatisfied() {
       if (!fmlDraft) return false;
       const item = menuItems.find(m => m.id === fmlDraft.itemId);
       if (!item || !item.formula || !item.formula.slots) return false;
@@ -2433,7 +2099,7 @@
       return fmlDraft.units.every((uSlots, uIdx) => isFmlUnitSatisfied(slots, uSlots, uIdx));
     }
 
-    function computeFmlUnitExtra(slots, uSlots) {
+function computeFmlUnitExtra(slots, uSlots) {
       let extra = 0;
       slots.forEach(s => {
         const sel = uSlots[s.id];
@@ -2446,7 +2112,7 @@
       return extra;
     }
 
-    function openFormulaSheet(itemId, qty = 1) {
+function openFormulaSheet(itemId, qty = 1) {
       const item = menuItems.find(m => m.id === itemId);
       if (!item || !itemHasFormula(itemId)) return;
       const slots = item.formula.slots;
@@ -2499,12 +2165,12 @@
       $('#formula-modal').classList.add('is-open');
     }
 
-    function closeFormulaSheet() {
+function closeFormulaSheet() {
       $('#formula-modal').classList.remove('is-open');
       fmlDraft = null;
     }
 
-    function renderFormulaSheet(showMissing) {
+function renderFormulaSheet(showMissing) {
       if (!fmlDraft) return;
       const item = menuItems.find(m => m.id === fmlDraft.itemId);
       if (!item || !item.formula) return;
@@ -2612,7 +2278,7 @@
         </div>`;
     }
 
-    function confirmFormula() {
+function confirmFormula() {
       if (!fmlDraft || !menuContextId) return;
       if (!isFmlDraftSatisfied()) {
         renderFormulaSheet(true);
@@ -2700,7 +2366,7 @@
       closeFormulaSheet();
     }
 
-    function changeMenuQty(tableId, itemId, delta) {
+function changeMenuQty(tableId, itemId, delta) {
       if (delta > 0) {
         if (itemHasFormula(itemId)) { openFormulaSheet(itemId); return; }
         if (itemHasOptions(itemId)) { openOptionsSheet(itemId); return; }
@@ -2714,13 +2380,6 @@
       markDirty(tableId);
       renderMenu();
       renderCartBar();
-    }
-
-    function empPayRefsRead() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(EMP_PAY_REFS_KEY) || '{}');
-        return raw && typeof raw === 'object' ? raw : {};
-      } catch (_) { return {}; }
     }
 
     function empPayRefsWrite(map) {

@@ -70,7 +70,7 @@ function replaceIn(rel, asset, next, origin = rel) {
   /* Le paquet de l'app serveur : ses import('./module.mjs') relatifs, estampillés
      ou pas encore (première estampille), et ceux de ses parties, résolus depuis
      le dossier du paquet livré (tools/stamps.js › serveurImports). */
-  if (origin === S.SERVEUR_BUNDLE) {
+  if (Object.keys(S.serveurBundles()).includes(origin)) {
     after = after.replace(/(import\s*\(\s*')(\.\.?\/[^'?]+\.m?js)(?:\?v=[0-9]+)?(')/g, (all, open, written, close) => {
       if (path.posix.normalize(path.posix.join(path.posix.dirname(origin), written)) !== asset) return all;
       hits++; return open + written + '?v=' + next + close;
@@ -89,12 +89,12 @@ function replaceIn(rel, asset, next, origin = rel) {
   if (after === before) return 0;
   write(rel, after);
   touched.add(rel);
-  if (rel === S.SERVEUR_BUNDLE) {
+  if (Object.keys(S.serveurBundles()).includes(rel)) {
     /* Ses parties portent les mêmes import() : elles suivent, et la preuve de
        découpe (tools/fixtures/serveur) est re-scellée, sans quoi
        serveur-split-test rougit au premier bump d'un module. */
     let partHits = 0;
-    for (const part of S.serveurBundleParts()) partHits += replaceIn(part, asset, next, rel);
+    for (const part of S.serveurBundleParts(rel)) partHits += replaceIn(part, asset, next, rel);
     const reseal = path.join(S.ROOT, 'tools/reseal-serveur-split.mjs');
     if (partHits && fs.existsSync(reseal)) {
       const r = require('child_process').spawnSync(process.execPath, [reseal], { cwd: S.ROOT, encoding: 'utf8' });

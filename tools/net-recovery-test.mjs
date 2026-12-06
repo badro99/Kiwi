@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import split from './split-functions.cjs';
+import serveurSource from './serveur-source.cjs';
 import { deadlineVmSource } from './deadline-vm-source.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url), ts = require('../app/node_modules/typescript');
@@ -35,7 +36,7 @@ for(const lang of ['fr','en','ar']) {
     employeePick:(fr,en,ar)=>lang==='ar'?ar:lang==='en'?en:fr,CustomEvent:class{constructor(type,init){this.type=type;this.detail=init&&init.detail;}},
     window:{dispatchEvent:(e)=>events.push(e.detail)},
     localStorage:{getItem:()=>null,setItem(){throw Error('quota');}},toast:s=>warnings.push(s)});
-  vm.runInContext(fn('assets/serveur/service-runtime.js','saveServiceHistory'),c);c.saveServiceHistory();
+  vm.runInContext(fn(serveurSource.fileOf('saveServiceHistory'),'saveServiceHistory'),c);c.saveServiceHistory();
   assert.equal(notifications.length,101);assert.ok(warnings.length);assert.ok(warnings.every(x=>x.length>10));
   /* r22 serveur#B0 : the refused history is announced as not durable once, not on every save. */
   c.saveServiceHistory();assert.deepEqual(events.map(e=>e.durable),[false]);

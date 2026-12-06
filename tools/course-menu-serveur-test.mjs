@@ -17,6 +17,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import serveurSource from './serveur-source.cjs';
 
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('  ✓ ' + name); };
@@ -183,15 +184,16 @@ await ok('the chef’s « Lancer » is honoured once, by the phone that holds th
 });
 
 await ok('the core asks through one synchronous event, and reads no name from the file', () => {
-  const core = read('assets/serveur-app.js');
+  /* Toute l'app, remise dans l'ordre d'origine : le noyau et ses parties. */
+  const core = serveurSource();
   assert.match(core, /const svCourseAsk = \(op, d\) => \{ const ev = new CustomEvent\('kiwi-serveur-course', \{ detail: \{ op, \.\.\.d \} \}\); try \{ document\.dispatchEvent\(ev\); \} catch \(_\) \{\} return ev\.detail\.out; \};/);
   for (const op of ['held', 'line', 'pending', 'fire-all']) assert.ok(core.includes(`svCourseAsk('${op}'`), op);
   assert.match(core, /\.\.\.\(pending\.course \? \{ course: pending\.course \} : \{\}\), \.\.\.\(pending\.following \? \{ following: pending\.following \} : \{\}\)/);
-  const runtime = read('assets/serveur/service-runtime.js');
+  const runtime = core;
   for (const op of ['fire-request', 'decorate', 'nothing-fresh']) assert.ok(runtime.includes(`svCourseAsk('${op}'`), op);
   assert.ok(runtime.includes("...(line.crs ? { crs: line.crs } : {})"), 'canonical lines keep their course');
-  for (const text of [core, runtime]) assert.ok(!/\bsvCourse(Held|Skip|Line|Pending|FireAll|FireRequest|Decorate|NothingFresh)\b/.test(text), 'no direct reference to the lazy file');
-  assert.equal(read('assets/serveur/service.js'), ['service-runtime', 'payments', 'shift-report'].map((f) => read(`assets/serveur/${f}.js`)).join(''));
+  for (const text of [core]) assert.ok(!/\bsvCourse(Held|Skip|Line|Pending|FireAll|FireRequest|Decorate|NothingFresh)\b/.test(text), 'no direct reference to the lazy file');
+  assert.ok(serveurSource.bundlesMatch(), 'each loaded bundle is exactly its files');
 });
 
 await ok('the event bridge answers held, pending and nothing-fresh', () => {

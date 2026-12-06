@@ -118,9 +118,9 @@ for (const asset of scanned.keys()) {
    chargé à la demande, le cache le sert sous l'URL nue, et un contenu changé
    ne serait vu par aucune des règles ci-dessus (il n'a pas de site). */
 for (const imp of S.serveurImports()) {
-  ok(`${S.SERVEUR_BUNDLE} importe ${imp.written} avec une estampille`, !!imp.stamp);
+  ok(`${imp.file} importe ${imp.written} avec une estampille`, !!imp.stamp);
   if (!imp.stamp) {
-    failed[failed.length - 1] = `${S.SERVEUR_BUNDLE} importe '${imp.written}' sans ?v= — un changement de ${imp.asset} ne serait jamais vu · \`node tools/bump-stamp.js --precache ${imp.asset}\``;
+    failed[failed.length - 1] = `${imp.file} importe '${imp.written}' sans ?v= — un changement de ${imp.asset} ne serait jamais vu · \`node tools/bump-stamp.js --precache ${imp.asset}\``;
   }
 }
 

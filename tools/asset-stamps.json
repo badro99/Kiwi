@@ -324,8 +324,8 @@
     "sha": "8e8da2b53bb2d46f"
   },
   "assets/caisse-phone.js": {
-    "v": "18",
-    "sha": "79d595876dd7b0a7"
+    "v": "19",
+    "sha": "98f7276884facb0c"
   },
   "assets/caisse-print-recovery.js": {
     "v": "12",
@@ -2824,8 +2824,8 @@
     "sha": "f5b140fee5f04dc7"
   },
   "assets/serveur-app.js": {
-    "v": "51",
-    "sha": "e6ba03c9b7404785"
+    "v": "52",
+    "sha": "a0f9302a349ffa72"
   },
   "assets/serveur-courses.js": {
     "v": "1",
@@ -2843,6 +2843,10 @@
     "v": "17",
     "sha": "46fb9b812b543c98"
   },
+  "assets/serveur/app.js": {
+    "v": "2",
+    "sha": "63f36fcff4d68615"
+  },
   "assets/serveur/my-commission.js": {
     "v": "1",
     "sha": "d8e9cb7fea38589b"
@@ -2850,10 +2854,6 @@
   "assets/serveur/open-table-follow.mjs": {
     "v": "1",
     "sha": "359c3391f799e1ee"
-  },
-  "assets/serveur/payment-support.js": {
-    "v": "13",
-    "sha": "f8a5b668e7497456"
   },
   "assets/serveur/reopened-bill.mjs": {
     "v": "1",
@@ -2864,8 +2864,8 @@
     "sha": "91473515fc57a750"
   },
   "assets/serveur/service.js": {
-    "v": "79",
-    "sha": "ea3f85b6623f5ede"
+    "v": "80",
+    "sha": "bc12656db214825b"
   },
   "assets/service-requests.js": {
     "v": "7",
