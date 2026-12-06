@@ -335,15 +335,19 @@ const locked = (r) => r.status === 423 && r.body && r.body.error === 'locked';
   ok('pin/lock sans session : 401', anon.status === 401, String(anon.status));
 }
 
-/* ── H · base sans session_locks (migration pas encore appliquée) ──────── */
+/* ── H · base sans session_locks : sous le minimum de production (0044,
+ *     functions/_schema-version.js), rien ne s'ouvre par défaut ─────────── */
 {
   const legacy = SCHEMA.replace(/CREATE TABLE IF NOT EXISTS session_locks[\s\S]*?\);\s*/, '');
   const { env, device } = await shop({ schema: legacy });
   const a = await device();
   const p = await load(env, a);
-  ok('sans la table : la page se charge', p.passed, String(p.status));
-  ok('… et les routes répondent comme avant', (await through(env, a('/api/reports'))).passed);
-  ok('… un code s\'inscrit toujours', (await unlock(env, a, CODES.manager)).status === 200);
+  ok('sans la table : la page se charge (l\'écran de code)', p.passed, String(p.status));
+  const r = await through(env, a('/api/reports'));
+  ok('… mais une route du patron ne s\'ouvre pas : 503, jamais les chiffres', !r.passed && r.status === 503, String(r.status));
+  ok('… le comptoir continue de lire sa carte', (await through(env, a('/api/config?merchant=' + SHOP))).passed);
+  const u = await unlock(env, a, CODES.manager);
+  ok('… un bon code ne prétend pas avoir rouvert', u.status !== 200 || !(u.body && u.body.unlocked), JSON.stringify({ s: u.status, b: u.body }));
 }
 
 /* ── I · un compte dont les codes ont disparu n'est pas enfermé dehors ─── */

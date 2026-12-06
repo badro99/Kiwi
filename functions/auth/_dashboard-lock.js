@@ -21,10 +21,11 @@
  *   · un compte qui n'a encore aucun code n'est pas touché (il doit pouvoir
  *     atteindre son installation), et s'il perd tous ses codes, la porte le
  *     laisse repartir (pin/verify « configured: false »).
- * Une base sans la table session_locks garde le comportement d'avant.
+ * session_locks (0044) fait partie du minimum de production
+ * (functions/_schema-version.js) : une lecture qui échoue, quelle qu'en soit la
+ * raison, ne rouvre jamais (503), et une écriture qui échoue ne prétend pas avoir rouvert.
  * tools/dashboard-lock-test.mjs tient tout cela. */
 import { readSession, readCookie, SESS_COOKIE, accountSlug, slugClaimedByOther } from './_lib.js';
-import { isMissingTable } from '../api/print/_relay.js';
 
 const SID_RE = /^[0-9a-f]{32}$/;
 
@@ -64,7 +65,7 @@ export async function readAccountSession(request, env) {
   try { return await readSession(readCookie(request, SESS_COOKIE), env.AUTH_SECRET); } catch (_) { return null; }
 }
 
-/* { locked } | { locked: false, unavailable: true }. Table absente : pas verrouillé. */
+/* { locked } | { locked: false, unavailable: true }. */
 export async function sessionLockState(env, sess) {
   const sid = sidOf(sess);
   if (!sid || !env || !env.DB) return { locked: false, unavailable: false };
@@ -72,8 +73,7 @@ export async function sessionLockState(env, sess) {
     const row = await env.DB.prepare('SELECT 1 AS n FROM session_locks WHERE sid = ? AND account_id = ?')
       .bind(sid, String(sess.aid)).first();
     return { locked: !!row, unavailable: false };
-  } catch (e) {
-    if (isMissingTable(e)) return { locked: false, unavailable: false };
+  } catch (_) {
     return { locked: false, unavailable: true };
   }
 }
@@ -122,8 +122,8 @@ export async function lockSession(env, sess) {
   } catch (_) { return false; }
 }
 
-/* Rouvre cette session. Vrai quand elle n'est plus verrouillée (table absente
- * comprise) ; faux quand la base n'a pas pu l'écrire. */
+/* Rouvre cette session. Vrai quand elle n'est plus verrouillée ; faux quand la
+ * base n'a pas pu l'écrire. */
 export async function unlockSession(request, env) {
   const sess = await readAccountSession(request, env);
   const sid = sidOf(sess);
@@ -131,7 +131,7 @@ export async function unlockSession(request, env) {
   try {
     await env.DB.prepare('DELETE FROM session_locks WHERE sid = ? AND account_id = ?').bind(sid, String(sess.aid)).run();
     return true;
-  } catch (e) { return isMissingTable(e); }
+  } catch (_) { return false; }
 }
 
 /* La même requête, sans le cookie de session : une session verrouillée ne suit

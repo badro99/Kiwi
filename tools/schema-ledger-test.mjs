@@ -14,9 +14,10 @@ const ledgerDb = (numbers) => {
     // The physical shape migrations 0020 to 0023 leave behind (the probe reads it).
     sqlite.exec('CREATE TABLE clients (id TEXT, spend_cents INTEGER); CREATE TABLE sales (id TEXT, client_id TEXT, received_ts INTEGER);' +
       'CREATE TABLE pay_statements (id TEXT, merchant TEXT, number TEXT, member_id TEXT, issued_ts INTEGER, issued_by TEXT);' +
-      // 0041, 0042, 0043
+      // 0041, 0042, 0043, 0044
       'CREATE TABLE pairings (code TEXT, role TEXT); CREATE TABLE account_totp (account_id TEXT, secret TEXT, enabled_ts INTEGER, last_step INTEGER, recovery TEXT, created_ts INTEGER);' +
-      'CREATE TABLE day_reports (merchant TEXT, day TEXT, data TEXT, closed_count INTEGER, updated_ts INTEGER)');
+      'CREATE TABLE day_reports (merchant TEXT, day TEXT, data TEXT, closed_count INTEGER, updated_ts INTEGER);' +
+      'CREATE TABLE session_locks (sid TEXT, account_id TEXT, locked_ts INTEGER)');
   }
   return sqlite;
 };
@@ -119,12 +120,13 @@ for (const [what, drop] of [
 // every migration from 0020 to the minimum must be in the ledger.
 {
   const gappy = [20, 21, 22, 23, MIN];
-  assert.equal((await through(d1(ledgerDb(gappy)))).status, 503, 'a ledger missing 0024 to 0042 is refused even with 0043');
+  assert.equal((await through(d1(ledgerDb(gappy)))).status, 503, 'a ledger missing 0024 to MIN - 1 is refused even with MIN');
   for (const hole of [24, 30, 38, 42]) assert.equal((await through(d1(ledgerDb(all(MIN).filter(n => n !== hole))))).status, 503, 'a hole at ' + hole + ' is refused');
   assert.equal(await through(d1(ledgerDb(all(MIN).filter(n => n > 19)))), 'route reached', 'the ledger from 0020 up is enough');
 }
 // Rating 22, schema#A0/B1: the newest tables are probed too.
 for (const [what, drop] of [
+  ['session_locks table', 'DROP TABLE session_locks'],
   ['day_reports table', 'DROP TABLE day_reports'],
   ['account_totp table', 'DROP TABLE account_totp'],
   ['account_totp.recovery', 'ALTER TABLE account_totp DROP COLUMN recovery'],

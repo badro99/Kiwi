@@ -1,4 +1,7 @@
-// Production minimum: migration 0043 (day_reports: every Z kept whole on the
+// Production minimum: migration 0044 (session_locks: the dashboard code screen
+// held on the server; prod ledger checked 6 Dec 2026: 0044_session_locks.sql
+// applied, session_locks present).
+// Before it: migration 0043 (day_reports: every Z kept whole on the
 // server), with 0042 (account_totp: the owner's second factor); prod ledger
 // checked 4 Dec 2026 (d1_migrations ends at 0043_day_reports.sql, both tables
 // present).
@@ -22,7 +25,7 @@
 // 0027 (directory, session tiers, Glovo, catalog parts; prod ledger checked
 // 20 Nov 2026, 0027_catalog_parts.sql applied) must be
 // applied by the owner before this code deploys; below it every route answers 503.
-export const MINIMUM_SCHEMA_VERSION = 43;
+export const MINIMUM_SCHEMA_VERSION = 44;
 // The migrations whose columns and tables this code reads. Several were applied
 // by hand, so the highest number alone proves nothing: a ledger that holds 0023
 // but lacks 0021 still lacks sales.client_id, and one that holds 0043 but lacks
@@ -39,7 +42,7 @@ const COLD_FAULT_LIMIT = 3;
 // (it fails to prepare on a missing table or column, exactly what a
 // PRAGMA table_info would report): 0020 clients.spend_cents, 0021
 // sales.client_id, 0022 pay_statements, 0023 sales.received_ts, 0041
-// pairings.role, 0042 account_totp, 0043 day_reports. The ledger is a claim;
+// pairings.role, 0042 account_totp, 0043 day_reports, 0044 session_locks. The ledger is a claim;
 // this is the proof.
 export const SHAPE_PROBES = [
   'SELECT spend_cents FROM clients LIMIT 0',
@@ -48,6 +51,7 @@ export const SHAPE_PROBES = [
   'SELECT role FROM pairings LIMIT 0',
   'SELECT account_id, secret, enabled_ts, last_step, recovery FROM account_totp LIMIT 0',
   'SELECT merchant, day, data, closed_count, updated_ts FROM day_reports LIMIT 0',
+  'SELECT sid, account_id, locked_ts FROM session_locks LIMIT 0',
 ];
 // One shared in-flight check per D1 binding per isolate.
 // - ledger readable, complete and the physical shape present: let requests through, look again in ten minutes;
