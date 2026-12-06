@@ -285,7 +285,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
-  '/assets/pages/dashboard-startup.js?v=533',
+  '/assets/pages/dashboard-startup.js?v=534',
   '/assets/pages/dashboard-loader.js?v=197',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=15',
@@ -476,7 +476,7 @@ var SHELL = [
   '/assets/merchant-config.js?v=309', '/assets/kiwi-country.js?v=5',
   '/assets/entitlements.css?v=10',
   '/assets/entitlements-v2.js?v=9',
-  '/assets/staff-roles.js?v=6',
+  '/assets/staff-roles.js?v=7',
   /* Ce qui appartient à un commerçant. Dans la coquille parce que la purge se
      déclenche au ré-appairage, et qu'un ré-appairage se fait souvent dans un
      réseau douteux : absente, la caisse s'ouvrirait chez B avec les ventes de A. */

@@ -30,6 +30,10 @@ const cases = [
   ['Commis', 'Bar', true], ['Commis', 'Salle', true], ['commis', 'service', true],
   ['Commis', 'Cuisine', false], ['Commis', '', false], ['Commis', 'Plonge', false],
   ['Serveur', 'Cuisine', true], ['Barman', '', true], ['Cuisinier', 'Bar', false], ['Plongeur', 'Salle', false],
+  // Browse, 6 Dec 2026: the floor team is filed as « Caissier »; a cashier
+  // already takes orders at the till, so the waiter app grants nothing new.
+  ['Caissier', 'Caisse', true], ['Caissier', 'Salle', true], ['Caissière', '', true], ['caisse', '', true],
+  ['Cuisinier', 'Caisse', false],
 ];
 console.log('■ the waiter app and the server agree');
 for (const [fn, dept, want] of cases) {

@@ -161,6 +161,10 @@
     var id = idOf(raw);
     if (!id) return true;
     if (id === 'commis' && department) { var d = idOf(department); return !!(d && SERVICE_SET[d]); }
+    /* Un caissier prend déjà les commandes à la caisse : l'appli serveur ne lui
+     * donne rien de plus. Browse, 6 déc. 2026 : toute l'équipe de salle est
+     * « Caissier », personne ne pouvait commander depuis son téléphone. */
+    if (id === 'caisse') return true;
     return !!SERVICE_SET[id];
   }
 

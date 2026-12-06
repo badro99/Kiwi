@@ -7,6 +7,8 @@
 const FLOOR_ROLES = new Set([
   'serveur', 'chef de rang', "maitre d'hotel", 'sommelier', 'barman',
   "hote d'accueil", 'salle', 'service', 'manager', 'proprietaire',
+  // Un caissier prend déjà les commandes à la caisse (Browse, 6 déc. 2026).
+  'caissier', 'caissiere', 'caisse', 'cashier',
 ]);
 /* Même normalisation que _lib.js › normEmployeeRole ; recopiée pour ne pas
  * importer _lib.js en retour. */
