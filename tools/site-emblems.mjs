@@ -1,0 +1,369 @@
+/* Les emblèmes des cartes de l'accueil : la langue des figures de l'ancienne
+ * landing (le matériel autour du logo, « jamais revendu », le chiffrement).
+ * Peu de mots, des barres à la place du texte, des objets pleins éclairés par
+ * le haut, des pastilles rondes à pictogramme, et une seule chose allumée en
+ * menthe au milieu d'un halo vert profond : ce que la fonction change.
+ *
+ * Les figures détaillées (tools/site-figures.mjs) restent dans les pages
+ * métier, où elles ont la place d'être lues. Ici une carte se lit d'un coup
+ * d'œil, à 360 px de large comme à 700. Même nécessaire à dessin (kit), même
+ * miroir en arabe, même horloge de 9 s ; au repos, l'image finale. */
+import { esc } from './site-chrome.mjs';
+import { kit, wa, ma, MINT, robe, vase } from './site-figures.mjs';
+import WORDS from '../content/site/figures.mjs';
+
+const ARABIC = /[\u0600-\u06FF]/;
+
+/* Le vocabulaire commun : halo, pastille, puce, barre, légende, fil. Le dégradé
+ * -eg est en coordonnées de la figure : sur un trait plat, une boîte de hauteur
+ * nulle n'en dessine aucun. */
+function vocab(k) {
+  const { id } = k;
+  k.raw(`<defs>
+<radialGradient id="${id}-ew"><stop offset="0" stop-color="#0f4a32" stop-opacity=".6"/><stop offset=".5" stop-color="#0b3323" stop-opacity=".24"/><stop offset="1" stop-color="#0b3323" stop-opacity="0"/></radialGradient>
+<linearGradient id="${id}-eon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17543c"/><stop offset="1" stop-color="#05180f"/></linearGradient>
+<linearGradient id="${id}-eoff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b211e"/><stop offset="1" stop-color="#090c0b"/></linearGradient>
+<linearGradient id="${id}-ein" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050706"/><stop offset="1" stop-color="#0d110f"/></linearGradient>
+<radialGradient id="${id}-eh"><stop offset="0" stop-color="${MINT}" stop-opacity=".3"/><stop offset=".45" stop-color="${MINT}" stop-opacity=".08"/><stop offset="1" stop-color="${MINT}" stop-opacity="0"/></radialGradient>
+<radialGradient id="${id}-ev" cx=".34" cy=".42" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".55" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<filter id="${id}-eb" x="-50%" y="-20%" width="200%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter>
+<linearGradient id="${id}-eg" gradientUnits="userSpaceOnUse" x1="172" y1="0" x2="254" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="${MINT}" stop-opacity=".85"/></linearGradient>
+<linearGradient id="${id}-et" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".13"/><stop offset=".36" stop-color="#fff" stop-opacity=".02"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="${id}-er" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${MINT}" stop-opacity="0"/><stop offset=".5" stop-color="${MINT}" stop-opacity=".9"/><stop offset="1" stop-color="${MINT}" stop-opacity="0"/></linearGradient>
+</defs>`);
+  const shadow = (shape) => k.raw(shape.replace('/>', ` fill="#000" filter="url(#${id}-l)"/>`));
+  const e = {
+    /* Le fond vert profond, sous ce qui est allumé. */
+    wash(cx, cy, rx, ry, op = 1) { k.raw(`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${id}-ew)" opacity="${op}"/>`); },
+    halo(cx, cy, r, op = 1) { k.raw(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id}-eh)" opacity="${op}"/>`); },
+    /* Une pastille ronde : éteinte, ou allumée avec son halo et son anneau. */
+    node(cx, cy, r, icon, { on = false, size, ring = true, halo = true } = {}) {
+      if (on) {
+        if (halo) e.halo(cx, cy, r * 2.9);
+        if (ring) k.raw(`<circle cx="${cx}" cy="${cy}" r="${r + 9}" fill="none" stroke="${ma(0.16)}"/>`);
+      }
+      shadow(`<circle cx="${cx}" cy="${cy}" r="${r}"/>`);
+      k.raw(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id}-e${on ? 'on' : 'off'})" stroke="${on ? ma(0.85) : wa(0.13)}" stroke-width="${on ? 1.4 : 1.2}"/>`);
+      const a = r - 1.2;
+      k.raw(`<path d="M${(cx - a * 0.6).toFixed(1)} ${(cy - a * 0.8).toFixed(1)} A${a} ${a} 0 0 1 ${(cx + a * 0.6).toFixed(1)} ${(cy - a * 0.8).toFixed(1)}" fill="none" stroke="${on ? ma(0.55) : wa(0.22)}" stroke-linecap="round"/>`);
+      if (icon) k.ico(icon, cx, cy, size ?? Math.round(r * 0.92), on ? MINT : wa(0.6));
+    },
+    /* Une puce : un objet plein, éclairé par le haut. */
+    chip(x, y, w, h, { r = 10, on = false, flat = false, dash, fill, stroke } = {}) {
+      if (!flat && !dash) shadow(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`);
+      k.raw(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${dash ? 'none' : fill ?? `url(#${id}-e${on ? 'on' : 'off'})`}" stroke="${stroke ?? (on ? ma(0.8) : wa(dash ? 0.22 : 0.12))}" stroke-width="${on ? 1.3 : 1.1}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`);
+      if (!dash && w > 2 * r + 6) k.raw(`<path d="M${x + r} ${y + 0.8}H${x + w - r}" stroke="${on ? ma(0.6) : wa(0.2)}" stroke-linecap="round"/>`);
+    },
+    /* Une barre à la place d'un mot. */
+    bar(x, y, w, { h = 5, fill = wa(0.15), cls } = {}) { k.raw(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${fill}"${cls ? ` class="${cls}"` : ''}/>`); },
+    /* Une légende en petites capitales espacées. */
+    cap(x, y, s, o = {}) { const size = (o.size ?? 10.5) + (ARABIC.test(String(s)) ? 2 : 0); k.t(x, y, s, { caps: true, op: 0.45, weight: 500, ...o, size }); },
+    /* Un mot : l'arabe un cran plus grand, sa graphie le demande. */
+    t(x, y, s, o = {}) { k.t(x, y, s, { ...o, size: (o.size ?? 11) + (ARABIC.test(String(s)) ? 1.5 : 0) }); },
+    /* Un fil : éteint il est pointillé, allumé il est menthe et son impulsion le parcourt. */
+    link(d, { on = false, solid = on, flow = on, cls = '' } = {}) {
+      k.raw(`<path d="${d}" fill="none" stroke="${on ? ma(0.42) : wa(solid ? 0.26 : 0.2)}" stroke-width="1.2"${solid ? '' : ' stroke-dasharray="2 4"'} stroke-linecap="round"/>`);
+      if (flow) k.raw(`<path d="${d}" pathLength="100" class="k-flow${cls ? ` ${cls}` : ''}" fill="none" stroke="${MINT}" stroke-width="2" stroke-linecap="round"/>`);
+    },
+  };
+  return e;
+}
+
+export function emblem(name, locale, alt, cls = '') {
+  const w = WORDS[locale];
+
+  const EMB = {
+    /* Restaurant : la salle vue du plafond, la table 4 demande l'addition. */
+    salle() {
+      const s = w.salle;
+      const k = kit(locale, 480, 260);
+      const e = vocab(k);
+      e.wash(240, 132, 240, 130);
+      const arc = (cx, cy, rad, deg, stroke) => {
+        const p = (d) => { const a = d * Math.PI / 180; return `${(cx + Math.sin(a) * rad).toFixed(1)} ${(cy - Math.cos(a) * rad).toFixed(1)}`; };
+        k.path(`M${p(deg - 15)} A${rad} ${rad} 0 0 1 ${p(deg + 15)}`, { stroke, sw: 5, cap: 'round' });
+      };
+      [[88, 80, '01'], [88, 196, '02'], [392, 80, '06'], [392, 196, '07']].forEach(([cx, cy, label]) => {
+        [0, 180].forEach((d) => arc(cx, cy, 32, d, wa(0.2)));
+        e.node(cx, cy, 27, null);
+        e.t(cx, cy + 0.5, label, { size: 12, mono: true, anchor: 'middle', mid: true, op: 0.55, cls: 'mn' });
+      });
+      // La table 4 : la même table, six couverts, allumée.
+      e.halo(240, 126, 124);
+      for (let i = 0; i < 6; i++) arc(240, 126, 50, i * 60 + 30, ma(0.62));
+      e.node(240, 126, 38, null, { on: true, ring: false });
+      k.circ(240, 126, 38, { stroke: MINT, sw: 1.4, cls: 'k-ring' });
+      e.t(240, 127, '04', { size: 16, mono: true, anchor: 'middle', mid: true, fill: MINT, weight: 500 });
+      k.line(240, 178, 240, 198, { stroke: ma(0.4) });
+      k.g('k-in', () => k.pill(240, 200, `${s.table} · ${s.bill}`, { kind: 'acc', anchor: 'middle', size: 13, h: 30, caps: false, pad: 16 }));
+      return k.svg();
+    },
+
+    /* Boutique : le portant, une taille par cintre ; le M vient d'être vendu, le XL est épuisé. */
+    tailles() {
+      const t = w.tailles;
+      const k = kit(locale, 480, 260);
+      const e = vocab(k);
+      e.wash(240, 130, 220, 130);
+      k.line(30, 34, 450, 34, { stroke: wa(0.24), sw: 2, cap: 'round' });
+      [30, 450].forEach((x) => k.circ(x, 34, 4, { fill: '#0b0e0d', stroke: wa(0.3) }));
+      ['XS', 'S', 'M', 'L', 'XL'].forEach((sz, i) => {
+        const cx = 72 + i * 84;
+        const on = i === 2;
+        const out = i === 4;
+        if (on) e.halo(cx, 116, 124);
+        const st = on ? ma(0.8) : wa(out ? 0.32 : 0.4);
+        k.path(`M${cx} 52 v-6 a6 6 0 1 1 6 -6`, { stroke: st, sw: 1.4, cap: 'round' });
+        k.path(`M${cx - 28} 63 L${cx} 52 L${cx + 28} 63`, { stroke: st, sw: 1.5, cap: 'round', join: 'round' });
+        const d = robe(0, 0, 116);
+        const tr = `translate(${cx} 58) scale(.86)`;
+        if (out) k.raw(`<path d="${d}" transform="${tr}" fill="none" stroke="${wa(0.34)}" stroke-width="1.4" stroke-dasharray="3 4" stroke-linejoin="round"/>`);
+        else {
+          k.raw(`<path d="${d}" transform="${tr}" fill="#000" filter="url(#${k.id}-l)"/>`);
+          k.raw(`<path d="${d}" transform="${tr}" fill="url(#${k.id}-e${on ? 'on' : 'off'})" stroke="${on ? ma(0.85) : wa(0.14)}" stroke-width="${on ? 1.7 : 1.4}" stroke-linejoin="round"/>`);
+          k.raw(`<path d="${d}" transform="${tr}" fill="url(#${k.id}-ev)"/>`);
+          k.raw(`<path d="M${cx} 68 V158" stroke="${on ? ma(0.35) : wa(0.07)}" stroke-dasharray="1 5" stroke-linecap="round"/>`);
+        }
+        k.g('mn', () => {
+          e.chip(cx - 19, 176, 38, 28, { r: 14, on, dash: out ? '3 3' : undefined, flat: !on });
+          e.t(cx, 190.5, sz, { size: 12.5, anchor: 'middle', mid: true, weight: 500, fill: on ? MINT : wa(out ? 0.34 : 0.62) });
+        });
+      });
+      k.g('k-in', () => k.pill(240, 222, t.sold, { kind: 'acc', anchor: 'middle', size: 13, h: 30, caps: false, pad: 16 }));
+      return k.svg();
+    },
+
+    /* Épicerie : la brique de lait passe à la caisse, sa ligne arrive au ticket. */
+    scan() {
+      const s = w.scan;
+      const k = kit(locale, 480, 260);
+      const e = vocab(k);
+      e.wash(150, 140, 150, 120, 0.6);
+      e.wash(354, 136, 160, 120);
+      // La brique : haute, un toit en pignon, un bouchon.
+      const brick = 'M72 84 L90 56 H138 L156 84 V226 Q156 232 150 232 H78 Q72 232 72 226 Z';
+      k.raw(`<path d="${brick}" fill="#000" filter="url(#${k.id}-l)"/><path d="${brick}" fill="url(#${k.id}-eoff)" stroke="${wa(0.15)}" stroke-width="1.2" stroke-linejoin="round"/><path d="${brick}" fill="url(#${k.id}-ev)"/><path d="${brick}" fill="url(#${k.id}-et)"/>`);
+      k.raw(`<path d="M72 84 H156 M90 56 L97 84 M138 56 L131 84" stroke="${wa(0.1)}" fill="none"/><path d="M92 56.8 H136 M74 84.8 H154" stroke="${wa(0.26)}" stroke-linecap="round"/>`);
+      e.chip(112, 42, 20, 14, { r: 6 });
+      k.raw(`<path d="M116 46 V52 M120 46 V52 M124 46 V52 M128 46 V52" stroke="${wa(0.14)}"/>`);
+      k.ico('water_drop', 114, 114, 24, wa(0.38));
+      e.chip(86, 148, 56, 52, { r: 6, flat: true, fill: wa(0.06) });
+      k.code(92, 156, 44, 32, 0.62);
+      // Le fil jusqu'à la ligne ajoutée.
+      e.link('M156 174 C 208 174 216 143 272 143', { solid: true, flow: true });
+      // Le ticket de caisse.
+      e.chip(262, 34, 188, 194, { r: 16 });
+      k.circ(284, 58, 3, { fill: wa(0.5) });
+      e.cap(294, 61.5, s.title, { size: 10 });
+      [[86, 80], [108, 60]].forEach(([y, wd]) => { e.bar(282, y, wd); e.bar(404, y, 26); });
+      k.g('k-in', () => {
+        e.chip(272, 124, 168, 38, { r: 11, on: true, flat: true, fill: ma(0.1) });
+        e.t(286, 143.5, s.items[0][0], { size: 12, mid: true, op: 0.94, cls: 'mn' });
+        k.g('ph', () => e.bar(286, 140.5, 70, { fill: wa(0.3) }));
+        e.t(428, 143.5, k.n(7, 2), { size: 12, mono: true, anchor: 'end', mid: true, fill: MINT });
+      });
+      k.line(282, 180, 430, 180, { stroke: wa(0.14), dash: '3 4' });
+      e.cap(282, 210, s.total, { size: 10, cls: 'mn' });
+      k.t(430, 211, k.mad(39, 2), { raw: true, size: 22, mono: true, anchor: 'end', op: 0.95, weight: 500 });
+      return k.svg();
+    },
+
+    /* Maison : le vase et son étiquette ; le prix convenu remplace le prix du rayon. */
+    prix() {
+      const k = kit(locale, 480, 260);
+      const e = vocab(k);
+      // Le groupe vase et étiquette, centré dans le cadre.
+      const o = -38;
+      e.wash(176 + o, 150, 150, 120, 0.6);
+      e.wash(356 + o, 128, 170, 120);
+      const v = vase(176 + o, 36, 1.12);
+      k.raw(`<path d="${v}" fill="#000" filter="url(#${k.id}-l)"/><path d="${v}" fill="url(#${k.id}-eoff)" stroke="${wa(0.17)}" stroke-width="1.3" stroke-linejoin="round"/><path d="${v}" fill="url(#${k.id}-ev)"/>`);
+      k.raw(`<path d="M${155 + o} 37 Q${176 + o} 29 ${197 + o} 37 Q${199 + o} 40 ${196 + o} 41 Q${176 + o} 35 ${156 + o} 41 Q${153 + o} 40 ${155 + o} 37 Z" fill="#1d2320" stroke="${wa(0.36)}" stroke-linejoin="round"/>`);
+      // Un rang de chevrons peint sur la panse, et le reflet de la lumière.
+      let zig = `M${126 + o} 108`;
+      for (let i = 1; i <= 13; i++) zig += ` L${(126 + o + i * 7.7).toFixed(1)} ${i % 2 ? 98 : 108}`;
+      k.path(zig, { stroke: wa(0.2), sw: 1.2, join: 'round' });
+      k.path(`M${124 + o} 120 H${228 + o}`, { stroke: wa(0.09) });
+      k.raw(`<path d="M${142 + o} 132 Q${128 + o} 172 ${156 + o} 206 Q${140 + o} 172 ${150 + o} 134 Z" fill="${wa(0.16)}" filter="url(#${k.id}-eb)"/>`);
+      // Le fil, court, du col au trou de l'étiquette.
+      k.path(`M${194 + o} 52 C ${232 + o} 50 ${250 + o} 92 ${276 + o} 126`, { stroke: wa(0.34), sw: 1.1 });
+      // L'étiquette, allumée.
+      e.halo(356 + o, 128, 150, 0.9);
+      const tag = `M${262 + o} 128 L${288 + o} 86 H${440 + o} Q${452 + o} 86 ${452 + o} 98 V158 Q${452 + o} 170 ${440 + o} 170 H${288 + o} Z`;
+      k.raw(`<path d="${tag}" fill="#000" filter="url(#${k.id}-l)"/><path d="${tag}" fill="url(#${k.id}-eon)" stroke="${ma(0.82)}" stroke-width="1.4" stroke-linejoin="round"/>`);
+      k.raw(`<path d="M${300 + o} 86.8 H${436 + o}" stroke="${ma(0.55)}" stroke-linecap="round"/>`);
+      k.circ(284 + o, 128, 5.5, { fill: '#04120c', stroke: ma(0.6) });
+      e.t(306 + o, 117, k.n(1200), { size: 14, mono: true, op: 0.45 });
+      k.strike(304 + o, 112, 48, { stroke: wa(0.5), cls: 'k-strike' });
+      k.t(306 + o, 154, k.mad(1050), { raw: true, size: 28, mono: true, fill: MINT, weight: 500 });
+      return k.svg();
+    },
+
+    /* Hôtel : la façade du riad, deux étages de portes ; la 203 est prête, sa clé allumée. */
+    chambres() {
+      const c = w.chambres;
+      const k = kit(locale, 480, 260);
+      const e = vocab(k);
+      e.wash(240, 130, 240, 130, 0.8);
+      e.chip(40, 36, 400, 12, { r: 3 });
+      e.chip(48, 48, 384, 158, { r: 2, flat: true });
+      k.line(48, 128, 432, 128, { stroke: wa(0.1) });
+      k.rect(36, 206, 408, 8, { r: 2, fill: wa(0.05), stroke: wa(0.14) });
+      // L'arc outrepassé des riads : un léger resserrement à la naissance (1,5 de chaque côté), puis l'arc s'arrondit.
+      const arch = (x, top, bottom) => `M${x + 1.5} ${bottom} V${top + 27} A20 20 0 1 1 ${x + 38.5} ${top + 27} V${bottom} Z`;
+      [[60, 120, 2], [138, 198, 1]].forEach(([top, bottom, floor], f) => {
+        for (let i = 0; i < 5; i++) {
+          const cx = 104 + i * 68;
+          const on = f === 0 && i === 2;
+          if (on) e.halo(cx, 92, 110);
+          k.raw(`<path d="${arch(cx - 20, top, bottom)}" fill="${on ? `url(#${k.id}-eon)` : '#121715'}" stroke="${on ? ma(0.85) : wa(0.18)}" stroke-width="${on ? 1.5 : 1.1}"/>`);
+          if (on) k.ico('key', cx, top + 26, 22, MINT);
+          e.t(cx, bottom - 6, `${floor}0${i + 1}`, { size: 10.5, mono: true, anchor: 'middle', fill: on ? MINT : wa(0.5), cls: on ? undefined : 'mn' });
+        }
+      });
+      k.circ(240, 90, 30, { stroke: MINT, sw: 1.3, cls: 'k-ring' });
+      k.g('k-in', () => k.pill(240, 222, `203 · ${c.states[1]}`, { kind: 'acc', anchor: 'middle', size: 13, h: 30, caps: false, pad: 16 }));
+      return k.svg();
+    },
+
+    /* Pressing : les housses avancent sur le rail ; la 0384 arrive au retrait, le client est prévenu. */
+    file() {
+      const f = w.file;
+      const k = kit(locale, 480, 260);
+      const e = vocab(k);
+      e.wash(384, 132, 150, 130);
+      k.line(24, 46, 456, 46, { stroke: wa(0.24), sw: 2, cap: 'round' });
+      [24, 456].forEach((x) => k.circ(x, 46, 6, { fill: '#0b0e0d', stroke: wa(0.3) }));
+      const bag = (cx, on) => {
+        const st = on ? ma(0.85) : wa(0.38);
+        k.path(`M${cx} 64 v-6 a6 6 0 1 1 6 -6`, { stroke: st, sw: 1.4, cap: 'round' });
+        const d = `M${cx - 7} 66 L${cx - 24} 74 Q${cx - 30} 77 ${cx - 30} 85 L${cx - 30} 186 Q${cx - 30} 194 ${cx - 22} 194 H${cx + 22} Q${cx + 30} 194 ${cx + 30} 186 L${cx + 30} 85 Q${cx + 30} 77 ${cx + 24} 74 L${cx + 7} 66 Z`;
+        k.raw(`<path d="${d}" fill="#000" filter="url(#${k.id}-l)"/><path d="${d}" fill="url(#${k.id}-e${on ? 'on' : 'off'})" stroke="${on ? ma(0.85) : wa(0.15)}" stroke-width="${on ? 1.6 : 1.3}" stroke-linejoin="round"/><path d="${d}" fill="url(#${k.id}-ev)"/>`);
+        k.path(`M${cx - 7} 66 L${cx} 76 L${cx + 7} 66`, { stroke: st, sw: 1.2, join: 'round', cap: 'round' });
+        k.path(`M${cx} 84 V184`, { stroke: on ? ma(0.3) : wa(0.07), dash: '1 5', cap: 'round' });
+      };
+      [[98, '0377'], [172, '0381'], [246, '0370']].forEach(([cx, num]) => {
+        bag(cx, false);
+        k.g('mn', () => {
+          e.chip(cx - 27, 204, 54, 24, { r: 12, flat: true });
+          e.t(cx, 216.5, num, { size: 11, mono: true, anchor: 'middle', mid: true, op: 0.55 });
+        });
+      });
+      // Le rail allumé jusqu'au crochet du retrait.
+      k.g('k-in', () => {
+        k.raw(`<rect x="284" y="45" width="100" height="2" rx="1" fill="${MINT}" opacity=".7"/>`);
+        [298, 322, 346].forEach((x) => k.path(`M${x} 40 l6 6 l-6 6`, { stroke: MINT, sw: 1.6, cap: 'round', join: 'round' }));
+      });
+      e.halo(390, 128, 130);
+      k.g('k-slide', () => bag(390, true));
+      k.g('k-in', () => k.pill(390, 202, `0384 · ${f.told}`, { kind: 'acc', anchor: 'middle', size: 12, h: 28, caps: false, pad: 14 }));
+      return k.svg();
+    },
+
+    /* Le carnet de crédit : chaque client et ce qu'il doit ; Mme Rkia règle 50, il reste 84. */
+    carnet() {
+      const c = w.carnet;
+      const k = kit(locale, 480, 240);
+      const e = vocab(k);
+      e.wash(300, 120, 220, 120, 0.8);
+      e.chip(20, 18, 270, 204, { r: 16 });
+      k.circ(42, 43, 3, { fill: wa(0.5) });
+      e.cap(52, 46.5, c.title, { size: 10 });
+      [[0, 82, 72], [1, 118, 0], [2, 154, 90], [3, 190, 58]].forEach(([i, y, wd]) => {
+        const on = i === 1;
+        if (on) e.chip(30, y - 18, 250, 36, { r: 11, flat: true, fill: ma(0.06), stroke: ma(0.32) });
+        e.node(52, y, 12, null);
+        k.t(52, y + 0.5, c.clients[i][0], { size: 9, anchor: 'middle', mid: true, fill: on ? MINT : wa(0.5), weight: 600, cls: on ? undefined : 'mn' });
+        if (on) {
+          e.t(74, y - 3, c.clients[i][1], { size: 13, op: 0.94 });
+          e.t(74, y + 12, c.since, { size: 9.5, op: 0.45, cls: 'mn' });
+          k.g('k-a', () => k.t(268, y + 4.5, k.mad(134), { raw: true, size: 14, mono: true, anchor: 'end', op: 0.75 }));
+          k.g('k-b', () => {
+            k.t(214, y + 4.5, k.n(134), { size: 11, mono: true, anchor: 'end', op: 0.4 });
+            k.strike(194, y + 0.5, 21, { stroke: wa(0.45) });
+            k.t(268, y + 4.5, k.mad(84), { raw: true, size: 14, mono: true, anchor: 'end', fill: MINT, weight: 500 });
+          });
+        } else {
+          e.bar(74, y - 6, wd);
+          e.bar(74, y + 4, wd * 0.55, { h: 4, fill: wa(0.07) });
+          e.bar(240, y - 2, 28);
+        }
+      });
+      // Le règlement, allumé, et le rappel, en attente.
+      e.link('M280 118 C 318 118 320 82 352 82', { on: true });
+      e.link('M280 118 C 318 118 320 158 352 158');
+      e.node(378, 82, 26, 'payments', { on: true, halo: false });
+      e.node(378, 158, 26, 'chat');
+      e.cap(416, 77, c.pay, { size: 10, op: 0.65 });
+      k.t(416, 96, `−50<tspan font-size=".7em" fill-opacity=".6" dx=".3em">MAD</tspan>`, { raw: true, size: 13, mono: true, fill: MINT });
+      e.cap(416, 153, c.wa, { size: 10 });
+      e.t(416, 171, `${c.rest} ${k.n(84)}`, { size: 10.5, op: 0.45, cls: 'mn' });
+      return k.svg();
+    },
+
+    /* Le stock suit les ventes : la vente fait descendre le Coca jusqu'au seuil. */
+    stock() {
+      const s = w.stock;
+      const k = kit(locale, 480, 240);
+      const e = vocab(k);
+      e.wash(220, 130, 220, 120);
+      e.node(64, 134, 27, 'point_of_sale');
+      e.cap(64, 184, s.sale, { anchor: 'middle', size: 10.5 });
+      k.line(150, 190, 456, 190, { stroke: wa(0.22), sw: 1.4, cap: 'round' });
+      const floor = 186;
+      const H = 108;
+      [[196, 0.18, 0.24, 3, true], [300, 0.7, 0.2, 12], [404, 0.48, 0.24, 6]].forEach(([cx, lvl, min, n, on], i) => {
+        const x = cx - 17;
+        if (on) e.halo(cx, 150, 110);
+        e.chip(x, floor - H, 34, H, { r: 6, flat: !on, stroke: on ? ma(0.5) : undefined });
+        const fill = (l, f) => { const h = H * l; k.raw(`<rect x="${x}" y="${(floor - h).toFixed(1)}" width="34" height="${h.toFixed(1)}" rx="${Math.min(6, h / 2).toFixed(1)}" fill="${f}"/>`); };
+        if (on) {
+          k.g('k-a', () => fill(0.34, wa(0.22)));
+          k.g('k-b', () => fill(lvl, MINT));
+          const ty = +(floor - H * min).toFixed(1);
+          k.line(x - 8, ty, x + 46, ty, { stroke: ma(0.75), dash: '3 3' });
+          e.t(x + 50, ty + 4.5, `${s.threshold} ${k.n(4)}`, { size: 12, fill: ma(0.85) });
+        } else fill(lvl, wa(0.13));
+        k.t(cx, 210, k.n(n), { size: 13, mono: true, anchor: 'middle', fill: on ? MINT : wa(0.6), weight: 500, cls: on ? 'pc' : 'mn' });
+        e.t(cx, 228, s.items[i], { size: 10.5, anchor: 'middle', op: on ? 0.8 : 0.5, cls: on ? 'pn' : 'mn' });
+      });
+      e.link('M91 134 C 134 134 140 167 179 167', { on: true });
+      k.g('k-in', () => k.pill(196, 44, s.low, { kind: 'acc', anchor: 'middle', size: 12, h: 26, caps: false, pad: 13 }));
+      return k.svg();
+    },
+
+    /* Hors ligne : les tickets attendent dans l'appareil, puis partent au nuage. */
+    offline() {
+      const o = w.offline;
+      const k = kit(locale, 400, 260);
+      const e = vocab(k);
+      e.wash(300, 130, 140, 130);
+      // La pile de tickets gardés.
+      e.chip(56, 70, 112, 150, { r: 12, flat: true, fill: '#0b0e0d' });
+      e.chip(46, 60, 112, 150, { r: 12, flat: true, fill: '#0e1211' });
+      e.chip(36, 50, 112, 150, { r: 12 });
+      e.t(52, 76, `${o.ticket} 0414`, { size: 11, mono: true, op: 0.62 });
+      e.bar(52, 90, 64);
+      e.bar(52, 102, 46, { fill: wa(0.1) });
+      e.bar(52, 114, 56, { fill: wa(0.1) });
+      k.line(52, 136, 132, 136, { stroke: wa(0.14), dash: '3 4' });
+      k.t(132, 170, k.mad(86), { raw: true, size: 18, mono: true, anchor: 'end', op: 0.94, weight: 500 });
+      k.code(52, 180, 80, 14, 0.42);
+      // Le chemin : en attente, puis parcouru.
+      k.g('k-a', () => e.link('M172 132 L254 132'));
+      k.g('k-b', () => { k.raw(`<path d="M172 132 L254 132" stroke="url(#${k.id}-eg)" stroke-width="2" stroke-linecap="round"/>`); k.raw(`<path d="M172 132 L254 132" pathLength="100" class="k-flow d3" fill="none" stroke="${MINT}" stroke-width="2" stroke-linecap="round"/>`); });
+      k.path('M245 125 L254 132 L245 139', { stroke: ma(0.7), sw: 1.8, cap: 'round', join: 'round' });
+      k.g('k-a', () => { e.node(144, 52, 13, null); k.t(144, 52.5, k.n(3), { size: 12, mono: true, anchor: 'middle', mid: true, op: 0.8 }); });
+      k.g('k-b', () => { e.node(144, 52, 13, 'check', { size: 15 }); });
+      // Le nuage : éteint, puis allumé ; l'état du réseau dessous.
+      e.node(314, 132, 44, null);
+      k.g('k-a', () => { k.ico('cloud_off', 314, 132, 32, wa(0.55)); e.cap(314, 206, o.off, { anchor: 'middle', size: 11 }); });
+      k.g('k-b', () => { e.node(314, 132, 44, 'cloud_done', { on: true, size: 32 }); e.cap(314, 206, o.on, { anchor: 'middle', size: 11, fill: ma(0.8) }); });
+      return k.svg();
+    },
+  };
+
+  if (!EMB[name]) throw new Error(`emblème inconnu : ${name}`);
+  const rtl = locale === 'ar' ? ' is-rtl' : '';
+  return `<figure class="fx fx--em fx--${name}${rtl}${cls ? ' ' + cls : ''}" role="img" aria-label="${esc(alt)}"><span class="fx-stage" aria-hidden="true">${EMB[name]()}</span></figure>`;
+}

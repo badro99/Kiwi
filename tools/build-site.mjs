@@ -28,6 +28,7 @@ import { SITE_LOCALES, OTHER_HOMES, OTHER_NAMES, HOME, TRADES, PLAN_INDEX, FEATU
 import HOME_COPY from '../content/site/home.mjs';
 import CHROME from '../content/site/chrome.mjs';
 import { figure } from './site-figures.mjs';
+import { emblem } from './site-emblems.mjs';
 
 process.chdir(ROOT);
 const { pricingCopy, prices, formatPrice } = await import('./landing-pricing.mjs');
@@ -333,7 +334,7 @@ function pricingSection(locale) {
  * 6/6 puis 4/4/4 sur une page métier (les cinq autres). Chaque vignette est
  * le tiers parlant de la vraie caisse (plan de salle, grille de caftans…). */
 const BENTO = { 6: [7, 5, 5, 7, 6, 6], 5: [6, 6, 4, 4, 4] };
-// La vignette de chaque carte est la figure dessinée la plus parlante du métier.
+// La vignette de chaque carte est l'emblème du métier (tools/site-emblems.mjs) : peu de mots, une chose allumée.
 const CARD_FIGURE = { restaurant: 'salle', boutique: 'tailles', epicerie: 'scan', maison: 'prix', hotel: 'chambres', pressing: 'file' };
 function tradeCards(locale, exclude) {
   const c = CHROME[locale];
@@ -341,7 +342,7 @@ function tradeCards(locale, exclude) {
   return list.map((t, i) => {
     const tc = TRADE_COPY[t.id][locale];
     return `<a class="trade-card span-${BENTO[list.length][i]}" href="${esc(t.routes[locale])}">
-          <span class="thumb" aria-hidden="true">${figure(CARD_FIGURE[t.id], locale, tc.name, 'fx--thumb')}</span>
+          <span class="thumb" aria-hidden="true">${emblem(CARD_FIGURE[t.id], locale, tc.name, 'fx--thumb')}</span>
           <div class="card-body">
             <div class="card-title"><span class="badge">${icon(t.icon)}</span><h3>${esc(tc.name)}</h3><span class="go">${esc(c.seePage)} ${icon('arrow_forward')}</span></div>
             <p>${esc(tc.card)}</p>
@@ -376,7 +377,7 @@ function renderHome(locale) {
   const cards = ordered.filter((id) => PILLAR_LAYOUT[id]).map((id) => {
     const [ic, title, text, claim] = byClaim[id];
     const [cls, img] = PILLAR_LAYOUT[claim];
-    const shotImg = img ? `<span class="pillar-shot" aria-hidden="true">${figure(img, locale, title, 'fx--pillar')}</span>` : '';
+    const shotImg = img ? `<span class="pillar-shot" aria-hidden="true">${emblem(img, locale, title, 'fx--pillar')}</span>` : '';
     return `<article class="pillar ${cls}" data-claim="${esc(claim)}"><span class="pillar-icon">${icon(ic)}</span><h3>${esc(title)}</h3><p>${text}</p>${shotImg}</article>`;
   });
   const list = `<div class="pillar pillar--list span-8"><ul class="pillar-list">${listed.map((id) => {

@@ -940,6 +940,13 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
 .fx--thumb .fx-stage, .fx--pillar .fx-stage { height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; }
 .fx--thumb .fx-svg, .fx--pillar .fx-svg { width: 96%; height: 92%; }
 .fx--pillar .fx-stage { background: radial-gradient(70% 90% at 50% 10%, rgba(125, 242, 176, .08), transparent 70%); }
+/* Les emblèmes de l'accueil (tools/site-emblems.mjs) : pas de sol quadrillé, un fond
+ * presque noir que le halo vert de chaque dessin éclaire, comme l'ancienne landing. */
+.fx--em .fx-stage { background: radial-gradient(90% 80% at 50% 115%, rgba(15, 74, 50, .32), transparent 70%), linear-gradient(180deg, #070a09, #020302); }
+.fx--em .fx-stage::before { display: none; }
+/* Au téléphone, les numéros secondaires (tables, chambres, housses) se taisent : il reste ce qui est allumé. */
+.fx--em .fx-svg .ph { display: none; }
+@media (max-width: 600px) { .fx--em .fx-svg .mn { display: none; } .fx--em .fx-svg .ph { display: inline; } .fx--em .fx-svg .pc { font-size: 21px; } .fx--em .fx-svg .pn { font-size: 13px; } }
 
 /* Le ticket des langues : une imprimante dessinée, le ticket en sort sur
  * papier clair, la seule surface claire de la page. */

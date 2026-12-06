@@ -4,7 +4,7 @@
  * Les noms de produits de marque restent écrits comme sur leur étiquette. */
 export default {
   fr: {
-    carnet: { title: 'Carnet de crédit', clients: [['CR', 'Café Rif'], ['MR', 'Mme Rkia'], ['HD', 'Hajj Driss'], ['F', 'Fatiha']], since: 'depuis 3 sem.', pay: 'Règlement', remind: 'Rappel WhatsApp prêt', notes: ['12 tickets ce mois', 'depuis 3 sem.', 'Courses du mois', 'Pain et lait'], rest: 'Reste' },
+    carnet: { title: 'Carnet de crédit', clients: [['CR', 'Café Rif'], ['MR', 'Mme Rkia'], ['HD', 'Hajj Driss'], ['F', 'Fatiha']], since: 'depuis 3 sem.', pay: 'Règlement', remind: 'Rappel WhatsApp prêt', notes: ['12 tickets ce mois', 'depuis 3 sem.', 'Courses du mois', 'Pain et lait'], rest: 'Reste', wa: 'WhatsApp' },
     stock: { title: 'Stock', sale: 'Vente', low: 'Bientôt épuisé', dlc: 'DLC · 2 j', items: ['Coca-Cola 1 L', 'Lait Centrale 1 L', 'Yaourt Jaouda'], threshold: 'seuil' },
     langs: { item: 'Caftan Velours', variant: 'Taille S · Rouge', due: 'Total à payer', thanks: 'Merci de votre visite', ticket: 'Ticket' },
     salle: { wait: '12 min', room: 'Salle', tables: '8 tables', table: 'Table 4', items: [['Tajine poulet', 85], ['Thé à la menthe', 18]], kitchen: 'En cuisine', served: 'Plats servis', bill: 'Addition', total: 'Total', free: 'Libre', busy: 'En cours', paying: 'Addition', t: 'T' },
@@ -26,7 +26,7 @@ export default {
     retrait: { title: 'Commande 0381', pieces: ['Chemise × 3', 'Costume', 'Caftan'], paid: 'Acompte', due: 'Reste à payer', give: 'Remettre', scan: 'Lecture du ticket' },
   },
   en: {
-    carnet: { title: 'Credit book', clients: [['CR', 'Café Rif'], ['MR', 'Mrs Rkia'], ['HD', 'Hajj Driss'], ['F', 'Fatiha']], since: '3 weeks', pay: 'Payment', remind: 'WhatsApp reminder ready', notes: ['12 tickets this month', 'for 3 weeks', 'Monthly groceries', 'Bread and milk'], rest: 'Left' },
+    carnet: { title: 'Credit book', clients: [['CR', 'Café Rif'], ['MR', 'Mrs Rkia'], ['HD', 'Hajj Driss'], ['F', 'Fatiha']], since: '3 weeks', pay: 'Payment', remind: 'WhatsApp reminder ready', notes: ['12 tickets this month', 'for 3 weeks', 'Monthly groceries', 'Bread and milk'], rest: 'Left', wa: 'WhatsApp' },
     stock: { title: 'Stock', sale: 'Sale', low: 'Running low', dlc: 'Expires · 2 d', items: ['Coca-Cola 1 L', 'Lait Centrale 1 L', 'Yaourt Jaouda'], threshold: 'min' },
     langs: { item: 'Caftan Velours', variant: 'Size S · Red', due: 'Amount due', thanks: 'Thank you for your visit', ticket: 'Receipt' },
     salle: { wait: '12 min', room: 'Floor', tables: '8 tables', table: 'Table 4', items: [['Chicken tagine', 85], ['Mint tea', 18]], kitchen: 'In the kitchen', served: 'Served', bill: 'Bill', total: 'Total', free: 'Free', busy: 'Ordering', paying: 'Bill', t: 'T' },
@@ -48,7 +48,7 @@ export default {
     retrait: { title: 'Order 0381', pieces: ['Shirt × 3', 'Suit', 'Caftan'], paid: 'Deposit', due: 'Left to pay', give: 'Hand over', scan: 'Reading the ticket' },
   },
   ar: {
-    carnet: { title: 'كناش الكريدي', clients: [['م', 'مقهى الريف'], ['ر', 'السيدة رقية'], ['ح', 'الحاج إدريس'], ['ف', 'فاطمة']], since: 'منذ 3 أسابيع', pay: 'تسديد', remind: 'تذكير واتساب جاهز', notes: ['12 تذكرة هذا الشهر', 'منذ 3 أسابيع', 'مشتريات الشهر', 'الخبز والحليب'], rest: 'الباقي' },
+    carnet: { title: 'كناش الكريدي', clients: [['م', 'مقهى الريف'], ['ر', 'السيدة رقية'], ['ح', 'الحاج إدريس'], ['ف', 'فاطمة']], since: 'منذ 3 أسابيع', pay: 'تسديد', remind: 'تذكير واتساب جاهز', notes: ['12 تذكرة هذا الشهر', 'منذ 3 أسابيع', 'مشتريات الشهر', 'الخبز والحليب'], rest: 'الباقي', wa: 'واتساب' },
     stock: { title: 'المخزون', sale: 'بيع', low: 'قارب على النفاد', dlc: 'ينتهي بعد يومين', items: ['Coca-Cola 1 L', 'Lait Centrale 1 L', 'Yaourt Jaouda'], threshold: 'الحد' },
     langs: { item: 'Caftan Velours', variant: 'المقاس S · أحمر', due: 'المبلغ المستحق', thanks: 'شكراً على زيارتكم', ticket: 'التذكرة' },
     salle: { wait: '12 دقيقة', room: 'القاعة', tables: '8 طاولات', table: 'الطاولة 4', items: [['طاجين دجاج', 85], ['شاي بالنعناع', 18]], kitchen: 'في المطبخ', served: 'تم التقديم', bill: 'الحساب', total: 'المجموع', free: 'فارغة', busy: 'قيد الطلب', paying: 'الحساب', t: 'ط' },

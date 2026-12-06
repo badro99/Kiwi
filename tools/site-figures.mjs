@@ -18,10 +18,10 @@ import { ROOT, esc } from './site-chrome.mjs';
 import WORDS from '../content/site/figures.mjs';
 
 const ARABIC = /[؀-ۿ]/;
-const MINT = '#7DF2B0';
-const INK = '#04110B';
-const wa = (o) => `rgba(242,245,243,${o})`;
-const ma = (o) => `rgba(125,242,176,${o})`;
+export const MINT = '#7DF2B0';
+export const INK = '#04110B';
+export const wa = (o) => `rgba(242,245,243,${o})`;
+export const ma = (o) => `rgba(125,242,176,${o})`;
 
 /* Les niveaux de trait de l'ancienne landing : allumé, posé, éteint. */
 const TIER = {
@@ -44,7 +44,7 @@ function iconPaths(name) {
 }
 
 /* Un nombre écrit comme la caisse l'écrit dans chaque langue. */
-function num(n, locale, dec = 0) {
+export function num(n, locale, dec = 0) {
   const [int, frac] = Math.abs(Number(n)).toFixed(dec).split('.');
   const group = { fr: ' ', en: ',', ar: '.' }[locale];
   const out = int.replace(/\B(?=(\d{3})+(?!\d))/g, group);
@@ -71,7 +71,7 @@ let SEQ = 0;
 
 /* Le nécessaire à dessin d'une figure : coordonnées logiques (de gauche à
  * droite), trois calques. */
-function kit(locale, W, H) {
+export function kit(locale, W, H) {
   const rtl = locale === 'ar';
   const id = `fx${(++SEQ).toString(36)}`;
   const S = [];
@@ -218,13 +218,13 @@ function kit(locale, W, H) {
 }
 
 /* Des silhouettes reprises d'une figure à l'autre. */
-const robe = (cx, top, bottom) => `M${cx - 22} ${top} L${cx - 30} ${top + 8} L${cx - 41} ${top + 52} Q${cx - 43} ${top + 61} ${cx - 35} ${top + 62} L${cx - 30} ${top + 60} L${cx - 24} ${top + 34} L${cx - 35} ${bottom} Q${cx} ${bottom + 7} ${cx + 35} ${bottom} L${cx + 24} ${top + 34} L${cx + 30} ${top + 60} L${cx + 35} ${top + 62} Q${cx + 43} ${top + 61} ${cx + 41} ${top + 52} L${cx + 30} ${top + 8} L${cx + 22} ${top} Q${cx} ${top + 10} ${cx - 22} ${top} Z`;
+export const robe = (cx, top, bottom) => `M${cx - 22} ${top} L${cx - 30} ${top + 8} L${cx - 41} ${top + 52} Q${cx - 43} ${top + 61} ${cx - 35} ${top + 62} L${cx - 30} ${top + 60} L${cx - 24} ${top + 34} L${cx - 35} ${bottom} Q${cx} ${bottom + 7} ${cx + 35} ${bottom} L${cx + 24} ${top + 34} L${cx + 30} ${top + 60} L${cx + 35} ${top + 62} Q${cx + 43} ${top + 61} ${cx + 41} ${top + 52} L${cx + 30} ${top + 8} L${cx + 22} ${top} Q${cx} ${top + 10} ${cx - 22} ${top} Z`;
 const hanger = (k, cx, railY, shoulderY, stroke = wa(0.5)) => {
   k.path(`M${cx} ${shoulderY - 12} v-5 a6.5 6.5 0 1 1 6.5 -6.5`, { stroke, sw: 1.4, cap: 'round' });
   k.path(`M${cx - 30} ${shoulderY} L${cx} ${shoulderY - 12} L${cx + 30} ${shoulderY}`, { stroke, sw: 1.5, cap: 'round', join: 'round' });
   return railY;
 };
-const vase = (cx, top, s = 1) => {
+export const vase = (cx, top, s = 1) => {
   const X = (dx) => (cx + dx * s).toFixed(1);
   const Y = (dy) => (top + dy * s).toFixed(1);
   return `M${X(-18)} ${Y(0)} Q${X(0)} ${Y(-4)} ${X(18)} ${Y(0)} L${X(16)} ${Y(10)} Q${X(12)} ${Y(16)} ${X(14)} ${Y(30)} Q${X(56)} ${Y(50)} ${X(56)} ${Y(94)} Q${X(58)} ${Y(140)} ${X(26)} ${Y(160)} L${X(22)} ${Y(170)} L${X(-22)} ${Y(170)} L${X(-26)} ${Y(160)} Q${X(-58)} ${Y(140)} ${X(-56)} ${Y(94)} Q${X(-56)} ${Y(50)} ${X(-14)} ${Y(30)} Q${X(-12)} ${Y(16)} ${X(-16)} ${Y(10)} Z`;
