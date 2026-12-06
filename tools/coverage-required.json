@@ -59,5 +59,8 @@
     {"surface": "dashboard-analysis-calculator", "locale": "fr", "viewports": ["desktop", "tablet", "phone"], "reason": "Calcul au centime, enregistrement et reprise après erreur sur chaque appareil."},
     {"surface": "dashboard-analysis-calculator-error", "locale": "fr", "viewports": ["desktop", "tablet", "phone"], "reason": "Calcul au centime, enregistrement et reprise après erreur sur chaque appareil."}
   ],
+  "skins": [
+    {"cell": "caisse-restaurant|fr|desktop", "skin": "2027", "reason": "Design 2027 est la caisse de chaque client depuis le 26 nov. 2026 : la cellule doit prouver que la branche du kit a tourné, pas seulement le repli classique (tools/coverage-skin.cjs)."}
+  ],
   "blocked": []
 }

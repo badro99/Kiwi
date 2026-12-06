@@ -779,7 +779,7 @@ for (const test of [
   /* Per assertion, not per suite: a suite that runs one handler and greps 35 lines is mostly text. Pinned, only down. */
   'assertion-mix-test.mjs', 'coverage-runtime-mutation-test.mjs',
   /* Real code coverage (V8) of functions/ and assets/: the tool's cheap self-test; `npm run coverage` is the minutes-long measurement. */
-  'coverage-report-test.mjs',
+  'coverage-report-test.mjs', 'coverage-skin-test.mjs',
   'wave-o-infra-test.mjs',
   'assertion-provenance-test.mjs',
   /* TypeScript reads functions/ as plain JS (checkJs): type errors per file pinned, only ever down. */
@@ -3219,10 +3219,10 @@ else {
   const reached = guard.reachedCells();
   const required = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'coverage-required.json'), 'utf8'));
   const blocked = new Set((required.blocked || []).map((b) => b.cell));
-  const need = [];
-  for (const row of required.required) for (const v of row.viewports) need.push(`${row.surface}|${row.locale}|${v}`);
+  /* French cells, then each till cell's design: skin:<cell>|2027 only when the page painted 2027. */
+  const need = require('./coverage-skin.cjs').requiredKeys(required);
   const unreached = need.filter((k) => !blocked.has(k) && !reached.has(k));
-  if (unreached.length) unreached.forEach((k) => fail(`coverage cell ${k} is required and declared, but no passing suite reached its annotation in this run`));
+  if (unreached.length) unreached.forEach((k) => fail(k.startsWith('skin:') ? `coverage ${k}: no passing suite saw the page paint this design (tools/coverage-skin.cjs)` : `coverage cell ${k} is required and declared, but no passing suite reached its annotation in this run`));
   else ok(`${need.length - blocked.size} required French cells reached at run time (${[...reached.keys()].filter((k) => !k.startsWith('claim:')).length} annotated cells reached in all)`);
   /* Each landing claim names the assertions that prove it; finding the text in a
      test is not proof that it ran (tenth rating, landing#1). */

@@ -26,6 +26,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import coverageSkin from './coverage-skin.cjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -81,6 +82,8 @@ async function till(tr, { kit }) {
   await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 20000 });
   await page.waitForFunction((id) => typeof tables !== 'undefined' && !!tables[id], { timeout: 20000 }, T);
   await wait(500);
+  /* The cell counts for Design 2027 only when the page painted it (tools/coverage-skin.cjs). */
+  assert.equal(await coverageSkin.witnessSkin(page, 'caisse-restaurant|fr|desktop'), kit ? '2027' : 'classic', 'the till painted the design this run asked for');
   /* The demo till opens on takeaway: the floor, by the rail (2027) or the mode pill. */
   if (kit) await page.click('k-rail >>> [data-id="floor"]');
   else await page.click('.mode-pill[data-mode="salle"]');
