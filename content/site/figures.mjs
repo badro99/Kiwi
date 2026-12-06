@@ -23,6 +23,7 @@ export default {
     depot: { title: 'Dépôt 0381', rows: [['Chemise × 3', 45], ['Costume', 60], ['Caftan', 80]], back: 'À retirer jeudi 12', tags: 'Étiquettes' },
     file: { cols: ['À faire', 'Prête', 'Historique'], late: 'En retard', told: 'Client prévenu', order: 'N°', pieces: 'pièces', piece: 'pièce', pickup: 'Retrait' },
     offline: { off: 'Sans réseau', on: 'Réseau revenu', wait: 'En attente', sent: 'Envoyés', ticket: 'Ticket' },
+    hub: { pay: 'Encaisser', thanks: 'شكرا لزيارتكم', count: 'Inventaire · 2 au lieu de 4', table: 'Table 7', till: 'Caisse', kitchen: 'Cuisine' },
     retrait: { title: 'Commande 0381', pieces: ['Chemise × 3', 'Costume', 'Caftan'], paid: 'Acompte', due: 'Reste à payer', give: 'Remettre', scan: 'Lecture du ticket' },
   },
   en: {
@@ -45,6 +46,7 @@ export default {
     depot: { title: 'Drop-off 0381', rows: [['Shirt × 3', 45], ['Suit', 60], ['Caftan', 80]], back: 'Ready Thursday 12', tags: 'Tags' },
     file: { cols: ['To do', 'Ready', 'History'], late: 'Late', told: 'Customer told', order: 'No.', pieces: 'items', piece: 'item', pickup: 'Pickup' },
     offline: { off: 'No network', on: 'Back online', wait: 'Waiting', sent: 'Sent', ticket: 'Ticket' },
+    hub: { pay: 'Take payment', thanks: 'شكرا لزيارتكم', count: 'Stock count · 2, not 4', table: 'Table 7', till: 'Till', kitchen: 'Kitchen' },
     retrait: { title: 'Order 0381', pieces: ['Shirt × 3', 'Suit', 'Caftan'], paid: 'Deposit', due: 'Left to pay', give: 'Hand over', scan: 'Reading the ticket' },
   },
   ar: {
@@ -67,6 +69,7 @@ export default {
     depot: { title: 'إيداع 0381', rows: [['قميص × 3', 45], ['بذلة', 60], ['قفطان', 80]], back: 'الاستلام يوم الخميس 12', tags: 'الملصقات' },
     file: { cols: ['للإنجاز', 'جاهزة', 'السجل'], late: 'متأخرة', told: 'تم إخبار الزبون', order: 'رقم', pieces: 'قطع', piece: 'قطعة', pair: 'قطعتان', pickup: 'الاستلام' },
     offline: { off: 'بلا شبكة', on: 'رجعت الشبكة', wait: 'في الانتظار', sent: 'أُرسلت', ticket: 'تذكرة' },
+    hub: { pay: 'تحصيل', thanks: 'شكرا لزيارتكم', count: 'الجرد · 2 بدل 4', table: 'الطاولة 7', till: 'الصندوق', kitchen: 'المطبخ' },
     retrait: { title: 'الطلب 0381', pieces: ['قميص × 3', 'بذلة', 'قفطان'], paid: 'تسبيق', due: 'الباقي للأداء', give: 'تسليم', scan: 'قراءة التذكرة' },
   },
 };

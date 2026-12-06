@@ -30,6 +30,7 @@ import hubCopy from '../content/features/pages/hub.mjs';
 import caisseCopy from '../content/features/pages/caisse.mjs';
 import stockCopy from '../content/features/pages/stock.mjs';
 import orderproCopy from '../content/features/pages/orderpro.mjs';
+import { emblem } from './site-emblems.mjs';
 
 const CHECK = process.argv.includes('--check');
 const COPY = Object.freeze({ caisse: caisseCopy, stock: stockCopy, orderpro: orderproCopy });
@@ -259,6 +260,11 @@ ${finalCta(entry.plan, copy.plan.demo, locale)}
 </main>`;
 }
 
+/* Sur le hub, chaque carte porte un emblème dessiné, comme les cartes de
+ * l'accueil (tools/site-emblems.mjs) ; les captures du vrai produit restent en
+ * tête de chaque page. Le dessin est décoratif : le lien porte le titre. */
+const CARD_EMBLEM = Object.freeze({ caisse: 'caisse', stock: 'catalogue', orderpro: 'orderpro' });
+
 function hubMain(locale) {
   const copy = hubCopy[locale];
   const f = FEAT[locale];
@@ -267,7 +273,7 @@ function hubMain(locale) {
     const page = COPY[entry.id][locale];
     const price = prices[PLAN_INDEX[entry.plan]];
     return `<li class="feature-card"><a href="${esc(entry.routes[locale])}" data-feature-link="${esc(entry.id)}">`
-      + `<span class="feature-card-shot${page.hero.phone ? ' is-phone' : ''}">${img(page.hero.shot, locale, page.hero.alt, { phone: page.hero.phone })}</span>`
+      + `<span class="feature-card-shot is-emblem">${emblem(CARD_EMBLEM[entry.id], locale, null, 'fx--thumb')}</span>`
       + `<span class="feature-card-body"><span class="feature-card-top">${icon(entry.icon)}<span class="feature-card-plan">Kiwi ${esc(planName(entry.plan))} · ${esc(f.from)} ${num(money(price.monthly, locale), locale)} ${esc(p.currency)}${esc(p.monthlySuffix)}</span></span>`
       + `<h3>${esc(page.nav)}</h3><span class="feature-card-summary">${esc(page.card)}</span>`
       + `<span class="feature-card-go">${esc(copy.read)} ${icon('arrow_forward')}</span></span></a></li>`;

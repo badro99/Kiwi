@@ -9,7 +9,7 @@
  * d'œil, à 360 px de large comme à 700. Même nécessaire à dessin (kit), même
  * miroir en arabe, même horloge de 9 s ; au repos, l'image finale. */
 import { esc } from './site-chrome.mjs';
-import { kit, wa, ma, MINT, robe, vase } from './site-figures.mjs';
+import { kit, wa, ma, MINT, INK, robe, vase } from './site-figures.mjs';
 import WORDS from '../content/site/figures.mjs';
 
 const ARABIC = /[\u0600-\u06FF]/;
@@ -361,9 +361,135 @@ export function emblem(name, locale, alt, cls = '') {
       k.g('k-b', () => { e.node(314, 132, 44, 'cloud_done', { on: true, size: 32 }); e.cap(314, 206, o.on, { anchor: 'middle', size: 11, fill: ma(0.8) }); });
       return k.svg();
     },
+    /* Les cartes du hub « Fonctionnalités ». La caisse : on encaisse sur la
+     * tablette, le ticket sort de l'imprimante, avec sa ligne en arabe. */
+    caisse() {
+      const h = w.hub;
+      const k = kit(locale, 480, 280);
+      const e = vocab(k);
+      e.wash(140, 160, 160, 130, 0.7);
+      e.wash(378, 150, 130, 140, 0.55);
+      e.chip(24, 34, 236, 216, { r: 18 });
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 3; c++) {
+          const x = 40 + c * 70;
+          const y = 52 + r * 56;
+          e.chip(x, y, 62, 48, { r: 10, flat: true, fill: wa(0.04) });
+          k.circ(x + 17, y + 17, 7, { fill: wa(0.09) });
+          e.bar(x + 10, y + 33, 26 + ((r + c) % 2) * 14, { fill: wa(0.14) });
+        }
+      }
+      k.line(40, 170, 244, 170, { stroke: wa(0.12), dash: '3 4' });
+      e.bar(40, 182, 40, { fill: wa(0.12) });
+      k.t(244, 190, k.n(295, 2), { size: 14, mono: true, anchor: 'end', op: 0.7, weight: 500 });
+      // Le bouton, seule chose allumée.
+      e.halo(142, 222, 116, 0.9);
+      e.chip(40, 205, 204, 34, { r: 12, on: true });
+      e.t(142, 222.5, `${h.pay} · ${k.n(295)}`, { size: 13, anchor: 'middle', mid: true, fill: MINT, weight: 500 });
+      e.link('M244 222 C 284 222 268 72 300 72', { on: true });
+      // L'imprimante et le ticket qui en sort.
+      e.chip(300, 40, 156, 60, { r: 14 });
+      e.bar(318, 56, 40, { fill: wa(0.12) });
+      k.circ(436, 58, 3, { fill: wa(0.35) });
+      k.rect(318, 86, 120, 6, { r: 3, fill: '#020302', stroke: wa(0.1) });
+      k.g('k-in', () => {
+        e.chip(324, 92, 108, 162, { r: 4, flat: true, fill: '#101513', stroke: wa(0.16) });
+        e.t(378, 112, 'KIWI', { size: 11, mono: true, anchor: 'middle', op: 0.55, weight: 500 });
+        [[126, 46], [140, 34]].forEach(([y, wd]) => { e.bar(338, y, wd, { h: 4 }); e.bar(400, y, 18, { h: 4 }); });
+        k.line(338, 156, 418, 156, { stroke: wa(0.16), dash: '3 3' });
+        e.t(378, 176, h.thanks, { size: 11, anchor: 'middle', op: 0.75 });
+        k.t(418, 204, k.mad(295), { raw: true, size: 16, mono: true, anchor: 'end', op: 0.94, weight: 500 });
+        k.code(340, 218, 76, 14, 0.4);
+      });
+      return k.svg();
+    },
+
+    /* Stock et catalogue : chaque modèle en tailles et couleurs ; l'inventaire
+     * compte 2 là où le stock en attendait 4. */
+    catalogue() {
+      const h = w.hub;
+      const k = kit(locale, 480, 280);
+      const e = vocab(k);
+      e.wash(240, 140, 230, 140, 0.7);
+      const xs = [176, 248, 320, 392];
+      const ys = [92, 144, 196];
+      k.ico('checkroom', 76, 47, 26, wa(0.5));
+      ['S', 'M', 'L', 'XL'].forEach((c, i) => e.t(xs[i], 51, c, { size: 13, anchor: 'middle', weight: 500, op: 0.55 }));
+      k.line(40, 68, 440, 68, { stroke: wa(0.1) });
+      const swatch = ['#d8d4c8', '#5b615d', '#0b0e0d'];
+      const counts = [[3, 5, 4, 0], [2, null, 6, 1], [4, 3, 2, 2]];
+      ys.forEach((y, r) => {
+        k.circ(76, y, 13, { fill: swatch[r], stroke: wa(r === 2 ? 0.34 : 0.14) });
+        counts[r].forEach((n, c) => {
+          if (n === null) return;
+          e.chip(xs[c] - 30, y - 21, 60, 42, { r: 10, flat: true, dash: n === 0 ? '3 3' : undefined, fill: wa(0.035) });
+          e.t(xs[c], y + 0.5, k.n(n), { size: 15, mono: true, anchor: 'middle', mid: true, op: n === 0 ? 0.3 : 0.6 });
+        });
+      });
+      // La case comptée : 4 attendus, 2 sur le portant ; la pastille dit l'écart.
+      const fx = xs[1];
+      const fy = ys[1];
+      e.halo(fx, fy, 110);
+      e.chip(fx - 30, fy - 21, 60, 42, { r: 10, on: true });
+      k.g('k-a', () => e.t(fx, fy + 0.5, k.n(4), { size: 17, mono: true, anchor: 'middle', mid: true, op: 0.7 }));
+      k.g('k-b', () => e.t(fx, fy + 1, k.n(2), { size: 20, mono: true, anchor: 'middle', mid: true, fill: MINT, weight: 500 }));
+      k.g('k-in', () => k.pill(240, 234, h.count, { kind: 'acc', anchor: 'middle', size: 13, h: 30, caps: false, pad: 16 }));
+      return k.svg();
+    },
+
+    /* OrderPro : le QR de la table, la commande sur le téléphone du client,
+     * puis la caisse et la cuisine. */
+    orderpro() {
+      const h = w.hub;
+      const k = kit(locale, 480, 280);
+      const e = vocab(k);
+      e.wash(206, 140, 150, 140);
+      // Le chevalet de table et son QR.
+      k.line(12, 216, 140, 216, { stroke: wa(0.18), sw: 1.5, cap: 'round' });
+      e.chip(28, 84, 96, 132, { r: 10 });
+      const qx = 44;
+      const qy = 100;
+      [[0, 0], [44, 0], [0, 44]].forEach(([dx, dy]) => {
+        k.rect(qx + dx + 1, qy + dy + 1, 18, 18, { r: 3, stroke: wa(0.55), sw: 2 });
+        k.rect(qx + dx + 6, qy + dy + 6, 8, 8, { r: 1.5, fill: wa(0.55) });
+      });
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < 8; j++) {
+          if ((i < 3 && j < 3) || (i > 4 && j < 3) || (i < 3 && j > 4)) continue;
+          if ((i * 7 + j * 3 + i * j) % 3 !== 0) continue;
+          k.rect(qx + i * 8 + 1, qy + j * 8 + 1, 6, 6, { r: 1, fill: wa(0.45) });
+        }
+      }
+      e.t(76, 192, h.table, { size: 12, anchor: 'middle', op: 0.55 });
+      e.link('M124 148 L160 148');
+      // Le téléphone du client, allumé : il ajoute un plat.
+      e.halo(206, 140, 150);
+      e.chip(160, 26, 92, 230, { r: 20, on: true });
+      e.bar(192, 38, 28, { fill: ma(0.3) });
+      for (let i = 0; i < 4; i++) {
+        const y = 60 + i * 44;
+        const on = i === 1;
+        if (on) e.chip(166, y - 4, 80, 40, { r: 10, flat: true, fill: ma(0.1), stroke: ma(0.5) });
+        e.chip(172, y + 2, 24, 24, { r: 6, flat: true, fill: wa(0.07) });
+        e.bar(202, y + 6, on ? 24 : 20, { fill: on ? wa(0.42) : wa(0.16) });
+        e.bar(202, y + 17, 14, { h: 4, fill: wa(0.1) });
+        if (on) { k.circ(234, y + 14, 8, { fill: MINT }); k.ico('add', 234, y + 14, 13, INK); }
+        else { k.circ(234, y + 14, 8, { stroke: wa(0.3) }); k.ico('add', 234, y + 14, 12, wa(0.55)); }
+      }
+      e.bar(190, 244, 32, { h: 3, fill: wa(0.25) });
+      // La commande passe par la caisse avant la cuisine.
+      e.link('M252 140 L292 140', { on: true });
+      e.link('M340 140 L396 140', { on: true, cls: 'd2' });
+      e.node(316, 140, 24, 'point_of_sale');
+      e.node(420, 140, 24, 'chef_hat');
+      e.cap(316, 188, h.till, { anchor: 'middle', size: 11.5 });
+      e.cap(420, 188, h.kitchen, { anchor: 'middle', size: 11.5 });
+      return k.svg();
+    },
   };
 
   if (!EMB[name]) throw new Error(`emblème inconnu : ${name}`);
   const rtl = locale === 'ar' ? ' is-rtl' : '';
-  return `<figure class="fx fx--em fx--${name}${rtl}${cls ? ' ' + cls : ''}" role="img" aria-label="${esc(alt)}"><span class="fx-stage" aria-hidden="true">${EMB[name]()}</span></figure>`;
+  const label = alt == null ? ' aria-hidden="true"' : ` role="img" aria-label="${esc(alt)}"`;
+  return `<figure class="fx fx--em fx--${name}${rtl}${cls ? ' ' + cls : ''}"${label}><span class="fx-stage" aria-hidden="true">${EMB[name]()}</span></figure>`;
 }

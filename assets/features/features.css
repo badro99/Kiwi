@@ -233,6 +233,31 @@ html[lang="ar"] .related-kicker { letter-spacing: 0; text-transform: none; }
 [dir="rtl"] .feature-card-shot img { object-position: top right; }
 .feature-card-shot.is-phone { display: flex; justify-content: center; padding-block-start: 22px; }
 .feature-card-shot.is-phone img { width: 58%; height: auto; border-radius: 22px 22px 0 0; object-fit: initial; }
+/* Les emblèmes du hub (tools/site-emblems.mjs) : le dessin sur fond presque
+ * noir des cartes de l'accueil, une seule chose allumée en menthe. Ces règles
+ * reprennent celles de assets/site/site.css pour ce cadre. Au repos et en
+ * mouvement réduit, l'image finale ; sinon l'horloge de 9 s de la marque. */
+.feature-card-shot.is-emblem { position: relative; background: radial-gradient(90% 80% at 50% 115%, rgba(15, 74, 50, .32), transparent 70%), linear-gradient(180deg, #070a09, #020302); }
+.feature-card-shot .fx, .feature-card-shot .fx-stage { position: relative; display: block; height: 100%; margin: 0; }
+.feature-card-shot .fx-svg { position: absolute; inset: 0; display: block; width: 94%; height: 90%; margin: auto; overflow: visible; font-family: var(--font); }
+.feature-card-shot .fx-svg text { font-feature-settings: "tnum" 1, "lnum" 1; }
+.feature-card-shot .fx-svg .m { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+.feature-card-shot .fx-svg .ar { font-family: var(--font-ar); }
+.feature-card-shot .fx-svg .u { font-family: var(--font); letter-spacing: .06em; }
+.feature-card-shot .fx-svg :is(.k-a, .k-ring) { opacity: 0; }
+.feature-card-shot .fx-svg .k-flow { stroke-dasharray: 12 120; stroke-dashoffset: -44; opacity: 0; }
+.feature-card-shot .fx-svg .k-ring { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes fc-in { 0%, 30% { opacity: 0; transform: translateY(6px); } 38%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; transform: none; } }
+  @keyframes fc-a { 0%, 30% { opacity: 1; } 36%, 94% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes fc-b { 0%, 30% { opacity: 0; } 36%, 94% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes fc-flow { 0% { stroke-dashoffset: 12; opacity: 0; } 4% { opacity: 1; } 28% { stroke-dashoffset: -100; opacity: 1; } 31%, 100% { stroke-dashoffset: -100; opacity: 0; } }
+  .feature-card-shot .fx-svg .k-in { animation: fc-in 9s cubic-bezier(.34, 1.45, .5, 1) infinite both; }
+  .feature-card-shot .fx-svg .k-a { animation: fc-a 9s var(--ease) infinite both; }
+  .feature-card-shot .fx-svg .k-b { animation: fc-b 9s var(--ease) infinite both; }
+  .feature-card-shot .fx-svg .k-flow { animation: fc-flow 9s var(--ease) infinite both; }
+  .feature-card-shot .fx-svg .d2 { animation-delay: 1.8s; }
+}
 .feature-card-body { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 24px; }
 .feature-card-top { display: flex; align-items: center; gap: 10px; color: var(--atlas-ink); font-size: 13px; font-weight: 500; }
 .feature-card-top .ms { width: 22px; height: 22px; color: var(--atlas); }
