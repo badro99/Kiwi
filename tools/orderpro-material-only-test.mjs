@@ -48,10 +48,8 @@ for (const [kind, name] of calls) {
 /* 3 · aucun fichier de la page client ne nomme plus Lucide */
 const html = read('OrderPro.html');
 const scripts = [...html.matchAll(/<script[^>]+src="(assets\/orderpro[^"?]+)/g)].map((m) => m[1]);
-ok(scripts.length >= 3, 'OrderPro.html loads its scripts: ' + scripts.join(', '));
 const parts = [...page.matchAll(/"(assets\/orderpro\/[a-z-]+\.js)\?v=\d+"/g)].map((m) => m[1]);
-ok(parts.length >= 6, 'the page loads its parts: ' + parts.length);
-for (const f of [...new Set([...scripts, ...parts, 'assets/orderpro-guest.js', 'assets/orderpro-boutique.js', 'assets/orderpro-page.js'])]) {
-  ok(!/\blucide\b/i.test(read(f).replace(/\/\*[\s\S]*?\*\//g, '')), f + ' calls KiwiIcon, never Lucide');
-}
+const files = [...new Set([...scripts, ...parts, 'assets/orderpro-guest.js', 'assets/orderpro-boutique.js', 'assets/orderpro-page.js'])];
+const naming = files.filter((f) => /\blucide\b/i.test(read(f).replace(/\/\*[\s\S]*?\*\//g, '')));
+ok(scripts.length >= 3 && parts.length >= 6 && naming.length === 0, `the ${files.length} files of the client page (${scripts.length} scripts, ${parts.length} parts) call KiwiIcon, never Lucide` + (naming.length ? ': ' + naming.join(', ') : ''));
 console.log(`\n${n} checks passed · orderpro-material-only-test`);

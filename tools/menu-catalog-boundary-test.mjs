@@ -72,8 +72,9 @@ function holdsPrivacy({ seen, probes }) {
 }
 const real = runCatalog();
 holdsPrivacy(real);
-assert.deepEqual(Object.keys(real.probes).sort(), map.parts.filter(p => p.name !== 'state').map(p => p.name).sort(), 'every sibling factory was probed');
-assert.deepEqual(Object.keys(real.seen).sort(), map.parts.map(p => p.name).sort(), 'every factory was built');
+/* Every factory was built, and every sibling was probed. */
+assert.deepEqual({ built: Object.keys(real.seen).sort(), probed: Object.keys(real.probes).sort() },
+  { built: map.parts.map(p => p.name).sort(), probed: map.parts.filter(p => p.name !== 'state').map(p => p.name).sort() }, 'every factory was built and every sibling probed');
 const witness = (label, edit, pattern) => assert.throws(() => holdsPrivacy(runCatalog(edit)), pattern, 'witness: ' + label);
 witness('state returns its timer', (p, src) => p.name === 'state' ? src.replace('return { store, catById,', 'return { syncTimer, store, catById,') : src, /state hands out syncTimer/);
 witness('state parks its cloud cache on the window', (p, src) => p.name === 'state' ? src.replace('  const clouds = Object.create(null);', '  const clouds = window.clouds = Object.create(null);') : src, /can reach the state owner/);
