@@ -407,13 +407,17 @@ function tradeIndex(locale) {
  * Chaque écran est une vraie capture de la démo, prise à la taille de
  * l'appareil (tools/capture-site-shots.mjs). site.js lit data-at, une fraction
  * des mots de la phrase. Les cadres sont dessinés en CSS (site.css). */
+// Six appareils photographiés (images générées pour Kiwi, assets/site/devices/,
+// fond transparent). L'écran de chaque photo a été mesuré : `scr` donne sa boîte
+// en % de la photo, et la vraie capture de la caisse s'y pose, nette.
+// `dw` est la largeur de l'appareil en cqw de la scène, `r` le rayon de l'écran.
 const DEVICES = [
-  { kind: 'ipad', shot: 'epicerie-ouverture', w: 1280, h: 800, word: null },
-  { kind: 'terminal', shot: 'epicerie-caisse', w: 1280, h: 800, word: /^(encaisse|rings|يسجّل)/i },
-  { kind: 'android', shot: 'epicerie-stock-phone', w: 390, h: 844, word: /^(stock|المخزون)/i },
-  { kind: 'pc', shot: 'epicerie-carnet-pc', w: 1024, h: 768, word: /^(note|notes|ويقيّد|يقيّد)/i },
-  { kind: 'tablet', shot: 'epicerie-horsligne', w: 1280, h: 800, word: /^(internet|انقطع)/i },
-  { kind: 'iphone', shot: 'dashboard-phone', w: 390, h: 844, word: /^(soir|night|المساء)/i },
+  { kind: 'ipad', shot: 'epicerie-ouverture', w: 1280, h: 800, word: null, photo: [1200, 837] },
+  { kind: 'terminal', shot: 'epicerie-terminal', w: 1366, h: 724, word: /^(encaisse|rings|يسجّل)/i, photo: [1200, 1054] },
+  { kind: 'android', shot: 'epicerie-stock-phone', w: 390, h: 844, word: /^(stock|المخزون)/i, photo: [576, 1100] },
+  { kind: 'pc', shot: 'epicerie-carnet-pc', w: 1024, h: 768, word: /^(note|notes|ويقيّد|يقيّد)/i, photo: [1200, 1223] },
+  { kind: 'tablet', shot: 'epicerie-horsligne', w: 1280, h: 757, word: /^(internet|انقطع)/i, photo: [1200, 883] },
+  { kind: 'iphone', shot: 'dashboard-phone', w: 390, h: 844, word: /^(soir|night|المساء)/i, photo: [560, 1100] },
 ];
 function statementScreens(locale, text) {
   const names = HOME_COPY[locale].statement.devices;
@@ -426,10 +430,9 @@ function statementScreens(locale, text) {
   const clock = '<span class="dev-bar" aria-hidden="true"><b>15:00</b>' + icon('wifi_off') + icon('battery_5_bar') + '</span>';
   const devs = DEVICES.map((d, i) => {
     const [, alt] = names[i];
+    const photo = `<img class="dev-photo" src="/assets/site/devices/${d.kind}.webp" width="${d.photo[0]}" height="${d.photo[1]}" alt="" aria-hidden="true" loading="lazy" decoding="async">`;
     const img = `<img src="${esc(shotSrc(d.shot, locale))}" width="${d.w}" height="${d.h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
-    const extra = d.kind === 'terminal' ? '<span class="dev-base" aria-hidden="true"><span class="dev-paper"></span></span>'
-      : d.kind === 'pc' ? '<span class="dev-stand" aria-hidden="true"></span><span class="dev-drawer" aria-hidden="true"></span>' : '';
-    return `<div class="dev dev--${d.kind}${i ? '' : ' is-on'}" data-dev data-at="${at[i].toFixed(3)}"><div class="dev-body"><div class="dev-screen">${d.kind === 'tablet' ? clock : ''}${img}</div></div>${extra}</div>`;
+    return `<div class="dev dev--${d.kind}${i ? '' : ' is-on'}" data-dev data-at="${at[i].toFixed(3)}">${photo}<div class="dev-screen">${d.kind === 'tablet' ? clock : ''}${img}</div></div>`;
   }).join('');
   const caption = names.map(([name], i) => `<span${i ? '' : ' class="is-on"'}><b>${String(i + 1).padStart(2, '0')}</b>${esc(name)}</span>`).join('');
   return `<figure class="statement-device devices">

@@ -168,12 +168,15 @@ async function dash(locale, view) {
  * à la taille de l'appareil qui le montre (téléphone, vieux PC en 4/3, tablette). */
 const PHONE = { width: 390, height: 844 };
 const OLD_PC = { width: 1024, height: 768 };
+// Les écrans des photos d'appareils de l'accueil : le terminal Android est plus large que 16:10.
+const TERMINAL = { width: 1366, height: 724 };
+const RUGGED = { width: 1280, height: 757 };
 
 const SCENES = {
   'epicerie-ouverture': async (l) => { const p = await till(l, null, undefined, { open: false }); await sleep(1200); await press(p, ['Ouvrir la caisse', 'Open till', 'افتح الصندوق']); await sleep(1500); await shoot(p, `epicerie-ouverture-${l}`); },
   'epicerie-stock-phone': async (l) => { const p = await till(l, 'epicerie', PHONE); await tap(p, 'button.ep-card[data-ep-item]', [1, 1, 3]); await shoot(p, `epicerie-stock-phone-${l}`); },
   'epicerie-carnet-pc': async (l) => { const p = await till(l, 'epicerie', OLD_PC); await rail(p, 'carnet'); await sleep(1500); await shoot(p, `epicerie-carnet-pc-${l}`); },
-  'epicerie-horsligne': async (l) => { const p = await till(l, 'epicerie'); await tap(p, 'button.ep-card[data-ep-item]', [2, 3, 3]); await p.setOfflineMode(true); await p.evaluate(() => window.dispatchEvent(new Event('offline'))); await sleep(2500); await shoot(p, `epicerie-horsligne-${l}`); },
+  'epicerie-horsligne': async (l) => { const p = await till(l, 'epicerie', RUGGED); await tap(p, 'button.ep-card[data-ep-item]', [2, 3, 3]); await p.setOfflineMode(true); await p.evaluate(() => window.dispatchEvent(new Event('offline'))); await sleep(2500); await shoot(p, `epicerie-horsligne-${l}`); },
   'dashboard-phone': async (l) => { const p = await dash(l, PHONE); await shoot(p, `dashboard-phone-${l}`); },
   'resto-salle': async (l) => { const p = await till(l); await p.mouse.click(22, 32); await sleep(1500); await shoot(p, `resto-salle-${l}`); },
   'resto-ticket': async (l) => { const p = await till(l); await restaurantTicket(p); await shoot(p, `resto-ticket-${l}`); },
@@ -184,6 +187,7 @@ const SCENES = {
   'boutique-echanges': async (l) => { const p = await till(l, 'boutique'); await rail(p, 'echanges'); await sleep(1500); await shoot(p, `boutique-echanges-${l}`); },
   'boutique-inventaire': async (l) => { const p = await till(l, 'boutique'); await rail(p, 'inventaire'); await sleep(1500); await shoot(p, `boutique-inventaire-${l}`); },
   'epicerie-caisse': async (l) => { const p = await till(l, 'epicerie'); await tap(p, 'button.ep-card[data-ep-item]', [0, 1, 1, 5, 6]); await shoot(p, `epicerie-caisse-${l}`); },
+  'epicerie-terminal': async (l) => { const p = await till(l, 'epicerie', TERMINAL); await tap(p, 'button.ep-card[data-ep-item]', [0, 1, 1, 5, 6]); await shoot(p, `epicerie-terminal-${l}`); },
   'epicerie-carnet': async (l) => { const p = await till(l, 'epicerie'); await rail(p, 'carnet'); await sleep(1500); await shoot(p, `epicerie-carnet-${l}`); },
   'epicerie-stock': async (l) => { const p = await till(l, 'epicerie'); await rail(p, 'stock'); await sleep(1500); await shoot(p, `epicerie-stock-${l}`); },
   'maison-vente': async (l) => { const p = await till(l, 'maison'); await shoot(p, `maison-vente-${l}`); },
