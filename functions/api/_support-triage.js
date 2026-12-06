@@ -58,20 +58,37 @@ const HEAD_CHARS = 1500, TAIL_CHARS = 700, GAP = ' […] ';
  * le début, la fin, et ce que le milieu contient de phrases qui portent un signal
  * d'urgence (les mêmes mots que le plancher de classify), dans la limite du budget.
  * Le ticket lui-même reste entier ; seule la copie envoyée au modèle est ramenée. */
+/* r22 tickets#A1 · une phrase décisive n'a pas toujours un mot d'urgence (« on prend les commandes
+ * sur papier depuis dix heures »). Au milieu, une phrase répétée, au chiffre près, ne compte qu'une
+ * fois : un remplissage ou un journal collé ne prend plus le budget. Les phrases restantes passent
+ * dans cet ordre : celles du plancher d'urgence, puis celles qui disent le plus un état ou une durée
+ * (négation, « depuis », « sans », un nombre, un montant ; darija et arabe aussi), puis les autres.
+ * Le texte envoyé garde l'ordre du message. */
+const SENTENCES = /(?<=[.!?؟\n])\s+/;
+const STATE_SIGNAL = /\b(?:ne|n'|pas|plus|rien|aucune?|jamais|sans|depuis|toujours|encore|personne|mad|dhs?|dirhams?)\b|\d+|(?:^|\s)(?:ما|لا|والو|بلا|مازال|حتى)(?=\s|[،.]|$)|من الصباح|ما بقا/g;
 export function fitSummary(summary, max = MAX_SUMMARY_CHARS) {
   const full = cleanText(summary, 20000);
   if (full.length <= max) return full;
   const head = full.slice(0, HEAD_CHARS), tail = full.slice(-TAIL_CHARS);
   const middle = full.slice(HEAD_CHARS, full.length - TAIL_CHARS);
   let budget = max - head.length - tail.length - 2 * GAP.length;
+  const shape = (text) => text.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
+  const seen = new Set([...head.split(SENTENCES), ...tail.split(SENTENCES)].map(shape));
+  const candidates = [];
+  middle.split(SENTENCES).forEach((sentence, at) => {
+    const piece = sentence.trim().slice(0, 400), key = shape(piece);
+    if (!piece || seen.has(key)) return;
+    seen.add(key);
+    const low = piece.toLowerCase();
+    candidates.push({ at, piece, rank: URGENT_SIGNAL.test(low) ? 100 : (low.match(STATE_SIGNAL) || []).length });
+  });
   const picked = [];
-  for (const sentence of middle.split(/(?<=[.!?؟\n])\s+/)) {
-    const piece = sentence.trim().slice(0, 400);
-    if (!piece || !URGENT_SIGNAL.test(piece.toLowerCase())) continue;
-    if (piece.length + 1 > budget) continue;
-    picked.push(piece); budget -= piece.length + 1;
+  for (const c of candidates.sort((a, b) => b.rank - a.rank || a.at - b.at)) {
+    if (c.piece.length + 1 > budget) continue;
+    picked.push(c); budget -= c.piece.length + 1;
   }
-  return head + GAP + (picked.length ? picked.join(' ') + GAP : '') + tail;
+  picked.sort((a, b) => a.at - b.at);
+  return head + GAP + (picked.length ? picked.map((c) => c.piece).join(' ') + GAP : '') + tail;
 }
 export const AI_TIMEOUT_MS = 12000;
 export const MAIL_TIMEOUT_MS = 8000;
