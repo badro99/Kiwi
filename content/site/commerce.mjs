@@ -94,6 +94,7 @@ export default {
     storeBody: 'L’équipe Kiwi la construit avec vos photos et vos rayons. Vos clients choisissent leur taille et leur ville, puis commandent sans carte : ils paient à la livraison.',
     storeAlt: 'Dessin : la boutique en ligne sur ordinateur et sur téléphone, avec l’annonce du haut, les articles, les tailles, la ville et le bouton Commander.',
     home: {
+      photoAlt: 'Un colis en kraft ouvert, une djellaba pliée dans du papier de soie, à côté d’un téléphone.',
       eyebrow: 'Kiwi Commerce',
       title: 'Votre boutique en ligne, sur le même stock.',
       body: 'Vos clients commandent depuis leur téléphone et paient à la livraison. Chaque commande arrive dans Kiwi, et la vitrine lit le stock de votre caisse.',
@@ -194,6 +195,7 @@ export default {
     storeBody: 'The Kiwi team builds it with your photos and your categories. Customers pick their size and their city, then order without a card: they pay on delivery.',
     storeAlt: 'Drawing: the online store on a computer and on a phone, with the top banner, the items, the sizes, the city and the Order button.',
     home: {
+      photoAlt: 'An open kraft parcel with a folded djellaba in tissue paper, next to a phone.',
       eyebrow: 'Kiwi Commerce',
       title: 'Your online store, on the same stock.',
       body: 'Customers order from their phone and pay on delivery. Every order lands in Kiwi, and the store window reads your till’s stock.',
@@ -294,6 +296,7 @@ export default {
     storeBody: 'فريق Kiwi يبنيه بصورك وأقسامك. يختار زبناؤك المقاس والمدينة، ثم يطلبون دون بطاقة بنكية: الدفع عند الاستلام.',
     storeAlt: 'رسم: المتجر الإلكتروني على الحاسوب وعلى الهاتف، مع الإعلان في الأعلى، والسلع، والمقاسات، والمدينة، وزر الطلب.',
     home: {
+      photoAlt: 'طرد من ورق الكرافت مفتوح، فيه جلابة مطوية في ورق الحرير، بجانب هاتف.',
       eyebrow: 'Kiwi Commerce',
       title: 'متجرك الإلكتروني، على نفس المخزون.',
       body: 'زبناؤك يطلبون من الهاتف ويدفعون عند الاستلام. كل طلب يصل إلى Kiwi، والواجهة تقرأ مخزون الكاشير.',

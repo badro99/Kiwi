@@ -1313,15 +1313,6 @@ html[lang="ar"] .statement-text { font-size: clamp(28px, 3.8vw, 54px); font-weig
 
 /* Le rythme : la sécurité passe sur le papier, la citation sur une bande riad,
  * l'appel final ne déborde plus sur le pied de page. */
-.section--paper { margin-block-start: var(--section); padding-block: var(--section); background: var(--bone); color: #0A0F0D; }
-.section--paper .title { color: #0A0F0D; }
-.section--paper .lede { color: rgba(10, 15, 13, .7); text-shadow: none; }
-.section--paper .secure-list { border-color: rgba(10, 15, 13, .14); }
-.section--paper .secure-list li { border-color: rgba(10, 15, 13, .14); }
-.section--paper .secure-list li::before { border-color: rgba(11, 110, 79, .3); background: rgba(11, 110, 79, .08); }
-.section--paper .secure-list li > .ms { color: var(--atlas); }
-.section--paper .secure-list h3 { color: #0A0F0D; }
-.section--paper .secure-list p { color: rgba(10, 15, 13, .7); }
 .section--band { margin-block-start: var(--section); padding-block: var(--section); background: radial-gradient(70% 90% at 50% 0%, rgba(11, 110, 79, .4), transparent 70%), #021d15; }
 .section--band .clients-stage { padding-block-end: 0; }
 .section--cta { overflow: clip; }
@@ -1572,7 +1563,6 @@ html[lang="ar"] :is(.title, .subtitle, .statement-text) { font-weight: 400; }
  * Les étiquettes de section passent en gris, sans pastille. */
 .eyebrow { color: var(--text-faint); }
 .eyebrow::before { content: none; }
-.section--paper .eyebrow { color: rgba(10, 15, 13, .55); }
 /* Les bandes riad et bone s'ouvrent au défilement : un panneau arrondi en
  * retrait qui s'élargit jusqu'au plein écran (site.js règle --wipe). */
 @media (min-width: 993px) and (prefers-reduced-motion: no-preference) {
@@ -1853,3 +1843,17 @@ html[lang="ar"] :is(.trade-card, .secure-list, .pillar-list li, .pillar, .proof-
   .devices-stage { aspect-ratio: 1 / .8; }
   .dev--android .dev-body, .dev--iphone .dev-body { width: 34cqw; }
 }
+
+/* Les métiers et la boutique en ligne en natures mortes : une photographie par
+ * métier, posée sur le même noir vert que la page, sans cadre lumineux. */
+.tindex-stage:has(.tindex-fig--photo) { background: #070B09; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.tindex-fig--photo { display: block; padding: 0; }
+.tindex-fig--photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tindex-fig--photo img { transform: scale(1.04); transition: transform 1400ms var(--ease); }
+.tindex-fig--photo.is-on img { transform: none; }
+.commerce-photo { margin: 0; border-radius: var(--radius); overflow: clip; background: #070B09; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.commerce-photo img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; }
+@media (prefers-reduced-motion: reduce) { .tindex-fig--photo img { transition: none; transform: none; } }
+.trade-card .thumb--photo { background: #070B09; }
+.trade-card .thumb--photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 55%; }
+@media (max-width: 991px) { .tindex-fig--photo img { object-position: 50% 64%; } }

@@ -648,7 +648,7 @@
 (function () {
   if (!window.matchMedia) return;
   var mq = window.matchMedia('(min-width: 993px) and (prefers-reduced-motion: no-preference)');
-  var bands = document.querySelectorAll('.section--band, .section--paper');
+  var bands = document.querySelectorAll('.section--band');
   if (!bands.length) return;
   var queued = false;
   function paint() {

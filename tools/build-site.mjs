@@ -363,15 +363,14 @@ function pricingSection(locale) {
  * 6/6 puis 4/4/4 sur une page métier (les cinq autres). Chaque vignette est
  * le tiers parlant de la vraie caisse (plan de salle, grille de caftans…). */
 const BENTO = { 6: [7, 5, 5, 7, 6, 6], 5: [6, 6, 4, 4, 4] };
-// La vignette de chaque carte est l'emblème du métier (tools/site-emblems.mjs) : peu de mots, une chose allumée.
-const CARD_FIGURE = { restaurant: 'salle', boutique: 'tailles', epicerie: 'scan', maison: 'prix', hotel: 'chambres', pressing: 'file' };
+// La vignette de chaque carte est la nature morte du métier (assets/site/art/<id>.webp).
 function tradeCards(locale, exclude) {
   const c = CHROME[locale];
   const list = TRADES.filter((t) => t.id !== exclude);
   return list.map((t, i) => {
     const tc = TRADE_COPY[t.id][locale];
     return `<a class="trade-card span-${BENTO[list.length][i]}" href="${esc(t.routes[locale])}">
-          <span class="thumb" aria-hidden="true">${emblem(CARD_FIGURE[t.id], locale, tc.name, 'fx--thumb')}</span>
+          <span class="thumb thumb--photo" aria-hidden="true"><img src="/assets/site/art/${t.id}.webp" width="1024" height="1024" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
           <div class="card-body">
             <div class="card-title"><span class="badge">${icon(t.icon)}</span><h3>${esc(tc.name)}</h3><span class="go">${esc(c.seePage)} ${icon('arrow_forward')}</span></div>
             <p>${esc(tc.card)}</p>
@@ -393,7 +392,8 @@ function tradeIndex(locale) {
             <span class="tindex-go"><span class="visually-hidden">${esc(c.seePage)}</span>${icon('arrow_forward')}</span>
           </a></li>`;
   }).join('');
-  const figs = TRADES.map((t, i) => `<div class="tindex-fig${i ? '' : ' is-on'}" data-i="${i}">${emblem(CARD_FIGURE[t.id], locale, TRADE_COPY[t.id][locale].name, 'fx--thumb')}</div>`).join('');
+  // Une nature morte par métier (photographies générées pour Kiwi, assets/site/art/).
+  const figs = TRADES.map((t, i) => `<div class="tindex-fig tindex-fig--photo${i ? '' : ' is-on'}" data-i="${i}"><img src="/assets/site/art/${t.id}.webp" width="1024" height="1024" alt="" aria-hidden="true" loading="lazy" decoding="async"></div>`).join('');
   return `<div class="tindex" data-tindex>
         <ol class="tindex-list" data-reveal>${rows}</ol>
         <div class="tindex-stage" aria-hidden="true">${figs}</div>
@@ -574,7 +574,7 @@ function renderHome(locale) {
 
     ${pricingSection(locale)}
 
-    <section class="section section--paper" id="security" aria-labelledby="security-title">
+    <section class="section" id="security" aria-labelledby="security-title">
       <div class="wrap">
         <div class="secure">
           <div class="section-head"><h2 class="title" id="security-title">${esc(h.security.title)}</h2><p class="lede">${esc(h.security.body)}</p></div>
@@ -716,7 +716,7 @@ function commerceHome(locale) {
           ${points(hc.points)}
           <div class="hero-actions">${arrowButton(COMMERCE.routes[locale], hc.more)}</div>
         </div>
-        <div class="commerce-stage" data-reveal>${emblem('vitrine', locale, k.heroAlt, 'fx--stage')}</div>
+        <div class="commerce-photo" data-reveal><img src="/assets/site/art/commerce.webp" width="1024" height="1024" alt="${esc(hc.photoAlt)}" loading="lazy" decoding="async"></div>
       </div>
     </section>`;
 }
