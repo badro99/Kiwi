@@ -133,7 +133,7 @@ ul, ol { padding: 0; list-style: none; }
   padding-inline: 32px;
 }
 .brand { justify-self: start; display: flex; align-items: center; min-height: 44px; }
-.brand img { width: auto; height: 40px; }
+.brand img { width: auto; height: 36px; }
 .nav-center {
   height: 56px;
   display: flex;
@@ -882,17 +882,21 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
 .cta .hero-actions { justify-content: center; }
 
 /* ── Pied de page ────────────────────────────────────────────────────────── */
-.site-footer { position: relative; margin-block-start: clamp(24px, 4vw, 56px); padding-block: 72px 40px; border-block-start: 1px solid var(--line); background: linear-gradient(transparent, rgba(0, 0, 0, .9) 260px); color: var(--text-soft); font-size: 15px; }
+.site-footer { position: relative; margin-block-start: clamp(24px, 4vw, 56px); padding-block: 72px 0; border-block-start: 1px solid var(--line); background: linear-gradient(transparent, rgba(0, 0, 0, .9) 260px); color: var(--text-soft); font-size: 15px; }
 .site-footer > .wrap { position: relative; isolation: isolate; }
 /* Le grand logo pâle se tient debout sur le trait du bas, derrière les colonnes. */
-.footer-mark { position: relative; z-index: -1; display: block; width: min(640px, 72%); margin: clamp(-150px, -10vw, -60px) auto 0; opacity: .05; pointer-events: none; }
-.footer-mark + .footer-base { margin-block-start: 0; }
+/* Le mot Kiwi géant, comme sur l'ancienne landing : le logo sert de masque à un dégradé
+   qui monte du vide vers la menthe, et le bas du mot passe sous le bord de la page. */
+.footer-mark { position: relative; height: clamp(112px, 34vw, 340px); margin-block-start: 40px; overflow: hidden; pointer-events: none; }
+.footer-mark::before { content: ""; position: absolute; inset: auto 0 0; height: 100%; background: radial-gradient(60% 100% at 50% 100%, rgba(125, 242, 176, .07), transparent 70%); }
+.footer-mark span { position: absolute; inset-block-start: 0; inset-inline-start: 50%; height: 122%; aspect-ratio: 855 / 455; transform: translateX(-50%); background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 2%, rgba(255, 255, 255, .045) 30%, rgba(125, 242, 176, .12) 62%, rgba(125, 242, 176, .22) 100%); -webkit-mask: url(/images/kiwi-logo.svg) center / 100% 100% no-repeat; mask: url(/images/kiwi-logo.svg) center / 100% 100% no-repeat; }
+[dir="rtl"] .footer-mark span { transform: translateX(50%); }
 .site-footer::before { content: ""; position: absolute; inset-block-start: -1px; inset-inline: 20%; height: 1px; background: linear-gradient(90deg, transparent, var(--mint), transparent); opacity: .7; }
 .footer-grid { display: grid; grid-template-columns: 2fr repeat(4, minmax(0, 1fr)); gap: 32px; }
 .footer-grid h2 { margin-block-end: 12px; color: var(--text); font-size: 14px; font-weight: 500; }
 .footer-grid ul { display: grid; gap: 6px; }
 .footer-grid a:hover { color: var(--text); }
-.footer-brand img { width: auto; height: 36px; margin-block-end: 16px; }
+.footer-brand img { width: auto; height: 32px; margin-block-end: 16px; }
 .footer-brand p + p { margin-block-start: 8px; color: var(--text-faint); }
 .footer-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-block-start: 48px; padding-block-start: 24px; border-block-start: 1px solid var(--line); color: var(--text-faint); font-size: 14px; }
 
@@ -1030,7 +1034,7 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
 @media (max-width: 992px) {
   .site-header { height: 72px; }
   .nav-shell { display: flex; justify-content: space-between; padding-inline: 20px; }
-  .brand img { height: 34px; }
+  .brand img { height: 32px; }
   .nav-center, .nav-end > .button { display: none; }
   .nav-end { gap: 10px; }
   .nav-menu { display: block; }

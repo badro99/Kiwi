@@ -163,7 +163,7 @@ function footer(locale) {
   return `<footer class="site-footer">
     <div class="wrap">
       <div class="footer-grid">
-        <div class="footer-brand"><img src="/images/kiwi-logo.svg" width="855" height="455" alt="Kiwi"><p>${esc(c.footerLine)}</p><p>${esc(c.madeIn)}</p></div>
+        <div class="footer-brand"><img src="/images/kiwi-mark.svg" width="902" height="1197" alt="Kiwi"><p>${esc(c.footerLine)}</p><p>${esc(c.madeIn)}</p></div>
         <nav aria-label="${esc(c.trades)}"><h2>${esc(c.trades)}</h2><ul>${tradeLinks}</ul></nav>
         <nav aria-label="${esc(c.product)}"><h2>${esc(c.product)}</h2><ul>
           <li><a href="${esc(FEATURE_LINKS.hub[locale])}">${esc(c.features)}</a></li>
@@ -186,9 +186,9 @@ function footer(locale) {
           <li><a href="${esc(wa(pricingCopy[locale].demoMessages.demo))}" target="_blank" rel="noreferrer">WhatsApp</a></li>
         </ul></div>
       </div>
-      <img class="footer-mark" src="/images/kiwi-logo.svg" width="855" height="455" alt="" aria-hidden="true" loading="lazy" decoding="async">
       <div class="footer-base"><p>© 2026 · Kiwi. ${esc(c.rights)}</p><p>${esc(c.trial)}</p></div>
     </div>
+    <div class="footer-mark" aria-hidden="true"><span></span></div>
   </footer>`;
 }
 
