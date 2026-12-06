@@ -1,0 +1,7 @@
+/* Morning briefing · the full low-stock list behind one tap (owner, 6 Dec 2026).
+   Sits under the line's evidence, column 1 of .briefing-line (planning-ui.css). */
+.briefing-items{grid-column:1;font:500 13px/1.4 var(--sans);color:var(--n-600)}
+.briefing-items summary{cursor:pointer;min-block-size:44px;display:flex;align-items:center;font-weight:600;color:var(--atlas)}
+.briefing-items ul{list-style:none;margin:0;padding:0;max-block-size:240px;overflow:auto}
+.briefing-items li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--n-200)}
+.briefing-items bdi{font:500 12px/1.4 var(--mono);color:var(--n-500);white-space:nowrap}

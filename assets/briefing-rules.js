@@ -180,6 +180,8 @@
     }
     return {
       id: 'low-stock:' + businessDay(now()), kind: 'low-stock', tone: 'warn', roles: ['owner', 'manager'], action: action,
+      /* The whole shortage, most urgent first, so the card can list it (owner, 6 Dec 2026). */
+      items: low.slice(0, 200).map(function (item) { return { id: String(item.id), name: String(item.name || item.id), balance: +item.balance, threshold: +item.threshold, unit: String(item.unit || '') }; }), more: Math.max(0, low.length - 200),
       copy: {
         fr: low.length + ' article' + (low.length > 1 ? 's sont' : ' est') + ' sous le seuil : ' + names + extra + '. Couverture : ' + coverageFr + '.',
         en: low.length + ' item' + (low.length > 1 ? 's are' : ' is') + ' below reorder level: ' + names + extra + '. Coverage: ' + coverageEn + '.',

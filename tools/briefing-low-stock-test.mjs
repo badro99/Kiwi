@@ -38,6 +38,22 @@ assert.equal(T.lowStockRule({ items: [{ id: 'x', tracked: true, balance: 0, thre
 assert.equal(T.lowStockRule({ items: [{ id: 'x', tracked: false, balance: 0, threshold: 5 }] }), null, 'untracked item suppresses');
 assert.equal(T.lowStockRule({ items: [{ id: 'x', tracked: true, balance: 8, threshold: 5 }] }), null, 'healthy stock stays silent');
 
+/* The whole shortage travels with the line and opens on the card (owner, 6 Dec 2026). */
+const many = T.lowStockRule({ items: Array.from({ length: 12 }, (_, i) => ({ id: 'item-' + i, name: 'Article ' + i, unit: 'kg', tracked: true, balance: i, threshold: 12 })).reverse() });
+assert.equal(many.items?.length, 12, 'every low item travels with the line, not only the three named in the copy');
+assert.deepEqual(many.items.slice(0, 2).map((x) => x.id), ['item-0', 'item-1'], 'most urgent first (lowest stock to threshold)');
+const kept = T.normalizeLine(JSON.parse(JSON.stringify(many)));
+assert.equal(kept.items?.length, 12, 'the list survives the stored and synced copy');
+assert.equal(T.normalizeLine({ id: 'x', evidence: line.evidence, copy: {} }).items, undefined, 'other lines keep their shape');
+const html = T.itemsList(kept, T.copy());
+assert.match(html, /^<details class="briefing-items"><summary>Voir les 12 articles/, 'the card offers the full list behind one tap');
+assert.equal((html.match(/<li>/g) || []).length, 12, 'one row per low item');
+assert.match(html, /Article 11<\/span><bdi>11 \/ 12 kg<\/bdi>/, 'each row says stock against threshold, with its unit');
+assert.doesNotMatch(T.itemsList({ items: [{ name: '<img src=x onerror=1>', balance: 1, threshold: 2 }] }, T.copy()), /<img/, 'names are escaped');
+const big = T.lowStockRule({ items: Array.from({ length: 230 }, (_, i) => ({ id: 'b' + i, tracked: true, balance: 1, threshold: 5 })) });
+assert.ok(big.items.length === 200 && big.more === 30 && /Voir les 230 articles[\s\S]*et 30 autres/.test(T.itemsList(T.normalizeLine(big), T.copy())), 'a huge shortage lists 200 and counts the rest');
+assert.equal(T.itemsList({ id: 'y' }, T.copy()), '', 'a line without items adds nothing');
+
 T.compute([() => line]);
 const proposed = T.proposeLine(line.id);
 assert.equal(proposed.confirmationRequired, true, 'Proposer creates a confirmation draft');
@@ -52,4 +68,4 @@ assert.match(stock,
 assert.match(actions, /name === 'create-po'/, 'audited agent actions validate create-po');
 assert.match(actions, /O\.agentRun\('create-po'/, 'confirmation opens a server-audited PO command');
 
-console.log('briefing-low-stock-test: 17 controls passed');
+console.log('briefing-low-stock-test: 26 controls passed');

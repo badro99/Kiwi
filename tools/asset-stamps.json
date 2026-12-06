@@ -223,17 +223,21 @@
     "v": "4",
     "sha": "75fc4494935af382"
   },
+  "assets/briefing-items.css": {
+    "v": "1",
+    "sha": "a9dd6430cb936adf"
+  },
   "assets/briefing-persistence.js": {
     "v": "25",
     "sha": "7300ce185adc0b81"
   },
   "assets/briefing-rules.js": {
-    "v": "7",
-    "sha": "4aa92c824792fc5e"
+    "v": "8",
+    "sha": "95fd08c41781733d"
   },
   "assets/briefing.js": {
-    "v": "54",
-    "sha": "468f83916655c7d7"
+    "v": "55",
+    "sha": "f3ffbff952ccce15"
   },
   "assets/caisse-accounting.js": {
     "v": "70",
@@ -1932,8 +1936,8 @@
     "sha": "5fb88183ce830cda"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "534",
-    "sha": "a43d5b3e639b63bb"
+    "v": "535",
+    "sha": "b2c0234d95bbc50b"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

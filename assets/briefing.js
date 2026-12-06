@@ -174,7 +174,7 @@
       demo: 'Le point du matin s’active sur un établissement réel connecté. La démonstration ne fabrique aucune alerte.',
       unsaved: 'Non enregistré sur cet appareil : le stockage du navigateur est plein ou bloqué. Kiwi l’envoie au serveur dès que la connexion le permet.',
       cloudFailed: 'Copie cloud non confirmée. Réessayer',
-      handled: 'Traité', dismiss: 'Masquer', propose: 'Proposer',
+      handled: 'Traité', dismiss: 'Masquer', propose: 'Proposer', itemsShow: 'Voir les {n} articles (stock / seuil)', itemsMore: 'et {n} autres',
       wToday: 'Aujourd’hui', wTomorrow: 'Demain', wSource: 'Météo MET Norway',
       wKinds: { clear: 'beau temps', cloudy: 'nuageux', rain: 'pluie', storm: 'orage', snow: 'neige', fog: 'brouillard' }
     },
@@ -187,7 +187,7 @@
       demo: 'Morning briefing activates for a connected real venue. The demo never fabricates alerts.',
       unsaved: 'Not saved on this device: browser storage is full or blocked. Kiwi sends it to the server as soon as the connection allows.',
       cloudFailed: 'Cloud copy not confirmed. Retry',
-      handled: 'Handled', dismiss: 'Dismiss', propose: 'Propose',
+      handled: 'Handled', dismiss: 'Dismiss', propose: 'Propose', itemsShow: 'See all {n} items (stock / reorder level)', itemsMore: 'and {n} more',
       wToday: 'Today', wTomorrow: 'Tomorrow', wSource: 'Weather by MET Norway',
       wKinds: { clear: 'fair', cloudy: 'cloudy', rain: 'rain', storm: 'thunderstorm', snow: 'snow', fog: 'fog' }
     },
@@ -200,7 +200,7 @@
       demo: 'يتفعل ملخص الصباح في محل حقيقي متصل. العرض التجريبي لا يصنع تنبيهات.',
       unsaved: 'لم يُحفظ على هذا الجهاز: تخزين المتصفح ممتلئ أو محظور. يرسله Kiwi إلى الخادم فور توفر الاتصال.',
       cloudFailed: 'لم يتم تأكيد النسخة السحابية. أعد المحاولة',
-      handled: 'تمت المعالجة', dismiss: 'إخفاء', propose: 'اقتراح',
+      handled: 'تمت المعالجة', dismiss: 'إخفاء', propose: 'اقتراح', itemsShow: 'عرض الأصناف {n} (المخزون / العتبة)', itemsMore: 'و{n} أخرى',
       wToday: 'اليوم', wTomorrow: 'غدا', wSource: 'الطقس من MET Norway',
       wKinds: { clear: 'صحو', cloudy: 'غائم', rain: 'مطر', storm: 'عاصفة رعدية', snow: 'ثلج', fog: 'ضباب' }
     }
@@ -304,11 +304,29 @@
     var id = String(value.id || '').trim().slice(0, 96);
     if (!id || !evidence) return null;
     var roles = Array.isArray(value.roles) ? value.roles.filter(function (x) { return /^(owner|manager|staff)$/.test(x); }) : [];
-    return {
+    var line = {
       id: id, kind: String(value.kind || '').slice(0, 40), tone: String(value.tone || 'neutral').slice(0, 20),
       copy: clone(value.copy) || {}, evidence: evidence, roles: roles.length ? roles : ['owner'],
       action: value.action ? clone(value.action) : null
     };
+    if (Array.isArray(value.items)) {
+      line.items = value.items.slice(0, 200).filter(function (x) { return x && isFinite(+x.balance) && isFinite(+x.threshold); }).map(function (x) {
+        return { id: String(x.id || '').slice(0, 96), name: String(x.name || x.id || '').slice(0, 120), balance: +x.balance, threshold: +x.threshold, unit: String(x.unit || '').slice(0, 16) };
+      });
+      line.more = Math.max(0, Math.floor(+value.more) || 0);
+    }
+    return line;
+  }
+  /* Low stock: every item below its threshold, behind a native <details> so a
+   * forty-item shortage stays one line until the manager opens it. */
+  function itemsList(line, t) {
+    var list = line.items || [];
+    if (!list.length) return '';
+    var nf = new Intl.NumberFormat(lang() === 'ar' ? 'ar-MA' : lang() === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: 2 });
+    return '<details class="briefing-items"><summary>' + esc(t.itemsShow.replace('{n}', String(list.length + (line.more || 0)))) + '</summary><ul>' +
+      list.map(function (x) {
+        return '<li><span>' + esc(x.name) + '</span><bdi>' + esc(nf.format(x.balance)) + ' / ' + esc(nf.format(x.threshold)) + (x.unit ? ' ' + esc(x.unit) : '') + '</bdi></li>';
+      }).join('') + (line.more ? '<li class="briefing-items-more">' + esc(t.itemsMore.replace('{n}', String(line.more))) + '</li>' : '') + '</ul></details>';
   }
   function salesRows() {
     try {
@@ -697,7 +715,7 @@
     var t = tr(), lines = activeLines(tier());
     var body = lines.length ? lines.map(function (line) {
       return '<article class="briefing-line"><div class="hai-rec-title">' + esc(lineText(line)) + '</div><div class="briefing-evidence">' +
-        esc(evidenceText(line)) + '</div><div class="briefing-actions">' + (line.action ? '<button data-briefing-propose="' + esc(line.id) + '">' + esc(t.propose) + '</button>' : '') + '<button data-briefing-handled="' + esc(line.id) + '">' + esc(t.handled) + '</button><button data-briefing-dismiss="' + esc(line.id) + '">' + esc(t.dismiss) + '</button></div></article>';
+        esc(evidenceText(line)) + '</div>' + itemsList(line, t) + '<div class="briefing-actions">' + (line.action ? '<button data-briefing-propose="' + esc(line.id) + '">' + esc(t.propose) + '</button>' : '') + '<button data-briefing-handled="' + esc(line.id) + '">' + esc(t.handled) + '</button><button data-briefing-dismiss="' + esc(line.id) + '">' + esc(t.dismiss) + '</button></div></article>';
     }).join('') : '<div class="briefing-empty"><div class="hai-rec-title">' + esc(t.empty) + '</div><div class="hai-rec-obs">' + esc(t.emptyNote) + '</div></div>';
     var failed = current() && current().unavailable || [];
     if (failed.length) {
@@ -783,7 +801,7 @@
     canHandle: canHandle, reply: reply, compute: function () { return compute(); }, lines: activeLines,
     dismiss: function (id) { return setState(id, 'dismissed'); }, handled: function (id) { return setState(id, 'handled'); },
     durable: function () { return persistence.durable(); },
-    _test: { save: save, retryCloud: retryCloud, unsavedNote: unsavedNote, copy: function () { return tr(); }, businessDay: businessDay, scopeKey: scopeKey, normalizeLine: normalizeLine, visibleLines: visibleLines, salesDropRule: salesDropRule, salesDropFloorRule: salesDropFloorRule, lowStockRule: lowStockRule, marginErosionRule: marginErosionRule, planningGapRule: planningGapRule, cancellationRateRule: cancellationRateRule, discountShareRule: discountShareRule, actorName: actorName, cashGapRule: cashGapRule, lateOrdersRule: lateOrdersRule, weatherRule: weatherRule, weatherChip: weatherChip, stockItems: stockItems, proposeLine: proposeLine, openPlanning: openPlanning, salesRows: salesRows, dayBoundsAt: dayBoundsAt, compute: compute, anchor: anchor, place: place, card: card, render: render, read: function () { return clone(own()); }, write: writeLocal, mergeDocs: mergeDocs }
+    _test: { itemsList: itemsList, save: save, retryCloud: retryCloud, unsavedNote: unsavedNote, copy: function () { return tr(); }, businessDay: businessDay, scopeKey: scopeKey, normalizeLine: normalizeLine, visibleLines: visibleLines, salesDropRule: salesDropRule, salesDropFloorRule: salesDropFloorRule, lowStockRule: lowStockRule, marginErosionRule: marginErosionRule, planningGapRule: planningGapRule, cancellationRateRule: cancellationRateRule, discountShareRule: discountShareRule, actorName: actorName, cashGapRule: cashGapRule, lateOrdersRule: lateOrdersRule, weatherRule: weatherRule, weatherChip: weatherChip, stockItems: stockItems, proposeLine: proposeLine, openPlanning: openPlanning, salesRows: salesRows, dayBoundsAt: dayBoundsAt, compute: compute, anchor: anchor, place: place, card: card, render: render, read: function () { return clone(own()); }, write: writeLocal, mergeDocs: mergeDocs }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
 }());
