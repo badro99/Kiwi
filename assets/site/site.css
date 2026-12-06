@@ -1557,3 +1557,12 @@ html[lang="ar"] .title { font-weight: 500; }
 }
 /* La scène des piliers ne rogne plus le halo ni les étiquettes du dessin. */
 @media (min-width: 993px) { .feat-fig .fx-stage, .feat-fig .fx-svg { overflow: visible; } .feat-fig { padding-inline-end: 40px; } }
+/* L'arabe à la même graisse que le latin : 500 pour le grand titre, 400 pour
+ * les titres de section et la phrase de la journée (Plex Arabic 400 et 500). */
+html[lang="ar"] .display { font-weight: 500; }
+html[lang="ar"] :is(.title, .subtitle, .statement-text) { font-weight: 400; }
+/* La scène épinglée remonte sous l'en-tête de section : sans cela, le
+ * premier pilier, centré dans un écran entier, arrivait après un demi-écran vide. */
+@media (min-width: 993px) and (prefers-reduced-motion: no-preference) {
+  .feat-pin.is-pinned { margin-block-start: calc(-1 * clamp(140px, 24vh, 260px)); }
+}
