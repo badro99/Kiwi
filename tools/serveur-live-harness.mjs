@@ -56,7 +56,8 @@ export const DEFAULT_PLAN = {
   staff: [],
 };
 
-export async function harness({ menu = DEFAULT_MENU, plan = DEFAULT_PLAN, browser } = {}) {
+/* `handlers` : des routes en plus ou à la place, lues à chaque requête (une suite peut en changer une en cours de route). */
+export async function harness({ menu = DEFAULT_MENU, plan = DEFAULT_PLAN, browser, handlers = {} } = {}) {
   const f = await fixture(root);
   const { sql, env, merchant } = f;
   /* Comme D1 : les lectures répondent par une promesse. */
@@ -105,7 +106,7 @@ export async function harness({ menu = DEFAULT_MENU, plan = DEFAULT_PLAN, browse
       if (!u.startsWith(base + '/api/')) return void ((u.startsWith(base) && !drops.some((fn) => fn('GET ' + new URL(u).pathname, ''))) || u.startsWith('data:') ? r.continue() : r.abort());
       const url = new URL(u);
       const key = r.method() + ' ' + url.pathname;
-      const handler = HANDLERS[key];
+      const handler = handlers[key] || HANDLERS[key];
       if (!handler) return void r.respond({ status: 404, contentType: 'application/json', body: '{"error":"not-found"}' });
       const post = r.method() === 'POST';
       const run = () => {
@@ -150,7 +151,7 @@ export async function harness({ menu = DEFAULT_MENU, plan = DEFAULT_PLAN, browse
     ownBrowser = true;
   }
 
-  async function openWaiter(t, { lang = 'fr', viewport = { width: 390, height: 844 }, firstTable = '4' } = {}) {
+  async function openWaiter(t, { lang = 'fr', viewport = { width: 390, height: 844 }, firstTable = '4', until = 'screen-main' } = {}) {
     const ctx = await browser.createBrowserContext(); t.defer(() => ctx.close());
     const page = t.watch(await ctx.newPage());
     page.errors = [];
@@ -166,7 +167,7 @@ export async function harness({ menu = DEFAULT_MENU, plan = DEFAULT_PLAN, browse
       try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => new Promise(() => {}), configurable: true }); } catch (_) {}
     }, merchant, lang);
     await page.goto(base + '/kiwi-serveur.html', { waitUntil: 'load' });
-    await page.waitForFunction(() => document.getElementById('screen-main')?.classList.contains('is-active'), { timeout: 30000 });
+    await page.waitForFunction((id) => document.getElementById(id)?.classList.contains('is-active'), { timeout: 30000 }, until);
     if (firstTable) await page.waitForSelector(`.table-card[data-table="${firstTable}"]`, { visible: true, timeout: 20000 });
     return page;
   }

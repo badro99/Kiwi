@@ -534,14 +534,10 @@ ok(employeePlanningSource.includes("requestPlanning(body)")
   && employeePlanningSource.includes("cancelPlanningRequest")
   && employeePlanningSource.includes("@media(max-width:600px)"),
   "le portail employé propose les demandes et leur annulation dans une feuille adaptée au téléphone");
-ok(serviceSource.includes('id="attendance-code"')
-  && serviceSource.includes("prepareAttendanceGate('clock-out')")
-  && serviceSource.includes('attendance-code-invalid'),
-  'arrivée et départ passent par le code temporaire affiché dans la caisse');
-ok(/openEmployeeSession[\s\S]*?data\.attendance && data\.attendance\.open[\s\S]*?shiftStart = new Date/.test(serviceSource),
-  'un rechargement restaure le service ouvert au lieu de reconnecter ou repointer l’employé');
-ok(!serviceSource.includes("location.replace('/dashboard?employee=1')"),
-  "un échec de session reste dans le portail au lieu de rebondir vers le propriétaire");
+/* Le code de la caisse au départ (refusé par le vrai serveur, jamais rejoué), le
+   service retrouvé au rechargement sans repointer, et la session retirée qui
+   reste dans le portail : tools/employee-punch-real-route-browser-test.mjs, sur
+   la vraie page et les vraies routes (r22, employee#B1). */
 ok(serviceSource.includes("localStorage.getItem('kiwiEmployeeMerchant') || localStorage.getItem('kiwiLiveMerchant')")
   && /openEmployeeSession[\s\S]*?svRebuildCarte\(\); svFetchCarte\(\)/.test(serviceSource),
   "la carte charge dès l'authentification depuis le magasin exact de l'employé");
