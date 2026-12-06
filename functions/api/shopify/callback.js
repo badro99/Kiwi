@@ -32,7 +32,7 @@ export async function onRequestGet({ request, env }) {
 
   let token;
   try { token = await exchangeAuthorizationCode(env, shop, code); }
-  catch (_) { return redirect(request, 'oauth-failed'); }
+  catch (e) { return redirect(request, e && e.code === 'provider-body-unreadable' ? 'provider-unreadable' : 'oauth-failed'); }
 
   const merchant = stateRow.merchant;
   if (!shopifyAppAllows(env, merchant, shop)) return redirect(request, 'invalid');

@@ -85,7 +85,8 @@ export async function onRequestPost({ request, env }) {
      * intact. Ce n'est pas une préférence de style : c'est la différence entre
      * un diagnostic et un cul-de-sac. */
     const code = String((e && e.message) || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 60);
-    return json({ error: 'client-credentials-refused', detail: code, shop }, 409);
+    /* r22 · shopify#B0 : une réponse illisible n'est pas un refus d'identifiants. */
+    return json({ error: e && e.code === 'provider-body-unreadable' ? 'provider-unreadable' : 'client-credentials-refused', detail: code, shop }, 409);
   }
 
   const now = Date.now();

@@ -11,10 +11,19 @@ const enc = new TextEncoder();
 const dec = new TextDecoder();
 const clampQty = (v) => Math.max(0, Math.min(1000000000, Math.round(Number(v) || 0)));
 /* A body that stalls past the deadline is a timeout, not an empty object: the
- * callers then refuse to treat it as a provider answer. */
-const readJson = (res) => res.json().catch((e) => {
+ * callers then refuse to treat it as a provider answer.
+ * r22 · shopify#B0. A body that is not JSON (a proxy's HTML error page, a cut
+ * answer) used to become {}: the caller then read « no token » or « no data »
+ * and said OAuth refused or malformed reply, and whoever looked for the cause
+ * went to reinstall the app. It is now its own error, redacted (the call and
+ * the HTTP status, never a byte of the body): shopify-unreadable-<call>-<status>,
+ * with `status` for failureCause and `code` 'provider-body-unreadable'. */
+const readJson = (res, call) => res.json().catch((e) => {
   if (e && e.code === 'request-timeout') throw e;
-  return {};
+  const err = /** @type {Error & { status?: number, code?: string }} */ (new Error(`shopify-unreadable-${call}-${res.status}`));
+  err.status = res.status;
+  err.code = 'provider-body-unreadable';
+  throw err;
 });
 /* One bound for every provider call; the env override exists so a test need not wait it out. */
 const providerDeadline = (env) => (Number(env && env.SHOPIFY_DEADLINE_MS) > 0 ? Number(env.SHOPIFY_DEADLINE_MS) : 15000);
@@ -162,7 +171,7 @@ export async function exchangeAuthorizationCode(env, shop, code) {
       expiring: '1',
     }),
   }, providerDeadline(env));
-  const data = await readJson(res);
+  const data = await readJson(res, 'oauth');
   if (!res.ok || !data.access_token || !data.refresh_token) throw new Error(`shopify-oauth-${res.status}`);
   return data;
 }
@@ -192,7 +201,7 @@ export async function exchangeClientCredentials(env, shop) {
       client_secret: app.secret,
     }),
   }, providerDeadline(env));
-  const data = await readJson(res);
+  const data = await readJson(res, 'client-credentials');
   /* Le corps d'erreur de Shopify peut contenir de quoi identifier l'app, et
    * `error_description` a déjà été vu répéter des valeurs envoyées. On ne
    * relaie donc QUE `error`, qui est une énumération OAuth fermée
@@ -241,7 +250,7 @@ async function refreshConnectionToken(env, row) {
         refresh_token: refresh,
       }),
     }, providerDeadline(env));
-    data = await readJson(res);
+    data = await readJson(res, 'refresh');
     if (!res.ok || !data.access_token || !data.refresh_token) throw new Error(`shopify-refresh-${res.status}`);
   }
   const now = Date.now();
@@ -377,7 +386,7 @@ export async function shopifyGraphQL(env, merchant, query, variables) {
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Shopify-Access-Token': token },
     body: JSON.stringify({ query, variables: variables || {} }),
   }, providerDeadline(env));
-  const payload = await readJson(res);
+  const payload = await readJson(res, 'graphql');
   if (!res.ok || (Array.isArray(payload.errors) && payload.errors.length)) {
     const message = (payload.errors || []).map((e) => e && e.message).filter(Boolean).join(' · ');
     /* Le statut HTTP et les codes Shopify (THROTTLED, ACCESS_DENIED…) suivent
