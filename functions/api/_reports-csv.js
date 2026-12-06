@@ -95,6 +95,23 @@ export function reportCsv(name, data, lang, labels) {
       ar: ['العرض', 'التذاكر', 'الوحدات', 'المقدَّم مجانا (درهم)', 'مبيعات الأسطر', 'مبيعات التذاكر', 'تذاكر الفترة السابقة', 'المقدَّم في الفترة السابقة'] }[lang] || [];
     return toCsv(w, data.rows.map((r) => [r.name, { n: String(r.uses) }, qty(r.units), mad(r.given), mad(r.lineSales), mad(r.ticketSales), { n: String(r.prevUses) }, mad(r.prevGiven)]));
   }
+  if (name === 'formulas') {
+    const w = { fr: ['Formule', 'Étape', 'Choix', 'Quantité', 'Part des formules (%)', 'Quantité comparée', 'Suppléments (MAD)', 'Ventes de la formule (MAD)'],
+      en: ['Set menu', 'Step', 'Choice', 'Quantity', 'Share of set menus (%)', 'Compared quantity', 'Extras (MAD)', 'Set menu sales (MAD)'],
+      ar: ['الفورمولة', 'المرحلة', 'الاختيار', 'الكمية', 'الحصة من الفورمولات (%)', 'الكمية للمقارنة', 'الإضافات (درهم)', 'مبيعات الفورمولة (درهم)'] }[lang] || [];
+    const other = { fr: 'Autres choix', en: 'Other choices', ar: 'اختيارات أخرى' }[lang] || 'Autres choix';
+    const skip = { fr: 'Sans', en: 'Without', ar: 'بدون' }[lang] || 'Sans';
+    const out = [];
+    for (const f of data.rows) {
+      out.push([f.site ? f.name + ' · ' + f.site : f.name, '', '', qty(f.units), null, qty(f.prevUnits), mad(f.extras), mad(f.sales)]);
+      for (const s of f.slots) {
+        for (const c of s.choices) out.push(['', s.label, c.name, qty(c.units), pc(c.share), qty(c.prevUnits), mad(c.extras), null]);
+        if (s.skipped) out.push(['', s.label, skip + ' · ' + s.label, qty(s.skipped), pc(s.skippedShare), null, null, null]);
+      }
+      for (const c of f.other) out.push(['', other, c.name, qty(c.units), pc(c.share), qty(c.prevUnits), mad(c.extras), null]);
+    }
+    return toCsv(w, out);
+  }
   if (name === 'margin') return marginCsv(data, lang, labels);
   if (name === 'summary') {
     const head = [h.metric, h.value, h.prevValue, h.change];

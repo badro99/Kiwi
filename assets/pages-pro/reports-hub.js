@@ -50,6 +50,7 @@
     { id: 'heatmap', icon: 'schedule', t: () => L('Rythme', 'Rhythm', 'الإيقاع'), d: () => L('Les heures et les jours qui comptent', 'The hours and days that matter', 'الساعات والأيام المهمة') },
     { id: 'channels', icon: 'storefront', t: () => L('Canaux', 'Channels', 'القنوات'), d: () => L('Sur place, à emporter, livraison, en ligne', 'Dine-in, takeaway, delivery, online', 'في المحل، للأخذ، التوصيل، عبر الإنترنت') },
     { id: 'vat', icon: 'percent', t: () => L('TVA', 'VAT', 'الضريبة'), d: () => L('HT, TVA et TTC par taux', 'Excl. VAT, VAT and total by rate', 'دون ضريبة، الضريبة والمجموع حسب النسبة') },
+    { id: 'formulas', icon: 'lunch_dining', t: () => L('Formules', 'Set menus', 'الفورمولات'), d: () => L('Dans chaque formule, la boisson, le plat, le dessert que les clients choisissent', 'In each set menu, the drink, dish and dessert guests pick', 'في كل فورمولة، المشروب والطبق والحلوى التي يختارها الزبناء') },
     { id: 'customers', icon: 'person', t: () => L('Clients', 'Customers', 'الزبناء'), d: () => L('Vos meilleurs clients et leur fidélité', 'Your best customers and their loyalty', 'أفضل زبنائك ووفاؤهم') },
     { id: 'sites', icon: 'apartment', t: () => L('Établissements', 'Locations', 'المؤسسات'), d: () => L('Chaque établissement côte à côte, le total, le meilleur', 'Each location side by side, the total, the best', 'كل مؤسسة جنب الأخرى، المجموع والأفضل') },
   ];
@@ -65,7 +66,11 @@
     ['annee', () => L('Année', 'Year', 'السنة')], ['personnalise', () => L('Dates…', 'Dates…', 'تواريخ…')],
   ];
 
-  const state = { report: 'summary', preset: 'septJours', from: '', to: '', site: '', offset: 0, data: null, loading: false, error: '', seq: 0, sites: [] };
+  /* L'onglet Formules : seulement pour une carte qui a des formules (et jamais
+     en démo, qui n'a pas de choix de formule à montrer). */
+  const hasFormulas = () => { try { return !demo() && (window.KiwiMenuStore?.items?.() || []).some((i) => i && !i.archived && i.formula && i.formula.slots && i.formula.slots.length); } catch (_) { return false; } };
+  const shown = (r) => (r.id !== 'formulas' || hasFormulas() || state.report === 'formulas');
+  const state = { fx: '', report: 'summary', preset: 'septJours', from: '', to: '', site: '', offset: 0, data: null, loading: false, error: '', seq: 0, sites: [] };
 
   /* La période du tableau de bord, reprise à l'ouverture. Une plage choisie
      sur l'accueil devient la même plage de journées ici. */
@@ -137,6 +142,7 @@
       case 'heatmap': return W.heatmap(d);
       case 'vat': return W.vat(d);
       case 'customers': return W.customers(d);
+      case 'formulas': return W.formulas(d, d.rows.some((f) => f.key === state.fx) ? state.fx : '');
       case 'sites': return W.sites(d);
       default: return '';
     }
@@ -158,7 +164,7 @@
     const multi = state.sites.length > 1;
     const card = (r, action) => `<button type="button" data-action="${action}" data-arg="${r.id}">${W.ic(r.icon)}<b>${esc(r.t())}</b><small>${esc(r.d())}</small></button>`;
     return `<section class="rp-card"><h3>${esc(L('Tous les rapports', 'All reports', 'كل التقارير'))}</h3>
-      <div class="rp-index">${REPORTS.filter((r) => r.id !== 'sites' || multi).map((r) => card(r, 'rp-tab')).join('')}${OTHERS.map((r) => card(r, 'rp-open')).join('')}</div></section>`;
+      <div class="rp-index">${REPORTS.filter((r) => (r.id !== 'sites' || multi) && shown(r)).map((r) => card(r, 'rp-tab')).join('')}${OTHERS.map((r) => card(r, 'rp-open')).join('')}</div></section>`;
   }
 
   function siteName() {
@@ -174,7 +180,7 @@
     W.css();
     const multi = state.sites.length > 1;
     const lensBtn = (action, key, label, on, extra) => `<button type="button" data-lens-item class="${on ? 'on' : ''}" data-action="${action}" data-arg="${key}" aria-pressed="${on}">${extra || ''}${esc(label)}</button>`;
-    const tabs = REPORTS.filter((r) => r.id !== 'sites' || multi || !isReal())
+    const tabs = REPORTS.filter((r) => (r.id !== 'sites' || multi || !isReal()) && shown(r))
       .map((r) => lensBtn('rp-tab', r.id, r.t(), state.report === r.id, W.ic(r.icon))).join('');
     const ranges = PRESETS.map(([k, t]) => lensBtn('rp-range', k, t(), state.preset === k)).join('');
     const current = state.site || (state.data && state.data.site) || here();
@@ -235,9 +241,11 @@
   handlers['rp-tab'] = (el, arg) => {
     const k = typeof el === 'string' ? el : arg;
     if (!REPORTS.find((r) => r.id === k)) return;
-    state.report = k; state.offset = 0;
+    state.report = k; state.offset = 0; state.fx = '';
     load();
   };
+  /* Formules : une formule ou toutes, sans relire le serveur. */
+  handlers['rp-fx'] = (el, arg) => { state.fx = String(typeof el === 'string' ? el : arg || '').slice(0, 120); render(); };
   handlers['rp-range'] = (el, arg) => {
     const k = typeof el === 'string' ? el : arg;
     if (!PRESETS.find((p) => p[0] === k)) return;

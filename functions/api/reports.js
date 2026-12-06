@@ -2,7 +2,7 @@
 // toutes les boutiques du compte.
 //
 //   ?merchant=<boutique ouverte>        la boutique du tableau de bord (obligatoire)
-//   &report=summary|products|categories|staff|payments|heatmap|channels|vat|customers|sites
+//   &report=summary|products|categories|staff|payments|heatmap|channels|vat|customers|sites|formulas
 //   &site=<slug>|all                    une autre boutique DU MÊME COMPTE, ou toutes
 //   &preset=aujourdhui|hier|septJours|trenteJours|moisDernier|trimestre|annee
 //   &from=YYYY-MM-DD&to=YYYY-MM-DD      une plage choisie (journées commerciales)
@@ -33,8 +33,9 @@ import { reportCsv } from './_reports-csv.js';
 import { memberName } from './_commissions.js';
 import { MQ, chargesDocs, marginFor, marginKpis, marginSentence } from './_reports-margin.js';
 import { weekdayName } from './_reports-words.js';
+import { formulasQuery, lineGrossQuery, formulaMenus, buildFormulas } from './_reports-formulas.js';
 
-export const REPORTS = ['summary', 'margin', 'products', 'categories', 'staff', 'payments', 'heatmap', 'channels', 'vat', 'customers', 'sites', 'promotions'];
+export const REPORTS = ['summary', 'margin', 'products', 'categories', 'staff', 'payments', 'heatmap', 'channels', 'vat', 'customers', 'sites', 'promotions', 'formulas'];
 export const MAX_SITES = 12;
 export const CSV_ROWS = 20000;
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -285,6 +286,10 @@ export async function buildReport(env, request, url) {
       }));
       const sum = (k) => list.reduce((t, x) => t + x[k], 0);
       data = { rows: list, totals: { uses: sum('uses'), given: sum('given'), ticketSales: sum('ticketSales'), prevGiven: sum('prevGiven') } };
+    } else if (report === 'formulas') {
+      /* Ce que les clients choisissent dans chaque formule (_reports-formulas.js). */
+      const [rows, gross] = await run(env, base, [formulasQuery(), lineGrossQuery()]);
+      data = buildFormulas(ctx, rows, gross, await formulaMenus(env, scoped));
     } else if (report === 'customers') {
       data = buildCustomers(ctx, await run(env, base, [Q.customers(ctx.page), Q.topTen(), Q.hours()]));
     } else {

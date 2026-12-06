@@ -58,6 +58,7 @@
     share: 'M680-80q-50 0-85-35t-35-85q0-6 3-28L282-392q-16 15-37 23.5t-45 8.5q-50 0-85-35t-35-85q0-50 35-85t85-35q24 0 45 8.5t37 23.5l281-164q-2-7-2.5-13.5T560-760q0-50 35-85t85-35q50 0 85 35t35 85q0 50-35 85t-85 35q-24 0-45-8.5T598-672L317-508q2 7 2.5 13.5t.5 14.5q0 8-.5 14.5T317-452l281 164q16-15 37-23.5t45-8.5q50 0 85 35t35 85q0 50-35 85t-85 35Zm0-80q17 0 28.5-11.5T720-200q0-17-11.5-28.5T680-240q-17 0-28.5 11.5T640-200q0 17 11.5 28.5T680-160ZM200-440q17 0 28.5-11.5T240-480q0-17-11.5-28.5T200-520q-17 0-28.5 11.5T160-480q0 17 11.5 28.5T200-440Zm508.5-291.5Q720-743 720-760t-11.5-28.5Q697-800 680-800t-28.5 11.5Q640-777 640-760t11.5 28.5Q663-720 680-720t28.5-11.5ZM680-200ZM200-480Zm480-280Z',
     chevron_left: 'M560-240 320-480l240-240 56 56-184 184 184 184-56 56Z',
     chevron_right: 'M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z',
+    lunch_dining: 'M160-120q-33 0-56.5-23.5T80-200v-120h800v120q0 33-23.5 56.5T800-120H160Zm0-120v40h640v-40H160Zm263-160q-21 20-77 20t-76-20q-20-20-56-20t-57 20q-21 20-77 20v-80q36 0 57-20t77-20q56 0 76 20t56 20q36 0 57-20t77-20q56 0 77 20t57 20q36 0 56-20t76-20q56 0 79 20t55 20v80q-56 0-75-20t-55-20q-36 0-58 20t-78 20q-56 0-77-20t-57-20q-36 0-57 20ZM80-560v-40q0-115 108.5-177.5T480-840q183 0 291.5 62.5T880-600v40H80Zm400-200q-124 0-207.5 31T166-640h628q-23-58-106.5-89T480-760Zm0 520Zm0-400Z',
   };
   const ic = (k, cls) => `<svg class="rp-i${cls ? ' ' + cls : ''}" viewBox="0 -960 960 960" aria-hidden="true" fill="currentColor"><path d="${P[k]}"/></svg>`;
 
@@ -164,6 +165,32 @@
 .rp-legend i.rp-tk{height:2px;border-radius:1px;vertical-align:3px;background:var(--ink,#0A0F0D);opacity:.55}
 .rp-chart .call{font-size:24px}.rp-kpi.hero{grid-column:span 1}.rp-bar{position:static}.rp-lede{padding:18px}.rp-acts{margin-inline-start:0}.rp-site{max-width:100%}}
 [dir=rtl] .rp-d .rp-i,[dir=rtl] .rp-pager .rp-i{transform:scaleX(-1)}
+.fx-pick{overflow-x:auto;scrollbar-width:none;max-width:100%}.fx-pick::-webkit-scrollbar{display:none}.fx-pick .rp-seg{flex-wrap:nowrap}
+.fx-pick button small{margin-inline-start:6px;color:var(--n-500,#6F6C65);font-variant-numeric:tabular-nums}
+.fx-card{display:grid;gap:16px}
+.fx-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px}
+.fx-head h3{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.fx-head h3 small{display:block;margin-top:2px;font-size:12.5px;font-weight:400;color:var(--n-500,#6F6C65)}
+.fx-stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--n-500,#6F6C65)}
+.fx-stats b{color:var(--ink,#0A0F0D);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;margin-inline-end:4px}
+.fx-combo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 12px;border-radius:12px;background:var(--paper-soft,#EFECE4);font-size:13px}
+.fx-combo span{color:var(--n-500,#6F6C65)}
+.fx-combo b{font-weight:600}
+.fx-combo i{font-style:normal;color:var(--n-500,#6F6C65)}
+.fx-combo em{font-style:normal;margin-inline-start:auto;font-weight:600;color:var(--atlas,#0B6E4F);font-variant-numeric:tabular-nums}
+.fx-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.fx-slot{border:1px solid var(--n-100,rgba(10,15,13,.08));border-radius:14px;padding:14px;display:grid;gap:10px;align-content:start;min-width:0}
+.fx-slot h4{margin:0;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--n-500,#6F6C65)}
+.fx-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:baseline;font-size:13.5px}
+.fx-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-row .v{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--n-500,#6F6C65);font-size:12.5px}
+.fx-row .v b{color:var(--ink,#0A0F0D);font-size:13.5px;font-weight:600;margin-inline-end:6px}
+.fx-row .bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--n-100,rgba(10,15,13,.06));overflow:hidden}
+.fx-row .bar i{display:block;height:100%;border-radius:3px;background:rgba(11,110,79,.38)}
+.fx-row.top .nm{font-weight:600}.fx-row.top .bar i{background:var(--atlas,#0B6E4F)}
+.fx-row.none .nm,.fx-row.none .v b{color:var(--n-500,#6F6C65);font-weight:400}.fx-row.none .bar i{background:var(--n-200,rgba(10,15,13,.16))}
+.fx-more{font-size:12px;color:var(--n-500,#6F6C65)}
+@media(max-width:640px){.fx-combo em{margin-inline-start:0}}
 `;
   function css() {
     if (document.getElementById('rp-css')) return;
@@ -361,6 +388,59 @@
     return `<section class="rp-card">${table(head, rows)}${kind === 'payments' ? `<p class="rp-note">${esc(L('Un ticket payé en plusieurs fois compte chaque part sur son moyen.', 'A ticket paid in several ways counts each part under its method.', 'التذكرة المؤداة بعدة وسائل تُحسب كل جزء منها على وسيلته.'))}</p>` : ''}</section>`;
   }
 
+  /* Formules : une carte par formule, ses étapes côte à côte, chaque choix
+     avec sa barre (part des formules vendues où il a été pris). `pick` : la
+     formule choisie dans le sélecteur ('' = toutes). */
+  function fxRows(choices, extra) {
+    const max = Math.max(1, ...choices.map((c) => c.share || 0));
+    const best = choices.find((c) => !c.none);
+    return choices.map((c) => `<div class="fx-row${c === best ? ' top' : ''}${c.none ? ' none' : ''}"><span class="nm" title="${esc(c.name)}">${esc(c.name)}</span>
+      <span class="v"><b>${esc(c.share == null ? '–' : fmt(Math.round(c.share)) + ' %')}</b>${esc(qtyTxt(c.units))}${c.extras > 0 ? ' · +' + esc(mad0(c.extras)) : ''}</span>
+      <span class="bar" aria-hidden="true"><i style="width:${Math.max(2, Math.round(((c.share || 0) / max) * 100))}%"></i></span></div>`).join('') + (extra || '');
+  }
+  function fxSlot(s, limit) {
+    const none = s.skipped ? [{ name: L('Sans', 'Without', 'بدون') + ' ' + s.label, none: true, units: s.skipped, share: s.skippedShare, extras: 0 }] : [];
+    /* Un choix pris seulement sur la période d'avant reste dans le CSV, pas ici. */
+    const all = s.choices.filter((c) => c.units > 0).concat(none).sort((a, b) => b.units - a.units);
+    if (!all.length) return '';
+    const shown = limit ? all.slice(0, limit) : all;
+    const rest = all.length - shown.length;
+    return `<div class="fx-slot"><h4>${esc(s.label)}</h4>${fxRows(shown, rest > 0 ? `<span class="fx-more">${esc(L(`+ ${rest} autre(s) choix`, `+ ${rest} more`, `+ ${rest} اختيارات أخرى`))}</span>` : '')}</div>`;
+  }
+  function formulas(d, pick) {
+    if (!d.rows.length) return empty();
+    const t = d.totals || {};
+    const chips = d.rows.length > 1 ? `<nav class="fx-pick" aria-label="${esc(L('Formule', 'Set menu', 'الفورمولة'))}"><div class="rp-seg" data-lens-demo>
+      <button type="button" data-lens-item class="${pick ? '' : 'on'}" data-action="rp-fx" data-arg="" aria-pressed="${!pick}">${esc(L('Toutes', 'All', 'الكل'))}<small>${esc(qtyTxt(t.units))}</small></button>
+      ${d.rows.filter((f) => f.units > 0).map((f) => `<button type="button" data-lens-item class="${pick === f.key ? 'on' : ''}" data-action="rp-fx" data-arg="${esc(f.key)}" aria-pressed="${pick === f.key}">${esc(f.name)}<small>${esc(qtyTxt(f.units))}</small></button>`).join('')}
+      </div></nav>` : '';
+    const one = pick ? d.rows.find((f) => f.key === pick) : null;
+    const list = one ? [one] : d.rows;
+    const kp = one ? { units: one.units, prevUnits: one.prevUnits, sales: one.sales, prevSales: one.prevSales, extras: one.extras, share: t.lineSales > 0 ? Math.round((one.sales / t.lineSales) * 1000) / 10 : null }
+      : t;
+    const tiles = [
+      kpiTile(L('Formules vendues', 'Set menus sold', 'الفورمولات المبيعة'), kp.units, kp.prevUnits, false, { hero: true }),
+      kpiTile(L('Ventes des formules', 'Set menu sales', 'مبيعات الفورمولات'), kp.sales, kp.prevSales, true),
+      kpiTile(L('Part des ventes', 'Share of sales', 'الحصة من المبيعات'), kp.share, null, false, { pct: true, note: L('des lignes vendues', 'of line sales', 'من مبيعات السطور') }),
+      kpiTile(L('Suppléments encaissés', 'Extras charged', 'الإضافات المحصلة'), kp.extras, null, true, { note: L('choix payants', 'paid choices', 'اختيارات بثمن') }),
+    ].join('');
+    /* Toutes formules confondues, par étape du même nom. */
+    const steps = !one && d.steps && d.steps.length ? `<section class="rp-card fx-card"><div class="fx-head"><h3>${esc(L('Toutes les formules, étape par étape', 'All set menus, step by step', 'كل الفورمولات، مرحلة بمرحلة'))}
+      <small>${esc(L('Ce que les clients prennent le plus, quelle que soit la formule', 'What guests pick most, whatever the set menu', 'ما يختاره الزبناء أكثر، أيا كانت الفورمولة'))}</small></h3></div>
+      <div class="fx-slots">${d.steps.map((s) => fxSlot({ label: s.label, skipped: s.skipped, skippedShare: s.skippedShare, choices: s.choices }, 6)).join('')}</div></section>` : '';
+    const cards = list.filter((f) => f.units > 0 || one).map((f) => {
+      const combo = f.topCombo ? `<div class="fx-combo"><span>${esc(L('Le trio préféré', 'Favourite combination', 'التركيبة المفضلة'))}</span>
+        ${f.topCombo.names.map((n) => `<b>${esc(n)}</b>`).join('<i>+</i>')}<em>${esc(qtyTxt(f.topCombo.units))} ${esc(L('sur', 'of', 'من'))} ${esc(qtyTxt(f.seen))} · ${esc(fmt(Math.round(f.topCombo.share)))} %</em></div>` : '';
+      const other = f.other.length ? fxSlot({ label: L('Autres choix', 'Other choices', 'اختيارات أخرى'), choices: f.other }, one ? 0 : 5) : '';
+      const bare = f.units - f.seen > 0 ? `<p class="rp-note">${esc(L(`${qtyTxt(f.units - f.seen)} vendue(s) sans le détail des choix (ancienne caisse) : comptées dans les ventes, pas dans les parts.`, `${qtyTxt(f.units - f.seen)} sold without the choices recorded (older till): in the sales, not in the shares.`, `${qtyTxt(f.units - f.seen)} مبيعة بدون تفاصيل الاختيارات: محسوبة في المبيعات وليس في الحصص.`))}</p>` : '';
+      return `<section class="rp-card fx-card"><div class="fx-head"><h3>${esc(f.name)}${f.site ? `<small>${esc(f.site)}</small>` : ''}</h3>
+        <div class="fx-stats"><span><b>${esc(qtyTxt(f.units))}</b>${esc(L('vendues', 'sold', 'مبيعة'))} ${delta(f.units, f.prevUnits)}</span><span><b>${esc(mad0(f.sales))}</b></span>${f.avg != null ? `<span>${esc(L('prix moyen', 'avg price', 'متوسط الثمن'))} <b>${esc(mad0(f.avg))}</b></span>` : ''}</div></div>
+        ${combo}<div class="fx-slots">${f.slots.map((s) => fxSlot(s, one ? 0 : 6)).join('')}${other}</div>${bare}</section>`;
+    }).join('');
+    return `${chips}<div class="rp-kpis">${tiles}</div>${steps}${cards}
+      <p class="rp-note">${esc(L('La part d’un choix : sur 100 formules vendues, combien avec ce choix. Les étapes viennent de la carte actuelle ; un choix retiré de la carte reste compté sous « Autres choix ». Remboursements non déduits.', 'A choice’s share: out of 100 set menus sold, how many with that choice. Steps come from the current menu; a choice removed from the menu is still counted under “Other choices”. Refunds not deducted.', 'حصة الاختيار: من كل 100 فورمولة مبيعة، كم منها بهذا الاختيار. المراحل من القائمة الحالية؛ والاختيار المحذوف منها يبقى محسوبا تحت « اختيارات أخرى ». المرجوعات غير مخصومة.'))}</p>`;
+  }
+
   const WD = () => L('lun.,mar.,mer.,jeu.,ven.,sam.,dim.', 'Mon,Tue,Wed,Thu,Fri,Sat,Sun', 'الاثنين,الثلاثاء,الأربعاء,الخميس,الجمعة,السبت,الأحد').split(',');
   function heatmap(d) {
     if (!d.total) return empty();
@@ -472,6 +552,6 @@ ${body}
   const methodTri = tri(METHOD), channelTri = tri(CHANNEL);
   const methodLabel = (m) => pick(methodTri(m)), channelLabel = (c) => pick(channelTri(c));
 
-  window.KiwiReportViews = { css, ic, esc, L, lang, mad, mad0, pctTxt, dayTxt, rangeTxt, lede, summary, margin, ranking, staff, bars, heatmap, vat, customers, sites, printable, delta,
+  window.KiwiReportViews = { css, ic, esc, L, lang, mad, mad0, pctTxt, dayTxt, rangeTxt, lede, summary, margin, ranking, staff, bars, heatmap, vat, customers, sites, formulas, printable, delta,
     methodTri, channelTri, methodLabel, channelLabel };
 })();
