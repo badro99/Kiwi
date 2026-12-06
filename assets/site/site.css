@@ -1878,3 +1878,58 @@ html[lang="ar"] .shop-title, html[lang="ar"] .shop-name { letter-spacing: 0; }
 .section--band { position: relative; }
 .band-fx { position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; }
 .band-fx canvas { position: sticky; inset-block-start: 0; display: block; width: 100%; height: 100vh; height: 100svh; }
+
+/* ── Annuaire sur l'accueil ── */
+/* La bande « Déjà sur Kiwi » présente l'annuaire Kiwi : un panneau à filet
+ * (texte, deux boutons, trois promesses) et une fiche d'exemple, dite
+ * « exemple ». La fiche (.dir-sample) sert aussi aux pages de l'annuaire
+ * (functions/api/_directory-page.js) : la même figure y illustre l'annuaire
+ * vide et l'aperçu vivant du formulaire d'inscription. */
+.dir-sample { position: relative; isolation: isolate; display: grid; gap: 14px; margin: 0; }
+.dir-sample::before { content: ""; position: absolute; inset: -12% -8%; z-index: -1; background: radial-gradient(50% 50% at 50% 55%, rgba(125, 242, 176, .16), transparent 72%); pointer-events: none; }
+.dir-sample [hidden] { display: none; }
+.dir-sample-tag { justify-self: start; display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px 6px 10px; border: 1px dashed var(--line-strong); border-radius: 999px; color: var(--text-soft); font-size: 13px; font-weight: 500; line-height: 1.2; }
+.dir-sample-tag .ms { width: 16px; height: 16px; color: var(--mint); }
+.dir-sample-card { display: grid; gap: 18px; padding: clamp(20px, 2.2vw, 26px); border: 1px solid var(--line); border-radius: var(--radius); background: rgba(8, 12, 10, .82); box-shadow: var(--card-edge), 0 40px 90px -40px rgba(0, 0, 0, .9); }
+.dir-sample-head { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.dir-sample-head > div { min-width: 0; }
+.dir-sample-logo { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border: 1px solid var(--mint-line); border-radius: 16px; background: var(--mint-wash); color: var(--mint); }
+.dir-sample-logo .ms { width: 26px; height: 26px; }
+.dir-sample-name { overflow-wrap: anywhere; color: var(--text); font-size: 22px; font-weight: 500; letter-spacing: -.02em; line-height: 1.2; }
+.dir-sample-meta { color: var(--text-soft); font-size: 15px; line-height: 1.4; }
+.dir-sample-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.dir-sample-badge, .dir-sample-open { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.dir-sample-badge { background: var(--mint); color: var(--night); }
+.dir-sample-badge .ms { width: 16px; height: 16px; }
+.dir-sample-open { box-shadow: inset 0 0 0 1px var(--mint-line); color: var(--mint); font-weight: 500; }
+.dir-sample-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px rgba(125, 242, 176, .16); animation: glow-breathe 2.4s ease-in-out infinite; }
+.dir-sample-desc { display: -webkit-box; overflow: hidden; color: var(--text-soft); font-size: 15px; line-height: 1.5; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.dir-sample-rows { display: grid; border-block-start: 1px solid var(--line); }
+.dir-sample-rows li { display: grid; grid-template-columns: 22px minmax(0, 1fr) 18px; align-items: center; gap: 12px; padding-block: 13px; border-block-end: 1px solid var(--line); color: var(--text); font-size: 15px; line-height: 1.35; }
+.dir-sample-rows li:last-child { border-block-end: 0; padding-block-end: 0; }
+.dir-sample-rows li > span { overflow-wrap: anywhere; }
+.dir-sample-rows .ms { color: var(--mint); }
+.dir-sample-rows .dir-sample-chev { width: 18px; height: 18px; color: var(--text-faint); }
+html[lang="ar"] :is(.dir-sample-name, .home-dir-title) { letter-spacing: 0; }
+
+.home-dir { display: grid; gap: clamp(32px, 4vw, 56px); align-items: center; margin-block-end: clamp(16px, 3vw, 40px); padding: clamp(24px, 4vw, 56px); border: 1px solid var(--line); border-radius: 32px; background: rgba(0, 0, 0, .42); box-shadow: var(--card-edge); }
+@media (min-width: 993px) { .home-dir { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+.home-dir-copy { display: grid; gap: 20px; align-content: start; justify-items: start; }
+.home-dir-title { max-width: 16ch; font-size: clamp(30px, 3.6vw, 50px); font-weight: 450; line-height: 1.06; letter-spacing: -.035em; text-wrap: balance; }
+html[lang="ar"] .home-dir-title { font-weight: 600; line-height: 1.35; }
+.home-dir .lede { max-width: 560px; }
+.home-dir .hero-actions { margin-block-start: 4px; }
+.home-dir-points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; margin-block-start: 12px; padding-block-start: 24px; border-block-start: 1px solid var(--line); }
+.home-dir-points li { display: grid; gap: 6px; align-content: start; }
+.home-dir-points .ms { width: 22px; height: 22px; margin-block-end: 4px; color: var(--mint); }
+.home-dir-points b { color: var(--text); font-size: 16px; font-weight: 500; line-height: 1.3; }
+.home-dir-points span { color: var(--text-soft); font-size: 14px; line-height: 1.45; }
+.home-dir-fig { width: 100%; max-width: 440px; justify-self: center; }
+@media (max-width: 600px) {
+  .home-dir { border-radius: var(--radius); }
+  .home-dir-points { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .home-dir-points li { grid-template-columns: 22px minmax(0, 1fr); column-gap: 12px; }
+  .home-dir-points .ms { grid-row: span 2; margin-block: 1px 0; }
+  .home-dir .hero-actions .button { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .dir-sample-dot { animation: none; } }

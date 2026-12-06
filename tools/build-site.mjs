@@ -446,6 +446,35 @@ function statementScreens(locale, text) {
             </figure>`;
 }
 
+/* L'annuaire Kiwi présenté dans la bande des clients : le texte, deux boutons,
+ * trois promesses, et une fiche d'exemple (aucun commerce inventé). La figure
+ * reprend le dessin des fiches de functions/api/_directory-page.js. */
+const DIRECTORY_HOME = { fr: '/fr/annuaire/', en: '/en/directory/', ar: '/ar/annuaire/' };
+const DIRECTORY_ADD = { fr: '/fr/annuaire/ajouter/', en: '/en/directory/add/', ar: '/ar/annuaire/ajouter/' };
+function directoryIntro(locale, d) {
+  const x = d.sample;
+  const until = x.open.split('{t}').map(esc).join('<bdi dir="ltr">22:00</bdi>');
+  const rows = [['menu_book', x.rows[0]], ['calendar_month', x.rows[1]], ['location_on', x.rows[2]]]
+    .map(([ic, label]) => `<li>${icon(ic)}<span>${esc(label)}</span>${icon('chevron_right', 'flip dir-sample-chev')}</li>`).join('');
+  return `<div class="home-dir" data-reveal>
+          <div class="home-dir-copy">
+            <p class="eyebrow">${esc(d.eyebrow)}</p>
+            <h3 class="home-dir-title">${esc(d.title)}</h3>
+            <p class="lede">${esc(d.body)}</p>
+            <div class="hero-actions">${arrowButton(DIRECTORY_ADD[locale], d.add, 'button--mint')}${arrowButton(DIRECTORY_HOME[locale], d.browse, 'button--ghost')}</div>
+            <ul class="home-dir-points">${d.points.map(([ic, title, text]) => `<li>${icon(ic)}<b>${esc(title)}</b><span>${esc(text)}</span></li>`).join('')}</ul>
+          </div>
+          <figure class="dir-sample home-dir-fig">
+            <figcaption class="dir-sample-tag">${icon('visibility')}${esc(x.label)}</figcaption>
+            <div class="dir-sample-card">
+              <div class="dir-sample-head"><span class="dir-sample-logo">${icon('local_cafe')}</span><div><p class="dir-sample-name">${esc(x.name)}</p><p class="dir-sample-meta">${esc(x.meta)}</p></div></div>
+              <div class="dir-sample-badges"><span class="dir-sample-badge">${icon('verified')}${esc(x.badge)}</span><span class="dir-sample-open"><span class="dir-sample-dot"></span><span>${until}</span></span></div>
+              <ul class="dir-sample-rows">${rows}</ul>
+            </div>
+          </figure>
+        </div>`;
+}
+
 function renderHome(locale) {
   const h = HOME_COPY[locale];
   const c = CHROME[locale];
@@ -575,6 +604,7 @@ function renderHome(locale) {
           <span class="logo logo--wide"><img src="/images/clients/startoner.png" width="462" height="114" alt="Startoner" loading="lazy"></span>
           <span class="logo logo--wide"><img src="/images/clients/claro.png" width="126" height="38" alt="Claro" loading="lazy"></span>
         </div>
+        ${directoryIntro(locale, h.clients.directory)}
         <blockquote class="quote" id="testimonials" data-reveal><p data-qwords>${h.clients.quote.split(/\s+/).map((w) => `<span class="qw">${esc(w)}</span>`).join(' ')}</p><footer><b>${esc(h.clients.author)}</b><span>${esc(h.clients.place)}</span></footer></blockquote>
         </div>
       </div>

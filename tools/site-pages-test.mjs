@@ -65,7 +65,14 @@ function internalTargetExists(href) {
   const file = path.join(ROOT, clean);
   if (!file.startsWith(ROOT)) return false;
   if (fs.existsSync(file) && fs.statSync(file).isFile()) return true;
-  return fs.existsSync(path.join(file, 'index.html'));
+  if (fs.existsSync(path.join(file, 'index.html'))) return true;
+  // A page rendered by a Pages Function (the Annuaire): a catch-all route
+  // file at the path or one of its parents serves it.
+  const parts = clean.split('/').filter(Boolean);
+  for (let i = parts.length; i > 0; i--) {
+    if (fs.existsSync(path.join(ROOT, 'functions', ...parts.slice(0, i), '[[path]].js'))) return true;
+  }
+  return false;
 }
 
 for (const { route, html } of pages) {

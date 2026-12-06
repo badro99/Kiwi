@@ -61,6 +61,17 @@ export const STR = {
     reportThanks: 'Merci, la demande est transmise à l’équipe Kiwi.', reportThanksText: 'Elle est traitée à la main. Une demande de retrait du propriétaire est appliquée sans discussion.',
     notFoundTitle: 'Page introuvable · Annuaire Kiwi', notFoundH1: 'Cette fiche n’existe pas ou a été retirée.', notFoundText: 'Elle a peut-être changé d’adresse. Cherchez le commerce dans l’annuaire.',
     cityEmpty: 'Aucune fiche publiée à {city} pour l’instant.',
+    emptyKicker: 'Inscriptions ouvertes',
+    emptyHubText: 'Aucune fiche n’est encore publiée : les premières places sont libres. Inscrivez votre commerce, c’est gratuit. Une personne de l’équipe Kiwi relit chaque demande, puis la fiche paraît ici.',
+    howLink: 'Comment ça marche',
+    sampleLabel: 'Exemple de fiche', sampleName: 'Votre commerce', sampleMeta: 'Café · Tanger', sampleUntil: '22:00',
+    previewLabel: 'Aperçu de votre fiche', previewNote: 'L’aperçu suit ce que vous écrivez. Rien n’est publié avant la vérification.',
+    afterTitle: 'Ce qui se passe ensuite',
+    afterSteps: [
+      ['Vous envoyez la fiche', 'Quelques champs, sans compte et sans frais.'],
+      ['Une personne la relit', 'L’équipe Kiwi vérifie chaque demande, en général sous quelques jours.'],
+      ['Elle paraît dans l’annuaire', 'Avec l’itinéraire, et vos horaires, votre carte et la réservation si vous êtes client Kiwi.'],
+    ],
   },
   en: {
     home: 'Home', directory: 'Directory',
@@ -120,6 +131,17 @@ export const STR = {
     reportThanks: 'Thank you, the request has been passed to the Kiwi team.', reportThanksText: 'It is handled by hand. A removal request from the owner is applied without discussion.',
     notFoundTitle: 'Page not found · Kiwi directory', notFoundH1: 'This listing does not exist or has been removed.', notFoundText: 'It may have moved. Look for the business in the directory.',
     cityEmpty: 'No listing published in {city} yet.',
+    emptyKicker: 'Listings now open',
+    emptyHubText: 'No listing is published yet, so the first places are open. List your business, it is free. A person on the Kiwi team reads every request, then the listing appears here.',
+    howLink: 'How it works',
+    sampleLabel: 'Sample listing', sampleName: 'Your business', sampleMeta: 'Café · Tangier', sampleUntil: '22:00',
+    previewLabel: 'Preview of your listing', previewNote: 'The preview follows what you type. Nothing goes live before the review.',
+    afterTitle: 'What happens next',
+    afterSteps: [
+      ['You send the listing', 'A few fields, no account, no fee.'],
+      ['A person reviews it', 'The Kiwi team checks every request, usually within a few days.'],
+      ['It appears in the directory', 'With directions, plus your hours, menu and booking if you are a Kiwi client.'],
+    ],
   },
   ar: {
     home: 'الرئيسية', directory: 'الدليل',
@@ -179,6 +201,17 @@ export const STR = {
     reportThanks: 'شكرا، تم تحويل الطلب إلى فريق Kiwi.', reportThanksText: 'يُعالج يدويا. يُنفَّذ طلب الحذف من صاحب المحل دون نقاش.',
     notFoundTitle: 'الصفحة غير موجودة · دليل Kiwi', notFoundH1: 'هذه البطاقة غير موجودة أو تم حذفها.', notFoundText: 'ربما تغيّر عنوانها. ابحث عن المحل في الدليل.',
     cityEmpty: 'لا توجد بطاقة منشورة في {city} حاليا.',
+    emptyKicker: 'التسجيل مفتوح',
+    emptyHubText: 'لم تُنشر أي بطاقة بعد، والأماكن الأولى ما زالت متاحة. سجّل محلك مجانا. يقرأ أحد أفراد فريق Kiwi كل طلب بنفسه، ثم تظهر البطاقة هنا.',
+    howLink: 'كيف يعمل الدليل',
+    sampleLabel: 'مثال لبطاقة', sampleName: 'محلك', sampleMeta: 'مقهى · طنجة', sampleUntil: '22:00',
+    previewLabel: 'معاينة بطاقتك', previewNote: 'تتغيّر المعاينة مع ما تكتبه. لا يُنشر شيء قبل المراجعة.',
+    afterTitle: 'ماذا بعد الإرسال؟',
+    afterSteps: [
+      ['ترسل البطاقة', 'بضع خانات، دون حساب ودون رسوم.'],
+      ['يراجعها شخص من الفريق', 'يتحقق فريق Kiwi من كل طلب، عادة في غضون أيام قليلة.'],
+      ['تظهر في الدليل', 'مع رابط الاتجاهات، ومواعيد العمل والقائمة والحجز إن كنت من عملاء Kiwi.'],
+    ],
   },
 };
 

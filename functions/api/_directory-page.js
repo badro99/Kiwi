@@ -11,9 +11,12 @@
  * Rendu côté serveur, pour les moteurs et pour un téléphone sans JavaScript :
  * les deux formulaires sont des <form> ordinaires qui postent vers
  * /api/directory/submit et /api/directory/report. Le cadre (en-tête, pied de
- * page, feuilles) est celui des guides, écrit par tools/build-guides.mjs dans
- * ./_directory-chrome.js. Tout texte venu d'un commerce est échappé ; aucune
- * donnée de contact privée n'est lue ici (PUBLIC_COLUMNS, ./_directory.js).
+ * page, feuilles) est celui de l'accueil (tools/build-site.mjs), écrit par
+ * tools/build-guides.mjs dans ./_directory-chrome.js ; le corps des pages
+ * porte le même noir, les mêmes cartes à filet et la même menthe rare
+ * (assets/site/site.css, puis assets/directory/directory.css). Tout texte
+ * venu d'un commerce est échappé ; aucune donnée de contact privée n'est lue
+ * ici (PUBLIC_COLUMNS, ./_directory.js).
  *
  * Table absente (migration pas encore appliquée) : listes vides, jamais 500. */
 import { CHROME, ASSETS } from './_directory-chrome.js';
@@ -32,8 +35,13 @@ const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':
 const ldJson = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 const icon = (name, extra = '') => `<i class="ms${extra ? ' ' + extra : ''}" aria-hidden="true" style="--ms:url(/assets/icons/material/${name}.svg)"></i>`;
 const num = (n, lang) => (lang === 'ar' ? `<bdi dir="ltr">${n}</bdi>` : String(n));
+const two = (i) => String(i + 1).padStart(2, '0');
 const cityName = (slug, lang) => { const c = cityBySlug(slug); return c ? c.label[lang] : slug; };
 const tradeName = (id, lang) => { const t = tradeById(id); return t ? t.label[lang] : id; };
+const addHref = (lang) => `${BASE[lang]}${WORDS[lang].add}/`;
+/* Le bouton de l'accueil (arrowButton de tools/build-site.mjs) : libellé, puis la flèche qui tourne. */
+const arrowBtn = (href, label, cls = '', attrs = '') => `<a class="button${cls ? ' ' + cls : ''}" href="${esc(href)}"${attrs}>${esc(label)} <span class="arrow" aria-hidden="true">${icon('north_east')}</span></a>`;
+const AURA = '<div class="aura" aria-hidden="true"><span class="aura-glow aura-glow--a"></span><span class="aura-glow aura-glow--b"></span><canvas class="aura-dots"></canvas></div>';
 
 /* Les adresses d'une même page dans les trois langues : `rel` est le chemin
  * sous la base (« casablanca/ », « cafe-atlas-casablanca/signaler/ »). */
@@ -47,7 +55,6 @@ function count(n, lang) {
 
 /* ── Le document ─────────────────────────────────────────────────────────── */
 function page(lang, { title, description, rel, canonical = true, noindex = false, ld = [], body, query = '' }) {
-  const s = STR[lang];
   const rts = routes(rel);
   const url = SITE + rts[lang] + query;
   let header = CHROME[lang].header;
@@ -69,22 +76,27 @@ ${canonical && !noindex ? `  <link rel="canonical" href="${esc(url)}">\n${altern
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:url" content="${esc(url)}">
   <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#000000">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${ASSETS.legacyFaces}">
-  <link rel="stylesheet" href="${ASSETS.articleCss}">
+  <link rel="stylesheet" href="${ASSETS.siteCss}">
   <link rel="stylesheet" href="${ASSETS.directoryCss}">
+  <script>document.documentElement.classList.add('js')</script>
 ${ld.map((x) => `  <script type="application/ld+json">${ldJson(x)}</script>`).join('\n')}
 </head>
-<body>
-  <a class="skip-link" href="#annuaire">${esc(s.allListings)}</a>
+<body class="dir-page">
+  ${AURA}
   ${header}
-  <main id="annuaire">
+  <main id="main">
 ${body}
   </main>
   ${CHROME[lang].footer}
   <script src="${ASSETS.lens}" defer></script>
   <script src="${ASSETS.trades}" defer></script>
   <script src="${ASSETS.demoFunnel}" defer></script>
+  <script src="${ASSETS.siteJs}" defer></script>
+  <script src="${ASSETS.directoryJs}" defer></script>
 </body>
 </html>
 `;
@@ -99,17 +111,19 @@ function crumbs(lang, items) {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
     itemListElement: all.map(([href, label], i) => ({ '@type': 'ListItem', position: i + 1, name: label, ...(href ? { item: SITE + href } : {}) })),
   };
-  return { html: `<nav class="breadcrumbs" aria-label="${lang === 'ar' ? 'مسار التصفح' : lang === 'en' ? 'Breadcrumb' : 'Fil d’Ariane'}"><ol>${html}</ol></nav>`, ld };
+  return { html: `<nav class="crumbs dir-crumbs" aria-label="${lang === 'ar' ? 'مسار التصفح' : lang === 'en' ? 'Breadcrumb' : 'Fil d’Ariane'}"><ol>${html}</ol></nav>`, ld };
 }
 
+/* La barre de recherche : une seule capsule sur ordinateur, trois lignes sur
+ * téléphone. Un <form> GET ordinaire, elle marche sans JavaScript. */
 function searchForm(lang, { q = '', city = '', trade = '' } = {}) {
   const s = STR[lang];
   const opt = (v, label, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(label)}</option>`;
   return `<form class="dir-search" method="get" action="${BASE[lang]}" role="search" aria-label="${esc(s.searchLabel)}">
-<div class="search-field"><label class="visually-hidden" for="dir-q">${esc(s.searchLabel)}</label>${icon('search', 'search-icon')}<input type="search" id="dir-q" name="q" value="${esc(q)}" placeholder="${esc(s.searchPh)}" maxlength="80" autocomplete="off"></div>
-<div class="dir-select"><label class="visually-hidden" for="dir-city">${esc(s.cityLabel)}</label><select id="dir-city" name="ville">${opt('', s.allCities, !city)}${CITIES.map((c) => opt(c.slug, c.label[lang], c.slug === city)).join('')}</select>${icon('expand_more')}</div>
-<div class="dir-select"><label class="visually-hidden" for="dir-trade">${esc(s.tradeLabel)}</label><select id="dir-trade" name="metier">${opt('', s.allTrades, !trade)}${TRADES.map((t) => opt(t.slug, t.label[lang], t.slug === trade)).join('')}</select>${icon('expand_more')}</div>
-<button class="button" type="submit">${esc(s.searchBtn)}</button>
+<div class="dir-search-field"><label class="visually-hidden" for="dir-q">${esc(s.searchLabel)}</label>${icon('search')}<input type="search" id="dir-q" name="q" value="${esc(q)}" placeholder="${esc(s.searchPh)}" maxlength="80" autocomplete="off"></div>
+<div class="dir-select"><label class="visually-hidden" for="dir-city">${esc(s.cityLabel)}</label>${icon('location_on', 'dir-select-lead')}<select id="dir-city" name="ville">${opt('', s.allCities, !city)}${CITIES.map((c) => opt(c.slug, c.label[lang], c.slug === city)).join('')}</select>${icon('expand_more', 'dir-select-caret')}</div>
+<div class="dir-select"><label class="visually-hidden" for="dir-trade">${esc(s.tradeLabel)}</label>${icon('category', 'dir-select-lead')}<select id="dir-trade" name="metier">${opt('', s.allTrades, !trade)}${TRADES.map((t) => opt(t.slug, t.label[lang], t.slug === trade)).join('')}</select>${icon('expand_more', 'dir-select-caret')}</div>
+<button class="button button--mint dir-search-go" type="submit">${icon('search')}<span>${esc(s.searchBtn)}</span></button>
 </form>`;
 }
 
@@ -117,46 +131,84 @@ function card(r, lang) {
   const s = STR[lang];
   const t = tradeById(r.trade);
   const summary = r.description ? r.description.replace(/\s+/g, ' ').slice(0, 180) : '';
-  return `<li class="guide-card dir-card${r.client ? ' dir-card--client' : ''}"><article aria-labelledby="dir-${esc(r.slug)}"><a class="card-link" href="${BASE[lang]}${esc(r.slug)}/">
-<span class="card-top"><span class="card-icon">${icon(t ? t.icon : 'storefront')}</span><span class="card-category">${esc(tradeName(r.trade, lang))}</span>${r.client ? `<span class="dir-badge">${icon('verified')}${esc(s.clientBadge)}</span>` : ''}</span>
-<h3 class="card-title" id="dir-${esc(r.slug)}" dir="auto">${esc(r.name)}</h3>${summary ? `<span class="card-summary" dir="auto">${esc(summary)}</span>` : ''}
-<span class="card-meta">${icon('location_on')}<span dir="auto">${esc(r.address ? `${r.address}, ${cityName(r.city, lang)}` : cityName(r.city, lang))}</span></span>
+  return `<li class="dir-card${r.client ? ' dir-card--client' : ''}"><article aria-labelledby="dir-${esc(r.slug)}"><a class="dir-card-link" href="${BASE[lang]}${esc(r.slug)}/">
+<span class="dir-card-top"><span class="dir-tile">${icon(t ? t.icon : 'storefront')}</span><span class="dir-card-trade">${esc(tradeName(r.trade, lang))}</span>${r.client ? `<span class="dir-badge">${icon('verified')}${esc(s.clientBadge)}</span>` : ''}</span>
+<h3 class="card-title" id="dir-${esc(r.slug)}" dir="auto">${esc(r.name)}</h3>${summary ? `<span class="dir-card-summary" dir="auto">${esc(summary)}</span>` : ''}
+<span class="dir-card-meta">${icon('location_on')}<span dir="auto">${esc(r.address ? `${r.address}, ${cityName(r.city, lang)}` : cityName(r.city, lang))}</span><span class="dir-card-go">${icon('arrow_forward', 'flip')}</span></span>
 </a></article></li>`;
 }
 
-/** @param {string} lang @param {any[]} rows @param {number} total @param {{ heading?: string, emptyCity?: string }} [opts] */
-function listBlock(lang, rows, total, { heading, emptyCity = '' } = {}) {
+/* Une fiche d'exemple, dessinée comme une vraie, et dite « exemple » : aucun
+ * nom de commerce inventé. La même figure, en aperçu vivant, accompagne le
+ * formulaire d'inscription (assets/directory/directory.js la remplit). Ses
+ * règles vivent à la fin de assets/site/site.css, que l'accueil partage. */
+function sampleCard(lang, { tag, name, meta, tile = 'local_cafe', badges = '', desc = '', rows = [], cls = '', attrs = '' }) {
+  return `<figure class="dir-sample${cls ? ' ' + cls : ''}"${attrs}>
+<figcaption class="dir-sample-tag">${icon('visibility')}${esc(tag)}</figcaption>
+<div class="dir-sample-card">
+<div class="dir-sample-head"><span class="dir-sample-logo" data-p-tile>${icon(tile)}</span><div><p class="dir-sample-name" dir="auto" data-p-name>${esc(name)}</p><p class="dir-sample-meta" data-p-meta>${esc(meta)}</p></div></div>
+${badges ? `<div class="dir-sample-badges">${badges}</div>` : ''}<p class="dir-sample-desc" dir="auto" data-p-desc${desc ? '' : ' hidden'}>${esc(desc)}</p>
+<ul class="dir-sample-rows">${rows.map(([ic, label, a = '']) => `<li${a}>${icon(ic)}<span dir="auto">${esc(label)}</span>${icon('chevron_right', 'flip dir-sample-chev')}</li>`).join('')}</ul>
+</div>
+</figure>`;
+}
+
+function exampleCard(lang) {
   const s = STR[lang];
-  const head = `<div class="section-rule"><h2 id="dir-list-title">${esc(heading || s.allListings)}</h2><p class="library-count" role="status">${count(total, lang)}</p></div>`;
-  if (!rows.length) {
-    return `<section aria-labelledby="dir-list-title">${head}<div class="dir-empty"><h3>${esc(emptyCity || s.emptyTitle)}</h3><p>${esc(s.emptyText)}</p><p>${esc(s.clientHint)}</p>
-<div class="dir-hero-actions"><a class="button" href="${BASE[lang]}${WORDS[lang].add}/">${esc(s.addCta)} <span class="arrow" aria-hidden="true">${icon('north_east')}</span></a></div></div></section>`;
+  const tm = lang === 'ar' ? `<bdi dir="ltr">${s.sampleUntil}</bdi>` : s.sampleUntil;
+  const badges = `<span class="dir-sample-badge">${icon('verified')}${esc(s.clientBadge)}</span><span class="dir-sample-open"><span class="dir-sample-dot"></span><span>${esc(s.openNow)} · ${esc(s.openUntil).replace('{t}', tm)}</span></span>`;
+  return sampleCard(lang, { tag: s.sampleLabel, name: s.sampleName, meta: s.sampleMeta, badges, rows: [['menu_book', s.menu], ['calendar_month', s.booking], ['location_on', s.directions]] });
+}
+
+/** @param {string} lang @param {any[]} rows @param {number} total @param {{ heading?: string, emptyCity?: string, launch?: boolean }} [opts] */
+function listBlock(lang, rows, total, { heading, emptyCity = '', launch = false } = {}) {
+  const s = STR[lang];
+  /* L'annuaire sans aucune fiche : on le dit, et on montre le chemin. */
+  if (launch && !rows.length) {
+    return `<section class="dir-launch" aria-labelledby="dir-list-title">
+<div class="dir-launch-copy">
+<p class="dir-kicker"><span class="dir-pulse" aria-hidden="true"></span>${esc(s.emptyKicker)}<span class="visually-hidden" role="status">, ${count(total, lang)}</span></p>
+<h2 class="dir-launch-title" id="dir-list-title">${esc(s.emptyTitle)}</h2>
+<p class="dir-launch-text">${esc(s.emptyHubText)}</p>
+<div class="dir-actions">${arrowBtn(addHref(lang), s.addCta, 'button--mint')}<a class="button button--ghost" href="#dir-how">${esc(s.howLink)}</a></div>
+<p class="dir-hint">${icon('verified')}<span>${esc(s.clientHint)}</span></p>
+</div>
+<div class="dir-launch-fig">${exampleCard(lang)}</div>
+</section>`;
   }
-  return `<section aria-labelledby="dir-list-title">${head}<ol class="dir-grid">${rows.map((r) => card(r, lang)).join('')}</ol></section>`;
+  const head = `<div class="dir-list-head"><h2 class="dir-h2" id="dir-list-title">${esc(heading || s.allListings)}</h2><p class="dir-count" role="status">${count(total, lang)}</p></div>`;
+  if (!rows.length) {
+    return `<section class="dir-list" aria-labelledby="dir-list-title">${head}<div class="dir-empty"><span class="dir-tile dir-tile--lg">${icon('search_off')}</span><div><h3>${esc(emptyCity || s.emptyTitle)}</h3><p>${esc(s.emptyText)}</p><p class="dir-hint">${icon('verified')}<span>${esc(s.clientHint)}</span></p>
+<div class="dir-actions">${arrowBtn(addHref(lang), s.addCta, 'button--mint')}</div></div></div></section>`;
+  }
+  return `<section class="dir-list" aria-labelledby="dir-list-title">${head}<ol class="dir-grid">${rows.map((r) => card(r, lang)).join('')}</ol></section>`;
 }
 
 function pager(lang, pageNo, total, hrefFor) {
   const pages = Math.ceil(total / PER_PAGE);
   if (pages <= 1) return '';
   const s = STR[lang];
-  const prev = pageNo > 1 ? `<a class="button button--outline button--compact" rel="prev" href="${esc(hrefFor(pageNo - 1))}">${esc(s.prev)}</a>` : '';
-  const next = pageNo < pages ? `<a class="button button--outline button--compact" rel="next" href="${esc(hrefFor(pageNo + 1))}">${esc(s.next)}</a>` : '';
+  const prev = pageNo > 1 ? `<a class="button button--ghost button--small" rel="prev" href="${esc(hrefFor(pageNo - 1))}">${esc(s.prev)}</a>` : '';
+  const next = pageNo < pages ? `<a class="button button--ghost button--small" rel="next" href="${esc(hrefFor(pageNo + 1))}">${esc(s.next)}</a>` : '';
   return `<nav class="dir-pager" aria-label="${esc(s.pagerLabel)}">${prev}<span>${fill(s.pageOf, { p: num(pageNo, lang), n: num(pages, lang) })}</span>${next}</nav>`;
 }
 
+const STEP_ICONS = ['volunteer_activism', 'how_to_reg', 'verified'];
 function steps(lang) {
   const s = STR[lang];
-  return `<section aria-labelledby="dir-how"><div class="section-rule"><h2 id="dir-how">${esc(s.howTitle)}</h2></div><ol class="dir-steps">${s.steps.map(([h, p]) => `<li><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('')}</ol></section>`;
+  return `<section class="dir-how" id="dir-how" aria-labelledby="dir-how-title"><h2 class="dir-h2" id="dir-how-title">${esc(s.howTitle)}</h2><ol class="dir-steps">${s.steps.map(([h, p], i) => `<li><span class="dir-step-top"><span class="dir-tile">${icon(STEP_ICONS[i])}</span><span class="dir-step-num" aria-hidden="true">${two(i)}</span></span><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('')}</ol></section>`;
 }
 
-function hero(lang, { crumbsHtml, eyebrow, h1, deck = '', extra = '' }) {
-  return `<header class="library-hero"><div class="hero-inner">${crumbsHtml}<div class="hero-copy">
+/* Le haut de page : centré comme l'accueil (`center`), ou aligné au début pour une fiche. */
+function hero(lang, { crumbsHtml, eyebrow, h1, deck = '', extra = '', center = true }) {
+  return `<header class="dir-hero library-hero${center ? ' dir-hero--center' : ''}"><div class="wrap dir-hero-inner">${crumbsHtml}
 <p class="eyebrow">${esc(eyebrow)}</p>
 ${h1}
-${deck ? `<p class="hero-deck">${esc(deck)}</p>` : ''}
+${deck ? `<p class="lede">${esc(deck)}</p>` : ''}
 ${extra}
-</div></div></header>`;
+</div></header>`;
 }
+const display = (a, b = '') => `<h1 class="display dir-display">${esc(a)}${b ? ` <span class="accent">${esc(b)}</span>` : ''}</h1>`;
 
 const pageParam = (url) => Math.min(500, Math.max(1, parseInt(url.searchParams.get('page') || '1', 10) || 1));
 
@@ -177,24 +229,32 @@ async function hub(env, lang, url) {
   const totalAll = f.reduce((a, x) => a + x.n, 0);
   const citiesWith = cityCounts(f);
   const filtered = !!(q || trade);
+  const launch = !filtered && totalAll === 0;
   const { html: crumbsHtml, ld } = crumbs(lang, [[BASE[lang], s.directory]]);
-  const facts = `<dl class="hero-facts"><div><dt>${esc(s.factListings)}</dt><dd>${num(totalAll, lang)}</dd></div><div><dt>${esc(s.factCities)}</dt><dd>${num(citiesWith.length, lang)}</dd></div><div><dt>${esc(s.factPrice)}</dt><dd>${esc(s.free)}</dd></div></dl>`;
-  const actions = `<div class="dir-hero-actions"><a class="button button--light" href="${BASE[lang]}${WORDS[lang].add}/">${icon('add_circle')} ${esc(s.addCta)}</a></div>`;
+  /* Les chiffres ne s'affichent que lorsqu'il y en a : un « 0 » en vitrine ne dit rien d'utile. */
+  const facts = totalAll ? `<dl class="dir-stats"><div><dt>${esc(s.factListings)}</dt><dd>${num(totalAll, lang)}</dd></div><div><dt>${esc(s.factCities)}</dt><dd>${num(citiesWith.length, lang)}</dd></div><div><dt>${esc(s.factPrice)}</dt><dd>${esc(s.free)}</dd></div></dl>` : '';
+  const actions = `<div class="dir-hero-actions">${arrowBtn(addHref(lang), s.addCta, 'button--ghost')}</div>`;
   const body = hero(lang, {
-    crumbsHtml, eyebrow: s.eyebrow,
-    h1: `<h1 class="library-title">${esc(s.h1a)} <span class="accent-text">${esc(s.h1b)}</span></h1>`,
+    crumbsHtml, eyebrow: s.eyebrow, h1: display(s.h1a, s.h1b),
     deck: s.deck, extra: searchForm(lang, { q, trade: trade ? trade.slug : '' }) + actions + facts,
-  }) + `<div class="library-shell">
-${listBlock(lang, list.rows, list.total, { heading: q ? fill(s.resultsFor, { q }) : (trade ? trade.label[lang] : s.allListings) })}
+  }) + `<div class="wrap dir-body">
+${listBlock(lang, list.rows, list.total, { heading: q ? fill(s.resultsFor, { q }) : (trade ? trade.label[lang] : s.allListings), launch })}
 ${pager(lang, pageNo, list.total, (p) => BASE[lang] + '?' + new URLSearchParams({ ...(q ? { q } : {}), ...(trade ? { metier: trade.slug } : {}), page: String(p) }).toString())}
-${citiesWith.length ? `<section aria-labelledby="dir-cities"><div class="section-rule"><h2 id="dir-cities">${esc(s.browseCities)}</h2></div><ul class="dir-cities">${citiesWith.map(([c, n]) => `<li><a href="${BASE[lang]}${c}/">${esc(cityName(c, lang))} <b>${num(n, lang)}</b></a></li>`).join('')}</ul></section>` : ''}
+${citiesWith.length ? `<section class="dir-browse" aria-labelledby="dir-cities"><h2 class="dir-h2" id="dir-cities">${esc(s.browseCities)}</h2><ul class="dir-cities">${citiesWith.map(([c, n]) => `<li><a href="${BASE[lang]}${c}/">${esc(cityName(c, lang))} <b>${num(n, lang)}</b></a></li>`).join('')}</ul></section>` : ''}
 ${steps(lang)}
+${launch ? '' : closing(lang)}
 </div>`;
   const query = !filtered && pageNo > 1 ? `?page=${pageNo}` : '';
   return html(page(lang, {
     title: s.hubTitle, description: s.hubDescription, rel: '', noindex: filtered, query, body,
     ld: [ld, { '@context': 'https://schema.org', '@type': 'CollectionPage', name: s.hubTitle, description: s.hubDescription, url: SITE + BASE[lang], inLanguage: lang }],
   }), filtered ? 60 : 300);
+}
+
+/* L'appel de fin de page, quand des fiches sont déjà là. */
+function closing(lang) {
+  const s = STR[lang];
+  return `<aside class="dir-closing" aria-labelledby="dir-closing-title"><div><h2 class="dir-closing-title" id="dir-closing-title">${esc(s.addH1a)} <span class="accent">${esc(s.addH1b)}</span></h2><p>${esc(s.addDeck)}</p></div>${arrowBtn(addHref(lang), s.addCta, 'button--mint')}</aside>`;
 }
 
 function cityCounts(f) {
@@ -217,13 +277,13 @@ async function place(env, lang, url, city, trade) {
   const description = trade ? fill(s.tradeDescription, { trade: trade.label[lang], city: cName }) : fill(s.cityDescription, { city: cName });
   const trades = TRADES.map((t) => [t, f.filter((x) => x.city === city.slug && x.trade === t.id).reduce((a, x) => a + x.n, 0)]).filter(([, n]) => n > 0);
   const empty = list.total === 0;
-  const h1 = trade ? `<h1 class="library-title">${esc(trade.label[lang])} <span class="accent-text">${esc(cName)}</span></h1>`
-    : `<h1 class="library-title">${esc(s.cityH1a)} <span class="accent-text">${esc(cName)}</span></h1>`;
+  const h1 = trade ? display(trade.label[lang], cName) : display(s.cityH1a, cName);
   const body = hero(lang, { crumbsHtml, eyebrow: s.eyebrow, h1, deck: description, extra: searchForm(lang, { city: city.slug, trade: trade ? trade.slug : '' }) })
-    + `<div class="library-shell">
+    + `<div class="wrap dir-body">
 ${listBlock(lang, list.rows, list.total, { heading: trade ? trade.label[lang] : cName, emptyCity: fill(s.cityEmpty, { city: cName }) })}
 ${pager(lang, pageNo, list.total, (p) => `${BASE[lang]}${rel}?page=${p}`)}
-${!trade && trades.length > 1 ? `<section aria-labelledby="dir-trades"><div class="section-rule"><h2 id="dir-trades">${esc(fill(s.browseTrades, { city: cName }))}</h2></div><ul class="dir-cities">${trades.map(([t, n]) => `<li><a href="${BASE[lang]}${city.slug}/${t.slug}/">${esc(t.label[lang])} <b>${num(n, lang)}</b></a></li>`).join('')}</ul></section>` : ''}
+${!trade && trades.length > 1 ? `<section class="dir-browse" aria-labelledby="dir-trades"><h2 class="dir-h2" id="dir-trades">${esc(fill(s.browseTrades, { city: cName }))}</h2><ul class="dir-cities">${trades.map(([t, n]) => `<li><a href="${BASE[lang]}${city.slug}/${t.slug}/">${icon(t.icon)}${esc(t.label[lang])} <b>${num(n, lang)}</b></a></li>`).join('')}</ul></section>` : ''}
+${closing(lang)}
 </div>`;
   /* Une page de ville sans fiche n'existe pas pour les moteurs : 404, noindex. */
   return html(page(lang, { title, description, rel, noindex: empty, query: pageNo > 1 ? `?page=${pageNo}` : '', body, ld: empty ? [] : [ld] }), 300, empty ? 404 : 200);
@@ -267,36 +327,40 @@ async function listing(env, lang, slug) {
   const t = tradeById(r.trade);
   const cName = cityName(r.city, lang);
   const { html: crumbsHtml, ld } = crumbs(lang, [[BASE[lang], s.directory], [BASE[lang] + r.city + '/', cName], [BASE[lang] + r.city + '/' + (t ? t.slug : r.trade) + '/', tradeName(r.trade, lang)], ['', r.name]]);
+  const act = (cls, href, ic, label, rel = '') => `<a class="button dir-act${cls ? ' ' + cls : ''}" href="${esc(href)}"${rel ? ` rel="${rel}"` : ''}>${icon(ic)}${esc(label)}</a>`;
   const actions = [];
-  if (extras && extras.menu) actions.push(`<a class="button button--light" href="${esc(extras.menu)}">${icon('menu_book')} ${esc(s.menu)}</a>`);
-  if (extras && extras.booking) actions.push(`<a class="button button--light" href="${esc(extras.booking)}">${icon('calendar_month')} ${esc(s.booking)}</a>`);
-  if (r.phone) actions.push(`<a class="button button--outline" href="${esc(telHref(r.phone))}">${icon('call')} ${esc(s.call)}</a>`);
-  if (r.whatsapp) actions.push(`<a class="button button--outline" href="https://wa.me/${esc(waNumber(r.phone))}" rel="noopener">${icon('chat')} ${esc(s.whatsapp)}</a>`);
-  if (r.website) actions.push(`<a class="button button--outline" href="${esc(r.website)}" rel="noopener nofollow ugc">${icon('language')} ${esc(s.visit)}</a>`);
-  if (r.address) actions.push(`<a class="button button--outline" href="${esc(mapHref(r, lang))}" rel="noopener">${icon('location_on')} ${esc(s.directions)}</a>`);
+  if (extras && extras.menu) actions.push(act('', extras.menu, 'menu_book', s.menu));
+  if (extras && extras.booking) actions.push(act(actions.length ? 'button--ghost' : '', extras.booking, 'calendar_month', s.booking));
+  if (r.phone) actions.push(act(actions.length ? 'button--ghost' : '', telHref(r.phone), 'call', s.call));
+  if (r.whatsapp) actions.push(act('button--ghost', `https://wa.me/${waNumber(r.phone)}`, 'chat', s.whatsapp, 'noopener'));
+  if (r.website) actions.push(act('button--ghost', r.website, 'language', s.visit, 'noopener nofollow ugc'));
+  if (r.address) actions.push(act(actions.length ? 'button--ghost' : '', mapHref(r, lang), 'location_on', s.directions, 'noopener'));
   /* Ouvert maintenant, sur les horaires publiés par la caisse (openStatus). */
   const st = extras && extras.hours ? openStatus(extras.hours, Date.now(), extras.zone) : null;
-  const tm = (t) => (lang === 'ar' ? `<bdi dir="ltr">${esc(t)}</bdi>` : esc(t));
+  const tm = (x) => (lang === 'ar' ? `<bdi dir="ltr">${esc(x)}</bdi>` : esc(x));
   const dayWord = (d) => (lang === 'fr' ? s.days[d].toLowerCase() : s.days[d]);
   const openPill = !st ? '' : st.open
-    ? `<span class="dir-open is-open">${icon('schedule')}${esc(s.openNow)} · ${esc(s.openUntil).replace('{t}', tm(st.until))}</span>`
+    ? `<span class="dir-open is-open"><i class="dir-dot" aria-hidden="true"></i>${esc(s.openNow)} · ${esc(s.openUntil).replace('{t}', tm(st.until))}</span>`
     : `<span class="dir-open is-closed">${icon('schedule')}${esc(s.closedNow)} · ${esc(st.inDays === 0 ? s.opensToday : st.inDays === 1 ? s.opensTomorrow : s.opensDay).replace('{day}', esc(dayWord(st.day))).replace('{t}', tm(st.from))}</span>`;
-  const logoImg = extras && extras.logo ? `<img class="dir-logo" src="/api/directory/logo?slug=${esc(r.slug)}&amp;v=${Number(extras.logo)}" alt="" width="64" height="64">` : '';
-  const h1 = `<div class="dir-title-row">${logoImg}<h1 class="library-title" dir="auto">${esc(r.name)}</h1>${r.client ? `<span class="dir-badge">${icon('verified')}${esc(s.clientBadge)}</span>` : ''}${openPill}</div>`;
+  const logo = extras && extras.logo
+    ? `<img class="dir-logo" src="/api/directory/logo?slug=${esc(r.slug)}&amp;v=${Number(extras.logo)}" alt="" width="72" height="72">`
+    : `<span class="dir-logo dir-logo--icon">${icon(t ? t.icon : 'storefront')}</span>`;
+  const badges = (r.client ? `<span class="dir-badge">${icon('verified')}${esc(s.clientBadge)}</span>` : '') + openPill;
+  const h1 = `<div class="dir-id">${logo}<h1 class="dir-name" dir="auto">${esc(r.name)}</h1></div>${badges ? `<div class="dir-badges">${badges}</div>` : ''}`;
   const facts = [
     ['location_on', s.address, esc(r.address ? `${r.address}, ${cName}` : cName)],
     r.phone ? ['call', s.phone, `<a href="${esc(telHref(r.phone))}"><bdi dir="ltr">${esc(r.phone)}</bdi></a>`] : null,
     r.website ? ['language', s.website, `<a href="${esc(r.website)}" rel="noopener nofollow ugc">${esc(r.website.replace(/^https?:\/\//, ''))}</a>`] : null,
-  ].filter(Boolean).map(([ic, dt, dd]) => `<div>${icon(ic)}<dt>${esc(dt)}</dt><dd>${dd}</dd></div>`).join('');
+  ].filter(Boolean).map(([ic, dt, dd]) => `<div><dt><span class="dir-tile dir-tile--sm">${icon(ic)}</span><span class="dir-sr">${esc(dt)}</span></dt><dd>${dd}</dd></div>`).join('');
   const hours = extras && extras.hours ? `<section class="dir-panel" aria-labelledby="dir-hours"><h2 id="dir-hours">${esc(s.hours)}</h2><table class="dir-hours"><tbody>${extras.hours.map((d) => `<tr><th scope="row">${esc(s.days[d.day])}</th><td>${d.periods.length ? d.periods.map((p) => `<bdi dir="ltr">${esc(p.from)} – ${esc(p.to)}</bdi>`).join(', ') : esc(s.closed)}</td></tr>`).join('')}</tbody></table><p class="dir-note">${esc(s.hoursNote)}</p></section>` : '';
-  const kiwi = r.client ? '' : `<section class="dir-panel dir-kiwi" aria-labelledby="dir-kiwi"><h2 id="dir-kiwi">${esc(s.kiwiTitle)}</h2><p>${esc(s.kiwiText)}</p><a class="button button--compact" href="/${lang}/">${esc(s.kiwiBtn)} <span class="arrow" aria-hidden="true">${icon('north_east')}</span></a></section>`;
-  const body = hero(lang, { crumbsHtml, eyebrow: `${tradeName(r.trade, lang)} · ${cName}`, h1, extra: actions.length ? `<div class="dir-hero-actions">${actions.join('')}</div>` : '' })
-    + `<div class="library-shell"><div class="dir-sheet"><div>
+  const kiwi = r.client ? '' : `<section class="dir-panel dir-kiwi" aria-labelledby="dir-kiwi"><h2 id="dir-kiwi">${esc(s.kiwiTitle)}</h2><p>${esc(s.kiwiText)}</p>${arrowBtn(`/${lang}/`, s.kiwiBtn, 'button--small')}</section>`;
+  const body = hero(lang, { crumbsHtml, eyebrow: `${tradeName(r.trade, lang)} · ${cName}`, h1, center: false, extra: actions.length ? `<div class="dir-hero-actions">${actions.join('')}</div>` : '' })
+    + `<div class="wrap dir-body"><div class="dir-sheet"><div class="dir-sheet-main">
 ${r.description ? `<section class="dir-panel" aria-labelledby="dir-about"><h2 id="dir-about">${esc(s.about)}</h2><p class="dir-desc" dir="auto">${esc(r.description)}</p></section>` : ''}
 <section class="dir-panel" aria-labelledby="dir-infos"><h2 id="dir-infos">${esc(s.infos)}</h2><dl class="dir-facts">${facts}</dl>
-<p class="dir-note">${esc(r.client ? s.sourceClient : s.sourcePublic)}</p>
+<p class="dir-note">${icon(r.client ? 'verified' : 'how_to_reg')}<span>${esc(r.client ? s.sourceClient : s.sourcePublic)}</span></p>
 <a class="dir-report" href="${BASE[lang]}${esc(r.slug)}/${WORDS[lang].report}/" rel="nofollow">${icon('flag')} ${esc(s.report)}</a></section>
-</div><div>${hours}${kiwi}</div></div></div>`;
+</div><div class="dir-sheet-side">${hours}${kiwi}</div></div></div>`;
   const title = `${r.name} · ${tradeName(r.trade, lang)} · ${cName} · ${lang === 'ar' ? 'دليل Kiwi' : lang === 'en' ? 'Kiwi directory' : 'Annuaire Kiwi'}`;
   const description = (r.description || `${r.name}, ${tradeName(r.trade, lang)}, ${r.address ? r.address + ', ' : ''}${cName}.`).replace(/\s+/g, ' ').slice(0, 158);
   /* Une fiche qui dit « Ouvert » se relit chaque minute ; les autres gardent cinq minutes. */
@@ -307,17 +371,26 @@ ${r.description ? `<section class="dir-panel" aria-labelledby="dir-about"><h2 id
 function fieldText(id, label, { value = '', type = 'text', required = false, help = '', max = 80, auto = 'off', invalid = false, lang = 'fr', dir = '' } = {}) {
   const s = STR[lang];
   const helpId = help ? `${id}-help` : '';
-  return `<div class="dir-field"><label for="${id}">${esc(label)}${required ? ` <span class="visually-hidden">(${esc(s.required)})</span><span aria-hidden="true"> *</span>` : ''}</label>
+  return `<div class="dir-field"><label for="${id}">${esc(label)}${required ? ` <span class="visually-hidden">(${esc(s.required)})</span><span class="dir-req" aria-hidden="true">*</span>` : ''}</label>
 <input id="${id}" name="${id.replace(/^f-/, '')}" type="${type}" value="${esc(value)}" maxlength="${max}" autocomplete="${auto}"${dir ? ` dir="${dir}"` : ''}${required ? ' required' : ''}${helpId ? ` aria-describedby="${helpId}"` : ''}${invalid ? ' aria-invalid="true"' : ''}>${help ? `<small id="${helpId}">${esc(help)}</small>` : ''}</div>`;
 }
 
+/* `options` : [valeur, libellé, icône?]. L'icône du métier nourrit l'aperçu. */
 function fieldSelect(id, label, options, value, lang, invalid) {
   const s = STR[lang];
-  return `<div class="dir-field"><label for="${id}">${esc(label)} <span class="visually-hidden">(${esc(s.required)})</span><span aria-hidden="true"> *</span></label>
-<select id="${id}" name="${id.replace(/^f-/, '')}" required${invalid ? ' aria-invalid="true"' : ''}><option value="">${esc(s.choose)}</option>${options.map(([v, l]) => `<option value="${esc(v)}"${v === value ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+  return `<div class="dir-field"><label for="${id}">${esc(label)} <span class="visually-hidden">(${esc(s.required)})</span><span class="dir-req" aria-hidden="true">*</span></label>
+<div class="dir-field-select"><select id="${id}" name="${id.replace(/^f-/, '')}" required${invalid ? ' aria-invalid="true"' : ''}><option value="">${esc(s.choose)}</option>${options.map(([v, l, ic]) => `<option value="${esc(v)}"${ic ? ` data-icon="${esc(ic)}"` : ''}${v === value ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>${icon('expand_more')}</div></div>`;
 }
 
-const errorBox = (lang, error) => error ? `<p class="dir-error" role="alert" id="dir-error">${esc(STR[lang].errors[error] || STR[lang].errors.unavailable)}</p>` : '';
+const check = (name, label, on) => `<label class="dir-check"><input type="checkbox" name="${name}" value="1"${on ? ' checked' : ''}><span class="dir-switch" aria-hidden="true"></span><span>${esc(label)}</span></label>`;
+const legend = (i, label) => `<legend><span class="dir-legend-num" aria-hidden="true">${two(i)}</span>${esc(label)}</legend>`;
+const errorBox = (lang, error) => error ? `<p class="dir-error" role="alert" id="dir-error">${icon('error')}<span>${esc(STR[lang].errors[error] || STR[lang].errors.unavailable)}</span></p>` : '';
+const okBox = (lang, title, text) => `<div class="dir-ok" role="status"><span class="dir-ok-icon">${icon('task_alt')}</span><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="dir-actions">${arrowBtn(BASE[lang], STR[lang].back, 'button--mint')}</div></div>`;
+
+function afterSteps(lang, done = 0) {
+  const s = STR[lang];
+  return `<section class="dir-after" aria-labelledby="dir-after-title"><h2 id="dir-after-title">${esc(s.afterTitle)}</h2><ol>${s.afterSteps.map(([h, p], i) => `<li${i < done ? ' class="is-done"' : ''}><span class="dir-after-num" aria-hidden="true">${i < done ? icon('check') : two(i)}</span><div><h3>${esc(h)}</h3><p>${esc(p)}</p></div></li>`).join('')}</ol></section>`;
+}
 
 /** @typedef {{ values?: Record<string, any>, error?: string, thanks?: boolean, status?: number }} FormState */
 /** @param {any} env @param {string} lang @param {FormState} [state] */
@@ -327,30 +400,40 @@ export async function renderAddPage(env, lang, { values = {}, error = '', thanks
   const v = values;
   const bad = (f) => error === f;
   const form = thanks
-    ? `<div class="dir-ok" role="status"><h2>${esc(s.thanksTitle)}</h2><p>${esc(s.thanksText)}</p><a class="button button--compact" href="${BASE[lang]}">${esc(s.back)}</a></div>`
+    ? okBox(lang, s.thanksTitle, s.thanksText)
     : `<form class="dir-form" method="post" action="/api/directory/submit" accept-charset="utf-8" novalidate${error ? ' aria-describedby="dir-error"' : ''}>
 ${errorBox(lang, error)}
 <input type="hidden" name="lang" value="${lang}"><input type="hidden" name="t" value="${esc(await formToken(env))}">
 <div class="dir-trap" aria-hidden="true"><label for="f-homepage">Homepage</label><input id="f-homepage" name="homepage" type="text" tabindex="-1" autocomplete="off"></div>
-<fieldset><legend>${esc(s.legendBusiness)}</legend>
+<fieldset>${legend(0, s.legendBusiness)}
 ${fieldText('f-name', s.name, { value: v.name, required: true, auto: 'organization', invalid: bad('name') || bad('duplicate'), lang })}
-<div class="dir-row">${fieldSelect('f-trade', s.trade, TRADES.map((t) => [t.id, t.label[lang]]), v.trade, lang, bad('trade'))}${fieldSelect('f-city', s.city, CITIES.map((c) => [c.slug, c.label[lang]]), v.city, lang, bad('city'))}</div>
+<div class="dir-row">${fieldSelect('f-trade', s.trade, TRADES.map((t) => [t.id, t.label[lang], t.icon]), v.trade, lang, bad('trade'))}${fieldSelect('f-city', s.city, CITIES.map((c) => [c.slug, c.label[lang]]), v.city, lang, bad('city'))}</div>
 ${fieldText('f-address', s.address2, { value: v.address, help: s.addressHelp, max: 160, auto: 'street-address', lang })}
 <div class="dir-field"><label for="f-description">${esc(s.description)}</label><textarea id="f-description" name="description" maxlength="600" aria-describedby="f-description-help"${bad('description') ? ' aria-invalid="true"' : ''}>${esc(v.description)}</textarea><small id="f-description-help">${esc(s.descriptionHelp)}</small></div>
-${fieldText('f-website', s.website2, { value: v.website, type: 'url', max: 200, auto: 'url', invalid: bad('website'), lang, dir: 'ltr' })}
-${fieldText('f-phone', s.phone2, { value: v.phone, type: 'tel', max: 32, auto: 'tel', invalid: bad('phone') || bad('contact'), lang, dir: 'ltr' })}
-<label class="dir-check"><input type="checkbox" name="showPhone" value="1"${v.showPhone ? ' checked' : ''}> ${esc(s.showPhone)}</label>
-<label class="dir-check"><input type="checkbox" name="whatsapp" value="1"${v.whatsapp ? ' checked' : ''}> ${esc(s.waOn)}</label>
+<div class="dir-row">${fieldText('f-website', s.website2, { value: v.website, type: 'url', max: 200, auto: 'url', invalid: bad('website'), lang, dir: 'ltr' })}
+${fieldText('f-phone', s.phone2, { value: v.phone, type: 'tel', max: 32, auto: 'tel', invalid: bad('phone') || bad('contact'), lang, dir: 'ltr' })}</div>
+<div class="dir-checks">${check('showPhone', s.showPhone, v.showPhone)}${check('whatsapp', s.waOn, v.whatsapp)}</div>
 </fieldset>
-<fieldset><legend>${esc(s.legendContact)}</legend>
+<fieldset>${legend(1, s.legendContact)}
 <div class="dir-row">${fieldText('f-contactName', s.contactName, { value: v.contactName, max: 60, auto: 'name', lang })}${fieldText('f-email', s.email, { value: v.email, type: 'email', max: 160, auto: 'email', invalid: bad('email') || bad('contact'), lang, dir: 'ltr' })}</div>
-<small class="dir-privacy">${esc(s.contactHelp)}</small>
+<p class="dir-privacy">${icon('lock')}<span>${esc(s.contactHelp)}</span></p>
 </fieldset>
+<div class="dir-form-foot">
 <p class="dir-privacy">${esc(s.privacy)} <a href="/privacy.html#annuaire">${esc(s.privacyLink)}</a></p>
-<button class="button" type="submit">${esc(s.submit)} <span class="arrow" aria-hidden="true">${icon('north_east')}</span></button>
+<button class="button button--mint dir-submit" type="submit">${esc(s.submit)} <span class="arrow" aria-hidden="true">${icon('north_east')}</span></button>
+</div>
 </form>`;
-  const body = hero(lang, { crumbsHtml, eyebrow: s.eyebrow, h1: `<h1 class="library-title">${esc(s.addH1a)} <span class="accent-text">${esc(s.addH1b)}</span></h1>`, deck: s.addDeck })
-    + `<div class="library-shell">${form}${steps(lang)}</div>`;
+  const t = tradeById(v.trade);
+  const c = cityBySlug(v.city);
+  const preview = thanks ? '' : sampleCard(lang, {
+    tag: s.previewLabel, cls: 'dir-preview', attrs: ` data-dir-preview data-placeholder="${esc(s.sampleName)}" data-meta-placeholder="${esc(`${s.trade} · ${s.city}`)}"`,
+    name: v.name || s.sampleName, meta: `${t ? t.label[lang] : s.trade} · ${c ? c.label[lang] : s.city}`, tile: t ? t.icon : 'storefront', desc: v.description || '',
+    rows: [['location_on', v.address || s.address, ' data-p-addr'], ['call', s.call, ` data-p-phone${v.showPhone && v.phone ? '' : ' hidden'}`], ['language', s.visit, ` data-p-web${v.website ? '' : ' hidden'}`]],
+  });
+  const trust = `<ul class="dir-trust">${s.steps.map(([h], i) => `<li>${icon(STEP_ICONS[i])}<span>${esc(h)}</span></li>`).join('')}</ul>`;
+  const body = hero(lang, { crumbsHtml, eyebrow: s.eyebrow, h1: display(s.addH1a, s.addH1b), deck: s.addDeck, extra: thanks ? '' : trust })
+    + `<div class="wrap dir-body"><div class="dir-onboard"><div class="dir-onboard-main">${form}</div>
+<aside class="dir-onboard-side">${preview}${preview ? `<p class="dir-preview-note">${esc(s.previewNote)}</p>` : ''}${afterSteps(lang, thanks ? 1 : 0)}</aside></div></div>`;
   return html(page(lang, { title: s.addTitle, description: s.addDescription, rel: relFor(lang, 'add'), noindex: thanks || !!error, body, ld: [ld] }), 0, status);
 }
 
@@ -361,30 +444,35 @@ export async function renderReportPage(env, lang, slug, { values = {}, error = '
   const s = STR[lang];
   const { html: crumbsHtml } = crumbs(lang, [[BASE[lang], s.directory], [BASE[lang] + r.slug + '/', r.name], ['', s.reportH1]]);
   const kind = values.kind === 'removal' ? 'removal' : 'correction';
+  const choice = (val, ic, label) => `<label class="dir-choice"><input type="radio" name="kind" value="${val}"${kind === val ? ' checked' : ''}><span class="dir-choice-body"><span class="dir-tile dir-tile--sm">${icon(ic)}</span><span>${esc(label)}</span></span></label>`;
   const form = thanks
-    ? `<div class="dir-ok" role="status"><h2>${esc(s.reportThanks)}</h2><p>${esc(s.reportThanksText)}</p><a class="button button--compact" href="${BASE[lang]}">${esc(s.back)}</a></div>`
+    ? okBox(lang, s.reportThanks, s.reportThanksText)
     : `<form class="dir-form" method="post" action="/api/directory/report" accept-charset="utf-8" novalidate${error ? ' aria-describedby="dir-error"' : ''}>
 ${errorBox(lang, error)}
 <input type="hidden" name="lang" value="${lang}"><input type="hidden" name="slug" value="${esc(r.slug)}"><input type="hidden" name="t" value="${esc(await formToken(env))}">
 <div class="dir-trap" aria-hidden="true"><label for="f-homepage">Homepage</label><input id="f-homepage" name="homepage" type="text" tabindex="-1" autocomplete="off"></div>
-<fieldset><legend>${esc(s.kindLabel)}</legend>
-<label class="dir-check"><input type="radio" name="kind" value="correction"${kind === 'correction' ? ' checked' : ''}> ${esc(s.kindCorrection)}</label>
-<label class="dir-check"><input type="radio" name="kind" value="removal"${kind === 'removal' ? ' checked' : ''}> ${esc(s.kindRemoval)}</label>
+<fieldset class="dir-choices">${legend(0, s.kindLabel)}
+<div class="dir-row">${choice('correction', 'edit_note', s.kindCorrection)}${choice('removal', 'delete', s.kindRemoval)}</div>
 </fieldset>
-<div class="dir-field"><label for="f-message">${esc(s.message)} <span class="visually-hidden">(${esc(s.required)})</span><span aria-hidden="true"> *</span></label><textarea id="f-message" name="message" maxlength="1000" required aria-describedby="f-message-help"${error === 'message' ? ' aria-invalid="true"' : ''}>${esc(values.message)}</textarea><small id="f-message-help">${esc(s.messageHelp)}</small></div>
+<div class="dir-fieldset">
+<div class="dir-field"><label for="f-message">${esc(s.message)} <span class="visually-hidden">(${esc(s.required)})</span><span class="dir-req" aria-hidden="true">*</span></label><textarea id="f-message" name="message" maxlength="1000" required aria-describedby="f-message-help"${error === 'message' ? ' aria-invalid="true"' : ''}>${esc(values.message)}</textarea><small id="f-message-help">${esc(s.messageHelp)}</small></div>
 ${fieldText('f-contact', s.contact, { value: values.contact, max: 160, auto: 'email', lang, dir: 'ltr' })}
+</div>
+<div class="dir-form-foot">
 <p class="dir-privacy">${esc(s.privacy)} <a href="/privacy.html#annuaire">${esc(s.privacyLink)}</a></p>
-<button class="button" type="submit">${esc(s.reportSubmit)} <span class="arrow" aria-hidden="true">${icon('north_east')}</span></button>
+<button class="button button--mint dir-submit" type="submit">${esc(s.reportSubmit)} <span class="arrow" aria-hidden="true">${icon('north_east')}</span></button>
+</div>
 </form>`;
-  const body = hero(lang, { crumbsHtml, eyebrow: r.name, h1: `<h1 class="library-title">${esc(s.reportH1)}</h1>`, deck: s.reportDeck }) + `<div class="library-shell">${form}</div>`;
+  const body = hero(lang, { crumbsHtml, eyebrow: r.name, h1: `<h1 class="display dir-display dir-display--sm">${esc(s.reportH1)}</h1>`, deck: s.reportDeck })
+    + `<div class="wrap dir-body"><div class="dir-onboard dir-onboard--single">${form}</div></div>`;
   return html(page(lang, { title: s.reportTitle, description: s.reportDeck, rel: relFor(lang, 'report', r.slug), noindex: true, body }), 0, status);
 }
 
 function notFound(lang) {
   const s = STR[lang];
   const { html: crumbsHtml } = crumbs(lang, [[BASE[lang], s.directory], ['', s.notFoundH1]]);
-  const body = hero(lang, { crumbsHtml, eyebrow: s.eyebrow, h1: `<h1 class="library-title">${esc(s.notFoundH1)}</h1>`, deck: s.notFoundText, extra: searchForm(lang) })
-    + `<div class="library-shell">${steps(lang)}</div>`;
+  const body = hero(lang, { crumbsHtml, eyebrow: s.eyebrow, h1: `<h1 class="display dir-display dir-display--sm">${esc(s.notFoundH1)}</h1>`, deck: s.notFoundText, extra: searchForm(lang) })
+    + `<div class="wrap dir-body">${steps(lang)}${closing(lang)}</div>`;
   return html(page(lang, { title: s.notFoundTitle, description: s.notFoundText, rel: '', noindex: true, body }), 60, 404);
 }
 
