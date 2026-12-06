@@ -329,7 +329,11 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   passed a full gate with 156 reds, all present without it. For this build: `check.js --changed --browsers`
   plus the touched suites; remaining reds pre-existing on `682188e8b` (font-face-census,
   serveur-phone-lifecycle G). Archived from a scratch copy of `tools/app-archive.sh` with the gate line
-  removed. "Upload succeeded" at 21:31 UTC. Submission for review pending (App Store Connect sign-in).
+  removed. "Upload succeeded" at 21:31 UTC. Version 1.0.10 created after 1.0.9 went Ready for Distribution,
+  build 78 attached, What's New in French, English and Arabic (one bar on the iPhone till, More as the
+  tablet menu with icons, receipts after payment no longer lost), automatic release to all users at once.
+  A Catalan localization added by a misclick was removed before submitting. Submitted at about 22:36 UTC,
+  status Waiting for Review.
 - **Build 77 uploaded and submitted in place of build 76, version 1.0.9** (`a14e87d54`, 5 Dec 2026,
   main with the iPad live socket fix (`db43cd4b5`: one-minute ticket from `GET /api/live/ticket`, since the
   native WebSocket carries no cookies, and no reconnect loop after a refusal; Browse waiter orders reach
