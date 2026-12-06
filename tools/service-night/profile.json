@@ -1,0 +1,25 @@
+{
+  "_about": "Shape of a real Kiwi restaurant service, read from production D1 READ-ONLY on 2026-12-05 (wrangler d1 execute --remote, aggregate SELECTs only, last 28 days, the three busiest restaurant stores). Only counts, means and ratios are kept here: no merchant name, no customer, no line text, no code. The simulator draws synthetic orders with this shape and scales the hour by `rushFactor`.",
+  "window": { "days": 28, "stores": 3, "sales": 1259, "orders": 1423 },
+  "stores": [
+    { "id": "R1", "kind": "table service", "peakSalesPerHour": 11, "peakOrdersPerHour": 13, "linesPerOrder": 2.16, "tableShare": 0.94, "ordersPerVisit": 1.12, "reopenedVisitShare": 0.10, "salesPerVisit": 1.04, "splitShare": 0.054, "cashShare": 0.54, "cardShare": 0.46, "otherShare": 0.005, "voidShare": 0.008, "avgTicketMad": 74.2 },
+    { "id": "R2", "kind": "mixed", "peakSalesPerHour": 6, "peakOrdersPerHour": 8, "linesPerOrder": 3.98, "tableShare": 0.58, "ordersPerVisit": 1.42, "reopenedVisitShare": 0.31, "salesPerVisit": 1.0, "splitShare": 0.005, "cashShare": 0.76, "cardShare": 0.22, "otherShare": 0.014, "voidShare": 0.0, "avgTicketMad": 136.4, "orderProShare": 0.085 },
+    { "id": "R3", "kind": "counter", "peakSalesPerHour": 27, "peakOrdersPerHour": 27, "linesPerOrder": 1.56, "tableShare": 0.11, "ordersPerVisit": 1.0, "reopenedVisitShare": 0.0, "salesPerVisit": 1.0, "splitShare": 0.081, "cashShare": 0.65, "cardShare": 0.20, "otherShare": 0.15, "voidShare": 0.009, "avgTicketMad": 76.8 }
+  ],
+  "qtyPerLine": { "mean": 1.05, "max": 5 },
+  "rejectedOrderShare": 0.03,
+  "hourOfDay": { "08": 14, "09": 27, "10": 34, "11": 46, "12": 85, "13": 107, "14": 117, "15": 91, "16": 105, "17": 129, "18": 119, "19": 98, "20": 89, "21": 69, "22": 58, "23": 28, "00": 33, "01": 9 },
+  "simulated": {
+    "_about": "The Saturday the simulator plays: the mixed store (R2's line count and reopenings, R1's split and card mix) at several times the busiest real hour, so every concurrency path is hit in minutes.",
+    "rushFactor": 4,
+    "tables": 12,
+    "linesPerOrder": 2.6,
+    "tableShare": 0.75,
+    "reopenedVisitShare": 0.25,
+    "splitShare": 0.08,
+    "cashShare": 0.6,
+    "cardShare": 0.4,
+    "orderProShare": 0.12,
+    "voidShare": 0.02
+  }
+}

@@ -2,7 +2,7 @@
       if (isFeatureOff('salle') || isFeatureOff('tables')) return false;
       return typeof tables === 'object' && tables !== null && Object.keys(tables).length > 1;
     }
-const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s);/* ---------- DAfr days ---------- */
+const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s); const trustedNow = () => (window.KiwiLive?.now || Date.now)();   // l'horloge des ventes (KiwiTrustedClock)/* ---------- DAfr days ---------- */
     const dafrDays = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
     const monthsEn = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];tickClock();
     setInterval(tickClock, 1000);
@@ -214,7 +214,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     const phoneSeats = new Map();     // clé table → { session, since }
     const phoneMovedVisits = new Map(); // session → acknowledged destination and superseded close marker
     const phonePending = new Map();   // clé table → nombre de commandes en attente
-    const tableClosedAt = Object.create(null); // clé table → horodatage de fermeture/annulation locale
+    const tableClosedAt = Object.create(null), serverClock = { skew: 0 }; // clé table → fermeture locale, à l'HEURE DU SERVEUR (horloge de la caisse + skew, mesuré à chaque sondage) : on la compare à opened_ts / created_ts du serveur
     const recoveredPaidVisits = new Set();
     if (!storeIsReal()) initDemoPlanes();
     renderSalle();
@@ -3398,7 +3398,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
          table aurait clignoté six secondes puis se serait tue, avec la commande
          toujours en attente. Les sessions, elles, arrivent en instantané
          complet et se relisent telles quelles. */
-      ingest(delta, all, sessions, closedSessions, expired) {
+      ingest(delta, all, sessions, closedSessions, expired, serverNow) {
         let touched = false;
         /* ── LES MORTS NE PAIENT PLUS ─────────────────────────────────────
          * Le serveur expose ses refus récents (voir `expired` dans queue.js) :
@@ -3435,7 +3435,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
            file. On reconstruit les deux cartes à neuf plutôt que d'y ajouter :
            une table libérée doit s'éteindre, et un « ajout seulement » l'aurait
            laissée allumée pour le reste du service. */
-        const seats = new Map();
+        const seats = new Map(); if (Number(serverNow) > 0) serverClock.skew = Number(serverNow) - Date.now();
         (sessions || []).forEach(s => {
           if (s.mode !== 'table' || !s.table) return;
           const k = tableKey(caisseTableId(s.table) || s.table);
@@ -3456,7 +3456,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           if (move && move.from === k && move.to !== k && Number(s.seen_ts || 0) <= move.revision) return;
           const movedHere = move && move.to === k && move.closedAt === closedAt;
           // Si cette session a été ouverte à ou avant la fermeture/annulation locale de la table :
-          if (!movedHere && closedAt > 0 && ((openTs > 0 && openTs <= closedAt) || (Date.now() - closedAt < 60000))) {
+          if (!movedHere && closedAt > 0 && ((openTs > 0 && openTs <= closedAt) || (!(openTs > 0) && Date.now() + serverClock.skew - closedAt < 60000))) {   // ouverte APRÈS la fermeture = une nouvelle visite (tournée après « Réglée »), assise tout de suite
             if (openTs > 0 && openTs <= closedAt) {
               // The first kitchen relay can populate timerSession before the
               // floor poll supplies a seat. Once this visit is pruned, that
@@ -3477,8 +3477,8 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
              table et surtout pas recommencer par le nombre de couverts. */
           const id = caisseTableId(s.table);
           if (id && tables[id] && (tables[id].status === 'khawya' || tables[id].status === 'khlass')) {
-            tableSettlement().project(tables[id], { status: 'ka-yaklo' });
-            resetTableTimer(tables[id]);
+            if (tables[id].status === 'khlass' && String(tables[id].timerSession || '') !== String(s.id)) { delete orders[id]; currentOrder().removeTable(id); }   // l'addition d'une table « Réglée » est payée : la tablée suivante n'en hérite pas (saisie à la caisse, encaissée au téléphone)
+            tableSettlement().project(tables[id], { status: 'ka-yaklo' }); resetTableTimer(tables[id]);
             touched = true;
           }
         });
@@ -3493,20 +3493,20 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           if (!closed || closed.mode !== 'table' || !closed.table) return;
           const id = caisseTableId(closed.table);
           if (!id || !tables[id]) return;
-          const current = seats.get(tableKey(id));
-          if (current && String(current.session) !== String(closed.id)) return;
+          const current = seats.get(tableKey(id)), next = !!current && String(current.session) !== String(closed.id);   // la tablée suivante est déjà assise (même sondage)
+          if (next && String(tables[id].timerSession || '') !== String(closed.id)) return;   // ... et l'addition tenue n'est pas celle de la visite close
           if (mode === 'order' && selectedId === id) return;
-          if (billBelongsToOtherVisit(id, closed.id)) return;
+          if (!next && billBelongsToOtherVisit(id, closed.id)) return;
           /* « empty » : le serveur a clos une visite sans commande. Ce que la
              caisse tient encore sur cette table (saisi, pas envoyé) reste. */
           if (closed.closed_by === 'empty' && ((tableOrders[id] || []).length || (orders[id] || []).length)) return;
-          tableSettlement().project(tables[id], { status: 'khawya' });
-          tableSettlement().project(tables[id], { covers: 0 });
-          resetTableTimer(tables[id]);
+          const stays = next || (typeof paidStayHolds === 'function' && paidStayHolds(id, closed));   // « Réglée » (ou la tablée suivante) garde la table, mais l'addition payée part toujours : saisie à la caisse et encaissée au téléphone, elle passait sur la note suivante (nuit de service : 260,50 pour 127,50)
+          if (!stays) { tableSettlement().project(tables[id], { status: 'khawya' }); tableSettlement().project(tables[id], { covers: 0 }); }
+          if (!stays) resetTableTimer(tables[id]);
           delete orders[id];
           currentOrder().removeTable(id);
           tableSettlement().project(tables[id], {}, ['discount']);
-          tableSettlement().project(tables[id], {}, ['orderNo']);
+          tableSettlement().project(tables[id], {}, next ? ['orderNo', 'timerSession'] : ['orderNo']);
           if (selectedId === id) closeRightPanel();
           refreshTableNode(id);
           touched = true;

@@ -1,0 +1,187 @@
+#!/usr/bin/env node
+/* Captures des pages métier de kiwi-os.com (tools/build-site.mjs), prises sur
+ * les caisses de DÉMO en Design 2027.
+ *
+ *   node tools/capture-site-shots.mjs                    (toutes les scènes, FR EN AR)
+ *   node tools/capture-site-shots.mjs boutique-vente     (une scène)
+ *   node tools/capture-site-shots.mjs --locale fr        (une langue)
+ *
+ * Outil manuel, pas un test : il réécrit assets/site/shots/*.webp. Comme
+ * tools/capture-feature-shots.mjs, chaque image vient de la démo livrée
+ * (kiwi-caisse.html?demo&skin=2027), jamais d'un compte marchand : /api répond
+ * 503, aucune requête ne sort de la machine, l'horloge est figée à 15 h
+ * (tools/demo-clock.mjs) et le mode sombre est imposé, celui que la caisse
+ * prend sur un appareil réglé en sombre. Les médias de plats repris d'autres
+ * créateurs (assets/media/) sont refusés.
+ *
+ * Une scène = un écran de caisse en 1280 × 800, pris en 2x puis réduit en
+ * WebP sous 140 Ko par cwebp. Il faut puppeteer-core (npm --prefix app ci),
+ * Chrome et cwebp. */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { pinTradingHour } from './demo-clock.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = path.join(ROOT, 'assets', 'site', 'shots');
+const MAX_BYTES = 140 * 1024;
+const args = process.argv.slice(2);
+const localeArg = args.includes('--locale') ? args[args.indexOf('--locale') + 1] : '';
+const LOCALES = localeArg ? [localeArg] : ['fr', 'en', 'ar'];
+const only = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--locale');
+const req = createRequire(path.join(ROOT, 'app/package.json'));
+const puppeteer = req('puppeteer-core');
+const bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'kiwi-site-shots-'));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer((rq, res) => {
+  const pathname = decodeURIComponent(new URL(rq.url, 'http://local').pathname);
+  let file = path.resolve(ROOT, '.' + pathname);
+  if (pathname.endsWith('/')) file = path.join(file, 'index.html');
+  if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403); res.end(); return; }
+  fs.readFile(file, (err, data) => { res.writeHead(err ? 404 : 200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' }); res.end(err ? '' : data); });
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}`;
+const browser = await puppeteer.launch({ executablePath: bin, headless: true, args: ['--no-sandbox', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
+
+async function open(locale, url = '/kiwi-caisse.html?demo&skin=2027') {
+  const ctx = await browser.createBrowserContext();
+  const page = await ctx.newPage();
+  page.ctx = ctx;
+  await pinTradingHour(page);
+  await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 2 });
+  await page.setBypassServiceWorker(true);
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'dark' }]);
+  await page.setRequestInterception(true);
+  page.on('request', (r) => {
+    const u = r.url();
+    if (u.startsWith(base + '/assets/media/')) return r.abort();
+    if (u.startsWith(base + '/api/')) return r.respond({ status: 503, contentType: 'application/json', body: '{"error":"offline"}' });
+    return u.startsWith(base) || u.startsWith('data:') || u.startsWith('blob:') ? r.continue() : r.abort();
+  });
+  page.on('pageerror', (e) => console.log('    page error:', String(e.message).slice(0, 140)));
+  await page.evaluateOnNewDocument((lang) => {
+    for (const [k, v] of Object.entries({ kiwiLang: lang, kiwiCaisseLang: lang, orderProLang: lang, 'kiwiSkin2027:till': '1', kiwiSkin2027: '1' })) localStorage.setItem(k, v);
+    try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => new Promise(() => {}), configurable: true }); } catch (_) {}
+  }, locale);
+  await page.goto(base + url, { waitUntil: 'load', timeout: 60000 });
+  return page;
+}
+
+/* La caisse démo, service ouvert, sur le métier demandé (rien = restaurant). */
+async function till(locale, vertical) {
+  const page = await open(locale);
+  await page.waitForFunction(() => !!window.KiwiPosDispatch && typeof doOpenService === 'function', { timeout: 30000 });
+  await sleep(500);
+  await page.evaluate(() => doOpenService());
+  await page.waitForFunction(() => document.body.classList.contains('is-unlocked'), { timeout: 20000 });
+  await sleep(800);
+  if (vertical) {
+    await page.evaluate((v) => window.KiwiPosDispatch.unlockById(v), vertical);
+    await sleep(3200);
+  }
+  return page;
+}
+
+/* Le rail du kit vit dans un shadow root : on y cherche l'entrée par son id. */
+const rail = (page, id) => page.evaluate((target) => {
+  const hosts = [...document.querySelectorAll('*')].filter((e) => e.shadowRoot && e.getBoundingClientRect().width);
+  for (const host of hosts) {
+    const hit = host.shadowRoot.querySelector(`[data-id="${target}"]`);
+    if (hit && hit.getBoundingClientRect().width) { hit.click(); return true; }
+  }
+  return false;
+}, id);
+
+/* Un bouton ou une tuile par son texte, dans la page ou dans un shadow root. */
+const press = (page, texts) => page.evaluate((list) => {
+  const roots = [document, ...[...document.querySelectorAll('*')].filter((e) => e.shadowRoot).map((e) => e.shadowRoot)];
+  for (const t of list) {
+    for (const root of roots) {
+      const leaf = [...root.querySelectorAll('*')].find((e) => e.children.length === 0 && e.textContent.trim() === t && e.getBoundingClientRect().width);
+      if (leaf) { (leaf.closest('button, a, [role="button"], [data-id], [data-item], [data-pid], k-button') || leaf).click(); return t; }
+    }
+  }
+  return null;
+}, texts);
+
+function toWebp(png, name) {
+  const target = path.join(OUT, name + '.webp');
+  for (const scale of [1, 0.75]) {
+    for (const q of [80, 74, 68, 62, 56]) {
+      const resize = scale === 1 ? [] : ['-resize', String(Math.round(2560 * scale)), '0'];
+      const r = spawnSync('cwebp', ['-quiet', '-q', String(q), '-m', '6', '-sharp_yuv', ...resize, png, '-o', target]);
+      if (r.status !== 0) throw new Error('cwebp failed for ' + name + ': ' + r.stderr);
+      const size = fs.statSync(target).size;
+      if (size <= MAX_BYTES) { console.log(`  ✓ ${name}.webp ${Math.round(size / 1024)} Ko (q${q}${scale === 1 ? '' : ', 1,5x'})`); return; }
+    }
+  }
+  throw new Error(name + '.webp reste au-dessus de 140 Ko');
+}
+async function shoot(page, name) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  await sleep(600);
+  const png = path.join(TMP, name + '.png');
+  await page.screenshot({ path: png });
+  toWebp(png, name);
+  await page.ctx.close();
+}
+
+/* Trois plats à emporter sur le ticket du restaurant. */
+async function restaurantTicket(page) {
+  await tap(page, 'button.tile[data-item]', [0, 2, 2, 7]);
+}
+/* Le kit dessine ses tuiles dans des shadow roots : on les relit à chaque ajout. */
+async function tap(page, selector, indices) {
+  await page.evaluate(async (sel, list) => {
+    const tiles = () => [document, ...[...document.querySelectorAll('*')].filter((e) => e.shadowRoot).map((e) => e.shadowRoot)]
+      .flatMap((r) => [...r.querySelectorAll(sel)]).filter((t) => t.getBoundingClientRect().width);
+    for (const i of list) { const t = tiles()[i]; if (t) { t.click(); await new Promise((r) => setTimeout(r, 450)); } }
+  }, selector, indices);
+  await sleep(700);
+}
+
+const SCENES = {
+  'resto-salle': async (l) => { const p = await till(l); await p.mouse.click(22, 32); await sleep(1500); await shoot(p, `resto-salle-${l}`); },
+  'resto-ticket': async (l) => { const p = await till(l); await restaurantTicket(p); await shoot(p, `resto-ticket-${l}`); },
+  // L'écran cuisine de la démo : les bons nouveaux, en préparation, en retard.
+  'resto-cuisine': async (l) => { const p = await till(l); await rail(p, 'kitchen'); await sleep(1800); await shoot(p, `resto-cuisine-${l}`); },
+  // La fiche d'un modèle : taille avec le stock de chacune, couleur.
+  'boutique-tailles': async (l) => { const p = await till(l, 'boutique'); await press(p, ['Caftan Velours']); await sleep(1500); await shoot(p, `boutique-tailles-${l}`); },
+  'boutique-vente': async (l) => { const p = await till(l, 'boutique'); await shoot(p, `boutique-vente-${l}`); },
+  'boutique-echanges': async (l) => { const p = await till(l, 'boutique'); await rail(p, 'echanges'); await sleep(1500); await shoot(p, `boutique-echanges-${l}`); },
+  'boutique-inventaire': async (l) => { const p = await till(l, 'boutique'); await rail(p, 'inventaire'); await sleep(1500); await shoot(p, `boutique-inventaire-${l}`); },
+  'epicerie-caisse': async (l) => { const p = await till(l, 'epicerie'); await tap(p, 'button.ep-card[data-ep-item]', [0, 1, 1, 5, 6]); await shoot(p, `epicerie-caisse-${l}`); },
+  'epicerie-carnet': async (l) => { const p = await till(l, 'epicerie'); await rail(p, 'carnet'); await sleep(1500); await shoot(p, `epicerie-carnet-${l}`); },
+  'epicerie-stock': async (l) => { const p = await till(l, 'epicerie'); await rail(p, 'stock'); await sleep(1500); await shoot(p, `epicerie-stock-${l}`); },
+  'maison-vente': async (l) => { const p = await till(l, 'maison'); await shoot(p, `maison-vente-${l}`); },
+  'maison-clients': async (l) => { const p = await till(l, 'maison'); await rail(p, 'clientes'); await sleep(1500); await shoot(p, `maison-clients-${l}`); },
+  'maison-echanges': async (l) => { const p = await till(l, 'maison'); await rail(p, 'echanges'); await sleep(1500); await shoot(p, `maison-echanges-${l}`); },
+  'hotel-reception': async (l) => { const p = await till(l, 'hotel'); await shoot(p, `hotel-reception-${l}`); },
+  'hotel-chambres': async (l) => { const p = await till(l, 'hotel'); await press(p, ['Chambres', 'Rooms', 'الغرف']); await sleep(1500); await shoot(p, `hotel-chambres-${l}`); },
+  'hotel-folios': async (l) => { const p = await till(l, 'hotel'); await press(p, ['Folios', 'Folio', 'حسابات الإقامة', 'الفواتير']); await sleep(1500); await shoot(p, `hotel-folios-${l}`); },
+  'pressing-depot': async (l) => { const p = await till(l, 'pressing'); await shoot(p, `pressing-depot-${l}`); },
+  'pressing-commandes': async (l) => { const p = await till(l, 'pressing'); await press(p, ['Commandes', 'Orders', 'الطلبات']); await sleep(1500); await shoot(p, `pressing-commandes-${l}`); },
+  'pressing-retrait': async (l) => { const p = await till(l, 'pressing'); await press(p, ['Retrait', 'Pickup', 'الاستلام']); await sleep(1500); await shoot(p, `pressing-retrait-${l}`); },
+};
+
+fs.mkdirSync(OUT, { recursive: true });
+for (const [name, scene] of Object.entries(SCENES)) {
+  if (only.length && !only.includes(name)) continue;
+  for (const locale of LOCALES) {
+    try { await scene(locale); } catch (error) { console.log(`  ✗ ${name}-${locale}: ${error.message.split('\n')[0]}`); }
+  }
+}
+await browser.close();
+server.close();
+fs.rmSync(TMP, { recursive: true, force: true });

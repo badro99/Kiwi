@@ -253,6 +253,10 @@ export async function sessionPerson(request, env) {
   if (st.unavailable) return { unavailable: true };
   if (!st.tier) return null;
   const tier = st.tier;
+  /* Verrouillée (functions/auth/_dashboard-lock.js) : personne n'a tapé de code
+     depuis le dernier chargement, donc la personne d'avant ne parle plus. Le
+     comptoir est jugé au rôle de comptoir (sessionMay : 'service'). */
+  if (tier === 'locked') return { tier, staff: null, aid: sess.aid };
   let row;
   try {
     row = await env.DB.prepare('SELECT staff_id FROM session_tiers WHERE sid = ? AND account_id = ?').bind(sess.sid, String(sess.aid)).first();
@@ -296,6 +300,9 @@ export async function sessionMay(request, env, merchant, perm, legacy = true) {
   if (!who || who.owner) return { ok: true, owner: !!(who && who.owner) };
   if (who.unavailable) return { ok: false, unavailable: true };
   if (!who.staff) {
+    /* Verrouillée et sans commerce nommé : rien à juger au rôle du comptoir,
+     * donc non (la caisse nomme toujours son commerce). */
+    if (!merchant && who.tier === 'locked') return { ok: false, tier: who.tier };
     if (!merchant) return { ok: !!legacy, tier: who.tier };
     const role = who.tier === 'manager' ? 'manager' : 'service';
     return { ...(await decide(env, merchant, { name: '', role }, perm, legacy)), tier: who.tier };

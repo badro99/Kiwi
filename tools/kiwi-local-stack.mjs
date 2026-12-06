@@ -40,6 +40,13 @@ if (process.argv.includes('--reset')) {
   for (const f of [DB_FILE, FIXTURE_FILE]) { try { fs.rmSync(f); } catch (_) {} }
 }
 const sqlite = new DatabaseSync(DB_FILE);
+/* Another process may read this file while the stack serves (the service-night
+   simulator checks its invariants from outside, sync-ledger reads its ledger).
+   Without a busy timeout a write that meets that reader failed at once with
+   « database is locked », which a suite then read as a product defect. WAL lets
+   such readers never block the writer at all (KIWI_STACK_WAL=1). */
+sqlite.exec('PRAGMA busy_timeout = 5000');
+if (process.env.KIWI_STACK_WAL === '1') sqlite.exec('PRAGMA journal_mode = WAL');
 /* schema.sql describes a FRESH database and applies in one pass. A database
    kept from an earlier run is brought up to date the way prod should be: the
    same parser tools/d1-schema.mjs uses lists what is missing, and it is added.
@@ -278,6 +285,12 @@ http.createServer(async (req, res) => {
     response.headers.forEach((v, k) => { if (k !== 'set-cookie') out[k] = v; });
     const cookies = response.headers.getSetCookie ? response.headers.getSetCookie() : [];
     if (cookies.length) out['set-cookie'] = cookies;
+    /* The HTTP Date header is the clock a till trusts (assets/pairing-commit.js,
+       KiwiTrustedClock). Node writes it from its own internal clock, so a moved
+       clock (the service night's preload) reached every API answer but this
+       one, and the till stamped its sales with the real hour. Written from
+       Date here, it follows the same clock as the functions. */
+    if (!out.date) out.date = new Date().toUTCString();
     res.writeHead(response.status, out);
     if (req.method === 'HEAD' || !response.body) return res.end();
     res.end(Buffer.from(await response.arrayBuffer()));

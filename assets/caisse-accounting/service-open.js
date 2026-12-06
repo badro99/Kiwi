@@ -101,7 +101,7 @@
       // a REAL / paired store opens a fresh shift with an EMPTY ledger (0 sales,
       // 0 transactions) that fills from real encaissements.
       const _realStore = storeIsReal();
-      shiftOpenedAt = _realStore ? new Date() : new Date(Date.now() - 128 * 60 * 1000);
+      shiftOpenedAt = new Date(trustedNow() - (_realStore ? 0 : 128 * 60 * 1000));   // horloge de confiance, comme les ventes
       terminalCardTotal = null;
       // Ce service naît chez CE commerçant · cf. la note sur shiftMerchant.
       shiftMerchant = currentMerchantSlug();

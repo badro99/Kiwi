@@ -23,5 +23,6 @@
   "api/push/morning.js : repli de schéma": 1,
   "api/push/register.js : repli de schéma": 4,
   "api/tickets/_lib.js : repli de schéma": 1,
+  "auth/_dashboard-lock.js : no such table: session_locks": 3,
   "auth/_lib.js : repli de schéma": 4
 }

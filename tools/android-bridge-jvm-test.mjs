@@ -72,7 +72,7 @@ public class JSONObject {
 }`);
   put('org/json/JSONArray.java', 'package org.json;\npublic class JSONArray { public int length() { return 0; } public JSONObject getJSONObject(int i) { return null; } }\n');
   put('android/util/Base64.java', 'package android.util;\npublic class Base64 { public static final int DEFAULT = 0; public static byte[] decode(String s, int f) { return java.util.Base64.getDecoder().decode(s); } }\n');
-  put('com/kiwios/printbridge/BridgeStore.java', 'package com.kiwios.printbridge;\nfinal class BridgeStore { static final String RELAY = "http://127.0.0.1:1"; }\n');
+  put('com/kiwios/printbridge/BridgeStore.java', 'package com.kiwios.printbridge;\nfinal class BridgeStore { static String RELAY = "http://127.0.0.1:1"; }\n');
   fs.copyFileSync(path.join(SRC, 'RelayClient.java'), path.join(work, 'src/com/kiwios/printbridge/RelayClient.java'));
   for (const f of ['LoopWatchdog.java', 'UpdatePolicy.java']) fs.copyFileSync(path.join(SRC, f), path.join(work, 'src/com/kiwios/printbridge', f));
   put('com/kiwios/printbridge/Harness.java', `package com.kiwios.printbridge;
@@ -178,6 +178,35 @@ public class Harness {
     ok(UpdatePolicy.mayDownload(0, 0) && !UpdatePolicy.mayDownload(14 * min, 1) && UpdatePolicy.mayDownload(16 * min, 1), "update: a failed download is retried after 15 minutes, not every poll");
     String u1 = UpdatePolicy.downloadUrl(o, 1), u2 = UpdatePolicy.downloadUrl(o, 2);
     ok(u1.startsWith(o.url + "?v=" + next) && !u1.equals(u2), "update: every download uses a fresh address so no cache serves the old APK");
+
+    // 1.0.9 · Pasta Corner, 5 Dec 2026 : 34 min de 500 sur le poll, pendant que
+    // la caisse, même réseau mais autres connexions, passait. Le pont gardait sa
+    // connexion vivante, donc le même serveur. Après un 5xx, connexion neuve.
+    final int[] conns = { 0 }; final String[] mode = { "ok" };
+    ServerSocket relay = new ServerSocket(0);
+    Thread rt = new Thread(() -> { try { while (true) { Socket s = relay.accept(); synchronized (conns) { conns[0]++; } new Thread(() -> { try {
+      BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), "UTF-8")); OutputStream out = s.getOutputStream();
+      while (true) { String line = in.readLine(); if (line == null) break; while ((line = in.readLine()) != null && !line.isEmpty()) {}
+        String body = "ok".equals(mode[0]) ? "{\\"ok\\":true,\\"jobs\\":[]}" : "<html>error code: 1101</html>";
+        String head = ("ok".equals(mode[0]) ? "HTTP/1.1 200 OK" : "HTTP/1.1 500 Internal Server Error") + "\\r\\nContent-Type: " + ("ok".equals(mode[0]) ? "application/json" : "text/html") + "\\r\\nContent-Length: " + body.getBytes("UTF-8").length + "\\r\\nConnection: keep-alive\\r\\n\\r\\n";
+        out.write((head + body).getBytes("UTF-8")); out.flush(); }
+    } catch (Exception e) {} finally { try { s.close(); } catch (Exception e) {} } }).start(); } } catch (Exception e) {} });
+    rt.setDaemon(true); rt.start();
+    BridgeStore.RELAY = "http://127.0.0.1:" + relay.getLocalPort();
+    JSONObject h1 = RelayClient.request("GET", "/api/print/jobs", "", null);
+    JSONObject h2 = RelayClient.request("GET", "/api/print/jobs", "", null);
+    int before; synchronized (conns) { before = conns[0]; }
+    ok(h1.optInt("_status") == 200 && h2.optInt("_status") == 200 && before == 1, "relay: a healthy poll keeps its connection (" + before + " connection)");
+    mode[0] = "err";
+    JSONObject e1 = null; try { e1 = RelayClient.request("GET", "/api/print/jobs", "", null); } catch (Exception x) {}
+    ok(e1 != null && e1.optInt("_status") == 500, "relay: a 5xx comes back as a status, not an exception");
+    mode[0] = "ok";
+    JSONObject h3 = RelayClient.request("GET", "/api/print/jobs", "", null);
+    int after; synchronized (conns) { after = conns[0]; }
+    ok(h3.optInt("_status") == 200 && after == before + 1, "relay: after a 5xx the next poll opens a fresh connection (" + before + " -> " + after + ")");
+    RelayClient.request("GET", "/api/print/jobs", "", null);
+    int settled; synchronized (conns) { settled = conns[0]; }
+    ok(settled == after, "relay: and keeps that new one while it answers (" + settled + ")");
 
     System.out.println(fail == 0 ? "OK " + pass : "FAIL " + fail + " / " + (pass + fail));
     System.exit(fail == 0 ? 0 : 1);

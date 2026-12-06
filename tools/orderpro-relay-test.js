@@ -163,7 +163,7 @@ async function get(fn, qs, headers = {}) {
     /const employeePrefix = orderServerInitials\(o\.server\);[\s\S]{0,100}employeePrefix \+ '-' \+ n/.test(caissePage));
   ok('une session OrderPro occupe la table dans la caisse sans redemander les couverts',
     /function caisseTableId\(v\)/.test(caissePage)
-      && /const id = caisseTableId\(s\.table\);[\s\S]{0,180}tableSettlement\(\)\.project\(tables\[id\], \{ status: 'ka-yaklo'/.test(caissePage));
+      && /const id = caisseTableId\(s\.table\);[\s\S]{0,560}tableSettlement\(\)\.project\(tables\[id\], \{ status: 'ka-yaklo'/.test(caissePage));
   ok('les lignes OrderPro rejoignent une seule fois l’addition de leur table',
     /function attachOrderProTable\(o\)/.test(caissePage)
       && /orderProLine: marker/.test(caissePage)
@@ -282,7 +282,7 @@ async function get(fn, qs, headers = {}) {
 
   ok('le sondage transmet les refus récents à la caisse',
     /state\.expired = j\.expired/.test(inboxPage)
-      && /ingest\(delta, all, state\.sessions, state\.closedSessions, state\.expired\)/.test(inboxPage));
+      && /ingest\(delta, all, state\.sessions, state\.closedSessions, state\.expired[,)]/.test(inboxPage));
   ok('…et prévient avant l’échéance, une fois par commande',
     /EXPIRY_WARN_MS = 20 \* 60 \* 1000/.test(inboxPage) && /state\.expiryWarned\[id\]/.test(inboxPage));
   ok('…et dit quand la base non migrée rend les statuts de paiement non fiables',

@@ -11,9 +11,9 @@
       'assets/ramadan.js?v=3',
       'assets/catalog-import.js?v=27',
       'assets/past-sales.js?v=3',
-      'assets/ai-image-import.js?v=9',
+      'assets/ai-image-import.js?v=10',
       'assets/menu-scan-reader.js?v=9',
-      'assets/menu-scan.js?v=21',
+      'assets/menu-scan.js?v=22',
       'assets/salle-scan.js?v=16',
     ] },
     hotel: { dependencies: [], scripts: [
@@ -35,7 +35,7 @@
       'assets/hotel-paper.js?v=3',
     ] },
     groups: { dependencies: ['hotel'], scripts: ['assets/hotel/groups.js?v=11'] },
-    economat: { dependencies: ['hotel'], scripts: ['assets/hotel-economat.js?v=66'] },
+    economat: { dependencies: ['hotel'], scripts: ['assets/hotel-economat.js?v=67'] },
     /* « Ouvrir la caisse » on the PIN lock: the store picker and the opening ticket. */
     lock: { dependencies: [], scripts: ['assets/lock-till.js?v=3'] },
     /* Paramètres → « Annuaire Kiwi »: the opt-in sheet, fetched on first open. */
@@ -55,7 +55,7 @@
     /* Cuisine › la vraie file en lecture seule pour un vrai restaurant (la démo garde son tableau). */
     /* Réservations › acompte reçu et confirmation WhatsApp : attend la page et ne touche à rien avant. */
     reservationsDeposit: { dependencies: [], scripts: ['assets/reservations-deposit.js?v=6'] },
-    kitchenLive: { dependencies: [], scripts: ['assets/kitchen-live.js?v=4'] },
+    kitchenLive: { dependencies: [], scripts: ['assets/kitchen-live.js?v=5'] },
     dayShare: { dependencies: [], scripts: ['assets/day-report-share.js?v=1'] },
     kpiDrill: { dependencies: [], scripts: ['assets/kpi-drill.js?v=2'] },
     /* PIN 0505 on the demo gate: the keynote-style preview, fetched only when asked for. */

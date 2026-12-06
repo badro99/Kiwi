@@ -692,7 +692,7 @@ for (const test of [
   /* « Vérifier la caisse » : connexion, appairage, ventes à envoyer,
      imprimante (sondée, jamais imprimée), horloge, version, stockage, carte. */
   'caisse-doctor-test.mjs',
-  'service-settlement-test.mjs', 'paid-stay-test.mjs',
+  'service-settlement-test.mjs', 'paid-stay-test.mjs', 'service-night-invariants-test.mjs', // + le juge de npm run sim:saturday
   'restaurant-payment-identity-test.mjs',
   'table-settlement-browser-test.mjs',
   'table-settlement-source-test.mjs',
@@ -755,7 +755,7 @@ for (const test of [
   'pin-hardening-test.mjs', 'till-shift-proof-test.mjs', 'staff-codes-seal-test.mjs', 'staff-codes-round2-test.mjs', 'admin-pin-change-test.mjs', 'country-of-operations-test.mjs', 'country-display-test.mjs', 'shopify-operator-scope-test.mjs', 'shopify-disconnect-test.mjs', 'channel-sales-import-test.mjs', 'online-store-channel-test.mjs',
   /* Face ID : le serveur confirme la marque du compte (session, sans code), refuse
      tout changement de codes, et le client (native-runtime.js) lit ce verdict. */
-  'face-unlock-test.mjs', 'reception-view-test.mjs', 'session-tier-test.mjs', 'staff-permissions-test.mjs', 'staff-permissions-till-test.mjs',
+  'face-unlock-test.mjs', 'reception-view-test.mjs', 'session-tier-test.mjs', 'dashboard-lock-test.mjs', 'dashboard-lock-client-test.mjs', 'staff-permissions-test.mjs', 'staff-permissions-till-test.mjs',
   'config-pin-projection-test.mjs',
   'staff-publication-split-test.mjs',
   'staff-credential-parity-test.mjs',
@@ -1651,7 +1651,7 @@ section('Whole-project regressions');
     'caisse-pairing-repair-test.mjs',
     'caisse-pairing-kdf-test.mjs',
     'caisse-pairing-split-test.mjs',
-    'caisse-kitchen-split-test.mjs', 'till-restore-day-key-test.mjs',
+    'caisse-kitchen-split-test.mjs', 'takeaway-reopen-formula-test.mjs', 'till-restore-day-key-test.mjs',
     'caisse-floor-split-test.mjs',
     'caisse-accounting-split-test.mjs',
     'takeaway-history-timestamps-test.mjs',
@@ -1727,7 +1727,7 @@ section('Whole-project regressions');
        fonctionnement sans JS restent présents à chaque nouveau guide. */
     'build-guides-check.mjs',
     'article-template-test.mjs',
-    'features-pages-test.mjs', // pages Fonctionnalités : source, SEO, prix, promesses prouvées (tools/feature-claims-map.json)
+    'features-pages-test.mjs', 'site-pages-test.mjs', // Fonctionnalités et site par métier : SEO, prix, promesses prouvées (feature- et site-claims-map.json)
     /* /guide et /guides sans préfixe de langue tombaient dans le gate de
        compte et renvoyaient l'écran de connexion marchand. La redirection vit
        dans functions/_middleware.js, donc une suite d'assets ne la verrait
@@ -1953,7 +1953,7 @@ section('Whole-project regressions');
     'discount-policy-api-test.mjs', 'counter-policy-store-test.mjs', 'mall-restaurant-test.mjs', 'course-menu-test.mjs', 'course-menu-tablet-test.mjs', 'kds-reminder-test.mjs', 'stock-cover-test.mjs', 'sales-xlsx-export-test.mjs', 'caisse-client-note-test.mjs', 'till-fullscreen-resume-test.mjs', 'course-menu-serveur-test.mjs', 'course-menu-dashboard-test.mjs', 'dish-note-test.mjs',
     'discount-policy-browser-test.mjs',
     'discount-policy-cloud-test.mjs',
-    'sale-server-truth-test.mjs',
+    'sale-server-truth-test.mjs', 'formula-mix-watch-test.mjs',
     'trusted-clock-test.mjs',
     'discount-policy-live-browser-test.mjs',
     'caisse-viewport-guard-test.mjs',
@@ -2149,7 +2149,7 @@ section('Whole-project regressions');
     'escpos-unsupported-test.mjs',
     'settled-table-reopen-test.mjs',
     'order-line-cap-test.mjs',
-    'kitchen-reprint-test.mjs',
+    'kitchen-reprint-test.mjs', 'kitchen-paper-provisional-number-test.mjs',
     'kitchen-blind-outage-test.mjs',
     'kitchen-clock-test.mjs',
     'relay-print-verdict-test.mjs',
@@ -2248,7 +2248,7 @@ section('Whole-project regressions');
     'menu-promos-test.mjs', 'menu-deals-test.mjs', 'menu-deals-server-test.mjs', 'caisse-deals-receipt-test.mjs', 'orders-method-labels-test.mjs', 'reports-promotions-test.mjs', 'delivery-platforms-test.mjs',
     'menu-promos-server-test.mjs',
     'menu-promos-browser-test.mjs', 'promos-studio-browser-test.mjs', 'caisse-deals-browser-test.mjs', 'serveur-deals-browser-test.mjs',
-    'menu-promos-properties-test.mjs', 'formula-extra-drink-browser-test.mjs', 'jon-requests-browser-test.mjs', 'jon-feedback-browser-test.mjs', 'split-bill-browser-test.mjs', 'waiter-orders-off-inbox-test.mjs', 'empty-visit-release-test.mjs', 'empty-visit-till-browser-test.mjs', 'outbox-stale-lock-test.mjs', 'till-verify-hiccup-test.mjs', 'stuck-guard-test.mjs', 'vision-size-run-test.mjs', 'agent-size-run-test.mjs', 'agent-size-run-browser-test.mjs', 'agent-bidi-browser-test.mjs', 'agent-doc-error-browser-test.mjs', 'ai-retired-model-test.mjs', 'inventory-scan-browser-test.mjs', 'calm-rerender-browser-test.mjs', 'stock-render-pass-browser-test.mjs', 'till-reservation-arrival-test.mjs', 'till-reservations-browser-test.mjs', 'margin-steps-test.mjs', 'margin-steps-view-test.mjs', 'margin-packaging-browser-test.mjs', 'packaging-setup-browser-test.mjs', 'reports-margin-test.mjs', 'margin-math-test.mjs', 'margin-math-browser-test.mjs', 'till-salle-taps-browser-test.mjs', 'serveur-toast-tap-browser-test.mjs', 'serveur-tap-under-poll-browser-test.mjs', 'serveur-stale-visit-payment-test.mjs', 'serveur-sent-line-edit-test.mjs', 'serveur-install-button-browser-test.mjs', 'serveur-hung-request-browser-test.mjs', 'serveur-notice-language-browser-test.mjs', 'serveur-move-pending-browser-test.mjs', 'serveur-reopened-payment-browser-test.mjs', 'serveur-merge-pending-browser-test.mjs', 'serveur-service-continuity-browser-test.mjs', 'employee-punch-real-route-browser-test.mjs', 'serveur-demo-pay-sheets-browser-test.mjs', 'serveur-accepted-edit-retry-browser-test.mjs',
+    'menu-promos-properties-test.mjs', 'formula-extra-drink-browser-test.mjs', 'jon-requests-browser-test.mjs', 'jon-feedback-browser-test.mjs', 'split-bill-browser-test.mjs', 'waiter-orders-off-inbox-test.mjs', 'empty-visit-release-test.mjs', 'empty-visit-till-browser-test.mjs', 'paid-stay-new-round-browser-test.mjs', 'outbox-stale-lock-test.mjs', 'till-verify-hiccup-test.mjs', 'stuck-guard-test.mjs', 'vision-size-run-test.mjs', 'agent-size-run-test.mjs', 'agent-size-run-browser-test.mjs', 'agent-bidi-browser-test.mjs', 'agent-doc-error-browser-test.mjs', 'ai-retired-model-test.mjs', 'inventory-scan-browser-test.mjs', 'calm-rerender-browser-test.mjs', 'stock-render-pass-browser-test.mjs', 'till-reservation-arrival-test.mjs', 'till-reservations-browser-test.mjs', 'margin-steps-test.mjs', 'margin-steps-view-test.mjs', 'margin-packaging-browser-test.mjs', 'packaging-setup-browser-test.mjs', 'reports-margin-test.mjs', 'margin-math-test.mjs', 'margin-math-browser-test.mjs', 'till-salle-taps-browser-test.mjs', 'serveur-toast-tap-browser-test.mjs', 'serveur-tap-under-poll-browser-test.mjs', 'serveur-stale-visit-payment-test.mjs', 'serveur-sent-line-edit-test.mjs', 'serveur-install-button-browser-test.mjs', 'serveur-hung-request-browser-test.mjs', 'serveur-notice-language-browser-test.mjs', 'serveur-move-pending-browser-test.mjs', 'serveur-reopened-payment-browser-test.mjs', 'serveur-merge-pending-browser-test.mjs', 'serveur-service-continuity-browser-test.mjs', 'serveur-demo-pay-sheets-browser-test.mjs', 'serveur-accepted-edit-retry-browser-test.mjs', 'employee-punch-real-route-browser-test.mjs',
     'caisse-pay-subtitle-test.mjs', 'marge-reelle-test.mjs',
     /* Le fil d'Ariane du tableau de bord : une seule peinture (Kiwi.breadcrumb),
        « Home » / « الرئيسية » sur chaque page, et un changement de langue page

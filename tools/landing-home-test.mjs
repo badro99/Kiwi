@@ -9,7 +9,11 @@
  *  - un bloc JSON-LD par page (Organization + SoftwareApplication) dont les
  *    prix sont ceux du tarif (landing-pricing.mjs et content/landing-pricing.json) ;
  *  - les chunks clients portent les mêmes liens et les sept langues du menu ;
- *  - les textes de content/landing-home.json sont dans la page de chaque langue. */
+ *  - les textes de content/landing-home.json sont dans la page de chaque langue.
+ *
+ * Depuis le 5 déc. 2026, fr, en et ar sont le nouveau site (tools/build-site.mjs,
+ * tenu par tools/site-pages-test.mjs). Restent ici les pages Next : de, es, it,
+ * nl, et leur source anglaise content/landing-next/en/index.html. */
 import fs from 'node:fs';
 import { pricingCopy, prices, formatPrice } from './landing-pricing.mjs';
 import { homeContent, LOCALES, SIGNUP_PATH, waLink, jsonLd } from './landing-home.mjs';
@@ -20,9 +24,10 @@ const ok = (cond, msg) => { checks++; if (!cond) failures.push(msg); };
 const read = f => fs.readFileSync(f, 'utf8');
 const decode = s => s.replace(/&amp;/g, '&');
 const flightOf = html => [...html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map(m => JSON.parse(m[1])).join('');
-const pageFiles = { fr: 'fr/index.html', en: 'en/index.html', ar: 'ar/index.html', es: 'es/index.html', de: 'de/index.html', it: 'it/index.html', nl: 'nl/index.html' };
+const pageFiles = { en: 'content/landing-next/en/index.html', es: 'es/index.html', de: 'de/index.html', it: 'it/index.html', nl: 'nl/index.html' };
+const NEXT_LOCALES = LOCALES.filter(locale => pageFiles[locale]);
 
-for (const locale of LOCALES) {
+for (const locale of NEXT_LOCALES) {
   const html = read(pageFiles[locale]);
   const copy = pricingCopy[locale];
   const anchors = [...html.matchAll(/<a href="([^"]*)"((?: target="_blank" rel="noreferrer")?) class="([^"]*)">/g)].map(m => ({ href: decode(m[1]), target: m[2], cls: m[3] }));
@@ -67,7 +72,7 @@ for (const locale of LOCALES) {
 }
 
 // Words from content/landing-home.json reach every page of their language.
-for (const locale of LOCALES) {
+for (const locale of NEXT_LOCALES) {
   const html = read(pageFiles[locale]);
   const nodes = new Set([...html.replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>/g, '').matchAll(/>([^<>]+)</g)].map(m => decode(m[1]).trim()));
   for (const entry of homeContent.texts) {
@@ -76,11 +81,10 @@ for (const locale of LOCALES) {
   }
   ok(!/>(?:Nouveau cette saison|New this season|جديد هذا الموسم)</.test(html), `${locale}: no dated "new this season" heading`);
 }
-for (const locale of ['es', 'de', 'it', 'nl']) ok(/\(EN\)/.test(read(pageFiles[locale]).match(/<nav[^>]*>[\s\S]*?<\/nav>/)?.[0] || ''), `${locale}: the Guides link says it opens English articles`);
+// Les tournures arabes déjà écartées ne reviennent pas sur le nouvel accueil arabe.
 const ar = read('ar/index.html');
 for (const bad of ['منضدة', 'نظام الطرف الثالث', 'قسائم الاسترجاع', 'اكتشف ما يقدمه', 'ابدأ أيامي', 'يوماً']) ok(!ar.includes(bad), `ar: "${bad}" is gone`);
-ok(ar.includes('من دون أن يتصل بك'), 'ar: the schedule app works "without calling you"');
-ok(ar.includes('التغطية الصحية CNOPS/CNSS'), 'ar: pharmacy health cover reads CNOPS/CNSS');
+for (const locale of ['es', 'de', 'it', 'nl']) ok(/\(EN\)/.test(read(pageFiles[locale]).match(/<nav[^>]*>[\s\S]*?<\/nav>/)?.[0] || ''), `${locale}: the Guides link says it opens English articles`);
 for (const [locale, bad] of [['de', /Armaturenbrett|Tabellen|Kassenladen|Einhaltung|Ein Thread/], ['it', /cruscotto|le tabelle|atterrato|Iniziano i miei/], ['nl', /Eén draad|Naleving|Tabellen openen/]]) ok(!bad.test(read(pageFiles[locale])), `${locale}: wrong-meaning machine translations are gone`);
 for (const locale of ['de', 'it', 'nl']) ok(!/>(?:Thermal printer|Payment terminal|Cash drawer|AT THE COUNTER|OFFLINE, WAITING|filed automatically)</.test(read(pageFiles[locale])), `${locale}: graphics and SVG titles are translated`);
 ok(read(pageFiles.de).includes('>Impressum<') && read(pageFiles.de).includes('>Datenschutz<'), 'de: footer says Impressum and Datenschutz');
@@ -95,4 +99,4 @@ ok(header.includes('fr|en|ar|es|de|it|nl'), 'header chunk: language links drop e
 for (const locale of LOCALES) ok(header.includes(JSON.stringify(pricingCopy[locale].demoMessages.demo).slice(1, -1)) || header.includes(encodeURIComponent(pricingCopy[locale].demoMessages.demo)) || header.includes(JSON.stringify({ [locale]: pricingCopy[locale].demoMessages.demo }).slice(1, -1)), `header chunk: demo message for ${locale}`);
 
 if (failures.length) { console.error(`landing-home: ${failures.length} of ${checks} checks failed`); for (const f of failures) console.error('  ✗ ' + f); process.exit(1); }
-console.log(`✓ landing home: ${checks} checks (CTA links, JSON-LD prices, copy, chunks) across 7 locales`);
+console.log(`✓ landing home: ${checks} checks (CTA links, JSON-LD prices, copy, chunks) across ${NEXT_LOCALES.length} Next pages`);

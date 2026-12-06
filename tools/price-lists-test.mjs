@@ -276,7 +276,7 @@ ok('une caisse ne lit pas les montants par tarif', r.status === 403, r);
 r = await call(salesRoute.onRequestGet, `/api/price-lists/sales?merchant=${A}`, { cookie: ownerB });
 ok('ni le patron d’un autre magasin', r.status === 403, r);
 const workspaceSrc = fs.readFileSync(path.join(ROOT, 'functions/api/admin/_workspace.js'), 'utf8');
-ok('la console Kiwi lit aussi les signalements de tarif', /action IN \('basket-flag','clock-flag','price-list-policy'\)/.test(workspaceSrc));
+ok('la console Kiwi lit aussi les signalements de tarif', /action IN \('basket-flag','clock-flag','price-list-policy'[,)]/.test(workspaceSrc));
 
 console.log('\nCloisonnement');
 r = await call(lists.onRequestGet, `/api/price-lists?merchant=${B}`, { cookie: ownerA });

@@ -19,7 +19,7 @@ import { splitVisitCheck, splitPartsPaid } from './_split-visit.js';
 import { businessDate, merchantZone, merchantCutoff } from './_business-day.js';
 import { validateRetailTenders, retailTenderMethod } from './_retail-tenders.js';
 import { claimRetailBalance, confirmRetailBalance } from './_retail-balances.js';
-import { fitBasket, basketMismatch, clockFlags, recordSaleFlag, stampSupplier, flagSaleDiscount } from './_sale-truth.js';
+import { fitBasket, basketMismatch, clockFlags, recordSaleFlag, stampSupplier, flagSaleDiscount, watchFormulas } from './_sale-truth.js';
 import { stampSale } from './_sale-stamp.js';
 import { saveDeliveryCard, cleanDeliveryCard } from './_delivery-card.js';
 import { markStockHeld } from './_delivery-stock.js';
@@ -883,7 +883,7 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
     const basket = [];
     if (gap) basket.push({ code: 'basket-sum-mismatch', detail: gap });
     if (basketFolded) basket.push({ code: 'basket-folded', detail: { limit: 24000 } });
-    if (await recordSaleFlag(env, merchant, id, 'basket-flag', basket, row)) saleFlags.push(...basket.map((f) => f.code));
+    if (await recordSaleFlag(env, merchant, id, 'basket-flag', basket, row)) saleFlags.push(...basket.map((f) => f.code)); saleFlags.push(...await watchFormulas(env, merchant, id, lines, { sessionId: effectiveSessionId, split: !!splitFlowId }, row)); // plats ≠ commande cuisine (Pasta Corner #94)
   } catch (_) { /* the sale stands; the flags are best effort */ }
 
   if (discountFlag) {

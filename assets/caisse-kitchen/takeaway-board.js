@@ -246,7 +246,7 @@
            y ajouter un plat renvoyait TOUTE la commande en cuisson, y compris le
            café qui devait aller au bar. Même résolution que partout ailleurs. */
         return { q: c.qty, n: c.name, p: c.price, note: (c.note || '').trim(),
-          kind: (orig && orig.kind) || c.kind || '', formulaUid: (orig && orig.formulaUid) || c.formulaUid || '',
+          kind: c.kind || (orig && orig.kind) || '', formulaUid: c.formulaUid || (orig && orig.formulaUid) || '',   // sa formule d'abord, le nom à défaut (Pasta Corner #94, 5 déc. : 3 plats sur le 1er)
           formulaChoices: Array.isArray(c.formulaChoices) ? c.formulaChoices.map(choice => ({ ...choice })) : [],
           stations: orig ? orig.stations : c.id === 'libre' ? kdsStations().map(s => s.id) : [kdsStationFor(m)] }; // article libre : chaque poste
       });
@@ -417,7 +417,7 @@
           kind: i.kind || '', formulaUid: i.formulaUid || '',
           formulaChoices: Array.isArray(i.formulaChoices) ? i.formulaChoices.map(choice => ({ ...choice })) : [],
         };
-      }));
+      })); vrapFinancialItems(o).forEach(i => { const n = /^ln(\d+)$/.exec(String(i.formulaUid || '')); if (n && +n[1] > lineSeq) lineSeq = +n[1]; });   // le compteur repart à 0 au chargement : un plat ajouté ne reprend pas l'id d'une formule de la commande
       setVrapView('builder');
       const vrapTitle = $('.main-head[data-mode-section="vrap"] .main-title');
       if (vrapTitle) {

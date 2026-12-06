@@ -903,12 +903,19 @@ function auditPairingKeyUsage() {
       // view only (dashboard?op=1&merchant=…): a till paired to another store
       // on this computer made the Santos operator page query Amira Boutique
       // (19 nov. 2026). It never writes or removes the key; the exception is
-      // the literal hide list alone, and the file must hold no storage write.
+      // the literal hide list alone, and the mask's block must hold no storage
+      // write. (The block, not the file: the file also carries the dashboard's
+      // server-lock wrapper since 6 Dec. 2026, whose once-a-minute reload guard
+      // writes its own sessionStorage key, never a pairing key; any pairing key
+      // it named would still be judged by the rules below.)
       if (rel === 'assets/dashboard-startup-gate.js') {
         const ownerStart = content.lastIndexOf('const hidden = new Set([', idx);
         const ownerEnd = ownerStart === -1 ? -1 : content.indexOf(']);', ownerStart);
         if (ownerStart !== -1 && ownerEnd !== -1 && idx < ownerEnd) {
-          if (/\.(?:setItem|removeItem|clear)\s*\(/.test(content)) violations.push({ file: rel, line, snippet, reason: 'the operator pairing mask must not write storage' });
+          const blockStart = content.lastIndexOf('(function', ownerStart);
+          const blockEnd = content.indexOf('})();', ownerStart);
+          const block = blockStart === -1 || blockEnd === -1 ? content : content.slice(blockStart, blockEnd);
+          if (/\.(?:setItem|removeItem|clear)\s*\(/.test(block)) violations.push({ file: rel, line, snippet, reason: 'the operator pairing mask must not write storage' });
           continue;
         }
       }

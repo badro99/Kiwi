@@ -92,6 +92,7 @@
 
     function receiptLinesFromOrder(lines) {
       const source = Array.isArray(lines) ? lines.filter(Boolean) : [];
+      const partsOf = formulaPartsOf(source);
       return source.filter(line => line.kind !== 'formula-part').map(line => {
         const qty = Math.max(1, +line.qty || 1);
         const total = line.total != null ? +line.total || 0 : (+line.price || +line.unitPrice || 0) * qty;
@@ -109,8 +110,7 @@
         if (optionIds.length) out.optionIds = optionIds;
         else if (line.options) out.optionText = String(line.options);
         if (line.kind === 'formula') {
-          const parts = source.filter(part => part.kind === 'formula-part'
-            && String(part.formulaUid || '') === String(line.formulaUid || ''));
+          const parts = partsOf.get(line) || [];
           const saved = Array.isArray(line.formulaChoices) ? line.formulaChoices : [];
           out.formulaChoices = (parts.length ? parts.map(part => {
             const partQty = Math.max(1, +part.qty || qty);
@@ -125,6 +125,27 @@
         }
         return out;
       });
+      function formulaPartsOf(source) {
+        /* Chaque composant va à sa formule par formulaUid. Si deux formules
+           partagent un uid, ou qu'un composant n'en trouve aucune, l'uid ne dit
+           plus rien : le composant va à la formule qui le précède, l'ordre où la
+           caisse les a posés (Pasta Corner #94, 5 déc. 2026 : trois plats sous
+           le premier après une reprise). */
+        const formulas = source.filter(line => line.kind === 'formula');
+        const uids = formulas.map(line => String(line.formulaUid || ''));
+        const byUid = uids.every((uid, i) => uid && uids.indexOf(uid) === i)
+          && source.every(part => part.kind !== 'formula-part' || uids.includes(String(part.formulaUid || '')));
+        const partsOf = new Map(formulas.map(line => [line, []]));
+        let current = null;
+        source.forEach(line => {
+          if (line.kind === 'formula') current = line;
+          else if (line.kind === 'formula-part') {
+            const owner = byUid ? formulas[uids.indexOf(String(line.formulaUid || ''))] : current;
+            if (owner) partsOf.get(owner).push(line);
+          }
+        });
+        return partsOf;
+      }
     }
 
     function currentSaleLines() {

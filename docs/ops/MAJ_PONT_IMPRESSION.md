@@ -137,6 +137,13 @@ octets. `print-watch-test` refuse un commit où l'empreinte, la taille ou la ver
 inscrite dans l'APK ne suivent pas le fichier publié : une empreinte fausse ferait
 refuser chaque téléchargement par toutes les tablettes.
 
+**1.0.9 (6 décembre 2026)** · après une réponse 5xx du relais, le pont coupe sa
+connexion et le poll suivant en ouvre une neuve. Le 5 décembre, de 19:22 à 19:56 UTC,
+le pont de Pasta Corner a reçu un 500 de Cloudflare sur presque chaque poll, sans
+déploiement ni erreur de la base, pendant que la caisse (même box, ses propres
+connexions) passait. Il gardait sa connexion keep-alive, donc le même serveur ; la
+panne n'a cessé qu'au changement de route de l'opérateur vers Marseille.
+
 ⚠️ Une tablette en 1.0.7 ou plus ancienne ne sait pas s'installer seule : il faut
 installer la 1.0.8 une dernière fois à la main (la 1.0.7 l'annonce par sa notification).
 

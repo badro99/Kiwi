@@ -13,6 +13,7 @@ import {
   faceAccessTier, faceMarkState, json,
 } from '../../auth/_lib.js';
 import { recordSessionTier } from '../../auth/_session-tier.js';
+import { readAccountSession, sessionLockState, unlockSession } from '../../auth/_dashboard-lock.js';
 import { tillSellerProof } from '../_seller.js';
 import { priceListProof } from '../_price-list-sale.js';
 import { decide, Catalog } from '../_permissions.js';
@@ -46,8 +47,11 @@ export async function onRequestPost(context) {
     if (verified.response) return verified.response;
     /* `configured: false` : le compte n'a encore AUCUN code, la porte du dashboard
        peut le laisser rejoindre son installation. Jamais rapporté dans l'autre
-       sens, ni pour la forme « boutique » (le comptoir n'en a que faire). */
-    return json({ error: verified.error, ...(verified.configured === false ? { configured: false } : {}) }, verified.status);
+       sens, ni pour la forme « boutique » (le comptoir n'en a que faire). Un
+       compte sans code n'a pas de verrou serveur : s'il en restait un (codes
+       retirés depuis), il tombe ici, sinon la session resterait enfermée. */
+    const reopened = !merchant && verified.configured === false ? await unlockSession(request, env) : false;
+    return json({ error: verified.error, ...(verified.configured === false ? { configured: false } : {}), ...(reopened ? { unlocked: true } : {}) }, verified.status);
   }
 
   const action = body && body.action;
@@ -101,12 +105,19 @@ export async function onRequestPost(context) {
    * earns the Face ID mark for THAT tier, so the native app can enrol Face ID on
    * this proof and nothing else. /api/pin/face only confirms it. No code in it. */
   let faceMark = '';
+  let unlocked = false;
   if (!merchant) {
     const tier = faceAccessTier(verified.staff.role);
     /* Ce code vient d'ouvrir le tableau de bord de CET appareil : son palier est
        celui que les routes du patron liront (functions/auth/_session-tier.js). Un
        rôle sans palier patron ou gérant tombe au plus bas, jamais à l'ancien. */
-    await recordSessionTier(request, env, tier || 'reception', verified.staff.id);
+    const recorded = await recordSessionTier(request, env, tier || 'reception', verified.staff.id);
+    /* Et il rouvre le verrou serveur (functions/auth/_dashboard-lock.js), mais
+       seulement si son palier est inscrit : sans ligne, la session se lirait
+       « patron ». Inscription ratée sur une session verrouillée : 503, la porte
+       reste fermée et le code se retape. */
+    if (recorded) unlocked = await unlockSession(request, env);
+    else if ((await sessionLockState(env, await readAccountSession(request, env))).locked) return json({ error: 'tier-unavailable' }, 503);
     if (tier) {
       try { const st = await faceMarkState(request, env, tier); if (st.status === 'ok') faceMark = st.mark; } catch (_) {}
     }
@@ -116,6 +127,7 @@ export async function onRequestPost(context) {
     ok: true,
     staff: verified.staff,
     ...(faceMark ? { faceMark } : {}),
+    ...(unlocked ? { unlocked: true } : {}),
     ...(merchant && employeeRoleOpensTill(verified.staff.role) ? { actorProof: await tillActorProof(env.AUTH_SECRET, merchant, verified.staff) } : {}),
     /* Commissions vendeurs : la preuve que CETTE personne tient la caisse ; /api/sale en tire le vendeur.
        Seulement quand le code OUVRE la caisse (sans acte) : un accord donné au

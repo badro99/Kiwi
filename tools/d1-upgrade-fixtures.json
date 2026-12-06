@@ -286,5 +286,9 @@
   "day_reports": [
     {"merchant": "upgrade-synth-1", "day": "2026-11-01", "data": "{\"closedCount\":1,\"total\":1200}", "closed_count": 1, "updated_ts": 137},
     {"merchant": "upgrade-synth-2", "day": "2026-11-02", "data": "{\"closedCount\":0,\"total\":0}", "closed_count": 0, "updated_ts": 274}
+  ],
+  "session_locks": [
+    {"sid": "0123456789abcdef0123456789abcdef", "account_id": "acc-upgrade-1", "locked_ts": 137},
+    {"sid": "fedcba9876543210fedcba9876543210", "account_id": "acc-upgrade-2", "locked_ts": 274}
   ]
 }

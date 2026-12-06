@@ -76,3 +76,145 @@
     };
   } catch (_) {}
 })();
+
+/* Kiwi · le tableau de bord face à son verrou serveur (ici plutôt que dans son
+ * propre fichier : le tableau de bord est à son plafond de balises <script>).
+ *
+ * Le serveur verrouille la session du compte à chaque chargement du tableau de
+ * bord (functions/auth/_dashboard-lock.js) : tant que le code n'est pas tapé,
+ * les routes du tableau de bord répondent 423 { error: 'locked' }. Ce fichier,
+ * chargé en tête de page avant tout autre appel :
+ *   · RETIENT une requête qui reçoit ce 423 pendant que l'écran de code est
+ *     levé, et la REJOUE dès que le serveur a rouvert (réponse « unlocked » de
+ *     /api/pin/verify ou /api/pin/face). L'appelant ne voit jamais le 423 : il
+ *     reçoit la vraie réponse, un peu plus tard. Deux GET identiques en attente
+ *     n'en font qu'un (un sondeur toutes les 5 s ne s'empile pas) ;
+ *   · RECHARGE la page quand un 423 arrive alors que le tableau de bord était
+ *     ouvert : la session a été reverrouillée ailleurs (un autre onglet chargé,
+ *     un déverrouillage hors ligne que le serveur n'a pas vu). Recharger rejoue
+ *     l'écran de code, comme assets/idle-lock.js ;
+ *   · signe ses appels X-Kiwi-Surface: dashboard, pour que le serveur réponde
+ *     423 au tableau de bord du compte plutôt que de le servir comme la console
+ *     d'un opérateur dont le cookie traîne dans le même navigateur ;
+ *   · dans l'app native, dont la page est embarquée et ne passe pas le
+ *     middleware, demande le verrou lui-même (POST /api/pin/lock) avant de laisser
+ *     partir un code ou Face ID.
+ * Rien de tout cela sur une vue portée (?op= / ?merchant=, la console). */
+(function () {
+  'use strict';
+  var w = window;
+  if (w.__kiwiDashLockOn || typeof w.fetch !== 'function') return;
+  w.__kiwiDashLockOn = true;
+
+  var inner = w.fetch;
+  var DOOR = { '/api/pin/verify': 1, '/api/pin/face': 1 };
+  var waiting = [];
+  var shared = {};
+  var open = false;
+  var reloading = false;
+
+  function scoped() {
+    try { var p = new URLSearchParams(location.search); return p.has('op') || p.has('merchant'); } catch (_) { return false; }
+  }
+  function nativeShell() {
+    try { return !!(w.Capacitor && w.Capacitor.isNativePlatform && w.Capacitor.isNativePlatform()); } catch (_) { return false; }
+  }
+  var own = !scoped();
+
+  function urlOf(input) {
+    return typeof input === 'string' ? input : (input && typeof input.url === 'string') ? input.url : String(input || '');
+  }
+  /* Le chemin d'une API de ce site, sinon ''. */
+  function apiPath(input) {
+    try {
+      var u = new URL(urlOf(input), location.href);
+      /* protocole + hôte, pas origin : sous capacitor:// l'origine se lit « null ». */
+      if (u.protocol !== location.protocol || u.host !== location.host || u.pathname.indexOf('/api/') !== 0) return '';
+      return u.pathname;
+    } catch (_) { return ''; }
+  }
+  function methodOf(input, init) {
+    return String((init && init.method) || (input && typeof input === 'object' && input.method) || 'GET').toUpperCase();
+  }
+  function signed(input, init) {
+    var base = (init && init.headers) || (input && typeof input === 'object' && input.headers) || undefined;
+    var h = new Headers(base);
+    h.set('X-Kiwi-Surface', 'dashboard');
+    var out = {};
+    for (var k in init) if (Object.prototype.hasOwnProperty.call(init, k)) out[k] = init[k];
+    out.headers = h;
+    return out;
+  }
+
+  /* L'app native verrouille elle-même ; un code ou Face ID attend ce verrou,
+     sinon un déverrouillage rapide pourrait arriver avant lui et être annulé. */
+  var locked = (own && nativeShell())
+    ? inner('/api/pin/lock', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Kiwi-Surface': 'dashboard' }, body: '{}' })
+      .then(function () {}, function () {})
+    : Promise.resolve();
+
+  function release() {
+    var q = waiting;
+    waiting = [];
+    shared = {};
+    for (var i = 0; i < q.length; i++) { try { q[i](); } catch (_) {} }
+  }
+  /* Un rechargement au plus par minute et par onglet : un écran qui se lèverait
+     tout seul à chaque chargement (l'assistant d'installation passait par-dessus
+     la porte) rechargerait sinon en boucle. Dans la minute, le rechargement
+     attend la fin de la minute ; la requête, elle, attend dans la file. (Pas de
+     __kiwiLock.show() : la porte est retirée du DOM une fois ouverte.) */
+  var RELOAD_KEY = 'kiwiDashLockReloadAt';
+  var RELOAD_GAP = 60000;
+  function relock() {
+    if (reloading) return;
+    reloading = true;
+    var wait = 0;
+    try {
+      var last = Number(sessionStorage.getItem(RELOAD_KEY) || 0);
+      var since = Date.now() - last;
+      if (since >= 0 && since < RELOAD_GAP) wait = RELOAD_GAP - since;
+    } catch (_) {}
+    setTimeout(function () {
+      try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch (_) {}
+      try { location.reload(); } catch (_) {}
+    }, wait);
+  }
+  /* Rejouée par w.fetch : une réponse encore verrouillée se remet en attente. */
+  function hold(input, init) {
+    var key = methodOf(input, init) === 'GET' ? 'GET ' + urlOf(input) : '';
+    if (key && shared[key]) return shared[key].then(function (r) { return r.clone(); });
+    var p = new Promise(function (resolve, reject) {
+      waiting.push(function () { w.fetch(input, init).then(resolve, reject); });
+    });
+    if (!key) return p;
+    shared[key] = p;
+    return p.then(function (r) { return r.clone(); });
+  }
+  function sawUnlock(res) {
+    try {
+      res.clone().json().then(function (j) { if (j && j.unlocked === true) release(); }, function () {});
+    } catch (_) {}
+  }
+
+  w.addEventListener('kiwi:dashboard-unlocked', function () { open = true; });
+
+  w.fetch = function (input, init) {
+    var path = own ? apiPath(input) : '';
+    if (!path) return inner(input, init);
+    init = signed(input, init);
+    var send = DOOR[path] ? locked.then(function () { return inner(input, init); }) : inner(input, init);
+    return send.then(function (res) {
+      if (!res) return res;
+      if (DOOR[path]) { sawUnlock(res); return res; }
+      if (res.status !== 423) return res;
+      return res.clone().json().then(function (j) {
+        if (!j || j.error !== 'locked') return res;
+        if (open) relock();
+        return hold(input, init);
+      }, function () { return res; });
+    });
+  };
+
+  w.KiwiDashLock = { ready: locked, pending: function () { return waiting.length; } };
+})();

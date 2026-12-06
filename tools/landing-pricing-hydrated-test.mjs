@@ -22,7 +22,9 @@ import { prices, formatPrice } from './landing-pricing.mjs';
 const { landingRuntime, descendants, nodeText } = await import('./landing-runtime.mjs');
 const ROOT = path.resolve(import.meta.dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const pages = { 'index.html': 'fr', 'fr/index.html': 'fr', 'en/index.html': 'en', 'ar/index.html': 'ar', 'de/index.html': 'de', 'it/index.html': 'it', 'nl/index.html': 'nl', 'es/index.html': 'es' };
+/* fr, en, ar et la racine sont le nouveau site depuis le 5 déc. 2026 (tools/site-pages-test.mjs) :
+ * restent les pages Next et leur source anglaise. */
+const pages = { 'content/landing-next/en/index.html': 'en', 'de/index.html': 'de', 'it/index.html': 'it', 'nl/index.html': 'nl', 'es/index.html': 'es' };
 const digits = (s) => s.replace(/[^\d]/g, '');
 
 /* tiny seeded generator: the walk is the same on every machine */

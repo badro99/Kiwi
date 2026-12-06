@@ -582,8 +582,12 @@ quote-only Ultimate strip under them (owner, 2026-10-16):
 - **Kiwi Ultimate · sur devis** — bespoke scope, device/cashier count and price
   agreed with the client.
 
-The landing's copy lives in `content/landing-pricing.json` (all seven locales);
-`tools/rebuild-landing-locales.mjs` regenerates the pages from it.
+The plan copy lives in `content/landing-pricing.json` (all seven locales). Since
+5 Dec 2026 `/fr/`, `/en/`, `/ar/` (and the root copy of `/fr/`) plus one page per
+trade are the static site from `tools/build-site.mjs` (`content/site/`, held by
+`tools/site-pages-test.mjs`): rerun `node tools/build-site.mjs --out .` after a
+copy or price change. `tools/rebuild-landing-locales.mjs` now rebuilds only de,
+es, it and nl, from the English Next export kept in `content/landing-next/en/`.
 
 Kiwi Pay / Banking / Investing are Phase 2-3 optionality.
 

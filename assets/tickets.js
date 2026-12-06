@@ -1,5 +1,5 @@
 import { createData, createTicketState } from './tickets-data.js?v=19';
-import { createBoard } from './tickets-board.js?v=9';
+import { createBoard } from './tickets-board.js?v=10';
 import { createComposer } from './tickets-composer.js?v=5';
 import { createThread } from './tickets-thread.js?v=3';
 import { draftFallback } from './tickets-recovery.js?v=5';
