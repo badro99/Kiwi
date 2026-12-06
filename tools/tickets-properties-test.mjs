@@ -11,7 +11,8 @@ import {onRequestGet as image} from '../functions/api/ticket-images/[[key]].js';
 import * as support from '../functions/api/support/tickets.js';
 import {onRequestPost as upload} from '../functions/api/support/attachments.js';
 import {onRequestGet as download} from '../functions/api/support/attachment/[[key]].js';
-import {purgeExpired} from '../functions/api/tickets/_lib.js';
+import {purgeExpired,ORPHAN_GRACE_MS} from '../functions/api/tickets/_lib.js';
+import {onRequestPost as cleanup} from '../functions/api/tickets/cleanup.js';
 import {classify} from '../functions/api/_support.js';
 import {TRIAGE_MODEL,triageSupportTicket} from '../functions/api/_support-triage.js';
 globalThis.fetch=async()=>{throw new Error('Network forbidden in ticket properties');};
@@ -43,4 +44,25 @@ await strict('creation retries under one key return the first ticket, sequential
 await strict('creation without a key keeps creating one ticket per request',fc.asyncProperty(fc.constant(null),async()=>{const f=await setup();try{await create(f);await create(f);assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM kiwi_tickets').get().n,2);}finally{f.close();}}));
 await strict('board denies merchant and anonymous access and audits each accepted transition once',fc.asyncProperty(fc.constantFrom('owner','till','employee','anonymous'),async role=>{const f=await setup();try{const id=(await (await create(f)).json()).id;const before=f.sql.prepare('SELECT COUNT(*) n FROM account_audit').get().n;const request=f.request('/api/tickets','GET',undefined,role);assert.equal((await board.onRequestGet({env:f.env,request})).status,403);const form=new FormData();form.set('body','Private report');assert.equal((await board.onRequestPost({env:f.env,request:new Request('https://kiwi.test',{method:'POST',headers:{Cookie:f.cookies[role]||''},body:form})})).status,403);assert.equal((await image({env:f.env,request,params:{key:'kiwi-tickets/1/00000000-0000-4000-8000-000000000000.png'}})).status,404);for(const action of ['classify','fixed','failed','tested'])assert.equal((await patch({env:f.env,params:{id:String(id)},request:f.request('/api/tickets/'+id,'PATCH',{action,note:'Synthetic'},role)})).status,403);assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM account_audit').get().n,before);await change(f,id,'fixed');await change(f,id,'fixed');await change(f,id,'tested');const rows=f.sql.prepare("SELECT * FROM account_audit WHERE action LIKE 'ticket-%'").all();assert.deepEqual(rows.map(r=>r.action),['ticket-create','ticket-fixed','ticket-tested']);assert.ok(rows.every(r=>r.actor_id==='money-operator'&&r.detail===String(id)));}finally{f.close();}}));
 await strict('ticket classification retries do not duplicate the actor audit and audit failure rolls back a transition',fc.asyncProperty(fc.boolean(),async parallel=>{const f=await setup();try{const id=(await (await create(f)).json()).id;const classify=()=>patch({env:f.env,params:{id:String(id)},request:f.request('/api/tickets/'+id,'PATCH',{action:'classify',kind:'bug',area:'sync'},'operator')});const responses=parallel?await Promise.all([classify(),classify()]):[await classify(),await classify()];assert.ok(responses.every(r=>r.status===200));assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM account_audit WHERE action='ticket-classify'").get().n,1);f.sql.exec("CREATE TRIGGER ticket_audit_failure BEFORE INSERT ON account_audit BEGIN SELECT RAISE(ABORT,'synthetic audit failure'); END");assert.equal((await change(f,id,'fixed')).status,500);assert.equal(f.sql.prepare('SELECT status FROM kiwi_tickets WHERE id=?').get(id).status,'problem');assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM account_audit WHERE action='ticket-fixed'").get().n,0);}finally{f.close();}}));
+/* r22 tickets#B2 · a worker that dies between the R2 upload and the D1 image row leaves a file no row
+   points at. The listing adapter the cleanup route reads (R2 list with upload times) must find it once
+   it is older than an upload in flight could be, delete only it, and keep every image a row points at. */
+await strict('orphan recovery after a death between object upload and DB commit',fc.asyncProperty(fc.integer({min:1,max:3}),fc.integer({min:0,max:2}),async(dead,kept)=>{const f=await setup();try{
+ const uploaded=new Map();const put=f.env.MEDIA.put;f.env.MEDIA.put=async(key,bytes,meta)=>{uploaded.set(key,Date.now());return put(key,bytes,meta);};
+ f.env.MEDIA.list=async({prefix='',limit=1000,cursor}={})=>{const keys=[...f.objects.keys()].filter(k=>k.startsWith(prefix)).sort();const at=cursor?Number(cursor):0;const page=keys.slice(at,at+limit);return{objects:page.map(key=>({key,uploaded:new Date(uploaded.get(key))})),truncated:at+limit<keys.length,cursor:String(at+limit)};};
+ const live=[];for(let i=0;i<kept;i++){const r=await create(f,'Synthetic kept '+i,['image/png']);assert.equal(r.status,201);live.push(f.sql.prepare('SELECT object_key FROM kiwi_ticket_images WHERE ticket_id=?').get((await r.json()).id).object_key);}
+ const batch=f.env.DB.batch;f.env.DB.batch=(statements)=>statements.some(st=>/INSERT INTO kiwi_ticket_images/.test(st.query))?new Promise(()=>{}):batch.call(f.env.DB,statements);
+ const before=new Set(f.objects.keys());for(let i=0;i<dead;i++){create(f,'Synthetic dying upload '+i,['image/png']);}
+ for(let i=0;i<200&&f.objects.size<before.size+dead;i++)await new Promise(r=>setTimeout(r,5));
+ f.env.DB.batch=batch;const orphans=[...f.objects.keys()].filter(k=>!before.has(k));
+ assert.equal(orphans.length,dead,'each dying upload left its file in R2');
+ assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM kiwi_ticket_images WHERE object_key IN ('+orphans.map(()=>'?').join(',')+')').get(...orphans).n,0,'and no row points at it');
+ const sweep=async()=>(await (await cleanup({env:f.env,request:f.request('/api/tickets/cleanup','POST',{},'operator')})).json());
+ const fresh=await sweep();assert.equal(fresh.orphansDeleted,0,'an upload younger than the grace may still be in flight');assert.ok(orphans.every(k=>f.objects.has(k)));
+ for(const k of [...orphans,...live])uploaded.set(k,Date.now()-ORPHAN_GRACE_MS-60000);
+ const aged=await sweep();assert.equal(aged.orphansDeleted,dead,'every orphan past the grace is recovered');
+ assert.ok(orphans.every(k=>!f.objects.has(k)),'the orphan files are gone');
+ assert.ok(live.every(k=>f.objects.has(k)),'every image a row points at stays, however old');
+ assert.equal((await sweep()).orphansDeleted,0,'a second sweep finds nothing');
+}finally{f.close();}}));
 console.log(`tickets properties: ${held} held, ${failed} failed, ${known} known`);if(failed)process.exitCode=1;
