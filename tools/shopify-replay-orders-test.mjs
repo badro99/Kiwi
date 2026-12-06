@@ -74,6 +74,9 @@ const orders = [
 ];
 let orderCalls = 0;
 let replayMode = '';
+const BIG_PAGES = 76;
+let linePages = 0;
+const listAfter = [];
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, init) => {
   const u = String(url);
@@ -81,9 +84,13 @@ globalThis.fetch = async (url, init) => {
     return new Response(JSON.stringify({ access_token: 'jeton-factice', scope: 'read_orders', expires_in: 86400 }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   }
   const q = String((init && init.body) || '');
+  /* r22 shopify#A2 : une commande de 76 lignes en 76 pages (une ligne par page,
+     pour que chaque page compte), plus que n'en lit un passage (30 appels). */
   if (q.includes('KiwiOrderLines') && replayMode === 'oversized') {
-    const after = Number(JSON.parse(init.body).variables.after || 0);
-    return Response.json({ data: { order: { lineItems: { nodes: [], pageInfo: { hasNextPage: true, endCursor: String(after + 1) } } } } });
+    const at = Number(JSON.parse(init.body).variables.after);
+    linePages++;
+    return Response.json({ data: { order: { lineItems: { nodes: [{ id: 'gid://shopify/LineItem/' + (70000 + at + 1), currentQuantity: 1, variant: { id: 'gid://shopify/ProductVariant/701' } }],
+      pageInfo: { hasNextPage: at + 1 < BIG_PAGES - 1, endCursor: String(at + 1) } } } } });
   }
   if (q.includes('KiwiMissedOrders') && replayMode === 'failure') throw new Error('network-test');
   if (q.includes('KiwiMissedOrders') && replayMode === 'paged') {
@@ -97,12 +104,15 @@ globalThis.fetch = async (url, init) => {
       } })),
     } } });
   }
-  if (q.includes('KiwiMissedOrders') && replayMode === 'oversized') return Response.json({ data: { orders: {
-    pageInfo: { hasNextPage: false }, edges: [
-      { cursor: 'big', node: { id: 'gid://shopify/Order/99999', name: '#BIG', createdAt: new Date(T0).toISOString(), lineItems: { nodes: [{ id: 'big-line', currentQuantity: 9, variant: { id: 'gid://shopify/ProductVariant/701' } }], pageInfo: { hasNextPage: true, endCursor: '0' } } } },
+  if (q.includes('KiwiMissedOrders') && replayMode === 'oversized') {
+    listAfter.push(JSON.parse(init.body).variables.after);
+    const edges = [
+      { cursor: 'big', node: { id: 'gid://shopify/Order/99999', name: '#BIG', createdAt: new Date(T0).toISOString(), lineItems: { nodes: [{ id: 'gid://shopify/LineItem/70000', currentQuantity: 1, variant: { id: 'gid://shopify/ProductVariant/701' } }], pageInfo: { hasNextPage: true, endCursor: '0' } } } },
       { cursor: 'small', node: { id: 'gid://shopify/Order/99998', createdAt: new Date(T0).toISOString(), lineItems: { nodes: [] } } },
-    ],
-  } } });
+    ];
+    const from = edges.findIndex((e) => e.cursor === JSON.parse(init.body).variables.after) + 1;
+    return Response.json({ data: { orders: { pageInfo: { hasNextPage: false }, edges: edges.slice(from) } } });
+  }
   if (q.includes('KiwiMissedOrders')) {
     orderCalls++;
     return new Response(JSON.stringify({ data: { orders: { pageInfo: { hasNextPage: false, endCursor: 'c:' + (orders.length - 1) }, nodes: orders, edges: orders.map((node, i) => ({ cursor: 'c:' + i, node })) } } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -231,11 +241,48 @@ try {
   replayMode = 'paged';
   const resumed = await call({ since: T0 });
   ok('la reprise termine les commandes restantes et conserve le bilan', resumed.status === 200 && resumed.body.result.resumed && (await progress())?.done === 1002 && (await progress())?.remaining === 0 && (await progress())?.lastError === '');
+  /* r22 shopify#A2 (« SURE », 6 déc.) : une commande dont les lignes ne tiennent pas
+     dans un passage était une exception, « aucun retrait partiel », et restait à la
+     main d'un opérateur. Elle est maintenant importée par morceaux : chaque passage
+     applique les lignes qu'il a lues, garde sa position DANS la commande, et le
+     suivant reprend ses lignes avant les commandes d'après. */
   replayMode = 'oversized';
-  const beforeBig = stockOf('v-a').stock;
+  const bigMoves = () => stockOf('v-a').moves.filter((m) => /^so-99999-/.test(m.id));
   const big = await call({ since: T0 + 1 });
-  ok('une commande surdimensionnée est une exception listée, sans retrait partiel', big.status === 200 && big.body.result.exceptions?.[0]?.code === 'shopify-order-too-many-lines' && stockOf('v-a').stock === beforeBig);
-  ok('le statut liste cette exception et le traitement continue', (await progress())?.exceptions?.[0]?.orderId === 'gid://shopify/Order/99999' && (await progress())?.done === 1 && (await progress())?.remaining === 0);
+  const p1 = await progress();
+  ok('grande commande, 1er passage : les 30 premières lignes sont retirées, pas une exception',
+    big.status === 200 && bigMoves().length === 30 && !(big.body.result.exceptions || []).length && big.body.result.applied === 30, JSON.stringify(big.body).slice(0, 300));
+  ok('… le passage dit qu\'il reste de la commande (#BIG en cours) et ne la compte pas encore',
+    big.body.result.more === true && big.body.result.partialOrder === '#BIG' && p1?.partialOrder === '#BIG' && p1?.done === 0 && p1?.more === true, JSON.stringify(p1));
+  const preview = await call({ since: T0 + 1, dryRun: true });
+  ok('l\'aperçu du morceau suivant montre les lignes restantes à retirer, sans rien écrire',
+    preview.body.result.lines === 30 && preview.body.result.already === 0 && bigMoves().length === 30 && JSON.stringify(await progress()) === JSON.stringify(p1), JSON.stringify(preview.body.result).slice(0, 200));
+  const big2 = await call({ since: T0 + 1 });
+  ok('2e passage : il reprend dans la commande, 30 lignes de plus, aucune relue',
+    big2.status === 200 && big2.body.result.applied === 30 && big2.body.result.already === 0 && bigMoves().length === 60 && big2.body.result.resumed === true, JSON.stringify(big2.body.result).slice(0, 300));
+  listAfter.length = 0;
+  const big3 = await call({ since: T0 + 1 });
+  const p3 = await progress();
+  const ids = bigMoves().map((m) => m.id);
+  ok('3e passage : les 16 dernières lignes, puis les commandes qui suivent (liste reprise après #BIG)',
+    big3.status === 200 && big3.body.result.applied === 16 && bigMoves().length === BIG_PAGES && listAfter.join() === 'big' && big3.body.result.more === false, JSON.stringify({ r: big3.body.result, listAfter }).slice(0, 300));
+  ok('… chaque ligne retirée une fois, une pièce chacune, datée de la commande',
+    new Set(ids).size === BIG_PAGES && bigMoves().every((m) => m.d === -1 && m.at === T0), ids.length);
+  ok('… la commande compte une fois finie, le bilan est fermé',
+    p3?.done === 2 && p3?.remaining === 0 && p3?.more === false && p3?.partialOrder === null && !(p3?.exceptions || []).length, JSON.stringify(p3));
+  ok('… et la liste des commandes non résolues ne la porte pas',
+    !(p3?.unresolved || JSON.parse(sql.prepare("SELECT data FROM store_docs WHERE merchant='maison-test' AND feature='shopify-replay-unresolved'").get()?.data || '[]'))
+      .some((e) => e.orderId === 'gid://shopify/Order/99999'));
+  const pagesBefore = linePages;
+  const again = await call({ since: T0 + 1 });
+  ok('rejouer la même fenêtre relit la commande entière sans retirer une pièce de plus',
+    again.status === 200 && again.body.result.applied === 0 && bigMoves().length === BIG_PAGES && linePages > pagesBefore, JSON.stringify(again.body.result).slice(0, 300));
+  const rawProgress = sql.prepare("SELECT data FROM store_docs WHERE merchant = 'maison-test' AND feature = 'shopify-replay'").get().data;
+  sql.prepare("UPDATE store_docs SET data = ? WHERE merchant = 'maison-test' AND feature = 'shopify-replay'")
+    .run(JSON.stringify({ since: T0 + 1, after: null, done: 0, more: true, partial: { id: 7 } }));
+  const badPartial = await getStatus({ env, request: new Request('https://kiwi.test/api/shopify/status?merchant=maison-test', { headers: { cookie } }) });
+  ok('une position dans la commande endommagée est une erreur d\'intégrité, pas une reprise au hasard', badPartial.status === 503);
+  sql.prepare("UPDATE store_docs SET data = ? WHERE merchant = 'maison-test' AND feature = 'shopify-replay'").run(rawProgress);
   const beforePreview = JSON.stringify(await progress());
   await call({ since: T0, dryRun: true });
   ok('un aperçu ne modifie pas la progression enregistrée', JSON.stringify(await progress()) === beforePreview);

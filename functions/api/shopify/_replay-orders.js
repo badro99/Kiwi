@@ -33,11 +33,17 @@ import { saleMoveId } from './_move-ids.js';
  * l'appel s'arrête ENTRE deux commandes entières et garde sa position (le curseur
  * Shopify de la dernière commande traitée) : l'appel suivant reprend juste après,
  * au lieu de relire les mêmes 1 000 premières commandes et de ne jamais voir les
- * suivantes. Une commande n'est jamais coupée : ses lignes au-delà de 100 sont lues
- * page après page avant qu'elle n'entre dans le lot. */
+ * suivantes. Une commande attend le passage suivant plutôt que d'être coupée, sauf
+ * la première d'un passage dont les lignes ne tiennent pas dans un passage (plus
+ * de MAX_LINE_PAGES pages de 100 lignes, ou plus d'appels qu'il n'en reste) : elle
+ * est importée par morceaux (r22, shopify#A2, décision du propriétaire du 6 déc.).
+ * Les lignes lues sont appliquées (un mouvement par ligne, idempotent), la
+ * position DANS la commande est gardée (`partial`), et le passage suivant reprend
+ * ses lignes avant de lister les commandes suivantes. Elle ne compte dans `done`
+ * qu'une fois son dernier morceau appliqué. */
 const MAX_ORDERS = 1000;
 const MAX_CALLS = 30;            // appels GraphQL Shopify par passage
-const MAX_LINE_PAGES = 50;       // 5 000 lignes : exception explicite, aucun retrait partiel
+const MAX_LINE_PAGES = 50;       // pages de lignes lues pour UNE commande par passage, le reste au suivant
 const CURSOR_DOC = 'shopify-replay';   // store_docs, côté serveur seulement (absent de FEATURES)
 const UNRESOLVED_DOC = 'shopify-replay-unresolved';
 const CATALOG_JOURNAL_FOLD = 11000;  // = MOVE_MAX du catalogue : au-delà, on replie
@@ -63,48 +69,69 @@ const LINES_QUERY = `query KiwiOrderLines($id: ID!, $after: String) {
   }`;
 
 /* Les commandes depuis `sinceTs`, à partir de `after` (curseur d'une commande déjà
- * traitée, ou null pour le début). Rend { orders, next, more } : `more` dit qu'il en
- * reste, `next` est le curseur de la dernière commande rendue, d'où repartir. */
-export async function listShopifyOrdersSince(env, merchant, sinceTs, { after = null, maxOrders = MAX_ORDERS, maxCalls = MAX_CALLS } = {}) {
+ * traitée, ou null pour le début). Rend { orders, next, more, partial } : `more` dit
+ * qu'il en reste, `next` est le curseur de la dernière commande ENTIÈRE rendue, d'où
+ * repartir. `partial` (ou null) est une commande coupée : la dernière de `orders`
+ * porte `partial: true`, et le passage suivant reprend ses lignes à `lineAfter`
+ * avant de lister après `cursor`. Une commande reprise porte `resumed: true`. */
+export async function listShopifyOrdersSince(env, merchant, sinceTs, { after = null, partial = null, maxOrders = MAX_ORDERS, maxCalls = MAX_CALLS } = {}) {
   const since = new Date(Math.max(0, Number(sinceTs) || 0)).toISOString();
   const out = [], exceptions = [];
   let page = after || null;
   let next = after || null;
   let calls = 0;
+  /* Les pages de lignes restantes de `o`. null : la commande attend le passage
+     suivant, entière ; sinon { nodes, lineAfter }, lineAfter non nul si coupée. */
+  const readLines = async (o, nodes, info, resumed) => {
+    let pages = 0;
+    while (info.hasNextPage) {
+      if (!info.endCursor) {
+        exceptions.push({ orderId: String(o.id || '').slice(0, 160), code: 'shopify-order-lines-cursor-missing' });
+        break;
+      }
+      if (calls >= maxCalls || pages >= MAX_LINE_PAGES) {
+        if (out.length && !resumed) return null;
+        return { nodes, lineAfter: String(info.endCursor).slice(0, 1024) };
+      }
+      calls++; pages++;
+      const more = await shopifyGraphQL(env, merchant, LINES_QUERY, { id: o.id, after: info.endCursor });
+      const lines = (more.data && more.data.order && more.data.order.lineItems) || {};
+      for (const n of lines.nodes || []) nodes.push(n);
+      info = lines.pageInfo || {};
+    }
+    return { nodes, lineAfter: null };
+  };
+  const cut = (o, cursor, lineAfter) => ({
+    id: String(o.id || '').slice(0, 160), name: String(o.name || '').slice(0, 40), createdAt: o.createdAt,
+    cancelledAt: o.cancelledAt || null, test: !!o.test, cursor: cursor ? String(cursor).slice(0, 1024) : null, lineAfter,
+  });
+  if (partial) {
+    const r = await readLines(partial, [], { hasNextPage: true, endCursor: partial.lineAfter }, true);
+    const { cursor: _c, lineAfter: _l, ...o } = partial;
+    out.push({ ...o, lineItems: { nodes: r.nodes }, resumed: true, partial: !!r.lineAfter });
+    if (r.lineAfter) return { orders: out, exceptions, next, more: true, partial: cut(partial, partial.cursor, r.lineAfter) };
+    if (partial.cursor) { next = partial.cursor; page = partial.cursor; }
+  }
   for (;;) {
-    if (out.length + exceptions.length >= maxOrders || calls >= maxCalls) return { orders: out, exceptions, next, more: true };
+    if (out.length + exceptions.length >= maxOrders || calls >= maxCalls) return { orders: out, exceptions, next, more: true, partial: null };
     calls++;
     const res = await shopifyGraphQL(env, merchant, ORDERS_QUERY, { q: `created_at:>='${since}'`, after: page });
     const conn = (res.data && res.data.orders) || {};
     for (const edge of conn.edges || []) {
       const o = edge && edge.node;
       if (!o) continue;
-      if (out.length + exceptions.length >= maxOrders) return { orders: out, exceptions, next, more: true };
+      if (out.length + exceptions.length >= maxOrders) return { orders: out, exceptions, next, more: true, partial: null };
       const li = o.lineItems || {};
-      const nodes = (li.nodes || []).slice();
-      let info = li.pageInfo || {};
-      let pages = 1;
-      let oversized = false;
-      while (info.hasNextPage) {
-        /* Plus d'appels : cette commande attend le passage suivant, entière. La
-           première commande d'un passage est toujours finie, sinon on n'avancerait jamais. */
-        if (calls >= maxCalls && (out.length || exceptions.length)) return { orders: out, exceptions, next, more: true };
-        if (++pages > MAX_LINE_PAGES) {
-          exceptions.push({ orderId: String(o.id || '').slice(0, 160), code: 'shopify-order-too-many-lines' });
-          oversized = true;
-          break;
-        }
-        calls++;
-        const more = await shopifyGraphQL(env, merchant, LINES_QUERY, { id: o.id, after: info.endCursor || null });
-        const lines = (more.data && more.data.order && more.data.order.lineItems) || {};
-        for (const n of lines.nodes || []) nodes.push(n);
-        info = lines.pageInfo || {};
-      }
-      if (!oversized) out.push({ ...o, lineItems: { nodes } });
+      /* Une commande annulée ou de test ne retire rien : inutile de lire ses lignes. */
+      const r = o.cancelledAt || o.test ? { nodes: li.nodes || [], lineAfter: null }
+        : await readLines(o, (li.nodes || []).slice(), li.pageInfo || {}, false);
+      if (!r) return { orders: out, exceptions, next, more: true, partial: null };
+      out.push({ ...o, lineItems: { nodes: r.nodes }, ...(r.lineAfter ? { partial: true } : {}) });
+      if (r.lineAfter) return { orders: out, exceptions, next, more: true, partial: cut(o, edge.cursor, r.lineAfter) };
       next = edge.cursor || next;
     }
     const info = conn.pageInfo || {};
-    if (!info.hasNextPage) return { orders: out, exceptions, next: null, more: false };
+    if (!info.hasNextPage) return { orders: out, exceptions, next: null, more: false, partial: null };
     page = info.endCursor || next;
   }
 }
@@ -119,7 +146,9 @@ export async function readReplayProgress(env, merchant) {
   if (!progress || typeof progress !== 'object' || Array.isArray(progress) ||
       !Number.isFinite(progress.since) || !Number.isInteger(progress.done) || progress.done < 0 ||
       typeof progress.more !== 'boolean' ||
-      (progress.after !== null && typeof progress.after !== 'string')) throw new Error('replay-progress-corrupt');
+      (progress.after !== null && typeof progress.after !== 'string') ||
+      (progress.partial != null && (typeof progress.partial !== 'object' || typeof progress.partial.id !== 'string' ||
+        typeof progress.partial.lineAfter !== 'string' || (progress.partial.cursor !== null && typeof progress.partial.cursor !== 'string')))) throw new Error('replay-progress-corrupt');
   return { ...progress, unresolved: await readUnresolved(env, merchant) };
 }
 async function writeProgress(env, merchant, progress) {
@@ -130,14 +159,19 @@ async function writeProgress(env, merchant, progress) {
 }
 
 /* Separate from the bounded recent history and from the replay cursor. Entries
- * survive completed runs and changes to the requested replay window. */
+ * survive completed runs and changes to the requested replay window. An order read
+ * from its first line in this pass replaces its old entries; a resumed order (the
+ * next piece of an order cut across passes) only adds to the ones its earlier
+ * pieces left, and drops the old « too many lines » entry, now imported. */
 async function readUnresolved(env, merchant) {
   const row = await env.DB.prepare('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?').bind(merchant, UNRESOLVED_DOC).first();
   return row ? JSON.parse(row.data) : [];
 }
 export async function writeUnresolved(env, merchant, orders, exceptions) {
-  const completed = new Set(orders.map(o => String(o.id || '').slice(0, 160)));
-  const kept = (await readUnresolved(env, merchant)).filter(e => !completed.has(e.orderId));
+  const fresh = new Set(orders.filter(o => !o.resumed).map(o => String(o.id || '').slice(0, 160)));
+  const seen = new Set(orders.map(o => String(o.id || '').slice(0, 160)));
+  const kept = (await readUnresolved(env, merchant))
+    .filter(e => !fresh.has(e.orderId) && !(seen.has(e.orderId) && e.code === 'shopify-order-too-many-lines'));
   const entries = new Map([...kept, ...exceptions].map(e => [e.orderId + ':' + (e.lineId || '') + ':' + e.code, e]));
   await env.DB.prepare(`INSERT INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES (?, ?, ?, 1, ?)
     ON CONFLICT (merchant, feature) DO UPDATE SET data = excluded.data, rev = store_docs.rev + 1, updated_ts = excluded.updated_ts`)
@@ -213,15 +247,17 @@ async function replayBatch(env, merchant, { sinceTs, dryRun } = {}) {
   if (!links.size) throw new Error('no-linked-variants');
   const since = Math.max(0, Number(sinceTs) || 0);
   const saved = await readReplayProgress(env, merchant);
-  const previous = saved && saved.since === since && saved.after ? saved : null;
+  const previous = saved && saved.since === since && (saved.after || saved.partial) ? saved : null;
   const after = previous && typeof previous.after === 'string' ? previous.after.slice(0, 1024) : null;
-  const listed = await listShopifyOrdersSince(env, merchant, since, { after });
+  const partial = previous && previous.partial || null;
+  const listed = await listShopifyOrdersSince(env, merchant, since, { after, partial });
   const orders = listed.orders;
   // Conserver toutes les exceptions pour diagnostiquer chaque commande de la reprise.
   const exceptions = [...(previous && previous.exceptions || []), ...listed.exceptions];
   const progress = {
-    since, after: listed.more ? listed.next : null,
-    done: Number(previous && previous.done || 0) + orders.length,
+    since, after: listed.more ? listed.next : null, partial: listed.partial || null,
+    /* Une commande coupée ne compte qu'avec son dernier morceau. */
+    done: Number(previous && previous.done || 0) + orders.filter((o) => !o.partial).length,
     remaining: listed.more ? null : 0, more: listed.more,
     exceptions, lastError: '', updatedTs: Date.now(),
   };
@@ -253,7 +289,9 @@ async function replayBatch(env, merchant, { sinceTs, dryRun } = {}) {
       sample: plan.apply.slice(0, 20).map((x) => ({ order: x.order, variant: x.vid, qty: x.qty, at: x.at })),
       /* `more` : d'autres commandes suivent ; le prochain passage reprend à `cursor`. */
       done: progress.done, remaining: progress.remaining, exceptions,
-      resumed: !!after, more: listed.more, cursor: listed.more ? listed.next : null,
+      resumed: !!(after || partial), more: listed.more, cursor: listed.more ? listed.next : null,
+      /* Commande importée par morceaux : son nom, tant que des lignes restent à lire. */
+      partialOrder: listed.partial ? (listed.partial.name || tail(listed.partial.id)) : null,
     };
     if (dryRun) return { ...summary, applied: 0, dryRun: true };
     if (!(plan.apply.length || plan.settle.length)) { await keepCursor(plan); return { ...summary, applied: 0, dryRun: false }; }

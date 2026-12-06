@@ -57,6 +57,8 @@ async function health(env, merchant) {
     since: n(progress.since), done: n(progress.done),
     remaining: progress.remaining == null ? null : n(progress.remaining), more: !!progress.more,
     lastError: String(progress.lastError || ''), exceptions: progress.exceptions || [], updatedTs: n(progress.updatedTs),
+    /* Une grande commande importée par morceaux : son nom tant qu'il reste des lignes. */
+    partialOrder: progress.partial ? String(progress.partial.name || progress.partial.id || '').slice(0, 160) : null,
   } : null;
   // Issues belong to orders, independently of the connection's latest ping.
   const issues = await env.DB.prepare(`SELECT CASE WHEN status IN ('pending','dead') THEN json_object('code', CASE WHEN status = 'dead' THEN 'stock-dead' ELSE 'stock-pending' END, 'orderRef', order_ref, 'attempts', attempts, 'short', CASE WHEN json_valid(last_error) THEN json_extract(last_error, '$.short') ELSE 0 END) ELSE last_error END AS data, updated_ts FROM shopify_inbound_stock
