@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import serveurTestSource from './serveur-test-source.cjs';
+import serveurSource from './serveur-source.cjs';
 import caisseTestSource from './caisse-test-source.cjs';
 /* ═══════════════════════════════════════════════════════════════════════════
  * Kiwi · Ce qui est saisi survit, ce qui est imprimé dit vrai
@@ -62,9 +63,9 @@ function draftSandbox(storageBehaviour = {}) {
   };
   vm.createContext(sandbox);
   // Les vraies fonctions, découpées du fichier expédié.
-  const start = SERVEUR.indexOf('    const SV_DRAFT_TTL =');
-  const end = SERVEUR.indexOf('    function svForgetPending(id) {');
-  vm.runInContext(SERVEUR.slice(start, end), sandbox, { filename: 'serveur-drafts.js' });
+  const drafts = serveurSource.core('    const SV_DRAFT_TTL =', '    /* Dit au serveur')
+    + serveurSource.functions(['svDraftsKey', 'svDraftLines', 'svSaveDrafts', 'svTouchDrafts', 'svRestoreDrafts']);
+  vm.runInContext(drafts, sandbox, { filename: 'serveur-drafts.js' });
   return sandbox;
 }
 

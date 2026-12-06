@@ -90,17 +90,9 @@ function replaceIn(rel, asset, next, origin = rel) {
   write(rel, after);
   touched.add(rel);
   if (Object.keys(S.serveurBundles()).includes(rel)) {
-    /* Ses parties portent les mêmes import() : elles suivent, et la preuve de
-       découpe (tools/fixtures/serveur) est re-scellée, sans quoi
-       serveur-split-test rougit au premier bump d'un module. */
-    let partHits = 0;
-    for (const part of S.serveurBundleParts(rel)) partHits += replaceIn(part, asset, next, rel);
-    const reseal = path.join(S.ROOT, 'tools/reseal-serveur-split.mjs');
-    if (partHits && fs.existsSync(reseal)) {
-      const r = require('child_process').spawnSync(process.execPath, [reseal], { cwd: S.ROOT, encoding: 'utf8' });
-      if (r.status !== 0) throw new Error('reseal-serveur-split a échoué : ' + (r.stderr || r.stdout));
-      touched.add('tools/fixtures/serveur/split.json'); touched.add('tools/fixtures/serveur/original.js.gz');
-    }
+    /* Ses fichiers portent les mêmes import() : ils suivent, et le paquet
+       reste leur concaténation exacte (serveur-split-test). */
+    for (const part of S.serveurBundleParts(rel)) replaceIn(part, asset, next, rel);
   }
   /* assets/hotel.js = cat assets/hotel-core/*.js : ses parties portent les
      mêmes import() et doivent rester sa concaténation exacte

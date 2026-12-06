@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import serveurTestSource from './serveur-test-source.cjs';
+import serveurSource from './serveur-source.cjs';
 // Ticket #92: staff dates and timestamps follow the store's IANA zone, not
 // Casablanca or the employee device's zone, including across a live rollover.
 import fs from 'node:fs';
@@ -58,14 +59,15 @@ check(planning.todayKey() === '2026-09-27', 'planning rolls to store date withou
 check(planning.futureSchedule().length === 1 && planning.futureSchedule()[0].day === '2026-09-27', 'planning hides past store day');
 check(/setInterval\(redrawOnDayChange, 60000\)/.test(src('assets/employee-planning.js')), 'planning redraws after midnight while open');
 const waiter = serveurTestSource(src('kiwi-serveur.html'));
-const tick = waiter.match(/    function tickClock\(\) \{[\s\S]*?\n    \}\n    tickClock\(\);/);
+/* L'horloge (assets/serveur/basics.js) et son démarrage dans le noyau. */
+const tick = /\n    tickClock\(\);/.test(src('assets/serveur-app.js')) && [serveurSource.functions(['tickClock'])];
 check(Boolean(tick), 'waiter app has a live clock');
 if (tick) {
   let now = Date.parse('2026-10-25T00:59:00Z'); // Berlin summer: 02:59.
   class TestDate extends Date { constructor(...args) { super(...(args.length ? args : [now])); } static now() { return now; } }
   const fields = Object.fromEntries(['#ci-time','#ci-date'].map(key => [key, { textContent:'' }]));
   const ctx = vm.createContext({ Date:TestDate, Intl, employeeLocale:()=>'fr-FR', $:key=>fields[key] });
-  vm.runInContext(`let employeeStoreZone='Europe/Berlin'; ${tick[0].replace(/\n    tickClock\(\);$/, '')}; tickClock();`, ctx);
+  vm.runInContext(`let employeeStoreZone='Europe/Berlin'; ${tick[0]}; tickClock();`, ctx);
   check(fields['#ci-time'].textContent === '02:59', 'waiter clock shows store summer time');
   now = Date.parse('2026-10-25T01:01:00Z'); // Same page, Berlin winter: 02:01.
   vm.runInContext('tickClock()', ctx);

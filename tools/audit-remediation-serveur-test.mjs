@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-import serveurTestSource from './serveur-test-source.cjs';
+import serveurSource from './serveur-source.cjs';
 /* O02 regression: execute the production serveur sender in a VM and hold the
  * real fetch promises open to model a double tap plus a line added mid-flight. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const source = serveurTestSource(fs.readFileSync(new URL('../kiwi-serveur.html', import.meta.url), 'utf8'));
-const start = source.indexOf('    const svPendingRef = new Map();');
-const end = source.indexOf('    /* ---------- Generated orders for occupied tables ---------- */', start);
-assert.ok(start >= 0 && end > start, 'production sender block remains extractable');
+/* L'état de l'envoi (noyau) et ses fonctions, chacune lue dans son fichier. */
+const senderSource = serveurSource.core('    const svPendingRef = new Map();', '    /* tableOrders is the editable store')
+  + '\n' + serveurSource.functions(['svFetchJson', 'svKnownOffline', 'svPendingKey', 'svReadPending', 'svWritePending', 'svDraftsKey', 'svDraftLines', 'svSaveDrafts', 'svTouchDrafts', 'svRestoreDrafts', 'svForgetPending', 'svRefFor', 'serviceOrderInitials', 'serviceOrderRef', 'serviceTableOrderRef', 'svSendOrderBatch', 'svSendOrder']);
+assert.ok(senderSource.includes('function svSendOrder('), 'production sender block remains extractable');
 
 const memory = new Map();
 const requests = [];
@@ -52,7 +52,7 @@ const context = {
 };
 context.window = context;
 const vm = await import('node:vm');
-vm.runInNewContext(source.slice(start, end), context, { filename: 'kiwi-serveur.html' });
+vm.runInNewContext(senderSource, context, { filename: 'kiwi-serveur.html' });
 
 const first = context.svSendOrder('T1');
 const second = context.svSendOrder('T1');
@@ -82,7 +82,9 @@ requests[1].resolve(new Response(JSON.stringify({ error: 'service-session-unavai
 }));
 const result = await first;
 assert.equal(result.ok, false, 'failure of the follow-up batch reaches the original caller');
-assert.equal(result.error, 'service-session-unavailable');
+/* Une 5xx est une réponse perdue (rework, étape 1) : « gardée, repartira seule »,
+   jamais un refus. */
+assert.equal(result.error, 'timeout', 'a 5xx reads as a lost answer, not a refusal');
 assert.equal(tableOrders.T1[1].sentQty, 0, 'failed batch remains visibly unsent');
 assert.ok(memory.size > 0, 'failed batch remains durable for retry');
 

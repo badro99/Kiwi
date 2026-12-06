@@ -801,10 +801,6 @@ cashModal.addEventListener('click', (e) => {
         </div>`;
     }
 
-    function renderArticleItems() { renderArticleMode(); }
-
-    function updateArticleTotals() { /* totals are now baked into convive tabs */ }
-
     function renderPartsChips() {
       $('#split-parts-chips').innerHTML = [2,3,4,5,6,8].map(n =>
         `<button class="split-chip ${n === splitState.numParts ? 'is-active' : ''}" data-parts="${n}">${n}</button>`

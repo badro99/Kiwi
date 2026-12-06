@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import serveurTestSource from './serveur-test-source.cjs';
+import serveurSource from './serveur-source.cjs';
 import caisseTestSource from './caisse-test-source.cjs';
 /* tools/serveur-kitchen-truth-test.mjs · l'app serveur, le passe et la cuisine
  * de la caisse disent ce qui est vrai.
@@ -180,10 +181,10 @@ function grab(src, startRe, label) {
 
 /* ── 4b. Espèces : « Confirmer » enregistre, « Fermer » ne fait que fermer ── */
 {
-  const i = serveur.indexOf('let cashSettled = false;');
-  const j = serveur.indexOf('cashModal.addEventListener(', i);
-  ok(i > 0 && j > i, 'le bloc de confirmation espèces existe');
-  const block = serveur.slice(i, j);
+  /* L'état vit dans le noyau, l'écouteur de « Confirmer » dans payments.js. */
+  const block = serveurSource.core('    let cashSettled = false;', '    serveurPaymentEvents8();')
+    + serveurSource.functions(['serveurPaymentEvents8']) + '\nserveurPaymentEvents8();';
+  ok(/cashConfirm\.addEventListener\('click'/.test(block), 'le bloc de confirmation espèces existe');
   const run = async (payResult) => {
     const handlers = {};
     const el = () => ({ hidden: false, disabled: false, dataset: {}, textContent: '', value: '',

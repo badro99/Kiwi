@@ -188,7 +188,7 @@ for (const part of hotelSplit.parts.filter(p => !p.base)) {
   locations['assets/hotel.js'].push(...(locations[part.file] || []));
   delete counts[part.file];
 }
-// The serveur app is one byte-proven controller (tools/fixtures/serveur/split.json):
+// The serveur app is one controller split by topic (tools/fixtures/serveur/split.json):
 // every part keeps the original file's budget, and the two bundles the page loads
 // are those parts laid end to end, so they are not counted a second time. Its pin
 // (138) is the four old ones (136) plus two French-only toasts the old file's

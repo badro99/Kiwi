@@ -13,8 +13,8 @@ try {
     assert.equal((controls.match(/data-employee-language=/g) || []).length, 3);
     await page.setContent('<html lang="fr"><body>' + controls + '<main></main></body></html>');
     await page.addScriptTag({ url: h.base + '/assets/serveur-lang.js' });
-    const source = serveurSource();
-    const code = source.slice(source.indexOf('    const EMPLOYEE_LANGUAGE_KEY'), source.indexOf('    /* ---------- Calendar'));
+    /* L'état de la langue (noyau) et ses fonctions, chacune lue dans son fichier. */
+    const code = serveurSource.core('    const EMPLOYEE_LANGUAGE_KEY', '    /* ---------- Calendar') + '\n' + serveurSource.functions(['employeeTranslation', 'employeeLocale', 'employeeHello', 'employeePick', 'employeeShiftWish', 'translateEmployeeTextNode', 'translateEmployeeElement', 'translateEmployeeAttrs', 'renderEmployeeLanguage', 'setEmployeeLanguage', 'currentThemeChoice', 'renderThemeChoice', 'setThemeChoice']);
     await page.evaluate(code => {
       Function(`const svMerchant=()=> 'synthetic-lane-e';
         const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];

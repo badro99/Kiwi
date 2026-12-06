@@ -1,11 +1,11 @@
-// Rebuild the original classic-script position for source assertions and VM extraction.
+// The serveur page as the VM benches run it: every serveur file in one inline script.
 const source = require('./serveur-source.cjs');
 const map = require('./fixtures/serveur/split.json');
 module.exports = function serveurTestSource(html) {
-  /* La page d'avant la découpe : payment-support.js à la place du paquet app.js
-     (qui le porte en tête), plus de service.js, et le noyau reconstitué. */
-  const bundles = map.bundles || { [map.bundle]: [] };
-  for (const [file, files] of Object.entries(bundles)) {
+  /* Chaque paquet cède la place à ses fichiers qui ne sont pas des parties
+     (payment-support.js, en tête de app.js), et le noyau devient un script en
+     ligne qui porte toute l'app : les parties, puis le noyau. */
+  for (const [file, files] of Object.entries(map.bundles)) {
     const escaped = file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const keep = files.filter((f) => !map.parts.includes(f)).map((f) => '<script src="' + f + '"></script>').join('');
     html = html.replace(new RegExp('<script src="' + escaped + '(?:\\?v=\\d+)?"></script>'), () => keep);

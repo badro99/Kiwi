@@ -230,7 +230,7 @@ var SHELL = [
   '/assets/serveur-shell.css?v=17',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
   '/assets/serveur/app.js?v=2',
-  '/assets/serveur/service.js?v=80',
+  '/assets/serveur/service.js?v=81',
   '/assets/serveur-app.js?v=52',
   /* L'écran cuisine. Dans la coquille hors-ligne parce qu'une cuisine est
      l'endroit du commerce où le wifi est le plus mauvais · mur porteur, four,

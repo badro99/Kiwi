@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-import serveurTestSource from './serveur-test-source.cjs';
+import serveurSource from './serveur-source.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const source = serveurTestSource(fs.readFileSync(new URL('../kiwi-serveur.html', import.meta.url), 'utf8'));
-const applyStart = source.indexOf('    function svApplyCarte(d) {');
-const applyEnd = source.indexOf('    function svRebuildCarte()', applyStart);
-const fetchStart = source.indexOf('    function svFetchCarte() {', applyEnd);
-const fetchEnd = source.indexOf('\n\n    /* ── Envoyer la commande', fetchStart);
-assert.ok(applyStart > 0 && applyEnd > applyStart && fetchStart > applyEnd && fetchEnd > fetchStart,
+/* Les vraies fonctions, chacune lue dans son fichier, et l'état qu'elles partagent lu dans le noyau. */
+const applySource = serveurSource.functions(['svApplyCarte']);
+const fetchSource = serveurSource.functions(['svFetchCarte'])
+  + '\n' + serveurSource.core('    const SV_CARTE_FRESH_MS', '    /* ── Envoyer la commande')
+  + serveurSource.functions(['svFetchCarteNow']);
+assert.ok(/function svApplyCarte\(d\)/.test(applySource) && /function svFetchCarte\(\)/.test(fetchSource),
   'live menu functions remain discoverable');
 
 const menu = {
@@ -39,7 +39,7 @@ const context = {
   console,
 };
 vm.createContext(context);
-new vm.Script(source.slice(applyStart, applyEnd) + '\n' + source.slice(fetchStart, fetchEnd)).runInContext(context);
+new vm.Script(applySource + '\n' + fetchSource).runInContext(context);
 
 const shown = await context.svFetchCarte();
 assert.equal(shown, true, 'a valid network menu is applied');

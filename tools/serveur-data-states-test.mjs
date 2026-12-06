@@ -2,6 +2,7 @@
 import { deadlineVmSource } from './deadline-vm-source.mjs';
 import splitFunctions from './split-functions.cjs';
 import serveurTestSource from './serveur-test-source.cjs';
+import serveurSource from './serveur-source.cjs';
 /* L'app serveur (kiwi-serveur.html) : ce qu'elle affirme doit être vrai, même
  * quand le réseau ment.
  *
@@ -98,7 +99,9 @@ const json = (status, body) => Promise.resolve(new Response(JSON.stringify(body)
 }
 
 /* ══ 2 · La carte : une lecture à la fois, pas deux en dix secondes ══════ */
-const carteSrc = slice('    function svFetchCarte() {', '\n\n    /* ── Envoyer la commande');
+const carteSrc = serveurSource.functions(['svFetchCarte'])
+  + '\n' + serveurSource.core('    const SV_CARTE_FRESH_MS', '    /* ── Envoyer la commande')
+  + serveurSource.functions(['svFetchCarteNow']);
 function carte({ fetch, hidden = false } = {}) {
   const timers = fakeTimers();
   const paints = [];
@@ -172,7 +175,8 @@ function carte({ fetch, hidden = false } = {}) {
 }
 
 /* ══ 3 · L'en-tête : « Hors ligne » seulement quand c'est vrai ═══════════ */
-const syncSrc = slice('    const SV_POLL_TIMEOUT_MS = 10000;', '    /* Matériel Symbols');
+const syncSrc = serveurSource.core('    const SV_POLL_TIMEOUT_MS = 10000;', '    /* Matériel Symbols')
+  + serveurSource.functions(['svSyncMark', 'svSyncReset', 'svDataStale', 'svClock', 'svRenderSyncStatus']);
 function header() {
   const el = { hidden: true, textContent: '', dataset: {} };
   const classes = new Set();
@@ -281,7 +285,10 @@ function sender({ fetch, online = true }) {
     serviceCanonicalOrders: new Map(), fetch, svBrowseMode: () => false, svCourseAsk: () => undefined,
   };
   ctx.window = ctx;
-  vm.runInNewContext(slice('    const svPendingRef = new Map();', '    /* ---------- Generated orders for occupied tables ---------- */'), ctx);
+  vm.runInNewContext(serveurSource.core('    const svPendingRef = new Map();', '    /* tableOrders is the editable store')
+    + serveurSource.functions(['svFetchJson', 'svKnownOffline', 'svPendingKey', 'svReadPending', 'svWritePending',
+      'svDraftsKey', 'svDraftLines', 'svSaveDrafts', 'svTouchDrafts', 'svRestoreDrafts', 'svForgetPending', 'svRefFor',
+      'serviceOrderInitials', 'serviceOrderRef', 'serviceTableOrderRef', 'svSendOrderBatch', 'svSendOrder']), ctx);
   return { ctx, timers, tableOrders };
 }
 {
@@ -360,7 +367,7 @@ function payer({ fetch, offline = false }) {
 }
 {
   /* Une part d'addition partagée, hors ligne. */
-  const src = slice('    async function markSplitPartPaid(', "    $('#split-modal').addEventListener");
+  const src = serveurSource.functions(['markSplitPartPaid']);
   const toasts = [];
   let fetched = 0;
   const ctx = vm.createContext({

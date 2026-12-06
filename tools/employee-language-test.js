@@ -25,8 +25,8 @@ ok(!/\b(?:Slm|mesa|Ltn|Tlt|Lrb|Lkh|Ljm|Sbt|Lhd)\b/.test(page), 'Latin Darija and
 // native MutationObserver delivery and keyboard activation.
 {
   const vm = require('node:vm');
-  const source = require('./serveur-source.cjs')();
-  const code = source.slice(source.indexOf('    const EMPLOYEE_LANGUAGE_KEY'), source.indexOf('    /* ---------- Calendar'));
+  /* L'état de la langue (noyau) et ses fonctions, chacune lue dans son fichier. */
+  const code = require('./serveur-source.cjs').core('    const EMPLOYEE_LANGUAGE_KEY', '    /* ---------- Calendar') + '\n' + require('./serveur-source.cjs').functions(['employeeTranslation', 'employeeLocale', 'employeeHello', 'employeePick', 'employeeShiftWish', 'translateEmployeeTextNode', 'translateEmployeeElement', 'translateEmployeeAttrs', 'renderEmployeeLanguage', 'setEmployeeLanguage', 'currentThemeChoice', 'renderThemeChoice', 'setThemeChoice']);
   const listeners = {}, storage = new Map(); let observe;
   function element(tag = 'LABEL') {
     const attrs = new Map();
