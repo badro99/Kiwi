@@ -60,6 +60,7 @@ function headAssets() {
   return `<link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=${LEGACY_FACES_V}">
 <link rel="stylesheet" href="/assets/site/site.css?v=${stamp('assets/site/site.css')}">
+<link rel="stylesheet" href="/assets/site/icons.css?v=${stamp('assets/site/icons.css')}">
 <link rel="stylesheet" href="/assets/site/legal.css?v=${stamp('assets/site/legal.css')}">
 <script>document.documentElement.classList.add('js')</script>`;
 }

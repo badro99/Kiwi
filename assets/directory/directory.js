@@ -40,7 +40,7 @@
       var o = trade.options[trade.selectedIndex];
       var ic = (o && o.getAttribute('data-icon')) || 'storefront';
       var ms = tile.querySelector('.ms');
-      if (ms) ms.style.setProperty('--ms', 'url(/assets/icons/material/' + ic + '.svg)');
+      if (ms) ms.className = ms.className.replace(/\bms--[a-z0-9_]+/, 'ms--' + ic);
     }
     card.classList.toggle('is-live', !!value('name'));
   }

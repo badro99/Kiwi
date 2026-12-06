@@ -43,6 +43,7 @@ export function subpageStyles() {
   <link rel="preload" href="/assets/fonts/inter-tight-latin.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css?v=${LEGACY_FACES_V}">
   <link rel="stylesheet" href="/assets/site/site.css?v=${stamp('assets/site/site.css')}">
+  <link rel="stylesheet" href="/assets/site/icons.css?v=${stamp('assets/site/icons.css')}">
   <link rel="stylesheet" href="/assets/site/editorial.css?v=${contentStamp('assets/site/editorial.css')}">
   <script>document.documentElement.classList.add('js')</script>`;
 }
@@ -61,17 +62,11 @@ export function subpageHeader(locale, routes, active, mainId) {
   return html.replace('<a class="skip-link" href="#main">', `<a class="skip-link" href="#${mainId}">`);
 }
 
-/* Le pied de l'accueil, plus un lien : l'Annuaire Kiwi, après « Tarifs »,
- * pour que l'annuaire reste relié depuis les guides et les fonctionnalités. */
-export const DIRECTORY_ROUTES = Object.freeze({ fr: '/fr/annuaire/', en: '/en/directory/', ar: '/ar/annuaire/' });
-const DIRECTORY_LABEL = Object.freeze({ fr: 'Annuaire Kiwi', en: 'Kiwi directory', ar: 'دليل Kiwi' });
+/* Le pied de l'accueil, tel quel. Il porte lui-même l'annuaire, l'assistance
+ * et l'état du service depuis la revue du 7 déc. 2026 (point 10 : un seul jeu
+ * de liens partout), donc plus aucun ajout propre aux sous-pages. */
 export function subpageFooter(locale) {
-  const html = siteFooter(locale);
-  const pricing = `<li><a href="${esc(HOME.routes[locale])}#pricing">`;
-  const at = html.indexOf(pricing);
-  if (at < 0) throw new Error(`subpage-chrome: le pied ${locale} n'a pas de lien Tarifs`);
-  const end = html.indexOf('</li>', at) + '</li>'.length;
-  return html.slice(0, end) + `<li><a href="${DIRECTORY_ROUTES[locale]}">${esc(DIRECTORY_LABEL[locale])}</a></li>` + html.slice(end);
+  return siteFooter(locale);
 }
 
 export function subpageScripts(extra = []) {

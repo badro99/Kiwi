@@ -1190,18 +1190,18 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
   .brand img { height: 28px; }
   .nav-center, .nav-end > .button { display: none; }
   /* Au téléphone, l'essai reste à portée de pouce dans l'en-tête. */
-  .nav-end > .button.nav-trial { display: inline-flex; min-height: 40px; padding-inline: 14px; font-size: 14px; }
-  .nav-end { gap: 10px; }
+  .nav-end > .button.nav-trial { display: inline-flex; min-block-size: 44px; padding-inline: 16px; font-size: 14px; }
+  .nav-end { gap: 8px; }
   .nav-menu { display: block; }
-  /* Chaque commande de l'en-tête se touche sur 44 px ; la pastille d'essai
-   * garde sa silhouette de 40 px et prend 2 px de marge invisible. */
+  /* Chaque commande de l'en-tête se touche sur 44 px, la pastille d'essai
+   * comprise : elle a la hauteur des deux boutons ronds à côté d'elle. */
   .language-menu > summary { height: 44px; }
   .nav-menu > summary { width: 44px; height: 44px; }
-  .nav-end > .button.nav-trial { position: relative; }
-  .nav-end > .button.nav-trial::after { content: ""; position: absolute; inset: -2px 0; }
-  /* Le pied de page : des lignes de 40 px au pouce, plus des mots serrés. */
+  /* Le pied de page : chaque lien se touche sur 44 × 44 px au moins, même un
+   * mot court (« Tarifs », « الأمان ») ; les lignes se serrent pour que la
+   * liste garde son rythme. */
   .footer-grid ul { gap: 0; }
-  .footer-grid li a { display: inline-flex; align-items: center; min-height: 40px; }
+  .footer-grid li a { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; line-height: 1.25; }
   /* Les six fonctions de plus, numérotées à la suite des trois dessins. */
   .feat-more { counter-reset: feat 3; }
   .feats .feat-more li { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: baseline; padding-block: 24px; counter-increment: feat; }
@@ -1241,13 +1241,29 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
   .trade-grid > *, .pillars > * { grid-column: auto; }
   .pillar--shot { grid-column: 1 / -1; }
   .ask { position: static; }
-  .switch { flex-wrap: nowrap; justify-content: flex-start; max-width: 100%; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 6px; -webkit-mask: linear-gradient(90deg, #000 82%, transparent); mask: linear-gradient(90deg, #000 82%, transparent); }
-  [dir="rtl"] .switch { -webkit-mask: linear-gradient(-90deg, #000 82%, transparent); mask: linear-gradient(-90deg, #000 82%, transparent); }
-  .switch button { scroll-snap-align: start; }
+  /* Le sélecteur défile quand ses libellés débordent. Un libellé coupé doit se
+   * lire comme « la suite est là » : le bord qui cache quelque chose s'efface
+   * (masque de 44 px), le bord à l'arrêt reste net. site.js pose data-scroll
+   * (start, mid, end, ou fit quand tout tient) ; sans script, la fin s'efface.
+   * scroll-padding garde le bouton choisi hors du fondu. */
+  .switch { --fade-s: 0px; --fade-e: 0px; flex-wrap: nowrap; justify-content: flex-start; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 44px; }
+  html:not(.js) .switch:not(.switch--tabs), .switch[data-scroll="start"] { --fade-e: 44px; }
+  .switch[data-scroll="mid"] { --fade-s: 44px; --fade-e: 44px; }
+  .switch[data-scroll="end"] { --fade-s: 44px; }
+  :is(html:not(.js) .switch:not(.switch--tabs), .switch[data-scroll="start"], .switch[data-scroll="mid"], .switch[data-scroll="end"]) {
+    -webkit-mask: linear-gradient(to right, transparent, #000 var(--fade-s), #000 calc(100% - var(--fade-e)), transparent);
+    mask: linear-gradient(to right, transparent, #000 var(--fade-s), #000 calc(100% - var(--fade-e)), transparent);
+  }
+  [dir="rtl"] :is(html:not(.js) .switch:not(.switch--tabs), .switch[data-scroll="start"], .switch[data-scroll="mid"], .switch[data-scroll="end"]) {
+    -webkit-mask: linear-gradient(to left, transparent, #000 var(--fade-s), #000 calc(100% - var(--fade-e)), transparent);
+    mask: linear-gradient(to left, transparent, #000 var(--fade-s), #000 calc(100% - var(--fade-e)), transparent);
+  }
+  .switch button { scroll-snap-align: center; }
   .switch::-webkit-scrollbar { display: none; }
   .switch-wrap { justify-content: flex-start; }
   .switch-wrap--tabs { justify-content: center; }
-  .switch--tabs, [dir="rtl"] .switch--tabs { justify-content: center; -webkit-mask: none; mask: none; }
+  /* `safe` : des onglets qui débordent partent du bord de début, jamais coupés des deux côtés. */
+  .switch--tabs { justify-content: safe center; }
   .stage--pair .device--desk { width: 92%; }
   .device--till { width: 46%; }
   .day { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 72px; }
@@ -1280,7 +1296,6 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
   .trade-card .thumb { height: auto; aspect-ratio: 16 / 9.4; }
   .trade-card .fx--thumb .fx-svg { width: 100%; height: 100%; }
   .logos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .switch-wrap { width: 100%; }
   .logos .logo:nth-child(3) { border-inline-start: 0; }
   .logos .logo:nth-child(n + 3) { border-block-start: 1px solid var(--line); }
   .logos .logo { height: 104px; padding: 22px 20px; }

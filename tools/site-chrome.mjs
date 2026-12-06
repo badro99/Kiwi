@@ -53,7 +53,7 @@ export const UI = Object.freeze({
     author: 'فريق Kiwi',
     previousGuide: 'الدليل السابق', nextGuide: 'الدليل التالي',
     sequenceLabel: 'الدليل السابق والتالي',
-    orgDescription: 'تطوّر Kiwi برنامج كاشير وإدارة تستعمله مقاه ومطاعم ومتاجر في المغرب. تُكتب هذه الأدلة انطلاقا من ما تلاحظه الفرق أثناء الخدمة الفعلية.',
+    orgDescription: 'تطوّر Kiwi برنامج كاشير وإدارة تستعمله مقاه ومطاعم ومتاجر في المغرب. تُكتب هذه الأدلة مما تراه الفرق في المحل خلال أوقات العمل.',
   },
 });
 
@@ -95,7 +95,10 @@ export function stamp(asset) {
   return entry.v;
 }
 
-export const icon = (name, extra = '') => `<i class="ms${extra ? ' ' + extra : ''}" aria-hidden="true" style="--ms:url(/assets/icons/material/${name}.svg)"></i>`;
+/* Une icône Material : sa forme vient de .ms (site.css), son dessin de la
+ * classe .ms--<nom> qu'écrit tools/build-icons.mjs dans assets/site/icons.css.
+ * Aucun style en ligne (revue du 7 déc. 2026, point 12). */
+export const icon = (name, extra = '') => `<i class="ms ms--${name}${extra ? ' ' + extra : ''}" aria-hidden="true"></i>`;
 
 export function extractFooter(source, label) {
   const matches = source.match(/<footer\b[\s\S]*?<\/footer>/g) || [];
