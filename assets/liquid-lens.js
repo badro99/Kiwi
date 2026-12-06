@@ -97,6 +97,8 @@
       active: function (el) { return el.classList.contains('on'); } },
     { sel: 'html[data-skin-2027="till"] #pos-maison #mz-cats', item: '.mz-cat', skin: 'select',
       active: function (el) { return el.classList.contains('on'); } },
+    { sel: 'html[data-skin-2027="till"] #pos-maison .mz-filter-axis', item: '.mz-axis-btn', skin: 'select',
+      active: function (el) { return el.classList.contains('on'); } },
     /* OrderPro, the guest's menu (2027 ordering skin). */
     { sel: 'html[data-skin-2027="ordering"] :is(.menu-tabs, .menu-subtabs)', item: ':scope > .menu-tab', skin: 'select', active: isActive },
     /* brand page demo + any future opt-in markup */
