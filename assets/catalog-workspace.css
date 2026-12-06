@@ -1,7 +1,9 @@
 /* Ticket #0151. One catalog rhythm, scoped above all three dashboard skins. */
 html body:not(#kno) :is([data-menu-root],[data-stock-root]) { min-width:0; color:var(--ink); }
-html body:not(#kno) :is(.mi-head,.st-head) { gap:16px; margin-block-end:20px; align-items:flex-start; }
+html body:not(#kno) :is(.mi-head,.st-head) { gap:16px; margin-block-end:22px; align-items:flex-end; }
 html body:not(#kno) :is(.mi-title,.st-title) { font:650 clamp(24px,3vw,32px)/1.15 var(--sans); letter-spacing:-.025em; }
+/* The page title itself matches every other page head (genpage.css), UX pass 6 Dec 2026. */
+html body:not(#kno) :is(.mi-head,.st-head) > div > :is(.mi-title,.st-title) { font:600 clamp(30px,3.2vw,42px)/1.04 var(--sans); letter-spacing:-.032em; }
 html body:not(#kno) :is(.mi-sub,.st-sub) { font-size:13px;line-height:1.5; margin-block-start:8px; }
 html body:not(#kno) :is(.mi-section,.st-section) { padding:20px!important; border:1px solid var(--n-200)!important; border-radius:20px!important; box-shadow:none!important; margin-block-end:16px; }
 html body:not(#kno) :is([data-menu-root],[data-stock-root],.catalog-sheet) :is(button,summary,a.catalog-contact) { min-height:44px; min-width:44px; box-sizing:border-box; font-family:var(--sans); cursor:pointer; }
@@ -256,3 +258,5 @@ html body:not(#kno) .st-card-top { gap:2px!important; }
 .mzs-hist { margin-top:14px; }
 .mzs-hist h4 { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--n-500,#77807b); margin:0 0 6px; }
 @media (max-width: 860px) { .mzs-table td, .mzs-table th { padding:8px 7px; } .mzs-hide-s { display:none; } }
+/* Menu · « Aucun groupe d’options » took one grid cell of the options grid; the note spans the row like the other empty notes (UX pass, 6 Dec 2026). */
+html body:not(#kno) .mi-groups-grid > .rmw-empty { grid-column: 1 / -1; display: flex; justify-content: center; padding: 36px 20px; border: 1px dashed var(--n-300); border-radius: 14px; color: var(--n-500); text-align: center; font-size: 13.5px; }
