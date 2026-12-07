@@ -169,4 +169,32 @@ console.log('\nNuit 18 : la caisse installe la tablée suivante, son « Réglée
   run(c, 'ingestServiceEvents(__events, Date.now());');
   ok(c.tables['1'].status === 'khlass' && !c.serviceCanonicalOrders.has('o-p4'), 'once the queue shows the visit paid and gone, « Réglée » applies');
 }
+console.log('\nRevue de fe9f49ad1 : un vrai « Réglée » de la visite en cours');
+{
+  const opened = Date.now() - 60000;
+  const visit = { id: 'visit-p5', mode: 'table', table: '1', opened_ts: opened, seen_ts: 1 };
+  const order = { id: 'o-p5', mode: 'table', table: '1', session: 'visit-p5', status: 'ready', total: 85, lines: [{ id: 'kefta', name: 'Kefta', qty: 1, price: 85 }] };
+  const paidState = () => ({ ok: true, now: Date.now(), states: { '1': { table: '1', status: 'khlass', covers: 2, ts: Date.now(), source: 'employee', syncVersion: 4 } }, events: [] });
+  /* Le flux marque la commande payée alors que sa visite figure encore dans la même lecture. */
+  const c = phone();
+  c.tables['1'].status = 'ka-yaklo';
+  c.__queue = { ok: true, now: Date.now(), sessions: [visit], orders: [order] };
+  run(c, 'ingestServiceOrders(__queue, Date.now());');
+  c.__queue = { ok: true, now: Date.now(), sessions: [visit], orders: [{ ...order, paid: true }] };
+  run(c, 'ingestServiceOrders(__queue, Date.now());');
+  c.__events = paidState();
+  run(c, 'ingestServiceEvents(__events, Date.now());');
+  ok(c.tables['1'].status === 'khlass', 'a real « Réglée » of the current visit, with its order already paid in the feed, still shows « Réglée »');
+  /* Une commande payée ou refusée restée dans la carte par un autre chemin ne retient pas la table non plus. */
+  for (const left of [{ ...order, paid: true }, { ...order, status: 'rejected' }]) {
+    const d = phone();
+    d.tables['1'].status = 'ka-yaklo';
+    d.__queue = { ok: true, now: Date.now(), sessions: [visit], orders: [] };
+    run(d, 'ingestServiceOrders(__queue, Date.now());');
+    d.serviceCanonicalOrders.set('o-p5', { ...left, table: '1' });
+    d.__events = paidState();
+    run(d, 'ingestServiceEvents(__events, Date.now());');
+    ok(d.tables['1'].status === 'khlass', 'and a ' + (left.paid ? 'paid' : 'refused') + ' order still in the map does not hold the table open');
+  }
+}
 console.log(`✓ serveur-open-race : ${checks} contrôles`);

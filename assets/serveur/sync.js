@@ -339,7 +339,7 @@ function ingestServiceEvents(data, asked) {
         }
         if ((state.status === 'khawya' || state.status === 'khlass') && serviceTableSessions.has(id)
           && (Number(tables[id].openedTs) > (Number(state.ts) || 0)   // la tablée d'avant : la visite ouverte depuis gagne (voir ingestServiceOrders)
-            || Array.from(serviceCanonicalOrders.values()).some((o) => String(o.table) === String(id) && String(o.session || '') === serviceTableSessions.get(id)))) return;   // nuit 18 : la file tient une commande non payée de la visite ouverte ; un « Réglée »/« Libre » de salle n'y touche pas (la file se lit depuis un curseur, la commande jetée ne revenait plus), c'est la file qui la dira payée
+            || Array.from(serviceCanonicalOrders.values()).some((o) => o && !o.paid && o.status !== 'rejected' && String(o.table) === String(id) && String(o.session || '') === serviceTableSessions.get(id)))) return;   // nuit 18 : la file tient une commande non payée de la visite ouverte ; un « Réglée »/« Libre » de salle n'y touche pas (la file se lit depuis un curseur, la commande jetée ne revenait plus), c'est la file qui la dira payée
         serviceStateVersion.set(id, {
           status: state.status, ts: Number(state.ts) || 0, source: state.source || '',
           hasLines: Array.isArray(state.lines),
