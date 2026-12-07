@@ -368,7 +368,11 @@ function ingestServiceEvents(data, asked) {
           Array.from(serviceCanonicalOrders.entries()).forEach(([orderId, order]) => {
             if (String(order.table) === String(id)) serviceCanonicalOrders.delete(orderId);
           });
-          tableOrders[id] = [];
+          /* Nuit simulée 15 : la tablée d'avant réglée à la caisse pendant que le serveur tapait la suivante. Les plats tapés
+             et jamais envoyés sont à la nouvelle tablée : ils restent, et la table reste occupée (sinon ils disparaissaient). */
+          const typed = (tableOrders[id] || []).filter((l) => l && !(Number(l.sentQty) > 0) && (Number(l.qty) || 0) > 0);
+          tableOrders[id] = typed;
+          if (typed.length) { tables[id].status = 'ka-yaklo'; delete tables[id].paidAt; dirtyOrders.add(id); }
         }
       });
       (data.events || []).forEach((event) => {
@@ -669,7 +673,7 @@ function svSetTable(id, patch) {
       return t;
     }
 function svDropTableVisit(id) {
-      if (tables[id]) delete tables[id].openedHere;
+      if (tables[id]) { delete tables[id].openedHere; delete tables[id].orderNo; }   // le numéro d'addition appartient à la visite
       serviceTableSessions.delete(id);
       serviceTableSessionRevisions.delete(id);
       serviceVisitCredit.delete(id);

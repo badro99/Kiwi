@@ -99,4 +99,31 @@ console.log('\nUne table libre qu\'on remplit');
   run(empty, `markDirty('1');`); empty.timers.forEach((fn) => fn());
   ok(empty.published.at(-1).status === 'khawya', 'an empty free table stays free');
 }
+
+console.log('\nNuit 15 : la tablée d\'avant réglée pendant que le serveur tape la suivante');
+{
+  const c = phone();
+  c.tables['1'].status = 'ka-yaklo'; c.tables['1'].covers = 4;
+  c.tableOrders['1'] = [{ uid: 'old', id: 'kefta', name: 'Kefta', qty: 1, price: 68, sentQty: 1 },
+    { uid: 'new', id: 'tajine', name: 'Tajine', qty: 1, price: 73, sentQty: 0 }];
+  c.__events = { ok: true, now: Date.now() + 1, states: { '1': { table: '1', status: 'khlass', covers: 4, ts: Date.now(), source: 'caisse', syncVersion: 2 } }, events: [] };
+  run(c, 'ingestServiceEvents(__events, Date.now() + 10);');
+  ok(c.tableOrders['1'].length === 1 && c.tableOrders['1'][0].uid === 'new', 'the dishes typed and never sent stay, the paid party\'s go');
+  ok(c.tables['1'].status === 'ka-yaklo' && c.dirtyOrders.has('1'), 'and the table stays occupied with « Lancer » (not « Table réglée »)');
+}
+{
+  const c = phone();
+  c.tables['1'].status = 'ka-yaklo';
+  c.tableOrders['1'] = [{ uid: 'old', id: 'kefta', name: 'Kefta', qty: 1, price: 68, sentQty: 1 }];
+  c.__events = { ok: true, now: Date.now() + 1, states: { '1': { table: '1', status: 'khlass', covers: 4, ts: Date.now(), source: 'caisse', syncVersion: 2 } }, events: [] };
+  run(c, 'ingestServiceEvents(__events, Date.now() + 10);');
+  ok(c.tables['1'].status === 'khlass' && c.tableOrders['1'].length === 0, 'with nothing typed, the paid table is « Réglée » and empty, as before');
+}
+{
+  const c = phone();
+  c.tables['1'].status = 'khlass'; c.tables['1'].paidAt = Date.now() - 2000;
+  c.tableOrders['1'] = [{ uid: 'new', id: 'eau', name: 'Eau', qty: 1, price: 10, sentQty: 0 }];
+  run(c, `markDirty('1');`); c.timers.forEach((fn) => fn());
+  ok(c.tables['1'].status === 'ka-yaklo' && c.published.at(-1).status === 'ka-yaklo', 'dishes typed on a « Réglée » table make it occupied, never published as paid');
+}
 console.log(`✓ serveur-open-race : ${checks} contrôles`);

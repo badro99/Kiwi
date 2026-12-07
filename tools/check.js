@@ -668,7 +668,7 @@ for (const test of [
      du journal… » sans bandeau. */
   'identity-me-timeout-test.mjs',
   'z-alert-copy-test.mjs',
-  'z-reconciliation-client-test.mjs', 'z-cross-cutoff-client-test.mjs', 'queue-closed-visits-test.mjs', 'close-declared-paid-test.mjs', 'till-shared-paths-test.mjs', 'till-refused-read-test.mjs', 'till-pay-next-bill-browser-test.mjs', 'till-own-drawer-test.mjs', 'day-report-burst-test.mjs', 'serveur-open-race-test.mjs', 'service-events-stale-close-test.mjs', 'serveur-lancer-nothing-test.mjs',
+  'z-reconciliation-client-test.mjs', 'z-cross-cutoff-client-test.mjs', 'queue-closed-visits-test.mjs', 'close-declared-paid-test.mjs', 'till-shared-paths-test.mjs', 'till-refused-read-test.mjs', 'till-pay-next-bill-browser-test.mjs', 'till-own-drawer-test.mjs', 'day-report-burst-test.mjs', 'serveur-open-race-test.mjs', 'service-events-stale-close-test.mjs', 'serveur-lancer-nothing-test.mjs', 'serveur-order-ref-test.mjs',
   'retail-z-reconciliation-test.mjs',
   'retail-basket-cents-test.mjs',
   'retail-sale-hold-test.mjs',

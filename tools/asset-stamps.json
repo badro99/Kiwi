@@ -2844,8 +2844,8 @@
     "sha": "46fb9b812b543c98"
   },
   "assets/serveur/app.js": {
-    "v": "7",
-    "sha": "1d6b0bfa1f34a36f"
+    "v": "8",
+    "sha": "a50891ff9593fbf1"
   },
   "assets/serveur/lang.js": {
     "v": "1",
@@ -2864,8 +2864,8 @@
     "sha": "8b9d4169cbf65676"
   },
   "assets/serveur/service.js": {
-    "v": "94",
-    "sha": "b207cd46fe3505fd"
+    "v": "95",
+    "sha": "19f2a570ac36eb3d"
   },
   "assets/service-requests.js": {
     "v": "7",

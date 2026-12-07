@@ -1526,15 +1526,16 @@ function clockOut() {
       return n;
     }
 
+    /* Le numéro d'une addition est celui de la première commande ouverte de la visite EN COURS (nuit simulée 15 : réinstallée
+       sans passer par « Libre » sur ce téléphone, la table 3 gardait le « ST-93 » de la tablée d'avant sur le reçu de la suivante). */
     function serviceTableOrderRef(tableId) {
-      const table = tables[tableId];
-      if (table && table.orderNo) return String(table.orderNo);
+      const table = tables[tableId], session = serviceTableSessions.get(tableId) || '';
       const orders = Array.from(serviceCanonicalOrders.values())
-        .filter((order) => order && !order.paid && String(order.table) === String(tableId))
+        .filter((order) => order && !order.paid && String(order.table) === String(tableId) && (!session || !order.session || String(order.session) === session))
         .sort((a, b) => Number(a.created_ts || 0) - Number(b.created_ts || 0));
       const ref = orders.length ? serviceOrderRef(orders[0]) : '';
-      if (ref && table) svSetTable(tableId, { orderNo: ref });
-      return ref || 'Commande';
+      if (ref && table && table.orderNo !== ref) svSetTable(tableId, { orderNo: ref });
+      return ref || (table && table.orderNo ? String(table.orderNo) : 'Commande');
     }
 
     function svSendOrderBatch(tableId) {
@@ -1741,7 +1742,7 @@ function clockOut() {
       serviceDraftTimers.set(tableId, setTimeout(() => {
         serviceDraftTimers.delete(tableId);
         const t = tables[tableId];
-        if (t && t.status === 'khawya' && (tableOrders[tableId] || []).length) svSetTable(tableId, { status: 'ka-yaklo' });   // a basket on a free table is a new party: never publish « libre » under it
+        if (t && (t.status === 'khawya' || t.status === 'khlass') && (tableOrders[tableId] || []).length) svSetTable(tableId, { status: 'ka-yaklo', paidAt: undefined });   // a basket on a free or paid table is a new party: never publish « libre »/« réglée » under it (night 15: « Table réglée », no « Lancer »)
         if (t) publishServiceTableState(tableId, t.status, t.covers, false);
       }, 300));
     }
