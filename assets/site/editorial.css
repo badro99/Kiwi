@@ -514,6 +514,12 @@ html[lang="ar"] .ed .ed-guide strong { letter-spacing: 0; line-height: 1.5; font
   .ed .row--text { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
+  /* Les faits de l'en-tête deviennent une petite table à filets : une ligne
+   * par fait jusqu'à 760 px (la rangée passe à la ligne vers 640 px), donc
+   * aucun séparateur vertical ne peut ouvrir une ligne. */
+  .ed .hero-facts { display: grid; grid-template-columns: minmax(0, 1fr); width: min(100%, 360px); margin-inline: auto; gap: 0; }
+  .ed .hero-facts > div { justify-content: space-between; padding: 11px 2px; }
+  .ed .hero-facts > div + div { border-inline-start: 0; border-block-start: 1px solid var(--line); }
   .ed .data-table-wrap { overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
   .ed .data-table { table-layout: auto; }
   .ed .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -565,12 +571,11 @@ html[lang="ar"] .ed .ed-guide strong { letter-spacing: 0; line-height: 1.5; font
   .ed .guide-card--lead .card-summary { font-size: 16px; }
   .ed .related-scene { height: 160px; }
   .ed .search-field input { height: 54px; font-size: 16px; }
-  .ed .goal-list { flex-wrap: nowrap; justify-content: flex-start; width: calc(100% + 40px); margin-inline: -20px; padding-inline: 20px; overflow-x: auto; scrollbar-width: none; }
-  .ed .goal-list::-webkit-scrollbar { display: none; }
-  .ed .goal-pill { white-space: nowrap; }
+  /* Les huit entrées par problème passent à la ligne au lieu de défiler :
+   * un rail horizontal n'en montrait que deux et demie sur un iPhone. */
+  .ed .goal-list { gap: 8px 6px; }
+  .ed .goal-pill { min-height: 44px; padding-inline: 14px; font-size: 14px; }
   .ed .goal-rail { width: 100%; }
-  .ed .goal-rail > [role="group"] { justify-self: stretch; min-width: 0; }
-  .ed .hero-facts > div { padding-inline: 12px; }
   .ed .related .section-head .button { width: 100%; justify-content: center; }
   .ed .sequence-link { padding: 22px; }
   .ed .card-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }

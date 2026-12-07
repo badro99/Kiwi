@@ -49,7 +49,6 @@ const LIB = Object.freeze({
     minutes: (n) => `${n} min de lecture`,
     updated: (d) => `Mis à jour le ${d}`,
     published: (d) => `Publié le ${d}`,
-    total: (n) => `${n} guides publiés`,
     filteredOne: (total) => `{n} guide affiché sur ${total}`,
     filteredMany: (total) => `{n} guides affichés sur ${total}`,
     emptyTitle: 'Aucun guide ne correspond à cette combinaison.',
@@ -78,7 +77,6 @@ const LIB = Object.freeze({
     minutes: (n) => `${n} min read`,
     updated: (d) => `Updated ${d}`,
     published: (d) => `Published ${d}`,
-    total: (n) => `${n} published guides`,
     filteredOne: (total) => `{n} of ${total} guides shown`,
     filteredMany: (total) => `{n} of ${total} guides shown`,
     emptyTitle: 'No guide matches this combination.',
@@ -109,7 +107,6 @@ const LIB = Object.freeze({
     minutes: (n) => `تُقرأ في ${arCount(n, ['دقيقة', 'دقيقتين', 'دقائق', 'دقيقة'])}`,
     updated: (d) => `حُدّث في ${d}`,
     published: (d) => `نُشر في ${d}`,
-    total: (n) => arCount(n, ['دليل واحد منشور', 'دليلان منشوران', 'أدلة منشورة', 'دليلا منشورا']),
     filteredOne: (total) => `النتائج: <bdi dir="ltr">{n}</bdi> من أصل <bdi dir="ltr">${total}</bdi>`,
     filteredMany: (total) => `النتائج: <bdi dir="ltr">{n}</bdi> من أصل <bdi dir="ltr">${total}</bdi>`,
     emptyTitle: 'لا يوجد دليل بهذه المعايير.',
@@ -392,10 +389,13 @@ function libraryMarkup(locale) {
       + `<p class="path-length">${lib.pathLength(path.steps.length)}</p></li>`;
   }).join('');
 
+  /* Le total publié est déjà dans les faits de l'en-tête (« Guides publiés 7 »,
+   * juste au-dessus) : le compteur de la bibliothèque reste vide tant que rien
+   * n'est filtré et ne parle que pour dire combien de guides sont affichés. */
   return `<div class="library" data-guides-library>
 <section class="library-all" aria-labelledby="all-title">
 <div class="section-rule"><h2 id="all-title">${esc(lib.gridTitle)}</h2>
-<p class="library-count" data-guides-count role="status" aria-live="polite" data-count-total="${esc(lib.total(total))}" data-count-one="${esc(lib.filteredOne(total))}" data-count-many="${esc(lib.filteredMany(total))}">${lib.total(total)}</p></div>
+<p class="library-count" data-guides-count role="status" aria-live="polite" data-count-total="" data-count-one="${esc(lib.filteredOne(total))}" data-count-many="${esc(lib.filteredMany(total))}"></p></div>
 <ol class="guide-grid" data-guides-grid>${cards}</ol>
 <div class="library-empty" data-guides-empty hidden>
 <p class="empty-title">${esc(lib.emptyTitle)}</p>
