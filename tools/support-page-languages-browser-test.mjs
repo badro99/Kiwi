@@ -181,7 +181,7 @@ await T.run('état du service · ?lang=ar traduit la page, une mesure injoignabl
   assert.equal(v.lang, 'ar'); assert.equal(v.dir, 'rtl');
   assert.equal(v.h1, 'حالة الخدمات');
   assert.equal(v.headers, 1, 'one header, the Arabic one');
-  assert.deepEqual(v.tags, Array(5).fill('غير مقاس'), '/api/status is unreachable here: every row reads « not measured »');
+  assert.deepEqual(v.tags, Array(5).fill('لم يُقَس بعد'), '/api/status is unreachable here: every row reads « not measured »');
 });
 
 await browser.close();

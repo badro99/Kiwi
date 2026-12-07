@@ -109,7 +109,7 @@ ${body}
 `;
 }
 
-function crumbs(lang, items) {
+function crumbs(lang, items, backTo = null) {
   const s = STR[lang];
   const all = [[`/${lang}/`, s.home], ...items];
   const html = all.map(([href, label], i) => (i === all.length - 1 || !href
@@ -118,7 +118,14 @@ function crumbs(lang, items) {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
     itemListElement: all.map(([href, label], i) => ({ '@type': 'ListItem', position: i + 1, name: label, ...(href ? { item: SITE + href } : {}) })),
   };
-  return { html: `<nav class="crumbs dir-crumbs" aria-label="${lang === 'ar' ? 'مسار التصفح' : lang === 'en' ? 'Breadcrumb' : 'Fil d’Ariane'}"><ol>${html}</ol></nav>`, ld };
+  /* Sur téléphone, un fil de quatre ou cinq étapes passait à la ligne et la
+   * deuxième ligne s'ouvrait sur un point. Dès trois étapes, le téléphone
+   * montre seulement « ← parent » (la dernière étape qui a un lien, ou
+   * backTo quand la page en choisit une autre) ; la feuille de style affiche
+   * l'un ou l'autre, jamais les deux. */
+  const parent = all.length >= 3 ? (backTo || all.slice(0, -1).reverse().find(([href]) => href)) : null;
+  const back = parent ? `<a class="dir-crumbs-back" href="${esc(parent[0])}">${icon('arrow_back')}${bdi(parent[1])}</a>` : '';
+  return { html: `<nav class="crumbs dir-crumbs${back ? ' dir-crumbs--long' : ''}" aria-label="${lang === 'ar' ? 'مسار التصفح' : lang === 'en' ? 'Breadcrumb' : 'Fil d’Ariane'}"><ol>${html}</ol>${back}</nav>`, ld };
 }
 
 /* La barre de recherche : une seule capsule sur ordinateur, trois lignes sur
@@ -334,7 +341,9 @@ async function listing(env, lang, slug) {
   const extras = r.client ? await clientExtras(env, r.merchant) : null;
   const t = tradeById(r.trade);
   const cName = cityName(r.city, lang);
-  const { html: crumbsHtml, ld } = crumbs(lang, [[BASE[lang], s.directory], [BASE[lang] + r.city + '/', cName], [BASE[lang] + r.city + '/' + (t ? t.slug : r.trade) + '/', tradeName(r.trade, lang)], ['', r.name]]);
+  const { html: crumbsHtml, ld } = crumbs(lang, [[BASE[lang], s.directory], [BASE[lang] + r.city + '/', cName], [BASE[lang] + r.city + '/' + (t ? t.slug : r.trade) + '/', tradeName(r.trade, lang)], ['', r.name]],
+    /* Le métier est déjà dans le surtitre juste dessous : le retour mène à la ville. */
+    [BASE[lang] + r.city + '/', cName]);
   const act = (cls, href, ic, label, rel = '') => `<a class="button dir-act${cls ? ' ' + cls : ''}" href="${esc(href)}"${rel ? ` rel="${rel}"` : ''}>${icon(ic)}${esc(label)}</a>`;
   const actions = [];
   if (extras && extras.menu) actions.push(act('', extras.menu, 'menu_book', s.menu));

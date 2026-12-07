@@ -29,6 +29,11 @@
 .dir-crumbs a, .dir-crumbs li[aria-current] > bdi { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
 .dir-crumbs a { min-width: 44px; }
 .dir-crumbs li[aria-current] { color: var(--text-soft); }
+/* « ← parent », le fil court du téléphone (voir crumbs() côté serveur). */
+.dir-crumbs .dir-crumbs-back { display: none; align-items: center; gap: 8px; min-height: 44px; padding-inline-end: 8px; color: var(--text-soft); font-size: 15px; transition: color 180ms var(--ease); }
+.dir-crumbs .dir-crumbs-back:hover { color: var(--text); }
+.dir-crumbs-back .ms { flex: none; width: 18px; height: 18px; }
+[dir="rtl"] .dir-crumbs-back .ms { transform: scaleX(-1); }
 .dir-display { max-width: 17ch; font-size: clamp(42px, 6.2vw, 92px); }
 .dir-display--sm { max-width: 22ch; font-size: clamp(34px, 4.4vw, 60px); }
 
@@ -336,6 +341,13 @@ html[lang="ar"] .dir-form legend { font-weight: 600; letter-spacing: 0; }
   .dir-search-go { grid-column: 1 / -1; }
   .dir-steps { grid-template-columns: minmax(0, 1fr); }
   .dir-launch-fig { max-width: 420px; }
+}
+
+/* Jusqu'à 760 px, pour qu'un long nom de commerce ne refasse pas passer le
+ * fil complet à la ligne sur une tablette en portrait. */
+@media (max-width: 760px) {
+  .dir-crumbs--long ol { display: none; }
+  .dir-crumbs--long .dir-crumbs-back { display: inline-flex; }
 }
 
 @media (max-width: 600px) {
