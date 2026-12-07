@@ -504,7 +504,11 @@
         if (n.nodeType === 1 && rtl && n.nodeName === 'BDI') {
           var spot = document.createComment('');
           n.parentNode.replaceChild(spot, n);
-          spot.parentNode.replaceChild(keep(n, n.textContent), spot);
+          var after = spot.nextSibling, tail = after && after.nodeType === 3 && after.nodeValue.match(/^[\u060C\u061B\u061F.,:;!?]+/);
+          var box = keep(n, n.textContent);
+          spot.parentNode.replaceChild(box, spot);
+          /* La virgule qui suit le nom reste sur sa ligne. */
+          if (tail) { after.nodeValue = after.nodeValue.slice(tail[0].length); (box.firstChild && box.firstChild.nodeType === 1 && box.firstChild !== n ? box.firstChild : box).appendChild(document.createTextNode(tail[0])); }
           return;
         }
         if (n.nodeType === 1) { walk(n); return; }
