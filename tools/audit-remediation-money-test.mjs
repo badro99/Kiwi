@@ -338,7 +338,7 @@ const refundExceptionFn = caisseSource.match(/function refundHasCashException\(e
 const reportableFn = caisseSource.match(/function isReportableJournalEntry\(entry\) \{[\s\S]*?\n    \}/)?.[0];
 const rollupFn = caisseSource.match(/function rollupLedger\(sinceMs\) \{[\s\S]*?\n    \}\n\n    \/\* Roll up the ledger/)?.[0]?.replace(/\n\n    \/\* Roll up the ledger[\s\S]*$/, '');
 const totalsFn = caisseSource.match(/function journalTotals\(\) \{[\s\S]*?\n    \}/)?.[0];
-const buildFn = caisseSource.match(/function buildDayReport\(counted, closedAt\) \{[\s\S]*?\n    \}\n    \/\* The local journal/)?.[0]?.replace(/\n    \/\* The local journal[\s\S]*$/, '');
+const buildFn = caisseSource.match(/function buildDayReport\(counted, closedAt(?:, shiftOnly)?\) \{[\s\S]*?\n    \}\n    \/\* The local journal/)?.[0]?.replace(/\n    \/\* The local journal[\s\S]*$/, '');
 assert.ok(refundExceptionFn && reportableFn && rollupFn && totalsFn && buildFn,
   'actual refund aggregation functions are extractable');
 const journalFixture = [
