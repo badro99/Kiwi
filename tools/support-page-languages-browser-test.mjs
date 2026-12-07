@@ -127,7 +127,7 @@ await T.run('?lang=ar · la version arabe, de droite à gauche, sans débordemen
 
 await T.run('la langue de l’adresse, pas celle du navigateur', async (t) => {
   assert.deepEqual((await look(await open(t, '/support', { acceptLang: 'en-US' }))).shown, ['fr'], 'an English browser on the French address reads French');
-  assert.deepEqual((await look(await open(t, '/support', { store: 'ar', acceptLang: 'fr-FR' }))).shown, ['fr'], 'a language chosen in Kiwi does not change the French address');
+  assert.deepEqual((await look(await open(t, '/support', { store: 'ar', acceptLang: 'fr-FR' }))).shown, ['ar'], 'the app links /support without ?lang=: the language chosen in Kiwi wins over the French default');
   assert.deepEqual((await look(await open(t, '/support?lang=fr', { store: 'en', acceptLang: 'en-US' }))).shown, ['fr'], '?lang=fr stays French');
   assert.deepEqual((await look(await open(t, '/support', { referer: '/ar/' }))).shown, ['ar'], 'arriving from an Arabic page of the site opens Arabic');
 });

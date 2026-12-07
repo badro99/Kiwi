@@ -2900,20 +2900,20 @@
     "sha": "3cda27ac8ca20763"
   },
   "assets/site/icons.css": {
-    "v": "1",
-    "sha": "0"
+    "v": "2",
+    "sha": "7d4f696ab327c7e4"
   },
   "assets/site/legal.css": {
-    "v": "2",
-    "sha": "41155fe855921cfa"
+    "v": "3",
+    "sha": "141852ef6fb0699b"
   },
   "assets/site/site.css": {
-    "v": "220247",
-    "sha": "d6be3841b63b424a"
+    "v": "220248",
+    "sha": "5d03ac4b34ebb248"
   },
   "assets/site/site.js": {
-    "v": "401",
-    "sha": "b54f0269965ef4fb"
+    "v": "402",
+    "sha": "eb9726f41d04716e"
   },
   "assets/smart-inventory.js": {
     "v": "2",
@@ -2936,8 +2936,8 @@
     "sha": "526cd8f9e093aad1"
   },
   "assets/status-live.js": {
-    "v": "2",
-    "sha": "4090910102a4a612"
+    "v": "3",
+    "sha": "86a1e3645e257a2b"
   },
   "assets/stock-identity.js": {
     "v": "4",

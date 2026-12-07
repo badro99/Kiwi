@@ -116,8 +116,8 @@ const SCROLL_SPY = `<script>
 /* Le choix de la langue, avant les scripts différés (site.js lit l'en-tête qui
  * reste). L'adresse d'abord (?lang=, l'ancre #sup-xx de l'assistance), puis la
  * page du site d'où l'on arrive (/en/…, /ar/… : le pied de page anglais ou
- * arabe mène ici sans ?lang=), sinon le français. Jamais la langue du
- * navigateur : une adresse française s'ouvre en français.
+ * arabe mène ici sans ?lang=), puis la langue choisie dans l'appli Kiwi
+ * (kiwiLang), sinon le français. Jamais la langue du navigateur.
  *   · page à trois langues : html prend la langue et le sens, le titre suit,
  *     seuls l'en-tête et le pied de page de cette langue restent ;
  *   · document en français seul : l'avis de cette langue s'affiche, et les
@@ -130,6 +130,9 @@ function chooser(page) {
   try { var q = new URLSearchParams(location.search).get('lang'); if (L.indexOf(q) >= 0) pick = q; } catch (_) {}
   if (!pick) { var m = /^#sup-(fr|en|ar)$/.exec(location.hash); if (m) pick = m[1]; }
   if (!pick) { try { var r = new URL(d.referrer); var p = r.origin === location.origin && /^\\/(en|ar)(\\/|$)/.exec(r.pathname); if (p) pick = p[1]; } catch (_) {} }
+  /* L'appli Kiwi ouvre l'assistance sans ?lang= (#mot-de-passe-oublie…) : la
+   * langue que l'utilisateur y a choisie passe avant le français par défaut. */
+  if (!pick) { try { var k = localStorage.getItem('kiwiLang'); if (L.indexOf(k) >= 0) pick = k; } catch (_) {} }
   pick = pick || 'fr';
   h.setAttribute('data-page-lang', pick);${multi ? `
   var TITLE = ${JSON.stringify(page.titles)};
