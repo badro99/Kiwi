@@ -163,7 +163,7 @@
          the same ordering after a reload no matter which device took payment. */
       journal.sort((a, b) => (+new Date(a.time) || 0) - (+new Date(b.time) || 0));
       try { persistShift(); } catch (_) {}
-      try { saveProvisional(true); } catch (_) {}
+      try { saveProvisional('soon'); } catch (_) {}
       renderShiftStats();
       if ($('#journal-drawer').classList.contains('is-open')) renderJournal();
       refreshOpenReconciliationModals();

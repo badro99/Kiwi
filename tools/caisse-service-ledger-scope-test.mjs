@@ -17,8 +17,8 @@ ok(/const from\s*=\s*shiftOpenedAt\.getTime\(\)/.test(block),
   'the recovery fetch starts at the current service opening');
 ok(!/businessDay\(saleTs/.test(block),
   'the caisse no longer hydrates its counter from the whole dashboard day');
-ok(/saveProvisional\(true\)/.test(block),
-  'current-service employee settlements still update the dashboard snapshot');
+ok(/saveProvisional\('soon'\)/.test(block),
+  'current-service employee settlements still update the dashboard snapshot (one write per burst, tools/day-report-burst-test.mjs)');
 
 /* Run the shipped ingestion: a reopened service starts at zero even though the
  * feed still carries the earlier service of the same business day. */
