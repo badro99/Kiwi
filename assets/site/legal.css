@@ -577,11 +577,23 @@ html[lang="ar"] .status-name, html[lang="ar"] .status-hero-text, html[lang="ar"]
 }
 
 /* ── 404 ──────────────────────────────────────────────────────────────── */
-.lost { position: relative; min-height: calc(100vh - 76px); min-height: calc(100dvh - 76px); display: grid; align-items: center; padding-block: clamp(24px, 6vh, 72px) clamp(160px, 26vh, 300px); overflow: hidden; isolation: isolate; }
+/* L'horizon se range sous les boutons, jamais à travers : la ligne du dessin
+ * (horizon.webp, 1536 × 624) monte au plus haut à 37 % de sa hauteur et sa
+ * lueur commence à 25 %. La scène est donc une rangée sous le texte, remontée
+ * de ce quart moins 28 px : la lueur s'ouvre juste sous le dernier bouton,
+ * dans toutes les langues et à toutes les largeurs, quelle que soit la
+ * hauteur du titre. Le dessin s'efface avant le bas de sa rangée (56 %). */
+.lost {
+  --sky-w: max(1200px, 112vw);
+  --sky-h: calc(var(--sky-w) * .40625);
+  position: relative; min-height: calc(100vh - 76px); min-height: calc(100dvh - 76px);
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: center;
+  padding-block: clamp(24px, 6vh, 72px) 0; overflow: hidden; isolation: isolate;
+}
 .lost::before { display: none; }
-.lost-sky { position: absolute; inset: auto 0 0; z-index: -1; display: flex; justify-content: center; pointer-events: none; }
-.lost-art { width: max(1200px, 112vw); max-width: none; height: auto; opacity: .9; -webkit-mask: linear-gradient(180deg, #000 60%, transparent); mask: linear-gradient(180deg, #000 60%, transparent); }
-.lost-copy { position: relative; display: grid; justify-items: center; gap: 22px; text-align: center; }
+.lost-sky { grid-row: 2; position: relative; z-index: -1; display: flex; min-width: 0; justify-content: center; height: calc(var(--sky-h) * .56); margin-block-start: calc(28px - var(--sky-h) * .25); pointer-events: none; }
+.lost-art { flex: none; width: var(--sky-w); max-width: none; height: var(--sky-h); opacity: .9; -webkit-mask: linear-gradient(180deg, #000 40%, transparent 56%); mask: linear-gradient(180deg, #000 40%, transparent 56%); }
+.lost-copy { grid-row: 1; position: relative; display: grid; justify-items: center; gap: 22px; text-align: center; }
 .lost-code {
   margin-block-end: -12px;
   color: transparent;

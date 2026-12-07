@@ -691,7 +691,8 @@
 (function () {
   var pin = document.querySelector('[data-feat-pin]');
   if (!pin || !window.matchMedia) return;
-  var mq = window.matchMedia('(prefers-reduced-motion: no-preference)');
+  /* Sous 600 px, pas de scène tenue : les trois dessins s'empilent en cartes (site.css). */
+  var mq = window.matchMedia('(prefers-reduced-motion: no-preference) and (min-width: 601px)');
   var feats = pin.querySelectorAll('.feat');
   var ticks = pin.querySelectorAll('.feat-tick');
   if (feats.length < 2) return;

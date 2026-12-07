@@ -337,15 +337,16 @@ export function emblem(name, locale, alt, cls = '') {
           e.bar(240, y - 2, 28);
         }
       });
-      // Le règlement, allumé, et le rappel, en attente.
-      e.link('M280 118 C 318 118 320 82 352 82', { on: true });
-      e.link('M280 118 C 318 118 320 158 352 158');
-      e.node(378, 82, 26, 'payments', { on: true, halo: false });
-      e.node(378, 158, 26, 'chat');
-      e.cap(416, 77, c.pay, { size: 10, op: 0.65 });
-      k.t(416, 96, `−50<tspan font-size=".7em" fill-opacity=".6" dx=".3em">MAD</tspan>`, { raw: true, size: 13, mono: true, fill: MINT });
-      e.cap(416, 153, c.wa, { size: 10 });
-      e.t(416, 171, `${c.rest} ${k.n(84)}`, { size: 10.5, op: 0.45, cls: 'mn' });
+      // Le règlement, allumé, et le rappel, en attente. La colonne de droite
+      // commence à 400 : « RÈGLEMENT » en capitales espacées tient avant le bord.
+      e.link('M280 118 C 310 118 312 82 336 82', { on: true });
+      e.link('M280 118 C 310 118 312 158 336 158');
+      e.node(362, 82, 26, 'payments', { on: true, halo: false });
+      e.node(362, 158, 26, 'chat');
+      e.cap(400, 77, c.pay, { size: 10, op: 0.65 });
+      k.t(400, 96, `−50<tspan font-size=".7em" fill-opacity=".6" dx=".3em">MAD</tspan>`, { raw: true, size: 13, mono: true, fill: MINT });
+      e.cap(400, 153, c.wa, { size: 10 });
+      e.t(400, 171, `${c.rest} ${k.n(84)}`, { size: 10.5, op: 0.45, cls: 'mn' });
       return k.svg();
     },
 
