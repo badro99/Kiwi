@@ -21,7 +21,7 @@
 import { entitledMerchant, namedOperatorId, activeAccountSession } from '../auth/_lib.js';
 import { merchantZone } from './_business-day.js';
 import { sessionGuard } from './_permissions.js';
-import { tillAdvances as tillAdvancesFor } from './_till-payee.js';
+import { tillAdvances as tillAdvancesFor, foldToTeam } from './_till-payee.js';
 
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
   status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -129,7 +129,16 @@ export async function onRequestGet({ request, env }) {
       const rows = page.slice(0, PAGE);
       /* Advances handed out at the till in the period (./_till-payee.js), per
          member: the statement offers them as the deduction. */
-      const tillAdvances = cur ? undefined : await tillAdvancesFor(env, merchant, start, end);
+      let tillAdvances = cur ? undefined : await tillAdvancesFor(env, merchant, start, end);
+      /* Un nom tapé à la caisse (« Touiba », « Ikram ») rejoint la fiche
+         qui le porte, et s'ajoute à ce qui a été donné en la choisissant. */
+      if (tillAdvances) {
+        try {
+          const doc = await env.DB.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'team'").bind(merchant).first();
+          const members = doc && doc.data ? (JSON.parse(doc.data).members || []) : [];
+          tillAdvances = foldToTeam(tillAdvances, members);
+        } catch (_) { /* la paie garde les avances telles qu'enregistrées */ }
+      }
       return json({ advances: Object.fromEntries(adv.map((r) => [r.member_id, Number(r.advance_cents)])), ...(tillAdvances ? { tillAdvances } : {}), statements: await withReplacements(env.DB, merchant, rows), nextCursor: page.length > PAGE ? cursorOf(rows[rows.length - 1]) : null });
     }
     const before = url.searchParams.get('before') ? CURSOR.exec(url.searchParams.get('before')) : null;

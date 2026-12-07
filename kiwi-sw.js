@@ -589,6 +589,7 @@ var SHELL = [
   '/assets/team/catalog.js?v=2',
   '/assets/team/job-labels.js?v=5',
   '/assets/team/merge.js?v=2',
+  '/assets/team/advances.js?v=1',
   '/assets/field-merge.js?v=11',
   '/assets/team.js?v=373',
   '/assets/team/profile-ui.js?v=38',

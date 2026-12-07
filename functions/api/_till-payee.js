@@ -89,20 +89,25 @@ export async function tillAdvances(env, merchant, periodStart, periodEnd) {
     const from = businessBoundary(periodStart, cutoff, zone);
     const to = businessBoundary(addBusinessDays(periodEnd, 1), cutoff, zone);
     if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return out;
+    /* Mabs Outfitters, 7 déc. 2026 : les premières avances (avant la liste
+       « À qui ? ») n'ont pas de bénéficiaire, seulement la catégorie
+       Personnel et le nom tapé comme motif (« Ikram »). Elles comptent aussi,
+       rangées sous ce nom. */
     const got = await env.DB.prepare(
       `SELECT counterparty_actor_id AS payee, movement_amount_cents AS cents, movement_reason AS reason, occurred_ts AS at
          FROM cash_session_events
         WHERE merchant = ? AND event_type = 'movement' AND movement_kind = 'out'
-          AND counterparty_actor_id LIKE 'staff:%' AND occurred_ts >= ? AND occurred_ts < ?
+          AND (counterparty_actor_id LIKE 'staff:%' OR (counterparty_actor_id IS NULL AND movement_category = 'staff'))
+          AND occurred_ts >= ? AND occurred_ts < ?
         ORDER BY occurred_ts LIMIT 5000`
     ).bind(merchant, from, to).all();
     for (const row of (got && got.results) || []) {
-      let id = String(row.payee || '').slice(6);
+      let id = row.payee == null ? NEW_ID : String(row.payee).slice(6);
       const cents = Number(row.cents) || 0;
       if (!MEMBER_ID.test(id) || cents <= 0) continue;
       /* Pas encore dans l'équipe : rangé sous son nom, la paie le retrouve
          une fois la fiche créée avec ce nom. */
-      if (id === NEW_ID) { const k = nameKey(payeeName(row.reason)); if (!k) continue; id = 'name:' + k; }
+      if (id === NEW_ID) { const k = nameKey(payeeName(row.reason) || (row.payee == null ? bareName(row.reason) : '')); if (!k) continue; id = 'name:' + k; }
       const slot = out[id] || (out[id] = { cents: 0, count: 0, lines: [] });
       slot.cents += cents;
       slot.count += 1;
@@ -112,13 +117,79 @@ export async function tillAdvances(env, merchant, periodStart, periodEnd) {
   return out;
 }
 
-/* Le mois commercial en cours, pour la caisse : « déjà 400 MAD ce mois ». */
-export async function monthAdvanceTotals(env, merchant, now = Date.now()) {
+/* Un motif sans « · » n'est un nom que s'il en a l'air : deux mots au plus,
+ * des lettres. « Ikram » oui, « avance salaire novembre » non. */
+function bareName(reason) {
+  const t = String(reason || '').replace(/\s+/g, ' ').trim();
+  return t && t.length <= 40 && t.split(' ').length <= 2 && /^[\p{L}' -]+$/u.test(t) ? t : '';
+}
+
+/* Une lettre de plus, de moins ou changée : « Touiba » tapé à la caisse pour
+ * « Touaiba » dans l'équipe. */
+function nearKey(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 5) return false;
+  let i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i += 1; j += 1; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i += 1; else if (b.length > a.length) j += 1; else { i += 1; j += 1; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+/* Les avances rangées sous un nom tapé rejoignent la fiche de l'équipe qui
+ * porte ce nom : nom complet, prénom seul s'il n'y en a qu'un, ou à une lettre
+ * près s'il n'y a qu'une fiche aussi proche. Ce qui ne trouve personne reste
+ * sous son nom (« name:… »), avec le nom tel qu'il a été tapé.
+ * @param {Record<string, {cents:number,count:number,lines:any[]}>} advances
+ * @param {any[]} members  les membres du document `team` */
+export function foldToTeam(advances, members) {
+  const live = (Array.isArray(members) ? members : []).filter((m) => m && typeof m === 'object' && !m.deleted && MEMBER_ID.test(String(m.id || '')));
+  const keysOf = (m) => {
+    const full = nameKey(m.name || [m.firstName, m.lastName].filter(Boolean).join(' '));
+    const first = nameKey(m.firstName || String(m.name || '').split(' ')[0]);
+    return { full, first };
+  };
+  const keyed = live.map((m) => ({ id: String(m.id), ...keysOf(m) }));
+  const one = (list) => (list.length === 1 ? list[0].id : '');
+  const find = (k) => one(keyed.filter((m) => m.full === k))
+    || one(keyed.filter((m) => m.first === k))
+    || one(keyed.filter((m) => nearKey(k, m.full) || nearKey(k, m.first)));
+  const out = {};
+  const add = (id, v, name) => {
+    const slot = out[id] || (out[id] = { cents: 0, count: 0, lines: [] });
+    slot.cents += v.cents; slot.count += v.count;
+    slot.lines = slot.lines.concat(v.lines || []).sort((a, b) => a.at - b.at).slice(-40);
+    if (name && !slot.name) slot.name = name;
+  };
+  for (const [id, v] of Object.entries(advances || {})) {
+    if (!id.startsWith('name:')) { add(id, v); continue; }
+    const to = find(id.slice(5));
+    if (to) { add(to, v); continue; }
+    const typed = (v.lines || []).map((l) => payeeName(l.reason) || bareName(l.reason)).filter(Boolean).pop() || id.slice(5);
+    add(id, v, typed);
+  }
+  return out;
+}
+
+/* Le mois commercial en cours, pour la caisse : « déjà 400 MAD ce mois ».
+ * Avec l'équipe, les noms tapés comptent pour leur fiche. */
+export async function monthAdvanceTotals(env, merchant, now = Date.now(), members = null) {
   const { zone, cutoff } = await clockOf(env, merchant);
   const today = businessDate(now, cutoff, zone);
   const first = today.slice(0, 8) + '01';
-  const all = await tillAdvances(env, merchant, first, today);
+  let all = await tillAdvances(env, merchant, first, today);
+  if (members) all = foldToTeam(all, members);
   return Object.fromEntries(Object.entries(all).map(([id, v]) => [id, v.cents]));
+}
+
+/* Un mois commercial entier (« 2026-12 »), pour la page Équipe. */
+export async function monthAdvances(env, merchant, month, members) {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(month || ''));
+  if (!m || +m[2] < 1 || +m[2] > 12) return null;
+  const last = new Date(Date.UTC(+m[1], +m[2], 0)).getUTCDate();
+  return foldToTeam(await tillAdvances(env, merchant, `${m[1]}-${m[2]}-01`, `${m[1]}-${m[2]}-${String(last).padStart(2, '0')}`), members);
 }
 
 /* Les noms tapés à la caisse depuis 60 jours, pas encore dans l'équipe ni

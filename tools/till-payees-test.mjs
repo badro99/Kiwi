@@ -16,7 +16,7 @@ import { makeSession, SESS_COOKIE, tillToken, TILL_COOKIE, terminalToken, TERMIN
 import { onRequestPost as postCash } from '../functions/api/cash-sessions.js';
 import { onRequestGet as getPayees, onRequestPost as postPayees, staffFromTeam } from '../functions/api/till-payees.js';
 import { onRequestGet as getPay } from '../functions/api/pay-statements.js';
-import { readPayee } from '../functions/api/_till-payee.js';
+import { readPayee, foldToTeam } from '../functions/api/_till-payee.js';
 import { onRequest as middleware, TILL_PATHS } from '../functions/_middleware.js';
 
 const M = 'payee-cafe', OTHER = 'payee-other', SECRET = 'till-payees-test-secret-0123456789';
@@ -111,7 +111,8 @@ await ok('a payee goes with its own category, on a sortie only', async () => {
 await ok('what each person took this month: the owner sees it, the shared till does not', async () => {
   assert.equal(await cash(sortie('out-saad-2', { movementAmountCents: 10000, movementCategory: 'staff', counterpartyActorId: 'staff:mem-saad', occurredAt: t0 + 2000 })), 201);
   const r = await get(getPayees, '/api/till-payees?merchant=' + M, owner);
-  assert.equal(r.body.staff.find((s) => s.id === 'mem-saad').monthCents, 40000);
+  /* out-plain (no payee, « Avance · Saad Bennani ») counts for Saad too. */
+  assert.equal(r.body.staff.find((s) => s.id === 'mem-saad').monthCents, 70000);
   assert.equal(r.body.staff.find((s) => s.id === 'mem-aya').monthCents, 0);
   const t = await get(getPayees, '/api/till-payees?merchant=' + M, till);
   assert.ok(t.body.staff.every((s) => !('monthCents' in s)), 'no pay figure reaches the till');
@@ -120,8 +121,8 @@ await ok('payroll reads the till advances of the period, per member, with each l
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t0 - 5 * 3600000));
   const r = await get(getPay, `/api/pay-statements?merchant=${M}&periodStart=${day}&periodEnd=${day}`, owner);
   assert.equal(r.status, 200);
-  assert.equal(r.body.tillAdvances['mem-saad'].cents, 40000);
-  assert.equal(r.body.tillAdvances['mem-saad'].count, 2);
+  assert.equal(r.body.tillAdvances['mem-saad'].cents, 70000);
+  assert.equal(r.body.tillAdvances['mem-saad'].count, 3);
   assert.equal(r.body.tillAdvances['mem-saad'].lines[0].reason, 'Avance · Saad Bennani');
   assert.equal(r.body.tillAdvances['mem-aya'], undefined);
   const before = await get(getPay, `/api/pay-statements?merchant=${M}&periodStart=2026-01-01&periodEnd=2026-01-07`, owner);
@@ -187,4 +188,41 @@ await ok('the roster helper drops deleted members and malformed ids', async () =
   assert.deepEqual(staffFromTeam(null), []);
 });
 
+/* Mabs Outfitters, 7 déc. 2026 : le patron ouvrait Équipe et ne voyait pas
+   ce que chacun avait pris à la caisse. La plupart des avances portaient un
+   nom tapé (« Touiba ») ou rien qu'un motif (« Ikram ») : elles rejoignent la
+   fiche, et la page Équipe lit le mois par employé. */
+await ok('typed names and bare motifs join the team card; the Team page reads the month', async () => {
+  const f = foldToTeam({
+    'mem-x': { cents: 100, count: 1, lines: [{ at: 2, amountCents: 100, reason: 'Avance · Touaiba · loyer' }] },
+    'name:touiba': { cents: 50, count: 1, lines: [{ at: 1, amountCents: 50, reason: 'Avance · Touiba' }] },
+    'name:ikram': { cents: 20, count: 1, lines: [{ at: 3, amountCents: 20, reason: 'Ikram' }] },
+    'name:mbarek': { cents: 7, count: 1, lines: [{ at: 4, amountCents: 7, reason: 'Mbarek' }] },
+  }, [{ id: 'mem-x', firstName: 'Touaiba' }, { id: 'mem-i', firstName: 'Ikram', lastName: 'Alaoui' }, { id: 'mem-z', name: 'Zed', deleted: true }]);
+  assert.deepEqual([f['mem-x'].cents, f['mem-x'].count, f['mem-x'].lines.map((l) => l.at)], [150, 2, [1, 2]], 'one letter off, same card');
+  assert.equal(f['mem-i'].cents, 20, 'first name alone finds the card');
+  assert.deepEqual([f['name:mbarek'].cents, f['name:mbarek'].name], [7, 'Mbarek'], 'nobody by that name stays under it');
+  const two = foldToTeam({ 'name:sara': { cents: 5, count: 1, lines: [] } }, [{ id: 'a', firstName: 'Sara', lastName: 'A' }, { id: 'b', firstName: 'Sara', lastName: 'B' }]);
+  assert.ok(two['name:sara'], 'two Saras: the money is not given to either');
+
+  assert.equal(await cash(sortie('out-typed', { movementAmountCents: 5000, movementReason: 'Avance · aya idrissi', movementCategory: 'staff', counterpartyActorId: 'staff:_new', occurredAt: t0 + 3000 })), 201);
+  assert.equal(await cash(sortie('out-stranger', { movementAmountCents: 2500, movementReason: 'Avance · Mbarek', movementCategory: 'staff', counterpartyActorId: 'staff:_new', occurredAt: t0 + 4000 })), 201);
+  assert.equal(await cash(sortie('out-motif', { movementAmountCents: 999, movementReason: 'avance salaire du mois', movementCategory: 'staff', occurredAt: t0 + 5000 })), 201);
+  const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit' }).format(new Date(t0 - 5 * 3600000));
+  const r = await get(getPayees, `/api/till-payees?merchant=${M}&advances=${month}`, owner);
+  assert.equal(r.status, 200);
+  const list = await get(getPayees, '/api/till-payees?merchant=' + M, owner);
+  assert.deepEqual([r.body.members['mem-saad'].name, r.body.members['mem-saad'].cents], ['Saad Bennani', list.body.staff.find((s) => s.id === 'mem-saad').monthCents], 'the Team page and the till agree');
+  assert.deepEqual([r.body.members['mem-aya'].name, r.body.members['mem-aya'].cents], ['Aya Idrissi', 5000], 'the typed full name lands on Aya');
+  assert.deepEqual(r.body.others.find((o) => o.name === 'Mbarek')?.cents, 2500, 'a stranger stays apart, under the typed name');
+  assert.ok(!r.body.others.some((o) => /salaire/.test(o.name)), 'a sentence is not a name');
+  const raw = JSON.stringify(r.body);
+  for (const secret of ['9911', 'hunter2', '0600000000']) assert.ok(!raw.includes(secret), secret);
+  assert.equal((await get(getPayees, `/api/till-payees?merchant=${M}&advances=${month}`, till)).status, 403, 'pay figures never reach the till');
+  assert.equal((await get(getPayees, `/api/till-payees?merchant=${M}&advances=2026-13`, owner)).status, 400);
+  assert.deepEqual((await get(getPayees, `/api/till-payees?merchant=${M}&advances=2026-01`, owner)).body.members, {}, 'another month sees none');
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t0 - 5 * 3600000));
+  const pay = await get(getPay, `/api/pay-statements?merchant=${M}&periodStart=${day}&periodEnd=${day}`, owner);
+  assert.equal(pay.body.tillAdvances['mem-aya'].cents, 5000, 'payroll offers it on her card too');
+});
 console.log(`✓ till-payees-test · ${n} checks, sorties nommées (équipe, fournisseurs, paie)`);

@@ -9,6 +9,12 @@
 //   Les noms tapés à la caisse qui ne sont ni dans l'équipe ni dans les
 //   fournisseurs : le tableau de bord demande « Ajouter Karim ? »
 //   (assets/till-newcomers.js).
+// GET /api/till-payees?merchant=<slug>&advances=2026-12   (patron seulement)
+//   Ce que chacun a reçu à la caisse ce mois commercial-là, par fiche de
+//   l'équipe : { members: { <id>: { cents, count, lines } }, others: [...] }.
+//   Les noms tapés rejoignent leur fiche (foldToTeam) ; ceux qui ne trouvent
+//   personne restent dans « others » sous le nom tapé. Lu par la page Équipe
+//   (assets/team/advances.js).
 // POST /api/till-payees { merchant, action:'adopt-supplier', name }   (patron)
 //   Crée la fiche fournisseur et met ses paiements de caisse sur son relevé.
 //
@@ -17,7 +23,7 @@
 import { json, isTillFor } from '../auth/_lib.js';
 import { ownerMerchant } from './_private.js';
 import { listSuppliers } from './_suppliers.js';
-import { monthAdvanceTotals, newcomers, adoptSupplier, nameKey } from './_till-payee.js';
+import { monthAdvanceTotals, monthAdvances, newcomers, adoptSupplier, nameKey } from './_till-payee.js';
 import { ledgerActor, readBody } from './suppliers/_access.js';
 
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -51,19 +57,33 @@ export async function onRequestGet({ request, env }) {
   }
   if (!allowed) return json({ error: 'forbidden' }, 403);
   const wantsNew = new URL(request.url).searchParams.get('newcomers') === '1';
+  const advMonth = new URL(request.url).searchParams.get('advances');
   /* What each person already took this month is pay information: the owner
      sees it, a till shared by the team does not. */
   let owner = null;
   try { owner = await ledgerActor(request, env, merchant); } catch (_) { owner = null; }
-  if (wantsNew && !owner) return json({ error: 'owner-required' }, 403);
+  if ((wantsNew || advMonth != null) && !owner) return json({ error: 'owner-required' }, 403);
 
   let team = null;
   try {
     const row = await env.DB.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'team'").bind(merchant).first();
     team = row && row.data ? JSON.parse(row.data) : null;
   } catch (_) { team = null; }
+  const members = team && Array.isArray(team.members) ? team.members : [];
+  if (advMonth != null) {
+    const got = await monthAdvances(env, merchant, advMonth, members);
+    if (!got) return json({ error: 'bad-month' }, 400);
+    const out = { members: {}, others: [] };
+    const named = new Map(staffFromTeam(team).map((x) => [x.id, x.name]));
+    for (const [id, v] of Object.entries(got)) {
+      if (id.startsWith('name:')) out.others.push({ name: text(v.name || id.slice(5), 80), cents: v.cents, count: v.count, lines: v.lines });
+      else out.members[id] = { name: named.get(id) || '', cents: v.cents, count: v.count, lines: v.lines };
+    }
+    out.others.sort((a, b) => b.cents - a.cents);
+    return json({ ok: true, merchant, month: advMonth, ...out });
+  }
   let month = null;
-  if (owner) { try { month = await monthAdvanceTotals(env, merchant); } catch (_) { month = null; } }
+  if (owner) { try { month = await monthAdvanceTotals(env, merchant, Date.now(), members); } catch (_) { month = null; } }
   const staff = staffFromTeam(team).map((s) => (month ? { ...s, monthCents: month[s.id] || 0 } : s));
   let suppliers = [];
   try {
