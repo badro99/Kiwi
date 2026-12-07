@@ -1572,8 +1572,8 @@
     "sha": "e5469729d5681bd6"
   },
   "assets/material-icons.js": {
-    "v": "9",
-    "sha": "e144916c126e006f"
+    "v": "10",
+    "sha": "b4c88aaa8a822914"
   },
   "assets/material-icons.ordering.js": {
     "v": "9",
@@ -2912,8 +2912,8 @@
     "sha": "a5054e33b2d98a49"
   },
   "assets/site/site.js": {
-    "v": "405",
-    "sha": "c2eaab4567a9fc41"
+    "v": "407",
+    "sha": "2f5eb18e79669e0e"
   },
   "assets/smart-inventory.js": {
     "v": "2",

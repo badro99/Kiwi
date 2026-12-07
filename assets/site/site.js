@@ -233,7 +233,7 @@
           tag.querySelector('span').textContent = b.getAttribute('data-name');
           /* L'icône est une classe (.ms--<nom>, assets/site/icons.css), jamais un style en ligne. */
           var ms = tag.querySelector('.ms');
-          ms.className = ms.className.replace(/\bms--[a-z0-9_]+/, 'ms--' + b.getAttribute('data-icon'));
+          ms.className = ms.className.replace(/\bms--[a-z0-9_]+/, 'ms--' + b.getAttribute('data-icon-key'));
         }
         till.classList.remove('is-swapping');
         /* Le dôme s'éclaire au moment où la nouvelle caisse se pose. */

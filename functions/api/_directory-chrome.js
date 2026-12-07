@@ -11,8 +11,8 @@ export const ASSETS = {
   "lens": "/assets/liquid-lens.js?v=13",
   "trades": "/assets/trades.js?v=10",
   "demoFunnel": "/assets/landing-demo-funnel.js?v=11",
-  "siteJs": "/assets/site/site.js?v=405",
-  "directoryJs": "/assets/directory/directory.js?v=80935280"
+  "siteJs": "/assets/site/site.js?v=407",
+  "directoryJs": "/assets/directory/directory.js?v=77790335"
 };
 export const CHROME = {
   "fr": {

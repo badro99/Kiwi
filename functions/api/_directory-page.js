@@ -396,7 +396,7 @@ function fieldText(id, label, { value = '', type = 'text', required = false, hel
 function fieldSelect(id, label, options, value, lang, invalid) {
   const s = STR[lang];
   return `<div class="dir-field"><label for="${id}">${esc(label)} <span class="visually-hidden">(${esc(s.required)})</span><span class="dir-req" aria-hidden="true">*</span></label>
-<div class="dir-field-select"><select id="${id}" name="${id.replace(/^f-/, '')}" required${invalid ? ' aria-invalid="true"' : ''}><option value="">${esc(s.choose)}</option>${options.map(([v, l, ic]) => `<option value="${esc(v)}"${ic ? ` data-icon="${esc(ic)}"` : ''}${v === value ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>${icon('expand_more')}</div></div>`;
+<div class="dir-field-select"><select id="${id}" name="${id.replace(/^f-/, '')}" required${invalid ? ' aria-invalid="true"' : ''}><option value="">${esc(s.choose)}</option>${options.map(([v, l, ic]) => `<option value="${esc(v)}"${ic ? ` data-icon-key="${esc(ic)}"` : ''}${v === value ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>${icon('expand_more')}</div></div>`;
 }
 
 const check = (name, label, on) => `<label class="dir-check"><input type="checkbox" name="${name}" value="1"${on ? ' checked' : ''}><span class="dir-switch" aria-hidden="true"></span><span>${esc(label)}</span></label>`;

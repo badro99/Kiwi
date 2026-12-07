@@ -796,7 +796,7 @@ var SHELL = [
   '/assets/pos-reprint.js?v=32',
   '/assets/pressing-caisse.js?v=138',
   '/assets/pressing-caisse.css?v=138',
-  '/assets/material-icons.js?v=9',
+  '/assets/material-icons.js?v=10',
   /* La déclaration de l'arabe de la caisse et du tableau de bord : IBM Plex Sans
      Arabic en auto-hébergé (étape 1 du design 2027, §6.1). Les trois fichiers
      woff2 qu'elle nomme ne sont pas listés ici : un fichier à ?v= du SHELL doit

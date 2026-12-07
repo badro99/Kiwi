@@ -110,7 +110,7 @@ function tradeSwitch(locale) {
   const c = CHROME[locale];
   const buttons = TRADES.map((t, i) => {
     const tc = TRADE_COPY[t.id][locale];
-    return `<button type="button" data-lens-item${i === 0 ? ' class="on"' : ''} aria-pressed="${i === 0}" data-src="${esc(shotSrc(TRADE_COPY[t.id].shots.hero, locale))}" data-alt="${esc(tc.heroAlt)}" data-href="${esc(t.routes[locale])}" data-icon="${esc(t.icon)}" data-name="${esc(tc.name)}">${icon(t.icon)}<span>${esc(c.switchNames[t.id])}</span></button>`;
+    return `<button type="button" data-lens-item${i === 0 ? ' class="on"' : ''} aria-pressed="${i === 0}" data-src="${esc(shotSrc(TRADE_COPY[t.id].shots.hero, locale))}" data-alt="${esc(tc.heroAlt)}" data-href="${esc(t.routes[locale])}" data-icon-key="${esc(t.icon)}" data-name="${esc(tc.name)}">${icon(t.icon)}<span>${esc(c.switchNames[t.id])}</span></button>`;
   }).join('');
   return `<div class="wrap switch-wrap"><div class="switch" data-lens-demo data-switch role="group" aria-label="${esc(c.switchLabel)}">${buttons}</div></div>`;
 }
