@@ -191,9 +191,9 @@ var SHELL = [
   '/assets/dashboard-shell.css?v=26',
   '/kiwi-caisse.html',
   '/assets/caisse/table-settlement.js?v=4',
-  '/assets/caisse-accounting.js?v=76',
+  '/assets/caisse-accounting.js?v=77',
   '/assets/caisse-floor.js?v=37', '/assets/caisse-reservations.js?v=5', '/assets/caisse-waitlist-sync.js?v=2',
-  '/assets/caisse-kitchen.js?v=64',
+  '/assets/caisse-kitchen.js?v=65',
   '/assets/caisse/receipts.js?v=12',
   '/assets/caisse/closing.js?v=2',
   '/assets/caisse/delivery.js?v=20', '/assets/caisse/counter-flow.js?v=9', '/assets/kds-pair.js?v=4', '/assets/caisse/courses.js?v=4', '/assets/kitchen-table-void.js?v=1', '/assets/caisse/paid-stay.js?v=4', '/assets/caisse-cash-recovery.js?v=1', '/assets/caisse-cash-refund.js?v=2',
@@ -215,7 +215,7 @@ var SHELL = [
   '/assets/caisse/handover.js?v=8',
   '/assets/caisse/inventory.js?v=11',
   '/assets/caisse/offline.js?v=14',
-  '/assets/caisse-app.js?v=75',
+  '/assets/caisse-app.js?v=76',
   '/assets/caisse-keys.js?v=5',
   '/assets/caisse-loyalty-reward.js?v=8',
   '/assets/card-scan.js?v=4',
@@ -230,7 +230,7 @@ var SHELL = [
   '/assets/serveur-2027.css?v=1',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
   '/assets/serveur/app.js?v=9',
-  '/assets/serveur/service.js?v=98',
+  '/assets/serveur/service.js?v=99',
   '/assets/serveur-app.js?v=58',
   /* L'écran cuisine. Dans la coquille hors-ligne parce qu'une cuisine est
      l'endroit du commerce où le wifi est le plus mauvais · mur porteur, four,
@@ -288,7 +288,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
-  '/assets/pages/dashboard-startup.js?v=541',
+  '/assets/pages/dashboard-startup.js?v=542',
   '/assets/pages/dashboard-loader.js?v=199',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=15',
@@ -458,7 +458,7 @@ var SHELL = [
      peut pas dépendre du réseau : un commerçant ferme sa caisse le soir, parfois
      dans un sous-sol sans wifi, et c'est précisément le moment où le Z doit
      s'écrire et s'imprimer. La remontée serveur, elle, retentera plus tard. */
-  '/assets/day-report.js?v=68', '/assets/day-report-archive.js?v=7', '/assets/plan-request.js?v=2',
+  '/assets/day-report.js?v=69', '/assets/day-report-archive.js?v=7', '/assets/plan-request.js?v=2',
   '/assets/report.js?v=12',
   '/assets/day-report-dash.js?v=63',
   '/assets/day-report-export.js?v=33',

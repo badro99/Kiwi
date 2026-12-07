@@ -269,17 +269,27 @@ export async function pollQueue({ env, url, merchant, role, service }) {
   let sessions = [];
   let closedSessions = [];
   const duplicateVisits = [];
-  try {
-    const live = await env.DB.prepare(
-      `SELECT id, mode, table_no, opened_ts, seen_ts FROM table_sessions
+  /* placed_ts : l'heure où la visite est arrivée sur SA table actuelle. Une
+     addition déplacée sur une table réglée plus tôt est plus vieille que ce
+     règlement ; sans cette heure, chaque appareil la prenait pour la visite
+     déjà payée et la cachait (Browse, 6 et 7 déc. 2026 : table 4 vers 5,
+     deux minutes après l'encaissement de la 5, payée sept heures plus tard). */
+  const liveSql = (placed) => `SELECT id, mode, table_no, opened_ts, seen_ts${placed ? `,
+          (SELECT MAX(t.created_ts) FROM table_transfers t WHERE t.merchant = table_sessions.merchant
+            AND t.session_id = table_sessions.id AND t.to_table = table_sessions.table_no AND t.is_merge = 0) AS placed_ts` : ''}
+        FROM table_sessions
         WHERE merchant = ? AND status = 'open' AND (seen_ts > ?
           OR EXISTS (SELECT 1 FROM orders o WHERE o.merchant = table_sessions.merchant
             AND o.session_id = table_sessions.id AND o.paid_ts IS NULL AND o.status <> 'rejected'))
-        ORDER BY opened_ts LIMIT 200`
-    ).bind(merchant, now - PRESENCE_MS).all();
+        ORDER BY opened_ts LIMIT 200`;
+  try {
+    let live;
+    try { live = await env.DB.prepare(liveSql(true)).bind(merchant, now - PRESENCE_MS).all(); }
+    catch (_) { live = await env.DB.prepare(liveSql(false)).bind(merchant, now - PRESENCE_MS).all(); }   // sans table_transfers : le plan d'avant, jamais vide
     sessions = (live.results || []).map((s) => ({
       id: s.id, mode: s.mode || 'table', table: s.table_no || '',
       opened_ts: s.opened_ts, seen_ts: s.seen_ts,
+      ...(Number(s.placed_ts) > Number(s.opened_ts) ? { placed_ts: Number(s.placed_ts) } : {}),
     }));
   } catch (_) { sessions = []; }
   try {

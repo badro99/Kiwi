@@ -45,7 +45,7 @@ async function shop() {
   let n = 0;
   const send = (table, item) => { n++; return post(waiter, { create: true, mode: 'table', table, lines: [{ uid: 'u' + n, id: item, name: item, qty: 1 }], ref: 'ref-' + 'x'.repeat(20) + n, server: 'Sara B' }); };
   const row = (id) => sqlite.prepare('SELECT table_no, session_id FROM orders WHERE id = ?').get(id);
-  return { post, send, row, till, waiter };
+  return { post, send, row, till, waiter, env };
 }
 
 {
@@ -70,4 +70,44 @@ async function shop() {
   ok(s.row(a.id).table_no === '5', 'the closed visit\'s tajine is not merged');
   ok(s.row(c.id).table_no === '7', 'table 7 keeps its own order');
 }
-console.log(`✓ table-move-visit-test : ${checks} contrôles (transfert et fusion limités à la visite en cours)`);
+{
+  /* Browse, 6 et 7 déc. 2026 : une addition déplacée sur une table réglée deux
+     minutes plus tôt. Ouverte AVANT ce règlement, elle passait pour la visite
+     payée sur tout appareil qui n'avait pas fait le déplacement ; la table ne
+     s'encaissait plus. Le serveur donne l'heure d'arrivée (placed_ts). */
+  const s = await shop();
+  const nap = () => new Promise((r) => setTimeout(r, 5));
+  const moving = await s.send('5', 'the');
+  await nap();
+  const paid = await s.send('6', 'taj');
+  await nap();
+  const closed = await s.post(s.till, { closeTable: '6', expectedSession: paid.session, force: true, closedBy: 'caisse' });
+  ok(closed.http === 200, 'table 6 is settled and released');
+  await nap();
+  const tr = await s.post(s.till, { transferTable: { from: '5', to: '6', expectedSession: moving.session } });
+  ok(tr.http === 200 && tr.ordersMoved === 1, 'the bill of table 5 moves onto the just-settled table 6');
+  const res = await QUEUE.onRequestGet({ request: new Request('https://kiwi.test/api/order/queue?merchant=table-move-shop', {
+    headers: { Cookie: s.till, 'CF-Connecting-IP': '192.0.2.7' } }), env: s.env, waitUntil() {} });
+  const poll = await res.json();
+  const visit = (poll.sessions || []).find((v) => v.id === moving.session);
+  const closedVisit = (poll.closedSessions || []).find((v) => v.id === paid.session);
+  ok(visit && visit.table === '6', 'the poll seats the moved visit on table 6');
+  ok(closedVisit && visit.opened_ts <= closedVisit.closed_ts, 'the moved visit was opened before table 6 was settled (the trap)');
+  ok(visit.placed_ts > closedVisit.closed_ts, 'placed_ts says it arrived on table 6 after the settlement');
+  ok(Math.max(visit.opened_ts, visit.placed_ts || 0) > closedVisit.closed_ts, 'so the till rule seats it as a new party, not the paid one');
+  const app = fs.readFileSync(path.join(ROOT, 'assets/caisse-app.js'), 'utf8');
+  const ingest = fs.readFileSync(path.join(ROOT, 'assets/caisse-kitchen/orderpro-ingest.js'), 'utf8');
+  const waiter = fs.readFileSync(path.join(ROOT, 'assets/serveur/sync.js'), 'utf8');
+  ok(app.includes('const openTs = Math.max(Number(s.opened_ts || 0), Number(s.placed_ts || 0));') && app.includes('placed: Number(s.placed_ts || 0)'),
+    'the till floor compares the settlement with the arrival, and keeps it on the seat');
+  ok(ingest.includes('Math.max(Number(activeSeat.since || 0), Number(activeSeat.placed || 0)) > closedAt'),
+    'the till takes the moved order onto the bill');
+  ok(waiter.includes('Math.max(Number(session.opened_ts) || 0, Number(session.placed_ts) || 0) > (Number(canonical.ts) || 0)'),
+    'the waiter app reopens the table instead of leaving it « Réglée »');
+  const plain = await s.send('7', 'the');
+  const res2 = await QUEUE.onRequestGet({ request: new Request('https://kiwi.test/api/order/queue?merchant=table-move-shop', {
+    headers: { Cookie: s.till, 'CF-Connecting-IP': '192.0.2.7' } }), env: s.env, waitUntil() {} });
+  const unmoved = ((await res2.json()).sessions || []).find((v) => v.id === plain.session);
+  ok(unmoved && unmoved.placed_ts === undefined, 'a visit never moved carries no placed_ts');
+}
+console.log(`✓ table-move-visit-test : ${checks} contrôles (transfert et fusion limités à la visite en cours ; une addition déplacée sur une table réglée reste encaissable)`);

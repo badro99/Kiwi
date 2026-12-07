@@ -2098,10 +2098,10 @@
       if (!preserveCount && countEl) countEl.value = '';
       updateEcart();
 
-      /* `tot.card` ne couvre que le service courant. Le rapport prévisualisé
-         ajoute les services déjà clôturés de la même journée commerciale. */
+      /* Une clôture est absolue, carte comprise (Browse, 7 déc. 2026) : la carte
+         attendue est celle de CE service ; seul le tableau de bord additionne. */
       let cardReport = null;
-      try { if (typeof buildDayReport === 'function') cardReport = buildDayReport(null, 0); } catch (_) {}
+      try { if (typeof buildDayReport === 'function') cardReport = buildDayReport(null, 0, true); } catch (_) {}
       const reportCard = Number(cardReport && cardReport.methods && cardReport.methods.card);
       clotureCardExpected = money(Number.isFinite(reportCard) ? reportCard : tot.card);
       const cardKiwi = $('#clo-card-kiwi');
@@ -2186,7 +2186,7 @@
       const at = (x) => (x && x.time instanceof Date ? x.time.getTime() : Number(x && (x.ts || x.time)) || 0);
       return DR.businessDay(Math.max(shiftOpenedAt ? shiftOpenedAt.getTime() : 0, ...journal.filter(isReportableJournalEntry).map(at), ...(cashMovements || []).map(at)) || (window.KiwiLive?.now || Date.now)());
     }
-    function buildDayReport(counted, closedAt) {
+    function buildDayReport(counted, closedAt, shiftOnly) {   // shiftOnly : ce service seul, sans les services déjà clôturés du jour
       const DR = window.KiwiDayReport;
       if (!DR) return null;
       const sess = dayReportSession(counted);
@@ -2202,7 +2202,7 @@
         store: { slug: DR.storeSlug(), name: storeName(), location: storeCity(), type: pv.type || '' },
         source: 'caisse',
       });
-      return DR.preview ? DR.preview(report) : report;
+      return DR.preview && !shiftOnly ? DR.preview(report) : report;
     }
     /* The local journal is the payment truth used by the printed Z. Before a
        snapshot or final close, replay every locally-created positive sale into
@@ -2476,7 +2476,7 @@
          rapport de la journée n'avait jamais existé nulle part. Les ventes,
          elles, ne sont pas touchées · ni ici ni ailleurs : une clôture produit
          un document, elle ne modifie pas le registre. */
-      let report = null, reportSaved = false;
+      let report = null, reportSaved = false, shiftZ = null;
       let reconciliation = { ok: false, complete: false, count: 0, reason: 'feed-not-read' };
       try {
         /* Reconcile BEFORE freezing the Z. The synchronous write-ahead copy in
@@ -2486,7 +2486,7 @@
           { ok: false, complete: false, count: 0, reason: 'feed-timeout' });
       } catch (_) {} try { if (typeof recoverLostCashMovements === 'function') await closeStepWithin(recoverLostCashMovements(), 0); } catch (_) {}   // sorties perdues, avant de figer l'attendu
       try {
-        report = buildDayReport(counted, Date.now());
+        const zAt = Date.now(); shiftZ = buildDayReport(counted, zAt, true); report = buildDayReport(counted, zAt);   // shiftZ : le Z imprimé, ce service seul ; report : la journée, pour le classeur du tableau de bord
         if (report && window.KiwiDayReport) {
           report.reconciliation = {
             status: reconciliation.complete ? 'complete' : 'provisional',
@@ -2494,7 +2494,7 @@
             remoteRows: Number(reconciliation.count) || 0,
             reason: String(reconciliation.reason || '').slice(0, 32),
           };
-          report.closed = true;
+          report.closed = true; if (shiftZ) { shiftZ.reconciliation = report.reconciliation; shiftZ.closed = true; }
           const saved = window.KiwiDayReport.save(report, { by: (currentCashier && currentCashier.name) || '' });
           if (saved) report = saved;
           const persisted = window.KiwiDayReport.load(report.day, report.store?.slug);
@@ -2550,13 +2550,13 @@
       clearPersistedShift();
       $('#cloture-modal').classList.remove('is-open');
       setCloseBusy(false);
-      try { showPostClose(report); } catch (_) { finishClose(); }
+      try { showPostClose(shiftZ || report); } catch (_) { finishClose(); }
     }
 
     /* Le rapport de l'instant. Non clôturé, sans comptage de tiroir : on ne
        demande ici que ce que le journal sait déjà. */
     function rpReport() {
-      try { return buildDayReport(null, 0); } catch (_) { return null; }
+      try { return buildDayReport(null, 0, true); } catch (_) { return null; }   // ce service seul, comme la clôture
     }
     function rpVocab() {
       try { return window.KiwiDayReport ? window.KiwiDayReport.vocab() : null; } catch (_) { return null; }

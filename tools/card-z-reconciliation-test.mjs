@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 import printerTestSource from './printer-test-source.cjs';
 import caisseTestSource from './caisse-test-source.cjs';
-/* End-of-day card reconciliation has two independent facts:
- *   1. Kiwi's card ledger for the whole commercial day.
- *   2. The total printed by the external terminal's Z report.
+/* Card reconciliation has two independent facts:
+ *   1. Kiwi's card ledger for the service being closed.
+ *   2. The total printed by the external terminal's Z report for that service.
+ * A close is absolute (Browse, 7 Dec 2026): a second service of the same day
+ * is compared on its own card sales, never on the day's. The day classeur
+ * adds the services AND their terminal totals.
  * This test proves the comparison, multi-service carry, save idempotency and
  * the actual caisse/print wiring without touching merchant data. */
 import assert from 'node:assert/strict';
@@ -86,14 +89,16 @@ const second = DR.build({
   day, store, sales: [sale('s2', '2026-09-16T22:00:00Z', 50)],
   session: {
     sessionId: 'shift-2', terminalId: 'till-1', openedAt: at('2026-09-16T21:00:00Z'),
-    closedAt: at('2026-09-16T23:00:00Z'), terminalCardTotal: 150,
+    closedAt: at('2026-09-16T23:00:00Z'), terminalCardTotal: 50,
   },
 });
+ok(second.methods.card === 50 && second.cardReconciliation.kiwi === 50 && second.cardReconciliation.status === 'matched',
+  'the second service is closed on its own 50 MAD of card, not the day (Browse)');
 const preview = DR.preview(second);
-ok(preview.methods.card === 150 && preview.cardReconciliation.kiwi === 150,
-  'closing preview compares against the full commercial-day card ledger');
+ok(preview.methods.card === 150 && preview.cardReconciliation.kiwi === 150 && preview.cardReconciliation.terminal === 150,
+  'the day classeur adds both services and both terminal Z');
 ok(preview.cardReconciliation.status === 'matched',
-  'the cumulative 150 MAD terminal Z matches the cumulative Kiwi day');
+  '100 + 50 terminal matches the 150 MAD Kiwi day');
 DR.save(preview, { by: 'Amira' });
 const saved = DR.load(day, store.slug);
 ok(saved.methods.card === 150 && saved.cardReconciliation.kiwi === 150,
@@ -104,13 +109,18 @@ const revised = DR.build({
   day, store, sales: [sale('s2', '2026-09-16T22:00:00Z', 50), sale('s3', '2026-09-16T22:30:00Z', 25)],
   session: {
     sessionId: 'shift-2', terminalId: 'till-1', openedAt: at('2026-09-16T21:00:00Z'),
-    closedAt: at('2026-09-16T23:30:00Z'), terminalCardTotal: 175,
+    closedAt: at('2026-09-16T23:30:00Z'), terminalCardTotal: 75,
   },
 });
 const revisedPreview = DR.preview(revised);
 ok(revisedPreview.methods.card === 175 && revisedPreview.cardReconciliation.gap === 0,
   'same-shift revision inherits earlier services exactly once');
 
+const acct = fs.readFileSync(path.join(ROOT, 'assets/caisse-accounting/closing.js'), 'utf8');
+ok(/cardReport = buildDayReport\(null, 0, true\)/.test(acct) && /DR\.preview && !shiftOnly/.test(acct),
+  'the closing sheet expects this service\'s card only');
+ok(/shiftZ = buildDayReport\(counted, zAt, true\)/.test(acct) && acct.includes('showPostClose(shiftZ || report)'),
+  'the printed Z after a close is the service alone; the classeur keeps the day');
 ok(caisse.includes('id="clo-card-z"') && caisse.includes('Total carte du Z terminal'),
   'the real closing sheet asks for the terminal Z total');
 ok(caisse.includes("'Terminal + ' + fmtMAD(gap)") && caisse.includes("'Kiwi + ' + fmtMAD(Math.abs(gap))"),

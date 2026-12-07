@@ -240,12 +240,12 @@
     "sha": "f3ffbff952ccce15"
   },
   "assets/caisse-accounting.js": {
-    "v": "76",
-    "sha": "229bd2f71a9120d6"
+    "v": "77",
+    "sha": "2ca74c80eac93275"
   },
   "assets/caisse-app.js": {
-    "v": "75",
-    "sha": "eeaedec555e47063"
+    "v": "76",
+    "sha": "8d0a5a61a44dab5a"
   },
   "assets/caisse-cash-recovery.js": {
     "v": "1",
@@ -280,8 +280,8 @@
     "sha": "833b9fcb328b1d2a"
   },
   "assets/caisse-kitchen.js": {
-    "v": "64",
-    "sha": "2cf00c06a1512754"
+    "v": "65",
+    "sha": "473c55dba090f816"
   },
   "assets/caisse-lang.js": {
     "v": "254",
@@ -696,8 +696,8 @@
     "sha": "c249baa4e29df239"
   },
   "assets/day-report.js": {
-    "v": "68",
-    "sha": "86f1206220085db9"
+    "v": "69",
+    "sha": "2e237f66a64575df"
   },
   "assets/delivery-collect.js": {
     "v": "4",
@@ -1940,8 +1940,8 @@
     "sha": "f1887ce86784d47b"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "541",
-    "sha": "40ef0706f7f326c3"
+    "v": "542",
+    "sha": "3f7f9e4d22f3d171"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -2864,8 +2864,8 @@
     "sha": "8b9d4169cbf65676"
   },
   "assets/serveur/service.js": {
-    "v": "98",
-    "sha": "3a707c325e95e57a"
+    "v": "99",
+    "sha": "14a6c5419be81fc4"
   },
   "assets/service-requests.js": {
     "v": "7",

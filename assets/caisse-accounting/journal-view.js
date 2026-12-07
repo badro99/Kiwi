@@ -2,7 +2,7 @@
     /* Le rapport de l'instant. Non clôturé, sans comptage de tiroir : on ne
        demande ici que ce que le journal sait déjà. */
     function rpReport() {
-      try { return buildDayReport(null, 0); } catch (_) { return null; }
+      try { return buildDayReport(null, 0, true); } catch (_) { return null; }   // ce service seul, comme la clôture
     }
     function rpVocab() {
       try { return window.KiwiDayReport ? window.KiwiDayReport.vocab() : null; } catch (_) { return null; }

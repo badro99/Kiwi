@@ -108,7 +108,7 @@
       const movedHere = acknowledgedMove && acknowledgedMove.to === tableKey(id)
         && Number(acknowledgedMove.closedAt || 0) === closedAt;
       if (!movedHere && closedAt && createdTs && createdTs <= closedAt
-        && !(activeSeat && Number(activeSeat.since || 0) > closedAt)) return false;
+        && !(activeSeat && Math.max(Number(activeSeat.since || 0), Number(activeSeat.placed || 0)) > closedAt)) return false;   // placed : arrivée d'une visite déplacée (Browse, 7 déc.)
       /* A table is reused hundreds of times. Only tickets from its CURRENT
          session belong to this bill. Legacy employee rows have a server but no
          session; importing them is precisely how one new item became eight in

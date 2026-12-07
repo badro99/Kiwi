@@ -3450,7 +3450,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
             return;
           }
           const closedAt = Number(tableClosedAt[k] || 0);
-          const openTs = Number(s.opened_ts || 0);
+          const openTs = Math.max(Number(s.opened_ts || 0), Number(s.placed_ts || 0));   // une visite déplacée ici compte depuis son ARRIVÉE (placed_ts) : sinon la table réglée juste avant la prenait pour sa visite payée (Browse, 7 déc.)
           const move = phoneMovedVisits.get(String(s.id));
           // An older poll may still report the acknowledged visit at its source.
           if (move && move.from === k && move.to !== k && Number(s.seen_ts || 0) <= move.revision) return;
@@ -3471,7 +3471,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
             }
             return;
           }
-          seats.set(k, { session: s.id, since: s.opened_ts, revision: Number(s.seen_ts), creditCents: Math.max(0, Number(s.creditCents) || 0) });   /* payé sur un autre appareil (caisse/two-tills.js) */
+          seats.set(k, { session: s.id, since: s.opened_ts, placed: Number(s.placed_ts || 0), revision: Number(s.seen_ts), creditCents: Math.max(0, Number(s.creditCents) || 0) });   /* payé sur un autre appareil (caisse/two-tills.js) */
           /* S'asseoir depuis OrderPro réserve déjà réellement la table. Même
              avant l'acceptation du bon, le prochain tap doit ouvrir cette
              table et surtout pas recommencer par le nombre de couverts. */

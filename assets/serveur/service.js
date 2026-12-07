@@ -200,7 +200,7 @@ function ingestServiceOrders(data, asked) {
         const canonical = serviceStateVersion.get(id);
         /* Un instantané qui ferme la table (libre, réglée) mais plus ancien que la visite ouverte parle de la tablée
            d'avant : les deux heures viennent du serveur (étape 11, nuit simulée : table « Réglée » à 0 MAD, nouvelle tablée refusée). */
-        const before = canonical && (canonical.status === 'khawya' || canonical.status === 'khlass') && Number(session.opened_ts) > (Number(canonical.ts) || 0);
+        const before = canonical && (canonical.status === 'khawya' || canonical.status === 'khlass') && Math.max(Number(session.opened_ts) || 0, Number(session.placed_ts) || 0) > (Number(canonical.ts) || 0);   /* placed_ts : une addition déplacée sur une table réglée plus tôt est une nouvelle tablée ici (Browse, 7 déc. 2026) */
         if (id && tables[id] && ((tables[id].status === 'khawya' && !(canonical && canonical.status === 'khawya'))
           || (before && (tables[id].status === 'khawya' || tables[id].status === 'khlass')))) {
           tables[id].status = 'ka-yaklo'; delete tables[id].paidAt;

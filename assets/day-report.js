@@ -1234,7 +1234,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       openedAt: num(r.openedAt), dayOpenedAt: num(r.dayOpenedAt), openedBy: String(r.openedBy || ''),
       firstSaleAt: num(r.firstSaleAt), lastSaleAt: num(r.lastSaleAt),
       closedAt: num(r.closedAt),
-      txns: num(r.txns), gross: round2(r.gross), receivable: round2(r.receivable), net: round2(r.net), tips: round2(r.tips),
+      txns: num(r.txns), gross: round2(r.gross), receivable: round2(r.receivable), net: round2(r.net), tips: round2(r.tips), terminal: r.cardReconciliation && r.cardReconciliation.terminal != null ? round2(r.cardReconciliation.terminal) : null,   // terminal : le Z du TPE de CE service (clôture absolue)
       refunds: { count: num(r.refunds && r.refunds.count), amount: round2(r.refunds && r.refunds.amount) },
       discounts: { count: num(r.discounts && r.discounts.count), amount: round2(r.discounts && r.discounts.amount) },
       acomptes: r.acomptes ? { received: round2(r.acomptes.received), outstanding: round2(r.acomptes.outstanding) } : null,
@@ -1266,8 +1266,8 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     var methods = Object.assign({}, carried.methods);
     Object.keys(own.methods).forEach(function (m) { methods[m] = round2(num(methods[m]) + num(own.methods[m])); });
     report.methods = methods; if (carried.deliveries || own.deliveries) report.deliveries = (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'merge', a: carried.deliveries, b: own.deliveries }) || own.deliveries || null;   /* les livraisons du service précédent aussi */
-    /* `terminal` est le Z de la JOURNÉE ; après ajout d'un service précédent,
-       le montant Kiwi doit donc être recalculé sur la somme consolidée. */
+    /* Chaque clôture saisit le Z TPE de SON service (Browse, 7 déc. 2026 : clôture absolue) ; la journée compare
+       la somme des Z TPE à la somme carte, un service sans Z la laisse non vérifiée. */ if (report.cardReconciliation) report.cardReconciliation.terminal = carried.terminal == null || own.terminal == null ? null : round2(carried.terminal + own.terminal);
     refreshCardReconciliation(report);
     var cats = Object.create(null), order = [];
     carried.categories.concat(own.categories).forEach(function (c) {
