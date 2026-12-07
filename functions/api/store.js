@@ -45,7 +45,7 @@ import { cleanGuestDoc } from './order/_guest.js';
 import { cleanStorefront, STOREFRONT_FEATURE } from './shop/_settings.js'; import { cleanWebLinks, WEBLINKS_FEATURE } from './shop/_links.js';
 import { validateMonthReportPolicy } from './_month-report-policy.js';
 import { dayreportHistoryLost } from './_dayreport-history.js';
-import { json, entitledMerchant, activeAccountSession, isTillFor } from '../auth/_lib.js';
+import { json, entitledMerchant, activeAccountSession, isTillFor, isSeniorOperator } from '../auth/_lib.js';
 import { storeEditorTier, docBelowTier } from './_store-tier.js'; import { docWriteGuard, afterDocWrite } from './_permissions.js';
 import { storeEtag, storeTag } from './_store-etag.js';
 import { tenantFor, storeSubscriptionPending } from './_private.js';
@@ -471,7 +471,7 @@ function stripTeamCodes(doc) {
     for (const key of ['id', 'name', 'firstName', 'lastName', 'role', 'function', 'department', 'tillInventory', 'deleted', 'venueSlug']) {
       if (Object.hasOwn(m, key)) safe[key] = m[key];
     }
-    return safe;
+    return String(m.pinCode || m.password || '').trim() ? { ...safe, hasCode: true } : safe;   // hasCode, jamais le code (Mabs, 7 déc. 2026) : une page Équipe lue sans les codes publiait une liste vide (member-state.js › rosterHasUnresolved)
   }) };
 }
 
@@ -588,7 +588,7 @@ const OWNER_EDIT_FEATURES = new Set([HOTEL_UNITS_FEATURE, ECONOMAT_CATALOGUE_FEA
  * (assets/team.js › makeCode), donc tourné dans le dos du client. */
 async function editsRoster(request, env, merchant, feature) {
   if (!merchant) return false;
-  try { return (await entitledMerchant(request, env, merchant)) === merchant && await storeEditorTier(request, env, feature); }
+  try { return (await entitledMerchant(request, env, merchant)) === merchant && (await isSeniorOperator(request, env) || await storeEditorTier(request, env, feature)); }   // opérateur nommé : l'autorité de /api/admin/roster, pas le palier de SA session, verrouillée à chaque chargement (Mabs, 7 déc. 2026 : équipe lue sans codes, liste vide publiée)
   catch (_) { return false; }
 }
 

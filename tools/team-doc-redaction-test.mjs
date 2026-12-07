@@ -32,7 +32,7 @@ const { onRequestGet: storeGet, onRequestPost: storePost } =
   await import(pathToFileURL(path.join(ROOT, 'functions/api/store.js')).href);
 const { onRequestGet: teamLiveGet } = await import(pathToFileURL(path.join(ROOT, 'functions/api/team/live.js')).href);
 const { onRequestGet: employeeGet } = await import(pathToFileURL(path.join(ROOT, 'functions/api/employee.js')).href);
-const { tillToken, makeSession, sessionCookie, employeeToken, employeeCookie, DEMO_MERCHANTS } =
+const { tillToken, makeSession, sessionCookie, employeeToken, employeeCookie, DEMO_MERCHANTS, operatorToken, operatorIdToken } =
   await import(pathToFileURL(path.join(ROOT, 'functions/auth/_lib.js')).href);
 
 let fails = 0;
@@ -55,6 +55,8 @@ CREATE TABLE store_docs (merchant TEXT, feature TEXT, data TEXT, rev INTEGER, up
 CREATE TABLE staff_pins (id TEXT PRIMARY KEY, merchant TEXT, pin TEXT, name TEXT, role TEXT, created_ts INTEGER);
 CREATE TABLE employee_auth_versions (merchant TEXT NOT NULL, member_id TEXT NOT NULL, auth_version INTEGER NOT NULL DEFAULT 0, pin_digest TEXT NOT NULL, updated_ts INTEGER NOT NULL, PRIMARY KEY (merchant, member_id));
 CREATE TABLE pair_attempts (ip TEXT PRIMARY KEY, fails INTEGER, first_ts INTEGER, blocked_until INTEGER);
+CREATE TABLE session_locks (sid TEXT PRIMARY KEY, account_id TEXT NOT NULL, locked_ts INTEGER NOT NULL);
+CREATE TABLE operators (id TEXT PRIMARY KEY, label TEXT, salt TEXT NOT NULL, hash TEXT NOT NULL, created_ts INTEGER NOT NULL);
 `);
 db.prepare(`INSERT INTO accounts (id,email,business,salt,hash,created_ts,status,session_epoch) VALUES ('acc-1','o@amira.ma','Amira Boutique','s','h',?,'active',0)`).run(now);
 db.prepare(`INSERT INTO merchant_config (merchant,features,plan,type,account_id,name,status,till_epoch,updated_ts) VALUES (?, '{}','pro','boutique','acc-1','Amira Boutique','active',0,?)`).run(SHOP, now);
@@ -114,8 +116,10 @@ ok('le magasin du banc n’est pas un slug de démo (sinon tout passe)', !DEMO_M
   ok('une caisse appairée lit l’équipe SANS les codes', res.status === 200 && !CODES.test(body));
   const members = JSON.parse(body).data.members;
   ok('allowlist retains every till field and excludes known and future secrets',
-    JSON.stringify(Object.keys(members[0]).sort()) === JSON.stringify(Object.keys(allowed).sort()) &&
+    JSON.stringify(Object.keys(members[0]).sort()) === JSON.stringify([...Object.keys(allowed), 'hasCode'].sort()) &&
     Object.keys(allowed).every(k => members[0][k] === allowed[k]));
+  ok('…with hasCode, so a page reading it never publishes a roster without them (Mabs, 7 Dec 2026)',
+    members.every((m) => m.hasCode === true), JSON.stringify(members.map((m) => m.hasCode)));
   ok('…et sans les champs qui les portaient',
     members.every((m) => !('pinCode' in m) && !('password' in m)), JSON.stringify(members[0]));
   ok('…mais garde ce dont elle se sert : le nom et le rôle',
@@ -130,6 +134,20 @@ ok('le magasin du banc n’est pas un slug de démo (sinon tout passe)', !DEMO_M
 {
   const res = await get(storeGet, `https://k/api/store?feature=team&merchant=${SHOP}`, '');
   ok('sans preuve d’aucune sorte : 401, pas un document', res.status === 401);
+}
+{
+  /* Mabs, 7 Dec 2026: the operator view publishes codes through /api/admin/roster,
+     so it must read them too, whatever the tier of its own (locked) account session. */
+  db.prepare("INSERT INTO operators (id,label,salt,hash,created_ts) VALUES ('op-t','Test','s','h',1)").run();
+  const SID = 'a'.repeat(32);
+  const lockedOwn = await makeSession('acc-1', AUTH_SECRET, 0, SID);
+  db.prepare('INSERT INTO session_locks (sid,account_id,locked_ts) VALUES (?,?,?)').run(SID, 'acc-1', now);
+  const lockedOwner = await get(storeGet, `https://k/api/store?feature=team&merchant=${SHOP}`, sessionCookie(lockedOwn));
+  ok('the same session alone, locked, reads the team without codes but marked', lockedOwner.status === 200 && !CODES.test(await lockedOwner.clone().text()) && (await lockedOwner.json()).data.members.every((m) => m.hasCode), String(lockedOwner.status));
+  const op = `kiwi_op=${await operatorToken(AUTH_SECRET)}; kiwi_op_id=${await operatorIdToken(AUTH_SECRET, 'op-t')}; ` + sessionCookie(lockedOwn);
+  const res = await get(storeGet, `https://k/api/store?feature=team&merchant=${SHOP}`, op);
+  const body = await res.text();
+  ok('a named operator reads the codes it publishes, even on a locked session of its own', res.status === 200 && CODES.test(body), String(res.status));
 }
 
 /* ── 2. Écriture — le trou que la rédaction ouvrirait si on s'arrêtait là ─── */
