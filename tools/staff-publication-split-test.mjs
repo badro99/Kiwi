@@ -92,7 +92,9 @@ const trialAnswerNow = "subscription: { state: subscription, active: subscriptio
 const trialAnswerThen = "subscription: { state: subscription, active: subscription === 'active' } });";
 ok([trialImport, trialLet, trialRead, trialBorn, trialStart, trialAnswerNow].every((s) => routeNow.split(s).length === 2), 'the trial sits once in the route: import, read, answer, birth');
 const routeBase = routeNow.replace(trialImport, '').replace(trialLet, '').replace(trialRead, '').replace(trialAnswerNow, trialAnswerThen).replace(trialBorn, '').replace(trialStart, '').replace(contractImport, '').replace(contractRead, '').replace('type, plan, contract, pollMode', 'type, plan, pollMode').replace(blankGuard, '').replace(countryImport, '').replace(countryRead, '').replace(countryFields, '').replace(tierImport, '').replace(tierGuard, '').replace(ownerGuard, '').replace(holdImport, '').replace(holdBefore, '').replace(holdAfter, '')
-  .replace(ownerTierBefore, '').replace(redoAfter, '');
+  .replace(ownerTierBefore, '').replace(redoAfter, '')
+  /* 7 déc. (Mabs) : l'assistant relancé sur une boutique existante garde l'équipe (_wizard-keeps-team.js). */
+  .replace(" import { withExistingTeam } from './_wizard-keeps-team.js';", '').replace("    if (body.fresh === true && !bornNow) { const full = await withExistingTeam(env, merchant, body.pins); if (!full) return json({ error: 'staff-unavailable' }, 503); body.pins = full; }   // assistant relancé : l'équipe garde ses codes (Mabs, 7 déc.)\n", '');
 
 /* The function body, moved two spaces left, with `result` its own local. */
 /* 24 Nov (security review): a fourth parameter, opts, that only the console passes; keepRowIds never comes from a request body. */

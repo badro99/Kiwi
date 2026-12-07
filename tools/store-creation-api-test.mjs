@@ -28,6 +28,8 @@ const db = {
           const row = stores.get(args[0]); return row ? { account_id: row.account_id } : null;
         }
         if (q.startsWith('SELECT merchant, name, type, city, status, account_id FROM merchant_config WHERE merchant')) return stores.get(args[0]) || null;
+        if (q.startsWith("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'team'")) return docs.get('team:' + args[0]) || null;
+        if (q.startsWith('SELECT 1 AS x FROM merchant_config')) return stores.get(args[0]) ? { x: 1 } : null;
         if (q.startsWith('SELECT data FROM store_docs')) return docs.get(args[0]) || null;
         return null;
       },
@@ -58,7 +60,7 @@ const db = {
         }
         if (q.startsWith('DELETE FROM staff_pins')) { pins.set(args[0], []); return { success: true }; }
         if (q.startsWith('INSERT INTO staff_pins')) {
-          const [id, merchant, , name, role] = args;
+          const [id, merchant] = args, name = args[args.length - 3], role = args[args.length - 2];
           pins.set(merchant, [...(pins.get(merchant) || []), { id, name, role }]);
           return { success: true };
         }
@@ -113,4 +115,21 @@ result = await post({ fresh: true, merchant: 'hotel-alpha', name: 'Hotel Alpha',
 partial = await (await onRequestGet({ env, request: new Request('https://kiwi.test/api/me', { headers: { cookie } }) })).json();
 ok(result.status === 200 && partial.onboarded === true && partial.stores.length === 1,
   'retry completes the claimed store without a duplicate');
+/* Mabs Outfitters, 7 déc. 2026 : l'assistant relancé sur la boutique existante
+   n'envoie que le patron. Ikram (Manager) et Touaiba gardent leur code de caisse. */
+stores.set('mabs-outfitters', { merchant: 'mabs-outfitters', account_id: aid, name: 'Mabs Outfitters', status: 'active', type: 'boutique', city: 'Tanger', plan: null });
+pins.set('mabs-outfitters', [{ id: 'pin-owner', name: 'Achraf', role: 'Propriétaire' }, { id: 'pin-ikram', name: 'Ikram Gebron', role: 'Manager' }]);
+docs.set('team:mabs-outfitters', { data: JSON.stringify({ members: [
+  { id: 'mem-ikram', firstName: 'Ikram', lastName: 'Gebron', function: 'Manager', department: 'Caisse', pinCode: '2004' },
+  { id: 'mem-touaiba', firstName: 'Touaiba', lastName: '.', function: 'Manager', department: 'Caisse', pinCode: '3005' },
+  { id: 'mem-gone', firstName: 'Parti', lastName: 'Ancien', function: 'Caissier', pinCode: '4006' },
+  { id: 'mem-owner', firstName: 'Achraf', function: 'Propriétaire', department: 'Direction', pinCode: '1234' },
+], removed: [{ id: 'mem-gone' }] }) });
+result = await post({ fresh: true, merchant: 'mabs-outfitters', name: 'Mabs Outfitters', type: 'boutique', city: 'Tanger',
+  pins: [{ role: 'owner', name: 'Achraf', code: '1234' }] });
+const mabs = (pins.get('mabs-outfitters') || []).map((row) => row.name).sort();
+ok(result.status === 200, 'assistant re-run on an existing store accepted');
+ok(mabs.includes('Ikram Gebron') && mabs.includes('Touaiba .'), 'existing team keeps its till codes: ' + mabs.join(', '));
+ok(!mabs.includes('Parti Ancien'), 'a removed employee does not come back');
+ok(mabs.filter((n) => n === 'Achraf').length === 1, 'owner code written once');
 console.log(`✓ ${checks} store-creation API checks`);

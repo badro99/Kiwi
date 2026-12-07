@@ -34,7 +34,7 @@ import {
   json, activeAccountSession, slugMerchant, accountSlug, isOperator, isTillFor,
   employeeRoleOpensTill,
 } from '../auth/_lib.js';
-import { publishStaffCredentials, accountOwnerRole, codesToRedo } from './_staff-publication.js';
+import { publishStaffCredentials, accountOwnerRole, codesToRedo } from './_staff-publication.js'; import { withExistingTeam } from './_wizard-keeps-team.js';
 import { sessionTierAtLeast } from '../auth/_session-tier.js';
 import { codeHolds } from './_permissions.js';
 import { Countries, merchantCountry } from './_country.js';   // pays d'exploitation (owner, 24/11/2026)
@@ -613,6 +613,7 @@ export async function onRequestPost(context) {
     const holdCodes = await codeHolds(request, env, merchant, body, ownerTitled); if (holdCodes instanceof Response) return holdCodes; // hors du patron : homonyme d'un propriétaire refusé, identité nouvelle retenue AVANT publication, fermé en cas de doute (_permissions.js)
     const ownerTier = await sessionTierAtLeast(request, env, 'owner');
     body.replaceOwner = body.replaceOwner === true && ownerTier;   // « remplacer le propriétaire » : le patron seul (le wizard)
+    if (body.fresh === true && !bornNow) { const full = await withExistingTeam(env, merchant, body.pins); if (!full) return json({ error: 'staff-unavailable' }, 503); body.pins = full; }   // assistant relancé : l'équipe garde ses codes (Mabs, 7 déc.)
     const published = await publishStaffCredentials(env, merchant, body);
     if (published instanceof Response) return published;
     Object.assign(result, published);
