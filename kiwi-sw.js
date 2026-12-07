@@ -473,7 +473,7 @@ var SHELL = [
   /* Le reçu de caisse. Dans la coquille hors-ligne pour la même raison que le
      rapport journalier : un ticket s'imprime au comptoir, parfois sans réseau,
      et un client qui repart sans reçu ne revient pas le chercher. */
-  '/assets/receipt.js?v=58', '/assets/receipt-social.js?v=5', '/assets/close-hours.js?v=3', '/assets/receipt-country.js?v=2', '/assets/receipt-gift.js?v=4',
+  '/assets/receipt.js?v=59', '/assets/receipt-social.js?v=6', '/assets/close-hours.js?v=3', '/assets/receipt-country.js?v=2', '/assets/receipt-gift.js?v=4',
   '/assets/receipt-ui.js?v=7',
   '/assets/invoice.js?v=31',
   '/assets/merchant-config.js?v=309', '/assets/kiwi-country.js?v=5',

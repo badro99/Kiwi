@@ -91,16 +91,16 @@ ok('logos: three networks print as one row of ESC * 33 bands between « Suivez-n
   assert.ok(label > 0 && handle > label);
   assert.ok(!s.includes('Suivez-nous · Facebook'), 'the names are not printed as text once they are logos');
   const b = bands(bytes).filter((x) => x.i > label && x.i < handle);
-  assert.equal(b.length, 2, 'two 24-dot bands (48-dot logos)');
-  assert.ok(b.every((x) => x.w === 3 * 48 + 2 * 24), 'three logos and two gaps wide');
+  assert.equal(b.length, 1, 'one 24-dot band (24-dot logos, Mabs 7 Dec 2026: 48 was too big)');
+  assert.ok(b.every((x) => x.w === 3 * 24 + 2 * 16), 'three logos and two gaps wide');
   const ink = bytes.slice(b[0].i + 5, b[0].i + 5 + b[0].w * 3).filter(Boolean).length;
   assert.ok(ink > 100, 'the band carries ink');
-  assert.ok(s.indexOf('\x1B2', b[1].i) > 0 && s.indexOf('\x1B2', b[1].i) < handle, 'ESC 2 restores line spacing before the account');
+  assert.ok(s.indexOf('\x1B2', b[0].i) > 0 && s.indexOf('\x1B2', b[0].i) < handle, 'ESC 2 restores line spacing before the account');
 });
 
 ok('logos: only the networks named, in the order written, short names understood', () => {
   const one = bands(Array.from(L.escpos(docL('insta @mabs.outfitters'))));
-  assert.equal(one.length, 2); assert.equal(one[0].w, 48);
+  assert.equal(one.length, 1); assert.equal(one[0].w, 24);
   const two = L.html(docL('tik tok et FB @mabs.outfitters'));
   const labels = [...two.slice(two.indexOf('kr-icons'), two.indexOf('kr-handle')).matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(labels, ['TikTok', 'Facebook']);
@@ -136,7 +136,7 @@ ok('chosen logos: the settings keep a clean list, « none » and auto', () => {
 ok('chosen logos win over the names typed on the line, in the editor order', () => {
   assert.deepEqual(iconLabels(L.html(docI('@mabs.outfitters', 'instagram,tiktok'))), ['Instagram', 'TikTok']);
   const b = bands(Array.from(L.escpos(docI('Facebook @mabs.outfitters', 'tiktok'))));
-  assert.equal(b.length, 2); assert.equal(b[0].w, 48, 'one logo, the chosen one');
+  assert.equal(b.length, 1); assert.equal(b[0].w, 24, 'one logo, the chosen one');
 });
 
 ok('« none » prints no logo and keeps the typed names as words', () => {
@@ -148,7 +148,7 @@ ok('« none » prints no logo and keeps the typed names as words', () => {
 ok('chosen logos without an @account: « Suivez-nous », the logos, no empty big line', () => {
   const bytes = Array.from(L.escpos(docI('', 'instagram')));
   const s = latin(bytes);
-  assert.ok(s.includes('Suivez-nous') && bands(bytes).length === 2);
+  assert.ok(s.includes('Suivez-nous') && bands(bytes).length === 1);
   const i = s.indexOf('\x1D!\x11') >= 0 ? s.indexOf('\x1D!\x11') : s.indexOf('\x1D!\x01');
   assert.equal(s.slice(i + 3, i + 4), '\x1D', 'the double-size switch is followed straight by the reset, nothing printed');
   assert.ok(!L.html(docI('', '')).includes('Suivez-nous'), 'no line, no choice: nothing');
@@ -158,7 +158,7 @@ ok('a reprint keeps the choice, including « none »', () => {
   const d = L.build(SALE, { config: { msg: { social: 'Instagram @amira', icons: 'none' } } });
   const back = L.fromSnapshot(L.snapshot(d));
   assert.equal(back.foot.icons, 'none');
-  assert.equal(bands(Array.from(L.escpos(back))).filter((x) => x.w === 48).length, 0);
+  assert.equal(bands(Array.from(L.escpos(back))).filter((x) => x.w === 24).length, 0);
 });
 
 ok('the editor offers a chip per network, with its logo, and stores the choice', () => {

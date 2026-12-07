@@ -55,7 +55,7 @@
   };
   /* /CONTACT_BITMAPS */
 
-  var GAP = 24;   // points entre deux logos (3 mm)
+  var GAP = 16;   // points entre deux logos (2 mm)
   var WORD = /\b(facebook|fb|instagram|insta|ig|tik\s?tok)\b/gi;
   var JOIN = /^(?:[\s&+\/,·|•:–-]|\bet\b|\band\b|\by\b|و)*$/i;
   var keyOf = function (w) { w = w.toLowerCase().replace(/\s/g, ''); return w === 'fb' ? 'facebook' : (w === 'insta' || w === 'ig') ? 'instagram' : w; };
@@ -69,18 +69,20 @@
       left = JOIN.test(left) ? '' : left.replace(/\s+/g, ' ').replace(/^[\s&+\/,·|•:–-]+|[\s&+\/,·|•:–-]+$/g, '').trim();
       return { names: names, left: left };
     },
-    /* Une rangée de logos centrée (le pied est déjà en align center), en bandes ESC * 33. */
+    /* Une rangée de logos centrée (le pied est déjà en align center), en bandes ESC * 33.
+       Mabs, 7 déc. 2026 : les logos de 48 points (6 mm) étaient trop gros ; le pied
+       prend les petits de 24 points (3 mm), ceux de la ligne sous le nom. */
     escpos: function (names) {
-      var list = (names || []).filter(function (k) { return BITS[k]; });
+      var list = (names || []).filter(function (k) { return SBITS[k]; });
       if (!list.length) return [];
-      var w = list.length * SIZE + (list.length - 1) * GAP;
-      var cols = list.map(function (k) { var h = BITS[k], a = []; for (var i = 0; i < h.length; i += 2) a.push(parseInt(h.substr(i, 2), 16)); return a; });
+      var w = list.length * SSIZE + (list.length - 1) * GAP;
+      var cols = list.map(function (k) { var h = SBITS[k], a = []; for (var i = 0; i < h.length; i += 2) a.push(parseInt(h.substr(i, 2), 16)); return a; });
       var out = [0x1B, 0x33, 24];
-      for (var band = 0; band < SIZE / 24; band++) {
+      for (var band = 0; band < SSIZE / 24; band++) {
         out.push(0x1B, 0x2A, 33, w & 255, (w >> 8) & 255);
         cols.forEach(function (a, n) {
           if (n) for (var g = 0; g < GAP * 3; g++) out.push(0);
-          var from = band * SIZE * 3; for (var j = from; j < from + SIZE * 3; j++) out.push(a[j]);
+          var from = band * SSIZE * 3; for (var j = from; j < from + SSIZE * 3; j++) out.push(a[j]);
         });
         out.push(0x0A);
       }
@@ -91,8 +93,8 @@
     html: function (names) {
       var list = (names || []).filter(function (k) { return PATHS[k]; });
       if (!list.length) return '';
-      return '<div class="kr-c kr-icons" style="display:flex;justify-content:center;gap:3mm;margin:1.4mm 0 .8mm">' + list.map(function (k) {
-        return '<svg role="img" aria-label="' + NAMES[k] + '" viewBox="0 0 24 24" width="17" height="17" style="width:4.5mm;height:4.5mm"><path fill="currentColor" d="' + PATHS[k] + '"/></svg>';
+      return '<div class="kr-c kr-icons" style="display:flex;justify-content:center;gap:2mm;margin:1.2mm 0 .8mm">' + list.map(function (k) {
+        return '<svg role="img" aria-label="' + NAMES[k] + '" viewBox="0 0 24 24" width="12" height="12" style="width:3.2mm;height:3.2mm"><path fill="currentColor" d="' + PATHS[k] + '"/></svg>';
       }).join('') + '</div>';
     },
     /* Sous le nom du commerce (socialAt 'top', Vogue Home, 5 déc. 2026) : une seule

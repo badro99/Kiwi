@@ -2688,16 +2688,16 @@
     "sha": "b74099b9bbefa01d"
   },
   "assets/receipt-social.js": {
-    "v": "5",
-    "sha": "8888ce13452f63f5"
+    "v": "6",
+    "sha": "cd847fbb3f7693e2"
   },
   "assets/receipt-ui.js": {
     "v": "7",
     "sha": "f766fadc700734b9"
   },
   "assets/receipt.js": {
-    "v": "58",
-    "sha": "4c5774c38fb1fba9"
+    "v": "59",
+    "sha": "c48b333c89d59b92"
   },
   "assets/reception-view.js": {
     "v": "4",
