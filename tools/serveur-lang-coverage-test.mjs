@@ -120,8 +120,9 @@ ok(/const EMPLOYEE_I18N_ATTRS = \[[^\]]*'title'[^\]]*\]/.test(page), "title n'es
 ok(/attributes: true, attributeFilter: EMPLOYEE_I18N_ATTRS/.test(page), "l'observateur ne suit pas les attributs : un aria-label réécrit au rendu reste en français");
 ok(/mutation\.type === 'attributes'\) translateEmployeeAttrs\(mutation\.target\)/.test(page), "l'observateur ne traduit pas l'attribut qui vient de changer");
 
-/* La page lit les deux listes du fichier, chargé avant elle et sans defer. */
-ok(/<script src="assets\/serveur-lang\.js\?v=\d+"><\/script>/.test(page) && page.indexOf('assets/serveur-lang.js') < page.indexOf('window.KiwiServeurLang.translations'),
+/* La page lit les deux listes du fichier, chargé avant elle et sans defer (en tête du
+   paquet assets/serveur/lang.js depuis le 7 déc. 2026, que serveurTestSource déplie). */
+ok(/<script src="assets\/serveur-lang\.js(?:\?v=\d+)?"><\/script>/.test(page) && page.indexOf('assets/serveur-lang.js') < page.indexOf('window.KiwiServeurLang.translations'),
   "assets/serveur-lang.js n'est pas chargé, ou pas avant le script qui le lit");
 
 /* 5. aucun confirm() en français brut */

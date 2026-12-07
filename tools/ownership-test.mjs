@@ -27,6 +27,14 @@ export function inventory(root) {
   /* Concatenation splits: each part is a slice of one closure and is scanned
      through its bundle, the file the pages load. */
   for (const part of concatParts(root)) sources.delete(part);
+  /* The serveur bundles (tools/fixtures/serveur/split.json) are their files laid end to end; a file
+     that is not one of the app's parts (assets/serveur-lang.js, in assets/serveur/lang.js) reaches the
+     page only through its bundle, so it is read there, not twice. */
+  const serveurMap = path.join(root, 'tools/fixtures/serveur/split.json');
+  if (fs.existsSync(serveurMap)) {
+    const map = JSON.parse(fs.readFileSync(serveurMap, 'utf8'));
+    for (const files of Object.values(map.bundles || {})) for (const f of files) if (!(map.parts || []).includes(f)) sources.delete(f);
+  }
   for (const shell of ['dashboard.html', 'kiwi-caisse.html', 'kiwi-serveur.html']) {
     const html = fs.readFileSync(path.join(root, shell), 'utf8'), sequence = [], deferred = [];
     let i = 0;

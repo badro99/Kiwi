@@ -2835,10 +2835,6 @@
     "v": "1",
     "sha": "557630f38b3e26c5"
   },
-  "assets/serveur-lang.js": {
-    "v": "24",
-    "sha": "bfd31f30a5334aaf"
-  },
   "assets/serveur-paid-stay.js": {
     "v": "2",
     "sha": "e3b535518b573b05"
@@ -2850,6 +2846,10 @@
   "assets/serveur/app.js": {
     "v": "6",
     "sha": "4259d13a5df6aa2a"
+  },
+  "assets/serveur/lang.js": {
+    "v": "1",
+    "sha": "bfd31f30a5334aaf"
   },
   "assets/serveur/my-commission.js": {
     "v": "1",

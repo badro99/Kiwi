@@ -30,7 +30,9 @@ const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
 
 /* Les paquets et leurs fichiers. */
 const bundles = Object.keys(map.bundles);
-assert.deepEqual(bundles, ['assets/serveur/app.js', 'assets/serveur/service.js'], 'deux paquets, app.js puis service.js'); checks++;
+/* lang.js d'abord : le dictionnaire (assets/serveur-lang.js, hors parties) puis la place des fichiers par sujet
+   qui ne tiennent plus dans app.js et service.js (au plafond de fonctions), sans balise de plus (7 déc. 2026). */
+assert.deepEqual(bundles, ['assets/serveur/lang.js', 'assets/serveur/app.js', 'assets/serveur/service.js'], 'trois paquets, lang.js, app.js puis service.js'); checks++;
 for (const [bundle, files] of Object.entries(map.bundles)) {
   ok(read(bundle) === files.map(read).join(''), bundle + ' : livré identique à ses fichiers ; le refaire : node tools/serveur-bundle.mjs');
 }
@@ -73,7 +75,7 @@ for (const name of owners.keys()) ok(!declared.has(name), name + ' : aussi décl
 /* Tout ensemble se lit comme un seul script : une redéclaration lexicale y serait une erreur. */
 new vm.Script(serveurSource(), { filename: 'serveur-app (parties + noyau)' }); checks++;
 
-/* La page : les deux paquets juste avant le noyau, synchrones. */
+/* La page : les trois paquets juste avant le noyau, synchrones. */
 const stamps = JSON.parse(read('tools/asset-stamps.json'));
 const at = tags.findIndex((tag) => tag.includes(CORE + '?'));
 bundles.forEach((bundle, i) => ok(tags[at - bundles.length + i].match(/src="([^"]+)"/)[1] === bundle + '?v=' + stamps[bundle].v, bundle + ' chargé juste avant le noyau, dans l\'ordre'));

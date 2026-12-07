@@ -1,6 +1,9 @@
 {
-  "note": "L'app serveur, depuis l'étape 3 du rework (6 déc. 2026) : le noyau assets/serveur-app.js (état, écouteurs, démarrage) et ses fichiers par sujet (parts), livrés en deux paquets (bundles), chacun la concaténation exacte de ses fichiers. Chaque fonction a un seul propriétaire ; tools/serveur-split-test.mjs le tient. Après une modification d'un fichier : node tools/serveur-bundle.mjs.",
+  "note": "L'app serveur, depuis l'étape 3 du rework (6 déc. 2026) : le noyau assets/serveur-app.js (état, écouteurs, démarrage) et ses fichiers par sujet (parts), livrés en trois paquets (bundles) : lang.js (le dictionnaire assets/serveur-lang.js, puis les fichiers par sujet qui ne tiennent plus dans les deux autres, place libérée le 7 déc. 2026 sans nouvelle balise), chacun la concaténation exacte de ses fichiers. Chaque fonction a un seul propriétaire ; tools/serveur-split-test.mjs le tient. Après une modification d'un fichier : node tools/serveur-bundle.mjs.",
   "bundles": {
+    "assets/serveur/lang.js": [
+      "assets/serveur-lang.js"
+    ],
     "assets/serveur/app.js": [
       "assets/serveur/payment-support.js",
       "assets/serveur/basics.js",
