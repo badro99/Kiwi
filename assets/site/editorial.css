@@ -213,7 +213,7 @@ html[lang="ar"] .ed .data-table th { letter-spacing: 0; text-transform: none; fo
 .ed .calculator-fields--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ed .calculator-fields label { display: grid; align-content: space-between; gap: 14px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--ed-r-sm); background: rgba(0, 0, 0, .35); color: var(--text-faint); font-size: 14px; line-height: 1.4; }
 .ed .calculator-fields label > span { display: flex; align-items: baseline; gap: 8px; color: var(--text-faint); font-weight: 500; }
-.ed .calculator-fields input { width: 100%; min-width: 0; padding: 0 0 4px; border: 0; border-block-end: 1px solid var(--line-strong); border-radius: 0; background: transparent; color: var(--text); font: inherit; font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; outline: 0; transition: border-color 180ms var(--ease); }
+.ed .calculator-fields input { width: 100%; min-width: 0; min-height: 44px; padding: 0 0 4px; border: 0; border-block-end: 1px solid var(--line-strong); border-radius: 0; background: transparent; color: var(--text); font: inherit; font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; outline: 0; transition: border-color 180ms var(--ease); }
 .ed .calculator-fields input:focus { border-block-end-color: var(--mint); }
 .ed .calculator-results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-block-start: 12px; }
 .ed .calculator-results div { min-height: 112px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--ed-r-sm); background: rgba(242, 245, 243, .03); }

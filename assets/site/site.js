@@ -485,20 +485,48 @@
   /* Chaque mot d'un texte passe dans son élément ; les balises internes
    * (accent, bdi) gardent les leurs. Seules les vraies espaces coupent :
    * l'espace insécable française reste dans le mot. */
+  /* En arabe, une suite de mots latins (« Kiwi Pro ») reste un seul bloc
+   * isolé dans un bdi : coupée en blocs, elle se lirait à l'envers. */
+  var rtl = root.getAttribute('dir') === 'rtl';
+  var arabic = /[\u0600-\u06FF]/;
   function words(el, make) {
     var out = [];
+    var keep = function (node, text) {
+      var w = make(text);
+      var host = w.inner || w.outer;
+      host.textContent = '';
+      host.appendChild(node);
+      out.push(w);
+      return w.outer;
+    };
     var walk = function (node) {
       Array.prototype.slice.call(node.childNodes).forEach(function (n) {
+        if (n.nodeType === 1 && rtl && n.nodeName === 'BDI') {
+          var spot = document.createComment('');
+          n.parentNode.replaceChild(spot, n);
+          spot.parentNode.replaceChild(keep(n, n.textContent), spot);
+          return;
+        }
         if (n.nodeType === 1) { walk(n); return; }
         if (n.nodeType !== 3 || !/\S/.test(n.nodeValue)) return;
         var frag = document.createDocumentFragment();
-        n.nodeValue.split(/([ \t\n\r]+)/).forEach(function (part) {
-          if (!part) return;
-          if (/^[ \t\n\r]+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+        var parts = n.nodeValue.split(/([ \t\n\r]+)/).filter(Boolean);
+        for (var i = 0; i < parts.length; i++) {
+          var part = parts[i];
+          if (/^[ \t\n\r]+$/.test(part)) { frag.appendChild(document.createTextNode(part)); continue; }
+          if (rtl && !arabic.test(part)) {
+            var run = part;
+            while (i + 2 < parts.length && !arabic.test(parts[i + 2])) { run += parts[i + 1] + parts[i + 2]; i += 2; }
+            if (run !== part) {
+              var b = document.createElement('bdi'); b.textContent = run;
+              frag.appendChild(keep(b, run));
+              continue;
+            }
+          }
           var w = make(part);
           frag.appendChild(w.outer);
           out.push(w);
-        });
+        }
         n.parentNode.replaceChild(frag, n);
       });
     };

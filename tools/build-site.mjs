@@ -670,7 +670,7 @@ function renderTrade(trade, locale) {
       <div class="wrap"><div class="plan-box" data-reveal>
         <div>
           <p class="eyebrow">${esc(c.planEyebrow)}</p>
-          <h2 class="title" id="plan-title">${esc(planName ? c.planTitle.replace('{plan}', `Kiwi ${planName}`) : c.planAnyTitle)}</h2>
+          <h2 class="title" id="plan-title">${planName ? c.planTitle.split('{plan}').map(esc).join(`<bdi>Kiwi ${esc(planName)}</bdi>`) : esc(c.planAnyTitle)}</h2>
           <p class="price"><b>${formatPrice(planPrice.monthly, locale)}</b><span>${esc(pricingCopy[locale].currency)} ${esc(pricingCopy[locale].monthlySuffix)}</span></p>
           <p class="muted">${esc(planName && planPrice.annual ? c.planYearly.replace('{yearly}', formatPrice(planPrice.annual, locale)) : c.planFrom)}</p>
           <div class="actions">${arrowButton(signup(signupPlan), c.start, 'button--mint')}${arrowButton(`${HOME.routes[locale]}#pricing`, c.allPlans, 'button--ghost')}</div>
@@ -858,7 +858,7 @@ function renderCommerce(locale) {
       <div class="wrap"><div class="plan-box plan-box--quote" data-reveal>
         <div class="plan-lead">
           <p class="eyebrow">${esc(k.planEyebrow)}</p>
-          <h2 class="title" id="plan-title">${esc(k.planTitle)}</h2>
+          <h2 class="title" id="plan-title">${k.planTitle.split('Kiwi Commerce').map(esc).join('<bdi>Kiwi Commerce</bdi>')}</h2>
           <div class="actions plan-actions">${ask('button--mint')}${arrowButton(signup('basic'), c.start, 'button--ghost')}</div>
         </div>
         <div><p class="muted plan-body">${esc(k.planBody.replace('{price}', from))}</p><ul class="points">${k.planPoints.map((f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`).join('')}</ul></div>
