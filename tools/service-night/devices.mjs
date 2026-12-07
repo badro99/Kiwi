@@ -487,6 +487,13 @@ export async function waiterOrder(page, table, items) {
     page.lancerRetries = (page.lancerRetries || 0) + 1;
     await sleep(2500);
     if (await page.evaluate(() => { const b = document.querySelector('#td-footer [data-action="lancer"]'); return !!b && !!b.getClientRects().length; })) res = await lancer();
+    /* No « Lancer » left: the phone resent its held batch itself once it knew the visit was gone (svDrainPendingBatches).
+       Sent means nothing unsent and no batch held for this table, within ten seconds. */
+    else if (await page.waitForFunction((t) => { const own = (n) => { try { return eval(n); } catch (_) { return undefined; } };
+      const lines = (own('tableOrders') || {})[t] || [];
+      return !lines.some((l) => (+l.qty || 0) > (+l.sentQty || 0)) && !(typeof own('svReadPending') === 'function' && own('svReadPending')(t)); }, { timeout: 10000 }, String(table)).then(() => true, () => false)) {
+      res = { http: 200, ok: true, resentByPhone: true };
+    }
   }
   await waiterToFloor(page).catch(() => {});
   if (!(res.http === 200 && res.ok !== false)) throw new Error('« Lancer » answered ' + JSON.stringify(res).slice(0, res.held ? 700 : 200));
