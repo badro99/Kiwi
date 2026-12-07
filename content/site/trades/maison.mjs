@@ -48,7 +48,7 @@ export default {
         alt: 'L’écran des échanges du magasin.',
         points: [
           ['maison.gift', '<b>Le cadeau remonte en stock,</b> la nouvelle pièce sort.'],
-          ['caisse.returns', '<b>Retours, échanges et avoirs,</b> remboursement partiel compris.'],
+          ['caisse.returns', '<b>Retours, échanges et bons d’achat (avoirs),</b> remboursement partiel compris.'],
           ['stock.moves', '<b>Chaque correction de stock</b> est datée, avec son auteur.'],
         ],
       },
@@ -61,7 +61,8 @@ export default {
       ['tablet_mac', 'Caisse sur iPad', 'Le ticket part à l’imprimante du comptoir.', 'caisse.cloudprint'],
       ['wifi_off', 'Hors ligne', 'La caisse encaisse sans Internet.', 'caisse.offline'],
     ],
-    planWhy: 'Retours et avoirs, fiches clients, fidélité, promotions et marges sont dans Kiwi Plus.',
+    planWhy: 'Retours et bons d’achat, fiches clients, fidélité, promotions et marges sont dans Kiwi Plus.',
+    planPoints: ['Tout Basic : caisse avec scan, stock, tickets et rapport du jour', 'Retours, échanges et bons d’achat (avoirs)', 'Promotions et offres', 'Carte de fidélité dans le téléphone du client (Loyalty+, Wallet) et relances WhatsApp', 'Fiches clients', 'Suivi des ventes et des marges', 'Un établissement'],
     faq: [
       ['Mes vendeurs peuvent-ils négocier sans limite ?', 'Chaque remise porte un motif, et une remise qui sort de vos règles vous est signalée. Le ticket garde le prix affiché et le prix convenu.'],
       ['Comment reprendre un cadeau sans ticket ?', 'L’échange se fait depuis la caisse : la pièce rendue remonte en stock, la nouvelle sort, et l’échange est visible du propriétaire.'],
@@ -130,6 +131,7 @@ export default {
       ['wifi_off', 'Offline', 'The till sells without internet.', 'caisse.offline'],
     ],
     planWhy: 'Returns and store credit, customer records, loyalty, promotions and margins are in Kiwi Plus.',
+    planPoints: ['Everything in Basic: scanning till, stock, receipts and daily report', 'Returns, exchanges and store credit (credit notes)', 'Promotions and offers', 'Loyalty card in the customer’s phone (Loyalty+, Wallet) and WhatsApp follow-ups', 'Customer records', 'Sales and margin tracking', 'One location'],
     faq: [
       ['Can my staff bargain without limits?', 'Every discount carries a reason, and one outside your rules is flagged to you. The ticket keeps both the shelf price and the agreed price.'],
       ['How do I take back a gift without a receipt?', 'The exchange is done at the till: the returned piece goes back into stock, the new one goes out, and the owner can see the exchange.'],
@@ -184,7 +186,7 @@ export default {
         alt: 'شاشة التبديل في المتجر.',
         points: [
           ['maison.gift', '<b>الهدية ترجع إلى المخزون،</b> والقطعة الجديدة تخرج.'],
-          ['caisse.returns', '<b>الإرجاع والتبديل والأرصدة،</b> بما فيها الاسترداد الجزئي.'],
+          ['caisse.returns', '<b>الإرجاع والتبديل وبونات الشراء (avoir)،</b> بما فيها الاسترداد الجزئي.'],
           ['stock.moves', '<b>كل تصحيح في المخزون</b> مؤرَّخ ومعه اسم صاحبه.'],
         ],
       },
@@ -197,7 +199,8 @@ export default {
       ['tablet_mac', 'الكاشير على الآيباد', 'التذكرة تذهب إلى طابعة الكونطوار.', 'caisse.cloudprint'],
       ['wifi_off', 'دون إنترنت', 'الكاشير يبيع دون إنترنت.', 'caisse.offline'],
     ],
-    planWhy: 'الإرجاع والأرصدة، بطاقات الزبناء، الوفاء، العروض والهوامش كلها في Kiwi Plus.',
+    planWhy: 'الإرجاع وبونات الشراء، بطاقات الزبناء، الوفاء، العروض والهوامش كلها في Kiwi Plus.',
+    planPoints: ['كل مزايا Basic: كاشير بقارئ الباركود، المخزون، التذاكر والتقرير اليومي', 'الإرجاع والتبديل وبونات الشراء (avoir)', 'العروض والتخفيضات', 'بطاقة الوفاء في هاتف الزبون (Loyalty+‎، Wallet) والتذكير عبر WhatsApp', 'بطاقات الزبناء', 'تتبع المبيعات وهوامش الربح', 'محل واحد'],
     faq: [
       ['هل يستطيع البائعون المساومة دون حدود؟', 'لكل تخفيض سببه، والتخفيض الذي يخرج عن قواعدك يُنبَّه إليه. والتذكرة تحفظ الثمن المعروض والثمن المتفق عليه.'],
       ['كيف أسترجع هدية دون تذكرة؟', 'يتم التبديل من الكاشير: القطعة المرجعة تعود إلى المخزون، والجديدة تخرج، وصاحب المحل يرى التبديل.'],

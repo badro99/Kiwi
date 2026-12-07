@@ -334,7 +334,7 @@ var SHELL = [
      d'inscription la lisent à l'évaluation : sans elle hors ligne, un
      établissement retombe sur la famille par défaut. */
   '/assets/trades.js?v=10',
-  '/assets/plan-catalog.js?v=4',
+  '/assets/plan-catalog.js?v=5',
   '/assets/interactive/helpers.js?v=4', '/assets/native-push.js?v=1',
   '/assets/interactive/handlers.js?v=30',
   '/assets/interactive.js?v=77',

@@ -83,15 +83,15 @@
         "تخرج التذكرة وحدها عند التحصيل إذا كانت الطابعة مضبوطة. وتحمل إعادة الطباعة عبارة نسخة.",
         "تُطبع التذاكر العربية بحروف حقيقية. وإذا عجز الجهاز عن رسمها، يرفض Kiwi طباعة علامات استفهام.",
         "عبر البلوتوث أو USB، مباشرة من Chrome أو Edge، دون برنامج إضافي.",
-        "عبر Kiwi Printer Bridge، على حاسوب الكونتوار (ولو كان Windows 7 قديما) أو على جهاز Android، للطابعات الشبكية أو المثبتة مسبقا.",
-        "على الآيباد، يضع الكاشير التذكرة على الإنترنت ويطبعها جسر الكونتوار. يُربط مرة واحدة برمز من 6 أرقام.",
+        "عبر برنامج Kiwi الصغير (Kiwi Printer Bridge)، على حاسوب الكونطوار (ولو كان Windows 7 قديما) أو على جهاز Android، للطابعات الشبكية أو المثبتة مسبقا.",
+        "على الآيباد، يضع الكاشير التذكرة على الإنترنت ويطبعها برنامج Kiwi الصغير في الكونطوار. يُربط مرة واحدة برمز من 6 أرقام.",
         "في كاشير المطعم وكاشير البقالة، يُفتح الدرج عند التحصيل نقدا. والدفع بالبطاقة لا يفتحه.",
         "تفتح الصندوق برصيد، وتغلقه بالعدّ. يعرض Kiwi الفارق بين المتوقع والمعدود، ولا يسمح بإخفاء أي نقص.",
         "لكل موظف رمزه الشخصي. وإلغاء بيع محصَّل يتطلب رمز المسؤول.",
         "يتم الخصم بسبب محدد. والخصم الذي يخرج عن قواعدك يُبلَّغ به المالك.",
         "يجمع التقرير اليومي المبيعات حسب وسيلة الدفع، بعد خصم المبالغ المستردة، ويُطبع على طابعة التذاكر.",
         "تحمل الفواتير رقم ICE وIF وRC الخاص بالمحل. والضريبة على القيمة المضافة في الفاتورة هي نفسها في التذكرة، بالسنتيم.",
-        "ابتداء من Kiwi Plus: المرتجعات والاستبدال والإشعارات الدائنة، بما فيها الاسترداد الجزئي."
+        "ابتداء من Kiwi Plus: الإرجاع والتبديل وبونات الشراء (avoir)، بما فيها الاسترداد الجزئي."
       ],
       "publisher": {
         "@id": "https://kiwi-os.com/#organization"
@@ -154,7 +154,7 @@
           "name": "ما المعدات اللازمة للبدء؟",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "يكفي متصفح حديث على حاسوب PC أو Mac أو لوحة أو آيباد للبيع. وللتوسع: طابعة تذاكر ESC/POS، ودرج نقود موصول بالطابعة، وقارئ باركود USB. وغالبا يمكنك الاحتفاظ بمعداتك الحالية."
+            "text": "يكفي متصفح حديث على حاسوب PC أو Mac أو لوحة أو آيباد للبيع. وللتوسع: طابعة تذاكر، ودرج نقود موصول بالطابعة، وقارئ باركود USB. وغالبا يمكنك الاحتفاظ بمعداتك الحالية."
           }
         },
         {
@@ -162,7 +162,7 @@
           "name": "هل يمكن الطباعة من آيباد؟",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "نعم. متصفح Safari على الآيباد لا يصل إلى البلوتوث ولا إلى USB الخاص بالطابعة، لذلك يضع الكاشير التذكرة على الإنترنت، ويطبعها Kiwi Printer Bridge المثبت على حاسوب أو جهاز Android في الكونتوار."
+            "text": "نعم. متصفح Safari على الآيباد لا يصل إلى البلوتوث ولا إلى USB الخاص بالطابعة، لذلك يضع الكاشير التذكرة على الإنترنت، ويطبعها برنامج Kiwi الصغير (Kiwi Printer Bridge) المثبت على حاسوب أو جهاز Android في الكونطوار."
           }
         },
         {
@@ -265,7 +265,7 @@
           
         </article>
         <article class="row row--text" id="printers" aria-labelledby="printers-title" data-reveal>
-          <div class="row-copy"><p class="eyebrow"><bdi dir="ltr">03</bdi> · الطابعات</p><h2 class="subtitle" id="printers-title">طابعتك الحرارية، موصولة بالطريقة التي تناسبك.</h2><p class="muted">غالبا تحتفظ بالطابعة الموجودة أصلا على الكونتوار. يتكلم Kiwi لغة ESC/POS، وهي لغة أغلب طابعات التذاكر، ويمر من الطريق الذي يعمل عندك.</p><ul class="points"><li data-claim="caisse.print-direct"><i class="ms ms--check" aria-hidden="true"></i><span>عبر البلوتوث أو USB، مباشرة من Chrome أو Edge، دون برنامج إضافي.</span></li><li data-claim="caisse.bridge"><i class="ms ms--check" aria-hidden="true"></i><span>عبر Kiwi Printer Bridge، على حاسوب الكونتوار (ولو كان Windows 7 قديما) أو على جهاز Android، للطابعات الشبكية أو المثبتة مسبقا.</span></li><li data-claim="caisse.cloudprint"><i class="ms ms--check" aria-hidden="true"></i><span>على الآيباد، يضع الكاشير التذكرة على الإنترنت ويطبعها جسر الكونتوار. يُربط مرة واحدة برمز من 6 أرقام.</span></li><li data-claim="caisse.drawer"><i class="ms ms--check" aria-hidden="true"></i><span>في كاشير المطعم وكاشير البقالة، يُفتح الدرج عند التحصيل نقدا. والدفع بالبطاقة لا يفتحه.</span></li></ul></div>
+          <div class="row-copy"><p class="eyebrow"><bdi dir="ltr">03</bdi> · الطابعات</p><h2 class="subtitle" id="printers-title">طابعتك الحرارية، موصولة بالطريقة التي تناسبك.</h2><p class="muted">غالبا تحتفظ بالطابعة الموجودة أصلا على الكونطوار. يطبع Kiwi على أغلب طابعات التذاكر، من الطريق الذي يخدم عندك.</p><ul class="points"><li data-claim="caisse.print-direct"><i class="ms ms--check" aria-hidden="true"></i><span>عبر البلوتوث أو USB، مباشرة من Chrome أو Edge، دون برنامج إضافي.</span></li><li data-claim="caisse.bridge"><i class="ms ms--check" aria-hidden="true"></i><span>عبر برنامج Kiwi الصغير (Kiwi Printer Bridge)، على حاسوب الكونطوار (ولو كان Windows 7 قديما) أو على جهاز Android، للطابعات الشبكية أو المثبتة مسبقا.</span></li><li data-claim="caisse.cloudprint"><i class="ms ms--check" aria-hidden="true"></i><span>على الآيباد، يضع الكاشير التذكرة على الإنترنت ويطبعها برنامج Kiwi الصغير في الكونطوار. يُربط مرة واحدة برمز من 6 أرقام.</span></li><li data-claim="caisse.drawer"><i class="ms ms--check" aria-hidden="true"></i><span>في كاشير المطعم وكاشير البقالة، يُفتح الدرج عند التحصيل نقدا. والدفع بالبطاقة لا يفتحه.</span></li></ul></div>
           
         </article>
         <article class="row" id="cash-drawer" aria-labelledby="cash-drawer-title" data-reveal>
@@ -277,8 +277,8 @@
           <figure class="shot"><img src="/assets/features/caisse-journee-ar.webp?v=f2586603ee" width="2560" height="1600" alt="يوم البقالة التجريبية: المبالغ المحصلة، والديون الجارية، والمنتجات الأكثر مبيعا، ووسائل الدفع." loading="lazy" decoding="async"></figure>
         </article>
         <article class="row" id="credit-book" aria-labelledby="credit-book-title" data-reveal>
-          <div class="row-copy"><p class="eyebrow"><bdi dir="ltr">06</bdi> · دفتر الديون</p><h2 class="subtitle" id="credit-book-title">دفتر الديون، دون الكُنّاش.</h2><p class="muted">في الحي، نبيع للجيران بالدين. الكُنّاش يضيع أو يتلطخ، ولا أحد يتذكر المبلغ بالضبط. يحفظ Kiwi حساب كل زبون.</p><ul class="points"><li data-claim="caisse.carnet"><i class="ms ms--check" aria-hidden="true"></i><span>دفتر الديون يحفظ ما على كل زبون، وكل تسديد كامل أو جزئي.</span></li><li data-claim="caisse.returns"><i class="ms ms--check" aria-hidden="true"></i><span>ابتداء من Kiwi Plus: المرتجعات والاستبدال والإشعارات الدائنة، بما فيها الاسترداد الجزئي.</span></li></ul></div>
-          <figure class="shot"><img src="/assets/features/caisse-carnet-ar.webp?v=b1543fbbfb" width="2560" height="1600" alt="دفتر ديون البقالة التجريبية: كل جار وما عليه وتاريخ آخر حركة." loading="lazy" decoding="async"></figure>
+          <div class="row-copy"><p class="eyebrow"><bdi dir="ltr">06</bdi> · دفتر الديون</p><h2 class="subtitle" id="credit-book-title">دفتر الديون، دون الكُنّاش.</h2><p class="muted">في الحي، نبيع للجيران بالدين. الكُنّاش يضيع أو يتلطخ، ولا أحد يتذكر المبلغ بالضبط. يحفظ Kiwi حساب كل زبون.</p><ul class="points"><li data-claim="caisse.carnet"><i class="ms ms--check" aria-hidden="true"></i><span>دفتر الديون يحفظ ما على كل زبون، وكل تسديد كامل أو جزئي.</span></li><li data-claim="caisse.returns"><i class="ms ms--check" aria-hidden="true"></i><span>ابتداء من Kiwi Plus: الإرجاع والتبديل وبونات الشراء (avoir)، بما فيها الاسترداد الجزئي.</span></li></ul></div>
+          <figure class="shot"><img src="/assets/features/caisse-carnet-ar.webp?v=b1543fbbfb" width="2560" height="1600" alt="كناش الكريدي في البقالة التجريبية: كل جار وما عليه وتاريخ آخر حركة." loading="lazy" decoding="async"></figure>
         </article>
       </div>
     </section>
@@ -288,14 +288,14 @@
         <div class="plan-lead">
           <p class="eyebrow">Kiwi Basic</p>
           <h2 class="title" id="plan-title">الكاشير مشمول في Kiwi Basic.</h2>
-          <p class="muted">كل ما في هذه الصفحة مشمول ابتداء من Basic، باستثناء المرتجعات والاستبدال والإشعارات الدائنة التي تبدأ مع Plus.</p>
+          <p class="muted">كل ما في هذه الصفحة مشمول ابتداء من Basic، باستثناء الإرجاع والتبديل وبونات الشراء التي تبدأ مع Plus.</p>
           <p class="price"><span class="plan-amount"><bdi dir="ltr">150</bdi></span><span>درهم/شهر</span></p>
           <p class="muted plan-annual">أو <bdi dir="ltr">99</bdi> درهم في الشهر في الاشتراك السنوي، أي <bdi dir="ltr">1 188</bdi> درهم في السنة</p>
           <p class="plan-trial">15 يوما مجانا، دون التزام، ودون عمولة على مبيعاتك.</p>
           <div class="actions"><a class="button button--dark" href="/dashboard.html?plan=basic&amp;period=monthly" data-feature-cta="signup">ابدأ تجربتي لـ15 يوما <span class="arrow" aria-hidden="true"><i class="ms ms--north_east" aria-hidden="true"></i></span></a><a class="button button--ghost" href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%83%D8%A7%D8%B4%D9%8A%D8%B1%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A." target="_blank" rel="noreferrer" data-feature-cta="demo">اطلب عرضا توضيحيا <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></div>
         </div>
         <div class="plan-detail">
-          <p class="plan-includes">تشمل هذه الباقة</p><ul class="points"><li><i class="ms ms--check" aria-hidden="true"></i><span>دفتر ديون العملاء: سقف لكل زبون وكشف حساب عبر واتساب</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>نظام كاشير مع مسح الباركود</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>تتبع المخزون</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>إيصالات البيع</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>تقرير يومي</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>كاشير يعمل دون اتصال بالإنترنت</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>منشأة واحدة</span></li></ul>
+          <p class="plan-includes">تشمل هذه الباقة</p><ul class="points"><li><i class="ms ms--check" aria-hidden="true"></i><span>كناش الكريدي: سقف لكل زبون وكشف الحساب عبر واتساب</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>كاشير بقارئ الباركود</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>تتبع المخزون</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>تذاكر البيع</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>تقرير يومي</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>كاشير يبيع حتى بدون إنترنت</span></li><li><i class="ms ms--check" aria-hidden="true"></i><span>محل واحد</span></li></ul>
           <ul class="plan-ladder"><li class="is-main" data-plan="basic"><strong>Kiwi Basic</strong><span class="ladder-price">ابتداء من <bdi dir="ltr">150</bdi> درهم/شهر</span></li><li data-plan="plus"><strong>Kiwi Plus</strong><span class="ladder-price">ابتداء من <bdi dir="ltr">300</bdi> درهم/شهر</span></li></ul>
         </div>
       </div></div>
@@ -304,7 +304,7 @@
       <div class="wrap faq-grid">
         <div class="section-head"><h2 class="title" id="faq-title">أسئلة متكررة</h2></div>
         <div>
-          <div class="faq"><details><summary>هل يعمل كاشير Kiwi دون إنترنت؟<i class="ms ms--add" aria-hidden="true"></i></summary><p>نعم. يسجل الكاشير كل عملية بيع على الجهاز، ثم يرسلها حين يعود الاتصال. والبيع الذي يُعاد إرساله عدة مرات يُحتسب مرة واحدة.</p></details><details><summary>ما المعدات اللازمة للبدء؟<i class="ms ms--add" aria-hidden="true"></i></summary><p>يكفي متصفح حديث على حاسوب PC أو Mac أو لوحة أو آيباد للبيع. وللتوسع: طابعة تذاكر ESC/POS، ودرج نقود موصول بالطابعة، وقارئ باركود USB. وغالبا يمكنك الاحتفاظ بمعداتك الحالية.</p></details><details><summary>هل يمكن الطباعة من آيباد؟<i class="ms ms--add" aria-hidden="true"></i></summary><p>نعم. متصفح Safari على الآيباد لا يصل إلى البلوتوث ولا إلى USB الخاص بالطابعة، لذلك يضع الكاشير التذكرة على الإنترنت، ويطبعها Kiwi Printer Bridge المثبت على حاسوب أو جهاز Android في الكونتوار.</p></details><details><summary>هل يمكن أن تكون التذاكر بالعربية؟<i class="ms ms--add" aria-hidden="true"></i></summary><p>نعم. يرسم Kiwi الحروف العربية للطابعة الحرارية، فيتجنب علامات الاستفهام التي تظهرها طابعات كثيرة مكان الحروف.</p></details><details><summary>كم يكلف كاشير Kiwi؟<i class="ms ms--add" aria-hidden="true"></i></summary><p>يكلف Kiwi Basic مبلغ 150 درهما في الشهر، أو 99 درهما في الشهر في الاشتراك السنوي، أي 1188 درهما تُدفع مرة واحدة. الأيام الخمسة عشر الأولى مجانية ودون التزام. ولا يأخذ Kiwi أي عمولة على مبيعاتك.</p></details></div>
+          <div class="faq"><details><summary>هل يعمل كاشير Kiwi دون إنترنت؟<i class="ms ms--add" aria-hidden="true"></i></summary><p>نعم. يسجل الكاشير كل عملية بيع على الجهاز، ثم يرسلها حين يعود الاتصال. والبيع الذي يُعاد إرساله عدة مرات يُحتسب مرة واحدة.</p></details><details><summary>ما المعدات اللازمة للبدء؟<i class="ms ms--add" aria-hidden="true"></i></summary><p>يكفي متصفح حديث على حاسوب PC أو Mac أو لوحة أو آيباد للبيع. وللتوسع: طابعة تذاكر، ودرج نقود موصول بالطابعة، وقارئ باركود USB. وغالبا يمكنك الاحتفاظ بمعداتك الحالية.</p></details><details><summary>هل يمكن الطباعة من آيباد؟<i class="ms ms--add" aria-hidden="true"></i></summary><p>نعم. متصفح Safari على الآيباد لا يصل إلى البلوتوث ولا إلى USB الخاص بالطابعة، لذلك يضع الكاشير التذكرة على الإنترنت، ويطبعها برنامج Kiwi الصغير (Kiwi Printer Bridge) المثبت على حاسوب أو جهاز Android في الكونطوار.</p></details><details><summary>هل يمكن أن تكون التذاكر بالعربية؟<i class="ms ms--add" aria-hidden="true"></i></summary><p>نعم. يرسم Kiwi الحروف العربية للطابعة الحرارية، فيتجنب علامات الاستفهام التي تظهرها طابعات كثيرة مكان الحروف.</p></details><details><summary>كم يكلف كاشير Kiwi؟<i class="ms ms--add" aria-hidden="true"></i></summary><p>يكلف Kiwi Basic مبلغ 150 درهما في الشهر، أو 99 درهما في الشهر في الاشتراك السنوي، أي 1188 درهما تُدفع مرة واحدة. الأيام الخمسة عشر الأولى مجانية ودون التزام. ولا يأخذ Kiwi أي عمولة على مبيعاتك.</p></details></div>
           <aside class="ask"><div><h3>عندك سؤال آخر؟</h3><p>راسلنا على واتساب، وفريق Kiwi يجاوبك.</p></div><a class="button" href="https://wa.me/212624495159?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D8%A7%20%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%D9%8A%D8%A7%20%D9%84%D9%83%D8%A7%D8%B4%D9%8A%D8%B1%20Kiwi%20%D9%84%D9%85%D8%AD%D9%84%D9%8A%20%D8%A7%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D9%8A." target="_blank" rel="noreferrer" data-feature-cta="demo">راسلنا على واتساب <span class="arrow arrow--chat" aria-hidden="true"><i class="ms ms--chat" aria-hidden="true"></i></span></a></aside>
         </div>
       </div>
@@ -369,7 +369,7 @@
   <script src="/assets/liquid-lens.js?v=13" defer></script>
   <script src="/assets/trades.js?v=10" defer></script>
   <script src="/assets/landing-demo-funnel.js?v=11" defer></script>
-  <script src="/assets/site/site.js?v=405" defer></script>
+  <script src="/assets/site/site.js?v=407" defer></script>
   <script src="/assets/site/globe.js?v=13" defer></script>
   <script src="/assets/site/bands.js?v=2" defer></script>
 </body>

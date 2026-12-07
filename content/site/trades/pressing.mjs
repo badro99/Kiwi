@@ -62,6 +62,7 @@ export default {
       ['wifi_off', 'Hors ligne', 'La caisse encaisse sans Internet.', 'caisse.offline'],
     ],
     planWhy: 'Le module pressing s’ajoute à votre caisse Kiwi : dépôt, file de travail, retrait et tournées.',
+    planPoints: ['Dépôt pièce par pièce, une étiquette par pièce', 'File de travail : à faire, prête, en retard', 'Retrait par scan du ticket ou de l’étiquette', 'Acompte au dépôt, solde au retrait', 'Tarifs propres aux hôtels et aux entreprises', 'Collectes et livraisons en tournées', 'Rapport du jour et caisse utilisable hors ligne'],
     faq: [
       ['Chaque pièce a-t-elle sa propre étiquette ?', 'Oui. Une commande de cinq pièces donne cinq étiquettes, toutes rattachées au même ticket, pour rendre la bonne pièce au bon client.'],
       ['Le client est-il prévenu automatiquement ?', 'Kiwi n’envoie rien à votre place. Quand l’équipe prévient le client, la commande garde qui l’a fait, quand et par quel canal.'],
@@ -130,6 +131,7 @@ export default {
       ['wifi_off', 'Offline', 'The till takes payments without internet.', 'caisse.offline'],
     ],
     planWhy: 'The dry cleaning module comes with your Kiwi till: drop-off, work queue, pickup and rounds.',
+    planPoints: ['Item-by-item drop-off, one label per item', 'Work queue: to do, ready, late', 'Pickup by scanning the ticket or the label', 'Deposit at drop-off, balance at pickup', 'Own prices for hotels and companies', 'Collections and deliveries grouped in rounds', 'Daily report and a till that works offline'],
     faq: [
       ['Does every piece get its own tag?', 'Yes. An order of five pieces gives five tags, all tied to the same ticket, so the right piece goes back to the right customer.'],
       ['Is the customer notified automatically?', 'Kiwi sends nothing on your behalf. When your team tells the customer, the order records who did it, when and through which channel.'],
@@ -198,6 +200,7 @@ export default {
       ['wifi_off', 'دون إنترنت', 'الكاشير يحصّل دون إنترنت.', 'caisse.offline'],
     ],
     planWhy: 'وحدة المصبنة تأتي مع كاشير Kiwi: الإيداع، قائمة العمل، الاستلام والجولات.',
+    planPoints: ['الإيداع قطعة بقطعة، وملصق لكل قطعة', 'قائمة العمل: للإنجاز، جاهزة، متأخرة', 'الاستلام بمسح التذكرة أو الملصق', 'تسبيق عند الإيداع، والباقي عند الاستلام', 'أثمنة خاصة للفنادق والشركات', 'الجمع والتوصيل في جولات', 'تقرير يومي وكاشير يعمل حتى بدون إنترنت'],
     faq: [
       ['هل لكل قطعة ملصقها الخاص؟', 'نعم. طلب من خمس قطع يعطي خمسة ملصقات، كلها مربوطة بنفس التذكرة، لتعود كل قطعة إلى صاحبها.'],
       ['هل يُخبَر الزبون تلقائيا؟', 'لا يرسل Kiwi شيئا نيابة عنك. وحين يُخبر فريقك الزبون، يحفظ الطلب من أخبره، ومتى، وعبر أي وسيلة.'],

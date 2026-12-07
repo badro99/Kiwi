@@ -26,10 +26,10 @@
           "unit": "/mois",
           "tagline": "La caisse simple des petits commerces et épiceries",
           "feats": [
+            "Carnet de crédit client : plafond par client, relevé WhatsApp",
             "Caisse avec scan de codes-barres",
             "Suivi du stock",
             "Tickets de caisse",
-            "Carnet de crédit client",
             "Rapport journalier",
             "Caisse utilisable hors ligne",
             "Un établissement"
@@ -43,9 +43,9 @@
           "feats": [
             "Tout Basic",
             "Catalogue par tailles et couleurs",
-            "Retours, échanges et avoirs",
+            "Retours, échanges et bons d’achat (avoirs)",
             "Promotions et offres",
-            "Loyalty+ : carte Wallet et relances WhatsApp",
+            "Carte de fidélité dans le téléphone du client (Loyalty+, Wallet) et relances WhatsApp",
             "Fiches clients",
             "Suivi des ventes et des marges",
             "Un établissement"
@@ -61,13 +61,13 @@
             "Plan de salle interactif",
             "Prise de commande par les serveurs",
             "Écran cuisine",
-            "OrderPro Restaurant",
+            "Commande par QR à table (OrderPro)",
             "Carte multilingue",
             "Lien de réservation",
             "Recettes, ingrédients et coût matière",
             "Accès employés avec permissions",
             "Planning, pointage et paie",
-            "Kiwi IQ avancé",
+            "L’assistant Kiwi qui explique vos chiffres (Kiwi IQ avancé)",
             "Support prioritaire sur WhatsApp",
             "Un établissement"
           ]
@@ -80,10 +80,10 @@
           "feats": [
             "Tout Pro",
             "Établissements illimités",
-            "Pilotage multi-établissements",
+            "Tous vos magasins sur un seul écran",
             "Gestion multi-pays",
-            "API entreprise",
-            "Account manager dédié"
+            "Connexion à vos autres logiciels (API)",
+            "Un conseiller Kiwi rien que pour vous"
           ]
         },
         "ultimate": {
@@ -119,10 +119,10 @@
           "unit": "/month",
           "tagline": "A simple till for small shops and grocers",
           "feats": [
+            "Customer credit book: per-customer limit, WhatsApp statement",
             "Till with barcode scanning",
             "Stock tracking",
             "Sales receipts",
-            "Customer credit book",
             "Daily report",
             "Offline till",
             "One location"
@@ -136,9 +136,9 @@
           "feats": [
             "Everything in Basic",
             "Catalogue by size and colour",
-            "Returns, exchanges and credit notes",
+            "Returns, exchanges and store credit (credit notes)",
             "Promotions and offers",
-            "Loyalty+: Wallet card and WhatsApp follow-ups",
+            "Loyalty card in the customer’s phone (Loyalty+, Wallet) and WhatsApp follow-ups",
             "Customer records",
             "Sales and margin tracking",
             "One location"
@@ -154,13 +154,13 @@
             "Interactive floor plan",
             "Waiter order taking",
             "Kitchen display",
-            "OrderPro Restaurant",
+            "QR ordering at the table (OrderPro)",
             "Multilingual menu",
             "Booking link",
             "Recipes, ingredients and food cost",
             "Employee access with permissions",
             "Scheduling, time tracking and payroll",
-            "Advanced Kiwi IQ",
+            "The Kiwi assistant that explains your numbers (advanced Kiwi IQ)",
             "Priority support on WhatsApp",
             "One location"
           ]
@@ -173,10 +173,10 @@
           "feats": [
             "Everything in Pro",
             "Unlimited locations",
-            "Multi-location management",
+            "All your shops on one screen",
             "Multi-country management",
-            "Enterprise API",
-            "Dedicated account manager"
+            "Connection to your other software (API)",
+            "A Kiwi advisor just for you"
           ]
         },
         "ultimate": {
@@ -212,13 +212,13 @@
           "unit": "/شهر",
           "tagline": "كاشير بسيط للمحلات الصغيرة والبقالات",
           "feats": [
-            "نظام كاشير مع مسح الباركود",
+            "كناش الكريدي: سقف لكل زبون وكشف الحساب عبر واتساب",
+            "كاشير بقارئ الباركود",
             "تتبع المخزون",
-            "إيصالات البيع",
-            "دفتر ديون العملاء",
+            "تذاكر البيع",
             "تقرير يومي",
-            "كاشير يعمل دون اتصال بالإنترنت",
-            "منشأة واحدة"
+            "كاشير يبيع حتى بدون إنترنت",
+            "محل واحد"
           ]
         },
         "plus": {
@@ -229,12 +229,12 @@
           "feats": [
             "كل مزايا Basic",
             "كتالوج حسب المقاسات والألوان",
-            "المرتجعات والاستبدال والإشعارات الدائنة",
+            "الإرجاع والتبديل وبونات الشراء (avoir)",
             "العروض والتخفيضات",
-            "Loyalty+‎: بطاقة Wallet وتذكير الزبائن عبر WhatsApp",
-            "ملفات العملاء",
+            "بطاقة الوفاء في هاتف الزبون (Loyalty+‎، Wallet) والتذكير عبر WhatsApp",
+            "بطاقات الزبناء",
             "تتبع المبيعات وهوامش الربح",
-            "منشأة واحدة"
+            "محل واحد"
           ]
         },
         "pro": {
@@ -244,18 +244,18 @@
           "tagline": "كل مزايا Plus + الصالة والمطبخ والفريق",
           "feats": [
             "كل مزايا Plus",
-            "مخطط تفاعلي للصالة",
-            "تسجيل الطلبات بواسطة النُّدُل",
+            "مخطط القاعة التفاعلي",
+            "أخذ الطلبات من طرف النوادل",
             "شاشة المطبخ",
-            "OrderPro Restaurant",
+            "الطلب بـQR من الطاولة (OrderPro)",
             "قائمة طعام متعددة اللغات",
             "رابط الحجز",
             "الوصفات والمكونات وتكلفة المواد",
             "دخول الموظفين بصلاحيات محددة",
             "الجداول وتسجيل الحضور والرواتب",
-            "Kiwi IQ المتقدم",
+            "مساعد Kiwi الذي يشرح أرقامك (Kiwi IQ المتقدم)",
             "دعم ذو أولوية عبر WhatsApp",
-            "منشأة واحدة"
+            "محل واحد"
           ]
         },
         "ultra": {
@@ -265,11 +265,11 @@
           "tagline": "منشآت متعددة وبلدان متعددة",
           "feats": [
             "كل مزايا Pro",
-            "عدد غير محدود من المنشآت",
-            "إدارة منشآت متعددة",
+            "عدد غير محدود من المحلات",
+            "كل محلاتك في شاشة واحدة",
             "إدارة في بلدان متعددة",
-            "واجهة API للمؤسسات",
-            "مدير حساب مخصص"
+            "الربط مع برامجك الأخرى (API)",
+            "مستشار من Kiwi خاص بك"
           ]
         },
         "ultimate": {

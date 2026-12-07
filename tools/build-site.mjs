@@ -547,7 +547,7 @@ function renderHome(locale) {
           <p class="visually-hidden">${esc(h.hero.eyebrow)}</p>
           <h1 class="display" id="hero-title">${h.hero.title}</h1>
           <p class="lede">${esc(h.hero.deck)}</p>
-          <div class="hero-actions">${arrowButton(signup('basic'), c.start)}${arrowButton(`${HOME.routes[locale]}?demo=1`, c.demo, 'button--ghost', ' data-kiwi-demo')}</div>
+          <div class="hero-actions">${arrowButton(signup('basic'), c.start)}${chatButton(wa(pricingCopy[locale].demoMessages.demo), c.heroChat, 'button--ghost')}</div>
         </div>
       </div>
       ${heroVisual(locale, ['dashboard', h.hero.dashAlt], [TRADE_COPY.restaurant.shots.hero, TRADE_COPY.restaurant[locale].heroAlt, { href: TRADES[0].routes[locale], icon: TRADES[0].icon, name: TRADE_COPY.restaurant[locale].name }], h.hero.demoLabel, tradeSwitch(locale))}
@@ -664,6 +664,8 @@ function renderTrade(trade, locale) {
           ${figure(t.figures[i], locale, row.alt)}
         </article>`).join('');
   const also = tc.also.map(([ic, title, text, claim]) => `<li${claim ? ` data-claim="${esc(claim)}"` : ''}>${icon(ic)}<h3>${esc(title)}</h3><p>${esc(text)}</p></li>`).join('');
+  // Une page métier peut lister ce que SON plan lui apporte (planPoints) ;
+  // sinon, les lignes du plan dans la grille tarifaire.
   const tierFeatures = pricingCopy[locale].tiers[planIdx].features;
   const planPrice = prices[planIdx];
   const planBlock = `<section class="section" aria-labelledby="plan-title">
@@ -675,7 +677,7 @@ function renderTrade(trade, locale) {
           <p class="muted">${esc(planName && planPrice.annual ? c.planYearly.replace('{yearly}', formatPrice(planPrice.annual, locale)) : c.planFrom)}</p>
           <div class="actions">${arrowButton(signup(signupPlan), c.start, 'button--mint')}${arrowButton(`${HOME.routes[locale]}#pricing`, c.allPlans, 'button--ghost')}</div>
         </div>
-        <div><p class="muted plan-why">${esc(tc.planWhy)}</p><ul class="points">${tierFeatures.map((f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`).join('')}</ul></div>
+        <div><p class="muted plan-why">${esc(tc.planWhy)}</p><ul class="points">${(tc.planPoints ?? tierFeatures).map((f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`).join('')}</ul></div>
       </div></div>
     </section>`;
   const related = tc.related.map(([href, label]) => `<li><a href="${esc(href)}">${icon('arrow_forward', 'flip')}${esc(label)}</a></li>`).join('');
@@ -692,7 +694,7 @@ function renderTrade(trade, locale) {
           <p class="eyebrow">${esc(tc.eyebrow)}</p>
           <h1 class="display display--trade" id="hero-title">${esc(tc.h1)}</h1>
           <p class="lede">${esc(tc.deck)}</p>
-          <div class="hero-actions">${arrowButton(signup(signupPlan), c.start)}${arrowButton(`${HOME.routes[locale]}?demo=1`, c.demo, 'button--ghost', ' data-kiwi-demo')}</div>
+          <div class="hero-actions">${arrowButton(signup(signupPlan), c.start)}${chatButton(wa(pricingCopy[locale].demoMessages.demo), c.heroChat, 'button--ghost')}</div>
           <p class="hero-note">${esc(planName ? c.heroPlan.replace('{plan}', `Kiwi ${planName}`).replace('{price}', formatPrice(planPrice.monthly, locale)) : c.heroAny.replace('{price}', formatPrice(prices[0].monthly, locale)))}</p>
         </div>
       </div>

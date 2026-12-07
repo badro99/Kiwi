@@ -27,7 +27,7 @@ export default {
         body: 'Ce qui arrive aujourd’hui, ce qui part, ce qui reste à encaisser. Les réservations des plateformes rejoignent celles du direct.',
         alt: 'La réception Kiwi : arrivées du jour, départs et soldes à encaisser.',
         points: [
-          ['hotel.channels', '<b>Calendriers Booking.com, Airbnb et Expedia</b> reliés chambre par chambre, par leur lien iCal.'],
+          ['hotel.channels', '<b>Calendriers Booking.com, Airbnb et Expedia</b> reliés chambre par chambre, par le lien de calendrier que donne chaque plateforme (iCal).'],
           ['hotel.icalexport', '<b>Kiwi publie aussi votre calendrier,</b> pour fermer les dates déjà vendues ailleurs.'],
           ['hotel.secret', '<b>Les liens privés des plateformes</b> sont gardés chiffrés.'],
         ],
@@ -49,7 +49,7 @@ export default {
         points: [
           ['hotel.tax', '<b>Taxe de séjour</b> par établissement et par type de chambre, exonérés exclus.'],
           ['hotel.invoice', '<b>L’agence et le client</b> reçoivent chacun leur facture numérotée.'],
-          ['hotel.paper', '<b>Proforma A4</b> une ligne par nuit, encaissements et ICE du compte facturé.'],
+          ['hotel.paper', '<b>Facture provisoire (proforma) A4,</b> une ligne par nuit, encaissements et ICE du compte facturé.'],
         ],
       },
     ],
@@ -62,6 +62,7 @@ export default {
       ['smartphone', 'Accords sur votre téléphone', 'Une annulation peut attendre votre accord, depuis votre téléphone.', 'home.approvals'],
     ],
     planWhy: 'Le module hôtel s’ajoute à votre caisse Kiwi. Le restaurant de la maison, s’il y en a un, utilise les outils de Kiwi Pro.',
+    planPoints: ['Réception : arrivées, départs et soldes du jour', 'Plan des chambres par étage, avec l’état de chacune', 'Calendriers Booking.com, Airbnb et Expedia reliés', 'Note de séjour avec la taxe de séjour', 'Repas du restaurant sur la note de la chambre', 'Factures pour le client et pour l’agence, avec ICE', 'Caisse de réception utilisable hors ligne'],
     faq: [
       ['Kiwi remplace-t-il Booking.com ou Airbnb ?', 'Non. Kiwi relie leurs calendriers chambre par chambre : les réservations arrivent dans Kiwi, et Kiwi publie votre propre calendrier pour fermer les dates vendues ailleurs.'],
       ['La taxe de séjour est-elle calculée ?', 'Oui, au taux que vous fixez par établissement et par type de chambre. Les clients exonérés en sont exclus, et sans taux réglé rien n’est facturé.'],
@@ -95,7 +96,7 @@ export default {
         body: 'Who arrives today, who leaves, what’s left to collect. Platform bookings sit next to direct ones.',
         alt: 'The Kiwi front desk: today’s arrivals, departures and balances due.',
         points: [
-          ['hotel.channels', '<b>Booking.com, Airbnb and Expedia calendars</b> linked room by room, through their iCal link.'],
+          ['hotel.channels', '<b>Booking.com, Airbnb and Expedia calendars</b> linked room by room, through the calendar link each platform gives you (iCal).'],
           ['hotel.icalexport', '<b>Kiwi publishes your calendar too,</b> to close dates already sold elsewhere.'],
           ['hotel.secret', '<b>Private platform links</b> are stored encrypted.'],
         ],
@@ -117,7 +118,7 @@ export default {
         points: [
           ['hotel.tax', '<b>Tourist tax</b> per property and per room type, exempt guests left out.'],
           ['hotel.invoice', '<b>The agency and the guest</b> each get their own numbered invoice.'],
-          ['hotel.paper', '<b>A4 pro forma</b> one line per night, payments and the billed account’s ICE.'],
+          ['hotel.paper', '<b>Provisional A4 invoice (pro forma),</b> one line per night, payments and the billed account’s ICE.'],
         ],
       },
     ],
@@ -130,6 +131,7 @@ export default {
       ['smartphone', 'Approvals on your phone', 'A cancellation can wait for your OK, from your phone.', 'home.approvals'],
     ],
     planWhy: 'The hotel module comes with your Kiwi till. The house restaurant, if there is one, uses the Kiwi Pro tools.',
+    planPoints: ['Front desk: today’s arrivals, departures and balances', 'Room plan by floor, with the state of each room', 'Booking.com, Airbnb and Expedia calendars linked', 'Stay bill with the tourist tax', 'Restaurant meals charged to the room bill', 'Invoices for the guest and for the agency, with ICE', 'Front desk till that works offline'],
     faq: [
       ['Does Kiwi replace Booking.com or Airbnb?', 'No. Kiwi links their calendars room by room: bookings arrive in Kiwi, and Kiwi publishes your own calendar to close dates sold elsewhere.'],
       ['Is the tourist tax calculated?', 'Yes, at the rate you set per property and per room type. Exempt guests are left out, and with no rate set nothing is charged.'],
@@ -163,7 +165,7 @@ export default {
         body: 'من يصل اليوم، ومن يغادر، وما بقي للتحصيل. وحجوزات المنصات تجلس بجانب الحجوزات المباشرة.',
         alt: 'استقبال Kiwi: وصول اليوم والمغادرة والأرصدة المستحقة.',
         points: [
-          ['hotel.channels', '<b>تقويمات Booking.com وAirbnb وExpedia</b> مربوطة غرفة بغرفة عبر رابط iCal.'],
+          ['hotel.channels', '<b>تقويمات Booking.com وAirbnb وExpedia</b> مربوطة غرفة بغرفة عبر رابط التقويم الذي تعطيه كل منصة (iCal).'],
           ['hotel.icalexport', '<b>Kiwi ينشر تقويمك أيضا،</b> لإغلاق التواريخ المبيعة في مكان آخر.'],
           ['hotel.secret', '<b>الروابط الخاصة للمنصات</b> تُحفظ مشفّرة.'],
         ],
@@ -198,6 +200,7 @@ export default {
       ['smartphone', 'موافقتك من هاتفك', 'يمكن أن ينتظر الإلغاء موافقتك من هاتفك.', 'home.approvals'],
     ],
     planWhy: 'وحدة الفندق تأتي مع كاشير Kiwi. ومطعم الدار، إن وُجد، يستعمل أدوات Kiwi Pro.',
+    planPoints: ['الاستقبال: وصول اليوم ومغادرته والمبالغ المتبقية', 'مخطط الغرف حسب الطابق، مع حالة كل غرفة', 'تقويمات Booking.com وAirbnb وExpedia مربوطة', 'حساب الإقامة مع ضريبة الإقامة', 'وجبات المطعم تُسجَّل في حساب الغرفة', 'فواتير للنزيل وللوكالة، بالـICE', 'كاشير الاستقبال يعمل حتى بدون إنترنت'],
     faq: [
       ['هل يعوّض Kiwi منصة Booking.com أو Airbnb؟', 'لا. يربط Kiwi تقويماتها غرفة بغرفة: الحجوزات تصل إلى Kiwi، وKiwi ينشر تقويمك لإغلاق التواريخ المبيعة في مكان آخر.'],
       ['هل تُحسب ضريبة الإقامة؟', 'نعم، بالسعر الذي تحدده لكل مؤسسة ولكل نوع غرفة. والنزلاء المعفيون مستثنون، ودون سعر محدد لا يُحتسب شيء.'],

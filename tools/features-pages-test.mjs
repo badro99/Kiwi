@@ -55,8 +55,8 @@ ok(build.status === 0, 'tools/build-features.mjs --check : les pages suivent leu
 const tierHas = (plan, label) => pricing.fr.tiers[PLAN_INDEX[plan]].features.includes(label);
 ok(FEATURE_PAGES.find((p) => p.id === 'caisse').plan === 'basic' && tierHas('basic', 'Caisse avec scan de codes-barres'), 'la caisse est vendue avec Basic, qui la liste');
 ok(FEATURE_PAGES.find((p) => p.id === 'stock').plan === 'basic' && tierHas('basic', 'Suivi du stock'), 'le stock est vendu avec Basic, qui le liste');
-ok(FEATURE_PAGES.find((p) => p.id === 'orderpro').plan === 'pro' && tierHas('pro', 'OrderPro Restaurant') && !tierHas('plus', 'OrderPro Restaurant'), 'OrderPro est vendu avec Pro, pas avec Plus');
-const PLAN_LABEL = { plus: { 'caisse.returns': 'Retours, échanges et avoirs', 'stock.variants': 'Catalogue par tailles et couleurs', 'stock.margin': 'Suivi des ventes et des marges' }, pro: { 'stock.recipes': 'Recettes, ingrédients et coût matière' } };
+ok(FEATURE_PAGES.find((p) => p.id === 'orderpro').plan === 'pro' && tierHas('pro', 'Commande par QR à table (OrderPro)') && !tierHas('plus', 'Commande par QR à table (OrderPro)'), 'OrderPro est vendu avec Pro, pas avec Plus');
+const PLAN_LABEL = { plus: { 'caisse.returns': 'Retours, échanges et bons d’achat (avoirs)', 'stock.variants': 'Catalogue par tailles et couleurs', 'stock.margin': 'Suivi des ventes et des marges' }, pro: { 'stock.recipes': 'Recettes, ingrédients et coût matière' } };
 
 /* 3 · Les promesses et leurs preuves. */
 const claimsMap = JSON.parse(read('tools/feature-claims-map.json'));

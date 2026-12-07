@@ -9,9 +9,9 @@ Kiwi also builds Kiwi Commerce, an online store connected to the till, priced on
 All prices are in Moroccan dirhams (MAD). Every plan starts with a 15-day free trial.
 
 - Kiwi Basic: 150 MAD a month, or 99 MAD a month on the annual plan (1,188 MAD a year). Customer credit book: per-customer limit, WhatsApp statement; Till with barcode scanning; Stock tracking; Sales receipts; Daily report; Offline till; One location.
-- Kiwi Plus: 300 MAD a month, or 249 MAD a month on the annual plan (2,988 MAD a year). Everything in Basic; Catalogue by size and colour; Returns, exchanges and credit notes; Promotions and offers; Loyalty+: Wallet card and WhatsApp follow-ups; Customer records; Sales and margin tracking; One location.
-- Kiwi Pro: 399 MAD a month, or 349 MAD a month on the annual plan (4,188 MAD a year). Everything in Plus; Interactive floor plan; Waiter order taking; Kitchen display; OrderPro Restaurant; Multilingual menu; Booking link; Recipes, ingredients and food cost; Employee access with permissions; Scheduling, time tracking and payroll; Advanced Kiwi IQ; Priority support on WhatsApp; One location.
-- Kiwi Ultra: 1,499 MAD a month, no annual plan. Everything in Pro; Unlimited locations; Multi-location management; Multi-country management; Enterprise API; Dedicated account manager.
+- Kiwi Plus: 300 MAD a month, or 249 MAD a month on the annual plan (2,988 MAD a year). Everything in Basic; Catalogue by size and colour; Returns, exchanges and store credit (credit notes); Promotions and offers; Loyalty card in the customer’s phone (Loyalty+, Wallet) and WhatsApp follow-ups; Customer records; Sales and margin tracking; One location.
+- Kiwi Pro: 399 MAD a month, or 349 MAD a month on the annual plan (4,188 MAD a year). Everything in Plus; Interactive floor plan; Waiter order taking; Kitchen display; QR ordering at the table (OrderPro); Multilingual menu; Booking link; Recipes, ingredients and food cost; Employee access with permissions; Scheduling, time tracking and payroll; The Kiwi assistant that explains your numbers (advanced Kiwi IQ); Priority support on WhatsApp; One location.
+- Kiwi Ultra: 1,499 MAD a month, no annual plan. Everything in Pro; Unlimited locations; All your shops on one screen; Multi-country management; Connection to your other software (API); A Kiwi advisor just for you.
 - Kiwi Ultimate: priced on quote. A bespoke scope, for a need no plan covers.
 - Full pricing: [EN](https://kiwi-os.com/en/#pricing), [FR](https://kiwi-os.com/fr/#pricing), [AR](https://kiwi-os.com/ar/#pricing)
 

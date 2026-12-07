@@ -286,7 +286,7 @@
       ]
     },
     "tiers.1.features.2": {
-      "fr": "Retours, échanges et avoirs",
+      "fr": "Retours, échanges et bons d’achat (avoirs)",
       "kind": "contract",
       "contracts": [
         {
@@ -314,7 +314,7 @@
       ]
     },
     "tiers.1.features.4": {
-      "fr": "Loyalty+ : carte Wallet et relances WhatsApp",
+      "fr": "Carte de fidélité dans le téléphone du client (Loyalty+, Wallet) et relances WhatsApp",
       "kind": "contract",
       "contracts": [
         {
@@ -492,7 +492,7 @@
       ]
     },
     "tiers.2.features.4": {
-      "fr": "OrderPro Restaurant",
+      "fr": "Commande par QR à table (OrderPro)",
       "kind": "contract",
       "contracts": [
         {
@@ -564,7 +564,7 @@
       ]
     },
     "tiers.2.features.10": {
-      "fr": "Kiwi IQ avancé",
+      "fr": "L’assistant Kiwi qui explique vos chiffres (Kiwi IQ avancé)",
       "kind": "contract",
       "contracts": [
         {
@@ -751,7 +751,7 @@
       ]
     },
     "tiers.3.features.2": {
-      "fr": "Pilotage multi-établissements",
+      "fr": "Tous vos magasins sur un seul écran",
       "kind": "contract",
       "contracts": [
         {
@@ -766,12 +766,12 @@
       "reason": "Offre Ultra fixée par le propriétaire (16 octobre 2026) : livrée dans le cadre du contrat du client, pas une fonction libre-service du logiciel actuel. À relier à un contrat exécutable quand elle sera construite."
     },
     "tiers.3.features.4": {
-      "fr": "API entreprise",
+      "fr": "Connexion à vos autres logiciels (API)",
       "kind": "copy-only",
       "reason": "Offre Ultra fixée par le propriétaire (16 octobre 2026) : périmètre défini dans le contrat du client, pas une API publique documentée aujourd'hui. À relier à un contrat exécutable quand elle sera construite."
     },
     "tiers.3.features.5": {
-      "fr": "Account manager dédié",
+      "fr": "Un conseiller Kiwi rien que pour vous",
       "kind": "copy-only",
       "reason": "Prestation humaine de support ou accompagnement, à vérifier contractuellement hors des tests du logiciel."
     },

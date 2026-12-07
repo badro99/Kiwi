@@ -98,7 +98,7 @@
     },
     "caisse.bridge": {
       "page": "caisse",
-      "fr": "Avec Kiwi Printer Bridge, sur l’ordinateur du comptoir (même un vieux Windows 7) ou sur un appareil Android, pour les imprimantes réseau ou déjà installées.",
+      "fr": "Avec le petit programme Kiwi (Kiwi Printer Bridge), sur l’ordinateur du comptoir (même un vieux Windows 7) ou sur un appareil Android, pour les imprimantes réseau ou déjà installées.",
       "contracts": [
         {
           "file": "tools/bridge-win7-test.mjs",
@@ -112,7 +112,7 @@
     },
     "caisse.cloudprint": {
       "page": "caisse",
-      "fr": "Sur iPad, la caisse dépose le ticket en ligne et le bridge du comptoir l’imprime. Il s’appaire une seule fois, avec un code à 6 chiffres.",
+      "fr": "Sur iPad, la caisse dépose le ticket en ligne et le petit programme Kiwi du comptoir l’imprime. Il se relie une seule fois, avec un code à 6 chiffres.",
       "contracts": [
         {
           "file": "tools/print-relay-test.mjs",
@@ -210,7 +210,7 @@
     },
     "caisse.returns": {
       "page": "caisse",
-      "fr": "À partir de Kiwi Plus : retours, échanges et avoirs, remboursement partiel compris.",
+      "fr": "À partir de Kiwi Plus : retours, échanges et bons d’achat (avoirs), remboursement partiel compris.",
       "plan": "plus",
       "contracts": [
         {

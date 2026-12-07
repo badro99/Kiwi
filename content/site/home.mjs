@@ -30,13 +30,13 @@ export default {
     },
     trades: {
       eyebrow: 'Pour quel commerce ?',
-      title: 'Votre métier, son écran.',
+      title: 'Une caisse faite pour votre métier.',
       body: 'Choisissez le vôtre pour voir ses écrans, ses outils et le plan qui lui va.',
       more: 'Café, boulangerie, pharmacie, salon, librairie : Kiwi couvre dix-huit métiers. Le vôtre n’est pas dans la liste ? Demandez une démo.',
     },
     pillarsHead: {
       eyebrow: 'Ce que fait Kiwi',
-      title: 'Un seul logiciel.',
+      title: 'Caisse, stock et crédit au même endroit.',
       body: 'La caisse, le stock, l’équipe, les clients et les commandes en ligne partagent les mêmes chiffres.',
     },
     pillars: [
@@ -46,7 +46,7 @@ export default {
       ['menu_book', 'Le carnet de crédit', 'Kiwi garde ce que doit chaque client, et chaque règlement, total ou partiel. Fini le cahier sous le comptoir.', 'caisse.carnet'],
       ['qr_code_2', 'Les commandes en ligne', 'Un QR par table ou un lien à emporter. Le client commande depuis son téléphone, sans application, et la commande arrive à la caisse.', 'op.qr'],
       ['receipt_long', 'Factures ICE et TVA', 'Les factures portent l’ICE, l’IF et le RC du commerce. La TVA est celle du ticket, au centime près.', 'caisse.invoice'],
-      ['print', 'Votre imprimante, telle quelle', 'Bluetooth ou USB depuis le navigateur, le pont Kiwi au comptoir, ou l’iPad qui envoie le ticket à l’imprimante du comptoir.', 'caisse.cloudprint'],
+      ['print', 'Votre imprimante, telle quelle', 'Bluetooth ou USB depuis le navigateur, le petit programme Kiwi sur l’ordinateur du comptoir, ou l’iPad qui envoie le ticket à l’imprimante du comptoir.', 'caisse.cloudprint'],
       ['smartphone', 'Les accords sur votre téléphone', 'Une annulation ou une sortie d’espèces peut attendre votre accord, depuis votre téléphone. Le montant affiché est celui de la vente.', 'home.approvals'],
       ['chat', 'WhatsApp, sans copier-coller', 'Le rappel du carnet de crédit se prépare pour WhatsApp, déjà écrit dans la langue du client. Rien à recopier.', 'epicerie.wa'],
     ],
@@ -65,7 +65,7 @@ export default {
     languages: {
       eyebrow: 'Vos langues',
       amount: 'Essayez un montant',
-      title: 'Trois langues.',
+      title: 'En français, en arabe ou en anglais.',
       body: 'Chaque employé choisit sa langue, et les tickets s’impriment en arabe en vraies lettres.',
       rows: [['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar'], ['Amount due · 1,850 MAD', 'English', 'en']],
       figAlt: 'Le même ticket imprimé en arabe, en français ou en anglais : le Caftan Velours, taille S, 1 850 MAD à payer.',
@@ -90,8 +90,8 @@ export default {
       },
     },
     security: {
-      title: 'Vos chiffres, à vous.',
-      body: 'Chiffrement en transit et au repos, et aucune revente de données.',
+      title: 'Vos chiffres restent à vous.',
+      body: 'Personne d’autre ne voit vos ventes, et Kiwi ne les vend jamais.',
       items: [
         ['lock', 'Chiffré en transit et au repos', 'Chaque ticket, chaque fiche client et chaque écriture sont chiffrés sur le réseau comme sur le disque.'],
         ['shield', 'Jamais revendues', 'Vos ventes, vos clients, vos chiffres : jamais vendus, loués ni partagés. Ils ne servent qu’à vous.'],
@@ -101,7 +101,7 @@ export default {
     faqTitle: 'Questions fréquentes',
     faq: [
       ['Kiwi fonctionne-t-il sans Internet ?', 'Oui. La caisse continue d’encaisser et d’imprimer. Les ventes attendent dans l’appareil et partent dès que le réseau revient.'],
-      ['Sur quel matériel tourne Kiwi ?', 'Dans le navigateur d’un PC, d’un Mac, d’une tablette Android ou d’un iPad, sans rien installer pour vendre. Le ticket sort sur votre imprimante thermique, en Bluetooth, en USB ou par le pont Kiwi du comptoir.'],
+      ['Sur quel matériel tourne Kiwi ?', 'Dans le navigateur d’un PC, d’un Mac, d’une tablette Android ou d’un iPad, sans rien installer pour vendre. Le ticket sort sur votre imprimante thermique, en Bluetooth, en USB ou par le petit programme Kiwi sur l’ordinateur du comptoir.'],
       ['Prenez-vous une commission sur les ventes ?', 'Non. Kiwi est un abonnement fixe, de 150 à 1 499 MAD par mois selon le plan. Nous ne prenons jamais une part de vos ventes.'],
       ['Les factures sont-elles conformes au Maroc ?', 'Les factures portent l’ICE, l’IF et le RC de votre commerce, et la TVA de la facture est celle du ticket, au centime près. Elles sont numérotées en série par année.'],
       ['Quel plan choisir ?', 'Basic pour une caisse simple avec stock et carnet de crédit, Plus pour la boutique (tailles, couleurs, retours, fiches clients), Pro pour le restaurant (salle, cuisine, équipe). Chaque page métier indique le plan qui lui va.'],
@@ -137,13 +137,13 @@ export default {
     },
     trades: {
       eyebrow: 'Which business?',
-      title: 'Your trade, its screen.',
+      title: 'A till made for your trade.',
       body: 'Pick yours to see its screens, its tools and the plan that fits.',
       more: 'Café, bakery, pharmacy, salon, bookshop: Kiwi covers eighteen trades. Yours isn’t listed? Book a demo.',
     },
     pillarsHead: {
       eyebrow: 'What Kiwi does',
-      title: 'One app.',
+      title: 'Till, stock and credit in one place.',
       body: 'Till, stock, staff, customers and online orders share the same numbers.',
     },
     pillars: [
@@ -153,7 +153,7 @@ export default {
       ['menu_book', 'The credit book', 'Kiwi keeps what each customer owes, and every payment, full or partial. No more notebook under the counter.', 'caisse.carnet'],
       ['qr_code_2', 'Online orders', 'A QR per table or a takeaway link. Customers order from their phone, no app needed, and the order lands at the till.', 'op.qr'],
       ['receipt_long', 'ICE and VAT invoices', 'Invoices carry the business’s ICE, IF and RC. The invoice VAT matches the receipt to the cent.', 'caisse.invoice'],
-      ['print', 'Your printer, as it is', 'Bluetooth or USB from the browser, the Kiwi bridge at the counter, or an iPad that sends the ticket to the counter printer.', 'caisse.cloudprint'],
+      ['print', 'Your printer, as it is', 'Bluetooth or USB from the browser, the small Kiwi program on the counter computer, or an iPad that sends the ticket to the counter printer.', 'caisse.cloudprint'],
       ['smartphone', 'Approvals on your phone', 'A cancellation or a cash withdrawal can wait for your OK, from your phone. The amount shown is the sale’s own.', 'home.approvals'],
       ['chat', 'WhatsApp, without copy and paste', 'The credit book reminder is drafted for WhatsApp, already written in the customer’s language. Nothing to retype.', 'epicerie.wa'],
     ],
@@ -172,7 +172,7 @@ export default {
     languages: {
       eyebrow: 'Your languages',
       amount: 'Try an amount',
-      title: 'Three languages.',
+      title: 'In French, Arabic or English.',
       body: 'Each employee picks a language, and receipts print in Arabic in real letters.',
       rows: [['Amount due · 1,850 MAD', 'English', 'en'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar']],
       figAlt: 'The same receipt printed in Arabic, French or English: the Caftan Velours, size S, 1,850 MAD due.',
@@ -197,7 +197,7 @@ export default {
     },
     security: {
       title: 'Your numbers stay yours.',
-      body: 'Encryption in transit and at rest, and no data resale.',
+      body: 'No one else sees your sales, and Kiwi never sells them.',
       items: [
         ['lock', 'Encrypted in transit and at rest', 'Every receipt, every customer record and every entry is encrypted on the network and on disk.'],
         ['shield', 'Never resold', 'Your sales, your customers, your numbers: never sold, rented or shared. They serve you only.'],
@@ -207,7 +207,7 @@ export default {
     faqTitle: 'Frequently asked questions',
     faq: [
       ['Does Kiwi work without internet?', 'Yes. The till keeps selling and printing. Sales wait on the device and go up as soon as the network is back.'],
-      ['What hardware does Kiwi run on?', 'In the browser of a PC, a Mac, an Android tablet or an iPad, with nothing to install to sell. The receipt prints on your thermal printer, over Bluetooth, USB or the Kiwi bridge at the counter.'],
+      ['What hardware does Kiwi run on?', 'In the browser of a PC, a Mac, an Android tablet or an iPad, with nothing to install to sell. The receipt prints on your thermal printer, over Bluetooth, USB or the small Kiwi program on the counter computer.'],
       ['Do you take a commission on sales?', 'No. Kiwi is a fixed subscription, from 150 to 1,499 MAD a month depending on the plan. We never take a share of your sales.'],
       ['Are invoices compliant in Morocco?', 'Invoices carry your business’s ICE, IF and RC, and the invoice VAT matches the receipt to the cent. They are numbered in a series per year.'],
       ['Which plan should I choose?', 'Basic for a simple till with stock and a credit book, Plus for boutiques (sizes, colours, returns, customer records), Pro for restaurants (floor, kitchen, staff). Each business page names the plan that fits.'],
@@ -243,13 +243,13 @@ export default {
     },
     trades: {
       eyebrow: 'لأي تجارة؟',
-      title: 'لكل مهنة شاشتها.',
+      title: 'كاشير مصنوع لمهنتك.',
       body: 'اختر مهنتك لترى شاشاتها وأدواتها والباقة التي تناسبها.',
       more: 'مقهى، مخبزة، صيدلية، صالون، مكتبة: Kiwi يغطي ثماني عشرة مهنة. مهنتك ليست في اللائحة؟ اطلب عرضا توضيحيا.',
     },
     pillarsHead: {
       eyebrow: 'ماذا يفعل Kiwi',
-      title: 'برنامج واحد.',
+      title: 'الكاشير والمخزون والكريدي في مكان واحد.',
       body: 'الكاشير والمخزون والفريق والزبناء والطلبات عبر الإنترنت تشتغل على نفس الأرقام.',
     },
     pillars: [
@@ -259,7 +259,7 @@ export default {
       ['menu_book', 'كناش الكريدي', 'يحفظ Kiwi ما على كل زبون، وكل دفعة، كاملة كانت أو جزئية. لا حاجة بعد اليوم للكناش تحت الكونطوار.', 'caisse.carnet'],
       ['qr_code_2', 'الطلبات عبر الإنترنت', 'رمز QR لكل طاولة أو رابط للطلبات المحمولة. يطلب الزبون من هاتفه دون تطبيق، ويصل الطلب إلى الكاشير.', 'op.qr'],
       ['receipt_long', 'فواتير بالـICE والضريبة', 'تحمل الفواتير الـICE والتعريف الضريبي والسجل التجاري. والضريبة على القيمة المضافة هي نفسها التي في التذكرة، بالسنتيم.', 'caisse.invoice'],
-      ['print', 'طابعتك كما هي', 'عبر البلوتوث أو USB من المتصفح، أو جسر Kiwi في الكونطوار، أو الآيباد الذي يرسل التذكرة إلى طابعة الكونطوار.', 'caisse.cloudprint'],
+      ['print', 'طابعتك كما هي', 'عبر البلوتوث أو USB من المتصفح، أو برنامج Kiwi الصغير على حاسوب الكونطوار، أو الآيباد الذي يرسل التذكرة إلى طابعة الكونطوار.', 'caisse.cloudprint'],
       ['smartphone', 'موافقتك من هاتفك', 'يمكن أن ينتظر إلغاء بيعة أو إخراج نقود موافقتك من هاتفك. والمبلغ المعروض هو مبلغ البيعة نفسها.', 'home.approvals'],
       ['chat', 'واتساب دون نسخ ولصق', 'تذكير كناش الكريدي يُحضَّر لواتساب مكتوبا بلغة الزبون. لا شيء تعيد كتابته.', 'epicerie.wa'],
     ],
@@ -278,7 +278,7 @@ export default {
     languages: {
       eyebrow: 'لغاتك',
       amount: 'جرّب مبلغا',
-      title: 'ثلاث لغات.',
+      title: 'بالعربية أو الفرنسية أو الإنجليزية.',
       body: 'كل موظف يختار لغته، والتذاكر تُطبع بالعربية بحروف حقيقية.',
       rows: [['المبلغ المستحق · 1.850 MAD', 'العربية', 'ar'], ['Total à payer · 1 850 MAD', 'Français', 'fr'], ['Amount due · 1,850 MAD', 'English', 'en']],
       figAlt: 'التذكرة نفسها مطبوعة بالعربية أو الفرنسية أو الإنجليزية: Caftan Velours، المقاس S، والمبلغ المستحق 1.850 MAD.',
@@ -291,19 +291,19 @@ export default {
       directory: {
         eyebrow: 'دليل Kiwi · المغرب',
         title: 'محلك أيضا مكانه في دليل Kiwi.',
-        body: 'بطاقة مجانية، يقرؤها شخص من فريق Kiwi قبل نشرها. ويعرض فيها عملاء Kiwi مواعيد عملهم وقائمتهم والحجز عبر الإنترنت، مباشرة من صندوقهم.',
+        body: 'بطاقة مجانية، يقرؤها شخص من فريق Kiwi قبل نشرها. ويعرض فيها زبناء Kiwi مواعيد عملهم وقائمتهم والحجز عبر الإنترنت، مباشرة من صندوقهم.',
         add: 'أضف محلك مجانا', browse: 'اكتشف الدليل',
         points: [
           ['volunteer_activism', 'مجاني للجميع', 'دون حساب ودون رسوم.'],
           ['how_to_reg', 'مراجعة بشرية', 'نقرأ كل طلب قبل نشره.'],
-          ['verified', 'مزايا لعملاء Kiwi', 'المواعيد والقائمة والحجز، دون أي تكلفة إضافية.'],
+          ['verified', 'مزايا لزبناء Kiwi', 'المواعيد والقائمة والحجز، دون أي تكلفة إضافية.'],
         ],
         sample: { label: 'مثال لبطاقة', name: 'محلك', meta: 'مقهى · طنجة', badge: 'عميل Kiwi', open: 'مفتوح · حتى {t}', rows: ['اطّلع على القائمة', 'احجز', 'الاتجاهات'] },
       },
     },
     security: {
       title: 'أرقامك تبقى لك.',
-      body: 'تشفير أثناء النقل وأثناء التخزين، ولا بيع للبيانات.',
+      body: 'لا أحد غيرك يرى مبيعاتك، وKiwi لا يبيعها أبدا.',
       items: [
         ['lock', 'مشفّرة أثناء النقل والتخزين', 'كل تذكرة وكل بطاقة زبون وكل عملية مشفّرة على الشبكة وعلى القرص.'],
         ['shield', 'لا تُباع أبدا', 'مبيعاتك وزبناؤك وأرقامك: لا تُباع ولا تُكرى ولا تُشارك. هي لك وحدك.'],
@@ -313,7 +313,7 @@ export default {
     faqTitle: 'أسئلة متكررة',
     faq: [
       ['هل يشتغل Kiwi دون إنترنت؟', 'نعم. يواصل الكاشير البيع والطباعة. تبقى المبيعات في الجهاز وتُرسل بمجرد عودة الشبكة.'],
-      ['على أي جهاز يشتغل Kiwi؟', 'في متصفح حاسوب PC أو Mac أو لوحة Android أو آيباد، دون تثبيت أي شيء للبيع. وتُطبع التذكرة على طابعتك الحرارية عبر البلوتوث أو USB أو جسر Kiwi في الكونطوار.'],
+      ['على أي جهاز يشتغل Kiwi؟', 'في متصفح حاسوب PC أو Mac أو لوحة Android أو آيباد، دون تثبيت أي شيء للبيع. وتُطبع التذكرة على طابعتك الحرارية عبر البلوتوث أو USB أو برنامج Kiwi الصغير على حاسوب الكونطوار.'],
       ['هل تأخذون عمولة على المبيعات؟', 'لا. Kiwi اشتراك ثابت، من 150 إلى 1 499 درهم في الشهر حسب الباقة. لا نأخذ أبدا نصيبا من مبيعاتك.'],
       ['هل الفواتير مطابقة للقانون المغربي؟', 'تحمل الفواتير الـICE والتعريف الضريبي والسجل التجاري لمحلك، والضريبة في الفاتورة هي نفسها التي في التذكرة بالسنتيم. وهي مرقّمة في سلسلة لكل سنة.'],
       ['أي باقة أختار؟', 'Basic لكاشير بسيط مع المخزون وكناش الكريدي، وPlus لمتاجر الملابس (المقاسات، الألوان، الإرجاع، بطاقات الزبناء)، وPro للمطاعم (القاعة، المطبخ، الفريق). وكل صفحة مهنة تذكر الباقة المناسبة لها.'],

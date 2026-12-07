@@ -45,7 +45,7 @@ export default {
         fig: 'webcmd',
         eyebrow: 'Les commandes',
         title: 'Chaque commande passe par vous.',
-        body: 'Les commandes arrivent dans le tableau de bord et sur la caisse appairée. Si une taille manque, Kiwi vous le dit avant que vous confirmiez.',
+        body: 'Les commandes arrivent dans le tableau de bord et sur la caisse reliée. Si une taille manque, Kiwi vous le dit avant que vous confirmiez.',
         alt: 'Dessin : une commande en ligne à confirmer, avec ses articles, la livraison, le total et les deux boutons.',
         points: [
           ['commerce.decline', '<b>Refuser, avec un motif :</b> la commande sort de la file, le stock ne bouge pas.'],
@@ -153,7 +153,7 @@ export default {
         fig: 'webcmd',
         eyebrow: 'Orders',
         title: 'Every order goes through you.',
-        body: 'Orders arrive in the dashboard and on the paired till. If a size is missing, Kiwi tells you before you confirm.',
+        body: 'Orders arrive in the dashboard and on the linked till. If a size is missing, Kiwi tells you before you confirm.',
         alt: 'Drawing: an online order waiting for confirmation, with its items, delivery, total and the two buttons.',
         points: [
           ['commerce.decline', '<b>Decline, with a reason:</b> the order leaves the queue, stock never moves.'],

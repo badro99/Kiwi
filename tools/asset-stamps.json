@@ -1496,8 +1496,8 @@
     "sha": "bea76e906f0af60b"
   },
   "assets/landing-runtime-translations.js": {
-    "v": "21",
-    "sha": "ade4505b5541d987"
+    "v": "22",
+    "sha": "6fe87cd340ca0372"
   },
   "assets/librairie-loyalty.js": {
     "v": "26",
@@ -1980,8 +1980,8 @@
     "sha": "b26dcc02bc865757"
   },
   "assets/plan-catalog.js": {
-    "v": "4",
-    "sha": "68b227e3fbb49a99"
+    "v": "5",
+    "sha": "b5453b4bf8b75ec8"
   },
   "assets/plan-request.js": {
     "v": "2",
