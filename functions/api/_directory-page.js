@@ -237,12 +237,12 @@ async function hub(env, lang, url) {
   if (!q && city) return redirect(BASE[lang] + city.slug + '/' + (trade ? trade.slug + '/' : ''));
   const pageNo = pageParam(url);
   const [list, f] = await Promise.all([
-    listListings(env, { q, trade: trade ? trade.id : '', page: pageNo }),
+    listListings(env, { q, city: city ? city.slug : '', trade: trade ? trade.id : '', page: pageNo }),
     facets(env),
   ]);
   const totalAll = f.reduce((a, x) => a + x.n, 0);
   const citiesWith = cityCounts(f);
-  const filtered = !!(q || trade);
+  const filtered = !!(q || trade || city);
   const launch = !filtered && totalAll === 0;
   const { html: crumbsHtml, ld } = crumbs(lang, [[BASE[lang], s.directory]]);
   /* Les chiffres ne s'affichent que lorsqu'il y en a : un « 0 » en vitrine ne dit rien d'utile. */
@@ -251,10 +251,10 @@ async function hub(env, lang, url) {
   const actions = launch ? '' : `<div class="dir-hero-actions">${arrowBtn(addHref(lang), s.addCta, 'button--ghost')}</div>`;
   const body = hero(lang, {
     crumbsHtml, eyebrow: s.eyebrow, h1: display(s.h1a, s.h1b),
-    deck: s.deck, extra: searchForm(lang, { q, trade: trade ? trade.slug : '' }) + actions + facts,
+    deck: s.deck, extra: searchForm(lang, { q, city: city ? city.slug : '', trade: trade ? trade.slug : '' }) + actions + facts,
   }) + `<div class="wrap dir-body">
-${listBlock(lang, list.rows, list.total, { headingHtml: q ? fill(esc(s.resultsFor), { q: bdi(q) }) : esc(trade ? trade.label[lang] : s.allListings), launch })}
-${pager(lang, pageNo, list.total, (p) => BASE[lang] + '?' + new URLSearchParams({ ...(q ? { q } : {}), ...(trade ? { metier: trade.slug } : {}), page: String(p) }).toString())}
+${listBlock(lang, list.rows, list.total, { headingHtml: q ? (city ? fill(esc(s.resultsForIn), { q: bdi(q), city: esc(city.label[lang]) }) : fill(esc(s.resultsFor), { q: bdi(q) })) : esc(trade ? trade.label[lang] : s.allListings), launch })}
+${pager(lang, pageNo, list.total, (p) => BASE[lang] + '?' + new URLSearchParams({ ...(q ? { q } : {}), ...(city ? { ville: city.slug } : {}), ...(trade ? { metier: trade.slug } : {}), page: String(p) }).toString())}
 ${citiesWith.length ? `<section class="dir-browse" aria-labelledby="dir-cities"><h2 class="dir-h2" id="dir-cities">${esc(s.browseCities)}</h2><ul class="dir-cities">${citiesWith.map(([c, n]) => `<li><a href="${BASE[lang]}${c}/">${esc(cityName(c, lang))} <b>${num(n, lang)}</b></a></li>`).join('')}</ul></section>` : ''}
 ${steps(lang)}
 ${launch ? '' : closing(lang)}

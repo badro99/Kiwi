@@ -49,7 +49,7 @@ ok(post.status !== 200 || (await post.text()) !== 'served', 'only reads are publ
 
 for (const lang of ['fr', 'en', 'ar']) {
   const v = view(up && { ok: true, ...up }, lang), d = view({ ok: true, ...broken }, lang), u = view(null, lang);
-  ok(v.hero === 'operational' && v.text === T[lang].allOk && v.meta.includes('ms'), `${lang}: all good says so, with the measured time`);
+  ok(v.hero === 'operational' && v.text === T[lang].allOk && /\d+ (ms|ملّي ثانية)/.test(v.meta), `${lang}: all good says so, with the measured time (Arabic spells the unit out)`);
   ok(d.hero === 'down' && d.rows.caisse.tag === T[lang].offline && d.text === T[lang].someDown, `${lang}: an outage is said, the till reads offline mode`);
   ok(u.hero === 'down' && u.text === T[lang].noReach, `${lang}: unreachable says Kiwi does not answer from this connection`);
   ok(KEYS.every((k) => u.rows[k] && u.rows[k].state === 'unknown' && u.rows[k].tag === T[lang].unknown), `${lang}: unreachable turns every row to « ${T[lang].unknown} », never operational`);

@@ -61,6 +61,17 @@ await ok('the stylesheet keeps the brand: no italic, no new colour beyond the da
   assert.ok(!css.includes('!important'));
 });
 
+await ok('a search keeps its city filter (round 3 review: ?q=…&ville=… used to drop the city)', async () => {
+  const both = await render('fr', '?q=atlas&ville=casablanca');
+  assert.match(both.html, /<option value="casablanca" selected>/, 'the city stays selected');
+  assert.match(both.html, /Résultats pour « <bdi>atlas<\/bdi> » à Casablanca/, 'the heading names the city');
+  assert.match(both.html, /cafe-atlas-casablanca/, 'a match in that city is listed');
+  const other = await render('fr', '?q=atlas&ville=rabat');
+  assert.doesNotMatch(other.html, /href="\/fr\/annuaire\/cafe-atlas-casablanca\/"/, 'a match in another city is filtered out');
+  const ar = await render('ar', '?q=atlas&ville=casablanca');
+  assert.match(ar.html, /<option value="casablanca" selected>/);
+});
+
 for (const lang of ['fr', 'en', 'ar']) {
   console.log(`■ annuaire · pages · ${lang}`);
   for (const [name, rel, indexable] of pages(lang)) {
