@@ -368,7 +368,7 @@ if (!NO_CHAOS) {
     return out;
   });
   at(0.62, 'a waiter’s « Lancer » reaches the kitchen but the answer is lost', async () => {
-    const a = await salma.dropNext('/api/order/queue', 4000);
+    const a = await salma.dropNext('/api/order/queue', 4000, '"create":true');
     salma.chaos = '« Lancer » answer lost';
     const r = await Promise.race([a.finished.then(() => 'hit'), sleep(90000).then(() => 'no send in 90 s')]);
     await sleep(3000); salma.chaos = null;

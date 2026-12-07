@@ -83,7 +83,8 @@ function installAnswerLoss(page) {
   let enabled = false;
   page.cdp.on('Fetch.requestPaused', async (ev) => {
     const a = armed;
-    if (a && ev.responseStatusCode && new URL(ev.request.url).pathname === a.path && ev.request.method === 'POST') {
+    if (a && ev.responseStatusCode && new URL(ev.request.url).pathname === a.path && ev.request.method === 'POST'
+      && (!a.bodyHas || String(ev.request.postData || '').includes(a.bodyHas))) {
       armed = null;
       a.hits.push({ t: Date.now(), status: ev.responseStatusCode, body: ev.request.postData ? ev.request.postData.slice(0, 400) : '' });
       await page.cdp.send('Fetch.failRequest', { requestId: ev.requestId, errorReason: 'InternetDisconnected' }).catch(() => {});
@@ -93,12 +94,12 @@ function installAnswerLoss(page) {
     }
     await page.cdp.send('Fetch.continueRequest', { requestId: ev.requestId }).catch(() => {});
   });
-  return async (path, offlineMs = 4000) => {
+  return async (path, offlineMs = 4000, bodyHas = '') => {   // bodyHas: only a request whose body holds it (« Lancer », not « Installer »)
     if (!enabled) {
       enabled = true;
       await page.cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*/api/*', requestStage: 'Response' }] });
     }
-    const a = { path, offlineMs, hits: [] };
+    const a = { path, offlineMs, bodyHas, hits: [] };
     a.finished = new Promise((r) => { a.done = r; });
     armed = a;
     return a;
@@ -440,6 +441,12 @@ export async function waiterOrder(page, table, items) {
   if (await page.evaluate(() => !!document.querySelector('#new-table-modal.is-open'))) {
     await sleep(350);
     await waiterTap(page, '#nt-confirm');
+    /* « ouverture non enregistrée, réessayez » (no answer, no network): the window stays open and the waiter taps again. */
+    for (let i = 0; i < 2 && !(await page.waitForFunction(() => !document.querySelector('#new-table-modal.is-open'), { timeout: 14000 }).then(() => true, () => false)); i++) {
+      page.openRetries = (page.openRetries || 0) + 1;
+      await page.waitForFunction(() => !document.getElementById('nt-confirm')?.disabled, { timeout: 5000 }).catch(() => {});
+      await waiterTap(page, '#nt-confirm');
+    }
   }
   await page.waitForSelector('#td-footer [data-action="take-order"]', { visible: true, timeout: 15000 });
   await waiterTap(page, '#td-footer [data-action="take-order"]');
