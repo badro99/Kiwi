@@ -43,6 +43,15 @@ sale.run('s-b', SHOP, 40, 4000, 'cash', 'À emporter #2', '2', now - 4000, 'till
 sale.run('s-b2', SHOP, 15, 1500, 'cash', 'À emporter #3', '3', now - 3500, 'shared:' + B);
 sale.run('s-emp', SHOP, 60, 6000, 'cash', 'Table 4', '4', now - 3000, 'employee');
 sale.run('s-old', SHOP, 25, 2500, 'cash', 'À emporter #5', '5', now - 2000, 'till');
+/* B tient son propre service (ouvert il y a une heure) ; C vend sans jamais ouvrir de service de caisse. */
+const C = 'term_drawerC0000000003';
+const ev = sql.prepare("INSERT INTO cash_session_events (id, merchant, session_id, terminal_id, event_type, expected_cents, actor_id, opened_ts, occurred_ts) VALUES (?, ?, ?, ?, ?, ?, 'x', ?, ?)");
+ev.run('ev-b-open', SHOP, 'shift-b', B, 'open', 50000, now - 3600000, now - 3600000);
+sale.run('s-c', SHOP, 70, 7000, 'cash', 'À emporter #6', '6', now - 1500, 'till:' + C);
+/* B a aussi tenu un service hier, fermé : sa vente d'après la fermeture n'est le tiroir de personne d'autre. */
+ev.run('ev-b-open0', SHOP, 'shift-b0', B, 'open', 50000, now - 90000000, now - 90000000);
+ev.run('ev-b-close0', SHOP, 'shift-b0', B, 'close', 50000, now - 90000000, now - 86400000);
+sale.run('s-b-late', SHOP, 30, 3000, 'cash', 'À emporter #7', '7', now - 80000000, 'till:' + B);
 const DB = { prepare(q) { let a = []; return {
   bind(...v) { a = v.map((x) => (x === undefined ? null : x)); return this; },
   async first() { return sql.prepare(q).get(...a) ?? null; },
@@ -61,11 +70,12 @@ console.log('Le flux dit à une caisse ce que l\'autre caisse a encaissé');
 for (const [label, params] of [['la journée (from=)', `&from=${now - 60000}`], ['le curseur (since=)', '&since=0'], ['la fenêtre (window=1)', `&window=1&from=${now - 60000}&to=${now + 60000}`]]) {
   const r = await feed(tillA, params);
   const other = new Set(r.sales.filter((s) => s.otherTill === true).map((s) => s.id));
-  check(`${label} : les ventes de la caisse B, et elles seules, sont marquées`, r.status === 200 && other.size === 2 && other.has('s-b') && other.has('s-b2'), r.status + ' ' + [...other].join(','));
+  check(`${label} : les ventes de la caisse B pendant son service, et elles seules, sont marquées`, r.status === 200 && other.size === 2 && other.has('s-b') && other.has('s-b2'), r.status + ' ' + [...other].join(','));
+  check(`${label} : un appareil sans service de caisse (C) reste dans le tiroir compté`, r.sales.some((x) => x.id === 's-c') && !other.has('s-c'));
   check(`${label} : aucun identifiant d'appareil ne sort`, !r.raw.includes(A) && !r.raw.includes(B) && !r.raw.includes('written_by'));
 }
 const own = await feed(owner, `&from=${now - 60000}`);
-check('le patron voit le magasin sans marque (aucun tiroir n\'est le sien)', own.status === 200 && own.sales.length === 5 && !own.sales.some((s) => 'otherTill' in s), own.status + ' ' + own.sales.length);
+check('le patron voit le magasin sans marque (aucun tiroir n\'est le sien)', own.status === 200 && own.sales.length === 6 && !own.sales.some((s) => 'otherTill' in s), own.status + ' ' + own.sales.length);
 
 /* ── Le tiroir ───────────────────────────────────────────────────────────── */
 const code = caisseTestSource.declarations('money', 'minor', 'major', 'rollupLedger', 'journalTotals', 'handoverGapCents', 'drawerExpected', 'cloudSaleJournalEntry', 'otherTillCashCents');
@@ -80,7 +90,7 @@ function drawer(feedRows, local) {
 console.log('\nChaque caisse compte son tiroir');
 const atA = (await feed(tillA, `&from=${now - 60000}`)).sales;
 const mine = [{ id: 's-a', time: new Date(now - 5000), amount: 100, method: 'cash', ref: '1', label: 'À emporter #1' }];
-const fromFeed = atA.filter((s) => s.id !== 's-a');
+const fromFeed = atA.filter((s) => s.id !== 's-a' && s.id !== 's-c');
 check('la caisse A attend son fond, ses espèces, et celles de l\'app serveur et d\'une caisse sans appareil (685)', drawer(fromFeed, mine) === 500 + 100 + 60 + 25, String(drawer(fromFeed, mine)));
 check('sans marque (ancien serveur), rien ne change : tout le magasin (740)', drawer(fromFeed.map(({ otherTill, ...s }) => s), mine) === 740);
 const tipped = fromFeed.map((s) => (s.id === 's-b' ? { ...s, tipCents: 500 } : s));

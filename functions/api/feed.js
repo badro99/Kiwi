@@ -561,20 +561,44 @@ export async function onRequestGet({ request, env }) {
    * Une caisse qui lit le flux apprend ici quelles ventes une autre caisse a
    * encaissées (sales.written_by 'till:<appareil>' ou 'shared:<appareil>',
    * functions/api/sale.js), sans que l'identifiant d'un appareil quitte le
-   * serveur. Les ventes de l'app serveur et d'OrderPro restent à toutes. */
+   * serveur. Seulement quand cet appareil tenait LUI-MÊME un service de caisse
+   * ouvert à l'heure de la vente (cash_session_events) : sinon son argent ne
+   * serait rapproché par aucun Z, et un second appareil sans service suffirait
+   * à sortir des espèces du tiroir compté. Les ventes de l'app serveur et
+   * d'OrderPro restent à toutes. */
   if (rows.length) {
     try {
       const reader = await tillVerification(request, env, merchant);
       const own = reader && reader.ok && reader.deviceId ? String(reader.deviceId) : '';
       const ids = own ? rows.filter((r) => r && r.id).map((r) => String(r.id)) : [];
-      const other = new Set();
+      const byOther = new Map();   // sale id → { device, ts }
       for (let offset = 0; offset < ids.length; offset += 75) {
         const batch = ids.slice(offset, offset + 75);
-        const rs = await env.DB.prepare(`SELECT id, written_by FROM sales WHERE merchant IN (?, ?) AND id IN (${batch.map(() => '?').join(',')})`)
+        const rs = await env.DB.prepare(`SELECT id, ts, written_by FROM sales WHERE merchant IN (?, ?) AND id IN (${batch.map(() => '?').join(',')})`)
           .bind(merchant, legacy || merchant, ...batch).all();
-        (rs.results || []).forEach((r) => { const m = /^(?:till|shared):(.+)$/.exec(String(r.written_by || '')); if (m && m[1] !== own) other.add(String(r.id)); });
+        (rs.results || []).forEach((r) => { const m = /^(?:till|shared):(.+)$/.exec(String(r.written_by || '')); if (m && m[1] !== own) byOther.set(String(r.id), { device: m[1], ts: Number(r.ts) || 0 }); });
       }
-      rows.forEach((sale) => { if (sale && other.has(String(sale.id))) sale.otherTill = true; });
+      const devices = [...new Set([...byOther.values()].map((v) => v.device))].slice(0, 50);
+      if (devices.length) {
+        const times = [...byOther.values()].map((v) => v.ts);
+        const SKEW = 600000;   // deux horloges de tablette ; la nuit simulée en décale une de 4 min
+        const ev = await env.DB.prepare(`SELECT terminal_id, session_id, event_type, occurred_ts FROM cash_session_events
+            WHERE merchant = ? AND event_type IN ('open', 'close') AND terminal_id IN (${devices.map(() => '?').join(',')})
+              AND occurred_ts BETWEEN ? AND ?`)
+          .bind(merchant, ...devices, Math.min(...times) - 2 * 86400000, Math.max(...times) + SKEW).all();
+        const spans = new Map();   // device → [{ from, to }]
+        const open = new Map();
+        (ev.results || []).sort((a, b) => Number(a.occurred_ts) - Number(b.occurred_ts)).forEach((e) => {
+          const key = e.terminal_id + '\u0000' + e.session_id;
+          if (e.event_type === 'open') open.set(key, { device: e.terminal_id, from: Number(e.occurred_ts), to: Infinity });
+          else if (open.has(key)) open.get(key).to = Number(e.occurred_ts);
+        });
+        for (const span of open.values()) (spans.get(span.device) || spans.set(span.device, []).get(span.device)).push(span);
+        rows.forEach((sale) => {
+          const o = sale && byOther.get(String(sale.id));
+          if (o && (spans.get(o.device) || []).some((x) => o.ts >= x.from - SKEW && o.ts <= x.to + SKEW)) sale.otherTill = true;
+        });
+      }
     } catch (_) { /* Sans l'auteur, la caisse garde l'ancien compte : tout le magasin. */ }
   }
   rows.forEach((sale) => {
