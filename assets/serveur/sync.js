@@ -369,8 +369,12 @@ function ingestServiceEvents(data, asked) {
             if (String(order.table) === String(id)) serviceCanonicalOrders.delete(orderId);
           });
           /* Nuit simulée 15 : la tablée d'avant réglée à la caisse pendant que le serveur tapait la suivante. Les plats tapés
-             et jamais envoyés sont à la nouvelle tablée : ils restent, et la table reste occupée (sinon ils disparaissaient). */
-          const typed = (tableOrders[id] || []).filter((l) => l && !(Number(l.sentQty) > 0) && (Number(l.qty) || 0) > 0);
+             APRÈS ce règlement, jamais envoyés, sont à la nouvelle tablée : ils restent, et la table reste occupée (sinon ils
+             disparaissaient). Un plat tapé avant (un café abandonné de la tablée réglée) part avec elle : il ne rouvre pas la
+             table. L'heure du règlement est celle du serveur, ramenée à l'horloge du téléphone par la réponse (data.now est
+             l'heure du serveur moins CURSOR_LAG_MS, 2 s, functions/api/order/_lib.js). */
+          const settledHere = (Number(state.ts) || 0) - (Number(data.now) > 0 ? Number(data.now) + 2000 - Date.now() : 0);
+          const typed = (tableOrders[id] || []).filter((l) => l && !(Number(l.sentQty) > 0) && (Number(l.qty) || 0) > 0 && Number(l.typedAt) > settledHere);
           tableOrders[id] = typed;
           if (typed.length) { tables[id].status = 'ka-yaklo'; delete tables[id].paidAt; dirtyOrders.add(id); }
         }

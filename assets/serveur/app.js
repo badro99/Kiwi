@@ -1759,6 +1759,7 @@ function clockOut() {
       return lines;
     }
     function svAddLine(tableId, line) {
+      if (line && !line.typedAt) line.typedAt = Date.now();   // l'heure (téléphone) où le plat est tapé : sync.js sait ainsi s'il précède le règlement de la tablée
       (tableOrders[tableId] || (tableOrders[tableId] = [])).push(line);
       return line;
     }

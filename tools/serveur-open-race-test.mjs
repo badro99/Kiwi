@@ -19,7 +19,7 @@ import serveurSource from './serveur-source.cjs';
 
 let checks = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); checks++; console.log('  ✓ ' + msg); };
-const src = serveurSource.functions(['ingestServiceOrders', 'ingestServiceEvents', 'reconcileCanonicalServiceBill', 'serviceTableId', 'serviceNorm', 'svStartTableVisit', 'svDropTableVisit', 'svSetTable', 'markDirty']);
+const src = serveurSource.functions(['ingestServiceOrders', 'ingestServiceEvents', 'reconcileCanonicalServiceBill', 'serviceTableId', 'serviceNorm', 'svStartTableVisit', 'svDropTableVisit', 'svSetTable', 'markDirty', 'svAddLine']);
 const OLD = Date.now() - 60_000;   // the previous party left a minute ago (server time)
 
 function phone() {
@@ -101,28 +101,47 @@ console.log('\nUne table libre qu\'on remplit');
 }
 
 console.log('\nNuit 15 : la tablée d\'avant réglée pendant que le serveur tape la suivante');
-{
-  const c = phone();
-  c.tables['1'].status = 'ka-yaklo'; c.tables['1'].covers = 4;
-  c.tableOrders['1'] = [{ uid: 'old', id: 'kefta', name: 'Kefta', qty: 1, price: 68, sentQty: 1 },
-    { uid: 'new', id: 'tajine', name: 'Tajine', qty: 1, price: 73, sentQty: 0 }];
-  c.__events = { ok: true, now: Date.now() + 1, states: { '1': { table: '1', status: 'khlass', covers: 4, ts: Date.now(), source: 'caisse', syncVersion: 2 } }, events: [] };
+/* The till cashed the previous party 5 s ago (server time); `skew` is how far the server clock runs ahead of the phone's. */
+const paidAt = (c, skew = 0) => {
+  c.__events = { ok: true, now: Date.now() + skew - 2000, states: { '1': { table: '1', status: 'khlass', covers: 4, ts: Date.now() + skew - 5000, source: 'caisse', syncVersion: 2 } }, events: [] };
   run(c, 'ingestServiceEvents(__events, Date.now() + 10);');
-  ok(c.tableOrders['1'].length === 1 && c.tableOrders['1'][0].uid === 'new', 'the dishes typed and never sent stay, the paid party\'s go');
-  ok(c.tables['1'].status === 'ka-yaklo' && c.dirtyOrders.has('1'), 'and the table stays occupied with « Lancer » (not « Table réglée »)');
+};
+const seated = (lines) => { const c = phone(); c.tables['1'].status = 'ka-yaklo'; c.tables['1'].covers = 4; c.tableOrders['1'] = lines; return c; };
+const ago = (ms) => Date.now() - ms;
+for (const [skew, label] of [[0, ''], [180_000, ' (phone clock three minutes behind)']]) {
+  const c = seated([{ uid: 'old', id: 'kefta', qty: 1, price: 68, sentQty: 1, typedAt: ago(60_000) },
+    { uid: 'new', id: 'tajine', qty: 1, price: 73, sentQty: 0, typedAt: ago(1000) }]);
+  paidAt(c, skew);
+  ok(c.tableOrders['1'].length === 1 && c.tableOrders['1'][0].uid === 'new', 'the dishes typed after the payment stay, the paid party\'s go' + label);
+  ok(c.tables['1'].status === 'ka-yaklo' && c.dirtyOrders.has('1'), 'and the table stays occupied with « Lancer » (not « Table réglée »)' + label);
+}
+for (const [skew, label] of [[0, ''], [-180_000, ' (phone clock three minutes ahead)']]) {
+  const c = seated([{ uid: 'old', id: 'kefta', qty: 1, price: 68, sentQty: 1, typedAt: ago(60_000) },
+    { uid: 'cafe', id: 'cafe', qty: 1, price: 14, sentQty: 0, typedAt: ago(20_000) }]);
+  paidAt(c, skew);
+  ok(c.tableOrders['1'].length === 0 && c.tables['1'].status === 'khlass', 'an abandoned line of the paid party does not reopen the table' + label);
 }
 {
-  const c = phone();
-  c.tables['1'].status = 'ka-yaklo';
-  c.tableOrders['1'] = [{ uid: 'old', id: 'kefta', name: 'Kefta', qty: 1, price: 68, sentQty: 1 }];
-  c.__events = { ok: true, now: Date.now() + 1, states: { '1': { table: '1', status: 'khlass', covers: 4, ts: Date.now(), source: 'caisse', syncVersion: 2 } }, events: [] };
-  run(c, 'ingestServiceEvents(__events, Date.now() + 10);');
+  const c = seated([{ uid: 'cafe', id: 'cafe', qty: 1, price: 14, sentQty: 0, typedAt: ago(20_000) },
+    { uid: 'new', id: 'tajine', qty: 1, price: 73, sentQty: 0, typedAt: ago(1000) }]);
+  paidAt(c);
+  ok(c.tableOrders['1'].map((l) => l.uid).join() === 'new', 'with both, only the next party\'s dish stays');
+}
+{
+  const c = seated([{ uid: 'draft', id: 'cafe', qty: 1, price: 14, sentQty: 0 }]);
+  paidAt(c);
+  ok(c.tableOrders['1'].length === 0 && c.tables['1'].status === 'khlass', 'a line with no typing time (an old draft) goes with the paid party');
+}
+{
+  const c = seated([{ uid: 'old', id: 'kefta', qty: 1, price: 68, sentQty: 1, typedAt: ago(60_000) }]);
+  paidAt(c);
   ok(c.tables['1'].status === 'khlass' && c.tableOrders['1'].length === 0, 'with nothing typed, the paid table is « Réglée » and empty, as before');
 }
 {
   const c = phone();
   c.tables['1'].status = 'khlass'; c.tables['1'].paidAt = Date.now() - 2000;
-  c.tableOrders['1'] = [{ uid: 'new', id: 'eau', name: 'Eau', qty: 1, price: 10, sentQty: 0 }];
+  run(c, `svAddLine('1', { uid: 'new', id: 'eau', qty: 1, price: 10, sentQty: 0 });`);
+  ok(Math.abs(c.tableOrders['1'][0].typedAt - Date.now()) < 1000, 'a dish added on the phone carries the time it was typed');
   run(c, `markDirty('1');`); c.timers.forEach((fn) => fn());
   ok(c.tables['1'].status === 'ka-yaklo' && c.published.at(-1).status === 'ka-yaklo', 'dishes typed on a « Réglée » table make it occupied, never published as paid');
 }
