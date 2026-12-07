@@ -2904,16 +2904,16 @@
     "sha": "7d4f696ab327c7e4"
   },
   "assets/site/legal.css": {
-    "v": "3",
-    "sha": "141852ef6fb0699b"
+    "v": "4",
+    "sha": "6bb9088894aac2c0"
   },
   "assets/site/site.css": {
-    "v": "220248",
-    "sha": "5d03ac4b34ebb248"
+    "v": "220249",
+    "sha": "2f68fdd683c94088"
   },
   "assets/site/site.js": {
-    "v": "402",
-    "sha": "eb9726f41d04716e"
+    "v": "403",
+    "sha": "b3bf9c8e72c03ae6"
   },
   "assets/smart-inventory.js": {
     "v": "2",
@@ -2936,8 +2936,8 @@
     "sha": "526cd8f9e093aad1"
   },
   "assets/status-live.js": {
-    "v": "3",
-    "sha": "86a1e3645e257a2b"
+    "v": "4",
+    "sha": "649cbbd4f281292f"
   },
   "assets/stock-identity.js": {
     "v": "4",
