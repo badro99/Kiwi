@@ -336,7 +336,7 @@
     }
     function saveProvisional(force) {
       if (!shiftOpenedAt || registerClosing) return;
-      if (force === 'soon') { if (!saveProvisional.soon) saveProvisional.soon = setTimeout(() => { saveProvisional.soon = 0; saveProvisional(true); }, 15000); return; }   // another till's sales arrive in bursts: one shared-report write per 15 s, not one per sale (each racing the other till's into a 409)
+      if (force === 'soon') { if (!saveProvisional.soon) saveProvisional.soon = setTimeout(() => { saveProvisional.soon = 0; if (Date.now() - lastProvisional >= 45000) saveProvisional(true); }, 45000); return; }   // another till's sales arrive in bursts: at most one shared-report write per 45 s for them, none if this till wrote it since (night 17: each write raced the other till's into a 409)
       /* Le rapport se construit avec le journal en mémoire et le slug courant :
          chez un autre commerce, il porterait le chiffre du service d'origine. */
       if (window.KiwiTillTenant?.mismatch()) return;

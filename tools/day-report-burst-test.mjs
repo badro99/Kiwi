@@ -39,8 +39,13 @@ ctx.saveProvisional('soon');
 assert.equal(timers.length, 2, 'the next burst schedules its own write');
 ctx.saveProvisional(true);
 assert.equal(saves, 2, 'a void or refund on this till still writes at once');
-ctx.registerClosing = true;
 timers[1].fn();
+assert.equal(saves, 2, 'a burst whose write falls due right after this till wrote the report adds no write (night 17)');
+ctx.saveProvisional('soon');
+assert.equal(timers.length, 3, 'the next burst schedules again');
+vm.runInContext('lastProvisional = 0;', ctx);   // long since the last write
+ctx.registerClosing = true;
+timers[2].fn();
 assert.equal(saves, 2, 'a write scheduled before the close does not run during it');
 
 const ingest = fs.readFileSync(new URL('../assets/caisse-accounting/cloud-sales.js', import.meta.url), 'utf8');
