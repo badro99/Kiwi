@@ -357,7 +357,7 @@
       });
       if (langs) langs.querySelectorAll('button').forEach(function (bt) {
         var bd = bt.querySelector('.sample bdi');
-        if (bd) bd.textContent = fmt(n, bt.getAttribute('data-lang')) + ' MAD';
+        if (bd) bd.textContent = bd.textContent.replace(/^[\d\s.,\u00a0\u202f]+/, fmt(n, bt.getAttribute('data-lang')) + ' '); /* the unit stays as the page wrote it */
       });
       clearTimeout(reprint);
       reprint = setTimeout(function () {

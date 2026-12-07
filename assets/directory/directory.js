@@ -11,7 +11,7 @@
   var card = document.querySelector('[data-dir-preview]');
   var form = document.querySelector('.dir-form');
   if (!card || !form) return;
-  var field = function (name) { return form.elements[name]; };
+  var F = form.elements;
   var slot = function (attr) { return card.querySelector('[' + attr + ']'); };
   var optionText = function (select) {
     var o = select && select.options[select.selectedIndex];
@@ -29,14 +29,14 @@
   var sep = document.documentElement.lang === 'ar' ? '، ' : ', ';
   var descText = descEl ? (descEl.querySelector('bdi') || descEl) : null;
 
-  function value(name) { var f = field(name); return f ? String(f.value || '').trim() : ''; }
+  function value(f) { return f ? String(f.value || '').trim() : ''; }
   function render() {
-    var trade = field('trade'), city = field('city');
-    if (nameEl) nameEl.textContent = value('name') || namePh;
+    var trade = F.trade, city = F.city;
+    if (nameEl) nameEl.textContent = value(F.name) || namePh;
     if (metaEl) metaEl.textContent = (optionText(trade) || metaPh[0]) + ' · ' + (optionText(city) || metaPh[1] || '');
-    if (descEl) { var d = value('description'); descText.textContent = d; descEl.hidden = !d; }
+    if (descEl) { var d = value(F.description); descText.textContent = d; descEl.hidden = !d; }
     if (addrSlot) {
-      var a = value('address'), c = optionText(city);
+      var a = value(F.address), c = optionText(city);
       addrSlot.textContent = a ? '' : addrPh;
       if (a) {
         var b = document.createElement('bdi');
@@ -45,15 +45,15 @@
         if (c) addrSlot.appendChild(document.createTextNode(sep + c));
       }
     }
-    if (phoneRow) phoneRow.hidden = !(value('phone') && field('showPhone') && field('showPhone').checked);
-    if (webRow) webRow.hidden = !value('website');
+    if (phoneRow) phoneRow.hidden = !(value(F.phone) && F.showPhone && F.showPhone.checked);
+    if (webRow) webRow.hidden = !value(F.website);
     if (tile && trade) {
       var o = trade.options[trade.selectedIndex];
       var ic = (o && o.getAttribute('data-icon-key')) || 'storefront';
       var ms = tile.querySelector('.ms');
       if (ms) ms.className = ms.className.replace(/\bms--[a-z0-9_]+/, 'ms--' + ic);
     }
-    card.classList.toggle('is-live', !!value('name'));
+    card.classList.toggle('is-live', !!value(F.name));
   }
   form.addEventListener('input', render);
   form.addEventListener('change', render);

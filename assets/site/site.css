@@ -1113,12 +1113,12 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
 .fx-ticket .fx-row { display: flex; align-items: baseline; justify-content: space-between; gap: .8em; font-size: .86em; }
 .fx-ticket .fx-row > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fx-ticket .fx-row b { font-weight: 600; }
-.fx-ticket .fx-soft { color: rgba(27, 33, 30, .55); }
+.fx-ticket .fx-soft { color: rgba(27, 33, 30, .7); }
 .fx-ticket .fx-big { font-size: .95em; font-weight: 600; }
 .fx-ticket .fx-big .fx-mad { font-size: 1.3em; }
 .fx-ticket .fx-mad { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fx-ticket .fx-mad small { margin-inline-start: .35em; font-family: var(--font); font-size: .6em; opacity: .6; letter-spacing: .06em; }
-.fx-ticket .fx-thanks { justify-self: center; color: rgba(27, 33, 30, .6); font-size: .78em; }
+.fx-ticket .fx-mad small { margin-inline-start: .35em; font-family: var(--font); font-size: .6em; opacity: .75; letter-spacing: .06em; }
+.fx-ticket .fx-thanks { justify-self: center; color: rgba(27, 33, 30, .7); font-size: .78em; }
 .fx-ticket .fx-code { display: block; justify-self: center; width: 72%; height: 2.2em; margin-block-start: .3em; background: repeating-linear-gradient(90deg, #1B211E 0 .12em, transparent .12em .3em, #1B211E .3em .36em, transparent .36em .52em, #1B211E .52em .74em, transparent .74em .9em); }
 .fx-ticket:lang(ar) { font-family: var(--font-ar); }
 
@@ -1749,7 +1749,7 @@ html[lang="ar"] .statement-text { font-size: clamp(28px, 2.9vw, 42px); }
 .cta-slot { display: block; width: 112%; height: 14px; border-radius: 8px; background: #020302; box-shadow: inset 0 0 0 1px rgba(242, 245, 243, .16), 0 10px 30px -10px rgba(125, 242, 176, .25); }
 .cta-paper { display: grid; width: 100%; margin-block-start: -6px; clip-path: inset(0 -20px calc((1 - var(--print, 1)) * 100%) -20px); }
 .cta-paper .fx-ticket { width: 100%; margin: 0; font-size: 15px; text-align: start; transform: translate3d(0, calc((var(--print, 1) - 1) * 70%), 0); }
-.cta-paper .fx-ticket .fx-row > span:last-child { color: rgba(27, 33, 30, .6); }
+.cta-paper .fx-ticket .fx-row > span:last-child { color: rgba(27, 33, 30, .7); }
 /* ── Dixième passe ─────────────────────────────────────────────────────── */
 /* Les liens secondaires en clair, soulignés en gris : le menthe reste au bouton d'essai. */
 .tier details.more summary, .form-route { color: var(--text); text-decoration-color: rgba(242, 245, 243, .35); }

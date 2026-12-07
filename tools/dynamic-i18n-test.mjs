@@ -88,6 +88,8 @@ export function scan(source, filename = 'fixture.js') {
     }
     if (ts.isCallExpression(n)) {
       if (iconCall.test(name(n.expression)) || /^(?:window\.)?KiwiIcon\.svg$/.test(n.expression.getText(tree))) return false; // KiwiIcon.svg(name): a Material glyph, markup only
+      // el.getAttribute('data-name') shows the attribute's value, never its name.
+      if (name(n.expression) === 'getAttribute') return false;
       if (translated.test(name(n.expression)) || /^(?:window\.)?(?:KiwiStrings|KiwiCaisseLang|KiwiServeurLang|KiwiCaisseStrings)\./.test(n.expression.getText(tree))) return false;
       return n.arguments.some(a => raw(a, html, seen));
     }
@@ -142,6 +144,9 @@ export function scan(source, filename = 'fixture.js') {
 }
 // Cas de non-régression : attributs, gabarits, alias et mélange traduit/brut.
 for (const code of ["x.textContent = ok ? 'Bonjour' : t('b')", "x.textContent='Bonjour'", "x.innerText = `Hello ${n}`", "x.innerHTML='<b>Bonjour</b>'", "x.insertAdjacentHTML('beforeend','<p>Hello</p>')", "x.setAttribute('aria-label','Fermer')", "toast('Erreur', {desc:'Réessayez'})", "modal({title:'Bonjour'})", "const message='Bonjour'; x.textContent=message", "x.textContent=t('clé')+' non traduit'", "x.innerHTML=`<b title=\"Bonjour ${n}\">${t('x')}</b>`", "x.innerHTML=`<i data-c=\"${c}\">Bonjour</i>`"]) assert.equal(scan(code).length, 1, code);
+// An attribute read shows the attribute's value, not its name (assets/site/site.js, 7 Dec 2026).
+for (const code of ["x.textContent = b.getAttribute('data-name')", "f.setAttribute('placeholder', f.getAttribute(wide ? 'data-placeholder-long' : 'data-placeholder-short'))"]) assert.equal(scan(code).length, 0, code);
+assert.equal(scan("x.textContent = b.getAttribute('data-name') + ' MAD'").length, 1);
 // The condition of « a ? b : c » is never displayed, only b or c (boutique-sizes.js, 2 Nov 2026).
 for (const code of ["const kind = 'taille'; x.textContent = grid(kind) ? w.grid : w.hint"]) assert.equal(scan(code).length, 0, code);
 for (const code of ["x.innerHTML='<div class=\"c\">'+icon('storefront')+'</div>'", "x.innerHTML = window.KiwiIcon ? window.KiwiIcon.svg('utensils') : ''", "x.textContent=t('Bonjour')", "x.textContent=mt('copied')", "x.innerHTML='<div class=\"hello\"></div>'", "x.setAttribute('class','hello')", "toast(T.saved,{type:'success'})", "style.textContent='body { color: red }'", "const s = document.createElement('style'); s.textContent = '.a { color: red }'", "s.textContent = '.kdl-tile{display:inline-grid;place-items:center}'", "s.textContent = '#koa-cards{position:fixed}' + '.koa-card{color:var(--ink)}'", "// x.textContent='Bonjour'", "x.textContent='١٢٣'", "x.innerHTML=`<i style=\"--c:${c}\"></i>${t('x')}`", "x.innerHTML=`<input value=\"${v}\" placeholder=\"${t('p')}\">`", "x.innerHTML = '<input aria-label=\"' + t('a') + '\" placeholder=\"' + t('p') + '\">'", "function a(){ const s = 1; } function b(){ const s = document.createElement('style'); s.textContent = '.a{color:red}'; } function c(){ const s = 2; }", "const HOUSE = 'livraison'; x.innerHTML = `<b>${logoHTML(HOUSE, 18)}</b>`"]) assert.equal(scan(code).length, 0, code);
