@@ -452,13 +452,27 @@ export async function waiterOrder(page, table, items) {
   await waiterTap(page, '#menu-cart-bar');
   await page.waitForSelector('#td-footer [data-action="lancer"]', { visible: true, timeout: 10000 });
   const lancer = async () => {
+    let sent = 0;
     const answer = new Promise((resolve) => {
-      const done = (v) => { page.off('response', onRes); page.off('requestfailed', onFail); resolve(v); };
+      const done = (v) => { page.off('response', onRes); page.off('requestfailed', onFail); page.off('request', onReq); resolve(v); };
       const mine = (r) => new URL(r.url()).pathname === '/api/order/queue' && r.method() === 'POST';
+      const onReq = (rq) => { if (mine(rq)) sent++; };
       const onRes = (r) => { if (mine(r.request())) r.json().then((j) => done({ ...j, http: r.status() }), () => done({ http: r.status() })); };
       const onFail = (rq) => { if (mine(rq)) done({ http: 0, failed: rq.failure() && rq.failure().errorText }); };
-      page.on('response', onRes); page.on('requestfailed', onFail);
-      setTimeout(() => done({ http: -1, timeout: true }), 20000);
+      page.on('request', onReq); page.on('response', onRes); page.on('requestfailed', onFail);
+      /* Twenty seconds with no answer: say what the phone held, the screenshot comes after the floor. */
+      setTimeout(() => page.evaluate((t) => {
+        const own = (name) => { try { return eval(name); } catch (_) { return undefined; } };   // the app's script-scope names
+        const lines = own('tableOrders') && own('tableOrders')[t] || [];
+        const pend = typeof own('svReadPending') === 'function' ? own('svReadPending')(t) : null;
+        const flights = own('svSendFlights');
+        const btn = document.querySelector('#td-footer [data-action="lancer"]');
+        return { flight: !!(flights && flights.has && flights.has(t)), offline: typeof own('svKnownOffline') === 'function' ? own('svKnownOffline')() : null,
+          pending: pend ? { ref: pend.ref, lines: (pend.lines || []).length } : null, unsent: lines.filter((l) => (+l.qty || 0) > (+l.sentQty || 0)).length,
+          status: own('tables') && own('tables')[t] && own('tables')[t].status, session: own('serviceTableSessions') && own('serviceTableSessions').get(t) || '',
+          button: btn ? (btn.classList.contains('is-busy') ? 'busy' : 'idle') : 'gone', toast: (document.querySelector('.toast, #toast') || {}).textContent || '',
+          screen: (document.querySelector('.screen.is-active, [id^="screen-"].is-active') || {}).id || '' };
+      }, String(table)).catch((e) => ({ evalError: String(e).slice(0, 80) })).then((held) => done({ http: -1, timeout: true, sent, held })), 20000);
     });
     await waiterTap(page, '#td-footer [data-action="lancer"]');
     const r = await answer;
@@ -475,7 +489,7 @@ export async function waiterOrder(page, table, items) {
     if (await page.evaluate(() => { const b = document.querySelector('#td-footer [data-action="lancer"]'); return !!b && !!b.getClientRects().length; })) res = await lancer();
   }
   await waiterToFloor(page).catch(() => {});
-  if (!(res.http === 200 && res.ok !== false)) throw new Error('« Lancer » answered ' + JSON.stringify(res).slice(0, 200));
+  if (!(res.http === 200 && res.ok !== false)) throw new Error('« Lancer » answered ' + JSON.stringify(res).slice(0, res.held ? 700 : 200));
   return res;
 }
 /* « Encaisser » on the phone. A refusal (nothing to pay, lines not sent, no
