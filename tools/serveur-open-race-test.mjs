@@ -145,4 +145,28 @@ for (const [skew, label] of [[0, ''], [-180_000, ' (phone clock three minutes ah
   run(c, `markDirty('1');`); c.timers.forEach((fn) => fn());
   ok(c.tables['1'].status === 'ka-yaklo' && c.published.at(-1).status === 'ka-yaklo', 'dishes typed on a « Réglée » table make it occupied, never published as paid');
 }
+console.log('\nNuit 18 : la caisse installe la tablée suivante, son « Réglée » de la tablée d\'avant arrive après');
+{
+  /* Table 7 : la caisse encaisse la tablée d'avant, installe la suivante et tape sa commande. Son instantané
+     de salle, publié pour toute la salle, porte encore « Réglée » pour la table 7 une seconde après l'ouverture.
+     Le téléphone, qui tenait déjà la commande de la nouvelle visite, la jetait : la file des commandes se lit
+     depuis un curseur et ne la renvoie plus. « Encaisser » trouvait 0 MAD sur une table « Réglée ». */
+  const c = phone();
+  const opened = Date.now() - 5000;
+  c.tables['1'].status = 'ka-yaklo';
+  c.__queue = { ok: true, now: Date.now(), sessions: [{ id: 'visit-p4', mode: 'table', table: '1', opened_ts: opened, seen_ts: 1 }],
+    orders: [{ id: 'o-p4', mode: 'table', table: '1', session: 'visit-p4', status: 'pending', total: 85, lines: [{ id: 'kefta', name: 'Kefta', qty: 1, price: 85 }] }] };
+  run(c, 'ingestServiceOrders(__queue, Date.now());');
+  ok(c.serviceCanonicalOrders.has('o-p4'), 'the phone holds the new party\'s order');
+  c.__events = { ok: true, now: Date.now(), states: { '1': { table: '1', status: 'khlass', covers: 2, ts: opened + 1000, source: 'caisse', syncVersion: 2 } }, events: [] };
+  run(c, 'ingestServiceEvents(__events, Date.now());');
+  ok(c.serviceCanonicalOrders.has('o-p4'), 'a « Réglée » that lands after the open does not throw away the order of the visit still open');
+  ok(c.tables['1'].status !== 'khlass', 'nor shows the new party as paid: ' + c.tables['1'].status);
+  /* La caisse encaisse vraiment cette visite : la file la rend payée et la visite part ; le « Réglée » suivant compte. */
+  c.__queue = { ok: true, now: Date.now(), sessions: [], orders: [{ ...c.__queue.orders[0], paid: true }] };
+  run(c, 'ingestServiceOrders(__queue, Date.now());');
+  c.__events = { ok: true, now: Date.now(), states: { '1': { table: '1', status: 'khlass', covers: 2, ts: Date.now(), source: 'caisse', syncVersion: 2 } }, events: [] };
+  run(c, 'ingestServiceEvents(__events, Date.now());');
+  ok(c.tables['1'].status === 'khlass' && !c.serviceCanonicalOrders.has('o-p4'), 'once the queue shows the visit paid and gone, « Réglée » applies');
+}
 console.log(`✓ serveur-open-race : ${checks} contrôles`);
