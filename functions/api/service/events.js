@@ -566,6 +566,19 @@ export async function onRequestPost({ request, env }) {
     const targets = await floorTargets(env, merchant);
     if (!table || !targets[table] || !TABLE_STATUSES.has(status)) return json({ error: 'floor-table-required' }, 403);
     if (employee.attendance && employee.attendance.pauseTs) return json({ error: 'employee-on-pause' }, 403);
+    /* Nuit simulée 11 (7 déc.) : un téléphone encaisse la table 10, son « Réglée » repart en arrière-plan, et la tablée
+       suivante est installée avant qu'il arrive. Sans visite nommée, il fermait la NOUVELLE tablée : plus de « Lancer ».
+       Un téléphone ferme toujours la visite avant de dire libre ou réglée (sync.js, annulation, paiement) : une table
+       dont une visite est ouverte n'est donc pas à lui de fermer, l'instantané est d'avant. */
+    if (status === 'khawya' || status === 'khlass') {
+      const aliases = tableAliases(table);
+      let open = null;
+      try {
+        open = await env.DB.prepare(`SELECT 1 FROM table_sessions WHERE merchant = ? AND mode = 'table' AND status = 'open'
+          AND table_no IN (${aliases.map(() => '?').join(',')}) LIMIT 1`).bind(merchant, ...aliases).first();
+      } catch (_) { open = null; }
+      if (open) return json({ ok: true, superseded: true, events: [] });
+    }
     const result = await syncTableSnapshot(env, merchant, [{
       /* `lines` n'est plus lu. Ce document porte l'OCCUPATION — qui est assis,
          combien de couverts — et rien d'autre. L'addition a une seule source,
