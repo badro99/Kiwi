@@ -118,9 +118,11 @@ function tableFacts(label) {
   const m = /table (\w+)/.exec(label);
   if (!m) return '';
   try {
-    const now = Date.now(), ago = (t) => Math.round((now - Number(t || 0)) / 1000) + 's';
+    const now = Date.now() + clockOffsetMs, ago = (t) => Math.round((now - Number(t || 0)) / 1000) + 's';   // server time
+    const sales = (id) => night.db.prepare('SELECT amount_cents, method, written_by, channel, ts, received_ts FROM sales WHERE merchant = ? AND session_id = ? ORDER BY ts')
+      .all(night.merchant, id).map((r) => `${r.amount_cents / 100} ${r.method} by ${r.written_by || r.channel || '?'} -${ago(r.received_ts || r.ts)}`);
     const visits = night.db.prepare("SELECT id, status, closed_by, opened_ts, closed_ts FROM table_sessions WHERE merchant = ? AND table_no = ? AND mode = 'table' ORDER BY opened_ts DESC LIMIT 3")
-      .all(night.merchant, m[1]).map((v) => `${String(v.id).slice(-5)} ${v.status}${v.closed_by ? ' by ' + v.closed_by : ''} opened -${ago(v.opened_ts)}${v.closed_ts ? ' closed -' + ago(v.closed_ts) : ''}`);
+      .all(night.merchant, m[1]).map((v) => `${String(v.id).slice(-5)} ${v.status}${v.closed_by ? ' by ' + v.closed_by : ''} opened -${ago(v.opened_ts)}${v.closed_ts ? ' closed -' + ago(v.closed_ts) : ''} sales {${sales(v.id).join(', ')}}`);
     const doc = night.db.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'service-events'").get(night.merchant);
     const st = doc && (JSON.parse(doc.data || '{}').states || {})[m[1]];
     return ` · server: [${visits.join('; ')}] floor ${st ? `${st.status} from ${st.source} -${ago(st.ts)}` : 'none'}`;
