@@ -434,3 +434,11 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   `node tools/check.js` (gate line removed from a scratch copy of
   `tools/app-archive.sh`). What's New gained a printing line. Build 57
   (`46a8ec99`) is in TestFlight only and has neither fix.
+- **Build 79 uploaded, version 1.0.11** (`3f103cefc`, 7 Dec 2026). Carries `c2bd95bcf` for Browse:
+  the till close after a mid-day close and reopen expects the card total of that service only (the
+  dashboard still adds every service and their card terminal Z), and a bill moved onto a table paid
+  just before stays chargeable on every device (`/api/order/queue` sends `placed_ts` from
+  `table_transfers`). The first upload as 1.0.10 was refused (1.0.10, build 78, approved and its
+  train closed), so MARKETING_VERSION moved to 1.0.11. No check.js gate (owner rule); archived from a
+  scratch copy of `tools/app-archive.sh` with the gate line removed. "Upload succeeded" at 20:21 UTC,
+  a 47.2 MB `.ipa`. TestFlight once processed; 1.0.11 not yet created or submitted for review.
