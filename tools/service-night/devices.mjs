@@ -512,7 +512,11 @@ export async function waiterOrder(page, table, items) {
 export async function waiterPay(page, table, method) {
   const r = await page.evaluate(async (t, m) => {
     const why = { total: typeof getTableTotal === 'function' ? getTableTotal(t) : null, session: serviceTableSessions.get(t) || '',
-      unsent: (tableOrders[t] || []).some((l) => (+l.qty || 0) > (+l.sentQty || 0)), dirty: dirtyOrders.has(t), status: tables[t] && tables[t].status };
+      unsent: (tableOrders[t] || []).some((l) => (+l.qty || 0) > (+l.sentQty || 0)), dirty: dirtyOrders.has(t), status: tables[t] && tables[t].status,
+      /* What the phone read last: the floor state it took (status, server time, writer), the visit's opening time and the orders it holds for the table (night 18, table 7 « Réglée » at 0 MAD under a new party). */
+      floor: typeof serviceStateVersion !== 'undefined' ? serviceStateVersion.get(t) || null : null, openedTs: tables[t] && tables[t].openedTs, paidAt: tables[t] && tables[t].paidAt,
+      lines: (tableOrders[t] || []).length, canonical: typeof serviceCanonicalOrders !== 'undefined' ? Array.from(serviceCanonicalOrders.values()).filter((o) => String(o.table) === String(t)).map((o) => ({ session: String(o.session || '').slice(-5), total: o.total, status: o.status })) : null,
+      syncAgo: typeof svSync !== 'undefined' && svSync.lastOkAt ? Date.now() - svSync.lastOkAt : null };
     const ok = await markTablePaid(t, m);
     return { ok, why };
   }, table, method);
