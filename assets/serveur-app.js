@@ -912,6 +912,7 @@
            * aussi, sinon le correctif ne se voit nulle part. */
           if (res.ok && res.nothing) {
             btn.disabled = false;
+            if (!res.awaiting) svLinesSent(sentId);   // tout est déjà en cuisine : le drapeau « non envoyée » tombe, sinon « Lancer » restait affiché pour rien
             renderTableDetail();
             toast(`Table ${sentId} · rien de nouveau à envoyer`, 3600);
             return;

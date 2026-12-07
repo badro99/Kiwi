@@ -201,7 +201,8 @@ export async function syncTableSnapshot(env, merchant, rawTables, source, visit)
          which the next legitimate visit may change the table normally. */
       const operationalAwaitingAck = source === 'caisse' && before
         && (before.source === 'employee' || before.source === 'guest');
-      if (operationalAwaitingAck && stateChanged && !(reseated[table] > (Number(before.ts) || 0))) return;
+      /* …and only for an occupied snapshot: a « Libre » or « Réglée » from the caisse while that newer visit is open is the caisse lagging behind it (night 13), never the caisse right about it. */
+      if (operationalAwaitingAck && stateChanged && !(reseated[table] > (Number(before.ts) || 0) && next.status !== 'khawya' && next.status !== 'khlass')) return;
       const sourceChanged = !!before && before.source !== (source || 'caisse');
       const changed = stateChanged || versionChanged || sourceChanged;
       if (!changed) return;

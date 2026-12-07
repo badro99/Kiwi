@@ -569,7 +569,11 @@ function svDrainPendingBatches() {
         if (Date.now() - Number(pending.createdAt || 0) > SV_DRAFT_TTL) return;
         try {
           svSendOrder(id).then((r) => {
-            if (r && r.ok && !r.nothing) toast('Commande en attente envoyée · cuisine', 'ok');
+            if (!r || !r.ok || r.nothing) return;
+            /* Le lot rejoué est en cuisine : si plus rien n'attend, le drapeau « non envoyée » tombe aussi (sinon « Lancer » restait affiché sans rien à envoyer). */
+            if (!(tableOrders[id] || []).some((l) => (+l.qty || 0) > (+l.sentQty || 0))) svLinesSent(id);
+            if (activeTableId === id) renderTableDetail();
+            toast('Commande en attente envoyée · cuisine', 'ok');
           }).catch(() => {});
         } catch (_) {}
       });

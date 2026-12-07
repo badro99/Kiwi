@@ -68,6 +68,13 @@ const now = Date.now();
   check('l\'état vient désormais de la caisse', n.state().source === 'caisse');
 }
 
+/* 1b. Nuit 13 : une photo « Libre » ou « Réglée » de la caisse en retard sur la visite neuve ne libère pas la table. */
+for (const lag of ['khawya', 'khlass']) {
+  const n = night({ status: 'ka-yaklo', ts: now - 60_000, source: 'employee' }, now - 30_000);
+  await caisse(n.env, lag, 0);
+  check(`une visite ouverte après l'état du téléphone : la photo « ${lag} » de la caisse ne la libère pas`, n.state().status === 'ka-yaklo' && n.state().source === 'employee', JSON.stringify(n.state()));
+}
+
 /* 2. La règle d'origine tient : sans nouvelle visite, l'état du téléphone attend l'écho de la caisse. */
 {
   const n = night({ status: 'bgha-ykhlass', ts: now - 5_000, source: 'employee' }, now - 20 * 60_000);

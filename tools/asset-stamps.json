@@ -2828,8 +2828,8 @@
     "sha": "500072ae7c6ec283"
   },
   "assets/serveur-app.js": {
-    "v": "57",
-    "sha": "3e218dd2fbe8007d"
+    "v": "58",
+    "sha": "9f423af9b7748384"
   },
   "assets/serveur-courses.js": {
     "v": "1",
@@ -2864,8 +2864,8 @@
     "sha": "8b9d4169cbf65676"
   },
   "assets/serveur/service.js": {
-    "v": "93",
-    "sha": "3b4a80b530a2d22f"
+    "v": "94",
+    "sha": "b207cd46fe3505fd"
   },
   "assets/service-requests.js": {
     "v": "7",
