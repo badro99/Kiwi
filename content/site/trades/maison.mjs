@@ -6,7 +6,7 @@ export default {
   fr: {
     meta: {
       title: 'Logiciel de caisse magasin de décoration au Maroc · Kiwi',
-      description: 'Caisse pour magasin de maison et de décoration : prix négocié encadré, fiches clients et historique, échange de cadeau, étiquettes et stock. Kiwi Plus, 300 MAD par mois.',
+      description: 'Caisse pour magasin de décoration : prix négocié encadré, fiches clients, échange de cadeau, étiquettes et stock. Kiwi Plus, 300 MAD par mois.',
     },
     name: 'Maison et décoration',
     card: 'Prix négocié, fiches clients, échanges de cadeaux et étiquettes.',

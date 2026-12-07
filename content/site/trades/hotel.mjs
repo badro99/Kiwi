@@ -5,8 +5,8 @@ export default {
   shots: { hero: 'hotel-chambres', rows: [['hotel-reception', '40% 0%', 1.4], ['hotel-chambres', '75% 40%', 1.6], ['hotel-folios', '60% 0%', 1.5]] },
   fr: {
     meta: {
-      title: 'Logiciel hôtel et riad au Maroc : réception, chambres, séjours · Kiwi',
-      description: 'Pour hôtel, riad et maison d’hôtes : réception, plan des chambres, calendriers Booking.com et Airbnb, notes de séjour, taxe de séjour, factures. Dès 150 MAD par mois.',
+      title: 'Logiciel hôtel et riad au Maroc : réception, chambres · Kiwi',
+      description: 'Pour hôtel, riad et maison d’hôtes : réception, plan des chambres, calendriers Booking.com et Airbnb, notes et taxe de séjour. Dès 150 MAD par mois.',
     },
     name: 'Hôtels et riads',
     card: 'Réception, plan des chambres, calendriers des plateformes et notes de séjour.',
@@ -73,8 +73,8 @@ export default {
   },
   en: {
     meta: {
-      title: 'Hotel and riad software in Morocco: front desk, rooms, stays · Kiwi',
-      description: 'Software for hotels, riads and guesthouses: front desk, room plan, Booking.com and Airbnb calendars, stay folios, tourist tax and invoices. From 150 MAD a month.',
+      title: 'Hotel and riad software in Morocco: front desk, rooms · Kiwi',
+      description: 'For hotels, riads and guesthouses: front desk, room plan, Booking.com and Airbnb calendars, stay folios, tourist tax, invoices. From 150 MAD a month.',
     },
     name: 'Hotels and riads',
     card: 'Front desk, room plan, platform calendars and stay folios.',
@@ -141,7 +141,7 @@ export default {
   },
   ar: {
     meta: {
-      title: 'برنامج الفنادق ودور الضيافة في المغرب: الاستقبال والغرف · Kiwi',
+      title: 'برنامج الفنادق ودور الضيافة في المغرب · Kiwi',
       description: 'برنامج للفنادق ودور الضيافة: الاستقبال، مخطط الغرف، تقويمات Booking.com وAirbnb، حسابات الإقامة، ضريبة الإقامة والفواتير. ابتداء من 150 درهم في الشهر.',
     },
     name: 'الفنادق ودور الضيافة',

@@ -10,6 +10,7 @@ import {
 } from './site-chrome.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES, FEATURES_MODIFIED } from '../content/features/manifest.mjs';
 import { SITE_LOCALES, SITE_MODIFIED, TRADES, COMMERCE } from '../content/site/manifest.mjs';
+import { prices as PRICES } from './landing-pricing.mjs';
 
 import {
   ASSET_VERSIONS, CATEGORIES, FEATURED, GOALS, HUBS, LANDING_LOCALES, PATHS, PUBLISHED_LOCALES,
@@ -750,6 +751,76 @@ function renderSitemap() {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...landingRows, ...tradeRows, ...guideRows, ...featureRows].join('\n')}\n</urlset>\n`;
 }
 
+/* llms.txt : la carte du site pour les assistants (ChatGPT, Claude,
+ * Perplexity…). Les titres et résumés sont lus dans les pages anglaises déjà
+ * générées et les prix dans la grille publiée : rien n'est réécrit à la main,
+ * donc rien ne peut diverger du site. */
+const LLMS_SITE = 'https://kiwi-os.com';
+const absUrl = (route) => LLMS_SITE + encodeURI(route);
+function pageSummary(route) {
+  const html = fs.readFileSync(outputPath(route), 'utf8');
+  const raw = (re) => (html.match(re) || [])[1] || '';
+  const decode = (v) => v.replace(/&#39;|&rsquo;/g, '’').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  return {
+    title: decode(raw(/<title>([^<]*)<\/title>/)).replace(/\s*·\s*Kiwi$/, '').replace(/^Kiwi\s*·\s*/, ''),
+    description: decode(raw(/<meta name="description" content="([^"]*)"/)),
+  };
+}
+function llmsEntry(routes) {
+  const { title, description } = pageSummary(routes.en);
+  const others = ['fr', 'ar'].filter((l) => routes[l]).map((l) => `[${l.toUpperCase()}](${absUrl(routes[l])})`).join(', ');
+  return `- [${title}](${absUrl(routes.en)}): ${description} Also in ${others}.`;
+}
+function renderLlms() {
+  const pricing = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'landing-pricing.json'), 'utf8')).en;
+  const n = (v) => v.toLocaleString('en-US');
+  const plan = (tier, i) => {
+    const p = PRICES[i];
+    const price = p.fixed ? `${n(p.monthly)} MAD a month, no annual plan` : `${n(p.monthly)} MAD a month, or ${n(p.annual)} MAD a month on the annual plan (${n(p.total)} MAD a year)`;
+    return `- Kiwi ${tier.name}: ${price}. ${tier.features.join('; ')}.`;
+  };
+  const guides = clusters.filter((c) => c.type !== 'hub');
+  const hub = clusters.find((c) => c.type === 'hub');
+  return `# Kiwi
+
+> Kiwi is point-of-sale (POS) and management software for businesses in Morocco: restaurants and cafés, clothing boutiques, grocery stores, home and décor shops, hotels and riads, and dry cleaners. The till keeps selling without internet, and the software works in French, Arabic and English. ${pricing.body}
+
+Kiwi also builds Kiwi Commerce, an online store connected to the till, priced on quote. The site exists in French (default), English and Arabic; every page below links its other languages.
+
+## Pricing
+
+All prices are in Moroccan dirhams (MAD). Every plan starts with a 15-day free trial.
+
+${pricing.tiers.map(plan).join('\n')}
+- Kiwi ${pricing.ultimate.name}: priced on quote. ${pricing.ultimate.description}
+- Full pricing: [EN](${absUrl('/en/#pricing')}), [FR](${absUrl('/fr/#pricing')}), [AR](${absUrl('/ar/#pricing')})
+
+## Software by business type
+
+${TRADES.map((t) => llmsEntry(t.routes)).join('\n')}
+${llmsEntry(COMMERCE.routes)}
+
+## Features
+
+${[FEATURE_HUB, ...FEATURE_PAGES].map((f) => llmsEntry(f.routes)).join('\n')}
+
+## Guides for restaurant owners in Morocco
+
+${llmsEntry(hub.routes)}
+${guides.map((g) => llmsEntry(g.routes)).join('\n')}
+
+## Directory
+
+- [Kiwi business directory](${absUrl('/en/directory/')}): businesses in Morocco by city and trade. Any business can be listed for free after review. Also in [FR](${absUrl('/fr/annuaire/')}), [AR](${absUrl('/ar/annuaire/')}).
+
+## Company
+
+- [Support](${LLMS_SITE}/support): help, contact and account questions.
+- [Service status](${LLMS_SITE}/status): live status of the till, dashboard and sync.
+- [Privacy policy](${LLMS_SITE}/privacy), [Terms](${LLMS_SITE}/terms), [Legal notice](${LLMS_SITE}/mentions-legales) (French).
+`;
+}
+
 function listPublishedGuideFiles() {
   const results = [];
   const walk = (directory) => {
@@ -822,6 +893,7 @@ for (const cluster of clusters) {
   }
 }
 writeOrCheck(path.join(ROOT, 'sitemap.xml'), renderSitemap(), drift);
+writeOrCheck(path.join(ROOT, 'llms.txt'), renderLlms(), drift);
 writeOrCheck(path.join(ROOT, 'functions', 'api', '_directory-chrome.js'), directoryChrome(), drift);
 
 if (drift.length) {

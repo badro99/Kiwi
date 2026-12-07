@@ -5,8 +5,8 @@
 export default {
   fr: {
     meta: {
-      title: 'Kiwi · Logiciel de caisse et de gestion pour commerces au Maroc',
-      description: 'Restaurant, boutique, épicerie, déco, hôtel ou pressing : Kiwi encaisse même hors ligne, suit stock, équipe et clients, en français, arabe et anglais. Dès 150 MAD/mois.',
+      title: 'Kiwi · Logiciel de caisse et de gestion au Maroc',
+      description: 'Restaurant, boutique, épicerie, déco, hôtel ou pressing : Kiwi encaisse hors ligne et suit stock, équipe et clients, en trois langues. Dès 150 MAD/mois.',
     },
     hero: {
       eyebrow: 'Logiciel de caisse et de gestion · Maroc',
@@ -113,7 +113,7 @@ export default {
   en: {
     meta: {
       title: 'Kiwi · POS and management software for businesses in Morocco',
-      description: 'Restaurant, boutique, grocery, décor, hotel or dry cleaner: Kiwi sells even offline, tracks stock, staff and customers, in French, Arabic and English. From 150 MAD/month.',
+      description: 'Restaurant, boutique, grocery, décor, hotel or dry cleaner: Kiwi sells offline and tracks stock, staff and customers, in three languages. From 150 MAD/month.',
     },
     hero: {
       eyebrow: 'Point of sale and management · Morocco',
@@ -219,7 +219,7 @@ export default {
   ar: {
     meta: {
       title: 'Kiwi · برنامج الكاشير والتسيير للتجارة في المغرب',
-      description: 'مطعم، متجر ملابس، بقالة، ديكور، فندق أو مصبنة: Kiwi يبيع حتى دون إنترنت ويتابع المخزون والفريق والزبناء، بالعربية والفرنسية والإنجليزية. ابتداء من 150 درهم في الشهر.',
+      description: 'مطعم، متجر ملابس، بقالة، ديكور، فندق أو مصبنة: Kiwi يبيع حتى دون إنترنت ويتابع المخزون والفريق والزبناء، بثلاث لغات. ابتداء من 150 درهم في الشهر.',
     },
     hero: {
       eyebrow: 'برنامج الكاشير والتسيير · المغرب',

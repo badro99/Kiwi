@@ -14,7 +14,7 @@ assert.deepEqual(routes.include, ['/*']);
 assert.deepEqual(routes.exclude, ['/assets/*', '/_next/*', '/images/*', '/model/*', '/draco/*',
   '/icon.svg', '/favicon.ico', '/apple-icon.png', '/kiwi-sw.js', '/dashboard.webmanifest',
   '/manifest.webmanifest', '/cuisine.webmanifest', '/serveur.webmanifest', '/robots.txt',
-  '/sitemap.xml', '/downloads/kiwi-print-bridge.apk']);
+  '/sitemap.xml', '/llms.txt', '/downloads/kiwi-print-bridge.apk']);
 assert(routes.include.length + routes.exclude.length <= 100);
 const matches = (rule, path) => new RegExp('^' + rule.split('*').map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$').test(path);
 const excluded = path => routes.exclude.some(rule => matches(rule, path));

@@ -5,8 +5,8 @@ export default {
   shots: { hero: 'epicerie-caisse', rows: [['epicerie-caisse', '100% 100%', 1.5], ['epicerie-carnet', '0% 0%', 1.45], ['epicerie-stock', '0% 0%', 1.35]] },
   fr: {
     meta: {
-      title: 'Caisse épicerie au Maroc : code-barres, carnet de crédit · Kiwi',
-      description: 'Caisse pour épicerie et supérette : scan des codes-barres, carnet de crédit client, stock, dates limites et rapport du jour. Hors ligne. Kiwi Basic, 150 MAD par mois.',
+      title: 'Caisse épicerie Maroc : code-barres, carnet de crédit · Kiwi',
+      description: 'Caisse pour épicerie et supérette : codes-barres, carnet de crédit, stock, dates limites et rapport du jour. Hors ligne. Kiwi Basic, 150 MAD par mois.',
     },
     name: 'Épiceries et supérettes',
     card: 'Scan des codes-barres, carnet de crédit, stock et dates limites.',
@@ -73,7 +73,7 @@ export default {
   },
   en: {
     meta: {
-      title: 'Grocery store POS in Morocco: barcodes, customer credit book · Kiwi',
+      title: 'Grocery POS in Morocco: barcodes and credit book · Kiwi',
       description: 'POS for grocery stores and minimarkets: barcode scanning, customer credit book, stock, expiry dates and day report. Works offline. Kiwi Basic, 150 MAD a month.',
     },
     name: 'Grocery stores',
@@ -141,7 +141,7 @@ export default {
   },
   ar: {
     meta: {
-      title: 'برنامج كاشير للبقالة في المغرب: الباركود وكناش الكريدي · Kiwi',
+      title: 'كاشير البقالة في المغرب: الباركود وكناش الكريدي · Kiwi',
       description: 'كاشير للبقالة والسوبيرات: قراءة الباركود، كناش الكريدي، المخزون، تواريخ الصلاحية وتقرير اليوم. يشتغل دون إنترنت. Kiwi Basic بـ150 درهم في الشهر.',
     },
     name: 'البقالة والسوبيرات',

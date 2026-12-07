@@ -226,8 +226,29 @@ function region(src, name, html, file) {
   return src.replace(re, (_, open, close) => `${open}\n${html}\n${close}`);
 }
 
+/* Aperçu de partage : titre, description et adresse lus dans la page même,
+ * pour qu'un lien collé dans WhatsApp ou LinkedIn montre une carte. */
+function social(page, src) {
+  if (page.kind === '404') return '';
+  const pick = (re) => (src.match(re) || [])[1] || '';
+  const attr = (v) => v.replace(/"/g, '&quot;');
+  const title = pick(/<title>([^<]*)<\/title>/), desc = pick(/<meta name="description" content="([^"]*)"/);
+  const url = pick(/<link rel="canonical" href="([^"]*)"/);
+  return `
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kiwi">
+<meta property="og:locale" content="fr_MA">
+<meta property="og:title" content="${attr(title)}">
+<meta property="og:description" content="${desc}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="https://kiwi-os.com/assets/site/shots/resto-ticket-fr.webp">
+<meta property="og:image:width" content="2560">
+<meta property="og:image:height" content="1600">
+<meta name="twitter:card" content="summary_large_image">`;
+}
+
 export function buildLegal(page, src) {
-  let out = region(src, 'head', headAssets(), page.file);
+  let out = region(src, 'head', headAssets() + social(page, src), page.file);
   const legal = page.kind === 'legal';
   const top = (l) => {
     const html = header(l, page.routes, '', page.kind === '404');

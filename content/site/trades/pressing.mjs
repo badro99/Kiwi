@@ -5,8 +5,8 @@ export default {
   shots: { hero: 'pressing-commandes', rows: [['pressing-depot', '35% 0%', 1.4], ['pressing-commandes', '100% 30%', 1.5], ['pressing-retrait', '30% 0%', 1.4]] },
   fr: {
     meta: {
-      title: 'Logiciel pressing au Maroc : dépôt, étiquettes, retrait · Kiwi',
-      description: 'Pour pressing et blanchisserie : dépôt pièce par pièce, étiquettes, file de travail, client prévenu, retrait par scan, tournées et tarifs entreprises. Dès 150 MAD.',
+      title: 'Logiciel pressing Maroc : dépôt, étiquettes, retrait · Kiwi',
+      description: 'Pour pressing et blanchisserie : dépôt pièce par pièce, étiquettes, file de travail, client prévenu, retrait par scan, tarifs entreprises. Dès 150 MAD.',
     },
     name: 'Pressings',
     card: 'Dépôt pièce par pièce, étiquettes, file de travail, retrait et tournées.',
@@ -73,7 +73,7 @@ export default {
   },
   en: {
     meta: {
-      title: 'Dry cleaning software in Morocco: drop-off, tags, pickup · Kiwi',
+      title: 'Dry cleaning software in Morocco: drop-off, pickup · Kiwi',
       description: 'For dry cleaners and laundries: piece-by-piece drop-off, tags, work queue, customer notified, pickup by scan, rounds and business rates. From 150 MAD a month.',
     },
     name: 'Dry cleaners',
@@ -142,7 +142,7 @@ export default {
   ar: {
     meta: {
       title: 'برنامج المصبنة في المغرب: الإيداع، الملصقات، الاستلام · Kiwi',
-      description: 'برنامج للمصبنات ومحلات التنظيف الجاف: إيداع قطعة بقطعة، ملصقات، قائمة العمل، إخبار الزبون، الاستلام بالمسح، جولات الجمع وأثمنة الشركات. ابتداء من 150 درهم في الشهر.',
+      description: 'برنامج للمصبنات ومحلات التنظيف الجاف: إيداع قطعة بقطعة، ملصقات، قائمة العمل، إخبار الزبون، الاستلام بالمسح وأثمنة الشركات. ابتداء من 150 درهم في الشهر.',
     },
     name: 'المصبنات',
     card: 'إيداع قطعة بقطعة، ملصقات، قائمة العمل، الاستلام والجولات.',

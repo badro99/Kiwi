@@ -5,8 +5,8 @@ export default {
   shots: { hero: 'boutique-vente', rows: [['boutique-tailles', '50% 13.8%', 2.3], ['boutique-echanges', '0% 0%', 1.5], ['boutique-inventaire', '0% 81.8%', 1.44]] },
   fr: {
     meta: {
-      title: 'Caisse boutique au Maroc : tailles, couleurs, échanges · Kiwi',
-      description: 'Caisse pour boutique de vêtements : stock par taille et couleur, échanges et avoirs, étiquettes code-barres, fidélité et reçu WhatsApp. Kiwi Plus, 300 MAD par mois.',
+      title: 'Caisse boutique Maroc : tailles, couleurs, échanges · Kiwi',
+      description: 'Caisse pour boutique de vêtements : stock par taille et couleur, échanges et avoirs, étiquettes, fidélité et reçu WhatsApp. Kiwi Plus, 300 MAD par mois.',
     },
     name: 'Boutiques de mode',
     card: 'Stock par taille et couleur, échanges, avoirs, étiquettes et fidélité.',
@@ -141,7 +141,7 @@ export default {
   },
   ar: {
     meta: {
-      title: 'كاشير متاجر الملابس في المغرب: المقاسات والألوان والتبديل · Kiwi',
+      title: 'كاشير متاجر الملابس في المغرب: المقاسات والتبديل · Kiwi',
       description: 'كاشير لمتاجر الملابس: مخزون حسب المقاس واللون، التبديل والأرصدة، ملصقات الباركود، الوفاء ووصل واتساب. Kiwi Plus بـ300 درهم في الشهر.',
     },
     name: 'متاجر الملابس',

@@ -304,9 +304,9 @@ async function routeRequest(context) {
   // Search engines reach these files without a merchant session. The landing
   // was public already, but sitemap.xml still fell through to the account gate
   // and returned 401, so no crawler could discover the public guide URLs named
-  // by robots.txt. Exact GET/HEAD paths only; both files are static and contain
-  // no merchant data.
-  if ((isRead && (path === '/sitemap.xml' || path === '/robots.txt')) || isPublicDirectoryRequest(method, path)) return next();
+  // by robots.txt; llms.txt is the same map for AI assistants. Exact GET/HEAD
+  // paths only; the files are static and contain no merchant data.
+  if ((isRead && (path === '/sitemap.xml' || path === '/robots.txt' || path === '/llms.txt')) || isPublicDirectoryRequest(method, path)) return next();
 
   /* ── /guide et /guides · la bibliothèque publique, pas l'écran de connexion
    * Ces deux chemins n'ont jamais existé. Sans préfixe de langue ils ne

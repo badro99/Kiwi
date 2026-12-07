@@ -11,8 +11,8 @@ export default {
   shots: { hero: 'resto-ticket', rows: [['resto-salle', '0% 20%', 1.45], ['resto-cuisine', '0% 27.5%', 1.84, 'gutter'], 'orderpro-sheet'] },
   fr: {
     meta: {
-      title: 'Logiciel de caisse restaurant au Maroc : salle, cuisine, QR · Kiwi',
-      description: 'Caisse restaurant et café : plan de salle, commandes des serveurs, bons cuisine par poste, carte QR et addition partagée. Même hors ligne. Kiwi Pro, 399 MAD par mois.',
+      title: 'Caisse restaurant au Maroc : salle, cuisine, QR · Kiwi',
+      description: 'Caisse restaurant et café : plan de salle, commandes serveurs, bons cuisine par poste, carte QR, addition partagée. Hors ligne. Kiwi Pro, 399 MAD/mois.',
     },
     name: 'Restaurants et cafés',
     card: 'Plan de salle, serveurs, cuisine, carte QR et recettes au coût matière.',
@@ -79,7 +79,7 @@ export default {
   },
   en: {
     meta: {
-      title: 'Restaurant POS in Morocco: floor plan, kitchen, QR menu · Kiwi',
+      title: 'Restaurant POS in Morocco: floor plan, kitchen, QR · Kiwi',
       description: 'Restaurant and café till: floor plan, waiter orders, kitchen tickets by station, QR menu and split bills. Works offline. Kiwi Pro, 399 MAD a month.',
     },
     name: 'Restaurants and cafés',
@@ -147,7 +147,7 @@ export default {
   },
   ar: {
     meta: {
-      title: 'برنامج كاشير للمطاعم في المغرب: القاعة، المطبخ، قائمة QR · Kiwi',
+      title: 'كاشير المطاعم في المغرب: القاعة، المطبخ، قائمة QR · Kiwi',
       description: 'كاشير للمطاعم والمقاهي: مخطط القاعة، طلبات النوادل، أوراق المطبخ حسب القسم، قائمة QR وتقسيم الحساب. يشتغل حتى دون إنترنت. Kiwi Pro بـ399 درهم في الشهر.',
     },
     name: 'المطاعم والمقاهي',

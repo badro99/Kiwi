@@ -19,6 +19,7 @@
     "/serveur.webmanifest",
     "/robots.txt",
     "/sitemap.xml",
+    "/llms.txt",
     "/downloads/kiwi-print-bridge.apk"
   ]
 }

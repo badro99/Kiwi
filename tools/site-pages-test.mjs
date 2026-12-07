@@ -219,5 +219,28 @@ for (const { route, html } of pages) {
 }
 ok(read('index.html') === pages.find((p) => p.route === HOME.routes.fr).html, 'index.html : copie exacte de /fr/');
 
+/* Résultats de recherche : un titre au-delà de 60 signes ou un résumé
+ * au-delà de 160 est coupé par Google au milieu d'une phrase (7 déc. 2026).
+ * Toutes les pages indexées du sitemap, guides et fonctionnalités compris. */
+const sitemap = read('sitemap.xml');
+const indexed = [...sitemap.matchAll(/<loc>https:\/\/kiwi-os\.com([^<]*)<\/loc>/g)].map((m) => decodeURI(m[1]))
+  .filter((r) => /^\/(fr|en|ar)\//.test(r));
+const unescape = (v) => v.replace(/&#39;|&rsquo;/g, '’').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+for (const route of indexed) {
+  const html = read(path.join(route.slice(1), 'index.html'));
+  const title = unescape((html.match(/<title>([^<]*)<\/title>/) || [])[1] || '');
+  const desc = unescape((html.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '');
+  ok(title.length >= 20 && title.length <= 60, `${route} : titre de 20 à 60 signes (${title.length})`);
+  ok(desc.length >= 70 && desc.length <= 160, `${route} : description de 70 à 160 signes (${desc.length})`);
+}
+/* llms.txt (tools/build-guides.mjs) : la carte pour les assistants nomme
+ * chaque page indexée, et la porte la laisse lire sans session. */
+const llms = fs.existsSync(path.join(ROOT, 'llms.txt')) ? read('llms.txt') : '';
+ok(llms.startsWith('# Kiwi\n\n> '), 'llms.txt : titre et résumé en tête');
+for (const route of indexed.filter((r) => !/^\/(de|es|it|nl)\//.test(r))) {
+  ok(llms.includes(`https://kiwi-os.com${encodeURI(route)}`), `llms.txt nomme ${route}`);
+}
+ok(/path === '\/llms\.txt'/.test(read('functions/_middleware.js')) && read('_routes.json').includes('"/llms.txt"'), 'llms.txt : servi sans session, hors du Worker');
+
 console.log(failures ? `site-pages-test: ${failures} échec(s), ${passes} vérifications tenues` : `site-pages-test: ${passes} vérifications tenues sur ${pages.length} pages`);
 process.exit(failures ? 1 : 0);

@@ -96,6 +96,7 @@ prefixes.forEach((pre) => {
 ok('/api/config reste privé', !publiclyReadable('/api/config'));
 ok('/sitemap.xml reste lisible par les moteurs sans session', publiclyReadable('/sitemap.xml'));
 ok('/robots.txt reste lisible par les moteurs sans session', publiclyReadable('/robots.txt'));
+ok('/llms.txt reste lisible par les assistants sans session', publiclyReadable('/llms.txt'));
 
 /* Les sept versions de la vitrine doivent passer avant le gate de compte. Une
  * langue oubliée ici répond avec le formulaire de connexion tout en conservant
