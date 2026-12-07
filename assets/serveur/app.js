@@ -821,7 +821,7 @@ function svMoneyText(amount) {
           status: previous ? previous.status : (t.status === 'occupied' ? 'ka-yaklo' : 'khawya'),
           elapsed: previous ? (previous.elapsed || 0) : 0,
         };
-        if (previous) ['paidAt', 'orderNo', 'openedTs'].forEach((k) => { if (previous[k] != null) next[k] = previous[k]; });   // paidAt : l'heure d'une table « Réglée » (serveur-paid-stay.js)
+        if (previous) ['paidAt', 'orderNo', 'openedTs', 'openedHere'].forEach((k) => { if (previous[k] != null) next[k] = previous[k]; });   // paidAt : l'heure d'une table « Réglée » (serveur-paid-stay.js)
         const same = previousTables[id] || {};
         Object.keys(same).forEach((k) => { delete same[k]; });
         tables[id] = Object.assign(same, next);
@@ -1741,6 +1741,7 @@ function clockOut() {
       serviceDraftTimers.set(tableId, setTimeout(() => {
         serviceDraftTimers.delete(tableId);
         const t = tables[tableId];
+        if (t && t.status === 'khawya' && (tableOrders[tableId] || []).length) svSetTable(tableId, { status: 'ka-yaklo' });   // a basket on a free table is a new party: never publish « libre » under it
         if (t) publishServiceTableState(tableId, t.status, t.covers, false);
       }, 300));
     }

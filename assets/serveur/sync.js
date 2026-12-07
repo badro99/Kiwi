@@ -164,7 +164,7 @@ async function pollServiceOrders(merchant, since) {
       return null; // never present a partial queue as a complete one
     }
 
-function ingestServiceOrders(data) {
+function ingestServiceOrders(data, asked) {
       if (!data || !data.ok || data.ordersAvailable === false) return;
       serviceOrderSince = data.now || serviceOrderSince;
       serviceCanonicalReady = true;
@@ -206,6 +206,8 @@ function ingestServiceOrders(data) {
           tables[id].status = 'ka-yaklo'; delete tables[id].paidAt;
         }
       });
+      /* A read that left before this phone opened a table predates its visit: keep the visit (svStartTableVisit). */
+      Object.keys(tables).forEach((id) => { const h = tables[id].openedHere; if (h && h.at > (asked || Infinity) && !serviceTableSessions.has(id)) { serviceTableSessions.set(id, h.session); serviceTableSessionRevisions.set(id, h.revision); if (h.openedTs) tables[id].openedTs = h.openedTs; } });
       try { svRecoverAfterIngest(); } catch (_) {}
       serviceReopenedBills.clear();
       serviceReopenedBillsAvailable = data.reopenedBillsAvailable !== false;
@@ -291,7 +293,7 @@ function reconcileCanonicalServiceBill(table) {
       }
     }
 
-function ingestServiceEvents(data) {
+function ingestServiceEvents(data, asked) {
       if (!data || !data.ok) return; const catchUp = !serviceEventSince;
       serviceEventSince = data.now || serviceEventSince;
       window.KiwiServiceRequests?.ingest(data, {
@@ -303,6 +305,7 @@ function ingestServiceEvents(data) {
         const state = data.states[key] || {};
         const id = serviceTableId(state.table || key) || String(state.table || key);
         if (!tables[id]) return;
+        if (tables[id].openedHere && tables[id].openedHere.at > (asked || Infinity)) return;   // read before this phone opened the table: the previous party's « Libre » (nuit simulée 10, svStartTableVisit)
         /* Service states are snapshots, not permanent table history. The till
            itself expires a saved service after twelve hours; the phone must
            use the same boundary or yesterday's occupied tables reappear on a
@@ -431,15 +434,16 @@ function pollServiceSync() {
          chacune un délai. Le tour ne compte comme une synchro réussie que si
          les DEUX ont répondu ; sinon l'en-tête le dit (svSyncMark), avec
          l'heure de la dernière mise à jour réelle. */
+      const asked = Date.now();   // a table this phone opens after this instant is newer than both answers
       svFetchJson('/api/service/events?merchant=' + encodeURIComponent(merchant) + '&since=' + serviceEventSince, {
         credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' },
       }, SV_POLL_TIMEOUT_MS).then((r) => (r.ok ? r.data : null)).then((events) => {
         if (merchant !== svSlug() || !shiftStart) return SV_POLL_SKIP;
-        ingestServiceEvents(events);
+        ingestServiceEvents(events, asked);
         return pollServiceOrders(merchant, serviceOrderSince).then((orders) => ({ events, orders }));
       }).then((res) => {
         if (res === SV_POLL_SKIP) return;
-        ingestServiceOrders(res.orders);
+        ingestServiceOrders(res.orders, asked);
         const synced = !!(res.events && res.events.ok && res.orders && res.orders.ok); svSyncMark(synced); if (synced) { try { svDrainPendingBatches(); } catch (_) {} }
       }).catch(() => { svSyncMark(false); });
       servicePlanTick++;
@@ -661,6 +665,7 @@ function svSetTable(id, patch) {
       return t;
     }
 function svDropTableVisit(id) {
+      if (tables[id]) delete tables[id].openedHere;
       serviceTableSessions.delete(id);
       serviceTableSessionRevisions.delete(id);
       serviceVisitCredit.delete(id);
@@ -673,11 +678,16 @@ function svDropTableVisit(id) {
     }
 /* Une visite qui commence : rien de la précédente ne reste, puis la session que
    le serveur vient d'ouvrir (aucune en démo) et une addition vide. */
-function svStartTableVisit(id, session, revision) {
+function svStartTableVisit(id, session, revision, openedTs) {
       svDropTableVisit(id);
       if (session) {
         serviceTableSessions.set(id, String(session));
         serviceTableSessionRevisions.set(id, Number(revision) || 0);
+        /* Nuit simulée 10 (7 déc.) : une relecture partie AVANT l'ouverture répondait après elle, avec le « Libre » de la tablée
+           d'avant. La table repassait libre sous le panier, sans « Lancer », et le téléphone publiait lui-même « libre ».
+           Les deux lectures parties avant cet instant ne touchent plus cette table (ingestServiceEvents, ingestServiceOrders). */
+        if (tables[id]) tables[id].openedHere = { at: Date.now(), session: String(session), revision: Number(revision) || 0, openedTs: Number(openedTs) || 0 };
+        if (tables[id] && Number(openedTs) > 0) tables[id].openedTs = Number(openedTs);
       }
       tableOrders[id] = [];
     }

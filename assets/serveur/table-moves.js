@@ -40,7 +40,7 @@ async function confirmNewTable() {
       const t = svSetTable(id, { covers: newTableCovers, status: 'ka-yaklo', elapsed: 0 });
       /* A physical table is reusable; its previous visit is not: whatever this
          phone still held for it goes before the next bill (svStartTableVisit). */
-      svStartTableVisit(id, opened && opened.session, opened && opened.revision);
+      svStartTableVisit(id, opened && opened.session, opened && opened.revision, opened && opened.opened_ts);
       publishServiceTableState(id, t.status, t.covers, false);
       activeTableId = id;
       newTableId = null;

@@ -106,7 +106,7 @@ function grab(src, startRe, label) {
     serviceReopenedBills: new Map(), serviceTableId: id => id,
     reconcileCanonicalServiceBill() {}, renderAll() {}, svWhenIdle: (_key, fn) => fn(), Date: { now: () => 3600000 },
   });
-  vm.runInContext(grab(serveur, /function ingestServiceOrders\(data\)/, 'ingestServiceOrders'), c);
+  vm.runInContext(grab(serveur, /function ingestServiceOrders\(data, asked\)/, 'ingestServiceOrders'), c);
   c.ingestServiceOrders({ ok: true, sessions: [{ id: 's1', mode: 'table', table: 'T1', opened_ts: 60000 }] });
   ok(c.tables.T1.elapsed === 59, 'ingestion réelle : la durée revient de la session serveur');
   ok(!('openedTs' in c.tables.T2), 'ingestion réelle : une session disparue perd son ancienne heure');

@@ -769,8 +769,8 @@ ok(serviceSource.includes("uid: 'order-' + order.id + '-' + index")
   && serviceSource.includes("cloudKey: 'order:' + order.id + ':' + index")
   && serviceSource.includes('Object.keys(tables).forEach((table) => reconcileCanonicalServiceBill(table))'),
   "un changement prêt/servi reconstruit les mêmes lignes canoniques au lieu d'en ajouter");
-ok(serviceSource.includes('svStartTableVisit(id, opened && opened.session, opened && opened.revision);')
-  && /function svStartTableVisit\(id, session, revision\) \{\s*svDropTableVisit\(id\);/.test(serviceSource)
+ok(serviceSource.includes('svStartTableVisit(id, opened && opened.session, opened && opened.revision, opened && opened.opened_ts);')
+  && /function svStartTableVisit\(id, session, revision, openedTs\) \{\s*svDropTableVisit\(id\);/.test(serviceSource)
   && /function svDropTableVisit\(id\) \{[\s\S]*?serviceCanonicalOrders\.delete\(orderId\)/.test(serviceSource),
   "ouvrir une nouvelle visite vide le cache canonique de la visite précédente");
 ok(caisseSource.includes("startsWith('employee-')")

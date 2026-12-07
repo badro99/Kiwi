@@ -315,6 +315,7 @@
       serviceDraftTimers.set(tableId, setTimeout(() => {
         serviceDraftTimers.delete(tableId);
         const t = tables[tableId];
+        if (t && t.status === 'khawya' && (tableOrders[tableId] || []).length) svSetTable(tableId, { status: 'ka-yaklo' });   // a basket on a free table is a new party: never publish « libre » under it
         if (t) publishServiceTableState(tableId, t.status, t.covers, false);
       }, 300));
     }
