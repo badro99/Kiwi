@@ -111,6 +111,22 @@ const yassine = await D.openWaiter(floorBrowser, night, { staffId: 'w_yassine', 
 pages.push(tillA, tillB, salma, yassine);
 say('devices up · caisse comptoir (hub d’impression), caisse 2 (+4 min), téléphones Salma et Yassine (−3 min), 2 ponts');
 
+/* What the server held for a table when a step on it failed: its last
+   visits (who closed them, when) and the shared floor's state (who wrote it).
+   A phone that lost its visit then names the path that closed it. */
+function tableFacts(label) {
+  const m = /table (\w+)/.exec(label);
+  if (!m) return '';
+  try {
+    const now = Date.now(), ago = (t) => Math.round((now - Number(t || 0)) / 1000) + 's';
+    const visits = night.db.prepare("SELECT id, status, closed_by, opened_ts, closed_ts FROM table_sessions WHERE merchant = ? AND table_no = ? AND mode = 'table' ORDER BY opened_ts DESC LIMIT 3")
+      .all(night.merchant, m[1]).map((v) => `${String(v.id).slice(-5)} ${v.status}${v.closed_by ? ' by ' + v.closed_by : ''} opened -${ago(v.opened_ts)}${v.closed_ts ? ' closed -' + ago(v.closed_ts) : ''}`);
+    const doc = night.db.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'service-events'").get(night.merchant);
+    const st = doc && (JSON.parse(doc.data || '{}').states || {})[m[1]];
+    return ` · server: [${visits.join('; ')}] floor ${st ? `${st.status} from ${st.source} -${ago(st.ts)}` : 'none'}`;
+  } catch (e) { return ' · server: unreadable (' + String(e.message).slice(0, 60) + ')'; }
+}
+
 /* ── one queue per device: a person does one thing at a time ─────────── */
 function worker(page) {
   let chain = Promise.resolve();
@@ -119,7 +135,7 @@ function worker(page) {
       const t = Date.now();
       try { return await fn(page); }
       catch (e) {
-        const msg = `${page.who} · ${label}: ${String(e && e.message || e).split('\n')[0].slice(0, 900)}`;
+        const msg = `${page.who} · ${label}: ${String(e && e.message || e).split('\n')[0].slice(0, 900)}` + tableFacts(label);
         /* A step that fails while chaos is aimed at this device is the chaos
            working: logged, not a defect by itself (the invariants judge what
            it left behind). */
