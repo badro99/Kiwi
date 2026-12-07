@@ -336,7 +336,7 @@
     }
     function saveProvisional(force) {
       if (!shiftOpenedAt || registerClosing) return;
-      if (force === 'soon') { if (!saveProvisional.soon) saveProvisional.soon = setTimeout(() => { saveProvisional.soon = 0; if (Date.now() - lastProvisional >= 45000) saveProvisional(true); }, 45000); return; }   // another till's sales arrive in bursts: at most one shared-report write per 45 s for them, none if this till wrote it since (night 17: each write raced the other till's into a 409)
+      if (force === 'soon') { saveProvisional.wanted = Date.now(); if (!saveProvisional.soon) { const due = () => { saveProvisional.soon = 0; const left = lastProvisional + 45000 - Date.now(); if (left <= 0) saveProvisional(true); else if (saveProvisional.wanted > lastProvisional) saveProvisional.soon = setTimeout(due, left); }; saveProvisional.soon = setTimeout(due, 45000); } return; }   // another till's sales arrive in bursts: at most one shared-report write per 45 s for them (night 17: each write raced the other till's into a 409); one this till's own write already carried is dropped, one that came after it waits 45 s from that write
       /* Le rapport se construit avec le journal en mémoire et le slug courant :
          chez un autre commerce, il porterait le chiffre du service d'origine. */
       if (window.KiwiTillTenant?.mismatch()) return;
