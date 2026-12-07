@@ -1149,6 +1149,27 @@ em, i, cite, dfn, var { font-style: normal; }
       padding: 0 12px;
     }
 
+    .mode-end { display: flex; flex-direction: column; align-items: center; }
+    /* Kiwi credit: quiet, but a real 44px touch target. */
+    .kiwi-credit {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 12px;
+      font-family: var(--sans);
+      font-size: 12px;
+      color: var(--ink-3);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+    .ready-bottom .kiwi-credit { display: flex; justify-content: center; color: rgba(255,255,255,0.72); }
+    /* One link per language; the page language picks which one shows (no JS:
+       orderpro-page.js is held byte for byte by the split proof). */
+    html:not([lang="en"]) .kiwi-credit[data-credit-lang="en"],
+    html:not([lang="ar"]) .kiwi-credit[data-credit-lang="ar"],
+    html:is([lang="en"], [lang="ar"]) .kiwi-credit[data-credit-lang="fr"] { display: none; }
+
     /* Back arrow at top of secondary screens */
     .back-affordance {
       position: absolute;

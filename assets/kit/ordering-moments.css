@@ -93,6 +93,8 @@ html[data-skin-2027="ordering"] .mode-card .mode-desc { font-size: var(--k-fs-fo
 html[data-skin-2027="ordering"] .mode-card .mode-chev { color: var(--k-ink-3); }
 html[data-skin-2027="ordering"] .mode-card .mode-chev svg { width: 20px; height: 20px; }
 html[data-skin-2027="ordering"] .mode-foot { font-size: var(--k-fs-footnote); color: var(--k-ink-3); padding-bottom: var(--k-space-2); }
+html[data-skin-2027="ordering"] .screen-mode .kiwi-credit { font-size: var(--k-fs-footnote); color: var(--k-ink-3); }
+html[data-skin-2027="ordering"] .ready-bottom .kiwi-credit { font-size: var(--k-fs-footnote); color: color-mix(in srgb, var(--k-on-accent) 72%, transparent); }
 
 /* ── Empty and waiting states take <k-empty>'s recipe (§10.16), the one the
    tills use: a 72 round tile on surface-2 with a 40 icon, then 16, the
