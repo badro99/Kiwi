@@ -66,6 +66,7 @@ public class JSONObject {
   public long optLong(String k, long d) { Object v = m.get(k); return v instanceof Number ? ((Number) v).longValue() : d; }
   public int optInt(String k) { return optInt(k, 0); }
   public int optInt(String k, int d) { Object v = m.get(k); return v instanceof Number ? ((Number) v).intValue() : d; }
+  public boolean has(String k) { return m.containsKey(k); }
   public boolean optBoolean(String k) { return Boolean.TRUE.equals(m.get(k)); }
   public JSONObject optJSONObject(String k) { Object v = m.get(k); return v instanceof JSONObject ? (JSONObject) v : null; }
   public JSONArray optJSONArray(String k) { Object v = m.get(k); return v instanceof JSONArray ? (JSONArray) v : null; }
@@ -234,7 +235,7 @@ public class Harness {
     Thread rt = new Thread(() -> { try { while (true) { Socket s = relay.accept(); synchronized (conns) { conns[0]++; } new Thread(() -> { try {
       BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), "UTF-8")); OutputStream out = s.getOutputStream();
       while (true) { String line = in.readLine(); if (line == null) break; while ((line = in.readLine()) != null && !line.isEmpty()) {}
-        String body = "ok".equals(mode[0]) ? "{\\"ok\\":true,\\"jobs\\":[]}" : "huge".equals(mode[0]) ? "<html>" + "x".repeat(5 * 1024 * 1024) + "</html>" : "<html>error code: 1101</html>";
+        String body = "ok".equals(mode[0]) ? "{\\"ok\\":true,\\"jobs\\":[]}" : "huge".equals(mode[0]) ? "<html>" + "x".repeat(9 * 1024 * 1024) + "</html>" : "batch".equals(mode[0]) ? "{\\"ok\\":true,\\"pad\\":\\"" + "A".repeat(5 * 700 * 1024) + "\\"}" : "<html>error code: 1101</html>";
         String head = (!"err".equals(mode[0]) ? "HTTP/1.1 200 OK" : "HTTP/1.1 500 Internal Server Error") + "\\r\\nContent-Type: " + ("ok".equals(mode[0]) ? "application/json" : "text/html") + "\\r\\nContent-Length: " + body.getBytes("UTF-8").length + "\\r\\nConnection: keep-alive\\r\\n\\r\\n";
         out.write((head + body).getBytes("UTF-8")); out.flush(); }
     } catch (Exception e) {} finally { try { s.close(); } catch (Exception e) {} } }).start(); } } catch (Exception e) {} });
@@ -254,9 +255,12 @@ public class Harness {
     RelayClient.request("GET", "/api/print/jobs", "", null);
     int settled; synchronized (conns) { settled = conns[0]; }
     ok(settled == after, "relay: and keeps that new one while it answers (" + settled + ")");
+    mode[0] = "batch";
+    JSONObject full = RelayClient.request("GET", "/api/print/jobs", "", null);
+    ok(full.optInt("_status") == 200 && !full.has("error"), "relay: a full claim batch (5 x 700 KB of base64) is read whole");
     mode[0] = "huge";
     JSONObject big1 = null; try { big1 = RelayClient.request("GET", "/api/print/jobs", "", null); } catch (Exception x) {}
-    ok(big1 != null && "response-too-large".equals(big1.optString("error")), "relay: a 5 MB answer (captive portal, proxy page) is refused, not buffered");
+    ok(big1 != null && "response-too-large".equals(big1.optString("error")), "relay: a 9 MB answer (captive portal, proxy page) is refused, not buffered");
     mode[0] = "ok";
     JSONObject h4 = RelayClient.request("GET", "/api/print/jobs", "", null);
     int fresh; synchronized (conns) { fresh = conns[0]; }

@@ -1611,6 +1611,7 @@ section('Whole-project regressions');
     'kitchen-relay-evidence-test.mjs', 'kitchen-relay-durable-test.mjs',
     'printer-transport-deadline-test.mjs',
     'bridge-process-fault-test.mjs',
+    'bridge-relay-outcome-test.mjs',
     'takeout-kds-ready-test.mjs',
     'caisse-godmode-toggles-test.mjs',
     'kitchen-print-queue-test.mjs',

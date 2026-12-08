@@ -171,10 +171,10 @@ export function olderThan(version, latest) {
    la taille et la version ensemble). À partir de 1.4.7 il se remplace seul quand
    un service le relance (bridge/server.js › maybeSelfUpdate). Le pont Rust
    (1.5 et plus) ne dit pas « node » et n'en reçoit pas. */
-export const NODE_BRIDGE_LATEST = '1.4.7';
+export const NODE_BRIDGE_LATEST = '1.4.8';
 export const NODE_BRIDGE_URL = 'https://kiwi-os.com/downloads/kiwi-printer-bridge.js';
-export const NODE_BRIDGE_SHA256 = 'bc2d5994862a3559572c29eca33fdc44aae5fb42c72b3192bab1c7b484366aae';
-export const NODE_BRIDGE_SIZE = 67663;
+export const NODE_BRIDGE_SHA256 = 'af3eda4a84b1054ae48b7df9f678fd57f7f4418d04e48365c058a21c33b940cc';
+export const NODE_BRIDGE_SIZE = 69551;
 
 export function updateOffer(seen) {
   if (seen && seen.platform === 'desktop' && seen.runtime === 'node' && olderThan(seen.version, NODE_BRIDGE_LATEST)) {

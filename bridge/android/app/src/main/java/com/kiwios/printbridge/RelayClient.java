@@ -42,7 +42,7 @@ final class RelayClient {
     private static final int WARM_CONNECT_MS = 2500;
     private static final long WRITE_DEADLINE_MS = 8000;
     private static final long PROBE_WRITE_DEADLINE_MS = 2000;
-    static final int MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
+    static final int MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
     private static final ScheduledExecutorService WATCHDOG = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "kiwi-printer-watchdog");
         t.setDaemon(true);
@@ -114,8 +114,9 @@ final class RelayClient {
             failed.put("_status", status);
             return failed;
         }
-        /* Une réponse du relais tient en quelques Ko (une file de tickets
-           ESC/POS en base64 reste sous le Mo). Un portail captif ou un proxy
+        /* Une réponse du relais tient sous 3,5 Mo (CLAIM_BATCH 5 tickets de
+           700 Ko de base64 au plus, functions/api/print/_relay.js). Un portail
+           captif ou un proxy
            qui renvoie autre chose ne doit ni remplir la mémoire de la tablette
            ni laisser la connexion ouverte si la lecture casse : lecture bornée,
            flux toujours fermé, connexion coupée au-delà de la borne. */

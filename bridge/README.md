@@ -88,7 +88,7 @@ cd bridge
 node server.js
 ```
 
-You should see `kiwi-printer-bridge v1.4.7 listening on http://127.0.0.1:9110`.
+You should see `kiwi-printer-bridge v1.4.8 listening on http://127.0.0.1:9110`.
 
 ### Security upgrade order (1.4.5)
 
