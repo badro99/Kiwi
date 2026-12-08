@@ -20,7 +20,7 @@
   }
   const scripts = [
     'assets/pages-pro-office.js?v=48',
-    'assets/pages-pro.js?v=2287',
+    'assets/pages-pro.js?v=2288',
     'assets/pages-pro-boutique.js?v=80',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',
@@ -93,6 +93,7 @@
     'assets/hotel.js?v=110',
     'assets/agent-doc-followup.js?v=2',
     'assets/packaging-setup.js?v=1',
+    'assets/team/advances.js?v=1',
   ];
   if (document.readyState !== 'loading') throw new Error('Dashboard startup requires the HTML parser');
   const normalPriority = new Set(['assets/kiwi-select.js', 'assets/catalog-workspace.js', 'assets/staff-roles.js', 'assets/design-vexel-layout.js']);

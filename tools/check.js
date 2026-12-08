@@ -1675,7 +1675,7 @@ section('Whole-project regressions');
        fonctionnement sans JS restent présents à chaque nouveau guide. */
     'build-guides-check.mjs',
     'article-template-test.mjs',
-    'features-pages-test.mjs', 'site-pages-test.mjs', 'ultra-form-route-test.mjs', // Fonctionnalités et site par métier : SEO, prix, promesses prouvées (feature- et site-claims-map.json)
+    'features-pages-test.mjs', 'site-pages-test.mjs', 'site-sources-test.mjs', 'ultra-form-route-test.mjs', // Fonctionnalités et site par métier : SEO, prix, promesses prouvées (feature- et site-claims-map.json)
     /* /guide et /guides sans préfixe de langue tombaient dans le gate de
        compte et renvoyaient l'écran de connexion marchand. La redirection vit
        dans functions/_middleware.js, donc une suite d'assets ne la verrait
@@ -2319,7 +2319,7 @@ section('Whole-project regressions');
     'lock-caisse-handoff-test.mjs',
     'till-role-parity-test.mjs', 'commis-floor-test.mjs',
     'operator-roster-route-test.mjs',
-    'ozon-express-test.mjs', 'credit-schedule-test.mjs', 'credit-till-test.mjs', 'credit-promise-queue-test.mjs', 'credit-book-api-deadline-test.mjs', 'credit-statement-test.mjs', 'credit-till-classic-browser-test.mjs', 'delivery-fee-city-test.mjs', 'expenses-engine-test.mjs', 'expenses-api-test.mjs', 'till-categories-test.mjs', 'till-payees-test.mjs', 'till-payee-picker-browser-test.mjs', 'refund-other-reason-browser-test.mjs', 'pay-statement-till-advance-browser-test.mjs', 'till-newcomers-browser-test.mjs', 'team-advances-browser-test.mjs', 'supplier-ledger-test.mjs', 'cheques-test.mjs', 'cheques-phone-browser-test.mjs', 'expenses-switch-test.mjs', 'expenses-browser-test.mjs', 'agent-doc-expense-browser-test.mjs', 'ozon-exchange-test.mjs', 'ozon-exchange-browser-test.mjs', 'label-picker-browser-test.mjs',
+    'ozon-express-test.mjs', 'credit-schedule-test.mjs', 'credit-till-test.mjs', 'credit-promise-queue-test.mjs', 'credit-book-api-deadline-test.mjs', 'credit-statement-test.mjs', 'credit-statement-wiring-test.mjs', 'credit-till-classic-browser-test.mjs', 'delivery-fee-city-test.mjs', 'expenses-engine-test.mjs', 'expenses-api-test.mjs', 'till-categories-test.mjs', 'till-payees-test.mjs', 'till-payee-picker-browser-test.mjs', 'refund-other-reason-browser-test.mjs', 'pay-statement-till-advance-browser-test.mjs', 'till-newcomers-browser-test.mjs', 'team-advances-browser-test.mjs', 'supplier-ledger-test.mjs', 'cheques-test.mjs', 'cheques-phone-browser-test.mjs', 'expenses-switch-test.mjs', 'expenses-browser-test.mjs', 'agent-doc-expense-browser-test.mjs', 'ozon-exchange-test.mjs', 'ozon-exchange-browser-test.mjs', 'label-picker-browser-test.mjs',
     'lock-greeting-truth-test.mjs',
     'check-guard-test.mjs',
     'check-verdict-test.mjs',

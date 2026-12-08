@@ -83,7 +83,10 @@ const landingPages = publicPages.filter((p) => !/\/guides\//.test(p.page));
 const guidePages = publicPages.filter((p) => /\/guides\//.test(p.page));
 check(landingPages.length === 11, `la landing compte 11 pages (${landingPages.length})`);
 check(guidePages.length > 0, `${guidePages.length} pages de guides`);
-check(publicPages.every((p) => p.cls === 4), `accueil et guides sont de classe 4, ni lien ni @import Google${publicPages.filter((p) => p.cls !== 4).length ? ' ; autres : ' + publicPages.filter((p) => p.cls !== 4).map((p) => `${p.page} (${p.cls})`).join(', ') : ''}`);
+/* Depuis le site refait le 6 déc. (d3aaceca9), assets/site/site.css déclare lui-même Plex
+   aux mêmes URL que legacy-faces.css (classe 3) ; la garantie reste : aucune route Google. */
+const viaGoogle = (p) => p.routes.some((r) => r.cls === 1 || r.cls === 2);
+check(publicPages.every((p) => (p.cls === 3 || p.cls === 4) && !viaGoogle(p)), `accueil et guides de classe 3 ou 4, ni lien ni @import Google${publicPages.filter((p) => !(p.cls === 3 || p.cls === 4) || viaGoogle(p)).length ? ' ; autres : ' + publicPages.filter((p) => !(p.cls === 3 || p.cls === 4) || viaGoogle(p)).map((p) => `${p.page} (${p.cls})`).join(', ') : ''}`);
 {
   /* aucune page publique, aucune feuille qu'elle lie, aucun fichier de flux .txt ne nomme un hôte Google Fonts */
   const HOST = /fonts\.googleapis\.com|fonts\.gstatic\.com/i;

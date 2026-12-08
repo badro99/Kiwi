@@ -21,7 +21,6 @@
  *      deux composants choisis à leur créneau, au prix recalculé côté serveur.
  * Rouge si une photo sort sans opt-in, si les choix ne partent pas avec la
  * commande, ou si le serveur ne les retient pas. */
-// coverage: surface=orderpro locale=fr viewport=phone
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -61,6 +60,7 @@ let checks = 0;
 const check = (yes, msg, detail) => { assert.ok(yes, msg + (detail === undefined ? '' : ' · ' + JSON.stringify(detail))); checks++; console.log('  ✓ ' + msg); };
 try {
   await S.run('phone FR · photo choices in a formula, chosen, sent, accepted', async (tr) => {
+    // coverage: surface=orderpro locale=fr viewport=phone
     const page = await openGuest({ browser, tr, base, merchant: MERCHANT, table: 12, ready: '[data-card="formule"]' });
     const errors = page.errors;
     check(!(await page.$('[data-card="rigatoni"]')), 'formula-only pieces stay off the carte, only the formula is listed');

@@ -91,16 +91,24 @@ function measureLayout() {
     for(const r of parts){
       const detail={text:n.textContent.trim(),tag:e.tagName,cls:e.className};
       if(e.closest('.kw-lang-view'))continue; // deliberate moving language strip
+      if(e.closest('.visually-hidden'))continue; // read by screen readers, never painted (1 px clip)
       for(let a=e;a&&a!==document.body;a=a.parentElement){
         const s=getComputedStyle(a),p=a.getBoundingClientRect();
-        if(['hidden','clip','scroll','auto'].includes(s.overflowX)&& (r.left<p.left-2||r.right>p.right+2)) {clipped.push({...detail,container:a.className,left:r.left,right:r.right,bounds:[p.left,p.right]});break;}
+        if(['hidden','clip','scroll','auto'].includes(s.overflowX)&& (r.left<p.left-2||r.right>p.right+2)) {
+          /* Le nouveau site (6 déc.) : sur téléphone, les métiers et les offres glissent au doigt
+             (scroll-snap) et une ligne de la fiche boutique finit en « … » voulu ; rien n'y est perdu. */
+          if(['scroll','auto'].includes(s.overflowX)&&s.scrollSnapType!=='none')break;
+          if(s.textOverflow==='ellipsis')break;
+          clipped.push({...detail,container:a.className,left:r.left,right:r.right,bounds:[p.left,p.right]});break;
+        }
       }
-      if(e.closest('header,footer,#pricing')&&(r.left< -2||r.right>document.documentElement.clientWidth+2))outside.push(detail);
+      const inSwipe=(()=>{for(let a=e;a&&a!==document.body;a=a.parentElement){const t=getComputedStyle(a);if(['scroll','auto'].includes(t.overflowX)&&t.scrollSnapType!=='none')return true;}return false;})();
+      if(e.closest('header,footer,#pricing')&&!inSwipe&&(r.left< -2||r.right>document.documentElement.clientWidth+2))outside.push(detail);
       if(e.closest('header,#pricing,.kw-locale-list'))rects.push({r,detail,node:n});
     }
   }
   for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){
-    const a=rects[i],b=rects[j];if(a.node===b.node)continue;if(Math.min(a.r.right,b.r.right)-Math.max(a.r.left,b.r.left)>2&&Math.min(a.r.bottom,b.r.bottom)-Math.max(a.r.top,b.r.top)>3)overlaps.push([a.detail.text,b.detail.text]);
+    const a=rects[i],b=rects[j];if(a.node===b.node)continue;const ha=a.node.parentElement.closest('h1,h2,h3');if(ha&&ha===b.node.parentElement.closest('h1,h2,h3'))continue; // two lines of one tight-leaded titleif(Math.min(a.r.right,b.r.right)-Math.max(a.r.left,b.r.left)>2&&Math.min(a.r.bottom,b.r.bottom)-Math.max(a.r.top,b.r.top)>3)overlaps.push([a.detail.text,b.detail.text]);
   }
   for (const text of document.querySelectorAll('svg text')) {
     if (!visible(text)) continue;

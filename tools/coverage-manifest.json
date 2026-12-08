@@ -34,6 +34,139 @@
       "state": "entry"
     },
     {
+      "id": "vertical-hotel",
+      "shells": [
+        "fr/logiciel-hotel/index.html",
+        "en/hotel-software/index.html",
+        "ar/برنامج-الفندق/index.html"
+      ],
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "vertical-pressing",
+      "shells": [
+        "fr/logiciel-pressing/index.html",
+        "en/dry-cleaning-software/index.html",
+        "ar/برنامج-المصبنة/index.html"
+      ],
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "vertical-grocery",
+      "shells": [
+        "fr/caisse-epicerie/index.html",
+        "en/grocery-pos/index.html",
+        "ar/كاشير-البقالة/index.html"
+      ],
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "vertical-restaurant",
+      "shells": [
+        "fr/caisse-restaurant/index.html",
+        "en/restaurant-pos/index.html",
+        "ar/كاشير-المطعم/index.html"
+      ],
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "vertical-home-decor",
+      "shells": [
+        "fr/caisse-magasin-deco/index.html",
+        "en/home-decor-store-pos/index.html",
+        "ar/كاشير-متجر-الديكور/index.html"
+      ],
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "vertical-boutique",
+      "shells": [
+        "fr/caisse-boutique/index.html",
+        "en/boutique-pos/index.html",
+        "ar/كاشير-متجر-الملابس/index.html"
+      ],
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
+      "id": "vertical-online-store",
+      "shells": [
+        "fr/boutique-en-ligne/index.html",
+        "en/online-store/index.html",
+        "ar/متجر-إلكتروني/index.html"
+      ],
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "viewports": [
+        "desktop",
+        "tablet",
+        "phone"
+      ],
+      "state": "entry"
+    },
+    {
       "id": "dashboard",
       "shells": [
         "dashboard.html"
@@ -2187,6 +2320,10 @@
     {
       "path": "content/guides/pages/stock/fr.html",
       "reason": "fixture, source template, documentation or app build input; not a deployed product shell"
+    },
+    {
+      "path": "content/landing-next/en/index.html",
+      "reason": "Next export the es, de, it and nl landings are built from (tools/rebuild-landing-locales.mjs); not a deployed product shell"
     },
     {
       "path": "docs/audits/evidence/2026-10-01-ticket-0151/gallery.html",

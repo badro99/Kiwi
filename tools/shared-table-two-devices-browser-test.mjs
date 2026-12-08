@@ -187,12 +187,14 @@ async function openTill(t, viewport) {
     localStorage.setItem('kiwiPlanDeSalle:slug:' + m, JSON.stringify(plan));
     try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => new Promise(() => {}), configurable: true }); } catch (_) {}
   }, merchant, PLAN);
+  /* Une ouverture par appareil : la sonde de couverture compte la cellule sur la ligne qui ouvre la caisse. */
   if (viewport === PHONE) {
     // coverage: surface=caisse-restaurant locale=fr viewport=phone
+    await page.goto(base + '/kiwi-caisse.html', { waitUntil: 'load' });
   } else {
     // coverage: surface=caisse-restaurant locale=fr viewport=desktop
+    await page.goto(base + '/kiwi-caisse.html', { waitUntil: 'load' });
   }
-  await page.goto(base + '/kiwi-caisse.html', { waitUntil: 'load' });
   await page.waitForFunction(() => window.__kiwiCaisseBootedAsDemo === false, { timeout: 30000 });
   await openServiceFloat(page, 300);   // the 2027 till counts its drawer on the kit
   await page.waitForFunction((id) => typeof tables !== 'undefined' && !!tables[id], { timeout: 20000 }, T);

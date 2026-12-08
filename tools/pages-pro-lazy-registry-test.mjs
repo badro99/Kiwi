@@ -28,6 +28,13 @@ const REFERENCES = {
   /* Born lazy (Chèques et effets, 21 November 2026): its reference is its own first render. */
   'assets/pages-pro/cheques.js': ['nav-cheques', 'tools/pages-pro-cheques-reference.json'],
 };
+/* The dashboard always loads i18n.js before a chunk, so a chunk formats through KiwiNumber, never its
+ * toLocaleString fallback. Its own source, sliced out of i18n.js: since 6d0b12bef (6 Dec) it groups thousands
+ * with U+00A0, and the browser test hashes the same reference. */
+const i18nSource = fs.readFileSync('assets/i18n.js', 'utf8');
+const fmtFrom = i18nSource.indexOf('const numberLocale'), fmtTo = i18nSource.indexOf('const number = ', fmtFrom);
+assert.ok(fmtFrom > 0 && fmtTo > fmtFrom, 'i18n.js still defines numberLocale and formatNumber');
+const KiwiNumber = vm.runInNewContext(i18nSource.slice(fmtFrom, fmtTo) + '; ({ format: formatNumber })', { getLang: () => 'fr', Intl, Number, Map, JSON });
 const entries = [...registry.matchAll(/url: '([^']+)', handlers: (\[[^\]]+\])/g)];
 assert.ok(entries.length >= 1, 'registry lists its chunks');
 assert.equal(entries.length, Object.keys(REFERENCES).length, 'every chunk has a render reference');
@@ -47,7 +54,7 @@ for (const [, url, list] of entries) {
     querySelector: () => node(), querySelectorAll: () => [], addEventListener() {}, removeEventListener() {},
     appendChild() {}, remove() {}, setAttribute() {}, getAttribute: () => null, closest: () => null, focus() {} });
   const capture = (opts) => { output = opts; return { el: node(), close() {} }; };
-  vm.runInNewContext(chunk, {window:{Kiwi:{handlers:originalH,appPage:(_name,opts)=>capture(opts),fullpage:capture,drawer:capture,modal:capture,toast(){}}},document:{documentElement:{lang:'fr'},body:node(),getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[],createElement:()=>node(),head:{appendChild(){}}},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},requestAnimationFrame(){}});
+  vm.runInNewContext(chunk, {window:{KiwiNumber,Kiwi:{handlers:originalH,appPage:(_name,opts)=>capture(opts),fullpage:capture,drawer:capture,modal:capture,toast(){}}},document:{documentElement:{lang:'fr'},body:node(),getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[],createElement:()=>node(),head:{appendChild(){}}},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},requestAnimationFrame(){}});
   originalH[navName]();
   assert.equal(crypto.createHash('sha256').update(stripActivation(JSON.stringify(output))).digest('hex'),JSON.parse(fs.readFileSync(refFile,'utf8')).sha, file + ' renders like the unsplit file');
   assert.deepEqual(JSON.parse(list).sort(), [...chunk.matchAll(/handlers\['([^']+)'\]\s*=/g)].map(m => m[1]).sort());

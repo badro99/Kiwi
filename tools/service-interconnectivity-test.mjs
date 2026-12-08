@@ -317,6 +317,24 @@ response = await eventsGet({ request, env }); const sameStateCloseIntent = await
 ok(sameStateCloseIntent.states['3'].status === 'khawya'
   && sameStateCloseIntent.states['3'].source === 'employee',
   "fermer une table déjà libre dans le cloud transmet quand même l'intention à la caisse");
+/* Un téléphone ferme la visite AVANT de dire « libre » (sync.js, 9afd87283) : un « libre » sur une
+   visite encore ouverte est d'avant, le serveur l'ignore. La fermeture de la visite vient donc ici. */
+const closeVisit = db.prepare(
+  "SELECT id, seen_ts FROM table_sessions WHERE merchant=? AND table_no='1' AND mode='table' AND status='open' ORDER BY opened_ts DESC LIMIT 1"
+).get(merchant);
+// La visite a encore des commandes impayées : la libérer exige la confirmation explicite.
+result = await qpost(saraCookie, {
+  merchant, closeTable: '1', expectedSession: closeVisit && closeVisit.id,
+  expectedRevision: closeVisit && closeVisit.seen_ts, closedBy: 'service',
+});
+ok(result.response.status === 409 && result.body.error === 'visit-unpaid',
+  'libérer une table qui doit encore de l\'argent sans confirmation est refusé');
+result = await qpost(saraCookie, {
+  merchant, closeTable: '1', expectedSession: closeVisit && closeVisit.id,
+  expectedRevision: closeVisit && closeVisit.seen_ts, closedBy: 'service', force: true,
+});
+ok(result.response.status === 200 && result.body.ok && result.body.closed === 1,
+  'fermer côté serveur coupe aussi la session OrderPro qui rouvrait la table');
 request = new Request('https://kiwi.test/api/service/events', { method: 'POST', headers: { Cookie: saraCookie, 'Content-Type': 'application/json' }, body: JSON.stringify({
   merchant, state: { table: '1', status: 'khawya', covers: 0, syncVersion: 4 },
 }) });
@@ -359,22 +377,6 @@ ok(closeAfterStaleHeartbeat.states['1'].status === 'khawya'
   && closeAfterStaleHeartbeat.states['1'].source === 'employee'
   && closeAfterStaleHeartbeat.states['1'].lines === undefined,
   'la caisse reçoit immédiatement la fermeture et aucune ancienne ligne ne survit');
-const closeVisit = db.prepare(
-  "SELECT id, seen_ts FROM table_sessions WHERE merchant=? AND table_no='1' AND mode='table' AND status='open' ORDER BY opened_ts DESC LIMIT 1"
-).get(merchant);
-// La visite a encore des commandes impayées : la libérer exige la confirmation explicite.
-result = await qpost(saraCookie, {
-  merchant, closeTable: '1', expectedSession: closeVisit && closeVisit.id,
-  expectedRevision: closeVisit && closeVisit.seen_ts, closedBy: 'service',
-});
-ok(result.response.status === 409 && result.body.error === 'visit-unpaid',
-  'libérer une table qui doit encore de l\'argent sans confirmation est refusé');
-result = await qpost(saraCookie, {
-  merchant, closeTable: '1', expectedSession: closeVisit && closeVisit.id,
-  expectedRevision: closeVisit && closeVisit.seen_ts, closedBy: 'service', force: true,
-});
-ok(result.response.status === 200 && result.body.ok && result.body.closed === 1,
-  'fermer côté serveur coupe aussi la session OrderPro qui rouvrait la table');
 request = new Request('https://kiwi.test/api/service/events', { method: 'POST', headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' }, body: JSON.stringify({
   merchant, snapshot: { tables: [{ table: '1', status: 'khawya', covers: 0 }, { table: '2', status: 'khlass', covers: 2 }] },
 }) });

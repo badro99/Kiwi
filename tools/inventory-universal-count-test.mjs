@@ -175,6 +175,7 @@ function initDb(db) {
       status TEXT NOT NULL DEFAULT 'active',
       session_epoch INTEGER NOT NULL DEFAULT 0
     );
+    CREATE TABLE IF NOT EXISTS session_locks (sid TEXT PRIMARY KEY, account_id TEXT NOT NULL, locked_ts INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS merchant_config (
       merchant TEXT PRIMARY KEY,
       features TEXT NOT NULL DEFAULT '{}',

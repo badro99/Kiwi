@@ -6,7 +6,7 @@ import { onRequestPost as saveReportSettings,onRequestGet as readReportSettings 
 import { makeSession,sessionCookie } from '../functions/auth/_lib.js';
 import { fixture,ROOT } from './month-report-fixtures.mjs';
 const d=fixture(1107),db=new DatabaseSync(':memory:');let checks=0;function check(v,msg){assert.ok(v,msg);checks++;}
-db.exec('CREATE TABLE accounts (id TEXT, business TEXT, status TEXT, session_epoch INTEGER); CREATE TABLE merchant_config (merchant TEXT, account_id TEXT, name TEXT, type TEXT, timezone TEXT, business_cutoff INTEGER, status TEXT); CREATE TABLE store_docs (merchant TEXT, feature TEXT, data TEXT, rev INTEGER, updated_ts INTEGER, PRIMARY KEY(merchant,feature))');
+db.exec('CREATE TABLE accounts (id TEXT, business TEXT, status TEXT, session_epoch INTEGER); CREATE TABLE merchant_config (merchant TEXT, account_id TEXT, name TEXT, type TEXT, timezone TEXT, business_cutoff INTEGER, status TEXT); CREATE TABLE store_docs (merchant TEXT, feature TEXT, data TEXT, rev INTEGER, updated_ts INTEGER, PRIMARY KEY(merchant,feature)); CREATE TABLE session_locks (sid TEXT PRIMARY KEY, account_id TEXT NOT NULL, locked_ts INTEGER NOT NULL);');
 db.prepare('INSERT INTO accounts VALUES(?,?,?,?)').run('synthetic-owner','synthetic-month','active',0);
 db.prepare('INSERT INTO merchant_config VALUES(?,?,?,?,?,?,?)').run(d.merchant,'synthetic-owner','Synthetic QA only','restaurant',d.zone,d.cutoff,'active');
 for(const feature of DOCUMENTS)if(d.docs[feature])db.prepare('INSERT INTO store_docs VALUES(?,?,?,?,?)').run(d.merchant,feature,JSON.stringify(d.docs[feature]),1,d.from-1);

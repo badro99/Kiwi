@@ -2028,7 +2028,7 @@
       'Entrées de caisse': ['Cash in', 'الإيداعات النقدية'],
       'Sorties de caisse': ['Cash out', 'السحوبات النقدية'],
       'Attendu en caisse': ['Expected in drawer', 'المتوقع في الدرج'], 'Espèces du jour': ["Today's cash", 'نقد اليوم'],
-      'Espèces comptées': ['Cash counted', 'النقد المعدود'],
+      'Espèces comptées': ['Cash counted', 'النقد المعدود'], "Espèces de l'autre caisse (son tiroir)": ["The other till's cash (in its drawer)", 'نقد الصندوق الآخر (في درجه)'],
       'Écart': ['Difference', 'الفرق'],
       'Rapprochement carte': ['Card reconciliation', 'مطابقة البطاقات'],
       'journée commerciale': ['business day', 'يوم العمل'],

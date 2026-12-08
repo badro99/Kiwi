@@ -18,7 +18,9 @@
  *     portent l'empreinte de leur contenu ;
  *   · chaque capture existe, pèse moins de 150 Ko et a son texte de
  *     remplacement ; chaque lien interne mène à une page qui existe ;
- *   · l'accueil mène à chaque métier, et chaque métier aux cinq autres. */
+ *   · l'accueil mène à chaque métier, et chaque métier aux cinq autres.
+ * Les sources qu'il ne produit pas (site.css, content/site, les ancres des
+ * preuves dans le gate, les titres du sitemap, llms.txt) : site-sources-test. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,7 +52,6 @@ ok(new Set(pages.map((p) => p.route)).size === pages.length, 'chaque page a sa p
 
 const siteMap = JSON.parse(read('tools/site-claims-map.json')).claims;
 const featureMap = JSON.parse(read('tools/feature-claims-map.json')).claims;
-const gate = read('tools/check.js');
 const usedSiteClaims = new Set();
 const titles = new Map();
 const descriptions = new Map();
@@ -178,31 +179,8 @@ for (const { route, html } of pages) {
 
 /* La carte ne garde que ce que les pages affichent, et chaque preuve tient. */
 ok(JSON.stringify([...usedSiteClaims].sort()) === JSON.stringify(Object.keys(siteMap).sort()), 'la carte du site ne garde aucune promesse retirée des pages');
-for (const [id, claim] of Object.entries(siteMap)) {
-  ok(typeof claim.fr === 'string' && claim.fr.length > 20, `${id} : la promesse est écrite`);
-  ok(Array.isArray(claim.contracts) && claim.contracts.length > 0, `${id} : au moins une preuve`);
-  for (const contract of claim.contracts || []) {
-    const file = path.join(ROOT, contract.file);
-    const exists = /^tools\/[\w.-]+test[\w.-]*\.(?:mjs|js)$/.test(contract.file) && fs.existsSync(file);
-    ok(exists, `${id} : ${contract.file} existe`);
-    ok(gate.includes("'" + path.basename(contract.file) + "'"), `${id} : ${contract.file} est lancé par le gate`);
-    if (!exists) continue;
-    const lines = fs.readFileSync(file, 'utf8').split('\n').filter((line) => line.includes(contract.assertion));
-    ok(typeof contract.assertion === 'string' && contract.assertion.length > 15 && lines.length === 1, `${id} : l'ancre « ${contract.assertion} » apparaît une seule fois dans ${contract.file}`);
-  }
-}
-
-/* Les sources : ni tiret cadratin ni italique, des empreintes à jour. */
-const css = read('assets/site/site.css');
-ok(!/font-style:\s*italic/i.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'site.css : aucun italique');
-const cssRules = css.replace(/\/\*[\s\S]*?\*\//g, '');
-ok(!cssRules.includes('!important'), 'site.css : aucun !important');
-ok(!/transition:\s*all/.test(cssRules), 'site.css : aucune transition sur all');
-for (const dir of ['content/site', 'content/site/trades']) {
-  for (const name of fs.readdirSync(path.join(ROOT, dir)).filter((n) => n.endsWith('.mjs'))) {
-    ok(!read(`${dir}/${name}`).includes('—'), `${dir}/${name} : aucun tiret cadratin`);
-  }
-}
+/* Les sources (site.css, content/site, la longueur des titres servis, llms.txt, les ancres
+ * des preuves) : tools/site-sources-test.mjs, une suite de structure déclarée. */
 /* Les deux fichiers du site portent l'estampille du manifeste (tools/asset-stamps.json) :
  * stamp-drift-test exige qu'elle bouge avec le contenu (node tools/bump-stamp.js). */
 const STAMPS = JSON.parse(read('tools/asset-stamps.json'));
@@ -218,29 +196,6 @@ for (const { route, html } of pages) {
   ok(fs.existsSync(path.join(ROOT, file)) && read(file) === html, `${file} : à jour (node tools/build-site.mjs --out .)`);
 }
 ok(read('index.html') === pages.find((p) => p.route === HOME.routes.fr).html, 'index.html : copie exacte de /fr/');
-
-/* Résultats de recherche : un titre au-delà de 60 signes ou un résumé
- * au-delà de 160 est coupé par Google au milieu d'une phrase (7 déc. 2026).
- * Toutes les pages indexées du sitemap, guides et fonctionnalités compris. */
-const sitemap = read('sitemap.xml');
-const indexed = [...sitemap.matchAll(/<loc>https:\/\/kiwi-os\.com([^<]*)<\/loc>/g)].map((m) => decodeURI(m[1]))
-  .filter((r) => /^\/(fr|en|ar)\//.test(r));
-const unescape = (v) => v.replace(/&#39;|&rsquo;/g, '’').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-for (const route of indexed) {
-  const html = read(path.join(route.slice(1), 'index.html'));
-  const title = unescape((html.match(/<title>([^<]*)<\/title>/) || [])[1] || '');
-  const desc = unescape((html.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '');
-  ok(title.length >= 20 && title.length <= 60, `${route} : titre de 20 à 60 signes (${title.length})`);
-  ok(desc.length >= 70 && desc.length <= 160, `${route} : description de 70 à 160 signes (${desc.length})`);
-}
-/* llms.txt (tools/build-guides.mjs) : la carte pour les assistants nomme
- * chaque page indexée, et la porte la laisse lire sans session. */
-const llms = fs.existsSync(path.join(ROOT, 'llms.txt')) ? read('llms.txt') : '';
-ok(llms.startsWith('# Kiwi\n\n> '), 'llms.txt : titre et résumé en tête');
-for (const route of indexed.filter((r) => !/^\/(de|es|it|nl)\//.test(r))) {
-  ok(llms.includes(`https://kiwi-os.com${encodeURI(route)}`), `llms.txt nomme ${route}`);
-}
-ok(/path === '\/llms\.txt'/.test(read('functions/_middleware.js')) && read('_routes.json').includes('"/llms.txt"'), 'llms.txt : servi sans session, hors du Worker');
 
 console.log(failures ? `site-pages-test: ${failures} échec(s), ${passes} vérifications tenues` : `site-pages-test: ${passes} vérifications tenues sur ${pages.length} pages`);
 process.exit(failures ? 1 : 0);

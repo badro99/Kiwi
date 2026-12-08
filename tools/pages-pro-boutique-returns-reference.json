@@ -1,4 +1,5 @@
 {
   "description": "SHA-256 of returns appPage options rendered by the unsplit Boutique promos/returns section (pages-pro.js before the split), demo Maison Mansour, default French locale. Resealed 26 October 2026 (wave S): the register now reads the server's refund and credit events, the local log is a fallback cache. Resealed 27 October 2026 (wave 12, lot I): the page now draws Material Symbols instead of hand-drawn strokes; the promotions page moved to its own chunk.",
-  "sha": "7039291adc59f2ddbae37b58eb6d07612b70a80d8df455cad7431c5fc35bc648"
+  "sha": "14c9715738846b428e93cf0f8eafd53f98b4d4295128d0e2aab002ac2241f67e",
+  "resealed": "2026-12-08 · 6d0b12bef (6 déc.) : KiwiNumber/KiwiMoney groupent les milliers par U+00A0 au lieu de U+202F. Seule différence prouvée : les options d'avant, leurs 4 U+202F remplacées par U+00A0, donnent ce sha à l'octet près."
 }

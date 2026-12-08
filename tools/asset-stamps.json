@@ -284,8 +284,8 @@
     "sha": "473c55dba090f816"
   },
   "assets/caisse-lang.js": {
-    "v": "254",
-    "sha": "0567f75d046baff6"
+    "v": "255",
+    "sha": "98eec488fe368db3"
   },
   "assets/caisse-link.js": {
     "v": "29",
@@ -1372,8 +1372,8 @@
     "sha": "a2ec75a7e1db72b8"
   },
   "assets/kit/strings/till.fr.js": {
-    "v": "30",
-    "sha": "7a4473a2cab2c095"
+    "v": "31",
+    "sha": "12059e10505aa350"
   },
   "assets/kit/team-pin.js": {
     "v": "5",
@@ -1836,8 +1836,8 @@
     "sha": "2c948af45c52f085"
   },
   "assets/pages-pro.js": {
-    "v": "2287",
-    "sha": "96b501a42835b8c5"
+    "v": "2288",
+    "sha": "b3da67c81388e3bf"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "32",
@@ -1896,8 +1896,8 @@
     "sha": "defc54dbf0dbd699"
   },
   "assets/pages-pro/reports-demo.js": {
-    "v": "7",
-    "sha": "df9c448c36450376"
+    "v": "8",
+    "sha": "08d2bffdaf240f14"
   },
   "assets/pages-pro/reports-hub.js": {
     "v": "5",
@@ -1940,8 +1940,8 @@
     "sha": "f1887ce86784d47b"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "542",
-    "sha": "3f7f9e4d22f3d171"
+    "v": "544",
+    "sha": "594a8351c1160dd7"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

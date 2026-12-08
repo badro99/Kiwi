@@ -3,6 +3,8 @@
   "structure": {
     "i18n-cross-system-test.mjs": "AST completeness of FR/EN/AR locale dictionaries across assets; parses every supported literal shape",
     "app-release-test.mjs": "native release configuration (plist, project)",
+    "credit-statement-wiring-test.mjs": "nested import stamps of the credit-book modules match the service-worker precache, the exported entry point and the lazy registry; credit-statement-test runs the modules",
+    "site-sources-test.mjs": "the public site sources the generator does not produce: site.css bans, em dashes in content/site, claim anchors run by the gate, title and description lengths of every indexed page, llms.txt and its route; site-pages-test runs the generator",
     "app-store-listing-test.mjs": "App Store listing document: Apple field lengths, no price, privacy answers match the shipped privacy manifest",
     "article-template-test.mjs": "article markup, content metadata and JavaScript syntax only",
     "asset-stamp-coverage-test.mjs": "every shipped asset carries a stamp",

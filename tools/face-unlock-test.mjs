@@ -59,6 +59,7 @@ sqlite.exec(`
     account_id TEXT, name TEXT, status TEXT, updated_ts INTEGER,
     till_epoch INTEGER NOT NULL DEFAULT 0
   );
+  CREATE TABLE session_locks (sid TEXT PRIMARY KEY, account_id TEXT NOT NULL, locked_ts INTEGER NOT NULL);
 `);
 const now = Date.now();
 sqlite.exec(`

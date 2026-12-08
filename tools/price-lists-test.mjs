@@ -56,6 +56,8 @@ db.exec(fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8'));
 /* La production n'a pas encore 0030 : une base faite des migrations jusqu'à 0028 (son minimum). */
 const db27 = new DatabaseSync(':memory:');
 for (const f of listMigrations().filter((n) => Number(n.slice(0, 4)) <= 28)) db27.exec(fs.readFileSync(path.join(MIGRATIONS_DIR, f), 'utf8'));
+/* Le verrou du tableau de bord (0044) est en prod et ferme la porte sans sa table : cette base n'attend que les tarifs. */
+db27.exec(fs.readFileSync(path.join(MIGRATIONS_DIR, '0044_session_locks.sql'), 'utf8'));
 const seed = (d) => {
   const account = (id, business) => d.prepare(`INSERT INTO accounts (id,email,business,salt,hash,created_ts,status) VALUES (?,?,?,'s','h',?,'active')`).run(id, id + '@x.test', business, now);
   const shop = (merchant, acc, features = {}) => d.prepare(

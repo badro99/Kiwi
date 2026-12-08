@@ -1,4 +1,5 @@
 {
   "description": "SHA-256 of practitioners appPage options rendered by the unsplit Spa practitioners section (pages-pro.js before the split), default French locale.",
-  "sha": "ce447dea779746758f64f574b1f11d72edbad47a9eafe245a3ea1527666670a5"
+  "sha": "fe04ac9f61bba6e87559e563c985e0625d4e6d1f5116145fcdd21db39b6410df",
+  "resealed": "2026-12-08 · 6d0b12bef (6 déc.) : KiwiNumber/KiwiMoney groupent les milliers par U+00A0 au lieu de U+202F. Seule différence prouvée : les options d'avant, leurs 4 U+202F remplacées par U+00A0, donnent ce sha à l'octet près."
 }

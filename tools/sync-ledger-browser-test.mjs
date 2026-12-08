@@ -859,7 +859,10 @@ await scenario('same tablet, second restaurant · sees none of the first one, an
   const cut = await tablet.evaluate((slug) => ({ cutoff: window.KiwiDayReport?.cutoff?.(slug), today: window.KiwiDayReport?.today?.(slug) }), NIGHT.slug);
   check(cut.cutoff === 5 && cut.today === day, `till · business day turns at 05:00 and today is ${day}`, JSON.stringify(cut));
   const till = await restoReport(tablet);
-  compare('till report after 05:00', till, ledger([afterTurn]));
+  /* Depuis c7d467b00 / dbfd45260 (7 déc.), le rapport de la caisse part de l'ouverture du service
+     quand elle précède 5 h : la vente de 04:57 est dans le tiroir, donc dans ce rapport. Le tableau
+     de bord, lui, garde la journée commerciale (comparaisons ci-dessous). */
+  compare('till report after 05:00 (service opened 04:56)', till, ledger([before, afterTurn]));
 
   const dash = owners.nuit.page;
   await setClock(dash, await casaTime(dash, day, 5, 6));
@@ -1341,7 +1344,8 @@ await scenario('restaurant · a QR order from the table, accepted and cashed at 
   const afterTurn = { kind: 'sale', method: 'card', cents: PRICE.n3 };
   const qr = { kind: 'sale', method: 'cash', cents: want };
   const till = await restoReport(tablet);
-  compare('till report after the QR order', till, ledger([afterTurn, qr]));
+  const before = { kind: 'sale', method: 'cash', cents: PRICE.n2 };   // service ouvert à 04:56, voir plus haut
+  compare('till report after the QR order', till, ledger([before, afterTurn, qr]));
   const dash = owners.nuit.page;
   await openDashboard(t, dash, NIGHT);
   const home = await dashHome(dash, 2);
@@ -1384,7 +1388,8 @@ await scenario('restaurant · a QR order from a table the floor plan does not ha
   const afterTurn = { kind: 'sale', method: 'card', cents: PRICE.n3 };
   const qr = { kind: 'sale', method: 'cash', cents: want };
   const till = await restoReport(tablet);
-  compare('till report after the off-plan order', till, ledger([afterTurn, qr, qr]));
+  const before = { kind: 'sale', method: 'cash', cents: PRICE.n2 };   // vente de 04:57, service ouvert à 04:56
+  compare('till report after the off-plan order', till, ledger([before, afterTurn, qr, qr]));
   const dash = owners.nuit.page;
   await openDashboard(t, dash, NIGHT);
   const home = await dashHome(dash, 3);
@@ -1606,8 +1611,11 @@ await scenario('restaurant · a QR takeaway order, paid at the counter, ready, h
     { kind: 'sale', method: 'cash', cents: PRICE.n3 }, { kind: 'sale', method: 'cash', cents: PRICE.n2 },
     { kind: 'sale', method: 'cash', cents: want },
   ];
+  /* Le rapport de la caisse compte aussi la vente de 04:57 (service ouvert à 04:56, c7d467b00) ;
+     le tableau de bord la laisse sur la journée commerciale d'avant. */
+  const tillRows = [...rows, { kind: 'sale', method: 'cash', cents: PRICE.n2 }];
   const till = await restoReport(tablet);
-  compare('till report after the takeaway order', till, ledger(rows));
+  compare('till report after the takeaway order', till, ledger(tillRows));
   const dash = owners.nuit.page;
   await openDashboard(t, dash, NIGHT);
   const home = await dashHome(dash, rows.length);

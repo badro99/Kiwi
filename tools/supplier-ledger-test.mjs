@@ -581,6 +581,9 @@ const opsPost = async (cookie, id, action, payload, extra) => {
   const { readFileSync } = await import('node:fs');
   const old = new DatabaseSync(':memory:');
   for (const f of listMigrations().filter((x) => Number(x.slice(0, 4)) <= 28)) old.exec(readFileSync(path.join(MIGRATIONS_DIR, f), 'utf8'));
+  /* Le verrou du tableau de bord (0044) est appliqué en prod et ferme la porte quand sa table
+     manque (2ad12b68c) : cette base est « grand livre pas encore migré », pas « sans verrou ». */
+  old.exec(readFileSync(path.join(MIGRATIONS_DIR, '0044_session_locks.sql'), 'utf8'));
   old.prepare(`INSERT INTO accounts (id, email, business, salt, hash, created_ts, status) VALUES ('acc-1', 'o@atlas.ma', 'Atlas Bench', 's', 'h', ?, 'active')`).run(now);
   old.prepare(`INSERT INTO merchant_config (merchant, features, plan, type, account_id, name, status, updated_ts) VALUES (?, '{}', 'pro', 'boutique', 'acc-1', 'Atlas Bench', 'active', ?)`).run(SHOP, now);
   const OD1 = {

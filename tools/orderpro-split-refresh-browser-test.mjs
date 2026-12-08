@@ -19,7 +19,6 @@
  *      titre 22 MAD), le pourboire reste à 10 %, et le focus n'a pas bougé ;
  *  4 · « Confirmer le partage » annonce les parts recalculées.
  * Témoin : sans refus, un statut qui avance (« acceptée ») ne touche à rien. */
-// coverage: surface=orderpro locale=fr viewport=phone
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -75,6 +74,7 @@ async function take(page, name) {
 }
 
 async function seatAndOrder(tr, api, merchant, table) {
+  // coverage: surface=orderpro locale=fr viewport=phone
   const page = await openGuest({ browser, tr, base: api.base, merchant, table, ready: '[data-card="tajine"]' });
   tr.step('first order: tajine + harira');
   await tap(page, '[data-add="tajine"]');

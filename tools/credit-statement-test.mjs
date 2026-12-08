@@ -107,53 +107,72 @@ const base = {
   ok('numéros WhatsApp : 06… → 2126…, 00… retiré, trop court refusé');
 }
 
-/* ── la fiche du patron ── */
+/* ── la fiche du patron ──
+ * La vraie page (assets/pages-pro/credit-book.js) tourne dans un bac à sable : un
+ * carnet servi par un faux /api/credit/book, la fiche d'un client ouverte, puis le
+ * bouton « Envoyer le relevé ». wa.me doit partir dans le geste (le gestionnaire ne
+ * rend pas de promesse, le module est chargé à l'ouverture de la page) avec le
+ * reste à régler du serveur, pas la somme des lignes listées. */
 {
-  const src = read('assets/pages-pro/credit-book.js');
-  const m = src.match(/import\('\.\.\/credit-book\/statement\.js\?v=(\d+)'\)/);
-  assert.ok(m, 'le module est chargé à l’ouverture de la page');
-  const sync = src.match(/handlers\['credit-statement'\] = (async )?\(/);
-  assert.ok(sync && !sync[1], 'gestionnaire synchrone : window.open reste dans le geste');
-  const body = src.slice(src.indexOf("handlers['credit-statement']"), src.indexOf("handlers['credit-statement']") + 1400);
-  assert.match(body, /window\.open\('https:\/\/wa\.me\/'/);
-  assert.match(body, /owedCents: c\.owedCents/, 'le total du serveur');
-  assert.ok(!/await /.test(body.slice(0, body.indexOf('window.open'))), 'aucune attente avant window.open');
-  assert.match(src, /data-action="credit-statement"/);
-  const reg = read('assets/pages-pro.js');
-  assert.match(reg, /credit-book\.js\?v=\d+', handlers: \[[^\]]*"credit-statement"/, 'le registre paresseux connaît l’action');
-  ok('fiche du patron : bouton, gestionnaire synchrone, module chargé d’avance, registre');
+  const vm = await import('node:vm');
+  const file = path.join(ROOT, 'assets/pages-pro/credit-book.js');
+  const customer = { source: 'boutique', key: 'k1', name: 'Fatima Zahra Alaoui', phone: '06 12 34 56 78', owedCents: 12345, dueCents: 0, daysLate: 0, pending: [], limitCents: null, lang: 'fr' };
+  const book = { today: '2026-12-05', termDays: 30, customers: [customer],
+    summary: { owedCents: 12345, debtors: 1, buckets: { notDue: 12345, d1_30: 0, d31_60: 0, d61_90: 0, d90p: 0 }, dueToday: 0, dueTodayCents: 0, overLimit: 0, unapproved: 0 } };
+  const detail = { today: '2026-12-05', customer, history: [{ kind: 'debt', cents: 20000, ts: ts('2026-11-12'), label: 'Courses' }], events: [], collected: [] };
+  const opened = [], toasts = [], drawers = [], asked = [];
+  const el = () => ({ addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], appendChild() {}, setAttribute() {}, style: {}, classList: { add() {}, remove() {}, toggle() {} } });
+  const win = {
+    Kiwi: { handlers: {}, toast: (t) => toasts.push(t), appPage() {}, drawer: (o) => { drawers.push(o); return { el: el(), close() {} }; } },
+    KiwiEnv: { isReal: () => true }, KiwiCloudDoc: { currentSlug: () => 'test-shop' }, KiwiVenue: { getCurrentVenueData: () => ({ name: 'Épicerie Atlas' }) },
+    open: (u) => opened.push(u),
+    fetch: async (url) => { asked.push(url); return { status: 200, json: async () => (/[?&]customer=/.test(url) ? detail : book) }; },
+    document: { getElementById: () => null, createElement: el, head: el(), body: el(), querySelector: () => null, querySelectorAll: () => [], addEventListener() {} },
+    setTimeout, clearTimeout, AbortController, Promise, encodeURIComponent, Intl, Date, console,
+  };
+  win.window = win;
+  const ctx = vm.createContext(win);
+  new vm.Script(fs.readFileSync(file, 'utf8'), { filename: pathToFileURL(file).href, importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER }).runInContext(ctx);
+  const h = win.Kiwi.handlers;
+  /* Le module est demandé à l'ouverture de la page : on rappuie le temps qu'il arrive (avant, le bouton dit d'attendre). */
+  await h['nav-credit']();
+  await h['credit-open']('boutique:k1');
+  assert.ok(drawers.length === 1 && /data-action="credit-statement"/.test(drawers[0].body), 'la fiche porte le bouton du relevé');
+  assert.ok(asked.some((u) => /merchant=test-shop/.test(u) && /customer=k1/.test(u)), 'la fiche est lue au serveur');
+  for (let i = 0; i < 50 && !opened.length; i++) {
+    const ret = h['credit-statement']();
+    assert.equal(ret, undefined, 'gestionnaire synchrone : window.open reste dans le geste');
+    if (!opened.length) await new Promise((r) => setTimeout(r, 10));
+  }
+  assert.equal(opened.length, 1, 'un seul brouillon wa.me, ouvert dans le clic');
+  const url = opened[0];
+  assert.match(url, /^https:\/\/wa\.me\/212612345678\?text=/);
+  const text = decodeURIComponent(url.split('?text=')[1]);
+  assert.match(text, /^\*Relevé de compte · Épicerie Atlas\*/);
+  assert.match(text, /\*Reste à régler : 123[.,]45 MAD\*/, 'le total du serveur (123,45), pas la somme des lignes (200)');
+  assert.ok(!toasts.some((t) => /numéro/.test(t)), 'le numéro de la fiche est reconnu');
+  ok('fiche du patron : bouton, gestionnaire synchrone, module chargé d’avance, total du serveur');
 }
-
 /* ── la boutique passe par le plafond ── */
 {
   const b = read('assets/pos-boutique/checkout.js');
   const line = b.split('\n').find((l) => /accountCheckout\(/.test(l));
   assert.ok(line, 'le « Compte client » boutique appelle accountCheckout');
-  assert.match(line, /import\('\.\.\/credit-book\/till-credit\.js\?v=\d+'\)/);
   assert.match(line, /source: 'client'/);
   assert.match(line, /amountCents: M\.toCents\(opts\.amount\)/, 'centimes par KiwiMoney, pas de Math.round(x * 100)');
   assert.match(line, /toast: \(t, d\) => toast\(t, undefined, undefined, d \|\| undefined\)/, 'toast(titre, détail) adapté à toast(msg, ms, kind, desc)');
   assert.match(line, /\(\) => commit\('account'\)\)/, 'module introuvable : la vente passe quand même');
   const m = read('assets/pos-maison/checkout.js');
   assert.match(m, /toast: \(t, d\) => toast\(t, undefined, undefined, d \|\| undefined\)/, 'la Maison a le même adaptateur');
-  const tc = read('assets/credit-book/till-credit.js');
-  assert.match(tc, /export (async )?function accountCheckout/);
-  const sw = read('kiwi-sw.js');
-  const v = line.match(/till-credit\.js\?v=(\d+)/)[1];
-  assert.ok(sw.includes(`/assets/credit-book/till-credit.js?v=${v}'`), 'même empreinte que le précache');
-  ok('boutique : plafond et promesse comme la Maison, repli sans module, empreinte alignée');
+  ok('boutique : plafond et promesse comme la Maison, repli sans module (empreintes : credit-statement-wiring-test)');
 }
 {
   /* L'épicerie : « Relevé WhatsApp » sur la fiche d'un voisin, même module, même empreinte. */
   const ep = read('assets/pos-epicerie/carnet.js');
-  const v = ep.match(/import\('\.\.\/credit-book\/statement\.js\?v=(\d+)'\)/);
-  assert.ok(v, 'le carnet épicerie charge le relevé partagé');
-  assert.ok(read('kiwi-sw.js').includes(`/assets/credit-book/statement.js?v=${v[1]}'`), 'précache aligné');
-  assert.ok(read('assets/pages-pro/credit-book.js').includes(`credit-book/statement.js?v=${v[1]}'`), 'le tableau de bord charge la même version');
   assert.match(ep, /id="ep-ard-releve"/);
   assert.match(ep, /owedCents: Math\.round\(balanceOf\(c\) \* 100\)/, 'le solde de la fiche, pas la somme des lignes listées');
   assert.match(ep, /statement\(\)\.catch\(\(\) => null\)\.then/, 'module introuvable : le rappel s’ouvre à la place');
-  ok('épicerie : bouton relevé, module partagé, empreintes alignées');
+  ok('épicerie : bouton relevé, solde de la fiche, repli sans module (empreintes : credit-statement-wiring-test)');
 }
 
 console.log(`credit-statement-test: ${n} checks passed`);
