@@ -245,7 +245,7 @@ const LEDGER_COLS = `(id, merchant, idem_key, entry_date, amount_cents, directio
  * existe (donc si le passage a eu lieu dans ce même lot). */
 function ledgerInsertIf(env, merchant, entry, histId, now) {
   const read = normalizeEntry(merchant, entry, now);
-  if (read.error) return { error: read.error };
+  if (!read.row) return { error: read.error || 'invalid' };
   const r = read.row;
   const statement = env.DB.prepare(`INSERT OR IGNORE INTO money_ledger ${LEDGER_COLS}
     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'posted', NULL, ?, ?
@@ -258,7 +258,7 @@ function ledgerInsertIf(env, merchant, entry, histId, now) {
 /* Création. ctx = { actor, source, today, poId } → { ok, duplicate, cheque } | { ok:false, error, status } */
 export async function createCheque(env, merchant, body, ctx) {
   const read = normalizeCheque(merchant, body, ctx);
-  if (read.error) return { ok: false, error: read.error, status: 400 };
+  if (!read.row) return { ok: false, error: read.error || 'invalid', status: 400 };
   const r = read.row, now = Date.now();
   const histId = rid('chh');
   /* Le chèque émis EST le paiement du fournisseur : sa ligne est préparée
@@ -270,8 +270,9 @@ export async function createCheque(env, merchant, body, ctx) {
       date: r.reception_date, kind: 'payment', method: 'cheque', ref: r.number, chequeId: r.id, purchaseOrderId: ctx.poId || null,
       note: r.note, createdBy: r.created_by,
     }, histId, now);
-    if (led.error) return { ok: false, error: led.error, status: 400 };
+    if (!led.row) return { ok: false, error: led.error || 'invalid', status: 400 };
   }
+  const ledRow = led && led.row;
   const cond = 'WHERE EXISTS (SELECT 1 FROM cheque_history WHERE merchant = ? AND id = ?)';
   const linkStmt = (type, id, cents) => env.DB.prepare(`INSERT OR IGNORE INTO cheque_links (merchant, cheque_id, link_type, link_id, amount_cents, created_at)
       SELECT ?, ?, ?, ?, ?, ? ${cond}`).bind(merchant, r.id, type, id, cents == null ? null : cents, now, merchant, histId);
@@ -285,11 +286,11 @@ export async function createCheque(env, merchant, body, ctx) {
     /* L'historique, seulement si CE chèque vient d'être écrit (un rejeu de la clé n'écrit rien). */
     env.DB.prepare(`INSERT OR IGNORE INTO cheque_history ${HIST_COLS}
       SELECT ?, ?, id, ?, 'create', '', status, reception_date, '', '', ?, ?, ? FROM cheques WHERE merchant = ? AND id = ?`)
-      .bind(merchant, histId, 'create:' + r.idem_key, led ? led.row.id : null, r.created_by, now, merchant, r.id),
-    ...read.links.map((l) => linkStmt(l.type, l.id, null)),
+      .bind(merchant, histId, 'create:' + r.idem_key, ledRow ? ledRow.id : null, r.created_by, now, merchant, r.id),
+    ...(read.links || []).map((l) => linkStmt(l.type, l.id, null)),
   ];
-  if (led) {
-    stmts.push(led.statement, linkStmt('ledger', led.row.id, r.amount_cents));
+  if (led && ledRow) {
+    stmts.push(led.statement, linkStmt('ledger', ledRow.id, r.amount_cents));
     if (ctx.poId) stmts.push(linkStmt('purchase_order', String(ctx.poId), null));
   }
   try { await env.DB.batch(stmts); }
@@ -352,7 +353,7 @@ function moveStatements(env, merchant, c, to, p) {
   let ledgerId = null;
   if (eff.entry) {
     const led = ledgerInsertIf(env, merchant, { ...eff.entry, idemKey: 'chq:' + requestId, date, note: reason, createdBy: actor }, histId, now);
-    if (led.error) return { error: led.error };
+    if (!led.row) return { error: led.error || 'invalid' };
     ledgerId = led.row.id;
     stmts.push(led.statement);
     stmts.push(env.DB.prepare('UPDATE cheque_history SET ledger_entry_id = ? WHERE merchant = ? AND id = ?').bind(ledgerId, merchant, histId));
@@ -452,6 +453,8 @@ export async function depositSlip(env, merchant, body, ctx) {
     if (date < c.reception_date) { results.push({ id, ok: false, error: 'date-before-reception' }); continue; }
     const histId = rid('chh');
     const plan = moveStatements(env, merchant, c, 'deposited', { histId, requestId: req, date, reason: '', actor, now, slip });
+    /* Comme le passage unitaire : un plan refusé se dit sur CE chèque, il ne fait pas tomber tout le bordereau. */
+    if (!plan.stmts) { results.push({ id, ok: false, error: plan.error || 'invalid' }); continue; }
     stmts.push(...plan.stmts);
     if (bank) stmts.push(env.DB.prepare(`UPDATE cheques SET bank = ? WHERE merchant = ? AND id = ? AND EXISTS (SELECT 1 FROM cheque_history WHERE merchant = ? AND id = ?)`)
       .bind(bank, merchant, id, merchant, histId));

@@ -160,7 +160,7 @@ const INSERT_SQL = `INSERT OR IGNORE INTO money_ledger
 export function ledgerEntryStatement(env, merchant, entry) {
   if (!env || !env.DB) return { ok: false, error: 'no-db' };
   const read = normalizeEntry(merchant, entry);
-  if (read.error) return { ok: false, error: read.error };
+  if (!read.row) return { ok: false, error: read.error || 'invalid' };
   const r = read.row;
   const statement = env.DB.prepare(INSERT_SQL).bind(r.id, r.merchant, r.idem_key, r.entry_date, r.amount_cents, r.direction,
     r.party_type, r.party_id, r.kind, r.method, r.note, r.ref, r.attachment_ref, r.sale_id, r.purchase_order_id,
@@ -176,7 +176,7 @@ export async function ledgerReady(env) {
 
 export async function postLedgerEntry(env, merchant, entry) {
   const built = ledgerEntryStatement(env, merchant, entry);
-  if (!built.ok) return built;
+  if (!built.ok || !built.row) return built;
   const r = built.row;
   try {
     const res = await built.statement.run();
@@ -369,7 +369,7 @@ export async function partyStatement(env, merchant, partyType, partyId, opts) {
     }
     let running = out.openingCents;
     out.lines = list.map((row) => {
-      const v = entryView(row);
+      const v = /** @type {NonNullable<ReturnType<typeof entryView>>} */ (entryView(row));   /* une ligne lue n'est jamais nulle */
       running += v.direction === 'in' ? v.amountCents : -v.amountCents;
       v.runningCents = running;
       return v;
