@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import menuWorkspaceSource from './menu-workspace-test-source.cjs';
 import dashboardDependencies from './dashboard-dependencies.cjs';
 import stockTestSource from './stock-test-source.cjs';
@@ -225,7 +226,7 @@ const workspaceSource = menuWorkspaceSource();
 assert.match(workspaceSource, /nutritionStatus\(x\)/, 'le workspace affiche un indicateur nutrition par plat');
 assert.match(workspaceSource, /data-hide-nutrition/, 'le masquage par plat reste disponible dans la recette');
 assert.match(workspaceSource, /features\?\.menuNutrition!==false/, 'le workspace copie la règle absent = actif');
-const adminSource = fs.readFileSync(new URL('../kiwi-admin.html', import.meta.url), 'utf8');
+const adminSource = adminConsoleSource();
 assert.match(adminSource, /key:'menuNutrition'/, 'God Mode expose le flag restaurant');
 /* La carte client est OrderPro depuis l'étape 3c ; son rendu nutrition vit
    dans assets/orderpro-menu.js (kiwi-order.html n'est plus qu'une redirection). */

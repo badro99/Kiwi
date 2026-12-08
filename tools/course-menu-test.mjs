@@ -16,6 +16,7 @@
  *   · the switch exists in God mode, off by default, and the guess is the
  *     same on the till, the waiter app and the dashboard.
  * Run: node tools/course-menu-test.mjs */
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -287,7 +288,7 @@ await ok('the server keeps crs on lines and on the announcement, and fireCourse 
 });
 
 await ok('God mode offers « Course menu », off by default; the till loads its file', () => {
-  const admin = read('kiwi-admin.html'), at = admin.indexOf("{ key:'courseMenu'");
+  const admin = adminConsoleSource(), at = admin.indexOf("{ key:'courseMenu'");
   const entry = new Function('return ' + admin.slice(at, admin.indexOf("' },", at) + 3))();
   assert.ok(entry.label === 'Course menu' && entry.off === true && /Éteint par défaut/.test(entry.hint), 'God mode entry, off by default');
   assert.match(read('kiwi-caisse.html'), /href="assets\/caisse\/courses\.js\?v=\d+" data-caisse-script/);

@@ -1,4 +1,5 @@
 // Requested offers are operator metadata, never paid entitlements.
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -9,7 +10,7 @@ import {onRequestGet as config, onRequestPost as syncConfig} from '../functions/
 import {makeSession, SESS_COOKIE, operatorToken, operatorIdToken} from '../functions/auth/_lib.js';
 const root = new URL('..', import.meta.url).pathname;
 const middleware = fs.readFileSync('functions/_middleware.js', 'utf8');
-const admin = fs.readFileSync('kiwi-admin.html', 'utf8');
+const admin = adminConsoleSource();
 const payload = middleware.match(/post\('\/auth\/signup', (\{[^\n]+\}),/)[1];
 for (const [plan, period] of [['pro','annual'], ['unknown','monthly'], ['ultimate','invalid'], ['plus','monthly'], ['basic','monthly'], ['ultra','monthly']]) {
   const f = await fixture(root);

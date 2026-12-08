@@ -1,7 +1,8 @@
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const source = fs.readFileSync(new URL('../kiwi-admin.html', import.meta.url), 'utf8');
+const source = adminConsoleSource();
 const match = source.match(/  var featuresRenderGeneration = 0;\n  async function renderFeatures\(\)\{[\s\S]*?\n  \}\n\n  \/\/ Libellé lisible/);
 assert.ok(match, 'extracts the shipped renderFeatures generation guard');
 const production = match[0].replace(/\n\n  \/\/ Libellé lisible[\s\S]*$/, '');

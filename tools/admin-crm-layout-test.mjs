@@ -1,6 +1,7 @@
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import fs from 'node:fs';
 
-const html = fs.readFileSync(new URL('../kiwi-admin.html', import.meta.url), 'utf8');
+const html = adminConsoleSource();
 const workspace = fs.readFileSync(new URL('../assets/admin-workspace-copy.js', import.meta.url), 'utf8') + ';' + fs.readFileSync(new URL('../assets/admin-workspace.js', import.meta.url), 'utf8');
 /* The operator actions are laid out one statement per line (r22, console#B2): code anchors compare without whitespace. */
 const bare = (text) => text.replace(/\s+/g, '');

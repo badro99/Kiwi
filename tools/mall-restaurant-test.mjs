@@ -10,6 +10,7 @@
  *     the kitchen ticket, carried through the kitchen queue, the kitchen
  *     ticket after the receipt, no Salle and no « Annuler une vente ».
  * Run: node tools/mall-restaurant-test.mjs */
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -202,7 +203,7 @@ await ok('the switch hides Salle and « Annuler une vente », nothing else', asy
   assert.deepEqual(['salle', 'cancelSale', 'vrap', 'remboursement'].map(on), [true, true, false, false], 'on: Salle and « Annuler une vente » are hidden, the rest stays');
   assert.deepEqual(['salle', 'cancelSale'].map(off), [false, false], 'off: nothing is hidden');
   assert.match(read('kiwi-caisse.html'), /data-action="cancel-sale" data-feature="cancelSale"/);
-  assert.match(read('kiwi-admin.html'), /key:'mallRestaurant', label:'Mall restaurants', off:true/);
+  assert.match(adminConsoleSource(), /key:'mallRestaurant', label:'Mall restaurants', off:true/);
 });
 await ok('the board keeps a paid mall order until it is handed over', () => {
   const board = read('assets/caisse-kitchen/takeaway-board.js');

@@ -83,6 +83,22 @@
     "v": "52",
     "sha": "4d65131a406d38da"
   },
+  "assets/admin/console-crm.css": {
+    "v": "1",
+    "sha": "560c373ca21f3c27"
+  },
+  "assets/admin/console-kit.js": {
+    "v": "1",
+    "sha": "ee1aee4c1cef9526"
+  },
+  "assets/admin/console.css": {
+    "v": "1",
+    "sha": "909336d99390d74a"
+  },
+  "assets/admin/console.js": {
+    "v": "1",
+    "sha": "be5413dfb613da86"
+  },
   "assets/agent-action-center.js": {
     "v": "4",
     "sha": "9f2e1a16520debe9"

@@ -9,26 +9,31 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { deadlineVmSource } from './deadline-vm-source.mjs';
+import adminConsoleSource from './admin-console-test-source.cjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8');
+/* kiwi-admin.html's console code lives in assets/admin/ since 9 Dec 2026: read it back in place. */
+const source = (page) => page === 'kiwi-admin.html' ? adminConsoleSource() : read(page);
 const inline = (html) => [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
 
 const consoleFiles = [
   'assets/admin-workspace.js', 'assets/admin-legacy.js', 'assets/admin-policy.js', 'assets/admin-support.js',
   'assets/admin-demo-requests.js', 'assets/admin-origin-devices.js', 'assets/admin-followups.js', 'assets/kiwi-health.js',
+  'assets/admin/console-kit.js', 'assets/admin/console.js',
 ];
-const pages = { 'kiwi-admin.html': ['assets/admin-workspace.js', 'assets/admin-support.js', 'assets/admin-demo-requests.js', 'assets/admin-origin-devices.js'],
+const pages = { 'kiwi-admin.html': ['assets/admin/console-kit.js', 'assets/admin/console.js', 'assets/admin-workspace.js', 'assets/admin-support.js', 'assets/admin-demo-requests.js', 'assets/admin-origin-devices.js'],
   'kiwi-admin-followups.html': ['assets/admin-followups.js'], 'kiwi-health.html': ['assets/kiwi-health.js'] };
 
 // 1. No fetch outside the owner, in the console scripts or the pages' inline code.
 const offenders = [];
 for (const file of consoleFiles) if (/\bfetch\s*\(/.test(read(file))) offenders.push(file);
-for (const page of Object.keys(pages)) if (/\bfetch\s*\(/.test(inline(read(page)))) offenders.push(page + ' (inline)');
+for (const page of Object.keys(pages)) if (/\bfetch\s*\(/.test(inline(source(page)))) offenders.push(page + ' (inline)');
 assert.deepEqual(offenders, [], 'une route privilégiée passe par KiwiAdminApi.request, jamais par un fetch local');
-for (const file of consoleFiles.filter((f) => /\/api\/admin|KiwiAdminApi/.test(read(f)) && !/admin-policy|admin-legacy|admin-workspace/.test(f))) {
+/* console-kit.js names /api/admin only in comments: it is the offline demo data and makes no request (no fetch, checked above). */
+for (const file of consoleFiles.filter((f) => /\/api\/admin|KiwiAdminApi/.test(read(f)) && !/admin-policy|admin-legacy|admin-workspace|admin\/console-kit/.test(f))) {
   assert.match(read(file), /KiwiAdminApi\.request\(/, file + ' appelle le propriétaire');
 }
-assert.match(inline(read('kiwi-admin.html')), /window\.KiwiAdminApi\.request\(path, opts\)/, 'le magasin de la console passe par le propriétaire');
+assert.match(inline(source('kiwi-admin.html')), /window\.KiwiAdminApi\.request\(path, opts\)/, 'le magasin de la console passe par le propriétaire');
 
 // 2. The owner loads first, synchronously.
 for (const [page, users] of Object.entries(pages)) {

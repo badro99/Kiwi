@@ -17,6 +17,7 @@
  *
  *   node tools/paid-stay-test.mjs
  */
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -85,7 +86,7 @@ check('téléphone : le paiement lit store.tablesStayPaid === true, rien d’aut
 check('téléphone : la bundle serveur porte les mêmes parties',
   serveurSource.bundlesMatch());
 
-const admin = read('kiwi-admin.html');
+const admin = adminConsoleSource();
 const modLine = (admin.match(/\{ key:'tableStaysPaid'[^\n]*/) || [''])[0];
 check('God mode : interrupteur tableStaysPaid, éteint par défaut', /off:true/.test(modLine), modLine);
 check('God mode : allumé par défaut pour Browse, la même liste que le serveur',

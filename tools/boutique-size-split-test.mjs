@@ -18,6 +18,7 @@
  * soldMoves() in assets/boutique-catalog.js, read as text.
  *   node tools/boutique-size-split-test.mjs
  */
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -223,7 +224,7 @@ ok(/splitOn = rich && shown\.length > 1;/.test(sizes) && /const rich = !ro && si
   ok(keyOnReal === false && keyOnDemo === true, 'the browser key only counts outside a real account (demo, local trial)');
 }
 {
-  const admin = fs.readFileSync(path.join(root, "kiwi-admin.html"), 'utf8');
+  const admin = adminConsoleSource();
   ok(/key:'boutiqueSizeColors', label:'Tailles et couleurs rapides', off:true/.test(admin), 'the console offers the option under Boutique, off by default');
 }
 ok(/import \* as SPLIT from '\.\/boutique-size-split\.js\?v=\d+'/.test(sizes) && /import \* as COLORS from '\.\/boutique-size-colors\.js\?v=\d+'/.test(sizes) && /r\.colorLabel \? \{ colorLabel: r\.colorLabel, colorHex: r\.colorHex \}/.test(sizes), 'both modules imported with a stamp; a new colour cell is created with its colour name and swatch');
