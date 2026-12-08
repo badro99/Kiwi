@@ -66,7 +66,7 @@ export function readRoomSegments(raw, checkIn, checkOut) {
     const movedAt = Math.max(0, Math.round(Number(item?.movedAt) || 0));
     if (movedAt && DATE.test(item?.fromDate) && item.fromDate === item.toDate && item.fromDate >= checkIn && item.fromDate <= checkOut) return { roomId, fromDate: item.fromDate, toDate: item.toDate, movedAt };
     return { roomId, ...segmentDates(item, checkIn, checkOut), ...(movedAt ? { movedAt } : {}) };
-  }).filter(Boolean);
+  }).filter((x) => x !== null);   /* only null is dropped; the predicate tells TypeScript so */
 }
 
 export function currentRoomSegment(roomId, checkIn, checkOut) {

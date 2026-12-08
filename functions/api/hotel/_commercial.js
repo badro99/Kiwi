@@ -7,6 +7,9 @@ export function dateOK(v) {
   return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !v.startsWith('0000-') &&
     Number.isFinite(Date.parse(v + 'T12:00:00Z')) && new Date(v + 'T12:00:00Z').toISOString().slice(0, 10) === v;
 }
+/** Throws a coded error; never returns, so callers narrow after it.
+ * @param {string} code
+ * @returns {never} */
 export function problem(code) { throw Object.assign(new Error(code), { code }); }
 function integer(v, min, max) { return Number.isSafeInteger(v) && v >= min && v <= max; }
 export function account(raw) {

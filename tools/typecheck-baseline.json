@@ -68,7 +68,7 @@
     "functions/api/foodcost.js": 6,
     "functions/api/hotel/_checkout-gate.js": 2,
     "functions/api/hotel/billing-draft.js": 2,
-    "functions/api/hotel/stays.js": 11,
+    "functions/api/hotel/stays.js": 7,
     "functions/api/inventory/counts.js": 1,
     "functions/api/inventory/department-catalogue.js": 3,
     "functions/api/inventory/internal-requests.js": 10,
