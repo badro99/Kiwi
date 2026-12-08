@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.functions.json",
+  "compilerOptions": {
+    "strictNullChecks": true
+  }
+}
