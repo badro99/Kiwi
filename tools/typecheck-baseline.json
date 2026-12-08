@@ -95,7 +95,7 @@
     "functions/api/shopify/_move-ids.js": 3,
     "functions/api/shopify/_push-log.js": 2,
     "functions/api/shopify/status.js": 1,
-    "functions/api/stock-transfers.js": 6,
+    "functions/api/stock-transfers.js": 2,
     "functions/api/store.js": 15,
     "functions/api/suppliers/index.js": 3,
     "functions/api/suppliers/ranking.js": 1,

@@ -98,13 +98,13 @@ async function commit(env, cat, catMerchant, docMerchant, docRev, nextDoc, first
      part, la garde cherche donc aussi dans la génération que la tête désigne
      une fois l'UPDATE du catalogue passé. */
   const packed = firstMove ? packCatalog(cat.data) : null;
-  const guard = firstMove ? catalogContains(packed.parts.length > 0, catMerchant, firstMove) : null;
+  const guard = packed ? catalogContains(packed.parts.length > 0, catMerchant, firstMove) : null;
   const docSql = env.DB.prepare(
     `UPDATE store_docs SET data = ?, rev = rev + 1, updated_ts = ? WHERE merchant = ? AND feature = ? AND rev = ?`
-    + (firstMove ? ' AND ' + guard.sql : ''),
+    + (guard ? ' AND ' + guard.sql : ''),
   );
-  const docArgs = [JSON.stringify(nextDoc), now, docMerchant, FEATURE, docRev].concat(firstMove ? guard.args : []);
-  if (!firstMove) {
+  const docArgs = [JSON.stringify(nextDoc), now, docMerchant, FEATURE, docRev].concat(guard ? guard.args : []);
+  if (!packed) {   /* packed (and guard) exist exactly when there is a first move */
     const r = await docSql.bind(...docArgs).run();
     return !!(r && r.meta && Number(r.meta.changes) === 1);
   }
