@@ -63,7 +63,6 @@
     "functions/api/clients.js": 1,
     "functions/api/cost-variance.js": 2,
     "functions/api/employee.js": 5,
-    "functions/api/employee/_attendance.js": 11,
     "functions/api/employee/_commission.js": 1,
     "functions/api/feed.js": 11,
     "functions/api/foodcost.js": 6,

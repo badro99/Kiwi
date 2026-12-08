@@ -113,10 +113,10 @@ export async function handleAttendance({ actor, store, request, action, body }) 
   const settings = (teamRow.data && teamRow.data.planning && teamRow.data.planning.settings) || {};
   const maxShiftMs = (settings.maxDailyHours == null ? DEFAULT_MAX_DAILY_HOURS : Math.max(0, Number(settings.maxDailyHours) || 0)) * 3600000;
   let refusal = '', refusalStatus = 409;
-  /** @type {{inTs: number, outTs: number, id?: string, hoursCredit?: string} | null} Populated by the awaited document mutation. */
-  let changedEntry = null;
+  /* Populated by the awaited document mutation: the cast keeps TypeScript from narrowing it to null. */
+  let changedEntry = /** @type {{inTs: number, outTs: number, id?: string, hoursCredit?: string} | null} */ (null);
   /** Service oublié (ouvert plus longtemps que le plafond quotidien), fermé par ce pointage en direct. */
-  let staleClosed = null;
+  let staleClosed = /** @type {{inTs: number, outTs: number, id?: string, hoursCredit?: string} | null} */ (null);
   let replay = false;
   const attendance = await mutateDoc(env, merchant, ATTENDANCE_FEATURE, { entries: [] }, (doc) => {
     // Un essai CAS perdu ne doit pas créditer les heures du gagnant une seconde fois.
@@ -164,7 +164,8 @@ export async function handleAttendance({ actor, store, request, action, body }) 
       if (!open) entries.push(changedEntry);
     } else if (action === 'clock-out' && staleClosed) {
       changedEntry = staleClosed;
-      if (opId) { const e = entries.find((x) => x && x.id === staleClosed.id); if (e) { e.clockOutOpId = opId; e.clockOutCodeTs = codeTs; } }
+      const staleId = staleClosed.id;
+      if (opId) { const e = entries.find((x) => x && x.id === staleId); if (e) { e.clockOutOpId = opId; e.clockOutCodeTs = codeTs; } }
     } else if (action === 'clock-out' && open) {
       const floor = Math.max(Number(open.inTs) || 0, Number(open.pauseTs) || 0,
         ...(Array.isArray(open.breaks) ? open.breaks : []).map((b) => Number(b && b.outTs) || 0));
@@ -252,7 +253,7 @@ export async function handleAttendance({ actor, store, request, action, body }) 
     }
   }
   // La progression suit le crédit des heures : une fois par service, rejeu compris.
-  if (creditedNow && action === 'clock-out') {
+  if (creditedNow && action === 'clock-out' && changedEntry) {   /* credited on clock-out means closing === changedEntry */
     /* Ce que l'app affirme n'est qu'un plafond : le crédit ne dépasse ni les
        ventes que la session de cet employé a écrites pendant son service, ni la
        durée du service (_progress-truth.js). */
