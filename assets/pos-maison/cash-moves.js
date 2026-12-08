@@ -154,7 +154,14 @@ export function openMzCashMove(ctx) {
   veil.onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); confirm(); } };
   paint();
   veil.classList.add('is-open');
-  setTimeout(() => { const a = veil.querySelector('#mzcm-amount'); if (a) a.focus(); }, 60);
+  /* Le montant prend le focus à l'ouverture, sauf si la personne a déjà touché la
+     feuille (montant tapé, catégorie choisie) : sinon ce minuteur volait le focus
+     et remontait la feuille sous le doigt, les lettres suivantes tombant dans le montant. */
+  setTimeout(() => {
+    const a = veil.querySelector('#mzcm-amount');
+    const on = typeof document !== 'undefined' ? document.activeElement : null;
+    if (a && !(on && typeof veil.contains === 'function' && veil.contains(on))) a.focus();
+  }, 60);
 }
 
 /* La caisse maison branchée sur la feuille. pos-maison.js ne passe que ses
