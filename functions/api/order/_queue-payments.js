@@ -109,8 +109,22 @@ export async function closeVisit(ctx) {
         return json({ error: 'visit-unpaid-unverified', confirm: 'force' }, 409);
       }
     }
+    /* Une commande en attente d'acceptation n'est sur aucun ticket de caisse : un QR arrivé
+     * pendant l'encaissement, que le relevé de la caisse n'avait pas encore vu. Une fermeture
+     * réglée ne la solde pas et ne ferme pas sa visite, sinon elle part payée sans que
+     * personne l'encaisse (sync-ledger, 8 déc. ; tools/close-pending-order-test.mjs). */
+    let awaiting = 0;
+    if (closeSession && why === 'settle') {
+      try {
+        const row = await env.DB.prepare(
+          `SELECT COUNT(*) AS n FROM orders
+            WHERE merchant = ? AND session_id = ? AND status = 'pending' AND paid_ts IS NULL`
+        ).bind(merchant, closeSession).first();
+        awaiting = Number((row && row.n) || 0);
+      } catch (_) { awaiting = 0; }   // illisible : la fermeture garde la règle d'avant, la commande reste exclue du solde plus bas
+    }
     try {
-      const res = closeSession
+      const res = awaiting ? { meta: { changes: 0 } } : closeSession
         ? await env.DB.prepare(
             `UPDATE table_sessions SET status = 'closed', closed_ts = ?, closed_by = ?, closed_actor_id = ?, closed_actor_name = ?
               WHERE id = ? AND merchant = ? AND status = 'open'`
@@ -158,8 +172,8 @@ export async function closeVisit(ctx) {
         if (!owed) {
           await env.DB.prepare(
             `UPDATE orders SET paid_ts = ?, updated_ts = ?
-              WHERE merchant = ? AND session_id = ? AND paid_ts IS NULL AND status <> 'rejected'`
-          ).bind(now, now, merchant, closeSession).run();
+              WHERE merchant = ? AND session_id = ? AND paid_ts IS NULL AND status NOT IN ('rejected', 'pending')`
+          ).bind(now, now, merchant, closeSession).run();   // une commande en attente n'était sur aucun ticket (voir plus haut)
         }
       }
     } catch (error) {
@@ -167,10 +181,10 @@ export async function closeVisit(ctx) {
       settleFailed = true;
       console.error('[order] settle after close failed', merchant, String(error && error.message || error).slice(0, 120));
     }
-    deferCourse(context, closeOrderCourses(env, {
+    if (!awaiting) deferCourse(context, closeOrderCourses(env, {
       merchant, sessionId: closeSession, table: closeTable, closedAt: now,
     }));
-    return json({ ok: true, closed, sessionId: closeSession || expectedSession,
+    return json({ ok: true, closed, pendingOrders: awaiting || undefined, sessionId: closeSession || expectedSession,
       revision: targetSession ? Number(targetSession.seen_ts) || 0 : undefined,
       unpaid: unpaid || undefined,
       owedCents: owed ? owed.remainingCents : undefined,

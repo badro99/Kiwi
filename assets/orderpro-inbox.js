@@ -486,6 +486,10 @@
         return typeof response.json === 'function' ? response.json().catch(function () { return null; }) : null;
       }).then(function (answer) {
         warnOwed(row.payload, answer);
+        /* Le serveur garde la visite ouverte : une commande y attend encore d'être acceptée
+         * (_queue-payments.js, pendingOrders). Rejouer cette fermeture plus tard, une fois la
+         * commande acceptée, la solderait sans qu'on l'encaisse : on la retire de la file. */
+        if (answer && Number(answer.pendingOrders) > 0) return offline.acknowledge(row.id, row.leaseToken);
         state.since = 0;
         return pull().then(function (fresh) {
           if (fresh < 0 || closeIsOpen(row.payload)) throw new Error('close-unconfirmed');
