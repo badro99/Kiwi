@@ -62,7 +62,9 @@ function boot(options = {}) {
     localStorage,
     document: doc,
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } },
-    setInterval: () => 1, clearInterval() {}, setTimeout, clearTimeout,
+    setInterval: () => 1, clearInterval() {},
+    // Unref'd: the module's boot health check must not hold the suite open after its last check.
+    setTimeout: (fn, ms, ...a) => { const t = setTimeout(fn, ms, ...a); t.unref?.(); return t; }, clearTimeout,
     addEventListener() {}, dispatchEvent() {},
     KiwiCaisseToast: (title, ms, kind, desc) => { toasts.push({ title, kind, desc }); },
     KiwiKitchenRelay: { merchant: () => 'amira-cafe' },

@@ -29,7 +29,9 @@ function till({ dueMad, depositCents, splitOpen = false, seated = 'bk1', inFligh
     deposit: { amountCents: depositCents, method: 'cash' } };
   const el = () => ({ classList: { remove() {}, add() {} }, setAttribute() {}, appendChild() {}, insertBefore() {}, remove() {}, querySelector: () => null, innerHTML: '', parentNode: null });
   const ctx = {
-    console, setTimeout, clearTimeout, setInterval: () => 0, requestAnimationFrame: () => 0, JSON, Math, Date, Promise, Object, String, Number, Array,
+    console, clearTimeout, setInterval: () => 0,
+    // Unref'd: the bill watcher retries for 10 s when the page has no #rp-items; that must not hold the suite open.
+    setTimeout: (fn, ms, ...a) => { const t = setTimeout(fn, ms, ...a); t.unref?.(); return t; }, requestAnimationFrame: () => 0, JSON, Math, Date, Promise, Object, String, Number, Array,
     MutationObserver: class { observe() {} },
     localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
     document: { readyState: 'complete', addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], createElement: el, head: { appendChild() {} }, body: {} },
