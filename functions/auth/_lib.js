@@ -1397,7 +1397,10 @@ export async function slugClaimedByOther(env, slug, aid) {
 /**
  * Raw requested slugs acquire their identity kind only on the authorized return
  * branches below (or the existing no-auth preview/demo policy).
+ * @param {any} request
+ * @param {any} env
  * @param {import('../../types/tenant').MerchantInput} asked
+ * @param {{ allowTill?: boolean, [k: string]: any }} [opts] optional: most routes pass none
  * @returns {Promise<import('../../types/tenant').MerchantSlug | ''>}
  */
 export async function entitledMerchant(request, env, asked, opts) {
