@@ -18,7 +18,10 @@ export interface EmployeeCredential extends StaffIdentity {
 }
 export interface AmbiguousCredential { ambiguous: true; id?: never; merchant?: never; name?: never; role?: never; status?: never; type?: never; authVersion?: never }
 export interface ActiveEmployee { session: EmployeeSession; member: Record<string, any>; merchant: MerchantSlug }
-export type PinResult = { ok: boolean; error?: string; status?: number; response?: Response; configured?: boolean; staff?: StaffIdentity; merchant?: MerchantSlug; viaShift?: boolean };
+/** A verified code always carries who it is; a refusal never does. */
+export type PinResult =
+  | { ok: true; staff: StaffIdentity; merchant?: MerchantSlug; viaShift?: boolean; configured?: boolean; error?: undefined; status?: undefined; response?: undefined }
+  | { ok: false; error?: string; status?: number; response?: Response; configured?: boolean; staff?: undefined; merchant?: undefined; viaShift?: undefined };
 export interface TillVerification { ok: boolean; unavailable?: boolean; revoked?: boolean; legacy?: boolean; deviceId?: DeviceId }
 /** Known secrets; the till projection also excludes every unknown field. */
 export type TeamSecrets = 'password' | 'pinCode' | 'baseSalary' | 'hourlyRate' | 'cin' | 'iban' | 'address' | 'emergencyName' | 'emergencyPhone';
