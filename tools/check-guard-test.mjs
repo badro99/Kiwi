@@ -472,6 +472,28 @@ g.prefetch({ script: ${JSON.stringify(script)}, log() {} });\n`);
     assert.deepEqual(counts, { 'a-test.mjs': 2, 'b-test.mjs': 1 });
     assert.equal(readFileSync(file, 'utf8').trim().split('\n').length, 4, 'both flakes were appended');
   });
+  ok('a flake keeps what the pool saw: its exit and the failing lines go to the ledger and the warning', () => {
+    const key = (f) => JSON.stringify([process.execPath, [f], '']);
+    const racy = path.join(dir, 'racy-pool-test.mjs');
+    const noise = Array.from({ length: 50 }, (_, i) => `  ✓ step ${i}`).join('\n');
+    guard.notePoolResults({ [key(racy)]: { status: 1, stdout: noise + '\n  ✗ a gap · Waiting failed: 30000ms exceeded\n  ✗ trace .kiwi/results/racy/x/trace.md\n', stderr: '' } });
+    const spy = guard.install({ timeoutMs: 30000, log: () => {}, spawnSync: fake2 });
+    spy(process.execPath, [racy], { encoding: 'utf8' });
+    assert.ok(guard.flakes().includes('racy-pool-test.mjs'));
+    const ev = guard.flakeEvidence('racy-pool-test.mjs');
+    assert.equal(ev.exit, 1);
+    assert.match(ev.tail, /✗ trace \.kiwi\/results\/racy/);
+    assert.ok(ev.tail.split('\n').length <= 30 && !ev.tail.includes('step 0'), 'only the last lines are kept');
+    assert.equal(guard.firstFailure(ev.tail), '✗ a gap · Waiting failed: 30000ms exceeded');
+    const file = path.join(dir, 'flakes-evidence.jsonl');
+    guard.recordFlakes({ file, names: ['racy-pool-test.mjs'] });
+    const entry = JSON.parse(readFileSync(file, 'utf8').trim());
+    assert.equal(entry.suite, 'racy-pool-test.mjs');
+    assert.equal(entry.exit, 1);
+    assert.match(entry.tail, /Waiting failed/);
+    const src = readFileSync(path.join(ROOT, 'tools/check.js'), 'utf8');
+    assert.ok(src.includes('guard.flakeEvidence(n)') && src.includes('guard.firstFailure(ev.tail)'), 'check.js prints the first failing line under the FLAKED warning');
+  });
   ok('a skip on typescript is a dependency skip, as fast-check is', () => {
     const spy = guard.install({ timeoutMs: 30000, log: () => {}, spawnSync: fake2 });
     spy(process.execPath, [noTs], { encoding: 'utf8' });
