@@ -409,7 +409,7 @@ try {
     await till.click('k-rail >>> [data-r="sync"]');
     await till.waitForSelector('k-popover [data-refused]', { timeout: 10000 }).catch(() => {});
     const pop = await till.evaluate(() => [...document.querySelectorAll('k-popover p')].map((x) => x.textContent.trim()));
-    check(pop.some((x) => /^Table 6 · 25,00\sMAD : déjà payée sur le téléphone du serveur\. Ce second encaissement n'est pas enregistré\./.test(x)), 'la caisse dit : table 6 déjà payée sur le téléphone · ' + pop.join(' | '));
+    check(pop.some((x) => /^Table 6 · 25,00\sMAD\s: déjà payée sur le téléphone du serveur\. Ce second encaissement n'est pas enregistré\./.test(x)), 'la caisse dit : table 6 déjà payée sur le téléphone · ' + pop.join(' | '));
     check(!pop.some((x) => /sale-conflict|visit-already-paid/.test(x)), 'sans code technique');
     t.step('les relectures reprennent, le téléphone se réveille');
     reads.forEach((key) => h.release(key));
