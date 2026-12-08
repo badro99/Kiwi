@@ -472,7 +472,8 @@ if (DatabaseSync) {
       createElement: () => ({ style: {}, setAttribute() {}, addEventListener() {}, remove() {} }),
     },
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } },
-    setTimeout, clearTimeout,
+    // Unref'd: the module's boot and retry timers must not hold the suite open after its last check.
+    setTimeout: (fn, ms, ...a) => { const t = setTimeout(fn, ms, ...a); t.unref?.(); return t; }, clearTimeout,
     // The production modules use intervals only for retries/lease renewal. The
     // immediate flush under test is driven directly by enqueue().
     setInterval: () => 1, clearInterval() {},

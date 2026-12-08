@@ -12,6 +12,9 @@ import {onRequestPost as employeePost,onRequestGet as employeeGet} from '../func
 import {phoneKey as serverPhoneKey} from '../functions/api/_phone.js';
 import {makeSession,SESS_COOKIE,tillToken,TILL_COOKIE,employeeToken,EMPLOYEE_COOKIE} from '../functions/auth/_lib.js';
 let fc;try{fc=createRequire(path.join(ROOT,'app/package.json'))('fast-check');}catch{console.log('○ fast-check unavailable; clients properties skipped');process.exit(0);}
+/* Timers handed to the page code never keep Node alive: a request left hanging on purpose still
+   holds its 15 s deadline, which used to keep the suite open long after its last check. */
+const quietTimeout=(fn,ms,...a)=>{const t=setTimeout(fn,ms,...a);t.unref?.();return t;};
 const RUNS=Number(process.env.KIWI_PROPERTY_RUNS)||100,SEED=Number(process.env.KIWI_PROPERTY_SEED)||20261022;
 let passed=0,failed=0,known=0;
 async function strict(label,p,examples=[]){if(process.env.KIWI_PROPERTY_ONLY&&!label.includes(process.env.KIWI_PROPERTY_ONLY))return;const r=await fc.check(p,{numRuns:RUNS,seed:SEED,examples});if(r.failed){failed++;console.error('✗ '+label,fc.stringify(r.counterexample),r.errorInstance);}else{passed++;console.log('✓ '+label);}}
@@ -27,10 +30,10 @@ async function request(handler,body={},role='till',method='POST'){
 }
 function doc(feature,data){f.sql.prepare('INSERT OR REPLACE INTO store_docs(merchant,feature,data,rev,updated_ts) VALUES(?,?,?,1,?)').run(f.merchant,feature,JSON.stringify(data),Date.now());}
 async function reset(){await f.reset({});f.sql.prepare("UPDATE clients SET phone='' WHERE id='client-fixture'").run();f.sql.exec("DELETE FROM clients WHERE id <> 'client-fixture'");if(f.sql.prepare("SELECT 1 FROM sqlite_master WHERE name='employee_loyalty_events'").get())f.sql.exec('DELETE FROM employee_loyalty_events');doc('team',{members:[{id:'service-fixture',function:'Serveur',password:'synthetic-password-marker',pinCode:'synthetic-code-marker'}]});doc('attendance',{entries:[{memberId:'service-fixture',inTs:Date.now()-1000,outTs:0}]});}
-const phoneContext=vm.createContext({window:{},document:{addEventListener(){}}});vm.runInContext(deadlineVmSource(fs.readFileSync(path.join(ROOT,'assets/phone.js'),'utf8')),deadlineVmContext(phoneContext));const phone=phoneContext.window.KiwiPhone;
+const phoneContext=vm.createContext({setTimeout:quietTimeout,window:{},document:{addEventListener(){}}});vm.runInContext(deadlineVmSource(fs.readFileSync(path.join(ROOT,'assets/phone.js'),'utf8')),deadlineVmContext(phoneContext));const phone=phoneContext.window.KiwiPhone;
 // Exercise the complete browser upsert, with its normal shared-phone dependency.
 const stores={};const define=(name,opts)=>{const store={data:{},get(k){return store.data[k]||(opts.blank?opts.blank():null);},set(v,k){store.data[k]=v;},subscribe(){return()=>{};}};stores[name]=store;return store;};
-const device=vm.createContext({window:{KiwiStore:{define,currentVenue:()=>f.merchant},KiwiPhone:phone,addEventListener(){}},localStorage:{getItem(){return null;},setItem(){},removeItem(){}},setInterval:()=>1,clearInterval(){},console,fetch:async()=>({ok:false})});
+const device=vm.createContext({setTimeout:quietTimeout,window:{KiwiStore:{define,currentVenue:()=>f.merchant},KiwiPhone:phone,addEventListener(){}},localStorage:{getItem(){return null;},setItem(){},removeItem(){}},setInterval:()=>1,clearInterval(){},console,fetch:async()=>({ok:false})});
 device.KiwiStore=device.window.KiwiStore;
 vm.runInContext(deadlineVmSource(fs.readFileSync(path.join(ROOT,'assets/clients-store.js'),'utf8')),deadlineVmContext(device));const book=device.window.KiwiClients;
 // Two independent VM devices execute the shipped store, with writes held in a
@@ -40,7 +43,7 @@ function syncDevice(skew) {
  const define=(name,opts)=>stores[name]={data:{},get(k){return this.data[k]||(opts.blank?opts.blank():null);},set(v,k){this.data[k]=JSON.parse(JSON.stringify(v));},subscribe(){return()=>{};}};
  class DeviceDate extends Date {static now(){return Date.now()+skew;}}
  const window={KiwiStore:{define,currentVenue:()=>f.merchant},KiwiEnv:{isReal:()=>true},KiwiPhone:phone,addEventListener(){}};
- const context=vm.createContext({setTimeout,clearTimeout,window,KiwiStore:window.KiwiStore,KiwiEnv:window.KiwiEnv,Date:DeviceDate,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},console,setInterval:()=>1,clearInterval(){},fetch:(url,opts)=>{
+ const context=vm.createContext({setTimeout:quietTimeout,clearTimeout,window,KiwiStore:window.KiwiStore,KiwiEnv:window.KiwiEnv,Date:DeviceDate,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},console,setInterval:()=>1,clearInterval(){},fetch:(url,opts)=>{
   if(!opts||!opts.method)return f.request({},true);
   return new Promise(resolve=>queue.push(async()=>{const result=await f.request(JSON.parse(opts.body));resolve(result);await new Promise(done=>setImmediate(done));}));
  }});
