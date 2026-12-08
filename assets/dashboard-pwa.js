@@ -231,6 +231,28 @@
     el.addEventListener('click', function () { try { window.dispatchEvent(new CustomEvent('kiwi:doc-retry')); } catch (_) {} });
     document.body.appendChild(el);
   });
+
+  /* Un refus net du serveur (droits, session, document illisible) ne se retente pas : sans
+     écran qui le lise, la modification restait sur cet appareil sans un mot (Mabs, 7 déc.
+     2026). Équipe et Réservations disent déjà le leur ; les refus métier (créneau pris,
+     remise invalide…) restent à leur écran. Une fois par document, jusqu'au prochain succès. */
+  var REFUSED = {
+    tier: { fr: 'Modification refusée : cette session n’a pas ce droit. Déverrouillez avec un code de gérant ou de propriétaire.', en: 'Change refused: this session does not have that right. Unlock with a manager or owner code.', ar: 'رُفض التعديل: هذه الجلسة لا تملك هذا الحق. افتحها برمز المسيّر أو صاحب المحل.' },
+    session: { fr: 'Modification refusée : la session a expiré. Reconnectez-vous, elle reste sur cet appareil.', en: 'Change refused: the session has expired. Sign in again, it stays on this device.', ar: 'رُفض التعديل: انتهت الجلسة. سجّل الدخول من جديد، التعديل باقٍ على هذا الجهاز.' },
+    other: { fr: 'Modification refusée par le serveur. Elle reste sur cet appareil, contactez Kiwi si cela continue.', en: 'Change refused by the server. It stays on this device, contact Kiwi if this goes on.', ar: 'رفض الخادم التعديل. يبقى على هذا الجهاز، تواصل مع Kiwi إذا تكرّر ذلك.' }
+  };
+  var OWN_SCREEN = { team: 1, reservations: 1 };
+  var NET_REFUSAL = /^(tier|unauthorized|forbidden-feature|forbidden-credit-book|staff-code-key-unavailable|corrupt-document|unmigrated)$/;
+  var refusedSaid = Object.create(null);
+  window.addEventListener('kiwi:doc-push', function (e) {
+    var d = e && e.detail;
+    if (!d || !d.feature || OWN_SCREEN[d.feature]) return;
+    if (d.ok) { delete refusedSaid[d.feature]; return; }
+    if (d.transient || !NET_REFUSAL.test(String(d.error || '')) || refusedSaid[d.feature]) return;
+    refusedSaid[d.feature] = 1;
+    var kind = d.error === 'tier' ? 'tier' : d.error === 'unauthorized' ? 'session' : 'other';
+    if (window.Kiwi && window.Kiwi.toast) window.Kiwi.toast(REFUSED[kind][language()], { type: 'warn', duration: 10000, force: true });
+  });
   if (document.readyState !== 'loading') banner();
   else document.addEventListener('DOMContentLoaded', banner);
 })();

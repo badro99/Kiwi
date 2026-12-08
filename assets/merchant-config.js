@@ -378,7 +378,31 @@
     if (!names || !window.Kiwi || !window.Kiwi.toast) return;
     window.Kiwi.toast(tr({ fr: 'Code à refaire pour ' + names + ' : ce code est déjà celui d’un propriétaire, il n’ouvre pas la caisse. Donnez-lui un nouveau code.',
       en: 'Code to redo for ' + names + ': this code already belongs to an owner, so it does not open the till. Give them a new code.',
-      ar: 'الكود خاصو يتعاود لـ' + names + ': هاد الكود ديال مول المحل، ما كيحلّش الكاشة. عطيه كود جديد.' }), 9000);
+      ar: 'الكود خاصو يتعاود لـ' + names + ': هاد الكود ديال مول المحل، ما كيحلّش الكاشة. عطيه كود جديد.' }), { type: 'warn', duration: 9000, force: true });
+  }
+  /* Un refus du serveur (409, 429, 403…) laissait la caisse sur les anciens codes
+   * sans un mot : l'opérateur croyait Achraf 2 enregistré (Mabs, 7 déc. 2026).
+   * On dit pourquoi, jamais avec un code. Hors ligne, rien : la reprise s'en charge.
+   * force : l'éditeur de la fiche est un tiroir, et un toast sous un tiroir est tu. */
+  function refusalText(status, d) {
+    var e = (d && d.error) || '';
+    var who = d && Array.isArray(d.members) ? d.members.map(function (m) { return m && m.name; }).filter(Boolean).slice(0, 3).join(', ') : '';
+    var min = Math.max(1, Math.ceil((Number(d && d.retry_after) || 60) / 60));
+    var max = Number(d && d.max) || 0;
+    if (e === 'staff-code-taken') return { fr: 'un des codes est déjà celui du propriétaire. Choisissez-en un autre.', en: 'one of the codes already belongs to the owner. Pick another one.', ar: 'واحد من الكودات ديال مول المحل. ختار كود آخر.' };
+    if (e === 'duplicate-staff-code') return { fr: (who || 'deux personnes') + ' ont le même code. Donnez à chacun le sien.', en: (who || 'two people') + ' have the same code. Give each one their own.', ar: (who || 'جوج ديال الناس') + ' عندهم نفس الكود. عطي لكل واحد الكود ديالو.' };
+    if (status === 429) return { fr: 'trop d’essais. Réessayez dans ' + min + ' min.', en: 'too many attempts. Try again in ' + min + ' min.', ar: 'بزاف ديال المحاولات. عاود من بعد ' + min + ' دقيقة.' };
+    if (e === 'too-many-new-codes') return { fr: 'pas plus de ' + max + ' nouveaux codes à la fois. Enregistrez en plusieurs fois.', en: 'no more than ' + max + ' new codes at once. Save them in several goes.', ar: 'ماشي كثر من ' + max + ' كودات جداد فمرة وحدة. سجّلهم على دفعات.' };
+    if (e === 'operator-code-required') return { fr: 'entrez d’abord votre code opérateur.', en: 'enter your operator code first.', ar: 'دخّل الكود ديالك ديال المشغّل أولا.' };
+    if (e === 'tier') return { fr: 'cette session n’a pas le droit de changer les codes. Déverrouillez avec un code de gérant ou de propriétaire.', en: 'this session may not change the codes. Unlock with a manager or owner code.', ar: 'هاد الجلسة ما عندهاش الحق تبدّل الكودات. حلّها بكود المسيّر ولا مول المحل.' };
+    if (e === 'concurrent-update') return { fr: 'quelqu’un enregistrait en même temps. Réessayez.', en: 'someone else was saving at the same time. Try again.', ar: 'شي واحد آخر كان كيسجّل فنفس الوقت. عاود.' };
+    if (status === 401 || status === 403) return { fr: 'la session a expiré. Reconnectez-vous puis réessayez.', en: 'the session has expired. Sign in again, then retry.', ar: 'الجلسة سالات. دخل من جديد وعاود.' };
+    return { fr: 'le serveur n’a pas pu les enregistrer. Réessayez.', en: 'the server could not save them. Try again.', ar: 'السيرفر ما قدرش يسجّلهم. عاود.' };
+  }
+  function refusalToast(status, d) {
+    if (!window.Kiwi || !window.Kiwi.toast) return;
+    var why = refusalText(status, d);
+    window.Kiwi.toast(tr({ fr: 'Codes de l’équipe non enregistrés : ', en: 'Team codes not saved: ', ar: 'الكودات ديال الفريق ما تسجّلوش: ' }) + tr(why), { type: 'danger', duration: 10000, force: true });
   }
   /* Message déjà écrit dans les trois langues : la langue de l'interface, sinon le français. */
   function tr(byLang) {
@@ -399,7 +423,9 @@
     } else send = post({ pins: pins });
     return send.then(function (r) {
       if (r && r.ok) { cfg.loaded = true; try { return r.json().then(function (d) { if (d && Array.isArray(d.pins)) cfg.pins = d.pins; redoToast(d); return true; }).catch(function () { return true; }); } catch (_) { return true; } }
-      return false;
+      if (!r || !(r.status >= 400)) return false;
+      var said = function (d) { refusalToast(r.status, d); return false; };
+      try { return r.json().then(said, function () { return said(null); }); } catch (_) { return said(null); }
     }).catch(function () { return false; });
   }
 

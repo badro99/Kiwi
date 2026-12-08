@@ -711,6 +711,8 @@ for (const test of [
   'team-properties-test.mjs',
   /* Vague 14 : un code partagé est refusé à voix haute (jamais écarté en silence), un code généré évite le roster et 0001. */
   'team-code-guard-test.mjs',
+  /* Un refus du serveur sur les codes (409, 429, 403…) se dit à l'écran, sans code ; une panne réseau reste muette (Mabs, 7 déc. 2026). */
+  'team-code-refusal-toast-test.mjs',
   'team-access-rules-test.mjs',
   /* Vague 14 : la connexion employé ne lit que les magasins qui portent l'adresse. */
   'employee-credential-scope-test.mjs', 'account-slug-takeover-test.mjs', 'employee-login-burst-test.mjs', 'money-void-credit-test.mjs', 'stock-sale-key-test.mjs', 'delivery-double-count-test.mjs', 'dashboard-cutoff-venue-test.mjs', 'queue-served-midnight-test.mjs', 'table-move-visit-test.mjs', 'menu-dish-name-test.mjs', 'till-ingest-delta-test.mjs', 'printer-subnet-test.mjs', 'menu-translate-loop-test.mjs', 'z-after-cutoff-test.mjs',

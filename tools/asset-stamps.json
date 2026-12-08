@@ -616,8 +616,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "622",
-    "sha": "682466df071148d9"
+    "v": "623",
+    "sha": "434994c7afaf3b64"
   },
   "assets/dashboard-shell.css": {
     "v": "26",
@@ -1648,8 +1648,8 @@
     "sha": "d12fc5b0bbe6227e"
   },
   "assets/merchant-config.js": {
-    "v": "309",
-    "sha": "9dbcf569b38521af"
+    "v": "310",
+    "sha": "cad2056bf1fc2db1"
   },
   "assets/merchant-health.css": {
     "v": "4",
