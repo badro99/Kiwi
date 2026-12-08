@@ -39,7 +39,8 @@ import { pinHashes, sealMerchantStaff } from '../../auth/_staff-codes.js';
 // E-mails stay: the publish replaces the employee logins too, so dropping
 // them would lock every employee out of the app.
 
-import { isOperator, isSeniorOperator, json, limitCheck, limitFail, operatorActor } from '../../auth/_lib.js';
+import { json, limitCheck, limitFail, operatorActor } from '../../auth/_lib.js';
+import { operatorCodeDesk, codeWriteRefusal } from '../_access.js';
 import { accountOwnerRole, publishStaffCredentials } from '../_staff-publication.js';
 
 const CREATE_SCOPE = 'pin-create';
@@ -49,9 +50,7 @@ const MAX_NEW_CODES = 4;
 
 export async function onRequestPost(context) {
   const { request, env } = context;
-  if (!(await isOperator(request, env))) return json({ error: 'forbidden' }, 403);
-  if (!env.DB) return json({ error: 'no-db' }, 503);
-  if (!(await isSeniorOperator(request, env))) return json({ error: 'operator-code-required' }, 403);
+  const desk = await operatorCodeDesk(request, env, true); if (desk) return desk;   // la porte des codes (_access.js)
 
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: 'bad-json' }, 400); }
@@ -69,6 +68,7 @@ export async function onRequestPost(context) {
     || await limitCheck(request, env, CREATE_SCOPE, actor.id + '@' + merchant);
   if (limited) return limited;
 
+  const shut = await codeWriteRefusal(request, env, merchant); if (shut) return shut;   // la même réponse que /api/store pour l'équipe de cette boutique
   const pins = body.pins.filter((p) => p && !accountOwnerRole(p.role));
   const ownerSkipped = body.pins.length - pins.length;
 

@@ -37,6 +37,7 @@ import {
 import { publishStaffCredentials, accountOwnerRole, codesToRedo } from './_staff-publication.js'; import { withExistingTeam } from './_wizard-keeps-team.js';
 import { sessionTierAtLeast } from '../auth/_session-tier.js';
 import { codeHolds } from './_permissions.js';
+import { codeWriteRefusal } from './_access.js';
 import { Countries, merchantCountry } from './_country.js';   // pays d'exploitation (owner, 24/11/2026)
 import { subscriptionContract } from './_subscription-contract.js';
 import { trialOf, readTrial, moroccoDay, startTrial } from './_trial.js';
@@ -610,6 +611,7 @@ export async function onRequestPost(context) {
 
   // ── PINs (only when the client actually sent a list) ───────────────────────
   if (Array.isArray(body && body.pins)) {
+    const shut = await codeWriteRefusal(request, env, merchant); if (shut) return shut;   // la porte des codes (_access.js) : qui ne lit pas les codes de CETTE boutique ne les publie pas
     const holdCodes = await codeHolds(request, env, merchant, body, ownerTitled); if (holdCodes instanceof Response) return holdCodes; // hors du patron : homonyme d'un propriétaire refusé, identité nouvelle retenue AVANT publication, fermé en cas de doute (_permissions.js)
     const ownerTier = await sessionTierAtLeast(request, env, 'owner');
     body.replaceOwner = body.replaceOwner === true && ownerTier;   // « remplacer le propriétaire » : le patron seul (le wizard)

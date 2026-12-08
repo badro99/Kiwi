@@ -1,4 +1,5 @@
 import { namedOperatorId, json, limitCheck, limitFail } from '../../../auth/_lib.js';
+import { operatorCodeDesk } from '../../_access.js';
 import { planEmployeeAuth } from '../../_employee-auth.js';
 import { rotateStaffRow, needsStaffRecovery, codeDocument } from '../../../auth/_staff-codes.js';
 
@@ -10,6 +11,7 @@ async function rowTag(value) {
   return Array.from(new Uint8Array(digest).slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 export async function onRequestPost({ request, env }) {
+  const desk = await operatorCodeDesk(request, env, true); if (desk) return desk;   // la porte des codes (_access.js)
   const operator = await namedOperatorId(request, env);
   if (!operator) return json({ error: 'forbidden' }, 403);
   const limited = await limitCheck(request, env, 'codes-seal', operator);

@@ -91,10 +91,19 @@ const trialStart = "  if (bornNow) await startTrial(env, merchant, sess.aid);\n"
 const trialAnswerNow = "subscription: { state: subscription, active: subscription === 'active' || subscription === 'trial', ...(trial && merchant && ((sessionMerchant && merchant === sessionMerchant) || ownsRequested || operator) ? { trial } : {}) } });";
 const trialAnswerThen = "subscription: { state: subscription, active: subscription === 'active' } });";
 ok([trialImport, trialLet, trialRead, trialBorn, trialStart, trialAnswerNow].every((s) => routeNow.split(s).length === 2), 'the trial sits once in the route: import, read, answer, birth');
+/* A ninth (9 Dec, one door for credentials): before anything is published, the
+ * route asks functions/api/_access.js whether this session may write the codes
+ * of THIS store, the same answer /api/store gives for reading them. One import,
+ * one line; access-door-test runs the refusal against the real route. */
+const doorImport = "import { codeWriteRefusal } from './_access.js';\n";
+const doorGuard = "    const shut = await codeWriteRefusal(request, env, merchant); if (shut) return shut;   // la porte des codes (_access.js) : qui ne lit pas les codes de CETTE boutique ne les publie pas\n";
+ok(routeNow.split(doorImport).length === 2 && routeNow.split(doorGuard).length === 2, 'the credential door sits once in the route, with its import');
 const routeBase = routeNow.replace(trialImport, '').replace(trialLet, '').replace(trialRead, '').replace(trialAnswerNow, trialAnswerThen).replace(trialBorn, '').replace(trialStart, '').replace(contractImport, '').replace(contractRead, '').replace('type, plan, contract, pollMode', 'type, plan, pollMode').replace(blankGuard, '').replace(countryImport, '').replace(countryRead, '').replace(countryFields, '').replace(tierImport, '').replace(tierGuard, '').replace(ownerGuard, '').replace(holdImport, '').replace(holdBefore, '').replace(holdAfter, '')
   .replace(ownerTierBefore, '').replace(redoAfter, '')
   /* 7 déc. (Mabs) : l'assistant relancé sur une boutique existante garde l'équipe (_wizard-keeps-team.js). */
-  .replace(" import { withExistingTeam } from './_wizard-keeps-team.js';", '').replace("    if (body.fresh === true && !bornNow) { const full = await withExistingTeam(env, merchant, body.pins); if (!full) return json({ error: 'staff-unavailable' }, 503); body.pins = full; }   // assistant relancé : l'équipe garde ses codes (Mabs, 7 déc.)\n", '');
+  .replace(" import { withExistingTeam } from './_wizard-keeps-team.js';", '')
+  /* 9 déc. (la porte des codes) : qui ne lit pas les codes de cette boutique ne les publie pas (_access.js, access-door-test). */
+  .replace(doorImport, '').replace(doorGuard, '').replace("    if (body.fresh === true && !bornNow) { const full = await withExistingTeam(env, merchant, body.pins); if (!full) return json({ error: 'staff-unavailable' }, 503); body.pins = full; }   // assistant relancé : l'équipe garde ses codes (Mabs, 7 déc.)\n", '');
 
 /* The function body, moved two spaces left, with `result` its own local. */
 /* 24 Nov (security review): a fourth parameter, opts, that only the console passes; keepRowIds never comes from a request body. */

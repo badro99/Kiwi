@@ -11,7 +11,8 @@ import { hashStaffCode, pinHashes } from '../../auth/_staff-codes.js';
 //
 // Staff codes are credentials. Operators manage replacements without reading codes.
 
-import { isOperator, isSeniorOperator, json, limitCheck, limitFail, operatorActor } from '../../auth/_lib.js';
+import { json, limitCheck, limitFail, operatorActor } from '../../auth/_lib.js';
+import { operatorCodeDesk } from '../_access.js';
 import Catalog from '../../../assets/permissions-catalog.js';
 import { changeCode, revealCodes } from './_pin-change.js';   // voir et changer un code de salarié (owner, 24/11/2026)
 
@@ -39,15 +40,8 @@ const DUPE_SCOPE = 'pin-dupe';
  * 10 000 codes prendrait des semaines, chaque essai laissé au journal. */
 const CREATE_SCOPE = 'pin-create';
 
-async function guard(context, senior) {
-  const ok = await isOperator(context.request, context.env);
-  if (!ok) return json({ error: 'forbidden' }, 403);
-  if (!context.env.DB) return json({ error: 'no-db' }, 503);
-  if (senior && !(await isSeniorOperator(context.request, context.env))) {
-    return json({ error: 'operator-code-required' }, 403);
-  }
-  return null;
-}
+/* La console des codes : la porte (functions/api/_access.js › operatorCodeDesk). */
+function guard(context, senior) { return operatorCodeDesk(context.request, context.env, senior); }
 
 export async function onRequestGet(context) {
   const bad = await guard(context, false); if (bad) return bad;
@@ -55,7 +49,7 @@ export async function onRequestGet(context) {
   const merchant = (url.searchParams.get('merchant') || '').trim();
   if (!merchant) return json({ error: 'merchant-required' }, 400);
   if (url.searchParams.get('reveal') === '1') {
-    if (!(await isSeniorOperator(context.request, context.env))) return json({ error: 'operator-code-required' }, 403);
+    const senior = await guard(context, true); if (senior) return senior;   // révéler un code : un geste nommé
     const all = await context.env.DB.prepare('SELECT id, name, role, pin FROM staff_pins WHERE merchant = ? ORDER BY created_ts').bind(merchant).all();
     const pins = await revealCodes(context.env, merchant, all.results || []);
     const actor = await operatorActor(context.request, context.env);
