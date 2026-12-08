@@ -68,12 +68,16 @@ const LINES_QUERY = `query KiwiOrderLines($id: ID!, $after: String) {
     }
   }`;
 
-/* Les commandes depuis `sinceTs`, à partir de `after` (curseur d'une commande déjà
+/** Les commandes depuis `sinceTs`, à partir de `after` (curseur d'une commande déjà
  * traitée, ou null pour le début). Rend { orders, next, more, partial } : `more` dit
  * qu'il en reste, `next` est le curseur de la dernière commande ENTIÈRE rendue, d'où
  * repartir. `partial` (ou null) est une commande coupée : la dernière de `orders`
  * porte `partial: true`, et le passage suivant reprend ses lignes à `lineAfter`
- * avant de lister après `cursor`. Une commande reprise porte `resumed: true`. */
+ * avant de lister après `cursor`. Une commande reprise porte `resumed: true`.
+ * @param {any} env
+ * @param {string} merchant
+ * @param {number} sinceTs
+ * @param {{ after?: string | null, partial?: { lineAfter?: string | null, [k: string]: any } | null, maxOrders?: number, maxCalls?: number }} [opts] */
 export async function listShopifyOrdersSince(env, merchant, sinceTs, { after = null, partial = null, maxOrders = MAX_ORDERS, maxCalls = MAX_CALLS } = {}) {
   const since = new Date(Math.max(0, Number(sinceTs) || 0)).toISOString();
   const out = [], exceptions = [];

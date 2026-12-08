@@ -215,11 +215,11 @@ export function mergeDocs(mine, theirs, time) {
   Object.keys(gone).forEach((id) => {
     if (!((theirs && theirs.removed) || {})[id]) ahead.mine = true;
   });
-  const out = {
+  const out = /** @type {{ v: number, categories: any[], products: any[], variants: any[], seq: number, removed: any, [k: string]: any }} */ ({
     v: 1, categories: [], products: [], variants: [],
     seq: Math.max(+(mine && mine.seq) || 0, +(theirs && theirs.seq) || 0),
     removed: gone,
-  };
+  });
   ['categories', 'products', 'variants'].forEach((k) => {
     const seen = Object.create(null);
     const list = [];

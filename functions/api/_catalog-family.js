@@ -67,6 +67,7 @@ export function definitionsOf(doc) {
   return d;
 }
 
+/** @returns {{ v: number, categories: any[], products: any[], variants: any[], seq: number, removed: Record<string, any>, moves: any[], [k: string]: any }} */
 const blank = () => ({ v: 1, categories: [], products: [], variants: [], seq: 0, removed: {}, moves: [] });
 
 /* Le catalogue d'une boutique qui n'en a pas encore : les articles de la

@@ -62,7 +62,7 @@ async function shopsOf(env, members) {
 
 async function readDoc(env, merchant) {
   const r = await env.DB.prepare('SELECT data, rev FROM store_docs WHERE merchant = ? AND feature = ?').bind(merchant, FEATURE).first();
-  let doc = { v: 1, list: [] };
+  let doc = /** @type {{ v: number, list: any[], [k: string]: any }} */ ({ v: 1, list: [] });
   try { if (r && r.data) doc = JSON.parse(r.data) || doc; } catch (_) {}
   if (!Array.isArray(doc.list)) doc.list = [];
   return { doc, rev: r ? Number(r.rev) || 0 : null };

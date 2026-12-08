@@ -68,6 +68,8 @@ const TZ = 'Africa/Casablanca';
 const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 const num = (v, min, max, fallback) => Number.isFinite(+v) ? Math.max(min, Math.min(max, +v)) : fallback;
 
+/** Reservations document; rows stay loose (any) because safeDoc() rebuilds each one field by field.
+ * @returns {{ v: number, settings: Record<string, any>, services: any[], resources: any[], blocked: any[], bookings: any[], [k: string]: any }} */
 function blank() {
   return { v: 1, settings: { published: false, confirmation: 'instant', minNoticeMinutes: 60, windowDays: 60, cancellationHours: 12, slotStep: 15, staffingEnabled: false, tablesPerStaff: 4 }, services: [], resources: [], blocked: [], bookings: [] };
 }
