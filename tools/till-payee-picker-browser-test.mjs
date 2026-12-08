@@ -135,7 +135,9 @@ await T.run('fournisseurs · la liste change, le choix précédent est effacé',
 await T.run('pas dans la liste · le nom tapé part avec la sortie, réservé « _new »', async (t) => {
   const p = await open(t);
   await p.click('[data-till-cat="supplier"]');
-  await p.waitForSelector('[data-till-payee-new]');
+  /* Attendre la liste, pas seulement le bouton : il est déjà là pendant le
+     chargement, et le panneau chargé le remplace (poignée détachée sous charge). */
+  await p.waitForSelector('[data-till-payee="sup-boucher"]');
   await p.click('[data-till-payee-new]');
   assert.equal(await p.evaluate(() => document.activeElement.matches('[data-till-payee-name]')), true, 'the name field takes the focus');
   const empty = await p.evaluate(() => { const r = window.picker.read(); return [r.ok, r.error]; });
