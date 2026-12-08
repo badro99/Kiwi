@@ -233,6 +233,13 @@ try {
       // coverage: surface=landing locale=it viewport=tablet
       // coverage: surface=landing locale=nl viewport=tablet
       const cell = await open(t, 'landing', locale, 'tablet');
+      /* Reduced motion (emulated by demoPage) means no reveal fade at all: the
+         600 ms fades used to run anyway, and a busy machine let axe measure
+         grey-on-black text mid-fade (red on 8 Dec, green on a rerun). */
+      const fading = await cell.page.evaluate(() => [...document.querySelectorAll('[data-reveal], [data-reveal] *')]
+        .filter((e) => getComputedStyle(e).transitionDuration.split(',').some((d) => parseFloat(d) > 0))
+        .slice(0, 3).map((e) => e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : '')));
+      if (fading.length) throw new Error('reduced motion still fades the landing reveal: ' + fading.join(', '));
       await verify(h, t, cell, `matrix-landing-${locale}-tablet`, locale);
     });
   }
