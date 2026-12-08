@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// kiwi:pool-alone · wall-clock render budget: the gate runs it after the parallel pool, alone (tools/check-guard.js poolAlone).
 /* Kiwi · kit-budget-browser-test · the root census and the 200-tile render
  * budget (spec §19, §20.6).
  *

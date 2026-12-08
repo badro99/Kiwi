@@ -376,6 +376,31 @@ ok('check.js: the full run refuses to start without a working browser; the fast 
 }
 
 {
+  /* A wall-clock budget measured beside eight suites and five Chromiums reads the
+     load. Marked suites stay out of the pool and run at their place, alone. */
+  ok('the parallel prefetch leaves kiwi:pool-alone suites to run alone, and still runs the others', () => {
+    const d = mkdtempSync(path.join(tmpdir(), 'kiwi-pool-alone-'));
+    const ran = path.join(d, 'ran.log');
+    const fixture = (name, marker) => { const f = path.join(d, name);
+      writeFileSync(f, `${marker ? '// kiwi:pool-alone (fixture)\n' : ''}require('fs').appendFileSync(${JSON.stringify(ran)}, ${JSON.stringify(name)} + '\\n');\n`); return f; };
+    fixture('timed-test.js', true); fixture('plain-test.js', false);
+    const script = path.join(d, 'check.js');
+    writeFileSync(script, "const t = ['timed-test.js', 'plain-test.js'];\n");
+    const probe = path.join(d, 'probe.cjs');
+    writeFileSync(probe, `const g = require(${JSON.stringify(path.join(ROOT, 'tools/check-guard.js'))});
+g.prefetch({ script: ${JSON.stringify(script)}, log() {} });\n`);
+    const env = { ...process.env, TMPDIR: d, KIWI_CHECK_JOBS: '2', KIWI_PASS_CACHE: '0', KIWI_DEP_TRACE: '0', KIWI_COVERAGE_PROBE: '0' };
+    delete env.KIWI_CHECK_TIER;
+    const r = require('child_process').spawnSync(process.execPath, [probe], { cwd: d, env, encoding: 'utf8', timeout: 60000 });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const lines = existsSync(ran) ? readFileSync(ran, 'utf8').split('\n').filter(Boolean) : [];
+    assert.deepEqual(lines, ['plain-test.js'], 'only the unmarked suite ran in the pool');
+    assert.equal(guard.poolAlone(path.join(d, 'timed-test.js')), true);
+    assert.equal(guard.poolAlone(path.join(d, 'plain-test.js')), false);
+  });
+}
+
+{
   /* Named is not run: the gate compares the files it really started with tools/. */
   const slow = path.join(dir, 'slow-ui-test.mjs');
   writeFileSync(slow, "import 'puppeteer-core';\n");

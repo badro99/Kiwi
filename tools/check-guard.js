@@ -298,6 +298,17 @@ function networkOnly(file) {
   try { return /kiwi:network-only/.test(fs.readFileSync(file, 'utf8').slice(0, 600)); } catch (_) { return false; }
 }
 
+/* A suite that times something on the wall clock (a render budget, a latency
+ * bound) says so in its first lines (`kiwi:pool-alone`). Its numbers were
+ * calibrated on a quiet machine; in the pool it shares the CPU with eight other
+ * suites and up to five Chromiums, and a budget measured there reads the load,
+ * not the code (kit-budget-browser: five pool failures in a week, 0 of 40 alone).
+ * The prefetch leaves it out, so check.js runs it at its usual place, after the
+ * pool, with nothing beside it. Same assertions, same numbers. */
+function poolAlone(file) {
+  try { return /kiwi:pool-alone/.test(fs.readFileSync(file, 'utf8').slice(0, 1500)); } catch (_) { return false; }
+}
+
 /* Run every child test check.js names, side by side, before check.js runs
  * them one by one. Returns nothing; on any trouble it simply leaves `replay`
  * empty and check.js runs serially, exactly as before. */
@@ -313,7 +324,7 @@ function prefetch(opts) {
   const records = path.join(dir, 'records.jsonl'), results = path.join(dir, 'results.json');
   try {
     const script = path.resolve(opts.script || process.argv[1]);
-    const files = namedTests(script).filter((f) => !(tier() === 'fast' && isSlow(f)) && isSelected(f));
+    const files = namedTests(script).filter((f) => !(tier() === 'fast' && isSlow(f)) && isSelected(f) && !poolAlone(f));
     if (!files.length) return;
     fs.writeFileSync(records, files.map((f) => JSON.stringify({ key: keyOf(process.execPath, [f], {}), args: [f], cwd: '' })).join('\n'));
     const pool = real.call(cp, process.execPath, [path.join(__dirname, 'check-pool.js'), records, results, String(jobs), String(browserJobs)], {
@@ -577,4 +588,4 @@ function browserPreflight(opts) {
   }
 }
 
-module.exports = { install, ranTests, networkOnly, dependencySkips, flakes, recordFlakes, notePoolResults, FLAKE_DAYS, reachedCells, acquireLock, prefetch, reusedCount, cpuTimes, cpuRatchet, CPU_BUDGET_MS, isSlow, tier, skipped, takeSkip, selection, isSelected, runsBrowsers, namedTests, stampNorm, findBrowser, browserPreflight, DEFAULT_TIMEOUT_MS, SLOW_MS, ENV_EXIT };
+module.exports = { install, ranTests, networkOnly, poolAlone, dependencySkips, flakes, recordFlakes, notePoolResults, FLAKE_DAYS, reachedCells, acquireLock, prefetch, reusedCount, cpuTimes, cpuRatchet, CPU_BUDGET_MS, isSlow, tier, skipped, takeSkip, selection, isSelected, runsBrowsers, namedTests, stampNorm, findBrowser, browserPreflight, DEFAULT_TIMEOUT_MS, SLOW_MS, ENV_EXIT };
