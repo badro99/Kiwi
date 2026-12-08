@@ -65,6 +65,7 @@ export async function storeOwner(env, slug) {
  * (ligne d'avant le registre, ou base pas encore migrée) ne se voit attribuer
  * AUCUN frère : on préfère un panneau vide à celui du voisin. */
 export async function ownedStores(request, env, from) {
+  /** @type {{ aid: string, stores: { merchant: string, name: string, [k: string]: any }[] }} */
   const out = { aid: '', stores: [] };
   if (!env || !env.DB) return out;
   from = String(from == null ? '' : from).slice(0, 64).trim().toLowerCase();

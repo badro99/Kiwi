@@ -207,7 +207,8 @@ export async function onRequestPost(context) {
   const now = Date.now();
   const action = str(body.action, 20);
 
-  async function write(id, data, baseVersion, archived) {
+  /* An arrow, not a hoisted function: it keeps `actor` known non-null from the check above. */
+  const write = async (id, data, baseVersion, archived) => {
     const name = data.name || 'Sans nom';
     const serial = JSON.stringify(data);
     if (serial.length > MAX_BYTES) return json({ error: 'too-large' }, 413, noStore);
@@ -241,7 +242,7 @@ export async function onRequestPost(context) {
     const after = await env.DB.prepare('SELECT * FROM foodcost_sheets WHERE merchant = ? AND id = ?').bind(merchant, id).first();
     if (!changed) return json({ error: 'conflict', sheet: rowOut(after) }, 409, noStore);
     return json({ sheet: rowOut(after) }, 200, noStore);
-  }
+  };
 
   async function create(key, data, baseVersion) {
     const made = createdId(key);

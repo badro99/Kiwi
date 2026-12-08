@@ -84,6 +84,7 @@ async function storeRow(env, slug) {
  * { onboarded:false, stores:[] }, which lands the client back on exactly today's
  * local behaviour rather than acting on a guess. */
 async function establishments(env, aid, slug) {
+  /** @type {{ onboarded: boolean, stores: { merchant: string, name: string, type: string, city: string, pending: boolean }[], [k: string]: any }} */
   const out = { onboarded: false, stores: [] };
   const seen = new Set();
   let incompleteOwn = false;

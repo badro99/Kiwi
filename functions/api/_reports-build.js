@@ -10,6 +10,9 @@ import { daypart, deltaPct, reconcileNote, summarySentence, rankingSentence, hea
 const r0 = (n) => Math.round(Number(n) || 0);
 const num = (n) => Number(n) || 0;
 
+/** The KPI block; the nullable fields stay null until a till sends what they need.
+ * @returns {{ gross: number, discounts: number, refunds: number, refundCount: number, creditRefunds: number, creditTickets: number, net: number, sales: number, tickets: number, basket: number, tips: number,
+ *   items: number, itemsPerTicket: number | null, detailed: number, knownClients: number, cogs: number | null, costCoverage: number | null, margin: number | null, marginPct: number | null, vat: any, [k: string]: any }} */
 function emptyK() {
   return { gross: 0, discounts: 0, refunds: 0, refundCount: 0, creditRefunds: 0, creditTickets: 0, net: 0, sales: 0, tickets: 0, basket: 0, tips: 0,
     items: 0, itemsPerTicket: null, detailed: 0, knownClients: 0, cogs: null, costCoverage: null, margin: null, marginPct: null, vat: null };
@@ -118,7 +121,7 @@ export function buildSummary(ctx, [hours, lineTotals, drivers]) {
     const cut = (sites[0] && sites[0].cutoff) || 0;
     hourly = Array.from({ length: 24 }, (_, i) => (cut + i) % 24)
       .map((hour) => ({ hour, net: r0(tc.byHour[hour]), tickets: tc.ticketsByHour[hour], prevNet: r0(tp.byHour[hour]) }));
-    const top = hourly.reduce((best, x) => (x.net > 0 && (!best || x.net > best.net) ? x : best), null);
+    const top = hourly.reduce((best, x) => (x.net > 0 && (!best || x.net > best.net) ? x : best), /** @type {typeof hourly[number] | null} */ (null));
     if (top) { peakHour = { hour: top.hour, net: top.net, tickets: top.tickets }; d.peakHour = peakHour; }
   }
   /* Chaque boutique, sous `perSite` : `sites` reste la liste des boutiques du
@@ -153,7 +156,7 @@ export function buildRanking(ctx, kind, [rows, lineTotals, hours]) {
       net: r0(net), prevNet: r0(pnet), gross: r0(r.gross), sold: r0(r.sold), refunded: r0(r.refunded),
       refundedQty: Math.round(num(r.rq) * 1000) / 1000, tickets: num(r.tickets),
       share: total > 0 ? Math.round((net / total) * 1000) / 10 : 0, change: deltaPct(net, pnet),
-      cost: null, margin: null, marginPct: null };
+      cost: /** @type {number | null} */ (null), margin: /** @type {number | null} */ (null), marginPct: /** @type {number | null} */ (null) };
     if (showCost && r.cost != null) {
       row.cost = r0(r.cost);
       row.margin = r0(num(r.costedNet) - num(r.cost));
