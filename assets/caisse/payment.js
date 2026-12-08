@@ -171,6 +171,30 @@
       return tableSaleLabel(tableId, settledOrderRef(tableId));
     }
 
+    /* ── Une commande QR d'une table hors plan ─────────────────────────────
+     * Aucune table du plan ne la porte, donc elle s'encaisse par l'éditeur
+     * « à emporter ». Elle appartient pourtant à la visite de sa table : le
+     * journal, le tableau de bord et la clôture de la visite doivent la voir
+     * comme une addition de salle (« Table 11 #OPD-5 », canal salle ou
+     * terrasse, session de la visite). Un vrai « à emporter » ne change pas. */
+    function qrTableOf(order) {
+      return order && order.table != null && !order.delivery ? String(order.table).trim() : '';
+    }
+    function vrapSourceLabel(order, num) {
+      const o = order || (num != null ? kdsOrders.find(x => x && x.num === num) : null);
+      if (qrTableOf(o)) return tableSaleLabel(qrTableOf(o), ticketNo(o));
+      if (order) return 'À emporter #' + ticketNo(order);
+      return num != null ? 'À emporter #' + num : 'À emporter';
+    }
+    function qrTableSaleTag(entry, order) {
+      const table = qrTableOf(order);
+      if (!entry || !table) return;
+      entry.table = table;
+      if (order.session) entry.session = String(order.session);
+      entry.channel = tables[table] && tables[table].zone === 'terrasse' ? 'terrace' : 'dining';
+      entry.label = String(entry.label || '').replace(/^(?:à emporter|sur place)(?: #\S+)?/i, tableSaleLabel(table, entry.ref));
+    }
+
     function settledOrderRef(tableId) {
       const t = tableId && tables[tableId];
       if (t && t.orderNo != null && String(t.orderNo).trim()) return String(t.orderNo);
@@ -245,9 +269,7 @@
       /* Une commande plateforme ne passe par aucun écran de paiement : un pourboire
          choisi puis abandonné sur la carte ne doit pas s'y poser (audit du 26 nov.). */
       const tenderTip = method === 'platform' ? 0 : payTipAmount();
-      const saleLabel = mode === 'vrap'
-        ? (tenderOrder ? 'À emporter #' + ticketNo(tenderOrder)
-          : (vrapEditingNum != null ? 'À emporter #' + vrapEditingNum : 'À emporter'))
+      const saleLabel = mode === 'vrap' ? vrapSourceLabel(tenderOrder, vrapEditingNum)
         : settledOrderLabel(selectedId);
       const lines = currentSaleLines();
       let recorded = null;

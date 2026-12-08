@@ -1475,6 +1475,11 @@ await scenario('restaurant · two QR orders on one off-plan visit, cashed one at
   const sales1 = stack.db.prepare('SELECT COUNT(*) AS n, SUM(COALESCE(amount_cents, amount * 100)) AS c FROM sales WHERE merchant = ? AND void_ts IS NULL').get(NIGHT.slug);
   check(Number(sales1.n) === Number(sales0.n) + 2, 'server · two sales for two orders', `${sales0.n} → ${sales1.n}`);
   eqCents(Number(sales1.c) - Number(sales0.c), PRICE.n2 + PRICE.n3, 'server · the two sales add up to 97,25');
+  /* Cashed from the takeaway editor, but each is a table bill: the visit, the
+     dining channel and « Table 11 », never « À emporter » (was takeaway, no session). */
+  const filed = stack.db.prepare('SELECT session_id, channel, label FROM sales WHERE merchant = ? AND void_ts IS NULL ORDER BY rowid DESC LIMIT 2').all(NIGHT.slug);
+  check(filed.length === 2 && filed.every((s) => s.session_id === visit && s.channel === 'dining' && /^Table 11 #/.test(String(s.label))),
+    'server · both QR sales are filed under the table visit, not « À emporter »', JSON.stringify(filed));
   await guestCtx.close();
 });
 

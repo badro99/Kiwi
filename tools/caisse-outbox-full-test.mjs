@@ -161,7 +161,7 @@ export async function fixture(t, opts = {}) {
     };
     vm.createContext(context);
     vm.runInContext(live, context, { filename: 'assets/live-link.js' });
-    vm.runInContext(caisseTestSource.withSettlement(['tableSaleLabel', 'settledOrderLabel', 'settledOrderRef', 'paidReceiptForCurrentTable',
+    vm.runInContext(caisseTestSource.withSettlement(['tableSaleLabel', 'qrTableOf', 'vrapSourceLabel', 'qrTableSaleTag', 'settledOrderLabel', 'settledOrderRef', 'paidReceiptForCurrentTable',
       'activeSaleDiscount', 'recordSale', 'persistShift', 'reviveJournalEntry', 'restoreShift',
       'reconcileJournalSales', 'saveProvisional', 'nativeHapticSuccess', 'markSplitPartPaid'].map(extract).join('\n')
       + '\n' + asyncExtract('finalizeTender') + '\n' + heldBlock), context, { filename: 'kiwi-caisse-outbox-functions.js' });

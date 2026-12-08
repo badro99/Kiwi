@@ -100,7 +100,7 @@
           itemId: c.id || '', qty: c.qty, total: c.price * c.qty, promo: c.promo || null,
           kind: c.kind, formulaUid: c.formulaUid }));   /* une formule et ses composants restent liés au partage */
         covers = 2;
-        sourceLabel = vrapEditingNum != null ? ('À emporter #' + vrapEditingNum) : 'À emporter';
+        sourceLabel = vrapSourceLabel(null, vrapEditingNum);
       } else {
         const t = tables[tableId];
         lines = generateOrder(tableId, t);

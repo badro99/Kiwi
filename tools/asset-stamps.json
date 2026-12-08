@@ -240,8 +240,8 @@
     "sha": "f3ffbff952ccce15"
   },
   "assets/caisse-accounting.js": {
-    "v": "77",
-    "sha": "2ca74c80eac93275"
+    "v": "78",
+    "sha": "0ff2edad54aa1382"
   },
   "assets/caisse-app.js": {
     "v": "76",
@@ -404,8 +404,8 @@
     "sha": "cf28a7aaad97940a"
   },
   "assets/caisse/held-sales.js": {
-    "v": "8",
-    "sha": "00b8ec9f771bd970"
+    "v": "9",
+    "sha": "27cf1d6a3728d91c"
   },
   "assets/caisse/inventory.js": {
     "v": "11",
@@ -428,8 +428,8 @@
     "sha": "7fb34ead239f0edd"
   },
   "assets/caisse/payment.js": {
-    "v": "17",
-    "sha": "6834701f69970c7f"
+    "v": "18",
+    "sha": "7ec899fdf5da1046"
   },
   "assets/caisse/receipts.js": {
     "v": "12",
@@ -448,8 +448,8 @@
     "sha": "fad23dd15f196021"
   },
   "assets/caisse/split-tender.js": {
-    "v": "16",
-    "sha": "ef948eedbfdf1aaa"
+    "v": "17",
+    "sha": "dc28b55753ad7076"
   },
   "assets/caisse/table-settlement.js": {
     "v": "4",

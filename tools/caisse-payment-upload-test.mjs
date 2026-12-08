@@ -144,7 +144,9 @@ async function fixture(t, opts = {}) {
     vm.runInContext(caisseTestSource.withSettlement(live), context, { filename: 'assets/live-link.js' });
     vm.runInContext(caisseTestSource.withSettlement(['tableSaleLabel', 'paidReceiptForCurrentTable', 'resetTableTimer',
       'offeredValue', 'offerDiscount', 'activeSaleDiscount', 'recordSale', 'persistShift', 'reviveJournalEntry', 'restoreShift',
-      'reconcileJournalSales', 'saveProvisional', 'opPush'].map(extract).join('\n') + '\n' + heldBlock), context, { filename: 'kiwi-caisse-payment-functions.js' });
+      'reconcileJournalSales', 'saveProvisional', 'opPush',
+      /* Le libellé et la visite d'une commande QR de table (payment.js) ; absents, le test plus bas le dit. */
+      ...['qrTableOf', 'vrapSourceLabel', 'qrTableSaleTag'].filter(n => page.includes('    function ' + n + '('))].map(extract).join('\n') + '\n' + heldBlock), context, { filename: 'kiwi-caisse-payment-functions.js' });
     // The real caisse installs this listener on window; document would miss
     // KiwiLive's acknowledgement entirely.
     const ack = page.match(/window\.addEventListener\('kiwi:money-sync',[\s\S]*?\n    \}\);/);
@@ -421,4 +423,38 @@ test('synchronous enqueue exception remains durable in the journal and provision
   assert.equal(f.saved().journal[0].saleSyncError, 'sale-enqueue-failed');
   f.live.postSale = actual; f.ctx.saveProvisional(true); await drain();
   assert.equal(f.count(), 1); assert.equal(f.saved().journal[0].saleSyncPending, undefined);
+});
+
+/* Une commande QR d'une table hors plan s'encaisse depuis l'éditeur « à
+   emporter », mais c'est l'addition d'une visite : la vente porte la table, le
+   canal salle et la session, le serveur la rattache à la visite et règle la
+   commande. Avant, elle partait en « À emporter #8 », canal takeaway, sans
+   session : le tableau de bord la classait à emporter et la visite ne voyait
+   jamais son paiement. Un vrai à emporter garde son libellé et son canal. */
+test('a table QR order cashed from the takeaway editor books its visit, not « À emporter »', async t => {
+  const f = await fixture(t), now = Date.now(), visit = 'tsx-qrtableelevenfixture00';
+  f.db.prepare("INSERT INTO table_sessions (id,merchant,table_no,opened_ts,seen_ts) VALUES (?,?,'11',?,?)").run(visit, merchant, now, now);
+  f.db.prepare("INSERT INTO orders (id,merchant,number,mode,table_no,session_id,total,lines,status,created_ts,updated_ts) VALUES (?,?,8,'table','11',?,30,'[]','ready',?,?)")
+    .run('ord-qr-table', merchant, visit, now, now);
+  const qr = { opId: 'ord-qr-table', num: 8, type: 'takeaway', table: '11', session: visit, status: 'ready' };
+  f.ctx.kdsOrders.push(qr, f.order);
+  /* « À emporter #8 » is what the editor wrote before; the sale repairs it. */
+  const entry = f.ctx.recordSale(30, 'cash', 'À emporter #8', 0, [{ name: 'Pasta', qty: 1, price: 30, total: 30 }], '', qr);
+  assert.deepEqual([entry.table, entry.session, entry.channel, entry.label], ['11', visit, 'dining', 'Table 11 #8']);
+  await drain();
+  const body = f.requests.find(r => r.body.orderId === 'ord-qr-table')?.body;
+  assert.ok(body, 'the sale reached /api/sale');
+  assert.deepEqual([body.session, body.table, body.channel], [visit, '11', 'dining'], 'the sale body carries the visit');
+  assert.doesNotMatch(String(body.label), /emporter/i);
+  const sale = f.db.prepare("SELECT session_id, channel, label FROM sales WHERE id = ?").get(entry.serverSaleId || entry.id);
+  assert.deepEqual([sale?.session_id, sale?.channel], [visit, 'dining'], 'the server files it under the visit');
+  assert.ok(f.db.prepare("SELECT paid_ts FROM orders WHERE id='ord-qr-table'").get().paid_ts, 'and settles the visit order it paid');
+  /* The editor's own label names the table; a real takeaway keeps « À emporter » and its channel. */
+  assert.equal(typeof f.ctx.vrapSourceLabel, 'function', 'the takeaway editor names its sales through one helper');
+  assert.equal(f.ctx.vrapSourceLabel(qr, 8), 'Table 11 #8');
+  assert.equal(f.ctx.vrapSourceLabel(null, 8), 'Table 11 #8', 'the split and held-sale paths find the order by its number');
+  assert.equal(f.ctx.vrapSourceLabel(f.order, 7), 'À emporter #7');
+  assert.equal(f.ctx.vrapSourceLabel(null, null), 'À emporter');
+  const takeaway = f.record(30);
+  assert.deepEqual([takeaway.channel, takeaway.session, takeaway.table], ['takeaway', undefined, undefined]);
 });

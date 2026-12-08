@@ -226,7 +226,7 @@
       Object.assign(splitState, {
         tableId: isVrap ? null : tableId,
         isVrap,
-        sourceLabel: isVrap ? (vrapEditingNum != null ? ('À emporter #' + vrapEditingNum) : 'À emporter')
+        sourceLabel: isVrap ? vrapSourceLabel(null, vrapEditingNum)
           : (saved.sourceLabel || tableId),
         total:     saved.total,
         sourceLines: sourceLines.map(line => ({ ...line })),
