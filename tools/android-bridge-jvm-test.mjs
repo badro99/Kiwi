@@ -92,6 +92,27 @@ public class Harness {
     catch (RelayClient.PrinterException e) { return new Object[] { e.uncertain ? "uncertain" : "failed", 0, System.currentTimeMillis() - t0, e.getMessage() }; }
     catch (Exception e) { return new Object[] { "other", 0, System.currentTimeMillis() - t0, String.valueOf(e) }; }
   }
+  static int count(byte[] hay, byte[] needle) {
+    int n = 0;
+    outer: for (int i = 0; i + needle.length <= hay.length; i++) { for (int j = 0; j < needle.length; j++) if (hay[i + j] != needle[j]) continue outer; n++; }
+    return n;
+  }
+  static boolean contains(byte[] hay, byte[] needle) { return count(hay, needle) > 0; }
+  /* A printer that answers the DLE EOT 1 status probe with one byte, like a real
+     ESC/POS printer, and records everything else it receives. */
+  static ServerSocket talkingPrinter(final ByteArrayOutputStream sink) throws Exception {
+    final ServerSocket ss = new ServerSocket(0, 50, InetAddress.getByName("0.0.0.0"));
+    Thread t = new Thread(() -> { try { while (true) { final Socket s = ss.accept(); new Thread(() -> { try {
+      InputStream in = s.getInputStream(); OutputStream out = s.getOutputStream(); int prev2 = -1, prev1 = -1, b;
+      while ((b = in.read()) >= 0) {
+        synchronized (sink) { sink.write(b); }
+        if (prev2 == 0x10 && prev1 == 0x04 && b == 0x01) { out.write(0x16); out.flush(); }
+        prev2 = prev1; prev1 = b;
+      }
+    } catch (Exception e) {} }).start(); } } catch (Exception e) {} });
+    t.setDaemon(true); t.start();
+    return ss;
+  }
   public static void main(String[] a) throws Exception {
     ServerSocket good = new ServerSocket(0);
     final ByteArrayOutputStream got = new ByteArrayOutputStream();
@@ -129,6 +150,32 @@ public class Harness {
 
     r = timed(() -> RelayClient.print(job("127.0.0.1", good.getLocalPort(), new byte[] { 27, 64 })));
     ok("printed".equals(r[0]), "the next ticket prints after a failure");
+
+    // Deux imprimantes qui répondent à la sonde d'état (DLE EOT 1), comme
+    // les vraies. Un « wake » vers la seconde pendant que la prise est ouverte
+    // vers la première ne doit jamais faire imprimer le ticket suivant de la
+    // seconde sur la première (prise réutilisée sous la mauvaise adresse).
+    final ByteArrayOutputStream gotA = new ByteArrayOutputStream(), gotB = new ByteArrayOutputStream();
+    ServerSocket pa = talkingPrinter(gotA), pb = talkingPrinter(gotB);
+    // Second loopback address so the two printers differ by IP, as on a counter.
+    String ipB = "127.0.0.2";
+    try { new Socket(ipB, pb.getLocalPort()).close(); } catch (Exception e) { ipB = "127.0.0.1"; }
+    final String ipb = ipB;
+    byte[] kitchen = new byte[] { 27, 64, 'K', 'I', 'T' }, bill = new byte[] { 27, 64, 'B', 'I', 'L', 'L' };
+    r = timed(() -> RelayClient.print(job("127.0.0.1", pa.getLocalPort(), kitchen)));
+    ok("printed".equals(r[0]), "multi-printer: the kitchen ticket prints on A");
+    JSONObject wake = new JSONObject().put("target", new JSONObject().put("ip", ipb).put("port", pb.getLocalPort())).put("kind", "wake");
+    RelayClient.print(wake);
+    r = timed(() -> RelayClient.print(job(ipb, pb.getLocalPort(), bill)));
+    Thread.sleep(300);
+    ok("printed".equals(r[0]), "multi-printer: the bill prints after a wake for B");
+    synchronized (gotB) { ok(contains(gotB.toByteArray(), bill), "multi-printer: after a wake for B, B's bill reaches B"); }
+    synchronized (gotA) { ok(!contains(gotA.toByteArray(), bill), "multi-printer: B's bill never comes out of A"); }
+    RelayClient.keepPrinterWarm();
+    r = timed(() -> RelayClient.print(job("127.0.0.1", pa.getLocalPort(), kitchen)));
+    ok(RelayClient.warmTarget().equals("127.0.0.1:" + pa.getLocalPort()), "multi-printer: the last real ticket sets the printer kept warm (" + RelayClient.warmTarget() + ")");
+    Thread.sleep(300);
+    synchronized (gotA) { ok("printed".equals(r[0]) && count(gotA.toByteArray(), kitchen) == 2, "multi-printer: switching back to A prints on A"); }
 
     LoopWatchdog dog = new LoopWatchdog(0);
     ok(dog.check(74_000) == LoopWatchdog.Action.NONE, "watchdog: a 74 s iteration is left alone");
@@ -187,8 +234,8 @@ public class Harness {
     Thread rt = new Thread(() -> { try { while (true) { Socket s = relay.accept(); synchronized (conns) { conns[0]++; } new Thread(() -> { try {
       BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), "UTF-8")); OutputStream out = s.getOutputStream();
       while (true) { String line = in.readLine(); if (line == null) break; while ((line = in.readLine()) != null && !line.isEmpty()) {}
-        String body = "ok".equals(mode[0]) ? "{\\"ok\\":true,\\"jobs\\":[]}" : "<html>error code: 1101</html>";
-        String head = ("ok".equals(mode[0]) ? "HTTP/1.1 200 OK" : "HTTP/1.1 500 Internal Server Error") + "\\r\\nContent-Type: " + ("ok".equals(mode[0]) ? "application/json" : "text/html") + "\\r\\nContent-Length: " + body.getBytes("UTF-8").length + "\\r\\nConnection: keep-alive\\r\\n\\r\\n";
+        String body = "ok".equals(mode[0]) ? "{\\"ok\\":true,\\"jobs\\":[]}" : "huge".equals(mode[0]) ? "<html>" + "x".repeat(5 * 1024 * 1024) + "</html>" : "<html>error code: 1101</html>";
+        String head = (!"err".equals(mode[0]) ? "HTTP/1.1 200 OK" : "HTTP/1.1 500 Internal Server Error") + "\\r\\nContent-Type: " + ("ok".equals(mode[0]) ? "application/json" : "text/html") + "\\r\\nContent-Length: " + body.getBytes("UTF-8").length + "\\r\\nConnection: keep-alive\\r\\n\\r\\n";
         out.write((head + body).getBytes("UTF-8")); out.flush(); }
     } catch (Exception e) {} finally { try { s.close(); } catch (Exception e) {} } }).start(); } } catch (Exception e) {} });
     rt.setDaemon(true); rt.start();
@@ -207,6 +254,13 @@ public class Harness {
     RelayClient.request("GET", "/api/print/jobs", "", null);
     int settled; synchronized (conns) { settled = conns[0]; }
     ok(settled == after, "relay: and keeps that new one while it answers (" + settled + ")");
+    mode[0] = "huge";
+    JSONObject big1 = null; try { big1 = RelayClient.request("GET", "/api/print/jobs", "", null); } catch (Exception x) {}
+    ok(big1 != null && "response-too-large".equals(big1.optString("error")), "relay: a 5 MB answer (captive portal, proxy page) is refused, not buffered");
+    mode[0] = "ok";
+    JSONObject h4 = RelayClient.request("GET", "/api/print/jobs", "", null);
+    int fresh; synchronized (conns) { fresh = conns[0]; }
+    ok(h4.optInt("_status") == 200 && fresh == settled + 1, "relay: after an oversized answer the next poll opens a fresh connection (" + settled + " -> " + fresh + ")");
 
     System.out.println(fail == 0 ? "OK " + pass : "FAIL " + fail + " / " + (pass + fail));
     System.exit(fail == 0 ? 0 : 1);
