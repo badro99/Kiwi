@@ -78,6 +78,7 @@ const CATALOG_LIMITS = [['categories', 200], ['products', 5000], ['variants', 20
 const LIMIT = Object.fromEntries(CATALOG_LIMITS);
 
 function sanitize(raw) {
+  /** @type {{ v: number, categories: any[], products: any[], variants: any[], seq: number, removed: Record<string, any>, moves: any[] }} */
   const out = { v: 1, categories: [], products: [], variants: [], seq: 0, removed: {}, moves: [] };
   if (!raw || typeof raw !== 'object') return out;
 
@@ -413,7 +414,8 @@ export async function onRequestGet(context) {
      * Si rien n'a bougé, on répond sans les parts ni le document. Chez La Maison
      * en Vogue (3 000 articles, 2,8 Mo) chaque relecture téléchargeait et
      * analysait tout le catalogue pour rien, sur un vieil iPad (4 déc. 2026). */
-    const have = /^\d{1,12}$/.test(url.searchParams.get('have') || '') ? +url.searchParams.get('have') : -1;
+    const haveRaw = url.searchParams.get('have') || '';
+    const have = /^\d{1,12}$/.test(haveRaw) ? +haveRaw : -1;
     const head = await env.DB.prepare('SELECT data, rev, updated_ts FROM catalogs WHERE merchant = ?').bind(merchant).first();
     if (head && have >= 0 && (head.rev || 0) === have) {
       const idTag = idTagFor(await catalogFamily(env, merchant), merchant);

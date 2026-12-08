@@ -80,7 +80,8 @@ export async function onRequestGet(context) {
   if (!env.DB) return json({ error: 'not-configured' }, 503);
   const q = new URL(request.url).searchParams;
   const m = await loadMerchant(env.DB, q.get('merchant'));
-  const view = m && m.on ? cardView({ fidelity: m.fidelity, client: {} }) : null;
+  if (!m || !m.on) return json({ error: 'no-card' }, 404);
+  const view = cardView({ fidelity: m.fidelity, client: {} });
   if (!view) return json({ error: 'no-card' }, 404);
   const out = {
     merchant: { slug: m.slug, name: m.name, color: m.color, bg: m.bg, logo: m.logoUrl ? `/api/wallet/strip/logo-${m.slug}.png` : '' },
@@ -107,13 +108,15 @@ export async function onRequestPost(context) {
   if (!budget.ok) return json({ error: 'rate-limited' }, 429, { 'Retry-After': String(budget.retryAfter) });
 
   const m = await loadMerchant(env.DB, slug);
-  const probe = m && m.on ? cardView({ fidelity: m.fidelity, client: {} }) : null;
+  if (!m || !m.on) return json({ error: 'no-card' }, 404);
+  const probe = cardView({ fidelity: m.fidelity, client: {} });
   if (!probe) return json({ error: 'no-card' }, 404);
   /* The card as the customer will see it travels with the offers, so the page
      paints the real balance (points or stamps), never a guess. */
   const issue = async (clientId, extra = {}) => {
     const c = await clientById(env, m.slug, clientId);
     const view = cardView({ fidelity: m.fidelity, client: c || {} });
+    if (!view) return json({ error: 'no-card' }, 404);   /* same fidelity as the probe above: never null in practice */
     const card = { model: view.model, balance: view.balance, target: view.target, remaining: view.remaining, ready: view.ready, rewardLabel: view.rewardLabel, item: view.item || '', perMad: view.perMad || 0, text: view.text, firstName: view.firstName };
     const offers = await offersFor(env, { merchant: m, clientId, view, baseUrl: origin });
     card.since = await memberSince(env.DB, m.slug, clientId);   /* after offersFor: the web card it issues may be the first */

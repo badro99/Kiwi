@@ -872,20 +872,20 @@ async function purchaseStockStatement(env, row, order, line, move, direction) {
    et un flottant finirait par rendre « tout reçu » indécidable. */
 function poLines(payload) {
   const raw = payload && Array.isArray(payload.lines) ? payload.lines : null;
-  if (!raw || !raw.length) return { error: 'no-lines' };
-  if (raw.length > PO_MAX_LINES) return { error: 'too-many-lines' };
+  if (!raw || !raw.length) return /** @type {const} */ ({ error: 'no-lines' });
+  if (raw.length > PO_MAX_LINES) return /** @type {const} */ ({ error: 'too-many-lines' });
   const seen = new Set();
   const lines = [];
   for (let i = 0; i < raw.length; i += 1) {
     const item = raw[i] || {};
     const sku = clean(item.sku || item.ref, 60);
-    if (!sku) return { error: 'sku-required' };
-    if (seen.has(sku)) return { error: 'duplicate-sku' };
+    if (!sku) return /** @type {const} */ ({ error: 'sku-required' });
+    if (seen.has(sku)) return /** @type {const} */ ({ error: 'duplicate-sku' });
     seen.add(sku);
     const qty = Number(item.qty);
-    if (!Number.isSafeInteger(qty) || qty <= 0 || qty > 1000000) return { error: 'invalid-quantity' };
+    if (!Number.isSafeInteger(qty) || qty <= 0 || qty > 1000000) return /** @type {const} */ ({ error: 'invalid-quantity' });
     const unitCents = cents(item.unitPrice != null ? item.unitPrice : item.unit_price);
-    if (!Number.isFinite(unitCents) || unitCents < 0) return { error: 'invalid-price' };
+    if (!Number.isFinite(unitCents) || unitCents < 0) return /** @type {const} */ ({ error: 'invalid-price' });
     lines.push({
       sku, qty, unitCents, label: clean(item.label, 160),
       unit: clean(item.unit, 24), itemId: clean(item.itemId || item.item_id, 80) || sku,
@@ -937,18 +937,18 @@ async function writePurchaseOrder(env, order, lines) {
    couples (sku, quantité) rapprochée des lignes déjà en base. */
 function movement(payload) {
   const raw = payload && Array.isArray(payload.lines) ? payload.lines : null;
-  if (!raw || !raw.length) return { error: 'no-lines' };
-  if (raw.length > PO_MAX_LINES) return { error: 'too-many-lines' };
+  if (!raw || !raw.length) return /** @type {const} */ ({ error: 'no-lines' });
+  if (raw.length > PO_MAX_LINES) return /** @type {const} */ ({ error: 'too-many-lines' });
   const moves = [];
   const seen = new Set();
   for (let i = 0; i < raw.length; i += 1) {
     const item = raw[i] || {};
     const sku = clean(item.sku || item.ref, 60);
-    if (!sku) return { error: 'sku-required' };
-    if (seen.has(sku)) return { error: 'duplicate-sku' };
+    if (!sku) return /** @type {const} */ ({ error: 'sku-required' });
+    if (seen.has(sku)) return /** @type {const} */ ({ error: 'duplicate-sku' });
     seen.add(sku);
     const qty = Number(item.qty);
-    if (!Number.isSafeInteger(qty) || qty <= 0 || qty > 1000000) return { error: 'invalid-quantity' };
+    if (!Number.isSafeInteger(qty) || qty <= 0 || qty > 1000000) return /** @type {const} */ ({ error: 'invalid-quantity' });
     moves.push({ sku, qty });
   }
   return { moves };
@@ -1169,7 +1169,7 @@ function payRates(payload) {
   }
   if (over.ceilingCents != null) {
     const ceiling = Number(over.ceilingCents);
-    if (!Number.isSafeInteger(ceiling) || ceiling < 0 || ceiling > 100000000) return { error: 'invalid-ceiling' };
+    if (!Number.isSafeInteger(ceiling) || ceiling < 0 || ceiling > 100000000) return /** @type {const} */ ({ error: 'invalid-ceiling' });
     rates.ceilingCents = ceiling;
   }
   return { rates, set: 'custom' };
@@ -1177,28 +1177,28 @@ function payRates(payload) {
 
 function payStaff(payload) {
   const raw = payload && Array.isArray(payload.employees) ? payload.employees : null;
-  if (!raw || !raw.length) return { error: 'no-employees' };
-  if (raw.length > PAY_MAX_STAFF) return { error: 'too-many-employees' };
+  if (!raw || !raw.length) return /** @type {const} */ ({ error: 'no-employees' });
+  if (raw.length > PAY_MAX_STAFF) return /** @type {const} */ ({ error: 'too-many-employees' });
   const seen = new Set();
   const staff = [];
   for (let i = 0; i < raw.length; i += 1) {
     const item = raw[i] || {};
     const id = clean(item.id || item.memberId, 80);
-    if (!id) return { error: 'member-required' };
-    if (seen.has(id)) return { error: 'duplicate-member' };
+    if (!id) return /** @type {const} */ ({ error: 'member-required' });
+    if (seen.has(id)) return /** @type {const} */ ({ error: 'duplicate-member' });
     seen.add(id);
     const base = cents(item.base != null ? item.base : item.baseSalary);
     const overtime = item.overtime != null ? cents(item.overtime) : 0;
     const bonus = item.bonus != null ? cents(item.bonus) : 0;
     const advance = item.advance != null ? cents(item.advance) : 0;
     for (const part of [base, overtime, bonus, advance]) {
-      if (!Number.isFinite(part) || part < 0 || part > 100000000) return { error: 'invalid-amount' };
+      if (!Number.isFinite(part) || part < 0 || part > 100000000) return /** @type {const} */ ({ error: 'invalid-amount' });
     }
     const dependents = item.dependents == null ? 0 : Number(item.dependents);
-    if (!Number.isSafeInteger(dependents) || dependents < 0 || dependents > 20) return { error: 'invalid-dependents' };
+    if (!Number.isSafeInteger(dependents) || dependents < 0 || dependents > 20) return /** @type {const} */ ({ error: 'invalid-dependents' });
     const gross = base + overtime + bonus;
-    if (gross <= 0) return { error: 'invalid-amount' };
-    if (advance > gross) return { error: 'advance-exceeds-gross' };
+    if (gross <= 0) return /** @type {const} */ ({ error: 'invalid-amount' });
+    if (advance > gross) return /** @type {const} */ ({ error: 'advance-exceeds-gross' });
     staff.push({ id, name: clean(item.name, 120), role: clean(item.role, 60), base, overtime, bonus, advance, dependents, gross });
   }
   return { staff };
@@ -1619,6 +1619,7 @@ async function reconcileRefund(env, row) {
 
 async function duplicateView(env, row) {
   const view = publicRow(row);
+  if (!view) return view;
   if (row.domain !== 'payment' || row.action !== 'refund-link' || row.status === 'completed') return view;
   try {
     const reservation = await env.DB.prepare('SELECT * FROM payment_refund_reservations WHERE merchant = ? AND command_id = ?')
@@ -1703,8 +1704,9 @@ async function payments(env, row, payload) {
     if (!SETTLED.has(observed)) return fail('provider-returned-no-status');
     let base = clean(link.status, 24);
     if (observed === 'paid') {
-      const seen = answer.data.paidAmount == null
-        ? Number(link.amount_cents || 0) : cents(answer.data.paidAmount);
+      const paid = answer.data || {};   /* set: observed came from answer.data.status */
+      const seen = paid.paidAmount == null
+        ? Number(link.amount_cents || 0) : cents(paid.paidAmount);
       if (!Number.isFinite(seen) || seen <= 0) return fail('provider-returned-no-amount');
       paidCents = Math.min(seen, Number(link.amount_cents || 0));
       base = 'paid';

@@ -22,8 +22,8 @@ export async function onRequestGet({request,env}){
 }
 function validated(b,publish){
   const a={slug:cleanText(b.slug,90).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),category:cleanText(b.category||'autre',40),feature_key:cleanText(b.feature_key,80),feature_hash:cleanText(b.feature_hash,120),title_fr:cleanText(b.title_fr,200),title_en:cleanText(b.title_en,200),title_ar:cleanText(b.title_ar,200),body_fr:cleanText(b.body_fr,20000),body_en:cleanText(b.body_en,20000),body_ar:cleanText(b.body_ar,20000),store_types:Array.isArray(b.store_types)?b.store_types.map(x=>cleanText(x,40)).filter(Boolean).slice(0,30):['all']};
-  if(!a.slug)return {error:'slug-required'};
-  if(publish&&(!a.title_fr||!a.title_en||!a.title_ar||!a.body_fr||!a.body_en||!a.body_ar))return {error:'three-languages-required'};
+  if(!a.slug)return /** @type {const} */ ({error:'slug-required'});
+  if(publish&&(!a.title_fr||!a.title_en||!a.title_ar||!a.body_fr||!a.body_en||!a.body_ar))return /** @type {const} */ ({error:'three-languages-required'});
   return {article:a};
 }
 async function snapshot(env,row,actor){

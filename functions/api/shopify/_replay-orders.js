@@ -80,7 +80,7 @@ const LINES_QUERY = `query KiwiOrderLines($id: ID!, $after: String) {
  * @param {{ after?: string | null, partial?: { lineAfter?: string | null, [k: string]: any } | null, maxOrders?: number, maxCalls?: number }} [opts] */
 export async function listShopifyOrdersSince(env, merchant, sinceTs, { after = null, partial = null, maxOrders = MAX_ORDERS, maxCalls = MAX_CALLS } = {}) {
   const since = new Date(Math.max(0, Number(sinceTs) || 0)).toISOString();
-  const out = [], exceptions = [];
+  const out = /** @type {any[]} */ ([]), exceptions = /** @type {{ orderId: string, code: string, lineId?: string }[]} */ ([]);
   let page = after || null;
   let next = after || null;
   let calls = 0;
@@ -110,7 +110,8 @@ export async function listShopifyOrdersSince(env, merchant, sinceTs, { after = n
     cancelledAt: o.cancelledAt || null, test: !!o.test, cursor: cursor ? String(cursor).slice(0, 1024) : null, lineAfter,
   });
   if (partial) {
-    const r = await readLines(partial, [], { hasNextPage: true, endCursor: partial.lineAfter }, true);
+    /* resumed = true: readLines only answers null for a fresh order, never here. */
+    const r = /** @type {{ nodes: any[], lineAfter: string | null }} */ (await readLines(partial, [], { hasNextPage: true, endCursor: partial.lineAfter }, true));
     const { cursor: _c, lineAfter: _l, ...o } = partial;
     out.push({ ...o, lineItems: { nodes: r.nodes }, resumed: true, partial: !!r.lineAfter });
     if (r.lineAfter) return { orders: out, exceptions, next, more: true, partial: cut(partial, partial.cursor, r.lineAfter) };
@@ -192,6 +193,7 @@ export function planReplay(data, links, orders) {
      later physical count resolves it. Stable order-line IDs prevent retries
      from deducting twice; a shortage is never evidence of a prior sale. */
   const left = new Map((data.variants || []).map((v) => [v.id, Math.max(0, Math.round(Number(v.stock) || 0))]));
+  /** @type {{ orders: number, skippedOrders: number, apply: any[], settle: any[], counted: any[], already: number, unmatched: number, pieces: number, short: number, shortLines: number, exceptions: any[] }} */
   const plan = { orders: 0, skippedOrders: 0, apply: [], settle: [], counted: [], already: 0, unmatched: 0, pieces: 0, short: 0, shortLines: 0, exceptions: [] };
   for (const o of orders || []) {
     if (!o || o.cancelledAt || o.test) { plan.skippedOrders++; continue; }
