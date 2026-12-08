@@ -122,6 +122,7 @@
     "functions/api/wallet/enroll.js": 28,
     "functions/auth/_dashboard-lock.js": 1,
     "functions/auth/_lib.js": 8,
-    "functions/auth/_limiter.js": 2
+    "functions/auth/_limiter.js": 2,
+    "functions/api/_rules-catalog.js": 18
   }
 }

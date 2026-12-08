@@ -1175,8 +1175,9 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
 /* Mouvement réduit : site.js pose .is-in d'emblée, mais les fondus de 600 ms
  * (et leurs retards en cascade) tournaient quand même ; un lecteur qui refuse
  * le mouvement voyait du texte gris sur noir le temps du fondu. La préférence
- * du visiteur prime sur chaque règle d'apparition, d'où le !important. */
-@media (prefers-reduced-motion: reduce) { .js [data-reveal], .js [data-reveal] *, .js [data-reveal] ::before { transition: none !important; } }
+ * du visiteur prime sur chaque règle d'apparition : :is(*, #kiwi-rm) vise tout
+ * élément mais pèse un identifiant, donc gagne par la cascade, sans forcer. */
+@media (prefers-reduced-motion: reduce) { .js [data-reveal]:is(*, #kiwi-rm), .js [data-reveal] :is(*, #kiwi-rm), .js [data-reveal] :is(*, #kiwi-rm)::before { transition: none; } }
 
 /* Verre dépoli sur grand écran seulement : sur téléphone, le fond plus dense suffit. */
 @media (min-width: 993px) {
