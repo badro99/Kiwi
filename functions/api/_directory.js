@@ -126,7 +126,8 @@ export function slugify(s) {
 /* Un nom sans lettre latine (« مقهى الأطلس ») n'a pas de slug lisible : la
  * fiche prend alors le métier, puis la ville (« cafe-casablanca »). */
 export function baseSlug(name, trade, city) {
-  const head = slugify(name) || (tradeById(trade) ? tradeById(trade).slug : 'commerce');
+  const known = tradeById(trade);
+  const head = slugify(name) || (known ? known.slug : 'commerce');
   let s = `${head}-${city}`.replace(/-+/g, '-');
   if (RESERVED.has(s)) s += '-1';
   return s;
@@ -338,6 +339,7 @@ function shopZone(raw) {
 }
 
 export async function clientExtras(env, merchant) {
+  /** @type {{ hours: { day: string, periods: any[] }[] | null, booking: string, menu: string, zone: string, logo: number }} */
   const extras = { hours: null, booking: '', menu: '', zone: 'Africa/Casablanca', logo: 0 };
   if (!merchant || !env || !env.DB) return extras;
   const one = async (sql) => { try { return await env.DB.prepare(sql).bind(merchant).first(); } catch (_) { return null; } };

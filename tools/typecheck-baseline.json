@@ -25,8 +25,6 @@
     "functions/api/_cost-variance.js": 1,
     "functions/api/_credit-accounts.js": 4,
     "functions/api/_delivery-stock.js": 1,
-    "functions/api/_directory-page.js": 15,
-    "functions/api/_directory.js": 2,
     "functions/api/_permissions.js": 2,
     "functions/api/_pressing-archive.js": 5,
     "functions/api/_private.js": 1,

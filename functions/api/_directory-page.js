@@ -60,6 +60,7 @@ function count(n, lang) {
 }
 
 /* ── Le document ─────────────────────────────────────────────────────────── */
+/** @param {string} lang @param {{ title: string, description: string, rel: string, canonical?: boolean, noindex?: boolean, ld?: any[], body: string, query?: string }} opts */
 function page(lang, { title, description, rel, canonical = true, noindex = false, ld = [], body, query = '' }) {
   const rts = routes(rel);
   const url = SITE + rts[lang] + query;
@@ -109,6 +110,7 @@ ${body}
 `;
 }
 
+/** @param {string} lang @param {any[]} items @param {any[] | null} [backTo] */
 function crumbs(lang, items, backTo = null) {
   const s = STR[lang];
   const all = [[`/${lang}/`, s.home], ...items];
@@ -156,6 +158,7 @@ function card(r, lang) {
  * nom de commerce inventé. La même figure, en aperçu vivant, accompagne le
  * formulaire d'inscription (assets/directory/directory.js la remplit). Ses
  * règles vivent à la fin de assets/site/site.css, que l'accueil partage. */
+/** @param {string} lang @param {{ tag: string, name: string, meta: string, tile?: string, badges?: string, desc?: string, rows?: any[], cls?: string, attrs?: string }} card */
 function sampleCard(lang, { tag, name, meta, tile = 'local_cafe', badges = '', desc = '', rows = [], cls = '', attrs = '' }) {
   return `<figure class="dir-sample${cls ? ' ' + cls : ''}"${attrs}>
 <figcaption class="dir-sample-tag">${icon('visibility')}${esc(tag)}</figcaption>
@@ -368,7 +371,7 @@ async function listing(env, lang, slug) {
     ['location_on', s.address, placeLine(r.address, cName, lang)],
     r.phone ? ['call', s.phone, `<a class="dir-fact-link" href="${esc(telHref(r.phone))}"><bdi dir="ltr">${esc(r.phone)}</bdi></a>`] : null,
     r.website ? ['language', s.website, `<a class="dir-fact-link" href="${esc(r.website)}" rel="noopener nofollow ugc"><bdi dir="ltr">${esc(r.website.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</bdi></a>`] : null,
-  ].filter(Boolean).map(([ic, dt, dd]) => `<div><dt><span class="dir-tile dir-tile--sm">${icon(ic)}</span><span class="dir-sr">${esc(dt)}</span></dt><dd>${dd}</dd></div>`).join('');
+  ].filter((x) => x !== null).map(([ic, dt, dd]) => `<div><dt><span class="dir-tile dir-tile--sm">${icon(ic)}</span><span class="dir-sr">${esc(dt)}</span></dt><dd>${dd}</dd></div>`).join('');
   const hours = extras && extras.hours ? `<section class="dir-panel" aria-labelledby="dir-hours"><h2 id="dir-hours">${esc(s.hours)}</h2><table class="dir-hours"><tbody>${extras.hours.map((d) => `<tr><th scope="row">${esc(s.days[d.day])}</th><td>${d.periods.length ? d.periods.map((p) => `<bdi dir="ltr">${esc(p.from)} – ${esc(p.to)}</bdi>`).join(', ') : esc(s.closed)}</td></tr>`).join('')}</tbody></table><p class="dir-note">${esc(s.hoursNote)}</p></section>` : '';
   const kiwi = r.client ? '' : `<section class="dir-panel dir-kiwi" aria-labelledby="dir-kiwi"><h2 id="dir-kiwi">${esc(s.kiwiTitle)}</h2><p>${esc(s.kiwiText)}</p>${arrowBtn(`/${lang}/`, s.kiwiBtn, 'button--small')}</section>`;
   const body = hero(lang, { crumbsHtml, eyebrow: `${tradeName(r.trade, lang)} · ${cName}`, h1, center: false, extra: actions.length ? `<div class="dir-hero-actions dir-hero-actions--sheet">${actions.join('')}</div>` : '' })
