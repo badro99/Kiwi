@@ -19,7 +19,7 @@
     memberFullName,
     restorePeriodLock,
     buildPeriod,
-    render,
+    render: renderNow,
     trLang,
     toast,
     seedFor,
@@ -83,6 +83,16 @@
    * Le stockage local, lui, ne bouge pas d'un octet : kiwiTeamV2:custom garde
    * ses seaux par venue, et toutes les lectures existantes trouvent leur roster
    * là où il a toujours été. */
+  /* Les deux peintures de ce module arrivent en arrière-plan (document tiré,
+   * codes relus après une lecture ratée). render() referme l'éditeur de service :
+   * au milieu d'une saisie d'horaire, le gérant perdait ce qu'il tapait (wifi
+   * faible, relecture qui réussit pendant qu'il tape). Tant que l'éditeur est
+   * ouvert, la peinture repasse un peu plus tard. */
+  let paintWait = null;
+  function render() {
+    if (document.querySelector('.kt-shpop')) { clearTimeout(paintWait); paintWait = setTimeout(() => { if (pageActive) render(); }, 400); return; }
+    return renderNow();
+  }
   function isCode(v) { return /^\d{4}$/.test(String(v || '').trim()); }
 
   function memberCode(m) {
