@@ -119,7 +119,7 @@ async function mirror(env, merchant, row) {
 
 export async function createSupplier(env, merchant, input, opts) {
   const fields = cleanSupplier(input, false);
-  if (!fields.name) return { ok: false, error: 'name-required' };
+  if (!fields.name) return /** @type {const} */ ({ ok: false, error: 'name-required' });
   const wanted = clean(input && input.id, 80);
   const id = wanted && ID.test(wanted) ? wanted : randomId();
   const at = Date.now();
@@ -135,26 +135,26 @@ export async function createSupplier(env, merchant, input, opts) {
     }
     const row = await getSupplier(env, merchant, id);
     if (!(opts && opts.noMirror)) await mirror(env, merchant, row);
-    return { ok: true, duplicate: false, supplier: row };
-  } catch (_) { return { ok: false, error: 'unmigrated' }; }
+    return /** @type {const} */ ({ ok: true, duplicate: false, supplier: row });
+  } catch (_) { return /** @type {const} */ ({ ok: false, error: 'unmigrated' }); }
 }
 
 export async function updateSupplier(env, merchant, id, patch) {
   const row = await getSupplier(env, merchant, id);
-  if (!row) return { ok: false, error: 'not-found' };
+  if (!row) return /** @type {const} */ ({ ok: false, error: 'not-found' });
   const fields = cleanSupplier(patch, true);
-  if (fields.name === '') return { ok: false, error: 'name-required' };
+  if (fields.name === '') return /** @type {const} */ ({ ok: false, error: 'name-required' });
   if (patch && patch.archived !== undefined) fields.archived = patch.archived ? 1 : 0;
   const cols = Object.keys(fields);
-  if (!cols.length) return { ok: true, supplier: row };
+  if (!cols.length) return /** @type {const} */ ({ ok: true, supplier: row });
   const at = Math.max(Date.now(), Number(row.updated_ts || 0) + 1);
   try {
     await env.DB.prepare(`UPDATE suppliers SET ${cols.map((c) => c + ' = ?').join(', ')}, updated_ts = ? WHERE merchant = ? AND id = ?`)
       .bind(...cols.map((c) => fields[c]), at, merchant, row.id).run();
     const next = await getSupplier(env, merchant, row.id);
     await mirror(env, merchant, next);
-    return { ok: true, supplier: next };
-  } catch (_) { return { ok: false, error: 'unmigrated' }; }
+    return /** @type {const} */ ({ ok: true, supplier: next });
+  } catch (_) { return /** @type {const} */ ({ ok: false, error: 'unmigrated' }); }
 }
 
 /* ── Import du document `procurement` (identité seulement) ──────────── */
@@ -296,13 +296,13 @@ export async function unlinkedReceipts(env, merchant) {
  * ses lignes passent sur elle et entrent dans le solde, dans un seul lot. */
 export async function attachUnlinked(env, merchant, number, supplierId, by) {
   const sup = await getSupplier(env, merchant, supplierId);
-  if (!sup) return { ok: false, error: 'supplier-not-found' };
-  if (Number(sup.archived) === 1) return { ok: false, error: 'supplier-archived' };
+  if (!sup) return /** @type {const} */ ({ ok: false, error: 'supplier-not-found' });
+  if (Number(sup.archived) === 1) return /** @type {const} */ ({ ok: false, error: 'supplier-archived' });
   const num = clean(number, 60);
   let order = null;
   try { order = await env.DB.prepare('SELECT id, supplier_id FROM purchase_orders WHERE merchant = ? AND number = ?').bind(merchant, num).first(); } catch (_) { order = null; }
-  if (!order) return { ok: false, error: 'po-not-found' };
-  if (order.supplier_id && order.supplier_id !== sup.id) return { ok: false, error: 'po-linked' };
+  if (!order) return /** @type {const} */ ({ ok: false, error: 'po-not-found' });
+  if (order.supplier_id && order.supplier_id !== sup.id) return /** @type {const} */ ({ ok: false, error: 'po-linked' });
   try {
     const res = await env.DB.batch([
       env.DB.prepare('UPDATE purchase_orders SET supplier_id = ?, supplier = ?, updated_ts = ? WHERE merchant = ? AND id = ?')
@@ -310,7 +310,7 @@ export async function attachUnlinked(env, merchant, number, supplierId, by) {
       ...relinkStatements(env, merchant, 'supplier', unlinkedParty(num), sup.id, { approve: true, by }),
     ]);
     return { ok: true, supplierId: sup.id, moved: Number(res && res[1] && res[1].meta && res[1].meta.changes) || 0 };
-  } catch (_) { return { ok: false, error: 'unmigrated' }; }
+  } catch (_) { return /** @type {const} */ ({ ok: false, error: 'unmigrated' }); }
 }
 
 /* Par bon d'un fournisseur : reçu (net des retours), payé, reste, avec la

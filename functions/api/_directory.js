@@ -172,16 +172,16 @@ export function sanitizeListing(body, normalizePhone) {
     whatsapp: (b.whatsapp === true || b.whatsapp === '1' || b.whatsapp === 'on') ? 1 : 0,
     lang: ['fr', 'en', 'ar'].includes(b.lang) ? b.lang : 'fr',
   };
-  if (value.name.length < 2) return { ok: false, field: 'name' };
-  if (!value.trade) return { ok: false, field: 'trade' };
-  if (!value.city) return { ok: false, field: 'city' };
-  if (LINKY.test(value.description) || LINKY.test(value.name) || LINKY.test(value.address)) return { ok: false, field: 'description' };
-  if (value.website === null) return { ok: false, field: 'website' };
-  if (value.contact_email === null) return { ok: false, field: 'email' };
-  if (String(b.phone || '').trim() && !phone) return { ok: false, field: 'phone' };
-  if (value.show_phone && !phone) return { ok: false, field: 'phone' };
+  if (value.name.length < 2) return /** @type {const} */ ({ ok: false, field: 'name' });
+  if (!value.trade) return /** @type {const} */ ({ ok: false, field: 'trade' });
+  if (!value.city) return /** @type {const} */ ({ ok: false, field: 'city' });
+  if (LINKY.test(value.description) || LINKY.test(value.name) || LINKY.test(value.address)) return /** @type {const} */ ({ ok: false, field: 'description' });
+  if (value.website === null) return /** @type {const} */ ({ ok: false, field: 'website' });
+  if (value.contact_email === null) return /** @type {const} */ ({ ok: false, field: 'email' });
+  if (String(b.phone || '').trim() && !phone) return /** @type {const} */ ({ ok: false, field: 'phone' });
+  if (value.show_phone && !phone) return /** @type {const} */ ({ ok: false, field: 'phone' });
   if (!value.show_phone) value.whatsapp = 0;
-  return { ok: true, value };
+  return /** @type {const} */ ({ ok: true, value });
 }
 
 export function dedupeKey(name, city) {

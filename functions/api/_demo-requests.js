@@ -55,11 +55,11 @@ export function sanitizeDemoRequest(body) {
     page: text(b.page, 200),
   };
   if (value.slot_day === 'any') value.slot_day = '';
-  if (!value.first_name) return { ok: false, field: 'firstName' };
-  if (!value.business) return { ok: false, field: 'business' };
-  if (!value.phone) return { ok: false, field: 'phone' };
-  if (value.email === null) return { ok: false, field: 'email' };
-  return { ok: true, value };
+  if (!value.first_name) return /** @type {const} */ ({ ok: false, field: 'firstName' });
+  if (!value.business) return /** @type {const} */ ({ ok: false, field: 'business' });
+  if (!value.phone) return /** @type {const} */ ({ ok: false, field: 'phone' });
+  if (value.email === null) return /** @type {const} */ ({ ok: false, field: 'email' });
+  return /** @type {const} */ ({ ok: true, value });
 }
 
 /* Une référence lisible au téléphone : D-2610-7K3Q (jour, mois, puis quatre

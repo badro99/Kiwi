@@ -71,15 +71,15 @@ export function validateTicketClassification(input = {}) {
   const subkind = optionalId(input.subkind);
   const moneyAtRisk = booleanValue(input.money_at_risk);
 
-  if (!KIND_IDS.has(kind)) return { ok: false, error: 'invalid-kind', field: 'kind' };
-  if (area && !AREA_IDS.has(area)) return { ok: false, error: 'invalid-area', field: 'area' };
-  if (moneyAtRisk === null) return { ok: false, error: 'invalid-money-at-risk', field: 'money_at_risk' };
+  if (!KIND_IDS.has(kind)) return /** @type {const} */ ({ ok: false, error: 'invalid-kind', field: 'kind' });
+  if (area && !AREA_IDS.has(area)) return /** @type {const} */ ({ ok: false, error: 'invalid-area', field: 'area' });
+  if (moneyAtRisk === null) return /** @type {const} */ ({ ok: false, error: 'invalid-money-at-risk', field: 'money_at_risk' });
 
   const allowedSubkinds = TICKET_TAXONOMY.subkinds[kind] || [];
   if (subkind && !allowedSubkinds.some((item) => item.id === subkind)) {
     const knownElsewhere = Object.values(TICKET_TAXONOMY.subkinds)
       .some((items) => items.some((item) => item.id === subkind));
-    return { ok: false, error: knownElsewhere ? 'subkind-kind-mismatch' : 'invalid-subkind', field: 'subkind' };
+    return /** @type {const} */ ({ ok: false, error: knownElsewhere ? 'subkind-kind-mismatch' : 'invalid-subkind', field: 'subkind' });
   }
 
   return {

@@ -42,13 +42,13 @@ export function createRequestDraft(input, departmentCatalogue, economatCatalogue
   const unitId = token(input && input.unitId, 80);
   const sourceLines = Array.isArray(input && input.lines) ? input.lines : [];
   if (!id || !unitId || !sourceLines.length || sourceLines.length > 200) {
-    return { ok: false, error: 'bad-request', status: 400 };
+    return /** @type {const} */ ({ ok: false, error: 'bad-request', status: 400 });
   }
   const lines = [];
   const seen = new Set();
   for (const source of sourceLines) {
     const itemId = token(source && source.itemId, 80);
-    if (!itemId || seen.has(itemId)) return { ok: false, error: 'duplicate-or-bad-item', status: 422 };
+    if (!itemId || seen.has(itemId)) return /** @type {const} */ ({ ok: false, error: 'duplicate-or-bad-item', status: 422 });
     if (!departmentAllowsItem(departmentCatalogue, itemId, 'request')) {
       return { ok: false, error: `item-not-approved:${itemId}`, status: 422 };
     }
@@ -169,58 +169,58 @@ export function applyRequestCommand(current, actionValue, payload = {}) {
     .map((line) => ({ ...line, conversionSnapshot: { ...line.conversionSnapshot } }));
   const action = String(actionValue || '').trim();
   if (!REQUEST_ACTIONS.includes(action) || !REQUEST_STATES.includes(request.state)) {
-    return { ok: false, error: 'bad-action', status: 400 };
+    return /** @type {const} */ ({ ok: false, error: 'bad-action', status: 400 });
   }
-  if (request.cancelled) return { ok: false, error: 'request-cancelled', status: 409 };
+  if (request.cancelled) return /** @type {const} */ ({ ok: false, error: 'request-cancelled', status: 409 });
 
   if (action === 'submit') {
-    if (request.state !== 'draft') return { ok: false, error: 'not-draft', status: 409 };
+    if (request.state !== 'draft') return /** @type {const} */ ({ ok: false, error: 'not-draft', status: 409 });
     request.state = 'open';
     request.submittedTs = Number(payload.now) || Date.now();
   } else if (action === 'review') {
     if (request.state !== 'open') {
-      return { ok: false, error: 'review-locked', status: 409 };
+      return /** @type {const} */ ({ ok: false, error: 'review-locked', status: 409 });
     }
     const checked = reviewLines(lines, payload.lines);
-    if (!checked.value) return { ok: false, error: checked.error, status: checked.status };
+    if (!checked.value) return /** @type {const} */ ({ ok: false, error: checked.error, status: checked.status });
     lines = checked.value;
     request.reviewRevision = Number(request.revision) + 1;
   } else if (action === 'accept') {
     if (request.state !== 'open' || !request.reviewRevision
       || Number(request.acceptedRevision) >= Number(request.reviewRevision)) {
-      return { ok: false, error: 'nothing-to-accept', status: 409 };
+      return /** @type {const} */ ({ ok: false, error: 'nothing-to-accept', status: 409 });
     }
     request.acceptedRevision = Number(request.reviewRevision);
   } else if (action === 'prepare') {
-    if (request.state !== 'open' || !request.reviewRevision) return { ok: false, error: 'not-approved', status: 409 };
+    if (request.state !== 'open' || !request.reviewRevision) return /** @type {const} */ ({ ok: false, error: 'not-approved', status: 409 });
     if (lines.some((line) => !line.resolution || line.resolution === 'pending')) {
-      return { ok: false, error: 'review-incomplete', status: 409 };
+      return /** @type {const} */ ({ ok: false, error: 'review-incomplete', status: 409 });
     }
     const changed = lines.some((line) => line.resolution === 'substituted'
       || !same(baseQuantity(line, line.qtyApproved), line.qtyRequestedBase));
     if (changed && Number(request.acceptedRevision) < Number(request.reviewRevision)) {
-      return { ok: false, error: 'changes-not-accepted', status: 409 };
+      return /** @type {const} */ ({ ok: false, error: 'changes-not-accepted', status: 409 });
     }
     const checked = progressLines(lines, payload.lines, 'qtyPrepared', 'qtyApproved');
-    if (!checked.value) return { ok: false, error: checked.error, status: checked.status };
+    if (!checked.value) return /** @type {const} */ ({ ok: false, error: checked.error, status: checked.status });
     lines = checked.value;
     if (payload.fulfilmentMethod != null) {
       const method = String(payload.fulfilmentMethod || '').trim();
-      if (!['pickup', 'delivery'].includes(method)) return { ok: false, error: 'bad-fulfilment-method', status: 422 };
+      if (!['pickup', 'delivery'].includes(method)) return /** @type {const} */ ({ ok: false, error: 'bad-fulfilment-method', status: 422 });
       request.fulfilmentMethod = method;
     }
     if (payload.handover && !request.deliveryStartedTs) {
       request.deliveryStartedTs = Number(payload.now) || Date.now();
     }
   } else if (action === 'confirm') {
-    if (request.state !== 'open' || !request.reviewRevision) return { ok: false, error: 'not-approved', status: 409 };
+    if (request.state !== 'open' || !request.reviewRevision) return /** @type {const} */ ({ ok: false, error: 'not-approved', status: 409 });
     const changed = lines.some((line) => line.resolution === 'substituted'
       || !same(baseQuantity(line, line.qtyApproved), line.qtyRequestedBase));
     if (changed && Number(request.acceptedRevision) < Number(request.reviewRevision)) {
-      return { ok: false, error: 'changes-not-accepted', status: 409 };
+      return /** @type {const} */ ({ ok: false, error: 'changes-not-accepted', status: 409 });
     }
     const checked = progressLines(lines, payload.lines, 'qtyReceived', 'qtyPrepared');
-    if (!checked.value) return { ok: false, error: checked.error, status: checked.status };
+    if (!checked.value) return /** @type {const} */ ({ ok: false, error: checked.error, status: checked.status });
     lines = checked.value;
     const approved = lines.filter((line) => Number(line.qtyApproved) > 0);
     if (approved.length && approved.every((line) => same(line.qtyReceived, line.qtyApproved))) {
@@ -228,11 +228,11 @@ export function applyRequestCommand(current, actionValue, payload = {}) {
       request.closedTs = Number(payload.now) || Date.now();
     }
   } else if (action === 'dispute') {
-    if (!['open', 'closed'].includes(request.state)) return { ok: false, error: 'not-disputable', status: 409 };
+    if (!['open', 'closed'].includes(request.state)) return /** @type {const} */ ({ ok: false, error: 'not-disputable', status: 409 });
     request.disputed = true;
   } else if (action === 'cancel') {
     if (lines.some(line => Number(line.qtyPrepared) > Number(line.qtyReceived))) {
-      return { ok: false, error: 'handover-reconciliation-required', status: 409 };
+      return /** @type {const} */ ({ ok: false, error: 'handover-reconciliation-required', status: 409 });
     }
     request.cancelled = true;
     request.state = 'closed';

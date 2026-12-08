@@ -25,38 +25,38 @@ export async function payloadHash(value) {
 
 function validateAuditList(doc) {
   if (doc.roomAudits == null) return { ok: true, value: [] };
-  if (!Array.isArray(doc.roomAudits)) return { ok: false, error: 'corrupt-document', status: 503 };
+  if (!Array.isArray(doc.roomAudits)) return /** @type {const} */ ({ ok: false, error: 'corrupt-document', status: 503 });
   const seen = new Set();
   for (const audit of doc.roomAudits) {
     if (!audit || typeof audit !== 'object') {
-      return { ok: false, error: 'corrupt-document', status: 503 };
+      return /** @type {const} */ ({ ok: false, error: 'corrupt-document', status: 503 });
     }
     if (audit.operationId) {
-      if (!audit.hash || !audit.actor) return { ok: false, error: 'corrupt-document', status: 503 };
+      if (!audit.hash || !audit.actor) return /** @type {const} */ ({ ok: false, error: 'corrupt-document', status: 503 });
       const id = String(audit.operationId);
-      if (seen.has(id)) return { ok: false, error: 'corrupt-document', status: 503 };
+      if (seen.has(id)) return /** @type {const} */ ({ ok: false, error: 'corrupt-document', status: 503 });
       seen.add(id);
     }
   }
-  return { ok: true, value: doc.roomAudits };
+  return /** @type {const} */ ({ ok: true, value: doc.roomAudits });
 }
 
 export function validateRoomsDocument(cleanDoc, currentDoc, options = {}) {
   if (!cleanDoc || typeof cleanDoc !== 'object' || Array.isArray(cleanDoc)) {
-    return { ok: false, error: 'invalid-document-shape', status: 422 };
+    return /** @type {const} */ ({ ok: false, error: 'invalid-document-shape', status: 422 });
   }
   const rooms = roomArray(cleanDoc);
-  if (!rooms) return { ok: false, error: 'invalid-document-shape', status: 422 };
+  if (!rooms) return /** @type {const} */ ({ ok: false, error: 'invalid-document-shape', status: 422 });
   const activeRooms = rooms.filter((room) => room && !room.deletedAt);
   const roomById = new Map();
   const roomNumberByValue = new Map();
   for (const room of activeRooms) {
-    if (!room.id || room.n == null) return { ok: false, error: 'invalid-room-shape', status: 422, roomId: room?.id };
+    if (!room.id || room.n == null) return /** @type {const} */ ({ ok: false, error: 'invalid-room-shape', status: 422, roomId: room?.id });
     const id = String(room.id);
-    if (roomById.has(id)) return { ok: false, error: 'duplicate-room-id', status: 422, roomId: id };
+    if (roomById.has(id)) return /** @type {const} */ ({ ok: false, error: 'duplicate-room-id', status: 422, roomId: id });
     if (options.checkDuplicateNumbers) {
       const number = String(room.n);
-      if (roomNumberByValue.has(number)) return { ok: false, error: 'duplicate-room-number', status: 422, roomId: id };
+      if (roomNumberByValue.has(number)) return /** @type {const} */ ({ ok: false, error: 'duplicate-room-number', status: 422, roomId: id });
       roomNumberByValue.set(number, id);
     }
     roomById.set(id, room);
@@ -65,12 +65,12 @@ export function validateRoomsDocument(cleanDoc, currentDoc, options = {}) {
     for (const rawId of (Array.isArray(room.connectingRoomIds) ? room.connectingRoomIds : [])) {
       const targetId = String(rawId || '');
       if (!targetId) continue;
-      if (targetId === String(room.id)) return { ok: false, error: 'self-connecting-room', status: 422, roomId: room.id };
+      if (targetId === String(room.id)) return /** @type {const} */ ({ ok: false, error: 'self-connecting-room', status: 422, roomId: room.id });
       const target = roomById.get(targetId);
-      if (!target) return { ok: false, error: 'missing-connecting-room', status: 422, roomId: room.id, targetId };
+      if (!target) return /** @type {const} */ ({ ok: false, error: 'missing-connecting-room', status: 422, roomId: room.id, targetId });
       const reciprocal = Array.isArray(target.connectingRoomIds) ? target.connectingRoomIds.map(String) : [];
       if (!reciprocal.includes(String(room.id))) {
-        return { ok: false, error: 'non-reciprocal-connecting-room', status: 422, roomId: room.id, targetId };
+        return /** @type {const} */ ({ ok: false, error: 'non-reciprocal-connecting-room', status: 422, roomId: room.id, targetId });
       }
     }
   }
@@ -80,29 +80,29 @@ export function validateRoomsDocument(cleanDoc, currentDoc, options = {}) {
     const currentAudits = validateAuditList(currentDoc);
     if (!currentAudits.ok) return currentAudits;
   }
-  return { ok: true, value: cleanDoc };
+  return /** @type {const} */ ({ ok: true, value: cleanDoc });
 }
 
 export function validateBulkChanges(changes) {
-  if (!changes || typeof changes !== 'object' || Array.isArray(changes)) return { ok: false, error: 'invalid-changes' };
+  if (!changes || typeof changes !== 'object' || Array.isArray(changes)) return /** @type {const} */ ({ ok: false, error: 'invalid-changes' });
   const keys = Object.keys(changes);
-  if (!keys.length || keys.some((key) => !ALLOWED_BULK_FIELDS.has(key))) return { ok: false, error: 'invalid-changes' };
+  if (!keys.length || keys.some((key) => !ALLOWED_BULK_FIELDS.has(key))) return /** @type {const} */ ({ ok: false, error: 'invalid-changes' });
   const out = {};
   for (const key of keys) {
     const value = changes[key];
     if ((key === 'floorId' || key === 'typeId') && (value == null || value === '')) continue;
     if (key === 'view' && value == null) continue;
-    if (key === 'charMode' && !['none', 'add', 'remove', 'replace'].includes(value)) return { ok: false, error: 'invalid-changes' };
+    if (key === 'charMode' && !['none', 'add', 'remove', 'replace'].includes(value)) return /** @type {const} */ ({ ok: false, error: 'invalid-changes' });
     if (key === 'characteristics') {
-      if (!Array.isArray(value) || value.length > 20 || value.some((item) => typeof item !== 'string' || item.length > 120)) return { ok: false, error: 'invalid-changes' };
+      if (!Array.isArray(value) || value.length > 20 || value.some((item) => typeof item !== 'string' || item.length > 120)) return /** @type {const} */ ({ ok: false, error: 'invalid-changes' });
       out[key] = value.slice();
     } else if (value != null && typeof value !== 'string') {
-      return { ok: false, error: 'invalid-changes' };
+      return /** @type {const} */ ({ ok: false, error: 'invalid-changes' });
     } else if (typeof value === 'string' && value.length > 240) {
-      return { ok: false, error: 'invalid-changes' };
+      return /** @type {const} */ ({ ok: false, error: 'invalid-changes' });
     } else out[key] = value == null ? '' : value;
   }
-  return { ok: true, value: out };
+  return /** @type {const} */ ({ ok: true, value: out });
 }
 
 export function roomCharacteristicCatalog(doc) {
