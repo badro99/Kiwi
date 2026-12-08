@@ -65,13 +65,63 @@ const csvProducers = fs.readdirSync(path.join(ROOT, 'assets'))
   .filter((rel) => /type:\s*['"]text\/csv/.test(read(rel)));
 
 ok('CSV producers discovered by scan', csvProducers.length >= 4);
+
+/* Run the guard, don't grep for it (December 2026). This check used to pass on
+ * any file holding the characters `[=+\-@` anywhere, which is how the margins
+ * export went unguarded beside a guarded one. Now every cell escaper that
+ * carries a formula guard is cut out of the live file (tools/js-declarations.cjs),
+ * run in a bare realm and fed what a spreadsheet would execute. Each producer
+ * must have at least one, and each one must prefix the cell with an apostrophe
+ * and leave an ordinary value alone. */
+const vm = require('vm');
+const { declaration } = require('./js-declarations.cjs');
+const SIGIL_GUARD = /\/\^[^/\n]{0,12}\[[^\]\n]*=\+\\-@[^\]\n]*\][^/\n]*\/\.test\(/g;
+const ESCAPER = /(?:(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:function\s*\(|\([^)]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>))|(?:function\s+([A-Za-z_$][\w$]*)\s*\()/g;
+/* OWASP's formula triggers: = + - @ at the start, and a tab or carriage return
+ * in front of one. */
+const FORMULAS = ['=1+1', '+1+1', '-1+1', '@SUM(A1)', '=HYPERLINK("http://x","y")'];
+const LED = ['\t=1+1', '\r=1+1'];
+/* Escapers that guard the four sigils but not a tab- or CR-led formula. A known
+ * gap, listed so it stays visible: once fixed, the entry must go (checked below). */
+const KNOWN_LED_GAP = new Set(['assets/team-hours.js:csv']);
+function escapers(rel) {
+  const src = read(rel), out = [];
+  for (const g of src.matchAll(SIGIL_GUARD)) {
+    let last = null;
+    for (const m of src.slice(0, g.index).matchAll(ESCAPER)) last = m;
+    if (!last) continue;
+    const name = last[1] || last[2];
+    if (out.some((e) => e.at === last.index)) continue;
+    let fn = null;
+    try { fn = vm.runInNewContext(declaration(src.slice(last.index), name) + '\n;' + name, {}); } catch (_) {}
+    const line = src.slice(0, last.index).split('\n').length;
+    out.push({ name: name + '@' + line, at: last.index, fn });
+  }
+  return out;
+}
+/* Some escapers take a cell, some a row: ask for a one-cell row when a cell fails. */
+function firstCell(fn, value) {
+  let out;
+  try { out = fn(value); if (typeof out !== 'string') throw new TypeError('not a cell'); }
+  catch (_) { out = fn([value]); }
+  return String(out).replace(/^"/, '');
+}
 for (const rel of csvProducers.filter((r) => !STATIC_ONLY.has(r))) {
   const target = DELEGATES[rel] || rel;
-  const label = target === rel
-    ? `${rel} neutralises spreadsheet formulas`
-    : `${rel} delegates CSV escaping to ${target}`;
-  /* = + - @ au moins ; un module peut ajouter tab et retour chariot (OWASP). */
-  ok(label, /\[=\+\\-@[^\]]*\]/.test(read(target)));
+  /* A delegate's own inline escapers run too: pages-pro-boutique hands the
+     catalogue to boutique-catalog-parts but quotes its stock journal itself. */
+  const found = [...new Set([target, rel])].flatMap((file) => escapers(file).map((e) => ({ ...e, file })));
+  ok(`${rel}${target === rel ? '' : ' → ' + target}: a formula-guarded cell escaper is found and runs (${found.map((e) => e.name).join(', ') || 'none'})`,
+    found.some((e) => e.file === target) && found.every((e) => typeof e.fn === 'function'));
+  for (const { name, fn, file } of found) {
+    if (typeof fn !== 'function') continue;
+    const id = `${file}:${name.replace(/@\d+$/, '')}`;
+    for (const f of FORMULAS) ok(`${id} neutralises ${JSON.stringify(f)}`, firstCell(fn, f).startsWith("'"));
+    const led = LED.every((f) => firstCell(fn, f).startsWith("'"));
+    if (KNOWN_LED_GAP.has(id)) ok(`${id} is still a known tab/CR gap (fixed? remove it from KNOWN_LED_GAP)`, !led);
+    else ok(`${id} neutralises tab- and CR-led formulas`, led);
+    ok(`${id} leaves an ordinary value alone`, firstCell(fn, 'Café 12').startsWith('Café 12'));
+  }
 }
 
 if (failed.length) {
