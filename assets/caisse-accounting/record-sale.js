@@ -76,7 +76,7 @@
         }
         entry.channel = tables[settlementTable] && tables[settlementTable].zone === 'terrasse' ? 'terrace' : 'dining';
       } else if (mode === 'vrap') {
-        entry.channel = 'takeaway'; if (typeof dlvSaleTag === 'function') dlvSaleTag(entry, vrapOrder);
+        entry.channel = 'takeaway'; if (typeof dlvSaleTag === 'function') dlvSaleTag(entry, vrapOrder); if (typeof qrTableSaleTag === 'function') qrTableSaleTag(entry, vrapOrder);   /* QR d'une table hors plan : sa visite */
         if (split && Number.isFinite(split.index)) {
           entry.id = entry.id + '-split-' + Number(split.index);
         }

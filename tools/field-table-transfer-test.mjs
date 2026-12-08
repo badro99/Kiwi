@@ -71,7 +71,7 @@ function context() {
   deadlineVmContext(c);
   vm.createContext(c);
   const names = ['tableKey', 'caisseTableId', 'phoneSessionOf', 'locallySettledVisit',
-    'locallySettledOrder', 'paidReceiptForCurrentTable', 'tableSaleLabel', 'releasePhoneTable',
+    'locallySettledOrder', 'paidReceiptForCurrentTable', 'tableSaleLabel', 'qrTableOf', 'vrapSourceLabel', 'qrTableSaleTag', 'releasePhoneTable',
     'caisseTableKitchenLocked', 'caisseMobilityIntent', 'applyCaisseMovedVisit',
     'confirmCaisseTransfer', 'confirmCaisseMerge', 'lineHeld', 'generateOrder', 'resetTableTimer', 'startTableTimer',
     'currentTotal', 'tableSentCount', 'cancelOpenTable', 'attachOrderProTable', 'opRepairFormulaParents',
