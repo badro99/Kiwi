@@ -229,7 +229,7 @@ var SHELL = [
   '/assets/serveur-shell.css?v=17',
   '/assets/serveur-2027.css?v=1',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
-  '/assets/serveur/app.js?v=9',
+  '/assets/serveur/app.js?v=10',
   '/assets/serveur/service.js?v=99',
   '/assets/serveur-app.js?v=58',
   /* L'écran cuisine. Dans la coquille hors-ligne parce qu'une cuisine est
