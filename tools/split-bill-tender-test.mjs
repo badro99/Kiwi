@@ -11,6 +11,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+const { declaration } = createRequire(import.meta.url)('./js-declarations.cjs');
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -45,11 +47,46 @@ ok('markSplitPartPaid calls printSaleTicket with entry',
     CAISSE_SRC.indexOf('/* ---- events ---- */', CAISSE_SRC.indexOf('function markSplitPartPaid(partIdx, method)')))));
 
 // 2. Static Guards: Selected items & itemized line properties
-ok('launchSplitFlow article mode populates partLines with name, qty, unit, price, total',
-  /const assignedLines = Object\.entries\(cart\)\.map\(\(\[name,\s*qty\]\) => \{[\s\S]{0,400}unit:\s*unitPrice,\s*price:\s*unitPrice,\s*total:\s*money\(qty\s*\*\s*unitPrice\)/.test(CAISSE_SRC));
-
-ok('article split never silently divides unassigned items between convives',
-  CAISSE_SRC.includes('const partLines = assignedLines;') && !CAISSE_SRC.includes('unassignedPerConv'));
+/* The till's own article split runs (assets/caisse/split-tender.js ›
+   launchSplitFlow with its allocation and share helpers). */
+{
+  const SPLIT = fs.readFileSync(path.join(ROOT, 'assets/caisse/split-tender.js'), 'utf8');
+  const take = (name) => declaration(SPLIT.slice(SPLIT.indexOf(name.startsWith('KiwiSplitAlloc') ? 'var KiwiSplitAlloc' : 'function ' + name + '(')), name);
+  const toasts = [];
+  const els = new Map();
+  const ctx = {
+    splitState: null, toasts, Math, Number, Object, Map, Array, Promise, Date, Error,
+    money: (n) => Math.round(((Number(n) || 0) + Number.EPSILON) * 100) / 100,
+    minor: (n) => Math.round(((Number(n) || 0) + Number.EPSILON) * 100), major: (n) => n / 100,
+    lineCat: () => 'Plats', phoneSessionOf: () => null, toast: (m) => toasts.push(m),
+    $: (sel) => { if (!els.has(sel)) els.set(sel, { hidden: true, classList: { remove() {}, add() {} } }); return els.get(sel); },
+    renderSplitFlow() {}, lucide: { createIcons() {} }, window: { crypto: { randomUUID: () => 'flow-uuid' } },
+    tableSettlement: () => { throw new Error('no table in this run'); },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(['KiwiSplitAlloc', 'shareWeighted', 'shareMoney', 'effectiveTipPct', 'splitArticleAllocation', 'launchSplitFlow']
+    .map(take).join('\n') + '\nthis.launchSplitFlow = launchSplitFlow;', ctx);
+  const state = (perConvive) => ({ total: 160, splitMode: 'article', numConvives: 2, tipMode: '0', isVrap: true, tableId: null, perConvive,
+    itemTotals: { Tajine: { totalQty: 2, unitPrice: 65, itemId: 'taj', baseName: 'Tajine' }, 'Thé': { totalQty: 2, unitPrice: 15, itemId: 'the', baseName: 'Thé' } } });
+  ctx.splitState = state({ 1: { Tajine: 1, 'Thé': 1 }, 2: { Tajine: 1 } });
+  ctx.launchSplitFlow();
+  ok('article split never silently divides unassigned items between convives (one tea left: refused, named)',
+    !ctx.splitState.flow && toasts.at(-1) === '1 article à attribuer');
+  ctx.splitState = state({ 1: { Tajine: 1, 'Thé': 1 }, 2: { Tajine: 1, 'Thé': 1 } });
+  ctx.launchSplitFlow();
+  const parts = ctx.splitState.flow && ctx.splitState.flow.parts;
+  ok('launchSplitFlow article mode gives each convive their own lines with name, qty, unit, price, total',
+    parts && parts.length === 2 && parts.every((p) => p.base === 80 && p.amount === 80)
+    && JSON.stringify(parts[0].lines.map((l) => [l.name, l.qty, l.unit, l.price, l.total, l.itemId])) === JSON.stringify([['Tajine', 1, 65, 65, 65, 'taj'], ['Thé', 1, 15, 15, 15, 'the']]));
+  ctx.splitState = state({ 1: { Tajine: 2, 'Thé': 2 } });
+  ctx.launchSplitFlow();
+  ok('a convive with nothing assigned gets no part, the other carries the whole bill',
+    ctx.splitState.flow && ctx.splitState.flow.parts.length === 1 && ctx.splitState.flow.parts[0].base === 160
+    && ctx.splitState.flow.parts[0].lines.reduce((t, l) => t + l.total, 0) === 160);
+  ctx.splitState = state({ 1: { Tajine: 2, 'Thé': 1 }, 2: { 'Thé': 2 } });
+  ctx.launchSplitFlow();
+  ok('more teas handed out than ordered is refused', !ctx.splitState.flow && /Attribution invalide/.test(toasts.at(-1)));
+}
 
 ok('openSplitModal stores itemId in itemTotals',
   /itemTotals\[key\]\s*=\s*\{\s*totalQty:\s*0,\s*unitPrice,\s*itemId:\s*l\.itemId\s*\|\|\s*l\.id\s*\|\|\s*''\s*,\s*baseName:\s*l\.baseName\s*\|\|/.test(CAISSE_SRC));
