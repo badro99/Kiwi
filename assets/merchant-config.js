@@ -409,8 +409,17 @@
     var L = (window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr';
     return byLang[L] || byLang.fr;
   }
-  function syncPins(pins) {
+  /* Chaque ouverture du tableau de bord relit les codes de l'équipe puis les
+   * renvoie (member-state.js › publishPins, opts.auto). Sur l'écran verrouillé,
+   * la session est sous le palier gérant et le serveur refuse (`tier`,
+   * functions/api/config.js) : le toast « Codes de l'équipe non enregistrés »
+   * revenait à chaque chargement alors que personne n'avait rien saisi
+   * (9 déc. 2026). Ce refus-là se tait pour un envoi automatique ; une saisie
+   * refusée, ou tout autre refus, se dit toujours. Rien n'est gardé sur le
+   * disque pour comparer : les codes n'y restent pas, une empreinte non plus. */
+  function syncPins(pins, opts) {
     if (!Array.isArray(pins)) return Promise.resolve(false);
+    var auto = !!(opts && opts.auto);
     var send;
     if (operatorView()) {
       var scope = storeSlug();
@@ -424,7 +433,7 @@
     return send.then(function (r) {
       if (r && r.ok) { cfg.loaded = true; try { return r.json().then(function (d) { if (d && Array.isArray(d.pins)) cfg.pins = d.pins; redoToast(d); return true; }).catch(function () { return true; }); } catch (_) { return true; } }
       if (!r || !(r.status >= 400)) return false;
-      var said = function (d) { refusalToast(r.status, d); return false; };
+      var said = function (d) { if (!(auto && d && d.error === 'tier')) refusalToast(r.status, d); return false; };
       try { return r.json().then(said, function () { return said(null); }); } catch (_) { return said(null); }
     }).catch(function () { return false; });
   }

@@ -172,7 +172,8 @@
     }
     return null;
   }
-  function publishPins() {
+  /* opts.auto : envoi déclenché par le chargement, pas par une saisie (merchant-config.js › syncPins). */
+  function publishPins(opts) {
     try {
       const venue = window.KiwiVenue?.getCurrentVenueData?.();
       if (!venue || !venue.custom) return;                  // demo seed never leaves the browser
@@ -195,7 +196,7 @@
           department: m.department || '', venueSlug: m.venueSlug || '',
         });
       });
-      window.KiwiConfig.syncPins(pins);
+      window.KiwiConfig.syncPins(pins, opts);
     } catch (_) {}
   }
 
@@ -424,7 +425,7 @@
     hydrateTimer = setTimeout(() => {
       hydrateTimer = null;
       hydrateCodes().then((ok) => {
-        if (ok) { hydrateDelay = 3000; publishPins(); return; }
+        if (ok) { hydrateDelay = 3000; publishPins({ auto: true }); return; }
         hydrateDelay = Math.min(60000, hydrateDelay * 2);
         if (heldPush) retryHydrate();
       });
@@ -462,7 +463,7 @@
 
   function teamCloudBind() {
     const c = teamCloudInit();
-    if (c) return Promise.resolve().then(() => c.bind()).then(() => hydrateCodes()).then((ok) => { if (ok) publishPins(); }).catch(() => { heldPush = true; retryHydrate(); teamReadTimedOut({ code: 'timeout' }); });
+    if (c) return Promise.resolve().then(() => c.bind()).then(() => hydrateCodes()).then((ok) => { if (ok) publishPins({ auto: true }); }).catch(() => { heldPush = true; retryHydrate(); teamReadTimedOut({ code: 'timeout' }); });
   }
 
   function teamCloudPush() {

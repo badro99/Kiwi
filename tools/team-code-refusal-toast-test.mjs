@@ -124,6 +124,29 @@ await scenario('success', { operator: false, respond: reply(200, { ok: true, pin
 });
 
 // Le même refus sur un document de la boutique (/api/store, via cloud-doc.js) : la page le dit.
+/* 9 déc. 2026 : chaque ouverture du tableau de bord renvoyait les codes inchangés ;
+   l'écran verrouillé (palier sous gérant) affichait « non enregistrés » à chaque fois. */
+console.log('automatic push from the locked dashboard');
+{
+  const t = load({ operator: false, respond: reply(403, { error: 'tier', need: 'manager' }) });
+  const res = await t.KC.syncPins(pins, { auto: true });
+  await flush();
+  ok(res === false && refused(t).length === 0, 'automatic push refused for tier: no toast, nobody typed anything');
+  const t2 = load({ operator: false, respond: reply(403, { error: 'tier', need: 'manager' }) });
+  await t2.KC.syncPins(pins);
+  await flush();
+  ok(refused(t2).length === 1 && /gérant ou de propriétaire/.test(refused(t2)[0].msg), 'a codes change typed by hand and refused for tier is still said');
+  const t3 = load({ operator: false, respond: reply(409, { error: 'staff-code-taken' }) });
+  await t3.KC.syncPins(pins, { auto: true });
+  await flush();
+  ok(refused(t3).length === 1, 'an automatic push refused for any other reason is still said');
+}
+{
+  const t = load({ operator: false, respond: reply(403, { error: 'tier', need: 'manager' }) });
+  await t.KC.syncPins(pins, { auto: true });
+  ok(t.calls.length === 1, 'the automatic push still goes out (the server decides)');
+}
+
 console.log('store document refusal toast (dashboard-pwa.js)');
 function loadPwa(lang = 'fr') {
   const toasts = [], on = {};
