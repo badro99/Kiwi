@@ -24,11 +24,35 @@ const ok = (c, m) => { assert.ok(c, m); n++; };
 
 ok(!/\* 3\.2/.test(js) && !/dailyMissed/.test(js), 'no invented lost-revenue multiplier');
 ok(!/perDayMissed|impactCost/.test(js), 'the « manque à gagner » wording is gone in every language');
-for (const lang of ['fr', 'en', 'ar']) {
-  const start = js.indexOf(`    ${lang}: {`);
-  ok(start > 0 && /impactBlocks: \(n, names\)/.test(js.slice(start, start + 60000)) && /impactNone:/.test(js.slice(start, start + 60000)), `${lang}: the rupture line names the dishes it blocks`);
+/* The alert card itself (assets/stock/alerts.js renderAlertCard), run in each
+ * language with the shipped strings (assets/stock/strings.js) and a recipe book. */
+function alertCards() {
+  const w = { addEventListener() {} };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'assets/stock/strings.js'), 'utf8'), { window: w });
+  const STR = w.KiwiStockStrings;
+  let L = 'fr', asked = 0;
+  const S = { lang: () => L, esc: (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])),
+    t: (k, ...a) => { const v = (STR[L] || STR.fr)[k] != null ? (STR[L] || STR.fr)[k] : STR.fr[k]; return typeof v === 'function' ? v(...a) : v != null ? v : k; },
+    statusOf: (it) => it.status, daysOfStock: () => 3, currentStockFor: (it) => it.stock, fmtUnit: (q, u) => `${Math.round(q * 1000) / 1000} ${u}`,
+    svg: () => '', catLabel: (c) => c, fmtDateShort: (d) => String(d), actualLastDelivery: () => null };
+  const book = [{ itemName: 'Pizza', ingredients: [{ stock: 'farine' }] }, { itemName: 'Calzone', ingredients: [{ stock: 'farine' }] }, { itemName: 'Salade', ingredients: [{ stock: 'tomate' }] }];
+  let api = null;
+  const win = { KiwiStockInternal: { install: (_, fn) => { api = fn(S); } },
+    KiwiRestaurantRecipes: { all: () => { asked++; return book; }, stockFor: (line) => ({ id: line.stock }) } };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'assets/stock/alerts.js'), 'utf8'), { window: win, console });
+  return { none: (lang) => STR[lang].impactNone, card: (lang, it) => { L = lang; asked = 0; const html = api.renderAlertCard(it); return { html, text: html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), asked }; } };
 }
-ok(/const blocked = isOut \? dishesUsing\(it\) : null;/.test(js), 'only a rupture asks which dishes it blocks');
+const cards = alertCards();
+const flourOut = { id: 'farine', name: 'Farine', category: 'sec', unit: 'kg', status: 'out', stock: 0, parLevel: 10, usageThisWeek: 0 };
+const blocks = { fr: '2 plats en dépendent : Pizza, Calzone', en: '2 dishes depend on it: Pizza, Calzone', ar: 'أطباق تعتمد عليه: Pizza, Calzone' };
+for (const lang of ['fr', 'en', 'ar']) {
+  const out = cards.card(lang, flourOut);
+  ok(out.text.includes(blocks[lang]) && !/MAD/.test(out.text), `${lang}: the rupture line names the dishes it blocks, and no money figure`);
+  const unused = cards.card(lang, { ...flourOut, id: 'sel', name: 'Sel' });
+  ok(!unused.text.includes('Pizza') && cards.none(lang).length > 10 && unused.text.includes(cards.none(lang).replace(/\s+/g, ' ')), `${lang}: an item no recipe uses says so, it never names a dish`);
+}
+const low = cards.card('fr', { ...flourOut, status: 'low', stock: 2 });
+ok(low.asked === 0 && !low.text.includes('Pizza'), 'only a rupture asks which dishes it blocks');
 /* What dishesUsing() answers, run from the shipped file against a recipe book. */
 {
   const src = fs.readFileSync(path.join(ROOT, 'assets/stock/alerts.js'), 'utf8');
@@ -51,7 +75,10 @@ ok(/const blocked = isOut \? dishesUsing\(it\) : null;/.test(js), 'only a ruptur
   ok(run(undefined, flour) === null && run(lines, {}) === null, 'no recipe module or no item id: no claim');
   ok(JSON.stringify(run(lines, { id: 'sel' })) === '[]', 'recipes exist but none uses the item: an honest empty list');
 }
-ok(/const dailyUse = \+it\.usageThisWeek > 0 \?/.test(js), 'daily use is shown only when the week has a real figure');
+{
+  const quiet = cards.card('en', flourOut), busy = cards.card('en', { ...flourOut, usageThisWeek: 14 });
+  ok(!/Usual use/.test(quiet.text) && busy.text.includes('Usual use: 2 kg per day'), 'daily use is shown only when the week has a real figure');
+}
 ok(!/\.st-btn\.primary:hover \{ background: var\(--paper\); color: var\(--riad-deep\); \}/.test(html), 'the dark hover never paints the button with the page colour');
 ok(/html\[data-vexel-mode="dark"\] \.st-btn\.primary:hover \{ background: color-mix\(in srgb, var\(--mint\) 82%, #fff\); color: var\(--riad-deep\); \}/.test(html), 'dark hover lightens the mint and keeps a dark label');
 ok(/html\[data-vexel-mode="dark"\] \.st-suggest-acts \.st-btn\.primary:hover \{ background: color-mix/.test(html), 'the suggested-order button follows');

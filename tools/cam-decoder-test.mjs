@@ -8,8 +8,28 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { registerHooks } from 'node:module';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+/* Every import the assets make, as node's loader resolves it: the URL a browser fetches. */
+const resolved = [];
+registerHooks({ resolve(specifier, context, next) {
+  const r = next(specifier, context);
+  if (context.parentURL && r.url.startsWith('file:')) { const u = new URL(r.url); resolved.push({ from: '/' + path.relative(ROOT, fileURLToPath(context.parentURL)), url: '/' + path.relative(ROOT, fileURLToPath(u)) + u.search }); }
+  return r;
+} });
+/* The service worker, run: the URLs its install event precaches (kiwi-sw.js). */
+async function swPrecache() {
+  const on = {}, added = [];
+  const self = { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, clients: { claim() {} }, location: { origin: 'https://kiwi.test' } };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'kiwi-sw.js'), 'utf8'), { self, caches: { open: async () => ({ add: async (u) => { added.push(u); } }), keys: async () => [] }, URL, console, setTimeout, clearTimeout, Promise });
+  let pending = null;
+  on.install({ waitUntil: (p) => { pending = p; } });
+  await pending;
+  return new Set(added);
+}
+const precached = await swPrecache();
+let zxingSrc = null;
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 let n = 0;
 const ok = (c, m) => { if (!c) { console.error('✗ ' + m); process.exit(1); } n++; };
@@ -53,6 +73,7 @@ const doc = {
     setTimeout(() => {
       if (failLoad) { s.onerror(); return; }
       ok(s.src === 'assets/vendor/zxing-browser.min.js?v=1', 'the same stamped URL the service worker precaches');
+      zxingSrc = s.src;
       vm.runInThisContext(read('assets/vendor/zxing-browser.min.js'));
       s.onload();
     }, 0);
@@ -129,8 +150,6 @@ ok(again && scripts === 2, 'an already loaded decoder is not fetched twice');
 /* ── Both tills use it, through one shared scan sheet ─────────────────── */
 {
   const f = 'assets/retail-cam-scan.js', src = read(f);
-  ok(/import \{ cameraOk, makeDetector \} from '\.\/cam-decoder\.js\?v=1';/.test(src), f + ' imports the shared decoder at the stamped URL');
-  ok(/function camSupported\(\) \{[^\n]*nativeScan\(\) \|\| cameraOk\(\)/.test(src) && !/camSupported\(\) \{[^\n]*BarcodeDetector/.test(src), f + ': the camera button no longer needs BarcodeDetector');
   ok(/const detector = await makeDetector\(CAM_WANT\);\n\s*if \(stopped\) return;\n\s*if \(!detector\)/.test(src), f + ': openCamScan reads through makeDetector and stops cleanly if closed while loading');
   ok(!/new window\.BarcodeDetector/.test(src), f + ': no direct BarcodeDetector left in the scan sheet');
   const stamp = read('assets/pos-maison/sales.js').match(/retail-cam-scan\.js\?v=(\d+)/)[1];
@@ -152,6 +171,14 @@ for (const [f, prefix] of [['assets/pos-boutique/sales.js', 'bq'], ['assets/pos-
   Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true });
   Object.defineProperty(globalThis, 'document', { value: { body: { appendChild: (el) => appended.push(el) }, createElement: () => ({}) }, configurable: true });
   const C = await import('../assets/retail-cam-scan.js');
+  const decoder = resolved.find((x) => x.from === '/assets/retail-cam-scan.js' && x.url.startsWith('/assets/cam-decoder.js'));
+  ok(decoder && /^\/assets\/cam-decoder\.js\?v=\d+$/.test(decoder.url), 'assets/retail-cam-scan.js imports the shared decoder at a stamped URL (' + (decoder && decoder.url) + ')');
+  ok(decoder && precached.has(decoder.url), 'the service worker precaches the decoder module at the URL the scan sheet imports (offline till)');
+  Object.defineProperty(globalThis, 'navigator', { value: { mediaDevices: { getUserMedia() {} } }, configurable: true });
+  delete fakeWindow.BarcodeDetector;
+  ok(C.camSupported() === true, 'assets/retail-cam-scan.js: the camera button no longer needs BarcodeDetector (getUserMedia is enough)');
+  Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true });
+  ok(C.camSupported() === false, 'assets/retail-cam-scan.js: no camera and no native scanner, no camera button');
   for (const [prefix, say] of [['bq', (s) => 'EN:' + s], ['mz', (s) => s]]) {
     const toasts = [];
     const open = C.camScanner({ prefix, toast: (m) => toasts.push(m), say });
@@ -170,7 +197,6 @@ for (const [f, prefix] of [['assets/pos-boutique/sales.js', 'bq'], ['assets/pos-
   }
   for (const [k, d] of Object.entries(saved)) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k];
 }
-ok(read('kiwi-sw.js').includes("'/assets/cam-decoder.js?v=1'"), 'the service worker precaches the decoder module (offline till)');
-ok(read('kiwi-sw.js').includes("'/assets/vendor/zxing-browser.min.js?v=1'"), 'and the vendored ZXing it loads');
+ok(zxingSrc && precached.has('/' + zxingSrc), 'and the vendored ZXing it loads, at the URL the decoder fetches');
 
 console.log('✓ cam-decoder: ' + n + ' checks');

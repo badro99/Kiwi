@@ -143,10 +143,83 @@ ok(caisse.includes('id="clo-card-z"') && caisse.includes('Total carte du Z termi
   ok(sheet('', 150).text === 'À saisir' && sheet('-5', 150).text === 'Montant invalide' && sheet('1.005', 150).text === 'Montant invalide',
     'an empty, negative or sub-cent terminal total is never compared');
 }
-ok(caisse.includes("Saisissez le total carte du Z terminal (0 si aucune carte)"),
-  'closing is blocked until an explicit terminal total, including zero, is entered');
-ok(caisse.includes('terminalCardTotal: typeof terminalCardTotal') && caisse.includes('d.terminalCardTotal'),
-  'a valid terminal count survives a refresh before closing');
+/* The shipped code, run in a scope that stands for the till's own state:
+ * names the scope holds resolve there, everything else is the real global. */
+function runShipped(file, names, scope) {
+  const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+  const body = names.map((n) => { const i = src.indexOf('function ' + n + '('); return declaration(src.slice(src.lastIndexOf('\n', i) + 1), n); }).join('\n');
+  return new Function('scope', 'with (scope) {\n' + body + '\nreturn { ' + names.join(', ') + ' }; }')(
+    new Proxy(scope, { has: (t, k) => typeof k === 'string' && k in t }));
+}
+/* Clôture (assets/caisse-accounting.js closeRegister): no close without a typed terminal total. */
+{
+  const attempt = (cash, card, hardware) => {
+    const toasts = [], steps = [], focus = [];
+    const field = (value, id) => ({ value, focus: () => focus.push(id) });
+    const nodes = { '#clo-count': field(cash, 'count'), '#clo-card-z': field(card, 'card') };
+    const scope = { registerClosed: false, registerClosing: false, terminalCardTotal: null, authorizations: [],
+      $: (q) => nodes[q] || null, toast: (m) => toasts.push(m), finishClose() {}, openTableBills: () => [], renderOpenTableBills() {},
+      money: (n) => Math.round(n * 100) / 100, persistShift() {}, setCloseBusy() {}, closeRegisterSteps: async (counted) => { steps.push(counted); },
+      window: { KiwiHardware: hardware } };
+    return runShipped('assets/caisse-accounting.js', ['closeRegister'], scope).closeRegister().then(() => ({ toasts, steps, focus, total: scope.terminalCardTotal }));
+  };
+  const blank = await attempt('120', '');
+  ok(blank.toasts.at(-1) === 'Saisissez le total carte du Z terminal (0 si aucune carte)' && blank.steps.length === 0 && blank.focus.includes('card') && blank.total === null,
+    'closing is blocked until an explicit terminal total is entered: it says so, focuses the field and closes nothing');
+  for (const bad of ['-5', '1.005', 'abc']) {
+    const r = await attempt('120', bad);
+    ok(r.steps.length === 0 && r.total === null, 'a terminal total of « ' + bad + ' » never closes the register');
+  }
+  const zero = await attempt('120', '0');
+  ok(zero.steps.length === 1 && zero.steps[0] === 120 && zero.total === 0, 'zero is an explicit terminal total: the close runs and keeps 0');
+  const typed = await attempt('120', '170.5', { cardTotal: () => 999, terminalCardTotal: 999 });
+  ok(typed.total === 170.5 && typed.steps.length === 1,
+    'the typed Z total is the one kept, even when a payment terminal is present');
+}
+/* A refresh before closing (assets/caisse/offline.js): persistShift writes the
+ * service, restoreShift reads it back. */
+{
+  const stored = new Map();
+  const till = (over) => {
+    const scope = { registerClosing: false, shiftOpenedAt: new Date('2026-12-08T09:00:00Z'), shiftMerchant: 'amira-cafe', currentMerchantSlug: () => 'amira-cafe',
+      localStorage: { setItem: (k, v) => stored.set(k, v), getItem: (k) => stored.get(k) ?? null, removeItem: (k) => stored.delete(k) }, KC_STORE: 'kiwiCaisseShift',
+      SERVICE_BILL_SYNC_VERSION: 1, ORDER_BRIDGE_SYNC_VERSION: 1, shiftOpenedBy: 'Amira', openingFloat: 500, terminalCardTotal: null,
+      journal: [], cashMovements: [], shift: { cash: 0 }, currentCashier: null, posteOpenedAt: null, posteOpeningFloat: null, handovers: [],
+      tableClosedAt: {}, phoneMovedVisits: new Map(), tables: [], tableOrders: {}, orders: {}, tableSplits: new Map(), vrapSplits: new Map(),
+      cart: [], vrapDiscount: null, vrapEditingNum: null, kdsOrders: [], kdsOrderSeq: 0, storeIsReal: () => false, staleQueuedServerTicket: () => false,
+      money: (n) => Math.round(n * 100) / 100, reviveJournalEntry: (e) => e, resetTableTimer() {}, updateKdsCount() {}, isDemoSeedOrder: () => false, ...over };
+    return { scope, fns: runShipped('assets/caisse/offline.js', ['persistShift', 'restoreShift'], scope) };
+  };
+  const reloaded = (typed) => {
+    stored.clear();
+    const before = till({ terminalCardTotal: typed });
+    before.fns.persistShift();
+    const blob = JSON.parse(stored.get('kiwiCaisseShift'));
+    const after = till({});
+    try { after.fns.restoreShift(blob); } catch (_) { /* a later field this test does not stand up */ }
+    return { saved: blob.terminalCardTotal, restored: after.scope.terminalCardTotal };
+  };
+  const kept = reloaded(170.5);
+  ok(kept.saved === 170.5 && kept.restored === 170.5, 'a valid terminal count survives a refresh before closing');
+  const none = reloaded(null);
+  ok(none.saved === null && none.restored === null, 'no count typed stays « not typed » after a refresh (never 0)');
+  for (const corrupt of [-5, 'abc']) {
+    const t = till({ terminalCardTotal: 42 });
+    try { t.fns.restoreShift({ openedAt: '2026-12-08T09:00:00Z', terminalCardTotal: corrupt }); } catch (_) {}
+    ok(t.scope.terminalCardTotal === null, 'a stored terminal total of « ' + corrupt + ' » is dropped on reload, not compared');
+  }
+}
+/* buildDayReport (assets/caisse-accounting.js): the service alone for the sheet and the printed Z, the day for the classeur. */
+{
+  const built = [];
+  const scope = { window: { KiwiDayReport: { build: (x) => { built.push(x); return { methods: { card: 50 } }; }, preview: (r) => ({ methods: { card: 150 }, previewOf: r }), storeSlug: () => 'amira-cafe' } },
+    dayReportSession: () => ({}), currentCashier: { name: 'Amira' }, storePaired: () => ({ type: 'restaurant' }), currentBusinessDay: () => '2026-12-08',
+    shiftOpenedAt: new Date('2026-12-08T09:00:00Z'), journal: [], isReportableJournalEntry: () => true, storeName: () => 'Amira Cafe', storeCity: () => 'Rabat' };
+  const { buildDayReport } = runShipped('assets/caisse-accounting.js', ['buildDayReport'], scope);
+  ok(buildDayReport(null, 0, true).methods.card === 50 && !buildDayReport(null, 0, true).previewOf, 'a service-only report is this service\'s card, never the day preview');
+  const wholeDay = buildDayReport(120, Date.UTC(2026, 11, 8, 22));
+  ok(wholeDay.methods.card === 150 && wholeDay.previewOf && built.at(-1).session.closedBy === 'Amira', 'the full report adds the day (preview) and signs the close');
+}
 /* Les deux Z imprimés, exécutés : l'encodeur ESC/POS et la page du pilote système. */
 {
   const escCtx = { window: {}, btoa: (v) => Buffer.from(v, 'binary').toString('base64') };
@@ -160,13 +233,13 @@ ok(caisse.includes('terminalCardTotal: typeof terminalCardTotal') && caisse.incl
   const zOf = (card) => ({ report: { methods: { card: 150 }, cardReconciliation: card }, paper: '80' });
   const escText = (card) => Buffer.from(escCtx.window.KiwiEscPos.dayReport(zOf(card))).toString('latin1').replace(/\s+/g, ' ');
   const drvText = (card) => drvWin.KiwiPrinter.dayReportHTML(zOf(card)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  for (const [name, text] of [['ESC/POS', escText], ['system-driver', drvText]]) {
-    const higher = text({ kiwi: 150, terminal: 170, gap: 20 });
+  for (const [name, printZ] of [['ESC/POS', escText], ['system-driver', drvText]]) {
+    const higher = printZ({ kiwi: 150, terminal: 170, gap: 20 });
     ok(/RAPPROCHEMENT CARTE/.test(higher) && /Z terminal 170/.test(higher) && /RÉSULTAT TERMINAL \+ 20/.test(higher),
       name + ' Z prints the reconciliation and names the terminal side');
-    ok(/RÉSULTAT KIWI \+ 30/.test(text({ kiwi: 150, terminal: 120, gap: -30 })), name + ' Z names the Kiwi side');
-    ok(/RÉSULTAT RAPPROCHÉ/.test(text({ kiwi: 150, terminal: 150, gap: 0 })), name + ' Z says a match');
-    ok(/Z terminal non saisi/.test(text({ kiwi: 150 })) && !/RÉSULTAT/.test(text({ kiwi: 150 })), name + ' Z never invents a result without a terminal total');
+    ok(/RÉSULTAT KIWI \+ 30/.test(printZ({ kiwi: 150, terminal: 120, gap: -30 })), name + ' Z names the Kiwi side');
+    ok(/RÉSULTAT RAPPROCHÉ/.test(printZ({ kiwi: 150, terminal: 150, gap: 0 })), name + ' Z says a match');
+    ok(/Z terminal non saisi/.test(printZ({ kiwi: 150 })) && !/RÉSULTAT/.test(printZ({ kiwi: 150 })), name + ' Z never invents a result without a terminal total');
   }
 }
 ok(!caisse.includes('terminalCardTotal = window.KiwiHardware'),
