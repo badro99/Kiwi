@@ -10,8 +10,11 @@ const map = home.metadata();
 const original = gunzipSync(fs.readFileSync('tools/fixtures/home-split/original.js.gz')).toString();
 assert.equal(createHash('sha256').update(original).digest('hex'), map.sha256);
 assert.equal(normalize(home.source()), original, 'live fragments reconstruct the complete original byte for byte');
+/* A fragment marked constant was moved from dateRange.js after this split: its
+ * text is the body core-split-test proves against the dateRange original. */
+const movedConstants = new Map(JSON.parse(fs.readFileSync('tools/fixtures/daterange-split/split.json', 'utf8')).constants.map(c => [c.name, c.body + '\n']));
 for (const p of map.parts) {
-  assert.equal(normalize(fs.readFileSync(p.file, 'utf8')), p.prefix + p.fragments.map(f => original.slice(f.start, f.start + f.length)).join('') + p.suffix, p.name + ': bodies and order unchanged');
+  assert.equal(normalize(fs.readFileSync(p.file, 'utf8')), p.prefix + p.fragments.map(f => f.constant ? movedConstants.get(f.name) : original.slice(f.start, f.start + f.length)).join('') + p.suffix, p.name + ': bodies and order unchanged');
 }
 const window = {};
 vm.runInNewContext(home.live(), { window });

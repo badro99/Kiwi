@@ -348,13 +348,14 @@
     {
       "name": "activity",
       "file": "assets/daterange/activity.js",
-      "prefix": "/* Owner: dashboard activity. Exports: renderFeed, buildOrder, buildLiveFeed, buildCustomFeed.\n * Sibling calls via live owner: rangeBounds.\n * Reads live owner: FEED_BY_VENUE, FEED_EMPTY, FEED_SUB, FEED_TITLE, buildCustomFeed, buildLiveFeed, curUnit, currentRange, effRange, escTxt, getCurrentVenue, getLang, homeSet, liveTickInProgress, ownData, rangeBounds, tradeStr, vData.\n * Reads globalThis: KiwiZoneLaw.\n * Reads window: KiwiDayReport, KiwiDemoClock, KiwiI18n, KiwiNumber, KiwiRefunds, KiwiSales, KiwiVenue, __kiwiFeedOrders. No state is copied. */\n(function () {\n  'use strict';\n  const registry = window.__kiwiHomeRenderers || (window.__kiwiHomeRenderers = Object.create(null));\n  registry['activity'] = function (__state) {\n  function rangeBounds(...args) { return __state.rangeBounds.apply(this, args); }\n",
-      "suffix": "    return Object.freeze({ renderFeed, buildOrder, buildLiveFeed, buildCustomFeed });\n  };\n})();\n",
+      "prefix": "/* Owner: dashboard activity. Exports: renderFeed, buildOrder, buildLiveFeed, buildCustomFeed, FEED_BY_VENUE.\n * Sibling calls via live owner: rangeBounds.\n * Reads live owner: FEED_BY_VENUE, FEED_EMPTY, FEED_SUB, FEED_TITLE, buildCustomFeed, buildLiveFeed, curUnit, currentRange, effRange, escTxt, getCurrentVenue, getLang, homeSet, liveTickInProgress, ownData, rangeBounds, tradeStr, vData.\n * Reads globalThis: KiwiZoneLaw.\n * Reads window: KiwiDayReport, KiwiDemoClock, KiwiI18n, KiwiNumber, KiwiRefunds, KiwiSales, KiwiVenue, __kiwiFeedOrders. No state is copied. */\n(function () {\n  'use strict';\n  const registry = window.__kiwiHomeRenderers || (window.__kiwiHomeRenderers = Object.create(null));\n  registry['activity'] = function (__state) {\n  function rangeBounds(...args) { return __state.rangeBounds.apply(this, args); }\n",
+      "suffix": "    return Object.freeze({ renderFeed, buildOrder, buildLiveFeed, buildCustomFeed, FEED_BY_VENUE });\n  };\n})();\n",
       "exports": [
         "renderFeed",
         "buildOrder",
         "buildLiveFeed",
-        "buildCustomFeed"
+        "buildCustomFeed",
+        "FEED_BY_VENUE"
       ],
       "reads": [
         "FEED_BY_VENUE",
@@ -410,6 +411,10 @@
           "start": 198119,
           "length": 6229,
           "offset": 17944
+        },
+        {
+          "name": "FEED_BY_VENUE",
+          "constant": true
         }
       ],
       "bridges": [
@@ -543,8 +548,8 @@
     {
       "name": "cards",
       "file": "assets/daterange/cards.js",
-      "prefix": "/* Owner: dashboard cards. Exports: renderMix, renderMixPlan, renderSettle, renderPairs, renderInteg, renderNotifBadge, renderEvening, renderStock, renderTimeline, renderProducts, renderStaff, realMixRows, realLowStock, realTopProducts, realPairs, growBars.\n * Sibling calls via live owner: rangeBounds.\n * Reads live owner: EVENING_EMPTY, INTEG_LIST, INTEG_NOTCONN, INTEG_SUB, INTEG_TITLE, LOWSTK_STR, LOW_STOCK_SEUIL, MIX_CENTER_ALL, MIX_EMPTY, PAIRS_MAX_KEYS, PAIRS_MIN_BASKETS, PAIRS_MIN_TOGETHER, PAIRS_STR, PLAN_ACTIVE, PLAN_NAME, PLAN_PENDING, PRODUCTS_COVERAGE, PRODUCTS_EMPTY, PRODUCTS_MANAGE, PRODUCTS_NO_LINES, PRODUCTS_SUB, PRODUCTS_TITLE, PRODUCT_SOLD, RANGE_STR, REAL_MIX, RUPTURE_STR, SETTLE_DETAIL_LBL, SETTLE_LBL, STAFF_EMPTY, STAFF_ONDUTY_STR, STAFF_SUB, STAFF_TITLE, STOCK_EMPTY, STOCK_NO_THRESHOLDS, STOCK_OK_STR, STOCK_SUB_STR, STOCK_TITLE_STR, _eveningOrig, _integOrig, _stockOrig, activeMerchantSlug, animateNumber, curUnit, currentRange, demoRole, dutyBand, effRange, emptyListBody, escTxt, fmtHeures, fmtSettleAmount, frInt, frMoney, getCurrentVenue, getLang, growBars, merchantDayBounds, merchantDayKey, mixByVenue, ownData, parseAmountFromEl, parseIntFromEl, productsByVenue, realLowStock, realMixRows, realPairs, realRefundList, realRoster, realSalesList, realSalesTotals, realTopProducts, renderMixPlan, renderPairs, retailBand, settleByVenue, staffByVenue, tenderAmounts, tenderBucket, timelineWeekTotalByVenue, tradeStr, vData.\n * Reads globalThis: KiwiZoneLaw.\n * Reads window: KiwiBoutiqueCatalog, KiwiBoutiqueVenueKey, KiwiConfig, KiwiEnv, KiwiI18n, KiwiReservations, KiwiRestaurantStock, KiwiSales, KiwiVenue, matchMedia. No state is copied. */\n(function () {\n  'use strict';\n  const registry = window.__kiwiHomeRenderers || (window.__kiwiHomeRenderers = Object.create(null));\n  registry['cards'] = function (__state) {\n  function rangeBounds(...args) { return __state.rangeBounds.apply(this, args); }\n",
-      "suffix": "    return Object.freeze({ renderMix, renderMixPlan, renderSettle, renderPairs, renderInteg, renderNotifBadge, renderEvening, renderStock, renderTimeline, renderProducts, renderStaff, realMixRows, realLowStock, realTopProducts, realPairs, growBars });\n  };\n})();\n",
+      "prefix": "/* Owner: dashboard cards. Exports: renderMix, renderMixPlan, renderSettle, renderPairs, renderInteg, renderNotifBadge, renderEvening, renderStock, renderTimeline, renderProducts, renderStaff, realMixRows, realLowStock, realTopProducts, realPairs, growBars, productsByVenue, staffByVenue.\n * Sibling calls via live owner: rangeBounds.\n * Reads live owner: EVENING_EMPTY, INTEG_LIST, INTEG_NOTCONN, INTEG_SUB, INTEG_TITLE, LOWSTK_STR, LOW_STOCK_SEUIL, MIX_CENTER_ALL, MIX_EMPTY, PAIRS_MAX_KEYS, PAIRS_MIN_BASKETS, PAIRS_MIN_TOGETHER, PAIRS_STR, PLAN_ACTIVE, PLAN_NAME, PLAN_PENDING, PRODUCTS_COVERAGE, PRODUCTS_EMPTY, PRODUCTS_MANAGE, PRODUCTS_NO_LINES, PRODUCTS_SUB, PRODUCTS_TITLE, PRODUCT_SOLD, RANGE_STR, REAL_MIX, RUPTURE_STR, SETTLE_DETAIL_LBL, SETTLE_LBL, STAFF_EMPTY, STAFF_ONDUTY_STR, STAFF_SUB, STAFF_TITLE, STOCK_EMPTY, STOCK_NO_THRESHOLDS, STOCK_OK_STR, STOCK_SUB_STR, STOCK_TITLE_STR, _eveningOrig, _integOrig, _stockOrig, activeMerchantSlug, animateNumber, curUnit, currentRange, demoRole, dutyBand, effRange, emptyListBody, escTxt, fmtHeures, fmtSettleAmount, frInt, frMoney, getCurrentVenue, getLang, growBars, merchantDayBounds, merchantDayKey, mixByVenue, ownData, parseAmountFromEl, parseIntFromEl, productsByVenue, realLowStock, realMixRows, realPairs, realRefundList, realRoster, realSalesList, realSalesTotals, realTopProducts, renderMixPlan, renderPairs, retailBand, settleByVenue, staffByVenue, tenderAmounts, tenderBucket, timelineWeekTotalByVenue, tradeStr, vData.\n * Reads globalThis: KiwiZoneLaw.\n * Reads window: KiwiBoutiqueCatalog, KiwiBoutiqueVenueKey, KiwiConfig, KiwiEnv, KiwiI18n, KiwiReservations, KiwiRestaurantStock, KiwiSales, KiwiVenue, matchMedia. No state is copied. */\n(function () {\n  'use strict';\n  const registry = window.__kiwiHomeRenderers || (window.__kiwiHomeRenderers = Object.create(null));\n  registry['cards'] = function (__state) {\n  function rangeBounds(...args) { return __state.rangeBounds.apply(this, args); }\n",
+      "suffix": "    return Object.freeze({ renderMix, renderMixPlan, renderSettle, renderPairs, renderInteg, renderNotifBadge, renderEvening, renderStock, renderTimeline, renderProducts, renderStaff, realMixRows, realLowStock, realTopProducts, realPairs, growBars, productsByVenue, staffByVenue });\n  };\n})();\n",
       "exports": [
         "renderMix",
         "renderMixPlan",
@@ -561,7 +566,9 @@
         "realLowStock",
         "realTopProducts",
         "realPairs",
-        "growBars"
+        "growBars",
+        "productsByVenue",
+        "staffByVenue"
       ],
       "reads": [
         "EVENING_EMPTY",
@@ -772,6 +779,14 @@
           "start": 211141,
           "length": 646,
           "offset": 45262
+        },
+        {
+          "name": "productsByVenue",
+          "constant": true
+        },
+        {
+          "name": "staffByVenue",
+          "constant": true
         }
       ],
       "bridges": [
