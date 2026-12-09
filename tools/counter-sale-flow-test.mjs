@@ -14,13 +14,16 @@ import caisseTestSource from './caisse-test-source.cjs';
  * répondait `{ ok: true }` à un lot vide. C'est le plus grave de la liste,
  * parce que le produit AFFIRME avoir fait une chose qu'il n'a pas faite.
  *
- * Ce contrôle lit les sources : il n'y a pas de DOM ici, et le vrai parcours
- * navigateur est couvert ailleurs. Ce qu'il empêche, c'est la régression par
+ * Le lot d'envoi et l'étiquette composée sont exécutés ; le reste lit les
+ * sources (pas de DOM ici, le vrai parcours navigateur est couvert ailleurs). Ce qu'il empêche, c'est la régression par
  * réécriture — que quelqu'un remette `ok: true` sur le chemin vide, ou
  * rebranche les deux boutons sur une vente du comptoir. */
 import fs from 'fs';
 import assert from 'assert';
 import queueTestSource from './queue-test-source.cjs';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
+const { declaration } = createRequire(import.meta.url)('./js-declarations.cjs');
 
 let checks = 0;
 async function check(name, fn) { await fn(); checks++; console.log(`✓ ${name}`); }
@@ -30,20 +33,50 @@ const caisse = caisseTestSource(fs.readFileSync(new URL('../kiwi-caisse.html', i
 
 /* ── 1 · l'envoi cuisine ne peut plus mentir ─────────────────────────────── */
 
-await check('an empty send batch is never reported as a successful kitchen send', () => {
-  /* Le défaut exact : `if (!pending) return Promise.resolve({ ok: true, nothing: true });`
-   * suivi d'un appelant qui ne teste que `res.ok`. */
-  assert.ok(!/if \(!pending\) return Promise\.resolve\(\{ ok: true, nothing: true \}\);/.test(serveur),
-    'the unconditional ok:true on an empty batch must be gone');
-  /* Des lignes attendaient et aucune n'a pu partir ⇒ échec franc. */
-  assert.match(serveur, /if \(dropped > 0\) return Promise\.resolve\(\{ ok: false, error: 'unsendable-lines', dropped \}\);/);
+/* Le vrai lot d'envoi (assets/serveur/orders.js), exécuté : on juge ce qu'il
+ * RÉPOND et ce qu'il ENVOIE, pas les lignes du fichier. */
+const sendBatch = (() => {
+  const src = fs.readFileSync(new URL('../assets/serveur/orders.js', import.meta.url), 'utf8');
+  const body = declaration(src.slice(src.indexOf('function svSendOrderBatch(')), 'svSendOrderBatch');
+  return (lines) => {
+    const posts = [], pendingStore = new Map();
+    const ctx = vm.createContext({
+      tableOrders: { T4: lines }, tables: { T4: { orderNo: '' } }, activeRole: { name: 'Nadia' },
+      serviceTableSessions: new Map(), serviceStateVersion: new Map(), serviceBillAwaiting: new Map(),
+      SV_SEND_TIMEOUT_MS: 1000, Promise, Date, Math, Object, Array, JSON, Number, String,
+      svReadPending: (id) => pendingStore.get(id) || null,
+      svWritePending: (id, p) => pendingStore.set(id, p),
+      svForgetPending: (id) => pendingStore.delete(id),
+      svCourseAsk: () => null, svSlug: () => 'cafe-banc', svKnownOffline: () => false,
+      svSetTable: () => {}, serviceOrderRef: (o) => '#' + o.number,
+      svFetchJson: (url, init) => { const b = JSON.parse(init.body); posts.push(b);
+        return Promise.resolve({ status: 200, data: { ok: true, number: 41, lines: b.lines } }); },
+    });
+    vm.runInContext(body, ctx);
+    return ctx.svSendOrderBatch('T4').then((res) => ({ res, posts, lines }));
+  };
+})();
+
+await check('an empty send batch is never reported as a successful kitchen send', async () => {
+  /* Le défaut exact : un lot vide répondait `{ ok: true }`, et l'appelant ne
+   * teste que `res.ok`. Des lignes attendaient, aucune n'a pu partir ⇒ échec franc. */
+  const { res, posts } = await sendBatch([{ name: 'Tajine', qty: 2, price: 90 }, { name: 'Thé', qty: 1, price: 15 }]);
+  assert.deepEqual({ ...res }, { ok: false, error: 'unsendable-lines', dropped: 2 });
+  assert.equal(posts.length, 0, 'nothing reaches the kitchen queue');
+  /* Rien n'attendait : pas un échec, mais pas un envoi non plus. */
+  const idle = await sendBatch([{ id: 'tajine', name: 'Tajine', qty: 2, sentQty: 2, price: 90 }]);
+  assert.equal(idle.res.ok, true); assert.equal(idle.res.nothing, true); assert.equal(idle.posts.length, 0);
 });
 
-await check('a line without an id is counted instead of being silently dropped', () => {
-  assert.ok(!/if \(!dq \|\| !l\.id\) return;/.test(serveur),
-    'the combined guard hid unsendable lines inside the "nothing to send" case');
-  assert.match(serveur, /if \(!l\.id\) \{ dropped\+\+; return; \}/);
-  assert.match(serveur, /'unsendable-lines':/);
+await check('a line without an id is counted instead of being silently dropped', async () => {
+  const { res, posts, lines } = await sendBatch([{ id: 'tajine', name: 'Tajine', qty: 2, price: 90 }, { name: 'Plat libre', qty: 1, price: 40 }]);
+  assert.equal(posts.length, 1);
+  assert.deepEqual(posts[0].lines.map((l) => [l.id, l.qty]), [['tajine', 2]], 'only the priced line leaves');
+  assert.equal(res.ok, true); assert.equal(res.dropped, 1, 'the partial send says what stayed behind');
+  assert.equal(res.nothing, undefined);
+  assert.equal(lines[0].sentQty, 2, 'the acknowledged line is marked sent');
+  assert.equal(lines[1].sentQty, undefined, 'the dropped line still awaits');
+  assert.match(serveur, /'unsendable-lines':/, 'the failure has a message for the waiter');
 });
 
 await check('"Lancer la commande" only announces the kitchen when something left', () => {
@@ -53,7 +86,6 @@ await check('"Lancer la commande" only announces the kitchen when something left
   assert.match(serveur, /rien de nouveau à envoyer/);
   /* Envoi partiel : ce qui est resté à quai doit être dit. */
   assert.match(serveur, /res\.dropped > 0[\s\S]{0,120}NON envoyée\(s\)/);
-  assert.match(serveur, /ok: true, number: j\.number, dropped,/);
 });
 
 await check('the dirty flag survives a send that sent nothing', () => {
