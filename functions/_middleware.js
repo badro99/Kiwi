@@ -202,6 +202,7 @@ function languageCookie(lang) {
 // A revocation read is an authorization dependency. If it is unavailable, the
 // private request is denied; treating the error as active would keep a revoked
 // token alive during the exact outage in which the check cannot be trusted.
+/** @param {import('../types/tenant').AccountSession | null} [sess] */
 async function accountActive(env, aid, sessionVersion = 0, sess = null) {
   if (!env || !env.DB || !aid) return { ok: false, unavailable: true };
   try {

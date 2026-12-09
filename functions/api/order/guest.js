@@ -69,7 +69,7 @@ export async function onRequestGet({ request, env }, deps = {}) {
   if (!env || !env.DB) return json({ ok: false, error: 'not-configured' }, 503);
   const url = new URL(request.url);
   const merchant = String(url.searchParams.get('merchant') || '').trim().toLowerCase().slice(0, 64);
-  const lang = LANGS.includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'fr';
+  const lang = LANGS.find((l) => l === url.searchParams.get('lang')) || 'fr';
   if (!merchant) return json({ ok: false, error: 'merchant-required' }, 400);
   if (await storeSuspended(env, merchant) || !(await orderProEnabled(env, merchant))) {
     return json({ ok: false, error: 'orderpro-off' }, 403);

@@ -71,7 +71,7 @@ export async function onRequestGet({ request, env }, deps = {}) {
   if (quizId && !board) {
     const quiz = findQuiz(doc, quizId);
     if (!quiz) return json({ ok: false, error: 'unknown-quiz' }, 404);
-    const lang = LANGS.includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'fr';
+    const lang = LANGS.find((l) => l === url.searchParams.get('lang')) || 'fr';
     return json({ ok: true, quiz: questionsFor(quiz, lang) }, 200, { 'Cache-Control': 'no-store' });
   }
 

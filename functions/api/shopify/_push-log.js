@@ -112,7 +112,8 @@ export async function logPushes(env, entries, now = Date.now()) {
     const id = String(e.id || '').slice(0, 120);
     if (id && !g.ids.includes(id) && g.ids.length < MAX_IDS) g.ids.push(id);
     /* Seul un échec porte une cause ; une cause inconnue ne compte pas. */
-    if (e.outcome === 'failed' && CAUSES.includes(e.cause)) g.c = addCounts(g.c, { [e.cause]: 1 });
+    const cause = String(e.cause || '');
+    if (e.outcome === 'failed' && CAUSES.includes(cause)) g.c = addCounts(g.c, { [cause]: 1 });
     m.set(e.outcome, g);
     byMerchant.set(String(e.merchant), m);
   }

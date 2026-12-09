@@ -355,6 +355,7 @@ const tillDeviceSeenByDb = new WeakMap();
 /**
  * @param {import('../../types/tenant').MerchantInput} merchant
  * @param {import('../../types/tenant').DeviceInput} deviceId
+ * @param {{ paired?: boolean, label?: string }} [opts]
  */
 export async function recordTillDevice(env, merchant, deviceId, opts) {
   if (!env || !env.DB || !merchant || !DEVICE_ID.test(String(deviceId || ''))) return false;
@@ -505,6 +506,7 @@ export function forgetTillEpoch(merchant, db = null) {
 /**
  * @param {import('../../types/tenant').MerchantInput} merchant
  * @param {import('../../types/tenant').DeviceInput} terminalId
+ * @param {number | null} [epoch]
  */
 export async function terminalToken(authSecret, merchant, terminalId, epoch = null) {
   /* Passing an epoch emits the revocable form used by current pairing flows.
@@ -689,6 +691,7 @@ export function employeeNeedsRefresh(payload) {
  * @param {import('../../types/tenant').MerchantInput} merchant
  * @param {import('../../types/tenant').EmployeeInput} memberId
  */
+/** @returns {Promise<{ ok: true, version: number, legacy: boolean } | { ok: false, unavailable: boolean, version?: number | null }>} */
 export async function employeeAuthRevision(env, merchant, memberId, documentVersion = 0) {
   const docVersion = Math.max(0, Math.round(Number(documentVersion) || 0));
   const store = String(merchant || '').trim();
@@ -1462,7 +1465,7 @@ export async function entitledMerchant(request, env, asked, opts) {
     }
   } catch (_) { /* fall through to operator / demo */ }
   try { if (await isOperator(request, env)) return /** @type {import('../../types/tenant').MerchantSlug | ''} */ (asked); } catch (_) {}
-  return DEMO_MERCHANTS[asked] ? /** @type {import('../../types/tenant').MerchantSlug} */ (asked) : '';
+  return DEMO_MERCHANTS[asked] ? /** @type {import('../../types/tenant').MerchantSlug | ''} */ (asked) : '';
 }
 
 /* Ids retirés du document `team` (pierres tombales `removed: [{ id, ts }]`,
@@ -1476,7 +1479,7 @@ export function teamRemovedIds(teamDoc) {
  * present in this store's Team document. This helper is intentionally exported
  * so the edge gate and staff-only endpoints enforce the same revocation rule. */
 /**
- * @param {import('../../types/tenant').MerchantInput} asked
+ * @param {import('../../types/tenant').MerchantInput} [asked]
  * @returns {Promise<import('../../types/tenant').ActiveEmployee | null>}
  */
 export async function activeEmployee(request, env, asked) {

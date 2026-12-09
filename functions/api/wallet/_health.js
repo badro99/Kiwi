@@ -15,7 +15,7 @@ import { appleConfigured } from './_pkpass.js';
 import { googleConfigured } from './_google.js';
 import { passPushConfigured } from './_notify.js';
 
-const ready = (reason = null) => ({ ok: true, reason });
+const ready = (/** @type {string | null} */ reason = null) => ({ ok: true, reason });
 const down = (reason) => ({ ok: false, reason });
 
 export function walletHealth(env, m) {

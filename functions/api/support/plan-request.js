@@ -47,7 +47,7 @@ export function bankDetails(env) {
 export function requestTask(merchant, plan, cycle) {
   const p = planCatalog().find((x) => x.id === plan);
   if (!p || !['monthly', 'annual'].includes(cycle) || (cycle === 'annual' && !p.annual)) return null;
-  const price = cycle === 'annual' ? `${p.annual.total} MAD par an (${p.annual.monthly} MAD/mois)` : `${p.monthly} MAD par mois`;
+  const price = cycle === 'annual' && p.annual ? `${p.annual.total} MAD par an (${p.annual.monthly} MAD/mois)` : `${p.monthly} MAD par mois`;
   return {
     title: `Activer ${p.name} · ${cycle === 'annual' ? 'annuel' : 'mensuel'} (demande du client)`,
     detail: `Fin d'essai : le propriétaire de ${merchant} demande ${p.name}, cycle ${cycle === 'annual' ? 'annuel' : 'mensuel'}, ${price}. Référence de virement : ${paymentReference(merchant)}. À activer dans la console après réception du paiement.`,

@@ -28,7 +28,9 @@ export const MENTIONS = {
   tax: 'Taxe de séjour : collectée pour le compte de la commune, hors champ de la TVA.',
   round: 'Arrondi : écart de conversion TTC en HT, hors TVA.',
 };
-const problem = (code) => { throw Object.assign(new Error(code), { code }); };
+/** @param {string} code
+ * @returns {never} */
+function problem(code) { throw Object.assign(new Error(code), { code }); }
 
 export function normSettings(raw) {
   const s = raw && typeof raw === 'object' ? raw : {};

@@ -14,7 +14,7 @@
  * Each part is the last 24 characters of the bare id; the whole id stops at 64.
  * These ids are stored in merchants' catalogues: never change the format. */
 
-const bare = (id) => String(id == null ? '' : id).slice(0, 160).split('/').pop();
+const bare = (id) => String(id == null ? '' : id).slice(0, 160).split('/').pop() || '';
 
 /* The order-and-line key shared by the sale and its reversals. */
 export const lineKey = (orderRef, lineId) => `${bare(orderRef).slice(-24)}-${bare(lineId).slice(-24)}`;

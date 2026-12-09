@@ -89,12 +89,12 @@ export async function checkoutGate({ request, env, merchant, actor, stay, body, 
     if (proof.response) return { response: proof.response };
     approvedBy = proof.approvedBy;
   }
-  const corrected = overstay?.policy === 'date-corrected';
+  const corrected = overstay?.policy === 'date-corrected' ? late : null;   // une date corrigée suppose un dépassement
   const checkout = {
     ...balance, ...(approvedBy ? { approvedBy } : {}), forced: owed, actor, at: now,
     ...(onAccount ? { settlement: 'account', billedTo: account } : {}),
-    actualDepartureAt: corrected ? (endAtFor(late.bookedCheckOut, stay.hotel.departureTime) || now) : now,
-    actualDepartureDate: corrected ? late.bookedCheckOut : today,
+    actualDepartureAt: corrected ? (endAtFor(corrected.bookedCheckOut, stay.hotel.departureTime) || now) : now,
+    actualDepartureDate: corrected ? corrected.bookedCheckOut : today,
     billingPolicy: overstay?.policy === 'billed' ? 'overstay-billed' : 'booked-nights-retained',
     ...(overstay ? { overstay } : {}),
     cancellationFeeCents: 0,

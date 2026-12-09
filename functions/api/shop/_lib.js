@@ -74,6 +74,10 @@ export function normalizePhone(raw) {
   return m ? '+212' + m[1] : '';
 }
 
+/**
+ * @returns {{ error: 'name' | 'phone' | 'city' | 'address', customer?: undefined }
+ *   | { error?: undefined, customer: { name: string, phone: string, city: string, address: string, note: string, cityId?: number } }}
+ */
 export function cleanCustomer(raw) {
   const c = raw && typeof raw === 'object' ? raw : {};
   const out = {

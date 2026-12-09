@@ -139,6 +139,7 @@ async function readCapped(res, maxBytes) {
   return outBuf;
 }
 
+/** @returns {Promise<{ error: 'url-forbidden' | 'url-redirect' | 'url-status' | 'url-fetch' | 'js-only', text?: undefined } | { error?: undefined, text: string }>} */
 export async function fetchUrlText(url) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), URL_TIMEOUT_MS);
@@ -157,7 +158,7 @@ export async function fetchUrlText(url) {
       if (!location || hop === 5) return { error: 'url-redirect' };
       current = new URL(location, current).href;
     }
-    if (!res.ok) return { error: 'url-status' };
+    if (!res || !res.ok) return { error: 'url-status' };
     /* arrayBuffer() lisait la réponse EN ENTIER avant que MAX_HTML_BYTES ne la
      * tronque : la borne ne bornait rien, seul le délai de 8 s limitait ce
      * qu'un serveur hostile pouvait faire tenir en mémoire. On lit par blocs et

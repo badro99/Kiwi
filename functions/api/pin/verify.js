@@ -76,7 +76,7 @@ export async function onRequestPost(context) {
   const kindPerm = merchant && action && Catalog.ACTION_PERM[String(action.kind || '')];
   const ruling = kindPerm ? await decide(env, merchant, verified.staff, kindPerm, employeeRoleOpensDashboard(verified.staff.role)) : null;
   if (ruling && ruling.unavailable) return json({ error: 'permissions-unavailable' }, 503);
-  if (merchant && action && action.kind === 'refund' && ruling.ok) {
+  if (merchant && action && action.kind === 'refund' && ruling && ruling.ok) {
     approval = await managerRefundProof(env.AUTH_SECRET, {
       merchant, staffId: verified.staff.id, staffName: verified.staff.name, staffRole: verified.staff.role,
       refundId: action.refundId, originalSaleId: action.originalSaleId, amountCents: action.amountCents,
@@ -87,7 +87,7 @@ export async function onRequestPost(context) {
   /* Un mouvement de stock discrétionnaire déclaré au comptoir : la capacité est
    * liée aux identifiants exacts des mouvements, donc elle n'autorise pas une
    * autre sortie que celle qu'on vient de montrer au responsable. */
-  if (!approval && merchant && action && action.kind === 'inventory' && ruling.ok) {
+  if (!approval && merchant && action && action.kind === 'inventory' && ruling && ruling.ok) {
     approval = await managerStockProof(env.AUTH_SECRET, {
       merchant, staffId: verified.staff.id, staffName: verified.staff.name,
       staffRole: verified.staff.role, movementIds: action.movementIds,
@@ -119,7 +119,7 @@ export async function onRequestPost(context) {
     if (recorded) unlocked = await unlockSession(request, env);
     else if ((await sessionLockState(env, await readAccountSession(request, env))).locked) return json({ error: 'tier-unavailable' }, 503);
     if (tier) {
-      try { const st = await faceMarkState(request, env, tier); if (st.status === 'ok') faceMark = st.mark; } catch (_) {}
+      try { const st = await faceMarkState(request, env, tier); if (st.status === 'ok') faceMark = st.mark || ''; } catch (_) {}
     }
   }
 

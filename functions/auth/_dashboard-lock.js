@@ -127,7 +127,7 @@ export async function lockSession(env, sess) {
 export async function unlockSession(request, env) {
   const sess = await readAccountSession(request, env);
   const sid = sidOf(sess);
-  if (!sid || !env.DB) return false;
+  if (!sess || !sid || !env.DB) return false;
   try {
     await env.DB.prepare('DELETE FROM session_locks WHERE sid = ? AND account_id = ?').bind(sid, String(sess.aid)).run();
     return true;

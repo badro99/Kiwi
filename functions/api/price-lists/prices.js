@@ -88,7 +88,7 @@ export async function onRequestPost({ request, env }) {
     const main = await mainPrices(env, merchant);
     const stmts = [];
     const current = b.preview ? await listPrices(env, { id: listId, owner: merchant }) : null;
-    const plan = { total: 0, changed: 0, belowCost: 0, samples: [] };
+    const plan = { total: 0, changed: 0, belowCost: 0, samples: /** @type {Record<string, any>[]} */ ([]) };
     for (const [key, p] of main) {
       if (p.archived || (only && !only.has(key)) || !(p.cents > 0)) continue;   // un article à 0 au principal reste hors tarif
       const cents = derivePrice(p.cents, pct, step);

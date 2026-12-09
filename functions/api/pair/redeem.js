@@ -58,7 +58,7 @@ const WIDE_PREFIX = 'pairw|';
 function limiterKeys(request) {
   const { narrow, wide } = sourceKeys(clientAddress(request));
   return [narrow ? { key: narrow, max: MAX_FAILS } : null,
-          wide ? { key: WIDE_PREFIX + wide, max: WIDE_MAX_FAILS } : null].filter(Boolean);
+          wide ? { key: WIDE_PREFIX + wide, max: WIDE_MAX_FAILS } : null].filter((k) => k !== null);
 }
 
 function pendingRole(row) {

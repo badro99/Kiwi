@@ -40,7 +40,7 @@ export async function onRequestPatch(context) {
     const status=b.status===undefined?task.status:String(b.status),outcome=b.outcome===undefined?task.outcome:clean(b.outcome,2000);
     const assignee=b.assignee===undefined?task.assignee:clean(b.assignee,100),due=b.due_ts===undefined?task.due_ts:stamp(b.due_ts);
     const snooze=status==='snoozed'?stamp(b.snoozed_until===undefined?task.snoozed_until:b.snoozed_until):null;
-    if(!['open','in_progress','snoozed','resolved'].includes(status)||Number.isNaN(due)||status==='snoozed'&&!(snooze>Date.now()))return json({error:'invalid-task-state'},400);
+    if(!['open','in_progress','snoozed','resolved'].includes(status)||Number.isNaN(due)||status==='snoozed'&&!((snooze??0)>Date.now()))return json({error:'invalid-task-state'},400);
     if(status==='resolved'&&outcome.length<3)return json({error:'outcome-required'},400);
     if(!(await ownerValid(context.env,assignee)))return json({error:'assignee-not-found'},400);
     const now=Date.now(),actor=await operatorActor(context.request,context.env),mutation=crypto.randomUUID();

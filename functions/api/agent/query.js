@@ -78,7 +78,7 @@ export async function onRequestPost({ request, env }) {
         for (const part of sp.parts) { const m = t[part.method] || (t[part.method] = { count: 0, cents: 0 }); const c = Math.min(part.amountCents, Math.max(0, left)); m.cents += c; left -= c; }
         if (left > 0) { const m = t[sp.method] || (t[sp.method] = { count: 0, cents: 0 }); m.cents += left; }
       }
-      const summary = buckets.flatMap(b => Object.entries(tender.get(b.day)).sort(([a], [c]) => (a < c ? -1 : a > c ? 1 : 0))
+      const summary = buckets.flatMap(b => Object.entries(tender.get(b.day) || {}).sort(([a], [c]) => (a < c ? -1 : a > c ? 1 : 0))
         .map(([method, v]) => ({ day: b.day, method, count: v.count, amount_cents: v.cents })));
       const days = buckets.filter(b => b.count || b.refundCount).map(b => ({ day: b.day, tickets: b.count, amount_cents: b.cents, refund_count: b.refundCount, refund_cents: b.refundCents }));
       result = { from: r.from, to: r.to, currency: 'MAD', rows: summary, days };

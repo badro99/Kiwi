@@ -38,7 +38,7 @@ const ABANDONED_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 function clientKeys(request) {
   const { narrow, wide } = sourceKeys(clientAddress(request));
   return [narrow ? { key: 'print:' + narrow, max: MAX_FAILS } : null,
-          wide ? { key: 'printw:' + wide, max: WIDE_MAX_FAILS } : null].filter(Boolean);
+          wide ? { key: 'printw:' + wide, max: WIDE_MAX_FAILS } : null].filter((k) => k !== null);
 }
 
 function cleanName(s, fallback) {

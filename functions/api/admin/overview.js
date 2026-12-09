@@ -209,7 +209,7 @@ export async function onRequestGet(context) {
      * établissement suspendu ne facture plus : il sort du MRR et se compte à
      * part, sinon un client parti resterait du chiffre d'affaires. */
     const tiers = new Map();
-    const mrr = { total: 0, custom: 0, customStores: 0, untariffed: 0, suspended: 0, suspendedAmount: 0, excluded: 0, contributions: [] };
+    const mrr = { total: 0, custom: 0, customStores: 0, untariffed: 0, suspended: 0, suspendedAmount: 0, excluded: 0, contributions: /** @type {{ merchant: any, name: any, plan: any, status: string, amount: number | null }[]} */ ([]) };
     for (const s of real) {
       const suspended = s.status === 'suspended' ||
         (s.owner && s.owner.status === 'suspended');

@@ -99,17 +99,60 @@ compare('type errors', errors, base.errors || {}, byFile);
 compare('@ts escape hatches', hatches, base.hatches || {});
 compare('null-safety errors (strictNullChecks)', nullErrors, base.nullErrors || {}, nullByFile);
 
+/* A folder brought to zero is held there whole (9 Dec 2026). Each folder in
+ * `strictFolders` (and everything below it) carries no type error, no
+ * null-safety error and no escape hatch: a file added there later, or one
+ * that was never pinned, fails on its first error instead of starting a new
+ * pin. KIWI_UPDATE_TS_BASELINE=1 adds every folder of functions/ that is now
+ * clean in both passes; it never removes one. */
+const ancestors = (file) => {
+  const out = [];
+  for (let d = path.dirname(file); d.startsWith('functions/'); d = path.dirname(d)) out.push(d);
+  return out;
+};
+const dirty = new Set();
+for (const count of [errors, nullErrors, hatches]) {
+  for (const [file, n] of Object.entries(count)) if (n) for (const d of ancestors(file)) dirty.add(d);
+}
+const strict = Array.isArray(base.strictFolders) ? base.strictFolders : [];
+for (const dir of strict) {
+  if (!fs.existsSync(path.join(root, dir))) { fail(`${dir}: held at zero in strictFolders, but the folder is gone (drop it from the baseline by hand)`); continue; }
+  for (const [kind, count, detail] of [['type errors', errors, byFile], ['null-safety errors', nullErrors, nullByFile], ['@ts escape hatches', hatches, null]]) {
+    for (const [file, n] of Object.entries(count)) {
+      if (!n || !file.startsWith(dir + '/')) continue;
+      fail(`${file}: ${n} ${kind} in ${dir}/, a folder held at zero`);
+      if (detail && detail[file]) for (const l of detail[file].slice(0, 8)) console.log('      ' + l);
+    }
+  }
+}
+const cleanFolders = [];
+(function folders(dir) {
+  for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+    if (!e.isDirectory()) continue;
+    const sub = dir + '/' + e.name;
+    if (!dirty.has(sub) && walk(path.join(root, sub)).length) cleanFolders.push(sub);
+    folders(sub);
+  }
+})('functions');
+const held = (dir, set) => set.some((s) => dir === s || dir.startsWith(s + '/'));
+const newlyClean = cleanFolders.filter((d) => !held(d, strict));
+const topmost = (list) => [...new Set(list)].sort().filter((d, _, all) => !all.some((s) => s !== d && d.startsWith(s + '/')));
+
 const total = Object.values(errors).reduce((a, b) => a + b, 0);
 const pinnedTotal = Object.values(base.errors || {}).reduce((a, b) => a + b, 0);
-if (lowered.length) {
+if (newlyClean.length && !(update && !failed)) {
+  console.log(`  ! at zero, hold them with KIWI_UPDATE_TS_BASELINE=1: ${topmost(newlyClean).join(' · ')}`);
+}
+if (lowered.length || (newlyClean.length && update && !failed)) {
   if (update && !failed) {
-    const next = { note: base.note, errors: {}, hatches: {}, nullErrors: {} };
+    const next = { note: base.note, errors: {}, hatches: {}, nullErrors: {}, strictFolders: topmost([...strict, ...newlyClean]) };
+    if (newlyClean.length) console.log(`  ✓ held at zero from now on: ${topmost(newlyClean).join(' · ')}`);
     for (const [f, n] of Object.entries(errors).sort()) if (n) next.errors[f] = Math.min(n, (base.errors || {})[f] ?? n);
     for (const [f, n] of Object.entries(nullErrors).sort()) if (n) next.nullErrors[f] = Math.min(n, (base.nullErrors || {})[f] ?? n);
     for (const [f, n] of Object.entries(hatches).sort()) if (n) next.hatches[f] = Math.min(n, (base.hatches || {})[f] ?? n);
     fs.writeFileSync(BASELINE, JSON.stringify(next, null, 2) + '\n');
-    console.log(`  ✓ baseline lowered: ${lowered.join(' · ')}`);
-  } else {
+    if (lowered.length) console.log(`  ✓ baseline lowered: ${lowered.join(' · ')}`);
+  } else if (lowered.length) {
     console.log(`  ! below the pin, lower it with KIWI_UPDATE_TS_BASELINE=1: ${lowered.join(' · ')}`);
   }
 }
@@ -120,4 +163,5 @@ if (failed) {
 const nullTotal = Object.values(nullErrors).reduce((a, b) => a + b, 0);
 const nullPinned = Object.values(base.nullErrors || {}).reduce((a, b) => a + b, 0);
 console.log(`✓ typecheck-ratchet · ${total} type errors in ${Object.keys(errors).length} files (pinned ${pinnedTotal}), `
-  + `${nullTotal} null-safety errors in ${Object.keys(nullErrors).length} files (pinned ${nullPinned}), none above its pin`);
+  + `${nullTotal} null-safety errors in ${Object.keys(nullErrors).length} files (pinned ${nullPinned}), none above its pin, `
+  + `${strict.length} folders held at zero`);

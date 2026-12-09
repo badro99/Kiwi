@@ -181,7 +181,8 @@ export function promoOverflow(raw) {
 }
 
 export function sanitizeMenu(raw, now = Date.now()) {
-  const out = { langs: CORE.slice(), cats: [], items: [], stations: [], kitchenId: '', opts: [], formulaTemplates: [] };
+  /** @typedef {Record<string, any>[]} Rows */
+  const out = { langs: CORE.slice(), cats: /** @type {Rows} */ ([]), items: /** @type {Rows} */ ([]), stations: /** @type {Rows} */ ([]), kitchenId: '', opts: /** @type {Rows} */ ([]), formulaTemplates: /** @type {Rows} */ ([]) };
   if (!raw || typeof raw !== 'object') return out;
   out.langs = normalizeMenuLangs(raw.langs);
   // La cuisine — le poste qui reçoit tout ce qu'aucune catégorie n'envoie
@@ -585,8 +586,9 @@ export async function onRequestGet(context) {
   const { orderpro, menuLangs, menuNutrition, zone } = switches;
   const signature = row ? menuSignature({ name: row.name, type: row.type, orderpro, menuLangs, menuNutrition, zone }) : '';
   if (row && row.data == null && known) {
-    if (menuTagFresh(known, merchant, row, signature, now)) {
-      return new Response(null, { status: 304, headers: { 'Cache-Control': 'private, no-cache', ETag: menuEtag(merchant, row, signature, known.next) } });
+    const tag = menuTagFresh(known, merchant, row, signature, now) ? menuEtag(merchant, row, signature, known.next) : null;
+    if (tag) {
+      return new Response(null, { status: 304, headers: { 'Cache-Control': 'private, no-cache', ETag: tag } });
     }
     /* Same text, but a switch or the clock moved: read it after all. */
     try { row = await env.DB.prepare(FULL).bind(merchant).first(); } catch (_) { row = null; readable = false; }

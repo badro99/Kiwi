@@ -200,7 +200,7 @@ export function validateVisionData(raw, locale = 'fr') {
     else sizeRun.push({ size, qty });
   }
   const rawPack = entities.packQty == null || entities.packQty === '' ? null : Number(entities.packQty);
-  const packQty = Number.isSafeInteger(rawPack) && rawPack > 0 ? rawPack : null;
+  const packQty = rawPack != null && Number.isSafeInteger(rawPack) && rawPack > 0 ? rawPack : null;
   if (rawRun.length > 40 || (rawPack != null && rawPack !== 0 && packQty == null)) issues.push('invalid-size-run');
   if (sizeRun.length && packQty != null && sizeRun.reduce((sum, r) => sum + r.qty, 0) !== packQty) issues.push('size-run-mismatch');
   const clipped = (value, limit) => String(value || '').length > limit;

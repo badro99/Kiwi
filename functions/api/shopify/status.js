@@ -17,7 +17,7 @@ import { operatorActor, namedOperatorId } from '../../auth/_lib.js';
 const n = (v) => Math.max(0, Number(v) || 0);
 const clean = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 const key = (v) => clean(v, 160).toLowerCase();
-const gidTail = (v) => clean(v, 160).split('/').pop().replace(/[^A-Za-z0-9_-]/g, '').slice(-28);
+const gidTail = (v) => (clean(v, 160).split('/').pop() || '').replace(/[^A-Za-z0-9_-]/g, '').slice(-28);
 
 function shapeConnection(row) {
   if (!row) return null;

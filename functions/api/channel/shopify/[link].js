@@ -292,7 +292,7 @@ async function applyShopifyOrderStock(env, merchant, order) {
       // Kiwi had fewer pieces than Shopify sold: no negative move is journalled,
       // but the shortfall is reported so the merchant can reconcile the count.
       short += qty - take;
-      left.set(kiwiVariantId, left.get(kiwiVariantId) - take);
+      left.set(kiwiVariantId, (left.get(kiwiVariantId) || 0) - take);
       at = Number.isFinite(orderedAt) ? orderedAt : Math.max(at + 1, Number(variant.baseAt || variant.stockAt || 0) + 1);
       data.moves.push({ id: moveId, vid: kiwiVariantId, d: -take, at, why: take ? 'vente' : 'solde-shopify', ref: `shopify:${ref}`.slice(0, 64) });
       existing.add(moveId); applied++;

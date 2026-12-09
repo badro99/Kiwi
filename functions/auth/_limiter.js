@@ -82,6 +82,7 @@ export async function limitCheck(request, env, scope, identity = '') {
 
 /* Un essai raté de plus. Fenêtre glissante par redémarrage : passé
    LIMIT_WINDOW_MS la ligne repart à 1, donc elle expire d'elle-même. */
+/** @param {number[] | null} [ladder] */
 export async function limitFail(request, env, scope, identity = '', maxFails = LIMIT_MAX_FAILS, ladder = null, windowMs = LIMIT_WINDOW_MS) {
   const k = limiterKey(request, scope, identity);
   if (!k) return true;
@@ -131,6 +132,7 @@ export async function limitClear(request, env, scope, identity = '') {
  * les fautes d'avant (l'alternance sept faux / un vrai reste comptée).
  * Aucun blocage long : la pause est celle de l'échelle passée par l'appelant.
  * Renvoie { ok:true, key, until } ou { ok:false, response } (429 ou 503). */
+/** @param {number[] | null} [ladder] */
 export async function limitReserve(request, env, scope, identity = '', maxFails = LIMIT_MAX_FAILS, ladder = null) {
   const k = limiterKey(request, scope, identity);
   if (!k) return { ok: true, key: '', until: null };

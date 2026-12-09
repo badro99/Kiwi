@@ -388,13 +388,13 @@ export async function onRequestGet({ request, env }) {
      décale rien (avec OFFSET il répétait une ligne). */
   let cursor = null;
   if (params.has('after')) {
-    const m = /^(\d{1,16}):(.+)$/s.exec(params.get('after'));
+    const m = /^(\d{1,16}):(.+)$/s.exec(params.get('after') || '');
     if (!m || !Number.isSafeInteger(Number(m[1]))) return json({ error: 'bad-cursor' }, 400);
     cursor = { ts: Number(m[1]), id: m[2] };
   }
   const period = {};
   for (const key of ['since', 'until']) if (params.has(key)) {
-    const raw = params.get(key), value = Number(raw);
+    const raw = params.get(key) || '', value = Number(raw);
     if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < 0 || value > 8640000000000000) return json({ error: 'bad-period' }, 400);
     period[key] = value;
   }

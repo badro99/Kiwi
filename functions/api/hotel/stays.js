@@ -904,7 +904,8 @@ export async function onRequestPost({ request, env }) {
     // contract quote wins outright and retires any direct snapshot; otherwise
     // the validated direct snapshot rules. Superseded snapshots move to
     // pricingHistory — history, never a competing active source.
-    const contractActive = !!(commercial && commercial.quoted && commercial.quote);
+    const contract = commercial && commercial.quoted && commercial.quote ? { terms: commercial, quote: commercial.quote } : null;
+    const contractActive = !!contract;
     const directActive = !contractActive && !!(pricing && pricing.kind === 'direct');
     if (standaloneDirect && directActive && pricing) {
       // The validated snapshot is the terms now: carry its meal plan and
@@ -923,8 +924,8 @@ export async function onRequestPost({ request, env }) {
     const prevSnap = (old && old.commercial && old.commercial.quoted && old.commercial.quote)
       ? { kind: 'contract', accountId: old.commercial.accountId || '', board: old.commercial.board || '', totalCents: old.commercial.quote.totalCents || 0, acceptedAt: old.commercial.acceptedAt || 0 }
       : (old && old.pricing && old.pricing.kind === 'direct' ? old.pricing : null);
-    const nextSnap = contractActive
-      ? { kind: 'contract', accountId: commercial.accountId || '', board: commercial.board || '', totalCents: commercial.quote.totalCents || 0, acceptedAt: commercial.acceptedAt || 0 }
+    const nextSnap = contract
+      ? { kind: 'contract', accountId: contract.terms.accountId || '', board: contract.terms.board || '', totalCents: contract.quote.totalCents || 0, acceptedAt: contract.terms.acceptedAt || 0 }
       : (directActive ? pricing : null);
     const snapMode = (s) => !s ? '' : (s.kind === 'contract' ? 'contract' : (s.agreed ? 'direct-agreed' : 'direct-configured'));
     const agreedMoved = !!(prevSnap && nextSnap && prevSnap.agreed && nextSnap.agreed
@@ -932,8 +933,8 @@ export async function onRequestPost({ request, env }) {
     if (prevSnap && nextSnap && (snapMode(prevSnap) !== snapMode(nextSnap) || agreedMoved)) {
       pricingHistory.push({ ...prevSnap, supersededAt: now });
     }
-    if (contractActive) {
-      total = commercial.quote.totalCents / 100;
+    if (contract) {
+      total = contract.quote.totalCents / 100;
       rate = nights > 0 ? Math.round(total / nights * 100) / 100 : total;
       pricing = null;
     } else if (directActive) {

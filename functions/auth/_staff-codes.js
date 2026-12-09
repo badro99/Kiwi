@@ -78,6 +78,7 @@ export async function rotateStaffRow(env, row, start = 0, budget = 250) {
   if (start + budget < 10000 && signers.length) return null;
   throw new Error('staff-code-key-unavailable');
 }
+/** @param {string | null} [memberId] */
 export async function codeDocument(env, merchant, feature, doc, seal = false, memberId = null) {
   if (!doc || !['team', 'employee-access'].includes(feature)) return doc;
   const copy = structuredClone(doc);
