@@ -81,9 +81,6 @@ const ESCAPER = /(?:(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:function\s*\
  * in front of one. */
 const FORMULAS = ['=1+1', '+1+1', '-1+1', '@SUM(A1)', '=HYPERLINK("http://x","y")'];
 const LED = ['\t=1+1', '\r=1+1'];
-/* Escapers that guard the four sigils but not a tab- or CR-led formula. A known
- * gap, listed so it stays visible: once fixed, the entry must go (checked below). */
-const KNOWN_LED_GAP = new Set(['assets/team-hours.js:csv']);
 function escapers(rel) {
   const src = read(rel), out = [];
   for (const g of src.matchAll(SIGIL_GUARD)) {
@@ -117,9 +114,7 @@ for (const rel of csvProducers.filter((r) => !STATIC_ONLY.has(r))) {
     if (typeof fn !== 'function') continue;
     const id = `${file}:${name.replace(/@\d+$/, '')}`;
     for (const f of FORMULAS) ok(`${id} neutralises ${JSON.stringify(f)}`, firstCell(fn, f).startsWith("'"));
-    const led = LED.every((f) => firstCell(fn, f).startsWith("'"));
-    if (KNOWN_LED_GAP.has(id)) ok(`${id} is still a known tab/CR gap (fixed? remove it from KNOWN_LED_GAP)`, !led);
-    else ok(`${id} neutralises tab- and CR-led formulas`, led);
+    for (const f of LED) ok(`${id} neutralises ${JSON.stringify(f)}`, firstCell(fn, f).startsWith("'"));
     ok(`${id} leaves an ordinary value alone`, firstCell(fn, 'Café 12').startsWith('Café 12'));
   }
 }
