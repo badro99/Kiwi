@@ -1288,8 +1288,8 @@
     "sha": "0863e9ddc60fb088"
   },
   "assets/inventory-ledger.js": {
-    "v": "23",
-    "sha": "66bf5788f87a6c22"
+    "v": "24",
+    "sha": "271ec5afbfcda3b2"
   },
   "assets/inventory-scan.js": {
     "v": "1",
@@ -1572,8 +1572,8 @@
     "sha": "c7b39a2ab9df9e55"
   },
   "assets/kitchen-print-queue.js": {
-    "v": "50",
-    "sha": "00fd43ffa9edadfe"
+    "v": "51",
+    "sha": "2d87fe9294f20f7e"
   },
   "assets/kitchen-relay.js": {
     "v": "27",
@@ -2820,8 +2820,8 @@
     "sha": "e809a3cf21615713"
   },
   "assets/printer/storage-relief.js": {
-    "v": "1",
-    "sha": "5d897faadf211845"
+    "v": "2",
+    "sha": "cf81f15ad3011a8f"
   },
   "assets/printer/transports.js": {
     "v": "22",

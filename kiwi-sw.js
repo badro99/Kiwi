@@ -80,7 +80,7 @@ var SHELL = [
   '/assets/printer-health.js?v=3',
   '/assets/printer/station-backup.js?v=4',
   '/assets/printer/print-diag.js?v=3',
-  '/assets/printer/storage-relief.js?v=1',
+  '/assets/printer/storage-relief.js?v=2',
   '/assets/loyalty-rules.js?v=18',
   '/assets/clients-store-vault.js?v=36',
   '/assets/caisse-strings.js?v=6',
@@ -547,7 +547,7 @@ var SHELL = [
   '/assets/delivery-collect.js?v=4',
   /* One stock across owner dashboard and till. Catalog metadata is a cloud
      document; quantities are append-only movements, both usable offline. */
-  '/assets/inventory-ledger.js?v=23',
+  '/assets/inventory-ledger.js?v=24',
   '/assets/maison-stock-movements.js?v=11',
   '/assets/caisse-stock-sync.js?v=10',
   '/assets/pos-inventory-count.js?v=24',
@@ -632,7 +632,7 @@ var SHELL = [
   /* File locale durable et dédupliquée des bons cuisine. Sans ce module hors
      ligne, une commande prise pendant une coupure pourrait atteindre la
      cuisine à l'écran sans jamais sortir sur la thermique. */
-  '/assets/kitchen-print-queue.js?v=50',
+  '/assets/kitchen-print-queue.js?v=51',
   '/assets/food-production-print.js?v=2',
   '/assets/pos-sale.js?v=46',
   '/assets/pos-dispatch.js?v=705',

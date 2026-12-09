@@ -1034,7 +1034,7 @@
       /* L'état de la file part au serveur (document printdiag), pour qu'une file arrêtée se voie à distance. */
       if (host && !document.getElementById('print-diag-script')) { var d = document.createElement('script'); d.id = 'print-diag-script'; d.src = '/assets/printer/print-diag.js?v=3'; d.defer = true; host.appendChild(d); }
       /* Stockage plein : retire la copie locale du grand livre des ventes quand IndexedDB a la même (assets/printer/storage-relief.js). */
-      if (host && !document.getElementById('storage-relief-script')) { var sr = document.createElement('script'); sr.id = 'storage-relief-script'; sr.src = '/assets/printer/storage-relief.js?v=1'; sr.defer = true; host.appendChild(sr); }
+      if (host && !document.getElementById('storage-relief-script')) { var sr = document.createElement('script'); sr.id = 'storage-relief-script'; sr.src = '/assets/printer/storage-relief.js?v=2'; sr.defer = true; host.appendChild(sr); }
       if (!host || document.getElementById('printer-health-script') || !document.getElementById('toast-stack')) return;
       var s = document.createElement('script'); s.id = 'printer-health-script'; s.src = '/assets/printer-health.js?v=3'; s.defer = true; host.appendChild(s);
     }, 12000);

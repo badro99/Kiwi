@@ -651,6 +651,22 @@
   if (window.KiwiDashboardBoot?.whenUnlocked) window.KiwiDashboardBoot.whenUnlocked(startBackgroundSync);
   else startBackgroundSync();
 
+  /* Stockage du navigateur plein ailleurs (Pasta Corner, 9 déc. 2026 : la file
+   * d'impression ne s'écrivait plus, ce registre en tenait 37 %). write() ne
+   * refond l'historique à 1 000 lignes que si SA propre écriture échoue, ce qui
+   * n'arrivait jamais : les petites écritures passaient encore, les grandes des
+   * autres non. assets/printer/storage-relief.js appelle donc ceci quand le
+   * stockage est plein. Même règle que write() : seules les lignes acquittées
+   * par le serveur se fondent dans le solde, la file reste entière. */
+  function relieveStorage() {
+    try {
+      var d = read(), before = d.rows.length;
+      if (before <= 1000) return 0;
+      write(compact(d, 1000, 1000));
+      return Math.max(0, before - read().rows.length);
+    } catch (_) { return 0; }
+  }
+
   window.KiwiInventory = {
     isReal: real, merchant: merchant, terminalId: terminalId, unitId: unitId, locationId: locationId,
     add: add, addMany: addMany, acknowledge: acknowledge, reverse: reverse,
@@ -658,5 +674,6 @@
     sync: sync, pending: function () { return read().queued.length; }, status: status,
     synced: function () { return !!read().synced; }, refused: refused, approveRefused: approveRefused,
     subscribe: function (fn) { subs.add(fn); return function () { subs.delete(fn); }; },
+    relieveStorage: relieveStorage,
   };
 }());

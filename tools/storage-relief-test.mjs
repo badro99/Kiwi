@@ -126,6 +126,49 @@ console.log('■ Stockage plein · la copie locale du grand livre part, rien d\'
 }
 
 {
+  // Pasta Corner, 9 déc. au soir : la vraie cause était l'historique du stock (37 %)
+  // et le registre des appairages (15 %). Le vrai inventory-ledger.js tourne ici.
+  const rows = [];
+  for (let i = 0; i < 3000; i++) rows.push({ id: 'r' + i, itemId: 'it' + (i % 7), variantId: '', locationId: 'principal', qty: (i % 3) - 1, reason: i < 7 ? 'opening' : 'sale', cursor: i + 1, ts: i });
+  for (let i = 0; i < 5; i++) rows.push({ id: 'unsent' + i, itemId: 'it1', variantId: '', locationId: 'principal', qty: -1, reason: 'sale', cursor: 0, ts: 9000 + i });
+  const doc = { cursor: 3000, base: { 'it0||principal': 10 }, rows, queued: [{ id: 'unsent0' }, { id: 'unsent1' }], unitId: '', locationId: '', economatLocationId: '', opened: [], synced: 1 };
+  const total = (d) => {
+    const t = {};
+    Object.entries(d.base).forEach(([k, v]) => { const it = k.split('|')[0]; t[it] = (t[it] || 0) + v; });
+    d.rows.forEach((r) => { t[r.itemId] = (t[r.itemId] || 0) + r.qty; });
+    return JSON.stringify(Object.entries(t).sort());
+  };
+  const now = Date.now();
+  const pairings = { kiwiPairings: {} };
+  for (let i = 0; i < 400; i++) pairings.kiwiPairings['old' + i] = { merchant: 'pasta-corner', status: 'connected', connectedAt: now - 1e9 + i, createdAt: now - 2e9, name: 'Pasta Corner', location: 'Rabat' };
+  pairings.kiwiPairings.latest = { merchant: 'pasta-corner', status: 'connected', connectedAt: now - 1000, name: 'Pasta Corner' };
+  pairings.kiwiPairings.other = { merchant: 'amira-cafe', status: 'connected', connectedAt: now - 5000, name: 'Amira' };
+  pairings.kiwiPairings.pending = { merchant: 'amira-cafe', status: 'pending', exp: now + 60000 };
+  pairings.kiwiPairings.expired = { merchant: 'amira-cafe', status: 'pending', exp: now - 60000 };
+  const ls = storage([
+    ['kiwiPairedVenue', JSON.stringify({ merchant: 'pasta-corner' })],
+    ['kiwi:inventoryLedger:v1:pasta-corner', JSON.stringify(doc)],
+    ['kiwiPairings', JSON.stringify(pairings.kiwiPairings)],
+  ]);
+  const { api, ctx } = load(ls, fakeIdb({}));
+  Object.assign(ctx, { navigator: { onLine: false }, crypto: globalThis.crypto, setInterval: () => 0, clearInterval() {}, clearTimeout() {}, fetch: () => Promise.reject(new Error('offline')), document: { addEventListener() {}, visibilityState: 'visible' } });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/inventory-ledger.js'), 'utf8'), ctx, { filename: 'inventory-ledger.js' });
+  ok(typeof ctx.KiwiInventory.relieveStorage === 'function', 'le registre du stock expose relieveStorage');
+  const before = ls.m.get('kiwi:inventoryLedger:v1:pasta-corner').length + ls.m.get('kiwiPairings').length;
+  const r = await api.relieve('print-queue');
+  const after = JSON.parse(ls.m.get('kiwi:inventoryLedger:v1:pasta-corner'));
+  ok(after.rows.length <= 1005 && after.rows.length >= 1000, 'l\'historique acquitté du stock revient à 1 000 lignes (' + after.rows.length + ')');
+  ok([0, 1, 2, 3, 4].every((i) => after.rows.some((x) => x.id === 'unsent' + i)), 'aucune ligne que le serveur n\'a pas reçue ne part');
+  ok(after.queued.length === 2, 'la file vers le serveur reste entière');
+  ok(total(after) === total(doc), 'le stock de chaque article reste le même (fondu dans le solde)');
+  const pr = JSON.parse(ls.m.get('kiwiPairings'));
+  ok(pr.latest && pr.other && pr.pending, 'les appairages gardent la dernière liaison de chaque commerce et le code en attente valide');
+  ok(!pr.old0 && !pr.old399 && !pr.expired, 'les vieilles liaisons et le code expiré partent');
+  const freed = before - ls.m.get('kiwi:inventoryLedger:v1:pasta-corner').length - ls.m.get('kiwiPairings').length;
+  ok(r.freed > 0 && r.freed >= freed * 0.9, 'le ménage dit ce qu\'il a libéré (' + r.freed + ' caractères)');
+}
+
+{
   const queue = fs.readFileSync(path.join(ROOT, 'assets/kitchen-print-queue.js'), 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'kiwi-sw.js'), 'utf8');
   const a = queue.match(/storage-relief\.js\?v=(\d+)/), b = sw.match(/storage-relief\.js\?v=(\d+)/);
