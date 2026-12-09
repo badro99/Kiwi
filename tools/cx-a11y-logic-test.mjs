@@ -1,3 +1,4 @@
+import cuisineSource from './cuisine-test-source.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -110,7 +111,7 @@ await test('briefing evidence keeps the measured text whole and carries the comp
   assert.equal(thresholdEvidence({ kind: 'sales-drop', evidence: { source: 'fixture', text: { en: grouped } } }).evidence.text.en, grouped, 'a grouped amount is never cut between its digit groups');
 });
 await test('KDS clock, check and serve icons use intact vendored Material paths', () => {
-  const src = read('kiwi-cuisine.html');
+  const src = cuisineSource();
   const start = src.indexOf('  var SVG = {'), end = src.indexOf('\n  };', start) + 5;
   const icons = vm.runInNewContext(src.slice(start, end) + '\nSVG');
   const { DOMParser } = require('../app/node_modules/@xmldom/xmldom');

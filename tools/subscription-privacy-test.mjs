@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import assert from 'node:assert/strict';
 import nativeFs from 'node:fs';
 import queueCoreSource from './core-test-source.cjs';
@@ -52,7 +53,7 @@ const order = fs.readFileSync(new URL('../functions/api/order/index.js', import.
 const booking = fs.readFileSync(new URL('../functions/api/booking.js', import.meta.url), 'utf8');
 const menu = fs.readFileSync(new URL('../functions/api/menu.js', import.meta.url), 'utf8');
 const team = fs.readFileSync(new URL('../functions/api/team/live.js', import.meta.url), 'utf8');
-const admin = fs.readFileSync(new URL('../kiwi-admin.html', import.meta.url), 'utf8');
+const admin = adminConsoleSource();
 const dashboard = fs.readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8');
 const entitlement = fs.readFileSync(new URL('../assets/entitlements-v2.js', import.meta.url), 'utf8');
 const liveLink = fs.readFileSync(new URL('../assets/live-link.js', import.meta.url), 'utf8');

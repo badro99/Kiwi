@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import maisonSource from './pos-maison-test-source.cjs';
 /* ═══════════════════════════════════════════════════════════════════════════
  * Kiwi · POS Maison (Art de table & Décoration · Vogue Home) Unit Test Suite
@@ -403,7 +404,7 @@ ok(unread.length === 0, `chaque attribut data-mz-* est lu (orphelins : ${unread.
  * tableau de bord qui pose la question, la caisse qui marque l'article. Une
  * seule qui oublie la garde, et l'option est « allumée » chez tout le monde. */
 {
-  const adminSrc = maisonSource(fs.readFileSync(path.join(ROOT, 'kiwi-admin.html'), 'utf8'));
+  const adminSrc = maisonSource(adminConsoleSource());
   const proSrc2 = maisonSource(pagesProSource());
 
   // a) la console : un interrupteur, sur le métier boutique, éteint par défaut

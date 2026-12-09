@@ -7,6 +7,7 @@
  * its prices, and `ordering.basic`. Run against the real GET /api/menu on an
  * in-memory SQLite built from schema.sql, and the real middleware.
  * ═══════════════════════════════════════════════════════════════════════════ */
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -167,7 +168,7 @@ const broken = await middleware.onRequest({
   next: async () => new Response(PAGE, { status: 200, headers: { 'Content-Type': 'text/html' } }),
 });
 ok((await broken.text()).includes('data-store-skin="2027"'), 'the database down: the default 2027 page, never an error');
-const admin = read('kiwi-admin.html');
+const admin = adminConsoleSource();
 ok(!/key:'skin2027'/.test(admin), 'kiwi-admin: no design switch left to turn off');
 
 console.log(fail ? `order-basic-test: ${fail} failed, ${pass} passed` : `✓ order-basic-test · ${pass} checks`);

@@ -15,6 +15,7 @@
  * copy cached before the switch does not come back as a bare 304, a database
  * error gives the default, and only these three pages move.
  */
+import pageSource from './page-test-source.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -104,7 +105,8 @@ check(!(await load('/reset.html', { cookie: cookies([await owner('acc-kit')]) })
 
 console.log('Each staff page reads the mark before its first paint');
 for (const [file, flag] of [['kiwi-caisse.html', 'till'], ['kiwi-cuisine.html', 'kds'], ['kiwi-serveur.html', 'team']]) {
-  const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+  /* The page with any code moved out of it back in place (tools/page-test-source.cjs). */
+  const src = pageSource.PAGES[file] ? pageSource(file) : fs.readFileSync(path.join(ROOT, file), 'utf8');
   check(/var on = true; \/\* design 2027 seul/.test(src) && !src.includes(`kiwiSkin2027:${flag}`),
     `${file} always loads the kit: no flag, no mark to wait for`);
 }

@@ -1,3 +1,4 @@
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import dashboardDependencies from './dashboard-dependencies.cjs';
 import teamTestSource from './team-test-source.cjs';
 import assert from 'node:assert/strict';
@@ -12,7 +13,7 @@ const merchantConfig = fs.readFileSync(new URL('../assets/merchant-config.js', i
 const i18n = fs.readFileSync(new URL('../assets/i18n.js', import.meta.url), 'utf8');
 const pages = fs.readFileSync(new URL('../assets/pages.js', import.meta.url), 'utf8');
 const pagesPro = pagesProSource();
-const admin = fs.readFileSync(new URL('../kiwi-admin.html', import.meta.url), 'utf8');
+const admin = adminConsoleSource();
 
 for (const action of ['fair', 'optimize', 'template-save', 'template-apply', 'coverage', 'open', 'publish']) {
   assert.equal((team.match(new RegExp(`data-action="kt-plan-${action}"`, 'g')) || []).length, 1, `${action} stays wired exactly once`);

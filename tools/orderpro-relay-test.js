@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import cuisineSource from './cuisine-test-source.cjs';
 import orderProTestSource from './orderpro-test-source.cjs';
 import serveurTestSource from './serveur-test-source.cjs';
 import caisseTestSource from './caisse-test-source.cjs';
@@ -154,7 +155,7 @@ async function get(fn, qs, headers = {}) {
 
   const orderProPage = orderProTestSource(ROOT);
   const caissePage = caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8'));
-  const kitchenPage = fs.readFileSync(path.join(ROOT, 'kiwi-cuisine.html'), 'utf8');
+  const kitchenPage = cuisineSource();
   ok('OrderPro affiche OPD sur le retrait',
     /orderNumber\s*=\s*'OPD-'\s*\+\s*String\(res\.number/.test(orderProPage));
   ok('la caisse distingue OP et OPD selon le mode OrderPro',

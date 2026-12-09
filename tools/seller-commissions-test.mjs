@@ -4,6 +4,7 @@
  * /api/commissions, et les deux portes : l'option « Commissions vendeurs » de
  * kiwi-admin (features.sellerCommissions) et le design 2027 (caisse et tableau
  * de bord). Données entièrement synthétiques. */
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -156,7 +157,7 @@ check('dashboard tab: option on AND the 2027 dashboard kit', sellerCommissionsOn
 check('till day close: option on AND the 2027 till flag from bqKitSkin()', sellerDayOn(true, on) && !sellerDayOn(false, on) && !sellerDayOn(true, offCfg) && !sellerDayOn('till', on));
 const rows = sellerDayRows({ sellers: [{ name: 'Salma Idrissi', tickets: 2, netCents: 100000, commissionCents: 5000 }, { name: 'Aïcha', tickets: 1, netCents: 2000, commissionCents: null }, { name: 'Nour', tickets: 0, netCents: 0, commissionCents: 0 }], unattributed: { netCents: 3000 } }, (v) => v.toFixed(2) + ' MAD');
 check('the day close lists who sold, their commission or « à définir », and the rest', rows.length === 3 && /2 tickets/.test(rows[0][0]) && /commission 50\.00/.test(rows[0][1]) && /à définir/.test(rows[1][1]) && rows[2][0] === 'Sans vendeur identifié');
-const admin = read('kiwi-admin.html');
+const admin = adminConsoleSource();
 check('kiwi-admin offers « Commissions vendeurs » and « Vendeur choisi à l’encaissement » under Boutique, both off by default', /boutique:\s*\[[\s\S]*key:'sellerCommissions', label:'Commissions vendeurs', off:true/.test(admin)
   && /key:'sellerPicker', label:'Vendeur choisi à l’encaissement', off:true/.test(admin));
 const profile = read('assets/team/profile-ui.js');

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import readCuisineSource from './cuisine-test-source.cjs';
 import readMenuCatalogSource from './menu-catalog-test-source.cjs';
 import menuWorkspaceSource from './menu-workspace-test-source.cjs';
 import serveurTestSource from './serveur-test-source.cjs';
@@ -514,7 +515,7 @@ if (!serveurHarness) {
 }
 
 // ── 5. KDS / Kitchen Screen & Ticket Extraction ─────────────────────────────
-const cuisineSource = fs.readFileSync(path.join(ROOT, 'kiwi-cuisine.html'), 'utf8');
+const cuisineSource = readCuisineSource();
 const caisseSource = caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8'));
 
 // A. kiwi-cuisine.html card() extraction

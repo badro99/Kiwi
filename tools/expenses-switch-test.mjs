@@ -9,6 +9,7 @@
  * l'entrée de la console (off:true dans chaque liste de métier), l'entrée du
  * menu du tableau de bord (data-feature + réservée au patron), la page plein
  * écran et ses traductions. */
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,7 +49,7 @@ const ok = (name) => { n++; console.log('✓ ' + name); };
 
 /* La console opérateur. */
 {
-  const admin = R('kiwi-admin.html');
+  const admin = adminConsoleSource();
   const optin = grab(admin, 'var OPTIN_MODULES = {');
   const types = [...optin.matchAll(/^\s{4}([a-z_]+): \[/gm)].map((m) => m[1]);
   const missing = types.filter((t) => {

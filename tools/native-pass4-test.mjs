@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import cuisineSource from './cuisine-test-source.cjs';
 import coreTestSource from './core-test-source.cjs';
 import stockTestSource from './stock-test-source.cjs';
 import teamTestSource from './team-test-source.cjs';
@@ -23,7 +24,7 @@ const swift = read('app/ios/App/App/KiwiNativeShell.swift');
 const clients = read('assets/clients-directory.js');
 const caisse = caisseTestSource(read('kiwi-caisse.html'));
 const caisseLang = read('assets/caisse-lang.js');
-const cuisine = read('kiwi-cuisine.html');
+const cuisine = cuisineSource();
 const serveur = serveurTestSource(read('kiwi-serveur.html'));
 const printQueue = read('assets/kitchen-print-queue.js');
 const account = read('assets/account.js');

@@ -7,6 +7,7 @@
     "assets/admin-followups.js": 1,
     "assets/admin-support.js": 3,
     "assets/admin-workspace.js": 1,
+    "assets/admin/console.js": 54,
     "assets/agent-voice.js": 24,
     "assets/agent/ui.js": 3,
     "assets/articles/article.js": 6,
@@ -36,6 +37,8 @@
     "assets/channel-link.js": 2,
     "assets/clients-book.js": 19,
     "assets/clients-directory.js": 1,
+    "assets/comptable/portal.js": 1,
+    "assets/cuisine/screen.js": 10,
     "assets/customer-retention.js": 3,
     "assets/dashboard-extra.js": 6,
     "assets/dashboard-pwa.js": 1,
@@ -151,16 +154,13 @@
     "assets/ux.js": 1,
     "assets/venues.js": 23,
     "assets/vertical-state.js": 3,
+    "assets/wallet-landing/page.js": 22,
     "assets/z-reconciliation.js": 1,
     "brand.html": 1,
-    "comptable.html": 1,
     "dashboard.html": 4,
     "demoBanking.html": 20,
     "demoBankingBlue.html": 20,
-    "kiwi-admin.html": 54,
     "kiwi-caisse.html": 3,
-    "kiwi-cuisine.html": 10,
-    "liquid.html": 1,
-    "wallet.html": 22
+    "liquid.html": 1
   }
 }

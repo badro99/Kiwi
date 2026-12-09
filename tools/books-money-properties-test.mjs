@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Livres réels, SQLite local, oracles indépendants en centimes. Aucun réseau.
+import pageSource from './page-test-source.cjs';
 import mergedPart from './merged-source.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -30,7 +31,7 @@ for(const p of ['kit/haptics','day-report','month-report'])vm.runInContext(read(
 const pdfSource=mergedPart('assets/month-report.js', 'assets/month-report-pdf.js'),dep=declaration(pdfSource.slice(pdfSource.indexOf('  async function dependencies')), 'dependencies');
 vm.runInContext(pdfSource.replace(dep,"async function dependencies(){return {}; }"),ctx);
 const W=ctx.window,M=W.KiwiMonthReport,CSV=W.KiwiMonthReportCSV;
-const formatSource=read('comptable.html');vm.runInContext(declaration(formatSource.slice(formatSource.indexOf('  function fmtMoney')), 'fmtMoney'),ctx);ctx.LOCALES={fr:'fr-FR',ar:'ar-MA'};
+const formatSource=pageSource('comptable.html');vm.runInContext(declaration(formatSource.slice(formatSource.indexOf('  function fmtMoney')), 'fmtMoney'),ctx);ctx.LOCALES={fr:'fr-FR',ar:'ar-MA'};
 const printedCents=s=>Number(String(s).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[^0-9-]/g,''));
 let captures;
 W.jspdf={jsPDF:class{constructor(){captures={text:[],tables:[]};this.internal={pageSize:{getWidth:()=>210,getHeight:()=>297}};this.lastAutoTable={finalY:80};return new Proxy(this,{get:(t,k)=>k in t?t[k]:()=>t});}getCurrentPageInfo(){return{pageNumber:1};}getNumberOfPages(){return 1;}splitTextToSize(s){return[String(s)];}text(s){captures.text.push(s);}autoTable(o){captures.tables.push(o);this.lastAutoTable={finalY:80};}output(){return new Blob(['pdf']);}}};

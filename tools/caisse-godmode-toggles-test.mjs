@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Mutation vérifiée : hasTables() retourne false malgré deux tables autorisées.
 // Anciennes assertions vertes, exécution rouge ; octets livrés restaurés ensuite.
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import { createRequire as text2Require } from 'node:module';
 text2Require(import.meta.url)('./text2-runtime.cjs').run('caisse-godmode-toggles');
 import maisonSource from './pos-maison-test-source.cjs';
@@ -15,7 +16,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 
-const ADMIN = maisonSource(fs.readFileSync(path.join(ROOT, 'kiwi-admin.html'), 'utf8'));
+const ADMIN = maisonSource(adminConsoleSource());
 const CONFIG_JS = maisonSource(fs.readFileSync(path.join(ROOT, 'assets/merchant-config.js'), 'utf8'));
 const CAISSE = caisseTestSource(maisonSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8')));
 const MAISON = maisonSource(fs.readFileSync(path.join(ROOT, 'assets/pos-maison.js'), 'utf8'));

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import cuisineSource from './cuisine-test-source.cjs';
 import serveurTestSource from './serveur-test-source.cjs';
 import caisseTestSource from './caisse-test-source.cjs';
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -665,7 +666,7 @@ check('Unsupported ticket state refuses whole-table cancellation before changing
   mixedCancel.status === 409 && mixedCancel.data.error === 'unsupported-order-state'
   && db._db.prepare("SELECT status FROM orders WHERE id='ord-mixed-live'").get().status === 'accepted'
   && db._db.prepare('SELECT status FROM table_sessions WHERE id=?').get(mixedStateVisit).status === 'open');
-const kitchenSource = fs.readFileSync(path.join(ROOT, 'kiwi-cuisine.html'), 'utf8');
+const kitchenSource = cuisineSource();
 check('Kitchen retains a served ticket while its line-cancellation alert needs a decision',
   /o\.status === 'served' && !\(o\.lines \|\| \[\]\)\.some\(function \(line\) \{ return line && line\.voidAlert; \}\)/.test(kitchenSource));
 

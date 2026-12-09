@@ -5,6 +5,7 @@
 // pas d'expiration (une commande de serveur n'expire pas), le téléphone dit
 // « envoyée à la caisse » et n'offre pas de valider sa propre commande, et
 // l'option s'allume dans kiwi-admin, éteinte par défaut.
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -80,7 +81,7 @@ ok(/pendingOrder\.channel === 'serveur'/.test(runtime) && /En attente de la cais
 ok(serveurSource.bundlesMatch(), 'the loaded phone bundles carry the same code');
 
 /* ── L'option, éteinte par défaut ── */
-const admin = read('kiwi-admin.html');
+const admin = adminConsoleSource();
 ok(/\{ key:'serveurValidation', label:'Commandes des serveurs validées à la caisse', off:true,/.test(admin), 'kiwi-admin offers the option, off by default');
 
 console.log(`\n✓ ${checks} serveur till validation UI controls passed`);

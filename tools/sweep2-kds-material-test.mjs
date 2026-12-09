@@ -1,8 +1,9 @@
+import cuisineSource from './cuisine-test-source.cjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const root = process.env.KIWI_TEST_ROOT || '.', read = f => fs.readFileSync(root + '/' + f, 'utf8');
 const paths = new Set(fs.readdirSync(root + '/assets/icons/material').filter(f => f.endsWith('.svg')).flatMap(f => [...read('assets/icons/material/' + f).matchAll(/<path[^>]*\bd="([^"]+)"/g)].map(m => m[1])));
-const source = read('kiwi-cuisine.html');
+const source = cuisineSource();
 const set = source.slice(source.indexOf("    clock: '<svg"), source.indexOf('\n  };', source.indexOf("    clock: '<svg")));
 let count = 0;
 for (const [entry, key, svg] of set.matchAll(/\b(\w+): '(<svg.*?<\/svg>)'/g)) {

@@ -10,6 +10,8 @@
  *     the kitchen ticket, carried through the kitchen queue, the kitchen
  *     ticket after the receipt, no Salle and no « Annuler une vente ».
  * Run: node tools/mall-restaurant-test.mjs */
+import cuisineSource from './cuisine-test-source.cjs';
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -202,7 +204,7 @@ await ok('the switch hides Salle and « Annuler une vente », nothing else', asy
   assert.deepEqual(['salle', 'cancelSale', 'vrap', 'remboursement'].map(on), [true, true, false, false], 'on: Salle and « Annuler une vente » are hidden, the rest stays');
   assert.deepEqual(['salle', 'cancelSale'].map(off), [false, false], 'off: nothing is hidden');
   assert.match(read('kiwi-caisse.html'), /data-action="cancel-sale" data-feature="cancelSale"/);
-  assert.match(read('kiwi-admin.html'), /key:'mallRestaurant', label:'Mall restaurants', off:true/);
+  assert.match(adminConsoleSource(), /key:'mallRestaurant', label:'Mall restaurants', off:true/);
 });
 await ok('the board keeps a paid mall order until it is handed over', () => {
   const board = read('assets/caisse-kitchen/takeaway-board.js');
@@ -222,12 +224,12 @@ await ok('the kitchen queue and the kitchen screens carry the bipeur', () => {
   const tk = kitTicket({ num: 11, type: 'takeaway', pager: 1, service: 'surplace' }, 'cook');
   assert.deepEqual(tk.chips, ['Bipeur 1'], 'the kitchen card carries the bipeur');
   assert.equal(tk.source.label, 'Sur place', 'sur place / à emporter replaces the source, never shown twice');
-  const cuisine = read('kiwi-cuisine.html');
+  const cuisine = cuisineSource();
   assert.equal((cuisine.match(/'chip\.pager':/g) || []).length, 3, 'fr, en, ar');
   assert.equal((cuisine.match(/T\('chip\.pager'\)/g) || []).length, 2, 'classic card and 2027 ticket');
 });
 await ok('kitchen tablet: on, a paid order skips « Nouvelles » and cooks from the start', () => {
-  const src = read('kiwi-cuisine.html');
+  const src = cuisineSource();
   const fn = (name) => { const i = src.indexOf('  function ' + name + '('); const j = src.indexOf('\n  }\n', i); return src.slice(i, j + 4); };
   const S = { station: 'all', cooking: {}, mall: false };
   const env = new Function('S', fn('stationIsReady') + fn('stationIsAccepted') + fn('bucket') + '; return bucket;')(S);

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.html with its assets/admin/ code back in place
 import menuWorkspaceSource from './menu-workspace-test-source.cjs';
 import coreTestSource from './core-test-source.cjs';
 /* « Analyse du menu » · phase 1 : la page restaurant « Marges » devient
@@ -180,7 +181,7 @@ function bootFinance({ restaurant = true, role = 'owner', lang = 'fr', saved = n
   ok(/\{ nav: 'finance', label: 'Analyse du menu',\s+i18n: 'sidebar\.restaurant\.finance'/.test(venues), 'barre latérale restaurant : « Analyse du menu »');
   const i18n = R('assets/i18n.js');
   ok(/'sidebar\.restaurant\.finance': 'Menu analysis'/.test(i18n) && /'sidebar\.restaurant\.finance': 'تحليل القائمة'/.test(i18n), 'barre latérale : EN « Menu analysis », AR « تحليل القائمة »');
-  ok(/\{ key:'finance',\s+label:'Analyse du menu' \}/.test(R('kiwi-admin.html')), 'console : le module restaurant s’appelle « Analyse du menu » (même clé finance)');
+  ok(/\{ key:'finance',\s+label:'Analyse du menu' \}/.test(adminConsoleSource()), 'console : le module restaurant s’appelle « Analyse du menu » (même clé finance)');
   ok(/fr: 'Marges'|label: 'Marges'|fr:'Marges'/.test(venues.replace(/\{ nav: 'finance', label: 'Analyse du menu'[^\n]*/, '')), 'les autres métiers gardent « Marges »');
 }
 

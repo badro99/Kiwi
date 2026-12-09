@@ -1,3 +1,4 @@
+import cuisineSource from './cuisine-test-source.cjs';
 import { deadlineVmSource } from './deadline-vm-source.mjs';
 import teamOwners from './team-owners-test-source.cjs';
 import assert from 'node:assert/strict';
@@ -171,7 +172,7 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
     POLL_MS: 5000, POLL_MAX_MS: 30000, CONFIG_POLL_MS: 60000, PULL_STALL_MS: 15000,
     boardSig: () => 'same', checkKdsFeature() {}, loadStations() {} });
   h.ctx.pull = async () => { h.hit(); };
-  const src = read('kiwi-cuisine.html');
+  const src = cuisineSource();
   h.run(src.slice(src.indexOf('  function nextPollDelay('), src.indexOf('  /* ── Démarrage', src.indexOf('  function nextPollDelay('))));
   h.document.addEventListener('visibilitychange', () => h.document.hidden ? h.ctx.cancelTick() : h.ctx.wakePoll());
   await pacing('kitchen board', h, () => h.ctx.tick());

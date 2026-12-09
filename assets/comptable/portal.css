@@ -1,0 +1,108 @@
+  :root {
+    --cp-line: rgba(10, 15, 13, 0.12);
+    --cp-line-soft: rgba(10, 15, 13, 0.07);
+    --cp-muted: #5c5a54;
+    --cp-card: var(--surface, #FFFDFA);
+    --cp-radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink);
+    font: 400 15px/1.5 "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums; font-style: normal;
+  }
+  html[lang="ar"] body, html[lang="ar"] button, html[lang="ar"] input, html[lang="ar"] select {
+    font-family: "IBM Plex Sans Arabic", "Inter Tight", system-ui, sans-serif;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  i[data-icon], svg[data-material-symbol] { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.22em; flex: none; }
+  .cp-wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px 56px; }
+  .num { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.92em; white-space: nowrap; } /* « F-2026-001 » passait sur trois lignes à 360 ; les tableaux défilent déjà */
+
+  /* ── En-tête ── */
+  .cp-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 18px 0 14px; }
+  .cp-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .cp-brand img { width: 30px; height: 30px; border-radius: 8px; flex: none; }
+  .cp-brand-name { font-weight: 600; letter-spacing: -0.01em; }
+  .cp-brand-sub { color: var(--cp-muted); font-size: 13px; }
+  .cp-spacer { flex: 1 1 auto; }
+  .cp-lang { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--paper-soft); border: 1px solid var(--cp-line-soft); }
+  .cp-lang button { border: 0; background: transparent; padding: 6px 12px; min-height: 44px; min-width: 44px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--cp-muted); }
+  .cp-lang button.on { color: var(--paper); }
+  .cp-lang button:focus-visible, .cp-btn:focus-visible, .cp-iconbtn:focus-visible, .cp-month input:focus-visible { outline: 2px solid var(--atlas); outline-offset: 2px; }
+
+  .cp-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 24px; padding: 10px 0 18px; }
+  .cp-head h1 { margin: 0; font-size: clamp(26px, 5vw, 38px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.08; overflow-wrap: anywhere; }
+  .cp-head .cp-kicker { color: var(--atlas); font-size: 13px; font-weight: 500; letter-spacing: 0.02em; margin-bottom: 4px; }
+  .cp-month { display: flex; align-items: center; gap: 6px; }
+  .cp-month input { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--cp-line); background: var(--cp-card); min-width: 150px; }
+  .cp-iconbtn { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--cp-line); background: var(--cp-card); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .cp-iconbtn:hover { background: var(--paper-soft); }
+  html[dir="rtl"] .cp-iconbtn i[data-icon], html[dir="rtl"] .cp-iconbtn svg { transform: scaleX(-1); }
+
+  .cp-ro { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--paper-soft); border: 1px solid var(--cp-line-soft); color: var(--n-700, #2E2D29); font-size: 14px; }
+  .cp-ro i, .cp-ro svg { color: var(--atlas); margin-top: 2px; }
+  .cp-ro b { font-weight: 600; }
+
+  /* ── Cartes ── */
+  .cp-grid { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 18px 0 8px; }
+  .cp-stat { background: var(--cp-card); border: 1px solid var(--cp-line-soft); border-radius: var(--cp-radius); padding: 16px; box-shadow: var(--elev-1); min-width: 0; }
+  .cp-stat .l { color: var(--cp-muted); font-size: 13px; }
+  .cp-stat .v { font-size: clamp(17px, 3.2vw, 30px); /* 22 px minimum : « 45 234,50 MAD » sortait de la carte à 360 (audit 15) */ font-weight: 500; letter-spacing: -0.03em; margin-top: 4px; overflow-wrap: anywhere; }
+  .cp-stat .s { color: var(--cp-muted); font-size: 12.5px; margin-top: 2px; }
+  .cp-stat.main { background: var(--riad); border-color: transparent; color: var(--paper); }
+  .cp-stat.main .l, .cp-stat.main .s { color: rgba(247, 245, 240, 0.72); }
+  .cp-card { background: var(--cp-card); border: 1px solid var(--cp-line-soft); border-radius: var(--cp-radius); padding: 18px; margin-top: 14px; box-shadow: var(--elev-1); min-width: 0; }
+  .cp-card h2 { margin: 0 0 4px; font-size: 18px; font-weight: 500; letter-spacing: -0.02em; }
+  .cp-card .sub { color: var(--cp-muted); font-size: 13px; margin: 0 0 12px; }
+  .cp-methods { display: grid; gap: 10px; }
+  .cp-method { display: grid; grid-template-columns: minmax(90px, 160px) 1fr auto; gap: 12px; align-items: center; }
+  .cp-bar { height: 8px; border-radius: 999px; background: var(--paper-muted); overflow: hidden; }
+  .cp-bar > span { display: block; height: 100%; background: var(--atlas); border-radius: inherit; }
+
+  /* ── Tableaux ── */
+  .cp-scroll { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 9px 10px; text-align: start; border-bottom: 1px solid var(--cp-line-soft); vertical-align: top; }
+  th { color: var(--cp-muted); font-weight: 500; font-size: 12.5px; white-space: nowrap; border-bottom-color: var(--cp-line); }
+  td.n, th.n { text-align: end; }
+  tfoot td { font-weight: 600; border-top: 1px solid var(--cp-line); border-bottom: 0; }
+  tr.zero td { color: var(--n-400, #A8A49A); }
+  .neg { color: var(--danger); }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--paper-soft); font-size: 12px; color: var(--n-700, #2E2D29); }
+  .tag.ok { background: var(--mint-soft); color: var(--riad); }
+  .tag.bad { background: rgba(201, 74, 58, 0.12); color: var(--danger); }
+  .cp-note { color: var(--cp-muted); font-size: 13px; margin: 10px 0 0; }
+
+  /* ── Boutons ── */
+  .cp-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--cp-line); background: var(--cp-card); cursor: pointer; font-weight: 500; }
+  .cp-btn:hover { background: var(--paper-soft); }
+  .cp-btn.primary { background: var(--atlas); border-color: var(--atlas); color: var(--paper); }
+  .cp-btn.primary:hover { background: var(--atlas-700); }
+  .cp-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+  .cp-exports { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  /* ── États ── */
+  .cp-state { text-align: center; padding: 56px 16px; max-width: 520px; margin: 0 auto; }
+  .cp-state i, .cp-state svg { width: 38px; height: 38px; color: var(--atlas); margin-bottom: 10px; }
+  .cp-state.bad i, .cp-state.bad svg { color: var(--danger); }
+  .cp-state h2 { margin: 0 0 6px; font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
+  .cp-state p { margin: 0 0 18px; color: var(--cp-muted); }
+  .cp-banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: rgba(201, 74, 58, 0.1); color: #7a2a20; margin-top: 12px; font-size: 14px; }
+  .cp-banner .cp-btn { margin-inline-start: auto; min-height: 36px; padding: 0 12px; }
+  .cp-loading { padding: 56px 0; text-align: center; color: var(--cp-muted); }
+  .cp-foot { color: var(--cp-muted); font-size: 12.5px; margin-top: 28px; text-align: center; }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 860px) { .cp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) {
+    .cp-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .cp-method { grid-template-columns: 1fr auto; }
+    .cp-method .cp-bar { grid-column: 1 / -1; order: 3; }
+    .cp-month { width: 100%; }
+    .cp-month input { flex: 1; min-width: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  @media print { .cp-top, .cp-exports, .cp-month, .cp-banner { display: none !important; } body { background: #FFFDFA; } }

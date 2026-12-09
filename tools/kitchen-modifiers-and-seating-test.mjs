@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import cuisineSource from './cuisine-test-source.cjs';
 import serveurTestSource from './serveur-test-source.cjs';
 import caisseTestSource from './caisse-test-source.cjs';
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -111,7 +112,7 @@ check('Direct text-only visual "Sans oignon" preserved', priced2.lines[0].visual
 check('Direct emoji visual "Extra piquant" preserved', priced2.lines[0].visuals.some(v => v.name === 'Extra piquant' && v.emoji === '🌶️'));
 
 // 3. Inspect kiwi-cuisine.html renderer for text-only options
-const cuisineHtml = fs.readFileSync(path.join(ROOT, 'kiwi-cuisine.html'), 'utf8');
+const cuisineHtml = cuisineSource();
 check('kiwi-cuisine.html renders visuals without requiring emoji',
   !cuisineHtml.includes('filter(function (v) { return v && v.emoji && v.name; })') &&
   cuisineHtml.includes('tk-visual'));

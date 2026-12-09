@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import cuisineSource from './cuisine-test-source.cjs';
 import menuCatalogSource from './menu-catalog-test-source.cjs';
 import menuWorkspaceSource from './menu-workspace-test-source.cjs';
 import orderProTestSource from './orderpro-test-source.cjs';
@@ -173,7 +174,7 @@ assert(/KiwiCaisseLang\.subscribe\(function \(\) \{ try \{ renderCatPills\(\); r
 const serveur = serveurTestSource(read('kiwi-serveur.html'));
 assert(/i18n: it\.i18n \|\| null,/.test(serveur) && /window\.KiwiMenuI18n\.index\(\{ cats, items: allItems/.test(serveur), 'serveur : i18n projeté et index posé');
 assert(/window\.KiwiMenuI18n\.(?:name|dish)\(it, employeeLanguage\)/.test(serveur) && /const svLineName = /.test(serveur) && (serveur.match(/svLineName\(l\)/g) || []).length >= 4, 'serveur : grille et lignes de commande dans la langue de l’employé');
-const cuisine = read('kiwi-cuisine.html');
+const cuisine = cuisineSource();
 assert(/<script src="assets\/menu-i18n\.js\?v=\d+" defer><\/script>/.test(cuisine) && /window\.KiwiMenuI18n\.index\(j\.menu\)/.test(cuisine), 'cuisine : charge menu-i18n.js et indexe la carte');
 assert(/esc\(l\.name\) \+ kdsTr\(l\.name\)/.test(cuisine) && /\.tk-tr \{/.test(cuisine), 'cuisine : canonique du chef d’abord, traduction dessous');
 for (const f of ['assets/kitchen-print-queue.js', 'assets/food-production-print.js', 'assets/escpos.js']) {

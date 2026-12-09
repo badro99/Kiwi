@@ -12,6 +12,7 @@
  * Replayed with the real modules in a vm and a recording fetch.
  *   node tools/order-queue-tenant-test.mjs
  */
+import cuisineSource from './cuisine-test-source.cjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -116,7 +117,7 @@ ok('after a re-pairing the till polls its new store', () => assert.deepEqual([..
 ok('the previous store\'s orders are dropped on a re-pairing', () => assert.deepEqual([...lastAll()], ['ord-pasta-129']));
 
 /* 4. The kitchen screen loads its stations for the paired store too. */
-const cuisine = read('kiwi-cuisine.html');
+const cuisine = cuisineSource();
 ok('the kitchen screen reads its stations for the paired store', () => {
   assert.match(cuisine, /function loadStations\(\) \{[\s\S]{0,200}KiwiKitchenRelay\.merchant\(\)/);
   assert.doesNotMatch(cuisine, /function loadStations\(\) \{\s*var m = ls\('kiwiLiveMerchant'\)/);
