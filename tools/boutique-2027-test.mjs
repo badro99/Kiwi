@@ -35,6 +35,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import retailSource from './pos-retail-test-source.cjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -71,8 +72,10 @@ for (const f of jsFiles) {
   }
 }
 /* La seule branche 2027 tolérée, et seulement dans le fichier du métier. */
-const bq = read('assets/pos-boutique.js');
-for (const f of jsFiles.filter((x) => x !== 'assets/pos-boutique.js')) {
+/* pos-boutique/register.js is the métier file's register day, split out on
+   2026-12-09: it is read back in place, so the one flag test is still counted once. */
+const bq = retailSource.inlineRegister(read('assets/pos-boutique.js'));
+for (const f of jsFiles.filter((x) => x !== 'assets/pos-boutique.js' && x !== 'assets/pos-boutique/register.js')) {
   check(!read(f).includes('data-skin-2027'), `${f} ne doit porter aucune branche 2027`);
 }
 check((bq.match(/data-skin-2027/g) || []).length === 1,

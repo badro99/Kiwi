@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import retailSource from './pos-retail-test-source.cjs';   /* the till's register day lives in pos-<till>/register.js: read it back in place */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { cardCheckParse, cardCheckResult, cardCheckHtml, cardCheckValue } =
@@ -49,7 +50,7 @@ check(cardCheckValue(null) === null, 'sans feuille : non vérifié');
 /* Les deux caisses de détail montent le bloc et passent le total au rapport,
  * jamais au ticket des livraisons (le livreur n'a pas de TPE). */
 for (const f of ['assets/pos-boutique.js', 'assets/pos-maison.js']) {
-  const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const src = retailSource.inlineRegister(fs.readFileSync(path.join(ROOT, f), 'utf8'));
   check(/from '\.\/pos-boutique\/card-check\.js\?v=\d+'/.test(src), `${f} importe card-check.js`);
   check(/cardCheckHtml\(/.test(src) && /cardCheckWire\(/.test(src), `${f} affiche le bloc TPE à la clôture`);
   check(/terminalCardTotal:\s*only === 'delivery' \? null : bqCardZ/.test(src), `${f} passe le total TPE au rapport, pas aux livraisons`);

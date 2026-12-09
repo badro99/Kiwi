@@ -7,8 +7,8 @@
     "assets/hotel.js": 3457,
     "assets/interactive.js": 2133,
     "assets/pages-pro.js": 786,
-    "assets/pos-boutique.js": 2758,
-    "assets/pos-maison.js": 2991,
+    "assets/pos-boutique.js": 2291,
+    "assets/pos-maison.js": 2362,
     "assets/stock.js": 2507,
     "assets/team.js": 1155,
     "assets/venues.js": 2450,
@@ -121,7 +121,6 @@
     "assets/mobile.css": 71
   },
   "frozen": {
-    "assets/pos-boutique.js": 2955,
     "kiwi-caisse.html": 2029,
     "assets/clients-store.js": 1188,
     "assets/caisse-pairing.js": 1284,

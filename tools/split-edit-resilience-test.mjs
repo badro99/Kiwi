@@ -57,7 +57,8 @@ try {
       const bodies=map.chunks.map(c=>fs.readFileSync(c.file,'utf8').replace(/^(?:import .*;\\n)+/,'').replace(/\\nexport \\{[^\\n]+\\};\\n$/,''));
       const actual=retail(fs.readFileSync('assets/pos-'+name+'.js','utf8'));
       const loyalty = name === 'maison' ? fs.readFileSync('assets/loyalty-rules.js','utf8').replace(/export const rewardDiscount[^\\n]+\\n/, 'const loyaltyRewardDiscount = KiwiLoyaltyRules.rewardDiscount;\\n') : '';
-      assert.equal(actual,map.prefix+loyalty+bodies.join('\\n')+map.suffix);new vm.Script(actual);
+      // the register day (pos-<till>/register.js) is read back in place over its block in the core
+      assert.equal(actual,retail.inlineRegister(map.prefix+loyalty+bodies.join('\\n')+map.suffix));new vm.Script(actual);
     }
     const caisse=require('./tools/caisse-test-source.cjs');
     const actual=caisse(fs.readFileSync('kiwi-caisse.html','utf8'));

@@ -364,7 +364,7 @@ for (const [fr, en] of [
   document.createElement = () => (rendered = Object.assign(el(), { querySelector: () => ({}) }));
   const ctx = { window, document, esc: s => String(s), fmtMAD: n => String(n), icons() {}, bqFinishClose() {}, bqPrintReport() {}, zCloseTotals: (pair, net, fmt) => String(fmt(net)) };
   vm.createContext(ctx);
-  vm.runInContext(declaration(fs.readFileSync('assets/pos-boutique.js', 'utf8').replace(/^(?:import .*;\n)+/, ''), 'bqShowPostClose'), ctx);
+  vm.runInContext(declaration(require('./pos-retail-test-source.cjs').inlineRegister(fs.readFileSync('assets/pos-boutique.js', 'utf8')).replace(/^(?:import .*;\n)+/, ''), 'bqShowPostClose'), ctx);   /* the register day lives in pos-boutique/register.js: read back in place */
   for (const [lang, title, skip] of [['fr','Journée clôturée','Continuer sans imprimer'], ['en','Day closed','Continue without printing'], ['ar','تم إغلاق اليوم','المتابعة دون طباعة']]) {
     L.set(lang);
     ctx.bqShowPostClose({ net: 1, txns: 2, categories: [] });

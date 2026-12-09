@@ -17,6 +17,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import maisonSource from './pos-maison-test-source.cjs';
 import { mzMoves, mzMoveTotals, mzReportMoves } from '../assets/pos-maison/cash-moves.js';
+import retailSource from './pos-retail-test-source.cjs';   /* the till's register day lives in pos-<till>/register.js: read it back in place */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let passed = 0;
@@ -74,7 +75,7 @@ ok(/cashMovements: only === 'delivery' \? \[\] : mzReportMoves\(bqShift\)/.test(
 /* ── la caisse boutique, branchée sur la même feuille (26 nov. 2026) ──
    Santos, Amira Boutique, Elham Brand : une dépense payée dans le tiroir
    passait pour un écart, le Z ne portait que les ouvertures sans vente. */
-const BQ = fs.readFileSync(path.join(ROOT, 'assets/pos-boutique.js'), 'utf8');
+const BQ = retailSource.inlineRegister(fs.readFileSync(path.join(ROOT, 'assets/pos-boutique.js'), 'utf8'));
 const KIT = fs.readFileSync(path.join(ROOT, 'assets/pos-boutique/kit-2027.js'), 'utf8');
 ok(BQ.includes(`from './pos-maison/cash-moves.js?v=${RAW.match(/pos-maison\/cash-moves\.js\?v=(\d+)/)[1]}'`), 'pos-boutique imports the module at the same stamp as Maison');
 ok(/IS_DEMO \? '' : '<button class="bq-lock" id="bq-cash-move"/.test(BQ) && /\$\('#bq-cash-move', root\); if \(cashMove\) cashMove\.addEventListener\('click', \(\) => \{ if \(bqShift\) mzCashMoveFor\(\{ shift: \(\) => bqShift, save: bqShiftPersist, cashToday: \(\) => bqDayTotals\('store'\)\.cash \+ zDrawerCash\(salesToday\(\)\), real: pvReal, emit: bqCashEvent/.test(BQ),

@@ -2076,16 +2076,16 @@
     "sha": "580e49fa5de09447"
   },
   "assets/pos-boutique.css": {
-    "v": "517",
+    "v": "519",
     "sha": "779406d0c59205cb"
   },
   "assets/pos-boutique.js": {
-    "v": "517",
-    "sha": "74cc19e6e4bb7936"
+    "v": "519",
+    "sha": "37b30fcc59de7d73"
   },
   "assets/pos-boutique/avance-restock.js": {
-    "v": "170",
-    "sha": "0ae0a89c1f54417f"
+    "v": "172",
+    "sha": "54a65f3e37608f1c"
   },
   "assets/pos-boutique/avoir-edit.js": {
     "v": "2",
@@ -2112,8 +2112,8 @@
     "sha": "93437a9d9afb508c"
   },
   "assets/pos-boutique/checkout.js": {
-    "v": "411",
-    "sha": "c13abde7150aa141"
+    "v": "413",
+    "sha": "00195ed3546699e7"
   },
   "assets/pos-boutique/cheque-sheet.js": {
     "v": "2",
@@ -2124,12 +2124,12 @@
     "sha": "65ea3a9a97c3ecce"
   },
   "assets/pos-boutique/drawer.js": {
-    "v": "328",
-    "sha": "aa99a0a030b1f8f7"
+    "v": "330",
+    "sha": "1f66f5b49f34b708"
   },
   "assets/pos-boutique/exch-combined.js": {
-    "v": "173",
-    "sha": "dff94c7069203838"
+    "v": "175",
+    "sha": "24d22c8ff366c51c"
   },
   "assets/pos-boutique/exch-cut.js": {
     "v": "7",
@@ -2156,8 +2156,8 @@
     "sha": "9535021451230bf5"
   },
   "assets/pos-boutique/inventory.js": {
-    "v": "411",
-    "sha": "ec60785ea602d7f4"
+    "v": "413",
+    "sha": "9e8ec649572a26df"
   },
   "assets/pos-boutique/kit-2027.js": {
     "v": "33",
@@ -2215,6 +2215,10 @@
     "v": "6",
     "sha": "91222e0fb63ad567"
   },
+  "assets/pos-boutique/register.js": {
+    "v": "3",
+    "sha": "8d5f6c7286a00e53"
+  },
   "assets/pos-boutique/relances.js": {
     "v": "20",
     "sha": "83732b81de36d7f5"
@@ -2228,8 +2232,8 @@
     "sha": "e3d4bb10f5b519f7"
   },
   "assets/pos-boutique/sales.js": {
-    "v": "411",
-    "sha": "e80fb74ed8d3f940"
+    "v": "413",
+    "sha": "dcd371f234c29de4"
   },
   "assets/pos-boutique/search.js": {
     "v": "29",
@@ -2248,8 +2252,8 @@
     "sha": "c2188a2b942fc4c9"
   },
   "assets/pos-boutique/stock-move.js": {
-    "v": "84",
-    "sha": "7a495714efaac401"
+    "v": "86",
+    "sha": "9d440b1a3c77c6cf"
   },
   "assets/pos-boutique/ticket-number.js": {
     "v": "9",
@@ -2280,8 +2284,8 @@
     "sha": "d7b65ff1cede0b9d"
   },
   "assets/pos-boutique/wholesale.js": {
-    "v": "82",
-    "sha": "d5e2175814df9965"
+    "v": "84",
+    "sha": "d6a8317d615b1e4e"
   },
   "assets/pos-boutique/z-split.js": {
     "v": "10",
@@ -2296,8 +2300,8 @@
     "sha": "2ec5eb9137ca6e3f"
   },
   "assets/pos-dispatch.js": {
-    "v": "700",
-    "sha": "05bffc2a8f790a7c"
+    "v": "704",
+    "sha": "dc5400cabba42647"
   },
   "assets/pos-epicerie-2027.css": {
     "v": "2",
@@ -2380,16 +2384,16 @@
     "sha": "fe20ce653d2ce722"
   },
   "assets/pos-maison.css": {
-    "v": "350",
+    "v": "353",
     "sha": "395c4e8545c0bf32"
   },
   "assets/pos-maison.js": {
-    "v": "350",
-    "sha": "00aa9895d257933b"
+    "v": "353",
+    "sha": "eca9ed7c4b132067"
   },
   "assets/pos-maison/avance-restock.js": {
-    "v": "119",
-    "sha": "83ddcca5ebba73e5"
+    "v": "122",
+    "sha": "5d5e0ee0e8f95ab2"
   },
   "assets/pos-maison/avoir-sheet.js": {
     "v": "10",
@@ -2404,8 +2408,8 @@
     "sha": "64bf43e6710c5268"
   },
   "assets/pos-maison/checkout.js": {
-    "v": "263",
-    "sha": "e2438994a11353f8"
+    "v": "266",
+    "sha": "047b48f6c44a7240"
   },
   "assets/pos-maison/client-fiche.js": {
     "v": "10",
@@ -2428,12 +2432,12 @@
     "sha": "af6c63e77deac006"
   },
   "assets/pos-maison/gift-exchange-entry.js": {
-    "v": "94",
-    "sha": "f34d1cb4bccd6c7f"
+    "v": "97",
+    "sha": "fe5045f2875b1913"
   },
   "assets/pos-maison/gift-exchange.js": {
-    "v": "94",
-    "sha": "5015fd914d0bb2ef"
+    "v": "97",
+    "sha": "f64672bf2b571565"
   },
   "assets/pos-maison/grid-pager.js": {
     "v": "1",
@@ -2448,8 +2452,8 @@
     "sha": "f824a4017ddc2f23"
   },
   "assets/pos-maison/inventory.js": {
-    "v": "263",
-    "sha": "fe71bcebe2609fcd"
+    "v": "266",
+    "sha": "087ae032f04063d6"
   },
   "assets/pos-maison/kit-2027.js": {
     "v": "20",
@@ -2459,13 +2463,17 @@
     "v": "4",
     "sha": "99e0f4789b6b145d"
   },
+  "assets/pos-maison/register.js": {
+    "v": "3",
+    "sha": "ab89f42cdb727922"
+  },
   "assets/pos-maison/sale-discount.js": {
     "v": "3",
     "sha": "9ccf45390deb53bb"
   },
   "assets/pos-maison/sales.js": {
-    "v": "263",
-    "sha": "0d095f87e49dc73e"
+    "v": "266",
+    "sha": "f10946136cff3574"
   },
   "assets/pos-maison/ticket-remise.js": {
     "v": "11",

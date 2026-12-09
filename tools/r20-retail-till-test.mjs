@@ -8,9 +8,10 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { validateRetailTenders } from '../functions/api/_retail-tenders.js';
+import retailSource from './pos-retail-test-source.cjs';   /* the till's register day lives in pos-<till>/register.js: read it back in place */
 const require = createRequire(import.meta.url);
 const ROOT = process.env.KIWI_ROOT || path.resolve(import.meta.dirname, '..');
-const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const read = (f) => retailSource.inlineRegister(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 let checks = 0;
 const ok = (value, message) => { assert.ok(value, message); checks++; };
 const eq = (a, b, message) => { assert.equal(a, b, message); checks++; };

@@ -9,7 +9,8 @@ import {fixture} from './server-money-fixture.mjs';
 import {businessBoundary,businessDate,merchantZone,merchantCutoff} from '../functions/api/_business-day.js';
 import {onRequestPost as timezone} from '../functions/api/timezone.js';
 import {tillToken,TILL_COOKIE} from '../functions/auth/_lib.js';
-const ROOT=process.env.KIWI_ROOT||path.resolve(import.meta.dirname,'..'),read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
+import retailSource from './pos-retail-test-source.cjs';   /* the till's register day lives in pos-<till>/register.js: read it back in place */
+const ROOT=process.env.KIWI_ROOT||path.resolve(import.meta.dirname,'..'),read=f=>retailSource.inlineRegister(fs.readFileSync(path.join(ROOT,f),'utf8'));
 const hostTZ=process.env.TZ,RealDate=Date,RealIntl=Intl,BASE=RealDate.parse('2026-10-22T04:45:00Z');
 let epoch=BASE;
 class Clock extends RealDate{constructor(...args){super(...(args.length?args:[epoch]));}static now(){return epoch;}}
