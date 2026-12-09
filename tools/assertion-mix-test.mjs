@@ -99,6 +99,21 @@ const SRC = fs.readFileSync('a.js', 'utf8');
 const readFn = (name) => SRC.slice(SRC.indexOf(name));
 assert.match(readFn('paint'), /x/);
 `), { total: 1, text: 1, behavioural: 0 });
+/* A file the suite's own temp directory received is the code's output, not source text;
+   a repo file read under the same name stays text. */
+assert.deepEqual(mix(`
+const dir = mkdtempSync(path.join(tmpdir(), 'x-'));
+const ledger = path.join(dir, 'flakes.jsonl');
+guard.recordFlakes({ file: ledger });
+assert.equal(readFileSync(ledger, 'utf8').trim().split('\\n').length, 2);
+const src = readFileSync(path.join(ROOT, 'tools/check.js'), 'utf8');
+assert.ok(src.includes('recordFlakes'));
+`), { total: 2, text: 1, behavioural: 1 });
+assert.deepEqual(mix(`
+const file = path.join(mkdtempSync('x'), 'a.json');
+const other = () => { const file = path.join(ROOT, 'a.js'); return file; };
+assert.ok(readFileSync(file, 'utf8').includes('x'));
+`), { total: 1, text: 1, behavioural: 0 });
 /* An awaited call ran something, even when a fixture read from disk went into it. */
 assert.deepEqual(mix(`
 const pem = fs.readFileSync('leaf.pem', 'utf8');

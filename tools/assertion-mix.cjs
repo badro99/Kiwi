@@ -61,9 +61,32 @@ function mix(text) {
     if (ts.isIdentifier(n.name)) harness.add(n.name.text);
     else if (ts.isObjectBindingPattern(n.name)) for (const b of n.name.elements) if (ts.isIdentifier(b.name)) harness.add(b.name.text);
   });
+  /* A file under a directory the suite made itself (mkdtempSync, tmpdir()) holds
+     what the code under test wrote there: a lock, a ledger, a log. Reading it
+     back checks output, not source text. A name counts only when every one of
+     its declarations comes from such a directory, so a repo file read under the
+     same name elsewhere stays text. */
+  const scratchDecls = new Map();
+  walk(ast, (n) => { if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) {
+    if (!scratchDecls.has(n.name.text)) scratchDecls.set(n.name.text, []);
+    scratchDecls.get(n.name.text).push(n.initializer);
+  } });
+  const scratch = new Set();
+  const madeScratch = (n) => { let r = false; walk(n, (x) => {
+    if (ts.isCallExpression(x) && /^(mkdtempSync|tmpdir)$/.test(calleeName(x.expression))) r = true;
+    if (isVar(x) && scratch.has(x.text)) r = true;
+  }); return r; };
+  for (let changed = true, guard = 0; changed && guard < 8; guard++) {
+    changed = false;
+    for (const [name, inits] of scratchDecls) {
+      if (scratch.has(name)) continue;
+      if (inits.every((i) => !containsRead(i) && madeScratch(i))) { scratch.add(name); changed = true; }
+    }
+  }
+  const readsScratch = (x) => calleeName(x.expression) === 'readFileSync' && x.arguments.length > 0 && madeScratch(x.arguments[0]);
   // Taint: identifiers bound to file text, propagated through initialisers.
   const tainted = new Set();
-  const isReaderCall = (x) => ts.isCallExpression(x) && (calleeName(x.expression) === 'readFileSync' || readers.has(calleeName(x.expression)) ||
+  const isReaderCall = (x) => ts.isCallExpression(x) && !readsScratch(x) && (calleeName(x.expression) === 'readFileSync' || readers.has(calleeName(x.expression)) ||
     (ts.isIdentifier(x.expression) && READER_NAME.test(x.expression.text) && !ASSERT_NAMES.has(x.expression.text) && !harness.has(x.expression.text) && !(local.has(x.expression.text) && !readers.has(x.expression.text))));
   const bindNames = (nm, out) => {
     if (ts.isIdentifier(nm)) out.push(nm.text);

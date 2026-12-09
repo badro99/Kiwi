@@ -23,12 +23,42 @@ ok(/via: 'socket'/.test(bridge) && /timeoutMs: 4000/.test(bridge), 'un envoi nat
 ok(/Rechercher sur le réseau/.test(bridge) && /socket\.scan\(\{ port:/.test(bridge), 'le modal natif propose la recherche réseau');
 ok(/socket\.probe\(\{ host:[\s\S]*nativeSocketSend\(slip, target\)/.test(bridge), 'Tester sonde puis imprime un ticket court');
 
-const defs = read('app/plugins/kiwi-printer-socket/src/definitions.ts');
-ok(/send\(options: SendOptions\)/.test(defs), 'les définitions TypeScript exportent send');
-ok(/probe\(options: ProbeOptions\)/.test(defs), 'les définitions TypeScript exportent probe');
-ok(/scan\(options\?: ScanOptions\)/.test(defs), 'les définitions TypeScript exportent scan');
-ok(/'local-network-denied'/.test(defs) && /'bad-args'/.test(defs), 'les codes d’erreur publics sont typés');
-ok(/'send-timeout'/.test(defs) && /'send-failed'/.test(defs) && /uncertain\?: true/.test(defs), 'un échec après le début de l’envoi est typé incertain');
+/* The plugin's TypeScript contract, compiled: what the caisse may call and get
+ * back type-checks, and what it may not (an unknown code, uncertain: false, a
+ * send without data) is refused by the compiler. */
+{
+  const { createRequire } = await import('node:module');
+  let ts = null;
+  try { ts = createRequire(import.meta.url)('../app/node_modules/typescript'); } catch { console.log('○ skip  typescript unavailable (npm --prefix app ci)'); }
+  if (ts) {
+    const DEFS = path.join(root, 'app/plugins/kiwi-printer-socket/src/definitions.ts');
+    const head = "import type { KiwiPrinterSocketPlugin, PrinterSocketError, PrinterSocketErrorCode } from './definitions';\ndeclare const p: KiwiPrinterSocketPlugin;\n";
+    const probes = {
+      good: head + "export const a = [p.send({ host: '192.0.2.1', port: 9100, data: 'G0A=' }), p.probe({ host: '192.0.2.1', port: 9100 }), p.scan(), p.scan({ port: 9100 })];\n"
+        + "export const codes: PrinterSocketErrorCode[] = ['local-network-denied', 'bad-args', 'send-timeout', 'send-failed'];\n"
+        + "export const cut: PrinterSocketError = { ok: false, code: 'send-timeout', message: '', uncertain: true };\n",
+      unknownCode: head + "export const c: PrinterSocketErrorCode = 'jammed';\n",
+      uncertainFalse: head + "export const e: PrinterSocketError = { ok: false, code: 'send-failed', message: '', uncertain: false };\n",
+      sendNoData: head + "export const s = p.send({ host: 'h', port: 9100 });\n",
+      probeNoOptions: head + "export const q = p.probe();\n",
+    };
+    const dir = path.dirname(DEFS), files = Object.fromEntries(Object.entries(probes).map(([k, v]) => [path.join(dir, '__probe_' + k + '.ts'), v]));
+    const options = { strict: true, noEmit: true, target: ts.ScriptTarget.ES2020, lib: ['lib.es2020.d.ts'], types: [], skipLibCheck: true };
+    const host = ts.createCompilerHost(options);
+    const getSourceFile = host.getSourceFile.bind(host), fileExists = host.fileExists.bind(host), readFile = host.readFile.bind(host);
+    host.getSourceFile = (name, v) => files[name] != null ? ts.createSourceFile(name, files[name], v) : getSourceFile(name, v);
+    host.fileExists = (name) => files[name] != null || fileExists(name);
+    host.readFile = (name) => files[name] ?? readFile(name);
+    const program = ts.createProgram(Object.keys(files), options, host);
+    const errors = (k) => program.getSemanticDiagnostics(program.getSourceFile(path.join(dir, '__probe_' + k + '.ts'))).length
+      + program.getSyntacticDiagnostics(program.getSourceFile(path.join(dir, '__probe_' + k + '.ts'))).length;
+    ok(errors('good') === 0, 'les définitions TypeScript compilent send, probe et scan (scan sans options), et les codes publics, uncertain compris');
+    ok(errors('unknownCode') > 0, 'un code d’erreur hors liste est refusé : les codes publics sont typés');
+    ok(errors('uncertainFalse') > 0, 'uncertain ne peut valoir que true : un échec après le début de l’envoi est typé incertain');
+    ok(errors('sendNoData') > 0, 'send exige ses options (data compris)');
+    ok(errors('probeNoOptions') > 0, 'probe exige ses options');
+  }
+}
 
 // SocketAttempt moved to its own file on 9 Dec 2026 so printer-socket-swift-test can compile it.
 const swift = read('app/plugins/kiwi-printer-socket/ios/Sources/KiwiPrinterSocket/KiwiPrinterSocketPlugin.swift')

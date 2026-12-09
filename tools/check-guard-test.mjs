@@ -491,8 +491,18 @@ g.prefetch({ script: ${JSON.stringify(script)}, log() {} });\n`);
     assert.equal(entry.suite, 'racy-pool-test.mjs');
     assert.equal(entry.exit, 1);
     assert.match(entry.tail, /Waiting failed/);
-    const src = readFileSync(path.join(ROOT, 'tools/check.js'), 'utf8');
-    assert.ok(src.includes('guard.flakeEvidence(n)') && src.includes('guard.firstFailure(ev.tail)'), 'check.js prints the first failing line under the FLAKED warning');
+    /* check.js's own flake block, run against this pool's evidence. */
+    const check = readFileSync(path.join(ROOT, 'tools/check.js'), 'utf8');
+    const at = check.lastIndexOf('{', check.indexOf('const flaked = guard.flakes();'));
+    let depth = 0, end = at;
+    for (; end < check.length; end++) { if (check[end] === '{') depth++; else if (check[end] === '}' && --depth === 0) break; }
+    const warned = [], printed = [];
+    require('node:vm').runInNewContext(check.slice(at, end + 1), {
+      guard: { ...guard, flakes: () => ['racy-pool-test.mjs'], recordFlakes: () => ({ 'racy-pool-test.mjs': 2 }) },
+      warn: (m) => warned.push(m), console: { log: (m) => printed.push(m) }, path, require,
+    });
+    assert.match(warned.join('\n'), /racy-pool-test\.mjs FLAKED: .*2 time\(s\)/, 'check.js warns FLAKED with the week count');
+    assert.deepEqual(printed, ['      pool exit 1: ✗ a gap · Waiting failed: 30000ms exceeded (last lines kept in the ledger)'], 'check.js prints the pool exit and the first failing line under the FLAKED warning');
   });
   ok('a skip on typescript is a dependency skip, as fast-check is', () => {
     const spy = guard.install({ timeoutMs: 30000, log: () => {}, spawnSync: fake2 });
