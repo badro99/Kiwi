@@ -129,7 +129,8 @@
     "assets/boutique-catalog-parts.js": 1315,
     "assets/caisse-lang.js": 4247,
     "assets/floorplan-core.js": 1428,
-    "assets/caisse-accounting.js": 3202
+    "assets/caisse-accounting.js": 3202,
+    "assets/pos-boutique.js": 2955
   },
   "cssLines": {
     "assets/admin-followups.css": 22,

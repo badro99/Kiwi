@@ -26,10 +26,12 @@ const store = { config() { return new Promise((resolve, reject) => pending.push(
 
 const renderFeatures = new Function(
   'document', 'clear', 'h', 'renderTypeRow', 'modulesForType', 'featState',
-  'renderAudit', 'notify', 'api', 'LIVE', 'SENIOR', 'selected', 'store',
+  'renderAudit', 'notify', 'api', 'LIVE', 'SENIOR', 'selected', 'store', 'shared',
   `${production}; return renderFeatures;`
 )(document, clear, h, renderTypeRow, modulesForType, featState,
-  renderAudit, notify, api, LIVE, SENIOR, selected, store);
+  renderAudit, notify, api, LIVE, SENIOR, selected, store,
+  /* the console's mutable state lives on one shared object since its split (assets/admin/console.js) */
+  { LIVE, SENIOR, selected });
 
 const first = renderFeatures();
 const second = renderFeatures();
@@ -57,10 +59,10 @@ assert.ok(pinsSource, 'extracts the shipped PIN-list concurrency guard');
 const pinList = { children:[], appendChild(node){this.children.push(node);} };
 const pinAdd = {};
 const pinReads = [];
-const renderPins = new Function('document','clear','h','renderPinRoles','roleLabel','SENIOR','selected','store','window',
+const renderPins = new Function('document','clear','h','renderPinRoles','roleLabel','SENIOR','selected','store','window','shared',
   `${pinsSource}; return renderPins;`)(
     {getElementById:id=>id==='pin-list'?pinList:pinAdd},clear,h,()=>{},String,true,selected,
-    {pins:()=>new Promise((resolve,reject)=>pinReads.push({resolve,reject}))}, {});
+    {pins:()=>new Promise((resolve,reject)=>pinReads.push({resolve,reject}))}, {}, {SENIOR:true,selected});
 const oldPins=renderPins(), newPins=renderPins();
 pinReads[1].resolve([{id:'qa-new',name:'Latest QA',role:'manager',pin:'0000'}]);
 pinReads[0].resolve([{id:'qa-old',name:'Old QA',role:'manager',pin:'0000'}]);
