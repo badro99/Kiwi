@@ -1,4 +1,4 @@
-# Native Kiwi Printer Bridge 1.5.0
+# Native Kiwi Printer Bridge 1.5.1
 
 This is a candidate native replacement for `../server.js`, not the shipped path.
 The Node bridge, installers, Android bridge and web assets remain unchanged.
@@ -19,7 +19,7 @@ node tools/bridge-rust-parity-test.mjs
 Run the binary as you would the Node bridge. HTTP stays on 127.0.0.1, with the
 same endpoints, capability and enrollment boundary, CORS, local management page,
 relay protocol, printer transports and environment variables. The reported version
-is 1.5.0. The management page and Windows RAW PowerShell script are literal copies
+is 1.5.1. The management page and Windows RAW PowerShell script are literal copies
 of the Node constants (the page includes the template's evaluated escapes).
 `--version` prints the version and exits. `--pair`, `--unpair` and
 `KIWI_RELAY_CODE` work as before; avoid putting pairing codes in shell history.

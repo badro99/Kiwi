@@ -26,7 +26,8 @@ function run(cmd, args, env = process.env) {
 }
 run('cargo', ['build', '--release', '--manifest-path', 'bridge/rust/Cargo.toml']);
 const binary = path.join(root, 'bridge/rust/target/release/kiwi-printer-bridge' + (process.platform === 'win32' ? '.exe' : ''));
-for (const suite of ['print-relay-test.mjs', 'audit-remediation-devices-test.mjs']) {
+/* bridge-relay-outcome: failed vs uncertain vs printed, and a bounded relay answer (1.5.1). */
+for (const suite of ['print-relay-test.mjs', 'audit-remediation-devices-test.mjs', 'bridge-relay-outcome-test.mjs']) {
   run(process.execPath, ['tools/' + suite], { ...process.env, KIWI_BRIDGE_BIN: binary });
 }
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiwi-rust-parity-'));
@@ -55,7 +56,7 @@ try {
   r = await request('/kiwi/ping', { headers: { Origin: 'https://kiwi-os.com' } });
   const ping = await r.json();
   assert.equal(r.headers.get('Access-Control-Allow-Private-Network'), 'true');
-  assert.equal(ping.version, '1.5.0');
+  assert.equal(ping.version, '1.5.1');
   const headers = { Origin: 'https://kiwi-os.com', 'X-Kiwi-Bridge-Capability': ping.capability, 'Content-Type': 'application/json' };
   for (const endpoint of ['/kiwi/relay', '/kiwi/printers', '/kiwi/scan', '/kiwi/print', '/kiwi/wake', '/kiwi/targets']) {
     r = await request(endpoint, { headers: { ...headers, 'X-Kiwi-Bridge-Capability': 'wrong' } });
