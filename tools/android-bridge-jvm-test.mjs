@@ -193,7 +193,7 @@ public class Harness {
     ok("https://kiwi-os.com/downloads/kiwi-print-bridge.apk".equals(RelayClient.updateUrl(offer)), "a newer version from kiwi-os.com is offered");
     ok(RelayClient.updateUrl(new JSONObject().put("update", new JSONObject().put("version", latest).put("url", "https://kiwi-os.com/x.apk"))) == null, "the running version is not offered again");
     ok(RelayClient.updateUrl(new JSONObject().put("update", new JSONObject().put("version", next).put("url", "https://evil.example/x.apk"))) == null, "an APK from anywhere else is never offered");
-    ok(RelayClient.updateUrl(new JSONObject()) == null && !RelayClient.newer("1.0.x", "1.0.6") && RelayClient.newer("1.1.0", "1.0.9"), "version comparison is numeric and refuses junk");
+    ok(RelayClient.updateUrl(new JSONObject()) == null && !RelayClient.newer("1.0.x", "1.0.6") && RelayClient.newer("1.1.0", "1.0.9") && RelayClient.newer("1.0.10", "1.0.9") && !RelayClient.newer("1.0.9", "1.0.10"), "version comparison is numeric (1.0.10 after 1.0.9) and refuses junk");
 
     ok(RelayClient.nextPollMs(new JSONObject().put("poll", 5000)) == 5000 && RelayClient.nextPollMs(new JSONObject().put("poll", 60000)) == 5000
       && RelayClient.nextPollMs(new JSONObject().put("poll", 50)) == 200 && RelayClient.nextPollMs(new JSONObject()) == 1000, "poll pacing stays between 200 ms and 5 s");

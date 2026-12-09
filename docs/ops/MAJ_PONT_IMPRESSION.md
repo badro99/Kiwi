@@ -137,6 +137,12 @@ octets. `print-watch-test` refuse un commit où l'empreinte, la taille ou la ver
 inscrite dans l'APK ne suivent pas le fichier publié : une empreinte fausse ferait
 refuser chaque téléchargement par toutes les tablettes.
 
+**1.0.10 (9 décembre 2026)** · un réveil (`wake`) vers une autre imprimante ne
+détourne plus le ticket suivant : jusqu'ici une seule adresse servait à la fois
+d'imprimante à garder chaude et d'adresse de la prise ouverte, si bien qu'après un
+réveil de B, prise ouverte vers A, le ticket de B pouvait sortir sur A (une addition
+en cuisine). La réponse du relais est aussi bornée à 8 Mo et le flux toujours fermé.
+
 **1.0.9 (6 décembre 2026)** · après une réponse 5xx du relais, le pont coupe sa
 connexion et le poll suivant en ouvre une neuve. Le 5 décembre, de 19:22 à 19:56 UTC,
 le pont de Pasta Corner a reçu un 500 de Cloudflare sur presque chaque poll, sans
