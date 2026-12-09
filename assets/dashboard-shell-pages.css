@@ -1,0 +1,297 @@
+/* dashboard-shell, file 6 of 7, linked right after dashboard-shell-melt.css. The map is at the top of dashboard-shell.css. */
+  /* ═══════════════════════════════════════════════════════════════════════
+   * ÉQUIPE · Staff & HR page
+   * A full dashboard view shown when body.page-equipe is set. Built entirely
+   * from CSS variable tokens so it adapts to the Atlas Dark palette when
+   * fusion mode is also active · only a small override block (#fff surfaces)
+   * is needed, mirroring how the dashboard already handles .block / .kpi-m.
+   * ═══════════════════════════════════════════════════════════════════════ */
+
+  /* ── View visibility gate ─────────────────────────────────────────────── */
+  .dash-equipe { display: none; }
+  body.page-equipe .page-head,
+  body.page-equipe .dash-date-range,
+  body.page-equipe .dash-standard,
+  body.page-equipe .dash-fusion,
+  body.page-equipe .dash-finance,
+  body.page-equipe .dash-menu,
+  body.page-equipe .dash-stock { display: none !important; }
+  body.page-equipe .dash-equipe { display: block; animation: fade-in 220ms ease-out; }
+  /* The .app shell is a grid (260px 1fr). A plain 1fr track takes its
+   * content's min-content as an automatic minimum, so a wide child can blow
+   * the track out past the viewport. minmax(0,1fr) lets the track shrink ·
+   * scoped to page-equipe + ≥1101px so the dashboard grid is untouched
+   * (the ≤1100px breakpoint already collapses .app to a single column). */
+  @media (min-width: 1101px) {
+    body.page-equipe .app { grid-template-columns: 260px minmax(0, 1fr); }
+  }
+  /* padding:24px 0 0 overrides the global `section { padding:96px 0 }`
+     marketing rule that .dash-equipe (a <section>) would otherwise inherit. */
+  body.page-equipe .dash-equipe { min-width: 0; padding: 0; }
+  /* Paie & planning (assets/team.js → Kiwi.appPage) reuses this whole stylesheet
+     by wrapping its body in .dash-equipe · same roster, same tables, same tokens.
+     But appPage mounts under body.page-genpage, and the gate above only un-hides
+     .dash-equipe under body.page-equipe, so the page rendered its header and then
+     nothing: the stat band and the planning grid were in the DOM at height 0.
+     Scoped to a wrapper inside .dash-genpage, which only that page creates.
+     The genpage gate (assets/interactive.js) lists .dash-equipe among the sibling
+     page sections it hides with `display: none !important` · correct for the
+     <section> up in the shell, wrong for a wrapper nested INSIDE the genpage,
+     which is the genpage's own content. Hence the extra specificity + !important:
+     it says "this one is mine", it does not weaken the gate for the section. */
+  body.page-genpage .dash-genpage .dash-equipe {
+    display: block !important; min-width: 0; padding: 0;
+  }
+
+  /* ── Page header ──────────────────────────────────────────────────────── */
+  /* Same head as every genpage (genpage.css): title on the same line, the
+     hairline and the short atlas tick under it. Équipe, Menu, Stock and
+     Analyse du menu sat 38px lower with no rule (UX pass, 6 Dec 2026). */
+  .eq-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 24px; }
+  :is(.eq-head, .mi-head, .fin-head, .st-head) { position: relative; padding-bottom: 20px; border-bottom: 1px solid var(--n-200); }
+  :is(.eq-head, .mi-head, .fin-head, .st-head)::after { content: ''; position: absolute; inset-inline-start: 0; bottom: -1px; width: 48px; height: 2px; border-radius: 2px; background: var(--atlas); }
+  html body:not(#kno) :is(.eq-head, .mi-head, .fin-head, .st-head) > div > :is(.eq-title, .mi-title, .fin-title, .st-title) { font: 600 clamp(30px, 3.2vw, 42px)/1.04 var(--sans); letter-spacing: -0.032em; }
+  .eq-title { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); line-height: 1.1; }
+  .eq-date { font-size: 13.5px; color: var(--n-500); margin-top: 6px; font-family: var(--mono); letter-spacing: 0.01em; }
+  .eq-head-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  /* ── Filter pill rows ─────────────────────────────────────────────────── */
+  .eq-filters { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
+  .eq-pill-row { display: inline-flex; gap: 5px; background: var(--paper-soft); padding: 4px; border-radius: 999px; border: 1px solid var(--n-200); flex-wrap: wrap; width: -moz-fit-content; width: fit-content; max-width: 100%; }
+  .eq-pill { padding: 8px 15px; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--n-500); background: transparent; cursor: pointer; transition: background 150ms, color 150ms, box-shadow 150ms; white-space: nowrap; border: 0; font-family: var(--sans); letter-spacing: -0.005em; }
+  .eq-pill:hover:not(.on) { background: var(--n-100); color: var(--ink); }
+  .eq-pill.on { background: linear-gradient(135deg, var(--atlas) 0%, var(--riad) 100%); color: var(--paper); box-shadow: 0 4px 14px -4px rgba(11,110,79,0.45), 0 1px 2px rgba(0,0,0,0.04); }
+
+  /* ── Section card ─────────────────────────────────────────────────────── */
+  .eq-section { background: var(--surface); border: 1px solid var(--n-200); border-radius: 14px; padding: 22px 24px; margin-bottom: 14px; }
+  .eq-section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .eq-section-head h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; margin: 0; color: var(--ink); }
+  .eq-count-badge { font-size: 11px; font-weight: 600; font-family: var(--mono); background: var(--paper-soft); color: var(--n-600); padding: 3px 9px; border-radius: 999px; }
+  @keyframes eq-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* ── Avatars ──────────────────────────────────────────────────────────── */
+  .eq-av { border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; color: var(--paper); flex-shrink: 0; letter-spacing: -0.02em; }
+  .eq-av.sm { width: 34px; height: 34px; font-size: 12px; }
+  .eq-av.md { width: 40px; height: 40px; font-size: 13.5px; }
+  .eq-av.lg { width: 60px; height: 60px; font-size: 20px; }
+  body.fusion-mode .eq-av { color: #fff; }
+
+  /* ── Stat tiles (Service en cours) ────────────────────────────────────── */
+  .eq-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  @media (max-width: 1080px) { .eq-stats { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px)  { .eq-stats { grid-template-columns: 1fr; } }
+  .eq-stat { background: var(--paper-soft); border: 1px solid var(--n-200); border-radius: 12px; padding: 15px 17px; animation: eq-rise 380ms cubic-bezier(0.32,0.72,0,1) backwards; }
+  .eq-stat:nth-child(1) { animation-delay: 40ms; }
+  .eq-stat:nth-child(2) { animation-delay: 100ms; }
+  .eq-stat:nth-child(3) { animation-delay: 160ms; }
+  .eq-stat:nth-child(4) { animation-delay: 220ms; }
+  /* Rest is visible: the rise only fills backwards. With `opacity:0` at rest
+     and `forwards`, a stat stayed invisible wherever the animation did not
+     run (reduced motion, a repaint mid-flight). */
+  @keyframes eq-rise { from { opacity: 0; transform: translateY(8px); } }
+  .eq-stat-l { font-size: 11px; color: var(--n-500); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .eq-stat-v { font-size: 30px; font-weight: 600; letter-spacing: -0.035em; margin-top: 11px; font-feature-settings: "tnum" 1; line-height: 1; color: var(--ink); }
+  .eq-stat-v.warn { color: var(--warning); }
+  .eq-stat-v.ok   { color: var(--success); }
+  .eq-stat-sub { font-size: 11.5px; color: var(--n-500); margin-top: 8px; line-height: 1.4; }
+
+  /* ── Staff table ──────────────────────────────────────────────────────── */
+  .eq-table-wrap { overflow-x: auto; }
+  .eq-table { width: 100%; border-collapse: collapse; min-width: 720px; }
+  .eq-table th { text-align: start; font-size: 11px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--n-500); padding: 0 11px 11px; font-family: var(--mono); white-space: nowrap; }
+  .eq-table th.eq-num, .eq-table td.eq-num { text-align: center; }
+  .eq-table td { padding: 12px 11px; border-bottom: 1px solid var(--n-200); font-size: 13px; vertical-align: middle; color: var(--ink); }
+  .eq-table tbody tr { transition: background 130ms; cursor: default; }
+  .eq-table tbody tr:nth-child(even) { background: var(--n-50); }
+  .eq-table tbody tr { transition: background 140ms cubic-bezier(0.32, 0.72, 0, 1); }
+  .eq-table tbody tr:hover { background: color-mix(in srgb, var(--atlas) 5%, var(--surface)); }
+  .eq-table tbody td:first-child { border-start-start-radius: 10px; border-end-start-radius: 10px; }
+  .eq-table tbody td:last-child { border-start-end-radius: 10px; border-end-end-radius: 10px; }
+  .eq-table tbody tr.eq-row-in { animation: eq-fade 200ms ease-out; }
+  @keyframes eq-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes eq-fadeout { to { opacity: 0; transform: translateX(-6px); } }
+
+  .eq-member { display: flex; align-items: center; gap: 10px; }
+  .eq-member-name { font-size: 13px; font-weight: 600; letter-spacing: -0.005em; color: var(--ink); }
+  .eq-member-role { font-size: 11px; color: var(--n-500); margin-top: 1px; }
+  .eq-member-phone-role,.eq-member-phone-meta,.eq-member-open { display: none; }
+  .eq-venue-badge { display: inline-block; font-size: 11px; background: var(--paper-soft); color: var(--n-600); border: 1px solid var(--n-200); padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+
+  .eq-cell-empty { color: var(--n-300); text-align: center; font-size: 14px; }
+
+  .eq-actions { display: flex; gap: 4px; }
+  .eq-icon-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--n-200); background: var(--surface); color: var(--n-500); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 140ms, color 140ms, border-color 140ms; }
+  .eq-icon-btn:hover { color: var(--ink); border-color: var(--n-400); background: var(--paper-soft); }
+
+  /* ── Payroll section ──────────────────────────────────────────────────── */
+  .eq-cta-gradient { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 10px; font-size: 13.5px; font-weight: 600; font-family: var(--sans); color: var(--paper); background: linear-gradient(135deg, var(--atlas) 0%, var(--riad) 100%); border: 0; cursor: pointer; transition: transform 140ms, box-shadow 140ms; box-shadow: 0 4px 14px -4px rgba(11,110,79,0.45); letter-spacing: -0.005em; }
+  .eq-cta-gradient:hover { transform: translateY(-1px); box-shadow: 0 9px 22px -6px rgba(11,110,79,0.5); }
+  .eq-cta-gradient:disabled { opacity: 0.75; cursor: default; transform: none; box-shadow: none; }
+
+  /* ── Fusion-mode surface overrides (mirrors the .block / .kpi-m pattern) ─ */
+  body.fusion-mode .eq-section,
+  body.fusion-mode .eq-icon-btn,
+  body.fusion-mode .eq-table tbody tr:nth-child(even) { background: rgba(255,255,255,0.03) !important; }
+  body.fusion-mode .eq-table tbody tr:hover,
+  body.fusion-mode .eq-table tbody tr:nth-child(even):hover { background: rgba(125,242,176,0.07) !important; }
+  body.fusion-mode .eq-cell-empty { color: var(--n-500); }
+
+  /* ═══════════════════════════════════════════════════════════════════════
+   * MENU INTELLIGENCE · 5-tab menu page (body.page-menu)
+   * Token-based throughout; a small fusion-mode override block flips the
+   * #fff surfaces, mirroring the .block / .eq-section pattern.
+   * ═══════════════════════════════════════════════════════════════════════ */
+
+  /* ── View visibility gate ─────────────────────────────────────────────── */
+  .dash-menu { display: none; }
+  body.page-menu .page-head,
+  body.page-menu .dash-date-range,
+  body.page-menu .dash-standard,
+  body.page-menu .dash-fusion,
+  body.page-menu .dash-equipe,
+  body.page-menu .dash-finance,
+  body.page-menu .dash-stock { display: none !important; }
+  /* padding:24px 0 0 overrides the global `section { padding:96px 0 }`
+     marketing rule that .dash-menu (a <section>) would otherwise inherit ·
+     keeps the title close to the topbar. */
+  body.page-menu .dash-menu { display: block; min-width: 0; padding: 0; animation: fade-in 220ms ease-out; }
+  @media (min-width: 1101px) {
+    body.page-menu .app { grid-template-columns: 260px minmax(0, 1fr); }
+  }
+
+  /* ── Header ───────────────────────────────────────────────────────────── */
+  .mi-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 24px; }
+  .mi-title { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); line-height: 1.1; }
+  .mi-sub { font-size: 13.5px; color: var(--n-500); margin-top: 6px; }
+  .mi-head-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  /* ── Filter + tab pills ───────────────────────────────────────────────── */
+  .mi-filters { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .mi-pill-row { display: inline-flex; gap: 5px; background: var(--paper-soft); padding: 4px; border-radius: 999px; border: 1px solid var(--n-200); flex-wrap: wrap; width: -moz-fit-content; width: fit-content; max-width: 100%; }
+  .mi-pill { padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--n-500); background: transparent; cursor: pointer; border: 0; font-family: var(--sans); white-space: nowrap; letter-spacing: -0.005em; transition: background 150ms, color 150ms, box-shadow 150ms; display: inline-flex; align-items: center; gap: 6px; }
+  .mi-pill:hover:not(.on) { background: var(--n-100); color: var(--ink); }
+  .mi-pill.on { background: linear-gradient(135deg, var(--atlas) 0%, var(--riad) 100%); color: var(--paper); box-shadow: 0 4px 14px -4px rgba(11,110,79,0.45), 0 1px 2px rgba(0,0,0,0.04); }
+  html[data-theme="dark"] .mi-pill.on {
+    color: #031b13;
+    background:
+      radial-gradient(circle at 16% -25%, rgba(255,255,255,0.72) 0, rgba(255,255,255,0) 42%),
+      linear-gradient(112deg, #55f2bd 0%, #20d99b 52%, #75f7cd 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(224,255,244,0.52),
+      inset 0 -8px 18px rgba(0,96,66,0.13),
+      0 0 0 1px rgba(44,225,163,0.22),
+      0 8px 24px -9px rgba(24,224,156,0.72);
+    text-shadow: 0 1px 0 rgba(255,255,255,0.34);
+  }
+  html[data-theme="dark"] .mi-pill.on svg { filter: drop-shadow(0 1px 0 rgba(255,255,255,0.3)); }
+  .mi-pill svg { width: 14px; height: 14px; }
+  .mi-tab-badge { background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 5px; font-family: var(--mono); }
+  .mi-pill.on .mi-tab-badge { background: rgba(255,255,255,0.28); color: #fff; }
+  .mi-panel { animation: fade-in 170ms ease-out; }
+
+  /* ── Section card (shared) ────────────────────────────────────────────── */
+  .mi-section { background: var(--surface); border: 1px solid var(--n-200); border-radius: 14px; padding: 22px 24px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(10,15,13,0.04), 0 18px 38px -26px rgba(10,15,13,0.5); }
+  .mi-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .mi-section-head h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; margin: 0; color: var(--ink); }
+  .mi-section-sub { font-size: 12px; color: var(--n-500); margin: 5px 0 16px; }
+
+  /* ── Tab 1 · sous-catégories dans la sous-section ouverte ─────────────── */
+  .mi-subchips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 13px; }
+  .mi-subchip { border: 1px solid var(--n-200); background: var(--surface); color: var(--n-600); border-radius: 999px; padding: 5px 12px; font-family: var(--sans); font-size: 12px; font-weight: 500; cursor: pointer; transition: border-color 140ms, background-color 140ms, color 140ms; }
+  .mi-subchip:hover { border-color: var(--atlas); color: var(--atlas); }
+  .mi-subchip.on { background: var(--atlas); border-color: var(--atlas); color: #fff; }
+  .mi-subchip.add { border-style: dashed; display: inline-flex; align-items: center; gap: 5px; }
+
+  /* ── Tab 1 · item cards (still drawn by other surfaces) ─────────────── */
+  .mi-card { background: var(--surface); border: 1px solid var(--n-200); border-radius: 12px; padding: 14px 15px; cursor: pointer; transition: border-color 140ms, transform 140ms, box-shadow 140ms, opacity 280ms; display: flex; flex-direction: column; }
+  .mi-card:hover { border-color: var(--n-400); transform: translateY(-2px); box-shadow: 0 12px 26px -18px rgba(10,15,13,0.28); }
+  .mi-card.removing { opacity: 0; transform: scale(0.93); }
+  .mi-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .mi-card-cat { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--n-500); font-weight: 600; font-family: var(--mono); }
+  .mi-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; white-space: nowrap; }
+  .mi-tag.signature { background: var(--mint-soft); color: var(--riad); }
+  .mi-tag.top       { background: var(--atlas); color: var(--mint); }
+  .mi-tag.premium   { background: var(--riad); color: var(--paper); }
+  .mi-tag.vegan     { background: var(--success); color: var(--paper); }
+  .mi-tag.veg       { background: var(--paper-muted); color: var(--n-600); }
+  /* Dark mode: --riad/--paper text on these chips stays dark and goes invisible · relight it. */
+  html[data-theme="dark"] .mi-tag.signature { color: var(--mint); }
+  html[data-theme="dark"] .mi-tag.premium   { color: #EAF3EE; }
+  .mi-card-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--n-200); }
+  .mi-card-acts { display: flex; gap: 3px; margin-left: auto; }
+
+  /* ── Tab 1 · list view ────────────────────────────────────────────────── */
+  .mi-list-wrap { overflow-x: auto; }
+  .mi-list { width: 100%; border-collapse: collapse; min-width: 800px; }
+  .mi-list th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--n-500); font-family: var(--mono); padding: 0 10px 11px; white-space: nowrap; }
+  .mi-list td { padding: 11px 10px; border-bottom: 1px solid var(--n-200); font-size: 12.5px; color: var(--ink); vertical-align: middle; }
+  .mi-list tbody tr { transition: background 140ms cubic-bezier(0.32, 0.72, 0, 1), opacity 280ms; cursor: pointer; }
+  .mi-list tbody td:first-child { border-start-start-radius: 10px; border-end-start-radius: 10px; }
+  .mi-list tbody td:last-child { border-start-end-radius: 10px; border-end-end-radius: 10px; }
+  .mi-list tbody tr:active { background: color-mix(in srgb, var(--atlas) 9%, var(--surface)); }
+  .mi-list tbody tr:nth-child(even) { background: var(--n-50); }
+  .mi-list tbody tr:hover { background: color-mix(in srgb, var(--atlas) 5%, var(--surface)); }
+  .mi-list tbody tr.removing { opacity: 0; }
+
+  /* MENU MODIFIERS · groups */
+  .mi-groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin-top: 4px; }
+  .mi-group-card { background: var(--paper-soft); border: 1px solid var(--n-200); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; transition: border-color 140ms, transform 140ms; }
+  .mi-group-card:hover { border-color: var(--n-400); }
+  .mi-group-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .mi-group-card-name { font-size: 14px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; margin-inline-end: 2px; min-width: 0; overflow-wrap: anywhere; }
+  .mi-group-card-pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 500; line-height: 1.2; }
+  .mi-group-card-pill.req { background: rgba(201,74,58,0.12); color: var(--danger); }
+  .mi-group-card-pill.opt { background: var(--n-100); color: var(--n-600); }
+  .mi-group-card-pill.mode { background: var(--mint-soft); color: var(--atlas); font-family: var(--mono); }
+  .mi-group-card-opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+  /* Un choix au nom long (« Extra-large portion of hand-cut rosemary potatoes… »)
+     passe à la ligne dans sa pastille au lieu de sortir de la carte ; le prix
+     reste d'un bloc, du côté où le texte finit (arabe compris). */
+  .mi-group-opt-pill { font-size: 11.5px; padding: 4px 9px; border-radius: 999px; background: var(--surface); border: 1px solid var(--n-200); color: var(--n-600); max-width: 100%; overflow-wrap: anywhere; }
+  .mi-group-opt-pill .price { color: var(--atlas); font-weight: 500; margin-inline-start: 4px; font-family: var(--mono); white-space: nowrap; }
+  .mi-group-card-scope { font-size: 11.5px; color: var(--n-500); margin: 0 0 10px; line-height: 1.4; }
+  .mi-group-card-acts { display: flex; gap: 6px; margin-top: auto; padding-top: 4px; border-top: 1px solid var(--n-200); }
+  .mi-group-card-acts .btn-slim { font-size: 11px; padding: 5px 9px; }
+  .mi-group-card-acts .btn-slim.danger { color: var(--danger); border-color: var(--n-200); }
+  .mi-group-card-acts .btn-slim.danger:hover { background: rgba(201,74,58,0.06); border-color: var(--danger); }
+
+  /* Group editor · option rows and scope toggle */
+  .mi-stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 8px; }
+  .mi-station { position: relative; background: var(--paper-soft); border: 1px solid var(--n-200); border-radius: 10px; padding: 11px 12px; cursor: pointer; transition: border-color 140ms, transform 140ms; }
+  .mi-station:hover { border-color: var(--n-400); transform: translateY(-1px); }
+  /* No hover on a touch screen: the remove control must be visible to exist. */
+  .mi-station-top { display: flex; align-items: center; gap: 7px; }
+  .mi-st-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .mi-st-dot.on      { background: var(--success); }
+  .mi-st-dot.busy    { background: var(--danger); }
+  .mi-st-dot.pending { background: var(--warning); }
+  .mi-st-dot.off     { background: var(--n-400); }
+  .mi-station-name { font-size: 11.5px; font-weight: 600; font-family: var(--mono); color: var(--ink); }
+  /* Rich station card (Stations cuisine tab) · bigger, with routed sample
+     and "cliquer pour éditer" affordance. */
+  .mi-stations { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .mi-station-card { padding: 14px 16px; min-height: 120px; }
+  .mi-station-card .mi-station-name { font-size: 13px; }
+  .mi-station-routed { font-size: 11.5px; color: var(--n-600); margin-top: 10px; line-height: 1.45; }
+
+  /* ── Tab 2 · profitability matrix · dimensional ───────────────────────── */
+  @keyframes mi-dot-in { from { transform: translate(-50%, 50%) scale(0); opacity: 0; } }
+
+  /* ─────────────────────────────────────────────────────────────────────
+   * Tab · Recettes (Phase 1 · recipe cards + variance read-only display)
+   * Severity tokens: ok = --success/atlas · warn = --warning · crit = --danger
+   * ───────────────────────────────────────────────────────────────────── */
+  .mi-recettes-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 18px; flex-wrap: wrap; }
+  .mi-recettes-head .mi-title { font-size: 22px; letter-spacing: -0.02em; font-weight: 600; color: var(--ink); }
+  .mi-recettes-head .mi-sub { font-size: 12.5px; color: var(--n-500); margin-top: 4px; line-height: 1.5; max-width: 540px; }
+  .mi-recettes-progress { min-width: 220px; text-align: right; }
+  .mi-recettes-progress-l { font-size: 11px; font-family: var(--mono); letter-spacing: 0.06em; color: var(--n-500); text-transform: uppercase; font-weight: 600; margin-bottom: 6px; }
+  .mi-recettes-progress-bar { height: 5px; background: var(--paper-soft); border: 1px solid var(--n-200); border-radius: 99px; overflow: hidden; }
+  .mi-recettes-progress-bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--atlas), var(--mint)); border-radius: 99px; transition: width 600ms cubic-bezier(0.32,0.72,0,1); }
+
+  /* ── Fusion-mode surface overrides (mirrors .block / .eq-section) ──────── */
+  body.fusion-mode .mi-section,
+  body.fusion-mode .mi-card { background: #0F0F0F !important; border-color: rgba(125,242,176,0.12) !important; }
+  body.fusion-mode .mi-list tbody tr:nth-child(even) { background: rgba(255,255,255,0.03) !important; }
+  body.fusion-mode .mi-list tbody tr:hover { background: rgba(125,242,176,0.07) !important; }
+

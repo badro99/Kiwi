@@ -2,9 +2,10 @@
 import { forLocales } from './test-locales.mjs';
 // #145: the real sidebar markup + session/identity/account modules, no merchant requests.
 import assert from 'node:assert/strict';import fs from 'node:fs';import http from 'node:http';import path from 'node:path';import os from 'node:os';import {createRequire} from 'node:module';
+import { readStylesheet } from './stylesheet-source.cjs';
 const root=path.resolve(import.meta.dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),req=createRequire(path.join(root,'app/package.json')),puppeteer=req('puppeteer-core');
 const bin=process.env.KIWI_CHROMIUM_BIN||['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/chromium','/usr/bin/google-chrome'].find(fs.existsSync);
-const source=read('dashboard.html').replace(/<link rel="stylesheet" href="assets\/dashboard-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + read('assets/dashboard-shell.css') + '</style>'),chip=source.slice(source.indexOf('    <div class="merchant"'),source.indexOf('    <!-- Merchant escape hatch'));
+const source=read('dashboard.html').replace(/<link rel="stylesheet" href="assets\/dashboard-shell\.css\?v=\d+"\s*\/?>(?:\s*<link rel="stylesheet" href="assets\/dashboard-shell-[a-z]+\.css\?v=\d+"\s*\/?>)*/, () => '<style>' + readStylesheet('assets/dashboard-shell.css') + '</style>'),chip=source.slice(source.indexOf('    <div class="merchant"'),source.indexOf('    <!-- Merchant escape hatch'));
 const css=[...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n');
 export function fixture(mode='owner',lang='en',theme='light') {return `<!doctype html><html lang="${lang}" dir="${lang==='ar'?'rtl':'ltr'}" data-theme="${theme}"><head><meta charset="utf-8"><link rel="stylesheet" href="assets/design-vexel.css">
 <link rel="stylesheet" href="assets/design-vexel-home.css">

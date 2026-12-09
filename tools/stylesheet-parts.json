@@ -30,6 +30,18 @@
       "assets/orderpro-page-success.css",
       "assets/orderpro-page-sheets.css",
       "assets/orderpro-page-boot.css"
+    ],
+    "assets/dashboard-shell.css": [
+      "assets/dashboard-shell-lock.css",
+      "assets/dashboard-shell-ultra.css",
+      "assets/dashboard-shell-fusion.css",
+      "assets/dashboard-shell-melt.css",
+      "assets/dashboard-shell-pages.css",
+      "assets/dashboard-shell-stock.css"
+    ],
+    "assets/pages-pro.css": [
+      "assets/pages-pro-menu.css",
+      "assets/pages-pro-spa.css"
     ]
   }
 }
