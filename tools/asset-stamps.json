@@ -243,6 +243,22 @@
     "v": "4",
     "sha": "75fc4494935af382"
   },
+  "assets/brand-identity/page.css": {
+    "v": "1",
+    "sha": "d762709abce9d662"
+  },
+  "assets/brand-identity/page.js": {
+    "v": "1",
+    "sha": "b1582c56a9366eb3"
+  },
+  "assets/brand-page/page.css": {
+    "v": "1",
+    "sha": "aa72d31cc551c0c4"
+  },
+  "assets/brand-page/page.js": {
+    "v": "1",
+    "sha": "464e509fda5958c6"
+  },
   "assets/briefing-items.css": {
     "v": "1",
     "sha": "a9dd6430cb936adf"

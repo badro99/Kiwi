@@ -1,6 +1,5 @@
 {
   "files": {
-    "Kiwi-Brand-Identity.html": 2,
     "agent-access.html": 3,
     "agent-connect.html": 7,
     "assets/admin-demo-requests.js": 4,
@@ -14,6 +13,8 @@
     "assets/articles/article.js": 6,
     "assets/barcode.js": 1,
     "assets/booking.js": 6,
+    "assets/brand-identity/page.js": 2,
+    "assets/brand-page/page.js": 1,
     "assets/caisse-accounting.js": 35,
     "assets/caisse-app.js": 2,
     "assets/caisse-dna.js": 3,
@@ -159,7 +160,6 @@
     "assets/vertical-state.js": 3,
     "assets/wallet-landing/page.js": 22,
     "assets/z-reconciliation.js": 1,
-    "brand.html": 1,
     "dashboard.html": 4,
     "kiwi-caisse.html": 3,
     "liquid.html": 1

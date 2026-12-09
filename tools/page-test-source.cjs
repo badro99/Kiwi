@@ -32,6 +32,8 @@ const PAGES = {
   'comptable.html': ['assets/comptable/portal.css', 'assets/comptable/portal.js'],
   'demoBanking.html': ['assets/demo-banking/green.css', 'assets/demo-banking/toast.js', 'assets/demo-banking/green.js'],
   'demoBankingBlue.html': ['assets/demo-banking/blue.css', 'assets/demo-banking/toast.js', 'assets/demo-banking/blue.js'],
+  'brand.html': ['assets/brand-page/page.css', 'assets/brand-page/page.js'],
+  'Kiwi-Brand-Identity.html': ['assets/brand-identity/page.css', 'assets/brand-identity/page.js'],
   /* A page below the root names its files as its tags do, relative to its own folder. */
   'docs/specs/kiwi-design-2027-preview.html': ['kiwi-design-2027-preview.css', 'kiwi-design-2027-preview.js'],
 };
