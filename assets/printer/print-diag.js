@@ -56,6 +56,20 @@
       return { profiles: c && c.profiles ? c.profiles.length : 0, bindings: c && c.bindings ? Object.keys(c.bindings).slice(0, 20) : [] };
     } catch (_) { return null; }
   }
+  /* Pasta Corner, 9 déc. 2026 : stockage plein, reçu non imprimé, et personne
+     ne pouvait dire ce qui remplissait le quota. Les noms et tailles des plus
+     grosses clés (jamais leur contenu) partent avec l'état de la file. */
+  function storageUse() {
+    try {
+      var rows = [], total = 0;
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '', n = k.length + String(localStorage.getItem(k) || '').length;
+        total += n; rows.push([k.slice(0, 70), n]);
+      }
+      rows.sort(function (a, b) { return b[1] - a[1]; });
+      return { keys: rows.length, chars: total, top: rows.slice(0, 10) };
+    } catch (_) { return null; }
+  }
   function snapshot() {
     var K = window.KiwiKitchenPrint;
     if (!K || typeof K.diag !== 'function') return null;
@@ -64,6 +78,7 @@
     d.native = native();
     d.routing = routing();
     d.stamps = stamps();
+    d.storage = storageUse();
     d.name = String((window.KiwiNative && window.KiwiNative.deviceName) || document.title || '').slice(0, 60);
     return d;
   }

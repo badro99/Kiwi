@@ -87,7 +87,10 @@ const posts = [];
 let stored = { ok: true, rev: 3, data: { diag: { other: { at: now - 60000, hub: false }, stale: { at: now - 13 * 3600000 } } } };
 const dctx = {
   console, Promise, Date: FakeDate, JSON, Math, Object, Array, String, Number, RegExp,
-  localStorage: { getItem: (k) => (k === 'kiwi:caisse:terminal-id:v1' ? 'kid_ipad' : null) },
+  localStorage: (() => {
+    const m = new Map([['kiwi:caisse:terminal-id:v1', 'kid_ipad'], ['kiwi:dayreports:v1:browse', 'SECRET-'.repeat(500)], ['kiwiLang', 'fr']]);
+    return { get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null, getItem: (k) => (m.has(k) ? m.get(k) : null) };
+  })(),
   document: { hidden: false, title: 'Kiwi Caisse · Browse', scripts: [{ src: 'https://kiwi-os.com/assets/kitchen-print-queue.js?v=45' }] },
   setTimeout: () => 0, setInterval: () => 0,
   KiwiKitchenRelay: { merchant: () => 'browse' },
@@ -106,6 +109,9 @@ const sent = posts[0];
 ok('print-diag écrit le document printdiag sur la dernière révision', sent && sent.feature === 'printdiag' && sent.merchant === 'browse' && sent.baseRev === 3);
 ok('une entrée par appareil, les autres appareils gardés', sent && sent.data.diag.kid_ipad && sent.data.diag.other && !sent.data.diag.stale);
 ok('l’entrée dit le routage et la version chargée', sent && sent.data.diag.kid_ipad.routing.profiles === 3 && sent.data.diag.kid_ipad.stamps['kitchen-print-queue'] === 45);
+const st = sent && sent.data.diag.kid_ipad.storage;
+ok('l’entrée dit ce qui remplit le stockage, la plus grosse clé en tête', st && st.keys === 3 && st.top[0][0] === 'kiwi:dayreports:v1:browse' && st.top[0][1] === 'kiwi:dayreports:v1:browse'.length + 3500 && st.chars > 3500);
+ok('les noms et les tailles, jamais le contenu', !JSON.stringify(sent).includes('SECRET-'));
 dctx.KiwiPrintDiag.tick();
 await wait(30);
 ok('rien ne repart quand rien n’a changé', posts.length === 1, String(posts.length));

@@ -55,8 +55,18 @@
   var records = [];
   var nativeWriteTimer = null;
 
-  function get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
-  function put(k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } }
+  /* Pasta Corner, 9 déc. 2026 : stockage du navigateur plein, le reçu d'une
+     vente encaissée n'a pas été mis en file, donc pas imprimé (le bon cuisine,
+     plus petit, passait encore). Imprimer ne doit pas dépendre de la place
+     disque : une écriture refusée garde la file EN MÉMOIRE pour cette page, le
+     ticket part, et seule la reprise après rechargement est perdue. Une
+     écriture qui réussit plus tard reprend la main sur la copie mémoire. */
+  var memOnly = {};
+  function get(k) {
+    if (Object.prototype.hasOwnProperty.call(memOnly, k)) return memOnly[k];
+    try { return localStorage.getItem(k); } catch (_) { return null; }
+  }
+  function put(k, v) { try { localStorage.setItem(k, v); delete memOnly[k]; return true; } catch (_) { return false; } }
   /* Une file illisible n'est plus remplacée par le repli sans trace : ses octets bruts sont mis de côté
      (kiwi:kitchen-print-corrupt:…) avant la prochaine écriture, annoncés, et exportables comme la file des ventes. */
   var CORRUPT_PREFIX = 'kiwi:kitchen-print-corrupt:', corruptMemory = {};
@@ -367,14 +377,18 @@
     if (d.length <= keep) return false;
     return put(dKey(), JSON.stringify(d.slice(-keep)));
   }
+  var lastFullWarnAt = 0;
   function storageFull(where) {
     lastError = 'storage-full';
     record('storage-write-failed', null, { error: where });
     try { window.dispatchEvent(new CustomEvent('kiwi:kitchen-print-storage-full', { detail: { where: where } })); } catch (_) {}
+    /* Une fois par minute : en service, chaque ticket redirait la même chose. */
+    if (Date.now() - lastFullWarnAt < 60000) return;
+    lastFullWarnAt = Date.now();
     try {
       if (window.KiwiCaisseToast) window.KiwiCaisseToast(
         'Mémoire de l’appareil saturée', 6000, 'warn',
-        'Le ticket n’a pas pu être mis en file : imprimez-le depuis l’aperçu.'
+        'Le ticket s’imprime, mais ne survivrait pas à un rechargement de la page.'
       );
     } catch (_) {}
   }
@@ -382,7 +396,7 @@
     var body = JSON.stringify((q || []).slice(-MAX_JOBS));
     var written = put(qKey(), body);
     if (!written) { trimDone(50); written = put(qKey(), body); }
-    if (!written) storageFull('queue');
+    if (!written) { memOnly[qKey()] = body; storageFull('queue'); }
     persistNative();
     return written;
   }
@@ -393,7 +407,9 @@
   function markDone(id) {
     var d = readDone().filter(function (x) { return x && x.id !== id; });
     d.push({ id: id, at: Date.now() });
-    if (!put(dKey(), JSON.stringify(d.slice(-MAX_DONE)))) {
+    var doneBody = JSON.stringify(d.slice(-MAX_DONE));
+    if (!put(dKey(), doneBody)) {
+      memOnly[dKey()] = doneBody;
       /* Le registre `done` est ce qui empêche un rechargement de rejouer un bon
          déjà sorti. Ne pas pouvoir l'écrire est donc un risque de DOUBLON, pas
          une perte : on le nomme, et le comptoir sait quoi surveiller. */
@@ -830,11 +846,9 @@
     });
     var stored = writeQueue(q);
     emit();
-    if (!stored && accepted) {
-      /* Rien n'a été mis en file. L'appelant doit pouvoir le dire au caissier
-         au lieu d'annoncer une impression qui n'arrivera jamais. */
-      return { accepted: 0, skipped: 'storage-full', pending: readQueue().length };
-    }
+    /* Stockage plein : la file vit en mémoire (writeQueue), le ticket part
+       quand même. On le dit à l'appelant sans le refuser. */
+    var memoryOnly = !stored && accepted > 0;
     if (refused) {
       lastError = 'queue-overflow';
       try {
@@ -845,9 +859,11 @@
       } catch (_) {}
     }
     if (accepted) { schedule(); flush(); }
-    return refused
+    var out = refused
       ? { accepted: accepted, refused: refused, skipped: accepted ? undefined : 'queue-full', pending: readQueue().length }
       : { accepted: accepted, pending: readQueue().length };
+    if (memoryOnly) out.memoryOnly = true;
+    return out;
   }
 
   function enqueueReceipt(saleId, payload, intent) {
@@ -1016,7 +1032,9 @@
       /* La copie serveur du routage par poste (assets/printer/station-backup.js) : restaurée si la caisse l'a perdue. */
       if (host && !document.getElementById('station-backup-script')) { var b = document.createElement('script'); b.id = 'station-backup-script'; b.src = '/assets/printer/station-backup.js?v=4'; b.defer = true; host.appendChild(b); }
       /* L'état de la file part au serveur (document printdiag), pour qu'une file arrêtée se voie à distance. */
-      if (host && !document.getElementById('print-diag-script')) { var d = document.createElement('script'); d.id = 'print-diag-script'; d.src = '/assets/printer/print-diag.js?v=2'; d.defer = true; host.appendChild(d); }
+      if (host && !document.getElementById('print-diag-script')) { var d = document.createElement('script'); d.id = 'print-diag-script'; d.src = '/assets/printer/print-diag.js?v=3'; d.defer = true; host.appendChild(d); }
+      /* Stockage plein : retire la copie locale du grand livre des ventes quand IndexedDB a la même (assets/printer/storage-relief.js). */
+      if (host && !document.getElementById('storage-relief-script')) { var sr = document.createElement('script'); sr.id = 'storage-relief-script'; sr.src = '/assets/printer/storage-relief.js?v=1'; sr.defer = true; host.appendChild(sr); }
       if (!host || document.getElementById('printer-health-script') || !document.getElementById('toast-stack')) return;
       var s = document.createElement('script'); s.id = 'printer-health-script'; s.src = '/assets/printer-health.js?v=3'; s.defer = true; host.appendChild(s);
     }, 12000);

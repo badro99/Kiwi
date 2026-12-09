@@ -442,3 +442,12 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   train closed), so MARKETING_VERSION moved to 1.0.11. No check.js gate (owner rule); archived from a
   scratch copy of `tools/app-archive.sh` with the gate line removed. "Upload succeeded" at 20:21 UTC,
   a 47.2 MB `.ipa`. TestFlight once processed; 1.0.11 not yet created or submitted for review.
+- **Build 80 submitted for review, version 1.0.11** (`c3fb615e2`, 9 Dec 2026). The quality round
+  merged and passed the full gate first. Carries the printer fix: a ticket cut off mid-send is no
+  longer sent a second time (`nativeSocketSend` reports it as uncertain). The archive ran through
+  `tools/app-archive.sh --upload` with its check.js step. The first export failed ("Failed to Use
+  Accounts": Xcode's Apple Account session had expired); after the owner signed in again, the same
+  `.xcarchive` was uploaded without a rebuild ("Upload succeeded" 14:20 local). Version 1.0.11 was
+  created, build 80 attached, What's New in French, English and Arabic (printer double ticket, card
+  total after a reopen, bill moved onto a paid table), automatic release to all users at once, keep
+  the existing rating. Submitted the same day: "Waiting for Review".

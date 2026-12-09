@@ -142,17 +142,28 @@ function load(options = {}) {
 
 /* ═══ 5 · l'écriture qui échoue se dit ════════════════════════════════════ */
 {
-  const { api, storage, events, toasts } = load();
+  /* Pasta Corner, 9 déc. 2026 : le reçu refusé faute de place n'était pas
+     imprimé. Le ticket part maintenant depuis la mémoire de la page. */
+  const { api, storage, events, toasts, printed } = load();
   storage.full = true;
   const r = api.enqueue([{ id: 'order:91:bar', payload: { station: 'bar' } }]);
-  ok(r.accepted === 0, 'un stockage saturé n\'annonce plus une mise en file qui n\'a pas eu lieu');
-  ok(r.skipped === 'storage-full', 'et il dit pourquoi');
+  ok(r.accepted === 1 && r.memoryOnly === true, 'un stockage saturé garde le ticket en mémoire au lieu de le refuser');
+  ok(printed.length === 1, 'et le ticket part réellement à l\'imprimante');
+  ok(storage.map.get('kiwiKitchenPrintQueueV1:santos') === undefined, 'sans avoir rien écrit sur le stockage plein');
   ok(events.some((e) => e.type === 'kiwi:kitchen-print-storage-full'),
     'la surface au-dessus reçoit un signal qu\'elle peut écouter');
   ok(toasts.some((t) => /saturée/.test(t.title)),
     'et le caissier est prévenu pendant qu\'il est encore devant le ticket');
-  ok(/imprimez-le depuis l’aperçu/.test((toasts[0] || {}).body || ''),
-    'avec ce qu\'il doit faire, pas seulement ce qui ne va pas');
+  ok(/s’imprime, mais ne survivrait pas à un rechargement/.test((toasts[0] || {}).body || ''),
+    'avec ce qui se passe vraiment : imprimé, mais sans reprise après rechargement');
+  await api.flush();
+  const r2 = api.enqueue([{ id: 'order:92:bar', payload: { station: 'bar' } }]);
+  await api.flush();
+  ok(r2.accepted === 1 && printed.length === 2, 'le ticket suivant part aussi, depuis la mémoire');
+  ok(toasts.length === 1, 'sans répéter l\'alerte à chaque ticket');
+  storage.full = false;
+  api.enqueue([{ id: 'order:93:bar', payload: { station: 'bar' } }]);
+  ok(storage.map.has('kiwiKitchenPrintQueueV1:santos'), 'dès que la place revient, la file s\'écrit de nouveau');
 }
 
 /* Avant d'abandonner, on fait de la place là où c'est sans risque. */

@@ -1572,8 +1572,8 @@
     "sha": "c7b39a2ab9df9e55"
   },
   "assets/kitchen-print-queue.js": {
-    "v": "49",
-    "sha": "f3154b615b01657c"
+    "v": "50",
+    "sha": "00fd43ffa9edadfe"
   },
   "assets/kitchen-relay.js": {
     "v": "27",
@@ -2812,12 +2812,16 @@
     "sha": "25e74f8f84d39271"
   },
   "assets/printer/print-diag.js": {
-    "v": "2",
-    "sha": "74773612b91606a9"
+    "v": "3",
+    "sha": "1b5fdb8f6e532a17"
   },
   "assets/printer/station-backup.js": {
     "v": "4",
     "sha": "e809a3cf21615713"
+  },
+  "assets/printer/storage-relief.js": {
+    "v": "1",
+    "sha": "5d897faadf211845"
   },
   "assets/printer/transports.js": {
     "v": "22",

@@ -79,7 +79,8 @@ var SHELL = [
   '/assets/caisse-print-recovery.js?v=12',
   '/assets/printer-health.js?v=3',
   '/assets/printer/station-backup.js?v=4',
-  '/assets/printer/print-diag.js?v=2',
+  '/assets/printer/print-diag.js?v=3',
+  '/assets/printer/storage-relief.js?v=1',
   '/assets/loyalty-rules.js?v=18',
   '/assets/clients-store-vault.js?v=36',
   '/assets/caisse-strings.js?v=6',
@@ -631,7 +632,7 @@ var SHELL = [
   /* File locale durable et dédupliquée des bons cuisine. Sans ce module hors
      ligne, une commande prise pendant une coupure pourrait atteindre la
      cuisine à l'écran sans jamais sortir sur la thermique. */
-  '/assets/kitchen-print-queue.js?v=49',
+  '/assets/kitchen-print-queue.js?v=50',
   '/assets/food-production-print.js?v=2',
   '/assets/pos-sale.js?v=46',
   '/assets/pos-dispatch.js?v=705',
