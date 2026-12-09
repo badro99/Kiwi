@@ -14,12 +14,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+const { declaration } = createRequire(import.meta.url)('./js-declarations.cjs');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const daySrc = fs.readFileSync(path.join(ROOT, 'assets/day-report.js'), 'utf8');
 const caisse = caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8'));
 const escpos = fs.readFileSync(path.join(ROOT, 'assets/escpos.js'), 'utf8');
-const bridge = printerTestSource();
 let passed = 0;
 function ok(value, label) { assert.ok(value, label); passed++; }
 
@@ -123,14 +124,51 @@ ok(/shiftZ = buildDayReport\(counted, zAt, true\)/.test(acct) && acct.includes('
   'the printed Z after a close is the service alone; the classeur keeps the day');
 ok(caisse.includes('id="clo-card-z"') && caisse.includes('Total carte du Z terminal'),
   'the real closing sheet asks for the terminal Z total');
-ok(caisse.includes("'Terminal + ' + fmtMAD(gap)") && caisse.includes("'Kiwi + ' + fmtMAD(Math.abs(gap))"),
-  'the closing sheet names which ledger is higher');
+/* La ligne d'écart de la feuille de clôture, telle que la caisse la charge
+ * (assets/caisse-accounting.js), exécutée sur un Z terminal saisi. */
+{
+  const shipped = fs.readFileSync(path.join(ROOT, 'assets/caisse-accounting.js'), 'utf8');
+  const body = declaration(shipped.slice(shipped.indexOf('function updateCardEcart(')), 'updateCardEcart');
+  const sheet = (typed, expected) => {
+    const cls = new Set(), el = { value: typed, textContent: '', classList: { add: (c) => cls.add(c), remove: (...c) => c.forEach((x) => cls.delete(x)) } };
+    const nodes = { '#clo-card-ecart-line': el, '#clo-card-ecart': el, '#clo-card-z': el };
+    const ctx = vm.createContext({ $: (q) => nodes[q], clotureCardExpected: expected, Number, Math, globalThis: {},
+      minor: (n) => Math.round(((Number(n) || 0) + Number.EPSILON) * 100), major: (n) => n / 100, fmtMAD: (n) => n.toFixed(2) + ' MAD' });
+    vm.runInContext(body + '\n;updateCardEcart();', ctx);
+    return { text: el.textContent, off: cls.has('is-off'), okCls: cls.has('is-ok') };
+  };
+  ok(sheet('170', 150).text === 'Terminal + 20.00 MAD' && sheet('170', 150).off, 'the closing sheet names the terminal when it is higher');
+  ok(sheet('120.5', 150).text === 'Kiwi + 29.50 MAD' && sheet('120.5', 150).off, 'the closing sheet names Kiwi when it is higher');
+  ok(sheet('0.3', 0.1 + 0.2).text === 'Rapproché · 0.00 MAD' && sheet('0.3', 0.1 + 0.2).okCls, 'equal totals reconcile to the cent (no float residue)');
+  ok(sheet('', 150).text === 'À saisir' && sheet('-5', 150).text === 'Montant invalide' && sheet('1.005', 150).text === 'Montant invalide',
+    'an empty, negative or sub-cent terminal total is never compared');
+}
 ok(caisse.includes("Saisissez le total carte du Z terminal (0 si aucune carte)"),
   'closing is blocked until an explicit terminal total, including zero, is entered');
 ok(caisse.includes('terminalCardTotal: typeof terminalCardTotal') && caisse.includes('d.terminalCardTotal'),
   'a valid terminal count survives a refresh before closing');
-ok(escpos.includes("o.cardTitle || 'RAPPROCHEMENT CARTE'") && bridge.includes("o.cardTitle || 'RAPPROCHEMENT CARTE'"),
-  'both ESC/POS and system-driver Z reports print the reconciliation');
+/* Les deux Z imprimés, exécutés : l'encodeur ESC/POS et la page du pilote système. */
+{
+  const escCtx = { window: {}, btoa: (v) => Buffer.from(v, 'binary').toString('base64') };
+  vm.runInNewContext(escpos, escCtx);
+  const prevRuntime = process.env.KIWI_PRINTER_RUNTIME; process.env.KIWI_PRINTER_RUNTIME = '1';
+  const drvWin = { addEventListener() {}, location: { hostname: 'kiwi.test' }, navigator: {} };
+  vm.runInNewContext(printerTestSource(), { window: drvWin, navigator: {}, setTimeout, clearTimeout, console,
+    document: { addEventListener() {}, createElement: () => ({ style: {} }), querySelector: () => null, getElementById: () => null },
+    localStorage: { getItem: () => null, setItem() {} } });
+  if (prevRuntime == null) delete process.env.KIWI_PRINTER_RUNTIME; else process.env.KIWI_PRINTER_RUNTIME = prevRuntime;
+  const zOf = (card) => ({ report: { methods: { card: 150 }, cardReconciliation: card }, paper: '80' });
+  const escText = (card) => Buffer.from(escCtx.window.KiwiEscPos.dayReport(zOf(card))).toString('latin1').replace(/\s+/g, ' ');
+  const drvText = (card) => drvWin.KiwiPrinter.dayReportHTML(zOf(card)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  for (const [name, text] of [['ESC/POS', escText], ['system-driver', drvText]]) {
+    const higher = text({ kiwi: 150, terminal: 170, gap: 20 });
+    ok(/RAPPROCHEMENT CARTE/.test(higher) && /Z terminal 170/.test(higher) && /RÉSULTAT TERMINAL \+ 20/.test(higher),
+      name + ' Z prints the reconciliation and names the terminal side');
+    ok(/RÉSULTAT KIWI \+ 30/.test(text({ kiwi: 150, terminal: 120, gap: -30 })), name + ' Z names the Kiwi side');
+    ok(/RÉSULTAT RAPPROCHÉ/.test(text({ kiwi: 150, terminal: 150, gap: 0 })), name + ' Z says a match');
+    ok(/Z terminal non saisi/.test(text({ kiwi: 150 })) && !/RÉSULTAT/.test(text({ kiwi: 150 })), name + ' Z never invents a result without a terminal total');
+  }
+}
 ok(!caisse.includes('terminalCardTotal = window.KiwiHardware'),
   'the feature remains independent of terminal/ECR integration');
 
