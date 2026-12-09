@@ -147,7 +147,7 @@ try {
     vm.runInContext(rd('kiwi-sw.js'), ctx, { filename: 'kiwi-sw.js' });
     return {
       net,
-      get: (url) => new Promise((resolve) => handlers.fetch({ request: { method: 'GET', url, mode: 'cors' }, respondWith: (p) => Promise.resolve(p).then((res) => resolve(res && res.body)) })),
+      get: (url) => new Promise((resolve) => handlers.fetch({ request: { method: 'GET', url, mode: 'cors' }, waitUntil: () => {}, respondWith: (p) => Promise.resolve(p).then((res) => resolve(res && res.body)) })),
     };
   };
   const proofUrl = (viewsRel, viewsUrl) => new URL(rd(viewsRel).match(/import\('(\.\/checkout-proof\.mjs(?:\?v=[0-9]+)?)'\)/)[1], viewsUrl).href;
