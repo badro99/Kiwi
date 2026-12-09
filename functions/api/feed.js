@@ -343,9 +343,10 @@ export async function onRequestGet({ request, env }) {
    * d'un cran ; tout le reste remonte en 500, parce qu'un flux vide servi en
    * silence est le pire des messages d'erreur. */
   try {
-    if (changeRead) {
+    /* changeResult n'existe que pour une lecture des modifications, replay que pour une fenêtre (les deux sont lus plus haut). */
+    if (changeResult) {
       rows = changeResult.entries.filter(row => row.cursor !== null);
-    } else if (windowRead) {
+    } else if (replay) {
       rows = await windowRows(env, merchant, legacy, windowFrom, windowTo, replay.after, replay.fence, limit);
       if (rows.length > limit) {
         rows = rows.slice(0, limit);
@@ -647,7 +648,7 @@ export async function onRequestGet({ request, env }) {
   /* Une lecture par journée ne fait pas avancer le curseur : elle est triée à
      l'envers, si bien que sa dernière ligne est la PLUS ANCIENNE. La rendre
      comme curseur ferait reculer un tableau de bord qui appellerait les deux. */
-  if (changeRead) {
+  if (changeResult) {
     const full = new Map(rows.map(row => [row.seq, row]));
     const changes = changeResult.entries.map(entry => {
       if (entry.cursor === null) return { seq: entry.seq, cursor: entry.changedCursor, id: entry.changedId, deleted: true };
@@ -658,7 +659,7 @@ export async function onRequestGet({ request, env }) {
     });
     return json({ merchant, changes, next: changeResult.next, complete: changeResult.complete, checkpoint: changeResult.checkpoint });
   }
-  if (windowRead) return json({ merchant, from: windowFrom, to: windowTo, sales: rows, next, complete: next === null, fence: replay.fence, changeFence: replay.changeFence });
+  if (replay) return json({ merchant, from: windowFrom, to: windowTo, sales: rows, next, complete: next === null, fence: replay.fence, changeFence: replay.changeFence });
   const cursor = (!byDay && rows.length) ? rows[rows.length - 1].cursor : since;
   /* The till's heartbeat (order_desk, stamped by its authenticated queue poll
      every few seconds; kitchen and service screens excluded). The dashboard

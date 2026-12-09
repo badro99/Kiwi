@@ -143,6 +143,9 @@ async function readDoc(env, merchant, feature, fallback) {
   return parse(row && row.data, fallback);
 }
 
+/** Le contexte d'une demande, ou le refus : `error` est un littéral, donc `if (context.error) return` laisse un `actor` sûr.
+ * @returns {Promise<{ error: 'employee-required' | 'unmigrated' | 'unit-not-found' | 'unit-forbidden', status: number, actor?: undefined, unit?: undefined, economat?: undefined, registry?: undefined }
+ *   | { error?: undefined, status?: undefined, actor: NonNullable<Awaited<ReturnType<typeof resolveHotelActor>>>, unit: any, economat: any, registry: any }>} */
 async function requestContext(request, env, merchant, unitId) {
   const actor = await resolveHotelActor(request, env, merchant);
   if (!actor) return { error: 'employee-required', status: 403 };

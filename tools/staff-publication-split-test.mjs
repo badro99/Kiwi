@@ -98,11 +98,33 @@ ok([trialImport, trialLet, trialRead, trialBorn, trialStart, trialAnswerNow].eve
 const doorImport = "import { codeWriteRefusal } from './_access.js';\n";
 const doorGuard = "    const shut = await codeWriteRefusal(request, env, merchant); if (shut) return shut;   // la porte des codes (_access.js) : qui ne lit pas les codes de CETTE boutique ne les publie pas\n";
 ok(routeNow.split(doorImport).length === 2 && routeNow.split(doorGuard).length === 2, 'the credential door sits once in the route, with its import');
+/* A tenth (9 Dec, query plans): the account roster read (GET /api/config, every
+ * till boot) was an OR across staff_pins and merchant_config, which scanned the
+ * PIN rows of every store. Now two indexed reads joined by UNION ALL; the second
+ * leaves out the store the first already read, so the rows and their order are
+ * the same. The rebuild puts the old query back. */
+const pinsReadNow = "        /* Deux lectures indexées (idx_pins_merchant, idx_config_account) au lieu\n"
+  + "           d'un OR sur deux tables, qui parcourait staff_pins en entier (toutes\n"
+  + "           les boutiques) à chaque démarrage de caisse. Mêmes lignes : la seconde\n"
+  + "           branche écarte la boutique déjà lue (IS NOT : sûr pour un slug absent). */\n"
+  + "        `SELECT name, role FROM (\n"
+  + "           SELECT p.name, p.role, p.created_ts FROM staff_pins p WHERE p.merchant = ?2\n"
+  + "           UNION ALL\n"
+  + "           SELECT p.name, p.role, p.created_ts FROM merchant_config c JOIN staff_pins p ON p.merchant = c.merchant\n"
+  + "            WHERE c.account_id = ?1 AND p.merchant IS NOT ?2)\n"
+  + "          ORDER BY created_ts`";
+const pinsReadThen = "        `SELECT p.name, p.role\n"
+  + "           FROM staff_pins p\n"
+  + "           LEFT JOIN merchant_config c ON c.merchant = p.merchant\n"
+  + "          WHERE c.account_id = ? OR p.merchant = ?\n"
+  + "          ORDER BY p.created_ts`";
+ok(routeNow.split(pinsReadNow).length === 2, 'the indexed roster read sits once in the route');
 const routeBase = routeNow.replace(trialImport, '').replace(trialLet, '').replace(trialRead, '').replace(trialAnswerNow, trialAnswerThen).replace(trialBorn, '').replace(trialStart, '').replace(contractImport, '').replace(contractRead, '').replace('type, plan, contract, pollMode', 'type, plan, pollMode').replace(blankGuard, '').replace(countryImport, '').replace(countryRead, '').replace(countryFields, '').replace(tierImport, '').replace(tierGuard, '').replace(ownerGuard, '').replace(holdImport, '').replace(holdBefore, '').replace(holdAfter, '')
   .replace(ownerTierBefore, '').replace(redoAfter, '')
   /* 7 déc. (Mabs) : l'assistant relancé sur une boutique existante garde l'équipe (_wizard-keeps-team.js). */
   .replace(" import { withExistingTeam } from './_wizard-keeps-team.js';", '')
   /* 9 déc. (la porte des codes) : qui ne lit pas les codes de cette boutique ne les publie pas (_access.js, access-door-test). */
+  .replace(pinsReadNow, pinsReadThen)
   .replace(doorImport, '').replace(doorGuard, '').replace("    if (body.fresh === true && !bornNow) { const full = await withExistingTeam(env, merchant, body.pins); if (!full) return json({ error: 'staff-unavailable' }, 503); body.pins = full; }   // assistant relancé : l'équipe garde ses codes (Mabs, 7 déc.)\n", '');
 
 /* The function body, moved two spaces left, with `result` its own local. */
@@ -147,7 +169,12 @@ const keepScopeNow = "+ 'AND EXISTS (SELECT 1 FROM staff_pins k WHERE k.merchant
 const keepScopeThen = "+ 'AND EXISTS (SELECT 1 FROM staff_pins k WHERE k.id IN (' + keepMarks + ') AND k.pin = staff_pins.pin)'\n      ).bind(merchant, ...keepIds, ...keepIds));";
 ok(moved.split(keepScopeNow).length === 2, 'kept-row collision scoped to the merchant, once');
 ok(moved.split(keepRowsNow).length === 2, 'console rows kept on a one-code change, once');
-const inner = moved.replace(keepScopeNow, keepScopeThen).replace(sharedGuard, '').replace(keepRowsNow, '').replace(keepCall, '').replace(ownerKeepNow, ownerKeepThen).replace(insertNow, insertThen.replace(keepBindNow, keepBindThen));
+/* A type note (9 Dec, null-safety): the previous employee-access document is
+ * declared as a list of stored members, so a member read from it is not `never`.
+ * A comment only; the rebuild sets it aside. */
+const accessTypeNote = "    /** @type {{ members: import('../../types/tenant').StoredTeamMember[] }} */\n";
+ok(moved.split(accessTypeNote).length === 2, 'the employee-access type note sits once in the publish function');
+const inner = moved.replace(accessTypeNote, '').replace(keepScopeNow, keepScopeThen).replace(sharedGuard, '').replace(keepRowsNow, '').replace(keepCall, '').replace(ownerKeepNow, ownerKeepThen).replace(insertNow, insertThen.replace(keepBindNow, keepBindThen));
 /* A deliberate change since the move (21 Nov): accountOwnerRole reads the one
  * shared table of owner titles (assets/permissions-catalog.js), so publish,
  * route filter and permission evaluator agree. The rebuild puts the old body

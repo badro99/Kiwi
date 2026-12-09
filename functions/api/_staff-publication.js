@@ -201,6 +201,7 @@ export async function publishStaffCredentials(env, merchant, body, opts = {}) {
     let fingerprint;
     try { fingerprint = await authFingerprint(env, merchant); }
     catch (_) { return json({ error: 'employee-access-unavailable' }, 503); }
+    /** @type {{ members: import('../../types/tenant').StoredTeamMember[] }} */
     let previousAccess = { members: [] };
     try {
       const previousRow = await env.DB.prepare(

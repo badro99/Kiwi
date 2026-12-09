@@ -73,6 +73,7 @@ export async function onRequestGet({ request, env }) {
   if (advMonth != null) {
     const got = await monthAdvances(env, merchant, advMonth, members);
     if (!got) return json({ error: 'bad-month' }, 400);
+    /** @type {{ members: Record<string, { name: string, cents: number, count: number, lines: unknown }>, others: { name: string, cents: number, count: number, lines: unknown }[] }} */
     const out = { members: {}, others: [] };
     const named = new Map(staffFromTeam(team).map((x) => [x.id, x.name]));
     for (const [id, v] of Object.entries(got)) {

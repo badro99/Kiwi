@@ -69,7 +69,7 @@ export async function onRequestPost({ request, env }) {
     if (!bill.ok || !paid.ok) return json({ error: bill.error || paid.error }, bill.error === 'idempotency-conflict' || paid.error === 'idempotency-conflict' ? 409 : 400);
     keep.push(`expense:${expenseId}:${version}:bill`, `expense:${expenseId}:${version}:paid`);
     /* Un rejeu sur une clé archivée (suppression annulée) la remet en vie. */
-    const revive = [bill, paid].filter((r) => r.duplicate && r.entry && r.entry.archived).map((r) => r.entry.id);
+    const revive = [bill, paid].flatMap((r) => (r.duplicate && r.entry && r.entry.archived ? [r.entry.id] : []));
     if (revive.length) {
       await env.DB.batch(revive.map((id) => env.DB.prepare("UPDATE money_ledger SET archived = 0, voided_by = '' WHERE merchant = ? AND id = ? AND deleted_ts IS NULL").bind(merchant, id)));
     }

@@ -81,7 +81,7 @@ export function packCatalog(data) {
  * re-parser les 2 Mo : les éléments sont recollés tels qu'ils ont été écrits. */
 export function joinCatalog(headStr, partStrs) {
   const head = JSON.parse(headStr);
-  const lists = Object.fromEntries(SPLIT_KEYS.map((k) => [k, []]));
+  const lists = Object.fromEntries(SPLIT_KEYS.map((k) => [k, /** @type {string[]} */ ([])]));
   for (const p of partStrs) {
     const m = /^\{"k":"([a-z]+)","items":\[/.exec(p);
     if (!m || !lists[m[1]] || !p.endsWith(']}')) throw new Error('catalog-part-invalid');

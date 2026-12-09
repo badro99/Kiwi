@@ -153,7 +153,7 @@ export function buildTriageRequest({ summary, storeType, images } = {}) {
     questions: TRIAGE_QUESTIONS,
   };
   const pics = (Array.isArray(images) ? images : []).slice(0, 4)
-    .filter((i) => i && IMAGE_TYPES.has(i.content_type) && typeof i.base64 === 'string' && i.base64);
+    .filter((i) => i && IMAGE_TYPES.has(i.content_type || '') && typeof i.base64 === 'string' && i.base64);
   if (pics.length) payload.images = pics.map((i) => ({ content_type: i.content_type, base64: i.base64 }));
   return payload;
 }

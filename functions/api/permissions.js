@@ -172,7 +172,7 @@ function legacyPlan(body, roster, state) {
   const legacy = body.legacy && typeof body.legacy === 'object' ? body.legacy : {};
   const raw = JSON.stringify({ grants: Array.isArray(legacy.grants) ? legacy.grants.slice(0, 500) : [],
     denies: Array.isArray(legacy.denies) ? legacy.denies.slice(0, 500) : [] });
-  if (raw.length > MAX_LEGACY) return { tooLarge: true };
+  if (raw.length > MAX_LEGACY) return /** @type {const} */ ({ tooLarge: true });
   const mapped = Catalog.fromLegacy(JSON.parse(raw), roster);
   const people = [];
   for (const m of roster) {

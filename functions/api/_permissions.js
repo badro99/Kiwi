@@ -194,7 +194,7 @@ export async function loadState(env, merchant) {
  *   · sinon : son rôle, plus ses ajouts, moins ses retraits. */
 export function permsIn(state, subject) {
   const row = state.rows.get(subject.key);
-  if (row && row.heldTs) return { preset: Catalog.PRESET_IDS.includes(row.preset) ? row.preset : Catalog.presetForRole(subject.role), perms: [], grants: [], denies: [], held: true };
+  if (row && row.heldTs) return { preset: Catalog.PRESET_IDS.includes(row.preset) ? row.preset : Catalog.presetForRole(subject.role), perms: /** @type {string[]} */ ([]), grants: [], denies: [], held: true };
   if (Catalog.ownerTitle(subject.role)) return { preset: Catalog.ACCOUNT_OWNER, perms: Catalog.ALL.slice(), grants: [], denies: [], ownerAccess: true };
   const preset = (row && Catalog.PRESET_IDS.includes(row.preset)) ? row.preset : Catalog.presetForRole(subject.role);
   return { preset, perms: Catalog.effective(preset, row && row.grants, row && row.denies, state.presets),
@@ -202,7 +202,8 @@ export function permsIn(state, subject) {
 }
 
 /* { ok, perms, subject } | { unavailable } pour une identité prouvée. */
-/** @typedef {{ ok?: boolean, unavailable?: boolean, subject?: any, state?: any, preset?: any, perms?: string[], grants?: any[], denies?: any[], held?: boolean, ownerAccess?: any }} PermissionsFor */
+/** @typedef {{ unavailable: true, ok?: undefined, subject?: undefined, state?: undefined, preset?: undefined, perms?: undefined, grants?: undefined, denies?: undefined, held?: undefined, ownerAccess?: undefined }
+ *   | { ok: true, unavailable?: undefined, subject: any, state: any, preset: any, perms: string[], grants: any[], denies: any[], held?: boolean, ownerAccess?: boolean }} PermissionsFor */
 /** @returns {Promise<PermissionsFor>} */
 export async function permissionsFor(env, merchant, staff) {
   if (!env || !env.DB || !merchant || !staff) return { unavailable: true };
@@ -311,6 +312,20 @@ export async function sessionMay(request, env, merchant, perm, legacy = true) {
   if (!store || (merchant && merchant !== store)) return { ok: false, mismatch: true, configured: true, staff: who.staff, tier: who.tier };
   const got = await decide(env, store, who.staff, perm, legacy);
   return { ...got, staff: who.staff, tier: who.tier };
+}
+
+/* Une décision qui ne se prend QUE du tableau de bord : annuler une vente ou
+ * corriger son paiement depuis l'historique, sortir du stock sans la preuve d'un
+ * responsable. Deux sessions n'en décident jamais à la règle d'avant (droits non
+ * configurés) : un tableau de bord VERROUILLÉ (ce n'est plus que le comptoir,
+ * qui passe par le code d'un responsable comme une caisse appairée) et le palier
+ * RÉCEPTION (la vue réduite de l'hôtel). Un droit que le patron a donné
+ * explicitement (droits configurés) reste la loi. Banc :
+ * tools/money-stock-access-test.mjs. */
+export async function dashboardMay(request, env, merchant, perm) {
+  const may = await sessionMay(request, env, merchant, perm, true);
+  if (may.ok && (may.tier === 'locked' || (may.tier === 'reception' && !may.configured))) return { ...may, ok: false, counterOnly: true };
+  return may;
 }
 
 /* Le garde d'une route du tableau de bord, posé DANS la route, contre le

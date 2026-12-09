@@ -312,7 +312,7 @@ export async function onRequestGet({ request, env }) {
    * sans ajouter d'appel. Rien n'est prolongé si la session est déjà morte —
    * payloadFor() a répondu 401 plus haut. */
   const session = await readEmployee(request, env);
-  if (employeeNeedsRefresh(session)) {
+  if (session && employeeNeedsRefresh(session)) {
     res.headers.append('Set-Cookie', employeeCookie(
       await employeeToken(env.AUTH_SECRET, { merchant: session.merchant, staffId: session.staffId, authVersion: session.av })));
   }

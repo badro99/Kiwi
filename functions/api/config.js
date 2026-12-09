@@ -252,11 +252,16 @@ export async function onRequestGet(context) {
     let rows = [];
     try {
       const result = await env.DB.prepare(
-        `SELECT p.name, p.role
-           FROM staff_pins p
-           LEFT JOIN merchant_config c ON c.merchant = p.merchant
-          WHERE c.account_id = ? OR p.merchant = ?
-          ORDER BY p.created_ts`
+        /* Deux lectures indexées (idx_pins_merchant, idx_config_account) au lieu
+           d'un OR sur deux tables, qui parcourait staff_pins en entier (toutes
+           les boutiques) à chaque démarrage de caisse. Mêmes lignes : la seconde
+           branche écarte la boutique déjà lue (IS NOT : sûr pour un slug absent). */
+        `SELECT name, role FROM (
+           SELECT p.name, p.role, p.created_ts FROM staff_pins p WHERE p.merchant = ?2
+           UNION ALL
+           SELECT p.name, p.role, p.created_ts FROM merchant_config c JOIN staff_pins p ON p.merchant = c.merchant
+            WHERE c.account_id = ?1 AND p.merchant IS NOT ?2)
+          ORDER BY created_ts`
       ).bind(sessionAid, sessionMerchant).all();
       rows = result.results || [];
     } catch (_) {

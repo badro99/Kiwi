@@ -87,7 +87,7 @@ function when(at, zone) {
 /**
  * @param {any} env
  * @param {string} merchant
- * @param {{ gapCents: number, expectedCents: number, countedCents: number, by?: string, reason?: string, terminalId?: string, at?: number, ref?: string }} ev
+ * @param {{ gapCents: number, expectedCents: number | null, countedCents: number | null, by?: string, reason?: string, terminalId?: string, at?: number, ref?: string }} ev
  */
 export async function alertCloseGap(env, merchant, ev) {
   const gap = Number(ev && ev.gapCents) || 0;

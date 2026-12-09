@@ -82,7 +82,7 @@ export async function onRequestPost({ request, env, quarantineSettlement = '' })
   if (!Number.isFinite(amountCents) || amountCents <= 0 || amountCents > MAX_AMOUNT_CENTS) {
     return json({ error: 'bad-amount' }, 400);
   }
-  let merchant = await entitledMerchant(request, env, asked, { allowTill: true });
+  let merchant = await entitledMerchant(request, env, asked, { allowTill: true }); if (asked && merchant !== asked) merchant = '';   // comme /api/sale : jamais dans la boutique du compte à la place de celle nommée
   if (!merchant) {   // comme /api/sale : un millésime illisible un instant n'est pas un dépairage
     const again = await tillRecheck(request, env, asked);
     if (again.response) return again.response;

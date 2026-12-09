@@ -63,16 +63,16 @@ export function seedRows(owedCents, dueDate, now, id) {
 /* Les lignes envoyées par un écran, nettoyées. `{ rows }` ou `{ error }`. */
 /** @param {any} input @param {{ now?: number, origin?: string, makeId?: () => string }} [opts] */
 export function cleanRows(input, { now = Date.now(), origin = 'owner', makeId } = {}) {
-  if (!Array.isArray(input)) return { error: 'bad-schedule' };
-  if (input.length > MAX_PENDING) return { error: 'schedule-too-long' };
+  if (!Array.isArray(input)) return /** @type {const} */ ({ error: 'bad-schedule' });
+  if (input.length > MAX_PENDING) return /** @type {const} */ ({ error: 'schedule-too-long' });
   const seen = new Set();
   const rows = [];
   for (const raw of input) {
     const amount = raw && raw.amountCents;
-    if (!Number.isSafeInteger(amount) || amount < 1 || amount > MAX_CENTS) return { error: 'bad-schedule-amount' };
-    if (!validDay(raw.dueDate)) return { error: 'bad-schedule-date' };
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > MAX_CENTS) return /** @type {const} */ ({ error: 'bad-schedule-amount' });
+    if (!validDay(raw.dueDate)) return /** @type {const} */ ({ error: 'bad-schedule-date' });
     let id = raw.id == null || raw.id === '' ? (makeId ? makeId() : '') : String(raw.id);
-    if (!ROW_ID.test(id) || seen.has(id)) return { error: 'bad-schedule-id' };
+    if (!ROW_ID.test(id) || seen.has(id)) return /** @type {const} */ ({ error: 'bad-schedule-id' });
     seen.add(id);
     rows.push({ id, amountCents: amount, originalCents: amount, coveredCents: 0, dueDate: raw.dueDate,
       note: String(raw.note == null ? '' : raw.note).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, NOTE_MAX),

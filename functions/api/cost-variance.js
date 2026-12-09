@@ -243,7 +243,7 @@ async function deliveryBlock(env, merchant, legacy, from, to, now = Date.now()) 
           OR EXISTS (SELECT 1 FROM delivery_collections c WHERE c.merchant = a.merchant AND c.sale_id = a.sale_id AND c.ts <= a.ts))
       ORDER BY a.ts DESC LIMIT ${DELIVERY_CAP + 1}`, ...scope, from, to),
   ]);
-  const out = { atCourierCents: 0, atCourierCount: 0, atCourierOldestTs: null, lostDeliveryCents: 0, lostDeliveryCount: 0,
+  const out = { atCourierCents: 0, atCourierCount: 0, atCourierOldestTs: /** @type {number | null} */ (null), lostDeliveryCents: 0, lostDeliveryCount: 0,
     lateReturnCostCents: 0, lateReturnCount: 0, deliveryUncostedLines: 0,
     deliveryCapped: open.length > DELIVERY_CAP || lost.length > DELIVERY_CAP || late.length > DELIVERY_CAP };
   for (const r of open.slice(0, DELIVERY_CAP)) {

@@ -167,14 +167,14 @@ async function receive(env, merchant, family, body) {
   const by = str(body.by, 60);
   const names = Object.fromEntries((await shopsOf(env, family.members)).map((s) => [s.merchant, s.name]));
   for (let attempt = 0; attempt < 5; attempt++) {
-    let from = '', found = null, doc = null, rev = 0;
+    let from = '', found = null, doc = null, rev = /** @type {number | null} */ (0);
     for (const m of family.members) {
       if (m === merchant) continue;
       const d = await readDoc(env, m);
       const t = d.doc.list.find((x) => x.id === id && x.to === merchant);
       if (t) { from = m; found = t; doc = d.doc; rev = d.rev; break; }
     }
-    if (!found) return bad('transfer-not-found', 404);
+    if (!found || !doc) return bad('transfer-not-found', 404);   // doc est lu avec found : l'un sans l'autre n'arrive pas
     if (found.closedAt) return bad('transfer-closed', 409, { transfer: view(found, names, Date.now()) });
     const left = (l) => Math.max(0, l.qty - (l.received || 0) - (l.missing || 0));
     for (const vid of given.keys()) {

@@ -415,7 +415,7 @@ export async function supplierScorecard(env, merchant, supplierId) {
     orderCount: n, orderedCents: ordered, averageOrderCents: n ? Math.round(ordered / n) : 0,
     receivedCents: received, receivedPct: pct(received, ordered), notReceivedCents: Math.max(0, ordered - received),
     returnedCents: returned, returnRatePct: pct(returned, Math.max(received, purchased)),
-    purchasedCents: purchased, paidCents: paid, paidPct: owedBasis ? Math.min(100, pct(paid, owedBasis)) : null,
+    purchasedCents: purchased, paidCents: paid, paidPct: owedBasis ? Math.min(100, pct(paid, owedBasis) ?? 0) : null,   // owedBasis > 0 : pct rend un nombre
     unpaidCents: Math.max(0, bal.balanceCents), balanceCents: bal.balanceCents, lastOrderTs: Number(po && po.last_ts) || 0,
   };
 }

@@ -45,7 +45,7 @@ ok('owner dashboard PIN spans all stores while manager PIN stays store-scoped',
   && merchantConfig.includes("readPinsFrom('/api/config?accountPins=owners')")
   && merchantConfig.includes("if (!ownerRole(x && x.role)")
   && configApi.includes("url.searchParams.get('accountPins') === 'owners'")
-  && configApi.includes("c.account_id = ? OR p.merchant = ?")
+  && configApi.includes("FROM staff_pins p WHERE p.merchant = ?2") && configApi.includes("WHERE c.account_id = ?1 AND p.merchant IS NOT ?2")
   && configApi.includes("rows.filter((row) => accountOwnerRole(row.role))")
   && merchantConfig.includes("document.dispatchEvent(new CustomEvent('kiwi-account-pins-ready'))")
   && dashboard.includes("window.KiwiConfig.accountPinsReady === false")

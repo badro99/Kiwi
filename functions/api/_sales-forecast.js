@@ -140,7 +140,7 @@ for (const a of [0.05, 0.1, 0.2, 0.35]) for (const g of [0.05, 0.15, 0.3]) ETS_G
 
 function etsFit(y, dows, regimes, a, g) {
   // Niveau séparé par régime (Ramadan / hors Ramadan) : l'un n'écrase pas l'autre.
-  const L = [null, null];
+  const L = /** @type {(number | null)[]} */ ([null, null]);
   const s = [new Float64Array(7).fill(1), new Float64Array(7).fill(1)];
   let sse = 0, n = 0;
   for (let k = 0; k < y.length; k += 1) {
@@ -176,8 +176,9 @@ export function ets(S, it, t, cache, o = t) {
     let a, g, pAt;
     if (c && o - c.pAt < 7) ({ a, g, pAt } = c);
     else {
-      let best = null;
-      for (const [aa, gg] of ETS_GRID) { const r = etsFit(y, dows, regimes, aa, gg); if (!best || r.sse < best.sse) best = { a: aa, g: gg, sse: r.sse }; }
+      /* Le premier point de la grille tient lieu de départ : il gagne sur une erreur infinie, comme avant. */
+      let best = { a: ETS_GRID[0][0], g: ETS_GRID[0][1], sse: Infinity };
+      for (const [aa, gg] of ETS_GRID) { const r = etsFit(y, dows, regimes, aa, gg); if (r.sse < best.sse) best = { a: aa, g: gg, sse: r.sse }; }
       a = best.a; g = best.g; pAt = o;
     }
     c = { a, g, pAt, o, state: etsFit(y, dows, regimes, a, g) };
@@ -439,7 +440,7 @@ export function summarize(recs, opts = {}) {
   const margin = opts.margin ?? 0.1;
   const days = [...new Set(recs.map((r) => r.day))].sort();
   const recent = new Set(days.slice(-28));
-  const out = { days: days.length, from: days[0] || null, to: days[days.length - 1] || null, itemDays: recs.length, models: {}, pick: null };
+  const out = { days: days.length, from: days[0] || null, to: days[days.length - 1] || null, itemDays: recs.length, models: {}, pick: /** @type {'ets' | 'gbt' | 'blend' | null} */ (null) };
   for (const m of [...MODELS, ...REFERENCES]) {
     const rows = (sel) => recs.filter(sel).map((r) => ({ y: r.y, f: r[m] }));
     out.models[m] = {
@@ -449,8 +450,9 @@ export function summarize(recs, opts = {}) {
     };
   }
   const base = out.models.naive;
+  /** @type {'ets' | 'gbt' | 'blend' | null} */
   let best = null;
-  for (const m of ['ets', 'gbt', 'blend']) {
+  for (const m of /** @type {const} */ (['ets', 'gbt', 'blend'])) {
     const M = out.models[m];
     if (base.all.wape == null || M.all.wape == null) continue;
     M.gain = 1 - M.all.wape / base.all.wape;
@@ -468,10 +470,11 @@ export function summarize(recs, opts = {}) {
 export function evaluate(S, profile, opts = {}) {
   const recs = backtest(S, { ...profile, ...opts });
   const sum = summarize(recs, opts);
-  if (sum.pick) {
+  const pick = sum.pick;
+  if (pick) {
     sum.spread = {};
     for (const tier of ['A', 'B', 'C']) {
-      const r = recs.filter((x) => x.tier === tier).map((x) => (x.y - x[sum.pick]) / Math.max(x[sum.pick], 1)).sort((a, b) => a - b);
+      const r = recs.filter((x) => x.tier === tier).map((x) => (x.y - x[pick]) / Math.max(x[pick], 1)).sort((a, b) => a - b);
       if (r.length >= 20) sum.spread[tier] = { q10: r[Math.floor(r.length * 0.1)], q90: r[Math.floor(r.length * 0.9)] };
     }
   }

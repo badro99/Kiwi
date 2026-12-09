@@ -153,7 +153,7 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
   const hasTicketAmount = b && b.ticketAmountCents != null;
   const ticketAmountCents = hasTicketAmount ? Math.round(Number(b.ticketAmountCents)) : null;
   const consignedAmountCents = hasTicketAmount ? Math.round(Number(b.consignedAmountCents || 0)) : 0;
-  if (hasTicketAmount && (!Number.isSafeInteger(ticketAmountCents) || ticketAmountCents <= 0
+  if (ticketAmountCents !== null && (!Number.isSafeInteger(ticketAmountCents) || ticketAmountCents <= 0   // non nul exactement quand hasTicketAmount
       || ticketAmountCents > MAX_AMOUNT_CENTS || !Number.isSafeInteger(consignedAmountCents)
       || consignedAmountCents < 0 || consignedAmountCents > ticketAmountCents)) {
     return json({ error: 'bad-ticket-amount' }, 400);
@@ -217,7 +217,7 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
    * `allowEmployee` is deliberately backed by activeServiceEmployee(): the
    * signed employee cookie alone is not enough, and an off-shift waiter still
    * cannot write money into the ledger. */
-  let merchant = await entitledMerchant(request, env, asked, { allowTill: true, allowEmployee: true });
+  let merchant = await entitledMerchant(request, env, asked, { allowTill: true, allowEmployee: true }); if (asked && merchant !== asked) merchant = '';   // une vente qui nomme sa boutique ne retombe jamais sur celle du compte
   if (!merchant) {
     /* Un refus et une panne ne se disent pas de la même façon. La caisse lit un
      * 403 comme « cet appareil n'est plus la caisse de ce magasin » : elle

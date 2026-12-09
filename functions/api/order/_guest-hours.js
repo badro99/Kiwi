@@ -52,8 +52,7 @@ export function hoursOpenAt(hours, ts, zone) {
     const d = new Date(base);
     const key = d.toISOString().slice(0, 10);
     /** @type {{kind?: string, periods?: {from: string, to: string}[]} | null} Selected by the synchronous exception scan. */
-    let ex = null;
-    (Array.isArray(hours.exceptions) ? hours.exceptions : []).forEach((e) => { if (e && key >= e.from && key <= e.to) ex = e; });
+    const ex = (Array.isArray(hours.exceptions) ? hours.exceptions : []).filter((e) => e && key >= e.from && key <= e.to).pop() || null;
     const wd = week[H_DAYS[d.getUTCDay()]];
     const periods = ex ? (ex.kind === 'closed' ? [] : (ex.periods || [])) : ((wd && wd.open) ? (wd.periods || []) : []);
     for (const p of periods) {

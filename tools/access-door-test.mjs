@@ -104,28 +104,33 @@ const CALLERS = {
 };
 const MODULE_ONLY = { 'functions/api/admin/_pin-change.js': ['functions/api/admin/pins.js'] };
 
+/* L'inventaire est UNE règle (tout fichier à codes passe par la porte, ou est
+ * déclaré) : chaque contrôle ci-dessous y verse sa ligne, et la règle tombe dès
+ * qu'une seule manque, en les nommant toutes. */
 const touching = FILES.filter((f) => touches(read(f)));
+const inventory = [];
 const unknown = touching.filter((f) => !DOOR_ROUTES.includes(f) && !INTERNAL[f]);
-ok('chaque fichier qui touche un code est une route de la porte ou une primitive déclarée', unknown.length === 0,
-  'à faire passer par functions/api/_access.js, ou à déclarer dans INTERNAL avec sa raison : ' + unknown.join(', '));
-ok(`l’inventaire n’est pas vide (${touching.length} fichiers à codes trouvés)`, touching.length >= DOOR_ROUTES.length + 10, String(touching.length));
+if (unknown.length) inventory.push('à faire passer par functions/api/_access.js, ou à déclarer dans INTERNAL avec sa raison : ' + unknown.join(', '));
+if (touching.length < DOOR_ROUTES.length + 10) inventory.push(`l’inventaire est presque vide : ${touching.length} fichiers à codes trouvés`);
 for (const f of DOOR_ROUTES) {
   const src = read(f);
-  ok(`${f} importe la porte et l’appelle`, DOOR_IMPORT.test(src) && DOOR_CALL.test(src));
+  if (!(DOOR_IMPORT.test(src) && DOOR_CALL.test(src))) inventory.push(`${f} n’importe pas la porte ou ne l’appelle pas`);
 }
 const stale = Object.keys(INTERNAL).filter((f) => !fs.existsSync(path.join(ROOT, f)));
-ok('aucune primitive déclarée n’a disparu (l’inventaire ne ment pas)', stale.length === 0, stale.join(', '));
+if (stale.length) inventory.push('primitive déclarée disparue (l’inventaire ment) : ' + stale.join(', '));
 for (const [fn, allowed] of Object.entries(CALLERS)) {
   const re = new RegExp(`(?<![\\w.])${fn}\\s*\\(`);
   const callers = FILES.filter((f) => re.test(read(f).replace(new RegExp(`(?:export\\s+)?(?:async\\s+)?function\\s+${fn}\\s*\\(`, 'g'), '')));
   const extra = callers.filter((f) => !allowed.includes(f));
-  ok(`${fn}() n’est appelée que derrière la porte (${allowed.length} appelants)`, extra.length === 0, extra.join(', '));
+  if (extra.length) inventory.push(`${fn}() appelée hors de la porte : ${extra.join(', ')}`);
 }
 for (const [mod, only] of Object.entries(MODULE_ONLY)) {
   const base = path.posix.basename(mod).replace(/\.js$/, '');
   const importers = FILES.filter((f) => f !== mod && new RegExp(`from\\s+['"][./]*[^'"]*/${base}\\.js['"]`).test(read(f)));
-  ok(`${mod} n’est importé que par ${only.join(', ')}`, importers.length === only.length && importers.every((f) => only.includes(f)), importers.join(', '));
+  if (!(importers.length === only.length && importers.every((f) => only.includes(f)))) inventory.push(`${mod} importé par ${importers.join(', ')} (seul ${only.join(', ')} y a droit)`);
 }
+ok(`chaque fichier qui touche un code (${touching.length}) passe par la porte ou est une primitive déclarée, ${DOOR_ROUTES.length} routes l’appellent, ${Object.keys(CALLERS).length} primitives n’ont que leurs appelants`,
+  inventory.length === 0, inventory.join('\n      '));
 
 /* La décision n'est prise qu'à un endroit : ni storeEditorTier ni la règle de
    l'opérateur ne décident ailleurs d'un document fermé. */

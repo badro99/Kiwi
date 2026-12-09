@@ -1535,9 +1535,9 @@ export function normEmployeeRole(value) {
  * privileged till actions. Owners, managers and cashiers are all authorized.
  * `staff` is the single legacy onboarding role kept for stores created before
  * explicit job assignments existed. */
-export function employeeRoleOpensTill(value) {
-  const role = normEmployeeRole(value);
-  return new Set([
+/* Construit une fois par isolat, pas à chaque membre de chaque sondage de
+ * /api/config (docs/ops/CPU.md). */
+const TILL_ROLES = new Set([
     'caisse', 'caissier', 'caissiere', 'cashier',
     'manager', 'management', 'gerant', 'gerante', 'responsable', 'responsable rayon', 'rayon',
     'proprietaire', 'owner', 'patron', 'patronne', 'direction', 'directeur', 'directrice', 'admin',
@@ -1553,7 +1553,9 @@ export function employeeRoleOpensTill(value) {
     'pharmacien titulaire', 'titulaire', 'pharmacien assistant', 'pharmacien', 'pharmacienne',
     'receptionniste', 'reception', 'agent de reception',
     'equipier', 'equipier polyvalent', 'equipier food truck', 'barista', 'comptoir',
-  ]).has(role);
+]);
+export function employeeRoleOpensTill(value) {
+  return TILL_ROLES.has(normEmployeeRole(value));
 }
 
 /* Le TABLEAU DE BORD est la surface du patron — l'argent, les marges, la paie.
@@ -1609,10 +1611,11 @@ export async function faceMarkState(request, env, access) {
   let rows = null;
   try {
     const r = await env.DB.prepare(
-      `SELECT p.id, p.role, p.pin, p.merchant
-         FROM staff_pins p
-         LEFT JOIN merchant_config c ON c.merchant = p.merchant
-        WHERE c.account_id = ? OR p.merchant = ?`
+      /* Deux lectures indexées plutôt qu'un OR sur deux tables (parcours de tout staff_pins). */
+      `SELECT p.id, p.role, p.pin, p.merchant FROM staff_pins p WHERE p.merchant = ?2
+       UNION ALL
+       SELECT p.id, p.role, p.pin, p.merchant FROM merchant_config c JOIN staff_pins p ON p.merchant = c.merchant
+        WHERE c.account_id = ?1 AND p.merchant IS NOT ?2`
     ).bind(sess.aid, accSlug).all();
     rows = r.results || [];
   } catch (_) {
@@ -1869,7 +1872,7 @@ export async function verifyAccountPin(request, env, pin) {
     let configured = true;
     try {
       const any = await env.DB.prepare(
-        'SELECT 1 AS n FROM staff_pins p LEFT JOIN merchant_config c ON c.merchant = p.merchant WHERE c.account_id = ? OR p.merchant = ? LIMIT 1'
+        'SELECT 1 AS n FROM staff_pins WHERE merchant = ?2 UNION ALL SELECT 1 AS n FROM merchant_config c JOIN staff_pins p ON p.merchant = c.merchant WHERE c.account_id = ?1 LIMIT 1'
       ).bind(sess.aid, accSlug).first();
       configured = !!any;
     } catch (_) {

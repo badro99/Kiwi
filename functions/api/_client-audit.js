@@ -32,7 +32,7 @@ export async function clientAudit(request, env, merchant, clientId) {
   const url = new URL(request.url);
   let cursor = [Number.MAX_SAFE_INTEGER, '\uffff', '\uffff'];
   if (url.searchParams.has('auditBefore')) {
-    try { cursor = JSON.parse(url.searchParams.get('auditBefore')); } catch (_) { return json({ error: 'invalid-cursor' }, 400); }
+    try { cursor = JSON.parse(url.searchParams.get('auditBefore') ?? ''); } catch (_) { return json({ error: 'invalid-cursor' }, 400); }
     if (!Array.isArray(cursor) || cursor.length !== 3 || !Number.isSafeInteger(cursor[0]) || cursor.slice(1).some(v => typeof v !== 'string' || v.length > 160)) return json({ error: 'invalid-cursor' }, 400);
   }
   await ensureClientRefusals(env);
