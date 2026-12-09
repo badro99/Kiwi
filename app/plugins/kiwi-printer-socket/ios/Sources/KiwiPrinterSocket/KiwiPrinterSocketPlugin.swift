@@ -72,77 +72,8 @@ private final class HtmlPdfJob: NSObject, WKNavigationDelegate {
     }
 }
 
-private struct SocketOutcome {
-    let ok: Bool
-    let code: String?
-    let message: String?
-    let bytes: Int
-    let ms: Int
-}
-
-private final class SocketAttempt {
-    private let queue = DispatchQueue(label: "com.kiwios.printer-socket.connection")
-    private var connection: NWConnection?
-    private var finished = false
-    private var sawWaiting = false
-    private var waitingOutcome: (String, String)?
-    private let started = DispatchTime.now().uptimeNanoseconds
-
-    func start(host: String, port: UInt16, data: Data?, timeoutMs: Int, completion: @escaping (SocketOutcome) -> Void) {
-        let connection = NWConnection(host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: port)!, using: .tcp)
-        self.connection = connection
-
-        func finish(ok: Bool, code: String? = nil, message: String? = nil, bytes: Int = 0) {
-            guard !self.finished else { return }
-            self.finished = true
-            let elapsed = Int((DispatchTime.now().uptimeNanoseconds - self.started) / 1_000_000)
-            connection.stateUpdateHandler = nil
-            connection.cancel()
-            completion(SocketOutcome(ok: ok, code: code, message: message, bytes: bytes, ms: elapsed))
-        }
-
-        connection.stateUpdateHandler = { state in
-            switch state {
-            case .ready:
-                guard let payload = data else {
-                    finish(ok: true)
-                    return
-                }
-                connection.send(content: payload, completion: .contentProcessed { error in
-                    if let error {
-                        let mapped = KiwiPrinterSocketPlugin.map(error)
-                        finish(ok: false, code: mapped.0, message: mapped.1)
-                    } else {
-                        finish(ok: true, bytes: payload.count)
-                    }
-                })
-            case .waiting(let error):
-                self.sawWaiting = true
-                let mapped = KiwiPrinterSocketPlugin.map(error)
-                self.waitingOutcome = mapped
-                if mapped.0 == "local-network-denied" {
-                    finish(ok: false, code: mapped.0, message: mapped.1)
-                }
-            case .failed(let error):
-                let mapped = KiwiPrinterSocketPlugin.map(error)
-                finish(ok: false, code: mapped.0, message: mapped.1)
-            default:
-                break
-            }
-        }
-
-        queue.asyncAfter(deadline: .now() + .milliseconds(timeoutMs)) {
-            if let waiting = self.waitingOutcome, waiting.0 != "unreachable" {
-                finish(ok: false, code: waiting.0, message: waiting.1)
-            } else if self.sawWaiting {
-                finish(ok: false, code: "local-network-denied", message: "Accès au réseau local non autorisé.")
-            } else {
-                finish(ok: false, code: "timeout", message: "Connexion à l'imprimante expirée.")
-            }
-        }
-        connection.start(queue: queue)
-    }
-}
+// SocketOutcome and SocketAttempt live in SocketAttempt.swift (Foundation +
+// Network only), which tools/printer-socket-swift-test.mjs runs on macOS.
 
 @objc(KiwiPrinterSocketPlugin)
 public class KiwiPrinterSocketPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -435,7 +366,10 @@ public class KiwiPrinterSocketPlugin: CAPPlugin, CAPBridgedPlugin {
             if includeBytes { result["bytes"] = outcome.bytes }
             call.resolve(result)
         } else {
-            resolveError(call, code: outcome.code ?? "unreachable", message: outcome.message ?? "Imprimante injoignable.")
+            var result: JSObject = ["ok": false, "code": outcome.code ?? "unreachable", "message": outcome.message ?? "Imprimante injoignable."]
+            // Des octets ont pu sortir : la caisse ne renvoie pas ce ticket ailleurs.
+            if outcome.uncertain { result["uncertain"] = true }
+            call.resolve(result)
         }
     }
 
@@ -468,19 +402,6 @@ public class KiwiPrinterSocketPlugin: CAPPlugin, CAPBridgedPlugin {
             }
         }
         state.async { launch() }
-    }
-
-    fileprivate static func map(_ error: NWError) -> (String, String) {
-        if case .posix(let code) = error {
-            switch code {
-            case .ETIMEDOUT: return ("timeout", "Connexion à l'imprimante expirée.")
-            case .ECONNREFUSED: return ("refused", "Connexion refusée par l'imprimante.")
-            case .EACCES, .EPERM: return ("local-network-denied", "Accès au réseau local non autorisé.")
-            case .ENETUNREACH, .EHOSTUNREACH, .EHOSTDOWN: return ("unreachable", "Imprimante inaccessible sur ce réseau.")
-            default: return ("unreachable", "Connexion réseau impossible.")
-            }
-        }
-        return ("unreachable", "Connexion réseau impossible.")
     }
 
     private static func subnetPrefix(_ value: String?) -> String? {

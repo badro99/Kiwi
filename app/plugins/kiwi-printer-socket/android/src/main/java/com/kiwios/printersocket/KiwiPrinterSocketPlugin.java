@@ -43,14 +43,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
-import java.net.ConnectException;
-import java.net.InetSocketAddress;
-import java.net.NoRouteToHostException;
 import java.net.Socket;
-import java.net.SocketTimeoutException;
-import java.net.UnknownHostException;
 import java.security.KeyStore;
 import java.security.SecureRandom;
 import java.util.ArrayList;
@@ -92,18 +86,19 @@ public class KiwiPrinterSocketPlugin extends Plugin {
             return;
         }
         SOCKETS.execute(() -> {
-            long started = SystemClock.elapsedRealtime();
-            try (Socket socket = connect(endpoint); OutputStream output = socket.getOutputStream()) {
-                output.write(data);
-                output.flush();
-                JSObject result = new JSObject();
-                result.put("ok", true);
-                result.put("bytes", data.length);
-                result.put("ms", elapsed(started));
-                call.resolve(result);
-            } catch (Exception error) {
-                resolveMapped(call, error);
+            SocketSend.Result sent = SocketSend.send(endpoint.host, endpoint.port, data, endpoint.timeoutMs);
+            JSObject result = new JSObject();
+            result.put("ok", sent.ok);
+            result.put("ms", sent.ms);
+            if (sent.ok) {
+                result.put("bytes", sent.bytes);
+            } else {
+                result.put("code", sent.code);
+                result.put("message", sent.message);
+                // Des octets ont pu sortir : la caisse ne renvoie pas ce ticket ailleurs.
+                if (sent.uncertain) result.put("uncertain", true);
             }
+            call.resolve(result);
         });
     }
 
@@ -619,10 +614,7 @@ public class KiwiPrinterSocketPlugin extends Plugin {
     }
 
     private Socket connect(Endpoint endpoint) throws IOException {
-        Socket socket = new Socket();
-        socket.connect(new InetSocketAddress(endpoint.host, endpoint.port), endpoint.timeoutMs);
-        socket.setSoTimeout(endpoint.timeoutMs);
-        return socket;
+        return SocketSend.connect(endpoint.host, endpoint.port, endpoint.timeoutMs);
     }
 
     private Endpoint endpoint(PluginCall call, int defaultTimeout) {
@@ -641,11 +633,8 @@ public class KiwiPrinterSocketPlugin extends Plugin {
     }
 
     private void resolveMapped(PluginCall call, Exception error) {
-        if (error instanceof SocketTimeoutException) resolveError(call, "timeout", "Connexion à l'imprimante expirée.");
-        else if (error instanceof ConnectException) resolveError(call, "refused", "Connexion refusée par l'imprimante.");
-        else if (error instanceof NoRouteToHostException || error instanceof UnknownHostException) resolveError(call, "unreachable", "Imprimante inaccessible sur ce réseau.");
-        else if (error instanceof SecurityException) resolveError(call, "local-network-denied", "Accès au réseau local non autorisé.");
-        else resolveError(call, "unreachable", "Connexion réseau impossible.");
+        SocketSend.Result failed = SocketSend.failure(error, false, System.nanoTime());
+        resolveError(call, failed.code, failed.message);
     }
 
     private void resolveError(PluginCall call, String code, String message) {

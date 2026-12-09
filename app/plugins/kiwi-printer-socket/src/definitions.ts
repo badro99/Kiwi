@@ -3,12 +3,20 @@ export type PrinterSocketErrorCode =
   | 'refused'
   | 'unreachable'
   | 'local-network-denied'
-  | 'bad-args';
+  | 'bad-args'
+  /** The connection was open and the ticket on its way: it may be on paper. */
+  | 'send-timeout'
+  | 'send-failed';
 
 export interface PrinterSocketError {
   ok: false;
   code: PrinterSocketErrorCode;
   message: string;
+  /**
+   * True when bytes may already have reached the printer (`send-timeout`,
+   * `send-failed`). The caller must not send the same ticket by another path.
+   */
+  uncertain?: true;
 }
 
 export interface SendOptions {

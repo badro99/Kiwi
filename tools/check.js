@@ -598,6 +598,7 @@ for (const test of [
   'd1-schema-test.mjs',
   /* migrations/ (wrangler d1 migrations) appliquées en mémoire = schema.sql, à la colonne près. */
   'd1-migrations-test.mjs',
+  'd1-query-plan-test.mjs',
   'runtime-ddl-test.mjs',
   'runtime-ddl-routes-test.mjs',
   'schema-minimum-test.mjs', 'schema-ledger-test.mjs', 'js-files-test.mjs',
@@ -1611,6 +1612,7 @@ section('Whole-project regressions');
     'kitchen-relay-evidence-test.mjs', 'kitchen-relay-durable-test.mjs',
     'printer-transport-deadline-test.mjs',
     'bridge-process-fault-test.mjs',
+    'bridge-relay-outcome-test.mjs',
     'takeout-kds-ready-test.mjs',
     'caisse-godmode-toggles-test.mjs',
     'kitchen-print-queue-test.mjs',
@@ -2116,7 +2118,7 @@ section('Whole-project regressions');
        /api/print/jobs et le pont du comptoir vient le chercher. */
     'print-relay-test.mjs',
     'bridge-rust-parity-test.mjs',
-    'android-print-bridge-test.mjs', 'android-bridge-wiring-test.mjs', 'android-bridge-jvm-test.mjs', 'print-watch-test.mjs', 'bridge-self-update-test.mjs', 'printer-relay-banner-test.mjs',
+    'android-print-bridge-test.mjs', 'android-bridge-wiring-test.mjs', 'android-bridge-jvm-test.mjs', 'printer-socket-jvm-test.mjs', 'printer-socket-swift-test.mjs', 'print-watch-test.mjs', 'bridge-self-update-test.mjs', 'printer-relay-banner-test.mjs',
     'printer-page-test.mjs',
     /* beaucoup de comptoirs tournent encore sur Windows 7 : le binaire du pont
        et ses appels PowerShell doivent y démarrer. */

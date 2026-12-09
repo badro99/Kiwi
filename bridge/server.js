@@ -50,7 +50,7 @@ const path = require('path');
 const { execFile, spawn } = require('child_process');
 
 const NAME = 'kiwi-printer-bridge';
-const VERSION = '1.4.7';
+const VERSION = '1.4.8';
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.KIWI_BRIDGE_PORT) || 9110; // bridge's own port
 const DEFAULT_PRINTER_PORT = 9100;                          // RAW/JetDirect
@@ -67,6 +67,8 @@ const RELAY_POLL_MS = 1000;
 const RELAY_POLL_TIMEOUT_MS = 3000;
 const RELAY_BACKOFF_MAX_MS = 3000;
 const RELAY_HTTP_TIMEOUT_MS = 12000;
+// CLAIM_BATCH (5) × MAX_DATA_B64 (700 Ko) ≈ 3,5 Mo au plus : 8 Mo laisse la marge.
+const RELAY_MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 const CONFIG_PATH = process.env.KIWI_BRIDGE_CONFIG
   || path.join(os.homedir && os.homedir() ? os.homedir() : process.cwd(), '.kiwi-printer-bridge.json');
 
@@ -233,9 +235,19 @@ function httpJson(method, url, headers, body, timeoutMs) {
       headers: Object.assign({ 'Accept': 'application/json', 'User-Agent': NAME + '/' + VERSION + ' node' },
         payload ? { 'Content-Type': 'application/json', 'Content-Length': payload.length } : {}, headers || {}),
     }, (res) => {
-      const chunks = [];
-      res.on('data', (c) => chunks.push(c));
+      /* Une réponse du relais tient sous 3,5 Mo. Un portail captif ou un
+       * proxy qui renvoie autre chose ne remplit pas la mémoire du pont. */
+      const chunks = []; let size = 0; let over = false;
+      res.on('data', (c) => {
+        size += c.length;
+        if (size > RELAY_MAX_RESPONSE_BYTES) {
+          if (!over) { over = true; try { req.destroy(); } catch (_) {} resolve({ status: res.statusCode || 0, json: null, error: 'response-too-large' }); }
+          return;
+        }
+        chunks.push(c);
+      });
       res.on('end', () => {
+        if (over) return;
         const text = Buffer.concat(chunks).toString('utf8');
         let j = null; try { j = JSON.parse(text); } catch (_) {}
         resolve({ status: res.statusCode || 0, json: j });
@@ -501,7 +513,7 @@ async function relayTick() {
           relayLog('imprimé ' + (job.kind || 'ticket') + ' (' + bytes + ' o) → ' + (job.target && (job.target.ip || job.target.osPrinter)));
         } catch (e) {
           relay.failed++;
-          ack = Object.assign({ action: 'ack', id: job.id, ok: false, outcome: 'failed', error: String((e && e.message) || e).slice(0, 300) }, lastPrintTiming ? { timing: lastPrintTiming } : {});
+          ack = Object.assign({ action: 'ack', id: job.id, ok: false, outcome: e && e.uncertain ? 'uncertain' : 'failed', error: String((e && e.message) || e).slice(0, 300) }, lastPrintTiming ? { timing: lastPrintTiming } : {});
           relay.lastError = ack.error;
           relayLog('échec ' + (job.kind || 'ticket') + ' : ' + ack.error);
         }
@@ -764,13 +776,16 @@ function writePrinterChannel(channel, buf) {
     }
     const t0 = Date.now();
     let settled = false;
-    const timer = setTimeout(() => finish(new Error('printer timeout')), PRINT_TIMEOUT_MS);
+    const timer = setTimeout(() => finish(Object.assign(new Error('printer timeout'), { writeTimeout: true })), PRINT_TIMEOUT_MS);
     const finish = (error) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       if (error) {
         closePrinterChannel(channel.key, channel);
+        /* socket.write a commencé : une partie du ticket a pu sortir. */
+        error.uncertain = true;
+        error.reused = !!channel.lastReused;
         reject(error);
       } else {
         const writeMs = Date.now() - t0;
@@ -845,12 +860,27 @@ function resumePrinterWarm() {
     .catch(() => schedulePrinterWarm(saved.ip, port, false));
 }
 
+/* Ce que le relais doit faire d'un ticket raté (même règle que le pont Android,
+ * RelayClient.writePrinter) :
+ *   · l'ouverture échoue → rien n'est sorti, « failed », le serveur le remet en file ;
+ *   · une prise RÉUTILISÉE casse à l'écriture → l'imprimante avait fermé une prise
+ *     au repos sans qu'on le voie : on rouvre une fois, en silence ;
+ *   · une prise NEUVE casse en cours d'écriture, ou l'écriture dépasse son délai
+ *     → des octets ont pu sortir, « uncertain » : jamais réimprimé à l'aveugle.
+ * Jusqu'à 1.4.7 tout repartait en « failed », et une imprimante qui cessait de
+ * lire au milieu d'un ticket le recevait une seconde fois dix secondes plus tard. */
+function writeWithReopen(printerIp, port, buf) {
+  return openPrinterChannel(printerIp, port).then((channel) => writePrinterChannel(channel, buf).catch((e) => {
+    if (!e || !e.reused || e.writeTimeout) throw e;
+    return openPrinterChannel(printerIp, port).then((fresh) => writePrinterChannel(fresh, buf));
+  }));
+}
+
 // Relay a buffer of ESC/POS bytes over one serialized, reusable RAW channel.
 function sendToPrinter(printerIp, port, buf, heartbeat) {
   const key = printerKey(printerIp, port);
   const previous = printerWrites.get(key) || Promise.resolve();
-  const task = previous.catch(() => {}).then(() => openPrinterChannel(printerIp, port))
-    .then((channel) => writePrinterChannel(channel, buf))
+  const task = previous.catch(() => {}).then(() => writeWithReopen(printerIp, port, buf))
     .then((bytes) => {
       schedulePrinterWarm(printerIp, port, !heartbeat);
       return heartbeat ? 0 : bytes;
@@ -1295,7 +1325,7 @@ const server = http.createServer(async (req, res) => {
         : await sendToPrinter(printerIp, port, buf);
       sendJson(res, 200, { ok: true, bytes, via: printerName ? 'os' : 'tcp', timing: lastPrintTiming }, origin);
     } catch (e) {
-      sendJson(res, 502, { ok: false, error: String((e && e.message) || e) }, origin);
+      sendJson(res, 502, Object.assign({ ok: false, error: String((e && e.message) || e) }, e && e.uncertain ? { uncertain: true } : {}), origin);
     }
     return;
   }

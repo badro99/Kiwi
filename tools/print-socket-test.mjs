@@ -28,14 +28,21 @@ ok(/send\(options: SendOptions\)/.test(defs), 'les définitions TypeScript expor
 ok(/probe\(options: ProbeOptions\)/.test(defs), 'les définitions TypeScript exportent probe');
 ok(/scan\(options\?: ScanOptions\)/.test(defs), 'les définitions TypeScript exportent scan');
 ok(/'local-network-denied'/.test(defs) && /'bad-args'/.test(defs), 'les codes d’erreur publics sont typés');
+ok(/'send-timeout'/.test(defs) && /'send-failed'/.test(defs) && /uncertain\?: true/.test(defs), 'un échec après le début de l’envoi est typé incertain');
 
-const swift = read('app/plugins/kiwi-printer-socket/ios/Sources/KiwiPrinterSocket/KiwiPrinterSocketPlugin.swift');
+// SocketAttempt moved to its own file on 9 Dec 2026 so printer-socket-swift-test can compile it.
+const swift = read('app/plugins/kiwi-printer-socket/ios/Sources/KiwiPrinterSocket/KiwiPrinterSocketPlugin.swift')
+  + '\n' + read('app/plugins/kiwi-printer-socket/ios/Sources/KiwiPrinterSocket/SocketAttempt.swift');
 ok(/import Network/.test(swift) && /NWConnection\(/.test(swift), 'iOS utilise Network.framework');
 ok(/case \.waiting/.test(swift) && /local-network-denied/.test(swift), 'iOS traite l’état waiting comme permission réseau local refusée');
 ok(/active < 32/.test(swift) && /nextHost <= 254/.test(swift), 'le scan iOS couvre le /24 avec 32 connexions maximum');
 
-const java = read('app/plugins/kiwi-printer-socket/android/src/main/java/com/kiwios/printersocket/KiwiPrinterSocketPlugin.java');
+// SocketSend.java holds the socket itself since 9 Dec 2026 (printer-socket-jvm-test runs it).
+const java = read('app/plugins/kiwi-printer-socket/android/src/main/java/com/kiwios/printersocket/KiwiPrinterSocketPlugin.java')
+  + '\n' + read('app/plugins/kiwi-printer-socket/android/src/main/java/com/kiwios/printersocket/SocketSend.java');
 ok(/newFixedThreadPool\(32\)/.test(java) && /new Socket\(\)/.test(java), 'Android utilise java.net.Socket avec 32 connexions maximum');
+ok(/if outcome\.uncertain \{ result\["uncertain"\] = true \}/.test(swift), 'iOS transmet uncertain à la caisse');
+ok(/if \(sent\.uncertain\) result\.put\("uncertain", true\)/.test(java), 'Android transmet uncertain à la caisse');
 
 const plist = read('app/ios/App/App/Info.plist');
 ok(/NSLocalNetworkUsageDescription[\s\S]*Kiwi envoie vos tickets à l'imprimante thermique de votre réseau local\./.test(plist), 'Info.plist explique précisément le réseau local en français');

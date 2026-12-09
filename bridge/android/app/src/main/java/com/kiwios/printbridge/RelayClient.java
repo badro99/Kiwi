@@ -42,6 +42,7 @@ final class RelayClient {
     private static final int WARM_CONNECT_MS = 2500;
     private static final long WRITE_DEADLINE_MS = 8000;
     private static final long PROBE_WRITE_DEADLINE_MS = 2000;
+    static final int MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
     private static final ScheduledExecutorService WATCHDOG = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "kiwi-printer-watchdog");
         t.setDaemon(true);
@@ -60,8 +61,16 @@ final class RelayClient {
     private static final byte[] PRINTER_PROBE_BYTES = new byte[] { 0x10, 0x04, 0x01 };
     private static volatile Socket printerSocket;
     private static OutputStream printerOutput;
+    /* printerIp/printerPort : l'imprimante à garder chaude. socketIp/socketPort :
+       l'adresse où la prise ouverte est réellement branchée. Jusqu'à 1.0.9 une
+       seule paire servait aux deux : un « wake » vers l'imprimante B, prise
+       ouverte vers A, réécrivait l'adresse, la sonde réussissait sur A, et le
+       ticket suivant de B réutilisait la prise de A (addition imprimée en
+       cuisine). La prise n'est réutilisée que pour l'adresse où elle est. */
     private static String printerIp = "";
     private static int printerPort = 9100;
+    private static String socketIp = "";
+    private static int socketPort = 0;
     private static long printerLastWrite;
     private static long printerLastRealWrite;
     private static long printerLastWarmAttempt;
@@ -105,12 +114,30 @@ final class RelayClient {
             failed.put("_status", status);
             return failed;
         }
+        /* Une réponse du relais tient sous 3,5 Mo (CLAIM_BATCH 5 tickets de
+           700 Ko de base64 au plus, functions/api/print/_relay.js). Un portail
+           captif ou un proxy
+           qui renvoie autre chose ne doit ni remplir la mémoire de la tablette
+           ni laisser la connexion ouverte si la lecture casse : lecture bornée,
+           flux toujours fermé, connexion coupée au-delà de la borne. */
         InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         if (in != null) {
-            byte[] block = new byte[4096]; int n;
-            while ((n = in.read(block)) >= 0) bytes.write(block, 0, n);
-            in.close();
+            try {
+                byte[] block = new byte[4096]; int n;
+                while ((n = in.read(block)) >= 0) {
+                    if (bytes.size() + n > MAX_RESPONSE_BYTES) {
+                        c.disconnect();
+                        JSONObject tooLarge = new JSONObject();
+                        tooLarge.put("error", "response-too-large");
+                        tooLarge.put("_status", status);
+                        return tooLarge;
+                    }
+                    bytes.write(block, 0, n);
+                }
+            } finally {
+                try { in.close(); } catch (Exception ignored) {}
+            }
         }
         String text = bytes.toString(StandardCharsets.UTF_8.name());
         JSONObject result = text.isEmpty() ? new JSONObject() : new JSONObject(text);
@@ -128,11 +155,13 @@ final class RelayClient {
         try { if (printerSocket != null) printerSocket.close(); } catch (Exception ignored) {}
         printerSocket = null;
         printerOutput = null;
+        socketIp = "";
+        socketPort = 0;
     }
 
     private static void connectPrinter(String ip, int port, int timeoutMs) throws Exception {
         if (printerSocket != null && printerSocket.isConnected() && !printerSocket.isClosed()
-                && printerOutput != null && ip.equals(printerIp) && port == printerPort) {
+                && printerOutput != null && ip.equals(socketIp) && port == socketPort) {
             lastReused = true;
             lastConnectMs = 0;
             return;
@@ -147,8 +176,8 @@ final class RelayClient {
         lastReused = false;
         printerSocket = socket;
         printerOutput = socket.getOutputStream();
-        printerIp = ip;
-        printerPort = port;
+        socketIp = ip;
+        socketPort = port;
     }
 
     /* Une écriture TCP ne connaît pas de délai : si l'imprimante n'avale plus
@@ -183,7 +212,8 @@ final class RelayClient {
         try { if (s != null) s.close(); } catch (Exception ignored) {}
     }
 
-    private static boolean probePrinter() {
+    private static boolean probePrinter(String ip, int port) {
+        if (!ip.equals(socketIp) || port != socketPort) return false;
         if (printerSocket == null || !printerSocket.isConnected() || printerSocket.isClosed() || printerOutput == null) {
             return false;
         }
@@ -209,7 +239,7 @@ final class RelayClient {
         if (ip == null || ip.isEmpty()) return false;
         printerIp = ip;
         printerPort = port;
-        if (probePrinter()) return true;
+        if (probePrinter(ip, port)) return true;
         try {
             // La sonde a échoué : on retente une ouverture franche. Réussir ici
             // veut dire que le canal était mort, pas l'imprimante.
@@ -286,10 +316,15 @@ final class RelayClient {
         byte[] data = dataB64.isEmpty() ? new byte[0] : Base64.decode(dataB64, Base64.DEFAULT);
         if (data.length == 0) throw new Exception("Ticket vide");
         writePrinter(ip, port, data);
+        printerIp = ip;
+        printerPort = port;
         printerLastRealWrite = System.currentTimeMillis();
         printerWarmMisses = 0;
         return data.length;
     }
+
+    /* Pour les tests : l'imprimante que keepPrinterWarm() visera. */
+    static synchronized String warmTarget() { return printerIp + ":" + printerPort; }
 
     private static long warmBackoffMs() {
         long delay = PRINTER_KEEPALIVE_MS;

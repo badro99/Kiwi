@@ -116,14 +116,18 @@ enum KiwiApprovalActions {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = body
         var task = UIBackgroundTaskIdentifier.invalid
-        task = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(task) }
+        // Both closures run on the main queue; whichever ends the task first clears
+        // it so the other does not end it twice.
+        task = UIApplication.shared.beginBackgroundTask {
+            if task != .invalid { UIApplication.shared.endBackgroundTask(task); task = .invalid }
+        }
         URLSession.shared.dataTask(with: request) { _, response, _ in
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             // 409 : déjà décidée ailleurs (tableau de bord, autre téléphone), rien à redire.
             if !(200..<300).contains(status) && status != 409 { notifyFailure() }
             DispatchQueue.main.async {
                 done()
-                if task != .invalid { UIApplication.shared.endBackgroundTask(task) }
+                if task != .invalid { UIApplication.shared.endBackgroundTask(task); task = .invalid }
             }
         }.resume()
     }
