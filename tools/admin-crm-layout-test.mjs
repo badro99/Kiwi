@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const html = fs.readFileSync(new URL('../kiwi-admin.html', import.meta.url), 'utf8');
 const workspace = fs.readFileSync(new URL('../assets/admin-workspace-copy.js', import.meta.url), 'utf8') + ';' + fs.readFileSync(new URL('../assets/admin-workspace.js', import.meta.url), 'utf8');
@@ -9,7 +10,7 @@ const workspaceApi = fs.readFileSync(new URL('../functions/api/admin/_workspace.
 const css = fs.readFileSync(new URL('../assets/admin-workspace.css', import.meta.url), 'utf8');
 const policy = fs.readFileSync(new URL('../assets/admin-policy.js', import.meta.url), 'utf8');
 const clients = fs.readFileSync(new URL('../assets/clients-directory.js', import.meta.url), 'utf8');
-const design = fs.readFileSync(new URL('../assets/design-vexel.css', import.meta.url), 'utf8');
+const design = readStylesheet('assets/design-vexel.css');
 let passed = 0;
 
 function check(name, condition){

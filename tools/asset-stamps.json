@@ -731,13 +731,37 @@
     "v": "4",
     "sha": "98582fcbb429a66c"
   },
+  "assets/design-vexel-entry.css": {
+    "v": "2",
+    "sha": "7fb3670c7d1a4ff4"
+  },
+  "assets/design-vexel-home.css": {
+    "v": "2",
+    "sha": "e05025c93bcd44f4"
+  },
   "assets/design-vexel-layout.js": {
     "v": "2109",
     "sha": "505e6bc44bf94cab"
   },
+  "assets/design-vexel-light.css": {
+    "v": "2",
+    "sha": "64bf0aad3f213969"
+  },
+  "assets/design-vexel-rail.css": {
+    "v": "2",
+    "sha": "938e4930b0675bbe"
+  },
+  "assets/design-vexel-subpages.css": {
+    "v": "2",
+    "sha": "be8152821f548e53"
+  },
+  "assets/design-vexel-system.css": {
+    "v": "2",
+    "sha": "a3e5b31e167449d7"
+  },
   "assets/design-vexel.css": {
-    "v": "2146",
-    "sha": "2c48e73d15c5ca08"
+    "v": "2147",
+    "sha": "4dc2ad2122b2a657"
   },
   "assets/design-vexel.js": {
     "v": "2079",

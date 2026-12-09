@@ -1,0 +1,13 @@
+{
+  "note": "Stylesheets split at top-level seams (CSS clean-up, Dec 2026). Each key keeps its name and holds the first part; its parts are linked right after it, in this order, wherever it is linked (tools/stylesheet-parts-test.mjs). Source tests read the whole with tools/stylesheet-source.cjs.",
+  "parts": {
+    "assets/design-vexel.css": [
+      "assets/design-vexel-home.css",
+      "assets/design-vexel-entry.css",
+      "assets/design-vexel-system.css",
+      "assets/design-vexel-light.css",
+      "assets/design-vexel-subpages.css",
+      "assets/design-vexel-rail.css"
+    ]
+  }
+}

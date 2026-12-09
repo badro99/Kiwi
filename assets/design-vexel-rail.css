@@ -1,0 +1,1074 @@
+/* design-vexel, file 7 of 7, linked right after design-vexel-subpages.css. The map is at the top of design-vexel.css. */
+/* ──────────────────────────────────────────────────────────────────────────
+ * VEXEL LIGHT · BLACK NAVIGATION RAIL
+ * A true-black product spine with restrained emerald wayfinding. The rail is
+ * deliberately free of gradients and translucency so it stays crisp beside
+ * the warm dashboard canvas.
+ * ────────────────────────────────────────────────────────────────────────── */
+body.design-vexel[data-vexel-mode="light"] .sidebar {
+  --vx-sidebar-bg: #000;
+  --vx-sidebar-popover: #080a09;
+  --vx-sidebar-surface: #090b0a;
+  --vx-sidebar-hover: rgba(255, 255, 255, 0.055);
+  --vx-sidebar-active: rgba(25, 211, 145, 0.13);
+  --vx-sidebar-border: rgba(255, 255, 255, 0.09);
+  --vx-sidebar-accent-border: rgba(49, 225, 160, 0.32);
+  --vx-sidebar-ink: #f7faf8;
+  --vx-sidebar-muted: rgba(247, 250, 248, 0.68);
+  --vx-sidebar-ghost: rgba(247, 250, 248, 0.34);
+  --vx-sidebar-accent: #31e1a0;
+  background: #000 !important;
+  border-right-color: rgba(49, 225, 160, 0.13);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.025), 18px 0 42px -36px rgba(0, 0, 0, 0.95);
+  backdrop-filter: none;
+  scrollbar-color: rgba(49, 225, 160, 0.24) transparent;
+}
+
+/* Phone dashboard · keep the decision layer above the fold.
+ * Two compact KPI cards fit comfortably from 341px upward, while the three
+ * utility actions form one intentional row instead of wrapping 2 + 1. */
+@media (max-width: 720px) {
+  body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head :is(
+    .kpi-customize,
+    .btn-slim[data-action="payment-link"],
+    [data-action="invoicing"]
+  ) {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px;
+    padding-inline: 7px;
+    gap: 5px;
+    overflow: hidden;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head :is(
+    .kpi-customize,
+    .btn-slim[data-action="payment-link"],
+    [data-action="invoicing"]
+  ) svg {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+  }
+
+  body.design-vexel[data-vexel-mode] .vexel-kpi-section > [data-kpi-band] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
+
+  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m {
+    min-height: 108px;
+    padding: 15px 14px;
+  }
+
+  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m > .l {
+    padding-inline-end: 0;
+    font-size: 11px;
+  }
+
+  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] .vexel-kpi-baseline {
+    gap: 6px;
+  }
+
+  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] .v {
+    font-size: 25px;
+  }
+
+  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] .d {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  /* Some verticals expose five primary metrics. Let the final useful card
+   * occupy the remaining row when the optional regulars/clients card is
+   * suppressed, instead of leaving a conspicuous empty grid cell. */
+  body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m:nth-last-child(2):nth-child(odd):has(
+    + .kpi-m:is([data-kpi="regulars"], [data-kpi="clients"])
+  ) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 340px) {
+  body.design-vexel[data-vexel-mode] .vexel-kpi-section > [data-kpi-band] {
+    grid-template-columns: 1fr !important;
+  }
+
+  body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head :is(
+    .kpi-customize,
+    .btn-slim[data-action="payment-link"],
+    [data-action="invoicing"]
+  ) {
+    padding-inline: 5px;
+    gap: 4px;
+    font-size: 11px;
+  }
+
+  /* Keep the four common presets visible without requiring a blind sideways
+   * swipe; the longer custom-range option remains available just beyond them. */
+  body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range .dr-pill {
+    padding-inline: 7px !important;
+    font-size: 12px;
+  }
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar::-webkit-scrollbar-thumb {
+  background: rgba(49, 225, 160, 0.22);
+}
+
+body.design-vexel[data-vexel-mode] .sidebar .brand {
+  margin-block: 8px 24px;
+}
+
+body.design-vexel[data-vexel-mode] .sidebar .brand-logo {
+  filter: brightness(0) invert(1);
+  opacity: 0.96;
+}
+
+body.design-vexel[data-vexel-mode] .sidebar .loc-switch-wrap {
+  margin-bottom: 24px;
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar .loc-switch {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 13px;
+  background: #090b0a;
+  border-color: rgba(255, 255, 255, 0.105);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 14px 28px -24px rgba(49, 225, 160, 0.45);
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar .loc-switch::before {
+  content: "";
+  position: absolute;
+  inset: 14px auto 14px 0;
+  width: 2px;
+  border-radius: 0 2px 2px 0;
+  background: #31e1a0;
+  opacity: 0.72;
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar .loc-switch:hover,
+body.design-vexel[data-vexel-mode="light"] .sidebar .loc-switch.open {
+  background: #0d100e;
+  border-color: rgba(49, 225, 160, 0.3);
+}
+
+body.design-vexel[data-vexel-mode] .sidebar .loc-switch .badge {
+  font-weight: 650;
+  letter-spacing: 0.105em;
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar .loc-switch .badge i {
+  box-shadow: 0 0 0 3px rgba(49, 225, 160, 0.1), 0 0 12px rgba(49, 225, 160, 0.34);
+}
+
+body.design-vexel[data-vexel-mode] .sidebar .loc-switch .name {
+  margin-top: 9px;
+  font-weight: 580;
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar .loc-switch .meta {
+  margin-top: 5px;
+  color: rgba(247, 250, 248, 0.54);
+  line-height: 1.45;
+}
+
+body.design-vexel[data-vexel-mode] .sidebar nav {
+  gap: 3px;
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar nav a {
+  min-height: 38px;
+  padding: 9px 11px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: rgba(247, 250, 248, 0.67);
+  font-weight: 470;
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar nav a svg {
+  color: rgba(91, 226, 178, 0.74);
+  transition: color 150ms ease, transform 150ms ease;
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar nav a:hover {
+  color: #f7faf8;
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.07);
+  transform: translateX(2px);
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar nav a:hover svg {
+  color: #72e8bd;
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar nav a.active,
+body.design-vexel[data-vexel-mode="light"] .sidebar nav a[aria-current="page"] {
+  color: #eafff7;
+  background: rgba(25, 211, 145, 0.13);
+  border-color: rgba(49, 225, 160, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 10px 25px -20px rgba(49, 225, 160, 0.9);
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar nav a.active::before,
+body.design-vexel[data-vexel-mode="light"] .sidebar nav a[aria-current="page"]::before {
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  background: #31e1a0;
+  box-shadow: 0 0 12px rgba(49, 225, 160, 0.65);
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar nav a.active svg,
+body.design-vexel[data-vexel-mode="light"] .sidebar nav a[aria-current="page"] svg {
+  color: #31e1a0;
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar .sect {
+  margin: 22px 11px 9px;
+  color: rgba(247, 250, 248, 0.58);
+  font-weight: 650;
+  letter-spacing: 0.16em;
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar .venue-dropdown {
+  background: #080a09 !important;
+  border-color: rgba(255, 255, 255, 0.11) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68);
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar .upsell {
+  background: #080a09;
+  border-color: rgba(49, 225, 160, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar .merchant {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0;
+  margin-top: 14px;
+  padding: 15px 10px 8px;
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar .merchant:hover {
+  background: rgba(255, 255, 255, 0.045);
+  border-radius: 11px;
+}
+
+/* Mint initials on a near-white disc read at ~1.3:1. In light mode the
+ * initials take riad on an atlas wash; mint stays a dark-mode accent. */
+body.design-vexel[data-vexel-mode="light"] .topbar .vexel-topbar-merchant .avatar {
+  color: #053B2C;
+  background: rgba(11, 110, 79, 0.1);
+  border-color: rgba(11, 110, 79, 0.22);
+}
+
+body.design-vexel[data-vexel-mode="light"] .sidebar .avatar {
+  box-shadow: 0 0 0 3px rgba(49, 225, 160, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.design-vexel[data-vexel-mode] .sidebar nav a:hover {
+    transform: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * LAYER H · VEXEL-DARK ART DIRECTION
+ *
+ * The dark counterpart to the raw-literal rules in layers E and G. Everything
+ * in those layers that resolves through a token is already mode-agnostic and
+ * needs nothing here; this block exists only where the light rule hardcodes a
+ * light value — a paper background, an ink colour, an atlas green — and dark
+ * therefore had no declaration at all.
+ *
+ * Metrics are copied from the light rule verbatim on purpose. The two modes
+ * must differ in colour and in nothing else: if a size, weight or spacing
+ * drifts here the skins stop being one design with two palettes.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Layer A hides the hero readout with `display: none !important` and expects
+ * each mode to re-show it. Light did; dark never had the rule, which is why
+ * the most important number on the dashboard was absent from the dark card. */
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-hero-val {
+  display: block !important;
+  margin-top: 9px;
+  color: var(--ink);
+  font-size: clamp(38px, 3.1vw, 48px);
+  font-weight: 680;
+  line-height: 0.95;
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+}
+
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row [data-rev-range-badge] {
+  display: inline-flex !important;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 9px !important;
+  border: 1px solid rgba(0, 255, 174, 0.20);
+  border-radius: 999px;
+  background: rgba(0, 255, 174, 0.10);
+  /* The badge sits inside .block-head .t, which sets color on the whole head.
+   * Without the flag the chip inherits --n-600 and reads as plain grey text
+   * rather than as a live-range marker. */
+  color: var(--vx-accent) !important;
+  font-family: var(--mono);
+  font-size: 11px !important;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+}
+
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-hero-delta {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  margin-top: 10px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(0, 255, 174, 0.10);
+  color: var(--vx-accent);
+  font-size: 11.5px;
+  font-weight: 620;
+}
+
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-hero-delta.down {
+  background: rgba(255, 107, 95, 0.12);
+  color: var(--danger);
+}
+
+/* Section-head bullet. The light rule carries the whole construction —
+ * content, box, radius — alongside its colour, so dark inherited none of it
+ * and the pseudo-element was never generated (content resolved to `none`).
+ * Restated in full rather than patched: #08734f is legible on paper and nearly
+ * invisible on black, so the dark bullet steps up to the accent and drops the
+ * white inset highlight — a top-lit bevel on a 6px square reads as a stray
+ * pixel here. */
+body.design-vexel[data-vexel-mode="dark"] :is(
+  .vexel-compose [data-kpi-band] > .kpi-m > .l,
+  .vexel-revenue-row .hero-left-chart .block-head .t,
+  .vexel-goals-card h2,
+  .vexel-bottom-row [data-mix-block] .block-head .t,
+  .dash-standard .block-head .t,
+  .oppo-t,
+  .vexel-rail-label, .vexel-client-label, .dash-standard .settle .lbl
+)::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 9px;
+  border-radius: 2px;
+  background: var(--vx-accent-deep);
+  box-shadow: none;
+  vertical-align: 0.12em;
+}
+
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .hero-left-chart .block-head,
+body.design-vexel[data-vexel-mode="dark"] .vexel-bottom-row .block-head,
+body.design-vexel[data-vexel-mode="dark"] .vexel-goals-card > p,
+body.design-vexel[data-vexel-mode="dark"] .dash-standard .block-head {
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .cmp-btn {
+  border: 1px solid var(--vx-border-strong);
+  background: var(--vx-white-045);
+  color: var(--n-500);
+  box-shadow: none;
+}
+
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .cmp-btn:hover,
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .cmp-btn.on {
+  border-color: var(--vx-accent-25);
+  background: var(--vx-active-bg);
+  color: var(--vx-accent);
+}
+
+/* Plot bed: the same three unlabelled gridlines and the same top-down wash as
+ * light, inverted. Without it the curve floats on the card with no floor. */
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .chart-wrap {
+  border-radius: 14px;
+  background:
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 6px / 100% 33.333%,
+    linear-gradient(180deg, rgba(0, 255, 174, 0.035), rgba(0, 0, 0, 0));
+}
+
+body.design-vexel[data-vexel-mode="dark"] :is(.vexel-rail-card, .vexel-goals-card):hover {
+  box-shadow: var(--vx-card-shadow-hover) !important;
+}
+
+/* Hover chip. dateRange.js ships a riad→atlas gradient authored for the old
+ * dark dashboard; against the new lifted card it sits too close to the surface
+ * to separate. Flat, one step lighter, with the mint hairline dark keeps and
+ * light drops — on black the border is what defines the chip's edge. */
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-tip-rect {
+  fill: #0E3A29;
+  stroke: rgba(0, 255, 174, 0.24);
+  filter: drop-shadow(0 5px 14px rgba(0, 0, 0, 0.6));
+}
+
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-tip-label {
+  fill: rgba(0, 255, 174, 0.82);
+}
+
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-tip-value {
+  fill: var(--ink);
+}
+
+/* Daily line marks on black: bone for the reading aids, the accent for the
+ * best day, and a halo cut from the card so labels stay legible over the fill. */
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-week {
+  stroke: rgba(255, 255, 255, 0.24);
+}
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-avg {
+  stroke: var(--paper);
+  stroke-opacity: 0.32;
+}
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row :is(.rev-avg-lbl, .rev-best-lbl) {
+  stroke: var(--vx-card-halo, #0d1210);
+}
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-best-lbl {
+  fill: var(--vx-accent);
+}
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row :is(.rev-best-dot, .rev-end-dot) {
+  fill: var(--vx-accent);
+  stroke: #0d1210;
+}
+body.design-vexel[data-vexel-mode="dark"] .vexel-revenue-row .rev-best-halo {
+  fill: var(--vx-accent);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * LAYER G · HOME · EDGE LIGHTING
+ *
+ * Scoped to .dash-standard: the homepage only. Subpages are untouched — every
+ * rule below is gated on both the vexel mode attribute and the homepage
+ * container. Both climates carry the effect; each in its own colour (see the
+ * two token blocks below). It was dark-only at first, which meant it never
+ * appeared on ?skin=vexel-light — the same page, the same cards, no light.
+ *
+ * The premise is that light should mark *importance* and *intent*, not coat the
+ * page. So nothing here fires at rest: the resting dashboard is byte-for-byte
+ * what it was, minus one half-step on the hero's top rim (below). Illumination
+ * is the response to a pointer, which makes it wayfinding rather than decor.
+ *
+ * Two tiers:
+ *   1 · Every card on the home surface gets the edge and a glow that follows the
+ *       cursor. An earlier draft withheld the glow from display-only cards so it
+ *       would read strictly as "clickable"; in use that just looked like half the
+ *       page was broken, so the effect is now uniform and carries "you are here"
+ *       rather than "you may click".
+ *   2 · The hero is the landmark and gets the widest bloom, but anchored to its
+ *       top edge rather than the cursor: it is not clickable, and its chart runs
+ *       its own hover readout that a tracking glow would fight.
+ *
+ * The glow is sized in PERCENTAGES of the card, never in pixels. A fixed radius
+ * covers a small KPI card several times over and all but vanishes inside a large
+ * one, so a pixel reach lights the little cards and leaves the big ones with a
+ * bare outline and no illumination behind it.
+ *
+ * Colour is whatever the active climate already uses — mint (#00ffae) in dark,
+ * atlas (#0B6E4F) in light — held as an RGB triplet so alpha can vary per tier.
+ * No new hue enters the system.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+body.design-vexel[data-vexel-mode] .dash-standard {
+  --vx-neon-dur: 260ms;
+  --vx-neon-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Size of the glow layer, as a share of the card so it scales with the card.
+   * These are the layer's own dimensions, not a gradient radius: the light is a
+   * fixed sprite that gets MOVED, never redrawn (see the ::after rule for why).
+   * Taller than wide because the pointer usually enters from above and the light
+   * should fall down the card rather than spread sideways. */
+  --vx-neon-size-x: 156%;
+  --vx-neon-size-y: 224%;
+}
+
+/* The light surface carries the same effect in the primary atlas green, not the
+ * dark palette's mint: mint is legible against black and turns to a pale wash on
+ * white. Light also keeps the hover border and shadow it already had — that half
+ * of its card DNA is correct — so only the glow is added here. Weaker, because a
+ * white card starts far closer to the glow's own value than a black one does. */
+body.design-vexel[data-vexel-mode="light"] .dash-standard {
+  --vx-neon: 7, 112, 77;
+  --vx-neon-strength: 0.10;
+}
+
+body.design-vexel[data-vexel-mode="dark"] .dash-standard {
+  --vx-neon: 0, 255, 174;
+  --vx-neon-strength: 0.20;
+
+  /* NO mint on the perimeter. Two things used to draw a line around the whole
+   * card and they compounded: a mint border, and a `0 0 30px -14px` halo whose
+   * negative spread pulled the blur back onto the edge it came from. Against
+   * black, mint at any alpha is a crisp stroke — so the card came out ringed,
+   * with an interior that stayed dark. That is a selection state, not light.
+   *
+   * The border now goes neutral and barely moves; the accent survives only as
+   * the inset top rim, which is directional and reads as "lit from above". All
+   * the emerald is in the glow on ::after, inside the card, where light belongs. */
+  --vx-card-border-hover: rgba(255, 255, 255, 0.16);
+  --vx-card-shadow-hover:
+    inset 0 2px 0 rgba(var(--vx-neon), 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 24px 46px -28px rgba(0, 0, 0, 0.92);
+}
+
+/* ── Tier 1 · interactive cards ──────────────────────────────────────────────
+ * The glow lives on ::after at z-index -1 under `isolation: isolate`: that puts
+ * it above the card's own background but below every child, so text contrast is
+ * untouched no matter where the cursor sits. isolate also traps the -1 inside
+ * the card — without it the layer would paint behind the card onto the page.
+ *
+ * position: relative is safe here: all 23 absolutely-positioned descendants in
+ * this selector list already resolve to a positioned ancestor inside their own
+ * card, so none of them re-anchor. The cards already carry overflow: hidden,
+ * which clips the gradient to the radius for free. */
+body.design-vexel[data-vexel-mode] .dash-standard :is(
+  .vexel-compose [data-kpi-band] > .kpi-m,
+  .oppo-band .oppo-card,
+  .dash-cols .block,
+  .dash-cols .settle,
+  .vexel-bottom-row .block,
+  .vexel-rail-card,
+  .vexel-goals-card,
+  .vexel-insights-row,
+  .dash-more-clip [data-integ-card]
+) {
+  position: relative;
+  isolation: isolate;
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard :is(
+  .vexel-compose [data-kpi-band] > .kpi-m,
+  .oppo-band .oppo-card,
+  .dash-cols .block,
+  .dash-cols .settle,
+  .vexel-bottom-row .block,
+  .vexel-rail-card,
+  .vexel-goals-card,
+  .vexel-insights-row,
+  .dash-more-clip [data-integ-card]
+)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+
+  /* The glow is a FIXED sprite that gets moved, never a gradient that gets
+   * redrawn. The first version put the cursor position inside the gradient
+   * itself — `radial-gradient(… at var(--vx-mx) var(--vx-my) …)` — which forces
+   * Chrome to re-rasterise the whole layer on every pointer frame. On a card a
+   * few hundred pixels wide that paint does not finish inside one frame, so the
+   * card updates in tiles and you see hard-edged rectangles of stale colour
+   * sliding around under the text. It looked correct in every still screenshot
+   * and wrong the moment the mouse actually moved, which is the only state a
+   * hover effect is ever seen in.
+   *
+   * Painted once, moved on the compositor: `transform` never touches paint. */
+  left: 0;
+  top: 0;
+  width: var(--vx-neon-size-x);
+  height: var(--vx-neon-size-y);
+  background: radial-gradient(
+    closest-side,
+    rgba(var(--vx-neon), var(--vx-neon-strength)),
+    rgba(var(--vx-neon), 0) 100%
+  );
+
+  /* --vx-x/--vx-y are the pointer in card-local PIXELS, written by
+   * assets/vexel-neon.js. The trailing -50%/-50% is a share of this layer's own
+   * box, so the sprite ends up centred on that point. Without the script the
+   * fallback (32 % of the layer ≈ the card's horizontal centre, y at the top
+   * edge) lights the card from above, which is the old behaviour. */
+  transform:
+    translate3d(var(--vx-x, 32%), var(--vx-y, 0px), 0)
+    translate(-50%, -50%);
+  transition: opacity var(--vx-neon-dur) var(--vx-neon-ease);
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard :is(
+  .vexel-compose [data-kpi-band] > .kpi-m,
+  .oppo-band .oppo-card,
+  .dash-cols .block,
+  .dash-cols .settle,
+  .vexel-bottom-row .block,
+  .vexel-rail-card,
+  .vexel-goals-card,
+  .vexel-insights-row,
+  .dash-more-clip [data-integ-card]
+):hover::after {
+  opacity: 1;
+  /* Promoted only while hovered. Declaring it at rest would hand all 22 cards a
+   * permanent compositor layer for an effect that is off. */
+  will-change: transform;
+}
+
+/* ── Tier 2 · the hero ───────────────────────────────────────────────────────
+ * The one place light is allowed at rest: the top rim steps from 0.22 to 0.34
+ * so the eye lands here first on arrival. It is the same rim every other card
+ * already has, half a step up — not a new effect. */
+body.design-vexel[data-vexel-mode] .dash-standard .vexel-revenue-row > .hero-today {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Only the rim step is dark-only: its ambient and contact shadows are mixed for
+ * a black page and would sit on a white card as a bruise. Light already has a
+ * correct resting hero shadow in its own card DNA, so it keeps it. */
+body.design-vexel[data-vexel-mode="dark"] .dash-standard .vexel-revenue-row > .hero-today {
+  box-shadow:
+    inset 0 2px 0 rgba(var(--vx-neon), 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 2px 5px rgba(0, 0, 0, 0.5),
+    0 18px 38px -26px rgba(0, 0, 0, 0.85) !important;
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard .vexel-revenue-row > .hero-today::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  /* `width`/`height`, not `inset` alone. The base sheet already owns this
+   * pseudo-element: dashboard.html:445 makes it a 260 × 260 decorative orb
+   * hanging off the bottom-left corner. `inset: 0` re-anchors it to the top-left
+   * but does NOT resize it — an explicit width wins over `right`, an explicit
+   * height wins over `bottom` — so the bloom was painted into a 260 px box and
+   * guillotined at exactly 260 px from the card's left edge. That is the hard
+   * vertical seam: not a repaint artefact, a gradient with nowhere left to go.
+   * `auto` hands the sizing back to the offsets. */
+  inset: 0;
+  width: auto;
+  height: auto;
+
+  pointer-events: none;
+  opacity: 0;
+
+  /* One permanent compositor layer, declared at rest rather than on :hover. The
+   * 22 grid cards cannot afford that and get `will-change` only while hovered —
+   * but they animate `transform`, which the compositor owns either way. This one
+   * fades a gradient the full width of the card, and a layer created at the
+   * instant the fade starts still costs a main-thread paint. One layer, always,
+   * for one card. */
+  will-change: opacity;
+
+  transition: opacity 320ms var(--vx-neon-ease);
+  background: radial-gradient(120% 78% at 50% -10%, rgba(var(--vx-neon), 0.19), rgba(var(--vx-neon), 0) 72%);
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard .vexel-revenue-row > .hero-today:hover::after {
+  opacity: 1;
+}
+
+/* The `0 0 0 1px` ring and the `0 0 34px -12px` edge-hugging halo are gone for
+ * the same reason as on the cards: together they drew the outline the hero was
+ * being judged by. The rim still steps up on hover — that is the whole tell — and
+ * the bloom above carries the rest. */
+body.design-vexel[data-vexel-mode="dark"] .dash-standard .vexel-revenue-row > .hero-today:hover {
+  box-shadow:
+    inset 0 2px 0 rgba(var(--vx-neon), 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 24px 46px -28px rgba(0, 0, 0, 0.92) !important;
+}
+
+/* ── Controls ────────────────────────────────────────────────────────────────
+ * The segmented range control already carries the liquid lens as its selection
+ * mark, so the active pill is left alone — a second highlight underneath it
+ * would read as a rendering fault. Only the *unselected* pills gain a hover,
+ * and it is white, not mint: mint here would compete with the lens for the
+ * meaning "selected". Dark-only: a 6 % white wash is invisible on a white pill,
+ * so light gets the same idea in ink. */
+body.design-vexel[data-vexel-mode="dark"] .dash-standard .dr-pill:not(.on):hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--n-700);
+}
+
+body.design-vexel[data-vexel-mode="light"] .dash-standard .dr-pill:not(.on):hover {
+  background: rgba(10, 24, 18, 0.05);
+  color: var(--n-700);
+}
+
+/* The report button is the page's only primary action, so it is the one control
+ * that answers in mint. */
+body.design-vexel[data-vexel-mode] .dash-standard .vexel-report-btn {
+  transition:
+    box-shadow var(--vx-neon-dur) var(--vx-neon-ease),
+    transform var(--vx-neon-dur) var(--vx-neon-ease);
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard .vexel-report-btn:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 1px rgba(var(--vx-neon), 0.30),
+    0 0 30px -8px rgba(var(--vx-neon), 0.62);
+}
+
+/* ── Focus ───────────────────────────────────────────────────────────────────
+ * Keyboard arrival gets the same emerald, at full strength and without the
+ * blur: a glow can be missed, a ring cannot. */
+body.design-vexel[data-vexel-mode] .dash-standard :is(
+  .vexel-compose [data-kpi-band] > .kpi-m,
+  .oppo-band .oppo-card,
+  .dash-cols .block,
+  .dash-cols .settle,
+  .dash-more-clip [data-integ-card],
+  .dr-pill,
+  .vexel-report-btn
+):focus-visible {
+  outline: 2px solid rgba(var(--vx-neon), 0.85);
+  outline-offset: 2px;
+}
+
+/* ── Reduced motion ──────────────────────────────────────────────────────────
+ * The information survives without the movement: the edge and the glow still
+ * change state, they simply arrive instantly and the card stops travelling. */
+@media (prefers-reduced-motion: reduce) {
+  body.design-vexel[data-vexel-mode] .dash-standard :is(
+    .vexel-compose [data-kpi-band] > .kpi-m,
+    .oppo-band .oppo-card,
+    .dash-cols .block,
+    .dash-cols .settle,
+    .dash-more-clip [data-integ-card],
+    .vexel-revenue-row > .hero-today
+  )::after {
+    transition: none;
+  }
+
+  body.design-vexel[data-vexel-mode] .dash-standard :is(
+    .vexel-compose [data-kpi-band] > .kpi-m,
+    .oppo-band .oppo-card,
+    .dash-cols .block,
+    .dash-cols .settle,
+    .dash-more-clip [data-integ-card],
+    .vexel-revenue-row > .hero-today
+  ):hover,
+  body.design-vexel[data-vexel-mode] .dash-standard .vexel-report-btn:hover {
+    transform: none;
+  }
+}
+
+/* ── Compact analytics pair ────────────────────────────────────────────────
+ * Channel and payment mix answer adjacent questions about the same period.
+ * Keep them on one scan line through tablet-landscape widths and reduce the
+ * empty-state artwork so the pair costs one short row, not two tall cards. */
+body.design-vexel[data-vexel-mode] .vexel-bottom-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  min-height: 0;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-goals-card,
+body.design-vexel[data-vexel-mode] .vexel-bottom-row > [data-mix-block] {
+  height: auto;
+  min-height: 244px;
+  padding: 18px 20px;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-goals-card > p,
+body.design-vexel[data-vexel-mode] .vexel-bottom-row [data-mix-block] .block-head {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-goals-card .vexel-rings {
+  min-height: 126px;
+  padding-top: 6px;
+  gap: 6px;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-ring-item svg,
+body.design-vexel[data-vexel-mode] .vexel-ring-item.is-empty svg {
+  width: 74px;
+  min-width: 74px;
+  height: 74px;
+  min-height: 74px;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-ring-item strong {
+  margin-top: 5px;
+  font-size: 17px;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-ring-item span,
+body.design-vexel[data-vexel-mode] .vexel-ring-item.is-empty span {
+  margin-top: 4px;
+  font-size: 11.5px;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-ring-item small {
+  margin-top: 1px;
+  font-size: 11px;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-bottom-row [data-mix-block] .donut-row {
+  min-height: 126px;
+  justify-content: center;
+  gap: 18px;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-bottom-row [data-mix-block] .kiwi-ring-stat {
+  --kiwi-ring-size: 92px;
+  gap: 4px;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-bottom-row [data-mix-block] .kiwi-ring-amount {
+  font-size: 18px;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-bottom-row [data-mix-block] .donut-legend {
+  max-width: 230px;
+  font-size: 12px;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-bottom-row [data-mix-block] .donut-legend .li {
+  padding: 6px 0;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-bottom-row [data-mix-block] > :last-child {
+  margin-top: 10px !important;
+  padding-top: 10px !important;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 820px) {
+  body.design-vexel[data-vexel-mode] .vexel-bottom-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * 23 · CONTRAST SAFETY NET
+ * The Vexel layout moves Kiwi Insights out of its original dark hero and onto
+ * a neutral card. Its legacy colours therefore need to follow the current
+ * theme instead of assuming a dark-green parent.
+ * ───────────────────────────────────────────────────────────────────────── */
+body.design-vexel .vexel-insights-row :is(.hai-title, .hai-rec-title) {
+  color: var(--ink);
+}
+
+/* La carte Kiwi Insights suit le même ADN que ses voisines (Layer G : même
+ * surface, bord, rayon, ombre, survol — elle est dans la liste ci-dessus) et
+ * le même rythme intérieur : 24 px de marge, étiquette en petites capitales
+ * neutres comme « OBJECTIF · 30 JOURS », titre 17/600 comme « Mix de
+ * paiement ». Avant, elle gardait un rayon de 22, une surface plate sans
+ * ombre, une étiquette mono vert vif et un titre 19/500 : la seule carte de
+ * l'accueil qui ne se comportait pas comme les autres, en clair comme en
+ * sombre. */
+body.design-vexel[data-vexel-mode] .vexel-insights-row {
+  /* Même marge que la paire compacte juste au-dessus (Ventes par canal, Mix
+   * de paiement) : les bords de texte s'alignent d'une carte à l'autre. */
+  padding: 18px 20px;
+}
+body.design-vexel[data-vexel-mode] .vexel-insights-row > .hero-right {
+  gap: 18px;
+}
+body.design-vexel[data-vexel-mode] .vexel-insights-row .hai-eyebrow {
+  color: var(--n-500);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+body.design-vexel[data-vexel-mode] .vexel-insights-row .hai-title {
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  margin-top: 7px;
+}
+body.design-vexel[data-vexel-mode] .vexel-insights-row .hai-rec::before {
+  background: var(--atlas);
+}
+
+body.design-vexel .vexel-insights-row .hai-rec-obs {
+  color: var(--n-600);
+}
+
+body.design-vexel .vexel-insights-row .hai-chip {
+  background: var(--paper-muted);
+  border-color: var(--n-300);
+  color: var(--n-600);
+}
+
+body.design-vexel .vexel-insights-row .hai-chip:hover {
+  background: var(--vx-hover-bg);
+  border-color: var(--vx-control-border-hover);
+  color: var(--ink);
+}
+
+body.design-vexel .vexel-insights-row .hai-input {
+  background: var(--paper-muted);
+  border-color: var(--n-300);
+}
+
+body.design-vexel .vexel-insights-row .hai-input input {
+  color: var(--ink);
+}
+
+body.design-vexel .vexel-insights-row .hai-input input::placeholder {
+  color: var(--n-500);
+  opacity: 1;
+}
+
+body.design-vexel .vexel-insights-row .hai-send {
+  background: var(--mint-soft);
+  color: var(--atlas);
+}
+
+body.design-vexel :is(.vexel-kpi-comparison, .vexel-compose .kpi-m .v .u) {
+  color: var(--n-500);
+}
+
+/* Secondary copy remains secondary, but never drops to the decorative n-400
+ * token. These are live figures and chart legends, not disabled controls. */
+body.design-vexel :is(
+  .vexel-goal-values span,
+  .vexel-revenue-row .rev-hero-cur,
+  .vexel-revenue-row [data-rev-sub],
+  .hh-legend
+) {
+  color: var(--n-500);
+}
+
+body.design-vexel .sidebar .sect {
+  color: rgba(247, 250, 248, 0.58);
+}
+
+/* Real venues often begin with no cohort, products or staff data. Their empty
+ * messages should be a compact status, not demo-sized canvases. This rule is
+ * intentionally late so it also wins after the layout adapter re-packs cards. */
+body.design-vexel[data-vexel-mode] .dash-more .block.is-empty-state {
+  height: auto !important;
+  min-height: 0 !important;
+  align-self: start;
+  padding-block: 18px !important;
+}
+
+body.design-vexel[data-vexel-mode] .dash-more .block.is-empty-state .block-head {
+  margin-bottom: 4px;
+}
+
+body.design-vexel[data-vexel-mode] .dash-more .block.is-empty-state > :last-child {
+  padding-block: 14px 6px !important;
+}
+
+body.design-vexel[data-vexel-mode] .dash-more .block.is-empty-state > :last-child > :only-child {
+  padding-block: 14px 6px !important;
+}
+
+/* Mobile.css loads before this skin, so the skin's compact desktop controls
+ * otherwise shrink the phone targets back below 44px. Keep the phone header
+ * in three clear zones and move the redundant merchant chip out at the one
+ * width where it cannot coexist with a centred wordmark. Merchant identity
+ * remains visible in the off-canvas sidebar. */
+@media (max-width: 860px) {
+  body.design-vexel .topbar > .topbar-inner { gap: 8px !important; }
+  body.design-vexel .topbar .icon-btn {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  body.design-vexel .kpi-customize { min-height: 44px !important; }
+}
+
+@media (max-width: 420px) {
+  body.design-vexel .topbar .vexel-topbar-merchant { display: none !important; }
+}
+
+/* Orange partner marks need dark ink; white only reaches 2.36:1 on Glovo's
+ * orange and 3.43:1 on the legacy delivery-orange variant. */
+body.design-vexel .integ-card .logo[style*="#F29137"],
+body.design-vexel .integ-card .logo[style*="#E7611A"] {
+  color: #0A0F0D !important;
+}
+
+/* Dynamic modules still use the legacy `atlas + white` primary pair. Atlas
+ * becomes bright mint in dark mode, where white no longer has enough
+ * contrast. The Vexel paired tokens preserve the intended primary emphasis
+ * in both themes. */
+body.design-vexel :is(
+  .crm-chip.on,
+  .gft-amt.on,
+  .chl-copy,
+  .cd-exp.cd-new,
+  .kr-btn.on,
+  .fa-send,
+  .fa-tool.on,
+  .fa-kpgrid button.eq,
+  .fa-kp-use,
+  .fa-llm-btn,
+  .bpd-btn.primary,
+  .bpd-seg button.on,
+  .bpd-choice.on,
+  .bpd-card.active .bpd-ribbon,
+  .ac-btn.primary,
+  .rtx-method.on,
+  .mx-sub.on,
+  .mx-pane-add,
+  .ord-o-st.new,
+  .acc-cta,
+  .acc-biz-badge,
+  .oq-btn.primary
+) {
+  background: var(--vx-accent) !important;
+  border-color: var(--vx-accent) !important;
+  color: var(--vx-primary-ink) !important;
+}
+
+body.design-vexel :is(
+  .chl-copy,
+  .cd-exp.cd-new,
+  .fa-send,
+  .fa-kp-use,
+  .fa-llm-btn,
+  .bpd-btn.primary,
+  .ac-btn.primary,
+  .mx-pane-add,
+  .acc-cta,
+  .oq-btn.primary
+):hover {
+  background: var(--vx-accent-deep) !important;
+  border-color: var(--vx-accent-deep) !important;
+  color: var(--vx-primary-ink) !important;
+}
+
+body.design-vexel .fa-kpdisplay {
+  background: var(--vx-inverse-surface) !important;
+  color: var(--vx-inverse-ink) !important;
+}
+
+/* Orders / Terminals / Payouts hero. The shared page CSS paints the subtitle
+ * pale mint for the dark gradient card; Vexel light swaps the card to a white
+ * wash and left the subtitle mint on white (about 1.3:1, unreadable). */
+:is(html[data-theme="light"][data-vexel-mode="light"], body[data-vexel-mode="light"]:not([data-vexel-mode="dark"])) .p-hero .sub {
+  color: #4C5A53;
+}
+
+/* A card title that already carries the live pulse ("Commandes en direct")
+   keeps that one dot: the skin's square marker made it two side by side.
+   :not(#kv) lifts the rule over the marker rules' :is() lists. */
+body.design-vexel .block-head .t:has(> .pulse-dot):not(#kv)::before { display: none; }
+
+/* UX pass, 6 Dec 2026 · home. Four channel rings fell three and one in a narrow card: two by two. The stock count chip
+ * wrapped alone under its summary: it stays on the title row. Phone: the range chip takes its own line under the title. */
+body.design-vexel[data-vexel-mode] .vexel-goals-card { container-type: inline-size; }
+@container (max-width: 420px) { body.design-vexel[data-vexel-mode] .vexel-goals-card .vexel-rings:has(> .vexel-ring-item:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; } }
+body.design-vexel[data-vexel-mode] .dash-standard [data-stock-card] .block-head { flex-wrap: nowrap; }
+body.design-vexel[data-vexel-mode] .dash-standard [data-stock-card] .block-head > div { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 600px) { body.design-vexel[data-vexel-mode] .vexel-revenue-row .hero-left-chart .block-head .t { flex-wrap: wrap; row-gap: 6px; } body.design-vexel[data-vexel-mode] .vexel-revenue-row .hero-left-chart .block-head .t > span { white-space: nowrap; } }

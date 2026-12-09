@@ -1,0 +1,949 @@
+/* design-vexel, file 5 of 7, linked right after design-vexel-system.css. The map is at the top of design-vexel.css. */
+/* ═══════════════════════════════════════════════════════════════════════════
+ * LAYER E · VEXEL-LIGHT DASHBOARD ART DIRECTION
+ *
+ * A focused visual pass for the opt-in light dashboard. The landing page's
+ * glow, generous framing and crisp depth are translated into a warm product
+ * surface without turning the working dashboard into a marketing page.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+body.design-vexel[data-vexel-mode] #kw-main {
+  background: var(--vx-page);
+  display: flex; flex-direction: column;
+}
+/* A short page (an empty state, a disabled module) left the status bar in
+ * the middle of the screen with a blank band under it. */
+body.design-vexel[data-vexel-mode] #kw-main > .container { flex: 1 0 auto; }
+
+/* Seamless application header: the landing mockup's quiet dark rail, with an
+ * unboxed search field and identity at the far edge. */
+/* ── Chrome ──────────────────────────────────────────────────────────────────
+ * The sidebar is square and pure #000. The bar beside it was a green gradient
+ * with rounded BOTTOM corners only — a shape that reads as a panel dropped from
+ * the viewport edge, except it is flush to that edge already, and it sat next
+ * to a black column it did not match. Two adjacent darks that disagree read as
+ * a seam, not as a design.
+ *
+ * So the bar stops competing: it takes the sidebar's black and its square
+ * corners, and the two become one continuous L of chrome wrapped around the
+ * paper. Everything worth looking at now floats INSIDE that black — which is
+ * the point, because the bar's own surface carries no information. */
+/* The base sheet caps .main AND .topbar-inner at 1320px and centres both with
+ * margin:auto (dashboard.html:310 / :331). .main is centred in whatever is left
+ * beside the sidebar, so past ~1580px the whole app detaches from both edges —
+ * at 1920 that is 170px of bare paper down each side, with the chrome floating
+ * in the middle of it. A centred measure is right for an article; this is a
+ * dashboard, and its chrome is supposed to frame the viewport, not sit inside
+ * it. Both caps come off together: releasing .main alone would leave the bar
+ * full-bleed with its own contents still bunched in a 1320px column. */
+body.design-vexel[data-vexel-mode] .main,
+body.design-vexel[data-vexel-mode] .topbar > .topbar-inner {
+  max-width: none;
+}
+
+body.design-vexel[data-vexel-mode] .topbar {
+  top: 0;
+  margin: 0;
+  padding: 0 24px 0 26px;
+  overflow: visible;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(125, 242, 176, 0.10) !important;
+  border-radius: 0 !important;
+  /* Not flat #000. A riad lift of a few points keeps the bar from going dead
+   * against the sidebar's true black — it separates the two regions without
+   * having to draw a line between them. */
+  background: linear-gradient(180deg, #0A1512 0%, #050A08 100%) !important;
+  /* The inset hairline along the top edge is what stops black chrome reading as
+   * a hole in the page. It is the same trick a physical bezel does with light:
+   * one lit edge is enough to say "this surface has a front". */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    0 18px 40px -34px rgba(2, 16, 11, 0.92) !important;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+
+body.design-vexel[data-vexel-mode] .topbar > .topbar-inner {
+  min-height: 72px;
+  padding: 0;
+  gap: 12px;
+}
+
+body.design-vexel[data-vexel-mode] .topbar .hours-pill,
+body.design-vexel[data-vexel-mode] .topbar .icon-btn[aria-label="Paramètres"] {
+  display: none !important;
+}
+
+/* Fil d'Ariane · « Accueil / Stock & approvisionnement ». It used to be hidden
+ * here, so the open page's name only lived in the page heading and the crumb
+ * Kiwi.breadcrumb() keeps in the screen's language never painted. It sits
+ * left of the search, on the black chrome in both themes: home and separator
+ * muted, the page name lit. It gives way before the search does (min-width 0,
+ * ellipsis on the name). Phones keep mobile.css's compact header, which hides
+ * it below 861px. */
+@media (min-width: 861px) {
+  body.design-vexel[data-vexel-mode] .topbar .breadcrumb {
+    display: flex;
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: 8px;
+    font-family: var(--sans);
+    font-size: 13px;
+    letter-spacing: 0;
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.52);
+  }
+  body.design-vexel[data-vexel-mode] .topbar .breadcrumb .sep { color: rgba(255, 255, 255, 0.26); }
+  body.design-vexel[data-vexel-mode] .topbar .breadcrumb b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.92);
+  }
+}
+
+/* The search was 659px of fully transparent nothing — no border, no fill, no
+ * radius — so the single widest element in the header had no affordance at all
+ * and read as a stray line of placeholder copy. It became a real object; this
+ * is the second pass on HOW that object is drawn.
+ *
+ * The stadium capsule + outlined keycap is the 2018 SaaS header search, and it
+ * was the one shape in the whole dashboard that answered to nothing else: every
+ * card, drawer and KPI here is a 12–18px squircle, so a 999px pill with a
+ * hairline stroke read as a component borrowed from another product. Three
+ * things carried the dated look and all three are gone:
+ *   · the pill radius        → 12px, the same corner as the cards behind it
+ *   · the 1px outline        → none; a recessed fill is the affordance instead
+ *   · the boxed ⌘K keycap    → bare mono glyphs, no border, no chip
+ * What's left is a quiet inset well — dark chrome states a field by carving
+ * INTO the surface, not by drawing a frame on top of it. The stroke only
+ * appears on hover, and only in mint, so the field is silent until aimed at. */
+body.design-vexel[data-vexel-mode] .search-big {
+  order: 1;
+  width: 100%;
+  height: 38px;
+  max-width: 408px;
+  margin: 0 auto 0 0;
+  padding: 0 12px 0 12px;
+  gap: 9px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.038);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.22);
+  color: rgba(236, 247, 242, 0.6);
+  font-size: 13px;
+  transition: border-color 190ms ease, background 190ms ease, color 190ms ease,
+              box-shadow 190ms ease;
+}
+
+body.design-vexel[data-vexel-mode] .search-big svg {
+  opacity: 1;
+  color: rgba(236, 247, 242, 0.42);
+  transition: color 190ms ease;
+}
+
+body.design-vexel[data-vexel-mode] .search-big:hover {
+  border-color: rgba(125, 242, 176, 0.22);
+  background: rgba(255, 255, 255, 0.062);
+  color: rgba(236, 247, 242, 0.86);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.18);
+}
+
+body.design-vexel[data-vexel-mode] .search-big:hover svg {
+  color: rgba(141, 246, 190, 0.85);
+}
+
+/* The paper-skin focus ring (a white fill + atlas-green border) is invisible
+ * against black chrome — restate it in mint. */
+body.design-vexel[data-vexel-mode] .search-big:focus-visible {
+  outline: none;
+  border-color: rgba(125, 242, 176, 0.5);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(236, 247, 242, 0.92);
+  box-shadow: 0 0 0 3px rgba(125, 242, 176, 0.16);
+}
+
+body.design-vexel[data-vexel-mode] .search-big .ph {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Not a keycap. The glyphs alone, tracked open, at the weight of a footnote —
+ * the people who use ⌘K already know it's a key, and the people who don't were
+ * never going to be told by a rounded rectangle. */
+body.design-vexel[data-vexel-mode] .search-big .k {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: rgba(236, 247, 242, 0.34);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  transition: color 190ms ease;
+}
+
+body.design-vexel[data-vexel-mode] .search-big:hover .k {
+  color: rgba(236, 247, 242, 0.58);
+}
+
+body.design-vexel[data-vexel-mode] .topbar .icon-btn {
+  order: 3;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  color: rgba(236, 247, 242, 0.55);
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+body.design-vexel[data-vexel-mode] .topbar .icon-btn:hover {
+  border-color: rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  transform: none;
+}
+
+/* Ring colour has to match the bar it punches through, not the old #0b1813. */
+body.design-vexel[data-vexel-mode] .topbar .icon-btn .badge {
+  top: -1px;
+  right: -1px;
+  border-color: #070D0A;
+  background: #7DF2B0;
+  color: #04231A;
+  font-weight: 700;
+}
+
+/* The one lit object in the chrome. It was dark-on-dark wearing a 9px mint
+ * spread — a halo that reads as a focus ring someone forgot to clear, not as
+ * emphasis. Inverted instead: the agent is the product's differentiator, so it
+ * gets the header's only fill, and everything else stays glass on black. This
+ * is the whole mint budget for the bar; the avatar gives its mint up below so
+ * there is exactly one thing here competing for the eye. */
+body.design-vexel[data-vexel-mode] .topbar .ai-btn {
+  order: 2;
+  min-height: 40px;
+  gap: 9px;
+  padding: 0 17px 0 12px;
+  position: relative;
+  border: 0 !important;
+  border-radius: 999px;
+  /* Retour a la pastille sombre : l'agent se lit comme une source de lumiere
+   * posee dans le noir, pas comme une pastille de peinture. Le fond reste tres
+   * sombre et c'est l'aureole qui porte le mint. */
+  background: linear-gradient(180deg, #07301F 0%, #03170F 100%) !important;
+  /* Valeur litterale et non var(--paper) : la couche B redefinit --paper a
+     #000000 en mode sombre, donc le token aurait ecrit le libelle en noir
+     sur la pastille noire. */
+  color: #F4FBF7;
+  /* Quatre nappes qui montent en douceur : le lisere, la premiere assise, le
+   * bloom serre puis le bloom large. Aucune n'a de bord franc, donc l'ensemble
+   * lit comme une aura et non comme un anneau de focus reste coince. */
+  box-shadow:
+    0 0 0 1px rgba(125, 242, 176, 0.34),
+    0 0 0 7px rgba(125, 242, 176, 0.055),
+    0 0 26px -2px rgba(125, 242, 176, 0.30),
+    0 0 58px 2px rgba(125, 242, 176, 0.14),
+    0 12px 26px -18px rgba(0, 0, 0, 0.85);
+  font-size: 13.5px;
+  font-weight: 640;
+  letter-spacing: 0.005em;
+  transition: background 190ms ease, box-shadow 190ms ease, transform 190ms ease;
+}
+
+body.design-vexel[data-vexel-mode] .topbar .ai-btn-ico {
+  width: 22px;
+  height: 24px;
+  padding: 0;
+  border-radius: 0;
+  color: var(--mint);
+  background: none;
+  box-shadow: none;
+}
+
+/* La marque porte deux traces : l'un sur currentColor, l'autre en dur sur
+ * fill="#8ff4cf". Sur fond sombre les deux repassent en mint, le second plus
+ * clair, pour garder la lecture bicolore du logo. */
+body.design-vexel[data-vexel-mode] .topbar .ai-btn-ico path {
+  fill: currentColor;
+}
+
+body.design-vexel[data-vexel-mode] .topbar .ai-btn-ico path + path {
+  fill: rgba(143, 244, 207, 0.62);
+}
+
+/* Au survol l'aureole respire : elle s'ouvre, elle ne change pas de couleur. */
+body.design-vexel[data-vexel-mode] .topbar .ai-btn:hover {
+  background: linear-gradient(180deg, #0A4029 0%, #051E14 100%) !important;
+  box-shadow:
+    0 0 0 1px rgba(125, 242, 176, 0.48),
+    0 0 0 9px rgba(125, 242, 176, 0.075),
+    0 0 32px -2px rgba(125, 242, 176, 0.42),
+    0 0 72px 4px rgba(125, 242, 176, 0.20),
+    0 14px 30px -18px rgba(0, 0, 0, 0.9);
+  transform: translateY(-1px);
+}
+
+body.design-vexel[data-vexel-mode] .topbar .vexel-topbar-merchant {
+  order: 4;
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px minmax(0, auto) 14px;
+  align-items: center;
+  gap: 10px;
+  min-width: 178px;
+  margin-inline-start: 4px;
+  padding-inline-start: 16px;
+  color: #fff;
+  cursor: pointer;
+}
+
+/* Hairline between the app's tools and who is signed in. The bell and the
+ * merchant block used to sit 14px apart with no boundary, so the account read
+ * as one more control in the row. */
+body.design-vexel[data-vexel-mode] .topbar .vexel-topbar-merchant::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  width: 1px;
+  height: 26px;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+/* Was a solid mint disc. With the agent button now filled mint, two mint
+ * objects sat 60px apart and split the eye — and the one that won was the
+ * avatar, which is the least actionable thing in the bar. It gives the fill up
+ * and keeps mint only in its initials. */
+body.design-vexel[data-vexel-mode] .topbar .vexel-topbar-merchant .avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: #8DF6BE;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+body.design-vexel[data-vexel-mode] .topbar .vexel-topbar-merchant .m-info {
+  min-width: 0;
+}
+
+body.design-vexel[data-vexel-mode] .topbar .vexel-topbar-merchant .n {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.design-vexel[data-vexel-mode] .topbar .vexel-topbar-merchant .r {
+  margin-top: 1px;
+  color: rgba(220, 238, 230, 0.6);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+body.design-vexel[data-vexel-mode] .topbar .vexel-topbar-merchant .m-caret {
+  color: rgba(220, 238, 230, 0.34);
+}
+
+@media (max-width: 1100px) {
+  body.design-vexel[data-vexel-mode] .topbar {
+    margin: 0;
+    padding-inline: 16px;
+  }
+
+  body.design-vexel[data-vexel-mode] .topbar .vexel-topbar-merchant {
+    min-width: 0;
+    grid-template-columns: 38px;
+  }
+
+  body.design-vexel[data-vexel-mode] .topbar .vexel-topbar-merchant .m-info,
+  body.design-vexel[data-vexel-mode] .topbar .vexel-topbar-merchant .m-caret {
+    display: none;
+  }
+}
+
+body.design-vexel[data-vexel-mode] #kw-main > .container {
+  padding-top: 24px;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose > .dash-date-range {
+  position: relative;
+  isolation: isolate;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title report"
+    "range range";
+  align-items: center;
+  gap: 20px 24px;
+  min-height: 0;
+  margin-bottom: 18px;
+  padding: 27px 28px 25px;
+  overflow: visible;
+  z-index: 700;
+  border: 1px solid var(--n-200);
+  border-radius: 28px;
+  background: var(--vx-hero-bg);
+  box-shadow: var(--elev-2);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose > .dash-date-range::before {
+  content: none;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range > div:first-child {
+  grid-area: title;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range .dr-label {
+  font-size: clamp(35px, 3.4vw, 48px);
+  line-height: 0.95;
+}
+
+/* The venue remains available in the sidebar; repeating it beside the page
+ * title made the command area feel like a form and squeezed the date controls. */
+body.design-vexel[data-vexel-mode] .vexel-venue {
+  display: none !important;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range .dr-control {
+  grid-area: range;
+  width: 100%;
+  margin: 0;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range .dr-pills {
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  gap: 3px;
+  border: 1px solid var(--n-200);
+  border-radius: 999px;
+  background: rgba(18, 24, 21, 0.75);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 8px -2px rgba(0, 0, 0, 0.3);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+body.design-vexel[data-vexel-mode="light"] .vexel-compose .dash-date-range .dr-pills {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range .dr-pill {
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--n-500);
+  background: transparent;
+  letter-spacing: -0.01em;
+  transition: transform 120ms var(--spring), background 160ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+  border: 1px solid transparent;
+}
+
+body.design-vexel[data-vexel-mode="dark"] .vexel-compose .dash-date-range .dr-pill.on {
+  background: linear-gradient(180deg, rgba(31, 144, 105, 0.34) 0%, rgba(19, 133, 95, 0.22) 100%);
+  color: #FFFFFF !important;
+  font-weight: 600;
+  border-color: rgba(0, 255, 174, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 2px 10px -1px rgba(0, 255, 174, 0.25),
+    0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+body.design-vexel[data-vexel-mode="light"] .vexel-compose .dash-date-range .dr-pill.on {
+  background: #FFFDFA; /* --paper-elev de tokens.css ; ce mode redéfinit --paper-elev en voile translucide */
+  color: #0B1210 !important;
+  font-weight: 600;
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.08),
+    0 4px 12px -3px rgba(0, 0, 0, 0.07);
+}
+
+body.design-vexel[data-vexel-mode] .vexel-report-btn {
+  grid-area: report;
+  margin: 0;
+  min-height: 46px;
+  padding-inline: 21px;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head {
+  min-height: 34px;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head :is(
+  .kpi-customize,
+  .btn-slim[data-action="payment-link"],
+  [data-action="invoicing"]
+) {
+  min-height: 34px;
+  width: 148px;
+  min-width: 148px;
+  padding: 0 13px;
+  justify-content: center;
+  border-color: var(--n-200);
+  border-radius: 999px;
+  background: var(--paper-soft);
+  box-shadow: var(--elev-1);
+}
+
+body.design-vexel[data-vexel-mode] .vexel-kpi-section > .kpi-band-head [data-action="invoicing"] {
+  color: var(--atlas);
+  border-color: color-mix(in srgb, var(--atlas) 24%, var(--n-200));
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m,
+body.design-vexel[data-vexel-mode] .vexel-revenue-row > .hero-today,
+body.design-vexel[data-vexel-mode] .vexel-rail-card,
+body.design-vexel[data-vexel-mode] .vexel-goals-card,
+body.design-vexel[data-vexel-mode] .vexel-bottom-row > [data-mix-block] {
+  border-color: var(--n-200) !important;
+  background: var(--paper-elev) !important;
+  box-shadow: var(--elev-2) !important;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m {
+  position: relative;
+  overflow: hidden;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--vx-accent);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m:first-child {
+  border-color: var(--vx-accent-18) !important;
+  background:
+    linear-gradient(135deg, var(--vx-active-bg-strong), transparent 58%),
+    var(--paper-elev) !important;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m:first-child::before,
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m:hover::before {
+  opacity: 1;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m:hover {
+  z-index: 1;
+  transform: translateY(-2px);
+  border-color: var(--vx-card-hover-border) !important;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-revenue-row > .hero-today {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-revenue-row > .hero-today::before {
+  content: none;
+}
+
+@media (max-width: 920px) {
+  body.design-vexel[data-vexel-mode] .vexel-compose > .dash-date-range {
+    grid-template-columns: 1fr auto;
+    gap: 18px;
+    padding: 24px;
+  }
+
+  body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range .dr-pills {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+@media (max-width: 720px) {
+  body.design-vexel[data-vexel-mode] .vexel-compose > .dash-date-range {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "title report"
+      "range range";
+    padding: 21px 18px;
+    border-radius: 22px;
+  }
+
+  body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range .dr-label {
+    font-size: clamp(30px, 10vw, 39px);
+  }
+}
+
+/* Layer F is declared before the mode-token/type layers. These final rules
+ * intentionally settle the few selectors Layer E also owns. */
+body.design-vexel[data-vexel-mode] .vexel-compose > .dash-date-range {
+  grid-template-columns: minmax(190px, 1fr) auto auto;
+  grid-template-areas: "title range report";
+  gap: 22px;
+  padding: 23px 26px;
+  border: 1px solid var(--vx-card-border);
+  border-radius: var(--vx-card-radius);
+  background: var(--vx-card-bg);
+  box-shadow: var(--vx-card-shadow);
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range .dr-label {
+  font-size: clamp(34px, 3vw, 44px);
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range .dr-control {
+  width: auto;
+}
+
+body.design-vexel[data-vexel-mode] :is(
+  .vexel-compose [data-kpi-band] > .kpi-m,
+  .vexel-revenue-row > .hero-today,
+  .vexel-rail-card,
+  .vexel-goals-card,
+  .vexel-bottom-row > [data-mix-block]
+) {
+  border: 1px solid var(--vx-card-border) !important;
+  border-radius: var(--vx-card-radius) !important;
+  background: var(--vx-card-bg) !important;
+  box-shadow: var(--vx-card-shadow) !important;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m:first-child {
+  border-color: var(--vx-card-border) !important;
+  background: var(--vx-card-bg) !important;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m::before {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  body.design-vexel[data-vexel-mode] .vexel-compose > .dash-date-range {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title report"
+      "range range";
+  }
+}
+
+@media (max-width: 720px) {
+  body.design-vexel[data-vexel-mode] .vexel-compose > .dash-date-range {
+    padding: 21px 18px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * LAYER G · VEXEL-LIGHT CARD DNA
+ *
+ * One surface and one content rhythm across every dashboard card. This final
+ * layer also keeps the desktop composition intact at compact laptop widths;
+ * the previous 1340px breakpoint turned four KPIs into oversized 2×2 tiles
+ * and collapsed the revenue chart because its percentage height lost a
+ * definite parent.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+body.design-vexel[data-vexel-mode="light"] {
+  --vx-card-radius: 18px;
+  --vx-card-gap: 18px;
+  --vx-card-pad: 24px;
+  --vx-card-bg: linear-gradient(180deg, #ffffff 0%, #fbfcfb 100%);
+  --vx-card-border: rgba(10, 24, 18, 0.12);
+  --vx-card-border-hover: rgba(7, 112, 77, 0.34);
+  --vx-card-shadow:
+    inset 0 2px 0 rgba(7, 112, 77, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 2px 5px rgba(10, 24, 18, 0.055),
+    0 18px 38px -26px rgba(10, 24, 18, 0.28);
+  --vx-card-shadow-hover:
+    inset 0 2px 0 rgba(7, 112, 77, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 4px 10px rgba(10, 24, 18, 0.075),
+    0 24px 46px -28px rgba(10, 24, 18, 0.38);
+}
+
+/* The dark half of the card DNA. These six names were declared ONLY inside
+ * light-gated blocks (layer F and the block above), so in dark mode every
+ * var(--vx-card-*) reference resolved to nothing: `background: !important`
+ * is invalid at computed-value time, the declaration is dropped, and the card
+ * falls back to the page. That is why dark had no card surfaces at all — not a
+ * missing rule, a missing token.
+ *
+ * The light card is lit from above: a 2px atlas rim on the top edge, a white
+ * highlight under it, then ambient and contact shadows. Dark keeps the same
+ * construction and swaps the light source — mint rim, a much fainter white
+ * highlight — because on black an ambient shadow does almost no work and the
+ * border plus the lit edge are what separate the card from the page. */
+body.design-vexel[data-vexel-mode="dark"] {
+  --vx-card-radius: 18px;
+  --vx-card-gap: 18px;
+  --vx-card-pad: 24px;
+  --vx-card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.026) 100%);
+  --vx-card-border: rgba(255, 255, 255, 0.10);
+  --vx-card-border-hover: rgba(0, 255, 174, 0.34);
+  --vx-card-shadow:
+    inset 0 2px 0 rgba(0, 255, 174, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 2px 5px rgba(0, 0, 0, 0.5),
+    0 18px 38px -26px rgba(0, 0, 0, 0.85);
+  --vx-card-shadow-hover:
+    inset 0 2px 0 rgba(0, 255, 174, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 4px 10px rgba(0, 0, 0, 0.55),
+    0 24px 46px -28px rgba(0, 0, 0, 0.9);
+}
+
+/* Shared shell: opaque enough to read as a product surface, without the
+ * green haze and mismatched glass treatments that separated card families. */
+body.design-vexel[data-vexel-mode] :is(
+  .vexel-compose [data-kpi-band] > .kpi-m,
+  .vexel-revenue-row > .hero-today,
+  .vexel-rail-card,
+  .vexel-goals-card,
+  .vexel-bottom-row > [data-mix-block],
+  .vexel-insights-row,
+  .dash-standard > .oppo-band .oppo-card,
+  .dash-standard .dash-cols .block,
+  .dash-standard .dash-cols .settle,
+  .dash-standard > .dash-more-clip [data-integ-card]
+) {
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--vx-card-border) !important;
+  border-radius: var(--vx-card-radius) !important;
+  background: var(--vx-card-bg) !important;
+  box-shadow: var(--vx-card-shadow) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+body.design-vexel .vexel-compose > .dash-date-range,
+body.design-vexel[data-vexel-mode] .vexel-compose > .dash-date-range {
+  overflow: visible;
+  z-index: 700;
+}
+
+/* ─── Custom Date Picker Popover · Dark Parity ─── */
+:root[data-theme="dark"] .dr-popover,
+html[data-theme="dark"] .dr-popover {
+  background: #111714 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75), 0 32px 80px rgba(0, 0, 0, 0.95);
+  backdrop-filter: blur(28px) saturate(1.5);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  z-index: 10000;
+}
+
+:root[data-theme="dark"] .drp-head,
+html[data-theme="dark"] .drp-head {
+  background: #111714 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+:root[data-theme="dark"] .drp-eyebrow,
+html[data-theme="dark"] .drp-eyebrow {
+  color: #8E9893 !important;
+}
+
+:root[data-theme="dark"] .drp-readout,
+html[data-theme="dark"] .drp-readout {
+  color: #8E9893 !important;
+}
+
+:root[data-theme="dark"] .drp-readout.is-set,
+html[data-theme="dark"] .drp-readout.is-set {
+  color: #F5FAF7 !important;
+}
+
+:root[data-theme="dark"] .drp-x,
+html[data-theme="dark"] .drp-x {
+  color: #8E9893 !important;
+}
+
+:root[data-theme="dark"] .drp-x:hover,
+html[data-theme="dark"] .drp-x:hover {
+  background: #1E2723 !important;
+  color: #F5FAF7 !important;
+}
+
+:root[data-theme="dark"] .drp-body,
+html[data-theme="dark"] .drp-body {
+  border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+:root[data-theme="dark"] .drp-presets,
+html[data-theme="dark"] .drp-presets {
+  background: #0B100E !important;
+  border-inline-end: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+:root[data-theme="dark"] .drp-presets-lbl,
+html[data-theme="dark"] .drp-presets-lbl {
+  color: #6C7771 !important;
+}
+
+:root[data-theme="dark"] .drp-cal,
+html[data-theme="dark"] .drp-cal {
+  background: #111714 !important;
+}
+
+:root[data-theme="dark"] .drp-foot,
+html[data-theme="dark"] .drp-foot {
+  background: #0B100E !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+:root[data-theme="dark"] .drp-hint,
+html[data-theme="dark"] .drp-hint {
+  color: #8E9893 !important;
+}
+
+:root[data-theme="dark"] .drp-hint b,
+html[data-theme="dark"] .drp-hint b {
+  color: #F5FAF7 !important;
+}
+
+:root[data-theme="dark"] .drp-preset,
+html[data-theme="dark"] .drp-preset {
+  color: #C9CECB !important;
+}
+
+:root[data-theme="dark"] .drp-preset:hover,
+html[data-theme="dark"] .drp-preset:hover {
+  background: #1E2522 !important;
+  color: #F2F0EA !important;
+}
+
+:root[data-theme="dark"] .drp-preset.is-active,
+html[data-theme="dark"] .drp-preset.is-active {
+  background: rgba(11, 110, 79, 0.22) !important;
+  color: #7DF2B0 !important;
+  font-weight: 600;
+}
+
+:root[data-theme="dark"] .drp-mname,
+html[data-theme="dark"] .drp-mname {
+  color: #F2F0EA !important;
+}
+
+:root[data-theme="dark"] .drp-wd,
+html[data-theme="dark"] .drp-wd {
+  color: #8E9893 !important;
+}
+
+:root[data-theme="dark"] .drp-nav,
+html[data-theme="dark"] .drp-nav {
+  background: #151B18 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #C9CECB !important;
+}
+
+:root[data-theme="dark"] .drp-nav:hover,
+html[data-theme="dark"] .drp-nav:hover {
+  background: #1E2522 !important;
+  border-color: #747C78 !important;
+  color: #F2F0EA !important;
+}
+
+:root[data-theme="dark"] .drp-day,
+html[data-theme="dark"] .drp-day {
+  color: #DFE3E1 !important;
+}
+
+:root[data-theme="dark"] .drp-day:not(.is-disabled):not(.drp-empty):hover .drp-dn,
+html[data-theme="dark"] .drp-day:not(.is-disabled):not(.drp-empty):hover .drp-dn {
+  background: #1E2522 !important;
+}
+
+:root[data-theme="dark"] .drp-day.is-today .drp-dn,
+html[data-theme="dark"] .drp-day.is-today .drp-dn {
+  box-shadow: inset 0 0 0 1.5px #747C78 !important;
+}
+
+:root[data-theme="dark"] .drp-day.in-range .drp-dn,
+html[data-theme="dark"] .drp-day.in-range .drp-dn {
+  color: #7DF2B0 !important;
+  font-weight: 600;
+}
+
+:root[data-theme="dark"] .drp-day.in-range::before,
+:root[data-theme="dark"] .drp-day.is-start:not(.is-solo)::before,
+:root[data-theme="dark"] .drp-day.is-end:not(.is-solo)::before,
+html[data-theme="dark"] .drp-day.in-range::before,
+html[data-theme="dark"] .drp-day.is-start:not(.is-solo)::before,
+html[data-theme="dark"] .drp-day.is-end:not(.is-solo)::before {
+  background: rgba(19, 133, 95, 0.25) !important;
+}
+
+:root[data-theme="dark"] .drp-btn-ghost,
+html[data-theme="dark"] .drp-btn-ghost {
+  background: #151B18 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #C9CECB !important;
+}
+
+:root[data-theme="dark"] .drp-btn-ghost:hover,
+html[data-theme="dark"] .drp-btn-ghost:hover {
+  border-color: #747C78 !important;
+  color: #F2F0EA !important;
+}
+
+:root[data-theme="dark"] .drp-btn-go,
+html[data-theme="dark"] .drp-btn-go {
+  background: #13855F !important;
+  color: #ffffff !important;
+}
+
+:root[data-theme="dark"] .drp-btn-go:hover,
+html[data-theme="dark"] .drp-btn-go:hover {
+  background: #16A574 !important;
+}
+
+body.design-vexel[data-vexel-mode] :is(
+  .vexel-compose > .dash-date-range,
+  .vexel-compose [data-kpi-band] > .kpi-m,
+  .vexel-revenue-row > .hero-today,
+  .vexel-rail-card,
+  .vexel-goals-card,
+  .vexel-bottom-row > [data-mix-block],
+  .vexel-insights-row,
+  .dash-standard > .oppo-band .oppo-card,
+  .dash-standard .dash-cols .block,
+  .dash-standard .dash-cols .settle,
+  .dash-standard > .dash-more-clip [data-integ-card]
+):hover {
+  z-index: 1;
+  transform: translateY(-1px);
+  border-color: var(--vx-card-border-hover) !important;
+  box-shadow: var(--vx-card-shadow-hover) !important;
+}
+

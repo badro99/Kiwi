@@ -1,0 +1,559 @@
+/* design-vexel, file 4 of 7, linked right after design-vexel-entry.css. The map is at the top of design-vexel.css. */
+/* ═══════════════════════════════════════════════════════════════════════════
+ * LAYER F · UNIFIED CARD SYSTEM + ALIGNED DASHBOARD GRID
+ *
+ * The native dashboard used independent column stacks. Their cards had three
+ * radii, several paddings and unrelated shadows, so the two columns drifted
+ * vertically as soon as their content heights differed. Vexel-light uses one
+ * card specification and explicit grid rows instead.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+body.design-vexel[data-vexel-mode="light"] {
+  --vx-card-radius: 20px;
+  --vx-card-pad: 24px;
+  --vx-card-gap: 16px;
+  --vx-card-bg: rgba(255, 255, 255, 0.88);
+  --vx-card-border: rgba(10, 15, 13, 0.085);
+  --vx-card-shadow: 0 18px 42px -32px rgba(10, 15, 13, 0.34);
+  --vx-card-shadow-hover: 0 22px 48px -32px rgba(10, 15, 13, 0.42);
+}
+
+/* Compact command deck: no large empty middle row on wide screens. */
+body.design-vexel[data-vexel-mode] .vexel-compose > .dash-date-range {
+  grid-template-columns: minmax(190px, 1fr) auto auto;
+  grid-template-areas: "title range report";
+  gap: 22px;
+  padding: 23px 26px;
+  border-radius: var(--vx-card-radius);
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range .dr-label {
+  font-size: clamp(34px, 3vw, 44px);
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range .dr-control {
+  width: auto;
+}
+
+/* One outer-card recipe. Small integration tiles remain nested sub-cards. */
+body.design-vexel[data-vexel-mode] :is(
+  .vexel-compose [data-kpi-band] > .kpi-m,
+  .vexel-revenue-row > .hero-today,
+  .vexel-rail-card,
+  .vexel-goals-card,
+  .vexel-bottom-row > [data-mix-block],
+  .vexel-insights-row,
+  .dash-standard > .oppo-band .oppo-card,
+  .dash-standard .dash-cols .block,
+  .dash-standard .dash-cols .settle,
+  .dash-standard > .dash-more-clip [data-integ-card]
+) {
+  border: 1px solid var(--vx-card-border) !important;
+  border-radius: var(--vx-card-radius) !important;
+  background: var(--vx-card-bg) !important;
+  box-shadow: var(--vx-card-shadow) !important;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+body.design-vexel[data-vexel-mode] :is(
+  .vexel-compose [data-kpi-band] > .kpi-m,
+  .dash-standard > .oppo-band .oppo-card,
+  .dash-standard .dash-cols .block,
+  .dash-standard .dash-cols .settle,
+  .dash-standard > .dash-more-clip [data-integ-card]
+):hover {
+  border-color: var(--vx-card-hover-border) !important;
+  box-shadow: var(--vx-card-shadow-hover) !important;
+}
+
+/* Every KPI has equal visual weight. The previous first-card tint and rail
+ * removed similarity even though all four values belong to one metric tier. */
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m,
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m:first-child {
+  padding: 21px 22px;
+  border-color: var(--vx-card-border) !important;
+  background: var(--vx-card-bg) !important;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m::before {
+  display: none;
+}
+
+body.design-vexel[data-vexel-mode] .vexel-compose [data-kpi-band] > .kpi-m:hover {
+  transform: translateY(-2px);
+}
+
+/* Shared card interiors. */
+body.design-vexel[data-vexel-mode] .dash-standard .dash-cols :is(.block, .settle),
+body.design-vexel[data-vexel-mode] .dash-standard > .dash-more-clip [data-integ-card] {
+  padding: var(--vx-card-pad) !important;
+  color: var(--ink);
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard .block-head {
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard .block-head .t,
+body.design-vexel[data-vexel-mode] .dash-standard .settle .big {
+  color: var(--ink);
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard .block-head .t {
+  font-size: 17px;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard .block-head .s,
+body.design-vexel[data-vexel-mode] .dash-standard .settle .sub {
+  color: var(--n-500);
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard .settle::after {
+  opacity: 0.12;
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard .settle .instant {
+  border: 1px solid var(--n-200);
+  background: var(--paper-muted);
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard .settle .instant:hover {
+  background: var(--vx-hover-bg);
+}
+
+/* Recommendation row joins the same rhythm and card proportions. */
+body.design-vexel[data-vexel-mode] .dash-standard > .oppo-band {
+  margin: 0 0 var(--vx-card-gap);
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard > .oppo-band .oppo-eyebrow {
+  margin: 0 0 10px 2px;
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard > .oppo-band .oppo-grid {
+  gap: var(--vx-card-gap);
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard > .oppo-band .oppo-card {
+  min-height: 158px;
+  padding: 21px 22px;
+}
+
+/* Main operations area: align heatmap with evening service, then orders with
+ * stock. design-vexel.js already moved payment mix into the composed top area. */
+body.design-vexel[data-vexel-mode] .dash-standard > .dash-cols:not(.dash-cols--even) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  gap: var(--vx-card-gap);
+  align-items: stretch;
+  margin-bottom: var(--vx-card-gap);
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard > .dash-cols:not(.dash-cols--even) > .dash-col {
+  display: contents;
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard > .dash-cols:not(.dash-cols--even) .block:has([data-hh-row]) {
+  grid-column: 1 / span 2;
+  grid-row: 1;
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard > .dash-cols:not(.dash-cols--even) .settle {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard > .dash-cols:not(.dash-cols--even) .block:has([data-feed]) {
+  grid-column: 1 / span 2;
+  grid-row: 2;
+}
+
+body.design-vexel[data-vexel-mode] .dash-standard > .dash-cols:not(.dash-cols--even) [data-stock-card] {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+/* Secondary analytics: health aligns with benchmark; products aligns with
+ * team performance. Both cards in each row now share a bottom edge. */
+body.design-vexel[data-vexel-mode] .dash-more .dash-cols--even {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  gap: var(--vx-card-gap);
+  align-items: stretch;
+}
+
+body.design-vexel[data-vexel-mode] .dash-more .dash-cols--even > .dash-col {
+  display: contents;
+}
+
+body.design-vexel[data-vexel-mode] .dash-more .block:has([data-products-list]) {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+body.design-vexel[data-vexel-mode] .dash-more .block:has([data-staff-list]) {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+body.design-vexel[data-vexel-mode] .dash-more .dash-cols--even > .dash-col > .block {
+  height: 100%;
+}
+
+/* Integration is a parent card; its four tools use a quieter nested style. */
+body.design-vexel[data-vexel-mode] .dash-more [data-integ-card] {
+  margin-top: var(--vx-card-gap);
+}
+
+body.design-vexel[data-vexel-mode] .dash-more .integ-grid {
+  gap: 12px;
+}
+
+body.design-vexel[data-vexel-mode] .dash-more .integ-card {
+  min-height: 74px;
+  border-color: var(--n-200);
+  border-radius: 14px;
+  background: var(--paper-soft);
+  box-shadow: none;
+}
+
+@media (max-width: 1180px) {
+  body.design-vexel[data-vexel-mode] .vexel-compose > .dash-date-range {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title report"
+      "range range";
+  }
+}
+
+/* 1100, not 900 (UX pass, 6 Dec 2026): at 1024 the 221px side rail wrapped the evening service and stock word by word. */
+@media (max-width: 1100px) {
+  body.design-vexel[data-vexel-mode] .dash-standard > .dash-cols:not(.dash-cols--even),
+  body.design-vexel[data-vexel-mode] .dash-more .dash-cols--even {
+    display: flex;
+    flex-direction: column;
+    gap: var(--vx-card-gap);
+  }
+
+  body.design-vexel[data-vexel-mode] .dash-standard > .dash-cols:not(.dash-cols--even) > .dash-col,
+  body.design-vexel[data-vexel-mode] .dash-more .dash-cols--even > .dash-col {
+    display: contents;
+  }
+
+  body.design-vexel[data-vexel-mode] .dash-standard > .dash-cols:not(.dash-cols--even) > .dash-col > *,
+  body.design-vexel[data-vexel-mode] .dash-more .dash-cols--even > .dash-col > * {
+    width: 100%;
+    height: auto;
+  }
+}
+
+/* ── LAYER B · DARK TOKENS ──────────────────────────────────────────────── */
+:is(html[data-theme="dark"], html[data-vexel-mode="dark"], body[data-vexel-mode="dark"], body[data-theme="dark"]) {
+  --paper: #000000;
+  --paper-soft: rgba(0, 0, 0, 0.30);
+  --paper-muted: rgba(255, 255, 255, 0.04);
+
+  /* A surface RISES; it does not darken. In light that is automatic — --surface
+   * is 10% more white than --paper-soft, so a card lifts off the page and a
+   * segmented thumb lifts off its track. Dark had both set to the same
+   * rgba(0,0,0,0.30), and over a #000 page darkening black is a no-op: cards
+   * landed at exactly the elevation of the thing they sat on, and every
+   * track/thumb pair collapsed into one flat rectangle. That reads as "nothing
+   * is separated from anything", which is most of why the sub-pages feel
+   * confusing next to the home page.
+   *
+   * 0.055 white is not a guess — it is the value the approved home KPI card
+   * already uses for its own lift, so sub-page cards now speak the same
+   * elevation language as the surface that was signed off. --paper-elev keeps
+   * one step above it for genuinely raised things (menus, popovers). */
+  --surface: rgba(255, 255, 255, 0.055);
+  --paper-elev: rgba(255, 255, 255, 0.09);
+  --n-100: rgba(255, 255, 255, 0.065);
+  --n-200: rgba(255, 255, 255, 0.125);
+  --n-300: rgba(255, 255, 255, 0.19);
+  --n-400: rgba(255, 255, 255, 0.38);
+  --n-500: rgba(255, 255, 255, 0.62);
+  --n-600: rgba(255, 255, 255, 0.76);
+  --n-700: rgba(255, 255, 255, 0.88);
+  --n-800: #ffffff;
+  --ink: #ffffff;
+  --ink-soft: rgba(255, 255, 255, 0.88);
+  --mint: #00ffae;
+  --mint-soft: rgba(0, 255, 174, 0.12);
+  --atlas: #17b98a;
+  --atlas-600: #00ffae;
+  --atlas-700: #12a074;
+  --riad: rgba(0, 0, 0, 0.42);
+  --riad-deep: #000000;
+
+  /* Inverse components, dark climate. See the note in tokens.css: in light an
+   * inverse panel separates from the page by going darker, and here it cannot —
+   * the page IS black. It separates by rising instead. 0.08 white is the lowest
+   * fill that still draws the panel's own edge at a glance without turning a
+   * KDS column head into a grey box competing with the cards around it. */
+  --inverse-surface: rgba(255, 255, 255, 0.08);
+  --inverse-ink: #ffffff;
+  --inverse-line: rgba(255, 255, 255, 0.14);
+
+  /* --riad is a scrim here, so identity fills that wanted the GREEN take this
+   * instead. Lifted off the brand #053B2C, which sits at 1.4:1 on black and
+   * renders an avatar as an invisible disc; this clears 3:1 for non-text. */
+  --brand-deep: #0C6B4E;
+  --success: #00ffae;
+  --warning: #ffb347;
+  --danger: #ff6b5f;
+  --info: #62b8f3;
+  --warn-soft: rgba(255, 179, 71, 0.12);
+  --warn-ink: #ffb347;
+  --line: rgba(255, 255, 255, 0.12);
+  --elev-1: 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --elev-2: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 0 40px -12px rgba(0, 255, 174, 0.18);
+
+  --vx-page: #000000;
+  --vx-transparent: transparent;
+  --vx-white-02: rgba(255, 255, 255, 0.02);
+  --vx-white-045: rgba(255, 255, 255, 0.045);
+  --vx-text-ghost: rgba(255, 255, 255, 0.58);
+  --vx-track: rgba(255, 255, 255, 0.09);
+  --vx-border-strong: rgba(255, 255, 255, 0.18);
+  --vx-card-hover-border: rgba(255, 255, 255, 0.25);
+  --vx-control-border-hover: rgba(255, 255, 255, 0.22);
+  --vx-peer: rgba(255, 255, 255, 0.24);
+  --vx-hover-bg: rgba(255, 255, 255, 0.05);
+  --vx-hero-bg: rgba(0, 0, 0, 0.34);
+  --vx-shell-bg: rgba(0, 0, 0, 0.42);
+  --vx-ai-bg: rgba(0, 0, 0, 0.55);
+  --vx-overlay-bg: rgba(8, 11, 10, 0.92);
+  --vx-toast-bg: rgba(8, 11, 10, 0.94);
+  --vx-tooltip-bg: rgba(10, 14, 12, 0.94);
+  --vx-shadow-heavy: rgba(0, 0, 0, 0.90);
+  --vx-dome-main: rgba(0, 255, 174, 0.16);
+  --vx-dome-side: rgba(23, 185, 138, 0.13);
+  --vx-dome-top: rgba(23, 185, 138, 0.07);
+  --vx-active-bg: rgba(0, 255, 174, 0.09);
+  --vx-active-bg-strong: rgba(0, 255, 174, 0.10);
+  --vx-accent: #00ffae;
+  --vx-accent-deep: #17b98a;
+  --vx-accent-mid: #0e8f66;
+  --vx-accent-18: rgba(0, 255, 174, 0.18);
+  --vx-accent-22: rgba(0, 255, 174, 0.22);
+  --vx-accent-25: rgba(0, 255, 174, 0.25);
+  --vx-accent-28: rgba(0, 255, 174, 0.28);
+  --vx-mint-fill: #7df2b0;
+  --vx-chart-bar: #7df2b0;
+  --vx-chart-compare: rgba(23, 185, 138, 0.75);
+  --vx-primary-ink: #04241a;
+  --vx-primary-shadow-color: rgba(0, 255, 174, 0.34);
+  --vx-primary-shadow-color-strong: rgba(0, 255, 174, 0.45);
+  --vx-primary-shadow-color-hover: rgba(0, 255, 174, 0.60);
+  --vx-primary-shadow: 0 0 28px -6px rgba(0, 255, 174, 0.45);
+  --vx-report-shadow: 0 0 44px rgba(0, 255, 174, 0.34);
+  --vx-plan-shadow: 0 18px 40px -32px rgba(0, 0, 0, 0.65);
+  --vx-whatsapp-canvas: rgba(255, 255, 255, 0.04);
+  --vx-whatsapp-bubble: rgba(125, 242, 176, 0.18);
+  --vx-whatsapp-ink: #ffffff;
+  --vx-inverse-muted: rgba(255, 255, 255, 0.72);
+  --vx-inverse-surface: rgba(255, 255, 255, 0.08);
+  --vx-inverse-ink: #ffffff;
+  --vx-on-riad: #ffffff;
+  --vx-key-bg: #17231F;
+  --vx-key-border: rgba(255, 255, 255, 0.14);
+  --vx-key-ink: rgba(255, 255, 255, 0.72);
+  --vx-sidebar-bg: rgba(10, 15, 13, 0.92);
+  --vx-sidebar-popover: #101713;
+  --vx-sidebar-surface: rgba(247, 245, 240, 0.05);
+  --vx-sidebar-hover: rgba(247, 245, 240, 0.08);
+  --vx-sidebar-active: rgba(0, 255, 174, 0.10);
+  --vx-sidebar-border: rgba(247, 245, 240, 0.09);
+  --vx-sidebar-accent-border: rgba(0, 255, 174, 0.18);
+  --vx-sidebar-ink: #F7F5F0;
+  --vx-sidebar-muted: rgba(247, 245, 240, 0.62);
+  --vx-sidebar-ghost: rgba(247, 245, 240, 0.22);
+  --vx-sidebar-accent: #00FFAE;
+  --vx-sidebar-accent-deep: #0B6E4F;
+  --vx-sidebar-primary-ink: #04241A;
+}
+
+/* ── LAYER C · LIGHT TOKENS ─────────────────────────────────────────────── */
+:is(html[data-theme="light"][data-vexel-mode="light"], body[data-vexel-mode="light"]:not([data-vexel-mode="dark"])) {
+  --paper: #F7F5F0;
+  --paper-soft: rgba(255, 255, 255, 0.62);
+  --paper-muted: rgba(10, 15, 13, 0.04);
+  --surface: rgba(255, 255, 255, 0.72);
+  --paper-elev: rgba(255, 255, 255, 0.86);
+  --n-100: rgba(10, 15, 13, 0.04);
+  --n-200: rgba(10, 15, 13, 0.08);
+  --n-300: rgba(10, 15, 13, 0.14);
+  --n-400: rgba(10, 15, 13, 0.34);
+  --n-500: rgba(10, 15, 13, 0.64);
+  --n-600: rgba(10, 15, 13, 0.72);
+  --n-700: rgba(10, 15, 13, 0.86);
+  --n-800: #0A0F0D;
+  --ink: #0A0F0D;
+  --ink-soft: rgba(10, 15, 13, 0.85);
+  --mint: #0B6E4F;
+  --mint-soft: rgba(11, 110, 79, 0.10);
+  --atlas: #0B6E4F;
+  --atlas-600: #095B41;
+  --atlas-700: #095B41;
+  --riad: #053B2C;
+  --riad-deep: #04241A;
+  /* Restated rather than inherited, matching this block's convention: the light
+   * climate declares its whole palette so a stale dark value can never survive
+   * a mode flip. Same values as :root — in light, inverse means the deep green. */
+  --inverse-surface: #053B2C;
+  --inverse-ink: #F7F5F0;
+  --inverse-line: rgba(247, 245, 240, 0.14);
+  --brand-deep: #053B2C;
+  --success: #0B6E4F;
+  --warning: #9A5A00;
+  --danger: #C2402F;
+  --info: #216A93;
+  --warn-soft: rgba(178, 106, 0, 0.12);
+  --warn-ink: #8A5100;
+  --line: rgba(10, 15, 13, 0.08);
+  --elev-1: 0 1px 2px rgba(10, 15, 13, 0.06);
+  --elev-2: 0 18px 38px -26px rgba(10, 15, 13, 0.28);
+
+  --vx-page: #FFFFFF;
+  --vx-transparent: transparent;
+  --vx-white-02: rgba(10, 15, 13, 0.02);
+  --vx-white-045: rgba(10, 15, 13, 0.045);
+  --vx-text-ghost: rgba(10, 15, 13, 0.58);
+  --vx-track: rgba(10, 15, 13, 0.10);
+  --vx-border-strong: rgba(10, 15, 13, 0.14);
+  --vx-card-hover-border: rgba(10, 15, 13, 0.18);
+  --vx-control-border-hover: rgba(10, 15, 13, 0.24);
+  --vx-peer: rgba(10, 15, 13, 0.20);
+  --vx-hover-bg: rgba(11, 110, 79, 0.07);
+  --vx-hero-bg: rgba(255, 255, 255, 0.78);
+  --vx-shell-bg: rgba(255, 255, 255, 0.62);
+  --vx-ai-bg: rgba(255, 255, 255, 0.68);
+  --vx-overlay-bg: rgba(255, 255, 255, 0.94);
+  --vx-toast-bg: rgba(255, 255, 255, 0.96);
+  --vx-tooltip-bg: rgba(255, 255, 255, 0.96);
+  --vx-shadow-heavy: rgba(10, 15, 13, 0.28);
+  --vx-dome-main: rgba(11, 110, 79, 0.10);
+  --vx-dome-side: rgba(125, 242, 176, 0.08);
+  --vx-dome-top: rgba(11, 110, 79, 0.04);
+  --vx-active-bg: rgba(11, 110, 79, 0.08);
+  --vx-active-bg-strong: rgba(11, 110, 79, 0.10);
+  --vx-accent: #0B6E4F;
+  --vx-accent-deep: #095B41;
+  --vx-accent-mid: #0B6E4F;
+  --vx-accent-18: rgba(11, 110, 79, 0.18);
+  --vx-accent-22: rgba(11, 110, 79, 0.22);
+  --vx-accent-25: rgba(11, 110, 79, 0.25);
+  --vx-accent-28: rgba(11, 110, 79, 0.28);
+  --vx-mint-fill: #7DF2B0;
+  --vx-chart-bar: #7DF2B0;
+  --vx-chart-compare: rgba(9, 91, 65, 0.72);
+  --vx-primary-ink: #F7F5F0;
+  --vx-primary-shadow-color: rgba(10, 15, 13, 0.22);
+  --vx-primary-shadow-color-strong: rgba(10, 15, 13, 0.24);
+  --vx-primary-shadow-color-hover: rgba(10, 15, 13, 0.28);
+  --vx-primary-shadow: 0 12px 30px -16px rgba(10, 15, 13, 0.32);
+  --vx-report-shadow: 0 12px 30px -16px rgba(10, 15, 13, 0.32);
+  --vx-plan-shadow: 0 18px 40px -30px rgba(10, 15, 13, 0.24);
+  --vx-whatsapp-canvas: #ECE5DD;
+  --vx-whatsapp-bubble: #DCF8C6;
+  --vx-whatsapp-ink: #0A0F0D;
+  --vx-inverse-muted: rgba(247, 245, 240, 0.76);
+  --vx-inverse-surface: #053B2C;
+  --vx-inverse-ink: #F7F5F0;
+  --vx-on-riad: #F7F5F0;
+  --vx-key-bg: #E4E0D7;
+  --vx-key-border: rgba(10, 15, 13, 0.14);
+  --vx-key-ink: rgba(10, 15, 13, 0.72);
+  --vx-sidebar-bg: rgba(10, 15, 13, 0.92);
+  --vx-sidebar-popover: #101713;
+  --vx-sidebar-surface: rgba(247, 245, 240, 0.05);
+  --vx-sidebar-hover: rgba(247, 245, 240, 0.08);
+  --vx-sidebar-active: rgba(0, 255, 174, 0.10);
+  --vx-sidebar-border: rgba(247, 245, 240, 0.09);
+  --vx-sidebar-accent-border: rgba(0, 255, 174, 0.18);
+  --vx-sidebar-ink: #F7F5F0;
+  --vx-sidebar-muted: rgba(247, 245, 240, 0.62);
+  --vx-sidebar-ghost: rgba(247, 245, 240, 0.22);
+  --vx-sidebar-accent: #00FFAE;
+  --vx-sidebar-accent-deep: #0B6E4F;
+  --vx-sidebar-primary-ink: #04241A;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * LAYER D · TYPE DISCIPLINE (mode-independent; no colour literals)
+ *
+ * The marketing site's identity survives being stripped of its palette. What
+ * is left is a type system, and three of its rules were near-misses here:
+ * display tracking sat at -0.035em instead of the site's constant -0.06em,
+ * block heads were set at 1.2 rather than solid, and the KPI labels were 16px
+ * sentence-case body copy where the site's single most recognisable move is a
+ * 12/16 uppercase micro-label at +0.16em.
+ *
+ * None of this touches the mockup's composition — the four-up grid, the 16px
+ * gaps and the hidden .dr-sub are what make this skin read as the mockup, and
+ * transplanting the site's 200/750/180 section rhythm onto a data grid would
+ * be arbitrary rather than composed. Nor does it add a reveal: dashboard.html
+ * already ships an entrance choreography gated on body.cards-enter, and a
+ * second observer would double-animate the same panels.
+ *
+ * Colour is likewise untouched — Layers B and C remain the only colour
+ * sources in this file.
+ *
+ * Deliberately last. Every rule below re-states a selector Layer A already
+ * declares, at identical specificity, and wins on document order alone.
+ * Moving this block earlier silently disables it.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Solid-set display type at one tracking value. The range label and the KPI
+ * value were already set solid; only their tracking changes. Both tighten, so
+ * neither can overflow the nowrap boxes they sit in. */
+body.design-vexel .vexel-compose .dash-date-range .dr-label,
+body.design-vexel .vexel-compose .kpi-m .v {
+  letter-spacing: var(--vx-display-track);
+}
+
+/* Block heads join the same system: set solid, tracked with the rest. They
+ * were the one display tier still at letter-spacing 0. */
+body.design-vexel .vexel-revenue-row .hero-left-chart .block-head .t,
+body.design-vexel .vexel-goals-card h2,
+body.design-vexel .vexel-bottom-row [data-mix-block] .block-head .t {
+  line-height: 1;
+  letter-spacing: var(--vx-display-track);
+}
+
+/* The micro-label. 12/16, uppercase, +0.16em, weight 500 — the piece of the
+ * site's type system with no equivalent anywhere in the product. The label box
+ * loses ~3px of height doing this; the card's 126px min-height absorbs it, and
+ * uppercase at 12px is narrower than sentence-case at 16px, so the ellipsis
+ * this rule inherits has more room than before, not less. */
+body.design-vexel .vexel-compose .kpi-m > .l {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+
+/* Arabic neutralises tracking and uppercase in one locale-root rule, exactly
+ * as the site does: +0.16em on Arabic letterforms breaks the joins, and case
+ * is meaningless in a script that has none. */
+html[lang="ar"] body.design-vexel .vexel-compose .kpi-m > .l {
+  text-transform: none;
+  letter-spacing: 0;
+}
+html[lang="ar"] body.design-vexel .vexel-compose .dash-date-range .dr-label,
+html[lang="ar"] body.design-vexel .vexel-compose .kpi-m .v,
+html[lang="ar"] body.design-vexel .vexel-revenue-row .hero-left-chart .block-head .t,
+html[lang="ar"] body.design-vexel .vexel-goals-card h2,
+html[lang="ar"] body.design-vexel .vexel-bottom-row [data-mix-block] .block-head .t {
+  letter-spacing: 0;
+}
+

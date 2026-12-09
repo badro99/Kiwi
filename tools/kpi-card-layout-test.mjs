@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { readStylesheet } from './stylesheet-source.cjs';
 
-const css = fs.readFileSync(new URL('../assets/design-vexel.css', import.meta.url), 'utf8');
+const css = readStylesheet('assets/design-vexel.css');
 const dashboard = fs.readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8');
 const sw = fs.readFileSync(new URL('../kiwi-sw.js', import.meta.url), 'utf8');
 

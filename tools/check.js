@@ -724,6 +724,8 @@ for (const test of [
   // Le couplage ne grandit pas : globales étrangères par fichier, et un seul écrivain par globale (note 13).
   'coupling-ratchet-test.mjs',
   'file-size-ratchet-rules-test.mjs',
+  /* Une feuille découpée (tools/stylesheet-parts.json) se charge entière, dans l'ordre, partout où sa première partie est liée. */
+  'stylesheet-parts-test.mjs',
   'source-assertion-ratchet-test.mjs',
   /* Per assertion, not per suite: a suite that runs one handler and greps 35 lines is mostly text. Pinned, only down. */
   'assertion-mix-test.mjs', 'coverage-runtime-mutation-test.mjs',

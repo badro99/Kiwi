@@ -7,9 +7,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const css = readFileSync(path.join(ROOT, 'assets/design-vexel.css'), 'utf8');
+const css = readStylesheet('assets/design-vexel.css');
 
 /* Les listes :is() de Layer G se reconnaissent à la présence conjointe du mix et
  * des cartes oppo ; on isole le bloc qui déclare la coquille et celui du survol. */

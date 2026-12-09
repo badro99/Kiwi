@@ -10,6 +10,7 @@ import caisseTestSource from './caisse-test-source.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { readNativeRuntime } from './native-runtime-source.mjs';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const read = (p) => coreTestSource.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 let checks = 0;
@@ -27,7 +28,7 @@ const cuisine = read('kiwi-cuisine.html');
 const serveur = serveurTestSource(read('kiwi-serveur.html'));
 const printQueue = read('assets/kitchen-print-queue.js');
 const account = read('assets/account.js');
-const vexel = read('assets/design-vexel.css');
+const vexel = readStylesheet('assets/design-vexel.css');
 const demoClock = read('assets/demoClock.js');
 const dateRange = read('assets/dateRange.js');
 const support = read('support.html');
