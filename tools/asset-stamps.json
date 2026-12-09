@@ -1807,9 +1807,21 @@
     "v": "11",
     "sha": "6afeaacbd66433a6"
   },
+  "assets/orderpro-page-boot.css": {
+    "v": "2",
+    "sha": "0b55c760305207e0"
+  },
+  "assets/orderpro-page-sheets.css": {
+    "v": "2",
+    "sha": "4cc2001f880acf62"
+  },
+  "assets/orderpro-page-success.css": {
+    "v": "2",
+    "sha": "d03923f5cc4976e2"
+  },
   "assets/orderpro-page.css": {
-    "v": "12",
-    "sha": "959ef44c69818e92"
+    "v": "13",
+    "sha": "1250734ea871dfb8"
   },
   "assets/orderpro-page.js": {
     "v": "52",

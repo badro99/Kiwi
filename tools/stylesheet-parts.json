@@ -25,6 +25,11 @@
       "assets/serveur-shell-account.css",
       "assets/serveur-shell-payment.css",
       "assets/serveur-shell-motion.css"
+    ],
+    "assets/orderpro-page.css": [
+      "assets/orderpro-page-success.css",
+      "assets/orderpro-page-sheets.css",
+      "assets/orderpro-page-boot.css"
     ]
   }
 }
