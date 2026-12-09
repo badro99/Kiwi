@@ -225,8 +225,12 @@ const coreParts = new Set([pressingSplit.owner.file, ...pressingSplit.parts.map(
   ...JSON.parse(read('tools/fixtures/venues-split/split.json')).parts]);
 // The parts of a concatenation split are counted once, through the bundle the page loads.
 const bundleParts = concatParts(ROOT);
-for (const f of files.filter(file => !serveurParts.has(file) && !caisseParts.has(file) && !coreParts.has(file) && !bundleParts.has(file))) {
-  const n = countDataLucide(f === 'assets/orderpro-page.js' ? orderProSplit.orderProScriptSource() : f === 'assets/serveur-app.js' ? serveurSource() : f === 'assets/caisse-app.js' ? caisseWorkflowSource.appSource() : coreTestSource.readFileSync(path.join(ROOT, f), 'utf8'));
+// The retail register day moved byte-proven into pos-<till>/register.js (2026-12-09):
+// it counts at its till, like the other extracted code.
+const registerOf = f => /^assets\/pos-(maison|boutique)\.js$/.test(f) ? f.replace(/\.js$/, '/register.js') : null;
+const registerParts = new Set(files.map(registerOf).filter(Boolean));
+for (const f of files.filter(file => !serveurParts.has(file) && !caisseParts.has(file) && !coreParts.has(file) && !bundleParts.has(file) && !registerParts.has(file))) {
+  const n = (registerOf(f) ? countDataLucide(read(registerOf(f))) : 0) + countDataLucide(f === 'assets/orderpro-page.js' ? orderProSplit.orderProScriptSource() : f === 'assets/serveur-app.js' ? serveurSource() : f === 'assets/caisse-app.js' ? caisseWorkflowSource.appSource() : coreTestSource.readFileSync(path.join(ROOT, f), 'utf8'));
   total += n;
   const was = baseline[f] || 0;
   if (n > was) grew.push(`${f} ${was} → ${n}`);

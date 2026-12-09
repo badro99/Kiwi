@@ -56,12 +56,15 @@ function source(file) {
   let core = fs.readFileSync(file, 'utf8');
   if (!map) return core;
   const part = map.part === 'assets/daterange/renderers.js' ? require('./home-test-source.cjs').source() : fs.readFileSync(path.join(root, map.part), 'utf8');
+  /* Constants moved after the home split live in the part files but outside
+   * the frozen renderer order, so their bodies are looked up in the live text. */
+  const constantsText = map.part === 'assets/daterange/renderers.js' ? require('./home-test-source.cjs').live() : part;
   for (const entry of map.constants || []) {
-    const start = part.indexOf('const ' + entry.name + ' =');
+    const start = constantsText.indexOf('const ' + entry.name + ' =');
     let expected = entry.body;
     for (const change of [...(entry.changes || [])].reverse()) expected = expected.slice(0, change.start) + change.after + expected.slice(change.end);
     const end = start + expected.length;
-    if (start < 0 || part.slice(start, end) !== expected) throw new Error('Split constant changed: ' + entry.name);
+    if (start < 0 || constantsText.slice(start, end) !== expected) throw new Error('Split constant changed: ' + entry.name);
     core = core.replace('const ' + entry.name + ' = installPart().' + entry.name + ';', () => entry.body);
   }
   const bridge = map.bridge.replace(/(const partUrl = ')([^']+)(')/, (_, prefix, url, suffix) => {

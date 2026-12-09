@@ -174,7 +174,10 @@ for (const file of files) {
   const scripts = file.endsWith('.html') || file === 'functions/_middleware.js' ? [...src.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]).concat(file === 'functions/_middleware.js' ? [src] : []) : [src];
   // Count every live split file against the original controller's existing pin.
   // No strings are exempted and the split identity suite guards module membership.
-  const owner = file.startsWith('assets/pressing/') ? 'assets/pressing-caisse.js' : /^assets\/booking-(service|hotel|submission|manage|view)\.js$/.test(file) ? 'assets/booking.js' : file;
+  // The retail register day moved byte-proven out of each till (pos-<till>/register.js,
+  // 2026-12-09), and the camera sheet the two tills each carried is now one file:
+  // both keep the budget of the file they came from.
+  const owner = file.startsWith('assets/pressing/') ? 'assets/pressing-caisse.js' : /^assets\/pos-(maison|boutique)\/register\.js$/.test(file) ? file.replace('/register.js', '.js') : file === 'assets/retail-cam-scan.js' ? 'assets/pos-maison/sales.js' : /^assets\/booking-(service|hotel|submission|manage|view)\.js$/.test(file) ? 'assets/booking.js' : file;
   // Gate template substitutions are server-localized copy, not browser literals.
   const hits = scripts.flatMap(s => scan(file === 'functions/_middleware.js' ? s.replace(/'\$\{t\.([\w.]+)\}'/g, (_, key) => 't(' + JSON.stringify(key) + ')') : s, file));
   locations[owner] = (locations[owner] || []).concat(hits.map(line => file + ':' + line));
