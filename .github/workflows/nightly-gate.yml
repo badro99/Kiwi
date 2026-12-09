@@ -1,0 +1,117 @@
+# Portail complet, chaque nuit · `npm test` (tools/check.js) sur main
+#
+# Décembre 2026 : quatre suites étaient rouges sur main sans que personne ne le
+# voie, parce que le portail complet ne tourne que lorsque le propriétaire le
+# demande (CLAUDE.md §3, il charge trop le Mac). L'une d'elles gardait
+# exactement le chemin de masquage des codes qui a cassé. Ce workflow fait
+# tourner le même portail, sans rien en retirer, une fois par nuit, sur une
+# machine qui n'est pas celle du propriétaire.
+#
+# Ce que le portail exige, et où il le trouve ici :
+#   · Node 24.18 : node:sqlite avec serialize() (les nvm v22 et v24.12 n'en ont
+#     pas, ~80 suites rouges) ;
+#   · app/node_modules (fast-check, axe-core, puppeteer-core, typescript) : sans
+#     eux check.js refuse de démarrer ;
+#   · un Chromium qui démarre : check.js le lance une fois avant tout
+#     (check-guard browserPreflight) et chaque suite navigateur lit
+#     KIWI_CHROMIUM_BIN / CHROME_BIN. Le runner Ubuntu fournit Google Chrome ;
+#   · un JDK : android-bridge-jvm-test imprime « ○ skip: jdk unavailable » sans
+#     lui, et check-guard compte ce skip comme un rouge ;
+#   · sqlite3 (d1-schema-test) et un Python avec pypdf (month-report-browser).
+#
+# Heure : le jour de commerce de la caisse coupe à 5 h (CLAUDE.md §5, « Two
+# clocks »). Le portail a toujours tourné de jour, à l'heure de Berlin (le fuseau
+# du Mac). On garde ce fuseau et on part après 5 h locales, pour juger le même
+# code dans les mêmes conditions que le portail du Mac : un rouge de nuit doit
+# vouloir dire une régression, pas une heure que personne n'a jamais testée.
+#
+# Minutes : un seul dépôt (le miroir badro99 ne dépense rien), et une nuit sans
+# nouveau commit sur main depuis le dernier vert ne relance rien.
+
+name: Portail complet nocturne
+
+on:
+  schedule:
+    - cron: '30 4 * * *'   # 05:30 à Berlin en hiver, 06:30 en été
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: nightly-gate
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    if: github.repository == 'zaka33333-hash/Kiwi'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TZ: Europe/Berlin
+      KIWI_CHROMIUM_BIN: /usr/bin/google-chrome
+      CHROME_BIN: /usr/bin/google-chrome
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      FORCE_COLOR: '0'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Déjà jugé ? (même commit que le dernier portail vert)
+        id: seen
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(git rev-parse HEAD)
+          last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly-gate.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // ""' || true)
+          if [ "$head" = "$last" ]; then
+            echo "main ($head) a déjà passé le portail : rien à refaire cette nuit."
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.seen.outputs.skip != '1'
+        with:
+          node-version: '24.18.0'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        if: steps.seen.outputs.skip != '1'
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-python@v5
+        if: steps.seen.outputs.skip != '1'
+        with:
+          python-version: '3.12'
+
+      - name: Outils du portail (sqlite3, pypdf)
+        if: steps.seen.outputs.skip != '1'
+        run: |
+          command -v sqlite3 >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q sqlite3; }
+          python3 -m pip install --quiet pypdf
+          python3 -c 'import pypdf'
+          node --version
+          sqlite3 --version
+          "$KIWI_CHROMIUM_BIN" --version
+          node -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(':memory:');if(typeof d.serialize!=='function'){console.error('node:sqlite sans serialize()');process.exit(1)}"
+
+      - name: Dépendances de test (app/)
+        if: steps.seen.outputs.skip != '1'
+        run: npm --prefix app ci --no-audit --no-fund
+
+      - name: Portail complet
+        if: steps.seen.outputs.skip != '1'
+        run: npm test
+
+      - name: Traces des suites rouges
+        if: failure() && steps.seen.outputs.skip != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiwi-results-${{ github.run_id }}
+          path: .kiwi/results/
+          if-no-files-found: ignore
+          retention-days: 14

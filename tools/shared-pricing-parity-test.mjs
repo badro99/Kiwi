@@ -113,9 +113,15 @@ const amountCfg = rate => ({ model: 'amount', amount: { perMad: rate, threshold:
     const result = await s.post(body);
     return {ok:result.status===200,status:result.status,json:async()=>result.body};
   });
+  /* The till hears back when the route answers, and the route signs and checks
+     the session with WebCrypto on the thread pool: under load that takes longer
+     than any fixed number of event-loop turns (a 2 ms server made the old
+     ten-setImmediate wait fail every time). Wait for the queue itself, bounded. */
+  const queue = () => JSON.parse(storage.get('kiwi:clients-purchases:v1:'+MERCHANT) || '[]');
+  const drained = async () => { for (const end = Date.now() + 10000; queue().length && Date.now() < end;) await new Promise(resolve=>setTimeout(resolve,1)); };
   api.recordPurchase('c1',{amount:10,saleRef:'ack',eventRef:'ack'},MERCHANT);
-  for (let i=0;i<10;i++) await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(JSON.parse(storage.get('kiwi:clients-purchases:v1:'+MERCHANT)).length,0);
+  await drained();
+  assert.equal(queue().length,0);
   assert.equal(api.get('c1',MERCHANT).points,30);
   assert.equal(api.get('c1',MERCHANT).loyaltySales.ack.earned,30);
   const restored = till(amountCfg(1),undefined,JSON.parse(JSON.stringify(stores.clients.data))).api;
@@ -123,7 +129,8 @@ const amountCfg = rate => ({ model: 'amount', amount: { perMad: rate, threshold:
   assert.equal(restored.get('c1',MERCHANT).points,20,'historical earning survives reload');
   api.recordRefund('c1',{amount:3.33,saleRef:'ack',eventRef:'ack-refund'},MERCHANT);
   assert.equal(api.get('c1',MERCHANT).points,20);
-  for (let i=0;i<10;i++) await new Promise(resolve=>setImmediate(resolve));
+  await drained();
+  assert.equal(queue().length,0);
   assert.equal(api.get('c1',MERCHANT).points,Number(s.row().points));
   s.raw.close();
 }

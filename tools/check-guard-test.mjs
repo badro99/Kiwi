@@ -376,6 +376,31 @@ ok('check.js: the full run refuses to start without a working browser; the fast 
 }
 
 {
+  /* A wall-clock budget measured beside eight suites and five Chromiums reads the
+     load. Marked suites stay out of the pool and run at their place, alone. */
+  ok('the parallel prefetch leaves kiwi:pool-alone suites to run alone, and still runs the others', () => {
+    const d = mkdtempSync(path.join(tmpdir(), 'kiwi-pool-alone-'));
+    const ran = path.join(d, 'ran.log');
+    const fixture = (name, marker) => { const f = path.join(d, name);
+      writeFileSync(f, `${marker ? '// kiwi:pool-alone (fixture)\n' : ''}require('fs').appendFileSync(${JSON.stringify(ran)}, ${JSON.stringify(name)} + '\\n');\n`); return f; };
+    fixture('timed-test.js', true); fixture('plain-test.js', false);
+    const script = path.join(d, 'check.js');
+    writeFileSync(script, "const t = ['timed-test.js', 'plain-test.js'];\n");
+    const probe = path.join(d, 'probe.cjs');
+    writeFileSync(probe, `const g = require(${JSON.stringify(path.join(ROOT, 'tools/check-guard.js'))});
+g.prefetch({ script: ${JSON.stringify(script)}, log() {} });\n`);
+    const env = { ...process.env, TMPDIR: d, KIWI_CHECK_JOBS: '2', KIWI_PASS_CACHE: '0', KIWI_DEP_TRACE: '0', KIWI_COVERAGE_PROBE: '0' };
+    delete env.KIWI_CHECK_TIER;
+    const r = require('child_process').spawnSync(process.execPath, [probe], { cwd: d, env, encoding: 'utf8', timeout: 60000 });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const lines = existsSync(ran) ? readFileSync(ran, 'utf8').split('\n').filter(Boolean) : [];
+    assert.deepEqual(lines, ['plain-test.js'], 'only the unmarked suite ran in the pool');
+    assert.equal(guard.poolAlone(path.join(d, 'timed-test.js')), true);
+    assert.equal(guard.poolAlone(path.join(d, 'plain-test.js')), false);
+  });
+}
+
+{
   /* Named is not run: the gate compares the files it really started with tools/. */
   const slow = path.join(dir, 'slow-ui-test.mjs');
   writeFileSync(slow, "import 'puppeteer-core';\n");
@@ -446,6 +471,28 @@ ok('check.js: the full run refuses to start without a working browser; the fast 
     const counts = guard.recordFlakes({ file, now, names: ['a-test.mjs', 'b-test.mjs'] });
     assert.deepEqual(counts, { 'a-test.mjs': 2, 'b-test.mjs': 1 });
     assert.equal(readFileSync(file, 'utf8').trim().split('\n').length, 4, 'both flakes were appended');
+  });
+  ok('a flake keeps what the pool saw: its exit and the failing lines go to the ledger and the warning', () => {
+    const key = (f) => JSON.stringify([process.execPath, [f], '']);
+    const racy = path.join(dir, 'racy-pool-test.mjs');
+    const noise = Array.from({ length: 50 }, (_, i) => `  ✓ step ${i}`).join('\n');
+    guard.notePoolResults({ [key(racy)]: { status: 1, stdout: noise + '\n  ✗ a gap · Waiting failed: 30000ms exceeded\n  ✗ trace .kiwi/results/racy/x/trace.md\n', stderr: '' } });
+    const spy = guard.install({ timeoutMs: 30000, log: () => {}, spawnSync: fake2 });
+    spy(process.execPath, [racy], { encoding: 'utf8' });
+    assert.ok(guard.flakes().includes('racy-pool-test.mjs'));
+    const ev = guard.flakeEvidence('racy-pool-test.mjs');
+    assert.equal(ev.exit, 1);
+    assert.match(ev.tail, /✗ trace \.kiwi\/results\/racy/);
+    assert.ok(ev.tail.split('\n').length <= 30 && !ev.tail.includes('step 0'), 'only the last lines are kept');
+    assert.equal(guard.firstFailure(ev.tail), '✗ a gap · Waiting failed: 30000ms exceeded');
+    const file = path.join(dir, 'flakes-evidence.jsonl');
+    guard.recordFlakes({ file, names: ['racy-pool-test.mjs'] });
+    const entry = JSON.parse(readFileSync(file, 'utf8').trim());
+    assert.equal(entry.suite, 'racy-pool-test.mjs');
+    assert.equal(entry.exit, 1);
+    assert.match(entry.tail, /Waiting failed/);
+    const src = readFileSync(path.join(ROOT, 'tools/check.js'), 'utf8');
+    assert.ok(src.includes('guard.flakeEvidence(n)') && src.includes('guard.firstFailure(ev.tail)'), 'check.js prints the first failing line under the FLAKED warning');
   });
   ok('a skip on typescript is a dependency skip, as fast-check is', () => {
     const spy = guard.install({ timeoutMs: 30000, log: () => {}, spawnSync: fake2 });

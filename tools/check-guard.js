@@ -127,14 +127,34 @@ function dependencySkips() { return depSkips.slice(); }
    first: a flaky suite stayed invisible. The pool's failures are noted here,
    and a suite that fails in the pool then passes alone is a flake: listed for
    check.js, which warns and appends it to a ledger in the temp dir. */
-const poolFailed = new Set();
+/* The ledger used to keep a name and a time, nothing else: close-followup
+   flaked once on 8 Dec, beside two other suites, and nothing was left to say
+   why (no trace, the checkout gone). The pool's failure now travels with the
+   flake: its exit and the last lines it printed, where an assertion, a timeout
+   or a `✗ trace` path is. */
+const poolFailed = new Map();   // script → { exit, tail }
 const flaked = [];
 const scriptOf = (args) => (Array.isArray(args) && args.length ? path.basename(String(args[args.length - 1])) : '?');
+const TAIL_LINES = 30, TAIL_BYTES = 4000;
+function failureTail(r) {
+  const text = [r.stdout, r.stderr].map((x) => (Buffer.isBuffer(x) ? x.toString('utf8') : String(x || ''))).join('\n');
+  const lines = text.split('\n').filter((l) => l.trim());
+  let tail = lines.slice(-TAIL_LINES).join('\n');
+  if (tail.length > TAIL_BYTES) tail = tail.slice(-TAIL_BYTES);
+  return tail;
+}
 function notePoolResults(results) {
   for (const [key, r] of Object.entries(results || {})) {
     if (!r || r.status === 0) continue;
-    try { poolFailed.add(scriptOf(JSON.parse(key)[1])); } catch (_) {}
+    try { poolFailed.set(scriptOf(JSON.parse(key)[1]), { exit: r.status == null ? (r.signal || null) : r.status, tail: failureTail(r) }); } catch (_) {}
   }
+}
+/* What the pool saw of a flaked suite: { exit, tail }, or null. */
+const flakeEvidence = (name) => poolFailed.get(name) || null;
+/* The line a reader wants first: an assertion, an error, a ✗, else the last. */
+function firstFailure(tail) {
+  const lines = String(tail || '').split('\n').filter((l) => l.trim());
+  return (lines.find((l) => /✗|AssertionError|Error\b|TIMED OUT|exceeded/.test(l)) || lines[lines.length - 1] || '').trim().slice(0, 240);
 }
 function noteAlonePass(args, status) {
   if (status !== 0) return;
@@ -160,7 +180,9 @@ function recordFlakes(opts) {
   } catch (_) {}
   for (const n of names) {
     counts[n] = (counts[n] || 0) + 1;
-    try { fs.appendFileSync(file, JSON.stringify({ at: now, suite: n }) + '\n'); } catch (_) {}
+    const ev = (opts.evidence || flakeEvidence)(n);
+    const entry = ev ? { at: now, suite: n, exit: ev.exit, tail: ev.tail } : { at: now, suite: n };
+    try { fs.appendFileSync(file, JSON.stringify(entry) + '\n'); } catch (_) {}
   }
   return Object.fromEntries(names.map((n) => [n, counts[n]]));
 }
@@ -298,6 +320,17 @@ function networkOnly(file) {
   try { return /kiwi:network-only/.test(fs.readFileSync(file, 'utf8').slice(0, 600)); } catch (_) { return false; }
 }
 
+/* A suite that times something on the wall clock (a render budget, a latency
+ * bound) says so in its first lines (`kiwi:pool-alone`). Its numbers were
+ * calibrated on a quiet machine; in the pool it shares the CPU with eight other
+ * suites and up to five Chromiums, and a budget measured there reads the load,
+ * not the code (kit-budget-browser: five pool failures in a week, 0 of 40 alone).
+ * The prefetch leaves it out, so check.js runs it at its usual place, after the
+ * pool, with nothing beside it. Same assertions, same numbers. */
+function poolAlone(file) {
+  try { return /kiwi:pool-alone/.test(fs.readFileSync(file, 'utf8').slice(0, 1500)); } catch (_) { return false; }
+}
+
 /* Run every child test check.js names, side by side, before check.js runs
  * them one by one. Returns nothing; on any trouble it simply leaves `replay`
  * empty and check.js runs serially, exactly as before. */
@@ -313,7 +346,7 @@ function prefetch(opts) {
   const records = path.join(dir, 'records.jsonl'), results = path.join(dir, 'results.json');
   try {
     const script = path.resolve(opts.script || process.argv[1]);
-    const files = namedTests(script).filter((f) => !(tier() === 'fast' && isSlow(f)) && isSelected(f));
+    const files = namedTests(script).filter((f) => !(tier() === 'fast' && isSlow(f)) && isSelected(f) && !poolAlone(f));
     if (!files.length) return;
     fs.writeFileSync(records, files.map((f) => JSON.stringify({ key: keyOf(process.execPath, [f], {}), args: [f], cwd: '' })).join('\n'));
     const pool = real.call(cp, process.execPath, [path.join(__dirname, 'check-pool.js'), records, results, String(jobs), String(browserJobs)], {
@@ -577,4 +610,4 @@ function browserPreflight(opts) {
   }
 }
 
-module.exports = { install, ranTests, networkOnly, dependencySkips, flakes, recordFlakes, notePoolResults, FLAKE_DAYS, reachedCells, acquireLock, prefetch, reusedCount, cpuTimes, cpuRatchet, CPU_BUDGET_MS, isSlow, tier, skipped, takeSkip, selection, isSelected, runsBrowsers, namedTests, stampNorm, findBrowser, browserPreflight, DEFAULT_TIMEOUT_MS, SLOW_MS, ENV_EXIT };
+module.exports = { install, ranTests, networkOnly, poolAlone, dependencySkips, flakes, flakeEvidence, firstFailure, recordFlakes, notePoolResults, FLAKE_DAYS, reachedCells, acquireLock, prefetch, reusedCount, cpuTimes, cpuRatchet, CPU_BUDGET_MS, isSlow, tier, skipped, takeSkip, selection, isSelected, runsBrowsers, namedTests, stampNorm, findBrowser, browserPreflight, DEFAULT_TIMEOUT_MS, SLOW_MS, ENV_EXIT };

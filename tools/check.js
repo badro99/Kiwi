@@ -3207,7 +3207,11 @@ section('Suite CPU time (tools/suite-cpu-baseline.json)');
   const flaked = guard.flakes();
   if (flaked.length) {
     const counts = guard.recordFlakes();
-    for (const n of flaked) warn(`${n} FLAKED: it failed in the parallel pool, then passed alone (${counts[n]} time(s) in the last ${guard.FLAKE_DAYS} days, ledger ${path.join(require('os').tmpdir(), 'kiwi-flake-ledger.jsonl')}). Green, but not clean: find why before it hides a real red`);
+    for (const n of flaked) {
+      const ev = guard.flakeEvidence(n);
+      warn(`${n} FLAKED: it failed in the parallel pool, then passed alone (${counts[n]} time(s) in the last ${guard.FLAKE_DAYS} days, ledger ${path.join(require('os').tmpdir(), 'kiwi-flake-ledger.jsonl')}). Green, but not clean: find why before it hides a real red`);
+      if (ev) console.log(`      pool exit ${ev.exit}: ${guard.firstFailure(ev.tail)} (last lines kept in the ledger)`);
+    }
   }
 }
 {

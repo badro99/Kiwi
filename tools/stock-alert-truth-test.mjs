@@ -11,6 +11,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
+const { declaration } = createRequire(import.meta.url)('./js-declarations.cjs');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const js = stockTestSource(ROOT);
@@ -24,10 +27,31 @@ for (const lang of ['fr', 'en', 'ar']) {
   const start = js.indexOf(`    ${lang}: {`);
   ok(start > 0 && /impactBlocks: \(n, names\)/.test(js.slice(start, start + 60000)) && /impactNone:/.test(js.slice(start, start + 60000)), `${lang}: the rupture line names the dishes it blocks`);
 }
-ok(/const blocked = isOut \? dishesUsing\(it\) : null;/.test(js) && /function dishesUsing\(it\)/.test(js) && /R\.stockFor\(line\)/.test(js), 'blocked dishes come from the recipes that use the item');
+ok(/const blocked = isOut \? dishesUsing\(it\) : null;/.test(js), 'only a rupture asks which dishes it blocks');
+/* What dishesUsing() answers, run from the shipped file against a recipe book. */
+{
+  const src = fs.readFileSync(path.join(ROOT, 'assets/stock/alerts.js'), 'utf8');
+  const body = declaration(src.slice(src.indexOf('function dishesUsing(')), 'dishesUsing');
+  const run = (R, it) => vm.runInNewContext(body + '\n;dishesUsing(it)', { window: { KiwiRestaurantRecipes: R }, it });
+  const flour = { id: 'farine' };
+  const book = [
+    { itemName: 'Pizza', ingredients: [{ stock: 'farine' }] },
+    { itemName: 'Pâte maison', kind: 'prep', ingredients: [{ stock: 'farine' }] },
+    { itemName: 'Salade', ingredients: [{ stock: 'tomate' }] },
+    { itemName: 'Pizza', ingredients: [{ stock: 'farine' }] },
+    { itemName: 'Calzone', ingredients: [{ stock: 'farine' }] },
+  ];
+  const lines = { all: () => book, stockFor: (line) => ({ id: line.stock }) };
+  ok(JSON.stringify(run(lines, flour)) === JSON.stringify(['Pizza', 'Calzone']), 'blocked dishes are the recipes whose lines use the item: a prep is not a dish, a dish is named once');
+  const viaPrep = { ...lines, usesStock: (r, id) => r.itemName === 'Lasagne' || r.ingredients.some((l) => l.stock === id) };
+  book.push({ itemName: 'Lasagne', ingredients: [{ prep: 'Pâte maison' }] });
+  ok(run(viaPrep, flour).includes('Lasagne') && !run(lines, flour).includes('Lasagne'), 'with usesStock, a dish that reaches the item through a prep is named too');
+  ok(run({ all: () => [], stockFor: () => null }, flour) === null, 'no recipes: no claim at all (null, never an empty list)');
+  ok(run(undefined, flour) === null && run(lines, {}) === null, 'no recipe module or no item id: no claim');
+  ok(JSON.stringify(run(lines, { id: 'sel' })) === '[]', 'recipes exist but none uses the item: an honest empty list');
+}
 ok(/const dailyUse = \+it\.usageThisWeek > 0 \?/.test(js), 'daily use is shown only when the week has a real figure');
 ok(!/\.st-btn\.primary:hover \{ background: var\(--paper\); color: var\(--riad-deep\); \}/.test(html), 'the dark hover never paints the button with the page colour');
 ok(/html\[data-vexel-mode="dark"\] \.st-btn\.primary:hover \{ background: color-mix\(in srgb, var\(--mint\) 82%, #fff\); color: var\(--riad-deep\); \}/.test(html), 'dark hover lightens the mint and keeps a dark label');
 ok(/html\[data-vexel-mode="dark"\] \.st-suggest-acts \.st-btn\.primary:hover \{ background: color-mix/.test(html), 'the suggested-order button follows');
-ok(/if \(!recipes\.length\) return null;/.test(js), 'a venue without recipes gets no recipe claim at all');
 console.log(`✓ stock alert truth: ${n} checks`);
