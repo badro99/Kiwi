@@ -131,7 +131,6 @@
     "assets/mobile.css": 71
   },
   "frozen": {
-    "kiwi-caisse.html": 2029,
     "assets/clients-store.js": 1188,
     "assets/caisse-pairing.js": 1284,
     "assets/day-report-dash.js": 1237,
@@ -139,8 +138,7 @@
     "assets/boutique-catalog-parts.js": 1315,
     "assets/caisse-lang.js": 4247,
     "assets/floorplan-core.js": 1428,
-    "assets/caisse-accounting.js": 3202,
-    "assets/pos-boutique.js": 2955
+    "assets/caisse-accounting.js": 3202
   },
   "cssLines": {
     "assets/admin-followups.css": 22,

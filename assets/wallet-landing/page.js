@@ -55,7 +55,7 @@
       if (window.Kiwi && window.Kiwi.toast) return window.Kiwi.toast(title, opts);
       // tiny fallback
       const c = document.createElement('div');
-      c.style.cssText = 'position:fixed;top:20px;right:20px;background:var(--ink);color:var(--paper);padding:14px 18px;border-radius:14px;font-size:14px;z-index: var(--z-toast, 400);box-shadow:0 20px 40px -10px rgba(0,0,0,0.4);max-width:320px;';
+      c.style.cssText = 'position:fixed;top:20px;right:20px;background:var(--inverse-surface);color:var(--inverse-ink);padding:14px 18px;border-radius:14px;font-size:14px;z-index: var(--z-toast, 400);box-shadow:0 20px 40px -10px rgba(0,0,0,0.4);max-width:320px;';
       c.innerHTML = `<div style="font-weight:600;">${title}</div>${opts.desc ? `<div style="font-size:12px;color:#9aaaa3;margin-top:4px;">${opts.desc}</div>` : ''}`;
       document.body.appendChild(c);
       setTimeout(() => c.remove(), opts.duration || 2800);

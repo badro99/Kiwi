@@ -338,7 +338,9 @@ const locked = (r) => r.status === 423 && r.body && r.body.error === 'locked';
 /* ── H · base sans session_locks : sous le minimum de production (0044,
  *     functions/_schema-version.js), rien ne s'ouvre par défaut ─────────── */
 {
-  const legacy = SCHEMA.replace(/CREATE TABLE IF NOT EXISTS session_locks[\s\S]*?\);\s*/, '');
+  /* An old base has neither the table nor its key guard (0046, a trigger ON session_locks). */
+  const legacy = SCHEMA.replace(/CREATE TABLE IF NOT EXISTS session_locks[\s\S]*?\);\s*/, '')
+    .replace(/CREATE TRIGGER IF NOT EXISTS \w+ BEFORE INSERT ON session_locks [^\n]*END;\n?/g, '');
   const { env, device } = await shop({ schema: legacy });
   const a = await device();
   const p = await load(env, a);

@@ -47,6 +47,10 @@ async function till(tr, { flag = true, lang = 'fr', configDelay = 0, record = fa
   const ctx = await kb.browser.createBrowserContext();
   tr.defer(() => ctx.close());
   const page = tr.watch(await ctx.newPage());
+  /* The till loads more than the browser's default 250 resource-timing entries
+     (split stylesheets and modules), and a full buffer drops later entries: the
+     lazy-load checks below count resources, so give them room to be recorded. */
+  await page.evaluateOnNewDocument(() => { try { performance.setResourceTimingBufferSize(2000); } catch {} });
   const net = { offline: false, verify: [], held: null, redeem: [], pairHold: false };
   await page.setViewport({ width: 1180, height: 820 });
   await page.setRequestInterception(true);
