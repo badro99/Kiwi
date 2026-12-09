@@ -24,6 +24,7 @@ const db = {
         if (q.startsWith('SELECT status, session_epoch FROM accounts')) return { status: 'active', session_epoch: 0 };
         if (q.startsWith('SELECT business, created_ts FROM accounts')) return account;
         if (q.startsWith('SELECT name, business, email FROM accounts WHERE id')) return account;
+        if (q.startsWith('SELECT business FROM accounts WHERE id')) return account;   // la porte des codes (_access.js › entitledMerchant) avant la publication
         if (q.startsWith('SELECT account_id FROM merchant_config')) {
           const row = stores.get(args[0]); return row ? { account_id: row.account_id } : null;
         }
