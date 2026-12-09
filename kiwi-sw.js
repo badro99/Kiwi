@@ -968,11 +968,17 @@ self.addEventListener('fetch', function (e) {
   // Les fichiers NON estampillés gardent le comportement d'avant : eux peuvent
   // changer sans que leur URL bouge, donc il faut continuer à les revalider.
   var stamped = /[?&]v=/.test(url.search);
-  e.respondWith(
-    caches.match(req).then(function (hit) {
-      if (hit && stamped) return hit;
-      var net = fetch(req).then(function (res) { return put(req, res); }).catch(function () { return hit; });
-      return hit || net;
-    })
-  );
+  var answer = caches.match(req).then(function (hit) {
+    if (hit && stamped) return hit;
+    var net = fetch(req).then(function (res) { return put(req, res); }).catch(function () { return hit; });
+    return hit || net;
+  });
+  // L'événement reste ouvert jusqu'à la réponse. Sans cela, au rechargement du
+  // tableau de bord (~260 scripts servis d'un coup depuis le cache), Chrome
+  // annulait au hasard une partie des scripts (net::ERR_ABORTED, aucune
+  // nouvelle tentative) : 6 rechargements sur 8 perdaient venues.js,
+  // channel-link.js, les modules pressing… et la page s'ouvrait à moitié
+  // (9 déc. 2026, tools/kiwi-ui-qa-mcp-test.mjs ; 0 sur 8 avec cette ligne).
+  e.waitUntil(answer.then(function () {}, function () {}));
+  e.respondWith(answer);
 });

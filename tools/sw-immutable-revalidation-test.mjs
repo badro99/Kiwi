@@ -106,13 +106,34 @@ for (const [p, cached, wantNetwork, why] of CASES) {
   sandbox.fetch = async () => { requests++; return new sandbox.Response(); };
   async function load(stamp) {
     let response;
-    handlers.fetch[0]({ request: { method: 'GET', mode: 'no-cors', url: ORIGIN + '/assets/test.js?v=' + stamp }, respondWith(p) { response = p; } });
+    handlers.fetch[0]({ request: { method: 'GET', mode: 'no-cors', url: ORIGIN + '/assets/test.js?v=' + stamp }, respondWith(p) { response = p; }, waitUntil() {} });
     await response; await new Promise(r => setImmediate(r));
   }
   await load(42); await load(42); await load(42);
   if (requests !== 1) failures.push('cold load + two reloads must fetch a stamped asset once');
   await load(43);
   if (requests !== 2) failures.push('a new stamp must fetch new bytes');
+}
+
+// Rechargement du tableau de bord, 9 déc. 2026 : ~260 scripts servis du cache
+// d'un coup, Chrome en annulait une partie (net::ERR_ABORTED) tant que
+// l'événement fetch n'était tenu que par respondWith. Chaque réponse d'asset
+// garde l'événement ouvert (waitUntil) jusqu'à ce qu'elle soit réglée.
+for (const [p, cached] of [['/assets/venues.js?v=86', true], ['/assets/venues.js?v=87', false], ['/assets/theme.css', true]]) {
+  const { handlers, sandbox } = loadWorker();
+  let release; const gate = new Promise(r => { release = r; });
+  sandbox.caches.match = async () => { await gate; return cached ? { cachedCopy: p } : undefined; };
+  let responded, held = [], answered = false;
+  handlers.fetch[0]({ request: { url: ORIGIN + p, method: 'GET', mode: 'no-cors' }, respondWith: (x) => { responded = x; }, waitUntil: (x) => { held.push(x); } });
+  if (!responded) { failures.push(`${p} · aucune réponse`); continue; }
+  if (!held.length) { failures.push(`${p} · l'événement fetch n'est pas tenu ouvert jusqu'à la réponse (waitUntil absent)`); continue; }
+  let settled = false;
+  Promise.all(held).then(() => { settled = true; });
+  responded.then(() => { answered = true; });
+  await new Promise(r => setImmediate(r));
+  if (settled) failures.push(`${p} · waitUntil se règle avant la réponse`);
+  release(); await responded; await new Promise(r => setImmediate(r));
+  if (!answered || !settled) failures.push(`${p} · waitUntil ne se règle pas avec la réponse`);
 }
 
 if (failures.length) {
