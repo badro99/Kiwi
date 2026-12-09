@@ -301,7 +301,7 @@
      with the same real-or-demo rule, rather than a second guess of its own. */
   window.KiwiClientsDirectory = { load: load };
 
-  window.Kiwi.handlers['clients-directory'] = function () {
+  window.Kiwi.handlers['clients-directory'] = function (_el, openId) {
     var T = STR[lang()] || STR.fr;
     var hotel = hospitalityMode();
     var H = HOTEL[lang()] || HOTEL.fr;
@@ -531,6 +531,8 @@
     });
 
     root.addEventListener('keydown', function (e) { var kp = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-cd-kpi]'); if (kp) { e.preventDefault(); kp.click(); } });
+    /* ⌘K (search-records.js) ouvre la fiche du client cherché, pas seulement l'annuaire. */
+    if (typeof openId === 'string' && openId) { var hit = all.filter(function (x) { return String(x.id) === openId; })[0]; if (hit) openDetail(hit, T, moneyOf); }
 
     // Ticket #0004 · dashboard-native creation: reception has no till, so the
     // directory creates fiches itself through the same shared book + server

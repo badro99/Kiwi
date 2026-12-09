@@ -181,50 +181,21 @@
     'notifications': () => {
       const s = (NOTIFICATIONS_STR[kiwiLang()] || NOTIFICATIONS_STR.fr);
       const money = (value) => window.KiwiNumber?.money(value) || `${value.toLocaleString('fr-FR')} MAD`;
-      /* L'écran vide annonce ce qui viendra s'y ranger. Nommer « les alertes de
-       * terminaux » à un client dont l'opérateur n'a pas ouvert le module
-       * Terminaux, c'est lui promettre une page qu'il ne verra jamais — alors on
-       * ne cite que les modules qu'il a. Il en reste toujours au moins un
-       * (Kiwi AI), donc la phrase ne se vide pas. */
-      const featOff = (k) => { try { return !!window.KiwiConfig?.off?.(k); } catch (_) { return false; } };
-      const NOTIF_EMPTY = {
-        fr: { head: 'Aucune notification', tail: 'apparaîtront ici.', and: ' et ',
-              src: [[null, 'Les tickets non imprimés, les commandes à confirmer, les nouvelles réservations, les annulations'], [null, 'les écarts entre vos clôtures de caisse et le serveur']] },
-        en: { head: 'No notifications', tail: 'will appear here.', and: ' and ',
-              src: [[null, 'Unprinted tickets, orders to confirm, new bookings, cancellations'], [null, 'mismatches between your till closures and the server']] },
-        ar: { head: 'لا إشعارات', tail: 'ستظهر هنا.', and: ' و',
-              src: [[null, 'التذاكر غير المطبوعة، الطلبات التي تنتظر التأكيد، الحجوزات الجديدة، الإلغاءات'], [null, 'الفروق بين إغلاقات الصندوق والخادم']] },
-      };
-      // Real notifications first: a Z report that doesn't match the server.
+      /* A real shop: notifications-feed.js reads GET /api/notifications, groups « À traiter »
+       * and « Dernières 24 heures », keeps the read state on the server for every device of the
+       * shop and says loading, error and empty apart (dashboard notifications audit, 9 Dec 2026).
+       * The Z report that does not match the server for the selected day stays on top. */
       const zNotif = (() => { try { return window.KiwiZReconciliation?.notificationHtml?.() || ''; } catch (_) { return ''; } })();
-      /* the last 24 hours (notifications-feed.js › GET /api/notifications) land in [data-notif-feed] */
-      const feedIn = () => {
-        const go = () => { try { handlers['notif-feed-fill']?.(document.querySelector('.kiwi-drawer [data-notif-feed]')); } catch (_) {} };
-        if (handlers['notif-feed-fill']) return go();
-        const sc = document.createElement('script'); sc.src = 'assets/notifications-feed.js?v=2'; sc.onload = go; document.head.appendChild(sc);
-      };
-      if (window.KiwiVenue?.isCustom?.() && zNotif) {
-        drawer({ title: s.title, subtitle: '', body: '<div data-notif-feed></div>' + zNotif }); return feedIn();
-      }
       if (window.KiwiVenue?.isCustom?.()) {
-        const b = NOTIF_EMPTY[kiwiLang()] || NOTIF_EMPTY.fr;
-        const parts = b.src.filter(([k]) => !k || !featOff(k)).map(([, t]) => t);
-        // Retirer un élément d'une énumération laisse une virgule là où il faut
-        // une conjonction : « Les alertes de règlement, les suggestions Kiwi AI »
-        // se lit comme une phrase tronquée.
-        const list = parts.length > 1
-          ? parts.slice(0, -1).join(', ') + b.and + parts[parts.length - 1]
-          : parts.join('');
-        const e = { head: b.head, msg: list + ' ' + b.tail };
-        drawer({
-          title: s.title,
-          subtitle: '',
-          body: `<div data-notif-feed></div><div data-notif-empty style="text-align:center;padding:52px 16px;">` +
-            `<div style="font-size:14px;font-weight:600;color:var(--ink);">${e.head}</div>` +
-            `<div style="font-size:12.5px;color:var(--n-500);margin-top:6px;line-height:1.5;">${e.msg}</div>` +
-            `</div>`,
-        });
-        return feedIn();
+        const feedOpen = handlers['notif-feed-open'];
+        if (typeof feedOpen === 'function') return feedOpen(null, { title: s.title, zNotif });
+        const head = tr({ fr: 'Notifications indisponibles', en: 'Notifications unavailable', ar: 'الإشعارات غير متاحة' });
+        const msg = tr({ fr: 'La page n’a pas fini de charger. Rechargez-la pour lire vos notifications.',
+          en: 'The page has not finished loading. Reload it to read your notifications.',
+          ar: 'لم يكتمل تحميل الصفحة. أعد تحميلها لقراءة الإشعارات.' });
+        const offBox = '<div data-notif-state style="text-align:center;padding:52px 16px;"><div style="font-size:14px;font-weight:600;color:var(--ink);">' + escape(head) +
+          '</div><div style="font-size:12.5px;color:var(--n-500);margin-top:6px;line-height:1.5;">' + escape(msg) + '</div></div>';
+        return drawer({ title: s.title, subtitle: '', body: zNotif + offBox });
       }
       drawer({
       title: s.title,

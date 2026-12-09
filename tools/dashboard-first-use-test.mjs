@@ -35,7 +35,8 @@ const startupTags = [...emitted.matchAll(/<script (?:type="module" )?src="([^"]+
 // (sale-method-fix.js), the plan choice at the end of the trial (plan-request.js, account-plan.js), 1-3 Dec, and the
 // packaging setup (packaging-setup.js), moved here from the shell to keep it under its 123-tag ceiling, 4 Dec.
 // then Équipe's cash advances (team/advances.js, a06e1ca2e), added as a shell tag on 7 Dec and moved here on 8 Dec.
-assert.equal(startupTags.length, 75, 'startup providers retain one ordered deferred execution each');
+// then the bell's live feed (notifications-feed.js) and ⌘K's records (search-records.js), 9 Dec.
+assert.equal(startupTags.length, 77, 'startup providers retain one ordered deferred execution each');
 assert.match(emitted, /<script type="module" src="assets\/team\.js\?/, 'team entry imports its pieces as a parser-ordered module');
 for (const [, url, attributes] of startupTags) {
   assert.match(attributes, /\bdefer\b/);

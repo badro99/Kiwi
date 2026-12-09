@@ -1356,7 +1356,7 @@ ar: {
         title: String(s.label || cp.saleFallback).slice(0, 80),
         sub: kpWhen(s.ts, cp) + (method ? ' · ' + method : ''),
         amount: kpMoney(s.amount),
-        extra: names,
+        extra: names, rec: s,
         glyph: '↔',
         run: function () {
           if (typeof handlers['nav-transactions'] === 'function') handlers['nav-transactions']();
@@ -1374,7 +1374,7 @@ ar: {
       if (!it || !it.name) return;
       out.push({
         group: 'product', title: String(it.name), sub: String(it.category || ''),
-        amount: it.price != null ? kpMoney(it.price) : '', glyph: '◦',
+        amount: it.price != null ? kpMoney(it.price) : '', glyph: '◦', rec: it,
         run: function () {
           if (typeof handlers['menu-edit'] === 'function') handlers['menu-edit']();
           else if (typeof handlers['nav-menu'] === 'function') handlers['nav-menu']();
@@ -1390,7 +1390,7 @@ ar: {
       out.push({
         group: 'product', title: String(p.name),
         sub: [cats[p.categoryId] || '', p.art || ''].filter(Boolean).join(' · '),
-        amount: p.priceMAD ? kpMoney(p.priceMAD) : '', glyph: '◦',
+        amount: p.priceMAD ? kpMoney(p.priceMAD) : '', glyph: '◦', rec: p,
         run: function () {
           if (typeof handlers['nav-catalogue'] === 'function') handlers['nav-catalogue']();
           else if (typeof handlers['bqx-open'] === 'function') handlers['bqx-open']();
@@ -1410,7 +1410,7 @@ ar: {
       return {
         group: 'client', title: name,
         sub: [c.phone || '', c.city || ''].filter(Boolean).join(' · '),
-        extra: c.email || '', glyph: '·',
+        extra: c.email || '', glyph: '·', rec: c,
         initial: (name.charAt(0) || '?').toUpperCase(),
         run: function () {
           if (typeof handlers['clients-directory'] === 'function') handlers['clients-directory']();
@@ -1425,7 +1425,7 @@ ar: {
     return list.map(function (m) {
       return {
         group: 'team', title: String(m.name || '').trim(), sub: String(m.role || ''),
-        initial: m.avatar || '?', glyph: '·',
+        initial: m.avatar || '?', glyph: '·', rec: m,
         run: function () {
           if (typeof handlers['nav-equipe'] === 'function') handlers['nav-equipe']();
           else toast(cp.openTeam, { type: 'info' });
@@ -1455,6 +1455,11 @@ ar: {
       kpNavEntries(), kpActionEntries(cp), kpSaleEntries(cp),
       kpProductEntries(cp), kpClientEntries(cp), kpTeamEntries(cp)
     );
+    /* search-records.js : chaque résultat ouvre sa fiche (ticket, article, client,
+     * membre), et le serveur complète la mémoire de l'appareil pendant la frappe. */
+    const kpHook = handlers['kp-records'];
+    const kpExt = typeof kpHook === 'function' ? kpHook() : null;
+    kpSafe(function () { if (kpExt) kpExt.decorate(index, cp); }, null);
     // Champs de recherche pré-normalisés une fois : le filtre tourne à chaque
     // frappe sur potentiellement quelques milliers de lignes.
     index.forEach(function (e) {
@@ -1653,7 +1658,18 @@ ar: {
 
     render('');
 
-    input.addEventListener('input', function () { render(input.value); });
+    let kpAsk = 0;
+    input.addEventListener('input', function () {
+      render(input.value);
+      const ask = ++kpAsk;
+      kpSafe(function () {
+        if (kpExt) kpExt.remote(input.value, index, function (more) {
+          if (ask !== kpAsk || !back.isConnected) return;
+          more.forEach(function (e) { e._t = kpNorm(e.title); e._h = kpNorm([e.title, e.sub, e.extra, e.amount].filter(Boolean).join(' ')); index.push(e); });
+          const was = active; render(input.value); if (was > 0 && rows.length) setActive(Math.min(was, rows.length - 1), false);
+        }, function (text) { if (ask === kpAsk) fCount.textContent = text; });
+      }, null);
+    });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }

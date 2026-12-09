@@ -620,8 +620,8 @@
     "sha": "37a2aef46e6a64d5"
   },
   "assets/clients-directory.js": {
-    "v": "68",
-    "sha": "46dda4fc2bac3e6e"
+    "v": "69",
+    "sha": "e95c493aa2e97022"
   },
   "assets/clients-store-vault.js": {
     "v": "36",
@@ -1272,12 +1272,12 @@
     "sha": "5328fd29d491edb4"
   },
   "assets/interactive.js": {
-    "v": "77",
-    "sha": "860b7bfdae7766ab"
+    "v": "80",
+    "sha": "62399df1cee4208f"
   },
   "assets/interactive/handlers.js": {
-    "v": "30",
-    "sha": "c53c688d46123157"
+    "v": "33",
+    "sha": "ebc11d823b68515c"
   },
   "assets/interactive/helpers.js": {
     "v": "4",
@@ -1839,6 +1839,10 @@
     "v": "1",
     "sha": "b1f3397513b77a93"
   },
+  "assets/notifications-feed.js": {
+    "v": "8",
+    "sha": "32aa7faf7d0c8920"
+  },
   "assets/offline-db.js": {
     "v": "14",
     "sha": "7bb034edb329d7f9"
@@ -2116,8 +2120,8 @@
     "sha": "f1887ce86784d47b"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "549",
-    "sha": "8a6b76d87452dab1"
+    "v": "556",
+    "sha": "bd63b1e066c291a6"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -3015,6 +3019,10 @@
     "v": "1",
     "sha": "f5b140fee5f04dc7"
   },
+  "assets/search-records.js": {
+    "v": "3",
+    "sha": "6d844b117c6d7062"
+  },
   "assets/serveur-2027.css": {
     "v": "1",
     "sha": "500072ae7c6ec283"
@@ -3440,7 +3448,7 @@
     "sha": "e586c803c9e3e1e2"
   },
   "assets/z-reconciliation.js": {
-    "v": "39",
-    "sha": "8cc83ff61d3e80d9"
+    "v": "41",
+    "sha": "d1639e70cfbebeb2"
   }
 }

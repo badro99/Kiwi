@@ -575,7 +575,7 @@ for (const test of [
   'booking-read-order-test.mjs',
   'hotel-properties-test.mjs',
   'hotel-reconnect-journey-test.mjs',
-  'stockqueue-ruling-test.mjs', 'stock-retail-move-test.mjs', 'held-split-lines-test.mjs', 'recipe-caps-test.mjs', 'menu-missing-price-test.mjs', 'boutique-retention-day-test.mjs', 'stock-money-properties-test.mjs', 'stock-forecast-test.mjs', 'sales-forecast-test.mjs', 'prep-forecast-ui-test.mjs', 'loyalty-stats-test.mjs', 'notifications-feed-test.mjs', 'stock-overlay-quota-test.mjs', 'serveur-loyalty-evidence-test.mjs', 'clients-evidence-test.mjs', 'kitchen-queue-evidence-test.mjs', 'queue-recovery-evidence-test.mjs', 'sale-aliases-test.mjs', 'stock-count-history-evidence-test.mjs', 'cx-money-behavior-test.mjs',
+  'stockqueue-ruling-test.mjs', 'stock-retail-move-test.mjs', 'held-split-lines-test.mjs', 'recipe-caps-test.mjs', 'menu-missing-price-test.mjs', 'boutique-retention-day-test.mjs', 'stock-money-properties-test.mjs', 'stock-forecast-test.mjs', 'sales-forecast-test.mjs', 'prep-forecast-ui-test.mjs', 'loyalty-stats-test.mjs', 'notifications-feed-test.mjs', 'search-api-test.mjs', 'stock-overlay-quota-test.mjs', 'serveur-loyalty-evidence-test.mjs', 'clients-evidence-test.mjs', 'kitchen-queue-evidence-test.mjs', 'queue-recovery-evidence-test.mjs', 'sale-aliases-test.mjs', 'stock-count-history-evidence-test.mjs', 'cx-money-behavior-test.mjs',
   'stockqueue-ruling-test.mjs', 'stock-retail-move-test.mjs', 'held-split-lines-test.mjs', 'recipe-caps-test.mjs', 'menu-missing-price-test.mjs', 'boutique-retention-day-test.mjs', 'stock-money-properties-test.mjs', 'stock-overlay-quota-test.mjs', 'serveur-loyalty-evidence-test.mjs', 'clients-evidence-test.mjs', 'kitchen-queue-evidence-test.mjs', 'queue-recovery-evidence-test.mjs', 'cash-outbox-quarantine-test.mjs', 'cash-movement-recovery-test.mjs', 'cash-refund-test.mjs', 'day-report-refused-test.mjs', 'credit-book-413-pending-test.mjs', 'sale-aliases-test.mjs', 'stock-count-history-evidence-test.mjs', 'cx-money-behavior-test.mjs',
   'menu-analysis-properties-test.mjs',
   'economat-properties-test.mjs',
@@ -2652,7 +2652,7 @@ for (const file of ['surface-matrix-dash-desktop-browser-test.mjs', 'surface-mat
   'surface-matrix-states-booking-floor-browser-test.mjs', 'surface-matrix-states-intake-browser-test.mjs', 'surface-matrix-states-pressing-browser-test.mjs',
   'surface-matrix-states-loyalty-till-browser-test.mjs', 'surface-matrix-states-agent-doc-browser-test.mjs',
   'surface-matrix-states-promos-catalogue-browser-test.mjs', 'surface-matrix-states-shopify-browser-test.mjs', 'surface-matrix-states-economat-browser-test.mjs',
-  'surface-matrix-states-console-browser-test.mjs']) {
+  'surface-matrix-states-console-browser-test.mjs', 'notif-search-browser-test.mjs']) {
   section(`Surface matrix (tools/${file})`);
   const { spawnSync } = require('child_process');
   const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', file)], { encoding: 'utf8', timeout: 420000 });

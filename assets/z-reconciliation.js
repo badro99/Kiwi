@@ -261,7 +261,7 @@
   var toasted='';
   function updateBell() {
     if (window.Kiwi?.handlers) Kiwi.handlers['z-view-sales']=viewSales;
-    var bell=document.querySelector('button[data-mobile-notifications], button[aria-label="Notifications"]'), a=currentAlert();
+    var bell=document.querySelector('button[data-mobile-notifications], button[aria-label^="Notifications"]'), a=currentAlert();
     var badge=bell?.querySelector('[data-z-badge]'), past=history(), s=reference();
     if (bell && a && !badge) { badge=document.createElement('span');badge.className='badge';badge.setAttribute('data-z-badge','');badge.textContent='1';bell.appendChild(badge); }
     if (badge && !a) badge.remove();
@@ -304,17 +304,9 @@
     notificationHtml: notificationHtml,
   };
   var dashboardUnlocked = false;
-  /* La cloche suit aussi les dernières 24 heures d'un vrai commerce
-     (notifications-feed.js, chargé une fois, quelques secondes après l'ouverture). */
-  function notifFeedSoon() {
-    setTimeout(function () {
-      if (document.querySelector('script[data-notif-feed]')) return;   /* the feed itself stays quiet on the demo */
-      var sc = document.createElement('script'); sc.src = 'assets/notifications-feed.js?v=2'; sc.setAttribute('data-notif-feed', ''); document.head.appendChild(sc);
-    }, 4000);
-  }
   function start() {
     if (location.pathname.indexOf('dashboard') >= 0) {
-      function unlocked() { dashboardUnlocked = true; showDashboard(); notifFeedSoon(); }
+      function unlocked() { dashboardUnlocked = true; showDashboard(); }
       window.addEventListener('kiwi:dashboard-unlocked', unlocked);
       if (window.KiwiDashboardBoot && KiwiDashboardBoot.whenUnlocked) KiwiDashboardBoot.whenUnlocked(unlocked);
       if (window.KiwiDateRange && KiwiDateRange.subscribe) KiwiDateRange.subscribe(showDashboard);
