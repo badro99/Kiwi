@@ -347,9 +347,41 @@
     "v": "7",
     "sha": "d3d1c549efc8acd8"
   },
+  "assets/caisse-shell-cart.css": {
+    "v": "2",
+    "sha": "d5d75582d35f9f84"
+  },
+  "assets/caisse-shell-close.css": {
+    "v": "2",
+    "sha": "7e25345febe1f3d0"
+  },
+  "assets/caisse-shell-floor-live.css": {
+    "v": "2",
+    "sha": "2e72bcc4b8255f8e"
+  },
+  "assets/caisse-shell-floor.css": {
+    "v": "2",
+    "sha": "7987b2a91613527c"
+  },
+  "assets/caisse-shell-gate.css": {
+    "v": "2",
+    "sha": "6a5d6c69c3861034"
+  },
+  "assets/caisse-shell-handover.css": {
+    "v": "2",
+    "sha": "9a286be8fea67cd7"
+  },
+  "assets/caisse-shell-menu.css": {
+    "v": "2",
+    "sha": "04f4124fc1f4a90b"
+  },
+  "assets/caisse-shell-payment.css": {
+    "v": "2",
+    "sha": "a85877444f15a752"
+  },
   "assets/caisse-shell.css": {
-    "v": "41",
-    "sha": "b9b83671c28f66b8"
+    "v": "42",
+    "sha": "d0cb081c97055d50"
   },
   "assets/caisse-skin.css": {
     "v": "8",

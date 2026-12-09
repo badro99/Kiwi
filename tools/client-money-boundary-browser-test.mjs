@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
@@ -21,7 +22,7 @@ const executablePath = process.env.KIWI_CHROMIUM_BIN || [
 assert.ok(executablePath, 'Chromium is required for the Clients page regression');
 const boutiqueRev = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/asset-stamps.json'), 'utf8'))['assets/pos-boutique.js'].v;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
-const caisseInlineCss = [...caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8')).replace(/<link rel="stylesheet" href="assets\/caisse-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + fs.readFileSync(path.join(ROOT, 'assets/caisse-shell.css'), 'utf8') + '</style>').matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)]
+const caisseInlineCss = [...caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8')).replace(/<link rel="stylesheet" href="assets\/caisse-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + readStylesheet('assets/caisse-shell.css') + '</style>').matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)]
   .map((match) => match[1]).join('\n');
 let moneyDown = true;
 const moneyAsked = [];

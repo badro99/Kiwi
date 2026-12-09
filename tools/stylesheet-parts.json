@@ -8,6 +8,16 @@
       "assets/design-vexel-light.css",
       "assets/design-vexel-subpages.css",
       "assets/design-vexel-rail.css"
+    ],
+    "assets/caisse-shell.css": [
+      "assets/caisse-shell-floor.css",
+      "assets/caisse-shell-menu.css",
+      "assets/caisse-shell-cart.css",
+      "assets/caisse-shell-payment.css",
+      "assets/caisse-shell-close.css",
+      "assets/caisse-shell-gate.css",
+      "assets/caisse-shell-handover.css",
+      "assets/caisse-shell-floor-live.css"
     ]
   }
 }

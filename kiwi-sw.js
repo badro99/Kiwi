@@ -254,7 +254,7 @@ var SHELL = [
   '/cuisine.webmanifest',
   '/serveur.webmanifest',
   '/assets/tokens.css?v=2053',
-  '/assets/caisse-shell.css?v=41', '/assets/caisse/offer-line.css?v=1',
+  '/assets/caisse-shell.css?v=42', '/assets/caisse-shell-floor.css?v=2', '/assets/caisse-shell-menu.css?v=2', '/assets/caisse-shell-cart.css?v=2', '/assets/caisse-shell-payment.css?v=2', '/assets/caisse-shell-close.css?v=2', '/assets/caisse-shell-gate.css?v=2', '/assets/caisse-shell-handover.css?v=2', '/assets/caisse-shell-floor-live.css?v=2', '/assets/caisse/offer-line.css?v=1',
   '/assets/theme.css?v=3',
   '/assets/print-paper.css?v=1',
   '/assets/polish.css?v=1',

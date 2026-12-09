@@ -1,0 +1,499 @@
+/* caisse-shell, file 7 of 9, linked right after caisse-shell-close.css. The map is at the top of caisse-shell.css. */
+    /* Narrow-viewport guard · fully retired. The café register reflows in
+       caisse-skin.css, and the pressing + pos-* verticals now reflow through
+       the shared role layer in pos-mobile.css / pos-mobile.js. Nothing asks
+       the merchant to rotate their phone any more; the rule that used to show
+       this card below 768px is gone, and .narrow-guard stays display:none.
+       The markup is kept as a seam in case a future vertical genuinely needs
+       a landscape-only screen. */
+
+    /* ===========================================================
+       GREETING FLASH (full-viewport, plays after PIN unlock,
+       before the shell rises in). Mirrors the dashboard's intro
+       sequence · same timing, same typewriter reveal, same caret.
+       =========================================================== */
+    .kiwi-greet {
+      position: fixed; inset: 0; z-index: var(--z-greeting, 700);
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(160deg, #F8F7F3 0%, #F1EFE8 55%, #ECEAE3 100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 280ms cubic-bezier(0.32, 0.72, 0, 1);
+      will-change: opacity;
+    }
+    .kiwi-greet::before {
+      content: ""; position: absolute; inset: 0; z-index: 0;
+      background:
+        radial-gradient(60% 50% at 15% 30%, rgba(31,93,60,0.10), transparent 60%),
+        radial-gradient(50% 45% at 85% 80%, rgba(125,242,176,0.10), transparent 60%);
+      pointer-events: none;
+    }
+    .kiwi-greet.is-visible { opacity: 1; }
+    .kiwi-greet-inner {
+      position: relative; z-index: 1;
+      padding: 0 32px;
+      text-align: center;
+      transform: translateY(28px) scale(0.97);
+      opacity: 0;
+      transition: transform 360ms cubic-bezier(0.32, 0.72, 0, 1), opacity 360ms ease;
+    }
+    .kiwi-greet.is-visible .kiwi-greet-inner {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    .kiwi-greet h1 {
+      margin: 0; line-height: 1.12;
+      font-size: 64px; font-weight: 600; letter-spacing: -0.034em;
+      color: var(--ink);
+      text-shadow: 0 2px 6px rgba(10,15,13,0.05);
+      white-space: nowrap;
+    }
+    .kiwi-greet h1 em {
+      font-family: var(--serif); font-weight: 400;
+      color: var(--forest);
+      display: inline;
+    }
+    .kiwi-greet h1 .em-clip {
+      position: relative;
+      display: inline-block;
+      overflow: hidden;
+      max-width: 0;
+      white-space: nowrap;
+      vertical-align: top;
+      transition: max-width 420ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .kiwi-greet h1 .em-clip.is-revealed {
+      max-width: var(--em-w, 700px);
+    }
+    .kiwi-greet h1 .em-clip.is-typing::after {
+      content: '';
+      position: absolute;
+      right: 0; top: 18%; bottom: 16%;
+      width: 2.5px;
+      background: var(--forest);
+      animation: kw-greet-cursor 0.7s steps(1) infinite;
+    }
+    @keyframes kw-greet-cursor {
+      0%, 55%   { opacity: 1; }
+      56%, 100% { opacity: 0; }
+    }
+    /* Once typed, the word keeps its whole width: it was measured before the
+       face had loaded, and its last letter stayed cut (owner, 2026-10-24). */
+    .kiwi-greet h1 .em-clip.is-revealed:not(.is-typing) { max-width: none; }
+    /* Design 2027: the greeting sits on the till's own paper, in the kit's
+       face; the mono stays for codes. */
+    html[data-skin-2027="till"] .kiwi-greet { background: var(--k-bg); }
+    html[data-skin-2027="till"] .kiwi-greet::before { display: none; }
+    html[data-skin-2027="till"] .kiwi-greet h1 { color: var(--k-ink-1); text-shadow: none; font-family: var(--k-font); }
+    html[data-skin-2027="till"] .kiwi-greet h1 em { font-family: var(--k-font); font-weight: 600; color: var(--k-accent-ink); }
+    html[data-skin-2027="till"] .kiwi-greet h1 .em-clip.is-typing::after { background: var(--k-accent); }
+    html[data-skin-2027="till"] .kiwi-greet-sub { font-family: var(--k-font); font-size: 13px; letter-spacing: 0.08em; color: var(--k-ink-3); }
+    html[data-skin-2027="till"] .kiwi-greet-sub em { font-family: var(--k-font); color: var(--k-accent-ink); }
+    .kiwi-greet-sub {
+      font-family: var(--mono); font-size: 11.5px;
+      letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--ink-3);
+      margin-top: 22px;
+    }
+    .kiwi-greet-sub em {
+      font-family: var(--serif);
+      text-transform: none; letter-spacing: normal;
+      color: var(--forest);
+    }
+    @media (max-width: 900px) {
+      .kiwi-greet h1 { font-size: 44px; }
+    }
+    @media (max-width: 600px) {
+      .kiwi-greet-inner {
+        width: 100%; max-width: 100%; box-sizing: border-box;
+        padding: 0 20px;
+      }
+      .kiwi-greet h1 {
+        font-size: clamp(30px, 9.5vw, 38px);
+        line-height: 1.08;
+        white-space: normal;
+        text-wrap: balance;
+        overflow-wrap: anywhere;
+      }
+      .kiwi-greet h1 .em-clip {
+        max-width: 100% !important;
+        white-space: normal;
+        overflow: visible;
+      }
+      .kiwi-greet-sub {
+        margin-top: 16px;
+        font-size: 10px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .kiwi-greet, .kiwi-greet-inner { transition: opacity 200ms ease !important; }
+      .kiwi-greet h1 .em-clip { transition: none !important; }
+      .kiwi-greet h1 .em-clip.is-revealed { max-width: var(--em-w, 700px) !important; }
+      .kiwi-greet h1 .em-clip.is-typing::after { animation: none !important; opacity: 0; }
+    }
+
+    /* ===========================================================
+       MANAGER-PIN AUTHORIZATION MODAL
+       Standard .modal-veil > .modal shell; the keypad reuses the
+       access-PIN visual language with its own scoped classes so it
+       is never caught by the #pin-pad listener.
+       =========================================================== */
+    /* The gate can open over any other modal (.modal-veil = 100,
+       .cloture-veil = 300) · keep it above all of them. */
+    #manager-modal { z-index: 400; }
+    .mgr-dots {
+      display: flex; gap: 14px;
+      justify-content: center;
+      margin: 4px 0 18px;
+    }
+    .mgr-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 1.5px solid var(--line);
+      background: transparent;
+      transition: background 180ms, transform 200ms, border-color 180ms;
+    }
+    .mgr-dot.is-filled {
+      background: var(--forest);
+      border-color: var(--forest);
+      transform: scale(1.08);
+    }
+    .mgr-dot.is-success { animation: mgr-success-pop 360ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+    @keyframes mgr-success-pop {
+      0%   { transform: scale(1.08); background: var(--forest); border-color: var(--forest);
+             box-shadow: 0 0 0 0 rgba(63,182,122, 0.5); }
+      45%  { transform: scale(1.5); background: var(--emerald); border-color: var(--emerald);
+             box-shadow: 0 0 0 9px rgba(63,182,122, 0.28); }
+      100% { transform: scale(1.16); background: var(--emerald); border-color: var(--emerald);
+             box-shadow: 0 0 0 0 rgba(63,182,122, 0); }
+    }
+    .mgr-pad {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .mgr-key {
+      height: 58px; border-radius: var(--r-lg);
+      background: var(--paper-mute);
+      color: var(--ink);
+      font-size: 22px; font-weight: 500;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background 140ms, transform 100ms;
+      font-feature-settings: "tnum" 1;
+    }
+    .mgr-key:hover { background: var(--cream); }
+    .mgr-key:active { transform: scale(0.95); background: rgba(63,182,122,.16); }
+    .mgr-key.is-spare {
+      background: transparent;
+      pointer-events: none;
+    }
+    .mgr-key.is-action {
+      background: transparent;
+      color: var(--ink-4);
+    }
+    .mgr-key.is-action svg { width: 20px; height: 20px; }
+    .mgr-key.is-action:hover { color: var(--ink-2); background: var(--paper-mute); }
+    /* A code that is right but belongs to the wrong person is refused here, on
+       the pad: dots in danger, keys still live, one line saying why. */
+    #manager-modal.is-error .mgr-dot { background: var(--danger); border-color: var(--danger); }
+    .mgr-note { margin: -4px 0 12px; text-align: center; font-size: 12.5px; color: var(--danger); }
+    .mgr-note[hidden], .mgr-needs[hidden] { display: none; }
+    /* The act needs the server and the till cannot reach it: no keys, no code. */
+    .mgr-needs { text-align: center; padding: 6px 0 4px; }
+    .mgr-needs-t { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--ink); }
+    .mgr-needs-s { margin: 0 0 14px; font-size: 13px; color: var(--ink-3); }
+    .mgr-needs-btn { width: 100%; }
+    #manager-modal.is-needs-connection .mgr-dots,
+    #manager-modal.is-needs-connection .mgr-pad,
+    #manager-modal.is-needs-connection .mgr-hint { display: none; }
+    .mgr-hint {
+      text-align: center;
+      margin-top: 14px;
+      font-size: 10.5px; color: var(--ink-4);
+      letter-spacing: 0.06em; text-transform: uppercase;
+    }
+
+    /* ===========================================================
+       === Remise (discount on a table addition) ===
+       =========================================================== */
+    .rm-type { display: flex; gap: 8px; margin-bottom: 14px; }
+    .rm-type-btn {
+      flex: 1; height: 44px; border-radius: var(--r-lg);
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      font-size: 13.5px; font-weight: 600;
+      background: var(--paper-mute); color: var(--ink-3);
+      transition: background 150ms, color 150ms;
+    }
+    .rm-type-btn svg { width: 15px; height: 15px; }
+    .rm-type-btn.is-active { background: var(--ink-bg); color: #fff; }
+    .rm-section-label {
+      font-size: 10.5px; color: var(--ink-4);
+      text-transform: uppercase; letter-spacing: 0.08em;
+      margin: 0 0 8px;
+    }
+    .rm-pct-chips { display: flex; gap: 8px; margin-bottom: 4px; }
+    .rm-pct-chip {
+      flex: 1; height: 46px; border-radius: var(--r-lg);
+      font-size: 15px; font-weight: 700;
+      background: var(--paper-mute); color: var(--ink-2);
+      font-feature-settings: "tnum" 1;
+      transition: background 150ms, color 150ms;
+    }
+    .rm-pct-chip:hover { background: var(--line-soft); }
+    .rm-pct-chip.is-active { background: var(--forest); color: #fff; }
+    .rm-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rm-reason {
+      padding: 7px 13px; border-radius: 999px;
+      font-size: 12px; font-weight: 500;
+      background: var(--paper-mute); color: var(--ink-3);
+      transition: background 150ms, color 150ms;
+    }
+    .rm-reason:hover { background: var(--line-soft); }
+    .rm-reason.is-active { background: var(--forest); color: #fff; }
+    .rm-preview {
+      margin: 16px 0 4px;
+      padding: 13px 15px;
+      border-radius: var(--r-lg);
+      background: var(--mint-tint);
+      border: 1px solid var(--mint-edge);
+      display: flex; align-items: baseline; gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13.5px; color: var(--ink-2);
+    }
+    .rm-preview .rm-pv-from { color: var(--ink-3); }
+    .rm-preview .rm-pv-arrow { color: var(--ink-4); }
+    .rm-preview .rm-pv-to { font-weight: 700; color: var(--forest); }
+    .rm-preview .rm-pv-cut { margin-inline-start: auto; font-weight: 700; color: var(--forest); }
+    .rm-preview.is-empty {
+      background: var(--paper-mute);
+      border-color: var(--line-soft);
+      color: var(--ink-4);
+    }
+    .rm-block { margin-bottom: 16px; }
+
+    /* ===========================================================
+       === Remboursement ===  (refund · pick a txn, refund it)
+       =========================================================== */
+    .rf-search {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--paper-mute);
+      border-radius: var(--r-lg);
+      padding: 9px 12px; margin-bottom: 10px;
+    }
+    .rf-search svg { width: 15px; height: 15px; color: var(--ink-4); flex: 0 0 15px; }
+    .rf-search input {
+      flex: 1; border: 0; background: transparent; padding: 0;
+      font-family: inherit; font-size: 13px; color: var(--ink); outline: none;
+    }
+    .rf-search input::placeholder { color: var(--ink-4); }
+    /* The rounded field is the focus target: no square ring inside it. */
+    .rf-search input:focus, .rf-search input:focus-visible { outline: none; box-shadow: none; }
+    .rf-search input::-webkit-search-decoration, .rf-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+    .rf-search:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--atlas) 45%, transparent); }
+    .rf-recovery {
+      margin: 0 0 12px; padding: 12px;
+      border: 1px solid rgba(184,82,69,0.22);
+      border-radius: var(--r-lg); background: rgba(184,82,69,0.07);
+    }
+    .rf-recovery-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .rf-recovery-head strong { font-size: 13px; color: var(--ink); }
+    .rf-recovery-count {
+      min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--danger-mute); color: #fff; font-size: 11px; font-weight: 700;
+    }
+    .rf-recovery > p { margin: 5px 0 9px; color: var(--ink-3); font-size: 11.5px; line-height: 1.4; }
+    .rf-recovery-row {
+      display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 10px;
+      padding: 9px 0; border-top: 1px solid rgba(184,82,69,0.16);
+    }
+    .rf-recovery-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .rf-recovery-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+    .rf-recovery-main span { color: var(--ink-4); font: 10.5px var(--mono); }
+    .rf-recovery-btn { min-height: 38px; padding: 0 12px; font-size: 11px; }
+    .rf-list {
+      display: flex; flex-direction: column; gap: 2px;
+      max-height: 308px; overflow-y: auto;
+      margin: 0 -6px; padding: 0 6px;
+    }
+    .rf-entry {
+      width: 100%; text-align: start;
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--r-lg);
+      transition: background 140ms;
+    }
+    .rf-entry:hover { background: var(--paper-mute); }
+    .rf-entry:disabled { cursor: default; opacity: 0.6; }
+    .rf-entry:disabled:hover { background: transparent; }
+    .rf-entry-ic {
+      width: 34px; height: 34px; border-radius: 9px;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex: 0 0 34px;
+    }
+    .rf-entry-ic svg { width: 16px; height: 16px; }
+    .rf-entry-ic--card { background: rgba(63,182,122,0.12); color: var(--forest); }
+    .rf-entry-ic--cash { background: rgba(212,159,46,0.16); color: #8a6411; }
+    .rf-entry-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .rf-entry-label {
+      font-size: 13.5px; font-weight: 600; color: var(--ink);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .rf-entry-meta {
+      font-size: 11px; color: var(--ink-4);
+      font-family: var(--mono); font-feature-settings: "tnum" 1;
+    }
+    .rf-entry-amount {
+      font-size: 14px; font-weight: 700; color: var(--ink);
+      font-feature-settings: "tnum" 1; flex: 0 0 auto;
+    }
+    .rf-done-tag {
+      font-size: 9.5px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--danger-mute);
+      background: rgba(184,82,69,0.12);
+      padding: 2px 7px; border-radius: 999px;
+      flex: 0 0 auto;
+    }
+    .rf-empty {
+      text-align: center; padding: 40px 20px;
+      font-size: 13px; color: var(--ink-4);
+    }
+    /* --- step 2 · confirm --- */
+    .rf-picked {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; margin-bottom: 16px;
+      border-radius: var(--r-lg);
+      background: var(--paper-mute);
+    }
+    .rf-picked-ic {
+      width: 36px; height: 36px; border-radius: 9px; flex: 0 0 36px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .rf-picked-ic svg { width: 17px; height: 17px; }
+    .rf-picked-ic--card { background: rgba(63,182,122,0.12); color: var(--forest); }
+    .rf-picked-ic--cash { background: rgba(212,159,46,0.16); color: #8a6411; }
+    .rf-picked-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .rf-picked-label {
+      font-size: 14px; font-weight: 600; color: var(--ink);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .rf-picked-meta {
+      font-size: 11px; color: var(--ink-4);
+      font-family: var(--mono); font-feature-settings: "tnum" 1;
+    }
+    .rf-picked-amount {
+      font-size: 15px; font-weight: 700; color: var(--ink);
+      font-feature-settings: "tnum" 1; flex: 0 0 auto;
+    }
+    .rf-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rf-reason {
+      padding: 7px 13px; border-radius: 999px;
+      font-size: 12px; font-weight: 500;
+      background: var(--paper-mute); color: var(--ink-3);
+      transition: background 150ms, color 150ms;
+    }
+    .rf-reason:hover { background: var(--line-soft); }
+    .rf-reason.is-active { background: var(--forest); color: #fff; }
+    .rf-preview {
+      margin: 16px 0 4px;
+      padding: 13px 15px;
+      border-radius: var(--r-lg);
+      background: rgba(184,82,69,0.07);
+      border: 1px solid rgba(184,82,69,0.22);
+      display: flex; align-items: baseline; gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13.5px; color: var(--ink-2);
+    }
+    .rf-preview .rf-pv-from { color: var(--ink-3); }
+    .rf-preview .rf-pv-arrow { color: var(--ink-4); }
+    .rf-preview .rf-pv-to { font-weight: 700; color: var(--danger-mute); }
+    .rf-preview .rf-pv-cut { margin-inline-start: auto; font-weight: 700; color: var(--danger-mute); }
+    .rf-back {
+      display: block; width: 100%; text-align: center;
+      margin-top: 12px;
+      font-size: 12px; color: var(--ink-4);
+    }
+    .rf-back:hover { color: var(--ink-3); }
+    .ma-btn.danger { background: var(--danger-mute); color: #fff; }
+    /* --- refund row inside the journal drawer --- */
+    .jr-entry-ic--refund { background: rgba(184,82,69,0.12); color: var(--danger-mute); }
+    .jr-entry-amount.is-refund { color: var(--danger-mute); }
+    .jr-tag-refunded {
+      font-size: 9px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--danger-mute);
+      background: rgba(184,82,69,0.12);
+      padding: 1px 6px; border-radius: 999px;
+      flex: 0 0 auto;
+    }
+
+    /* ===========================================================
+       === Passation de caisse ===  (cashier shift handover)
+       =========================================================== */
+    #handover-modal .modal { max-height: calc(100vh - 48px); overflow-y: auto; }
+    .ho-step { animation: fade-in 200ms ease-out; }
+    .ma-btn:disabled { opacity: 0.4; cursor: default; }
+    .ma-btn:disabled:hover { transform: none; }
+
+    /* poste recap · outgoing cashier's shift so far */
+    .ho-recap {
+      background: var(--paper-soft);
+      border: 1px solid var(--line-soft);
+      border-radius: var(--r-lg);
+      padding: 8px 14px; margin-bottom: 14px;
+    }
+    .ho-recap-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 4px 0; font-size: 13px;
+    }
+    .ho-recap-row .k { color: var(--ink-3); }
+    .ho-recap-row .v { font-weight: 600; color: var(--ink); font-feature-settings: "tnum" 1; }
+
+    /* drawer reconciliation box */
+    .ho-recon {
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 11px 14px; margin-bottom: 14px;
+    }
+    .ho-recon-line {
+      display: flex; justify-content: space-between;
+      font-size: 13px; color: var(--ink-3); padding: 3px 0;
+    }
+    .ho-recon-line .mono { font-family: var(--mono); color: var(--ink-2); }
+    .ho-recon-line.is-total {
+      border-top: 1px solid var(--line); margin-top: 6px; padding-top: 9px;
+    }
+    .ho-recon-line.is-total span:first-child { font-weight: 600; color: var(--ink); }
+    .ho-recon-line.is-total .mono { font-weight: 700; color: var(--forest); font-size: 15px; }
+
+    /* écart line · outgoing count vs expected */
+    .ho-ecart {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 11px 14px; margin-bottom: 4px;
+      border-radius: var(--r-lg);
+      background: var(--paper-mute);
+      font-size: 13px;
+    }
+    .ho-ecart > span:first-child { color: var(--ink-3); }
+    .ho-ecart .mono { font-family: var(--mono); font-weight: 700; color: var(--ink-4); }
+    .ho-ecart.is-ok  { background: rgba(63,182,122,0.10); }
+    .ho-ecart.is-ok  .mono,
+    .ho-ecart.is-ok  > span:first-child { color: var(--forest); }
+    .ho-ecart.is-off { background: rgba(229,181,103,0.16); }
+    .ho-ecart.is-off .mono,
+    .ho-ecart.is-off > span:first-child { color: #8a6411; }
+
+    /* incoming cashier picker */
+    .ho-cashiers { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .ho-cashier {
+      display: flex; align-items: center; gap: 11px;
+      width: 100%; text-align: start;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      background: var(--surface);
+      transition: border-color 140ms, background 140ms;
+    }
+    .ho-cashier:hover { background: var(--paper-mute); }

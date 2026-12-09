@@ -1,0 +1,278 @@
+/* caisse-shell, file 9 of 9, linked right after caisse-shell-handover.css. The map is at the top of caisse-shell.css. */
+  /* ═══ Mirrored floor plan · the owner's actual layout ══════════════════
+     Same geometry as the dashboard designer (assets/floorplan-core.js): a
+     fixed logical plane scaled by CSS, so the room keeps its proportions at
+     any width without a resize listener. */
+  .cplan-zone { margin: 0 0 18px; }
+  /* Console noir permanent · même cadre charbon que le plan démo. */
+  .cplan-room {
+    position: relative;
+    width: 100%; max-width: 100%; margin: 6px auto 0;
+    container-type: inline-size;
+    border: 1.5px solid rgba(255,255,255,0.13); border-radius: 18px;
+    overflow: hidden; background: #040504;
+    box-shadow: 0 34px 70px -40px rgba(0,0,0,0.9);
+  }
+  .cplan-scale { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+  /* Sol et mobilier arrivent déjà en noir du renderer unifié · aucun filtre. */
+  .pds-floor { position: absolute; inset: 0; background-repeat: repeat; pointer-events: none; }
+  .pds-el { position: absolute; transform-origin: 50% 50%; pointer-events: none; } /* décor : jamais sous le doigt, la table posée dessous répond */
+  .pds-el-fill { position: absolute; inset: 0; background-repeat: repeat; overflow: hidden; }
+  .pds-el-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+  .pds-el-label {
+    position: absolute; inset: 0; padding: 2px;
+    display: flex; align-items: center; justify-content: center;
+    font: 600 9.5px/1.2 var(--mono, monospace);
+    letter-spacing: .16em; text-transform: uppercase;
+    pointer-events: none; text-align: center; overflow: hidden;
+  }
+  .cplan-tbl {
+    position: absolute; z-index: 3; cursor: pointer;
+    transform-origin: 50% 50%; -webkit-tap-highlight-color: transparent;
+  }
+  .cplan-tbl > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; } /* le dessin déborde (halo d'appel, chaises) : seul le nœud de la table prend le toucher, pas son halo posé sur la voisine */
+  .cplan-face {
+    position: absolute; inset: var(--pad, 0px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    pointer-events: none; text-align: center;
+  }
+  /* Le numéro EST l'étiquette · teinté par l'état, comme l'éditeur noir. */
+  .cplan-num { font: 500 11px/1 var(--font-ui, 'Inter Tight'), system-ui; letter-spacing: .04em; color: rgba(255,255,255,0.40); }
+  .cplan-tbl[data-status="a-commander"]  .cplan-num { color: rgba(232,192,103,0.80); }
+  .cplan-tbl[data-status="ka-yaklo"]     .cplan-num { color: rgba(0,255,174,0.90); }
+  .cplan-tbl[data-status="bgha-ykhlass"] .cplan-num { color: rgba(255,125,169,0.90); }
+  .cplan-tbl[data-status="khlass"]       .cplan-num { color: rgba(255,255,255,0.30); }
+  .cplan-tbl:hover .cplan-num,
+  .cplan-tbl.is-selected .cplan-num { color: rgba(255,255,255,0.75); }
+  /* Les couverts n'apparaissent qu'au survol · le plan garde le calme. */
+  .cplan-cov { font: 400 10px/1 var(--mono, monospace); opacity: 0; margin-top: 3px; transition: opacity 150ms ease; }
+  .cplan-tbl:hover .cplan-cov,
+  .cplan-tbl.is-selected .cplan-cov { opacity: 0.5; }
+  .cplan-tbl { transition: filter 150ms ease; }
+  .cplan-tbl:hover { filter: brightness(1.25); }
+  .cplan-tbl:active { filter: brightness(1.1); }
+  /* La pulsation d'appel du dashboard · disque qui s'évase et s'éteint. */
+  .pds-noir-call { transform-box: fill-box; transform-origin: center; animation: pdsNoirCall 2.6s cubic-bezier(.22,.7,.3,1) infinite; }
+  @keyframes pdsNoirCall { 0%,62% { opacity: .85; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
+  @media (prefers-reduced-motion: reduce) { .pds-noir-call { animation: none; opacity: 0; } }
+  /* La puce « depuis N mn », posée au-dessus de la table, hors du plan cliquable. */
+  .cplan-since {
+    position: absolute; top: calc(var(--pad, 0px) - 24px); left: calc(var(--pad, 0px) - 6px);
+    height: 19px; padding: 0 9px; border-radius: 9.5px;
+    display: inline-flex; align-items: center;
+    background: rgba(10,10,10,0.92); border: 1px solid rgba(255,255,255,0.18);
+    font: 500 10px/1 var(--font-ui, 'Inter Tight'), system-ui; color: rgba(255,255,255,0.72);
+    white-space: nowrap; pointer-events: none; z-index: 4;
+  }
+  .cplan-urgent {
+    position: absolute; top: 2px; right: 2px; width: 9px; height: 9px;
+    border-radius: 50%; background: #FF7DA9;
+    box-shadow: 0 0 0 3px rgba(255,125,169,.22);
+    animation: cplanPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes cplanPulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { .cplan-urgent { animation: none; } }
+
+  /* ── Le téléphone du client sur la table ─────────────────────────────────
+     À GAUCHE, parce que la droite est déjà prise : .cplan-urgent (l'addition
+     demandée) et .tbl-server (l'initiale du serveur) y sont posées.
+     Deux niveaux d'insistance, et l'écart entre les deux est voulu :
+       · la pastille verte dit « quelqu'un lit la carte » · bon à savoir, rien
+         à faire, donc elle ne bouge pas ;
+       · le compteur ambré dit « une commande attend » · tant que personne ne
+         tape, la cuisine ne la verra jamais, donc il bat. */
+  .cplan-phone {
+    position: absolute; top: 2px; left: 2px; width: 8px; height: 8px;
+    border-radius: 50%; background: var(--emerald, #3FB67A);
+    box-shadow: 0 0 0 3px rgba(63,182,122,.20);
+  }
+  .cplan-order {
+    position: absolute; top: -2px; left: -2px;
+    min-width: 17px; height: 17px; padding: 0 4px;
+    border-radius: 999px; background: #C99A2B; color: #fff;
+    font: 700 10px/17px "Inter Tight", system-ui; text-align: center;
+    box-shadow: 0 0 0 3px rgba(201,154,43,.22);
+    animation: cplanPulse 1.1s ease-in-out infinite;
+    z-index: 3; cursor: pointer;
+  }
+  @media (prefers-reduced-motion: reduce) { .cplan-order { animation: none; } }
+  /* Les mêmes pastilles sur la carte du repli non spatial et sur la démo. */
+  .tbl-cell { position: relative; }
+  .tbl-cell .cplan-phone, .tbl-cell .cplan-order { z-index: 4; }
+
+  /* La sélection et le placement d'une file d'attente étaient stylés pour la
+     seule `.tbl-cell` : sur un vrai plan, la table choisie ne se distinguait
+     de rien. */
+  .cplan-tbl.is-selected { outline: none; border-radius: 8px; box-shadow: 0 0 0 3px rgba(0,255,174,0.13), 0 0 26px rgba(0,255,174,0.20); }
+  body.is-seating .cplan-tbl.wl-seat-dim { opacity: .32; }
+  body.is-seating .cplan-tbl.wl-seat-free { outline: none; border-radius: 8px; box-shadow: 0 0 0 3px rgba(0,255,174,0.45); }
+
+  /* ═══════════════════════════════════════════════════════════════════════
+   * PLAN DE SALLE · VUE JOUR
+   * Tout ce qui précède est écrit en charbon dans les règles de base : le
+   * plan restait noir même quand la caisse était en mode jour. Le noir n'est
+   * pas retiré, il est simplement recouvert quand l'attribut de thème est
+   * absent (= mode jour). `html:not([data-caisse-theme="dark"])` pèse 0,2,1
+   * contre 0,1,0 : la surcharge gagne où qu'elle soit posée, et le chemin
+   * noir reste identique au octet près.
+   * Encre reprise du dashboard (pages-pro.js, branche jour) : papier #F7F5F0,
+   * traits rgba(10,15,13,·), l'atlas #0B6E4F à la place du mint.
+   * ─────────────────────────────────────────────────────────────────────── */
+  html:not([data-caisse-theme="dark"]) .plan-room {
+    border-color: rgba(10,15,13,0.11);
+    background: #FCFBF8;
+    box-shadow: 0 24px 52px -42px rgba(10,15,13,0.30);
+  }
+  html:not([data-caisse-theme="dark"]) .plan-room-label { color: rgba(10,15,13,0.85); }
+  html:not([data-caisse-theme="dark"]) .plan-room-label em { color: var(--ink-3); }
+  html:not([data-caisse-theme="dark"]) .plan-zone-terrasse {
+    border-color: rgba(11,110,79,0.32);
+    background: #FCFBF8;
+    box-shadow: 0 20px 44px -38px rgba(10,15,13,0.28);
+  }
+  html:not([data-caisse-theme="dark"]) .terrasse-label { color: rgb(11,110,79); }
+  html:not([data-caisse-theme="dark"]) .terrasse-label em { color: var(--ink-3); }
+  html:not([data-caisse-theme="dark"]) .cplan-room {
+    border-color: rgba(10,15,13,0.11);
+    background: #FCFBF8;
+    box-shadow: 0 24px 52px -42px rgba(10,15,13,0.30);
+  }
+  /* Le plan réel et son état vide. */
+  html:not([data-caisse-theme="dark"]) .plan-empty {
+    background: #FAF8F3;
+    border-color: rgba(10,15,13,0.07);
+  }
+  html:not([data-caisse-theme="dark"]) .plan-empty-card {
+    border-color: rgba(10,15,13,0.16);
+    background: rgba(10,15,13,0.015);
+  }
+  html:not([data-caisse-theme="dark"]) .plan-empty-ico { background: rgba(11,110,79,0.10); color: #0B6E4F; }
+  html:not([data-caisse-theme="dark"]) .plan-empty-title { color: rgba(10,15,13,0.86); }
+  html:not([data-caisse-theme="dark"]) .plan-empty-sub { color: rgba(10,15,13,0.64); } /* 5.7:1 sur le papier, 0.52 restait sous 4.5:1 */
+  html:not([data-caisse-theme="dark"]) .plan-empty-sub b { color: #0B6E4F; }
+  html:not([data-caisse-theme="dark"]) .plan-real-zone-h { color: rgba(10,15,13,0.55); }
+  html:not([data-caisse-theme="dark"]) .plan-real-zone-h em { color: var(--ink-3); }
+  /* La grille-cartes du plan réel · carte papier, trait d'état en encre. */
+  html:not([data-caisse-theme="dark"]) .tbl-cell.is-designed .tbl {
+    border-color: rgba(10,15,13,0.12);
+    background: var(--paper-elev, #FFFDFA);
+  }
+  html:not([data-caisse-theme="dark"]) .tbl-cell.is-designed.is-selected .tbl,
+  html:not([data-caisse-theme="dark"]) .tbl-cell.is-designed .tbl.is-selected {
+    border-color: #0B6E4F;
+    box-shadow: 0 0 0 3px rgba(11,110,79,0.12), 0 0 22px rgba(11,110,79,0.14);
+  }
+  html:not([data-caisse-theme="dark"]) .tbl-cell.is-designed .tbl[data-status="a-commander"]  { background: rgba(200,146,53,0.10); border-color: #C89235; }
+  html:not([data-caisse-theme="dark"]) .tbl-cell.is-designed .tbl[data-status="ka-yaklo"]     { background: rgba(11,110,79,0.10); border-color: #0B6E4F; }
+  html:not([data-caisse-theme="dark"]) .tbl-cell.is-designed .tbl[data-status="bgha-ykhlass"] { background: rgba(194,69,111,0.10); border-color: #C2456F; }
+  html:not([data-caisse-theme="dark"]) .tbl-cell.is-designed .tbl[data-status="khlass"]       { background: var(--paper-elev, #FFFDFA); border: 1.25px dotted rgba(10,15,13,0.35); }
+  html:not([data-caisse-theme="dark"]) .tbl-cell.is-designed .tbl-covers,
+  html:not([data-caisse-theme="dark"]) .tbl-cell.is-designed .tbl[data-status="bgha-ykhlass"] .tbl-covers { color: var(--ink-3); }
+  html:not([data-caisse-theme="dark"]) .tbl-cell.is-designed .tbl-status,
+  html:not([data-caisse-theme="dark"]) .tbl-cell.is-designed .tbl[data-status="bgha-ykhlass"] .tbl-status { color: rgba(10,15,13,0.45); }
+  /* Le survol en jour s'assombrit · un gain de lumière sur du papier ne se
+     voit pas. */
+  html:not([data-caisse-theme="dark"]) .tbl-cell:hover,
+  html:not([data-caisse-theme="dark"]) .tbl-cell.is-designed:hover .tbl,
+  html:not([data-caisse-theme="dark"]) .cplan-tbl:hover { filter: brightness(0.96); }
+  html:not([data-caisse-theme="dark"]) .tbl-cell:active,
+  html:not([data-caisse-theme="dark"]) .cplan-tbl:active { filter: brightness(0.92); }
+  html:not([data-caisse-theme="dark"]) .tbl-cell:focus-visible { outline-color: rgba(11,110,79,0.55); }
+  html:not([data-caisse-theme="dark"]) .tbl { box-shadow: 0 12px 26px -22px rgba(10,15,13,0.35); }
+  /* Le numéro-étiquette et la puce de durée. */
+  html:not([data-caisse-theme="dark"]) .cplan-num { color: rgba(10,15,13,0.85); }
+  html:not([data-caisse-theme="dark"]) .cplan-tbl[data-status="a-commander"]  .cplan-num { color: rgba(160,113,33,0.90); }
+  html:not([data-caisse-theme="dark"]) .cplan-tbl[data-status="ka-yaklo"]     .cplan-num { color: rgba(11,110,79,0.95); }
+  html:not([data-caisse-theme="dark"]) .cplan-tbl[data-status="bgha-ykhlass"] .cplan-num { color: rgba(194,69,111,0.95); }
+  html:not([data-caisse-theme="dark"]) .cplan-tbl[data-status="khlass"]       .cplan-num { color: var(--ink-3); }
+  html:not([data-caisse-theme="dark"]) .cplan-tbl:hover .cplan-num,
+  html:not([data-caisse-theme="dark"]) .cplan-tbl.is-selected .cplan-num { color: rgba(10,15,13,0.80); }
+  html:not([data-caisse-theme="dark"]) .cplan-since {
+    background: rgba(255,255,255,0.95);
+    border-color: rgba(10,15,13,0.14);
+    color: rgba(10,15,13,0.72);
+  }
+  html:not([data-caisse-theme="dark"]) .cplan-urgent {
+    background: #C2456F;
+    box-shadow: 0 0 0 3px rgba(194,69,111,.20);
+  }
+  html:not([data-caisse-theme="dark"]) .cplan-tbl.is-selected {
+    box-shadow: 0 0 0 3px rgba(11,110,79,0.15), 0 0 22px rgba(11,110,79,0.16);
+  }
+  html:not([data-caisse-theme="dark"]) body.is-seating .cplan-tbl.wl-seat-free {
+    box-shadow: 0 0 0 3px rgba(11,110,79,0.45);
+  }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+     * CAISSE 2026 · l'ADN cartes du dashboard (design-vexel.css, couche H).
+     * Arête 1px + levée d'1px au survol + ombre portée froide. Les contrôles
+     * (pilules, onglets, clavier) restent hors recette : la sélection y est
+     * portée par la lentille liquide, jamais par une carte. Le plan de salle
+     * garde sa propre langue (anneaux d'état) · voir la couche plan plus bas.
+     * ─────────────────────────────────────────────────────────────────────── */
+    :root {
+      --cx-card-border:        rgba(10,15,13,0.085);
+      --cx-card-border-hover:  rgba(10,15,13,0.18);
+      --cx-card-shadow:        0 18px 42px -32px rgba(10,15,13,0.34);
+      --cx-card-shadow-hover:  0 24px 54px -30px rgba(10,15,13,0.42);
+    }
+    html[data-caisse-theme="dark"] {
+      --cx-card-border:        rgba(255,255,255,0.10);
+      --cx-card-border-hover:  rgba(255,255,255,0.16);
+      --cx-card-shadow:        0 0 0 1px rgba(255,255,255,0.03), 0 18px 42px -32px rgba(0,0,0,0.8);
+      --cx-card-shadow-hover:  0 0 0 1px rgba(255,255,255,0.05), 0 0 40px -12px rgba(0,255,174,0.18);
+    }
+
+    /* Cartes de contenu : tuiles menu, cartes d'attente, stats, parts
+       d'addition, modales. L'élévation de caisse-skin.css (var(--elev-*))
+       reste maîtresse de l'ombre sur .menu-item ; l'arête vient d'ici. */
+    .menu-item, .wl-card, .split-part-card, .modal {
+      border: 1px solid var(--cx-card-border);
+    }
+    .wl-card, .split-part-card {
+      box-shadow: var(--cx-card-shadow);
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 180ms ease, box-shadow 180ms ease;
+    }
+    .wl-card:hover, .split-part-card:hover {
+      transform: translateY(-1px);
+      border-color: var(--cx-card-border-hover);
+      box-shadow: var(--cx-card-shadow-hover);
+    }
+    .menu-item:hover { border-color: var(--cx-card-border-hover); }
+
+    /* ── Nuit : corrections que le remap de jetons ne couvre pas ─────────── */
+    /* Le voile des modales s'assombrit comme sur le dashboard nuit. */
+    html[data-caisse-theme="dark"] .modal-veil { background: rgba(8,11,10,0.92); }
+    html[data-caisse-theme="dark"] .rightpanel { box-shadow: var(--elev-1); }
+    /* L'accueil plein écran garde son papier chaud en jour ; la nuit il
+       s'éteint sur charbon · l'encre remappée (claire) redevient lisible. */
+    html[data-caisse-theme="dark"] .kiwi-greet {
+      background: linear-gradient(160deg, #0C110E 0%, #0A0F0D 55%, #070B09 100%);
+    }
+    html[data-caisse-theme="dark"] .kiwi-greet h1 {
+      text-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+    html[data-caisse-theme="dark"] .kiwi-greet h1 em { color: var(--mint); }
+    /* Barres de défilement discrètes sur charbon. */
+    html[data-caisse-theme="dark"] ::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.18);
+    }
+    html[data-caisse-theme="dark"] ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    /* Le plan de salle est une console noir permanent (langage éditeur du
+       dashboard) : ses styles vivent dans la couche plan de base, plus haut.
+       Aucune surcharge thème ici · la scène ne change pas avec le thème. */
+
+    /* Retirés de la barre latérale (associé, 2026-10-27 : « on n'en a pas
+       besoin ») : la carte du caissier (nom, rôle, heure, identifiant) et les
+       deux tuiles Ticket moyen / Tables réglées. Masqués, pas supprimés : le
+       code les remplit encore et le menu « Plus » 2027 presse l'identifiant
+       caisse (#caisse-terminal-id). */
+    .sidebar .cashier-card, .sidebar .stats-section .stat-row { display: none; }
+
+    /* La récompense fidélité prête : le même bouton que « Client & fidélité »,
+       trait plein pour qu'on la voie (assets/caisse-loyalty-reward.js). */
+    .rp-reward:not(.is-on) { border-style: solid; border-color: var(--atlas); color: var(--atlas); }

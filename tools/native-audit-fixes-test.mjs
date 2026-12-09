@@ -31,7 +31,7 @@ const shellJs = read('app/src/native-shell.js');
 const swift = read('app/ios/App/App/KiwiNativeShell.swift');
 const plugin = read('app/plugins/kiwi-printer-socket/ios/Sources/KiwiPrinterSocket/KiwiPrinterSocketPlugin.swift');
 const pluginTs = read('app/plugins/kiwi-printer-socket/src/definitions.ts');
-const caisse = caisseTestSource(read('kiwi-caisse.html')).replace(/<link rel="stylesheet" href="assets\/caisse-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + read('assets/caisse-shell.css') + '</style>');
+const caisse = caisseTestSource(read('kiwi-caisse.html')).replace(/<link rel="stylesheet" href="assets\/caisse-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + readStylesheet('assets/caisse-shell.css') + '</style>');
 const dashboard = read('dashboard.html').replace(/<link rel="stylesheet" href="assets\/dashboard-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + read('assets/dashboard-shell.css') + '</style>');
 const bridge = printerTestSource() + '\n' + read('assets/printer/pairing-ui.js');
 const build = read('tools/build-app-www.mjs');

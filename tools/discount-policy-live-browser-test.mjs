@@ -17,6 +17,7 @@ import { createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import { onRequestGet as storeGet, onRequestPost as storePost } from '../functions/api/store.js';
 import { tillToken, TILL_COOKIE, makeSession, SESS_COOKIE } from '../functions/auth/_lib.js';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
@@ -45,7 +46,7 @@ const env = { DB, AUTH_SECRET: SECRET };
 const ownerCookie = `kiwi_gate=1; ${SESS_COOKIE}=${await makeSession(ACCOUNT, SECRET, 0)}`;
 const tillCookie = `kiwi_gate=1; ${TILL_COOKIE}=${await tillToken(SECRET, MERCHANT, 0)}`;
 
-const till = caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8')).replace(/<link rel="stylesheet" href="assets\/caisse-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + fs.readFileSync(path.join(ROOT, 'assets/caisse-shell.css'), 'utf8') + '</style>');
+const till = caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8')).replace(/<link rel="stylesheet" href="assets\/caisse-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + readStylesheet('assets/caisse-shell.css') + '</style>');
 const styles = [...till.matchAll(/<style[^>]*>[\s\S]*?<\/style>/g)].map(m => m[0]).join('\n');
 const links = [...till.matchAll(/<link rel="stylesheet" href="([^"]+)"[^>]*>/g)].map(m => `<link rel="stylesheet" href="/${m[1]}">`).join('');
 const modalStart = till.indexOf('<div class="modal-veil" id="remise-modal"');

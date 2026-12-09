@@ -26,6 +26,7 @@ import vm from 'node:vm';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { suite } from './browser-trace.mjs';
+const { partsOf } = createRequire(import.meta.url)('./stylesheet-source.cjs');   // a split stylesheet links all its parts
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 let checks = 0;
@@ -96,7 +97,7 @@ try {
     });
     await page.reload({ waitUntil: 'load' });
     /* Le fixture n'a pas la feuille de la clôture : sans elle, l'écran se pose dans le flux, sous d'autres boutons. */
-    await page.addStyleTag({ url: base + '/assets/caisse-shell.css' });
+    for (const f of partsOf('assets/caisse-shell.css')) await page.addStyleTag({ url: base + '/' + f });
     await page.waitForSelector('#bq-close-day', { visible: true, timeout: 8000 });
     await page.click('#bq-close-day');
     await page.waitForSelector('#bq-cloture.is-open', { visible: true, timeout: 8000 });

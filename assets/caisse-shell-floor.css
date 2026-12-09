@@ -1,0 +1,510 @@
+/* caisse-shell, file 2 of 9, linked right after caisse-shell.css. The map is at the top of caisse-shell.css. */
+    /* La légende vit sur sa propre barre noir console · le canvas de la salle
+       est toujours nuit, la légende doit rester lisible sur les deux thèmes. */
+    .legend {
+      display: flex; align-items: center; gap: 14px;
+      font: 400 11px/1 "Inter Tight", system-ui;
+      color: rgba(255,255,255,0.5);
+      background: #0D110D;
+      border: 1px solid rgba(242,239,230,0.08);
+      border-radius: 999px;
+      padding: 7px 14px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .legend-swatch {
+      width: 17px; height: 13px; border-radius: 4px; display: inline-block;
+      background: rgba(255,255,255,0.012);
+    }
+    /* La légende cite la recette noir : matière charbon + trait d'état. */
+    .legend-swatch.st-khawya { border: 1.25px solid rgba(255,255,255,0.30); }
+    .legend-swatch.st-acmd   { border: 1.25px solid #E8C067; background: rgba(232,192,103,0.08); }
+    .legend-swatch.st-yaklo  { border: 1.25px solid #00FFAE; background: rgba(0,255,174,0.14); }
+    .legend-swatch.st-bill   { border: 1.25px solid #FF7DA9; background: rgba(255,125,169,0.10); }
+    .legend-swatch.st-khlass { border: 1.25px dotted rgba(255,255,255,0.40); }
+
+    /* ===========================================================
+       TACTILE · iPad (pointeur grossier, ≤ 1194 px) · l'en-tête « Plan de
+       salle ». Le titre se cassait en trois lignes et « À commander » en
+       deux : le sélecteur d'étage et la barre d'états écrasaient le titre
+       au lieu de passer à la ligne. Ici le titre tient sur une ligne (voir
+       white-space plus haut), la légende descend d'une rangée quand la
+       place manque, et son texte remonte de 11 à 12,5 px · blanc 50 % → 74 %
+       · pour rester lisible à bout de bras sur le noir console.
+       Les laptops (hover) ne sont pas concernés.
+       =========================================================== */
+    @media only screen and (hover: none) and (pointer: coarse) and (max-width: 1194px) {
+      .main-head { padding: 12px 18px 10px; row-gap: 8px; }
+      .main-title { font-size: 17px; }
+      .main-title em { font-size: 13.5px; margin-inline-start: 7px; }
+      .legend {
+        gap: 13px; padding: 8px 14px;
+        font-size: 12.5px;
+        color: rgba(255,255,255,0.74);
+      }
+      .legend-swatch { width: 18px; height: 14px; }
+    }
+
+    .view {
+      flex: 1;
+      padding: 6px 20px 20px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .view.is-active { display: flex; }
+    .view-salle { gap: 12px; overflow-y: auto; }
+    /* A paired store inserts its real plan after the demo canvases. The demo
+       floor counter must not reserve a row before that plan. */
+    .view-salle.has-real-plan { padding-top: 0; }
+    .view-salle.has-real-plan > .plan-footer { display: none; }
+    .view-salle.has-real-plan .plan-real { padding-top: 2px; }
+    .view-salle.has-real-plan .plan-real-zone-h { margin-bottom: 7px; }
+    .view-salle.has-real-plan .cplan-room { margin-top: 0; }
+    .main-head[data-mode-section="salle"] { padding-bottom: 8px; }
+
+    /* ---------- Waitlist (liste d'attente) ---------- */
+    .view-waitlist { gap: 0; }
+    .ma-btn.wl-add-btn { flex: 0 0 auto; width: auto; padding: 0 18px; height: 42px; font-size: 13.5px; }
+    .wl-list {
+      flex: 1; min-height: 0; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px;
+      padding-inline-end: 4px;
+    }
+    .wl-card {
+      display: flex; align-items: center; gap: 16px;
+      background: var(--paper-mute);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 14px 18px;
+    }
+    .wl-pos {
+      flex: 0 0 auto;
+      width: 30px; height: 30px; border-radius: 50%;
+      background: var(--forest); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: var(--mono); font-size: 13px; font-weight: 600;
+    }
+    .wl-main { flex: 1; min-width: 0; }
+    .wl-name { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .wl-meta { display: flex; align-items: center; gap: 10px; margin-top: 5px; font-size: 12px; color: var(--ink-3); flex-wrap: wrap; }
+    .wl-size { display: inline-flex; align-items: center; gap: 5px; }
+    .wl-meta svg { width: 13px; height: 13px; }
+    .wl-pref {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--mint-tint); color: var(--forest);
+      border: 1px solid var(--mint-edge);
+      border-radius: 999px; padding: 3px 9px;
+      font-size: 11px; font-weight: 600;
+    }
+    .wl-wait { font-family: var(--mono); color: var(--ink-4); }
+    .wl-acts { display: flex; gap: 8px; flex: 0 0 auto; }
+    .wl-act {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 38px; padding: 0 14px; border-radius: var(--r-lg);
+      font-size: 13px; font-weight: 600;
+      transition: filter 150ms ease, background 150ms ease, transform 120ms ease;
+    }
+    .wl-act svg { width: 15px; height: 15px; }
+    .wl-act:active { transform: scale(0.97); }
+    .wl-act.seat { background: var(--gradient); color: #fff; }
+    .wl-act.seat:hover { filter: brightness(1.06); }
+    .wl-act.remove { background: transparent; color: var(--ink-3); border: 1px solid var(--line); }
+    .wl-act.remove:hover { background: var(--paper-mute); color: var(--ink-2); }
+    .wl-empty {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; color: var(--ink-4); text-align: center;
+    }
+    .wl-empty svg { width: 40px; height: 40px; stroke-width: 1.5; color: var(--mint-edge); }
+    .wl-empty-title { font-size: 15px; font-weight: 600; color: var(--ink-3); }
+    .wl-empty-sub { font-size: 12.5px; max-width: 280px; }
+    .modal.modal-waitlist { width: 400px; max-width: calc(100vw - 48px); }
+    .wl-input {
+      width: 100%; height: 46px; border-radius: var(--r-lg);
+      background: var(--paper-mute); border: 1px solid var(--line);
+      padding: 0 14px; font-size: 15px; color: var(--ink);
+    }
+    .wl-input::placeholder { color: var(--ink-4); }
+    .wl-input:focus { outline: none; border-color: var(--forest); background: var(--surface); }
+    .wl-pref-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 12px 0 4px; }
+    .wl-pref-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 14px; border-radius: 999px;
+      background: var(--paper-mute); color: var(--ink-2);
+      font-size: 13px; font-weight: 600;
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .wl-pref-chip svg { width: 14px; height: 14px; }
+    .wl-pref-chip:hover { background: var(--wash); }
+    .wl-pref-chip.is-active { background: var(--forest); color: #fff; }
+    /* hide the addition panel in waitlist mode · the list spans full width */
+    body[data-mode="waitlist"] .rightpanel { display: none; }
+    /* waitlist · seating on the Plan de salle */
+    .wl-seat-banner {
+      display: none;
+      align-items: center; justify-content: space-between; gap: 16px;
+      padding: 12px 24px;
+      background: var(--gradient); color: #fff;
+    }
+    body.is-seating .wl-seat-banner { display: flex; }
+    body.is-seating .rightpanel { display: none; }
+    .wl-seat-banner-text { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; min-width: 0; }
+    .wl-seat-banner-text svg { width: 18px; height: 18px; flex: 0 0 18px; }
+    .wl-seat-banner-text em { font-style: normal; font-weight: 500; opacity: 0.85; }
+    .wl-seat-banner-cancel {
+      flex: 0 0 auto;
+      background: rgba(255,255,255,0.16); color: #fff;
+      padding: 8px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 600;
+      transition: background 150ms ease;
+    }
+    .wl-seat-banner-cancel:hover { background: rgba(255,255,255,0.26); }
+    /* free tables pop, occupied tables dim while choosing */
+    body.is-seating .tbl-cell.wl-seat-dim { opacity: 0.32; }
+    body.is-seating .tbl-cell.wl-seat-free .tbl { box-shadow: 0 0 0 3px rgba(0,255,174,0.45); }
+
+    /* ---------- Floor toggle (rez-de-chaussée / 1er étage) ---------- */
+    .plan-head-left {
+      display: flex; align-items: center; gap: 14px;
+    }
+    .floor-toggle {
+      display: inline-flex;
+      background: var(--paper-mute);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .floor-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 12px; font-weight: 500;
+      color: var(--ink-3);
+      border: none; background: transparent;
+      cursor: pointer;
+      transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+    }
+    .floor-pill i, .floor-pill svg { width: 13px; height: 13px; }
+    .floor-pill i, .floor-pill svg, .floor-pill span, .floor-pill sup { pointer-events: none; }
+    .floor-pill sup { font-size: 9px; vertical-align: super; margin-inline-end: 1px; }
+    .floor-pill:hover { color: var(--ink); }
+    .floor-pill.is-active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-1);
+    }
+
+    /* ---------- Plan canvas (one per floor) ---------- */
+    .plan-canvas {
+      position: relative;
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    .plan-canvas.is-active { display: flex; }
+
+    /* ---------- Plan room (the architectural box) ----------
+       Console noir, toujours · le canvas de la salle reprend l'éditeur
+       plan-de-salle NOIR du dashboard, quel que soit le thème de la caisse :
+       charbon #040504, arête blanche faible, tables fantômes, l'état en lumière. */
+    .plan-room {
+      position: relative;
+      width: 100%;
+      border: 1.5px solid rgba(255,255,255,0.13);
+      border-radius: 18px;
+      box-shadow: 0 34px 70px -40px rgba(0,0,0,0.9);
+      overflow: hidden;
+      background: #040504;
+    }
+    /* Les salles se dimensionnent par l'aspect-ratio de leur plan logique
+       (cplan-room) · plus de flex-basis fixe, le canvas défile. */
+    .plan-room-rdc,
+    .plan-room-etage { flex: 0 0 auto; }
+
+    /* Le plan logique injecté (renderer noir unifié) vit DANS le cadre
+       .plan-room / .plan-zone-terrasse de la démo : on neutralise son
+       propre cadre pour ne pas doubler la bordure. */
+    .plan-room .cplan-room,
+    .plan-zone-terrasse .cplan-room {
+      max-width: none;
+      margin: 0;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      background: transparent;
+    }
+
+    .plan-room-label {
+      position: absolute;
+      top: 12px; left: 18px;
+      font-family: var(--ui-sans, 'Inter Tight', system-ui, sans-serif);
+      font-size: 11px; font-weight: 600;
+      color: rgba(242,239,230,0.78);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .plan-room-label em {
+      font-family: var(--serif, 'Inter Tight', serif);
+      font-weight: 400;
+      text-transform: none;
+      color: rgba(242,239,230,0.42);
+      letter-spacing: 0;
+      margin-inline-start: 6px;
+      font-size: 13px;
+    }
+    .plan-room-label sup { font-size: 8px; vertical-align: super; }
+
+    /* ---------- Terrasse (extérieur, sous la salle RDC) ---------- */
+    .plan-zone-terrasse {
+      position: relative;
+      flex: 0 0 auto;
+      border: 1.5px dashed rgba(0,255,174,0.30);
+      border-radius: 18px;
+      box-shadow: 0 24px 50px -36px rgba(0,0,0,0.85);
+      overflow: hidden;
+      background: #040504;
+    }
+    .terrasse-label {
+      color: rgba(0,255,174,0.70);
+    }
+    .terrasse-label em { color: rgba(242,239,230,0.42); }
+
+    /* ---------- Footer · compteur de tables sur l'étage actif ---------- */
+    .plan-footer {
+      display: flex; justify-content: flex-end; align-items: center;
+      padding: 2px 6px;
+      font-size: 11px; color: var(--ink-4);
+      letter-spacing: 0.04em;
+      font-feature-settings: "tnum" 1;
+      flex: 0 0 auto;
+    }
+    .plan-floor-count::before {
+      content: "·";
+      margin-inline-end: 8px;
+      opacity: 0.4;
+    }
+
+    /* ---------- Table layer (positioning context for absolute tables) ---------- */
+    .table-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .table-layer > * { pointer-events: auto; }
+
+    /* ---------- Real store: designed plan grid + empty state ---------- */
+    /* Le plan réel vit dans le même cadre console que la salle démo. */
+    .plan-real { display: flex; flex-direction: column; gap: 16px; width: 100%; height: 100%; min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 6px 2px 70px; background: transparent; border: none; }
+    .plan-empty { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 320px; background: #020302; border: 1px solid rgba(255,255,255,0.06); border-radius: 20px; }
+    .plan-empty-card { max-width: 440px; text-align: center; padding: 44px 36px; border: 1.5px dashed rgba(255,255,255,0.19); border-radius: 20px; background: rgba(255,255,255,0.02); }
+    .plan-empty-ico { width: 54px; height: 54px; margin: 0 auto 18px; border-radius: 15px; display: flex; align-items: center; justify-content: center; background: rgba(0,255,174,0.10); color: #00FFAE; }
+    .plan-empty-ico svg { width: 26px; height: 26px; }
+    .plan-empty-title { font: 600 17px/1.3 "Inter Tight", system-ui; color: rgba(242,239,230,0.88); margin-bottom: 9px; letter-spacing: -.01em; }
+    .plan-empty-sub { font: 400 13px/1.6 "Inter Tight", system-ui; color: rgba(242,239,230,0.5); }
+    .plan-empty-sub b { color: #00FFAE; font-weight: 600; }
+    .plan-real-zone-h { font: 600 11px/1 "Inter Tight", system-ui; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,0.5); margin: 0 2px 11px; }
+    .plan-real-zone-h em { font-style: normal; font-weight: 500; color: rgba(255,255,255,0.3); }
+    .plan-real-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; }
+    /* Designed table = grid card (not the absolute canvas node) */
+    .tbl-cell.is-designed { position: static; width: auto; height: auto; cursor: pointer; user-select: none; }
+    .tbl-cell.is-designed .tbl { position: static; inset: auto; width: 100%; height: auto; min-height: 84px; display: flex; flex-direction: column; gap: 6px; padding: 12px 13px; border-radius: 13px; border: 1.25px solid rgba(255,255,255,0.13); background: #0D110D; box-shadow: none; transition: filter .12s ease, box-shadow .12s ease; }
+    .tbl-cell.is-designed:hover .tbl { filter: brightness(1.25); }
+    .tbl-cell.is-designed.is-selected .tbl, .tbl-cell.is-designed .tbl.is-selected { outline: none; border-color: #7DF2B0; box-shadow: 0 0 0 3px rgba(0,255,174,0.13), 0 0 26px rgba(0,255,174,0.20); }
+    /* Statut en lumière aussi sur la grille-cartes : charbon + trait d'état. */
+    .tbl-cell.is-designed .tbl[data-status="a-commander"]  { background: rgba(232,192,103,0.08); border-color: #E8C067; }
+    .tbl-cell.is-designed .tbl[data-status="ka-yaklo"]     { background: rgba(0,255,174,0.10); border-color: #00FFAE; }
+    .tbl-cell.is-designed .tbl[data-status="bgha-ykhlass"] { background: rgba(255,125,169,0.10); border-color: #FF7DA9; }
+    .tbl-cell.is-designed .tbl[data-status="khlass"]       { background: #0D110D; border: 1.25px dotted rgba(255,255,255,0.40); }
+    .tbl-cell.is-designed .tbl-head { display: flex; align-items: baseline; justify-content: space-between; }
+    .tbl-cell.is-designed .tbl-num { font: 600 16px/1 "Inter Tight", system-ui; letter-spacing: -.02em; }
+    .tbl-cell.is-designed .tbl-covers { font: 500 11px/1 "Inter Tight", system-ui; color: rgba(255,255,255,0.35); }
+    .tbl-cell.is-designed .tbl[data-status="bgha-ykhlass"] .tbl-covers { color: rgba(255,255,255,0.35); }
+    .tbl-cell.is-designed .tbl-status { font: 500 11px/1 "Inter Tight", system-ui; color: rgba(255,255,255,0.4); }
+    .tbl-cell.is-designed .tbl[data-status="bgha-ykhlass"] .tbl-status { color: rgba(255,255,255,0.4); }
+    .tbl-cell.is-designed .tbl-server { position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 9px/1 "Inter Tight", system-ui; color: var(--server-badge-ink, #fff); }
+
+    /* Équipe drawer · empty roster nudge */
+    .team-empty { padding: 22px 14px; text-align: center; }
+    .team-empty-t { font: 600 14px/1.3 "Inter Tight", system-ui; color: var(--ink); margin-bottom: 7px; }
+    .team-empty-s { font: 400 12px/1.55 "Inter Tight", system-ui; color: var(--ink-3); }
+    .team-empty-s b { color: var(--forest); font-weight: 600; }
+
+    /* ---------- Table cell (absolute on the plan) ---------- */
+    .tbl-cell {
+      position: absolute;
+      cursor: pointer;
+      user-select: none;
+      transition: filter 150ms ease;
+      z-index: 2;
+    }
+    /* Console noir : le survol est un gain de lumière, jamais un déplacement. */
+    .tbl-cell:hover { filter: brightness(1.25); }
+    .tbl-cell:active { filter: brightness(1.1); }
+    .tbl-cell:focus-visible { outline: 2px solid rgba(0,255,174,0.55); outline-offset: 3px; border-radius: 8px; }
+
+    /* Les chaises sont désormais dessinées en SVG par le renderer noir
+       unifié (coches teintées par l'état) · plus de mobilier DOM. */
+
+    /* ---------- Tabletop · matière charbon, état en lumière ---------- */
+    .tbl {
+      position: relative;
+      width: 100%; height: 100%;
+      border-radius: 7px;
+      padding: 4px 6px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
+      overflow: hidden;
+      box-shadow: 0 14px 28px -18px rgba(0,0,0,0.85);
+    }
+    /* Round table shape · même charbon, forme seule change */
+    .tbl-cell.is-round .tbl {
+      border-radius: 50%;
+      padding: 12% 14%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      gap: 1px;
+    }
+    .tbl-cell.is-round .tbl-head {
+      text-align: center;
+      flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 2px;
+    }
+    /* Server badge: pinned at top-of-circle instead of bounding-box corner */
+    .tbl-cell.is-round .tbl-server {
+      top: -8px; right: auto;
+      left: 50%; transform: translateX(-50%);
+    }
+    /* Square table · same as rect, just hint via dimensions */
+    .tbl-cell.is-square .tbl { border-radius: 4px; }
+
+    /* Status & elapsed text are hidden · color encodes status, badge encodes
+       server. The cell shows only: table number + covers count + server avatar
+       + (if urgent) the pulsing red dot. Exception : la puce « depuis N mn »
+       du plan noir (.cplan-since), qui vient de l'éditeur du dashboard. */
+    .tbl-status,
+    .tbl-elapsed:not(.cplan-since) { display: none !important; }
+
+    /* The number is THE label on the floor plan. Centered, quiet, precise. */
+    .tbl-head {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 1px;
+      flex: 1;
+      font-feature-settings: "tnum" 1;
+    }
+    .tbl-num {
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      font-size: 13px;
+      line-height: 1;
+      color: inherit;
+    }
+    /* Les couverts n'apparaissent qu'au survol · l'éditeur noir garde le calme. */
+    .tbl-covers {
+      font-family: var(--ui-sans, 'Inter Tight', system-ui, sans-serif);
+      font-weight: 400;
+      font-size: 10.5px;
+      line-height: 1;
+      opacity: 0;
+      transition: opacity 150ms ease;
+    }
+    .tbl-cell:hover .tbl-covers,
+    .tbl.is-selected .tbl-covers { opacity: 0.5; }
+    /* Small 2-tops · fit-to-cell */
+    .tbl-cell .tbl.size-2 .tbl-num    { font-size: 11px; }
+    .tbl-cell .tbl.size-2 .tbl-covers { font-size: 9.5px; }
+    /* 6-tops and round centerpiece · extra presence */
+    .tbl-cell.is-round.size-6 .tbl-num,
+    .tbl-cell .tbl.size-6 .tbl-num    { font-size: 15px; }
+    .tbl-cell .tbl.size-6 .tbl-covers { font-size: 11px; }
+
+    /* ── Statut noir console, façon dashboard (PDS_STATUS_RING_NOIR) ────
+       Trois langages de trait : plein faible (libre), plein lumineux
+       (état actif), pointillé (réglée). La matière reste charbon ; seul
+       ka-yaklo a droit au halo menthe. Mêmes valeurs que pages-pro. */
+    .tbl {
+      background: linear-gradient(180deg, #101312 0%, #050605 100%);
+      color: rgba(255,255,255,0.40);
+      border: 1.25px solid rgba(255,255,255,0.30);
+    }
+    .tbl .tbl-num    { color: rgba(255,255,255,0.40); }
+    .tbl .tbl-covers { color: rgba(255,255,255,0.60); }
+    .tbl-cell:hover .tbl-num { color: rgba(255,255,255,0.75); }
+
+    /* khawya · libre : fantôme, plein faible (le défaut ci-dessus) */
+
+    /* à commander · assise, commande pas prise : trait ambre + voile */
+    .tbl[data-status="a-commander"] {
+      border-color: #E8C067;
+      background: linear-gradient(180deg, rgba(232,192,103,0.10) 0%, rgba(232,192,103,0.05) 100%), linear-gradient(180deg, #101312 0%, #050605 100%);
+    }
+    .tbl[data-status="a-commander"] .tbl-num { color: rgba(232,192,103,0.80); }
+
+    /* ka-yaklo · en train de manger : menthe, la seule qui rayonne */
+    .tbl[data-status="ka-yaklo"] {
+      border-color: #00FFAE;
+      background: linear-gradient(180deg, rgba(0,255,174,0.16) 0%, rgba(0,255,174,0.08) 100%), linear-gradient(180deg, #101312 0%, #050605 100%);
+      box-shadow: 0 0 22px rgba(0,255,174,0.18), 0 14px 28px -18px rgba(0,0,0,0.85);
+    }
+    .tbl[data-status="ka-yaklo"] .tbl-num { color: rgba(0,255,174,0.90); }
+
+    /* bgha-ykhlass · addition demandée : rose qui appelle (état caisse) */
+    .tbl[data-status="bgha-ykhlass"] {
+      border-color: #FF7DA9;
+      background: linear-gradient(180deg, rgba(255,125,169,0.12) 0%, rgba(255,125,169,0.06) 100%), linear-gradient(180deg, #101312 0%, #050605 100%);
+      animation: noir-call 2.6s cubic-bezier(.22,.7,.3,1) infinite;
+    }
+    .tbl[data-status="bgha-ykhlass"] .tbl-num { color: rgba(255,125,169,0.90); }
+    .tbl[data-status="bgha-ykhlass"] .urgent-dot {
+      position: absolute; top: 8px; right: 8px;
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #FF7DA9;
+      animation: pulse-dot 1.4s infinite;
+      box-shadow: 0 0 0 0 rgba(255,125,169,.55);
+    }
+
+    /* L'appel vit dans un anneau de lumière qui s'évase · la matière ne bouge pas.
+       (.tbl est overflow:hidden, donc le ping s'exprime en box-shadow.) */
+    @keyframes noir-call {
+      0%, 62% { box-shadow: 0 0 0 0 rgba(255,125,169,0.35), 0 14px 28px -18px rgba(0,0,0,0.85); }
+      100%    { box-shadow: 0 0 0 12px rgba(255,125,169,0), 0 14px 28px -18px rgba(0,0,0,0.85); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tbl[data-status="bgha-ykhlass"] { animation: none; }
+    }
+
+    /* khlass · réglée : pointillé qui s'efface */
+    .tbl[data-status="khlass"] {
+      border: 1.25px dotted rgba(255,255,255,0.40);
+    }
+    .tbl[data-status="khlass"] .tbl-num,
+    .tbl[data-status="khlass"] .tbl-covers { color: rgba(255,255,255,0.30); }
+
+    /* Sélection · liseré menthe clair + double halo, comme l'éditeur. */
+    .tbl.is-selected {
+      border-color: #7DF2B0;
+      box-shadow: 0 0 0 3px rgba(0,255,174,0.13), 0 0 26px rgba(0,255,174,0.20);
+    }
+
+    /* ---------- Vente rapida (menu) view ---------- */
+    .vrap-meta {
+      font-size: 11px; color: var(--ink-4);
+      display: flex; align-items: center; gap: 8px;
+      font-feature-settings: "tnum" 1;
+    }
+    .vrap-meta .dot-sep { color: var(--ink-4); }
+
+    .view-vrap { padding-top: 10px; }
+

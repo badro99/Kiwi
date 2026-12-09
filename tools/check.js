@@ -270,10 +270,14 @@ section('Forbidden patterns');
   // tools/ink-debt-browser-test.mjs checks what actually paints.
   const INK_SCOPE = [...CSS_FILES, ...JS_FILES, path.join(ROOT, 'dashboard.html')];
   const inkCounts = [];
+  // CSS comments can document the forbidden spelling without painting it.
+  const inkOf = (f) => ((f.endsWith('.css') ? read(f).replace(/\/\*[\s\S]*?\*\//g, '') : read(f)).match(/background(?:-color)?\s*:\s*var\(--ink\)/g) || []).length;
+  // A split stylesheet (tools/stylesheet-parts.json) is counted whole, under its first file.
+  const inkParts = new Set(Object.values(require('./stylesheet-source.cjs').PARTS).flat());
+  const { partsOf } = require('./stylesheet-source.cjs');
   for (const f of INK_SCOPE) {
-    // CSS comments can document the forbidden spelling without painting it.
-    const src = f.endsWith('.css') ? read(f).replace(/\/\*[\s\S]*?\*\//g, '') : read(f);
-    const n = (src.match(/background(?:-color)?\s*:\s*var\(--ink\)/g) || []).length;
+    if (inkParts.has(path.relative(ROOT, f))) continue;
+    const n = partsOf(path.relative(ROOT, f)).reduce((sum, r) => sum + inkOf(path.join(ROOT, r)), 0);
     // assets/caisse-shell.css was the caisse's inline <style> until 2026-10-21,
     // outside this scope, and came out with five of these (the caisse's own
     // --ink token). They may go down, never up. assets/orderpro-page.css est

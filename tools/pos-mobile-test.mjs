@@ -2,6 +2,7 @@ import maisonSource from './pos-maison-test-source.cjs';
 import caisseTestSource from './caisse-test-source.cjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const root = new URL('../', import.meta.url);
 const read = (file) => maisonSource(fs.readFileSync(new URL(file, root), 'utf8'));
@@ -9,7 +10,7 @@ const css = read('assets/pos-mobile.css');
 const skin = read('assets/caisse-skin.css');
 const js = read('assets/pos-mobile.js');
 const scan = read('assets/retail-scan.css');
-const html = caisseTestSource(read('kiwi-caisse.html')).replace(/<link rel="stylesheet" href="assets\/caisse-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + read('assets/caisse-shell.css') + '</style>');
+const html = caisseTestSource(read('kiwi-caisse.html')).replace(/<link rel="stylesheet" href="assets\/caisse-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + readStylesheet('assets/caisse-shell.css') + '</style>');
 const sw = read('kiwi-sw.js');
 
 let controls = 0;
