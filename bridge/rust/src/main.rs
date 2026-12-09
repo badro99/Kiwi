@@ -16,6 +16,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+const RELAY_MAX_RESPONSE_BYTES: u64 = 8 * 1024 * 1024;
 const NAME: &str = "kiwi-printer-bridge";
 const PAGE: &str = include_str!("local-page.html");
 const WIN_RAW_PS: &str = include_str!("win-raw.ps1");
@@ -402,14 +403,33 @@ impl App {
             self.open(t, &mut c).is_ok()
         }
     }
-    fn tcp(&self, t: &Value, b: &[u8]) -> Result<usize, String> {
+    /* Ce que le relais doit faire d'un ticket raté (même règle que bridge/server.js
+     * writeWithReopen et le pont Android, RelayClient) :
+     *   · l'ouverture échoue → rien n'est sorti, « failed », le serveur le remet en file ;
+     *   · une prise RÉUTILISÉE casse à l'écriture → l'imprimante avait fermé une prise
+     *     au repos sans qu'on le voie : on rouvre une fois ;
+     *   · une prise NEUVE casse en cours d'écriture, ou l'écriture dépasse son délai
+     *     → des octets ont pu sortir, « uncertain » : jamais réimprimé à l'aveugle.
+     * Jusqu'à 1.5.0 tout repartait en « failed ». */
+    fn tcp(&self, t: &Value, b: &[u8]) -> Result<usize, PrintErr> {
         let ch = self.channel(t);
         let mut c = ch.lock().unwrap();
-        let (reused, connect) = self.open(t, &mut c)?;
-        let start = now();
-        if let Err(e) = c.socket.as_mut().unwrap().write_all(b) {
+        let (mut reused, mut connect) = self.open(t, &mut c)?;
+        let mut start = now();
+        while let Err(e) = c.socket.as_mut().unwrap().write_all(b) {
             c.socket = None;
-            return Err(tcp_error(e, &format!("{}:{}", string(&t["ip"]), t["port"])));
+            let timeout = matches!(e.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock);
+            if reused && !timeout {
+                let (again, ms) = self.open(t, &mut c)?;
+                reused = again;
+                connect += ms;
+                start = now();
+                continue;
+            }
+            return Err(PrintErr {
+                msg: tcp_error(e, &format!("{}:{}", string(&t["ip"]), t["port"])),
+                uncertain: true,
+            });
         }
         let at = now();
         let write = at - start;
@@ -461,8 +481,25 @@ impl App {
         };
         match result {
             Ok(r) | Err(ureq::Error::Status(_, r)) => {
+                /* Une réponse du relais tient sous 8 Mo (5 tickets de 700 Ko en base64,
+                 * functions/api/print/_relay.js). Au-delà (portail captif, proxy), on
+                 * refuse sans tout lire en mémoire, comme bridge/server.js. */
+                use std::io::Read;
                 let status = r.status();
-                (status, r.into_json().unwrap_or(Value::Null), String::new())
+                let mut buf = Vec::new();
+                let read = r
+                    .into_reader()
+                    .take(RELAY_MAX_RESPONSE_BYTES + 1)
+                    .read_to_end(&mut buf);
+                if buf.len() as u64 > RELAY_MAX_RESPONSE_BYTES {
+                    return (status, Value::Null, "response-too-large".into());
+                }
+                let json = if read.is_ok() {
+                    serde_json::from_slice(&buf).unwrap_or(Value::Null)
+                } else {
+                    Value::Null
+                };
+                (status, json, String::new())
             }
             Err(ureq::Error::Transport(e)) => {
                 use std::error::Error;
@@ -563,7 +600,7 @@ impl App {
             }
         }
     }
-    fn print_job(self: &Arc<Self>, j: &Value) -> Result<usize, String> {
+    fn print_job(self: &Arc<Self>, j: &Value) -> Result<usize, PrintErr> {
         let t = clean(&j["target"]).ok_or("printer-target-not-local")?;
         if j["kind"] == "wake" {
             if t["ip"].is_null() || !allowed(&self.cfg.read(), &t) {
@@ -582,9 +619,9 @@ impl App {
         }
         self.print(&t, &b)
     }
-    fn print(&self, t: &Value, b: &[u8]) -> Result<usize, String> {
+    fn print(&self, t: &Value, b: &[u8]) -> Result<usize, PrintErr> {
         if let Some(n) = t["osPrinter"].as_str() {
-            self.os_print(n, b)
+            Ok(self.os_print(n, b)?)
         } else {
             self.tcp(t, b)
         }
@@ -592,6 +629,23 @@ impl App {
 }
 fn err(s: &str) -> Value {
     json!({"ok":false,"error":s})
+}
+/* Un ticket raté. `uncertain` : la prise était ouverte et des octets sont partis,
+ * le ticket est peut-être déjà sur le papier. */
+#[derive(Debug)]
+struct PrintErr {
+    msg: String,
+    uncertain: bool,
+}
+impl From<String> for PrintErr {
+    fn from(msg: String) -> Self {
+        PrintErr { msg, uncertain: false }
+    }
+}
+impl From<&str> for PrintErr {
+    fn from(msg: &str) -> Self {
+        PrintErr { msg: msg.into(), uncertain: false }
+    }
 }
 fn tcp_error(e: std::io::Error, addr: &str) -> String {
     match e.kind() {
@@ -968,8 +1022,9 @@ fn relay_loop(a: Arc<App>) {
                     Err(e) => {
                         let mut r = a.relay.lock().unwrap();
                         r.failed += 1;
-                        r.error = e.clone();
-                        json!({"action":"ack","id":job["id"],"ok":false,"outcome":"failed","error":e.chars().take(300).collect::<String>()})
+                        r.error = e.msg.clone();
+                        let outcome = if e.uncertain { "uncertain" } else { "failed" };
+                        json!({"action":"ack","id":job["id"],"ok":false,"outcome":outcome,"error":e.msg.chars().take(300).collect::<String>()})
                     }
                 };
                 let timing = a.timing.lock().unwrap().clone();
@@ -1293,7 +1348,13 @@ fn handle(a: Arc<App>, mut req: tiny_http::Request, p: u16) {
                     200,
                     json!({"ok":true,"bytes":bytes,"via":if name.is_empty(){"tcp"}else{"os"},"timing":*a.timing.lock().unwrap()}),
                 ),
-                Err(e) => send(req, 502, err(&e)),
+                Err(e) => {
+                    let mut body = err(&e.msg);
+                    if e.uncertain {
+                        body["uncertain"] = json!(true);
+                    }
+                    send(req, 502, body)
+                }
             }
         }
     }

@@ -98,6 +98,21 @@ ok(pkg.dependencies['kiwi-printer-socket'] === 'file:plugins/kiwi-printer-socket
   plugin = true; cfg = {}; await ctx.nativeSocketFirst(bytes, null, next);
   strict.equal(sends.length, 3, 'run: missing plugin or IP bypasses socket');
   strict.equal(fallback, 4);
+  /* Run: a send cut after the connection opened may already be on paper. It
+   * must come back uncertain and never reach the bridge or the relay. */
+  plugin = true; cfg = { ip: '192.0.2.1' };
+  for (const code of ['send-timeout', 'send-failed']) {
+    answer = { ok: false, code, uncertain: true };
+    const r = await ctx.nativeSocketFirst(bytes, null, next);
+    strict.equal(r.uncertain, true, `run: ${code} stays uncertain`);
+    strict.equal(r.reason, code);
+  }
+  strict.equal(fallback, 4, 'run: an uncertain socket send never falls through to a second transport');
+  answer = { ok: false, code: 'timeout' };
+  const plain = await ctx.nativeSocketFirst(bytes, null, next);
+  strict.equal(plain.via, 'fallback', 'run: a connection that never opened still falls through');
+  strict.equal(fallback, 5);
+  pass += 5;
 }
 
 console.log('print-socket-test: ' + pass + ' contrôles' + (process.exitCode ? ' · ÉCHEC' : ' ✓'));

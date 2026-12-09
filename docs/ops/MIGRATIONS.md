@@ -175,6 +175,12 @@ destructive migration and needs the owner's go-ahead.
   refuses an index that is only the leading columns of another index on the same
   table (every write pays for it twice), with named exceptions. When you add a
   route query on a hot path, add it to `HOT` there.
+- **Keys.** SQLite lets a TEXT primary key of a rowid table take NULL, more than
+  once. Since 0046 a `<table>_pk_not_null` trigger refuses that on every such
+  table, without rebuilding anything. `tools/d1-key-guard-test.mjs` makes a new
+  table either write `TEXT PRIMARY KEY NOT NULL` or add its trigger, checks that
+  every static INSERT in `functions/` names its key, and that every write to
+  `sales` names `amount_cents` (the column stays nullable for pre-cents rows).
 
 ## `tools/d1-schema.mjs --apply --yes`
 

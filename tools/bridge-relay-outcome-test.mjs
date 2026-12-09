@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* tools/bridge-relay-outcome-test.mjs · what the REAL desktop bridge (bridge/server.js,
- * run as a child process) tells the cloud relay after each kind of printer failure.
+ * run as a child process, or the Rust bridge with KIWI_BRIDGE_BIN) tells the cloud
+ * relay after each kind of printer failure.
  *
  * The relay (functions/api/print/jobs.js) requeues a « failed » ticket and prints it
  * again ten seconds later; an « uncertain » one is held for a person to decide. Until
@@ -97,7 +98,10 @@ fs.writeFileSync(cfgPath, JSON.stringify({
   relay: { token, merchant: 'outcome-shop', name: 'outcome-bridge', bridgeId: 'b-outcome', at: Date.now() },
 }), { mode: 0o600 });
 const bridgePort = 9300 + (process.pid % 90);
-const child = spawn(process.execPath, [path.join(ROOT, 'bridge/server.js')], {
+/* KIWI_BRIDGE_BIN: the native Rust bridge, as tools/bridge-rust-parity-test.mjs
+ * runs it. Same environment, same relay protocol, same verdicts. */
+const BRIDGE_BIN = process.env.KIWI_BRIDGE_BIN;
+const child = spawn(BRIDGE_BIN || process.execPath, BRIDGE_BIN ? [] : [path.join(ROOT, 'bridge/server.js')], {
   env: { ...process.env, KIWI_BRIDGE_PORT: String(bridgePort), KIWI_BRIDGE_CONFIG: cfgPath, HOME: dir,
     KIWI_RELAY_URL: 'http://127.0.0.1:' + relayPort, KIWI_PRINTER_KEEPALIVE_MS: '600000' },
   stdio: ['ignore', 'pipe', 'pipe'],

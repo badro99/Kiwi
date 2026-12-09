@@ -599,6 +599,8 @@ for (const test of [
   /* migrations/ (wrangler d1 migrations) appliquées en mémoire = schema.sql, à la colonne près. */
   'd1-migrations-test.mjs',
   'd1-query-plan-test.mjs',
+  /* Clé primaire TEXT jamais NULL (déclencheurs 0046) ; chaque vente écrite porte amount_cents. */
+  'd1-key-guard-test.mjs',
   'runtime-ddl-test.mjs',
   'runtime-ddl-routes-test.mjs',
   'schema-minimum-test.mjs', 'schema-ledger-test.mjs', 'js-files-test.mjs',

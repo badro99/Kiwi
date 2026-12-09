@@ -150,14 +150,14 @@ export function bridgeVersionFrom(request) {
 /* La dernière version de l'app Android, celle de /downloads/kiwi-print-bridge.apk.
    À relever avec versionName dans bridge/android/app/build.gradle (le test
    android-print-bridge-test tient les deux ensemble). */
-export const ANDROID_BRIDGE_LATEST = '1.0.9';
+export const ANDROID_BRIDGE_LATEST = '1.0.10';
 export const ANDROID_BRIDGE_URL = 'https://kiwi-os.com/downloads/kiwi-print-bridge.apk';
 /* Empreinte et taille de downloads/kiwi-print-bridge.apk (print-watch-test les
    recalcule sur le fichier). À partir de 1.0.8 le pont télécharge l'APK, refuse
    tout fichier qui n'a pas exactement cette empreinte, puis s'installe seul au
    calme. Une offre sans empreinte retombe sur la notification de 1.0.7. */
-export const ANDROID_BRIDGE_SHA256 = 'f78a444d695f8c49183dfdb922793e61208f87d6afe43a1e69d4a5ec5642fad2';
-export const ANDROID_BRIDGE_SIZE = 609091;
+export const ANDROID_BRIDGE_SHA256 = '7ac6b686eb79ff21c40f6ab8e78de1fb53e4a2cee80413e0faef80105de3b990';
+export const ANDROID_BRIDGE_SIZE = 609243;
 
 export function olderThan(version, latest) {
   const a = String(version || '').split('.').map(Number), b = String(latest).split('.').map(Number);
