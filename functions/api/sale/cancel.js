@@ -14,7 +14,7 @@ import { creditsIssuedCents, ensureCreditEvents, refundsIssuedCents, voidCreditB
 import { ensureCollectionSchema } from '../receivables.js';
 import { voidSaleLoyalty } from '../clients.js';
 import { planSaleVoid, saleVoidStatements } from '../_cheque-debt.js';
-import { decide, sessionMay, permissionDenied } from '../_permissions.js';
+import { decide, dashboardMay, permissionDenied } from '../_permissions.js';
 import { approvedFor, markUsed, codeMayAct } from '../_owner-approvals.js';
 import { reverseSaleStock } from '../_sale-stock-reversal.js';
 
@@ -313,7 +313,7 @@ export async function onRequestPost(ctx) {
     }
     /* Un gérant qui a déverrouillé le tableau de bord avec son code n'annule
        que si ses droits le permettent (functions/api/_permissions.js). */
-    const may = await sessionMay(request, env, merchant, 'sales.cancel', true);
+    const may = await dashboardMay(request, env, merchant, 'sales.cancel');   // ni verrouillé ni réception (_permissions.js)
     if (may.unavailable) return json({ error: 'permissions-unavailable' }, 503);
     if (!may.ok) return permissionDenied('sales.cancel');
     /* Le patron, c'est un opérateur nommé (op.id) ou une session sans palier

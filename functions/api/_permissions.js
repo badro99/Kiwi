@@ -314,6 +314,20 @@ export async function sessionMay(request, env, merchant, perm, legacy = true) {
   return { ...got, staff: who.staff, tier: who.tier };
 }
 
+/* Une décision qui ne se prend QUE du tableau de bord : annuler une vente ou
+ * corriger son paiement depuis l'historique, sortir du stock sans la preuve d'un
+ * responsable. Deux sessions n'en décident jamais à la règle d'avant (droits non
+ * configurés) : un tableau de bord VERROUILLÉ (ce n'est plus que le comptoir,
+ * qui passe par le code d'un responsable comme une caisse appairée) et le palier
+ * RÉCEPTION (la vue réduite de l'hôtel). Un droit que le patron a donné
+ * explicitement (droits configurés) reste la loi. Banc :
+ * tools/money-stock-access-test.mjs. */
+export async function dashboardMay(request, env, merchant, perm) {
+  const may = await sessionMay(request, env, merchant, perm, true);
+  if (may.ok && (may.tier === 'locked' || (may.tier === 'reception' && !may.configured))) return { ...may, ok: false, counterOnly: true };
+  return may;
+}
+
 /* Le garde d'une route du tableau de bord, posé DANS la route, contre le
  * merchant qu'elle utilise vraiment (corps compris). null = continuer. */
 export async function sessionGuard(request, env, merchant, perm, legacy = true) {

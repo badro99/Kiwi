@@ -217,7 +217,7 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
    * `allowEmployee` is deliberately backed by activeServiceEmployee(): the
    * signed employee cookie alone is not enough, and an off-shift waiter still
    * cannot write money into the ledger. */
-  let merchant = await entitledMerchant(request, env, asked, { allowTill: true, allowEmployee: true });
+  let merchant = await entitledMerchant(request, env, asked, { allowTill: true, allowEmployee: true }); if (asked && merchant !== asked) merchant = '';   // une vente qui nomme sa boutique ne retombe jamais sur celle du compte
   if (!merchant) {
     /* Un refus et une panne ne se disent pas de la même façon. La caisse lit un
      * 403 comme « cet appareil n'est plus la caisse de ce magasin » : elle

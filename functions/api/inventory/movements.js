@@ -6,7 +6,7 @@ import { movementMilli } from '../_rules-recipe-units.js';
 // POST { merchant, movements:[...] }  → écriture idempotente, jamais d'UPDATE
 
 import { json, entitledMerchant, readManagerStockProof, stockProofScope, employeeRoleOpensDashboard } from '../../auth/_lib.js';
-import { decide, sessionMay, permissionDenied } from '../_permissions.js';
+import { decide, dashboardMay, permissionDenied } from '../_permissions.js';
 import { tenantFor } from '../_private.js';
 import { resolveInventoryUnitScope, scopeSql } from './_unit-scope.js';
 
@@ -391,7 +391,7 @@ export async function onRequestPost({ request, env }) {
     /* La session d'un gérant (code à lui) passe par ses droits ; celle du patron
        et l'opérateur passent comme avant. */
     if (mayAdjust) {
-      const may = await sessionMay(request, env, merchant, 'stock.adjust', true);
+      const may = await dashboardMay(request, env, merchant, 'stock.adjust');   // verrouillé ou réception : la preuve d'un responsable, comme une caisse
       if (may.unavailable) return json({ error: 'permissions-unavailable' }, 503);
       if (!may.ok && !body.approval) return permissionDenied('stock.adjust', { error: 'reason-forbidden' });
       mayAdjust = may.ok;

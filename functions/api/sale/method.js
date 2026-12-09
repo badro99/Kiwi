@@ -26,7 +26,7 @@ import { verifyStaffCredential } from '../../auth/_till-shift.js';
 import { businessDate, merchantCutoff, merchantZone } from '../_business-day.js';
 import { creditsIssuedCents, refundsIssuedCents } from '../_store-credit-ledger.js';
 import { ensureCollectionSchema } from '../receivables.js';
-import { decide, sessionMay, permissionDenied } from '../_permissions.js';
+import { decide, dashboardMay, permissionDenied } from '../_permissions.js';
 import { codeMayAct } from '../_owner-approvals.js';
 
 /* Les seuls modes qu'on échange l'un contre l'autre sans toucher à un autre
@@ -83,7 +83,7 @@ export async function onRequestPost(ctx) {
   let actor, actorId, actorRole, ownerSide = false;
   if (source === 'dashboard') {
     if ((await entitledMerchant(request, env, merchant)) !== merchant) return json({ error: 'forbidden-dashboard' }, 403);
-    const may = await sessionMay(request, env, merchant, 'sales.cancel', true);
+    const may = await dashboardMay(request, env, merchant, 'sales.cancel');   // ni verrouillé ni réception (_permissions.js)
     if (may.unavailable) return json({ error: 'permissions-unavailable' }, 503);
     if (!may.ok) return permissionDenied('sales.cancel');
     /* operatorActor() answers { id: '' } for a plain owner session: only an id names an operator. */
