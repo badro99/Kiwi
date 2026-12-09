@@ -79,13 +79,15 @@ try {
     t.step('count 100 MAD over, no reason, the Z write fails');
     await page.evaluate(() => openCloture());
     await page.waitForFunction(() => { const c = document.querySelector('k-sheet[open] k-cash-count'); return c && c.shadowRoot && c.shadowRoot.querySelector('[data-denom="100"]'); }, { timeout: 15000 });
-    await kitTap(page, '[data-denom="100"]'); await kitTap(page, '[data-kp-key="1"]'); await sleep(200);
+    /* Every tap must land: a tap that found nothing used to pass unseen and
+       surface 30 s later as a timeout with no cause. */
+    check(await kitTap(page, '[data-denom="100"]') && await kitTap(page, '[data-kp-key="1"]'), 'the 100 MAD row takes one note'); await sleep(200);
     const ready = await page.evaluate(() => { const r = document.querySelector('k-sheet k-cash-count').shadowRoot;
       return { reasons: !!r.querySelector('[data-reasons]'), disabled: r.querySelector('[data-w="commit"]').disabled }; });
     check(ready.reasons && !ready.disabled, 'a reason is offered and « Clôturer » does not wait for it');
-    await kitTap(page, '[data-w="commit"]'); await sleep(300);
-    await kitTap(page, '[data-kp-key="0"]'); await sleep(150);
-    await kitTap(page, '[data-w="commit"]');
+    check(await kitTap(page, '[data-w="commit"]'), '« Clôturer » is tapped'); await sleep(300);
+    check(await kitTap(page, '[data-kp-key="0"]'), 'the terminal card total is typed (0)'); await sleep(150);
+    check(await kitTap(page, '[data-w="commit"]'), '« Clôturer » is tapped on the card step');
     await page.waitForFunction(() => typeof registerClosed !== 'undefined' && registerClosed === true, { timeout: 30000 });
     check(true, 'the close completes although the Z could not be written');
     const kept = await page.evaluate((m) => window.KiwiCloseFollowUp.pending(m), venue.merchant);
