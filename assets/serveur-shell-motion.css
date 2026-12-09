@@ -333,15 +333,6 @@
     }
 
     /* Empty state for own tables when filter has no matches */
-    .scope-empty {
-      padding: 32px 20px;
-      text-align: center;
-      display: flex; flex-direction: column; align-items: center; gap: 10px;
-      background: var(--paper-soft);
-      border-radius: var(--r-lg);
-    }
-    .scope-empty svg { width: 28px; height: 28px; color: var(--ink-4); opacity: 0.4; }
-    .scope-empty p { margin: 0; font-size: 13px; color: var(--ink-3); max-width: 220px; line-height: 1.5; }
 
     /* ---------- Reduced motion ---------- */
     @media (prefers-reduced-motion: reduce) {

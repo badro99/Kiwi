@@ -191,9 +191,6 @@
     }
     .topbar svg { width: 13px; height: 13px; opacity: .9; }
     /* Fullscreen toggle · keeps staff inside the till, no stray tabs/sites */
-    .topbar-fs { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: currentColor; opacity: .72; cursor: pointer; transition: opacity 120ms, background 120ms; }
-    .topbar-fs:hover { opacity: 1; background: rgba(255,255,255,.08); }
-    .topbar-fs svg { width: 15px; height: 15px; opacity: 1; }
 
     @keyframes pulse-dot {
       0%   { box-shadow: 0 0 0 0 rgba(63,182,122,.6); }
@@ -575,8 +572,6 @@
       /* Le voyant réseau porte son style en ligne : on le resserre d'autorité. */
       .quick-actions > #kiwi-net { grid-column: 1 / -1; order: 2; padding: 6px 10px !important; }
     }
-
-
 
     /* ---------- Main floor area ---------- */
     .main {

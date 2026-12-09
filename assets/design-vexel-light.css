@@ -420,9 +420,6 @@ body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range .dr-label {
 
 /* The venue remains available in the sidebar; repeating it beside the page
  * title made the command area feel like a form and squeezed the date controls. */
-body.design-vexel[data-vexel-mode] .vexel-venue {
-  display: none !important;
-}
 
 body.design-vexel[data-vexel-mode] .vexel-compose .dash-date-range .dr-control {
   grid-area: range;

@@ -119,16 +119,6 @@
     .success-cta:active { transform: scale(0.98); }
     .success-cta svg { width: 16px; height: 16px; }
 
-    .success-secondary {
-      width: 100%;
-      padding: 14px 22px;
-      background: transparent;
-      color: rgba(255,255,255,0.85);
-      font-size: 13px;
-      font-weight: 500;
-      letter-spacing: -0.005em;
-    }
-
     /* =========================================================
        MODE-CHOICE screen (à table / à emporter)
        ========================================================= */

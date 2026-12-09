@@ -96,7 +96,6 @@
   html[data-k-till] #vrap-builder > :is(.vrap-back-btn, .mlibre-bar) :is(button, .mlibre-toggle),
   html[data-k-till] #vrap-builder > .vrap-back-btn { min-width: 44px; min-height: 44px; justify-content: center; }
 
-
   /* ── Paying, or a discount: the bill sheet takes the whole screen ──────
      (the discount's keys, reasons and Appliquer ran 93 past the sheet,
      audit 2026-12-01; Appliquer is also pinned at its foot, till.js) ──

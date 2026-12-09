@@ -394,7 +394,6 @@ html[data-theme="dark"] .inv-overlay {
   html[dir="rtl"] .inv-table td:nth-child(4), html[dir="rtl"] .inv-table td:nth-child(6) { text-align: left; }
 }
 
-
 /* ── Facturation v2 : onglets, bandeaux, feuille de confirmation, détails ── */
 .inv-overlay [hidden] { display: none !important; }
 .inv-tabs { display: flex; gap: 4px; padding: 10px 15px; overflow-x: auto; border-bottom: 1px solid var(--inv-line); }

@@ -171,8 +171,7 @@ html[data-theme="dark"] .kiwi-greet-dot:not([data-tone="open"]):not([data-tone="
  * on the sign-in card of a Windows till, 2026-11-18). */
 body.design-vexel .kiwi-lock-brand-legacy,
 body.design-vexel .kob-brand-legacy,
-body.design-vexel .auth-brand-legacy,
-body.design-vexel .reset-brand-legacy {
+body.design-vexel .auth-brand-legacy {
   display: none;
 }
 

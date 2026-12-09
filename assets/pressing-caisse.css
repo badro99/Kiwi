@@ -227,14 +227,6 @@ body.is-pos-pressing .px-screen.is-entering { animation: px-dive 640ms cubic-bez
 .px-cat.on .px-cat-ct { background: rgba(255,255,255,0.18); color: #fff; }
 
 .px-grid-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 22px 26px; overscroll-behavior: contain; }
-.px-cat-head {
-  display: flex; align-items: center; gap: 8px;
-  font-family: var(--mono); font-size: 10.5px; font-weight: 600;
-  letter-spacing: 0.09em; text-transform: uppercase;
-  color: var(--ink-3);
-  padding: 16px 2px 9px;
-}
-.px-cat-head::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }
 
 .px-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 10px; align-content: start; }
 .px-grid-all { padding-top: 8px; }
@@ -272,12 +264,6 @@ body.is-pos-pressing .px-screen.is-entering { animation: px-dive 640ms cubic-bez
   letter-spacing: .08em; line-height: 1; text-transform: uppercase;
   color: var(--forest);
 }
-.px-material-art { display: block; fill: currentColor; color: var(--forest); }
-.px-line-art .px-material-art,
-.px-sheet-art .px-material-art,
-.px-photo-thumb .px-material-art,
-.px-piece-art .px-material-art,
-.px-wa-photo .th .px-material-art { color: var(--forest); }
 .px-card-name { font-size: 12.5px; font-weight: 600; letter-spacing: -0.005em; color: var(--ink); line-height: 1.25; }
 .px-card-price { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
 .px-card-flag {
@@ -494,23 +480,6 @@ body.is-pos-pressing .px-screen.is-entering { animation: px-dive 640ms cubic-bez
 .px-note-free:focus { border-color: var(--emerald); }
 
 /* condition photos */
-.px-photos { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.px-photo-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
-.px-photo-thumb {
-  width: 44px; height: 44px; border-radius: 10px;
-  background: var(--paper-soft);
-  border: 1px solid var(--line);
-  display: flex; align-items: center; justify-content: center;
-  position: relative;
-}
-.px-photo-thumb svg { width: 28px; height: 28px; opacity: 0.8; }
-.px-photo-thumb b {
-  position: absolute; inset-inline-end: -4px; top: -4px;
-  width: 16px; height: 16px; border-radius: 50%;
-  background: var(--forest); color: #fff;
-  font-size: 9px; font-weight: 700;
-  display: flex; align-items: center; justify-content: center;
-}
 .px-photo-add {
   display: inline-flex; align-items: center; gap: 7px;
   padding: 11px 13px;
@@ -968,7 +937,7 @@ body.is-pos-pressing .px-screen.is-entering { animation: px-dive 640ms cubic-bez
 .px-piece-art { width: 34px; height: 34px; border-radius: 9px; background: var(--paper-soft); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .px-piece-art { overflow: hidden; }
 .px-piece-art .px-product-photo { width: 100%; height: 100%; display: block; object-fit: contain; }
-.px-wa-photo .th .px-product-photo, .px-photo-thumb .px-product-photo { width: 100%; height: 100%; display: block; object-fit: contain; }
+.px-wa-photo .th .px-product-photo { width: 100%; height: 100%; display: block; object-fit: contain; }
 .px-piece-mid { flex: 1; min-width: 0; }
 .px-piece-name { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
 .px-piece-name .dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.12); flex-shrink: 0; }
@@ -1089,11 +1058,6 @@ body.is-pos-pressing .px-screen.is-entering { animation: px-dive 640ms cubic-bez
   overflow: hidden;
   margin: 14px 0;
 }
-.px-scan-tag { width: 200px; border-color: #fff; background: rgba(255,255,255,0.06); }
-.px-scan-tag .px-tag-num, .px-scan-tag .px-tag-client { color: #fff; }
-.px-scan-tag .px-tag-item { color: rgba(255,255,255,0.6); }
-.px-scan-tag .px-tag-id { color: rgba(255,255,255,0.5); }
-.px-scan-tag::before { display: none; }
 .px-scan-laser {
   position: absolute; inset-inline-start: 14px; inset-inline-end: 14px; height: 2.5px;
   background: var(--mint);
@@ -1162,7 +1126,6 @@ body.is-pos-pressing .px-screen.is-entering { animation: px-dive 640ms cubic-bez
 @keyframes px-slot-flash { 0% { box-shadow: 0 0 0 6px rgba(125,242,176,0.55); } 100% { box-shadow: 0 0 0 0 rgba(125,242,176,0); } }
 
 /* ═══════════════ misc ═══════════════ */
-.px-foot-note { font-size: 11px; color: var(--ink-4); text-align: center; }
 .px-modal-x {
   position: absolute; top: 14px; inset-inline-end: 14px;
   width: 32px; height: 32px; border-radius: 9px;

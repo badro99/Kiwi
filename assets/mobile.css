@@ -275,8 +275,7 @@
   .kpi-band-head { margin-bottom: 12px; }
 
   /* ─────────────── HOME · ROWS + BLOCKS ─────────────── */
-  .row,
-  .row.r-2-1, .row.r-1-1, .row.r-3, .row.r-65-35 {
+  .row, .row.r-3 {
     grid-template-columns: 1fr !important;
     gap: 16px;
   }

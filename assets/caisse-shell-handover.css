@@ -535,8 +535,6 @@
     .kit-type.takeaway { background: var(--mint-tint); color: var(--forest); }
     .kit-status { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-3); }
     .kit-order.is-new .kit-status { color: var(--forest); font-weight: 600; }
-    .kit-note { display: flex; gap: 7px; margin: 0 15px 13px; padding: 8px 11px; background: var(--cream); border: 1px solid #F0E2BE; border-radius: 9px; font-size: 12px; color: var(--ink-2); line-height: 1.4; }
-    .kit-note svg { width: 13px; height: 13px; flex-shrink: 0; color: #B47A14; margin-top: 1px; }
     /* per-dish note shown under an item name on the kitchen ticket */
     .kit-inote { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12px; font-weight: 600; color: #B47A14; }
     .kit-inote svg { width: 12px; height: 12px; flex-shrink: 0; }
@@ -596,7 +594,6 @@
     .kit-zoom .kit-timer svg { width: 15px; height: 15px; }
     .kit-zoom .kit-served-at { font-size: 17px; padding: 7px 12px; }
     .kit-zoom .kit-order-meta { padding: 13px 22px 17px; }
-    .kit-zoom .kit-note { margin: 0 22px 15px; }
     .kit-zoom .kit-items { padding: 18px 22px 22px; gap: 14px; }
     .kit-zoom .kit-q { min-width: 33px; height: 30px; font-size: 16px; }
     .kit-zoom .kit-nm { font-size: 18px; }

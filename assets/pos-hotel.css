@@ -382,7 +382,6 @@
 .ht-fp-row1 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .ht-fp-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
 .ht-fp-room { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); }
-.ht-fp-guest { font-size: 13.5px; font-weight: 600; margin-top: 7px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ht-fp-sub { font-size: 11px; color: var(--ink-3); margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
 .ht-fp-lines { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
@@ -544,13 +543,6 @@ html[dir="rtl"] .ht-in:is([inputmode="tel"], [type="email"]) { direction: ltr; t
 .ht-scan-corner.tr { top: 13px; right: 13px; border-left: 0; border-bottom: 0; border-radius: 0 6px 0 0; }
 .ht-scan-corner.bl { bottom: 13px; left: 13px; border-right: 0; border-top: 0; border-radius: 0 0 0 6px; }
 .ht-scan-corner.br { bottom: 13px; right: 13px; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
-.ht-scan-laser {
-  position: absolute; left: 14px; right: 14px; height: 2.5px;
-  background: var(--mint);
-  border-radius: 999px;
-  box-shadow: 0 0 14px 2px rgba(125,242,176,0.65);
-  animation: ht-laser 1.05s ease-in-out infinite alternate;
-}
 @keyframes ht-laser { from { top: 18%; } to { top: 82%; } }
 .ht-scan-hint { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,0.6); font-size: 11.5px; }
 .ht-scan-ok {
@@ -711,7 +703,6 @@ html[dir="rtl"] .ht-in:is([inputmode="tel"], [type="email"]) { direction: ltr; t
 }
 @media (prefers-reduced-motion: reduce) {
   .ht-arr, .ht-room, .ht-focard, .ht-charge, .ht-fline { animation: none !important; }
-  .ht-scan-laser { animation: none !important; top: 50%; }
   .ht-net-dot { animation: none !important; }
 }
 

@@ -134,25 +134,8 @@
   [data-vertical-section].vert-fading { opacity: 0; }
 
   /* ─────────────── KIWI ULTRA upsell modal ─────────────── */
-  .upgrade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (max-width: 600px) { .upgrade-grid { grid-template-columns: 1fr; } }
 
   /* Pro card (current plan / entry tier) */
-  .upgrade-pro-card { padding: 22px 20px; background: var(--paper-soft); border-radius: 16px; position: relative; border: 1px solid var(--n-200); }
-  .upgrade-pro-eyebrow { font-family: var(--mono); font-size: 11px; color: var(--n-500); letter-spacing: 0.12em; font-weight: 500; }
-  .upgrade-pro-price { font-size: 30px; font-weight: 600; letter-spacing: -0.025em; margin-top: 6px; color: var(--ink); font-feature-settings: "tnum" 1; }
-  .upgrade-pro-price-unit { font-size: 13px; opacity: 0.6; font-weight: 500; margin-left: 2px; }
-  .upgrade-pro-tag { font-size: 12.5px; color: var(--n-500); margin-top: 4px; }
-  .upgrade-pro-features { list-style: none; padding: 0; margin: 14px 0 0; font-size: 13px; color: var(--n-700); line-height: 1.95; }
-  .upgrade-pro-current {
-    position: absolute; top: 16px; right: 16px;
-    background: var(--surface); color: var(--n-600);
-    font-family: var(--sans);
-    font-size: 11px; font-weight: 600;
-    padding: 4px 10px; border-radius: 999px;
-    letter-spacing: 0.10em; text-transform: uppercase;
-    border: 1px solid var(--n-200);
-  }
 
   /* ULTRA card · rich dark green, animated mesh, mint shimmer */
   .ultra-card {
@@ -242,7 +225,6 @@
   }
 
   /* Footnote tip below the cards */
-  .upgrade-tip { margin-top: 18px; padding: 16px; background: var(--mint-soft); border-radius: 12px; font-size: 13px; display: flex; gap: 10px; line-height: 1.5; }
 
   /* ULTRA-flavored CTA button · replaces the default .kb.atlas inside the upsell modal */
   .kb.ultra {
@@ -545,10 +527,6 @@
   .kpi-customize:hover { color: var(--atlas); border-color: var(--atlas); }
   .kpi-customize svg { width: 13px; height: 13px; }
   /* KPI personalisation drawer */
-  .kc-intro { font-size: 13px; color: var(--n-600); line-height: 1.5; margin: 0 0 14px; }
-  .kc-counter { font-size: 12px; color: var(--n-500); margin-bottom: 14px; }
-  .kc-counter b { color: var(--n-600); font-variant-numeric: tabular-nums; }
-  .kc-counter.full b { color: var(--atlas); }
   .kc-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
   /* Picker tile · a faithful replica of the dashboard KPI card (.kpi-m):
      two per row, neutral white when unselected, brand-green fill when picked. */
@@ -729,7 +707,6 @@
   .rev-hero-delta.down { color: var(--danger); }
   .rev-hero-delta .lbl { color: var(--n-500); font-weight: 400; margin-inline-start: 3px; }
   .rev-hero-delta svg { width: 12px; height: 12px; }
-  .rev-card .block-head .s { margin-top: 8px; }
 
   .range { display: inline-flex; background: var(--n-100); border-radius: 8px; padding: 2px; font-size: 12px; }
   .range span { padding: 5px 10px; color: var(--n-500); border-radius: 6px; cursor: pointer; transition: transform 100ms, opacity 100ms, background-color 100ms, border-color 100ms, color 100ms, box-shadow 100ms; }
@@ -747,11 +724,8 @@
    * its data ends instead of stretching to the tallest sibling, and grows
    * naturally when new rows arrive (the live feed ticks orders in). */
   .row { display: grid; gap: 14px; margin-bottom: 16px; align-items: start; }
-  .row.r-2-1 { grid-template-columns: 2fr 1fr; }
-  .row.r-1-1 { grid-template-columns: 1fr 1fr; }
   .row.r-3 { grid-template-columns: repeat(3, 1fr); }
-  .row.r-65-35 { grid-template-columns: 1.85fr 1fr; }
-  @media (max-width: 1100px) { .row.r-2-1, .row.r-1-1, .row.r-3, .row.r-65-35 { grid-template-columns: 1fr; } }
+  @media (max-width: 1100px) { .row.r-3 { grid-template-columns: 1fr; } }
   /* Main column + side rail: two independent stacks · each card sits right
    * under its column sibling, regardless of the other column's height. */
   .dash-cols { display: grid; grid-template-columns: 1.85fr 1fr; gap: 14px; align-items: start; margin-bottom: 16px; }
@@ -1186,7 +1160,6 @@
   .settle .instant .cost { margin-left: auto; color: var(--mint); font-family: var(--mono); }
 
   /* Settlement timeline */
-  .timeline-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 12px; }
   .timeline-day { background: var(--n-50); border: 1px solid var(--n-200); border-radius: 8px; padding: 10px 8px; text-align: center; transition: transform 150ms, opacity 150ms, background-color 150ms, border-color 150ms, color 150ms, box-shadow 150ms; position: relative; }
   .timeline-day.today { background: var(--inverse-surface); color: var(--inverse-ink); border-color: var(--inverse-surface); }
   .timeline-day.tomorrow { background: var(--atlas); color: var(--paper); border-color: var(--atlas); }
@@ -1198,7 +1171,6 @@
   .timeline-day .t { font-size: 11px; letter-spacing: 0.05em; opacity: 0.6; margin-top: 2px; }
 
   /* ─────────────── HEALTH SCORE + BENCHMARK ─────────────── */
-  .ring-svg { width: 160px; height: 160px; }
   .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .ring-center .score { font-size: 42px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
   .ring-center .slash { font-size: 15px; color: var(--n-500); margin-top: 2px; font-family: var(--mono); }
@@ -1820,7 +1792,6 @@
   body.fusion-mode .sidebar nav a.active,
   body.fusion-mode .kpi-m,
   body.fusion-mode .hero-today,
-  body.fusion-mode .rev-card,
   body.fusion-mode .block-head,
   body.fusion-mode .loc-switch,
   body.fusion-mode .venue-dropdown,
@@ -1868,8 +1839,6 @@
   /* ─── Dark surfaces: every white/paper card → Nuit velvet ─── */
   body.fusion-mode .kpi-m,
   body.fusion-mode .block,
-  body.fusion-mode .rev-card,
-  body.fusion-mode .upgrade-pro-card,
   body.fusion-mode .topbar,
   body.fusion-mode .integ-card {
     background: #0F0F0F !important;
@@ -1936,18 +1905,13 @@
   body.fusion-mode .hh-cell.i3 { background: #0E805C !important; }
   body.fusion-mode .hh-cell.i4 { background: var(--fs-bahia) !important; }
   body.fusion-mode .hh-cell.now { box-shadow: 0 0 0 2px var(--fs-bahia), 0 0 16px -2px rgba(125,242,176,0.6) !important; }
-  body.fusion-mode .hh-col .lbl,
-  body.fusion-mode .hh-foot { color: #7E938A !important; }
+  body.fusion-mode .hh-col .lbl { color: #7E938A !important; }
 
   /* Revenue line chart · every green stroke/fill → Vif/Fleur */
   body.fusion-mode .rev-line-halo,
   body.fusion-mode .rev-line { stroke: var(--fs-bahia) !important; }
   body.fusion-mode .rev-area { fill: rgba(125,242,176,0.18) !important; }
   body.fusion-mode .rev-live-dot { fill: var(--fs-bahia) !important; stroke: #0F0F0F !important; }
-  body.fusion-mode .rev-grid line { stroke: rgba(255,255,255,0.06) !important; }
-  body.fusion-mode .rev-axis text,
-  body.fusion-mode .rev-axis-x text,
-  body.fusion-mode .rev-axis-y text { fill: #7E938A !important; }
 
   /* Mix donut · replace green slices via inline CSS overrides */
   body.fusion-mode .mix-legend .dot.card { background: var(--fs-bahia) !important; }
@@ -2108,10 +2072,6 @@
   body.fusion-mode .loc-switch .meta { color: #7E938A !important; }
 
   /* Upgrade-tip pastel mint-soft → dark velvet */
-  body.fusion-mode .upgrade-tip {
-    background: rgba(125,242,176,0.08) !important;
-    color: var(--ink) !important;
-  }
 
   /* ─── Drawer + modal content (rendered by pages-pro.js / features.js)
    *      Most of the brand-coloured greens are baked into SVG fill="…" and
@@ -2204,12 +2164,6 @@
 
   /* Pricing comparison modal (Kiwi Pro vs Ultra) · checkmarks were green */
   body.fusion-mode .kiwi-modal [style*="color:var(--atlas)"] { color: var(--fs-bahia) !important; }
-  body.fusion-mode .upgrade-pro-eyebrow { color: var(--fs-bahia) !important; }
-  body.fusion-mode .upgrade-pro-price { color: var(--ink) !important; }
-  body.fusion-mode .upgrade-pro-tag {
-    background: rgba(125,242,176,0.14) !important;
-    color: var(--fs-bahia) !important;
-  }
 
   /* Generic fallback: any drawer/modal heading should be on bone */
   body.fusion-mode .kiwi-drawer h1,
@@ -3285,8 +3239,6 @@
    * Triggered when body.fusion-reconstruct is added during the swap. */
   body.fusion-reconstruct .kpi-m,
   body.fusion-reconstruct .block,
-  body.fusion-reconstruct .rev-card,
-  body.fusion-reconstruct .upgrade-pro-card,
   body.fusion-reconstruct .hero-today,
   body.fusion-reconstruct .integ-card,
   body.fusion-reconstruct .topbar {
@@ -3314,10 +3266,8 @@
   body.fusion-reconstruct .kpi-m:nth-child(2) { animation-delay: 150ms; }
   body.fusion-reconstruct .kpi-m:nth-child(3) { animation-delay: 190ms; }
   body.fusion-reconstruct .kpi-m:nth-child(4) { animation-delay: 230ms; }
-  body.fusion-reconstruct .rev-card           { animation-delay: 200ms; }
   body.fusion-reconstruct .block              { animation-delay: 260ms; }
   body.fusion-reconstruct .integ-card         { animation-delay: 280ms; }
-  body.fusion-reconstruct .upgrade-pro-card   { animation-delay: 320ms; }
 
   /* ── Persistent ambient glow while Ultra is active ─────────────────────── */
   body.fusion-mode::before {
@@ -3539,7 +3489,6 @@
   .mi-section-head h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; margin: 0; color: var(--ink); }
   .mi-section-sub { font-size: 12px; color: var(--n-500); margin: 5px 0 16px; }
 
-
   /* ── Tab 1 · sous-catégories dans la sous-section ouverte ─────────────── */
   .mi-subchips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 13px; }
   .mi-subchip { border: 1px solid var(--n-200); background: var(--surface); color: var(--n-600); border-radius: 999px; padding: 5px 12px; font-family: var(--sans); font-size: 12px; font-weight: 500; cursor: pointer; transition: border-color 140ms, background-color 140ms, color 140ms; }
@@ -3690,7 +3639,6 @@
   .fin-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-areas: "pnl budget" "bev bev" "service service" "price price"; gap: 16px; }
   .fin-grid > .fin-pnl     { grid-area: pnl; }
   .fin-grid > .fin-budget  { grid-area: budget; }
-  .fin-grid > .fin-bev     { grid-area: bev; }
   .fin-grid > .fin-service { grid-area: service; }
   .fin-grid > .fin-price   { grid-area: price; }
   @media (max-width: 980px) { .fin-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pnl" "budget" "bev" "service" "price"; } }
@@ -3734,23 +3682,6 @@
   .fin-budget-verdict-bad  { border-left-color: var(--danger); color: var(--danger); }
 
   /* ── Break-even card · split layout for full-width row ── */
-  .fin-bev-split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: stretch; }
-  @media (max-width: 780px) { .fin-bev-split { grid-template-columns: 1fr; gap: 16px; } }
-  .fin-bev-right { display: flex; flex-direction: column; justify-content: center; gap: 12px; }
-  .fin-bev-fixed { display: flex; flex-direction: column; gap: 4px; margin-bottom: 0; }
-  .fin-bev-row { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; font-size: 13px; color: var(--n-700); border-bottom: 1px dashed var(--n-200); }
-  .fin-bev-row:last-child { border-bottom: 0; }
-  .fin-bev-row span:last-child { font-weight: 600; color: var(--ink); font-feature-settings: "tnum" 1; }
-  .fin-bev-row-total { margin-top: 4px; padding-top: 9px; border-top: 1px solid var(--n-300); font-size: 13.5px; }
-  .fin-bev-row-total span:last-child { color: var(--atlas); }
-  .fin-bev-daily { background: var(--paper); border-radius: 12px; padding: 14px 16px; margin-top: 6px; }
-  .fin-bev-daily-l { font-size: 11px; font-family: var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--n-500); font-weight: 600; }
-  .fin-bev-daily-v { font-size: 26px; font-weight: 600; color: var(--atlas); margin-top: 4px; font-feature-settings: "tnum" 1; letter-spacing: -0.02em; }
-  .fin-bev-daily-sub { font-size: 11.5px; color: var(--n-500); margin-top: 3px; }
-  .fin-bev-verdict { margin-top: 12px; padding: 10px 12px; border-radius: 9px; font-size: 12.5px; line-height: 1.45; border-left: 3px solid var(--atlas); background: var(--paper); }
-  .fin-bev-verdict-ok  { border-left-color: var(--atlas); color: var(--atlas); }
-  .fin-bev-verdict-bad { border-left-color: var(--danger); color: var(--danger); }
-  .fin-bev-verdict b { font-weight: 600; }
 
   /* ── Service profitability ── */
   .fin-service-head, .fin-service-row { display: grid; grid-template-columns: 1.6fr 1fr 2fr 0.7fr; gap: 14px; align-items: center; padding: 8px 0; }
@@ -3792,8 +3723,6 @@
   .fin-note { font-size: 11px; color: var(--n-500); text-align: center; padding: 8px 0 0; max-width: 720px; margin: 0 auto; line-height: 1.5; }
 
   /* ── TVA monthly reconciliation ── */
-
-
 
   /* ── Header ───────────────────────────────────────────────────────────── */
   .st-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 24px; }

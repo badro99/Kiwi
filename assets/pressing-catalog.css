@@ -62,9 +62,6 @@
 .pce-editor .pxd-btn { min-height: 42px; padding: 0 15px; border: 1px solid var(--n-300); border-radius: 11px; background: var(--surface); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12px; font-weight: 650; cursor: pointer; }
 .pce-editor .pxd-btn.primary { border-color: var(--brand-deep); background: var(--brand-deep); color: var(--inverse-ink); }
 .pce-editor .pxd-btn:hover { border-color: var(--atlas); }
-.px-tarifs-panel { height: 100%; overflow: auto; padding: 22px; }
-.px-tarifs-panel .pce-editor { max-width: 1260px; margin: 0 auto; }
-.px-tarifs-panel .pce-toolbar { position: sticky; top: -22px; z-index: 4; border-radius: 0 0 18px 18px; box-shadow: var(--elev-1); }
 @media (max-width: 900px) {
   .pce-list { grid-template-columns: 1fr; }
   .pce-prices { grid-template-columns: repeat(3,minmax(95px,1fr)); }
@@ -83,6 +80,4 @@
   .pce-item-foot { align-items: stretch; flex-direction: column; }
   .pce-item-foot > span { margin-inline-end: 0; }
   .pce-item-foot .pxd-btn { width: 100%; }
-  .px-tarifs-panel { padding: 12px; }
-  .px-tarifs-panel .pce-toolbar { top: -12px; }
 }

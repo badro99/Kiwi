@@ -20,7 +20,6 @@
 .menu-item:hover { box-shadow: var(--elev-2); }
 .menu-item.is-in-cart { box-shadow: var(--elev-2); }
 
-
 /* ---- Category tabs: cooperate with the liquid-lens pill ----
  * The lens paints the moving selection pill behind the active tab, so each pill
  * is transparent-resting; the active pill's fill comes from the lens, not the

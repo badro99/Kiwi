@@ -104,7 +104,6 @@ html[data-theme="dark"] .kb.ghost:hover { background: var(--paper-muted); border
 
 /* Active layout-preset pill uses color:var(--paper) (light text on --riad green),
  * which inverts to dark-on-green in dark mode — keep its label light. */
-html[data-theme="dark"] .layout-presets .lp.active { color: var(--ink); }
 
 /* Dark-accent AI banners (.menu-ai / .stock-hint / .resv-engine / .s-ai-box).
  * Each is built on a linear-gradient(var(--ink), var(--ink-soft)) with mint + paper
@@ -113,8 +112,7 @@ html[data-theme="dark"] .layout-presets .lp.active { color: var(--ink); }
  * fixed dark values so the original mint/paper text reads exactly as intended. */
 html[data-theme="dark"] .menu-ai,
 html[data-theme="dark"] .stock-hint,
-html[data-theme="dark"] .resv-engine,
-html[data-theme="dark"] .s-ai-box {
+html[data-theme="dark"] .resv-engine {
   background: linear-gradient(135deg, #0A0F0D, #1A201D);
   color: #F2F0EA;
 }
@@ -139,10 +137,8 @@ html[data-theme="dark"] .hero::before { background-image: radial-gradient(rgba(1
 
 /* Trust bar */
 html[data-theme="dark"] .trust { background: var(--paper-soft); border-color: var(--n-200); }
-html[data-theme="dark"] .trust-marks { color: var(--n-600); }
 
 /* Feature rows alt bg */
-html[data-theme="dark"] .feat-img { background: var(--paper-muted); border-color: var(--n-200); }
 
 /* Pricing */
 html[data-theme="dark"] .price-card.old { background: var(--paper-soft); border-color: var(--n-200); }
@@ -181,12 +177,9 @@ html[data-theme="dark"] .heatmap .cell.i4 { background: rgba(125,242,176,0.5); }
 html[data-theme="dark"] .heatmap .cell.i5 { background: #7DF2B0; }
 html[data-theme="dark"] .heatmap .cell.i6 { background: #1FB574; }
 
-html[data-theme="dark"] .heatmap-legend { color: var(--n-500); }
-
 /* Health ring, benchmark */
 html[data-theme="dark"] .bench-bar { background: var(--n-100); }
 html[data-theme="dark"] .bench-bar .peer { background: var(--n-500); }
-html[data-theme="dark"] .ring-svg circle:first-child { stroke: var(--n-200); }
 
 /* Staff + product rows */
 html[data-theme="dark"] .staff-row { border-color: var(--n-200); }
@@ -270,7 +263,6 @@ html[data-theme="dark"] .f-card { background: var(--paper-soft); border-color: v
 html[data-theme="dark"] .f-card.dark { background: var(--ink-soft); color: var(--paper); border-color: var(--ink-soft); }
 html[data-theme="dark"] .f-card.dark p { color: var(--n-500); }
 html[data-theme="dark"] .rmap-card { background: var(--paper-soft); border-color: var(--n-200); }
-html[data-theme="dark"] .final-w { background: linear-gradient(180deg, var(--paper) 0%, rgba(125,242,176,0.1) 100%); }
 
 /* Brand guide */
 html[data-theme="dark"] .logo-cell { background: var(--paper-soft); border-color: var(--n-200); }
@@ -299,8 +291,6 @@ html[dir="rtl"] .nav-links { flex-direction: row-reverse; }
 /* sidebar active marker + dash-float use logical properties (inset-inline-*)
    in their base rules, so they mirror automatically — no RTL override needed
    and no viewport overflow on either axis. */
-html[dir="rtl"] .feat-row.flip .feat-txt { order: 1; }
-html[dir="rtl"] .feat-row.flip .feat-img { order: 2; }
 html[dir="rtl"] svg text { direction: ltr; }
 html[dir="rtl"] .mono { direction: ltr; unicode-bidi: embed; }
 /* Big money figures contain spaces as thousands separators — in RTL the bidi
@@ -322,8 +312,6 @@ html[dir="rtl"] .chev, html[dir="rtl"] .help-card .chev { transform: scaleX(-1);
 html[lang="ar"] .display-1 { line-height: 1.1; }
 html[lang="ar"] .display-2 { line-height: 1.15; }
 html[lang="ar"] .display-3 { line-height: 1.15; }
-html[lang="ar"] .title-xl,
-html[lang="ar"] .title-lg { line-height: 1.18; }
 html[lang="ar"] p { line-height: 1.72; }
 
 /* Dark variant of AI drawer specifically (already dark, nothing to do) */

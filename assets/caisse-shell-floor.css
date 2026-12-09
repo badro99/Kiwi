@@ -423,12 +423,7 @@
     .tbl-cell:hover .tbl-covers,
     .tbl.is-selected .tbl-covers { opacity: 0.5; }
     /* Small 2-tops · fit-to-cell */
-    .tbl-cell .tbl.size-2 .tbl-num    { font-size: 11px; }
-    .tbl-cell .tbl.size-2 .tbl-covers { font-size: 9.5px; }
     /* 6-tops and round centerpiece · extra presence */
-    .tbl-cell.is-round.size-6 .tbl-num,
-    .tbl-cell .tbl.size-6 .tbl-num    { font-size: 15px; }
-    .tbl-cell .tbl.size-6 .tbl-covers { font-size: 11px; }
 
     /* ── Statut noir console, façon dashboard (PDS_STATUS_RING_NOIR) ────
        Trois langages de trait : plein faible (libre), plein lumineux

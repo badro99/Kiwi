@@ -159,8 +159,7 @@ body.design-vexel .hero-today {
 body.design-vexel .hero-today::after,
 body.design-vexel .hero-today::before { content: none; }
 
-body.design-vexel .hero-today .g-fill,
-body.design-vexel .goal-bar .g-fill { background: var(--mint); }
+body.design-vexel .hero-today .g-fill { background: var(--mint); }
 
 /* ─────────────────────────────────────────────────────────────────────────
  * 5 · SIDEBAR + TOPBAR
@@ -383,7 +382,6 @@ body.design-vexel .dr-pill[aria-selected="true"] { color: var(--ink); }
 body.design-vexel .kpi-m .v,
 body.design-vexel .kpi-c .v,
 body.design-vexel .hero-today .big,
-body.design-vexel .big-num,
 body.design-vexel .stat-v {
   font-weight: 400;
   letter-spacing: -0.03em;
@@ -393,10 +391,8 @@ body.design-vexel .stat-v {
 /* Grid lines and axes: barely there. */
 body.design-vexel .grid line,
 body.design-vexel .axis line,
-body.design-vexel .axis path,
-body.design-vexel .chart-grid line { stroke: var(--n-200); }
+body.design-vexel .axis path { stroke: var(--n-200); }
 body.design-vexel .axis text,
-body.design-vexel .chart-axis text,
 body.design-vexel .tick text { fill: var(--n-400); }
 
 /* Revenue curve: mint stroke over a mint-to-nothing fill. */
@@ -409,7 +405,6 @@ body.design-vexel .rev-line-halo { stroke: var(--vx-accent-25); }
  * they land over the brightest part of the curve. */
 body.design-vexel .tip,
 body.design-vexel .tooltip,
-body.design-vexel .chart-tip,
 body.design-vexel .hh-tooltip {
   background: var(--vx-tooltip-bg);
   border: 1px solid var(--vx-border-strong);
@@ -430,8 +425,7 @@ body.design-vexel .hh-tooltip {
  * each segment. An earlier pass used `:nth-of-type(2..5)` on the circles, which
  * worked but bound the palette to DOM order — re-ordering the legend, or the
  * widget ever drawing the track last, would silently shuffle the colours. */
-body.design-vexel [data-mix-donut] .track,
-body.design-vexel .ring-track { stroke: var(--n-200); }
+body.design-vexel [data-mix-donut] .track { stroke: var(--n-200); }
 body.design-vexel [data-mix-donut] [data-seg="0"] { stroke: var(--vx-accent); }
 body.design-vexel [data-mix-donut] [data-seg="1"] { stroke: var(--vx-accent-deep); }
 body.design-vexel [data-mix-donut] [data-seg="2"] { stroke: var(--vx-accent-mid); }

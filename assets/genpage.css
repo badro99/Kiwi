@@ -241,41 +241,6 @@
  * 3 · SECTION HEADER
  * ─────────────────────────────────────────────────────────────────────────── */
 
-.kx-sec {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin: 28px 0 13px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--n-100);
-}
-.kx-sec:first-child { margin-top: 0; }
-.kx-sec h2 {
-  font-family: var(--sans);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
-  color: var(--ink);
-  margin: 0;
-}
-.kx-sec .kx-sec-note {
-  font-family: var(--sans);
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--n-500);
-  margin: 4px 0 0;
-  max-width: 68ch;
-}
-.kx-sec .kx-sec-act {
-  display: flex;
-  gap: 8px;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-}
-
 /* ───────────────────────────────────────────────────────────────────────────
  * 4 · EMPTY STATE
  * "Aucune vente sur cette période." centred in a 200px-tall empty box is the
@@ -322,7 +287,6 @@
   margin: 8px 0 0;
   max-width: 42ch;
 }
-.kx-empty .kx-empty-act { margin-top: 18px; }
 
 /* ───────────────────────────────────────────────────────────────────────────
  * 5 · HOSTED MODULES
