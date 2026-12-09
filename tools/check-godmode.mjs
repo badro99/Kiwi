@@ -162,8 +162,8 @@ db.prepare('INSERT INTO store_docs (merchant,feature,data,rev,updated_ts) VALUES
 /* Les PIN de caisse — la donnée la plus sensible que le produit range par
    locataire : quatre chiffres qui ouvrent le tiroir. */
 const pin = (m, p, name, role) =>
-  db.prepare('INSERT INTO staff_pins (merchant,pin,name,role,created_ts) VALUES (?,?,?,?,?)')
-    .bind(m, p, name, role, now).run();
+  db.prepare('INSERT INTO staff_pins (id,merchant,pin,name,role,created_ts) VALUES (?,?,?,?,?,?)')
+    .bind('pin-' + m + '-' + name.split(' ')[0].toLowerCase(), m, p, name, role, now).run();
 pin('amira-boutique', '1234', 'Sara Idrissi', 'caisse');
 pin('snack-rif', '9876', 'Youssef', 'caisse');
 

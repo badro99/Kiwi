@@ -5,8 +5,8 @@ const onRequestGet=asOperator(context => rawGet(context)),db=new DatabaseSync(':
 const queries=[];const DB={prepare(sql){let args=[];return {bind(...v){args=v;return this},all(){queries.push(sql);return {results:db.prepare(sql).all(...args)}},first(){return db.prepare(sql).get(...args)},run(){return {meta:db.prepare(sql).run(...args)}}}},batch(statements){return Promise.all(statements.map(s=>s.run()))}};
 const insert=db.prepare("INSERT INTO kiwi_tickets(body,status,created_ts,updated_ts,expires_ts) VALUES(?,'done',1,1,1)");
 for(let i=0;i<507;i++)insert.run('Ticket '+i);
-const follow=db.prepare('INSERT INTO kiwi_ticket_followups(ticket_id,body,created_ts) VALUES(?,?,1)');
-for(let i=1;i<=507;i++)follow.run(i,'Follow '+i);
+const follow=db.prepare('INSERT INTO kiwi_ticket_followups(id,ticket_id,body,created_ts) VALUES(?,?,?,1)');
+for(let i=1;i<=507;i++)follow.run('f-'+String(i).padStart(4,'0'),i,'Follow '+i);
 const env={DB},background=[];
 async function page(query='') {
   let timer;
