@@ -224,7 +224,7 @@
         "stockUnitId"
       ],
       "prefix": "/* Stock state owner. Exports named ledger, movement, count and receipt methods.\n * Reads injected functions only; browser services are listed in the split contract. */\nwindow.KiwiStockState = (read) => {\n  'use strict';\n  const stStockOverrides = {};\n  let stCountsCache = [];\n  let stCountsLastFetched = 0;\n  const currentStockFor = (...args) => read().currentStockFor(...args);\n  const retailCatalog = (...args) => read().retailCatalog(...args);\n  const retailSetProductStock = (...args) => read().retailSetProductStock(...args);\n  const stShowReal = (...args) => read().stShowReal(...args);\n  const stockLocationId = (...args) => read().stockLocationId(...args);\n  const stockUnitId = (...args) => read().stockUnitId(...args);\n\n  ",
-      "suffix": "  async function stIntakeRequest(url, options) {\n    const slow = options && (options.method === 'PUT' || url === '/api/ai/invoice' || /\"action\":\"prepare\"/.test(options.body));\n    const controller = new AbortController(), expires = Date.now() + (slow ? 90000 : 15000);\n    async function bounded(work) {\n      let timer;\n      try {\n        return await Promise.race([Promise.resolve().then(work), new Promise((_, reject) => {\n          timer = setTimeout(() => { reject(new Error('request-timeout')); controller.abort(); }, Math.max(0, expires - Date.now()));\n        })]);\n      } finally { clearTimeout(timer); }\n    }\n    const res = await bounded(() => fetch(url, { ...options, signal: controller.signal }));\n    const json = res.json && res.json.bind(res);\n    if (json) res.json = () => bounded(json);\n    return res;\n  }\n\n  return Object.freeze({ stIntakeRequest, ledgerOpeningFor, moveStock, moveRetailStock, countStock,\n    overrides: () => stStockOverrides,\n    counts: () => stCountsCache, replaceCounts: value => { stCountsCache = value; },\n    countsFetchedAt: () => stCountsLastFetched, markCountsFetched: value => { stCountsLastFetched = value; },\n    applyReceiptCosts, stLegacyPostAll: stLegacyPostAllOwner, stIntakePostAll: stIntakePostAllOwner, fetchServerCounts: fetchServerCountsOwner,\n  });\n};\n",
+      "suffix": "  async function stIntakeRequest(url, options) {\n    const slow = options && (options.method === 'PUT' || url === '/api/ai/invoice' || /\"action\":\"prepare\"/.test(options.body));\n    const controller = new AbortController(), expires = Date.now() + (slow ? 90000 : 15000);\n    async function bounded(work) {\n      let timer;\n      try {\n        return await Promise.race([Promise.resolve().then(work), new Promise((_, reject) => {\n          timer = setTimeout(() => { reject(new Error('request-timeout')); controller.abort(); }, Math.max(0, expires - Date.now()));\n        })]);\n      } finally { clearTimeout(timer); }\n    }\n    const res = await bounded(() => fetch(url, { ...options, signal: controller.signal }));\n    const json = res.json && res.json.bind(res);\n    if (json) res.json = () => bounded(json);\n    return res;\n  }\n\n  return Object.freeze({ stIntakeRequest, ledgerOpeningFor, moveStock, moveRetailStock, countStock,\n    overrides: () => stStockOverrides,\n    counts: () => stCountsCache, replaceCounts: value => { stCountsCache = value; },\n    countsFetchedAt: () => stCountsLastFetched, markCountsFetched: value => { stCountsLastFetched = value; },\n    applyReceiptCosts, stLegacyPostAll: stLegacyPostAllOwner, stIntakePostAll: stIntakePostAllOwner, fetchServerCounts: fetchServerCountsOwner,\n    migrateStockDocV2,\n  });\n};\n",
       "fragments": [
         {
           "name": "ledgerOpeningFor",
@@ -249,6 +249,12 @@
           "offset": 5425,
           "length": 256,
           "replacement": "function countStock(...args) { return stockState.countStock.apply(this, args); }"
+        },
+        {
+          "name": "migrateStockDocV2",
+          "offset": 15181,
+          "length": 3176,
+          "replacement": "function migrateStockDocV2(...args) { return stockState.migrateStockDocV2.apply(this, args); }"
         }
       ],
       "extra": [

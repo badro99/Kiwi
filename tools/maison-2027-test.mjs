@@ -23,9 +23,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import retailSource from './pos-retail-test-source.cjs';   /* the till's register day lives in pos-<till>/register.js: read it back in place */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => retailSource.inlineRegister(fs.readFileSync(path.join(ROOT, p), 'utf8'));
 const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 let pass = 0;

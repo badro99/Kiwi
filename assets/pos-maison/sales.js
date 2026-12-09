@@ -1,7 +1,7 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=349';
-import { cameraOk, makeDetector } from '../cam-decoder.js?v=1';
-import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=262';
-import { invSetModal, offerRegister } from './inventory.js?v=262';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=353';
+import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
+import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=266';
+import { invSetModal, offerRegister } from './inventory.js?v=266';
 import '../money-cents.js?v=8';
 import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { mzKitTicketFoot, mzSellSearch, mzSkinOn, mzClientLabel } from './kit-2027.js?v=20'; import { openTickets } from '../retail-open-tickets.js?v=3';
@@ -1403,144 +1403,9 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
     });
   }
 
-  /* ── Caméra : lecture RÉELLE d'un code-barres ──────────────────────────────
-     La douchette USB n'a jamais eu besoin de code : c'est un clavier, elle tape
-     dans le champ et valide par Entrée. Ce qui manquait, c'est de pouvoir
-     scanner SANS douchette, avec le téléphone ou la tablette qui sert de caisse.
-     Zéro dépendance et zéro build : l'API navigateur BarcodeDetector décode
-     directement le flux getUserMedia. Elle n'existe pas partout (Chrome
-     Android / macOS / ChromeOS oui, Safari iOS non) : quand elle manque on le
-     dit franchement plutôt que d'ouvrir une caméra qui ne déchiffrerait rien. */
-  const CAM_WANT = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar', 'qr_code'];
-  /* L'app iPhone/iPad lit par son scanner natif (KiwiNativeShell.swift › scanCode) : ni Safari ni l'iPad n'ont BarcodeDetector, la caméra n'y apparaissait jamais (2026-12-01). */
-  const nativeScan = () => { try { const h = window.__kiwiHostCaps && window.__kiwiHostCaps.scan && window.webkit?.messageHandlers?.kiwiShell; return h && typeof h.postMessage === 'function' ? h : null; } catch (_) { return null; } };
-  function camSupported() { try { return !!(nativeScan() || cameraOk()); } catch (_) { return false; } }
-  /* Bip court : la caissière doit ENTENDRE que ça a mordu sans quitter le client
-     des yeux — c'est ce que fait une vraie douchette. */
-  function camBlip() {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) {
-        const ac = new AC();
-        const o = ac.createOscillator(), g = ac.createGain();
-        o.type = 'square';
-        o.frequency.value = 2100;
-        g.gain.setValueAtTime(0.05, ac.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.12);
-        o.connect(g); g.connect(ac.destination);
-        o.start(); o.stop(ac.currentTime + 0.13);
-        setTimeout(() => { try { ac.close(); } catch (_) {} }, 320);
-      }
-    } catch (_) {}
-  }
-
-  let camBusy = false;
-  function openCamScan(onCode) {
-    if (camBusy) return;
-    const ns = nativeScan(), done = (e) => { window.removeEventListener('kiwi-native-scan', done); camBusy = false; const d = (e && e.detail) || {}; if (d.status === 'found' && d.text) { camBlip(); onCode(String(d.text).trim()); } else if (d.status === 'denied') toast('Autorisez la caméra dans les réglages de l’appareil.'); };
-    if (ns) { camBusy = true; window.addEventListener('kiwi-native-scan', done); try { ns.postMessage({ scanCode: { formats: 'retail' } }); } catch (_) { done(); } return; }
-    if (!camSupported()) {
-      toast('Lecture caméra indisponible sur ce navigateur, utilisez la douchette ou tapez le code');
-      return;
-    }
-    camBusy = true;
-    const veil = document.createElement('div');
-    veil.className = 'mz-cam';
-    veil.innerHTML = `
-      <div class="mz-cam-box">
-        <video class="mz-cam-video" playsinline muted></video>
-        <div class="mz-cam-frame"><i></i><i></i><i></i><i></i><div class="mz-cam-laser"></div></div>
-        <div class="mz-cam-bar">
-          <div class="mz-cam-hint" id="mz-cam-hint">Placez le code-barres dans le cadre</div>
-          <div class="mz-cam-acts">
-            <button class="mz-cam-btn" id="mz-cam-torch" hidden>Lampe</button>
-            <button class="mz-cam-btn is-close" id="mz-cam-close">Fermer</button>
-          </div>
-        </div>
-      </div>`;
-    document.body.appendChild(veil);
-    const video = $('.mz-cam-video', veil);
-    const hint = $('#mz-cam-hint', veil);
-    video.muted = true;
-    let stream = null, raf = 0, stopped = false;
-
-    const stop = () => {
-      if (stopped) return;
-      stopped = true;
-      camBusy = false;
-      if (raf) cancelAnimationFrame(raf);
-      try { if (stream) stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
-      try { video.srcObject = null; } catch (_) {}
-      veil.remove();
-      document.removeEventListener('keydown', onKey);
-    };
-    function onKey(e) { if (e.key === 'Escape') stop(); }
-    document.addEventListener('keydown', onKey);
-    $('#mz-cam-close', veil).onclick = stop;
-    veil.addEventListener('click', (e) => { if (e.target === veil) stop(); });
-
-    (async () => {
-      /* BarcodeDetector, sinon ZXing chargé à l'ouverture (Safari) : assets/cam-decoder.js. */
-      const detector = await makeDetector(CAM_WANT);
-      if (stopped) return;
-      if (!detector) {
-        hint.textContent = 'Lecture caméra indisponible sur cet appareil';
-        return;
-      }
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false,
-        });
-      } catch (err) {
-        const n = err && err.name;
-        hint.textContent = n === 'NotAllowedError' || n === 'SecurityError'
-          ? 'Accès caméra refusé, autorisez-le dans le navigateur puis réessayez'
-          : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'Aucune caméra utilisable sur cet appareil'
-          : 'Caméra indisponible';
-        return;
-      }
-      if (stopped) { try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {} return; }
-      video.srcObject = stream;
-      try { await video.play(); } catch (_) {}
-
-      /* Lampe — une réserve ou une cabine d'essayage est rarement bien éclairée.
-         Seuls certains téléphones l'exposent ; sinon le bouton reste caché. */
-      try {
-        const track = stream.getVideoTracks()[0];
-        const caps = track && track.getCapabilities ? track.getCapabilities() : null;
-        if (caps && caps.torch) {
-          const tb = $('#mz-cam-torch', veil);
-          let on = false;
-          tb.hidden = false;
-          tb.onclick = () => {
-            on = !on;
-            try { track.applyConstraints({ advanced: [{ torch: on }] }); } catch (_) {}
-            tb.classList.toggle('is-on', on);
-          };
-        }
-      } catch (_) {}
-
-      let last = 0;
-      const tick = async (ts) => {
-        if (stopped) return;
-        /* ~8 lectures/seconde : assez vif pour mordre tout de suite, assez lâche
-           pour ne pas saturer le CPU d'une tablette d'entrée de gamme. */
-        if (ts - last > 120 && video.readyState >= 2) {
-          last = ts;
-          try {
-            const hits = await detector.detect(video);
-            if (hits && hits.length) {
-              const code = String(hits[0].rawValue || '').trim();
-              if (code) { camBlip(); stop(); onCode(code); return; }
-            }
-          } catch (_) { /* une frame illisible n'interrompt pas la boucle */ }
-        }
-        raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-    })();
-  }
+  /* La caméra (lecture d'un code-barres sans douchette) : assets/retail-cam-scan.js,
+     la même feuille que la caisse boutique, aux classes mz-cam. Messages en français. */
+  const openCamScan = camScanner({ prefix: 'mz', toast: (...a) => toast(...a), say: (s) => s });
 
   /* ═══════════════════════ LISTES CADEAUX (MARIAGE & NAISSANCE) ═══════════════════ */
   const REGISTRY_KEY = 'kiwi:mzRegistries';

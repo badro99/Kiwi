@@ -126,13 +126,49 @@ ok(again && scripts === 2, 'an already loaded decoder is not fetched twice');
   if (nav) Object.defineProperty(globalThis, 'navigator', nav);
 }
 
-/* ── Both tills use it ─────────────────────────────────────────────────── */
-for (const f of ['assets/pos-boutique/sales.js', 'assets/pos-maison/sales.js']) {
-  const src = read(f);
-  ok(/import \{ cameraOk, makeDetector \} from '\.\.\/cam-decoder\.js\?v=1';/.test(src), f + ' imports the shared decoder at the stamped URL');
+/* ── Both tills use it, through one shared scan sheet ─────────────────── */
+{
+  const f = 'assets/retail-cam-scan.js', src = read(f);
+  ok(/import \{ cameraOk, makeDetector \} from '\.\/cam-decoder\.js\?v=1';/.test(src), f + ' imports the shared decoder at the stamped URL');
   ok(/function camSupported\(\) \{[^\n]*nativeScan\(\) \|\| cameraOk\(\)/.test(src) && !/camSupported\(\) \{[^\n]*BarcodeDetector/.test(src), f + ': the camera button no longer needs BarcodeDetector');
   ok(/const detector = await makeDetector\(CAM_WANT\);\n\s*if \(stopped\) return;\n\s*if \(!detector\)/.test(src), f + ': openCamScan reads through makeDetector and stops cleanly if closed while loading');
-  ok(!/new window\.BarcodeDetector/.test(src), f + ': no direct BarcodeDetector left in the till');
+  ok(!/new window\.BarcodeDetector/.test(src), f + ': no direct BarcodeDetector left in the scan sheet');
+  const stamp = read('assets/pos-maison/sales.js').match(/retail-cam-scan\.js\?v=(\d+)/)[1];
+  ok(read('kiwi-sw.js').includes("'/assets/retail-cam-scan.js?v=" + stamp + "'"), 'the service worker precaches the scan sheet at the stamped URL the tills import');
+}
+for (const [f, prefix] of [['assets/pos-boutique/sales.js', 'bq'], ['assets/pos-maison/sales.js', 'mz']]) {
+  const src = read(f);
+  ok(/import \{ camSupported, camScanner \} from '\.\.\/retail-cam-scan\.js\?v=\d+';/.test(src), f + ' imports the shared scan sheet');
+  ok(src.includes("const openCamScan = camScanner({ prefix: '" + prefix + "'"), f + ': its scanner keeps the ' + prefix + '-cam classes');
+  ok(!/new window\.BarcodeDetector/.test(src) && !/mediaDevices\.getUserMedia/.test(src), f + ': no direct camera access left in the till');
+}
+/* ── The shared scan sheet at run time: each till keeps its classes and its
+   message language (the boutique translates, the Maison stays in French). ── */
+{
+  const saved = {}; for (const k of ['window', 'document', 'navigator']) saved[k] = Object.getOwnPropertyDescriptor(globalThis, k);
+  const listeners = {}, appended = [], posted = [];
+  const fakeWindow = { addEventListener(t, f) { listeners[t] = f; }, removeEventListener(t) { delete listeners[t]; } };
+  Object.defineProperty(globalThis, 'window', { value: fakeWindow, configurable: true });
+  Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true });
+  Object.defineProperty(globalThis, 'document', { value: { body: { appendChild: (el) => appended.push(el) }, createElement: () => ({}) }, configurable: true });
+  const C = await import('../assets/retail-cam-scan.js');
+  for (const [prefix, say] of [['bq', (s) => 'EN:' + s], ['mz', (s) => s]]) {
+    const toasts = [];
+    const open = C.camScanner({ prefix, toast: (m) => toasts.push(m), say });
+    delete fakeWindow.__kiwiHostCaps; delete fakeWindow.webkit;
+    open(() => {});
+    ok(toasts[0] === say('Lecture caméra indisponible sur ce navigateur, utilisez la douchette ou tapez le code') && !appended.length, prefix + ': no camera, the till says so in its own language and opens no sheet');
+    fakeWindow.__kiwiHostCaps = { scan: true }; fakeWindow.webkit = { messageHandlers: { kiwiShell: { postMessage: (m) => posted.push(m) } } };
+    const codes = [];
+    open((c) => codes.push(c)); open((c) => codes.push(c));
+    ok(posted.length === 1 && posted[0].scanCode.formats === 'retail', prefix + ': the native scanner is asked once while a scan is open');
+    listeners['kiwi-native-scan']({ detail: { status: 'denied' } });
+    ok(toasts[1] === say('Autorisez la caméra dans les réglages de l’appareil.'), prefix + ': a refused camera is said in the till language');
+    open((c) => codes.push(c)); listeners['kiwi-native-scan']({ detail: { status: 'found', text: ' 6111 ' } });
+    ok(posted.length === 2 && codes.join() === '6111', prefix + ': once closed, the next scan reads its trimmed code');
+    posted.length = 0;
+  }
+  for (const [k, d] of Object.entries(saved)) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k];
 }
 ok(read('kiwi-sw.js').includes("'/assets/cam-decoder.js?v=1'"), 'the service worker precaches the decoder module (offline till)');
 ok(read('kiwi-sw.js').includes("'/assets/vendor/zxing-browser.min.js?v=1'"), 'and the vendored ZXing it loads');
