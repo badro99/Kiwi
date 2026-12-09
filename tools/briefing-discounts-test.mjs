@@ -4,10 +4,13 @@ import coreTestSource from './core-test-source.cjs';
 import caisseTestSource from './caisse-test-source.cjs';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { DatabaseSync } from 'node:sqlite';
+import { migrated } from './fixtures/migrated-tables.cjs';
+import { makeSession, sessionCookie } from '../functions/auth/_lib.js';
+import { onRequestPost as salePost } from '../functions/api/sale.js';
+import { onRequestGet as feedGet } from '../functions/api/feed.js';
 
 const briefing = briefingSource();
-const sale = coreTestSource.readFileSync(new URL('../functions/api/sale.js', import.meta.url), 'utf8');
-const feed = coreTestSource.readFileSync(new URL('../functions/api/feed.js', import.meta.url), 'utf8');
 const live = coreTestSource.readFileSync(new URL('../assets/live-link.js', import.meta.url), 'utf8');
 const venues = coreTestSource.readFileSync(new URL('../assets/venues.js', import.meta.url), 'utf8');
 const caisse = caisseTestSource(coreTestSource.readFileSync(new URL('../kiwi-caisse.html', import.meta.url), 'utf8'));
@@ -50,15 +53,49 @@ ok(/function salesRows[\s\S]{0,260}?KiwiSales\.list\(id\)/.test(briefing), 'prod
 
 for (const column of ['gross_amount_cents INTEGER', 'discount_amount_cents INTEGER', 'discount_reason TEXT', 'discount_actor_id TEXT']) ok(schema.includes(column), `schema includes nullable ${column}`);
 ok(!/gross_amount_cents INTEGER NOT NULL|discount_amount_cents INTEGER NOT NULL|discount_reason TEXT NOT NULL|discount_actor_id TEXT NOT NULL/.test(schema), 'all four schema additions are nullable');
-ok(/discountAmountCents > grossAmountCents/.test(sale), 'server rejects discount greater than gross');
-ok(/DISCOUNT_REASONS\.has\(discountReason\)/.test(sale), 'server validates reason enum');
-ok(/\^\\d\{4\}\$/.test(sale) && /bad-discount-actor/.test(sale), 'server refuses a four-digit actor code');
-ok(/grossAmountCents - discountAmountCents !== amountCents/.test(sale), 'server validates gross minus discount against net');
-ok(/gross_amount_cents\|discount_amount_cents\|discount_reason\|discount_actor_id/.test(sale), 'server falls back when optional columns lag');
+/* The server half runs: POST /api/sale and GET /api/feed on the migrated schema. */
+{
+  const makeDb = (sql) => ({ prepare(query) { let args = []; return { bind(...v) { args = v; return this; },
+    async first() { return sql.prepare(query).get(...args) || null; }, async all() { return { results: sql.prepare(query).all(...args) }; },
+    async run() { return { meta: { changes: Number(sql.prepare(query).run(...args).changes) } }; } }; },
+    async batch(list) { const out = []; for (const x of list) out.push(await x.run()); return out; } });
+  const merchant = 'discount-banc';
+  const boot = async (lagging) => {
+    const sql = new DatabaseSync(':memory:');
+    migrated(sql);
+    if (lagging) for (const c of ['gross_amount_cents', 'discount_amount_cents', 'discount_reason', 'discount_actor_id']) sql.exec('ALTER TABLE sales DROP COLUMN ' + c);
+    const env = { DB: makeDb(sql), AUTH_SECRET: 'discount-synthetic-secret' };
+    sql.prepare('INSERT INTO accounts(id,email,business,salt,hash,created_ts) VALUES(?,?,?,?,?,?)').run('owner', 'd@example.test', 'D', 's', 'h', 1);
+    sql.prepare('INSERT INTO merchant_config(merchant,account_id,features,type,status,updated_ts) VALUES(?,?,?,?,?,?)').run(merchant, 'owner', '{}', 'restaurant', 'active', 1);
+    const headers = { Cookie: sessionCookie(await makeSession('owner', env.AUTH_SECRET)).split(';')[0], 'Content-Type': 'application/json' };
+    return {
+      sql,
+      sale: async (b) => { const res = await salePost({ env, request: new Request('https://k/api/sale', { method: 'POST', headers, body: JSON.stringify({ merchant, ...b }) }) }); return { status: res.status, body: await res.json() }; },
+      feed: async () => (await (await feedGet({ env, request: new Request('https://k/api/feed?merchant=' + merchant + '&from=0', { headers }) })).json()).sales,
+    };
+  };
+  const t = await boot(false);
+  const net = { amountCents: 7000, method: 'cash', ts: Date.now(), label: 'Tajine' };
+  const disc = (over) => ({ grossAmountCents: 10000, discountAmountCents: 3000, discountReason: 'commercial', actorId: 'staff:manager-a', ...over });
+  const good = await t.sale({ id: 'd1', ref: '1', ...net, ...disc() });
+  ok(good.status === 200, 'server stores a 30 MAD discount on 100 MAD with its reason and manager');
+  const row = t.sql.prepare('SELECT gross_amount_cents g, discount_amount_cents d, discount_reason r, discount_actor_id a FROM sales').get();
+  ok(row.g === 10000 && row.d === 3000 && row.r === 'commercial' && row.a === 'staff:manager-a', 'the four facts land in their columns');
+  const err = async (id, over) => { const res = await t.sale({ id, ref: id, ...net, ...disc(over) }); return res.status === 400 && res.body.error; };
+  ok(await err('d2', { grossAmountCents: 5000, discountAmountCents: 6000 }) === 'bad-discount-amount', 'server rejects discount greater than gross');
+  ok(await err('d3', { discountAmountCents: 2000 }) === 'bad-discount-amount', 'server validates gross minus discount against net');
+  ok(await err('d4', { discountReason: 'vip' }) === 'bad-discount-reason', 'server validates reason enum');
+  ok(await err('d5', { actorId: '1234' }) === 'bad-discount-actor', 'server refuses a four-digit actor code');
+  ok(t.sql.prepare('SELECT COUNT(*) n FROM sales').get().n === 1, 'no refused sale was written');
+  const fed = (await t.feed()).find((x) => x.id === 'd1');
+  ok(fed && fed.grossAmountCents === 10000 && fed.discountAmountCents === 3000 && fed.discountReason === 'commercial' && fed.actorId === 'staff:manager-a',
+    'feed reads all four columns and projects camel-case dashboard fields');
+  const lag = await boot(true);
+  const kept = await lag.sale({ id: 'd6', ref: '6', ...net, ...disc() });
+  ok(kept.status === 200 && lag.sql.prepare('SELECT amount_cents a FROM sales').get().a === 7000, 'server falls back when optional columns lag: the sale is never lost');
+}
 ok(/body\.grossAmountCents/.test(live) && /body\.discountAmountCents/.test(live) && /body\.actorId/.test(live), 'durable outbox forwards all facts');
 ok(/sale\.grossAmountCents/.test(venues) && /!\/\^\\d\{4\}\$\//.test(venues), 'dashboard ledger preserves validated facts and rejects codes');
-ok(/gross_amount_cents, discount_amount_cents, discount_reason, discount_actor_id/.test(feed), 'feed reads all four columns');
-ok(/sale\.discountAmountCents =/.test(feed) && /sale\.actorId =/.test(feed), 'feed projects camel-case dashboard fields');
 ok(/lastManager = \{ id: String\(who\.id/.test(pairing), 'manager authorization retains verified id');
 ok(/actorId: String\(window\.KiwiCaissePairing\?\.lastManager/.test(caisse), 'caisse freezes the verified manager id on discount');
 ok(/function activeSaleDiscount[\s\S]{0,1000}?grossAmountCents: minor\(gross\)/.test(caisse), 'caisse derives gross and discount from immutable sale lines');
