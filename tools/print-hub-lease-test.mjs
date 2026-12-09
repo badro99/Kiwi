@@ -19,10 +19,12 @@ import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
 import { validateHubClaim, publicHub, HUB_LEASE_MS } from '../functions/api/print/_hub-lease.js';
+import { onRequestPost as storePost } from '../functions/api/store.js';
+import { tillToken } from '../functions/auth/_lib.js';
+import { DatabaseSync } from 'node:sqlite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const STORE = fs.readFileSync(path.join(ROOT, 'functions/api/store.js'), 'utf8');
 const QUEUE = fs.readFileSync(path.join(ROOT, 'assets/kitchen-print-queue.js'), 'utf8');
 
 let passed = 0;
@@ -99,29 +101,80 @@ const held = (deviceId, expiresAt, claimedAt) => ({ hub: { deviceId, name: 'Comp
   ok(long.value.hub.name.length === 60, 'le nom d\'appareil est borné avant d\'être stocké');
 }
 
-/* ═══ store.js arbitre vraiment, au lieu d'écraser ════════════════════════ */
+/* ═══ store.js arbitre vraiment, au lieu d'écraser ════════════════════════
+ * La vraie route POST /api/store, sur un store_docs SQLite en mémoire. Le
+ * pilote D1 rend la main à chaque requête : deux caisses lancées ensemble
+ * lisent la même révision avant d'écrire, comme deux iPad au même instant. */
 {
-  ok(/import \{ validateHubClaim \} from '\.\/print\/_hub-lease\.js'/.test(STORE), 'store.js utilise cet arbitrage');
-  ok(/const PRINT_HUB_FEATURE = 'printhub'/.test(STORE), 'le bail a sa propre fonctionnalité');
-  const casArray = STORE.match(/const CAS_FEATURES = new Set\((\[[^;]+\])\);/);
-  const casMembers = casArray ? vm.runInNewContext(casArray[1], { PRINT_HUB_FEATURE: 'printhub' }) : [];
-  ok(casMembers.includes('reservations') && casMembers.includes('printhub'),
-    'et rejoint les documents à écriture CONDITIONNELLE : c\'est la primitive qui arbitre');
-  const write = STORE.slice(STORE.indexOf('const writeDoc = current'), STORE.indexOf('if (feature === \'team\')'));
-  ok(/WHERE merchant=\? AND feature=\? AND rev=\?/.test(write),
-    'deux caisses qui réclament depuis la même révision : une seule écriture passe');
-  ok(/ON CONFLICT\(merchant,feature\) DO NOTHING/.test(write),
-    'et la toute première prise ne peut pas écraser celle qui l\'a précédée d\'un cheveu');
-  ok(/CAS_FEATURES\.has\(feature\)/.test(STORE.slice(STORE.indexOf('const notApplied'))) && /if \(notApplied\(written\)\) return lost\(\)/.test(STORE),
-    'une écriture qui n\'a touché aucune ligne est un conflit, pas un succès');
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE accounts (id TEXT PRIMARY KEY, email TEXT, business TEXT, salt TEXT, hash TEXT, created_ts INTEGER, status TEXT, session_epoch INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE merchant_config (merchant TEXT PRIMARY KEY, features TEXT, plan TEXT, type TEXT, account_id TEXT, name TEXT, status TEXT, till_epoch INTEGER NOT NULL DEFAULT 0, updated_ts INTEGER);
+    CREATE TABLE store_docs (merchant TEXT, feature TEXT, data TEXT, rev INTEGER, updated_ts INTEGER, PRIMARY KEY (merchant, feature));
+    CREATE TABLE pair_attempts (ip TEXT PRIMARY KEY, fails INTEGER, first_ts INTEGER, blocked_until INTEGER);`);
+  const SHOP = 'hub-banc', AUTH_SECRET = 'hub-lease-secret-0123456789abcdef';
+  db.prepare("INSERT INTO accounts VALUES ('acc-1','o@hub.test','Hub','s','h',?,'active',0)").run(Date.now());
+  db.prepare("INSERT INTO merchant_config VALUES (?, '{}','pro','restaurant','acc-1','Hub','active',0,?)").run(SHOP, Date.now());
+  /* A race, made certain: while `race` is armed, each request's read of the
+     lease waits until every racer has read it, so both hold the same revision
+     before either writes (the till token check is async, so plain interleaving
+     was not reliable). */
+  let race = null;
+  const arm = (n) => { let open; const gate = new Promise((r) => { open = r; }); race = { n, seen: 0, gate, open }; };
+  const tick = async (q) => {
+    await new Promise((r) => setImmediate(r));
+    if (race && /^SELECT data, rev FROM store_docs WHERE merchant = \? AND feature = \?/.test(q)) {
+      const g = race; if (++g.seen >= g.n) { race = null; g.open(); }
+      await g.gate;
+    }
+  };
+  const env = { AUTH_SECRET, DB: {
+    prepare(q) { const st = db.prepare(q); return { bind(...p) { return {
+      async first() { await tick(q); const r = st.get(...p); return r === undefined ? null : r; },
+      async all() { await tick(q); return { results: st.all(...p) }; },
+      async run() { await tick(q); const r = st.run(...p); return { meta: { changes: r.changes }, success: true }; },
+    }; } }; },
+    async batch(list) { const out = []; for (const x of list) out.push(await x.run()); return out; },
+  } };
+  const till = 'kiwi_till=' + await tillToken(AUTH_SECRET, SHOP);
+  const post = async (data, baseRev) => {
+    const r = await storePost({ request: new Request('https://k/api/store', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: till, 'CF-Connecting-IP': '10.0.0.2' },
+      body: JSON.stringify({ feature: 'printhub', merchant: SHOP, data, baseRev }) }), env });
+    return { status: r.status, body: await r.json() };
+  };
+  const row = () => { const r = db.prepare("SELECT data, rev FROM store_docs WHERE merchant=? AND feature='printhub'").get(SHOP); return r && { rev: r.rev, hub: JSON.parse(r.data).hub }; };
 
-  const block = STORE.slice(STORE.indexOf('if (feature === PRINT_HUB_FEATURE)'), STORE.indexOf('// Un premier envoi VIDE'));
-  ok(/validateHubClaim\(mine, clean\.value, now\)/.test(block), 'la demande est confrontée au bail réellement stocké');
-  ok(/clean\.value = claim\.value;/.test(block) && /text = JSON\.stringify\(clean\.value\)/.test(block),
-    'et c\'est la version RÉÉCRITE par le serveur qui est enregistrée, pas celle qu\'a envoyée la caisse');
-  ok(/holder: claim\.holder \|\| null/.test(block), 'le perdant apprend qui tient l\'imprimante');
-  ok(/feature !== PRINT_HUB_FEATURE/.test(STORE.slice(STORE.indexOf('// Un premier envoi VIDE'), STORE.indexOf('const rev = serverRev + 1'))),
-    'rendre le bail est un document vide légitime : la garde anti-effacement ne s\'y applique pas');
+  const before = Date.now();
+  arm(2);
+  const first = await Promise.all([post({ hub: { deviceId: 'ipad-salle', expiresAt: 9e15 } }, 0), post({ hub: { deviceId: 'caisse-bar' } }, 0)]);
+  const won = first.filter((r) => r.status === 200);
+  ok(won.length === 1 && first.some((r) => r.status === 409),
+    'deux caisses qui prennent le tout premier bail au même instant : une seule écriture passe');
+  const holder = row();
+  ok(holder && holder.rev === 1 && ['ipad-salle', 'caisse-bar'].includes(holder.hub.deviceId),
+    'et la première prise ne peut pas écraser celle qui l\'a précédée d\'un cheveu');
+  ok(holder.hub.expiresAt <= Date.now() + HUB_LEASE_MS && holder.hub.expiresAt >= before + HUB_LEASE_MS,
+    'c\'est la version RÉÉCRITE par le serveur qui est enregistrée (échéance du serveur, pas les 9e15 de la caisse)');
+
+  const other = holder.hub.deviceId === 'ipad-salle' ? 'caisse-bar' : 'ipad-salle';
+  const taken = await post({ hub: { deviceId: other } }, 1);
+  ok(taken.status === 409 && taken.body.error === 'print-hub-taken' && taken.body.holder && taken.body.holder.deviceId === holder.hub.deviceId,
+    'une autre caisse, à jour, est refusée et apprend qui tient l\'imprimante');
+  ok(row().hub.deviceId === holder.hub.deviceId && row().rev === 1, 'le bail stocké n\'a pas bougé');
+
+  arm(2);
+  const renew = await Promise.all([post({ hub: { deviceId: holder.hub.deviceId } }, 1), post({ hub: { deviceId: holder.hub.deviceId } }, 1)]);
+  ok(renew.filter((r) => r.status === 200).length === 1 && row().rev === 2,
+    'deux renouvellements depuis la même révision : une écriture, l\'autre est un conflit, pas un succès');
+
+  const drop = await post({ hub: null }, 2);
+  ok(drop.status === 409 && drop.body.error === 'print-hub-held' && row().hub && row().hub.deviceId === holder.hub.deviceId,
+    'un document vide ne déloge pas un bail vivant');
+  const stale = row(); stale.hub.expiresAt = Date.now() - 1;
+  db.prepare("UPDATE store_docs SET data=? WHERE merchant=? AND feature='printhub'").run(JSON.stringify({ hub: stale.hub }), SHOP);
+  const freed = await post({ hub: null }, 2);
+  ok(freed.status === 200 && row().rev === 3 && !row().hub,
+    'rendre un bail échu est un document vide légitime : la garde anti-effacement ne s\'y applique pas');
 }
 
 /* ═══ La caisse : elle se retire quand elle perd, et imprime quand il n'y a rien à arbitrer ══ */
