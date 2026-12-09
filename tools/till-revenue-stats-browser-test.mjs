@@ -16,6 +16,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+const { partsOf } = createRequire(import.meta.url)('./stylesheet-source.cjs');   // a split stylesheet links all its parts
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -31,7 +32,7 @@ assert.ok(start > 0 && end > start, 'the sidebar stats are found in kiwi-caisse.
 const stats = shell.slice(start, end);
 
 const page = (configured) => `<!doctype html><html lang="fr"><head><meta charset="utf-8">
-<link rel="stylesheet" href="/assets/caisse-shell.css"></head>
+${partsOf('assets/caisse-shell.css').map((f) => `<link rel="stylesheet" href="/${f}">`).join('')}</head>
 <body><aside style="width:260px;display:grid;gap:6px">${stats}</aside>
 <script>
   localStorage.clear();

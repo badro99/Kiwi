@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { draftSource,buildDraft } from '../functions/api/hotel/_billing-draft.js';
+import { readStylesheet } from './stylesheet-source.cjs';
 const root = path.resolve(import.meta.dirname, '..');
 const require = createRequire(path.join(root, 'app/package.json'));
 const { default: puppeteer } = await import(pathToFileURL(require.resolve('puppeteer-core')).href);
@@ -21,7 +22,7 @@ const booking={id:'booking-synthetic',code:'H-TEST',status:'confirmed',resourceI
 const billingSource=draftSource([booking,{...booking,id:'booking-second',resourceId:'room:102',customer:{name:'ضيف تجريبي'},hotel:{...booking.hotel,total:300.15,dayUse:true,checkOut:'2027-07-01',arrivalTime:'09:00',departureTime:'14:00'}}],[{id:'company-synthetic',kind:'company',name:'Société de démonstration',legalName:'Société de démonstration',address:'Adresse de test'}]);
 const billing={source:billingSource,preview:buildDraft(billingSource,{extras:[],allocations:[]}),stale:false,saved:null,sourceDigest:'synthetic-digest',directoryRev:1,rev:0};
 const cssPaths = ['assets/tokens.css', 'assets/theme.css', 'assets/design-vexel.css', 'assets/hotel.css'];
-const css = cssPaths.map(p => fs.readFileSync(path.join(root, p), 'utf8')).join('\n');
+const css = cssPaths.map(p => readStylesheet(p)).join('\n');
 const latin = fs.readFileSync(path.join(root, 'app/node_modules/@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2')).toString('base64');
 const arabic = fs.readFileSync(path.join(root, 'app/node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-400-normal.woff2')).toString('base64');
 const fonts = `@font-face{font-family:'Inter Tight';font-style:normal;font-weight:100 900;src:url(data:font/woff2;base64,${latin}) format('woff2')}@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:400;src:url(data:font/woff2;base64,${arabic}) format('woff2')}`;

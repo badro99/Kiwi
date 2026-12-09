@@ -1438,6 +1438,12 @@ function authPage(opts) {
   html[data-theme="dark"] .forgot:focus-visible { outline-color: var(--mint); }
 </style>
 <link rel="stylesheet" href="/assets/design-vexel.css" />
+<link rel="stylesheet" href="/assets/design-vexel-home.css" />
+<link rel="stylesheet" href="/assets/design-vexel-entry.css" />
+<link rel="stylesheet" href="/assets/design-vexel-system.css" />
+<link rel="stylesheet" href="/assets/design-vexel-light.css" />
+<link rel="stylesheet" href="/assets/design-vexel-subpages.css" />
+<link rel="stylesheet" href="/assets/design-vexel-rail.css" />
 <script src="/assets/design-vexel.js"></script>
 <!-- Design 2027, stage 6: the gate on the kit's tokens, behind the access flag
      only (localStorage kiwiSkin2027:access = '1', or ?skin=2027 for one load).

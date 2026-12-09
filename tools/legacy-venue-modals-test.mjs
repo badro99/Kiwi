@@ -23,6 +23,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const read = (f) => coreTestSource.readFileSync(path.join(root, f), 'utf8');
@@ -45,7 +46,7 @@ check(left.length === 0, `venues.js no longer defines or calls the legacy pages 
 check(!/\bH\[\s*'(?:eq|mi|pay)-[a-z0-9-]+'\s*\]\s*=/.test(venues), 'venues.js registers no eq-*, mi-* or pay-* handler');
 check(!/data-action="(?:eq|mi|pay)-/.test(venues), 'venues.js draws no control carrying an eq-*, mi-* or pay-* action');
 check(!/'Nouveau membre'|'Fiche membre'|Nouveau groupe d.options|comme 86/.test(venues), 'the French-only modal titles went with them');
-const html = read('dashboard.html').replace(/<link rel="stylesheet" href="assets\/dashboard-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + read('assets/dashboard-shell.css') + '</style>');
+const html = read('dashboard.html').replace(/<link rel="stylesheet" href="assets\/dashboard-shell\.css\?v=\d+"\s*\/?>(?:\s*<link rel="stylesheet" href="assets\/dashboard-shell-[a-z]+\.css\?v=\d+"\s*\/?>)*/, () => '<style>' + readStylesheet('assets/dashboard-shell.css') + '</style>');
 check(!/data-payroll-root/.test(html), 'the empty section only the legacy payroll page painted is gone from dashboard.html');
 check(/<section class="dash-equipe" data-equipe-root hidden><\/section>/.test(html) && /<section class="dash-menu" data-menu-root hidden><\/section>/.test(html),
   'the Équipe and Menu hosts stay, team.js and the restaurant workspace render into them');

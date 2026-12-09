@@ -20,6 +20,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => coreTestSource.readFileSync(path.join(root, f), 'utf8');
@@ -55,7 +56,7 @@ const fn = venues.slice(venues.indexOf('function themeChoiceIsDark()'), venues.i
 check(/hasAttribute\('data-vexel-mode'\)\) return localStorage\.getItem\('kiwiDashTheme'\) === 'dark'/.test(fn),
   'the dashboard keeps its own theme choice: the system preference never paints it dark during load');
 
-const shell = read('assets/caisse-shell.css');
+const shell = readStylesheet('assets/caisse-shell.css');
 const own = shell.slice(shell.indexOf('.clockin-screen {'));
 /* Since 2026-10-24 the 2027 till opens on the kit's paper (owner: light,
    dark, light read as a flash), so the page under the clock-in takes the

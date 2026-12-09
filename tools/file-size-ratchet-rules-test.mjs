@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { PARTS } from './stylesheet-source.cjs';
 
 const script = new URL('./file-size-ratchet-test.mjs', import.meta.url).pathname;
 let checks = 0;
@@ -54,6 +55,6 @@ ok(r.code === 0, 'a pinned tool file that is gone does not fail the ratchet');
 
 const real = JSON.parse(fs.readFileSync(new URL('./file-size-baseline.json', import.meta.url), 'utf8'));
 for (const [rel, n] of Object.entries(real.frozen || {})) assert.ok(n <= real.lines[rel] + 200, rel + ': frozen above the old ceiling');
-ok(Object.keys(real.cssLines || {}).length > 50 && real.cssLines['assets/design-vexel.css'] > 5000, 'the real baseline pins every stylesheet, including the four largest');
+ok(Object.keys(real.cssLines || {}).length > 50 && Object.entries(PARTS).every(([k, ps]) => [k, ...ps].every((r) => real.cssLines[r] > 0)), 'the real baseline pins every stylesheet, every part of a split one included');
 ok(real.toolLines && real.toolLines['tools/check.js'] >= 3000, 'the real baseline pins tools/check.js');
 console.log(`file-size-ratchet-rules: ${checks} checks passed`);

@@ -12,6 +12,7 @@ import stockTestSource from './stock-test-source.cjs';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -26,7 +27,7 @@ function ok(cond, msg) {
 console.log("■ Guide d'inventaire test (tools/inventory-count-test.mjs)");
 
 const src = stockTestSource(ROOT);
-const html = fs.readFileSync(path.join(ROOT, 'dashboard.html'), 'utf8').replace(/<link rel="stylesheet" href="assets\/dashboard-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + fs.readFileSync(path.join(ROOT, 'assets/dashboard-shell.css'), 'utf8') + '</style>');
+const html = fs.readFileSync(path.join(ROOT, 'dashboard.html'), 'utf8').replace(/<link rel="stylesheet" href="assets\/dashboard-shell\.css\?v=\d+"\s*\/?>(?:\s*<link rel="stylesheet" href="assets\/dashboard-shell-[a-z]+\.css\?v=\d+"\s*\/?>)*/, () => '<style>' + readStylesheet('assets/dashboard-shell.css') + '</style>');
 
 /* Module-level functions in stock.js close with `\n  }` at indent 2 — nested
  * blocks and template literals are all indented deeper. */

@@ -21,6 +21,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+const { partsOf } = createRequire(import.meta.url)('./stylesheet-source.cjs');   // a split stylesheet links all its parts
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -29,7 +30,7 @@ catch { console.log('○ skip: puppeteer-core unavailable — browser assertions
 const bin = process.env.KIWI_CHROMIUM_BIN || process.env.CHROME_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
 if (!bin) { console.log('○ skip: Chromium unavailable — browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
 
-const page = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/caisse-shell.css">
+const page = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/tokens.css">${partsOf('assets/caisse-shell.css').map((f) => `<link rel="stylesheet" href="/${f}">`).join('')}
 <style>.modal-veil{display:none}.modal-veil.is-open{display:flex}</style></head>
 <body>
 <script type="module">

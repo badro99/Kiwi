@@ -1,6 +1,7 @@
 // Interpret stylesheet declarations, including nested media blocks, without a browser.
 import assert from 'node:assert/strict';
 import {read} from './ui-runtime-harness.mjs';
+import { readStylesheet } from './stylesheet-source.cjs';
 function declarations(css) {
  const result=[];let text='',quote='',comment=false,paren=0;
  for(let i=0;i<css.length;i++) {
@@ -21,7 +22,7 @@ function declarations(css) {
  return result;
 }
 for(const file of ['assets/orderpro-page.css']) {
- const rules=declarations(read(file));let labels=0;
+ const rules=declarations(readStylesheet(file));let labels=0;
  for(const [property,value] of rules) {
   if(property==='font-size'&&value.endsWith('px')) {assert.ok(parseFloat(value)>=12,file+': readable font size '+value);labels++;}
  }

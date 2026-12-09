@@ -15,6 +15,7 @@ import adminConsoleSource from './admin-console-test-source.cjs'; // kiwi-admin.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('  ✓ ' + name); };
@@ -255,7 +256,7 @@ await ok('kitchen screen: the empty « Nouvelles » column is gone, « En prépa
     };
     assert.deepEqual([newColumn(true), newColumn(false)], ['none', ''], f + ': on and empty, « Nouvelles » hides; off, it stays');
   }
-  assert.match(read('assets/caisse-shell.css'), /\.kit-col-cooking \{ flex: 1;/);
+  assert.match(readStylesheet('assets/caisse-shell.css'), /\.kit-col-cooking \{ flex: 1;/);
 });
 
 console.log(`\n✓ mall restaurants: ${n} checks · off changes nothing, on pays first, hands out bipeurs, prints the kitchen after the receipt`);

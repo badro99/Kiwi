@@ -9,13 +9,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FILES = ['assets/design-vexel.css', 'assets/caisse-shell.css', 'assets/dashboard-shell.css'];
 const PURE = /(#fff\b|#ffffff\b|(?<![-\w])white(?![-\w])|rgba?\(\s*255\s*,\s*255\s*,\s*255\s*(?:,\s*1(?:\.0+)?)?\s*\))/i;
 let pass = 0; const bad = [];
 for (const file of FILES) {
-  const css = fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+  const css = readStylesheet(file).replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
   css.split('\n').forEach((line, i) => {
     for (const m of line.matchAll(/\bbackground(?:-color)?\s*:\s*([^;}]*)/gi)) {
       const value = m[1];
@@ -30,7 +31,7 @@ for (const file of FILES) {
 }
 const tokens = fs.readFileSync(path.join(ROOT, 'assets/tokens.css'), 'utf8');
 if (!/--paper-elev:\s*#FFFDFA/i.test(tokens)) bad.push('assets/tokens.css · --paper-elev (#FFFDFA) doit exister');
-const vexel = fs.readFileSync(path.join(ROOT, 'assets/design-vexel.css'), 'utf8');
+const vexel = readStylesheet('assets/design-vexel.css');
 /* En dur : le mode clair de Vexel redéfinit --paper-elev en voile translucide (rgba 255,255,255,.86),
    la variable y rendrait la pastille de période transparente. */
 if (!/\.vexel-rail-card[\s\S]{0,300}background-color:\s*#FFFDFA\s*!important/i.test(vexel)) bad.push('design-vexel.css · les cartes du mode clair doivent prendre #FFFDFA (papier éclairé, opaque)');

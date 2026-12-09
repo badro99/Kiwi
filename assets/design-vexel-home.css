@@ -1,0 +1,925 @@
+/* design-vexel, file 2 of 7, linked right after design-vexel.css. The map is at the top of design-vexel.css. */
+/* ─────────────────────────────────────────────────────────────────────────
+ * 10 · HOME COMPOSITION
+ * The marketing surface is a fixed 1600px canvas.  The product's useful
+ * column is about 88% of its main-canvas width at 1440px, so the measurements
+ * below are the source values scaled to 0.88 instead of copied literally.
+ * design-vexel-layout.js only gathers existing live widgets into these rows;
+ * every selector remains inert without body.design-vexel.
+ * ───────────────────────────────────────────────────────────────────────── */
+body.design-vexel #kw-main > .container {
+  padding: 28px 32px 80px;
+}
+
+body.design-vexel .vexel-compose {
+  --vx-gap: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* Header row: the range label remains the real dateRange.js render target. */
+body.design-vexel .vexel-compose > .dash-date-range {
+  display: flex !important;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0;
+  min-height: 56px;
+  margin: 0 0 25px;
+}
+body.design-vexel .vexel-compose .dash-date-range > div:first-child {
+  flex: none;
+}
+body.design-vexel .vexel-compose .dash-date-range .dr-label {
+  font-size: clamp(32px, 3vw, 39px);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+body.design-vexel .vexel-compose .dash-date-range .dr-sub { display: none; }
+body.design-vexel .vexel-report-btn {
+  margin-inline-start: 12px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 23px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vx-accent);
+  color: var(--vx-primary-ink);
+  box-shadow: var(--vx-report-shadow);
+  font: 600 16px/1 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+body.design-vexel .vexel-report-btn svg { width: 16px; height: 16px; flex: none; }
+body.design-vexel .vexel-report-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+body.design-vexel .vexel-compose .dash-date-range .dr-control {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+body.design-vexel .vexel-compose .dash-date-range .dr-pills { flex-wrap: nowrap; }
+
+/* tokens.css:146 sets `section { padding: 96px 0 }` — landing-page rhythm on a
+ * bare element selector, so it reaches every <section> in the app. The compose
+ * children are app chrome, not marketing bands: .vexel-kpi-section was carrying
+ * 192px of dead vertical space around a 129px card, which pushed the revenue
+ * chart most of a screen down. Reset it here rather than renaming the tag, and
+ * scope it to the compose children so any <section> added later is born clean.
+ * Cards further in (.vexel-rail-card, .vexel-goals-card) set their own padding
+ * and already win on specificity — this rule deliberately does not reach them. */
+body.design-vexel .vexel-compose > section {
+  padding-block: 0;
+}
+
+/* KPI band: dateRange.js still owns and rebuilds the cards.  The adapter adds
+ * only the baseline/comparison wrappers after every rebuild. */
+body.design-vexel .vexel-kpi-section {
+  position: relative;
+  margin: 0 0 var(--vx-gap);
+}
+/* Kept in flow. It used to be absolutely positioned at top:14px, which only
+ * looked deliberate because the leaked `section` padding above left 96px of
+ * empty room to float in. With that gone the button landed on top of the last
+ * KPI card, so it now sits in its own right-aligned strip — one line of height
+ * instead of ninety-six, and it no longer overlaps anything at any width. */
+body.design-vexel .vexel-kpi-section > .kpi-band-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin: 0 0 10px;
+}
+/* The band is a grid, not a surface. design-2026 lists `.kpi-band` in its glass
+ * card set alongside `.kpi-m`, so the container got the same fill, edge and
+ * green glow as the four cards sitting on top of it — glass inside glass. The
+ * cards are opaque, so all that showed of the wrapper was a pale vertical strip
+ * in each 18px gutter and a halo around the row. Strip it back to layout.
+ *
+ * The track count follows the number of *visible* tiles rather than being
+ * pinned at four. The mockup band holds four, but the band is merchant-
+ * configurable and a boutique's default set leaves five showing — the fifth
+ * ("Ratio card / cash") stranded alone on a second row and pushed the whole
+ * column below it down. auto-fit collapses the tracks it can't fill, so four
+ * tiles still lay out as four equal columns exactly as before, while five lay
+ * out as five. The narrow breakpoints below re-pin the count with !important
+ * and are unaffected. */
+body.design-vexel .vexel-kpi-section > [data-kpi-band] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--vx-gap);
+  margin: 0;
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.design-vexel .vexel-compose [data-kpi-band] > .kpi-m {
+  min-width: 0;
+  min-height: 126px;
+  padding: 19px 21px;
+  border: 1px solid var(--n-200);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+/* The mockup band contains four KPIs, but the band is merchant-configurable
+ * ("Personnaliser") and production ships six by default. Truncating by position
+ * dropped whichever cards happened to sit fifth and sixth — on the default
+ * configuration that silently swallowed "Ratio card / cash", a real figure with
+ * no counterpart anywhere else in the skin. Hide by identity instead: the only
+ * card that may go is the regulars/clients one, because the vexel-clients rail
+ * card already renders exactly those values and showing both duplicates them on
+ * screen. Every other tile stays and the band flows. */
+body.design-vexel .vexel-compose [data-kpi-band] > .kpi-m[data-kpi="regulars"],
+body.design-vexel .vexel-compose [data-kpi-band] > .kpi-m[data-kpi="clients"] {
+  display: none;
+}
+body.design-vexel .vexel-compose [data-kpi-band] > .kpi-m:nth-child(4) > .l {
+  padding-inline-end: 120px;
+}
+body.design-vexel .vexel-compose .kpi-m > .l {
+  display: block;
+  overflow: hidden;
+  color: var(--n-500);
+  font-size: 16px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+body.design-vexel .vexel-compose .kpi-m > .l .ico,
+body.design-vexel .vexel-compose .kpi-m > .sp { display: none; }
+body.design-vexel .vexel-kpi-baseline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  row-gap: 7px;
+  margin-top: 12px;
+  min-width: 0;
+}
+/* A comparison can legitimately be much wider than usual (for example when
+ * a newly opened venue is compared with a very small first period). Keep the
+ * money indivisible and let the comparison fall onto its own line when the two
+ * no longer fit; shrinking the value used to paint the delta over the amount. */
+body.design-vexel .vexel-kpi-baseline > .v {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+body.design-vexel .vexel-compose .kpi-m .v {
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(27px, 2.35vw, 33.5px);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body.design-vexel .vexel-compose .kpi-m .v .u {
+  margin-inline-start: 5px;
+  color: var(--n-500);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+/* Valeur, puis une ligne « −80 % vs 7 jours préc. », sur chaque tuile
+ * (design-vexel-layout.js › splitDelta, 30 nov. 2026). La ligne garde sa
+ * hauteur vide : six tuiles alignées, avec ou sans comparaison. */
+body.design-vexel .vexel-kpi-delta {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  flex: none;
+  color: var(--vx-accent);
+  font-size: 13.5px;
+  line-height: 1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body.design-vexel .vexel-kpi-delta.down { color: var(--danger); }
+body.design-vexel .vexel-kpi-comparison {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 1.2em;
+  margin-top: 12px;
+  overflow: hidden;
+  color: var(--vx-text-ghost);
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+body.design-vexel .vexel-kpi-cmp { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+body.design-vexel .vexel-client-foot > b:empty { display: none; }
+
+/* Revenue row */
+body.design-vexel .vexel-revenue-row {
+  display: flex !important;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  /* 372 = objectif (190) + gouttière (16) + clients réguliers (166). La carte
+   * objectif porte désormais les deux comparaisons ; à 331px la carte clients
+   * perdait 36px et rognait « sur 1240 clients vus ». Le graphe suit la même
+   * hauteur pour que les deux colonnes restent alignées en bas. */
+  height: 372px !important;
+  gap: var(--vx-gap);
+  margin: 0 0 var(--vx-gap);
+}
+body.design-vexel .vexel-revenue-row > .hero-today {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 21px 25px;
+  border: 1px solid var(--n-200) !important;
+  border-radius: 22px;
+  background: var(--surface) !important;
+  color: var(--ink);
+  box-shadow: none !important;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+body.design-vexel .vexel-revenue-row .hero-grid {
+  display: block !important;
+  height: 100%;
+}
+body.design-vexel .vexel-revenue-row .hero-left {
+  display: block;
+  height: 100%;
+}
+body.design-vexel .vexel-revenue-row .hero-left-today,
+body.design-vexel .vexel-revenue-row .hero-right,
+body.design-vexel .vexel-revenue-row .hero-view-toggle {
+  display: none !important;
+  visibility: hidden !important;
+}
+body.design-vexel .vexel-revenue-row .hero-left-chart {
+  position: relative;
+  display: flex !important;
+  flex-direction: column;
+  height: 100%;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+}
+body.design-vexel .vexel-revenue-row .hero-left-chart > .block-head {
+  display: block;
+  margin: 0 0 11px;
+}
+body.design-vexel .vexel-revenue-row .hero-left-chart .block-head .t {
+  display: block;
+  color: var(--ink);
+  font-size: 18.5px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+body.design-vexel .vexel-revenue-row [data-rev-range-badge],
+body.design-vexel .vexel-revenue-row .rev-hero-val,
+body.design-vexel .vexel-revenue-row .rev-hero-delta,
+body.design-vexel .vexel-revenue-row [data-rev-sub],
+body.design-vexel .vexel-revenue-row [data-rev-compare-caption],
+body.design-vexel .vexel-revenue-row .block-head .right-actions,
+body.design-vexel .vexel-revenue-row .chart-legend { display: none !important; }
+/* inset-inline-end was 0, which butted "Comparaison" flush against the card's
+ * own overflow:hidden boundary and shaved the last glyph — it read as truncated
+ * copy even though the DOM text was complete (scrollWidth === clientWidth).
+ * The inset matches the card's internal padding rhythm. */
+body.design-vexel .vexel-revenue-legend {
+  position: absolute;
+  z-index: 2;
+  top: 1px;
+  inset-inline-end: 21px;
+  display: flex;
+  align-items: center;
+  gap: 19px;
+  color: var(--n-500);
+  font-size: 14px;
+  line-height: 1;
+}
+body.design-vexel .vexel-revenue-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+body.design-vexel .vexel-revenue-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--vx-accent);
+}
+body.design-vexel .vexel-revenue-legend span:last-child i { background: var(--vx-accent-deep); }
+body.design-vexel .vexel-revenue-row .chart-wrap {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 250px;
+  overflow: visible;
+}
+/* Axis labels only. `.chart-wrap text` reads as "the chart's tick labels", but
+ * SVG has no other text primitive — the same selector also caught the three
+ * <text> nodes inside .rev-tip, whose fill="#7DF2B0"/"#FFFFFF" presentation
+ * attributes lose to any stylesheet rule. The hover tooltip was rendering
+ * ghost-grey on its own hardcoded dark-green pill: illegible in light mode,
+ * washed out in dark. Excluding the tooltip subtree restores its own fills. */
+body.design-vexel .vexel-revenue-row .chart-wrap text:not(.rev-tip text) {
+  fill: var(--vx-text-ghost);
+  font-size: 11px;
+}
+
+body.design-vexel .vexel-revenue-rail {
+  display: flex;
+  flex: none;
+  flex-basis: 300px;
+  flex-direction: column;
+  gap: var(--vx-gap);
+  width: 300px;
+  min-width: 300px;
+  height: 372px;
+}
+body.design-vexel .vexel-rail-card,
+body.design-vexel .vexel-goals-card,
+body.design-vexel .vexel-insights-row,
+body.design-vexel .vexel-bottom-row > [data-mix-block] {
+  border: 1px solid var(--n-200);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+body.design-vexel .vexel-rail-card { padding: 19px 23px; }
+/* La carte se dimensionne sur son contenu depuis qu'elle porte aussi les
+ * comparaisons : une hauteur figée à 151px les aurait rognées. */
+body.design-vexel .vexel-day-goal { flex: 0 0 auto; }
+body.design-vexel .vexel-clients { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+body.design-vexel .vexel-rail-label {
+  color: var(--n-500);
+  font-size: 16px;
+  font-weight: 500;
+}
+body.design-vexel .vexel-goal-values {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-top: 11px;
+  white-space: nowrap;
+}
+body.design-vexel .vexel-goal-values strong {
+  color: var(--ink);
+  font-size: 25px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -.03em; word-spacing: .12em; /* tracking closed the group space: 13065,24 */
+  font-variant-numeric: tabular-nums;
+}
+body.design-vexel .vexel-goal-values span {
+  overflow: hidden;
+  color: var(--n-500);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+body.design-vexel .vexel-goal-track {
+  height: 6px;
+  margin-top: 13px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--vx-border-strong);
+}
+body.design-vexel .vexel-goal-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--vx-accent);
+  box-shadow: 0 0 16px var(--vx-accent);
+}
+body.design-vexel .vexel-goal-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+  color: var(--vx-text-ghost);
+  font-size: 12px;
+  white-space: nowrap;
+}
+/* Les comparaisons remontées du panneau que la peau masque : une ligne par
+ * comparaison, libellé fantôme à gauche, valeur tabulaire à droite. Mêmes
+ * couleurs que les deltas des tuiles KPI (accent en hausse, danger en
+ * baisse) pour que le même signe se lise pareil partout. */
+body.design-vexel .vexel-goal-compare {
+  display: grid;
+  gap: 3px;
+  margin-top: 10px;
+}
+body.design-vexel .vexel-goal-cmp {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  color: var(--vx-text-ghost);
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+body.design-vexel .vexel-goal-cmp span {
+  overflow: hidden; text-transform: lowercase; /* « vs hier », as the KPI tiles write it (UX pass) */
+  text-overflow: ellipsis;
+}
+body.design-vexel .vexel-goal-cmp b {
+  flex: none;
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+body.design-vexel .vexel-goal-cmp b.up { color: var(--vx-accent); }
+body.design-vexel .vexel-goal-cmp b.down { color: var(--danger); }
+/* Clients réguliers · même anneau que Ventes par canal et Mix de paiement :
+ * rayon 46, trait de 9, bout arrondi, remplissage sur la même courbe. La part
+ * se lit au centre, les nombres à côté. */
+body.design-vexel .vexel-client-body {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 10px;
+  min-width: 0;
+}
+body.design-vexel .vexel-client-ring {
+  /* Exactement la boîte et le rayon de .vexel-ring-item : même graisse à
+   * l'écran, sans avoir à la recalculer. */
+  width: 97px;
+  min-width: 97px;
+  height: 97px;
+  flex: none;
+}
+body.design-vexel .vexel-client-ring circle { fill: none; stroke-width: 10; }
+body.design-vexel .vexel-client-ring .track { stroke: var(--vx-track); }
+body.design-vexel .vexel-client-ring .value {
+  stroke: var(--vx-accent);
+  stroke-linecap: round;
+  transition: stroke-dasharray 850ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+body.design-vexel .vexel-client-ring text {
+  fill: var(--ink);
+  font: 600 21px var(--sans);
+  letter-spacing: -.02em;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+body.design-vexel .vexel-client-foot {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  min-width: 0;
+}
+body.design-vexel .vexel-client-foot > div { display: flex; flex-direction: column; }
+body.design-vexel .vexel-client-foot strong {
+  color: var(--ink);
+  font-size: 27px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -.03em;
+}
+body.design-vexel .vexel-client-foot span {
+  margin-top: 6px;
+  color: var(--n-500);
+  font-size: 14px;
+}
+body.design-vexel .vexel-client-foot small {
+  margin-top: 3px;
+  color: var(--vx-text-ghost);
+  font-size: 11px;
+  white-space: nowrap;
+}
+body.design-vexel .vexel-client-foot b {
+  margin-inline-start: auto;
+  padding-bottom: 3px;
+  color: var(--vx-accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+body.design-vexel .vexel-client-label {
+  color: var(--n-500);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Kiwi Insights : le panneau .hero-right, sorti de la rangée revenu où la peau
+ * le masquait. Il prend toute la largeur — il porte une recommandation, trois
+ * questions suggérées et le champ de saisie, tous illisibles dans une colonne
+ * de moitié. La hauteur est libre : le contenu est du texte de longueur
+ * variable, un cadre fixe le rognerait. */
+body.design-vexel .vexel-insights-row {
+  margin: 0 0 var(--vx-gap);
+  padding: 21px 25px;
+}
+body.design-vexel .vexel-insights-row > .hero-right {
+  height: auto;
+  min-height: 0;
+}
+
+/* Bottom row: generated service-goal rings + the existing live payment card. */
+body.design-vexel .vexel-bottom-row {
+  display: flex;
+  min-height: 327px;
+  gap: var(--vx-gap);
+  margin: 0 0 var(--vx-gap);
+}
+body.design-vexel .vexel-goals-card,
+body.design-vexel .vexel-bottom-row > [data-mix-block] {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding: 21px 25px;
+}
+body.design-vexel .vexel-goals-card h2,
+body.design-vexel .vexel-bottom-row [data-mix-block] .block-head .t {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18.5px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+body.design-vexel .vexel-goals-card p {
+  margin: 5px 0 0;
+  color: var(--vx-text-ghost);
+  font-size: 13px;
+}
+body.design-vexel .vexel-rings {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-around;
+  height: 210px;
+  max-height: 210px;
+  overflow: hidden;
+}
+body.design-vexel .vexel-ring-item {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+}
+body.design-vexel .vexel-ring-item svg {
+  width: 97px;
+  min-width: 97px;
+  height: 97px;
+  min-height: 97px;
+  flex: none;
+}
+body.design-vexel .vexel-ring-item circle {
+  fill: none;
+  stroke-width: 10;
+}
+body.design-vexel .vexel-ring-item .track { stroke: var(--vx-track); }
+body.design-vexel .vexel-ring-item .value {
+  stroke: var(--vx-accent);
+  stroke-linecap: round;
+  /* L'arc se remplit depuis zéro à chaque rendu — même durée que les tranches
+   * de l'anneau du mix de paiement, pour que les deux cartes bougent ensemble. */
+  transition: stroke-dasharray 850ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* Une rampe verte descendante, du canal le plus fort au plus faible. Elle est
+ * portée par le conteneur pour qu'un mode n'ait qu'une déclaration à changer. */
+body.design-vexel .vexel-rings {
+  --vx-ring-1: #095B41;
+  --vx-ring-2: #0B6E4F;
+  --vx-ring-3: #46A878;
+  --vx-ring-4: #8FCBAA;
+}
+body.design-vexel[data-vexel-mode="dark"] .vexel-rings {
+  --vx-ring-1: #00FFAE;
+  --vx-ring-2: #17B98A;
+  --vx-ring-3: #0E8F6A;
+  --vx-ring-4: #0B6E52;
+}
+body.design-vexel .vexel-ring-item .value.t1 { stroke: var(--vx-ring-1); }
+body.design-vexel .vexel-ring-item .value.t2 { stroke: var(--vx-ring-2); }
+body.design-vexel .vexel-ring-item .value.t3 { stroke: var(--vx-ring-3); }
+body.design-vexel .vexel-ring-item .value.t4 { stroke: var(--vx-ring-4); }
+body.design-vexel .vexel-ring-item text {
+  fill: var(--ink);
+  font: 600 26px var(--sans);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+body.design-vexel .vexel-ring-item strong {
+  margin-top: 10px;
+  color: var(--ink);
+  font-size: 21px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+}
+body.design-vexel .vexel-ring-item span {
+  margin-top: 5px;
+  color: var(--n-500);
+  font-size: 14px;
+  white-space: nowrap;
+}
+body.design-vexel .vexel-ring-item small {
+  margin-top: 2px;
+  color: var(--vx-text-ghost);
+  font-size: 12px;
+  white-space: nowrap;
+}
+body.design-vexel .vexel-bottom-row [data-mix-block] .block-head { margin-bottom: 18px; }
+body.design-vexel .vexel-bottom-row [data-mix-block] .donut-row {
+  justify-content: center;
+  gap: 30px;
+}
+body.design-vexel .vexel-bottom-row [data-mix-block] .donut-legend { max-width: 250px; }
+
+/* Remaining native actions stay available below the four mockup blocks. */
+body.design-vexel .vexel-utilities {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 var(--vx-gap);
+}
+body.design-vexel .vexel-utilities .page-head {
+  display: block;
+  margin: 0;
+}
+body.design-vexel .vexel-utilities .quick-acts { display: flex; }
+body.design-vexel .vexel-utilities .quick-acts [data-action="export"] { display: none; }
+
+/* Widgets outside the four-block composition continue as a clean two-rail
+ * stack beneath it. */
+body.design-vexel .dash-standard > .oppo-band,
+body.design-vexel .dash-standard > .dash-cols,
+body.design-vexel .dash-standard > .dash-more-wrap,
+body.design-vexel .dash-standard > .dash-more-clip {
+  position: relative;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * 11 · INTERNAL SURFACES
+ * Drawers are assembled at runtime by pages.js, pages-pro.js, features.js and
+ * agent.js. Their component classes are stable, so the skin reaches them here
+ * without changing the product's default modules or their semantic artwork.
+ * Floor-plan tables, country flags and status chips are deliberately excluded.
+ * ───────────────────────────────────────────────────────────────────────── */
+body.design-vexel :is(
+  .p-card, .sh-section, .comp-score, .comp-item, .pr-card,
+  .resv-card, .resv-section, .kds-ticket, .kds-side,
+  .b-inv-card, .b-promo-card, .b-ret-row, .kw-cat-card, .kw-item,
+  /* .kx-kpi is deliberately absent: as of assets/genpage.css it is a cell
+     inside one bordered readout panel, not a free-standing card. Giving it a
+     border and a 22px radius here re-scattered the strip into four boxes and
+     outranked the base rule (0,2,0 beats 0,1,0), which is the whole reason the
+     KPI strips looked different on every sub-page. The strip is not listed
+     either — its own background is what paints the hairlines between cells, so
+     a skin repaint here would erase the dividers. */
+  .kw-st-card, .kx-pane, .kx-sku-row, .gp-starter,
+  .s-kpi, .s-detail-hero, .s-cal-shell, .s-heat-shell,
+  .pds-rail-card, .pds-inspector, .pds-wiz-card, .pds-strat-card
+) {
+  background: var(--surface);
+  border: 1px solid var(--n-200);
+  border-radius: 22px;
+  color: var(--ink);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+body.design-vexel :is(.p-card, .sh-section, .pr-card, .resv-card, .kw-cat-card, .kx-sku-row):hover {
+  border-color: var(--vx-card-hover-border);
+  box-shadow: 0 0 40px -14px var(--vx-accent-22);
+}
+
+body.design-vexel :is(.p-hero, .zk-hero, .s-ai-banner, .menu-ai) {
+  background: var(--vx-hero-bg) !important;
+  border: 1px solid var(--n-200);
+  border-radius: 22px;
+  color: var(--ink) !important;
+  box-shadow: none;
+}
+
+/* Ink for headings and bold text on the modal's paper. A dark panel inside a
+ * modal (data-surface="inverse", e.g. the promotion composer's live preview)
+ * keeps its own light text: painting ink there put near-black figures on
+ * --riad, which is exactly how the promo prices went unreadable. Bold text
+ * inside a button takes the button's colour, or a selected (filled) choice
+ * reads ink on --atlas. */
+body.design-vexel :is(
+  .kiwi-drawer, .kiwi-modal, .ai-drawer
+) :is(h1, h2, h3, h4, h5, h6, b, strong):not([data-surface="inverse"] *, button *, [role="button"] *) {
+  color: var(--ink);
+}
+
+body.design-vexel :is(
+  .kiwi-drawer-head, .kiwi-drawer-foot, .kiwi-modal-head, .kiwi-modal-foot,
+  .sh-section-head, .p-toolbar, .kx-tree-bar, .kw-menu-toolbar,
+  .kds-toolbar, .pds-canvas-bar
+) {
+  border-color: var(--n-200);
+}
+
+/* Row separators, not card edges. --n-200 is the right weight for an edge that
+ * already has a surface change either side of it; a divider has nothing but
+ * itself, and at 7% white on this near-black canvas it lands around 1.12:1 —
+ * dense six-column tables read as one undifferentiated block of text. One step
+ * up the same ramp, so the rule keeps using the ramp rather than a bespoke
+ * alpha that would drift away from it. */
+body.design-vexel :is(.p-table, .tbl, .sc-table, .bqx-vtable) :is(th, td),
+body.design-vexel :is(.menu-row, .stock-row, .team-mem, .sh-clock-row, .sc-history-row) {
+  border-color: var(--n-300);
+}
+
+body.design-vexel :is(.p-table, .tbl, .sc-table, .bqx-vtable) th,
+body.design-vexel :is(.sh-section-head .sub, .genpage-head p, .kiwi-drawer-head p) {
+  color: var(--n-500);
+}
+
+body.design-vexel :is(
+  input, select, textarea, .p-search, .kx-ios, .pds-input, .bqx-stk input
+) {
+  background: var(--paper-muted);
+  border-color: var(--n-200);
+  color: var(--ink);
+}
+
+/* Search pills draw the field themselves. The rule above outranked their own
+ * `input { background: transparent }`, so a second, darker box sat inside the
+ * pill (Dépenses, 22 Nov 2026). The input stays bare; the pill takes the focus
+ * ring the bare input no longer shows. tools/search-pill-test.mjs keeps this
+ * list in step with every `.x-search input { background: transparent }`. */
+body.design-vexel :is(.p-search, .xp-search, .bqcv-search, .bpd-search, .km-search, .cf-doc-search, .hx-room-search, .mx-formula-picker-search, .rx-search, .bq-search, .ep-carnet-search, .ep-search-in, .gy-pick-search, .gy-search, .kcnt-search, .lb-search, .mz-casse-search, .mz-search, .ph-search, .kx-rp-search, .sp-search, .tr-search, .px-catalog-search, .px-search, .rmw-formula-picker-search, .rmw-menu-search, .search-field, .jr-search, .rf-search, .kiwi-select-search, .kw-menu-search, .cq-search) input {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  outline: 0;
+}
+body.design-vexel :is(.p-search, .xp-search, .bqcv-search, .bpd-search, .km-search, .cf-doc-search, .hx-room-search, .mx-formula-picker-search, .rx-search, .bq-search, .ep-carnet-search, .ep-search-in, .gy-pick-search, .gy-search, .kcnt-search, .lb-search, .mz-casse-search, .mz-search, .ph-search, .kx-rp-search, .sp-search, .tr-search, .px-catalog-search, .px-search, .rmw-formula-picker-search, .rmw-menu-search, .search-field, .jr-search, .rf-search, .kiwi-select-search, .kw-menu-search, .cq-search):focus-within {
+  border-color: var(--atlas);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--atlas) 16%, transparent);
+}
+
+body.design-vexel :is(input, select, textarea)::placeholder {
+  color: var(--n-500);
+  opacity: 1;
+}
+
+/* Opaque paired colours keep the shortcut legible even when the surrounding
+ * search glass is translucent and the effective background is composited. */
+body.design-vexel .search-big .k {
+  background: var(--vx-key-bg);
+  border-color: var(--vx-key-border);
+  color: var(--vx-key-ink);
+}
+
+body.design-vexel :is(.kb.ghost, .kw-menu-action, .pds-tool, .pds-mode, .pds-zone) {
+  background: var(--paper-muted);
+  border-color: var(--n-200);
+  color: var(--n-600);
+}
+
+body.design-vexel :is(.kb.ghost, .kw-menu-action, .pds-tool, .pds-mode, .pds-zone):hover {
+  background: var(--vx-hover-bg);
+  border-color: var(--vx-control-border-hover);
+  color: var(--ink);
+}
+
+body.design-vexel :is(.kb.atlas, .kb.primary, .kdx-export, .inv-btn.primary) {
+  background: var(--vx-accent) !important;
+  border-color: var(--vx-transparent) !important;
+  color: var(--vx-primary-ink) !important;
+  box-shadow: var(--vx-primary-shadow);
+}
+
+/* The liquid lens owns selected fills for all registered internal groups. */
+body.design-vexel :is(
+  .dr-pills, .resv-tabs, .kds-pills, .p-tabs, .pds-modes,
+  .pds-zone-tabs, .sc-pills, .kw-menu-tabs, .kx-tabs
+) .kw-lens {
+  background: var(--mint-soft);
+  border-color: var(--vx-accent-22);
+}
+
+body.design-vexel :is(
+  .dr-pill.on, .resv-tab.on, .kds-pill.on, .p-tab.on,
+  .pds-mode.active, .pds-zone.active, .sc-pill.on, .kw-menu-tab.on, .kx-tab.on
+) {
+  color: var(--ink);
+}
+
+/* Runtime inline surfaces use product tokens; pin them to the same glass.
+ *
+ * Two groups, deliberately — not one. --surface is the RAISED step (a card, the
+ * selected thumb of a segmented control); --paper-soft is the RECESSED step (the
+ * track that thumb sits in, a well, a row band). Collapsing both onto --surface
+ * was harmless while dark had them at the same rgba(0,0,0,0.30) — the override
+ * was a no-op. The moment --surface became a real lift, this rule dragged all
+ * 81 inline tracks up to exactly the height of their own thumbs, and the
+ * selected tab went invisible again with an !important that outranked the
+ * inline style it was pinning. A track must stay under the thing it holds.
+ *
+ * The border pin stays on both: --n-200 is what draws the track's outline. */
+body.design-vexel [style*="background:var(--surface)"],
+body.design-vexel [style*="background: var(--surface)"] {
+  background: var(--surface) !important;
+  border-color: var(--n-200) !important;
+}
+body.design-vexel [style*="background:var(--paper-soft)"],
+body.design-vexel [style*="background: var(--paper-soft)"] {
+  background: var(--paper-soft) !important;
+  border-color: var(--n-200) !important;
+}
+/* A recessed surface that authored no border of its own would now be black on
+ * black — the Règlements T+1 panel is one. Give those an inset hairline rather
+ * than a real border: same edge, zero layout shift. Anything that already
+ * writes `border:` inline is excluded so tracks don't draw the line twice
+ * (`border-radius:` does not contain the substring `border:`). */
+body.design-vexel [style*="background:var(--paper-soft)"]:not([style*="border:"]):not([style*="border: "]),
+body.design-vexel [style*="background: var(--paper-soft)"]:not([style*="border:"]):not([style*="border: "]) {
+  box-shadow: inset 0 0 0 1px var(--n-200);
+}
+
+/* Inline inverse panels and Riad avatars need an explicit foreground pair;
+ * --paper is the dark canvas in Vexel dark, not a universal on-colour token. */
+body.design-vexel [style*="linear-gradient(135deg, var(--ink)"] {
+  background: var(--vx-inverse-surface) !important;
+  color: var(--vx-inverse-ink) !important;
+}
+body.design-vexel [style*="linear-gradient(135deg, var(--ink)"] [style*="color:var(--paper)"],
+body.design-vexel [style*="background:var(--riad)"][style*="color:var(--paper)"] {
+  color: var(--vx-on-riad) !important;
+}
+body.design-vexel :is(.team-mem .av.b, .sh-tip-pool .av.b, .sh-tip-pool .av.d) {
+  color: var(--vx-on-riad);
+}
+body.design-vexel .pr-calc-out {
+  background: var(--vx-inverse-surface) !important;
+  color: var(--vx-inverse-ink) !important;
+}
+body.design-vexel .pr-calc-out .br b { color: var(--vx-inverse-ink) !important; }
+body.design-vexel .sc-tier.argent { color: var(--ink); }
+body.design-vexel .kc-card { color: var(--vx-on-riad); }
+
+/* Vexel turns the legacy Atlas settlement slab into page glass. Its inherited
+ * --paper foreground must turn with that surface; coloured time/status accents
+ * remain semantic and are deliberately left alone. */
+body.design-vexel .settle { color: var(--ink); }
+body.design-vexel .settle .sub { color: var(--n-500); }
+body.design-vexel .settle .instant { background: var(--paper-muted); }
+
+/* Payroll labour-cost SVG: the second text node in each day group is the
+ * percentage above a bar. It follows the mode; bars retain semantic green. */
+body.design-vexel .sh-lvs > svg > line { stroke: var(--n-300); }
+body.design-vexel .sh-lvs > svg > text { fill: var(--n-500); }
+body.design-vexel .sh-lvs > svg > g > rect { fill: var(--vx-chart-bar); }
+body.design-vexel .sh-lvs > svg > g:nth-of-type(6) > rect { fill: var(--atlas); }
+body.design-vexel .sh-lvs > svg > g > text:first-of-type { fill: var(--n-500); }
+body.design-vexel .sh-lvs > svg > g > text:nth-of-type(2) { fill: var(--ink); }
+body.design-vexel .sh-lvs-foot i { background: var(--n-400); }
+body.design-vexel .sh-lvs-foot label:first-child i { background: var(--atlas); }
+body.design-vexel .sh-lvs-foot label:nth-child(2) i { background: var(--vx-chart-bar); }
+
+/* The floor-plan drawing is semantic artwork. Its cream room, furniture and
+ * table-status colours stay intact; only the surrounding editor chrome moves. */
+body.design-vexel :is(.pds-rail-card, .pds-canvas-bar, .pds-inspector, .pds-wiz) {
+  background: var(--surface);
+  border-color: var(--n-200);
+  color: var(--ink);
+}
+body.design-vexel .pds-plan-room { box-shadow: var(--vx-plan-shadow); }
+
+/* CRM communication previews need explicit paired colours. The injected dark
+ * rule uses --paper as text, which is the page canvas in Vexel dark mode. */
+body.design-vexel .sc-wa-preview { background: var(--vx-whatsapp-canvas); }
+body.design-vexel .sc-wa-bubble {
+  background: var(--vx-whatsapp-bubble);
+  color: var(--vx-whatsapp-ink);
+}
+body.design-vexel .pr-calc-out .br span { color: var(--vx-inverse-muted); }
+

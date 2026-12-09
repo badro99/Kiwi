@@ -15,8 +15,6 @@ html body:not(#kno) .catalog-fade-left { mask-image:linear-gradient(to right,tra
 html body:not(#kno) .catalog-fade-right { mask-image:linear-gradient(to left,transparent,black 16px); }
 html body:not(#kno) .catalog-fade-left.catalog-fade-right { mask-image:linear-gradient(to right,transparent,black 16px,black calc(100% - 16px),transparent); }
 html body:not(#kno) .catalog-rail [data-lens-item].on { color:var(--ink)!important;background:transparent!important;box-shadow:none!important; }
-html body:not(#kno) .catalog-section-name { color:var(--n-600);font-size:13px;min-width:0;overflow-wrap:anywhere;flex:1; }
-html body:not(#kno) .catalog-primary-actions { display:flex;gap:8px;flex-shrink:0; }
 html body:not(#kno) .catalog-icon { width:20px;height:20px;object-fit:contain; }
 html body:not(#kno) .catalog-more { width:44px;height:44px;padding:10px;border:1px solid var(--n-200);background:var(--paper-soft);border-radius:12px;color:var(--ink); }
 html body:not(#kno) .catalog-more .catalog-icon { filter:none; }
@@ -31,7 +29,6 @@ html body:not(#kno) .catalog-reorder-row { display:grid;grid-template-columns:44
 html body:not(#kno) .catalog-reorder-row strong { font-size:13px;overflow-wrap:anywhere; }
 html body:not(#kno) .catalog-reorder-row select { -webkit-appearance:none;appearance:none;height:44px!important;min-height:44px!important;width:76px;padding:8px;border:1px solid var(--n-200);border-radius:10px;background:var(--paper-soft);color:var(--ink); }
 html body:not(#kno) .catalog-drag { touch-action:none; }
-html body:not(#kno) .catalog-drop { outline:2px solid var(--atlas); }
 html body:not(#kno) :is(.st-kpis,.st-sup-stats,.st-md-stats) { display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px!important; }
 html body:not(#kno) :is(.st-sup-stats,.st-md-stats) { grid-template-columns:repeat(3,minmax(0,1fr)); }
 html body:not(#kno) :is(.st-kpi,.st-sup-stat,.st-md-stat) { min-width:0;min-height:0!important;padding:16px!important;border-radius:16px!important;box-shadow:none!important; }
@@ -57,9 +54,6 @@ html[dir="rtl"] body:not(#kno) :is([data-menu-root],[data-stock-root],.catalog-s
 @media(max-width:700px) {
  html body:not(#kno) :is(.mi-head,.st-head) { flex-direction:column; }
  html body:not(#kno) :is(.mi-section,.st-section) { padding:12px!important;border-radius:18px!important; }
- html body:not(#kno) .catalog-section-name { width:100%;flex-basis:100%; }
- html body:not(#kno) .catalog-primary-actions { width:100%; }
- html body:not(#kno) .catalog-primary-actions>.primary { flex:1;justify-content:center; }
  html body:not(#kno) .st-head-acts { overflow:visible!important; }
  html body:not(#kno) .st-head-acts>.primary { flex:1!important;order:0!important;justify-content:center; }
  html body:not(#kno) :is(.st-kpis,.st-sup-stats,.st-md-stats) { grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important; }
@@ -103,14 +97,9 @@ html body:not(#kno) .st-card { text-align:start;color:var(--ink);background:var(
 /* #0151 · Menu cards: the dish first. A photo only when there is one, the
    name and description, then price and one actions button on a shared
    baseline. Two columns on a phone, rows aligned by the grid. */
-html body:not(#kno) .catalog-item-edit { display:flex;flex-direction:column;flex:1;padding:0;border:0;border-radius:0;background:transparent;color:var(--ink);text-align:start;width:100%;min-width:0;min-height:0!important; }
-html body:not(#kno) .catalog-item-media { display:block;width:100%;aspect-ratio:4/3;background:var(--paper-soft);overflow:hidden; }
-html body:not(#kno) .catalog-item-media :is(img.rmw-media,video) { display:block!important;width:100%;height:100%;object-fit:cover; }
 html body:not(#kno) .rmw-card-body { display:flex;flex-direction:column;gap:4px;padding:14px 14px 0;min-width:0; }
 html body:not(#kno) .rmw-card-desc { display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:400 12px/1.45 var(--sans);color:var(--n-500); }
 html body:not(#kno) .catalog-item-meta { display:block;font:500 11px/1.45 var(--sans);color:var(--n-500);overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
-html body:not(#kno) .catalog-item-footer { display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 4px 4px 14px;margin-top:auto; }
-html body:not(#kno) .catalog-item-footer .catalog-more { border:0;background:transparent;flex-shrink:0;opacity:.6; }
 html body:not(#kno) .rmw-card-flag { position:absolute;inset-block-start:10px;inset-inline-end:10px;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--n-200);font:600 10.5px/1.2 var(--sans);color:var(--danger);pointer-events:none; }
 html body:not(#kno) .rmw-card-flag .catalog-icon { width:12px;height:12px; }
 html body:not(#kno) .mi-card:not(.has-media) .rmw-card-flag { position:static;align-self:flex-start;margin:8px 12px 0; }
@@ -124,7 +113,6 @@ html body:not(#kno) .rmw-sec-head.muted span { color:var(--n-500); }
 html body:not(#kno) .rmw-sec-sub .rmw-sec-head span { font-size:14px; }
 @media(max-width:700px){
  html body:not(#kno) .rmw-card-body { padding:12px 12px 0; }
- html body:not(#kno) .catalog-item-footer { padding-inline-start:12px; }
 }
 /* #0149 · Phone tab picker: one button for the open tab, a list for the rest. */
 html body:not(#kno) .rmw-tabpick { display:none; }

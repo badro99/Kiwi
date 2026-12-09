@@ -1,0 +1,767 @@
+/* design-vexel, file 3 of 7, linked right after design-vexel-home.css. The map is at the top of design-vexel.css. */
+/* ─────────────────────────────────────────────────────────────────────────
+ * 13 · ENTRY SURFACES
+ * The PIN lock, first-run setup and account gate use the page-mode tokens,
+ * not the sidebar's fixed-dark set. They are the beginning of the same path
+ * as the dashboard content, so the climate must not change at the hand-off.
+ * Their legacy rules remain untouched underneath this opt-in layer.
+ * ───────────────────────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────────────────────────
+ * 13 · ENTRY SURFACES (LOCK SCREEN & GREETING)
+ * Ultra-refined glassmorphism, luminous atmospheric mesh gradients,
+ * high-contrast typography, and fluid cinematic transitions.
+ * ───────────────────────────────────────────────────────────────────────── */
+:is(html.design-vexel, body.design-vexel) :is(.kiwi-lock, .kiwi-greet, .kob-root) {
+  background-color: #F8FAF7;
+  background-image:
+    radial-gradient(75% 55% at 50% 10%, rgba(12, 107, 78, 0.09), transparent 65%),
+    radial-gradient(60% 50% at 10% 90%, rgba(0, 255, 174, 0.08), transparent 60%),
+    radial-gradient(55% 50% at 90% 90%, rgba(12, 107, 78, 0.07), transparent 60%),
+    linear-gradient(180deg, #FAFBF8 0%, #EFF2EC 100%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  color: var(--ink);
+}
+
+:is(html.design-vexel, body.design-vexel)[data-vexel-mode="dark"] :is(.kiwi-lock, .kiwi-greet, .kob-root),
+html[data-theme="dark"] :is(.kiwi-lock, .kiwi-greet, .kob-root) {
+  background-color: #061711;
+  background-image:
+    radial-gradient(65% 50% at 50% 8%, rgba(0, 255, 174, 0.14), transparent 60%),
+    radial-gradient(70% 60% at 85% 92%, rgba(12, 107, 78, 0.28), transparent 60%),
+    radial-gradient(60% 55% at 12% 88%, rgba(4, 36, 26, 0.85), transparent 60%),
+    linear-gradient(160deg, #051811 0%, #020C08 100%);
+  color: #F5FAF7;
+}
+
+:is(html.design-vexel, body.design-vexel) :is(.kiwi-lock-inner, .kob-card, .vx-auth-card) {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 26px;
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.04),
+    0 24px 64px -14px rgba(12, 74, 53, 0.14),
+    0 48px 96px -28px rgba(0, 0, 0, 0.09);
+  backdrop-filter: blur(32px) saturate(1.4);
+  -webkit-backdrop-filter: blur(32px) saturate(1.4);
+  transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1), opacity 500ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 300ms ease;
+}
+
+:is(html.design-vexel, body.design-vexel)[data-vexel-mode="dark"] :is(.kiwi-lock-inner, .kob-card, .vx-auth-card),
+html[data-theme="dark"] :is(.kiwi-lock-inner, .kob-card, .vx-auth-card) {
+  background: rgba(14, 30, 23, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 0 0 1px rgba(0, 255, 174, 0.08),
+    0 28px 72px -16px rgba(0, 0, 0, 0.75),
+    0 0 90px -25px rgba(0, 255, 174, 0.16);
+  color: #F5FAF7;
+}
+
+:is(html.design-vexel, body.design-vexel) .kiwi-lock-inner {
+  box-sizing: border-box;
+  width: calc(100% - 48px);
+  max-width: 440px;
+  padding: 44px 38px 38px;
+}
+
+/* Greeting Screen & Typography */
+body.design-vexel .kiwi-greet {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 650ms cubic-bezier(0.16, 1, 0.3, 1), filter 650ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+body.design-vexel .kiwi-greet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(55% 45% at 50% 50%, rgba(11, 110, 79, 0.07), transparent 70%);
+  pointer-events: none;
+}
+body.design-vexel[data-vexel-mode="dark"] .kiwi-greet::before,
+html[data-theme="dark"] body.design-vexel .kiwi-greet::before {
+  background: radial-gradient(55% 45% at 50% 50%, rgba(125, 242, 176, 0.07), transparent 70%);
+}
+body.design-vexel .kiwi-greet.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+body.design-vexel .kiwi-greet-inner {
+  position: relative;
+  z-index: 1;
+  padding: 0 32px;
+  text-align: center;
+  transform: translateY(22px) scale(0.96);
+  opacity: 0;
+  transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1), opacity 600ms ease;
+}
+body.design-vexel .kiwi-greet.is-visible .kiwi-greet-inner {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+/* Upright, 600, no glow: the greeting is a sentence, not a neon sign.
+   It wraps (balanced) rather than running off a phone; the wish itself
+   never splits. */
+body.design-vexel .kiwi-greet h1 {
+  font-size: clamp(34px, 5.5vw, 62px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  color: #08241A;
+  text-shadow: none;
+  white-space: normal;
+  text-wrap: balance;
+}
+body.design-vexel[data-vexel-mode="dark"] .kiwi-greet h1,
+html[data-theme="dark"] .kiwi-greet h1 {
+  color: #F5FAF7;
+  text-shadow: none;
+}
+
+body.design-vexel .kiwi-greet h1 em {
+  font-family: var(--sans);
+  font-style: normal;
+  font-weight: inherit;
+  color: #0C6B4E;
+}
+body.design-vexel[data-vexel-mode="dark"] .kiwi-greet h1 em,
+html[data-theme="dark"] .kiwi-greet h1 em {
+  color: var(--mint, #7DF2B0);
+}
+
+/* The shop and what its opening hours say, in sentence case. */
+body.design-vexel .kiwi-greet-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  margin-top: 22px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  background: rgba(11, 110, 79, 0.06);
+  color: var(--n-600);
+  border: 1px solid rgba(11, 110, 79, 0.14);
+  box-shadow: none;
+}
+body.design-vexel .kiwi-greet-sub b { color: #08241A; font-weight: 600; }
+body.design-vexel[data-vexel-mode="dark"] .kiwi-greet-sub,
+html[data-theme="dark"] .kiwi-greet-sub {
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(245, 250, 247, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: none;
+}
+body.design-vexel[data-vexel-mode="dark"] .kiwi-greet-sub b,
+html[data-theme="dark"] .kiwi-greet-sub b { color: #F5FAF7; }
+body.design-vexel[data-vexel-mode="dark"] .kiwi-greet-dot[data-tone="open"],
+html[data-theme="dark"] .kiwi-greet-dot[data-tone="open"] { background: var(--mint, #7DF2B0); }
+body.design-vexel[data-vexel-mode="dark"] .kiwi-greet-dot:not([data-tone="open"]):not([data-tone="soon"]),
+html[data-theme="dark"] .kiwi-greet-dot:not([data-tone="open"]):not([data-tone="soon"]) { background: rgba(245, 250, 247, 0.38); }
+
+/* Plain list, not :is(): a POS browser older than Chrome 88 drops a whole
+ * :is() rule, leaving the fallback logo beside the skinned one (two wordmarks
+ * on the sign-in card of a Windows till, 2026-11-18). */
+body.design-vexel .kiwi-lock-brand-legacy,
+body.design-vexel .kob-brand-legacy,
+body.design-vexel .auth-brand-legacy {
+  display: none;
+}
+
+body.design-vexel .vx-entry-logo {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+}
+
+body.design-vexel .vx-entry-logo img {
+  display: none;
+  width: auto;
+  height: 32px;
+  max-width: none;
+}
+
+body.design-vexel[data-vexel-mode="dark"] .vx-entry-logo .brand-logo-dark,
+body.design-vexel[data-vexel-mode="light"] .vx-entry-logo .brand-logo-light {
+  display: block;
+}
+
+body.design-vexel .kiwi-lock-brand {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 26px;
+  color: var(--ink);
+}
+
+body.design-vexel .kiwi-lock-title {
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 30px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+body.design-vexel .kiwi-lock-sub {
+  margin-bottom: 32px;
+  color: #0C6B4E;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+body.design-vexel[data-vexel-mode="dark"] .kiwi-lock-sub,
+html[data-theme="dark"] .kiwi-lock-sub {
+  color: #00FFAE;
+}
+
+body.design-vexel .kiwi-lock-pin { gap: 12px; margin-bottom: 24px; }
+body.design-vexel .kiwi-pin-cell {
+  width: 64px;
+  height: 78px;
+  background: rgba(0, 0, 0, 0.035);
+  border: 1.5px solid rgba(0, 0, 0, 0.10);
+  border-radius: 20px;
+  color: var(--ink);
+  font-size: 32px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              color 220ms ease;
+}
+body.design-vexel[data-vexel-mode="dark"] .kiwi-pin-cell,
+html[data-theme="dark"] .kiwi-pin-cell {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  color: #F5FAF7;
+}
+body.design-vexel .kiwi-pin-cell.is-filled {
+  background: #E8F8F0;
+  border-color: #0C6B4E;
+  box-shadow: 0 0 0 4px rgba(12, 107, 78, 0.14), 0 8px 22px -4px rgba(12, 107, 78, 0.22);
+  transform: translateY(-3px) scale(1.05);
+  color: #0C6B4E;
+}
+body.design-vexel[data-vexel-mode="dark"] .kiwi-pin-cell.is-filled,
+html[data-theme="dark"] .kiwi-pin-cell.is-filled {
+  background: rgba(0, 255, 174, 0.14);
+  border-color: #00FFAE;
+  box-shadow: 0 0 0 4px rgba(0, 255, 174, 0.20), 0 8px 26px -4px rgba(0, 255, 174, 0.40);
+  transform: translateY(-3px) scale(1.05);
+  color: #00FFAE;
+}
+body.design-vexel .kiwi-pin-cell.is-success {
+  animation: kw-pin-success 400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+body.design-vexel .kiwi-lock-pin.is-wrong .kiwi-pin-cell {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 4px var(--warn-soft);
+}
+body.design-vexel .kiwi-lock-help,
+body.design-vexel .kiwi-lock-help b { color: var(--n-600); }
+body.design-vexel .kiwi-lock-help b { font-weight: 600; }
+body.design-vexel .kiwi-lock-help.is-error { color: var(--danger); }
+body.design-vexel .kiwi-lock-skip { display: none; }
+html.kiwi-local-demo body.design-vexel .kiwi-lock-skip { display: inline-block; }
+html.kiwi-hosted body.design-vexel .kiwi-lock-skip { display: none !important; }
+body.design-vexel :is(.kiwi-lock-skip, .kiwi-lock-switch) { color: var(--n-500); }
+body.design-vexel :is(.kiwi-lock-skip, .kiwi-lock-switch):hover {
+  background: var(--vx-hover-bg);
+  color: var(--ink);
+}
+body.design-vexel :is(.kiwi-lock-skip, .kiwi-lock-switch):focus-visible {
+  color: var(--ink);
+  outline-color: var(--vx-accent);
+}
+
+/* ── 13b · The PIN lock, web (2026-10-12) ─────────────────────────────────
+ * An opaque warm card instead of frosted white glass (no pure white, no
+ * neon halo). One centred column, then the two exits · Ouvrir la caisse,
+ * Changer de compte · side by side under a hairline, stacking on a phone.
+ * The four cells shrink to fit a 360 px screen, and the one that takes the
+ * next digit shows a caret while the field has focus.
+ * The native app draws its own lock (app/src/native-runtime.css), hence
+ * html:not(.kiwi-native) on every rule here. Scoped to .kiwi-lock-inner:
+ * .kob-card and .vx-auth-card keep the shared rule above. */
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-inner {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  justify-items: center;
+  align-items: start;
+  column-gap: 8px;
+  padding: 40px 32px 16px;
+  background: #FFFDFA;
+  border: 1px solid rgba(10, 15, 13, 0.08);
+  box-shadow: 0 1px 2px rgba(10, 15, 13, 0.04), 0 28px 64px -28px rgba(5, 59, 44, 0.28);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-inner > * { grid-column: 1 / -1; }
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-inner > .kiwi-lock-switch { grid-column: auto; }
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-brand { margin-bottom: 22px; }
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-sub { margin-bottom: 28px; color: #0C6B4E; }
+/* Arabic is a joined script: tracking pulls its letters apart. */
+html[dir="rtl"]:not(.kiwi-native) body.design-vexel .kiwi-lock-sub { letter-spacing: 0; font-family: var(--sans); font-size: 13px; text-transform: none; }
+
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-pin {
+  width: 100%;
+  max-width: 292px;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+html:not(.kiwi-native) body.design-vexel .kiwi-pin-cell {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  max-width: 64px;
+  height: auto;
+  aspect-ratio: 64 / 76;
+  border-radius: 18px;
+  background: rgba(10, 15, 13, 0.03);
+  border: 1.5px solid rgba(10, 15, 13, 0.12);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: #0C6B4E;
+  font-size: 30px;
+  font-weight: 600;
+}
+html:not(.kiwi-native) body.design-vexel .kiwi-pin-cell.is-filled {
+  background: #EAF5EF;
+  border-color: #0C6B4E;
+  box-shadow: 0 0 0 3px rgba(11, 110, 79, 0.10);
+  transform: translateY(-1px);
+}
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-pin.is-focused .kiwi-pin-cell.is-active {
+  background: #FFFDFA;
+  border-color: #0C6B4E;
+  box-shadow: 0 0 0 4px rgba(11, 110, 79, 0.12);
+}
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-pin.is-focused .kiwi-pin-cell.is-active::after {
+  content: "";
+  width: 2px;
+  height: 34%;
+  border-radius: 1px;
+  background: currentColor;
+  animation: kw-pin-caret 1.06s steps(1) infinite;
+}
+@keyframes kw-pin-caret { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-pin.is-wrong .kiwi-pin-cell {
+  border-color: var(--danger, #cb5238);
+  box-shadow: 0 0 0 3px rgba(203, 82, 56, 0.14);
+}
+
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-help {
+  justify-self: stretch;
+  margin: 0 0 12px;
+  padding: 0 12px 20px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--n-600);
+  text-wrap: balance;
+  box-shadow: 0 1px 0 rgba(10, 15, 13, 0.07);
+}
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-help b { color: var(--ink); font-family: var(--sans); font-weight: 600; }
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-help.is-error,
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-help.is-error b { color: var(--danger, #cb5238); }
+
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-switch {
+  justify-self: stretch;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--n-600);
+  text-decoration: none;
+  white-space: nowrap;
+}
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-switch svg { width: 18px; height: 18px; flex: none; opacity: 1; }
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-switch:hover {
+  background: rgba(10, 15, 13, 0.05);
+  color: var(--ink);
+  text-decoration: none;
+}
+html:not(.kiwi-native) body.design-vexel .kiwi-lock-switch:focus-visible { outline: 2px solid #0C6B4E; outline-offset: 1px; }
+html[dir="rtl"]:not(.kiwi-native) body.design-vexel .kiwi-lock-switch:not(.kiwi-lock-caisse) svg { transform: scaleX(-1); }
+
+/* Dark: the same card in deep green, hairlines instead of glow. */
+html:not(.kiwi-native) body.design-vexel[data-vexel-mode="dark"] .kiwi-lock-inner,
+html[data-theme="dark"]:not(.kiwi-native) body.design-vexel .kiwi-lock-inner {
+  background: #0E1915;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.75);
+  color: #F5FAF7;
+}
+html:not(.kiwi-native) body.design-vexel[data-vexel-mode="dark"] .kiwi-lock-sub,
+html[data-theme="dark"]:not(.kiwi-native) body.design-vexel .kiwi-lock-sub { color: var(--mint, #7DF2B0); }
+html:not(.kiwi-native) body.design-vexel[data-vexel-mode="dark"] .kiwi-pin-cell,
+html[data-theme="dark"]:not(.kiwi-native) body.design-vexel .kiwi-pin-cell {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--mint, #7DF2B0);
+}
+html:not(.kiwi-native) body.design-vexel[data-vexel-mode="dark"] .kiwi-pin-cell.is-filled,
+html[data-theme="dark"]:not(.kiwi-native) body.design-vexel .kiwi-pin-cell.is-filled {
+  background: rgba(125, 242, 176, 0.10);
+  border-color: var(--mint, #7DF2B0);
+  box-shadow: 0 0 0 3px rgba(125, 242, 176, 0.12);
+}
+html:not(.kiwi-native) body.design-vexel[data-vexel-mode="dark"] .kiwi-lock-pin.is-focused .kiwi-pin-cell.is-active,
+html[data-theme="dark"]:not(.kiwi-native) body.design-vexel .kiwi-lock-pin.is-focused .kiwi-pin-cell.is-active {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--mint, #7DF2B0);
+  box-shadow: 0 0 0 4px rgba(125, 242, 176, 0.14);
+}
+html:not(.kiwi-native) body.design-vexel[data-vexel-mode="dark"] .kiwi-lock-help,
+html[data-theme="dark"]:not(.kiwi-native) body.design-vexel .kiwi-lock-help {
+  color: rgba(245, 250, 247, 0.62);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+html:not(.kiwi-native) body.design-vexel[data-vexel-mode="dark"] .kiwi-lock-help b,
+html[data-theme="dark"]:not(.kiwi-native) body.design-vexel .kiwi-lock-help b { color: #F5FAF7; }
+html:not(.kiwi-native) body.design-vexel[data-vexel-mode="dark"] .kiwi-lock-help.is-error,
+html[data-theme="dark"]:not(.kiwi-native) body.design-vexel .kiwi-lock-help.is-error,
+html:not(.kiwi-native) body.design-vexel[data-vexel-mode="dark"] .kiwi-lock-help.is-error b,
+html[data-theme="dark"]:not(.kiwi-native) body.design-vexel .kiwi-lock-help.is-error b { color: #FF9D8A; }
+html:not(.kiwi-native) body.design-vexel[data-vexel-mode="dark"] .kiwi-lock-switch,
+html[data-theme="dark"]:not(.kiwi-native) body.design-vexel .kiwi-lock-switch { color: rgba(245, 250, 247, 0.66); }
+html:not(.kiwi-native) body.design-vexel[data-vexel-mode="dark"] .kiwi-lock-switch:hover,
+html[data-theme="dark"]:not(.kiwi-native) body.design-vexel .kiwi-lock-switch:hover { background: rgba(255, 255, 255, 0.06); color: #F5FAF7; }
+html:not(.kiwi-native) body.design-vexel[data-vexel-mode="dark"] .kiwi-lock-switch:focus-visible,
+html[data-theme="dark"]:not(.kiwi-native) body.design-vexel .kiwi-lock-switch:focus-visible { outline-color: var(--mint, #7DF2B0); }
+
+@media (max-width: 480px) {
+  html:not(.kiwi-native) body.design-vexel .kiwi-lock-inner { width: calc(100% - 32px); padding: 32px 20px 12px; }
+  html:not(.kiwi-native) body.design-vexel .kiwi-lock-title { font-size: 26px; }
+  html:not(.kiwi-native) body.design-vexel .kiwi-lock-pin { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not(.kiwi-native) body.design-vexel .kiwi-lock-pin.is-focused .kiwi-pin-cell.is-active::after { animation: none; }
+  html:not(.kiwi-native) body.design-vexel .kiwi-pin-cell.is-filled { transform: none; }
+}
+
+body.design-vexel .kob-root { color: var(--ink); }
+body.design-vexel .kob-card {
+  max-width: 580px;
+  padding: 30px 32px 26px;
+}
+body.design-vexel .kob-brand { color: var(--ink); }
+/* The wizard's top bar is shorter than the lock screen's, so the wordmark
+   rides at 22px rather than the 28px the entry surfaces use. */
+body.design-vexel .kob-brand .vx-entry-logo { display: inline-flex; height: 22px; }
+body.design-vexel .kob-brand .vx-entry-logo img { height: 22px; }
+body.design-vexel .kob-config-label { color: var(--n-500); }
+body.design-vexel .kob-rail b { background: var(--n-300); }
+body.design-vexel .kob-rail b.on { background: var(--vx-accent); }
+body.design-vexel .kob-rail b.done { background: var(--vx-accent-deep); }
+body.design-vexel .kob-body::-webkit-scrollbar-thumb { background: var(--n-300); }
+body.design-vexel .kob-eyebrow { color: var(--vx-accent); }
+body.design-vexel .kob-h {
+  color: var(--ink);
+  font-family: var(--sans);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+body.design-vexel .kob-h .k-sans { font-weight: 500; }
+body.design-vexel .kob-sub { color: var(--n-600); }
+body.design-vexel .kob-lbl { color: var(--n-600); }
+body.design-vexel .kob-lbl .opt { color: var(--n-500); }
+
+body.design-vexel .kob-field {
+  background: var(--paper-muted);
+  border-color: var(--n-300);
+  border-radius: 14px;
+  color: var(--ink);
+}
+body.design-vexel .kob-field::placeholder { color: var(--n-500); }
+body.design-vexel .kob-field:focus {
+  background: var(--paper-soft);
+  border-color: var(--vx-accent);
+  box-shadow: 0 0 0 4px var(--vx-accent-18);
+}
+
+body.design-vexel :is(.kob-type, .kob-chip, .kob-acc, .kob-recap) {
+  background: var(--paper-muted);
+  border-color: var(--n-200);
+  border-radius: 22px;
+  color: var(--n-700);
+}
+body.design-vexel :is(.kob-type, .kob-chip):hover {
+  background: var(--vx-hover-bg);
+  border-color: var(--vx-control-border-hover);
+}
+body.design-vexel :is(.kob-type, .kob-chip).sel {
+  background: var(--mint-soft);
+  border-color: var(--vx-accent);
+  color: var(--ink);
+}
+body.design-vexel :is(.kob-type, .kob-chip) svg { color: var(--n-600); }
+body.design-vexel :is(.kob-type, .kob-chip).sel svg { color: var(--vx-accent); }
+body.design-vexel :is(.kob-more, .kob-acc-add) {
+  border-color: var(--n-300);
+  color: var(--n-600);
+}
+body.design-vexel :is(.kob-more, .kob-acc-add):hover {
+  border-color: var(--vx-accent);
+  color: var(--vx-accent);
+}
+
+body.design-vexel .kob-step button {
+  background: var(--paper-muted);
+  border-color: var(--n-300);
+  color: var(--ink);
+}
+body.design-vexel .kob-step button:hover {
+  background: var(--vx-hover-bg);
+  border-color: var(--vx-accent);
+}
+body.design-vexel .kob-step .kob-num { color: var(--ink); }
+body.design-vexel .kob-step .kob-num small { color: var(--n-500); }
+body.design-vexel .kob-acc.filled {
+  background: var(--mint-soft);
+  border-color: var(--vx-accent-22);
+}
+body.design-vexel .kob-acc-ttl { color: var(--ink); }
+body.design-vexel .kob-acc-perm { color: var(--n-500); }
+body.design-vexel .kob-acc-tag {
+  background: var(--mint-soft);
+  color: var(--vx-accent);
+}
+body.design-vexel .kob-acc-tag.req {
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+body.design-vexel .kob-role {
+  background-image:
+    linear-gradient(45deg, var(--vx-transparent) 50%, var(--n-600) 50%),
+    linear-gradient(135deg, var(--n-600) 50%, var(--vx-transparent) 50%);
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+  background-repeat: no-repeat;
+  background-size: 5px 5px, 5px 5px;
+}
+body.design-vexel .kob-role option { color: var(--ink); }
+body.design-vexel .kob-acc-rm { color: var(--n-500); }
+body.design-vexel .kob-acc-rm:hover {
+  background: var(--warn-soft);
+  color: var(--danger);
+}
+
+body.design-vexel .kob-btn { border-radius: 14px; font-weight: 500; }
+body.design-vexel .kob-btn.primary {
+  background: var(--vx-accent);
+  color: var(--vx-primary-ink);
+  box-shadow: var(--vx-primary-shadow);
+}
+body.design-vexel .kob-btn.primary:hover {
+  box-shadow: 0 0 38px -4px var(--vx-primary-shadow-color-hover);
+}
+body.design-vexel .kob-btn.ghost {
+  background: var(--paper-muted);
+  border-color: var(--n-300);
+  color: var(--n-700);
+}
+body.design-vexel .kob-btn.ghost:hover {
+  background: var(--vx-hover-bg);
+  color: var(--ink);
+}
+body.design-vexel :is(.kob-back, .kob-skip, [data-draft-note] button, [data-draft-note] label) { color: var(--n-500); }
+body.design-vexel :is(.kob-back, .kob-skip, [data-draft-note] button, [data-draft-note] label):hover { color: var(--ink); }
+body.design-vexel .kob-explore .kob-sep { color: var(--n-300); }
+body.design-vexel .kob-err { color: var(--danger); }
+body.design-vexel .kob-recap .r + .r { border-color: var(--n-200); }
+body.design-vexel .kob-recap .r span { color: var(--n-500); }
+body.design-vexel .kob-recap .r b { color: var(--ink); font-weight: 500; }
+body.design-vexel .kob-hero-mark {
+  background: var(--mint-soft);
+  border: 1px solid var(--vx-accent-22);
+  border-radius: 18px;
+  box-shadow: var(--vx-primary-shadow);
+}
+body.design-vexel .kob-hero-mark svg [fill]:not([fill="none"]) { fill: var(--vx-accent); }
+body.design-vexel .kob-hero-mark svg { stroke: var(--vx-accent-deep); }
+body.design-vexel .kob-hero-mark svg [stroke] { stroke: var(--vx-accent-deep); }
+
+body.design-vexel :is(.kiwi-lock, .kiwi-greet, .kob-root) :is(em, i, cite, dfn, var),
+body.design-vexel.vx-auth-page :is(em, i, cite, dfn, var) {
+  font-style: normal;
+}
+body.design-vexel :is(.kiwi-lock, .kob-root, .vx-auth-card) :focus-visible {
+  outline: 2px solid var(--vx-accent);
+  outline-offset: 3px;
+}
+
+body.design-vexel.vx-auth-page { color: var(--ink); }
+body.design-vexel .vx-auth-card {
+  max-width: 440px;
+  padding: 38px 34px 30px;
+}
+body.design-vexel .vx-auth-card .brand { color: var(--ink); }
+body.design-vexel .vx-auth-card .head { margin-top: 28px; }
+body.design-vexel .vx-auth-card h1 {
+  color: var(--ink);
+  font-family: var(--sans);
+  font-style: normal;
+  font-weight: 500;
+}
+body.design-vexel .vx-auth-card h1 em { color: var(--vx-accent); }
+body.design-vexel .vx-auth-card :is(.sub, .hint, .staff-link, .foot) { color: var(--n-500); }
+body.design-vexel .vx-auth-card .tabs {
+  background: var(--paper-muted);
+  border-color: var(--n-200);
+  border-radius: 14px;
+}
+body.design-vexel .vx-auth-card .tab { color: var(--n-500); }
+body.design-vexel .vx-auth-card .tab[aria-selected="true"] { color: var(--ink); }
+body.design-vexel .vx-auth-card .pill {
+  background: var(--surface);
+  border: 1px solid var(--n-200);
+  box-shadow: var(--elev-1);
+}
+body.design-vexel .vx-auth-card label { color: var(--n-600); }
+body.design-vexel .vx-auth-card input {
+  background: var(--paper-muted);
+  border-color: var(--n-300);
+  color: var(--ink);
+}
+body.design-vexel .vx-auth-card input::placeholder { color: var(--n-500); }
+body.design-vexel .vx-auth-card input:hover { border-color: var(--vx-control-border-hover); }
+body.design-vexel .vx-auth-card input:focus {
+  background: var(--paper-soft);
+  border-color: var(--vx-accent);
+  box-shadow: 0 0 0 4px var(--vx-accent-18);
+}
+body.design-vexel .vx-auth-card :is(.go, .staff button) {
+  background: var(--vx-accent);
+  color: var(--vx-primary-ink);
+  box-shadow: var(--vx-primary-shadow);
+}
+body.design-vexel .vx-auth-card :is(.go, .staff button):hover {
+  background: var(--vx-accent);
+  box-shadow: 0 0 38px -4px var(--vx-primary-shadow-color-hover);
+}
+body.design-vexel .vx-auth-card :is(.err, .staff-err) { color: var(--danger); }
+body.design-vexel .vx-auth-card .revoked {
+  background: var(--warn-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+body.design-vexel .vx-auth-card .staff-link:hover { color: var(--ink); }
+body.design-vexel .vx-auth-card .foot { border-color: var(--n-200); }
+
+body.design-vexel.vx-reset-page .vx-auth-card .mark { margin-bottom: 24px; }
+body.design-vexel.vx-reset-page .vx-auth-card h1 { margin-bottom: 7px; }
+body.design-vexel.vx-reset-page .vx-auth-card p { color: var(--n-500); }
+body.design-vexel.vx-reset-page .vx-auth-card label { color: var(--n-600); }
+body.design-vexel.vx-reset-page .vx-auth-card button {
+  background: var(--vx-accent);
+  color: var(--vx-primary-ink);
+  box-shadow: var(--vx-primary-shadow);
+}
+body.design-vexel.vx-reset-page .vx-auth-card .msg.bad { color: var(--danger); }
+body.design-vexel.vx-reset-page .vx-auth-card .msg.ok,
+body.design-vexel.vx-reset-page .vx-auth-card .back { color: var(--vx-accent); }
+
+/* Semantic status chips remain outside all neutral-control selectors. */
+body.design-vexel :is(.chip.ok, .chip.pend, .chip.ref, .chip.warn, .chip.danger) {
+  box-shadow: none;
+}
+
+/* New logo: the sidebar stays dark in both page modes, so the mark follows its
+ * support rather than data-vexel-mode. Both files are still fetched up front. */
+body.design-vexel .brand-logo { height: 24px; width: auto; flex: none; }
+body.design-vexel .brand-logo-light { display: none; }
+body.design-vexel .brand-logo-dark { display: block; }
+
+/* The sidebar consumes 260px, so a 1280px viewport leaves only ~1,000px for
+ * the compose area. Four KPI cards technically fit there, but the labels and
+ * comparison values become cramped. Treat the effective content width as the
+ * breakpoint and use a readable 2×2 band before the app collapses to mobile. */
+@media (max-width: 1340px) {
+  body.design-vexel .vexel-kpi-section > [data-kpi-band] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.design-vexel .vexel-compose [data-kpi-band] > .kpi-m:nth-child(4) > .l {
+    padding-inline-end: 0;
+  }
+  body.design-vexel .vexel-compose [data-kpi-band] > .kpi-m:nth-child(2) > .l {
+    padding-inline-end: 120px;
+  }
+  body.design-vexel .vexel-revenue-row { height: auto !important; flex-direction: column; }
+  /* `flex: 1 1 0` sizes the card across the row on wide screens. Once the row
+   * turns into a column the same declaration makes flex-basis the *height*, so
+   * the 331px below never applied and the card collapsed to its min-content
+   * height (~44px) — the revenue chart, the hourly axis and the legend all
+   * disappeared below 1340px. Opt the card out of flexing so its height wins.
+   * `min-height` rather than `height`: below 720px the chart plus its legend
+   * need 351px, and a fixed height clipped the legend by 22px. */
+  body.design-vexel .vexel-revenue-row > .hero-today { flex: none; min-height: 331px; }
+  body.design-vexel .vexel-revenue-rail {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    flex-basis: auto;
+    width: 100%;
+    min-width: 0;
+    /* En grille les deux cartes sont côte à côte : la hauteur de la colonne
+     * (372px) ne sert plus à rien, on revient à la hauteur d'origine. */
+    height: 331px;
+  }
+  body.design-vexel .vexel-bottom-row { flex-direction: column; }
+}
+
+@media (max-width: 720px) {
+  body.design-vexel #kw-main > .container { padding-inline: 18px; }
+  body.design-vexel .vexel-compose > .dash-date-range { flex-wrap: wrap; height: auto; }
+  body.design-vexel .vexel-report-btn { padding-inline: 15px; }
+  body.design-vexel .vexel-report-btn span { display: none; }
+  body.design-vexel .vexel-kpi-section > [data-kpi-band] { grid-template-columns: 1fr; }
+  body.design-vexel .vexel-compose [data-kpi-band] > .kpi-m:nth-child(2) > .l {
+    padding-inline-end: 0;
+  }
+  body.design-vexel .vexel-compose [data-kpi-band] > .kpi-m:first-child > .l {
+    padding-inline-end: 120px;
+  }
+  body.design-vexel .vexel-revenue-rail { grid-template-columns: 1fr; height: auto; }
+  body.design-vexel .vexel-revenue-legend { position: static; margin-top: 8px; }
+  body.design-vexel .vexel-rings {
+    height: auto;
+    max-height: none;
+    padding-top: 24px;
+    overflow: visible;
+    flex-direction: column;
+    gap: 24px;
+  }
+  body.design-vexel .vexel-bottom-row { min-height: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.design-vexel * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

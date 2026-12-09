@@ -18,6 +18,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { readNativeRuntime } from './native-runtime-source.mjs';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const read = (rel) => coreTestSource.readFileSync(new URL('../' + rel, import.meta.url), 'utf8');
 let controls = 0;
@@ -30,8 +31,8 @@ const shellJs = read('app/src/native-shell.js');
 const swift = read('app/ios/App/App/KiwiNativeShell.swift');
 const plugin = read('app/plugins/kiwi-printer-socket/ios/Sources/KiwiPrinterSocket/KiwiPrinterSocketPlugin.swift');
 const pluginTs = read('app/plugins/kiwi-printer-socket/src/definitions.ts');
-const caisse = caisseTestSource(read('kiwi-caisse.html')).replace(/<link rel="stylesheet" href="assets\/caisse-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + read('assets/caisse-shell.css') + '</style>');
-const dashboard = read('dashboard.html').replace(/<link rel="stylesheet" href="assets\/dashboard-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + read('assets/dashboard-shell.css') + '</style>');
+const caisse = caisseTestSource(read('kiwi-caisse.html')).replace(/<link rel="stylesheet" href="assets\/caisse-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + readStylesheet('assets/caisse-shell.css') + '</style>');
+const dashboard = read('dashboard.html').replace(/<link rel="stylesheet" href="assets\/dashboard-shell\.css\?v=\d+"\s*\/?>(?:\s*<link rel="stylesheet" href="assets\/dashboard-shell-[a-z]+\.css\?v=\d+"\s*\/?>)*/, () => '<style>' + readStylesheet('assets/dashboard-shell.css') + '</style>');
 const bridge = printerTestSource() + '\n' + read('assets/printer/pairing-ui.js');
 const build = read('tools/build-app-www.mjs');
 const plist = read('app/ios/App/App/Info.plist');
@@ -191,7 +192,7 @@ await apiBaseAbort();
 
 /* ── 9. Fidélisation clients sur téléphone, sombre ──────────────────────── */
 {
-  const vexel = read('assets/design-vexel.css');
+  const vexel = readStylesheet('assets/design-vexel.css');
   const bare = vexel.match(/--n-\d{3}:\s*[\d.]+\s*;/g) || [];
   check('les gris --n-* du skin Vexel sont des couleurs, pas des nombres nus (points de sous-titre invisibles en sombre)', bare.length === 0);
   const opaque = /background:\s*linear-gradient\(var\(--surface\),\s*var\(--surface\)\),\s*var\(--kno-bg,\s*var\(--paper\)\)/;

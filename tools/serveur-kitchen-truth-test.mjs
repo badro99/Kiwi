@@ -27,9 +27,10 @@ import caisseTestSource from './caisse-test-source.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const serveur = serveurTestSource(read('kiwi-serveur.html')) + '\n' + read('assets/serveur-shell.css');
+const serveur = serveurTestSource(read('kiwi-serveur.html')) + '\n' + readStylesheet('assets/serveur-shell.css');
 // Le dictionnaire EN/AR de l'app serveur vit dans assets/serveur-lang.js.
 const serveurLang = read('assets/serveur-lang.js');
 const cuisine = cuisineSource();

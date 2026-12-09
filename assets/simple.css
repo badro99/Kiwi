@@ -39,13 +39,10 @@ html[data-mode="simple"] body { background: var(--surface); }
 .simple-top .merchant .av { width: 44px; height: 44px; border-radius: 50%; background: var(--atlas); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; letter-spacing: -0.02em; }
 .simple-top .merchant .n { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.1; }
 .simple-top .merchant .shop { font-size: 14px; color: #4B4944; margin-top: 2px; }
-.simple-top .call-kiwi { display: inline-flex; align-items: center; gap: 8px; background: #25D366; color: #fff; font-weight: 600; font-size: 14px; padding: 12px 16px; border-radius: 999px; min-height: 44px; text-decoration: none; border: 0; cursor: pointer; transition: transform 120ms; }
-.simple-top .call-kiwi:hover { transform: scale(1.02); }
 
 /* ─── TAB: LYOUM (Today) ─── */
 .lyoum-hero { text-align: center; padding: 20px 0 30px; }
 .lyoum-hero .eyebrow { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #6F6C65; font-weight: 600; margin-bottom: 14px; }
-.lyoum-hero .eyebrow-ar { font-size: 14px; color: #4B4944; margin-bottom: 8px; font-weight: 500; }
 .lyoum-hero .amount { font-size: 72px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; color: var(--ink); }
 .lyoum-hero .amount .unit { font-size: 28px; color: #4B4944; font-weight: 500; margin-left: 8px; }
 .lyoum-hero .count { font-size: 20px; color: #4B4944; margin-top: 14px; }
@@ -57,7 +54,6 @@ html[data-mode="simple"] body { background: var(--surface); }
 .lyoum-payout .body { flex: 1; }
 .lyoum-payout .label { font-size: 14px; color: #4B4944; margin-bottom: 4px; }
 .lyoum-payout .when { font-size: 20px; font-weight: 700; color: var(--success); line-height: 1.2; }
-.lyoum-payout .when-ar { font-size: 17px; color: var(--success); margin-top: 4px; font-weight: 500; }
 .lyoum-payout .meta { font-size: 14px; color: #4B4944; margin-top: 8px; }
 
 /* Simple primary button (56px, full-width) */
@@ -89,17 +85,7 @@ html[data-mode="simple"] body { background: var(--surface); }
 .simple-btn.whatsapp:hover { background: #1fb357; }
 .simple-btn.danger { background: var(--danger); color: #fff; }
 
-.simple-btn-row { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
-
 /* Big amount pad for new sale */
-.amount-pad { padding: 24px 0; }
-.amount-pad .display { font-size: 64px; font-weight: 700; text-align: center; letter-spacing: -0.035em; padding: 30px 0; border-bottom: 2px solid #E8E6E0; margin-bottom: 24px; font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
-.amount-pad .display .placeholder { color: #6F6C65; font-weight: 500; }
-.amount-pad .display .unit { font-size: 22px; color: #6F6C65; margin-left: 8px; font-weight: 500; }
-.amount-pad .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
-.amount-pad .key { min-height: 68px; border: 2px solid #E8E6E0; border-radius: 14px; font-size: 22px; font-weight: 600; background: var(--surface); cursor: pointer; transition: transform 120ms, opacity 120ms, background-color 120ms, border-color 120ms, color 120ms, box-shadow 120ms; }
-.amount-pad .key:hover { background: #F2F0EA; border-color: #A8A49A; }
-.amount-pad .key:active { transform: scale(0.96); }
 
 /* Recent transactions list (plain, big rows) */
 .simple-section { margin-top: 30px; }
@@ -114,9 +100,6 @@ html[data-mode="simple"] body { background: var(--surface); }
 .simple-tx .amt { font-size: 19px; font-weight: 700; color: var(--success); font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
 
 /* ─── TAB: FLOUSI (My money) ─── */
-.flousi-hero { padding: 24px 0; }
-.flousi-hero .eyebrow { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #6F6C65; font-weight: 600; }
-.flousi-hero .title { font-size: 28px; font-weight: 700; margin-top: 6px; letter-spacing: -0.02em; line-height: 1.1; }
 .flousi-week { display: flex; flex-direction: column; gap: 0; margin-top: 20px; }
 .flousi-day { display: grid; grid-template-columns: 1fr auto auto; gap: 16px; padding: 18px 0; border-bottom: 1px solid #E8E6E0; align-items: center; }
 .flousi-day:last-child { border-bottom: 0; }
@@ -128,14 +111,10 @@ html[data-mode="simple"] body { background: var(--surface); }
 .flousi-day .status::before { content: "●"; margin-right: 5px; }
 
 /* Share to accountant card */
-.share-card { background: #FAFAF8; border: 2px solid #E8E6E0; border-radius: 16px; padding: 22px; margin-top: 28px; }
-.share-card h3 { font-size: 18px; font-weight: 700; margin: 0 0 8px; letter-spacing: -0.01em; }
-.share-card p { font-size: 15px; color: #4B4944; margin: 0 0 16px; line-height: 1.5; }
 
 /* ─── TAB: 3AWN (Help) ─── */
 .help-hero { padding: 24px 0; text-align: center; }
 .help-hero .title { font-size: 30px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; }
-.help-hero .title-ar { font-size: 18px; color: #4B4944; margin-top: 10px; font-weight: 500; }
 .help-hero p { font-size: 16px; color: #4B4944; margin-top: 14px; max-width: 360px; margin-left: auto; margin-right: auto; line-height: 1.5; }
 .help-grid { display: flex; flex-direction: column; gap: 14px; margin-top: 28px; }
 .help-card { background: var(--surface); border: 2px solid #E8E6E0; border-radius: 16px; padding: 20px; display: flex; align-items: center; gap: 16px; cursor: pointer; text-align: left; transition: border-color 120ms; min-height: 80px; text-decoration: none; color: var(--ink); }
@@ -184,7 +163,6 @@ html[data-mode="simple"] body { background: var(--surface); }
 .simple-tab.active { color: var(--atlas); }
 .simple-tab svg { width: 26px; height: 26px; stroke-width: 2; }
 .simple-tab .label { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; }
-.simple-tab .label-ar { font-size: 11px; color: inherit; opacity: 0.75; font-weight: 500; }
 
 /* ─── MODE TOGGLE (floating top-right) ─── */
 .mode-tg {
@@ -249,9 +227,6 @@ html[data-mode="simple"] .mode-tg { top: 14px; right: 14px; }
 .help-bubble .close { background: transparent; border: 0; color: #6F6C65; cursor: pointer; flex-shrink: 0; }
 
 /* Large readable chip */
-.simple-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
-.simple-chip.ok { background: #E3F7EC; color: var(--success); }
-.simple-chip.wait { background: var(--warn-soft); color: var(--warn-ink); }
 
 /* Screen transitions (150ms fade only — no bounce, no slide) */
 .simple-screen { animation: fade-simple 150ms ease-out; }
@@ -261,68 +236,12 @@ html[data-mode="simple"] .mode-tg { top: 14px; right: 14px; }
 }
 
 /* ─── NEW: inline "help" button replaces giant WhatsApp CTA ─── */
-.simple-top .call-kiwi.help-inline { background: #F2F0EA; color: var(--ink); font-weight: 600; font-size: 14px; padding: 10px 14px; min-height: 40px; }
-.simple-top .call-kiwi.help-inline:hover { background: #E8E6E0; }
 
 /* ─── Small button (56 → 40px for secondary) ─── */
-.simple-btn-sm {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 600;
-  background: rgba(255,255,255,0.7);
-  border: 1px solid rgba(255,255,255,0.9);
-  color: var(--success);
-  cursor: pointer;
-  transition: transform 120ms, opacity 120ms, background-color 120ms, border-color 120ms, color 120ms, box-shadow 120ms;
-  font-family: var(--sans);
-}
-.simple-btn-sm:hover { background: var(--surface); }
-.simple-btn-sm.outline { background: transparent; border: 2px solid #D4D1C8; color: var(--ink); }
-.simple-btn-sm.outline:hover { border-color: var(--ink); background: #FAFAF8; }
 
 /* Payout card actions row */
-.lyoum-payout .payout-actions { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* ─── BIG TILE GRID (2×2 secondary actions) ─── */
-.big-tile-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 20px;
-}
-.big-tile {
-  background: var(--surface);
-  border: 2px solid #E8E6E0;
-  border-radius: 16px;
-  padding: 20px 16px;
-  text-align: left;
-  cursor: pointer;
-  transition: transform 160ms, opacity 160ms, background-color 160ms, border-color 160ms, color 160ms, box-shadow 160ms;
-  font-family: var(--sans);
-  color: var(--ink);
-  min-height: 128px;
-  display: flex;
-  flex-direction: column;
-}
-.big-tile:hover { border-color: var(--atlas); transform: translateY(-2px); }
-.big-tile:active { transform: scale(0.98); }
-.big-tile .tile-ic {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: #F0F9F3;
-  color: var(--atlas);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 14px;
-}
-.big-tile .tile-n { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
-.big-tile .tile-d { font-size: 13px; color: #4B4944; margin-top: 4px; line-height: 1.3; }
 
 /* Transaction row method tint */
 .simple-tx .av.visa { background: #EFF3FF; color: #1A1F71; border-color: #D7E2FF; }
@@ -336,92 +255,8 @@ html[data-mode="simple"] .mode-tg { top: 14px; right: 14px; }
 .link-atlas:hover { text-decoration: underline; }
 
 /* ─── Kiwi Compte widget (Flousi tab) ─── */
-.compte-widget {
-  background: linear-gradient(135deg, #053B2C 0%, #0A4A38 40%, #0A5B42 100%);
-  color: #fff;
-  border-radius: 20px;
-  padding: 22px 24px;
-  margin-top: 20px;
-  position: relative;
-  overflow: hidden;
-}
-.compte-widget::after {
-  content: "";
-  position: absolute;
-  top: -60px;
-  right: -40px;
-  width: 200px;
-  height: 200px;
-  background: radial-gradient(circle, rgba(125,242,176,0.3), transparent 60%);
-  pointer-events: none;
-}
-.compte-widget .compte-label {
-  font-size: 11px;
-  color: #a7d5b9;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font-family: var(--mono);
-  font-weight: 500;
-  position: relative;
-}
-.compte-widget .compte-amt {
-  font-size: 36px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  margin-top: 8px;
-  font-feature-settings: "tnum" 1;
-  position: relative;
-}
-.compte-widget .compte-amt span { font-size: 16px; color: #a7d5b9; margin-left: 6px; font-weight: 500; }
-.compte-widget .compte-iban {
-  font-family: var(--mono);
-  font-size: 13px;
-  color: #c6ead4;
-  margin-top: 10px;
-  letter-spacing: 0.06em;
-  position: relative;
-}
-.compte-widget .compte-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 18px;
-  position: relative;
-}
 
 /* ─── Kiwi Capital pre-approved card ─── */
-.capital-card {
-  background: linear-gradient(135deg, #FDF9F0, #FFF4DD);
-  border: 2px solid #F5C679;
-  border-radius: 18px;
-  padding: 22px;
-  margin-top: 24px;
-}
-.capital-badge {
-  display: inline-block;
-  background: #8A6210;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-family: var(--mono);
-}
-.capital-big {
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin-top: 12px;
-  line-height: 1.1;
-}
-.capital-d {
-  font-size: 14px;
-  color: #4B4944;
-  margin: 10px 0 0;
-  line-height: 1.5;
-}
-.capital-card .simple-btn { margin-top: 16px; background: #8A6210; }
-.capital-card .simple-btn:hover { background: #6B4B0D; }
 
 /* ─── AI Chat card in 3awn ─── */
 .ai-chat-card {
@@ -431,42 +266,7 @@ html[data-mode="simple"] .mode-tg { top: 14px; right: 14px; }
   padding: 22px;
   margin-top: 20px;
 }
-.ai-chat-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 16px;
-}
-.ai-chat-av {
-  width: 40px;
-  height: 40px;
-  background: linear-gradient(135deg, #7DF2B0, var(--atlas));
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.ai-chat-n { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
 .ai-chat-s { font-size: 12.5px; color: #8f9591; margin-top: 2px; }
-.ai-chat-suggestions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-.ai-chat-s-btn {
-  background: rgba(125,242,176,0.08);
-  border: 1px solid rgba(125,242,176,0.18);
-  color: #fff;
-  border-radius: 12px;
-  padding: 12px 14px;
-  font-size: 14px;
-  font-family: var(--sans);
-  text-align: left;
-  cursor: pointer;
-  transition: transform 120ms, opacity 120ms, background-color 120ms, border-color 120ms, color 120ms, box-shadow 120ms;
-}
-.ai-chat-s-btn:hover { background: rgba(125,242,176,0.15); border-color: rgba(125,242,176,0.3); }
 .ai-chat-card .simple-btn { background: var(--mint); color: #053B2C; }
 .ai-chat-card .simple-btn:hover { background: #a2f7c5; }
 
@@ -671,5 +471,4 @@ html[data-mode="simple"] a {
 @media (max-width: 400px) {
   .simple-root { padding: 0 16px 120px; }
   .lyoum-hero .amount { font-size: 56px; }
-  .amount-pad .display { font-size: 52px; }
 }

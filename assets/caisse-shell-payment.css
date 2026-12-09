@@ -1,0 +1,495 @@
+/* caisse-shell, file 5 of 9, linked right after caisse-shell-cart.css. The map is at the top of caisse-shell.css. */
+    /* Payment flow */
+    .split-flow-header { display: flex; align-items: center; margin-bottom: 16px; }
+    .split-flow-title { font-size: 18px; font-weight: 700; color: var(--ink); }
+    .split-flow-progress { font-size: 12px; color: var(--ink-4); margin-inline-start: auto; font-feature-settings: "tnum" 1; }
+
+    .split-parts-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 6px; transition: opacity 300ms; }
+    .split-part-card {
+      border: 1.5px solid var(--line); border-radius: var(--r-lg);
+      padding: 14px 16px; display: flex; align-items: center; gap: 12px;
+      transition: border-color 200ms, background 200ms;
+    }
+    .split-part-card.is-paid { border-color: var(--mint-edge); background: var(--mint-tint); }
+    .split-part-num {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--paper-mute); color: var(--ink);
+      font-size: 13px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; flex: 0 0 32px;
+    }
+    .split-part-num svg { width: 14px; height: 14px; }
+    .split-part-card.is-paid .split-part-num { background: var(--emerald); color: #fff; }
+    .split-part-info { flex: 1; min-width: 0; }
+    .split-part-amount { font-size: 18px; font-weight: 800; color: var(--ink); font-feature-settings: "tnum" 1; letter-spacing: -0.02em; }
+    .split-part-card.is-paid .split-part-amount { color: var(--forest); }
+    .split-part-label { font-size: 11px; color: var(--ink-4); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .split-part-paid-label { font-size: 12px; font-weight: 600; color: var(--forest); margin-top: 2px; }
+    .split-part-btns { display: flex; gap: 6px; flex: 0 0 auto; }
+    .split-part-btn {
+      padding: 10px 14px; min-height: 44px; border-radius: 999px;
+      font-size: 12px; font-weight: 600;
+      display: flex; align-items: center; gap: 5px;
+      transition: transform 100ms, opacity 150ms;
+    }
+    .split-part-btn svg { width: 13px; height: 13px; }
+    .split-part-btn.carte { background: var(--ink); color: #fff; }
+    .split-part-btn.cash-dark { background: var(--gradient); color: #fff; }
+    .split-part-btn.reprint { background: var(--paper-sub); color: var(--ink-2); border: 1px solid var(--border-line); }
+    .split-part-btn svg { width: 15px; height: 15px; }
+    .split-part-btn:hover { transform: translateY(-1px); }
+
+    .split-all-done { text-align: center; padding: 16px 0 4px; }
+    .split-done-icon {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: rgba(63,182,122,.15);
+      display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;
+    }
+    .split-done-icon svg { width: 28px; height: 28px; color: var(--emerald); }
+    .split-all-done h3 { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: var(--ink); }
+    .split-all-done p { margin: 0 0 16px; font-size: 13px; color: var(--ink-3); }
+    .split-close-btn {
+      width: 100%; height: 48px; border-radius: var(--r-lg);
+      background: var(--paper-mute); color: var(--ink);
+      font-size: 14px; font-weight: 600; transition: background 150ms;
+    }
+    .split-close-btn:hover { background: var(--wash); }
+
+    /* ===========================================================
+       PIN LOGIN SCREEN & PAIRING PAD (Ultra-Luxury Glassmorphic)
+       =========================================================== */
+    .pin-screen {
+      position: fixed; inset: 0;
+      background-color: #04120D;
+      background-image:
+        radial-gradient(65% 50% at 50% 8%, rgba(0, 255, 174, 0.14), transparent 60%),
+        radial-gradient(70% 60% at 85% 92%, rgba(12, 107, 78, 0.32), transparent 60%),
+        radial-gradient(60% 55% at 12% 88%, rgba(4, 36, 26, 0.88), transparent 60%),
+        linear-gradient(165deg, #051811 0%, #020C08 100%);
+      z-index: 500;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+      color: #fff;
+      animation: pin-fade-in 400ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .pin-screen.is-leaving {
+      animation: pin-fade-out 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes pin-fade-in {
+      from { opacity: 0; transform: scale(1.02); filter: blur(4px); }
+      to   { opacity: 1; transform: scale(1); filter: blur(0); }
+    }
+    @keyframes pin-fade-out {
+      0%   { opacity: 1; transform: scale(1); filter: blur(0); }
+      100% { opacity: 0; transform: scale(0.98); filter: blur(8px); }
+    }
+
+    .pin-card {
+      display: flex; flex-direction: column; align-items: center;
+      width: 100%; max-width: 440px;
+      padding: 38px 36px 32px;
+      background: rgba(14, 30, 23, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 28px;
+      box-shadow:
+        0 0 0 1px rgba(0, 255, 174, 0.08),
+        0 28px 72px -16px rgba(0, 0, 0, 0.75),
+        0 0 90px -25px rgba(0, 255, 174, 0.16);
+      backdrop-filter: blur(32px) saturate(1.4);
+      -webkit-backdrop-filter: blur(32px) saturate(1.4);
+      box-sizing: border-box;
+      transition: transform 300ms ease, box-shadow 300ms ease;
+    }
+
+    .pin-brand {
+      display: inline-flex; align-items: center;
+      margin-bottom: 20px;
+    }
+    .pin-brand img { height: 36px; width: auto; }
+    .pin-greet {
+      font-family: var(--sans);
+      font-size: 24px; font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #F5FAF7;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+    .pin-greet b { font-style: normal; font-family: inherit; font-weight: 700; color: #F5FAF7; }
+    .pin-prompt {
+      font-family: var(--mono);
+      font-size: 11px; font-weight: 600;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      color: #00FFAE;
+      margin-bottom: 22px;
+      text-align: center;
+    }
+    .pin-dots {
+      display: flex; gap: 16px; margin-bottom: 26px;
+    }
+    .pin-dot {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.04);
+      transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .pin-dot.is-filled {
+      background: #00FFAE;
+      border-color: #00FFAE;
+      box-shadow: 0 0 0 4px rgba(0, 255, 174, 0.22), 0 0 16px rgba(0, 255, 174, 0.55);
+      transform: scale(1.15);
+    }
+    .pin-dot.is-success { animation: pin-success-pop 360ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+    @keyframes pin-success-pop {
+      0%   { transform: scale(1.15); background: #00FFAE; border-color: #00FFAE;
+             box-shadow: 0 0 0 0 rgba(0, 255, 174, 0.6); }
+      45%  { transform: scale(1.6); background: #00FFAE; border-color: #00FFAE;
+             box-shadow: 0 0 0 12px rgba(0, 255, 174, 0.4); }
+      100% { transform: scale(1.2); background: #00FFAE; border-color: #00FFAE;
+             box-shadow: 0 0 0 0 rgba(0, 255, 174, 0); }
+    }
+    .pin-screen.is-error .pin-card { animation: pin-shake 400ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+    .pin-screen.is-error .pin-dots { animation: pin-shake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+    @keyframes pin-shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .pin-pad {
+      display: grid; grid-template-columns: repeat(3, 72px);
+      gap: 14px; direction: ltr; /* 1 2 3 de gauche à droite, même en arabe */
+    }
+    .pin-key {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      color: #F5FAF7;
+      font-family: var(--sans);
+      font-size: 26px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: all 160ms cubic-bezier(0.16, 1, 0.3, 1);
+      font-feature-settings: "tnum" 1;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .pin-key:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(0, 255, 174, 0.35);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+    .pin-key:active {
+      transform: scale(0.92);
+      background: rgba(0, 255, 174, 0.22);
+      border-color: #00FFAE;
+      box-shadow: 0 0 20px rgba(0, 255, 174, 0.45);
+    }
+    .pin-key.is-action {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      font-size: 15px; font-weight: 600;
+      letter-spacing: 0.02em;
+      color: rgba(255, 255, 255, 0.65);
+    }
+    .pin-key.is-action svg { width: 22px; height: 22px; }
+    .pin-key.is-action:hover {
+      color: #00FFAE;
+      background: rgba(0, 255, 174, 0.10);
+      border-color: rgba(0, 255, 174, 0.25);
+    }
+    .pin-foot {
+      margin-top: 22px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: rgba(255, 255, 255, 0.58);   /* 0.45 tombait à 4,4:1 sur le vert nuit du code (AA : 4,5) */
+      letter-spacing: 0.10em; text-transform: uppercase;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* ===========================================================
+       WELCOME BANNER (gamification)
+       =========================================================== */
+    .welcome-banner {
+      position: fixed; left: 50%; top: 56px;
+      transform: translateX(-50%) translateY(-14px) scale(0.96);
+      background: var(--gradient);
+      color: #fff;
+      border: 0;
+      border-radius: 18px;
+      padding: 13px 20px 13px 14px;
+      display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 18px 40px rgba(31,93,60,0.32), 0 2px 6px rgba(0,0,0,0.06);
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      min-width: 280px; max-width: 480px;
+    }
+    .welcome-banner.is-visible {
+      animation: welcome-show 4400ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+    }
+    @keyframes welcome-show {
+      0%   { opacity: 0; transform: translateX(-50%) translateY(-14px) scale(0.96); }
+      8%   { opacity: 1; transform: translateX(-50%) translateY(0)     scale(1);   }
+      85%  { opacity: 1; transform: translateX(-50%) translateY(0)     scale(1);   }
+      100% { opacity: 0; transform: translateX(-50%) translateY(-8px)  scale(0.98); }
+    }
+    .welcome-banner-icon {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: rgba(255,255,255,0.22);
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #fff;
+      flex: 0 0 34px;
+    }
+    .welcome-banner-icon svg { width: 17px; height: 17px; }
+    .welcome-banner-text { flex: 1; min-width: 0; }
+    .wb-line1 { font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+    .wb-line2 { font-size: 11.5px; opacity: 0.92; margin-top: 3px; line-height: 1.3; }
+    .wb-line2 em { font-family: var(--serif); }
+
+    /* Entry stagger animations (gamification) */
+    @keyframes rise-fade {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    /* iOS-style "app launch" zoom-in for the whole shell + topbar fade after PIN unlock */
+    @keyframes shell-enter {
+      0%   { transform: scale(0.92); opacity: 0; filter: blur(2px); }
+      60%  { filter: blur(0); }
+      100% { transform: scale(1);   opacity: 1; filter: blur(0); }
+    }
+    @keyframes topbar-enter {
+      0%   { transform: translateY(-6px); opacity: 0; }
+      100% { transform: translateY(0);   opacity: 1; }
+    }
+    /* Pre-hide shell + topbar so the greeting flash fully covers the
+     * area underneath while the PIN cross-fades into the greeting.
+     * Revealed at unlock via body.is-unlocked. */
+    .shell, .topbar { opacity: 0; }
+    body.is-unlocked .shell, body.is-unlocked .topbar { opacity: 1; }
+    .shell.is-entering {
+      animation: shell-enter 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      transform-origin: 50% 55%;
+    }
+    .topbar.is-entering {
+      animation: topbar-enter 440ms 120ms cubic-bezier(0.32, 0.72, 0, 1) both;
+    }
+    body.is-unlocked .sidebar > * { animation: rise-fade 520ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+    body.is-unlocked .sidebar > *:nth-child(1) { animation-delay: 40ms; }
+    body.is-unlocked .sidebar > *:nth-child(2) { animation-delay: 100ms; }
+    body.is-unlocked .sidebar > *:nth-child(3) { animation-delay: 160ms; }
+    body.is-unlocked .sidebar > *:nth-child(4) { animation-delay: 220ms; }
+    body.is-unlocked .sidebar > *:nth-child(5) { animation-delay: 280ms; }
+    body.is-unlocked .main-head { animation: rise-fade 520ms 180ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+    body.is-unlocked .view-salle .plan-canvas.is-active {
+      animation: rise-fade 600ms 260ms cubic-bezier(0.32, 0.72, 0, 1) both;
+    }
+
+    /* ===========================================================
+       === Shift lifecycle ===  (clock-in screen · Clôture de caisse)
+       =========================================================== */
+    .clockin-screen {
+      position: fixed; inset: 0;
+      background-color: #04120D;
+      background-image:
+        radial-gradient(65% 50% at 50% 8%, rgba(0, 255, 174, 0.14), transparent 60%),
+        radial-gradient(70% 60% at 85% 92%, rgba(12, 107, 78, 0.32), transparent 60%),
+        radial-gradient(60% 55% at 12% 88%, rgba(4, 36, 26, 0.88), transparent 60%),
+        linear-gradient(165deg, #051811 0%, #020C08 100%);
+      z-index: 480;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 36px;
+      padding: 48px 24px;
+      color: #fff;
+      opacity: 0; pointer-events: none;
+      /* Hidden, it is out of the Tab order and the accessibility tree: opacity
+         alone left its buttons reachable behind the till (2027 audit). Not
+         inert, which the PIN lock sets and clears on the body's children. */
+      visibility: hidden;
+    }
+    .clockin-screen.is-visible, .clockin-screen.is-leaving { visibility: visible; }
+    .clockin-screen.is-visible {
+      opacity: 1; pointer-events: auto;
+      animation: clockin-in 460ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes clockin-in {
+      from { opacity: 0; transform: scale(1.02); filter: blur(4px); }
+      to   { opacity: 1; transform: scale(1); filter: blur(0); }
+    }
+    /* Design 2027 : l'écran d'ouverture arrive en fondu depuis le transparent ;
+       au premier affichage de la caisse il n'y a derrière lui que la page
+       claire, et le fondu se lisait comme un éclair blanc (propriétaire,
+       2026-10-23). Tant qu'il est là, la page sous lui prend son fond. */
+    html[data-skin-2027="till"]:has(#clockin-screen.is-visible:not(.is-leaving)),
+    html[data-skin-2027="till"]:has(#clockin-screen.is-visible:not(.is-leaving)) body { background-color: var(--k-bg); }
+    /* Design 2027 : l'ouverture se lisait clair, sombre, clair (le verrou, puis
+       l'écran d'ouverture vert nuit, puis la caisse). Elle est maintenant sur le
+       même papier que le verrou et la caisse, avec l'encre et l'accent du kit,
+       et l'heure en Inter Tight à chiffres tabulaires : le mono est réservé aux
+       codes (propriétaire, 2026-10-24). Les jetons suivent le mode sombre. */
+    html[data-skin-2027="till"] .clockin-screen {
+      background-color: var(--k-bg); background-image: none; color: var(--k-ink-1);
+      font-family: var(--k-font);
+    }
+    html[data-skin-2027="till"]:not([data-theme="dark"]):not([data-caisse-theme="dark"]) .clockin-brand img { content: url("kiwi-newlogo.svg"); }
+    html[data-skin-2027="till"] .clockin-brand img { height: 32px; }
+    html[data-skin-2027="till"] .clockin-tagline,
+    html[data-skin-2027="till"] .clockin-role,
+    html[data-skin-2027="till"] .clockin-date { color: var(--k-ink-3); font-family: var(--k-font); }
+    html[data-skin-2027="till"] .clockin-greet { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+    html[data-skin-2027="till"] .clockin-greet em { font-family: var(--k-font); font-weight: 600; color: var(--k-accent-ink); }
+    html[data-skin-2027="till"] .clockin-clock {
+      font-family: var(--k-font); font-weight: 600; letter-spacing: -0.035em;
+      font-variant-numeric: tabular-nums; color: var(--k-ink-1);
+    }
+    html[data-skin-2027="till"] #operator-service-notice { color: var(--k-accent-ink); }
+    html[data-skin-2027="till"] .ci-float-err { color: var(--k-ink-2); }
+    /* Le fond d'ouverture, lisible sur le papier. kit.css masque ces pastilles
+       quand le cadre 2027 est monté (html[data-k-till]) parce que le restaurant
+       compte le tiroir dans une feuille du kit. Les métiers SANS cadre — la
+       boutique, le pressing, le dépôt-vente — les affichent toujours, et elles
+       gardaient l'encre blanche du vieil écran vert nuit : blanc sur blanc sur
+       la tablette d'Amira (propriétaire, 2026-10-27). Les voici au papier. Le
+       restaurant ne les voit pas, donc rien ne bouge pour lui. */
+    html[data-skin-2027="till"] .clockin-float-label { color: var(--k-ink-2); font-family: var(--k-font); }
+    html[data-skin-2027="till"] .ci-float-chip {
+      min-height: 44px; border-radius: 999px;
+      font-family: var(--k-font); font-variant-numeric: tabular-nums;
+      color: var(--k-ink-1);
+      background: var(--k-surface-2);
+      border: 1px solid var(--k-line);
+    }
+    html[data-skin-2027="till"] .ci-float-chip:hover { background: var(--k-surface-3); color: var(--k-ink-1); }
+    html[data-skin-2027="till"] .ci-float-chip.is-active {
+      background: var(--k-accent); color: var(--k-on-accent); border-color: var(--k-accent);
+    }
+    html[data-skin-2027="till"] .clockin-float-custom {
+      min-height: 44px; border-radius: 999px;
+      background: var(--k-surface-2); border: 1px solid var(--k-line);
+    }
+    html[data-skin-2027="till"] .clockin-float-custom:focus-within {
+      border-color: var(--k-accent); background: var(--k-surface-1);
+    }
+    html[data-skin-2027="till"] .ci-float-input { color: var(--k-ink-1); font-family: var(--k-font); }
+    html[data-skin-2027="till"] .ci-float-input::placeholder { color: var(--k-ink-3); }
+    html[data-skin-2027="till"] .ci-float-cur { color: var(--k-ink-3); font-family: var(--k-font); }
+    html[data-skin-2027="till"] .ci-float-last { color: var(--k-accent-ink); font-family: var(--k-font); }
+    html[data-skin-2027="till"] .ci-float-last:hover { color: var(--k-accent-pressed); }
+    html[data-skin-2027="till"] .clockin-btn {
+      height: 56px; border-radius: var(--k-r-2);
+      background: var(--k-accent); color: var(--k-on-accent);
+      box-shadow: var(--k-shadow-1); font-family: var(--k-font);
+    }
+    html[data-skin-2027="till"] .clockin-btn:hover { background: var(--k-accent-pressed); transform: none; }
+    html[data-skin-2027="till"] .clockin-btn:focus-visible { outline: 3px solid var(--k-focus); outline-offset: 3px; }
+    html[data-skin-2027="till"] .clockin-btn.is-confirmed { background: var(--k-accent-pressed); }
+    html[data-skin-2027="till"] .clockin-foot { color: var(--k-ink-3); }
+    /* Design 2027, paired till: the demo pad (#pin-screen, demo codes in its
+       foot) is never a door here. caisse-app and the boutique lock still show
+       it inline on a reset; the 2027 lock covers that moment (owner, 2026-10-24). */
+    html[data-skin-2027="till"][data-till-paired] #pin-screen { display: none !important; }
+    .clockin-screen.is-leaving {
+      animation: clockin-out 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes clockin-out {
+      0%   { opacity: 1; transform: scale(1);   filter: blur(0); }
+      100% { opacity: 0; transform: scale(0.98); filter: blur(8px); }
+    }
+    .clockin-top { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .clockin-brand { display: inline-flex; align-items: center; }
+    .clockin-brand img { height: 36px; }
+    .clockin-tagline { font-family: var(--serif); font-size: 15px; color: rgba(255,255,255,0.5); }
+    .clockin-mid { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .clockin-greet { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+    .clockin-greet em { font-family: var(--serif); font-weight: 400; color: var(--mint); }
+    .clockin-role { font-size: 13px; color: rgba(255,255,255,0.5); margin-top: 6px; letter-spacing: 0.04em; }
+    #operator-service-notice { max-width: 440px; margin-top: 16px; font-size: 13px; line-height: 1.5; color: var(--mint); }
+    #operator-dashboard-link { display: block; margin-top: 6px; color: inherit; text-decoration: underline; }
+    .clockin-clock {
+      font-family: var(--mono); font-size: 88px; font-weight: 700;
+      letter-spacing: -0.04em; line-height: 1; margin-top: 26px;
+      font-feature-settings: "tnum" 1;
+    }
+    .clockin-date { font-size: 14px; color: rgba(255,255,255,0.55); margin-top: 8px; }
+    .clockin-float {
+      margin-top: 24px;
+      display: flex; flex-direction: column; align-items: center; gap: 9px;
+    }
+    .clockin-float-label { font-size: 12px; color: rgba(255,255,255,0.55); letter-spacing: 0.03em; }
+    .clockin-float-chips { display: flex; gap: 8px; }
+    .ci-float-chip {
+      padding: 9px 15px; border-radius: 12px;
+      font-family: var(--mono); font-size: 13px; font-weight: 600;
+      color: rgba(255,255,255,0.6);
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      transition: background 150ms, color 150ms, border-color 150ms;
+    }
+    .ci-float-chip:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .ci-float-chip.is-active {
+      background: var(--mint); color: var(--ink-bg);
+      border-color: var(--mint); font-weight: 700;
+    }
+    /* Saisie libre du fond. Repliée tant qu'on n'en veut pas : la rangée de
+       pastilles reste la voie rapide, le champ n'apparaît que sur « Autre ». */
+    .clockin-float-custom {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 9px 14px; border-radius: 12px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.16);
+      transition: border-color 150ms, background 150ms;
+      animation: ci-float-open 220ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .clockin-float-custom[hidden] { display: none; }
+    .ci-float-last {
+      font-size: 12px; color: rgba(255,255,255,0.6); background: none; border: 0;
+      padding: 4px 8px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+    }
+    .ci-float-last:hover { color: #fff; }
+    .ci-float-last[hidden], .ci-float-err[hidden] { display: none; }
+    .ci-float-err { font-size: 12px; color: var(--mint); max-width: 320px; text-align: center; line-height: 1.4; }
+    .clockin-float-custom:focus-within {
+      border-color: var(--mint); background: rgba(125,242,176,0.08);
+    }
+    @keyframes ci-float-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .clockin-float-custom { animation: none; } }
+    .ci-float-input {
+      width: 118px; background: transparent; border: 0; padding: 0;
+      font-family: var(--mono); font-size: 15px; font-weight: 600;
+      color: #fff; text-align: end; letter-spacing: 0.01em;
+    }
+    .ci-float-input:focus { outline: none; }
+    .ci-float-input::placeholder { color: rgba(255,255,255,0.3); }
+    /* Les flèches du number natif volent la moitié du champ sur une tablette et
+       n'ont aucun sens pour un montant : on saisit, on ne pas-à-pas pas. */
+    .ci-float-input::-webkit-outer-spin-button,
+    .ci-float-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .ci-float-input { -moz-appearance: textfield; appearance: textfield; }
+    .ci-float-cur {
+      font-family: var(--mono); font-size: 12px; font-weight: 600;
+      color: rgba(255,255,255,0.5); letter-spacing: 0.04em;
+    }
+    .clockin-bottom { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; max-width: 420px; }
+    .clockin-btn {
+      width: 100%; height: 64px; border-radius: 18px;
+      background: var(--gradient); color: #fff;
+      font-size: 17px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      box-shadow: 0 16px 40px rgba(31,93,60,0.4);
+      transition: transform 120ms, box-shadow 200ms;
+    }
+    .clockin-btn:hover { transform: translateY(-1px); }
+    .clockin-btn:active { transform: scale(0.99); }
+    /* Tant que le caissier n'a pas dit ce qu'il y a dans le tiroir, le bouton
+       ne s'enfonce pas : aucun fond n'est présélectionné. */
+    .clockin-btn:disabled, .clockin-btn:disabled:hover, .clockin-btn:disabled:active {
+      opacity: .4; cursor: not-allowed; transform: none; box-shadow: none;
+    }
+    .clockin-btn svg { width: 19px; height: 19px; }
+    .clockin-btn.is-confirmed { background: var(--forest); pointer-events: none; }
+    .clockin-btn .clockin-btn-check { display: none; }
+    .clockin-btn.is-confirmed .clockin-btn-ic,
+    .clockin-btn.is-confirmed .clockin-btn-label { display: none; }
+    .clockin-btn.is-confirmed .clockin-btn-check {
+      display: inline-flex; animation: pop-check 500ms cubic-bezier(0.34, 1.45, 0.5, 1);
+    }
+    .clockin-foot { font-size: 11px; color: rgba(255,255,255,0.35); letter-spacing: 0.06em; text-transform: uppercase; }
+

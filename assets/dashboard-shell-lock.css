@@ -1,0 +1,255 @@
+/* dashboard-shell, file 2 of 7, linked right after dashboard-shell.css. The map is at the top of dashboard-shell.css. */
+  /* ─────────────── LOCK SCREEN ─────────────── */
+  /* Inline greeting is hidden · the one-time greeting flash overlay handles it. */
+  .page-head h1.greeting { display: none; }
+
+  /* Longhands, not `inset`: a browser without it (Edge before 87) drew the lock
+     as a small box in the corner with the page beside it (Santos, 18 Nov 2026).
+     tools/browser-floor-test.mjs */
+  .kiwi-lock {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: var(--z-lock, 800);
+    display: flex; align-items: center; justify-content: center;
+    background:
+      radial-gradient(80% 60% at 30% 20%, rgba(125,242,176,0.10), transparent 60%),
+      radial-gradient(70% 55% at 75% 85%, rgba(11,110,79,0.20), transparent 60%),
+      linear-gradient(135deg, #0A1612, var(--ink));
+    color: var(--paper);
+    transition: opacity 600ms cubic-bezier(0.16, 1, 0.3, 1), transform 600ms cubic-bezier(0.16, 1, 0.3, 1), filter 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .kiwi-lock.is-unlocking {
+    opacity: 0;
+    transform: scale(1.04);
+    filter: blur(10px);
+    pointer-events: none;
+  }
+  .kiwi-lock-inner {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 48px 40px;
+    max-width: 460px; width: 100%;
+    text-align: center;
+    transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1), opacity 500ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .kiwi-lock.is-unlocking .kiwi-lock-inner {
+    transform: translateY(-10px) scale(0.97);
+    opacity: 0;
+  }
+  .kiwi-lock-brand {
+    display: inline-flex; align-items: baseline; gap: 4px;
+    font-size: 38px; font-weight: 700; color: var(--paper);
+    letter-spacing: -0.06em;
+    margin-bottom: 32px;
+  }
+  .kiwi-lock-brand .vx-entry-logo { display: none; }
+  /* #0147 · the lock brand must melt into the backdrop: no container may
+     paint a tile behind the mark, in either theme. */
+  .kiwi-lock-brand-legacy, .kiwi-lock-brand-legacy img,
+  .kiwi-lock-brand .vx-entry-logo, .kiwi-lock-brand .vx-entry-logo img {
+    background: transparent !important; border-radius: 0 !important;
+    box-shadow: none !important; border: 0 !important;
+  }
+  .kiwi-lock-brand i {
+    width: 8px; height: 8px; background: var(--mint); border-radius: 50%;
+    animation: kw-lock-pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes kw-lock-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(125,242,176, 0.55); }
+    50%      { box-shadow: 0 0 0 8px rgba(125,242,176, 0); }
+  }
+  .kiwi-lock-title {
+    font-family: var(--serif); font-weight: 400;
+    font-size: 30px; color: var(--paper);
+    letter-spacing: -0.012em;
+    margin-bottom: 6px;
+  }
+  .kiwi-lock-sub {
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--mint);
+    margin-bottom: 40px;
+  }
+  .kiwi-lock-pin {
+    display: flex; gap: 12px; margin-bottom: 22px;
+  }
+  .kiwi-pin-cell {
+    width: 58px; height: 72px;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.03);
+    border: 1.5px solid rgba(125,242,176,0.18);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono);
+    font-size: 28px; font-weight: 600;
+    color: var(--paper);
+    transition: background 260ms cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 260ms cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1),
+                transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .kiwi-pin-cell.is-filled {
+    background: rgba(125,242,176,0.14);
+    border-color: var(--mint);
+    box-shadow: 0 0 0 4px rgba(125,242,176, 0.16), 0 8px 24px -6px rgba(125,242,176,0.25);
+    transform: translateY(-2px) scale(1.04);
+  }
+  .kiwi-pin-cell.is-success { animation: kw-pin-success 400ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  @keyframes kw-pin-success {
+    0%   { transform: scale(1); background: rgba(125,242,176,0.14); border-color: var(--mint); }
+    50%  { transform: scale(1.14); background: var(--mint); color: var(--riad); border-color: var(--mint); box-shadow: 0 0 0 10px rgba(125,242,176, 0.35); }
+    100% { transform: scale(1); background: var(--mint); color: var(--riad); border-color: var(--mint); box-shadow: 0 0 0 0 rgba(125,242,176, 0); }
+  }
+  .kiwi-lock-help {
+    font-size: 12.5px; color: #c6ead4;
+    line-height: 1.5;
+  }
+  .kiwi-lock-help b { color: var(--mint); font-family: var(--mono); font-weight: 400; }
+  /* Wrong-code feedback · a real login rejects a bad PIN (hosted app). */
+  .kiwi-lock-pin.is-wrong { animation: kw-pin-shake 440ms cubic-bezier(0.36,0.07,0.19,0.97) both; }
+  @keyframes kw-pin-shake {
+    10%,90% { transform: translateX(-1px); }
+    20%,80% { transform: translateX(2px); }
+    30%,50%,70% { transform: translateX(-7px); }
+    40%,60% { transform: translateX(7px); }
+  }
+  .kiwi-lock-pin.is-wrong .kiwi-pin-cell {
+    border-color: rgba(255,107,107,0.7);
+    box-shadow: 0 0 0 4px rgba(255,107,107,0.14);
+  }
+  .kiwi-lock-help.is-error { color: #ff9d9d; }
+  /* Skip control · collapses the lock + greeting intro for repeat viewers (local demo only) */
+  .kiwi-lock-skip {
+    display: none;
+    margin-top: 20px; background: none; border: 0; cursor: pointer;
+    font-family: var(--sans); font-size: 12px; letter-spacing: 0.01em;
+    color: rgba(198,234,212,0.55); padding: 7px 12px; border-radius: 9px;
+    min-height: 44px;
+    transition: color 140ms ease, background 140ms ease;
+  }
+  html.kiwi-local-demo .kiwi-lock-skip { display: inline-block; }
+  html.kiwi-hosted .kiwi-lock-skip { display: none !important; }
+  .kiwi-lock-skip:hover { color: #c6ead4; background: rgba(255,255,255,0.06); }
+  .kiwi-lock-skip:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; color: #c6ead4; }
+  /* Switch-account escape hatch · a merchant on this PIN screen who wants to
+     sign in with a different account can hit this to land on /auth/logout
+     (server clears kiwi_sess, redirects to the login page). Plain <a> so it
+     works even if JS is dead. Discreet by default; more visible on hover so a
+     merchant who never used it doesn't feel funnelled. */
+  .kiwi-lock-switch {
+    margin-top: 10px; display: inline-flex; align-items: center; gap: 5px;
+    font-family: var(--sans); font-size: 11.5px; letter-spacing: 0.02em;
+    color: rgba(198,234,212,0.42); padding: 6px 10px; border-radius: 8px;
+    text-decoration: none; text-underline-offset: 3px;
+    transition: color 140ms ease, background 140ms ease, text-decoration-color 140ms ease;
+  }
+  .kiwi-lock-switch svg { width: 12px; height: 12px; opacity: .8; }
+  .kiwi-lock-switch:hover { color: #c6ead4; background: rgba(255,255,255,0.06); text-decoration: underline; text-decoration-color: rgba(198,234,212,0.4); }
+  .kiwi-lock-switch:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; color: #c6ead4; }
+  /* Web only: the native app already offers "Change role" on this gate (#0147). */
+  html.kiwi-native .kiwi-lock-caisse { display: none !important; }
+  .kiwi-lock-caisse { margin-top: 4px; }
+  .kiwi-lock-caisse svg { width: 14px; height: 14px; }
+  /* The phone tab bar (z 1200) must not float, live, over the lock (z 800). */
+  html.kiwi-gate-up .kw-tabbar { display: none !important; }
+  /* Hidden input · captures keystrokes */
+  .kiwi-pin-input {
+    position: absolute; opacity: 0; left: -9999px;
+    height: 0; width: 0; padding: 0; margin: 0; border: 0;
+  }
+
+  /* ─────────────── GREETING FLASH ─────────────── */
+  .kiwi-greet {
+    position: fixed; inset: 0; z-index: var(--z-greeting, 700);
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(160deg, #F8F7F3 0%, #F1EFE8 55%, #ECEAE3 100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 360ms cubic-bezier(0.32, 0.72, 0, 1); }
+  .kiwi-greet::before {
+    /* Subtle ambient blobs behind the text */
+    content: ""; position: absolute; inset: 0; z-index: 0;
+    background:
+      radial-gradient(60% 50% at 15% 30%, rgba(11,110,79,0.10), transparent 60%),
+      radial-gradient(50% 45% at 85% 80%, rgba(125,242,176,0.10), transparent 60%);
+    pointer-events: none;
+  }
+  .kiwi-greet.is-visible { opacity: 1; pointer-events: auto; cursor: pointer; }
+  .kiwi-greet-inner {
+    position: relative; z-index: 1;
+    padding: 0 32px;
+    text-align: center;
+    transform: translateY(28px) scale(0.97);
+    opacity: 0;
+    transition: transform 460ms cubic-bezier(0.32, 0.72, 0, 1), opacity 460ms ease;
+  }
+  .kiwi-greet.is-visible .kiwi-greet-inner {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  .kiwi-greet h1 {
+    margin: 0 auto; line-height: 1.12; max-width: 16em;
+    font-size: clamp(30px, 6.4vw, 64px); font-weight: 600; letter-spacing: -0.034em;
+    color: var(--ink);
+    /* A long name wraps instead of running off the screen; balance keeps
+       the two lines even. The wish itself never splits (.em-clip). */
+    white-space: normal; text-wrap: balance;
+  }
+  .kiwi-greet h1 em {
+    font-family: var(--sans); font-style: normal; font-weight: inherit;
+    color: var(--atlas);
+  }
+  /* The wish is laid out at full width from the first frame and wiped in
+   * with a clip-path (composited, no reflow), in reading direction. The
+   * negative insets keep descenders and ink overflow inside the clip. */
+  .kiwi-greet h1 .em-clip {
+    display: inline-block;
+    white-space: nowrap;
+    clip-path: inset(-0.25em 100% -0.25em -0.1em);
+    transition: clip-path 420ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  [dir="rtl"] .kiwi-greet h1 .em-clip { clip-path: inset(-0.25em -0.1em -0.25em 100%); }
+  /* The goodbye has no wipe: it is already said when it appears. */
+  .kiwi-bye h1 em { display: inline-block; white-space: nowrap; }
+  .kiwi-greet h1 .em-clip.is-revealed,
+  [dir="rtl"] .kiwi-greet h1 .em-clip.is-revealed { clip-path: inset(-0.25em -0.1em -0.25em -0.1em); }
+
+  /* Dashboard dive-in (.app + .demo-bar revealed after greeting fades). */
+  .kw-app-hidden {
+    opacity: 0;
+    transform: scale(0.95) translateY(16px);
+  }
+  .app {
+    transition: opacity 420ms cubic-bezier(0.32, 0.72, 0, 1),
+                transform 420ms cubic-bezier(0.32, 0.72, 0, 1);
+    transform-origin: top center; }
+  .kw-bar-hidden { opacity: 0; }
+  .demo-bar {
+    transition: opacity 480ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  /* « Amira Cafe · Ouvert · ferme à 23:00 » · the shop the dashboard opens
+     on, and what its own opening hours say. No hours, no status, no dot. */
+  .kiwi-greet-sub {
+    display: inline-flex; align-items: center; gap: 0; flex-wrap: wrap; justify-content: center;
+    margin-top: 22px;
+    font-family: var(--sans); font-size: 14px; font-weight: 500; letter-spacing: 0;
+    color: var(--n-600);
+  }
+  .kiwi-greet-sub[hidden] { display: none !important; }
+  .kiwi-greet-sub b { font-weight: 600; color: var(--ink); }
+  .kiwi-greet-place { display: inline-flex; align-items: center; }
+  .kiwi-greet-sep { margin-inline: 7px; }
+  @media (max-width: 480px) {
+    html body .kiwi-greet .kiwi-greet-sub { flex-direction: column; gap: 2px; border-radius: 18px; padding: 10px 18px; }
+    .kiwi-greet-sep { display: none; }
+  }
+  .kiwi-greet-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex: none; margin-inline-end: 8px;
+    background: var(--n-400, #9aa39e);
+  }
+  .kiwi-greet-dot[data-tone="open"] { background: var(--atlas); }
+  .kiwi-greet-dot[data-tone="soon"] { background: #d49a25; }
+  @media (max-width: 720px) {
+    .kiwi-greet h1 { font-size: 40px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kiwi-greet, .kiwi-greet-inner, .kiwi-lock, .kiwi-lock-inner { transition-property: opacity !important; transform: none !important; filter: none !important; }
+    .kiwi-greet h1 .em-clip { transition: none; clip-path: none; }
+  }
+

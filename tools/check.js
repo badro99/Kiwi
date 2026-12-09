@@ -270,10 +270,14 @@ section('Forbidden patterns');
   // tools/ink-debt-browser-test.mjs checks what actually paints.
   const INK_SCOPE = [...CSS_FILES, ...JS_FILES, path.join(ROOT, 'dashboard.html')];
   const inkCounts = [];
+  // CSS comments can document the forbidden spelling without painting it.
+  const inkOf = (f) => ((f.endsWith('.css') ? read(f).replace(/\/\*[\s\S]*?\*\//g, '') : read(f)).match(/background(?:-color)?\s*:\s*var\(--ink\)/g) || []).length;
+  // A split stylesheet (tools/stylesheet-parts.json) is counted whole, under its first file.
+  const inkParts = new Set(Object.values(require('./stylesheet-source.cjs').PARTS).flat());
+  const { partsOf } = require('./stylesheet-source.cjs');
   for (const f of INK_SCOPE) {
-    // CSS comments can document the forbidden spelling without painting it.
-    const src = f.endsWith('.css') ? read(f).replace(/\/\*[\s\S]*?\*\//g, '') : read(f);
-    const n = (src.match(/background(?:-color)?\s*:\s*var\(--ink\)/g) || []).length;
+    if (inkParts.has(path.relative(ROOT, f))) continue;
+    const n = partsOf(path.relative(ROOT, f)).reduce((sum, r) => sum + inkOf(path.join(ROOT, r)), 0);
     // assets/caisse-shell.css was the caisse's inline <style> until 2026-10-21,
     // outside this scope, and came out with five of these (the caisse's own
     // --ink token). They may go down, never up. assets/orderpro-page.css est
@@ -727,6 +731,8 @@ for (const test of [
   // Le couplage ne grandit pas : globales étrangères par fichier, et un seul écrivain par globale (note 13).
   'coupling-ratchet-test.mjs',
   'file-size-ratchet-rules-test.mjs',
+  /* Une feuille découpée (tools/stylesheet-parts.json) se charge entière, dans l'ordre, partout où sa première partie est liée. */
+  'stylesheet-parts-test.mjs',
   'source-assertion-ratchet-test.mjs',
   /* Per assertion, not per suite: a suite that runs one handler and greps 35 lines is mostly text. Pinned, only down. */
   'assertion-mix-test.mjs', 'coverage-runtime-mutation-test.mjs',
@@ -2788,6 +2794,16 @@ section('Kiwi 2027 · kit (taille, galerie, hôte, haptique, mouvement, polarit�
     ['kit-budget-browser-test.mjs', 'kit-budget-browser-test'],
   ];
   runKitGates(gates);
+}
+
+/* ── 14c bis · CSS : les écrans qu'une feuille de style ne doit pas bouger ───
+ *   css-snapshot-browser-test  tableau de bord (et plan de salle), caisses dans
+ *                              les deux designs, serveur, site public, OrderPro ;
+ *                              clair/sombre × téléphone/bureau, contre leurs
+ *                              captures de référence (tools/__screenshots__/css-snapshot) */
+section('CSS · captures des écrans (refactor sans changement visible)');
+{
+  runKitGates([['css-snapshot-browser-test.mjs', 'css-snapshot-browser-test']]);
 }
 
 /* ── 14d · Kiwi 2027, étape 3a : le pavé de code et ce qui suit un code ─────

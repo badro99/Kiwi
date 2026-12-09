@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { readNativeRuntime } from './native-runtime-source.mjs';
+import { readStylesheet } from './stylesheet-source.cjs';
 import pagesProSource from './pages-pro-test-source.cjs'; // pages-pro.js en quatre fichiers depuis le 22 octobre 2026
 
 const read = (p) => coreTestSource.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -19,7 +20,7 @@ const ok = (value, label) => { assert.ok(value, label); checks++; console.log(' 
 const runtime = readNativeRuntime();
 const css = read('app/src/native-runtime.css');
 const dateRange = read('assets/dateRange.js');
-const dashboard = read('dashboard.html').replace(/<link rel="stylesheet" href="assets\/dashboard-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + read('assets/dashboard-shell.css') + '</style>');
+const dashboard = read('dashboard.html').replace(/<link rel="stylesheet" href="assets\/dashboard-shell\.css\?v=\d+"\s*\/?>(?:\s*<link rel="stylesheet" href="assets\/dashboard-shell-[a-z]+\.css\?v=\d+"\s*\/?>)*/, () => '<style>' + readStylesheet('assets/dashboard-shell.css') + '</style>');
 const pages = read('assets/pages.js');
 const pagesPro = pagesProSource();
 const menu = menuWorkspaceSource();

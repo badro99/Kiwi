@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readStylesheet, partsOf } from './stylesheet-source.cjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let pass = 0, fail = 0;
@@ -22,7 +23,7 @@ const files = [];
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) { if (e.name !== 'vendor' && e.name !== 'icons') walk(p); }
-    else if (/\.(css|js|mjs)$/.test(e.name) && !/\.min\./.test(e.name) && e.name !== 'design-vexel.css') files.push(p);
+    else if (/\.(css|js|mjs)$/.test(e.name) && !/\.min\./.test(e.name) && !partsOf('assets/design-vexel.css').includes(path.relative(root, p))) files.push(p);
   }
 })(path.join(root, 'assets'));
 
@@ -33,7 +34,7 @@ for (const f of files) {
   for (const m of src.matchAll(RULE)) if (/background\s*:\s*(transparent|none)\b/.test(m[2])) pills.add(m[1]);
 }
 
-const css = fs.readFileSync(path.join(root, 'assets/design-vexel.css'), 'utf8');
+const css = readStylesheet('assets/design-vexel.css');
 const grey = css.indexOf('body.design-vexel :is(\n  input, select, textarea');
 const lists = [...css.matchAll(/body\.design-vexel :is\(([^)]*\.xp-search[^)]*)\)( input|:focus-within) \{/g)];
 

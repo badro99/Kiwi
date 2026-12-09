@@ -81,7 +81,9 @@ const argv = process.argv.slice(2);
 const cmd = argv[0] || 'list';
 const opt = (name, dflt) => { const i = argv.indexOf('--' + name); return i < 0 ? dflt : argv[i + 1]; };
 const has = (name) => argv.includes('--' + name);
-const FILES = (opt('files', '') || DEFAULT_FILES.join(',')).split(',').filter(Boolean);
+/* A split stylesheet (tools/stylesheet-parts.json) is audited with all its parts. */
+const { partsOf } = createRequire(import.meta.url)('./stylesheet-source.cjs');
+const FILES = [...new Set((opt('files', '') || DEFAULT_FILES.join(',')).split(',').filter(Boolean).flatMap(partsOf))];
 const JOBS = Math.max(1, +opt('jobs', 3));
 const log = (...a) => console.log(...a);
 

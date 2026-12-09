@@ -1,0 +1,264 @@
+/* dashboard-shell, file 5 of 7, linked right after dashboard-shell-fusion.css. The map is at the top of dashboard-shell.css. */
+  /* ─────────────────────────────────────────────────────────────────────────
+   * GO ULTRA · GLASS MELT TRANSITION
+   * Reality liquefies into another operating mode. The dashboard becomes
+   * glossy/glass-like, then distorts through an SVG turbulence + displacement
+   * filter (liquid ripple). Components melt and stretch, a soft wave passes
+   * outward from centre, and the dark Ultra interface emerges underneath.
+   * Glow edges stabilise, then the kiwi+✦ lockup materialises with a
+   * prismatic refracted shine. Apple Vision Pro vibes · elegant, not aggressive.
+   * ───────────────────────────────────────────────────────────────────────── */
+  .fusion-overlay {
+    position: fixed; inset: 0;
+    z-index: var(--z-overlay, 600);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    background:
+      radial-gradient(ellipse 75% 65% at center, rgba(40, 48, 90, 0.28) 0%, rgba(8, 10, 24, 0.85) 60%, rgba(0,0,0,0.96) 100%);
+    transition: opacity 280ms ease, visibility 0s 280ms;
+    overflow: hidden;
+  }
+  .fusion-overlay.active {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 280ms ease;
+  }
+  .fusion-overlay.exiting { opacity: 0; transition: opacity 520ms ease; }
+
+  /* SVG filter defs container · zero-size, holds the turbulence/displacement
+     filter referenced from .main via filter: url(#kiwi-melt-distort).
+     Rebuilt on each activation so the SMIL <animate> elements replay. */
+  .fo-svg-filters {
+    position: absolute;
+    width: 0; height: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  /* The "glass coat" · applied to .main + .sidebar + .topbar while the melt
+     plays. References the SVG displacement filter inside the overlay, and
+     lifts saturation/contrast briefly to read as glossy glass. */
+  body.fusion-glass-melt .main,
+  body.fusion-glass-melt .sidebar,
+  body.fusion-glass-melt .topbar {
+    filter: url(#kiwi-melt-distort) saturate(1.15) brightness(1.05);
+    will-change: filter, transform;
+    transform: translateZ(0);
+  }
+  /* Safari fallback · feDisplacementMap rasterises on CPU in WebKit so it
+     drops the whole surface to ~10 fps during the melt. We swap the SVG
+     filter for a cheap GPU-accelerated CSS blur. Every other Glass Melt
+     effect (frost, gloss sheen, glow frame, lockup reveal, ✦ refraction)
+     still plays · only the per-pixel liquefaction is dropped. */
+  body.no-melt-filter.fusion-glass-melt .main,
+  body.no-melt-filter.fusion-glass-melt .sidebar,
+  body.no-melt-filter.fusion-glass-melt .topbar {
+    filter: blur(2px) saturate(1.18) brightness(1.06);
+    transition: filter 240ms ease-in;
+  }
+
+  /* A wide diagonal gloss sheen sweeps across the screen as the surface
+     becomes "wet" · gives the surface a momentary liquid highlight pass. */
+  .fo-gloss {
+    position: absolute; inset: -20% -20%;
+    pointer-events: none;
+    background: linear-gradient(112deg,
+      transparent 28%,
+      rgba(220, 230, 255, 0.04) 40%,
+      rgba(255, 255, 255, 0.22) 48%,
+      rgba(200, 210, 255, 0.32) 50%,
+      rgba(255, 255, 255, 0.22) 52%,
+      rgba(220, 230, 255, 0.04) 60%,
+      transparent 72%);
+    background-size: 220% 100%;
+    background-position: 110% 0;
+    opacity: 0;
+    mix-blend-mode: screen;
+    animation: fo-gloss-sweep 1100ms cubic-bezier(0.22,1,0.36,1) forwards 60ms;
+  }
+  @keyframes fo-gloss-sweep {
+    0%   { background-position: 110% 0; opacity: 0; }
+    18%  { opacity: 0.9; }
+    100% { background-position: -10% 0; opacity: 0; }
+  }
+
+  /* Heavy frosted-glass blur layer over the dashboard during the melt ·
+     this is the "you're looking through glass" moment. backdrop-filter is
+     animated up then back down so the UI never fully disappears, just goes
+     liquid for ~600ms. */
+  .fo-frost {
+    position: absolute; inset: 0;
+    backdrop-filter: blur(0px) saturate(1);
+    -webkit-backdrop-filter: blur(0px) saturate(1);
+    background:
+      radial-gradient(circle at 28% 22%, rgba(141,166,255,0.12) 0%, transparent 42%),
+      radial-gradient(circle at 78% 78%, rgba(125,242,176,0.08) 0%, transparent 48%),
+      linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 35%, transparent 65%, rgba(180,200,255,0.04) 100%);
+    opacity: 0;
+    animation: fo-frost 3300ms cubic-bezier(0.22,1,0.36,1) forwards;
+  }
+  /* Frost timing is tuned so peak blur lands exactly when the kiwi+✦ lockup
+     materialises (label fades in at 1240ms → fully visible by ~1940ms; star
+     refraction plays 1600→3300ms). Heavy blur is held all the way through
+     the lockup's on-screen life, then released as the overlay starts exiting. */
+  @keyframes fo-frost {
+    0%   { opacity: 0;   backdrop-filter: blur(0px)  saturate(1.00); -webkit-backdrop-filter: blur(0px)  saturate(1.00); }
+    8%   { opacity: 0.35; backdrop-filter: blur(2px)  saturate(1.08); -webkit-backdrop-filter: blur(2px)  saturate(1.08); }
+    22%  { opacity: 0.7; backdrop-filter: blur(6px)  saturate(1.18); -webkit-backdrop-filter: blur(6px)  saturate(1.18); }
+    33%  { opacity: 0.92; backdrop-filter: blur(12px) saturate(1.26); -webkit-backdrop-filter: blur(12px) saturate(1.26); }
+    40%  { opacity: 1;   backdrop-filter: blur(18px) saturate(1.32); -webkit-backdrop-filter: blur(18px) saturate(1.32); }
+    72%  { opacity: 1;   backdrop-filter: blur(18px) saturate(1.32); -webkit-backdrop-filter: blur(18px) saturate(1.32); }
+    88%  { opacity: 0.72; backdrop-filter: blur(10px) saturate(1.18); -webkit-backdrop-filter: blur(10px) saturate(1.18); }
+    96%  { opacity: 0.3; backdrop-filter: blur(3px)  saturate(1.05); -webkit-backdrop-filter: blur(3px)  saturate(1.05); }
+    100% { opacity: 0;   backdrop-filter: blur(0px)  saturate(1.00); -webkit-backdrop-filter: blur(0px)  saturate(1.00); }
+  }
+
+  /* Inner edge glow that stabilises after the melt resolves · a soft frame
+     around the viewport, signals "we're locked into the new mode". */
+  .fo-glow-frame {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    box-shadow:
+      inset 0 0 80px rgba(141,166,255,0.16),
+      inset 0 0 220px rgba(12,18,40,0.42);
+    opacity: 0;
+    animation: fo-glow-frame 900ms ease forwards 1100ms;
+  }
+  @keyframes fo-glow-frame {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  /* ── Kiwi + ✦ lockup with prismatic refracted shine ─────────────────────
+   * The wordmark materialises out of the glass blur; the ✦ star then plays
+   * a brief refraction · R/G/B layers fan apart and snap back, with a hot
+   * white core flash, like a prism splitting a flash of light. */
+  .fo-label {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%) scale(0.94);
+    display: inline-flex; align-items: flex-start; gap: 12px;
+    opacity: 0;
+    animation: fo-label-in 700ms cubic-bezier(0.22,1,0.36,1) forwards 1240ms;
+  }
+  @keyframes fo-label-in {
+    from { opacity: 0; transform: translate(-50%, -50%) scale(0.94); filter: blur(8px); }
+    60%  { filter: blur(0.4px); }
+    to   { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: blur(0); }
+  }
+  .fo-mark {
+    display: inline-flex; align-items: center;
+    filter: drop-shadow(0 0 24px rgba(141,166,255,0.32));
+  }
+  .fo-mark img { display:block; width:auto; height:clamp(48px, 6.6vw, 72px); }
+  /* The ✦ star · three colored layers + a white core, animated to fan apart
+     briefly (prism dispersion) then converge into the brand mint glow. */
+  .fo-ultra {
+    position: relative;
+    display: inline-block;
+    font-size: clamp(20px, 2.7vw, 29px);
+    line-height: 1;
+    width: 1em; height: 1em;
+    color: var(--fs-bahia);
+    text-shadow: 0 0 18px rgba(125,242,176,0.55);
+  }
+  .fo-ultra > span {
+    position: absolute; inset: 0;
+    display: block;
+    font: inherit;
+    line-height: 1;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .fo-ultra-r    { color: rgba(255,120,200,0.85); mix-blend-mode: screen; animation: fo-refract-r    1700ms cubic-bezier(0.22,1,0.36,1) forwards 1600ms; }
+  .fo-ultra-b    { color: rgba(141,200,255,0.85); mix-blend-mode: screen; animation: fo-refract-b    1700ms cubic-bezier(0.22,1,0.36,1) forwards 1600ms; }
+  .fo-ultra-g    { color: var(--fs-bahia);                                      animation: fo-refract-g    1700ms cubic-bezier(0.22,1,0.36,1) forwards 1600ms; }
+  .fo-ultra-core { color: #FFFFFF;               mix-blend-mode: screen; animation: fo-refract-core 1700ms cubic-bezier(0.22,1,0.36,1) forwards 1600ms; }
+  @keyframes fo-refract-r {
+    0%   { opacity: 0; transform: translate(0,0)      scale(1); }
+    14%  { opacity: 1; transform: translate(-7px,-2px) scale(1.05); }
+    34%  { opacity: 0.85; transform: translate(-4px,-1px) scale(1.02); }
+    70%  { opacity: 0.4; transform: translate(-1px,0) scale(1); }
+    100% { opacity: 0; transform: translate(0,0) scale(1); }
+  }
+  @keyframes fo-refract-b {
+    0%   { opacity: 0; transform: translate(0,0)     scale(1); }
+    14%  { opacity: 1; transform: translate(7px,2px) scale(1.05); }
+    34%  { opacity: 0.85; transform: translate(4px,1px) scale(1.02); }
+    70%  { opacity: 0.4; transform: translate(1px,0) scale(1); }
+    100% { opacity: 0; transform: translate(0,0) scale(1); }
+  }
+  @keyframes fo-refract-g {
+    0%   { opacity: 0; transform: scale(0.4); text-shadow: 0 0 0 rgba(125,242,176,0); }
+    20%  { opacity: 1; transform: scale(1.22); text-shadow: 0 0 10px rgba(125,242,176,0.95), 0 0 28px rgba(125,242,176,0.55), 0 0 60px rgba(125,242,176,0.32); }
+    50%  { opacity: 1; transform: scale(1.0); text-shadow: 0 0 20px rgba(125,242,176,0.5); }
+    100% { opacity: 1; transform: scale(1); text-shadow: 0 0 18px rgba(125,242,176,0.55); }
+  }
+  @keyframes fo-refract-core {
+    0%   { opacity: 0; transform: scale(0); }
+    18%  { opacity: 1; transform: scale(1.35); }
+    32%  { opacity: 0.6; transform: scale(1.06); }
+    55%  { opacity: 0.18; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1); }
+  }
+
+  /* ── Card reform · "liquid settle" rather than digital reconstruct ──────
+   * Each card slides into place from a blurred, slightly oversaturated
+   * starting state, like droplets settling into shape on a glass surface.
+   * Triggered when body.fusion-reconstruct is added during the swap. */
+  body.fusion-reconstruct .kpi-m,
+  body.fusion-reconstruct .block,
+  body.fusion-reconstruct .hero-today,
+  body.fusion-reconstruct .integ-card,
+  body.fusion-reconstruct .topbar {
+    animation: fo-glass-settle 720ms cubic-bezier(0.22,1,0.36,1) backwards;
+  }
+  @keyframes fo-glass-settle {
+    0% {
+      opacity: 0;
+      transform: scale(0.986) translateY(4px);
+      filter: blur(7px) brightness(1.18) saturate(1.25);
+    }
+    45% {
+      opacity: 0.75;
+      filter: blur(2.5px) brightness(1.05) saturate(1.10);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      filter: blur(0) brightness(1) saturate(1);
+    }
+  }
+  body.fusion-reconstruct .topbar             { animation-delay:   0ms; }
+  body.fusion-reconstruct .hero-today         { animation-delay:  60ms; }
+  body.fusion-reconstruct .kpi-m:nth-child(1) { animation-delay: 110ms; }
+  body.fusion-reconstruct .kpi-m:nth-child(2) { animation-delay: 150ms; }
+  body.fusion-reconstruct .kpi-m:nth-child(3) { animation-delay: 190ms; }
+  body.fusion-reconstruct .kpi-m:nth-child(4) { animation-delay: 230ms; }
+  body.fusion-reconstruct .block              { animation-delay: 260ms; }
+  body.fusion-reconstruct .integ-card         { animation-delay: 280ms; }
+
+  /* ── Persistent ambient glow while Ultra is active ─────────────────────── */
+  body.fusion-mode::before {
+    content: '';
+    position: fixed; inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse 70vw 50vh at 12% -10%, rgba(141,166,255,0.055) 0%, transparent 65%),
+      radial-gradient(ellipse 60vw 45vh at 88% 110%, rgba(125,242,176,0.045) 0%, transparent 65%);
+    opacity: 0;
+    animation: fo-ambient-in 1.4s ease forwards 1.4s;
+  }
+  body.fusion-mode .app,
+  body.fusion-mode .topbar { position: relative; z-index: 1; }
+  /* Sidebar keeps its base position:sticky · forcing it to relative here
+     broke scroll-pinning in Ultra and made the panel drift off-screen as
+     you scrolled. We only need to lift its stacking context above the
+     ambient glow (z-index:0), which sticky elements support natively. */
+  body.fusion-mode .sidebar { z-index: 1; }
+  @keyframes fo-ambient-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+

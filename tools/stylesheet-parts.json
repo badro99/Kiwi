@@ -1,0 +1,47 @@
+{
+  "note": "Stylesheets split at top-level seams (CSS clean-up, Dec 2026). Each key keeps its name and holds the first part; its parts are linked right after it, in this order, wherever it is linked (tools/stylesheet-parts-test.mjs). Source tests read the whole with tools/stylesheet-source.cjs.",
+  "parts": {
+    "assets/design-vexel.css": [
+      "assets/design-vexel-home.css",
+      "assets/design-vexel-entry.css",
+      "assets/design-vexel-system.css",
+      "assets/design-vexel-light.css",
+      "assets/design-vexel-subpages.css",
+      "assets/design-vexel-rail.css"
+    ],
+    "assets/caisse-shell.css": [
+      "assets/caisse-shell-floor.css",
+      "assets/caisse-shell-menu.css",
+      "assets/caisse-shell-cart.css",
+      "assets/caisse-shell-payment.css",
+      "assets/caisse-shell-close.css",
+      "assets/caisse-shell-gate.css",
+      "assets/caisse-shell-handover.css",
+      "assets/caisse-shell-floor-live.css"
+    ],
+    "assets/serveur-shell.css": [
+      "assets/serveur-shell-entry.css",
+      "assets/serveur-shell-table.css",
+      "assets/serveur-shell-account.css",
+      "assets/serveur-shell-payment.css",
+      "assets/serveur-shell-motion.css"
+    ],
+    "assets/orderpro-page.css": [
+      "assets/orderpro-page-success.css",
+      "assets/orderpro-page-sheets.css",
+      "assets/orderpro-page-boot.css"
+    ],
+    "assets/dashboard-shell.css": [
+      "assets/dashboard-shell-lock.css",
+      "assets/dashboard-shell-ultra.css",
+      "assets/dashboard-shell-fusion.css",
+      "assets/dashboard-shell-melt.css",
+      "assets/dashboard-shell-pages.css",
+      "assets/dashboard-shell-stock.css"
+    ],
+    "assets/pages-pro.css": [
+      "assets/pages-pro-menu.css",
+      "assets/pages-pro-spa.css"
+    ]
+  }
+}

@@ -29,6 +29,7 @@ const caisseTestSource = require('./caisse-test-source.cjs');
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
+const { readStylesheet } = require('./stylesheet-source.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -238,7 +239,7 @@ const printerFr = audit('Imprimante', jsStrings(setup).concat(jsStrings(discover
 check(printerFr.length >= 120, `le dialogue d'imprimante est lu en entier (${printerFr.length} phrases ≥ 120)`);
 
 /* ── 2 · la clôture, le Z, l'ouverture hors horaires ───────────────────── */
-const html = caisseTestSource(read('kiwi-caisse.html')).replace(/<link rel="stylesheet" href="assets\/caisse-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + read('assets/caisse-shell.css') + '</style>');
+const html = caisseTestSource(read('kiwi-caisse.html')).replace(/<link rel="stylesheet" href="assets\/caisse-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + readStylesheet('assets/caisse-shell.css') + '</style>');
 const markup = between(html, '<div class="cloture-veil" id="cloture-modal"', '<!-- ============ TEAM DRAWER', 'kiwi-caisse.html · voiles de clôture')
   .replace(/<!--[\s\S]*?-->/g, '');
 const markupText = [];

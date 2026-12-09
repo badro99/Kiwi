@@ -18,14 +18,17 @@ const esc = (rel) => rel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function orderProTestSource(root = ROOT) {
   const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
   let html = read(PAGE);
-  const css = new RegExp(`<link rel="stylesheet" href="${esc(CSS)}(?:\\?v=\\d+)?" />`);
+  // A split stylesheet (tools/stylesheet-parts.json) is linked as its first
+  // file then each part on the next lines; all of it goes back in one <style>.
+  const { partsOf, readStylesheet } = require('./stylesheet-source.cjs');
+  const css = new RegExp(partsOf(CSS).map((rel) => `<link rel="stylesheet" href="${esc(rel)}(?:\\?v=\\d+)?" />`).join('\\s*'));
   const js = new RegExp(`<script src="${esc(JS)}(?:\\?v=\\d+)?"></script>`);
   if (!css.test(html)) throw new Error(`${PAGE} ne charge plus ${CSS}`);
   if (!js.test(html)) throw new Error(`${PAGE} ne charge plus ${JS}`);
-  html = html.replace(css, () => `<style>\n${read(CSS)}  </style>`);
+  html = html.replace(css, () => `<style>\n${readStylesheet(CSS, root)}  </style>`);
   html = html.replace(js, () => `<script>\n${require('./orderpro-split-source.cjs').orderProScriptSource(root)}  </script>`);
   return html;
 }
 
-orderProTestSource.files = [PAGE, CSS, JS];
+orderProTestSource.files = [PAGE, ...require('./stylesheet-source.cjs').partsOf(CSS), JS];
 module.exports = orderProTestSource;

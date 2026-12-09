@@ -13,6 +13,7 @@
  * every key has its file and every file a key. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const caisse = read('kiwi-caisse.html');
@@ -98,7 +99,7 @@ for (const k of ownFiles) {
   const b = fs.readFileSync(new URL(k + '.webp', ownDir));
   ok(b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP' && b.length < 20000, `${k} is a small webp (${b.length} bytes)`);
 }
-ok(/\.menu-photo\.is-own \{[^}]*object-fit: cover/.test(read('assets/caisse-shell.css')), 'the merchant photo is cropped square like an icon, not squeezed');
+ok(/\.menu-photo\.is-own \{[^}]*object-fit: cover/.test(readStylesheet('assets/caisse-shell.css')), 'the merchant photo is cropped square like an icon, not squeezed');
 
 const live = liveCards.map(([name, cat]) => key(`it_${name.length}`, cat, name));
 eq(new Set(live).size, liveCards.length, 'published pasta, desserts and drinks keep a picture each: ' + live.join(', '));

@@ -1,8 +1,9 @@
 import coreTestSource from './core-test-source.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { readStylesheet } from './stylesheet-source.cjs';
 
-const dashboard = coreTestSource.readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8').replace(/<link rel="stylesheet" href="assets\/dashboard-shell\.css\?v=\d+"\s*\/?>/, () => '<style>' + coreTestSource.readFileSync(new URL('../assets/dashboard-shell.css', import.meta.url), 'utf8') + '</style>');
+const dashboard = coreTestSource.readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8').replace(/<link rel="stylesheet" href="assets\/dashboard-shell\.css\?v=\d+"\s*\/?>(?:\s*<link rel="stylesheet" href="assets\/dashboard-shell-[a-z]+\.css\?v=\d+"\s*\/?>)*/, () => '<style>' + readStylesheet('assets/dashboard-shell.css') + '</style>');
 const pwa = coreTestSource.readFileSync(new URL('../assets/dashboard-pwa.js', import.meta.url), 'utf8');
 const venues = coreTestSource.readFileSync(new URL('../assets/venues.js', import.meta.url), 'utf8');
 

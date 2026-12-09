@@ -15,6 +15,7 @@ import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import queueTestSource from './queue-test-source.cjs';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sqlite = new DatabaseSync(':memory:');
@@ -480,7 +481,7 @@ ok(configClientSource.includes('scopeConfirmed = true')
   "God Mode publie l'employé vers le slug confirmé du client, jamais vers un simple paramètre URL");
 const salePostSource = fs.readFileSync(path.join(ROOT, 'assets/serveur/sale-post.mjs'), 'utf8');
 const serviceSource = serveurTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-serveur.html'), 'utf8'))
-  + '\n' + fs.readFileSync(path.join(ROOT, 'assets/serveur-shell.css'), 'utf8');
+  + '\n' + readStylesheet('assets/serveur-shell.css');
 const employeePlanningSource = fs.readFileSync(path.join(ROOT, 'assets/employee-planning.js'), 'utf8');
 const eventsSource = fs.readFileSync(path.join(ROOT, 'functions/api/service/events.js'), 'utf8');
 const queueSource = queueTestSource();

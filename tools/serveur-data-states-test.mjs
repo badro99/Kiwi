@@ -24,6 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = serveurTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-serveur.html'), 'utf8'));
@@ -420,7 +421,7 @@ ok('une addition demandée hors ligne échoue tout de suite, sans basculer la ta
 
 /* ══ 8 · Les pulsations ne repeignent plus ═══════════════════════════════ */
 {
-  const css = fs.readFileSync(path.join(ROOT, 'assets/serveur-shell.css'), 'utf8');
+  const css = readStylesheet('assets/serveur-shell.css');
   const frames = new Map([...css.matchAll(/@keyframes\s+([\w-]+)\s*\{([\s\S]*?\})\s*\}/g)].map((m) => [m[1], m[2]]));
   const infinite = [...css.matchAll(/animation:\s*([\w-]+)[^;]*infinite/g)].map((m) => m[1]);
   ok('aucun pouls infini n’anime box-shadow ou background-color',

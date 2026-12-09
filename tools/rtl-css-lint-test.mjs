@@ -13,6 +13,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { partsOf } from './stylesheet-source.cjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -72,6 +73,6 @@ if (process.env.KIWI_UPDATE_RTL_BASELINE === '1') {
 const base = JSON.parse(fs.readFileSync(basePath, 'utf8'));
 const over = Object.entries(counts).filter(([f, n]) => n > (f in base ? base[f] : 10)).map(([f, n]) => `${f}: ${n} > ${f in base ? base[f] : 10}`);
 assert.deepEqual(over, [], 'physical left/right declarations only go down: use inline-start / inline-end / text-align:start|end');
-assert.ok(counts['assets/pages-pro.css'] <= 12 && counts['assets/pressing-caisse.css'] <= 8, 'the two stylesheets the Arabic rating named stay logical');
+assert.ok(partsOf('assets/pages-pro.css').reduce((sum, p) => sum + counts[p], 0) <= 12 && counts['assets/pressing-caisse.css'] <= 8, 'the two stylesheets the Arabic rating named stay logical');
 
 console.log('✓ stylesheets: physical left/right ratchet, no double-reversed RTL tabs');

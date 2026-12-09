@@ -1,0 +1,717 @@
+/* dashboard-shell, file 3 of 7, linked right after dashboard-shell-lock.css. The map is at the top of dashboard-shell.css. */
+  /* ══════════════════════════════════════════════════════════════════════════
+   * GO ULTRA · Atlas Dark palette overrides
+   *
+   * Triggered when the merchant clicks "Go Ultra" from the venue
+   * dropdown. Shifts the brand tokens to a dark-green palette (Atlas Dark)
+   * and plays a quick theme fade · a dark wash carrying the GO ULTRA
+   * wordmark · while the dashboard re-renders underneath into the
+   * consolidated portfolio view.
+   * ══════════════════════════════════════════════════════════════════════════ */
+
+  /* Theme override · only active while body.fusion-mode is set.
+   * Black canvas + brand green palette (Atlas / Riad / Mint). No dark-green
+   * tint anywhere on surfaces. Mint is the high-contrast accent (text, icons,
+   * dots, sparklines); atlas + riad are reserved for filled green panels
+   * (hero, settlement, gradients) that need brand identity. */
+  body.fusion-mode {
+    --atlas:       #0E805C;  /* brand atlas-600 · lifted for dark surfaces */
+    --atlas-600:   #0E805C;
+    --atlas-700:   #0A5E43;
+    --riad:        #053B2C;  /* brand riad */
+    --riad-deep:   #02261C;
+    --mint:        #7DF2B0;  /* brand mint · primary accent on black */
+    --mint-soft:   #14201A;  /* very dark mint-tinted surface */
+    --paper:       #000000;  /* pure black canvas */
+    --paper-soft:  #0F0F0F;  /* card surfaces · neutral near-black */
+    --paper-muted: #1A1A1A;  /* slightly raised surfaces */
+    --ink:         #F7F5F0;  /* primary text · brand paper */
+    --ink-soft:    #D3D0C8;
+    --n-50:        rgba(255,255,255,0.04);
+    --n-100:       rgba(255,255,255,0.06);
+    --n-200:       rgba(255,255,255,0.10);
+    --n-300:       rgba(255,255,255,0.16);
+    --n-400:       #6B6862;
+    --n-500:       #8A8680;
+    --n-600:       #B8B4AC;
+    --n-700:       #D3D0C8;
+    --n-800:       #F2F0EA;
+
+    /* Portfolio chart series · replace the warm-neutral light-mode palette
+     * (which goes muddy on pure black) with a brand-coherent green ramp.
+     * Bottom (Spa) = bright mint accent · middle (Mansour) = soft cream ·
+     * top (Atlas) = brand atlas-600 (no more brown). */
+    --fs-bahia:   #7DF2B0;
+    --fs-mansour: #C9C2B0;
+    --fs-atlas:   #0E805C;
+  }
+  body.fusion-mode {
+    background: #000000 !important;
+    color: var(--ink);
+    transition: background 480ms cubic-bezier(0.32,0.72,0,1);
+  }
+  body.fusion-mode .main { color: var(--ink); }
+  /* Cross-fade brand transitions in fusion mode · every coloured element
+   * inherits a 480ms ease so the palette swap doesn't snap. */
+  body.fusion-mode .sidebar nav a,
+  body.fusion-mode .sidebar nav a.active,
+  body.fusion-mode .kpi-m,
+  body.fusion-mode .hero-today,
+  body.fusion-mode .block-head,
+  body.fusion-mode .loc-switch,
+  body.fusion-mode .venue-dropdown,
+  body.fusion-mode .upgrade-pro,
+  body.fusion-mode .demo-bar {
+    transition: background-color 480ms cubic-bezier(0.32,0.72,0,1),
+                color           480ms cubic-bezier(0.32,0.72,0,1),
+                border-color    480ms cubic-bezier(0.32,0.72,0,1);
+  }
+  /* Live-badge dot + brand accent dot recolor to Fleur */
+  body.fusion-mode .sidebar .brand i,
+  body.fusion-mode .live-dot,
+  body.fusion-mode .loc-switch .badge i { background: var(--fs-bahia) !important; box-shadow: 0 0 8px rgba(125,242,176,0.6); }
+  body.fusion-mode .loc-switch .badge { color: var(--fs-bahia) !important; }
+  /* Hero card gradient + halos in fusion */
+  body.fusion-mode .hero-today {
+    background: linear-gradient(135deg, var(--riad) 0%, var(--atlas) 100%) !important;
+  }
+  body.fusion-mode .hero-today::before {
+    background: radial-gradient(circle, rgba(125,242,176,0.32), transparent 60%) !important;
+  }
+  body.fusion-mode .hero-today::after {
+    background: radial-gradient(circle, rgba(33,197,134,0.42), transparent 60%) !important;
+  }
+  body.fusion-mode .hero-left .live-badge {
+    background: rgba(125,242,176,0.14) !important;
+    border-color: rgba(125,242,176,0.28);
+    color: var(--fs-bahia) !important;
+  }
+  body.fusion-mode .hero-left .meta,
+  body.fusion-mode .hero-breakdown .b .l,
+  body.fusion-mode .hero-goal .g-head { color: #BFE6CF !important; }
+  /* Sparkline strokes · brand mint for contrast on pure black */
+  body.fusion-mode .kpi-m .sp path { stroke: var(--fs-bahia); }
+  /* Sidebar active nav pill */
+  body.fusion-mode .sidebar nav a.active {
+    background: rgba(125,242,176,0.10) !important;
+    color: var(--fs-bahia) !important;
+  }
+  /* Venue dropdown row icon, hero AI eyebrow · brand mint for contrast */
+  body.fusion-mode .venue-row-icon { color: var(--fs-bahia) !important; }
+  body.fusion-mode .hai-eyebrow,
+  body.fusion-mode .ultra-tag { color: var(--fs-bahia) !important; }
+
+  /* ─── Dark surfaces: every white/paper card → Nuit velvet ─── */
+  body.fusion-mode .kpi-m,
+  body.fusion-mode .block,
+  body.fusion-mode .topbar,
+  body.fusion-mode .integ-card {
+    background: #0F0F0F !important;
+    border-color: rgba(125,242,176,0.10) !important;
+    color: var(--ink);
+  }
+  /* Pure-white inline backgrounds (style="background:var(--surface)") on KPI tiles */
+  body.fusion-mode .kpi-m { background: #0F0F0F !important; }
+  body.fusion-mode .kpi-m:hover { border-color: rgba(125,242,176,0.28) !important; }
+  body.fusion-mode .kpi-m .l .ico {
+    background: rgba(125,242,176,0.10) !important;
+    color: var(--fs-bahia) !important;
+  }
+  body.fusion-mode .kpi-m .v,
+  body.fusion-mode .kpi-m .u { color: var(--ink) !important; }
+  body.fusion-mode .kpi-m .l,
+  body.fusion-mode .kpi-m .u { color: #7E938A !important; }
+
+  /* Topbar / search */
+  body.fusion-mode .topbar { background: rgba(0,0,0,0.85) !important; border-bottom-color: rgba(125,242,176,0.08) !important; }
+  body.fusion-mode .search-big {
+    background: rgba(255,255,255,0.04) !important;
+    border-color: rgba(125,242,176,0.10) !important;
+    color: var(--ink) !important;
+  }
+  body.fusion-mode .search-big .k {
+    background: rgba(255,255,255,0.06) !important;
+    color: #7E938A !important;
+    border-color: rgba(125,242,176,0.10) !important;
+  }
+  body.fusion-mode .breadcrumb,
+  body.fusion-mode .breadcrumb b { color: var(--ink) !important; }
+  body.fusion-mode .breadcrumb .sep { color: #5C7268 !important; }
+
+  /* Block headings + section meta */
+  body.fusion-mode .block-head .t,
+  body.fusion-mode .block-head .t * { color: var(--ink) !important; }
+  body.fusion-mode .block-head .s,
+  body.fusion-mode .block-head .s * { color: #7E938A !important; }
+  body.fusion-mode .block-head .t .pulse-dot { background: var(--fs-bahia) !important; }
+
+  /* Range pills */
+  body.fusion-mode .dr-pills {
+    background: rgba(255,255,255,0.04) !important;
+    border-color: rgba(125,242,176,0.10) !important;
+  }
+  body.fusion-mode .dr-pill { color: #7E938A !important; }
+  body.fusion-mode .dr-pill.on {
+    background: linear-gradient(135deg, #0E805C 0%, var(--atlas) 100%) !important;
+    color: #fff !important;
+    box-shadow: 0 4px 14px -4px rgba(33,197,134,0.55) !important;
+  }
+
+  /* Range mini-buttons */
+  body.fusion-mode .range { color: #7E938A !important; }
+  body.fusion-mode .range span { color: #7E938A !important; }
+  body.fusion-mode .range span.on { background: rgba(125,242,176,0.14) !important; color: var(--fs-bahia) !important; }
+  body.fusion-mode .range span:hover:not(.on) { color: var(--ink) !important; }
+
+  /* Heatmap "Heures de pointe" · green ramp → Atlas Dark ramp */
+  body.fusion-mode .hh-cell.i0 { background: #1A1A1A !important; }
+  body.fusion-mode .hh-cell.i1 { background: var(--riad) !important; }
+  body.fusion-mode .hh-cell.i2 { background: #0A5E43 !important; }
+  body.fusion-mode .hh-cell.i3 { background: #0E805C !important; }
+  body.fusion-mode .hh-cell.i4 { background: var(--fs-bahia) !important; }
+  body.fusion-mode .hh-cell.now { box-shadow: 0 0 0 2px var(--fs-bahia), 0 0 16px -2px rgba(125,242,176,0.6) !important; }
+  body.fusion-mode .hh-col .lbl { color: #7E938A !important; }
+
+  /* Revenue line chart · every green stroke/fill → Vif/Fleur */
+  body.fusion-mode .rev-line-halo,
+  body.fusion-mode .rev-line { stroke: var(--fs-bahia) !important; }
+  body.fusion-mode .rev-area { fill: rgba(125,242,176,0.18) !important; }
+  body.fusion-mode .rev-live-dot { fill: var(--fs-bahia) !important; stroke: #0F0F0F !important; }
+
+  /* Mix donut · replace green slices via inline CSS overrides */
+  body.fusion-mode .mix-legend .dot.card { background: var(--fs-bahia) !important; }
+  body.fusion-mode .mix-legend .dot.cash { background: #0E805C !important; }
+  body.fusion-mode .mix-legend .dot.transfer { background: var(--atlas) !important; }
+
+  /* Feed rows */
+  body.fusion-mode .feed-row { border-color: rgba(255,255,255,0.06) !important; }
+  body.fusion-mode .feed-row:hover { background: rgba(125,242,176,0.04) !important; }
+  body.fusion-mode .feed-row .method .ci.cash {
+    background: rgba(255,255,255,0.05) !important;
+    color: #A6B6AC !important;
+    border-color: rgba(125,242,176,0.12) !important;
+  }
+  body.fusion-mode .feed-row .amt { color: var(--ink) !important; }
+  body.fusion-mode .feed-row .amt .cur { color: #7E938A !important; }
+  body.fusion-mode .feed-row .ctx { color: var(--ink) !important; }
+  body.fusion-mode .feed-row .ctx .t-chip {
+    background: rgba(125,242,176,0.08) !important;
+    border-color: rgba(125,242,176,0.18) !important;
+    color: var(--fs-bahia) !important;
+  }
+  body.fusion-mode .feed-row .meta,
+  body.fusion-mode .feed-row .time { color: #7E938A !important; }
+
+  /* Chips */
+  body.fusion-mode .chip.ok { background: rgba(125,242,176,0.14) !important; color: var(--fs-bahia) !important; }
+  body.fusion-mode .chip { color: #A6B6AC !important; }
+
+  /* Settlement card */
+  body.fusion-mode .settle {
+    background: linear-gradient(135deg, var(--atlas) 0%, var(--riad) 120%) !important;
+  }
+
+  /* Timeline */
+  body.fusion-mode .timeline-day {
+    background: #1A1A1A !important;
+    border-color: rgba(125,242,176,0.10) !important;
+    color: var(--ink) !important;
+  }
+  body.fusion-mode .timeline-day.today {
+    background: #000000 !important;
+    border-color: #000000 !important;
+  }
+  body.fusion-mode .timeline-day.tomorrow {
+    background: #0E805C !important;
+    border-color: #0E805C !important;
+  }
+
+  /* Staff avatars (atlas bg → Vif) */
+  body.fusion-mode .staff-row .av { background: #0E805C !important; color: #fff !important; }
+  body.fusion-mode .staff-row .name { color: var(--ink) !important; }
+  body.fusion-mode .staff-row .role { color: #7E938A !important; }
+
+  /* Buttons */
+  body.fusion-mode .btn-slim {
+    background: rgba(255,255,255,0.04) !important;
+    color: #A6B6AC !important;
+    border-color: rgba(125,242,176,0.10) !important;
+  }
+  body.fusion-mode .btn-slim.primary {
+    background: var(--fs-bahia) !important;
+    color: var(--riad) !important;
+    border-color: var(--fs-bahia) !important;
+  }
+  body.fusion-mode .icon-btn {
+    background: rgba(255,255,255,0.04) !important;
+    color: #A6B6AC !important;
+  }
+
+  /* Hero AI card inputs */
+  body.fusion-mode .hai-input {
+    background: rgba(0,0,0,0.32) !important;
+    border-color: rgba(125,242,176,0.18) !important;
+  }
+  body.fusion-mode .hai-send {
+    background: rgba(125,242,176,0.12) !important;
+    color: var(--fs-bahia) !important;
+  }
+  body.fusion-mode .hai-send:hover { background: rgba(125,242,176,0.22) !important; }
+  body.fusion-mode .hai-rec::before { background: var(--fs-bahia) !important; }
+  body.fusion-mode .hai-rec-act { color: var(--fs-bahia) !important; }
+
+  /* Hero goal bar */
+  body.fusion-mode .hero-goal .g-fill {
+    background: linear-gradient(90deg, var(--fs-bahia), #0E805C) !important;
+  }
+
+  /* Sparklines · keep stroke Vif */
+  body.fusion-mode .kpi-m .sp path { stroke: var(--fs-bahia) !important; }
+
+  /* Sidebar tweaks */
+  body.fusion-mode .sidebar {
+    background: #000000 !important;
+    color: #A6B6AC;
+  }
+  /* "kiwi" wordmark · anchored to light bone (var(--paper) flips dark in fusion) */
+  body.fusion-mode .sidebar .brand { color: #EAF3EE !important; }
+  body.fusion-mode .sidebar .brand i { background: var(--fs-bahia) !important; box-shadow: 0 0 8px rgba(125,242,176,0.6); }
+  body.fusion-mode .sidebar .merchant { border-color: rgba(255,255,255,0.06) !important; }
+  body.fusion-mode .sidebar nav a:hover { background: rgba(125,242,176,0.06) !important; color: var(--ink) !important; }
+  body.fusion-mode .sidebar nav a.active::before { background: var(--fs-bahia) !important; }
+  body.fusion-mode .sidebar .sect { color: #5C7268 !important; }
+  body.fusion-mode .sidebar .upsell {
+    background: linear-gradient(145deg, rgba(125,242,176,0.10), rgba(33,197,134,0.16)) !important;
+    border-color: rgba(125,242,176,0.18) !important;
+  }
+  body.fusion-mode .sidebar .upsell button {
+    background: var(--fs-bahia) !important;
+    color: var(--riad) !important;
+  }
+  body.fusion-mode .sidebar .avatar {
+    background: linear-gradient(135deg, var(--fs-bahia), #0E805C) !important;
+    color: var(--riad) !important;
+  }
+
+  /* Demo bar */
+  body.fusion-mode .demo-bar {
+    background: #000000 !important;
+    color: var(--ink) !important;
+    border-bottom-color: rgba(125,242,176,0.10) !important;
+  }
+  body.fusion-mode .demo-bar b { color: var(--ink) !important; }
+  body.fusion-mode .demo-bar a { color: var(--fs-bahia) !important; }
+
+  /* Venue dropdown when open in fusion mode · keep its surface readable */
+  body.fusion-mode .venue-dropdown {
+    background: #0F0F0F !important;
+    border-color: rgba(125,242,176,0.18) !important;
+    box-shadow: 0 18px 40px -10px rgba(0,0,0,0.6) !important;
+  }
+  body.fusion-mode .venue-row { color: var(--ink) !important; }
+  body.fusion-mode .venue-row:hover:not(.active) { background: rgba(125,242,176,0.06) !important; }
+  body.fusion-mode .venue-row.active { background: rgba(125,242,176,0.10) !important; }
+  body.fusion-mode .venue-row-name { color: var(--ink) !important; }
+  body.fusion-mode .venue-row-type { color: #7E938A !important; }
+  body.fusion-mode .venue-action.return-cta {
+    background: rgba(125,242,176,0.10) !important;
+    color: var(--fs-bahia) !important;
+  }
+  body.fusion-mode .venue-action.return-cta .va-icon {
+    background: rgba(125,242,176,0.18) !important;
+    color: var(--fs-bahia) !important;
+  }
+  body.fusion-mode .venue-action.return-cta .va-title { color: var(--ink) !important; }
+
+  /* Hero "Net après Kiwi" + breakdown text */
+  body.fusion-mode .hero-breakdown .b .v,
+  body.fusion-mode .hero-breakdown .b .v .d { color: #fff !important; }
+  body.fusion-mode .hero-breakdown .b .v .d { color: var(--fs-bahia) !important; }
+
+  /* Loc-switch tile when in fusion */
+  body.fusion-mode .loc-switch {
+    background: rgba(125,242,176,0.06) !important;
+    border-color: rgba(125,242,176,0.18) !important;
+  }
+  body.fusion-mode .loc-switch .name { color: var(--ink) !important; }
+  body.fusion-mode .loc-switch .meta { color: #7E938A !important; }
+
+  /* Upgrade-tip pastel mint-soft → dark velvet */
+
+  /* ─── Drawer + modal content (rendered by pages-pro.js / features.js)
+   *      Most of the brand-coloured greens are baked into SVG fill="…" and
+   *      inline style="background:var(--surface)" attributes. Override surgically. ─── */
+
+  /* SVG bar charts: any rect/path with a hardcoded Atlas/Mint fill flips
+   * to Vif/Fleur in fusion mode. Targets the "Heures vs cible" chart
+   * and the Aperçu bulletin / Pourboires donut. */
+  body.fusion-mode svg rect[fill="#7DF2B0"],
+  body.fusion-mode svg path[fill="#7DF2B0"],
+  body.fusion-mode svg circle[fill="#7DF2B0"] { fill: var(--fs-bahia) !important; }
+  body.fusion-mode svg rect[fill="#0E805C"],
+  body.fusion-mode svg path[fill="#0E805C"],
+  body.fusion-mode svg circle[fill="#0E805C"] { fill: #0E805C !important; }
+  body.fusion-mode svg rect[fill="#13855F"],
+  body.fusion-mode svg path[fill="#13855F"] { fill: #0E805C !important; }
+  body.fusion-mode svg rect[fill="#E8F5EC"] { fill: #1A1A1A !important; }
+  body.fusion-mode svg rect[fill="#B9E5CC"] { fill: var(--riad) !important; }
+  body.fusion-mode svg rect[fill="#7FD4A4"] { fill: #0A5E43 !important; }
+  body.fusion-mode svg rect[fill="#3FB57A"] { fill: #0E805C !important; }
+  body.fusion-mode svg rect[fill="#E8E6E0"] { fill: rgba(255,255,255,0.06) !important; }
+  /* Tick labels / axis text on the dashboard's SVG */
+  body.fusion-mode svg text[fill="#6F6C65"],
+  body.fusion-mode svg text[fill="#A8A49A"] { fill: #7E938A !important; }
+  body.fusion-mode svg text[fill="#F7F5F0"],
+  body.fusion-mode svg text[fill="#0E805C"] { fill: #EAF3EE !important; }
+  body.fusion-mode svg line[stroke="#A8A49A"] { stroke: rgba(125,242,176,0.30) !important; }
+
+  /* Inline style="background:var(--surface)" · used throughout the drawers for
+   * payslip tables, payment-link cards, agent-action rows, toggle thumbs.
+   * Attribute selectors target the literal hex; we cover the common
+   * whitespace variants. */
+  body.fusion-mode [style*="background:var(--surface)"]:not(.kiwi-toast),
+  body.fusion-mode [style*="background: var(--surface)"]:not(.kiwi-toast),
+  body.fusion-mode [style*="background:var(--surface)"]:not(.kiwi-toast),
+  body.fusion-mode [style*="background: var(--surface)"]:not(.kiwi-toast) {
+    background: #0F0F0F !important;
+    border-color: rgba(125,242,176,0.12) !important;
+  }
+  body.fusion-mode [style*="background:#FAFAF8"],
+  body.fusion-mode [style*="background:var(--paper)"],
+  body.fusion-mode [style*="background:var(--paper-soft)"] {
+    background: #0F0F0F !important;
+  }
+
+  /* Inline style="color:var(--ink)" → var(--ink) is light in fusion, ok.
+   * style="color:var(--n-500)" / "color:var(--n-600)" inherit dark text
+   * on dark · wait, they're tokens that ALSO flip in fusion. ✓
+   *
+   * Hardcoded var(--ink) (ink) / var(--atlas) (atlas) inline though stay dark. */
+  body.fusion-mode [style*="color:var(--ink)"],
+  body.fusion-mode [style*="color: var(--ink)"] { color: #EAF3EE !important; }
+  body.fusion-mode [style*="color:var(--atlas)"],
+  body.fusion-mode [style*="color: var(--atlas)"] { color: var(--fs-bahia) !important; }
+  body.fusion-mode [style*="color:#13855F"] { color: var(--fs-bahia) !important; }
+
+  /* Buttons rendered via the .kb (interactive.js) family · keep them
+   * legible. Default .kb.ghost has #fff bg + ink text; in fusion it
+   * becomes ink-on-ink without overrides. */
+  body.fusion-mode .kb.ghost {
+    background: rgba(255,255,255,0.04) !important;
+    color: var(--ink) !important;
+    border-color: rgba(125,242,176,0.14) !important;
+  }
+  body.fusion-mode .kb.ghost:hover {
+    background: rgba(125,242,176,0.08) !important;
+    border-color: rgba(125,242,176,0.28) !important;
+  }
+  body.fusion-mode .kb.atlas {
+    background: #0E805C !important;
+    color: #fff !important;
+  }
+  body.fusion-mode .kb.atlas:hover { background: #34D896 !important; }
+
+  /* Chips used in modals (chip.ok / chip.warn / chip.live etc) */
+  body.fusion-mode .chip.warn { background: rgba(217,154,43,0.18) !important; color: #E5B85F !important; }
+  body.fusion-mode .chip.live { background: rgba(125,242,176,0.18) !important; color: var(--fs-bahia) !important; }
+  body.fusion-mode .chip.danger { background: rgba(201,74,58,0.20) !important; color: #E07A6B !important; }
+
+  /* The drawer's "sh-section" cards in payroll/team/etc */
+  body.fusion-mode .sh-section,
+  body.fusion-mode .sh-lvs,
+  body.fusion-mode .sh-grid-2 > * {
+    background: transparent !important;
+    color: var(--ink);
+  }
+  body.fusion-mode .sh-section-head h4 { color: var(--ink) !important; }
+  body.fusion-mode .sh-section-head .sub { color: #7E938A !important; }
+  body.fusion-mode .sh-lvs-num { color: var(--ink) !important; }
+
+  /* Pricing comparison modal (Kiwi Pro vs Ultra) · checkmarks were green */
+  body.fusion-mode .kiwi-modal [style*="color:var(--atlas)"] { color: var(--fs-bahia) !important; }
+
+  /* Generic fallback: any drawer/modal heading should be on bone */
+  body.fusion-mode .kiwi-drawer h1,
+  body.fusion-mode .kiwi-drawer h2,
+  body.fusion-mode .kiwi-drawer h3,
+  body.fusion-mode .kiwi-drawer h4,
+  body.fusion-mode .kiwi-drawer b,
+  body.fusion-mode .kiwi-modal h1,
+  body.fusion-mode .kiwi-modal h2,
+  body.fusion-mode .kiwi-modal h3,
+  body.fusion-mode .kiwi-modal h4 { color: var(--ink) !important; }
+
+  /* Staff progress bar (the green/orange thick line under each row) · these
+   * use a hardcoded gradient or hex. We can't catch every variant but a
+   * filter shift gets us in the right family. */
+  body.fusion-mode .av { background: linear-gradient(135deg, var(--fs-bahia), #0E805C) !important; color: var(--riad) !important; }
+
+  /* Sidebar "kiwi" upsell · was already dark in light mode (Nuit bg).
+   * In fusion the inner heading h4 / p was using --paper which now flips dark. */
+  body.fusion-mode .sidebar .upsell h4 { color: #EAF3EE !important; }
+  body.fusion-mode .sidebar .upsell p { color: #A6B6AC !important; }
+  body.fusion-mode .sidebar .merchant .n { color: #EAF3EE !important; }
+  body.fusion-mode .sidebar .merchant .r { color: #7E938A !important; }
+
+  /* Équipe drawer member rows · .kw-eq-row.active is hardcoded background:var(--surface)
+   * in pages-pro.js (a class selector, not inline style, so my generic
+   * [style*="background:var(--surface)"] override doesn't catch it). */
+  body.fusion-mode .kw-eq-row.active {
+    background: #0F0F0F !important;
+    border-color: rgba(125,242,176,0.12) !important;
+  }
+  body.fusion-mode .kw-eq-row.inactive {
+    background: rgba(255,255,255,0.03) !important;
+    border-color: rgba(125,242,176,0.10) !important;
+  }
+  body.fusion-mode .kw-eq-row.active:hover {
+    box-shadow: 0 1px 0 rgba(125,242,176,0.04), 0 12px 24px -14px rgba(125,242,176,0.18) !important;
+  }
+  body.fusion-mode .kw-eq-iconbtn,
+  body.fusion-mode .kw-eq-detailbtn {
+    background: rgba(255,255,255,0.04) !important;
+    color: #A6B6AC !important;
+    border-color: rgba(125,242,176,0.12) !important;
+  }
+  /* Timeline rail · the inline gradient bakes #ECEAE4 as the centre stop */
+  body.fusion-mode [style*="#ECEAE4"] {
+    background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.10) 50%, rgba(255,255,255,0.06)) !important;
+  }
+  /* Live progress-dot uses background:var(--surface) hardcoded inline · invisible-ish
+   * over the gradient. Keep white centre but tighten border to Fleur for the
+   * cleanest read. (Selector deliberately narrow to not catch other dots.) */
+  body.fusion-mode .kw-eq-row [style*="border-radius: 50%"][style*="background: var(--surface)"] {
+    background: #C7E8D3 !important;
+  }
+
+  /* Kiwi AI · pointages block · uses var(--ink) gradient + var(--paper)
+   * body text. Both tokens flip in fusion mode → the gradient becomes
+   * bone→near-black and the title becomes invisible. Force a dark Nuit
+   * gradient and bone-coloured title; recolour the mint-rgba chip + button
+   * surfaces; swap the hardcoded green sub-text colour for Fleur-tinted bone. */
+  body.fusion-mode [style*="linear-gradient(135deg, var(--ink)"] {
+    background: linear-gradient(135deg, #0F0F0F 0%, #000000 100%) !important;
+    color: #EAF3EE !important;
+    border: 1px solid rgba(125,242,176,0.14) !important;
+  }
+  body.fusion-mode [style*="linear-gradient(135deg, var(--ink)"] [style*="color:var(--paper)"],
+  body.fusion-mode [style*="linear-gradient(135deg, var(--ink)"] [style*="color: var(--paper)"] {
+    color: #EAF3EE !important;
+  }
+  body.fusion-mode [style*="color:#A8B0C8"],
+  body.fusion-mode [style*="color: #A8B0C8"] { color: #A6B6AC !important; }
+
+  /* Mint-rgba inline backgrounds anywhere on the page → Fleur-rgba */
+  body.fusion-mode [style*="background:rgba(125,242,176"],
+  body.fusion-mode [style*="background: rgba(125,242,176"] {
+    background: rgba(125,242,176,0.16) !important;
+    color: var(--fs-bahia) !important;
+  }
+  body.fusion-mode [style*="color:var(--mint)"],
+  body.fusion-mode [style*="color: var(--mint)"] { color: var(--fs-bahia) !important; }
+  /* SVG strokes that reference --mint directly */
+  body.fusion-mode [stroke="#7DF2B0"] { stroke: var(--fs-bahia) !important; }
+
+  /* Sidebar "first 7 only" · vertical-section is hidden, replaced by a
+   * compact aggregated-KPI card. Animated with the same fade pattern as
+   * the regular vertical section swap. */
+  .sidebar [data-vertical-section].vert-fading { opacity: 0; }
+  .sidebar [data-vertical-section] { transition: opacity 150ms ease; }
+
+  .fusion-kpis {
+    margin: 14px 4px 6px;
+    border-radius: 12px;
+    padding: 12px 14px;
+    background: linear-gradient(135deg, rgba(125,242,176,0.08) 0%, rgba(33,197,134,0.10) 100%);
+    border: 1px solid rgba(125,242,176,0.18);
+  }
+  .fusion-kpis .fk-head {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fs-bahia);
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .fusion-kpis .fk-head i {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--fs-bahia); box-shadow: 0 0 8px var(--fs-bahia);
+    animation: fk-pulse 1.6s infinite;
+  }
+  /* ✦ ULTRA pill · sits inline at the right edge of the VUE PORTFOLIO row */
+  .fusion-kpis .fk-head .fk-ultra {
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: rgba(125,242,176,0.15);
+    color: var(--mint);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    font-weight: 500;
+  }
+  body.fusion-mode .fusion-kpis .fk-head .fk-ultra {
+    background: rgba(125,242,176,0.18);
+    color: var(--fs-bahia);
+  }
+  body.fusion-mode .sidebar .loc-ultra { color: var(--fs-bahia); }
+  @keyframes fk-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+  .fusion-kpis .fk-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 6px 0;
+    border-top: 1px solid rgba(125,242,176,0.10);
+  }
+  .fusion-kpis .fk-row:first-of-type { border-top: 0; }
+  .fusion-kpis .fk-l { font-size: 11.5px; color: #7E938A; letter-spacing: 0.01em; }
+  /* fk-v: always rendered on the dark fusion sidebar, so colour is anchored
+   * to a light bone (not var(--paper) · that token is dark in fusion-mode). */
+  .fusion-kpis .fk-v { font-size: 14px; color: #EAF3EE; font-weight: 500; font-feature-settings: "tnum" 1; letter-spacing: -0.01em; }
+
+  /* "Revenir à la vue simple" CTA inside the venue dropdown */
+  .venue-action {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 12px;
+    width: 100%;
+    border: 0; border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+    transition: background 120ms;
+  }
+  .venue-action:hover { background: var(--n-100); }
+  .venue-action:active { background: var(--paper-soft); }
+  .venue-action.fusion-cta {
+    background: linear-gradient(135deg, var(--riad) 0%, var(--atlas) 100%);
+    color: #fff;
+    margin: 6px 4px 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+  .venue-action.fusion-cta::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(105deg, transparent 30%, rgba(125,242,176,0.22) 50%, transparent 70%);
+    transform: translateX(-100%);
+    animation: fusion-cta-shimmer 3s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes fusion-cta-shimmer { 50% { transform: translateX(100%); } 100% { transform: translateX(100%); } }
+  .venue-action.fusion-cta .va-icon {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(125,242,176,0.18); border: 1px solid rgba(125,242,176,0.3);
+    display: grid; place-items: center; color: var(--mint, #7DF2B0); flex-shrink: 0;
+  }
+  .venue-action.fusion-cta .va-title { font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; color: #fff; }
+  .venue-action.fusion-cta .va-sub { font-size: 11px; color: #BFE6CF; margin-top: 1px; letter-spacing: 0.01em; }
+  .venue-action.fusion-cta .va-body { min-width: 0; flex: 1; }
+
+  .venue-action.return-cta {
+    background: rgba(11,110,79,0.06);
+    color: var(--atlas);
+    margin: 6px 4px 0;
+    border-radius: 10px;
+  }
+  .venue-action.return-cta:hover { background: rgba(11,110,79,0.10); }
+  .venue-action.return-cta .va-icon {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: rgba(11,110,79,0.10);
+    display: grid; place-items: center; color: var(--atlas); flex-shrink: 0;
+  }
+  .venue-action.return-cta .va-title { font-size: 13px; font-weight: 500; color: var(--ink); }
+
+  /* When in fusion-mode, "Revenir" pill is shown in Atlas Green (deliberate
+   * exception to the palette flip · re-anchors the "return home" affordance). */
+
+  /* ═════════════════════════════════════════════════════════════════════════
+   * FUSION-MODE · SIDEBAR-DRAWER CONTRAST FIXES · added 2026-05-14
+   *
+   * pages.js / pages-pro.js declare many drawer classes with
+   *   `color: var(--paper)` on `background: var(--atlas)` / gradients.
+   * In fusion mode the Atlas Dark palette flips --paper to dark Nuit (#000000),
+   * which makes that text disappear into the now-blue surface. Force all such
+   * colored-surface elements to var(--ink) (light in fusion) so they stay
+   * readable. Also patch hardcoded warning/danger/success pills and the
+   * .kiwi-drawer-close affordance.
+   * ═════════════════════════════════════════════════════════════════════════ */
+  body.fusion-mode .p-hero,
+  body.fusion-mode .p-hero .l,
+  body.fusion-mode .p-hero .big,
+  body.fusion-mode .p-hero .sub,
+  body.fusion-mode .team-mem .av,
+  body.fusion-mode .comp-score,
+  body.fusion-mode .comp-score .v,
+  body.fusion-mode .comp-score .d,
+  body.fusion-mode .resv-engine,
+  body.fusion-mode .resv-engine h4,
+  body.fusion-mode .resv-engine .re-sub,
+  body.fusion-mode .re-tile h5,
+  body.fusion-mode .re-tile p,
+  body.fusion-mode .sh-clock-row .av,
+  body.fusion-mode .sh-tip-pool .av,
+  body.fusion-mode .pr-blob,
+  body.fusion-mode .pr-calc-out,
+  body.fusion-mode .pr-calc-out .br b,
+  body.fusion-mode .pr-calc-out .br span,
+  body.fusion-mode .sc-prof-av,
+  body.fusion-mode .rcal-block {
+    color: var(--ink) !important;
+  }
+
+  /* Hardcoded warning pills (#FFF4DD bg, #8A6210 text) · no dark theme override
+   * in pages-pro.js. Catch via class + inline-style selectors. */
+  body.fusion-mode .pr-cert-stat.warn,
+  body.fusion-mode .pr-badge.cf,
+  body.fusion-mode .sc-tier.bronze,
+  body.fusion-mode .sc-bday,
+  body.fusion-mode [style*="background:#FFF4DD"],
+  body.fusion-mode [style*="background: #FFF4DD"],
+  body.fusion-mode [style*="background:rgba(217,154,43"] {
+    background: rgba(217,154,43,0.20) !important;
+    color: #F5C679 !important;
+  }
+
+  /* Hardcoded danger pills (#FDE8E4 bg, #9B2F22 text) */
+  body.fusion-mode .pr-cert-stat.exp,
+  body.fusion-mode .sc-allergy .ic,
+  body.fusion-mode [style*="background:#FDE8E4"],
+  body.fusion-mode [style*="background: #FDE8E4"],
+  body.fusion-mode [style*="background:rgba(195,49,33"] {
+    background: rgba(201,74,58,0.22) !important;
+    color: #F29B8F !important;
+  }
+
+  /* Hardcoded success pills (#E3F7EC bg) → Atlas Dark mint */
+  body.fusion-mode .pr-cert-stat.ok,
+  body.fusion-mode [style*="background:#E3F7EC"],
+  body.fusion-mode [style*="background: #E3F7EC"] {
+    background: rgba(125,242,176,0.16) !important;
+    color: var(--mint) !important;
+  }
+
+  /* Drawer close button · pages.js / interactive.js have `background:var(--surface)`
+   * hardcoded without a dark-theme override. Renders as a near-white blob
+   * on the dark Atlas Dark drawer. Repaint it on-brand. */
+  body.fusion-mode .kiwi-drawer-close {
+    background: var(--paper-muted) !important;
+    border-color: rgba(125,242,176,0.18) !important;
+    color: var(--mint) !important;
+  }
+  body.fusion-mode .kiwi-drawer-close:hover {
+    border-color: var(--mint) !important;
+    color: var(--mint) !important;
+  }
+
+  /* Active tab pills (.resv-tab.on, .sc-pill.on) · dark-theme rule
+   * resolves to a near-bone pill which doesn't pop on the Nuit drawer.
+   * Force Atlas Dark mint highlight so the active tab reads as on-brand. */
+  body.fusion-mode .resv-tab.on,
+  body.fusion-mode .sc-pill.on {
+    background: var(--mint) !important;
+    color: var(--riad) !important;
+    box-shadow: 0 0 0 1px rgba(125,242,176,0.32) !important;
+  }
+
