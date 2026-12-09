@@ -459,7 +459,7 @@ function shapeOk(feature, raw) {
  * @returns {import('../../types/tenant').TillTeamDocument | null}
  */
 function stripTeamCodes(doc) {
-  if (!doc || typeof doc !== 'object') return /** @type {Omit<import('../../types/tenant').StoredTeamDocument, 'members'>} */ (doc);
+  if (!doc || typeof doc !== 'object') return /** @type {import('../../types/tenant').TillTeamDocument | null} */ (doc);   // null (ou ce qui n'est pas un objet) repart tel quel : rien à retirer
   const members = Array.isArray(doc.members) ? doc.members : null;
   if (!members) return /** @type {Omit<import('../../types/tenant').StoredTeamDocument, 'members'>} */ (doc);
   return { ...doc, members: members.map((m) => {
@@ -672,6 +672,7 @@ async function closeRemovedShifts(env, merchant, removed) {
 
 async function employeeAccessFromTeam(env, team, merchant) {
   const members = Array.isArray(team && team.members) ? team.members : [];
+  /** @type {{ members: import('../../types/tenant').StoredTeamMember[] }} */
   let previous = { members: [] }, rawPrevious = previous;
   try {
     const row = await env.DB.prepare(
@@ -924,7 +925,7 @@ export async function onRequestPost(context) {
     try { book = await readBook(env, merchant, mine); }
     catch (_) { return json({ error: 'credit-book-unavailable' }, 503); }
   }
-  const bookChanged = feature === 'verticalops'
+  const bookChanged = feature === 'verticalops' && book !== null
     && JSON.stringify(book.carnet || []) !== JSON.stringify(legacyBook(clean.value) || []);
   if (bookChanged) {
     const session = await activeAccountSession(request, env);
@@ -962,7 +963,7 @@ export async function onRequestPost(context) {
   if (feature === 'verticalops') {
     try {
       bookSaved = await commitBook(env, merchant, mine, legacyBook(clean.value) || [], {
-        now, defer: typeof context.waitUntil === 'function' ? (job) => context.waitUntil(job) : null,
+        now, defer: typeof context.waitUntil === 'function' ? (job) => context.waitUntil(job) : undefined,
         /* Les carnets pas encore déménagés vivent encore dans verticalops : la
          * garde cherche dans les deux. */
         guard: async (next, cur, bookText) => (await foreignCopy(env, { table: 'store', merchant, feature: BOOK_FEATURE, next, current: cur, text: bookText }))
@@ -978,7 +979,7 @@ export async function onRequestPost(context) {
    * neuves sont ajoutées ci-dessus, les autres restent, et sa prochaine lecture
    * voit le carnet complet (l'ETag de verticalops couvre le carnet). */
   if (serverRev && baseRev !== serverRev) {
-    const latest = feature === 'verticalops' && bookSaved.exists ? withBook(mine, bookSaved.carnet) : mine;
+    const latest = feature === 'verticalops' && bookSaved?.exists ? withBook(mine, bookSaved.carnet) : mine;
     return json({ error: 'stale', feature, rev: serverRev, data: view(latest) }, 409);
   }
   // A closed Z only gains history: a rebuild that lost a closure is answered as stale, and the till merges.
@@ -987,7 +988,7 @@ export async function onRequestPost(context) {
   /* Le carnet est écrit dans son document : verticalops ne le garde plus.
    * Tant qu'aucune ligne creditbook n'existe (commerçant sans client à crédit),
    * la copie reste où l'appareil l'a écrite. */
-  if (feature === 'verticalops' && bookSaved.exists) {
+  if (feature === 'verticalops' && bookSaved?.exists) {
     clean.value = withoutBook(clean.value);
     text = JSON.stringify(clean.value);
     /* Rien d'autre n'a bougé : pas de nouvelle révision de verticalops, sinon

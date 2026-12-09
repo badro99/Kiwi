@@ -140,7 +140,7 @@ export async function takeHeldStock(env, merchant, saleId) {
           if (existing.has(id)) { want = 0; return; }
           const take = Math.min(want, left.get(v.id) || 0);
           if (!take) return;
-          left.set(v.id, left.get(v.id) - take);
+          left.set(v.id, (left.get(v.id) || 0) - take);   // take > 0 : la quantité était là
           data.moves.push({ id, vid: v.id, d: -take, at: at++, why: 'vente', ref: String(saleId).slice(0, 64) });
           existing.add(id); applied++; want -= take;
         });

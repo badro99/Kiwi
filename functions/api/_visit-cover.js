@@ -105,6 +105,7 @@ export async function visitCredits(env, merchant, sessionIds) {
  * Returns { status, body } to refuse, or null.
  * `till` ({ id, amountCents, method, split }) : the same question from the
  * till, which has its own rule (tillPaidVisit below). */
+/** @param {{ id: string, amountCents: number, method: string, split: boolean, lines: unknown } | null} [till] */
 export async function staleVisitPayment(env, merchant, session, table, till = null) {
   if (!session || !session.id || session.status === 'open') return null;
   if (till) return till.split ? null : tillPaidVisit(env, merchant, session, table, till);

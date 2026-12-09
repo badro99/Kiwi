@@ -122,7 +122,7 @@ export async function onRequestGet({ request, env }) {
       if (!validDay(start) || !validDay(end)) return json({ error: 'bad-period' }, 400);
       const adv = (await env.DB.prepare('SELECT member_id, advance_cents FROM pay_advances WHERE merchant = ? AND period_start = ? AND period_end = ?')
         .bind(merchant, start, end).all()).results || [];
-      const cur = url.searchParams.get('after') ? CURSOR.exec(url.searchParams.get('after')) : null;
+      const cur = url.searchParams.get('after') ? CURSOR.exec(url.searchParams.get('after') ?? '') : null;
       if (url.searchParams.get('after') && !cur) return json({ error: 'bad-cursor' }, 400);
       const page = (await env.DB.prepare(`SELECT ${COLUMNS} FROM pay_statements WHERE merchant = ? AND period_start = ? AND period_end = ?${cur ? ' AND (issued_ts, year, seq) > (?, ?, ?)' : ''} ORDER BY issued_ts, year, seq LIMIT ${PAGE + 1}`)
         .bind(merchant, start, end, ...(cur ? [Number(cur[1]), Number(cur[2]), Number(cur[3])] : [])).all()).results || [];
@@ -141,7 +141,7 @@ export async function onRequestGet({ request, env }) {
       }
       return json({ advances: Object.fromEntries(adv.map((r) => [r.member_id, Number(r.advance_cents)])), ...(tillAdvances ? { tillAdvances } : {}), statements: await withReplacements(env.DB, merchant, rows), nextCursor: page.length > PAGE ? cursorOf(rows[rows.length - 1]) : null });
     }
-    const before = url.searchParams.get('before') ? CURSOR.exec(url.searchParams.get('before')) : null;
+    const before = url.searchParams.get('before') ? CURSOR.exec(url.searchParams.get('before') ?? '') : null;
     if (url.searchParams.get('before') && !before) return json({ error: 'bad-cursor' }, 400);
     const page = (await env.DB.prepare(`SELECT ${COLUMNS} FROM pay_statements WHERE merchant = ?${before ? ' AND (issued_ts, year, seq) < (?, ?, ?)' : ''} ORDER BY issued_ts DESC, year DESC, seq DESC LIMIT 101`)
       .bind(merchant, ...(before ? [Number(before[1]), Number(before[2]), Number(before[3])] : [])).all()).results || [];

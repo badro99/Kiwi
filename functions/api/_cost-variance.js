@@ -227,7 +227,7 @@ export function ledgerTotals(rows) {
   const out = {
     declaredWasteCents: 0, countShrinkCents: 0, countOverCents: 0,
     receivedCents: 0, returnedCents: 0, transferInCents: 0, transferOutCents: 0,
-    theoreticalLedgerCents: 0, noCostRows: 0, byReason: [],
+    theoreticalLedgerCents: 0, noCostRows: 0, byReason: /** @type {Record<string, unknown>[]} */ ([]),
   };
   const reasons = new Map();
   const addReason = (reason, source, cents, actor) => {

@@ -201,7 +201,7 @@ export async function onRequestGet(context) {
 
   let merchant = await tenantFor(request, env, url.searchParams.get('merchant'));
   if (!merchant && url.searchParams.has('auditClient')) {
-    const employee = await activeEmployee(request, env, url.searchParams.get('merchant'));
+    const employee = await activeEmployee(request, env, url.searchParams.get('merchant') ?? undefined);
     if (employee) merchant = employee.merchant;
   }
   if (!merchant) return json({ error: 'unauthorized' }, 401);

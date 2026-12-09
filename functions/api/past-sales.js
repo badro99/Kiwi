@@ -87,16 +87,16 @@ export async function firstTillDay(env, merchant, cutoff, zone) {
 }
 
 function cleanLines(raw) {
-  if (!Array.isArray(raw)) return { error: 'lines' };
-  if (raw.length > MAX_LINES) return { error: 'too-many-lines' };
+  if (!Array.isArray(raw)) return /** @type {const} */ ({ error: 'lines' });
+  if (raw.length > MAX_LINES) return /** @type {const} */ ({ error: 'too-many-lines' });
   const merged = new Map();
   for (const l of raw) {
     const name = String(l && l.name != null ? l.name : '').replace(/\s+/g, ' ').trim().slice(0, 60);
     const qty = Number(l && l.qty);
     const unit = Number(l && l.unitCents);
-    if (!name) return { error: 'line-name' };
-    if (!Number.isFinite(qty) || qty < 0 || qty > MAX_QTY || Math.round(qty * 1000) !== qty * 1000) return { error: 'line-qty', name };
-    if (!Number.isSafeInteger(unit) || unit < 0 || unit > MAX_UNIT_CENTS) return { error: 'line-price', name };
+    if (!name) return /** @type {const} */ ({ error: 'line-name' });
+    if (!Number.isFinite(qty) || qty < 0 || qty > MAX_QTY || Math.round(qty * 1000) !== qty * 1000) return /** @type {const} */ ({ error: 'line-qty', name });
+    if (!Number.isSafeInteger(unit) || unit < 0 || unit > MAX_UNIT_CENTS) return /** @type {const} */ ({ error: 'line-price', name });
     if (!qty) continue;
     const cat = String(l && l.cat != null ? l.cat : '').trim().slice(0, 40);
     const key = name.toLowerCase() + '\u0000' + unit;
@@ -106,7 +106,7 @@ function cleanLines(raw) {
   }
   const lines = [...merged.values()].map((l) => ({ ...l, cents: Math.round(l.qty * l.unit) }));
   const total = lines.reduce((s, l) => s + l.cents, 0);
-  if (total > MAX_DAY_CENTS) return { error: 'day-too-large' };
+  if (total > MAX_DAY_CENTS) return /** @type {const} */ ({ error: 'day-too-large' });
   return { lines, total };
 }
 

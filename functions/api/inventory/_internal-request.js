@@ -50,7 +50,7 @@ export function createRequestDraft(input, departmentCatalogue, economatCatalogue
     const itemId = token(source && source.itemId, 80);
     if (!itemId || seen.has(itemId)) return /** @type {const} */ ({ ok: false, error: 'duplicate-or-bad-item', status: 422 });
     if (!departmentAllowsItem(departmentCatalogue, itemId, 'request')) {
-      return { ok: false, error: `item-not-approved:${itemId}`, status: 422 };
+      return /** @type {const} */ ({ ok: false, error: `item-not-approved:${itemId}`, status: 422 });
     }
     const central = catalogueItem(economatCatalogue, itemId);
     const unit = String(source && source.unit || '').trim();
@@ -60,7 +60,7 @@ export function createRequestDraft(input, departmentCatalogue, economatCatalogue
       ? quantityToBase(qtyRequested, conversionSnapshot)
       : null;
     if (!central || !conversionSnapshot || qtyRequested == null || qtyRequested <= 0 || qtyRequestedBase == null) {
-      return { ok: false, error: `bad-request-line:${itemId}`, status: 422 };
+      return /** @type {const} */ ({ ok: false, error: `bad-request-line:${itemId}`, status: 422 });
     }
     seen.add(itemId);
     lines.push({
@@ -72,7 +72,7 @@ export function createRequestDraft(input, departmentCatalogue, economatCatalogue
       note: String(source.note || '').trim().slice(0, 500),
     });
   }
-  return { ok: true, value: { id, unitId, lines } };
+  return /** @type {const} */ ({ ok: true, value: { id, unitId, lines } });
 }
 
 function reviewLines(currentLines, updates) {

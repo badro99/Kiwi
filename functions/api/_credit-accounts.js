@@ -180,6 +180,7 @@ const paidOf = (debtor) => (debtor ? debtor.paidTotalCents : null);
 async function mutate(env, merchant, source, key, debtor, change, now, reread) {
   let acct = await readAccount(env, merchant, source, key) || await ensureAccount(env, merchant, source, key, paidOf(debtor) || 0, now);
   for (let i = 0; i < 5; i++) {
+    if (!acct) return { error: 'credit-account-unavailable', status: 503 };   // la ligne a disparu entre deux lectures : une réponse, pas une exception
     const current = settled(acct, paidOf(debtor), now);
     const next = change(current, debtor);
     if (!next || next.error) return next || { error: 'no-change' };

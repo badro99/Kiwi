@@ -88,7 +88,7 @@ export async function decideCorrection(request, env, merchant, body) {
       const item = corrections.data.items.find((candidate) => candidate.id === body.correctionId);
       if (!item) return json({ error: 'attendance-correction-not-found' }, 404);
       const member = (team.data.members || []).find((candidate) => String(candidate.id) === item.memberId);
-      const sameEmployee = employee?.merchant === merchant && employee.staffId === item.staffId;
+      const sameEmployee = !!employee && employee.merchant === merchant && employee.staffId === item.staffId;
       const sameAccount = accountEmail && String(member?.email || '').trim().toLowerCase() === accountEmail;
       if (sameEmployee || actor.id === item.staffId || sameAccount) return json({ error: 'attendance-self-approval-forbidden' }, 403);
       if (item.status !== 'pending') return item.status === decision ? json({ ok: true, correction: item, replay: true }) : json({ error: 'attendance-already-decided' }, 409);

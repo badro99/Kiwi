@@ -230,7 +230,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
           cashOut += Math.min(part, whole);   // seule la part espèces sort du tiroir
         });
         floorCents = expectedCashCents(floorCents, 0, 0, 0, cashOut, 0);
-        if (Number.isFinite(floorCents) && floorCents > expectedFinal) {
+        if (Number.isFinite(floorCents) && expectedFinal != null && floorCents > expectedFinal) {   // expectedFinal vaut ici expected, non nul
           expectedFinal = Math.min(floorCents, MAX_CENTS);
           if (counted != null) gapFinal = counted - expectedFinal;
         }

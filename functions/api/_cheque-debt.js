@@ -66,7 +66,7 @@ function partOf(r) {
 }
 /* Les tickets que ce chèque paie, sa part de chacun, et ce qui vit encore. */
 export async function sharesOf(env, merchant, c) {
-  const out = { linked: 0, rows: [], live: 0, voided: 0, liveShare: 0, voidedShare: 0 };
+  const out = { linked: 0, rows: /** @type {{ sale: string, live: boolean, share: number }[]} */ ([]), live: 0, voided: 0, liveShare: 0, voidedShare: 0 };
   let rows = [];
   try {
     const rs = await env.DB.prepare(`SELECT l.link_id, l.amount_cents AS link_cents, s.id AS sale, s.void_ts, s.amount_cents, s.amount, s.payment_parts

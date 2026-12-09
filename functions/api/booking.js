@@ -124,7 +124,7 @@ function teamCoverage(team, startAt, endAt, zone = TZ) {
   const configuredToday = members.some((m) => Object.prototype.hasOwnProperty.call(shifts[m?.id] || {},day));
   const active = members.filter(floorMember).filter((m) => days.some((d) => {
     const s=(shifts[m?.id]||{})[d]; if(!s||s.off||!HHMM.test(s.start)||!HHMM.test(s.end))return false;
-    const a=zonedEpoch(d,s.start,zone),z=zonedEpoch(timeMin(s.end)>timeMin(s.start)?d:addDays(d,1),s.end,zone);
+    const a=zonedEpoch(d,s.start,zone),z=zonedEpoch((timeMin(s.end)??0)>(timeMin(s.start)??0)?d:addDays(d,1),s.end,zone); // HHMM vérifié : timeMin rend un nombre
     return a<=startAt&&z>=endAt;
   }));
   return { configured:configuredToday||active.length>0, count:active.length };
@@ -208,6 +208,7 @@ function currentRoomFree(hotel, room, startAt, endAt, zone = TZ) {
   const busyStart=zonedEpoch(day,'15:00',zone);
   return !overlaps(startAt,endAt,busyStart,busyEnd);
 }
+/** @param {Set<unknown> | null} [d1BusyRooms] */
 function hotelCategories(doc, hotel, stay, guests, onlyType='', d1BusyRooms = null, zone = TZ) {
   guests=num(guests,1,12,1);
   return hotel.types.filter((t)=>t.public&&t.maxGuests>=guests&&(!onlyType||t.id===onlyType)).map((t)=>{

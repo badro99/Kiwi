@@ -95,16 +95,16 @@ export async function onRequestGet({ request, env }) {
 
 function cleanMove(m, floor, ceil, zone) {
   const kind = m && m.kind === 'in' ? 'in' : m && m.kind === 'out' ? 'out' : '';
-  if (!kind) return { error: 'move-kind' };
+  if (!kind) return /** @type {const} */ ({ error: 'move-kind' });
   const cents = money(m.cents);
-  if (Number.isNaN(cents) || !cents) return { error: 'move-amount' };
+  if (Number.isNaN(cents) || !cents) return /** @type {const} */ ({ error: 'move-amount' });
   /* Sans heure (le total « sorties » d'un service), une minute après
      l'ouverture : jamais au même instant qu'elle, l'ordre des lectures reste
      ouverture, mouvements, clôture. */
   let ts = Math.min(floor + 60000, ceil);
   if (m.at) {
     ts = wallEpoch(m.at, zone);
-    if (!Number.isFinite(ts) || ts < floor || ts > ceil) return { error: 'move-time' };
+    if (!Number.isFinite(ts) || ts < floor || ts > ceil) return /** @type {const} */ ({ error: 'move-time' });
   }
   return { kind, cents, ts, reason: reasonText(m.reason, kind) };
 }
@@ -122,6 +122,7 @@ export async function onRequestPost({ request, env }) {
   const today = businessDate(Date.now(), cutoff, zone);
   const first = await firstLiveDay(env, merchant, cutoff, zone);
   /** @type {Array<{ id: string, session: string, type: string, opened: number, at: number, expected?: number, counted?: number, gap?: number, kind?: string, amount?: number, reason?: string }>} */
+  /** @type {{ session: string, opened: number, id: string, type: 'open' | 'movement' | 'close', at: number, expected?: number | null, counted?: number | null, gap?: number | null, kind?: string, amount?: number, reason?: string }[]} */
   const events = [];
   const seen = new Set(), summary = [];
   for (const entry of asked) {

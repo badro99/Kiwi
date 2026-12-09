@@ -194,7 +194,7 @@ export async function loadState(env, merchant) {
  *   · sinon : son rôle, plus ses ajouts, moins ses retraits. */
 export function permsIn(state, subject) {
   const row = state.rows.get(subject.key);
-  if (row && row.heldTs) return { preset: Catalog.PRESET_IDS.includes(row.preset) ? row.preset : Catalog.presetForRole(subject.role), perms: [], grants: [], denies: [], held: true };
+  if (row && row.heldTs) return { preset: Catalog.PRESET_IDS.includes(row.preset) ? row.preset : Catalog.presetForRole(subject.role), perms: /** @type {string[]} */ ([]), grants: [], denies: [], held: true };
   if (Catalog.ownerTitle(subject.role)) return { preset: Catalog.ACCOUNT_OWNER, perms: Catalog.ALL.slice(), grants: [], denies: [], ownerAccess: true };
   const preset = (row && Catalog.PRESET_IDS.includes(row.preset)) ? row.preset : Catalog.presetForRole(subject.role);
   return { preset, perms: Catalog.effective(preset, row && row.grants, row && row.denies, state.presets),
@@ -202,7 +202,8 @@ export function permsIn(state, subject) {
 }
 
 /* { ok, perms, subject } | { unavailable } pour une identité prouvée. */
-/** @typedef {{ ok?: boolean, unavailable?: boolean, subject?: any, state?: any, preset?: any, perms?: string[], grants?: any[], denies?: any[], held?: boolean, ownerAccess?: any }} PermissionsFor */
+/** @typedef {{ unavailable: true, ok?: undefined, subject?: undefined, state?: undefined, preset?: undefined, perms?: undefined, grants?: undefined, denies?: undefined, held?: undefined, ownerAccess?: undefined }
+ *   | { ok: true, unavailable?: undefined, subject: any, state: any, preset: any, perms: string[], grants: any[], denies: any[], held?: boolean, ownerAccess?: boolean }} PermissionsFor */
 /** @returns {Promise<PermissionsFor>} */
 export async function permissionsFor(env, merchant, staff) {
   if (!env || !env.DB || !merchant || !staff) return { unavailable: true };

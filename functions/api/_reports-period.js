@@ -68,13 +68,13 @@ export function resolvePeriod({ preset, from, to }, now, zone, cutoff) {
     fromDay = today.slice(0, 4) + '-01-01'; toDay = today;
     prevFrom = (+today.slice(0, 4) - 1) + '-01-01'; prevTo = addBusinessDays(prevFrom, spanDays(fromDay, toDay) - 1);
   } else {
-    if (!validDay(from) || !validDay(to)) return { error: 'range' };
+    if (!validDay(from) || !validDay(to)) return /** @type {const} */ ({ error: 'range' });
     fromDay = from <= to ? from : to; toDay = from <= to ? to : from;
-    if (fromDay > today) return { error: 'future' };
+    if (fromDay > today) return /** @type {const} */ ({ error: 'future' });
     if (toDay > today) toDay = today;
   }
   const days = spanDays(fromDay, toDay);
-  if (days > MAX_DAYS) return { error: 'range-too-long', maxDays: MAX_DAYS };
+  if (days > MAX_DAYS) return /** @type {const} */ ({ error: 'range-too-long', maxDays: MAX_DAYS });
   if (!prevFrom) { prevTo = addBusinessDays(fromDay, -1); prevFrom = addBusinessDays(fromDay, -days); }
   const live = toDay === today;
   const cutMs = live ? Math.max(0, now - todayStart) : null;

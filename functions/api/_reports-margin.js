@@ -95,6 +95,9 @@ export function htShare(vatTotals) {
    le moteur lit (assets/cost.js › ledger) : montants en MAD. */
 export function ledgerOf([sales, parts, lines], pd, site) {
   const mine = (r) => r.pd === pd && num(r.site) === site;
+  /** @type {{ gross: number, refunds: number,
+   *   sales: { channel: string, amount: number, orders: number, fee: number, parts: { method: string, amountCents: number }[] | null, l0: number, ln: number }[],
+   *   lines: { itemId: string, name: string, qty: number, collected: number, cost: number | null, offered?: boolean, offeredValue?: number }[] }} */
   const L = { gross: 0, refunds: 0, sales: [], lines: [] };
   const byCh = new Map();
   for (const r of sales.filter(mine)) {

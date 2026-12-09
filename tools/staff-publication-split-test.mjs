@@ -169,7 +169,12 @@ const keepScopeNow = "+ 'AND EXISTS (SELECT 1 FROM staff_pins k WHERE k.merchant
 const keepScopeThen = "+ 'AND EXISTS (SELECT 1 FROM staff_pins k WHERE k.id IN (' + keepMarks + ') AND k.pin = staff_pins.pin)'\n      ).bind(merchant, ...keepIds, ...keepIds));";
 ok(moved.split(keepScopeNow).length === 2, 'kept-row collision scoped to the merchant, once');
 ok(moved.split(keepRowsNow).length === 2, 'console rows kept on a one-code change, once');
-const inner = moved.replace(keepScopeNow, keepScopeThen).replace(sharedGuard, '').replace(keepRowsNow, '').replace(keepCall, '').replace(ownerKeepNow, ownerKeepThen).replace(insertNow, insertThen.replace(keepBindNow, keepBindThen));
+/* A type note (9 Dec, null-safety): the previous employee-access document is
+ * declared as a list of stored members, so a member read from it is not `never`.
+ * A comment only; the rebuild sets it aside. */
+const accessTypeNote = "    /** @type {{ members: import('../../types/tenant').StoredTeamMember[] }} */\n";
+ok(moved.split(accessTypeNote).length === 2, 'the employee-access type note sits once in the publish function');
+const inner = moved.replace(accessTypeNote, '').replace(keepScopeNow, keepScopeThen).replace(sharedGuard, '').replace(keepRowsNow, '').replace(keepCall, '').replace(ownerKeepNow, ownerKeepThen).replace(insertNow, insertThen.replace(keepBindNow, keepBindThen));
 /* A deliberate change since the move (21 Nov): accountOwnerRole reads the one
  * shared table of owner titles (assets/permissions-catalog.js), so publish,
  * route filter and permission evaluator agree. The rebuild puts the old body

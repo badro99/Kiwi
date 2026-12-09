@@ -106,8 +106,8 @@ export function cityCoords(value) {
 const DAY_FMT = new DateTimeFormat('en-CA', { timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
 export function localParts(ms) {
   const p = DAY_FMT.formatToParts(new Date(ms));
-  const g = (t) => (p.find((x) => x.type === t) || {}).value;
-  return { day: `${g('year')}-${g('month')}-${g('day')}`, hour: +g('hour') };
+  const g = (t) => p.find((x) => x.type === t)?.value;
+  return { day: `${g('year')}-${g('month')}-${g('day')}`, hour: Number(g('hour')) };
 }
 
 /* Le pictogramme MET (« lightrainshowers_day ») ramené à ce qu'un commerçant

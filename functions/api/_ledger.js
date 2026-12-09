@@ -158,14 +158,14 @@ const INSERT_SQL = `INSERT OR IGNORE INTO money_ledger
  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, NULL, ?, ?)`;
 
 export function ledgerEntryStatement(env, merchant, entry) {
-  if (!env || !env.DB) return { ok: false, error: 'no-db' };
+  if (!env || !env.DB) return /** @type {const} */ ({ ok: false, error: 'no-db' });
   const read = normalizeEntry(merchant, entry);
-  if (!read.row) return { ok: false, error: read.error || 'invalid' };
+  if (!read.row) return /** @type {const} */ ({ ok: false, error: read.error || 'invalid' });
   const r = read.row;
   const statement = env.DB.prepare(INSERT_SQL).bind(r.id, r.merchant, r.idem_key, r.entry_date, r.amount_cents, r.direction,
     r.party_type, r.party_id, r.kind, r.method, r.note, r.ref, r.attachment_ref, r.sale_id, r.purchase_order_id,
     r.expense_id, r.cheque_id, r.internal, r.status, r.created_by, r.created_at);
-  return { ok: true, statement, row: r };
+  return /** @type {const} */ ({ ok: true, statement, row: r });
 }
 
 /* La table existe-t-elle ? (une base d'avant 0031 répond non, sans erreur). */

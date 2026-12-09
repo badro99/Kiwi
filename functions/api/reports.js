@@ -117,6 +117,7 @@ async function siblingStores(request, env, anchor) {
    périodes datées par rayon (document `monthreport`, Mois comptable). */
 async function vatConfigs(env, sites) {
   return Promise.all(sites.map(async (s) => {
+    /** @type {{ defaultRate: number | null, included: boolean, periods: any[] }} */
     const cfg = { defaultRate: null, included: true, periods: [] };
     try {
       const rs = await env.DB.prepare("SELECT feature, data FROM store_docs WHERE merchant = ? AND feature IN ('receipt', 'monthreport')").bind(s.merchant).all();

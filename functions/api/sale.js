@@ -153,7 +153,7 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
   const hasTicketAmount = b && b.ticketAmountCents != null;
   const ticketAmountCents = hasTicketAmount ? Math.round(Number(b.ticketAmountCents)) : null;
   const consignedAmountCents = hasTicketAmount ? Math.round(Number(b.consignedAmountCents || 0)) : 0;
-  if (hasTicketAmount && (!Number.isSafeInteger(ticketAmountCents) || ticketAmountCents <= 0
+  if (ticketAmountCents !== null && (!Number.isSafeInteger(ticketAmountCents) || ticketAmountCents <= 0   // non nul exactement quand hasTicketAmount
       || ticketAmountCents > MAX_AMOUNT_CENTS || !Number.isSafeInteger(consignedAmountCents)
       || consignedAmountCents < 0 || consignedAmountCents > ticketAmountCents)) {
     return json({ error: 'bad-ticket-amount' }, 400);

@@ -45,6 +45,7 @@ export function archiveFeature(order) {
 /* Un bon n'est archivé que si la copie du SERVEUR est déjà remise et ancienne : un
    appareil ne peut pas faire sortir un bon ouvert du document vivant en envoyant un
    état « remis il y a 90 jours » inventé. C'est la copie serveur qui part en archive. */
+/** @param {any} doc @param {number} [now] @param {{ orders?: unknown } | null} [serverDoc] */
 export function archivableOrders(doc, now = Date.now(), serverDoc = null) {
   const server = new Map((serverDoc && Array.isArray(serverDoc.orders) ? serverDoc.orders : [])
     .filter((o) => isArchivable(o, now)).map((o) => [String(o.id), o]));
@@ -54,6 +55,7 @@ export function archivableOrders(doc, now = Date.now(), serverDoc = null) {
 }
 /* Bons qu'une caisse en retard renvoie alors que le serveur les a déjà sortis du
    vivant : ils ne sont retirés que si leur copie d'archive existe DÉJÀ (confirmOnly). */
+/** @param {any} doc @param {number} [now] @param {{ orders?: unknown } | null} [serverDoc] */
 export function replayedOrders(doc, now = Date.now(), serverDoc = null) {
   const live = new Set((serverDoc && Array.isArray(serverDoc.orders) ? serverDoc.orders : []).map((o) => String(o && o.id)));
   return (doc && Array.isArray(doc.orders) ? doc.orders : []).filter((o) => isArchivable(o, now) && !live.has(String(o.id)));
@@ -74,6 +76,7 @@ export async function archivePressingOrders(env, merchant, orders, now = Date.no
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const row = await env.DB.prepare('SELECT data, rev FROM store_docs WHERE merchant = ? AND feature = ?').bind(merchant, feature).first();
+        /** @type {{ v: number, orders: any[] }} */
         let doc = { v: 1, orders: [] };
         if (row && row.data) { const parsed = JSON.parse(row.data); if (parsed && Array.isArray(parsed.orders)) doc = parsed; else throw new Error('corrupt-archive'); }
         const have = new Set(doc.orders.map((o) => String(o && o.id)));
