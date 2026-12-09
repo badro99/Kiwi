@@ -1016,6 +1016,11 @@ CREATE TABLE IF NOT EXISTS store_docs (
   updated_ts INTEGER NOT NULL,
   PRIMARY KEY (merchant, feature)
 );
+-- Reads by feature across stores: the tenant guard on every save
+-- (functions/api/_tenant-guard.js foreignCopy) and the employee login
+-- (functions/auth/_lib.js findEmployeeCredential). The primary key leads with
+-- merchant, so without this each of them read every document of every store.
+CREATE INDEX IF NOT EXISTS idx_store_docs_feature ON store_docs (feature, merchant);
 
 -- L'archive des rapports journaliers, une ligne par journée commerciale
 -- (functions/api/day-reports.js, assets/day-report-archive.js). Le classeur
@@ -1449,6 +1454,10 @@ CREATE TABLE IF NOT EXISTS support_searches (
   store_type  TEXT NOT NULL DEFAULT '',
   ts          INTEGER NOT NULL
 );
+-- Every help search first looks for the same phrase in the last minutes
+-- (functions/api/support/articles.js); the log only grows.
+CREATE INDEX IF NOT EXISTS idx_support_searches_phrase
+  ON support_searches (phrase, lang, store_type, ts);
 
 CREATE TABLE IF NOT EXISTS support_feedback (
   id          TEXT PRIMARY KEY,
@@ -1792,6 +1801,9 @@ CREATE TABLE IF NOT EXISTS client_errors (
 );
 CREATE INDEX IF NOT EXISTS idx_client_errors_seen ON client_errors (merchant, last_seen_ts);
 CREATE INDEX IF NOT EXISTS idx_client_errors_sig ON client_errors (merchant, file, line, message);
+-- The 90-day purge runs on every new error report (functions/api/error.js)
+-- and God Mode lists recent errors across stores, both by last_seen_ts alone.
+CREATE INDEX IF NOT EXISTS idx_client_errors_last_seen ON client_errors (last_seen_ts);
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- FACTURES DE VENTE · Émission et numérotation D1 idempotente
@@ -1940,6 +1952,11 @@ CREATE TABLE IF NOT EXISTS order_following (
   created_ts INTEGER NOT NULL,
   cleared_ts INTEGER
 );
+-- A course order clears the table's other open announcements
+-- (functions/api/order/_queue-courses.js, _queue-create.js). Rows are never
+-- deleted, so without this every table order read the whole history.
+CREATE INDEX IF NOT EXISTS idx_order_following_open
+  ON order_following (merchant, table_no) WHERE cleared_ts IS NULL;
 CREATE INDEX IF NOT EXISTS idx_order_course_merchant_sent
   ON order_course (merchant, sent_ts);
 
@@ -2340,7 +2357,8 @@ CREATE TABLE IF NOT EXISTS employee_auth_versions (
   auth_version INTEGER NOT NULL DEFAULT 0, pin_digest TEXT NOT NULL,
   updated_ts INTEGER NOT NULL, PRIMARY KEY (merchant, member_id)
 );
-CREATE INDEX IF NOT EXISTS idx_employee_auth_versions_merchant ON employee_auth_versions(merchant);
+-- No index on merchant alone: the primary key (merchant, member_id) already
+-- serves every `merchant = ?` read (migrations/0045_hot_path_indexes.sql).
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- KIWI TICKETS · problème → à tester → corrigé et testé
@@ -2711,8 +2729,8 @@ CREATE TABLE IF NOT EXISTS hotel_monthly_declarations (
   UNIQUE (merchant, idempotency_key)
 );
 
-CREATE INDEX IF NOT EXISTS idx_hotel_decl_merchant_month
-  ON hotel_monthly_declarations (merchant, month, revision);
+-- The primary key above is already the (merchant, month, revision) index; a
+-- second copy only doubled every write (dropped in 0045_hot_path_indexes.sql).
 
 -- Triggers enforcing that finalized declaration rows are strictly immutable
 CREATE TRIGGER IF NOT EXISTS prevent_declaration_update

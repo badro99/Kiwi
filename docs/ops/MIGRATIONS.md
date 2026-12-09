@@ -168,6 +168,13 @@ destructive migration and needs the owner's go-ahead.
   [Wave M schema evidence](2026-10-26-wave-m-schema.md) for the retained inventory.
 - **Production itself.** The test proves migrations equal `schema.sql`. Only
   `d1-schema.mjs` and `wrangler d1 migrations list --remote` look at production.
+- **Query plans.** A route query that reads a whole table still returns the
+  right rows, so the shape test passes. `tools/d1-query-plan-test.mjs` reads the
+  hot route SQL as written in `functions/` and runs `EXPLAIN QUERY PLAN` on
+  `schema.sql`: no full table scan, and the expected index in the plan. It also
+  refuses an index that is only the leading columns of another index on the same
+  table (every write pays for it twice), with named exceptions. When you add a
+  route query on a hot path, add it to `HOT` there.
 
 ## `tools/d1-schema.mjs --apply --yes`
 
