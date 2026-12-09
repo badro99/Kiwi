@@ -14,6 +14,8 @@
   "assets/catalog-workspace.css": 1,
   "assets/dashboard-native.css": 3,
   "assets/dashboard-shell.css": 105,
+  "assets/demo-banking/blue.css": 34,
+  "assets/demo-banking/green.css": 30,
   "assets/design-2026.css": 0,
   "assets/design-ios27.css": 0,
   "assets/design-vexel.css": 4,
@@ -87,5 +89,6 @@
   "assets/tickets.css": 1,
   "assets/tokens.css": 3,
   "assets/trade-workspaces.css": 3,
-  "assets/ux.css": 7
+  "assets/ux.css": 7,
+  "assets/wallet-landing/page.css": 26
 }

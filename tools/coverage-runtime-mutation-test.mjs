@@ -16,7 +16,7 @@ const cases = [
     '      applyLiveTeam();', '      void 0;'],
   ['floor geometry', 'floorplan-sync-test.js', 'assets/floorplan-core.js',
     'const w = Math.max(8, +o.w || def.w || 80);', 'const w = Math.max(8, def.w || 80);'],
-  ['kitchen visible transition', 'kds-data-states-test.mjs', 'kiwi-cuisine.html',
+  ['kitchen visible transition', 'kds-data-states-test.mjs', 'assets/cuisine/screen.js',
     "if (o.status === 'ready' || stationIsReady(o)) return 'pass';", "if (false) return 'pass';"],
   ['credit centimes', 'store-credits-test.mjs', 'assets/receipt.js',
     'var doc = build({ ts: v.at || Date.now(),\n      total: Math.abs(num(v.balance != null ? v.balance : v.amount)),\n      subtotal: Math.abs(num(v.amount != null ? v.amount : v.balance)) }, opts);',

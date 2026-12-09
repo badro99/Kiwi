@@ -237,6 +237,10 @@ var SHELL = [
      sous-sol. La tablette doit au minimum se rouvrir sur son dernier tableau
      quand le réseau tousse, au lieu d'une page blanche au milieu du service. */
   '/kiwi-cuisine.html',
+  /* Ses styles et son code, sortis de la page tels quels : sans eux, la page
+     rouverte hors ligne serait nue et morte. */
+  '/assets/cuisine/screen.css?v=1',
+  '/assets/cuisine/screen.js?v=1',
   /* La page publique de réservation. Elle vit sur le même domaine, donc CE
      service worker la sert : sans elle dans la coquille, une cliente hors
      ligne recevait le tableau de bord du patron. Elle est légère (une page,

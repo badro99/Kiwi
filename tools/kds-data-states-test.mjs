@@ -18,6 +18,7 @@
  * Node ESM, sans dépendance : les vraies fonctions sont extraites de la page
  * et exécutées dans un contexte vm.
  */
+import cuisineSource from './cuisine-test-source.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +26,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const cuisine = fs.readFileSync(path.join(ROOT, 'kiwi-cuisine.html'), 'utf8');
+const cuisine = cuisineSource();
 const relaySrc = fs.readFileSync(path.join(ROOT, 'assets/kitchen-relay.js'), 'utf8');
 
 let passed = 0;

@@ -10,6 +10,7 @@
  *      time, hm(ts) is HH:MM in the store's zone;
  *   3. the real elapsed() / hm() / purge test of kiwi-cuisine.html use them.
  * Real route over the in-memory D1, real relay and real cuisine functions in vm. */
+import cuisineSource from './cuisine-test-source.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -80,7 +81,7 @@ await ok('hm() prints the store hour, not the tablet zone', async () => {
 });
 
 /* ── the real functions of kiwi-cuisine.html ── */
-const HTML = read('kiwi-cuisine.html');
+const HTML = cuisineSource();
 function fn(name) {
   const i = HTML.indexOf('function ' + name + '(');
   assert.ok(i >= 0, name + ' found');

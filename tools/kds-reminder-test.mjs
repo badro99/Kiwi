@@ -9,6 +9,7 @@
  *   · kiwi-cuisine.html expose KiwiKdsState (pas KiwiKdsBoard, qui est la
  *     vue 2027) et charge le module en defer ;
  *   · le module n'envoie rien et ne garde que son interrupteur. */
+import cuisineSource from './cuisine-test-source.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,7 +40,7 @@ const d = (name) => /\sd="([^"]+)"/.exec(fs.readFileSync(path.join(root, 'assets
 ok(ICON.on === d('notifications_active') && ICON.off === d('notifications_off'), 'the bell icons are the vendored Material paths, unedited');
 ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(src) && (src.match(/localStorage\.setItem/g) || []).length === 1 && (src.match(/\bset\(/g) || []).length === 1 && /set\(KEY,/.test(src), 'no network call; the only thing written is the reminder switch');
 
-const page = fs.readFileSync(path.join(root, 'kiwi-cuisine.html'), 'utf8');
+const page = cuisineSource();
 ok(/<script src="assets\/kds-reminder\.js\?v=\d+" defer><\/script>/.test(page), 'the kitchen page loads the module, deferred');
 ok(/window\.KiwiKdsState = \{ untouched: function \(\) \{ return group\('new'\)/.test(page) && !/window\.KiwiKdsBoard = /.test(page), 'the page exposes its untaken tickets as KiwiKdsState and leaves KiwiKdsBoard (the 2027 view) alone');
 console.log(`kds-reminder: ${n} passed`);

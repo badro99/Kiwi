@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Mutation vérifiée : ticketDone() retourne avant les événements de vente payée.
 // Anciennes assertions vertes, exécution rouge ; octets livrés restaurés ensuite.
+import cuisineSource from './cuisine-test-source.cjs';
 import { createRequire as text2Require } from 'node:module';
 text2Require(import.meta.url)('./text2-runtime.cjs').run('app-audit-sweep');
 import orderProTestSource from './orderpro-test-source.cjs';
@@ -61,7 +62,7 @@ ok('boutique searches keep the field being typed in', () => {
   assert.equal((b.match(/if \(fresh && fresh !== typed\) fresh\.replaceWith\(typed\);/g) || []).length, 2);
 });
 
-const cuisine = read('kiwi-cuisine.html');
+const cuisine = cuisineSource();
 ok('kitchen: a column switcher replaces the columns that used to vanish on small screens', () => {
   assert.doesNotMatch(cuisine, /\.col--pass \{ display: none; \}/);
   assert.match(cuisine, /<div class="coltabs" id="coltabs" role="tablist"/);

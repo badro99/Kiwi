@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import cuisineSource from './cuisine-test-source.cjs';
 import serveurTestSource from './serveur-test-source.cjs';
 import caisseTestSource from './caisse-test-source.cjs';
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -103,7 +104,7 @@ const CAISSE = caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.htm
 const RELAY = fs.readFileSync(path.join(ROOT, 'assets/kitchen-relay.js'), 'utf8');
 const PRINT_QUEUE = fs.readFileSync(path.join(ROOT, 'assets/kitchen-print-queue.js'), 'utf8');
 const INBOX = fs.readFileSync(path.join(ROOT, 'assets/orderpro-inbox.js'), 'utf8');
-const CUISINE = fs.readFileSync(path.join(ROOT, 'kiwi-cuisine.html'), 'utf8');
+const CUISINE = cuisineSource();
 const SW = fs.readFileSync(path.join(ROOT, 'kiwi-sw.js'), 'utf8');
 
 (async () => {

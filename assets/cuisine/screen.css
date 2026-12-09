@@ -1,0 +1,734 @@
+    /* ═══════════════════════════════════════════════════════════════════════
+       KIWI CUISINE — l'écran du passe
+       -----------------------------------------------------------------------
+       Une tablette, posée à hauteur d'yeux, lue à deux mètres, les mains
+       occupées. Trois conséquences qui expliquent tout ce qui suit :
+         · les chiffres sont GROS et le contraste franc — on lit de loin, dans
+           la vapeur, avec des lunettes embuées ;
+         · les cibles tactiles font 56 px minimum — on tape avec le dos du
+           doigt, ou à travers un gant ;
+         · rien ne s'imprime. La tablette EST le passe. Il n'y a volontairement
+           aucun bouton d'impression sur cette page.
+       ═══════════════════════════════════════════════════════════════════════ */
+    /* ── Les jetons de cet écran ────────────────────────────────────────────
+       Ils ne redéfinissent plus ni les fontes ni les neutres : assets/tokens.css
+       les porte déjà, et les recopier ici est précisément ce qui faisait deux
+       produits. Ce qui reste est ce que le passe seul possède — des ALIAS de
+       rôle qui pointent dans l'échelle partagée, pour que la nuit n'ait qu'un
+       seul endroit à retourner.
+
+       Ce que ce bloc contenait et qui est parti :
+         --sans/--serif/--mono   recopiés, dont JetBrains Mono que le tableau
+                                 de bord écarte exprès (zéro pointé sous
+                                 Windows) — l'horloge murale et les quantités
+                                 tournaient donc dans une fonte bannie ;
+         --warn-ink              doublon exact de tokens.css ;
+         #E5E5E5 #EEEEEE #4A4A4A #6B6B6B  quatre gris FROIDS inventés, quand
+                                 l'échelle partagée --n-* est tiède de bout en
+                                 bout : c'est ce qui donnait à cet écran son
+                                 air d'utilitaire posé à côté du produit. */
+    :root {
+      --forest:      var(--atlas);
+      /* PEINTURE : l'extrémité sombre du dégradé de « Prête ». */
+      --forest-deep: var(--riad);
+      /* ENCRE : les pastilles « Table 12 » et les repères visuels d'un plat.
+         Les deux rôles partageaient --forest-deep. En clair ça passe — les
+         deux sens veulent un vert sombre. La nuit les sépare : le dégradé
+         veut toujours un vert sombre, la pastille veut un vert CLAIR sur son
+         fond sombre. Un seul nom rendait #0B6E4F sur #12241C, soit 2,59:1 sur
+         le numéro de table que le passe crie à la salle. */
+      --forest-ink:  var(--riad);
+
+      /* Rouge d'ALERTE, pas de décor. L'ancien #B85245 mesurait 4,45:1 sur le
+         papier — sous le plancher de 4,5, sur le seul libellé qu'une brigade
+         doit lire de loin. Celui-ci tient 5,61:1 sur le papier et 4,95:1 sur
+         son propre fond teinté. */
+      --danger-ink:  #AE3A2A;
+
+      --line:      var(--n-200);
+      --line-soft: var(--n-100);
+      --ink-2:     var(--n-600);
+      --ink-3:     var(--n-500);
+      /* Le bouton « son coupé » ne se signale PAS par sa couleur : un gris
+         assez pâle pour lire « éteint » ne tient pas les 3:1 d'une icône. Le
+         glyphe change (haut-parleur barré), l'encre reste lisible. */
+      --ink-4:     var(--n-500);
+      --paper-soft: var(--n-50);
+      --paper-mute: var(--paper-soft-t);
+      --mint-tint:  #EBF5F0;
+
+      /* Fonds teintés des minuteurs et des pastilles. Nommés pour que la nuit
+         les retourne d'un bloc au lieu d'être écrits en dur dans dix règles. */
+      --paper-soft-t: #EFECE3;
+      --tint-ok:    rgba(11,110,79,.10);
+      --tint-warn:  rgba(217,154,43,.17);
+      --tint-over:  rgba(174,58,42,.13);
+      --tint-note:  rgba(217,154,43,.14);
+      --tint-new:   rgba(11,110,79,.09);
+      --tint-late:  rgba(174,58,42,.12);
+      --tint-pass-edge: rgba(11,110,79,.40);
+      --on-forest:  #EAFFF4;
+
+      /* Le SLAB : le poste sélectionné, et « Je prends ». Une dalle franche
+         portant du texte. Il s'écrivait `background: var(--ink); color: #fff`
+         — correct tant que l'encre est sombre, et catastrophique dès que la
+         nuit la retourne : le fond serait devenu #F1EFE9 avec du blanc dessus.
+         Même piège que la note des surfaces inverses dans tokens.css : un seul
+         nom, deux sens, aucune erreur — juste la mauvaise couleur. */
+      --fill-strong: var(--ink);
+      --on-strong:   var(--surface);
+
+      --pad-fill:   rgba(255,255,255,.04);
+      --pad-line:   rgba(255,255,255,.10);
+      --pair-bg:    #07130F;
+      --pair-ink:   #FFFFFF;
+      /* Encre de la touche « Valider », sur un vert qui ne bascule jamais. */
+      --pair-ok-ink: #EAFFF4;
+      --pair-err:   #F0B3A4;
+    }
+
+    /* ── La nuit ────────────────────────────────────────────────────────────
+       Un service du soir se fait dans une cuisine éclairée à la plaque. Cet
+       écran, lui, restait un aplat #F7F5F0 de 10 pouces braqué sur le passe :
+       la seule surface blanche de la pièce. Le tableau de bord et la salle
+       avaient déjà leur nuit ; le passe, non.
+
+       On retourne les JETONS, pas les règles — chaque valeur ci-dessous a un
+       correspondant exact au-dessus, donc rien en bas de la feuille n'a besoin
+       de savoir quel climat tourne. */
+    html[data-theme="dark"] {
+      --paper:       #080B0A;
+      --surface:     #101614;
+      --paper-soft:  #161E1B;
+      --paper-soft-t:#161E1B;
+      --paper-mute:  #1E2823;
+      --ink:         #F1EFE9;
+      --ink-2:       #C3C9C5;
+      --ink-3:       #A8B0AB;
+      --ink-4:       #A8B0AB;
+      --line:        #232D29;
+      --line-soft:   #1A211E;
+
+      /* Le vert de marque est une ENCRE ici, plus une peinture : #0B6E4F sur
+         un fond noir tombe à 1,9:1. La menthe le remplace partout où le vert
+         portait du texte, et garde son fond sombre là où elle remplit. */
+      --forest:      #7DF2B0;
+      /* L'extrémité sombre du dégradé de « Prête » ne peut PAS rester le vert
+         Atlas la nuit : l'encre du bouton est sombre dans ce climat, et
+         #06281A sur #0B6E4F mesure 2,53:1 — sur la touche la plus pressée de
+         l'écran, celle qu'on frappe sans regarder. L'émeraude partagée tient
+         6,17:1 et garde la descente du dégradé. */
+      --forest-deep: var(--emerald);
+      --forest-ink:  #7DF2B0;
+      --danger-ink:  #FF9A8A;
+      --warn-ink:    #F0C36B;
+      --mint-tint:   #12241C;
+      --tint-ok:     rgba(125,242,176,.14);
+      --tint-warn:   rgba(240,195,107,.16);
+      --tint-over:   rgba(255,154,138,.16);
+      --tint-note:   rgba(240,195,107,.14);
+      --tint-new:    rgba(125,242,176,.13);
+      --tint-late:   rgba(255,154,138,.15);
+      --on-forest:   #06281A;
+      --fill-strong: #7DF2B0;
+      --on-strong:   #06281A;
+      --pair-bg:     #05100C;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: var(--sans);
+      background: var(--paper);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+      /* Une tablette au passe ne se sélectionne pas, ne se zoome pas et ne
+         rebondit pas : chaque geste parasite est un bon mal bumpé. */
+      -webkit-user-select: none; user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    button { font-family: inherit; border: 0; background: none; color: inherit; cursor: pointer; }
+    svg { stroke-linecap: round; stroke-linejoin: round; }
+    /* Le romain, partout. Voir la note de marque : l'italique en interface est
+       la signature la plus lisible d'une page fabriquée à la va-vite. */
+    em, i, cite { font-style: normal; }
+
+    /* ── L'appareil n'est encore lié à aucun commerce ─────────────────────────
+       Cet écran était un dégradé vert boueux : un « Cuisine » en serif de
+       34 px posé contre un logo d'une tout autre graisse, et des touches
+       molles à 18 px de rayon. Il ne ressemblait ni à la page d'accueil ni au
+       reste du produit.
+
+       Il reprend maintenant la langue de la page d'accueil : un aplat sombre
+       (aucun dégradé), des filets à 10 % de blanc, un rayon de 14 px, une
+       seule voix typographique, le vert de marque réservé au strict minimum —
+       les pastilles saisies et la touche de validation. Rien d'autre ne
+       brille. ───────────────────────────────────────────────────────────── */
+    /* Cet écran est une dalle sombre dans LES DEUX climats — c'est un seuil,
+       pas une surface de travail. Il ne suit donc pas --forest, qui devient
+       menthe la nuit : sa touche de validation resterait verte avec une encre
+       presque blanche dessus, soit 1,4:1. Le vert de marque est nommé en clair
+       ici (--atlas), et il ne bouge pas. */
+    #pair {
+      position: fixed; inset: 0; z-index: 60;
+      background: var(--pair-bg);
+      color: var(--pair-ink); display: none; flex-direction: column;
+      align-items: center; justify-content: center; gap: 0; padding: 30px;
+    }
+    #pair.on { display: flex; }
+    #pair .kw {
+      display: flex; align-items: center; gap: 12px;
+      font-size: 19px; font-weight: 500; letter-spacing: -0.01em;
+      color: rgba(255,255,255,.88);
+    }
+    #pair .kw img { display: block; width: auto; height: 26px; }
+    #pair .kw span {
+      padding-left: 12px;
+      border-left: 1px solid rgba(255,255,255,.16);
+      color: rgba(255,255,255,.62);
+    }
+    #pair .sub {
+      font-size: 14px; color: rgba(255,255,255,.5);
+      margin: 14px 0 30px; text-align: center; line-height: 1.55;
+      max-width: 34ch; letter-spacing: -0.005em;
+    }
+    .dots { display: flex; gap: 12px; margin-bottom: 30px; }
+    .dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: rgba(255,255,255,.16);
+      transition: background 150ms cubic-bezier(0,0,.2,1);
+    }
+    .dot.on { background: var(--mint); }
+    .pad { display: grid; grid-template-columns: repeat(3, 84px); gap: 10px; }
+    .pad button {
+      height: 66px; border-radius: 14px;
+      background: var(--pad-fill);
+      border: 1px solid var(--pad-line);
+      color: var(--pair-ink); font-size: 22px; font-weight: 500;
+      font-variant-numeric: tabular-nums lining-nums;
+      letter-spacing: -0.01em;
+      transition: background 150ms cubic-bezier(0,0,.2,1),
+                  border-color 150ms cubic-bezier(0,0,.2,1);
+    }
+    .pad button:active { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.2); }
+    /* Effacer / Valider : du texte, pas des chiffres — ils descendent d'un cran
+       dans la hiérarchie, et seule la validation porte le vert. */
+    .pad button.wide { grid-column: span 1; font-size: 14px; font-weight: 500; color: rgba(255,255,255,.6); }
+    .pad button.wide.ok { background: var(--atlas); border-color: var(--atlas); color: var(--pair-ok-ink); font-weight: 600; }
+    .pad button.wide.ok:active { background: var(--atlas-600); border-color: var(--atlas-600); }
+    .pad button.wide.ok:disabled { opacity: .38; cursor: default; }
+    #pair-msg { min-height: 22px; margin-top: 22px; font-size: 13.5px; color: var(--pair-err); letter-spacing: -0.005em; }
+    #pair.err { animation: shake .4s; }
+    @keyframes shake { 10%,90%{transform:translateX(-2px)} 30%,70%{transform:translateX(5px)} 50%{transform:translateX(-8px)} }
+
+    /* ── L'écran ────────────────────────────────────────────────────────────── */
+    .screen { height: 100%; display: flex; flex-direction: column; }
+
+    .top {
+      display: flex; align-items: center; gap: 14px;
+      padding: 13px 20px; background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: baseline; gap: 9px; flex-shrink: 0; }
+    .brand b { font-family: var(--serif); font-size: 24px; font-weight: 400; letter-spacing: -0.01em; }
+    .brand .store { font-size: 13px; color: var(--ink-3); max-width: 30ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .top .spacer { flex: 1; }
+    .clock { font-family: var(--mono); font-size: 21px; font-weight: 600; letter-spacing: -0.02em; font-feature-settings: "tnum" 1; }
+    /* 56 px, comme l'annonce l'en-tête de cette feuille. Ils faisaient 46 :
+       l'écran promettait une cible gantée et livrait une cible d'ongle. */
+    .tool {
+      width: 56px; height: 56px; border-radius: 14px; border: 1px solid var(--line);
+      background: var(--surface); display: grid; place-items: center; color: var(--ink-3);
+      flex-shrink: 0;
+      transition: background 120ms, border-color 120ms, transform 90ms;
+    }
+    .tool svg { width: 23px; height: 23px; }
+    .tool:active { background: var(--paper-mute); transform: scale(.94); }
+    .tool.off { color: var(--ink-4); }
+    /* La langue est un mot, pas un drapeau : « ع » est plus vite lu par la
+       brigade que n'importe quel fanion, et un drapeau ne désigne pas une
+       langue. */
+    .tool--lang { font-size: 15px; font-weight: 700; letter-spacing: .02em; color: var(--ink-2); }
+
+    /* ── L'arabe ─────────────────────────────────────────────────────────────
+       assets/tokens.css bascule --sans sur IBM Plex Sans Arabic dès que
+       <html lang="ar">, donc la fonte se règle seule. Restent les trois choses
+       qu'un simple dir="rtl" ne retourne pas correctement ici. */
+    html[dir="rtl"] .brand .store,
+    html[dir="rtl"] .tk-note { text-align: right; }
+    /* Les colonnes se relisent de droite à gauche d'elles-mêmes (grid suit la
+       direction). Le minuteur, lui, est un nombre : il reste LTR, sinon
+       « 02:45 » se lit « 45:02 ». */
+    html[dir="rtl"] .tk-timer,
+    html[dir="rtl"] .clock,
+    html[dir="rtl"] .tk-q,
+    html[dir="rtl"] .st .ct { direction: ltr; unicode-bidi: isolate; }
+    html[dir="rtl"] .tk-visual { padding: 5px 7px 5px 9px; }
+    /* Les noms de plats, de serveurs et d'établissement viennent du commerçant
+       et restent souvent en latin. Sans isolation, la ponctuation finale part
+       à l'autre bout — « Samir B. » s'affiche « .Samir B ». C'est du texte
+       étranger dans un flux arabe, pas du texte arabe. */
+    html[dir="rtl"] .chip.who,
+    html[dir="rtl"] .brand .store,
+    html[dir="rtl"] .tk-n,
+    html[dir="rtl"] .tk-note,
+    html[dir="rtl"] .st span { unicode-bidi: isolate; }
+    /* Le lien vivant avec le comptoir. Une cuisine qui ne reçoit plus rien doit
+       le SAVOIR : sans ce point, un wifi tombé ressemble exactement à un
+       service calme, et on ne s'en aperçoit qu'aux clients qui s'impatientent. */
+    .link { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-3); flex-shrink: 0; }
+    .link i { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-4); display: block; }
+    .link.ok i { background: var(--forest); }
+    .link.down i { background: var(--danger-ink); animation: blink 1.4s infinite; }
+    @keyframes blink { 50% { opacity: .28; } }
+    /* Le clignotement est le SEUL signal d'urgence de cette ligne, et la règle
+       « mouvement réduit » plus bas l'éteint. Un cuisinier qui a coché cette
+       préférence sur la tablette perdait donc l'alerte réseau — la couleur
+       seule ne dit pas « en ce moment ». On la remplace par une bordure
+       franche, qui ne bouge pas et se voit d'aussi loin. */
+    @media (prefers-reduced-motion: reduce) {
+      .link.down i { box-shadow: 0 0 0 3px var(--tint-late); }
+      .link.down { color: var(--danger-ink); }
+    }
+
+    /* ── Ce que l'écran sait, et depuis quand ─────────────────────────────
+       Trois aveux que le passe ne faisait pas. Un tableau vide AVANT la
+       première réponse n'est pas une cuisine calme ; un tableau resté figé
+       hors ligne date de la dernière synchro, pas de maintenant ; et un geste
+       tapé sans réseau n'est pas encore connu de la caisse. Même encre
+       d'avertissement que les minuteurs « ça presse » : rien de nouveau dans
+       la palette. */
+    .stale {
+      flex-shrink: 0; padding: 9px 20px;
+      font-size: 13.5px; font-weight: 600; line-height: 1.35;
+      color: var(--warn-ink); background: var(--tint-warn);
+      border-bottom: 1px solid var(--line);
+    }
+    .sync-pending {
+      flex-shrink: 0; white-space: nowrap;
+      font-size: 12.5px; font-weight: 700; padding: 6px 11px; border-radius: 999px;
+      color: var(--warn-ink); background: var(--tint-warn);
+    }
+    .tk-unsynced {
+      display: inline-flex; align-items: center; gap: 6px; width: fit-content;
+      margin: 10px 15px 0; padding: 5px 10px; border-radius: 8px;
+      font-size: 13px; font-weight: 700;
+      color: var(--warn-ink); background: var(--tint-warn);
+    }
+    .tk-unsynced svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .empty.is-down { color: var(--danger-ink); }
+    .empty.is-wait svg, .empty.is-down svg { opacity: .85; }
+    /* Un geste abandonné ne disparaît pas en silence : la brigade doit le
+       lire, et le dire au comptoir. Il reste à l'écran jusqu'à « Compris ». */
+    .kds-notice {
+      position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 70;
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 12px 12px 16px; border-radius: 15px;
+      background: var(--surface); color: var(--ink);
+      border: 2px solid var(--danger-ink);
+      box-shadow: 0 12px 32px rgba(0,0,0,.18);
+      font-size: 15px; font-weight: 600; line-height: 1.4;
+    }
+    .kds-notice[hidden] { display: none; }
+    .kds-notice svg { width: 24px; height: 24px; color: var(--danger-ink); flex-shrink: 0; }
+    .kds-notice span { flex: 1; min-width: 0; }
+    .kds-notice button {
+      min-height: 56px; padding: 0 20px; border-radius: 13px; flex-shrink: 0;
+      background: var(--fill-strong); color: var(--on-strong);
+      font-size: 15px; font-weight: 700;
+    }
+
+    .bar {
+      display: flex; align-items: center; gap: 9px; padding: 11px 20px;
+      background: var(--surface); border-bottom: 1px solid var(--line);
+      overflow-x: auto; flex-shrink: 0; scrollbar-width: none;
+    }
+    .bar::-webkit-scrollbar { display: none; }
+    /* Le même composant que la barre de postes de la caisse (.kit-station) —
+       c'est le MÊME écran cuisine vu d'un autre appareil, pas un second style
+       de sélection. */
+    .st {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 0 16px; min-height: 56px;
+      flex-shrink: 0; border-radius: 14px; border: 1px solid var(--line);
+      background: var(--surface); font-size: 14px; font-weight: 500;
+      color: var(--ink-2); white-space: nowrap;
+      transition: background 130ms, border-color 130ms, color 130ms, transform 90ms;
+    }
+    .st:active { transform: scale(.97); }
+    .st i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .st.on { background: var(--fill-strong); border-color: var(--fill-strong); color: var(--on-strong); }
+    .st .ct {
+      font-family: var(--mono); font-size: 12px; font-weight: 600; line-height: 1;
+      padding: 3px 7px; border-radius: 999px; background: var(--paper-soft); color: var(--ink-2);
+    }
+    .st.on .ct { background: color-mix(in srgb, var(--on-strong) 22%, transparent); color: var(--on-strong); }
+
+    .cols { flex: 1; display: grid; grid-template-columns: 1.05fr 1.55fr 1fr; gap: 1px; background: var(--line-soft); min-height: 0; }
+    /* padding: 0 n'est PAS décoratif. assets/tokens.css porte un sélecteur
+       d'élément nu — `section { padding: 96px 0 }`, pensé pour les pages
+       vitrines — et les trois colonnes du passe sont des <section>. Le reset
+       `*` de cette feuille a une spécificité de 0 et perd contre lui : chaque
+       colonne portait donc 96 px de vide en haut ET en bas, soit près de
+       200 px volés à un écran mural, et le premier bon poussé sous la ligne
+       de flottaison. Rien ne le signalait — la page rendait 200, la console
+       restait vide. Mesurer ce qui peint, pas ce qui est écrit. */
+    .col { background: var(--paper); display: flex; flex-direction: column; min-height: 0; padding: 0; }
+    .col-head {
+      display: flex; align-items: center; gap: 10px; padding: 13px 17px 11px;
+      font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+      color: var(--ink-3); flex-shrink: 0;
+    }
+    .col-head .n {
+      font-family: var(--mono); font-size: 12px; letter-spacing: 0;
+      padding: 3px 8px; border-radius: 999px; background: var(--surface);
+      border: 1px solid var(--line); color: var(--ink-2);
+    }
+    .stack { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 15px 22px; display: flex; flex-direction: column; gap: 12px; }
+    .col--cook .stack { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); align-content: start; }
+    /* Same promise when the stack is a grid (« En préparation », and every
+       column under 900 px). A bon has overflow: hidden, so a grid row could
+       fall to its minimum (zero) in a short column: on an iPad in landscape
+       the « Prête » button was a thin strip, on a phone every bon showed only
+       its first line and no button (2026-10-21). A row is as tall as its bon;
+       the column scrolls. */
+    .stack { grid-auto-rows: max-content; }
+
+    /* ── Un bon ─────────────────────────────────────────────────────────────── */
+    .tk {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 15px; overflow: hidden; display: flex; flex-direction: column;
+      /* La colonne défile ; les bons, eux, ne se compriment JAMAIS. Sans ça,
+         deux bons dans une colonne courte se partagent la hauteur, `overflow:
+         hidden` rogne le bas de la carte, et c'est le bouton — la seule chose
+         qu'on vienne y toucher — qui disparaît en premier. */
+      flex-shrink: 0;
+    }
+    .tk.is-new { border: 2px solid var(--forest); box-shadow: 0 0 0 4px var(--tint-new); }
+    .tk.is-late { border-color: var(--danger-ink); }
+    .tk.is-late.is-new { box-shadow: 0 0 0 4px var(--tint-late); }
+    .tk-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 15px 0; }
+    .tk-no { font-size: 27px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+    .tk-timer {
+      display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono);
+      font-size: 16px; font-weight: 600; padding: 6px 10px; border-radius: 9px;
+      line-height: 1; font-feature-settings: "tnum" 1; flex-shrink: 0;
+    }
+    .tk-timer svg { width: 14px; height: 14px; }
+    .tk-timer.ok   { color: var(--forest); background: var(--tint-ok); }
+    .tk-timer.warn { color: var(--warn-ink); background: var(--tint-warn); }
+    .tk-timer.over { color: var(--danger-ink); background: var(--tint-over); }
+    .tk-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 15px 0; }
+    .chip { font-size: 13px; font-weight: 600; padding: 5px 11px; border-radius: 999px; }
+    .chip.table { background: var(--mint-tint); color: var(--forest-ink); }
+    .chip.away  { background: var(--paper-mute); color: var(--ink-2); }
+    .chip.who   { background: none; color: var(--ink-3); padding-left: 0; font-weight: 500; }
+    /* « Envoyer la suite » : le bon de plats d'une table déjà lancée. */
+    .chip.suite { background: var(--forest-ink); color: var(--paper); }
+    /* Plats retenus en caisse : annoncés, pas à préparer. */
+    .tk-following {
+      margin: 10px 15px 0; padding: 8px 11px; border-radius: 9px;
+      border: 1px dashed var(--line, currentColor); color: var(--ink-2);
+      font-size: 14px; font-weight: 500; line-height: 1.4;
+    }
+    .tk-following strong { font-weight: 700; color: var(--ink); margin-inline-end: 6px; }
+    /* Service par plats (God mode › Course menu, assets/cuisine-courses.js) : un bloc grisé par service en attente et le « Lancer » du chef. */
+    .tk-course { margin: 10px 15px 0; padding: 9px 11px 11px; border-radius: 9px; border: 1px dashed var(--line, currentColor); color: var(--ink-2); background: var(--paper-mute); font-size: 14px; font-weight: 500; line-height: 1.4; }
+    .tk-course-h { display: block; font-weight: 600; color: var(--ink); }
+    .tk-course-fire { margin-top: 8px; width: 100%; min-height: 48px; padding: 8px 10px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; transition: filter 120ms, transform 90ms; }
+    .tk-course-fire:active { transform: scale(.97); filter: brightness(.95); } .tk-course-fire:disabled { opacity: .62; cursor: not-allowed; transform: none; filter: none; }
+    .tk-items { list-style: none; padding: 12px 15px 4px; display: flex; flex-direction: column; gap: 9px; }
+    .tk-items li { display: flex; gap: 11px; align-items: flex-start; font-size: 17px; line-height: 1.3; }
+    /* Une ligne qui n'est pas de ce poste reste LISIBLE. Elle s'écrivait
+       `opacity: .3` — soit 2,00:1 sur la surface, sous le plancher de 3:1 même
+       pour du gros texte. Or c'est justement ce qu'un cuisinier lit pour savoir
+       ce qui reste à faire sur le bon, à deux mètres et dans la vapeur. Le
+       retrait passe donc par la BARRE et l'encre secondaire (5,16:1), pas par
+       l'effacement. */
+    .tk-items li.off { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 1px; }
+    .tk-items li.off .tk-q { color: var(--ink-3); }
+    .tk-q { font-family: var(--mono); font-size: 18px; font-weight: 600; color: var(--forest); min-width: 30px; flex-shrink: 0; }
+    .tk-n { font-weight: 500; }
+    .tk-formula-tag {
+      display: inline-block; margin-right: 6px; font-size: 13px; font-weight: 700;
+      color: var(--forest-ink); background: var(--mint-tint);
+      border-radius: 6px; padding: 2px 7px; vertical-align: middle;
+    }
+    .tk-tr { display: block; font-size: .82em; font-weight: 500; opacity: .72; }
+    .tk-note {
+      display: block; margin-top: 3px; font-size: 14px; font-weight: 600;
+      color: var(--warn-ink); background: var(--tint-note);
+      border-radius: 7px; padding: 4px 9px; width: fit-content;
+    }
+    .tk-visuals { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+    .tk-visual { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px 5px 7px;
+      border-radius: 8px; color: var(--forest-ink); background: var(--mint-tint); font-size: 14px; font-weight: 700; }
+    .tk-visual-emoji { font-size: 25px; line-height: 1; }
+    .tk-act {
+      margin: 12px 13px 13px; height: 58px; border-radius: 13px;
+      font-size: 17px; font-weight: 600; display: flex; align-items: center;
+      justify-content: center; gap: 9px; transition: filter 120ms, transform 120ms;
+    }
+    .tk-act:active { transform: scale(.985); filter: brightness(.95); }
+    .tk-act svg { width: 20px; height: 20px; }
+    /* « Poste prêt » est rendu désactivé et ne le disait que par sa couleur de
+       fond. Trois canaux, comme partout ailleurs dans le produit : l'attribut
+       natif, le curseur, et une opacité — jamais l'opacité seule. */
+    .tk-act:disabled { opacity: .62; cursor: not-allowed; }
+    .tk-act:disabled:active { transform: none; filter: none; }
+    .act-accept { background: var(--fill-strong); color: var(--on-strong); }
+    .act-ready   { background: linear-gradient(135deg, var(--forest) 0%, var(--forest-deep) 100%); color: var(--on-forest); }
+    .tk-recall {
+      display: block; width: 100%; margin-top: 8px; padding: 10px 12px; border: 0; background: transparent;
+      color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+      text-decoration: underline; text-underline-offset: 3px;
+    }
+    .tk-recall:active { color: var(--ink); }
+    .act-served  { background: var(--paper-mute); color: var(--ink-2); border: 1px solid var(--line); height: 56px; font-size: 15px; }
+    .tk.pass { border-color: var(--tint-pass-edge); background: var(--mint-tint); }
+    .tk.pass .tk-items li { font-size: 16px; }
+
+    /* ── L'annulation ───────────────────────────────────────────────────────
+       Ce bloc arrivait d'ailleurs : #FEF2F2 #FCA5A5 #991B1B #DC2626 #D1D5DB
+       #374151 — six valeurs de la palette par défaut de Tailwind, collées dans
+       une page qui n'a que des jetons de marque, avec un SECOND rouge à côté
+       du rouge d'alerte du produit. C'est le seul endroit des deux écrans qui
+       se lisait comme généré plutôt que fabriqué. Il reprend ici l'alerte
+       maison, et ses touches montent à 56 px comme le reste du passe : on y
+       répond avec les mains dans une poêle. */
+    .tk-void-banner {
+      background: var(--tint-over);
+      border: 1.5px solid var(--danger-ink);
+      border-radius: var(--r-md);
+      padding: 10px 12px;
+      margin: 10px 13px 4px;
+      position: relative;
+    }
+    /* Le halo bat en opacité sur un pseudo-élément : animer box-shadow
+       repeignait le bandeau à chaque image, toute la soirée, sur une tablette
+       qui ne s'éteint jamais. L'opacité passe par le compositeur. */
+    .tk-void-banner::after {
+      content: ''; position: absolute; inset: -1.5px; border-radius: inherit;
+      box-shadow: 0 0 0 6px var(--tint-late);
+      opacity: 0; pointer-events: none; will-change: opacity;
+      animation: tk-void-pulse 1.4s infinite ease-in-out;
+    }
+    @keyframes tk-void-pulse {
+      0%, 100% { opacity: 0; }
+      50% { opacity: 1; }
+    }
+    /* Même raison que le point « hors ligne » : la pulsation est le signal
+       d'urgence, et le mode « mouvement réduit » l'éteint. La bordure épaissit
+       alors au lieu de battre. */
+    @media (prefers-reduced-motion: reduce) {
+      .tk-void-banner { border-width: 3px; }
+    }
+    .tk-void-header {
+      font-size: 14px; font-weight: 700; color: var(--danger-ink);
+      display: flex; align-items: center; gap: 7px; margin-bottom: 9px;
+    }
+    .tk-void-header svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .tk-void-acts {
+      display: flex; gap: 8px;
+    }
+    .act-void-accept, .act-void-reject {
+      flex: 1; min-height: 56px; padding: 8px 10px; border-radius: var(--r-md);
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      transition: filter 120ms, transform 90ms;
+    }
+    .act-void-accept:active, .act-void-reject:active { transform: scale(.97); filter: brightness(.95); }
+    .act-void-accept {
+      border: 1px solid var(--danger-ink);
+      background: var(--danger-ink); color: var(--surface);
+    }
+    .act-void-reject {
+      border: 1px solid var(--line);
+      background: var(--surface); color: var(--ink-2);
+    }
+
+    .empty {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; color: var(--ink-4); font-size: 14.5px; text-align: center;
+      padding: 46px 20px; line-height: 1.6;
+    }
+    .empty svg { width: 34px; height: 34px; opacity: .5; }
+
+    /* Tablette portrait / petit écran : les trois colonnes ne tiennent plus. */
+    /* Une colonne à la fois, choisie par les onglets. Avant, « Au passe »
+       (et sous 620 px « En préparation ») était masqué sans aucun moyen d'y
+       aller : un cuisinier qui tapait « Prendre » voyait le bon disparaître. */
+    .coltabs { display: none; }
+    @media (max-width: 900px) {
+      .coltabs {
+        display: flex; gap: 9px; padding: 10px 20px; background: var(--surface);
+        border-bottom: 1px solid var(--line); flex-shrink: 0;
+      }
+      .coltabs .st { flex: 1 1 0; justify-content: center; min-width: 0; }
+      .coltabs .st span:first-child { overflow: hidden; text-overflow: ellipsis; }
+      .cols { grid-template-columns: 1fr; }
+      .cols .col { display: none; }
+      .cols[data-col="new"] .col--new,
+      .cols[data-col="cook"] .col--cook,
+      .cols[data-col="pass"] .col--pass { display: flex; }
+      .cols .col-head { display: none; }
+      .cols .stack { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); align-content: start; padding-top: 14px; }
+    }
+    @media (max-width: 620px) {
+      .coltabs { padding: 8px 12px; gap: 6px; }
+      .coltabs .st { padding: 0 8px; gap: 6px; white-space: normal; line-height: 1.15; text-align: center; font-size: 13.5px; }
+      .brand .store { display: none; }
+      .top { gap: 8px; padding: 10px 12px; }
+      .brand b { font-size: 21px; }
+      .link span { display: none; }
+      .link { gap: 0; }
+      .clock { font-size: 17px; }
+      /* Les outils NE rétrécissent PLUS sous les 56 px annoncés en tête de
+         feuille : ils passaient à 44 ici, c'est-à-dire que la promesse « on
+         tape à travers un gant » tombait précisément sur le plus petit écran.
+         C'est la barre qui cède — elle défile — pas la cible. */
+      .top { overflow-x: auto; scrollbar-width: none; } #full { display: none; } /* plein écran inutile sur un téléphone, et il sortait de l'écran (audit 13) */
+      .top::-webkit-scrollbar { display: none; }
+      /* 100vw compte la barre de défilement et déborde d'autant sur un bureau ;
+         le parent porte déjà sa marge. */
+      .pad {
+        width: min(278px, 100%);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    /* Focus is NOT declared here on purpose. assets/tokens.css, which this page
+       links, already ships a global
+         :focus-visible { outline: 2px solid var(--atlas); outline-offset: 3px }
+       and --atlas on this page's warm paper measures 5.74:1, well clear of the
+       3:1 floor. A second declaration here would only invite the two to drift
+       apart. Note the body is --paper #F7F5F0, not dark chrome — a --mint ring
+       on that measures 1.27:1, i.e. an accessibility rule that is itself
+       invisible. */
+
+    .kds-disabled-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 99999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .kds-disabled-card {
+      background: var(--surface, #121815);
+      border: 1px solid var(--border, rgba(255,255,255,0.08));
+      border-radius: 20px;
+      padding: 36px 28px;
+      max-width: 460px;
+      width: 100%;
+      text-align: center;
+      color: var(--ink, #fff);
+      box-shadow: 0 20px 48px rgba(0,0,0,0.4);
+    }
+    .kds-disabled-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 18px auto;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(229,169,60,0.12);
+      color: var(--gold, #E5A93C);
+    }
+    .kds-disabled-card h2 {
+      font-size: 22px;
+      font-weight: 700;
+      margin: 0 0 12px 0;
+    }
+    .kds-disabled-card p {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink-2, rgba(255,255,255,0.7));
+      margin: 0 0 16px 0;
+    }
+    .kds-disabled-card .kds-disabled-sub {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--forest, #10B981);
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin: 0;
+    }
+    /* ── Reduced motion ───────────────────────────────────────────────────
+       Five animated rules on this page, none of them load-bearing: they mark
+       arrivals and state changes that the colour and position already state.
+       Honouring the OS setting costs the screen nothing. */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+    /* ── Design 2027 · the chrome around the kit's lanes ──
+       The lanes are the kit's; the bar above them was still the shipped one:
+       a serif wordmark, bordered 12 px lane heads in tracked capitals, and an
+       empty station strip drawn even with no station. Here the chrome takes
+       the 2027 tokens (§5, §6) and the wall's own steps (§18.7): heads in
+       Callout strong ink-2, the clock in Title, tools as plain 56 discs, a
+       station row in the kit chip's selected look. Only under the flag. */
+    html[data-skin-2027="kds"] body { background-color: var(--k-bg); }
+    html[data-skin-2027="kds"] .top { gap: 16px; padding: 16px 24px; background-color: var(--k-bg); border-bottom: 1px solid var(--k-line); }
+    html[data-skin-2027="kds"] .brand { align-items: baseline; gap: 12px; min-width: 0; }
+    html[data-skin-2027="kds"] .brand b { font-family: inherit; font-size: var(--k-fs-heading); line-height: var(--k-lh-heading); font-weight: var(--k-fw-heading); letter-spacing: var(--k-track-heading); color: var(--k-ink-1); }
+    html[data-skin-2027="kds"] .brand .store { font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
+    html[data-skin-2027="kds"] .link { gap: 8px; font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout); color: var(--k-ink-2); }
+    html[data-skin-2027="kds"] .link i { width: 12px; height: 12px; }
+    html[data-skin-2027="kds"] .link.ok i { background-color: var(--k-accent); }
+    html[data-skin-2027="kds"] .link.down i { background-color: var(--k-danger); }
+    html[data-skin-2027="kds"] .clock { font-family: inherit; font-size: var(--k-fs-title); line-height: var(--k-lh-title); font-weight: var(--k-fw-title); letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--k-ink-1); }
+    html[data-skin-2027="kds"] .tool { border: 0; border-radius: 999px; background-color: var(--k-surface-2); color: var(--k-ink-1); }
+    html[data-skin-2027="kds"] .tool:active { background-color: var(--k-surface-3); }
+    html[data-skin-2027="kds"] .tool.off { color: var(--k-ink-3); }
+    html[data-skin-2027="kds"] .tool--lang { font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong); letter-spacing: 0; }
+    html[data-skin-2027="kds"] .tool:focus-visible,
+    html[data-skin-2027="kds"] .st:focus-visible { outline: var(--k-focus-w) solid var(--k-focus); outline-offset: 2px; }
+    html[data-skin-2027="kds"] .sync-pending { font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong); color: var(--k-ink-1); background-color: var(--k-warning-tint); }
+    html[data-skin-2027="kds"] .stale { padding: 12px 24px; font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); color: var(--k-ink-1); background-color: var(--k-warning-tint); border-bottom: 1px solid var(--k-line); }
+    /* No station, no strip: the bar used to paint its padding and hairline empty. */
+    html[data-skin-2027="kds"] .bar:empty { display: none; }
+    html[data-skin-2027="kds"] .bar { gap: 8px; padding: 12px 24px; background-color: var(--k-bg); border-bottom: 1px solid var(--k-line); }
+    html[data-skin-2027="kds"] .st { gap: 8px; padding-inline: 20px; border: 0; border-radius: 999px; background-color: var(--k-surface-2); color: var(--k-ink-1); font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout); }
+    html[data-skin-2027="kds"] .st.on { background-color: var(--k-select); box-shadow: inset 0 0 0 var(--k-select-edge-w) var(--k-line-strong); color: var(--k-ink-1); font-weight: var(--k-fw-callout-strong); }
+    html[data-skin-2027="kds"] .st .ct,
+    html[data-skin-2027="kds"] .st.on .ct { padding: 0; font-family: inherit; font-size: inherit; font-weight: var(--k-fw-callout-strong); font-variant-numeric: tabular-nums; background: none; color: var(--k-ink-2); }
+    /* The lanes sit on the ground, split by a hairline. */
+    html[data-skin-2027="kds"] .cols { background-color: var(--k-line); }
+    html[data-skin-2027="kds"] .col { background-color: var(--k-bg); }
+    /* A lane head starts where its lane's cards start (the stack's 16, 12 for
+       Ready): head, empty well and tickets share one edge (§18.7 lane heads). */
+    html[data-skin-2027="kds"] .col-head { gap: 8px; padding: 12px 16px; font-size: var(--k-fs-callout); line-height: var(--k-lh-callout); font-weight: var(--k-fw-callout-strong); letter-spacing: 0; text-transform: none; color: var(--k-ink-2); }
+    html[data-skin-2027="kds"] .col-head .n { padding: 0; border: 0; background: none; font-family: inherit; font-size: inherit; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--k-ink-3); }
+    html[data-skin-2027="kds"] .kds-notice { background-color: var(--k-surface-1); color: var(--k-ink-1); border-color: var(--k-danger); border-radius: var(--k-r-3); font-size: var(--k-fs-callout); }
+    @media (min-width: 901px) {
+      html[data-skin-2027="kds"] .col--pass .col-head { padding-inline: 12px; }
+    }
+    @media (max-width: 900px) {
+      /* One lane at a time: the tabs read as one segmented track (§10.6). */
+      html[data-skin-2027="kds"] .coltabs { gap: 4px; margin: 12px 16px 0; padding: 4px; border: 0; border-radius: 999px; background-color: var(--k-surface-2); }
+      html[data-skin-2027="kds"] .coltabs .st { background-color: transparent; font-size: var(--k-fs-footnote); }
+      html[data-skin-2027="kds"] .coltabs .st.on { background-color: var(--k-select); }
+      html[data-skin-2027="kds"] .clock { font-size: var(--k-fs-heading); line-height: var(--k-lh-heading); }
+      html[data-skin-2027="kds"] .cols .stack { padding-top: 16px; }
+    }
+    @media (max-width: 620px) {
+      html[data-skin-2027="kds"] .top { gap: 8px; padding: 12px 16px; }
+      html[data-skin-2027="kds"] .coltabs .st { padding-inline: 8px; font-size: 15px; }
+    }
+    /* A phone keeps every tool at 56 (see .tool above): the wordmark gives way
+       instead, so the clock and the four tools fit without the bar scrolling. */
+    @media (max-width: 520px) {
+      html[data-skin-2027="kds"] .brand { display: none; }
+    }

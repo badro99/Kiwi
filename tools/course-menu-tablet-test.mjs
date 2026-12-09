@@ -14,6 +14,7 @@
  *   · sans `crs`, l'annonce « À suivre » d'avant ne change pas.
  * Le module réel tourne dans vm ; l'état S de la page est un petit bouchon.
  * Run: node tools/course-menu-tablet-test.mjs */
+import cuisineSource from './cuisine-test-source.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -21,7 +22,7 @@ import vm from 'node:vm';
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('  ✓ ' + name); };
 const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const page = read('kiwi-cuisine.html');
+const page = cuisineSource();
 const mod = read('assets/cuisine-courses.js');
 const plain = (v) => JSON.parse(JSON.stringify(v));   /* vm arrays are another realm's */
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

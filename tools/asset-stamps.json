@@ -587,6 +587,14 @@
     "v": "9",
     "sha": "7f97b394f06352a4"
   },
+  "assets/comptable/portal.css": {
+    "v": "1",
+    "sha": "a92ce6e4f62cbff1"
+  },
+  "assets/comptable/portal.js": {
+    "v": "1",
+    "sha": "6f8b6945d4e2db94"
+  },
   "assets/cost.js": {
     "v": "24",
     "sha": "365463ef7e209dbd"
@@ -606,6 +614,14 @@
   "assets/cuisine-courses.js": {
     "v": "1",
     "sha": "1f0f711b328b2cce"
+  },
+  "assets/cuisine/screen.css": {
+    "v": "1",
+    "sha": "69dfedeb14ce0168"
+  },
+  "assets/cuisine/screen.js": {
+    "v": "1",
+    "sha": "2281704f8b664175"
   },
   "assets/customer-retention.js": {
     "v": "25",
@@ -726,6 +742,14 @@
   "assets/delivery.js": {
     "v": "17",
     "sha": "4919a4f9a9a8956b"
+  },
+  "assets/demo-banking/blue.css": {
+    "v": "1",
+    "sha": "b14a90cf977357c0"
+  },
+  "assets/demo-banking/green.css": {
+    "v": "1",
+    "sha": "3d0b37effcd13eab"
   },
   "assets/demoClock.js": {
     "v": "5",
@@ -3222,6 +3246,14 @@
   "assets/wallet-dashboard.js": {
     "v": "16",
     "sha": "4965004e77ef5bb4"
+  },
+  "assets/wallet-landing/page.css": {
+    "v": "1",
+    "sha": "23d01827ea5e89a5"
+  },
+  "assets/wallet-landing/page.js": {
+    "v": "1",
+    "sha": "70cbda06f13d29a4"
   },
   "assets/wallet-link.js": {
     "v": "1",

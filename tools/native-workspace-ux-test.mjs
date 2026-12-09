@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import cuisineSource from './cuisine-test-source.cjs';
 import caisseTestSource from './caisse-test-source.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -237,7 +238,7 @@ ok(/function renderCart\(\)\s*\{[^]*?persistShift\(\)/.test(till) && /function r
   'native takeaway and table drafts persist when their visible bill changes');
 ok((till.match(/class="pay-covers-meta"/g) || []).length === 2 && fs.readFileSync(new URL('../app/src/native-runtime.css', import.meta.url), 'utf8').includes('[data-mode="vrap"] .pay-covers-meta{display:none}'),
   'native takeaway payment title never shows a meaningless covers count');
-const kitchen = fs.readFileSync(new URL('../kiwi-cuisine.html', import.meta.url), 'utf8');
+const kitchen = cuisineSource();
 ok(source.includes('Entrez votre <b>code à 4 chiffres</b>') && kitchen.includes('Sur la caisse, ouvrez Écran cuisine puis touchez « Relier une tablette » (ou créez le code au tableau de bord). Tapez ici les six chiffres, ou scannez le QR.'),
   'native French PIN and kitchen pairing prompts use vous on a phone');
 const mint = tokens.match(/--mint:\s*#([0-9a-f]{6})/i)?.[1].toUpperCase();

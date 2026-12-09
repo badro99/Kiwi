@@ -17,6 +17,7 @@
  * Ce contrôle tient l'invariant : UN SEUL écrivain (assets/pairing-commit.js),
  * et les deux portes laissent un localStorage identique.
  * ═══════════════════════════════════════════════════════════════════════════ */
+import cuisineSource from './cuisine-test-source.cjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -29,7 +30,7 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const COMMIT_SRC = read('assets/pairing-commit.js');
 const PURGE_SRC = read('assets/tenant-purge.js');
 const CAISSE_SRC = read('assets/caisse-pairing.js');
-const CUISINE_SRC = read('kiwi-cuisine.html');
+const CUISINE_SRC = cuisineSource();
 const SW_SRC = read('kiwi-sw.js');
 
 let pass = 0;

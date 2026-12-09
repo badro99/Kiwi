@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import cuisineSource from './cuisine-test-source.cjs';
 import serveurTestSource from './serveur-test-source.cjs';
 import serveurSource from './serveur-source.cjs';
 import caisseTestSource from './caisse-test-source.cjs';
@@ -31,7 +32,7 @@ const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8')
 const serveur = serveurTestSource(read('kiwi-serveur.html')) + '\n' + read('assets/serveur-shell.css');
 // Le dictionnaire EN/AR de l'app serveur vit dans assets/serveur-lang.js.
 const serveurLang = read('assets/serveur-lang.js');
-const cuisine = read('kiwi-cuisine.html');
+const cuisine = cuisineSource();
 const caisse = caisseTestSource(read('kiwi-caisse.html'));
 let checks = 0;
 const ok = (cond, label, detail) => { assert.ok(cond, label + (detail ? ' · ' + JSON.stringify(detail) : '')); checks++; };
