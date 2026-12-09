@@ -1609,10 +1609,11 @@ export async function faceMarkState(request, env, access) {
   let rows = null;
   try {
     const r = await env.DB.prepare(
-      `SELECT p.id, p.role, p.pin, p.merchant
-         FROM staff_pins p
-         LEFT JOIN merchant_config c ON c.merchant = p.merchant
-        WHERE c.account_id = ? OR p.merchant = ?`
+      /* Deux lectures indexées plutôt qu'un OR sur deux tables (parcours de tout staff_pins). */
+      `SELECT p.id, p.role, p.pin, p.merchant FROM staff_pins p WHERE p.merchant = ?2
+       UNION ALL
+       SELECT p.id, p.role, p.pin, p.merchant FROM merchant_config c JOIN staff_pins p ON p.merchant = c.merchant
+        WHERE c.account_id = ?1 AND p.merchant IS NOT ?2`
     ).bind(sess.aid, accSlug).all();
     rows = r.results || [];
   } catch (_) {
@@ -1869,7 +1870,7 @@ export async function verifyAccountPin(request, env, pin) {
     let configured = true;
     try {
       const any = await env.DB.prepare(
-        'SELECT 1 AS n FROM staff_pins p LEFT JOIN merchant_config c ON c.merchant = p.merchant WHERE c.account_id = ? OR p.merchant = ? LIMIT 1'
+        'SELECT 1 AS n FROM staff_pins WHERE merchant = ?2 UNION ALL SELECT 1 AS n FROM merchant_config c JOIN staff_pins p ON p.merchant = c.merchant WHERE c.account_id = ?1 LIMIT 1'
       ).bind(sess.aid, accSlug).first();
       configured = !!any;
     } catch (_) {
