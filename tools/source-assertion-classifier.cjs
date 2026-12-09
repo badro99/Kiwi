@@ -27,6 +27,16 @@ function sourceOnly(text) {
     ts.forEachChild(n,imports);
   }
   imports(ast);
+  /* const db = new DatabaseSync(...): SQL handed to db.exec / db.prepare runs in
+     SQLite (a schema, its triggers, a query plan). That is code running, not
+     text matched. Only names bound to a DatabaseSync count. */
+  const sqlite = new Set();
+  function databases(n) {
+    if(ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer && ts.isNewExpression(n.initializer)
+        && ts.isIdentifier(n.initializer.expression) && n.initializer.expression.text==='DatabaseSync') sqlite.add(n.name.text);
+    ts.forEachChild(n,databases);
+  }
+  databases(ast);
   function walk(n) {
     if(ts.isFunctionDeclaration(n) && n.name && !called.has(n.name.text)) return;
     if(ts.isCallExpression(n) || ts.isNewExpression(n)) {
@@ -36,6 +46,7 @@ function sourceOnly(text) {
       if (name === 'Function' && (ts.isCallExpression(n.parent)
           || ts.isVariableDeclaration(n.parent) && ts.isIdentifier(n.parent.name) && called.has(n.parent.name.text))) executes=true;
       if (/^(runInContext|runInNewContext|runInThisContext|evaluate|launch|spawnSync|execFileSync|spawn|execFile|eval)$/.test(name) || imported.has(name) || (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression) && imported.has(e.expression.text)) || (name==='run' && /text2Require|text2-runtime/.test(e.getText(ast))) || name==='runNativeRuntime' || name==='sourceOnly') executes=true;
+      if ((name==='exec' || name==='prepare') && ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression) && sqlite.has(e.expression.text)) executes=true;
     }
     ts.forEachChild(n,walk);
   }

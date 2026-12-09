@@ -36,6 +36,9 @@ assert.equal(sourceOnly("const { load } = require('./agent-harness.cjs'); fs.rea
 assert.equal(sourceOnly("const { load } = require('./agent-harness.cjs'); fs.readFileSync('b.json');"), true);
 assert.equal(sourceOnly("const { track } = require('../assets/kds-reminder.js'); fs.readFileSync('a'); track([])"), false);
 assert.equal(sourceOnly("const { track } = require('../assets/kds-reminder.js'); fs.readFileSync('a');"), true);
+assert.equal(sourceOnly("const db = new DatabaseSync(':memory:'); db.exec(fs.readFileSync('schema.sql','utf8'));"), false);
+assert.equal(sourceOnly("const db = new DatabaseSync(':memory:'); fs.readFileSync('schema.sql','utf8');"), true);
+assert.equal(sourceOnly("const s = fs.readFileSync('a.js','utf8'); other.exec(s); other.prepare(s);"), true);
 
 const check = fs.readFileSync(path.join(ROOT, 'tools/check.js'), 'utf8');
 const named = [...new Set([...check.matchAll(/['"`](?:tools\/)?([\w.-]+-test\.(?:mjs|js|cjs))['"`]/g)].map((m) => m[1]))]
