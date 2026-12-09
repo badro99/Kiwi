@@ -404,7 +404,9 @@
     }).then(function (r) {
       if (r && r.ok) { nativeFailureCount = 0; return { ok: true, via: 'socket', bytes: Number(r.bytes) || bytes.length }; }
       var reason = (r && r.code) || 'socket-unreachable'; noteNativeFailure(reason);
-      return { ok: false, reason: reason };
+      var failed = { ok: false, reason: reason };
+      if (r && r.uncertain) failed.uncertain = true;   /* bytes may already be on paper */
+      return failed;
     }, function (e) {
       var reason = (e && (e.code || e.message)) || 'socket-unreachable'; noteNativeFailure(reason);
       return { ok: false, reason: reason };
@@ -412,7 +414,10 @@
   }
   function nativeSocketFirst(bytes, target, next) {
     if (!nativeSocket() || !nativeSocketTarget(target)) return next();
-    return nativeSocketSend(bytes, target).then(function (r) { return r.ok ? r : next(); }, next);
+    /* `uncertain`: the native socket may already have pushed bytes to the printer
+       (send-timeout / send-failed after the first write). Falling through to the
+       bridge or relay would print the ticket twice, so it is reported, not retried. */
+    return nativeSocketSend(bytes, target).then(function (r) { return r.ok || (r && r.uncertain) ? r : next(); }, next);
   }
 
   /* ── transport C: the bridge · to a TCP printer, or to one the OS already has ──

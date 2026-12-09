@@ -86,6 +86,14 @@ ok(pkg.dependencies['kiwi-printer-socket'] === 'file:plugins/kiwi-printer-socket
   strict.equal(sends[1].host, '192.0.2.2'); strict.equal(sends[1].port, 9200);
   answer = new Error('unreachable'); await ctx.nativeSocketFirst(bytes, null, next);
   strict.deepEqual(failures, ['local-network-denied', 'unreachable']);
+  /* A send cut after bytes left (send-timeout, uncertain) may already be on paper:
+     the bridge or relay must not print it a second time. */
+  const before = fallback;
+  answer = { ok: false, code: 'send-timeout', uncertain: true };
+  const cut = await ctx.nativeSocketFirst(bytes, null, next);
+  strict.equal(cut.uncertain, true, 'run: an uncertain native send is reported as uncertain');
+  strict.equal(fallback, before, 'run: an uncertain native send never falls through to another transport');
+  failures.pop(); sends.pop();
   plugin = false; await ctx.nativeSocketFirst(bytes, null, next);
   plugin = true; cfg = {}; await ctx.nativeSocketFirst(bytes, null, next);
   strict.equal(sends.length, 3, 'run: missing plugin or IP bypasses socket');
