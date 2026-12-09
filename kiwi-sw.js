@@ -232,7 +232,7 @@ var SHELL = [
   '/assets/serveur-shell.css?v=17',
   '/assets/serveur-2027.css?v=1',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
-  '/assets/serveur/app.js?v=9',
+  '/assets/serveur/app.js?v=10',
   '/assets/serveur/service.js?v=99',
   '/assets/serveur-app.js?v=58',
   /* L'écran cuisine. Dans la coquille hors-ligne parce qu'une cuisine est
@@ -600,7 +600,7 @@ var SHELL = [
   '/assets/field-merge.js?v=11',
   '/assets/team.js?v=374',
   '/assets/team/profile-ui.js?v=38',
-  '/assets/team-hours.js?v=59',
+  '/assets/team-hours.js?v=60',
   '/assets/menu-i18n.js?v=10',
   '/assets/restaurant-menu/strings.js?v=41',
   '/assets/restaurant-menu/recipes.js?v=26',

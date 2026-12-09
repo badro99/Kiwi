@@ -52,7 +52,32 @@ const back = await X.read(X.write(rows, { sheet: 'Ventes' }));
 ok(back.rows.length === rows.length && back.rows[2][6] === 'Jus « orange »' && back.rows[2][9] === 25.5 && back.rows[3][10] === -20, 'the workbook reads back with the same cells, numbers as numbers');
 
 const src = read('assets/report.js');
-ok(/if \(rows\.length < 2\) \{ notify\(snapshot\.copy\.xlsxEmpty, '', 'info'\); return Promise\.resolve\(false\); \}/.test(src) && (src.match(/xlsxEmpty: '/g) || []).length === 3, 'no sale in the period: it says so instead of downloading an empty sheet');
+/* The button itself runs: an empty period, then a period with a sale. */
+{
+  const toasts = [], made = [];
+  let lang = 'fr';
+  win.Kiwi.toast = (title, opt) => toasts.push({ title, desc: opt && opt.desc, type: opt && opt.type });
+  win.KiwiI18n = { getLang: () => lang };
+  win.KiwiEnv = { isReal: () => true };
+  win.KiwiDateRange = { getDateRange: () => 'semaine', bounds: () => [t0 - 3600000, t0 + 3600000] };
+  win.KiwiSales = { list: () => [] };
+  ctx.document.createElement = (tag) => { const el = { tag, clicked: 0, click() { this.clicked++; }, remove() {} }; made.push(el); return el; };
+  const empty = {};
+  for (const l of ['fr', 'en', 'ar']) {
+    lang = l;
+    const res = await R.downloadTransactionsXlsx();
+    empty[l] = res === false && toasts.at(-1).type === 'info' ? toasts.at(-1).title : null;
+  }
+  ok(empty.fr === 'Aucune vente enregistrée sur la période, rien à exporter' && /^No recorded sales/.test(empty.en) && /[\u0600-\u06FF]/.test(empty.ar) && made.length === 0,
+    'no sale in the period: it says so in the owner language, loads nothing and downloads no empty sheet');
+  lang = 'fr';
+  win.KiwiSales = { list: () => [{ ts: t0, amount: 95.5, method: 'card', ref: 'T-1', lines: [{ name: 'Tajine', qty: 1, price: 70, total: 70 }] }] };
+  win.KiwiXlsx = X;
+  await R.downloadTransactionsXlsx();
+  const link = made.find((el) => el.tag === 'a');
+  ok(link && link.clicked === 1 && /^kiwi-ventes-\d{4}-\d{2}-\d{2}\.xlsx$/.test(link.download) && toasts.at(-1).title === 'Fichier Excel téléchargé' && toasts.at(-1).desc === link.download,
+    'with a sale it downloads kiwi-ventes-<date>.xlsx and names the file');
+}
 ok(/new URL\('assets\/pages-pro\/catalog-bulk\/xlsx\.js\?v=(\d+)'/.test(src) && read('assets/pages-pro.js').includes('catalog-bulk/xlsx.js?v=' + /xlsx\.js\?v=(\d+)/.exec(src)[1]), 'it loads the same xlsx.js stamp the catalogue uses');
 ok(!/fetch\(|sendBeacon|XMLHttpRequest/.test(src.slice(src.indexOf('function txMeta'), src.indexOf('window.KiwiReport = {'))), 'nothing is sent');
 const pages = read('assets/pages.js');

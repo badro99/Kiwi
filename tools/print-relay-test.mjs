@@ -396,10 +396,30 @@ if (DatabaseSync) {
 
 /* ═══ C · invariants de source ═════════════════════════════════════════════ */
 {
-  const mw = read('functions/_middleware.js');
-  ok(/path === '\/api\/print\/jobs' \|\| path === '\/api\/print\/bridges'\)\s*&& \/\^Bearer\\s\+kpb_\[0-9a-f\]\{64\}\$\/i\.test/.test(mw), 'C1 · la porte n’ouvre /api/print/jobs qu’à un jeton kpb_ (chemins exacts)');
-  ok(/method === 'POST' && path === '\/api\/print\/bridges'\) return next\(\);/.test(mw), 'C1 · POST /api/print/bridges est ouvert (le handler exige un code vivant)');
-  ok(!/startsWith\('\/api\/print/.test(mw), 'C1 · aucun préfixe /api/print ouvert');
+  /* C1 runs the real site gate (functions/_middleware.js), no cookie at all:
+     what reaches a handler, and what stops at the door. */
+  const { onRequest: gate } = await import(pathToFileURL(path.join(root, 'functions/_middleware.js')).href);
+  const nullDb = { prepare: () => ({ bind() { return this; }, first: async () => null, all: async () => ({ results: [] }), run: async () => ({ meta: { changes: 0 } }) }) };
+  const through = async (method, p, auth) => {
+    let passed = false;
+    const res = await gate({
+      request: new Request('https://kiwi-os.com' + p, { method, headers: { 'CF-Connecting-IP': '10.4.4.4', ...(auth ? { Authorization: auth } : {}), ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}) }, ...(method === 'POST' ? { body: '{}' } : {}) }),
+      env: { AUTH_SECRET: 'print-relay-gate-secret-0123456789', DB: nullDb },
+      next: async () => { passed = true; return new Response('{}', { status: 200 }); },
+    });
+    return passed || res.status;
+  };
+  const kpb = 'Bearer kpb_' + 'ab12'.repeat(16);
+  ok(await through('GET', '/api/print/jobs', kpb) === true && await through('POST', '/api/print/jobs', kpb) === true,
+    'C1 · un jeton kpb_ de 64 hex ouvre /api/print/jobs (le handler le vérifie contre print_bridges)');
+  ok(await through('GET', '/api/print/jobs') !== true, 'C1 · sans jeton, /api/print/jobs reste derrière la porte');
+  ok(await through('GET', '/api/print/jobs', 'Bearer kpb_' + 'ab12'.repeat(15)) !== true && await through('GET', '/api/print/jobs', 'Bearer kpx_' + 'ab12'.repeat(16)) !== true
+    && await through('GET', '/api/print/jobs', 'Bearer kpb_' + 'ab12'.repeat(16) + 'z') !== true, 'C1 · un jeton trop court, d’un autre préfixe ou rallongé ne l’ouvre pas');
+  ok(await through('POST', '/api/print/bridges') === true, 'C1 · POST /api/print/bridges est ouvert (le handler exige un code vivant)');
+  ok(await through('GET', '/api/print/bridges') !== true, 'C1 · GET /api/print/bridges ne l’est pas sans jeton');
+  for (const p of ['/api/print/jobs/x', '/api/print/jobsx', '/api/print/other', '/api/print/bridges/x']) {
+    ok(await through('POST', p, kpb) !== true, 'C1 · aucun préfixe /api/print ouvert, même avec un jeton : ' + p);
+  }
 
   const pb = printerTestSource() + '\n' + read('assets/printer/pairing-ui.js');
   ok(/nativeFailureCount < 3/.test(pb) && /printQueueIdle\(\)/.test(pb), 'C2 · la redécouverte native attend trois échecs et une file au repos');

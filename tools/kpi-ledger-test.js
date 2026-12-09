@@ -128,12 +128,30 @@ ok('aucune tuile ne recompose la variation du CA à la main',
 const dFrom = SRC.indexOf('function dayCutoffH(slug)');
 const dTo = SRC.indexOf('function realSalesList(');
 ok('la définition de la journée est extractible', dFrom > 0 && dTo > dFrom);
-ok('la journée passe par les bornes civiles du marchand',
-  /function merchantDayBounds\(day, slug\)[\s\S]*?R\?\.dayBounds\) return R\.dayBounds\(day, slug\)/.test(SRC));
-ok('le repli de journée conserve le fuseau marchand',
-  /function merchantParts\(ts, slug\)[\s\S]*?timeZone: merchantTimeZone\(slug\)/.test(SRC));
-ok('le cutoff reste borné et vient de KiwiDayReport',
-  /function dayCutoffH\(slug\)[\s\S]*?KiwiDayReport\?\.cutoff\?\.\(slug\)/.test(SRC));
+{
+  /* Les fonctions de la journée, exécutées : du fuseau du commerce jusqu'aux bornes. */
+  const vm = require('vm');
+  const zFrom = SRC.indexOf('const DEFAULT_MERCHANT_TZ');
+  const ctx = vm.createContext({ window: {}, Intl, Date, Number, String, isFinite, getCurrentVenue: () => 'banc' });
+  vm.runInContext(SRC.slice(zFrom, dTo) + '\nthis.D = { merchantDayBounds, merchantDayKey, dayCutoffH };', ctx);
+  const D = ctx.D;
+  const civil = { from: 111, to: 222 };
+  ctx.window.KiwiDayReport = { dayBounds: (day, slug) => (day === '2026-12-08' && slug === 'banc' ? civil : null) };
+  ok('la journée passe par les bornes civiles du marchand', D.merchantDayBounds('2026-12-08', 'banc') === civil);
+  /* Sans bornes civiles : le repli. Tokyo (UTC+9, sans heure d'été) n'est le fuseau d'aucun appareil de test. */
+  ctx.window.KiwiDayReport = { timezone: () => 'Asia/Tokyo', cutoff: () => 5 };
+  const b = D.merchantDayBounds('2026-12-08', 'banc');
+  ok('le repli de journée conserve le fuseau marchand : 05:00 à Tokyo, 24 h pile',
+    b.from === Date.UTC(2026, 11, 7, 20) && b.to === Date.UTC(2026, 11, 8, 20), JSON.stringify(b));
+  ok('une vente à 03:00 à Tokyo appartient encore à la veille',
+    D.merchantDayKey(Date.UTC(2026, 11, 7, 18), 'banc') === '2026-12-07' && D.merchantDayKey(Date.UTC(2026, 11, 7, 21), 'banc') === '2026-12-08');
+  ctx.window.KiwiDayReport = { timezone: () => 'Asia/Tokyo', cutoff: () => 2 };
+  ok('le cutoff vient de KiwiDayReport', D.dayCutoffH('banc') === 2 && D.merchantDayBounds('2026-12-08', 'banc').from === Date.UTC(2026, 11, 7, 17));
+  ok('le cutoff reste borné : hors 0 à 12 h, illisible ou en panne, c\'est 05:00, jamais minuit',
+    [30, -1, NaN, '3'].every((h) => { ctx.window.KiwiDayReport = { cutoff: () => h }; return D.dayCutoffH('banc') === 5; })
+    && ((ctx.window.KiwiDayReport = { cutoff() { throw new Error('x'); } }), D.dayCutoffH('banc') === 5)
+    && ((ctx.window.KiwiDayReport = undefined), D.dayCutoffH('banc') === 5));
+}
 ok('les journées décalées ne soustraient plus 24 heures',
   !/dayStartMs\([^\n]*\)\s*[-+][^\n]*864e5/.test(SRC));
 

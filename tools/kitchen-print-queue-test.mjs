@@ -80,12 +80,19 @@ let result = app.KiwiKitchenPrint.enqueue([
 ], { remote: true });
 ok('un poste non désigné ne vole pas les bons des autres caisses', result.skipped === 'not-print-hub');
 ok('aucun papier distant ne sort sans hub explicite', printed.length === 0);
+result = app.KiwiKitchenPrint.enqueue([
+  { id: 'ord-serveur-0:cuisson', createdAt: Date.now(), payload: { title: 'CUISSON', items: [{ name: 'Harira' }] } },
+], { remote: 'connected' });
+ok('une commande serveur connectée reste aussi réservée au hub exclusif',
+  result.skipped === 'not-print-hub' && result.accepted === 0 && app.KiwiKitchenPrint._readQueue().length === 0);
 
 app.KiwiKitchenPrint.setHub(true);
 result = app.KiwiKitchenPrint.enqueue([
   { id: 'ord-employee-connected:cuisson', createdAt: Date.now(), payload: { title: 'CUISSON', items: [{ name: 'Tajine serveur' }] } },
 ], { remote: 'connected' });
 ok('Lancer la commande imprime sur la caisse désignée comme hub dont la cuisine est connectée', result.accepted === 1);
+ok('le bon serveur entre dans la file marqué distant : si le hub passe à un autre poste, il lui est rendu',
+  app.KiwiKitchenPrint._readQueue().some((job) => job.id === 'ord-employee-connected:cuisson' && job.remote === true));
 await wait(90);
 ok('le bon employé sort sans confirmation caisse ni hub manuel',
   printed.length === 1 && printed[0].items[0].name === 'Tajine serveur');
@@ -217,10 +224,6 @@ ok('la caisse charge la file durable après le relais canonique',
   /kitchen-relay\.js[^]*kitchen-print-queue\.js/.test(caisse));
 ok('les commandes distantes acceptées appellent bien le papier',
   /o\.status === 'accepted'\) printKitchenTickets\(t, t\.items, \{[^]*?o\.mode === 'table' && o\.session && o\.server \? 'connected' : true/.test(caisse));
-ok('une commande serveur distante reste réservée au hub exclusif',
-  /\(options\.remote === true \|\| options\.remote === 'connected'\) && !isHub\(\)/.test(source)
-  && /skipped: 'not-print-hub'/.test(source)
-  && /remote: options\.remote === true \|\| options\.remote === 'connected'/.test(source));
 ok('la caisse qui accepte imprime localement sans exiger le bail du hub',
   /confirmAccepted\(order\)[^]*?localKitchenAction: true/.test(caisse));
 ok('une commande en attente devenue acceptée déclenche aussi son bon',

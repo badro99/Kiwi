@@ -257,7 +257,9 @@
               }),
               replayed: !!j.replayed, awaitingTill: j.status === 'pending',   // la caisse valide d'abord (features.serveurValidation)
             };
-            const remaining = currentOrder.some((line) => Math.max(0, (+line.qty || 0) - (+line.sentQty || 0)) > 0 && !svCourseAsk('held', { tableId, l: line, all: currentOrder }));
+            /* Une ligne sans `id` ne partira jamais (déjà comptée dans `dropped`) : la relancer
+               faisait répondre « NON envoyée » à un envoi dont la cuisine avait reçu le reste. */
+            const remaining = currentOrder.some((line) => line && line.id && Math.max(0, (+line.qty || 0) - (+line.sentQty || 0)) > 0 && !svCourseAsk('held', { tableId, l: line, all: currentOrder }));
             if (!remaining) return result;
             return svSendOrderBatch(tableId).then((nextResult) => nextResult.ok ? result : nextResult);
           }

@@ -253,9 +253,40 @@ ok('refund reconciliation metadata survives a till reload',
 ok('accepted server/feed evidence retires the capability and closes recovery',
   /kiwi:money-sync/.test(caisse) && /entry\.refundSynced = true/.test(caisse)
   && /entry\.refundActor\.approval = ''/.test(caisse));
-ok('IndexedDB refreshes only the same scoped command during manager reconciliation',
-  /opts\.replaceExisting/.test(offlineDb) && /existing\.tenant !== scope\.tenant/.test(offlineDb)
-  && /payload: clone\(payload\), state: 'pending'/.test(offlineDb));
+/* The real outbox (assets/offline-db.js) on an in-memory Dexie stand-in:
+   only the same scoped command is refreshed when a manager re-approves. */
+{
+  const rows = new Map();
+  const table = {
+    get: async (id) => (rows.has(id) ? structuredClone(rows.get(id)) : undefined),
+    add: async (row) => { if (rows.has(row.id)) throw new Error('ConstraintError'); rows.set(row.id, structuredClone(row)); return row.id; },
+    update: async (id, patch) => { if (!rows.has(id)) return 0; rows.set(id, { ...rows.get(id), ...structuredClone(patch) }); return 1; },
+  };
+  function Dexie() { this.outbox = table; this.meta = { get: async () => undefined, put: async () => {} }; }
+  Dexie.prototype.version = function () { return { stores() {} }; };
+  Dexie.prototype.open = async function () { return this; };
+  Dexie.prototype.close = function () {};
+  Dexie.prototype.transaction = function (_mode, _t, fn) { return Promise.resolve().then(fn); };
+  const win = { Dexie, addEventListener() {}, dispatchEvent() {}, crypto: { randomUUID: () => 'u-' + Math.random() } };
+  vm.runInNewContext(offlineDb, { window: win, navigator: {}, structuredClone, CustomEvent: function () {}, Promise, Date, Math, JSON, String, Number, Set, Error, console });
+  const K = win.KiwiOffline;
+  const first = await K.enqueue('refund', 'shop-a', { id: 'rf-1', approval: 'old-proof', amountCents: 3500 });
+  rows.set('rf-1', { ...rows.get('rf-1'), state: 'dead', attempts: 7, lastError: 'approval-expired' });
+  const plain = await K.enqueue('refund', 'shop-a', { id: 'rf-1', approval: 'new-proof', amountCents: 3500 });
+  ok('a replayed refund without the manager flag stays as it was',
+    first.ok && !first.duplicate && plain.duplicate && !plain.replaced && rows.get('rf-1').payload.approval === 'old-proof' && rows.get('rf-1').state === 'dead');
+  const fresh = await K.enqueue('refund', 'shop-a', { id: 'rf-1', approval: 'new-proof', amountCents: 3500 }, { replaceExisting: true });
+  const row = rows.get('rf-1');
+  ok('manager reconciliation refreshes that command: new proof, pending, attempts reset, same scope',
+    fresh.replaced && row.payload.approval === 'new-proof' && row.state === 'pending' && row.attempts === 0 && !row.lastError
+    && row.tenant === 'shop-a' && row.channel === 'refund');
+  let refused = '';
+  try { await K.enqueue('refund', 'shop-b', { id: 'rf-1', approval: 'stolen' }, { replaceExisting: true }); } catch (e) { refused = e.message; }
+  ok('another store cannot refresh it', /another scope/.test(refused) && rows.get('rf-1').payload.approval === 'new-proof');
+  refused = '';
+  try { await K.enqueue('sales', 'shop-a', { id: 'rf-1', approval: 'x' }, { replaceExisting: true }); } catch (e) { refused = e.message; }
+  ok('nor another channel of the same store', /another scope/.test(refused) && rows.get('rf-1').channel === 'refund');
+}
 ok('dashboard revenue subtracts its dedicated refund store', /realRefundList\(\)/.test(dashboard) && /revenue\s*-=?\s*Math\.abs/.test(dashboard));
 ok('generated reports consume signed refund events', /KiwiRefunds/.test(report) && /out\.revenue\s*\+=\s*amount/.test(report));
 ok('dashboard transaction rows render refunds without counting them as sales', /const refunds\s*=/.test(transactions) && /kind\s*!==\s*'refund'/.test(transactions));

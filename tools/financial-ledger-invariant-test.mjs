@@ -15,8 +15,6 @@ assert.doesNotMatch(interactive, /KiwiSales\.add\s*\(/, 'dashboard must never cr
 assert.doesNotMatch(hotel, /KiwiSales\.add\s*\(/, 'hotel must never create browser-only money');
 assert.match(interactive, /KiwiLive\?\.postSale\?\.\(sale\)/, 'dashboard money enters central ledger');
 assert.match(hotel, /live\.postSale\(/, 'hotel money enters central ledger');
-assert.match(report, /feedIsAuthoritative\(day\)/, 'daily report recognizes completed central feed');
-assert.match(report, /snap && !feedIsAuthoritative\(day\)/, 'a stale Z snapshot cannot override completed ledger totals');
 assert.match(caisse, /reconcileJournalSales\(\)/, 'close reconciles the service before clearing');
 assert.match(live, /WRITE-AHEAD COPY/, 'payment queue has synchronous crash protection');
 
@@ -43,5 +41,22 @@ ctx.window.KiwiLive.status = () => ({ on: true, backfillComplete: false });
 assert.equal(ctx.feedIsAuthoritative('day'), false, 'run: incomplete feed cannot supersede the snapshot');
 ctx.window.KiwiLive.status = () => { throw Error('offline'); };
 assert.equal(ctx.feedIsAuthoritative('day'), false);
+
+/* Run: the day's totals as the dashboard shows them (totalsFor). A Z snapshot
+ * taken before the feed completed says 999 MAD; once the central feed is
+ * complete it wins, and the stale snapshot cannot override it. */
+const take = (name) => declaration(report.slice(report.indexOf('  function ' + name + '(')), name);
+vm.runInContext(take('snapMissesSales') + '\n' + take('isClosed') + '\n' + take('totalsFor'), ctx);
+const staleZ = { net: 999, gross: 999, txns: 40, closedAt: 9 };
+ctx.DR = () => ({ dayBounds: () => ({ from: 10, to: 20 }), normSale: (x) => x, model: ctx.KiwiDayReportModel, load: () => staleZ });
+ctx.window.KiwiLive.status = () => ({ on: true, backfillComplete: true });
+assert.equal(Math.round(ctx.totalsFor('day').net * 100), 1025, 'run: a completed feed supersedes a stale Z snapshot');
+assert.equal(ctx.totalsFor('day').closed, true, 'run: the snapshot still says the day was closed');
+ctx.window.KiwiLive.status = () => ({ on: true, backfillComplete: false });
+assert.equal(ctx.totalsFor('day').net, 999, 'run: an incomplete feed leaves the closed Z in charge');
+staleZ.txns = 0; staleZ.gross = 0;
+assert.equal(Math.round(ctx.totalsFor('day').net * 100), 1025, 'run: a snapshot that misses known sales never hides them');
+staleZ.txns = 1; staleZ.gross = 2.5;
+assert.equal(Math.round(ctx.totalsFor('day').net * 100), 1025, 'run: nor one that has the count but not the amount');
 
 console.log('financial ledger invariant: PASS');

@@ -458,8 +458,9 @@ import { createShiftEditor } from './planning/shift-editor.js?v=5';
       let safe = String(value == null ? '' : value);
       /* Excel, Numbers and LibreOffice may execute cells beginning with a
          formula sigil. Employee names/roles are merchant data, so keep them
-         literal even when somebody is genuinely called "@samir". */
-      if (/^[=+\-@]/.test(safe)) safe = "'" + safe;
+         literal even when somebody is genuinely called "@samir". A tab or a
+         carriage return in front of a sigil is a formula too (OWASP). */
+      if (/^[=+\-@\t\r]/.test(safe)) safe = "'" + safe;
       return `"${safe.replace(/"/g, '""')}"`;
     };
     const rows = [L.head];

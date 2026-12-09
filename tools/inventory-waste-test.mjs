@@ -29,10 +29,6 @@ const stockSyncSrc = fs.readFileSync(path.join(ROOT, 'assets/caisse-stock-sync.j
 const stockDashSrc = stockTestSource(ROOT);
 const ledgerSrc = fs.readFileSync(path.join(ROOT, 'assets/inventory-ledger.js'), 'utf8');
 
-// ── 1. Caisse Stock Sync Adapter — actor attribution in move() ──────────────
-ok(/function move\(id, qty, reason, refId, unitCost, meta, actor\)/.test(stockSyncSrc), 'move() signature accepts actor parameter');
-ok(/meta\.actorId/.test(stockSyncSrc) && /resolvedActor/.test(stockSyncSrc), 'move() extracts actor name and meta.actorId');
-
 // ── 2. Ledger and Waste Reason Engine ───────────────────────────────────────
 const fakeStorage = new Map();
 const windowMock = {
@@ -84,6 +80,38 @@ ok(revMov && revMov.qty === 2.5, 'reversal movement is positive');
 ok(revMov.reversalOf === wasteMov.id, 'reversal points to original waste movement ID');
 ok(revMov.reason === 'manual', 'reversal reason is manual');
 ok(KiwiInventory.balance('tomates-fraiches') === 20, 'balance restored to 20 kg after reversal');
+
+// ── 1. Caisse Stock Sync Adapter: the shipped move() writes who did it ─────
+/* assets/caisse-stock-sync.js runs against the ledger above: the cashier comes
+ * from the actor given, then meta, then the open shift; an operation id makes a
+ * replay return the first movement and a different replay refuse. */
+{
+  const stockWin = {
+    KiwiInventory, currentCashier: { id: 'usr-shift', name: 'Salma' }, addEventListener() {},
+    KiwiCloudDoc: { currentSlug: () => 'test-waste-venue', attach: () => ({ bind: () => Promise.resolve(false), pull: () => Promise.resolve(false) }) },
+  };
+  const doc = { readyState: 'complete', addEventListener() {} };
+  new Function('window', 'localStorage', 'document', stockSyncSrc)(stockWin, windowMock.localStorage, doc);
+  const S = stockWin.KiwiCaisseStock;
+  const byObj = S.move('tomates-fraiches', -1, 'loss', 'w-1', 12.5, { wasteReason: 'casse' }, { id: 'usr-karim', name: ' Karim B. ' });
+  ok(byObj && byObj.actor === 'Karim B.' && byObj.meta.actorId === 'usr-karim' && byObj.meta.wasteReason === 'casse',
+    'move() takes the cashier name and id from the actor object');
+  const byStr = S.move('tomates-fraiches', -1, 'loss', 'w-2', 12.5, null, 'Nadia');
+  ok(byStr && byStr.actor === 'Nadia' && byStr.meta.actorId === 'usr-shift', 'a name alone keeps the open shift as actorId');
+  const byMeta = S.move('tomates-fraiches', -1, 'loss', 'w-3', 12.5, { actorName: 'Youssef', actorId: 'usr-y' });
+  ok(byMeta && byMeta.actor === 'Youssef' && byMeta.meta.actorId === 'usr-y', 'move() reads meta.actorName when no actor is given');
+  const byShift = S.move('tomates-fraiches', -1, 'loss', 'w-4', 12.5);
+  ok(byShift && byShift.actor === 'Salma' && byShift.meta.actorId === 'usr-shift', 'with nothing given, the open shift signs the movement');
+  ok(KiwiInventory.balance('tomates-fraiches') === 16, 'four 1 kg losses leave 16 kg');
+  const op = { operationId: 'waste-op-1', wasteReason: 'perime' };
+  const first = S.move('tomates-fraiches', -2, 'loss', 'w-5', 12.5, op, 'Karim B.');
+  const replay = S.move('tomates-fraiches', -2, 'loss', 'w-5', 12.5, op, 'Karim B.');
+  ok(first && replay && replay.id === first.id && KiwiInventory.balance('tomates-fraiches') === 14, 'a replayed operation is written once');
+  ok(S.move('tomates-fraiches', -3, 'loss', 'w-5', 12.5, op, 'Karim B.') === null && KiwiInventory.balance('tomates-fraiches') === 14,
+    'the same operation id with another quantity is refused');
+  ok(S.move('tomates-fraiches', -1, 'loss', 'w-6', 12.5, { operationId: 'bad id!' }) === null, 'a malformed operation id writes nothing');
+  ok(S.move('tomates-fraiches', 0, 'loss', 'w-7') === null, 'a zero quantity writes nothing');
+}
 
 // ── 3. Caisse UI Source Inspection ──────────────────────────────────────────
 ok(/data-sk-newwaste|sk-new-waste-btn/.test(caisseSrc), 'caisse has primary button to declare waste on Vue d\'ensemble');
