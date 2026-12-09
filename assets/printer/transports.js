@@ -404,15 +404,19 @@
     }).then(function (r) {
       if (r && r.ok) { nativeFailureCount = 0; return { ok: true, via: 'socket', bytes: Number(r.bytes) || bytes.length }; }
       var reason = (r && r.code) || 'socket-unreachable'; noteNativeFailure(reason);
-      return { ok: false, reason: reason };
+      /* The plugin says `uncertain` once the connection was open and bytes left:
+         the ticket may already be on paper (send-timeout, send-failed). */
+      return r && r.uncertain ? { ok: false, reason: reason, uncertain: true } : { ok: false, reason: reason };
     }, function (e) {
       var reason = (e && (e.code || e.message)) || 'socket-unreachable'; noteNativeFailure(reason);
-      return { ok: false, reason: reason };
+      return e && (e.uncertain || (e.data && e.data.uncertain)) ? { ok: false, reason: reason, uncertain: true } : { ok: false, reason: reason };
     });
   }
   function nativeSocketFirst(bytes, target, next) {
     if (!nativeSocket() || !nativeSocketTarget(target)) return next();
-    return nativeSocketSend(bytes, target).then(function (r) { return r.ok ? r : next(); }, next);
+    /* An uncertain send stops here, like a bridge timeout after sending: handing
+       the same ticket to the bridge or the relay would print it twice. */
+    return nativeSocketSend(bytes, target).then(function (r) { return r.ok || r.uncertain ? r : next(); }, next);
   }
 
   /* ── transport C: the bridge · to a TCP printer, or to one the OS already has ──
