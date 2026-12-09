@@ -47,6 +47,7 @@ import serveurTestSource from './serveur-test-source.cjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readStylesheet } from './stylesheet-source.cjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -74,7 +75,7 @@ function styleOf(src) {
   return (m ? m[1] : '').replace(/\/\*[\s\S]*?\*\//g, '');
 }
 const CUISINE_CSS = styleOf(CUISINE);
-const SERVEUR_CSS = read('assets/serveur-shell.css').replace(/\/\*[\s\S]*?\*\//g, '') + styleOf(SERVEUR);
+const SERVEUR_CSS = readStylesheet('assets/serveur-shell.css').replace(/\/\*[\s\S]*?\*\//g, '') + styleOf(SERVEUR);
 
 /* Déclarations seules — la partie droite d'une propriété CSS, jamais une
    définition de jeton (`--x: #abc`) ni un commentaire. */

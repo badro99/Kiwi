@@ -1,0 +1,511 @@
+/* serveur-shell, file 6 of 6, linked right after serveur-shell-payment.css. The map is at the top of serveur-shell.css. */
+    /* ===========================================================
+       Clock-in animation — Apple-style spring transitions
+       =========================================================== */
+    .ci-btn { position: relative; overflow: hidden; }
+    .ci-btn-check {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transform: scale(0.4);
+      pointer-events: none;
+    }
+    .ci-btn-check svg { width: 28px; height: 28px; color: var(--on-accent); stroke-width: 3; }
+    .ci-btn.is-loading {
+      background: var(--emerald);
+      box-shadow: 0 8px 32px rgba(63,182,122,0.45), 0 0 0 6px rgba(63,182,122,0.18);
+      pointer-events: none;
+    }
+    .ci-btn.is-loading > i,
+    .ci-btn.is-loading > span:not(.ci-btn-check) {
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+    .ci-btn.is-loading .ci-btn-check {
+      animation: ci-check-pop 480ms cubic-bezier(0.34, 1.45, 0.5, 1) 160ms forwards;
+    }
+    @keyframes ci-check-pop {
+      0%   { opacity: 0; transform: scale(0.4); }
+      55%  { opacity: 1; transform: scale(1.15); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* Clock-in screen leaves the stage */
+    .screen-clockin.is-leaving {
+      animation: clockin-leave 540ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+    }
+    @keyframes clockin-leave {
+      0%   { transform: scale(1); opacity: 1; filter: blur(0); }
+      100% { transform: scale(1.08); opacity: 0; filter: blur(6px); }
+    }
+
+    /* Main app zooms in like opening an iOS app */
+    .screen-main.is-entering {
+      animation: main-enter 640ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* Hide main app until greeting flash finishes (added on screen-main,
+     * removed when we trigger .is-entering) so the greeting flash fully
+     * covers the area while it fades in. */
+    .screen-main.is-pre-hidden { opacity: 0; pointer-events: none; }
+
+    /* ===========================================================
+       GREETING FLASH (post clock-in, pre main screen).
+       Scoped inside .app via position:absolute so on desktop the
+       phone-frame bezel stays visible around it. On mobile (<500px)
+       .app already fills the viewport so this fills the viewport too.
+       Mirrors the dashboard intro: slide-up h1 → typewriter reveal
+       → caret → fade out + dive in.
+       =========================================================== */
+    .kiwi-greet {
+      position: absolute; inset: 0; z-index: 200;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(160deg, var(--bg) 0%, var(--surface-2) 55%, var(--surface-3) 100%);
+      opacity: 0; pointer-events: none;
+      visibility: hidden;
+      transition: opacity 600ms cubic-bezier(0.32, 0.72, 0, 1);
+      will-change: opacity;
+    }
+    .kiwi-greet::before {
+      content: ""; position: absolute; inset: 0; z-index: 0;
+      background:
+        radial-gradient(60% 50% at 15% 30%, rgba(31,93,60,0.10), transparent 60%),
+        radial-gradient(50% 45% at 85% 80%, rgba(125,242,176,0.10), transparent 60%);
+      pointer-events: none;
+    }
+    .kiwi-greet.is-visible { opacity: 1; visibility: visible; }
+    .kiwi-greet-inner {
+      position: relative; z-index: 1;
+      padding: 0 22px;
+      text-align: center;
+      transform: translateY(22px) scale(0.97);
+      opacity: 0;
+      transition: transform 700ms cubic-bezier(0.32, 0.72, 0, 1), opacity 700ms ease;
+    }
+    .kiwi-greet.is-visible .kiwi-greet-inner {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    .kiwi-greet h1 {
+      margin: 0; line-height: 1.15;
+      font-size: 38px; font-weight: 600; letter-spacing: -0.030em;
+      color: var(--ink);
+      text-shadow: 0 2px 6px rgba(10,15,13,0.05);
+      white-space: nowrap;
+    }
+    .kiwi-greet h1 em {
+      font-family: var(--serif); font-weight: 400;
+      color: var(--forest-ink);
+      display: inline;
+    }
+    .kiwi-greet h1 .em-clip {
+      position: relative;
+      display: inline-block;
+      overflow: hidden;
+      max-width: 0;
+      white-space: nowrap;
+      vertical-align: top;
+      transition: max-width 820ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .kiwi-greet h1 .em-clip.is-revealed { max-width: var(--em-w, 400px); }
+    .kiwi-greet h1 .em-clip.is-typing::after {
+      content: '';
+      position: absolute;
+      right: 0; top: 18%; bottom: 16%;
+      width: 2px;
+      background: var(--forest);
+      animation: kw-greet-cursor 0.7s steps(1) infinite;
+    }
+    @keyframes kw-greet-cursor {
+      0%, 55%   { opacity: 1; }
+      56%, 100% { opacity: 0; }
+    }
+    .kiwi-greet-sub {
+      font-family: var(--mono); font-size: 10.5px;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--ink-3);
+      margin-top: 18px;
+    }
+    .kiwi-greet-sub em {
+      font-family: var(--serif);
+      text-transform: none; letter-spacing: normal;
+      color: var(--forest-ink);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .kiwi-greet, .kiwi-greet-inner { transition: opacity 180ms ease !important; }
+      .kiwi-greet h1 .em-clip { transition: none !important; }
+      .kiwi-greet h1 .em-clip.is-revealed { max-width: var(--em-w, 400px) !important; }
+      .kiwi-greet h1 .em-clip.is-typing::after { animation: none !important; opacity: 0; }
+    }
+    @keyframes main-enter {
+      0%   { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1);   opacity: 1; }
+    }
+    /* Stagger inner content rise */
+    .tab-tables.is-fresh > * {
+      animation: rise-in 580ms cubic-bezier(0.32, 0.72, 0, 1) both;
+    }
+    .tab-tables.is-fresh > *:nth-child(1) { animation-delay: 120ms; }
+    .tab-tables.is-fresh > *:nth-child(2) { animation-delay: 220ms; }
+    .tab-tables.is-fresh > *:nth-child(3) { animation-delay: 320ms; }
+    .tab-tables.is-fresh > *:nth-child(4) { animation-delay: 420ms; }
+    @keyframes rise-in {
+      from { transform: translateY(18px); opacity: 0; }
+      to   { transform: translateY(0);   opacity: 1; }
+    }
+
+    /* Welcome banner — auto-dismissing celebration */
+    .welcome-banner {
+      position: absolute;
+      top: calc(var(--topbar-h) + max(var(--kiwi-safe-top, env(safe-area-inset-top)), 14px) + 14px);
+      left: 16px; right: 16px;
+      background: var(--gradient);
+      color: var(--on-accent);
+      border-radius: var(--r-xl, 24px);
+      padding: 14px 18px;
+      display: flex; align-items: center; gap: 12px;
+      box-shadow: var(--elev-accent);
+      z-index: 80;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-20px) scale(0.96);
+    }
+    .welcome-banner.is-visible {
+      animation: welcome-show 4000ms var(--spring) forwards;
+    }
+    @keyframes welcome-show {
+      0%   { opacity: 0; transform: translateY(-20px) scale(0.96); }
+      10%  { opacity: 1; transform: translateY(0)     scale(1);   }
+      88%  { opacity: 1; transform: translateY(0)     scale(1);   }
+      100% { opacity: 0; transform: translateY(-12px) scale(0.98); }
+    }
+    .wb-icon {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(255,255,255,0.22);
+      display: flex; align-items: center; justify-content: center;
+      flex: 0 0 36px;
+    }
+    .wb-icon svg { width: 18px; height: 18px; }
+    .wb-text { flex: 1; min-width: 0; }
+    .wb-line1 { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+    .wb-line2 { font-size: 11.5px; margin-top: 2px; opacity: 0.9; }
+
+    /* ===========================================================
+       Scope toggle (Mes tables / Collègues) — segmented control
+       =========================================================== */
+    .scope-toggle {
+      display: flex;
+      background: var(--paper-mute);
+      border-radius: var(--r-md);
+      padding: 3px;
+      gap: 2px;
+      margin-bottom: 8px;
+    }
+    .scope-btn {
+      min-height: 44px;
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 12.5px; font-weight: 600;
+      color: var(--ink-3);
+      letter-spacing: -0.005em;
+      transition: background 220ms ease, color 220ms ease, box-shadow 220ms ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .scope-btn .scope-count {
+      font-size: 10.5px;
+      /* No dimming: ink-3 at 60 % fell to 3.81:1 on the dark switch (axe,
+         surface-matrix-apps). The smaller size sets the count apart. */
+      opacity: 1;
+      font-feature-settings: "tnum" 1;
+      letter-spacing: -0.01em;
+    }
+    .scope-btn.is-active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 0 0 0.5px rgba(0,0,0,0.04);
+    }
+    .scope-btn.is-active .scope-count { opacity: 0.7; }
+
+    /* Section big title for "Vos tables ce soir" */
+    .scope-title {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 400;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+      margin: 8px 4px 4px;
+      display: flex; align-items: baseline; justify-content: space-between;
+    }
+    .scope-title .scope-count-pill {
+      font-family: var(--sans);
+      font-style: normal;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--mint-tint);
+      color: var(--forest-ink);
+      letter-spacing: -0.01em;
+    }
+
+    /* Colleague pause alert (shown in "Mes tables" view) */
+    .colleague-alert {
+      background: var(--warn-soft-bg);
+      color: var(--ink);
+      border: 1px solid rgba(199,117,38,0.24);
+      border-radius: 11px;
+      padding: 8px 10px;
+      display: flex; align-items: center; gap: 12px;
+      box-shadow: none;
+      cursor: pointer;
+      transition: transform 100ms ease, filter 150ms ease;
+    }
+    .colleague-alert:active { transform: scale(0.99); }
+    .colleague-alert-icon {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--warn-soft-bg); color: var(--warn-soft-ink);
+      display: flex; align-items: center; justify-content: center;
+      flex: 0 0 28px;
+    }
+    .colleague-alert-icon svg { width: 15px; height: 15px; }
+    .colleague-alert-text { flex: 1; min-width: 0; }
+    .colleague-alert-title { font-size: 12.5px; font-weight: 700; letter-spacing: -0.005em; }
+    .colleague-alert-sub { font-size: 11px; margin-top: 1px; color: var(--ink-3); }
+    .colleague-alert-chev { width: 18px; height: 18px; opacity: 0.7; flex: 0 0 18px; }
+
+    /* Colleague subsection header */
+    .colleague-header {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 8px;
+    }
+    .colleague-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--fill-strong);
+      color: var(--on-strong);
+      font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex: 0 0 32px;
+      letter-spacing: -0.01em;
+    }
+    .colleague-avatar.on-pause {
+      background: linear-gradient(135deg, var(--pause-lo), var(--pause-hi));
+    }
+    .colleague-avatar.is-me {
+      background: var(--gradient);
+    }
+    .colleague-you {
+      font-weight: 400;
+      color: var(--forest-ink);
+      font-size: 11px;
+      letter-spacing: -0.005em;
+    }
+    .colleague-info { flex: 1; min-width: 0; }
+    .colleague-name { font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -0.005em; }
+    .colleague-status {
+      font-size: 11px;
+      color: var(--ink-4);
+      margin-top: 1px;
+    }
+    .colleague-status.on-pause {
+      color: var(--danger-mute);
+      font-weight: 600;
+    }
+    .colleague-count {
+      font-size: 11px; color: var(--ink-4);
+      font-feature-settings: "tnum" 1;
+    }
+
+    /* Server initials badge on table cards (collègues view only) */
+    .tc-server-chip {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--ink-3);
+      background: rgba(0,0,0,0.06);
+      padding: 1px 6px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+      margin-left: 6px;
+    }
+    .table-card[data-status="bgha-ykhlass"] .tc-server-chip,
+    .table-card[data-status="ka-tkhdam"]    .tc-server-chip {
+      background: rgba(255,255,255,0.22);
+      color: var(--on-accent);
+    }
+
+    /* Empty state for own tables when filter has no matches */
+    .scope-empty {
+      padding: 32px 20px;
+      text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      background: var(--paper-soft);
+      border-radius: var(--r-lg);
+    }
+    .scope-empty svg { width: 28px; height: 28px; color: var(--ink-4); opacity: 0.4; }
+    .scope-empty p { margin: 0; font-size: 13px; color: var(--ink-3); max-width: 220px; line-height: 1.5; }
+
+    /* ---------- Reduced motion ---------- */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+
+    /* ---------- Focus ----------
+       This app had no focus styling at all — the only one of the four staff
+       surfaces with none. It is a touch app, so this is invisible in normal
+       use, which is exactly why it went missing: nobody driving it with a
+       thumb ever needed it.
+
+       It still has to exist. The handset is handed to a new server on their
+       first shift with VoiceOver or Switch Control already on, and an
+       external keyboard is how the demo gets driven on a laptop. :focus-visible
+       means a thumb never sees the ring, so nothing changes for the ordinary
+       case.
+
+       Forest stays visible against the app's white and pale-green surfaces. */
+    :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+      outline: 2px solid var(--forest);
+      outline-offset: 2px;
+    }
+
+    /* ===========================================================
+       Design 2027 · finishing pass (kiwiSkin2027:team only)
+       Every rule below is scoped to html[data-skin-2027="team"], so the
+       shipped app (flag off) is byte-for-byte what it was.
+       =========================================================== */
+    /* The sign-in and the demo pad: centred while they fit, scrollable from
+       the top when they do not (a centred flex column that overflows cuts its
+       top off, out of reach). Clear the notch and the home bar. */
+    html[data-skin-2027="team"] #screen-pin {
+      justify-content: flex-start;
+      overflow-y: auto;
+      padding-top: max(24px, calc(var(--kiwi-safe-top, env(safe-area-inset-top)) + 12px));
+      padding-bottom: max(24px, calc(var(--kiwi-safe-bottom, env(safe-area-inset-bottom)) + 12px));
+    }
+    html[data-skin-2027="team"] #screen-pin > .pin-top { margin-top: auto; }
+    html[data-skin-2027="team"] #screen-pin > .pin-foot { margin-bottom: auto; }
+    html[data-skin-2027="team"] :is(.screen-pin, .screen-clockin) > .app-reload { right: auto; inset-inline-end: 18px; }
+    /* The note under the form: a sentence, set as one (no capitals, no
+       tracking, no orphan word). */
+    html[data-skin-2027="team"] .pin-foot {
+      font-family: inherit; font-size: 13px; line-height: 1.4;
+      letter-spacing: 0; text-transform: none;
+      max-width: 30ch; text-wrap: balance;
+    }
+    html[data-skin-2027="team"] .k-team-reason { text-wrap: pretty; }
+    /* The code step: the note about accounts has done its job, and on a
+       phone the brand steps aside too (§18.10 starts at the identity line),
+       so the pad and Change e-mail fit without scrolling. */
+    html[data-skin-2027="team"] #screen-pin[data-k-team-step="code"] > .pin-foot { display: none; }
+    html[data-skin-2027="team"] #screen-pin[data-k-team-step="code"] > .k-team-signin { margin-bottom: auto; }
+    @media (max-height: 900px) {
+      html[data-skin-2027="team"] #screen-pin[data-k-team-step="code"] > .pin-top { display: none; }
+      html[data-skin-2027="team"] #screen-pin[data-k-team-step="code"] > .k-team-signin { margin-top: auto; }
+    }
+    /* Arabic is never tracked or set in capitals: spacing pulls its letters
+       apart. The brand line and the note get a size Arabic can be read at. */
+    html[data-skin-2027="team"]:lang(ar) body * { letter-spacing: 0; }
+    html[data-skin-2027="team"]:lang(ar) :is(.pin-tagline, .pin-foot) { font-family: inherit; font-size: 13px; }
+    /* A Latin name inside Arabic keeps its full stop at its end. */
+    html[data-skin-2027="team"] :is(.tb-name, .profil-name) { unicode-bidi: plaintext; }
+    html[data-skin-2027="team"][dir="rtl"] :is(.tb-name, .profil-name) { text-align: right; }
+    /* Cards that were set flush left read from the start in Arabic too (the
+       menu card's category sat under its Options flag). No change in LTR. */
+    html[data-skin-2027="team"] :is(.table-card, .void-reason-chip, .menu-item, .notification-card, .split-tab, .split-pool-item) { text-align: start; }
+
+    /* Focus: the kit's ring, which reads on the dark floor as well as the
+       light one (forest on the night green was close to invisible). */
+    html[data-skin-2027="team"] :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+      outline: var(--k-focus-w, 2px) solid var(--k-focus);
+    }
+
+    /* Chips: one anatomy in both tabs. The menu's category chips were 34
+       tall beside the tables' 44, and grew on selection inside a row that
+       clips them. The count sits after the label in both directions. */
+    html[data-skin-2027="team"] .cat-pill {
+      min-height: 44px; display: inline-flex; align-items: center;
+      padding-block: 7px;
+    }
+    html[data-skin-2027="team"] .cat-pill.is-active { transform: none; }
+    html[data-skin-2027="team"] :is(.cat-pill, .filter-chip) .count { margin-left: 0; margin-inline-start: 5px; }
+    html[data-skin-2027="team"] .menu-context-close { position: relative; }
+    html[data-skin-2027="team"] .menu-context-close::after { content: ""; position: absolute; inset: -8px; }
+    html[data-skin-2027="team"] .step-btn::after { inset: -10px; }
+    html[data-skin-2027="team"] :is(.opt-pill, .split-chip, .cash-preset) {
+      min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+    }
+    html[data-skin-2027="team"] .split-chip { min-width: 44px; }
+    html[data-skin-2027="team"] .split-cancel-link {
+      display: flex; align-items: center; justify-content: center;
+      width: 100%; min-height: 44px; margin-top: 4px;
+      font-size: 15px; font-weight: 500; color: var(--ink-2);
+    }
+
+    /* Menu cards: the flag and the category are read, not deciphered (8 and
+       9.5 px were below every caption on the floor), and the flag sits at
+       the leading-end corner in both directions. */
+    html[data-skin-2027="team"] .menu-item-cat { font-size: 10.5px; }
+    html[data-skin-2027="team"] .menu-item-optflag { font-size: 10px; right: auto; inset-inline-end: 9px; }
+    html[data-skin-2027="team"] .menu-grid { padding-bottom: 88px; }
+
+    /* A table's second line never wraps under its amount: it ends in an
+       ellipsis (the 360 list beside an open table was the tight case). */
+    html[data-skin-2027="team"] .tc-line2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* « 30 MAD » passait sur deux lignes dans une carte du menu à 360 px dès qu'un article était au panier (audit 13). */
+    .menu-item-price { white-space: nowrap; }
+    /* En arabe « 530 MAD » se lisait « MAD 530 » au paiement (audit 13) : le montant est un îlot latin. */
+    html[dir="rtl"] :is(#pc-total, .modal-amount, .cash-rendu .val, .cash-success-rendu, .cash-preset) { direction: ltr; unicode-bidi: isolate; }
+
+    /* The cash field is a number, not a spinner. */
+    html[data-skin-2027="team"] .cash-input { -moz-appearance: textfield; appearance: textfield; }
+    html[data-skin-2027="team"] .cash-input::-webkit-inner-spin-button,
+    html[data-skin-2027="team"] .cash-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    /* Sheets: the home bar never sits on a button, and the pinned footer of
+       the options and set-menu sheets is the sheet's own colour (in the dark
+       it drew a lighter band above Add). */
+    html[data-skin-2027="team"] .modal { padding-bottom: max(24px, calc(var(--kiwi-safe-bottom, env(safe-area-inset-bottom)) + 12px)); }
+    html[data-skin-2027="team"] :is(.opt-foot, .fml-foot) { padding-bottom: var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)); }
+    html[data-skin-2027="team"][data-theme="dark"] :is(.opt-foot, .fml-foot) { background: #0E1E17; }
+
+    /* The table's actions on a short phone (iPhone SE): the same buttons,
+       44 tall, so the order above them keeps room to be read. */
+    @media (max-height: 700px) {
+      html[data-skin-2027="team"] .td-footer { gap: 6px; padding-top: 10px; }
+      html[data-skin-2027="team"] .td-footer .td-btn { height: 44px; }
+    }
+
+    /* iPad and wider. The menu takes as many columns as fit; the order bar
+       floats over the menu, clear of the rail, not under it; a sheet is a
+       centred card at its phone width instead of a 1 440 wide strip. */
+    @media (min-width: 600px) {
+      html[data-skin-2027="team"] .menu-grid { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); }
+    }
+    @media (min-width: 768px) {
+      html[data-k-team-split] body .menu-cart-bar {
+        inset-inline: 104px 16px;
+        bottom: max(16px, var(--kiwi-safe-bottom, env(safe-area-inset-bottom)));
+        max-width: 560px; margin-inline: auto;
+      }
+      html[data-skin-2027="team"] .modal-veil { padding: 24px; }
+      html[data-skin-2027="team"] .modal {
+        max-width: 560px; max-height: calc(100% - 48px);
+        border-radius: var(--r-2xl, 32px);
+        border: 1px solid var(--line);
+      }
+      html[data-skin-2027="team"][data-theme="dark"] .modal { border-color: rgba(255, 255, 255, 0.12); }
+    }
+
+/* Sweep fixes: status copy and actions retain space on short displays. */
+html[data-skin-2027="team"] .tc-line2 { white-space: normal; overflow: visible; }
+html[data-skin-2027="team"] .cat-pill.is-active .count { opacity: 1; color: var(--k-on-accent); }
+html[data-skin-2027="team"] .table-card[data-status="bgha-ykhlass"] .tc-num { background: var(--k-accent); color: var(--k-on-accent); }
+html[data-skin-2027="team"] .td-btn[data-action="cancel-table"] { background: var(--k-danger-tint); color: var(--k-danger); }
+@media (max-height: 500px) {
+  html[data-skin-2027="team"] .td-footer { flex-direction: row; overflow-x: auto; padding: 8px 16px; gap: 8px; }
+  html[data-skin-2027="team"] .td-footer :is(.td-btn-row, .td-extra-row) { display: contents; }
+  html[data-skin-2027="team"] .td-footer :is(.td-btn, .td-extra-btn) { flex: 0 0 auto; width: auto; height: 44px; margin: 0; padding-inline: 14px; white-space: nowrap; }
+  html[data-skin-2027="team"] .td-body { min-height: 0; }
+}

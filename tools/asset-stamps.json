@@ -2895,9 +2895,29 @@
     "v": "2",
     "sha": "e3b535518b573b05"
   },
+  "assets/serveur-shell-account.css": {
+    "v": "2",
+    "sha": "e668debc5ac2ab05"
+  },
+  "assets/serveur-shell-entry.css": {
+    "v": "2",
+    "sha": "be27e421db4c9afd"
+  },
+  "assets/serveur-shell-motion.css": {
+    "v": "2",
+    "sha": "7aa343c710a62b7b"
+  },
+  "assets/serveur-shell-payment.css": {
+    "v": "2",
+    "sha": "2d7214110baf348c"
+  },
+  "assets/serveur-shell-table.css": {
+    "v": "2",
+    "sha": "7926ec9d5845788d"
+  },
   "assets/serveur-shell.css": {
-    "v": "17",
-    "sha": "46fb9b812b543c98"
+    "v": "18",
+    "sha": "c7293fbc7ee424a5"
   },
   "assets/serveur/app.js": {
     "v": "9",

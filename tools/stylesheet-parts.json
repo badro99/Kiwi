@@ -18,6 +18,13 @@
       "assets/caisse-shell-gate.css",
       "assets/caisse-shell-handover.css",
       "assets/caisse-shell-floor-live.css"
+    ],
+    "assets/serveur-shell.css": [
+      "assets/serveur-shell-entry.css",
+      "assets/serveur-shell-table.css",
+      "assets/serveur-shell-account.css",
+      "assets/serveur-shell-payment.css",
+      "assets/serveur-shell-motion.css"
     ]
   }
 }

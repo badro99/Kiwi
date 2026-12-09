@@ -226,7 +226,7 @@ var SHELL = [
      dans la coquille · en silence, puisque install() avale l'échec. Et c'est
      bien /kiwi-serveur que l'application ouvre partout ailleurs. */
   '/kiwi-serveur',
-  '/assets/serveur-shell.css?v=17',
+  '/assets/serveur-shell.css?v=18', '/assets/serveur-shell-entry.css?v=2', '/assets/serveur-shell-table.css?v=2', '/assets/serveur-shell-account.css?v=2', '/assets/serveur-shell-payment.css?v=2', '/assets/serveur-shell-motion.css?v=2',
   '/assets/serveur-2027.css?v=1',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
   '/assets/serveur/app.js?v=9',

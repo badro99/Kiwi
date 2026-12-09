@@ -1,0 +1,916 @@
+/* serveur-shell, file 2 of 6, linked right after serveur-shell.css. The map is at the top of serveur-shell.css. */
+    /* ===========================================================
+       PIN LOGIN SCREEN (Ultra-Refined Luxury Surface)
+       =========================================================== */
+    .screen-pin {
+      background-color: var(--surface, #FAFAF7);
+      background-image:
+        radial-gradient(75% 55% at 50% 10%, rgba(12, 107, 78, 0.09), transparent 65%),
+        radial-gradient(60% 50% at 10% 90%, rgba(0, 255, 174, 0.08), transparent 60%),
+        radial-gradient(55% 50% at 90% 90%, rgba(12, 107, 78, 0.07), transparent 60%),
+        linear-gradient(180deg, #FAFBF8 0%, #EFF2EC 100%);
+      color: var(--ink);
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 20px;
+    }
+    :root[data-theme="dark"] .screen-pin,
+    body.theme-dark .screen-pin {
+      background-color: #04120D;
+      background-image:
+        radial-gradient(65% 50% at 50% 8%, rgba(0, 255, 174, 0.14), transparent 60%),
+        radial-gradient(70% 60% at 85% 92%, rgba(12, 107, 78, 0.32), transparent 60%),
+        radial-gradient(60% 55% at 12% 88%, rgba(4, 36, 26, 0.88), transparent 60%),
+        linear-gradient(165deg, #051811 0%, #020C08 100%);
+      color: #F5FAF7;
+    }
+
+    .pin-top {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .pin-brand {
+      display: inline-flex; align-items: center;
+      width: 110px;
+      line-height: 0;
+    }
+    .pin-brand img { display: block; width: 100%; height: auto; }
+
+    :root .logo-night { display: none; }
+    :root[data-theme="dark"] .logo-day { display: none; }
+    :root[data-theme="dark"] .logo-night { display: block; }
+    .pin-tagline {
+      font-family: var(--mono, monospace);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--atlas, #0C6B4E);
+    }
+    :root[data-theme="dark"] .pin-tagline {
+      color: #00FFAE;
+    }
+    .pin-mid {
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .pin-greeting {
+      font-family: var(--sans);
+      font-size: 24px; font-weight: 700;
+      letter-spacing: -0.03em;
+      text-align: center;
+      color: var(--ink);
+    }
+    :root[data-theme="dark"] .pin-greeting {
+      color: #F5FAF7;
+    }
+    .pin-switch {
+      border: 0; background: none; padding: 6px 10px; margin-top: -2px;
+      font: 500 13px/1.3 var(--sans); color: var(--atlas, #0B6E4F);
+      text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+    }
+    .pin-switch[hidden] { display: none; }
+    :root[data-theme="dark"] .pin-switch { color: #7DF2B0; }
+    .pin-hint {
+      font-size: 13px;
+      color: var(--ink-3, #777);
+      letter-spacing: -0.005em;
+    }
+    :root[data-theme="dark"] .pin-hint {
+      color: rgba(255, 255, 255, 0.65);
+    }
+    .pin-dots {
+      display: flex;
+      gap: 16px;
+      margin-top: 4px;
+    }
+    .pin-dots.shake { animation: pin-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+    @keyframes pin-shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .pin-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--line, rgba(0,0,0,0.12));
+      background: rgba(0, 0, 0, 0.03);
+      transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    :root[data-theme="dark"] .pin-dot {
+      border-color: rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .pin-dot.is-filled {
+      background: #0C6B4E;
+      border-color: #0C6B4E;
+      box-shadow: 0 0 0 4px rgba(12, 107, 78, 0.16), 0 4px 12px rgba(12, 107, 78, 0.25);
+      transform: scale(1.15);
+    }
+    :root[data-theme="dark"] .pin-dot.is-filled {
+      background: #00FFAE;
+      border-color: #00FFAE;
+      box-shadow: 0 0 0 4px rgba(0, 255, 174, 0.22), 0 0 16px rgba(0, 255, 174, 0.55);
+    }
+    .pin-dot.is-success { animation: pin-success-pop 360ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+    @keyframes pin-success-pop {
+      0%   { transform: scale(1.15); }
+      45%  { transform: scale(1.6); }
+      100% { transform: scale(1.2); }
+    }
+    .pin-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 72px);
+      gap: 14px; direction: ltr; /* 1 2 3 de gauche à droite, même en arabe */
+      width: auto;
+    }
+    .pin-key {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.035);
+      border: 1.5px solid rgba(0, 0, 0, 0.08);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      color: var(--ink);
+      font-size: 26px; font-weight: 600;
+      font-variant-numeric: tabular-nums lining-nums;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 160ms cubic-bezier(0.16, 1, 0.3, 1);
+      letter-spacing: -0.01em;
+      cursor: pointer;
+    }
+    :root[data-theme="dark"] .pin-key {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      color: #F5FAF7;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .pin-key:hover {
+      background: rgba(0, 0, 0, 0.07);
+      border-color: #0C6B4E;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    }
+    :root[data-theme="dark"] .pin-key:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(0, 255, 174, 0.35);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+    .pin-key:active {
+      transform: scale(0.92);
+      background: #E8F8F0;
+      border-color: #0C6B4E;
+      color: #0C6B4E;
+    }
+    :root[data-theme="dark"] .pin-key:active {
+      background: rgba(0, 255, 174, 0.22);
+      border-color: #00FFAE;
+      color: #00FFAE;
+      box-shadow: 0 0 20px rgba(0, 255, 174, 0.45);
+    }
+    /* The dark key style (:root[data-theme="dark"] .pin-key) outranked this
+       one, and the spacer left of 0 was drawn as a blank key (2026-10-23). */
+    .pin-key.pin-key-empty,
+    :root[data-theme="dark"] .pin-key.pin-key-empty {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      pointer-events: none;
+    }
+    .pin-key.pin-key-back {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      color: var(--ink-3);
+    }
+    :root[data-theme="dark"] .pin-key.pin-key-back {
+      color: rgba(255, 255, 255, 0.65);
+    }
+    .pin-key.pin-key-back:hover {
+      color: #0C6B4E;
+      background: rgba(12, 107, 78, 0.08);
+    }
+    :root[data-theme="dark"] .pin-key.pin-key-back:hover {
+      color: #00FFAE;
+      background: rgba(0, 255, 174, 0.10);
+    }
+    .pin-foot {
+      font-family: var(--mono, monospace);
+      font-size: 10.5px;
+      line-height: 1.45;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-4, #999);
+      text-align: center;
+      margin-top: 10px;
+      max-width: 32ch;
+    }
+    :root[data-theme="dark"] .pin-foot {
+      color: rgba(255, 255, 255, 0.45);
+    }
+    .employee-login {
+      display: none;
+      width: 100%;
+      max-width: 330px;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .employee-login label { display: grid; gap: 6px; }
+    .employee-login label span {
+      color: var(--ink-3);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: -0.005em;
+    }
+    .employee-login input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 14px 15px;
+      background: var(--paper-soft);
+      color: var(--ink);
+      font-size: 16px;
+      outline: none;
+    }
+    .employee-login input:focus { border-color: var(--forest-edge); background: var(--mint-tint); }
+    .employee-login button {
+      margin-top: 4px;
+      border-radius: 13px;
+      padding: 15px;
+      background: var(--forest);
+      color: var(--on-forest);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .employee-login button:hover:not(:disabled) { background: var(--forest-deep); }
+    .employee-login button:disabled { opacity: .55; cursor: wait; }
+    /* La nuit, --on-forest devient sombre (pour les aplats menthe) mais ce
+       bouton restait vert forêt : encre sombre sur vert, 2,5:1 (axe, 23 octobre).
+       Il prend le couple du bouton principal de l'app, comme « Pointer ». */
+    html[data-theme="dark"] .employee-login button { background: var(--btn-primary-bg); color: var(--btn-primary-ink); }
+    html[data-theme="dark"] .employee-login button:hover:not(:disabled) { background: var(--btn-primary-bg); }
+    .employee-login-error {
+      min-height: 18px;
+      margin: 0;
+      color: var(--danger-mute);
+      font-size: 13px;
+      text-align: center;
+    }
+    body.live-employee-portal .pin-mid,
+    body.live-employee-portal .pin-keypad { display: none; }
+    body.live-employee-portal .employee-login { display: flex; }
+    body.live-employee-portal .screen-pin { justify-content: center; gap: 42px; }
+
+    /* ===========================================================
+       CLOCK-IN SCREEN
+       =========================================================== */
+    .screen-clockin {
+      background: var(--surface);
+      color: var(--ink);
+      align-items: center;
+      justify-content: space-between;
+      padding: 56px 28px 36px;
+    }
+
+    .ci-top { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+    .ci-brand {
+      display: inline-flex;
+      align-items: baseline;
+      width: 138px;
+      line-height: 0;
+    }
+    .ci-brand img { display: block; width: 100%; height: auto; }
+    .ci-tagline {
+      font-family: var(--serif);
+      font-size: 18px;
+      color: var(--ink-3);
+      text-align: center;
+    }
+
+    .ci-mid { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .ci-greeting {
+      font-size: 26px; font-weight: 600;
+      text-align: center;
+      letter-spacing: -0.02em;
+    }
+    .ci-greeting em { font-family: var(--serif); font-weight: 400; color: var(--forest-ink); }
+    .ci-role {
+      font-size: 13px; color: var(--ink-3);
+      letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .ci-clock-time {
+      font-feature-settings: "tnum" 1;
+      font-size: 64px; font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      margin-top: 16px;
+    }
+    .ci-clock-date {
+      font-size: 13px; color: var(--ink-3);
+      letter-spacing: 0.02em;
+      text-transform: capitalize;
+    }
+
+    .ci-bottom { width: 100%; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+    .ci-btn {
+      width: 100%;
+      height: 64px;
+      border-radius: 18px;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-ink);
+      font-size: 17px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      box-shadow: var(--elev-accent);
+      transition: transform 150ms ease, box-shadow 150ms ease;
+    }
+    .ci-btn:active { transform: scale(0.98); }
+    .ci-btn svg { width: 22px; height: 22px; }
+    .ci-restaurant {
+      font-size: 12px; color: var(--ink-4);
+      letter-spacing: 0.04em;
+    }
+
+    /* Secondary path: consult schedule from home without clocking in.
+       Discreet text-link below the primary action so it doesn't compete. */
+    .ci-secondary {
+      background: transparent;
+      border: 0;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--ink-3);
+      letter-spacing: 0.01em;
+      padding: 6px 12px; min-height: 44px;
+      margin-top: 2px;
+      cursor: pointer;
+      transition: color 180ms ease;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .ci-secondary:hover { color: var(--ink); }
+    .ci-secondary:active { color: var(--forest-ink); }
+    .ci-secondary svg { width: 14px; height: 14px; }
+
+    /* Six-digit pointage code generated by the paired caisse. */
+    .nfc-zone {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 20px;
+      margin: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+    .nfc-disc {
+      position: relative;
+      width: 88px; height: 88px;
+      border-radius: 50%;
+      background: var(--mint-tint);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--forest-ink);
+      transition: background 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+    }
+    .nfc-disc::before, .nfc-disc::after {
+      content: ''; position: absolute; inset: -2px;
+      border-radius: 50%;
+      border: 2px solid rgba(125,242,176, 0.45);
+      animation: nfc-ripple 1.6s ease-out infinite;
+      pointer-events: none;
+    }
+    .nfc-disc::after { animation-delay: 0.8s; }
+    @keyframes nfc-ripple {
+      0%   { transform: scale(0.95); opacity: 0.8; }
+      80%  { opacity: 0; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    .nfc-disc svg {
+      width: 34px; height: 34px;
+      position: relative; z-index: 1;
+      transition: opacity 200ms ease;
+    }
+    .nfc-check-svg { display: none; }
+    .nfc-zone.is-tapped .nfc-disc {
+      background: rgba(125,242,176,0.18);
+      box-shadow: 0 0 0 6px rgba(125,242,176,0.18), 0 8px 20px rgba(125,242,176,0.18);
+      transform: scale(1.02);
+      color: var(--mint);
+    }
+    .nfc-zone.is-tapped .nfc-disc::before,
+    .nfc-zone.is-tapped .nfc-disc::after { animation: none; opacity: 0; }
+    .nfc-zone.is-tapped .nfc-svg { display: none; }
+    .nfc-zone.is-tapped .nfc-check-svg { display: block; animation: nfc-check-pop 360ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+    @keyframes nfc-check-pop {
+      0%   { transform: scale(0.4); opacity: 0; }
+      55%  { transform: scale(1.25); opacity: 1; }
+      100% { transform: scale(1);   opacity: 1; }
+    }
+    .nfc-caption {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      text-align: center;
+      line-height: 1.4;
+      max-width: 240px;
+      transition: color 200ms ease;
+    }
+    .nfc-zone.is-tapped .nfc-caption {
+      color: var(--forest-ink);
+    }
+
+    /* Pointer l'arrivée — locked until a six-digit code is entered. */
+    .ci-btn:disabled, .ci-btn[disabled] {
+      opacity: 0.58;
+      background: var(--paper-mute);
+      color: var(--ink-4);
+      box-shadow: none;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+
+    /* ===========================================================
+       MAIN APP — top bar, content, bottom tabs
+       =========================================================== */
+    .topbar {
+      flex: 0 0 auto;
+      height: calc(var(--topbar-h) + max(var(--kiwi-safe-top, env(safe-area-inset-top)), 14px));
+      box-sizing: border-box;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line-soft);
+      display: flex; align-items: center;
+      /* Drop the bar below the iOS status bar / notch. max(env, 50px) keeps a
+         reliable clearance even when Safari reports a 0 inset (the avatar was
+         tucking under the status bar). */
+      padding: max(var(--kiwi-safe-top, env(safe-area-inset-top)), 14px) 18px 0;
+      gap: 12px;
+    }
+    .tb-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--gradient);
+      color: var(--on-accent);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700;
+      letter-spacing: -0.01em;
+      flex: 0 0 36px;
+    }
+    .tb-info { flex: 1; min-width: 0; }
+    .tb-name { font-size: 14px; font-weight: 600; color: var(--ink); line-height: 1.1; }
+    .tb-meta {
+      font-size: 11px; color: var(--ink-4);
+      margin-top: 2px;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .tb-dot {
+      width: 6px; height: 6px;
+      background: var(--emerald);
+      border-radius: 50%;
+      display: inline-block;
+    }
+    /* ── Données en retard ─────────────────────────────────────────────────
+       Une erreur de synchro était avalée : le plan de salle restait figé,
+       sans le dire, aussi longtemps qu'il fallait. Quand la dernière synchro
+       a échoué (ou date de plus de trois tours), la ligne sous le nom le dit,
+       avec l'heure, à la place du compteur de service. Rien quand tout est
+       frais. */
+    .tb-sync {
+      color: var(--danger-mute);
+      font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      min-width: 0;
+    }
+    body.sv-stale #tb-shift-meta { display: none; }
+    body.sv-stale .tb-dot { background: var(--danger-mute); }
+    /* Avant la première synchro, ou quand elle échoue : une ligne au-dessus
+       du plan, jamais une affirmation sur des tables « libres ». */
+    .floor-note {
+      display: flex; align-items: center; gap: 8px;
+      margin: 0 0 10px; padding: 9px 12px;
+      border-radius: var(--r-md);
+      background: var(--paper-mute); color: var(--ink-2);
+      font-size: 12.5px; font-weight: 600; line-height: 1.35;
+    }
+    .floor-note.is-down { color: var(--danger-mute); }
+    .floor-note svg, .tables-empty-icon svg.ms { width: 18px; height: 18px; flex: 0 0 18px; }
+    .app-reload {
+      width: 44px; height: 44px;
+      flex: 0 0 44px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--surface);
+      color: var(--ink-2);
+    }
+    .app-reload:active { background: var(--paper-mute); transform: scale(.96); }
+    .app-reload svg { width: 18px; height: 18px; }
+    .screen-pin > .app-reload,
+    .screen-clockin > .app-reload {
+      position: absolute;
+      top: max(var(--kiwi-safe-top, env(safe-area-inset-top)), 16px);
+      right: 18px;
+    }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      /* clip, pas hidden : hidden fabrique un conteneur de défilement et casse
+         position:sticky sur les descendants ; clip coupe sans rien créer. */
+      overflow-x: clip;
+      -webkit-overflow-scrolling: touch;
+      /* clear the floating glass bar so the last items aren't stuck under it */
+      padding-bottom: var(--nav-clearance);
+    }
+    .content::-webkit-scrollbar { width: 4px; }
+    .content::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+
+    .tab { display: none; flex-direction: column; }
+    .tab.is-active { display: flex; }
+
+    /* ---------- Bottom tab bar ---------- */
+    /* Floating capsule tab bar (Instagram-style) with a sliding highlight pill */
+    /* Floats over the scroll area — content passes UNDER the glass (no solid block). */
+    .bottom-tabs {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      display: flex; justify-content: center;
+      padding: 6px clamp(10px, 3.5vw, 16px) calc(var(--safe-bottom) + var(--nav-gap));
+      background: transparent;
+      z-index: 40;
+      pointer-events: none;
+    }
+    /* Light navigation capsule. The app currently has one visual mode only. */
+    .bt-capsule {
+      pointer-events: auto;
+      position: relative;
+      display: flex; align-items: center;
+      gap: 2px;
+      padding: 7px 9px;
+      border-radius: 999px;
+      background: var(--glass);
+      -webkit-backdrop-filter: blur(28px) saturate(1.8);
+      backdrop-filter: blur(28px) saturate(1.8);
+      box-shadow: var(--glass-shadow), inset 0 0 0 1px var(--glass-ring);
+    }
+    /* the bright glass "lens" that slides + rubber-band stretches between tabs */
+    .bt-pill {
+      position: absolute;
+      top: 7px; left: 0;
+      height: calc(100% - 14px);
+      width: 0;
+      border-radius: 999px;
+      background: var(--glass-pill);
+      box-shadow: inset 0 0 0 1px var(--mint-edge), 0 2px 6px -2px rgba(10,15,13,0.14);
+      transform: translateX(0);
+      transition: transform 310ms cubic-bezier(0.34, 1.45, 0.5, 1), width 310ms cubic-bezier(0.34, 1.45, 0.5, 1);
+      z-index: 0; opacity: 0;
+    }
+    .bt-btn {
+      position: relative; z-index: 1;
+      flex: 0 0 auto;
+      width: 58px; height: 46px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--ink-3);
+      transition: color 175ms ease, transform 120ms var(--spring, cubic-bezier(0.34, 1.45, 0.5, 1));
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+    }
+    .bt-btn:active { transform: scale(0.92); }
+    .bt-btn:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+
+    /* Compact phones and landscape screens keep the navigation fully inside
+       the visual viewport without stealing space from the table list. */
+    @media (max-height: 700px), (orientation: landscape) and (max-width: 900px) {
+      :root {
+        --nav-gap: clamp(10px, 2dvh, 16px);
+        --nav-clearance: calc(68px + var(--safe-bottom) + var(--nav-gap));
+      }
+      .bt-capsule { padding: 5px 7px; }
+      .bt-btn { width: clamp(50px, 15vw, 56px); height: 42px; }
+      .bt-btn svg { width: 21px; height: 21px; }
+    }
+    .bt-btn svg {
+      width: 23px; height: 23px;
+      stroke-width: 1.9;
+      transition: transform 200ms cubic-bezier(0.34, 1.45, 0.5, 1);
+    }
+    .bt-btn[aria-pressed="true"] { color: var(--glass-on); }
+    .bt-btn[aria-pressed="true"] svg { transform: translateY(-1px) scale(1.06); }
+    .bt-btn:active svg { transform: scale(0.86); }
+    .bt-btn .bt-badge {
+      position: absolute;
+      top: 6px; right: 10px;
+      min-width: 15px; height: 15px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--danger-mute);
+      color: var(--on-accent);
+      font-size: 9px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      line-height: 1;
+      box-shadow: 0 0 0 2px var(--ring);
+      z-index: 2;
+    }
+    /* `badge.hidden = serviceUnread < 1` était juste — et ne faisait rien. La
+       règle du dessus pose display:flex en (0,2,0) et bat `[hidden]{display:none}`
+       du navigateur en (0,1,0) : la pastille rouge restait donc affichée, à
+       « 0 », en permanence, à côté d'un onglet qui annonce « Aucune
+       notification ». Même piège que le reset `svg{display:block}` signalé plus
+       bas — un attribut d'état perd toujours contre une règle de classe. */
+    .bt-btn .bt-badge[hidden] { display: none; }
+
+    /* ===========================================================
+       TABLES TAB
+       =========================================================== */
+    .tab-tables { padding: 16px 16px 24px; gap: 14px; }
+
+    .section-title {
+      font-size: 11px; font-weight: 500;
+      color: var(--ink-4);
+      text-transform: uppercase; letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+    .section-title-row {
+      display: flex; align-items: baseline; justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .section-count {
+      font-size: 11px; color: var(--ink-4);
+      font-feature-settings: "tnum" 1;
+    }
+
+    .filter-chips {
+      display: flex; gap: 6px;
+      overflow-x: auto;
+      padding: 2px 0 4px;
+      scrollbar-width: none;
+      margin: 0 -4px 4px;
+      padding-left: 4px;
+      padding-right: 4px;
+    }
+    .filter-chips::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      min-height: 44px;
+      display: inline-flex; align-items: center;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--paper-mute);
+      color: var(--ink-2);
+      font-size: 12.5px; font-weight: 500;
+      white-space: nowrap;
+      transition: background 150ms, color 150ms;
+    }
+    .filter-chip.is-active { background: var(--fill-strong); color: var(--on-strong); }
+    .filter-chip .count { opacity: .6; margin-left: 5px; font-feature-settings: "tnum" 1; }
+    .filter-chip.is-active .count { opacity: .7; }
+
+    .tables-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 190px;
+      padding: 28px 20px;
+      border: 1px dashed var(--line);
+      border-radius: var(--r-lg);
+      color: var(--ink-3);
+      text-align: center;
+      background: var(--surface);
+      box-shadow: var(--shadow-1), var(--rim);
+      margin: 12px 0;
+    }
+    .tables-empty-icon {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      background: rgba(11, 110, 79, 0.10);
+      color: var(--forest);
+      display: grid;
+      place-items: center;
+      margin-bottom: 4px;
+    }
+    :root[data-theme="dark"] .tables-empty-icon {
+      background: rgba(0, 255, 174, 0.12);
+      color: var(--mint);
+    }
+    .tables-empty strong {
+      color: var(--ink);
+      font-size: var(--t-body-lg-size, 15px);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    :root[data-theme="dark"] .tables-empty strong {
+      color: #F5FAF7;
+    }
+    .tables-empty p {
+      margin: 0;
+      font-size: var(--t-body-sm-size, 12.5px);
+      color: var(--ink-3);
+      max-width: 260px;
+      line-height: 1.4;
+    }
+    .tables-empty .empty-cta {
+      margin-top: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: var(--t-body-sm-size, 12.5px);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--dur-fast) var(--spring);
+    }
+    .tables-empty .empty-cta:hover {
+      background: var(--forest);
+      color: var(--on-accent);
+      border-color: var(--forest);
+      transform: translateY(-1px);
+    }
+    .tables-empty .empty-cta:active {
+      transform: scale(0.96);
+    }
+
+    /* The update notice is useful during a shift, but it must never cover the
+       four primary actions. Move it above the floating navigation only while
+       the main app is visible. */
+    body.is-main-screen #kiwi-update-ready {
+      bottom: calc(var(--safe-bottom) + 84px) !important;
+      padding: 10px 14px !important;
+      font-size: 12px !important;
+    }
+
+    html[dir="rtl"] .tc-right { align-items: flex-start; }
+    html[dir="rtl"] .td-back svg,
+    html[dir="rtl"] .tc-arrow svg,
+    html[dir="rtl"] .menu-cart-arrow svg,
+    html[dir="rtl"] .colleague-alert-chev { transform: rotate(180deg); }
+
+    .zone-block { margin-bottom: 16px; }
+    .zone-block .section-title-row { margin-bottom: 10px; }
+
+    .table-list { display: flex; flex-direction: column; gap: 8px; }
+
+    /* Une carte est POSÉE sur le sol, elle n'est pas creusée dedans. C'est le
+       rapport du tableau de bord — sol bone, carte lumineuse, filet d'ombre —
+       et l'inverse de ce qu'était cet écran : des cartes grises sur un fond
+       blanc, d'où son air terne. La nuit, l'ombre ne porte plus : c'est --rim,
+       le liseré haut, qui redonne l'épaisseur. */
+    .table-card {
+      display: flex; align-items: center; gap: 12px;
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: var(--r-lg);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-1), var(--rim);
+      transition: background var(--dur-base) var(--expo),
+                  border-color var(--dur-base) var(--expo),
+                  box-shadow var(--dur-base) var(--expo),
+                  transform var(--dur-fast) var(--spring);
+      cursor: pointer;
+      position: relative;
+    }
+    .table-card:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-2), var(--rim);
+      border-color: rgba(12, 107, 78, 0.22);
+    }
+    :root[data-theme="dark"] .table-card:hover {
+      border-color: rgba(0, 255, 174, 0.28);
+    }
+    .table-card:active { transform: scale(0.97); }
+    .table-card[data-status="khawya"] {
+      background: var(--surface);
+      border-color: var(--line);
+    }
+    .table-card[data-status="ka-yaklo"] {
+      background: var(--mint-tint);
+      border-color: var(--mint-edge);
+    }
+    .table-card[data-status="bgha-ykhlass"] {
+      background: var(--urgent-bg);
+      color: var(--urgent-ink);
+      /* Le contenu passe AU-DESSUS de la couche qui bat (voir ::before). */
+      isolation: isolate;
+    }
+    /* ── La pulsation, sans repeindre ──────────────────────────────────────
+       Elle animait `background-color` sur la carte même, à l'infini : sur un
+       téléphone allumé tout le service, c'était une repeinture complète de la
+       carte à chaque image. Le battement est maintenant une couche --pulse-hi
+       posée sur la carte, dont seule l'OPACITÉ varie : le compositeur s'en
+       charge seul, sans repeindre. Même sens, même rythme (2,4 s), mêmes deux
+       teintes (--pulse-lo dessous, --pulse-hi au sommet du battement). Avec
+       « mouvement réduit », la règle globale plus bas coupe l'animation : la
+       couche reste à opacité 0 et la carte garde son aplat --urgent-bg. */
+    @media (prefers-reduced-motion: no-preference) {
+      .table-card[data-status="bgha-ykhlass"] { background: var(--pulse-lo); }
+    }
+    .table-card[data-status="bgha-ykhlass"]::before {
+      content: '';
+      position: absolute; inset: 0;
+      border-radius: inherit;
+      background: var(--pulse-hi);
+      opacity: 0;
+      z-index: -1;
+      pointer-events: none;
+      will-change: opacity;
+      animation: urgent-pulse 2.4s ease-in-out infinite;
+    }
+    .table-card[data-status="ka-tkhdam"] {
+      background: var(--emerald);
+      color: var(--on-emerald);
+    }
+    .table-card[data-status="khlass"] {
+      background: var(--surface);
+      border: 2px solid var(--emerald);
+    }
+    @keyframes urgent-pulse {
+      0%, 100% { opacity: 0; }
+      50%      { opacity: 1; }
+    }
+
+    .tc-num {
+      flex: 0 0 46px;
+      width: 46px; height: 46px;
+      background: var(--surface-3);
+      border-radius: var(--r-md);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--mono);
+      font-size: var(--t-headline-size, 17px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-feature-settings: "tnum" 1;
+      transition: all var(--dur-base) var(--expo);
+    }
+    /* Le voile et l-encre se DÉDUISENT de l-encre de la carte : une valeur
+       blanche en dur ne survit ni au passage en menthe la nuit, ni a un
+       aplat clair comme --emerald. */
+    .table-card[data-status="bgha-ykhlass"] .tc-num,
+    .table-card[data-status="ka-tkhdam"] .tc-num {
+      background: color-mix(in srgb, currentColor 18%, transparent);
+      color: currentColor;
+    }
+    .table-card[data-status="khlass"] .tc-num {
+      background: var(--mint-tint);
+      color: var(--forest-ink);
+    }
+    .tc-info { flex: 1; min-width: 0; }
+    .tc-line1 {
+      font-size: 14px; font-weight: 600;
+      letter-spacing: -0.005em;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .tc-line2 {
+      font-size: 12px;
+      margin-top: 2px;
+      opacity: 0.7;
+    }
+    .table-card[data-status="bgha-ykhlass"] .tc-line2,
+    .table-card[data-status="ka-tkhdam"] .tc-line2 { color: color-mix(in srgb, currentColor 85%, transparent); opacity: 1; }
+    .table-card[data-status="khlass"] .tc-line2 { color: var(--forest-ink); font-weight: 600; opacity: 1; }
+    .tc-right {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+      flex: 0 0 auto;
+    }
+    .tc-amount {
+      font-size: 14px; font-weight: 700;
+      font-feature-settings: "tnum" 1;
+      letter-spacing: -0.01em;
+    }
+    .tc-arrow {
+      color: currentColor;
+      opacity: 0.4;
+      margin-left: 4px;
+    }
+    .tc-arrow svg { width: 16px; height: 16px; }
+    /* Le point « ça réclame » : une onde qui part du point et s'efface. Elle
+       animait `box-shadow` (repeinture à chaque image) ; c'est maintenant un
+       disque --urgent-halo qui grandit (transform) et s'éteint (opacity), de
+       7 px à 17 px comme l'ancien halo de 5 px, sur le même 1,5 s. */
+    .tc-pulse-dot {
+      position: relative;
+      width: 7px; height: 7px;
+      background: currentColor;
+      border-radius: 50%;
+    }
+    .tc-pulse-dot::after {
+      content: '';
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      background: var(--urgent-halo);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+      animation: pulse-dot 1.5s infinite;
+    }
+    .tc-pulse-dot.is-pending { background: var(--mint); }
+    .tc-pulse-dot.is-pending::after { background: rgba(125,242,176,0.35); }
+    @keyframes pulse-dot {
+      0%   { transform: scale(1);    opacity: 1; }
+      70%  { transform: scale(2.43); opacity: 0; }
+      100% { transform: scale(2.43); opacity: 0; }
+    }
+    /* Mouvement réduit : plus d'onde, mais une commande OrderPro garde son
+       anneau fixe, comme avant (l'ancien style en ligne). */
+    @media (prefers-reduced-motion: reduce) {
+      .tc-pulse-dot.is-pending { box-shadow: 0 0 0 4px rgba(125,242,176,0.35); }
+    }
+
