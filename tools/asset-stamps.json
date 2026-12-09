@@ -87,6 +87,10 @@
     "v": "1",
     "sha": "560c373ca21f3c27"
   },
+  "assets/admin/console-dossier.js": {
+    "v": "1",
+    "sha": "cb87cf088588fa10"
+  },
   "assets/admin/console-kit.js": {
     "v": "1",
     "sha": "ee1aee4c1cef9526"
@@ -96,8 +100,8 @@
     "sha": "909336d99390d74a"
   },
   "assets/admin/console.js": {
-    "v": "1",
-    "sha": "be5413dfb613da86"
+    "v": "2",
+    "sha": "bd21b5b22e3c5dd0"
   },
   "assets/agent-action-center.js": {
     "v": "4",

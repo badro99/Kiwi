@@ -11,8 +11,9 @@
  *   <indent><style>\n<file><indent></style>     <indent><script>\n<file><indent></script>
  * For a block moved whole, that is the page before the move, byte for byte
  * (checked against git at each move: every page below came back identical, except
- * kiwi-admin.html, whose script was cut in two files sharing one namespace;
- * its styles still come back identical).
+ * kiwi-admin.html, whose script was cut into three files sharing state through
+ * window.KiwiAdminConsoleKit and window.KiwiAdminConsoleCore; its styles still
+ * come back identical).
  * It throws when a tag it expects is missing, so a later rename cannot
  * quietly empty the source a suite reads.
  *
@@ -24,7 +25,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
 const PAGES = {
-  'kiwi-admin.html': ['assets/admin/console.css', 'assets/admin/console-crm.css', 'assets/admin/console-kit.js', 'assets/admin/console.js'],
+  'kiwi-admin.html': ['assets/admin/console.css', 'assets/admin/console-crm.css', 'assets/admin/console-kit.js', 'assets/admin/console.js', 'assets/admin/console-dossier.js'],
   'kiwi-cuisine.html': ['assets/cuisine/screen.css', 'assets/cuisine/screen.js'],
   'wallet.html': ['assets/wallet-landing/page.css', 'assets/wallet-landing/page.js'],
   'comptable.html': ['assets/comptable/portal.css', 'assets/comptable/portal.js'],

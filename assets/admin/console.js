@@ -1,6 +1,17 @@
-/* assets/admin/console.js · la console opérateur (kiwi-admin.html) : le magasin /api/admin,
-   le rendu et le câblage. Tiré tel quel du script en ligne de la page ; les outils, le registre
-   des métiers et la démo locale viennent de assets/admin/console-kit.js, chargé juste avant. */
+/* assets/admin/console.js · la console opérateur (kiwi-admin.html), première moitié : le magasin
+   /api/admin, la liste des clients, la recherche et la vue d'ensemble. Tiré tel quel du script en
+   ligne de la page. Les outils, le registre des métiers et la démo locale viennent de
+   assets/admin/console-kit.js, chargé juste avant ; la fiche, les ventes de test, le compte, le
+   câblage et le démarrage sont dans assets/admin/console-dossier.js, chargé juste après.
+
+   Les deux moitiés étaient une seule fermeture. Ce qu'elles se partagent passe maintenant par
+   window.KiwiAdminConsoleCore :
+   · shared : l'état que les deux moitiés lisent ET écrivent (client ouvert, mode réel, filtres,
+     liste, drapeaux d'occupation, sélection des ventes de test). Une seule case par valeur,
+     jamais une copie : une copie divergerait à la première écriture ;
+   · later : les rendus de la fiche que cette moitié appelle (ouvrir un client les lance tous).
+     console-dossier.js les y pose avant son démarrage ; rien ici ne les appelle au chargement ;
+   · le reste, en lecture seule (fonctions et constantes), repris par console-dossier.js. */
 (function(){
   'use strict';
   var kit = window.KiwiAdminConsoleKit;
@@ -14,62 +25,63 @@
     TIER_PRICE = kit.TIER_PRICE, ANNUAL_PRICE = kit.ANNUAL_PRICE, agreedMonthly = kit.agreedMonthly,
     agreedUnit = kit.agreedUnit, mockOverview = kit.mockOverview, MOCK_REASONS = kit.MOCK_REASONS,
     mockSales = kit.mockSales, mockImpact = kit.mockImpact, isDemoClient = kit.isDemoClient;
+  var shared = {}, later = {};
   // ── store: real /api/admin/* in production; mock only on an explicit local dev
   // environment. A production API failure must never replace real clients with
   // plausible seeded records: support must see the outage and be unable to act.
-  var LIVE = null; // null=unknown, true/false once probed
-  var BACKEND_DOWN = false;
+  shared.LIVE = null; // null=unknown, true/false once probed
+  shared.BACKEND_DOWN = false;
 
   /* Toute route privilégiée passe par le propriétaire unique (assets/admin-api.js). */
   async function api(path, opts){
     /* Un geste qui écrit invalide la liste même quand sa réponse se perd : le serveur
        a peut-être appliqué, et la relecture doit alors aller au serveur, pas au cache. */
     try { return await window.KiwiAdminApi.request(path, opts); }
-    finally { if (opts && opts.method && opts.method !== 'GET') ROSTER_LOADED = false; }
+    finally { if (opts && opts.method && opts.method !== 'GET') shared.ROSTER_LOADED = false; }
   }
 
-  var ROSTER_LOADED = false, ROSTER_AT = 0, OVERVIEW_DATA = null, REFRESH_BUSY = false, METRICS_BUSY = false;
+  shared.ROSTER_LOADED = false, shared.ROSTER_AT = 0, shared.OVERVIEW_DATA = null, shared.REFRESH_BUSY = false, shared.METRICS_BUSY = false;
   var store = {
     async clients(){
-      if (LIVE) {
+      if (shared.LIVE) {
         var r = await api('/clients');
         /* La console apprend son propre niveau de droits en même temps que le
            roster : lire, tout opérateur ; agir sur les livres et les accès, un
            code opérateur nommé. Voir isSeniorOperator() côté serveur. */
-        if (typeof r.senior === 'boolean') SENIOR = r.senior;
-        MAIL_OK = !!r.mail;
-        ROSTER_AT = r.now || Date.now();
+        if (typeof r.senior === 'boolean') shared.SENIOR = r.senior;
+        shared.MAIL_OK = !!r.mail;
+        shared.ROSTER_AT = r.now || Date.now();
         return r.clients;
       }
       /* En démo il n'y a pas de code opérateur du tout : on ne fait pas semblant
          d'être bridé, sinon les parcours ne s'exercent jamais avant la prod. */
-      SENIOR = true; MAIL_OK = false;
+      shared.SENIOR = true; shared.MAIL_OK = false;
       return mock().clients;
     },
     async pins(merchant){
-      if (LIVE) { return (await api('/pins?merchant=' + encodeURIComponent(merchant))).pins; }
+      if (shared.LIVE) { return (await api('/pins?merchant=' + encodeURIComponent(merchant))).pins; }
       return (mock().pins[merchant] || []);
     },
     async attendanceLink(merchant){
-      if (LIVE) return api('/attendance-link?merchant=' + encodeURIComponent(merchant));
+      if (shared.LIVE) return api('/attendance-link?merchant=' + encodeURIComponent(merchant));
       return { ok:true, merchant:merchant, link:location.origin + '/kiwi-serveur?pointage=demo-' + encodeURIComponent(merchant) };
     },
     async addPin(merchant, pin, name, role, replaceOwner){
-      if (LIVE) { return (await api('/pins', { method:'POST', body:JSON.stringify({ merchant:merchant, pin:pin, name:name, role:role, replaceOwner:replaceOwner === true }) })).pin; }
+      if (shared.LIVE) { return (await api('/pins', { method:'POST', body:JSON.stringify({ merchant:merchant, pin:pin, name:name, role:role, replaceOwner:replaceOwner === true }) })).pin; }
       var m = mock(); (m.pins[merchant] = m.pins[merchant] || []);
       if (m.pins[merchant].some(function(p){ return p.pin === pin; })) { var e=new Error('dupe'); e.body={error:'pin-exists'}; throw e; }
       var rec = { id:'mk'+Date.now(), pin:pin, name:name, role:role }; m.pins[merchant].push(rec); saveMock(m); return rec;
     },
     async delPin(merchant, id){
-      if (LIVE) { return api('/pins?id=' + encodeURIComponent(id), { method:'DELETE' }); }
+      if (shared.LIVE) { return api('/pins?id=' + encodeURIComponent(id), { method:'DELETE' }); }
       var m = mock(); m.pins[merchant] = (m.pins[merchant]||[]).filter(function(p){ return p.id !== id; }); saveMock(m);
     },
     async config(merchant){
-      if (LIVE) { return (await api('/config?merchant=' + encodeURIComponent(merchant))).features; }
+      if (shared.LIVE) { return (await api('/config?merchant=' + encodeURIComponent(merchant))).features; }
       return (mock().features[merchant] || {});
     },
     async setConfig(merchant, features, plan){
-      if (LIVE) { return api('/config', { method:'PUT', body:JSON.stringify({ merchant:merchant, features:features, plan:plan }) }); }
+      if (shared.LIVE) { return api('/config', { method:'PUT', body:JSON.stringify({ merchant:merchant, features:features, plan:plan }) }); }
       // En mode démo le journal est tenu ici, pour que le panneau se comporte
       // exactement comme en production (l'écriture réelle est faite par
       // functions/api/admin/config.js, qui compare l'avant et l'après).
@@ -87,7 +99,7 @@
        ici obligerait à télécharger chaque vente de chaque commerçant pour en
        tirer quatre nombres. */
     async overview(){
-      if (LIVE) return api('/overview');
+      if (shared.LIVE) return api('/overview');
       return mockOverview();
     },
     /* La fiche commerciale d'un établissement : sa ville, et le montant convenu
@@ -95,7 +107,7 @@
        route) — deux renseignements d'opérateur ne justifiaient pas une
        troisième table ni un troisième appel. */
     async biz(merchant){
-      if (LIVE) {
+      if (shared.LIVE) {
         var r = await api('/config?merchant=' + encodeURIComponent(merchant));
         return { city:r.city || '', mrr:(r.mrr == null ? null : +r.mrr),
           subscriptionKind:r.subscriptionKind || 'paid', billingCycle:r.billingCycle || 'monthly',
@@ -114,9 +126,9 @@
        ligne entière, donc n'envoyer que la ville effacerait les interrupteurs.
        Même précaution que setType(), pour la même raison. */
     async setBiz(merchant, city, mrr, plan, lifecycle){
-      if (LIVE) {
+      if (shared.LIVE) {
         var features = await store.config(merchant);
-        var p = (plan !== undefined) ? plan : ((selected && selected.merchant === merchant && selected.plan) || '');
+        var p = (plan !== undefined) ? plan : ((shared.selected && shared.selected.merchant === merchant && shared.selected.plan) || '');
         return api('/config', { method:'PUT', body:JSON.stringify(Object.assign({
           merchant:merchant, features:features, plan:p, city:city, mrr:mrr }, lifecycle || {})) });
       }
@@ -139,14 +151,14 @@
        ni par qui — et c'est la seule question qui compte quand un client
        rappelle trois mois plus tard. */
     async audit(merchant){
-      if (LIVE) {
+      if (shared.LIVE) {
         try { return (await api('/audit?merchant=' + encodeURIComponent(merchant))).entries || []; }
         catch(_) { return []; }   // endpoint pas encore déployé → panneau vide, pas d'erreur
       }
       return ((mock().audit || {})[merchant] || []);
     },
     async health(merchant){
-      if (LIVE) return api('/health?merchant=' + encodeURIComponent(merchant));
+      if (shared.LIVE) return api('/health?merchant=' + encodeURIComponent(merchant));
       var now = Date.now();
       return { merchant:merchant, checked_ts:now, missing:[], account:{status:'active'},
         configuration:{last_ts:now-60000}, sales:{total:42,last_24h:12,amount_24h:4860,last_ts:now-120000},
@@ -158,24 +170,24 @@
     // PUT (which overwrites them) doesn't clear existing toggles — only the type
     // changes. In mock we stamp the type onto the roster row.
     async setType(merchant, type){
-      if (LIVE) {
+      if (shared.LIVE) {
         var features = await store.config(merchant);
-        var plan = (selected && selected.merchant === merchant && selected.plan) || '';
+        var plan = (shared.selected && shared.selected.merchant === merchant && shared.selected.plan) || '';
         return api('/config', { method:'PUT', body:JSON.stringify({ merchant:merchant, features:features, plan:plan, type:type }) });
       }
       var m = mock(); (m.clients || []).forEach(function(c){ if (c.merchant === merchant) c.type = type; }); saveMock(m);
       return { ok:true };
     },
     async operators(){
-      if (LIVE) { return (await api('/operators')).operators; }
+      if (shared.LIVE) { return (await api('/operators')).operators; }
       return mock().operators;
     },
     async addOperator(label, code){
-      if (LIVE) { return (await api('/operators', { method:'POST', body:JSON.stringify({ label:label, code:code }) })).operator; }
+      if (shared.LIVE) { return (await api('/operators', { method:'POST', body:JSON.stringify({ label:label, code:code }) })).operator; }
       var m = mock(); var rec = { id:'mo'+Date.now(), label:label, created_ts:Date.now() }; m.operators.push(rec); saveMock(m); return rec;
     },
     async delOperator(id){
-      if (LIVE) { return api('/operators?id=' + encodeURIComponent(id), { method:'DELETE' }); }
+      if (shared.LIVE) { return api('/operators?id=' + encodeURIComponent(id), { method:'DELETE' }); }
       var m = mock(); m.operators = m.operators.filter(function(o){ return o.id !== id; }); saveMock(m);
     },
     /* ── Ventes de test ──────────────────────────────────────────────────── */
@@ -184,15 +196,15 @@
       Object.keys(f || {}).forEach(function(k){
         if (f[k] !== '' && f[k] != null) qs += '&' + k + '=' + encodeURIComponent(f[k]);
       });
-      if (LIVE) return api(qs);
+      if (shared.LIVE) return api(qs);
       return { sales: mockSales(merchant, f), reasons: MOCK_REASONS };
     },
     async saleImpact(merchant, ids){
-      if (LIVE) return api('/sales?impact=1&merchant=' + encodeURIComponent(merchant) + '&ids=' + encodeURIComponent(ids.join(',')));
+      if (shared.LIVE) return api('/sales?impact=1&merchant=' + encodeURIComponent(merchant) + '&ids=' + encodeURIComponent(ids.join(',')));
       return mockImpact(merchant, ids);
     },
     async applySales(merchant, ids, action, reason, note, force){
-      if (LIVE) return api('/sales', { method:'POST', body:JSON.stringify({
+      if (shared.LIVE) return api('/sales', { method:'POST', body:JSON.stringify({
         merchant:merchant, ids:ids, action:action, reason:reason, note:note, force:!!force }) });
       var m = mock(); m.sales = m.sales || {};
       (m.sales[merchant] || []).forEach(function(s){
@@ -211,7 +223,7 @@
     },
     /* ── Compte & adresses ───────────────────────────────────────────────── */
     async account(merchant, email){
-      if (LIVE) return api('/account?merchant=' + encodeURIComponent(merchant) +
+      if (shared.LIVE) return api('/account?merchant=' + encodeURIComponent(merchant) +
                            (email ? '&email=' + encodeURIComponent(email) : ''));
       var c = (mock().clients || []).filter(function(x){ return x.merchant === merchant; })[0] || {};
       if (!c.email) return { account:null, reason:'no-account' };
@@ -226,7 +238,7 @@
                verification:'immediate', mail:false };
     },
     async setEmail(payload){
-      if (LIVE) return api('/account', { method:'PUT', body:JSON.stringify(payload) });
+      if (shared.LIVE) return api('/account', { method:'PUT', body:JSON.stringify(payload) });
       var m = mock(); m.emails = m.emails || {};
       var c = (m.clients || []).filter(function(x){ return x.merchant === payload.merchant; })[0] || {};
       var key = c.email || payload.accountId;
@@ -247,15 +259,15 @@
                delivery:{ old:'failed:unconfigured', new:'failed:unconfigured' }, verification:'immediate' };
     },
     async resetState(accountId){
-      if (LIVE) return api('/reset?accountId=' + encodeURIComponent(accountId));
+      if (shared.LIVE) return api('/reset?accountId=' + encodeURIComponent(accountId));
       return { canSend:true, lastSent:0, retryAfter:0, mail:false };
     },
     async sendReset(accountId, merchant){
-      if (LIVE) return api('/reset', { method:'POST', body:JSON.stringify({ accountId:accountId, merchant:merchant }) });
+      if (shared.LIVE) return api('/reset', { method:'POST', body:JSON.stringify({ accountId:accountId, merchant:merchant }) });
       var e = new Error('mail'); e.status = 503; e.body = { error:'mail-unconfigured' }; throw e;
     },
     async setStatus(email, status){
-      if (LIVE) { return api('/clients', { method:'PATCH', body:JSON.stringify({ email:email, status:status }) }); }
+      if (shared.LIVE) { return api('/clients', { method:'PATCH', body:JSON.stringify({ email:email, status:status }) }); }
       var m = mock();
       (m.clients || []).forEach(function(c){ if (c.email === email) c.status = status; });
       saveMock(m);
@@ -266,14 +278,14 @@
        paie plus, ou couper l'accès d'un client. Un client qui tient un café et
        une boutique ne doit pas perdre les deux pour l'un. */
     async setStoreStatus(merchant, status){
-      if (LIVE) { return api('/clients', { method:'PATCH', body:JSON.stringify({ merchant:merchant, status:status }) }); }
+      if (shared.LIVE) { return api('/clients', { method:'PATCH', body:JSON.stringify({ merchant:merchant, status:status }) }); }
       var m = mock();
       (m.clients || []).forEach(function(c){ if (c.merchant === merchant) c.store_status = status; });
       saveMock(m);
       return { ok:true };
     },
     async deleteClient(merchant, email){
-      if (LIVE) {
+      if (shared.LIVE) {
         // `confirm` répète le slug : le serveur refuse sans lui. Un geste
         // irréversible ne doit pas tenir dans un seul clic.
         var qs = '/clients?merchant=' + encodeURIComponent(merchant) +
@@ -291,20 +303,20 @@
   };
 
   // ── render ─────────────────────────────────────────────────────────────────
-  var selected = null;
+  shared.selected = null;
   /* null = pas encore su ; true = code opérateur nommé (peut agir) ;
      false = entré par l'accès équipe partagé (peut regarder). */
-  var SENIOR = null;
-  var MAIL_OK = false;
+  shared.SENIOR = null;
+  shared.MAIL_OK = false;
 
   function renderMode(){
     var b = document.getElementById('mode-badge');
-    b.textContent = BACKEND_DOWN ? 'Indisponible' : (LIVE ? 'Live · D1' : 'Démo locale');
-    b.className = 'badge' + (LIVE ? '' : ' mock');
+    b.textContent = shared.BACKEND_DOWN ? 'Indisponible' : (shared.LIVE ? 'Live · D1' : 'Démo locale');
+    b.className = 'badge' + (shared.LIVE ? '' : ' mock');
   }
 
   function renderUnavailable(){
-    selected = null;
+    shared.selected = null;
     document.getElementById('manage').hidden = true;
     document.getElementById('cli-count').textContent = 'service indisponible';
     var body = document.getElementById('cli-body'); clear(body);
@@ -364,10 +376,10 @@
      suppression des diacritiques est la seule façon de le faire sans tenir une
      table de correspondance. Sur un navigateur sans normalize (aucun
      aujourd'hui), on retombe sur la comparaison brute plutôt que d'échouer. */
-  var CLI_Q = '';
-  var CRM_FILTER = 'all';
-  var CRM_SORT = 'recent';
-  var CRM_CLIENTS = [];
+  shared.CLI_Q = '';
+  shared.CRM_FILTER = 'all';
+  shared.CRM_SORT = 'recent';
+  shared.CRM_CLIENTS = [];
   function foldText(s){
     s = String(s == null ? '' : s).toLowerCase();
     try { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch(_) { return s; }
@@ -422,24 +434,24 @@
     var filtered = rows.filter(function(c){
       var pending = window.KiwiAdminPolicy.access(c) === 'pending';
       var suspended = window.KiwiAdminPolicy.access(c) === 'suspended';
-      if (CRM_FILTER === 'pending' && !pending) return false;
-      if (CRM_FILTER === 'suspended' && !suspended) return false;
-      if (CRM_FILTER === 'active' && (pending || suspended)) return false;
-      if (!CLI_Q) return true;
-      var q = foldText(CLI_Q);
+      if (shared.CRM_FILTER === 'pending' && !pending) return false;
+      if (shared.CRM_FILTER === 'suspended' && !suspended) return false;
+      if (shared.CRM_FILTER === 'active' && (pending || suspended)) return false;
+      if (!shared.CLI_Q) return true;
+      var q = foldText(shared.CLI_Q);
       return foldText([c.business, c.city, c.name, c.email, c.owner, c.owner_name,
                        c.owner_business, c.merchant, c.plan, typeLabel(c.type)].join(' ')).indexOf(q) >= 0;
     });
     filtered.sort(function(a,b){
-      if (CRM_SORT === 'name') return String(a.business || a.merchant).localeCompare(String(b.business || b.merchant), 'fr');
-      if (CRM_SORT === 'revenue') return (b.today_amount || 0) - (a.today_amount || 0);
+      if (shared.CRM_SORT === 'name') return String(a.business || a.merchant).localeCompare(String(b.business || b.merchant), 'fr');
+      if (shared.CRM_SORT === 'revenue') return (b.today_amount || 0) - (a.today_amount || 0);
       return (b.last_ts || 0) - (a.last_ts || 0);
     });
     return filtered;
   }
 
   function renderCrmHub(rows){
-    window.dispatchEvent(new CustomEvent('kiwi:operator-data', {detail:{clients:rows,now:ROSTER_AT,live:LIVE}}));
+    window.dispatchEvent(new CustomEvent('kiwi:operator-data', {detail:{clients:rows,now:shared.ROSTER_AT,live:shared.LIVE}}));
     if (window.KiwiOperatorWorkspace) return;
     var pipeline = document.getElementById('crm-pipeline');
     var focus = document.getElementById('crm-focus');
@@ -556,7 +568,7 @@
            ne fermer que cette boutique-là alors qu'il coupait le login et donc
            toutes. Nommer ce qu'on ferme est la moitié du correctif. */
         mail ? [h('button', { class:'mini' + (c.status === 'suspended' ? ' warn' : ''),
-          disabled: SENIOR === false,
+          disabled: shared.SENIOR === false,
           onClick:function(e){ e.stopPropagation(); toggleSuspend(c); } },
           c.status === 'suspended' ? 'Réactiver le compte' : 'Suspendre le compte')] : [])))
     );
@@ -576,13 +588,13 @@
     var suspended = storeOff || accountOff;
     // Actions. Suspend/Réactiver only shows for real accounts — a demo has no
     // login to freeze. Reversible: suspend cuts access now, reactivate restores it.
-    var open = !!(selected && selected.merchant === c.merchant);
+    var open = !!(shared.selected && shared.selected.merchant === c.merchant);
     var secondary = [
       h('button', { class:'mini', title:'Chiffres masqués, aucune écriture', onClick:function(e){ e.stopPropagation(); openPrivateDashboard(c.merchant); } }, 'Vue confidentielle'),
       h('button', { class:'mini', onClick:function(e){ e.stopPropagation(); openCaisse(c); } }, 'Accéder à la caisse'),
       // Named operator only: the key is imputable, capped at 7 days, and the
       // owner sees it on the same page (functions/api/agent/keys.js).
-      h('button', { class:'mini', disabled: SENIOR === false,
+      h('button', { class:'mini', disabled: shared.SENIOR === false,
         title:'Clé privée et limitée pour un agent (Claude, Codex) · 7 jours au plus',
         onClick:function(e){ e.stopPropagation(); window.open('/agent-access.html?merchant=' + encodeURIComponent(c.merchant), '_blank'); } }, 'Clé agent'),
       // Lecture seule : le dernier mois clos, à imprimer en PDF et envoyer.
@@ -593,17 +605,17 @@
     /* Le bouton de la LIGNE ferme la boutique de la ligne. Celui du compte est
        remonté sur la bande du propriétaire, où il désigne ce qu'il fait. */
     secondary.push(h('button', { class:'mini' + (storeOff ? ' warn' : ''),
-      disabled: SENIOR === false || accountOff,
+      disabled: shared.SENIOR === false || accountOff,
       title: accountOff ? 'Le compte entier est suspendu · réactivez-le d’abord.' : '',
       onClick:function(e){ e.stopPropagation(); toggleStoreSuspend(c); } },
       storeOff ? 'Rouvrir' : 'Fermer'));
-    if (subscriptionPending) secondary.unshift(h('button', { class:'mini', disabled:SENIOR === false,
+    if (subscriptionPending) secondary.unshift(h('button', { class:'mini', disabled:shared.SENIOR === false,
       onClick:function(e){ e.stopPropagation(); activateSubscription(c); } }, 'Activer abonnement'));
     /* La suppression d'un établissement existe désormais, et seulement celle-là :
        son périmètre est exactement ce que porte son slug, donc il se borne. Elle
        est irréversible, gardée par le code opérateur nommé, et demande de
        recopier le slug — voir functions/api/admin/clients.js › onRequestDelete. */
-    secondary.push(h('button', { class:'mini danger', disabled: SENIOR === false,
+    secondary.push(h('button', { class:'mini danger', disabled: shared.SENIOR === false,
       onClick:function(e){ e.stopPropagation(); askDeleteStore(c); } }, 'Supprimer'));
 
     var actions = [
@@ -615,7 +627,7 @@
         h.apply(null, ['div', { class:'action-pop' }].concat(secondary)))
     ];
 
-    var cls = (selected && selected.merchant === c.merchant) ? 'sel' : '';
+    var cls = (shared.selected && shared.selected.merchant === c.merchant) ? 'sel' : '';
     if (suspended) cls += (cls ? ' ' : '') + 'suspended';
     if (inGroup) cls += (cls ? ' ' : '') + 'store-row';
     var tr = h('tr', { class: cls },
@@ -672,7 +684,7 @@
     try {
       await store.setStoreStatus(c.merchant, 'active');
       c.store_status = 'active'; c.subscription = 'active';
-      if (selected && selected.merchant === c.merchant) selected = c;
+      if (shared.selected && shared.selected.merchant === c.merchant) shared.selected = c;
       renderSubscription(); await renderClients();
       notify('Abonnement activé pour cet établissement. Les actions sont maintenant ouvertes.');
     } catch(e){ notify('Échec : ' + ((e && e.body && e.body.error) || (e && e.message) || 'erreur')); }
@@ -682,7 +694,7 @@
     try {
       await store.setStoreStatus(c.merchant, 'pending');
       c.store_status = 'pending'; c.subscription = 'pending';
-      if (selected && selected.merchant === c.merchant) selected = c;
+      if (shared.selected && shared.selected.merchant === c.merchant) shared.selected = c;
       renderSubscription(); await renderClients();
       notify('Abonnement remis en attente. Le client peut explorer sans agir.');
     } catch(e){ notify('Échec : ' + ((e && e.body && e.body.error) || (e && e.message) || 'erreur')); }
@@ -690,16 +702,16 @@
 
   function renderSubscription(){
     var title=document.getElementById('subscription-title'), copy=document.getElementById('subscription-copy'), btn=document.getElementById('subscription-action');
-    if(!title||!copy||!btn||!selected)return;
-    var pending=selected.store_status==='pending'||selected.subscription==='pending';
+    if(!title||!copy||!btn||!shared.selected)return;
+    var pending=shared.selected.store_status==='pending'||shared.selected.subscription==='pending';
     title.className=pending?'pending':'active';
     title.textContent=pending?'Abonnement en attente':'Abonnement actif';
     copy.textContent=pending
       ? 'Onboarding terminé. Le client peut explorer ; ajouts, exports et écritures restent verrouillés.'
       : 'Cet établissement peut utiliser ses fonctionnalités et enregistrer des opérations.';
-    btn.disabled=SENIOR===false;
+    btn.disabled=shared.SENIOR===false;
     btn.textContent=pending?'Activer cet établissement':'Remettre en attente';
-    btn.onclick=function(){ pending?activateSubscription(selected):pauseSubscription(selected); };
+    btn.onclick=function(){ pending?activateSubscription(shared.selected):pauseSubscription(shared.selected); };
   }
 
   /* Supprimer un établissement. Irréversible, donc on montre d'abord ce qui va
@@ -817,7 +829,7 @@
       return;
     }
 
-    OVERVIEW_DATA = o;
+    shared.OVERVIEW_DATA = o;
     window.dispatchEvent(new CustomEvent('kiwi:operator-overview', {detail:o}));
     var c = o.clients || {}, g = o.gmv || {}, m = o.mrr || {}, cities = o.cities || [];
     var situated = (c.stores || 0) - (o.untagged || 0);
@@ -963,11 +975,11 @@
   async function renderClients(){
     var body = document.getElementById('cli-body');
     clear(body);
-    var list = ROSTER_LOADED ? CRM_CLIENTS : await store.clients();
-    ROSTER_LOADED = true;
-    CRM_CLIENTS = list.slice();
-    renderCrmHub(CRM_CLIENTS);
-    renderBillingAlerts(CRM_CLIENTS);
+    var list = shared.ROSTER_LOADED ? shared.CRM_CLIENTS : await store.clients();
+    shared.ROSTER_LOADED = true;
+    shared.CRM_CLIENTS = list.slice();
+    renderCrmHub(shared.CRM_CLIENTS);
+    renderBillingAlerts(shared.CRM_CLIENTS);
     var allReal = list.filter(function(c){ return !isDemoClient(c); });
     var allDemos = list.filter(isDemoClient);
     /* La recherche. Un back-office qui tient dix-huit clients se lit d'un coup
@@ -981,7 +993,7 @@
     // Count CLIENTS and their STORES separately — with multi-shop merchants the
     // two numbers diverge, and "5 clients" for 3 people would be a lie.
     var multi = groups.filter(function(g){ return g.stores.length > 1; }).length;
-    document.getElementById('cli-count').textContent = CLI_Q
+    document.getElementById('cli-count').textContent = shared.CLI_Q
       ? (real.length + ' sur ' + allReal.length + ' établissements' +
          (demos.length ? ' · ' + demos.length + ' démo' + (demos.length === 1 ? '' : 's') : ''))
       : (groups.length + ' client' + (groups.length === 1 ? '' : 's') +
@@ -995,8 +1007,8 @@
     });
     if (!real.length){
       body.appendChild(h('tr', null, h('td', { colspan:'7', style:'padding:20px 12px;color:var(--muted)' },
-        CLI_Q
-          ? ('Aucun établissement ne correspond à « ' + CLI_Q +' ». La recherche porte sur l’enseigne, la ville, le nom du contact, l’adresse e-mail et la clé.')
+        shared.CLI_Q
+          ? ('Aucun établissement ne correspond à « ' + shared.CLI_Q +' ». La recherche porte sur l’enseigne, la ville, le nom du contact, l’adresse e-mail et la clé.')
           : (allReal.length ? 'Aucun établissement pour ce filtre. Essayez « Tous ».' : 'Aucun client réel pour l’instant, les comptes créés par vos clients apparaîtront ici.'))));
     }
 
@@ -1048,7 +1060,7 @@
   }
 
   async function select(c){
-    selected = c;
+    shared.selected = c;
     // With one shop the header names it. With several, the switcher names them,
     // so the header names the PERSON instead — otherwise the shop is written
     // twice and whose it is, not at all.
@@ -1060,7 +1072,7 @@
     window.dispatchEvent(new CustomEvent('kiwi:operator-select', {detail:c}));
     renderClients();
     renderSubscription();
-    await Promise.all([renderPins(), renderAttendanceLink(), renderFeatures(), renderBiz(), renderHealth(), renderAudit(), renderTestSales(), renderAccount()]);
+    await Promise.all([renderPins(), renderAttendanceLink(), later.renderFeatures(), later.renderBiz(), renderHealth(), later.renderAudit(), later.renderTestSales(), later.renderAccount()]);
     renderDanger();
     document.getElementById('manage').scrollIntoView({ behavior:'smooth', block:'start' });
   }
@@ -1072,14 +1084,14 @@
      laissé ouvert derrière soi est la façon la plus simple d'agir sur la
      mauvaise boutique. */
   function deselect(){
-    if (!selected) return;
-    selected = null;
+    if (!shared.selected) return;
+    shared.selected = null;
     window.dispatchEvent(new CustomEvent('kiwi:operator-close'));
     /* Les rendus déjà partis chercher leurs données reviendraient peindre dans
        un panneau fermé — et le prochain établissement ouvert hériterait des
        lignes du précédent, le temps d'un aller-retour serveur. */
-    fresh('ts'); fresh('aud'); fresh('acct');
-    tsRows = []; tsSel = {}; tsOpen = '';
+    later.fresh('ts'); later.fresh('aud'); later.fresh('acct');
+    shared.tsRows = []; shared.tsSel = {}; shared.tsOpen = '';
 
     document.getElementById('manage').hidden = true;
     var sw = document.getElementById('store-switch'); if (sw) sw.hidden = true;
@@ -1116,7 +1128,7 @@
 
   // Le même geste ouvre et referme : recliquer la boutique déjà ouverte la ferme.
   function toggleSelect(c){
-    if (selected && selected.merchant === c.merchant) deselect();
+    if (shared.selected && shared.selected.merchant === c.merchant) deselect();
     else select(c);
   }
 
@@ -1134,16 +1146,16 @@
   }
   async function renderHealth(){
     var grid = document.getElementById('health-grid'), err = document.getElementById('health-err');
-    if (!grid || !selected) return;
+    if (!grid || !shared.selected) return;
     clear(grid); grid.appendChild(h('p', {class:'empty'}, 'Diagnostic en cours…')); err.textContent = '';
-    var target = selected;
+    var target = shared.selected;
     try {
       var d = await store.health(target.merchant);
-      if (selected !== target) return;
+      if (shared.selected !== target) return;
       clear(grid);
       document.getElementById('health-checked').textContent = 'vérifié ' + healthAge(d.checked_ts);
       var ac = d.account || {}, sa = d.sales || {}, od = d.orders || {}, ch = d.channels || {};
-      grid.appendChild(healthCard('Compte', ac.status || 'introuvable', ac.name || selected.merchant, ac.status === 'suspended' ? 'bad' : (!d.account ? 'warn' : '')));
+      grid.appendChild(healthCard('Compte', ac.status || 'introuvable', ac.name || shared.selected.merchant, ac.status === 'suspended' ? 'bad' : (!d.account ? 'warn' : '')));
       grid.appendChild(healthCard('Ventes', (sa.last_24h || 0) + ' / 24 h', (sa.amount_24h || 0).toLocaleString('fr-FR') + ' MAD · dernière ' + healthAge(sa.last_ts), !d.sales ? 'bad' : (!sa.last_ts ? 'warn' : '')));
       grid.appendChild(healthCard('Données cloud', (d.documents && d.documents.total || 0) + ' documents', 'dernière synchro ' + healthAge(d.documents && d.documents.last_ts), !d.documents ? 'bad' : ''));
       grid.appendChild(healthCard('Historique d’appairage', d.pairing ? (d.pairing.total || 0) + ' appairage(s)' : 'Indisponible', 'Présence actuelle non mesurée · dernier ' + healthAge(d.pairing && d.pairing.last_ts), !d.pairing ? 'bad' : (!(d.pairing.total) ? 'warn' : '')));
@@ -1154,7 +1166,7 @@
         grid.appendChild(healthCard('Migrations', d.missing.length + ' manque(s)', d.missing.map(function(x){ return x.area; }).join(', '), 'bad'));
       }
     } catch(e) {
-      if (selected !== target) return;
+      if (shared.selected !== target) return;
       clear(grid); grid.appendChild(h('p', {class:'empty'}, 'Diagnostic indisponible.'));
       err.textContent = 'Le serveur n’a pas pu établir l’état de cet établissement.';
     }
@@ -1176,10 +1188,10 @@
      l'aurait rouvert. Maintenant il se montre, et ce qu'il montre est vrai. */
   function renderDanger(){
     var zone = document.getElementById('danger-zone');
-    if (!selected) { if (zone) zone.hidden = true; return; }
+    if (!shared.selected) { if (zone) zone.hidden = true; return; }
     if (zone) zone.hidden = false;
 
-    var name = selected.business || selected.merchant;
+    var name = shared.selected.business || shared.selected.merchant;
     var nameEl = document.getElementById('dz-name');
     if (nameEl) nameEl.textContent = name;
 
@@ -1187,7 +1199,7 @@
     // laisser croire que « suspendre » ne toucherait que la boutique ouverte.
     var multi = document.getElementById('dz-multi');
     if (multi){
-      var n = selected.siblings || 1;
+      var n = shared.selected.siblings || 1;
       multi.hidden = n < 2;
       multi.textContent = n < 2 ? '' :
         'Ce client tient ' + n + ' établissements sur le même compte. Une suspension les coupe tous les ' + n + ', pas seulement ' + name + '.';
@@ -1202,7 +1214,7 @@
     var sel = document.getElementById('pin-role'); if (!sel) return;
     var keep = sel.value;
     clear(sel);
-    var ids = rolesForType(selected && selected.type);
+    var ids = rolesForType(shared.selected && shared.selected.type);
     ids.forEach(function(id){ sel.appendChild(h('option', { value:id }, roleLabel(id))); });
     sel.value = (ids.indexOf(keep) >= 0) ? keep : ids[0];
   }
@@ -1211,14 +1223,14 @@
   async function renderPins(){
     var generation = ++pinsRenderGeneration;
     renderPinRoles();
-    document.getElementById('pin-add').disabled = SENIOR === false;
+    document.getElementById('pin-add').disabled = shared.SENIOR === false;
     var wrap = document.getElementById('pin-list'); clear(wrap);
-    var target = selected;
+    var target = shared.selected;
     if (!target) return;
     var pins;
     try { pins = await store.pins(target.merchant); }
-    catch(_){if(selected===target && generation===pinsRenderGeneration)wrap.appendChild(h('p',{class:'empty'},'Accès du personnel indisponibles. Réessayez.'));return;}
-    if (selected !== target || generation !== pinsRenderGeneration) return;
+    catch(_){if(shared.selected===target && generation===pinsRenderGeneration)wrap.appendChild(h('p',{class:'empty'},'Accès du personnel indisponibles. Réessayez.'));return;}
+    if (shared.selected !== target || generation !== pinsRenderGeneration) return;
     if (!pins.length) { wrap.appendChild(h('p', { class:'empty' }, 'Aucun PIN, l’app utilise ses codes par défaut.')); return; }
     pins.forEach(function(p){
       wrap.appendChild(h('div', { class:'pin' },
@@ -1226,26 +1238,26 @@
         h('span', { class:'role' }, roleLabel(p.role)),
         p.name ? h('span', { class:'nm', 'data-admin-raw':'' }, p.name) : null,
         h('span', { class:'spacer' }),
-        h('button', { class:'mini danger', disabled:SENIOR === false,
-          onClick:async function(e){ var button=e.currentTarget; button.disabled=true; try { await store.delPin(target.merchant,p.id); if(selected===target)renderPins(); } catch(error){ document.getElementById('pin-err').textContent=refused(error); button.disabled=false; } } }, 'Supprimer')
+        h('button', { class:'mini danger', disabled:shared.SENIOR === false,
+          onClick:async function(e){ var button=e.currentTarget; button.disabled=true; try { await store.delPin(target.merchant,p.id); if(shared.selected===target)renderPins(); } catch(error){ document.getElementById('pin-err').textContent=refused(error); button.disabled=false; } } }, 'Supprimer')
       ));
-    }); if (window.KiwiAdminPinCodes) window.KiwiAdminPinCodes.enhance({ wrap:wrap, pins:pins, merchant:target.merchant, live:LIVE, senior:SENIOR, rerender:function(){ if (selected===target) renderPins(); } });   // voir et changer un code (assets/admin-pin-codes.js)
+    }); if (window.KiwiAdminPinCodes) window.KiwiAdminPinCodes.enhance({ wrap:wrap, pins:pins, merchant:target.merchant, live:shared.LIVE, senior:shared.SENIOR, rerender:function(){ if (shared.selected===target) renderPins(); } });   // voir et changer un code (assets/admin-pin-codes.js)
   }
 
   async function renderAttendanceLink(){
     var input = document.getElementById('attendance-link');
     var err = document.getElementById('attendance-err');
     var copy = document.getElementById('attendance-copy');
-    if (!input || !err || !copy || !selected) return;
+    if (!input || !err || !copy || !shared.selected) return;
     input.value = 'Chargement…'; err.textContent = ''; copy.disabled = true;
-    var merchant = selected.merchant;
+    var merchant = shared.selected.merchant;
     try {
       var data = await store.attendanceLink(merchant);
-      if (!selected || selected.merchant !== merchant) return;
+      if (!shared.selected || shared.selected.merchant !== merchant) return;
       input.value = data.link || '';
       copy.disabled = !input.value;
     } catch (_) {
-      if (!selected || selected.merchant !== merchant) return;
+      if (!shared.selected || shared.selected.merchant !== merchant) return;
       input.value = '';
       err.textContent = 'Lien de pointage indisponible.';
     }
@@ -1255,13 +1267,13 @@
   // the operator (God mode). Changing it swaps the module list below to the right
   // vertical, so a boutique never shows restaurant modules.
   function renderTypeRow(){
-    var target = selected;
+    var target = shared.selected;
     var row = document.getElementById('type-row'); if (!row) return; clear(row);
     var sel = h('select', { class:'type-select', 'aria-label':'Type d’activité' });
     sel.appendChild(h('option', { value:'' }, 'Type non défini,'));
     TYPES.forEach(function(t){ sel.appendChild(h('option', { value:t.id }, t.label)); });
-    sel.value = selected.type || '';
-    sel.disabled = SENIOR === false;
+    sel.value = shared.selected.type || '';
+    sel.disabled = shared.SENIOR === false;
     var msg=h('p',{class:'err',role:'alert'});
     var retry=h('button',{class:'mini',type:'button',hidden:true},'Enregistrer');
     async function saveType(){
@@ -1269,11 +1281,11 @@
       var v = sel.value;
       try {
         await store.setType(target.merchant, v);
-        if(selected!==target)return;
+        if(shared.selected!==target)return;
         target.type = v;
         renderClients();         // roster reflects the new type
         renderPinRoles();         // staff roles switch to the new trade
-        await renderFeatures();   // module set switches to the new vertical
+        await later.renderFeatures();   // module set switches to the new vertical
         notify(v ? ('Type : ' + typeLabel(v) + ', modules adaptés.') : 'Type effacé.');
       } catch(e){ msg.textContent=refused(e);retry.hidden=false; }
       finally {retry.disabled=false;}
@@ -1283,1043 +1295,21 @@
     retry.onclick=saveType;
     row.appendChild(h('label', { class:'type-field' },
       h('span', { class:'type-lbl' }, 'Type d’activité'), sel));
-    row.appendChild(msg);row.appendChild(retry); if (window.KiwiAdminCountry) window.KiwiAdminCountry.mount({ row:row, merchant:target.merchant, senior:SENIOR });   // pays d'exploitation (assets/admin-country.js)
+    row.appendChild(msg);row.appendChild(retry); if (window.KiwiAdminCountry) window.KiwiAdminCountry.mount({ row:row, merchant:target.merchant, senior:shared.SENIOR });   // pays d'exploitation (assets/admin-country.js)
   }
 
-  /* Un module a un état, et cet état a une origine. Les deux se lisent :
-   *   ACTIVÉ / DÉSACTIVÉ — ce que le client voit, aujourd'hui, dans son app ;
-   *   « réglé pour ce client » / « valeur par défaut » — d'où vient la valeur.
-   * La distinction n'est pas cosmétique. Un établissement créé après juillet 2026
-   * naît avec Terminaux, Conformité, Réservations, Dépenses et Order Pro coupés
-   * (functions/api/config.js › NEW_STORE_FEATURES) ; un client d'avant garde tout
-   * ce qu'il avait. Sans cette ligne, un opérateur ne peut pas distinguer « on a
-   * décidé de le couper pour lui » de « il ne l'a jamais eu ».
-   *
-   * Il n'y a PAS d'héritage de compte ni de restriction par offre dans le
-   * produit : un module appartient à un établissement, et le plan enregistré ne
-   * ferme aucune porte. Aucun état n'est donc inventé pour eux — mieux vaut un
-   * panneau qui dit vrai qu'un panneau complet et faux. */
-  /* ── La fiche commerciale ──────────────────────────────────────────────────
-     Ville et abonnement convenu. Deux renseignements que seuls nous avons, et
-     que rien dans la base ne portait — d'où une vue d'ensemble incapable de
-     situer le parc ou de totaliser nos revenus tant qu'ils ne sont pas saisis.
-     Enregistrer passe par /api/admin/config, donc par le code opérateur nommé :
-     ce sont nos chiffres commerciaux, pas un réglage d'affichage. */
-  async function renderBiz(){
-    var target = selected;
-    var city = document.getElementById('biz-city');
-    var mrr = document.getElementById('biz-mrr');
-    var planSel = document.getElementById('biz-plan');
-    var save = document.getElementById('biz-save');
-    var state = document.getElementById('biz-state');
-    var hint = document.getElementById('biz-hint');
-    var err = document.getElementById('biz-err');
-    var kind = document.getElementById('biz-kind');
-    var cycle = document.getElementById('biz-cycle');
-    var subStart = document.getElementById('biz-sub-start');
-    var subEnd = document.getElementById('biz-sub-end');
-    var trialDays = document.getElementById('biz-trial-days');
-    var trialStart = document.getElementById('biz-trial-start');
-    var trialEnd = document.getElementById('biz-trial-end');
-    if (!city || !mrr || !save || !selected) return;
-    err.textContent = '';
-
-    var b;
-    try { b = await store.biz(target.merchant); }
-    catch (_) { if(selected===target){err.textContent='Fiche indisponible. Réessayez avant de modifier les conditions.';save.disabled=true;}return; }
-    if (selected !== target) return;
-
-    city.value = b.city || '';
-    mrr.value = (b.mrr == null ? '' : String(b.mrr));
-    if (planSel) planSel.value = (selected.plan || '').toLowerCase();
-    kind.value = b.subscriptionKind || 'paid';
-    cycle.value = b.billingCycle || 'monthly';
-    subStart.value = b.subscriptionStart || '';
-    subEnd.value = b.subscriptionEnd || '';
-    trialDays.value = String(b.trialDays || 15);
-    trialStart.value = b.trialStart || '';
-    trialEnd.value = b.trialEnd || '';
-    syncLifecycleFields();
-    syncAgreedLabel();
-
-    var noColumn = b.columns && b.columns.city === false;
-    var readOnly = SENIOR === false;
-    city.disabled = mrr.disabled = save.disabled = noColumn || readOnly;
-    if (planSel) planSel.disabled = readOnly;
-    [kind,cycle,subStart,subEnd,trialDays,trialStart,trialEnd].forEach(function(el){el.disabled=noColumn||readOnly;});
-
-    var plan = (selected.plan || '').toLowerCase();
-    var listed = (b.billingCycle === 'annual' && ANNUAL_PRICE[plan]) || TIER_PRICE[plan] || null;
-    var vCount = selected.account_venues || 1;
-    var vText = vCount > 1 ? (' · ' + window.KiwiAdminI18n.text(vCount + ' établissements')) : '';
-    state.textContent = (b.city
-      ? (b.city + (b.mrr != null ? ' · ' + window.KiwiAdminI18n.text(fmt(b.mrr) + agreedUnit(b.billingCycle))
-          + (b.billingCycle === 'annual' && b.mrr > 0 ? ' · ' + window.KiwiAdminI18n.text('≈ ' + fmt(agreedMonthly(b.mrr, 'annual')) + ' MAD/mois') : '') : ''))
-      : window.KiwiAdminI18n.text('ville non renseignée')) + vText;
-    if (selected.requested_plan) state.textContent += ' · ' + window.KiwiAdminI18n.text('Offre demandée') + ' : ' + selected.requested_plan + (selected.requested_period ? ' · ' + window.KiwiAdminI18n.text(selected.requested_period === 'annual' ? 'Annuel' : 'Mensuel') : '') + ' · ' + window.KiwiAdminI18n.text('À confirmer');
-
-    if (noColumn || (b.columns && b.columns.lifecycle === false)){
-      hint.textContent = 'La fiche commerciale n’est pas encore disponible sur cet environnement. Une mise à niveau technique est nécessaire ; aucune donnée client n’a été modifiée.';
-    } else if (readOnly){
-      hint.textContent = 'Lecture seule : modifier la fiche commerciale demande un code opérateur personnel, pas l’accès équipe partagé.';
-    } else if (vCount > 1 && !plan) {
-      hint.textContent = 'Compte multi-établissements (' + vCount + ' établissements actifs) sans offre explicite. Définir son offre pour formaliser son statut multi-sites.';
-    } else if (listed){
-      hint.textContent = 'La ville alimente le classement de la vue d’ensemble ; sans elle l’établissement y est compté « non situé », jamais rangé ailleurs. ' +
-        'Le montant est facultatif · laissé vide, le tarif du palier ' + planName(plan) + ' (' + fmt(listed) + ' MAD/mois) s’applique. Renseigné, il l’emporte : c’est là qu’on inscrit une remise.' +
-        (b.billingCycle === 'annual' ? ' ' + window.KiwiAdminI18n.text('En facturation annuelle, le montant saisi est le total par an.') : '');
-    } else {
-      hint.textContent = 'La ville alimente le classement de la vue d’ensemble ; sans elle l’établissement y est compté « non situé ». ' +
-        (plan === 'ultimate'
-          ? 'Ultimate est sur devis et n’a pas de tarif public : sans montant saisi, cet établissement est compté « sans tarif » dans le MRR, et non pas zéro.'
-          : 'Aucun palier tarifé n’est posé sur cet établissement : sans montant saisi, il est compté « sans tarif » dans le MRR, et non pas zéro.');
-    }
-  }
-
-  async function saveBiz(){
-    if (!selected) return;
-    var target = selected;
-    var city = document.getElementById('biz-city');
-    var mrr = document.getElementById('biz-mrr');
-    var planSel = document.getElementById('biz-plan');
-    var err = document.getElementById('biz-err');
-    var kind = document.getElementById('biz-kind').value;
-    var cycle = document.getElementById('biz-cycle').value;
-    var lifecycle = {
-      subscriptionKind:kind, billingCycle:cycle,
-      subscriptionStart:document.getElementById('biz-sub-start').value,
-      subscriptionEnd:document.getElementById('biz-sub-end').value,
-      trialDays:Number(document.getElementById('biz-trial-days').value || 15),
-      trialStart:document.getElementById('biz-trial-start').value,
-      trialEnd:document.getElementById('biz-trial-end').value
-    };
-    err.textContent = '';
-    var raw = mrr.value.trim();
-    var amount = raw === '' ? null : Number(raw);
-    var nextPlan = planSel ? planSel.value.trim() : (selected.plan || '');
-    if (amount != null && (!isFinite(amount) || amount < 0)){
-      err.textContent = 'Montant invalide.'; return;
-    }
-    if (kind === 'paid' && (!lifecycle.subscriptionStart || !lifecycle.subscriptionEnd || lifecycle.subscriptionEnd < lifecycle.subscriptionStart)){
-      err.textContent = 'Choisissez des dates valides pour l’abonnement.'; return;
-    }
-    if (kind === 'trial' && (!lifecycle.trialStart || !lifecycle.trialEnd || lifecycle.trialEnd < lifecycle.trialStart)){
-      err.textContent = 'Choisissez des dates valides pour la période d’essai.'; return;
-    }
-    var save = document.getElementById('biz-save');
-    if (save.disabled) return;
-    save.disabled = true;
-    try {
-      var r = await store.setBiz(target.merchant, city.value.trim(), amount, nextPlan, lifecycle);
-      if(selected!==target)return;
-      /* Une base sans les colonnes accepte l'enregistrement des MODULES et
-         laisse tomber la ville. Le dire : « enregistré » sur un geste à moitié
-         fait est le mensonge le plus coûteux d'une console d'assistance. */
-      if (r && r.columns && r.columns.city === false){
-        err.textContent = 'Modules enregistrés, mais la ville et le montant n’ont PAS été retenus : les colonnes manquent sur cette base.';
-        return;
-      }
-      selected.city = city.value.trim();
-      selected.plan = nextPlan;
-      selected.subscription_kind=kind; selected.billing_cycle=cycle;
-      selected.subscription_start=lifecycle.subscriptionStart; selected.subscription_end=lifecycle.subscriptionEnd;
-      selected.trial_start=lifecycle.trialStart; selected.trial_end=lifecycle.trialEnd; selected.trial_days=lifecycle.trialDays;
-      // Commercial terms never silently activate an establishment.
-      notify('Fiche commerciale enregistrée.');
-      await Promise.all([renderBiz(), renderClients(), renderOverview()]);
-    } catch (e) {
-      err.textContent = (e && e.body && e.body.error === 'operator-code-required')
-        ? 'Code opérateur personnel requis.'
-        : refused(e);
-    } finally { if (selected === target) save.disabled = false; }
-  }
-
-  function syncAgreedLabel(){
-    var annual = document.getElementById('biz-cycle').value === 'annual';
-    document.getElementById('biz-mrr').setAttribute('aria-label', window.KiwiAdminI18n.text(annual
-      ? 'Abonnement annuel convenu en dirhams' : 'Abonnement mensuel convenu en dirhams'));
-  }
-  function syncLifecycleFields(){
-    var trial=document.getElementById('biz-kind').value==='trial';
-    ['biz-cycle-label','biz-sub-start-label','biz-sub-end-label'].forEach(function(id){document.getElementById(id).hidden=trial;});
-    ['biz-trial-days-label','biz-trial-start-label','biz-trial-end-label'].forEach(function(id){document.getElementById(id).hidden=!trial;});
-  }
-
-  document.getElementById('biz-kind').addEventListener('change', function(){
-    syncLifecycleFields();
-    if(this.value==='trial'&&!document.getElementById('biz-trial-start').value) document.getElementById('biz-trial-start').value=isoToday();
-    document.getElementById('biz-trial-end').value=addDaysIso(document.getElementById('biz-trial-start').value,document.getElementById('biz-trial-days').value);
-  });
-  function refreshSubscriptionEnd(){
-    document.getElementById('biz-sub-end').value=addCycleIso(document.getElementById('biz-sub-start').value,document.getElementById('biz-cycle').value);
-  }
-  function refreshTrialEnd(){
-    document.getElementById('biz-trial-end').value=addDaysIso(document.getElementById('biz-trial-start').value,document.getElementById('biz-trial-days').value);
-  }
-  document.getElementById('biz-sub-start').addEventListener('change',refreshSubscriptionEnd);
-  document.getElementById('biz-cycle').addEventListener('change',refreshSubscriptionEnd);
-  document.getElementById('biz-cycle').addEventListener('change',syncAgreedLabel);
-  document.getElementById('biz-trial-start').addEventListener('change',refreshTrialEnd);
-  document.getElementById('biz-trial-days').addEventListener('change',refreshTrialEnd);
-
-  function featState(feats, mod, type, merchant){
-    var explicit = Object.prototype.hasOwnProperty.call(feats, mod.key);
-    // Module standard : clé absente ⇒ ALLUMÉ. Option payante (mod.off) : l'inverse.
-    // `onFor` : métiers où une option éteinte par défaut est déjà allumée
-    // (le crédit client de la Maison, assets/retail-avance.js › retailModes).
-    // `onForMerchants` : commerces précis (tableStaysPaid pour Browse,
-    // functions/api/_paid-stay.js tient la même liste).
-    var offByDefault = mod.off && !((mod.onFor || []).indexOf(type) >= 0)
-      && !((mod.onForMerchants || []).indexOf(String(merchant || '').toLowerCase()) >= 0);
-    var on = offByDefault ? feats[mod.key] === true : feats[mod.key] !== false;
-    return { on:on, explicit:explicit };
-  }
-
-  var featuresRenderGeneration = 0;
-  async function renderFeatures(){
-    var target = selected;
-    var generation = ++featuresRenderGeneration;
-    renderTypeRow();
-    var wrap = document.getElementById('feat-list'); clear(wrap);
-    if(!target)return;
-    var feats;
-    try { feats = await store.config(target.merchant); }
-    catch(_){if(selected===target && generation===featuresRenderGeneration)wrap.appendChild(h('p',{class:'empty'},'Configuration indisponible. Aucune modification possible.'));return;}
-    if (selected !== target || generation !== featuresRenderGeneration) return;
-    modulesForType(selected.type).forEach(function(grp){
-      if (!grp.items.length) return;
-      wrap.appendChild(h('p', { class:'sub featgrp' }, grp.title));
-      grp.items.forEach(function(mod){
-        var st = featState(feats, mod, selected.type, target.merchant);
-        var pill = h('span', { class:'fst' + (st.on ? ' on' : '') }, st.on ? 'Activé' : 'Désactivé');
-        var sw = h('button', { class:'sw', role:'switch', disabled:SENIOR === false,
-          'aria-checked': st.on ? 'true':'false', 'aria-label':mod.label });
-        sw.addEventListener('click', async function(){
-          if(selected!==target)return;
-          sw.disabled=true; pill.textContent='Enregistrement…';
-          try {
-            var snapshot = LIVE ? await api('/config?merchant='+encodeURIComponent(target.merchant)) : null;
-            var cur = snapshot ? snapshot.features : await store.config(target.merchant);
-            if(selected!==target)return;
-            // Preserve the operator's visible intent even if another device
-            // changed this flag before the fresh revision was read.
-            var next = sw.getAttribute('aria-checked') !== 'true';
-            cur[mod.key] = next;
-            if(LIVE) await api('/config',{method:'PATCH',body:JSON.stringify({merchant:target.merchant,feature:mod.key,enabled:next,revision:snapshot.revision})});
-            else await store.setConfig(target.merchant, cur, target.plan || '');
-            if(selected!==target)return;
-            sw.setAttribute('aria-checked', next ? 'true':'false');
-            pill.className = 'fst' + (next ? ' on' : '');
-            pill.textContent = next ? 'Activé' : 'Désactivé';
-            src.textContent = 'Enregistré · appliqué au prochain chargement';
-            renderAudit();
-          } catch(error){ if(selected===target){pill.textContent=sw.getAttribute('aria-checked')==='true'?'Activé':'Désactivé';src.setAttribute('role','alert');src.textContent=refused(error);} }
-          finally {sw.disabled=false;}
-        });
-        var src = h('small', { class:'fsrc' }, st.explicit ? 'réglé pour ce client' : 'valeur par défaut');
-        var label = h('span', { class:'fl' }, mod.label,
-          mod.hint ? h('small', { class:'fh' }, mod.hint) : null, src);
-        wrap.appendChild(h('div', { class:'feat' + (mod.off ? ' addon' : '') }, label, pill, sw));
-      });
-    });
-  }
-
-  // Libellé lisible d'une clé de module, quel que soit le métier du client — le
-  // journal peut contenir une clé d'un vertical que ce client n'a plus.
-  function moduleLabel(key){
-    var all = [CORE_MODULES, CAISSE_MODES, CAISSE_ACTIONS, ADDON_MODULES];
-    Object.keys(VERTICAL_MODULES).forEach(function(k){ all.push(VERTICAL_MODULES[k]); });
-    Object.keys(OPTIN_MODULES).forEach(function(k){ all.push(OPTIN_MODULES[k]); });
-    for (var i=0;i<all.length;i++) for (var j=0;j<all[i].length;j++)
-      if (all[i][j].key === key) return all[i][j].label;
-    return key;
-  }
-
-  /* L'historique administratif — modules, ventes de test, adresses, envois de
-     réinitialisation, dans une seule liste triée par l'horloge. Trois tables
-     côté serveur (functions/api/admin/audit.js les fusionne) mais une seule
-     histoire : ce que Kiwi a fait au compte de ce client. Chercher « ce qui
-     s'est passé chez eux en juillet » ne doit pas demander trois écrans.
-
-     Rien n'est jamais retiré d'ici, pas même quand le geste est défait : « sortie
-     le 12, remise le 14 » est exactement ce qu'un litige demande. */
-  function auditLine(r){
-    if (r.kind === 'sale'){
-      var out = r.action === 'void';
-      return {
-        cls: out ? 'ab cut' : 'ab on',
-        tag: out ? 'Vente sortie' : 'Vente remise',
-        what: fmt(r.amount) + ' MAD' + (r.ref ? ' · ' + r.ref : '') +
-              (r.sale_ts ? ' du ' + new Date(r.sale_ts).toLocaleDateString('fr-FR') : ''),
-        why: (r.reason ? (MOCK_REASONS[r.reason] || r.reason) : '') + (r.note ? ' · ' + r.note : ''),
-      };
-    }
-    if (r.kind === 'account'){
-      var d = {};
-      try { d = JSON.parse(r.detail || '{}') || {}; } catch(_){}
-      if (r.action === 'reset'){
-        return {
-          cls:'ab acct',
-          tag: d.completed ? 'Mot de passe changé' : 'Lien envoyé',
-          what: d.completed ? 'par le client' : (r.next || 'adresse du compte'),
-          why: d.completed ? '' : (d.delivery && d.delivery.indexOf('failed') === 0
-                ? 'envoi en échec (' + d.delivery.slice(7) + ')' : ''),
-        };
-      }
-      var lbl = { email:'Connexion', 'email-revert':'Connexion rétablie', contact:'Contact', billing:'Facturation' };
-      var del = (d.delivery || {});
-      var bad = [];
-      if (del.old && del.old.indexOf('failed') === 0) bad.push('ancienne');
-      if (del.new && del.new.indexOf('failed') === 0) bad.push('nouvelle');
-      return {
-        cls:'ab acct',
-        tag: lbl[r.action] || 'Adresse',
-        what: (r.prev || '·') + ' → ' + (r.next || '·'),
-        why: (r.reason || '') + (bad.length ? ' · avis non délivré (' + bad.join(', ') + ')' : ''),
-      };
-    }
-    var on = !!r.enabled;
-    return { cls: on ? 'ab on' : 'ab cut', tag: on ? 'Module activé' : 'Module coupé',
-             what: moduleLabel(r.feature), why:'' };
-  }
-
-  async function renderAudit(){
-    var wrap = document.getElementById('aud-list'); if (!wrap) return;
-    var tok = fresh('aud');
-    clear(wrap);
-    var rows = await store.audit(selected.merchant);
-    if (stale('aud', tok)) return;
-    var count = document.getElementById('aud-count');
-    if (count) count.textContent = rows.length ? rows.length + ' entrée' + (rows.length === 1 ? '' : 's') : '';
-    if (!rows.length) {
-      wrap.appendChild(h('p', { class:'empty' },
-        'Aucun geste enregistré pour ' + (selected.business || selected.merchant) + '.'));
-      return;
-    }
-    rows.forEach(function(r){
-      var L = auditLine(r);
-      wrap.appendChild(h('div', { class:'aud-row' },
-        h('span', { class:L.cls }, L.tag),
-        h('span', { class:'aw' }, h('b', null, L.what), ' · ', r.actor || 'equipe'),
-        h('span', { class:'at' }, ago(r.ts)),
-        L.why ? h('span', { class:'aud-why' }, L.why) : null
-      ));
-    });
-  }
-
-  /* ═══════════════ VENTES DE TEST ═══════════════
-   * Trois écrans, dans cet ordre, et l'ordre est le garde-fou :
-   *   la LISTE (on cherche, on ouvre le ticket, on coche),
-   *   les CONSÉQUENCES (ce que ça retire, ce que ça ne retire pas, ce qui bloque),
-   *   la CONFIRMATION (le motif, écrit, puis le bouton).
-   * On ne peut pas sauter le deuxième : le bouton de la liste n'annule rien, il
-   * demande l'aperçu au serveur. */
-  var tsRows = [];        // le dernier résultat de recherche
-  var tsSel = {};         // id -> 1, la sélection en cours
-  var tsOpen = '';        // le ticket déplié
-
-  /* Un jeton par panneau rechargeable. Confirmer une sortie déclenche DEUX
-     rendus (la liste, puis le journal) pendant qu'un rendu précédent est encore
-     en vol : le retardataire vidait le conteneur, puis écrivait par-dessus le
-     plus récent. Observé pour de vrai — juste après une annulation, l'historique
-     s'affichait vide alors que le serveur renvoyait deux lignes. Un panneau vide
-     à la seconde où l'on vient d'agir se lit comme « ça n'a rien enregistré »,
-     ce qui est exactement le contraire de la vérité. Le rendu périmé s'arrête
-     donc avant de toucher au DOM. */
-  var renderToken = { ts: 0, aud: 0, acct: 0 };
-  function fresh(k) { return ++renderToken[k]; }
-  function stale(k, t) { return renderToken[k] !== t; }
-
-  function dayMs(v, end){
-    if (!v) return '';
-    var d = new Date(v + (end ? 'T23:59:59.999' : 'T00:00:00'));
-    return isNaN(d) ? '' : d.getTime();
-  }
-  function stamp(ts){
-    if (!ts) return '·';
-    var d = new Date(ts);
-    return d.toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit' }) + ' ' +
-           String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
-  }
-  var METHOD_FR = { cash:'Espèces', card:'Carte', tap:'Kiwi Tap', qr:'QR', wallet:'Wallet', split:'Partagée' };
-
-  /* Le bandeau qui explique pourquoi on ne peut pas agir. Rendu dans les deux
-     panneaux : un opérateur entré par l'accès équipe VOIT tout et n'écrit rien. */
-  function lockNote(host){
-    clear(host);
-    if (SENIOR !== false) return false;
-    host.appendChild(h('div', { class:'lock-note' },
-      h('span', null, '⚠'),
-      h('span', null, h('b', null, 'Lecture seule. '),
-        'Ces gestes engagent les livres et les accès d’un client, donc ils doivent porter un nom : ils demandent un ',
-        h('b', null, 'code opérateur'), ' personnel, pas l’accès équipe partagé. Créez-vous un code dans « Opérateurs » ci-dessous, puis rouvrez la console avec.')));
-    return true;
-  }
-
-  function tsFilters(){
-    return {
-      q: document.getElementById('ts-q').value.trim(),
-      from: dayMs(document.getElementById('ts-from').value, false),
-      to: dayMs(document.getElementById('ts-to').value, true),
-      min: document.getElementById('ts-min').value.trim(),
-      max: document.getElementById('ts-max').value.trim(),
-      method: document.getElementById('ts-method').value,
-      state: document.getElementById('ts-state').value,
-    };
-  }
-
-  async function renderTestSales(){
-    if (!selected) return;
-    var tok = fresh('ts');
-    lockNote(document.getElementById('ts-lock'));
-    var list = document.getElementById('ts-list');
-    var err = document.getElementById('ts-err');
-    err.textContent = '';
-    clear(list);
-    clear(document.getElementById('ts-impact'));
-    list.appendChild(h('p', { class:'empty', style:'padding:12px' }, 'Recherche…'));
-
-    var data;
-    try { data = await store.sales(selected.merchant, tsFilters()); }
-    catch(e){
-      if (stale('ts', tok)) return;
-      clear(list);
-      list.appendChild(h('p', { class:'empty', style:'padding:12px' }, 'Lecture impossible.'));
-      err.textContent = (e && e.body && e.body.error) === 'migration-needed'
-        ? 'Base pas encore migrée : relancez schema.sql pour activer les ventes de test.'
-        : 'Échec de la recherche.';
-      return;
-    }
-    if (stale('ts', tok)) return;
-    tsRows = (data && data.sales) || [];
-    document.getElementById('ts-count').textContent =
-      tsRows.length + ' opération' + (tsRows.length === 1 ? '' : 's') + (data && data.truncated ? ' (affinez la recherche)' : '');
-    if (data && data.migration === 'needed'){
-      err.textContent = 'Base pas encore migrée : la recherche fonctionne, l’annulation non. Relancez schema.sql.';
-    }
-    /* Une sélection qui survit à une recherche pointerait vers des lignes que
-       l'opérateur ne voit plus — c'est exactement comme ça qu'on sort la
-       mauvaise vente. Elle repart de zéro à chaque résultat. */
-    tsSel = {}; tsOpen = '';
-    clear(list);
-    if (!tsRows.length){
-      list.appendChild(h('p', { class:'empty', style:'padding:12px' }, 'Aucune vente pour ces critères.'));
-      renderTsBar();
-      return;
-    }
-    tsRows.forEach(function(s){ list.appendChild(tsRow(s)); });
-    renderTsBar();
-  }
-
-  function tsRow(s){
-    var voided = !!s.void_ts;
-    var refunded = Number(s.amount) < 0;
-    var box = h('input', { type:'checkbox', 'aria-label':'Sélectionner la vente ' + (s.ref || s.id) });
-    box.disabled = refunded;
-    box.checked = !!tsSel[s.id];
-    box.addEventListener('click', function(e){
-      e.stopPropagation();
-      if (box.checked) tsSel[s.id] = 1; else delete tsSel[s.id];
-      row.className = 'tsrow' + (box.checked ? ' on' : '') + (voided ? ' void' : '');
-      renderTsBar();
-    });
-    var row = h('div', { class:'tsrow' + (tsSel[s.id] ? ' on' : '') + (voided ? ' void' : '') },
-      box,
-      h('span', { class:'ts-when' }, stamp(s.ts)),
-      h('span', { class:'ts-amt' }, fmt(s.amount) + ' MAD'),
-      h('span', { class:'ts-ref' }, METHOD_FR[s.method] || s.method || '·'),
-      h('span', { class:'ts-lbl', 'data-admin-raw':'' }, s.label || '·',
-        refunded ? h('span', { class:'vpill', style:'margin-left:8px' }, 'remboursement')
-          : (s.returnish ? h('span', { class:'vpill', style:'margin-left:8px' }, 'retour ?') : null)),
-      voided ? h('span', { class:'vpill' }, 'sortie') : h('span', { class:'ts-ref' }, s.ref || ''));
-    /* Cliquer la LIGNE ouvre le ticket ; cliquer la case sélectionne. Deux
-       gestes distincts exprès : « ouvrir la transaction complète avant d'agir »
-       ne doit pas coûter une sélection accidentelle. */
-    row.addEventListener('click', function(){
-      tsOpen = (tsOpen === s.id) ? '' : s.id;
-      var list = document.getElementById('ts-list');
-      var scroll = list.scrollTop;
-      clear(list); tsRows.forEach(function(x){ list.appendChild(tsRow(x)); });
-      list.scrollTop = scroll;
-    });
-    if (tsOpen === s.id){
-      var det = h('div', { class:'ts-detail' });
-      if (s.lines && s.lines.length){
-        s.lines.forEach(function(l){
-          det.appendChild(h('div', { class:'l' },
-            h('span', { class:'q' }, '×' + l.qty), h('b', null, l.name || 'Article'),
-            l.cat ? h('span', null, l.cat) : null,
-            h('span', { class:'q' }, fmt(l.total) + ' MAD')));
-        });
-      } else {
-        /* Panier absent ≠ panier vide. Une vente d'avant la colonne `lines`, un
-           lien de paiement, un folio d'hôtel n'en ont jamais eu. */
-        det.appendChild(h('p', { class:'empty', style:'padding:0' }, 'Aucun détail de panier enregistré pour cette vente.'));
-      }
-      det.appendChild(h('div', { class:'meta' },
-        'id ' + s.id + (s.ref ? '  ·  ticket ' + s.ref : '') + '  ·  ' + new Date(s.ts).toLocaleString('fr-FR')));
-      if (voided){
-        det.appendChild(h('div', { class:'meta' },
-          'Sortie des livres le ' + new Date(s.void_ts).toLocaleString('fr-FR') +
-          (s.void_actor ? ' par ' + s.void_actor : '') +
-          (s.void_reason ? ' · ' + (MOCK_REASONS[s.void_reason] || s.void_reason) : '') +
-          (s.void_note ? ' · ' + s.void_note : '')));
-      }
-      var wrap = h('div', null, row, det);
-      return wrap;
-    }
-    return row;
-  }
-
-  function renderTsBar(){
-    var bar = document.getElementById('ts-bar');
-    var ids = Object.keys(tsSel);
-    clear(bar);
-    bar.hidden = !ids.length;
-    if (!ids.length) return;
-    var chosen = tsRows.filter(function(s){ return tsSel[s.id]; });
-    var anyLive = chosen.some(function(s){ return !s.void_ts; });
-    var allVoid = chosen.every(function(s){ return !!s.void_ts; });
-    var total = chosen.reduce(function(a,s){ return a + (s.amount||0); }, 0);
-    bar.appendChild(h('span', { class:'n' },
-      ids.length + ' vente' + (ids.length === 1 ? '' : 's') + ' · ' + fmt(total) + ' MAD'));
-    if (anyLive){
-      bar.appendChild(h('button', { class:'mini warn', disabled: SENIOR === false,
-        onClick:function(){ openImpact(chosen.map(function(s){ return s.id; }), 'void'); } },
-        'Marquer comme ventes de test…'));
-    }
-    if (allVoid){
-      bar.appendChild(h('button', { class:'mini', disabled: SENIOR === false,
-        onClick:function(){ openImpact(chosen.map(function(s){ return s.id; }), 'restore'); } },
-        'Remettre dans les livres…'));
-    }
-    bar.appendChild(h('button', { class:'mini ghost', onClick:function(){
-      tsSel = {}; renderTestSales();
-    } }, 'Tout désélectionner'));
-  }
-
-  /* L'écran de conséquences. Il énumère ce qui se corrige tout seul ET ce qui ne
-     se corrige pas. Annoncer une reprise qu'on ne fait pas serait pire que ne
-     rien annoncer — et l'inverse est vrai aussi, d'où la nuance sur le stock :
-     ce n'est pas le serveur qui le rend (sa ligne de vente ne porte pas la
-     déclinaison), c'est la caisse qui a encaissé, et seulement tant qu'elle
-     tient encore la vente. La fidélité, elle, n'est toujours rattrapée par
-     personne : aucune colonne ne relie une vente à une fiche client. */
-  async function openImpact(ids, action){
-    var host = document.getElementById('ts-impact');
-    clear(host);
-    host.appendChild(h('p', { class:'empty' }, 'Calcul des conséquences…'));
-    var imp;
-    try { imp = await store.saleImpact(selected.merchant, ids); }
-    catch(e){
-      clear(host);
-      host.appendChild(h('div', { class:'imp' }, h('div', { class:'box stop' },
-        h('p', null, (e && e.body && e.body.error) === 'foreign-sale'
-          ? 'Ces ventes n’appartiennent pas à cet établissement. Rien n’a été touché.'
-          : 'Impossible de calculer les conséquences. Rien n’a été touché.'))));
-      return;
-    }
-    clear(host);
-    var restore = action === 'restore';
-    var panel = h('div', { class:'imp' });
-    panel.appendChild(h('h4', null, restore
-      ? 'Remettre ' + ids.length + ' vente' + (ids.length===1?'':'s') + ' dans les livres'
-      : 'Sortir ' + ids.length + ' vente' + (ids.length===1?'':'s') + ' des livres'));
-    panel.appendChild(h('p', { class:'lst' }, restore
-      ? 'Les montants ci-dessous réintègrent le chiffre d’affaires du client, à l’identique.'
-      : 'Voici ce que le client cessera de voir dans ses chiffres, sur tous ses appareils.'));
-
-    var t = imp.totals || {};
-    var figs = h('div', { class:'figs' },
-      h('div', { class:'fig' }, h('div', { class:'v' }, fmt(t.amount) + ' MAD'), h('div', { class:'k' }, restore ? 'CA rendu' : 'CA retiré')),
-      h('div', { class:'fig' }, h('div', { class:'v' }, String(t.count || 0)), h('div', { class:'k' }, 'ventes')),
-      h('div', { class:'fig' }, h('div', { class:'v' }, fmt(t.basket) + ' MAD'), h('div', { class:'k' }, 'panier moyen')));
-    Object.keys(imp.methods || {}).forEach(function(m){
-      figs.appendChild(h('div', { class:'fig' },
-        h('div', { class:'v' }, fmt(imp.methods[m]) + ' MAD'),
-        h('div', { class:'k' }, METHOD_FR[m] || m)));
-    });
-    panel.appendChild(figs);
-
-    panel.appendChild(h('p', { class:'lst' },
-      h('b', null, 'Se corrige tout seul : '),
-      'chiffre d’affaires, nombre de ventes, panier moyen, classement produits, répartition des encaissements, rapport d’une journée non clôturée, exports comptables et réponses de Kiwi AI.'));
-
-    if (!restore && imp.stock && imp.stock.length){
-      var st = h('div', { class:'box warn' },
-        h('p', null, h('b', null, 'Stock : rendu par la caisse, à vérifier ici. '),
-          'Le serveur ne peut pas le rendre lui-même · la ligne de vente porte le nom du produit, pas la déclinaison exacte (couleur × taille) qui a été décrémentée. La CAISSE qui a encaissé, elle, la connaît : elle remet la marchandise en rayon toute seule dès qu’elle apprend le retrait (au plus tard 90 s après, ou au bouton « Rafraîchir »). Ça ne marche que si elle tient encore la vente dans son journal · sept jours · et qu’elle n’a pas été réinstallée depuis. Au-delà, à reprendre à la main :'));
-      imp.stock.forEach(function(l){
-        st.appendChild(h('p', null, '· ' + l.name + ' × ' + l.qty + (l.cat ? ' (' + l.cat + ')' : '')));
-      });
-      panel.appendChild(st);
-    }
-    if (!restore && imp.loyalty){
-      panel.appendChild(h('div', { class:'box warn' }, h('p', null,
-        h('b', null, 'Fidélité à vérifier. '),
-        window.KiwiAdminI18n.text('Ce commerce tient un carnet de ' + imp.loyalty.clients + ' clients.') + ' ' +
-        window.KiwiAdminI18n.text('Si cette vente a crédité un client, retirez-lui ' + fmt(imp.loyalty.amount) + ' MAD de dépense et les points correspondants depuis Clients & Marketing.'))));
-    }
-    (imp.warnings || []).forEach(function(w){
-      panel.appendChild(h('div', { class:'box warn' }, h('p', null, w.label)));
-    });
-    var blocked = !restore && (imp.blockers || []).length;
-    if (blocked){
-      var bx = h('div', { class:'box stop' },
-        h('p', null, h('b', null, 'À lire avant de continuer.')));
-      imp.blockers.forEach(function(b){ bx.appendChild(h('p', null, '· ' + b.label)); });
-      bx.appendChild(h('p', null, 'Une correction saisie en caisse est souvent le geste juste ici. Si vous continuez malgré tout, la sortie sera inscrite au journal comme forcée.'));
-      panel.appendChild(bx);
-    }
-
-    var sel = null, note = null;
-    if (!restore){
-      sel = h('select', { 'aria-label':'Motif' });
-      sel.appendChild(h('option', { value:'' }, 'Motif…'));
-      Object.keys(imp.reasons || MOCK_REASONS).forEach(function(k){
-        sel.appendChild(h('option', { value:k }, (imp.reasons || MOCK_REASONS)[k]));
-      });
-      note = h('input', { placeholder:'Explication (obligatoire si « Autre »)', 'aria-label':'Explication' });
-      panel.appendChild(h('div', { class:'reason' }, sel, note));
-    }
-
-    var msg = h('p', { class:'err', role:'alert' });
-    var go = h('button', { class:'mini ' + (restore ? '' : 'danger') }, restore
-      ? 'Confirmer la remise' : (blocked ? 'Sortir malgré l’avertissement' : 'Confirmer la sortie'));
-    go.addEventListener('click', async function(){
-      msg.textContent = '';
-      var reason = sel ? sel.value : '';
-      var txt = note ? note.value.trim() : '';
-      if (!restore && !reason){ msg.textContent = 'Choisissez un motif.'; return; }
-      if (!restore && reason === 'autre' && txt.length < 3){ msg.textContent = 'Décrivez le motif.'; return; }
-      go.disabled = true; go.textContent = 'Enregistrement…';
-      try {
-        await store.applySales(selected.merchant, ids, action, reason, txt, !!blocked);
-        notify(restore ? 'Ventes remises dans les livres.' : 'Ventes sorties des livres, trace conservée.');
-        clear(host);
-        await renderTestSales();
-        renderAudit();
-      } catch(e){
-        go.disabled = false;
-        go.textContent = restore ? 'Confirmer la remise' : 'Confirmer la sortie';
-        var code = (e && e.body && e.body.error) || '';
-        msg.textContent =
-          code === 'operator-code-required' ? 'Il faut un code opérateur personnel pour ce geste.' :
-          code === 'foreign-sale' ? 'Ces ventes n’appartiennent pas à cet établissement. Rien n’a été touché.' :
-          code === 'already-void' ? 'Déjà sortie des livres.' :
-          code === 'migration-needed' ? 'Base pas encore migrée : relancez schema.sql.' :
-          code === 'blocked' ? 'Bloqué : relisez les avertissements.' : 'Échec, rien n’a été touché.';
-      }
-    });
-    panel.appendChild(h('div', { class:'acts' }, go,
-      h('button', { class:'mini ghost', onClick:function(){ clear(host); } }, 'Annuler'), msg));
-    host.appendChild(panel);
-    panel.scrollIntoView({ behavior:'smooth', block:'nearest' });
-  }
-
-  /* ═══════════════ COMPTE & ADRESSES ═══════════════ */
-  var acct = null;
-
-  async function renderAccount(){
-    if (!selected) return;
-    var tok = fresh('acct');
-    lockNote(document.getElementById('acct-lock'));
-    var host = document.getElementById('acct-body');
-    var err = document.getElementById('acct-err'); err.textContent = '';
-    clear(host);
-    host.appendChild(h('p', { class:'empty' }, 'Lecture du compte…'));
-    var data;
-    try { data = await store.account(selected.merchant, selected.email || ''); }
-    catch(e){
-      if (stale('acct', tok)) return;
-      clear(host); host.appendChild(h('p', { class:'empty' }, 'Lecture impossible.')); return;
-    }
-    if (stale('acct', tok)) return;
-    clear(host);
-    acct = data && data.account;
-    if (!acct){
-      document.getElementById('acct-sub').textContent = '';
-      host.appendChild(h('p', { class:'empty' },
-        'Cet établissement n’est rattaché à aucun compte de connexion · c’est une démo, ou une fiche qu’aucun client n’a encore réclamée.'));
-      return;
-    }
-    document.getElementById('acct-sub').textContent =
-      (data.stores || []).length + ' établissement' + ((data.stores||[]).length === 1 ? '' : 's');
-
-    /* Les quatre rôles, nommés. « L'adresse du client » n'existe pas : il y a
-       celle qui ouvre la porte, celle à laquelle on écrit, celle qui reçoit les
-       factures, et celles des salariés. */
-    [ { f:'login', k:'Connexion', v:acct.login,
-        why:'La clé du compte. C’est ce que le client tape pour entrer, et elle est unique dans tout Kiwi.' },
-      { f:'contact', k:'Contact', v:acct.contact,
-        why:'L’adresse à laquelle Kiwi écrit au commerce. Vide : c’est celle de connexion qui sert.' },
-      { f:'billing', k:'Facturation', v:acct.billing,
-        why:'La comptabilité, quand elle diffère. Vide : c’est celle de connexion qui sert.' },
-    ].forEach(function(r){
-      var row = h('div', { class:'mailrow' },
-        h('span', { class:'k' }, r.k),
-        h('span', { class:'v' + (r.v ? '' : ' none') }, r.v || '·même que la connexion'),
-        h('button', { class:'mini', disabled: SENIOR === false,
-          onClick:function(){ openEmailEditor(r, row); } }, 'Corriger'));
-      row.title = r.why;
-      host.appendChild(row);
-    });
-
-    if ((data.team || []).length){
-      var tl = h('div', { class:'teamlist' });
-      tl.appendChild(h('p', { class:'sub', style:'margin:14px 0 4px' }, 'Adresses de l’équipe (lecture seule)'));
-      data.team.forEach(function(t){
-        tl.appendChild(h('div', { class:'tm' },
-          h('b', {'data-admin-raw':''}, t.name || '·'), t.role ? h('span', null, t.role) : null,
-          h('span', { class:'em' }, t.email),
-          h('span', null, t.merchant)));
-      });
-      tl.appendChild(h('p', { class:'hint', style:'margin-top:6px' },
-        'Elles appartiennent au registre du personnel que le commerçant tient lui-même et ne servent à aucune connexion. Modifiables par lui, dans Équipe.'));
-      host.appendChild(tl);
-    }
-
-    /* ── Réinitialisation ── */
-    var rst = h('div', { style:'margin-top:16px' });
-    rst.appendChild(h('p', { class:'sub' }, 'Mot de passe'));
-    var state = h('span', { class:'state' }, '…');
-    var btn = h('button', { class:'mini', disabled:true }, 'Envoyer un lien de réinitialisation');
-    rst.appendChild(h('div', { class:'rst' }, btn, state));
-    rst.appendChild(h('p', { class:'hint' },
-      'Le lien part à l’adresse de connexion du compte, vaut une heure et ne fonctionne qu’une fois. ' +
-      'Kiwi ne conserve aucun mot de passe en clair : ni vous ni personne ne peut le lire, et vous ne pouvez pas en choisir un à la place du client. ' +
-      'Le lien lui-même n’apparaît ni ici ni dans l’historique.'));
-    host.appendChild(rst);
-
-    async function paintReset(){
-      var s;
-      try { s = await store.resetState(acct.id); } catch(_){ s = { canSend:true }; }
-      var bits = [];
-      if (s.lastSent) bits.push('dernier envoi ' + ago(s.lastSent));
-      if (s.used) bits.push('réinitialisation effectuée ' + ago(s.used));
-      else if (s.live) bits.push('un lien est encore valable');
-      if (!s.canSend && s.retryAfter) bits.push('nouvel envoi dans ' + Math.ceil(s.retryAfter/60) + ' min');
-      if (data.mail === false) bits.push('envoi d’e-mail non configuré côté serveur');
-      state.textContent = bits.length ? bits.map(window.KiwiAdminI18n.text).join(' · ') : window.KiwiAdminI18n.text('aucun envoi enregistré');
-      btn.disabled = SENIOR === false || !s.canSend;
-    }
-    btn.addEventListener('click', async function(){
-      btn.disabled = true; btn.textContent = 'Envoi…';
-      err.textContent = '';
-      try {
-        var r = await store.sendReset(acct.id, selected.merchant);
-        notify('Lien envoyé à ' + (r && r.to ? r.to : 'l’adresse du compte') + '.');
-      } catch(e){
-        var code = (e && e.body && e.body.error) || '';
-        err.textContent =
-          code === 'mail-unconfigured' ? 'Aucune sortie e-mail configurée (MAIL_WEBHOOK). Rien n’a été envoyé, et aucun lien n’a été créé · l’ancien reste valable.' :
-          code === 'send-failed' ? 'L’e-mail n’est pas parti. Vérifiez l’adresse du compte.' :
-          code === 'too-soon' ? 'Un lien vient d’être envoyé. Attendez avant d’en renvoyer un : chaque envoi périme le précédent.' :
-          code === 'operator-code-required' ? 'Il faut un code opérateur personnel pour ce geste.' :
-          code === 'migration-needed' ? 'Base pas encore migrée : relancez schema.sql.' : 'Échec de l’envoi.';
-      }
-      btn.textContent = 'Envoyer un lien de réinitialisation';
-      await paintReset();
-      renderAudit();
-    });
-    paintReset();
-  }
-
-  /* Corriger une adresse. Tout ce qui compte est à l'écran AVANT le bouton :
-     quel compte, quel client, ce qui se passe pour lui, et le motif — obligatoire,
-     parce que c'est la seule chose que l'historique ne peut pas reconstituer. */
-  function openEmailEditor(r, row){
-    var host = document.getElementById('acct-body');
-    var old = document.getElementById('mail-editor');
-    if (old) old.parentNode.removeChild(old);
-
-    var input = h('input', { type:'email', value:r.v || '', placeholder:'nouvelle adresse',
-                             'aria-label':'Nouvelle adresse', autocomplete:'off', spellcheck:'false' });
-    var why = h('input', { placeholder:'Motif (saisie erronée, adresse perdue…)', 'aria-label':'Motif' });
-    var msg = h('p', { class:'err', role:'alert' });
-    var go = h('button', { class:'mini danger' }, 'Confirmer le changement');
-
-    var box = h('div', { class:'imp', id:'mail-editor' },
-      h('h4', null, 'Corriger l’adresse · ' + window.KiwiAdminI18n.text(r.k)),
-      h('p', { class:'lst' },
-        h('b', {'data-admin-raw':''}, acct.business || selected.merchant), ' · ', acct.name || '·',
-        ' · compte ', h('b', null, acct.login)));
-
-    if (r.f === 'login'){
-      box.appendChild(h('div', { class:'box warn' },
-        h('p', null, h('b', null, 'La nouvelle adresse devient la connexion immédiatement. '),
-          'Kiwi n’a pas d’étape de vérification d’adresse : le client se connectera avec la nouvelle dès l’enregistrement, avec son mot de passe habituel. C’est volontaire · une vérification bloquante enfermerait dehors précisément le client qui a perdu l’accès à son ancienne boîte.'),
-        h('p', null, 'Un avis part à l’ancienne adresse, une confirmation à la nouvelle. Aucun mot de passe n’est transmis.'),
-        h('p', null, h('b', null, 'Ne casse rien : '),
-          'la session, la propriété des établissements et les ventes sont rattachées à l’identifiant du compte, jamais à l’adresse. Pas de second compte, pas de réonboarding, pas de perte de droits · le client reste même connecté.')));
-    }
-    box.appendChild(h('div', { class:'reason' }, input, why));
-    box.appendChild(h('div', { class:'acts' }, go,
-      h('button', { class:'mini ghost', onClick:function(){ box.parentNode.removeChild(box); row.querySelector('button').focus(); } }, 'Annuler'), msg));
-
-    /* Une reprise n'est possible que s'il y a quelque chose à reprendre : le
-       bouton n'apparaît donc qu'après un premier changement, et il relit le
-       journal côté serveur plutôt que de faire retaper l'ancienne adresse de
-       mémoire — c'est exactement la saisie qu'on est en train de réparer. */
-    go.addEventListener('click', async function(){ await commitEmail(r, input.value.trim(), why.value.trim(), false, go, msg, box); });
-    box.appendChild(h('p', { class:'hint' },
-      'Le client conteste un changement précédent ? ',
-      h('a', { href:'#', onClick:function(e){ e.preventDefault(); commitEmail(r, '', why.value.trim(), true, go, msg, box); } },
-        'Rétablir l’adresse précédente'), ' · le motif reste obligatoire.'));
-
-    row.parentNode.insertBefore(box, row.nextSibling);
-    setTimeout(function(){ try { input.focus(); } catch(_){} }, 50);
-  }
-
-  async function commitEmail(r, email, reason, revert, go, msg, box){
-    msg.textContent = '';
-    if (!reason){ msg.textContent = 'Indiquez le motif du changement.'; return; }
-    if (!revert && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ msg.textContent = 'Adresse invalide.'; return; }
-    go.disabled = true; go.textContent = 'Enregistrement…';
-    try {
-      var res = await store.setEmail({ accountId:acct.id, merchant:selected.merchant,
-                                       field:r.f, email:email, reason:reason, revert:revert });
-      var d = (res && res.delivery) || {};
-      var bad = [];
-      if (d.old && d.old.indexOf('failed') === 0) bad.push(window.KiwiAdminI18n.text('l’ancienne adresse'));
-      if (d.new && d.new.indexOf('failed') === 0) bad.push(window.KiwiAdminI18n.text('la nouvelle'));
-      notify(bad.length
-        ? 'Adresse changée. Avis non délivré à ' + bad.join(' ' + window.KiwiAdminI18n.text('et') + ' ') + '.'
-        : 'Adresse changée, les deux adresses ont été prévenues.');
-      if (box.parentNode) box.parentNode.removeChild(box);
-      /* Le nom affiché en tête de console vient de la fiche client : on la
-         recharge, sinon l'ancienne adresse resterait à l'écran. */
-      if (r.f === 'login' && selected) selected.email = res.next;
-      await renderAccount();
-      await renderClients();
-      renderAudit();
-    } catch(e){
-      go.disabled = false; go.textContent = 'Confirmer le changement';
-      var code = (e && e.body && e.body.error) || '';
-      msg.textContent =
-        code === 'email-taken' ? 'Cette adresse appartient déjà à un autre compte' +
-          ((e.body && e.body.business) ? ' (' + e.body.business + ')' : '') + '. Rien n’a été changé.' :
-        code === 'operator-code-required' ? 'Il faut un code opérateur personnel pour ce geste.' :
-        code === 'unchanged' ? 'C’est déjà l’adresse enregistrée.' :
-        code === 'no-history' ? 'Aucun changement précédent à rétablir.' :
-        code === 'bad-email' ? 'Adresse invalide.' :
-        code === 'migration-needed' ? 'Base pas encore migrée : relancez schema.sql.' : 'Échec, rien n’a été changé.';
-    }
-  }
-
-  async function renderOperators(){
-    var wrap = document.getElementById('op-list'); clear(wrap);
-    var ops = await store.operators();
-    document.getElementById('op-count').textContent = ops.length + ' code' + (ops.length>1?'s':'');
-    var add = document.getElementById('op-add');
-    // The team passcode may bootstrap exactly one named operator. Once a named
-    // operator exists, only another live named operator can change this list.
-    add.disabled = SENIOR === false && ops.length > 0;
-    if (!ops.length) { wrap.appendChild(h('p', { class:'empty' }, 'Aucun opérateur. Ajoutez le premier code ci-dessous.')); return; }
-    ops.forEach(function(o){
-      wrap.appendChild(h('div', { class:'op-item' },
-        h('b', null, '••••'),
-        o.label ? h('span', { class:'nm', 'data-admin-raw':'' }, o.label) : null,
-        h('span', { class:'spacer' }),
-        h('button', { class:'mini danger', disabled:SENIOR === false,
-          onClick:async function(e){ var button=e.currentTarget; button.disabled=true; try { await store.delOperator(o.id); renderOperators(); } catch(error){ document.getElementById('op-err').textContent=refused(error); button.disabled=false; } } }, 'Supprimer')
-      ));
-    });
-  }
-
-  // ── wire controls ───────────────────────────────────────────────────────────
-  document.getElementById('pin-add').addEventListener('click', async function(){
-    if (!selected) return;
-    if (SENIOR === false) { document.getElementById('pin-err').textContent = 'Code opérateur personnel requis.'; return; }
-    var err = document.getElementById('pin-err'); err.textContent = '';
-    var pin = document.getElementById('pin-new').value.trim();
-    var name = document.getElementById('pin-name').value.trim();
-    var role = document.getElementById('pin-role').value;
-    if (!/^\d{4}$/.test(pin)) { err.textContent = 'PIN à 4 chiffres.'; return; }
-    var submit = document.getElementById('pin-add');
-    if (submit.disabled) return;
-    submit.disabled = true;
-    try {
-      await store.addPin(selected.merchant, pin, name, role, window.KiwiAdminOwnerCodes ? await window.KiwiAdminOwnerCodes.askReplace(store, selected.merchant, role) : false);
-      document.getElementById('pin-new').value = ''; document.getElementById('pin-name').value = '';
-      renderPins();
-    } catch(e){ err.textContent = (e.body && e.body.error === 'pin-exists') ? window.KiwiAdminI18n.text('Ce PIN existe déjà.') : refused(e); } finally { submit.disabled = false; }
-  });
-
-  document.getElementById('op-add').addEventListener('click', async function(){
-    var err = document.getElementById('op-err'); err.textContent = '';
-    if (SENIOR === false && !document.getElementById('op-add').disabled) {
-      // Only the empty-table bootstrap reaches this branch. The server remains
-      // authoritative and will refuse it if another operator appeared meanwhile.
-    } else if (SENIOR === false) {
-      err.textContent = 'Code opérateur personnel requis.'; return;
-    }
-    var label = document.getElementById('op-label').value.trim();
-    var code = document.getElementById('op-code').value.trim();
-    if (code.length < 10) { err.textContent = 'Code trop court (10 caractères min.). Ce code ouvre les données de TOUS les commerçants.'; return; }
-    var submit = document.getElementById('op-add');
-    if (submit.disabled) return;
-    submit.disabled = true;
-    try {
-      await store.addOperator(label, code);
-      document.getElementById('op-label').value = ''; document.getElementById('op-code').value = '';
-      renderOperators();
-    } catch(e){ err.textContent = refused(e); } finally { submit.disabled = false; }
-  });
-
-  document.getElementById('ts-search').addEventListener('click', function(){ renderTestSales(); });
-  ['ts-from','ts-to','ts-method','ts-state'].forEach(function(id){
-    document.getElementById(id).addEventListener('change', function(){ renderTestSales(); });
-  });
-
-  document.getElementById('biz-save').addEventListener('click', function(){ saveBiz(); });
-
-
-  /* La recherche du roster. Filtrée à la frappe et localement : le roster est
-     déjà en mémoire, donc une requête par caractère ne rapporterait rien.
-     Échap vide le champ — et c'est pour ça que le raccourci global « Échap
-     referme le panneau » laisse déjà la main aux champs de saisie. */
-  (function(){
-    var q = document.getElementById('cli-q');
-    var clr = document.getElementById('cli-clr');
-    function apply(){
-      CLI_Q = q.value.trim();
-      clr.hidden = !CLI_Q;
-      renderClients();
-    }
-    q.addEventListener('input', apply);
-    q.addEventListener('keydown', function(e){
-      if (e.key === 'Escape' && q.value){ e.stopPropagation(); q.value = ''; apply(); }
-    });
-    clr.addEventListener('click', function(){ q.value = ''; apply(); q.focus(); });
-  })();
-
-  /* Filtres CRM — locaux, instantanés et sans nouvelle requête. La recherche,
-     l'état et le tri peuvent donc se combiner sans faire clignoter le roster. */
-  (function(){
-    var filters = document.getElementById('crm-filter');
-    var sort = document.getElementById('crm-sort');
-    if (filters){
-      filters.addEventListener('click', function(e){
-        var b = e.target && e.target.closest && e.target.closest('button[data-filter]');
-        if (!b) return;
-        CRM_FILTER = b.getAttribute('data-filter') || 'all';
-        [].slice.call(filters.querySelectorAll('button')).forEach(function(x){ x.classList.toggle('on', x === b); });
-        renderClients();
-      });
-    }
-    if (sort){ sort.addEventListener('change', function(){ CRM_SORT = sort.value || 'recent'; renderClients(); }); }
-  })();
-
-  document.getElementById('manage-close').addEventListener('click', function(){ deselect(); });
-
-  /* Cliquer à côté referme aussi — mais « à côté » veut dire le fond de page, et
-     rien d'autre. Le panneau tient des champs, des listes déroulantes et des
-     cases à cocher : un clic dedans qui le ferait disparaître sous les doigts
-     ferait perdre une saisie en cours. On exige donc que la cible n'appartienne
-     à AUCUNE section — ni la gestion, ni la liste des clients (ses lignes ont
-     déjà leur propre bascule), ni les opérateurs, ni l'en-tête.
-     Sur mousedown et pas sur click : sélectionner du texte dans le panneau et
-     relâcher le bouton au-dehors compte comme un clic sur le fond, et refermait
-     le panneau qu'on était en train de lire. */
-  document.addEventListener('mousedown', function(e){
-    if (!selected) return;
-    var t = e.target;
-    if (!t || !t.closest) return;
-    if (t.closest('section, header, aside, nav, dialog, [role="dialog"], .ks-shell')) return;
-    deselect();
-  });
-
-  // Échap referme, sauf quand le curseur est dans un champ : là, Échap appartient
-  // au champ (vider une recherche, refermer une liste déroulante native).
-  document.addEventListener('keydown', function(e){
-    if (e.key !== 'Escape' || !selected) return;
-    var a = document.activeElement;
-    if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
-    deselect();
-  });
-
-  document.getElementById('refresh').addEventListener('click', function(){ boot(true); });
-  document.getElementById('health-refresh').addEventListener('click', function(){ if (selected) renderHealth(); });
-  document.getElementById('quit').addEventListener('click', function(){ location.href = '/'; });
-
-  /* Revenue is operational data, so the portfolio cannot stay frozen at the
-     value from page load. Fetch the roster and overview as one snapshot and
-     publish it only when both requests succeed; a transient network failure
-     leaves the last coherent numbers visible. */
-  async function refreshPortfolioMetrics(){
-    if (!LIVE || REFRESH_BUSY || METRICS_BUSY) return;
-    METRICS_BUSY = true;
-    try {
-      var fresh = await Promise.all([api('/clients'), store.overview()]);
-      var roster = fresh[0] || {}, overview = fresh[1];
-      CRM_CLIENTS = roster.clients || [];
-      ROSTER_LOADED = true;
-      ROSTER_AT = roster.now || Date.now();
-      if (typeof roster.senior === 'boolean') SENIOR = roster.senior;
-      MAIL_OK = !!roster.mail;
-      await Promise.all([renderOverview(overview), renderClients()]);
-    } catch (_) {
-      /* Keep the last complete snapshot. The manual refresh still exposes
-         backend-down mode if the outage persists. */
-    } finally { METRICS_BUSY = false; }
-  }
-  function portfolioRefreshAllowed(){
-    var active = document.activeElement;
-    return !document.hidden && !document.querySelector('dialog[open]')
-      && !(active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName));
-  }
-  setInterval(function(){ if (portfolioRefreshAllowed()) refreshPortfolioMetrics(); }, 30000);
-  document.addEventListener('visibilitychange', function(){
-    if (portfolioRefreshAllowed()) refreshPortfolioMetrics();
-  });
-
-  // ── boot: probe live vs mock, then render ────────────────────────────────────
-  async function boot(isRefresh){
-    if(REFRESH_BUSY)return;
-    REFRESH_BUSY=true;
-    try {
-    if (LIVE === null || isRefresh){
-      try {
-        var probe = await api('/clients');
-        CRM_CLIENTS = probe.clients || []; ROSTER_LOADED=true; ROSTER_AT=probe.now || Date.now();
-        SENIOR=probe.senior; MAIL_OK=!!probe.mail;
-        if (BACKEND_DOWN) { location.reload(); return; }
-        LIVE = true; BACKEND_DOWN = false;
-      } catch(e){
-        if (!MOCK_ALLOWED) {
-          LIVE = false; BACKEND_DOWN = true;
-          renderMode(); renderUnavailable(); return;
-        }
-        LIVE = false; BACKEND_DOWN = false;
-      }
-    }
-    renderMode();
-    /* La vue d'ensemble et le roster partent ensemble : ce sont deux requêtes
-       indépendantes, et attendre l'une pour lancer l'autre doublerait le temps
-       avant le premier écran utile. renderOverview() porte sa propre gestion
-       d'échec (une route pas encore déployée n'empêche pas la console de
-       servir), donc elle ne peut pas faire tomber le démarrage. */
-    await Promise.all([renderOverview(), renderClients()]);
-    await renderOperators();
-    if (selected){ await Promise.all([renderPins(), renderAttendanceLink(), renderFeatures(), renderBiz(), renderHealth(), renderAudit(), renderTestSales(), renderAccount()]); }
-    } finally { REFRESH_BUSY=false; }
-  }
-  window.KiwiOperator = {
-    snapshot:function(){return {clients:CRM_CLIENTS,now:ROSTER_AT,overview:OVERVIEW_DATA,live:LIVE};},
-    open:function(merchant){var c=CRM_CLIENTS.find(function(x){return x.merchant===merchant;});if(c)return select(c);},
-    close:deselect,refresh:function(){return boot(true);},refreshMetrics:refreshPortfolioMetrics,api:api,
-    dashboard:openDashboard
+  window.KiwiAdminConsoleCore = {
+    shared: shared, later: later,
+    store: store, ANNUAL_PRICE: ANNUAL_PRICE, TIER_PRICE: TIER_PRICE, fmt: fmt,
+    agreedUnit: agreedUnit, agreedMonthly: agreedMonthly, planName: planName, notify: notify,
+    renderClients: renderClients, renderOverview: renderOverview, refused: refused,
+    isoToday: isoToday, addDaysIso: addDaysIso, addCycleIso: addCycleIso,
+    renderTypeRow: renderTypeRow, clear: clear, h: h, modulesForType: modulesForType, api: api,
+    CORE_MODULES: CORE_MODULES, CAISSE_MODES: CAISSE_MODES, CAISSE_ACTIONS: CAISSE_ACTIONS,
+    ADDON_MODULES: ADDON_MODULES, VERTICAL_MODULES: VERTICAL_MODULES, OPTIN_MODULES: OPTIN_MODULES,
+    MOCK_REASONS: MOCK_REASONS, ago: ago, renderPins: renderPins, deselect: deselect,
+    renderHealth: renderHealth, MOCK_ALLOWED: MOCK_ALLOWED, renderMode: renderMode,
+    renderUnavailable: renderUnavailable, renderAttendanceLink: renderAttendanceLink, select: select,
+    openDashboard: openDashboard
   };
-  boot(false);
 })();
-/* Santé de Kiwi s'ouvre dans sa propre fenêtre, réutilisée si elle l'est déjà.
-   Sans JavaScript ou si le navigateur refuse la fenêtre, le lien garde son
-   target nommé et ouvre un onglet. */
-document.querySelectorAll('a[data-op-window]').forEach(function(a){
-  a.addEventListener('click', function(ev){
-    if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;
-    var w = window.open(a.href, a.target, 'popup,width=1280,height=900');
-    if (w) { ev.preventDefault(); try { w.focus(); } catch(_){} }
-  });
-});
