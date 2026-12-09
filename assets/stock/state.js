@@ -317,6 +317,79 @@ window.KiwiStockState = (read) => {
   };
   }
 
+  /* The stock document format (moved from assets/stock.js on 2026-12-09): a
+   * pure function; the overlay store, its merge and the cloud copy call it. */
+  function migrateStockDocV2(d) {
+    if (!d || typeof d !== 'object') return d;
+    if ((d.schemaVersion || 1) >= 2 && Array.isArray(d.subcategories)) return d;
+
+    const categories = Array.isArray(d.cats) ? [...d.cats] : (Array.isArray(d.categories) ? [...d.categories] : []);
+    const knownCatIds = new Set(categories.map(c => c && c.id));
+    const subcategories = [];
+
+    const originals = new Map();
+    (Array.isArray(d.items) ? d.items : []).forEach(item => {
+      if (!item || !item.id) return;
+      originals.set(String(item.id), item);
+      const catId = String(item.category || item.cat || 'epicerie');
+      if (!knownCatIds.has(catId)) {
+        categories.push({ id: catId, label: String(item.category || item.cat || 'Épicerie') });
+        knownCatIds.add(catId);
+      }
+      const supCards = [];
+      if (item.supplier) {
+        supCards.push({
+          id: 'sup-card-' + item.id,
+          supplierName: String(item.supplier),
+          defaultPrice: Number.isFinite(+item.costPerUnit) ? +item.costPerUnit : (Number.isFinite(+item.cost) ? +item.cost : 0),
+          purchaseUnit: String(item.unit || 'unité'),
+          factor: 1,
+          rank: 1,
+        });
+      }
+      subcategories.push({
+        id: String(item.id),
+        categoryId: catId,
+        name: String(item.name || 'Article'),
+        unit: String(item.unit || 'unité'),
+        defaultCost: Number.isFinite(+item.costPerUnit) ? +item.costPerUnit : (Number.isFinite(+item.cost) ? +item.cost : 0),
+        suppliers: supCards,
+        currentStock: Number.isFinite(+item.currentStock) ? +item.currentStock : (Number.isFinite(+item.stock) ? +item.stock : 0),
+        parLevel: item.parLevel != null ? +item.parLevel : (item.par != null ? +item.par : null),
+        reorderLevel: item.reorderLevel != null ? +item.reorderLevel : (item.reorder != null ? +item.reorder : null),
+        usageThisWeek: +item.usageThisWeek || 0,
+        theoreticalUsage: +item.theoreticalUsage || 0,
+        updatedAt: +item.updatedAt || Date.now(),
+      });
+    });
+
+    d.schemaVersion = 2;
+    d.cats = categories;
+    d.categories = categories;
+    d.subcategories = subcategories;
+
+    /* Enveloppe de compatibilité. On PART de l'article d'origine et on n'écrase
+       que les champs projetés : reconstruire depuis une liste fixe détruit en
+       silence tout champ hors liste (lastDelivery, deliveryFrequency, status,
+       sku, notes…), et stOverlayRaw() réécrit le document migré dans
+       localStorage dès la lecture — la perte est immédiate et irréversible. */
+    d.items = subcategories.map(s => Object.assign({}, originals.get(s.id) || {}, {
+      id: s.id,
+      name: s.name,
+      category: s.categoryId,
+      unit: s.unit,
+      costPerUnit: s.defaultCost,
+      supplier: (s.suppliers && s.suppliers[0] && s.suppliers[0].supplierName) || '',
+      currentStock: s.currentStock != null ? +s.currentStock : 0,
+      parLevel: s.parLevel,
+      reorderLevel: s.reorderLevel,
+      usageThisWeek: s.usageThisWeek != null ? +s.usageThisWeek : 0,
+      theoreticalUsage: s.theoreticalUsage != null ? +s.theoreticalUsage : 0,
+      updatedAt: s.updatedAt,
+    }));
+    return d;
+  }
+
   async function stIntakeRequest(url, options) {
     const slow = options && (options.method === 'PUT' || url === '/api/ai/invoice' || /"action":"prepare"/.test(options.body));
     const controller = new AbortController(), expires = Date.now() + (slow ? 90000 : 15000);
@@ -339,5 +412,6 @@ window.KiwiStockState = (read) => {
     counts: () => stCountsCache, replaceCounts: value => { stCountsCache = value; },
     countsFetchedAt: () => stCountsLastFetched, markCountsFetched: value => { stCountsLastFetched = value; },
     applyReceiptCosts, stLegacyPostAll: stLegacyPostAllOwner, stIntakePostAll: stIntakePostAllOwner, fetchServerCounts: fetchServerCountsOwner,
+    migrateStockDocV2,
   });
 };

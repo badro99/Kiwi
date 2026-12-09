@@ -26,8 +26,10 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const SRC = read('assets/stock.js');
-function grabFn(start, optional) {
+const SRC = read('assets/stock.js'), SRC_CORE = SRC;
+/* migrateStockDocV2 lives in assets/stock/state.js since 2026-12-09; stock.js keeps a relay. */
+const STATE_SRC = read('assets/stock/state.js');
+function grabFn(start, optional, SRC = start === 'function migrateStockDocV2(' ? STATE_SRC : SRC_CORE) {
   const i = SRC.indexOf(start);
   if (i < 0) { if (optional) return ''; throw new Error(start + ' not found'); }
   let d = 0;
