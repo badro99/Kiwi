@@ -48,6 +48,8 @@
     "assets/day-report-export.js": 1,
     "assets/delivery-collect.js": 4,
     "assets/delivery-receivables.js": 1,
+    "assets/demo-banking/blue.js": 20,
+    "assets/demo-banking/green.js": 20,
     "assets/depenses.js": 1,
     "assets/design-vexel-layout.js": 1,
     "assets/employee-live.js": 1,
@@ -159,8 +161,6 @@
     "assets/z-reconciliation.js": 1,
     "brand.html": 1,
     "dashboard.html": 4,
-    "demoBanking.html": 20,
-    "demoBankingBlue.html": 20,
     "kiwi-caisse.html": 3,
     "liquid.html": 1
   }

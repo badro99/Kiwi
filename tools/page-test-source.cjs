@@ -12,8 +12,9 @@
  * For a block moved whole, that is the page before the move, byte for byte
  * (checked against git at each move: every page below came back identical, except
  * kiwi-admin.html, whose script was cut into three files sharing state through
- * window.KiwiAdminConsoleKit and window.KiwiAdminConsoleCore; its styles still
- * come back identical).
+ * window.KiwiAdminConsoleKit and window.KiwiAdminConsoleCore, and the two bank
+ * demos, whose identical toast now lives once in assets/demo-banking/toast.js;
+ * their styles still come back identical).
  * It throws when a tag it expects is missing, so a later rename cannot
  * quietly empty the source a suite reads.
  *
@@ -29,8 +30,8 @@ const PAGES = {
   'kiwi-cuisine.html': ['assets/cuisine/screen.css', 'assets/cuisine/screen.js'],
   'wallet.html': ['assets/wallet-landing/page.css', 'assets/wallet-landing/page.js'],
   'comptable.html': ['assets/comptable/portal.css', 'assets/comptable/portal.js'],
-  'demoBanking.html': ['assets/demo-banking/green.css'],
-  'demoBankingBlue.html': ['assets/demo-banking/blue.css'],
+  'demoBanking.html': ['assets/demo-banking/green.css', 'assets/demo-banking/toast.js', 'assets/demo-banking/green.js'],
+  'demoBankingBlue.html': ['assets/demo-banking/blue.css', 'assets/demo-banking/toast.js', 'assets/demo-banking/blue.js'],
 };
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

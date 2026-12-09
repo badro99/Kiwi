@@ -751,9 +751,21 @@
     "v": "1",
     "sha": "b14a90cf977357c0"
   },
+  "assets/demo-banking/blue.js": {
+    "v": "1",
+    "sha": "0d2fc52b9f28bb41"
+  },
   "assets/demo-banking/green.css": {
     "v": "1",
     "sha": "3d0b37effcd13eab"
+  },
+  "assets/demo-banking/green.js": {
+    "v": "1",
+    "sha": "eae2bf5dfabbb322"
+  },
+  "assets/demo-banking/toast.js": {
+    "v": "1",
+    "sha": "5e164bf93013953b"
   },
   "assets/demoClock.js": {
     "v": "5",
