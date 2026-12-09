@@ -435,6 +435,8 @@ var SHELL = [
   '/assets/pwa-update.js?v=369',
   '/assets/caisse-skin.css?v=8',
   '/assets/caisse-screens.css?v=7',
+  /* Les puces de catégorie du menu, sorties de kiwi-caisse.html telles quelles. */
+  '/assets/caisse/menu-pills.css?v=1',
   '/assets/pos-mobile.css?v=19',
   '/assets/caisse-motion.js?v=8',
   '/assets/caisse-pwa.js?v=636',

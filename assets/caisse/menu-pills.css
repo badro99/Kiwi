@@ -1,0 +1,73 @@
+    /* Restaurant menu: keep every category within reach without a sideways swipe.
+       This picker is shared by table orders and takeaway orders. */
+    #cat-pills, #subcat-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 8px;
+      overflow: visible;
+      padding: 2px 0 12px;
+    }
+    #subcat-pills {
+      border-top: 1px solid var(--line-soft);
+      padding-top: 10px;
+    }
+    #subcat-pills[hidden] { display: none; }
+    #cat-pills > .cat-pill, #subcat-pills > .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-sizing: border-box;
+      max-width: 100%;
+      min-height: 44px;
+      padding: 9px 16px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--paper-elev, var(--paper-mute));
+      color: var(--ink-2);
+      font-size: 14px;
+      font-weight: 650;
+      line-height: 1.2;
+      text-align: center;
+      white-space: normal;
+      transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+    #cat-pills > .cat-pill:hover, #subcat-pills > .cat-pill:hover {
+      background: var(--mint-tint);
+      border-color: var(--mint-edge);
+    }
+    #cat-pills > .cat-pill.is-active, #subcat-pills > .cat-pill.is-active {
+      background: var(--forest-deep);
+      border-color: var(--forest-deep);
+      color: #fff;
+    }
+    #cat-pills > .cat-pill:focus-visible, #subcat-pills > .cat-pill:focus-visible {
+      outline: 3px solid var(--mint);
+      outline-offset: 2px;
+    }
+    #cat-pills .cat-pill .count, #subcat-pills .cat-pill .count {
+      margin-left: 0;
+      font-size: 12px;
+      opacity: 1;
+      color: var(--riad);
+      background: var(--paper);
+      /* A badge, not a bare rectangle: on the active pill a square of paper
+         read as selected text (owner, 2026-10-23). */
+      padding: 1px 6px;
+      border-radius: 999px;
+      line-height: 1.35;
+    }
+    /* Nuit : du blanc sur --forest-deep tombait à 4,34:1 et le chiffre --riad
+       sur --paper charbon à 1,59:1. La pastille active prend --forest sous
+       une étiquette charbon (8:1), le chiffre passe en --forest. */
+    html[data-caisse-theme="dark"] #cat-pills > .cat-pill.is-active,
+    html[data-caisse-theme="dark"] #subcat-pills > .cat-pill.is-active {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: var(--paper);
+    }
+    html[data-caisse-theme="dark"] #cat-pills .cat-pill .count,
+    html[data-caisse-theme="dark"] #subcat-pills .cat-pill .count {
+      color: var(--forest);
+    }
