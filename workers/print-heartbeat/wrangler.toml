@@ -1,0 +1,17 @@
+name = "kiwi-print-heartbeat"
+main = "index.js"
+compatibility_date = "2026-08-27"
+
+# Chaque minute, jour et nuit : le serveur ne sonne que pour un commerce en
+# service (un ticket relayé dans les 2 h), donc la nuit reste calme.
+[triggers]
+crons = ["* * * * *"]
+
+[observability]
+enabled = true
+
+[vars]
+HEARTBEAT_URL = "https://kiwi-os.com/api/print/heartbeat"
+
+# Secret, jamais dans ce fichier :
+#   npx wrangler secret put PRINT_WATCH_SECRET -c workers/print-heartbeat/wrangler.toml

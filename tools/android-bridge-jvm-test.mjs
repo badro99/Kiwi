@@ -15,6 +15,7 @@
  *   · the watchdog                               → abort at 75 s, restart at 150 s
  *   · the update offer and the poll pacing       → bounded and from kiwi-os.com only
  *   · UpdatePolicy (1.0.8 self-update)           → fingerprint, size, quiet window, retries
+ *   · AckOutbox (1.0.11)                         → lost acks kept, bounded, resent in order
  *
  * Needs a JDK (javac + java). Found from JAVA_HOME, PATH or Homebrew's openjdk.
  * Without one it prints « ○ skip: jdk unavailable » and check.js fails the run.
@@ -71,11 +72,11 @@ public class JSONObject {
   public JSONObject optJSONObject(String k) { Object v = m.get(k); return v instanceof JSONObject ? (JSONObject) v : null; }
   public JSONArray optJSONArray(String k) { Object v = m.get(k); return v instanceof JSONArray ? (JSONArray) v : null; }
 }`);
-  put('org/json/JSONArray.java', 'package org.json;\npublic class JSONArray { public int length() { return 0; } public JSONObject getJSONObject(int i) { return null; } }\n');
+  put('org/json/JSONArray.java', 'package org.json;\npublic class JSONArray { final java.util.List<Object> l = new java.util.ArrayList<>(); public int length() { return l.size(); } public JSONArray put(Object v) { l.add(v); return this; } public Object opt(int i) { return i < l.size() ? l.get(i) : null; } public JSONObject optJSONObject(int i) { Object v = opt(i); return v instanceof JSONObject ? (JSONObject) v : null; } public JSONObject getJSONObject(int i) { return optJSONObject(i); } }\n');
   put('android/util/Base64.java', 'package android.util;\npublic class Base64 { public static final int DEFAULT = 0; public static byte[] decode(String s, int f) { return java.util.Base64.getDecoder().decode(s); } }\n');
   put('com/kiwios/printbridge/BridgeStore.java', 'package com.kiwios.printbridge;\nfinal class BridgeStore { static String RELAY = "http://127.0.0.1:1"; }\n');
   fs.copyFileSync(path.join(SRC, 'RelayClient.java'), path.join(work, 'src/com/kiwios/printbridge/RelayClient.java'));
-  for (const f of ['LoopWatchdog.java', 'UpdatePolicy.java']) fs.copyFileSync(path.join(SRC, f), path.join(work, 'src/com/kiwios/printbridge', f));
+  for (const f of ['LoopWatchdog.java', 'UpdatePolicy.java', 'AckOutbox.java']) fs.copyFileSync(path.join(SRC, f), path.join(work, 'src/com/kiwios/printbridge', f));
   put('com/kiwios/printbridge/Harness.java', `package com.kiwios.printbridge;
 import org.json.JSONObject;
 import java.io.*; import java.net.*; import java.util.*;
@@ -226,6 +227,26 @@ public class Harness {
     ok(UpdatePolicy.mayDownload(0, 0) && !UpdatePolicy.mayDownload(14 * min, 1) && UpdatePolicy.mayDownload(16 * min, 1), "update: a failed download is retried after 15 minutes, not every poll");
     String u1 = UpdatePolicy.downloadUrl(o, 1), u2 = UpdatePolicy.downloadUrl(o, 2);
     ok(u1.startsWith(o.url + "?v=" + next) && !u1.equals(u2), "update: every download uses a fresh address so no cache serves the old APK");
+
+    // 1.0.11 · un acquittement perdu ne laisse plus le ticket « incertain ».
+    {
+      long ot0 = 1_000_000_000_000L;
+      org.json.JSONArray obox = new org.json.JSONArray();
+      for (int i = 0; i < 105; i++) obox = AckOutbox.append(obox, new JSONObject().put("id", "j" + i).put("ok", true).put("at", ot0));
+      ok(obox.length() == AckOutbox.MAX && "j5".equals(obox.optJSONObject(0).optString("id")) && "j104".equals(obox.optJSONObject(99).optString("id")), "outbox: bounded to the 100 most recent acks, oldest dropped first");
+      final java.util.List<String> sent = new java.util.ArrayList<>();
+      org.json.JSONArray left = AckOutbox.flush(obox, ot0 + 1000, x -> { sent.add(x.optString("id")); return true; });
+      ok(left.length() == 0 && sent.size() == 100 && "j5".equals(sent.get(0)) && "j104".equals(sent.get(99)), "outbox: once the network is back every kept ack is sent, in order");
+      sent.clear();
+      final int[] n = { 0 };
+      left = AckOutbox.flush(obox, ot0 + 1000, x -> { sent.add(x.optString("id")); return ++n[0] < 3; });
+      ok(sent.size() == 3 && left.length() == 98 && "j7".equals(left.optJSONObject(0).optString("id")), "outbox: the first failed send stops the flush and keeps the rest, failed one included");
+      org.json.JSONArray mixed = new org.json.JSONArray().put(new JSONObject().put("id", "old").put("at", ot0 - AckOutbox.TTL_MS - 1)).put(new JSONObject().put("ok", true).put("at", ot0)).put(new JSONObject().put("id", "fresh").put("at", ot0));
+      sent.clear();
+      left = AckOutbox.flush(mixed, ot0, x -> { sent.add(x.optString("id")); return false; });
+      ok(sent.size() == 1 && "fresh".equals(sent.get(0)) && left.length() == 1, "outbox: acks older than 15 minutes and rows without an id are dropped, not sent");
+      ok(AckOutbox.settled(200) && AckOutbox.settled(400) && AckOutbox.settled(422) && !AckOutbox.settled(401) && !AckOutbox.settled(429) && !AckOutbox.settled(408) && !AckOutbox.settled(500) && !AckOutbox.settled(503) && !AckOutbox.settled(0), "outbox: 200 and permanent 4xx settle an ack; 401, 408, 429, 5xx and no answer keep it");
+    }
 
     // 1.0.9 · Pasta Corner, 5 Dec 2026 : 34 min de 500 sur le poll, pendant que
     // la caisse, même réseau mais autres connexions, passait. Le pont gardait sa

@@ -580,6 +580,7 @@ async function routeRequest(context) {
    * single random bearer secret and can reach only this exact POST route; the
    * handler verifies that secret again before touching the durable outbox. */
   if (method === 'POST' && path === '/api/shopify/cron') return next();
+  if (method === 'POST' && path === '/api/print/heartbeat') return next();   // workers/print-heartbeat · le handler exige PRINT_WATCH_SECRET
   /* Le Worker planifié « Le point du matin » (workers/morning-push/) n'a ni
    * session ni cookie. Chemin exact, POST seulement : le handler exige son
    * propre secret partagé (MORNING_PUSH_SECRET, comparé en temps constant) et

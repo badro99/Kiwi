@@ -123,6 +123,7 @@ public final class BridgeService extends Service {
             String token = BridgeStore.token(this);
             if (token.isEmpty()) { publish("Non associé"); sleep(3000); continue; }
             try {
+                flushAcks(token);
                 JSONObject response = RelayClient.request("GET", "/api/print/jobs", token, null);
                 int status = response.optInt("_status");
                 if (status == 401) {
@@ -159,8 +160,10 @@ public final class BridgeService extends Service {
                         catch (RelayClient.PrinterException e) { error = readable(e); uncertain = e.uncertain; if (!key.isEmpty()) deadTargets.add(key); }
                         catch (Exception e) { error = readable(e); }
                     }
-                    try { RelayClient.ack(token, job.optString("id"), ok, bytes, error, uncertain); }
-                    catch (Exception ignored) { /* le serveur conserve le claim ; ne jamais réimprimer à l'aveugle */ }
+                    /* Le serveur garde le claim ; on ne réimprime jamais à l'aveugle. Un
+                       acquittement qui ne passe pas est gardé et renvoyé avant le poll
+                       suivant (flushAcks), au lieu d'être perdu. */
+                    sendOrKeepAck(token, job.optString("id"), ok, bytes, error, uncertain);
                     watchdog.beat(System.currentTimeMillis());
                     publish(ok ? "Imprimé · " + BridgeStore.merchant(this) : "Échec d’impression · " + error);
                 }
@@ -175,6 +178,31 @@ public final class BridgeService extends Service {
                 try { RelayClient.keepPrinterWarm(); } catch (Throwable ignored) {}
             }
         }
+    }
+
+    private boolean trySendAck(String token, JSONObject a) {
+        try {
+            JSONObject r = RelayClient.ack(token, a.optString("id"), a.optBoolean("ok"), a.optInt("bytes"),
+                    a.optString("error"), a.optBoolean("uncertain"));
+            return AckOutbox.settled(r.optInt("_status"));
+        } catch (Exception e) { return false; }
+    }
+
+    private void sendOrKeepAck(String token, String id, boolean ok, int bytes, String error, boolean uncertain) {
+        JSONObject a = new JSONObject();
+        try {
+            a.put("id", id).put("ok", ok).put("bytes", bytes).put("error", error == null ? "" : error)
+             .put("uncertain", uncertain).put("at", System.currentTimeMillis());
+        } catch (Exception ignored) { return; }
+        if (!trySendAck(token, a)) BridgeStore.queueAck(this, a);
+    }
+
+    /* Renvoie les acquittements gardés AVANT de prendre de nouveaux tickets :
+       un « imprimé » tardif passe le ticket d'« incertain » à « imprimé ». */
+    private void flushAcks(String token) {
+        JSONArray list = BridgeStore.ackOutbox(this);
+        if (list.length() == 0) return;
+        BridgeStore.saveAckOutbox(this, AckOutbox.flush(list, System.currentTimeMillis(), a -> trySendAck(token, a)));
     }
 
     private String readable(Exception e) {

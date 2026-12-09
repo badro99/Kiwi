@@ -34,7 +34,8 @@ check(relay.includes('new InetSocketAddress(ip, port)') && /PRINT_CONNECT_MS = 5
 check(/writeWithDeadline\(PRINTER_PROBE_BYTES, PROBE_WRITE_DEADLINE_MS\)/.test(relay) && !/printerOutput\.write\(data\)/.test(relay),
   'no printer write (ticket or warm probe) bypasses the deadline');
 check(service.includes('RelayClient.ack') && service.includes('BridgeStore.clearPair'), 'jobs are acknowledged and revoked credentials are cleared');
-check(relay.includes('VERSION = "1.0.10"') && relay.includes('PRINTER_KEEPALIVE_MS = 10000'), 'RelayClient is v1.0.10 with 10s keepalive interval');
+check(relay.includes('VERSION = "1.0.11"') && relay.includes('PRINTER_KEEPALIVE_MS = 10000'), 'RelayClient is v1.0.11 with 10s keepalive interval');
+// 1.0.11 · AckOutbox : la logique tourne dans android-bridge-jvm-test (pas de contrôle textuel de plus, cliquet).
 // 1.0.7 and 1.0.8 · the watchdog, the deadlines and the self-update policy run on
 // a JVM against fake printers (android-bridge-jvm-test, CI on every bridge change);
 // the Android wiring no JVM can load is held in android-bridge-wiring-test.
@@ -81,7 +82,7 @@ function javaDepth(source) {
   }
   return { depth, min };
 }
-for (const file of ['BridgeService', 'RelayClient', 'MainActivity', 'BridgeStore', 'BootReceiver', 'Updater', 'UpdatePolicy', 'UpdateReceiver', 'LoopWatchdog']) {
+for (const file of ['BridgeService', 'RelayClient', 'MainActivity', 'BridgeStore', 'BootReceiver', 'Updater', 'UpdatePolicy', 'UpdateReceiver', 'LoopWatchdog', 'AckOutbox']) {
   const { depth, min } = javaDepth(read(`bridge/android/app/src/main/java/com/kiwios/printbridge/${file}.java`));
   check(depth === 0 && min === 0, `${file}.java braces balance (depth ${depth}, min ${min}) — the file can parse`);
 }

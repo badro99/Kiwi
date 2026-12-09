@@ -137,6 +137,14 @@ octets. `print-watch-test` refuse un commit où l'empreinte, la taille ou la ver
 inscrite dans l'APK ne suivent pas le fichier publié : une empreinte fausse ferait
 refuser chaque téléchargement par toutes les tablettes.
 
+**1.0.11 (9 décembre 2026)** · un acquittement qui ne passe pas (Wi-Fi qui saute
+juste après l'impression) n'est plus perdu. Le pont le garde sur la tablette
+(100 au plus, 15 minutes) et le renvoie avant de prendre les tickets suivants. Un
+« imprimé » tardif fait passer le ticket d'« incertain » à « imprimé » à la caisse,
+et un « échec » tardif fait retenter le ticket au lieu de le laisser en plan. Les
+règles vivent dans `AckOutbox.java`, exécutées par `android-bridge-jvm-test`. Le
+pont de bureau (Rust) le faisait déjà (`pendingAcks`).
+
 **1.0.10 (9 décembre 2026)** · un réveil (`wake`) vers une autre imprimante ne
 détourne plus le ticket suivant : jusqu'ici une seule adresse servait à la fois
 d'imprimante à garder chaude et d'adresse de la prise ouverte, si bien qu'après un

@@ -44,6 +44,16 @@ const COPY = {
     priority: 2,
     what: (d) => `Ticket récupéré par le pont ${Math.round(d.waitMs / 1000)} s après son envoi (attendu : moins de 5 s).`,
   },
+  silent: {
+    title: 'Pont d’impression muet',
+    priority: 1,
+    what: (d) => `Le pont ne répond plus depuis ${Math.round(d.silentMs / 60000)} min, en plein service (dernier ticket il y a ${Math.round(d.sinceJobMs / 60000)} min).`,
+  },
+  waiting: {
+    title: 'Tickets en attente',
+    priority: 1,
+    what: (d) => `${d.count} ticket(s) en attente depuis plus d’une minute : aucun pont ne les prend.`,
+  },
   offline: {
     title: 'Pont d’impression hors ligne',
     priority: 1,
@@ -150,14 +160,14 @@ export function bridgeVersionFrom(request) {
 /* La dernière version de l'app Android, celle de /downloads/kiwi-print-bridge.apk.
    À relever avec versionName dans bridge/android/app/build.gradle (le test
    android-print-bridge-test tient les deux ensemble). */
-export const ANDROID_BRIDGE_LATEST = '1.0.10';
+export const ANDROID_BRIDGE_LATEST = '1.0.11';
 export const ANDROID_BRIDGE_URL = 'https://kiwi-os.com/downloads/kiwi-print-bridge.apk';
 /* Empreinte et taille de downloads/kiwi-print-bridge.apk (print-watch-test les
    recalcule sur le fichier). À partir de 1.0.8 le pont télécharge l'APK, refuse
    tout fichier qui n'a pas exactement cette empreinte, puis s'installe seul au
    calme. Une offre sans empreinte retombe sur la notification de 1.0.7. */
-export const ANDROID_BRIDGE_SHA256 = '7ac6b686eb79ff21c40f6ab8e78de1fb53e4a2cee80413e0faef80105de3b990';
-export const ANDROID_BRIDGE_SIZE = 609243;
+export const ANDROID_BRIDGE_SHA256 = '90ba89f1e4e5fb9a7f9c59dee94b5f5901f0dbfa91a4cc61a49296dd0bae64ad';
+export const ANDROID_BRIDGE_SIZE = 609795;
 
 export function olderThan(version, latest) {
   const a = String(version || '').split('.').map(Number), b = String(latest).split('.').map(Number);

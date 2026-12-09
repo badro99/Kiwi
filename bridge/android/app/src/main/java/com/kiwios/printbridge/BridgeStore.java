@@ -14,10 +14,22 @@ final class BridgeStore {
         prefs(c).edit().putString("token", token).putString("merchant", merchant).putString("bridgeId", bridgeId).apply();
     }
     static void clearPair(Context c) {
-        prefs(c).edit().remove("token").remove("merchant").remove("bridgeId").apply();
+        prefs(c).edit().remove("token").remove("merchant").remove("bridgeId").remove("ackOutbox").apply();
     }
     static void saveWarmTarget(Context c, String ip, int port) {
         prefs(c).edit().putString("warmIp", ip).putInt("warmPort", port).putLong("warmAt", System.currentTimeMillis()).apply();
+    }
+    /* 1.0.11 · acquittements en attente (AckOutbox). commit() et non apply() :
+       ils doivent survivre à un redémarrage immédiat de la tablette. */
+    static synchronized org.json.JSONArray ackOutbox(Context c) {
+        try { return new org.json.JSONArray(prefs(c).getString("ackOutbox", "[]")); }
+        catch (Exception e) { return new org.json.JSONArray(); }
+    }
+    static synchronized void saveAckOutbox(Context c, org.json.JSONArray list) {
+        prefs(c).edit().putString("ackOutbox", list.toString()).commit();
+    }
+    static synchronized void queueAck(Context c, org.json.JSONObject ack) {
+        saveAckOutbox(c, AckOutbox.append(ackOutbox(c), ack));
     }
     static String warmIp(Context c) { return prefs(c).getString("warmIp", ""); }
     static int warmPort(Context c) { return prefs(c).getInt("warmPort", 9100); }
