@@ -1535,9 +1535,9 @@ export function normEmployeeRole(value) {
  * privileged till actions. Owners, managers and cashiers are all authorized.
  * `staff` is the single legacy onboarding role kept for stores created before
  * explicit job assignments existed. */
-export function employeeRoleOpensTill(value) {
-  const role = normEmployeeRole(value);
-  return new Set([
+/* Construit une fois par isolat, pas à chaque membre de chaque sondage de
+ * /api/config (docs/ops/CPU.md). */
+const TILL_ROLES = new Set([
     'caisse', 'caissier', 'caissiere', 'cashier',
     'manager', 'management', 'gerant', 'gerante', 'responsable', 'responsable rayon', 'rayon',
     'proprietaire', 'owner', 'patron', 'patronne', 'direction', 'directeur', 'directrice', 'admin',
@@ -1553,7 +1553,9 @@ export function employeeRoleOpensTill(value) {
     'pharmacien titulaire', 'titulaire', 'pharmacien assistant', 'pharmacien', 'pharmacienne',
     'receptionniste', 'reception', 'agent de reception',
     'equipier', 'equipier polyvalent', 'equipier food truck', 'barista', 'comptoir',
-  ]).has(role);
+]);
+export function employeeRoleOpensTill(value) {
+  return TILL_ROLES.has(normEmployeeRole(value));
 }
 
 /* Le TABLEAU DE BORD est la surface du patron — l'argent, les marges, la paie.
