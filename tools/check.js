@@ -2786,6 +2786,16 @@ section('Kiwi 2027 · kit (taille, galerie, hôte, haptique, mouvement, polarit�
   runKitGates(gates);
 }
 
+/* ── 14c bis · CSS : les écrans qu'une feuille de style ne doit pas bouger ───
+ *   css-snapshot-browser-test  tableau de bord (et plan de salle), caisses dans
+ *                              les deux designs, serveur, site public, OrderPro ;
+ *                              clair/sombre × téléphone/bureau, contre leurs
+ *                              captures de référence (tools/__screenshots__/css-snapshot) */
+section('CSS · captures des écrans (refactor sans changement visible)');
+{
+  runKitGates([['css-snapshot-browser-test.mjs', 'css-snapshot-browser-test']]);
+}
+
 /* ── 14d · Kiwi 2027, étape 3a : le pavé de code et ce qui suit un code ─────
  * assets/kit/pin-flow.js décide, pour les huit usages de §10.2, ce que le
  * pavé montre après un code : la requête (8 s), la table des réponses, la
