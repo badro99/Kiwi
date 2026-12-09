@@ -32,6 +32,8 @@ const PAGES = {
   'comptable.html': ['assets/comptable/portal.css', 'assets/comptable/portal.js'],
   'demoBanking.html': ['assets/demo-banking/green.css', 'assets/demo-banking/toast.js', 'assets/demo-banking/green.js'],
   'demoBankingBlue.html': ['assets/demo-banking/blue.css', 'assets/demo-banking/toast.js', 'assets/demo-banking/blue.js'],
+  /* A page below the root names its files as its tags do, relative to its own folder. */
+  'docs/specs/kiwi-design-2027-preview.html': ['kiwi-design-2027-preview.css', 'kiwi-design-2027-preview.js'],
 };
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -48,7 +50,7 @@ function pageSource(page, root = ROOT) {
     const m = out.match(tag);
     if (!m) throw new Error(page + ' no longer loads ' + rel + ' with a plain stamped tag: update tools/page-test-source.cjs');
     const name = css ? 'style' : 'script', indent = m[1];
-    const body = fs.readFileSync(path.join(root, rel), 'utf8');
+    const body = fs.readFileSync(path.join(root, path.dirname(page), rel), 'utf8');
     out = out.slice(0, m.index) + indent + '<' + name + '>\n' + body + indent + '</' + name + '>' + out.slice(m.index + m[0].length);
   }
   return out;

@@ -33,6 +33,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const sprite = require('./build-icon-sprite.js');
+const pageSource = require('./page-test-source.cjs');
 const REAL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ICONS = 'assets/icons/material';
 
@@ -133,7 +134,7 @@ function audit(root) {
   /* 5 · the spec's preview */
   const prev = 'docs/specs/kiwi-design-2027-preview.html';
   if (exists(root, prev)) {
-    const html = read(root, prev);
+    const html = pageSource(prev, root); // the page with its moved-out script back in place (setGlyph calls live there)
     const names = new Set();
     for (const m of html.matchAll(/data-i="([a-z][a-z0-9_]*)"/g)) names.add(m[1]);
     for (const m of html.matchAll(/href="#i-([a-z][a-z0-9_]*)"/g)) names.add(m[1]);
