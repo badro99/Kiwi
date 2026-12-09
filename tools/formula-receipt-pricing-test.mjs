@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import orderQueueTestSource from './order-queue-test-source.cjs';
 import caisseTestSource from './caisse-test-source.cjs';
 import assert from 'node:assert/strict';
 import nativeFs from 'node:fs';
@@ -58,7 +57,6 @@ assert.equal(doc.lines.reduce((sum, line) => sum + line.total, 0), 52,
 assert.equal(doc.totals.total, 52, 'the settled total remains authoritative');
 
 const caisse = caisseTestSource(read('kiwi-caisse.html'));
-const orderLib = orderQueueTestSource('functions/api/order/_lib.js');
 const liveLink = read('assets/live-link.js');
 const saleApi = read('functions/api/sale.js');
 const feedApi = read('functions/api/feed.js');
@@ -83,9 +81,37 @@ assert.ok(caisse.includes('function formulaPartSupplement(parent, part)')
   && caisse.includes('function receiptLinesFromOrder(lines)')
   && caisse.includes('formulaChoices: Array.isArray(i.formulaChoices)'),
   'Caisse keeps the formula breakdown for counter, table, and reopened OrderPro receipts');
-assert.ok(orderLib.includes('const choiceExtras = new Map()')
-  && orderLib.includes('line.formulaExtra = Math.max(0'),
-  'the API derives every supplement from the published catalogue');
+/* The API prices the menu itself (functions/api/order/_lib.js › priceOrder),
+ * run against a published catalogue: the supplement of each choice comes from
+ * the menu, never from the device, even one that claims 999 MAD or 0 MAD. */
+{
+  const { priceOrder } = await import('../functions/api/order/_lib.js');
+  const { sanitizeMenu } = await import('../functions/api/menu.js');
+  const menu = sanitizeMenu({
+    cats: [{ id: 'pates', name: 'Pâtes' }, { id: 'sauces', name: 'Sauces' }, { id: 'formules', name: 'Formules' }],
+    items: [
+      { id: 'gnocchi', name: 'Gnocchi', price: 30, catId: 'pates' },
+      { id: 'rosa', name: 'Rosa Pomodoro', price: 25, catId: 'sauces' },
+      { id: 'plat', name: 'Prépare ton Plat', price: 40, catId: 'formules', combo: true,
+        formula: { slots: [
+          { id: 'p', label: 'Pâte', min: 1, max: 1, choices: [{ itemId: 'gnocchi', extra: 0 }] },
+          { id: 's', label: 'Sauce', min: 1, max: 1, choices: [{ itemId: 'rosa', extra: 12 }] },
+        ] } },
+    ],
+  });
+  const data = JSON.stringify(menu);
+  const env = { DB: { prepare: () => ({ bind: () => ({ first: async () => ({ data, updated_ts: 1 }) }) }) } };
+  const r = await priceOrder(env, 'pasta-banc', [
+    { id: 'plat', qty: 1, kind: 'formula', formulaUid: 'f-1', unitPrice: 1 },
+    { id: 'gnocchi', qty: 1, kind: 'formula-part', formulaUid: 'f-1', formulaSlotId: 'p', formulaExtra: 999, unitPrice: 999 },
+    { id: 'rosa', qty: 1, kind: 'formula-part', formulaUid: 'f-1', formulaSlotId: 's', formulaExtra: 0, unitPrice: 0 },
+  ]);
+  assert.equal(r.total, 52, 'the API: 40 MAD menu + 12 MAD sauce, whatever the device sent');
+  const byId = Object.fromEntries(r.lines.map((l) => [l.id, l]));
+  assert.equal(byId.plat.unitPrice, 52, 'the menu line carries the supplement once');
+  assert.deepEqual([byId.gnocchi.unitPrice, byId.rosa.unitPrice], [0, 0], 'choices are never billed as articles');
+  assert.deepEqual([byId.gnocchi.formulaExtra, byId.rosa.formulaExtra], [0, 12], 'each choice says what it added, from the catalogue');
+}
 assert.ok(liveLink.includes('o.fc = formulaChoices')
   && saleApi.includes('if (formulaChoices.length) o.fc = formulaChoices')
   && feedApi.includes('formulaChoices: Array.isArray(l && l.fc)'),
