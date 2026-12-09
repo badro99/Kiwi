@@ -238,6 +238,7 @@ export async function syncGlovoItems(env, merchant, now = Date.now(), deps = {})
     const rs = await env.DB.prepare('SELECT kind, item_id AS id, price_cents AS priceCents, available FROM glovo_menu_state WHERE store_id = ?').bind(storeId).all();
     const d = diffState(current, (rs && rs.results) || []);
     if (!d.products.length && !d.attributes.length) { out.push({ storeId, sent: 0, unknown: d.unknown }); continue; }
+    /** @type {{ products?: any[], attributes?: any[] }} */
     const body = {};
     if (d.products.length) body.products = d.products.slice(0, BULK_MAX);
     if (d.attributes.length) body.attributes = d.attributes.slice(0, Math.max(0, BULK_MAX - (body.products ? body.products.length : 0)));
@@ -261,6 +262,7 @@ export async function syncGlovoItems(env, merchant, now = Date.now(), deps = {})
 
 /* « Products not updated: [a, b] » → ['a', 'b'] (le format des details de Glovo). */
 export function notUpdated(details) {
+  /** @type {{ product: string[], attribute: string[] }} */
   const out = { product: [], attribute: [] };
   for (const line of Array.isArray(details) ? details : []) {
     const m = /^(Products|Attributes) not updated:\s*\[(.*)\]\s*$/i.exec(String(line));

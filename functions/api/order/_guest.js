@@ -301,7 +301,7 @@ export function sunsetUtc(y, m, d, lat, lon) {
 export function civilDate(ts, zone) {
   const parts = new DateTimeFormat('en-CA', { timeZone: zone || 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' })
     .formatToParts(new Date(ts));
-  const get = (k) => +parts.find((p) => p.type === k).value;
+  const get = (k) => Number(parts.find((p) => p.type === k)?.value);
   return { y: get('year'), m: get('month'), d: get('day') };
 }
 

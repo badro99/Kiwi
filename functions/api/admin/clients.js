@@ -435,7 +435,7 @@ export async function onRequestDelete(context) {
    * puis rejoue le batch D1, idempotent par nature (des DELETE répétés). Tant
    * qu'un objet d'une famille connue subsiste, le registre D1 n'est pas touché
    * et la suppression n'est pas annoncée. */
-  let r2 = { status: 'skipped', prefix: null, prefixes: [], listed: 0, deleted: 0 };
+  let r2 = { status: 'skipped', prefix: /** @type {string | null} */ (null), prefixes: /** @type {string[]} */ ([]), listed: 0, deleted: 0 };
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(merchant)) {
     // Chaque préfixe R2 dérive du slug : interdire surtout '/' et '.' empêche
     // toute suppression de déborder sur un autre établissement.

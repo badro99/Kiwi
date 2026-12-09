@@ -51,7 +51,7 @@ export function liveShop(catalog, published, links) {
       colorId: str(v.colorFamily || v.colorId, 40), size: str(v.size, 12),
       stock: Math.floor(Math.max(0, Math.min(1e6, Number(v.stock) || 0))),
     })),
-    colors: [],
+    colors: /** @type {{ id: string, label: string, hex: string }[]} */ ([]),
     ...(linked ? { links: links.map((l) => ({ slug: l.slug, productId: l.productId, variantId: l.variantId, n: l.n })) } : {}),
   };
   const named = new Map((Array.isArray(pub.colors) ? pub.colors : []).map((c) => [String(c && c.id), c]));

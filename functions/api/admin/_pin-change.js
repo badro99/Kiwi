@@ -56,12 +56,13 @@ async function memberByHash(env, merchant, team) {
 export async function revealCodes(env, merchant, rows) {
   let team = null;
   try { team = await readTeam(env, merchant); } catch (_) { team = null; }
-  const byHash = await memberByHash(env, merchant, team && team.doc);
+  const doc = team && team.doc;
+  const byHash = await memberByHash(env, merchant, doc);
   return rows.map((r) => {
     const base = { id: r.id, name: r.name, role: r.role };
     if (Catalog.ownerTitle(r.role)) return { ...base, hidden: 'owner' };
     const mid = byHash.get(String(r.pin || ''));
-    const m = mid && team.doc.members.find((x) => String(x.id) === mid);
+    const m = mid && doc && doc.members.find((x) => String(x.id) === mid);
     const code = m ? memberCode(m) : '';
     return code ? { ...base, code, memberId: mid } : { ...base, hidden: 'console' };
   });
@@ -117,7 +118,7 @@ export async function changeCode(request, env) {
   const journal = (viaTeam) => env.DB.prepare(`${AUDIT} VALUES ('', ?, 'staff-pin-change', ?, ?, '', ?, ?, ?, ?)`)
     .bind(merchant, row.name || '', row.name || '', actor.label, actor.id, JSON.stringify({ id, role: row.role, team: viaTeam }), ts);
 
-  if (mid) {
+  if (mid && team) {   // un membre trouvé suppose le document lu
     const next = structuredClone(team.doc);
     const m = next.members.find((x) => String(x.id) === mid);
     if (next.members.some((x) => x !== m && memberCode(x) === pin)) return refuseDuplicate(request, env, merchant, actor);

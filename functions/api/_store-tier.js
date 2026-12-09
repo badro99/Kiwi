@@ -14,11 +14,14 @@ import { sessionMay } from './_permissions.js';
  * RESTREINDRE : le document `team` porte les codes, et qui l'écrit le lit en
  * entier. Un gérant à qui le patron retire « Gérer l'équipe » ne le tient plus ;
  * personne sous le palier gérant ne le gagne par un droit. */
-export async function storeEditorTier(request, env, feature) {
+/* `merchant` (la porte des codes, _access.js) : le droit se juge sur CETTE
+ * boutique. Sans lui, un gérant de la boutique A qui a « Gérer l'équipe » tenait
+ * aussi l'équipe, codes compris, de la boutique B du même compte. */
+export async function storeEditorTier(request, env, feature, merchant = '') {
   if (feature === 'reservations') return true;
   const tierOk = await sessionTierAtLeast(request, env, 'manager');
   if (!tierOk || feature !== 'team') return tierOk;
-  const may = await sessionMay(request, env, '', 'team.manage', true);
+  const may = await sessionMay(request, env, merchant, 'team.manage', true);
   return !!may.ok;
 }
 

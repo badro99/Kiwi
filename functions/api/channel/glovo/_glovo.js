@@ -192,7 +192,7 @@ export function mapGlovoOrder(p, opts) {
     fee('glovo-bag', 'Sac', p && p.bag_fee),
     marketplace ? fee('glovo-delivery', 'Livraison', p && p.delivery_fee) : null,
     marketplace ? fee('glovo-surcharge', 'Supplément panier minimum', p && p.minimum_basket_surcharge) : null,
-  ].filter(Boolean);
+  ].filter((f) => f !== null);
   const feeCents = fees.reduce((t, f) => t + Math.round(f.unitPrice * 100), 0);
   const totalCents = productsCents + feeCents;
   let productLineCents = lines.reduce((t, l) => t + Math.round(l.unitPrice * 100) * l.qty, 0);

@@ -93,6 +93,7 @@ const ACTIVE_WINDOW_MS = 2 * 60 * 1000, ACTIVE_POLL_MS = 1000, IDLE_POLL_MS = 50
 const IDLE_POLL_BY_MERCHANT = { 'pasta-corner': 2000 };
 const MAX_WAKE_TARGETS = 6;
 const UNCERTAIN_OUTPUT = 'output-unknown-ack-timeout';
+/** @type {Set<string | null>} un ticket imprimé n'a pas d'erreur (null) : jamais permanente */
 const PERMANENT_BRIDGE_ERRORS = new Set(['printer-target-not-local', 'printer-target-not-saved']);
 
 function cleanTarget(t) {

@@ -90,6 +90,7 @@ export async function onRequestGet({ request, env }) {
     const rows = truncated ? all.slice(0, ROW_CAP) : all;
 
     // Une entrée par journée du mois, y compris les jours sans vente.
+    /** @type {{ d: string, cents: number, count: number }[]} */
     const days = [];
     for (let d = b.first; d < b.next; d = addBusinessDays(d, 1)) days.push({ d, cents: 0, count: 0 });
     const dayIndex = new Map(days.map((x, i) => [x.d, i]));
@@ -132,7 +133,7 @@ export async function onRequestGet({ request, env }) {
     }
 
     const top = [...products.values()].sort((a, b2) => b2.cents - a.cents || b2.qty - a.qty).slice(0, 10);
-    const best = days.reduce((a, x) => (x.cents > (a ? a.cents : -Infinity) ? x : a), null);
+    const best = days.reduce((a, x) => (x.cents > (a ? a.cents : -Infinity) ? x : a), /** @type {typeof days[number] | null} */ (null));
     const open = days.filter((x) => x.count > 0).length;
     const prevCents = Number(prev && prev.cents) || 0;
 

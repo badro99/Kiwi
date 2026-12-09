@@ -36,6 +36,7 @@ function issuerAndSerial(certDer) {
   return seq(f[i + 2].full, f[i].full);          /* fields: serial, sigAlg, issuer → issuer first */
 }
 
+/** @param {{ content: BufferSource, certPem: string, keyPem: string, chainPems?: string[], now?: number }} args */
 export async function signDetached({ content, certPem, keyPem, chainPems = [], now = Date.now() }) {
   const certDer = pemToDer(certPem);
   const chain = chainPems.map(pemToDer);

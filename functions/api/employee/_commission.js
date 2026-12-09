@@ -30,7 +30,7 @@ export async function myCommission(request, env, merchant, member, cfg, now = Da
   const [zone, cutoff] = await Promise.all([merchantZone(env, merchant), merchantCutoff(env, merchant)]);
   const to = businessDate(now, cutoff, zone), from = to.slice(0, 8) + '01';
   const out = await periodReport(request, env, merchant, from, to);
-  if (out.error) return { ok: false, error: out.error };
+  if (out.error || !out.report) return { ok: false, error: out.error || 'db' };
   const row = out.report.sellers.find((s) => s.memberId && s.memberId === String(member.id || '')) || {};
   return { ok: true, commissions: true, rated: true, from, to, rate,
     tickets: Number(row.tickets) || 0, netCents: Number(row.netCents) || 0, commissionCents: Math.max(0, Number(row.commissionCents) || 0) };

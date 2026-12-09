@@ -215,7 +215,7 @@ export async function onRequestGet({ request, env }) {
     try { tier = await sessionTierAtLeast(request, env, 'manager'); } catch (_) { tier = false; }
     if (!tier) return json({ error: 'manager-required' }, 403);
   }
-  const days = Math.max(7, Math.min(365, parseInt(url.searchParams.get('days'), 10) || 30));
+  const days = Math.max(7, Math.min(365, parseInt(url.searchParams.get('days') || '', 10) || 30));
   const now = Date.now();
   let catalog = {};
   try {

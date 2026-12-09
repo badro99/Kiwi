@@ -335,7 +335,7 @@ export async function partyBalances(env, merchant, partyType) {
  * d'ouverture est alors exactement ce qui précède la première ligne montrée. */
 export async function partyStatement(env, merchant, partyType, partyId, opts) {
   const o = opts || {};
-  const out = { openingCents: 0, closingCents: 0, lines: [], truncated: false };
+  const out = { openingCents: 0, closingCents: 0, lines: /** @type {Record<string, any>[]} */ ([]), truncated: false };
   if (!env || !env.DB || !PARTY_TYPES.has(partyType)) return out;
   const pid = clean(partyId, 80) || (partyType === 'cashbook' ? 'main' : '');
   const limit = Math.max(1, Math.min(2000, Number(o.limit) || 500));

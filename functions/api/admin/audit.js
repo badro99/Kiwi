@@ -85,7 +85,7 @@ export async function onRequestGet(context) {
       WHERE merchant = ? OR (account_id != '' AND account_id = ?)
       ORDER BY ts DESC, id DESC LIMIT ?`, [merchant, accountId, limit]);
 
-  const entries = []
+  const entries = /** @type {Record<string, any>[]} */ ([])
     .concat(modules.map((r) => ({ kind: 'module', ...r })))
     .concat(sales.map((r) => ({ kind: 'sale', ...r })))
     .concat(account.map((r) => ({ kind: 'account', ...r })))

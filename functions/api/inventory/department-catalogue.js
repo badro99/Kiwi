@@ -22,19 +22,19 @@ async function hotelContext(request, env, merchant, unitId, terminalId) {
     registryRow = await env.DB.prepare(
       "SELECT data FROM store_docs WHERE merchant = ? AND feature = 'hotel-units' LIMIT 1"
     ).bind(merchant).first();
-  } catch (_) { return { error: 'unmigrated', status: 503 }; }
-  if (!config || String(config.type || '') !== 'hotel') return { error: 'hotel-only', status: 403 };
+  } catch (_) { return /** @type {const} */ ({ error: 'unmigrated', status: 503 }); }
+  if (!config || String(config.type || '') !== 'hotel') return /** @type {const} */ ({ error: 'hotel-only', status: 403 });
   const registry = parse(registryRow && registryRow.data, { units: [] });
   const unit = (Array.isArray(registry.units) ? registry.units : []).find((entry) => entry && entry.id === unitId) || null;
-  if (!unit) return { error: 'unit-not-found', status: 404 };
+  if (!unit) return /** @type {const} */ ({ error: 'unit-not-found', status: 404 });
 
   const actor = await resolveHotelActor(request, env, merchant);
   if (actor) return { actor, unit, registry };
 
   const authenticated = await tenantFor(request, env, merchant);
-  if (!authenticated) return { error: 'unauthorized', status: 401 };
+  if (!authenticated) return /** @type {const} */ ({ error: 'unauthorized', status: 401 });
   const scope = await resolveInventoryUnitScope(request, env, merchant, { terminalId });
-  if (!scope.allowed || !scope.permitsUnit(unitId)) return { error: 'unit-forbidden', status: 403 };
+  if (!scope.allowed || !scope.permitsUnit(unitId)) return /** @type {const} */ ({ error: 'unit-forbidden', status: 403 });
   return {
     actor: { kind: 'till', id: terminalId || 'till', canReadUnit: () => true, canManageUnit: () => false },
     unit, registry,

@@ -68,7 +68,7 @@ export async function onRequestPost({ request, env }) {
       return json({ error: 'bad-creds' }, 401);
     }
     const prior = await existing(env, id);
-    if (prior && publicRequest(prior).state === 'cancelled') {
+    if (prior && publicRequest(prior)?.state === 'cancelled') {
       /* Asked again after cancelling: the same ticket reopens with a new date. */
       const now = Date.now(), d = { ...facts(prior), requested_ts: now, deadline_ts: now + 30 * 86400000 };
       delete d.cancelled_ts;

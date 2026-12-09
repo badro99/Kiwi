@@ -57,6 +57,23 @@ export function cleanSupplier(input, partial) {
   return out;
 }
 
+/** @typedef {{ id: string, name: string, phone: string, email: string, ice: string, rib: string, bank: string, address: string,
+ *   notes: string, termsDays: number, archived: boolean, source: string, createdAt: number, updatedAt: number }} SupplierView */
+/* Une ligne lue rend toujours une fiche ; seule l'absence de ligne rend null. */
+/**
+ * @overload
+ * @param {Record<string, any>} row
+ * @returns {SupplierView}
+ */
+/**
+ * @overload
+ * @param {null | undefined} row
+ * @returns {null}
+ */
+/**
+ * @param {Record<string, any> | null | undefined} row
+ * @returns {SupplierView | null}
+ */
 export function supplierView(row) {
   if (!row) return null;
   return {

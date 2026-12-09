@@ -46,8 +46,8 @@ export const TICKET_TAXONOMY = Object.freeze({
       { id: 'reporting', label: { fr: 'Rapports', en: 'Reporting', ar: "التقارير" } },
       { id: 'hardware', label: { fr: 'Matériel', en: 'Hardware', ar: "الأجهزة" } },
     ]),
-    question: Object.freeze([]),
-    unsorted: Object.freeze([]),
+    question: Object.freeze(/** @type {{ id: string, label: Record<string, string> }[]} */ ([])),
+    unsorted: Object.freeze(/** @type {{ id: string, label: Record<string, string> }[]} */ ([])),
   }),
 });
 const KIND_IDS = new Set(TICKET_TAXONOMY.kinds.map((item) => item.id));

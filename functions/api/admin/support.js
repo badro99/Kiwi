@@ -84,7 +84,7 @@ export async function onRequestPatch({request,env}){
     /* Relance du tri par un opérateur senior : l'issue (réussie ou non) est consignée dans le fil interne. */
     const result=await retriageTicket(env,ticket,now);
     await env.DB.batch([
-      ...(result.status==='triaged'?[env.DB.prepare(`INSERT INTO support_messages (id,ticket_id,kind,channel,author,body,delivery,ts) VALUES (?,?,?,?,?,?,?,?)`).bind('msg-'+crypto.randomUUID(),id,'triage','internal',actor,'Tri relancé : '+(result.triage.verdict||'normal')+(result.triage.alert?' · alerte '+result.triage.alert.state:''),'',now)]:[]),
+      ...(result.status==='triaged'?[env.DB.prepare(`INSERT INTO support_messages (id,ticket_id,kind,channel,author,body,delivery,ts) VALUES (?,?,?,?,?,?,?,?)`).bind('msg-'+crypto.randomUUID(),id,'triage','internal',actor,'Tri relancé : '+(result.triage?.verdict||'normal')+(result.triage?.alert?' · alerte '+result.triage.alert.state:''),'',now)]:[]),
       env.DB.prepare(`UPDATE support_tickets SET updated_ts=? WHERE id=?`).bind(now,id),
     ]);
   }else return json({error:'bad-action'},400);

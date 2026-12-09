@@ -70,7 +70,7 @@ export async function onRequestPatch({ request, env, params }) {
     if (!ticket) return json({ error: 'not-found' }, 404);
 
     const now = Date.now();
-    if (action === 'classify') {
+    if (action === 'classify' && classification) {   // présent exactement quand action === 'classify'
       try {
         const changed = { sql: "(COALESCE(kind, 'unsorted') != ? OR COALESCE(area, '') != ? OR COALESCE(subkind, '') != ? OR money_at_risk != ?)", values: [classification.value.kind, classification.value.area || '', classification.value.subkind || '', classification.value.money_at_risk ? 1 : 0] };
         const result = await ticketUpdate(env, env.DB.prepare(

@@ -11,7 +11,7 @@ export async function recordOrderCourse(env, fact) {
   const orderId = String(fact.orderId || '').slice(0, 64);
   if (!merchant || !orderId) return false;
   const values = FIELDS.map((key) => timestamp(fact[key]));
-  const occurred = values.filter(Boolean);
+  const occurred = values.filter((v) => v !== null);   // timestamp() : un entier > 0, ou null
   if (!occurred.length) return false;
   const now = Math.max(...occurred);
   const number = Number.isInteger(Number(fact.orderNumber)) ? Number(fact.orderNumber) : null;

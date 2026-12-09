@@ -15,6 +15,7 @@ import { activeAccountSession } from '../../../auth/_lib.js';
 import { SCOPES, body, owner, response, sameOrigin, text } from '../_core.js';
 import { CODE_TTL_MS, DEFAULT_SCOPES, ensureOAuthTables, findClient, hash, newCode, origin } from '../_oauth.js';
 
+/** @returns {Promise<{ error: 'unknown-client' | 'redirect-mismatch', client?: undefined } | { error?: undefined, client: NonNullable<Awaited<ReturnType<typeof findClient>>> }>} */
 async function check(env, clientId, redirectUri) {
   const client = await findClient(env, clientId);
   if (!client) return { error: 'unknown-client' };
@@ -27,7 +28,8 @@ export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   try {
     await ensureOAuthTables(env);
-    const c = await check(env, url.searchParams.get('client_id'), url.searchParams.get('redirect_uri') || '');
+    const redirectUri = url.searchParams.get('redirect_uri') || '';
+    const c = await check(env, url.searchParams.get('client_id'), redirectUri);
     // A bad client or redirect is reported to the page, never redirected to:
     // sending the browser to an unverified URI is the open-redirect this check exists for.
     if (c.error) return response({ error: c.error }, 400);
@@ -35,7 +37,7 @@ export async function onRequestGet({ request, env }) {
     if (!session?.aid) return response({ error: 'sign-in', client: { name: c.client.name } }, 401);
     const rows = await env.DB.prepare(`SELECT merchant, name, type, city FROM merchant_config
       WHERE account_id = ? AND COALESCE(status,'active') != 'suspended' ORDER BY name`).bind(session.aid).all();
-    return response({ client: { name: c.client.name, host: new URL(url.searchParams.get('redirect_uri')).host },
+    return response({ client: { name: c.client.name, host: new URL(redirectUri).host },
       stores: rows.results || [], scopes: SCOPES, defaults: DEFAULT_SCOPES });
   } catch (_) { return response({ error: 'unavailable' }, 503); }
 }

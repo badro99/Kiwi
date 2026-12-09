@@ -34,6 +34,7 @@
 // l'allume jamais en passant. Chaque écriture ajoute sa ligne au journal, dans
 // le même lot D1, avec l'état d'avant (c'est ce qu'`undo` remet).
 import { json, entitledMerchant } from '../auth/_lib.js';
+import { codeWriteRefusal } from './_access.js';
 import {
   Catalog, rosterFor, loadState, permsIn, permissionEditor, sessionPerson, legacyPerms, actorView, heldByView, nameKey,
 } from './_permissions.js';
@@ -201,7 +202,7 @@ async function writePermissions({ request, env }) {
   if (actor.unavailable) return json({ error: 'permissions-unavailable' }, 503);
   if (!actor.ok) return json({ error: 'owner-required' }, 403);
 
-  if (clip(body.action, 24) === 'owner-row-remove') return removeOwnerRow(env, merchant, actor, clip(body.id, 120));
+  if (clip(body.action, 24) === 'owner-row-remove') return (await codeWriteRefusal(request, env, merchant)) || removeOwnerRow(env, merchant, actor, clip(body.id, 120));   // un code s'enlève par la porte des codes (_access.js)
 
   const out = await publicState(env, merchant, true);
   if (!out) return json({ error: 'permissions-unavailable' }, 503);

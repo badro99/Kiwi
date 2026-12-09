@@ -24,8 +24,8 @@ export function publicMediaKey(key) {
   const parts = key.split('/');
   if (parts[0] === 'media') parts.shift();
   if (parts.length !== 2 && parts.length !== 3) return false;
-  const merchant = parts.shift();
-  if (!/^[a-z0-9][a-z0-9_-]{0,79}$/.test(merchant || '')
+  const merchant = parts.shift() || '';
+  if (!/^[a-z0-9][a-z0-9_-]{0,79}$/.test(merchant)
       || ['intake', 'support', 'private', 'archives'].includes(merchant)) return false;
   if (parts.length === 2 && parts.shift() !== 'hotel-room') return false;
   return /^[a-zA-Z0-9][a-zA-Z0-9_-]*\.(?:jpe?g|png|webp|gif|avif|mp4|webm|mov)$/i.test(parts[0] || '');

@@ -584,10 +584,11 @@ export async function onRequestPost({ request, env }) {
 
   let ledgerBalances = new Map();
   if (engine === 'ledger') {
-    ledgerBalances = await fetchLedgerBalances(env, merchant, scope, storeId);
-    if (!ledgerBalances) {
+    const read = await fetchLedgerBalances(env, merchant, scope, storeId);
+    if (!read) {
       return json({ error: 'ledger-unavailable', message: 'Le registre de stock est momentanément illisible. Réessayez dans un instant : rien n’a été enregistré.' }, 503);
     }
+    ledgerBalances = read;
   }
 
   let boutiqueStockMap = new Map();

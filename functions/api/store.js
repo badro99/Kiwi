@@ -45,8 +45,8 @@ import { cleanGuestDoc } from './order/_guest.js';
 import { cleanStorefront, STOREFRONT_FEATURE } from './shop/_settings.js'; import { cleanWebLinks, WEBLINKS_FEATURE } from './shop/_links.js';
 import { validateMonthReportPolicy } from './_month-report-policy.js';
 import { dayreportHistoryLost } from './_dayreport-history.js';
-import { json, entitledMerchant, activeAccountSession, isTillFor, isSeniorOperator } from '../auth/_lib.js';
-import { storeEditorTier, docBelowTier } from './_store-tier.js'; import { docWriteGuard, afterDocWrite } from './_permissions.js';
+import { json, activeAccountSession, isTillFor } from '../auth/_lib.js'; import { holdsDoc } from './_access.js';
+import { docBelowTier } from './_store-tier.js'; import { docWriteGuard, afterDocWrite } from './_permissions.js';
 import { storeEtag, storeTag } from './_store-etag.js';
 import { tenantFor, storeSubscriptionPending } from './_private.js';
 import { authFingerprint, authSentinel, planEmployeeAuth, writeEmployeeAuth, authMoved } from './_employee-auth.js';
@@ -580,17 +580,10 @@ const PENDING_SETUP_FEATURES = new Set([ // + horaires, fiche légale, ticket, r
 ]);
 const OWNER_EDIT_FEATURES = new Set([HOTEL_UNITS_FEATURE, ECONOMAT_CATALOGUE_FEATURE, 'delivery', 'wallet', 'discountpolicy', 'monthreport', 'counterflow', 'policies', 'foodtrade', 'guestpage', STOREFRONT_FEATURE, WEBLINKS_FEATURE]);
 
-/* Celui-ci tient-il la fiche, ou ne fait-il que la consulter ? `entitledMerchant`
- * SANS `allowTill` : la session du compte, ou un opérateur nommé (pas une caisse,
- * pas un employé), au palier qui tient les fiches (functions/api/_store-tier.js :
- * pas une réceptionniste). L'opérateur reste dedans volontairement : sa vue
- * portée ouvre la même page Équipe, et un code masqué y serait régénéré
- * (assets/team.js › makeCode), donc tourné dans le dos du client. */
-async function editsRoster(request, env, merchant, feature) {
-  if (!merchant) return false;
-  try { return (await entitledMerchant(request, env, merchant)) === merchant && (await isSeniorOperator(request, env) || await storeEditorTier(request, env, feature)); }   // opérateur nommé : l'autorité de /api/admin/roster, pas le palier de SA session, verrouillée à chaque chargement (Mabs, 7 déc. 2026 : équipe lue sans codes, liste vide publiée)
-  catch (_) { return false; }
-}
+/* Celui-ci tient-il la fiche, ou ne fait-il que la consulter ? La porte des codes
+ * (functions/api/_access.js › holdsDoc) répond, pour cette route comme pour
+ * /api/config et la console : une seule règle de lecture et d'écriture. */
+function editsRoster(request, env, merchant, feature) { return holdsDoc(request, env, merchant, feature); }
 
 async function isHotelMerchant(env, merchant) {
   try {
