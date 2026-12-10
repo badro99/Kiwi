@@ -174,14 +174,16 @@ export async function onRequestPost({ request, env, waitUntil }) {
     if (expected != null && eventType !== 'open') {
       try {
         const chain = await env.DB.prepare(
-          `SELECT id, event_type, expected_cents, gap_cents, movement_kind, movement_amount_cents, occurred_ts
+          `SELECT id, event_type, expected_cents, counted_cents, gap_cents, movement_kind, movement_amount_cents, occurred_ts
              FROM cash_session_events
             WHERE merchant = ? AND terminal_id = ? AND session_id = ?`
         ).bind(merchant, terminalId, sessionId).all();
         let floorCents = 0;
         ((chain && chain.results) || []).forEach((row) => {
           if (row.id === id) return;   // a replay never counts itself
-          if (row.event_type === 'open') floorCents += Number(row.expected_cents) || 0;
+          /* La boutique ouvre en comptant son fond (countedCents, pos-boutique.js
+             › bqCashEvent) sans attendu : le plancher le prend là (CodeRabbit #171). */
+          if (row.event_type === 'open') floorCents += Number(row.expected_cents != null ? row.expected_cents : row.counted_cents) || 0;
           else if (row.event_type === 'movement') {
             const amount = Number(row.movement_amount_cents) || 0;
             if (row.movement_kind === 'in') floorCents += amount;

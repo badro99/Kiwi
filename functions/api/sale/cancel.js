@@ -188,12 +188,21 @@ async function voidAndReopen(env, body, merchant, id, sale, actor, actorId, acto
   }
   const chequeFix = saleVoidStatements(env, merchant, await planSaleVoid(env, merchant, id).catch(() => []),
     { saleId: id, voidTs: ts, now: ts, actor, ref: sale.ref || '' });
+  /* L'avoir qui payait la note revient à la cliente, comme à l'annulation
+     simple : la note rouverte se réglera de nouveau à son encaissement
+     (CodeRabbit #177). Conditionné à CETTE réouverture (void_ts = ts). */
+  let creditBack;
+  try {
+    const [cutoff, zone] = await Promise.all([merchantCutoff(env, merchant), merchantZone(env, merchant)]);
+    creditBack = await voidCreditBackStatements(env, merchant, id, ts, actor,
+      businessBoundary(addBusinessDays(businessDate(ts + 182 * 86400000, cutoff, zone), 1), cutoff, zone));
+  } catch (_) { return json({ error: 'store-credit-unavailable', retry: true }, 503); }
   try {
     let result;
     try { result = await env.DB.batch([...(insertVisit ? [insertVisit] : []), update,
-      audit(true, 'void', 'changes() = 1'), audit(true, 'reopen', 'changes() = 1'), ...chequeFix]); }
+      audit(true, 'void', 'changes() = 1'), audit(true, 'reopen', 'changes() = 1'), ...chequeFix, ...creditBack]); }
     catch (_) { result = await env.DB.batch([...(insertVisit ? [insertVisit] : []), update,
-      audit(false, 'void', 'changes() = 1'), audit(false, 'reopen', 'changes() = 1'), ...chequeFix]); }
+      audit(false, 'void', 'changes() = 1'), audit(false, 'reopen', 'changes() = 1'), ...chequeFix, ...creditBack]); }
     const changed = Number(result?.[insertVisit ? 1 : 0]?.meta?.changes || 0);
     if (!changed) return json({ error: 'table-occupied', message: 'table occupée · rouvrir sur une autre table', table: target }, 409);
   } catch (error) {

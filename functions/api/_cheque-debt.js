@@ -164,7 +164,10 @@ export function customerDebtStatements(env, merchant, c, plan, ctx) {
   }
   if (plan.kind === 'close') {
     if (plan.counted && plan.backCents > 0) {
-      out.push(saleRow(env, merchant, 'chqback-' + String(requestId).replace(/[^A-Za-z0-9_-]/g, '').slice(-40), plan.backCents, plan.method,
+      /* La clé du geste entière (déjà validée par KEY dans _cheques.js, 100
+         caractères au plus) : la couper ou retirer « : . @ » donnait le même
+         identifiant à deux gestes distincts (CodeRabbit #325). */
+      out.push(saleRow(env, merchant, 'chqback-' + String(requestId).slice(0, 100), plan.backCents, plan.method,
         plan.method === 'cheque' ? 'Chèque impayé, encaissé à la représentation' : 'Chèque impayé, réglé hors caisse', c, now, histId));
     }
     if (plan.note) out.push(...closeNote(env, merchant, plan.note, histId));

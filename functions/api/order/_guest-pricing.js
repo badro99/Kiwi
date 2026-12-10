@@ -225,7 +225,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
     const children = rawLines.filter((line) => String((line && line.kind) || '') === 'formula-part'
       && String((line && line.formulaUid) || '').slice(0, 40) === uid);
     let valid = !!(slots && slots.length);
-    let extra = 0;
+    let extraCents = 0;
     /* Keep the authoritative supplement of EACH selected component. Billing
      * still charges the composed-menu parent once; this map only lets the
      * customer receipt explain which choice contributed 0 MAD and which one
@@ -266,12 +266,18 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
           assigned.add(childIndex);
           const choiceExtra = slot.choices.get(childId) || 0;
           choiceExtras.set(child, choiceExtra);
-          extra += choiceExtra;
+          /* Le supplément suit les unités du composant, pas ses lignes : une
+             ligne « ×2 » pour un menu prenait deux boissons à supplément pour
+             un seul (CodeRabbit #348). Les appareils envoient un composant à
+             la quantité du menu, donc rien ne change pour eux. */
+          extraCents += Math.round(choiceExtra * 100) * childQty(child);
         }
         if (!valid) break;
       }
       if (assigned.size !== children.length) valid = false;
     }
+    /* Par unité de menu, arrondi vers le haut : jamais en dessous du total dû. */
+    const extra = Math.ceil(extraCents / parentQty) / 100;
     /* Deux lignes « menu » qui se disent le même menu : chaque passage
      * écrasait le contexte du précédent, si bien que le sort de la commande
      * dépendait de l'ordre des lignes (refusée dans un ordre, acceptée et
@@ -394,7 +400,10 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
      * discounted (assets/menu-promos.js). No promotion: nothing changes. */
     let promo = null;
     if (promos.length) {
-      const hit = resolveMenu(promos, { itemId: id, catId: ref.catId, kind }, unitPrice, MenuPromos().businessMoment(now));
+      /* Un menu composé n'est jamais remisé : c'est le catalogue qui dit si
+         l'article en est un, pas le `kind` de l'appelant (CodeRabbit #350). */
+      const promoKind = ref.formula && Array.isArray(ref.formula.slots) && ref.formula.slots.length ? 'formula' : kind;
+      const hit = resolveMenu(promos, { itemId: id, catId: ref.catId, kind: promoKind }, unitPrice, MenuPromos().businessMoment(now));
       if (hit) { unitPrice = hit.price; promo = hit.promo; }
     }
     const line = { id, name: ref.name, qty, unitPrice, options, note, visuals: canonicalVisuals,

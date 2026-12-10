@@ -20,6 +20,10 @@ import { onRequestPost as shopifyStatusPost } from '../functions/api/shopify/sta
 import { onRequestPost as pressingCancelPost } from '../functions/api/pressing/cancel.js';
 import { returnWindowError, RETURN_SYNC_GRACE_MS } from '../functions/api/_return-window.js';
 import { uniqueLineIds } from '../functions/api/order/_line-ids.js';
+import { priceOrder } from '../functions/api/order/_guest-pricing.js';
+import { customerDebtStatements } from '../functions/api/_cheque-debt.js';
+import { onRequestPost as commercialPost } from '../functions/api/hotel/commercial.js';
+import { onRequestPost as touristTaxPost } from '../functions/api/hotel/tourist-tax.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -27,7 +31,7 @@ let n = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
 
 const f = await fixture(ROOT);
-const { env, merchant } = f;
+const { env, merchant, sql } = f;
 const secret = env.AUTH_SECRET;
 const request = (cookie, init = {}) => new Request('https://kiwi.test/api/x', { ...init, headers: { ...(cookie ? { Cookie: cookie } : {}), ...(init.headers || {}) } });
 const post = (cookie, body) => request(cookie, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -105,8 +109,6 @@ for (const [who, cookie] of [['caisse', till], ['réception', reception], ['gér
 }
 
 /* Gardes branchées là où la route ne s'appelle pas seule. */
-ok(/authorize\(request, env, b\?\.merchant, 'manager'\)/.test(read('functions/api/hotel/commercial.js')), 'tarifs hôtel : gérant (#37)');
-ok(/authorize\(request, env, String\(b\.merchant \|\| ''\)\.slice\(0, 64\), 'manager'\)/.test(read('functions/api/hotel/tourist-tax.js')), 'taxe de séjour : gérant (#37)');
 ok(/sessionTierAtLeast\(request, env, 'manager'\)\) return \{ merchant: asked, till: false \}/.test(read('functions/api/channel/glovo/till.js')), 'glovo : fermer sans code demande le gérant (#206)');
 ok(/=== asked\s*&& sessionTierAtLeast\(request, env, 'manager'\)/.test(read('functions/api/channel/glovo/menu.js')), 'glovo : publier la carte, gérant (#205)');
 for (const fname of ['functions/api/shopify/connect.js', 'functions/api/shopify/connect-direct.js']) {
@@ -131,9 +133,62 @@ for (const fname of ['functions/api/shopify/connect.js', 'functions/api/shopify/
   const honest = [{ uid: 'x' }, { uid: 'y' }];
   ok(JSON.stringify(uniqueLineIds(honest)) === JSON.stringify(honest), 'commande : une commande honnête ressort identique');
   ok(read('functions/api/order/index.js').includes('uniqueLineIds(b.lines)'), 'commande publique : uid dédoublés à l\'entrée');
+  const many = uniqueLineIds(Array.from({ length: 200 }, () => ({ uid: 'z'.repeat(70) })));
+  ok(new Set(many.map((l) => String(l.uid).slice(0, 60))).size === 200, 'commande : 200 uid répétés, tous distincts tels que rangés');
+  const over = Array.from({ length: 201 }, () => ({ uid: 'a' }));
+  ok(uniqueLineIds(over) === over, 'commande : au-delà de la borne, rien n\'est calculé (l\'appelant refuse)');
 }
 
 /* #173 #335 · une vente déjà comptée à la caisse ne se recompte pas depuis l'appli équipe. */
 ok(/NOT EXISTS \(SELECT 1 FROM client_purchase_events\s+WHERE merchant = \? AND \(\$\{purchaseKeySql\}\) = \? AND visits > 0\)/.test(read('functions/api/employee-clients.js')), 'fidélité : la garde inverse est dans la mise à jour atomique');
+
+/* Gardes d'argent branchées dans des routes qui ne s'appellent pas seules. */
+ok(/row\.event_type === 'open'\) floorCents \+= Number\(row\.expected_cents != null \? row\.expected_cents : row\.counted_cents\)/.test(read('functions/api/cash-sessions.js')), 'caisse : le fond compté de la boutique entre dans le plancher (#171)');
+{
+  const cancel = read('functions/api/sale/cancel.js');
+  const reopen = cancel.slice(cancel.indexOf("audit(true, 'reopen'") - 400, cancel.indexOf("audit(true, 'reopen'") + 200);
+  ok(reopen.includes('...creditBack'), 'réouverture : l\'avoir qui payait la note revient à la cliente (#177)');
+}
+ok(/AND total IS \? AND lines IS \?`,[\s\S]{0,200}current\.total, current\.lines\)/.test(read('functions/api/order/_queue-status.js')), 'annulation : liée au montant et aux lignes approuvés (#195)');
+{
+  const gp = read('functions/api/order/_guest-pricing.js');
+  ok(/kind: promoKind \}/.test(gp) && /ref\.formula\.slots\.length \? 'formula' : kind/.test(gp), 'menu : jamais remisé, selon le catalogue (#350)');
+}
+
+/* #325 · deux gestes distincts ne nomment plus la même ligne de retour de chèque. */
+{
+  const ids = [];
+  const fake = { DB: { prepare: () => ({ bind: (...a) => { ids.push(a[0]); return {}; } }) } };
+  const plan = { kind: 'close', counted: true, backCents: 1000, method: 'cash', note: null };
+  const cheque = { id: 'chq_1', number: '0001' };
+  for (const key of ['a'.repeat(60) + ':x1', 'a'.repeat(60) + '.x1']) customerDebtStatements(fake, merchant, cheque, plan, { histId: 'h', now: 1, requestId: key });
+  const backs = ids.filter((id) => String(id).startsWith('chqback-'));
+  ok(backs.length === 2 && backs[0] !== backs[1], 'chèque : une ligne de retour par geste (#325)');
+}
+
+/* #348 · le supplément d'un menu suit les unités de ses composants. */
+{
+  const menu = { items: [
+    { id: 'menu', name: 'Menu', price: 50, formula: { slots: [{ id: 'drink', label: 'Boisson', min: 1, max: 2,
+      choices: [{ itemId: 'cola', extra: 0 }, { itemId: 'jus', extra: 10 }] }] } },
+    { id: 'cola', name: 'Cola', price: 15 }, { id: 'jus', name: 'Jus', price: 20 }] };
+  const menuEnv = { DB: { prepare: () => ({ bind: () => ({ first: async () => ({ data: JSON.stringify(menu), updated_ts: 1 }) }) }) } };
+  const order = (lines) => priceOrder(menuEnv, merchant, lines, { now: Date.UTC(2026, 11, 10, 12) });
+  const parent = { id: 'menu', qty: 1, kind: 'formula', formulaUid: 'f1' };
+  const part = (qty) => ({ id: 'jus', qty, kind: 'formula-part', formulaUid: 'f1', formulaSlotId: 'drink' });
+  ok((await order([parent, part(1)])).total === 60, 'menu : un jus, un supplément');
+  ok((await order([parent, part(2)])).total === 70, 'menu : deux jus sur une ligne, deux suppléments');
+  ok((await order([{ ...parent, qty: 2 }, part(2)])).total === 120, 'menu : deux menus, un jus chacun, comme avant');
+}
+
+/* #37 · tarifs et taxe de séjour de l'hôtel : le palier gérant pour écrire, la lecture reste ouverte. */
+{
+  sql.prepare("INSERT INTO merchant_config (merchant, features, type, updated_ts) VALUES (?, '{}', 'hotel', 1) ON CONFLICT(merchant) DO UPDATE SET type = 'hotel'").run(merchant);
+  const rates = (cookie) => touristTaxPost({ request: post(cookie, { merchant, action: 'rates', defaultCents: 1000 }), env });
+  ok((await rates(reception)).status === 401, 'taxe de séjour : la réception ne la change pas');
+  ok((await rates(manager)).status !== 401, 'taxe de séjour : le gérant passe la porte');
+  const tariffs = (cookie) => commercialPost({ request: post(cookie, { merchant, action: 'quote' }), env });
+  ok((await tariffs(reception)).status === 401 && (await tariffs(full)).status !== 401, 'tarifs : gérant ou patron, pas la réception');
+}
 
 console.log(`coderabbit-dec10: ${n} checks`);

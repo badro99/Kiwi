@@ -116,7 +116,7 @@ ok('une section existe : la carte vide propose d’ajouter un article', () => {
   assert.ok(/emptyItemsDesc: 'Vos sections sont prêtes\./.test(RMW));
 });
 ok('le bouton de l’éditeur de groupe dit « Modifier les choix »', () => {
-  assert.ok(RMW.includes('data-action="rmw-group-edit" data-arg="${g.id}">${ic(\'edit\')} ${esc(ui(\'editGroup\'))}'));
+  assert.ok(RMW.includes('data-action="rmw-group-edit" data-arg="${esc(g.id)}">${ic(\'edit\')} ${esc(ui(\'editGroup\'))}'));
   assert.ok(/editGroup: 'Modifier les choix'/.test(RMW) && /editGroup: 'Edit choices'/.test(RMW));
 });
 
