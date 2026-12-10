@@ -202,7 +202,7 @@ var SHELL = [
   '/assets/caisse-floor.js?v=37', '/assets/caisse-reservations.js?v=5', '/assets/caisse-waitlist-sync.js?v=2',
   '/assets/caisse-kitchen.js?v=65',
   '/assets/caisse/receipts.js?v=12',
-  '/assets/caisse/closing.js?v=2',
+  '/assets/caisse/closing.js?v=3',
   '/assets/caisse/delivery.js?v=20', '/assets/caisse/counter-flow.js?v=9', '/assets/kds-pair.js?v=4', '/assets/caisse/courses.js?v=4', '/assets/kitchen-table-void.js?v=1', '/assets/caisse/paid-stay.js?v=4', '/assets/caisse-cash-recovery.js?v=1', '/assets/caisse-cash-refund.js?v=2',
   '/assets/caisse/workflows-loader.js?v=3',
   '/assets/caisse/dish-words.js?v=1',
@@ -516,7 +516,7 @@ var SHELL = [
   '/assets/idle-lock.js?v=2',
   '/assets/caisse-hardware.js?v=20',
   '/assets/live-socket.js?v=7',
-  '/assets/escpos.js?v=31',
+  '/assets/escpos.js?v=32',
   '/assets/printer/transports.js?v=22',
   '/assets/printer-bridge.js?v=114',
   '/assets/printer/pairing-ui.js?v=20',
@@ -801,7 +801,7 @@ var SHELL = [
   '/assets/refund-split.js?v=2',
   '/assets/pos-maison/inventory.js?v=268',
   '/assets/pos-maison.js?v=355',
-  '/assets/caisse-pairing.js?v=92',
+  '/assets/caisse-pairing.js?v=93',
   '/assets/caisse-doctor.js?v=1',
   /* Réimprimer un ticket. Dans la coquille hors-ligne parce que c'est un geste
      de panne : le rouleau bourre, le réseau est tombé, et c'est précisément là

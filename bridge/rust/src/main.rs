@@ -1154,6 +1154,13 @@ fn handle(a: Arc<App>, mut req: tiny_http::Request, p: u16) {
         send(req, 400, err("invalid-host"));
         return;
     }
+    // A declared body past the 2 MB limit is refused before anything reads or
+    // answers it: the connection closes, as the Node bridge destroys it
+    // (CodeRabbit #160, any web page can POST to the local bridge).
+    if req.body_length().map_or(false, |n| n > 2 * 1024 * 1024) {
+        drop(req.into_writer());
+        return;
+    }
     let trust = trusted(&origin, &host, &header(&req, "referer"));
     if !origin.is_empty() && !trust {
         send(req, 403, err("origin-not-allowed"));

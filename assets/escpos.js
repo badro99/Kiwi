@@ -169,9 +169,14 @@
   function Builder(paper) { this._ = []; this.lost = 0; this._st = { align: 0, bold: false, w: 1, h: 1, dots: cols(paper) * 12 }; }
   Builder.prototype.raw = function (arr) { for (var i = 0; i < arr.length; i++) this._.push(arr[i] & 0xFF); return this; };
   Builder.prototype.init = function () { this._st.align = 0; this._st.bold = false; this._st.w = 1; this._st.h = 1; return this.raw([ESC, 0x40]).raw([ESC, 0x74, 16]); }; // reset + CP1252
-  Builder.prototype.text = function (s) { return this.raw(encodeCp1252(s)); };
+  /* Un nom de client ou d'article est du TEXTE : un ESC p (tiroir), un GS V
+     (coupe) ou un ESC @ glissé dedans pilotait l'imprimante (CodeRabbit #180).
+     Les codes de contrôle C0 et DEL deviennent des espaces ; les commandes
+     passent par raw(), jamais par text(). */
+  function plain(s) { return String(s == null ? '' : s).replace(/[\u0000-\u001F\u007F]/g, ' '); }
+  Builder.prototype.text = function (s) { return this.raw(encodeCp1252(plain(s))); };
   Builder.prototype.line = function (s) {
-    s = s == null ? '' : String(s);
+    s = plain(s);
     if (needsRaster(s)) {
       var img = null;
       try { img = rasterLine(s, this._st); } catch (_) { img = null; }

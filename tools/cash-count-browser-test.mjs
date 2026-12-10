@@ -12,7 +12,8 @@
  *   · on the till, Close the till opens the kit's count sheet and the shipped
  *     sheet stays shut; the sheet's Expected is the shipped drawerExpected();
  *   · counted beyond tolerance: a reason, then the card step beside Kiwi's
- *     card total, then the shipped closeRegister(): the shift is closed and
+ *     card total, then the shipped #clo-close and its operator code, then
+ *     closeRegister(): the shift is closed and
  *     the close event carries countedCents, the gap and gapReason; the card
  *     total typed reaches the shipped card field;
  *   · no page error. */
@@ -139,6 +140,15 @@ try {
   await tap('[data-kp-key="0"]');
   await sleep(150);
   await tap('[data-w="commit"]');
+  /* Close presses the shipped #clo-close (CodeRabbit #4, 10 Dec 2026): the same
+     operator code as the classic till. The unpaired demo pad takes any four
+     digits (assets/kit/till-pin.js › demoReply), typed with real clicks. */
+  const padKey = (d) => page.evaluateHandle((x) => { const p = [...document.querySelectorAll('k-sheet k-pin-pad')].pop();
+    return p && p.shadowRoot && p.shadowRoot.querySelector('[data-key="' + x + '"]'); }, d);
+  await page.waitForFunction(() => { const p = [...document.querySelectorAll('k-sheet k-pin-pad')].pop();
+    const k = p && p.shadowRoot && p.shadowRoot.querySelector('[data-key="1"]'); return !!k && k.getBoundingClientRect().width > 0; }, { timeout: 15000 });
+  check(await page.evaluate(() => registerClosed !== true), 'Close asks for the operator code before the till closes');
+  for (const d of '1357') { const b = await (await padKey(d)).asElement().boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await sleep(60); }
   await page.waitForFunction(() => registerClosed === true, { timeout: 30000 });
   const ev = await page.evaluate(() => window.__cash.filter((e) => e.eventType === 'close').pop());
   check(!!ev && ev.countedCents === 20000 && ev.gapReason === 'counting' && ev.gapCents === ev.countedCents - ev.expectedCents,

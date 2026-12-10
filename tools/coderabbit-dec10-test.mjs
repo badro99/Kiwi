@@ -4,6 +4,7 @@
  * vérifient seulement qu'une garde reste branchée là où une route ne se laisse
  * pas appeler seule. Triage complet : notes de session coderabbit/triage-summary.md. */
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +26,8 @@ import { customerDebtStatements } from '../functions/api/_cheque-debt.js';
 import { onRequestPost as commercialPost } from '../functions/api/hotel/commercial.js';
 import { onRequestPost as touristTaxPost } from '../functions/api/hotel/tourist-tax.js';
 import { crossSite } from '../functions/auth/_cross-site.js';
+import { onRequestPost as salePost } from '../functions/api/sale.js';
+import { bookShopifySale, saleIdFor } from '../functions/api/shopify/_book-sale.js';
 import { onRequestPost as loginPost } from '../functions/auth/login.js';
 import { onRequestPost as signupPost } from '../functions/auth/signup.js';
 import { onRequestPost as resetPost } from '../functions/auth/reset.js';
@@ -226,6 +229,33 @@ ok(/AND total IS \? AND lines IS \?`,[\s\S]{0,200}current\.total, current\.lines
   const codes = await Promise.all(burst.map(async (r) => r.status + ':' + (await r.json()).error));
   ok(codes.filter((c) => c === '401:bad-creds').length === 8 && codes.filter((c) => c === '429:too_many_attempts').length === 4,
     'connexion : douze essais simultanés, huit comptés puis refusés (' + codes.join(' ') + ')');
+}
+
+/* #180 · un nom de client ou d'article ne pilote plus l'imprimante. */
+{
+  const box = { window: {}, btoa: (x) => Buffer.from(x, 'binary').toString('base64') };
+  vm.runInNewContext(read('assets/escpos.js'), box);
+  const P = box.window.KiwiEscPos;
+  const kick = '\u001Bp\u0000\u0019\u00FA', cut = '\u001DV\u0000';
+  const textBytes = Array.from(P.builder('80').text('Sara' + kick + cut + 'Bennani').bytes());
+  ok(!textBytes.includes(0x1B) && !textBytes.includes(0x1D) && !textBytes.includes(0x00), 'ticket : ESC p et GS V dans un nom sortent en espaces');
+  const ticket = Array.from(P.receipt({ shop: 'Kiwi', customer: 'Omar' + kick, items: [{ name: 'Thé' + cut, qty: 1, price: 10 }], total: 10 }));
+  const kicks = ticket.reduce((k, b, i) => k + (b === 0x1B && ticket[i + 1] === 0x70 ? 1 : 0), 0);
+  ok(kicks === 0, 'ticket : aucun ordre de tiroir dans un reçu sans tiroir demandé');
+  ok(Array.from(P.builder('80').drawer().bytes()).includes(0x70), 'ticket : le vrai ordre de tiroir passe toujours par drawer()');
+}
+
+/* GPT 239 · l'id d'une commande Shopify n'est ni réservable par une vente, ni
+   cru écrit quand un autre commerce le tient. */
+{
+  const res = await salePost({ env, request: post(till, { merchant, id: 'shp:' + merchant + ':1001', amount: 10, method: 'cash', ts: Date.now() }), waitUntil: () => {} });
+  ok(res.status === 400 && (await res.json()).error === 'reserved-id', 'shopify : une vente ne prend pas un id shp:');
+  const order = { name: '#2002', financial_status: 'paid', total_price: '12.00', processed_at: new Date().toISOString(), line_items: [] };
+  sql.prepare("INSERT INTO sales (id, merchant, amount, amount_cents, method, label, ref, ts, lines, channel) VALUES (?, 'autre-commerce', 1, 100, 'cash', 'x', 'x', 1, '[]', 'shopify')")
+    .run(saleIdFor(merchant, '2002'));
+  ok((await bookShopifySale(env, merchant, order)).error === 'id-conflict', 'shopify : un id tenu par un autre commerce n\'est pas « écrit »');
+  const own = await bookShopifySale(env, merchant, { ...order, name: '#2003' });
+  ok(own.booked === true, 'shopify : la commande payée du commerce s\'écrit toujours');
 }
 
 console.log(`coderabbit-dec10: ${n} checks`);

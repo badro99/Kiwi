@@ -800,7 +800,7 @@ var fetchDeadline = function (url, options, readBody, controller) { controller =
   // choke point every entry path (redeem, ?pair=1, resume, already-paired boot)
   // routes through so the hosted caisse always asks who is opening the till.
   function askStaff(venue, onNoPins) {
-    var merchant = (venue && venue.merchant) || '';
+    var merchant = (venue && venue.merchant) || '', gateKey = 'kiwiTillGateKnown:' + merchant;
     /* Design 2027: the lock is up from the first frame. The till used to paint
        for the length of the roster fetch before the pad covered it (owner saw
        it flash, 2026-10-24). The pad checks codes on the server, so it needs
@@ -812,7 +812,7 @@ var fetchDeadline = function (url, options, readBody, controller) { controller =
       return;
     }
     pinsFor(merchant).then(function (gate) {
-      var pins = (gate && gate.pins) || [];
+      var pins = (gate && gate.pins) || []; try { if (pins.length || (gate && gate.required)) localStorage.setItem(gateKey, '1'); else localStorage.removeItem(gateKey); } catch (_) {}
       if (!pins.length && !(gate && gate.required)) {
         if (onNoPins) onNoPins();
         else bootVertical(venue);
@@ -821,9 +821,9 @@ var fetchDeadline = function (url, options, readBody, controller) { controller =
       pinVenue = venue; pinList = pins; pinBuf = '';
       showPinPad(venue);
     }).catch(function () {
-      /* No network must not turn a configured register into an unlocked till.
-       * A previously verified operator can still enter through the normal pad. */
-      if (offlinePinRows(merchant).length) {
+      /* No network must not turn a configured register (seen with codes: gateKey, CodeRabbit #75; or a verified operator) into an unlocked till. */
+      var known = false; try { known = localStorage.getItem(gateKey) === '1'; } catch (_) {}
+      if (offlinePinRows(merchant).length || known) {
         pinVenue = venue; pinList = []; pinBuf = '';
         showPinPad(venue);
       } else if (onNoPins) onNoPins();

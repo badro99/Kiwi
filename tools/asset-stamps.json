@@ -348,8 +348,8 @@
     "sha": "db328ceac6762adb"
   },
   "assets/caisse-pairing.js": {
-    "v": "92",
-    "sha": "defb944b21949523"
+    "v": "93",
+    "sha": "1ba1f22edf1eb329"
   },
   "assets/caisse-pairs.js": {
     "v": "4",
@@ -440,8 +440,8 @@
     "sha": "dfc345b19897582d"
   },
   "assets/caisse/closing.js": {
-    "v": "2",
-    "sha": "d359ea22da75b2f0"
+    "v": "3",
+    "sha": "8c7fd96946b3e625"
   },
   "assets/caisse/counter-flow.js": {
     "v": "9",
@@ -956,8 +956,8 @@
     "sha": "43d0c87422fc61c2"
   },
   "assets/escpos.js": {
-    "v": "31",
-    "sha": "768d1946e6dd33de"
+    "v": "32",
+    "sha": "b90c63cc96aa6fd1"
   },
   "assets/exchange-queue.js": {
     "v": "1",

@@ -43,7 +43,11 @@
            sans la fenêtre livrée et son « Clôture en cours… », la caisse
            restait à l'écran comme si le bouton n'avait rien fait. */
         $('#cloture-modal').classList.add('is-open');
-        closeRegister();
+        /* Le bouton livré, pas closeRegister() nu : même code du responsable
+           (KiwiAuthAct close_till, requireTillOperator) et même « Fermer quand
+           même ? » hors horaires que la clôture classique (CodeRabbit #4, #186). */
+        const shipped = $('#clo-close');
+        if (shipped) shipped.click();
       });
       cc.cardKiwi = clotureCardExpected;
       cc.count = { opening: openingFloat, cashSales: tot.cash, cashTips: tot.cashTips, cashIn: tot.movesIn, cashOut: tot.movesOut, refundsCash: 0 };

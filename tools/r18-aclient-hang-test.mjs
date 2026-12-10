@@ -158,5 +158,26 @@ await test('boutiquetill#0 · une liste de notes qui ne répond pas rend quand m
   assert.ok(out !== STILL && out.v.length === 1 && out.v[0].id === 'n1', 'à l\'échéance la note locale est rendue');
 });
 
+await test('pairing#2 · hors ligne, une caisse déjà vue avec des codes garde son pavé (CodeRabbit #75)', async () => {
+  const bundle = read('assets/caisse-pairing.js');
+  const run = (memory, gate) => {
+    const seen = [];
+    const askStaff = vm.runInNewContext('var pinVenue, pinList, pinBuf;\n' + splitFunctions.declaration(bundle, 'askStaff') + ';askStaff', {
+      window: {}, Promise, JSON, String,
+      localStorage: { getItem: (k) => (memory.has(k) ? memory.get(k) : null), setItem: (k, v) => memory.set(k, String(v)), removeItem: (k) => memory.delete(k) },
+      pinsFor: () => (gate ? Promise.resolve(gate) : Promise.reject(new Error('offline'))),
+      offlinePinRows: () => [], showPinPad: () => seen.push('pad'), bootVertical: () => seen.push('open'),
+    });
+    askStaff({ merchant: 'r18-till' }, () => seen.push('open'));
+    return new Promise((r) => setTimeout(() => r(seen), 0));
+  };
+  const memory = new Map();
+  assert.deepEqual(await run(memory, null), ['open'], 'jamais vue avec des codes : la caisse s\'ouvre, comme avant');
+  assert.deepEqual(await run(memory, { pins: [], required: true }), ['pad'], 'en ligne, un magasin à codes montre le pavé');
+  assert.deepEqual(await run(memory, null), ['pad'], 'puis hors ligne, sans opérateur vérifié ici, le pavé reste');
+  assert.deepEqual(await run(memory, { pins: [], required: false }), ['open'], 'les codes retirés : la porte se rouvre');
+  assert.deepEqual(await run(memory, null), ['open'], '…et hors ligne aussi');
+});
+
 if (failed) { console.error(failed + ' cas rouge(s)'); process.exit(1); }
 console.log('r18-aclient-hang-test: tous les cas passent');
