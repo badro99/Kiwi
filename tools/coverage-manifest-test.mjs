@@ -32,10 +32,15 @@ for (const e of manifest.excludedHtml) {
   assert(e.reason && /^(tools|docs|content|app|bridge\/rust\/src)\//.test(e.path), `invalid shell exclusion ${e.path}`);
   assert(!shells.has(e.path), `duplicate shell classification ${e.path}`); shells.add(e.path);
 }
+/* The app build's own copies of the shells (gitignored): `cap copy` fills app/www and
+   App/App/public, tools/app-archive.sh leaves its archives in app/ios/build. A second
+   release run in the same checkout found them and called them unlisted (10 déc. 2026). */
+const BUILD_OUTPUT = new Set(['app/www', 'app/ios/App/App/public', 'app/ios/build', 'app/android/app/src/main/assets/public']);
 function walk(dir, prefix = '') {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (['.git', 'node_modules', '.kiwi', 'graphify-out'].includes(entry.name) || entry.isSymbolicLink()) continue;
     const relative = prefix + entry.name;
+    if (BUILD_OUTPUT.has(relative)) continue;
     if (entry.isDirectory()) walk(path.join(dir, entry.name), relative + '/');
     else if (entry.name.endsWith('.html')) assert(shells.has(relative), `unlisted HTML shell: ${relative}`);
   }
