@@ -86,6 +86,9 @@ try {
     // coverage: surface=native-shell locale=ar viewport=phone
     await page.goto(base+'/index.html',{waitUntil:'networkidle2'});
     await page.waitForFunction(()=>window.__host?.screen==='setup');
+    // The first screen asks who holds the device; the owner door holds the sign-in.
+    await page.evaluate(()=>window.KiwiNativeHostAction({action:'select-entry',id:'owner'}));
+    await page.waitForFunction(()=>window.__host?.kind==='account');
     for (const email of ['', 'invalid-email']) {
       await page.evaluate(email=>window.KiwiNativeHostAction({action:'login',email,password:''}),email);
       await page.waitForFunction(()=>window.__host?.statusKind==='error' && window.__host.status.length>0);
