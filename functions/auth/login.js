@@ -4,11 +4,13 @@
 // digits or a recovery code (functions/auth/_totp.js).
 import { PASSWORD_MAX, verifyPassword, makeSession, sessionCookie, json, normEmail, limitCheck, limitFail, limitClear, targetKey, rateLimitUnavailable } from './_lib.js';
 import { readTotp, totpOn, useSecondFactor } from './_totp.js';
+import { crossSite } from './_cross-site.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
   const secret = env.AUTH_SECRET;
   if (!env.DB || !secret) return json({ error: 'not-configured' }, 503);
+  if (crossSite(request)) return json({ error: 'cross-site' }, 403);   // functions/auth/_cross-site.js
 
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: 'bad-json' }, 400); }

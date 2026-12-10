@@ -25,6 +25,7 @@ import { hoursByDay } from './_worked-hours.js';
 import { jobNamer } from './_job-names.js';
 import { readDoc as readStoredDoc, mutateDoc } from './_doc-cas.js';
 import { cardFor, myCommission } from './employee/_commission.js';
+import { crossSite } from '../auth/_cross-site.js';
 async function readDoc(env, merchant, feature, fallback) {
   const row = await readStoredDoc(env, merchant, feature, fallback);
   return { ...row, data: await codeDocument(env, merchant, feature, row.data) };
@@ -326,6 +327,7 @@ export async function onRequestPost({ request, env }) {
   const action = String(body.action || 'login');
 
   if (action === 'login') {
+    if (crossSite(request)) return json({ error: 'cross-site' }, 403);   // pas de connexion forcée depuis un autre site (CodeRabbit #148)
     /* C'était le seul contrôle d'identifiant du dépôt dont le compteur n'était
      * rattaché à AUCUNE identité prouvée : `limitCheck(…, 'employee')` sans
      * identité retombe sur l'adresse IP. Un code à quatre chiffres, confronté

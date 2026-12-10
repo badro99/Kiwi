@@ -24,6 +24,12 @@ import { priceOrder } from '../functions/api/order/_guest-pricing.js';
 import { customerDebtStatements } from '../functions/api/_cheque-debt.js';
 import { onRequestPost as commercialPost } from '../functions/api/hotel/commercial.js';
 import { onRequestPost as touristTaxPost } from '../functions/api/hotel/tourist-tax.js';
+import { crossSite } from '../functions/auth/_cross-site.js';
+import { onRequestPost as loginPost } from '../functions/auth/login.js';
+import { onRequestPost as signupPost } from '../functions/auth/signup.js';
+import { onRequestPost as resetPost } from '../functions/auth/reset.js';
+import { onRequest as logout } from '../functions/auth/logout.js';
+import { onRequestPost as employeePost } from '../functions/api/employee.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -189,6 +195,26 @@ ok(/AND total IS \? AND lines IS \?`,[\s\S]{0,200}current\.total, current\.lines
   ok((await rates(manager)).status !== 401, 'taxe de séjour : le gérant passe la porte');
   const tariffs = (cookie) => commercialPost({ request: post(cookie, { merchant, action: 'quote' }), env });
   ok((await tariffs(reception)).status === 401 && (await tariffs(full)).status !== 401, 'tarifs : gérant ou patron, pas la réception');
+}
+
+/* #148 #150 GPT 297 298 · un autre site n'ouvre ni ne ferme une session. */
+{
+  const at = (headers, init = {}) => new Request('https://kiwi-os.com/auth/x', { method: 'POST', ...init, headers: { 'Content-Type': 'text/plain', ...headers } });
+  ok(crossSite(at({ Origin: 'https://evil.example' })), 'csrf : un autre hôte');
+  ok(crossSite(at({ Origin: 'null' })), 'csrf : une origine opaque');
+  ok(crossSite(at({ 'Sec-Fetch-Site': 'cross-site' })), 'csrf : Sec-Fetch-Site sans Origin');
+  ok(!crossSite(at({ Origin: 'https://kiwi-os.com' })) && !crossSite(at({})) && !crossSite(at({ Origin: 'capacitor://localhost' })), 'csrf : même origine, appel natif, app native');
+  const body = JSON.stringify({ email: 'a@b.test', password: 'x'.repeat(12), name: 'A', business: 'B', token: 't', code: '1234', action: 'login' });
+  for (const [name, route] of [['connexion', loginPost], ['inscription', signupPost], ['réinitialisation', resetPost], ['code employé', employeePost]]) {
+    const evil = await route({ request: at({ Origin: 'https://evil.example' }, { body }), env, waitUntil: () => {} });
+    ok(evil.status === 403 && (await evil.json()).error === 'cross-site', 'csrf : ' + name + ' refusée depuis un autre site');
+    const home = await route({ request: at({ Origin: 'https://kiwi-os.com', 'Content-Type': 'application/json' }, { body }), env, waitUntil: () => {} });
+    ok(home.status !== 403 || (await home.json()).error !== 'cross-site', 'csrf : ' + name + ' admise depuis le site');
+  }
+  const outEvil = await logout({ request: new Request('https://kiwi-os.com/auth/logout', { headers: { Cookie: full, 'Sec-Fetch-Site': 'cross-site' } }), env });
+  ok(outEvil.status === 303 && !outEvil.headers.get('Set-Cookie'), 'csrf : un lien d\'ailleurs ne déconnecte pas');
+  const outHome = await logout({ request: new Request('https://kiwi-os.com/auth/logout', { headers: { Cookie: full, 'Sec-Fetch-Site': 'same-origin' } }), env });
+  ok(/Max-Age=0/.test(outHome.headers.get('Set-Cookie') || ''), 'csrf : « Sortir » depuis le site déconnecte');
 }
 
 console.log(`coderabbit-dec10: ${n} checks`);

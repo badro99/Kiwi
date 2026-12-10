@@ -6,6 +6,7 @@ import {
 } from './_lib.js';
 import { legacyNameTaken } from './_slug-backfill.js';
 import { sendVerifyMail } from './_email-verify.js';
+import { crossSite } from './_cross-site.js';
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -13,6 +14,7 @@ export async function onRequestPost(context) {
   const { request, env } = context;
   const secret = env.AUTH_SECRET;
   if (!env.DB || !secret) return json({ error: 'not-configured' }, 503);
+  if (crossSite(request)) return json({ error: 'cross-site' }, 403);   // functions/auth/_cross-site.js
 
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: 'bad-json' }, 400); }

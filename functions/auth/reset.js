@@ -40,6 +40,7 @@ import {
   limitCheck, limitFail, limitClear, passwordProblem, rateLimitUnavailable,
 } from './_lib.js';
 import { readTotp, totpOn } from './_totp.js';
+import { crossSite } from './_cross-site.js';
 
 /* Le seul motif renvoyé au monde extérieur. Voir l'en-tête : la précision
    serait une fuite, pas un service. */
@@ -78,6 +79,7 @@ export async function onRequestGet(context) {
 export async function onRequestPost(context) {
   const { request, env } = context;
   if (!env.DB || !env.AUTH_SECRET) return json({ error: 'not-configured' }, 503);
+  if (crossSite(request)) return json({ error: 'cross-site' }, 403);   // functions/auth/_cross-site.js
 
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: 'bad-json' }, 400); }

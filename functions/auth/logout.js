@@ -26,6 +26,7 @@ import {
   clearSessionCookie, GATE_COOKIE, OP_COOKIE, OPID_COOKIE,
   SESS_COOKIE, readCookie, readSession, revokeSession,
 } from './_lib.js';
+import { crossSite } from './_cross-site.js';
 
 const CLEAR = 'Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
 
@@ -39,6 +40,9 @@ export async function onRequest(context) {
   let to = '/';
   try { to = NEXT[new URL(context.request.url).searchParams.get('next') || ''] || '/'; } catch (_) {}
   const env = context.env || {};
+  /* Un lien ou une image d'un autre site ne ferme pas la session (GPT 297) :
+     on renvoie à l'accueil sans rien révoquer ni effacer. */
+  if (crossSite(context.request)) return new Response(null, { status: 303, headers: { Location: '/' } });
   if (env.AUTH_SECRET && env.DB) {
     try {
       const sess = await readSession(readCookie(context.request, SESS_COOKIE), env.AUTH_SECRET);
