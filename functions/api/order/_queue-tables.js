@@ -356,9 +356,13 @@ export async function mergeTables(ctx) {
           mergeId, merchant, targetSessionId, merchant, targetTable),
         // Les acomptes suivent la visite fusionnée, sans changer leur argent.
         ...(hasPayments ? [statement(env,
+          /* …sauf s'ils ont déjà soldé une commande de la visite d'origine : ce
+           * versement est consommé, il ne paie pas une seconde fois les plats
+           * de la table d'arrivée (CodeRabbit, 9 déc. 2026). */
           `UPDATE sales SET session_id = ? WHERE merchant = ? AND session_id = ?
-             AND EXISTS (SELECT 1 FROM table_transfers WHERE id = ? AND merchant = ?)`,
-          targetSessionId, merchant, sourceSessionId, mergeId, merchant)] : []),
+             AND EXISTS (SELECT 1 FROM table_transfers WHERE id = ? AND merchant = ?)
+             AND NOT EXISTS (SELECT 1 FROM orders WHERE merchant = ? AND session_id = ? AND paid_ts IS NOT NULL AND status <> 'rejected')`,
+          targetSessionId, merchant, sourceSessionId, mergeId, merchant, merchant, sourceSessionId)] : []),
       ]);
       const claimChanged = Number(batch && batch[0] && batch[0].meta && batch[0].meta.changes) || 0;
       const sourceChanged = Number(batch && batch[2] && batch[2].meta && batch[2].meta.changes) || 0;

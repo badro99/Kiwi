@@ -45,7 +45,7 @@ import { cleanGuestDoc } from './order/_guest.js';
 import { cleanStorefront, STOREFRONT_FEATURE } from './shop/_settings.js'; import { cleanWebLinks, WEBLINKS_FEATURE } from './shop/_links.js';
 import { validateMonthReportPolicy } from './_month-report-policy.js';
 import { dayreportHistoryLost } from './_dayreport-history.js';
-import { json, activeAccountSession, isTillFor } from '../auth/_lib.js'; import { holdsDoc } from './_access.js';
+import { json, activeAccountSession, isTillFor } from '../auth/_lib.js'; import { holdsDoc } from './_access.js'; import { foliosFromDesk, keepFolioPaid } from './hotel/_folio-paid-guard.js';
 import { docBelowTier } from './_store-tier.js'; import { docWriteGuard, afterDocWrite } from './_permissions.js';
 import { storeEtag, storeTag } from './_store-etag.js';
 import { tenantFor, storeSubscriptionPending } from './_private.js';
@@ -941,6 +941,7 @@ export async function onRequestPost(context) {
     if (!validation.ok) return json({ error: validation.error, feature }, 400);
   }
 
+  if (feature === 'rooms' && current && !(await foliosFromDesk(request, env, merchant))) keepFolioPaid(mine, clean.value);   // une caisse ne marque pas un folio réglé (CodeRabbit #5)
   if (feature === 'rooms' && current) {
     const currentCheck = validateRoomsDocument(mine, mine);
     if (!currentCheck.ok) return json({ error: currentCheck.error, feature }, 503);

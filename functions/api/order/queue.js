@@ -47,6 +47,7 @@ export { reopenedFloorBills } from './_queue-reopened.js';
 //    sans un deuxième sondage, et sans une deuxième horloge à désynchroniser.
 
 import { json, entitledMerchant, activeServiceEmployee, isTillFor, readTillActorProof } from '../../auth/_lib.js';
+import { voidSentRefusal } from './_void-permission.js';
 import { isKitchenFor, kitchenGesture } from '../../auth/_kitchen-proof.js';
 import { startOfDay, deskTouch, normTable, CURSOR_LAG_MS, pollCursor } from './_lib.js';
 import { deskAway } from './_guest-sessions.js';
@@ -338,7 +339,7 @@ export async function onRequestPost(context) {
   /* Chaque geste rend sa réponse, ou null quand le corps ne le concerne pas.
    * L'ordre est celui d'origine et il compte : un corps qui porte deux gestes
    * est confié au premier de cette liste. */
-  const ctx = { context, request, env, b, merchant, now, employee, pairedTill, pinActor, ownerApprovals: { gate: ownerGate, voidRef, lineCents, tableVisitCents } };
+  const ctx = { context, request, env, b, merchant, now, employee, pairedTill, pinActor, voidSentRefusal, ownerApprovals: { gate: ownerGate, voidRef, lineCents, tableVisitCents } };
   /* Un accord du patron sert une fois : ownerGate le prend avant le geste, et
      il redevient utilisable si le geste échoue. */
   const settle = async (res) => { if (ctx.ownerApprovalUsed && !(res && res.status < 300)) await releaseApproval(env, merchant, ctx.ownerApprovalUsed); return res; };

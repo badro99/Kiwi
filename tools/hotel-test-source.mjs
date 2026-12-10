@@ -8,6 +8,16 @@ const read = hotelC1Source;
 export const hotelParts = JSON.parse(read('tools/fixtures/hotel/split-2.json'));
 export const hotelSections = JSON.parse(read('tools/fixtures/hotel/split-3.json'));
 export const hotelFiles = ['assets/hotel-language.js', ...hotelParts.parts.map(p => p.file), ...hotelSections.parts.map(p => p.file), ...hotelC1.parts.filter(p => p.file !== 'assets/hotel/model.js').map(p => p.file), 'assets/hotel.js'];
+/* Les échappements posés après la découpe (revue CodeRabbit, 10 déc. 2026) sont listés
+ * dans split-2.json, en coordonnées du corps d'origine : chacun doit tomber sur le texte
+ * d'origine. Rend le corps tel qu'il vit, à partir du corps d'origine. */
+export function escapedBody(f, body) {
+  for (const m of [...(f.mutations || [])].sort((a,b) => b.start-a.start)) {
+    if (body.slice(m.start, m.start + m.original.length) !== m.original) throw new Error('Hotel part escape not anchored on the original text: ' + f.name);
+    body = body.slice(0,m.start) + m.replacement + body.slice(m.start + m.original.length);
+  }
+  return body;
+}
 export function hotelCoreSource() {
   let core = read('assets/hotel.js');
   if (!core.includes(hotelSections.bind)) throw new Error('Hotel section binding changed');
@@ -42,7 +52,16 @@ export function hotelTestSource() {
     if (!source.startsWith(part.prefix) || !source.endsWith(part.suffix)) throw new Error('Hotel part wrapper changed: ' + part.file);
     for (const f of part.fragments) {
       if (!core.includes(f.replacement)) throw new Error('Hotel forwarding function changed: ' + f.name);
-      core = core.replace(f.replacement, part.file === 'assets/hotel/views.js' ? splitFunctions.declaration(source, f.name) : source.slice(f.offset, f.offset + f.length));
+      let body = part.file === 'assets/hotel/views.js' ? splitFunctions.declaration(source, f.name) : source.slice(f.offset, f.offset + f.length);
+      /* Échappements posés après la découpe (revue CodeRabbit, 10 déc. 2026) : chacun est
+         listé dans split-2.json, en coordonnées du corps d'origine, et retiré ici. */
+      let delta = 0;
+      const inverse = [...(f.mutations || [])].sort((a,b) => a.start - b.start).map(m => { const start = m.start + delta; delta += m.replacement.length - m.original.length; return { ...m, start }; });
+      for (const m of inverse.reverse()) {
+        if (body.slice(m.start, m.start + m.replacement.length) !== m.replacement) throw new Error('Hotel part escape changed: ' + f.name);
+        body = body.slice(0,m.start) + m.original + body.slice(m.start + m.replacement.length);
+      }
+      core = core.replace(f.replacement, body);
     }
   }
   if (!core.includes(map.replacement)) throw new Error('Hotel language binding changed');

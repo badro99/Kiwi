@@ -1,7 +1,7 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=520'; import { tillPriceList as tpl } from './price-list.js?v=3';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=521'; import { tillPriceList as tpl } from './price-list.js?v=3';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan } from './checkout.js?v=414';
-import { offerRegister } from './inventory.js?v=414';
+import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan } from './checkout.js?v=415';
+import { offerRegister } from './inventory.js?v=415';
 import { ticketOwner } from './ticket-owner.js?v=10';
 import { ticketRemise } from './ticket-remise.js?v=13';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
@@ -12,7 +12,7 @@ import '../money-cents.js?v=8';
 import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=7'; import { oversellOk } from './oversell.js?v=5';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=176').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=177').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -148,7 +148,7 @@ import('./exch-combined.js?v=176').then((m) => { CX_NOTE = m; }).catch(() => {})
     if (String(id) === NO_COLOR) return '';
     const k = KC();
     if (k) return k.swatch(id, { size: size || 'sm' });
-    return `<i class="kc-sw kc-sm" style="background-color:${KC_MISS.hex}" title="${KC_MISS.label}"></i>`;
+    return `<i class="kc-sw kc-sm" style="background-color:${KC_MISS.hex}" title="${esc(KC_MISS.label)}"></i>`;
   }
   function variantColor(v) {
     const k = KC();
@@ -231,7 +231,7 @@ import('./exch-combined.js?v=176').then((m) => { CX_NOTE = m; }).catch(() => {})
       (best ? `<button class="bq-cat is-best ${state.rayon === '_best' ? 'on' : ''}" data-bq-cat="_best">${esc(tr(BEST_LABEL))} <span class="bq-cat-ct">${best.length}</span></button>` : '') + `<button class="bq-cat ${state.rayon === 'tous' ? 'on' : ''}" data-bq-cat="tous">Tous <span class="bq-cat-ct">${all}</span></button>` +
       (promoN ? `<button class="bq-cat is-promo ${state.rayon === '_promo' ? 'on' : ''}" data-bq-cat="_promo">En promo <span class="bq-cat-ct">${promoN}</span></button>` : '') +
       RAYONS.map((r) =>
-        `<button class="bq-cat ${state.rayon === r.id ? 'on' : ''}" data-bq-cat="${r.id}">${esc(r.label)} <span class="bq-cat-ct">${r.items.length}</span></button>`
+        `<button class="bq-cat ${state.rayon === r.id ? 'on' : ''}" data-bq-cat="${esc(r.id)}">${esc(r.label)} <span class="bq-cat-ct">${r.items.length}</span></button>`
       ).join('');
     $('#bq-cats', root).onclick = (e) => {
       const b = e.target.closest('[data-bq-cat]');
@@ -284,7 +284,7 @@ import('./exch-combined.js?v=176').then((m) => { CX_NOTE = m; }).catch(() => {})
            écran — et l'affiche en vitrine, elle, est déjà lue par la cliente. */
         const pr = promoFor(p.id);
         return `
-        <button class="bq-card ${stockOf(p) === 0 ? 'is-out' : ''}${pr ? ' is-promo' : ''}" data-bq-item="${p.id}" style="--i:${i++}">
+        <button class="bq-card ${stockOf(p) === 0 ? 'is-out' : ''}${pr ? ' is-promo' : ''}" data-bq-item="${esc(p.id)}" style="--i:${i++}">
           <span class="bq-card-art">${productVisual(p)}</span>
           <span class="bq-card-name">${esc(p.name)}</span>
           <span class="bq-card-price">${pr ? `<s>${fmtMAD(pr.was)}</s> ` : ''}${fmtMAD(pr ? pr.price : shelf(p.price))}</span>
@@ -321,7 +321,7 @@ import('./exch-combined.js?v=176').then((m) => { CX_NOTE = m; }).catch(() => {})
     slot.innerHTML = `
       <div class="bq-exch-note">
         <i data-lucide="arrow-left-right"></i>
-        <span class="l">Échange <b>${sale.id}</b>${state.exchange.total > 1 ? `, pièce <b>${state.exchange.step} sur ${state.exchange.total}</b>` : ''}, retour <b>${esc((P[ln.pid] && P[ln.pid].name) || ln.name || 'Article')} · ${esc(ln.size)}</b> (${fmtMAD(ln.unit)}).
+        <span class="l">Échange <b>${esc(sale.id)}</b>${state.exchange.total > 1 ? `, pièce <b>${state.exchange.step} sur ${state.exchange.total}</b>` : ''}, retour <b>${esc((P[ln.pid] && P[ln.pid].name) || ln.name || 'Article')} · ${esc(ln.size)}</b> (${fmtMAD(ln.unit)}).
         Touchez l'article de remplacement dans la grille.</span>
         <button class="bq-exch-cancel" id="bq-exch-cancel">Annuler l'échange</button>
       </div>`;
@@ -906,13 +906,13 @@ import('./exch-combined.js?v=176').then((m) => { CX_NOTE = m; }).catch(() => {})
           <div class="bq-cl-results">
             ${hits.map((c) => {
               const av = clAvoirTotal(c);
-              return `<button class="bq-cl-row" data-bq-cl="${c.id}">
+              return `<button class="bq-cl-row" data-bq-cl="${esc(c.id)}">
                 <span class="bq-cl-ava">${esc(initials(c.name))}</span>
                 <span class="bq-cl-mid">
                   <span class="bq-cl-name">${esc(c.name)} ${c.vip ? '<span class="bq-vip-chip">VIP</span>' : ''}</span>
                   <span class="bq-cl-sub">${esc(c.phone) || '·'}${c.taille ? ' · ' + esc(tr('taille')) + ' ' + esc(c.taille) : ''}</span>
                 </span>
-                <span class="bq-cl-right"><b>${c.points} ${esc(tr("pts"))}</b>${c.achats} ${esc(tr(c.achats > 1 ? 'achats' : 'achat'))}${av ? `<span class="av"><i data-lucide="ticket"></i>${esc(tr("Avoir"))} ${fmtMAD(av.balance)}</span>` : ''}</span>
+                <span class="bq-cl-right"><b>${esc(c.points)} ${esc(tr("pts"))}</b>${esc(c.achats)} ${esc(tr(c.achats > 1 ? 'achats' : 'achat'))}${av ? `<span class="av"><i data-lucide="ticket"></i>${esc(tr("Avoir"))} ${fmtMAD(av.balance)}</span>` : ''}</span>
               </button>`;
             }).join('') || `<div class="bq-empty">${q.trim() ? esc(tr('Aucune fiche pour « {q} »').replace('{q}', q)) : esc(tr('Tapez un nom ou un numéro de téléphone'))}</div>`}
           </div>
@@ -997,7 +997,7 @@ import('./exch-combined.js?v=176').then((m) => { CX_NOTE = m; }).catch(() => {})
           <div class="bq-cl-grid">
             ${hits.map((c) => {
               const av = clAvoirTotal(c);
-              return `<button class="bq-clcard" data-bq-fiche="${c.id}">
+              return `<button class="bq-clcard" data-bq-fiche="${esc(c.id)}">
                 <span class="bq-clcard-top">
                   <span class="bq-cl-ava">${esc(initials(c.name))}</span>
                   <span class="l">
@@ -1006,9 +1006,9 @@ import('./exch-combined.js?v=176').then((m) => { CX_NOTE = m; }).catch(() => {})
                   </span>
                 </span>
                 <span class="bq-clcard-stats">
-                  <span class="bq-mini ok"><i data-lucide="star"></i>${c.points} pts</span>
+                  <span class="bq-mini ok"><i data-lucide="star"></i>${esc(c.points)} pts</span>
                   <span class="bq-mini"><i data-lucide="ruler"></i>taille ${esc(c.taille)}</span>
-                  <span class="bq-mini"><i data-lucide="receipt"></i>${c.achats} achat${c.achats > 1 ? 's' : ''}</span>
+                  <span class="bq-mini"><i data-lucide="receipt"></i>${esc(c.achats)} achat${c.achats > 1 ? 's' : ''}</span>
                   ${av ? `<span class="bq-mini warn"><i data-lucide="ticket"></i>avoir ${fmtMAD(av.balance)}</span>` : ''}
                 </span>
               </button>`;
@@ -1069,12 +1069,12 @@ import('./exch-combined.js?v=176').then((m) => { CX_NOTE = m; }).catch(() => {})
         </div>
       </div>
       <div class="bq-fstats">
-        <div class="bq-fstat"><b>${c.points}</b><span>points fidélité</span></div>
+        <div class="bq-fstat"><b>${esc(c.points)}</b><span>points fidélité</span></div>
         <div class="bq-fstat"><b>${esc(c.taille)}</b><span>taille habituelle</span></div>
         <div class="bq-fstat"><b>${fmtMAD(spent)}</b><span>dépensé</span></div>
       </div>
       ${(c.prefs || []).length ? `<div class="bq-fnotes">${c.prefs.map((p) => `<div class="bq-fnote"><i data-lucide="heart"></i>${esc(p)}</div>`).join('')}</div>` : ''}
-      ${av ? `<button class="bq-favoir" id="bq-fiche-av"><i data-lucide="ticket"></i>Avoir actif <b>${av.code}</b> · ${fmtMAD(av.balance)}, utilisable en caisse<span class="see">Voir</span></button>` : ''}
+      ${av ? `<button class="bq-favoir" id="bq-fiche-av"><i data-lucide="ticket"></i>Avoir actif <b>${esc(av.code)}</b> · ${fmtMAD(av.balance)}, utilisable en caisse<span class="see">Voir</span></button>` : ''}
       <div id="bq-fiche-notes"></div><div class="bq-f-lbl" style="margin-bottom:6px;">Historique</div>
       <div class="bq-fhist">
         ${hist.length ? hist.map((h) => `<div class="bq-fhist-row"><span class="when">${esc(h.when)}${h.method ? `<small style="display:block;">${esc(h.method)}</small>` : ''}</span><span class="what">${esc(h.what)}${h.ref ? `<small style="display:block;">Ticket ${esc(h.ref)}</small>` : ''}</span><span class="amt">${fmtMAD(h.amt)}</span></div>`).join('') : '<div class="bq-empty">Aucun achat enregistré.</div>'}
@@ -1152,7 +1152,7 @@ import('./exch-combined.js?v=176').then((m) => { CX_NOTE = m; }).catch(() => {})
         </div>
         <div class="bq-look-avail">
           <div class="bq-look-avail-head">
-            <span class="bq-look-status ${status.cls}">${status.label}</span>
+            <span class="bq-look-status ${status.cls}">${esc(status.label)}</span>
             <span class="bq-look-tot">${tot} pièce${tot > 1 ? 's' : ''} en stock</span>
           </div>
           <div class="bq-look-sizes">${sizes || '<span class="bq-look-empty">Taille unique</span>'}</div>

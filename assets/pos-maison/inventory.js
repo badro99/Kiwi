@@ -1,7 +1,7 @@
-import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, IS_DEMO, whenLabel, depotOn, merchantSlug, bqMoney, rebuildCatalog, switchView, pruneTicket, STAFF, promoFor } from '../pos-maison.js?v=354';
-import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, variantColor, artOf, colorDot, iconPickerHtml, wireIconPicker, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=267';
+import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, IS_DEMO, whenLabel, depotOn, merchantSlug, bqMoney, rebuildCatalog, switchView, pruneTicket, STAFF, promoFor } from '../pos-maison.js?v=355';
+import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, variantColor, artOf, colorDot, iconPickerHtml, wireIconPicker, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=268';
 import { mzInvSearch, mzSkinOn } from './kit-2027.js?v=20';
-import { catDB, fmtNum, invScanHandle, disarmScanCapture, normScan, openScannerTest, armScanCapture } from './checkout.js?v=267';
+import { catDB, fmtNum, invScanHandle, disarmScanCapture, normScan, openScannerTest, armScanCapture } from './checkout.js?v=268';
 import { tillInventoryAllowed, tillInventoryRefusal } from '../till-inventory-access.js?v=2';
 import { openMoves } from './inv-moves.js?v=3'; import * as SZG from './new-sizes.js?v=4'; import * as UX from './inv-ux.js?v=4'; import { invProducts, recountPill, gapLabel, stockLabel } from '../pos-boutique/oversell.js?v=5';
 /* Les messages créés ici passent par la langue de la caisse (assets/caisse-lang.js). */
@@ -453,7 +453,7 @@ try { document.addEventListener('click', (e) => { const b = e.target && e.target
             <div class="mz-f-lbl">Sur quoi</div>
             <div class="mz-prc-scopes" id="mz-prc-scope">
               ${PROMO_SCOPES.map((s) => `
-                <button class="mz-prc-scope ${sc.type === s.id ? 'on' : ''}" data-prs="${s.id}">
+                <button class="mz-prc-scope ${sc.type === s.id ? 'on' : ''}" data-prs="${esc(s.id)}">
                   <i data-lucide="${s.icon}"></i><span>${esc(s.label)}</span>
                 </button>`).join('')}
             </div>
@@ -878,7 +878,7 @@ try { document.addEventListener('click', (e) => { const b = e.target && e.target
         </div>
         <div class="mzi-pills" id="mzi-pills">
           <button class="mzi-pill ${filter === 'all' ? 'on' : ''}" data-f="all">Tous · ${st.products}</button>${recountPill(cat, filter, 'mzi-pill')}
-          ${cats.map((c) => `<button class="mzi-pill ${filter === c.id ? 'on' : ''}" data-f="${c.id}">${esc(c.name)} · ${cat.categoryCount(c.id)}</button>`).join('')}
+          ${cats.map((c) => `<button class="mzi-pill ${filter === c.id ? 'on' : ''}" data-f="${esc(c.id)}">${esc(c.name)} · ${cat.categoryCount(c.id)}</button>`).join('')}
         </div>
         <div class="mzi-kpis">
           <!-- boutique réelle : ce que le stock a COÛTÉ (chiffre de compta / assurance).
@@ -904,7 +904,7 @@ try { document.addEventListener('click', (e) => { const b = e.target && e.target
     /* Mouvements et casse vivent DANS l'Inventaire (propriétaire, 2026-10-30) : plus de place à eux dans le rail. */
     const mvb = $('#mzi-moves', panel); if (mvb) mvb.onclick = () => openMoves({ setModal: invSetModal, esc, icons, catDB, toast, onNew: openMovementPicker });   // la fenêtre de la boutique (inv-moves.js)
     const csb = $('#mzi-casse', panel); if (csb) csb.onclick = () => switchView('casse');
-    const ib = $('#mzi-intake', panel); if (ib) ib.onclick = () => openIntake(); import('./avance-restock.js?v=123').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   /* avances expirées : chaque pièce scannée revient en stock */
+    const ib = $('#mzi-intake', panel); if (ib) ib.onclick = () => openIntake(); import('./avance-restock.js?v=124').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   /* avances expirées : chaque pièce scannée revient en stock */
     const nb = $('#mzi-new', panel); if (nb) nb.onclick = openNewProduct;
     const mb = $('#mzi-category', panel); if (mb) mb.onclick = openCategories;
     const pills = $('#mzi-pills', panel);
@@ -919,12 +919,12 @@ try { document.addEventListener('click', (e) => { const b = e.target && e.target
     const d = cat.getProduct(p.id);
     const nBc = d.variants.reduce((s, v) => s + ((v.barcodes && v.barcodes.length) ? 1 : 0), 0);
     const cls = d.stock === 0 ? 'rupture' : (d.stock <= 5 ? 'bas' : '');
-    return `<div class="mzi-row" data-inv-open="${p.id}">
+    return `<div class="mzi-row" data-inv-open="${esc(p.id)}">
       <span class="mzi-art">${artOf(p)}</span>
       <span class="mzi-info"><b>${esc(p.name)}</b><span>${d.category ? esc(d.category.name) : UX.UNCAT} · ${d.colors.length} coul. · ${d.sizes.length} taille${d.sizes.length > 1 ? 's' : ''} · ${nBc}/${d.variants.length} codes-barres</span></span>
       <span class="mzi-stock ${cls}">${stockLabel(cat, p.id, d.stock, esc)}</span>
       <span class="mzi-price">${fmtMAD(shelf(p.priceMAD))}</span>
-      <button class="mzi-mini" data-inv-print="${p.id}" title="Imprimer toutes les étiquettes"><i data-lucide="printer"></i></button>
+      <button class="mzi-mini" data-inv-print="${esc(p.id)}" title="Imprimer toutes les étiquettes"><i data-lucide="printer"></i></button>
     </div>`;
   }
 
@@ -962,7 +962,7 @@ try { document.addEventListener('click', (e) => { const b = e.target && e.target
       <div class="mzi-modh">
         <span class="mzi-art">${artOf(p)}</span>
         <div><h3>${esc(p.name)}</h3><span>${d.category ? esc(d.category.name) : UX.UNCAT} · ${fmtMAD(shelf(p.priceMAD))} · ${d.stock} en stock</span></div>
-        ${catalogueAdminEnabled() ? `<button class="mz-btn secondary sm" data-inv-edit="${p.id}"><i data-lucide="pencil"></i>Modifier</button>` : '<span class="mzi-dashboard-only">Gestion complète désactivée</span>'}
+        ${catalogueAdminEnabled() ? `<button class="mz-btn secondary sm" data-inv-edit="${esc(p.id)}"><i data-lucide="pencil"></i>Modifier</button>` : '<span class="mzi-dashboard-only">Gestion complète désactivée</span>'}
       </div>
       <div class="mzi-vtable-wrap" tabindex="0" role="region" aria-label="${esc(p.name)}"><table class="mzi-vtable">
         <thead><tr><th>Couleur · Taille</th><th>Stock</th><th>Code-barres</th><th></th></tr></thead>
@@ -1018,7 +1018,7 @@ try { document.addEventListener('click', (e) => { const b = e.target && e.target
       </div>
       <div class="mzi-form">
         <div class="mzi-fg"><label>Type de mouvement</label>
-          <select id="mzm-type">${kinds.map((t) => `<option value="${t.id}">${t.dir > 0 ? '↑ Entrée · ' : '↓ Sortie · '}${esc(t.label)}</option>`).join('')}</select></div>
+          <select id="mzm-type">${kinds.map((t) => `<option value="${esc(t.id)}">${t.dir > 0 ? '↑ Entrée · ' : '↓ Sortie · '}${esc(t.label)}</option>`).join('')}</select></div>
         <div class="mzi-frow">
           <div class="mzi-fg"><label>Quantité</label><input id="mzm-qty" type="number" min="1" step="1" value="1" /></div>
           <div class="mzi-fg"><label>Fournisseur / destination</label><input id="mzm-sup" placeholder="Facultatif" /></div>
@@ -1071,21 +1071,21 @@ try { document.addEventListener('click', (e) => { const b = e.target && e.target
       ? `<div class="mzi-bc">${window.KiwiBarcode.svg(primary.code, { height: 26, module: 1.1, showText: false })}<span class="mzi-code">${esc(primary.code)}<em class="${primary.type === 'imported' ? 'imp' : 'gen'}">${primary.type === 'imported' ? 'importé' : 'généré'}</em></span></div>`
       : '<span class="mzi-nocode">aucun code</span>';
     const genOrPrint = primary
-      ? `<button class="mzi-mini" data-vprint="${v.id}" title="Imprimer l'étiquette"><i data-lucide="printer"></i>Étiquette</button>`
-      : `<button class="mzi-mini" data-vgen="${v.id}" title="Générer un EAN-13"><i data-lucide="scan-line"></i>Créer un code</button>`;
+      ? `<button class="mzi-mini" data-vprint="${esc(v.id)}" title="Imprimer l'étiquette"><i data-lucide="printer"></i>Étiquette</button>`
+      : `<button class="mzi-mini" data-vgen="${esc(v.id)}" title="Générer un EAN-13"><i data-lucide="scan-line"></i>Créer un code</button>`;
     const shown = variantColor(v);
     return `<tr>
-      <td>${catalogueAdminEnabled() ? `<button class="mzi-cbtn" data-vcolor="${v.id}">${colorDot(shown)} ${esc(shown.label)}</button>` : `<span class="mzi-cbtn is-locked" aria-disabled="true">${colorDot(shown)} ${esc(shown.label)}</span>`}${v.colorSource ? `<em class="mzi-csrc">${esc(v.colorSource)}</em>` : ''} · <b>${esc(v.size)}</b></td>
+      <td>${catalogueAdminEnabled() ? `<button class="mzi-cbtn" data-vcolor="${esc(v.id)}">${colorDot(shown)} ${esc(shown.label)}</button>` : `<span class="mzi-cbtn is-locked" aria-disabled="true">${colorDot(shown)} ${esc(shown.label)}</span>`}${v.colorSource ? `<em class="mzi-csrc">${esc(v.colorSource)}</em>` : ''} · <b>${esc(v.size)}</b></td>
       <td><span class="mzi-stk-val" style="font-weight:700;padding:4px 8px;border-radius:6px;background:var(--n-100);">${v.stock}</span></td>
       <td>${bc}</td>
-      <td class="mzi-vact">${genOrPrint}<button class="mzi-mini" data-vreg="${v.id}" title="Enregistrer un code existant"><i data-lucide="link"></i>Lier un code</button><button class="mzi-mini" data-vmove="${v.id}" title="Déclarer un mouvement de stock"><i data-lucide="arrow-left-right"></i>Mouvement</button>${catalogueAdminEnabled() ? `<button class="mzi-mini danger" data-vdelete="${v.id}" title="Supprimer la variante"><i data-lucide="trash-2"></i>Supprimer</button>` : '<span class="mzi-mini is-locked danger" aria-disabled="true"><i data-lucide="trash-2"></i>Supprimer</span>'}</td>
+      <td class="mzi-vact">${genOrPrint}<button class="mzi-mini" data-vreg="${esc(v.id)}" title="Enregistrer un code existant"><i data-lucide="link"></i>Lier un code</button><button class="mzi-mini" data-vmove="${esc(v.id)}" title="Déclarer un mouvement de stock"><i data-lucide="arrow-left-right"></i>Mouvement</button>${catalogueAdminEnabled() ? `<button class="mzi-mini danger" data-vdelete="${esc(v.id)}" title="Supprimer la variante"><i data-lucide="trash-2"></i>Supprimer</button>` : '<span class="mzi-mini is-locked danger" aria-disabled="true"><i data-lucide="trash-2"></i>Supprimer</span>'}</td>
     </tr>`;
   }
 
   /* ─── new product ─── */
   function catSelectOptions(sel) {
     const cats = catDB().listCategories();
-    return `<option value="">Sans catégorie</option>` + cats.map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+    return `<option value="">Sans catégorie</option>` + cats.map((c) => `<option value="${esc(c.id)}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
   }
   function kindSelectOptions(sel) {
     const opts = [['tu', 'Pièce unique (sans taille)'], ['taille', 'Tailles (XXS à XXL)'], ['pointure', 'Pointures (36 à 45)']];   // un article en tailles a sa grille, code par taille (new-sizes.js)
@@ -1202,8 +1202,8 @@ try { document.addEventListener('click', (e) => { const b = e.target && e.target
         </div>
         <div class="mzi-cat-list">
           ${cats.length ? cats.map((c)=>{ const n=cat.categoryCount(c.id); return `<div class="mzi-cat-row">
-            <div class="mzi-cat-main"><input data-mzi-cat-name="${c.id}" value="${esc(c.name)}" aria-label="Nom de la catégorie ${esc(c.name)}" enterkeyhint="done"><span class="mzi-cat-count">${n} article${n>1?'s':''}</span></div>
-            <div class="mzi-cat-actions"><button class="mz-btn danger" data-mzi-cat-delete="${c.id}" aria-label="Supprimer ${esc(c.name)}" title="${n?'Videz d’abord la catégorie':'Supprimer'}"><i data-icon="delete"></i></button></div>
+            <div class="mzi-cat-main"><input data-mzi-cat-name="${esc(c.id)}" value="${esc(c.name)}" aria-label="Nom de la catégorie ${esc(c.name)}" enterkeyhint="done"><span class="mzi-cat-count">${n} article${n>1?'s':''}</span></div>
+            <div class="mzi-cat-actions"><button class="mz-btn danger" data-mzi-cat-delete="${esc(c.id)}" aria-label="Supprimer ${esc(c.name)}" title="${n?'Videz d’abord la catégorie':'Supprimer'}"><i data-icon="delete"></i></button></div>
           </div>`; }).join('') : '<div class="mzi-cat-empty">Aucune catégorie pour le moment.</div>'}
         </div>
       </div>`;
@@ -1412,13 +1412,13 @@ try { document.addEventListener('click', (e) => { const b = e.target && e.target
     // famille, la nuance d'origine ou la précision les départage.
     const varOptions = (pid) => cat.listVariants(pid).map((v) => {
       const extra = v.note || v.colorSource || '';
-      return `<option value="${v.id}">${esc(v.colorLabel)}${extra ? ` (${esc(extra)})` : ''} · ${esc(v.size)}</option>`;
+      return `<option value="${esc(v.id)}">${esc(v.colorLabel)}${extra ? ` (${esc(extra)})` : ''} · ${esc(v.size)}</option>`;
     }).join('');
     const html = `
       <button class="mz-modal-x" data-inv-x aria-label="Fermer"><i data-lucide="x"></i></button>
       <div class="mzi-modh"><div><h3>Code existant à enregistrer</h3><span>Code scanné : <b>${esc(code)}</b>, rattachez-le à un article (sans réimprimer).</span></div></div>
       <div class="mzi-form">
-        <div class="mzi-fg"><label>Article</label><select id="mzi-or-prod">${products.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+        <div class="mzi-fg"><label>Article</label><select id="mzi-or-prod">${products.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></div>
         <div class="mzi-fg"><label>Variante (couleur · taille)</label><select id="mzi-or-var">${products.length ? varOptions(products[0].id) : ''}</select></div>
       </div>
       <div class="mzi-modfoot">${canCreate
@@ -1844,7 +1844,7 @@ try { document.addEventListener('click', (e) => { const b = e.target && e.target
             <div><b>${esc(h.product.name)}</b><span>${fmtMAD(shelf(h.product.priceMAD))}${h.product.cost ? ' · coût ' + fmtMAD(h.product.cost) : ''} · ${h.variants.length}/${h.total} sans code</span></div>
           </div>
           <div class="bqx-chips">${h.variants.map((v) => `
-            <button type="button" class="bqx-chip is-pick" data-link-v="${v.id}" data-link-p="${h.product.id}">
+            <button type="button" class="bqx-chip is-pick" data-link-v="${esc(v.id)}" data-link-p="${esc(h.product.id)}">
               <i style="background:${v.colorHex}"></i>${esc(v.colorLabel)} · ${esc(v.size)} <b>${v.stock}</b>
             </button>`).join('')}</div>
         </div>`).join('')}</div>`;

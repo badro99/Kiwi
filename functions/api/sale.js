@@ -7,7 +7,7 @@
 // Requires a D1 binding named DB (see wrangler.toml / docs/ops/LIVE_LINK.md). If the
 // binding is missing the endpoint fails soft (503) so the app never breaks.
 
-import { safeDetail } from './_safe-detail.js';
+import { safeDetail } from './_safe-detail.js'; import { namesServiceVisit, replayVisit } from './_sale-visit-guards.js';
 import { entitledMerchant, activeServiceEmployee, isTillFor, isOperator, readSession, readCookie, SESS_COOKIE, storeOwner, tillVerification, readEmployee } from '../auth/_lib.js';
 import { storeSuspended, storeSubscriptionPending } from './_private.js';
 import { settleServiceTable, serviceVisitGuard, tableKey, publishReceiptPrint } from './service/events.js';
@@ -237,7 +237,7 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
    * success will also close the table/session below. */
   const employeeTable = String((b && b.table) || '').trim().replace(/^table\s*/i, '').replace(/^t(?=\d+$)/i, '').slice(0, 32);
   let employee = null;
-  if (employeeTable) {
+  if (namesServiceVisit(b, employeeTable)) {   // _sale-visit-guards.js
     /* A browser may still carry an employee cookie after that person pauses or
      * clocks out. On a physical paired till, that stale secondary identity must
      * not outrank the till's own authorization: doing so rejected every table
@@ -580,7 +580,7 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
   let preflightError = null;
   try {
     existing = await env.DB.prepare(
-      'SELECT id, amount, amount_cents, method FROM sales WHERE id = ? AND merchant = ? LIMIT 1'
+      'SELECT id, amount, amount_cents, method, session_id FROM sales WHERE id = ? AND merchant = ? LIMIT 1'
     ).bind(id, merchant).first();
   } catch (err) {
     preflightError = err;
@@ -607,7 +607,7 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
         received: { amountCents, method },
       }, 409);
     }
-    stored = true;
+    stored = true; serviceSession = replayVisit(existing, serviceSession);   // un rejeu ne solde que SA visite (_sale-visit-guards.js)
   }
   /* A stale screen paying a visit already settled is refused and nothing is
      written: the phone on any settled visit, the till only when other sales

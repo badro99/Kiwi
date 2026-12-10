@@ -520,7 +520,7 @@ function open(prefill) {
 
     // Every fact the agent knows — grouped, each row click-to-insert.
     const ctxItem = (k, v) =>
-      `<button class="fa-ctx-item" type="button" data-fa-fact="${__state.escAttr(`${k} : ${v}`)}"><span class="k">${k}</span><span class="v">${v}</span></button>`;
+      `<button class="fa-ctx-item" type="button" data-fa-fact="${__state.escAttr(`${k} : ${v}`)}"><span class="k">${((window.Kiwi && window.Kiwi.safeHtml) || ((x) => String(x == null ? '' : x).replace(/<[^>]*>/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])))(k)}</span><span class="v">${((window.Kiwi && window.Kiwi.safeHtml) || ((x) => String(x == null ? '' : x).replace(/<[^>]*>/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])))(v)}</span></button>`;
     const ctxGroup = (title, items, total) =>
       `<div class="fa-ctx-group"><div class="fa-ctx-gh"><span>${title}</span>${total ? `<span class="tot">${total}</span>` : ''}</div>${items.map(([k, v]) => ctxItem(k, v)).join('')}</div>`;
     /* The context rail — full financial panel for Café Atlas, or a clean
@@ -667,7 +667,7 @@ function open(prefill) {
       const m = document.createElement('div');
       m.className = 'fa-msg agent';
       m.insertAdjacentHTML('beforeend',
-        `<div class="fa-avatar">${__state.ICON.avatar}</div><div class="fa-bubble">${html}</div>`);
+        `<div class="fa-avatar">${__state.ICON.avatar}</div><div class="fa-bubble">${((window.Kiwi && window.Kiwi.safeHtml) || ((x) => String(x == null ? '' : x).replace(/<[^>]*>/g, '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])))(html)}</div>`);
       thread.appendChild(m);
       scrollDown();
       return m;

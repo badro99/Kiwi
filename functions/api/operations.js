@@ -246,7 +246,8 @@ async function actorFor(request, env, merchant) {
        * verrouillé = rien ici, on retombe sur l'employé ou la caisse. */
       const st = await sessionTier(request, env);
       if (st.tier === 'owner') return { kind: 'owner', role: 'owner', name: 'Propriétaire' };
-      if (st.tier === 'manager') return { kind: 'owner', role: 'manager', name: 'Gérant' };
+      /* Un autre `kind` que 'owner' : la lecture du livre (paie comprise) ne s'ouvre qu'à 'owner' et 'operator'. */
+      if (st.tier === 'manager') return { kind: 'manager-session', role: 'manager', name: 'Gérant' };
     }
   } catch (_) {}
   try { if (await isOperator(request, env)) return { kind: 'operator', role: 'operator', name: 'Opérateur Kiwi' }; } catch (_) {}

@@ -41,6 +41,8 @@ const merchantZone = async () => 'Africa/Casablanca';
 ${read('functions/api/_sale-truth.js').replace(/^import .*;$/gm, '').replace(/^export /gm, '')}
 // A shared bill's parts belong to one table visit (_split-visit.js), run for real; these baskets carry no split.
 ${read('functions/api/_split-visit.js').replace(/^import .*;$/gm, '').replace(/^export /gm, '')}
+// Which visit a sale settles (_sale-visit-guards.js), run for real.
+${read('functions/api/_sale-visit-guards.js').replace(/^import .*;$/gm, '').replace(/^export /gm, '')}
 // The price-list stamp (_price-list-sale.js) has its own suite (price-lists-test); these baskets carry none.
 const stampPriceList = async () => {};
 ${read('functions/api/_sale-stamp.js').replace(/^import .*;$/gm, '').replace(/^export /gm, '')}

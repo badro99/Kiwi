@@ -55,8 +55,8 @@
      * et Object.entries() garde l'ordre d'insertion. Le pressing est donc un
      * vertical ordinaire, en tête de liste, et non plus une branche codée en
      * dur dans kiwi-caisse.html. */
-    '0000': { id: 'pressing',    file: 'pressing-caisse', rev: '139', module: true, deps: [{ file: 'pressing-numbering', rev: '12' }], label: 'Pressing · Pressing Marshan' },
-    '0002': { id: 'boutique',    file: 'pos-boutique',    rev: '520', module: true, label: 'Boutique · Maison Mansour' },
+    '0000': { id: 'pressing',    file: 'pressing-caisse', rev: '140', module: true, deps: [{ file: 'pressing-numbering', rev: '12' }], label: 'Pressing · Pressing Marshan' },
+    '0002': { id: 'boutique',    file: 'pos-boutique',    rev: '521', module: true, label: 'Boutique · Maison Mansour' },
     '0003': { id: 'spa',         file: 'pos-spa',         rev: '21', label: 'Spa · Spa Bahia' },
     '0004': { id: 'hotel',       file: 'pos-hotel',       rev: '53', deps: [{ file: 'pos-hotel/stays-board', rev: '11' }], label: 'Hôtel / Riad' },
     '0005': { id: 'fastfood',    file: 'pos-fastfood',    rev: '17', label: 'Fast-food · Snack Chamal' },
@@ -64,14 +64,14 @@
     '0007': { id: 'pizzeria',    file: 'pos-pizzeria',    rev: '9', label: 'Pizzeria · La Marsa' },
     '0008': { id: 'traiteur',    file: 'pos-traiteur',    rev: '18', label: 'Traiteur · Dar Zellij' },
     '0009': { id: 'foodtruck',   file: 'pos-foodtruck',   rev: '11', label: 'Food truck · Karavan' },
-    '0010': { id: 'epicerie',    file: 'pos-epicerie',    rev: '65', deps: [{ file: 'till-price-list', rev: '4' }, { file: 'pos-epicerie/carnet', rev: '36' }, { file: 'pos-epicerie/kit-2027', rev: '1' }], label: 'Épicerie · Si Brahim' },
+    '0010': { id: 'epicerie',    file: 'pos-epicerie',    rev: '65', deps: [{ file: 'till-price-list', rev: '4' }, { file: 'pos-epicerie/carnet', rev: '37' }, { file: 'pos-epicerie/kit-2027', rev: '1' }], label: 'Épicerie · Si Brahim' },
     '0011': { id: 'pharmacie',   file: 'pos-pharmacie',   rev: '11', label: 'Pharmacie · Ibn Batouta' },
     '0012': { id: 'librairie',   file: 'pos-librairie',   rev: '21', deps: [{ file: 'money-cents', rev: '8' }, { file: 'librairie-loyalty', rev: '26' }], label: 'Librairie · Al Boughaz' },
     '0013': { id: 'fleuriste',   file: 'pos-fleuriste',   rev: '18', label: 'Fleuriste · Fleurs du Détroit' },
     '0014': { id: 'coiffure',    file: 'pos-coiffure',    rev: '12', label: 'Coiffure · Salon Yasmine' },
     '0015': { id: 'gym',         file: 'pos-gym',         rev: '12', label: 'Salle de sport · Atlas Fitness' },
     '0016': { id: 'autre',       file: 'pos-autre',       rev: '16', label: 'Autre activité · caisse polyvalente' },
-    '0017': { id: 'maison',      file: 'pos-maison',      rev: '354', module: true, label: 'Maison · Vogue Home' },
+    '0017': { id: 'maison',      file: 'pos-maison',      rev: '355', module: true, label: 'Maison · Vogue Home' },
   };
 
   const apps = {};       /* id → registered spec */

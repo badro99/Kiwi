@@ -67,7 +67,7 @@ export async function archiveTakeout(ctx, id, status) {
 }
 
 export async function advanceOrder(ctx, id, status) {
-  const { context, env, b, merchant, now, employee, pinActor } = ctx;
+  const { context, env, b, merchant, now, employee, pinActor, pairedTill } = ctx;
   /* hasOwnProperty, et non `FROM[status]`. Un objet littéral hérite d'Object
    * .prototype, donc `FROM['constructor']`, `FROM['toString']`, `FROM['valueOf']`
    * — et toute autre clé du prototype — répondaient une FONCTION, qui est
@@ -86,7 +86,10 @@ export async function advanceOrder(ctx, id, status) {
   // cuisine porte alors un nom, au lieu d'obliger la brigade à demander « c'est
   // pour qui, la 7 ? ». Chaîne bornée — elle vient déjà d'une porte gardée.
   const server = String((b && b.server) || '').trim().slice(0, 40);
-  const paid = b && b.paid === true;
+  /* « Déjà payée » (commande en ligne réglée) : la caisse appairée ou la
+   * session du commerce le disent, jamais le téléphone d'un employé seul, qui
+   * marquerait payée une commande sans un dirham encaissé (CodeRabbit, 9 déc.). */
+  const paid = b && b.paid === true && (!!pairedTill || !employee);
 
   /* A takeaway handover is recorded, not gated.
    *

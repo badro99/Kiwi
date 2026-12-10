@@ -257,7 +257,7 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
         <div class="ep-carnet-pick">
           ${CARNET.map((c) => {
             const bal = balanceOf(c);
-            return `<button class="ep-cp" data-ep-cp="${c.id}">
+            return `<button class="ep-cp" data-ep-cp="${esc(c.id)}">
               <span class="ep-cp-ava">${esc(initials(c.name))}</span>
               <span class="ep-cp-mid">
                 <span class="ep-cp-name">${esc(c.name)}</span>
@@ -423,7 +423,7 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
     const oldest = oldestDebt(c);
     const old = oldest && debtDays(oldest) > 14 && bal > 0;
     const sinceTxt = bal > 0 && oldest ? `depuis ${sinceLabel(oldest)}` : bal < 0 ? 'trop-perçu, à rendre ou à déduire' : 'à jour';
-    return html`<button class="ep-ardoise ${old ? 'is-old' : ''} ${bal <= 0 ? 'is-paid' : ''}" data-ep-ard="${c.id}">
+    return html`<button class="ep-ardoise ${old ? 'is-old' : ''} ${bal <= 0 ? 'is-paid' : ''}" data-ep-ard="${esc(c.id)}">
       <div class="ep-ard-top">
         <span class="ep-ard-ava">${esc(initials(c.name))}</span>
         <span class="ep-ard-who">

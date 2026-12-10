@@ -175,7 +175,11 @@ export async function expireAvance(env, merchant, body, actor, at, credits) {
   const db = env.DB;
   const bill = await db.prepare(`SELECT b.id,b.customer_id,b.ticket_ref,b.total_cents,b.kind,b.expires_ts,
       b.closed_ts,b.close_credit_code,
-      COALESCE((SELECT SUM(r.amount_cents) FROM retail_balance_receipts r
+      /* Net des remboursements déjà rendus sur chaque versement : l'argent rendu
+       * à la caisse ne redevient pas un avoir (CodeRabbit, 9 déc. 2026). */
+      COALESCE((SELECT SUM(MAX(0, r.amount_cents - COALESCE((SELECT SUM(ABS(COALESCE(a.amount_cents, a.amount * 100)))
+          FROM sale_audit a WHERE a.merchant = r.merchant AND a.sale_id = r.sale_id AND a.action = 'refund'), 0)))
+        FROM retail_balance_receipts r
         JOIN sales s ON s.merchant = r.merchant AND s.id = r.sale_id AND s.void_ts IS NULL
         WHERE r.merchant = b.merchant AND r.balance_id = b.id AND r.status = 'posted'),0) AS paid_cents,
       COALESCE((SELECT SUM(r.amount_cents) FROM retail_balance_receipts r

@@ -58,7 +58,7 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
         <div class="gh"><span class="hx-srcdot ${SRC_DOT[g]}"></span>${SRC_LBL[g]}<span style="margin-left:auto;font-weight:600;color:var(--ink);">${money(folioBySrc(f, g))}</span></div>
         ${lines.map((l) => `<div class="hx-fol-line${l.isNew && highlightNew ? ' new' : ''}">
           <span><span class="tm">${esc(l.t)}</span>${esc(l.label)}${l.paid ? ` <span class="hx-pill ok" style="margin-inline-start:6px;">${tx('RÉGLÉ')}</span>` : ''}</span>
-          <span class="qt">${l.qty || ''}</span>
+          <span class="qt">${esc(l.qty || '')}</span>
           <span class="am">${money(l.amt)}</span>
         </div>`).join('')}
       </div>`;
@@ -68,8 +68,8 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
       : `<div class="hx-fol-meta"><span>${tx('Réservation directe, aucune commission OTA')}</span><span class="hx-pill ok">${MAD(0)}</span></div>`;
     return `
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;">
-        ${srcPill(f.src)}
-        <span style="font-size:12px;color:var(--n-500);">${tx('{n} pers', { n: f.pax })} · ${tx('séjour {c}', { c: txn(f.nights, 'nuit') })} · ${roomTypeOf(room).name}</span>
+        ${srcPill(String(f.src || '').replace(/[^\w-]/g, ''))}
+        <span style="font-size:12px;color:var(--n-500);">${tx('{n} pers', { n: esc(f.pax) })} · ${tx('séjour {c}', { c: txn(f.nights, 'nuit') })} · ${esc(roomTypeOf(room).name)}</span>
       </div>
       ${gHtml}
       ${tillHtml}
@@ -159,11 +159,11 @@ window.__kiwiHotelInternal.define('folio', (scope) => {
     const rows = open.sort((a, b) => folioTotal(b) - folioTotal(a)).map((f) => {
       const r = ROOMS[f.room];
       const resto = folioBySrc(f, 'resto'), spa = folioBySrc(f, 'spa');
-      return `<div class="hx-folio-row" data-action="hx-folio" data-arg="${f.room}">
+      return `<div class="hx-folio-row" data-action="hx-folio" data-arg="${esc(f.room)}">
         <div>
-          <div style="font-weight:600;color:var(--ink);font-size:13.5px;">Ch. ${f.room} · ${f.guest} ${r.status === 'depart' ? '<span class="hx-pill late">DÉPART EN RETARD</span>' : ''}</div>
+          <div style="font-weight:600;color:var(--ink);font-size:13.5px;">Ch. ${esc(f.room)} · ${esc(f.guest)} ${r.status === 'depart' ? '<span class="hx-pill late">DÉPART EN RETARD</span>' : ''}</div>
           <div style="font-size:11.5px;color:var(--n-500);margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            ${srcPill(f.src)} ${f.nights} nuit${f.nights > 1 ? 's' : ''} · ${f.pax} pers
+            ${srcPill(String(f.src || '').replace(/[^\w-]/g, ''))} ${esc(f.nights)} nuit${f.nights > 1 ? 's' : ''} · ${esc(f.pax)} pers
             ${resto ? `<span><span class="hx-srcdot resto"></span> resto ${MAD(resto)}</span>` : ''}
             ${spa ? `<span><span class="hx-srcdot spa"></span> hammam ${MAD(spa)}</span>` : ''}
             <span><span class="hx-srcdot taxe"></span> taxe incluse</span>

@@ -81,7 +81,7 @@ const view = (t) => (t ? { status: t.status, title: t.title, at: t.updated_ts } 
 /* The owner of THIS store (their session) or a named operator. Never a demo shop, never
    an environment without auth (entitledMerchant opens both for read-only surfaces). */
 async function allowed(request, env, merchant) {
-  if (!SLUG.test(merchant) || !env || !env.AUTH_SECRET || DEMO_MERCHANTS[merchant]) return false;
+  if (!SLUG.test(merchant) || !env || !env.AUTH_SECRET || Object.hasOwn(DEMO_MERCHANTS, merchant)) return false;
   return (await entitledMerchant(request, env, merchant)) === merchant;
 }
 

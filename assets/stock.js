@@ -1412,7 +1412,7 @@
   }
 
   function renderToolbar() {
-    const catPill = (id, label) => `<button class="st-cat-pill${stCatFilter === id ? ' on' : ''}" type="button" data-action="stock-cat-filter" data-cat="${id}">${esc(label)}</button>`;
+    const catPill = (id, label) => `<button class="st-cat-pill${stCatFilter === id ? ' on' : ''}" type="button" data-action="stock-cat-filter" data-cat="${esc(id)}">${esc(label)}</button>`;
     const statPill = (id, label) => `<button class="st-cat-pill${stStatusFilter === id ? ' on' : ''}" type="button" data-action="stock-status-filter" data-status="${id}">${esc(label)}</button>`;
     const viewBtn = (id, label) => `<button class="st-view-btn${stItemView === id ? ' on' : ''}" type="button" data-action="stock-view" data-view="${id}">${esc(label)}</button>`;
     const cats = allCategories();
@@ -2409,7 +2409,7 @@
     'assets/stock/overview.js?v=4',
     'assets/stock/alerts.js?v=8',
     'assets/stock/loss.js?v=5',
-    'assets/stock/counts.js?v=12',
+    'assets/stock/counts.js?v=13',
     'assets/stock/purchasing.js?v=15',
     'assets/stock/intake.js?v=24',
     'assets/stock/photo.js?v=2',

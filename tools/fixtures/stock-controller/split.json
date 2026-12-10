@@ -483,6 +483,10 @@
     {
       "before": "    window.addEventListener('kiwi:langchange', () => { if (stPageActive) render(); });\n",
       "after": "    window.addEventListener('kiwi:langchange', () => { if (stPageActive) render(); });\n    /* Réception hors page Stock (économat, KiwiProcurement) avec « mettre à jour le coût » : l'article prend le prix, comme ici. */\n    window.addEventListener('kiwi-article-cost', (e) => { try { stEnsureOverlay(); stockState.applyReceiptCosts(stockScope, (e && e.detail && e.detail.lines) || []); } catch (_) {} });\n"
+    },
+    {
+      "before": "    const catPill = (id, label) => `<button class=\"st-cat-pill${stCatFilter === id ? ' on' : ''}\" type=\"button\" data-action=\"stock-cat-filter\" data-cat=\"${id}\">${esc(label)}</button>`;",
+      "after": "    const catPill = (id, label) => `<button class=\"st-cat-pill${stCatFilter === id ? ' on' : ''}\" type=\"button\" data-action=\"stock-cat-filter\" data-cat=\"${esc(id)}\">${esc(label)}</button>`;"
     }
   ],
   "legacyBoundaries": {
@@ -650,6 +654,12 @@
       {
         "before": "      const cards = Array.isArray(subcat.suppliers) ? subcat.suppliers.slice() : [];\n",
         "after": "      /* La liste enregistrée vit dans les surcharges : repartir de la sous-catégorie seule effaçait le concurrent ajouté juste avant. */\n      const savedCards = (stItemOverrides[itemId] || {}).suppliers;\n      const cards = (Array.isArray(savedCards) && savedCards.length ? savedCards : (Array.isArray(subcat.suppliers) ? subcat.suppliers : [])).map(c => Object.assign({}, c));\n"
+      }
+    ],
+    "assets/stock/counts.js": [
+      {
+        "before": "                    <td class=\"r\"><input class=\"st-pc-input\" type=\"number\" inputmode=\"decimal\" step=\"0.1\" min=\"0\" aria-label=\"${esc(t('mCountColReal'))}: ${esc(it.name)}\" data-pc-real=\"${esc(it.id)}\" data-pc-theo-val=\"${cur}\" data-pc-cost=\"${it.costPerUnit}\" data-pc-unit=\"${esc(it.unit)}\" /></td>",
+        "after": "                    <td class=\"r\"><input class=\"st-pc-input\" type=\"number\" inputmode=\"decimal\" step=\"0.1\" min=\"0\" aria-label=\"${esc(t('mCountColReal'))}: ${esc(it.name)}\" data-pc-real=\"${esc(it.id)}\" data-pc-theo-val=\"${esc(cur)}\" data-pc-cost=\"${esc(it.costPerUnit)}\" data-pc-unit=\"${esc(it.unit)}\" /></td>"
       }
     ]
   }

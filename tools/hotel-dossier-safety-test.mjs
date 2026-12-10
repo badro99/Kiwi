@@ -128,7 +128,7 @@ console.log('■ Hôtel · dossier partagé, statuts et charges chambre');
   ok(/error: 'stay-conflict'/.test(save), 'et refuse d\'écraser une version plus récente');
   ok(/error: 'expected-updated-at-required'/.test(save),
     'une page trop ancienne pour porter cette information est refusée, pas acceptée à l\'aveugle');
-  ok(/booking: old/.test(save),
+  ok(/booking: view\(old\)/.test(save),   // la vue caisse (sans téléphone ni e-mail) pour une caisse appairée, la fiche entière pour la réception
     'le refus RENVOIE la version fraîche : la réception voit ce que sa collègue a écrit');
   ok(/if \(old\) \{/.test(save), 'une création n\'a rien à comparer et reste permise');
 

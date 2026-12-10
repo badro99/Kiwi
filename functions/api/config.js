@@ -491,6 +491,18 @@ export async function onRequestPost(context) {
     if (owner === '') {          // on est déjà dans la branche wanted !== accSlug
       return json({ error: 'merchant-reserved' }, 403);
     }
+    /* Pas de fiche (null), mais le slug est celui qu'un AUTRE compte a réservé à
+       son inscription (accounts.business_slug) : il est à lui avant même sa
+       première synchronisation. Le prendre ici l'enfermait dehors de son propre
+       établissement (CodeRabbit, 9 déc. 2026). Base illisible : comme avant. */
+    if (owner === null) {
+      let reserved = null;
+      try {
+        reserved = await env.DB.prepare('SELECT id FROM accounts WHERE business_slug = ? AND id <> ? LIMIT 1')
+          .bind(wanted, sess.aid).first();
+      } catch (_) { reserved = null; }
+      if (reserved && reserved.id) return json({ error: 'merchant-reserved' }, 403);
+    }
     /* ── VÉRIFICATION DU PLAFOND D'ÉTABLISSEMENTS PAR OFFRE ───────────────
      * Règles :
      *   - Basic (199 MAD)  : 1 établissement max

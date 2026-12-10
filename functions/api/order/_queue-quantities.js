@@ -5,6 +5,7 @@ import { storedOrderLines, atomicStatements, statement, employeeName } from './_
 /* Les deux assistants de l'annulation en attente, partagés par voidLine et
  * editLine. Ils lisaient `env`, `merchant` et `now` dans la requête en cours ;
  * la fabrique les leur rend sous les mêmes noms. */
+
 export function voidDispatch(env, merchant, now) {
   function pendingVoidResponse(r) {
     if (r && r.conflict) { const status = r.conflict; delete r.conflict; return json(r, status); }
@@ -176,6 +177,8 @@ export async function voidLine(ctx) {
        l'accord de CETTE ligne ; sans les outils de la route, elle ne vaut rien.
        L'accord se marque utilisé par la route, une fois le geste réussi. */
     const A = ownerApprovals;
+    const voidRefused = (ctx.voidSentRefusal ? await ctx.voidSentRefusal(env, merchant, employee, pinActor) : null);
+    if (voidRefused) return voidRefused;
     const ownerProof = !!(pinActor && pinActor.id === 'owner-approval');
     const approvalId = String(b.voidLine.ownerApproval || '');
     if (ownerProof && (!A || !approvalId)) return json({ error: 'owner-approval-invalid' }, 403);
@@ -282,7 +285,7 @@ export async function voidLine(ctx) {
 }
 
 export async function editLine(ctx) {
-  const { env, b, merchant, now, employee, ownerApprovals } = ctx;
+  const { env, b, merchant, now, employee, pinActor, ownerApprovals } = ctx;
   const { pendingVoidResponse, dispatchPendingVoid } = voidDispatch(env, merchant, now);
   /* ── Modification d'une ligne envoyée (Serveur) ─────────────────────────
    * Si le plat n'est pas encore accepté par la cuisine :
@@ -354,6 +357,10 @@ export async function editLine(ctx) {
     const isCooking = affectedLines.some(l => l.stationAccepted === true);
 
     /* « − » sur un plat envoyé est une annulation : même règle du patron que voidLine. */
+    if (qtyDelta < 0) {
+      const voidRefused = (ctx.voidSentRefusal ? await ctx.voidSentRefusal(env, merchant, employee, pinActor) : null);
+      if (voidRefused) return voidRefused;
+    }
     if (qtyDelta < 0 && ownerApprovals && ownerApprovals.gate) {
       const gate = await ownerApprovals.gate(env, merchant, { kind: 'void-sent', ref: ownerApprovals.voidRef(targetOrder.id, lineId), askRef: lineId,
         amountCents: ownerApprovals.lineCents(targetLine), approvalId: String(b.editLine.ownerApproval || ''), viaCode: false });

@@ -525,6 +525,9 @@ export async function onRequestPost({ request, env }) {
   let b; try { b = await request.json(); } catch (_) { return json({ error: 'bad-json' }, 400); }
   const merchant = await tenantFor(request, env, b?.merchant, { strict: true });
   if (!merchant) return json({ error: 'unauthorized' }, 401);
+  /* Une caisse appairée lit les séjours sans le téléphone ni l'e-mail du client (GET) ; ses réponses d'écriture aussi (revue CodeRabbit, 10 déc. 2026). */
+  const tillOnly = (await entitledMerchant(request, env, merchant)) !== merchant;
+  const view = (s) => (tillOnly && s && s.customer ? { ...s, customer: { name: s.customer.name || '' } } : s);
   const zone = await merchantZone(env, merchant);
   const action = str(b?.action || 'save', 16), existingId = str(b?.id, 64);
   const actor = await resolveStayActor(request, env, merchant, str(b?.terminalId, 96));
@@ -568,7 +571,7 @@ export async function onRequestPost({ request, env }) {
       if (hasResTable) pruneReservationsDoc(doc, now);
       try {
         const next = await writeReservationWithEvents(env, { merchant, doc, rev, now, actor, events: [{ previous, current: old, action: 'cancel' }] });
-        if (next) { await poke(env, merchant, 'reservations'); return json({ ok: true, rev: next, booking: old }); }
+        if (next) { await poke(env, merchant, 'reservations'); return json({ ok: true, rev: next, booking: view(old) }); }
       } catch (_) { return json({ error: 'write-failed' }, 503); }
       continue;
     }
@@ -595,7 +598,7 @@ export async function onRequestPost({ request, env }) {
       if (!canTransition(old.status, next)) {
         return json({ error: 'invalid-status-transition', from: old.status, to: next }, 409);
       }
-      if (old.status === next) return json({ ok: true, rev, booking: old });
+      if (old.status === next) return json({ ok: true, rev, booking: view(old) });
       /* La réouverture n'arrive JAMAIS par accident : elle se demande, et seul
          le propriétaire peut la demander. Une caisse appairée ou un opérateur
          nommé ne rouvre pas une facturation close. */
@@ -650,7 +653,7 @@ export async function onRequestPost({ request, env }) {
       if (hasResTable) pruneReservationsDoc(doc, now);
       try {
         const written = await writeReservationWithEvents(env, { merchant, doc, rev, now, actor, balanceGuard: /** @type {any} */ (checkout)?.guard, events: [{ previous, current: old, action: 'status' }] });
-        if (written) { await poke(env, merchant, 'reservations'); return json({ ok: true, rev: written, booking: old }); }
+        if (written) { await poke(env, merchant, 'reservations'); return json({ ok: true, rev: written, booking: view(old) }); }
       } catch (_) { return json({ error: 'write-failed' }, 503); }
       continue;
     }
@@ -691,7 +694,7 @@ export async function onRequestPost({ request, env }) {
         }
       }
       if (!replay) replay = doc.bookings.find((x) => x.publicRef === clientRef);
-      if (replay) return json({ ok: true, rev, booking: replay, replayed: true });
+      if (replay) return json({ ok: true, rev, booking: view(replay), replayed: true });
     }
     /* ── DEUX RÉCEPTIONS SUR LE MÊME DOSSIER ────────────────────────────────
      * `save` reconstruit le séjour ENTIER à partir du corps de la requête :
@@ -710,10 +713,10 @@ export async function onRequestPost({ request, env }) {
       const seen = b?.expectedUpdatedAt;
       const live = +old.updatedAt || 0;
       if (seen === undefined || seen === null) {
-        return json({ error: 'expected-updated-at-required', updatedAt: live, booking: old }, 409);
+        return json({ error: 'expected-updated-at-required', updatedAt: live, booking: view(old) }, 409);
       }
       if (!Number.isSafeInteger(+seen) || +seen !== live) {
-        return json({ error: 'stay-conflict', updatedAt: live, booking: old }, 409);
+        return json({ error: 'stay-conflict', updatedAt: live, booking: view(old) }, 409);
       }
     }
 
@@ -998,7 +1001,7 @@ export async function onRequestPost({ request, env }) {
     if (hasResTable) pruneReservationsDoc(doc, now);
     try {
       const next = await writeReservationWithEvents(env, { merchant, doc, rev, now, actor, balanceGuard: /** @type {any} */ (balance)?.guard, events: [{ previous: old, current: rec, action: old ? 'update' : 'create' }] });
-      if (next) { await poke(env, merchant, 'reservations'); return json({ ok: true, rev: next, booking: rec }); }
+      if (next) { await poke(env, merchant, 'reservations'); return json({ ok: true, rev: next, booking: view(rec) }); }
     } catch (_) { return json({ error: 'write-failed' }, 503); }
   }
   return json({ error: 'write-conflict' }, 409);

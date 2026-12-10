@@ -1,5 +1,5 @@
 {
-  "sha256": "6a9e9265eeb479584f5b51470ad50572a7749167e0f4a1ddb31c75e74a9d80de",
+  "sha256": "8fe55db10e6ff40fe2cb7cd174e562dfebe6d123caf2f520b9d39425099c2f9b",
   "segments": [
     {
       "name": "strings",
@@ -11,15 +11,15 @@
     {
       "name": "recipes",
       "file": "assets/restaurant-menu/recipes.js",
-      "start": 227602,
-      "end": 252934,
+      "start": 227692,
+      "end": 253024,
       "relay": "  const {recipeUnitOptions, recipeIngredientRow, recipeLineInfo, recipeNutrition, recipeSummary, recipeDraft, openRecipe, prepsSection, openPrep} = window.KiwiMenuWorkspaceParts.recipes({$, $$, esc, ui, venue, cash, cat, t, modal, recipeStyle: (...args)=>recipeStyle(...args), toast, S, render, pct1, confirm: (...args)=>confirm(...args)});\n"
     },
     {
       "name": "styles",
       "file": "assets/restaurant-menu/styles.js",
-      "start": 278027,
-      "end": 356289,
+      "start": 278117,
+      "end": 356379,
       "relay": "  const {style, nutritionStyle, shellStyle, searchStyle, recipeStyle, itemStyle, performanceStyle, hoursStyle} = window.KiwiMenuWorkspaceParts.styles({$});\n"
     }
   ]

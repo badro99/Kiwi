@@ -785,7 +785,7 @@ console.log('\n--- Section 2: Split Payments Persistence Protocol (node:sqlite) 
                 return { results };
               },
               async first(col) {
-                if (sql.includes('SELECT id, amount, amount_cents, method FROM sales WHERE id = ?')) {
+                if (/SELECT id, amount, amount_cents, method(?:, session_id)? FROM sales WHERE id = \?/.test(sql)) {   // la lecture préalable de la vente (session_id depuis CodeRabbit #13)
                   preflightCount++;
                   if (preflightCount >= 2 && !barrierTriggered) {
                     barrierTriggered = true;
@@ -1107,7 +1107,7 @@ console.log('\n--- Section 2: Split Payments Persistence Protocol (node:sqlite) 
                 return { results };
               },
               async first(col) {
-                if (sql.includes('SELECT id, amount, amount_cents, method FROM sales WHERE id = ? AND merchant = ? LIMIT 1')) {
+                if (/SELECT id, amount, amount_cents, method(?:, session_id)? FROM sales WHERE id = \? AND merchant = \? LIMIT 1/.test(sql)) {
                   if (injectVerifyDbError) {
                     throw new Error('d1-read-timeout-during-verification');
                   }

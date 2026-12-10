@@ -690,7 +690,8 @@
     function renderSplitFlow() {
       const { parts, paidCount } = splitState.flow;
       $('#split-flow-progress').textContent = `${paidCount} / ${parts.length} réglées`;
-      $('#split-parts-list').innerHTML = parts.map((p, idx) => {
+      /* Le libellé d'une part peut porter les mots du commerçant (noms d'articles) : échappé avant le rendu (CodeRabbit, 9 déc. 2026). */
+      $('#split-parts-list').innerHTML = parts.map((raw, idx) => { const p = { ...raw, label: String(raw.label == null ? '' : raw.label).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]) };
         if (p.paid) {
           return `<div class="split-part-card is-paid" data-part="${idx}">
             <div class="split-part-num"><i data-lucide="check"></i></div>

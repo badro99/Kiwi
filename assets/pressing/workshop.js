@@ -2,7 +2,7 @@
  * below and live presentation bindings; no sibling module or private window state.
  * Browser reads: KiwiApiBase, KiwiCaisseLang, KiwiCaissePairing, KiwiPressingOps, KiwiStaff, open.
  */
-import { ITEMS, root } from './custody.js?v=61';
+import { ITEMS, root } from './custody.js?v=62';
 export function create(owner) {
   'use strict';
   const { $, $$, COLOR, ORDERS, STATUS, afterStatusChange, catalogLabel, closeVeil, custOf, dataText, effectiveStatus, esc, findOrder, fmtDT, fmtDay, fmtMAD, garmentIcon, icons, isLate, isLiveOrder, moveCaretEnd, openPay, openScan, openTags, openVeil, orderStatus, orderTotals, pad2, pressingScope, publicOrderNo, publicPieceNo, pvName, queueIfOffline, refreshOps, releaseSlot, searchDigits, setSelectedReady, setWholeOrderStatus, state, svcCodes, switchView, syncOwnerOps, toast, whatsappPhone } = owner.workshopContext();
@@ -52,16 +52,16 @@ function orderCard(o) {
         ? `remis ${fmtDay(o.collectedAt || o.readyAt)}`
       : `prêt ${fmtDT(o.readyAt)}`;
     const mainAction = st === 'recu' || st === 'trait'
-      ? `<button class="px-work-primary" data-px-ready="${o.id}"><i data-icon="done_all"></i>Prête</button>`
+      ? `<button class="px-work-primary" data-px-ready="${esc(o.id)}"><i data-icon="done_all"></i>Prête</button>`
       : st === 'pret' && !o.rack
-        ? `<button class="px-work-primary" data-px-rack="${o.id}"><i data-icon="archive"></i>Ranger</button>`
+        ? `<button class="px-work-primary" data-px-rack="${esc(o.id)}"><i data-icon="archive"></i>Ranger</button>`
         : st === 'pret'
-          ? `<button class="px-work-primary" data-px-pickup="${o.id}"><i data-icon="inventory"></i>Retrait</button>`
+          ? `<button class="px-work-primary" data-px-pickup="${esc(o.id)}"><i data-icon="inventory"></i>Retrait</button>`
           : '';
-    return `<article class="px-ocard ${late ? 'is-late' : ''} ${selected ? 'is-selected' : ''}" data-px-order="${o.id}">
+    return `<article class="px-ocard ${late ? 'is-late' : ''} ${selected ? 'is-selected' : ''}" data-px-order="${esc(o.id)}">
       <div class="px-ocard-select">
-        ${boardBucket(o) === 'todo' ? `<button class="px-work-check" data-px-select="${o.id}" aria-label="${selected ? 'Retirer' : 'Ajouter'} ${o.id} de la sélection"><i data-icon="${selected ? 'check' : 'radio_button_unchecked'}"></i></button>` : '<span></span>'}
-        <button class="px-work-detail" data-px-detail="${o.id}">Détails <i data-icon="chevron_right"></i></button>
+        ${boardBucket(o) === 'todo' ? `<button class="px-work-check" data-px-select="${esc(o.id)}" aria-label="${selected ? 'Retirer' : 'Ajouter'} ${esc(o.id)} de la sélection"><i data-icon="${selected ? 'check' : 'radio_button_unchecked'}"></i></button>` : '<span></span>'}
+        <button class="px-work-detail" data-px-detail="${esc(o.id)}">Détails <i data-icon="chevron_right"></i></button>
       </div>
       <div class="px-ocard-top"><span class="px-ocard-num">${publicOrderNo(o)}</span>
         <span class="px-ocard-when ${late ? 'late' : ''}">${late ? 'EN ATTENTE DE RETRAIT · ' : ''}${esc(when)}</span></div>
@@ -75,8 +75,8 @@ function orderCard(o) {
       </div>
       <div class="px-piece-dots">${o.pieces.map((p) => `<i class="px-pdot ${effectiveStatus(o, p)}"></i>`).join('')}</div>
       <div class="px-work-actions">
-        ${st === 'recu' ? `<button class="px-work-secondary" data-px-start="${o.id}">En cours <span>facultatif</span></button>` : ''}
-        ${st === 'pret' && !o.notified ? `<button class="px-work-secondary" data-px-notify="${o.id}"><i data-icon="chat_bubble"></i>Prévenir</button>` : ''}
+        ${st === 'recu' ? `<button class="px-work-secondary" data-px-start="${esc(o.id)}">En cours <span>facultatif</span></button>` : ''}
+        ${st === 'pret' && !o.notified ? `<button class="px-work-secondary" data-px-notify="${esc(o.id)}"><i data-icon="chat_bubble"></i>Prévenir</button>` : ''}
         ${mainAction}
       </div>
     </article>`;

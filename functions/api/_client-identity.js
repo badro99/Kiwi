@@ -5,7 +5,7 @@
 // localStorage, though only a hotel's reception records them (police guest
 // form, assets/pos-hotel.js check-in). The number now reaches:
 //   · any caller of a hotel (its reception till pre-fills check-in);
-//   · the owner's own session and named operators, everywhere.
+//   · the owner's own session (manager tier or above) and named operators, everywhere.
 // Every other caller gets an empty number. Fails closed: if the store type
 // or the session cannot be read, the number is withheld.
 //
@@ -15,6 +15,7 @@
 
 import { activeAccountSession, entitledMerchant, isOperator } from '../auth/_lib.js';
 import { isHotelMerchantType } from './_hotel-units.js';
+import { sessionTierAtLeast } from '../auth/_session-tier.js';
 
 export async function readsIdentityDocuments(request, env, merchant) {
   try {
@@ -24,7 +25,11 @@ export async function readsIdentityDocuments(request, env, merchant) {
   } catch (_) {}
   try {
     const sess = await activeAccountSession(request, env);
-    if (sess && sess.aid && await entitledMerchant(request, env, merchant) === merchant) return true;
+    /* La session du patron, au palier gérant ou plus : un tableau verrouillé ou
+     * ouvert au palier réception ne lit pas les pièces d'identité hors hôtel
+     * (CodeRabbit, 9 déc. 2026). */
+    if (sess && sess.aid && await entitledMerchant(request, env, merchant) === merchant
+      && await sessionTierAtLeast(request, env, 'manager')) return true;
   } catch (_) {}
   try { if (await isOperator(request, env)) return true; } catch (_) {}
   return false;

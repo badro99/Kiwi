@@ -1353,7 +1353,10 @@ export function splitResetToken(token) {
  *   · gate only       → demo tenants, nothing else
  *
  * Returns '' when the caller is entitled to nothing — callers must refuse. */
-export const DEMO_MERCHANTS = { 'cafe-atlas': 1, 'maison-mansour': 1, 'spa-bahia': 1 };
+/* Sans prototype et figé : DEMO_MERCHANTS['constructor'] ou ['__proto__']
+ * héritaient d'Object.prototype et passaient pour une démo (CodeRabbit,
+ * 9 déc. 2026). Seuls les trois slugs listés ouvrent l'accès sans compte. */
+export const DEMO_MERCHANTS = Object.freeze(Object.assign(Object.create(null), { 'cafe-atlas': 1, 'maison-mansour': 1, 'spa-bahia': 1 }));
 
 /* Who owns this store? '' = a row that predates the registry (or one an operator
  * seeded) and belongs to nobody yet; null = the column isn't there, i.e. the
@@ -1465,7 +1468,7 @@ export async function entitledMerchant(request, env, asked, opts) {
     }
   } catch (_) { /* fall through to operator / demo */ }
   try { if (await isOperator(request, env)) return /** @type {import('../../types/tenant').MerchantSlug | ''} */ (asked); } catch (_) {}
-  return DEMO_MERCHANTS[asked] ? /** @type {import('../../types/tenant').MerchantSlug | ''} */ (asked) : '';
+  return Object.hasOwn(DEMO_MERCHANTS, asked) ? /** @type {import('../../types/tenant').MerchantSlug | ''} */ (asked) : '';
 }
 
 /* Ids retirés du document `team` (pierres tombales `removed: [{ id, ts }]`,

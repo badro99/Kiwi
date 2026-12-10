@@ -237,11 +237,12 @@
       const mm = String(orig.time.getMinutes()).padStart(2, '0');
       const icon   = orig.method === 'cash' ? 'banknote' : 'credit-card';
       const mLabel = orig.method === 'cash' ? 'Espèces'  : 'Carte';
+      /* Libellé, référence et moyen viennent de la vente enregistrée : échappés (CodeRabbit, 9 déc. 2026). */
       $('#rf-picked').innerHTML =
-        `<span class="rf-picked-ic rf-picked-ic--${orig.method}"><i data-lucide="${icon}"></i></span>`
+        `<span class="rf-picked-ic rf-picked-ic--${escTeam(orig.method)}"><i data-lucide="${icon}"></i></span>`
         + `<span class="rf-picked-main">`
-        +   `<span class="rf-picked-label">${orig.label}</span>`
-        +   `<span class="rf-picked-meta">${hh}:${mm} · ${mLabel} · ${orig.ref}</span>`
+        +   `<span class="rf-picked-label">${escTeam(orig.label)}</span>`
+        +   `<span class="rf-picked-meta">${hh}:${mm} · ${mLabel} · ${escTeam(orig.ref)}</span>`
         + `</span>`
         + `<span class="rf-picked-amount">${fmtMAD(orig.amount)}</span>`;
       $('#rf-amount').value = String(refundState.amount);

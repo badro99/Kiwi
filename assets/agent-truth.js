@@ -471,3 +471,49 @@
     purchaseOrder: { available: !!window.KiwiProcurement && (role() === 'owner' || role() === 'manager'), confirmation: true, idempotent: true },
   }; } };
 }());
+
+/* La porte HTML de la bulle de l'assistant (assets/agent/ui.js), posée ici pour
+ * ne pas ajouter de script au tableau de bord (plafond de dashboard-first-use) :
+ * ce fichier se charge avant ui.js. Les réponses de l'assistant sont du HTML bâti
+ * avec des noms de produits, de clients, de catégories lus dans les données du
+ * commerce. Les balises de mise en forme passent, toute autre balise est rendue
+ * en texte ; script, iframe, style… disparaissent avec leur contenu ; aucun
+ * attribut on…, aucun lien javascript: (revue CodeRabbit du 9 déc. 2026). */
+(function () {
+  'use strict';
+  var SAFE = { B: 1, STRONG: 1, I: 1, EM: 1, SMALL: 1, BR: 1, SPAN: 1, DIV: 1, P: 1, UL: 1, OL: 1, LI: 1, CODE: 1,
+    BUTTON: 1, SVG: 1, PATH: 1, CIRCLE: 1, RECT: 1, G: 1, LINE: 1, POLYLINE: 1, POLYGON: 1, IMG: 1, SUP: 1, SUB: 1, BDI: 1, MARK: 1 };
+  var DROP = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, LINK: 1, META: 1, BASE: 1, FORM: 1, TEMPLATE: 1,
+    NOSCRIPT: 1, FOREIGNOBJECT: 1, TEXTAREA: 1, SELECT: 1, INPUT: 1, FRAME: 1, FRAMESET: 1, AUDIO: 1, VIDEO: 1, SOURCE: 1 };
+  var BAD_URL = /^\s*(javascript|vbscript|data\s*:\s*text)/i;
+  var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  function walk(node) {
+    Array.prototype.slice.call(node.children).forEach(function (el) {
+      var tag = String(el.tagName).toUpperCase();
+      if (own(DROP, tag)) { el.remove(); return; }
+      Array.prototype.slice.call(el.attributes).forEach(function (a) {
+        var n = a.name.toLowerCase();
+        if (n.indexOf('on') === 0 || n === 'srcdoc' || n === 'formaction' || n === 'action'
+          || ((n === 'href' || n === 'src' || n === 'xlink:href') && BAD_URL.test(a.value))) el.removeAttribute(a.name);
+      });
+      walk(el);
+      if (!own(SAFE, tag)) el.replaceWith.apply(el, Array.prototype.slice.call(el.childNodes));
+    });
+  }
+  /* Sans <template> utilisable (un DOM réduit, jamais un navigateur), on rend du
+     texte : aucune balise ne passe, la porte reste fermée. */
+  function asText(text) {
+    return text.replace(/<[^>]*>/g, '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
+  function safeHtml(html) {
+    var text = String(html == null ? '' : html);
+    try {
+      var tpl = document.createElement('template');
+      tpl.innerHTML = text;
+      if (!tpl.content || !tpl.content.children) return asText(text);
+      walk(tpl.content);
+      return tpl.innerHTML;
+    } catch (_) { return asText(text); }
+  }
+  if (window.Kiwi) window.Kiwi.safeHtml = safeHtml;
+})();

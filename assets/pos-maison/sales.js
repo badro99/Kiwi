@@ -1,7 +1,7 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=354';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=355';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=267';
-import { invSetModal, offerRegister } from './inventory.js?v=267';
+import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=268';
+import { invSetModal, offerRegister } from './inventory.js?v=268';
 import '../money-cents.js?v=8';
 import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { mzKitTicketFoot, mzSellSearch, mzSkinOn, mzClientLabel } from './kit-2027.js?v=20'; import { openTickets } from '../retail-open-tickets.js?v=3';
@@ -156,7 +156,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
     if (noColor(id)) return '';
     const k = KC();
     if (k) return k.swatch(id, { size: size || 'sm' });
-    return `<i class="kc-sw kc-sm" style="background-color:${KC_MISS.hex}" title="${KC_MISS.label}"></i>`;
+    return `<i class="kc-sw kc-sm" style="background-color:${KC_MISS.hex}" title="${esc(KC_MISS.label)}"></i>`;
   }
   function variantColor(v) {
     if (noColor(v.colorId)) return { id: NO_COLOR, label: 'Sans couleur', hex: 'transparent' };
@@ -262,7 +262,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
       chipsRow = `
         <div class="mz-cats-row">
           ${best ? `<button class="mz-cat is-best ${state.rayon === '_best' ? 'on' : ''}" data-mz-cat="_best">${esc(tr(BEST_LABEL))} <span class="mz-cat-ct">${best.length}</span></button>` : ''}<button class="mz-cat ${state.rayon === 'tous' ? 'on' : ''}" data-mz-cat="tous">Tous <span class="mz-cat-ct">${all}</span></button>
-          ${SHELF().map((r) => `<button class="mz-cat ${state.rayon === r.id ? 'on' : ''}" data-mz-cat="${r.id}">${esc(r.label)} <span class="mz-cat-ct">${r.items.length}</span></button>`).join('')}
+          ${SHELF().map((r) => `<button class="mz-cat ${state.rayon === r.id ? 'on' : ''}" data-mz-cat="${esc(r.id)}">${esc(r.label)} <span class="mz-cat-ct">${r.items.length}</span></button>`).join('')}
         </div>`;
     } else if (axis === 'marques') {
       chipsRow = `
@@ -372,7 +372,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
     else mzPageGrid(wrap, rayons, { head: (r) => esc(r.label), after: icons, tile: (p, i) => {
         const pr = promoFor(p.id);
         return `
-        <button class="mz-card ${(p.format === 'service' ? sellableStockOf(p) : stockOf(p)) === 0 ? 'is-out' : ''}${pr ? ' is-promo' : ''}" data-mz-item="${p.id}" style="--i:${i}">
+        <button class="mz-card ${(p.format === 'service' ? sellableStockOf(p) : stockOf(p)) === 0 ? 'is-out' : ''}${pr ? ' is-promo' : ''}" data-mz-item="${esc(p.id)}" style="--i:${i}">
           <span class="mz-card-art">${artOf(p)}</span>
           ${p.marque ? `<span class="mz-card-brand">${esc(p.marque)}</span>` : ''}
           ${isConsignedProduct(p) ? `<span class="mz-consign-tag" title="Catégorie B">B</span>` : ''}
@@ -400,7 +400,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
     slot.innerHTML = `
       <div class="mz-exch-note">
         <i data-lucide="arrow-left-right"></i>
-        <span class="l">Échange <b>${sale.id}</b>${state.exchange.total > 1 ? `, pièce <b>${state.exchange.step} sur ${state.exchange.total}</b>` : ''}, retour <b>${esc((P[ln.pid] && P[ln.pid].name) || ln.name || 'Article')} · ${esc(ln.size)}</b> (${fmtMAD(ln.unit)}).
+        <span class="l">Échange <b>${esc(sale.id)}</b>${state.exchange.total > 1 ? `, pièce <b>${state.exchange.step} sur ${state.exchange.total}</b>` : ''}, retour <b>${esc((P[ln.pid] && P[ln.pid].name) || ln.name || 'Article')} · ${esc(ln.size)}</b> (${fmtMAD(ln.unit)}).
         Touchez l'article de remplacement dans la grille.</span>
         <button class="mz-exch-cancel" id="mz-exch-cancel">Annuler l'échange</button>
       </div>`;
@@ -1108,13 +1108,13 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
           <div class="mz-cl-results">
             ${hits.map((c) => {
               const av = clAvoirOf(c);
-              return `<button class="mz-cl-row" data-mz-cl="${c.id}">
+              return `<button class="mz-cl-row" data-mz-cl="${esc(c.id)}">
                 <span class="mz-cl-ava">${esc(initials(c.name))}</span>
                 <span class="mz-cl-mid">
                   <span class="mz-cl-name">${esc(c.name)} ${c.vip ? '<span class="mz-vip-chip">VIP</span>' : ''}</span>
                   <span class="mz-cl-sub">${esc(c.phone) || '·'}${c.taille ? ' · taille ' + esc(c.taille) : ''}</span>
                 </span>
-                <span class="mz-cl-right"><b>${c.points} pts</b>${av ? `<span class="av">avoir ${fmtMAD(av.balance)}</span>` : `${c.achats} achat${c.achats > 1 ? 's' : ''}`}</span>
+                <span class="mz-cl-right"><b>${esc(c.points)} pts</b>${av ? `<span class="av">avoir ${fmtMAD(av.balance)}</span>` : `${esc(c.achats)} achat${c.achats > 1 ? 's' : ''}`}</span>
               </button>`;
             }).join('') || `<div class="mz-empty">Aucune fiche pour « ${esc(q)} »</div>`}
           </div>
@@ -1200,7 +1200,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
           <div class="mz-cl-grid">
             ${hits.map((c) => {
               const av = clAvoirOf(c);
-              return `<button class="mz-clcard" data-mz-fiche="${c.id}">
+              return `<button class="mz-clcard" data-mz-fiche="${esc(c.id)}">
                 <span class="mz-clcard-top">
                   <span class="mz-cl-ava">${esc(initials(c.name))}</span>
                   <span class="l">
@@ -1209,9 +1209,9 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
                   </span>
                 </span>
                 <span class="mz-clcard-stats">
-                  <span class="mz-mini ok"><i data-lucide="star"></i>${c.points} pts</span>
+                  <span class="mz-mini ok"><i data-lucide="star"></i>${esc(c.points)} pts</span>
                   ${c.taille && c.taille !== 'TU' ? `<span class="mz-mini"><i data-lucide="ruler"></i>taille ${esc(c.taille)}</span>` : ''}
-                  <span class="mz-mini"><i data-lucide="receipt"></i>${c.achats} achat${c.achats > 1 ? 's' : ''}</span>
+                  <span class="mz-mini"><i data-lucide="receipt"></i>${esc(c.achats)} achat${c.achats > 1 ? 's' : ''}</span>
                   ${av ? `<span class="mz-mini warn"><i data-lucide="ticket"></i>avoir ${fmtMAD(av.balance)}</span>` : ''}${mzClientsMoney(c, fmtMAD)}
                 </span>
               </button>`;
@@ -1298,7 +1298,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
         </div>
         <div class="mz-look-avail">
           <div class="mz-look-avail-head">
-            <span class="mz-look-status ${status.cls}">${status.label}</span>
+            <span class="mz-look-status ${status.cls}">${esc(status.label)}</span>
             <span class="mz-look-tot">${tot} pièce${tot > 1 ? 's' : ''} en stock</span>
           </div>
           <div class="mz-look-sizes">${sizes || '<span class="mz-look-empty">Taille unique</span>'}</div>
@@ -1565,7 +1565,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
                     </div>
                     <div class="item-cta">
                       ${isDone ? '<span class="mz-mini ok">Complet</span>' : `
-                        <button class="mz-btn secondary sm" data-mz-reg-add="${reg.id}:${it.pid}">
+                        <button class="mz-btn secondary sm" data-mz-reg-add="${esc(reg.id)}:${it.pid}">
                           <i data-lucide="gift"></i>Offrir (${remaining} dispo)
                         </button>`}
                     </div>
@@ -1573,8 +1573,8 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
                 }).join('')}
               </div>
               <div style="display:flex;gap:8px;justify-content:flex-end;padding-top:8px;border-top:1px solid var(--line);">
-                <button class="mz-btn secondary sm" data-mz-reg-item-add="${reg.id}"><i data-lucide="plus"></i>Ajouter un article</button>
-                <button class="mz-btn secondary sm" data-mz-reg-delete="${reg.id}"><i data-lucide="trash-2"></i>Supprimer</button>
+                <button class="mz-btn secondary sm" data-mz-reg-item-add="${esc(reg.id)}"><i data-lucide="plus"></i>Ajouter un article</button>
+                <button class="mz-btn secondary sm" data-mz-reg-delete="${esc(reg.id)}"><i data-lucide="trash-2"></i>Supprimer</button>
               </div>
               ${reg.note ? `<div style="font-size:11.5px; color:var(--ink-3); border-top:1px solid var(--line); padding-top:8px;">Note : ${esc(reg.note)}</div>` : ''}
             </div>`;
@@ -1666,7 +1666,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
       <button class="mz-modal-x" data-inv-x aria-label="Fermer"><i data-lucide="x"></i></button>
       <div class="mzi-modh"><div><h3>Ajouter un article</h3><span>${esc(reg.title)}</span></div></div>
       <div class="mzi-form">
-        <div class="mzi-fg"><label>Article du catalogue</label><select id="mz-ri-product">${products.map((p) => `<option value="${p.id}">${esc(p.name)} · ${fmtMAD(shelf(p.priceMAD))}</option>`).join('')}</select></div>
+        <div class="mzi-fg"><label>Article du catalogue</label><select id="mz-ri-product">${products.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} · ${fmtMAD(shelf(p.priceMAD))}</option>`).join('')}</select></div>
         <div class="mzi-fg"><label>Quantité souhaitée</label><input id="mz-ri-qty" type="number" min="1" step="1" value="1" /></div>
       </div>
       <div class="mzi-modfoot"><button class="mz-btn secondary" data-inv-x>Annuler</button><button class="mz-btn primary" id="mz-ri-save" ${products.length ? '' : 'disabled'}>Ajouter</button></div>`;
@@ -1711,8 +1711,8 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
       <div class="mz-section-head"><h2>Annuaire</h2>${api.isUltra() ? '<button class="mz-btn secondary" id="mz-po-new"><i data-lucide="file-plus"></i>Nouveau bon de commande</button>' : ''}</div>
       <div class="mz-reg-grid">${suppliers.map((s) => `<div class="mz-reg-card"><div class="mz-reg-head"><div><h3 class="mz-reg-title">${esc(s.name)}</h3><div class="mz-reg-sub">${esc([s.phone,s.email].filter(Boolean).join(' · ') || 'Coordonnées à compléter')}</div></div><span class="mz-reg-badge">${s.leadDays || 0} j</span></div>
         ${s.address ? `<div class="mz-reg-sub">${esc(s.address)}</div>` : ''}${s.taxId ? `<div class="mz-reg-sub">ICE / IF · ${esc(s.taxId)}</div>` : ''}${s.paymentTerms ? `<div class="mz-reg-sub">Conditions · ${esc(s.paymentTerms)}</div>` : ''}${s.categories ? `<div class="mz-reg-sub">Articles · ${esc(s.categories)}</div>` : ''}
-        <div class="mz-card-actions"><button class="mz-btn secondary sm" data-mz-sup-receive="${s.id}">Réception</button><button class="mz-btn secondary sm" data-mz-sup-return="${s.id}">Retour fournisseur</button></div></div>`).join('') || '<div class="mz-empty mz-empty-room">Ajoutez votre premier fournisseur pour enregistrer les réceptions et les coûts.</div>'}</div>
-      <div class="mz-section-head"><h2>Commandes</h2></div><div class="mzi-list mz-section-surface">${orders.map((o) => `<div class="mzi-row"><span class="mzi-info"><b>${esc(o.number)}</b><span>${esc(supplierName(doc,o.supplierId))} · ${esc(o.status)}${o.expectedDate ? ' · '+esc(o.expectedDate) : ''}</span></span><span class="mzi-price">${fmtMAD((o.lines||[]).reduce((n,l)=>n+(+l.qty||0)*(+l.unitCost||0),0))}</span><span class="mz-row-actions">${o.status==='draft' ? `<button class="mzi-mini" data-mz-po-send="${o.id}" title="Marquer envoyée"><i data-lucide="send"></i></button>` : ''}${!['received','cancelled'].includes(o.status) ? `<button class="mzi-mini" data-mz-po-receive="${o.id}" title="Réceptionner"><i data-lucide="package-check"></i></button><button class="mzi-mini" data-mz-po-cancel="${o.id}" title="Annuler"><i data-lucide="x"></i></button>` : ''}</span></div>`).join('') || '<div class="mz-empty">Aucune commande.</div>'}</div>
+        <div class="mz-card-actions"><button class="mz-btn secondary sm" data-mz-sup-receive="${esc(s.id)}">Réception</button><button class="mz-btn secondary sm" data-mz-sup-return="${esc(s.id)}">Retour fournisseur</button></div></div>`).join('') || '<div class="mz-empty mz-empty-room">Ajoutez votre premier fournisseur pour enregistrer les réceptions et les coûts.</div>'}</div>
+      <div class="mz-section-head"><h2>Commandes</h2></div><div class="mzi-list mz-section-surface">${orders.map((o) => `<div class="mzi-row"><span class="mzi-info"><b>${esc(o.number)}</b><span>${esc(supplierName(doc,o.supplierId))} · ${esc(o.status)}${o.expectedDate ? ' · '+esc(o.expectedDate) : ''}</span></span><span class="mzi-price">${fmtMAD((o.lines||[]).reduce((n,l)=>n+(+l.qty||0)*(+l.unitCost||0),0))}</span><span class="mz-row-actions">${o.status==='draft' ? `<button class="mzi-mini" data-mz-po-send="${esc(o.id)}" title="Marquer envoyée"><i data-lucide="send"></i></button>` : ''}${!['received','cancelled'].includes(o.status) ? `<button class="mzi-mini" data-mz-po-receive="${esc(o.id)}" title="Réceptionner"><i data-lucide="package-check"></i></button><button class="mzi-mini" data-mz-po-cancel="${esc(o.id)}" title="Annuler"><i data-lucide="x"></i></button>` : ''}</span></div>`).join('') || '<div class="mz-empty">Aucune commande.</div>'}</div>
     </div>`;
     $('#mz-sup-new', panel).onclick = openSupplierForm;
     $('#mz-sup-receive', panel).onclick = () => openProcurementMove('receipt', '');
@@ -1735,7 +1735,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
   function procurementLineFields(doc, supplierId) {
     const products = catDB()?.listProducts?.({}) || [];
     const variants = products.flatMap((p) => (catDB()?.getProduct?.(p.id)?.variants || []).map((v) => ({ p, v })));
-    return `<div class="mzi-frow"><div class="mzi-fg"><label>Fournisseur</label><select id="mz-pm-sup">${(doc.suppliers||[]).map((s)=>`<option value="${s.id}" ${s.id===supplierId?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div><div class="mzi-fg"><label>Article · variante</label><select id="mz-pm-product">${variants.map(({p,v})=>`<option value="${v.id}" data-pid="${p.id}">${esc(p.name)} · ${esc(v.size || 'TU')} ${esc(v.colorLabel || '')}</option>`).join('')}</select></div></div><div class="mzi-frow"><div class="mzi-fg"><label>Quantité</label><input id="mz-pm-qty" type="number" min="1" value="1"></div><div class="mzi-fg"><label>Coût unitaire (MAD)</label><input id="mz-pm-cost" type="number" min="0" step="0.01"></div></div><div class="mzi-fg"><label>Référence / note</label><input id="mz-pm-ref" maxlength="100"></div>`;
+    return `<div class="mzi-frow"><div class="mzi-fg"><label>Fournisseur</label><select id="mz-pm-sup">${(doc.suppliers||[]).map((s)=>`<option value="${esc(s.id)}" ${s.id===supplierId?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div><div class="mzi-fg"><label>Article · variante</label><select id="mz-pm-product">${variants.map(({p,v})=>`<option value="${esc(v.id)}" data-pid="${esc(p.id)}">${esc(p.name)} · ${esc(v.size || 'TU')} ${esc(v.colorLabel || '')}</option>`).join('')}</select></div></div><div class="mzi-frow"><div class="mzi-fg"><label>Quantité</label><input id="mz-pm-qty" type="number" min="1" value="1"></div><div class="mzi-fg"><label>Coût unitaire (MAD)</label><input id="mz-pm-cost" type="number" min="0" step="0.01"></div></div><div class="mzi-fg"><label>Référence / note</label><input id="mz-pm-ref" maxlength="100"></div>`;
   }
   function procurementLine(el) { const select=$('#mz-pm-product',el),opt=select?.selectedOptions?.[0],pid=opt?.dataset.pid||'',p=P[pid]||catDB()?.getProduct?.(pid)?.product; return {itemId:pid,variantId:select?.value||'',name:p?.name||'Article',qty:Math.max(1,+$('#mz-pm-qty',el).value||1),unit:'pièce',unitCost:Math.max(0,+$('#mz-pm-cost',el).value||0)}; }
   function procurementVariant(line) {
@@ -2010,7 +2010,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
       grid.innerHTML = items.length ? items.map((p) => {
         const st = stockOf(p);
         return `
-        <button type="button" class="mz-card${st === 0 ? ' is-out' : ''}${cs.pid === p.id ? ' is-picked' : ''}" data-casse-pid="${p.id}">
+        <button type="button" class="mz-card${st === 0 ? ' is-out' : ''}${cs.pid === p.id ? ' is-picked' : ''}" data-casse-pid="${esc(p.id)}">
           <span class="mz-card-art">${artOf(p)}</span>
           ${p.marque ? `<span class="mz-card-brand">${esc(p.marque)}</span>` : ''}
           <span class="mz-card-name">${esc(p.name)}</span>

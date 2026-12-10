@@ -1,12 +1,12 @@
-import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=520';
-import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=414';
-import { openStockMoves } from './stock-move.js?v=87';
+import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=521';
+import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=415';
+import { openStockMoves } from './stock-move.js?v=88';
 import * as SZ from '../boutique-sizes.js?v=42';
 import { openLabelPicker } from './label-picker.js?v=18';
 import { tillInventoryAllowed, tillInventoryRefusal } from '../till-inventory-access.js?v=2';
 import { invSearch, invUnseenCount, invMarkSeen, invCountAsks, invPaint, lowAt } from './inv-tools.js?v=34';
 import { sisterStock } from './sister-stock.js?v=1'; import { fieldErr } from '../field-error.js?v=2'; import { invProducts, recountPill, gapLabel } from './oversell.js?v=5';
-import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=414';
+import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=415';
 
 
   /* ═══════════════════════ PROMOTIONS ═══════════════════════
@@ -454,7 +454,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
             <div class="bq-f-lbl">Sur quoi</div>
             <div class="bq-prc-scopes" id="bq-prc-scope">
               ${PROMO_SCOPES.map((s) => `
-                <button class="bq-prc-scope ${sc.type === s.id ? 'on' : ''}" data-prs="${s.id}">
+                <button class="bq-prc-scope ${sc.type === s.id ? 'on' : ''}" data-prs="${esc(s.id)}">
                   <i data-lucide="${s.icon}"></i><span>${esc(s.label)}</span>
                 </button>`).join('')}
             </div>
@@ -720,7 +720,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
         </div>
         <div class="bqi-pills" id="bqi-pills">
           <button class="bqi-pill ${filter === 'all' ? 'on' : ''}" data-f="all">Tous · ${st.products}</button>${recountPill(cat, filter, 'bqi-pill')}
-          ${cats.map((c) => `<button class="bqi-pill ${filter === c.id ? 'on' : ''}" data-f="${c.id}">${esc(c.name)} · ${cat.categoryCount(c.id)}</button>`).join('')}
+          ${cats.map((c) => `<button class="bqi-pill ${filter === c.id ? 'on' : ''}" data-f="${esc(c.id)}">${esc(c.name)} · ${cat.categoryCount(c.id)}</button>`).join('')}
         </div>
         <div class="bqi-kpis">
           <!-- Pas de valeur de stock à la caisse (propriétaire, 2026-10-28) : elle est au
@@ -749,7 +749,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     const ib = $('#bqi-intake', panel); if (ib) ib.onclick = () => openIntake();
     const nb = $('#bqi-new', panel); if (nb) nb.onclick = () => openNewProduct();
     const mv = $('#bqi-moves', panel); if (mv) mv.onclick = () => openStockMoves({ setModal: invSetModal, esc, icons, catDB, toast, armScanCapture, disarmScanCapture, normScan });   // consulter (inv-moves.js) ou faire (stock-move.js)
-    import('./avance-restock.js?v=173').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
+    import('./avance-restock.js?v=174').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
     const pills = $('#bqi-pills', panel);
     if (pills) pills.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { state.invFilter = b.dataset.f; renderInventaire(); } });
     panel.querySelectorAll('[data-inv-open]').forEach((el) => el.addEventListener('click', () => openInvProduct(el.getAttribute('data-inv-open'))));
@@ -767,12 +767,12 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     const shown = d.variants.reduce((s, v) => s + (Number(v.ledgerStock ?? v.stock) || 0), 0);
     const cls = shown <= 0 ? 'rupture' : (shown <= lowAt(p) ? 'bas' : '');
     const gap = d.variants.reduce((n, v) => n + Math.min(0, Number(v.ledgerStock ?? v.stock) || 0), 0);
-    return `<div class="bqi-row" data-inv-open="${p.id}">
+    return `<div class="bqi-row" data-inv-open="${esc(p.id)}">
       <span class="bqi-art">${artOf(p)}</span>
       <span class="bqi-info"><b>${esc(p.name)}</b><span>${d.category ? esc(d.category.name) : 'Divers'} · ${d.colors.length ? `${d.colors.length} coul. · ` : ''}${d.sizes.length} taille${d.sizes.length > 1 ? 's' : ''} · ${nBc}/${d.variants.length} codes-barres</span></span>
       <span class="bqi-stock ${cls}">${shown < 0 ? '−' + Math.abs(shown) : shown}${gap < 0 && shown >= 0 ? ` · ${esc((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('stock à vérifier · écart'))} −${Math.abs(gap)}` : ''}</span>
       <span class="bqi-price">${fmtMAD(p.priceMAD)}</span>
-      <button class="bqi-mini" data-inv-print="${p.id}" title="Imprimer les étiquettes"><i data-lucide="printer"></i></button>
+      <button class="bqi-mini" data-inv-print="${esc(p.id)}" title="Imprimer les étiquettes"><i data-lucide="printer"></i></button>
     </div>`;
   }
 
@@ -853,7 +853,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
   /* ─── new product ─── */
   function catSelectOptions(sel) {
     const cats = catDB().listCategories();
-    return `<option value="">Sans catégorie</option>` + cats.map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+    return `<option value="">Sans catégorie</option>` + cats.map((c) => `<option value="${esc(c.id)}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
   }
   function kindSelectOptions(sel) {
     return [['taille', 'Vêtement · tailles XXS à XXL'], ['pointure', 'Chaussure · pointures 36 à 45'], ['tu', 'Taille unique · sans taille']]
@@ -1145,13 +1145,13 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     // famille, la nuance d'origine ou la précision les départage.
     const varOptions = (pid) => cat.listVariants(pid).map((v) => {
       const extra = v.note || variantSource(v) || '';
-      return `<option value="${v.id}">${esc(v.colorLabel)}${extra ? ` (${esc(extra)})` : ''} · ${esc(v.size)}</option>`;
+      return `<option value="${esc(v.id)}">${esc(v.colorLabel)}${extra ? ` (${esc(extra)})` : ''} · ${esc(v.size)}</option>`;
     }).join('');
     const html = `
       <button class="bq-modal-x" data-inv-x aria-label="Fermer"><i data-lucide="x"></i></button>
       <div class="bqi-modh"><div><h3>Code existant à enregistrer</h3><span>Code scanné : <b>${esc(code)}</b>, rattachez-le à un article (sans réimprimer).</span></div></div>
       <div class="bqi-form">
-        <div class="bqi-fg"><label for="bqi-or-prod">Article</label><select id="bqi-or-prod"><option value="" selected>Choisir un article</option>${products.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+        <div class="bqi-fg"><label for="bqi-or-prod">Article</label><select id="bqi-or-prod"><option value="" selected>Choisir un article</option>${products.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></div>
         <div class="bqi-fg"><label for="bqi-or-var">Variante (couleur · taille)</label><select id="bqi-or-var" disabled><option value="" selected>Choisir d’abord l’article</option></select></div>
       </div>
       <div class="bqi-modfoot">${canCreate
@@ -1594,7 +1594,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
             <div><b>${esc(h.product.name)}</b><span>${fmtMAD(h.product.priceMAD)}${h.product.cost ? ' · coût ' + fmtMAD(h.product.cost) : ''} · ${h.variants.length}/${h.total} sans code</span></div>
           </div>
           <div class="bqx-chips">${h.variants.map((v) => `
-            <button type="button" class="bqx-chip is-pick" data-link-v="${v.id}" data-link-p="${h.product.id}">
+            <button type="button" class="bqx-chip is-pick" data-link-v="${esc(v.id)}" data-link-p="${esc(h.product.id)}">
               <i style="background:${v.colorHex}"></i>${esc(v.colorLabel)} · ${esc(v.size)} <b>${v.stock}</b>
             </button>`).join('')}</div>
         </div>`).join('')}</div>`;

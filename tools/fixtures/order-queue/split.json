@@ -118,13 +118,13 @@
   {
     "file": "functions/api/order/queue.js",
     "fixture": "queue.js.gz",
-    "sha256": "c84efc194ba0c8928e75ff8c19fdcacfca214da45dd31ce0e7e670897480a388",
+    "sha256": "9c8ba1ef792b67995be658308f6aec3e274fbe458ea056716ee60c2a608e81f6",
     "prefix": "import { pollQueue } from './_queue-poll.js';\nimport { serviceScope } from './_queue-service.js';\nimport { reopenedFloorBills } from './_queue-reopened.js';\nexport { reopenedFloorBills } from './_queue-reopened.js';\n",
     "segments": [
       {
         "file": "functions/api/order/_queue-service.js",
-        "start": 7565,
-        "end": 11257,
+        "start": 7622,
+        "end": 11314,
         "header": "import { activeServiceEmployee } from '../../auth/_lib.js';\nimport { normTable } from './_guest-tables.js';\nimport { employeeName } from './_queue-shared.js';\n// Contrat : requête authentifiée vers périmètre de service ; lecture seule.\n",
         "footer": "\nexport { serviceScope };\n",
         "marker": "/* Extraction privée : _queue-service */\n",
@@ -142,8 +142,8 @@
       },
       {
         "file": "functions/api/order/_queue-reopened.js",
-        "start": 12709,
-        "end": 14690,
+        "start": 12766,
+        "end": 14747,
         "header": "// Contrat : sessions actives vers projections des additions réouvertes ; lecture seule.\n",
         "footer": "",
         "marker": "/* Extraction privée : _queue-reopened */\n",
@@ -157,8 +157,8 @@
       },
       {
         "file": "functions/api/order/_queue-poll-policy.js",
-        "start": 5803,
-        "end": 7565,
+        "start": 5860,
+        "end": 7622,
         "header": "import { CURSOR_LAG_MS } from './_lib.js';\n// Contrat : validation du curseur et fenêtres de lecture ; aucune donnée marchande.\n",
         "footer": "\nexport { MAX_ROWS, readPageCursor, PENDING_TTL_MS, KITCHEN_TTL_MS, OPEN_VISIT_RECOVERY_MS, ARCHIVED_TOMBSTONE_MS, EXPIRED_MS, SERVICE_TOUCH_MS };\n",
         "marker": "/* Extraction privée : _queue-poll-policy */\n",
@@ -172,8 +172,8 @@
       },
       {
         "file": "functions/api/order/_queue-columns.js",
-        "start": 11257,
-        "end": 12709,
+        "start": 11314,
+        "end": 12766,
         "header": "// Contrat : variantes de projection SQL et diagnostics de colonnes ; aucune écriture.\n",
         "footer": "\nexport { COL_SETS, COL_SET_MISSING };\n",
         "marker": "/* Extraction privée : _queue-columns */\n",
@@ -185,8 +185,8 @@
       },
       {
         "file": "functions/api/order/_queue-poll.js",
-        "start": 17509,
-        "end": 42263,
+        "start": 17566,
+        "end": 42320,
         "header": "import { json } from '../../auth/_lib.js';\nimport { startOfDay } from './_guest-clock.js';\nimport { normTable } from './_guest-tables.js';\nimport { CURSOR_LAG_MS, pollCursor } from './_lib.js';\nimport { merchantZone } from '../_business-day.js';\nimport { visitCredits } from '../_visit-cover.js';\nimport { displayMoney, MAX_LINES } from './_queue-shared.js';\nimport { reopenedFloorBills } from './_queue-reopened.js';\nimport { COL_SETS, COL_SET_MISSING } from './_queue-columns.js';\nimport { settleServiceTable } from '../service/events.js';\nimport { MAX_ROWS, readPageCursor, PENDING_TTL_MS, KITCHEN_TTL_MS, OPEN_VISIT_RECOVERY_MS, ARCHIVED_TOMBSTONE_MS, EXPIRED_MS, SERVICE_TOUCH_MS } from './_queue-poll-policy.js';\n// Contrat : env, URL, marchand autorisé, rôle et périmètre déjà contrôlés ; sondage, expiration et présence des visites uniquement. La route garde les droits et le pointage du comptoir.\nexport async function pollQueue({ env, url, merchant, role, service }) {\n",
         "footer": "\n}\n",
         "marker": "  return pollQueue({ env, url, merchant, role, service });",
@@ -223,13 +223,13 @@
   {
     "file": "functions/api/order/_queue-kitchen.js",
     "fixture": "_queue-kitchen.js.gz",
-    "sha256": "294dea56134e8ee4328c455bcbcd8fba350f1471bdf99bcbbd2d2818dccceea8",
+    "sha256": "55fd16e3821042c34e8ac04ded43b1c20cf4156c6f9eaa67bfb63aed2da25eca",
     "prefix": "export { voidDispatch, voidLine, editLine, ackVoid } from './_queue-quantities.js';\nexport { recallTicket } from './_queue-recall.js';\nexport { stationCooking, stationReady } from './_queue-stations.js';\n",
     "segments": [
       {
         "file": "functions/api/order/_queue-quantities.js",
         "start": 580,
-        "end": 31551,
+        "end": 31912,
         "header": "import { json } from '../../auth/_lib.js';\nimport { normTable } from './_guest-tables.js';\nimport { storedOrderLines, atomicStatements, statement, employeeName } from './_queue-shared.js';\n// Contrat : ctx authentifié vers annulation, quantité ou accusé ; écrit uniquement les commandes et leurs lignes via les lots communs.\n",
         "footer": "",
         "marker": "/* Extraction privée : _queue-quantities */\n",
@@ -253,8 +253,8 @@
       },
       {
         "file": "functions/api/order/_queue-recall.js",
-        "start": 31551,
-        "end": 36180,
+        "start": 31912,
+        "end": 36541,
         "header": "import { json } from '../../auth/_lib.js';\nimport { operationId, atomicStatements, statement } from './_queue-shared.js';\n// Contrat : ctx, identifiant et état courant vers rappel explicite du bon ; aucune tarification convive.\n",
         "footer": "",
         "marker": "/* Extraction privée : _queue-recall */\n",
@@ -274,8 +274,8 @@
       },
       {
         "file": "functions/api/order/_queue-stations.js",
-        "start": 36180,
-        "end": 41960,
+        "start": 36541,
+        "end": 42321,
         "header": "import { json } from '../../auth/_lib.js';\nimport { recordOrderCourse } from './_course.js';\nimport { deferCourse } from './_queue-shared.js';\n// Contrat : ctx, identifiant et état courant vers avancement des postes ; aucune tarification convive.\n",
         "footer": "",
         "marker": "/* Extraction privée : _queue-stations */\n",

@@ -119,12 +119,19 @@ const pinsReadThen = "        `SELECT p.name, p.role\n"
   + "          WHERE c.account_id = ? OR p.merchant = ?\n"
   + "          ORDER BY p.created_ts`";
 ok(routeNow.split(pinsReadNow).length === 2, 'the indexed roster read sits once in the route');
+/* An eleventh (10 Dec, CodeRabbit): a slug another account reserved at signup
+ * (accounts.business_slug) cannot be claimed before that account's first sync.
+ * One block; coderabbit-dec9-test runs the refusal against the real route. The
+ * rebuild sets it aside. */
+const slugReserved = "    /* Pas de fiche (null), mais le slug est celui qu'un AUTRE compte a réservé à\n       son inscription (accounts.business_slug) : il est à lui avant même sa\n       première synchronisation. Le prendre ici l'enfermait dehors de son propre\n       établissement (CodeRabbit, 9 déc. 2026). Base illisible : comme avant. */\n    if (owner === null) {\n      let reserved = null;\n      try {\n        reserved = await env.DB.prepare('SELECT id FROM accounts WHERE business_slug = ? AND id <> ? LIMIT 1')\n          .bind(wanted, sess.aid).first();\n      } catch (_) { reserved = null; }\n      if (reserved && reserved.id) return json({ error: 'merchant-reserved' }, 403);\n    }\n";
+ok(routeNow.split(slugReserved).length === 2, 'the signup slug reservation sits once in the route');
 const routeBase = routeNow.replace(trialImport, '').replace(trialLet, '').replace(trialRead, '').replace(trialAnswerNow, trialAnswerThen).replace(trialBorn, '').replace(trialStart, '').replace(contractImport, '').replace(contractRead, '').replace('type, plan, contract, pollMode', 'type, plan, pollMode').replace(blankGuard, '').replace(countryImport, '').replace(countryRead, '').replace(countryFields, '').replace(tierImport, '').replace(tierGuard, '').replace(ownerGuard, '').replace(holdImport, '').replace(holdBefore, '').replace(holdAfter, '')
   .replace(ownerTierBefore, '').replace(redoAfter, '')
   /* 7 déc. (Mabs) : l'assistant relancé sur une boutique existante garde l'équipe (_wizard-keeps-team.js). */
   .replace(" import { withExistingTeam } from './_wizard-keeps-team.js';", '')
   /* 9 déc. (la porte des codes) : qui ne lit pas les codes de cette boutique ne les publie pas (_access.js, access-door-test). */
   .replace(pinsReadNow, pinsReadThen)
+  .replace(slugReserved, '')
   .replace(doorImport, '').replace(doorGuard, '').replace("    if (body.fresh === true && !bornNow) { const full = await withExistingTeam(env, merchant, body.pins); if (!full) return json({ error: 'staff-unavailable' }, 503); body.pins = full; }   // assistant relancé : l'équipe garde ses codes (Mabs, 7 déc.)\n", '');
 
 /* The function body, moved two spaces left, with `result` its own local. */

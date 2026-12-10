@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import mergedPart from './merged-source.cjs';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { hotelTestSource, hotelFiles, hotelParts, hotelCoreSource, hotelSections } from './hotel-test-source.mjs';
+import { hotelTestSource, hotelFiles, hotelParts, hotelCoreSource, hotelSections, escapedBody as escaped } from './hotel-test-source.mjs';
 const read = file => fs.readFileSync(file, 'utf8');
 const original = gunzipSync(fs.readFileSync('tools/fixtures/hotel/original.js.gz')).toString();
 const map = JSON.parse(read('tools/fixtures/hotel/split.json'));
@@ -22,7 +22,7 @@ for (const part of hotelParts.parts) {
   let expected = part.prefix;
   for (const f of part.fragments) {
     const body = original.slice(f.start, f.end);
-    expected += body + '\n\n';
+    expected += escaped(f, body) + '\n\n';
     assert.ok(expectedCore.includes(body));
     expectedCore = expectedCore.replace(body, f.replacement);
   }
@@ -141,7 +141,7 @@ for (const lang of ['fr', 'en', 'ar']) {
   for (const part of hotelParts.parts) {
     const instance = after.window.__kiwiHotelInternal.part(part.name);
     assert.ok(Object.isFrozen(instance));
-    for (const f of part.fragments) assert.equal(String(instance[f.name]), original.slice(f.start, f.end).trimStart(), f.name + ': exact original function source');
+    for (const f of part.fragments) assert.equal(String(instance[f.name]), escaped(f, original.slice(f.start, f.end)).trimStart(), f.name + ': exact original function source, plus its listed escapes');
   }
   const a = after.window.__kiwiHotelInternal.language();
   const ctx = vm.createContext({ window: before.window });
