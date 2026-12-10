@@ -217,4 +217,15 @@ ok(/AND total IS \? AND lines IS \?`,[\s\S]{0,200}current\.total, current\.lines
   ok(/Max-Age=0/.test(outHome.headers.get('Set-Cookie') || ''), 'csrf : « Sortir » depuis le site déconnecte');
 }
 
+/* GPT 258 · une rafale parallèle de mauvais mots de passe ne dépasse plus le
+   budget : chaque essai est compté et refusé dans la même instruction. */
+{
+  const burst = await Promise.all(Array.from({ length: 12 }, () => loginPost({ env, request: new Request('https://kiwi.test/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.7' },
+    body: JSON.stringify({ email: 'rafale@kiwi.test', password: 'pas-le-bon-mot' }) }) })));
+  const codes = await Promise.all(burst.map(async (r) => r.status + ':' + (await r.json()).error));
+  ok(codes.filter((c) => c === '401:bad-creds').length === 8 && codes.filter((c) => c === '429:too_many_attempts').length === 4,
+    'connexion : douze essais simultanés, huit comptés puis refusés (' + codes.join(' ') + ')');
+}
+
 console.log(`coderabbit-dec10: ${n} checks`);

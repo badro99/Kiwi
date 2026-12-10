@@ -11,7 +11,7 @@ import { hashStaffCode, pinHashes } from '../../auth/_staff-codes.js';
 //
 // Staff codes are credentials. Operators manage replacements without reading codes.
 
-import { json, limitCheck, limitFail, operatorActor } from '../../auth/_lib.js';
+import { json, limitReserve, limitRelease, operatorActor } from '../../auth/_lib.js';
 import { operatorCodeDesk } from '../_access.js';
 import Catalog from '../../../assets/permissions-catalog.js';
 import { changeCode, revealCodes } from './_pin-change.js';   // voir et changer un code de salarié (owner, 24/11/2026)
@@ -85,12 +85,14 @@ export async function onRequestPost(context) {
   const candidates = [...await pinHashes(context.env, merchant, pin), pin];
   const id = 'pin-' + crypto.randomUUID();
   const actor = await operatorActor(context.request, context.env), ts = Date.now();
-  const limited = await limitCheck(context.request, context.env, DUPE_SCOPE, actor.id)
-    || await limitCheck(context.request, context.env, CREATE_SCOPE, actor.id + '@' + merchant);
-  if (limited) return limited;
-  if (!await limitFail(context.request, context.env, CREATE_SCOPE, actor.id + '@' + merchant)) {
-    return json({ error: 'rate-limit-unavailable' }, 503);
-  }
+  /* Les deux essais sont RÉSERVÉS avant l'insertion (limitReserve) : lire la
+   * pause puis compter laissait une rafale parallèle passer toute entière
+   * (CodeRabbit GPT 274). L'essai de création reste compté quoi qu'il arrive ;
+   * celui de doublon est rendu dès que le code se révèle libre. */
+  const dupeHold = await limitReserve(context.request, context.env, DUPE_SCOPE, actor.id);
+  if (!dupeHold.ok) return dupeHold.response;
+  const createHold = await limitReserve(context.request, context.env, CREATE_SCOPE, actor.id + '@' + merchant);
+  if (!createHold.ok) { await limitRelease(context.env, dupeHold); return createHold.response; }
   /* L'unicité se décide DANS l'insertion : un SELECT puis un INSERT laissaient
    * deux ajouts simultanés du même code passer tous les deux. Le relevé ne
    * s'écrit que si la ligne existe bien (même batch, même transaction). */
@@ -122,17 +124,16 @@ export async function onRequestPost(context) {
       ] : []),
     ]);
     created = Number(results && results[0] && results[0].meta && results[0].meta.changes) || 0;
-  } catch (_) { return json({ error: 'pin-storage-unavailable' }, 503); }
+  } catch (_) { await limitRelease(context.env, dupeHold); return json({ error: 'pin-storage-unavailable' }, 503); }
   if (!created) {
-    if (!await limitFail(context.request, context.env, DUPE_SCOPE, actor.id)) {
-      return json({ error: 'rate-limit-unavailable' }, 503);
-    }
+    // Le doublon garde sa réservation : c'est la faute comptée.
     try {
       await context.env.DB.prepare(`${AUDIT_INSERT} VALUES ('', ?, 'staff-pin-duplicate', '', '', '', ?, ?, ?, ?)`)
         .bind(merchant, actor.label, actor.id, JSON.stringify({ role }), ts).run();
     } catch (_) { /* le refus tient sans sa trace ; le compteur, lui, est passé */ }
     return json({ error: 'pin-exists' }, 409);
   }
+  await limitRelease(context.env, dupeHold);   // code libre : pas de faute de doublon
   return json({ ok: true, pin: { id, name, role }, ...(stale.length ? { replaced: stale.length } : {}) });
 }
 

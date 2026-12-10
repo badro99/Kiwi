@@ -25,7 +25,7 @@ import {
   readSession, readCookie, SESS_COOKIE, clearSessionCookie,
   makeSession, sessionCookie, sessionNeedsRefresh, sessionRevocation,
   operatorToken, OP_COOKIE, operatorIdToken, OPID_COOKIE, namedOperatorId, verifyPassword,
-  findEmployeeCredential, employeeToken, employeeCookie, activeServiceEmployee,
+  findEmployeeCredential, employeeEmailKey, employeeToken, employeeCookie, activeServiceEmployee,
   limitClear, limitReserve, limitRelease, targetKey,
   TILL_COOKIE, TILL_STORE_COOKIE, TILL_STORE, tillVerification, readEmployee,
 } from './auth/_lib.js';
@@ -755,7 +755,7 @@ async function routeRequest(context) {
      * devine. La CIBLE (l'e-mail, empreinte tronquée) garde son propre compteur,
      * le même scope et la même clé que POST /api/employee : l'attaquant ne gagne
      * rien à passer d'une porte à l'autre. */
-    const target = await targetKey(authSecret, 'employee', email);
+    const target = await targetKey(authSecret, 'employee', employeeEmailKey(email));
     /* Essais RÉSERVÉS avant la comparaison : lire puis compter laissait passer une rafale (audit du 26 nov.). */
     const sourceHold = await limitReserve(request, env, 'employee');
     if (!sourceHold.ok) return sourceHold.response;

@@ -377,7 +377,7 @@ function invoiceEnv(sale) {
   const login = fs.readFileSync(new URL('../functions/auth/login.js', import.meta.url), 'utf8');
   const employee = fs.readFileSync(new URL('../functions/api/employee.js', import.meta.url), 'utf8');
   ok('login compte par cible et n\'efface que la cible',
-    login.includes("limitCheck(request, env, 'login', target)")
+    login.includes("limitReserve(request, env, 'login', target)")
     && login.includes("limitClear(request, env, 'login', target)")
     && !/limitClear\(request, env, 'login'\)/.test(login));
   ok('la connexion employé compte par cible et n\'efface que la cible',

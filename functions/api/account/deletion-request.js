@@ -1,6 +1,6 @@
 // Owner-initiated account deletion, not a till/store deletion API. A durable
 // request enters the existing operator queue; it never erases books on submit.
-import { json, activeAccountSession, PASSWORD_MAX, verifyPassword, limitCheck, limitFail, rateLimitUnavailable } from '../../auth/_lib.js';
+import { json, activeAccountSession, PASSWORD_MAX, verifyPassword, limitCheck, limitReserve, limitRelease } from '../../auth/_lib.js';
 
 async function identity(request, env) {
   const session = await activeAccountSession(request, env);
@@ -63,10 +63,14 @@ export async function onRequestPost({ request, env }) {
     }
     if (!body || body.confirm !== true) return json({ error: 'confirmation-required' }, 400);
     const password = typeof body.password === 'string' ? body.password : '';
+    /* L'essai est réservé AVANT la comparaison : une rafale parallèle ne passe
+       plus toute entière entre la lecture de la pause et la faute (GPT 254). */
+    const hold = await limitReserve(request, env, 'account-deletion', id);
+    if (!hold.ok) return hold.response;
     if (!password || password.length > PASSWORD_MAX || !await verifyPassword(password, account.salt, account.hash)) {
-      if (!await limitFail(request, env, 'account-deletion', id)) return rateLimitUnavailable();
-      return json({ error: 'bad-creds' }, 401);
+      return json({ error: 'bad-creds' }, 401);   // la réservation reste comptée comme faute
     }
+    await limitRelease(env, hold);
     const prior = await existing(env, id);
     if (prior && publicRequest(prior)?.state === 'cancelled') {
       /* Asked again after cancelling: the same ticket reopens with a new date. */

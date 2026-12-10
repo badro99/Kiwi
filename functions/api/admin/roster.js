@@ -39,7 +39,7 @@ import { pinHashes, sealMerchantStaff } from '../../auth/_staff-codes.js';
 // E-mails stay: the publish replaces the employee logins too, so dropping
 // them would lock every employee out of the app.
 
-import { json, limitCheck, limitFail, operatorActor } from '../../auth/_lib.js';
+import { json, limitCheck, limitReserve, operatorActor } from '../../auth/_lib.js';
 import { operatorCodeDesk, codeWriteRefusal } from '../_access.js';
 import { accountOwnerRole, publishStaffCredentials } from '../_staff-publication.js';
 
@@ -100,8 +100,12 @@ export async function onRequestPost(context) {
     }
     const fresh = codes.length - known;
     if (fresh > MAX_NEW_CODES) return json({ error: 'too-many-new-codes', max: MAX_NEW_CODES }, 400);
+    /* Chaque code neuf RÉSERVE son essai : compter sans refuser laissait une
+       rafale parallèle, passée par le contrôle du début, dépasser le budget
+       (CodeRabbit GPT 275). Une réservation refusée arrête l'import. */
     for (let i = 0; i < fresh; i++) {
-      if (!await limitFail(request, env, CREATE_SCOPE, actor.id + '@' + merchant)) return json({ error: 'rate-limit-unavailable' }, 503);
+      const step = await limitReserve(request, env, CREATE_SCOPE, actor.id + '@' + merchant);
+      if (!step.ok) return step.response;
     }
     if (ownerIds.length) {
       let taken = 0;
@@ -112,7 +116,8 @@ export async function onRequestPost(context) {
         taken = Number(hit && hit.n) || 0;
       } catch (_) { return json({ error: 'pin-storage-unavailable' }, 503); }
       if (taken) {
-        if (!await limitFail(request, env, DUPE_SCOPE, actor.id)) return json({ error: 'rate-limit-unavailable' }, 503);
+        const dupe = await limitReserve(request, env, DUPE_SCOPE, actor.id);   // compté et refusé dans la même instruction
+        if (!dupe.ok) return dupe.response;
         try {
           await env.DB.prepare(`INSERT INTO account_audit (account_id, merchant, action, prev, next, reason, actor, actor_id, detail, ts)
             VALUES ('', ?, 'staff-roster-duplicate', '', '', '', ?, ?, ?, ?)`)

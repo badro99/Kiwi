@@ -2,7 +2,7 @@
 // Body JSON: { email, password, code? }. With two-step verification on, the right
 // password alone answers 401 totp-required (no session); `code` is the app's six
 // digits or a recovery code (functions/auth/_totp.js).
-import { PASSWORD_MAX, verifyPassword, makeSession, sessionCookie, json, normEmail, limitCheck, limitFail, limitClear, targetKey, rateLimitUnavailable } from './_lib.js';
+import { PASSWORD_MAX, verifyPassword, makeSession, sessionCookie, json, normEmail, limitReserve, limitRelease, limitClear, targetKey } from './_lib.js';
 import { readTotp, totpOn, useSecondFactor } from './_totp.js';
 import { crossSite } from './_cross-site.js';
 
@@ -31,22 +31,23 @@ export async function onRequestPost(context) {
    * la victime et une connexion chez lui, indéfiniment depuis une seule adresse.
    * Deux compteurs désormais : celui de la SOURCE, qui ne s'efface jamais, et
    * celui de la CIBLE, que seule la réussite de CETTE adresse remet à zéro. */
-  const blocked = await limitCheck(request, env, 'login');
-  if (blocked) return blocked;
-
+  /* L'essai est RÉSERVÉ avant la comparaison (limitReserve) : vérifier la
+   * pause, comparer puis compter laissait une rafale parallèle passer toute
+   * entière avant que la première faute soit écrite (CodeRabbit GPT 258).
+   * Une faute garde sa réservation ; un succès rend celle de la source, et
+   * remet la cible à zéro comme avant. */
+  const source = await limitReserve(request, env, 'login');
+  if (!source.ok) return source.response;
   const target = await targetKey(secret, 'login', email);
-  const blockedTarget = target ? await limitCheck(request, env, 'login', target) : null;
-  if (blockedTarget) return blockedTarget;
-  const failBoth = async () => {
-    const sourceOk = await limitFail(request, env, 'login');
-    const targetOk = !target || await limitFail(request, env, 'login', target);
-    return sourceOk && targetOk;
-  };
+  const aimed = target ? await limitReserve(request, env, 'login', target) : { ok: true, key: '' };
+  if (!aimed.ok) { await limitRelease(env, source); return aimed.response; }
+  const giveBack = async () => { await limitRelease(env, source); await limitRelease(env, aimed); };
 
   let row;
   try {
     row = await env.DB.prepare('SELECT id, salt, hash, session_epoch FROM accounts WHERE email = ?').bind(email).first();
   } catch (_) {
+    await giveBack();
     return json({ error: 'auth-unavailable' }, 503);
   }
   // Verify even when the row is missing to avoid leaking which emails exist.
@@ -54,24 +55,23 @@ export async function onRequestPost(context) {
     ? await verifyPassword(password, row.salt, row.hash)
     : await verifyPassword(password, '00', '00');
   if (!row || !ok) {
-    if (!await failBoth()) return rateLimitUnavailable();
-    return json({ error: 'bad-creds' }, 401);
+    return json({ error: 'bad-creds' }, 401);   // les deux essais restent comptés (réservés plus haut)
   }
   /* Second facteur. Une lecture en panne répond 503 : jamais une connexion
      sans le code qu'un compte a demandé. */
   let totp;
-  try { totp = await readTotp(env, row.id); } catch (_) { return json({ error: 'auth-unavailable' }, 503); }
+  try { totp = await readTotp(env, row.id); } catch (_) { await giveBack(); return json({ error: 'auth-unavailable' }, 503); }
   if (totpOn(totp)) {
     const code = String(body.code || '').slice(0, 40);
-    if (!code.trim()) return json({ error: 'totp-required' }, 401);
+    if (!code.trim()) { await giveBack(); return json({ error: 'totp-required' }, 401); }
     let passed = false;
-    try { passed = await useSecondFactor(env, row.id, totp, code); } catch (_) { return json({ error: 'auth-unavailable' }, 503); }
+    try { passed = await useSecondFactor(env, row.id, totp, code); } catch (_) { await giveBack(); return json({ error: 'auth-unavailable' }, 503); }
     if (!passed) {
-      if (!await failBoth()) return rateLimitUnavailable();
       return json({ error: 'bad-code' }, 401);
     }
   }
-  // Seul le compteur de la CIBLE s'efface : celui de la source garde sa mémoire.
+  // Seul le compteur de la CIBLE s'efface : celui de la source garde ses fautes.
+  await limitRelease(env, source);
   if (target) await limitClear(request, env, 'login', target);
 
   const token = await makeSession(row.id, secret, row.session_epoch);

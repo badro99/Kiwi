@@ -12,7 +12,7 @@ import { paidStayOn } from './_paid-stay.js';
 
 import {
   json, employeeToken, employeeCookie, clearEmployeeCookie, readEmployee, employeeNeedsRefresh,
-  findEmployeeCredential, employeeAuthRevision, limitClear, limitReserve, limitRelease, targetKey,
+  findEmployeeCredential, employeeEmailKey, employeeAuthRevision, limitClear, limitReserve, limitRelease, targetKey,
 } from '../auth/_lib.js';
 import { storeOperationalState } from './_private.js';
 import { DEFAULT_CUTOFF, businessDate, merchantCutoff, merchantZone } from './_business-day.js';
@@ -340,7 +340,7 @@ export async function onRequestPost({ request, env }) {
      * parallèles passer le contrôle avant qu'une seule faute soit écrite (audit
      * du 26 nov.). Une réussite rend la réservation de la source. */
     const email = String(body.email || '').trim();
-    const target = await targetKey(env.AUTH_SECRET, 'employee', email);
+    const target = await targetKey(env.AUTH_SECRET, 'employee', employeeEmailKey(email));
     const sourceHold = await limitReserve(request, env, 'employee');
     if (!sourceHold.ok) return sourceHold.response;
     const targetHold = target ? await limitReserve(request, env, 'employee', target) : { ok: true, key: '' };

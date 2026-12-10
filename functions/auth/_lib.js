@@ -720,8 +720,12 @@ export async function employeeAuthRevision(env, merchant, memberId, documentVers
 /**
  * @returns {Promise<import('../../types/tenant').EmployeeCredential | import('../../types/tenant').AmbiguousCredential | null>}
  */
+/* L'adresse telle que findEmployeeCredential la compare : le compteur de la
+   cible doit porter la MÊME clé, sinon des variantes au-delà du 254e caractère
+   ouvraient chacune un compteur neuf (CodeRabbit GPT 255). */
+export const employeeEmailKey = (value) => String(value || '').trim().toLocaleLowerCase('en').slice(0, 254);
 export async function findEmployeeCredential(env, emailValue, pinValue) {
-  const email = String(emailValue || '').trim().toLocaleLowerCase('en').slice(0, 254);
+  const email = employeeEmailKey(emailValue);
   const pin = String(pinValue || '').trim();
   if (!env || !env.DB || !/^\S+@\S+\.\S+$/.test(email) || !/^\d{4}$/.test(pin)) return null;
 
