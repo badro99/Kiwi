@@ -400,7 +400,7 @@ function cuReceptionBody() {
         const badgesHtml = errs.map((e) => `<span class="hx-exc-badge ${e.severity}" title="${esc(e.detail)}">${esc(e.label)}</span>`).join('');
         return `<div class="hx-exc-row">
           <div>
-            <div class="hx-exc-meta"><b>${esc(roomLabel)}</b> · ${esc(b.customer?.name || tx('Client'))} <span>(${cuDay(b.hotel.checkIn)}${hxTo()}${cuDay(b.hotel.checkOut)})</span></div>
+            <div class="hx-exc-meta"><b>${esc(roomLabel)}</b> · ${esc(b.customer?.name || tx('Client'))} <span>(${esc(cuDay(b.hotel.checkIn))}${hxTo()}${esc(cuDay(b.hotel.checkOut))})</span></div>
             <div class="hx-exc-badges">${badgesHtml}</div>
           </div>
           <button data-activation=write class="hx-btn ghost hx-btn-sm" data-action="hx-stay-edit" data-arg="${esc(b.id)}">${tx('Compléter la fiche')}</button>

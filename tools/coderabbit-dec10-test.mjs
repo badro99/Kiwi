@@ -261,4 +261,17 @@ ok(/AND total IS \? AND lines IS \?`,[\s\S]{0,200}current\.total, current\.lines
     'ids réservés : shp:, hist:, chqback-, chqbounce- (remboursement, encaissement de livraison)');
 }
 
+/* #147 : la page hors ligne du service worker ne recopie plus ?lang= tel quel. */
+{
+  const sw = fs.readFileSync(path.join(ROOT, 'kiwi-sw.js'), 'utf8');
+  const from = sw.indexOf('function offlineNotice(url) {');
+  const to = sw.indexOf('\n  }\n', sw.indexOf('return new Response(html', from)) + 4;
+  const realm = { Response: function (body) { this.body = body; }, URL };
+  vm.runInNewContext(sw.slice(from, to) + '\nthis.offlineNotice = offlineNotice;', realm);
+  const page = (q) => realm.offlineNotice(new URL('https://kiwi-os.com/dashboard' + q)).body;
+  const evil = page('?lang=' + encodeURIComponent('x"><img src=x onerror=alert(1)>'));
+  ok(evil.includes('<html lang="fr"') && !evil.includes('onerror'), 'hors ligne : une langue inconnue retombe sur fr, rien de la requête dans la page');
+  ok(page('?lang=ar').includes('<html lang="ar" dir="rtl"') && page('?lang=__proto__').includes('<html lang="fr"'), 'hors ligne : ar reste ar, __proto__ retombe sur fr');
+}
+
 console.log(`coderabbit-dec10: ${n} checks`);

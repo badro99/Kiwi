@@ -796,7 +796,7 @@
     function kdsStationBar() {
       const btn = (id, dot, label) => {
         const count = kdsOrders.filter(o => kdsViewStatus(o, id) !== 'ready' && kdsMatches(o, id)).length;
-        return `<button class="kit-station ${kdsActiveStation === id ? 'on' : ''}" data-kit-st="${id}"><i style="background:${dot};"></i><span>${kdsEsc(label)}</span><span class="kit-station-ct">${count}</span></button>`;
+        return `<button class="kit-station ${kdsActiveStation === id ? 'on' : ''}" data-kit-st="${kdsEsc(id)}"><i style="background:${dot};"></i><span>${kdsEsc(label)}</span><span class="kit-station-ct">${count}</span></button>`;
       };
       const list = kdsStations();
       /* Un seul poste ne se filtre pas : « Toutes » et « Cuisine » afficheraient

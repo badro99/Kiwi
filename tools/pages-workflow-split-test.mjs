@@ -14,6 +14,8 @@ const boundary = original.indexOf('/* First-use sections.');
  * (24 Nov, 90778caf5): a new table takes the lowest free number. tables-number
  * behaviour is held by the plan de salle suites. */
 const SINCE_MOVE = [
+  /* 10 Dec 2026, CodeRabbit #109: a staff id is escaped in the server picker's <option value>. */
+  ['.map(s => `<option value="${pdsEsc(s.id)}" ${s.id===assigned[slot]', '.map(s => `<option value="${s.id}" ${s.id===assigned[slot]'],
   ['/* The lowest number nobody uses. Counting up from the highest one made an\n   owner who cleared the starter tables (1 to 17, spread over the salle and\n   the terrasse) start their own plan at 18; a hole a deleted table left is\n   filled first, and two tables never share a number. */',
    '/* The next number nobody uses yet: highest numeric + 1, skipping taken ones. */'],
   ['  let n = 1;\n', '  let n = state.tables.reduce((m, t) => Math.max(m, parseInt(t.num, 10) || 0), 0) + 1;\n'],

@@ -2,7 +2,7 @@
  * below and live presentation bindings; no sibling module or private window state.
  * Browser reads: .
  */
-import { root } from './custody.js?v=62';
+import { root } from './custody.js?v=63';
 export function create(owner) {
   'use strict';
   const { $, ORDERS, RAILS, RAIL_SIZE, assignSlot, custOf, dataText, esc, findOrder, icons, notifyLine, openDetail, orderStatus, pad2, publicOrderNo, queueIfOffline, rackSlots, renderBadges, state, toast } = owner.rackContext();
@@ -32,7 +32,7 @@ function renderRack() {
                 ${Array.from({ length: RAIL_SIZE }, (_, i) => {
                   const slot = `${r}-${pad2(i + 1)}`;
                   const oid = rackSlots[slot];
-                  if (oid) return `<button class="px-slot is-full" data-px-slot-full="${oid}"><span class="pos">${slot}</span><span class="oid">${oid.replace('P-', '')}</span></button>`;
+                  if (oid) return `<button class="px-slot is-full" data-px-slot-full="${esc(oid)}"><span class="pos">${slot}</span><span class="oid">${esc(oid.replace('P-', ''))}</span></button>`;
                   return `<button class="px-slot ${sel ? 'is-target' : ''}" data-px-slot="${slot}"><span class="pos">${slot}</span></button>`;
                 }).join('')}
               </div>

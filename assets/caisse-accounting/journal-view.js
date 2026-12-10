@@ -154,7 +154,7 @@
         const mm = String(e.time.getMinutes()).padStart(2, '0');
         const isRefund = e.kind === 'refund';
         const isComplimentary = e.kind === 'complimentary' || e.settlementKind === 'complimentary' || e.method === 'complimentary';
-        const icCls  = isRefund ? 'refund' : (isComplimentary ? 'complimentary' : e.method);
+        const icCls  = isRefund ? 'refund' : (isComplimentary ? 'complimentary' : String(e.method || '').replace(/[^A-Za-z0-9_-]/g, ''));   // le moyen vient du serveur : jamais du HTML (CodeRabbit GPT 286)
         const icon   = isRefund ? 'corner-up-left' : (isComplimentary ? 'gift' : (e.method === 'cash' ? 'banknote' : 'credit-card'));
         const mLabel = isComplimentary ? 'Offerte' : (e.method === 'platform' && typeof dlvLabel === 'function') ? dlvLabel(e) : ({ cash: 'Espèces', card: 'Carte', wallet: 'Virement', tap: 'Kiwi Tap', qr: 'QR', acompte: 'Acompte' }[e.method] || 'Autre');
         const fresh  = e.id === lastSaleId ? ' jr-entry--fresh' : '';

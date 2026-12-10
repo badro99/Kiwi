@@ -131,8 +131,8 @@
         const cls  = 'clo-row' + (r[3] === 'total' ? ' is-total' : (r[3] === 'sub' ? ' is-sub' : ''));
         const vCls = 'clo-row-value' + (r[2] ? ' mono' : '');
         return `<div class="${cls}" style="animation-delay:${i * 70}ms">`
-             + `<span class="clo-row-label">${r[0]}</span>`
-             + `<span class="${vCls}">${r[1]}</span></div>`;
+             + `<span class="clo-row-label">${cloEsc(r[0])}</span>`
+             + `<span class="${vCls}">${cloEsc(r[1])}</span></div>`;   // les noms de passation sont saisis (CodeRabbit #101)
       }).join('');
 
       // Tiroir-caisse · full reconciliation (float + cash sales + cash tips ± movements).

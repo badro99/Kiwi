@@ -953,7 +953,7 @@ function renderOwnTables() {
         return `
           <div class="zone-block">
             <div class="section-title-row">
-              <span class="section-title">${z.label}</span>
+              <span class="section-title">${esc(z.label)}</span>
               <span class="section-count">${employeeTableCount(ids.length)}</span>
             </div>
             <div class="table-list">
@@ -2072,7 +2072,7 @@ function renderOptionsSheet(showMissing) {
                    : def.kind === 'toggle' ? sel === true
                    : sel === v.n;
           const valLabel = window.KiwiMenuI18n ? window.KiwiMenuI18n.t(v.n, employeeLanguage) : v.n;
-          return `<button class="opt-pill ${on ? 'on' : ''}" data-opt-group="${g}" data-opt-val="${esc(v.n)}">${v.emoji ? `${esc(v.emoji)} ` : ''}${esc(valLabel)}${v.p ? `<span class="opt-pr">+${v.p}</span>` : ''}</button>`;
+          return `<button class="opt-pill ${on ? 'on' : ''}" data-opt-group="${esc(g)}" data-opt-val="${esc(v.n)}">${v.emoji ? `${esc(v.emoji)} ` : ''}${esc(valLabel)}${v.p ? `<span class="opt-pr">+${v.p}</span>` : ''}</button>`;
         }).join('');
         const grpLabel = window.KiwiMenuI18n ? window.KiwiMenuI18n.t(def.name, employeeLanguage) : def.name;
         return `
@@ -2312,7 +2312,7 @@ function renderFormulaSheet(showMissing) {
           const extraTxt = ch.extra ? `+${ch.extra} MAD` : 'inclus';
           return `
             <button type="button" class="fml-chip ${on ? 'on' : ''} ${!avail ? 'disabled' : ''}"
-              data-fml-slot="${s.id}" data-fml-item="${ch.itemId}" ${!avail ? 'disabled' : ''}>
+              data-fml-slot="${esc(s.id)}" data-fml-item="${esc(ch.itemId)}" ${!avail ? 'disabled' : ''}>
               <span>${esc(chName)}</span>
               <span class="fml-extra">${esc(extraTxt)}</span>
             </button>`;
@@ -2345,7 +2345,7 @@ function renderFormulaSheet(showMissing) {
       });
       const optionsHTML = optionIds.map(g => {
         const def=optionGroups[g], sel=fmlDraft.optSel[g], required=isReq(def);
-        const pills=def.vals.map(v=>{const on=def.kind==='multi'?sel.has(v.n):def.kind==='toggle'?sel===true:sel===v.n;return `<button class="opt-pill ${on?'on':''}" data-fml-opt-group="${g}" data-fml-opt-val="${esc(v.n)}">${v.emoji?`${esc(v.emoji)} `:''}${esc(v.n)}${v.p?`<span class="opt-pr">+${v.p}</span>`:''}</button>`;}).join('');
+        const pills=def.vals.map(v=>{const on=def.kind==='multi'?sel.has(v.n):def.kind==='toggle'?sel===true:sel===v.n;return `<button class="opt-pill ${on?'on':''}" data-fml-opt-group="${esc(g)}" data-fml-opt-val="${esc(v.n)}">${v.emoji?`${esc(v.emoji)} `:''}${esc(v.n)}${v.p?`<span class="opt-pr">+${v.p}</span>`:''}</button>`;}).join('');
         return `<div class="opt-group ${showMissing&&required&&!optionsSatisfied?'missing':''}"><div class="opt-group-head"><span class="opt-group-name">${esc(def.name)}</span><span class="opt-group-tag ${required?'req':'opt'}">${required?'Obligatoire':'Optionnel'}</span></div><div class="opt-vals">${pills}</div></div>`;
       }).join('');
       const selectedOpts = optsFromSel(fmlDraft.itemId, fmlDraft.optSel);
@@ -3257,9 +3257,9 @@ cashModal.addEventListener('click', (e) => {
         const rem = remainingQty(name);
         const isEmpty = rem <= 0;
         return `
-          <button class="split-pool-item ${isEmpty ? 'is-empty' : ''}" data-pool-item="${name}">
+          <button class="split-pool-item ${isEmpty ? 'is-empty' : ''}" data-pool-item="${esc(name)}">
             <div class="split-pool-item-info">
-              <div class="split-pool-item-name">${name}</div>
+              <div class="split-pool-item-name">${esc(name)}</div>
               <div class="split-pool-item-meta">
                 <span class="remaining">${rem}</span> / ${info.totalQty} restant${info.totalQty > 1 ? 's' : ''} · ${info.unitPrice} MAD chacun
               </div>
@@ -3286,10 +3286,10 @@ cashModal.addEventListener('click', (e) => {
         const qtyPrefix = qty > 1 ? `${qty}× ` : '';
         return `
           <div class="split-convive-cart-row">
-            <span class="split-convive-cart-name">${qtyPrefix}${name}</span>
+            <span class="split-convive-cart-name">${qtyPrefix}${esc(name)}</span>
             <div class="split-convive-cart-actions">
               <span class="split-convive-cart-price">${fmtMAD(lineTotal)}</span>
-              <button class="split-convive-cart-remove" data-remove-item="${name}" aria-label="Retirer">×</button>
+              <button class="split-convive-cart-remove" data-remove-item="${esc(name)}" aria-label="Retirer">×</button>
             </div>
           </div>`;
       }).join('');

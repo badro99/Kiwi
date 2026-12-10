@@ -165,7 +165,7 @@ try {
 check('rtCard source renders early warning badge when status is not pret',
   caisseCode.includes("early ? `<span class=\"px-pill warn\">Pas encore prêt, promis ${fmtDT(o.readyAt)}</span>`"));
 check('rtCard source enables early collection action buttons',
-  caisseCode.includes('data-px-rt-give="${o.id}"') && caisseCode.includes('Remettre au client'));
+  caisseCode.includes('data-px-rt-give="${esc(o.id)}"') && caisseCode.includes('Remettre au client'));
 check('rtCard source disables Remettre when balance is due',
   caisseCode.includes('${due > 0 ? \'disabled title="Encaissez le solde d’abord"\' : \'\'}'));
 check('deliverOrder source has no readiness guard and delivers any order',

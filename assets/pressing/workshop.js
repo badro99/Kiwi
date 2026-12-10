@@ -2,7 +2,7 @@
  * below and live presentation bindings; no sibling module or private window state.
  * Browser reads: KiwiApiBase, KiwiCaisseLang, KiwiCaissePairing, KiwiPressingOps, KiwiStaff, open.
  */
-import { ITEMS, root } from './custody.js?v=62';
+import { ITEMS, root } from './custody.js?v=63';
 export function create(owner) {
   'use strict';
   const { $, $$, COLOR, ORDERS, STATUS, afterStatusChange, catalogLabel, closeVeil, custOf, dataText, effectiveStatus, esc, findOrder, fmtDT, fmtDay, fmtMAD, garmentIcon, icons, isLate, isLiveOrder, moveCaretEnd, openPay, openScan, openTags, openVeil, orderStatus, orderTotals, pad2, pressingScope, publicOrderNo, publicPieceNo, pvName, queueIfOffline, refreshOps, releaseSlot, searchDigits, setSelectedReady, setWholeOrderStatus, state, svcCodes, switchView, syncOwnerOps, toast, whatsappPhone } = owner.workshopContext();
@@ -70,7 +70,7 @@ function orderCard(o) {
         <span class="px-pill"><i data-icon="sell"></i>${o.pieces.length} pièce${o.pieces.length > 1 ? 's' : ''}</span>
         <span class="px-pill ${st === 'trait' ? 'warn' : st === 'pret' ? 'ok' : ''}">${STATUS[st].label}</span>
         ${payPill(o)}
-        ${o.rack ? `<span class="px-pill rack">${o.rack}</span>` : ''}
+        ${o.rack ? `<span class="px-pill rack">${esc(o.rack)}</span>` : ''}
         ${o.notified && st === 'pret' ? '<span class="px-pill wa">Notifié</span>' : ''}
       </div>
       <div class="px-piece-dots">${o.pieces.map((p) => `<i class="px-pdot ${effectiveStatus(o, p)}"></i>`).join('')}</div>
@@ -173,7 +173,7 @@ function openDetail(orderId) {
             <span class="px-pill ${st === 'pret' ? 'ok' : st === 'trait' ? 'warn' : ''}">${STATUS[st].label}</span>
             ${isLate(o) ? '<span class="px-pill due">En attente de retrait</span>' : ''}
             ${payPill(o)}
-            ${o.rack ? `<span class="px-pill rack">${o.rack}</span>` : ''}
+            ${o.rack ? `<span class="px-pill rack">${esc(o.rack)}</span>` : ''}
           </div>
           <div class="px-dt-sub" style="margin-top:5px;"><span>Déposé ${fmtDT(o.droppedAt)}</span> · <span>promis ${fmtDT(o.readyAt)}</span>${o.collectedAt ? ` · <span>retiré ${fmtDT(o.collectedAt)}</span>` : ''}</div>
         </div>

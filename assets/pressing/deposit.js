@@ -2,7 +2,7 @@
  * below and live presentation bindings; no sibling module or private window state.
  * Browser reads: KiwiImageProof, KiwiLens.
  */
-import { CATALOG, ITEMS, root } from './custody.js?v=62';
+import { CATALOG, ITEMS, root } from './custody.js?v=63';
 export function create(owner) {
   'use strict';
   const { $, $$, COLOR, COLORS, CUST, CUSTOMERS, MAX_QTY, NOTES, ORDERS, STATUS, availServices, b2bPercentFor, b2bPercentLabel, catalogLabel, clampQty, closeVeil, dataText, esc, fmtDT, fmtMAD, freshTicket, garmentIcon, icons, isLiveOrder, lineTotal, minPrice, mirrorClient, normalizePhone, openVeil, orderStatus, orderTotals, pad2, persistPressing, phoneDigits, pressingOps, priceTable, publicOrderNo, readyOptions, state, storeInstant, storeWall, svcCodes, svcShorts, toast, validReady, validateTicket } = owner.depositContext();
@@ -42,7 +42,7 @@ function renderGrid() {
     if (count) count.textContent = rows.length;
     $('#px-gridwrap', root).innerHTML = rows.length ? `
       <div class="px-grid px-grid-all">${rows.map(({ category, item: it }) => `
-        <button class="px-card" data-px-item="${it.id}" style="--i:${i++}">
+        <button class="px-card" data-px-item="${esc(it.id)}" style="--i:${i++}">
           <span class="px-card-art">${garmentIcon(it)}</span>
           <span class="px-card-cat">${catalogLabel(category)}</span>
           <span class="px-card-name">${catalogLabel(it)}</span>
@@ -412,7 +412,7 @@ function openClient(options = {}) {
         ${mode === 'search' ? `
           <div class="px-cl-results" id="px-cl-results">
             ${hits.map((c) => `
-              <button class="px-cl-row" data-px-cl="${c.id}">
+              <button class="px-cl-row" data-px-cl="${esc(c.id)}">
                 <span class="px-cl-ava ${c.b2b ? 'b2b' : ''}">${c.b2b ? '<i data-icon="apartment"></i>' : esc(initials(c.name))}</span>
                 <span class="px-cl-mid">
                   <span class="px-cl-name" data-nolang>${dataText(c.name)} ${c.b2b ? '<span class="px-b2b-chip">B2B</span>' : ''}</span>

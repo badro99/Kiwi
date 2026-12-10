@@ -788,9 +788,9 @@ cashModal.addEventListener('click', (e) => {
         const rem = remainingQty(name);
         const isEmpty = rem <= 0;
         return `
-          <button class="split-pool-item ${isEmpty ? 'is-empty' : ''}" data-pool-item="${name}">
+          <button class="split-pool-item ${isEmpty ? 'is-empty' : ''}" data-pool-item="${esc(name)}">
             <div class="split-pool-item-info">
-              <div class="split-pool-item-name">${name}</div>
+              <div class="split-pool-item-name">${esc(name)}</div>
               <div class="split-pool-item-meta">
                 <span class="remaining">${rem}</span> / ${info.totalQty} restant${info.totalQty > 1 ? 's' : ''} · ${info.unitPrice} MAD chacun
               </div>
@@ -817,10 +817,10 @@ cashModal.addEventListener('click', (e) => {
         const qtyPrefix = qty > 1 ? `${qty}× ` : '';
         return `
           <div class="split-convive-cart-row">
-            <span class="split-convive-cart-name">${qtyPrefix}${name}</span>
+            <span class="split-convive-cart-name">${qtyPrefix}${esc(name)}</span>
             <div class="split-convive-cart-actions">
               <span class="split-convive-cart-price">${fmtMAD(lineTotal)}</span>
-              <button class="split-convive-cart-remove" data-remove-item="${name}" aria-label="Retirer">×</button>
+              <button class="split-convive-cart-remove" data-remove-item="${esc(name)}" aria-label="Retirer">×</button>
             </div>
           </div>`;
       }).join('');

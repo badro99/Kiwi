@@ -264,7 +264,7 @@ function pdsRenderInspector(state, T, obj) {
             return Array.from({ length: shown }, (_, slot) => `<select class="kf-input pds-input pds-server-slot" data-pds-server-slot="${slot}">
               <option value="">${slot === 0 ? T.inspectorUnassigned : pdsEsc(T.inspectorAddServer)}</option>
               ${state.staff.filter(s => s.id === assigned[slot] || !assigned.includes(s.id))
-                .map(s => `<option value="${s.id}" ${s.id===assigned[slot]?'selected':''}>${pdsEsc(s.name)}</option>`).join('')}
+                .map(s => `<option value="${pdsEsc(s.id)}" ${s.id===assigned[slot]?'selected':''}>${pdsEsc(s.name)}</option>`).join('')}
             </select>`).join('');
           })()}
         </div>

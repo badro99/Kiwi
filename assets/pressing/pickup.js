@@ -2,7 +2,7 @@
  * below and live presentation bindings; no sibling module or private window state.
  * Browser reads: BarcodeDetector, KiwiCaissePairing, KiwiPressingOps, KiwiStaff.
  */
-import { ITEMS, root } from './custody.js?v=62';
+import { ITEMS, root } from './custody.js?v=63';
 export function create(owner) {
   'use strict';
   const { $, $$, COLOR, ORDERS, boardBucket, catalogLabel, closeVeil, custOf, dataText, deliverOrder, esc, findOrder, findScannedOrder, fmtDT, fmtDay, fmtMAD, icons, isLiveOrder, matchesQuery, moveCaretEnd, notifyLine, openDetail, openPay, openVeil, openWa, orderStatus, orderTotals, publicOrderNo, publicPieceNo, queueIfOffline, refreshOps, renderBoard, state, svcCodes, toast } = owner.pickupContext();
@@ -92,10 +92,10 @@ function rtCard(o) {
         <span class="amt">${due > 0 ? fmtMAD(due) : '✓'}</span>
       </div>
       <div class="px-rt-actions">
-        ${due > 0 ? `<button class="px-btn secondary" style="flex:1;" data-px-rt-pay="${o.id}"><i data-icon="payments"></i>Encaisser ${fmtMAD(due)}</button>` : ''}
-        <button class="px-btn primary" style="flex:1;" data-px-rt-give="${o.id}" ${due > 0 ? 'disabled title="Encaissez le solde d’abord"' : ''}><i data-icon="check"></i>Remettre au client</button>
-        ${!early && !o.notified ? `<button class="px-btn ghost" data-px-rt-wa="${o.id}" title="Ouvrir le brouillon WhatsApp"><i data-icon="chat_bubble"></i></button>` : ''}
-        ${!early && o.draftOpenedAt && !o.notified ? `<button class="px-btn secondary" data-px-rt-wa-confirm="${o.id}"><i data-icon="done_all"></i>Marquer prévenu</button>` : ''}
+        ${due > 0 ? `<button class="px-btn secondary" style="flex:1;" data-px-rt-pay="${esc(o.id)}"><i data-icon="payments"></i>Encaisser ${fmtMAD(due)}</button>` : ''}
+        <button class="px-btn primary" style="flex:1;" data-px-rt-give="${esc(o.id)}" ${due > 0 ? 'disabled title="Encaissez le solde d’abord"' : ''}><i data-icon="check"></i>Remettre au client</button>
+        ${!early && !o.notified ? `<button class="px-btn ghost" data-px-rt-wa="${esc(o.id)}" title="Ouvrir le brouillon WhatsApp"><i data-icon="chat_bubble"></i></button>` : ''}
+        ${!early && o.draftOpenedAt && !o.notified ? `<button class="px-btn secondary" data-px-rt-wa-confirm="${esc(o.id)}"><i data-icon="done_all"></i>Marquer prévenu</button>` : ''}
       </div>
     </div>`;
   }

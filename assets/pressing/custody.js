@@ -3,10 +3,10 @@
  * rack allocation, numbering, persistence and existing centime calculations.
  * Browser reads: KiwiCaisseLang, KiwiCaissePairing, KiwiCaisseTheme, KiwiClients, KiwiCloudDoc, KiwiConfig, KiwiEnv, KiwiEscPos, KiwiHardware, KiwiPhone, KiwiPlatform, KiwiPosDispatch, KiwiPosSale, KiwiPressing, KiwiPressingCatalog, KiwiPressingGarmentIcons, KiwiPressingOps, KiwiPrinter, KiwiReceipt, KiwiVerticalState, KiwiZoneLaw, __kiwiPinReset, addEventListener, lucide.
  * UI imports below supply factories only; state never enters a window global. */
-import { create as createDeposit } from './deposit.js?v=61';
-import { create as createWorkshop } from './workshop.js?v=61';
-import { create as createPickup } from './pickup.js?v=61';
-import { create as createRack } from './rack.js?v=61';
+import { create as createDeposit } from './deposit.js?v=62';
+import { create as createWorkshop } from './workshop.js?v=62';
+import { create as createPickup } from './pickup.js?v=62';
+import { create as createRack } from './rack.js?v=62';
 import '../merchant-policies.js?v=4';
 /* ═══════════════════════════════════════════════════════════════════════════
  * Kiwi · PRESSING MODE — the laundry counter app inside kiwi-caisse.html
@@ -1796,7 +1796,7 @@ import '../merchant-policies.js?v=4';
       el.innerHTML = `
         <button class="px-modal-x" data-px-close aria-label="Fermer"><i data-icon="close"></i></button>
         <h3 class="modal-title">${settle ? 'Encaisser le solde' : 'Encaissement'}</h3>
-        <p class="modal-subtle">${order.id} · ${dataText(cust.name)}</p>
+        <p class="modal-subtle">${esc(order.id)} · ${dataText(cust.name)}</p>
         <div class="modal-amount size-md">${fmtMAD(amountBase)}</div>
         <div class="px-pay-opts">
           ${settle ? '' : `
@@ -1918,7 +1918,7 @@ import '../merchant-policies.js?v=4';
       el.innerHTML = `
         <button class="px-modal-x" data-px-close aria-label="Fermer"><i data-icon="close"></i></button>
         <h3 class="modal-title">${mode === 'acompte' ? 'Acompte' : 'Paiement'} · ${fmtMAD(amount)}</h3>
-        <p class="modal-subtle">${order.id} · ${dataText(cust.name)}</p>
+        <p class="modal-subtle">${esc(order.id)} · ${dataText(cust.name)}</p>
         <div class="px-pay-opts" style="margin-top:8px;">
           <button class="px-pay-opt" data-m="especes">
             <span class="ic"><i data-icon="payments"></i></span>
@@ -1943,7 +1943,7 @@ import '../merchant-policies.js?v=4';
       el.innerHTML = `
         <button class="px-modal-x" data-px-close aria-label="Fermer"><i data-icon="close"></i></button>
         <h3 class="modal-title">Espèces · ${fmtMAD(amount)}</h3>
-        <p class="modal-subtle">${order.id} · ${dataText(cust.name)}</p>
+        <p class="modal-subtle">${esc(order.id)} · ${dataText(cust.name)}</p>
         <div class="cash-grid">
           <div class="cash-input-row">
             <label class="cash-input-label" for="px-cash-in">Espèces reçues</label>
@@ -1974,7 +1974,7 @@ import '../merchant-policies.js?v=4';
       el.innerHTML = `
         <button class="px-modal-x" data-px-close aria-label="Fermer"><i data-icon="close"></i></button>
         <h3 class="modal-title">Carte · ${fmtMAD(amount)}</h3>
-        <p class="modal-subtle">${order.id} · lecteur partenaire, Kiwi affiche, le lecteur encaisse</p>
+        <p class="modal-subtle">${esc(order.id)} · lecteur partenaire, Kiwi affiche, le lecteur encaisse</p>
         <div class="reader-stage">
           <div class="reader-disc is-pulsing" id="px-reader-disc"><i data-icon="credit_card"></i></div>
           <div class="reader-status" id="px-reader-status">Montant envoyé au lecteur<span class="ellipsis"></span></div>

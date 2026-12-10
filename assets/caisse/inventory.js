@@ -143,9 +143,9 @@ function renderStock(){
         const pct = Math.min(100, Math.round(it.stock / Math.max(1, it.par) * 100));
         const bar = st==='out'?'bad':(st==='low'?'warn':'ok');
         return `<tr>
-          <td><div class="sk-cell-name">${kdsEsc(it.name)}</div><div class="sk-cell-sub">${it.unit} · ${fmtMAD(it.cost)}/${it.unit}</div></td>
-          <td>${SK_CATS[it.cat]||it.cat}</td>
-          <td><div class="sk-cell-stock">${it.stock} ${it.unit}</div><div class="sk-bar"><div class="sk-bar-fill ${bar}" style="width:${pct}%"></div></div></td>
+          <td><div class="sk-cell-name">${kdsEsc(it.name)}</div><div class="sk-cell-sub">${kdsEsc(it.unit)} · ${fmtMAD(it.cost)}/${kdsEsc(it.unit)}</div></td>
+          <td>${kdsEsc(SK_CATS[it.cat]||it.cat)}</td>
+          <td><div class="sk-cell-stock">${kdsEsc(it.stock)} ${kdsEsc(it.unit)}</div><div class="sk-bar"><div class="sk-bar-fill ${bar}" style="width:${pct}%"></div></div></td>
           <td class="sk-mono">${it.par}</td>
           <td class="sk-mono">${fmtMAD(it.stock * it.cost)}</td>
           <td class="sk-cell-sup">${kdsEsc(it.supplier)}</td>

@@ -367,7 +367,7 @@
         `;
       }
       return `
-        <div class="team-card ${isPause ? 'is-pause' : ''}" data-team-card="${s.id}">
+        <div class="team-card ${isPause ? 'is-pause' : ''}" data-team-card="${escTeam(s.id)}">
           <span class="team-avatar" style="background:${s.color};">
             ${initials}
             <span class="badge-dot ${dotClass}"></span>

@@ -16,7 +16,7 @@
  * waiting for every tab to close; it does NOT force a reload, so a caisse sale in
  * progress is never interrupted · fresh assets are simply served on the next load. */
 'use strict';
-var CACHE = 'kiwi-app-v674';
+var CACHE = 'kiwi-app-v675';
 var SHELL = [
   '/assets/kiwi-chime.js?v=4',
   '/assets/search-records.js?v=3',
@@ -53,14 +53,14 @@ var SHELL = [
   '/assets/day-report-share.js?v=1',
   '/assets/kpi-drill.js?v=2',
   '/assets/retail-bestsellers.js?v=2',
-  '/assets/pos-maison/avance-restock.js?v=124',
+  '/assets/pos-maison/avance-restock.js?v=125',
   '/assets/pos-boutique/avance-restock.js?v=174',
   '/assets/retail-avance.js?v=7',
   '/assets/retail-open-tickets.js?v=3',
   '/assets/request-deadline.mjs?v=1',
   '/assets/pos-maison/cash-moves.js?v=11',
   '/assets/pos-maison/drawer.js?v=2',
-  '/assets/pos-maison/avoir-sheet.js?v=10', '/assets/pos-maison/gift-exchange.js?v=99', '/assets/pos-maison/gift-exchange-entry.js?v=99', '/assets/pos-maison/gift-exchange-core.js?v=2',
+  '/assets/pos-maison/avoir-sheet.js?v=10', '/assets/pos-maison/gift-exchange.js?v=100', '/assets/pos-maison/gift-exchange-entry.js?v=100', '/assets/pos-maison/gift-exchange-core.js?v=2',
   '/assets/pos-maison/grid-pager.js?v=1',
   '/assets/pos-maison/catalog-settle.js?v=1',
   '/assets/pos-maison/client-fiche.js?v=10',
@@ -149,11 +149,11 @@ var SHELL = [
   '/assets/menu-catalog/item-list.js?v=5',
   '/assets/menu-catalog/modifiers.js?v=6',
   '/assets/menu-catalog/state.js?v=28',
-  '/assets/pressing/custody.js?v=62',
-  '/assets/pressing/rack.js?v=61',
-  '/assets/pressing/pickup.js?v=61',
-  '/assets/pressing/workshop.js?v=61',
-  '/assets/pressing/deposit.js?v=61',
+  '/assets/pressing/custody.js?v=63',
+  '/assets/pressing/rack.js?v=62',
+  '/assets/pressing/pickup.js?v=62',
+  '/assets/pressing/workshop.js?v=62',
+  '/assets/pressing/deposit.js?v=62',
   '/assets/pressing/manager-approval.js?v=5',
   '/assets/pressing/code39-scan.js?v=1',
   '/assets/hotel/rate-actions.js?v=6',
@@ -188,7 +188,7 @@ var SHELL = [
   '/assets/channel-glovo.js?v=1',
   '/assets/marketing-suite-tease.js?v=2',
   '/assets/reception-view.js?v=4',
-  '/assets/pages-pro.js?v=2288',
+  '/assets/pages-pro.js?v=2289',
   '/assets/pages-pro-spa-starter.js?v=21',
   '/assets/sale-method-fix.js?v=2',
   '/assets/cash-sessions.js?v=19',
@@ -198,15 +198,15 @@ var SHELL = [
   '/assets/dashboard-shell.css?v=28', '/assets/dashboard-shell-lock.css?v=1', '/assets/dashboard-shell-ultra.css?v=1', '/assets/dashboard-shell-fusion.css?v=1', '/assets/dashboard-shell-melt.css?v=1', '/assets/dashboard-shell-pages.css?v=1', '/assets/dashboard-shell-stock.css?v=1',
   '/kiwi-caisse.html',
   '/assets/caisse/table-settlement.js?v=4',
-  '/assets/caisse-accounting.js?v=79',
+  '/assets/caisse-accounting.js?v=80',
   '/assets/caisse-floor.js?v=37', '/assets/caisse-reservations.js?v=5', '/assets/caisse-waitlist-sync.js?v=2',
-  '/assets/caisse-kitchen.js?v=65',
+  '/assets/caisse-kitchen.js?v=66',
   '/assets/caisse/receipts.js?v=12',
   '/assets/caisse/closing.js?v=3',
   '/assets/caisse/delivery.js?v=20', '/assets/caisse/counter-flow.js?v=9', '/assets/kds-pair.js?v=4', '/assets/caisse/courses.js?v=4', '/assets/kitchen-table-void.js?v=1', '/assets/caisse/paid-stay.js?v=4', '/assets/caisse-cash-recovery.js?v=1', '/assets/caisse-cash-refund.js?v=2',
   '/assets/caisse/workflows-loader.js?v=3',
   '/assets/caisse/dish-words.js?v=1',
-  '/assets/caisse/catalogue.js?v=49',
+  '/assets/caisse/catalogue.js?v=50',
   '/assets/staff-perms-till.js?v=16',
   '/assets/owner-approval.js?v=1',
   '/assets/caisse/till-frame.js?v=61',
@@ -214,13 +214,13 @@ var SHELL = [
   '/assets/caisse/payment.js?v=19',
   '/assets/caisse/split-tender.js?v=19',
   '/assets/caisse/shift.js?v=6',
-  '/assets/caisse/settings.js?v=4',
+  '/assets/caisse/settings.js?v=5',
   '/assets/caisse/held-sales.js?v=9',
   '/assets/caisse/two-tills.js?v=3',
   '/assets/caisse/discounts.js?v=11',
   '/assets/caisse/returns.js?v=6',
   '/assets/caisse/handover.js?v=8',
-  '/assets/caisse/inventory.js?v=11',
+  '/assets/caisse/inventory.js?v=12',
   '/assets/caisse/offline.js?v=15',
   '/assets/caisse-app.js?v=76',
   '/assets/caisse-keys.js?v=5',
@@ -237,7 +237,7 @@ var SHELL = [
   '/assets/serveur-2027.css?v=1',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
   '/assets/serveur/app.js?v=11',
-  '/assets/serveur/service.js?v=99',
+  '/assets/serveur/service.js?v=100',
   '/assets/serveur-app.js?v=58',
   /* L'écran cuisine. Dans la coquille hors-ligne parce qu'une cuisine est
      l'endroit du commerce où le wifi est le plus mauvais · mur porteur, four,
@@ -302,7 +302,7 @@ var SHELL = [
   '/assets/pages/dashboard-startup.js?v=560',
   '/assets/pages/dashboard-loader.js?v=199',
   '/assets/hotel/model.js?v=13',
-  '/assets/hotel/views.js?v=15',
+  '/assets/hotel/views.js?v=16',
   '/assets/hotel/reception-shift.js?v=3',
   '/assets/hotel/reception-shift-mount.js?v=3',
   '/assets/hotel/tourist-tax-mount.js?v=1',
@@ -417,7 +417,7 @@ var SHELL = [
   '/assets/pages/tables.js?v=6',
   '/assets/pages/tables-data.js?v=6',
   '/assets/pages/tables-drawing.js?v=3',
-  '/assets/pages/tables-operations.js?v=5',
+  '/assets/pages/tables-operations.js?v=6',
   '/assets/pages.js?v=20',
   '/assets/help-centre.js?v=8',
   '/assets/account-plan.js?v=7',
@@ -437,7 +437,7 @@ var SHELL = [
   '/assets/prep-forecast.js?v=1',
   '/assets/merchant-health.js?v=6',
   '/assets/merchant-health.css?v=4',
-  '/assets/dashboard-pwa.js?v=623',
+  '/assets/dashboard-pwa.js?v=624',
   '/assets/dashboard-native.js?v=5',
   '/assets/pwa-update.js?v=369',
   '/assets/caisse-skin.css?v=9',
@@ -591,7 +591,7 @@ var SHELL = [
   '/assets/restaurant-recipes.js?v=34',
   '/assets/menu-option-stock.js?v=2',
   '/assets/restaurant-units.js?v=2',
-  '/assets/employee-live.js?v=661',
+  '/assets/employee-live.js?v=662',
   '/assets/serveur/my-commission.js?v=1',
   '/assets/employee-planning.js?v=37',
   '/assets/employee-trade-shell.css?v=4',
@@ -638,7 +638,7 @@ var SHELL = [
   '/assets/kitchen-print-queue.js?v=51',
   '/assets/food-production-print.js?v=2',
   '/assets/pos-sale.js?v=46',
-  '/assets/pos-dispatch.js?v=706',
+  '/assets/pos-dispatch.js?v=707',
   '/assets/retail-scan.css?v=13',
   '/assets/retail-balances.css?v=8',
   '/assets/vendor/zxing-browser.min.js?v=1',
@@ -792,15 +792,15 @@ var SHELL = [
   '/assets/pos-gym.js?v=12',
   '/assets/pos-autre.css?v=16',
   '/assets/pos-autre.js?v=16',
-  '/assets/pos-maison.css?v=355',
-  '/assets/pos-maison/sales.js?v=268',
+  '/assets/pos-maison.css?v=356',
+  '/assets/pos-maison/sales.js?v=269',
   '/assets/pos-maison/ticket-remise.js?v=11',
   '/assets/pos-maison/client-view.js?v=5',
-  '/assets/pos-maison/checkout.js?v=268',
+  '/assets/pos-maison/checkout.js?v=269',
   '/assets/pos-maison/delivery.js?v=35',
   '/assets/refund-split.js?v=2',
-  '/assets/pos-maison/inventory.js?v=268',
-  '/assets/pos-maison.js?v=355',
+  '/assets/pos-maison/inventory.js?v=269',
+  '/assets/pos-maison.js?v=356',
   '/assets/caisse-pairing.js?v=93',
   '/assets/caisse-doctor.js?v=1',
   /* Réimprimer un ticket. Dans la coquille hors-ligne parce que c'est un geste
@@ -808,8 +808,8 @@ var SHELL = [
      qu'il faut pouvoir ressortir le ticket. Un bouton de secours qui a besoin du
      réseau n'est pas un secours. */
   '/assets/pos-reprint.js?v=32',
-  '/assets/pressing-caisse.js?v=140',
-  '/assets/pressing-caisse.css?v=140',
+  '/assets/pressing-caisse.js?v=141',
+  '/assets/pressing-caisse.css?v=141',
   '/assets/material-icons.js?v=10',
   /* La déclaration de l'arabe de la caisse et du tableau de bord : IBM Plex Sans
      Arabic en auto-hébergé (étape 1 du design 2027, §6.1). Les trois fichiers
@@ -900,7 +900,11 @@ self.addEventListener('fetch', function (e) {
       en: { t: 'You are offline', p: 'This page needs a connection to load. Reconnect, then try again.', b: 'Try again' },
       ar: { t: 'أنت غير متصل', p: 'تحتاج هذه الصفحة إلى اتصال لعرضها. أعد الاتصال ثم حاول مجدداً.', b: 'إعادة المحاولة' },
     };
-    var c = copy[lang] || copy.fr;
+    /* Only a known language reaches the page: ?lang= was written raw into
+       <html lang="…">, a reflected XSS on a crafted link opened offline
+       (CodeRabbit #147). */
+    if (!Object.prototype.hasOwnProperty.call(copy, lang)) lang = 'fr';
+    var c = copy[lang];
     var rtl = lang === 'ar';
     var html = '<!doctype html><html lang="' + lang + '" dir="' + (rtl ? 'rtl' : 'ltr') + '"><meta charset="utf-8">'
       + '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + c.t + '</title>'

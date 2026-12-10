@@ -206,7 +206,7 @@ function renderOwnTables() {
         return `
           <div class="zone-block">
             <div class="section-title-row">
-              <span class="section-title">${z.label}</span>
+              <span class="section-title">${esc(z.label)}</span>
               <span class="section-count">${employeeTableCount(ids.length)}</span>
             </div>
             <div class="table-list">

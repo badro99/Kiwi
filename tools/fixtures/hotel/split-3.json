@@ -141,8 +141,8 @@
         },
         {
           "name": "cuRoomOccupancy",
-          "start": 146167,
-          "end": 148168,
+          "start": 146177,
+          "end": 148178,
           "deps": [
             "cuAllStays",
             "cuStayScope",
@@ -182,8 +182,8 @@
         },
         {
           "name": "cuRoomStatus",
-          "start": 148418,
-          "end": 149880,
+          "start": 148428,
+          "end": 149890,
           "deps": [
             "tx",
             "cuRoomLive",
@@ -462,7 +462,7 @@
         {
           "name": "cuReceptionBody",
           "start": 112382,
-          "end": 115793,
+          "end": 115803,
           "deps": [
             "cuAllStays",
             "cuEvaluateStayExceptions",
@@ -483,8 +483,8 @@
         },
         {
           "name": "cuParseRoomNumbers",
-          "start": 116149,
-          "end": 116748,
+          "start": 116159,
+          "end": 116758,
           "deps": [],
           "mutations": [],
           "async": false,
@@ -494,8 +494,8 @@
         },
         {
           "name": "cuUploadTypePhotos",
-          "start": 127156,
-          "end": 129261,
+          "start": 127166,
+          "end": 129271,
           "deps": [
             "tx",
             "cuShrinkHotelPhoto",
@@ -513,8 +513,8 @@
         },
         {
           "name": "cuUpdateFloorsManagerModal",
-          "start": 140786,
-          "end": 142015,
+          "start": 140796,
+          "end": 142025,
           "deps": [
             "cuState",
             "cuFloorRows",
@@ -530,8 +530,8 @@
         },
         {
           "name": "cuRegisterWalkin",
-          "start": 151174,
-          "end": 152621,
+          "start": 151184,
+          "end": 152631,
           "deps": [
             "cuMerchantSlug",
             "R",
@@ -547,8 +547,8 @@
         },
         {
           "name": "cuUnlinkConnectingRooms",
-          "start": 160018,
-          "end": 160737,
+          "start": 160028,
+          "end": 160747,
           "deps": [
             "cuStamp"
           ],
@@ -560,8 +560,8 @@
         },
         {
           "name": "cuSetConnectingRooms",
-          "start": 160740,
-          "end": 162521,
+          "start": 160750,
+          "end": 162531,
           "deps": [
             "cuStamp"
           ],
@@ -573,8 +573,8 @@
         },
         {
           "name": "cuRoomMatchesFilter",
-          "start": 163846,
-          "end": 165923,
+          "start": 163856,
+          "end": 165933,
           "deps": [
             "cuRackFilter",
             "cuRoomStatus",
@@ -591,8 +591,8 @@
         },
         {
           "name": "cuFilterChipsMarkup",
-          "start": 165926,
-          "end": 169826,
+          "start": 165936,
+          "end": 169836,
           "deps": [
             "cuHasActiveFilters",
             "cuState",
@@ -612,8 +612,8 @@
         },
         {
           "name": "cuMatchNationality",
-          "start": 256838,
-          "end": 258484,
+          "start": 256848,
+          "end": 258494,
           "deps": [
             "cuNationalities",
             "cuNormalizeText"
@@ -626,8 +626,8 @@
         },
         {
           "name": "cuNationalitySelectorHtml",
-          "start": 258817,
-          "end": 260616,
+          "start": 258827,
+          "end": 260626,
           "deps": [
             "cuMatchNationality",
             "cuNationalityLabel",
@@ -642,8 +642,8 @@
         },
         {
           "name": "cuWireNationalitySelectors",
-          "start": 260620,
-          "end": 268755,
+          "start": 260630,
+          "end": 268765,
           "deps": [
             "tx",
             "cuLang",
@@ -661,8 +661,8 @@
         },
         {
           "name": "cuParseDelimitedLine",
-          "start": 294144,
-          "end": 295133,
+          "start": 294154,
+          "end": 295143,
           "deps": [],
           "mutations": [],
           "async": false,
@@ -672,8 +672,8 @@
         },
         {
           "name": "cuHasGroupRecovery",
-          "start": 295137,
-          "end": 295796,
+          "start": 295147,
+          "end": 295806,
           "deps": [
             "cuMerchantSlug"
           ],
@@ -685,8 +685,8 @@
         },
         {
           "name": "cuMoveStayStatus",
-          "start": 411433,
-          "end": 417855,
+          "start": 411443,
+          "end": 417865,
           "deps": [
             "cuMerchantSlug",
             "cuStayScope",
@@ -706,8 +706,8 @@
         },
         {
           "name": "cuBirthIso",
-          "start": 419514,
-          "end": 420311,
+          "start": 419524,
+          "end": 420321,
           "deps": [],
           "mutations": [],
           "async": false,
@@ -717,8 +717,8 @@
         },
         {
           "name": "cuCommercialError",
-          "start": 423016,
-          "end": 427281,
+          "start": 423026,
+          "end": 427291,
           "deps": [
             "tx",
             "txk"
@@ -731,8 +731,8 @@
         },
         {
           "name": "cuCommercialBody",
-          "start": 428059,
-          "end": 433012,
+          "start": 428069,
+          "end": 433022,
           "deps": [
             "cuCommercialState",
             "tx",
@@ -751,8 +751,8 @@
         },
         {
           "name": "cuCommercialEditor",
-          "start": 439791,
-          "end": 445695,
+          "start": 439801,
+          "end": 445705,
           "deps": [
             "cuStayScope",
             "cuLoadCommercial",
@@ -776,8 +776,8 @@
         },
         {
           "name": "cuEconomatBody",
-          "start": 453607,
-          "end": 457829,
+          "start": 453617,
+          "end": 457839,
           "deps": [
             "cuEconomatState",
             "tx",
@@ -797,8 +797,8 @@
         },
         {
           "name": "cuUnitsEditorHtml",
-          "start": 458660,
-          "end": 462294,
+          "start": 458670,
+          "end": 462304,
           "deps": [
             "cuOutletsMapped",
             "esc",
@@ -814,8 +814,8 @@
         },
         {
           "name": "cuPdvBody",
-          "start": 462685,
-          "end": 465041,
+          "start": 462695,
+          "end": 465051,
           "deps": [
             "cuEconomatState",
             "tx",
@@ -832,8 +832,8 @@
         },
         {
           "name": "cuLoadEconomat",
-          "start": 465044,
-          "end": 467733,
+          "start": 465054,
+          "end": 467743,
           "deps": [
             "isCustomHotel",
             "cuEconomatState",
@@ -851,8 +851,8 @@
         },
         {
           "name": "cuSaveEconomat",
-          "start": 468415,
-          "end": 471287,
+          "start": 468425,
+          "end": 471297,
           "deps": [
             "cuEconomatState",
             "cuCaptureEconomatDraft",
@@ -918,8 +918,8 @@
       "fragments": [
         {
           "name": "cuGroupReservationModal",
-          "start": 295800,
-          "end": 394087,
+          "start": 295810,
+          "end": 394097,
           "deps": [
             "cuStayScope",
             "cuMerchantSlug",
@@ -1331,8 +1331,8 @@
         },
         {
           "name": "cuRoomBatchEditor",
-          "start": 116751,
-          "end": 118827,
+          "start": 116761,
+          "end": 118837,
           "deps": [
             "cuTypes",
             "cuFloorRows",
@@ -1357,8 +1357,8 @@
         },
         {
           "name": "cuRoomEditor",
-          "start": 118830,
-          "end": 123017,
+          "start": 118840,
+          "end": 123027,
           "deps": [
             "cuState",
             "cuRoomStatus",
@@ -1390,8 +1390,8 @@
         },
         {
           "name": "cuTypesManager",
-          "start": 123020,
-          "end": 124482,
+          "start": 123030,
+          "end": 124492,
           "deps": [
             "cuState",
             "cuTypes",
@@ -1417,8 +1417,8 @@
         },
         {
           "name": "cuTypeEditor",
-          "start": 129264,
-          "end": 134296,
+          "start": 129274,
+          "end": 134306,
           "deps": [
             "cuState",
             "K",
@@ -1443,8 +1443,8 @@
         },
         {
           "name": "cuFloorsManager",
-          "start": 134468,
-          "end": 136157,
+          "start": 134478,
+          "end": 136167,
           "deps": [
             "cuState",
             "cuFloorRows",
@@ -1470,8 +1470,8 @@
         },
         {
           "name": "cuViewsAndCharsManager",
-          "start": 136160,
-          "end": 140783,
+          "start": 136170,
+          "end": 140793,
           "deps": [
             "cuState",
             "cuAllViews",
@@ -1498,8 +1498,8 @@
         },
         {
           "name": "cuFloorEditor",
-          "start": 142747,
-          "end": 144612,
+          "start": 142757,
+          "end": 144622,
           "deps": [
             "cuState",
             "cuFloorRows",
@@ -1524,8 +1524,8 @@
         },
         {
           "name": "cuRackBody",
-          "start": 169829,
-          "end": 183119,
+          "start": 169839,
+          "end": 183129,
           "deps": [
             "cuEnsureFilterVenue",
             "cuPendingBulk",
@@ -1597,8 +1597,8 @@
         },
         {
           "name": "cuFiltersModal",
-          "start": 183122,
-          "end": 186689,
+          "start": 183132,
+          "end": 186699,
           "deps": [
             "cuState",
             "cuFloorRows",
@@ -1629,8 +1629,8 @@
         },
         {
           "name": "cuBulkEditModal",
-          "start": 186719,
-          "end": 190595,
+          "start": 186729,
+          "end": 190605,
           "deps": [
             "cuSelectedNumbers",
             "toast",
@@ -1670,8 +1670,8 @@
         },
         {
           "name": "cuBulkReviewModal",
-          "start": 190598,
-          "end": 193876,
+          "start": 190608,
+          "end": 193886,
           "deps": [
             "cuBulkPlan",
             "cuSelectedNumbers",
@@ -1712,8 +1712,8 @@
         },
         {
           "name": "cuLoadPerformance",
-          "start": 195021,
-          "end": 195990,
+          "start": 195031,
+          "end": 196000,
           "deps": [
             "cuMerchantSlug",
             "cuPerfState",
@@ -1736,8 +1736,8 @@
         },
         {
           "name": "cuFoliosBody",
-          "start": 196235,
-          "end": 200631,
+          "start": 196245,
+          "end": 200641,
           "deps": [
             "cuWarmStays",
             "F",
@@ -1769,8 +1769,8 @@
         },
         {
           "name": "cuSejoursBody",
-          "start": 200634,
-          "end": 207303,
+          "start": 200644,
+          "end": 207313,
           "deps": [
             "cuStayView",
             "cuSejoursAvailabilityBody",
@@ -1808,8 +1808,8 @@
         },
         {
           "name": "cuDispoBody",
-          "start": 209511,
-          "end": 214394,
+          "start": 209521,
+          "end": 214404,
           "deps": [
             "cuState",
             "roomTypeOf",
@@ -1850,8 +1850,8 @@
         },
         {
           "name": "cuStayEditor",
-          "start": 268759,
-          "end": 284808,
+          "start": 268769,
+          "end": 284818,
           "deps": [
             "cuState",
             "cuTypes",
@@ -1884,8 +1884,8 @@
         },
         {
           "name": "cuOpenDossier",
-          "start": 286346,
-          "end": 294140,
+          "start": 286356,
+          "end": 294150,
           "deps": [
             "cuStayScope",
             "cuChannelMerchant",
@@ -1924,8 +1924,8 @@
         },
         {
           "name": "cuSubmitStay",
-          "start": 394091,
-          "end": 409523,
+          "start": 394101,
+          "end": 409533,
           "deps": [
             "cuStayScope",
             "tx",
@@ -1967,8 +1967,8 @@
         },
         {
           "name": "cuCancelStay",
-          "start": 409527,
-          "end": 411070,
+          "start": 409537,
+          "end": 411080,
           "deps": [
             "cuMerchantSlug",
             "cuStayScope",
@@ -2000,8 +2000,8 @@
         },
         {
           "name": "cuAwaitTariffAck",
-          "start": 421280,
-          "end": 422076,
+          "start": 421290,
+          "end": 422086,
           "deps": [
             "hotelCloud"
           ],
@@ -2020,8 +2020,8 @@
         },
         {
           "name": "cuLoadProduction",
-          "start": 433502,
-          "end": 434630,
+          "start": 433512,
+          "end": 434640,
           "deps": [
             "cuStayScope",
             "cuProductionState",
@@ -2051,8 +2051,8 @@
         },
         {
           "name": "cuChannelGuide",
-          "start": 448748,
-          "end": 450202,
+          "start": 448758,
+          "end": 450212,
           "deps": [
             "tx",
             "K",
@@ -2074,8 +2074,8 @@
         },
         {
           "name": "cuCaptureEconomatDraft",
-          "start": 452579,
-          "end": 453604,
+          "start": 452589,
+          "end": 453614,
           "deps": [
             "openDrawer",
             "cuEconomatState"
@@ -2107,8 +2107,8 @@
         },
         {
           "name": "cuIntelBody",
-          "start": 471290,
-          "end": 477011,
+          "start": 471300,
+          "end": 477021,
           "deps": [
             "cuWarmStays",
             "cuState",
