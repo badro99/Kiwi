@@ -233,7 +233,7 @@
   if (forgot) forgot.addEventListener('click', function () {
     /* The self-serve reset page: the merchant enters their email and the server
        sends a single-use link (functions/auth/forgot.js). Same flow as the web gate. */
-    var url = 'https://kiwi-os.com/reset.html?lang=' + encodeURIComponent(lang);
+    var url = 'https://kiwi-os.com/reset?lang=' + encodeURIComponent(lang);
     var ios = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.kiwiShell;
     if (ios && typeof ios.postMessage === 'function') ios.postMessage({ openURL:url });
     else window.open(url, '_blank', 'noopener');
@@ -786,6 +786,7 @@
         ctx.status = loginErr.hidden ? '' : loginErr.textContent; ctx.statusKind = ctx.status ? 'error' : '';
         ctx.actions.push(hostAction('login', loginBtn.textContent || tr('login'), 'primary', !loginBtn.disabled));
         if (!$('#staff-hint').hidden) { ctx.message = tr('staffHint'); ctx.actions.push(hostAction('staff-entry', tr('staffEntry'), 'secondary', true)); }
+        ctx.actions.push(hostAction('forgot', tr('forgot'), 'secondary', true));
         ctx.actions.push(hostAction('back', tr('back'), 'secondary', true));
       }
     } else if (state.step === 'role') {
@@ -868,6 +869,7 @@
     else if (id === 'manual') enterManual();
     else if (id === 'select-entry') enter(String(payload.id || ''));
     else if (id === 'staff-entry') go('equipe');
+    else if (id === 'forgot') { var forgotLink = $('#login-forgot'); if (forgotLink) forgotLink.click(); }
     else if (id === 'manual-return') $('#manual-return').click();
     else if (id === 'logout') $('#logout').click();
     else if (id === 'select-role') { var roleNode = $('.tile[data-role="' + String(payload.id || '').replace(/[^a-z]/g, '') + '"]'); if (roleNode) roleNode.click(); }

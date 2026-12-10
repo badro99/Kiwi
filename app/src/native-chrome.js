@@ -47,7 +47,26 @@
     return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) < 0.179;
   }
   var lastStatusBarStyle = '';
+  /* On a phone the app paints the staff sign-in ink (native-runtime.css,
+     .screen-pin), whatever the theme. The kit sign-in inside it reads the
+     --k-* tokens, which stay light in a light theme: its title went ink on
+     ink (10 Dec 2026). The kit's own answer is an inverse ground; set it
+     wherever the screen is really painted dark, measured, so a tablet that
+     paints it light keeps the light tokens. */
+  function groundKitIslands() {
+    var nodes = document.querySelectorAll('.k-team-screen');
+    for (var i = 0; i < nodes.length; i++) {
+      var rgb = (getComputedStyle(nodes[i]).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+      var dark = rgb.length >= 3 && (rgb.length < 4 || rgb[3] > 0.5) && (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) < 90;
+      if (dark !== (nodes[i].getAttribute('data-k-ground') === 'inverse')) {
+        if (dark) nodes[i].setAttribute('data-k-ground', 'inverse'); else nodes[i].removeAttribute('data-k-ground');
+      }
+    }
+  }
+  window.addEventListener('resize', groundKitIslands);
+
   function paintStatusBar() {
+    groundKitIslands();
     // SwiftUI setup has an ink background regardless of the web/system theme.
     var setup = document.body && document.body.classList.contains('native-shell-page');
     var till = /kiwi-caisse\.html$/i.test(location.pathname);

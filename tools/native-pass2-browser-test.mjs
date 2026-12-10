@@ -235,6 +235,30 @@ try {
     check(await page.evaluate(lang=>document.documentElement.lang===lang && window.__host.locale===lang,lang),'Team inherits native '+lang+' locale before any code entry');
     await context.close();
   }
+  // The staff sign-in on a phone: the app paints it ink in every theme, so the
+  // kit title and field must switch to the inverse ground with it. In a light
+  // theme the title used to stay ink on ink (10 Dec 2026). On a tablet the
+  // screen is painted light and the light tokens come back.
+  for (const dark of [false, true]) {
+    const {page,context}=await phone('fr',dark);
+    await page.evaluateOnNewDocument(()=>{ try { localStorage.setItem('kiwiNativeRole','equipe'); } catch (_) {} });
+    await page.goto(base+'/kiwi-serveur.html',{waitUntil:'networkidle2'});
+    await page.waitForSelector('.k-team-title',{visible:true,timeout:15000}).catch(()=>{});
+    const contrast = () => page.evaluate(() => {
+      const lum = (c) => { const v = (c.match(/[\d.]+/g) || []).slice(0, 3).map((x) => { x = x / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const screen = document.querySelector('.k-team-screen'), title = document.querySelector('.k-team-title');
+      if (!screen || !title) return 0;
+      const a = lum(getComputedStyle(title).color), b = lum(getComputedStyle(screen).backgroundColor);
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+    const phoneRatio = await contrast();
+    check(phoneRatio >= 7, `fr ${dark?'dark':'light'}: the phone staff sign-in title reads on its ink screen (contrast ${phoneRatio.toFixed(1)})`);
+    await page.setViewport({width:1024,height:1366,deviceScaleFactor:1,isMobile:true,hasTouch:true});
+    await new Promise((r)=>setTimeout(r,300));
+    const tabletRatio = await contrast();
+    check(tabletRatio >= 7, `fr ${dark?'dark':'light'}: the tablet staff sign-in title still reads once the screen is wider (contrast ${tabletRatio.toFixed(1)})`);
+    await context.close();
+  }
   // Isolated production-layout fixtures: application scripts are NOT run.
   // These are not authenticated sessions and cannot read or write a merchant.
   for (const [file,role,screen] of [['kiwi-serveur.html','Team','screen-main'],['kiwi-cuisine.html','Kitchen','screen']]) {

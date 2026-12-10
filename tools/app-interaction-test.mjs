@@ -425,9 +425,16 @@ async function fromRole(page, role = 'caisse') {
   await new Promise((r) => setTimeout(r, 120));
   let ctx = await lastCtx(p);
   const ids = (c) => (c && c.actions || []).map((x) => x.id).join();
-  ctx && ctx.kind === 'account' && ids(ctx) === 'login,back'
-    ? ok('native host: the owner sign-in carries only Sign in and Back')
+  ctx && ctx.kind === 'account' && ids(ctx) === 'login,forgot,back'
+    ? ok('native host: the owner sign-in carries Sign in, « Mot de passe oublié ? » and Back')
     : bad(`native owner sign-in actions wrong: ${ids(ctx)} (${ctx && ctx.kind})`);
+  // « Mot de passe oublié ? » on the native screen opens the reset page through the iOS shell.
+  await p.evaluate(() => { window.__opened = []; window.webkit = { messageHandlers: { kiwiShell: { postMessage: (m) => window.__opened.push(m) } } }; });
+  await p.evaluate(() => window.KiwiNativeHostAction({ action: 'forgot' }));
+  (await p.evaluate(() => (window.__opened || []).some((m) => /kiwi-os\.com\/reset\?lang=/.test(m && m.openURL || ''))))
+    ? ok('native host: « Mot de passe oublié ? » opens the reset page')
+    : bad('native forgot action opened nothing');
+  await p.evaluate(() => { delete window.webkit; });
   await p.evaluate(() => window.KiwiNativeHostAction({ action: 'login', email: 'wiam@example.ma', password: 'not-the-owner' }));
   await p.waitForFunction(() => !document.querySelector('#staff-hint').hidden, { timeout: 8000 })
     .then(() => ok('a wrong owner password shows « Vous êtes employé ? » with its own button'))
@@ -435,7 +442,7 @@ async function fromRole(page, role = 'caisse') {
   await p.evaluate(() => window.KiwiNativeHostRequestState());
   await new Promise((r) => setTimeout(r, 120));
   ctx = await lastCtx(p);
-  ctx && ids(ctx) === 'login,staff-entry,back' && /employé/.test(ctx.message)
+  ctx && ids(ctx) === 'login,staff-entry,forgot,back' && /employé/.test(ctx.message)
     ? ok('native host: the same hint replaces the intro and adds « Entrer comme employé »')
     : bad(`native staff hint wrong: ${ids(ctx)} «${ctx && ctx.message}»`);
   await p.evaluate(() => window.KiwiNativeHostAction({ action: 'back' }));
