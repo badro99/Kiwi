@@ -643,9 +643,13 @@ function postSale(entry) {
     var amountCents = entry.amountCents != null
       ? Math.round(Number(entry.amountCents))
       : Math.round(rawAmt * 100);
+    /* zeroPriced : un plat vendu 0 MAD par la carte, réglé « Offert » après un
+       code responsable (caisse/payment.js) · brut = remise = 0. */
+    var zeroPriced = entry.zeroPriced === true
+      && Number(entry.grossAmountCents) === 0 && Number(entry.discountAmountCents) === 0;
     var complimentary = entry.settlementKind === 'complimentary'
       && amountCents === 0
-      && Number(entry.grossAmountCents) > 0
+      && (Number(entry.grossAmountCents) > 0 || zeroPriced)
       && Number(entry.grossAmountCents) === Number(entry.discountAmountCents)
       && Array.isArray(entry.lines) && entry.lines.length > 0;
     /* Une vente réglée ENTIÈREMENT en avoir ne fait entrer aucun argent — la
@@ -774,6 +778,7 @@ function postSale(entry) {
     };
     if (Number(entry.deviceTs) > 0) body.deviceTs = Math.round(Number(entry.deviceTs)); // l'heure de l'appareil, à côté du ts corrigé
     if (complimentary) body.settlementKind = 'complimentary';
+    if (complimentary && zeroPriced) body.zeroPriced = true;
     if (storeCredit) {
       body.settlementKind = 'store-credit';
       body.creditAmountCents = Math.round(Number(entry.creditAmountCents));

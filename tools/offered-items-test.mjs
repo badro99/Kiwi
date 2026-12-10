@@ -45,7 +45,7 @@ ok(!/data-offer-uid/.test(ctx.offerPrice({ uid: 'p', kind: 'formula-part', qty: 
 ok(vm.runInContext(declaration(DISC, 'REMISE_PCTS') + ' REMISE_PCTS.join()', ctx) === '5,10,15,20,50,100', 'the restaurant remise offers 50 % and 100 % by default');
 const PAY = read('assets/caisse/payment.js');
 const payCtx = vm.createContext({ tenderInFlight: false, mode: 'vrap', selectedId: '', globalThis: {}, calls: [] });
-for (const name of ['billFullyOffered', 'settleOfferedBill']) vm.runInContext(declaration(PAY, name), payCtx);
+for (const name of ['billFullyOffered', 'billZeroPriced', 'settleComplimentary', 'settleOfferedBill', 'zeroPricedDiscount']) vm.runInContext(declaration(PAY, name), payCtx);
 const payRun = async (total, d) => {
   const calls = [];
   Object.assign(payCtx, { tenderInFlight: false, currentTotal: () => total, currentSaleLines: () => [], activeSaleDiscount: () => d,
@@ -59,6 +59,29 @@ ok(fullyOff.res === true && fullyOff.calls === 'tender:complimentary|toast:Addit
 ok((await payRun(0, null)).calls === 'toast:Addition vide', 'an empty bill still says « Addition vide »');
 ok((await payRun(0, { grossAmountCents: 4500, discountAmountCents: 3000 })).calls === 'toast:Addition vide', 'only a full discount settles at 0 MAD');
 ok((await payRun(10, { grossAmountCents: 4500, discountAmountCents: 4500 })).calls === 'toast:Addition vide', 'a bill with money still due never settles for free');
+/* Blue Tacos, 10 déc. 2026 : une formule vendue 0 MAD par la carte. Encaisser
+   demande un code responsable, puis règle « Offert » ; sans code, rien. */
+{
+  const staff = [{ name: 'Repas Staff', qty: 1, price: 0, total: 0, kind: 'formula' }, { name: 'Tacos Normal', qty: 1, price: 0, total: 0, kind: 'formula-part' }];
+  const run = async (lines, approve) => {
+    const calls = []; let seen = '';
+    Object.assign(payCtx, { tenderInFlight: false, zeroPricedApprover: '', currentTotal: () => 0, currentSaleLines: () => lines, activeSaleDiscount: () => null,
+      offeredValue: () => 0, currentCashier: { id: 'cashier-1' },
+      requireManager: (label, ok, ctxArg, opts) => { calls.push('mgr:' + label); if (approve) ok({ id: 'mem-manager-1', name: 'Selam', role: 'manager' }); else opts.onCancel(); },
+      finalizeTender: async (m) => { seen = payCtx.zeroPricedApprover; calls.push('tender:' + m); return 'complete'; },
+      toast: (m) => calls.push('toast:' + m), printSaleTicket: () => calls.push('print'), lastSaleEntry: () => ({}) });
+    const res = await payCtx.settleOfferedBill();
+    return { res, calls: calls.join('|'), seen, after: payCtx.zeroPricedApprover };
+  };
+  const yes = await run(staff, true);
+  ok(yes.res === true && yes.calls === 'mgr:Repas à 0 MAD · offert|tender:complimentary|toast:Addition offerte enregistrée|print',
+    'a meal the menu sells at 0 MAD asks a manager code, then settles as offered and prints');
+  ok(yes.seen === 'mem-manager-1' && yes.after === '', 'the approving manager is carried into the sale, then forgotten');
+  const no = await run(staff, false);
+  ok(no.res === false && no.calls === 'mgr:Repas à 0 MAD · offert', 'no manager code, no sale');
+  ok((await run([], true)).calls === 'toast:Addition vide', 'an empty basket still says « Addition vide », no code asked');
+  ok((await run([{ name: 'Tacos Normal', qty: 1, price: 0, total: 0, kind: 'formula-part' }], true)).calls === 'toast:Addition vide', 'a lone formula part is not a meal');
+}
 const FRAME = read('assets/caisse/till-frame.js');
 const frameCtx = vm.createContext({ money: (x) => Math.round((Number(x) || 0) * 100) / 100 + ' MAD', globalThis: {} });
 for (const name of ['tillKitOffer', 'tillKitOpenPay']) vm.runInContext(declaration(FRAME, name), frameCtx);

@@ -305,19 +305,52 @@
       const d = activeSaleDiscount(0, lines, mode !== 'vrap' ? selectedId : '');
       return !!(d && d.grossAmountCents > 0 && d.grossAmountCents === d.discountAmountCents);
     }
-    async function settleOfferedBill() {
-      const tr = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr;
-      if (tenderInFlight) return false;
-      if (!billFullyOffered()) { toast(tr('Addition vide')); return false; }
+    /* Une addition à 0 MAD parce que la CARTE vend ces plats à 0 : le « Repas
+       Staff » de Blue Tacos est une formule à 0 MAD dont le tacos et la boisson
+       n'ajoutent rien (10 déc. 2026). Il n'y a rien à remiser, donc pas de
+       remise de 100 % possible, et Encaisser disait « Addition vide » : le repas
+       ne partait pas en cuisine et le stock ne sortait pas. Il se règle
+       maintenant « Offert », après un code responsable, comme une remise
+       totale (record-sale.js porte l'approbation, le serveur vérifie que chaque
+       ligne vaut bien 0). */
+    let zeroPricedApprover = '';
+    /* La remise que record-sale.js inscrit pour ce repas : brut = remise = 0, l'auteur est le responsable. */
+    function zeroPricedDiscount(amount, method) {
+      if (amount !== 0 || method !== 'complimentary' || !zeroPricedApprover) return null;
+      return { grossAmountCents: 0, discountAmountCents: 0, discountKind: 'amount', discountPercent: null, discountReason: 'other', actorId: zeroPricedApprover, zeroPriced: true };
+    }
+    function billZeroPriced() {
+      if (currentTotal() > 0) return false;
+      const lines = currentSaleLines();
+      if (!Array.isArray(lines) || !lines.some((l) => l && l.kind !== 'formula-part' && +l.qty > 0)) return false;
+      const gross = lines.reduce((s, l) => s + (Number(l && (l.total != null ? l.total : (l.price || 0) * (l.qty || 0))) || 0), 0)
+        + (typeof offeredValue === 'function' ? offeredValue(lines) : 0);
+      return !(gross > 0);
+    }
+    async function settleComplimentary(tr) {
       tenderInFlight = true;
       let settled;
       try { settled = await finalizeTender('complimentary'); }
-      catch (_) { tenderInFlight = false; toast(tr('Encaissement à vérifier dans le journal avant de réessayer')); return false; }
+      catch (_) { tenderInFlight = false; zeroPricedApprover = ''; toast(tr('Encaissement à vérifier dans le journal avant de réessayer')); return false; }
       tenderInFlight = false;
+      zeroPricedApprover = '';
       if (settled !== 'complete') return false;
       toast(tr('Addition offerte enregistrée'));
       printSaleTicket(lastSaleEntry());
       return true;
+    }
+    async function settleOfferedBill() {
+      const tr = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr;
+      if (tenderInFlight) return false;
+      if (billFullyOffered()) return settleComplimentary(tr);
+      if (!billZeroPriced()) { toast(tr('Addition vide')); return false; }
+      return new Promise((resolve) => {
+        requireManager(tr('Repas à 0 MAD · offert'), (who) => {
+          if (tenderInFlight || !billZeroPriced()) { resolve(false); return; }
+          zeroPricedApprover = String((who && who.id) || currentCashier?.id || 'manager').replace(/[^A-Za-z0-9:_-]/g, '').slice(0, 96) || 'manager';
+          settleComplimentary(tr).then(resolve, () => resolve(false));
+        }, null, { onCancel: () => resolve(false) });
+      });
     }
     function updateRendu() {
       // The customer pays base + pourboire; rendu is computed off that.

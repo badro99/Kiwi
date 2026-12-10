@@ -23,7 +23,7 @@
         const paid = paidReceiptForCurrentTable(settlementTable);
         if (paid) { lastSaleId = paid.id; if (paid.saleHeldLocal) retryHeldSalesSafely(); return paid; }
       }
-      const discount = activeSaleDiscount(amount, lines, settlementTable);
+      const discount = activeSaleDiscount(amount, lines, settlementTable) || (typeof zeroPricedDiscount === 'function' ? zeroPricedDiscount(amount, method) : null);
       const complimentary = amount === 0 && discount
         && discount.grossAmountCents === discount.discountAmountCents
         && /^[A-Za-z0-9:_-]{1,96}$/.test(discount.actorId || '')

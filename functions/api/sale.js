@@ -135,7 +135,7 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
   // Legacy whole dirham column value (rounded for backward-compatibility)
   const amount = Math.round(amountCents / 100);
   const settlementKind = String((b && b.settlementKind) || '').slice(0, 24);
-  const complimentary = settlementKind === 'complimentary';
+  const complimentary = settlementKind === 'complimentary', zeroPriced = complimentary && b.zeroPriced === true; // plat à 0 MAD sur la carte (Repas Staff, Blue Tacos) : offert sur code responsable, brut = remise = 0, chaque ligne à 0
   /* ── LA VENTE RÉGLÉE ENTIÈREMENT EN AVOIR ─────────────────────────────────
    * Elle ne fait entrer AUCUN argent : la recette a été comptée le jour où
    * l'avoir a été émis, et la recompter ici doublerait le chiffre d'affaires.
@@ -188,8 +188,8 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
     discountReason = String(b.discountReason || '');
     discountActorId = String(b.actorId || '').slice(0, 96);
     if (!Number.isFinite(grossAmountCents) || !Number.isFinite(discountAmountCents)
-      || grossAmountCents <= 0 || grossAmountCents > MAX_AMOUNT_CENTS
-      || discountAmountCents <= 0 || discountAmountCents > grossAmountCents
+      || (zeroPriced ? grossAmountCents !== 0 || discountAmountCents !== 0 : grossAmountCents <= 0 || grossAmountCents > MAX_AMOUNT_CENTS
+        || discountAmountCents <= 0 || discountAmountCents > grossAmountCents)
       || grossAmountCents - discountAmountCents !== amountCents) return json({ error: 'bad-discount-amount' }, 400);
     if (!DISCOUNT_REASONS.has(discountReason)) return json({ error: 'bad-discount-reason' }, 400);
     if (!/^[A-Za-z0-9:_-]{1,96}$/.test(discountActorId) || /^\d{4}$/.test(discountActorId)) return json({ error: 'bad-discount-actor' }, 400);
@@ -418,7 +418,7 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
    * both read, so it gets the same treatment as every other field — bounded
    * length, bounded count, coerced types. A malformed or oversized basket
    * costs the line detail, never the sale. */
-  let lines = null, basketRows = null, basketFolded = false;
+  let lines = null, basketRows = null, basketFolded = false, basketAllZero = false;
   try {
     const raw = b && b.lines;
     if (Array.isArray(raw) && raw.length) {
@@ -524,7 +524,7 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
         const offered = Math.round(Math.max(0, Math.min(100000000, Number(l && (l.of ?? l.offered)) || 0)) * 100) / 100;
         if (offered > 0 && o.t === 0) o.of = offered;
         return o;
-      }).filter((l) => l.q > 0);
+      }).filter((l) => l.q > 0); basketAllZero = clean.length > 0 && clean.every((l) => l.t === 0);
       if (clean.length) {
         /* Un panier trop gros est réduit (détail facultatif retiré, queue
          * repliée en « N autres articles » qui garde chaque centime), jamais
@@ -537,7 +537,7 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
       }
     }
   } catch (_) { lines = null; }
-  if (complimentary && (!lines || method !== 'complimentary')) {
+  if (complimentary && (!lines || method !== 'complimentary' || (zeroPriced && !basketAllZero))) {
     return json({ error: 'bad-complimentary-settlement' }, 400);
   }
 

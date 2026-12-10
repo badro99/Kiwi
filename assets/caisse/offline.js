@@ -428,7 +428,7 @@
       if (e.reopenSnapshot && typeof e.reopenSnapshot === 'object') entry.reopenSnapshot = e.reopenSnapshot;
       if (e.visitClosed === true) entry.visitClosed = true;
       ['orderId', 'table', 'session', 'split', 'settlementKind', 'amountCents', 'grossAmountCents',
-        'discountAmountCents', 'discountReason', 'actorId', 'saleSyncPending', 'saleSyncError', 'saleHeldLocal'].forEach((key) => {
+        'discountAmountCents', 'discountReason', 'actorId', 'zeroPriced', 'saleSyncPending', 'saleSyncError', 'saleHeldLocal'].forEach((key) => {
         if (Object.prototype.hasOwnProperty.call(e, key)) entry[key] = e[key];
       });
       if (e.refundActor && typeof e.refundActor === 'object') {

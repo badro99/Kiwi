@@ -401,6 +401,39 @@ test('an offered item alone books a complimentary sale that keeps its value on t
   assert.equal(row?.amount_cents, 0, 'the server books 0 MAD of revenue');
   assert.equal(JSON.parse(row.lines)[0].of, 15, 'and the stored basket says the line was offered at 15 MAD');
 });
+/* Un plat que la CARTE vend 0 MAD (Blue Tacos, 10 déc. 2026 : la formule
+   « Repas Staff » à 0, tacos et boisson sans supplément). Rien à remiser :
+   Encaisser disait « Addition vide », le repas ne partait ni en cuisine ni
+   au stock. Approuvé par un code responsable (payment.js pose
+   zeroPricedApprover), il devient une vente « Offerte » à brut 0 ; sans
+   l'approbation il reste refusé, et le serveur refuse un « 0 MAD de carte »
+   dont une ligne vaut quelque chose. */
+test('a dish the menu sells at 0 MAD settles « Offert » once a manager approved it', async t => {
+  const f = await fixture(t);
+  const staff = [{ name: 'Repas Staff', qty: 1, price: 0, total: 0, kind: 'formula' }];
+  // The real helper from payment.js, in the till's shared script scope.
+  const pay = nativeFs.readFileSync('assets/caisse/payment.js', 'utf8'), at = pay.indexOf('function zeroPricedDiscount');
+  vm.runInContext(pay.slice(at, pay.indexOf('\n    }\n', at) + 6), f.ctx);
+  f.ctx.zeroPricedApprover = '';
+  assert.equal(f.ctx.recordSale(0, 'complimentary', 'À emporter', 0, staff, '', null, null), undefined,
+    'without a manager approval a 0 MAD bill is still not a sale');
+  f.ctx.zeroPricedApprover = 'mem-manager-1';
+  const entry = f.ctx.recordSale(0, 'complimentary', 'À emporter', 0, staff, '', null, null);
+  f.ctx.zeroPricedApprover = '';
+  assert.equal(entry?.kind, 'complimentary', 'the staff meal is booked as an offered sale');
+  assert.equal(entry.zeroPriced, true); assert.equal(entry.grossAmountCents, 0); assert.equal(entry.actorId, 'mem-manager-1');
+  await drain();
+  const row = f.db.prepare("SELECT amount_cents, method, gross_amount_cents, discount_amount_cents, lines FROM sales WHERE method='complimentary'").get();
+  assert.equal(row?.amount_cents, 0, 'the server books it at 0 MAD');
+  assert.equal(row.gross_amount_cents, 0); assert.equal(row.discount_amount_cents, 0);
+  assert.equal(JSON.parse(row.lines)[0].n, 'Repas Staff', 'and keeps the basket, so stock and food cost see the meal');
+  const priced = { id: 'zero-priced-lie', merchant, amount: 0, amountCents: 0, method: 'complimentary', label: 'x', ts: Date.now(),
+    settlementKind: 'complimentary', zeroPriced: true, grossAmountCents: 0, discountAmountCents: 0, discountReason: 'other',
+    actorId: 'mem-manager-1', lines: [{ n: 'Tacos Normal', q: 1, t: 40 }] };
+  assert.equal((await f.call('/api/sale', priced)).status, 400, 'a « 0 MAD on the menu » sale with a priced line is refused');
+  assert.equal((await f.call('/api/sale', { ...priced, id: 'zero-no-flag', zeroPriced: undefined, lines: [{ n: 'Repas Staff', q: 1, t: 0 }] })).status, 400,
+    'and a zero gross without the menu flag stays refused');
+});
 test('an offered item beside paid items lands in the sale discount', async t => {
   const f = await fixture(t);
   const entry = f.ctx.recordSale(30, 'cash', 'À emporter', 0,

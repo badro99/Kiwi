@@ -276,8 +276,8 @@
     "sha": "f3ffbff952ccce15"
   },
   "assets/caisse-accounting.js": {
-    "v": "78",
-    "sha": "0ff2edad54aa1382"
+    "v": "79",
+    "sha": "4aca9c4c7b20d92b"
   },
   "assets/caisse-app.js": {
     "v": "76",
@@ -320,8 +320,8 @@
     "sha": "473c55dba090f816"
   },
   "assets/caisse-lang.js": {
-    "v": "255",
-    "sha": "98eec488fe368db3"
+    "v": "256",
+    "sha": "1d279788d94ac6f7"
   },
   "assets/caisse-link.js": {
     "v": "29",
@@ -488,8 +488,8 @@
     "sha": "eade5b78c93b95a9"
   },
   "assets/caisse/offline.js": {
-    "v": "14",
-    "sha": "bd07bdbee9bf588d"
+    "v": "15",
+    "sha": "4e369d90160fe555"
   },
   "assets/caisse/orders.js": {
     "v": "2",
@@ -500,8 +500,8 @@
     "sha": "7fb34ead239f0edd"
   },
   "assets/caisse/payment.js": {
-    "v": "18",
-    "sha": "7ec899fdf5da1046"
+    "v": "19",
+    "sha": "9425b94c5d6f4b87"
   },
   "assets/caisse/receipts.js": {
     "v": "12",
@@ -1672,12 +1672,12 @@
     "sha": "8ab9b0cbb39f99cb"
   },
   "assets/live-link.js": {
-    "v": "152",
-    "sha": "3875a2950155c0e8"
+    "v": "153",
+    "sha": "aac303a44634388e"
   },
   "assets/live-link/queue-store.js": {
-    "v": "36",
-    "sha": "011878e85afe0ba9"
+    "v": "37",
+    "sha": "060e9e032ec25b82"
   },
   "assets/live-link/recovery-loader.js": {
     "v": "3",
