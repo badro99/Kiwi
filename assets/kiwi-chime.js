@@ -6,6 +6,9 @@
  *                sonne plus longtemps) et un petit rebond. Une commande en
  *                ligne, une commande QR. Net, court, moins d'une seconde.
  *  · « booking » la même pièce, plus grave et plus douce : une réservation.
+ *  · « bill »    la sonnette de comptoir (un coup franc, un second plus léger) :
+ *                un client demande l'addition depuis sa table. Quelqu'un attend
+ *                pour payer ; ce n'est pas encore de l'argent, donc pas la pièce.
  *  · « alert »   deux coups graves sur la même note : quelque chose demande la
  *                main (pont d'impression muet, validation du patron, écart de Z).
  *                Il appelle sans alarmer ; il ne ressemble jamais au son de l'argent.
@@ -88,6 +91,8 @@
    * chacun avec sa propre chute, très courte : ça tinte, ça ne sonne pas. */
   var COIN = [[1, 1, 0.35], [2.76, 0.5, 0.22], [5.4, 0.3, 0.12], [8.93, 0.15, 0.07]];
   var SOFT = [[1, 1, 0.75], [2.0, 0.22, 0.32], [3.0, 0.06, 0.16]];
+  /* La sonnette de comptoir : les partiels d'une cloche à main, longs. */
+  var DESK = [[1, 1, 1.5], [2.32, 0.5, 1.0], [4.25, 0.35, 0.6], [6.63, 0.2, 0.35], [9.38, 0.1, 0.2]];
   /* tick : [fréquence, volume] du choc de métal ; volume 0, pas de choc. */
   function strike(t, freq, vel, partials, length, tick) {
     partials.forEach(function (p) {
@@ -122,6 +127,10 @@
     booking: function (t) {
       strike(t, 1567.98, 0.5, COIN, 1.3, [5000, 0.15]);       // sol 6, plus grave
       strike(t + 0.1, 2093.0, 0.65, COIN, 2.2, [6000, 0.12]); // do 7, sans rebond
+    },
+    bill: function (t) {
+      strike(t, 1760, 1, DESK, 1, [8000, 0.3]);           // la 6, un coup franc
+      strike(t + 0.16, 1760, 0.35, DESK, 0.7, [0, 0]);    // le second, plus léger
     },
     alert: function (t) {
       strike(t, 659.25, 0.85, SOFT, 0.9);      // mi 5

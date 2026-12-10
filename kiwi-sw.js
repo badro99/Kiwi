@@ -18,7 +18,7 @@
 'use strict';
 var CACHE = 'kiwi-app-v674';
 var SHELL = [
-  '/assets/kiwi-chime.js?v=3',
+  '/assets/kiwi-chime.js?v=4',
   '/assets/search-records.js?v=3',
   '/assets/notifications-feed.js?v=9',
   '/assets/pos-boutique/register.js?v=3',
@@ -299,7 +299,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
-  '/assets/pages/dashboard-startup.js?v=559',
+  '/assets/pages/dashboard-startup.js?v=560',
   '/assets/pages/dashboard-loader.js?v=199',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=15',
@@ -446,7 +446,7 @@ var SHELL = [
   '/assets/caisse/menu-pills.css?v=1',
   '/assets/pos-mobile.css?v=19',
   '/assets/caisse-motion.js?v=8',
-  '/assets/caisse-pwa.js?v=638',
+  '/assets/caisse-pwa.js?v=639',
   '/assets/vendor/dexie.min.js?v=1',
   '/assets/offline-db.js?v=14',
   '/assets/platform-kernel.js?v=6',
@@ -626,7 +626,7 @@ var SHELL = [
   '/assets/orderpro-publish.js?v=10',
   '/assets/orderpro-panel.js?v=6',
   '/assets/orderpro-inbox.js?v=57',
-  '/assets/service-requests.js?v=7',
+  '/assets/service-requests.js?v=8',
   '/assets/owner-ask.js?v=4',
   /* Le relais cuisine · la caisse pose ses bons, la tablette du passe les lit.
      Dans la coquille pour les deux pages : c'est lui qui porte la file de

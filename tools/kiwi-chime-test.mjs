@@ -44,13 +44,16 @@ function chimeWorld({ active = true, store = new Map(), lang = 'fr', audio = tru
 
 await ok('three sounds, the signature two coins and a bounce, the alert on one low note', () => {
   const w = chimeWorld();
-  assert.deepEqual(Array.from(w.K.kinds), ['order', 'booking', 'alert']);
+  assert.deepEqual(Array.from(w.K.kinds), ['order', 'booking', 'bill', 'alert']);
   assert.equal(w.K.play('order'), true);
   /* four partials per coin: the first of each is the note */
   assert.deepEqual([w.log[0], w.log[4], w.log[8]], [2093, 2637.02, 2637.02], 'do, mi, then the bounce');
   assert.equal(w.log.length, 12);
   w.log.length = 0; w.K.play('booking');
   assert.deepEqual([w.log[0], w.log[4]], [1567.98, 2093], 'the booking is the same coin, lower, no bounce');
+  w.log.length = 0; w.K.play('bill');
+  assert.deepEqual([w.log[0], w.log[5]], [1760, 1760], 'the bill request is the counter bell: one firm tap, a lighter second');
+  assert.ok(!w.log.some((f) => f === 2093 || f === 2637.02), 'a bill asked for is not money yet, so not the coin');
   w.log.length = 0; w.K.play('alert');
   assert.ok(w.log.includes(659.25) && !w.log.some((f) => f === 2093 || f === 2637.02), 'the alert never sounds like money');
   assert.equal(w.log.filter((f) => f === 659.25).length, 2, 'two strikes on the same note');

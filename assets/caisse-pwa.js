@@ -31,7 +31,7 @@
      commande en ligne ; sans lui, son ancien double bip. Chargé d'ici, pas par
      une balise : la coquille est au plafond de balises <script>. */
   var ch = document.createElement('script');
-  ch.src = '/assets/kiwi-chime.js?v=3';
+  ch.src = '/assets/kiwi-chime.js?v=4';
   ch.defer = true;
   document.head.appendChild(ch);
 

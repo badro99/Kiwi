@@ -85,6 +85,12 @@
       mount(); render();
       const fresh = requests.filter(r => !seen.has(r.id));
       fresh.forEach(r => seen.add(r.id));
+      /* Un client demande l'addition depuis sa table : la caisse sonne (la
+         sonnette de comptoir, assets/kiwi-chime.js). Seulement une demande de
+         moins de deux minutes : rouvrir la caisse ne resonne pas l'après-midi. */
+      if (fresh.some(r => r.action === 'ask-bill' && Date.now() - Number(r.ts) < 120000)) {
+        try { document.dispatchEvent(new CustomEvent('kiwi:chime', { detail: { kind: 'bill' }, cancelable: true })); } catch (_) {}
+      }
       if (fresh.length) config.notify?.(fresh.length === 1 ? 'Table ' + fresh[0].table + ' · ' + label(fresh[0]) : fresh.length + ' demandes clients à traiter');
     }, reset,
   };

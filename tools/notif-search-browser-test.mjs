@@ -182,7 +182,7 @@ await h.S.run('the till loads the Kiwi sound and takes the order event from its 
   t.watch(page);
   t.step('open the demo till; the PWA bootstrap brings the sound without a new script tag');
   await page.goto(h.base + '/kiwi-caisse.html', { waitUntil: 'load', timeout: 60000 });
-  await page.waitForFunction(() => window.KiwiChime && window.KiwiChime.kinds.length === 3, { timeout: 30000 });
+  await page.waitForFunction(() => window.KiwiChime && window.KiwiChime.kinds.includes('bill'), { timeout: 30000 });
   t.step('a tap on the till, then the event orderpro-inbox sends for a new order');
   await page.mouse.click(5, 5);
   const taken = await page.evaluate(() => { const e = new CustomEvent('kiwi:chime', { detail: { kind: 'order' }, cancelable: true }); document.dispatchEvent(e); return e.defaultPrevented; });

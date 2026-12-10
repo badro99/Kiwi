@@ -41,7 +41,9 @@ async function pageFor() {
     }
     return req.abort();
   });
-  await page.goto('https://kiwi.test/fixture');await page.addScriptTag({content:source});return page;
+  await page.goto('https://kiwi.test/fixture');await page.addScriptTag({content:source});
+  /* Every sound the inbox asks for (assets/kiwi-chime.js plays them on the till). */
+  await page.evaluate(()=>{window.chimes=[];document.addEventListener('kiwi:chime',e=>chimes.push(e.detail.kind));});return page;
 }
 async function ingest(page,snapshot=data) {
   await page.evaluate(snapshot=>{window.alerts=window.alerts||[];KiwiServiceRequests.ingest(snapshot,{merchant:'fixture',notify:message=>alerts.push(message),openTable:table=>window.openedTable=table});},snapshot);
@@ -58,6 +60,7 @@ try {
   await ingest(cashier);await ingest(waiter);
   assert.equal(await cashier.$eval('#ksr-chip strong', (e) => e.textContent),'2');
   await ingest(cashier);assert.equal(await cashier.evaluate(()=>alerts.length),1,'Polling must not repeat alerts');
+  assert.deepEqual(await cashier.evaluate(()=>chimes),['bill'],'A customer asking for the bill rings the till once; a waiter call does not, a repeated poll does not');
   await use(cashier);
   for(const [name,width,height] of [['desktop',1440,900],['tablet',834,1112],['phone',390,844]]){
     await cashier.setViewport({width,height});await cashier.click('#ksr-chip');
@@ -83,8 +86,11 @@ try {
   await use(cashier);await ingest(cashier);assert.ok(await isHidden(cashier,'#ksr-chip'));
   await ingest(cashier,{ok:true,rev:10,requests:[{id:'unsafe',table:'<img src=x onerror=alert(1)>',action:'ask-bill',ts:Date.now()}]});
   assert.equal(await count(cashier,'#ksr-list img'),0,'Table labels are escaped');
+  const rung=await cashier.evaluate(()=>chimes.length);
+  await ingest(cashier,{ok:true,rev:11,requests:[{id:'old',table:'3',action:'ask-bill',ts:Date.now()-600000}]});
+  assert.equal(await cashier.evaluate(()=>chimes.length),rung,'A request already ten minutes old (a reopened till) stays quiet');
   await cashier.evaluate(()=>KiwiServiceRequests.reset());assert.ok(await isHidden(cashier,'#ksr-chip'));
   assert.equal(await dialogOpen(cashier),false);
   assert.deepEqual(errors,[]);
-  console.log('✓ Shared request UI: desktop/tablet/phone, 44px targets, keyboard modal, dedup, failed acknowledgement, cross-device handling, stale polls, escaping, reset');
+  console.log('✓ Shared request UI: the bill request rings, desktop/tablet/phone, 44px targets, keyboard modal, dedup, failed acknowledgement, cross-device handling, stale polls, escaping, reset');
 } finally {await browser.close();}
