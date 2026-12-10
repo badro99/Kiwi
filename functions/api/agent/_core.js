@@ -1,4 +1,5 @@
 import { json, activeAccountSession, namedOperatorId } from '../../auth/_lib.js';
+import { sessionTierAtLeast } from '../../auth/_session-tier.js';
 
 export const SCOPES = ['overview:read', 'sales:read', 'catalog:read', 'hotel:read', 'clients:read', 'clients:create',
   'orders:read', 'tables:read', 'payments:read', 'cash:read', 'operations:read', 'operations:write'];
@@ -44,6 +45,10 @@ export async function owner(request, env, merchant) {
   if (!env?.DB || !env?.AUTH_SECRET || !merchant) return null;
   const session = await activeAccountSession(request, env);
   if (!session?.aid) return null;
+  /* Le compte du patron reste ouvert au comptoir : un gérant ou une réception
+   * qui l'a déverrouillé avec SON code n'émet ni n'approuve de clé d'agent
+   * (CodeRabbit, 9 déc. 2026). Seul le palier propriétaire, verrou levé. */
+  if (!(await sessionTierAtLeast(request, env, 'owner'))) return null;
   try {
     const row = await env.DB.prepare(`SELECT m.account_id, m.status, a.session_epoch
       FROM merchant_config m JOIN accounts a ON a.id = m.account_id WHERE m.merchant = ?`)

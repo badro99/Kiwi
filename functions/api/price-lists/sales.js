@@ -31,7 +31,7 @@ export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const merchant = str(url.searchParams.get('merchant'), 64);
   if (!merchant) return json({ error: 'merchant-required' }, 400);
-  if (!(await canManage(request, env, merchant, DEPS))) return json({ error: 'forbidden' }, 403);
+  if (!(await canManage(request, env, merchant, DEPS, 'reports.revenue'))) return json({ error: 'forbidden' }, 403);
   const days = Math.max(1, Math.min(90, Math.round(Number(url.searchParams.get('days')) || 30)));
   const since = Date.now() - days * DAY;
   const names = new Map((await visibleLists(env, merchant, { archived: true })).map((l) => [l.id, l.name]));

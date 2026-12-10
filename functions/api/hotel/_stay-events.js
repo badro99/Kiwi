@@ -4,6 +4,8 @@ import {
   operatorActor, readCookie, readSession,
 } from '../../auth/_lib.js';
 import { stayOptions } from './_stay-options.js';
+import { ownerMerchant } from '../_private.js';
+import { sessionTierAtLeast } from '../../auth/_session-tier.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const COUNTRY = /^[A-Z]{2}$/;
@@ -102,7 +104,12 @@ export function stayEventPayload(booking) {
 export async function resolveStayActor(request, env, merchant, terminalId = '') {
   try {
     const session = await readSession(readCookie(request, SESS_COOKIE), env.AUTH_SECRET);
-    if (session?.aid) return { id: text(session.aid, 96), role: 'owner' };
+    /* N'importe quelle session ne valait « owner » : un compte Kiwi sans
+     * rapport avec ce commerce, posé à côté d'un cookie de caisse, approuvait
+     * un prix d'hôtel (CodeRabbit, 9 déc. 2026). Il faut le compte qui possède
+     * CE commerce, au palier propriétaire ; sinon on juge comme sans session. */
+    if (session?.aid && merchant && (await ownerMerchant(request, env, merchant)) === merchant
+        && await sessionTierAtLeast(request, env, 'owner')) return { id: text(session.aid, 96), role: 'owner' };
   } catch (_) {}
   try {
     if (terminalId && await isTerminalFor(request, env, merchant, terminalId)) {

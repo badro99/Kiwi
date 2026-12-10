@@ -12,7 +12,7 @@ import {
 } from '../auth/_lib.js';
 import { tenantFor } from './_private.js';
 import { resolvePoSupplier, purchaseMovementPlan } from './_suppliers.js';
-import { sessionTierAtLeast } from '../auth/_session-tier.js';
+import { sessionTier, sessionTierAtLeast } from '../auth/_session-tier.js';
 
 const ACTIONS = {
   notification: new Set(['send-email', 'send-whatsapp', 'send-sms', 'send-receipt', 'send-reminder', 'send-link', 'set-preferences']),
@@ -240,7 +240,13 @@ async function actorFor(request, env, merchant) {
      * retombe sur l'opérateur, l'employé, puis la caisse — dont le rôle est
      * volontairement réduit à ['read:device','action:reprint']. */
     if (session && session.aid && await sessionOwnsMerchant(env, session.aid, merchant)) {
-      return { kind: 'owner', role: 'owner', name: 'Propriétaire' };
+      /* Posséder le marchand ne suffit pas : la session du compte reste ouverte
+       * au comptoir, et qui l'a déverrouillée compte (CodeRabbit, 9 déc. 2026).
+       * Propriétaire = tout ; gérant = le rôle gérant ; réception ou tableau
+       * verrouillé = rien ici, on retombe sur l'employé ou la caisse. */
+      const st = await sessionTier(request, env);
+      if (st.tier === 'owner') return { kind: 'owner', role: 'owner', name: 'Propriétaire' };
+      if (st.tier === 'manager') return { kind: 'owner', role: 'manager', name: 'Gérant' };
     }
   } catch (_) {}
   try { if (await isOperator(request, env)) return { kind: 'operator', role: 'operator', name: 'Opérateur Kiwi' }; } catch (_) {}

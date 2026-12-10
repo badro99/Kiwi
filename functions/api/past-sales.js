@@ -36,6 +36,7 @@
  * ─────────────────────────────────────────────────────────────────────────── */
 import { isOperator, json } from '../auth/_lib.js';
 import { ownerMerchant, storeOperationalState } from './_private.js';
+import { sessionTierAtLeast } from '../auth/_session-tier.js';
 import {
   addBusinessDays, businessBoundary, businessDate, merchantCutoff, merchantZone,
 } from './_business-day.js';
@@ -65,7 +66,10 @@ export async function authorise(request, env, asked, write) {
   asked = String(asked == null ? '' : asked).slice(0, 64).trim();
   if (!asked) return '';
   const owner = await ownerMerchant(request, env, asked, write ? { strict: true } : undefined);
-  if (owner) return owner;
+  /* L'historique des ventes, c'est le livre : le réécrire appartient au palier
+   * propriétaire, le lire au gérant (comme les rapports). Une réception ou un
+   * tableau verrouillé au comptoir n'y touche pas (CodeRabbit, 9 déc. 2026). */
+  if (owner) return (await sessionTierAtLeast(request, env, write ? 'owner' : 'manager')) ? owner : '';
   let operator = false;
   try { operator = await isOperator(request, env); } catch (_) { operator = false; }
   if (!operator) return '';

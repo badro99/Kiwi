@@ -38,7 +38,7 @@ export async function onRequestPost({ request, env }) {
   if (!b || typeof b !== 'object') return json({ error: 'bad-json' }, 400);
   const merchant = str(b.merchant, 64);
   if (!merchant) return json({ error: 'merchant-required' }, 400);
-  if (!(await canManage(request, env, merchant, DEPS))) return json({ error: 'forbidden' }, 403);
+  if (!(await canManage(request, env, merchant, DEPS, 'customers.edit'))) return json({ error: 'forbidden' }, 403);
   const rows = Array.isArray(b.assign) ? b.assign : [{ clientId: b.clientId, listId: b.listId }];
   if (!rows.length || rows.length > 2000) return json({ error: 'bad-rows' }, 400);
   const lists = new Map(), now = Date.now(), stmts = [];

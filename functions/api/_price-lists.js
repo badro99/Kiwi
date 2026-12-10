@@ -17,6 +17,7 @@
 // conversion se fait une fois, ici (Math.round(MAD × 100)).
 
 import { __test as catalogFns } from './catalog.js';
+import { sessionMay } from './_permissions.js';
 import { loadParts } from './_catalog-parts.js';
 import { catalogFamily } from './_catalog-family.js';
 
@@ -279,11 +280,16 @@ export async function tablesReady(env) {
   catch (_) { return false; }
 }
 
-export async function canManage(request, env, merchant, deps) {
+/* `perm` : le droit par personne que ce geste demande (_permissions.js). Le
+ * palier gérant ne suffit plus quand le patron a retiré ce droit à la personne
+ * qui a déverrouillé (CodeRabbit, 9 déc. 2026) : catalog.price pour un prix,
+ * reports.revenue pour lire des ventes, customers.edit pour une cliente. */
+export async function canManage(request, env, merchant, deps, perm = 'catalog.price') {
   const { isOperator, sessionTierAtLeast, ownerMerchant } = deps;
   try { if (await isOperator(request, env)) return true; } catch (_) { /* pas opérateur */ }
   try { if (!(await sessionTierAtLeast(request, env, 'manager'))) return false; } catch (_) { return false; }
-  try { return (await ownerMerchant(request, env, merchant, { strict: true })) === merchant; } catch (_) { return false; }
+  try { if ((await ownerMerchant(request, env, merchant, { strict: true })) !== merchant) return false; } catch (_) { return false; }
+  try { return !!(await (deps.sessionMay || sessionMay)(request, env, merchant, perm, true)).ok; } catch (_) { return false; }
 }
 
 export function newListId() {

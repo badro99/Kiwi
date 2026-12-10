@@ -1,4 +1,5 @@
 import { sessionGuard } from './_permissions.js';
+import { sessionTierAtLeast } from '../auth/_session-tier.js';
 import { resolveClientId } from './clients.js';
 // /api/store-credits — server-authoritative Maison store-credit ledger.
 //
@@ -47,7 +48,10 @@ async function mayCancelCredit(request, env, merchant) {
   try { if (await isOperator(request, env)) return true; } catch (_) {}
   try {
     const session = await readSession(readCookie(request, SESS_COOKIE), env && env.AUTH_SECRET);
-    if (session && session.aid && await storeOwner(env, merchant) === session.aid) return true;
+    /* Le compte du patron, au palier gérant au moins : une réception ou un
+       tableau verrouillé au comptoir passe par le code d'un responsable,
+       comme une caisse (CodeRabbit, 9 déc. 2026). */
+    if (session && session.aid && await storeOwner(env, merchant) === session.aid) return sessionTierAtLeast(request, env, 'manager');
   } catch (_) {}
   try {
     const employee = await activeEmployee(request, env, merchant);
