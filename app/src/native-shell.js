@@ -967,6 +967,12 @@
     if (role && !manual && !forceSetup && ls('kiwi:native:identity-revoked:v1') !== '1') { location.replace(ROLES[role]); return; }
     clearBoot();
     shell.hidden = false;
+    /* « Changer de rôle » opens ?choose. The four-role launcher is for a device
+       already tied to the shop (owner signed in, or a till or kitchen paired
+       by code). A phone with neither, such as a staff member's who tapped the
+       wrong door, gets the « Qui utilise cet appareil ? » screen back instead
+       of Till and Dashboard tiles it cannot open (10 Dec 2026). */
+    if (manual && !(ls('kiwiNativeMerchant') === '1' || ls('kiwiPaired') || ls('kiwiPairedVenue'))) manual = false;
     if (manual) enterManual(); else showStep('welcome');
     try { window.dispatchEvent(new CustomEvent('kiwi:native-ready')); } catch (_) {}
     refreshAccount();

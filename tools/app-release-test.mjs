@@ -97,6 +97,13 @@ check('Info.plist declares camera usage (delivery notes, floor plan, hotel guest
   plist.includes('NSCameraUsageDescription'));
 check('the camera purpose does not promise a barcode scan WebKit cannot do',
   !/code-barres|barcode/i.test(plist.match(/<key>NSCameraUsageDescription<\/key>\s*<string>([^<]*)/)?.[1] || 'barcode'));
+// iOS shows the translated purpose, not the Info.plist one: each must name the
+// QR scan that links a kitchen or waiter device, the first place it is asked.
+for (const lang of ['fr', 'en', 'ar']) {
+  const strings = fs.readFileSync(new URL(`../app/ios/App/App/${lang}.lproj/InfoPlist.strings`, import.meta.url), 'utf8');
+  const camera = (strings.match(/"NSCameraUsageDescription" = "([^"]*)"/) || [])[1] || '';
+  check(`${lang}: the camera purpose names the QR scan and promises no barcode`, /QR/.test(camera) && !/code-barres|barcode|باركود/i.test(camera));
+}
 check('Info.plist declares Face ID usage for biometric idle unlock',
   plist.includes('<key>NSFaceIDUsageDescription</key>'));
 check('Info.plist lists the three store languages', /CFBundleLocalizations[\s\S]*<string>fr<\/string>[\s\S]*<string>en<\/string>[\s\S]*<string>ar<\/string>/.test(plist));

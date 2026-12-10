@@ -414,6 +414,20 @@ async function fromRole(page, role = 'caisse') {
     .catch(() => bad('the staff door did not open Kiwi Team'));
   await p.closeCtx();
 
+  // « Changer de rôle » (?choose): the four-role launcher only for a device tied to the shop.
+  p = await openShell({ me: 'login' });
+  await p.goto(`${BASE}/index.html?choose=1`, { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => !document.querySelector('#step-welcome').hidden || !document.querySelector('#step-role').hidden, { timeout: 8000 }).catch(() => {});
+  (await p.evaluate(() => !document.querySelector('#step-welcome').hidden && document.querySelector('#step-role').hidden))
+    ? ok('« Changer de rôle » on a phone with no owner and no pairing shows « Qui utilise cet appareil ? »')
+    : bad('« Changer de rôle » without owner or pairing still opens the four-role launcher');
+  await p.evaluate(() => localStorage.setItem('kiwiNativeMerchant', '1'));
+  await p.goto(`${BASE}/index.html?choose=1`, { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => !document.querySelector('#step-role').hidden, { timeout: 8000 })
+    .then(() => ok('« Changer de rôle » on an owner device keeps the four-role launcher'))
+    .catch(() => bad('owner device lost the four-role launcher on « Changer de rôle »'));
+  await p.closeCtx();
+
   // A wrong owner password: the staff hint and its button appear, on the web and for the native host.
   p = await openShell({ me: 'login', login: { status: 401, body: { error: 'bad-creds' } } });
   await p.evaluateOnNewDocument(hostCapture);
