@@ -10,12 +10,15 @@
  * Le patron ou un responsable connecté au tableau de bord seulement : la
  * caisse n'envoie pas de carte (ses ruptures partent seules, voir
  * functions/api/menu/availability.js). */
+import { sessionTierAtLeast } from '../../../auth/_session-tier.js';
 import { entitledMerchant, json } from '../../../auth/_lib.js';
 import { buildGlovoMenu, MENU_UPLOADS_PER_DAY, pushGlovoMenu, readKiwiMenu, syncGlovoItems, verifyGlovoBulk, verifyGlovoMenu } from './_glovo-menu.js';
 import { storesOf } from './_glovo-ops.js';
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const owner = async (request, env, asked) => SLUG.test(asked) && (await entitledMerchant(request, env, asked)) === asked;
+/* Publier la carte sur Glovo : la session du compte au palier gérant au moins (CodeRabbit #205). */
+const owner = async (request, env, asked) => SLUG.test(asked) && (await entitledMerchant(request, env, asked)) === asked
+  && sessionTierAtLeast(request, env, 'manager');
 const parse = (t) => { try { return JSON.parse(t || 'null'); } catch (_) { return null; } };
 
 export async function onRequestGet({ request, env }) {

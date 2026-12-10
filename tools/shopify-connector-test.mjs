@@ -515,7 +515,7 @@ ok('a missing row is not a grant', isClientCredentials(null) === false);
 {
   const direct = read('functions/api/shopify/connect-direct.js');
   ok('connect-direct demands an owner session',
-    direct.includes("tenantFor(request, env, body && body.merchant, { strict: true })"));
+    direct.includes("ownerMerchant(request, env, body && body.merchant, { strict: true })") && !direct.includes('tenantFor(request'));
   ok('connect-direct refuses to run unconfigured',
     direct.includes("return json({ error: 'shopify-not-configured' }, 503);"));
   ok('connect-direct stores a NULL refresh token to mark the grant',

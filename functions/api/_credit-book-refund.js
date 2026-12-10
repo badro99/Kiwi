@@ -1,5 +1,6 @@
 // Refunds are owner-authorized bank payments, never offline debt edits.
 import { activeAccountSession, json } from '../auth/_lib.js';
+import { sessionTierAtLeast } from '../auth/_session-tier.js';
 
 export function creditBook(doc) { return doc?.verticals?.epicerie?.data?.carnet || []; }
 const cents = h => Math.round(Number(h.amt) * 100);
@@ -82,6 +83,7 @@ export async function refundCreditBook(request, env, merchant, body) {
   const session = await activeAccountSession(request, env);
   const owner = session && await env.DB.prepare('SELECT account_id FROM merchant_config WHERE merchant = ?').bind(merchant).first();
   if (!session || owner?.account_id !== session.aid) return json({error:'owner-required'},403);
+  if (!(await sessionTierAtLeast(request, env, 'owner'))) return json({error:'owner-required'},403);   // le palier, pas seulement le compte (CodeRabbit #17)
   const id = String(body.id || ''), clientId = String(body.clientId || ''), amount = Number(body.amountCents);
   if (!/^[A-Za-z0-9_:.-]{6,64}$/.test(id) || !clientId || !Number.isSafeInteger(amount) || amount < 1 || amount > 20000000 || body.method !== 'transfer') return json({error:'bad-credit-refund'},400);
   /* The book lives in its own document (_credit-book-store.js). Until the

@@ -10,6 +10,7 @@
 // operator's): entitledMerchant without the till. The key is checked against
 // Ozon before it is stored, stored encrypted, and never sent back: the reply
 // shows the last three digits of the customer id and nothing of the key.
+import { sessionTierAtLeast } from '../../auth/_session-tier.js';
 import { json, sealKey, readAccount, ozonCall, exactMerchant, CUSTOMER_RE, KEY_RE } from './_lib.js';
 
 const view = (row) => row
@@ -17,6 +18,14 @@ const view = (row) => row
   : { connected: false };
 
 const merchantOf = exactMerchant;
+/* Brancher, changer ou couper le compte Ozon (sa clé encaisse le contre-remboursement) :
+   le palier du patron, pas n'importe quelle session du compte. Ce chemin est ouvert au
+   tableau de bord verrouillé (COUNTER_PATHS) pour la lecture de la caisse ; l'écriture
+   relit le palier ici (CodeRabbit #51, 10 déc. 2026). */
+async function ownerOf(request, env, asked) {
+  const merchant = await exactMerchant(request, env, asked, false);
+  return merchant && (await sessionTierAtLeast(request, env, 'owner')) ? merchant : '';
+}
 async function body(request) { try { return await request.json(); } catch (_) { return null; } }
 
 export async function onRequestGet({ request, env }) {
@@ -30,7 +39,7 @@ export async function onRequestPost({ request, env }) {
   if (!env || !env.DB) return json({ error: 'no-db' }, 503);
   const b = await body(request);
   if (!b) return json({ error: 'bad-json' }, 400);
-  const merchant = await merchantOf(request, env, b.merchant, false);
+  const merchant = await ownerOf(request, env, b.merchant);
   if (!merchant) return json({ error: 'forbidden-merchant' }, 403);
   const customerId = String(b.customerId || '').trim();
   const apiKey = String(b.apiKey || '').trim();
@@ -59,7 +68,7 @@ export async function onRequestPatch({ request, env }) {
   if (!env || !env.DB) return json({ error: 'no-db' }, 503);
   const b = await body(request);
   if (!b) return json({ error: 'bad-json' }, 400);
-  const merchant = await merchantOf(request, env, b.merchant, false);
+  const merchant = await ownerOf(request, env, b.merchant);
   if (!merchant) return json({ error: 'forbidden-merchant' }, 403);
   const r = await env.DB.prepare('UPDATE ozon_accounts SET pickup_mode = ?, updated_ts = ? WHERE merchant = ?')
     .bind(Number(b.pickupMode) === 1 ? 1 : 0, Date.now(), merchant).run();
@@ -69,7 +78,7 @@ export async function onRequestPatch({ request, env }) {
 
 export async function onRequestDelete({ request, env }) {
   if (!env || !env.DB) return json({ error: 'no-db' }, 503);
-  const merchant = await merchantOf(request, env, new URL(request.url).searchParams.get('merchant'), false);
+  const merchant = await ownerOf(request, env, new URL(request.url).searchParams.get('merchant'));
   if (!merchant) return json({ error: 'forbidden-merchant' }, 403);
   await env.DB.prepare('DELETE FROM ozon_accounts WHERE merchant = ?').bind(merchant).run();
   return json({ ok: true, connected: false });

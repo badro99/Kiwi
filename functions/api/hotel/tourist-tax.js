@@ -89,7 +89,7 @@ export async function onRequestPost({ request, env }) {
   if (!env.DB) return reply({ error: 'not-configured' }, 503);
   let b; try { b = await request.json(); } catch (_) { return reply({ error: 'bad-json' }, 400); }
   if (b?.action !== 'rates') return reply({ error: 'bad-action' }, 400);
-  const merchant = await authorize(request, env, String(b.merchant || '').slice(0, 64));
+  const merchant = await authorize(request, env, String(b.merchant || '').slice(0, 64), 'manager');
   if (!merchant) return reply({ error: 'unauthorized' }, 401);
   const state = await storeOperationalState(env, merchant);
   if (!state.ok || state.suspended || state.pending) return reply({ error: 'forbidden' }, 403);

@@ -1,9 +1,14 @@
+import { sessionTierAtLeast } from '../../auth/_session-tier.js';
 import { json, entitledMerchant } from '../../auth/_lib.js';
 import { tenantFor } from '../_private.js';
 import { FEATURE, account, contract, readCommercial, quote, text, problem } from './_commercial.js';
 
-export async function authorize(request, env, merchant) {
+export async function authorize(request, env, merchant, need) {
   if (!env.DB || !env.AUTH_SECRET) return '';
+  /* `need` : le palier qu'une ÉCRITURE de réglage exige (tarifs, taxe de séjour). Ces
+     chemins sont ouverts au tableau de bord verrouillé ou au palier réception pour la
+     lecture ; le compte qui possède l'hôtel ne suffit pas à changer un prix (CodeRabbit #37). */
+  if (need && !(await sessionTierAtLeast(request, env, need))) return '';
   // An owner session or a named operator, not an anonymous paired counter.
   const allowed = await entitledMerchant(request, env, merchant);
   if (!allowed || allowed !== merchant || await tenantFor(request, env, merchant, { strict: true }) !== merchant) return '';
@@ -21,7 +26,7 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   let b; try { b = await request.json(); } catch (_) { return reply({ error: 'bad-json' }, 400); }
   try {
-    const merchant = await authorize(request, env, b?.merchant);
+    const merchant = await authorize(request, env, b?.merchant, 'manager');
     if (!merchant) return reply({ error: 'unauthorized' }, 401);
     const d = await readCommercial(env, merchant);
     if (b.action === 'quote') return reply({ ok: true, rev: d.rev, quote: quote(d, b) });

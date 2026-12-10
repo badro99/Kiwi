@@ -24,7 +24,7 @@
  */
 
 import { json } from '../../auth/_lib.js';
-import { tenantFor } from '../_private.js';
+import { ownerMerchant } from '../_private.js';
 import {
   encryptToken, exchangeClientCredentials, normalizeShopDomain,
   registerWebhooks, sha256Hex, shopifyAppAllows, shopPermanentDomain,
@@ -41,7 +41,9 @@ export async function onRequestPost({ request, env }) {
   /* `strict` : seule la session propriétaire relie une boutique. Un jeton de
    * caisse appairée lit beaucoup de choses ; il ne relie pas un compte
    * marchand à une boutique Shopify. */
-  const merchant = await tenantFor(request, env, body && body.merchant, { strict: true });
+  /* La session du patron sur SA boutique, jamais une caisse appairée (tenantFor
+   l'accepte) : relier Shopify appartient au compte qui possède le commerce (CodeRabbit #240, #241). */
+  const merchant = await ownerMerchant(request, env, body && body.merchant, { strict: true });
   if (!merchant) return json({ error: 'unauthorized' }, 401);
   const shop = normalizeShopDomain(body && body.shop);
   if (!shop) return json({ error: 'bad-shop-domain' }, 400);

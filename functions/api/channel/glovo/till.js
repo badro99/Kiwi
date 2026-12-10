@@ -14,6 +14,7 @@
  * appairée de CE magasin. Fermer ou rouvrir depuis la caisse demande le code
  * d'un responsable, vérifié par le serveur (verifyStaffPin). Le commerçant vient
  * de la session ou de l'appairage, jamais du corps seul. */
+import { sessionTierAtLeast } from '../../../auth/_session-tier.js';
 import { entitledMerchant, isTillFor, json } from '../../../auth/_lib.js';
 import { verifyStaffCredential } from '../../../auth/_till-shift.js';
 import { adjustGlovoPrep, closeGlovoStore, deliveredGlovoOrder, openGlovoOrders, readGlovoClosing, reopenGlovoStore, storesOf } from './_glovo-ops.js';
@@ -24,7 +25,13 @@ const roleKey = (r) => String(r || '').toLowerCase().normalize('NFD').replace(/[
 
 async function who(request, env, asked) {
   if (!SLUG.test(asked)) return null;
-  if ((await entitledMerchant(request, env, asked)) === asked) return { merchant: asked, till: false };
+  /* La session du compte ne vaut accord de responsable qu'au palier gérant : en
+     dessous (réception, tableau verrouillé), fermer ou rouvrir Glovo demande le
+     code d'un responsable comme à la caisse (CodeRabbit #206). */
+  if ((await entitledMerchant(request, env, asked)) === asked) {
+    if (await sessionTierAtLeast(request, env, 'manager')) return { merchant: asked, till: false };
+    return { merchant: asked, till: true };
+  }
   try { if (await isTillFor(request, env, asked)) return { merchant: asked, till: true }; } catch (_) {}
   return null;
 }

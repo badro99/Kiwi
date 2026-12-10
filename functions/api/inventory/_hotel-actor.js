@@ -1,4 +1,5 @@
 import { entitledMerchant, readEmployee, teamRemovedIds } from '../../auth/_lib.js';
+import { sessionTierAtLeast } from '../../auth/_session-tier.js';
 
 function plain(value) {
   return String(value == null ? '' : value).trim().toLocaleLowerCase('fr')
@@ -54,6 +55,15 @@ export async function resolveHotelActor(request, env, merchantValue) {
   if (!merchant || !env || !env.DB) return null;
   try {
     if ((await entitledMerchant(request, env, merchant)) === merchant) {
+      /* La session du compte ne vaut direction qu'au palier gérant ou plus. Une
+         réception ouverte au comptoir lit les unités mais ne les gère pas, et ne
+         scelle pas les revues de direction (CodeRabbit #32, #38, 10 déc. 2026). */
+      if (!(await sessionTierAtLeast(request, env, 'manager'))) {
+        return {
+          merchant, id: 'reception', name: 'Réception', kind: 'hotel-reception',
+          canReadUnit: () => true, canManageUnit: () => false,
+        };
+      }
       return {
         merchant, id: 'manager', name: 'Hotel manager', kind: 'hotel-manager',
         canReadUnit: () => true, canManageUnit: () => true,

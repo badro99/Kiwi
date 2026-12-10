@@ -9,6 +9,7 @@
 //     « Annuler » du tableau de bord écrivait l'annulation dans le navigateur
 //     seulement, le serveur refusait ensuite cette copie (une annulation ne
 //     s'enregistre qu'ici) et la caisse gardait la commande vivante.
+import { sessionTier } from '../../auth/_session-tier.js';
 import {
   activeAccountSession, employeeRoleOpensDashboard, entitledMerchant, isOperator, json,
   operatorActor, slugMerchant,
@@ -36,13 +37,20 @@ export async function onRequestPost(context) {
   if (!pin) {
     try {
       const sess = await activeAccountSession(request, env);
-      if (sess && sess.aid && (await entitledMerchant(request, env, merchant)) === merchant) {
+      /* La session du compte au palier gérant au moins : une réception ouverte au
+         comptoir n'annule pas sans code, et elle ne signe jamais « Propriétaire »
+         sous un palier plus bas (CodeRabbit #58). */
+      const st = sess && sess.aid ? await sessionTier(request, env) : { tier: null };
+      if (sess && sess.aid && !st.unavailable && (st.tier === 'owner' || st.tier === 'manager')
+          && (await entitledMerchant(request, env, merchant)) === merchant) {
         let name = '';
         try {
           const acc = await env.DB.prepare('SELECT name FROM accounts WHERE id = ?').bind(sess.aid).first();
           name = String((acc && acc.name) || '');
         } catch (_) {}
-        staff = { id: 'account:' + sess.aid, name: name || 'Propriétaire', role: 'owner' };
+        staff = st.tier === 'owner'
+          ? { id: 'account:' + sess.aid, name: name || 'Propriétaire', role: 'owner' }
+          : { id: 'account:' + sess.aid + ':manager', name: (name || 'Compte') + ' · gérant', role: 'manager' };
       } else if (await isOperator(request, env)) {
         const op = await operatorActor(request, env);
         staff = { id: op.id ? 'operator:' + op.id : 'operator', name: op.label || 'equipe', role: 'operator' };

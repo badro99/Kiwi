@@ -144,9 +144,13 @@ const MIN_TIER = new Map([
   ['/api/hotel/channels', 'manager'],
   ['/api/inventory/hotel-reports', 'manager'],
   ['/api/pair/revoke', 'manager'],
+  ['/api/pair/devices', 'manager'],  // retirer une caisse par sa fiche, comme /api/pair/revoke (CodeRabbit #53)
+  ['/api/order/activity', 'manager'],  // annulations et remboursements avec montants (#48)
+  ['/api/catalog/batch', 'manager'],   // la carte en masse, prix compris (#28)
   ['/api/pair/create', 'manager'],   // une caisse appairée lit les documents de gestion
   ['/api/push/morning', 'manager'],
   ['/api/foodcost', 'owner'],
+  ['/api/cost-variance', 'owner'],    // les mêmes marges que /api/foodcost (#29)
   ['/api/pay-statements', 'owner'],
   ['/api/commissions', 'owner'],      // commissions vendeurs : des montants de paie
   ['/api/month-report', 'owner'],

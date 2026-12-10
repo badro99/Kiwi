@@ -4,6 +4,7 @@ import { json, entitledMerchant, activeAccountSession, isOperator, operatorActor
 import { businessDate, merchantZone, merchantCutoff } from './_business-day.js';
 import { hoursByDay } from './_worked-hours.js';
 import { MAX_CORRECTIONS_PER_DAY, HARD_MAX_CORRECTIONS } from './_attendance-cap.js';
+import { sessionTierAtLeast } from '../auth/_session-tier.js';
 const FEATURE = 'attendance-corrections';
 const MAX_PENDING_PER_STAFF = 20;
 const DECIDED_KEEP_MS = 90 * 24 * 3600000;
@@ -72,6 +73,8 @@ export async function decideCorrection(request, env, merchant, body) {
   const session = await activeAccountSession(request, env);
   const actor = operator ? { type: 'operator', ...(await operatorActor(request, env)) } : session?.aid ? { type: 'owner', id: session.aid } : null;
   if (!actor?.id) return json({ error: 'attendance-actor-required' }, 403);
+  /* Corriger un pointage touche la paie : le palier gérant au moins, pas une réception (CodeRabbit #11). */
+  if (!operator && !(await sessionTierAtLeast(request, env, 'manager'))) return json({ error: 'tier', need: 'manager' }, 403);
   const employee = await readEmployee(request, env);
   const decision = String(body.decision || '');
   if (!['approved', 'rejected'].includes(decision)) return json({ error: 'attendance-decision-invalid' }, 400);

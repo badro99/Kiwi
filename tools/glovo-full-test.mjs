@@ -501,6 +501,9 @@ await ok('fail-soft: without GLOVO_TOKEN nothing calls Glovo, the webhooks answe
 await ok('before migration 0035 (production today): a Glovo order still lands, accept and ready still reach Glovo, the new screens say migration-needed instead of failing', async () => {
   const old = new DatabaseSync(':memory:');
   for (const f of MIG.listMigrations().filter((f) => Number(f.slice(0, 4)) <= 28)) old.exec(fs.readFileSync(path.join(MIG.MIGRATIONS_DIR, f), 'utf8'));
+  /* Le verrou du tableau de bord (0044) est en production depuis le 6 déc. et ferme toute session
+     qui ne peut pas le lire : la publication de carte relit le palier (CodeRabbit #205). */
+  old.exec(fs.readFileSync(path.join(MIG.MIGRATIONS_DIR, '0044_session_locks.sql'), 'utf8'));
   old.prepare('INSERT INTO accounts (id,email,business,salt,hash,created_ts,status) VALUES (?,?,?,?,?,?,?)').run('acc-g', 'o@glovo-banc.invalid', 'Resto', 's', 'h', NOW, 'active');
   old.prepare(`INSERT INTO merchant_config (merchant, features, plan, type, account_id, name, status, updated_ts) VALUES (?, '{"orderpro":true}', 'pro', 'restaurant', 'acc-g', 'Resto', 'active', ?)`).run(SHOP, NOW);
   old.prepare(`INSERT INTO glovo_stores (store_id, merchant, prep_minutes, status, created_ts, updated_ts) VALUES ('resto-courier', ?, 15, 'active', ?, ?)`).run(SHOP, NOW, NOW);

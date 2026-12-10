@@ -1,7 +1,7 @@
 // Starts the standalone OAuth grant from Kiwi's authenticated Integrations UI.
 
 import { json } from '../../auth/_lib.js';
-import { tenantFor } from '../_private.js';
+import { ownerMerchant } from '../_private.js';
 import { normalizeShopDomain, sha256Hex, shopifyApp, shopifyAppAllows, SHOPIFY_SCOPES } from './_lib.js';
 
 function randomState() {
@@ -15,7 +15,9 @@ export async function onRequestPost({ request, env }) {
   }
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: 'bad-json' }, 400); }
-  const merchant = await tenantFor(request, env, body && body.merchant, { strict: true });
+  /* La session du patron sur SA boutique, jamais une caisse appairée (tenantFor
+   l'accepte) : relier Shopify appartient au compte qui possède le commerce (CodeRabbit #240, #241). */
+  const merchant = await ownerMerchant(request, env, body && body.merchant, { strict: true });
   if (!merchant) return json({ error: 'unauthorized' }, 401);
   const shop = normalizeShopDomain(body && body.shop);
   if (!shop) return json({ error: 'bad-shop-domain' }, 400);

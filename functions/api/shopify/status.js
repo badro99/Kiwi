@@ -5,6 +5,7 @@ import { __test as inboundStock } from '../channel/shopify/[link].js';
 // It exposes health and mapping metadata only; encrypted tokens stay server-side.
 
 import { json } from '../../auth/_lib.js';
+import { sessionTierAtLeast } from '../../auth/_session-tier.js';
 import { tenantFor, ownerMerchant } from '../_private.js';
 import { replayShopifyOrders, readReplayProgress } from './_replay-orders.js';
 import { activity } from './_activity.js';
@@ -362,6 +363,14 @@ export async function onRequestPost({ request, env, waitUntil }) {
   try { body = await request.json(); } catch (_) { return json({ error: 'bad-json' }, 400); }
   const merchant = await tenantFor(request, env, body && body.merchant, { strict: true });
   if (!merchant) return json({ error: 'unauthorized' }, 401);
+  /* Activer, couper, choisir l'entrepôt, rejouer : la boutique en ligne du patron.
+     Ni une caisse appairée ni une session ouverte au comptoir sous son palier
+     (connect et connect-direct sont déjà au palier du patron ; CodeRabbit #66). */
+  if (await ownerMerchant(request, env, merchant, { strict: true }) !== merchant) {
+    let operator = false;
+    try { operator = !!(await namedOperatorId(request, env)); } catch (_) { operator = false; }
+    if (!operator) return json({ error: 'owner-required' }, 403);
+  } else if (!(await sessionTierAtLeast(request, env, 'owner'))) return json({ error: 'tier', need: 'owner' }, 403);
   const action = String(body && body.action || '');
 
   try {

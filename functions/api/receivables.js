@@ -33,6 +33,7 @@
 import { entitledMerchant, isTillFor, activeAccountSession } from '../auth/_lib.js';
 import { readDeliveryCards } from './_delivery-card.js';
 import { heldStockSales, isStockHeld, takeHeldStock } from './_delivery-stock.js';
+import { sessionTierAtLeast } from '../auth/_session-tier.js';
 
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
   status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -530,6 +531,9 @@ export async function onRequestPost({ request, env }) {
     const session = await activeAccountSession(request, env);
     const config = session && await env.DB.prepare('SELECT account_id FROM merchant_config WHERE merchant = ?').bind(merchant).first();
     if (!session || config?.account_id !== session.aid) return json({ error: 'owner-required' }, 403);
+    /* Le compte qui possède le magasin ne suffit pas : ce chemin est ouvert au tableau de bord
+       verrouillé (TILL_PATHS) ; passer une dette en perte reste au palier du patron (CodeRabbit #62). */
+    if (!(await sessionTierAtLeast(request, env, 'owner'))) return json({ error: 'owner-required' }, 403);
     await ensureCollectionSchema(env.DB);
     const row = (await readDeliveries(env.DB, merchant, saleId))[0];
     if (!row) return json({ error: 'not-a-delivery' }, 404);

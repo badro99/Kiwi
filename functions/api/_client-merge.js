@@ -3,10 +3,12 @@
 import { json, activeAccountSession, activeEmployee } from '../auth/_lib.js';
 import { storeOwner } from './_private.js';
 import { spendCentsOf, toCents } from './_spend-cents.js';
+import { sessionTierAtLeast } from '../auth/_session-tier.js';
 
 export async function mayMergeClients(request, env, merchant) {
   const session = await activeAccountSession(request, env);
-  if (session && session.aid === await storeOwner(env, merchant)) return true;
+  /* La session du compte au palier gérant au moins : une réception ouverte au comptoir ne fusionne pas des fiches (CodeRabbit #16). */
+  if (session && session.aid === await storeOwner(env, merchant)) return sessionTierAtLeast(request, env, 'manager');
   const employee = await activeEmployee(request, env, merchant);
   const member = employee && employee.member;
   const role = String(member && (member.function || member.role || member.title) || '')
