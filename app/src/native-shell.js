@@ -18,7 +18,7 @@
   var COPY = {
     fr: {
       brandKicker:'Le système d’exploitation du commerçant marocain.',localSetup:'Configuration sécurisée sur cet appareil',deviceSetup:'Configuration de l’appareil',guided:'Guidée',welcomeSub:'Configurons cet appareil. Cela prend environ deux minutes.',launcherSub:'Choisissez le rôle de cet appareil. Kiwi s’en souviendra.',stageAccount:'Votre espace et vos droits restent liés au bon établissement.',stageRole:'Un appareil, un rôle clair. Kiwi ouvrira directement le bon espace.',stageConnect:'La liaison sécurisée empêche tout mélange entre établissements.',stagePrinter:'Vérifiez le matériel maintenant pour être prêt au premier encaissement.',stageReady:'La configuration est enregistrée sur cet appareil.',progress:'Progression de la configuration',accountStep:'Compte',roleStep:'Rôle',connectStep:'Connexion',printerStep:'Imprimante',readyStep:'Prêt',
-      stepOne:'Étape 1',stepTwo:'Étape 2',stepThree:'Étape 3',stepFour:'Étape 4',stepFive:'Étape 5',accountTitle:'Connectez-vous',accountIntro:'Le tableau de bord et la caisse s’ouvrent avec le compte du commerce. L’équipe et la cuisine entrent sans lui.',merchantAccount:'Compte marchand',email:'E-mail',password:'Mot de passe',showPassword:'Afficher le mot de passe',hidePassword:'Masquer le mot de passe',login:'Se connecter',logout:'Se déconnecter',serverOffline:'Serveur injoignable. Vous pourrez réessayer dans votre espace.',continue:'Continuer',manual:'Choisir un rôle sans assistant',back:'Retour',
+      stepOne:'Étape 1',stepTwo:'Étape 2',stepThree:'Étape 3',stepFour:'Étape 4',stepFive:'Étape 5',accountTitle:'Compte du commerce',welcomeTitle:'Qui utilise cet appareil ?',welcomeIntro:'Choisissez votre accès. Vous pourrez le changer plus tard depuis le menu.',entryOwner:'Propriétaire ou gérant',entryOwnerSub:'Caisse et tableau de bord · compte du commerce',entryStaff:'Employé',entryStaffSub:'Votre e-mail et votre code personnel',entryDevice:'Écran cuisine ou serveur',entryDeviceSub:'Code à six chiffres ou QR',staffHint:'Vous êtes employé ? Votre accès se fait avec votre e-mail et votre code personnel, pas ici.',staffEntry:'Entrer comme employé',accountIntro:'Pour le propriétaire ou le gérant. Ce compte ouvre la caisse et le tableau de bord.',merchantAccount:'Compte marchand',email:'E-mail',password:'Mot de passe',showPassword:'Afficher le mot de passe',hidePassword:'Masquer le mot de passe',login:'Se connecter',logout:'Se déconnecter',serverOffline:'Serveur injoignable. Vous pourrez réessayer dans votre espace.',continue:'Continuer',manual:'Choisir un rôle sans assistant',back:'Retour',
       roleTitle:'À quoi servira cet appareil ?',roleIntro:'Kiwi ouvrira ce rôle automatiquement aux prochains lancements.',roles:'Rôle de l’appareil',caisse:'Caisse',caisseSub:'Encaissement, tickets, imprimante',team:'Kiwi Équipe',teamSub:'Salle, planning, pointage',kitchen:'Cuisine',kitchenSub:'Écran de production (KDS)',dashboard:'Tableau de bord',dashboardSub:'Propriétaire, lecture et actions rapides',chooseRole:'Choisissez un rôle pour continuer.',dashboardNeedsAccount:'Ce rôle exige un compte marchand connecté. Revenez à l’étape 1.',
       connectTitle:'Reliez l’appareil à l’établissement',pairIntro:'Choisissez l’établissement auquel cet appareil doit envoyer ses ventes et ses commandes.',stores:'Établissements du compte',chooseStore:'Choisissez un établissement.',store:'Établissement',pair:'Relier cet appareil',pairing:'Connexion…',paired:'Appareil relié',alreadyPaired:'Déjà relié',pairRate:'Trop de tentatives. Réessayez dans quelques minutes.',pairNetwork:'Impossible de joindre Kiwi. Vérifiez le Wi-Fi.',pairUnavailable:'La liaison est momentanément indisponible.',dashboardConnect:'Le tableau de bord utilise le compte marchand connecté à l’étape 1.',accountConnected:'Compte marchand connecté',teamConnect:'Chaque membre se connectera avec son code équipe sur l’écran suivant. Aucun appairage marchand n’est nécessaire ici.',teamReady:'Connexion par code équipe',
       printerTitle:'Testez l’imprimante thermique',printerIntro:'Cet appareil et l’imprimante doivent être sur le même Wi-Fi. Le port standard est 9100.',printerIp:'Adresse IP',printerPort:'Port',paper:'Papier',scan:'Rechercher sur le réseau',scanning:'Recherche…',testPrinter:'Tester et enregistrer',testing:'Test en cours…',printerLater:'Configurer plus tard',printerRequired:'Saisissez une adresse et un port valides.',printerNativeOnly:'La recherche réseau est disponible dans l’app Kiwi Pro.',printerNone:'Aucune imprimante trouvée. Vérifiez le Wi-Fi et l’alimentation.',printerMany:'Imprimantes trouvées. Choisissez-en une :',printerFound:'Imprimante trouvée',printerOk:'Ticket test envoyé et imprimante enregistrée.',printerFail:'Imprimante injoignable. Vérifiez son IP, son port et le Wi-Fi local.',printerDenied:'Autorisez l’accès au réseau local dans Réglages > Kiwi Pro.',printerSkipped:'À configurer dans Kiwi',
@@ -28,7 +28,7 @@
     },
     en: {
       brandKicker:'The operating system for Moroccan merchants.',localSetup:'Secure setup on this device',deviceSetup:'Device setup',guided:'Guided',welcomeSub:'Let’s set up this device. It takes about two minutes.',launcherSub:'Choose this device’s role. Kiwi will remember it.',stageAccount:'Your workspace and permissions stay tied to the right establishment.',stageRole:'One device, one clear role. Kiwi opens the right workspace directly.',stageConnect:'Secure device binding keeps establishments from ever mixing.',stagePrinter:'Check the hardware now so the first checkout is ready.',stageReady:'This setup is saved on this device.',progress:'Setup progress',accountStep:'Account',roleStep:'Role',connectStep:'Connect',printerStep:'Printer',readyStep:'Ready',
-      stepOne:'Step 1',stepTwo:'Step 2',stepThree:'Step 3',stepFour:'Step 4',stepFive:'Step 5',accountTitle:'Sign in',accountIntro:'The dashboard and the till open with the business account. The team and the kitchen get in without it.',merchantAccount:'Merchant account',email:'Email',password:'Password',showPassword:'Show password',hidePassword:'Hide password',login:'Sign in',logout:'Sign out',serverOffline:'Server unavailable. You can retry inside your workspace.',continue:'Continue',manual:'Choose a role without setup',back:'Back',
+      stepOne:'Step 1',stepTwo:'Step 2',stepThree:'Step 3',stepFour:'Step 4',stepFive:'Step 5',accountTitle:'Business account',welcomeTitle:'Who is using this device?',welcomeIntro:'Choose how you get in. You can change it later from the menu.',entryOwner:'Owner or manager',entryOwnerSub:'Till and dashboard · business account',entryStaff:'Staff member',entryStaffSub:'Your email and personal code',entryDevice:'Kitchen screen or waiter',entryDeviceSub:'Six-digit code or QR',staffHint:'Staff member? You sign in with your email and personal code, not here.',staffEntry:'Sign in as staff',accountIntro:'For the owner or manager. This account opens the till and the dashboard.',merchantAccount:'Merchant account',email:'Email',password:'Password',showPassword:'Show password',hidePassword:'Hide password',login:'Sign in',logout:'Sign out',serverOffline:'Server unavailable. You can retry inside your workspace.',continue:'Continue',manual:'Choose a role without setup',back:'Back',
       roleTitle:'What will this device be used for?',roleIntro:'Kiwi will open this role automatically on future launches.',roles:'Device role',caisse:'Till',caisseSub:'Payments, receipts, printer',team:'Kiwi Team',teamSub:'Floor, schedule, attendance',kitchen:'Kitchen',kitchenSub:'Production screen (KDS)',dashboard:'Dashboard',dashboardSub:'Owner view and quick actions',chooseRole:'Choose a role to continue.',dashboardNeedsAccount:'This role requires a signed-in merchant account. Return to step 1.',
       connectTitle:'Connect the device to the establishment',pairIntro:'Choose the establishment that should receive this device’s sales and orders.',stores:'Account establishments',chooseStore:'Choose an establishment.',store:'Establishment',pair:'Connect this device',pairing:'Connecting…',paired:'Device connected',alreadyPaired:'Already connected',pairRate:'Too many attempts. Try again in a few minutes.',pairNetwork:'Could not reach Kiwi. Check Wi-Fi.',pairUnavailable:'Device connection is temporarily unavailable.',dashboardConnect:'The dashboard uses the merchant account signed in at step 1.',accountConnected:'Merchant account connected',teamConnect:'Each team member signs in with their team code on the next screen. No merchant pairing is needed here.',teamReady:'Team code sign-in',
       printerTitle:'Test the thermal printer',printerIntro:'This device and the printer must be on the same Wi-Fi. The standard port is 9100.',printerIp:'IP address',printerPort:'Port',paper:'Paper',scan:'Search the network',scanning:'Searching…',testPrinter:'Test and save',testing:'Testing…',printerLater:'Set up later',printerRequired:'Enter a valid address and port.',printerNativeOnly:'Network discovery is available in the Kiwi Pro app.',printerNone:'No printer found. Check Wi-Fi and printer power.',printerMany:'Printers found. Choose one:',printerFound:'Printer found',printerOk:'Test slip sent and printer saved.',printerFail:'Printer unreachable. Check its IP, port, and local Wi-Fi.',printerDenied:'Allow Local Network access in Settings > Kiwi Pro.',printerSkipped:'Set up inside Kiwi',
@@ -38,7 +38,7 @@
     },
     ar: {
       brandKicker:'نظام التشغيل للتجار المغاربة.',localSetup:'إعداد آمن على هذا الجهاز',deviceSetup:'إعداد الجهاز',guided:'إعداد موجّه',welcomeSub:'لنقم بإعداد هذا الجهاز. يستغرق الأمر حوالي دقيقتين.',launcherSub:'اختر دور هذا الجهاز. سيتذكر Kiwi اختيارك.',stageAccount:'تبقى مساحتك وصلاحياتك مرتبطة بالمؤسسة الصحيحة.',stageRole:'جهاز واحد ودور واضح. يفتح Kiwi المساحة المناسبة مباشرة.',stageConnect:'الربط الآمن يمنع اختلاط بيانات المؤسسات.',stagePrinter:'تحقق من المعدات الآن ليكون أول بيع جاهزا.',stageReady:'تم حفظ هذا الإعداد على الجهاز.',progress:'تقدم الإعداد',accountStep:'الحساب',roleStep:'الدور',connectStep:'الربط',printerStep:'الطابعة',readyStep:'جاهز',
-      stepOne:'الخطوة 1',stepTwo:'الخطوة 2',stepThree:'الخطوة 3',stepFour:'الخطوة 4',stepFive:'الخطوة 5',accountTitle:'تسجيل الدخول',accountIntro:'لوحة التحكم والصندوق يُفتحان بحساب المحل. الفريق والمطبخ يدخلون بدونه.',merchantAccount:'حساب التاجر',email:'البريد الإلكتروني',password:'كلمة المرور',showPassword:'إظهار كلمة المرور',hidePassword:'إخفاء كلمة المرور',login:'تسجيل الدخول',logout:'تسجيل الخروج',serverOffline:'الخادم غير متاح. يمكنك المحاولة من داخل مساحتك.',continue:'متابعة',manual:'اختيار الدور بدون المساعد',back:'رجوع',
+      stepOne:'الخطوة 1',stepTwo:'الخطوة 2',stepThree:'الخطوة 3',stepFour:'الخطوة 4',stepFive:'الخطوة 5',accountTitle:'حساب المحل',welcomeTitle:'من سيستعمل هذا الجهاز؟',welcomeIntro:'اختر طريقة الدخول. يمكنك تغييرها لاحقاً من القائمة.',entryOwner:'المالك أو المسيّر',entryOwnerSub:'الصندوق ولوحة التحكم · حساب المحل',entryStaff:'موظف',entryStaffSub:'بريدك الإلكتروني ورمزك الشخصي',entryDevice:'شاشة المطبخ أو النادل',entryDeviceSub:'رمز من ستة أرقام أو QR',staffHint:'هل أنت موظف؟ دخولك يكون ببريدك الإلكتروني ورمزك الشخصي، وليس من هنا.',staffEntry:'الدخول كموظف',accountIntro:'للمالك أو المسيّر. هذا الحساب يفتح الصندوق ولوحة التحكم.',merchantAccount:'حساب التاجر',email:'البريد الإلكتروني',password:'كلمة المرور',showPassword:'إظهار كلمة المرور',hidePassword:'إخفاء كلمة المرور',login:'تسجيل الدخول',logout:'تسجيل الخروج',serverOffline:'الخادم غير متاح. يمكنك المحاولة من داخل مساحتك.',continue:'متابعة',manual:'اختيار الدور بدون المساعد',back:'رجوع',
       roleTitle:'ما استخدام هذا الجهاز؟',roleIntro:'سيفتح Kiwi هذا الدور تلقائيا في المرات القادمة.',roles:'دور الجهاز',caisse:'الصندوق',caisseSub:'الدفع والإيصالات والطابعة',team:'فريق Kiwi',teamSub:'الصالة والتخطيط والحضور',kitchen:'المطبخ',kitchenSub:'شاشة الإنتاج',dashboard:'لوحة التحكم',dashboardSub:'عرض المالك والإجراءات السريعة',chooseRole:'اختر دورا للمتابعة.',dashboardNeedsAccount:'يتطلب هذا الدور حساب تاجر متصلا. ارجع إلى الخطوة 1.',
       connectTitle:'اربط الجهاز بالمؤسسة',pairIntro:'اختر المؤسسة التي ستستقبل مبيعات وطلبات هذا الجهاز.',stores:'مؤسسات الحساب',chooseStore:'اختر مؤسسة.',store:'المؤسسة',pair:'ربط هذا الجهاز',pairing:'جارٍ الربط…',paired:'تم ربط الجهاز',alreadyPaired:'مرتبط مسبقا',pairRate:'محاولات كثيرة. أعد المحاولة بعد بضع دقائق.',pairNetwork:'تعذر الاتصال بـ Kiwi. تحقق من الواي فاي.',pairUnavailable:'ربط الجهاز غير متاح مؤقتا.',dashboardConnect:'تستخدم لوحة التحكم حساب التاجر المتصل في الخطوة 1.',accountConnected:'حساب التاجر متصل',teamConnect:'يسجل كل عضو دخوله برمز الفريق في الشاشة التالية. لا يلزم إقران حساب التاجر هنا.',teamReady:'الدخول برمز الفريق',
       printerTitle:'اختبر الطابعة الحرارية',printerIntro:'يجب أن يكون هذا الجهاز والطابعة على نفس شبكة الواي فاي. المنفذ المعتاد 9100.',printerIp:'عنوان IP',printerPort:'المنفذ',paper:'الورق',scan:'البحث في الشبكة',scanning:'جارٍ البحث…',testPrinter:'اختبار وحفظ',testing:'جارٍ الاختبار…',printerLater:'الإعداد لاحقا',printerRequired:'أدخل عنوانا ومنفذا صالحين.',printerNativeOnly:'البحث في الشبكة متاح داخل تطبيق Kiwi Pro.',printerNone:'لم يتم العثور على طابعة. تحقق من الشبكة والطاقة.',printerMany:'تم العثور على طابعات. اختر واحدة:',printerFound:'تم العثور على الطابعة',printerOk:'أُرسل إيصال الاختبار وحُفظت الطابعة.',printerFail:'تعذر الوصول إلى الطابعة. تحقق من العنوان والمنفذ والشبكة.',printerDenied:'اسمح بالوصول إلى الشبكة المحلية من الإعدادات > Kiwi Pro.',printerSkipped:'تُضبط من داخل Kiwi',
@@ -242,7 +242,7 @@
   function showLogin(err) {
     try { localStorage.removeItem('kiwiNativeMerchant'); } catch (_) {}
     state.account = 'signedout'; state.accountLabel = ''; state.stores = []; state.selectedStore = null;
-    login.hidden = false; acctState.hidden = true; acctUnknown.hidden = true; $('#access-alt').hidden = false;
+    login.hidden = false; acctState.hidden = true; acctUnknown.hidden = true; $('#staff-hint').hidden = true;
     loginErr.hidden = !err; loginErr.textContent = err || '';
     if (acctNext) { acctNext.hidden = true; acctNext.classList.remove('cta'); acctNext.classList.add('secondary'); }
   }
@@ -258,18 +258,22 @@
     if (!state.stores.length) state.stores.push({ merchant:'', name:state.accountLabel, type:String((me && me.type) || '') });
     state.selectedStore = state.stores.length === 1 ? state.stores[0] : null;
     acctText.textContent = tr('connected') + ' · ' + state.accountLabel;
-    acctState.hidden = false; login.hidden = true; acctUnknown.hidden = true; $('#access-alt').hidden = true;
+    acctState.hidden = false; login.hidden = true; acctUnknown.hidden = true; $('#staff-hint').hidden = true;
     if (acctNext) { acctNext.hidden = false; acctNext.classList.remove('secondary'); acctNext.classList.add('cta'); }
   }
   function showUnknown() {
     state.account = 'offline'; state.accountLabel = ''; state.stores = []; state.selectedStore = null;
-    acctUnknown.hidden = false; login.hidden = true; acctState.hidden = true; $('#access-alt').hidden = true;
+    acctUnknown.hidden = false; login.hidden = true; acctState.hidden = true; $('#staff-hint').hidden = true;
     if (acctNext) { acctNext.hidden = true; acctNext.classList.remove('cta'); acctNext.classList.add('secondary'); }
   }
   function refreshAccount() {
     return nativeRequest('/api/me', { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) {
       if (!r.ok) { showLogin(); return null; }
-      return r.json().then(function (me) { if (me && me.authenticated !== false) showAccount(me); else showLogin(); return me; });
+      return r.json().then(function (me) {
+        if (me && me.authenticated !== false) { showAccount(me); if (state.step === 'welcome' && !manual) showStep('account'); }
+        else showLogin();
+        return me;
+      });
     }).catch(function () { showUnknown(); return null; });
   }
 
@@ -310,6 +314,7 @@
         var msg = ERRORS[errCode] || tr('unknown');
         restoreBtn();
         setLoginError(msg, isCreds);
+        if (isCreds) $('#staff-hint').hidden = false;
       }); })
       .catch(function () {
         restoreBtn();
@@ -329,8 +334,8 @@
       var marker = node.querySelector('span'); if (marker) marker.textContent = skipped ? '·' : String(index + 1);
       if (index === current) node.setAttribute('aria-current', 'step'); else node.removeAttribute('aria-current');
     });
-    $('#setup-progress').hidden = manual || name === 'code';
-    var stage = { account:'stageAccount', role:'stageRole', connect:'stageConnect', printer:'stagePrinter', ready:'stageReady', code:'stageCode' };
+    $('#setup-progress').hidden = manual || name === 'code' || name === 'welcome';
+    var stage = { welcome:'welcomeSub', account:'stageAccount', role:'stageRole', connect:'stageConnect', printer:'stagePrinter', ready:'stageReady', code:'stageCode' };
     $('#shell-sub').textContent = manual ? tr('launcherSub') : tr(stage[name] || 'welcomeSub');
     var heading = $('[data-step="' + name + '"] h1');
     if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll:true }); }
@@ -347,11 +352,10 @@
   all('.tile[data-role]').forEach(function (tile) {
     tile.addEventListener('click', function () { var role = tile.getAttribute('data-role'); if (manual) manualGo(role); else selectRole(role); });
   });
-  $('#manual-mode').addEventListener('click', enterManual);
   $('#manual-return').addEventListener('click', function () {
     manual = false; shell.classList.remove('manual'); $('#manual-return').hidden = true;
-    $('#setup-progress').hidden = false; $('#shell-sub').textContent = tr('welcomeSub');
-    showStep('account'); refreshAccount();
+    $('#shell-sub').textContent = tr('welcomeSub');
+    showStep(state.account === 'connected' ? 'account' : 'welcome'); refreshAccount();
   });
   $('#account-next').addEventListener('click', function () { showStep('role'); });
 
@@ -374,8 +378,16 @@
       if (state.account !== 'offline') showLogin(tr('needsAccount'));
     });
   }
-  $('#team-access').addEventListener('click', function () { go('equipe'); });
-  $('#code-access').addEventListener('click', function () { setStatus($('#code-status'), '', ''); showStep('code'); });
+  /* Le premier écran demande qui tient l'appareil (Blue Tacos, 10 déc. 2026 :
+   * une employée tapait son e-mail dans la connexion du patron, et les accès
+   * équipe n'étaient que deux liens sous le bouton). Chacun a sa porte. */
+  function enter(kind) {
+    if (kind === 'staff') { go('equipe'); return; }
+    if (kind === 'device') { setStatus($('#code-status'), '', ''); showStep('code'); return; }
+    showStep('account');
+  }
+  all('[data-entry]').forEach(function (button) { button.addEventListener('click', function () { enter(button.getAttribute('data-entry')); }); });
+  $('#staff-entry').addEventListener('click', function () { go('equipe'); });
   var codeInput = $('#access-code'), codeBusy = false, scan = null;
   codeInput.addEventListener('input', function () {
     var digits = codeInput.value.replace(/\D/g, '').slice(0, 6);
@@ -745,16 +757,20 @@
   }
   function nativeSetupContext() {
     var stepIndex = Math.max(0, ORDER.indexOf(state.step));
-    var titleKey = { account:'accountTitle', role:'roleTitle', connect:'connectTitle', printer:'printerTitle', ready:'readyTitle', code:'codeTitle' }[state.step] || 'deviceSetup';
-    var introKey = { account:'accountIntro', role:'roleIntro', connect:'pairIntro', printer:'printerIntro', ready:'readyIntro', code:'codeIntro' }[state.step] || 'welcomeSub';
+    var titleKey = { welcome:'welcomeTitle', account:'accountTitle', role:'roleTitle', connect:'connectTitle', printer:'printerTitle', ready:'readyTitle', code:'codeTitle' }[state.step] || 'deviceSetup';
+    var introKey = { welcome:'welcomeIntro', account:'accountIntro', role:'roleIntro', connect:'pairIntro', printer:'printerIntro', ready:'readyIntro', code:'codeIntro' }[state.step] || 'welcomeSub';
     var ctx = {
       version:1, screen:shell.hidden ? 'launch' : 'setup', locale:lang, rtl:lang === 'ar', kind:state.step,
-      progress:manual || state.step === 'code' ? 0 : stepIndex + 1, progressTotal:manual || state.step === 'code' ? 0 : ORDER.length,
-      eyebrow:state.step === 'code' ? tr('codeEyebrow') : manual ? tr('deviceSetup') : tr('step' + ['One','Two','Three','Four','Five'][stepIndex]),
+      progress:manual || state.step === 'code' || state.step === 'welcome' ? 0 : stepIndex + 1, progressTotal:manual || state.step === 'code' || state.step === 'welcome' ? 0 : ORDER.length,
+      eyebrow:state.step === 'welcome' ? '' : state.step === 'code' ? tr('codeEyebrow') : manual ? tr('deviceSetup') : tr('step' + ['One','Two','Three','Four','Five'][stepIndex]),
       title:tr(titleKey), message:tr(introKey), status:'', statusKind:'',
       accountLabel:state.accountLabel || '', fields:[], choices:[], summary:[], actions:[]
     };
-    if (state.step === 'account') {
+    if (state.step === 'welcome') {
+      [['owner','entryOwner','entryOwnerSub'],['staff','entryStaff','entryStaffSub'],['device','entryDevice','entryDeviceSub']].forEach(function (item) {
+        ctx.choices.push(hostChoice(item[0], tr(item[1]), tr(item[2]), false, 'entry'));
+      });
+    } else if (state.step === 'account') {
       if (state.account === 'connected') {
         ctx.status = tr('connected') + ' · ' + state.accountLabel; ctx.statusKind = 'ok';
         ctx.actions.push(hostAction('account-next', tr('continue'), 'primary', true));
@@ -762,16 +778,15 @@
       } else if (state.account === 'offline') {
         ctx.status = tr('serverOffline'); ctx.statusKind = 'warning';
         ctx.actions.push(hostAction('retry-account', tr('login'), 'primary', true));
-        ctx.actions.push(hostAction('manual', tr('manual'), 'secondary', true));
+        ctx.actions.push(hostAction('back', tr('back'), 'secondary', true));
       } else {
         ctx.fields.push(hostField('email', tr('email'), login.email.value, 'email', false));
         ctx.fields.push(hostField('password', tr('password'), '', 'password', true));
         if ($('#login-2fa') && $('#login-2fa').style.display !== 'none') ctx.fields.push(hostField('totp', tr('twoStep'), '', 'text', false));
         ctx.status = loginErr.hidden ? '' : loginErr.textContent; ctx.statusKind = ctx.status ? 'error' : '';
         ctx.actions.push(hostAction('login', loginBtn.textContent || tr('login'), 'primary', !loginBtn.disabled));
-        ctx.actions.push(hostAction('team-access', tr('teamAccess'), 'secondary', true));
-        ctx.actions.push(hostAction('code-access', tr('codeAccess'), 'secondary', true));
-        ctx.actions.push(hostAction('manual', tr('manual'), 'tertiary', true));
+        if (!$('#staff-hint').hidden) { ctx.message = tr('staffHint'); ctx.actions.push(hostAction('staff-entry', tr('staffEntry'), 'secondary', true)); }
+        ctx.actions.push(hostAction('back', tr('back'), 'secondary', true));
       }
     } else if (state.step === 'role') {
       [['caisse','caisse','caisseSub'],['equipe','team','teamSub'],['cuisine','kitchen','kitchenSub'],['dashboard','dashboard','dashboardSub']].forEach(function (item) {
@@ -850,7 +865,9 @@
       if (login.requestSubmit) login.requestSubmit(); else login.dispatchEvent(new Event('submit', { cancelable:true }));
     } else if (id === 'account-next' && state.account === 'connected') acctNext.click();
     else if (id === 'retry-account') refreshAccount();
-    else if (id === 'manual') $('#manual-mode').click();
+    else if (id === 'manual') enterManual();
+    else if (id === 'select-entry') enter(String(payload.id || ''));
+    else if (id === 'staff-entry') go('equipe');
     else if (id === 'manual-return') $('#manual-return').click();
     else if (id === 'logout') $('#logout').click();
     else if (id === 'select-role') { var roleNode = $('.tile[data-role="' + String(payload.id || '').replace(/[^a-z]/g, '') + '"]'); if (roleNode) roleNode.click(); }
@@ -867,8 +884,8 @@
     } else if (id === 'printer-next') $('#printer-next').click();
     else if (id === 'printer-skip') $('#printer-skip').click();
     else if (id === 'finish') $('#finish').click();
-    else if (id === 'team-access') $('#team-access').click();
-    else if (id === 'code-access') $('#code-access').click();
+    else if (id === 'team-access') go('equipe');
+    else if (id === 'code-access') enter('device');
     else if (id === 'code-submit') { codeInput.value = String(payload.code || '').replace(/\D/g, '').slice(0, 6); submitCode(codeInput.value); }
     else if (id === 'code-scan') startScan();
     else if (id === 'code-scanned') scanned(payload.qr);
@@ -948,7 +965,7 @@
     if (role && !manual && !forceSetup && ls('kiwi:native:identity-revoked:v1') !== '1') { location.replace(ROLES[role]); return; }
     clearBoot();
     shell.hidden = false;
-    if (manual) enterManual(); else { $('#setup-progress').hidden = false; showStep('account'); }
+    if (manual) enterManual(); else showStep('welcome');
     try { window.dispatchEvent(new CustomEvent('kiwi:native-ready')); } catch (_) {}
     refreshAccount();
   });

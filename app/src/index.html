@@ -43,7 +43,19 @@
   <div class="flow-panel">
     <div class="flow-topbar"><span data-native-i18n="deviceSetup">Configuration de l’appareil</span><span class="live-chip"><i aria-hidden="true"></i><span data-native-i18n="guided">Guidée</span></span></div>
 
-  <section class="setup-step" id="step-account" data-step="account">
+  <section class="setup-step" id="step-welcome" data-step="welcome" hidden>
+    <div class="step-heading">
+      <h1 data-native-i18n="welcomeTitle">Qui utilise cet appareil ?</h1>
+      <p data-native-i18n="welcomeIntro">Choisissez votre accès. Vous pourrez le changer plus tard depuis le menu.</p>
+    </div>
+    <div class="entry-list">
+      <button type="button" class="alt-tile" data-entry="owner"><span class="ico" style="--ico:url(assets/icons/material/storefront.svg)" aria-hidden="true"></span><span class="alt-copy"><b data-native-i18n="entryOwner">Propriétaire ou gérant</b><small data-native-i18n="entryOwnerSub">Caisse et tableau de bord · compte du commerce</small></span><span class="tile-arrow" aria-hidden="true"></span></button>
+      <button type="button" class="alt-tile" data-entry="staff"><span class="ico" style="--ico:url(assets/icons/material/person.svg)" aria-hidden="true"></span><span class="alt-copy"><b data-native-i18n="entryStaff">Employé</b><small data-native-i18n="entryStaffSub">Votre e-mail et votre code personnel</small></span><span class="tile-arrow" aria-hidden="true"></span></button>
+      <button type="button" class="alt-tile" data-entry="device"><span class="ico" style="--ico:url(assets/icons/material/qr_code_scanner.svg)" aria-hidden="true"></span><span class="alt-copy"><b data-native-i18n="entryDevice">Écran cuisine ou serveur</b><small data-native-i18n="entryDeviceSub">Code à six chiffres ou QR</small></span><span class="tile-arrow" aria-hidden="true"></span></button>
+    </div>
+  </section>
+
+  <section class="setup-step" id="step-account" data-step="account" hidden>
     <div class="step-heading">
       <p class="eyebrow" data-native-i18n="stepOne">Étape 1</p>
       <h1 data-native-i18n="accountTitle">Connectez le compte marchand</h1>
@@ -55,7 +67,6 @@
         <button type="button" class="link" id="logout" data-native-i18n="logout">Se déconnecter</button>
       </div>
       <form class="login" id="login" autocomplete="on" hidden>
-        <p class="login-title" data-native-i18n="merchantAccount">Compte marchand</p>
         <label class="field" for="login-email"><span data-native-i18n="email">E-mail</span><input id="login-email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" required /></label>
         <div class="field"><label for="login-password" data-native-i18n="password">Mot de passe</label><div class="password-input"><input id="login-password" name="password" type="password" autocomplete="current-password" enterkeyhint="go" required minlength="10" /><button type="button" class="password-toggle" id="password-toggle" data-native-i18n-aria="showPassword" aria-label="Afficher le mot de passe" aria-pressed="false"><span aria-hidden="true"></span></button></div></div>
         <label class="field" id="login-2fa" for="login-code" style="display:none"><span data-native-i18n="twoStep">Code de vérification</span><input id="login-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="11" enterkeyhint="go" /></label>
@@ -63,14 +74,13 @@
         <p class="err" id="login-err" role="alert" hidden></p>
         <button type="submit" class="cta" id="login-btn" data-native-i18n="login">Se connecter</button>
       </form>
-      <div class="access-alt" id="access-alt" hidden>
-        <p class="access-or"><span data-native-i18n="altOr">ou</span></p>
-        <button type="button" class="alt-tile" id="team-access"><span class="ico" style="--ico:url(assets/icons/material/room_service.svg)" aria-hidden="true"></span><span class="alt-copy"><b data-native-i18n="teamAccess">Accès équipe</b><small data-native-i18n="teamAccessSub">Serveurs et employés · e-mail et code personnel</small></span><span class="tile-arrow" aria-hidden="true"></span></button>
-        <button type="button" class="alt-tile" id="code-access"><span class="ico" style="--ico:url(assets/icons/material/qr_code_scanner.svg)" aria-hidden="true"></span><span class="alt-copy"><b data-native-i18n="codeAccess">Cuisine ou serveur · code ou QR</b><small data-native-i18n="codeAccessSub">Le code à six chiffres de la caisse ou du tableau de bord</small></span><span class="tile-arrow" aria-hidden="true"></span></button>
+      <div class="staff-hint" id="staff-hint" role="note" hidden>
+        <p data-native-i18n="staffHint">Vous êtes employé ? Votre accès se fait avec votre e-mail et votre code personnel, pas ici.</p>
+        <button type="button" class="secondary" id="staff-entry" data-native-i18n="staffEntry">Entrer comme employé</button>
       </div>
       <p class="acct-row muted" id="acct-unknown" hidden><span class="dot" aria-hidden="true"></span><span data-native-i18n="serverOffline">Serveur injoignable. Vous pourrez réessayer dans votre espace.</span></p>
     </div>
-    <div class="actions"><button type="button" class="cta" id="account-next" data-native-i18n="continue" hidden>Continuer</button><button type="button" class="link" id="manual-mode" data-native-i18n="manual">Choisir un rôle sans assistant</button></div>
+    <div class="actions"><button type="button" class="cta" id="account-next" data-native-i18n="continue" hidden>Continuer</button><button type="button" class="link" id="account-back" data-back="welcome" data-native-i18n="back">Retour</button></div>
   </section>
 
   <section class="setup-step" id="step-code" data-step="code" hidden>
@@ -81,7 +91,7 @@
       <button type="button" class="secondary scan-btn" id="code-scan"><span class="ico" style="--ico:url(assets/icons/material/qr_code_scanner.svg)" aria-hidden="true"></span><span data-native-i18n="codeScan">Scanner le QR</span></button>
       <p class="status" id="code-status" role="status" aria-live="polite"></p>
     </form>
-    <div class="actions setup-actions"><button type="button" class="secondary" data-back="account" data-native-i18n="back">Retour</button></div>
+    <div class="actions setup-actions"><button type="button" class="secondary" data-back="welcome" data-native-i18n="back">Retour</button></div>
   </section>
 
   <section class="setup-step" id="step-role" data-step="role" hidden>

@@ -309,6 +309,11 @@ async function settleAccount(page) {
     () => !document.querySelector('#acct-state').hidden || !document.querySelector('#login').hidden || !document.querySelector('#acct-unknown').hidden,
     { timeout: 9000 },
   );
+  // Signed out, the first screen asks who holds the device; the owner door leads here.
+  if (await page.evaluate(() => !document.querySelector('#step-welcome').hidden)) {
+    await page.click('[data-entry="owner"]');
+    await page.waitForFunction(() => !document.querySelector('#step-account').hidden, { timeout: 8000 });
+  }
 }
 async function toRole(page) {
   await settleAccount(page);
@@ -354,7 +359,7 @@ async function fromRole(page, role = 'caisse') {
   // rejecting bridge: local fallback
   let p = await openShell({ plugin: 'reject' });
   await waitShell(p);
-  (await p.evaluate(() => !document.querySelector('#step-account').hidden)) ? ok('rejecting secure storage falls back to setup') : bad('rejecting bridge broke setup');
+  (await p.evaluate(() => !document.querySelector('#step-welcome').hidden)) ? ok('rejecting secure storage falls back to setup') : bad('rejecting bridge broke setup');
   await p.closeCtx();
 }
 {
@@ -373,6 +378,77 @@ async function fromRole(page, role = 'caisse') {
   await p.waitForFunction(() => location.href.includes('kiwi-cuisine.html'), { timeout: 8000 })
     .then(() => ok('locally remembered role redirects without any plugin'))
     .catch(() => bad('local role did not redirect without plugin'));
+  await p.closeCtx();
+}
+
+/* ── 1b · who is using this device (Blue Tacos, 10 Dec 2026) ─────────────
+   A staff member typed her e-mail into the owner's sign-in, and the staff
+   ways in were two small links under the owner's button. The first screen
+   now offers three doors of the same weight, and a wrong owner password
+   points staff to theirs. */
+{
+  const hostCapture = () => { window.__host = []; window.KiwiShellHost = { postMessage: (m) => { try { window.__host.push(JSON.parse(m)); } catch (_) {} } }; };
+  const lastCtx = (pg) => pg.evaluate(() => (window.__host || []).filter((m) => m && m.kind).slice(-1)[0] || null);
+  let p = await openShell({ me: 'login' });
+  await waitShell(p);
+  await p.waitForFunction(() => !document.querySelector('#login').hidden, { timeout: 9000 });
+  const first = await p.evaluate(() => ({
+    welcome: !document.querySelector('#step-welcome').hidden,
+    account: !document.querySelector('#step-account').hidden,
+    title: document.querySelector('#step-welcome h1').textContent.trim(),
+    doors: [...document.querySelectorAll('#step-welcome [data-entry]')].map((b) => b.getAttribute('data-entry')),
+    progress: document.querySelector('#setup-progress').hidden,
+  }));
+  first.welcome && !first.account && first.title === 'Qui utilise cet appareil ?' && first.doors.join() === 'owner,staff,device' && first.progress
+    ? ok('signed out, the app opens on « Qui utilise cet appareil ? » with owner, staff and code doors, no step counter')
+    : bad(`first screen wrong: ${JSON.stringify(first)}`);
+  await p.click('[data-entry="device"]');
+  await p.waitForFunction(() => !document.querySelector('#step-code').hidden, { timeout: 8000 });
+  await p.click('#step-code [data-back]');
+  await p.waitForFunction(() => !document.querySelector('#step-welcome').hidden, { timeout: 8000 })
+    .then(() => ok('the code door opens Code ou QR, and its Back returns to the first screen'))
+    .catch(() => bad('code door Back did not return to the first screen'));
+  await p.click('[data-entry="staff"]');
+  await p.waitForFunction(() => location.href.includes('kiwi-serveur.html'), { timeout: 8000 })
+    .then(() => ok('the staff door opens Kiwi Team, where staff sign in with e-mail and code'))
+    .catch(() => bad('the staff door did not open Kiwi Team'));
+  await p.closeCtx();
+
+  // A wrong owner password: the staff hint and its button appear, on the web and for the native host.
+  p = await openShell({ me: 'login', login: { status: 401, body: { error: 'bad-creds' } } });
+  await p.evaluateOnNewDocument(hostCapture);
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  // The native screen draws the setup; the web page is inert and only takes host actions.
+  await p.waitForFunction(() => !document.querySelector('#login').hidden, { timeout: 9000 });
+  await p.evaluate(() => window.KiwiNativeHostAction({ action: 'select-entry', id: 'owner' }));
+  await p.waitForFunction(() => !document.querySelector('#step-account').hidden, { timeout: 8000 });
+  await new Promise((r) => setTimeout(r, 120));
+  let ctx = await lastCtx(p);
+  const ids = (c) => (c && c.actions || []).map((x) => x.id).join();
+  ctx && ctx.kind === 'account' && ids(ctx) === 'login,back'
+    ? ok('native host: the owner sign-in carries only Sign in and Back')
+    : bad(`native owner sign-in actions wrong: ${ids(ctx)} (${ctx && ctx.kind})`);
+  await p.evaluate(() => window.KiwiNativeHostAction({ action: 'login', email: 'wiam@example.ma', password: 'not-the-owner' }));
+  await p.waitForFunction(() => !document.querySelector('#staff-hint').hidden, { timeout: 8000 })
+    .then(() => ok('a wrong owner password shows « Vous êtes employé ? » with its own button'))
+    .catch(() => bad('no staff hint after a wrong owner password'));
+  await p.evaluate(() => window.KiwiNativeHostRequestState());
+  await new Promise((r) => setTimeout(r, 120));
+  ctx = await lastCtx(p);
+  ctx && ids(ctx) === 'login,staff-entry,back' && /employé/.test(ctx.message)
+    ? ok('native host: the same hint replaces the intro and adds « Entrer comme employé »')
+    : bad(`native staff hint wrong: ${ids(ctx)} «${ctx && ctx.message}»`);
+  await p.evaluate(() => window.KiwiNativeHostAction({ action: 'back' }));
+  await new Promise((r) => setTimeout(r, 120));
+  ctx = await lastCtx(p);
+  const entry = ctx && (ctx.choices || []).filter((c) => c.group === 'entry').map((c) => c.id).join();
+  ctx && ctx.kind === 'welcome' && entry === 'owner,staff,device' && !(ctx.actions || []).length && !ctx.progressTotal
+    ? ok('native host: Back shows the three doors, with no buttons under them and no step counter')
+    : bad(`native first screen wrong: ${JSON.stringify(ctx && { kind: ctx.kind, entry, actions: ctx.actions, progressTotal: ctx.progressTotal })}`);
+  await p.evaluate(() => window.KiwiNativeHostAction({ action: 'select-entry', id: 'staff' }));
+  await p.waitForFunction(() => location.href.includes('kiwi-serveur.html'), { timeout: 8000 })
+    .then(() => ok('native host: the staff door opens Kiwi Team'))
+    .catch(() => bad('native staff door did not navigate'));
   await p.closeCtx();
 }
 
@@ -398,10 +474,10 @@ async function fromRole(page, role = 'caisse') {
     ? ok('login form fields have explicit for/id label associations')
     : bad('missing login for/id associations');
 
-  // Signed-out CTA promotion/demotion: Continuer is hidden, manual-mode is visible
+  // Signed-out CTA promotion/demotion: Continuer is hidden, Back to the first screen is visible
   const signedOutCta = await p.evaluate(() => {
     const next = document.querySelector('#account-next');
-    const manual = document.querySelector('#manual-mode');
+    const manual = document.querySelector('#account-back');
     return {
       nextHidden: next ? next.hidden : false,
       nextHasCta: next ? next.classList.contains('cta') : false,
@@ -409,7 +485,7 @@ async function fromRole(page, role = 'caisse') {
     };
   });
   signedOutCta.nextHidden && !signedOutCta.nextHasCta && signedOutCta.manualVisible
-    ? ok('signed-out Continuer is hidden and manual role is the explicit unauthenticated route')
+    ? ok('signed-out Continuer is hidden and Back returns to the who-is-using-this-device screen')
     : bad(`signed-out CTA state wrong: ${JSON.stringify(signedOutCta)}`);
 
   await p.type('#login input[name="email"]', 'owner@cafeatlas.ma');
@@ -526,13 +602,13 @@ async function fromRole(page, role = 'caisse') {
 }
 
 {
-  // offline / server unreachable: #account-next is hidden, #manual-mode is visible
+  // offline / server unreachable: #account-next is hidden, Back stays visible
   const p = await openShell({ me: 'abort' });
   await settleAccount(p);
   const offlineCta = await p.evaluate(() => {
     const next = document.querySelector('#account-next');
     const unknown = document.querySelector('#acct-unknown');
-    const manual = document.querySelector('#manual-mode');
+    const manual = document.querySelector('#account-back');
     return {
       unknownShown: unknown ? !unknown.hidden : false,
       nextHidden: next ? next.hidden : false,
@@ -540,7 +616,7 @@ async function fromRole(page, role = 'caisse') {
     };
   });
   offlineCta.unknownShown && offlineCta.nextHidden && offlineCta.manualVisible
-    ? ok('offline state displays server offline notice, hides Continuer, and keeps manual role route')
+    ? ok('offline state displays server offline notice, hides Continuer, and keeps the way back')
     : bad(`offline CTA state wrong: ${JSON.stringify(offlineCta)}`);
   await p.closeCtx();
 }
@@ -549,9 +625,9 @@ async function fromRole(page, role = 'caisse') {
   const p = await openShell({ me: 'multi' });
   await settleAccount(p);
   const linkH = async (sel) => p.evaluate((s) => document.querySelector(s).getBoundingClientRect().height, sel);
-  const logoutH = await linkH('#logout'), manualH = await linkH('#manual-mode');
+  const logoutH = await linkH('#logout'), manualH = await linkH('#account-back');
   logoutH >= 44 && manualH >= 44
-    ? ok(`account links measure ${Math.round(logoutH)}/${Math.round(manualH)}px (logout/manual, fr)`)
+    ? ok(`account links measure ${Math.round(logoutH)}/${Math.round(manualH)}px (logout/back, fr)`)
     : bad(`account link under 44px: logout=${Math.round(logoutH)} manual=${Math.round(manualH)}`);
 
   // Authenticated state promotes Continuer to primary CTA and unhides it
@@ -933,9 +1009,9 @@ for (const viewport of ['small320', 'ipadPortrait', 'ipadLandscape']) {
   await settleAccount(p);
   const plat = await p.evaluate(() => document.querySelector('.shell-foot').textContent);
   const loginLabel = await p.evaluate(() => document.querySelector('#login-btn').textContent);
-  const manualEn = await p.evaluate(() => document.querySelector('#manual-mode').getBoundingClientRect().height);
+  const manualEn = await p.evaluate(() => document.querySelector('#account-back').getBoundingClientRect().height);
   /browser/.test(plat) && !/navigateur/.test(plat) && loginLabel === 'Sign in' && manualEn >= 44
-    ? ok(`platform label and login read Browser / Sign in in English (manual link ${Math.round(manualEn)}px)`)
+    ? ok(`platform label and login read Browser / Sign in in English (back link ${Math.round(manualEn)}px)`)
     : bad(`EN strings off: footer «${plat.trim()}», login «${loginLabel}», manual ${Math.round(manualEn)}px`);
 
   const footerA11y = await p.evaluate(() => {
@@ -1000,7 +1076,7 @@ for (const viewport of ['small320', 'ipadPortrait', 'ipadLandscape']) {
   doc.lang === 'ar' && doc.dir === 'rtl' ? ok('Arabic renders lang=ar dir=rtl') : bad(`Arabic document is ${doc.lang}/${doc.dir}`);
   const arLinks = await p.evaluate(() => ({
     logout: document.querySelector('#logout').getBoundingClientRect().height,
-    manual: document.querySelector('#manual-mode').getBoundingClientRect().height,
+    manual: document.querySelector('#account-back').getBoundingClientRect().height,
   }));
   arLinks.logout >= 44 && arLinks.manual >= 44
     ? ok(`Arabic account links measure ${Math.round(arLinks.logout)}/${Math.round(arLinks.manual)}px`)
@@ -1034,8 +1110,8 @@ for (const viewport of ['small320', 'ipadPortrait', 'ipadLandscape']) {
 {
   const p = await openShell({ me: 'multi' });
   await settleAccount(p);
-  const manual = await p.evaluate(() => document.querySelector('#manual-mode').getBoundingClientRect().height);
-  manual >= 44 ? ok(`manual-mode link measures ${Math.round(manual)}px`) : bad(`manual-mode link is ${Math.round(manual)}px (< 44)`);
+  const manual = await p.evaluate(() => document.querySelector('#account-back').getBoundingClientRect().height);
+  manual >= 44 ? ok(`account Back link measures ${Math.round(manual)}px`) : bad(`account Back link is ${Math.round(manual)}px (< 44)`);
   await toRole(p);
   await fromRole(p, 'caisse');
   await p.evaluate(() => document.querySelectorAll('.store-choice')[0].click());
@@ -1154,21 +1230,16 @@ for (const locale of forLocales(['fr', 'ar'])) {
       ? ok(`Tab moves focus to login submit button (${locale.toUpperCase()})`)
       : bad(`Tab landed on ${activeId} instead of login-btn`);
 
-    // Tab forward to manual-mode link, through the device-access tiles between them
-    // (« Accès équipe », c0842f2df, 30 Nov 2026: kitchen screen or waiter app by code or QR).
-    const tiles = [];
-    for (let i = 0; i < 4; i++) {
-      await p.keyboard.press('Tab');
-      activeId = await p.evaluate(() => document.activeElement.id);
-      if (activeId === 'manual-mode') break;
-      tiles.push(activeId);
-    }
-    activeId === 'manual-mode' && tiles[0] === 'team-access' && tiles.every((id) => id === 'team-access' || id === 'code-access')
-      ? ok(`Tab moves focus through ${tiles.join(', ')} to manual-mode (${locale.toUpperCase()})`)
-      : bad(`Tab landed on ${tiles.concat(activeId).join(' → ')} instead of team-access → manual-mode`);
+    // Tab forward to Back: the staff and code doors live on the first screen now,
+    // not as tiles under the owner's button (Blue Tacos, 10 Dec 2026).
+    await p.keyboard.press('Tab');
+    activeId = await p.evaluate(() => document.activeElement.id);
+    activeId === 'account-back'
+      ? ok(`Tab moves focus from submit to Back (${locale.toUpperCase()})`)
+      : bad(`Tab landed on ${activeId} instead of account-back`);
 
     // Shift+Tab backward sequence verification
-    const backwardSequence = [...tiles.slice().reverse(), 'login-btn', 'login-forgot', 'password-toggle', 'login-password', 'login-email'];
+    const backwardSequence = ['login-btn', 'login-forgot', 'password-toggle', 'login-password', 'login-email'];
     let backwardOk = true;
     for (const expectedId of backwardSequence) {
       await p.keyboard.down('Shift');
@@ -1182,25 +1253,25 @@ for (const locale of forLocales(['fr', 'ar'])) {
       }
     }
     if (backwardOk) {
-      ok(`Shift+Tab moves backward monotonically: manual-mode → ${tiles.slice().reverse().join(' → ')} → login-btn → login-forgot → password-toggle → login-password → login-email (${locale.toUpperCase()})`);
+      ok(`Shift+Tab moves backward monotonically: account-back → login-btn → login-forgot → password-toggle → login-password → login-email (${locale.toUpperCase()})`)
     }
 
-    // Enter activation on manual-mode button: triggers step transition
-    await p.focus('#manual-mode');
+    // Enter activation on Back: returns to the first screen
+    await p.focus('#account-back');
     await p.keyboard.press('Enter');
-    await p.waitForFunction(() => !document.querySelector('#step-role').hidden, { timeout: 8000 });
+    await p.waitForFunction(() => !document.querySelector('#step-welcome').hidden, { timeout: 8000 });
 
     // Modal/step transition focus transfer: heading h1 receives programmatic focus
     const headingFocus = await p.evaluate(() => {
-      const h1 = document.querySelector('#step-role h1');
+      const h1 = document.querySelector('#step-welcome h1');
       return {
         isH1: document.activeElement === h1,
         tabIndex: h1 ? h1.getAttribute('tabindex') : null,
       };
     });
     headingFocus.isH1 && headingFocus.tabIndex === '-1'
-      ? ok(`step transition moves focus to h1 heading (tabindex="-1") in manual mode (${locale.toUpperCase()})`)
-      : bad(`step transition heading focus failed in manual mode: ${JSON.stringify(headingFocus)}`);
+      ? ok(`step transition moves focus to h1 heading (tabindex="-1") on the first screen (${locale.toUpperCase()})`)
+      : bad(`step transition heading focus failed on the first screen: ${JSON.stringify(headingFocus)}`);
 
     await p.closeCtx();
   }

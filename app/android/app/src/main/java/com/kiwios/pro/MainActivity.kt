@@ -43,6 +43,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.Description
@@ -57,6 +58,7 @@ import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.RestaurantMenu
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.TableRestaurant
 import androidx.compose.material.icons.outlined.TakeoutDining
@@ -515,6 +517,7 @@ private class KiwiChromeClient(
                 context.choices.forEach { choice -> ChoiceRow(choice, paper) { selected ->
                     when (choice.group) {
                         "role" -> send("select-role", selected, emptyMap())
+                        "entry" -> send("select-entry", selected, emptyMap())
                         "store" -> send("select-store", selected, emptyMap())
                         "paper" -> { paper = selected; send("select-paper", selected, emptyMap()) }
                         "printer" -> { host = selected; send("select-printer", selected, emptyMap()) }
@@ -577,6 +580,9 @@ private fun choiceIcon(id: String, group: String = ""): ImageVector = when (id) 
     "salle" -> Icons.Outlined.TableRestaurant
     "vrap" -> Icons.Outlined.TakeoutDining
     "waitlist" -> Icons.Outlined.People
+    "owner" -> Icons.Outlined.Storefront
+    "staff" -> Icons.Outlined.Badge
+    "device" -> Icons.Outlined.QrCodeScanner
     "accueil" -> Icons.Outlined.Home
     "transactions" -> Icons.AutoMirrored.Outlined.ReceiptLong
     "rapport" -> Icons.Outlined.Description

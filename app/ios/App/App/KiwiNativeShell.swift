@@ -927,17 +927,18 @@ private struct KiwiNativeSetupRoot: View {
     private func choiceButton(_ choice: KiwiHostChoice) -> some View {
         Button {
             guard pendingChoice == nil else { return }
-            if choice.group == "role" || choice.group == "store" {
+            if choice.group == "role" || choice.group == "store" || choice.group == "entry" {
                 pendingChoice = choice.id
                 DispatchQueue.main.asyncAfter(deadline: .now() + 8) { if pendingChoice == choice.id { pendingChoice = nil } }
             }
             if choice.group == "role" { model.send("select-role", id: choice.id) }
+            else if choice.group == "entry" { model.send("select-entry", id: choice.id) }
             else if choice.group == "store" { model.send("select-store", id: choice.id) }
             else if choice.group == "paper" { paper = choice.id; model.send("select-paper", id: choice.id) }
             else if choice.group == "printer" { host = choice.id; model.send("select-printer", id: choice.id) }
         } label: {
             Group {
-                if dynamicTypeSize.isAccessibilitySize && choice.group == "role" {
+                if dynamicTypeSize.isAccessibilitySize && (choice.group == "role" || choice.group == "entry") {
                     VStack(alignment: .leading, spacing: 8) {
                         Image(systemName: symbol(choice.id)).font(.title3.weight(.semibold)).foregroundStyle(kiwiMint).accessibilityHidden(true)
                         Text(choice.title).font(.headline).foregroundStyle(kiwiPaper)
@@ -1007,7 +1008,7 @@ private struct KiwiNativeSetupRoot: View {
     }
 
     private func symbol(_ id: String) -> String {
-        ["caisse":"creditcard", "equipe":"person.3", "cuisine":"fork.knife", "dashboard":"chart.bar", "80":"ticket", "58":"ticket", "salle":"table.furniture", "vrap":"takeoutbag.and.cup.and.straw", "waitlist":"person.2"][id] ?? "building.2"
+        ["caisse":"creditcard", "equipe":"person.3", "cuisine":"fork.knife", "dashboard":"chart.bar", "80":"ticket", "58":"ticket", "salle":"table.furniture", "vrap":"takeoutbag.and.cup.and.straw", "waitlist":"person.2", "owner":"storefront", "staff":"person.text.rectangle", "device":"qrcode.viewfinder"][id] ?? "building.2"
     }
 }
 
