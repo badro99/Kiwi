@@ -101,7 +101,9 @@ try {
     await page.waitForFunction(() => typeof doOpenService === 'function' && window.KiwiCloseFollowUp, { timeout: 30000 });
     await sleep(1200);
     await page.evaluate(() => { window.KiwiTillPin = { approve: (o) => o.onApprove({ id: 'followup', name: 'Mohammed', role: 'manager' }) }; });
-    await page.waitForSelector('#kiwi-close-followup', { timeout: 30000 });
+    /* A paired till keeps <body> unseen until its lock is up (till-lock-wait, 8 s at most); the card can land in
+       that instant and shows with the till. Read it once a cashier could see it (10 déc. 2026). */
+    await page.waitForSelector('#kiwi-close-followup', { visible: true, timeout: 30000 });
     const card = await page.$eval('#kiwi-close-followup', (e) => e.innerText.replace(/\s+/g, ' '));
     check(/Dernière clôture à vérifier/.test(card) && /100,00 MAD de trop/.test(card) && /Aucun motif donné/.test(card) && /rapprochement Z/.test(card),
       `the opening names the gap, the missing reason and the Z (« ${card} »)`);
@@ -141,6 +143,8 @@ try {
     await page.waitForSelector('#bq-cloture.is-open #bqclo-count', { timeout: 15000 });
     /* Far above anything the drawer could expect: an obvious overage. */
     await page.$eval('#bqclo-count', (e) => { e.value = '99990'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    /* The terminal's card Z is asked on every close since 22 nov. (9f3fdf04e), even at zero, as on the restaurant till. */
+    await page.$eval('#bqclo-card', (e) => { e.value = '0'; e.dispatchEvent(new Event('input', { bubbles: true })); });
     await page.click('#bqclo-close');
     await page.waitForSelector('#bq-zsheet.is-open', { timeout: 15000 });
     const kept = await page.evaluate((m) => window.KiwiCloseFollowUp.pending(m), shop.merchant);
@@ -148,7 +152,7 @@ try {
     t.step('the next opening warns');
     await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 30000 }).catch(() => null), page.click('#bqzs-skip')]);
     await unlock();
-    await page.waitForSelector('#kiwi-close-followup', { timeout: 20000 });
+    await page.waitForSelector('#kiwi-close-followup', { visible: true, timeout: 20000 });
     const card = await page.$eval('#kiwi-close-followup', (e) => e.innerText.replace(/\s+/g, ' '));
     check(/de trop dans la caisse/.test(card), `the boutique opening names the gap (« ${card} »)`);
   });

@@ -11,7 +11,10 @@ const keyOf = (ts) => new Date(ts - 5 * 3600000).toISOString().slice(0, 10); // 
 function load(over = {}) {
   let factory;
   const window = { KiwiStockInternal: { install: (_, f) => { factory = f; } } };
-  vm.runInNewContext(src, { window });
+  // The module reads the clock through Date.now(); share this realm's Date so the
+  // pinned clock below reaches it (a fresh vm context has its own Date, and the
+  // test then forecast from the real date: red from 3 Dec on).
+  vm.runInNewContext(src, { window, Date });
   const S = {
     esc: (s) => String(s), fmtMad: (n) => Math.round(n) + ' MAD', fmtUnit: (q, u) => `${q} ${u}`,
     getInv: () => [], getSup: () => [], currentStockFor: (it) => it.currentStock, itemHistory: () => [],

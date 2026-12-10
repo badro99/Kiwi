@@ -324,9 +324,12 @@ try {
     await page.click('[data-catalog-done]');
     tr.step('group editor: the down arrow');
     /* The sheet is still closing: tap « Modifier les choix » until the editor opens. */
-    await tapUntil(page, `[data-action="rmw-group-edit"][data-arg="${setup.g2}"]`, '[data-choice]:first-child [data-choice-down]');
-    await page.click('[data-choice]:first-child [data-choice-down]');
-    await page.click('[data-save]');
+    /* A second tap can open a fresh editor while the first one still fades out
+       (pointer-events: none, no « in »): aim at the editor that is open. */
+    const openEd = '.rmw-og-modal.in';
+    await tapUntil(page, `[data-action="rmw-group-edit"][data-arg="${setup.g2}"]`, `${openEd} [data-choice]:first-child [data-choice-down]`);
+    await page.click(`${openEd} [data-choice]:first-child [data-choice-down]`);
+    await page.click(`${openEd} [data-save]`);
     await page.waitForFunction((g2) => window.KiwiMenuStore.data().opts.find((x) => x.id === g2).choices[0].name === 'Algérienne', { timeout: 10000 }, setup.g2);
     check(true, 'a choice moved down in the group editor is saved');
 

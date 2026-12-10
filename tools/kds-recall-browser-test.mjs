@@ -208,11 +208,14 @@ try {
     });
     /* Design 2027: Cuisine on the rail, the kit board's lanes (shadow DOM), its gestures. */
     const lane = (box, n, w) => `${box} k-lane >>> [data-t="${n}"] [data-w="${w}"]`;
+    /* The board draws a card twice as it opens (and again after each lane change): tap through a locator that
+       re-resolves a detached node, as part 1 does since 4 déc. ("Node is detached", 10 déc. 2026). */
+    const tapLane = (sel) => page.locator(sel + ':not([aria-busy="true"])').setTimeout(5000).click();
     await page.click('k-rail >>> [data-id="kitchen"]');
     await page.waitForSelector(lane('#kit-new', num, 'start'), { visible: true, timeout: 8000 });
-    await page.click(lane('#kit-new', num, 'start'));
+    await tapLane(lane('#kit-new', num, 'start'));
     await page.waitForSelector(lane('#kit-cook', num, 'ready'), { visible: true, timeout: 5000 });
-    await page.click(lane('#kit-cook', num, 'ready'));
+    await tapLane(lane('#kit-cook', num, 'ready'));
     await page.waitForFunction((n) => kdsOrders.find((o) => o.num === n).status === 'ready', { timeout: 5000 }, num);
     check(true, 'Commencer → Prête: the ticket leaves the board');
     await page.evaluate((n) => kdsOpenZoom(kdsOrders.find((o) => o.num === n)), num);   // the ticket's sheet, as a tap on it in Prêtes opens it
@@ -229,7 +232,7 @@ try {
 
     /* Le poste Bar rappelle sa seule part : la cuisine reste faite. */
     await page.waitForFunction(() => !document.querySelector('.kit-zoom-backdrop'), { timeout: 3000 });
-    await page.click(lane('#kit-cook', num, 'ready'));
+    await tapLane(lane('#kit-cook', num, 'ready'));
     await page.waitForFunction((n) => kdsOrders.find((o) => o.num === n).status === 'ready', { timeout: 5000 }, num);
     await page.evaluate(() => document.querySelector('#kit-bar [data-kit-st="bar"]').click());   // the station filter
     await sleep(200);

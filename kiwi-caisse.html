@@ -31,7 +31,9 @@
           var waitStyle = document.createElement('style'); waitStyle.id = 'till-lock-wait'; waitStyle.textContent = 'body{visibility:hidden}'; document.head.appendChild(waitStyle);
           var t0 = Date.now(), up = function (id) { var e = document.getElementById(id); return e && getComputedStyle(e).display !== 'none'; };
           (function wait() {
-            if (up('cp-pin-screen') || up('cp-screen') || Date.now() - t0 > 8000) { var x = document.getElementById('till-lock-wait'); if (x) x.remove(); return; }
+            /* ...or once the till is already open: a paired till that unlocks itself in the frame its lock
+               appears never shows that lock to this loop, and stayed blank for the full 8 s (10 déc. 2026). */
+            if (up('cp-pin-screen') || up('cp-screen') || (document.body && document.body.classList.contains('is-unlocked')) || Date.now() - t0 > 8000) { var x = document.getElementById('till-lock-wait'); if (x) x.remove(); return; }
             requestAnimationFrame(wait);
           })();
         }
