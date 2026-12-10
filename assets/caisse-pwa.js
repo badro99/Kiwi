@@ -27,6 +27,13 @@
     fr.defer = true;
     document.head.appendChild(fr);
   });
+  /* Le son Kiwi (kiwi-chime.js) : orderpro-inbox.js le demande à chaque nouvelle
+     commande en ligne ; sans lui, son ancien double bip. Chargé d'ici, pas par
+     une balise : la coquille est au plafond de balises <script>. */
+  var ch = document.createElement('script');
+  ch.src = '/assets/kiwi-chime.js?v=3';
+  ch.defer = true;
+  document.head.appendChild(ch);
 
   var deferred = null;
   window.addEventListener('beforeinstallprompt', function (e) {

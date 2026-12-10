@@ -508,7 +508,12 @@
     var kit = kitOnline();
     var chip = document.getElementById('kop-chip');
     if (chip) { chip.classList.add('is-new'); setTimeout(function () { chip.classList.remove('is-new'); }, 6000); }
-    try {
+    /* Le son Kiwi (kiwi-chime.js) d'abord : il répond en annulant l'évènement,
+     * qu'il joue ou que le son soit coupé sur cette caisse. Sans lui, l'ancien
+     * double bip ci-dessous. */
+    var asked = null;
+    try { asked = new CustomEvent('kiwi:chime', { detail: { kind: 'order' }, cancelable: true }); document.dispatchEvent(asked); } catch (_) { asked = null; }
+    if (!asked || !asked.defaultPrevented) try {
       var Ctx = window.AudioContext || window.webkitAudioContext;
       if (Ctx) {
         var ctx = new Ctx();
@@ -526,7 +531,7 @@
       }
     } catch (_) {}
     /* The 2027 till draws the arrival itself: its toast, the Takeaway badge's
-     * pop and ring (till-online.js). The tones above stay the same. */
+     * pop and ring (till-online.js). The sound above stays the same. */
     if (kit) { try { window.KiwiTillOnline.arrived(n, floorOnly, waiter); } catch (_) {} return; }
     try {
       var stack = document.getElementById('toast-stack');

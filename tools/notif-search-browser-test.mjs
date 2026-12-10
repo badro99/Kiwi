@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomInt } from 'node:crypto';
-import { harness, realPage, sleep } from './surface-matrix-lib.mjs';
+import { harness, realPage, demoPage, sleep } from './surface-matrix-lib.mjs';
 
 const h = await harness('notif-search-browser');
 const merchant = 'matrix-real';
@@ -72,6 +72,7 @@ function session(t, { notifFails = 0 } = {}) {
         orders: [], clients: [] } };
     },
   };
+  log.items = items;
   return { routes, log };
 }
 async function open(t, opts) {
@@ -146,6 +147,46 @@ await h.S.run('⌘K finds an old sale on the server and Enter opens its ticket',
   const sheet = await page.$eval('.kiwi-drawer', (el) => el.innerText);
   for (const want of ['T-1042', 'Chemise lin', 'Bleu / M', 'Ceinture cuir', 'Carte', 'Nadia', 'Voir la journée']) assert.ok(sheet.includes(want), want + ' in ' + sheet);
   await shot(page, '5-sale-sheet');
+});
+
+await h.S.run('a new online order plays the Kiwi sound; the drawer switches it off and on', async (t) => {
+  const { page, log } = await open(t);
+  t.step('record every sound the page asks for, and whether the sound module took it');
+  await page.evaluate(() => { window.__chimes = []; document.addEventListener('kiwi:chime', (e) => { const rec = { kind: e.detail.kind }; window.__chimes.push(rec); setTimeout(() => { rec.played = e.defaultPrevented; }, 0); }); });
+  await page.waitForFunction(() => window.KiwiNotifFeed._state().last, { timeout: 20000 });
+  await page.evaluate(() => window.KiwiNotifFeed.tick());
+  await sleep(400);
+  assert.deepEqual(await page.evaluate(() => window.__chimes), [], 'the lines already there when the page opened are not news');
+  t.step('a customer orders online: the next read plays the signature');
+  log.items.push({ id: 'web-orders:2', kind: 'web-orders', severity: 'action', n: 3, at: Date.now(), oldest: Date.now() - 60e3, nav: { action: 'nav-weborders' } });
+  await page.evaluate(() => window.KiwiNotifFeed.tick());
+  await page.waitForFunction(() => window.__chimes.some((c) => c.kind === 'order' && c.played === true), { timeout: 10000 });
+  t.step('the drawer carries the sound row; the switch turns it off for this device');
+  await (await visibleBell(page)).click();
+  await page.waitForSelector('.kiwi-drawer [data-chime-toggle][aria-checked="true"]', { visible: true, timeout: 15000 });
+  await shot(page, '6-chime-row');
+  await page.click('.kiwi-drawer [data-chime-toggle]');
+  await page.waitForSelector('.kiwi-drawer [data-chime-toggle][aria-checked="false"]', { timeout: 5000 });
+  assert.equal(await page.evaluate(() => localStorage.getItem('kiwiChime')), '0');
+  assert.equal(await page.evaluate(() => { const e = new CustomEvent('kiwi:chime', { detail: { kind: 'order' }, cancelable: true }); document.dispatchEvent(e); return e.defaultPrevented; }), true, 'off means quiet, with no fallback beep');
+  t.step('« Écouter » still lets the owner hear it, and the switch turns it back on');
+  assert.equal(await page.evaluate(() => window.KiwiChime.play('order', { force: true })), true);
+  await page.click('.kiwi-drawer [data-chime-toggle]');
+  await page.waitForSelector('.kiwi-drawer [data-chime-toggle][aria-checked="true"]', { timeout: 5000 });
+  assert.equal(await page.evaluate(() => localStorage.getItem('kiwiChime')), '1');
+});
+
+await h.S.run('the till loads the Kiwi sound and takes the order event from its inbox', async (t) => {
+  const { ctx, page } = await demoPage(h, 'fr', 'tablet');
+  t.defer(() => ctx.close());
+  t.watch(page);
+  t.step('open the demo till; the PWA bootstrap brings the sound without a new script tag');
+  await page.goto(h.base + '/kiwi-caisse.html', { waitUntil: 'load', timeout: 60000 });
+  await page.waitForFunction(() => window.KiwiChime && window.KiwiChime.kinds.length === 3, { timeout: 30000 });
+  t.step('a tap on the till, then the event orderpro-inbox sends for a new order');
+  await page.mouse.click(5, 5);
+  const taken = await page.evaluate(() => { const e = new CustomEvent('kiwi:chime', { detail: { kind: 'order' }, cancelable: true }); document.dispatchEvent(e); return e.defaultPrevented; });
+  assert.equal(taken, true, 'the Kiwi sound plays, so the old double beep stays quiet');
 });
 
 await h.S.finish();

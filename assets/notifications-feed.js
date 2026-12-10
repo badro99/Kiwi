@@ -222,6 +222,7 @@
         if (b && b.ok && Array.isArray(b.items) && m === slug()) {
           last = { items: b.items, seenAt: Math.max(Number(b.seenAt) || 0, localSeen()), now: Number(b.now) || Date.now() };
           lastAt = Date.now();
+          ring(last, m);
           return last;
         }
         return { error: 'unavailable' };
@@ -280,6 +281,40 @@
   }
 
   /* ── le tiroir ───────────────────────────────────────────────────────── */
+  /* ── le son Kiwi (assets/kiwi-chime.js) ─────────────────────────────────
+     Une ligne plus récente que tout ce qu'on a déjà entendu joue un son : la
+     signature pour une commande, plus douce pour une réservation, deux coups
+     graves pour ce qui demande la main. La première lecture ne fait que poser
+     la référence : ouvrir le tableau de bord ne sonne jamais. On demande le son
+     par un évènement ; sans kiwi-chime.js, rien ne sonne et rien ne casse. */
+  const RING = { 'web-orders': 'order', 'orders-pending': 'order', bookings: 'booking',
+    'print-incident': 'alert', 'print-failed': 'alert', 'till-offline': 'alert', approvals: 'alert', 'z-gap': 'alert' };
+  let heardAt = 0, heardFor = '';
+  function chime(kind) {
+    try { document.dispatchEvent(new CustomEvent('kiwi:chime', { detail: { kind }, cancelable: true })); } catch (_) {}
+  }
+  function ring(state, m) {
+    const items = state.items.filter((it) => it && Number(it.at) > 0);
+    const newest = items.reduce((n, it) => Math.max(n, Number(it.at)), 0);
+    if (heardFor !== m || !heardAt) { heardFor = m; heardAt = Math.max(newest, Number(state.now) || 0); return; }
+    const fresh = items.filter((it) => Number(it.at) > heardAt && Number(it.at) > Number(state.seenAt || 0) && RING[it.kind]);
+    heardAt = Math.max(heardAt, newest);
+    const kinds = new Set(fresh.map((it) => RING[it.kind]));
+    const happy = kinds.has('order') ? 'order' : kinds.has('booking') ? 'booking' : '';
+    if (happy) chime(happy);
+    if (kinds.has('alert')) setTimeout(() => chime('alert'), happy ? 900 : 0);
+  }
+  const chimeOn = () => { try { return localStorage.getItem('kiwiChime') !== '0'; } catch (_) { return true; } };
+  function chimeRow(back) {
+    const body = back && back.querySelector('.kiwi-drawer-body');
+    if (!body) return;
+    let slot = body.querySelector('[data-chime-slot]');
+    if (!slot) {
+      slot = document.createElement('div'); slot.setAttribute('data-chime-slot', '');
+      body.appendChild(slot);
+      try { document.dispatchEvent(new CustomEvent('kiwi:chime-mount', { detail: { el: slot } })); } catch (_) {}
+    } else if (slot !== body.lastElementChild) body.appendChild(slot);
+  }
   function target(back) {
     const body = back && back.querySelector('.kiwi-drawer-body');
     if (!body) return null;
@@ -294,6 +329,7 @@
     const st = await read(force);
     el = target(back);
     if (!el || !back.isConnected) return;
+    chimeRow(back);
     if (st.error === 'denied') { el.innerHTML = zNotif ? listHtml({ items: [] }, zNotif) : note(S().deniedT, S().deniedD, false); return; }
     if (st.error) {
       const stale = last && last.items ? `<div class="n-desc" role="status" style="padding:10px 4px 0">${esc(fill(S().stale, { t: when(lastAt, Date.now()) }))}</div>` : '';
@@ -340,7 +376,10 @@
     if (!K.handlers['owner-approvals']) K.handlers['owner-approvals'] = () => window.KiwiOwnerApprovals && window.KiwiOwnerApprovals.open && window.KiwiOwnerApprovals.open();
   }
   if (!window.__kiwiNotifTick) {
-    window.__kiwiNotifTick = setInterval(() => { if (!document.hidden) tick(false); }, POLL_MS);
+    /* Son allumé : une relecture par minute, pour qu'une commande s'entende vite.
+       Son coupé : toutes les deux minutes, comme avant (coût Workers). */
+    let beat = 0;
+    window.__kiwiNotifTick = setInterval(() => { beat++; if (!document.hidden && (chimeOn() || beat % 2 === 0)) tick(true); }, POLL_MS / 2);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(false); });
     window.addEventListener('online', () => tick(true));
     /* Chargé avec la page (dashboard-startup.js) : la première lecture attend que le

@@ -368,8 +368,8 @@
     "sha": "d302e0a4ff56062c"
   },
   "assets/caisse-pwa.js": {
-    "v": "636",
-    "sha": "3f645e9a15ea0110"
+    "v": "638",
+    "sha": "0e6f40daa624597e"
   },
   "assets/caisse-refresh.js": {
     "v": "12",
@@ -1583,6 +1583,10 @@
     "v": "1",
     "sha": "f535becbfb9577bb"
   },
+  "assets/kiwi-chime.js": {
+    "v": "3",
+    "sha": "da860a617abee147"
+  },
   "assets/kiwi-country.js": {
     "v": "5",
     "sha": "11612511deeed35c"
@@ -1840,8 +1844,8 @@
     "sha": "b1f3397513b77a93"
   },
   "assets/notifications-feed.js": {
-    "v": "8",
-    "sha": "32aa7faf7d0c8920"
+    "v": "9",
+    "sha": "619b4066e1955faf"
   },
   "assets/offline-db.js": {
     "v": "14",
@@ -1904,8 +1908,8 @@
     "sha": "fb3382257132cbd0"
   },
   "assets/orderpro-inbox.js": {
-    "v": "56",
-    "sha": "2aed2402299b4d76"
+    "v": "57",
+    "sha": "d864449748be88fe"
   },
   "assets/orderpro-menu.js": {
     "v": "11",
@@ -2120,8 +2124,8 @@
     "sha": "f1887ce86784d47b"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "556",
-    "sha": "bd63b1e066c291a6"
+    "v": "559",
+    "sha": "5e7db9ef7619f944"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
