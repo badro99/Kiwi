@@ -28,6 +28,7 @@ import { onRequestPost as touristTaxPost } from '../functions/api/hotel/tourist-
 import { crossSite } from '../functions/auth/_cross-site.js';
 import { onRequestPost as salePost } from '../functions/api/sale.js';
 import { bookShopifySale, saleIdFor } from '../functions/api/shopify/_book-sale.js';
+import { reservedSaleId } from '../functions/api/_reserved-sale-id.js';
 import { onRequestPost as loginPost } from '../functions/auth/login.js';
 import { onRequestPost as signupPost } from '../functions/auth/signup.js';
 import { onRequestPost as resetPost } from '../functions/auth/reset.js';
@@ -256,6 +257,8 @@ ok(/AND total IS \? AND lines IS \?`,[\s\S]{0,200}current\.total, current\.lines
   ok((await bookShopifySale(env, merchant, order)).error === 'id-conflict', 'shopify : un id tenu par un autre commerce n\'est pas « écrit »');
   const own = await bookShopifySale(env, merchant, { ...order, name: '#2003' });
   ok(own.booked === true, 'shopify : la commande payée du commerce s\'écrit toujours');
+  ok(['shp:x:1', 'SHP:x', 'hist:1', 'chqback-1', 'chqbounce-2'].every(reservedSaleId) && !['sale-1', 'dlv-1', 'shop-1', ''].some(reservedSaleId),
+    'ids réservés : shp:, hist:, chqback-, chqbounce- (remboursement, encaissement de livraison)');
 }
 
 console.log(`coderabbit-dec10: ${n} checks`);

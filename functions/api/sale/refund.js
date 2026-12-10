@@ -19,6 +19,7 @@ import { addBusinessDays, businessBoundary, businessDate, merchantCutoff, mercha
    Maison lit aussi pour annoncer le remboursement avant l'accord du responsable. */
 import RefundSplit from '../../../assets/refund-split.js';
 import { decide, permissionDenied } from '../_permissions.js';
+import { reservedSaleId } from '../_reserved-sale-id.js';
 
 const MAX_AMOUNT_CENTS = 20000000;
 function cleanId(value, max = 80) {
@@ -79,6 +80,7 @@ export async function onRequestPost({ request, env, quarantineSettlement = '' })
   const refundRef = String((body && body.ref) || '').trim().slice(0, 40);
   if (!asked || !refundId || !originalSaleId) return json({ error: 'missing-fields' }, 400);
   if (/^chq(?:bounce|back)-/i.test(refundId)) return json({ error: 'reserved-id' }, 400);
+  if (reservedSaleId(refundId)) return json({ error: 'reserved-id' }, 400);   // shp:, hist: aussi (functions/api/_reserved-sale-id.js)
   if (!Number.isFinite(amountCents) || amountCents <= 0 || amountCents > MAX_AMOUNT_CENTS) {
     return json({ error: 'bad-amount' }, 400);
   }

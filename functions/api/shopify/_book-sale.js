@@ -89,7 +89,7 @@ export async function bookShopifySale(env, merchant, order) {
     number, Number.isFinite(ts) ? ts : now, JSON.stringify(linesOf(order)), now, AUTHOR).run();
   /* L'id est global : une ligne d'un AUTRE commerce sous cet id ferait passer
      la commande pour écrite alors qu'elle ne l'est pas (CodeRabbit GPT 239). */
-  const mine = await env.DB.prepare('SELECT 1 AS ok FROM sales WHERE id = ? AND merchant = ?').bind(id, merchant).first();
+  const mine = await env.DB.prepare("SELECT 1 AS ok FROM sales WHERE id = ? AND merchant = ? AND channel = 'shopify'").bind(id, merchant).first();
   if (!mine) return { error: 'id-conflict' };
   try { await poke(env, merchant, 'sales'); } catch (_) { /* le flux suivant la verra */ }
   return { booked: true, id };

@@ -34,6 +34,7 @@ import { entitledMerchant, isTillFor, activeAccountSession } from '../auth/_lib.
 import { readDeliveryCards } from './_delivery-card.js';
 import { heldStockSales, isStockHeld, takeHeldStock } from './_delivery-stock.js';
 import { sessionTierAtLeast } from '../auth/_session-tier.js';
+import { reservedSaleId } from './_reserved-sale-id.js';
 
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
   status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -557,6 +558,7 @@ export async function onRequestPost({ request, env }) {
   const byName = by ? String(by.name || '').slice(0, 80) : '';
 
   await ensureCollectionSchema(env.DB);
+  if (reservedSaleId(clientId)) return json({ error: 'reserved-id' }, 400);   // l'encaissement s'écrit dans sales sous cet id
   const collectionId = clientId || ('dlv-' + saleId);
   const prior = await env.DB.prepare(`SELECT collection_sale_id, sale_id, method, amount_cents, ts FROM delivery_collections
     WHERE merchant = ? AND collection_sale_id = ?`).bind(merchant, collectionId).first();
