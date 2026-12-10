@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { fixture } from './server-money-fixture.mjs';
 import { DEMO_MERCHANTS, makeSession, SESS_COOKIE, tillToken, TILL_COOKIE } from '../functions/auth/_lib.js';
 import { recordSessionTier } from '../functions/auth/_session-tier.js';
-import { keepFolioPaid, foliosFromDesk } from '../functions/api/hotel/_folio-paid-guard.js';
+import { keepServerFolios, foliosFromDesk } from '../functions/api/hotel/_folio-paid-guard.js';
 import { namesServiceVisit, replayVisit } from '../functions/api/_sale-visit-guards.js';
 import { expireAvance } from '../functions/api/_retail-balances.js';
 import { owner as agentOwner } from '../functions/api/agent/_core.js';
@@ -19,6 +19,8 @@ import { authorise as pastSalesAuthorise } from '../functions/api/past-sales.js'
 import { canManage } from '../functions/api/_price-lists.js';
 import { readsIdentityDocuments } from '../functions/api/_client-identity.js';
 import { voidSentRefusal } from '../functions/api/order/_void-permission.js';
+import { advanceOrder } from '../functions/api/order/_queue-status.js';
+import { cancelTable } from '../functions/api/order/_queue-tables.js';
 import { onRequestPost as configPost } from '../functions/api/config.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -75,17 +77,48 @@ ok(await foliosFromDesk(request(reception), env, merchant) === true, 'folio : la
 ok(await foliosFromDesk(request(till), env, merchant) === false, 'folio : pas la caisse');
 ok(await foliosFromDesk(request(''), env, merchant) === false, 'folio : pas un inconnu');
 {
-  const line = (label, paid) => ({ t: '10h', label, qty: '×1', amt: 500, src: 'room', paid });
-  const current = { folios: [{ stayId: 's-12', room: 12, lines: [line('Nuit 1', true), line('Nuit 2', false)] }] };
-  const next = { folios: [{ stayId: 's-12', room: 12, lines: [line('Nuit 1', true), line('Nuit 2', true), line('Minibar', true)] }] };
-  keepFolioPaid(current, next);
-  assert.deepEqual(next.folios[0].lines.map((l) => l.paid), [true, false, false], 'seule la ligne déjà réglée le reste'); n++;
+  const line = (label, paid, amt = 500, src = 'room') => ({ t: '10h', label, qty: '×1', amt, src, paid });
+  const current = { folios: [{ stayId: 's-12', room: 12, lines: [line('Nuit 1', true), line('Nuit 2', false), line('Minibar', false, 120, 'fee')] }] };
+  const server = JSON.parse(JSON.stringify(current.folios));
+  const tries = [
+    [{ stayId: 's-12', room: 12, lines: [line('Nuit 1', true), line('Nuit 2', true), line('Minibar', true, 120, 'fee')] }],   // tout marqué réglé
+    [{ stayId: 's-12', room: 12, lines: [line('Nuit 1', true), line('Nuit 2', false)] }],                                     // ligne due retirée
+    [{ stayId: 's-12', room: 12, lines: [...server[0].lines, line('Remise', false, -620, 'fee')] }],                          // ligne négative
+    [{ stayId: 's-12', room: 12, lines: [line('Nuit 1', true), line('Nuit 2', false), line('Minibar', false, 1, 'fee')] }],   // montant baissé
+    [],                                                                                                                        // folio retiré
+  ];
+  for (const folios of tries) {
+    const next = { rooms: [], folios };
+    keepServerFolios(current, next);
+    assert.deepEqual(next.folios, server, 'hors réception, les folios restent la copie serveur'); n++;
+  }
+  const first = { rooms: [], folios: [{ stayId: 's-9', room: 9, lines: [line('Nuit 1', true)] }] };
+  keepServerFolios(null, first);
+  ok(Array.isArray(first.folios) && first.folios.length === 0, 'sans copie serveur, une caisse ne crée pas de folio');
 }
 
 /* #9 · sans personne nommée (caisse seule, accord du patron), rien à relire : la règle du patron décide. */
 ok(await voidSentRefusal(env, merchant, null, null) === null, 'annulation : caisse seule');
 ok(await voidSentRefusal(env, merchant, null, { id: 'owner-approval', name: 'Patron' }) === null, 'annulation : accord du patron');
 ok(await voidSentRefusal(env, merchant, null, { id: 'p-1', name: 'TEST KIWI Serveur', role: 'serveur' }) === null, 'annulation : droits non activés, règle d\'avant');
+
+/* #9 suite (revue du 10 déc.) · refuser un bon déjà pris ou annuler une table aux bons envoyés relit le même droit. */
+{
+  const asked = [];
+  const deny = async (_e, _m, employee, pinActor) => { asked.push(pinActor && pinActor.name); return new Response(JSON.stringify({ error: 'permission-denied', permission: 'sales.void-sent' }), { status: 403 }); };
+  const order = (id, status) => sql.prepare("INSERT INTO orders(id,merchant,number,mode,total,lines,status,created_ts,updated_ts) VALUES(?,?,7,'table',90,'[]',?,1,1)").run(id, merchant, status);
+  const serveur = { id: 'p-9', name: 'TEST KIWI Serveur', role: 'serveur' };
+  order('ord-sent', 'accepted');
+  const r1 = await advanceOrder({ env, b: {}, merchant, now: Date.now(), pinActor: serveur, voidSentRefusal: deny }, 'ord-sent', 'rejected');
+  ok(r1.status === 403 && asked.length === 1, 'bon déjà pris : le droit de la personne est relu');
+  ok(sql.prepare('SELECT status FROM orders WHERE id = ?').get('ord-sent').status === 'accepted', 'bon déjà pris : refusé, il reste en cuisine');
+  order('ord-new', 'pending');
+  await advanceOrder({ env, b: {}, merchant, now: Date.now(), pinActor: serveur, voidSentRefusal: deny }, 'ord-new', 'rejected');
+  ok(asked.length === 1, 'bon neuf : refuser reste libre');
+  const approvals = { gate: async () => ({ ok: true }), tableVisitCents: async () => ({ cents: 9000, count: 2 }) };
+  const r2 = await cancelTable({ env, b: { cancelTable: { table: '4', expectedSession: 'tsx-' + 'a'.repeat(22) } }, merchant, now: Date.now(), pinActor: serveur, ownerApprovals: approvals, voidSentRefusal: deny });
+  ok(r2 && r2.status === 403 && asked.length === 2, 'table aux bons envoyés : le droit de la personne est relu');
+}
 
 /* #12 / #13 · la visite qu'une vente solde. */
 ok(namesServiceVisit({ session: 'v-1' }, '') && namesServiceVisit({}, '4') && !namesServiceVisit({}, ''), 'une visite nommée passe par les contrôles du service');
@@ -127,9 +160,9 @@ const wired = [
   ['functions/api/order/_queue-status.js', /b\.paid === true && \(!!pairedTill \|\| !employee\)/, '#10 « déjà payée » hors téléphone'],
   ['functions/api/order/_queue-tables.js', /NOT EXISTS \(SELECT 1 FROM orders WHERE merchant = \? AND session_id = \? AND paid_ts IS NOT NULL/, '#42 fusion : paiements consommés restent'],
   ['functions/api/sale.js', /if \(namesServiceVisit\(b, employeeTable\)\)[\s\S]*stored = true; serviceSession = replayVisit\(existing, serviceSession\)/, '#12/#13 sale.js applique les deux règles'],
-  ['functions/api/store.js', /foliosFromDesk\(request, env, merchant\)\)\) keepFolioPaid\(mine, clean\.value\)/, '#5 store.js applique la garde aux écritures de rooms'],
+  ['functions/api/store.js', /feature === 'rooms' && !\(await foliosFromDesk\(request, env, merchant\)\)\) keepServerFolios\(current \? mine : null, clean\.value\)/, '#5 store.js applique la garde aux écritures de rooms'],
   ['functions/api/order/_queue-quantities.js', /ctx\.voidSentRefusal \? await ctx\.voidSentRefusal\(env, merchant, employee, pinActor\)[\s\S]*ctx\.voidSentRefusal \? await ctx\.voidSentRefusal\(env, merchant, employee, pinActor\)/, '#9 voidLine et editLine relisent le droit'],
-  ['functions/api/hotel/stays.js', /const view = \(s\) => \(tillOnly && s && s\.customer \? \{ \.\.\.s, customer: \{ name: s\.customer\.name \|\| '' \} \} : s\)[\s\S]*booking: view\(rec\)/, '#20 les réponses d\'écriture des séjours cachent le contact du client à une caisse'],
+  ['functions/api/hotel/stays.js', /function tillStay\(s\) \{\n  return \{ id: s\.id, resourceId[^\n]*customer: \{ name: s\.customer\?\.name \|\| '' \}[^\n]*\n\}[\s\S]*const project = \(s\) => tillOnly \? tillStay\(s\) : s;[\s\S]*const view = \(s\) => \(tillOnly && s \? \{ \.\.\.tillStay\(s\),[\s\S]*booking: view\(rec\)/, '#20 une caisse relit une liste fermée de champs du séjour, en lecture comme en écriture'],
   ['assets/agent/ui.js', /fa-bubble">\$\{\(\(window\.Kiwi && window\.Kiwi\.safeHtml\) \|\|[^\n]*\)\(html\)\}/, '#21 bulle de l\'assistant assainie'],
   ['assets/agent-truth.js', /window\.Kiwi\.safeHtml = safeHtml/, '#21 Kiwi.safeHtml défini avant ui.js'],
 ];

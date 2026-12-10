@@ -30,6 +30,9 @@ export async function cancelTable(ctx) {
       try { visitSum = await ownerApprovals.tableVisitCents(env, merchant, expectedSession); }
       catch (_) { return json({ error: 'approval-unavailable' }, 503); }
     }
+    /* Des bons envoyés à annuler : le droit « Annuler un plat envoyé » de la
+       personne nommée se relit, comme pour une ligne (revue du 10 déc.). */
+    if (visitSum.count > 0 && ctx.voidSentRefusal) { const refused = await ctx.voidSentRefusal(env, merchant, employee, pinActor); if (refused) return refused; }
     /* Une table ouverte par erreur, sans bon à payer, se libère sans sonner le patron. */
     if (ownerApprovals && ownerApprovals.gate && visitSum.count > 0) {
       const cents = visitSum.cents;

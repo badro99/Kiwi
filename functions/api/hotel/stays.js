@@ -412,6 +412,13 @@ async function rowsFor(env, merchant) {
   return { reservation: first(rows[0]), rooms: first(rows[1]) };
 }
 
+// Ce qu'une caisse appairée voit d'un séjour : une liste fermée de champs. Le
+// contact, les autres voyageurs, la note, le lien de gestion, le contrat et le
+// détail des prix restent à la réception (revue CodeRabbit des 9 et 10 déc.).
+function tillStay(s) {
+  return { id: s.id, resourceId: s.resourceId, startAt: s.startAt, endAt: s.endAt, status: s.status, serviceId: s.serviceId, partySize: s.partySize, customer: { name: s.customer?.name || '' }, hotel: { checkIn: s.hotel?.checkIn, checkOut: s.hotel?.checkOut, nights: s.hotel?.nights, ...(s.hotel?.taxExempt ? { taxExempt: s.hotel.taxExempt } : {}) } };
+}
+
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ error: 'not-configured' }, 503);
   const u = new URL(request.url);
@@ -419,7 +426,7 @@ export async function onRequestGet({ request, env }) {
   const merchant = await tenantFor(request, env, merchantParam, { strict: true });
   if (!merchant) return json({ error: 'unauthorized' }, 401);
   const tillOnly = (await entitledMerchant(request, env, merchant)) !== merchant;
-  const project = (s) => tillOnly ? { id: s.id, resourceId: s.resourceId, startAt: s.startAt, endAt: s.endAt, status: s.status, serviceId: s.serviceId, partySize: s.partySize, customer: { name: s.customer?.name || '' }, hotel: { checkIn: s.hotel?.checkIn, checkOut: s.hotel?.checkOut, nights: s.hotel?.nights, ...(s.hotel?.taxExempt ? { taxExempt: s.hotel.taxExempt } : {}) } } : s;
+  const project = (s) => tillOnly ? tillStay(s) : s;
   const zone = await merchantZone(env, merchant);
 
   const fromParam = str(u.searchParams.get('from'), 32);
@@ -527,7 +534,7 @@ export async function onRequestPost({ request, env }) {
   if (!merchant) return json({ error: 'unauthorized' }, 401);
   /* Une caisse appairée lit les séjours sans le téléphone ni l'e-mail du client (GET) ; ses réponses d'écriture aussi (revue CodeRabbit, 10 déc. 2026). */
   const tillOnly = (await entitledMerchant(request, env, merchant)) !== merchant;
-  const view = (s) => (tillOnly && s && s.customer ? { ...s, customer: { name: s.customer.name || '' } } : s);
+  const view = (s) => (tillOnly && s ? { ...tillStay(s), ...(s.checkout ? { checkout: s.checkout } : {}), ...(s.noShow ? { noShow: s.noShow } : {}) } : s);   // ce qu'une caisse relit de son écriture : la liste de la lecture, plus le départ et le no-show qu'elle vient d'écrire (revue du 10 déc.)
   const zone = await merchantZone(env, merchant);
   const action = str(b?.action || 'save', 16), existingId = str(b?.id, 64);
   const actor = await resolveStayActor(request, env, merchant, str(b?.terminalId, 96));

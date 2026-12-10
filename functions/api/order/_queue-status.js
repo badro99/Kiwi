@@ -138,8 +138,12 @@ export async function advanceOrder(ctx, id, status) {
     /* Un bon que la cuisine a déjà pris s'annule sous la règle du patron
        (functions/api/_owner-approvals.js › ownerGate, par ctx.ownerApprovals),
        comme une ligne ou une table : refuser une commande neuve reste libre. */
+    const sent = ['accepted', 'ready', 'served'].includes(current.status);
+    /* Annuler un bon déjà pris, c'est annuler du « envoyé » : le droit de la
+       personne nommée se relit ici comme pour une ligne (revue du 10 déc.). */
+    if (sent && ctx.voidSentRefusal) { const refused = await ctx.voidSentRefusal(env, merchant, employee, pinActor); if (refused) return refused; }
     const A = ctx.ownerApprovals;
-    if (A && A.gate && ['accepted', 'ready', 'served'].includes(current.status)) {
+    if (A && A.gate && sent) {
       const gate = await A.gate(env, merchant, { kind: 'cancel-order', ref: id, amountCents: Math.round((Number(current.total) || 0) * 100),
         approvalId: String((b && b.ownerApproval) || ''), viaCode: !!(pinActor && pinActor.id !== 'owner-approval') });
       if (!gate.ok) return json({ error: gate.error, ...(gate.ask ? { ask: gate.ask } : {}) }, gate.status);
