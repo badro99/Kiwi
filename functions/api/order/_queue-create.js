@@ -6,6 +6,7 @@
 import { json, isTillFor } from '../../auth/_lib.js';
 import { startOfDay, nextOrderNumber, normTable, priceOrder, SESSION_ID } from './_lib.js';
 import { recordOrderCourse } from './_course.js';
+import { uniqueLineIds } from './_line-ids.js';
 import { cleanCrs, announceFollowing, clearFollowing } from './_queue-courses.js';
 import { merchantZone } from '../_business-day.js';
 import { deferCourse, ORDER_ID, storedOrderLines, MAX_LINES, ensureServiceTableSession } from './_queue-shared.js';
@@ -73,7 +74,7 @@ export async function createFloorTicket(ctx) {
     const table = mode === 'table' ? normTable(b.table) : '';
     if (mode === 'table' && !table) return json({ error: 'table-required' }, 400);
 
-    const rawLines = Array.isArray(b.lines) ? b.lines : [];
+    const rawLines = Array.isArray(b.lines) ? uniqueLineIds(b.lines) : [];   // un uid par ligne (_line-ids.js)
     if (!rawLines.length) return json({ error: 'empty-order' }, 400);
     if (rawLines.length > MAX_LINES) return json({ error: 'too-many-lines' }, 400);
 
@@ -375,7 +376,7 @@ export async function createTicket(context, env, merchant, c, now) {
   if (Array.isArray(c.lines) && c.lines.length > MAX_LINES) {
     return json({ error: 'too-many-lines', max: MAX_LINES, sent: c.lines.length }, 400);
   }
-  const lines = cleanLines(c.lines);
+  const lines = cleanLines(uniqueLineIds(c.lines));   // un uid par ligne (_line-ids.js)
   if (!lines.length) return json({ error: 'empty-order' }, 400);
   const course = c.course === 'suite' ? 'suite' : '';
   if (course) lines.forEach((l) => { l.course = 'suite'; });

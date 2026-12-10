@@ -18,6 +18,8 @@ import { onRequestPost as receivablesPost } from '../functions/api/receivables.j
 import { onRequestPost as ozonAccountPost } from '../functions/api/ozon/account.js';
 import { onRequestPost as shopifyStatusPost } from '../functions/api/shopify/status.js';
 import { onRequestPost as pressingCancelPost } from '../functions/api/pressing/cancel.js';
+import { returnWindowError, RETURN_SYNC_GRACE_MS } from '../functions/api/_return-window.js';
+import { uniqueLineIds } from '../functions/api/order/_line-ids.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -110,5 +112,28 @@ ok(/=== asked\s*&& sessionTierAtLeast\(request, env, 'manager'\)/.test(read('fun
 for (const fname of ['functions/api/shopify/connect.js', 'functions/api/shopify/connect-direct.js']) {
   ok(read(fname).includes('ownerMerchant(request, env, body && body.merchant, { strict: true })'), fname + ' : la session du patron, pas une caisse (#240 #241)');
 }
+
+/* #64 · une heure de retour antidatée ne rouvre pas la fenêtre ; un retour synchronisé en retard, si. */
+{
+  const day = 86400000, sold = Date.now() - 400 * day;
+  ok(await returnWindowError(env, merchant, sold, null, sold + day) === 'return-window-closed', 'retour : heure antidatée bornée à trois jours');
+  const recent = Date.now() - 5 * day;   // fenêtre par défaut : 7 jours
+  ok(await returnWindowError(env, merchant, recent, null, Date.now() - RETURN_SYNC_GRACE_MS + 60000) === '', 'retour : synchronisé en retard, dans la grâce, reste valable');
+  ok(await returnWindowError(env, merchant, sold, { windowOverride: true }, Date.now()) === '', 'retour : l\'accord du responsable lève toujours la fenêtre');
+}
+
+/* #167 · deux lignes d'une commande ne partagent plus un uid. */
+{
+  const out = uniqueLineIds([{ uid: 'a', id: 'p1' }, { uid: 'a', id: 'p2' }, { uid: 'f', kind: 'formula' }, { uid: 'c', formulaUid: 'f' }, { uid: 'f', kind: 'formula' }, { uid: 'd', formulaUid: 'f' }]);
+  ok(new Set(out.map((l) => l.uid)).size === out.length, 'commande : un uid par ligne');
+  ok(out[0].uid === 'a' && out[2].uid === 'f', 'commande : la première occurrence ne change pas');
+  ok(out[3].formulaUid === 'f' && out[5].formulaUid === out[4].uid, 'commande : chaque composant suit sa formule');
+  const honest = [{ uid: 'x' }, { uid: 'y' }];
+  ok(JSON.stringify(uniqueLineIds(honest)) === JSON.stringify(honest), 'commande : une commande honnête ressort identique');
+  ok(read('functions/api/order/index.js').includes('uniqueLineIds(b.lines)'), 'commande publique : uid dédoublés à l\'entrée');
+}
+
+/* #173 #335 · une vente déjà comptée à la caisse ne se recompte pas depuis l'appli équipe. */
+ok(/NOT EXISTS \(SELECT 1 FROM client_purchase_events\s+WHERE merchant = \? AND \(\$\{purchaseKeySql\}\) = \? AND visits > 0\)/.test(read('functions/api/employee-clients.js')), 'fidélité : la garde inverse est dans la mise à jour atomique');
 
 console.log(`coderabbit-dec10: ${n} checks`);

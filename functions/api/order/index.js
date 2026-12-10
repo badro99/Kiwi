@@ -47,6 +47,7 @@ import { merchantZone } from '../_business-day.js';
 import { storeSubscriptionPending } from '../_private.js';
 import { clientAddress, sourceKeys } from '../_net-source.js';
 import { spendBudget } from '../_rate-budget.js';
+import { uniqueLineIds } from './_line-ids.js';
 import {
   startOfDay, nextOrderNumber, orderProEnabled, normTable, priceOrder, deskOpen, hoursClosed, SESSION_ID,
   floorPlanTables, servedTables, planTableKey,
@@ -121,7 +122,7 @@ export async function onRequestPost(context) {
     }
   }
 
-  const rawLines = Array.isArray(b.lines) ? b.lines : [];
+  const rawLines = Array.isArray(b.lines) ? uniqueLineIds(b.lines) : [];   // un uid par ligne : deux plats ne fusionnent plus à la caisse (_line-ids.js)
   if (!rawLines.length) return json({ error: 'empty-order' }, 400);
   if (rawLines.length > MAX_LINES) return json({ error: 'too-many-lines' }, 400);
 

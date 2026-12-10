@@ -2,6 +2,7 @@ import { json, activeServiceEmployee } from '../auth/_lib.js';
 import { phoneKey } from './_phone.js';
 import { nextSrvTs, resolveClientId } from './clients.js';
 import { SPEND_CENTS_SQL, toCents, spendCentsOf } from './_spend-cents.js';
+import { purchaseKeySql } from './_client-merge.js';
 
 /* Un encaissement de salle ne dépasse pas ces bornes. Elles ne remplacent pas le
  * lien avec une vente (voir plus bas), elles empêchent seulement qu'un appel
@@ -116,8 +117,14 @@ export async function onRequestPost({ request, env }) {
       visits = visits + 1, spend = spend + ?, spend_cents = ${SPEND_CENTS_SQL} + ?, last_seen = ?, updated_ts = ?, srv_ts = ?
       WHERE merchant = ? AND id = ? AND deleted = 0
         AND NOT EXISTS (SELECT 1 FROM employee_loyalty_events WHERE merchant = ? AND ref = ?)
-        AND (? = '' OR EXISTS (SELECT 1 FROM sales WHERE merchant = ? AND id = ? AND void_ts IS NULL))`)
-      .bind(points, stamps, spend, toCents(spend), now, now, srv, employee.merchant, id, employee.merchant, ref, saleId, employee.merchant, saleId),
+        AND (? = '' OR EXISTS (SELECT 1 FROM sales WHERE merchant = ? AND id = ? AND void_ts IS NULL))
+        AND (? = '' OR NOT EXISTS (SELECT 1 FROM client_purchase_events
+              WHERE merchant = ? AND (${purchaseKeySql}) = ? AND visits > 0))`)
+      /* Une vente déjà comptée par la caisse (client_purchase_events) ne se recompte
+         pas depuis l'appli équipe ; la caisse fait déjà le chemin inverse
+         (clients/_events.js) (CodeRabbit #173, #335). */
+      .bind(points, stamps, spend, toCents(spend), now, now, srv, employee.merchant, id, employee.merchant, ref, saleId, employee.merchant, saleId,
+        saleId, employee.merchant, saleId),
     env.DB.prepare(`INSERT OR IGNORE INTO employee_loyalty_events
       (merchant, ref, client_id, amount, created_ts)
       SELECT ?, ?, ?, ?, ?
@@ -129,6 +136,12 @@ export async function onRequestPost({ request, env }) {
         'SELECT client_id FROM employee_loyalty_events WHERE merchant = ? AND ref = ?'
       ).bind(employee.merchant, ref).first();
       if (replay && replay.client_id === id) return json({ ok: true, replayed: true });
+      if (saleId) {
+        const counted = await env.DB.prepare(
+          `SELECT 1 AS n FROM client_purchase_events WHERE merchant = ? AND (${purchaseKeySql}) = ? AND visits > 0 LIMIT 1`
+        ).bind(employee.merchant, saleId).first();
+        if (counted) return json({ error: 'sale-already-credited' }, 409);
+      }
       return json({ error: 'loyalty-write-failed' }, 503);
     }
     if (!Number(results[1] && results[1].meta && results[1].meta.changes)) {
