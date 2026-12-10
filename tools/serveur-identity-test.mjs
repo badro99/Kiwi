@@ -39,8 +39,10 @@ for (const account of [null, 'account-a']) {
   assert.equal(JSON.stringify(context.svPaired()), before.pairing, 'pairing projection preserved');
   const sharedReal = hostname === 'shop.example' || forced === '0' || session
     || (paired === '1' && pairing?.includes('"merchant"')) || (native && !!account);
-  assert.equal(context.svReal(), !!(before.real || sharedReal),
-    'legacy employee entry must stay real, alongside shared session safety');
+  // In the app the team page is a staff entry even before anyone signs in:
+  // Blue Tacos, 10 Dec 2026, « Accès équipe » opened the Café Atlas demo pad.
+  assert.equal(context.svReal(), !!(before.real || sharedReal || native),
+    'legacy employee entry must stay real, alongside shared session safety and the app');
   if (before.real !== context.svReal()) differences++;
   // Employee routing must not switch other local surfaces into real mode.
   context.location.pathname = '/dashboard.html';
@@ -52,4 +54,15 @@ for (const account of [null, 'account-a']) {
 }
 
 assert.ok(differences > 0);
+{
+  // The phone in the video: the app, no owner account, no shop, no flag.
+  const context = vm.createContext({location:{hostname:'localhost',protocol:'capacitor:',search:'',pathname:'/kiwi-serveur.html'}, URLSearchParams,
+    localStorage:{getItem:()=>null}, console:{warn(){},error(){}}, document:{addEventListener(){},querySelectorAll(){return [];}},
+    addEventListener(){}, KiwiMe:null, KiwiApiBase:{native:true}});
+  context.window = context;
+  vm.runInContext(environment, context);
+  assert.equal(context.KiwiEnv.isReal(), true, 'the app team page opens the real staff login, never the Café Atlas demo');
+  context.location.pathname = '/dashboard.html';
+  assert.equal(context.KiwiEnv.isReal(), false, 'and that rule stays on the team page');
+}
 console.log(`✓ serveur identity: ${count} generated states, ${differences} shared safety additions; legacy entries and merchant/pairing equivalent`);

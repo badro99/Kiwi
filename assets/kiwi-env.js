@@ -55,6 +55,13 @@
   function employeeEntry() {
     // Pages serves the app as /kiwi-serveur (pretty URL) and /kiwi-serveur.html.
     if (!/\/kiwi-serveur(?:\.html)?\/?$/.test(location.pathname || '')) return false;
+    /* In the app, the team page is always a real staff entry. Its sign-in
+     * screen sends staff here (« Accès équipe · e-mail et code personnel »)
+     * with no owner account and no shop on the phone, so the local-demo rule
+     * opened Café Atlas: a demo keypad with no e-mail field, and « Changer de
+     * rôle » looped back to it (Blue Tacos, 10 Dec 2026). App Review signs in
+     * as the owner first and never relied on that demo. */
+    if (native) return true;
     try {
       var q = new URLSearchParams(location.search).get('merchant');
       if (q && /^[a-z0-9][a-z0-9-]{0,63}$/i.test(q)) return true;
