@@ -646,7 +646,10 @@
                     // The contact sits on the band when the client has several
                     // shops — repeating it on every row would bury the one thing
                     // that differs between them, which is the shop itself.
-                    (!inGroup && c.name) ? h('div', { class:'nm', style:'color:var(--muted);font-size:.78rem' }, c.name + (c.email ? ' · ' + c.email : '')) : null),
+                    (!inGroup && c.name) ? h('div', { class:'nm', style:'color:var(--muted);font-size:.78rem' }, c.name + (c.email ? ' · ' + c.email : ''),
+                      // Le numéro donné à l'inscription : un clic ouvre WhatsApp (wa.me veut les chiffres avec indicatif, phone_key).
+                      c.phone && c.phone_key ? ' · ' : null,
+                      c.phone && c.phone_key ? h('a', { href:'https://wa.me/' + encodeURIComponent(c.phone_key), target:'_blank', rel:'noopener noreferrer', 'data-admin-raw':'1', onClick:function(e){ e.stopPropagation(); } }, c.phone) : null) : null),
       h('td', null, h('code', { style:'font-family:var(--mono);font-size:.82rem;color:var(--muted)' }, c.merchant)),
       h('td', null, c.requested_plan ? h('div', null, 'Offre demandée', ' · ', c.requested_plan, c.requested_period ? ' · ' : '', c.requested_period === 'annual' ? 'Annuel' : c.requested_period === 'monthly' ? 'Mensuel' : '', ' · ', 'À confirmer') : null, c.plan ? h('span', { class:'plan ' + c.plan }, c.plan) : h('span', { class:'plan' }, '·')),
       h('td', { class:'num' }, fmt(c.today_amount) + ' MAD'),

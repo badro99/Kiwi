@@ -238,7 +238,7 @@ function fixturePassword() {
   return p;
 }
 export const LOCAL_FIXTURE = {
-  email: 'cafe@local.test', business: 'Café Local Test', name: 'Propriétaire test',
+  email: 'cafe@local.test', business: 'Café Local Test', name: 'Propriétaire test', phone: '06 12 34 56 78',
 };
 if (process.argv.includes('--seed')) {
   const exists = sqlite.prepare('SELECT id FROM accounts WHERE email = ?').get(LOCAL_FIXTURE.email);

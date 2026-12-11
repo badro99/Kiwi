@@ -36,7 +36,7 @@ const go = async (body) => {
 };
 const pw = () => 'Zx' + crypto.randomUUID();
 
-let r = await go({ email: 'fresh@example.test', name: 'Fresh', business: 'Totally Fresh Shop', password: pw() });
+let r = await go({ email: 'fresh@example.test', name: 'Fresh', business: 'Totally Fresh Shop', phone: '06 12 34 56 78', password: pw() });
 ok(r.status === 200, 'a free name signs up');
 ok(scanned >= 4 && scanned <= 6, 'the first signup backfills the legacy accounts once (the 4 added here plus the fixture\'s own), not the 60 recent ones (' + scanned + ' rows)');
 ok(slugOf('acc-old-1') === 'vieux-cafe' && slugOf('acc-old-2') === 'ancienne-epicerie', 'legacy accounts now carry their reserved slug');
@@ -45,15 +45,15 @@ ok(/^shop-/.test(slugOf('acc-old-4')), 'a non-Latin legacy name gets its own sho
 ok(!!f.sql.prepare("SELECT 1 FROM store_docs WHERE merchant = '_platform' AND feature = 'slug-backfill'").get(), 'a flag records that the backfill is done');
 
 scanned = 0;
-r = await go({ email: 'second@example.test', name: 'Second', business: 'Another Fresh Shop', password: pw() });
+r = await go({ email: 'second@example.test', name: 'Second', business: 'Another Fresh Shop', phone: '06 12 34 56 78', password: pw() });
 ok(r.status === 200 && scanned === 0, 'later signups never read the legacy set again (' + scanned + ' rows)');
 
 scanned = 0;
-r = await go({ email: 'dup@example.test', name: 'Dup', business: 'BOUTIQUE numero 41', password: pw() });
+r = await go({ email: 'dup@example.test', name: 'Dup', business: 'BOUTIQUE numero 41', phone: '06 12 34 56 78', password: pw() });
 ok(r.status === 409 && r.body.error === 'business-taken', 'a reserved slug still blocks a new account');
 
 scanned = 0;
-r = await go({ email: 'dup2@example.test', name: 'Dup', business: 'vieux  cafe', password: pw() });
+r = await go({ email: 'dup2@example.test', name: 'Dup', business: 'vieux  cafe', phone: '06 12 34 56 78', password: pw() });
 ok(r.status === 409 && r.body.error === 'business-taken', 'an older account without a reserved slug still blocks its name');
 ok(scanned === 0, 'and it is found through the reserved slug, without any legacy scan (' + scanned + ')');
 f.close();
@@ -64,7 +64,7 @@ f.close();
   g.sql.prepare('INSERT INTO accounts(id,email,business,salt,hash,created_ts,status,business_slug) VALUES(?,?,?,?,?,?,?,?)')
     .run('acc-legacy-first', 'first@example.test', 'Premier Cafe', 's', 'h', 1, 'active', null);
   const res = await signup({ env: g.env, request: new Request('https://kiwi.test/auth/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'late@example.test', name: 'Late', business: 'premier  CAFE', password: pw() }) }), waitUntil() {} });
+    body: JSON.stringify({ email: 'late@example.test', name: 'Late', business: 'premier  CAFE', phone: '06 12 34 56 78', password: pw() }) }), waitUntil() {} });
   ok(res.status === 409 && (await res.json()).error === 'business-taken', 'the first signup after deploy still refuses a legacy name');
   ok(g.sql.prepare('SELECT business_slug AS s FROM accounts WHERE id = ?').get('acc-legacy-first').s === 'premier-cafe', 'and that legacy account is now reserved');
   g.close();

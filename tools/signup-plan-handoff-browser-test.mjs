@@ -73,6 +73,7 @@ for (const [plan, period] of [['pro', 'annual'], ['plus', 'monthly']]) {
       await page.$eval('#su-name', (el) => { el.value = ''; }); await page.type('#su-name', 'Salma');
       await page.$eval('#su-biz', (el) => { el.value = ''; }); await page.type('#su-biz', 'Boutique Salma');
       await page.$eval('#su-email', (el) => { el.value = ''; }); await page.type('#su-email', 'salma@example.test');
+      await page.$eval('#su-phone', (el) => { el.value = ''; }); await page.type('#su-phone', '06 12 34 56 78');
       await page.$eval('#su-pass', (el) => { el.value = ''; }); await page.type('#su-pass', 'unlongmotdepasse-2026');
     };
     t.step('arrive from the landing: the sign-up tab opens by itself');

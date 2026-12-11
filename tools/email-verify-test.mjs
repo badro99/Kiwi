@@ -52,7 +52,7 @@ f.env.MAIL_WEBHOOK = 'https://mail.test/hook';
 const password = crypto.randomUUID() + 'Aa1!';
 
 /* 1 · signup → welcome mail with the link */
-let r = await call(signup, f.env, '/auth/signup', { body: { email: 'Owner@Example.test', name: 'Samira', business: 'Café Verify', password } });
+let r = await call(signup, f.env, '/auth/signup', { body: { email: 'Owner@Example.test', name: 'Samira', business: 'Café Verify', phone: '06 12 34 56 78', password } });
 ok(r.status === 200, 'signup succeeds');
 const cookie = cookieOf(r);
 ok(mails.length === 1 && mails[0].to === 'owner@example.test', 'signup sends one mail to the new owner');
@@ -113,7 +113,7 @@ ok(loc(r) === '?email=expired' && await meTwo() === false, 'a link sent to the p
 {
   const k = mails.length;
   const evil = [['Cliquez http://evil.test/x', 'Banque Atlas'], ['Bob\nVotre compte est bloqué', 'Shop www.evil.test'], ['Ali', 'Paiement evil.ma maintenant'], ['x'.repeat(41), 'Ok Shop Two'], ['contact@evil.test', 'Shop Three'], ['Votre compte est suspendu', 'Appelez le service client'], ['evil\u2024ma', 'evil\uff0ema']];
-  for (const [i, [name, business]] of evil.entries()) await call(signup, f.env, '/auth/signup', { body: { email: `victim${i}@example.test`, name, business, password } });
+  for (const [i, [name, business]] of evil.entries()) await call(signup, f.env, '/auth/signup', { body: { email: `victim${i}@example.test`, name, business, phone: '06 12 34 56 78', password } });
   const sent = mails.slice(k);
   const typed = evil.flat().concat(['Samira', 'Café Verify']);
   ok(sent.length === evil.length && [m, ...sent].every((x) => typed.every((t) => !x.text.includes(t.trim()) && !x.subject.includes(t.trim())) && !/evil|bloqué|suspendu|x{41}/i.test(x.text.replace(/https:\/\/kiwi\.test\/auth\/verify-email\?t=\S+/g, ''))), 'nothing typed at signup (name, business, link, lookalike dots, a fake alert) ever reaches a mail sent to an unconfirmed address');
@@ -123,7 +123,7 @@ ok(loc(r) === '?email=expired' && await meTwo() === false, 'a link sent to the p
 /* 5 · no mail output: nothing leaves */
 const quiet = { ...f.env, MAIL_WEBHOOK: '' };
 const n = mails.length;
-r = await call(signup, quiet, '/auth/signup', { body: { email: 'quiet@example.test', name: 'Q', business: 'Quiet Shop', password } });
+r = await call(signup, quiet, '/auth/signup', { body: { email: 'quiet@example.test', name: 'Q', business: 'Quiet Shop', phone: '06 12 34 56 78', password } });
 j = await (await call(verifyPost, quiet, '/auth/verify-email', { body: {}, cookie: cookieOf(r) })).json();
 ok(r.status === 200 && mails.length === n && j.ok && !j.sent && j.mail === false, 'without a mail output signup still works, nothing is sent and the page is told');
 

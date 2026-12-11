@@ -18,7 +18,7 @@ for (const [plan, period] of [['pro','annual'], ['unknown','monthly'], ['ultimat
     const query = new URLSearchParams({plan, period});
     const body = vm.runInNewContext('(' + payload + ')', {
       requested: query,
-      val: key => ({'su-name':'Fixture', 'su-biz':'Requested Shop', 'su-email':'requested@example.test', 'su-pass':crypto.randomUUID()})[key],
+      val: key => ({'su-name':'Fixture', 'su-biz':'Requested Shop', 'su-email':'requested@example.test', 'su-phone':'06 12 34 56 78', 'su-pass':crypto.randomUUID()})[key],
     });
     const jobs = [];
     const response = await signup({env:f.env, request:new Request('https://kiwi.test/auth/signup', {

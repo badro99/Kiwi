@@ -122,7 +122,7 @@ const postSignup = (body) => new Request('https://kiwi.test/auth/signup', {
 });
 
 const signupWeakRes = await signup({
-  request: postSignup({ email: 'owner@test.ma', name: 'Owner', business: 'Boutique', password: 'short' }),
+  request: postSignup({ email: 'owner@test.ma', name: 'Owner', business: 'Boutique', phone: '06 12 34 56 78', password: 'short' }),
   env,
   waitUntil() {},
 });
@@ -131,7 +131,7 @@ check('Signup returns 400 with { error: "weak", reason: "short" }',
   signupWeakRes.status === 400 && signupWeakData.error === 'weak' && signupWeakData.reason === 'short');
 
 const signupCommonRes = await signup({
-  request: postSignup({ email: 'owner2@test.ma', name: 'Owner', business: 'Boutique', password: 'motdepasse' }),
+  request: postSignup({ email: 'owner2@test.ma', name: 'Owner', business: 'Boutique', phone: '06 12 34 56 78', password: 'motdepasse' }),
   env,
   waitUntil() {},
 });

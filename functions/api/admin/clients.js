@@ -21,6 +21,7 @@
 
 import { isOperator, isSeniorOperator, slugMerchant, accountSlug, json, operatorActor } from '../../auth/_lib.js';
 import { businessDayStart } from '../_business-day.js';
+import { normalizePhone, phoneKey } from '../_phone.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -135,6 +136,12 @@ export async function onRequestGet(context) {
     const requestedById = new Map((requests.results || []).map(r => {
       try { return [r.merchant, JSON.parse(r.data)]; } catch (_) { return [r.merchant, {}]; }
     }));
+    /* Le numéro donné à l'inscription (auth/signup.js › « signup-contact »). Les
+     * comptes d'avant le 11 déc. 2026 n'en ont pas : leur ligne reste sans numéro. */
+    const contacts = await env.DB.prepare("SELECT merchant, data FROM store_docs WHERE feature = 'signup-contact'").all();
+    const phoneById = new Map((contacts.results || []).map(r => {
+      try { const p = normalizePhone(JSON.parse(r.data).phone); return [r.merchant, p]; } catch (_) { return [r.merchant, '']; }
+    }));
     const byId = new Map();
     for (const a of (accts.results || [])) {
       byId.set(a.id, a);
@@ -168,6 +175,8 @@ export async function onRequestGet(context) {
         r.requested_plan = requested.plan;
         r.requested_period = ['monthly', 'annual'].includes(requested.period) ? requested.period : null;
       }
+      r.phone = phoneById.get(aid) || '';
+      r.phone_key = r.phone ? phoneKey(r.phone) : '';   // chiffres avec indicatif, pour wa.me
       r.owner = a.email || '';
       r.owner_name = a.name || '';
       r.owner_business = a.business || '';

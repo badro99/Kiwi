@@ -57,6 +57,8 @@ function freshEnv() {
         };
         return st;
       },
+      // D1 batch : la base de test écrit les instructions l'une après l'autre (le compte, puis son numéro).
+      async batch(statements) { return Promise.all(statements.map((st) => st.run())); },
     },
   };
 }
@@ -97,7 +99,7 @@ function signupReq(email, business) {
   return new Request('https://kiwi.test/auth/signup', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.' + (email.length % 200) },
-    body: JSON.stringify({ email, name: 'Test', business, password: PASS }),
+    body: JSON.stringify({ email, name: 'Test', business, phone: '06 12 34 56 78', password: PASS }),
   });
 }
 {

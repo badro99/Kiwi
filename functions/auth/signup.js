@@ -1,5 +1,6 @@
 // POST /auth/signup — create a merchant account, start a session, mirror the
-// lead. Body JSON: { email, name, business, password }.
+// lead. Body JSON: { email, name, business, phone, password }. `phone` is
+// required (11 Dec 2026): a trial nobody can reach by WhatsApp is a lost trial.
 import {
   PASSWORD_MAX, hashPassword, makeSession, sessionCookie, json, normEmail, mirrorLead,
   limitCheck, limitFail, passwordProblem, slugMerchant, rateLimitUnavailable,
@@ -7,6 +8,7 @@ import {
 import { legacyNameTaken } from './_slug-backfill.js';
 import { sendVerifyMail } from './_email-verify.js';
 import { crossSite } from './_cross-site.js';
+import { normalizePhone } from '../api/_phone.js';   // même règle que le formulaire de démo et l'annuaire
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -29,6 +31,11 @@ export async function onRequestPost(context) {
   const name = String(body.name || '').replace(/[<>]/g, '').trim().slice(0, 120);
   const business = String(body.business || '').replace(/[<>]/g, '').trim().slice(0, 120);
   const password = String(body.password || '');
+  /* Le numéro est obligatoire : un essai que personne ne peut joindre sur WhatsApp
+   * est un essai perdu (Taplink, 5 déc. : e-mail parti, aucune réponse). Mêmes
+   * formats que partout (functions/api/_phone.js) : 06 12 34 56 78, +212 6…, ou un
+   * numéro étranger avec son indicatif. */
+  const phone = normalizePhone(body.phone);
 
   if (email.length > 254 || !EMAIL_RE.test(email)) {
     if (!await limitFail(request, env, 'signup')) return rateLimitUnavailable();
@@ -41,6 +48,10 @@ export async function onRequestPost(context) {
   if (!business) {   // le nom du commerce EST le magasin : sans lui, rien ne le désigne (audit du 26 nov.)
     if (!await limitFail(request, env, 'signup')) return rateLimitUnavailable();
     return json({ error: 'business' }, 400);
+  }
+  if (!phone) {
+    if (!await limitFail(request, env, 'signup')) return rateLimitUnavailable();
+    return json({ error: 'phone' }, 400);
   }
   const problem = passwordProblem(password, { email, business });
   if (problem) {
@@ -120,14 +131,22 @@ export async function onRequestPost(context) {
     const accountInsert = env.DB.prepare(
       'INSERT INTO accounts (id, email, name, business, salt, hash, created_ts, business_slug) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     ).bind(id, email, name, business, salt, hash, ts, reservedSlug);
+    /* Le numéro vit dans une ligne `store_docs` au nom du compte (feature
+     * « signup-contact »), comme « signup-plan » : aucune migration à appliquer
+     * avant le déploiement, et aucune route /api/store ne la sert (elle n'est pas
+     * dans FEATURES). Seule la console opérateur la lit (admin/clients.js). */
+    const writes = [accountInsert, env.DB.prepare(
+      "INSERT INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES (?, 'signup-contact', ?, 1, ?)"
+    ).bind(id, JSON.stringify({ phone }), ts)];
     const requestedPlan = ['basic', 'plus', 'pro', 'ultra', 'ultimate'].includes(body.plan) ? body.plan : null;
     if (requestedPlan) {
       const period = ['monthly', 'annual'].includes(body.period) ? body.period : null;
       // Account-scoped, operator-only metadata. Never changes entitlements or billing.
-      await env.DB.batch([accountInsert, env.DB.prepare(
+      writes.push(env.DB.prepare(
         "INSERT INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES (?, 'signup-plan', ?, 1, ?)"
-      ).bind(id, JSON.stringify({ plan: requestedPlan, period }), ts)]);
-    } else await accountInsert.run();
+      ).bind(id, JSON.stringify({ plan: requestedPlan, period }), ts));
+    }
+    await env.DB.batch(writes);
   } catch (e) {
     const msg = String((e && e.message) || e);
     if (!/UNIQUE constraint failed/i.test(msg)) return json({ error: 'signup-unavailable' }, 503);
@@ -143,7 +162,7 @@ export async function onRequestPost(context) {
   if (!await limitFail(request, env, 'signup')) return rateLimitUnavailable();
 
   // Best-effort lead mirror to the Google Sheet — never blocks the response.
-  context.waitUntil(mirrorLead(env, { email, name, business, ts }));
+  context.waitUntil(mirrorLead(env, { email, name, business, phone, ts }));
   /* Bienvenue + lien de confirmation de l'adresse (functions/auth/_email-verify.js) :
      après la réponse, jamais bloquant ; sans sortie e-mail, rien ne part. */
   context.waitUntil(sendVerifyMail(env, new URL(request.url).origin, { id, email, name, business }, { welcome: true }).catch(() => {}));

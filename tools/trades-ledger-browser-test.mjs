@@ -287,7 +287,7 @@ async function createMerchant(t, ctx, m) {
   t.step(`${m.label}: sign up`);
   // coverage: surface=dashboard locale=fr viewport=desktop
   await page.goto(base + '/mentions-legales.html', { waitUntil: 'domcontentloaded' });
-  const r = await api(page, 'POST', '/auth/signup', { email: m.email, password: m.password, name: 'Test ' + m.label, business: m.business });
+  const r = await api(page, 'POST', '/auth/signup', { email: m.email, password: m.password, name: 'Test ' + m.label, business: m.business, phone: '06 12 34 56 78' });
   if (r.status !== 200) throw new Error(`signup ${m.label}: ${r.status} ${JSON.stringify(r.body)}`);
   t.step(`${m.label}: onboarding wizard, card « ${m.type} »`);
   // coverage: surface=onboarding locale=fr viewport=desktop

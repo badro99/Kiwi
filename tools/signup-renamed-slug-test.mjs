@@ -28,7 +28,7 @@ const del = (env, f) => deleteStore({ env, request: new Request(`https://kiwi.te
   method: 'DELETE', headers: { Cookie: 'kiwi_op=' + f.cookieOp } }) });
 const join = (env, business) => signup({ env, waitUntil() {}, request: new Request('https://kiwi.test/auth/signup', {
   method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ email: 'new@example.test', name: 'New', business, password: 'Zx' + crypto.randomUUID() }) }) });
+  body: JSON.stringify({ email: 'new@example.test', name: 'New', business, phone: '06 12 34 56 78', password: 'Zx' + crypto.randomUUID() }) }) });
 
 for (const lost of [false, true]) {
   const { f, env } = await world(lost);
