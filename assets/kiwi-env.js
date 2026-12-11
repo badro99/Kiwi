@@ -277,3 +277,31 @@
     });
   };
 })();
+/* Groupe des milliers lisible (6 déc. 2026). fr-FR groupe avec U+202F, une
+ * espace de 0,12 em en Inter Tight : « 1 535 MAD » se lisait « 1535 MAD ».
+ * Chrome dessine une espace avec la police de ses voisins, aucun @font-face ne
+ * l'élargit ; et une centaine d'appels formatent en direct. Ce fichier part
+ * avant le code de l'app : ici, Intl.NumberFormat#format/#formatRange et
+ * toLocaleString des nombres rendent U+00A0, la règle de KiwiFormat.
+ * formatToParts reste brut (KiwiFormat assemble ses parties lui-même). */
+(function () {
+  var I = typeof Intl !== 'undefined' && Intl.NumberFormat, MARK = Symbol.for('kiwi.groupNbsp');
+  if (!I || I[MARK]) return;
+  var fix = function (s) { return typeof s === 'string' && s.indexOf(' ') !== -1 ? s.replace(/ /g, ' ') : s; };
+  var wrap = function (proto, name) {
+    var raw = proto && proto[name];
+    if (typeof raw === 'function') Object.defineProperty(proto, name, { configurable: true, writable: true, value: function () { return fix(raw.apply(this, arguments)); } });
+  };
+  try {
+    var d = Object.getOwnPropertyDescriptor(I.prototype, 'format'), bound = new WeakMap();
+    if (d && d.get) Object.defineProperty(I.prototype, 'format', { configurable: true, get: function () {
+      var f = bound.get(this);
+      if (!f) { var g = d.get.call(this); f = function (n) { return fix(g(n)); }; bound.set(this, f); }
+      return f;
+    } });
+    wrap(I.prototype, 'formatRange');
+    wrap(Number.prototype, 'toLocaleString');
+    if (typeof BigInt === 'function') wrap(BigInt.prototype, 'toLocaleString');
+    Object.defineProperty(I, MARK, { value: true });
+  } catch (_) {}
+})();

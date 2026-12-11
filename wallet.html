@@ -1581,7 +1581,7 @@
   (function() {
     const $  = (s, r=document) => r.querySelector(s);
     const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
-    const fmt = (v, d=2) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmt = (v, d=2) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\u202f/g, '\u00a0');
     const toast = (title, opts={}) => {
       if (window.Kiwi && window.Kiwi.toast) return window.Kiwi.toast(title, opts);
       // tiny fallback
