@@ -368,8 +368,8 @@
     "sha": "d302e0a4ff56062c"
   },
   "assets/caisse-pwa.js": {
-    "v": "639",
-    "sha": "025bae0fe641daa2"
+    "v": "641",
+    "sha": "86e18931633dc2fc"
   },
   "assets/caisse-refresh.js": {
     "v": "12",
@@ -704,8 +704,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "624",
-    "sha": "6af7496fffd66f83"
+    "v": "625",
+    "sha": "5631a3366b466411"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -920,8 +920,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "662",
-    "sha": "a836f1114966ef75"
+    "v": "663",
+    "sha": "afcd8da98f3a5847"
   },
   "assets/employee-planning.js": {
     "v": "37",
@@ -2120,12 +2120,12 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "202",
+    "v": "203",
     "sha": "44707dcb8836dc1c"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "560",
-    "sha": "67b2bf4146c071bc"
+    "v": "561",
+    "sha": "5656b8f0b7101305"
   },
   "assets/pages/tables-data.js": {
     "v": "6",

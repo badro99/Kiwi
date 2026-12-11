@@ -16,7 +16,7 @@
  * waiting for every tab to close; it does NOT force a reload, so a caisse sale in
  * progress is never interrupted · fresh assets are simply served on the next load. */
 'use strict';
-var CACHE = 'kiwi-app-v675';
+var CACHE = 'kiwi-app-v676';
 var SHELL = [
   '/assets/kiwi-chime.js?v=4',
   '/assets/search-records.js?v=3',
@@ -299,8 +299,8 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
-  '/assets/pages/dashboard-startup.js?v=560',
-  '/assets/pages/dashboard-loader.js?v=199',
+  '/assets/pages/dashboard-startup.js?v=561',
+  '/assets/pages/dashboard-loader.js?v=203',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=16',
   '/assets/hotel/reception-shift.js?v=3',
@@ -437,7 +437,7 @@ var SHELL = [
   '/assets/prep-forecast.js?v=1',
   '/assets/merchant-health.js?v=6',
   '/assets/merchant-health.css?v=4',
-  '/assets/dashboard-pwa.js?v=624',
+  '/assets/dashboard-pwa.js?v=625',
   '/assets/dashboard-native.js?v=5',
   '/assets/pwa-update.js?v=369',
   '/assets/caisse-skin.css?v=9',
@@ -446,7 +446,7 @@ var SHELL = [
   '/assets/caisse/menu-pills.css?v=1',
   '/assets/pos-mobile.css?v=19',
   '/assets/caisse-motion.js?v=8',
-  '/assets/caisse-pwa.js?v=639',
+  '/assets/caisse-pwa.js?v=641',
   '/assets/vendor/dexie.min.js?v=1',
   '/assets/offline-db.js?v=14',
   '/assets/platform-kernel.js?v=6',
@@ -591,7 +591,7 @@ var SHELL = [
   '/assets/restaurant-recipes.js?v=34',
   '/assets/menu-option-stock.js?v=2',
   '/assets/restaurant-units.js?v=2',
-  '/assets/employee-live.js?v=662',
+  '/assets/employee-live.js?v=663',
   '/assets/serveur/my-commission.js?v=1',
   '/assets/employee-planning.js?v=37',
   '/assets/employee-trade-shell.css?v=4',
