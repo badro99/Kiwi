@@ -24,6 +24,7 @@
  * Aucun code n'y figure, et aucun code n'en sort.
  */
 import { hmacHex, json, slugMerchant, tillVerification, employeeRoleOpensDashboard, verifyStaffPin } from './_lib.js';
+import { discountByDepartment } from './_dashboard-door.js';
 
 export const SHIFT_PREFIX = 'ks1.';
 const SHIFT_TTL_MS = 12 * 3600000;
@@ -92,7 +93,7 @@ async function deviceNonce(env, merchant, deviceId) {
    précédent meurt. Un gérant ou un propriétaire reçoit la preuve liée au
    nouveau jeton ; personne d'autre. Rien pour un ancien cookie de caisse sans
    identifiant d'appareil : il n'y aurait rien à quoi la lier. */
-export async function tillShiftProof(request, env, merchant, staff, now = Date.now()) {
+export async function tillShiftProof(request, env, merchant, staff, now = Date.now(), opts) {
   const secret = env && env.AUTH_SECRET;
   if (!secret || !env.DB || !merchant || !staff || !staff.id) return '';
   const till = await tillVerification(request, env, merchant);
@@ -104,7 +105,10 @@ export async function tillShiftProof(request, env, merchant, staff, now = Date.n
     if (prior) throw new ShiftRotationError('shift-rotation-failed');
     return '';
   }
-  if (!employeeRoleOpensDashboard(staff.role)) return '';
+  /* opts.discountOnly : un caissier du département Management (_dashboard-door.js
+     › discountByDepartment) reçoit aussi sa preuve ; verifyStaffCredential ne la
+     laisse couvrir que la remise. */
+  if (!employeeRoleOpensDashboard(staff.role) && !(opts && opts.discountOnly)) return '';
   const payload = b64url(JSON.stringify({ m: merchant, d: till.deviceId, id: String(staff.id), n, exp: now + SHIFT_TTL_MS }));
   return SHIFT_PREFIX + payload + '.' + await hmacHex(secret, SCOPE + payload);
 }
@@ -164,6 +168,11 @@ export async function verifyStaffCredential(request, env, merchant, credential, 
     staff = await staffOnShift(env, merchant, proof.id);
   } catch (_) { return { ok: false, error: 'staff-unavailable', status: 503 }; }
   if (!staff) return { ok: false, error: 'shift-expired', status: 401 };
-  if (!employeeRoleOpensDashboard(staff.role)) return { ok: false, error: 'manager-required', status: 403 };
+  if (!employeeRoleOpensDashboard(staff.role)) {
+    /* Seule la remise passe pour un caissier du département Management, et la
+       fin de poste : sa preuve doit pouvoir mourir quand la caisse se verrouille. */
+    const act = opts && opts.actKind;
+    if (!(act === 'discount' || act === 'end-shift') || !(await discountByDepartment(env, merchant, staff))) return { ok: false, error: 'manager-required', status: 403 };
+  }
   return { ok: true, staff, viaShift: true };
 }

@@ -19,6 +19,7 @@ import { priceListProof } from '../_price-list-sale.js';
 import { decide, Catalog } from '../_permissions.js';
 import { tillActProof, ACT_KINDS } from '../_act-proof.js';
 import { verifyStaffCredential, tillShiftProof, isShiftProof, shiftActAllowed, endShift } from '../../auth/_till-shift.js';
+import { discountByDepartment } from '../../auth/_dashboard-door.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -40,7 +41,7 @@ export async function onRequestPost(context) {
   // verifyAccountPin derives the store list from the session's own registry and
   // refuses outright without a session.
   const verified = merchant
-    ? await verifyStaffCredential(request, env, merchant, pin, { requireTill: true })
+    ? await verifyStaffCredential(request, env, merchant, pin, { requireTill: true, actKind: String((body && body.action && body.action.kind) || '') })
     : await verifyAccountPin(request, env, pin);
 
   if (!verified.ok) {
@@ -63,7 +64,11 @@ export async function onRequestPost(context) {
   /* Un code vient d'ouvrir la caisse : le jeton de l'appareil tourne avant la réponse. */
   let shiftExtra = {};
   if (merchant && !action && !isShiftProof(pin)) {
-    try { const shiftProof = await tillShiftProof(request, env, merchant, verified.staff); if (shiftProof) shiftExtra = { shiftProof }; }
+    try {
+      const discountOnly = !employeeRoleOpensDashboard(verified.staff.role) && await discountByDepartment(env, merchant, verified.staff);
+      const shiftProof = await tillShiftProof(request, env, merchant, verified.staff, Date.now(), { discountOnly });
+      if (shiftProof) shiftExtra = { shiftProof };
+    }
     catch (_) { return json({ error: 'shift-unavailable' }, 503); }
   }
 
@@ -74,7 +79,11 @@ export async function onRequestPost(context) {
      donné « Rembourser » valide donc avec son propre code ; un gérant à qui il
      l'a retiré ne le peut plus. */
   const kindPerm = merchant && action && Catalog.ACTION_PERM[String(action.kind || '')];
-  const ruling = kindPerm ? await decide(env, merchant, verified.staff, kindPerm, employeeRoleOpensDashboard(verified.staff.role)) : null;
+  /* Règle d'avant : un rôle du tableau de bord, et pour la seule remise un
+     caissier du département Management (_dashboard-door.js › discountByDepartment). */
+  const legacy = employeeRoleOpensDashboard(verified.staff.role)
+    || (kindPerm === 'sales.discount' && await discountByDepartment(env, merchant, verified.staff));
+  const ruling = kindPerm ? await decide(env, merchant, verified.staff, kindPerm, legacy) : null;
   if (ruling && ruling.unavailable) return json({ error: 'permissions-unavailable' }, 503);
   if (merchant && action && action.kind === 'refund' && ruling && ruling.ok) {
     approval = await managerRefundProof(env.AUTH_SECRET, {

@@ -88,6 +88,14 @@
       const ruled = window.KiwiCaissePairing?.permsForAct?.(act, access, onApprove, authContext, opts);
       if (ruled && ruled.done) return;
       if (ruled) { authContext = ruled.authContext; opts = ruled.opts; if (ruled.onApprove) onApprove = ruled.onApprove; }
+      /* Une remise se dit « remise » au serveur, droits configurés ou non : il
+         ne l'accorde au département Management qu'en la voyant (pin/verify). */
+      if (!authContext && act && act.kind === 'discount') {
+        authContext = { kind: 'discount' };
+        if (Number.isFinite(act.pct) && act.pct > 0) authContext.pct = act.pct;
+        if (Number.isInteger(act.amountCents) && act.amountCents > 0) authContext.amountCents = act.amountCents;
+        asked.authContext = authContext;
+      }
       /* Un gérant ou un propriétaire tient la caisse : sa preuve de poste remplace
          le code (assets/staff-perms-till.js › shiftApprove). Le serveur dit non,
          ou le réseau manque : le pavé s'ouvre comme avant. */

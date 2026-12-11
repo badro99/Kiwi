@@ -160,3 +160,24 @@
 
   window.KiwiViewportGuard = { pin: pin, displaced: displaced };
 })();
+
+/* ── Pas de zoom quand on tape une note (Blue Tacos, 11 déc. 2026) ──────────
+ * iOS agrandit la page quand un champ de moins de 16 px prend le clavier
+ * (« quand on tape une remarque, ça zoome »). Sur iPhone et iPad seulement, au
+ * toucher (avant que le champ prenne le focus), un champ de saisie plus petit
+ * passe à 16 px : iOS ne zoome plus. Le viewport ne change pas, le pincement
+ * reste libre ; ailleurs (Android, ordinateur) rien ne bouge. */
+(function () {
+  'use strict';
+  var ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+  var ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (!ios || typeof document === 'undefined') return;
+  var NOT_TEXT = /^(button|submit|reset|checkbox|radio|range|color|file|image|hidden)$/i;
+  function lift(e) {
+    var el = e.target && e.target.closest ? e.target.closest('input, textarea, select') : null;
+    if (!el || (el.tagName === 'INPUT' && NOT_TEXT.test(el.type || ''))) return;
+    try { if (parseFloat(getComputedStyle(el).fontSize) < 16) el.style.fontSize = '16px'; } catch (_) {}
+  }
+  document.addEventListener('touchstart', lift, { passive: true, capture: true });
+  document.addEventListener('focusin', lift, true);
+})();

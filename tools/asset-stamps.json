@@ -340,16 +340,16 @@
     "sha": "299f4992062dd768"
   },
   "assets/caisse-motion.js": {
-    "v": "8",
-    "sha": "4ed3cd5cbce10a75"
+    "v": "9",
+    "sha": "bc4e39b2ec83412d"
   },
   "assets/caisse-options-2027.css": {
     "v": "3",
     "sha": "db328ceac6762adb"
   },
   "assets/caisse-pairing.js": {
-    "v": "93",
-    "sha": "1ba1f22edf1eb329"
+    "v": "94",
+    "sha": "f4fb40ff0c119320"
   },
   "assets/caisse-pairs.js": {
     "v": "4",
@@ -512,8 +512,8 @@
     "sha": "b2b82b582d89c6a6"
   },
   "assets/caisse/settings.js": {
-    "v": "5",
-    "sha": "0c39f05ca055afe1"
+    "v": "6",
+    "sha": "99f3f45415fa5cde"
   },
   "assets/caisse/shift.js": {
     "v": "6",
@@ -940,8 +940,8 @@
     "sha": "6bd542196b531d17"
   },
   "assets/employee-trade-shell.js": {
-    "v": "10",
-    "sha": "3899405be11e4439"
+    "v": "11",
+    "sha": "47808eece5733ef1"
   },
   "assets/entitlements-v2.js": {
     "v": "9",
@@ -1444,8 +1444,8 @@
     "sha": "bc7a0f94a934dff4"
   },
   "assets/kit/pin-flow.js": {
-    "v": "13",
-    "sha": "db9a944df12bbc8a"
+    "v": "14",
+    "sha": "5a0a95b7fb86381d"
   },
   "assets/kit/pin.js": {
     "v": "7",

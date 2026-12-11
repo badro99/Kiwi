@@ -214,7 +214,7 @@ var SHELL = [
   '/assets/caisse/payment.js?v=19',
   '/assets/caisse/split-tender.js?v=19',
   '/assets/caisse/shift.js?v=6',
-  '/assets/caisse/settings.js?v=5',
+  '/assets/caisse/settings.js?v=6',
   '/assets/caisse/held-sales.js?v=9',
   '/assets/caisse/two-tills.js?v=3',
   '/assets/caisse/discounts.js?v=11',
@@ -445,7 +445,7 @@ var SHELL = [
   /* Les puces de catégorie du menu, sorties de kiwi-caisse.html telles quelles. */
   '/assets/caisse/menu-pills.css?v=1',
   '/assets/pos-mobile.css?v=19',
-  '/assets/caisse-motion.js?v=8',
+  '/assets/caisse-motion.js?v=9',
   '/assets/caisse-pwa.js?v=641',
   '/assets/vendor/dexie.min.js?v=1',
   '/assets/offline-db.js?v=14',
@@ -595,7 +595,7 @@ var SHELL = [
   '/assets/serveur/my-commission.js?v=1',
   '/assets/employee-planning.js?v=37',
   '/assets/employee-trade-shell.css?v=4',
-  '/assets/employee-trade-shell.js?v=10',
+  '/assets/employee-trade-shell.js?v=11',
   '/assets/planning-core.js?v=15',
   '/assets/planning-ui.css?v=28',
   '/assets/briefing-items.css?v=1',
@@ -669,7 +669,7 @@ var SHELL = [
   '/assets/kit/core.js?v=4',
   '/assets/kit/overlays.js?v=7',
   '/assets/kit/pin.js?v=7',
-  '/assets/kit/pin-flow.js?v=13',
+  '/assets/kit/pin-flow.js?v=14',
   '/assets/kit/till-pin.js?v=11',
   /* and forgot and reset password, behind kiwiSkin2027:access. */
   '/assets/icons/material/sprite.access.svg?v=1',
@@ -801,7 +801,7 @@ var SHELL = [
   '/assets/refund-split.js?v=2',
   '/assets/pos-maison/inventory.js?v=269',
   '/assets/pos-maison.js?v=356',
-  '/assets/caisse-pairing.js?v=93',
+  '/assets/caisse-pairing.js?v=94',
   '/assets/caisse-doctor.js?v=1',
   /* Réimprimer un ticket. Dans la coquille hors-ligne parce que c'est un geste
      de panne : le rouleau bourre, le réseau est tombé, et c'est précisément là

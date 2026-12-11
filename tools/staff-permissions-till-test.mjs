@@ -75,6 +75,17 @@ console.log('■ authorizeManager · verdict lié à l’acte');
   check(await legacy.P.authorizeManager('4102', { kind: 'drawer' }) === true, 'boutique non configurée : la règle d’avant (le gérant valide)');
 }
 
+{
+  /* Blue Tacos, 11 déc. 2026 : boutique sans droits configurés, une caissière du
+     département Management (pin/verify › discountByDepartment). Le serveur accorde
+     la remise, et rien d'autre ; la caisse suit ce verdict pour la remise seule. */
+  const dept = till((body) => ({ ok: true, staff: cashier, ...(body.action ? { permission: { id: KIND[body.action.kind] || 'x', granted: body.action.kind === 'discount', configured: false } } : {}) }));
+  check(await dept.P.authorizeManager('4104', { kind: 'discount', pct: 15 }) === true, 'caissière du Management : la remise passe sans responsable');
+  check(await dept.P.authorizeManager('4104', { kind: 'drawer' }) === false, 'le tiroir garde la règle du rôle');
+  const forged = till(() => ({ ok: true, staff: cashier, permission: { id: 'sales.discount', granted: true, configured: false } }));
+  check(await forged.P.authorizeManager('4104', { kind: 'cash' }) === false, 'un accord de remise ne vaut pas pour les espèces');
+}
+
 console.log('■ Hors ligne');
 {
   const { P, storage, state } = till(serverFor(cashier, ['sales.drawer']));

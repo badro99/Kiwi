@@ -707,7 +707,7 @@ for (const test of [
   'recipe-heal-test.js', 'recipe-setup-test.js', 'stock-setup-notices-test.mjs',
   'sale-line-v2-test.mjs',
   'sales-centime-precision-test.mjs',
-  'pin-hardening-test.mjs', 'till-shift-proof-test.mjs', 'staff-codes-seal-test.mjs', 'staff-codes-round2-test.mjs', 'admin-pin-change-test.mjs', 'country-of-operations-test.mjs', 'country-display-test.mjs', 'shopify-operator-scope-test.mjs', 'shopify-disconnect-test.mjs', 'channel-sales-import-test.mjs', 'online-store-channel-test.mjs',
+  'pin-hardening-test.mjs', 'till-shift-proof-test.mjs', 'management-discount-test.mjs', 'staff-codes-seal-test.mjs', 'staff-codes-round2-test.mjs', 'admin-pin-change-test.mjs', 'country-of-operations-test.mjs', 'country-display-test.mjs', 'shopify-operator-scope-test.mjs', 'shopify-disconnect-test.mjs', 'channel-sales-import-test.mjs', 'online-store-channel-test.mjs',
   /* Face ID : le serveur confirme la marque du compte (session, sans code), refuse
      tout changement de codes, et le client (native-runtime.js) lit ce verdict. */
   'face-unlock-test.mjs', 'reception-view-test.mjs', 'session-tier-test.mjs', 'dashboard-lock-test.mjs', 'dashboard-lock-client-test.mjs', 'staff-permissions-test.mjs', 'staff-permissions-till-test.mjs',

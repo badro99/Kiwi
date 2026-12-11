@@ -19,7 +19,7 @@
  * code) ; par son nom seulement si aucun code lisible ne lui correspond. Un
  * document illisible ferme la porte au gérant, pas au patron. */
 import Catalog from '../../assets/permissions-catalog.js';
-import { codeDocument } from './_staff-codes.js';
+import { codeDocument, staffMemberId } from './_staff-codes.js';
 import { canonicalCode } from '../api/_rules-staff-credential.js';
 
 const DASHBOARD_DEPARTMENTS = new Set(['management', 'direction']);
@@ -72,4 +72,30 @@ export async function keepDashboardDepartments(env, rows, pin) {
     if (holders.every((m) => departmentOpensDashboard(m.department))) out.push(row);
   }
   return out;
+}
+
+/* Remise sans code pour le département Management (Blue Tacos, 11 déc. 2026) :
+ * un « Caissier » du département Management ou Direction fait une remise sans
+ * appeler un responsable, et rien d'autre (annulation, remboursement, tiroir
+ * gardent la règle du rôle). La personne est liée à SA fiche par son code
+ * (staffMemberId : la ligne staff_pins de CE magasin, son empreinte, la fiche qui
+ * porte ce code), jamais par son nom ; sans lien exact, pas de remise. La fiche
+ * est relue à chaque usage ; un département vide ne compte pas (contrairement à
+ * la porte du tableau de bord, où vide veut dire « fiche d'avant »). Le
+ * département ne s'écrit que par la page Équipe, déjà réservée à qui peut nommer
+ * un gérant. Ne jette jamais : base muette = false. */
+export async function discountByDepartment(env, merchant, staff) {
+  if (!env || !env.DB || !merchant || !staff || !staff.id) return false;
+  try {
+    const row = await env.DB.prepare('SELECT id, merchant, pin FROM staff_pins WHERE id = ?').bind(String(staff.id)).first();
+    if (!row || row.merchant !== merchant || !row.pin) return false;
+    const doc = await teamOf(env, String(merchant), new Map());
+    if (!doc) return false;
+    const removed = new Set((Array.isArray(doc.removed) ? doc.removed : []).map((r) => String((r && r.id) || '')));
+    const members = (Array.isArray(doc.members) ? doc.members : [])
+      .filter((m) => m && typeof m === 'object' && !m.deleted && !removed.has(String(m.id || '')));
+    const id = await staffMemberId(env, merchant, { members }, row);
+    const member = id ? members.find((m) => String(m.id || '') === id) : null;
+    return !!member && DASHBOARD_DEPARTMENTS.has(norm(member.department));
+  } catch (_) { return false; }
 }

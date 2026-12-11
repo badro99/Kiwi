@@ -118,6 +118,11 @@ const roles = { opensTill: (r) => /caisse|cashier|manager|owner|propri/i.test(r 
   const disc = { kind: 'discount', key: 'act.discount.pct' }, refund = { kind: 'refund', key: 'act.refund' }, cancelSale = { kind: 'cancel_sale', key: 'act.cancel_sale' };
   eq(c('manager', ans(200, { ok: true, staff: { role: 'caisse' } }), { act: disc }).key, 'pin.manager.not_manager', 'discount: a cashier is not a manager');
   ok(c('manager', ans(200, { ok: true, staff: { role: 'manager' } }), { act: disc }).success, 'discount: a manager approves');
+  /* Blue Tacos, 11 Dec 2026: the server grants a discount to a Caissier of the Management department (pin/verify › discountByDepartment). */
+  const deptGrant = { id: 'sales.discount', granted: true, configured: false };
+  ok(c('manager', ans(200, { ok: true, staff: { role: 'Caissier' }, permission: deptGrant }), { act: disc }).success, 'discount: a cashier the server granted (Management department) approves');
+  eq(c('manager', ans(200, { ok: true, staff: { role: 'Caissier' }, permission: { id: 'sales.discount', granted: false, configured: false } }), { act: disc }).key, 'pin.manager.not_manager', 'discount: a cashier the server refused does not');
+  eq(c('manager', ans(200, { ok: true, staff: { role: 'Caissier' }, permission: deptGrant }), { act: { kind: 'open_drawer', key: 'act.open_drawer' } }).key, 'pin.manager.not_manager', 'a discount grant never approves another act');
   eq(c('manager', ans(200, { ok: true, staff: { role: 'manager' } }), { act: refund }).key, 'pin.manager.not_manager', 'refund: no approval proof, not a manager');
   ok(c('manager', ans(200, { ok: true, staff: { role: 'owner' }, approval: 'p' }), { act: refund }).success.approval === 'p', 'refund: the proof is handed on');
   eq(c('manager', ans(403, { error: 'manager-required' }), { act: cancelSale }).key, 'pin.manager.not_manager', 'cancel sale 403 manager-required');

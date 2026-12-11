@@ -100,6 +100,8 @@
       if (kind !== 'refund' && kind !== 'stock_adjust') return null;
     }
     if (ctx && typeof ctx.permits === 'function' && ctx.permits(who) === false) return refused('pin.manager.not_manager', null, { shake: false });
+    /* Remise : le serveur l'accorde à un caissier du département Management (pin/verify › discountByDepartment). */
+    if (kind === 'discount' && p && p.id === 'sales.discount' && p.granted && !who.offline) return null;
     if ((kind === 'refund' || kind === 'stock_adjust') && !(who && who.approval)) return refused('pin.manager.not_manager', null, { shake: false });
     if (kind !== 'refund' && kind !== 'stock_adjust' && kind !== 'cancel_sale' && !isManager(who && who.role, ctx)) return refused('pin.manager.not_manager', null, { shake: false });
     return null;
