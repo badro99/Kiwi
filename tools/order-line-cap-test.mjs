@@ -41,6 +41,9 @@ const createTicket = new Function(`
      laisser passer. */
   const normTable = (v) => String(v == null ? '' : v).trim().slice(0, 12);
   const ensureServiceTableSession = async () => { throw new Error('un refus ne doit pas toucher la base'); };
+  /* Le vrai uniqueLineIds (functions/api/order/_line-ids.js, 10 déc. 2026) :
+     createTicket le passe sur les lignes avant la garde de plafond. */
+  ${fs.readFileSync(path.join(ROOT, 'functions/api/order/_line-ids.js'), 'utf8').replace(/^export /gm, '')}
   ${grab(/const ORDER_ID = [^\n]+/, 'ORDER_ID')}
   ${grab(/const MAX_LINES = [^\n]+/, 'MAX_LINES')}
   ${grab(/const MAX_QTY = [^\n]+/, 'MAX_QTY')}

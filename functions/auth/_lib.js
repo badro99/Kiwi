@@ -717,13 +717,13 @@ export async function employeeAuthRevision(env, merchant, memberId, documentVers
 // Resolve the credentials the owner records on Dashboard → Équipe. Email is
 // read from the private access mirror written with the cashier PIN roster. Old
 // stores without that mirror still fall back to their Team document.
-/**
- * @returns {Promise<import('../../types/tenant').EmployeeCredential | import('../../types/tenant').AmbiguousCredential | null>}
- */
 /* L'adresse telle que findEmployeeCredential la compare : le compteur de la
    cible doit porter la MÊME clé, sinon des variantes au-delà du 254e caractère
    ouvraient chacune un compteur neuf (CodeRabbit GPT 255). */
 export const employeeEmailKey = (value) => String(value || '').trim().toLocaleLowerCase('en').slice(0, 254);
+/**
+ * @returns {Promise<import('../../types/tenant').EmployeeCredential | import('../../types/tenant').AmbiguousCredential | null>}
+ */
 export async function findEmployeeCredential(env, emailValue, pinValue) {
   const email = employeeEmailKey(emailValue);
   const pin = String(pinValue || '').trim();
