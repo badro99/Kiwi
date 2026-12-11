@@ -232,6 +232,24 @@ vm.runInContext("salesMethodsByMerchant[auditMerchant()]=['ch-glovo']", ctx); re
 check('the Glovo filter shows the Glovo sale only', () => { assert.ok(html.includes('1 vente')); assert.ok(html.includes('66 <small>MAD')); });
 vm.runInContext("salesMethodsByMerchant[auditMerchant()]=['ch-livraison']", ctx); render();
 check('the in-house delivery filter shows its own sale, paid in cash', () => { assert.ok(html.includes('1 vente')); assert.ok(html.includes('85 <small>MAD')); });
+/* Jon's Burgers, 11 décembre : le ticket Yassir 350 était remboursé (sale_audit le lie à la vente) mais, sous le
+   filtre Yassir, la ligne de remboursement (canal « refund ») disparaissait et la vente ne disait rien : l'équipe
+   remboursait encore. Le remboursement suit le canal de sa vente, la vente dit « Remboursé », et une vente
+   « platform » se lit par son canal au lieu de « Non enregistré ». */
+const salesBeforeYassir = sales;
+delivOn = [{ id: 'yassir', name: 'Yassir' }];
+sales = [{ id: 'y350', ref: '350', amount: 83, ts: now, method: 'platform', channel: 'yassir', lines: [] },
+  { id: 'y351', ref: '351', amount: 66.4, ts: now, method: 'platform', channel: 'yassir', lines: [] }];
+fixtureEvents.push({ kind: 'refund', refundId: 'yr350', saleId: 'y350', amountCents: 8300, method: 'platform', ts: now, ref: '261210-0001-25', reason: 'Erreur de saisie', actor: 'Jonast' });
+vm.runInContext("salesMethodsByMerchant[auditMerchant()]=['ch-yassir']", ctx); render(); vm.runInContext('loadCancelAudit(true)', ctx); await drain(); render();
+check('under the Yassir filter the refund of ticket 350 shows, nets out, and the sale says it was refunded', () => {
+  assert.equal((html.match(/Détails du remboursement/g) || []).length, 1, 'the refund row is under its sale\'s channel');
+  assert.ok(html.includes('rtx-m">Yassir · Remboursé<'), 'the refunded sale says so, by its channel');
+  assert.equal((html.match(/is-refunded/g) || []).length, 1, 'only ticket 350 is marked');
+  assert.ok(html.includes('rtx-m">Yassir<'), 'ticket 351 reads Yassir, not « Non enregistré »');
+  assert.ok(!html.includes('Non enregistré<'));
+});
+fixtureEvents.pop(); sales = salesBeforeYassir; vm.runInContext('loadCancelAudit(true)', ctx); await drain();
 delivOn = []; vm.runInContext("salesMethodsByMerchant[auditMerchant()]=[]", ctx); render();
 check('a channel turned off since keeps its filter while one of its sales is on the page', () => {
   assert.ok(html.includes('data-arg="ch-glovo"')); assert.ok(html.includes('>Glovo</button>'));

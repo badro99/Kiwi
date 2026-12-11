@@ -834,7 +834,7 @@
       '.rtx-method.on{background:var(--atlas);border-color:var(--atlas);color:#fff}' +
       '.rtx-list{display:flex;flex-direction:column}' +
       '.rtx-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:14px 2px;border-bottom:1px solid var(--n-100)}' +
-      '.rtx-row.is-refund .rtx-a{color:var(--danger)}.rtx-row.is-refund .rtx-m{background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger)}' +
+      '.rtx-row.is-refund .rtx-a{color:var(--danger)}.rtx-row.is-refund .rtx-m,.rtx-row.is-refunded .rtx-m{background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger)}' +
       '.rtx-row.is-new{animation:rtx-in .45s cubic-bezier(.32,.72,0,1)}' +
       '@keyframes rtx-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}' +
       '.rtx-t{font-family:var(--mono);font-size:12.5px;color:var(--n-500)}' +
@@ -1059,9 +1059,16 @@
       const old = refundById.get(String(a.refundId)) || {};
       refundById.set(String(a.refundId), { ...old, id: a.refundId, kind: 'refund', ts: a.ts,
         amount: -Math.abs(a.amountCents / 100), method: a.method, ref: a.ref,
-        reason: a.reason, actor: a.actor, actorId: a.actorId, originalRef: a.originalRef || a.saleId,
+        reason: a.reason, actor: a.actor, actorId: a.actorId, originalRef: a.originalRef || a.saleId, originalId: a.saleId,
         lines: old.lines || [], origin: 'caisse' });
     });
+    /* Jon's Burgers, 11 déc. 2026 : un remboursement Yassir (canal « refund ») disparaissait sous le filtre
+       Yassir, et la vente n'en disait rien ; l'équipe remboursait encore. Il prend le canal de sa vente,
+       et la vente dit « Remboursé ». */
+    const saleById = new Map(sales.map((s) => [String(s.saleId || s.id), s])), refundedOf = new Map();
+    refundById.forEach((r, k) => { const o = saleById.get(String(r.originalId || r.originalSaleId || '')); if (!o) return;
+      if (!r.channel || r.channel === 'refund') refundById.set(k, { ...r, channel: o.channel });
+      const id = String(o.saleId || o.id); refundedOf.set(id, (refundedOf.get(id) || 0) + Math.abs(+r.amount || 0)); });
     const selectedDay = new Date(`${selectedKey}T12:00:00Z`);
     const daySales = sales.concat([...refundById.values()]).filter((s) => { const ts = +(s && s.ts) || 0; return ts >= lo && ts < hi; });
     const financialWindow = selectedMethods.length
@@ -1105,7 +1112,8 @@
       const d = new Date(s.ts || Date.now());
       const hh = new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)(lang === 'ar' ? 'ar-MA-u-nu-latn' : lang, { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
       const when = hh;
-      const m = isRefund ? T({ fr: 'Remboursement', en: 'Refund', ar: 'استرداد' }) : (salesParts(s) ? salesMethodKeys(s).map((k) => L[k] || k).join(' + ') : (L[salesMethodKey(s)] || L.unknown));
+      const m = isRefund ? T({ fr: 'Remboursement', en: 'Refund', ar: 'استرداد' }) : (salesParts(s) ? salesMethodKeys(s).map((k) => L[k] || k).join(' + ') : (L[salesMethodKey(s)] || methodLabels[chanKey(s)] || L.unknown))
+        + (!isRefund && refundedOf.get(String(s.saleId || s.id)) ? ' · ' + T({ fr: 'Remboursé', en: 'Refunded', ar: 'مسترد' }) : '');
       const ref = String(s.ref || s.label || '').trim();
       const origin = String(s.origin || (ref ? 'caisse' : '')).toLowerCase();
       const baseSource = origin === 'employee'
@@ -1152,7 +1160,7 @@
             <svg viewBox="0 -960 960 960" width="15" height="15" fill="currentColor"><path d="M640-640v-120H320v120h-80v-200h480v200h-80Zm-480 80h640-640Zm560 100q17 0 28.5-11.5T760-500q0-17-11.5-28.5T720-540q-17 0-28.5 11.5T680-500q0 17 11.5 28.5T720-460Zm-80 260v-160H320v160h320Zm80 80H240v-160H80v-240q0-51 35-85.5t85-34.5h560q51 0 85.5 34.5T880-520v240H720v160Zm80-240v-160q0-17-11.5-28.5T760-560H200q-17 0-28.5 11.5T160-520v160h80v-80h480v80h80Z"/></svg>
           </button>
         </div>`;
-      return `<div class="rtx-row${i === 0 ? ' is-new' : ''}${isRefund ? ' is-refund' : ''}">` +
+      return `<div class="rtx-row${i === 0 ? ' is-new' : ''}${isRefund ? ' is-refund' : ''}${!isRefund && refundedOf.get(String(s.saleId || s.id)) ? ' is-refunded' : ''}">` +
         `<span class="rtx-t">${when}</span>` +
         `<span class="rtx-m">${escS(m)}</span>` +
         `<span class="rtx-products">${identity}${products}${isRefund ? `<details class="rtx-detail"><summary>${escS(T({ fr: 'Détails du remboursement', en: 'Refund details', ar: 'تفاصيل الاسترداد' }))}</summary><p>${escS(s.originalRef || s.originalSaleId || T({ fr: 'Ticket d’origine non enregistré', en: 'Original receipt not recorded', ar: 'الإيصال الأصلي غير مسجل' }))}</p><p>${escS(s.actor || s.actorId || T({ fr: 'Identité non enregistrée', en: 'Identity not recorded', ar: 'الهوية غير مسجلة' }))} · ${escS(s.reason || T({ fr: 'Motif non enregistré', en: 'Reason not recorded', ar: 'السبب غير مسجل' }))}</p><p>${escS(d.toLocaleString(lang))} · ${escS(L[salesMethodKey(s)] || L.unknown)}</p></details>` : ''}</span>` +
