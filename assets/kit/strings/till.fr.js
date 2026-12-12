@@ -254,6 +254,7 @@
   "count.cash_tips": "Pourboires en espèces",
   "count.cash_in": "Entrées d'espèces",
   "count.cash_out": "Sorties d'espèces",
+  "count.handover_gap": "Écarts de passation",
   "count.expected": "Attendu",
   "count.counted": "Compté",
   "count.difference": "Écart",

@@ -254,6 +254,7 @@
   "count.cash_tips": "البقشيش النقدي",
   "count.cash_in": "إدخال نقد",
   "count.cash_out": "إخراج نقد",
+  "count.handover_gap": "فوارق تسليم الصندوق",
   "count.expected": "المتوقع",
   "count.counted": "المعدود",
   "count.difference": "الفرق",

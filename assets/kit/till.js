@@ -740,7 +740,9 @@
   });
 
   /* ── <k-cash-count mode tolerance> .count {opening, cashSales, refundsCash,
-     cashTips, cashIn, cashOut, lastFloat} .cardKiwi ──────────────────────────
+     cashTips, cashIn, cashOut, handoverGap, lastFloat} .cardKiwi ─────────────
+     handoverGap: the signed gaps of the shift's handovers, carried into the
+     expected cash like the movement sheet, the close and the Z do. 
      cardKiwi, when the host sets it on a close: after the cash, a second step
      asks the card total printed on the terminal's Z, beside Kiwi's own (owner,
      2026-10-14). Outside tolerance a reason is offered (GAP_REASONS), never
@@ -835,7 +837,7 @@
     },
     expected: function () {
       var s = this.c();
-      return fromCents(cents(s.opening) + cents(s.cashSales) + cents(s.cashTips) + cents(s.cashIn) - cents(s.cashOut));
+      return fromCents(cents(s.opening) + cents(s.cashSales) + cents(s.cashTips) + cents(s.cashIn) - cents(s.cashOut) + cents(s.handoverGap));
     },
     diff: function () { return fromCents(cents(this.counted()) - cents(this.expected())); },
     tol: function () { return Number(this.str('tolerance', '20')) || 20; },
@@ -874,6 +876,7 @@
       var summary = open ? '' : part('count.opening_float', s.opening) + part('count.cash_sales', s.cashSales, '+ ') +
         (s.refundsCash ? '<p class="k-foot k-ink2 sub">' + th('count.cash_refunds_sub', { amount: money(s.refundsCash) }) + '</p>' : '') +
         part('count.cash_tips', s.cashTips, '+ ') + part('count.cash_in', s.cashIn, '+ ') + part('count.cash_out', s.cashOut, '− ') +
+        (cents(s.handoverGap) ? part('count.handover_gap', Math.abs(s.handoverGap), s.handoverGap < 0 ? '− ' : '+ ') : '') +
         '<div class="sl ex"' + (this.__any ? '' : ' style="visibility:hidden"') + '><span class="k-body">' + th('count.expected') + '</span><span class="k-heading k-num" data-k-total>' + numHtml(money(this.expected())) + '</span></div>' +
         /* Counted is read against Expected, never added into it: no data-k-part. */
         (this.__any ? '<div class="sl"><span class="k-body k-ink2">' + th('count.counted') + '</span><span class="k-body k-num">' + numHtml(money(this.counted())) + '</span></div>' : '');

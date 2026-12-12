@@ -440,8 +440,8 @@
     "sha": "bd64d48cd33ec453"
   },
   "assets/caisse/closing.js": {
-    "v": "3",
-    "sha": "8c7fd96946b3e625"
+    "v": "4",
+    "sha": "266cbefa6d93521c"
   },
   "assets/caisse/counter-flow.js": {
     "v": "9",
@@ -1520,16 +1520,16 @@
     "sha": "a68d039544744c02"
   },
   "assets/kit/strings/till.ar.js": {
-    "v": "30",
-    "sha": "7208263fb4b38919"
+    "v": "31",
+    "sha": "762f24c74f10457d"
   },
   "assets/kit/strings/till.en.js": {
-    "v": "30",
-    "sha": "a2ec75a7e1db72b8"
+    "v": "31",
+    "sha": "aac80212b1fe31f8"
   },
   "assets/kit/strings/till.fr.js": {
-    "v": "31",
-    "sha": "12059e10505aa350"
+    "v": "32",
+    "sha": "acd127adb411feeb"
   },
   "assets/kit/team-pin.js": {
     "v": "5",
@@ -1560,8 +1560,8 @@
     "sha": "d6e7e813da9b056e"
   },
   "assets/kit/till.js": {
-    "v": "72",
-    "sha": "c3c02409200d1ff2"
+    "v": "73",
+    "sha": "d97af5cf57c0f21c"
   },
   "assets/kit/tokens-2027.css": {
     "v": "2",

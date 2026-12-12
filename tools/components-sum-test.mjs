@@ -182,6 +182,21 @@ try {
     `<k-cash-count>: Expected 1250 = opening + cash sales + cash tips + in − out = ${count.rule.parts.join(' + ')}`);
   check(count.tipsPart, '<k-cash-count>: cash tips are a term of expected cash');
   check(count.subShown && !count.subIsPart, '<k-cash-count>: cash refunds are a sub-line, never a term');
+  /* Jon's Burgers, 12 Dec 2026: a handover counted 23,20 short. The drawer's
+     expected (movement sheet, close, Z) carries that signed gap; the count
+     sheet ignored it and showed 4 121,40 against 4 098,20 everywhere else. */
+  const gap = await page.evaluate(() => {
+    const el = document.createElement('k-cash-count');
+    document.body.appendChild(el);
+    el.count = { opening: 200, cashSales: 1000, cashTips: 60, cashIn: 20, cashOut: 30, handoverGap: -23.2 };
+    el.__any = true;
+    if (typeof el.render === 'function') el.render();
+    const out = { rule: window.__rule(el), expected: el.expected() };
+    el.remove();
+    return out;
+  });
+  check(gap.expected === 1226.8 && gap.rule.total === 1226.8 && gap.rule.sum === 1226.8,
+    `<k-cash-count>: a signed handover gap is a term of expected cash (1250 − 23,20 = ${gap.expected}; parts ${gap.rule.parts.join(' + ')})`);
   check(errors.length === 0, 'no page error' + (errors.length ? ' · ' + errors.join(' | ') : ''));
 } finally {
   await browser.close().catch(() => {});

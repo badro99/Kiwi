@@ -254,6 +254,7 @@
   "count.cash_tips": "Cash tips",
   "count.cash_in": "Cash in",
   "count.cash_out": "Cash out",
+  "count.handover_gap": "Handover differences",
   "count.expected": "Expected",
   "count.counted": "Counted",
   "count.difference": "Difference",
