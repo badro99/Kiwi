@@ -451,3 +451,14 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   created, build 80 attached, What's New in French, English and Arabic (printer double ticket, card
   total after a reopen, bill moved onto a paid table), automatic release to all users at once, keep
   the existing rating. Submitted the same day: "Waiting for Review".
+- **Build 84 submitted for review, version 1.0.13** (`f341818ce`, 12 Dec 2026). Carries two fixes
+  for Jon's Burgers · Blue Tacos on top of build 83 (Management discount without a manager code, no
+  iOS zoom on a note): the native printer socket only reports "local network refused" when iOS says
+  so (`unsatisfiedReason == .localNetworkDenied`, TN3179, or DNS -65570), so an unreachable printer
+  at a new address is searched for again (`fdf801ee5`); and the 2027 till count's expected cash now
+  takes handover gaps and the other till's cash into account, like the cash movement, the close and
+  the Z (`f341818ce`). Archived through `tools/app-archive.sh --upload` with its check.js step (all
+  checks passed); "Upload succeeded" 16:42 local. Version 1.0.13 was created in App Store Connect
+  (1.0.12 approved, build 83 never submitted), build 84 attached, What's New in French, English and
+  Arabic, automatic release to all users at once, keep the existing rating. Submitted the same day:
+  "Waiting for Review".
