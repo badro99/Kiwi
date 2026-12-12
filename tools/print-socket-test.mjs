@@ -64,7 +64,14 @@ ok(/socket\.probe\(\{ host:[\s\S]*nativeSocketSend\(slip, target\)/.test(bridge)
 const swift = read('app/plugins/kiwi-printer-socket/ios/Sources/KiwiPrinterSocket/KiwiPrinterSocketPlugin.swift')
   + '\n' + read('app/plugins/kiwi-printer-socket/ios/Sources/KiwiPrinterSocket/SocketAttempt.swift');
 ok(/import Network/.test(swift) && /NWConnection\(/.test(swift), 'iOS utilise Network.framework');
-ok(/case \.waiting/.test(swift) && /local-network-denied/.test(swift), 'iOS traite l’état waiting comme permission réseau local refusée');
+ok(/case \.waiting/.test(swift) && /local-network-denied/.test(swift), 'iOS signale la permission réseau local refusée');
+/* Jon's Burgers, 12 déc. 2026 : « Réseau local refusé » alors que la connexion
+ * attendait pour une autre raison (iPad hors Wi-Fi, pas de route). Toute attente
+ * comptait comme un refus, et le refus coupe la recherche de l'imprimante.
+ * Apple (TN3179) : le refus se lit dans currentPath.unsatisfiedReason. */
+ok(/unsatisfiedReason == \.localNetworkDenied/.test(swift), 'iOS lit le refus dans le chemin réseau (unsatisfiedReason, TN3179), pas dans l’attente');
+ok(!/sawWaiting/.test(swift), 'une attente non expliquée ne se transforme plus en refus réseau local');
+ok(/-65570/.test(swift), 'le refus de politique DNS (-65570) compte comme refus réseau local');
 ok(/active < 32/.test(swift) && /nextHost <= 254/.test(swift), 'le scan iOS couvre le /24 avec 32 connexions maximum');
 
 // SocketSend.java holds the socket itself since 9 Dec 2026 (printer-socket-jvm-test runs it).

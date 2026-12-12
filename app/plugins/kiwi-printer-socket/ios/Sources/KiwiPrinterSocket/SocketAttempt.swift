@@ -32,7 +32,6 @@ final class SocketAttempt {
     private var connection: NWConnection?
     private var finished = false
     private var sending = false
-    private var sawWaiting = false
     private var waitingOutcome: (String, String)?
     private let started = DispatchTime.now().uptimeNanoseconds
 
@@ -74,8 +73,11 @@ final class SocketAttempt {
                 })
             case .waiting(let error):
                 if self.sending { sendFailed(); return }
-                self.sawWaiting = true
-                let mapped = SocketAttempt.map(error)
+                // Waiting also means « no route » (iPad off Wi-Fi). Only the path says
+                // whether iOS refused local network access (Apple TN3179). Until
+                // 12 Dec 2026 any wait at the timeout read as a refusal, and a refusal
+                // stops the till from searching for its printer (Jon's Burgers).
+                let mapped = SocketAttempt.localNetworkDenied(connection) ? SocketAttempt.denied : SocketAttempt.map(error)
                 self.waitingOutcome = mapped
                 if mapped.0 == "local-network-denied" {
                     finish(ok: false, code: mapped.0, message: mapped.1)
@@ -92,10 +94,10 @@ final class SocketAttempt {
         queue.asyncAfter(deadline: .now() + .milliseconds(timeoutMs)) {
             // The connect timer: once the ticket is on its way, the send deadline rules.
             if self.sending { return }
-            if let waiting = self.waitingOutcome, waiting.0 != "unreachable" {
+            if SocketAttempt.localNetworkDenied(connection) {
+                finish(ok: false, code: SocketAttempt.denied.0, message: SocketAttempt.denied.1)
+            } else if let waiting = self.waitingOutcome {
                 finish(ok: false, code: waiting.0, message: waiting.1)
-            } else if self.sawWaiting {
-                finish(ok: false, code: "local-network-denied", message: "Accès au réseau local non autorisé.")
             } else {
                 finish(ok: false, code: "timeout", message: "Connexion à l'imprimante expirée.")
             }
@@ -103,7 +105,17 @@ final class SocketAttempt {
         connection.start(queue: queue)
     }
 
+    static let denied = ("local-network-denied", "Accès au réseau local non autorisé.")
+
+    /// Call on the connection's queue. True only when iOS itself refused access.
+    static func localNetworkDenied(_ connection: NWConnection) -> Bool {
+        guard let path = connection.currentPath, path.status != .satisfied else { return false }
+        return path.unsatisfiedReason == .localNetworkDenied
+    }
+
     static func map(_ error: NWError) -> (String, String) {
+        // kDNSServiceErr_PolicyDenied: the local network policy blocked the lookup.
+        if case .dns(let code) = error, code == -65570 { return denied }
         if case .posix(let code) = error {
             switch code {
             case .ETIMEDOUT: return ("timeout", "Connexion à l'imprimante expirée.")
