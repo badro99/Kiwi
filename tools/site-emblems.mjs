@@ -35,7 +35,7 @@ function vocab(k) {
   const e = {
     /* Le fond vert profond, sous ce qui est allumé. */
     wash(cx, cy, rx, ry, op = 1) { k.raw(`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${id}-ew)" opacity="${op}"/>`); },
-    halo(cx, cy, r, op = 1) { k.raw(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id}-eh)" opacity="${op}"/>`); },
+    halo(cx, cy, r, op = 1) { k.raw(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id}-eh)" opacity="${op}" class="k-glow"/>`); },
     /* Une pastille ronde : éteinte, ou allumée avec son halo et son anneau. */
     node(cx, cy, r, icon, { on = false, size, ring = true, halo = true } = {}) {
       if (on) {
@@ -101,7 +101,7 @@ export function emblem(name, locale, alt, cls = '') {
       const table = (st, label, { cx, cy, w: tw0, h: th, round = false, seats = 4 }) => {
         const r = RING[st];
         const hot = st === 'on' || st === 'bill';
-        if (hot) k.raw(`<circle cx="${cx}" cy="${cy}" r="${(Math.max(tw0, th ?? tw0) * 1.45).toFixed(0)}" fill="url(#${id}-${st === 'bill' ? 'cr' : 'cm'})"/>`);
+        if (hot) k.raw(`<circle cx="${cx}" cy="${cy}" r="${(Math.max(tw0, th ?? tw0) * 1.45).toFixed(0)}" fill="url(#${id}-${st === 'bill' ? 'cr' : 'cm'})" class="k-glow"/>`);
         if (round) {
           const rr = tw0 / 2 + 12;
           for (let i = 0; i < seats; i++) {
@@ -309,6 +309,71 @@ export function emblem(name, locale, alt, cls = '') {
     },
 
     /* Le carnet de crédit : chaque client et ce qu'il doit ; Mme Rkia règle 50, il reste 84. */
+    /* La carte de fidélité dans le Wallet du téléphone : l'achat à la caisse
+     * tamponne la case suivante, la dixième déclenche la récompense. */
+    fidelite() {
+      const f = w.fidelite;
+      const k = kit(locale, 480, 240);
+      const e = vocab(k);
+      e.wash(240, 130, 230, 120, 0.8);
+      // L'achat, à gauche : la caisse envoie le tampon.
+      e.node(58, 120, 24, 'point_of_sale');
+      e.cap(58, 166, f.sale, { size: 10, anchor: 'middle' });
+      e.link('M84 120 C 112 120 118 120 150 120', { on: true });
+      // Le téléphone et sa carte.
+      e.chip(152, 14, 150, 212, { r: 22 });
+      k.rect(222, 22, 28, 5, { r: 2.5, fill: wa(0.12) });
+      e.chip(164, 40, 126, 170, { r: 12, on: true });
+      e.t(176, 62, f.store, { size: 11, op: 0.9, weight: 600 });
+      e.cap(176, 78, f.title, { size: 8.5, op: 0.55 });
+      const cols = 4;
+      for (let i = 0; i < 10; i++) {
+        const cx = 190 + (i % cols) * 25;
+        const cy = 104 + Math.floor(i / cols) * 25;
+        if (i < 7) { k.circ(cx, cy, 8.5, { fill: ma(0.85) }); k.ico('local_cafe', cx, cy, 10, INK); }
+        else if (i === 7) {
+          k.circ(cx, cy, 8.5, { stroke: ma(0.5), dash: '2 3' });
+          k.g('k-drop d1', () => { k.circ(cx, cy, 8.5, { fill: MINT }); k.ico('local_cafe', cx, cy, 10, INK); });
+          k.circ(cx, cy, 12, { stroke: MINT, sw: 1.2, cls: 'k-ring' });
+        } else k.circ(cx, cy, 8.5, { stroke: wa(0.22), dash: '2 3' });
+      }
+      k.t(278, 196, '8 / 10', { size: 12, mono: true, anchor: 'end', fill: MINT, weight: 500 });
+      e.t(176, 196, f.left, { size: 9.5, op: 0.5 });
+      // La récompense, à droite : prête quand la carte est pleine.
+      e.link('M302 120 C 330 120 336 120 366 120');
+      e.node(394, 120, 26, 'redeem', { on: true });
+      e.cap(394, 168, f.reward, { size: 10, anchor: 'middle', op: 0.6 });
+      e.t(394, 186, f.gift, { size: 11, anchor: 'middle', op: 0.85 });
+      return k.svg();
+    },
+    /* « À préparer demain » : trois sources nourrissent la liste, chaque ligne
+     * arrive avec sa quantité et sa fourchette. */
+    prep() {
+      const p = w.prep;
+      const k = kit(locale, 480, 240);
+      const e = vocab(k);
+      e.wash(300, 120, 220, 120, 0.8);
+      const src = [[34, 'bar_chart', p.sales, true], [110, 'celebration', p.holiday, false], [186, 'calendar_month', p.payday, false]];
+      src.forEach(([y, ic, label, on], i) => {
+        e.node(42, y, 18, ic, { on, halo: on });
+        e.cap(42, y + 31, label, { size: 8.5, anchor: 'middle', op: on ? 0.7 : 0.45 });
+        e.link(`M60 ${y} C 120 ${y} 130 120 168 120`, { on: i === 0, flow: true, cls: i ? `d${i}` : '' });
+      });
+      e.chip(168, 18, 292, 204, { r: 16 });
+      k.ico('checklist', 192, 44, 16, MINT);
+      e.cap(208, 48, p.title, { size: 10, op: 0.6 });
+      p.items.forEach(([name, qty, unit, range], i) => {
+        const y = 92 + i * 46;
+        const on = i === 0;
+        k.g(`k-in d${i + 1}`, () => {
+          if (on) e.chip(180, y - 22, 268, 40, { r: 11, flat: true, fill: ma(0.06), stroke: ma(0.32) });
+          e.t(196, y - 2, name, { size: 12, op: on ? 0.95 : 0.7 });
+          e.t(196, y + 12, range, { size: 9.5, op: 0.42 });
+          k.t(436, y + 4, `${k.n(qty)}<tspan font-size=".62em" fill-opacity=".55" dx=".35em" class="u">${unit}</tspan>`, { raw: true, size: 16, mono: true, anchor: 'end', fill: on ? MINT : wa(0.75), weight: 500 });
+        });
+      });
+      return k.svg();
+    },
     carnet() {
       const c = w.carnet;
       const k = kit(locale, 480, 240);

@@ -358,9 +358,8 @@ html[lang="ar"] :is(.proof-list h3, .tier h3, .day time, .quote footer b) { lett
 .hero--trade .hero-dome { inset-block-start: clamp(64px, 6vw, 88px); transform: translate(-50%, -34%); }
 [dir="rtl"] .hero--trade .hero-dome { transform: translate(50%, -34%); }
 .display--trade { font-size: clamp(38px, 4.8vw, 68px); }
-/* Kiwi Commerce : la première ligne du titre est le logo (texte dans l'alt). */
-.display .l--logo { display: block; }
-.display .l--logo img { display: block; width: auto; max-width: 100%; height: 2em; margin-block-end: .28em; }
+/* Page Boutique en ligne : le logo du haut devient Kiwi Commerce. */
+.brand--commerce .commerce-logo { display: block; width: auto; height: 34px; aspect-ratio: 1791.58 / 446.15; overflow: visible; }
 .hero--trade .hero-copy { max-width: 1060px; }
 .plan-why { margin-block-end: 16px; }
 .crumbs ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; color: var(--text-faint); font-size: 14px; }
@@ -1145,6 +1144,10 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
 @keyframes k-leave { 0%, 30% { opacity: 1; } 36%, 94% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes k-slide { 0%, 32% { opacity: 0; transform: translateX(var(--from)); } 42%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; transform: none; } }
 @keyframes k-drop { 0% { opacity: 0; transform: translateY(-16px); } 7%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; transform: none; } }
+/* La lumière de ce qui est allumé respire, sur toutes les figures. */
+.fx-svg .k-glow { transform-box: fill-box; transform-origin: center; }
+@keyframes k-glow { 0%, 100% { opacity: .55; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.08); } }
+.fx.is-live .k-glow { animation: k-glow 4.5s ease-in-out infinite; }
 @keyframes k-strike { 0%, 28% { transform: scaleX(0); } 36%, 94% { transform: none; } 100% { transform: scaleX(0); } }
 .fx.is-live .k-in { animation: k-in 9s var(--spring) infinite both; }
 .fx.is-live .k-a { animation: k-a 9s var(--ease) infinite both; }
@@ -1204,6 +1207,7 @@ html[lang="ar"] .faq summary { letter-spacing: 0; }
   .site-header { height: 64px; }
   .nav-shell { display: flex; justify-content: space-between; padding-inline: 20px; }
   .brand img { height: 28px; }
+  .brand--commerce .commerce-logo { height: 30px; }
   .nav-center, .nav-end > .button { display: none; }
   /* Au téléphone, l'essai reste à portée de pouce dans l'en-tête. */
   .nav-end > .button.nav-trial { display: inline-flex; min-block-size: 44px; padding-inline: 16px; font-size: 14px; }
@@ -2069,3 +2073,8 @@ html[lang="ar"] .home-dir-title { font-weight: 600; line-height: 1.35; }
   .feat-copy p { margin-block-start: 10px; }
   .feats .feat-more { margin-block-start: 28px; }
 }
+
+/* Un plan choisi depuis une autre page (?plan=pro) : sa carte s'allume, puis
+ * s'éteint au premier mouvement de la souris ou du doigt (assets/site/site.js). */
+.tier { outline: 2px solid transparent; outline-offset: 4px; transition: outline-color 600ms var(--ease); }
+.tier.is-picked { border-radius: var(--radius); outline-color: var(--mint); }

@@ -31,6 +31,15 @@ import CHROME from '../content/site/chrome.mjs';
 import { figure } from './site-figures.mjs';
 import { emblem } from './site-emblems.mjs';
 
+/* Le logo Kiwi Commerce, en haut à gauche de la page Boutique en ligne,
+ * dessiné dans la page (pas en <img>) : le navigateur
+ * trace les vecteurs à la taille affichée, net sur tout écran. Source unique :
+ * images/kiwi-commerce-logo.svg (fichier Kiwi Systems, viewBox recadré). */
+const COMMERCE_LOGO = () => fs.readFileSync(path.join(ROOT, 'images/kiwi-commerce-logo.svg'), 'utf8')
+  .replace(/<\?xml[^>]*>/, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<title>[\s\S]*?<\/title>/, '')
+  .replace(/<svg [^>]*?viewBox="([^"]+)"[^>]*>/, (m, vb) => `<svg class="commerce-logo" xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" aria-hidden="true" focusable="false">`)
+  .replace(/\n\s*/g, '').trim();
+
 process.chdir(ROOT);
 const { pricingCopy, prices, formatPrice } = await import('./landing-pricing.mjs');
 
@@ -159,7 +168,7 @@ export function header(locale, routes, active, isHome, ask) {
   return `<a class="skip-link" href="#main">${esc(c.skip)}</a>
   <header class="site-header">
     <div class="nav-shell">
-      <a class="brand" href="${esc(home)}" aria-label="${esc(c.brandLabel)}"><img src="/images/kiwi-logo.svg" width="855" height="455" alt=""></a>
+      <a class="brand${active === 'commerce' ? ' brand--commerce' : ''}" href="${esc(home)}" aria-label="${esc(active === 'commerce' ? `Kiwi Commerce · ${c.brandLabel}` : c.brandLabel)}">${active === 'commerce' ? COMMERCE_LOGO() : '<img src="/images/kiwi-logo.svg" width="855" height="455" alt="">'}</a>
       <nav class="nav-center" data-lens-demo aria-label="${esc(c.navLabel)}">${lens}</nav>
       <div class="nav-end">
         <a class="nav-signin" href="/dashboard.html">${esc(c.signIn)}</a>
@@ -344,7 +353,8 @@ function pricingSection(locale) {
     const shown = tier.features.slice(0, cut);
     const rest = tier.features.slice(cut);
     const more = rest.length ? `<details class="more"><summary>${esc(c.seeMore.replace('{n}', rest.length))}${icon('expand_more')}</summary><ul class="points">${rest.map(li).join('')}</ul></details>` : '<span class="more"></span>';
-    return `<article class="tier${price.glow ? ' tier--glow' : ''}">
+    const slug = ['basic', 'plus', 'pro', 'ultra'][i];
+    return `<article class="tier${price.glow ? ' tier--glow' : ''}" id="plan-${slug}" data-plan="${slug}">
           <h3>${esc(tier.name)}${price.glow ? `<span class="tag">${esc(c.proTag)}</span>` : ''}</h3>
           <div class="amounts">${amount(price.monthly, 'is-monthly')}${amount(price.annual || price.monthly, 'is-yearly')}<p class="bill is-yearly">${esc(yearlyTotal)}</p></div>
           ${cta}
@@ -841,9 +851,7 @@ function renderCommerce(locale) {
       <div class="wrap commerce-hero">
         <div class="hero-copy">
           <p class="eyebrow">${esc(k.eyebrow)}</p>
-          <h1 class="display display--trade" id="hero-title">${k.h1.split('|').map((l, i) => (i === 0
-            ? `<span class="l l--logo"><img src="/images/kiwi-commerce-logo.svg" width="1792" height="446" alt="${esc(l.replace(/[.。]$/, ''))}" fetchpriority="high"></span>`
-            : `<span class="l">${esc(l)}</span>`)).join(' ')}</h1>
+          <h1 class="display display--trade" id="hero-title">${k.h1.split('|').map((l) => `<span class="l">${esc(l)}</span>`).join(' ')}</h1>
           <p class="lede">${esc(k.deck)}</p>
           <div class="hero-actions">${ask('button--mint')}${formRoute(k.name, k.askMessage, k.formLabel)}</div>
           <p class="hero-note">${esc(k.note.replace('{price}', from))}</p>

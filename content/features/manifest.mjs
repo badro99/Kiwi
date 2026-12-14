@@ -185,7 +185,9 @@ export const FEATURE_MORE = Object.freeze([
   { id: 'cuisine', plan: 'pro', icon: 'skillet', emblem: 'stock', trade: 'restaurant', landingClaim: 'tiers.2.features.7' },
   { id: 'boutique', plan: 'plus', icon: 'checkroom', emblem: 'tailles', trade: 'boutique', landingClaim: 'tiers.1.features.2' },
   { id: 'maison', plan: 'plus', icon: 'chair', emblem: 'prix', trade: 'maison', landingClaim: 'tiers.1.features.5' },
-  { id: 'clients', plan: 'plus', icon: 'favorite', emblem: 'carnet', trade: 'epicerie', landingClaim: 'tiers.1.features.4' },
+  { id: 'prep', plan: 'any', icon: 'checklist', emblem: 'prep', trade: 'restaurant', siteClaim: 'resto.prep' },
+  { id: 'fidelite', plan: 'plus', icon: 'redeem', emblem: 'fidelite', trade: 'restaurant', landingClaim: 'tiers.1.features.4' },
+  { id: 'clients', plan: 'basic', icon: 'contacts', emblem: 'carnet', trade: 'epicerie', landingClaim: 'tiers.0.features.0' },
   { id: 'hotel', plan: 'any', icon: 'hotel', emblem: 'chambres', trade: 'hotel', siteClaim: 'hotel.roomplan' },
   { id: 'pressing', plan: 'any', icon: 'local_laundry_service', emblem: 'file', trade: 'pressing', siteClaim: 'pressing.pickup' },
 ]);
@@ -193,4 +195,4 @@ export const FEATURE_MORE = Object.freeze([
 /* L'ordre des dix cartes du hub (propriétaire, 14 déc. 2026) : les trois pages
  * détaillées et les fonctions des métiers, mêlées, pour montrer tout ce que
  * comprend un seul abonnement. */
-export const HUB_CARDS = Object.freeze(['caisse', 'stock', 'salle', 'cuisine', 'orderpro', 'boutique', 'maison', 'clients', 'hotel', 'pressing']);
+export const HUB_CARDS = Object.freeze(['caisse', 'stock', 'salle', 'cuisine', 'prep', 'orderpro', 'boutique', 'maison', 'fidelite', 'clients', 'hotel', 'pressing']);

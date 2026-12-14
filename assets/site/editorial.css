@@ -477,12 +477,20 @@ html[lang="ar"] .ed .ed-guide strong { letter-spacing: 0; line-height: 1.5; font
 /* Une carte seule sur la dernière rangée (dix cartes sur trois colonnes) se met au milieu. */
 @media (min-width: 993px) { .ed .feature-cards > .feature-card:last-child:nth-child(3n + 1) { grid-column: 2; } }
 .ed .feature-card .trade-card { flex: 1; }
+/* Chaque carte bouge : la figure flotte doucement à l'écran, et se rapproche au survol. */
+@keyframes feature-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.ed .feature-card .fx.is-live .fx-svg { animation: feature-float 6s ease-in-out infinite; }
+.ed .feature-card .thumb .fx-stage { transition: transform .5s cubic-bezier(0.34, 1.45, 0.5, 1); }
+.ed .feature-card .trade-card:hover .thumb .fx-stage { transform: scale(1.035); }
 .ed .feature-card .card-body { display: grid; grid-template-rows: auto 1fr auto; gap: 12px; }
 .ed .feature-card-summary { color: var(--text-soft); font-size: 16px; line-height: 1.55; }
 .ed .feature-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding-block-start: 14px; border-block-start: 1px solid var(--line); }
 .ed .feature-card-plan { color: var(--text-faint); font-size: 14px; font-variant-numeric: tabular-nums; }
 .ed .feature-plan-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.ed .feature-plan-list li { display: grid; gap: 10px; padding: 24px; border: 1px solid var(--line); border-radius: var(--ed-r-sm); background: var(--ed-card); box-shadow: var(--card-edge); }
+.ed .feature-plan-list li { display: grid; border: 1px solid var(--line); border-radius: var(--ed-r-sm); background: var(--ed-card); box-shadow: var(--card-edge); transition: border-color 310ms var(--ease), transform 310ms cubic-bezier(0.34, 1.45, 0.5, 1); }
+.ed .feature-plan-list a { display: grid; gap: 10px; padding: 24px; color: inherit; text-decoration: none; border-radius: inherit; }
+.ed .feature-plan-list li:hover, .ed .feature-plan-list li:focus-within { border-color: var(--mint-line); transform: translateY(-2px); }
+.ed .feature-plan-list a:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
 .ed .feature-plan-list strong { color: var(--text); font-size: 18px; font-weight: 500; }
 .ed .feature-plan-list span { color: var(--text-soft); font-size: 15px; font-variant-numeric: tabular-nums; }
 .ed .feature-plans-link { justify-content: flex-start; margin-block-start: 28px; }
@@ -590,7 +598,7 @@ html[lang="ar"] .ed .ed-guide strong { letter-spacing: 0; line-height: 1.5; font
   .ed .feature-plan-list { grid-template-columns: minmax(0, 1fr); }
   .ed .feature-card .card-body { grid-template-rows: none; row-gap: 12px; }
   .ed .feature-card-summary, .ed .feature-card-foot { grid-column: 1 / -1; }
-  .ed .feature-plan-list li { display: flex; align-items: baseline; justify-content: space-between; padding: 18px 20px; }
+  .ed .feature-plan-list a { display: flex; align-items: baseline; justify-content: space-between; padding: 18px 20px; }
   .ed .plan-box .actions .button, .ed .feature-plans-link .button { width: 100%; justify-content: center; }
 }
 

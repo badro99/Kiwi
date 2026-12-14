@@ -331,7 +331,8 @@ function hubMain(locale) {
   }).join('');
   const plans = ['basic', 'plus', 'pro', 'ultra'].map((plan) => {
     const price = prices[PLAN_INDEX[plan]];
-    return `<li data-plan="${plan}"><strong>Kiwi ${esc(planName(plan))}</strong><span>${num(money(price.monthly, locale), locale)} ${esc(p.currency)}${esc(p.monthlySuffix)}</span></li>`;
+    /* Un plan cliqué ouvre les tarifs, sa carte allumée jusqu'au premier geste (assets/site/site.js). */
+    return `<li data-plan="${plan}"><a href="/${locale}/?plan=${plan}#pricing" data-plan-link="${plan}"><strong>Kiwi ${esc(planName(plan))}</strong><span>${num(money(price.monthly, locale), locale)} ${esc(p.currency)}${esc(p.monthlySuffix)}</span></a></li>`;
   }).join('');
   return `<main id="feature" class="ed ed--features">
     <section class="hero hero--trade feature-hero feature-hero--hub" aria-labelledby="hero-title">

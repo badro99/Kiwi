@@ -108,7 +108,7 @@ for (const entry of FEATURE_MORE) {
     ok(entry.plan === 'any' && siteClaimIds.has(entry.siteClaim), `hub · ${entry.id} reprend une promesse prouvée de sa page métier (${entry.siteClaim})`);
   }
 }
-ok(HUB_CARDS.length === 10 && new Set(HUB_CARDS).size === 10 && HUB_CARDS.every((id) => FEATURE_PAGES.some((p) => p.id === id) || FEATURE_MORE.some((e) => e.id === id)), 'hub · dix cartes, chacune une page ou une fonction connue');
+ok(HUB_CARDS.length === 12 && new Set(HUB_CARDS).size === 12 && HUB_CARDS.every((id) => FEATURE_PAGES.some((p) => p.id === id) || FEATURE_MORE.some((e) => e.id === id)), 'hub · douze cartes, chacune une page ou une fonction connue');
 
 /* 4 · Chaque page publiée. */
 const allowedAmounts = new Set(prices.flatMap((p) => [p.monthly, p.annual, p.total].filter(Boolean)));
@@ -180,7 +180,7 @@ for (const entry of [FEATURE_HUB, ...FEATURE_PAGES]) {
         && FEATURE_PAGES.every((p) => listed.includes(SITE + p.routes[locale])), `${label} : la liste structurée nomme les ${HUB_CARDS.length} cartes, dont les ${FEATURE_PAGES.length} pages`);
       ok((html.match(/<li class="feature-card">/g) || []).length === HUB_CARDS.length, `${label} : ${HUB_CARDS.length} cartes affichées`);
       for (const page of FEATURE_PAGES) ok(html.includes(`href="${page.routes[locale]}" data-feature-link="${page.id}"`), `${label} : carte vers ${page.id}`);
-      for (const [index, p] of prices.entries()) ok(html.includes(`<li data-plan="${['basic', 'plus', 'pro', 'ultra'][index]}"><strong>Kiwi ${pricing.fr.tiers[index].name}</strong><span>${locale === 'ar' ? `<bdi dir="ltr">${formatPrice(p.monthly, locale)}</bdi>` : formatPrice(p.monthly, locale)} ${pricing[locale].currency}`), `${label} : Kiwi ${pricing.fr.tiers[index].name} au prix de l'accueil`);
+      for (const [index, p] of prices.entries()) ok(html.includes(`<li data-plan="${['basic', 'plus', 'pro', 'ultra'][index]}"><a href="/${locale}/?plan=${['basic', 'plus', 'pro', 'ultra'][index]}#pricing" data-plan-link="${['basic', 'plus', 'pro', 'ultra'][index]}"><strong>Kiwi ${pricing.fr.tiers[index].name}</strong><span>${locale === 'ar' ? `<bdi dir="ltr">${formatPrice(p.monthly, locale)}</bdi>` : formatPrice(p.monthly, locale)} ${pricing[locale].currency}`), `${label} : Kiwi ${pricing.fr.tiers[index].name} au prix de l'accueil`);
       continue;
     }
 

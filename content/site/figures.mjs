@@ -4,6 +4,8 @@
  * Les noms de produits de marque restent écrits comme sur leur étiquette. */
 export default {
   fr: {
+    fidelite: { store: 'Café Atlas', title: 'Carte fidélité', sale: 'Achat', reward: 'Récompense', gift: '1 café offert', left: 'Encore 2' },
+    prep: { title: 'À préparer demain', items: [['Poulet mariné', 18, 'kg', '14 à 22'], ['Sauce tomate', 12, 'L', '9 à 15'], ['Pâte à msemen', 60, 'pcs', '45 à 75']], sales: 'Ventes', holiday: 'Jour férié', payday: 'Fin de mois' },
     carnet: { title: 'Carnet de crédit', clients: [['CR', 'Café Rif'], ['MR', 'Mme Rkia'], ['HD', 'Hajj Driss'], ['F', 'Fatiha']], since: 'depuis 3 sem.', pay: 'Règlement', remind: 'Rappel WhatsApp prêt', notes: ['12 tickets ce mois', 'depuis 3 sem.', 'Courses du mois', 'Pain et lait'], rest: 'Reste', wa: 'WhatsApp' },
     stock: { title: 'Stock', sale: 'Vente', low: 'Bientôt épuisé', dlc: 'DLC · 2 j', items: ['Coca-Cola 1 L', 'Lait Centrale 1 L', 'Yaourt Jaouda'], threshold: 'seuil' },
     langs: { item: 'Caftan Velours', variant: 'Taille S · Rouge', due: 'Total à payer', thanks: 'Merci de votre visite', ticket: 'Ticket' },
@@ -28,6 +30,8 @@ export default {
     retrait: { title: 'Commande 0381', pieces: ['Chemise × 3', 'Costume', 'Caftan'], paid: 'Acompte', due: 'Reste à payer', give: 'Remettre', scan: 'Lecture du ticket' },
   },
   en: {
+    fidelite: { store: 'Café Atlas', title: 'Loyalty card', sale: 'Purchase', reward: 'Reward', gift: '1 free coffee', left: '2 to go' },
+    prep: { title: 'Prep for tomorrow', items: [['Marinated chicken', 18, 'kg', '14 to 22'], ['Tomato sauce', 12, 'L', '9 to 15'], ['Msemen dough', 60, 'pcs', '45 to 75']], sales: 'Sales', holiday: 'Holiday', payday: 'Month end' },
     carnet: { title: 'Credit book', clients: [['CR', 'Café Rif'], ['MR', 'Mrs Rkia'], ['HD', 'Hajj Driss'], ['F', 'Fatiha']], since: '3 weeks', pay: 'Payment', remind: 'WhatsApp reminder ready', notes: ['12 tickets this month', 'for 3 weeks', 'Monthly groceries', 'Bread and milk'], rest: 'Left', wa: 'WhatsApp' },
     stock: { title: 'Stock', sale: 'Sale', low: 'Running low', dlc: 'Expires · 2 d', items: ['Coca-Cola 1 L', 'Lait Centrale 1 L', 'Yaourt Jaouda'], threshold: 'min' },
     langs: { item: 'Caftan Velours', variant: 'Size S · Red', due: 'Amount due', thanks: 'Thank you for your visit', ticket: 'Receipt' },
@@ -52,6 +56,8 @@ export default {
     retrait: { title: 'Order 0381', pieces: ['Shirt × 3', 'Suit', 'Caftan'], paid: 'Deposit', due: 'Left to pay', give: 'Hand over', scan: 'Reading the ticket' },
   },
   ar: {
+    fidelite: { store: 'Café Atlas', title: 'بطاقة الولاء', sale: 'شراء', reward: 'المكافأة', gift: 'قهوة مجانية', left: 'بقي 2' },
+    prep: { title: 'للتحضير غدا', items: [['دجاج متبل', 18, 'kg', '14 إلى 22'], ['صلصة الطماطم', 12, 'L', '9 إلى 15'], ['عجين المسمن', 60, 'pcs', '45 إلى 75']], sales: 'المبيعات', holiday: 'يوم عيد', payday: 'نهاية الشهر' },
     carnet: { title: 'كناش الكريدي', clients: [['م', 'مقهى الريف'], ['ر', 'السيدة رقية'], ['ح', 'الحاج إدريس'], ['ف', 'فاطمة']], since: 'منذ 3 أسابيع', pay: 'تسديد', remind: 'تذكير واتساب جاهز', notes: ['12 تذكرة هذا الشهر', 'منذ 3 أسابيع', 'مشتريات الشهر', 'الخبز والحليب'], rest: 'الباقي', wa: 'واتساب' },
     stock: { title: 'المخزون', sale: 'بيع', low: 'قارب على النفاد', dlc: 'ينتهي بعد يومين', items: ['Coca-Cola 1 L', 'Lait Centrale 1 L', 'Yaourt Jaouda'], threshold: 'الحد' },
     langs: { item: 'Caftan Velours', variant: 'المقاس S · أحمر', due: 'المبلغ المستحق', thanks: 'شكراً على زيارتكم', ticket: 'التذكرة' },

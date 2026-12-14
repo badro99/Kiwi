@@ -475,6 +475,15 @@
           "assertion": "suivi : la cliente voit sa commande confirmée"
         }
       ]
+    },
+    "resto.prep": {
+      "fr": "« À préparer demain » donne une quantité et sa fourchette pour chaque article de la liste, jamais zéro.",
+      "contracts": [
+        {
+          "file": "tools/prep-forecast-ui-test.mjs",
+          "assertion": "jamais « 0 » à préparer pour un article de la liste"
+        }
+      ]
     }
   }
 }

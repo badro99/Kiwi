@@ -435,6 +435,31 @@
       });
     });
   });
+
+  /* Un plan choisi ailleurs (les cartes de Fonctionnalités, ?plan=pro) : sa
+   * carte s'allume, et s'éteint au premier geste : souris, doigt ou clavier. */
+  var picked = (location.search.match(/[?&]plan=(basic|plus|pro|ultra)(?:&|$)/) || [])[1];
+  var pick = picked && pricing.querySelector('.tier[data-plan="' + picked + '"]');
+  if (pick) {
+    pick.classList.add('is-picked');
+    /* Le navigateur saute d'abord à #pricing ; quand la page est posée, la carte
+     * choisie vient au centre si elle est hors de l'écran (plans empilés). */
+    var bring = function () {
+      setTimeout(function () {
+        var r = pick.getBoundingClientRect();
+        if (r.top < 0 || r.bottom > window.innerHeight) pick.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+      }, 250);
+    };
+    if (document.readyState === 'complete') bring(); else window.addEventListener('load', bring, { once: true });
+    var since = performance.now();
+    var gestures = ['pointermove', 'pointerdown', 'touchstart', 'keydown'];
+    var drop = function () {
+      if (performance.now() - since < 700) return;
+      pick.classList.remove('is-picked');
+      gestures.forEach(function (name) { window.removeEventListener(name, drop); });
+    };
+    gestures.forEach(function (name) { window.addEventListener(name, drop, { passive: true }); });
+  }
 })();
 
 /* Kiwi Commerce, au téléphone : la barre du devis WhatsApp monte quand les

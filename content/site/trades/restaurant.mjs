@@ -46,6 +46,7 @@ export default {
           ['resto.void', '<b>Plat annulé après l’envoi :</b> un bon « ANNULÉ » sort sur le seul poste qui le cuisine.'],
           ['resto.recall', '<b>Bon clôturé par erreur</b> sur l’écran cuisine : il revient en préparation.'],
           ['stock.recipes', '<b>Fiche recette par plat,</b> avec son coût matière calculé depuis vos ingrédients.'],
+          ['resto.prep', '<b>À préparer demain :</b> une quantité par article, avec sa fourchette, calculée sur vos ventes.'],
         ],
       },
       {
@@ -114,6 +115,7 @@ export default {
           ['resto.void', '<b>Dish cancelled after sending:</b> a “CANCELLED” slip prints at the one station that cooks it.'],
           ['resto.recall', '<b>Ticket closed by mistake</b> on the kitchen screen: it goes back into preparation.'],
           ['stock.recipes', '<b>A recipe card per dish,</b> with its food cost worked out from your ingredients.'],
+          ['resto.prep', '<b>Tomorrow’s prep list:</b> a quantity per item, with its range, worked out from your sales.'],
         ],
       },
       {
@@ -182,6 +184,7 @@ export default {
           ['resto.void', '<b>طبق أُلغي بعد إرساله:</b> تخرج ورقة «ملغى» في القسم الذي يطبخه وحده.'],
           ['resto.recall', '<b>طلب أُغلق خطأ</b> على شاشة المطبخ: يعود إلى التحضير.'],
           ['stock.recipes', '<b>بطاقة وصفة لكل طبق،</b> وتكلفة مكوناته محسوبة من أثمنة مشترياتك.'],
+          ['resto.prep', '<b>ما يجب تحضيره غدا:</b> كمية لكل منتج مع هامشها، محسوبة من مبيعاتك.'],
         ],
       },
       {
