@@ -307,6 +307,8 @@ export async function publishGuestServiceRequest(env, merchant, rawTable, action
 }
 
 async function activeGuestRequests(env, merchant, data) {
+  // Aucun appel de table en attente : rien à croiser avec les visites ouvertes.
+  if (!Array.isArray(data.requests) || !data.requests.length) return [];
   const sessions = await env.DB.prepare("SELECT id, table_no FROM table_sessions WHERE merchant = ? AND mode = 'table' AND status = 'open'")
     .bind(merchant).all();
   const active = new Map((sessions.results || []).map(s => [s.id, tableKey(s.table_no)]));
@@ -419,7 +421,20 @@ export async function onRequestGet({ request, env }) {
   const row = await readDoc(env, employee.merchant);
   if (row.failed) return json({ error: 'service-read-failed' }, 503);
   let pausedIds = new Set(), pausedNames = new Set();
-  try {
+  /* Les pointages ne servent qu'à la relève d'un collègue en pause. Si chaque
+     événement récent est déjà visible sans elle et qu'aucun appel de table
+     n'attend, la lecture ne changerait rien (14 déc. 2026, docs/ops/CPU.md). */
+  const recent = (Array.isArray(row.data.events) ? row.data.events : []).filter((event) => event && Number(event.ts) > since);
+  const mine = (event) => {
+    const eventIds = Array.isArray(event.serverIds) && event.serverIds.length
+      ? event.serverIds.map(String) : (event.serverId ? [String(event.serverId)] : []);
+    const eventNames = Array.isArray(event.servers) && event.servers.length
+      ? event.servers.map(norm) : (event.server ? [norm(event.server)] : []);
+    return eventIds.includes(myId) || eventNames.includes(myName) || (!eventIds.length && !eventNames.length);
+  };
+  const coverageMatters = !(employee.attendance && employee.attendance.pauseTs)
+    && ((Array.isArray(row.data.requests) && row.data.requests.length) || !recent.every(mine));
+  if (coverageMatters) try {
     const attendanceRow = await env.DB.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'attendance'")
       .bind(employee.merchant).first();
     const attendance = JSON.parse((attendanceRow && attendanceRow.data) || '{}');
