@@ -5,7 +5,9 @@
 
 import { json, entitledMerchant, readTillActorProof } from '../../auth/_lib.js';
 import { storeOperationalState } from '../_private.js';
-import { DEFAULT_CUTOFF, businessDate, merchantCutoff, merchantZone } from '../_business-day.js';
+import { DEFAULT_CUTOFF, merchantCutoff, merchantZone } from '../_business-day.js';
+import { businessDate } from './_live-days.js';
+import { liveDocs, PRESENCE } from './_live-docs.js';
 import { correctionList, decideCorrection } from '../_attendance-corrections.js';
 import { capAttendance } from '../_attendance-cap.js';
 import { hoursByDay } from '../_worked-hours.js';
@@ -19,10 +21,7 @@ const ATTENDANCE_CODE = 'attendance-code';
 const MESSAGES = 'team-messages';
 const MAX_MESSAGES = 200;
 
-function parse(raw, fallback) {
-  try { const value = JSON.parse(raw || ''); return value && typeof value === 'object' ? value : fallback; }
-  catch (_) { return fallback; }
-}
+const LIVE_FEATURES = [TEAM, ACCESS, ATTENDANCE, MESSAGES];
 function nameOf(member) {
   return [member && member.firstName, member && member.lastName].filter(Boolean).join(' ').trim()
     || String(member && member.name || '').trim() || 'Employé';
@@ -114,13 +113,10 @@ export async function onRequestGet({ request, env }) {
   const asked = String(new URL(request.url).searchParams.get('merchant') || '').trim().toLowerCase().slice(0, 64);
   const merchant = await entitledMerchant(request, env, asked, { allowTill: true });
   if (!merchant) return json({ error: 'forbidden-merchant' }, 403);
+  const live = await liveDocs(env, request, merchant, LIVE_FEATURES);
+  if (live.unchanged) return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+  const [team, access, attendance, messages] = live.docs;
   const [zone, cutoff] = await Promise.all([merchantZone(env, merchant), merchantCutoff(env, merchant)]);
-  const [team, access, attendance, messages] = await Promise.all([
-    readDoc(env, merchant, TEAM, { members: [] }),
-    readDoc(env, merchant, ACCESS, { members: [] }),
-    readDoc(env, merchant, ATTENDANCE, { entries: [] }),
-    readDoc(env, merchant, MESSAGES, { messages: [] }),
-  ]);
   return json({
     ok: true,
     merchant,
@@ -140,7 +136,7 @@ export async function onRequestGet({ request, env }) {
     pendingCorrections: (await correctionList(env, merchant)).map(item => ({ ...item, timeZone: zone })),
     messages: (Array.isArray(messages.data.messages) ? messages.data.messages : []).slice(-MAX_MESSAGES),
     now: Date.now(),
-  }, 200, { 'Cache-Control': 'no-store' });
+  }, 200, live.revision ? { [PRESENCE]: live.revision } : undefined);
 }
 
 export async function onRequestPost({ request, env }) {

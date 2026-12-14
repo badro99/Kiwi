@@ -112,15 +112,27 @@
       try { renderSalle(); } catch (_) {}
       try { updateTeamCount(); } catch (_) {}
     }
+    let livePresence = null;
     function pollLiveTeam() {
       if (liveTeamBusy || !storeIsReal()) return;
       const merchant = pairedTeamMerchant();
       if (!merchant) return;
       liveTeamBusy = true;
+      /* Révision (14 déc. 2026, docs/ops/CPU.md) : tant que l'équipe et les
+         pointages n'ont pas bougé, le serveur répond 204 et l'on repeint la
+         dernière réponse complète. Seuls members et recentAttendance servent
+         ici, et ils ne dépendent que de ces documents. */
+      const last = livePresence && livePresence.merchant === merchant ? livePresence : null;
       fetch('/api/team/live?merchant=' + encodeURIComponent(merchant), {
-        credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' },
-      }).then((response) => response.ok ? response.json() : null)
-        .then(applyLiveTeam).catch(() => {}).finally(() => { liveTeamBusy = false; });
+        credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json', 'X-Kiwi-Presence': last?.revision || '1' },
+      }).then(async response => {
+        if (response.status === 204) return applyLiveTeam(last);
+        const data = response.ok ? await response.json() : null;
+        const revision = response.headers?.get('X-Kiwi-Presence');
+        livePresence = revision && data?.ok && data.merchant === merchant && Array.isArray(data.members)
+          ? { revision, merchant, ok: true, members: data.members, recentAttendance: data.recentAttendance } : null;
+        applyLiveTeam(data);
+      }).catch(() => {}).finally(() => { liveTeamBusy = false; });
     }
     
     function scheduleLiveTeam() {
