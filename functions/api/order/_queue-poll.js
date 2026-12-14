@@ -1,8 +1,8 @@
 import { json } from '../../auth/_lib.js';
-import { startOfDay } from './_guest-clock.js';
+import { pollBatch, pollCredits } from './_queue-poll-batch.js';
 import { normTable } from './_guest-tables.js';
 import { CURSOR_LAG_MS, pollCursor } from './_lib.js';
-import { merchantZone } from '../_business-day.js';
+import { merchantZone, validZone, DEFAULT_ZONE } from '../_business-day.js';
 import { visitCredits } from '../_visit-cover.js';
 import { displayMoney, MAX_LINES } from './_queue-shared.js';
 import { reopenedFloorBills } from './_queue-reopened.js';
@@ -26,7 +26,7 @@ export async function pollQueue({ env, url, merchant, role, service }) {
    * Date.now() in the same request burst. Include that small future margin,
    * while the completed client cursor still trails the ORIGINAL poll time. */
   const pageEnd = pageCursor ? pageCursor.end : now + CURSOR_LAG_MS;
-  const zone = await merchantZone(env, merchant);
+
   const kitchenCutoff = now - KITCHEN_TTL_MS;
 
   /* ── LE SONDAGE DU SERVEUR EST UN BATTEMENT DE CŒUR ────────────────────────
@@ -47,21 +47,17 @@ export async function pollQueue({ env, url, merchant, role, service }) {
    * ces tables. On l'écrit donc, mais pas à chaque tour — seulement quand la
    * marque a vieilli, sinon chaque sondage de chaque serveur deviendrait une
    * écriture. */
-  if (service && service.allTables.size) {
+  const touch = () => {
     const tables = Array.from(service.allTables).slice(0, 200);
     const marks = tables.map(() => '?').join(',');
-    try {
-      await env.DB.prepare(
+    return env.DB.prepare(
         `UPDATE table_sessions SET seen_ts = ?
           WHERE merchant = ? AND status = 'open' AND mode = 'table'
             AND seen_ts < ? AND table_no IN (${marks})
             AND EXISTS (SELECT 1 FROM orders o WHERE o.merchant = table_sessions.merchant
               AND o.session_id = table_sessions.id AND o.status <> 'rejected')`
-      ).bind(now, merchant, now - SERVICE_TOUCH_MS, ...tables).run();
-    } catch (err) {
-      console.error('[queue] Failed to update table sessions seen_ts for merchant', merchant);
-    }
-  }
+      ).bind(now, merchant, now - SERVICE_TOUCH_MS, ...tables);
+  };
 
   /* Une visite sans commande ni paiement, sans signe de vie depuis
    * EMPTY_VISIT_MS, est close : sinon la table reste occupée à vide jusqu'à ce
@@ -76,12 +72,24 @@ export async function pollQueue({ env, url, merchant, role, service }) {
             AND o.session_id = table_sessions.id AND o.status <> 'rejected')
           AND NOT EXISTS (SELECT 1 FROM sales s WHERE s.merchant = table_sessions.merchant
             AND s.session_id = table_sessions.id)`;
-  try {
-    const stale = await env.DB.prepare(
+  const staleVisits = () => env.DB.prepare(
       `SELECT id, table_no, opened_ts FROM table_sessions
         WHERE merchant = ? AND status = 'open' AND mode = 'table' AND seen_ts < ? AND ${EMPTY}
         ORDER BY opened_ts LIMIT 20`
-    ).bind(merchant, now - EMPTY_VISIT_MS).all();
+    ).bind(merchant, now - EMPTY_VISIT_MS);
+  const refresh = service && service.allTables.size;
+  const start = await pollBatch(env.DB, () => [
+    env.DB.prepare('SELECT timezone FROM merchant_config WHERE merchant = ?').bind(merchant),
+    ...(refresh ? [touch()] : []),
+    staleVisits(),
+  ]);
+  const zone = start ? validZone(start[0].results[0]?.timezone) || DEFAULT_ZONE : await merchantZone(env, merchant);
+  if (!start && refresh) {
+    try { await touch().run(); }
+    catch (_) { console.error('[queue] Failed to update table sessions seen_ts for merchant', merchant); }
+  }
+  try {
+    const stale = start ? start.at(-1) : await staleVisits().all();
     for (const visit of (stale.results || [])) {
       const closed = await env.DB.prepare(
         `UPDATE table_sessions SET status = 'closed', closed_ts = ?, closed_by = 'empty'
@@ -103,15 +111,11 @@ export async function pollQueue({ env, url, merchant, role, service }) {
    * caisse refresh because `pending` had no terminal condition. A WAITER's
    * order waiting for the till (features.serveurValidation) is a real table:
    * it never expires on its own, the till accepts or refuses it. */
-  try {
-    await env.DB.prepare(
+  const expirePending = () => env.DB.prepare(
       `UPDATE orders SET status = 'rejected', updated_ts = ?
         WHERE merchant = ? AND status = 'pending' AND created_ts < ?
           AND COALESCE(channel, '') <> 'serveur'`
-    ).bind(now, merchant, now - PENDING_TTL_MS).run();
-  } catch (err) {
-    console.error('[queue] Failed to auto-reject expired pending orders for merchant', merchant);
-  }
+    ).bind(now, merchant, now - PENDING_TTL_MS);
 
   /* La file est un tableau de SERVICE, pas l'archive des commandes. Un bon
    * accepté mais jamais marqué prêt restait auparavant lisible sans aucune
@@ -139,21 +143,62 @@ export async function pollQueue({ env, url, merchant, role, service }) {
         ORDER BY updated_ts, id
         LIMIT ?`;
 
-  let rows = null;
+  const params = (recover) => [merchant, since, pageEnd,
+    ...(pageCursor ? [pageCursor.ts, pageCursor.ts, pageCursor.id] : []),
+    now - ARCHIVED_TOMBSTONE_MS, kitchenCutoff,
+    /* « Servi » suit la même fenêtre cuisine que le reste, pas minuit : un bon
+       envoyé à 23:50 et servi à 00:10 restait « prêt » ailleurs (audit du 26 nov.). */
+    ...(recover ? [now - OPEN_VISIT_RECOVERY_MS] : []), kitchenCutoff, MAX_ROWS + 1];
+  const PRESENCE_MS = 2 * 60 * 60 * 1000;
+  const liveSql = (placed) => `SELECT id, mode, table_no, opened_ts, seen_ts${placed ? `,
+          (SELECT MAX(t.created_ts) FROM table_transfers t WHERE t.merchant = table_sessions.merchant
+            AND t.session_id = table_sessions.id AND t.to_table = table_sessions.table_no AND t.is_merge = 0) AS placed_ts` : ''}
+        FROM table_sessions
+        WHERE merchant = ? AND status = 'open' AND (seen_ts > ?
+          OR EXISTS (SELECT 1 FROM orders o WHERE o.merchant = table_sessions.merchant
+            AND o.session_id = table_sessions.id AND o.paid_ts IS NULL AND o.status <> 'rejected'))
+        ORDER BY opened_ts LIMIT 200`;
+  const liveVisits = (placed) => env.DB.prepare(liveSql(placed)).bind(merchant, now - PRESENCE_MS);
+  const closedVisits = () => env.DB.prepare(
+      `SELECT id, mode, table_no, closed_ts, closed_by FROM table_sessions
+        WHERE merchant = ? AND status = 'closed' AND closed_ts > ?
+        ORDER BY closed_ts DESC LIMIT 200`   /* les 200 plus RÉCENTES : passé 200 tablées réglées, la fermeture de la dernière minute tombait de la liste (tools/queue-closed-visits-test.mjs) */
+    ).bind(merchant, now - 12 * 60 * 60 * 1000);
+  const recentRejections = () => env.DB.prepare(
+      `SELECT id, number, mode, table_no, total, lines, created_ts, updated_ts FROM orders
+        WHERE merchant = ? AND status = 'rejected'
+          AND (server_name IS NULL OR server_name <> 'dismissed')
+          AND updated_ts > ?
+        ORDER BY updated_ts DESC LIMIT 50`
+    ).bind(merchant, now - EXPIRED_MS);
+
+  // Complete empty-visit settlement BEFORE rejecting old pending orders.
+  // Read every window on every poll: since covers only orders. The clock,
+  // payments, visits and rejections can change independently of updated_ts.
+  const batch = await pollBatch(env.DB, () => [
+    expirePending(),
+    env.DB.prepare(`SELECT ${COL_SETS[0]},
+        CASE WHEN status = 'served' THEN (SELECT served_ts FROM order_course c
+          WHERE c.merchant = orders.merchant AND c.order_id = orders.id) END AS served_ts,
+        CASE WHEN mode = 'table' THEN (SELECT items FROM order_following f
+          WHERE f.merchant = orders.merchant AND f.order_id = orders.id AND f.cleared_ts IS NULL) END AS following_items
+        ${where(tillRole)}`).bind(...params(tillRole)),
+    liveVisits(true), closedVisits(), recentRejections(),
+  ]);
+  if (!batch) {
+    try { await expirePending().run(); }
+    catch (_) { console.error('[queue] Failed to auto-reject expired pending orders for merchant', merchant); }
+  }
+  let rows = batch ? batch[1] : null;
   let degraded = [];
-  for (let i = 0; i < COL_SETS.length; i++) {
+  for (let i = 0; !rows && i < COL_SETS.length; i++) {
     // Missing session/payment columns (or table_sessions) must retain the
     // existing TTL query instead of turning a legacy till's queue empty.
     const variants = tillRole && COL_SETS[i].includes('paid_ts') ? [true, false] : [false];
     for (const recover of variants) {
       try {
         rows = await env.DB.prepare(`SELECT ${COL_SETS[i]} ${where(recover)}`)
-          .bind(merchant, since, pageEnd,
-            ...(pageCursor ? [pageCursor.ts, pageCursor.ts, pageCursor.id] : []),
-            now - ARCHIVED_TOMBSTONE_MS, kitchenCutoff,
-            /* « Servi » suit la même fenêtre cuisine que le reste, pas minuit : un bon
-               envoyé à 23:50 et servi à 00:10 restait « prêt » ailleurs (audit du 26 nov.). */
-            ...(recover ? [now - OPEN_VISIT_RECOVERY_MS] : []), kitchenCutoff, MAX_ROWS + 1).all();
+          .bind(...params(recover)).all();
         degraded = COL_SET_MISSING[i];
         break;
       } catch (_) { rows = null; }
@@ -175,7 +220,7 @@ export async function pollQueue({ env, url, merchant, role, service }) {
   // also move that clock). Keep the orders schema fallbacks independent of the
   // optional course table; legacy rows must expose an honest unknown timestamp.
   const servedById = new Map();
-  const servedIds = pageRows.filter((r) => r.status === 'served').map((r) => r.id);
+  const servedIds = batch ? [] : pageRows.filter((r) => r.status === 'served').map((r) => r.id);
   if (servedIds.length) {
     try {
       // D1 allows 100 bound values; reserve one for the merchant predicate.
@@ -196,7 +241,7 @@ export async function pollQueue({ env, url, merchant, role, service }) {
   /* Les plats annoncés « à suivre » (voir cleanFollowing). Une base qui n'a
    * pas encore la table rend des bons sans annonce, jamais une erreur. */
   const followingById = new Map();
-  const tableIds = pageRows.filter((r) => r.mode === 'table').map((r) => r.id);
+  const tableIds = batch ? [] : pageRows.filter((r) => r.mode === 'table').map((r) => r.id);
   if (tableIds.length) {
     try {
       for (let offset = 0; offset < tableIds.length; offset += 99) {
@@ -216,6 +261,16 @@ export async function pollQueue({ env, url, merchant, role, service }) {
   }
 
   let orders = pageRows.map((r) => {
+    if (batch && r.served_ts != null) {
+      const ts = Number(r.served_ts);
+      if (Number.isInteger(ts) && ts > 0 && ts <= 8640000000000000) servedById.set(r.id, ts);
+    }
+    if (batch && r.following_items) {
+      try {
+        const items = JSON.parse(r.following_items);
+        if (Array.isArray(items) && items.length) followingById.set(r.id, items);
+      } catch (_) {}
+    }
     let lines = [];
     try { lines = JSON.parse(r.lines) || []; } catch (_) { lines = []; }
     let customer = null;
@@ -265,7 +320,6 @@ export async function pollQueue({ env, url, merchant, role, service }) {
    * assez court pour qu'une session oubliée ne hante pas la salle toute la
    * journée. Le vrai ménage reste la fermeture à l'encaissement, et le garde-fou
    * des six heures dans session.js. */
-  const PRESENCE_MS = 2 * 60 * 60 * 1000;
   let sessions = [];
   let closedSessions = [];
   const duplicateVisits = [];
@@ -274,18 +328,10 @@ export async function pollQueue({ env, url, merchant, role, service }) {
      règlement ; sans cette heure, chaque appareil la prenait pour la visite
      déjà payée et la cachait (Browse, 6 et 7 déc. 2026 : table 4 vers 5,
      deux minutes après l'encaissement de la 5, payée sept heures plus tard). */
-  const liveSql = (placed) => `SELECT id, mode, table_no, opened_ts, seen_ts${placed ? `,
-          (SELECT MAX(t.created_ts) FROM table_transfers t WHERE t.merchant = table_sessions.merchant
-            AND t.session_id = table_sessions.id AND t.to_table = table_sessions.table_no AND t.is_merge = 0) AS placed_ts` : ''}
-        FROM table_sessions
-        WHERE merchant = ? AND status = 'open' AND (seen_ts > ?
-          OR EXISTS (SELECT 1 FROM orders o WHERE o.merchant = table_sessions.merchant
-            AND o.session_id = table_sessions.id AND o.paid_ts IS NULL AND o.status <> 'rejected'))
-        ORDER BY opened_ts LIMIT 200`;
   try {
     let live;
-    try { live = await env.DB.prepare(liveSql(true)).bind(merchant, now - PRESENCE_MS).all(); }
-    catch (_) { live = await env.DB.prepare(liveSql(false)).bind(merchant, now - PRESENCE_MS).all(); }   // sans table_transfers : le plan d'avant, jamais vide
+    try { live = batch ? batch[2] : await liveVisits(true).all(); }
+    catch (_) { live = await liveVisits(false).all(); }   // sans table_transfers : le plan d'avant, jamais vide
     sessions = (live.results || []).map((s) => ({
       id: s.id, mode: s.mode || 'table', table: s.table_no || '',
       opened_ts: s.opened_ts, seen_ts: s.seen_ts,
@@ -293,11 +339,7 @@ export async function pollQueue({ env, url, merchant, role, service }) {
     }));
   } catch (_) { sessions = []; }
   try {
-    const closed = await env.DB.prepare(
-      `SELECT id, mode, table_no, closed_ts, closed_by FROM table_sessions
-        WHERE merchant = ? AND status = 'closed' AND closed_ts > ?
-        ORDER BY closed_ts DESC LIMIT 200`   /* les 200 plus RÉCENTES : passé 200 tablées réglées, la fermeture de la dernière minute tombait de la liste (tools/queue-closed-visits-test.mjs) */
-    ).bind(merchant, now - 12 * 60 * 60 * 1000).all();
+    const closed = batch ? batch[3] : await closedVisits().all();
     closedSessions = (closed.results || []).reverse().map((s) => ({
       id: s.id, mode: s.mode || 'table', table: s.table_no || '',
       closed_ts: s.closed_ts, closed_by: s.closed_by || '',
@@ -320,7 +362,11 @@ export async function pollQueue({ env, url, merchant, role, service }) {
    * Une caisse le reçoit aussi (6 déc. 2026, deux caisses sur une table) :
    * la part réglée sur l'autre caisse quitte son addition (caisse/two-tills.js). */
   if ((service || tillRole) && sessions.length) {
-    const credits = await visitCredits(env, merchant, sessions.map((s) => s.id));
+    let credits;
+    if (batch) {
+      try { credits = await pollCredits(env.DB, merchant, sessions); } catch (_) {}
+    }
+    if (!credits) credits = await visitCredits(env, merchant, sessions.map((s) => s.id));
     if (credits) sessions.forEach((s) => { if (credits.has(String(s.id))) s.creditCents = credits.get(String(s.id)); });
   }
 
@@ -342,13 +388,7 @@ export async function pollQueue({ env, url, merchant, role, service }) {
    * aucune transition ne ressuscite, la reprise crée une commande neuve. */
   let expired = [];
   try {
-    const gone = await env.DB.prepare(
-      `SELECT id, number, mode, table_no, total, lines, created_ts, updated_ts FROM orders
-        WHERE merchant = ? AND status = 'rejected'
-          AND (server_name IS NULL OR server_name <> 'dismissed')
-          AND updated_ts > ?
-        ORDER BY updated_ts DESC LIMIT 50`
-    ).bind(merchant, now - EXPIRED_MS).all();
+    const gone = batch ? batch[4] : await recentRejections().all();
     expired = (gone.results || []).map((r) => {
       let lines = [];
       try {
