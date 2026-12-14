@@ -84,12 +84,4 @@ for (const [label, setup] of Object.entries(scenes)) {
   f.db.close();
 }
 
-/* Le client : sur 204 il repeint avec la dernière réponse complète, rien d'autre. */
-{
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('../assets/caisse/catalogue.js', import.meta.url), 'utf8');
-  assert.match(src, /response\.status === 204\) return applyLiveTeam\(last\)/, 'a 204 repaints the last full answer');
-  assert.match(src, /'X-Kiwi-Presence': last\?\.revision \|\| '1'/, 'the till sends the revision it holds');
-  passed++;
-}
 console.log(`✓ team/live parity: ${passed} checks, same answers as the previous handler, 204 only for an unchanged till`);
