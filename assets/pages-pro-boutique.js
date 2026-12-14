@@ -2860,25 +2860,12 @@ function _orderProOn() {
   catch (_) { return false; }
 }
 
-/* ── product photo OR video ──────────────────────────────────────────────────
-   Same deal as a menu item: a garment sells on movement, so a boutique gets a
-   clip as well as a still. One medium per product (a video supersedes a photo
-   and vice-versa) so the card can never show two competing things.
-
-   Storage is R2 via KiwiOrderPro.uploadMedia and we keep the URL only: the
-   catalogue lives in localStorage, where a base64 image would burn the whole
-   quota in a handful of products. If media storage isn't enabled on the
-   account yet the form says so instead of failing mute.
-
-   Where each one shows, read from the code rather than promised: the photo on
-   the inventory grid, on the till of the trades that read this catalogue
-   (pos-boutique draws `p.photo`) and, with Order Pro, on the shopper's phone.
-   A video is drawn by the phone menu alone. The form used to tell every store
-   « Visible par vos clients sur le téléphone », Order Pro or not, and offered
-   a video picker to stores where a video shows nowhere: it is now offered
-   only with Order Pro (or to remove one that is already there). */
-let _bqxPhoto = '';
-let _bqxVideo = '';
+/* ── product photo OR video, and the 5 photos of the online shop ─────────────
+   assets/pages-pro/product-media.js (⚠⚠ PHOTO_RULE, functions/api/_rules-photos.js):
+   one photo or one video, as before; up to 5 photos with Kiwi Commerce, the
+   first one being the till's. Loaded before the sheet opens (_bqxPfOpen). */
+let _bqxMedia = null, _bqxMediaMod = null;
+const _bqxMediaLoad = () => (_bqxMediaMod ? Promise.resolve(_bqxMediaMod) : import(new URL('assets/pages-pro/product-media.js?v=6', document.baseURI).href).then((m) => (_bqxMediaMod = m)));
 
 /* ── Fiche produit · création et modification ────────────────────────────────
  * One form for both gestures, in FR, EN and AR. 2026-10-12, what it replaced:
@@ -2914,16 +2901,6 @@ const _BQX_PF = {
     consignor: 'Propriétaire de la marchandise', phConsignor: 'Ex. Baobab Collection',
     sku: 'Référence commune', phSku: 'Ex. JEAN-501',
     skuHint: 'La même référence dans vos deux établissements, et la caisse saura dire « il en reste 3 à l’autre boutique » même si les étiquettes diffèrent. Majuscules, tirets et espaces sont ignorés.',
-    media: 'Photo ou vidéo', mediaOne: 'Photo', addPhoto: 'Ajouter une photo', addVideo: 'Ajouter une vidéo',
-    newPhoto: 'Changer de photo', newVideo: 'Changer de vidéo', removeMedia: 'Retirer',
-    whereTillPhone: 'La photo s’affiche dans l’inventaire, sur la caisse et sur le téléphone de vos clients.',
-    whereTill: 'La photo s’affiche dans l’inventaire et sur la caisse.',
-    wherePhone: 'La photo s’affiche dans l’inventaire et sur le téléphone de vos clients.',
-    whereInv: 'La photo s’affiche dans l’inventaire.',
-    videoNote: 'Une vidéo remplace la photo et ne se voit que sur le téléphone de vos clients.',
-    videoHere: 'Cette vidéo ne se voit que sur le téléphone de vos clients, avec Order Pro.',
-    mediaOff: 'Le stockage des photos n’est pas encore activé sur votre compte.',
-    sending: 'Envoi…', sendFail: 'Envoi impossible, réessayez.',
     cancel: 'Annuler', create: 'Créer le produit', save: 'Enregistrer',
     created: 'Produit créé', createdBoutique: 'Répartissez maintenant les pièces par taille.', createdOne: 'Stock et code-barres enregistrés.', createdOther: 'Ajoutez maintenant ses déclinaisons.',
     updated: 'Produit mis à jour',
@@ -2951,16 +2928,6 @@ const _BQX_PF = {
     consignor: 'Owner of the goods', phConsignor: 'E.g. Baobab Collection',
     sku: 'Shared reference', phSku: 'E.g. JEAN-501',
     skuHint: 'Use the same reference in both of your stores and the till can say “3 left at the other shop” even when the labels differ. Capitals, hyphens and spaces are ignored.',
-    media: 'Photo or video', mediaOne: 'Photo', addPhoto: 'Add a photo', addVideo: 'Add a video',
-    newPhoto: 'Change photo', newVideo: 'Change video', removeMedia: 'Remove',
-    whereTillPhone: 'The photo shows in the inventory, on the till and on your customers’ phones.',
-    whereTill: 'The photo shows in the inventory and on the till.',
-    wherePhone: 'The photo shows in the inventory and on your customers’ phones.',
-    whereInv: 'The photo shows in the inventory.',
-    videoNote: 'A video replaces the photo and only shows on your customers’ phones.',
-    videoHere: 'This video only shows on your customers’ phones, with Order Pro.',
-    mediaOff: 'Photo storage isn’t switched on for your account yet.',
-    sending: 'Uploading…', sendFail: 'Upload failed, try again.',
     cancel: 'Cancel', create: 'Create product', save: 'Save',
     created: 'Product created', createdBoutique: 'Now split the pieces by size.', createdOne: 'Stock and barcode saved.', createdOther: 'Now add its variants.',
     updated: 'Product updated',
@@ -2988,16 +2955,6 @@ const _BQX_PF = {
     consignor: 'مالك البضاعة', phConsignor: 'مثال: Baobab Collection',
     sku: 'المرجع المشترك', phSku: 'مثال: JEAN-501',
     skuHint: 'استعمل المرجع نفسه في متجريك، فيستطيع الصندوق أن يقول «بقيت 3 في المتجر الآخر» حتى لو اختلفت الملصقات. لا تُحتسب الأحرف الكبيرة والشَّرطات والمسافات.',
-    media: 'صورة أو فيديو', mediaOne: 'صورة', addPhoto: 'إضافة صورة', addVideo: 'إضافة فيديو',
-    newPhoto: 'تغيير الصورة', newVideo: 'تغيير الفيديو', removeMedia: 'إزالة',
-    whereTillPhone: 'تظهر الصورة في المخزون وعلى الصندوق وعلى هواتف زبائنك.',
-    whereTill: 'تظهر الصورة في المخزون وعلى الصندوق.',
-    wherePhone: 'تظهر الصورة في المخزون وعلى هواتف زبائنك.',
-    whereInv: 'تظهر الصورة في المخزون.',
-    videoNote: 'يحلّ الفيديو محلّ الصورة ولا يظهر إلا على هواتف زبائنك.',
-    videoHere: 'لا يظهر هذا الفيديو إلا على هواتف زبائنك، مع Order Pro.',
-    mediaOff: 'تخزين الصور غير مفعّل في حسابك بعد.',
-    sending: 'جارٍ الإرسال…', sendFail: 'تعذّر الإرسال، أعد المحاولة.',
     cancel: 'إلغاء', create: 'إنشاء المنتج', save: 'حفظ',
     created: 'تم إنشاء المنتج', createdBoutique: 'وزّع الآن القطع حسب المقاس.', createdOne: 'تم حفظ المخزون والرمز الشريطي.', createdOther: 'أضف الآن متغيّراته.',
     updated: 'تم تحديث المنتج',
@@ -3036,17 +2993,6 @@ function _bqxMoneyVal(n) {
   if (!v) return '';
   const s = Number.isInteger(v) ? String(v) : v.toFixed(2);
   return _bqxPfLang() === 'en' ? s : s.replace('.', ',');
-}
-
-/* Material Symbols (Outlined 400), copied byte for byte from
-   assets/icons/material/ (add_photo_alternate.svg, videocam.svg, delete.svg). */
-const _BQX_PF_ICON = {
-  photo: 'M480-480ZM200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h320v80H200v560h560v-320h80v320q0 33-23.5 56.5T760-120H200Zm40-160h480L570-480 450-320l-90-120-120 160Zm440-320v-80h-80v-80h80v-80h80v80h80v80h-80v80h-80Z',
-  video: 'M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h480q33 0 56.5 23.5T720-720v180l160-160v440L720-420v180q0 33-23.5 56.5T640-160H160Zm0-80h480v-480H160v480Zm0 0v-480 480Z',
-  del: 'M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z',
-};
-function _bqxPfIcon(k) {
-  return `<svg viewBox="0 -960 960 960" width="18" height="18" fill="currentColor" aria-hidden="true" focusable="false"><path d="${_BQX_PF_ICON[k]}"/></svg>`;
 }
 
 function _bqxPfCss() {
@@ -3128,28 +3074,6 @@ function _bqxPfCss() {
   document.head.appendChild(st);
 }
 
-function _bqxMediaPreview() {
-  if (_bqxVideo) return `<video src="${_esc(_bqxVideo)}" muted playsinline preload="metadata"></video>`;
-  if (_bqxPhoto) return `<img src="${_esc(_bqxPhoto)}" alt="" />`;
-  return '';
-}
-/* A video picker only where a video shows (Order Pro), or to take one out. */
-function _bqxMediaActions() {
-  const t = _bqxPfT();
-  const has = _bqxPhoto || _bqxVideo;
-  const videoOk = _orderProOn() || !!_bqxVideo;
-  return `
-    <button class="bqx-pf-btn" type="button" data-bqx-pick="photo">${_bqxPfIcon('photo')}<span>${_esc(_bqxPhoto ? t.newPhoto : t.addPhoto)}</span></button>
-    ${videoOk ? `<button class="bqx-pf-btn" type="button" data-bqx-pick="video">${_bqxPfIcon('video')}<span>${_esc(_bqxVideo ? t.newVideo : t.addVideo)}</span></button>` : ''}
-    ${has ? `<button class="bqx-pf-btn is-del" type="button" data-bqx-media-del>${_bqxPfIcon('del')}<span>${_esc(t.removeMedia)}</span></button>` : ''}`;
-}
-function _bqxMediaHint() {
-  const t = _bqxPfT();
-  if (_bqxVideo) return t.videoHere;
-  const till = _bqxTillReads(), phone = _orderProOn();
-  const where = till && phone ? t.whereTillPhone : till ? t.whereTill : phone ? t.wherePhone : t.whereInv;
-  return phone ? `${where} ${t.videoNote}` : where;
-}
 /* ── La référence commune ────────────────────────────────────────────────────
  * Ce que le propriétaire pose UNE fois pour dire « le jean de Casa et le jean
  * de Rabat sont le même article ». Les deux magasins tiennent deux catalogues
@@ -3276,6 +3200,7 @@ function _bqxPfBody(p, catSel) {
             <div class="bqx-pf-choices" role="radiogroup" aria-labelledby="bqx-pf-kind-l">${kindCards}</div>
           </div>
         </section>
+        <section class="bqx-pf-sec bqx-pf-shop" data-bqx-shop-photos hidden></section>${'' /* ⚠ PHOTO_RULE : les 5 photos du site et leur éditeur, remplis par pages-pro/product-media.js avec Kiwi Commerce */}
         <section class="bqx-pf-sec">
           <h4>${_esc(t.secPrice)}</h4>
           <div class="bqx-pf-grid">
@@ -3353,13 +3278,9 @@ function _bqxPfFail(b, extra) {
 function _bqxPfWire(b, p) {
   if (!b) return;
   const t = _bqxPfT();
-  _bqxPhoto = (p && p.photo) || '';
-  _bqxVideo = (p && p.video) || '';
   const q = (sel) => b.querySelector(sel);
   const nameIn = q('[data-bqx-name]'), priceIn = q('[data-bqx-price]'), costIn = q('[data-bqx-cost]'), catIn = q('[data-bqx-cat]');
-  const card = q('[data-bqx-pf-card]'), box = q('[data-bqx-photo-box]'), acts = q('[data-bqx-photo-acts]');
-  const hint = q('[data-bqx-photo-hint]'), msg = q('[data-bqx-photo-msg]');
-  const photoInput = q('[data-bqx-photo-input]'), videoInput = q('[data-bqx-video-input]');
+  const card = q('[data-bqx-pf-card]'), box = q('[data-bqx-photo-box]'), photoInput = q('[data-bqx-photo-input]');
 
   /* The card on the right follows the form: initials or medium, name,
      category, price, as the inventory grid will draw them. */
@@ -3369,7 +3290,7 @@ function _bqxPfWire(b, p) {
     const hex = c ? (_TAGHEX[c.color] || '#0B6E4F') : '#9AA09D';
     card.style.setProperty('--tint', hex);
     card.style.setProperty('--cat', hex);
-    const media = _bqxMediaPreview();
+    const media = _bqxMedia ? _bqxMedia.preview() : '';
     box.innerHTML = media || (name ? _bqxThumb({ name }) : '');
     const pn = q('[data-bqx-pf-pn]');
     pn.textContent = name || t.name;
@@ -3391,11 +3312,6 @@ function _bqxPfWire(b, p) {
     if (d < 0) { gap.classList.add('is-neg'); gap.textContent = _bqxPfFill(t.gapNeg, { gap: _bqxPrice(-d) }); return; }
     gap.textContent = _bqxPfFill(t.gap, { gap: _bqxPrice(d), pct: Math.round((d / pr.n) * 100) });
   };
-  const paintMedia = () => {
-    acts.innerHTML = _bqxMediaActions();
-    hint.textContent = _bqxMediaHint();
-    paintCard();
-  };
 
   nameIn.addEventListener('input', () => { _bqxPfMark(b, 'name', false); paintCard(); });
   priceIn.addEventListener('input', () => { _bqxPfMark(b, 'price', false); paintCard(); paintGap(); });
@@ -3409,40 +3325,14 @@ function _bqxPfWire(b, p) {
     if (go) go.click();
   });
 
-  acts.addEventListener('click', (e) => {
-    const pick = e.target.closest('[data-bqx-pick]');
-    if (pick) { (pick.dataset.bqxPick === 'video' ? videoInput : photoInput).click(); return; }
-    if (e.target.closest('[data-bqx-media-del]')) { _bqxPhoto = ''; _bqxVideo = ''; msg.textContent = ''; paintMedia(); }
-  });
-  const upload = async (file, kind) => {
-    if (!file) return;
-    if (!window.KiwiOrderPro || !window.KiwiOrderPro.uploadMedia) { msg.textContent = t.mediaOff; return; }
-    msg.textContent = t.sending;
-    acts.querySelectorAll('button').forEach((x) => { x.disabled = true; });
-    const res = await window.KiwiOrderPro.uploadMedia(file);
-    if (!b.isConnected) return;
-    if (!res || !res.ok) {
-      /* KiwiOrderPro.uploadError porte les chiffres (« 12 Mo, maximum 8 »). */
-      msg.textContent = (window.KiwiOrderPro && window.KiwiOrderPro.uploadError)
-        ? window.KiwiOrderPro.uploadError(res)
-        : t.sendFail;
-      acts.querySelectorAll('button').forEach((x) => { x.disabled = false; });
-      return;
-    }
-    if (kind === 'video') { _bqxVideo = res.url; _bqxPhoto = ''; }
-    else { _bqxPhoto = res.url; _bqxVideo = ''; }
-    msg.textContent = '';
-    paintMedia();
-  };
-  photoInput.addEventListener('change', (e) => { upload(e.target.files && e.target.files[0], 'photo'); e.target.value = ''; });
-  videoInput.addEventListener('change', (e) => { upload(e.target.files && e.target.files[0], 'video'); e.target.value = ''; });
-
-  if (_bqxSzMod) { _bqxSzMod.wireTotal(b, _bqxPfLang()); if (_bqxSzMod.wireCode) _bqxSzMod.wireCode(b, CAT(), _bqxPfLang()); } _bqxWireAb(b); import(new URL('assets/retail-icon-picker.js?v=10', document.baseURI).href).then((m) => m.mountTillPhoto(b, p, { lang: _bqxPfLang(), trade: _bqxCopy().trade, media: () => !!(_bqxPhoto || _bqxVideo), photoInput })).catch(() => {});   // la photo de la caisse
-  paintMedia();
+  if (_bqxSzMod) { _bqxSzMod.wireTotal(b, _bqxPfLang()); if (_bqxSzMod.wireCode) _bqxSzMod.wireCode(b, CAT(), _bqxPfLang()); } _bqxWireAb(b); import(new URL('assets/retail-icon-picker.js?v=12', document.baseURI).href).then((m) => m.mountTillPhoto(b, p, { lang: _bqxPfLang(), trade: _bqxCopy().trade, media: () => !!(_bqxMedia && _bqxMedia.has()), photoInput })).catch(() => {});   // la photo de la caisse
+  _bqxMedia = _bqxMediaMod ? _bqxMediaMod.mountMedia(b, p, { lang: _bqxPfLang(), orderPro: _orderProOn, tillReads: () => _bqxTillReads(), onPaint: paintCard, editor: () => import(new URL('assets/pages-pro/photo-editor.js?v=2', document.baseURI).href) }) : null;
+  if (_bqxMedia) _bqxMedia.paint(); else paintCard();
   paintGap();
 }
 let _bqxPfDraft = null;
 function _bqxPfOpen(p) {
+  if (!_bqxMediaMod && !_bqxPfOpen.media) { _bqxPfOpen.media = true; _bqxMediaLoad().catch(() => null).then(() => _bqxPfOpen(p)); return; }   // la photo, ou les 5 de la boutique en ligne
   if (!p && _bqxCopy().trade === 'boutique' && !_bqxSzMod && !_bqxPfOpen.tried) { _bqxPfOpen.tried = true; _bqxSz().catch(() => null).then(() => _bqxPfOpen(p)); return; } const t = _bqxPfT();   // boutique : « Quantité totale » vient de boutique-sizes.js
   _bqxCss();
   _bqxPfCss();
@@ -3504,8 +3394,7 @@ handlers['bqx-new-save'] = () => {
        ferme », son défaut, plutôt que de recevoir undefined.ownership. */
     ownership: ab ? ab.ownership : 'outright',
     consignor: ab ? ab.consignor : '',
-    photo: _bqxPhoto,
-    video: _bqxVideo,
+    ...(_bqxMedia ? _bqxMedia.value() : {}),   // photo, video ; ⚠ PHOTO_RULE : + les photos 2 à 5 avec la boutique en ligne
   };
   const made = S ? S.createProduct(CAT(), data, total, bc.code) : { product: CAT().addProduct(data) }, p = made.product; if (p && _bqxPfDraft) _bqxPfDraft.clear();
   if (_bqxModal) _bqxModal.close();
@@ -3537,8 +3426,7 @@ handlers['bqx-prod-edit-save'] = (_el, arg) => {
     kind: f.kind, art: f.art, artPicked: f.artPicked,
     priceMAD: f.priceMAD,
     cost: f.cost,
-    photo: _bqxPhoto,
-    video: _bqxVideo,
+    ...(_bqxMedia ? _bqxMedia.value() : {}),   // photo, video ; ⚠ PHOTO_RULE : + les photos 2 à 5 avec la boutique en ligne
     /* Le champ n'est affiché qu'aux comptes multi-magasins. `undefined` quand il
        est absent, jamais '' : updateProduct ne touche que les clés fournies, et
        envoyer '' effacerait la référence d'un compte qui vient de repasser à un

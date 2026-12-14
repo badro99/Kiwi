@@ -313,22 +313,22 @@ window.__kiwiBoutiqueCatalogParts.ledger = function (core) {
             return;
           }
           if (k === 'products') {
-            /* Product media is edited on the dashboard but consumed on caisse.
-               A caisse that already knew the product used to keep its older blank
-               `photo` forever because local metadata always won the merge. Keep a
-               small media clock so upload, replacement and removal all propagate.
-               Legacy documents have no clock: in that one migration case, a real
-               URL beats a blank value. */
-            const mineAt = +kept.mediaAt || 0;
+            /* Media is edited on the dashboard, consumed on the caisse: a media clock
+               (`mediaAt`) carries upload, replacement and removal; with no clock, a real
+               URL beats a blank. ⚠ PHOTO_RULE (functions/api/_rules-photos.js): photos 2 to 5
+               (`extraPhotos`, online shop only) travel WITH `photo`, or they are lost. */
+            const mineAt = +kept.mediaAt || 0, extraOf = (r) => (Array.isArray(r.extraPhotos) ? r.extraPhotos : []).join('\n');
             const theirAt = +e.mediaAt || 0;
             const mineMedia = !!(kept.photo || kept.video);
             const theirMedia = !!(e.photo || e.video);
             const differs = String(kept.photo || '') !== String(e.photo || '')
-              || String(kept.video || '') !== String(e.video || '');
+              || String(kept.video || '') !== String(e.video || '')
+              || extraOf(kept) !== extraOf(e);
             note(mergeRecord(kept, e, PRODUCT_FIELDS, REVIEWED_FIELDS.products));
             if (theirAt > mineAt || (!mineAt && !theirAt && !mineMedia && theirMedia)) {
               kept.photo = String(e.photo || '');
               kept.video = String(e.video || '');
+              if (Array.isArray(e.extraPhotos) && e.extraPhotos.length) kept.extraPhotos = e.extraPhotos.slice(0, 4); else delete kept.extraPhotos;
               if (theirAt) kept.mediaAt = theirAt;
               ahead.theirs = true;
             } else if (differs && (mineAt > theirAt || mineMedia)) {
@@ -1438,3 +1438,82 @@ window.__kiwiBoutiqueCatalogParts.corrupt = function () {
   }
   return { keep, held: (key) => !!held[key], copies };
 };
+
+/* ⚠⚠ PHOTO_RULE · jusqu'à 5 photos par produit, la 1re va à la caisse (fondateur,
+   14 déc. 2026). La règle vit dans functions/api/_rules-photos.js, copiée ici
+   par tools/build-shared-rules.mjs ; assets/boutique-catalog.js la lit sous
+   PARTS.photos. Rangée dans ce fichier pour voyager dans le paquet de la caisse
+   (boutique-catalog-till.js) sans nouvelle balise <script>. */
+window.__kiwiBoutiqueCatalogParts.photos = (function () {
+  /* GENERATED SHARED KiwiProductPhotos BEGIN */
+  /* Copy of functions/api/_rules-photos.js made by tools/build-shared-rules.mjs. Edit the source, then run the tool. */
+  var KiwiProductPhotos = (function () {
+    /* ═════════════════════════════════════════════════════════════════════════════
+     * ⚠⚠ PHOTO_RULE · UP TO 5 PHOTOS PER PRODUCT, THE FIRST ONE GOES TO THE TILL
+     *    (founder's decision, 14 Dec 2026, for Kiwi Commerce. Do not weaken it.)
+     * ---------------------------------------------------------------------------
+     * Kiwi Commerce promises the merchant: create the product in your Kiwi
+     * inventory and it appears on your website by itself. Nobody sells online
+     * with one picture; a product page needs 4 or 5. So a product carries:
+     *
+     *   · `photo`        the FIRST photo, the cover. It is the ONLY one the till,
+     *                    the inventory, the dashboard, Order Pro and every other
+     *                    surface read. A merchant with no online shop has this one
+     *                    photo and nothing else changes for them.
+     *   · `extraPhotos`  photos 2 to 5 (4 at most), in the order the shopper sees
+     *                    them. Read by the ONLINE SHOP ONLY: /api/shop/catalog
+     *                    sends `photos` = [photo, ...extraPhotos]. Absent when
+     *                    empty, so a 3,000-item catalogue carries no extra bytes.
+     *
+     * Invariants:
+     *   1. never more than 5 photos in all, never the same URL twice;
+     *   2. never photos 2 to 5 without a cover: when `photo` empties (the till
+     *      removes the picture), the next one moves up and becomes the till photo;
+     *   3. they travel WITH `photo`, under the same `mediaAt` clock, through both
+     *      merges (functions/api/_rules-catalog.js and its copy in
+     *      assets/boutique-catalog-parts.js) and the server clean-up
+     *      (functions/api/catalog.js › sanitize). Miss one of those and the photos
+     *      vanish on the first round trip with nobody noticing;
+     *   4. NEVER turn `photo` into an array: twenty screens read `p.photo`.
+     *
+     * Who writes: the dashboard product sheet offers 5 slots only when the store
+     * has Kiwi Commerce on (features.commerce), one photo otherwise
+     * (assets/pages-pro-boutique.js › _bqxShopOn). Guarded by
+     * tools/product-photos-test.mjs, wired into tools/check.js. Spec:
+     * docs/specs/product-photos.md.
+     *
+     * This module is pure. tools/build-shared-rules.mjs copies it into
+     * assets/boutique-catalog-shelf.js (so into the till bundle
+     * boutique-catalog-till.js), where assets/boutique-catalog.js uses it.
+     * ═════════════════════════════════════════════════════════════════════════════ */
+
+    const MAX_PHOTOS = 5;
+
+    /* The cover and the extras as one clean list: trimmed, no blanks, no
+       duplicates, 5 at most, cover first. */
+    function photoList(cover, extra) {
+      return [cover].concat(Array.isArray(extra) ? extra.slice(0, 20) : [])
+        .map((u) => String(u == null ? '' : u).trim())
+        .filter((u, i, all) => u && all.indexOf(u) === i)
+        .slice(0, MAX_PHOTOS);
+    }
+
+    /* Every photo of a product, the cover first. What the online shop shows. */
+    function photosOf(p) {
+      return p ? photoList(p.photo, p.extraPhotos) : [];
+    }
+
+    /* Writes the rule onto a product record: `photo` = the first, `extraPhotos` =
+       the rest, or no `extraPhotos` key at all when there is none. */
+    function setPhotos(p, cover, extra) {
+      const list = photoList(cover, extra);
+      p.photo = list[0] || '';
+      if (list.length > 1) p.extraPhotos = list.slice(1);
+      else delete p.extraPhotos;
+      return p;
+    }
+    return { MAX_PHOTOS, photoList, photosOf, setPhotos };
+  })();
+  /* GENERATED SHARED KiwiProductPhotos END */
+  return KiwiProductPhotos;
+})();

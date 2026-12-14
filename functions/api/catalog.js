@@ -31,6 +31,7 @@
 // écriture. Le client garde alors sa copie locale et retentera : il ne doit
 // jamais perdre de stock parce que le serveur tousse.
 
+import { photoList } from './_rules-photos.js';
 import { materialize, compactForWrite } from './_rules-catalog.js';
 import { json, entitledMerchant } from '../auth/_lib.js';
 // La règle de tenancy vivait ici. Elle vaut maintenant aussi pour /api/store et
@@ -51,6 +52,13 @@ const signed = (v, max) => Math.max(-max, Math.min(max, Number(v) || 0));
  * il ressortait donc en une date arbitraire. C'est ce qui arrivait déjà à
  * `createdAt`, en silence, depuis toujours. */
 const ts = (v) => Math.max(0, Math.min(1e15, Math.round(Number(v) || 0)));
+/* ⚠⚠ PHOTO_RULE (functions/api/_rules-photos.js) : au plus 5 photos, la 1re
+   reste dans `photo` (celle de la caisse), les 4 suivantes dans `extraPhotos`.
+   La suivante monte quand la 1re se vide ; `photo` corrigé seulement s'il change. */
+const extraPhotos = (p) => {
+  const cover = str(p && p.photo, 300), list = photoList(cover, (Array.isArray(p && p.extraPhotos) ? p.extraPhotos : []).map((u) => str(u, 300)));
+  return { ...((list[0] || '') !== cover ? { photo: list[0] || '' } : {}), ...(list.length > 1 ? { extraPhotos: list.slice(1) } : {}) };
+};
 /* La boutique compte en unités entières (décision wave Q, 26 octobre) : une
  * quantité fractionnaire est REFUSÉE, jamais arrondie en silence. Le navigateur
  * refuse déjà ; le serveur tient la même règle pour tout autre écrivain. */
@@ -181,6 +189,10 @@ function sanitize(raw) {
       reorderLevel: num(p && p.reorderLevel, 1e6),
       // Médias : des URLs (/api/media/…), jamais des octets.
       photo: str(p && p.photo, 300),
+      /* ⚠⚠ PHOTO_RULE (functions/api/_rules-photos.js) : les photos 2 à 5, pour la
+         boutique en ligne seule. Absentes de cette liste, elles seraient
+         effacées au premier enregistrement, sans un mot. */
+      ...extraPhotos(p),
       video: str(p && p.video, 300),
       mediaAt: ts(p && p.mediaAt),
       createdAt: ts(p && p.createdAt),

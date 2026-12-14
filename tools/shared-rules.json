@@ -9,6 +9,13 @@
       ]
     },
     {
+      "name": "KiwiProductPhotos",
+      "source": "functions/api/_rules-photos.js",
+      "targets": [
+        "assets/boutique-catalog-shelf.js"
+      ]
+    },
+    {
       "name": "KiwiStaffCredential",
       "source": "functions/api/_rules-staff-credential.js",
       "targets": [

@@ -161,9 +161,11 @@ ok('the edit tag is the product name, escaped once by modal()', () => {
 });
 ok('the photo hint says where a photo shows, and a video is offered only where one shows', () => {
   assert.ok(!code(src).includes('Visible par vos clients sur le téléphone'));
-  const hint = fnSrc('_bqxMediaHint');
-  assert.match(hint, /const till = _bqxTillReads\(\), phone = _orderProOn\(\);/);
-  assert.match(fnSrc('_bqxMediaActions'), /const videoOk = _orderProOn\(\) \|\| !!_bqxVideo;/);
+  /* La photo vit dans assets/pages-pro/product-media.js depuis la règle des 5 photos (14 déc. 2026). */
+  const media = readFileSync(new URL('../assets/pages-pro/product-media.js', import.meta.url), 'utf8');
+  assert.match(media, /const till = o\.tillReads\(\), phone = o\.orderPro\(\);/);
+  assert.match(media, /const videoOk = o\.orderPro\(\) \|\| !!st\.video;/);
+  assert.match(src, /orderPro: _orderProOn, tillReads: \(\) => _bqxTillReads\(\)/);
 });
 
 console.log('three languages, one voice');

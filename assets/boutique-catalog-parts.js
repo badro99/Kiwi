@@ -313,22 +313,22 @@ window.__kiwiBoutiqueCatalogParts.ledger = function (core) {
             return;
           }
           if (k === 'products') {
-            /* Product media is edited on the dashboard but consumed on caisse.
-               A caisse that already knew the product used to keep its older blank
-               `photo` forever because local metadata always won the merge. Keep a
-               small media clock so upload, replacement and removal all propagate.
-               Legacy documents have no clock: in that one migration case, a real
-               URL beats a blank value. */
-            const mineAt = +kept.mediaAt || 0;
+            /* Media is edited on the dashboard, consumed on the caisse: a media clock
+               (`mediaAt`) carries upload, replacement and removal; with no clock, a real
+               URL beats a blank. ⚠ PHOTO_RULE (functions/api/_rules-photos.js): photos 2 to 5
+               (`extraPhotos`, online shop only) travel WITH `photo`, or they are lost. */
+            const mineAt = +kept.mediaAt || 0, extraOf = (r) => (Array.isArray(r.extraPhotos) ? r.extraPhotos : []).join('\n');
             const theirAt = +e.mediaAt || 0;
             const mineMedia = !!(kept.photo || kept.video);
             const theirMedia = !!(e.photo || e.video);
             const differs = String(kept.photo || '') !== String(e.photo || '')
-              || String(kept.video || '') !== String(e.video || '');
+              || String(kept.video || '') !== String(e.video || '')
+              || extraOf(kept) !== extraOf(e);
             note(mergeRecord(kept, e, PRODUCT_FIELDS, REVIEWED_FIELDS.products));
             if (theirAt > mineAt || (!mineAt && !theirAt && !mineMedia && theirMedia)) {
               kept.photo = String(e.photo || '');
               kept.video = String(e.video || '');
+              if (Array.isArray(e.extraPhotos) && e.extraPhotos.length) kept.extraPhotos = e.extraPhotos.slice(0, 4); else delete kept.extraPhotos;
               if (theirAt) kept.mediaAt = theirAt;
               ahead.theirs = true;
             } else if (differs && (mineAt > theirAt || mineMedia)) {

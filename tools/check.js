@@ -1736,6 +1736,9 @@ section('Whole-project regressions');
     /* Deux appareils, une fiche : chaque champ garde sa dernière édition, un
        même champ changé des deux côtés est soumis au commerçant. */
     'catalog-field-merge-test.mjs',
+    /* ⚠ La règle des 5 photos (Kiwi Commerce, 14 déc. 2026) : la 1re va à la caisse,
+       les 4 suivantes au site seul, et aucune ne se perd en route. */
+    'product-photos-test.mjs',
     'catalog-ledger-properties-test.mjs',
     'catalog-durable-recovery-test.mjs', 'catalog-shelf-split-test.mjs',   // gros catalogue : le rayon en local, la réserve en IndexedDB, jamais d'envoi partiel
     'catalog-cross-tab-conflict-test.mjs',

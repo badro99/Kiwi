@@ -468,7 +468,7 @@ export function mountTillPhoto(root, product, o = {}) {
   [camIn, galIn].forEach((inp) => inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; inp.value = ''; send(f); }));
   dropBtn.addEventListener('click', () => {
     say('');
-    if (host) { const del = root.querySelector('[data-bqx-media-del]'); if (del) del.click(); return; }
+    if (host) { const del = root.querySelector('[data-bqx-media-del], [data-bqx-gal-del="0"]'); if (del) del.click(); return; }   // galerie (PHOTO_RULE) : retire la 1re, la suivante monte
     own = ''; render();
   });
   if (hostMsg && typeof MutationObserver === 'function') {

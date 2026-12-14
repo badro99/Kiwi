@@ -2,6 +2,7 @@
 //
 //   GET  Authorization: Bearer kwc.<id>.<secret>   (a `storefront` channel key)
 //     →  { ok, shop: { categories, products, variants, colors }, settings }
+//        each product carries `photo` (the cover) and `photos` (up to 5, cover first)
 //
 // `settings` is the merchant's `storefront` store doc (delivery fee, free-
 // delivery threshold, bundles, coupons, contact), re-sanitised by
@@ -20,6 +21,7 @@ import { storeSuspended, storeSubscriptionPending } from '../_private.js';
 import { storefrontLink, commerceEnabled, readCatalog, str } from './_lib.js';
 import { readStorefrontSettings } from './_settings.js';
 import { readWebLinks, resolveLinks } from './_links.js';
+import { photoList } from '../_rules-photos.js';
 
 const media = (v) => { const s = str(v, 300); return s.indexOf('/api/media/') === 0 ? s : ''; };
 
@@ -42,6 +44,11 @@ export function liveShop(catalog, published, links) {
         priceMAD: Math.max(0, Math.min(1e7, Number(p.priceMAD) || 0)),
         ...(str(p.marque, 60) ? { marque: str(p.marque, 60) } : {}),
         photo: media(p.photo) || media(was.photo), video: media(p.video) || media(was.video),
+        /* ⚠⚠ PHOTO_RULE (functions/api/_rules-photos.js) : la boutique en ligne est le
+           SEUL lecteur des photos 2 à 5. `photos` = toutes, la couverture d'abord,
+           5 au plus ; le site dessine sa galerie avec, `photo` reste pour les
+           sites qui n'en lisent qu'une. */
+        photos: photoList(media(p.photo) || media(was.photo), (Array.isArray(p.extraPhotos) ? p.extraPhotos : []).map(media)),
         ...(typeof p.online === 'boolean' ? { online: p.online } : {}),
       };
     }),

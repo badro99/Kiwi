@@ -1,12 +1,12 @@
-import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=521';
-import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=415';
-import { openStockMoves } from './stock-move.js?v=88';
+import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=523';
+import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=417';
+import { openStockMoves } from './stock-move.js?v=90';
 import * as SZ from '../boutique-sizes.js?v=42';
 import { openLabelPicker } from './label-picker.js?v=18';
 import { tillInventoryAllowed, tillInventoryRefusal } from '../till-inventory-access.js?v=2';
 import { invSearch, invUnseenCount, invMarkSeen, invCountAsks, invPaint, lowAt } from './inv-tools.js?v=34';
 import { sisterStock } from './sister-stock.js?v=1'; import { fieldErr } from '../field-error.js?v=2'; import { invProducts, recountPill, gapLabel } from './oversell.js?v=5';
-import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=415';
+import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=417';
 
 
   /* ═══════════════════════ PROMOTIONS ═══════════════════════
@@ -749,7 +749,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     const ib = $('#bqi-intake', panel); if (ib) ib.onclick = () => openIntake();
     const nb = $('#bqi-new', panel); if (nb) nb.onclick = () => openNewProduct();
     const mv = $('#bqi-moves', panel); if (mv) mv.onclick = () => openStockMoves({ setModal: invSetModal, esc, icons, catDB, toast, armScanCapture, disarmScanCapture, normScan });   // consulter (inv-moves.js) ou faire (stock-move.js)
-    import('./avance-restock.js?v=174').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
+    import('./avance-restock.js?v=176').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
     const pills = $('#bqi-pills', panel);
     if (pills) pills.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { state.invFilter = b.dataset.f; renderInventaire(); } });
     panel.querySelectorAll('[data-inv-open]').forEach((el) => el.addEventListener('click', () => openInvProduct(el.getAttribute('data-inv-open'))));
@@ -956,7 +956,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
         SZ.putCode(el, cat, lang, preset);
       }
       /* La photo de la caisse, choisie comme au tableau de bord. */
-      import('../retail-icon-picker.js?v=10').then((m) => m.mountTillPhoto(el, null, { lang, trade: 'boutique', media: () => false, demo: () => !pvReal(), merchant: () => _bqKey })).catch(() => {});
+      import('../retail-icon-picker.js?v=12').then((m) => m.mountTillPhoto(el, null, { lang, trade: 'boutique', media: () => false, demo: () => !pvReal(), merchant: () => _bqKey })).catch(() => {});
       import('../smart-inventory.js?v=2').then((m) => { if (m.smartInventoryOn()) m.mountSmartInventory(el, { cat, lang }); }).catch(() => {});   // inventaire intelligent (God mode) : catégorie, sous-catégorie, référence suivante
 
       const save = () => {
@@ -1015,7 +1015,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
       <div class="bqi-modfoot"><button class="bq-btn secondary" data-inv-back>Retour</button><button class="bq-btn primary" id="bqi-e-save">Enregistrer</button></div>`;
     invSetModal(html, (el) => {
       SZ.formCss();   /* la photo de la caisse, comme à la création : la sienne (appareil photo, galerie) ou une toute prête */
-      import('../retail-icon-picker.js?v=10').then((m) => m.mountTillPhoto(el, p, { lang: szLang(), trade: 'boutique', nameInput: $('#bqi-e-name', el), side: $('[data-bqi-photo-slot]', el), photo: p.photo || '', demo: () => !pvReal(), merchant: () => _bqKey })).catch(() => {});
+      import('../retail-icon-picker.js?v=12').then((m) => m.mountTillPhoto(el, p, { lang: szLang(), trade: 'boutique', nameInput: $('#bqi-e-name', el), side: $('[data-bqi-photo-slot]', el), photo: p.photo || '', demo: () => !pvReal(), merchant: () => _bqKey })).catch(() => {});
       $('[data-inv-back]', el).addEventListener('click', () => openInvProduct(pid));
       const nameTaken = SZ.wireNameCheck($('#bqi-e-name', el), cat, szLang(), pid);
       $('#bqi-e-save', el).addEventListener('click', () => {

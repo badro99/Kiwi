@@ -202,7 +202,7 @@
    * démarrage et des écouteurs reste celui d'un seul fichier. `core` est tout ce
    * qu'ils voient d'ici : le document et le magasin actif, lus et écrits en
    * direct, et les quelques fonctions du noyau qu'ils appellent. */
-  const PARTS = window.__kiwiBoutiqueCatalogParts || {}, recovery = PARTS.corrupt ? PARTS.corrupt() : { keep() {}, held: () => false, copies: () => [] };
+  const PARTS = window.__kiwiBoutiqueCatalogParts || {}, PHOTOS = PARTS.photos || null, recovery = PARTS.corrupt ? PARTS.corrupt() : { keep() {}, held: () => false, copies: () => [] };
   function part(name, file) {
     if (typeof PARTS[name] !== 'function') throw new Error('KiwiBoutiqueCatalog : ' + file + ' doit être chargé avant assets/boutique-catalog.js');
     return PARTS[name];
@@ -841,12 +841,12 @@
       mediaAt: +data.mediaAt || ((data.photo || data.video) ? now() : 0),
       createdAt: Date.now(), archived: false, metaAt: now(),
     };
-    db.products.push(p); ixAddProduct(p); commit(); return p;
+    if (PHOTOS) PHOTOS.setPhotos(p, data.photo, data.extraPhotos); db.products.push(p); ixAddProduct(p); commit(); return p;   // ⚠⚠ PHOTO_RULE : 5 photos, la 1re à la caisse (functions/api/_rules-photos.js)
   }
   function updateProduct(id, patch) {
     const p = prodById(id); if (!p) return null;
     const before = snap(p);
-    const mediaPatch = patch.photo !== undefined || patch.video !== undefined;
+    const mediaPatch = patch.photo !== undefined || patch.video !== undefined || patch.extraPhotos !== undefined;
     ['name', 'categoryId', 'priceMAD', 'cost', 'art', 'artPicked', 'kind', 'flag', 'grad', 'photo', 'video', 'sku',
      'marque', 'format', 'servicePieces', 'piecePriceMAD', 'motif', 'fragile', 'ownership', 'consignor',
      'supplierId', 'parLevel', 'reorderLevel', 'online'].forEach((k) => {
@@ -868,7 +868,7 @@
         }
       }
     });
-    if (mediaPatch) p.mediaAt = now();
+    if (mediaPatch) { if (PHOTOS) PHOTOS.setPhotos(p, p.photo, patch.extraPhotos !== undefined ? patch.extraPhotos : p.extraPhotos); p.mediaAt = now(); }   // ⚠⚠ PHOTO_RULE
     touch('products', p, before);
     commit(); return p;
   }
@@ -1354,7 +1354,7 @@
     deleteCategory: (...a) => (load(), deleteCategory(...a)), categoryCount: (id) => (load(), categoryCount(id)),
     // products
     listProducts: (o) => (load(), listProducts(o)), getProduct: (id) => (load(), getProduct(id)),
-    addProduct: (d) => (load(), addProduct(d)), updateProduct: (id, p) => (load(), updateProduct(id, p)),
+    addProduct: (d) => (load(), addProduct(d)), updateProduct: (id, p) => (load(), updateProduct(id, p)), photosOf: (p) => (PHOTOS ? PHOTOS.photosOf(p) : [p && p.photo].filter(Boolean)), MAX_PHOTOS: 5,   // ⚠⚠ PHOTO_RULE
     /* Exposé pour tools/catalog-merge-test.js. La fusion est la pièce la plus
        dangereuse de ce fichier : elle décide ce qui SURVIT quand deux appareils
        ne sont pas d'accord, et une erreur là-dedans ne lève rien — elle rend
