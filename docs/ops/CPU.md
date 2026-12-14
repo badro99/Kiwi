@@ -195,6 +195,59 @@ were (checked against the previous handler on 18 cases).
 The request count does not change; the CPU of an unchanged poll drops to the
 middleware, five small `merchant_config` reads and one row probe.
 
+## Fewer D1 calls per poll (2026-12-14)
+
+Measured on prod (zone analytics plus a five-minute tail, 14 Dec): the account
+was at 11.7 of the 30 million included CPU-ms for the month. Most of it is
+polling, and most of a poll's Worker CPU is not SQL (SQLite runs inside D1):
+it is the fixed cost of each D1 call, plus auth and JSON. Calls per day and
+average CPU per call:
+
+| Route | Calls/day | CPU ms | Change |
+|---|---|---|---|
+| `GET /api/store` | 81 000 | 5.3 | owner session in one read (below) |
+| `GET /api/print/jobs` (bridge) | 58 000 | 5.6 | idle poll: 6 statements in 4 calls → 1 call |
+| `GET /api/order/queue` | 40 000 | 10.1 | till poll: 10 calls → 4 (two batches) |
+| `GET /api/team/live` | 39 000 | 6.9 | one read for 4 docs; till gets 204 when unchanged |
+| `GET /api/service/events` | 31 000 | 5.6 | two reads only when they can change the answer |
+| `GET /api/menu` | 29 000 | 3.3 | pollers stop forcing `no-store`, so 304s |
+
+- **Print bridge** (`functions/api/print/_poll.js`). One `UPDATE … RETURNING`
+  on the authenticated bridge refreshes `last_seen_ts` and asks four `EXISTS`
+  questions about the queue (expired, lease lapsed, pending, recent). The
+  cleanup writes run only when something is due, and the claim only when a
+  ticket waits. `tools/print-poll-parity-test.mjs` replays the previous handler
+  on 85 cases (answers and database afterwards).
+- **Order queue** (`functions/api/order/_queue-poll.js`). Two `db.batch` calls:
+  zone, table presence and empty-visit scan; then pending expiry, the queue
+  itself (served time and dishes to follow as subqueries), open and closed
+  visits and recent refusals. A refused batch (missing table or column) falls
+  back to the previous call-by-call path with its own fallbacks.
+  `tools/queue-poll-parity-test.mjs`, 65 cases. The split contract of
+  `_queue-poll.js` gained its new imports and `merchant_config`.
+- **Team live** (`functions/api/team/_live-docs.js`). The paired till sends back
+  the `X-Kiwi-Presence` revision it last received (rev, time and length of the
+  team, access, attendance and corrections documents). If none moved, the
+  answer is 204 and the till repaints its last full answer: members and recent
+  attendance depend on those documents only. Owners, operators and other
+  callers always get the full answer. `tools/team-live-parity-test.mjs`.
+- **Service events**. Open visits are read only when a guest call is pending;
+  the waiter's attendance only when covering for a colleague on a break can
+  change what the phone sees. `tools/service-events-parity-test.mjs`, 65 cases.
+- **Owner session** (`activeAccountSession`). Account status, session epoch and
+  revocation in one query instead of two; on any error the previous two-query
+  path decides. `tools/account-session-one-read-test.mjs`.
+- **Browser pollers**. Reads of `/api/menu` and `/api/store` that the server
+  already tags (`private, no-cache` + ETag) no longer force `cache: 'no-store'`,
+  so the browser revalidates and gets a 304 instead of the whole document.
+
+Not taken: a window marker written inside the shared `service-events`
+document (other routes rewrite it), and per-session HMAC tags for redacted
+store documents (more auth surface than the volume justifies).
+
+To compare after deploy, rerun the tail recipe in memory
+`workers-cpu-measuring` and the per-route table above.
+
 ## Expected effect and rollout
 
 An asset request excluded here incurs **zero Pages Function invocations and
