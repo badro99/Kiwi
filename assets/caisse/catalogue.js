@@ -116,8 +116,7 @@
       if (liveTeamBusy || !storeIsReal()) return;
       const merchant = pairedTeamMerchant();
       if (!merchant) return;
-      liveTeamBusy = true;
-      const last = livePresence && livePresence.merchant === merchant ? livePresence : null; // 204 : rien n'a bougé, on repeint la dernière réponse (docs/ops/CPU.md)
+      liveTeamBusy = true; const last = livePresence && livePresence.merchant === merchant ? livePresence : null; // 204 : rien n'a bougé, on repeint la dernière réponse (docs/ops/CPU.md)
       fetch('/api/team/live?merchant=' + encodeURIComponent(merchant), {
         credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json', 'X-Kiwi-Presence': last ? last.revision : '1' },
       }).then((response) => response.status === 204 ? last : response.ok ? response.json().then((data) => keepPresence(data, response, merchant)) : null)
