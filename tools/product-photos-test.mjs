@@ -162,6 +162,22 @@ await check('la fiche n’offre 5 photos qu’avec la boutique en ligne et n’e
   assert.equal((sheet.match(/\.\.\.\(_bqxMedia \? _bqxMedia\.value\(\) : \{\}\)/g) || []).length, 2, 'création ET modification enregistrent la photo par le module');
 });
 
+await check('le seul interrupteur est « Boutique en ligne » de God mode (features.commerce), éteint par défaut', () => {
+  /* Fondateur, 14 déc. 2026 : « only available when the God mode online store
+     toggle is enabled ». La fiche lit features.commerce ; c'est la clé que God
+     mode écrit, celle que le serveur de la boutique lit, et un nouvel
+     établissement naît sans elle. Renommer l'une sans l'autre casse ce test. */
+  const kit = fs.readFileSync(path.join(ROOT, 'assets/admin/console-kit.js'), 'utf8');
+  const shopLib = fs.readFileSync(path.join(ROOT, 'functions/api/shop/_lib.js'), 'utf8');
+  const config = fs.readFileSync(path.join(ROOT, 'functions/api/config.js'), 'utf8');
+  const media = fs.readFileSync(path.join(ROOT, 'assets/pages-pro/product-media.js'), 'utf8');
+  assert.match(kit, /\{ key:'commerce', label:'Boutique en ligne', off:true,/, 'le module de God mode');
+  assert.match(shopLib, /\.commerce === true/, 'la boutique en ligne côté serveur');
+  assert.match(config, /NEW_STORE_FEATURES = \{[\s\S]*?commerce: false,/, 'un nouvel établissement naît éteint');
+  assert.match(media, /window\.KiwiConfig\.features\.commerce === true/, 'la fiche, comparaison stricte');
+  assert.equal((media.match(/= shopOn\(\)/g) || []).length, 1, 'un seul appel : il décide de la section ET de l’éditeur');
+});
+
 await check('l’éditeur de photo ne sert que la boutique en ligne et rend un nouveau fichier', () => {
   const media = fs.readFileSync(path.join(ROOT, 'assets/pages-pro/product-media.js'), 'utf8');
   const editor = fs.readFileSync(path.join(ROOT, 'assets/pages-pro/photo-editor.js'), 'utf8');
