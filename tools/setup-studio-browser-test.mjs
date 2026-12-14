@@ -167,6 +167,8 @@ await tests.run('fr-desktop-cafe-with-team-and-import', async (t) => {
   await shot(page, '6-done');
   const done = await page.$eval('.ks-results', (el) => el.textContent);
   assert.match(done, /Café Atlas est créé/);
+  assert.match(done, /12 articles prêts à importer/, 'the file is counted, not just named');
+  assert.ok(await page.$('.ks-results li [data-ks-import="catalog"]'), 'its import button sits in its row');
   assert.match(done, /4 codes pas encore actifs : le serveur les a refusés/, 'a refused code is never shown as active');
   assert.match(await page.$eval('.ks-done .ks-h', (el) => el.textContent), /presque prêt/, 'a partial result is not celebrated');
   assert.ok(await page.$('[data-ks-see-team]'), 'the owner can open Équipe to check');

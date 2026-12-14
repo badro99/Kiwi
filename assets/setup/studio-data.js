@@ -110,6 +110,7 @@
   var T = {
     fr: {
       brand: 'Kiwi',
+      dImport1: '1 article prêt à importer', dImportN: '{n} articles prêts à importer', dHistory1: '1 fichier de ventes à vérifier', dHistoryN: '{n} fichiers de ventes à vérifier', item1: '1 article', itemsN: '{n} articles', 
       doneTitleBiz: '{name}, {biz} est prêt.', doneTitleBizAnon: '{biz} est prêt.',
       close: 'Fermer',
       venueN: '{n} établissement', venuesN: '{n} établissements', 
@@ -151,6 +152,7 @@
     },
     en: {
       brand: 'Kiwi',
+      dImport1: '1 item ready to import', dImportN: '{n} items ready to import', dHistory1: '1 sales file to review', dHistoryN: '{n} sales files to review', item1: '1 item', itemsN: '{n} items', 
       doneTitleBiz: '{name}, {biz} is ready.', doneTitleBizAnon: '{biz} is ready.',
       close: 'Close',
       venueN: '{n} location', venuesN: '{n} locations', 
@@ -192,6 +194,7 @@
     },
     ar: {
       brand: 'Kiwi',
+      dImport1: 'صنف واحد جاهز للاستيراد', dImportN: '{n} أصناف جاهزة للاستيراد', dHistory1: 'ملف مبيعات واحد للمراجعة', dHistoryN: '{n} ملفات مبيعات للمراجعة', item1: 'صنف واحد', itemsN: '{n} أصناف', 
       doneTitleBiz: '{name}، {biz} جاهز.', doneTitleBizAnon: '{biz} جاهز.',
       close: 'إغلاق',
       venueN: 'فرع واحد', venuesN: '{n} فروع', 

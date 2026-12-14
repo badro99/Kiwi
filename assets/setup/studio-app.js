@@ -277,9 +277,9 @@
       var k = A('kitchen');
       if (k !== 'non') out.push(['soup_kitchen', k === 'oui' ? L('Écran cuisine', 'Kitchen screen', 'شاشة المطبخ') : L('Bons cuisine', 'Kitchen tickets', 'وصولات المطبخ'), k === 'oui' ? L('Commandes envoyées en direct à l’écran', 'Orders sent live to the screen', 'الطلبات تصل مباشرة إلى الشاشة') : L('Imprimés en cuisine à chaque commande', 'Printed in the kitchen for each order', 'تُطبع في المطبخ مع كل طلب')]);
       if ((A('service') || []).indexOf('livraison') >= 0) out.push(['two_wheeler', L('Livraison', 'Delivery', 'التوصيل'), L('Commandes en ligne et livreurs', 'Online orders and riders', 'طلبات عبر الإنترنت وموصّلون')]);
-      out.push(['menu_book', L('Carte', 'Menu', 'القائمة'), files.catalog ? files.catalog.name : L('À importer ou créer', 'To import or create', 'للاستيراد أو الإنشاء')]);
+      out.push(['menu_book', L('Carte', 'Menu', 'القائمة'), files.catalog ? fileLine() : L('À importer ou créer', 'To import or create', 'للاستيراد أو الإنشاء')]);
     } else if (fam === 'retail') {
-      out.push(['category', L('Catalogue', 'Catalogue', 'الكتالوج'), files.catalog ? files.catalog.name : L('À importer ou créer', 'To import or create', 'للاستيراد أو الإنشاء')]);
+      out.push(['category', L('Catalogue', 'Catalogue', 'الكتالوج'), files.catalog ? fileLine() : L('À importer ou créer', 'To import or create', 'للاستيراد أو الإنشاء')]);
       if (A('variants') === 'oui') out.push(['layers', L('Tailles et couleurs', 'Sizes and colours', 'المقاسات والألوان'), L('Grille par article', 'Grid per item', 'شبكة لكل صنف')]);
       if (A('barcodes') !== 'non') out.push(['barcode_scanner', L('Codes-barres', 'Barcodes', 'الباركود'), A('barcodes') === 'etiquettes' ? L('Étiquettes à imprimer', 'Labels to print', 'ملصقات للطباعة') : L('Scan à la caisse', 'Scan at the till', 'المسح في الصندوق')]);
       if (A('credit') === 'oui') out.push(['receipt_long', L('Carnet de crédit', 'Credit book', 'كناش الكريدي'), L('Dettes clients suivies', 'Customer debts tracked', 'تتبع ديون الزبائن')]);
@@ -348,6 +348,7 @@
   /* L'espace à droite : seule une ligne qui vient d'apparaître (une personne,
      un écran) glisse en place ; le reste se met à jour sans bouger. */
   var spaceKeys = null;
+  function fileLine() { var n = catalogCount(), T = tx(); return n ? fill(n > 1 ? T.itemsN : T.item1, { n: n }) + ' · ' + files.catalog.name : files.catalog.name; }
   function spaceKey(li) {
     if (li.closest('.ks-mods')) { var b = li.querySelector('b'); return 'm:' + (b ? b.textContent : ''); }
     return 't:' + Array.prototype.indexOf.call(li.parentNode.children, li);
@@ -366,8 +367,10 @@
     aside.innerHTML = viewSpace();
     var seen = {};
     aside.querySelectorAll('.ks-space-team li, .ks-mods li').forEach(function (li) {
-      var k = spaceKey(li); seen[k] = 1;
-      if (spaceKeys && !spaceKeys[k]) li.classList.add('new');
+      var k = spaceKey(li), sig = li.textContent; seen[k] = sig;
+      if (spaceKeys && !(k in spaceKeys)) li.classList.add('new');
+      /* Une réponse a changé cette ligne (tables, cuisine, fichier) : elle s'allume une fois. L'équipe ne s'allume pas à chaque lettre. */
+      else if (spaceKeys && spaceKeys[k] !== sig && li.closest('.ks-mods')) li.classList.add('changed');
     });
     spaceKeys = seen;
   }
@@ -489,7 +492,8 @@
       + (!codesN ? '' : result.codesSaved === false ? line('warning', fill(codesN > 1 ? T.dCodesFailP : T.dCodesFail, { n: codesN }), 'warn', codeSync ? '<button type="button" class="ks-btn ghost sm" data-ks-retry-codes>' + icon('refresh', 16) + t('retryCodes') + '</button>' : '')
         : result.codesSaved ? '' : line('key', fill(codesN > 1 ? T.dCodesLocalP : T.dCodesLocal, { n: codesN })))
       + line('tune', fill(T.dWork, { trade: tradeLabel(S.typeId) }))
-      + (files.catalog || files.history.length ? line('upload', T.dImport) : '')
+      + (files.catalog ? line('upload', catalogCount() ? fill(catalogCount() > 1 ? T.dImportN : T.dImport1, { n: catalogCount() }) : T.dImport, '', importBtn('catalog', T)) : '')
+      + (files.history.length ? line('history', fill(files.history.length > 1 ? T.dHistoryN : T.dHistory1, { n: files.history.length }), '', importBtn('history', T)) : '')
       + (s.importHelp ? line('campaign', T.dHelp) : '');
   }
   /* Le cœur du résultat, en grand : qui est dans Équipe, les codes, la salle. */
@@ -501,11 +505,11 @@
       + tile(codesN, result.codesSaved === false ? T.statCodesOff : T.statCodes, result.codesSaved === false ? 'warn' : '')
       + tile(third[0], third[1]) + '</div>';
   }
-  function doneImports(T) {
-    var imports = '';
-    if (files.catalog) imports += '<button type="button" class="ks-btn ' + (imported.catalog ? 'done' : 'ghost') + '" data-ks-import="catalog"' + (imported.catalog ? ' disabled' : '') + '>' + icon(imported.catalog ? 'check' : 'upload', 18) + esc(imported.catalog ? T.imported : T.importCatalog) + '</button>';
-    if (files.history.length) imports += '<button type="button" class="ks-btn ' + (imported.history ? 'done' : 'ghost') + '" data-ks-import="history"' + (imported.history ? ' disabled' : '') + '>' + icon(imported.history ? 'check' : 'history', 18) + esc(imported.history ? T.imported : T.importHistory) + '</button>';
-    return imports;
+  /* Combien de lignes d'articles le fichier porte (lu à l'import, sans rien écrire). */
+  function catalogCount() { return files.catalogInfo && files.catalogInfo.rows > 0 ? files.catalogInfo.rows : 0; }
+  function importBtn(kind, T) {
+    var done = imported[kind];
+    return '<button type="button" class="ks-btn ' + (done ? 'done' : 'ghost') + ' sm" data-ks-import="' + kind + '"' + (done ? ' disabled' : '') + '>' + icon(done ? 'check' : kind === 'history' ? 'history' : 'upload', 16) + esc(done ? T.imported : kind === 'history' ? T.importHistory : T.importCatalog) + '</button>';
   }
   /* Renvoie au serveur exactement la liste refusée ; l'écran suit sa réponse. */
   function retryCodes(btn) {
@@ -518,7 +522,7 @@
   function showDone() {
     phase = 'done';
     var T = tx(), name = firstName(), s = setup();
-    var lines = doneLines(T, s), imports = doneImports(T);
+    var lines = doneLines(T, s);
     /* Une chose restée en route (codes refusés, équipe non remplie) : l'écran
        ne fête pas, il dit « presque » et montre quoi faire. */
     var partial = result.codesSaved === false || !!result.teamImportFailed;
@@ -526,7 +530,6 @@
     root.querySelector('[data-ks-main]').innerHTML = '<div class="ks-done' + (partial ? ' partial' : '') + '"><div class="ks-done-mark" aria-hidden="true">' + icon(partial ? 'warning' : 'check', 34) + '</div>'
       + '<h1 class="ks-h">' + (partial ? (name ? t('almostTitle', { name: name }) : t('almostTitleAnon')) : (S.bizName ? (name ? t('doneTitleBiz', { name: name, biz: S.bizName }) : t('doneTitleBizAnon', { biz: S.bizName })) : name ? t('doneTitle', { name: name }) : t('doneTitleAnon'))) + '</h1><p class="ks-sub">' + t(partial ? 'almostSub' : 'doneSub') + '</p>'
       + doneStats(T) + '<ul class="ks-results">' + lines + '</ul>'
-      + (imports ? '<div class="ks-imports">' + imports + '</div>' : '')
       + '<div class="ks-foot end">' + (crew ? '<button type="button" class="ks-btn ghost" data-ks-see-team>' + icon('group', 18) + t('seeTeam') + '</button>' : '')
       + '<button type="button" class="ks-btn primary" data-ks-enter>' + t('enter') + icon('arrow_forward', 18) + '</button></div></div>';
     softRender();
