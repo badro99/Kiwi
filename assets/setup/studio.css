@@ -351,3 +351,9 @@ html[lang="ar"] .ks-space-sec > p { letter-spacing: 0; text-transform: none; fon
 @media (prefers-reduced-motion: reduce) {
   .ks-root *, .ks-root *::before, .ks-root *::after { animation: none !important; transition: none !important; }
 }
+
+/* L'essai couvre un vrai tableau de bord qui continue de tourner dessous : ses
+   avis (codes, modifications simultanées, publication de la carte) parlent du
+   compte, pas de l'essai. Ils restent tus tant que l'essai est ouvert. */
+html:has(.ks-root.preview) .kiwi-toasts,
+html:has(.ks-root.preview) #menu-publish-pending { display: none; }

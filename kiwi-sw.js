@@ -489,7 +489,7 @@ var SHELL = [
   '/assets/receipt.js?v=59', '/assets/receipt-social.js?v=6', '/assets/close-hours.js?v=3', '/assets/receipt-country.js?v=2', '/assets/receipt-gift.js?v=4',
   '/assets/receipt-ui.js?v=7',
   '/assets/invoice.js?v=31',
-  '/assets/merchant-config.js?v=313', '/assets/kiwi-country.js?v=5',
+  '/assets/merchant-config.js?v=314', '/assets/kiwi-country.js?v=5',
   '/assets/entitlements.css?v=10',
   '/assets/entitlements-v2.js?v=9',
   '/assets/staff-roles.js?v=7',

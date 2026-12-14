@@ -416,9 +416,22 @@
    * (9 déc. 2026). Ce refus-là se tait pour un envoi automatique ; une saisie
    * refusée, ou tout autre refus, se dit toujours. Rien n'est gardé sur le
    * disque pour comparer : les codes n'y restent pas, une empreinte non plus. */
+  /* La liste que le serveur a déjà (14 déc. 2026). Toute modification d'Équipe
+   * (horaires, planning, une fiche qui arrive d'un autre appareil) renvoyait
+   * tous les codes (member-state.js › afterTeamChange) : sur une session sous le
+   * palier gérant, le serveur refusait et « Codes de l'équipe non enregistrés »
+   * s'affichait alors que personne n'avait touché un code. Une liste identique à
+   * celle que le serveur vient de donner (envoi automatique après relecture) ou
+   * de prendre n'est plus renvoyée : pas de requête, pas de refus, pas de toast.
+   * L'empreinte reste en mémoire de la page, jamais sur le disque. */
+  var pinsKnown = '';
+  function pinsPrint(pins) { try { return JSON.stringify(pins); } catch (_) { return ''; } }
   function syncPins(pins, opts) {
     if (!Array.isArray(pins)) return Promise.resolve(false);
     var auto = !!(opts && opts.auto);
+    var print = pinsPrint(pins);
+    if (auto) pinsKnown = print;
+    else if (print && print === pinsKnown) return Promise.resolve(true);
     /* opts.quiet : l'appelant dit lui-même le refus (l'installation l'écrit dans sa liste de résultats). */
     var quiet = !!(opts && opts.quiet);
     var send;
@@ -432,7 +445,7 @@
       });
     } else send = post({ pins: pins });
     return send.then(function (r) {
-      if (r && r.ok) { cfg.loaded = true; try { return r.json().then(function (d) { if (d && Array.isArray(d.pins)) cfg.pins = d.pins; redoToast(d); return true; }).catch(function () { return true; }); } catch (_) { return true; } }
+      if (r && r.ok) { cfg.loaded = true; pinsKnown = print; try { return r.json().then(function (d) { if (d && Array.isArray(d.pins)) cfg.pins = d.pins; redoToast(d); return true; }).catch(function () { return true; }); } catch (_) { return true; } }
       if (!r || !(r.status >= 400)) return false;
       var said = function (d) { if (!quiet && !(auto && d && d.error === 'tier')) refusalToast(r.status, d); return false; };
       try { return r.json().then(said, function () { return said(null); }); } catch (_) { return said(null); }

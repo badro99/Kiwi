@@ -147,6 +147,33 @@ console.log('automatic push from the locked dashboard');
   ok(t.calls.length === 1, 'the automatic push still goes out (the server decides)');
 }
 
+/* 14 déc. 2026 : toute modification d'Équipe (horaires, planning, une fiche venue
+   d'un autre appareil) renvoyait les mêmes codes, hors envoi automatique ; sur la
+   session verrouillée, « non enregistrés » revenait sans qu'un code ait bougé. */
+console.log('unchanged codes are not sent again');
+{
+  const t = load({ operator: false, respond: reply(403, { error: 'tier', need: 'manager' }) });
+  await t.KC.syncPins(pins, { auto: true });
+  const res = await t.KC.syncPins(pins.map((p) => ({ ...p })));
+  await flush();
+  ok(t.calls.length === 1, 'the same list after the automatic push makes no request');
+  ok(res === true && refused(t).length === 0, 'and no refusal toast: the server already has these codes');
+  await t.KC.syncPins([{ ...pins[0], code: '4827' }]);
+  await flush();
+  ok(t.calls.length === 2 && refused(t).length === 1, 'a code that really changed is sent, and its refusal is said');
+  await t.KC.syncPins([{ ...pins[0], code: '4827' }]);
+  await flush();
+  ok(t.calls.length === 3, 'a refused change is sent again next time (it is still not saved)');
+}
+{
+  const t = load({ operator: false, respond: reply(200, { ok: true, pins: [{ name: 'Achraf 2', role: 'Caissier' }] }) });
+  await t.KC.syncPins(pins);
+  await t.KC.syncPins(pins);
+  ok(t.calls.length === 1, 'a list the server just took is not sent twice');
+  await t.KC.syncPins([{ ...pins[0], name: 'Achraf Deux' }]);
+  ok(t.calls.length === 2, 'a renamed person is sent');
+}
+
 console.log('store document refusal toast (dashboard-pwa.js)');
 function loadPwa(lang = 'fr') {
   const toasts = [], on = {};

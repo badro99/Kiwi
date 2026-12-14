@@ -1085,7 +1085,7 @@
 <script defer src="assets/first-sale.js?v=1"></script>
 <!-- Operator feature flags · hides modules the operator toggled off for this
      merchant. Fail-safe: no backend ⇒ nothing changes. See ADMIN.md. -->
-<script defer src="assets/merchant-config.js?v=313"></script>
+<script defer src="assets/merchant-config.js?v=314"></script>
 <!-- Real logged-in identity · swaps the demo owner/business (Rachid · Café Atlas)
      for the account's own via /api/me. No-op for the local demo / staff / operator. -->
   <link rel="stylesheet" href="assets/entitlements.css?v=10">
@@ -2377,7 +2377,7 @@
    elle prend la place de l'assistant classique pour un vrai compte. Script
    injecté plutôt qu'une balise de plus (les coques sont plafonnées) ; il reçoit
    ?setup= d'ici, avant qu'assets/onboarding.js ne nettoie l'adresse. */
-(function () { var s = document.createElement('script'), m = /[?&]setup=(classic|studio)\b/.exec(location.search); s.src = 'assets/setup/studio.js?v=2'; s.async = true; if (m) s.setAttribute('data-setup', m[1]); document.head.appendChild(s); })();
+(function () { var s = document.createElement('script'), m = /[?&]setup=(classic|studio)\b/.exec(location.search); s.src = 'assets/setup/studio.js?v=3'; s.async = true; if (m) s.setAttribute('data-setup', m[1]); document.head.appendChild(s); })();
 </script>
 </body>
 </html>
