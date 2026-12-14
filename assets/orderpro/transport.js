@@ -30,10 +30,10 @@ KiwiOrderMenu.orderProParts.run('transport', function () {
       const modeParam = clean(qs.get('m') || qs.get('mode') || '', 12).toLowerCase();
 
       let readError = null;
-      async function getJSON(url) {
+      async function getJSON(url, cache = 'no-store') {
         readError = null;
         try {
-          const r = await (await import('../request-deadline.mjs')).deadlineFetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+          const r = await (await import('../request-deadline.mjs')).deadlineFetch(url, { headers: { Accept: 'application/json' }, cache });
           if (!r.ok) { readError = { kind: 'http', status: r.status, error: 'http-' + r.status }; return null; }
           try { return await r.json(); }
           catch (error) { readError = { kind: error.message === 'request-timeout' ? 'timeout' : 'response', status: r.status, error: error.message === 'request-timeout' ? 'request-timeout' : 'invalid-json' }; return null; }
@@ -69,7 +69,7 @@ KiwiOrderMenu.orderProParts.run('transport', function () {
         /* The store's published catalogue — the SAME endpoint the QR self-order
            page reads (functions/api/menu.js), so a merchant publishes once and
            both surfaces see it. → { name, type, menu, shop, orderpro } */
-        catalog: () => demo() ? demo().catalog() : getJSON('/api/menu?merchant=' + encodeURIComponent(slug)),
+        catalog: () => demo() ? demo().catalog() : getJSON('/api/menu?merchant=' + encodeURIComponent(slug), 'default'),
         /* Send one order to the caisse queue → { ok, id, number, total, lines } */
         placeOrder: (payload) => demo() ? demo().placeOrder(payload) : postJSON('/api/order', Object.assign({}, payload, { merchant: slug })),
         /* Poll one order's live status → { ok, status, number } */

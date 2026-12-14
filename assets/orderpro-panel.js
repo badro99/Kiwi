@@ -141,7 +141,7 @@
     return out.length ? out : null;
   }
   function loadPlan() {
-    return fetch('/api/store?feature=floorplan&merchant=' + encodeURIComponent(merchant()), { cache: 'no-store', credentials: 'same-origin' })
+    return fetch('/api/store?feature=floorplan&merchant=' + encodeURIComponent(merchant()), { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { planTables = readPlan(j && j.data); return planTables; })
       .catch(function () { return planTables; });
@@ -273,7 +273,7 @@
      * answer that matters, and the same URL their phone hits. */
     function refreshPublished() {
       if (!pubState) return;
-      fetch('/api/menu?merchant=' + encodeURIComponent(merchant()), { cache: 'no-store' })
+      fetch('/api/menu?merchant=' + encodeURIComponent(merchant()))
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (j) {
           if (!j) { pubState.textContent = 'État inconnu (hors ligne ?)'; return; }
@@ -515,7 +515,7 @@
 
   async function getJSON(url) {
     try {
-      var r = await fetch(url, { cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      var r = await fetch(url, { cache: url.startsWith('/api/store?') ? 'default' : 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' } });
       var j = await r.json().catch(function () { return null; });
       return r.ok ? j : Object.assign({ ok: false, status: r.status }, j || {});
     } catch (_) { return null; }

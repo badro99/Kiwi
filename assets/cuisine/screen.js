@@ -464,7 +464,7 @@
     var m = (window.KiwiKitchenRelay && KiwiKitchenRelay.merchant && KiwiKitchenRelay.merchant()) || ((venue() || {}).merchant) || '';
     if (!m) return;
     S.stationsAt = Date.now();
-    fetchTimed('/api/menu?merchant=' + encodeURIComponent(m), { cache: 'no-store' })
+    fetchTimed('/api/menu?merchant=' + encodeURIComponent(m))
       .then(function (j) {
         /* Injoignable : on garde ce qu'on a, et le sondage retentera. */
         S.stationsOk = !!j;

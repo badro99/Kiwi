@@ -81,8 +81,8 @@ var SHELL = [
   '/assets/clients-audit.js?v=10',
   '/assets/caisse-print-recovery.js?v=12',
   '/assets/printer-health.js?v=3',
-  '/assets/printer/station-backup.js?v=4',
-  '/assets/printer/print-diag.js?v=3',
+  '/assets/printer/station-backup.js?v=5',
+  '/assets/printer/print-diag.js?v=4',
   '/assets/printer/storage-relief.js?v=2',
   '/assets/loyalty-rules.js?v=18',
   '/assets/clients-store-vault.js?v=36',
@@ -118,8 +118,8 @@ var SHELL = [
   '/assets/planning/pay-statement-archive.js?v=8',
   '/assets/planning/corrections.js?v=3',
   '/assets/orderpro/draft.js?v=5',
-  '/assets/orderpro/transport.js?v=17',
-  '/assets/orderpro-page.js?v=52',
+  '/assets/orderpro/transport.js?v=18',
+  '/assets/orderpro-page.js?v=53',
   '/assets/orderpro/money.js?v=4',
   '/assets/orderpro/payment.js?v=13',
   '/assets/orderpro/cart.js?v=6',
@@ -247,7 +247,7 @@ var SHELL = [
   /* Ses styles et son code, sortis de la page tels quels : sans eux, la page
      rouverte hors ligne serait nue et morte. */
   '/assets/cuisine/screen.css?v=1',
-  '/assets/cuisine/screen.js?v=1',
+  '/assets/cuisine/screen.js?v=2',
   /* La page publique de réservation. Elle vit sur le même domaine, donc CE
      service worker la sert : sans elle dans la coquille, une cliente hors
      ligne recevait le tableau de bord du patron. Elle est légère (une page,
@@ -300,7 +300,7 @@ var SHELL = [
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
   '/assets/pages/dashboard-startup.js?v=562',
-  '/assets/pages/dashboard-loader.js?v=205',
+  '/assets/pages/dashboard-loader.js?v=206',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=16',
   '/assets/hotel/reception-shift.js?v=3',
@@ -624,7 +624,7 @@ var SHELL = [
   '/assets/salle-scan.js?v=16',
   // OrderPro · publisher + NFC panel (dashboard), inbox (caisse).
   '/assets/orderpro-publish.js?v=10',
-  '/assets/orderpro-panel.js?v=6',
+  '/assets/orderpro-panel.js?v=7',
   '/assets/orderpro-inbox.js?v=57',
   '/assets/service-requests.js?v=8',
   '/assets/owner-ask.js?v=4',
@@ -635,7 +635,7 @@ var SHELL = [
   /* File locale durable et dédupliquée des bons cuisine. Sans ce module hors
      ligne, une commande prise pendant une coupure pourrait atteindre la
      cuisine à l'écran sans jamais sortir sur la thermique. */
-  '/assets/kitchen-print-queue.js?v=51',
+  '/assets/kitchen-print-queue.js?v=52',
   '/assets/food-production-print.js?v=2',
   '/assets/pos-sale.js?v=46',
   '/assets/pos-dispatch.js?v=707',
@@ -724,7 +724,7 @@ var SHELL = [
   '/assets/pos-boutique/gift-card.js?v=3',
   '/assets/wallet-link.js?v=1',
   '/assets/wallet-till.js?v=7',
-  '/assets/wallet-dashboard.js?v=16',
+  '/assets/wallet-dashboard.js?v=17',
   '/assets/loyalty-performance.js?v=1',
   '/assets/pos-boutique/till-clock.js?v=2',
   '/assets/pos-boutique/avoir-undo.js?v=1',
@@ -802,7 +802,7 @@ var SHELL = [
   '/assets/pos-maison/inventory.js?v=269',
   '/assets/pos-maison.js?v=356',
   '/assets/caisse-pairing.js?v=94',
-  '/assets/caisse-doctor.js?v=1',
+  '/assets/caisse-doctor.js?v=2',
   /* Réimprimer un ticket. Dans la coquille hors-ligne parce que c'est un geste
      de panne : le rouleau bourre, le réseau est tombé, et c'est précisément là
      qu'il faut pouvoir ressortir le ticket. Un bouton de secours qui a besoin du
