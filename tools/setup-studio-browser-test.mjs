@@ -25,7 +25,7 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 const profiles = [];
 /* The till codes reach the server through POST /api/config (merchant-config.js › syncPins).
  * It refuses them first, then takes them: the done screen must follow the server. */
-let acceptCodes = false; const codeBatches = [];
+let acceptCodes = false; const codeBatches = []; let configPosts = 0;
 const server = http.createServer((rq, rs) => {
   const u = new URL(rq.url, 'http://local');
   if (u.pathname === '/api/account/signup-profile' && rq.method === 'POST') {
@@ -33,6 +33,7 @@ const server = http.createServer((rq, rs) => {
     return;
   }
   if (u.pathname === '/api/config' && rq.method === 'POST') {
+    configPosts++;
     let body = ''; rq.on('data', (c) => { body += c; }); rq.on('end', () => {
       let pins = null; try { pins = JSON.parse(body).pins; } catch (_) {}
       if (!Array.isArray(pins) || !acceptCodes) { rs.writeHead(503, { 'Content-Type': 'application/json' }); rs.end('{"error":"offline"}'); return; }
@@ -258,6 +259,58 @@ await tests.run('fr-phone-studio-fits', async (t) => {
   await page.click('[data-ks-sheet-close]');
   assert.equal(await page.$eval('.ks-space', (el) => getComputedStyle(el).display), 'none', 'the close button shuts the sheet');
   assert.equal(await page.$eval('[data-ks-pulse]', (el) => el.getAttribute('aria-expanded')), 'false');
+});
+
+/* ?setup=preview : the whole setup on a throwaway state. Nothing may reach the
+ * server (no profile, no codes), the team and the classic draft stay as they
+ * were, and leaving reloads the page without the parameter. */
+await tests.run('fr-desktop-preview-saves-nothing', async (t) => {
+  // coverage: surface=onboarding locale=fr viewport=desktop
+  const ctx = await browser.createBrowserContext();
+  t.defer(() => ctx.close());
+  const page = t.watch(await ctx.newPage());
+  await page.setViewport({ width: 1440, height: 900 });
+  await page.setBypassServiceWorker(true);
+  await page.evaluateOnNewDocument(() => { localStorage.setItem('kiwiLang', 'fr'); localStorage.removeItem('kiwiSkin2027:dashboard'); });
+  await page.goto(base + '/dashboard.html?setup=preview', { waitUntil: 'load' });
+  await page.waitForSelector('.ks-root.preview .ks-h', { timeout: 20000 });
+  const keys = () => page.evaluate(() => ({ team: JSON.stringify((window.__kiwiTeamV2 || {}).byVenue || {}), setup: Object.keys(localStorage).filter((k) => /^kiwiSetup|^kiwiOnboard|^kiwiPins$|^kiwiBizName$|^kiwiOwnerName$/.test(k)).sort() }));
+  const before = await keys();
+  const profilesBefore = profiles.length, postsBefore = configPosts;
+  assert.match(await page.$eval('[data-ks-trial]', (el) => el.textContent), /Essai.*rien n’est enregistré/s, 'every screen says it is a trial');
+
+  t.step('walk it with a team member');
+  await type(page, '[data-ks-f="ownerName"]', 'Salma');
+  await type(page, '[data-ks-f="bizName"]', 'Café Essai');
+  if (!(await page.$('[data-ks-trade="cafe"]')) && (await page.$('[data-ks-trade-all]'))) await page.click('[data-ks-trade-all]');
+  await page.click('[data-ks-trade="cafe"]');
+  await type(page, '[data-ks-f="city"]', 'Tanger');
+  await next(page); await next(page);
+  await type(page, '[data-ks-pin-code="0"]', '4821');
+  await page.click('[data-ks-add]');
+  await type(page, '[data-ks-pin-name="1"]', 'Imane');
+  await page.select('[data-ks-pin-job="1"]', 'Barista');
+  await type(page, '[data-ks-pin-code="1"]', '6043');
+  await next(page); await next(page); await next(page);
+  await page.click('[data-ks-next]');
+  await page.waitForSelector('.ks-done', { timeout: 20000 });
+  await shot(page, '8-preview-done');
+  const done = await page.$eval('.ks-done', (el) => el.textContent);
+  assert.match(done, /Café Essai est prêt/, 'the trial ends on the same success screen');
+  assert.match(done, /rien n’a été enregistré/, 'which says nothing was saved');
+  assert.match(done, /Café Essai serait créé/, "the result lines speak in the conditional");
+  assert.doesNotMatch(done, /codes actifs|est créé/, "and claim nothing was created");
+  assert.equal(await page.$('[data-ks-see-team]'), null, 'no « Voir mon équipe »: nobody was added');
+  assert.equal(await page.$('[data-ks-import]'), null, 'no import from a trial');
+
+  t.step('nothing was written');
+  assert.equal(profiles.length, profilesBefore, 'no signup profile sent');
+  assert.equal(configPosts, postsBefore, 'no codes sent');
+  assert.deepEqual(await keys(), before, 'team, draft and setup keys unchanged on this device');
+
+  t.step('leave the trial');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('[data-ks-enter]')]);
+  assert.equal(new URL(page.url()).searchParams.has('setup'), false, 'leaving reloads the page without ?setup');
 });
 
 await browser.close();

@@ -375,7 +375,7 @@
     spaceKeys = seen;
   }
 
-  function keepSetup() { try { localStorage.setItem(SETUP_KEY, JSON.stringify(S.setup || {})); } catch (_) {} }
+  function keepSetup() { if (isPreview()) return; try { localStorage.setItem(SETUP_KEY, JSON.stringify(S.setup || {})); } catch (_) {} }
   function go(n) {
     at = Math.max(0, Math.min(STEPS.length - 1, n)); shownRow = {};
     try { kit.save(); } catch (_) {}
@@ -434,6 +434,16 @@
        mémoire, puis le propriétaire, dont le poste par défaut est déjà
        « Propriétaire ». Ce dernier ajout déclenche l'enregistrement normal
        d'Équipe, qui garde donc tous les postes, et les envoie au serveur. */
+    /* L'essai (?setup=preview) : la même animation et le même écran final, sans
+       rien créer ni envoyer. Les codes comptent comme pris, l'écran le dit. */
+    if (isPreview()) {
+      try { out = await kit.finish(); } catch (_) { out = { vid: 'preview' }; }
+      clearInterval(timer);
+      result = { vid: 'preview', preview: true, codesSaved: codes().length ? true : null, profileSaved: true };
+      main.innerHTML = progressView(4);
+      setTimeout(function () { main.innerHTML = progressView(5); setTimeout(showDone, 450); }, 420);
+      return;
+    }
     var team = window.KiwiTeam, importMembers = team && team.importMembers, t0 = Date.now();
     var titleOf = function (name, code) {
       var m = S.pins.find(function (x) { return String(x.name || '').trim() === String(name || '').trim() && (x.code || '') === (code || ''); });
@@ -486,12 +496,12 @@
   function doneLines(T, s) {
     var codesN = codes().length;
     var line = function (glyph, text, cls, action) { return '<li class="' + (cls || '') + '"><span>' + icon(glyph, 18) + '</span><p>' + esc(text) + '</p>' + (action || '') + '</li>'; };
-    return line('storefront', fill(T.dVenue, { biz: S.bizName }))
+    return line('storefront', fill(isPreview() ? T.pvVenue : T.dVenue, { biz: S.bizName }))
       /* Équipe et codes sont dans les tuiles ; la liste ne garde que ce qui demande un geste. */
       + (result.teamImportFailed ? line('close', T.dTeamFail, 'warn') : '')
       + (!codesN ? '' : result.codesSaved === false ? line('warning', fill(codesN > 1 ? T.dCodesFailP : T.dCodesFail, { n: codesN }), 'warn', codeSync ? '<button type="button" class="ks-btn ghost sm" data-ks-retry-codes>' + icon('refresh', 16) + t('retryCodes') + '</button>' : '')
         : result.codesSaved ? '' : line('key', fill(codesN > 1 ? T.dCodesLocalP : T.dCodesLocal, { n: codesN })))
-      + line('tune', fill(T.dWork, { trade: tradeLabel(S.typeId) }))
+      + line('tune', fill(isPreview() ? T.pvWork : T.dWork, { trade: tradeLabel(S.typeId) }))
       + (files.catalog ? line('upload', catalogCount() ? fill(catalogCount() > 1 ? T.dImportN : T.dImport1, { n: catalogCount() }) : T.dImport, '', importBtn('catalog', T)) : '')
       + (files.history.length ? line('history', fill(files.history.length > 1 ? T.dHistoryN : T.dHistory1, { n: files.history.length }), '', importBtn('history', T)) : '')
       + (s.importHelp ? line('campaign', T.dHelp) : '');
@@ -501,13 +511,14 @@
     var people = result.teamImportFailed ? 1 : S.pins.length, codesN = codes().length, s = setup();
     var third = family() === 'food' && Number(s.tables) > 0 ? [Number(s.tables), T.statTables] : [modules().length, T.toolsP.replace('{n}', '').trim()];
     var tile = function (num, label, cls) { return '<div class="ks-stat' + (cls ? ' ' + cls : '') + '"><b>' + (cls === 'warn' ? icon('warning', 22) : '') + esc(String(num)) + '</b><span>' + esc(label) + '</span></div>'; };
-    return '<div class="ks-stats">' + tile(people, T.statPeople)
-      + tile(codesN, result.codesSaved === false ? T.statCodesOff : T.statCodes, result.codesSaved === false ? 'warn' : '')
+    return '<div class="ks-stats">' + tile(people, isPreview() ? T.pvPeople : T.statPeople)
+      + tile(codesN, isPreview() ? T.pvCodes : result.codesSaved === false ? T.statCodesOff : T.statCodes, result.codesSaved === false ? 'warn' : '')
       + tile(third[0], third[1]) + '</div>';
   }
   /* Combien de lignes d'articles le fichier porte (lu à l'import, sans rien écrire). */
   function catalogCount() { return files.catalogInfo && files.catalogInfo.rows > 0 ? files.catalogInfo.rows : 0; }
   function importBtn(kind, T) {
+    if (isPreview()) return '';
     var done = imported[kind];
     return '<button type="button" class="ks-btn ' + (done ? 'done' : 'ghost') + ' sm" data-ks-import="' + kind + '"' + (done ? ' disabled' : '') + '>' + icon(done ? 'check' : kind === 'history' ? 'history' : 'upload', 16) + esc(done ? T.imported : kind === 'history' ? T.importHistory : T.importCatalog) + '</button>';
   }
@@ -526,16 +537,19 @@
     /* Une chose restée en route (codes refusés, équipe non remplie) : l'écran
        ne fête pas, il dit « presque » et montre quoi faire. */
     var partial = result.codesSaved === false || !!result.teamImportFailed;
-    var crew = S.pins.length > 1 && !result.teamImportFailed;
+    var crew = S.pins.length > 1 && !result.teamImportFailed && !isPreview();
     root.querySelector('[data-ks-main]').innerHTML = '<div class="ks-done' + (partial ? ' partial' : '') + '"><div class="ks-done-mark" aria-hidden="true">' + icon(partial ? 'warning' : 'check', 34) + '</div>'
-      + '<h1 class="ks-h">' + (partial ? (name ? t('almostTitle', { name: name }) : t('almostTitleAnon')) : (S.bizName ? (name ? t('doneTitleBiz', { name: name, biz: S.bizName }) : t('doneTitleBizAnon', { biz: S.bizName })) : name ? t('doneTitle', { name: name }) : t('doneTitleAnon'))) + '</h1><p class="ks-sub">' + t(partial ? 'almostSub' : 'doneSub') + '</p>'
+      + '<h1 class="ks-h">' + (partial ? (name ? t('almostTitle', { name: name }) : t('almostTitleAnon')) : (S.bizName ? (name ? t('doneTitleBiz', { name: name, biz: S.bizName }) : t('doneTitleBizAnon', { biz: S.bizName })) : name ? t('doneTitle', { name: name }) : t('doneTitleAnon'))) + '</h1><p class="ks-sub">' + t(isPreview() ? 'previewDone' : partial ? 'almostSub' : 'doneSub') + '</p>'
       + doneStats(T) + '<ul class="ks-results">' + lines + '</ul>'
       + '<div class="ks-foot end">' + (crew ? '<button type="button" class="ks-btn ghost" data-ks-see-team>' + icon('group', 18) + t('seeTeam') + '</button>' : '')
-      + '<button type="button" class="ks-btn primary" data-ks-enter>' + t('enter') + icon('arrow_forward', 18) + '</button></div></div>';
+      + (isPreview() ? '<button type="button" class="ks-btn ghost" data-ks-again>' + icon('refresh', 18) + t('previewAgain') + '</button>'
+        + '<button type="button" class="ks-btn primary" data-ks-enter>' + t('previewLeave') + icon('arrow_forward', 18) + '</button>'
+        : '<button type="button" class="ks-btn primary" data-ks-enter>' + t('enter') + icon('arrow_forward', 18) + '</button>') + '</div></div>';
     softRender();
     var b = root.querySelector('[data-ks-enter]'); if (b) b.focus();
   }
   function enter(then) {
+    if (isPreview()) { if (opts0.leave) opts0.leave(); return; }
     var el = root; root = null;
     if (el) { el.classList.add('out'); setTimeout(function () { el.remove(); }, 320); }
     document.documentElement.style.overflow = '';
@@ -557,6 +571,7 @@
     var d = t.dataset;
     if (d.ksNext != null) { var p = problem(STEPS[at]); if (p) { flash(p); return; } if (at === STEPS.length - 1) create(); else go(at + 1); return; }
     if (d.ksBack != null) { go(at - 1); return; }
+    if (d.ksAgain != null) { location.reload(); return; }
     if (d.ksJump != null) { go(+d.ksJump); return; }
     if (d.ksRetryCodes != null) { retryCodes(t); return; }
     /* Téléphone : la pastille ouvre l'espace en entier, par-dessus les questions. */
@@ -664,7 +679,7 @@
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-label', tx().brand);
-    root.innerHTML = '<div class="ks-shell"><section class="ks-scroll"><header class="ks-top"><img class="ks-logo light" src="/images/kiwi-logo-ink.svg" alt="Kiwi"/><img class="ks-logo dark" src="/images/kiwi-logo.svg" alt=""/><button type="button" class="ks-pulse" data-ks-pulse aria-expanded="false"></button></header><div class="ks-main" data-ks-main></div></section>'
+    root.innerHTML = '<div class="ks-shell"><section class="ks-scroll"><header class="ks-top"><img class="ks-logo light" src="/images/kiwi-logo-ink.svg" alt="Kiwi"/><img class="ks-logo dark" src="/images/kiwi-logo.svg" alt=""/><span class="ks-trial" data-ks-trial>' + icon('visibility', 16) + '<b>' + esc(tx().previewBadge) + '</b><span>' + esc(tx().previewBadgeMore) + '</span></span><button type="button" class="ks-pulse" data-ks-pulse aria-expanded="false"></button></header><div class="ks-main" data-ks-main></div></section>'
       + '<aside class="ks-space" aria-label="' + esc(tx().rBiz) + '"><div class="ks-space-glow" aria-hidden="true"></div><button type="button" class="ks-sheet-x" data-ks-sheet-close aria-label="' + esc(tx().close) + '">' + icon('close', 20) + '</button><div data-ks-space></div></aside></div>';
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
@@ -676,22 +691,24 @@
   }
 
   /* Appelé par assets/setup/studio.js une fois les fichiers chargés. */
-  var onClose = null;
+  var onClose = null, opts0 = {};
+  function isPreview() { return !!(kit && kit.preview); }
   function start(k, opts, shell, closed) {
-    kit = k; S = k.state; onClose = closed || null;
-    if (!S.typeId && window.KiwiMe && window.KiwiMe.trade) S.typeId = window.KiwiMe.trade;
+    kit = k; S = k.state; onClose = closed || null; opts0 = opts || {};
+    if (!isPreview() && !S.typeId && window.KiwiMe && window.KiwiMe.trade) S.typeId = window.KiwiMe.trade;
     /* L'assistant classique prépare trois lignes vides (gérant, deux employés).
        Ici l'équipe part du propriétaire seul : chaque personne ajoutée arrive
        avec un code. Une ligne déjà nommée ou codée (brouillon) reste. */
     if (Array.isArray(S.pins)) S.pins = S.pins.filter(function (p, i) { return i === 0 || String(p.name || '').trim() || /^\d{4}$/.test(p.code || ''); });
     /* Les réponses du métier ne passent pas par le brouillon de l'assistant
        (scellé) : elles ont leur copie sur l'appareil, reprise au rechargement. */
-    if (!S.setup || !Object.keys(S.setup).length) { try { var kept = JSON.parse(localStorage.getItem(SETUP_KEY) || 'null'); if (kept && typeof kept === 'object') S.setup = kept; } catch (_) {} }
+    if (!isPreview() && (!S.setup || !Object.keys(S.setup).length)) { try { var kept = JSON.parse(localStorage.getItem(SETUP_KEY) || 'null'); if (kept && typeof kept === 'object') S.setup = kept; } catch (_) {} }
     ensureOwner();
     phase = 'steps'; result = null; imported = {}; shownStep = ''; spaceKeys = null; tradesOpen = !S.typeId; showCodes = false; shownRow = {};
     at = opts && typeof opts.startStep === 'number' ? Math.max(0, Math.min(STEPS.length - 1, opts.startStep - 2)) : 0;
     if (shell && shell.parentNode) shell.remove();
     if (!root) build();
+    root.classList.toggle('preview', isPreview());
     document.documentElement.style.overflow = 'hidden';
     render();
   }

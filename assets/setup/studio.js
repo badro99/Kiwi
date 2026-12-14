@@ -12,18 +12,25 @@
   'use strict';
   var FILES = [
     '/assets/gate/icons.js?v=1',
-    '/assets/setup/studio-data.js?v=1',
+    '/assets/setup/studio-data.js?v=2',
     '/assets/setup/studio-import.js?v=1',
-    '/assets/setup/studio-app.js?v=1',
+    '/assets/setup/studio-app.js?v=2',
   ];
-  var CSS = '/assets/setup/studio.css?v=1';
+  var CSS = '/assets/setup/studio.css?v=2';
   var classic = false;
   /* Lu au chargement : assets/onboarding.js efface la requête (?onboarding=1)
      avant d'ouvrir l'installation. */
   var me = document.currentScript;
-  var asked = (me && me.getAttribute('data-setup')) || (/[?&]setup=(classic|studio)\b/.exec(location.search || '') || [])[1] || '';
+  var asked = (me && me.getAttribute('data-setup')) || (/[?&]setup=(classic|studio|preview|essai)\b/.exec(location.search || '') || [])[1] || '';
+  /* ?setup=preview (ou ?setup=essai) : l'installation complète, pour voir, sur
+     n'importe quel compte, démo ou console. Elle tourne sur un état jetable
+     (previewKit) : pas de brouillon, pas d'établissement créé, pas d'équipe,
+     pas de codes envoyés, pas de réponses au serveur. Fermer recharge la page
+     telle qu'elle était. */
+  var preview = asked === 'preview' || asked === 'essai';
 
   function wanted() {
+    if (preview) return true;
     if (classic || asked === 'classic') return false;
     if (asked === 'studio') return true;
     var me = window.KiwiMe;
@@ -85,11 +92,39 @@
     });
     return true;
   }
+  /* Le kit de l'essai : la même forme que window.KiwiOnboarding.kit, mais un
+     état neuf à part et aucune écriture. finish() répond comme une création
+     réussie sans rien créer. */
+  function previewKit() {
+    var S = { step: 0, ownerName: '', bizName: '', typeId: '', venueCount: 1, city: '', teamSize: 1, teamGiven: false, goals: [], dailyGoal: '',
+      pins: [{ role: 'owner', name: '', code: '' }], setup: {} };
+    var none = function () {};
+    return {
+      preview: true, state: S,
+      save: function () { return true; },
+      dailyGoal: function () { var raw = String(S.dailyGoal == null ? '' : S.dailyGoal).trim().replace(',', '.'); var n = Number(raw); return raw && isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0; },
+      finish: function () { return new Promise(function (ok) { setTimeout(function () { ok({ vid: 'preview', preview: true }); }, 1400); }); },
+      enter: none, done: none,
+    };
+  }
+  /* Fermer l'essai : la page revient comme avant, sans le paramètre. */
+  function leavePreview() {
+    try { var q = new URLSearchParams(location.search); q.delete('setup'); var rest = q.toString(); location.replace(location.pathname + (rest ? '?' + rest : '') + location.hash); } catch (_) { location.reload(); }
+  }
+  var previewMounted = false;
   function takeOver(node) {
     var ob = window.KiwiOnboarding;
-    if (node && node.classList && node.classList.contains('kob-root') && ob && ob.kit) mount(ob.kit, {}, node);
+    if (!(node && node.classList && node.classList.contains('kob-root'))) return;
+    if (preview) {
+      /* L'assistant classique s'ouvre aussi (compte neuf, démo) : il reste
+         masqué sous l'essai, qui ne touche pas à son état. */
+      node.style.display = 'none'; node.setAttribute('inert', ''); node.setAttribute('aria-hidden', 'true');
+      return;
+    }
+    if (ob && ob.kit) mount(ob.kit, {}, node);
   }
   function watch() {
+    if (preview && !previewMounted) { previewMounted = true; mount(previewKit(), { preview: true, leave: leavePreview }, null); }
     takeOver(document.querySelector('.kob-root'));
     new MutationObserver(function (recs) {
       for (var i = 0; i < recs.length; i++) for (var j = 0; j < recs[i].addedNodes.length; j++) takeOver(recs[i].addedNodes[j]);
@@ -97,5 +132,5 @@
   }
   if (document.body) watch(); else document.addEventListener('DOMContentLoaded', watch);
 
-  window.KiwiSetupStudio = { mount: mount, wanted: wanted, load: load };
+  window.KiwiSetupStudio = { mount: mount, wanted: wanted, load: load, preview: preview };
 })();

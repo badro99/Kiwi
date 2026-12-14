@@ -2377,7 +2377,7 @@
    elle prend la place de l'assistant classique pour un vrai compte. Script
    injecté plutôt qu'une balise de plus (les coques sont plafonnées) ; il reçoit
    ?setup= d'ici, avant qu'assets/onboarding.js ne nettoie l'adresse. */
-(function () { var s = document.createElement('script'), m = /[?&]setup=(classic|studio)\b/.exec(location.search); s.src = 'assets/setup/studio.js?v=1'; s.async = true; if (m) s.setAttribute('data-setup', m[1]); document.head.appendChild(s); })();
+(function () { var s = document.createElement('script'), m = /[?&]setup=(classic|studio)\b/.exec(location.search); s.src = 'assets/setup/studio.js?v=2'; s.async = true; if (m) s.setAttribute('data-setup', m[1]); document.head.appendChild(s); })();
 </script>
 </body>
 </html>
