@@ -19,6 +19,7 @@
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 import { tenantFor } from '../_private.js';
+import { pollBridge } from './_poll.js';
 import { keepsAwake, keepAwakeProbe } from './_keep-awake.js';
 import {
   BRIDGE_ONLINE_MS, JOB_TTL_MS, EXPIRED_RETENTION_MS, MAX_DATA_B64, CLAIM_BATCH, randomHex,
@@ -123,28 +124,29 @@ export async function onRequestGet(context) {
 
   /* ── le pont vient chercher du travail ───────────────────────────────────── */
   if (/^Bearer\s/i.test(request.headers.get('Authorization') || '')) {
-    const bridge = await bridgeFromRequest(request, env);
-    if (bridge === undefined) return dbDown(request);
-    if (!bridge) return relayJson({ ok: false, error: 'unauthorized' }, 401, request);
     const seen = bridgeVersionFrom(request);
     try {
-      const swept = await env.DB.batch([
-        env.DB.prepare('UPDATE print_bridges SET last_seen_ts = ?, version = COALESCE(?, version) WHERE id = ?')
-          .bind(t, seen ? seen.version : null, bridge.id),
-        env.DB.prepare(`UPDATE print_jobs SET status = 'expired', done_ts = ? WHERE merchant = ? AND status = 'queued' AND expires_ts <= ?`)
-          .bind(t, bridge.merchant, t),
-        /* A claimed ticket whose lease elapsed may have reached paper before
-         * the bridge lost its ACK. Quarantine it as evidence, never as safe
-         * work: a bridge restart must not print an ambiguous ticket twice. */
-        env.DB.prepare(`UPDATE print_jobs SET status = 'uncertain', error = ?
-          WHERE merchant = ? AND status = 'claimed' AND claimed_ts <= ?`)
-          .bind(UNCERTAIN_OUTPUT, bridge.merchant, t - CLAIM_LEASE_MS),
-      ]);
-      /* Veille (_watch.js) : un ticket pris sans accusé dans le bail ouvre une
-       * tâche opérateur et prévient l'équipe, une fois par jour de service. */
-      const lapsed = Number(swept && swept[2] && swept[2].meta && swept[2].meta.changes) || 0;
-      const who = { bridge: bridge.name || bridge.id, version: seen ? seen.version : (bridge.version || '') };
-      if (lapsed > 0) later(context, raisePrintIncident(env, bridge.merchant, 'stuck', { ...who, count: lapsed }, t));
+      const bridge = await pollBridge(request, env, seen ? seen.version : null, t, t - CLAIM_LEASE_MS, t - ACTIVE_WINDOW_MS);
+      if (bridge === undefined) return dbDown(request);
+      if (!bridge) return relayJson({ ok: false, error: 'unauthorized' }, 401, request);
+
+      /* On sonde les deux échéances à chaque tour, sans écriture sur la file
+       * tant que rien n'est dû. Une réclamation sans accusé a pu sortir sur
+       * papier : la mettre à part, jamais la resservir automatiquement. */
+      const who = { bridge: bridge.name || bridge.id, version: bridge.version || '' };
+      if (bridge.expired || bridge.lapsed) {
+        const sweep = [];
+        if (bridge.expired) sweep.push(env.DB.prepare(
+          "UPDATE print_jobs SET status = 'expired', done_ts = ? WHERE merchant = ? AND status = 'queued' AND expires_ts <= ?"
+        ).bind(t, bridge.merchant, t));
+        if (bridge.lapsed) sweep.push(env.DB.prepare(
+          "UPDATE print_jobs SET status = 'uncertain', error = ? WHERE merchant = ? AND status = 'claimed' AND claimed_ts <= ?"
+        ).bind(UNCERTAIN_OUTPUT, bridge.merchant, t - CLAIM_LEASE_MS));
+        const swept = await env.DB.batch(sweep);
+        // Seul le pont qui a effectivement changé ces lignes donne l'alerte.
+        const lapsed = bridge.lapsed && Number(swept[sweep.length - 1]?.meta?.changes);
+        if (lapsed > 0) later(context, raisePrintIncident(env, bridge.merchant, 'stuck', { ...who, count: lapsed }, t));
+      }
       /* Une imprimante morte ne bloque pas les autres (Browse, 23 nov. 2026 :
        * reçus en panne, tickets cuisine servis 7 à 10 min en retard). Un pont
        * imprime en série et chaque essai vers une imprimante éteinte lui coûte
@@ -152,7 +154,7 @@ export async function onRequestGet(context) {
        * passait donc devant tout ticket neuf, cinq par tour. Désormais : les
        * tickets neufs d'abord, une seule reprise par tour, et pas de réveil
        * vers une imprimante dont un ticket est en reprise. */
-      const rs = await env.DB.prepare(
+      const rs = bridge.pending ? await env.DB.prepare(
         `UPDATE print_jobs SET status = 'claimed', claimed_ts = ?, bridge_id = ?
           WHERE id IN (SELECT id FROM (
                         SELECT id, error, created_ts,
@@ -168,7 +170,7 @@ export async function onRequestGet(context) {
                         WHERE error IS NULL OR nth = 1
                         ORDER BY error IS NOT NULL, created_ts LIMIT ${CLAIM_BATCH})
           RETURNING id, kind, target, data_b64, error, created_ts`
-      ).bind(t, bridge.id, bridge.merchant, t, bridge.id, t, bridge.id).all();
+      ).bind(t, bridge.id, bridge.merchant, t, bridge.id, t, bridge.id).all() : { results: [] };
       /* Un ticket réclamé tard : pont occupé ou bloqué ailleurs. Un wake ou un
        * probe n'attend personne au comptoir. */
       let waitMs = 0;
@@ -190,9 +192,7 @@ export async function onRequestGet(context) {
        * 1.0.4 it polled every second regardless). */
       let poll = 250;
       if (!jobs.length) {
-        const recent = keepsAwake(bridge.merchant) || await env.DB.prepare(
-          'SELECT 1 AS hit FROM print_jobs WHERE merchant = ? AND created_ts > ? LIMIT 1'
-        ).bind(bridge.merchant, t - ACTIVE_WINDOW_MS).first();
+        const recent = keepsAwake(bridge.merchant) || bridge.recent;
         poll = recent ? ACTIVE_POLL_MS : (IDLE_POLL_BY_MERCHANT[bridge.merchant] || IDLE_POLL_MS);
         /* Browse : une imprimante restée muette une minute reçoit un probe (_keep-awake.js). */
         const probe = probesOn(env) ? await keepAwakeProbe(env, bridge.merchant, bridge.id, t).catch(() => null) : null;

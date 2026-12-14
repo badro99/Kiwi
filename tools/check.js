@@ -1661,6 +1661,7 @@ section('Whole-project regressions');
     'menu-rules-properties-test.mjs',
     'recipes-schema-parity-test.mjs',
     'print-slow-bridge-test.mjs',
+    'print-poll-parity-test.mjs',
     'print-hub-lease-test.mjs',
     'print-hub-resume-test.mjs',
     'service-draft-durability-test.mjs', 'serveur-orphan-batches-test.mjs',
