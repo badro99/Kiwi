@@ -23,6 +23,26 @@ import { isOperator, isSeniorOperator, slugMerchant, accountSlug, json, operator
 import { businessDayStart } from '../_business-day.js';
 import { normalizePhone, phoneKey } from '../_phone.js';
 
+/* Une ligne lisible pour l'équipe : métier, taille, équipe, ancienne caisse, aide. */
+const BEFORE_FR = { none: 'démarre', cahier: 'cahier', excel: 'Excel', caisse: 'autre caisse' };
+const HEARD_FR = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', google: 'Google', bouche: 'bouche-à-oreille', commercial: 'conseiller Kiwi', autre: 'autre' };
+function setupSummary(p) {
+  if (!p || typeof p !== 'object') return '';
+  const a = p.answers || {};
+  const bits = [];
+  if (p.trade) bits.push(p.trade);
+  if (a.tables) bits.push(a.tables + ' tables');
+  if (a.rooms) bits.push(a.rooms + ' chambres');
+  if (a.stations) bits.push(a.stations + ' postes');
+  if (a.tills > 1) bits.push(a.tills + ' caisses');
+  if (p.teamSize) bits.push(p.teamSize + (p.teamSize > 1 ? ' personnes' : ' personne'));
+  if (p.before) bits.push('avant : ' + (BEFORE_FR[p.before] || p.before) + (p.tillName ? ' (' + p.tillName + ')' : ''));
+  if (p.files && (p.files.catalog || p.files.history)) bits.push('fichiers à importer');
+  if (p.importHelp) bits.push('VEUT DE L\'AIDE POUR L\'IMPORT');
+  if (p.heard) bits.push('connu par ' + (HEARD_FR[p.heard] || p.heard));
+  return bits.join(' · ').slice(0, 300);
+}
+
 export async function onRequestGet(context) {
   const { request, env } = context;
   if (!(await isOperator(request, env))) return json({ error: 'forbidden' }, 403);
@@ -142,6 +162,11 @@ export async function onRequestGet(context) {
     const phoneById = new Map((contacts.results || []).map(r => {
       try { const p = normalizePhone(JSON.parse(r.data).phone); return [r.merchant, p]; } catch (_) { return [r.merchant, '']; }
     }));
+    /* Ce que le commerçant a répondu à l'installation (api/account/signup-profile.js). */
+    const profiles = await env.DB.prepare("SELECT merchant, data FROM store_docs WHERE feature = 'signup-profile'").all().catch(() => null); /* pas de profil : la console continue */
+    const profileById = new Map(((profiles && profiles.results) || []).map(r => {
+      try { return [String(r.merchant).replace(/^account:/, ''), JSON.parse(r.data)]; } catch (_) { return [r.merchant, null]; }
+    }));
     const byId = new Map();
     for (const a of (accts.results || [])) {
       byId.set(a.id, a);
@@ -176,6 +201,7 @@ export async function onRequestGet(context) {
         r.requested_period = ['monthly', 'annual'].includes(requested.period) ? requested.period : null;
       }
       r.phone = phoneById.get(aid) || '';
+      r.signup_summary = setupSummary(profileById.get(aid));
       r.phone_key = r.phone ? phoneKey(r.phone) : '';   // chiffres avec indicatif, pour wa.me
       r.owner = a.email || '';
       r.owner_name = a.name || '';

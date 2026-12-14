@@ -12,6 +12,15 @@ import { normalizePhone } from '../api/_phone.js';   // même règle que le form
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
+/* Le métier et la ville donnés sur la porte (functions/_auth-page.js, étape 1),
+ * rangés avec le numéro : la console opérateur les lit (api/admin/clients.js). */
+const TRADE_IDS = ['restaurant', 'cafe', 'fastfood', 'bakery', 'pizzeria', 'traiteur', 'foodtruck', 'boutique', 'epicerie', 'pharmacie', 'librairie', 'fleuriste', 'maison', 'pressing', 'autre', 'spa', 'coiffure', 'sport', 'hotel'];
+function signupContext(body) {
+  const trade = TRADE_IDS.includes(body && body.trade) ? body.trade : '';
+  const city = String((body && body.city) || '').replace(/[<>]/g, '').trim().slice(0, 60);
+  return { ...(trade ? { trade } : {}), ...(city ? { city } : {}) };
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   const secret = env.AUTH_SECRET;
@@ -137,7 +146,7 @@ export async function onRequestPost(context) {
      * dans FEATURES). Seule la console opérateur la lit (admin/clients.js). */
     const writes = [accountInsert, env.DB.prepare(
       "INSERT INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES (?, 'signup-contact', ?, 1, ?)"
-    ).bind(id, JSON.stringify({ phone }), ts)];
+    ).bind(id, JSON.stringify({ phone, ...signupContext(body) }), ts)];
     const requestedPlan = ['basic', 'plus', 'pro', 'ultra', 'ultimate'].includes(body.plan) ? body.plan : null;
     if (requestedPlan) {
       const period = ['monthly', 'annual'].includes(body.period) ? body.period : null;

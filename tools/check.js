@@ -2078,7 +2078,7 @@ section('Whole-project regressions');
     'password-policy-test.mjs',
     'plan-tier-test.mjs',
     'plan-catalog-test.mjs', 'loyalty-plus-plan-test.mjs', 'subscription-contract-test.mjs',
-    'signup-plan-test.mjs', 'signup-phone-test.mjs', 'auth-error-copy-test.mjs',
+    'signup-plan-test.mjs', 'signup-phone-test.mjs', 'auth-error-copy-test.mjs', 'signup-profile-test.mjs',
     'signup-slug-scan-test.mjs',
     'signup-renamed-slug-test.mjs',
     'starter-copy-test.mjs',
@@ -3092,6 +3092,7 @@ section('Kiwi 2027 · l\'accès et le reste sur le kit');
     ['team-split-browser-test.mjs', 'team-split-browser-test'],
     ['team-polish-browser-test.mjs', 'team-polish-browser-test'],
     ['onboarding-recovery-browser-test.mjs', 'onboarding-recovery-browser-test'],
+    ['setup-studio-browser-test.mjs', 'setup-studio-browser-test'],
   ];
   runKitGates(gates);
 }

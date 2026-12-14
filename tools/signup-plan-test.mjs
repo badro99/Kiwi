@@ -9,15 +9,16 @@ import {onRequestGet as clients} from '../functions/api/admin/clients.js';
 import {onRequestGet as config, onRequestPost as syncConfig} from '../functions/api/config.js';
 import {makeSession, SESS_COOKIE, operatorToken, operatorIdToken} from '../functions/auth/_lib.js';
 const root = new URL('..', import.meta.url).pathname;
-const middleware = fs.readFileSync('functions/_middleware.js', 'utf8');
+// The sign-in page's script lives in assets/gate/gate.js since 2026-12-14.
+const gate = fs.readFileSync('assets/gate/gate.js', 'utf8');
 const admin = adminConsoleSource();
-const payload = middleware.match(/post\('\/auth\/signup', (\{[^\n]+\}),/)[1];
+const payload = gate.match(/var payload = (\{[\s\S]*?\});/)[1];
 for (const [plan, period] of [['pro','annual'], ['unknown','monthly'], ['ultimate','invalid'], ['plus','monthly'], ['basic','monthly'], ['ultra','monthly']]) {
   const f = await fixture(root);
   try {
     const query = new URLSearchParams({plan, period});
     const body = vm.runInNewContext('(' + payload + ')', {
-      requested: query,
+      requested: query, trade: 'boutique', city: 'Rabat',
       val: key => ({'su-name':'Fixture', 'su-biz':'Requested Shop', 'su-email':'requested@example.test', 'su-phone':'06 12 34 56 78', 'su-pass':crypto.randomUUID()})[key],
     });
     const jobs = [];
@@ -81,5 +82,5 @@ for(const locale of ['fr','en','ar','de','it','nl','es']) for(const a of fs.read
     assert.ok(!signups.includes(contact), `${locale}: no signup link is labelled "${contact}"`);
   }
 }
-assert.ok(middleware.includes("setMode('signup');\n  var MSG"));
+assert.ok(/\['basic', 'plus', 'pro', 'ultra', 'ultimate'\]\.indexOf\(requested\.get\('plan'\)\) >= 0\) setMode\('signup'\)/.test(gate), 'a pricing link opens the signup tab');
 console.log('✓ signup requested offers: URL payload, persistence, allowlist, basic entitlement, operator display, seven locales and billing toggle');

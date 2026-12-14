@@ -391,7 +391,7 @@
     };
     render();
     if (!st.cash) loadCash().then(render);
-    return { render, addRows, state: st };
+    return { render, addRows, addFiles, state: st };
   }
 
   window.KiwiHistoryImport = { mount, get engine() { return window.KiwiHistoryEngine; } };

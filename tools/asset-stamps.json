@@ -88,8 +88,8 @@
     "sha": "560c373ca21f3c27"
   },
   "assets/admin/console-dossier.js": {
-    "v": "1",
-    "sha": "cb87cf088588fa10"
+    "v": "2",
+    "sha": "da61dee9b68d5559"
   },
   "assets/admin/console-kit.js": {
     "v": "1",
@@ -556,8 +556,8 @@
     "sha": "f4c864bf85b0fe5c"
   },
   "assets/catalog-import.js": {
-    "v": "27",
-    "sha": "84d455452a7fbd69"
+    "v": "28",
+    "sha": "3ed71cffc1659499"
   },
   "assets/catalog-workspace.css": {
     "v": "28",
@@ -2120,8 +2120,8 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "203",
-    "sha": "44707dcb8836dc1c"
+    "v": "205",
+    "sha": "0fe0abebc2a1437a"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "562",
@@ -2148,8 +2148,8 @@
     "sha": "6de061c7ee12b006"
   },
   "assets/past-sales.js": {
-    "v": "3",
-    "sha": "58adb7d82ac51774"
+    "v": "5",
+    "sha": "5ff49a481bab04df"
   },
   "assets/permissions-catalog.js": {
     "v": "7",
@@ -3094,6 +3094,10 @@
   "assets/service-requests.js": {
     "v": "8",
     "sha": "21b48f502453846b"
+  },
+  "assets/setup/studio.js": {
+    "v": "1",
+    "sha": "7a0d664cf273ac4a"
   },
   "assets/sheet-file.mjs": {
     "v": "1",

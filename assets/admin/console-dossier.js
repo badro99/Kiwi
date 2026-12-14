@@ -98,6 +98,7 @@
       ? (b.city + (b.mrr != null ? ' · ' + window.KiwiAdminI18n.text(fmt(b.mrr) + agreedUnit(b.billingCycle))
           + (b.billingCycle === 'annual' && b.mrr > 0 ? ' · ' + window.KiwiAdminI18n.text('≈ ' + fmt(agreedMonthly(b.mrr, 'annual')) + ' MAD/mois') : '') : ''))
       : window.KiwiAdminI18n.text('ville non renseignée')) + vText;
+    if (shared.selected.signup_summary) state.textContent += ' · ' + window.KiwiAdminI18n.text('Installation') + ' : ' + shared.selected.signup_summary;
     if (shared.selected.requested_plan) state.textContent += ' · ' + window.KiwiAdminI18n.text('Offre demandée') + ' : ' + shared.selected.requested_plan + (shared.selected.requested_period ? ' · ' + window.KiwiAdminI18n.text(shared.selected.requested_period === 'annual' ? 'Annuel' : 'Mensuel') : '') + ' · ' + window.KiwiAdminI18n.text('À confirmer');
 
     if (noColumn || (b.columns && b.columns.lifecycle === false)){

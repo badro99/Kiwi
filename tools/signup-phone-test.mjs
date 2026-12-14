@@ -111,10 +111,13 @@ try {
 } finally { f.close(); }
 
 console.log('\n■ Le formulaire');
-const mw = fs.readFileSync(root + 'functions/_middleware.js', 'utf8');
+// Depuis le 14 déc. 2026 la page vit dans functions/_auth-page.js et son script
+// dans assets/gate/gate.js ; le numéro se demande à l'étape 2, avec le prénom.
+const mw = fs.readFileSync(root + 'functions/_auth-page.js', 'utf8');
+const gate = fs.readFileSync(root + 'assets/gate/gate.js', 'utf8');
 ok(/<input id="su-phone" type="tel"[^>]*autocomplete="tel"[^>]* required \/>/.test(mw), 'un champ téléphone obligatoire (type tel, autocomplete tel)');
-ok(mw.indexOf('id="su-phone"') > mw.indexOf('id="su-email"') && mw.indexOf('id="su-phone"') < mw.indexOf('id="su-pass"'), 'placé entre l\'e-mail et le mot de passe');
-ok(/phone: val\('su-phone'\)/.test(mw), 'la demande d\'inscription envoie le numéro');
+ok(mw.indexOf('id="su-phone"') > mw.indexOf('id="su-name"') && mw.indexOf('id="su-phone"') < mw.indexOf('id="su-email"'), 'demandé avec le prénom, avant l\'e-mail et le mot de passe');
+ok(/phone: val\('su-phone'\)/.test(gate), 'la demande d\'inscription envoie le numéro');
 for (const [lang, re] of [['fr', /phone: 'Numéro WhatsApp'/], ['en', /phone: 'WhatsApp number'/], ['ar', /phone: 'رقم الواتساب'/]]) ok(re.test(mw), `${lang} : libellé du champ`);
 const errs = mw.match(/errors: \{[^\n]*\}/g) || [];
 ok(errs.length >= 3 && errs.filter((l) => /\bphone: '/.test(l)).length === errs.length, 'le message « numéro invalide » existe dans chaque langue');

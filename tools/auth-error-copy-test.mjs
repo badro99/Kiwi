@@ -9,7 +9,7 @@ const codes = new Set();
 for (const f of ['functions/auth/signup.js', 'functions/auth/login.js']) for (const m of read(f).matchAll(/error: '([a-z_-]+)'/g)) codes.add(m[1]);
 const lib = read('functions/auth/_limiter.js');
 for (const code of ['too_many_attempts', 'rate-limit-unavailable']) { assert.ok(lib.includes(`error: '${code}'`), 'the limiter still answers ' + code); codes.add(code); }
-const page = read('functions/_middleware.js');
+const page = read('functions/_auth-page.js'); // the sign-in page moved out of the middleware (2026-12-14)
 const lines = [...page.matchAll(/^\s*errors: \{(.*)\}\s*$/gm)].map((m) => m[1]);
 assert.equal(lines.length, 3, 'one error dictionary per language (fr, en, ar)');
 // Evaluate each dictionary as the page does, then look every code up in it.

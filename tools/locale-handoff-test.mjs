@@ -36,14 +36,15 @@ for (const lang of ['en', 'ar', 'fr']) {
 }
 
 const en = await (await request('/dashboard?lang=en')).text();
-ok('English account gate translates the greeting', en.includes('Welcome <em>to Kiwi</em>.'));
+// The gate's greeting since 2026-12-14 (functions/_auth-page.js loginTitle).
+ok('English account gate translates the greeting', en.includes('<h1>Welcome back.</h1>'));
 ok('English account gate translates both modes', en.includes('>Sign in</button>') && en.includes('>Create an account</button>'));
 ok('English account gate translates validation', en.includes('Incorrect email or password.'));
 ok('English account gate translates its field example', en.includes('placeholder="you@example.com"'));
 
 const ar = await (await request('/dashboard?lang=ar')).text();
 ok('Arabic account gate uses RTL', ar.includes('<html lang="ar" dir="rtl">'));
-ok('Arabic account gate translates the greeting', ar.includes('مرحباً بك <em>في Kiwi</em>.'));
+ok('Arabic account gate translates the greeting', ar.includes('<h1>مرحباً بعودتك.</h1>'));
 ok('Arabic account gate translates account creation', ar.includes('>إنشاء حساب</button>'));
 
 const dashboard = fs.readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8');

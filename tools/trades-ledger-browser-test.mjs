@@ -27,6 +27,7 @@
  * inside check.js's five minutes per suite. Synthetic data only: a temp
  * database, `TEST KIWI …` merchants, staff codes random per run and never
  * printed (browser-trace secret handles). */
+import { walkSetupStudio } from './setup-studio-steps.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -227,24 +228,6 @@ async function clickSel(page, sel, opts = {}) {
     }
   }
 }
-/* One wizard step forward, proven by the step title changing. Under load the next
- * click used to fire before the page had handled the previous one, and the
- * wizard stopped a step short (three copies at once failed every time). */
-async function nextStep(page) {
-  const title = () => page.$eval('.kob-h', (h) => h.textContent).catch(() => '');
-  const before = await title();
-  for (let i = 0; i < 2; i++) {
-    const probe = await page.evaluate(() => {
-      const b = document.querySelector('.kob-btn.primary[data-go="next"]'); if (!b) return 'no button';
-      const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      return { box: [r.x, r.y, r.width, r.height].map(Math.round), hit: hit ? hit.outerHTML.slice(0, 120) : null, disabled: b.disabled };
-    });
-    await clickSel(page, '.kob-btn.primary[data-go="next"]');
-    try { await page.waitForFunction((t) => (document.querySelector('.kob-h') || {}).textContent !== t, { timeout: 8000 }, before); return; }
-    catch (_) { console.error('wizard click had no effect on « ' + before + ' » ' + JSON.stringify(probe) + ' now ' + JSON.stringify(await page.evaluate(() => { const b = document.querySelector('.kob-btn.primary[data-go="next"]'); const r = b && b.getBoundingClientRect(); return { box: r && [r.x, r.y, r.width, r.height].map(Math.round), err: (document.querySelector('[data-acc-err]') || {}).textContent || null }; }))); }
-  }
-  throw new Error('the wizard did not leave « ' + before + ' »');
-}
 async function typeDigits(page, keySel, value) {
   for (const d of value) { await clickSel(page, keySel.replace('%', d)); await sleep(90); }
 }
@@ -278,8 +261,7 @@ async function until(page, fn, arg, timeout = 20000) {
   return last || { ok: false };
 }
 
-/* Signup, the real onboarding wizard with the trade's own card (a trade that
- * is not on the first row sits behind « Voir plus de types »), then the
+/* Signup, the real setup studio with the trade's own card, then the
  * operator's activation (the store is born `pending`; tools/kiwi-local-stack.mjs
  * --seed does the same). */
 async function createMerchant(t, ctx, m) {
@@ -289,22 +271,12 @@ async function createMerchant(t, ctx, m) {
   await page.goto(base + '/mentions-legales.html', { waitUntil: 'domcontentloaded' });
   const r = await api(page, 'POST', '/auth/signup', { email: m.email, password: m.password, name: 'Test ' + m.label, business: m.business, phone: '06 12 34 56 78' });
   if (r.status !== 200) throw new Error(`signup ${m.label}: ${r.status} ${JSON.stringify(r.body)}`);
-  t.step(`${m.label}: onboarding wizard, card « ${m.type} »`);
+  /* A new real account gets the setup studio (assets/setup/, since
+   * 2026-12-14): every trade has its own card there, no « Voir plus ». */
+  t.step(`${m.label}: setup, card « ${m.type} »`);
   // coverage: surface=onboarding locale=fr viewport=desktop
   await page.goto(base + '/dashboard.html', { waitUntil: 'domcontentloaded' });
-  await clickSel(page, '.kob-btn.primary[data-go="next"]');                 // Commencer
-  await page.waitForSelector('[data-type]', { visible: true });
-  const shown = await page.$eval(`[data-type="${m.type}"]`, (e) => !!e.offsetWidth).catch(() => false);
-  if (!shown) await clickSel(page, '[data-more]');
-  await clickSel(page, `[data-type="${m.type}"]`);
-  await nextStep(page);   // business -> stores
-  await nextStep(page);   // stores -> team size
-  await nextStep(page);   // team size -> priorities
-  await nextStep(page);   // priorities -> access codes
-  const pin = await page.waitForSelector('[data-pin-code="0"]', { visible: true });
-  await pin.click(); await pin.type(m._pin);
-  await clickSel(page, '.kob-btn.primary[data-go="next"]');                 // Presque fini
-  await clickSel(page, '[data-finish]');
+  await walkSetupStudio(page, { business: m.business, type: m.type, code: m._pin });
   await page.waitForFunction(() => !!localStorage.getItem('kiwiLiveMerchant') && localStorage.getItem('kiwiOnboarded') === '1', { timeout: 30000 });
   m.slug = await page.evaluate(() => localStorage.getItem('kiwiLiveMerchant'));
   await page.waitForFunction(async (slug) => {

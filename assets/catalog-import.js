@@ -806,15 +806,15 @@
        * count excludes them (they get their own explicit KPI below). */
       const createdCount = c.newProducts - (c.refusedProducts || 0);
       const kpis = kind === 'boutique' ? [
-        ['new', createdCount, plr(createdCount, ['article créé', 'articles créés'], ['item created', 'items created'], ['صنف مُنشأ', 'أصناف مُنشأة'])],
+        ['new', createdCount, plr(createdCount, ['article à créer', 'articles à créer'], ['item to create', 'items to create'], ['صنف سيُنشأ', 'أصناف ستُنشأ'])],
         ['warn', c.refusedProducts || 0, plr(c.refusedProducts || 0, ['article refusé', 'articles refusés'], ['item rejected', 'items rejected'], ['صنف مرفوض', 'أصناف مرفوضة'])],
-        ['', c.updatedProducts, plr(c.updatedProducts, ['article mis à jour', 'articles mis à jour'], ['item updated', 'items updated'], ['صنف مُحدَّث', 'أصناف مُحدَّثة'])],
+        ['', c.updatedProducts, plr(c.updatedProducts, ['article à mettre à jour', 'articles à mettre à jour'], ['item to update', 'items to update'], ['صنف سيُحدَّث', 'أصناف ستُحدَّث'])],
         ['new', c.newVariants, plr(c.newVariants, ['variante', 'variantes'], ['variant', 'variants'], ['متغيّر', 'متغيّرات'])],
         ['', c.newCodes, plr(c.newCodes, ['code-barres', 'codes-barres'], ['barcode', 'barcodes'], ['رمز شريطي', 'رموز شريطية'])],
         ['', c.newCategories, plr(c.newCategories, ['catégorie', 'catégories'], ['category', 'categories'], ['فئة', 'فئات'])],
       ] : [
-        ['new', c.newItems, plr(c.newItems, ['article créé', 'articles créés'], ['item created', 'items created'], ['صنف مُنشأ', 'أصناف مُنشأة'])],
-        ['', c.updatedItems, plr(c.updatedItems, ['article mis à jour', 'articles mis à jour'], ['item updated', 'items updated'], ['صنف مُحدَّث', 'أصناف مُحدَّثة'])],
+        ['new', c.newItems, plr(c.newItems, ['article à créer', 'articles à créer'], ['item to create', 'items to create'], ['صنف سيُنشأ', 'أصناف ستُنشأ'])],
+        ['', c.updatedItems, plr(c.updatedItems, ['article à mettre à jour', 'articles à mettre à jour'], ['item to update', 'items to update'], ['صنف سيُحدَّث', 'أصناف ستُحدَّث'])],
         ['', c.newCategories, plr(c.newCategories, ['catégorie', 'catégories'], ['category', 'categories'], ['فئة', 'فئات'])],
         ['', c.newSubs, plr(c.newSubs, ['sous-catégorie', 'sous-catégories'], ['subcategory', 'subcategories'], ['فئة فرعية', 'فئات فرعية'])],
       ];
@@ -962,6 +962,7 @@
 
     renderPick('');
     if (opts.csvText) usePlan(String(opts.csvText));
+    else if (opts.file) handleFile(opts.file); // un fichier déjà choisi à l'installation (« vos données »)
     return m;
   }
 

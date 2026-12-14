@@ -300,7 +300,7 @@ var SHELL = [
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
   '/assets/pages/dashboard-startup.js?v=562',
-  '/assets/pages/dashboard-loader.js?v=203',
+  '/assets/pages/dashboard-loader.js?v=205',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=16',
   '/assets/hotel/reception-shift.js?v=3',
@@ -615,8 +615,8 @@ var SHELL = [
   '/assets/restaurant-menu-workspace.js?v=153',
   '/assets/menu-promos-dashboard.js?v=12',
   // Reprise du fichier d'articles de l'ancienne caisse (inventaire + carte).
-  '/assets/catalog-import.js?v=27',
-  '/assets/past-sales.js?v=3',
+  '/assets/catalog-import.js?v=28',
+  '/assets/past-sales.js?v=5',
   // Scanner un menu · photo / PDF / lien → Kiwi AI → revue d'import.
   '/assets/ai-image-import.js?v=10',
   '/assets/menu-scan-reader.js?v=9',

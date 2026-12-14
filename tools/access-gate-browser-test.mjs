@@ -7,9 +7,9 @@
  * The gate is the real one: functions/_middleware.js answers a signed-out
  * request for /dashboard.html with it. The reset page is reset.html.
  * What it holds:
- *   · flag off: the gate loads no kit file and keeps its shipped card;
- *   · flag on: the card on surface-1 over the kit ground, the welcome in
- *     Title, fields 48 on surface-2, the primary a 56 capsule in the accent;
+ *   · the gate (functions/_auth-page.js, one design since 2026-12-14) loads no
+ *     kit file, even with the retired kiwiSkin2027:access flag set; its
+ *     welcome is a display title, its fields and primary at least 48 px;
  *   · dark is the merchant's choice (kiwiDashTheme), as shipped: a dark system
  *     with the choice light keeps the gate light, the choice dark makes it
  *     dark;
@@ -38,7 +38,7 @@ const gate = await (await middleware({
   next: async () => new Response('open'),
 })).text();
 console.log('access-gate-browser-test');
-check(/id="form-login"/.test(gate) && /kiwiSkin2027:access/.test(gate), 'the middleware answers a signed-out visit with the gate, which carries the access flag');
+check(/id="form-login"/.test(gate) && /id="form-signup"/.test(gate) && /\/assets\/gate\/gate\.css\?v=\d+/.test(gate), 'the middleware answers a signed-out visit with the gate (functions/_auth-page.js) and its stylesheet');
 
 let puppeteer;
 try { puppeteer = createRequire(path.join(root, 'app/package.json'))('puppeteer-core'); }
@@ -105,23 +105,21 @@ function luminanceCheck(name, v, dark) {
 }
 
 try {
-  {
-    const { ctx, page, fetched, errors } = await open('/gate', { flag: false });
-    const v = await capture(page, GATE);
-    check(!fetched.some((p) => p.startsWith('/assets/kit/')) && v.primary.radius !== '999px', 'flag off: the gate loads no kit file and keeps its shipped card');
-    check(errors.length === 0, 'flag off: no page error' + (errors.length ? ' · ' + errors.join(' | ') : ''));
-    await ctx.close();
-  }
+  /* Since 2026-12-14 the gate has one design (assets/gate/gate.css) for
+     everyone: the old kiwiSkin2027:access flag and its kit skin are gone, so
+     the page loads no kit file whatever the flag says. */
   for (const [name, opts, dark] of [
-    ['gate, light', {}, false],
-    ['gate, dark system and a light choice', { system: 'dark' }, false],
-    ['gate, dark choice', { theme: 'dark' }, true],
+    ['gate, light', { flag: false }, false],
+    ['gate, an old 2027 flag still set', {}, false],
+    ['gate, dark system and a light choice', { system: 'dark', flag: false }, false],
+    ['gate, dark choice', { theme: 'dark', flag: false }, true],
   ]) {
-    const { ctx, page, errors } = await open('/gate', opts);
+    const { ctx, page, errors, fetched } = await open('/gate', opts);
     const v = await capture(page, GATE);
+    check(!fetched.some((p) => p.startsWith('/assets/kit/')), `${name}: no kit file`);
     if (!opts.system && !opts.theme) {
-      check(v.h1 === v.k.title && v.input.h >= 48 && v.input.radius === '12px' && v.primary.h >= 56 && v.primary.radius === '999px',
-        `flag on: the welcome in Title (${v.h1}), fields 48 on surface-2, the primary a 56 capsule`);
+      check(parseFloat(v.h1) >= 30 && v.input.h >= 48 && v.primary.h >= 48,
+        `${name}: the welcome is a display title (${v.h1}), fields ${v.input.h}px, the primary ${v.primary.h}px`);
     }
     if (opts.system) check(v.k.theme === 'light', 'a dark system does not turn the gate dark: dark is the merchant\'s choice');
     luminanceCheck(name, v, dark);

@@ -69,12 +69,18 @@ for (const [plan, period] of [['pro', 'annual'], ['plus', 'monthly']]) {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     posted.length = 0;
+    /* Sign-up asks in three steps since 2026-12-14: the business (name and
+       trade), the person (first name and WhatsApp), then e-mail and password.
+       fill() walks them from wherever the form stands and submits. */
+    const at = () => page.$eval('#form-signup', (el) => el.dataset.step);
+    const typeIn = async (sel, v) => { await page.$eval(sel, (el) => { el.value = ''; }); await page.type(sel, v); };
     const fill = async () => {
-      await page.$eval('#su-name', (el) => { el.value = ''; }); await page.type('#su-name', 'Salma');
-      await page.$eval('#su-biz', (el) => { el.value = ''; }); await page.type('#su-biz', 'Boutique Salma');
-      await page.$eval('#su-email', (el) => { el.value = ''; }); await page.type('#su-email', 'salma@example.test');
-      await page.$eval('#su-phone', (el) => { el.value = ''; }); await page.type('#su-phone', '06 12 34 56 78');
-      await page.$eval('#su-pass', (el) => { el.value = ''; }); await page.type('#su-pass', 'unlongmotdepasse-2026');
+      while (await at() !== '1') await page.click('#su-back');
+      await typeIn('#su-biz', 'Boutique Salma'); await page.click('[data-trade="boutique"]');
+      await page.click('#form-signup .go'); await page.waitForFunction(() => document.getElementById('form-signup').dataset.step === '2');
+      await typeIn('#su-name', 'Salma'); await typeIn('#su-phone', '06 12 34 56 78');
+      await page.click('#form-signup .go'); await page.waitForFunction(() => document.getElementById('form-signup').dataset.step === '3');
+      await typeIn('#su-email', 'salma@example.test'); await typeIn('#su-pass', 'unlongmotdepasse-2026');
     };
     t.step('arrive from the landing: the sign-up tab opens by itself');
     await page.goto(`${base}/gate?plan=${plan}&period=${period}`, { waitUntil: 'load' });

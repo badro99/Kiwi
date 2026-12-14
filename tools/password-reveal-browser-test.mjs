@@ -129,6 +129,15 @@ for (const lang of forLocales(['fr', 'en', 'ar'])) {
     await page.click('#tab-signup');
     s = await state(page, 'li-pass');
     assert.equal(s.type, 'password', 'switching tabs hides the sign-in password');
+    // Sign-up asks in three steps since 2026-12-14 (business, you, access): the
+    // password field is on the third.
+    await page.type('#su-biz', 'Boutique Test');
+    await page.click('[data-trade="boutique"]');
+    await page.click('#form-signup .go');
+    await page.type('#su-name', 'Salma');
+    await page.type('#su-phone', '06 12 34 56 78');
+    await page.click('#form-signup .go');
+    await page.waitForFunction(() => document.getElementById('form-signup').dataset.step === '3');
     s = await state(page, 'su-pass');
     assert.ok(s.inside && s.atEnd && s.h >= 44, `sign-up eye placed (${JSON.stringify(s)})`);
     await page.type('#su-pass', 'unlongmotdepasse');

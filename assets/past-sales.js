@@ -224,7 +224,7 @@
   }
 
   /* L'import de l'historique (Excel, CSV, tickets, services), chargé à la demande. */
-  const IMPORTER = ['assets/pages-pro/catalog-bulk/xlsx.js?v=3', 'assets/history-import/engine.js?v=1', 'assets/history-import/ui.js?v=1'];
+  const IMPORTER = ['assets/pages-pro/catalog-bulk/xlsx.js?v=3', 'assets/history-import/engine.js?v=1', 'assets/history-import/ui.js?v=2'];
 
   /* ───────────── UI ───────────── */
   function css() {
@@ -245,8 +245,10 @@
     document.head.appendChild(s);
   }
 
-  function open() {
+  /* opts.files : des fichiers déjà choisis (l'installation, « vos données ») passent droit dans l'import. */
+  function open(opts) {
     if (!window.Kiwi || !window.Kiwi.modal) return null;
+    let pendingFiles = opts && Array.isArray(opts.files) && opts.files.length ? opts.files.slice() : null;
     css();
     const m = window.Kiwi.modal({
       tag: t('tag'), title: t('title'), desc: esc(t('desc')), width: 760,
@@ -364,7 +366,7 @@
       }
       const smart = st.tab === 'file' && hasImporter();
       body.innerHTML = tabs + '<p class="kps-note">' + esc(limit) + '</p>' + top + (smart ? '<div data-khi-root></div>' : st.tab === 'file' ? fileHtml() : gridHtml()) + historyHtml();
-      if (smart) window.KiwiHistoryImport.mount(body.querySelector('[data-khi-root]'), importer);
+      if (smart) { const h = window.KiwiHistoryImport.mount(body.querySelector('[data-khi-root]'), importer); if (pendingFiles && h && h.addFiles) { h.addFiles(pendingFiles); pendingFiles = null; } }
       saveBtn.style.display = smart ? 'none' : '';
       paintFoot();
     }

@@ -22,6 +22,7 @@
  * Synthetic data only: the database is a temp file, the merchants are
  * `TEST KIWI …` accounts created here, the staff codes are random per run and
  * never printed (browser-trace secret handles). */
+import { walkSetupStudio } from './setup-studio-steps.mjs';
 import { openServiceFloat, openFloat, view as bqView, moreAct } from './surface-matrix-credit-lib.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -180,7 +181,7 @@ async function typeDigits(page, keySel, value) {
   for (const d of value) { await clickSel(page, keySel.replace('%', d)); await sleep(90); }
 }
 
-/* Signup, then the real onboarding wizard, then the operator's activation
+/* Signup, then the real setup studio, then the operator's activation
  * (the store is born `pending`; tools/kiwi-local-stack.mjs --seed does the
  * same). */
 async function createMerchant(t, ctx, m) {
@@ -190,20 +191,13 @@ async function createMerchant(t, ctx, m) {
   await page.goto(base + '/mentions-legales.html', { waitUntil: 'domcontentloaded' });
   const r = await api(page, 'POST', '/auth/signup', { email: m.email, password: m.password, name: 'Test ' + m.label, business: m.business, phone: '06 12 34 56 78' });
   if (r.status !== 200) throw new Error(`signup ${m.label}: ${r.status} ${JSON.stringify(r.body)}`);
-  t.step(`${m.label}: onboarding wizard`);
+  /* A new real account gets the setup studio (assets/setup/, since
+   * 2026-12-14), not the classic wizard: business, how it works, team, data,
+   * priorities, recap, create, then « Entrer dans mon espace ». */
+  t.step(`${m.label}: setup`);
   // coverage: surface=onboarding locale=fr viewport=desktop
   await page.goto(base + '/dashboard.html', { waitUntil: 'domcontentloaded' });
-  await clickSel(page, '.kob-btn.primary[data-go="next"]');                 // Commencer
-  await clickSel(page, `[data-type="${m.type}"]`);
-  await clickSel(page, '.kob-btn.primary[data-go="next"]');                 // business
-  await clickSel(page, '.kob-btn.primary[data-go="next"]'); // how many stores
-  await clickSel(page, '.kob-btn.primary[data-go="next"]'); // team size
-  await clickSel(page, '.kob-btn.primary[data-go="next"]'); // priorities
-  await sleep(250);
-  const pin = await page.waitForSelector('[data-pin-code="0"]', { visible: true });
-  await pin.click(); await pin.type(m._pin);
-  await clickSel(page, '.kob-btn.primary[data-go="next"]');                 // Presque fini
-  await clickSel(page, '[data-finish]');
+  await walkSetupStudio(page, { business: m.business, type: m.type, code: m._pin });
   await page.waitForFunction(() => !!localStorage.getItem('kiwiLiveMerchant') && localStorage.getItem('kiwiOnboarded') === '1', { timeout: 30000 });
   m.slug = await page.evaluate(() => localStorage.getItem('kiwiLiveMerchant'));
   await page.waitForFunction(async (slug) => {
