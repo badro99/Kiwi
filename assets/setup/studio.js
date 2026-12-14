@@ -16,7 +16,7 @@
     '/assets/setup/studio-import.js?v=1',
     '/assets/setup/studio-app.js?v=2',
   ];
-  var CSS = '/assets/setup/studio.css?v=2';
+  var CSS = '/assets/setup/studio.css?v=3';
   var classic = false;
   /* Lu au chargement : assets/onboarding.js efface la requête (?onboarding=1)
      avant d'ouvrir l'installation. */

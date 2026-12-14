@@ -1808,8 +1808,8 @@
     "sha": "d12fc5b0bbe6227e"
   },
   "assets/merchant-config.js": {
-    "v": "313",
-    "sha": "fe083efd7863ea58"
+    "v": "314",
+    "sha": "bd20198590f605f3"
   },
   "assets/merchant-health.css": {
     "v": "4",
@@ -3104,8 +3104,8 @@
     "sha": "21b48f502453846b"
   },
   "assets/setup/studio.js": {
-    "v": "2",
-    "sha": "52402e45f96bfe25"
+    "v": "3",
+    "sha": "56734c3dd7203998"
   },
   "assets/sheet-file.mjs": {
     "v": "1",

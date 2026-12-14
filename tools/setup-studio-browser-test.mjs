@@ -265,19 +265,21 @@ await tests.run('fr-phone-studio-fits', async (t) => {
  * server (no profile, no codes), the team and the classic draft stay as they
  * were, and leaving reloads the page without the parameter. */
 await tests.run('fr-desktop-preview-saves-nothing', async (t) => {
-  // coverage: surface=onboarding locale=fr viewport=desktop
   const ctx = await browser.createBrowserContext();
   t.defer(() => ctx.close());
   const page = t.watch(await ctx.newPage());
   await page.setViewport({ width: 1440, height: 900 });
   await page.setBypassServiceWorker(true);
   await page.evaluateOnNewDocument(() => { localStorage.setItem('kiwiLang', 'fr'); localStorage.removeItem('kiwiSkin2027:dashboard'); });
+  // coverage: surface=onboarding locale=fr viewport=desktop
   await page.goto(base + '/dashboard.html?setup=preview', { waitUntil: 'load' });
   await page.waitForSelector('.ks-root.preview .ks-h', { timeout: 20000 });
   const keys = () => page.evaluate(() => ({ team: JSON.stringify((window.__kiwiTeamV2 || {}).byVenue || {}), setup: Object.keys(localStorage).filter((k) => /^kiwiSetup|^kiwiOnboard|^kiwiPins$|^kiwiBizName$|^kiwiOwnerName$/.test(k)).sort() }));
   const before = await keys();
   const profilesBefore = profiles.length, postsBefore = configPosts;
   assert.match(await page.$eval('[data-ks-trial]', (el) => el.textContent), /Essai.*rien n’est enregistré/s, 'every screen says it is a trial');
+  const hush = await page.evaluate(() => { try { window.Kiwi.toast('Codes de l’équipe non enregistrés', { type: 'danger', force: true }); } catch (_) {} const c = document.querySelector('.kiwi-toasts'); return c ? getComputedStyle(c).display : 'missing'; });
+  assert.equal(hush, 'none', 'the dashboard underneath keeps its notices to itself during the trial');
 
   t.step('walk it with a team member');
   await type(page, '[data-ks-f="ownerName"]', 'Salma');
