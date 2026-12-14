@@ -97,6 +97,7 @@ export default {
     ],
     dashEyebrow: 'Le tableau de bord',
     dashTitle: 'Le même tableau de bord que les clients Kiwi.',
+    dashAlt: 'Le tableau de bord Kiwi d’une boutique : commandes, panier moyen, ventes, marge et taux de retour du jour, avec l’inventaire et le stock.',
     dashBody: 'Avec Kiwi Commerce, vous recevez le tableau de bord complet : vos ventes du jour et du mois, ce qui se vend le mieux, vos clients et vos relances WhatsApp, et tout votre stock. Sur ordinateur et sur téléphone.',
     alsoTitle: 'Aussi dans Kiwi Commerce',
     also: [
@@ -228,6 +229,7 @@ export default {
     ],
     dashEyebrow: 'The dashboard',
     dashTitle: 'The same dashboard Kiwi clients use.',
+    dashAlt: 'The Kiwi dashboard of a boutique: today’s orders, average basket, sales, margin and return rate, with inventory and stock.',
     dashBody: 'With Kiwi Commerce you get the full dashboard: your sales for the day and the month, what sells best, your customers and your WhatsApp follow-ups, and all your stock. On a computer and on a phone.',
     alsoTitle: 'Also in Kiwi Commerce',
     also: [
@@ -358,6 +360,7 @@ export default {
     ],
     dashEyebrow: 'لوحة التحكم',
     dashTitle: 'نفس لوحة التحكم التي يستعملها زبناء Kiwi.',
+    dashAlt: 'لوحة تحكم Kiwi لمتجر ملابس: طلبات اليوم، متوسط السلة، المبيعات، الهامش ونسبة الإرجاع، مع الجرد والمخزون.',
     dashBody: 'مع Kiwi Commerce تحصل على لوحة التحكم كاملة: مبيعات اليوم والشهر، ما يُباع أكثر، زبناؤك ورسائل واتساب لتذكيرهم، وكل مخزونك. على الحاسوب وعلى الهاتف.',
     alsoTitle: 'وأيضا في Kiwi Commerce',
     also: [

@@ -154,8 +154,8 @@ async function tap(page, selector, indices) {
 }
 
 /* Le tableau de bord démo, en Design 2027, la visite d'accueil fermée. */
-async function dash(locale, view) {
-  const page = await open(locale, '/dashboard.html', view, { 'kiwiSkin2027:dashboard': '1', kiwiSkipOnboard: '1', kiwiDashTheme: 'dark' });
+async function dash(locale, view, venue) {
+  const page = await open(locale, '/dashboard.html', view, { 'kiwiSkin2027:dashboard': '1', kiwiSkipOnboard: '1', kiwiDashTheme: 'dark', ...(venue ? { kiwiVenue: venue } : {}) });
   await page.evaluate(() => { const b = [...document.querySelectorAll('button,a')].find((x) => /Explorer la d|Explore the d|استكشف/.test(x.textContent)); if (b) b.click(); });
   await sleep(800);
   await page.keyboard.press('Escape');
@@ -178,6 +178,8 @@ const SCENES = {
   'epicerie-carnet-pc': async (l) => { const p = await till(l, 'epicerie', OLD_PC); await rail(p, 'carnet'); await sleep(1500); await shoot(p, `epicerie-carnet-pc-${l}`); },
   'epicerie-horsligne': async (l) => { const p = await till(l, 'epicerie', RUGGED); await tap(p, 'button.ep-card[data-ep-item]', [2, 3, 3]); await p.setOfflineMode(true); await p.evaluate(() => window.dispatchEvent(new Event('offline'))); await sleep(2500); await shoot(p, `epicerie-horsligne-${l}`); },
   'dashboard-phone': async (l) => { const p = await dash(l, PHONE); await shoot(p, `dashboard-phone-${l}`); },
+  // Kiwi Commerce : le tableau de bord de la boutique démo (Maison Mansour), pas celui du café.
+  'dashboard-boutique': async (l) => { const p = await dash(l, undefined, 'maisonMansour'); await shoot(p, `dashboard-boutique-${l}`); },
   'resto-salle': async (l) => { const p = await till(l); await p.mouse.click(22, 32); await sleep(1500); await shoot(p, `resto-salle-${l}`); },
   'resto-ticket': async (l) => { const p = await till(l); await restaurantTicket(p); await shoot(p, `resto-ticket-${l}`); },
   // L'écran cuisine de la démo : les bons nouveaux, en préparation, en retard.

@@ -792,11 +792,14 @@ function commerceHome(locale) {
 
 /* Le tableau de bord de Kiwi Commerce : la vraie capture de l'accueil, sur
  * le même dôme, chargée seulement quand on y arrive. */
+/* Kiwi Commerce montre le tableau de bord de la boutique démo (Maison Mansour),
+ * pas celui du café de l'accueil : la page parle à des boutiques. */
 function dashVisual(locale) {
   const h = HOME_COPY[locale].hero;
+  const k = COMMERCE_COPY[locale];
   return `<div class="hero-visual" data-tilt>
         ${art('horizon', 'hero-dome')}
-        <div class="wrap stage"><figure class="device device--desk"><img src="${esc(shotSrc('dashboard', locale))}" width="1280" height="800" alt="${esc(h.dashAlt)}" loading="lazy" decoding="async"></figure></div>
+        <div class="wrap stage"><figure class="device device--desk"><img src="${esc(shotSrc('dashboard-boutique', locale))}" width="1280" height="800" alt="${esc(k.dashAlt)}" loading="lazy" decoding="async"></figure></div>
         <p class="wrap demo-label">${esc(h.demoLabel)}</p>
       </div>`;
 }
@@ -838,7 +841,9 @@ function renderCommerce(locale) {
       <div class="wrap commerce-hero">
         <div class="hero-copy">
           <p class="eyebrow">${esc(k.eyebrow)}</p>
-          <h1 class="display display--trade" id="hero-title">${k.h1.split('|').map((l) => `<span class="l">${esc(l)}</span>`).join(' ')}</h1>
+          <h1 class="display display--trade" id="hero-title">${k.h1.split('|').map((l, i) => (i === 0
+            ? `<span class="l l--logo"><img src="/images/kiwi-commerce-logo.svg" width="1792" height="446" alt="${esc(l.replace(/[.。]$/, ''))}" fetchpriority="high"></span>`
+            : `<span class="l">${esc(l)}</span>`)).join(' ')}</h1>
           <p class="lede">${esc(k.deck)}</p>
           <div class="hero-actions">${ask('button--mint')}${formRoute(k.name, k.askMessage, k.formLabel)}</div>
           <p class="hero-note">${esc(k.note.replace('{price}', from))}</p>
