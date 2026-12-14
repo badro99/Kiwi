@@ -65,7 +65,7 @@ html[lang="ar"] .ks-eyebrow { letter-spacing: 0; text-transform: none; font-size
 html[data-theme="dark"] .ks-eyebrow { color: var(--mint); }
 .ks-h { margin: 0; font: 500 clamp(30px, 3vw, 44px)/1.06 var(--sans); letter-spacing: -.028em; text-wrap: balance; outline: none; }
 .ks-h em { color: var(--atlas); }
-html[lang="ar"] .ks-h { letter-spacing: 0; line-height: 1.25; }
+html[lang="ar"] .ks-h { letter-spacing: 0; line-height: 1.25; font-weight: 400; }
 /* L'arabe a déjà de la hauteur de ligne : le bloc d'ouverture garde le même serrage qu'en français. */
 html[lang="ar"] .ks-body > .ks-eyebrow { margin-bottom: -12px; }
 html[lang="ar"] .ks-body > .ks-h + .ks-sub { margin-top: -16px; }
@@ -156,6 +156,10 @@ html[data-theme="dark"] .ks-link { color: var(--mint); }
 .ks-code button, .ks-rm { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; transition: background .2s, color .2s, transform .3s var(--spring); }
 .ks-code button:hover { color: var(--atlas); background: var(--soft); }
 .ks-code button[data-ks-gen]:hover { transform: rotate(-30deg); }
+/* Nouveau code : séparé de l'œil, ce n'est pas un geste anodin. */
+.ks-code button[data-ks-gen] { margin-inline-start: 6px; position: relative; }
+.ks-code button[data-ks-gen]::before { content: ""; position: absolute; inset-inline-start: -5px; top: 9px; bottom: 9px; width: 1px; background: var(--line); }
+.ks-member .ks-rm { margin-inline-start: 6px; }
 .ks-code button[aria-pressed="true"] { color: var(--atlas); }
 .ks-rm:hover { color: var(--danger); background: var(--soft); }
 .ks-add { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border: 1.5px dashed var(--line-2); border-radius: 16px; background: none; cursor: pointer; color: var(--atlas); font-size: 14.5px; font-weight: 600; transition: background .2s, border-color .2s; }
@@ -244,6 +248,7 @@ html[data-theme="dark"] .ks-btn.primary { background: var(--mint); color: var(--
 .ks-steps-live li.done i { background: var(--atlas); border-color: var(--atlas); color: var(--paper); animation: ks-pop .4s var(--spring); }
 .ks-done { animation: ks-in .5s var(--ease) both; }
 .ks-done-mark { width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; background: var(--atlas); color: var(--paper); margin-bottom: 22px; animation: ks-pop .6s var(--spring); box-shadow: 0 18px 40px -18px rgba(11, 110, 79, .8); }
+.ks-done:not(.partial) .ks-done-mark { background: var(--riad); color: var(--mint); box-shadow: 0 0 0 8px color-mix(in srgb, var(--mint) 18%, transparent); }
 .ks-done.partial .ks-done-mark { background: color-mix(in srgb, var(--warning, #D99A2B) 18%, var(--field)); color: var(--warn-ink, #8A6210); }
 html[data-theme="dark"] .ks-done.partial .ks-done-mark { color: var(--warning, #D99A2B); }
 .ks-results { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 8px; }
@@ -312,6 +317,7 @@ html[lang="ar"] .ks-space-sec > p { letter-spacing: 0; text-transform: none; fon
   .ks-root.peek .ks-pulse { box-shadow: 0 0 0 2px var(--mint); }
   .ks-root.peek .ks-space::before { content: ""; position: absolute; top: 10px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: rgba(247, 245, 240, .35); }
   .ks-root.peek .ks-sheet-x { display: grid; }
+  .ks-root.peek::after { content: ""; position: fixed; inset: 0; z-index: 3; background: rgba(10, 15, 13, .32); }
   .ks-top { position: sticky; top: -10px; z-index: 3; background: var(--bg); }
   .ks-scroll { padding: 10px 18px 28px; }
 }

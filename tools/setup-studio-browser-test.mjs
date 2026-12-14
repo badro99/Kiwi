@@ -179,7 +179,8 @@ await tests.run('fr-desktop-cafe-with-team-and-import', async (t) => {
   assert.doesNotMatch(await page.$eval('.ks-results', (el) => el.textContent), /codes pas encore actifs/, 'the failed row leaves once the codes are in');
   assert.deepEqual(codeBatches, [4], 'the retry sends the four codes once');
   assert.equal(await page.$('[data-ks-retry-codes]'), null, 'the retry button leaves once the codes are in');
-  assert.match(await page.$eval('.ks-done .ks-h', (el) => el.textContent), /votre espace est prêt/, 'once the codes are in, the space is ready');
+  assert.match(await page.$eval('.ks-done .ks-h', (el) => el.textContent), /Café Atlas est prêt/, 'once the codes are in, the space is ready');
+  await shot(page, '6b-done-ok');
 
   const team = await page.evaluate(() => {
     const byVenue = (window.__kiwiTeamV2 && window.__kiwiTeamV2.byVenue) || {};

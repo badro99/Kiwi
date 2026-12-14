@@ -524,7 +524,7 @@
     var partial = result.codesSaved === false || !!result.teamImportFailed;
     var crew = S.pins.length > 1 && !result.teamImportFailed;
     root.querySelector('[data-ks-main]').innerHTML = '<div class="ks-done' + (partial ? ' partial' : '') + '"><div class="ks-done-mark" aria-hidden="true">' + icon(partial ? 'warning' : 'check', 34) + '</div>'
-      + '<h1 class="ks-h">' + (partial ? (name ? t('almostTitle', { name: name }) : t('almostTitleAnon')) : name ? t('doneTitle', { name: name }) : t('doneTitleAnon')) + '</h1><p class="ks-sub">' + t(partial ? 'almostSub' : 'doneSub') + '</p>'
+      + '<h1 class="ks-h">' + (partial ? (name ? t('almostTitle', { name: name }) : t('almostTitleAnon')) : (S.bizName ? (name ? t('doneTitleBiz', { name: name, biz: S.bizName }) : t('doneTitleBizAnon', { biz: S.bizName })) : name ? t('doneTitle', { name: name }) : t('doneTitleAnon'))) + '</h1><p class="ks-sub">' + t(partial ? 'almostSub' : 'doneSub') + '</p>'
       + doneStats(T) + '<ul class="ks-results">' + lines + '</ul>'
       + (imports ? '<div class="ks-imports">' + imports + '</div>' : '')
       + '<div class="ks-foot end">' + (crew ? '<button type="button" class="ks-btn ghost" data-ks-see-team>' + icon('group', 18) + t('seeTeam') + '</button>' : '')

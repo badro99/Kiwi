@@ -360,7 +360,7 @@ html[lang="ar"] .kg-live { text-transform: none; letter-spacing: 0; }
 html[dir="rtl"] .kg-chips li { padding: 10px 10px 10px 14px; }
 .kg-chips li .kg-ci { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: rgba(125, 242, 176, .16); color: var(--mint); }
 .kg-chips li:nth-child(1) { top: 9%; inset-inline-start: 4%; animation-delay: .05s; }
-.kg-chips li:nth-child(2) { top: 44%; inset-inline-end: 0%; animation-delay: .14s; }
+.kg-chips li:nth-child(2) { bottom: 13%; inset-inline-end: 4%; animation-delay: .14s; }
 .kg-chips li:nth-child(3) { bottom: 8%; inset-inline-start: 9%; animation-delay: .23s; }
 
 /* ── Mouvement ────────────────────────────────────────────────────────── */
@@ -393,6 +393,8 @@ html[dir="rtl"] .kg-chips li { padding: 10px 10px 10px 14px; }
   .kg-ticket-top { padding-bottom: 0; border-bottom: 0; }
   .kg-ticket, .kg-scene[data-mode="signup"] .kg-ticket { --tilt: 0deg; padding: 10px 12px; border-radius: 16px; }
   .kg-ticket::after { display: none; }
+  /* Téléphone : « Continuer » reste sous le pouce, comme dans l'installation. */
+  .kg-nav { position: sticky; bottom: 0; z-index: 2; margin: 0 -18px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, rgba(247, 245, 240, 0), var(--bg, #F7F5F0) 30%); }
   .kg-stage { padding: 8px 8px 10px; }
   .kg-ticket, .kg-scene[data-mode="signup"] .kg-ticket { padding: 8px 10px; }
   .kg-ticket-icon { width: 34px; height: 34px; border-radius: 10px; }
@@ -411,4 +413,4 @@ html[dir="rtl"] .kg-chips li { padding: 10px 10px 10px 14px; }
   .kg *, .kg *::before, .kg *::after { animation: none !important; transition: none !important; }
 }
 
-html[lang="ar"] .kg-head h1, html[lang="ar"] .kg-h, html[lang="ar"] .kg-stage-title { letter-spacing: 0; line-height: 1.25; }
+html[lang="ar"] .kg-head h1, html[lang="ar"] .kg-h, html[lang="ar"] .kg-stage-title { letter-spacing: 0; line-height: 1.25; font-weight: 400; }

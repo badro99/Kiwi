@@ -110,6 +110,7 @@
   var T = {
     fr: {
       brand: 'Kiwi',
+      doneTitleBiz: '{name}, {biz} est prêt.', doneTitleBizAnon: '{biz} est prêt.',
       close: 'Fermer',
       venueN: '{n} établissement', venuesN: '{n} établissements', 
       yourBiz: 'Votre commerce', showCode: 'Voir ce code', hideCode: 'Masquer ce code', statPeople: 'dans Équipe', statCodes: 'codes actifs', statCodesOff: 'codes à renvoyer', statTables: 'tables au plan',
@@ -150,6 +151,7 @@
     },
     en: {
       brand: 'Kiwi',
+      doneTitleBiz: '{name}, {biz} is ready.', doneTitleBizAnon: '{biz} is ready.',
       close: 'Close',
       venueN: '{n} location', venuesN: '{n} locations', 
       yourBiz: 'Your business', showCode: 'Show this code', hideCode: 'Hide this code', statPeople: 'in Team', statCodes: 'active codes', statCodesOff: 'codes to resend', statTables: 'tables on the plan',
@@ -190,6 +192,7 @@
     },
     ar: {
       brand: 'Kiwi',
+      doneTitleBiz: '{name}، {biz} جاهز.', doneTitleBizAnon: '{biz} جاهز.',
       close: 'إغلاق',
       venueN: 'فرع واحد', venuesN: '{n} فروع', 
       yourBiz: 'نشاطك', showCode: 'إظهار هذا الرمز', hideCode: 'إخفاء هذا الرمز', statPeople: 'في الفريق', statCodes: 'رموز مفعّلة', statCodesOff: 'رموز لإعادة الإرسال', statTables: 'طاولات في المخطط',
