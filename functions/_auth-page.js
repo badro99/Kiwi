@@ -244,7 +244,7 @@ try{var th=localStorage.getItem('kiwiDashTheme');document.documentElement.setAtt
       <div class="kg-ticket">
         <div class="kg-ticket-top">
           <span class="kg-ticket-icon" id="pv-icon"></span>
-          <span class="kg-ticket-id"><b id="pv-name"></b><small id="pv-sub"></small></span>
+          <span class="kg-ticket-id"><b id="pv-name"></b><small id="pv-sub"></small><small class="kg-ticket-cap" id="pv-cap"></small></span>
           <span class="kg-live"><i></i><span id="pv-live"></span></span>
         </div>
         <div class="kg-ticket-rows" id="pv-rows"></div>

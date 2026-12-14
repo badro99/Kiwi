@@ -233,18 +233,18 @@
     var T = tx(), s = setup();
     var work = questions().map(function (q) {
       var v = answer(q);
-      if (q.kind === 'count') return pick(q.label) + ' ' + v;
+      if (q.kind === 'count') return [pick(q.label), String(v)];
       var labels = q.options.filter(function (o) { return q.kind === 'multi' ? (v || []).indexOf(o[0]) >= 0 : v === o[0]; }).map(function (o) { return pick(o[1]); });
-      return labels.length ? pick(q.label) + ' : ' + labels.join(', ') : '';
+      return labels.length ? [pick(q.label), labels.join(', ')] : '';
     }).filter(Boolean);
-    var team = people().map(function (p, i) { return (i ? p.name : (S.ownerName || T.you)) + ' · ' + (i ? (pick((jobs().find(function (j) { return j.id === p.title; }) || {}).label) || p.title) : T.ownerTitle); });
+    var team = people().map(function (p, i) { return [i ? p.name : (S.ownerName || T.you), i ? (pick((jobs().find(function (j) { return j.id === p.title; }) || {}).label) || p.title) : T.ownerTitle]; });
     var data = [];
     if (files.catalog) data.push(files.catalog.name);
     files.history.forEach(function (f) { data.push(f.name); });
     if (s.importHelp) data.push(T.help);
     var goals = (S.goals || []).map(function (id) { var g = D.GOALS.find(function (x) { return x[0] === id; }); return g ? pick(g[2]) : ''; }).filter(Boolean);
     return [
-      [T.rBiz, 0, [S.bizName + ' · ' + tradeLabel(S.typeId) + (S.city ? ' · ' + S.city : ''), (S.venueCount || 1) + ' ' + T.places.toLowerCase()]],
+      [T.rBiz, 0, [S.bizName + ' · ' + tradeLabel(S.typeId) + (S.city ? ' · ' + S.city : ''), fill((Number(S.venueCount) || 1) > 1 ? T.venuesN : T.venueN, { n: Number(S.venueCount) || 1 })]],
       [T.rWork, 1, work],
       [T.rTeam, 2, team],
       [T.rData, 3, data.length ? data : [T.none]],
@@ -255,7 +255,7 @@
     var T = tx(), name = firstName();
     return head(T.steps[5], esc(name ? fill(T.s6, { name: name }) : T.s6Anon), T.s6Sub)
       + '<div class="ks-recap">' + recapRows().map(function (r) {
-        return '<section><header><b>' + esc(r[0]) + '</b><button type="button" class="ks-link" data-ks-jump="' + r[1] + '">' + icon('edit', 16) + esc(T.edit) + '</button></header><ul>' + r[2].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+        return '<section><header><b>' + esc(r[0]) + '</b><button type="button" class="ks-link" data-ks-jump="' + r[1] + '">' + icon('edit', 16) + esc(T.edit) + '</button></header><ul>' + r[2].map(function (x) { return Array.isArray(x) ? '<li class="kv"><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></li>' : '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
       }).join('') + '</div>';
   }
 
@@ -450,7 +450,7 @@
        syncPins, appelé par l'enregistrement d'Équipe) : on garde sa réponse pour
        que l'écran final dise la vérité, et de quoi réessayer. */
     var conf = window.KiwiConfig, syncPins = conf && conf.syncPins;
-    if (syncPins) conf.syncPins = function (pins, o) { var r = syncPins.apply(this, arguments); codeSync = { pins: pins, opts: o, done: Promise.resolve(r) }; return r; };
+    if (syncPins) conf.syncPins = function (pins, o) { var q = Object.assign({}, o || {}, { quiet: true }), r = syncPins.call(this, pins, q); codeSync = { pins: pins, opts: q, done: Promise.resolve(r) }; return r; };
     if (importMembers) team.importMembers = function (venue, people) {
       var all = people || [], crew = all.filter(function (p) { return p && p.role !== 'owner'; }), boss = all.filter(function (p) { return p && p.role === 'owner'; });
       var added = crew.length ? importMembers.call(this, venue, crew) : 0;
@@ -496,7 +496,7 @@
   function doneStats(T) {
     var people = result.teamImportFailed ? 1 : S.pins.length, codesN = codes().length, s = setup();
     var third = family() === 'food' && Number(s.tables) > 0 ? [Number(s.tables), T.statTables] : [modules().length, T.toolsP.replace('{n}', '').trim()];
-    var tile = function (num, label, cls) { return '<div class="ks-stat' + (cls ? ' ' + cls : '') + '"><b>' + esc(String(num)) + '</b><span>' + esc(label) + '</span></div>'; };
+    var tile = function (num, label, cls) { return '<div class="ks-stat' + (cls ? ' ' + cls : '') + '"><b>' + (cls === 'warn' ? icon('warning', 22) : '') + esc(String(num)) + '</b><span>' + esc(label) + '</span></div>'; };
     return '<div class="ks-stats">' + tile(people, T.statPeople)
       + tile(codesN, result.codesSaved === false ? T.statCodesOff : T.statCodes, result.codesSaved === false ? 'warn' : '')
       + tile(third[0], third[1]) + '</div>';
@@ -557,7 +557,7 @@
     if (d.ksJump != null) { go(+d.ksJump); return; }
     if (d.ksRetryCodes != null) { retryCodes(t); return; }
     /* Téléphone : la pastille ouvre l'espace en entier, par-dessus les questions. */
-    if (d.ksPulse != null) { var open = root.classList.toggle('peek'); t.setAttribute('aria-expanded', String(open)); return; }
+    if (d.ksPulse != null || d.ksSheetClose != null) { var open = d.ksSheetClose != null ? false : !root.classList.contains('peek'); root.classList.toggle('peek', open); var pill = root.querySelector('[data-ks-pulse]'); if (pill) pill.setAttribute('aria-expanded', String(open)); return; }
     if (d.ksTradeAll != null) { tradesOpen = true; render('[data-ks-trade="' + S.typeId + '"]'); return; }
     if (d.ksTrade) { S.typeId = d.ksTrade; render(); return; }
     if (d.ksDec || d.ksInc) { bump(d.ksDec || d.ksInc, d.ksDec ? -1 : 1); return; }
@@ -662,7 +662,7 @@
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-label', tx().brand);
     root.innerHTML = '<div class="ks-shell"><section class="ks-scroll"><header class="ks-top"><img class="ks-logo light" src="/images/kiwi-logo-ink.svg" alt="Kiwi"/><img class="ks-logo dark" src="/images/kiwi-logo.svg" alt=""/><button type="button" class="ks-pulse" data-ks-pulse aria-expanded="false"></button></header><div class="ks-main" data-ks-main></div></section>'
-      + '<aside class="ks-space" aria-label="' + esc(tx().rBiz) + '"><div class="ks-space-glow" aria-hidden="true"></div><div data-ks-space></div></aside></div>';
+      + '<aside class="ks-space" aria-label="' + esc(tx().rBiz) + '"><div class="ks-space-glow" aria-hidden="true"></div><button type="button" class="ks-sheet-x" data-ks-sheet-close aria-label="' + esc(tx().close) + '">' + icon('close', 20) + '</button><div data-ks-space></div></aside></div>';
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
     root.addEventListener('change', onChange);

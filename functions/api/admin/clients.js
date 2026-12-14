@@ -163,8 +163,10 @@ export async function onRequestGet(context) {
       try { const p = normalizePhone(JSON.parse(r.data).phone); return [r.merchant, p]; } catch (_) { return [r.merchant, '']; }
     }));
     /* Ce que le commerçant a répondu à l'installation (api/account/signup-profile.js). */
-    const profiles = await env.DB.prepare("SELECT merchant, data FROM store_docs WHERE feature = 'signup-profile'").all().catch(() => null); /* pas de profil : la console continue */
-    const profileById = new Map(((profiles && profiles.results) || []).map(r => {
+    /** @type {{ results?: any[] }} */
+    let profiles = { results: [] };
+    try { profiles = await env.DB.prepare("SELECT merchant, data FROM store_docs WHERE feature = 'signup-profile'").all(); } catch (_) { /* pas de profil : la console continue */ }
+    const profileById = new Map((profiles.results || []).map(r => {
       try { return [String(r.merchant).replace(/^account:/, ''), JSON.parse(r.data)]; } catch (_) { return [r.merchant, null]; }
     }));
     const byId = new Map();

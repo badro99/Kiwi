@@ -126,12 +126,12 @@ await tests.run('fr-desktop-cafe-with-team-and-import', async (t) => {
   await next(page);
   assert.match(await err(page), /réservé/, 'a reserved code is refused');
   await type(page, '[data-ks-pin-code="3"]', '7154');
-  assert.match(await page.$eval('[data-ks-codes]', (el) => el.textContent), /Masquer les codes/, 'codes being typed are readable, so the toggle offers to hide');
+  assert.match(await page.$eval('[data-ks-codes]', (el) => el.textContent), /Masquer tous les codes/, 'codes being typed are readable, so the toggle offers to hide');
   await page.click('[data-ks-codes]');
   assert.equal(await page.$$eval('[data-ks-pin-code].masked', (els) => els.length), 4, 'hiding the codes masks all four');
   await page.click('[data-ks-eye="2"]');
   assert.deepEqual(await page.$$eval('[data-ks-pin-code]', (els) => els.map((el) => el.classList.contains('masked'))), [true, true, false, true], 'checking one code leaves the others masked');
-  assert.match(await page.$eval('[data-ks-codes]', (el) => el.textContent), /Masquer les codes/, 'the toggle follows what is visible');
+  assert.match(await page.$eval('[data-ks-codes]', (el) => el.textContent), /Masquer tous les codes/, 'the toggle follows what is visible');
   assert.equal(await page.$$eval('.ks-space-team li', (els) => els.length), 4, 'the four people show in the space');
   await shot(page, '3-team');
   await next(page);
@@ -252,8 +252,9 @@ await tests.run('fr-phone-studio-fits', async (t) => {
   assert.equal(sheet.expanded, 'true');
   assert.match(sheet.name, /Café Atlas/, 'the sheet is the live space');
   await shot(page, 'phone-2');
-  await page.click('[data-ks-pulse]');
-  assert.equal(await page.$eval('.ks-space', (el) => getComputedStyle(el).display), 'none', 'tapping again closes it');
+  await page.click('[data-ks-sheet-close]');
+  assert.equal(await page.$eval('.ks-space', (el) => getComputedStyle(el).display), 'none', 'the close button shuts the sheet');
+  assert.equal(await page.$eval('[data-ks-pulse]', (el) => el.getAttribute('aria-expanded')), 'false');
 });
 
 await browser.close();

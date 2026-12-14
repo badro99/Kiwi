@@ -33,6 +33,7 @@ html[data-theme="dark"] .ks-root {
 /* Pastille de l'espace, téléphone seulement (l'espace de droite y est masqué). */
 .ks-root .ks-pulse { display: none; min-width: 0; margin-inline-start: auto; border: 0; cursor: pointer; font: inherit; align-items: center; gap: 7px; padding: 5px 11px 5px 6px; border-radius: 999px; background: var(--riad); color: #F7F5F0; font-size: 12px; line-height: 1; white-space: nowrap; overflow: hidden; }
 .ks-root .ks-pulse:empty { display: none; }
+.ks-sheet-x { display: none; position: absolute; top: 12px; inset-inline-end: 12px; z-index: 2; width: 36px; height: 36px; place-items: center; border: 0; border-radius: 999px; background: rgba(247, 245, 240, .14); color: var(--paper); cursor: pointer; }
 .ks-pulse b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; max-width: 9em; }
 .ks-pulse span:not(.ks-pulse-i):not(.ks-pulse-c) { color: rgba(247, 245, 240, .72); }
 .ks-pulse span:not(.ks-pulse-i):not(.ks-pulse-c)::before { content: "·"; margin-inline-end: 7px; color: var(--mint); }
@@ -62,9 +63,12 @@ html[data-theme="dark"] .ks-rail li.done button { color: var(--mint); }
 .ks-eyebrow { margin: 0 0 10px; color: var(--atlas); font: 600 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
 html[lang="ar"] .ks-eyebrow { letter-spacing: 0; text-transform: none; font-size: 13px; }
 html[data-theme="dark"] .ks-eyebrow { color: var(--mint); }
-.ks-h { margin: 0; font: 550 clamp(30px, 3vw, 44px)/1.06 var(--sans); letter-spacing: -.028em; text-wrap: balance; outline: none; }
+.ks-h { margin: 0; font: 500 clamp(30px, 3vw, 44px)/1.06 var(--sans); letter-spacing: -.028em; text-wrap: balance; outline: none; }
 .ks-h em { color: var(--atlas); }
-html[lang="ar"] .ks-h { letter-spacing: 0; line-height: 1.2; }
+html[lang="ar"] .ks-h { letter-spacing: 0; line-height: 1.25; }
+/* L'arabe a déjà de la hauteur de ligne : le bloc d'ouverture garde le même serrage qu'en français. */
+html[lang="ar"] .ks-body > .ks-eyebrow { margin-bottom: -12px; }
+html[lang="ar"] .ks-body > .ks-h + .ks-sub { margin-top: -16px; }
 html[data-theme="dark"] .ks-h em { color: var(--mint); }
 .ks-h.center { text-align: center; }
 .ks-sub { margin: 10px 0 24px; max-width: 560px; color: var(--muted); font-size: 15.5px; line-height: 1.55; text-wrap: pretty; }
@@ -203,6 +207,10 @@ html[data-theme="dark"] .ks-peek-warn { color: var(--warning, #D99A2B); }
 .ks-recap header b { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 html[lang="ar"] .ks-recap header b { letter-spacing: 0; text-transform: none; font-size: 13px; }
 .ks-recap ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+/* Libellé discret, valeur lue d'un coup d'œil. */
+.ks-recap li.kv { display: flex; justify-content: space-between; gap: 14px; }
+.ks-recap li.kv span { color: var(--muted); }
+.ks-recap li.kv b { font-weight: 550; text-align: end; }
 
 /* Boutons */
 .ks-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 30px; padding: 16px 0 18px; border-top: 1px solid var(--line); position: sticky; bottom: -32px; z-index: 2; background: var(--bg); box-shadow: 0 -18px 24px -18px var(--bg); }
@@ -243,7 +251,10 @@ html[data-theme="dark"] .ks-done.partial .ks-done-mark { color: var(--warning, #
 .ks-stat { padding: 16px 18px 14px; border-radius: 16px; background: var(--riad); color: var(--paper); }
 .ks-stat b { display: block; font: 550 34px/1 var(--sans); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--mint); }
 .ks-stat span { display: block; margin-top: 6px; font-size: 13px; color: rgba(247, 245, 240, .8); }
-.ks-stat.warn b { color: var(--warning, #D99A2B); }
+.ks-stat.warn { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 40%, var(--line)); }
+.ks-stat.warn b { color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.ks-stat.warn b svg { color: var(--danger); }
+.ks-stat.warn span { color: var(--muted); }
 .ks-results li { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--field); font-size: 14.5px; font-weight: 550; animation: ks-in .45s var(--ease) both; }
 .ks-results li:nth-child(2) { animation-delay: .08s; } .ks-results li:nth-child(3) { animation-delay: .16s; } .ks-results li:nth-child(4) { animation-delay: .24s; } .ks-results li:nth-child(5) { animation-delay: .32s; } .ks-results li:nth-child(6) { animation-delay: .4s; }
 .ks-results li > span { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: rgba(11, 110, 79, .1); color: var(--atlas); flex: none; }
@@ -297,8 +308,10 @@ html[lang="ar"] .ks-space-sec > p { letter-spacing: 0; text-transform: none; fon
   .ks-space { display: none; }
   .ks-root .ks-pulse { display: flex; }
   /* La pastille ouverte : l'espace entier en feuille, la pastille reste pour refermer. */
-  .ks-root.peek .ks-space { display: block; position: fixed; inset: 62px 10px auto; max-height: calc(100% - 72px); z-index: 4; overflow-y: auto; border-radius: 24px; box-shadow: 0 30px 60px -20px rgba(5, 59, 44, .55); }
+  .ks-root.peek .ks-space { display: block; position: fixed; inset: auto 8px 8px; max-height: min(72vh, calc(100% - 80px)); padding-top: 30px; z-index: 4; overflow-y: auto; border-radius: 24px; box-shadow: 0 30px 60px -20px rgba(5, 59, 44, .55); }
   .ks-root.peek .ks-pulse { box-shadow: 0 0 0 2px var(--mint); }
+  .ks-root.peek .ks-space::before { content: ""; position: absolute; top: 10px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: rgba(247, 245, 240, .35); }
+  .ks-root.peek .ks-sheet-x { display: grid; }
   .ks-top { position: sticky; top: -10px; z-index: 3; background: var(--bg); }
   .ks-scroll { padding: 10px 18px 28px; }
 }

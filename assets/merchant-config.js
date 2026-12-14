@@ -420,6 +420,8 @@
   function syncPins(pins, opts) {
     if (!Array.isArray(pins)) return Promise.resolve(false);
     var auto = !!(opts && opts.auto);
+    /* opts.quiet : l'appelant dit lui-même le refus (l'installation l'écrit dans sa liste de résultats). */
+    var quiet = !!(opts && opts.quiet);
     var send;
     if (operatorView()) {
       var scope = storeSlug();
@@ -433,7 +435,7 @@
     return send.then(function (r) {
       if (r && r.ok) { cfg.loaded = true; try { return r.json().then(function (d) { if (d && Array.isArray(d.pins)) cfg.pins = d.pins; redoToast(d); return true; }).catch(function () { return true; }); } catch (_) { return true; } }
       if (!r || !(r.status >= 400)) return false;
-      var said = function (d) { if (!(auto && d && d.error === 'tier')) refusalToast(r.status, d); return false; };
+      var said = function (d) { if (!quiet && !(auto && d && d.error === 'tier')) refusalToast(r.status, d); return false; };
       try { return r.json().then(said, function () { return said(null); }); } catch (_) { return said(null); }
     }).catch(function () { return false; });
   }

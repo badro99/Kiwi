@@ -305,6 +305,8 @@
     $('pv-name').textContent = signup ? (biz || PV.yourBiz) : PV.brand;
     $('pv-sub').textContent = signup ? (city || PV.city) : PV.waiting;
     $('pv-live').textContent = PV.live;
+    /* Téléphone : les puces sont cachées, la première dit sous le nom ce que Kiwi ouvre pour ce métier. */
+    $('pv-cap').textContent = signup && trade ? ((CHIPS[fam] || [])[0] || '') : '';
     $('pv-icon').innerHTML = signup && trade ? tradeIcon(trade, 24) : IC.icon('point_of_sale', 24);
     var rows = $('pv-rows'); rows.textContent = '';
     if (signup) {
