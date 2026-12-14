@@ -173,7 +173,7 @@
     var m = merchant();
     if (!m || m === 'unpaired') return Promise.resolve({ arbitrated: false });
     try { if (typeof fetch !== 'function') return Promise.resolve({ arbitrated: false }); } catch (_) { return Promise.resolve({ arbitrated: false }); }
-    remote.pending = import('./request-deadline.mjs').then(function (net) { return net.deadlineFetch('/api/store' + hubQS(), { credentials: 'same-origin', cache: 'no-store' }); })
+    remote.pending = import('./request-deadline.mjs').then(function (net) { return net.deadlineFetch('/api/store' + hubQS(), { credentials: 'same-origin' }); })
       .then(function (r) { return r.json().catch(function () { return null; }); })
       .then(function (read) {
         var rev = Number(read && read.rev) || 0;
@@ -1030,9 +1030,9 @@
     var healthBoot = setTimeout(function () {
       var host = document.head || document.body;
       /* La copie serveur du routage par poste (assets/printer/station-backup.js) : restaurée si la caisse l'a perdue. */
-      if (host && !document.getElementById('station-backup-script')) { var b = document.createElement('script'); b.id = 'station-backup-script'; b.src = '/assets/printer/station-backup.js?v=4'; b.defer = true; host.appendChild(b); }
+      if (host && !document.getElementById('station-backup-script')) { var b = document.createElement('script'); b.id = 'station-backup-script'; b.src = '/assets/printer/station-backup.js?v=5'; b.defer = true; host.appendChild(b); }
       /* L'état de la file part au serveur (document printdiag), pour qu'une file arrêtée se voie à distance. */
-      if (host && !document.getElementById('print-diag-script')) { var d = document.createElement('script'); d.id = 'print-diag-script'; d.src = '/assets/printer/print-diag.js?v=3'; d.defer = true; host.appendChild(d); }
+      if (host && !document.getElementById('print-diag-script')) { var d = document.createElement('script'); d.id = 'print-diag-script'; d.src = '/assets/printer/print-diag.js?v=4'; d.defer = true; host.appendChild(d); }
       /* Stockage plein : retire la copie locale du grand livre des ventes quand IndexedDB a la même (assets/printer/storage-relief.js). */
       if (host && !document.getElementById('storage-relief-script')) { var sr = document.createElement('script'); sr.id = 'storage-relief-script'; sr.src = '/assets/printer/storage-relief.js?v=2'; sr.defer = true; host.appendChild(sr); }
       if (!host || document.getElementById('printer-health-script') || !document.getElementById('toast-stack')) return;

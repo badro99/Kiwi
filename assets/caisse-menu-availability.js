@@ -115,7 +115,7 @@
   async function fetchMenu() {
     const slug = merchant();
     if (!slug) throw new Error('merchant-required');
-    const response = await fetch('/api/menu?merchant=' + encodeURIComponent(slug), { cache: 'no-store', credentials: 'same-origin' });
+    const response = await fetch('/api/menu?merchant=' + encodeURIComponent(slug), { credentials: 'same-origin' });
     if (!response.ok) throw new Error('menu-read-failed');
     const payload = await response.json();
     if (!payload.menu) throw new Error('menu-not-published');

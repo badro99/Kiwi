@@ -300,8 +300,8 @@
     "sha": "86ee913757e17c16"
   },
   "assets/caisse-doctor.js": {
-    "v": "1",
-    "sha": "20476101ff223f1f"
+    "v": "2",
+    "sha": "3941d34fdbd98f09"
   },
   "assets/caisse-floor.js": {
     "v": "37",
@@ -332,8 +332,8 @@
     "sha": "f80bc021ab1fd393"
   },
   "assets/caisse-menu-availability.js": {
-    "v": "12",
-    "sha": "3fc7228af2ae23df"
+    "v": "13",
+    "sha": "b68b7ee48f6dde47"
   },
   "assets/caisse-more-2027.css": {
     "v": "5",
@@ -676,8 +676,8 @@
     "sha": "69dfedeb14ce0168"
   },
   "assets/cuisine/screen.js": {
-    "v": "1",
-    "sha": "2281704f8b664175"
+    "v": "2",
+    "sha": "3564e571cbbe95c1"
   },
   "assets/customer-retention.js": {
     "v": "25",
@@ -1572,8 +1572,8 @@
     "sha": "c7b39a2ab9df9e55"
   },
   "assets/kitchen-print-queue.js": {
-    "v": "51",
-    "sha": "2d87fe9294f20f7e"
+    "v": "52",
+    "sha": "52ec1a2e6dab02df"
   },
   "assets/kitchen-relay.js": {
     "v": "27",
@@ -1932,12 +1932,12 @@
     "sha": "1250734ea871dfb8"
   },
   "assets/orderpro-page.js": {
-    "v": "52",
-    "sha": "70bebba10d43a0ba"
+    "v": "53",
+    "sha": "16c0866442b0f8a6"
   },
   "assets/orderpro-panel.js": {
-    "v": "6",
-    "sha": "412f47f4aed34dec"
+    "v": "7",
+    "sha": "6f89fd1c896eabc2"
   },
   "assets/orderpro-publish.js": {
     "v": "10",
@@ -1972,8 +1972,8 @@
     "sha": "bb5e23b7b15fe3be"
   },
   "assets/orderpro/transport.js": {
-    "v": "17",
-    "sha": "10e56942d00e8191"
+    "v": "18",
+    "sha": "8ebc40e5a3d54602"
   },
   "assets/origin-move.css": {
     "v": "1",
@@ -2128,8 +2128,8 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "205",
-    "sha": "0fe0abebc2a1437a"
+    "v": "206",
+    "sha": "cbd8f17792b23689"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "568",
@@ -2828,12 +2828,12 @@
     "sha": "25e74f8f84d39271"
   },
   "assets/printer/print-diag.js": {
-    "v": "3",
-    "sha": "1b5fdb8f6e532a17"
+    "v": "4",
+    "sha": "b88176cf12ebe213"
   },
   "assets/printer/station-backup.js": {
-    "v": "4",
-    "sha": "e809a3cf21615713"
+    "v": "5",
+    "sha": "3d69e9d6d295dc96"
   },
   "assets/printer/storage-relief.js": {
     "v": "2",
@@ -3440,8 +3440,8 @@
     "sha": "6af2e7f05f421685"
   },
   "assets/wallet-dashboard.js": {
-    "v": "16",
-    "sha": "4965004e77ef5bb4"
+    "v": "17",
+    "sha": "9de6a4276b2ae16a"
   },
   "assets/wallet-landing/page.css": {
     "v": "1",

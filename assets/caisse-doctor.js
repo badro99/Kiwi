@@ -103,7 +103,7 @@
     if (navigator.onLine === false) return { offline: true };
     const t0 = performance.now();
     try {
-      const r = await withTimeout(fetch('/api/menu?merchant=' + encodeURIComponent(s), { cache: 'no-store', credentials: 'omit' }), 8000);
+      const r = await withTimeout(fetch('/api/menu?merchant=' + encodeURIComponent(s), { credentials: 'omit' }), 8000);
       const ms = Math.round(performance.now() - t0);
       const date = Date.parse(r.headers.get('date') || '');
       let items = null;

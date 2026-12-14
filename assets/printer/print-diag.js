@@ -90,7 +90,7 @@
   }
 
   function read(m) {
-    return fetch('/api/store?feature=' + FEATURE + '&merchant=' + encodeURIComponent(m), { credentials: 'same-origin', cache: 'no-store' })
+    return fetch('/api/store?feature=' + FEATURE + '&merchant=' + encodeURIComponent(m), { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
   function write(m, devices, baseRev) {

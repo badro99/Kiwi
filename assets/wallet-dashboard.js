@@ -252,7 +252,7 @@
     im.src = src;
   }
   function shopLogoSource(slug) {
-    var get = function (f) { return fetch('/api/store?feature=' + f + '&merchant=' + encodeURIComponent(slug), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return (j && j.data) || {}; }, function () { return {}; }); };
+    var get = function (f) { return fetch('/api/store?feature=' + f + '&merchant=' + encodeURIComponent(slug), { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return (j && j.data) || {}; }, function () { return {}; }); };
     return Promise.all([get('receipt'), get('business')]).then(function (d) {
       var look = d[0].look || {};
       return look.logoOn === false ? '' : String(look.logo || d[1].logo || '');
@@ -319,7 +319,7 @@
       paint();
     };
     var load = function () {
-      return fetch('/api/store?feature=wallet&merchant=' + encodeURIComponent(slug), { credentials: 'same-origin', cache: 'no-store' })
+      return fetch('/api/store?feature=wallet&merchant=' + encodeURIComponent(slug), { credentials: 'same-origin' })
         .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { S.rev = Number(j && j.rev) || 0; fill((j && j.data) || {}); }, function () { fill({}); });
     };
     [on, name, address].forEach(function (n) { n.addEventListener('input', paint); n.addEventListener('change', paint); });

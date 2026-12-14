@@ -104,7 +104,7 @@
 
   /* Rend le document, null quand le serveur n'en a pas, FAILED quand la lecture a échoué. */
   function read(m) {
-    return call('/api/store?feature=' + FEATURE + '&merchant=' + encodeURIComponent(m), { credentials: 'same-origin', cache: 'no-store' })
+    return call('/api/store?feature=' + FEATURE + '&merchant=' + encodeURIComponent(m), { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : (r.status === 404 ? null : FAILED); }).catch(function () { return FAILED; });
   }
   function write(m, cfg, baseRev) {
