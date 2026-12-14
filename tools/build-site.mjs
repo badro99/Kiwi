@@ -690,7 +690,6 @@ function renderTrade(trade, locale) {
     <section class="hero hero--trade" aria-labelledby="hero-title">
       <div class="wrap">
         <div class="hero-copy">
-          <nav class="crumbs" aria-label="${esc(c.breadcrumb)}"><ol><li><a href="${esc(HOME.routes[locale])}">${esc(c.home)}</a></li><li aria-current="page">${esc(tc.name)}</li></ol></nav>
           <p class="eyebrow">${esc(tc.eyebrow)}</p>
           <h1 class="display display--trade" id="hero-title">${esc(tc.h1)}</h1>
           <p class="lede">${esc(tc.deck)}</p>
@@ -838,7 +837,6 @@ function renderCommerce(locale) {
     <section class="hero hero--trade hero--commerce" aria-labelledby="hero-title">
       <div class="wrap commerce-hero">
         <div class="hero-copy">
-          <nav class="crumbs" aria-label="${esc(c.breadcrumb)}"><ol><li><a href="${esc(HOME.routes[locale])}">${esc(c.home)}</a></li><li aria-current="page">${esc(k.name)}</li></ol></nav>
           <p class="eyebrow">${esc(k.eyebrow)}</p>
           <h1 class="display display--trade" id="hero-title">${k.h1.split('|').map((l) => `<span class="l">${esc(l)}</span>`).join(' ')}</h1>
           <p class="lede">${esc(k.deck)}</p>

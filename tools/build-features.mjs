@@ -26,7 +26,8 @@ import { ROOT, SITE, UI, absolute, alternateLinks, esc, icon, json, writeOrCheck
 import { AURA, arrowButton, subpageFooter, subpageHeader, subpageScripts, subpageStyles, trialCta } from './subpage-chrome.mjs';
 import CHROME from '../content/site/chrome.mjs';
 import { TOPICS, TOPIC_CARDS } from '../content/guides/manifest.mjs';
-import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_MORE, FEATURE_PAGES, FEATURES_MODIFIED, FEATURES_PUBLISHED } from '../content/features/manifest.mjs';
+import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_MORE, FEATURE_PAGES, FEATURES_MODIFIED, FEATURES_PUBLISHED, HUB_CARDS } from '../content/features/manifest.mjs';
+import { TRADES } from '../content/site/manifest.mjs';
 import hubCopy from '../content/features/pages/hub.mjs';
 import caisseCopy from '../content/features/pages/caisse.mjs';
 import stockCopy from '../content/features/pages/stock.mjs';
@@ -139,13 +140,6 @@ function pointText(copy, point) {
   const text = point.text || claimsOf(copy).get(point.claim);
   if (!text) throw new Error(`promesse ${point.claim} sans texte`);
   return text;
-}
-
-function breadcrumbs(locale, trail) {
-  const items = trail.map(([label, href], index) => (index === trail.length - 1
-    ? `<li aria-current="page">${esc(label)}</li>`
-    : `<li><a href="${esc(href)}">${esc(label)}</a></li>`)).join('');
-  return `<nav class="crumbs" aria-label="${esc(FEAT[locale].breadcrumbs)}"><ol>${items}</ol></nav>`;
 }
 
 /* Les deux actions de chaque page, avec les boutons de l'accueil : l'essai
@@ -277,7 +271,6 @@ function featureMain(entry, locale) {
     <section class="hero hero--trade feature-hero" aria-labelledby="hero-title">
       <div class="wrap">
         <div class="hero-copy">
-          ${breadcrumbs(locale, [[UI[locale].home, `/${locale}/`], [hubCopyLocale.nav, FEATURE_HUB.routes[locale]], [copy.nav]])}
           <p class="eyebrow">${esc(copy.eyebrow)}</p>
           <h1 class="display display--trade" id="hero-title">${esc(copy.h1[0])} <span class="accent-text">${esc(copy.h1[1])}</span></h1>
           <p class="lede">${esc(copy.deck)}</p>
@@ -314,20 +307,27 @@ function hubMain(locale) {
   const copy = hubCopy[locale];
   const f = FEAT[locale];
   const p = pricingCopy[locale];
-  const cards = FEATURE_PAGES.map((entry) => {
-    const page = COPY[entry.id][locale];
-    const price = prices[PLAN_INDEX[entry.plan]];
-    return `<li class="feature-card"><a class="trade-card" href="${esc(entry.routes[locale])}" data-feature-link="${esc(entry.id)}">`
-      + `<span class="thumb" aria-hidden="true">${emblem(CARD_EMBLEM[entry.id], locale, null, 'fx--thumb')}</span>`
-      + `<span class="card-body"><span class="card-title"><span class="badge">${icon(entry.icon)}</span><h3>${esc(page.nav)}</h3></span>`
-      + `<span class="feature-card-summary">${esc(page.card)}</span>`
-      + `<span class="feature-card-foot"><span class="feature-card-plan">Kiwi ${esc(planName(entry.plan))} · ${esc(f.from)} ${num(money(price.monthly, locale), locale)} ${esc(p.currency)}${esc(p.monthlySuffix)}</span>`
-      + `<span class="go">${esc(copy.read)} ${icon('arrow_forward')}</span></span></span></a></li>`;
-  }).join('');
-  const more = FEATURE_MORE.map((entry) => {
-    const [, tierIndex, , featureIndex] = entry.landingClaim.split('.');
-    const label = p.tiers[Number(tierIndex)].features[Number(featureIndex)];
-    return `<li data-landing-claim="${esc(entry.landingClaim)}">${icon(entry.icon)}<h3>${esc(label)}</h3><p>Kiwi ${esc(planName(entry.plan))}</p></li>`;
+  /* Dix cartes, un seul abonnement (propriétaire, 14 déc. 2026) : chaque
+   * carte dit le plan qui l'inclut, sans prix par carte, pour ne pas laisser
+   * croire qu'une fonction se paie à part. */
+  const inPlan = (plan) => (plan === 'any' ? copy.includedAny.replace('{plan}', `Kiwi ${planName('basic')}`) : copy.included.replace('{plan}', `Kiwi ${planName(plan)}`));
+  const card = ({ href, attrs, art, ic, title, summary, plan, go }) => `<li class="feature-card"><a class="trade-card" href="${esc(href)}"${attrs}>`
+    + `<span class="thumb" aria-hidden="true">${emblem(art, locale, null, 'fx--thumb')}</span>`
+    + `<span class="card-body"><span class="card-title"><span class="badge">${icon(ic)}</span><h3>${esc(title)}</h3></span>`
+    + `<span class="feature-card-summary">${esc(summary)}</span>`
+    + `<span class="feature-card-foot"><span class="feature-card-plan">${esc(inPlan(plan))}</span>`
+    + `<span class="go">${esc(go)} ${icon('arrow_forward')}</span></span></span></a></li>`;
+  const cards = HUB_CARDS.map((id) => {
+    const page = FEATURE_PAGES.find((entry) => entry.id === id);
+    if (page) {
+      const c = COPY[id][locale];
+      return card({ href: page.routes[locale], attrs: ` data-feature-link="${esc(id)}"`, art: CARD_EMBLEM[id], ic: page.icon, title: c.nav, summary: c.card, plan: page.plan, go: copy.read });
+    }
+    const entry = FEATURE_MORE.find((e) => e.id === id);
+    const trade = TRADES.find((t) => t.id === entry.trade);
+    const proof = entry.landingClaim ? ` data-landing-claim="${esc(entry.landingClaim)}"` : ` data-site-claim="${esc(entry.siteClaim)}"`;
+    const [title, summary] = copy.cards[id];
+    return card({ href: trade.routes[locale], attrs: proof, art: entry.emblem, ic: entry.icon, title, summary, plan: entry.plan, go: copy.readMore });
   }).join('');
   const plans = ['basic', 'plus', 'pro', 'ultra'].map((plan) => {
     const price = prices[PLAN_INDEX[plan]];
@@ -337,7 +337,6 @@ function hubMain(locale) {
     <section class="hero hero--trade feature-hero feature-hero--hub" aria-labelledby="hero-title">
       <div class="wrap">
         <div class="hero-copy">
-          ${breadcrumbs(locale, [[UI[locale].home, `/${locale}/`], [copy.nav]])}
           <p class="eyebrow">${esc(copy.eyebrow)}</p>
           <h1 class="display display--trade" id="hero-title">${esc(copy.h1[0])} <span class="accent-text">${esc(copy.h1[1])}</span></h1>
           <p class="lede">${esc(copy.deck)}</p>
@@ -348,15 +347,8 @@ function hubMain(locale) {
 
     <section class="section" aria-labelledby="pages-title">
       <div class="wrap">
-        <div class="section-head"><h2 class="title" id="pages-title">${esc(copy.pagesTitle)}</h2></div>
+        <div class="section-head"><h2 class="title" id="pages-title">${esc(copy.pagesTitle)}</h2><p class="lede">${esc(copy.pagesDeck)}</p></div>
         <ul class="feature-cards" data-reveal>${cards}</ul>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="more-title">
-      <div class="wrap">
-        <div class="section-head"><h2 class="title" id="more-title">${esc(copy.moreTitle)}</h2><p class="lede">${esc(copy.moreDeck)}</p></div>
-        <ul class="also" data-reveal>${more}</ul>
       </div>
     </section>
 
@@ -392,11 +384,14 @@ function structuredData(entry, locale) {
           inLanguage: ui.language, isPartOf: { '@id': `${SITE}/#organization` }, publisher: { '@id': `${SITE}/#organization` },
           datePublished: FEATURES_PUBLISHED, dateModified: FEATURES_MODIFIED,
           mainEntity: {
-            '@type': 'ItemList', numberOfItems: FEATURE_PAGES.length, itemListOrder: 'https://schema.org/ItemListOrderAscending',
-            itemListElement: FEATURE_PAGES.map((page, index) => ({
-              '@type': 'ListItem', position: index + 1, url: absolute(page.routes[locale]),
-              name: COPY[page.id][locale].nav, description: COPY[page.id][locale].card,
-            })),
+            '@type': 'ItemList', numberOfItems: HUB_CARDS.length, itemListOrder: 'https://schema.org/ItemListOrderAscending',
+            itemListElement: HUB_CARDS.map((id, index) => {
+              const page = FEATURE_PAGES.find((p) => p.id === id);
+              const more = FEATURE_MORE.find((e) => e.id === id);
+              const route = page ? page.routes[locale] : TRADES.find((t) => t.id === more.trade).routes[locale];
+              const [name, description] = page ? [COPY[id][locale].nav, COPY[id][locale].card] : hub.cards[id];
+              return { '@type': 'ListItem', position: index + 1, url: absolute(route), name, description };
+            }),
           },
         },
         organization(locale),

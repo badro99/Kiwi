@@ -20,7 +20,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_MORE, FEATURE_PAGES } from '../content/features/manifest.mjs';
+import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_MORE, FEATURE_PAGES, HUB_CARDS } from '../content/features/manifest.mjs';
 import { TOPICS } from '../content/guides/manifest.mjs';
 import { subpageFooter, subpageHeader } from './subpage-chrome.mjs';
 import pricing from '../content/landing-pricing.json' with { type: 'json' };
@@ -93,11 +93,22 @@ for (const [id, claim] of Object.entries(claimsMap.claims)) {
 
 /* Les fonctions sans page, sur le hub : des promesses de l'accueil déjà prouvées. */
 const landingClaims = JSON.parse(read('tools/landing-claims-map.json')).claims;
+const siteClaims = JSON.parse(read('tools/site-claims-map.json'));
+const siteClaimIds = new Set(Object.keys(siteClaims.claims || siteClaims));
+const { TRADES } = await import('../content/site/manifest.mjs');
 for (const entry of FEATURE_MORE) {
-  ok(landingClaims[entry.landingClaim]?.kind === 'contract', `hub · ${entry.id} reprend une promesse prouvée de l'accueil (${entry.landingClaim})`);
-  const [, tierIndex] = entry.landingClaim.split('.');
-  ok(Number(tierIndex) === PLAN_INDEX[entry.plan], `hub · ${entry.id} est rangé dans le plan qui le liste`);
+  ok(TRADES.some((t) => t.id === entry.trade), `hub · ${entry.id} mène à une page métier (${entry.trade})`);
+  ok(Object.values(hubCopy).every((copy) => Array.isArray(copy.cards?.[entry.id]) && copy.cards[entry.id].length === 2), `hub · ${entry.id} a son titre et son texte en FR, EN et AR`);
+  if (entry.landingClaim) {
+    ok(landingClaims[entry.landingClaim]?.kind === 'contract', `hub · ${entry.id} reprend une promesse prouvée de l'accueil (${entry.landingClaim})`);
+    const [, tierIndex] = entry.landingClaim.split('.');
+    ok(Number(tierIndex) === PLAN_INDEX[entry.plan], `hub · ${entry.id} est rangé dans le plan qui le liste`);
+  } else {
+    // L'hôtel et le pressing n'ont pas de ligne au tarif : la promesse est celle de leur page métier.
+    ok(entry.plan === 'any' && siteClaimIds.has(entry.siteClaim), `hub · ${entry.id} reprend une promesse prouvée de sa page métier (${entry.siteClaim})`);
+  }
 }
+ok(HUB_CARDS.length === 10 && new Set(HUB_CARDS).size === 10 && HUB_CARDS.every((id) => FEATURE_PAGES.some((p) => p.id === id) || FEATURE_MORE.some((e) => e.id === id)), 'hub · dix cartes, chacune une page ou une fonction connue');
 
 /* 4 · Chaque page publiée. */
 const allowedAmounts = new Set(prices.flatMap((p) => [p.monthly, p.annual, p.total].filter(Boolean)));
@@ -164,8 +175,10 @@ for (const entry of [FEATURE_HUB, ...FEATURE_PAGES]) {
 
     if (entry.id === 'hub') {
       const collection = node('CollectionPage');
-      ok(collection?.mainEntity?.numberOfItems === FEATURE_PAGES.length
-        && FEATURE_PAGES.every((p, i) => collection.mainEntity.itemListElement[i].url === SITE + p.routes[locale]), `${label} : la liste structurée nomme les ${FEATURE_PAGES.length} pages`);
+      const listed = (collection?.mainEntity?.itemListElement || []).map((item) => item.url);
+      ok(collection?.mainEntity?.numberOfItems === HUB_CARDS.length && listed.length === HUB_CARDS.length
+        && FEATURE_PAGES.every((p) => listed.includes(SITE + p.routes[locale])), `${label} : la liste structurée nomme les ${HUB_CARDS.length} cartes, dont les ${FEATURE_PAGES.length} pages`);
+      ok((html.match(/<li class="feature-card">/g) || []).length === HUB_CARDS.length, `${label} : ${HUB_CARDS.length} cartes affichées`);
       for (const page of FEATURE_PAGES) ok(html.includes(`href="${page.routes[locale]}" data-feature-link="${page.id}"`), `${label} : carte vers ${page.id}`);
       for (const [index, p] of prices.entries()) ok(html.includes(`<li data-plan="${['basic', 'plus', 'pro', 'ultra'][index]}"><strong>Kiwi ${pricing.fr.tiers[index].name}</strong><span>${locale === 'ar' ? `<bdi dir="ltr">${formatPrice(p.monthly, locale)}</bdi>` : formatPrice(p.monthly, locale)} ${pricing[locale].currency}`), `${label} : Kiwi ${pricing.fr.tiers[index].name} au prix de l'accueil`);
       continue;

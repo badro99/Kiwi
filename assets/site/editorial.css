@@ -474,6 +474,8 @@ html[lang="ar"] .ed .ed-guide strong { letter-spacing: 0; line-height: 1.5; font
 /* Le hub : les cartes métier de l'accueil, chacune avec son emblème. */
 .ed .feature-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .ed .feature-card { display: flex; }
+/* Une carte seule sur la dernière rangée (dix cartes sur trois colonnes) se met au milieu. */
+@media (min-width: 993px) { .ed .feature-cards > .feature-card:last-child:nth-child(3n + 1) { grid-column: 2; } }
 .ed .feature-card .trade-card { flex: 1; }
 .ed .feature-card .card-body { display: grid; grid-template-rows: auto 1fr auto; gap: 12px; }
 .ed .feature-card-summary { color: var(--text-soft); font-size: 16px; line-height: 1.55; }

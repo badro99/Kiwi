@@ -174,14 +174,23 @@ export const FEATURE_PAGES = Object.freeze([
   },
 ]);
 
-/* Les fonctions sans page dédiée, listées sur le hub. Chacune reprend une
- * promesse de l'accueil déjà prouvée (tools/landing-claims-map.json) : le hub
+/* Les fonctions sans page dédiée, en cartes sur le hub ; chacune mène à la
+ * page du métier qui la montre. Chacune reprend une promesse déjà prouvée :
+ * une ligne du tarif de l'accueil (landingClaim, tools/landing-claims-map.json)
+ * ou, pour l'hôtel et le pressing qui n'ont pas de ligne au tarif, une
+ * promesse de leur page métier (siteClaim, tools/site-claims-map.json). Le hub
  * n'en invente aucune. Une page dédiée les remplacera une à une. */
 export const FEATURE_MORE = Object.freeze([
-  { id: 'floor', plan: 'pro', icon: 'table_restaurant', landingClaim: 'tiers.2.features.1' },
-  { id: 'waiters', plan: 'pro', icon: 'room_service', landingClaim: 'tiers.2.features.2' },
-  { id: 'kitchen', plan: 'pro', icon: 'skillet', landingClaim: 'tiers.2.features.3' },
-  { id: 'team', plan: 'pro', icon: 'calendar_clock', landingClaim: 'tiers.2.features.9' },
-  { id: 'loyalty', plan: 'plus', icon: 'favorite', landingClaim: 'tiers.1.features.4' },
-  { id: 'promotions', plan: 'plus', icon: 'sell', landingClaim: 'tiers.1.features.3' },
+  { id: 'salle', plan: 'pro', icon: 'table_restaurant', emblem: 'salle', trade: 'restaurant', landingClaim: 'tiers.2.features.1' },
+  { id: 'cuisine', plan: 'pro', icon: 'skillet', emblem: 'stock', trade: 'restaurant', landingClaim: 'tiers.2.features.7' },
+  { id: 'boutique', plan: 'plus', icon: 'checkroom', emblem: 'tailles', trade: 'boutique', landingClaim: 'tiers.1.features.2' },
+  { id: 'maison', plan: 'plus', icon: 'chair', emblem: 'prix', trade: 'maison', landingClaim: 'tiers.1.features.5' },
+  { id: 'clients', plan: 'plus', icon: 'favorite', emblem: 'carnet', trade: 'epicerie', landingClaim: 'tiers.1.features.4' },
+  { id: 'hotel', plan: 'any', icon: 'hotel', emblem: 'chambres', trade: 'hotel', siteClaim: 'hotel.roomplan' },
+  { id: 'pressing', plan: 'any', icon: 'local_laundry_service', emblem: 'file', trade: 'pressing', siteClaim: 'pressing.pickup' },
 ]);
+
+/* L'ordre des dix cartes du hub (propriétaire, 14 déc. 2026) : les trois pages
+ * détaillées et les fonctions des métiers, mêlées, pour montrer tout ce que
+ * comprend un seul abonnement. */
+export const HUB_CARDS = Object.freeze(['caisse', 'stock', 'salle', 'cuisine', 'orderpro', 'boutique', 'maison', 'clients', 'hotel', 'pressing']);

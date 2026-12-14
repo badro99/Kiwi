@@ -111,23 +111,17 @@ ${body}
 }
 
 /** @param {string} lang @param {any[]} items @param {any[] | null} [backTo] */
-function crumbs(lang, items, backTo = null) {
+/* Le fil d'Ariane n'est plus affiché (propriétaire, 14 déc. 2026 : retiré de
+ * toutes les pages) ; il reste dans le JSON-LD pour les moteurs de recherche.
+ * `backTo` est gardé pour les appels existants. */
+function crumbs(lang, items, backTo = null) { // eslint-disable-line no-unused-vars
   const s = STR[lang];
   const all = [[`/${lang}/`, s.home], ...items];
-  const html = all.map(([href, label], i) => (i === all.length - 1 || !href
-    ? `<li aria-current="page">${bdi(label)}</li>` : `<li><a href="${esc(href)}">${bdi(label)}</a></li>`)).join('');
   const ld = {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
     itemListElement: all.map(([href, label], i) => ({ '@type': 'ListItem', position: i + 1, name: label, ...(href ? { item: SITE + href } : {}) })),
   };
-  /* Sur téléphone, un fil de quatre ou cinq étapes passait à la ligne et la
-   * deuxième ligne s'ouvrait sur un point. Dès trois étapes, le téléphone
-   * montre seulement « ← parent » (la dernière étape qui a un lien, ou
-   * backTo quand la page en choisit une autre) ; la feuille de style affiche
-   * l'un ou l'autre, jamais les deux. */
-  const parent = all.length >= 3 ? (backTo || all.slice(0, -1).reverse().find(([href]) => href)) : null;
-  const back = parent ? `<a class="dir-crumbs-back" href="${esc(parent[0])}">${icon('arrow_back')}${bdi(parent[1])}</a>` : '';
-  return { html: `<nav class="crumbs dir-crumbs${back ? ' dir-crumbs--long' : ''}" aria-label="${lang === 'ar' ? 'مسار التصفح' : lang === 'en' ? 'Breadcrumb' : 'Fil d’Ariane'}"><ol>${html}</ol>${back}</nav>`, ld };
+  return { html: '', ld };
 }
 
 /* La barre de recherche : une seule capsule sur ordinateur, trois lignes sur
