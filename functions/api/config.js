@@ -61,6 +61,7 @@ const NEW_STORE_FEATURES = {
   conformite: false,
   depenses: false,
   orderpro: false,
+  reservations: false,
   commerce: false,
   /* Caisse boutique et maison : un nouveau magasin encaisse en espèces et par
      carte ; virement, chèque, livraison et avance s'allument dans God mode

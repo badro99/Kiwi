@@ -119,12 +119,11 @@
    * absente veut dire ALLUMÉ (c'est ce qui laisse les clients d'avant
    * intacts), et une config jamais reçue — pas de backend, hors ligne — ne
    * doit fermer aucune porte. */
-  /* Reservations and team planning became part of Kiwi's core operating layer
-   * in v1. Their public/financial capabilities can remain disabled, but their
-   * configuration doors must never disappear: old merchant rows were seeded
-   * with `reservations:false` and `payroll:false`, creating an impossible loop.
-   * assets/team.js still reads `payroll:false` to withhold pay figures; it no
-   * longer means "remove scheduling". */
+  /* Team planning is part of Kiwi's core operating layer: `payroll:false`
+   * only withholds pay figures (assets/team.js), it never removes scheduling.
+   * Réservations obeys God mode again (14 Dec 2026, Athletica Wear): a new
+   * store is born with it off, and `reservations:false` hides the sidebar
+   * entry and its doors like any other module. */
   var HANDLER_ALIASES = {
     /* `nav-terminals` n'a jamais existé : la page s'ouvre par `nav-terminaux`
        (déduit de la clé). Les deux entrées qui restent sont celles de la
@@ -173,7 +172,7 @@
   /* mallRestaurant (God mode, restaurant de centre commercial) : pas de salle,
      et une vente payée ne s'annule pas, elle se rembourse (counter-flow.js). */
   function featureOff(key) {
-    if (key === 'reservations' || key === 'payroll') return false;
+    if (key === 'payroll') return false;
     if (foreignOff(key)) return true;
     if (optInOff(key)) return true;
     if (cfg.features && cfg.features[key] === false) return true;
