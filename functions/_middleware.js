@@ -1442,6 +1442,89 @@ function authPage(opts) {
 <link rel="stylesheet" href="/assets/design-vexel-home.css" /><link rel="stylesheet" href="/assets/design-vexel-entry.css" />
 <link rel="stylesheet" href="/assets/design-vexel-system.css" /><link rel="stylesheet" href="/assets/design-vexel-light.css" />
 <link rel="stylesheet" href="/assets/design-vexel-subpages.css" /><link rel="stylesheet" href="/assets/design-vexel-rail.css" />
+<!-- La porte, page à elle (décembre 2026). Après les couches Vexel pour les
+     dominer ; avant le kit 2027, qui garde la main quand son drapeau est mis :
+     tout ce qui repeint la carte est préfixé par html:not([data-skin-2027]). -->
+<style>
+  @font-face { font-family: "Inter Tight"; src: url("/assets/fonts/inter-tight-latin-ext.woff2?v=1") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: "Inter Tight"; src: url("/assets/fonts/inter-tight-latin.woff2?v=1") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "IBM Plex Sans Arabic"; src: url("/assets/fonts/plex-arabic-400.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+  @font-face { font-family: "IBM Plex Sans Arabic"; src: url("/assets/fonts/plex-arabic-500.woff2") format("woff2"); font-weight: 500; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+  @font-face { font-family: "IBM Plex Sans Arabic"; src: url("/assets/fonts/plex-arabic-600.woff2") format("woff2"); font-weight: 600; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+
+  /* La mise en page : une barre en haut (logo, langue), le formulaire au centre. */
+  body.vx-auth-page { padding: 0; display: block; min-height: 100vh; }
+  .gate { position: relative; isolation: isolate; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+  .gate::before { content: ""; position: absolute; inset: 0 0 auto; height: 420px; z-index: -1; pointer-events: none;
+    background: radial-gradient(60% 100% at 50% 0%, rgba(125, 242, 176, .22), transparent 70%); }
+  .gate-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; max-width: 1200px; margin: 0 auto; padding: 22px clamp(20px, 4vw, 40px); }
+  .gate-brand { display: inline-flex; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .gate-brand img { display: block; width: auto; height: 32px; }
+  .gate-brand .gate-logo-dark { display: none; }
+  html[data-theme="dark"] .gate-brand .gate-logo-light { display: none; }
+  html[data-theme="dark"] .gate-brand .gate-logo-dark { display: block; }
+  .gate > .card { margin: auto; }
+  .gate-bar .auth-langs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: transparent; }
+  .gate-bar .auth-langs a { min-width: 34px; padding: 6px 9px; border-radius: 999px; color: var(--muted); font-size: 12px; font-weight: 600; text-align: center; text-decoration: none; }
+  .gate-bar .auth-langs a[aria-current="true"] { color: #F7F5F0; background: var(--ink); }
+  html[data-theme="dark"] .gate-bar .auth-langs a[aria-current="true"] { color: #0A0F0D; background: #7DF2B0; }
+
+  /* Le formulaire, au goût du site. */
+  html:not([data-skin-2027]) body.vx-auth-page {
+    --bg: #F7F5F0; --surface: #fff; --line: #e3ded3; --muted: #5d6862; --field: #fff; --field-focus: #fff;
+    font-family: "Inter Tight", "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  /* Le fond du skin Vexel est posé en !important sur body : la porte peint donc
+     son propre fond sur .gate, qui couvre tout l'écran. */
+  html:not([data-skin-2027]) body.vx-auth-page .gate { background: var(--bg); }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .err:empty { min-height: 0; margin: -16px 0 0; }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card {
+    width: 100%; max-width: 440px; margin: auto; padding: 24px 24px clamp(48px, 10vh, 96px);
+    background: transparent; border: 0; border-radius: 0; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .head { margin: 0 0 28px; }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card h1 { font-size: 34px; font-weight: 600; letter-spacing: -.035em; line-height: 1.08; color: var(--ink); margin: 0 0 10px; }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card h1 em { color: var(--atlas); font-weight: 600; letter-spacing: inherit; }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .sub { font-size: 15.5px; color: var(--muted); }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .tabs { margin: 0 0 26px; padding: 4px; border: 0; border-radius: 14px; background: rgba(10, 15, 13, .06); }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .tab { padding: 11px 8px; font-size: 15px; font-weight: 600; color: var(--muted); }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .tab[aria-selected="true"] { color: var(--ink); }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .pill { left: auto; right: auto; inset-inline-start: 4px; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(10, 15, 13, .08), 0 4px 14px rgba(10, 15, 13, .06); }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card form.pane { gap: 16px; }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card label { gap: 8px; font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink); }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card input { height: 52px; padding: 0 16px; font-size: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); color: var(--ink); box-shadow: none; }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .staff input { height: 46px; font-size: 15px; }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card input::placeholder { color: #8f9893; }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card input:hover { border-color: #cfc8ba; }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card input:focus { border-color: var(--atlas); box-shadow: 0 0 0 4px rgba(11, 110, 79, .14); }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .forgot { margin: -6px 0 -6px; color: var(--atlas); font-weight: 500; font-size: 14px; }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .go { min-height: 54px; margin-top: 6px; border-radius: 14px; background: var(--atlas); color: #F7F5F0; font-size: 16px; font-weight: 600; box-shadow: 0 10px 24px -12px rgba(11, 110, 79, .7); }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .go:hover { background: var(--riad); filter: none; }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .staff-link { font-size: 14px; color: var(--muted); }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .staff-link:hover { color: var(--ink); }
+  html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .foot { margin: 32px 0 0; padding-top: 20px; border-color: var(--line); font-size: 12.5px; color: var(--muted); }
+
+  /* Le sombre, quand le commerçant l'a choisi : la nuit du site des deux côtés. */
+  html:not([data-skin-2027])[data-theme="dark"] body.vx-auth-page { --bg: #0A0D0C; --surface: #111614; --line: #26302b; --muted: #9aaba1; --field: #111614; --field-focus: #111614; --ink: #F7F5F0; }
+  html:not([data-skin-2027])[data-theme="dark"] body.vx-auth-page .vx-auth-card h1 em { color: #7DF2B0; }
+  html:not([data-skin-2027])[data-theme="dark"] body.vx-auth-page .vx-auth-card .tabs { background: rgba(255, 255, 255, .06); }
+  html:not([data-skin-2027])[data-theme="dark"] body.vx-auth-page .vx-auth-card .pill { background: #1b221f; }
+  html:not([data-skin-2027])[data-theme="dark"] body.vx-auth-page .vx-auth-card .go { background: #7DF2B0; color: #0A0F0D; }
+  html:not([data-skin-2027])[data-theme="dark"] body.vx-auth-page .vx-auth-card .go:hover { background: #9af5c3; }
+  html:not([data-skin-2027])[data-theme="dark"] body.vx-auth-page .vx-auth-card :is(.forgot) { color: #7DF2B0; }
+
+  /* Téléphone : le formulaire monte sous la barre. */
+  @media (max-width: 600px) {
+    .gate-bar { padding: 16px 20px; }
+    .gate-brand img { height: 28px; }
+    .gate > .card { margin: 0 auto auto; }
+    html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card { margin: 0 auto auto; padding: 12px 20px 32px; }
+    html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .head { margin: 8px 0 22px; }
+    html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card h1 { font-size: 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html:not([data-skin-2027]) body.vx-auth-page .vx-auth-card .pill { transition: none; } }
+</style>
 <script src="/assets/design-vexel.js"></script>
 <!-- Design 2027, stage 6: the gate on the kit's tokens, behind the access flag
      only (localStorage kiwiSkin2027:access = '1', or ?skin=2027 for one load).
@@ -1489,21 +1572,19 @@ function authPage(opts) {
       <feDisplacementMap in="SourceGraphic" in2="nb" scale="46" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
   </svg>
+  <!-- La porte, décembre 2026 : une page à elle, pas un écran partagé. En haut le
+       logo et la langue, au centre le formulaire. Le logo garde id="brand-mark" :
+       un appui long ouvre toujours l'invite opérateur. -->
+  <div class="gate">
+  <header class="gate-bar">
+    <div class="brand gate-brand" id="brand-mark" aria-label="Kiwi"><img class="gate-logo-light" src="/images/kiwi-logo-ink.svg" alt="" draggable="false" /><img class="gate-logo-dark" src="/images/kiwi-logo.svg" alt="" draggable="false" /></div>
+    <nav class="auth-langs" aria-label="${t.language}">
+      <a href="/dashboard?lang=fr" aria-current="${lang === 'fr'}">FR</a>
+      <a href="/dashboard?lang=en" aria-current="${lang === 'en'}">EN</a>
+      <a href="/dashboard?lang=ar" aria-current="${lang === 'ar'}">AR</a>
+    </nav>
+  </header>
   <main class="card vx-auth-card">
-    <div class="brand-row">
-      <div class="brand" id="brand-mark" aria-label="Kiwi">
-        <picture class="auth-brand-legacy"><source media="(prefers-color-scheme: dark)" srcset="/assets/kiwi-newlogo-inverse.svg"><img src="/assets/kiwi-newlogo.svg" alt=""></picture>
-        <span class="vx-entry-logo" aria-hidden="true">
-          <img class="brand-logo-light" src="/assets/kiwi-newlogo.svg" width="886" height="486" alt="" />
-          <img class="brand-logo-dark" src="/assets/kiwi-newlogo-inverse.svg" width="886" height="486" alt="" />
-        </span>
-      </div>
-      <nav class="auth-langs" aria-label="${t.language}">
-        <a href="/dashboard?lang=fr" aria-current="${lang === 'fr'}">FR</a>
-        <a href="/dashboard?lang=en" aria-current="${lang === 'en'}">EN</a>
-        <a href="/dashboard?lang=ar" aria-current="${lang === 'ar'}">AR</a>
-      </nav>
-    </div>
     <div class="head">
       <h1>${t.welcome}</h1>
       <p class="sub">${t.sub}</p>
@@ -1557,6 +1638,7 @@ function authPage(opts) {
       <span>${t.flexible}</span>
     </div>
   </main>
+  </div>
 <script>
 (function(){
   var tabs = document.querySelector('.tabs');
