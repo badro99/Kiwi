@@ -1138,10 +1138,25 @@ export async function activeAccountSession(request, env) {
   const session = await readSession(readCookie(request, SESS_COOKIE), env.AUTH_SECRET);
   if (!session || !session.aid) return null;
   try {
-    const [row, revocation] = await Promise.all([
-      env.DB.prepare('SELECT status, session_epoch FROM accounts WHERE id = ?').bind(session.aid).first(),
-      sessionRevocation(env, session),
-    ]);
+    /* Une seule lecture D1 pour le compte et la révocation (14 déc. 2026,
+       docs/ops/CPU.md) : chaque requête du tableau de bord passe ici, et chaque
+       appel D1 coûte du CPU au Worker. Si elle échoue (table de révocation
+       absente, base indisponible), le chemin d'origine décide, avec ses
+       propres règles. */
+    let row = null, revocation = null;
+    const sid = SID_RE.test(String(session.sid || '')) ? String(session.sid) : '';
+    try {
+      row = await env.DB.prepare(sid
+        ? 'SELECT status, session_epoch, EXISTS (SELECT 1 FROM session_revocations WHERE sid = ?2) AS revoked FROM accounts WHERE id = ?1'
+        : 'SELECT status, session_epoch, 0 AS revoked FROM accounts WHERE id = ?1')
+        .bind(...(sid ? [session.aid, sid] : [session.aid])).first();
+      revocation = { revoked: !!(row && Number(row.revoked)) };
+    } catch (_) {
+      [row, revocation] = await Promise.all([
+        env.DB.prepare('SELECT status, session_epoch FROM accounts WHERE id = ?').bind(session.aid).first(),
+        sessionRevocation(env, session),
+      ]);
+    }
     if (!row || String(row.status || 'active').trim().toLowerCase() === 'suspended') return null;
     if (revocation.revoked || revocation.unavailable) return null;
     const expected = Math.max(0, Math.round(Number(row.session_epoch) || 0));
