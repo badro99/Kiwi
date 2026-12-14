@@ -35,9 +35,10 @@ export const TRADES = Object.freeze([
   { id: 'pressing', icon: 'local_laundry_service', plan: 'any', routes: { fr: '/fr/logiciel-pressing/', en: '/en/dry-cleaning-software/', ar: '/ar/برنامج-المصبنة/' } },
 ]);
 
-/* Kiwi Commerce, la boutique en ligne branchée sur la caisse (propriétaire,
- * 6 déc. 2026 : à mettre en avant, « disponible », prix sur devis). La page
- * renvoie à la caisse dès Basic : la boutique lit son catalogue et son stock. */
+/* Kiwi Commerce, le site de vente relié au stock Kiwi (propriétaire, 6 déc.
+ * 2026 : à mettre en avant, « disponible » ; 14 déc. : forfait sans
+ * abonnement, avec ou sans caisse). L'adresse reste celle de la « boutique en
+ * ligne », déjà indexée. La page cite la caisse dès Basic pour qui a un magasin. */
 export const COMMERCE = Object.freeze({
   id: 'commerce', icon: 'storefront', plan: 'any',
   routes: { fr: '/fr/boutique-en-ligne/', en: '/en/online-store/', ar: '/ar/متجر-إلكتروني/' },

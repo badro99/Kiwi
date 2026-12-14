@@ -744,10 +744,11 @@ function renderTrade(trade, locale) {
 }
 
 /* ── Kiwi Commerce ────────────────────────────────────────────────────── */
-/* La boutique en ligne branchée sur la caisse (propriétaire, 6 déc. 2026 :
- * « the Shopify of Morocco », disponible, prix sur devis). Le nom d'aucun
- * concurrent n'apparaît ; chaque phrase sur le produit a sa preuve dans
- * tools/web-orders-test.mjs. */
+/* Le site de vente relié au stock Kiwi (propriétaire, 6 déc. 2026 : « the
+ * Shopify of Morocco », disponible ; 14 déc. : le nom Kiwi Commerce en titre,
+ * les atouts d'abord, ouvert sans magasin ni caisse, forfait sans abonnement,
+ * SEO et publicité sur devis). Le nom d'aucun concurrent n'apparaît ; chaque
+ * phrase sur le logiciel a sa preuve dans tools/web-orders-test.mjs. */
 /* La vitrine en carte : la fiche d'un article (taille, stock lu dans la
  * caisse, commande payée à la livraison), la commande qui arrive dans Kiwi et
  * le colis en route. Un dessin d'interface en HTML, lu comme une image. */
@@ -790,6 +791,17 @@ function commerceHome(locale) {
     </section>`;
 }
 
+/* Le tableau de bord de Kiwi Commerce : la vraie capture de l'accueil, sur
+ * le même dôme, chargée seulement quand on y arrive. */
+function dashVisual(locale) {
+  const h = HOME_COPY[locale].hero;
+  return `<div class="hero-visual" data-tilt>
+        ${art('horizon', 'hero-dome')}
+        <div class="wrap stage"><figure class="device device--desk"><img src="${esc(shotSrc('dashboard', locale))}" width="1280" height="800" alt="${esc(h.dashAlt)}" loading="lazy" decoding="async"></figure></div>
+        <p class="wrap demo-label">${esc(h.demoLabel)}</p>
+      </div>`;
+}
+
 function renderCommerce(locale) {
   const k = COMMERCE_COPY[locale];
   const c = CHROME[locale];
@@ -799,7 +811,8 @@ function renderCommerce(locale) {
     routes: COMMERCE.routes, meta: k.meta, ogShot: TRADE_COPY.boutique.shots.hero,
     ld: { '@context': 'https://schema.org', '@graph': [
       ORG,
-      { '@type': 'WebPage', '@id': `${id}#webpage`, url: id, name: k.meta.title, description: k.meta.description, inLanguage: c.language, about: { '@id': `${id}#software` }, breadcrumb: { '@id': `${id}#breadcrumb` }, datePublished: SITE_PUBLISHED, dateModified: SITE_MODIFIED },
+      { '@type': 'WebPage', '@id': `${id}#webpage`, url: id, name: k.meta.title, description: k.meta.description, inLanguage: c.language, about: { '@id': `${id}#service` }, breadcrumb: { '@id': `${id}#breadcrumb` }, datePublished: SITE_PUBLISHED, dateModified: SITE_MODIFIED },
+      { '@type': 'Service', '@id': `${id}#service`, name: k.name, serviceType: k.serviceType, description: k.meta.description, url: id, provider: { '@id': ORG['@id'] }, areaServed: { '@type': 'Country', name: 'Morocco' }, availableLanguage: ['fr', 'ar', 'en'], isRelatedTo: { '@id': `${id}#software` } },
       { '@type': 'BreadcrumbList', '@id': `${id}#breadcrumb`, itemListElement: [
         { '@type': 'ListItem', position: 1, name: c.home, item: absolute(HOME.routes[locale]) },
         { '@type': 'ListItem', position: 2, name: k.name, item: id },
@@ -814,7 +827,8 @@ function renderCommerce(locale) {
           <div class="row-copy"><p class="eyebrow">${esc(row.eyebrow)}</p><h2 class="subtitle">${esc(row.title)}</h2><p class="muted">${esc(row.body)}</p>${points(row.points)}</div>
           <div class="commerce-stage">${emblem(row.fig, locale, row.alt, 'fx--stage')}</div>
         </article>`).join('');
-  const also = k.also.map(([ic, title, text, claim]) => `<li data-claim="${esc(claim)}">${icon(ic)}<h3>${esc(title)}</h3><p>${esc(text)}</p></li>`).join('');
+  const tiles = (list) => list.map(([ic, title, text, claim]) => `<li${claim ? ` data-claim="${esc(claim)}"` : ''}>${icon(ic)}<h3>${esc(title)}</h3><p>${esc(text)}</p></li>`).join('');
+  const also = tiles(k.also);
 
   return `${head(locale, page)}
 <body>
@@ -835,6 +849,21 @@ function renderCommerce(locale) {
       </div>
     </section>
 
+    <section class="section" aria-labelledby="pros-title">
+      <div class="wrap">
+        <div class="section-head"><p class="eyebrow">${esc(k.prosEyebrow)}</p><h2 class="title" id="pros-title">${esc(k.prosTitle)}</h2></div>
+        <ul class="also" data-reveal>${tiles(k.pros)}</ul>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="who-title">
+      <div class="wrap">
+        <div class="section-head"><p class="eyebrow">${esc(k.whoEyebrow)}</p><h2 class="title" id="who-title">${esc(k.whoTitle)}</h2></div>
+        <ul class="also" data-reveal>${tiles(k.who)}</ul>
+        <div class="hero-actions">${ask('button--mint')}</div>
+      </div>
+    </section>
+
     <section class="section" aria-labelledby="flow-title">
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">${esc(k.flowEyebrow)}</p><h2 class="title" id="flow-title">${esc(k.flowTitle)}</h2></div>
@@ -847,6 +876,11 @@ function renderCommerce(locale) {
         <div class="row-copy"><p class="eyebrow">${esc(k.storeEyebrow)}</p><h2 class="subtitle">${esc(k.storeTitle)}</h2><p class="muted">${esc(k.storeBody)}</p></div>
         <div class="commerce-stage">${emblem('boutique', locale, k.storeAlt, 'fx--stage')}</div>
       </article>${rows}</div>
+    </section>
+
+    <section class="section" aria-labelledby="dash-title">
+      <div class="wrap"><div class="section-head"><p class="eyebrow">${esc(k.dashEyebrow)}</p><h2 class="title" id="dash-title">${esc(k.dashTitle)}</h2><p class="lede">${esc(k.dashBody)}</p></div></div>
+      ${dashVisual(locale)}
     </section>
 
     <section class="section" aria-labelledby="also-title">
@@ -863,7 +897,7 @@ function renderCommerce(locale) {
           <h2 class="title" id="plan-title">${k.planTitle.split('Kiwi Commerce').map(esc).join('<bdi>Kiwi Commerce</bdi>')}</h2>
           <div class="actions plan-actions">${ask('button--mint')}${arrowButton(signup('basic'), c.start, 'button--ghost')}</div>
         </div>
-        <div><p class="muted plan-body">${esc(k.planBody.replace('{price}', from))}</p><ul class="points">${k.planPoints.map((f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`).join('')}</ul></div>
+        <div><p class="muted plan-body">${esc(k.planBody.replace('{price}', from))}</p><ul class="points">${k.planPoints.map((f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`).join('')}</ul><p class="muted plan-body">${esc(k.planMore.replace('{price}', from))}</p></div>
       </div></div>
     </section>
 
@@ -873,7 +907,7 @@ function renderCommerce(locale) {
       <div class="wrap"><div class="cta" data-reveal>
         <h2 class="title" id="cta-title">${esc(k.cta.title)}</h2>
         <p class="lede">${esc(k.cta.body)}</p>
-        <div class="hero-actions">${ask('button--mint')}${arrowButton(signup('basic'), c.start, 'button--ghost')}</div>
+        <div class="hero-actions">${ask('button--mint')}${formRoute(k.name, k.askMessage, k.formLabel)}</div>
       </div></div>
     </section>
   </main>
