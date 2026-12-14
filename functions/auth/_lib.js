@@ -1151,7 +1151,10 @@ export async function activeAccountSession(request, env) {
         : 'SELECT status, session_epoch, 0 AS revoked FROM accounts WHERE id = ?1')
         .bind(...(sid ? [session.aid, sid] : [session.aid])).first();
       revocation = { revoked: !!(row && Number(row.revoked)) };
-    } catch (_) {
+    } catch (_) { row = null; }
+    // Aucun compte trouvé (supprimé, ou une base qui ne connaît que l'ancienne
+    // forme) : le chemin d'origine tranche. Une lecture de plus, rare.
+    if (!row) {
       [row, revocation] = await Promise.all([
         env.DB.prepare('SELECT status, session_epoch FROM accounts WHERE id = ?').bind(session.aid).first(),
         sessionRevocation(env, session),
