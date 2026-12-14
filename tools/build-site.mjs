@@ -191,7 +191,7 @@ export function footer(locale) {
   return `<footer class="site-footer">
     <div class="wrap">
       <div class="footer-grid">
-        <div class="footer-brand"><img src="/images/kiwi-mark.svg" width="902" height="1197" alt="Kiwi"><p>${esc(c.footerLine)}</p><p>${esc(c.madeIn)}</p></div>
+        <div class="footer-brand"><img src="/images/kiwi-mark.svg" width="902" height="1197" alt="Kiwi"><p>${esc(c.footerLine)}</p><p>${esc(c.devices)}</p><p>${esc(c.madeIn)}</p></div>
         <nav aria-label="${esc(c.trades)}"><p class="foot-h">${esc(c.trades)}</p><ul>${tradeLinks}</ul></nav>
         <nav aria-label="${esc(c.product)}"><p class="foot-h">${esc(c.product)}</p><ul>
           <li><a href="${esc(FEATURE_LINKS.hub[locale])}">${esc(c.features)}</a></li>
@@ -203,6 +203,7 @@ export function footer(locale) {
           <li><a href="${esc(home)}#security">${esc(c.security)}</a></li>
           <li><a href="${esc(FEATURE_LINKS.guides[locale])}">${esc(c.guides)}</a></li>
           <li><a href="${esc(DIRECTORY_HOME[locale])}">${esc(c.directory)}</a></li>
+          <li><a href="${APP_STORE}" target="_blank" rel="noreferrer">${esc(c.appStore)}</a></li>
         </ul></nav>
         <nav aria-label="${esc(c.legal)}"><p class="foot-h">${esc(c.legal)}</p><ul>
           <li><a href="/mentions-legales.html">${esc(c.legalNotice)}</a></li>
@@ -464,6 +465,7 @@ function statementScreens(locale, text) {
  * trois promesses, et une fiche d'exemple (aucun commerce inventé). La figure
  * reprend le dessin des fiches de functions/api/_directory-page.js. */
 const DIRECTORY_HOME = { fr: '/fr/annuaire/', en: '/en/directory/', ar: '/ar/annuaire/' };
+const APP_STORE = 'https://apps.apple.com/ma/app/kiwi-pro/id6807952061';
 const DIRECTORY_ADD = { fr: '/fr/annuaire/ajouter/', en: '/en/directory/add/', ar: '/ar/annuaire/ajouter/' };
 function directoryIntro(locale, d) {
   const x = d.sample;
@@ -620,6 +622,7 @@ function renderHome(locale) {
         </div>
         ${directoryIntro(locale, h.clients.directory)}
         <blockquote class="quote" id="testimonials" data-reveal><p data-qwords>${h.clients.quote.split(/\s+/).map((w) => `<span class="qw">${esc(w)}</span>`).join(' ')}</p><footer><b>${esc(h.clients.author)}</b><span>${esc(h.clients.place)}</span></footer></blockquote>
+        <div class="quotes-more" data-reveal>${h.clients.more.map(([q, who, where]) => `<blockquote class="quote-sm"><p>${esc(q)}</p><footer><b>${esc(who)}</b><span>${esc(where)}</span></footer></blockquote>`).join('')}</div>
         </div>
       </div>
     </section>

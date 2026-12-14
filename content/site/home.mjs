@@ -72,9 +72,14 @@ export default {
     },
     clients: {
       title: 'Déjà sur Kiwi.',
-      body: 'Restauration et commerce de détail, à Tanger et ailleurs.',
+      body: 'Restauration et commerce de détail, à Tanger, à Rabat et ailleurs.',
       quote: '« Avant, je travaillais au carnet et sur WhatsApp. Maintenant avec Kiwi, les commandes, le stock et le service sont tous visibles, sauf ce qu’on ne veut pas montrer. »',
       author: 'Yassine', place: 'Riad dans la médina · Tanger',
+      // Deux autres clients, leurs mots rapportés par le propriétaire (14 déc. 2026).
+      more: [
+        ['« Kiwi m’a sauvé mes vacances. Loin de la boutique, je suivais tout : le stock, les promotions que je lançais, la liste des clients. Sans avoir besoin d’être là. »', 'Mohammed', 'Boutique · Rabat'],
+        ['« Le système le plus complet qui existe, et tout ça pour une fraction du prix. »', 'Saad', 'Commerçant · Tanger'],
+      ],
       // L'annuaire Kiwi (functions/api/_directory-strings.js) : gratuit, relu à la main, premium pour les clients.
       directory: {
         eyebrow: 'Annuaire Kiwi · Maroc',
@@ -101,7 +106,7 @@ export default {
     faqTitle: 'Questions fréquentes',
     faq: [
       ['Kiwi fonctionne-t-il sans Internet ?', 'Oui. La caisse continue d’encaisser et d’imprimer. Les ventes attendent dans l’appareil et partent dès que le réseau revient.'],
-      ['Sur quel matériel tourne Kiwi ?', 'Dans le navigateur d’un PC, d’un Mac, d’une tablette Android ou d’un iPad, sans rien installer pour vendre. Le ticket sort sur votre imprimante thermique, en Bluetooth, en USB ou par le petit programme Kiwi sur l’ordinateur du comptoir.'],
+      ['Sur quel matériel tourne Kiwi ?', 'Sur un ordinateur Windows ou un Mac, une tablette ou un téléphone Android, un iPhone ou un iPad. Kiwi s’ouvre dans le navigateur, sans rien installer pour vendre. Sur iPhone et iPad, vous pouvez aussi télécharger l’application <a href="https://apps.apple.com/ma/app/kiwi-pro/id6807952061" target="_blank" rel="noreferrer">Kiwi Pro sur l’App Store</a>. Le ticket sort sur votre imprimante thermique, en Bluetooth, en USB ou par le petit programme Kiwi sur l’ordinateur du comptoir.'],
       ['Prenez-vous une commission sur les ventes ?', 'Non. Kiwi est un abonnement fixe, de 150 à 1 499 MAD par mois selon le plan. Nous ne prenons jamais une part de vos ventes.'],
       ['Les factures sont-elles conformes au Maroc ?', 'Les factures portent l’ICE, l’IF et le RC de votre commerce, et la TVA de la facture est celle du ticket, au centime près. Elles sont numérotées en série par année.'],
       ['Quel plan choisir ?', 'Basic pour une caisse simple avec stock et carnet de crédit, Plus pour la boutique (tailles, couleurs, retours, fiches clients), Pro pour le restaurant (salle, cuisine, équipe). Chaque page métier indique le plan qui lui va.'],
@@ -179,9 +184,13 @@ export default {
     },
     clients: {
       title: 'Already on Kiwi.',
-      body: 'Restaurants and retail, in Tangier and beyond.',
+      body: 'Restaurants and retail, in Tangier, Rabat and beyond.',
       quote: '“I used to work with a notebook and WhatsApp. Now with Kiwi, the orders, stock and service are all visible, except what we choose not to show.”',
       author: 'Yassine', place: 'Riad in the medina · Tangier',
+      more: [
+        ['“Kiwi saved my holidays. Far from the shop, I kept track of everything: the stock, the promotions I switched on, the customer list. Without having to be there.”', 'Mohammed', 'Shop owner · Rabat'],
+        ['“The most complete system out there, and all of it for a fraction of the price.”', 'Saad', 'Shop owner · Tangier'],
+      ],
       directory: {
         eyebrow: 'Kiwi directory · Morocco',
         title: 'Your business belongs in the Kiwi directory too.',
@@ -207,7 +216,7 @@ export default {
     faqTitle: 'Frequently asked questions',
     faq: [
       ['Does Kiwi work without internet?', 'Yes. The till keeps selling and printing. Sales wait on the device and go up as soon as the network is back.'],
-      ['What hardware does Kiwi run on?', 'In the browser of a PC, a Mac, an Android tablet or an iPad, with nothing to install to sell. The receipt prints on your thermal printer, over Bluetooth, USB or the small Kiwi program on the counter computer.'],
+      ['What hardware does Kiwi run on?', 'A Windows computer or a Mac, an Android tablet or phone, an iPhone or an iPad. Kiwi opens in the browser, with nothing to install to sell. On iPhone and iPad, you can also download the <a href="https://apps.apple.com/ma/app/kiwi-pro/id6807952061" target="_blank" rel="noreferrer">Kiwi Pro app from the App Store</a>. The receipt prints on your thermal printer, over Bluetooth, USB or the small Kiwi program on the counter computer.'],
       ['Do you take a commission on sales?', 'No. Kiwi is a fixed subscription, from 150 to 1,499 MAD a month depending on the plan. We never take a share of your sales.'],
       ['Are invoices compliant in Morocco?', 'Invoices carry your business’s ICE, IF and RC, and the invoice VAT matches the receipt to the cent. They are numbered in a series per year.'],
       ['Which plan should I choose?', 'Basic for a simple till with stock and a credit book, Plus for boutiques (sizes, colours, returns, customer records), Pro for restaurants (floor, kitchen, staff). Each business page names the plan that fits.'],
@@ -285,9 +294,13 @@ export default {
     },
     clients: {
       title: 'يشتغلون بـKiwi اليوم.',
-      body: 'مطاعم وتجارة بالتقسيط، في طنجة وخارجها.',
+      body: 'مطاعم وتجارة بالتقسيط، في طنجة والرباط وخارجهما.',
       quote: '«في السابق، كنت أعمل بالدفتر وعلى WhatsApp. أما الآن، فمع Kiwi أصبحت الطلبات والمخزون والخدمة كلها واضحة، باستثناء ما لا نريد إظهاره.»',
       author: 'ياسين', place: 'دار ضيافة (رياض) في المدينة العتيقة · طنجة',
+      more: [
+        ['«Kiwi أنقذ عطلتي. وأنا بعيد عن المحل، كنت أتابع كل شيء: المخزون، والعروض التي أطلقها، ولائحة الزبناء. دون أن أكون هناك.»', 'محمد', 'متجر · الرباط'],
+        ['«أكمل نظام موجود، وكل شيء بجزء صغير من الثمن.»', 'سعد', 'تاجر · طنجة'],
+      ],
       directory: {
         eyebrow: 'دليل Kiwi · المغرب',
         title: 'محلك أيضا مكانه في دليل Kiwi.',
@@ -313,7 +326,7 @@ export default {
     faqTitle: 'أسئلة متكررة',
     faq: [
       ['هل يشتغل Kiwi دون إنترنت؟', 'نعم. يواصل الكاشير البيع والطباعة. تبقى المبيعات في الجهاز وتُرسل بمجرد عودة الشبكة.'],
-      ['على أي جهاز يشتغل Kiwi؟', 'في متصفح حاسوب PC أو Mac أو لوحة Android أو آيباد، دون تثبيت أي شيء للبيع. وتُطبع التذكرة على طابعتك الحرارية عبر البلوتوث أو USB أو برنامج Kiwi الصغير على حاسوب الكونطوار.'],
+      ['على أي جهاز يشتغل Kiwi؟', 'على حاسوب Windows أو Mac، وعلى لوحة أو هاتف Android، وعلى iPhone أو iPad. يُفتح Kiwi في المتصفح، دون تثبيت أي شيء للبيع. وعلى iPhone وiPad، يمكنك أيضا تحميل <a href="https://apps.apple.com/ma/app/kiwi-pro/id6807952061" target="_blank" rel="noreferrer">تطبيق Kiwi Pro من App Store</a>. وتُطبع التذكرة على طابعتك الحرارية عبر البلوتوث أو USB أو برنامج Kiwi الصغير على حاسوب الكونطوار.'],
       ['هل تأخذون عمولة على المبيعات؟', 'لا. Kiwi اشتراك ثابت، من 150 إلى 1 499 درهم في الشهر حسب الباقة. لا نأخذ أبدا نصيبا من مبيعاتك.'],
       ['هل الفواتير مطابقة للقانون المغربي؟', 'تحمل الفواتير الـICE والتعريف الضريبي والسجل التجاري لمحلك، والضريبة في الفاتورة هي نفسها التي في التذكرة بالسنتيم. وهي مرقّمة في سلسلة لكل سنة.'],
       ['أي باقة أختار؟', 'Basic لكاشير بسيط مع المخزون وكناش الكريدي، وPlus لمتاجر الملابس (المقاسات، الألوان، الإرجاع، بطاقات الزبناء)، وPro للمطاعم (القاعة، المطبخ، الفريق). وكل صفحة مهنة تذكر الباقة المناسبة لها.'],

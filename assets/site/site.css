@@ -2078,3 +2078,12 @@ html[lang="ar"] .home-dir-title { font-weight: 600; line-height: 1.35; }
  * s'éteint au premier mouvement de la souris ou du doigt (assets/site/site.js). */
 .tier { outline: 2px solid transparent; outline-offset: 4px; transition: outline-color 600ms var(--ease); }
 .tier.is-picked { border-radius: var(--radius); outline-color: var(--mint); }
+/* Deux autres clients sous la grande citation : la même voix, en plus petit. */
+.quotes-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2vw, 24px); max-width: 980px; margin: clamp(8px, 1.5vw, 16px) auto 0; }
+.quote-sm { display: grid; align-content: space-between; gap: 24px; margin: 0; padding: clamp(24px, 3vw, 36px); border: 1px solid var(--mint-line); border-radius: 24px; background: rgba(125, 242, 176, .04); }
+.quote-sm p { color: var(--text); font-size: clamp(19px, 1.6vw, 22px); font-weight: 400; line-height: 1.4; letter-spacing: -.015em; text-wrap: pretty; }
+html[lang="ar"] .quote-sm p { letter-spacing: 0; line-height: 1.75; }
+.quote-sm footer { display: grid; gap: 2px; color: var(--text-soft); font-size: 15px; }
+.quote-sm footer b { color: var(--text); font-size: 17px; font-weight: 500; }
+.quote-sm footer b::before { content: ""; display: block; width: 28px; height: 2px; margin-block-end: 12px; border-radius: 2px; background: var(--mint); }
+@media (max-width: 720px) { .quotes-more { grid-template-columns: 1fr; } }
