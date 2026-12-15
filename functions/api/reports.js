@@ -34,8 +34,10 @@ import { memberName } from './_commissions.js';
 import { MQ, chargesDocs, marginFor, marginKpis, marginSentence } from './_reports-margin.js';
 import { weekdayName } from './_reports-words.js';
 import { formulasQuery, lineGrossQuery, formulaMenus, buildFormulas } from './_reports-formulas.js';
+import { catalogCosts } from './_reports-costs.js';
 
 export const REPORTS = ['summary', 'margin', 'products', 'categories', 'staff', 'payments', 'heatmap', 'channels', 'vat', 'customers', 'sites', 'promotions', 'formulas'];
+const COST_REPORTS = new Set(['summary', 'margin', 'products', 'categories', 'sites']);
 export const MAX_SITES = 12;
 export const CSV_ROWS = 20000;
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -230,7 +232,10 @@ export async function buildReport(env, request, url) {
      d'ouverture est rendue dans les trois, quelle que soit la langue du CSV. */
   const tri = (kind) => (code) => Object.fromEntries(LANGS.map((l) => [l, labels(l)[kind](code)]));
 
-  const base = baseCte({ sites: scoped });
+  /* Le prix d'achat du catalogue pour les lignes sans coût figé (_reports-costs.js),
+     lu seulement par les rapports qui montrent un coût, et seulement pour le patron. */
+  const costs = showCost && COST_REPORTS.has(report) ? await catalogCosts(env, scoped) : [];
+  const base = baseCte({ sites: scoped, costs });
   let data;
   try {
     if (report === 'summary' || report === 'vat' || report === 'margin') {

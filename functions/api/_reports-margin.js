@@ -8,13 +8,15 @@
 // D1 somme les ventes par boutique, période et canal ; le moteur reçoit un
 // groupe par canal avec `orders` = le nombre de ventes (l'emballage et le
 // forfait par commande comptent par vente), les parts par moyen de paiement
-// et les lignes regroupées par article. Les marchandises ne sont mesurées que
-// sur les lignes dont la caisse a figé le coût (`k`) ; le reste est estimé au
-// même ratio, et sous la moitié des ventes chiffrées il n'y a pas de marge.
+// et les lignes regroupées par article. Le coût d'une ligne est celui que la
+// caisse a figé (`k`), sinon le prix d'achat du produit au catalogue, comme
+// le tableau de bord (_reports-costs.js) ; le reste est estimé au même ratio,
+// et sous la moitié des ventes chiffrées il n'y a pas de marge.
 // Chaque boutique garde ses propres emballages et commissions (document
 // `charges`) et sa TVA ; plusieurs boutiques s'additionnent ensuite.
 
 import Engine from '../../assets/charges-engine.js';
+import { LINE_KEYS, UC, UC_JOIN } from './_reports-sql.js';
 export { marginSentence } from './_reports-words.js';
 
 const ARR = (x) => `CASE WHEN json_valid(${x}) AND json_type(${x}) = 'array' THEN ${x} ELSE '[]' END`;
@@ -53,17 +55,17 @@ export const MQ = {
      quantité, sans coût. */
   lines: () => `, ml AS (
       SELECT s.pd, s.site, s.id, s.c, COALESCE(s.channel, '') AS ch,
-        COALESCE(json_extract(j.value, '$.i'), '') AS iid,
         COALESCE(NULLIF(json_extract(j.value, '$.n'), ''), 'Article') AS name,
         COALESCE(json_extract(j.value, '$.kd'), json_extract(j.value, '$.kind'), '') AS kd,
         CAST(COALESCE(json_extract(j.value, '$.q'), 0) AS REAL) AS q,
         CAST(ROUND(COALESCE(json_extract(j.value, '$.t'), 0) * 100) AS INTEGER) AS t,
-        json_extract(j.value, '$.k') AS uc,
+        ${LINE_KEYS('j')},
         CAST(COALESCE(json_extract(j.value, '$.of'), 0) AS REAL) AS ofu,
         COALESCE(s.method, '') AS sm
       FROM s, json_each(${ARR('s.lines')}) j WHERE s.rf = 0
-    ), mw AS (SELECT ml.*, SUM(t) OVER (PARTITION BY pd, site, id) AS tot,
-        CASE WHEN (ofu > 0 AND t = 0) OR sm = 'complimentary' THEN 1 ELSE 0 END AS off FROM ml)
+    ), mk AS (SELECT ml.*, ${UC('ml')} AS uc FROM ml ${UC_JOIN('ml')}
+    ), mw AS (SELECT mk.*, SUM(t) OVER (PARTITION BY pd, site, id) AS tot,
+        CASE WHEN (ofu > 0 AND t = 0) OR sm = 'complimentary' THEN 1 ELSE 0 END AS off FROM mk)
     SELECT pd, site, ch, CASE WHEN iid <> '' THEN iid ELSE lower(trim(name)) END AS k, MAX(name) AS name,
       CASE WHEN kd = 'fee' THEN 1 ELSE 0 END AS fee, CASE WHEN uc > 0 THEN 1 ELSE 0 END AS costed, off,
       SUM(q) AS q, SUM(CASE WHEN off = 0 AND tot > 0 THEN t * MIN(1.0, c * 1.0 / tot) ELSE 0 END) AS net,
