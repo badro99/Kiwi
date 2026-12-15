@@ -25,7 +25,7 @@
     del: 'M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z',
     check: 'M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z',
   };
-  const ic = (k) => `<svg class="cp-i" viewBox="0 -960 960 960" aria-hidden="true" fill="currentColor"><path d="${P[k]}"/></svg>`;
+  const ic = (k) => `<svg class="cp-i" width="18" height="18" viewBox="0 -960 960 960" aria-hidden="true" fill="currentColor"><path d="${P[k]}"/></svg>`;
 
   const label = (k) => ({
     own: L('Apport', 'Money put in', 'مساهمة'),
@@ -80,8 +80,10 @@
 .cp-it .x button{border:0;background:transparent;border-radius:8px;padding:6px;cursor:pointer;color:var(--n-500,#6F6C65);display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:12px}
 .cp-it .x button:hover{background:var(--n-100,rgba(10,15,13,.06))}
 .cp-it .x button.sure{color:var(--danger,#B3261E)}
-.cp-i{width:18px;height:18px}
-.mn-cap{display:inline-flex;align-items:center;gap:6px;justify-self:start}
+.cp-i{width:18px;height:18px;flex:none}
+.mn-cap{display:inline-flex;align-items:center;gap:6px;justify-self:start;border:1px solid var(--n-200,rgba(10,15,13,.14));background:transparent;color:inherit;border-radius:10px;padding:8px 12px;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer}
+.mn-cap:hover{background:var(--n-100,rgba(10,15,13,.05))}
+html[data-theme="dark"] .mn-cap{border-color:rgba(255,255,255,.16)}
 html[data-theme="dark"] .cp input{background:rgba(255,255,255,.06)}
 html[data-theme="dark"] .cp-sum div{background:rgba(255,255,255,.06)}
 html[data-theme="dark"] .cp-seg button[aria-pressed="true"]{background:var(--mint,#7DF2B0);border-color:var(--mint,#7DF2B0);color:var(--ink,#0A0F0D)}
@@ -147,6 +149,7 @@ html[data-theme="dark"] .cp-seg button[aria-pressed="true"]{background:var(--min
     return !!(d && d.money && d.money.capital && d.site && d.site !== 'all' && d.site === here());
   }
   function button() {
+    css();          // le style du bouton et de son icône, avant que la fiche ne s'ouvre jamais
     return `<button type="button" class="kb ghost mn-cap" data-rp-capital>${ic('wallet')}<span>${esc(L('Argent du patron', 'Owner’s money', 'فلوس مول المحل'))}</span></button>`;
   }
 
