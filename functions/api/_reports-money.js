@@ -170,10 +170,11 @@ export async function moneyOf(env, ctx, totals) {
   const byCat = new Map();
   const stock = { cents: 0, units: 0, unpriced: 0 };
   let startsAtOpening = true;
+  /** @type {any[] | null} */
   let capital = null;
   for (const s of sites) {
     const cl = await capitalList(env, s.merchant);
-    if (cl) capital = (capital || []).concat(cl);
+    if (cl) capital = [...(capital || []), ...cl];
     const ex = await expensesIn(env, s.merchant, fromDay, toDay);
     ex.forEach((c, k) => byCat.set(k, (byCat.get(k) || 0) + c));
     const st = await stockOf(env, s.merchant);

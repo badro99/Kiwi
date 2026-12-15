@@ -44,7 +44,7 @@ function posMeMenu(o) {
     if (ask) {
       const p = document.createElement('p'); p.className = 'k-body'; p.style.margin = '0 0 12px';
       p.textContent = ask === 'repair' ? kt('till.me.repair_confirm', "La caisse va recharger tous ses fichiers depuis Kiwi. À faire quand l'écran reste vide ou que des boutons manquent. Terminez d'abord la vente en cours.")
-        : ask === 'offline' ? kt('till.me.repair_offline', 'Pas de connexion : la caisse garde ses fichiers. Réessayez une fois en ligne.')
+        : ask === 'offline' ? kt('till.me.repair_offline', 'Pas de connexion : la caisse garde ses fichiers. Réessayez une fois en ligne.')
           : kt('till.me.logout_confirm', "Pour revenir sur cette caisse, il faudra l'e-mail et le mot de passe du compte Kiwi.");
       pop.appendChild(p);
       const go = ask === 'repair' ? [['repair-go', kt('till.me.repair_go', 'Réparer maintenant'), 'primary']] : ask === 'offline' ? [] : [['logout-go', kt('till.me.logout_go', 'Oui, se déconnecter'), 'danger']];

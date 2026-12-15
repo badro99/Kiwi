@@ -190,7 +190,7 @@
   "till.me.repair": "Réparer la caisse",
   "till.me.repair_confirm": "La caisse va recharger tous ses fichiers depuis Kiwi. À faire quand l'écran reste vide ou que des boutons manquent. Terminez d'abord la vente en cours.",
   "till.me.repair_go": "Réparer maintenant",
-  "till.me.repair_offline": "Pas de connexion : la caisse garde ses fichiers. Réessayez une fois en ligne.",
+  "till.me.repair_offline": "Pas de connexion : la caisse garde ses fichiers. Réessayez une fois en ligne.",
   "till.device_id_copied": "Identifiant de caisse copié",
   "till.team.on": "En service · {n}",
   "till.team.break": "En pause · {n}",
