@@ -8,7 +8,7 @@
  *   · apport et prêt entrent, retrait et remboursement sortent, jamais des
  *     ventes ni des dépenses ;
  *   · la marchandise en route est un achat ET une partie de la valeur, pas un
- *     écart ; reçue, elle n'est plus que de l'achat ;
+ *     écart ; reçue, elle sort de Kiwi (le stock saisi la remplace) ;
  *   · gagné depuis l'ouverture = valeur − apport net − prêt restant, soit
  *     exactement ce que l'activité a fait ;
  *   · une période courte ne compte que ses propres lignes ;
@@ -90,25 +90,25 @@ async function money(from, to) {
   return b.money;
 }
 
-await ok('en route at the end of the period: not received, or received after it', () => {
+await ok('en route until received; once received it leaves Kiwi entirely (the stock entered replaces it)', () => {
   const list = [{ id: 'a', date: '2026-12-01', kind: 'transit', amountCents: 100, received: true, receivedDate: '2026-12-10' }];
-  assert.equal(capitalIn(list, '', '2026-12-05').enRoute, 100);
-  assert.equal(capitalIn(list, '', '2026-12-12').enRoute, 0);
-  assert.equal(capitalIn(list, '', '2026-12-12').transit, 100, 'still paid to the supplier');
+  assert.equal(capitalIn(list, '', '2026-12-05').enRoute, 100, 'a period ending before arrival still sees it on the way');
+  assert.deepEqual(capitalIn(list, '', '2026-12-12'), { own: 0, loan: 0, draw: 0, repay: 0, transit: 0, enRoute: 0 });
+  assert.equal(capitalIn([{ ...list[0], receivedDate: undefined }], '', '2026-12-05').transit, 0, 'received without a date: gone');
 });
 
 await ok('since opening: money put in before the first sale counts, in and out are never sales or expenses', async () => {
   const m = await money(day(-30), today);
   assert.equal(m.basis, 'since-opening');
-  assert.deepEqual(m.capital, { own: 3000000, loan: 1000000, draw: 200000, repay: 300000, transit: 2220000, debt: 700000 });
+  assert.deepEqual(m.capital, { own: 3000000, loan: 1000000, draw: 200000, repay: 300000, transit: 2170000, debt: 700000 });
   assert.equal(m.sales, 160000, 'sales unchanged');
   assert.equal(m.expensesTotal, 15000, 'expenses unchanged');
   assert.equal(m.enRoute, 2170000);
   const stock = 4 * 23400;
   assert.equal(m.goodsSold, 3 * 23400);
-  /* Payé aux fournisseurs : 2 220 000. Expliqué : vendu + en stock + en route. */
+  /* La marchandise reçue (c6) n'est plus nulle part ; celle en route est un achat, pas un écart. */
   const explained = m.goodsSold + stock;
-  assert.equal(m.unexplained, Math.max(0, 2220000 - explained - 2170000));
+  assert.equal(m.unexplained, 0);
   assert.equal(m.purchases, explained + 2170000 + m.unexplained);
   assert.equal(m.cash, 160000 - m.purchases - 15000 + 4000000 - 500000);
   assert.equal(m.value, m.cash + stock + 2170000 + m.owed.cents);

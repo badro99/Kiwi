@@ -47,9 +47,9 @@
     repay: L('Ce que vous avez rendu sur le prêt. La dette baisse d’autant.',
       'What you paid back on the loan. The debt goes down by that much.',
       'داكشي اللي رجعتي من السلف. الدين كينقص بيه.'),
-    transit: L('Marchandise payée au fournisseur, pas encore arrivée. Ne la saisissez pas aussi dans Dépenses. Quand elle arrive, ajoutez-la au stock puis touchez « Reçue ».',
-      'Goods paid to the supplier, not arrived yet. Do not also enter them in Expenses. When they arrive, add them to stock, then tap “Received”.',
-      'سلعة مخلصة للمورّد وباقي ما وصلاتش. ما تزيدهاش حتى فالمصاريف. ملي توصل، دخلها للمخزون ومن بعد ضغط على « وصلات ».'),
+    transit: L('Marchandise payée au fournisseur, pas encore arrivée. Ne la saisissez pas aussi dans Dépenses. Quand elle arrive, touchez « Reçue » : la ligne disparaît, et vous ajoutez les pièces dans Inventaire produits avec leur prix d’achat, livraison comprise.',
+      'Goods paid to the supplier, not arrived yet. Do not also enter them in Expenses. When they arrive, tap “Received”: the line goes away, and you add the pieces in Product inventory at their purchase price, delivery included.',
+      'سلعة مخلصة للمورّد وباقي ما وصلاتش. ما تزيدهاش حتى فالمصاريف. ملي توصل، ضغط على « وصلات » : السطر كيتمسح، ودخل القطع فالمخزون بثمن الشرا ديالها، التوصيل محسوب.'),
   })[k] || '';
 
   const CSS = `
@@ -64,7 +64,7 @@
 .cp label{display:grid;gap:4px;font-size:12px;color:var(--n-500,#6F6C65)}
 .cp input{font:inherit;font-size:15px;padding:9px 11px;border-radius:10px;border:1px solid var(--n-200,rgba(10,15,13,.14));background:var(--paper,#F7F5F0);color:inherit}
 .cp-err{color:var(--danger,#B3261E);font-size:13px}
-.cp-go{justify-self:end}
+.cp-go{justify-self:end;border:1px solid var(--atlas,#0B6E4F);background:var(--atlas,#0B6E4F);color:var(--paper,#F7F5F0);border-radius:10px;padding:9px 16px;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
 .cp-sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .cp-sum div{border-radius:12px;background:var(--n-100,rgba(10,15,13,.05));padding:9px 11px;display:grid;gap:2px}
 .cp-sum span{font-size:12px;color:var(--n-500,#6F6C65)}
@@ -80,6 +80,7 @@
 .cp-it .x button{border:0;background:transparent;border-radius:8px;padding:6px;cursor:pointer;color:var(--n-500,#6F6C65);display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:12px}
 .cp-it .x button:hover{background:var(--n-100,rgba(10,15,13,.06))}
 .cp-it .x button.sure{color:var(--danger,#B3261E)}
+.cp-it .x button[data-cp="received"].sure{color:var(--atlas,#0B6E4F);font-weight:600}
 .cp-i{width:18px;height:18px;flex:none}
 .mn-cap{display:inline-flex;align-items:center;gap:6px;justify-self:start;border:1px solid var(--n-200,rgba(10,15,13,.14));background:transparent;color:inherit;border-radius:10px;padding:8px 12px;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer}
 .mn-cap:hover{background:var(--n-100,rgba(10,15,13,.05))}
@@ -168,7 +169,8 @@ html[data-theme="dark"] .cp-seg button[aria-pressed="true"]{background:var(--min
     let confirming = '';
 
     function paint() {
-      const list = doc().list.filter((r) => !r.deleted).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.updatedAt - a.updatedAt));
+      /* Une marchandise reçue sort de la liste : le stock saisi la remplace. */
+      const list = doc().list.filter((r) => !r.deleted && !(r.kind === 'transit' && r.received)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.updatedAt - a.updatedAt));
       const sum = (k) => list.filter((r) => r.kind === k).reduce((t, r) => t + r.amountCents, 0);
       const net = sum('own') - sum('draw'), debt = Math.max(0, sum('loan') - sum('repay'));
       const route = list.filter((r) => r.kind === 'transit' && !r.received).reduce((t, r) => t + r.amountCents, 0);
@@ -196,11 +198,11 @@ html[data-theme="dark"] .cp-seg button[aria-pressed="true"]{background:var(--min
         </form>
         <div class="cp-list">${list.length ? list.map((r) => {
           const sign = IN.has(r.kind) ? '+' : '−';
-          const sub = [dayTxt(r.date), r.kind === 'transit' ? (r.received ? L('reçue', 'received', 'وصلات') : L('pas encore reçue', 'not received yet', 'باقي ما وصلات')) : '', r.note].filter(Boolean).join(' · ');
+          const sub = [dayTxt(r.date), r.kind === 'transit' ? L('pas encore reçue', 'not received yet', 'باقي ما وصلات') : '', r.note].filter(Boolean).join(' · ');
           return `<div class="cp-it" data-id="${esc(r.id)}">
             <div class="t"><b>${esc(label(r.kind))}</b><span>${esc(sub)}</span></div>
             <span class="a${IN.has(r.kind) ? ' in' : ''}">${esc(sign + mad(r.amountCents))}</span>
-            <div class="x">${r.kind === 'transit' && !r.received ? `<button type="button" data-cp="received">${ic('check')}<span>${esc(L('Reçue', 'Received', 'وصلات'))}</span></button>` : ''}
+            <div class="x">${r.kind === 'transit' && !r.received ? `<button type="button" data-cp="received" class="${confirming === 'r:' + r.id ? 'sure' : ''}">${ic('check')}<span>${esc(confirming === 'r:' + r.id ? L('Reçue ? Elle sort de la liste', 'Received? It leaves the list', 'وصلات؟ غادي تتمسح') : L('Reçue', 'Received', 'وصلات'))}</span></button>` : ''}
               <button type="button" data-cp="delete" class="${confirming === r.id ? 'sure' : ''}" aria-label="${esc(L('Supprimer', 'Delete', 'مسح'))}">${ic('del')}${confirming === r.id ? `<span>${esc(L('Supprimer ?', 'Delete?', 'نمسح؟'))}</span>` : ''}</button></div>
           </div>`;
         }).join('') : `<p class="cp-hint">${esc(L('Rien encore. Commencez par l’argent mis au départ.', 'Nothing yet. Start with the money put in at the start.', 'والو باقي. بدا بالفلوس اللي حطيتي فالبداية.'))}</p>`}</div>`;
@@ -220,7 +222,12 @@ html[data-theme="dark"] .cp-seg button[aria-pressed="true"]{background:var(--min
       if (!b) return;
       const id = b.closest('[data-id]')?.dataset.id;
       if (b.dataset.cp === 'received') {
+        if (confirming !== 'r:' + id) { confirming = 'r:' + id; paint(); return; }
+        confirming = '';
         write((d) => { const r = d.list.find((x) => x.id === id); if (r) { r.received = true; r.receivedDate = today(); r.updatedAt = stamp(r.updatedAt); } });
+        try { window.Kiwi.toast(L('Ajoutez maintenant les pièces dans Inventaire produits, avec leur prix d’achat livraison comprise.',
+          'Now add the pieces in Product inventory, at their purchase price with delivery included.',
+          'دابا دخل القطع فالمخزون، بثمن الشرا ديالها والتوصيل محسوب.'), { type: 'success' }); } catch (_) {}
       } else if (b.dataset.cp === 'delete') {
         if (confirming !== id) { confirming = id; paint(); return; }
         confirming = '';

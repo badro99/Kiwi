@@ -13,8 +13,12 @@
  *   repay    un remboursement du prêt : il sort, la dette baisse ;
  *   transit  de la marchandise payée au fournisseur et pas encore reçue :
  *            l'argent est parti, mais le commerce possède encore ce qu'il a
- *            payé. Une fois reçue (`received`, `receivedDate`), elle est dans
- *            le stock et n'est plus que de l'achat de marchandise.
+ *            payé. Une fois reçue (`received`, `receivedDate`), elle SORT de
+ *            Kiwi (le patron, 15 déc. 2026) : le patron saisit les pièces dans
+ *            l'inventaire à leur prix d'achat, transport et frais compris, et
+ *            c'est ce stock qui fait la valeur. Ce qui a été payé au
+ *            fournisseur ne colle presque jamais à ce qui arrive (300 de
+ *            livraison en plus), on ne compare donc plus les deux.
  *
  * Boutique et maison seulement pour l'instant (le patron, 15 déc. 2026). */
 
@@ -35,9 +39,11 @@ export function capitalIn(list, fromDay, toDay) {
     if (!isDay(day) || day > toDay || (fromDay && day < fromDay)) continue;
     const c = Math.round(num(x.amountCents));
     if (!(c > 0)) continue;
+    /* Reçue au plus tard le dernier jour de la période : elle n'existe plus
+       ici, le stock saisi la remplace. Reçue après : encore en route alors. */
+    if (x.kind === 'transit' && x.received && (!isDay(x.receivedDate) || x.receivedDate <= toDay)) continue;
     t[x.kind] += c;
-    /* En route au dernier jour de la période : pas reçue, ou reçue après. */
-    if (x.kind === 'transit' && !(x.received && isDay(x.receivedDate) && x.receivedDate <= toDay)) t.enRoute += c;
+    if (x.kind === 'transit') t.enRoute += c;
   }
   return t;
 }
