@@ -26,12 +26,21 @@
  *   owed       ce qu'on doit encore au commerce, aujourd'hui : livraisons pas
  *              encore payées par le transporteur, chèques reçus pas encore
  *              encaissés ;
- *   cash       ce que l'activité a laissé : ventes − achats de marchandise −
- *              dépenses. Ni le fond de départ ni les apports du patron :
- *              Kiwi ne les connaît pas, la phrase le dit.
- *   value      cash + stock + owed, seulement quand la période part de l'ouverture. */
+ *   cash       ce qui devrait rester : ventes − achats de marchandise −
+ *              dépenses, + l'argent apporté et les prêts reçus, − ce que le
+ *              patron a repris et les remboursements (« Argent du patron »,
+ *              _reports-capital.js, boutique et maison). Ailleurs, ni le fond
+ *              de départ ni les apports : Kiwi ne les connaît pas, la phrase
+ *              le dit.
+ *   enRoute    marchandise payée pas encore reçue : achetée, mais pas encore
+ *              en stock. Elle compte dans les achats ET dans la valeur.
+ *   value      cash + stock + en route + owed, seulement quand la période part
+ *              de l'ouverture ;
+ *   result     ce que le commerce a fait gagner (ou perdre) depuis
+ *              l'ouverture : value − l'argent apporté net − le prêt restant. */
 import { loadParts } from './_catalog-parts.js';
 import { owedCents } from './receivables.js';
+import { capitalList, capitalIn } from './_reports-capital.js';
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -147,7 +156,10 @@ export async function moneyOf(env, ctx, totals) {
   const byCat = new Map();
   const stock = { cents: 0, units: 0, unpriced: 0 };
   let startsAtOpening = true;
+  let capital = null;
   for (const s of sites) {
+    const cl = await capitalList(env, s.merchant);
+    if (cl) capital = (capital || []).concat(cl);
     const ex = await expensesIn(env, s.merchant, fromDay, toDay);
     ex.forEach((c, k) => byCat.set(k, (byCat.get(k) || 0) + c));
     const st = await stockOf(env, s.merchant);
@@ -171,19 +183,29 @@ export async function moneyOf(env, ctx, totals) {
   }
   const sinceOpening = startsAtOpening && toDay >= today;
   const stockBought = sinceOpening ? stock.cents : 0;
+  /* Depuis l'ouverture, l'argent mis avant la première vente compte aussi. */
+  const cap = capital ? capitalIn(capital, sinceOpening ? '' : fromDay, toDay) : null;
+  const enRoute = cap ? cap.enRoute : 0;
   /* Les achats : ce que la marchandise explique (vendu + en stock), ou ce
      qui a été payé aux fournisseurs si c'est plus. L'écart est de la
      marchandise achetée ni vendue ni en stock (perte, cadeau, stock pas
      saisi) : il est dit à part, jamais compté deux fois. */
   const explained = goodsSold + stockBought;
-  const unexplained = Math.max(0, supplierPaid - explained);
-  const purchases = explained + unexplained;
-  const cash = sales - purchases - expensesTotal;
+  /* La marchandise en route est payée au fournisseur : elle est dans ce qui a
+     été payé, et ce n'est pas un écart (elle n'est simplement pas arrivée). */
+  const paid = supplierPaid + (cap ? cap.transit : 0);
+  const unexplained = Math.max(0, paid - explained - enRoute);
+  const purchases = explained + enRoute + unexplained;
+  const moneyIn = cap ? cap.own + cap.loan : 0, moneyOut = cap ? cap.draw + cap.repay : 0;
+  const cash = sales - purchases - expensesTotal + moneyIn - moneyOut;
+  /* La valeur du commerce n'a de sens que depuis l'ouverture : sur un mois,
+     le stock d'aujourd'hui a pu être payé bien avant. */
+  const value = sinceOpening ? cash + stock.cents + enRoute + owed.cents : null;
   return {
-    sales, goodsSold, stockBought, supplierPaid, unexplained, purchases, stock, expenses, expensesTotal, owed, cash,
-    /* La valeur du commerce n'a de sens que depuis l'ouverture : sur un mois,
-       le stock d'aujourd'hui a pu être payé bien avant. */
-    value: sinceOpening ? cash + stock.cents + owed.cents : null,
+    sales, goodsSold, stockBought, supplierPaid, unexplained, purchases, stock, expenses, expensesTotal, owed, cash, value,
     basis: sinceOpening ? 'since-opening' : 'renewed',
+    enRoute,
+    capital: cap ? { own: cap.own, loan: cap.loan, draw: cap.draw, repay: cap.repay, transit: cap.transit, debt: Math.max(0, cap.loan - cap.repay) } : null,
+    result: cap && value != null ? value - (cap.own - cap.draw) - (cap.loan - cap.repay) : null,
   };
 }

@@ -164,19 +164,29 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
           'دخّل ثمن الشراء ديال السلع ديالك (المخزون) : Kiwi غادي يقول ليك شحال كلفاتك السلعة، شحال ناعسة فالمخزون وشحال بقا ليك.'))}</section>`;
     }
 
-    /* 1. Où est passé l'argent des ventes. */
+    /* 1. Où est passé l'argent des ventes. « Argent du patron » (boutique,
+       maison, reports-capital.js) : ce qu'il a mis entre à gauche avec les
+       ventes, ce qu'il a repris sort à droite ; jamais une vente ni une dépense. */
+    const cap = m.capital, CP = window.KiwiReportCapital;
+    const capBtn = cap && CP && CP.canEdit(d) ? CP.button() : '';
     const exp = m.expenses || [];
     const top = exp.slice(0, 4), rest = exp.slice(4).reduce((t, x) => t + x.cents, 0);
     const left = L('Argent restant', 'Money left', 'الفلوس اللي بقات');
     const sinks = [
       { label: L('Marchandise vendue, au prix d’achat', 'Goods sold, at purchase price', 'السلعة المبيوعة بثمن الشراء'), cents: m.goodsSold, sign: -1 },
       { label: L('Stock acheté, encore en magasin', 'Stock bought, still in the shop', 'سلعة مشرية باقية فالمحل'), cents: m.stockBought || 0, sign: -1 },
+      { label: L('Marchandise payée, en route', 'Goods paid, on the way', 'سلعة مخلصة، فالطريق'), cents: m.enRoute || 0, sign: -1 },
       { label: L('Achats fournisseurs ni vendus ni en stock', 'Supplier purchases neither sold nor in stock', 'سلعة مشرية لا تباعت لا فالمخزون'), cents: m.unexplained || 0, sign: -1 },
     ].concat(top.map((x) => ({ label: L('Dépenses · ', 'Expenses · ', 'المصاريف · ') + catName(x.cat), cents: x.cents, sign: -1 })))
       .concat(rest ? [{ label: L('Autres dépenses', 'Other expenses', 'مصاريف أخرى'), cents: rest, sign: -1 }] : [])
+      .concat(cap ? [{ label: L('Repris par vous', 'Taken out by you', 'اللي خديتي ليك'), cents: cap.draw, sign: -1 },
+        { label: L('Prêt remboursé', 'Loan repaid', 'السلف اللي ترجع'), cents: cap.repay, sign: -1 }] : [])
       .concat(m.cash > 0 ? [{ label: left, cents: m.cash, cls: 'keep' }] : []);
     const sources = [{ label: L('Ventes encaissées', 'Sales collected', 'المبيعات المقبوضة'), cents: m.sales }]
-      .concat(m.cash < 0 ? [{ label: L('Manque, payé de votre poche', 'Shortfall, paid from your pocket', 'الخصاص، من جيبك'), cents: -m.cash, cls: 'deficit' }] : []);
+      .concat(cap ? [{ label: L('Argent apporté par vous', 'Money you put in', 'الفلوس اللي حطيتي'), cents: cap.own },
+        { label: L('Prêt reçu', 'Loan received', 'السلف'), cents: cap.loan }] : [])
+      .concat(m.cash < 0 ? [{ label: cap ? L('Manque, apport pas encore saisi', 'Shortfall, money put in not entered yet', 'الخصاص، مساهمة باقي ما تسجلاتش')
+        : L('Manque, payé de votre poche', 'Shortfall, paid from your pocket', 'الخصاص، من جيبك'), cents: -m.cash, cls: 'deficit' }] : []);
     const flowSvg = chart(sources, sinks, L('Où est passé l’argent des ventes', 'Where the sales money went', 'فين مشات فلوس المبيعات'));
     const basis = m.basis === 'since-opening'
       ? L('La période part de votre première vente : tout le stock d’aujourd’hui a été acheté pendant cette période.',
@@ -196,9 +206,13 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
         + (m.unexplained ? ` They are ${mad(m.unexplained)} more than what was sold and what is in stock: goods lost, given away or not entered in stock.` : ''),
         `مصاريف « المورّدين » (${mad(m.supplierPaid)}) محسوبة فشرا السلعة، ماشي فالمصاريف.`
         + (m.unexplained ? ` فاتو داكشي اللي تباع واللي فالمخزون ب ${mad(m.unexplained)} : سلعة ضاعت، تعطات ولا ما تدخلاتش للمخزون.` : ''))) : ''}
-      ${note(L('Les achats de marchandise sont calculés avec vos prix d’achat. Votre fond de caisse de départ et l’argent que vous avez apporté ne sont pas comptés : Kiwi ne les connaît pas.',
+      ${cap ? note(L('Les achats de marchandise sont calculés avec vos prix d’achat. L’argent que vous avez mis, les prêts, ce que vous avez repris et la marchandise en route viennent de « Argent du patron » : ce ne sont ni des ventes ni des dépenses.',
+        'Stock purchases are worked out from your purchase prices. Money you put in, loans, what you took out and goods on the way come from “Owner’s money”: they are neither sales nor expenses.',
+        'شراء السلعة محسوب بثمن الشراء ديالك. الفلوس اللي حطيتي، السلف، اللي خديتي والسلعة اللي فالطريق جايين من « فلوس مول المحل » : ماشي مبيعات وماشي مصاريف.'))
+      : note(L('Les achats de marchandise sont calculés avec vos prix d’achat. Votre fond de caisse de départ et l’argent que vous avez apporté ne sont pas comptés : Kiwi ne les connaît pas.',
         'Stock purchases are worked out from your purchase prices. Your starting float and any money you put in yourself are not counted: Kiwi does not know them.',
         'شراء السلعة محسوب بثمن الشراء ديالك. الفلوس اللي بديتي بيها والفلوس اللي زدتي من جيبك ما محسوبينش : Kiwi ما كيعرفهومش.'))}
+      ${capBtn}
     </section>`;
 
     /* 2. Valeur de votre commerce. */
@@ -222,12 +236,23 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
         [{ label: value, cents: m.value }].concat(m.cash < 0 ? [{ label: L('Argent qui manque', 'Money short', 'الفلوس الناقصة'), cents: -m.cash, cls: 'deficit' }] : []),
         [{ label: left, cents: Math.max(0, m.cash), cls: 'keep' },
           { label: L('Stock au prix d’achat', 'Stock at purchase price', 'المخزون بثمن الشراء'), cents: st.cents, cls: 'stock' },
+          { label: L('Marchandise en route', 'Goods on the way', 'سلعة فالطريق'), cents: m.enRoute || 0, cls: 'stock' },
           { label: L('On vous doit', 'Owed to you', 'الكريدي اللي عند الناس'), cents: owed.cents, cls: 'owed' }], value);
+      /* Gagné ou perdu depuis l'ouverture : la valeur moins ce que le patron
+         a mis (net) et le prêt qui reste (_reports-capital.js). */
+      const net = cap ? cap.own - cap.draw : 0, r = m.result;
+      const verdict = cap && r != null ? `${cap.own || cap.loan ? `<div class="mn-facts">${fact(L('Apporté par vous, net', 'Put in by you, net', 'اللي حطيتي، صافي'), net < 0 ? '−' + mad(-net) : mad(net))}${cap.debt ? fact(L('Prêt à rembourser', 'Loan to repay', 'السلف اللي باقي'), mad(cap.debt)) : ''}${fact(r < 0 ? L('Perdu depuis l’ouverture', 'Lost since opening', 'الخسارة من نهار تحل') : L('Gagné depuis l’ouverture', 'Made since opening', 'الربح من نهار تحل'), (r < 0 ? '−' : '+') + mad(Math.abs(r)))}</div>` : ''}
+        ${note(cap.own || cap.loan ? L(`Votre commerce vaut ${mad(m.value)}. Vous y avez mis ${mad(net)} net${cap.debt ? ` et il doit encore ${mad(cap.debt)} de prêt` : ''} : il vous a fait ${r < 0 ? 'perdre' : 'gagner'} ${mad(Math.abs(r))}.`,
+          `Your business is worth ${mad(m.value)}. You put in ${mad(net)} net${cap.debt ? ` and it still owes ${mad(cap.debt)} on the loan` : ''}: it has ${r < 0 ? 'lost you' : 'made you'} ${mad(Math.abs(r))}.`,
+          `المحل ديالك كيسوا ${mad(m.value)}. حطيتي فيه ${mad(net)} صافي${cap.debt ? ` وباقي عليه ${mad(cap.debt)} ديال السلف` : ''} : ${r < 0 ? 'خسّرك' : 'ربّحك'} ${mad(Math.abs(r))}.`)
+          : L('Ajoutez dans « Argent du patron » l’argent mis au départ : Kiwi pourra dire si le commerce a gagné ou perdu depuis l’ouverture.',
+            'Add the money put in at the start in “Owner’s money”: Kiwi can then tell whether the business has made or lost money since it opened.',
+            'زيد ف« فلوس مول المحل » الفلوس اللي بديتي بيها : Kiwi غادي يقول ليك واش المحل ربح ولا خسر من نهار تحل.'))}` : '';
       card2 = `<section class="rp-card mn-card">
         <div class="mn-head"><h3>${esc(value)}</h3><b class="${m.value < 0 ? 'neg' : ''}">${esc(m.value < 0 ? '−' + mad(-m.value) : mad(m.value))}</b></div>
         ${svg}
         <div class="mn-facts">${fact(left, m.cash < 0 ? '−' + mad(-m.cash) : mad(m.cash))}${stockFact}${owedFact}</div>
-        ${unpriced}${m.cash < 0 ? note(L('L’argent restant est négatif : les achats et les dépenses ont dépassé les ventes, la différence est venue de votre poche ou d’un fournisseur pas encore payé.',
+        ${verdict}${unpriced}${m.cash < 0 ? note(L('L’argent restant est négatif : les achats et les dépenses ont dépassé les ventes, la différence est venue de votre poche ou d’un fournisseur pas encore payé.',
           'Money left is negative: purchases and expenses went past sales, the gap came from your own pocket or a supplier not paid yet.',
           'الفلوس اللي بقات تحت الصفر : الشرا والمصاريف فاتو المبيعات، الفرق جا من جيبك ولا من مورّد باقي ما تخلص.')) : ''}${owedNote}</section>`;
     }

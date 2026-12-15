@@ -160,7 +160,7 @@ const FEATURES = {
    * not for a deliberately compressed data URL. */
   verticalops:   { keys: ['verticals', 'commands', 'seq'],             max: 1500000, maxStr: 350000 },
   monthreport:  { keys: ['taxPeriods', 'accountantEmail'], max: 100000 },
-  expenses:     { keys: ['list'],                                  max: 400000 },
+  expenses:     { keys: ['list'],                                  max: 400000 }, capital: { keys: ['list'], max: 200000 }, // capital : « Argent du patron » (apports, prêt, retraits, marchandise en route), le patron seul comme `expenses` (_store-tier.js, _reports-capital.js)
   /* Charges fixes et commissions : loyer, électricité, abonnements, le taux
    * des charges sociales patronales et ce que la carte ou Glovo prélève. C'est
    * le compte d'exploitation du commerce, pas un réglage de caisse : expurgé

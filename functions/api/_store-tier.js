@@ -37,7 +37,7 @@ const DOC_READ_PERMS = { payroll: 'team.payroll', costs: 'stock.value' };
 export async function docBelowTier(request, env, merchant, feature) {
   /* Les dépenses du patron : sa session ou un opérateur Kiwi, ni caisse ni
      employé, gérant compris (functions/api/expenses/_owner.js). */
-  if (feature === 'expenses') return !(await expensesReader(request, env, merchant));
+  if (feature === 'expenses' || feature === 'capital') return !(await expensesReader(request, env, merchant));
   if (!MANAGER_DOCS.has(feature)) return false;
   if (await sessionTierAtLeast(request, env, 'manager')) {
     /* Au palier gérant, les droits par personne peuvent retirer la paie et les
