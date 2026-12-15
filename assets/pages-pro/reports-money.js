@@ -47,6 +47,12 @@
 .mn-svg .bar.out{fill:var(--n-400,#9C988F)}
 .mn-svg .bar.stock{opacity:.62}.mn-svg .bar.owed{opacity:.38}
 .mn-svg .bar.deficit{fill:var(--danger,#B3261E)}
+.mn-svg .src{fill:var(--atlas,#0B6E4F);opacity:.2}
+.mn-svg .src.deficit{fill:var(--danger,#B3261E);opacity:.18}
+.mn-svg text.on{fill:var(--ink,#0A0F0D)}
+.mn-svg text.deficit{fill:var(--danger,#B3261E)}
+.mn-svg .sv{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;fill:var(--atlas,#0B6E4F)}
+.mn-svg .sv.deficit{fill:var(--danger,#B3261E)}
 .mn-svg .rib{fill:var(--atlas,#0B6E4F);opacity:.22;transition:opacity .15s}
 .mn-svg .rib.out{fill:var(--n-400,#9C988F);opacity:.24}
 .mn-svg .rib.stock{opacity:.16}.mn-svg .rib.owed{opacity:.1}
@@ -58,7 +64,9 @@
 html[data-theme="dark"] .mn-svg text{fill:rgba(255,255,255,.72)}
 html[data-theme="dark"] .mn-svg .v{fill:#fff}
 html[data-theme="dark"] .mn-svg .v.out{fill:rgba(255,255,255,.6)}
-html[data-theme="dark"] .mn-svg .v.keep{fill:var(--mint,#7DF2B0)}
+html[data-theme="dark"] .mn-svg .v.keep,html[data-theme="dark"] .mn-svg .sv:not(.deficit){fill:var(--mint,#7DF2B0)}
+html[data-theme="dark"] .mn-svg text.on:not(.deficit){fill:#fff}
+html[data-theme="dark"] .mn-svg .src:not(.deficit){fill:var(--mint,#7DF2B0);opacity:.14}
 html[data-theme="dark"] .mn-svg .bar:not(.out):not(.deficit),html[data-theme="dark"] .mn-svg .rib:not(.out){fill:var(--mint,#7DF2B0)}
 html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
 `;
@@ -93,16 +101,17 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
     const T = src.reduce((t, n) => t + n.cents, 0);
     if (!T || !dst.length) return '';
     const W = narrow ? 360 : 720, pad = 6, gap = 6, P = narrow ? 200 : 210;
-    const lw = narrow ? 92 : 190, sx = lw + 10, bw = 12, dx = narrow ? 200 : 430, tx = dx + bw + 10;
-    const wrapL = narrow ? 13 : 28, wrapR = narrow ? 20 : 34;
+    const lw = narrow ? 104 : 200, sx = lw, bw = 12, dx = narrow ? 200 : 430, tx = dx + bw + 10;
+    const wrapL = narrow ? 12 : 26, wrapR = narrow ? 20 : 34;
     const dl = dst.map((n) => lines(n.label, wrapR));
     const dh = dst.map((n) => Math.max(2, (n.cents / T) * P));
     const slot = dst.map((n, i) => Math.max(dh[i], dl[i].length * 14 + 16));
     const sinkH = slot.reduce((t, x) => t + x, 0) + gap * (dst.length - 1);
     const sh = src.map((n) => Math.max(2, (n.cents / T) * P));
     const srcH = sh.reduce((t, x) => t + x, 0) + gap * (src.length - 1);
-    const H = Math.ceil(Math.max(sinkH, srcH + 30) + pad * 2);
-    let y = (H - srcH) / 2;
+    const flare = narrow ? 8 : 14, foot = src.length > 1 ? 60 : 0;
+    const H = Math.ceil(Math.max(sinkH, srcH + 2 * flare + 30 + foot) + pad * 2);
+    let y = (H - srcH - foot) / 2;
     const sTop = sh.map((h) => { const t = y; y += h + gap; return t; });
     y = (H - sinkH) / 2;
     const dTop = dst.map((n, i) => { const t = y + (slot[i] - dh[i]) / 2; y += slot[i] + gap; return t; });
@@ -119,10 +128,18 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
       if (sLeft[i] <= 0) i++;
       if (dLeft[j] <= 0) j++;
     }
+    /* L'argent qui entre arrive lui aussi en flux, depuis le bord gauche :
+       un ruban clair, un peu plus large au bord, qui se resserre sur la barre,
+       son nom et son montant écrits dessus. Trop fin pour le texte (un petit
+       manque), le texte passe juste dessous. */
     const left = src.map((n, i) => {
-      const lab = lines(n.label, wrapL), mid = sTop[i] + sh[i] / 2, top = mid - ((lab.length + 1) * 15) / 2 + 11;
-      return `<rect class="bar ${n.cls || 'in'}" x="${sx}" y="${sTop[i]}" width="${bw}" height="${sh[i]}" rx="2"/>
-        <text x="${lw}" y="${top}" text-anchor="end">${lab.map((t, k) => `<tspan x="${lw}" dy="${k ? 15 : 0}">${esc(t)}</tspan>`).join('')}<tspan class="v ${n.cls || ''}" x="${lw}" dy="16">${esc(signed(n.cents))}</tspan></text>`;
+      const lab = lines(n.label, wrapL), y0 = sTop[i], h = sh[i], x1 = sx, xm = (4 + x1) / 2, f = i ? 0 : flare, cx = (4 + sx) / 2;
+      const inside = h >= lab.length * 15 + 24;
+      const top = inside ? y0 + h / 2 - ((lab.length + 1) * 15) / 2 + 11 : y0 + h + 14;
+      const cls = n.cls || 'in';
+      return `<path class="src ${cls}" d="M${x1},${y0} C${xm},${y0} ${xm},${y0 - f} 4,${y0 - f} V${y0 + h + f} C${xm},${y0 + h + f} ${xm},${y0 + h} ${x1},${y0 + h} Z"><title>${esc(n.label)} : ${esc(mad(n.cents))}</title></path>
+        <rect class="bar ${cls}" x="${sx}" y="${y0}" width="${bw}" height="${h}"/>
+        <text class="on ${cls}" x="${cx}" y="${top}" text-anchor="middle">${lab.map((t, k) => `<tspan x="${cx}" dy="${k ? 15 : 0}">${esc(t)}</tspan>`).join('')}<tspan class="sv ${cls}" x="${cx}" dy="18">${esc(signed(n.cents))}</tspan></text>`;
     }).join('');
     const right = dst.map((n, i) => {
       const lab = dl[i], mid = dTop[i] + dh[i] / 2, top = mid - ((lab.length + 1) * 14) / 2 + 10;
