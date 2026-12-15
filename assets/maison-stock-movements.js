@@ -55,6 +55,7 @@
     { id: 'comptage-in',    dir: 1,  reason: 'count',           why: 'comptage',  label: 'Comptage · écart positif', entry: true },
     // ── sorties ──────────────────────────────────────────────────────────
     { id: 'vente',          dir: -1, reason: 'sale',            why: 'vente',     label: 'Vente' },
+    { id: 'emballage',      dir: -1, reason: 'sale',            why: 'emballage', label: 'Emballage' },   // le sac qui part avec une vente (pos-boutique.js › packOut)
     { id: 'casse',          dir: -1, reason: 'loss',            why: 'casse',     label: 'Article abîmé',         manual: true },
     { id: 'perte',          dir: -1, reason: 'loss',            why: 'perte',     label: 'Perte',                 manual: true },
     { id: 'echantillon',    dir: -1, reason: 'gift',            why: 'echant',    label: 'Échantillon',           manual: true },
@@ -79,6 +80,7 @@
     'correction-in':  ['Correction · in', 'تصحيح · إدخال'],
     'comptage-in':    ['Stocktake · surplus', 'الجرد · فائض'],
     'vente':          ['Sale', 'بيع'],
+    'emballage':      ['Packaging', 'تغليف'],
     'casse':          ['Damaged item', 'صنف تالف'],
     'perte':          ['Loss', 'فقدان'],
     'echantillon':    ['Sample', 'عيّنة'],

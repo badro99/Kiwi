@@ -71,21 +71,102 @@
       errQty: 'كمية بين 0.001 و1000.', unit: (u) => u || 'وحدة',
     },
   };
+  /* La boutique : chaque vente part dans un sac, au comptoir comme en
+   * livraison. Les emballages sont des produits du catalogue (Inventaire),
+   * leur prix d'achat fait le coût ; la caisse boutique les sort du stock
+   * (pos-boutique.js › packOut). Seuls les mots qui changent sont ici. */
+  const SHOP = {
+    fr: {
+      sub: 'Ce qui part avec chaque vente : en boutique, en livraison, en ligne',
+      on: 'Sortir les emballages du stock à chaque vente', onHelp: 'Chaque vente prend son emballage : le sac en boutique, le sachet et la carte en livraison.',
+      noArts: 'Aucun produit au catalogue. Créez vos emballages comme produits dans Inventaire (sac, sachet d’expédition, papier de soie, boîte…) avec leur prix d’achat, puis revenez ici.',
+      openStock: 'Ouvrir l’Inventaire',
+      perOrder: 'Par vente', perOrderHelp: 'Le sac, le papier de soie, la carte de remerciement : une fois par vente, selon le canal.',
+      perCat: 'Par catégorie', perCatHelp: 'Pour chaque article vendu de la catégorie : la boîte à chaussures, la housse, le coffret.',
+      perItem: 'Exceptions par produit', perItemHelp: 'Prime sur la catégorie. Une exception sans emballage : le produit n’en prend aucun.',
+      addItem: 'Ajouter une exception', pickDish: 'Choisir un produit',
+      magasin: 'En boutique', delivery: 'Livraison', livraison: 'Livraison', every: 'Toute vente',
+      previewHelp: 'Moyenne par vente sur vos 30 derniers jours, avec les réglages ci-dessus.',
+      perOrderAvg: (n) => `${n} vente${n > 1 ? 's' : ''}`, noSales: 'Pas encore de vente sur 30 jours.',
+      savedDesc: 'La caisse les sortira du stock à la prochaine vente.', unit: (u) => u || 'pièce',
+    },
+    en: {
+      sub: 'What leaves with every sale: in store, by delivery, online',
+      on: 'Take packaging out of stock with every sale', onHelp: 'Every sale takes its packaging: the bag in store, the mailer and card for a delivery.',
+      noArts: 'No products in the catalogue yet. Create your packaging as products in Inventory (bag, mailer, tissue paper, box…) with its purchase price, then come back here.',
+      openStock: 'Open Inventory',
+      perOrder: 'Per sale', perOrderHelp: 'The bag, tissue paper, thank-you card: once per sale, by channel.',
+      perCat: 'Per category', perCatHelp: 'For every item sold in the category: the shoe box, the garment bag, the gift box.',
+      perItem: 'Exceptions per product', perItemHelp: 'Overrides the category. An exception with no packaging: the product takes none.',
+      addItem: 'Add an exception', pickDish: 'Choose a product',
+      magasin: 'In store', delivery: 'Delivery', livraison: 'Delivery', every: 'Any sale',
+      previewHelp: 'Average per sale over your last 30 days, with the settings above.',
+      perOrderAvg: (n) => `${n} sale${n > 1 ? 's' : ''}`, noSales: 'No sale in the last 30 days yet.',
+      savedDesc: 'The till will take it out of stock from the next sale.', unit: (u) => u || 'piece',
+    },
+    ar: {
+      sub: 'ما يخرج مع كل بيع: في المتجر، بالتوصيل، عبر الإنترنت',
+      on: 'سحب مواد التغليف من المخزون مع كل بيع', onHelp: 'كل بيع يأخذ تغليفه: الكيس في المتجر، والظرف والبطاقة في التوصيل.',
+      noArts: 'لا توجد منتجات في الكتالوج. أنشئ مواد التغليف كمنتجات في المخزون (كيس، ظرف شحن، ورق حرير، علبة…) مع سعر شرائها ثم عد إلى هنا.',
+      openStock: 'فتح المخزون',
+      perOrder: 'لكل بيع', perOrderHelp: 'الكيس وورق الحرير وبطاقة الشكر: مرة لكل بيع حسب القناة.',
+      perCat: 'لكل فئة', perCatHelp: 'لكل منتج يباع من الفئة: علبة الحذاء، كيس الملابس، علبة الهدية.',
+      perItem: 'استثناءات لكل منتج', perItemHelp: 'تتقدم على الفئة. استثناء بلا تغليف: المنتج لا يأخذ شيئا.',
+      addItem: 'إضافة استثناء', pickDish: 'اختر منتجا',
+      magasin: 'في المتجر', delivery: 'توصيل', livraison: 'توصيل', every: 'كل بيع',
+      previewHelp: 'المتوسط لكل بيع خلال آخر 30 يوما بهذه الإعدادات.',
+      perOrderAvg: (n) => `${n} بيع`, noSales: 'لا يوجد بيع خلال 30 يوما بعد.',
+      savedDesc: 'ستسحبه الصندوق من المخزون من البيع القادم.', unit: (u) => u || 'قطعة',
+    },
+  };
   const lang = () => { try { const l = window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang(); return STR[l] ? l : 'fr'; } catch (_) { return 'fr'; } };
-  const T = () => STR[lang()];
+  /* Une boutique (pas une maison : pos-maison ne sort pas encore ces emballages). */
+  const shop = () => {
+    let tr = '';
+    try { tr = String((window.KiwiStoreTemplates && window.KiwiStoreTemplates.currentTrade && window.KiwiStoreTemplates.currentTrade()) || (window.KiwiConfig && window.KiwiConfig.type) || '').toLowerCase(); } catch (_) {}
+    return tr === 'boutique' && !!window.KiwiBoutiqueCatalog;
+  };
+  const T = () => (shop() ? Object.assign({}, STR[lang()], SHOP[lang()]) : STR[lang()]);
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const icon = (name, size) => { try { return window.KiwiIcon && window.KiwiIcon.svg ? window.KiwiIcon.svg(name, size || 18) : ''; } catch (_) { return ''; } };
   const cash = (n) => { const v = Math.round((+n || 0) * 100) / 100; try { return `${new Intl.NumberFormat(lang() === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)} MAD`; } catch (_) { return `${v.toFixed(2)} MAD`; } };
   const numIn = (v) => { const s = String(v == null ? '' : v).trim().replace(/\s/g, '').replace(',', '.'); if (!s) return null; const n = Number(s); return Number.isFinite(n) ? n : NaN; };
   const P = () => window.KiwiCost && window.KiwiCost.packaging;
   const vid = () => { try { return String((window.KiwiStore.currentVenue && window.KiwiStore.currentVenue()) || ''); } catch (_) { return ''; } };
-  const menuItems = () => { try { return (window.KiwiMenuStore.items(vid()) || []).filter((i) => i && i.id && !i.archived); } catch (_) { return []; } };
-  const menuCats = () => { try { return window.KiwiMenuStore.categories(vid()) || []; } catch (_) { return []; } };
-  const articles = () => { try { return (window.KiwiRestaurantStock && window.KiwiRestaurantStock.rows && window.KiwiRestaurantStock.rows()) || []; } catch (_) { return []; } };
+  /* Le catalogue de la boutique ouverte, comme stock.js › retailCatalog. */
+  const bcat = () => { const C = window.KiwiBoutiqueCatalog; try { const k = window.KiwiBoutiqueVenueKey && window.KiwiBoutiqueVenueKey(); if (C && k && C.currentVenue && C.currentVenue() !== k) C.use(k); } catch (_) {} return C; };
+  const products = () => { try { return (bcat().listProducts() || []).filter((p) => p && p.id && !p.archived); } catch (_) { return []; } };
+  const menuItems = () => {
+    if (shop()) return products().map((p) => ({ id: String(p.id), name: p.name, cat: p.categoryId }));
+    try { return (window.KiwiMenuStore.items(vid()) || []).filter((i) => i && i.id && !i.archived); } catch (_) { return []; }
+  };
+  const menuCats = () => {
+    if (shop()) { try { return (bcat().listCategories() || []).map((c) => ({ id: c.id, name: c.name })); } catch (_) { return []; } }
+    try { return window.KiwiMenuStore.categories(vid()) || []; } catch (_) { return []; }
+  };
+  /* Boutique : un article d'emballage est une déclinaison du catalogue (son
+   * stock), au prix d'achat de son produit. */
+  const articles = () => {
+    if (shop()) {
+      try {
+        const C = bcat(), cats = new Map((C.listCategories() || []).map((c) => [String(c.id), c.name]));
+        const out = [];
+        products().forEach((p) => {
+          const vs = C.listVariants(p.id) || [];
+          vs.forEach((v) => {
+            const tag = vs.length > 1 ? [v.size, v.colorLabel && v.colorLabel !== 'Sans couleur' ? v.colorLabel : ''].filter(Boolean).join(' ') : '';
+            out.push({ id: String(v.id), name: p.name + (tag ? ' · ' + tag : ''), unit: '', costPerUnit: +p.cost || 0, category: cats.get(String(p.categoryId)) || '' });
+          });
+        });
+        return out;
+      } catch (_) { return []; }
+    }
+    try { return (window.KiwiRestaurantStock && window.KiwiRestaurantStock.rows && window.KiwiRestaurantStock.rows()) || []; } catch (_) { return []; }
+  };
   /* Les emballages d'abord dans la liste des articles. */
-  const PACKISH = /emball|packag|sac\b|sachet|kraft|barquette|gobelet|carton|bo[iî]te|couvercle|couvert|serviette|paille|pot\b|box|cup|bag|lid/i;
+  const PACKISH = /emball|packag|sac\b|sachet|kraft|barquette|gobelet|carton|bo[iî]te|couvercle|couvert|serviette|paille|pot\b|box|cup|bag|lid|pochette|papier de soie|tissue|mailer|enveloppe|housse|coffret/i;
   const CHANNELS = { glovo: 'Glovo', yassir: 'Yassir', kooul: 'Kooul', jumia: 'Jumia Food', uber: 'Uber Eats', deliveroo: 'Deliveroo', kaalix: 'Kaalix', whatsapp: 'WhatsApp' };
-  const chanName = (k) => (k === '*' ? T().every : k === 'takeaway' || k === 'emporter' ? T().takeaway : k === 'livraison' ? T().livraison : k === 'delivery' ? T().delivery
+  const chanName = (k) => (k === '*' ? T().every : k === 'magasin' ? T().magasin : k === 'takeaway' || k === 'emporter' ? T().takeaway : k === 'livraison' ? T().livraison : k === 'delivery' ? T().delivery
     : CHANNELS[k] || (/^pf[a-z]+$/.test(k) ? k.charAt(2).toUpperCase() + k.slice(3) : k.charAt(0).toUpperCase() + k.slice(1)));
   const raw = () => { try { return (window.KiwiCost.doc() || {}).packaging || null; } catch (_) { return null; } };
   /* Les ventes des 30 derniers jours, au registre de KiwiCost. */
@@ -145,8 +226,10 @@
     const items = menuItems(), cats = menuCats();
     const itemName = (id) => { const m = items.find((i) => String(i.id) === id); return m ? m.name : id; };
     const L = recent();
-    const seen = Array.from(new Set(L.sales.map((s) => String(s.channel || '').toLowerCase()).filter((k) => E.leaves(k))));
-    const chans = Array.from(new Set(['takeaway'].concat(seen, Object.keys(st.channels)).filter((k) => k !== 'emporter' || !seen.includes('takeaway'))));
+    const isShop = shop(), mode = { all: isShop };
+    const seen = Array.from(new Set(L.sales.map((s) => E.chanOf(mode, s.channel)).filter((k) => k != null)));
+    const chans = Array.from(new Set((isShop ? ['magasin', 'delivery'] : ['takeaway']).concat(seen, Object.keys(st.channels)).filter((k) => k !== 'emporter' || !seen.includes('takeaway'))));
+    const catIco = isShop ? 'checkroom' : 'lunch_dining';
 
     const artOptions = (sel) => {
       const known = artById.has(sel) || !sel ? '' : `<option value="${esc(sel)}" selected>${esc((cur.art[sel] && cur.art[sel].n) || sel)}</option>`;
@@ -173,16 +256,16 @@
     const exceptions = () => Object.keys(st.items);
     const sections = () => `
       <section class="pk-sec">
-        <h4>${icon('local_shipping', 18)}${esc(t.perOrder)}</h4><div class="kf-help">${esc(t.perOrderHelp)}</div>
-        ${chans.map((k) => group('channels', k, chanName(k), 'shopping_bag')).join('')}
+        <h4>${icon(isShop ? 'shopping_bag' : 'local_shipping', 18)}${esc(t.perOrder)}</h4><div class="kf-help">${esc(t.perOrderHelp)}</div>
+        ${chans.map((k) => group('channels', k, chanName(k), k === 'magasin' ? 'storefront' : 'shopping_bag')).join('')}
       </section>
       <section class="pk-sec">
         <h4>${icon('category', 18)}${esc(t.perCat)}</h4><div class="kf-help">${esc(t.perCatHelp)}</div>
-        ${cats.map((c) => group('cats', String(c.id), c.name || c.label || c.id, 'lunch_dining')).join('')}
+        ${cats.map((c) => group('cats', String(c.id), c.name || c.label || c.id, catIco)).join('')}
       </section>
       <section class="pk-sec">
-        <h4>${icon('lunch_dining', 18)}${esc(t.perItem)}</h4><div class="kf-help">${esc(t.perItemHelp)}</div>
-        ${exceptions().map((id) => group('items', id, itemName(id), 'lunch_dining')).join('')}
+        <h4>${icon(catIco, 18)}${esc(t.perItem)}</h4><div class="kf-help">${esc(t.perItemHelp)}</div>
+        ${exceptions().map((id) => group('items', id, itemName(id), catIco)).join('')}
         <select class="kf-input" data-pk-dish aria-label="${esc(t.addItem)}" data-kiwi-native-select><option value="">${esc(t.addItem)}</option>${items.filter((i) => !Object.prototype.hasOwnProperty.call(st.items, String(i.id))).map((i) => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('')}</select>
       </section>`;
     const body = `<div class="pk-ed" data-pack-editor>
@@ -201,15 +284,16 @@
     const rulesHost = root.querySelector('[data-pk-rules]');
 
     /* Le brouillon compilé : le coût du jour de chaque article, la carte. */
-    const draft = () => E.compile(Object.assign({}, st, { on: true }), items.map((i) => ({ id: i.id, cat: i.cat })), arts);
+    const draft = () => E.compile(Object.assign({}, st, { on: true, all: isShop }), items.map((i) => ({ id: i.id, cat: i.cat })), arts);
     function preview() {
       const r = draft(), by = new Map(), missing = new Set();
       L.sales.forEach((s) => {
-        if (!E.leaves(s.channel)) return;
+        const k = E.chanOf(r, s.channel);
+        if (k == null) return;
         const f = E.forSale(r, { channel: s.channel, orders: s.orders, lines: L.lines.slice(s.l0, s.l0 + s.ln) });
         const list = f.order.concat(f.items);
         list.forEach((x) => { if (!(r.art[x.a] && r.art[x.a].c > 0)) missing.add(x.a); });
-        const k = String(s.channel || '').toLowerCase(), m = by.get(k) || { n: 0, cost: 0 };
+        const m = by.get(k) || { n: 0, cost: 0 };
         m.n += 1; m.cost += E.costOf(r, list).total; by.set(k, m);
       });
       const host = root.querySelector('[data-pk-prev]');
@@ -252,7 +336,7 @@
       const bad = root.querySelector('[aria-invalid]');
       if (bad) { err.textContent = t.errQty; err.hidden = false; bad.focus(); return; }
       const clean = (m, keepEmpty) => { const out = {}; Object.keys(m).forEach((k) => { const v = (m[k] || []).filter((e) => e.a && e.q > 0); if (v.length || keepEmpty) out[k] = v; }); return out; };
-      const next = E.compile({ on: st.on, smart: st.smart, channels: clean(st.channels), cats: clean(st.cats), items: clean(st.items, true) },
+      const next = E.compile({ on: st.on, smart: st.smart, all: isShop, channels: clean(st.channels), cats: clean(st.cats), items: clean(st.items, true) },
         items.map((i) => ({ id: i.id, cat: i.cat })), arts);
       next.at = Date.now();
       window.KiwiCost.store.update((d) => { d.packaging = next; return d; });
@@ -289,6 +373,7 @@
     if (!K || !K.handlers) return false;
     K.handlers['packaging-setup'] = () => open();
     try { window.KiwiMenuStore && window.KiwiMenuStore.subscribe && window.KiwiMenuStore.subscribe(recompile); } catch (_) {}
+    try { window.KiwiBoutiqueCatalog && window.KiwiBoutiqueCatalog.subscribe && window.KiwiBoutiqueCatalog.subscribe(recompile); } catch (_) {}
     window.addEventListener('kiwi-stock-changed', recompile);
     window.addEventListener('kiwi-article-cost', recompile);
     window.addEventListener('kiwi-stock-ready', recompile);

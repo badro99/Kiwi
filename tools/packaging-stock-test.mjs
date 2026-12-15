@@ -174,4 +174,49 @@ const RULES = {
   ok(near(tacos.packaging, 2 * 1.25), 'per dish: only the tacos that left carry their trays');
 }
 
+/* ── 5 · La boutique : chaque vente part dans un sac ─────────────────── */
+{
+  const { P, context: c } = browser({});
+  const SHOP = [{ id: 'prod_legging', cat: 'cat_sculpt' }, { id: 'prod_set', cat: 'cat_sets' }, { id: 'prod_chaussette', cat: 'cat_sets' }];
+  const ARTS = [{ id: 'var_sac', name: 'Sac Athletica', costPerUnit: 4 }, { id: 'var_poch', name: 'Pochette d’expédition', costPerUnit: 2.5 },
+    { id: 'var_carte', name: 'Carte merci', costPerUnit: 0.5 }, { id: 'var_soie', name: 'Papier de soie', costPerUnit: 0.3 }];
+  const r = P.compile({ on: true, all: true,
+    channels: { magasin: [{ a: 'var_sac', q: 1 }], delivery: [{ a: 'var_poch', q: 1 }, { a: 'var_carte', q: 1 }] },
+    cats: { cat_sets: [{ a: 'var_soie', q: 1 }] }, items: { prod_chaussette: [] } }, SHOP, ARTS);
+  const q = (list, a) => (list.find((x) => x.a === a) || { q: 0 }).q;
+  ok(r.all === true && P.chanOf(r, 'counter') === 'magasin' && P.chanOf(r, '') === 'magasin' && P.chanOf(r, 'delivery') === 'delivery',
+    'boutique: a counter sale counts, under « en boutique »');
+  ok(P.chanOf(r, 'historique') === null, 'boutique: past sales typed in by hand take nothing');
+  const counter = P.forSale(r, { channel: 'counter', lines: [{ itemId: 'prod_set', qty: 2 }, { itemId: 'prod_chaussette', qty: 1 }] });
+  ok(q(counter.order, 'var_sac') === 1 && q(counter.items, 'var_soie') === 2 && !q(counter.order, 'var_poch'), 'in store: one bag per sale, tissue for each set, the socks (exception) nothing');
+  const ship = P.forSale(r, { channel: 'delivery', lines: [{ itemId: 'prod_legging', qty: 1 }] });
+  ok(q(ship.order, 'var_poch') === 1 && q(ship.order, 'var_carte') === 1 && !q(ship.order, 'var_sac'), 'delivery: the mailer and the card, not the shop bag');
+  ok(P.costOf(r, ship.order.concat(ship.items)).total === 3, 'the delivery packaging costs 3 MAD at purchase price');
+  const resto = P.compile(RULES, MENU, ARTICLES);
+  ok(resto.all === false && !P.forSale(resto, { channel: 'counter', lines: [{ itemId: 'it_tacos', qty: 1 }] }).items.length && P.chanOf(resto, 'counter') === null,
+    'a restaurant is unchanged: the counter still takes nothing');
+  vm.runInContext(R('assets/charges-engine.js'), c, { filename: 'charges-engine.js' });
+  const E = c.window.KiwiChargesEngine || c.KiwiChargesEngine;
+  const L = { gross: 900, refunds: 0, sales: [{ amount: 900, channel: 'counter', l0: 0, ln: 1, method: 'cash' }],
+    lines: [{ itemId: 'prod_set', name: 'Set', qty: 2, collected: 900, cost: 468 }] };
+  const doc = E.normalize({});
+  doc.packStock = {
+    sale: (s, rows) => { const f = P.forSale(r, { channel: s.channel, lines: rows }); return { order: P.costOf(r, f.order).total, items: P.costOf(r, f.items).total }; },
+    item: (id) => P.costOf(r, r.byItem[id] || []).total,
+    counts: (ch) => P.chanOf(r, ch) != null,
+  };
+  const st = E.steps(doc, { L });
+  ok(near(st.packaging.total, 4 + 0.6) && near(st.byProduct.find((p) => p.key === 'prod_set').packaging, 0.6), 'the boutique margin counts the bag and the tissue of a counter sale');
+}
+
+/* ── 6 · La caisse boutique les sort du catalogue ─────────────────────── */
+{
+  const src = R('assets/pos-boutique.js');
+  ok(/function packOut\(sale, delivery\)/.test(src) && /packOut\(sale, \(parts \|\| \[\]\)\.some\(\(x\) => x && x\.m === 'livraison'\)\)/.test(src),
+    'the boutique till takes the packaging out with every sale, delivery or not');
+  ok(/r\.all/.test(src.slice(src.indexOf('function packOut'), src.indexOf('function packOut') + 800)) && /'emballage'/.test(src), 'only boutique rules, written as « emballage » movements');
+  const ic = R('assets/inventory-consumption.js');
+  ok(/pr\.on && !pr\.all/.test(ic), 'the restaurant consumption leaves boutique rules alone');
+}
+
 console.log(`\n✓ ${checks} contrôles d’emballage verts`);

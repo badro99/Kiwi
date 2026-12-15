@@ -272,7 +272,8 @@
     let measured = 0, costedTTC = 0, feeTTC = 0, packOrder = 0, packItems = 0, comMethods = 0, comChannels = 0, offMeasured = 0, offUncTTC = 0, offQty = 0;
     (L.sales || []).forEach((s) => {
       const rows = (L.lines || []).slice(num(s.l0), num(s.l0) + num(s.ln));
-      const ch = channelKey(s.channel), out = leavesShop(ch);
+      /* Boutique (emballages au stock, `all`) : chaque vente part dans un sac. */
+      const ch = channelKey(s.channel), out = doc && doc.packStock && doc.packStock.counts ? !!doc.packStock.counts(s.channel) : leavesShop(ch);
       const pk = packagingOf(doc, s, rows), cm = commissionOf(doc, s);
       let goods = 0, costed = 0, gifts = 0, giftsUnc = 0;
       rows.forEach((r) => {

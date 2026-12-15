@@ -37,7 +37,7 @@ var SHELL = [
   '/assets/hotel/checkout-proof.mjs?v=1',
   '/assets/hotel/request.mjs?v=1',
   '/assets/pos-boutique/relances.js?v=20',
-  '/assets/pos-boutique/stock-move.js?v=90',
+  '/assets/pos-boutique/stock-move.js?v=91',
   '/assets/pos-boutique/odd-box.js?v=5',
   '/assets/pos-boutique/exch-cut.js?v=7',
   '/assets/boutique-drafts.js?v=3',
@@ -54,7 +54,7 @@ var SHELL = [
   '/assets/kpi-drill.js?v=2',
   '/assets/retail-bestsellers.js?v=2',
   '/assets/pos-maison/avance-restock.js?v=125',
-  '/assets/pos-boutique/avance-restock.js?v=176',
+  '/assets/pos-boutique/avance-restock.js?v=177',
   '/assets/retail-avance.js?v=7',
   '/assets/retail-open-tickets.js?v=3',
   '/assets/request-deadline.mjs?v=1',
@@ -97,7 +97,7 @@ var SHELL = [
   '/assets/team/styles.js?v=6',
   '/assets/team/access-rules.js?v=11',
   '/assets/hotel-economat-transport.js?v=30',
-  '/assets/pos-boutique/drawer.js?v=334',
+  '/assets/pos-boutique/drawer.js?v=335',
   '/assets/till-inventory-access.js?v=2',
   '/assets/credit-history-page.js?v=3',
   '/assets/librairie-loyalty.js?v=26',
@@ -299,7 +299,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2109',
   '/assets/kpi-picker.js?v=3',
-  '/assets/pages/dashboard-startup.js?v=571',
+  '/assets/pages/dashboard-startup.js?v=572',
   '/assets/pages/dashboard-loader.js?v=205',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=16',
@@ -551,7 +551,7 @@ var SHELL = [
   /* One stock across owner dashboard and till. Catalog metadata is a cloud
      document; quantities are append-only movements, both usable offline. */
   '/assets/inventory-ledger.js?v=24',
-  '/assets/maison-stock-movements.js?v=11',
+  '/assets/maison-stock-movements.js?v=12',
   '/assets/caisse-stock-sync.js?v=10',
   '/assets/pos-inventory-count.js?v=24',
   '/assets/stock/strings.js?v=30',
@@ -569,12 +569,12 @@ var SHELL = [
      Bénéfice brut et Coût matière du tableau de bord passent toutes par lui :
      sans lui hors ligne, elles retomberaient sur un tiret alors que le
      commerçant a bel et bien saisi ses coûts. */
-  '/assets/cost.js?v=24',
+  '/assets/cost.js?v=25',
   '/assets/delivery.js?v=17',
   '/assets/find-bar.mjs?v=1',
-  '/assets/charges-engine.js?v=10',
-  '/assets/charges.js?v=13',
-  '/assets/packaging-setup.js?v=1',
+  '/assets/charges-engine.js?v=11',
+  '/assets/charges.js?v=14',
+  '/assets/packaging-setup.js?v=2',
   '/assets/margin-steps-view.js?v=6',
   '/assets/clients-store.js?v=76',
   '/assets/clients-book.js?v=87',
@@ -638,7 +638,7 @@ var SHELL = [
   '/assets/kitchen-print-queue.js?v=51',
   '/assets/food-production-print.js?v=2',
   '/assets/pos-sale.js?v=46',
-  '/assets/pos-dispatch.js?v=709',
+  '/assets/pos-dispatch.js?v=710',
   '/assets/retail-scan.css?v=13',
   '/assets/retail-balances.css?v=8',
   '/assets/vendor/zxing-browser.min.js?v=1',
@@ -714,11 +714,11 @@ var SHELL = [
   /* La boutique est chargée après le code employé. La garder dans la coquille
      versionnée évite qu'une ancienne mise en page reste centrée/coupée après
      une mise à jour de la caisse. */
-  '/assets/pos-boutique.css?v=523',
-  '/assets/pos-boutique/sales.js?v=417',
+  '/assets/pos-boutique.css?v=524',
+  '/assets/pos-boutique/sales.js?v=418',
   '/assets/retail-photos.js?v=8',
   '/assets/retail-icon-picker.js?v=12', '/assets/smart-inventory.js?v=2',
-  '/assets/pos-boutique/ticket-owner.js?v=10', '/assets/pos-boutique/line-gestures.js?v=2', '/assets/pos-boutique/wholesale.js?v=88',
+  '/assets/pos-boutique/ticket-owner.js?v=10', '/assets/pos-boutique/line-gestures.js?v=2', '/assets/pos-boutique/wholesale.js?v=89',
   '/assets/pos-boutique/ticket-scan.js?v=1',
   '/assets/pos-boutique/avoir-edit.js?v=2',
   '/assets/pos-boutique/gift-card.js?v=3',
@@ -730,7 +730,7 @@ var SHELL = [
   '/assets/pos-boutique/avoir-undo.js?v=1',
   '/assets/pos-boutique/old-sales.js?v=2',
   '/assets/pos-boutique/paid-share.js?v=2',
-  '/assets/pos-boutique/exch-combined.js?v=179',
+  '/assets/pos-boutique/exch-combined.js?v=180',
   '/assets/exchange-queue.js?v=1',
   '/assets/pos-boutique/ticket-number.js?v=9',
   '/assets/pos-boutique/receipt-doc.js?v=6',
@@ -752,10 +752,10 @@ var SHELL = [
   '/assets/pos-boutique/card-check.js?v=2',
   '/assets/pos-boutique/seller-pick.js?v=2', '/assets/pos-boutique/gift-ticket.js?v=6',
   '/assets/pos-boutique/calm-typing.js?v=1',
-  '/assets/pos-boutique/checkout.js?v=417',
-  '/assets/pos-boutique/inventory.js?v=417',
+  '/assets/pos-boutique/checkout.js?v=418',
+  '/assets/pos-boutique/inventory.js?v=418',
   '/assets/pos-boutique/sister-stock.js?v=1',
-  '/assets/pos-boutique.js?v=523',
+  '/assets/pos-boutique.js?v=524',
   /* pos-dispatch lazy-loads these verticals only after a PIN is entered. If
      they are not pre-cached, an installed till that loses Wi-Fi before a
      particular métier has ever been opened cannot unlock that métier at all. */

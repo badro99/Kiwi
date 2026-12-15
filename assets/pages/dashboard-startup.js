@@ -95,7 +95,7 @@
     'assets/hotel/model.js?v=13',
     'assets/hotel.js?v=112',
     'assets/agent-doc-followup.js?v=2',
-    'assets/packaging-setup.js?v=1',
+    'assets/packaging-setup.js?v=2',
     'assets/team/advances.js?v=1',
   ];
   if (document.readyState !== 'loading') throw new Error('Dashboard startup requires the HTML parser');
