@@ -108,22 +108,35 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
     const slot = dst.map((n, i) => Math.max(dh[i], dl[i].length * 14 + 16));
     const sinkH = slot.reduce((t, x) => t + x, 0) + gap * (dst.length - 1);
     const sh = src.map((n) => Math.max(2, (n.cents / T) * P));
-    const srcH = sh.reduce((t, x) => t + x, 0) + gap * (src.length - 1);
+    /* Plusieurs sources (les ventes, l'argent apporté, un prêt) : elles se
+       versent dans UNE barre, la caisse du commerce, et c'est elle qui paie
+       la marchandise, les dépenses et ce qui reste. On ne sait pas quel
+       dirham a payé quoi, le graphe ne le prétend pas (le patron, 15 déc.). */
+    const pooled = src.length > 1, gapL = pooled ? 14 : gap;
+    const shSum = sh.reduce((t, x) => t + x, 0);
+    const srcH = shSum + gapL * (src.length - 1);
     const flare = narrow ? 8 : 14, foot = src.length > 1 ? 60 : 0;
     const H = Math.ceil(Math.max(sinkH, srcH + 2 * flare + 30 + foot) + pad * 2);
     let y = (H - srcH - foot) / 2;
-    const sTop = sh.map((h) => { const t = y; y += h + gap; return t; });
+    const sTop = sh.map((h) => { const t = y; y += h + gapL; return t; });
+    /* La barre de la caisse : un peu plus à droite, les sources s'y rejoignent. */
+    const bx = pooled ? sx + (narrow ? 26 : 50) : sx, xa = pooled ? bx - (narrow ? 40 : 64) : sx;
+    const barTop = sTop[0] + (srcH - shSum) / 2;
+    let py = barTop;
+    const pTop = sh.map((h) => { const t = py; py += h; return t; });
+    const from = pooled ? [{ label: '', cents: T }] : src, fromTop = pooled ? [barTop] : sTop;
     y = (H - sinkH) / 2;
     const dTop = dst.map((n, i) => { const t = y + (slot[i] - dh[i]) / 2; y += slot[i] + gap; return t; });
     /* Les rubans : on vide les sources dans l'ordre, dans les destinations dans l'ordre. */
     const ribs = [];
-    const sOff = sh.map(() => 0), dOff = dh.map(() => 0), sLeft = src.map((n) => n.cents), dLeft = dst.map((n) => n.cents);
-    for (let i = 0, j = 0; i < src.length && j < dst.length;) {
+    const sOff = from.map(() => 0), dOff = dh.map(() => 0), sLeft = from.map((n) => n.cents), dLeft = dst.map((n) => n.cents);
+    for (let i = 0, j = 0; i < from.length && j < dst.length;) {
       const a = Math.min(sLeft[i], dLeft[j]);
       const h = (a / T) * P;
-      const y0 = sTop[i] + sOff[i], y1 = dTop[j] + dOff[j], x0 = sx + bw, x1 = dx, xm = (x0 + x1) / 2;
+      const y0 = fromTop[i] + sOff[i], y1 = dTop[j] + dOff[j], x0 = bx + bw, x1 = dx, xm = (x0 + x1) / 2;
       const cls = dst[j].cls || 'out';
-      ribs.push(`<path class="rib ${cls}" d="M${x0},${y0} C${xm},${y0} ${xm},${y1} ${x1},${y1} L${x1},${y1 + h} C${xm},${y1 + h} ${xm},${y0 + h} ${x0},${y0 + h} Z"><title>${esc(src[i].label)} → ${esc(dst[j].label)} : ${esc(mad(a))}</title></path>`);
+      const tip = pooled ? `${esc(dst[j].label)} : ${esc(mad(a))}` : `${esc(from[i].label)} → ${esc(dst[j].label)} : ${esc(mad(a))}`;
+      ribs.push(`<path class="rib ${cls}" d="M${x0},${y0} C${xm},${y0} ${xm},${y1} ${x1},${y1} L${x1},${y1 + h} C${xm},${y1 + h} ${xm},${y0 + h} ${x0},${y0 + h} Z"><title>${tip}</title></path>`);
       sOff[i] += h; dOff[j] += h; sLeft[i] -= a; dLeft[j] -= a;
       if (sLeft[i] <= 0) i++;
       if (dLeft[j] <= 0) j++;
@@ -136,13 +149,16 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
       /* Plusieurs sources : le faisceau ne s'évase que sur ses bords
          extérieurs (le haut de la première, le bas de la dernière), sinon
          l'évasement d'une source mord sur celle d'en dessous. */
-      const lab = lines(n.label, wrapL), y0 = sTop[i], h = sh[i], x1 = sx, xm = (4 + x1) / 2, cx = (4 + sx) / 2;
+      const lab = lines(n.label, wrapL), y0 = sTop[i], h = sh[i], x1 = xa, xm = (4 + x1) / 2, cx = (4 + xa) / 2;
       const ft = i === 0 ? flare : 0, fb = i === src.length - 1 ? flare : 0;
+      /* Rejoindre la caisse : du bout droit de la source à sa place dans la barre. */
+      const p0 = pTop[i], xj = (xa + bx) / 2;
+      const join = pooled ? [`M${bx},${p0} C${xj},${p0} ${xj},${y0} ${x1},${y0}`, `C${xj},${y0 + h} ${xj},${p0 + h} ${bx},${p0 + h} Z`] : [`M${x1},${y0}`, 'Z'];
       const inside = h >= lab.length * 15 + 24;
       const top = inside ? y0 + h / 2 - ((lab.length + 1) * 15) / 2 + 11 : y0 + h + 14;
       const cls = n.cls || 'in';
-      return `<path class="src ${cls}" d="M${x1},${y0} C${xm},${y0} ${xm},${y0 - ft} 4,${y0 - ft} V${y0 + h + fb} C${xm},${y0 + h + fb} ${xm},${y0 + h} ${x1},${y0 + h} Z"><title>${esc(n.label)} : ${esc(mad(n.cents))}</title></path>
-        <rect class="bar ${cls}" x="${sx}" y="${y0}" width="${bw}" height="${h}"/>
+      return `<path class="src ${cls}" d="${join[0]} C${xm},${y0} ${xm},${y0 - ft} 4,${y0 - ft} V${y0 + h + fb} C${xm},${y0 + h + fb} ${xm},${y0 + h} ${x1},${y0 + h} ${join[1]}"><title>${esc(n.label)} : ${esc(mad(n.cents))}</title></path>
+        <rect class="bar ${cls}" x="${bx}" y="${pooled ? p0 : y0}" width="${bw}" height="${h}"/>
         <text class="on ${cls}" x="${cx}" y="${top}" text-anchor="middle">${lab.map((t, k) => `<tspan x="${cx}" dy="${k ? 15 : 0}">${esc(t)}</tspan>`).join('')}<tspan class="sv ${cls}" x="${cx}" dy="18">${esc(signed(n.cents))}</tspan></text>`;
     }).join('');
     const right = dst.map((n, i) => {
@@ -191,7 +207,9 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
         { label: L('Prêt reçu', 'Loan received', 'السلف'), cents: cap.loan }] : [])
       .concat(m.cash < 0 ? [{ label: cap ? L('Manque, apport pas encore saisi', 'Shortfall, money put in not entered yet', 'الخصاص، مساهمة باقي ما تسجلاتش')
         : L('Manque, payé de votre poche', 'Shortfall, paid from your pocket', 'الخصاص، من جيبك'), cents: -m.cash, cls: 'deficit' }] : []);
-    const flowSvg = chart(sources, sinks, L('Où est passé l’argent des ventes', 'Where the sales money went', 'فين مشات فلوس المبيعات'));
+    /* Plus que les ventes à gauche (argent apporté, prêt, manque) : ce n'est plus seulement l'argent des ventes. */
+    const flowTitle = sources.filter((n) => n.cents > 0).length > 1 ? L('Où est passé l’argent', 'Where the money went', 'فين مشات الفلوس') : L('Où est passé l’argent des ventes', 'Where the sales money went', 'فين مشات فلوس المبيعات');
+    const flowSvg = chart(sources, sinks, flowTitle);
     const basis = m.basis === 'since-opening'
       ? L('La période part de votre première vente : tout le stock d’aujourd’hui a été acheté pendant cette période.',
         'This period starts at your first sale: all of today’s stock was bought during it.',
@@ -200,7 +218,7 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
         'For this period, Kiwi counts that you bought back what you sold. To see the money put into stock and the value of your shop, pick a period that starts at your first sale, for example Year.',
         'فهاد الفترة، Kiwi كيحسب بلي عاودتي شريتي داكشي اللي بعتي. باش تشوف الفلوس اللي فالمخزون وقيمة المحل، ختار فترة كتبدا من أول بيعة، بحال العام.');
     const card1 = `<section class="rp-card mn-card">
-      <div class="mn-head"><h3>${esc(L('Où est passé l’argent des ventes', 'Where the sales money went', 'فين مشات فلوس المبيعات'))}</h3><b class="${m.cash < 0 ? 'neg' : ''}">${esc(left)} : ${esc(m.cash < 0 ? '−' + mad(-m.cash) : mad(m.cash))}</b></div>
+      <div class="mn-head"><h3>${esc(flowTitle)}</h3><b class="${m.cash < 0 ? 'neg' : ''}">${esc(left)} : ${esc(m.cash < 0 ? '−' + mad(-m.cash) : mad(m.cash))}</b></div>
       ${flowSvg}
       <div class="mn-facts">${fact(L('Achats de marchandise', 'Stock purchases', 'شراء السلعة'), mad(m.purchases))}${fact(L('Dépenses', 'Expenses', 'المصاريف'), mad(m.expensesTotal))}${fact(L('Ventes encaissées', 'Sales collected', 'المبيعات المقبوضة'), mad(m.sales))}</div>
       ${note(basis)}
