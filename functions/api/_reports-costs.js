@@ -64,6 +64,10 @@ export async function catalogCosts(env, sites) {
    tableau de bord). Les ventes de caisse figent déjà `k` ; une vente importée
    le fige ici, pour que la marge d'hier ne bouge pas quand le prix d'achat
    change demain. Un produit sans prix d'achat ne fige rien. */
+/* Pour figer, les espaces doublés ne comptent pas (« Sculpt Top  Slate Grey » au
+   catalogue d'Athletica, « Sculpt Top Slate Grey » sur ses ventes) : le coût est
+   écrit sur la ligne, aucune jointure SQL n'a à retrouver ce nom ensuite. */
+const freezeKey = (s) => sqlName(s).replace(/ {2,}/g, ' ');
 export async function costByName(env, merchant) {
   const out = new Map();
   try {
@@ -71,7 +75,7 @@ export async function costByName(env, merchant) {
     if (!row || !row.data) return out;
     for (const p of JSON.parse(row.data).products || []) {
       if (!p || typeof p !== 'object') continue;
-      const n = sqlName(p.name);
+      const n = freezeKey(p.name);
       if (!n || out.has(n)) continue;
       const c = Number(p.cost);
       out.set(n, { i: p.id == null ? '' : String(p.id), k: Number.isFinite(c) && c > 0 ? Math.round(c * 100) / 100 : null });
@@ -81,7 +85,7 @@ export async function costByName(env, merchant) {
 }
 /* Une ligne compacte {n,q,t,c?} → la même, avec l'identifiant et le coût figé quand le produit est connu. */
 export function frozenLine(o, costs) {
-  const hit = costs && costs.get(sqlName(o.n));
+  const hit = costs && costs.get(freezeKey(o.n));
   if (!hit) return o;
   if (hit.i) o.i = hit.i;
   if (hit.k != null) o.k = hit.k;

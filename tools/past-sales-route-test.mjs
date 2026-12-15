@@ -202,14 +202,14 @@ await check('a suspended store cannot write', async () => {
 
 await check('an import freezes each product purchase price on its line, like the till (Athletica, 15 Dec 2026)', async () => {
   db.prepare('INSERT INTO catalogs (merchant, data, rev, updated_ts) VALUES (?, ?, 1, 0)').run(M, JSON.stringify({ products: [
-    { id: 'p-tacos', name: 'Tacos indien ', cost: 14.5 }, { id: 'p-coca', name: 'Coca 33cl', cost: 0 },
+    { id: 'p-tacos', name: 'Tacos  indien ', cost: 14.5 }, { id: 'p-coca', name: 'Coca 33cl', cost: 0 },
   ] }));
   try {
     const d = day(-11);
     assert.equal((await post(owner, { merchant: M, day: d, lines: burgers })).status, 200);
     const lines = JSON.parse(live().find((r) => r.id.includes(d)).lines);
     const by = Object.fromEntries(lines.map((l) => [l.n, l]));
-    assert.equal(by['Tacos Indien'].k, 14.5, 'cost frozen, name matched case- and space-blind');
+    assert.equal(by['Tacos Indien'].k, 14.5, 'cost frozen, name matched case-blind, double spaces ignored');
     assert.equal(by['Tacos Indien'].i, 'p-tacos', 'and the product id');
     assert.equal(by['Coca 33cl'].k, undefined, 'a product without a purchase price freezes nothing');
     assert.equal(by['Coca 33cl'].i, 'p-coca');
