@@ -336,9 +336,13 @@ window.KiwiStockInternal.install('purchasing', (S) => {
         ${active.length ? `<div class="st-ord-list">${active.map((o) => `
           <div class="st-ord-card">
             <div class="st-ord-body">
-              <div class="st-ord-top"><span class="st-ord-id">${esc(o.number || o.id)}</span><span class="st-ord-when">${esc(o.expectedDate || '·')}</span><span class="st-ord-status ${o.status === 'partial' ? 'pending' : 'ok'}">${esc(statusLabel(o.status))}</span></div>
-              <div class="st-ord-items"><b>${esc(suppliers.get(String(o.supplierId))?.name || 'Fournisseur')}</b> · ${esc((o.lines || []).map((line) => `${line.name || line.itemId} ${line.qty} ${line.unit || ''}`).join(' · '))}</div>
+              <div class="st-ord-top"><span class="st-ord-id">${esc(o.number || o.id)}</span><span class="st-ord-when">${esc(o.expectedDate || '·')}</span><span class="st-ord-status ${o.status === 'partial' ? 'pending' : 'ok'}">${esc(statusLabel(o.status))}</span>${o.origin === 'caisse' ? `<span class="st-ord-status">Caisse${o.by ? ` · ${esc(o.by)}` : ''}</span>` : ''}</div>
+              <div class="st-ord-items"><b>${esc(suppliers.get(String(o.supplierId))?.name || 'Fournisseur')}</b> · ${esc((o.lines || []).map((line) => `${line.name || line.itemId} ${line.qty} ${line.packText || line.unit || ''}`).join(' · '))}</div>
               <div class="st-ord-total">${esc(fmtMad(total(o)))}</div>
+              <div class="st-actions" style="margin-top:8px;">
+                <button class="st-btn" type="button" data-action="stock-po-wa" data-order-id="${esc(o.id)}">${svg('messageCircle', 14)} WhatsApp</button>
+                <button class="st-btn" type="button" data-action="stock-po-pdf" data-order-id="${esc(o.id)}">PDF</button>
+              </div>
             </div>
           </div>`).join('')}</div>` : `<div style="color:var(--n-500); font-size:13px; padding:14px 2px;">${esc(t('ordEmpty'))}</div>`}
       </div>
@@ -841,6 +845,51 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       window.Kiwi.toast('4 commandes envoyées · WhatsApp confirmé · 8 920 MAD', { type: 'success', duration: 4500 });
       if (btn) { btn.removeAttribute('disabled'); btn.style.opacity = '1'; btn.innerHTML = esc(t('btnSendSuggested')); }
     }, 1500);
+  }
+
+  /* Bon de commande au fournisseur (stock en photos, 15 déc. 2026) : le même texte WhatsApp et
+     le même PDF que la caisse, depuis assets/stock-pics.js chargé au premier clic. */
+  let stockPicsLoad = null;
+  function stockPics() {
+    if (!stockPicsLoad) stockPicsLoad = new Promise((ok, ko) => {
+      const el = document.createElement('script');
+      let kit = null;
+      const take = (e) => { kit = e.detail; };
+      document.addEventListener('kiwi-stock-pics', take, { once: true });
+      el.src = 'assets/stock-pics.js?v=3';
+      el.onload = () => (kit ? ok(kit) : ko(new Error('stock-pics')));
+      el.onerror = () => { document.removeEventListener('kiwi-stock-pics', take); stockPicsLoad = null; el.remove(); ko(new Error('stock-pics')); };
+      document.head.appendChild(el);
+    }).catch((e) => { stockPicsLoad = null; throw e; });
+    return stockPicsLoad;
+  }
+  function poFor(el) {
+    const d = retailProcurementDoc();
+    const order = (d.orders || []).find((o) => o.id === el?.dataset?.orderId);
+    if (!order) return null;
+    const sup = (d.suppliers || []).find((x) => String(x.id) === String(order.supplierId)) || {};
+    const named = getSup().find((x) => String(x.name || '').trim().toLowerCase() === String(sup.name || '').trim().toLowerCase()) || {};
+    return { order, supplier: { name: sup.name || '', phone: sup.phone || named.contact || '' } };
+  }
+  function poMarkSent(id, via) {
+    const P = window.KiwiProcurement;
+    if (!P || !P.store) return;
+    P.store.update((d) => { const o = (d.orders || []).find((x) => x.id === id); if (o && o.status === 'draft') { o.status = 'sent'; o.sentAt = Date.now(); o.sentVia = via; o.updatedAt = o.sentAt; } return d; });
+  }
+  const HP = window.Kiwi && window.Kiwi.handlers;
+  if (HP) {
+    HP['stock-po-wa'] = (el) => {
+      const po = poFor(el); if (!po) return;
+      stockPics().then((K) => {
+        if (!K.waDigits(po.supplier.phone)) { window.Kiwi.toast('Pas de numéro WhatsApp · modifiez le fournisseur', { type: 'warn' }); return; }
+        if (K.whatsapp(po.supplier.phone, K.orderText(po.order, po.supplier))) { poMarkSent(po.order.id, 'whatsapp'); rerenderTabBody?.(); }
+      }).catch(() => window.Kiwi.toast('WhatsApp indisponible', { type: 'warn' }));
+    };
+    HP['stock-po-pdf'] = (el) => {
+      const po = poFor(el); if (!po) return;
+      stockPics().then((K) => K.sharePdf(po.order, po.supplier)).then((how) => { if (how === 'shared' || how === 'downloaded') { poMarkSent(po.order.id, 'pdf'); rerenderTabBody?.(); } })
+        .catch(() => window.Kiwi.toast('Le PDF n’a pas pu être créé', { type: 'warn' }));
+    };
   }
 
   return { priceTrend30d, renderPriceRises, computeRealSupplierPriceChanges, renderRealSupplierPriceChanges, renderSuppliers, supplierDate, supplierHistory, renderSupplierCard, renderSupRow, renderOrders, renderActiveOrders, renderHistoryTable, renderSuggestedOrder, openQuickOrder, openOrderPicker, recordQuickOrder, openSupplierProfile, renderMiniPriceChart, openAddSupplier, openEditSupplier, openSupplierForm, confirmDeleteSupplier, sendSuggestedOrder };

@@ -1579,7 +1579,7 @@ section('Whole-project regressions');
     'dashboard-card-truth-test.mjs',
     'install-card-icon-test.mjs',
     'caisse-menu-add-contrast-test.mjs',
-    'caisse-product-art-test.mjs', 'browse-menu-art-test.mjs',
+    'caisse-product-art-test.mjs', 'browse-menu-art-test.mjs', 'stock-pics-test.mjs',
     'retail-product-art-test.mjs',
     'retail-photos-wiring-test.mjs',
     'retail-icon-picker-test.mjs',

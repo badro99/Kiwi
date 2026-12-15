@@ -2410,7 +2410,7 @@
     'assets/stock/alerts.js?v=8',
     'assets/stock/loss.js?v=5',
     'assets/stock/counts.js?v=13',
-    'assets/stock/purchasing.js?v=15',
+    'assets/stock/purchasing.js?v=18',
     'assets/stock/intake.js?v=24',
     'assets/stock/photo.js?v=2',
     'assets/stock/sourcing.js?v=9',

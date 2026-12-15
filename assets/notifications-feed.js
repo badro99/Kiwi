@@ -47,6 +47,8 @@
       'z-gap': ['Clôture du {day} à vérifier', '{n} clôtures à vérifier', 'Écart de {amount} entre le Z et les ventes reçues par le serveur.', 'La plus récente : {day}, écart de {amount}.'],
       contracts: ['{n} contrat à suivre', '{n} contrats à suivre', 'Le plus proche se termine dans {days} jours (CDD ou stage) : renouvelez ou préparez le départ.', 'Un contrat est terminé depuis {days} jours et la personne est encore dans l’équipe.', 'Le plus proche se termine aujourd’hui (CDD ou stage).'],
       bookings: ['{n} nouvelle réservation', '{n} nouvelles réservations', 'Arrivées ces dernières 24 heures.'],
+      'stock-price': ['{n} prix en hausse à la réception', '{n} prix en hausse à la réception', 'Reçu à la caisse plus de 20 % au-dessus du dernier prix, ces 7 derniers jours.'],
+      'stock-orders': ['{n} commande fournisseur passée à la caisse', '{n} commandes fournisseur passées à la caisse', 'Ces dernières 24 heures, dans Stock › Commandes.'],
       voids: ['{n} vente annulée', '{n} ventes annulées', '{amount} au total, sur 24 heures.'],
       'kitchen-voids': ['{n} plat annulé en cuisine', '{n} plats annulés en cuisine', '{amount} au total, sur 24 heures.'],
       refunds: ['{n} remboursement', '{n} remboursements', '{amount} rendus, sur 24 heures.'],
@@ -72,6 +74,8 @@
       'z-gap': ['Closing of {day} to check', '{n} closings to check', 'Gap of {amount} between the Z and the sales the server received.', 'Latest: {day}, gap of {amount}.'],
       contracts: ['{n} contract to follow up', '{n} contracts to follow up', 'The nearest ends in {days} days (fixed-term or internship): renew it or plan the departure.', 'A contract ended {days} days ago and the person is still on the team.', 'The nearest ends today (fixed-term or internship).'],
       bookings: ['{n} new booking', '{n} new bookings', 'Received in the last 24 hours.'],
+      'stock-price': ['{n} price up at delivery', '{n} prices up at delivery', 'Received at the till more than 20% above the last price, in the last 7 days.'],
+      'stock-orders': ['{n} supplier order placed at the till', '{n} supplier orders placed at the till', 'In the last 24 hours, under Stock › Orders.'],
       voids: ['{n} sale cancelled', '{n} sales cancelled', '{amount} in total, over 24 hours.'],
       'kitchen-voids': ['{n} dish cancelled in the kitchen', '{n} dishes cancelled in the kitchen', '{amount} in total, over 24 hours.'],
       refunds: ['{n} refund', '{n} refunds', '{amount} returned, over 24 hours.'],
@@ -97,6 +101,8 @@
       'z-gap': ['إغلاق {day} للتحقق', '{n} إغلاقات للتحقق', 'فرق {amount} بين تقرير Z والمبيعات التي وصلت إلى الخادم.', 'الأحدث: {day}، فرق {amount}.'],
       contracts: ['{n} عقد للمتابعة', '{n} عقود للمتابعة', 'أقرب عقد ينتهي قريبا، الأيام المتبقية: {days} (عقد محدد المدة أو تدريب). جدّده أو حضّر المغادرة.', 'انتهى عقد، والأيام التي مرّت على نهايته: {days}، وما زال الشخص ضمن الفريق.', 'أقرب عقد ينتهي اليوم (عقد محدد المدة أو تدريب).'],
       bookings: ['{n} حجز جديد', '{n} حجوزات جديدة', 'وصلت خلال آخر 24 ساعة.'],
+      'stock-price': ['{n} ثمن مرتفع عند الاستلام', '{n} أثمان مرتفعة عند الاستلام', 'استُلم في الصندوق بأكثر من 20 % فوق آخر ثمن، خلال آخر 7 أيام.'],
+      'stock-orders': ['{n} طلب مورد من الصندوق', '{n} طلبات موردين من الصندوق', 'خلال آخر 24 ساعة، في المخزون › الطلبات.'],
       voids: ['{n} عملية بيع ملغاة', '{n} عمليات بيع ملغاة', 'المجموع {amount} خلال 24 ساعة.'],
       'kitchen-voids': ['{n} طبق ملغى في المطبخ', '{n} أطباق ملغاة في المطبخ', 'المجموع {amount} خلال 24 ساعة.'],
       refunds: ['{n} استرجاع', '{n} استرجاعات', 'تم إرجاع {amount} خلال 24 ساعة.'],
@@ -106,7 +112,8 @@
   const SR = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
   const ICON = { 'print-incident': 'print', 'print-failed': 'print', 'till-offline': 'wifi_off', 'web-orders': 'shopping_bag',
     'orders-pending': 'receipt_long', approvals: 'gavel', 'z-gap': 'warning', contracts: 'assignment',
-    bookings: 'event_available', voids: 'block', 'kitchen-voids': 'restaurant', refunds: 'undo' };
+    bookings: 'event_available', voids: 'block', 'kitchen-voids': 'restaurant', refunds: 'undo',
+    'stock-price': 'trending_up', 'stock-orders': 'local_shipping' };
   const POLL_MS = 120000;
   const lang = () => { try { return (window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr'; } catch (_) { return 'fr'; } };
   const S = () => T[lang()] || T.fr;

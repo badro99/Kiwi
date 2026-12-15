@@ -138,6 +138,27 @@ export async function notificationsFor(db, merchant, now = Date.now()) {
   const team = await one("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'team'", merchant);
   const due = team && contractsDue(team.data, now);
   if (due) items.push({ id: 'contracts:' + due.n + ':' + due.days, severity: 'action', ...due });
+  /* Stock en photos (15 déc. 2026) : la caisse écrit ses commandes et ses réceptions dans le
+     document procurement. Un prix reçu plus de 20 % au-dessus du dernier (priceAlerts, posé
+     par la caisse) est à regarder pendant 7 jours ; une commande passée à la caisse est une
+     info des dernières 24 heures. */
+  const proc = await one("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'procurement'", merchant);
+  if (proc && proc.data) {
+    try {
+      const d = JSON.parse(proc.data) || {};
+      const jumps = list(d.receipts).filter((r) => r && list(r.priceAlerts).length && ts(r.receivedAt || r.createdAt) >= now - 7 * DAY);
+      const lines = jumps.reduce((n, r) => n + list(r.priceAlerts).length, 0);
+      if (lines > 0) {
+        const at = jumps.reduce((m, r) => Math.max(m, ts(r.receivedAt || r.createdAt)), 0) || null;
+        items.push({ id: 'stock-price:' + (at || 0), kind: 'stock-price', severity: 'action', n: lines, at, nav: { action: 'nav-stock' } });
+      }
+      const orders = list(d.orders).filter((o) => o && o.origin === 'caisse' && o.status !== 'cancelled' && ts(o.createdAt) >= since);
+      if (orders.length) {
+        const at = orders.reduce((m, o) => Math.max(m, ts(o.createdAt)), 0) || null;
+        items.push({ id: 'stock-orders:' + (at || 0), kind: 'stock-orders', severity: 'info', n: orders.length, at, nav: { action: 'nav-stock' } });
+      }
+    } catch (_) {}
+  }
 
   /* ── last 24 hours ─────────────────────────────────────────────────────── */
   const stays = await one(`SELECT COUNT(*) AS n, MAX(created_ts) AS at FROM hotel_reservations

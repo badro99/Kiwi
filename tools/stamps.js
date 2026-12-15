@@ -287,7 +287,7 @@ function scan() {
     }
   }
 
-  for (const file of ['assets/pages/dashboard-startup.js', 'assets/daterange/renderers.js', 'assets/dateRange.js', 'assets/agent.js', 'assets/booking.js', 'assets/operations-ui.js', 'assets/pressing-ops.js', 'assets/service-requests.js', 'assets/menu-promos-studio.js', 'assets/orderpro-deals.js', 'assets/orderpro-menu.js', 'assets/pages-pro/boutique-web-orders.js']) {
+  for (const file of ['assets/pages/dashboard-startup.js', 'assets/daterange/renderers.js', 'assets/dateRange.js', 'assets/agent.js', 'assets/booking.js', 'assets/operations-ui.js', 'assets/pressing-ops.js', 'assets/service-requests.js', 'assets/menu-promos-studio.js', 'assets/orderpro-deals.js', 'assets/orderpro-menu.js', 'assets/pages-pro/boutique-web-orders.js', 'assets/stock/purchasing.js']) {
     if (exists(file)) for (const m of read(file).matchAll(SHELL_RE()))
       note(m[1], m[2], { file, kind: 'lazy', stamp: m[2] });
   }
@@ -398,6 +398,8 @@ function referenceFiles(asset) {
   if (exists('assets/pages-pro.js') && read('assets/pages-pro.js').includes(asset + '?v=')) files.push('assets/pages-pro.js');
   if (exists('assets/dashboard-extra.js') && read('assets/dashboard-extra.js').includes(asset + '?v=')) files.push('assets/dashboard-extra.js');
   if (exists('assets/stock.js') && read('assets/stock.js').includes(asset + '?v=')) files.push('assets/stock.js');
+  /* Stock › Commandes charge le kit du bon de commande (assets/stock-pics.js) au premier clic. */
+  if (exists('assets/stock/purchasing.js') && read('assets/stock/purchasing.js').includes(asset + '?v=')) files.push('assets/stock/purchasing.js');
   if (exists('assets/printer-bridge.js') && read('assets/printer-bridge.js').includes(asset + '?v=')) files.push('assets/printer-bridge.js');
   if (exists('assets/kit/haptics.js') && read('assets/kit/haptics.js').includes(asset + '?v=')) files.push('assets/kit/haptics.js');
   if (exists('assets/caisse/receipts.js') && read('assets/caisse/receipts.js').includes(asset + '?v=')) files.push('assets/caisse/receipts.js');

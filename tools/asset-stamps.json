@@ -40,8 +40,8 @@
     "sha": "fddb9eb286e8dc9a"
   },
   "assets/admin-legacy.js": {
-    "v": "27",
-    "sha": "fad87c4d31953bb3"
+    "v": "28",
+    "sha": "fe65e2bba6e763cd"
   },
   "assets/admin-origin-devices.js": {
     "v": "1",
@@ -92,8 +92,8 @@
     "sha": "da61dee9b68d5559"
   },
   "assets/admin/console-kit.js": {
-    "v": "1",
-    "sha": "ee1aee4c1cef9526"
+    "v": "2",
+    "sha": "df47d7d6690defb5"
   },
   "assets/admin/console.css": {
     "v": "1",
@@ -523,6 +523,10 @@
     "v": "19",
     "sha": "654f714fdc76f368"
   },
+  "assets/caisse/stock-pictures.js": {
+    "v": "5",
+    "sha": "b39952117180acfa"
+  },
   "assets/caisse/table-settlement.js": {
     "v": "4",
     "sha": "5c6725efbe2d4956"
@@ -536,8 +540,8 @@
     "sha": "7fa3fbe29cd082d5"
   },
   "assets/caisse/workflows-loader.js": {
-    "v": "3",
-    "sha": "3a71b2496d30d481"
+    "v": "5",
+    "sha": "1ac247fd103b769c"
   },
   "assets/cam-decoder.js": {
     "v": "1",
@@ -1844,8 +1848,8 @@
     "sha": "b1f3397513b77a93"
   },
   "assets/notifications-feed.js": {
-    "v": "9",
-    "sha": "619b4066e1955faf"
+    "v": "10",
+    "sha": "088789b9caf85de3"
   },
   "assets/offline-db.js": {
     "v": "14",
@@ -2140,8 +2144,8 @@
     "sha": "cbd8f17792b23689"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "580",
-    "sha": "89edd4730d5d9461"
+    "v": "583",
+    "sha": "b5886a7372bc0c70"
   },
   "assets/pages/tables-data.js": {
     "v": "6",
@@ -3191,9 +3195,13 @@
     "v": "4",
     "sha": "59ef0045dad2ecd9"
   },
+  "assets/stock-pics.js": {
+    "v": "3",
+    "sha": "cfb48acea251d3ed"
+  },
   "assets/stock.js": {
-    "v": "169",
-    "sha": "356df2e2c738ebfd"
+    "v": "172",
+    "sha": "51adcf387c08360d"
   },
   "assets/stock/alerts.js": {
     "v": "8",
@@ -3236,8 +3244,8 @@
     "sha": "ac383672fe16c958"
   },
   "assets/stock/purchasing.js": {
-    "v": "15",
-    "sha": "65a5afab5f801650"
+    "v": "18",
+    "sha": "bed973c3cf7934c3"
   },
   "assets/stock/sourcing.js": {
     "v": "9",
