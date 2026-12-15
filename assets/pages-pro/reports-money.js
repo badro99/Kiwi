@@ -281,5 +281,5 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
     return card1 + card2;
   }
 
-  window.KiwiReportMoney = { render, split };
+  window.KiwiReportMoney = { render, split, catName };
 })();

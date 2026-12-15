@@ -161,6 +161,20 @@ await ok('« Fournisseurs » expenses are stock purchases: out of the expenses, 
   } finally { put(doc.list); }
 });
 
+await ok('the margin report goes on to the result: margin − the period’s expenses, goods purchases not taken twice', async () => {
+  const doc = JSON.parse(sql.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'expenses'").get(M).data);
+  const put = (list) => sql.prepare("UPDATE store_docs SET data = ? WHERE merchant = ? AND feature = 'expenses'").run(JSON.stringify({ list }), M);
+  try {
+    put(doc.list.concat([{ id: 'f1', date: day(-2), amountCents: 30000, category: 'supplier' }, { id: 'p1', date: day(-2), amountCents: 4000, category: 'packaging' }]));
+    const get = async (cookie) => (await (await route.onRequestGet({ request: new Request(`https://k.invalid/api/reports?merchant=${M}&report=margin&from=${day(-30)}&to=${today}`, { headers: { Cookie: cookie || owner } }), env })).json());
+    const s = (await get()).steps;
+    assert.deepEqual(s.charges.list, [{ cat: 'marketing', cents: 15000 }, { cat: 'social', cents: 5000 }, { cat: 'other', cents: 2000 }]);
+    assert.equal(s.charges.total, 22000, 'same expenses as « Où est votre argent »');
+    assert.equal(s.charges.goods, 34000, 'supplier + packaging bought: told, not deducted');
+    assert.equal((await get(manager)).steps, null, 'a manager sees no margin, so no expenses');
+  } finally { put(doc.list); }
+});
+
 await ok('a manager sees no money block', async () => {
   const b = await money(day(-30), today, manager);
   assert.equal(b.money, undefined);

@@ -66,6 +66,20 @@ export async function expensesIn(env, merchant, fromDay, toDay) {
   return by;
 }
 
+/* Les charges du rapport Marge (le patron, 15 déc. 2026) : ce qui se retire de
+   la marge pour donner le résultat. Les achats de marchandise (fournisseurs,
+   viandes, légumes, épicerie, boissons, emballages) n'en sont pas : la marge
+   les compte déjà, au coût de ce qui a été vendu. On les rend à part pour le
+   dire au patron, sans les déduire une seconde fois. */
+const GOODS_CATS = new Set(['supplier', 'meat', 'produce', 'grocery', 'drinks', 'packaging']);
+export async function chargesOf(env, sites, fromDay, toDay) {
+  const by = new Map();
+  for (const s of sites || []) (await expensesIn(env, s.merchant, fromDay, toDay)).forEach((c, k) => by.set(k, (by.get(k) || 0) + c));
+  const list = [...by.entries()].filter(([k]) => !GOODS_CATS.has(k)).map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents);
+  const goods = [...by.entries()].filter(([k]) => GOODS_CATS.has(k)).reduce((t, [, c]) => t + c, 0);
+  return { list, total: list.reduce((t, x) => t + x.cents, 0), goods };
+}
+
 /* Le stock d'aujourd'hui au prix d'achat : chaque taille (variante) compte sa
    quantité, un produit sans tailles compte la sienne. Une quantité négative
    (vendue au-delà du stock) ne retire rien : elle n'est pas de l'argent. */

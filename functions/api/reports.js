@@ -35,7 +35,7 @@ import { MQ, chargesDocs, marginFor, marginKpis, marginSentence } from './_repor
 import { weekdayName } from './_reports-words.js';
 import { formulasQuery, lineGrossQuery, formulaMenus, buildFormulas } from './_reports-formulas.js';
 import { catalogCosts } from './_reports-costs.js';
-import { moneyOf } from './_reports-money.js';
+import { moneyOf, chargesOf } from './_reports-money.js';
 
 export const REPORTS = ['summary', 'margin', 'products', 'categories', 'staff', 'payments', 'heatmap', 'channels', 'vat', 'customers', 'sites', 'promotions', 'formulas'];
 const COST_REPORTS = new Set(['summary', 'margin', 'products', 'categories', 'sites']);
@@ -270,6 +270,8 @@ export async function buildReport(env, request, url) {
         const m = await marginOf(env, ctx, [vl, vr], [ms, mp, mlines]);
         data = { steps: m.c.total, prevSteps: m.p.total, perSite: scoped.map((s, i) => ({ merchant: s.merchant, name: s.name, steps: m.c.perSite[i] })),
           headline: marginSentence(m.c.total, true) };
+        /* Marge − les dépenses de la période = le résultat (en centimes, comme la page Dépenses). */
+        if (data.steps) { try { data.steps.charges = await chargesOf(env, scoped, period.fromDay, period.toDay); } catch (_) { /* sans dépenses lisibles : la marge seule */ } }
       }
     } else if (report === 'products' || report === 'categories') {
       const key = report === 'products' ? 'name' : 'cat';
