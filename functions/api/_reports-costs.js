@@ -58,3 +58,32 @@ export async function catalogCosts(env, sites) {
   /* Aucun prix d'achat nulle part : la table resterait sans effet, on ne la lie pas. */
   return rows.some((r) => r.k != null) ? rows : [];
 }
+
+/* Le prix d'achat à FIGER sur une vente antérieure, au moment de l'import :
+   nom normalisé → { i, k } (le premier produit de ce nom, comme of() du
+   tableau de bord). Les ventes de caisse figent déjà `k` ; une vente importée
+   le fige ici, pour que la marge d'hier ne bouge pas quand le prix d'achat
+   change demain. Un produit sans prix d'achat ne fige rien. */
+export async function costByName(env, merchant) {
+  const out = new Map();
+  try {
+    const row = await loadParts(env.DB, merchant, await env.DB.prepare('SELECT data FROM catalogs WHERE merchant = ?').bind(merchant).first());
+    if (!row || !row.data) return out;
+    for (const p of JSON.parse(row.data).products || []) {
+      if (!p || typeof p !== 'object') continue;
+      const n = sqlName(p.name);
+      if (!n || out.has(n)) continue;
+      const c = Number(p.cost);
+      out.set(n, { i: p.id == null ? '' : String(p.id), k: Number.isFinite(c) && c > 0 ? Math.round(c * 100) / 100 : null });
+    }
+  } catch (_) { }
+  return out;
+}
+/* Une ligne compacte {n,q,t,c?} → la même, avec l'identifiant et le coût figé quand le produit est connu. */
+export function frozenLine(o, costs) {
+  const hit = costs && costs.get(sqlName(o.n));
+  if (!hit) return o;
+  if (hit.i) o.i = hit.i;
+  if (hit.k != null) o.k = hit.k;
+  return o;
+}

@@ -34,6 +34,7 @@
  *      jour importé en tickets remplace ce jour, quelle que soit la saisie
  *      d'avant (grille ou tickets) ; mêmes règles de jours que ci-dessus.
  * ─────────────────────────────────────────────────────────────────────────── */
+import { costByName, frozenLine } from './_reports-costs.js';
 import { isOperator, json } from '../auth/_lib.js';
 import { ownerMerchant, storeOperationalState } from './_private.js';
 import { sessionTierAtLeast } from '../auth/_session-tier.js';
@@ -181,8 +182,9 @@ export async function onRequestPost({ request, env }) {
 
   const now = Date.now();
   const statements = [];
+  const costs = await costByName(env, merchant);
   for (const { day, lines } of plan) {
-    statements.push(...dayStatements(env, merchant, day, lines, method, now, businessBoundary(day, cutoff, zone) + 7 * 3600000));
+    statements.push(...dayStatements(env, merchant, day, lines, method, now, costs, businessBoundary(day, cutoff, zone) + 7 * 3600000));
   }
   if (typeof env.DB.batch === 'function') await env.DB.batch(statements);
   else for (const s of statements) await s.run();
@@ -213,6 +215,7 @@ export function wallEpoch(wall, zone) {
 }
 
 async function postTickets(env, merchant, b) {
+  const costs = await costByName(env, merchant);
   const asked = Array.isArray(b.days) ? b.days : [];
   if (!asked.length || asked.length > MAX_TICKET_DAYS) return json({ error: 'days' }, 400);
   const [cutoff, zone] = await Promise.all([merchantCutoff(env, merchant), merchantZone(env, merchant)]);
@@ -268,7 +271,7 @@ async function postTickets(env, merchant, b) {
         const k = i + j;
         binds.push(rowId(merchant, day, k), merchant, Math.round(t.total / 100), t.total, t.method,
           'HIST-T-' + (t.ref || String(k + 1)), t.ts,
-          t.lines.length ? JSON.stringify(t.lines.map((l) => (l.cat ? { n: l.name, q: l.qty, t: l.cents / 100, c: l.cat } : { n: l.name, q: l.qty, t: l.cents / 100 }))) : null);
+          t.lines.length ? JSON.stringify(t.lines.map((l) => frozenLine(l.cat ? { n: l.name, q: l.qty, t: l.cents / 100, c: l.cat } : { n: l.name, q: l.qty, t: l.cents / 100 }, costs))) : null);
       });
       statements.push(env.DB.prepare(
         `INSERT INTO sales (id, merchant, amount, amount_cents, method, ref, ts, lines, label, channel, written_by)
@@ -291,7 +294,7 @@ async function postTickets(env, merchant, b) {
 
 /* Les écritures d'un jour : ses tranches de 40 lignes (ts = midi du jour),
    puis l'annulation des tranches d'une saisie précédente plus longue. */
-function dayStatements(env, merchant, day, lines, method, now, ts) {
+function dayStatements(env, merchant, day, lines, method, now, costs, ts) {
   const chunks = [];
   for (let i = 0; i < lines.length; i += PER_ROW) chunks.push(lines.slice(i, i + PER_ROW));
   const statements = chunks.map((chunk, k) => {
@@ -299,7 +302,7 @@ function dayStatements(env, merchant, day, lines, method, now, ts) {
     const lines = JSON.stringify(chunk.map((l) => {
       const o = { n: l.name, q: l.qty, t: l.cents / 100 };
       if (l.cat) o.c = l.cat;
-      return o;
+      return frozenLine(o, costs);
     }));
     return env.DB.prepare(
       `INSERT INTO sales (id, merchant, amount, amount_cents, method, label, ref, ts, lines, channel, written_by)

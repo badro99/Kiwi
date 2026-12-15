@@ -200,4 +200,28 @@ await check('a suspended store cannot write', async () => {
   finally { db.prepare("UPDATE merchant_config SET status = 'active' WHERE merchant = ?").run(M); }
 });
 
+await check('an import freezes each product purchase price on its line, like the till (Athletica, 15 Dec 2026)', async () => {
+  db.prepare('INSERT INTO catalogs (merchant, data, rev, updated_ts) VALUES (?, ?, 1, 0)').run(M, JSON.stringify({ products: [
+    { id: 'p-tacos', name: 'Tacos indien ', cost: 14.5 }, { id: 'p-coca', name: 'Coca 33cl', cost: 0 },
+  ] }));
+  try {
+    const d = day(-11);
+    assert.equal((await post(owner, { merchant: M, day: d, lines: burgers })).status, 200);
+    const lines = JSON.parse(live().find((r) => r.id.includes(d)).lines);
+    const by = Object.fromEntries(lines.map((l) => [l.n, l]));
+    assert.equal(by['Tacos Indien'].k, 14.5, 'cost frozen, name matched case- and space-blind');
+    assert.equal(by['Tacos Indien'].i, 'p-tacos', 'and the product id');
+    assert.equal(by['Coca 33cl'].k, undefined, 'a product without a purchase price freezes nothing');
+    assert.equal(by['Coca 33cl'].i, 'p-coca');
+    assert.equal(by['Double Cheese'].k, undefined, 'an unknown name stays as typed');
+    const r = await post(owner, { merchant: M, kind: 'tickets', days: [{ day: day(-12), tickets: [
+      { ref: 'T1', totalCents: 4000, lines: [{ name: 'Tacos Indien', qty: 1, unitCents: 4000 }] }] }] });
+    assert.equal(r.status, 200);
+    const t = JSON.parse(live().find((x) => x.id.includes(day(-12))).lines)[0];
+    assert.equal(t.k, 14.5, 'ticket imports freeze it too');
+    db.prepare('UPDATE catalogs SET data = ? WHERE merchant = ?').run(JSON.stringify({ products: [{ id: 'p-tacos', name: 'Tacos Indien', cost: 99 }] }), M);
+    assert.equal(JSON.parse(live().find((x) => x.id.includes(d)).lines).find((l) => l.n === 'Tacos Indien').k, 14.5, 'a later price change does not move a past sale');
+  } finally { db.prepare('DELETE FROM catalogs WHERE merchant = ?').run(M); }
+});
+
 console.log(`\n${checks} past sales route checks passed`);
