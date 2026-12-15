@@ -1,11 +1,11 @@
 /* Rapports › Résumé · « Où est votre argent » (Athletica Wear, 15 déc. 2026).
  *
- * Deux graphes en flux, aux couleurs de Kiwi : à gauche ce qui entre (atlas)
- * et ce qui sort (encre douce), chaque ruban de la largeur de son montant ;
- * à droite ce qui reste.
- *   1. Où est passé l'argent des ventes : ventes − marchandise vendue − stock
- *      acheté encore en magasin − chaque catégorie de dépenses = argent restant.
- *   2. Valeur de votre commerce : argent restant + stock au prix d'achat + ce
+ * Deux graphes en flux, aux couleurs de Kiwi : à gauche, seul, l'argent qui
+ * entre (atlas) ; à droite, où il va, chaque ruban à la largeur de son montant
+ * (encre douce pour ce qui sort, atlas pour ce qui reste).
+ *   1. Où est passé l'argent des ventes : ventes → marchandise vendue, stock
+ *      acheté encore en magasin, chaque catégorie de dépenses, argent restant.
+ *   2. Valeur de votre commerce → argent restant, stock au prix d'achat, ce
  *      qu'on vous doit. Seulement quand la période part de l'ouverture.
  *
  * Les chiffres viennent du serveur (functions/api/_reports-money.js), patron
@@ -33,33 +33,33 @@
 .mn-card{display:grid;gap:12px}
 .mn-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
 .mn-head h3{margin:0}
-.mn-head b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.mn-head b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .mn-head b.neg{color:var(--danger,#B3261E)}
-.mn-svg{width:100%;height:auto;display:block;overflow:visible}
-.mn-svg text{font:inherit;font-size:12px;fill:var(--n-700,#3a4440)}
-.mn-svg .lbl{font-weight:500}
-.mn-svg .v{font-variant-numeric:tabular-nums;font-weight:600}
-.mn-svg .v.in{fill:var(--atlas,#0B6E4F)}
+.mn-svg{display:block;width:100%;height:auto;margin:0 auto}
+.mn-svg.wide{max-width:720px}.mn-svg.narrow{display:none;max-width:360px}
+@media (max-width:640px){.mn-svg.wide{display:none}.mn-svg.narrow{display:block}}
+.mn-svg text{font-family:inherit;font-size:12px;fill:var(--n-700,#3a4440)}
+.mn-svg .v{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;fill:var(--ink,#0A0F0D)}
 .mn-svg .v.out{fill:var(--n-500,#6F6C65)}
-.mn-svg .end{font-size:13px;font-weight:600;fill:var(--ink,#0A0F0D)}
-.mn-svg .endv{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;fill:var(--ink,#0A0F0D)}
-.mn-svg .bar.in{fill:var(--atlas,#0B6E4F)}
+.mn-svg .v.keep{fill:var(--atlas,#0B6E4F)}
+.mn-svg .v.deficit{fill:var(--danger,#B3261E)}
+.mn-svg .bar{fill:var(--atlas,#0B6E4F)}
 .mn-svg .bar.out{fill:var(--n-400,#9C988F)}
-.mn-svg .bar.res{fill:var(--atlas,#0B6E4F)}
-.mn-svg .bar.res.neg{fill:var(--danger,#B3261E)}
-.mn-svg .rib{transition:opacity .15s}
-.mn-svg .rib.in{fill:var(--atlas,#0B6E4F);opacity:.26}
-.mn-svg .rib.out{fill:var(--n-400,#9C988F);opacity:.22}
-.mn-svg g.node:hover .rib{opacity:.45}
+.mn-svg .bar.stock{opacity:.62}.mn-svg .bar.owed{opacity:.38}
+.mn-svg .bar.deficit{fill:var(--danger,#B3261E)}
+.mn-svg .rib{fill:var(--atlas,#0B6E4F);opacity:.22;transition:opacity .15s}
+.mn-svg .rib.out{fill:var(--n-400,#9C988F);opacity:.24}
+.mn-svg .rib.stock{opacity:.16}.mn-svg .rib.owed{opacity:.1}
+.mn-svg .rib:hover{opacity:.42}
 .mn-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .mn-facts div{border-radius:12px;background:var(--n-100,rgba(10,15,13,.05));padding:10px 12px;display:grid;gap:2px}
 .mn-facts span{font-size:12px;color:var(--n-500,#6F6C65)}
 .mn-facts b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
-html[data-theme="dark"] .mn-svg text{fill:rgba(255,255,255,.78)}
-html[data-theme="dark"] .mn-svg .end,html[data-theme="dark"] .mn-svg .endv{fill:#fff}
-html[data-theme="dark"] .mn-svg .v.in{fill:var(--mint,#7DF2B0)}
-html[data-theme="dark"] .mn-svg .rib.in{fill:var(--mint,#7DF2B0);opacity:.2}
-html[data-theme="dark"] .mn-svg .bar.in,html[data-theme="dark"] .mn-svg .bar.res:not(.neg){fill:var(--mint,#7DF2B0)}
+html[data-theme="dark"] .mn-svg text{fill:rgba(255,255,255,.72)}
+html[data-theme="dark"] .mn-svg .v{fill:#fff}
+html[data-theme="dark"] .mn-svg .v.out{fill:rgba(255,255,255,.6)}
+html[data-theme="dark"] .mn-svg .v.keep{fill:var(--mint,#7DF2B0)}
+html[data-theme="dark"] .mn-svg .bar:not(.out):not(.deficit),html[data-theme="dark"] .mn-svg .rib:not(.out){fill:var(--mint,#7DF2B0)}
 html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
 `;
   function css() {
@@ -70,7 +70,7 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
     document.head.appendChild(s);
   }
 
-  /* Un libellé trop long passe à la ligne, mot par mot, trois lignes au plus. */
+  /* Un libellé trop long passe à la ligne, mot par mot, deux lignes au plus. */
   function lines(text, max) {
     const out = [];
     for (const w of String(text).split(' ')) {
@@ -78,51 +78,60 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
       if (last >= 0 && (out[last] + ' ' + w).length <= max) out[last] += ' ' + w;
       else out.push(w);
     }
-    return out.length > 3 ? out.slice(0, 2).concat(out.slice(2).join(' ')) : out;
+    return out.length > 2 ? [out[0], out.slice(1).join(' ')] : out;
   }
+  const signed = (c, plus) => (c < 0 ? '−' + mad(-c) : (plus ? '+' : '') + mad(c));
 
-  /* nodes : [{ label, cents }] (négatif = sortie) ; end : { label, cents }. */
-  function flow(nodes, end, aria) {
-    const list = nodes.filter((n) => n && Math.round(n.cents) !== 0);
-    if (!list.length) return '';
-    const Wd = Math.max(340, Math.min(760, (document.querySelector('[data-rp-page]') || document.body).clientWidth - 40 || 720));
-    const narrow = Wd < 520;
-    const labelW = narrow ? 104 : 168, barW = 10, x0 = labelW + 8, x1 = Wd - (narrow ? 112 : 170), endW = 12;
-    const max = narrow ? 15 : 24, gap = 10, pad = 8;
-    /* Chaque ligne garde la place de son libellé (une ou deux lignes) ; la
-       barre et le ruban restent à l'échelle de son montant. */
-    const labs = list.map((n) => lines(n.label, max));
-    const slots = labs.map((l) => l.length * 14 + 10);
-    const sum = list.reduce((t, n) => t + Math.abs(n.cents), 0) || 1;
-    const plot = Math.max(150, list.length * 34);
-    const hh = list.map((n) => Math.max(3, (Math.abs(n.cents) / sum) * plot));
-    const rows = hh.map((h, i) => Math.max(h, slots[i]));
-    const H = pad * 2 + rows.reduce((t, r) => t + r, 0) + gap * (list.length - 1);
-    let y = pad;
-    const total = hh.reduce((t, h) => t + h, 0);
-    let ry = (H - total) / 2;
-    const xm = (x0 + barW + x1) / 2;
-    const parts = list.map((n, i) => {
-      const h = hh[i], kind = n.cents > 0 ? 'in' : 'out';
-      const top = y + (rows[i] - h) / 2, mid = top + h / 2;
-      y += rows[i] + gap;
-      const rTop = ry;
-      ry += h;
-      const a = x0 + barW;
-      const rib = `<path class="rib ${kind}" d="M${a},${top} C${xm},${top} ${xm},${rTop} ${x1},${rTop} L${x1},${rTop + h} C${xm},${rTop + h} ${xm},${top + h} ${a},${top + h} Z"/>`;
-      const lab = labs[i];
-      const ly = mid - (lab.length - 1) * 7 + 4;
-      const label = `<text class="lbl" x="${labelW}" y="${ly}" text-anchor="end">${lab.map((t, j) => `<tspan x="${labelW}" dy="${j ? 14 : 0}">${esc(t)}</tspan>`).join('')}</text>`;
-      const value = `<text class="v ${kind}" x="${a + 6}" y="${mid + 4}">${esc((n.cents < 0 ? '−' : '+') + mad(Math.abs(n.cents)))}</text>`;
-      return `<g class="node"><title>${esc(n.label)} : ${esc(mad(n.cents))}</title>${rib}<rect class="bar ${kind}" x="${x0}" y="${top}" width="${barW}" height="${h}" rx="2"/>${label}${value}</g>`;
+  /* Un diagramme en flux à deux colonnes : à gauche ce qui entre (une seule
+     source d'habitude), à droite où ça va. Chaque ruban a la largeur de son
+     montant. Taille fixe en pixels, jamais mesurée dans la page (la mesure
+     tombait sur une page pas encore affichée et le graphe sortait trois fois
+     trop grand) : une version large, une version téléphone, la feuille de
+     style choisit. */
+  function split(sources, sinks, aria, narrow) {
+    const src = sources.filter((n) => n.cents > 0), dst = sinks.filter((n) => n.cents > 0);
+    const T = src.reduce((t, n) => t + n.cents, 0);
+    if (!T || !dst.length) return '';
+    const W = narrow ? 360 : 720, pad = 6, gap = 6, P = narrow ? 200 : 210;
+    const lw = narrow ? 92 : 190, sx = lw + 10, bw = 12, dx = narrow ? 200 : 430, tx = dx + bw + 10;
+    const wrapL = narrow ? 13 : 28, wrapR = narrow ? 20 : 34;
+    const dl = dst.map((n) => lines(n.label, wrapR));
+    const dh = dst.map((n) => Math.max(2, (n.cents / T) * P));
+    const slot = dst.map((n, i) => Math.max(dh[i], dl[i].length * 14 + 16));
+    const sinkH = slot.reduce((t, x) => t + x, 0) + gap * (dst.length - 1);
+    const sh = src.map((n) => Math.max(2, (n.cents / T) * P));
+    const srcH = sh.reduce((t, x) => t + x, 0) + gap * (src.length - 1);
+    const H = Math.ceil(Math.max(sinkH, srcH + 30) + pad * 2);
+    let y = (H - srcH) / 2;
+    const sTop = sh.map((h) => { const t = y; y += h + gap; return t; });
+    y = (H - sinkH) / 2;
+    const dTop = dst.map((n, i) => { const t = y + (slot[i] - dh[i]) / 2; y += slot[i] + gap; return t; });
+    /* Les rubans : on vide les sources dans l'ordre, dans les destinations dans l'ordre. */
+    const ribs = [];
+    const sOff = sh.map(() => 0), dOff = dh.map(() => 0), sLeft = src.map((n) => n.cents), dLeft = dst.map((n) => n.cents);
+    for (let i = 0, j = 0; i < src.length && j < dst.length;) {
+      const a = Math.min(sLeft[i], dLeft[j]);
+      const h = (a / T) * P;
+      const y0 = sTop[i] + sOff[i], y1 = dTop[j] + dOff[j], x0 = sx + bw, x1 = dx, xm = (x0 + x1) / 2;
+      const cls = dst[j].cls || 'out';
+      ribs.push(`<path class="rib ${cls}" d="M${x0},${y0} C${xm},${y0} ${xm},${y1} ${x1},${y1} L${x1},${y1 + h} C${xm},${y1 + h} ${xm},${y0 + h} ${x0},${y0 + h} Z"><title>${esc(src[i].label)} → ${esc(dst[j].label)} : ${esc(mad(a))}</title></path>`);
+      sOff[i] += h; dOff[j] += h; sLeft[i] -= a; dLeft[j] -= a;
+      if (sLeft[i] <= 0) i++;
+      if (dLeft[j] <= 0) j++;
+    }
+    const left = src.map((n, i) => {
+      const lab = lines(n.label, wrapL), mid = sTop[i] + sh[i] / 2, top = mid - ((lab.length + 1) * 15) / 2 + 11;
+      return `<rect class="bar ${n.cls || 'in'}" x="${sx}" y="${sTop[i]}" width="${bw}" height="${sh[i]}" rx="2"/>
+        <text x="${lw}" y="${top}" text-anchor="end">${lab.map((t, k) => `<tspan x="${lw}" dy="${k ? 15 : 0}">${esc(t)}</tspan>`).join('')}<tspan class="v ${n.cls || ''}" x="${lw}" dy="16">${esc(signed(n.cents))}</tspan></text>`;
     }).join('');
-    const eTop = (H - total) / 2, eMid = eTop + total / 2;
-    const endLab = lines(end.label, narrow ? 11 : 20);
-    const endTxt = `<text class="end" x="${x1 + endW + 8}" y="${eMid - (endLab.length - 1) * 8 - 4}">${endLab.map((t, j) => `<tspan x="${x1 + endW + 8}" dy="${j ? 15 : 0}">${esc(t)}</tspan>`).join('')}</text>
-      <text class="endv" x="${x1 + endW + 8}" y="${eMid + (endLab.length - 1) * 8 + 16}">${esc(end.cents < 0 ? '−' + mad(-end.cents) : mad(end.cents))}</text>`;
-    return `<svg class="mn-svg" dir="ltr" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="${esc(aria)}">${parts}
-      <rect class="bar res${end.cents < 0 ? ' neg' : ''}" x="${x1}" y="${eTop}" width="${endW}" height="${total}" rx="3"><title>${esc(end.label)} : ${esc(mad(end.cents))}</title></rect>${endTxt}</svg>`;
+    const right = dst.map((n, i) => {
+      const lab = dl[i], mid = dTop[i] + dh[i] / 2, top = mid - ((lab.length + 1) * 14) / 2 + 10;
+      return `<rect class="bar ${n.cls || 'out'}" x="${dx}" y="${dTop[i]}" width="${bw}" height="${dh[i]}" rx="2"><title>${esc(n.label)} : ${esc(mad(n.cents))}</title></rect>
+        <text x="${tx}" y="${top}">${lab.map((t, k) => `<tspan x="${tx}" dy="${k ? 14 : 0}">${esc(t)}</tspan>`).join('')}<tspan class="v ${n.cls || 'out'}" x="${tx}" dy="15">${esc(n.sign ? signed(n.sign * n.cents, n.sign > 0) : mad(n.cents))}</tspan></text>`;
+    }).join('');
+    return `<svg class="mn-svg ${narrow ? 'narrow' : 'wide'}" dir="ltr" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">${ribs.join('')}${left}${right}</svg>`;
   }
+  const chart = (sources, sinks, aria) => split(sources, sinks, aria, false) + split(sources, sinks, aria, true);
 
   const fact = (label, v) => `<div><span>${esc(label)}</span><b>${esc(v)}</b></div>`;
   const note = (t) => `<p class="rp-note">${esc(t)}</p>`;
@@ -141,14 +150,16 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
     /* 1. Où est passé l'argent des ventes. */
     const exp = m.expenses || [];
     const top = exp.slice(0, 4), rest = exp.slice(4).reduce((t, x) => t + x.cents, 0);
-    const out = [
-      { label: L('Ventes encaissées', 'Sales collected', 'المبيعات المقبوضة'), cents: m.sales },
-      { label: L('Marchandise vendue, au prix d’achat', 'Goods sold, at purchase price', 'السلعة المبيوعة بثمن الشراء'), cents: -m.goodsSold },
-      { label: L('Stock acheté, encore en magasin', 'Stock bought, still in the shop', 'سلعة مشرية باقية فالمحل'), cents: -(m.stockBought || 0) },
-    ].concat(top.map((x) => ({ label: L('Dépenses · ', 'Expenses · ', 'المصاريف · ') + catName(x.cat), cents: -x.cents })))
-      .concat(rest ? [{ label: L('Autres dépenses', 'Other expenses', 'مصاريف أخرى'), cents: -rest }] : []);
     const left = L('Argent restant', 'Money left', 'الفلوس اللي بقات');
-    const flowSvg = flow(out, { label: left, cents: m.cash }, L('Où est passé l’argent des ventes', 'Where the sales money went', 'فين مشات فلوس المبيعات'));
+    const sinks = [
+      { label: L('Marchandise vendue, au prix d’achat', 'Goods sold, at purchase price', 'السلعة المبيوعة بثمن الشراء'), cents: m.goodsSold, sign: -1 },
+      { label: L('Stock acheté, encore en magasin', 'Stock bought, still in the shop', 'سلعة مشرية باقية فالمحل'), cents: m.stockBought || 0, sign: -1 },
+    ].concat(top.map((x) => ({ label: L('Dépenses · ', 'Expenses · ', 'المصاريف · ') + catName(x.cat), cents: x.cents, sign: -1 })))
+      .concat(rest ? [{ label: L('Autres dépenses', 'Other expenses', 'مصاريف أخرى'), cents: rest, sign: -1 }] : [])
+      .concat(m.cash > 0 ? [{ label: left, cents: m.cash, cls: 'keep' }] : []);
+    const sources = [{ label: L('Ventes encaissées', 'Sales collected', 'المبيعات المقبوضة'), cents: m.sales }]
+      .concat(m.cash < 0 ? [{ label: L('Manque, payé de votre poche', 'Shortfall, paid from your pocket', 'الخصاص، من جيبك'), cents: -m.cash, cls: 'deficit' }] : []);
+    const flowSvg = chart(sources, sinks, L('Où est passé l’argent des ventes', 'Where the sales money went', 'فين مشات فلوس المبيعات'));
     const basis = m.basis === 'since-opening'
       ? L('La période part de votre première vente : tout le stock d’aujourd’hui a été acheté pendant cette période.',
         'This period starts at your first sale: all of today’s stock was bought during it.',
@@ -183,11 +194,11 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
           'القيمة كتقرا من أول بيعة. ختار فترة كتبدا منها، بحال العام.'))}${owedNote}</section>`;
     } else {
       const value = L('Valeur de votre commerce', 'Value of your shop', 'قيمة المحل ديالك');
-      const svg = flow([
-        { label: left, cents: m.cash },
-        { label: L('Stock au prix d’achat', 'Stock at purchase price', 'المخزون بثمن الشراء'), cents: st.cents },
-        { label: L('On vous doit', 'Owed to you', 'الكريدي اللي عند الناس'), cents: owed.cents },
-      ], { label: value, cents: m.value }, value);
+      const svg = chart(
+        [{ label: value, cents: m.value }].concat(m.cash < 0 ? [{ label: L('Argent qui manque', 'Money short', 'الفلوس الناقصة'), cents: -m.cash, cls: 'deficit' }] : []),
+        [{ label: left, cents: Math.max(0, m.cash), cls: 'keep' },
+          { label: L('Stock au prix d’achat', 'Stock at purchase price', 'المخزون بثمن الشراء'), cents: st.cents, cls: 'stock' },
+          { label: L('On vous doit', 'Owed to you', 'الكريدي اللي عند الناس'), cents: owed.cents, cls: 'owed' }], value);
       card2 = `<section class="rp-card mn-card">
         <div class="mn-head"><h3>${esc(value)}</h3><b class="${m.value < 0 ? 'neg' : ''}">${esc(m.value < 0 ? '−' + mad(-m.value) : mad(m.value))}</b></div>
         ${svg}
@@ -199,5 +210,5 @@ html[data-theme="dark"] .mn-facts div{background:rgba(255,255,255,.06)}
     return card1 + card2;
   }
 
-  window.KiwiReportMoney = { render, flow };
+  window.KiwiReportMoney = { render, split };
 })();
